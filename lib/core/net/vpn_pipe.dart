@@ -975,9 +975,15 @@ class WsPipeTransport implements VpnPipeTransport {
       return null;
     }
     final m = _MuxConn(ws);
-    if (!await m.hello.timeout(VpnPipe.wsHandshakeTimeout, onTimeout: () => false)) {
+    // «بطيء» = انتهت المهلة بلا تحيّة وحدها؛ تحيّةٌ بـsuccess:false أو إغلاقٌ قبلها ردٌّ سريع يُعدّ للثلاث (ملاحظة d9).
+    var timedOut = false;
+    final ok = await m.hello.timeout(VpnPipe.wsHandshakeTimeout, onTimeout: () {
+      timedOut = true;
+      return false;
+    });
+    if (!ok) {
       m.dispose();
-      VpnPipe._wsFailed(slow: true);
+      VpnPipe._wsFailed(slow: timedOut);
       return null;
     }
     VpnPipe._wsOk();

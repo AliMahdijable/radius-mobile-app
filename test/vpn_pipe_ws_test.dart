@@ -90,11 +90,19 @@ class WsServer {
         await req.response.close();
         return;
       }
+      final helloMode = req.headers.value('x-test-mux-hello');
       final ws = await WebSocketTransformer.upgrade(req);
       sessions.add(ws);
       if (req.uri.queryParameters['mux'] == '1') {
         // المرحلة ٢: تحيّة ثمّ طلباتٌ برقمها — 10.0.0.99 مهلة · 10.0.0.98 النفق · 10.0.0.97 الخطّ يسقط بلا ردّ
+        // `x-test-mux-hello`: fail ⇒ تحيّةٌ بـsuccess:false ثمّ إغلاق (ردٌّ سريع) · silent ⇒ ترقيةٌ بلا تحيّة (حتى المهلة)
         muxSessions += 1;
+        if (helloMode == 'fail') {
+          ws.add(jsonEncode({'success': false, 'code': 'PIPE_OFF'}));
+          unawaited(ws.close(1000, 'off'));
+          return;
+        }
+        if (helloMode == 'silent') return;
         ws.add(jsonEncode({'success': true, 'data': {'mux': true}}));
         ws.listen((m) {
           final q = jsonDecode(m as String) as Map<String, dynamic>;
@@ -376,6 +384,22 @@ void main() {
         s.destroy();
       }
       await hole.close();
+    }
+  });
+
+  test('٢٥ المرحلة ٢: تحيّةٌ بـsuccess:false (ردٌّ سريع) ⇒ هذه بالعاديّ وتُعدّ للثلاث لا إيقاف ٥ د؛ وبلا تحيّةٍ حتى المهلة ⇒ إيقافٌ فوريّ', () async {
+    extra = {'x-test-mux-hello': 'fail'};
+    expect(await VpnPipe.udp('10.0.0.6', 161, Uint8List.fromList([4]), const Duration(seconds: 2)), [1]);
+    expect(http.udps, 1);
+    expect(VpnPipe.wsUsable, isTrue, reason: 'الردّ السريع يُعدّ ولا يوقف');
+    VpnPipe.wsHandshakeTimeout = const Duration(milliseconds: 300);
+    try {
+      extra = {'x-test-mux-hello': 'silent'};
+      expect(await VpnPipe.udp('10.0.0.6', 161, Uint8List.fromList([4]), const Duration(seconds: 2)), [1]);
+      expect(http.udps, 2);
+      expect(VpnPipe.wsUsable, isFalse, reason: 'بلا تحيّةٍ حتى المهلة ⇒ بطيء');
+    } finally {
+      VpnPipe.wsHandshakeTimeout = const Duration(seconds: 20);
     }
   });
 
