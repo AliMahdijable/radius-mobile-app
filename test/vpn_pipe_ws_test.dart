@@ -355,6 +355,30 @@ void main() {
     expect([server.muxSessions, http.udps], [1, 1]);
   });
 
+  test('٢٤ شبكةٌ تبتلع الترقية (اتّصالٌ بلا ردّ حتى المهلة) ⇒ هذا الممرّ بالعاديّ وإيقافٌ فوريّ ٥ د — لا انتظار مهلةٍ كلّ دقيقة (ملاحظة d9)', () async {
+    final hole = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final held = <Socket>[];
+    hole.listen(held.add); // يقبل ولا يردّ
+    VpnPipe.wsHandshakeTimeout = const Duration(milliseconds: 300);
+    try {
+      VpnPipe.transport = WsPipeTransport(http, base: () => Uri.parse('http://127.0.0.1:${hole.port}'), headers: (_) async => {'Authorization': 'Bearer T'});
+      (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+      expect(http.opens, 1, reason: 'الممرّ نفسه مشى بالعاديّ');
+      expect(VpnPipe.wsUsable, isFalse, reason: 'مهلةٌ بلا ردّ ⇒ إيقافٌ فوريّ لا عدّ');
+      final t0 = DateTime.now();
+      VpnPipe.now = () => t0.add(const Duration(minutes: 2));
+      expect(VpnPipe.wsUsable, isFalse, reason: 'أطول من دقيقة');
+      VpnPipe.now = () => t0.add(const Duration(minutes: 5, seconds: 1));
+      expect(VpnPipe.wsUsable, isTrue);
+    } finally {
+      VpnPipe.wsHandshakeTimeout = const Duration(seconds: 20);
+      for (final s in held) {
+        s.destroy();
+      }
+      await hole.close();
+    }
+  });
+
   test('٢٣ المرحلة ٢: الخادم لا يصل لخطّ SNMP ⇒ هذه بالعاديّ ولا إيقاف من تعذّرٍ واحد', () async {
     final dead = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final p = dead.port;

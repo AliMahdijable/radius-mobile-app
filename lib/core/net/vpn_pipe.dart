@@ -131,14 +131,31 @@ class VpnPipe {
   // الناجحة تصفّر العدّ. الممرّ الذي تعذّرت مصافحته يمشي بالعاديّ كما كان (لا يفشل الفحص). 426 (وسيطٌ يحذف الترقية) يبقى ٣٠ د.
   static const wsFailsBeforePause = 3;
   static const wsFailPause = Duration(minutes: 1);
+
+  /// تعذّرٌ استنفد المهلة (لا ردّ: شبكةٌ تبتلع الترقية) ⇒ كلّ محاولةٍ تكلّف ممرّاً ينتظر المهلة كلّها، فالإيقاف فوريّ وأطول
+  /// (ملاحظة d9، ٢٨ نوفمبر: وإلّا ٣ ممرّاتٍ بطيئة كلّ ~دقيقتين بدل واحدٍ كلّ ٥ د). التعذّر السريع (رفض، قطع، 5xx) يُعدّ للثلاث.
+  static const wsSlowPause = Duration(minutes: 5);
+
+  /// مهلة مصافحة الخطّ المفتوح — تُقصَّر في الاختبار.
+  @visibleForTesting
+  static Duration wsHandshakeTimeout = const Duration(seconds: 20);
   static int _wsFails = 0;
 
-  static void _wsFailed() {
+  /// [slow]: استنفد المهلة بلا ردّ.
+  static void _wsFailed({bool slow = false}) {
+    if (slow) {
+      _wsFails = 0;
+      _wsUnavailable(wsSlowPause);
+      return;
+    }
     _wsFails += 1;
     if (_wsFails < wsFailsBeforePause) return;
     _wsFails = 0;
     _wsUnavailable(wsFailPause);
   }
+
+  /// فشلٌ أخذ المهلة كلّها تقريباً ⇒ «بطيء» (مهلة الاتّصال أو الردّ — أيّاً كان نوع الخطأ).
+  static bool _ranOut(Stopwatch sw) => sw.elapsed >= wsHandshakeTimeout * 0.8;
 
   static void _wsOk() => _wsFails = 0;
 
@@ -825,7 +842,8 @@ class _Back {
 /// جهاز). العقد نفسه ([VpnPipeTransport]) فـ[_Link] وكلّ قارئ كما هم؛ UDP والبنك والطريق والترك بالطلبات العاديّة ([http]).
 /// يُستعمل حين يقول «الطريق» ws:true ([VpnPipe.wsUsable])؛ تعذّرت المصافحة ⇒ الطلب العاديّ لهذا الممرّ، وإيقافٌ مؤقّت بحسب السبب:
 /// 401/403 لا شيء (الطلب العاديّ يجدّد الجلسة أو يقول السبب) · 409 PIPE_WS_OFF ⇒ حتى «طريقٍ» يقول ws · 426 (وسيطٌ حذف الترقية) ٣٠ د ·
-/// غيرها والشبكة: هذا الممرّ بالعاديّ، وثلاثٌ متتالية ⇒ دقيقة (كانت ٥ د من أوّل تعذّر — ٢٨ نوفمبر). الترويسات من معترضات [ApiClient.pipe] نفسها ([ApiClient.headersFor]).
+/// غيرها والشبكة: هذا الممرّ بالعاديّ، وثلاثٌ سريعةٌ متتالية ⇒ دقيقة، ومهلةٌ بلا ردّ ⇒ ٥ د فوراً (كانت ٥ د من أوّل تعذّرٍ أيّاً كان —
+/// ٢٨ نوفمبر). الترويسات من معترضات [ApiClient.pipe] نفسها ([ApiClient.headersFor]).
 class WsPipeTransport implements VpnPipeTransport {
   WsPipeTransport(this.http, {Uri Function()? base, Future<Map<String, String>?> Function(String path)? headers})
       : _base = base ?? (() => Uri.parse(ApiClient.baseUrl)),
@@ -855,10 +873,11 @@ class WsPipeTransport implements VpnPipeTransport {
       queryParameters: {'ip': host, 'port': '$port', 'timeout_ms': '$ms'},
     );
     final _Handshake hs;
+    final sw = Stopwatch()..start();
     try {
-      hs = await _wsHandshake(uri, h, const Duration(seconds: 20));
+      hs = await _wsHandshake(uri, h, VpnPipe.wsHandshakeTimeout);
     } catch (_) {
-      VpnPipe._wsFailed();
+      VpnPipe._wsFailed(slow: VpnPipe._ranOut(sw));
       return http.open(host, port, timeout);
     }
     final ws = hs.ws;
@@ -943,10 +962,11 @@ class WsPipeTransport implements VpnPipeTransport {
     final b = _base();
     final uri = b.replace(scheme: b.scheme == 'https' ? 'wss' : 'ws', path: path, queryParameters: {'mux': '1'});
     final _Handshake hs;
+    final sw = Stopwatch()..start();
     try {
-      hs = await _wsHandshake(uri, h, const Duration(seconds: 20));
+      hs = await _wsHandshake(uri, h, VpnPipe.wsHandshakeTimeout);
     } catch (_) {
-      VpnPipe._wsFailed();
+      VpnPipe._wsFailed(slow: VpnPipe._ranOut(sw));
       return null;
     }
     final ws = hs.ws;
@@ -955,9 +975,9 @@ class WsPipeTransport implements VpnPipeTransport {
       return null;
     }
     final m = _MuxConn(ws);
-    if (!await m.hello.timeout(const Duration(seconds: 20), onTimeout: () => false)) {
+    if (!await m.hello.timeout(VpnPipe.wsHandshakeTimeout, onTimeout: () => false)) {
       m.dispose();
-      VpnPipe._wsFailed();
+      VpnPipe._wsFailed(slow: true);
       return null;
     }
     VpnPipe._wsOk();
