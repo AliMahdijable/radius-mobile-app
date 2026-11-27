@@ -116,17 +116,38 @@ class VpnPipe {
   static bool wsAllowed = false;
   static DateTime? _wsOffUntil;
 
-  /// الممرّات الجديدة على WebSocket؟ — مفتوحٌ بالخادم ولم تتعذّر مصافحته قريباً.
+  /// الممرّات الجديدة على WebSocket؟ — مفتوحٌ بالخادم، أو لم يقل الخادم شيئاً بعد (أوّل مرّةٍ بعد التحديث: يُجرَّب، و409
+  /// PIPE_WS_OFF يقول الحقيقة ويُحفظ)، ولم تتعذّر مصافحته قريباً.
   static bool get wsUsable {
     final u = _wsOffUntil;
-    return wsAllowed && (u == null || now().isAfter(u));
+    return (wsAllowed || !_wsHinted) && (u == null || now().isAfter(u));
   }
 
   static void _wsUnavailable(Duration d) => _wsOffUntil = now().add(d);
 
+  // ——— تعذّر المصافحة (٢٨ نوفمبر — المالك: «الي تشوفه صحيح سوي») ———
+  // كان تعذّرٌ واحد يرسل كلّ الممرّات للطلبات العاديّة ٥ دقائق: ٢٧ نوفمبر مرّ ٣٦٤٧ ممرّاً بها في ١٠٦ دقائق فقط من اليوم (00:39:
+  // ٨٩٧ على الخطّ المفتوح و٥١١ عاديّة بالدقائق نفسها). الآن [wsFailsBeforePause] تعذّراتٍ متتالية ⇒ العاديّة [wsFailPause]، والمصافحة
+  // الناجحة تصفّر العدّ. الممرّ الذي تعذّرت مصافحته يمشي بالعاديّ كما كان (لا يفشل الفحص). 426 (وسيطٌ يحذف الترقية) يبقى ٣٠ د.
+  static const wsFailsBeforePause = 3;
+  static const wsFailPause = Duration(minutes: 1);
+  static int _wsFails = 0;
+
+  static void _wsFailed() {
+    _wsFails += 1;
+    if (_wsFails < wsFailsBeforePause) return;
+    _wsFails = 0;
+    _wsUnavailable(wsFailPause);
+  }
+
+  static void _wsOk() => _wsFails = 0;
+
   // ——— تذكّر «الخطّ المفتوح» (٢٥ نوفمبر — تجربة المالك: أوّل ١٤ اتّصالاً مشت بالطلبات العاديّة قبل أن يعود «الطريق» بـws) ———
   static const _wsPrefKey = 'vpn_pipe_ws_v1';
   static bool _wsKnown = false;
+
+  /// قال الخادم شيئاً عن الخطّ المفتوح (بـ«طريق» هذه الجلسة أو محفوظاً من قبل) — وإلّا يُجرَّب ([wsUsable]).
+  static bool _wsHinted = false;
   static bool _restored = false;
 
   /// آخر ws محفوظاً ⇒ الممرّات من أوّل ثانية على الخطّ المفتوح (والخادم يقول الحقيقة: 409 PIPE_WS_OFF ⇒ العاديّ ويُنسى). لا يغلب
@@ -134,7 +155,9 @@ class VpnPipe {
   static Future<void> restoreWs() async {
     try {
       final p = await SharedPreferences.getInstance();
-      if (!_wsKnown && p.getBool(_wsPrefKey) == true) wsAllowed = true;
+      final v = p.getBool(_wsPrefKey);
+      if (v != null) _wsHinted = true;
+      if (!_wsKnown && v == true) wsAllowed = true;
     } catch (_) {}
   }
 
@@ -147,6 +170,7 @@ class VpnPipe {
 
   static void _rememberWs(bool v) {
     _wsKnown = true;
+    _wsHinted = true;
     unawaited(SharedPreferences.getInstance().then((p) => p.setBool(_wsPrefKey, v)).then((_) {}, onError: (Object _) {}));
   }
 
@@ -154,6 +178,8 @@ class VpnPipe {
   static void debugResetWsMemory() {
     _restored = false;
     _wsKnown = false;
+    _wsHinted = false;
+    _wsFails = 0;
   }
 
   // ——— التباعد بعد الفشل (٢٥ نوفمبر — النقطة ٣؛ المالك: «رح يتاثر الفحص؟ تقل جودته ويتاخر؟») ———
@@ -178,6 +204,7 @@ class VpnPipe {
     _tunnel = null;
     _hosts.clear();
     _wsOffUntil = null;
+    _wsFails = 0;
   }
 
   @visibleForTesting
@@ -798,7 +825,7 @@ class _Back {
 /// جهاز). العقد نفسه ([VpnPipeTransport]) فـ[_Link] وكلّ قارئ كما هم؛ UDP والبنك والطريق والترك بالطلبات العاديّة ([http]).
 /// يُستعمل حين يقول «الطريق» ws:true ([VpnPipe.wsUsable])؛ تعذّرت المصافحة ⇒ الطلب العاديّ لهذا الممرّ، وإيقافٌ مؤقّت بحسب السبب:
 /// 401/403 لا شيء (الطلب العاديّ يجدّد الجلسة أو يقول السبب) · 409 PIPE_WS_OFF ⇒ حتى «طريقٍ» يقول ws · 426 (وسيطٌ حذف الترقية) ٣٠ د ·
-/// غيرها والشبكة ٥ د. الترويسات من معترضات [ApiClient.pipe] نفسها ([ApiClient.headersFor]).
+/// غيرها والشبكة: هذا الممرّ بالعاديّ، وثلاثٌ متتالية ⇒ دقيقة (كانت ٥ د من أوّل تعذّر — ٢٨ نوفمبر). الترويسات من معترضات [ApiClient.pipe] نفسها ([ApiClient.headersFor]).
 class WsPipeTransport implements VpnPipeTransport {
   WsPipeTransport(this.http, {Uri Function()? base, Future<Map<String, String>?> Function(String path)? headers})
       : _base = base ?? (() => Uri.parse(ApiClient.baseUrl)),
@@ -831,7 +858,7 @@ class WsPipeTransport implements VpnPipeTransport {
     try {
       hs = await _wsHandshake(uri, h, const Duration(seconds: 20));
     } catch (_) {
-      VpnPipe._wsUnavailable(const Duration(minutes: 5));
+      VpnPipe._wsFailed();
       return http.open(host, port, timeout);
     }
     final ws = hs.ws;
@@ -839,6 +866,7 @@ class WsPipeTransport implements VpnPipeTransport {
       _rejected(hs);
       return http.open(host, port, timeout);
     }
+    VpnPipe._wsOk();
     // الطريق قد يحتاج أن يتّصل النفق أوّلاً (ملفّ الوكيل أو قالب شركته) ⇒ مهلةٌ أطول من مهلة الجهاز (كالطلب العاديّ)
     final c = _WsConn(ws);
     final first = await c.first.timeout(Duration(milliseconds: ms + 45000), onTimeout: () => null);
@@ -881,7 +909,8 @@ class WsPipeTransport implements VpnPipeTransport {
     c.dispose();
   }
 
-  /// مصافحةٌ رُفضت قبل الترقية: 409 PIPE_WS_OFF ⇒ حتى «طريقٍ» يقول ws (ويُنسى المحفوظ) · 426 ⇒ ٣٠ د · 401/403 ⇒ لا شيء · غيرها ⇒ ٥ د.
+  /// مصافحةٌ رُفضت قبل الترقية: 409 PIPE_WS_OFF ⇒ حتى «طريقٍ» يقول ws (ويُنسى المحفوظ) · 426 ⇒ ٣٠ د · 401/403 ⇒ لا شيء ·
+  /// غيرها تعذّرٌ يُعدّ ([VpnPipe._wsFailed]: ٣ متتالية ⇒ دقيقة).
   void _rejected(_Handshake hs) {
     if (hs.status == 409 && hs.code == 'PIPE_WS_OFF') {
       VpnPipe.wsAllowed = false;
@@ -889,7 +918,7 @@ class WsPipeTransport implements VpnPipeTransport {
     } else if (hs.status == 426) {
       VpnPipe._wsUnavailable(const Duration(minutes: 30));
     } else if (hs.status != 401 && hs.status != 403) {
-      VpnPipe._wsUnavailable(const Duration(minutes: 5));
+      VpnPipe._wsFailed();
     }
   }
 
@@ -917,7 +946,7 @@ class WsPipeTransport implements VpnPipeTransport {
     try {
       hs = await _wsHandshake(uri, h, const Duration(seconds: 20));
     } catch (_) {
-      VpnPipe._wsUnavailable(const Duration(minutes: 5));
+      VpnPipe._wsFailed();
       return null;
     }
     final ws = hs.ws;
@@ -928,9 +957,10 @@ class WsPipeTransport implements VpnPipeTransport {
     final m = _MuxConn(ws);
     if (!await m.hello.timeout(const Duration(seconds: 20), onTimeout: () => false)) {
       m.dispose();
-      VpnPipe._wsUnavailable(const Duration(minutes: 5));
+      VpnPipe._wsFailed();
       return null;
     }
+    VpnPipe._wsOk();
     _mux = m;
     return m;
   }

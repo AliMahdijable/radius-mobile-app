@@ -286,14 +286,83 @@ void main() {
     s.destroy();
   });
 
-  test('٦ الخادم لا يصل (لا أحد على المنفذ) ⇒ الطلب العاديّ و٥ دقائق بلا محاولة', () async {
+  test('٦ الخادم لا يصل (لا أحد على المنفذ) ⇒ الطلب العاديّ؛ تعذّرٌ واحد لا يوقف الخطّ، وثلاثٌ متتالية ⇒ دقيقةٌ بلا محاولة (لا ٥)', () async {
     final dead = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final p = dead.port;
     await dead.close();
     VpnPipe.transport = WsPipeTransport(http, base: () => Uri.parse('http://127.0.0.1:$p'), headers: (_) async => {'Authorization': 'Bearer T'});
     (await VpnPipe.connect('10.0.0.5', 22)).destroy();
     expect(http.opens, 1);
+    expect(VpnPipe.wsUsable, isTrue, reason: 'تعذّرٌ واحد لا يرسل كلّ الممرّات للعاديّ');
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    expect(VpnPipe.wsUsable, isTrue);
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    expect(http.opens, 3, reason: 'كلّ ممرٍّ تعذّرت مصافحته مشى بالعاديّ — الفحص لا يفشل');
+    expect(VpnPipe.wsUsable, isFalse, reason: 'الثالث المتتالي ⇒ إيقافٌ مؤقّت');
+    final t0 = DateTime.now();
+    VpnPipe.now = () => t0.add(const Duration(seconds: 58));
     expect(VpnPipe.wsUsable, isFalse);
+    VpnPipe.now = () => t0.add(const Duration(seconds: 61));
+    expect(VpnPipe.wsUsable, isTrue, reason: 'دقيقةٌ لا خمس');
+  });
+
+  test('٢٠ نجاحٌ بين التعذّرات يصفّر العدّ: لا إيقاف إلّا بثلاثٍ متتالية (رفض 502 قبل الترقية)', () async {
+    extra = {'x-test-reject': '502'};
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    expect(VpnPipe.wsUsable, isTrue);
+    extra = {};
+    final s = await VpnPipe.connect('10.0.0.5', 22);
+    s.destroy();
+    expect(http.opens, 2, reason: 'الناجح على الخطّ المفتوح');
+    extra = {'x-test-reject': '502'};
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    expect(VpnPipe.wsUsable, isTrue, reason: 'اثنان بعد النجاح لا ثلاثة');
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    expect(VpnPipe.wsUsable, isFalse);
+    expect([server.handshakes, http.opens], [6, 5]);
+  });
+
+  test('٢١ أوّل مرّةٍ بعد التحديث (لا «طريق» ولا محفوظ) ⇒ الخطّ المفتوح من أوّل ممرّ؛ 409 PIPE_WS_OFF يقول الحقيقة ويُحفظ؛ المحفوظ «لا» ⇒ بلا محاولة', () async {
+    SharedPreferences.setMockInitialValues({});
+    VpnPipe.debugResetWsMemory();
+    VpnPipe.wsAllowed = false;
+    final s = await VpnPipe.connect('10.0.0.5', 22);
+    expect([server.handshakes, http.opens], [1, 0], reason: 'لم يقل الخادم شيئاً ⇒ يُجرَّب');
+    s.destroy();
+    VpnPipe.debugResetWsMemory();
+    VpnPipe.wsAllowed = false;
+    extra = {'x-test-reject': '409:PIPE_WS_OFF'};
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    expect([server.handshakes, http.opens], [2, 2], reason: 'مصافحةٌ واحدة تقول الحقيقة ثمّ العاديّ');
+    expect((await SharedPreferences.getInstance()).getBool('vpn_pipe_ws_v1'), isFalse);
+    VpnPipe.debugResetWsMemory();
+    VpnPipe.wsAllowed = false;
+    extra = {};
+    (await VpnPipe.connect('10.0.0.5', 22)).destroy();
+    expect([server.handshakes, http.opens], [2, 3], reason: 'المحفوظ «لا» ⇒ العاديّ بلا محاولة');
+  });
+
+  test('٢٢ المرحلة ٢: تعذّر خطّ SNMP مرّةً ⇒ هذه بالعاديّ، والتالية تجرّب الخطّ من جديد', () async {
+    extra = {'x-test-reject': '502'};
+    expect(await VpnPipe.udp('10.0.0.6', 161, Uint8List.fromList([4]), const Duration(seconds: 2)), [1]);
+    expect(http.udps, 1);
+    expect(VpnPipe.wsUsable, isTrue);
+    extra = {};
+    expect(await VpnPipe.udp('10.0.0.6', 161, Uint8List.fromList([4]), const Duration(seconds: 2)), [4]);
+    expect([server.muxSessions, http.udps], [1, 1]);
+  });
+
+  test('٢٣ المرحلة ٢: الخادم لا يصل لخطّ SNMP ⇒ هذه بالعاديّ ولا إيقاف من تعذّرٍ واحد', () async {
+    final dead = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final p = dead.port;
+    await dead.close();
+    VpnPipe.transport = WsPipeTransport(http, base: () => Uri.parse('http://127.0.0.1:$p'), headers: (_) async => {'Authorization': 'Bearer T'});
+    expect(await VpnPipe.udp('10.0.0.6', 161, Uint8List.fromList([4]), const Duration(seconds: 2)), [1]);
+    expect(http.udps, 1);
+    expect(VpnPipe.wsUsable, isTrue, reason: 'تعذّرٌ واحد لا يوقف الخطّ');
   });
 
   test('٧ إغلاقٌ غير نظيف (إعادة تشغيل الخادم 1012/4012) ⇒ القارئ يُقطع كما حين يسقط الممرّ العاديّ', () async {
