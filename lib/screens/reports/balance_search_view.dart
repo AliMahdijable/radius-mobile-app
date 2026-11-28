@@ -222,6 +222,10 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
         if (notice != null) ...[notice, const SizedBox(height: Sp.sm)],
         if (first != null)
           Text(balanceSearchSummary(first.groups), key: const ValueKey('bal-gsearch-summary'), style: AppType.microBold(color: AppColors.textMid)),
+        if (first != null && first.subscribers.isNotEmpty) ...[
+          const SizedBox(height: Sp.sm),
+          _subscriberTotals(first),
+        ],
         for (final g in groups) ...[
           const SizedBox(height: Sp.sm),
           _head(g.id, first),
@@ -237,6 +241,105 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
           footer,
         ],
       ],
+    );
+  }
+
+  /// مجموع كلّ مشترك بكلّ الفترات (٢٨ نوفمبر — المالك: «نعم هم سوي» على «كم دخل بالمحصَّل، وكم صار ربح، وكم باقي دين»): بطاقةٌ لكلّ
+  /// مشترك (حتى [balanceSubsShown]) — الاسم العربيّ ثمّ اليوزر، والأرقام الثلاثة دائماً، وما سواها حين يوجد. الأرقام من الخادم.
+  Widget _subscriberTotals(BalanceSearchPage first) {
+    final shown = first.subscribers.take(balanceSubsShown).toList();
+    final total = first.subscribersTotal > shown.length ? first.subscribersTotal : first.subscribers.length;
+    final more = total - shown.length;
+    Widget cell(String label, double value, AppTone tone, String key) => Container(
+          key: ValueKey(key),
+          padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.x6),
+          decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.sm)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: AppType.micro(color: tone.onSoft)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(balanceIqd(value), maxLines: 1, style: AppType.bodyBold(color: tone.onSoft).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+              ),
+            ],
+          ),
+        );
+    return Container(
+      key: const ValueKey('bal-gsearch-subs'),
+      padding: const EdgeInsets.all(Sp.md),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.sm), border: Border.all(color: AppColors.border)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.users, size: 15, color: AppColors.textLow),
+              const SizedBox(width: Sp.x6),
+              Expanded(
+                child: Text(shown.length == 1 ? 'مجموع المشترك بكلّ الفترات' : 'مجموع كلّ مشترك بكلّ الفترات',
+                    key: const ValueKey('bal-gsearch-subs-title'), style: AppType.bodyBold(color: AppColors.textHi)),
+              ),
+            ],
+          ),
+          for (var i = 0; i < shown.length; i++) ...[
+            if (i > 0) Divider(height: Sp.lg, thickness: 1, color: AppColors.divider) else const SizedBox(height: Sp.sm),
+            Builder(builder: (context) {
+              final s = shown[i];
+              final name = s.username == null ? null : _names.of(s.username!);
+              return Column(
+                key: ValueKey('bal-gsearch-sub-${s.sub}'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: Sp.x6,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (name != null) Text(name, key: const ValueKey('bal-sub-name'), style: AppType.bodyBold(color: AppColors.textHi)),
+                      Text(s.username ?? '—',
+                          textDirection: TextDirection.ltr,
+                          style: name != null ? AppType.body(color: AppColors.textMid).copyWith(fontWeight: FontWeight.w600) : AppType.bodyBold(color: AppColors.textHi)),
+                    ],
+                  ),
+                  const SizedBox(height: Sp.x6),
+                  // الأرقام الثلاثة: صفٌّ واحد، وتنزل تحت بعضها حين يضيق العرض أو يكبر الخطّ — لا قصّ
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final cells = [
+                        cell('دخل بالمحصَّل', s.collected, AppTone.success, 'bal-sub-collected'),
+                        cell('صار ربح', s.profit, AppTone.brand, 'bal-sub-profit'),
+                        cell('باقي دين', s.debtOpen, s.debtOpen > 0 ? AppTone.danger : AppTone.neutral, 'bal-sub-debt'),
+                      ];
+                      final cols = box.maxWidth >= 330 ? 3 : (box.maxWidth >= 220 ? 2 : 1);
+                      final w = (box.maxWidth - Sp.x6 * (cols - 1)) / cols;
+                      return Wrap(spacing: Sp.x6, runSpacing: Sp.x6, children: [for (final c in cells) SizedBox(width: w, child: c)]);
+                    },
+                  ),
+                  if (s.outside > 0 || s.twPending > 0 || s.oldOpen > 0) ...[
+                    const SizedBox(height: Sp.x6),
+                    Column(
+                      key: const ValueKey('bal-sub-extra'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (s.outside > 0) Text('خارج حساب الشحن: ${balanceIqd(s.outside)}', style: AppType.micro(color: AppColors.textMid)),
+                        if (s.twPending > 0) Text('بالحوالات — لم تُسحب بعد: ${balanceIqd(s.twPending)}', style: AppType.micro(color: AppColors.textMid)),
+                        if (s.oldOpen > 0) Text('دين باقٍ من خارج حساب الشحن: ${balanceIqd(s.oldOpen)}', style: AppType.micro(color: AppColors.textMid)),
+                      ],
+                    ),
+                  ],
+                ],
+              );
+            }),
+          ],
+          if (more > 0) ...[
+            const SizedBox(height: Sp.sm),
+            Text('و${formatIQD(more)} مشتركاً آخر — اكتب الاسم أدقّ لمجموعٍ واحد',
+                key: const ValueKey('bal-gsearch-subs-more'), style: AppType.micro(color: AppColors.textMid)),
+          ],
+        ],
+      ),
     );
   }
 

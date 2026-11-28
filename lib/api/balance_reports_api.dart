@@ -834,6 +834,46 @@ class BalancePeriodPage {
   }
 }
 
+/// مجموع مشتركٍ بكلّ الفترات (٢٨ نوفمبر — المالك: «نعم هم سوي» على «كم دخل بالمحصَّل، وكم صار ربح، وكم باقي دين»): من حساب الخادم نفسه
+/// (مجاميعه = أرقام الفترات). [debtOpen] ديون الفترات الباقية · [twPending] حوالاتٌ لم تُسحب · [outside] ما دخل خارج حساب الشحن ·
+/// [oldOpen] دينٌ باقٍ من خارجها.
+class BalanceSubTotals {
+  const BalanceSubTotals({
+    required this.sub,
+    this.username,
+    required this.collected,
+    required this.profit,
+    required this.debtOpen,
+    required this.twPending,
+    required this.outside,
+    required this.oldOpen,
+  });
+  final String sub;
+  final String? username;
+  final double collected;
+  final double profit;
+  final double debtOpen;
+  final double twPending;
+  final double outside;
+  final double oldOpen;
+
+  static BalanceSubTotals? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final sub = _s(j['sub']);
+    if (sub == null) return null;
+    return BalanceSubTotals(
+      sub: sub,
+      username: _s(j['username']),
+      collected: _n(j['collected']),
+      profit: _n(j['profit']),
+      debtOpen: _n(j['debt_open']),
+      twPending: _n(j['tw_pending']),
+      outside: _n(j['outside']),
+      oldOpen: _n(j['old_open']),
+    );
+  }
+}
+
 /// حركةٌ من نتائج البحث بكلّ الفترات: بفترتها، أو [periodId] null لما دخل «خارج حساب الشحن».
 class BalanceSearchHit {
   const BalanceSearchHit({required this.move, required this.periodId});
@@ -852,9 +892,15 @@ class BalanceSearchPage {
     required this.total,
     required this.offset,
     this.nameSearch,
+    this.subscribers = const [],
+    this.subscribersTotal = 0,
   });
   final String q;
   final List<BalancePeriod> periods;
+
+  /// مجموع كلّ مشتركٍ طابق (حتى ٢٠ بترتيب ظهوره) وعددهم كلّه — خادمٌ أقدم لا يرسلهما (لا بطاقة).
+  final List<BalanceSubTotals> subscribers;
+  final int subscribersTotal;
 
   /// بترتيب الخادم: الفترات الأحدث أوّلاً ثمّ «خارج حساب الشحن» (periodId null).
   final List<({int? periodId, int count})> groups;
@@ -903,9 +949,16 @@ class BalanceSearchPage {
       total: _i(mv['total']),
       offset: _i(mv['offset']),
       nameSearch: BalanceNameSearch.of(j['name_search']),
+      subscribers: [
+        if (j['subscribers'] is List) ...(j['subscribers'] as List).map(BalanceSubTotals.fromJson).whereType<BalanceSubTotals>(),
+      ],
+      subscribersTotal: _i(j['subscribers_total']),
     );
   }
 }
+
+/// كم مشتركاً يُعرض مجموعه فوق النتائج (والباقي سطرٌ يقول عددهم) — كالموقع.
+const balanceSubsShown = 5;
 
 /// «7 حركة في 3 فترات · 1 خارج حساب الشحن» — من مجموعات البحث (كالموقع: searchSummary).
 String balanceSearchSummary(List<({int? periodId, int count})> groups) {

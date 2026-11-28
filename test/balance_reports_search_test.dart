@@ -40,7 +40,10 @@ void main() {
       ];
       for (final d in replies) {
         final keys = d.keys.toSet()..remove('name_search');
-        expect(keys, {'feature_enabled', 'q', 'periods', 'groups', 'movements'}, reason: 'مفتاحٌ جديد من الخادم بلا قرار');
+        expect(keys, {'feature_enabled', 'q', 'periods', 'groups', 'subscribers', 'subscribers_total', 'movements'}, reason: 'مفتاحٌ جديد من الخادم بلا قرار');
+        for (final x in d['subscribers'] as List) {
+          expect((x as Map).keys.toSet(), {'sub', 'username', 'collected', 'profit', 'debt_open', 'tw_pending', 'outside', 'old_open'}, reason: 'مجموع المشترك');
+        }
         expect((d['movements'] as Map).keys.toSet(), {'items', 'total', 'offset'});
         for (final g in d['groups'] as List) {
           expect((g as Map).keys.toSet(), {'period_id', 'count'});
@@ -79,6 +82,15 @@ void main() {
       final adv = p.items[4].move as BalancePayMove;
       expect([ext.outside, ext.amount, adv.outside, adv.amount, adv.advance], [BalanceOutside.ext, 7000, BalanceOutside.advance, 5000, true]);
       expect(balanceSearchSummary(p.groups), '3 حركة في فترة واحدة · 2 خارج حساب الشحن');
+      // مجموع كلّ مشترك (٢٨ نوفمبر): user3 تسدّد دينه بعد الإغلاق ⇒ ربح 45,000؛ user30 نقده 20,000 وخارج الحساب 12,000 (خارجيّ + مقدَّم)
+      final wire = (search('user3')['subscribers'] as List).cast<Map>();
+      expect([p.subscribersTotal, p.subscribers.length], [2, 2]);
+      for (var i = 0; i < wire.length; i++) {
+        final m = p.subscribers[i];
+        expect([m.sub, m.username, m.collected, m.profit, m.debtOpen, m.twPending, m.outside, m.oldOpen],
+            [wire[i]['sub'], wire[i]['username'], for (final k in ['collected', 'profit', 'debt_open', 'tw_pending', 'outside', 'old_open']) (wire[i][k] as num).toDouble()]);
+      }
+      expect([p.subscribers[0].username, p.subscribers[0].profit, p.subscribers[1].username, p.subscribers[1].collected, p.subscribers[1].outside], ['user3', 45000, 'user30', 20000, 12000]);
       expect(p.countOf(null), 2);
       expect(p.periodOf(null), isNull);
     });
@@ -194,6 +206,16 @@ void main() {
       expect(statusOf(t, keyOf((m) => m['kind'] == 'activate' && m['debt_state'] == 'none')), 'نقده أُضيف إلى «المحصَّل»');
       expect(statusOf(t, keyOf((m) => m['outside'] == 'ext')), 'دين عُدّل من خارج النظام — خارج حساب الشحن');
       expect(statusOf(t, keyOf((m) => m['outside'] == 'advance')), 'دفعة مقدَّمة لم تُستعمل بعد — خارج حساب الشحن');
+      // مجموع كلّ مشترك فوق النتائج: الأرقام الثلاثة كما ردّها الخادم، و«خارج حساب الشحن» حين يوجد
+      expect(t.widget<Text>(k('bal-gsearch-subs-title')).data, 'مجموع كلّ مشترك بكلّ الفترات');
+      for (final sb in (d['subscribers'] as List).cast<Map>()) {
+        final card = k('bal-gsearch-sub-${sb['sub']}');
+        expect(find.descendant(of: find.descendant(of: card, matching: k('bal-sub-collected')), matching: find.text(balanceIqd(sb['collected'] as num))), findsOneWidget);
+        expect(find.descendant(of: find.descendant(of: card, matching: k('bal-sub-profit')), matching: find.text(balanceIqd(sb['profit'] as num))), findsOneWidget);
+        expect(find.descendant(of: find.descendant(of: card, matching: k('bal-sub-debt')), matching: find.text(balanceIqd(sb['debt_open'] as num))), findsOneWidget);
+        expect(find.descendant(of: card, matching: find.text('خارج حساب الشحن: ${balanceIqd(sb['outside'] as num)}')).evaluate().length, (sb['outside'] as num) > 0 ? 1 : 0);
+      }
+      expect(find.descendant(of: k('bal-gsearch-sub-3'), matching: k('bal-sub-name')), findsOneWidget, reason: 'الاسم العربيّ ثمّ اليوزر');
       // الاسم العربيّ عنواناً، والتاريخ فوق الوقت (لا رأس يوم)
       final actKey = keyOf((m) => m['kind'] == 'activate' && m['turned'] == 'profit');
       expect(find.descendant(of: k('bal-move-$actKey'), matching: find.text('كرار عباس')), findsOneWidget);
@@ -259,6 +281,9 @@ void main() {
       final total = ((c['search_user_all'] as Map)['data']['movements'] as Map)['total'] as int;
       expect(find.byKey(const ValueKey('bal-move-status')).evaluate().length, lessThanOrEqualTo(10));
       expect(find.descendant(of: k('bal-gsearch-more'), matching: find.text('عرض المزيد (10 من $total)')), findsOneWidget);
+      final subsTotal = ((c['search_user_all'] as Map)['data'] as Map)['subscribers_total'] as int;
+      expect(find.byKey(const ValueKey('bal-sub-collected')).evaluate().length, 5, reason: 'خمسة مشتركين');
+      expect(t.widget<Text>(k('bal-gsearch-subs-more')).data, 'و${subsTotal - 5} مشتركاً آخر — اكتب الاسم أدقّ لمجموعٍ واحد');
       await t.ensureVisible(k('bal-gsearch-more'));
       await t.tap(k('bal-gsearch-more'));
       await settle(t);
