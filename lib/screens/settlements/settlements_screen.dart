@@ -15,6 +15,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'settle_widgets.dart';
+import 'settle_search_view.dart';
 import 'transfer_pots.dart';
 import '../../api/transfer_pay_api.dart';
 import 'sheets/settle_sheet.dart';
@@ -112,8 +113,15 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
   /// الحركات وحصص المنفّذين هي الصندوق نفسه فتُفتح، و«سجلّ التسويات» فرعيٌّ مطويّ — وما فُتح أو طُوي يُتذكّر.
   final _folds = RpFolds('settlements', const {'moves': true, 'collectors': true});
 
-  /// بحث الحركات — في المعروض منها (الخادم يرسل أحدثها حتى ٥٠٠).
+  /// بحث «حركات الفترة» — بالخادم على كلّ حركات الحساب الحاليّ (٢٨ نوفمبر؛ كان في المعروض وحده حتى ٥٠٠).
   String _q = '';
+
+  /// «البحث بكلّ التسويات» (٢٨ نوفمبر — المالك على «سجلّ التسويات»: «ماكو بحث هنا»): الخانة فوق السجلّ تبقى ظاهرةً ولو طُوي،
+  /// ونتائجها مكان السجلّ حين يُكتب فيها.
+  String _gq = '';
+
+  /// يزيد مع كلّ قراءةٍ للحساب — فتُعاد نتائج البحث المعروضة بعد تحديثٍ أو تسوية.
+  int _epoch = 0;
 
   /// مقفلة: شركةٌ موجَّهة لم يفتح الخادم كتابتها (settlements_routed) — لا بداية ولا تسوية ولا إلغاء من هنا.
   /// «كل الصفحات» للموظّف (٩ نوفمبر): وصفحةٌ كتابتها مغلقةٌ له من هنا (غير صفحته الحاليّة) — ولو فتحها الخادم لمالكها.
@@ -194,6 +202,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
       _historyTotal = total;
       _historyMsg = histMsg;
       _movesMsg = movMsg;
+      _epoch++;
     });
     _loadVoids(moves, key);
   }
@@ -347,11 +356,13 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
     _openDetail(saved.id);
   }
 
-  Future<void> _openDetail(int id) async {
+  /// [search]: فُتح من «البحث بكلّ التسويات» ⇒ حركاته مفتوحةٌ مبحوثةً بالنصّ نفسه.
+  Future<void> _openDetail(int id, {String search = ''}) async {
     final cur = _cur;
     final changed = await showSettlementDetailSheet(
       context,
       id: id,
+      initialSearch: search,
       headId: (cur != null && cur.started) ? cur.head?.id : null,
       canVoid: (cur?.canVoid ?? false) && !_locked,
       companyKey: _companyKey,
@@ -552,21 +563,13 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
     );
   }
 
-  /// حركةٌ تطابق البحث: المشترك (اسمه العربيّ ويوزره)، البند/الوصف، المنفّذ، الباقة.
-  static bool _matches(BoxMovement m, String q) {
-    final s = q.toLowerCase();
-    bool has(String? v) => (v ?? '').toLowerCase().contains(s);
-    return has(m.subscriberName) || has(m.subscriber) || has(m.description) || has(m.employeeName) || has(m.employeeUsername) || has(m.packageName);
-  }
-
   /// «حركات الفترة» ببطاقة التقارير الموحّدة: العنوان وعددها، البحث، ثمّ الحركات تحت أيّامها بوقتها «7:34 مساءً» — وزرّ إلغاء
   /// التسديد بمكانه. «عرض المزيد» والمُرحَّل في آخرها كما كانا.
   Widget _movesCard(CurrentAccount cur, String openingLabel) {
     final open = _folds.open('moves');
     final q = _q.trim();
-    final shown = q.isEmpty ? _moves : [for (final m in _moves) if (_matches(m, q)) m];
     final groups = <({String day, List<BoxMovement> rows})>[];
-    for (final m in shown) {
+    for (final m in q.isEmpty ? _moves : const <BoxMovement>[]) {
       final at = m.createdAt?.toLocal();
       final day = at == null ? '—' : iqDateOf(at);
       if (groups.isEmpty || groups.last.day != day) {
@@ -594,19 +597,19 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
           ],
           if (open) ...[
             const SizedBox(height: Sp.md),
-            RpSearchBox(
-              key: const ValueKey('settle-search'),
-              query: _q,
-              hint: 'ابحث باسم المشترك أو البند أو المنفّذ',
-              onChanged: (v) => setState(() => _q = v),
+            SettleSearchField(
+              key: const ValueKey('settle-search-box'),
+              fieldKey: const ValueKey('settle-search'),
+              hint: settleScopedHint,
+              shortHint: settleScopedHintShort,
+              initial: _q,
+              onQuery: (v) => setState(() => _q = v),
             ),
-            // البحث في المعروض وحده — يُقال حين في الصندوق حركاتٌ أقدم لم تُحمَّل
-            if (q.isNotEmpty && _movesMore) ...[
+            // البحث بالخادم على كلّ حركات الحساب الحاليّ (لا المعروض) — مكان القائمة حتى يُمسح
+            if (q.isNotEmpty) ...[
               const SizedBox(height: Sp.sm),
-              Text('البحث في المعروض (${formatIQD(_moves.length)} حركة) — «عرض المزيد» يضيف الأقدم',
-                  style: AppType.micro(color: AppColors.warningOnSoft), maxLines: 3),
-            ],
-            if (_moves.isEmpty && cur.openingBalance == 0)
+              SettleSearchView(key: ValueKey('settle-search-current-$_epoch'), q: q, scope: 'current', companyKey: _companyKey),
+            ] else if (_moves.isEmpty && cur.openingBalance == 0)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Sp.lg),
                 child: Text(
@@ -614,11 +617,6 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
                   textAlign: TextAlign.center,
                   style: _movesMsg == null ? AppType.muted() : AppType.muted(color: AppTone.danger.fill),
                 ),
-              )
-            else if (shown.isEmpty && q.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: Sp.lg),
-                child: Text('لا حركة تطابق «$q»', textAlign: TextAlign.center, style: AppType.muted()),
               ),
             for (final g in groups) ...[
               const SizedBox(height: Sp.sm),
@@ -634,7 +632,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
                 ),
               ],
             ],
-            if (_movesMore)
+            if (q.isEmpty && _movesMore)
               Padding(
                 padding: const EdgeInsets.only(top: Sp.sm),
                 child: Center(
@@ -679,7 +677,25 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
             trailing: _historyTotal > 0 ? Text('$_historyTotal', style: AppType.pillBold(color: AppColors.textMid)) : null,
             fold: _folds.fold('history', setState),
           ),
-          if (open) ...[
+          const SizedBox(height: Sp.sm),
+          SettleSearchField(
+            key: const ValueKey('settle-gsearch-box'),
+            fieldKey: const ValueKey('settle-gsearch'),
+            hint: settleSearchHint,
+            shortHint: settleSearchHintShort,
+            initial: _gq,
+            onQuery: (v) => setState(() => _gq = v),
+          ),
+          if (_gq.isNotEmpty) ...[
+            const SizedBox(height: Sp.sm),
+            SettleSearchView(
+              key: ValueKey('settle-gsearch-view-$_epoch'),
+              q: _gq,
+              scope: 'all',
+              companyKey: _companyKey,
+              onOpen: (id) => _openDetail(id, search: _gq),
+            ),
+          ] else if (open) ...[
             const SizedBox(height: Sp.sm),
             if (_history.isEmpty)
               Padding(

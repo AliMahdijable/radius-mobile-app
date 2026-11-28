@@ -226,6 +226,8 @@ const expectedMoneySheets = {
   '_VoidSheet', '_ResolveSheet', '_ItemSheet', '_StockSheet', '_DefectSheet', '_MovesSheet', '_NewSaleSheet', '_TemplateSheet',
   '_PayNowSheet', '_ConfirmRunSheet', '_SettleSheet', '_DetailSheet', '_AddExpenseSheet', '_EditExpenseSheet',
   'showAddExpenseSheet', 'showEditExpenseSheet', 'showSettleSheet', 'showSettlementDetailSheet', 'showSellToSubscriber',
+  // «البحث بكلّ التسويات» (٢٨ نوفمبر): نتائجٌ للعرض وحده (GET search بـCompanyRoute.pin على شركة من فتحها) — لا كتابة ولا زرّ إلغاء
+  'SettleSearchView',
 };
 
 /// مصدرٌ غير المعتاد في موضعٍ مراجَعٍ وحده.
@@ -281,10 +283,15 @@ const reviewedMoneyKeys = <String, int>{
   'lib/screens/settlements/settlements_screen.dart SettlementsApi.open companyKey: _companyKey': 1,
   'lib/screens/settlements/settlements_screen.dart showSettleSheet companyKey: _companyKey': 1,
   'lib/screens/settlements/settlements_screen.dart showSettlementDetailSheet companyKey: _companyKey': 1,
+  // «البحث بكلّ التسويات» (٢٨ نوفمبر): قراءةٌ وحدها (GET /api/v2/settlements/search) — «الكلّ» فوق السجلّ و«حركات الفترة»، بشركة شجرة
+  // القسم نفسها التي تقرأ بها الشاشة الحساب والسجلّ والحركات (_companyKey = MergedSection.routeKeyOf)؛ لا كتابة ولا زرّ إلغاء فيها.
+  'lib/screens/settlements/settlements_screen.dart SettleSearchView companyKey: _companyKey': 2,
   'lib/screens/settlements/sheets/settle_sheet.dart SettlementsApi.settle companyKey: widget.companyKey': 1,
   'lib/screens/settlements/sheets/settle_sheet.dart _SettleSheet companyKey: companyKey': 1,
   'lib/screens/settlements/sheets/settlement_detail_sheet.dart SettlementsApi.voidSettlement companyKey: widget.companyKey': 1,
   'lib/screens/settlements/sheets/settlement_detail_sheet.dart _DetailSheet companyKey: companyKey': 1,
+  // البحث في حركات السند (٢٨ نوفمبر): قراءةٌ بشركة السند لحظة فتحه — ما حمله الشيت، كقراءة السند وحركاته وإلغائه
+  'lib/screens/settlements/sheets/settlement_detail_sheet.dart SettleSearchView companyKey: widget.companyKey': 1,
   // زرّ «بيع مادّة» + «بيع لفلان» بالأمر الصوتيّ (١٠ نوفمبر، _runAutoAction) — كلاهما شركة صفّ الصفحة نفسه
   'lib/screens/subscribers/subscriber_detail_screen.dart showSellToSubscriber companyKey: sub.companyKey': 2,
 };

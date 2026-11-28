@@ -13,6 +13,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../settle_widgets.dart';
+import '../settle_search_view.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/print_feedback.dart';
 import '../../subscribers/sheets/payment_void_sheet.dart';
@@ -25,6 +26,9 @@ import '../../subscribers/sheets/payment_void_sheet.dart';
 ///
 /// [onMoneyChanged] («إلغاء تسديد»، ١١ نوفمبر): تسديدٌ من حركات السند أُلغي — مبلغه خرج من **الحساب الحاليّ** (السند كما هو)،
 /// فتعيد الشاشة حسابه فوراً ولو بقي السند مفتوحاً أو أُغلق بالسحب.
+///
+/// [initialSearch] («البحث بكلّ التسويات»، ٢٨ نوفمبر): فُتح من رأس تسويةٍ في النتائج ⇒ حركاته مفتوحةٌ مبحوثةً بالنصّ نفسه (بالخادم
+/// على كلّ حركاته، لا المعروض).
 Future<bool?> showSettlementDetailSheet(
   BuildContext context, {
   required int id,
@@ -32,6 +36,7 @@ Future<bool?> showSettlementDetailSheet(
   required bool canVoid,
   required String? companyKey,
   VoidCallback? onMoneyChanged,
+  String initialSearch = '',
 }) {
   return showAppSheet<bool>(
     context: context,
@@ -45,6 +50,7 @@ Future<bool?> showSettlementDetailSheet(
       canVoid: canVoid,
       companyKey: companyKey,
       onMoneyChanged: onMoneyChanged,
+      initialSearch: initialSearch,
     ),
   );
 }
@@ -56,12 +62,14 @@ class _DetailSheet extends StatefulWidget {
     required this.canVoid,
     required this.companyKey,
     this.onMoneyChanged,
+    this.initialSearch = '',
   });
   final int id;
   final int? headId;
   final bool canVoid;
   final String? companyKey;
   final VoidCallback? onMoneyChanged;
+  final String initialSearch;
 
   @override
   State<_DetailSheet> createState() => _DetailSheetState();
@@ -78,6 +86,9 @@ class _DetailSheetState extends State<_DetailSheet> {
   bool _printing = false;
   bool _voiding = false;
 
+  /// البحث في حركات السند (٢٨ نوفمبر — بالخادم على كلّها): من رأسه في نتائج «البحث بكلّ التسويات» يبدأ بنصّها والحركات مفتوحة.
+  late String _q = widget.initialSearch.trim();
+
   /// «إلغاء تسديد»: حال تسديدات حركات السند وهل يلغي هذا الفاعل — للشركة المفتوحة وحدها.
   PaymentVoidStatus _voids = PaymentVoidStatus.off;
   int _voidsGen = 0;
@@ -86,6 +97,12 @@ class _DetailSheetState extends State<_DetailSheet> {
   void initState() {
     super.initState();
     _load();
+    if (_q.isNotEmpty) _showMoves = true; // النتائج من البحث؛ قائمة حركاته حين يُمسح
+  }
+
+  void _onQuery(String v) {
+    setState(() => _q = v);
+    if (v.isEmpty && _showMoves && _moves.isEmpty && !_movesLoading) _fetchMoves();
   }
 
   Future<void> _load() async {
@@ -109,11 +126,13 @@ class _DetailSheetState extends State<_DetailSheet> {
       setState(() => _showMoves = false);
       return;
     }
-    setState(() {
-      _showMoves = true;
-      _movesLoading = _moves.isEmpty;
-    });
-    if (_moves.isNotEmpty) return;
+    setState(() => _showMoves = true);
+    if (_moves.isNotEmpty || _q.isNotEmpty) return;
+    await _fetchMoves();
+  }
+
+  Future<void> _fetchMoves() async {
+    setState(() => _movesLoading = true);
     final r = await CompanyRoute.pin(widget.companyKey, () => SettlementsApi.movements(settlement: '${widget.id}', limit: 200));
     if (!mounted) return;
     setState(() {
@@ -403,7 +422,23 @@ class _DetailSheetState extends State<_DetailSheet> {
           ),
           if (_showMoves) ...[
             Divider(height: 1, color: AppColors.divider),
-            if (_movesLoading)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, 0),
+              child: SettleSearchField(
+                key: const ValueKey('settle-dsearch-box'),
+                fieldKey: const ValueKey('settle-dsearch'),
+                hint: settleScopedHint,
+                shortHint: settleScopedHintShort,
+                initial: _q,
+                onQuery: _onQuery,
+              ),
+            ),
+            if (_q.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(Sp.md),
+                child: SettleSearchView(q: _q, scope: '${widget.id}', companyKey: widget.companyKey),
+              )
+            else if (_movesLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: Sp.lg),
                 child: Center(child: CircularProgressIndicator()),

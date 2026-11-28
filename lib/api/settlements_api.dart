@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/util/format.dart';
 import '../core/util/server_time.dart';
 import 'api_client.dart';
 import 'company_route.dart';
@@ -535,6 +536,151 @@ class BoxMovement {
   }
 }
 
+// ── «البحث بكلّ التسويات» (٢٨ نوفمبر — المالك على «سجلّ التسويات»: «ماكو بحث هنا» ⇒ «ابلش») ─────────────────────────────
+// GET /api/v2/settlements/search?q=&settlement=all|current|<id>&offset=&limit= — حركات التسوية نفسها (listMovements) مصفّاةً بالخادم
+// (server/settlementSearch.js)، تحت تسويتها و«الحساب الحاليّ»، والملغاة لا تُكرَّر. المطابقة: المشترك واسمه العربيّ (بلا همزة)، البند،
+// المنفّذ، الباقة. الموقع يقرأ الشكل نفسه (client-v2 src/lib/settlements.ts)، والعقد test/settlements/server_contract_settle_search.json.
+
+/// حال البحث بالاسم العربيّ حين لم يتمّ (الخادم: `name_search`) — النتائج بالحقول الأخرى.
+enum SettleNameSearch {
+  short('short', 'اكتب حرفين أو أكثر للبحث باسم المشترك — النتائج الآن باليوزر والبند والمنفّذ'),
+  off('off', 'البحث باسم المشترك غير متاح هنا — ابحث بيوزره أو البند أو المنفّذ'),
+  unavailable('unavailable', 'تعذّر البحث بأسماء المشتركين الآن — النتائج باليوزر والبند والمنفّذ. أعد البحث بعد قليل'),
+  tooMany('too_many', 'الاسم يطابق مشتركين كثيرين — اكتبه أطول (الاسم الأوّل والأخير). النتائج الآن باليوزر والبند والمنفّذ');
+
+  const SettleNameSearch(this.wire, this.text);
+  final String wire;
+  final String text;
+
+  static SettleNameSearch? of(Object? v) {
+    for (final s in values) {
+      if (s.wire == v) return s;
+    }
+    return null;
+  }
+}
+
+/// مجموعةٌ في نتائج البحث: تسوية (أو بدايةٌ/ملغاة حين تُفتح وحدها)، أو «الحساب الحاليّ» ([settlementId] null).
+class SettleSearchGroup {
+  const SettleSearchGroup({
+    required this.settlementId,
+    required this.kind,
+    required this.number,
+    required this.status,
+    required this.periodStartAt,
+    required this.cutAt,
+    required this.count,
+    this.truncated = false,
+  });
+
+  final int? settlementId;
+
+  /// `current` · `settlement` · `opening`
+  final String kind;
+  final int? number;
+
+  /// `active` · `voided`
+  final String status;
+  final DateTime? periodStartAt;
+  final DateTime? cutAt;
+
+  /// كلّ ما طابق فيها (لا المحمّل وحده).
+  final int count;
+
+  /// حركاتها أكثر من سقف البحث (٢٠ ألفاً) — النتائج من أحدثها.
+  final bool truncated;
+
+  bool get isCurrent => settlementId == null;
+
+  static SettleSearchGroup fromJson(Map<String, dynamic> j) => SettleSearchGroup(
+        settlementId: _intOrNull(j['settlement_id']),
+        kind: j['kind']?.toString() ?? (j['settlement_id'] == null ? 'current' : 'settlement'),
+        number: _intOrNull(j['number']),
+        status: j['status']?.toString() ?? 'active',
+        periodStartAt: parseServerUtc(_str(j['period_start_at'])),
+        cutAt: parseServerUtc(_str(j['cut_at'])),
+        count: _int(j['count']),
+        truncated: j['truncated'] == true,
+      );
+}
+
+/// حركةٌ من النتائج بتسويتها ([settlementId] null = الحساب الحاليّ).
+class SettleSearchHit {
+  const SettleSearchHit(this.move, this.settlementId);
+  final BoxMovement move;
+  final int? settlementId;
+}
+
+/// صفحةٌ من نتائج البحث (الخادم يرسل المجموعات كاملةً في كلّ صفحة، والحركات صفحاتٍ من ٣٠).
+class SettleSearchPage {
+  const SettleSearchPage({
+    required this.q,
+    required this.nameSearch,
+    required this.groups,
+    required this.hits,
+    required this.total,
+    required this.offset,
+    required this.hasMore,
+  });
+
+  final String q;
+  final SettleNameSearch? nameSearch;
+  final List<SettleSearchGroup> groups;
+  final List<SettleSearchHit> hits;
+  final int total;
+  final int offset;
+  final bool hasMore;
+
+  static SettleSearchPage? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final j = Map<String, dynamic>.from(raw);
+    final groups = j['groups'];
+    final moves = _map(j['movements']);
+    final items = moves['items'];
+    if (groups is! List || items is! List) return null; // ردٌّ بغير شكله لا يُقرأ «لا نتيجة»
+    return SettleSearchPage(
+      q: j['q']?.toString() ?? '',
+      nameSearch: SettleNameSearch.of(j['name_search']),
+      groups: [for (final g in groups.whereType<Map>()) SettleSearchGroup.fromJson(Map<String, dynamic>.from(g))],
+      hits: [
+        for (final m in items.whereType<Map>())
+          if (BoxMovement.fromJson(Map<String, dynamic>.from(m)) case final mv?) SettleSearchHit(mv, _intOrNull(m['settlement_id'])),
+      ],
+      total: _int(moves['total']),
+      offset: _int(moves['offset']),
+      hasMore: moves['has_more'] == true,
+    );
+  }
+}
+
+/// صفحة نتائج البحث (كالموقع: ٣٠).
+const settleSearchPageSize = 30;
+
+/// نصّ الإرشاد كاملاً حيث يتّسع، والقصير حيث يضيق (هاتف ٣٢٠ أو خطٌّ مكبَّر) — لا يُقصّ أبداً.
+const settleSearchHint = 'ابحث بكلّ التسويات: اسم، يوزر، بند، منفّذ';
+const settleSearchHintShort = 'ابحث بكلّ التسويات';
+const settleScopedHint = 'ابحث باسم المشترك أو البند أو المنفّذ';
+const settleScopedHintShort = 'ابحث في الحركات';
+
+/// «حركة» / «حركات» (٣–١٠) بالعدد — كالموقع.
+String settleMovesLabel(int n) => '${formatIQD(n)} ${n >= 3 && n <= 10 ? 'حركات' : 'حركة'}';
+
+String _settlementsCount(int n) => n == 1
+    ? 'تسوية واحدة'
+    : n == 2
+        ? 'تسويتين'
+        : n <= 10
+            ? '${formatIQD(n)} تسويات'
+            : '${formatIQD(n)} تسوية';
+
+/// «7 حركة في الحساب الحاليّ و3 تسويات» — خلاصة البحث بكلّ التسويات (كـsettleSearchSummary بالموقع).
+String settleSearchSummary(SettleSearchPage p) {
+  final cur = p.groups.any((g) => g.isCurrent && g.count > 0);
+  final n = p.groups.where((g) => !g.isCurrent && g.count > 0).length;
+  final where = [if (cur) 'الحساب الحاليّ', if (n > 0) _settlementsCount(n)].join(' و');
+  return '${settleMovesLabel(p.total)}${where.isEmpty ? '' : ' في $where'}';
+}
+
 class SettlementsApi {
   SettlementsApi._();
 
@@ -658,6 +804,33 @@ class SettlementsApi {
         hasMore: false,
         message: 'تعذّر جلب الحركات'
       );
+    }
+  }
+
+  /// GET /api/v2/settlements/search — «البحث بكلّ التسويات» (scope = `all`) أو داخل فترةٍ/تسوية (`current` | رقمها).
+  /// الرفض ردٌّ لا رمية (`validateStatus: s < 500`) ⇒ رسالة الخادم العربيّة؛ وردٌّ بغير شكله ⇒ تعذّر (لا «لا نتيجة» كاذبة).
+  static Future<({SettleSearchPage? data, String? message})> search(
+    String q, {
+    String scope = 'all',
+    int offset = 0,
+    int limit = settleSearchPageSize,
+  }) async {
+    const fallback = 'تعذّر البحث في التسويات';
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(
+        '/api/v2/settlements/search',
+        queryParameters: {'q': q, 'settlement': scope, 'offset': offset, 'limit': limit},
+      );
+      final body = r.data ?? const {};
+      if (body['success'] != true) return (data: null, message: body['message']?.toString() ?? fallback);
+      final page = SettleSearchPage.fromJson(body['data']);
+      return (data: page, message: page == null ? fallback : null);
+    } on DioException catch (e) {
+      _log('settlements/search', e);
+      return (data: null, message: _message(e, fallback));
+    } catch (e) {
+      _log('settlements/search', e);
+      return (data: null, message: fallback);
     }
   }
 
