@@ -1,0 +1,330 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../api/balance_reports_api.dart';
+import '../../core/util/format.dart';
+import '../../core/widgets/design_sheet.dart';
+import '../../services/balance_sub_names.dart';
+import '../../theme/colors.dart';
+import '../../theme/spacing.dart';
+import '../../theme/typography.dart';
+import 'balance_period_screen.dart';
+import 'balance_reports_screen.dart';
+
+/// البحث بكلّ الفترات (٢٨ نوفمبر — وكيلٌ عبر المالك: «ميزة البحث داخل كل الفترات مجتمعة… يكلي هذا اليوزر تابع ليا فترة وفلوسه ارباح ام
+/// رصيد»): حركات المشترك (يوزره أو اسمه العربيّ — الخادم يطابق الاثنين) تحت فتراتها، الأحدث أوّلاً — رأس كلّ فترةٍ عنوانها وحالها
+/// وعدد حركاتها ويفتحها؛ وكلّ حركةٍ بحالها: «أُضيف إلى «المحصَّل»» أو «بعد الإغلاق — صار ربح» أو دينٌ باقٍ؛ ثمّ ما دخل «خارج حساب
+/// الشحن». صفحاتٌ من الخادم بـ«عرض المزيد» كحركات الفترة، والأسماء من [BalanceSubNames] كقائمة الفترة. مطابقٌ للموقع (SearchResults).
+class BalanceSearchView extends StatefulWidget {
+  const BalanceSearchView({super.key, required this.controller, required this.q, required this.onOpen, this.nowMs});
+
+  final BalanceReportsController controller;
+  final String q;
+
+  /// «فتح الفترة» من رأسها — الفترة من ملخّص البحث نفسه.
+  final void Function(BalancePeriod p) onOpen;
+  final int? nowMs;
+
+  @override
+  State<BalanceSearchView> createState() => _BalanceSearchViewState();
+}
+
+class _BalanceSearchViewState extends State<BalanceSearchView> {
+  List<BalanceSearchHit> _items = const [];
+  BalanceSearchPage? _first;
+  int _total = 0;
+  int _want = BalanceReportsApi.firstShown;
+  bool _loading = true;
+  bool _busy = false;
+  bool _failed = false;
+  String? _firstError;
+
+  /// كلّ قراءةٍ بجيلها: ردٌّ يصل بعد بحثٍ أحدث يُهمل.
+  int _gen = 0;
+
+  late final BalanceSubNames _names = BalanceSubNames(companyKey: widget.controller.companyKey);
+
+  @override
+  void initState() {
+    super.initState();
+    _fill(fromStart: true);
+  }
+
+  /// يملأ النتائج حتى ما يُعرض ([_want]) — من أوّلها ([fromStart]) أو بعد ما حُمل.
+  Future<void> _fill({required bool fromStart}) async {
+    final gen = ++_gen;
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    final acc = fromStart ? <BalanceSearchHit>[] : List<BalanceSearchHit>.of(_items);
+    final seen = {for (final h in acc) h.move.key};
+    var total = fromStart ? 0 : _total;
+    var first = fromStart ? null : _first;
+    String? error;
+    while (true) {
+      final r = await BalanceReportsApi.search(widget.q, offset: acc.length, companyKey: widget.controller.companyKey);
+      if (!mounted || gen != _gen) return;
+      if (!r.ok) {
+        error = r.message ?? 'تعذّر البحث الآن';
+        break;
+      }
+      final page = r.data!;
+      if (page.offset == 0 || first == null) first = page;
+      total = page.total;
+      var added = 0;
+      for (final h in page.items) {
+        if (seen.add(h.move.key)) {
+          acc.add(h);
+          added++;
+        }
+      }
+      // صفحةٌ فارغة (أو كلّها مكرّرة) تُنهي القائمة — لا دوران
+      if (page.items.isEmpty || added == 0) {
+        total = acc.length;
+        break;
+      }
+      if (acc.length >= total || acc.length >= _want) break;
+    }
+    setState(() {
+      _busy = false;
+      _loading = false;
+      if (error != null && acc.isEmpty) {
+        _firstError = error;
+        _items = const [];
+        _total = 0;
+      } else {
+        _firstError = null;
+        _failed = error != null;
+        _items = acc;
+        _first = first;
+        _total = error != null ? (total > acc.length ? total : acc.length + 1) : total;
+      }
+    });
+    unawaited(_loadNames());
+  }
+
+  Future<void> _loadNames() async {
+    if (_items.isEmpty) return;
+    if (await _names.fill(BalanceSubNames.usersOf(_items.map((h) => h.move))) && mounted) setState(() {});
+  }
+
+  String? _nameOf(BalanceMove m) => switch (m) {
+        BalanceActMove() => _names.of(m.username),
+        BalancePayMove() => _names.of(m.username),
+        _ => null,
+      };
+
+  void _more() {
+    final next = (_want < _items.length ? _want : _items.length) + BalanceReportsApi.showStep;
+    setState(() => _want = next);
+    if (_items.length < next && _items.length < _total) _fill(fromStart: false);
+  }
+
+  Widget _box(Widget child) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xl),
+        child: Center(child: child),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    if (_firstError != null) {
+      return _box(
+        Column(
+          key: const ValueKey('bal-gsearch-error'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_firstError!, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
+            const SizedBox(height: Sp.sm),
+            TextButton.icon(
+              key: const ValueKey('bal-gsearch-retry'),
+              onPressed: () {
+                setState(() => _loading = true);
+                _fill(fromStart: true);
+              },
+              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              label: const Text('أعد المحاولة'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (_loading && _items.isEmpty) {
+      return _box(const SizedBox(key: ValueKey('bal-gsearch-loading'), width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)));
+    }
+    final first = _first;
+    final notice = first?.nameSearch == null
+        ? null
+        : BalanceNameNotice(
+            key: const ValueKey('bal-name-notice'),
+            state: first!.nameSearch!,
+            onRetry: () {
+              setState(() => _loading = true);
+              _fill(fromStart: true);
+            },
+          );
+    if (_items.isEmpty) {
+      return Column(
+        key: const ValueKey('bal-gsearch-results'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (notice != null) notice,
+          _box(Text('لا حركة بهذا الاسم أو اليوزر في أيّ فترة',
+              key: const ValueKey('bal-gsearch-empty'), textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid))),
+        ],
+      );
+    }
+    final shown = _want < _items.length ? _want : _items.length;
+    final hasMore = shown < _items.length || _items.length < _total;
+    Widget? footer;
+    if (_busy) {
+      footer = _foot(key: const ValueKey('bal-gsearch-busy'), child: const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2)));
+    } else if (_failed) {
+      footer = _foot(
+        key: const ValueKey('bal-gsearch-more-retry'),
+        onTap: () => _fill(fromStart: false),
+        icon: LucideIcons.refreshCw,
+        label: 'تعذّر تحميل المزيد — أعد المحاولة',
+        color: AppTone.danger.onSoft,
+      );
+    } else if (hasMore) {
+      footer = _foot(
+          key: const ValueKey('bal-gsearch-more'),
+          onTap: _more,
+          icon: LucideIcons.chevronDown,
+          label: 'عرض المزيد ($shown من $_total)',
+          color: AppColors.brand);
+    } else if (shown > BalanceReportsApi.firstShown) {
+      footer = _foot(
+        key: const ValueKey('bal-gsearch-less'),
+        onTap: () => setState(() => _want = BalanceReportsApi.firstShown),
+        icon: LucideIcons.chevronUp,
+        label: 'عرض أقلّ',
+        color: AppColors.textMid,
+      );
+    }
+    // الحركات تحت مجموعاتها بترتيب الخادم (فترةً فترة، ثمّ «خارج حساب الشحن») — ما حُمل منها
+    final groups = <({int? id, List<BalanceMove> rows})>[];
+    for (final h in _items.take(shown)) {
+      if (groups.isEmpty || groups.last.id != h.periodId) {
+        groups.add((id: h.periodId, rows: [h.move]));
+      } else {
+        groups.last.rows.add(h.move);
+      }
+    }
+    return Column(
+      key: const ValueKey('bal-gsearch-results'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (notice != null) ...[notice, const SizedBox(height: Sp.sm)],
+        if (first != null)
+          Text(balanceSearchSummary(first.groups), key: const ValueKey('bal-gsearch-summary'), style: AppType.microBold(color: AppColors.textMid)),
+        for (final g in groups) ...[
+          const SizedBox(height: Sp.sm),
+          _head(g.id, first),
+          for (var i = 0; i < g.rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.divider),
+            BalanceMoveRow(
+                key: ValueKey('bal-move-${g.rows[i].key}'), move: g.rows[i], name: _nameOf(g.rows[i]), nowMs: widget.nowMs, explain: true, showDay: true),
+          ],
+        ],
+        if (footer != null) ...[
+          const SizedBox(height: Sp.xs),
+          Divider(height: 1, thickness: 1, color: AppColors.divider),
+          footer,
+        ],
+      ],
+    );
+  }
+
+  /// رأس المجموعة: الفترة (عنوانها، حالها، عدد حركاتها، «فتح الفترة») — أو «خارج حساب الشحن» وشرحه. يلتفّ ولا يُقصّ.
+  Widget _head(int? id, BalanceSearchPage? first) {
+    final p = first?.periodOf(id);
+    final count = first?.countOf(id) ?? 0;
+    final box = BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.sm));
+    if (p == null) {
+      return Container(
+        key: const ValueKey('bal-gsearch-outside'),
+        padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.x6),
+        decoration: box,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: Sp.sm,
+              runSpacing: 2,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Icon(LucideIcons.arrowLeftRight, size: 14, color: AppColors.textLow),
+                Text('خارج حساب الشحن', style: AppType.bodyBold(color: AppColors.textHi)),
+                Text('${formatIQD(count)} حركة', style: AppType.micro(color: AppColors.textMid)),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(balanceOutsideHint, style: AppType.micro(color: AppColors.textMid)),
+          ],
+        ),
+      );
+    }
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey('bal-gsearch-open-${p.id}'),
+        borderRadius: BorderRadius.circular(R.sm),
+        onTap: () => widget.onOpen(p),
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.x6),
+          decoration: box,
+          child: Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: Sp.sm,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Icon(LucideIcons.wallet, size: 14, color: AppColors.textLow),
+                    Text(balancePeriodTitle(p, nowMs: widget.nowMs), style: AppType.bodyBold(color: AppColors.textHi)),
+                    ToneChip(label: p.state.label, tone: balanceStateTone(p.state), dense: true),
+                    Text('${formatIQD(count)} حركة', style: AppType.micro(color: AppColors.textMid)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Sp.x6),
+              Text('فتح الفترة', style: AppType.microBold(color: AppColors.brand)),
+              Icon(LucideIcons.chevronLeft, size: 15, color: AppColors.brand),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _foot({Key? key, VoidCallback? onTap, IconData? icon, String? label, Color? color, Widget? child}) {
+    return InkWell(
+      key: key,
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+          child: Center(
+            child: child ??
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                        child: Text(label!, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppType.bodyBold(color: color))),
+                    const SizedBox(width: Sp.x6),
+                    Icon(icon, size: 16, color: color),
+                  ],
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+}

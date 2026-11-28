@@ -83,6 +83,44 @@ enum BalancePay {
   static BalancePay of(Object? v) => switch ('$v') { 'credit' => credit, 'partial' => partial, _ => cash };
 }
 
+/// ما دخل «خارج حساب الشحن» (البحث بكلّ الفترات، ٢٨ نوفمبر) — نقدٌ لم يُنسب لأيّ فترة، بكلمات «خارج حساب الشحن» في اللوحة نفسها.
+enum BalanceOutside {
+  old('old', 'دين قديم (قبل أوّل شحن مسجَّل) — خارج حساب الشحن'),
+  manual('manual', 'دين يدويّ («إضافة دين» أو مبيعات) — خارج حساب الشحن'),
+  ext('ext', 'دين عُدّل من خارج النظام — خارج حساب الشحن'),
+  advance('advance', 'دفعة مقدَّمة لم تُستعمل بعد — خارج حساب الشحن');
+
+  const BalanceOutside(this.wire, this.status);
+  final String wire;
+
+  /// حال السطر تحت تفاصيله.
+  final String status;
+  static BalanceOutside? of(Object? v) {
+    for (final x in values) {
+      if (x.wire == '$v') return x;
+    }
+    return null;
+  }
+}
+
+/// لماذا لم يتمّ البحث باسم المشترك (٢٨ نوفمبر — والنتائج باليوزر وحده): الخادم يرسل name_search حين لم يتمّ وحده.
+enum BalanceNameSearch {
+  short('short', 'اكتب حرفين أو أكثر للبحث باسم المشترك — النتائج الآن باليوزر وحده'),
+  off('off', 'البحث باسم المشترك غير متاح هنا — ابحث بيوزره'),
+  unavailable('unavailable', 'تعذّر البحث بأسماء المشتركين الآن — النتائج باليوزر وحده. أعد البحث بعد قليل'),
+  tooMany('too_many', 'الاسم يطابق مشتركين كثيرين — اكتبه أطول (الاسم الأوّل والأخير). النتائج الآن باليوزر وحده');
+
+  const BalanceNameSearch(this.wire, this.text);
+  final String wire;
+  final String text;
+  static BalanceNameSearch? of(Object? v) {
+    for (final x in values) {
+      if (x.wire == '$v') return x;
+    }
+    return null;
+  }
+}
+
 /// «حوالة ماستر» / «حوالة زين كاش» / «حوالة <اسمها>» — null للكاش (٢٤ نوفمبر).
 String? balanceViaText(String? via, String? name) => switch (via) {
       'zaincash' => 'حوالة زين كاش',
@@ -601,6 +639,7 @@ sealed class BalanceMove {
           viaName: _s(j['via_name']),
           twPending: j['tw_pending'] == true,
           twAtMs: _ms(j['tw_at_ms']),
+          outside: BalanceOutside.of(j['outside']),
         );
       case 'adjust':
         return BalanceAdjustMove(key: key, atMs: at, amount: _n(j['amount']), source: BalanceSource.of(j['source']), note: _s(j['note']));
@@ -702,11 +741,15 @@ class BalancePayMove extends BalanceMove {
     this.viaName,
     this.twPending = false,
     this.twAtMs,
+    this.outside,
   });
 
   /// «الحوالات» (٢٦ نوفمبر): هذا الجزء من التسديد بحوالةٍ لم تُسحب بعد (خارج «المحصَّل») · وقت «سحب للصندوق» الذي أدخله.
   final bool twPending;
   final int? twAtMs;
+
+  /// البحث بكلّ الفترات (٢٨ نوفمبر): نقدٌ دخل ولم يُنسب لأيّ فترة — null لتسديدٍ في فترته.
+  final BalanceOutside? outside;
 
   /// «الحوالات» (٢٤ نوفمبر): طريقة التسديد — zaincash · master · other (+ اسمها)، والكاش null.
   final String? via;
@@ -763,12 +806,15 @@ class BalanceMgrMove extends BalanceMove {
 
 /// صفحةٌ من حركات فترة، مع الفترة نفسها وأعداد الفلاتر.
 class BalancePeriodPage {
-  const BalancePeriodPage({required this.period, required this.counts, required this.items, required this.total, required this.offset});
+  const BalancePeriodPage({required this.period, required this.counts, required this.items, required this.total, required this.offset, this.nameSearch});
   final BalancePeriod period;
   final Map<BalanceFilter, int> counts;
   final List<BalanceMove> items;
   final int total;
   final int offset;
+
+  /// البحث بالاسم لم يتمّ (٢٨ نوفمبر) — null حين تمّ أو بلا نصّ.
+  final BalanceNameSearch? nameSearch;
 
   /// null: ردٌّ بغير شكله — لا صفحة فارغة كاذبة تُنهي القائمة.
   static BalancePeriodPage? fromJson(Object? j) {
@@ -783,9 +829,103 @@ class BalancePeriodPage {
       items: (mv['items'] as List).map(BalanceMove.fromJson).whereType<BalanceMove>().toList(),
       total: _i(mv['total']),
       offset: _i(mv['offset']),
+      nameSearch: BalanceNameSearch.of(j['name_search']),
     );
   }
 }
+
+/// حركةٌ من نتائج البحث بكلّ الفترات: بفترتها، أو [periodId] null لما دخل «خارج حساب الشحن».
+class BalanceSearchHit {
+  const BalanceSearchHit({required this.move, required this.periodId});
+  final BalanceMove move;
+  final int? periodId;
+}
+
+/// صفحةٌ من البحث بكلّ الفترات (٢٨ نوفمبر — «ميزة البحث داخل كل الفترات مجتمعة… يكلي هذا اليوزر تابع ليا فترة وفلوسه ارباح ام
+/// رصيد»): ملخّص كلّ فترةٍ فيها مطابقة (الأحدث أوّلاً — يُفتح منه)، ومجموعاتها بعددها، والحركات بفتراتها.
+class BalanceSearchPage {
+  const BalanceSearchPage({
+    required this.q,
+    required this.periods,
+    required this.groups,
+    required this.items,
+    required this.total,
+    required this.offset,
+    this.nameSearch,
+  });
+  final String q;
+  final List<BalancePeriod> periods;
+
+  /// بترتيب الخادم: الفترات الأحدث أوّلاً ثمّ «خارج حساب الشحن» (periodId null).
+  final List<({int? periodId, int count})> groups;
+  final List<BalanceSearchHit> items;
+  final int total;
+  final int offset;
+  final BalanceNameSearch? nameSearch;
+
+  BalancePeriod? periodOf(int? id) {
+    if (id == null) return null;
+    for (final p in periods) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
+
+  int countOf(int? id) {
+    for (final g in groups) {
+      if (g.periodId == id) return g.count;
+    }
+    return 0;
+  }
+
+  /// null: ردٌّ بغير شكله — لا «لا نتائج» كاذبة.
+  static BalanceSearchPage? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final mv = j['movements'];
+    final ps = j['periods'];
+    final gs = j['groups'];
+    if (mv is! Map || mv['items'] is! List || ps is! List || gs is! List) return null;
+    final items = <BalanceSearchHit>[];
+    for (final x in mv['items'] as List) {
+      final m = BalanceMove.fromJson(x);
+      if (m == null || x is! Map) continue;
+      final pid = x['period_id'];
+      items.add(BalanceSearchHit(move: m, periodId: pid == null ? null : _i(pid)));
+    }
+    return BalanceSearchPage(
+      q: _s(j['q']) ?? '',
+      periods: ps.map(BalancePeriod.fromJson).whereType<BalancePeriod>().toList(),
+      groups: [
+        for (final g in gs)
+          if (g is Map) (periodId: g['period_id'] == null ? null : _i(g['period_id']), count: _i(g['count'])),
+      ],
+      items: items,
+      total: _i(mv['total']),
+      offset: _i(mv['offset']),
+      nameSearch: BalanceNameSearch.of(j['name_search']),
+    );
+  }
+}
+
+/// «7 حركة في 3 فترات · 1 خارج حساب الشحن» — من مجموعات البحث (كالموقع: searchSummary).
+String balanceSearchSummary(List<({int? periodId, int count})> groups) {
+  final inPeriods = groups.where((g) => g.periodId != null).toList();
+  final n = inPeriods.fold<int>(0, (a, g) => a + g.count);
+  final out = groups.where((g) => g.periodId == null).fold<int>(0, (a, g) => a + g.count);
+  final k = inPeriods.length;
+  final where = k == 1
+      ? 'فترة واحدة'
+      : k == 2
+          ? 'فترتين'
+          : k <= 10
+              ? '${formatIQD(k)} فترات'
+              : '${formatIQD(k)} فترة';
+  return [if (n > 0) '${formatIQD(n)} حركة في $where', if (out > 0) '${formatIQD(out)} خارج حساب الشحن'].join(' · ');
+}
+
+const balanceSearchHint = 'ابحث بكلّ الفترات — اسم المشترك أو يوزره';
+const balancePeriodSearchHint = 'ابحث باسم المشترك أو يوزره';
+const balanceOutsideHint = 'دخلت من غير تفعيلات الفترات — لا تُحسب ضمن مبلغ أيّ شحن';
 
 class BalanceMe {
   const BalanceMe({required this.featureEnabled, required this.canManage, required this.isEmployee, this.routedWrites, this.canView});
@@ -1051,6 +1191,24 @@ class BalanceReportsApi {
       );
       final body = r.data ?? const {};
       final page = BalancePeriodPage.fromJson(body['data']);
+      if (body['success'] != true || page == null) return _refused(body, fb);
+      return BalanceResult(data: page);
+    } catch (e) {
+      return _fail(e, fb);
+    }
+  }
+
+  /// البحث بكلّ الفترات (٢٨ نوفمبر): صفحةٌ من حركات المشترك (يوزره أو اسمه — الخادم يطابق الاثنين) بعد أوّل [offset].
+  static Future<BalanceResult<BalanceSearchPage>> search(String q, {int offset = 0, required String? companyKey}) async {
+    const fb = 'تعذّر البحث الآن';
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(
+        '$_base/search',
+        queryParameters: {'q': q, 'offset': offset, 'limit': pageSize},
+        options: _to(companyKey),
+      );
+      final body = r.data ?? const {};
+      final page = BalanceSearchPage.fromJson(body['data']);
       if (body['success'] != true || page == null) return _refused(body, fb);
       return BalanceResult(data: page);
     } catch (e) {

@@ -406,7 +406,8 @@ void main() {
       await t.enterText(field('bal-search'), 'zzzz');
       await t.pump(const Duration(milliseconds: 400));
       await settle(t);
-      expect(find.text('لا حركة بهذا الاسم'), findsOneWidget);
+      // ٢٨ نوفمبر: البحث يطابق اليوزر والاسم العربيّ معاً — فالنصّ يقولهما
+      expect(find.text('لا حركة بهذا الاسم أو اليوزر'), findsOneWidget);
       await done(t);
     });
 

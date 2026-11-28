@@ -42,6 +42,9 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
   late BalanceFilter _filter = widget.initialFilter;
   String _q = '';
 
+  /// البحث بالاسم لم يتمّ (٢٨ نوفمبر): السبب من أوّل صفحة — والنتائج باليوزر وحده.
+  BalanceNameSearch? _nameState;
+
   List<BalanceMove> _items = const [];
   int _total = 0;
   Map<BalanceFilter, int>? _counts;
@@ -101,6 +104,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
     final seen = {for (final m in acc) m.key};
     var total = fromStart ? 0 : _total;
     var counts = _counts;
+    var nameState = fromStart ? null : _nameState;
     String? error;
     while (true) {
       final r = await BalanceReportsApi.period(widget.periodId, filter: _filter, q: _q, offset: acc.length, companyKey: widget.controller.companyKey);
@@ -112,6 +116,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
       final page = r.data!;
       total = page.total;
       counts = page.counts;
+      if (page.offset == 0) nameState = page.nameSearch;
       var added = 0;
       for (final m in page.items) {
         if (seen.add(m.key)) {
@@ -139,6 +144,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
         _items = acc;
         _total = error != null ? (total > acc.length ? total : acc.length + 1) : total;
         _counts = counts;
+        _nameState = nameState;
       }
     });
     unawaited(_loadNames());
@@ -389,8 +395,19 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
             ),
           ),
           const SizedBox(height: Sp.sm),
-          RpSearchBox(key: const ValueKey('bal-search'), query: _q, hint: 'ابحث باسم المستخدم', onChanged: _onSearch),
+          RpSearchBox(key: const ValueKey('bal-search'), query: _q, hint: balancePeriodSearchHint, onChanged: _onSearch),
           const SizedBox(height: Sp.sm),
+          if (_q.isNotEmpty && _nameState != null && !_loading) ...[
+            BalanceNameNotice(
+              key: const ValueKey('bal-name-notice'),
+              state: _nameState!,
+              onRetry: () {
+                setState(() => _loading = true);
+                _fill(fromStart: true);
+              },
+            ),
+            const SizedBox(height: Sp.sm),
+          ],
           _moves(),
         ],
       ),
@@ -424,7 +441,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
       );
     }
     if (_loading && _items.isEmpty) return _box(const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)));
-    if (_items.isEmpty) return _box(Text(_q.isEmpty ? 'لا حركات هنا' : 'لا حركة بهذا الاسم', key: const ValueKey('bal-moves-empty'), style: AppType.body(color: AppColors.textMid)));
+    if (_items.isEmpty) return _box(Text(_q.isEmpty ? 'لا حركات هنا' : 'لا حركة بهذا الاسم أو اليوزر', key: const ValueKey('bal-moves-empty'), style: AppType.body(color: AppColors.textMid)));
     final shown = _want < _items.length ? _want : _items.length;
     final hasMore = shown < _items.length || _items.length < _total;
     Widget? footer;
@@ -507,9 +524,15 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
 
 /// سطر حركة: مربّع أيقونةٍ بلون نوعها، الاسم وشارته وقبالته المبلغ، التفاصيل بخطٍّ يُقرأ، ثمّ حال الدين بشارته.
 class BalanceMoveRow extends StatelessWidget {
-  const BalanceMoveRow({super.key, required this.move, this.nowMs, this.name});
+  const BalanceMoveRow({super.key, required this.move, this.nowMs, this.name, this.explain = false, this.showDay = false});
   final BalanceMove move;
   final int? nowMs;
+
+  /// البحث بكلّ الفترات (٢٨ نوفمبر — «فلوسه ارباح ام رصيد»): التفعيل النقديّ بلا حال دينٍ يقول صراحةً أين ذهب نقده — القائمة كما كانت.
+  final bool explain;
+
+  /// نتائج البحث: لا رأس يومٍ فوق السطر ⇒ التاريخ بأرقامه فوق الوقت.
+  final bool showDay;
 
   /// اسم المشترك العربيّ (٢٠ نوفمبر) — للتفعيل وتسديد الدين وحدهما: العنوان، واليوزر بعده (المالك ٢٣ نوفمبر: «العربي ومن ثم
   /// اليوزر»)؛ null ⇒ اليوزر عنوانٌ وحده كما كان.
@@ -555,26 +578,37 @@ class BalanceMoveRow extends StatelessWidget {
             // نقدٌ حوالةً لم يُسحب بعد ⇒ خارج «المحصَّل»
             : m.twPending > 0
                 ? (text: balanceTwPendingStatus, tone: AppTone.warning)
-                : null;
+                // البحث: نقده في «المحصَّل» (وبعد الإغلاق تقوله شارته «بعد الإغلاق — ربح»)
+                : explain && m.cash > 0 && !m.afterClose
+                    ? (text: 'نقده أُضيف إلى «المحصَّل»', tone: AppTone.success)
+                    : null;
       case BalancePayMove():
-        tone = AppTone.success;
+        // «خارج حساب الشحن» (البحث بكلّ الفترات، ٢٨ نوفمبر): لا يدخل مبلغ أيّ شحن — حاله بكلمات اللوحة نفسها
+        final outside = m.outside;
+        tone = outside != null ? AppTone.neutral : AppTone.success;
         icon = LucideIcons.handCoins;
         title = m.username;
         final via = balanceViaText(m.via, m.viaName);
-        tags = [(text: 'تسديد دين', tone: AppTone.success), if (via != null) (text: via, tone: AppTone.brand)];
+        tags = [
+          (text: outside == BalanceOutside.advance ? 'دفعة مقدَّمة' : 'تسديد دين', tone: tone),
+          if (via != null) (text: via, tone: AppTone.brand),
+        ];
         amount = balanceSigned(m.amount, sign: '+');
-        amountColor = AppTone.success.onSoft;
+        amountColor = outside != null ? AppColors.textHi : AppTone.success.onSoft;
         details = [
-          if (m.advance) 'من دفعةٍ مقدَّمة',
+          if (m.advance && outside != BalanceOutside.advance) 'من دفعةٍ مقدَّمة',
           if (m.twAtMs != null) 'سُحبت للصندوق ${balanceDay(m.twAtMs!, nowMs: nowMs)}',
+          if (outside != null && m.twPending) 'بحوالةٍ لم تُسحب بعد',
           if (m.by != null) 'استلمها ${m.by}',
         ];
-        status = m.twPending
-            // «الحوالات» (٢٦ نوفمبر، كالموقع): بحوالةٍ لم تُسحب ⇒ خارج «المحصَّل» حتى السحب
-            ? (text: balanceTwPendingStatus, tone: AppTone.warning)
-            : m.afterClose
-                ? (text: 'بعد الإغلاق — صار ربح', tone: AppTone.brand)
-                : (text: 'أُضيف إلى «المحصَّل»', tone: AppTone.success);
+        status = outside != null
+            ? (text: outside.status, tone: AppTone.neutral)
+            : m.twPending
+                // «الحوالات» (٢٦ نوفمبر، كالموقع): بحوالةٍ لم تُسحب ⇒ خارج «المحصَّل» حتى السحب
+                ? (text: balanceTwPendingStatus, tone: AppTone.warning)
+                : m.afterClose
+                    ? (text: 'بعد الإغلاق — صار ربح', tone: AppTone.brand)
+                    : (text: 'أُضيف إلى «المحصَّل»', tone: AppTone.success);
       case BalanceMgrMove():
         // شحنٌ نقديّ وتسديد دين وفائدة الشحن النقديّ: نقدٌ دخل (+). سحب: رصيدٌ رجع ونقدٌ رُدّ (−). شحنٌ آجل وفائدته: دينٌ بحاله كدين التفعيل.
         tone = m.op.debtLike ? AppTone.warning : (m.op == BalanceMgrOp.withdraw ? AppTone.danger : AppTone.success);
@@ -669,6 +703,9 @@ class BalanceMoveRow extends StatelessWidget {
                                 style: AppType.bodyStrong(color: amountColor).copyWith(fontWeight: FontWeight.w700, fontFeatures: const [FontFeature.tabularFigures()]),
                               ),
                             ),
+                            if (showDay)
+                              Text(balanceDay(m.atMs, nowMs: nowMs),
+                                  key: const ValueKey('bal-move-day'), maxLines: 1, textDirection: TextDirection.ltr, style: AppType.micro(color: AppColors.textLow)),
                             Text(time, key: const ValueKey('bal-move-time'), maxLines: 1, style: AppType.micro(color: AppColors.textLow)),
                           ],
                         ),
@@ -691,6 +728,42 @@ class BalanceMoveRow extends StatelessWidget {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «النتائج الآن باليوزر وحده» ولماذا (٢٨ نوفمبر — الخادم: name_search) — سطرٌ تحذيريّ يلتفّ فوق الحركات، و«أعد البحث» للتعذّر.
+class BalanceNameNotice extends StatelessWidget {
+  const BalanceNameNotice({super.key, required this.state, this.onRetry});
+  final BalanceNameSearch state;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    const t = AppTone.warning;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.x6),
+      decoration: BoxDecoration(color: t.softBg, borderRadius: BorderRadius.circular(R.sm), border: Border.all(color: t.softBorder)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.triangleAlert, size: 14, color: t.onSoft)),
+          const SizedBox(width: Sp.x6),
+          Expanded(child: Text(state.text, key: const ValueKey('bal-name-notice-text'), style: AppType.micro(color: t.onSoft))),
+          if (state == BalanceNameSearch.unavailable && onRetry != null) ...[
+            const SizedBox(width: Sp.x6),
+            InkWell(
+              key: const ValueKey('bal-name-retry'),
+              onTap: onRetry,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Sp.xs, vertical: 2),
+                child: Text('أعد البحث', style: AppType.microBold(color: t.onSoft).copyWith(decoration: TextDecoration.underline)),
+              ),
+            ),
+          ],
         ],
       ),
     );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -18,6 +20,7 @@ import '../../widgets/merged_section.dart';
 import '../../api/merged_dashboard_api.dart';
 import 'balance_companies_card.dart';
 import 'balance_period_screen.dart';
+import 'balance_search_view.dart';
 import 'v2/report_kit.dart';
 import 'v2/report_prefs.dart';
 
@@ -212,8 +215,51 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
 
   String? _openName;
 
+  /// البحث بكلّ الفترات (٢٨ نوفمبر — «تطلعلك خانة بحث رئيسية… وهيه تبحوش بكل الفترات»): النصّ يُرسل بعد ٣٥٠ms، والنتائج مكان
+  /// الفترات حتى يُمسح البحث (✕ أو حذف النصّ).
+  Timer? _searchDebounce;
+  String _gtext = '';
+  String _gq = '';
+  int _searchEpoch = 0;
+
+  void _onGlobalSearch(String text) {
+    setState(() => _gtext = text);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      final q = text.trim();
+      if (mounted && q != _gq) setState(() => _gq = q);
+    });
+  }
+
+  void _clearGlobalSearch() {
+    _searchDebounce?.cancel();
+    setState(() {
+      _gtext = '';
+      _gq = '';
+      _searchEpoch++; // الحقل يُبنى من جديد فارغاً
+    });
+  }
+
+  Widget _globalSearchBox() => Stack(
+        alignment: AlignmentDirectional.centerEnd,
+        children: [
+          KeyedSubtree(
+            key: ValueKey('bal-gsearch-epoch-$_searchEpoch'),
+            child: RpSearchBox(key: const ValueKey('bal-gsearch'), query: '', hint: balanceSearchHint, onChanged: _onGlobalSearch),
+          ),
+          if (_gtext.isNotEmpty)
+            IconButton(
+              key: const ValueKey('bal-gsearch-clear'),
+              tooltip: 'مسح البحث',
+              onPressed: _clearGlobalSearch,
+              icon: Icon(LucideIcons.x, size: 18, color: AppColors.textLow),
+            ),
+        ],
+      );
+
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _c.dispose();
     super.dispose();
   }
@@ -376,6 +422,12 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
                 key: const ValueKey('bal-routed-readonly'), style: AppType.micro(color: AppTone.warning.onSoft)),
           ],
           const SizedBox(height: Sp.md),
+          _globalSearchBox(),
+          const SizedBox(height: Sp.md),
+          // البحث: النتائج مكان الفترات — مفتاحها النصّ واللوحة (كتابةٌ تعيد البحث بأرقامها الجديدة)
+          if (_gq.isNotEmpty)
+            BalanceSearchView(key: ValueKey('bal-gsearch-view-$_gq-${_c.version}'), controller: _c, q: _gq, onOpen: (p) => _detail(p))
+          else ...[
           // الفترة الأحدث: كرتها الكبير (المبلغ وما اكتمل منه وتنبيهها وأزرارها) ثمّ أرقامها الأربعة ببطاقات التقارير الموحّدة —
           // «ديون الفترة» تفتح ديونها الباقية
           BalancePeriodHero(period: periods.first, live: _c.live, controller: _c, onDetail: () => _detail(periods.first)),
@@ -428,6 +480,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
                 ],
               ),
             ),
+          ],
           ],
         ],
       ),
