@@ -322,6 +322,13 @@ void main() {
         server.nameMode = 'too_many';
         await type(t, 'x-many');
         expect(t.takeException(), isNull, reason: 'التنبيه @$width');
+        // «أعد البحث» **تحت** نصّ التنبيه لا بجانبه — النصّ يأخذ عرض التنبيه كلّه (حارس flex_text_guard: بجانبه كان يأكل ~٧٠ نقطة)
+        server.nameMode = 'unavailable';
+        await type(t, 'x-unavailable');
+        expect(t.takeException(), isNull, reason: 'التنبيه مع «أعد البحث» @$width');
+        final text = t.getRect(k('bal-name-notice-text')), box = t.getRect(k('bal-name-notice'));
+        expect(t.getRect(k('bal-name-retry')).top, greaterThanOrEqualTo(text.bottom - 0.5), reason: '«أعد البحث» تحت النصّ @$width');
+        expect(text.width, greaterThan(box.width - 60), reason: 'النصّ بعرض التنبيه @$width');
         await end(t);
       }
     });

@@ -734,7 +734,8 @@ class BalanceMoveRow extends StatelessWidget {
   }
 }
 
-/// «النتائج الآن باليوزر وحده» ولماذا (٢٨ نوفمبر — الخادم: name_search) — سطرٌ تحذيريّ يلتفّ فوق الحركات، و«أعد البحث» للتعذّر.
+/// «النتائج الآن باليوزر وحده» ولماذا (٢٨ نوفمبر — الخادم: name_search) — سطرٌ تحذيريّ يلتفّ فوق الحركات، و«أعد البحث» للتعذّر
+/// **تحته** لا بجانبه: النصّ يلتفّ على أسطر، والزرّ بجانبه كان يأخذ من عرضه على هاتفٍ ٣٢٠ بخطٍّ مكبَّر (حارس flex_text_guard).
 class BalanceNameNotice extends StatelessWidget {
   const BalanceNameNotice({super.key, required this.state, this.onRetry});
   final BalanceNameSearch state;
@@ -752,18 +753,26 @@ class BalanceNameNotice extends StatelessWidget {
         children: [
           Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.triangleAlert, size: 14, color: t.onSoft)),
           const SizedBox(width: Sp.x6),
-          Expanded(child: Text(state.text, key: const ValueKey('bal-name-notice-text'), style: AppType.micro(color: t.onSoft))),
-          if (state == BalanceNameSearch.unavailable && onRetry != null) ...[
-            const SizedBox(width: Sp.x6),
-            InkWell(
-              key: const ValueKey('bal-name-retry'),
-              onTap: onRetry,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Sp.xs, vertical: 2),
-                child: Text('أعد البحث', style: AppType.microBold(color: t.onSoft).copyWith(decoration: TextDecoration.underline)),
-              ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(state.text, key: const ValueKey('bal-name-notice-text'), style: AppType.micro(color: t.onSoft)),
+                if (state == BalanceNameSearch.unavailable && onRetry != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: InkWell(
+                      key: const ValueKey('bal-name-retry'),
+                      onTap: onRetry,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text('أعد البحث', style: AppType.microBold(color: t.onSoft).copyWith(decoration: TextDecoration.underline)),
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
