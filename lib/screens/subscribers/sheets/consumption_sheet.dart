@@ -447,9 +447,9 @@ class _Totals extends StatelessWidget {
       children: [
         Expanded(child: _tile('الإجمالي', total, AppColors.brand)),
         const SizedBox(width: Sp.sm),
-        Expanded(child: _tile('تحميل', rx, AppColors.success)),
+        Expanded(child: _tile('التحميل', rx, AppColors.success)),
         const SizedBox(width: Sp.sm),
-        Expanded(child: _tile('رفع', tx, AppColors.info)),
+        Expanded(child: _tile('الرفع', tx, AppColors.info)),
       ],
     );
   }

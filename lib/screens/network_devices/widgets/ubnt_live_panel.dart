@@ -554,7 +554,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
       }
     }
     return DeskTable(
-      columns: const [('الواجهة', 4), ('الربط', 2), ('الماك', 4), ('تنزيل ↓', 3), ('رفع ↑', 3)],
+      columns: const [('الواجهة', 4), ('الربط', 2), ('الماك', 4), ('التحميل ↓', 3), ('الرفع ↑', 3)],
       rows: [
         for (final i in rows)
           () {
@@ -1407,7 +1407,7 @@ Widget _stationRow(UbntStation s) {
     return '${(bps / 1000000000).toStringAsFixed(2)}G';
   }
 
-  /// الواجهات التي يُقرأ منها الرسم و«أعلى تنزيل/رفع»: السلكيّة (eth/br/ppp) كالمايكروتك — اللاسلكيّة تحمل
+  /// الواجهات التي يُقرأ منها الرسم و«أعلى تحميل/رفع»: السلكيّة (eth/br/ppp) كالمايكروتك — اللاسلكيّة تحمل
   /// الحركة نفسها بالاتّجاه المعاكس، فخلطُها بها يرسم التنزيل خطّين (تنزيل eth0 = رفع ath0 إلى العملاء).
   /// بلا سلكيّةٍ لها سرعة: كلّ واجهات البيانات (airFiber بـbr0/wlan0 وحدها).
   List<UbntInterface> _headlinePool([List<UbntInterface>? from]) {

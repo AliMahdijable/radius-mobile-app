@@ -409,7 +409,7 @@ void main() {
       expect(find.textContaining('RX -15.4 dBm'), findsOneWidget);
       expect(find.textContaining('CPU'), findsNothing, reason: 'لا معالج مسمّى على C-Data');
       expect(find.byKey(const ValueKey('EPON0/1:22')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('EPON0/1:22')), matching: find.text('▼ تنزيل')), findsNothing);
+      expect(find.descendant(of: find.byKey(const ValueKey('EPON0/1:22')), matching: find.text('▼ تحميل')), findsNothing);
       expect(find.textContaining('أجهزة خلف الـONU'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());

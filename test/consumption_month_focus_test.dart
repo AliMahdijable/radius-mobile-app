@@ -123,8 +123,8 @@ void main() {
       expect(label.textSpan!.toPlainText(), startsWith('شهر $m'), reason: 'رقمٌ لا اسم');
       expect(label.textSpan!.toPlainText(), contains('انقر على عمود شهرٍ'));
       expect(tile(t, 'الإجمالي'), fmtBytes(server.monthTotal(m)), reason: 'الشهر الجاري لا مجموع السنة');
-      expect(tile(t, 'تحميل'), fmtBytes(server.monthTotal(m) * 9 ~/ 10));
-      expect(tile(t, 'رفع'), fmtBytes(server.monthTotal(m) ~/ 10));
+      expect(tile(t, 'التحميل'), fmtBytes(server.monthTotal(m) * 9 ~/ 10));
+      expect(tile(t, 'الرفع'), fmtBytes(server.monthTotal(m) ~/ 10));
       expect(fmtBytes(server.monthTotal(m)), isNot(fmtBytes(server.yearTotal)), reason: 'الاختبار يميّز الشهر عن السنة');
       // العمود المختار ظاهرٌ عند الفتح (الشهر ١١ كان خارج الشاشة والظاهر كلّه باهتاً)
       final bar = t.getRect(find.byKey(ValueKey('cons-bar-$m')));
@@ -137,7 +137,7 @@ void main() {
       await t.pumpAndSettle();
       expect(t.widget<Text>(find.byKey(const ValueKey('cons-focus-label'))).textSpan!.toPlainText(), startsWith('شهر $pick'));
       expect(tile(t, 'الإجمالي'), fmtBytes(server.monthTotal(pick)));
-      expect(tile(t, 'تحميل'), fmtBytes(server.monthTotal(pick) * 9 ~/ 10));
+      expect(tile(t, 'التحميل'), fmtBytes(server.monthTotal(pick) * 9 ~/ 10));
       // السنة الماضية: آخر شهرٍ فيه استهلاك (١١ — كانون الأوّل فارغ في المزيّف)
       await t.tap(find.widgetWithIcon(IconButton, LucideIcons.chevronRight)); // السابق (يمين بالعربيّ)
       await t.pumpAndSettle();

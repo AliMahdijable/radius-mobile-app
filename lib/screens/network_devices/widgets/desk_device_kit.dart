@@ -200,7 +200,7 @@ class DeskTempTile extends StatelessWidget {
   }
 }
 
-/// أعلى تنزيل/رفع: الرقم بوحدته وتحته الواجهة التي تحمله. [measuring]: لا قراءتان بعد ⇒ «يُحسب…».
+/// أعلى تحميل/رفع: الرقم بوحدته وتحته الواجهة التي تحمله. [measuring]: لا قراءتان بعد ⇒ «يُحسب…».
 class DeskRateTile extends StatelessWidget {
   const DeskRateTile({
     super.key,
@@ -227,7 +227,7 @@ class DeskRateTile extends StatelessWidget {
     final v = bps;
     return DeskMetricTile(
       icon: down ? LucideIcons.arrowDown : LucideIcons.arrowUp,
-      label: label ?? (down ? 'أعلى تنزيل' : 'أعلى رفع'),
+      label: label ?? (down ? 'أعلى تحميل' : 'أعلى رفع'),
       color: color,
       value: v == null
           ? DeskPendingValue(measuring ? 'يُحسب…' : '—')
@@ -919,8 +919,8 @@ class DeskTrafficCard extends StatelessWidget {
     required this.interval,
     this.subtitle,
     this.title = 'حركة البيانات',
-    this.rxLabel = 'تنزيل',
-    this.txLabel = 'رفع',
+    this.rxLabel = 'التحميل',
+    this.txLabel = 'الرفع',
   });
 
   /// الأقدم أوّلاً. rx = التنزيل (أو الوارد)، tx = الرفع (أو الصادر).
@@ -935,7 +935,7 @@ class DeskTrafficCard extends StatelessWidget {
   /// ما يقيسه الرسم («أعلى واجهةٍ في كلّ لحظة»، «الوصلة اللاسلكيّة»…).
   final String? subtitle;
 
-  /// السويتش: «حِمل المنافذ» و«وارد/صادر» — ما يصدر من منفذٍ واردٌ على جاره، فلا «تنزيل» ولا «رفع».
+  /// السويتش: «حِمل المنافذ» و«وارد/صادر» — ما يصدر من منفذٍ واردٌ على جاره، فلا «تحميل» ولا «رفع».
   final String title;
   final String rxLabel;
   final String txLabel;

@@ -281,7 +281,7 @@ class _SessionCard extends StatelessWidget {
             children: [
               if (s.zone != null) nationalMeta(LucideIcons.mapPin, s.zone!, ltr: true),
               if (online && s.durationSec != null) nationalMeta(LucideIcons.clock, nationalDuration(s.durationSec)),
-              // التنزيل وحده بالبطاقة (سطرٌ واحد بعرض ٣٢٠)؛ الرفع والآيبي والماك في التفاصيل
+              // التحميل وحده بالبطاقة (سطرٌ واحد بعرض ٣٢٠)؛ الرفع والآيبي والماك في التفاصيل
               if (online && s.download != null) nationalMeta(LucideIcons.arrowDown, nationalBytes(s.download), ltr: true),
               if (!online && s.plan != null) nationalMeta(LucideIcons.package, s.plan!, ltr: true),
             ],
@@ -323,7 +323,7 @@ class _SessionSheet extends StatelessWidget {
             NationalInfoRow(icon: LucideIcons.clock, label: 'مدّة الجلسة', value: nationalDuration(s.durationSec)),
             NationalInfoRow(icon: LucideIcons.network, label: 'IP', value: v(s.ip), ltr: true),
             NationalInfoRow(icon: LucideIcons.cpu, label: 'MAC', value: v(s.mac), ltr: true),
-            NationalInfoRow(icon: LucideIcons.arrowDown, label: 'التنزيل', value: nationalBytes(s.download), ltr: true),
+            NationalInfoRow(icon: LucideIcons.arrowDown, label: 'التحميل', value: nationalBytes(s.download), ltr: true),
             NationalInfoRow(icon: LucideIcons.arrowUp, label: 'الرفع', value: nationalBytes(s.upload), ltr: true),
           ]),
           if (!online) ...[

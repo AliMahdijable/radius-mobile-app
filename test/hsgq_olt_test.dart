@@ -412,8 +412,8 @@ void main() {
       expect(find.textContaining('RX -18.2 dBm'), findsOneWidget);
       expect(find.text('CPU 11%'), findsOneWidget);
       expect(find.byKey(const ValueKey('EPON0/1:1')), findsOneWidget, reason: 'صفّ الـONU معروض — فغياب السطر حقيقيّ');
-      expect(find.descendant(of: find.byKey(const ValueKey('EPON0/1:1')), matching: find.text('▼ تنزيل')), findsNothing);
-      expect(find.text('▼ تنزيل'), findsWidgets, reason: 'منافذ PON تبقى بترفكها');
+      expect(find.descendant(of: find.byKey(const ValueKey('EPON0/1:1')), matching: find.text('▼ تحميل')), findsNothing);
+      expect(find.text('▼ تحميل'), findsWidgets, reason: 'منافذ PON تبقى بترفكها');
       expect(find.textContaining('أجهزة خلف الـONU'), findsNothing, reason: 'لا جدول جسر على HSGQ — لا قسمٌ يومض');
 
       await tester.pumpWidget(const SizedBox());
@@ -436,7 +436,7 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(find.text('ماك الـONU / الرقم'), findsOneWidget, reason: 'جدول المشتركين معروض');
-      expect(find.text('تنزيل ↓'), findsOneWidget);
+      expect(find.text('التحميل ↓'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 6));

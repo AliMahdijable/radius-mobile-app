@@ -377,7 +377,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             bps: r?.rxBps,
             source: up?.name,
             measuring: _traffic.isEmpty,
-            label: wan ? 'التنزيل' : 'الوارد',
+            label: wan ? 'التحميل' : 'الوارد',
           ),
           DeskRateTile(
             down: false,
@@ -394,8 +394,8 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
           interval: _refreshInterval,
           title: wan ? 'حركة البيانات' : 'حِمل المنفذ',
           subtitle: up == null ? null : (wan ? 'منفذ ${up.name}' : 'أنشط منفذ · ${up.name}'),
-          rxLabel: wan ? 'تنزيل' : 'وارد',
-          txLabel: wan ? 'رفع' : 'صادر',
+          rxLabel: wan ? 'التحميل' : 'وارد',
+          txLabel: wan ? 'الرفع' : 'صادر',
         ),
       ]),
       const SizedBox(height: Sp.md),
@@ -658,25 +658,38 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, 8, Sp.md, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(
-            _uplinkName == null
-                ? 'حركة البيانات'
-                : (_uplinkIsWan
-                    ? 'حركة ${_uplinkName!}'
-                    : 'أنشط منفذ · ${_uplinkName!}'),
-            style: AppType.microBold(),
+        // العنوان في طرفٍ والرقاقتان في الطرف الآخر، وحين لا يسعهما سطرٌ (اسم منفذٍ طويل، أو شاشة 320 بخطٍّ مكبَّر)
+        // تنزل الرقاقتان سطراً — كان Row بـSpacer يفيض هناك.
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            key: const ValueKey('ruijie-traffic-head'),
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Text(
+                _uplinkName == null
+                    ? 'حركة البيانات'
+                    : (_uplinkIsWan
+                        ? 'حركة ${_uplinkName!}'
+                        : 'أنشط منفذ · ${_uplinkName!}'),
+                style: AppType.microBold(),
+              ),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                // على منفذ صعودٍ حقيقيّ: تحميلٌ ورفع. وعلى غيره — منفذ
+                // سويتشٍ مثلاً — «وارد» و«صادر» لأنّ اتّجاه الإنترنت لا
+                // معنى له هناك.
+                _chip(_uplinkIsWan ? '▼ تحميل' : '▼ وارد', _fmtBps(last.rx),
+                    AppColors.success),
+                const SizedBox(width: 6),
+                _chip(_uplinkIsWan ? '▲ رفع' : '▲ صادر', _fmtBps(last.tx),
+                    AppColors.brand),
+              ]),
+            ],
           ),
-          const Spacer(),
-          // على منفذ صعودٍ حقيقيّ: تنزيلٌ ورفع. وعلى غيره — منفذ
-          // سويتشٍ مثلاً — «وارد» و«صادر» لأنّ اتّجاه الإنترنت لا
-          // معنى له هناك.
-          _chip(_uplinkIsWan ? '▼ تنزيل' : '▼ وارد', _fmtBps(last.rx),
-              AppColors.success),
-          const SizedBox(width: 6),
-          _chip(_uplinkIsWan ? '▲ رفع' : '▲ صادر', _fmtBps(last.tx),
-              AppColors.brand),
-        ]),
+        ),
         const SizedBox(height: 6),
         SizedBox(
           height: 64,

@@ -1468,7 +1468,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     switch (a.role) {
       case TowerRole.link:
         readings.addAll([
-          ('يعبر الآن', TowerText.bps(r?.downBps)),
+          ('التحميل', TowerText.bps(r?.downBps)),
           ('الرفع', TowerText.bps(r?.upBps)),
           ('الإشارة', r?.signal == null ? '—' : '${r!.signal} dBm'),
           ('CCQ', r?.quality == null ? '—' : '${r!.quality}٪'),

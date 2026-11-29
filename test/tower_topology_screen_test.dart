@@ -499,7 +499,8 @@ void main() {
             expect(r.left >= box.left - 0.5 && r.right <= box.right + 0.5, isTrue, reason: '${d.tag}: الرقم داخل الحبّة $r ⊂ $box');
           }
         }
-        expect(find.text('يصعد للرئيسي'), findsOneWidget, reason: 'مفتاح الرسم يسمّي الجهتين');
+        expect(find.text('التحميل للفرعي'), findsOneWidget, reason: 'مفتاح الرسم يسمّي الجهتين');
+        expect(find.text('الرفع للرئيسي'), findsOneWidget, reason: 'مفتاح الرسم يسمّي الجهتين');
         // الملخّص: مجموع ما يوزّعه الرئيسيّ، واللنكات الشغّالة
         expect(find.text('يوزّع الرئيسي'), findsOneWidget);
         expect(find.textContaining('243 Mbps'), findsOneWidget, reason: '184 + 46.2 + 12.4');
@@ -873,8 +874,11 @@ void main() {
       await t.tap(find.byKey(const ValueKey('topo-pill-1-2')));
       await settle(t, seconds: 1);
       expect(find.text('البرج الرئيسي ← برج الحي الصناعي'), findsWidgets);
-      expect(find.text('ينزل للفرعي'), findsNWidgets(2), reason: 'مفتاح الرسم + خانة الورقة');
-      expect(find.text('يصعد للرئيسي'), findsNWidgets(2), reason: 'مفتاح الرسم + خانة الورقة');
+      // مفتاح الرسم يقول الجهة («للفرعي»/«للرئيسي»)، وخانتا الورقة بالاسم الموحّد وحده — عنوانها يقول البرجين
+      expect(find.text('التحميل للفرعي'), findsOneWidget, reason: 'مفتاح الرسم');
+      expect(find.text('الرفع للرئيسي'), findsOneWidget, reason: 'مفتاح الرسم');
+      expect(find.text('التحميل'), findsOneWidget, reason: 'خانة الورقة');
+      expect(find.text('الرفع'), findsOneWidget, reason: 'خانة الورقة');
       for (final s in ['الإشارة', 'CCQ', 'طرف البرج الرئيسي (الماستر)', 'طرف البرج الفرعي (السليف)']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }

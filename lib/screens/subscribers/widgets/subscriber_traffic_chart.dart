@@ -203,9 +203,9 @@ class SubscriberTrafficChart extends StatelessWidget {
                       'ذروة التحميل: \u2066${readings.isEmpty ? '—' : subscriberTrafficRate(peakDown)}\u2069',
                       style: AppType.micro(color: AppColors.textLabel)),
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    _legend('تحميل', AppColors.chartLine),
+                    _legend('التحميل', AppColors.chartLine),
                     const SizedBox(width: Sp.sm),
-                    _legend('رفع', AppColors.textHi),
+                    _legend('الرفع', AppColors.textHi),
                   ]),
                 ]),
           ]),

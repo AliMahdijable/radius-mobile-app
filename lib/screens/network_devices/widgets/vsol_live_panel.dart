@@ -1013,7 +1013,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           DeskRateTile(
             down: true,
             bps: flow?.down,
-            label: 'تنزيل المشتركين',
+            label: 'تحميل المشتركين',
             measuring: _rates.isEmpty,
             note: flow == null ? null : (flow.partial ? 'جزئيّ — منفذٌ لم يُقرأ' : 'مجموع منافذ PON'),
           ),
@@ -1128,7 +1128,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       }
     }
     return DeskTable(
-      columns: const [('المنفذ', 3), ('المشتركون', 3), ('تنزيل ↓', 3), ('رفع ↑', 3)],
+      columns: const [('المنفذ', 3), ('المشتركون', 3), ('التحميل ↓', 3), ('الرفع ↑', 3)],
       rows: [
         for (final p in ports)
           () {
@@ -1161,7 +1161,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     );
   }
 
-  /// منافذ الصعود من زاوية الأولت: الوارد من الشبكة والصادر إليها — لا «تنزيل/رفع» مشتركٍ هنا.
+  /// منافذ الصعود من زاوية الأولت: الوارد من الشبكة والصادر إليها — لا «تحميل/رفع» مشتركٍ هنا.
   Widget _deskUplinksTable(List<VsolUplink> rows) {
     return DeskTable(
       columns: const [('المنفذ', 3), ('السرعة', 2), ('وارد', 3), ('صادر', 3)],
@@ -1203,7 +1203,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       ('ماك الـONU / الرقم', 4),
       if (optics) ('الضوء', 3),
       // HSGQ بلا عدّاداتٍ للـONU: العمودان يُحذفان لا يُملآن «يُحسب…» إلى الأبد.
-      if (_profile.hasOnuCounters) ...[('تنزيل ↓', 3), ('رفع ↑', 3)],
+      if (_profile.hasOnuCounters) ...[('التحميل ↓', 3), ('الرفع ↑', 3)],
       if (learned) ('أجهزة خلفها', 2),
     ];
     final h = MediaQuery.sizeOf(context).height;
@@ -1498,18 +1498,28 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (o.name?.isNotEmpty == true)
-                      Copyable(
-                        label: 'اسم الـONU',
-                        value: o.name,
-                        child: Text(o.name!, style: AppType.rowLabelBold()),
+                    // الاسم والرقم وبجنبهما سطرا الترافيك؛ والماك والضوء تحتهما **بعرض الصفّ كلّه** — كان الترافيك عموداً
+                    // بجنب الكلّ فيأكل من سطر الماك: على 320 (وعلى 360–390 بخطٍّ مكبَّر) يُقصّ آخر الماك بـ«…».
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          if (o.name?.isNotEmpty == true)
+                            Copyable(
+                              label: 'اسم الـONU',
+                              value: o.name,
+                              child: Text(o.name!, style: AppType.rowLabelBold()),
+                            ),
+                          Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(o.label,
+                                textAlign: TextAlign.left,
+                                style: AppType.rowLabelBold()),
+                          ),
+                        ]),
                       ),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(o.label,
-                          textAlign: TextAlign.left,
-                          style: AppType.rowLabelBold()),
-                    ),
+                      // بلا عدّاداتٍ للـONU (HSGQ) لا سطر ترفك: «…» دائمٌ يوهم أنّ الرقم في الطريق.
+                      if (o.online && _profile.hasOnuCounters) _flow(o.label),
+                    ]),
                     // ماك **وحدة الـONU** — لا ماك جهاز المشترك (تلك تحته
                     // في «أجهزة خلف الـONU»). انظر `VsolOnu.mac`.
                     // العنوان العربيّ والقيمة اللاتينيّة كلٌّ في عنصره: في سطرٍ
@@ -1551,8 +1561,6 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                     if (o.online && o.reading != null) _opticsLine(o),
                   ]),
             ),
-            // بلا عدّاداتٍ للـONU (HSGQ) لا سطر ترفك: «…» دائمٌ يوهم أنّ الرقم في الطريق.
-            if (o.online && _profile.hasOnuCounters) _flow(o.label),
           ]),
           if (o.online && _showsLearned(o)) _learnedMacs(o),
         ]),
@@ -1676,7 +1684,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 style: AppType.rowLabelBold()),
           ),
           if (u.up) ...[
-            _flow(u.name),
+            _flow(u.name, uplink: true),
             const SizedBox(width: 8),
           ],
           Text(u.up ? '${u.speedMbps}M' : '—',
@@ -1784,7 +1792,10 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
   /// سطرا الوارد والصادر — معدّلاً إن عرفناه، وإلّا «…» حتّى اللقطة
   /// الثانية.
-  Widget _flow(String key) {
+  ///
+  /// [uplink]: منفذ صعود — «وارد» من الشبكة و«صادر» إليها كجدول الحاسبة ([_deskUplinksTable]). كان الصفّ على الهاتف يمرّ
+  /// بسطرَي المشترك فيكتب «تنزيل» على ما **يصدره** المنفذ إلى الشبكة (رفع المشتركين) و«رفع» على ما يرد منها — مقلوباً.
+  Widget _flow(String key, {bool uplink = false}) {
     final t = _rates[key];
     // ⚠️ **الاتّجاه من زاوية المشترك لا من زاوية الأولت.**
     //
@@ -1810,10 +1821,15 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        line('▼ تنزيل', t?.txBps, AppColors.success),
-        line('▲ رفع', t?.rxBps, AppColors.brand),
-      ],
+      children: uplink
+          ? [
+              line('▼ وارد', t?.rxBps, AppColors.success),
+              line('▲ صادر', t?.txBps, AppColors.brand),
+            ]
+          : [
+              line('▼ تحميل', t?.txBps, AppColors.success),
+              line('▲ رفع', t?.rxBps, AppColors.brand),
+            ],
     );
   }
 

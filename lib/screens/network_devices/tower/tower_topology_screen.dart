@@ -947,7 +947,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
     return Semantics(
       button: true,
       label: '${e.fiber ? 'كيبل' : 'لنك'} ${_towerName(e.from)} إلى ${_towerName(e.to)} — '
-          '${two ? 'ينزل ${TowerText.bps(f.toSubBps)} ويصعد ${TowerText.bps(f.toMainBps)}' : (down ? 'واقع' : (f.state == LinkState.unknown ? 'لم يُقرأ' : 'يعمل'))}',
+          '${two ? 'التحميل ${TowerText.bps(f.toSubBps)} والرفع ${TowerText.bps(f.toMainBps)}' : (down ? 'واقع' : (f.state == LinkState.unknown ? 'لم يُقرأ' : 'يعمل'))}',
       excludeSemantics: true,
       child: Material(
         key: ValueKey('topo-pill-${e.from}-${e.to}'),
@@ -1028,12 +1028,12 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
           Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(LucideIcons.arrowDown, size: 11, color: AppColors.textMid),
             const SizedBox(width: 3),
-            Text('ينزل للفرعي', style: AppType.micro(color: AppColors.textMid)),
+            Text('التحميل للفرعي', style: AppType.micro(color: AppColors.textMid)),
           ]),
           Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(LucideIcons.arrowUp, size: 11, color: AppColors.textMid),
             const SizedBox(width: 3),
-            Text('يصعد للرئيسي', style: AppType.micro(color: AppColors.textMid)),
+            Text('الرفع للرئيسي', style: AppType.micro(color: AppColors.textMid)),
           ]),
         ]),
         const SizedBox(height: 5),
@@ -1547,9 +1547,9 @@ class _LinkSheet extends StatelessWidget {
       ),
       body: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          cell('ينزل للفرعي', TowerText.bps(flow.toSubBps), icon: LucideIcons.arrowDown),
+          cell('التحميل', TowerText.bps(flow.toSubBps), icon: LucideIcons.arrowDown),
           const SizedBox(width: 6),
-          cell('يصعد للرئيسي', TowerText.bps(flow.toMainBps), icon: LucideIcons.arrowUp),
+          cell('الرفع', TowerText.bps(flow.toMainBps), icon: LucideIcons.arrowUp),
           const SizedBox(width: 6),
           if (fiber) ...[
             cell('سرعة المنفذ', TopoText.speed(flow.linkSpeed)),

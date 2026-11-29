@@ -276,7 +276,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     );
   }
 
-  /// الوصلة: الإشارة، الـSNR، الهامش عن المتوقّع، سعتا التنزيل والرفع، المسافة.
+  /// الوصلة: الإشارة، الـSNR، الهامش عن المتوقّع، سعتا التحميل والرفع، المسافة.
   List<Widget> _deskLinkTiles(UbntStation peer) {
     final sigTone = Grade.signal(peer.signal);
     final snr = peer.snr;
@@ -314,7 +314,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       ),
       DeskMetricTile(
         icon: LucideIcons.arrowDown,
-        label: 'سعة التنزيل',
+        label: 'سعة التحميل',
         color: AppColors.chartLine,
         value: DeskBigValue(dl ?? '—', 'Mbps', color: AppColors.chartLine),
         footer: deskSub(util != null ? 'استغلال ${iso('${util.round()}%')} من المتوقّع' : 'سقف الوصلة'),
@@ -364,7 +364,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         sub: (s.memUsedMb != null && s.memTotalMb != null) ? '${iso('${s.memUsedMb} MB')} من ${iso('${s.memTotalMb} MB')}' : null,
       ),
       DeskTempTile(celsius: s.host.temperature),
-      DeskRateTile(down: true, bps: down?.bps, source: down?.name, measuring: _rates.isEmpty, label: 'تنزيل الإيثرنت'),
+      DeskRateTile(down: true, bps: down?.bps, source: down?.name, measuring: _rates.isEmpty, label: 'تحميل الإيثرنت'),
       DeskRateTile(down: false, bps: up?.bps, source: up?.name, measuring: _rates.isEmpty, label: 'رفع الإيثرنت'),
       DeskMetricTile(
         icon: LucideIcons.layers,
@@ -386,7 +386,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       }
     }
     return DeskTable(
-      columns: const [('المنفذ', 4), ('الربط', 2), ('الماك', 4), ('تنزيل ↓', 3), ('رفع ↑', 3)],
+      columns: const [('المنفذ', 4), ('الربط', 2), ('الماك', 4), ('التحميل ↓', 3), ('الرفع ↑', 3)],
       rows: [
         for (final i in rows)
           [
@@ -912,13 +912,13 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
           Text('أداء اللنك', style: AppType.bodyBold()),
         ]),
         const SizedBox(height: 12),
-        // Row 1: DL Capacity | UL Capacity
+        // Row 1: سعة التحميل | سعة الرفع
         IntrinsicHeight(
           child: Row(children: [
             Expanded(
                 child: _valueCard(
               icon: LucideIcons.arrowDown,
-              label: 'DL Capacity',
+              label: 'سعة التحميل',
               value: dlMbps ?? '—',
               unit: 'Mbps',
               color: AppColors.success,
@@ -927,7 +927,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             Expanded(
                 child: _valueCard(
               icon: LucideIcons.arrowUp,
-              label: 'UL Capacity',
+              label: 'سعة الرفع',
               value: ulMbps ?? '—',
               unit: 'Mbps',
               color: AppColors.brandAccent,

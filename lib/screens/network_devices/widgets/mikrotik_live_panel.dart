@@ -752,7 +752,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           ),
         ),
         const SizedBox(height: 8),
-        // Row 2: Voltage | أعلى تنزيل ↓ | أعلى رفع ↑
+        // Row 2: Voltage | أعلى تحميل ↓ | أعلى رفع ↑
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -965,11 +965,18 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           // Header row 1: icon + "أعلى" فقط (بدون اسم — يأخذ سطره الخاصّ)
+          // العنوان يصغر قليلاً حين تضيق البلاطة (ثلث 320، أو خطٌّ مكبَّر) بدل أن يفيض عنها.
           Row(children: [
             Icon(down ? LucideIcons.arrowDown : LucideIcons.arrowUp, size: 12, color: color),
             const SizedBox(width: 4),
-            Text(down ? 'أعلى تنزيل' : 'أعلى رفع',
-                style: AppType.microBold(color: AppColors.textMid)),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(down ? 'أعلى تحميل' : 'أعلى رفع',
+                    maxLines: 1, style: AppType.microBold(color: AppColors.textMid)),
+              ),
+            ),
           ]),
           // Row 2: اسم الـiface بحجم مقروء بلا تقطيع (لأنّه في سطره الخاصّ)
           if (hasData)
@@ -1123,7 +1130,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         Row(children: [
           Icon(LucideIcons.chartLine, size: desk ? 16 : 14, color: AppColors.brand),
           const SizedBox(width: 6),
-          // الكراف يعرض trajectory أعلى interface (يتطابق مع كروت «أعلى تنزيل / رفع» اللي فوق)
+          // الكراف يعرض trajectory أعلى interface (يتطابق مع كروت «أعلى تحميل / رفع» اللي فوق)
           // ⚠️ مرنٌ لأنّ الصفّ بلا مرنٍ يفيض ولا يُقصّ: النصّ غير المرن
           // يُقاس بلا حدٍّ أعلى، فـ`maxLines` و`ellipsis` عليه لا تعملان
           // أبداً — يأخذ مقاسه كاملاً ويدفع الصفّ إلى الخطوط الصفراء.
@@ -1193,7 +1200,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     );
   }
 
-  /// مفتاح الخطّ بقيمته الآن. الحاسبة: نقطةٌ بلون الخطّ + «تنزيل/رفع» + القيمة بوحدتها.
+  /// مفتاح الخطّ بقيمته الآن. الحاسبة: نقطةٌ بلون الخطّ + «التحميل/الرفع» + القيمة بوحدتها.
   Widget _legendChip({required bool down, required int value, required Color color}) {
     if (!_desk) {
       return Container(
@@ -1220,7 +1227,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(down ? 'تنزيل' : 'رفع', style: AppType.label(color: AppColors.textMid)),
+        Text(down ? 'التحميل' : 'الرفع', style: AppType.label(color: AppColors.textMid)),
         const SizedBox(width: 6),
         Text(deskBpsFull(value),
             textDirection: TextDirection.ltr,
@@ -1249,7 +1256,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     );
   }
 
-  /// ستّ بطاقاتٍ في صفٍّ واحد (ثلاثٌ في صفّين إن ضاق): المعالج، الذاكرة، الحرارة، الطاقة، أعلى تنزيل، أعلى رفع.
+  /// ستّ بطاقاتٍ في صفٍّ واحد (ثلاثٌ في صفّين إن ضاق): المعالج، الذاكرة، الحرارة، الطاقة، أعلى تحميل، أعلى رفع.
   Widget _deskMetricsRow() {
     final s = _stats!;
     final down = _maxRxIface(), up = _maxTxIface();
@@ -1403,7 +1410,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     }
     final byName = {for (final i in s.interfaces) i.name: i};
     return DeskTable(
-      columns: const [('الواجهة', 4), ('الربط', 2), ('البريدج / المنافذ', 4), ('تنزيل ↓', 3), ('رفع ↑', 3)],
+      columns: const [('الواجهة', 4), ('الربط', 2), ('البريدج / المنافذ', 4), ('التحميل ↓', 3), ('الرفع ↑', 3)],
       rows: [
         for (final i in rows)
           [

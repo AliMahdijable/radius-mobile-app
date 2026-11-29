@@ -82,7 +82,7 @@ void main() {
         expect(t.takeException(), isNull);
         expect(find.text('حركة البيانات: الجهاز ما يعدّ التحميل'), findsOneWidget);
         expect(find.text('—'), findsNothing, reason: 'لا شرطات مكان أرقامٍ لن تأتي');
-        expect(find.text('تحميل'), findsNothing, reason: 'لا مفتاح رسمٍ بلا رسم');
+        expect(find.text('التحميل'), findsNothing, reason: 'لا مفتاح رسمٍ بلا رسم');
         expect(find.textContaining('ذروة التحميل'), findsNothing);
         expect(find.text('تعذّرت قراءة حركة البيانات'), findsNothing);
         expect(find.text('بانتظار إعادة المحاولة'), findsNothing, reason: 'لا محاولة تُنتظر — الجهاز لا يعطي الرقم');
