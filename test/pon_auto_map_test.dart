@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -52,6 +53,7 @@ class _Backend extends FiberBackend {
   int structures = 0;
   bool fail = false;
   bool deaf = false;
+  Completer<void>? gate;
   String? community_ = 'fixture';
 
   @override
@@ -63,6 +65,7 @@ class _Backend extends FiberBackend {
   @override
   Future<VsolOltStats> structure(NetworkDevice d, String community, OltProfile p, {Map<int, String>? knownNames}) async {
     structures++;
+    if (gate != null) await gate!.future;
     if (fail) throw SnmpException('timeout');
     return const VsolOltStats(
       sysDescr: 'V1600D',
@@ -150,6 +153,7 @@ void main() {
     PermissionsService.debugSet(isEmployee: false);
     ProviderService.debugSet('sas4');
     DeviceSweep.holders.value = 0;
+    DeviceSweep.resetBusyForTest();
     AgentNetPresence.debugSet(NetPresence.unknown);
     PonAutoMap.debugReset();
     SubscriberUplinks.debugReset();
@@ -332,6 +336,91 @@ void main() {
     await PonAutoMap.runOnce();
     expect(backend.structures, 1, reason: 'لا قراءة جدولٍ لأولتٍ لا يصل');
     expect(PonAutoMap.placeOf('ali')?.key, 'EPON0/1:1');
+  });
+
+  Future<void> until(bool Function() ok) async {
+    for (var i = 0; i < 200 && !ok(); i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
+    expect(ok(), isTrue);
+  }
+
+  Future<Set<String>> savedKeys() async =>
+      (await SharedPreferences.getInstance()).getKeys().where((k) => k.startsWith('fiber.ponauto')).toSet();
+
+  test('تبديل الحساب أثناء قراءة أولت: نتيجته لا تدخل الحساب الجديد ولا تُحفظ تحت أيّ مفتاح (مراجعة d9)', () async {
+    backend.gate = Completer<void>();
+    PonAutoMap.debugStart();
+    final run = PonAutoMap.runOnce();
+    await until(() => backend.structures == 1);
+    // تبديل الصفحة/الشركة: SessionManager ⇒ SubscriberUplinks.reset ⇒ halt، ثمّ الحساب الجديد
+    PonAutoMap.halt();
+    FlutterSecureStorage.setMockInitialValues({'auth.token': 't2', 'auth.admin_id': '9'});
+    backend.gate!.complete();
+    await run;
+    expect(PonAutoMap.placeOf('ali'), isNull, reason: 'يوزرات مشتركي الحساب السابق لا تظهر للجديد ولو لحظة');
+    expect(PonAutoMap.olts, isEmpty);
+    expect(await savedKeys(), isEmpty, reason: 'ولا تُحفظ — لا تحت مفتاح السابق ولا الجديد');
+  });
+
+  test('قائمة أجهزة الحساب السابق تصل بعد التبديل ⇒ لا تُحفظ، ودورة الجديد لا تنتظرها', () async {
+    final slow = Completer<List<NetworkDevice>>();
+    var first = true;
+    PonAutoMap.devices = () {
+      deviceCalls++;
+      if (first) {
+        first = false;
+        return slow.future;
+      }
+      return Future.value(list());
+    };
+    PonAutoMap.debugStart();
+    final old = PonAutoMap.runOnce();
+    await until(() => deviceCalls == 1);
+    PonAutoMap.halt();
+    FlutterSecureStorage.setMockInitialValues({'auth.token': 't2', 'auth.admin_id': '9'});
+    PonAutoMap.debugStart();
+    await PonAutoMap.runOnce(); // الحساب الجديد لا يُمنع بدورة السابق المعلّقة
+    expect(deviceCalls, 2);
+    expect(PonAutoMap.placeOf('ali')?.key, 'EPON0/1:1');
+    slow.complete([_olt(6, 'أولت الحساب السابق')]);
+    await old;
+    expect(PonAutoMap.oltName(6), isNull, reason: 'قائمة السابق لا تحلّ محلّ قائمة الجديد');
+    expect(PonAutoMap.oltName(5), 'أولت المعامل');
+    expect(await savedKeys(), {'fiber.ponauto.v1.9'});
+  });
+
+  test('المحفوظ لكلّ حساب: حسابٌ آخر لا يرى محفوظ غيره', () async {
+    PonAutoMap.debugStart();
+    await PonAutoMap.runOnce();
+    expect(await savedKeys(), {'fiber.ponauto.v1.5'});
+    PonAutoMap.halt();
+    FlutterSecureStorage.setMockInitialValues({'auth.token': 't2', 'auth.admin_id': '9'});
+    backend.fail = true;
+    PonAutoMap.debugStart();
+    await PonAutoMap.runOnce();
+    expect(PonAutoMap.placeOf('ali'), isNull);
+  });
+
+  test('تتنحّى لقراءةٍ تفاعليّة على الأولت نفسه («الفحص الشامل» يقرؤه الآن)', () async {
+    DeviceSweep.readStarted(5);
+    PonAutoMap.debugStart();
+    await PonAutoMap.runOnce();
+    expect(backend.structures, 0);
+    DeviceSweep.readEnded(5);
+    await PonAutoMap.runOnce();
+    expect(backend.structures, 1);
+  });
+
+  testWidgets('شاشة ألياف مفتوحة على الأولت تُعدّ قراءةً تفاعليّة، ومراقبة الخلفيّة لا', (t) async {
+    expect(PonAutoMap.debugInteractive(5), isFalse);
+    final m = FiberMonitor.of(_olt(5, 'أولت المعامل'))..acquire(background: true);
+    expect(PonAutoMap.debugInteractive(5), isFalse, reason: 'FiberWatch بالخلفيّة ليس شاشةً مفتوحة');
+    m.acquire();
+    expect(PonAutoMap.debugInteractive(5), isTrue);
+    m.release();
+    m.release(background: true);
+    expect(PonAutoMap.debugInteractive(5), isFalse);
   });
 
   test('يوزرٌ طابق أكيداً على أولتين ⇒ لا يُعرض (لا نختار)', () async {

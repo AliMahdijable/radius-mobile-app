@@ -89,7 +89,14 @@ class PonAutoMap {
   static final Set<Object> _owners = Set<Object>.identity();
   static bool _debugRunning = false;
   static bool get _running => _owners.isNotEmpty || _debugRunning;
-  static bool _busy = false;
+
+  /// جيل الحساب: يزيد مع كلّ [halt] (تبديل الصفحة/الشركة، الخروج). كلّ عملٍ جارٍ يلتقطه أوّلاً ولا يكتب شيئاً — لا ذاكرةً ولا
+  /// محفوظاً — إن تغيّر بعد أيّ انتظار: نتيجة أولتٍ للحساب السابق (بيوزرات مشتركيه) لا تدخل الحساب الجديد ولو لحظة، ولا تُحفظ
+  /// تحت مفتاحه (مراجعة d9؛ [[no-stale-copy-display]]).
+  static int _gen = 0;
+
+  /// جيل الدورة الجارية — دورةٌ واحدة لكلّ جيل؛ دورة حسابٍ سابق ما زالت تنتظر جدولاً لا تمنع دورة الجديد.
+  static int? _busyGen;
   static Future<void>? _restoring;
 
   /// مكان المشترك إن عُرف.
@@ -121,6 +128,7 @@ class PonAutoMap {
 
   /// يوقف ويفرغ الذاكرة (تبديل الحساب/الشركة) — المحفوظ على الجهاز يبقى لصاحبه.
   static void halt() {
+    _gen++;
     _owners.clear();
     _debugRunning = false;
     _timer?.cancel();
@@ -168,23 +176,32 @@ class PonAutoMap {
     return true;
   }
 
-  /// دورةٌ واحدة: أولتات الحساب واحداً واحداً.
+  /// دورةٌ واحدة: أولتات الحساب واحداً واحداً. الجيل والمفتاح يُلتقطان أوّلاً، وبعد كلّ انتظارٍ: تغيّر الجيل ⇒ تعود بلا كتابة.
   @visibleForTesting
   static Future<void> runOnce() async {
-    if (_busy || !_allowed()) return;
-    _busy = true;
+    final gen = _gen;
+    if (_busyGen == gen || !_allowed()) return;
+    _busyGen = gen;
     try {
+      final key = await _key();
+      if (gen != _gen) return;
       await _restore();
-      final olts = await _oltList();
-      if (olts.isEmpty || !_allowed()) return;
+      if (gen != _gen) return;
+      final olts = await _oltList(gen, key);
+      if (gen != _gen || olts.isEmpty || !_allowed()) return;
       try {
         await FiberStore.ensureLoaded(); // المربوط لا يُقترح (FiberLinker يتخطّاه)
       } catch (_) {}
+      if (gen != _gen) return;
       final macs = await sessionMacs();
+      if (gen != _gen) return;
       final names = await usernames();
+      if (gen != _gen) return;
       for (final d in olts) {
-        if (!_allowed() || DeviceSweep.suspended) break;
+        if (gen != _gen || !_allowed() || DeviceSweep.suspended) break;
+        if (_interactive(d.id)) continue; // قراءةٌ تفاعليّة عليه الآن ⇒ لها الأولويّة (سرعة قسم الأجهزة أوّلاً)
         final onus = await _readOlt(d);
+        if (gen != _gen) return; // تبدّل الحساب أثناء القراءة ⇒ لا تدخل نتيجته الحساب الجديد
         if (onus == null) continue; // تعذّرت ⇒ يبقى آخر ما عُرف عنه
         final layout = FiberStore.layout.value;
         // المربوط في «شبكة الألياف» على أيّ أولت لا يُقترح (FiberLinker يتخطّاه على أولته وحده).
@@ -208,22 +225,30 @@ class PonAutoMap {
           },
         );
         _reindex();
-        await _persist();
+        await _persist(key, gen);
       }
     } catch (_) {
       // أفضل جهد — الدورة القادمة تعيد
     } finally {
-      _busy = false;
+      if (_busyGen == gen) _busyGen = null;
     }
   }
 
-  /// أولتات الحساب (ما يفتح لوحة الأولت) — من قائمة الأجهزة، مرّةً كلّ [oltListEvery].
-  static Future<List<NetworkDevice>> _oltList() async {
+  /// قراءةٌ تفاعليّة جارية على هذا الأولت — شاشة ألياف مفتوحة عليه (مراقبٌ بلا خلفيّة) أو قراءة «الفحص الشامل» له.
+  static bool _interactive(int id) {
+    if (DeviceSweep.busy(id)) return true;
+    final m = FiberMonitor.existing(id);
+    return m != null && m.running && !m.background;
+  }
+
+  /// أولتات الحساب (ما يفتح لوحة الأولت) — من قائمة الأجهزة، مرّةً كلّ [oltListEvery]. قائمةٌ وصلت بعد تبدّل الحساب لا تُحفظ.
+  static Future<List<NetworkDevice>> _oltList(int gen, String key) async {
     final now = clock();
     final at = _oltsAt;
     if (_olts != null && at != null && now.difference(at) < oltListEvery) return _olts!;
     try {
       final list = await devices();
+      if (gen != _gen) return const [];
       final olts = [for (final d in list) if (OltProfile.fromDevice(d).opensOltPanel) d];
       _olts = olts;
       _oltsAt = now;
@@ -235,7 +260,7 @@ class PonAutoMap {
       final gone = _byOlt.keys.where((id) => !ids.contains(id)).toList();
       if (gone.isNotEmpty) {
         gone.forEach(_byOlt.remove);
-        await _persist();
+        await _persist(key, gen);
       }
       _reindex();
       return olts;
@@ -329,17 +354,22 @@ class PonAutoMap {
 
   static Future<String> _key() async => '$_prefix${(await AuthStorage.readAdminId())?.trim() ?? ''}';
 
+  /// المحفوظ لحساب الجيل الحاليّ — يُقرأ بمفتاحه ويُكتب في الذاكرة فقط إن لم يتبدّل الحساب أثناء القراءة.
   static Future<void> _restore() => _restoring ??= () async {
+        final gen = _gen;
         try {
+          final key = await _key();
           final p = await SharedPreferences.getInstance();
-          final raw = p.getString(await _key());
+          if (gen != _gen) return;
+          final raw = p.getString(key);
           if (raw == null || raw.isEmpty) return;
           final j = jsonDecode(raw);
           if (j is! Map || j['v'] != 1 || j['olts'] is! Map) return;
+          final got = <int, ({DateTime at, Map<String, PonAutoPlace> places})>{};
           for (final e in (j['olts'] as Map).entries) {
             final id = int.tryParse('${e.key}');
             final v = e.value;
-            if (id == null || v is! Map || _byOlt.containsKey(id)) continue;
+            if (id == null || v is! Map) continue;
             final at = DateTime.tryParse('${v['at']}');
             final places = <String, PonAutoPlace>{};
             for (final pe in ((v['p'] as Map?) ?? const {}).entries) {
@@ -347,30 +377,36 @@ class PonAutoMap {
               if (x is! List || x.length < 2) continue;
               places['${pe.key}'] = PonAutoPlace(oltId: id, key: '${x[0]}', why: '${x[1]}');
             }
-            if (at != null) _byOlt[id] = (at: at, places: places);
+            if (at != null) got[id] = (at: at, places: places);
+          }
+          if (gen != _gen) return;
+          for (final e in got.entries) {
+            _byOlt.putIfAbsent(e.key, () => e.value); // قراءةٌ حيّة سبقته لا يغطّيها محفوظٌ أقدم
           }
           _reindex();
         } catch (_) {/* محفوظٌ تالف — القراءة الحيّة في الطريق */}
       }();
 
-  static Future<void> _persist() async {
+  /// يحفظ ذاكرة الجيل [gen] تحت مفتاح حسابه [key] (المُلتقَط أوّل الدورة — لا مفتاح الحساب وقت الحفظ).
+  static Future<void> _persist(String key, int gen) async {
+    if (gen != _gen) return;
+    final data = jsonEncode({
+      'v': 1,
+      'olts': {
+        for (final e in _byOlt.entries)
+          '${e.key}': {
+            'at': e.value.at.toUtc().toIso8601String(),
+            'p': {for (final pe in e.value.places.entries) pe.key: [pe.value.key, pe.value.why]},
+          },
+      },
+    });
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString(
-        await _key(),
-        jsonEncode({
-          'v': 1,
-          'olts': {
-            for (final e in _byOlt.entries)
-              '${e.key}': {
-                'at': e.value.at.toUtc().toIso8601String(),
-                'p': {for (final pe in e.value.places.entries) pe.key: [pe.value.key, pe.value.why]},
-              },
-          },
-        }),
-      );
+      if (gen != _gen) return;
+      await p.setString(key, data);
     } catch (_) {}
   }
+
 
   @visibleForTesting
   static void debugReset() {
@@ -379,7 +415,7 @@ class PonAutoMap {
     sessionMacs = FiberSubs.sessionMacs;
     usernames = _usernames;
     clock = DateTime.now;
-    _busy = false;
+    _busyGen = null;
   }
 
   /// للاختبار: يعمل بلا مؤقّت (الدورة بـ[runOnce]).
@@ -391,4 +427,7 @@ class PonAutoMap {
 
   @visibleForTesting
   static bool get debugTimerPending => _timer != null;
+
+  @visibleForTesting
+  static bool debugInteractive(int id) => _interactive(id);
 }
