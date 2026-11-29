@@ -44,6 +44,7 @@ import 'model_detector.dart';
 import '../../core/util/bidi.dart';
 import '../../core/util/error_text.dart';
 import '../../core/util/fit_hint.dart';
+import '../setup/section_help.dart';
 import '../top_actions.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/platform/desktop_layout.dart';
@@ -1353,7 +1354,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     // إعادة المحاولة الوحيد بعد فشل التحميل، و«+» يضيف أوّل جهاز.
     const header = Padding(
       padding: EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
-      child: TabHeader(title: 'الأجهزة'),
+      child: TabHeader(title: 'الأجهزة', help: HelpSection.devices),
     );
     return Scaffold(
       backgroundColor: AppColors.bg,

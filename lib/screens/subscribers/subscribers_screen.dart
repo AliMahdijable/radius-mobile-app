@@ -44,6 +44,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/active_company_line.dart';
 import '../../services/provider_limits.dart';
+import '../setup/section_help.dart';
 import '../top_actions.dart';
 import 'fiberx_entertainment_view.dart';
 import 'sheets/add_subscriber_sheet.dart';
@@ -2132,7 +2133,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
-              child: TabHeader(title: 'subscribers.title'.tr()),
+              child: TabHeader(title: 'subscribers.title'.tr(), help: HelpSection.subscribers),
             ),
             _fxTabBar(),
             const SizedBox(height: Sp.sm),
@@ -2194,7 +2195,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                           Padding(
                             padding: const EdgeInsets.fromLTRB(
                                 Sp.lg, Sp.sm, Sp.lg, 0),
-                            child: TabHeader(title: 'subscribers.title'.tr()),
+                            child: TabHeader(title: 'subscribers.title'.tr(), help: HelpSection.subscribers),
                           ),
                           Expanded(
                             child: Center(
@@ -2895,6 +2896,7 @@ class _ListHeader extends StatelessWidget {
         // نزلت سطراً جنب البحث — كشريط البحث المطويّ تحت الشرائح.
         TabHeader(
           title: 'subscribers.title'.tr(),
+          help: HelpSection.subscribers,
           // ٢٠٢٦-١٠-١٢: الشركة المفتوحة أوّل سطر العدد — هنا يفعّل
           // المدير ويمدّد، فمالك عدّة شركات يرى أيّها قبل أن يضغط.
           // سطرٌ واحد: إن ضاق يُبتر آخره (المتّصلون، وعددهم في شريحتهم
@@ -4421,7 +4423,7 @@ class _SubscribersLocked extends StatelessWidget {
             children: [
               // أزرار الأعلى بمكانها ولو قُفلت القائمة — الإعدادات والإشعارات
               // ليست من صلاحيّة المشتركين.
-              TabHeader(title: 'nav.subscribers'.tr()),
+              TabHeader(title: 'nav.subscribers'.tr(), help: HelpSection.subscribers),
               const SizedBox(height: Sp.lg),
               LockedCard(
                 title: 'nav.subscribers'.tr(),

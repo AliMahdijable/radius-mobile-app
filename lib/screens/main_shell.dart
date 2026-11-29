@@ -38,6 +38,7 @@ import 'managers/managers_screen.dart';
 import '../services/notification_router.dart';
 import 'subscribers/subscribers_screen.dart';
 import 'subscribers/widgets/filter_chips_bar.dart';
+import 'setup/section_help.dart';
 import 'top_actions.dart';
 import 'shell_nav.dart';
 import '../core/platform/desktop_layout.dart';
@@ -1083,7 +1084,7 @@ class _DevicesLockedTab extends StatelessWidget {
             children: [
               // أزرار الأعلى بمكانها ولو قُفل القسم — الإعدادات والإشعارات
               // والمساعد ليست من صلاحيّة الأجهزة.
-              TabHeader(title: 'nav.devices'.tr()),
+              TabHeader(title: 'nav.devices'.tr(), help: HelpSection.devices),
               const Spacer(),
               const Center(child: LockedNotice.block()),
               const Spacer(flex: 2),

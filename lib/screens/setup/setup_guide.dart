@@ -345,6 +345,93 @@ class _LinkButton extends StatelessWidget {
   }
 }
 
+/// إخفاء الكارت — ومعه «تراجع» لحظتها (أخفاه بالغلط)، والرجوع دائماً من «الإعدادات».
+void hideSetupCard(BuildContext context) {
+  SetupGuideState.hidden.value = true;
+  final m = ScaffoldMessenger.maybeOf(context);
+  m?.hideCurrentSnackBar();
+  m?.showSnackBar(
+    SnackBar(
+      key: const ValueKey('setup-hidden-snack'),
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 6),
+      content: Text('انخفى «جهّز حسابك» — ترجعه من «الإعدادات»', style: AppType.body(color: AppColors.onBrand)),
+      action: SnackBarAction(label: 'تراجع', onPressed: () => SetupGuideState.hidden.value = false),
+    ),
+  );
+}
+
+/// ملخّص «جهّز حسابك» داخل «جهّز حسابك وشرح الأقسام» (الإعدادات): التقدّم، و«كلّ الخطوات»، و«أظهره بالرئيسيّة».
+class SetupGuideSummary extends StatelessWidget {
+  const SetupGuideSummary({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: SetupGuideState.hidden,
+      builder: (_, hidden, __) => ValueListenableBuilder<SetupGuideData?>(
+        valueListenable: SetupGuideState.data,
+        builder: (context, d, _) {
+          Theme.of(context); // theme-dep (dark-mode)
+          final data = d ?? const SetupGuideData([]);
+          return Container(
+            key: const ValueKey('setup-summary'),
+            padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.xs),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(R.lg),
+              border: Border.all(color: AppColors.brandSoftBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const _IconBox(icon: LucideIcons.listChecks, tone: AppTone.brand, size: 34),
+                    const SizedBox(width: Sp.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('جهّز حسابك', style: AppType.bodyBold(color: AppColors.textHi)),
+                          Text(setupProgressLine(data), style: AppType.micro(color: AppColors.textMid)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Sp.md),
+                _ProgressBar(data: data),
+                const SizedBox(height: Sp.xs),
+                Row(
+                  children: [
+                    _LinkButton(
+                      key: const ValueKey('setup-summary-all'),
+                      label: 'كلّ الخطوات',
+                      icon: LucideIcons.list,
+                      color: AppColors.brand,
+                      bold: true,
+                      onTap: () => showSetupGuideSheet(context),
+                    ),
+                    const Spacer(),
+                    Text('أظهره بالرئيسية', style: AppType.label(color: AppColors.textMid)),
+                    const SizedBox(width: Sp.xs),
+                    Switch(
+                      key: const ValueKey('setup-show-home'),
+                      value: !hidden,
+                      onChanged: (v) => SetupGuideState.hidden.value = !v,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 // ═══════════════════════════════ ورقة الخطوات ═══════════════════════════════
 
 Future<void> showSetupGuideSheet(BuildContext context) {
@@ -396,11 +483,15 @@ class SetupGuideSheet extends StatelessWidget {
                   label: 'أخفِ الكارت من الرئيسيّة',
                   icon: LucideIcons.eyeOff,
                   color: AppColors.textMid,
-                  onTap: () {},
+                  onTap: () {
+                    final root = Navigator.of(context);
+                    root.pop();
+                    hideSetupCard(root.context);
+                  },
                 ),
               ),
               Text(
-                'ترجع لها من «الإعدادات» ثمّ «جهّز حسابك».',
+                'ترجع لها من «الإعدادات» ثمّ «جهّز حسابك وشرح الأقسام».',
                 textAlign: TextAlign.center,
                 style: AppType.micro(color: AppColors.textLow),
               ),

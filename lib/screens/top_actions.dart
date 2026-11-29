@@ -26,6 +26,7 @@ import 'employees/sheets/employee_pages_sheet.dart';
 import 'voice/voice_command_sheet.dart';
 import 'notifications/inbox_screen.dart';
 import 'settings_screen.dart';
+import 'setup/section_help.dart';
 
 /// «التبديل» من رأس كلّ تبويب — **سطر الشركة تحت العنوان هو زرّه** (وفي الرئيسيّة: الاسم وسطره).
 ///
@@ -407,9 +408,12 @@ class TopActionChip extends StatelessWidget {
 ///
 /// ٧ نوفمبر: على الهاتف سطر الشركة تحت العنوان دائماً ([HeaderSubline]) — وهو زرّ «التبديل» ([HeaderSwitch]) بسهم ⌄.
 class TabHeader extends StatelessWidget {
-  const TabHeader({super.key, required this.title, this.subtitle});
+  const TabHeader({super.key, required this.title, this.subtitle, this.help});
 
   final String title;
+
+  /// «شرح الأقسام» (٢٩ نوفمبر): علامة «؟» جنب العنوان لهذا القسم — لا شيء ما لم تُفتح الميزة ([SectionHelpState]).
+  final HelpSection? help;
 
   /// سطرٌ تحت العنوان بدل سطر الشركة (المشتركون: الشركة والعدد). على الهاتف يصير زرّ التبديل كسطر الشركة.
   final Widget? subtitle;
@@ -457,14 +461,22 @@ class TabHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 // ⚠️ يصغر ولا يُبتر: شاشة ٣٢٠ بخطٍّ مكبَّر — «المشتركو…» أسوأ من عنوانٍ أصغر قليلاً.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    style: AppType.title(),
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          style: AppType.title(),
+                        ),
+                      ),
+                    ),
+                    if (help != null) SectionHelpButton(section: help!),
+                  ],
                 ),
                 HeaderSubline(subtitle: subtitle),
               ],
