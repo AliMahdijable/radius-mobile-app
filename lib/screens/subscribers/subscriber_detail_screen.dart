@@ -2745,8 +2745,7 @@ class _SubscriberHero extends StatelessWidget {
               Expanded(
                 child: Text(
                   passwordError!,
-                  style: AppType.body(color: AppColors.onBrandSecondary)
-                      .copyWith(fontSize: 12, height: 1.4),
+                  style: AppType.body(color: AppColors.onBrandSecondary),
                 ),
               ),
             ],
