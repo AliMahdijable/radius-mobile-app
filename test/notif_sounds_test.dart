@@ -45,7 +45,9 @@ void main() {
       expect((raw.lengthSync() - 44) / 44100, lessThan(30), reason: f);
     }
     final keep = File('android/app/src/main/res/raw/keep.xml').readAsStringSync();
-    expect(keep, contains('tools:keep="@raw/*"'));
+    // قائمة tools:keep (فيها أيضاً @string/default_web_client_id لنافذة حسابات Google — android_google_client_id_kept_test)
+    final kept = RegExp(r'tools:keep="([^"]*)"').firstMatch(keep)?.group(1)?.split(',').map((e) => e.trim()).toList() ?? const <String>[];
+    expect(kept, contains('@raw/*'));
     final pub = File('pubspec.yaml').readAsStringSync();
     expect(RegExp(r'^\s+- assets/sounds/\s*$', multiLine: true).hasMatch(pub), isTrue);
     // لا مجلّدات فرعيّة تحت assets/sounds (الإعلان لا يشملها)
