@@ -57,6 +57,7 @@ import 'provider_service.dart';
 import 'saved_profiles_store.dart';
 import 'subscriber_usage_store.dart';
 import 'subscriber_uplink.dart';
+import 'fiber/pon_auto_map.dart';
 import 'vpn_now.dart';
 import 'voice/voice_resolver.dart';
 import 'agent_net_presence.dart';
@@ -212,6 +213,8 @@ class SessionManager {
           'SubscribersOfflineCache.clear', SubscribersOfflineCache.clear()),
       // وعلى القرص: أسماء المشتركين المربوطة بأجهزتهم لا تبقى بعد الخروج، ولا أسماء واجهات أولتات الحساب.
       if (clearAuth) _guardAsync('FiberStore.clear', FiberStore.clear()),
+      // «السكتر / PON» التلقائيّ: يوزرات المشتركين المحفوظة لكلّ حساب لا تبقى بعد الخروج.
+      if (clearAuth) _guardAsync('PonAutoMap.clear', PonAutoMap.clear()),
       if (clearAuth) _guardAsync('OltNameCache.clear', OltNameCache.clear()),
     ]);
 

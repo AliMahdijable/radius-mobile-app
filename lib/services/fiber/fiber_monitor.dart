@@ -610,16 +610,32 @@ class FiberMonitor extends ChangeNotifier {
   }
 
   Future<void> _readDevices(SnmpV2c snmp, VsolOltStats s) async {
+    final r = await readDevicesOf(snmp, profile, s, _epon);
+    _epon = r.epon;
+    if (r.gpon != null) {
+      _gpon = r.gpon;
+      _gponAt = clock();
+    }
+  }
+
+  /// الأجهزة خلف كلّ ONU (وماكات BDCOM) فوق تفاصيل EPON السابقة [prev]، وجدول VSOL لـGPON — قراءةٌ وحدها بلا حالة. يشترك
+  /// فيها المراقب ([_readDevices]) و«السكتر / PON» التلقائيّ ([PonAutoMap]، ٢٩ نوفمبر) فلا تتفرّق قواعد المصنّعين في مكانين.
+  static Future<({OltEponDetails epon, VsolGponSnapshot? gpon})> readDevicesOf(
+    SnmpV2c snmp,
+    OltProfile profile,
+    VsolOltStats s,
+    OltEponDetails prev,
+  ) async {
     VsolGponSnapshot? vsolTable;
+    var out = prev;
     final epon = s.onus.where((o) => o.technology == VsolPonTechnology.epon).toList();
     // HSGQ · C-Data: لا جدول جسر نعرفه — «غير متوفّر» صريحاً (لا «لا أجهزة»)، وماك الـONU جاء مع البنية.
     if (epon.isNotEmpty && profile.readsGetTables) {
-      _epon = _epon.copyWith(fdb: FdbSnapshot.unsupported, fdbAt: clock());
-      return;
+      return (epon: prev.copyWith(fdb: FdbSnapshot.unsupported, fdbAt: clock()), gpon: null);
     }
     if (epon.isNotEmpty && profile.vendor != OltVendor.unknown) {
       final known = {for (final o in epon) o.ifIndex};
-      var next = _epon;
+      var next = prev;
       if (profile.readsBdcomEponTables) {
         final macs = await BdcomEpon.onuMacs(snmp, known);
         next = next.copyWith(onuMacs: {...next.onuMacs, ...macs}, macsAt: clock());
@@ -642,14 +658,15 @@ class FiberMonitor extends ChangeNotifier {
       } else {
         f = await BridgeFdb.fetch(snmp, targets: known);
       }
-      final keep = !f.complete && _epon.fdb.complete && f.supported;
-      next = keep ? next.copyWith(fdbAt: _epon.fdbAt) : next.copyWith(fdb: f, fdbAt: clock());
-      _epon = next;
+      final keep = !f.complete && prev.fdb.complete && f.supported;
+      next = keep ? next.copyWith(fdbAt: prev.fdbAt) : next.copyWith(fdb: f, fdbAt: clock());
+      out = next;
     }
+    VsolGponSnapshot? gpon;
     if (profile.readsVsolTables && s.onus.any((o) => o.technology == VsolPonTechnology.gpon)) {
-      _gpon = vsolTable ?? await VsolGponDetails.fetch(snmp);
-      _gponAt = clock();
+      gpon = vsolTable ?? await VsolGponDetails.fetch(snmp);
     }
+    return (epon: out, gpon: gpon);
   }
 
   /// شريحة ضوء VSOL لهذه الدورة: [_rxSliceSize] جهازاً متّصلاً بعد آخر شريحة (بترتيب الفهرس)، وتعود للأوّل حين تنتهي.

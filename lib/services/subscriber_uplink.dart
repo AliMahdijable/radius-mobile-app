@@ -10,6 +10,7 @@ import '../models/fiber_network.dart';
 import '../models/network_device.dart';
 import '../models/subscriber.dart';
 import 'fiber/fiber_store.dart';
+import 'fiber/pon_auto_map.dart';
 import 'merged_mode.dart';
 
 /// نوع ما يتّصل به المشترك: سكترٌ لاسلكيّ أو منفذ PON على الأولت.
@@ -42,9 +43,9 @@ class SubscriberUplink {
 /// - **اللاسلكيّ:** اسم شبكة السكتر (SSID) الذي يتّصل به نانو المشترك — من فحص جهاز المشترك نفسه (airOS ‏`essid`، TP-Link
 ///   Pharos ‏`rootApSsid`، ميكروتك `ssid`)، أي بلا طلبٍ زائد على الجهاز ولا على السكتر. الراوتر المنزليّ والجهاز بوضع AP:
 ///   الاسم الذي عندهما اسم شبكتهما هما لا سكترٌ يتّصلان به ⇒ لا يُعرض.
-/// - **الضوئيّ:** منفذ الـPON من «شبكة الألياف» — الجهاز المربوط بيوزر المشترك هناك (`EPON0/3:7` ⇒ «PON 3» و«ONU 7»). جهاز
-///   المشترك الضوئيّ لا يعرف منفذه على الأولت، والأولت لا يُقرأ من الجدول: لا حِمل SNMP جديد على أولتات الوكلاء، ولا مراقبٌ
-///   يبلّغ عن الأعطال (مراقب الألياف يبلّغ ويرسل «رجع النت» للمشتركين — ليس له مكانٌ في عمود عرض).
+/// - **الضوئيّ:** منفذ الـPON — الجهاز المربوط بيوزر المشترك في «شبكة الألياف» (`EPON0/3:7` ⇒ «PON 3» و«ONU 7»)، وإلّا ما
+///   عرفته [PonAutoMap] من أولتات الوكيل بمطابقةٍ أكيدة (قراءةٌ هادئة كلّ ١٥ دقيقة ما دام الجدول ظاهراً — بلا مراقب الألياف
+///   الذي يبلّغ عن الأعطال ويرسل «رجع النت»). جهاز المشترك الضوئيّ نفسه لا يعرف منفذه على الأولت.
 /// - ما لا يُعرف «—» (لا تخمين).
 class SubscriberUplinks {
   SubscriberUplinks._();
@@ -77,7 +78,10 @@ class SubscriberUplinks {
       _listening = true;
       FiberStore.layout.addListener(_reindex);
       MergedMode.active.addListener(_refreshOpenKey);
+      PonAutoMap.version.addListener(_bump);
     }
+    // المطابقة التلقائيّة: مطلوبةٌ ما دام الجدول بعموده يُرسم (مؤقّتها بعمر الشاشة — PonAutoMap.hold).
+    PonAutoMap.touch();
     return _loading ??= _load();
   }
 
@@ -155,6 +159,7 @@ class SubscriberUplinks {
     _loading = null;
     _namesLoading = null;
     _openKey = null;
+    PonAutoMap.halt();
     _bump();
   }
 
@@ -164,6 +169,7 @@ class SubscriberUplinks {
     if (_listening) {
       FiberStore.layout.removeListener(_reindex);
       MergedMode.active.removeListener(_refreshOpenKey);
+      PonAutoMap.version.removeListener(_bump);
       _listening = false;
     }
     devices = NetworkDevicesApi.list;
@@ -195,20 +201,26 @@ class SubscriberUplinks {
     return SubscriberUplink(kind: UplinkKind.sector, title: ssid, tip: 'السكتر (SSID) الذي يتّصل به جهاز المشترك: ${iso(ssid)}');
   }
 
-  /// منفذ الـPON من «شبكة الألياف» — للشركة المفتوحة وحدها.
+  /// منفذ الـPON — للشركة المفتوحة وحدها: المربوط في «شبكة الألياف» أوّلاً (اختيار الوكيل)، ثمّ المطابقة التلقائيّة.
   static SubscriberUplink? ponOf(Subscriber s) {
     final k = s.companyKey;
     if (k != null && k != _openKey) return null;
-    final r = _byUser[s.username.trim().toLowerCase()];
-    if (r == null) return null;
-    final p = _parseKey(r.key)!;
-    final olt = _oltNames[r.oltId];
+    final u = s.username.trim().toLowerCase();
+    final r = _byUser[u];
+    final a = r == null ? PonAutoMap.placeOf(u) : null;
+    final oltId = r?.oltId ?? a?.oltId;
+    final p = _parseKey(r?.key ?? a?.key ?? '');
+    if (oltId == null || p == null) return null;
+    final olt = _oltNames[oltId] ?? PonAutoMap.oltName(oltId);
     final where = olt == null ? '' : ' على «$olt»';
+    final multi = {..._olts, ...PonAutoMap.olts}.length > 1;
     return SubscriberUplink(
       kind: UplinkKind.pon,
       title: p.pon,
-      details: [p.onu, if (_olts.length > 1 && olt != null) olt],
-      tip: 'منفذ ${iso(p.pon)} · ${iso(p.onu)}$where — من ربط جهاز المشترك بـ«شبكة الألياف»',
+      details: [p.onu, if (multi && olt != null) olt],
+      tip: r != null
+          ? 'منفذ ${iso(p.pon)} · ${iso(p.onu)}$where — من ربط جهاز المشترك بـ«شبكة الألياف»'
+          : 'منفذ ${iso(p.pon)} · ${iso(p.onu)}$where — عُرف تلقائيّاً من الأولت: ${a!.why}',
     );
   }
 
