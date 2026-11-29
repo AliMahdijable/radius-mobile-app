@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -341,26 +343,9 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 if (groups.isEmpty)
                   _emptyState()
                 else if (desk)
-                  // الحاسبة: لوحةٌ بأعمدة — كلّ عائلةٍ عمودٌ بعنوانه وبطاقاتها تحته، فتملأ الصفحة بلا عمودٍ فارغ
-                  // (مجموعةٌ ببطاقتين في شبكة ثلاثيّة كانت تترك ثلثها خالياً). الضيّقة: عمودٌ تحت عمود.
-                  DeskGrid(
-                    minTileWidth: 280,
-                    spacing: Sp.lg,
-                    children: [
-                      for (final g in groups)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _GroupLabel(text: g.label, color: g.color),
-                            const SizedBox(height: Sp.md),
-                            for (var i = 0; i < g.tiles.length; i++) ...[
-                              if (i > 0) const SizedBox(height: Sp.md),
-                              g.tiles[i],
-                            ],
-                          ],
-                        ),
-                    ],
-                  )
+                  // الحاسبة: شبكةٌ واحدة تُملأ صفّاً صفّاً ([ReportGroupsDesk]) — لا عمودٌ لكلّ عائلة (عمود «المال والديون» بستّ
+                  // بطاقاتٍ وبجانبه عمودان بواحدةٍ واثنتين وفراغٌ تحتهما — صورة المالك ٢٩ نوفمبر).
+                  ReportGroupsDesk(groups: groups)
                 else
                   for (var g = 0; g < groups.length; g++) ...[
                     if (g > 0) const SizedBox(height: Sp.lg),
@@ -427,6 +412,107 @@ class _GroupLabel extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// عائلة تقارير بعنوانها ولونها وبطاقاتها (المال والديون، التفعيلات، الجلسات والنشاط، ايرث لنك).
+typedef ReportGroup = ({String label, Color color, List<Widget> tiles});
+
+/// «التقارير» على الحاسبة (٢٩ نوفمبر — المالك على صورتها: «صلح هاي التقارير هيج تظهر»). كانت كلّ عائلةٍ عموداً، فصار عمود «المال
+/// والديون» ستّ بطاقاتٍ طويلاً، وبجانبه عمودا «التفعيلات» (بطاقة) و«الجلسات والنشاط» (بطاقتان) وفراغٌ تحتهما.
+///
+/// الآن شبكةٌ واحدة (٣ أعمدة ثمّ ٢ ثمّ عمود بحسب العرض، كـ[DeskGrid]) تُملأ صفّاً صفّاً بترتيب العائلات ([pack]): العائلة التي تبلغ
+/// عدد الأعمدة تأخذ صفوفاً كاملة تحت عنوانها، والأصغر تتجاور في صفٍّ واحد، كلٌّ بعرض بطاقاتها وعنوانها فوقها. بطاقات الصفّ الواحد
+/// بطول أطولها (سطرا وصفٍ لا يرفعان بطاقةً وحدها)، وحوافّ الأعمدة واحدةٌ في الصفحة كلّها.
+class ReportGroupsDesk extends StatelessWidget {
+  const ReportGroupsDesk({super.key, required this.groups});
+
+  final List<ReportGroup> groups;
+
+  static const minTileWidth = 280.0;
+  static const maxColumns = 3;
+  static const gap = Sp.lg;
+
+  /// عدد الأعمدة لعرض [width] (كـ[DeskGrid]).
+  static int columnsFor(double width) => ((width + gap) / (minTileWidth + gap)).floor().clamp(1, maxColumns);
+
+  /// صفوف الصفحة: أرقام العائلات في كلّ صفّ — عائلةٌ وحدها حين تبلغ [cols] (بطاقاتها صفوفٌ كاملة)، أو عائلاتٌ متجاورة مجموع
+  /// بطاقاتها ≤ [cols]. الترتيب كما هو (لا تُقدَّم عائلةٌ على أخرى لتملأ فراغاً)، والعائلة بلا بطاقات لا صفّ لها.
+  @visibleForTesting
+  static List<List<int>> pack(List<int> counts, int cols) {
+    final rows = <List<int>>[];
+    var cur = <int>[];
+    var used = 0;
+    void flush() {
+      if (cur.isNotEmpty) rows.add(cur);
+      cur = <int>[];
+      used = 0;
+    }
+
+    for (var i = 0; i < counts.length; i++) {
+      final k = counts[i];
+      if (k <= 0) continue;
+      if (k >= cols) {
+        flush();
+        rows.add([i]);
+        continue;
+      }
+      if (used + k > cols) flush();
+      cur.add(i);
+      used += k;
+    }
+    flush();
+    return rows;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final cols = columnsFor(c.maxWidth);
+      final w = (c.maxWidth - gap * (cols - 1)) / cols;
+      double span(int k) => w * k + gap * (k - 1);
+      Widget label(ReportGroup g) => _GroupLabel(text: g.label, color: g.color);
+      // بطاقاتٌ متجاورة: عمودٌ لكلٍّ، وبطول أطولها
+      Widget tiles(List<Widget> list) => IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = 0; i < list.length; i++) ...[
+                if (i > 0) const SizedBox(width: gap),
+                SizedBox(width: w, child: list[i]),
+              ],
+            ]),
+          );
+      final out = <Widget>[];
+      for (final row in pack([for (final g in groups) g.tiles.length], cols)) {
+        if (out.isNotEmpty) out.add(const SizedBox(height: Sp.xl));
+        final first = groups[row.first];
+        if (row.length == 1 && first.tiles.length >= cols) {
+          out
+            ..add(label(first))
+            ..add(const SizedBox(height: Sp.md));
+          for (var i = 0; i < first.tiles.length; i += cols) {
+            if (i > 0) out.add(const SizedBox(height: Sp.md));
+            out.add(tiles(first.tiles.sublist(i, math.min(i + cols, first.tiles.length))));
+          }
+          continue;
+        }
+        out.add(IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var j = 0; j < row.length; j++) ...[
+              if (j > 0) const SizedBox(width: gap),
+              SizedBox(
+                width: span(groups[row[j]].tiles.length),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  label(groups[row[j]]),
+                  const SizedBox(height: Sp.md),
+                  Expanded(child: tiles(groups[row[j]].tiles)),
+                ]),
+              ),
+            ],
+          ]),
+        ));
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: out);
+    });
   }
 }
 
@@ -539,7 +625,9 @@ class _ReportCard extends StatelessWidget {
           decoration: DeskCard.decoration(hover: live, accent: color),
           child: ClipRRect(
             borderRadius: radius,
+            // بطاقةٌ مُدّت لطول جارتها في الصفّ ([ReportGroupsDesk]): محتواها بوسطها لا أعلاها
             child: Stack(
+              alignment: AlignmentDirectional.centerStart,
               children: [
                 PositionedDirectional(
                   start: 0,
