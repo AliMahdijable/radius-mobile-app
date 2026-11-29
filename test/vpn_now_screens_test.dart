@@ -12,8 +12,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/agent_alerts_api.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
+import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/api/vpn_now_api.dart';
+import 'package:rad_mysvcs/core/net/device_net.dart';
 import 'package:rad_mysvcs/core/net/vpn_pipe.dart';
 import 'package:rad_mysvcs/screens/network_devices/check/devices_check_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/network_device_details_screen.dart';
@@ -86,10 +88,18 @@ class _PingPipe extends _NoPipe {
 }
 
 void main() {
+  // ٢٩ نوفمبر: لا ping حقيقيّ بالاختبار. أجهزة «على شبكتك» كانت تُفحص بـdart_ping، أي Process.start('ping')، وجهاز الفحص
+  // (flutter_tester تحت Rosetta) يتجمّد داخله: حلقة الأحداث نفسها تقف فلا تلتقطه مهلة، وعلق الطقم ساعةً عند هذا الملفّ.
+  // أجهزة «وضع VPN» تبقى عبر ممرّ الاختبار ([_PingPipe])، وغيرها «لا ردّ» كجهازٍ ليس على شبكته.
+  final realIcmp = NetworkDevicesApi.icmpProbe;
   setUpAll(() async {
     await simSetUpAll();
     FlutterLocalNotificationsPlatform.instance = _NoLocalNotifications();
+    NetworkDevicesApi.icmpProbe = (ip, count) => DeviceNet.viaPipe(ip)
+        ? realIcmp(ip, count)
+        : Future<Probe3>.value((status: 'offline', responseMs: null, packetLoss: 100.0));
   });
+  tearDownAll(() => NetworkDevicesApi.icmpProbe = realIcmp);
   setUp(() {
     VpnNow.reset();
     AgentNetPresence.reset();
