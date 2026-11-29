@@ -21,6 +21,8 @@ import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'app_permissions_screen.dart';
+import 'setup/section_help.dart';
+import 'setup/setup_guide.dart';
 import '../api/gdrive_backup_api.dart';
 import 'backup/drive_backup_screen.dart';
 import 'devices/device_defaults_screen.dart';
@@ -223,6 +225,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const AccountSettingsCard(),
               const SizedBox(height: Sp.lg),
             ],
+            // «جهّز حسابك» (٢٩ نوفمبر): خطوات الإعداد (ولو أخفى كارتها) — لمدير الصفحة حين تُفتح له؛ ومعها «شرح الأقسام» حين يُفتح
+            if (!EmployeeSession.isActive)
+              ValueListenableBuilder<SetupGuideData?>(
+                valueListenable: SetupGuideState.data,
+                builder: (context, d, _) => ValueListenableBuilder<bool>(
+                  valueListenable: SectionHelpState.enabled,
+                  builder: (context, help, _) => d == null && !help
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(bottom: Sp.lg),
+                          child: _Row(
+                            key: const ValueKey('settings-help-center'),
+                            icon: LucideIcons.lifeBuoy,
+                            label: help ? 'جهّز حسابك وشرح الأقسام' : 'جهّز حسابك',
+                            trailing: d == null ? null : (d.left == 0 ? 'اكتمل' : '${d.done} من ${d.total}'),
+                            onTap: () => help ? showHelpCenterSheet(context) : showSetupGuideSheet(context),
+                          ),
+                        ),
+                ),
+              ),
             // «اسمك في السجلات» (المالك ٢٠ نوفمبر: «اسم مستعار للمدير بدل admin@»): حين ينفّذ صاحب الصفحة بنفسه تظهر العمليّة بهذا
             // الاسم بدل يوزر الصفحة. لصاحب الصفحة؛ الموظّف يراه بمكانه مقفلاً (يضعه المدير، والموظّف يظهر باسمه). FTTH القديم بلا:
             // بوّابته لا تمرّر المسار (كالموقع حين تتعذّر قراءته).

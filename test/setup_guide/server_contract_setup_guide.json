@@ -1,0 +1,372 @@
+{
+  "meta": {
+    "generated_by": "gen_contract.js over server/setupGuide.js register()",
+    "note": "الردود كما يكتبها الخادم الحقيقيّ"
+  },
+  "get_mid": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "enabled": true,
+        "hidden": false,
+        "steps": [
+          {
+            "id": "channel",
+            "done": true,
+            "skipped": false,
+            "detail": "تلغرام مربوط"
+          },
+          {
+            "id": "autoMessages",
+            "done": true,
+            "skipped": false,
+            "detail": "قرب الانتهاء · تذكير الدين"
+          },
+          {
+            "id": "prices",
+            "done": false,
+            "skipped": true,
+            "detail": null
+          },
+          {
+            "id": "agentCode",
+            "done": true,
+            "skipped": false,
+            "detail": "الرمز جاهز · 38 مشترك عنده التطبيق"
+          },
+          {
+            "id": "devices",
+            "done": true,
+            "skipped": false,
+            "detail": "12 جهاز"
+          },
+          {
+            "id": "employees",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "expenses",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          }
+        ]
+      }
+    }
+  },
+  "get_new": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "enabled": true,
+        "hidden": false,
+        "steps": [
+          {
+            "id": "channel",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "autoMessages",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "prices",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "agentCode",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "devices",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "employees",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "expenses",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          }
+        ]
+      }
+    }
+  },
+  "get_off": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "enabled": false
+      }
+    }
+  },
+  "get_employee": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "enabled": false
+      }
+    }
+  },
+  "put_skip": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "enabled": true,
+        "hidden": false,
+        "steps": [
+          {
+            "id": "channel",
+            "done": true,
+            "skipped": false,
+            "detail": "تلغرام مربوط"
+          },
+          {
+            "id": "autoMessages",
+            "done": true,
+            "skipped": false,
+            "detail": "قرب الانتهاء · تذكير الدين"
+          },
+          {
+            "id": "prices",
+            "done": false,
+            "skipped": true,
+            "detail": null
+          },
+          {
+            "id": "agentCode",
+            "done": true,
+            "skipped": false,
+            "detail": "الرمز جاهز · 38 مشترك عنده التطبيق"
+          },
+          {
+            "id": "devices",
+            "done": true,
+            "skipped": false,
+            "detail": "12 جهاز"
+          },
+          {
+            "id": "employees",
+            "done": false,
+            "skipped": true,
+            "detail": null
+          },
+          {
+            "id": "expenses",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          }
+        ]
+      }
+    }
+  },
+  "put_unskip": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "enabled": true,
+        "hidden": false,
+        "steps": [
+          {
+            "id": "channel",
+            "done": true,
+            "skipped": false,
+            "detail": "تلغرام مربوط"
+          },
+          {
+            "id": "autoMessages",
+            "done": true,
+            "skipped": false,
+            "detail": "قرب الانتهاء · تذكير الدين"
+          },
+          {
+            "id": "prices",
+            "done": false,
+            "skipped": true,
+            "detail": null
+          },
+          {
+            "id": "agentCode",
+            "done": true,
+            "skipped": false,
+            "detail": "الرمز جاهز · 38 مشترك عنده التطبيق"
+          },
+          {
+            "id": "devices",
+            "done": true,
+            "skipped": false,
+            "detail": "12 جهاز"
+          },
+          {
+            "id": "employees",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "expenses",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          }
+        ]
+      }
+    }
+  },
+  "put_hidden": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "enabled": true,
+        "hidden": true,
+        "steps": [
+          {
+            "id": "channel",
+            "done": true,
+            "skipped": false,
+            "detail": "تلغرام مربوط"
+          },
+          {
+            "id": "autoMessages",
+            "done": true,
+            "skipped": false,
+            "detail": "قرب الانتهاء · تذكير الدين"
+          },
+          {
+            "id": "prices",
+            "done": false,
+            "skipped": true,
+            "detail": null
+          },
+          {
+            "id": "agentCode",
+            "done": true,
+            "skipped": false,
+            "detail": "الرمز جاهز · 38 مشترك عنده التطبيق"
+          },
+          {
+            "id": "devices",
+            "done": true,
+            "skipped": false,
+            "detail": "12 جهاز"
+          },
+          {
+            "id": "employees",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "expenses",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          }
+        ]
+      }
+    }
+  },
+  "put_shown": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "enabled": true,
+        "hidden": false,
+        "steps": [
+          {
+            "id": "channel",
+            "done": true,
+            "skipped": false,
+            "detail": "تلغرام مربوط"
+          },
+          {
+            "id": "autoMessages",
+            "done": true,
+            "skipped": false,
+            "detail": "قرب الانتهاء · تذكير الدين"
+          },
+          {
+            "id": "prices",
+            "done": false,
+            "skipped": true,
+            "detail": null
+          },
+          {
+            "id": "agentCode",
+            "done": true,
+            "skipped": false,
+            "detail": "الرمز جاهز · 38 مشترك عنده التطبيق"
+          },
+          {
+            "id": "devices",
+            "done": true,
+            "skipped": false,
+            "detail": "12 جهاز"
+          },
+          {
+            "id": "employees",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          },
+          {
+            "id": "expenses",
+            "done": false,
+            "skipped": false,
+            "detail": null
+          }
+        ]
+      }
+    }
+  },
+  "put_bad": {
+    "status": 422,
+    "body": {
+      "success": false,
+      "code": "BAD_STEP",
+      "message": "خطوةٌ غير معروفة"
+    }
+  },
+  "put_employee": {
+    "status": 403,
+    "body": {
+      "success": false,
+      "code": "MANAGER_ONLY",
+      "message": "هذه لمدير الصفحة وحده"
+    }
+  },
+  "put_off": {
+    "status": 409,
+    "body": {
+      "success": false,
+      "code": "SETUP_GUIDE_OFF",
+      "message": "«جهّز حسابك» غير مفعّل لهذا الحساب"
+    }
+  }
+}
