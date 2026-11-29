@@ -551,25 +551,28 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
             const SizedBox(width: 4),
             Text(label, style: AppType.microBold(color: AppColors.textMid)),
           ]),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(
-                child: Text(value,
+          // الرقم بوحدته يصغران معاً حين تضيق البلاطة ولا يُقصّ الرقم بـ«…»: «6d 23h» كانت «6d 2…» على 320 بخطٍّ مكبَّر.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(value,
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
                         color: value == '—' ? AppColors.textLow : color,
                         height: 1)),
-              ),
-              if (unit.isNotEmpty) ...[
-                const SizedBox(width: 2),
-                Text(unit, style: AppType.muted()),
+                if (unit.isNotEmpty) ...[
+                  const SizedBox(width: 2),
+                  Text(unit, style: AppType.muted()),
+                ],
               ],
-            ],
+            ),
           ),
           const SizedBox(height: 4),
         ],
@@ -666,17 +669,25 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
               ),
             ),
           ]),
+          // اسم المنفذ ورقمه يصغران قليلاً حين تضيق البلاطة (ثلث 320 بخطٍّ مكبَّر): الاسم كان «Gi1/0/…» والرقم ينكسر على سطرين
+          // («640.2» ثمّ «M»).
           if (hasData)
-            Text(port.name,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(port.name, maxLines: 1, style: AppType.bodyBold()),
+            ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(hasData ? _formatBps(port.bps) : '—',
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.bodyBold()),
-          Text(hasData ? _formatBps(port.bps) : '—',
-              style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: hasData ? color : AppColors.textLow,
-                  height: 1)),
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: hasData ? color : AppColors.textLow,
+                    height: 1)),
+          ),
         ],
       ),
     );

@@ -873,24 +873,31 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             Text(label,
                 style: AppType.microBold(color: AppColors.textMid)),
           ]),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(value,
-                  style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: value == '—' ? AppColors.textLow : color,
-                      height: 1)),
-              if (unit.isNotEmpty) ...[
-                const SizedBox(width: 2),
-                // يساراً إلى يمين: «°C» كانت تظهر «C°» (صورة المالك ٢٥ أكتوبر)
-                Text(unit,
-                    textDirection: TextDirection.ltr,
-                    style: AppType.muted()),
+          // الرقم بوحدته يصغران معاً حين تضيق البلاطة ولا يخرجان منها: «4.2K RPM» و«1/2 FAIL» كانتا تفيضان عن ثلث 320.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(value,
+                    maxLines: 1,
+                    style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: value == '—' ? AppColors.textLow : color,
+                        height: 1)),
+                if (unit.isNotEmpty) ...[
+                  const SizedBox(width: 2),
+                  // يساراً إلى يمين: «°C» كانت تظهر «C°» (صورة المالك ٢٥ أكتوبر)
+                  Text(unit,
+                      textDirection: TextDirection.ltr,
+                      style: AppType.muted()),
+                ],
               ],
-            ],
+            ),
           ),
           // مُسافة صغيرة أسفل لمحاذاة تقريبيّة مع progress bar في _percentCard
           const SizedBox(height: 4),
@@ -989,12 +996,18 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             Text(iface.name,
                 style: AppType.bodyBold()),
           // Row 3: value (big number) — «يُحسب…» حتى القراءة الثانية (السرعة فرقُ قراءتين)، لا «—» كأنّه معطّل
-          Text(hasData ? _formatBps(iface.bps) : (_rates.isEmpty ? 'يُحسب…' : '—'),
-              style: TextStyle(
-                  fontSize: hasData ? 17 : 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: hasData ? color : AppColors.textLow,
-                  height: 1)),
+          // الرقم يصغر قليلاً حين تضيق البلاطة ولا ينكسر على سطرين («916.0» ثمّ «M» على 320 بخطٍّ مكبَّر).
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(hasData ? _formatBps(iface.bps) : (_rates.isEmpty ? 'يُحسب…' : '—'),
+                maxLines: 1,
+                style: TextStyle(
+                    fontSize: hasData ? 17 : 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: hasData ? color : AppColors.textLow,
+                    height: 1)),
+          ),
         ],
       ),
     );

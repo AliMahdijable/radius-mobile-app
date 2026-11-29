@@ -951,43 +951,63 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
           Row(children: [
             Icon(icon, size: 12, color: has ? color : AppColors.textLow),
             const SizedBox(width: 4),
-            Flexible(
-              child: Text(label,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.microBold(color: AppColors.textMid)),
-            ),
+            // العنوان يصغر قليلاً حين تضيق البلاطة بدل «…»؛ وما بين قوسين («(ق 164)» بعد «التردّد») ينزل لسطرٍ تحته كاملاً
+            // حين لا يتّسع — كان العنوان يُقصّ «التردّد (…» حتى على 430.
+            Flexible(child: _tileTitle(label)),
           ]),
           const SizedBox(height: 6),
           // ⚠️ اتّجاهٌ لاتينيٌّ مفروض. الصفحة عربيّةٌ من اليمين، فكانت
           // «−43 dBm» تُرسَم «dBm43−»: الوحدة قبل الرقم والإشارة
           // السالبة في آخره. والقراءة الخاطئة لقيمةٍ سالبةٍ ليست
           // تجميلاً — المشغّل يقرأ الإشارة ليقرّر.
+          // والرقم بوحدته يصغران معاً حين تضيق البلاطة ولا يُقصّ الرقم بـ«…»: «-102» كانت «-1…» و«12500» «125…» على 320.
+          // بعرض البلاطة كلّه وبمحاذاة اليسار — مكانه كما كان حين يتّسع.
           Directionality(
             textDirection: TextDirection.ltr,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Flexible(
-                  child: Text(has ? value : '—',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
-                          color: has ? color : AppColors.textLow)),
+            child: SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                key: ValueKey('ruijie-tile-value:$label'),
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart, // داخل الاتّجاه اللاتينيّ المفروض: البداية يسار
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(has ? value : '—',
+                        maxLines: 1,
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            height: 1,
+                            color: has ? color : AppColors.textLow)),
+                    if (has && unit.isNotEmpty) ...[
+                      const SizedBox(width: 2),
+                      Text(unit, style: AppType.muted()),
+                    ],
+                  ],
                 ),
-                if (has && unit.isNotEmpty) ...[
-                  const SizedBox(width: 2),
-                  Text(unit, style: AppType.muted()),
-                ],
-              ],
+              ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// عنوان البلاطة كاملاً بلا «…»: يصغر قليلاً حين تضيق عنه البلاطة، وما بين قوسين بعده («(ق 164)») ينزل لسطرٍ تحته حين لا
+  /// يتّسع بجانبه. حين يتّسع: سطرٌ واحد بحجمه كما كان.
+  Widget _tileTitle(String label) {
+    final style = AppType.microBold(color: AppColors.textMid);
+    Widget fit(String s) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(s, maxLines: 1, style: style),
+        );
+    final cut = label.indexOf(' (');
+    if (cut < 0) return fit(label);
+    return Wrap(spacing: 3, children: [fit(label.substring(0, cut)), fit(label.substring(cut + 1))]);
   }
 
   /// عتبات الإشارة كما يقرؤها مشغّلٌ ميدانيّ لا كما يقرؤها جدول.

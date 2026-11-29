@@ -836,7 +836,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         ]),
       );
 
-  Widget _metrics(VsolOltStats s) => Padding(
+  Widget _metrics(VsolOltStats s) {
+    final flow = _ponFlow(s);
+    return Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sp.md),
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -864,13 +866,15 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               // ⚠️ من منافذ PON لا من جمع المشتركين: ما يمرّ على ONU
               // يمرّ على منفذه، فجمعهما يعدّ البايت مرّتين.
               'مرور PON',
-              _ponFlow(s),
-              '',
+              flow.value,
+              // «(جزئيّ)» بحجم الوحدة بجانب الرقم لا بحجمه — بحجم الرقم كانت تقصّه بكلّ الهواتف («1.2 G…» حتى على 480).
+              flow.note,
               AppColors.brand,
             )),
           ]),
         ),
       );
+  }
 
   /// المعالج والحرارة والذاكرة (BDCOM) — ما قُرئ وحده. والذاكرة إجماليٌّ
   /// لا نسبة: used/free غير متوفّرين على هذه البرمجيّة.
@@ -1683,13 +1687,16 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             ),
           ),
           const SizedBox(width: 8),
+          // اسم المنفذ يصغر قليلاً حين يضيق عنه الصفّ ولا يُقصّ: «TGigaEthernet0/1» كان «TGigaEther…» على 320 فيضيع رقم المنفذ.
           Expanded(
-            child: Text(u.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.rowLabelBold()),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(u.name, maxLines: 1, style: AppType.rowLabelBold()),
+            ),
           ),
           if (u.up) ...[
+            const SizedBox(width: 4), // الاسم حين يملأ مكانه (مصغَّراً) لا يلاصق ترافيكه
             _flow(u.name, uplink: true),
             const SizedBox(width: 8),
           ],
@@ -1715,33 +1722,44 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             Row(children: [
               Icon(icon, size: 12, color: color),
               const SizedBox(width: 4),
+              // العنوان يصغر قليلاً حين تضيق البلاطة (ثلث 320) بدل «…».
               Flexible(
-                child: Text(label,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.microBold(color: AppColors.textMid)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(label, maxLines: 1, style: AppType.microBold(color: AppColors.textMid)),
+                ),
               ),
             ]),
             const SizedBox(height: 6),
             // اتّجاهٌ لاتينيٌّ مفروض — وإلّا رُسمت «13/26» مقلوبةً
             // في صفحةٍ عربيّة.
+            // والرقم بوحدته يصغران معاً حين تضيق البلاطة ولا يُقصّ الرقم بـ«…»: «1.2 Gbps» كانت «1.2 G…» على 320، و«(جزئيّ)»
+            // تقصّه بكلّ الهواتف. بعرض البلاطة كلّه وبمحاذاة اليسار — مكانه كما كان حين يتّسع.
             Directionality(
               textDirection: TextDirection.ltr,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Flexible(
-                    child: Text(value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            height: 1,
-                            color: color)),
+              child: SizedBox(
+                width: double.infinity,
+                child: FittedBox(
+                  key: ValueKey('olt-tile-value:$label'),
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart, // داخل الاتّجاه اللاتينيّ المفروض: البداية يسار
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(value,
+                          maxLines: 1,
+                          style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              height: 1,
+                              color: color)),
+                      if (unit.isNotEmpty) Text(unit, style: AppType.muted()),
+                    ],
                   ),
-                  if (unit.isNotEmpty) Text(unit, style: AppType.muted()),
-                ],
+                ),
               ),
             ),
           ],
@@ -1780,8 +1798,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   ///
   /// إن جهلنا بعضها (عدّادٌ التفّ بين لقطتين) نقول «جزئيّ» بدل أن
   /// نجمع ما نعرف ونُقدّمه مجموعاً كاملاً.
-  String _ponFlow(VsolOltStats s) {
-    if (_rates.isEmpty) return '…';
+  ({String value, String note}) _ponFlow(VsolOltStats s) {
+    if (_rates.isEmpty) return (value: '…', note: '');
     var total = 0.0;
     var unknown = 0;
     for (final p in s.ponPorts) {
@@ -1792,8 +1810,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       }
       total += t.rxBps! + t.txBps!;
     }
-    if (unknown == s.ponPorts.length) return '—';
-    return unknown == 0 ? _rate(total) : '${_rate(total)} (جزئيّ)';
+    if (unknown == s.ponPorts.length) return (value: '—', note: '');
+    return (value: _rate(total), note: unknown == 0 ? '' : ' (جزئيّ)');
   }
 
   /// سطرا الوارد والصادر — معدّلاً إن عرفناه، وإلّا «…» حتّى اللقطة
