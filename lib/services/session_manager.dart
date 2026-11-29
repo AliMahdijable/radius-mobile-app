@@ -56,6 +56,8 @@ import 'permissions_service.dart';
 import 'provider_service.dart';
 import 'saved_profiles_store.dart';
 import 'subscriber_usage_store.dart';
+import 'subscriber_uplink.dart';
+import 'fiber/pon_auto_map.dart';
 import 'vpn_now.dart';
 import 'voice/voice_resolver.dart';
 import 'agent_net_presence.dart';
@@ -169,6 +171,8 @@ class SessionManager {
     _guardSync('FiberWatch.halt', FiberWatch.halt);
     _guardSync('FiberMonitor.resetAll', () => FiberMonitor.resetAll());
     _guardSync('FiberStore.reset', () => FiberStore.reset());
+    // «السكتر / PON» بجدول الحاسبة: فهرس ربط الألياف وأسماء الأولتات ومفتاح المفتوحة لا تعبر لحسابٍ آخر.
+    _guardSync('SubscriberUplinks.reset', () => SubscriberUplinks.reset());
     // الأجهزة (٩ نوفمبر — المراجعة): بيانات دخولها المخبّأة (والاحتياطيّة) وقراءاتها لا تعبر لجلسةٍ أخرى على الهاتف
     _guardSync('NetworkDevicesApi.invalidateCredentialsCache', () => NetworkDevicesApi.invalidateCredentialsCache());
     _guardSync('DeviceStatsCache.clear', () => DeviceStatsCache.instance.clear());
@@ -209,6 +213,8 @@ class SessionManager {
           'SubscribersOfflineCache.clear', SubscribersOfflineCache.clear()),
       // وعلى القرص: أسماء المشتركين المربوطة بأجهزتهم لا تبقى بعد الخروج، ولا أسماء واجهات أولتات الحساب.
       if (clearAuth) _guardAsync('FiberStore.clear', FiberStore.clear()),
+      // «السكتر / PON» التلقائيّ: يوزرات المشتركين المحفوظة لكلّ حساب لا تبقى بعد الخروج.
+      if (clearAuth) _guardAsync('PonAutoMap.clear', PonAutoMap.clear()),
       if (clearAuth) _guardAsync('OltNameCache.clear', OltNameCache.clear()),
     ]);
 

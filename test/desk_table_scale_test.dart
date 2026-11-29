@@ -23,10 +23,12 @@ void main() {
       expect(c.shown.length, SubCol.values.where((x) => x.available).length);
     });
 
+    // ٢٩ نوفمبر: «السكتر / PON» (١٤٠) جعل الأعمدة الافتراضيّة ~١٩٨٢ — شاشة ١٩٠٠ صارت تتمرّر كما تتمرّر شاشات الحاسبات
+    // العاديّة (~١٦٠٠) من قبل؛ «الواسعة جدّاً» هنا ٢١٠٠.
     test('شاشةٌ واسعة جدّاً: الكلّ بعروضه و«المشترك» يملأ الباقي — بلا تمرير', () {
-      final c = SubscriberTableColumns.forWidth(1900);
+      final c = SubscriberTableColumns.forWidth(2100);
       expect(c.scrolls, isFalse);
-      expect(rowWidth(c), closeTo(1900 - SubscriberTableColumns.borders, 0.01));
+      expect(rowWidth(c), closeTo(2100 - SubscriberTableColumns.borders, 0.01));
     });
 
     test('شاشةٌ عاديّة: الجدول **كلّه** يتمرّر قطعةً واحدة — لا عمود يُضغط ولا يسقط', () {
@@ -62,7 +64,7 @@ void main() {
 
     test('«المشترك» المثبَّت يبقى بعرضه والفراغ قبل الإجراءات', () {
       SubscriberColumnPrefs.widths.value = {SubscriberColumnPrefs.nameKey: 220};
-      final c = SubscriberTableColumns.forWidth(1900);
+      final c = SubscriberTableColumns.forWidth(2100);
       expect(c.nameWidth, 220);
       expect(c.scrolls, isFalse);
       expect(c.content, c.viewport);
