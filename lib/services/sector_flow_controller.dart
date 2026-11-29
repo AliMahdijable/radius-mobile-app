@@ -60,12 +60,15 @@ class SectorFlowController extends ChangeNotifier {
   SectorFlowController({
     required this.open,
     Future<FlowDirectory> Function()? loadDirectory,
+    Future<Map<String, OnlineSessionInfo>?> Function()? loadOnline,
     DateTime Function()? clock,
   })  : _loadDirectory = loadDirectory ?? FlowDirectory.load,
+        _loadOnline = loadOnline ?? SubscribersApi.loadOnline,
         _clock = clock ?? DateTime.now;
 
   final Future<SectorFlowSession> Function() open;
   final Future<FlowDirectory> Function() _loadDirectory;
+  final Future<Map<String, OnlineSessionInfo>?> Function() _loadOnline;
   final DateTime Function() _clock;
 
   /// بنغٌ واحد لكلّ نبضة، وكلّ متّصلٍ يُعاد قياسه بعد هذه المدّة — السكتر يحمل المشتركين لا أداة القياس.
@@ -109,6 +112,79 @@ class SectorFlowController extends ChangeNotifier {
   /// المشترك المطابق لمتّصل (لفتح صفحته).
   Subscriber? subscriberOf(FlowPeer p) => p.user == null ? null : _dir.subs[p.user!];
 
+  // ───────────── «IP الجلسة» (٢٩ نوفمبر) ─────────────
+  // المالك: «نكدر نضمن ايبي النانو falback ip و ايبي الجلسه» ثمّ «سويها ويا زر افتح بالمتصفح». جلسة المشترك من قائمة المتّصلين كما
+  // يقرؤها الخادم الآن ([refreshSessions] حين تُفتح ورقة متّصل، وكلّ نصف دقيقة وهي مفتوحة) — لا من دليل فتح الوضع: بعد فصلٍ أو
+  // إعادة اتّصال يتغيّر عنوانها، ولا يُعرض عنوانٌ قديم ولو لحظة.
+
+  /// بعدها لا تُعرض قراءة متّصلين قديمة حين تتعثّر الجديدة.
+  static const sessionStaleAfter = Duration(seconds: 90);
+
+  /// وورقة متّصلٍ مفتوحة: تُعاد قراءة المتّصلين كلّ هذه المدّة (مع النبض).
+  static const sessionEvery = Duration(seconds: 30);
+
+  int _sessWatch = 0;
+
+  /// ورقة متّصلٍ فُتحت ([on]) أو أُغلقت: وهي مفتوحة تُقرأ الجلسات فوراً ثمّ مع النبض كلّ [sessionEvery] — بلا مؤقّتٍ ثانٍ، فإغلاق
+  /// الوضع يوقفها مع النبض.
+  void watchSessions(bool on) {
+    if (on) {
+      _sessWatch++;
+      unawaited(refreshSessions());
+    } else if (_sessWatch > 0) {
+      _sessWatch--;
+    }
+  }
+
+  Map<String, String?>? _sessIps;
+  DateTime? _sessAt;
+  bool _sessFailed = false;
+  bool _sessBusy = false;
+
+  /// يقرأ المتّصلين من جديد إن كانت آخر قراءةٍ أقدم من [maxAge] (لا طلبان معاً). تعذّرٌ ⇒ «تعذّرت قراءة الجلسة» حتى قراءةٍ ناجحة.
+  Future<void> refreshSessions({Duration maxAge = const Duration(seconds: 20)}) async {
+    final at = _sessAt;
+    if (_disposed || _sessBusy || (at != null && _clock().difference(at) < maxAge)) return;
+    _sessBusy = true;
+    Map<String, OnlineSessionInfo>? m;
+    try {
+      m = await _loadOnline();
+    } catch (_) {
+      m = null;
+    }
+    _sessBusy = false;
+    if (_disposed) return;
+    if (m == null) {
+      // تعذّرت القراءة: آخر قراءةٍ ناجحة تبقى ما دامت حديثة، وبعدها «تعذّرت» لا عنوانٌ قديم
+      final last = _sessAt;
+      if (last == null || _clock().difference(last) > sessionStaleAfter) {
+        _sessIps = null;
+        _sessFailed = true;
+      }
+    } else {
+      _sessIps = {for (final e in m.entries) e.key.toLowerCase(): _ipv4(e.value.ip)};
+      _sessAt = _clock();
+      _sessFailed = false;
+    }
+    notifyListeners();
+  }
+
+  /// «IP الجلسة» لمتّصل: [ip] null و[pending] = لم تُقرأ بعد · [failed] = تعذّرت القراءة · وإلّا null = لا جلسة (غير مطابق، أو
+  /// مشتركه غير متّصل بالساس).
+  ({String? ip, bool pending, bool failed}) sessionIpOf(FlowPeer p) {
+    final sub = subscriberOf(p);
+    if (sub == null) return (ip: null, pending: false, failed: false);
+    final m = _sessIps;
+    if (m != null) return (ip: m[sub.username.toLowerCase()], pending: false, failed: false);
+    return (ip: null, pending: !_sessFailed, failed: _sessFailed);
+  }
+
+  static final _ipv4Shape = RegExp(r'^\d{1,3}(\.\d{1,3}){3}$');
+  static String? _ipv4(String? v) {
+    final s = (v ?? '').trim();
+    return _ipv4Shape.hasMatch(s) && s != '0.0.0.0' ? s : null;
+  }
+
   void start() {
     if (_disposed) return;
     _ensureDirectory();
@@ -133,6 +209,7 @@ class SectorFlowController extends ChangeNotifier {
     if (_disposed) return;
     await pulse();
     if (_disposed || phase == FlowPhase.failed) return;
+    if (_sessWatch > 0) unawaited(refreshSessions(maxAge: sessionEvery));
     _timer = Timer(_session?.cadence ?? const Duration(seconds: 3), _tick);
   }
 

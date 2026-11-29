@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/network_devices_api.dart';
 import '../../../api/sector_flow_session.dart';
+import '../../../api/subscribers_api.dart' show OnlineSessionInfo;
+import '../../../core/platform/desktop_layout.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/permission_locked.dart';
@@ -20,6 +22,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../subscribers/subscriber_detail_screen.dart';
 import '../widgets/_grade.dart';
+import '../widgets/device_ip_link.dart';
 
 /// «وضع التوزيع» — السكتر كنقطة توزيع (٢٩ نوفمبر، المالك: «وضع ثاني غير الوضع الافتراضي يشوف منه الوكيل السكتر كنقطة توزيع
 /// والمتصلين كيف يمر الترفك عدهم ومعدل الاستجابه والاشاره وال ccq»).
@@ -42,6 +45,10 @@ class SectorFlowView extends StatefulWidget {
   @visibleForTesting
   static DateTime Function()? debugClock;
 
+  /// للاختبار: قائمة المتّصلين («IP الجلسة») بدل الخادم.
+  @visibleForTesting
+  static Future<Map<String, OnlineSessionInfo>?> Function()? debugLoadOnline;
+
   /// جهازٌ يقرؤه هذا الوضع: راديو مايكروتك أو يوبيكويتي ببيانات دخولٍ وطريق أوامر (لا SNMP).
   static bool supports(NetworkDevice d) {
     if (!d.hasCredentials) return false;
@@ -63,7 +70,11 @@ class _SectorFlowViewState extends State<SectorFlowView> {
   @override
   void initState() {
     super.initState();
-    _c = SectorFlowController(open: _open, loadDirectory: SectorFlowView.debugDirectory, clock: SectorFlowView.debugClock)
+    _c = SectorFlowController(
+        open: _open,
+        loadDirectory: SectorFlowView.debugDirectory,
+        loadOnline: SectorFlowView.debugLoadOnline,
+        clock: SectorFlowView.debugClock)
       ..addListener(_reportHealth)
       ..start();
   }
@@ -324,29 +335,36 @@ class _SectorFlowViewState extends State<SectorFlowView> {
   // ───────────── تفاصيل متّصل + الفصل ─────────────
 
   Future<void> _openPeer(FlowPeer p) async {
-    await showAppSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      barrierColor: AppColors.scrim,
-      isScrollControlled: true,
-      builder: (ctx) => AnimatedBuilder(
-        animation: _c,
-        builder: (ctx, _) {
-          // اللقطة تتجدّد والورقة مفتوحة: أرقامه الحيّة لا لقطة لحظة النقر
-          final live = _c.snapshot?.peers.where((x) => x.mac == p.mac).firstOrNull;
-          return _PeerSheet(
-            peer: live ?? p,
-            gone: live == null,
-            ratesReady: _c.snapshot?.ratesReady ?? false,
-            kick: _c.kickOf(p.mac),
-            hasSubscriber: _c.subscriberOf(live ?? p) != null,
-            canKick: Perms.has('devices.manage'),
-            onOpenSubscriber: () => _openSubscriber(ctx, live ?? p),
-            onKick: () => _confirmKick(ctx, live ?? p),
-          );
-        },
-      ),
-    );
+    // «IP الجلسة» من قائمة المتّصلين الآن، ثمّ كلّ نصف دقيقة والورقة مفتوحة (فصلٌ أو إعادة اتّصال تغيّر العنوان)
+    _c.watchSessions(true);
+    try {
+      await showAppSheet<void>(
+        context: context,
+        backgroundColor: Colors.transparent,
+        barrierColor: AppColors.scrim,
+        isScrollControlled: true,
+        builder: (ctx) => AnimatedBuilder(
+          animation: _c,
+          builder: (ctx, _) {
+            // اللقطة تتجدّد والورقة مفتوحة: أرقامه الحيّة لا لقطة لحظة النقر
+            final live = _c.snapshot?.peers.where((x) => x.mac == p.mac).firstOrNull;
+            return _PeerSheet(
+              peer: live ?? p,
+              gone: live == null,
+              ratesReady: _c.snapshot?.ratesReady ?? false,
+              kick: _c.kickOf(p.mac),
+              hasSubscriber: _c.subscriberOf(live ?? p) != null,
+              session: _c.sessionIpOf(live ?? p),
+              canKick: Perms.has('devices.manage'),
+              onOpenSubscriber: () => _openSubscriber(ctx, live ?? p),
+              onKick: () => _confirmKick(ctx, live ?? p),
+            );
+          },
+        ),
+      );
+    } finally {
+      _c.watchSessions(false);
+    }
   }
 
   Future<void> _openSubscriber(BuildContext sheetCtx, FlowPeer p) async {
@@ -582,6 +600,7 @@ class _PeerSheet extends StatelessWidget {
     required this.ratesReady,
     required this.kick,
     required this.hasSubscriber,
+    required this.session,
     required this.canKick,
     required this.onOpenSubscriber,
     required this.onKick,
@@ -592,6 +611,9 @@ class _PeerSheet extends StatelessWidget {
   final bool ratesReady;
   final KickMark? kick;
   final bool hasSubscriber;
+
+  /// «IP الجلسة» ([SectorFlowController.sessionIpOf]).
+  final ({String? ip, bool pending, bool failed}) session;
   final bool canKick;
   final VoidCallback onOpenSubscriber;
   final VoidCallback onKick;
@@ -619,8 +641,8 @@ class _PeerSheet extends StatelessWidget {
       if (r.airtimePct != null) ('زمن البثّ (Airtime)', '${r.airtimePct}%', true),
       if (r.uptimeSec != null) ('متّصل منذ', FlowText.uptime(r.uptimeSec), false),
       if (r.distanceM != null) ('المسافة', r.distanceM! >= 1000 ? '${(r.distanceM! / 1000).toStringAsFixed(1)} km' : '${r.distanceM} m', true),
-      if (r.ip != null) ('عنوان IP', r.ip!, true),
     ];
+    final s = session;
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.wifi,
@@ -675,6 +697,14 @@ class _PeerSheet extends StatelessWidget {
               ],
             ]),
           ),
+        // «IP النانو» كما يراه السكتر (الفولباك أو عنوان الإدارة) و«IP الجلسة» من الساس الآن — كلٌّ بنسخه، والنانو بفتحه بالمتصفح
+        _IpRow(id: 'nano', label: 'IP النانو', ip: r.ip, missing: 'لا يعرفه السكتر', openable: true),
+        _IpRow(
+          id: 'session',
+          label: 'IP الجلسة',
+          ip: s.ip,
+          missing: s.pending ? 'يقرأ…' : (s.failed ? 'تعذّرت قراءة الجلسة' : 'لا جلسة'),
+        ),
       ]),
       footer: Padding(
         padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.sm, Sp.xl, Sp.md),
@@ -702,6 +732,86 @@ class _PeerSheet extends StatelessWidget {
           ),
         ]),
       ),
+    );
+  }
+}
+
+/// سطر عنوانٍ في ورقة المتّصل (٢٩ نوفمبر — المالك: «نكدر نضمن ايبي النانو falback ip و ايبي الجلسه» ثمّ «سويها ويا زر افتح
+/// بالمتصفح»): التسمية، والعنوان أو سبب غيابه، ونسخه، و«افتح بالمتصفح» لـ[openable] ([DeviceIpLink.open] — `http://IP` كعنوان
+/// الجهاز بقسم الأجهزة). على الحاسبة والعرض الواسع الزرّ بنصّه، وعلى الهاتف أيقونته وحدها (والنصّ بتلميحها) فلا يضيق السطر.
+class _IpRow extends StatelessWidget {
+  const _IpRow({required this.id, required this.label, required this.ip, required this.missing, this.openable = false});
+
+  final String id;
+  final String label;
+  final String? ip;
+
+  /// ما يُكتب حين لا عنوان: «لا يعرفه السكتر» · «يقرأ…» · «لا جلسة» · «تعذّرت قراءة الجلسة».
+  final String missing;
+  final bool openable;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = ip;
+    final wide = DesktopScope.of(context) || MediaQuery.sizeOf(context).width >= 520;
+    Widget icon(String key, IconData glyph, String tip, VoidCallback onTap) => Tooltip(
+          message: tip,
+          child: InkWell(
+            key: ValueKey(key),
+            borderRadius: BorderRadius.circular(R.sm),
+            onTap: onTap,
+            child: Padding(padding: const EdgeInsets.all(Sp.xs), child: Icon(glyph, size: 15, color: AppColors.textMid)),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+      child: Row(children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.5),
+          child: Text(label, style: AppType.body(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+        const SizedBox(width: Sp.md),
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: v == null
+                ? Text(missing,
+                    key: ValueKey('flow-$id-ip'),
+                    textAlign: TextAlign.end,
+                    style: AppType.body(color: AppColors.textLow),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis)
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(v,
+                        key: ValueKey('flow-$id-ip'),
+                        textDirection: TextDirection.ltr,
+                        style: AppType.rowValue(color: AppColors.textHi),
+                        maxLines: 1),
+                  ),
+          ),
+        ),
+        if (v != null) ...[
+          const SizedBox(width: Sp.xs),
+          icon('flow-copy-$id-ip', LucideIcons.copy, 'نسخ', () async {
+            await Clipboard.setData(ClipboardData(text: v));
+            if (context.mounted) await showSheetSnack(context, 'نُسخ $label');
+          }),
+          if (openable)
+            wide
+                ? Padding(
+                    padding: const EdgeInsetsDirectional.only(start: Sp.xxs),
+                    child: TextButton.icon(
+                      key: ValueKey('flow-open-$id-ip'),
+                      onPressed: () => DeviceIpLink.open(context, v),
+                      icon: const Icon(LucideIcons.externalLink, size: 15),
+                      label: const Text('افتح بالمتصفح'),
+                    ),
+                  )
+                : icon('flow-open-$id-ip', LucideIcons.externalLink, 'افتح بالمتصفح', () => DeviceIpLink.open(context, v)),
+        ],
+      ]),
     );
   }
 }
