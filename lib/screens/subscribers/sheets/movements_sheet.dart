@@ -19,6 +19,7 @@ import '../../../services/permissions_service.dart';
 import '../../sales/sales_screen.dart' show openSaleVoidById;
 import 'op_void_sheet.dart';
 import 'payment_void_sheet.dart';
+import '../widgets/op_message_line.dart';
 
 /// Subscriber movements / account-statement sheet — direct port of
 /// v1's _SubscriberMovementsSheetContent from
@@ -620,6 +621,8 @@ class _MovementTile extends StatelessWidget {
     // «إلغاء تسديد» يقول عكس ما جرى. الرصيد **موقَّع**: سالبٌ = دينٌ عليه.
     final rawBalance = txn['balance_after'];
     final double? balanceAfter = rawBalance == null ? null : _readSigned(rawBalance);
+    // «حالات الإرسال» (٢٩ نوفمبر): رسالة الحركة للمشترك — نوعها وقناتها وحالها (الخادم: msg؛ غيابه ⇒ لا سطر)
+    final msg = OpMessageInfo.fromJson(txn['msg']);
 
     final (icon, color, label) = _visualFor(
       type,
@@ -796,6 +799,10 @@ class _MovementTile extends StatelessWidget {
                       ),
                     ],
                   ),
+                ],
+                if (msg != null) ...[
+                  const SizedBox(height: 4),
+                  OpMessageLine(info: msg),
                 ],
                 if (admin.isNotEmpty) ...[
                   const SizedBox(height: 4),
