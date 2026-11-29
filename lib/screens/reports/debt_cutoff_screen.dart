@@ -659,7 +659,7 @@ class _DcItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final who = dcWho(it);
-    final small = AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12, height: 1.5);
+    final small = AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5);
     final s = it.status;
     final exemptBtn = TextButton.icon(
       key: ValueKey('dc-exempt-${it.sub}'),
