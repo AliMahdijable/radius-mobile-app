@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- «أصوات الإشعارات» (٢٥ نوفمبر): النغمات تُطلب بأسمائها (قنوات الإشعار + المعاينة getIdentifier) — المقلِّص المحسَّن (R8، AGP 9)
-     يحذف ما لا يُشار إليه من الكود، فتُحفظ كلّها هنا. -->
+     يحذف ما لا يُشار إليه من الكود، فتُحفظ كلّها هنا.
+     دخول Google (٢٩ نوفمبر): default_web_client_id (يولّده Gradle من google-services.json) تقرؤه google_sign_in بأندرويد باسمه وحده —
+     حذفه المقلِّص منذ 196 فصار كلّ دخول Google «serverClientId must be provided on Android» ⇒ المتصفّح بدل نافذة الحسابات
+     (وفشل المتصفّح على بعض الأجهزة: «An internal error has occurred»). المالك: «جان … نافذه صغيره هسه صار يودي الى المتصفح». -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/*" />
+    tools:keep="@raw/*,@string/default_web_client_id" />
