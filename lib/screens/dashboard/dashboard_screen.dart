@@ -56,6 +56,7 @@ import 'widgets/stats_grid.dart';
 import 'widgets/subscribers_card.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/employee_limits_card.dart';
+import '../setup/setup_guide.dart';
 import '../employees/employee_my_ledger_screen.dart' show EmployeeLedgerCard;
 import '../reports/v2/activity_log_v2_screen.dart';
 import '../reports/v2/finance_report_v2_screen.dart';
@@ -1161,6 +1162,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   if (Perms.isEmployee && !MergedMode.active.value) const EmployeeLimitsCard(),
                   // «سلفي وراتبي» («حركات الموظف»): سطرٌ واحد حين للموظّف ما يُعرض — وإلّا لا شيء ولا مساحة
                   if (Perms.isEmployee && !MergedMode.active.value) const EmployeeLedgerCard(),
+                  // «جهّز حسابك» (٢٩ نوفمبر): خطوات الإعداد الأساسيّة لمدير الصفحة — بلا بياناتٍ أو بلا باقٍ لا شيء ولا مساحة
+                  if (!Perms.isEmployee && !MergedMode.active.value) const SetupGuideCard(),
                   if (wide) ...[
                     // الحاسبة: صفّ الأرقام الرئيسيّة + شريط الحالات، ثمّ الإيرادات بجانب آخر النشاطات.
                     if (_shown('subscribers') || _shown('wallet'))
