@@ -160,9 +160,10 @@ class _ItemRow extends StatelessWidget {
 /// «لمن السحب»: رقم السحب لسطر «سحب من الحوالات» بالصندوق (لا إلغاؤه ولا غيره) — null لغيره.
 int? twWithdrawIdOf(BoxMovement m) => m.source == 'transfer' && m.kind == 'transfer_withdraw' && m.id > 0 ? m.id : null;
 
-/// غطاء سحوبات [moves] للشركة المفتوحة — لشركةٍ موجَّهة ([companyKey]) أو بلا سحوبات ⇒ لا نداء. تعذّر ⇒ {} (لا سطر).
-Future<Map<int, TwCover>> loadTwCovers(List<BoxMovement> moves, String? companyKey) async {
-  if (companyKey != null) return const {};
+/// غطاء سحوبات [moves] — قراءةٌ للشركة المفتوحة وحدها ([openCompany])؛ قسمٌ لشركةٍ موجَّهة («كل الشركات») أو بلا سحوبات ⇒ لا نداء.
+/// تعذّر ⇒ {} (لا سطر).
+Future<Map<int, TwCover>> loadTwCovers(List<BoxMovement> moves, {required bool openCompany}) async {
+  if (!openCompany) return const {};
   final ids = [
     for (final m in moves)
       if (twWithdrawIdOf(m) case final id?) id,

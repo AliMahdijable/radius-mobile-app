@@ -215,7 +215,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
 
   Future<void> _loadCovers(List<BoxMovement> moves, String? key) async {
     final gen = ++_coversGen;
-    final c = await loadTwCovers(moves, key);
+    final c = await loadTwCovers(moves, openCompany: key == null);
     if (!mounted || gen != _coversGen) return;
     setState(() => _covers = c);
   }

@@ -216,7 +216,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
 
   Future<void> _loadCovers() async {
     final gen = ++_coversGen;
-    final c = await loadTwCovers([for (final h in _hits) h.move], widget.companyKey);
+    final c = await loadTwCovers([for (final h in _hits) h.move], openCompany: widget.companyKey == null);
     if (!mounted || gen != _coversGen) return;
     setState(() => _covers = c);
   }

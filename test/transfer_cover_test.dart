@@ -152,20 +152,20 @@ void main() {
 
   group('أيّ السحوبات تُطلب', () {
     test('سحوبات الحركات وحدها (7,8 — لا سطر الإلغاء ولا التفعيل)، ولا شيء لشركةٍ موجَّهة أو بلا سحوبات', () async {
-      final got = await loadTwCovers(_moves, null);
+      final got = await loadTwCovers(_moves, openCompany: true);
       expect(coverIds(), ['7,8']);
       expect(got.keys.toSet(), {7, 8});
       expect(twCoverFor(got, _moves[0])!.count, 3);
       expect(twCoverFor(got, _moves[2]), isNull, reason: 'سطر الإلغاء بلا غطاء');
       expect(twCoverFor(got, _moves[3]), isNull);
-      expect(await loadTwCovers(_moves, 'speednet-iq:1'), isEmpty);
-      expect(await loadTwCovers([_moves[3]], null), isEmpty);
+      expect(await loadTwCovers(_moves, openCompany: false), isEmpty);
+      expect(await loadTwCovers([_moves[3]], openCompany: true), isEmpty);
       expect(coverIds(), ['7,8'], reason: 'لا طلب آخر');
     });
 
     test('خادمٌ أقدم بلا المسار (404) أو ردٌّ تالف ⇒ لا شيء ولا رمي', () async {
       server.reply('GET', '/api/v2/transfer-pots/covers', 404, {'success': false, 'message': 'غير موجود'});
-      expect(await loadTwCovers(_moves, null), isEmpty);
+      expect(await loadTwCovers(_moves, openCompany: true), isEmpty);
       expect(await TransferPayApi.covers([7]), isNull);
       server.reply('GET', '/api/v2/transfer-pots/covers', 200, {'success': true, 'data': {'covers': 'x'}});
       expect(await TransferPayApi.covers([7]), isNull);
