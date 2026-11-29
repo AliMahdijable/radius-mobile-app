@@ -82,6 +82,15 @@ String _scaled(int bytes, int div) {
 /// منفذان للاختبار — الدالّتان خاصّتان لأنّهما تفصيل عرض، لكنّ
 /// اختيار الوحدة منطقٌ يستحقّ حارساً.
 ({int div, String name}) unitForTest(int peak) => _unitFor(peak);
+
+/// «شهريّ» (٢٩ نوفمبر — المالك: «القيم تصير مطابقة للكارت… مو مجموع سنوي» ثمّ «رقم شهر بالاجنبي»): المربّعات لشهرٍ واحد —
+/// الشهر الجاري لسنته الجارية (يطابق «الشهر» بكرت القائمة)، وإلّا آخر شهرٍ فيه استهلاك (وإلّا آخر خانة) — والنقر على عمودٍ يبدّله.
+int? monthFocusFor(TrafficReport? report, DateTime now) {
+  if (report == null || report.buckets.isEmpty) return null;
+  if (report.year == now.year && report.buckets.any((b) => b.index == now.month)) return now.month;
+  final withData = report.buckets.where((b) => b.total > 0);
+  return withData.isEmpty ? report.buckets.last.index : withData.last.index;
+}
 String scaledForTest(int bytes, int div) => _scaled(bytes, div);
 String groupForTest(String n) => _group(n);
 
@@ -108,6 +117,17 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
   TrafficReport? _report;
   String? _error;
   bool _loading = true;
+  /// «شهريّ»: الشهر الذي تعرضه المربّعات (رقم الخانة) — [monthFocusFor] عند كلّ تحميل، والنقر على عمودٍ يبدّله.
+  int? _focus;
+
+  TrafficBucket? get _focusBucket {
+    final f = _focus;
+    if (_type != 'monthly' || f == null) return null;
+    for (final b in _report?.buckets ?? const <TrafficBucket>[]) {
+      if (b.index == f) return b;
+    }
+    return null;
+  }
 
   /// شركةٌ مُضافة (نبض، AccessGate…): مزوّدها يعطي مجاميع لا تفصيلاً يوميّاً — الشهر (واليوم وأمس للشهر الجاري) بلا أعمدة.
   /// «كل الشركات» (٢١ نوفمبر): بمزوّد **شركة الصفّ** لا الجلسة — مجاميع المُضافة موجَّهةٌ لها (subscribers-usage)، والتفصيل
@@ -164,6 +184,7 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
       _report = r.report;
       _error = r.error;
       _loading = false;
+      _focus = _type == 'monthly' ? monthFocusFor(r.report, DateTime.now()) : null;
     });
   }
 
@@ -242,9 +263,18 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
               text: 'لا استهلاك مسجَّل في هذه المدّة',
             )
           else ...[
-            _Totals(report: _report!),
+            if (_focusBucket != null) ...[
+              _FocusLabel(month: _focus!, canPick: _report!.buckets.where((b) => b.total > 0).length > 1),
+              const SizedBox(height: Sp.sm),
+            ],
+            _Totals(report: _report!, focus: _focusBucket),
             const SizedBox(height: Sp.md),
-            _Bars(report: _report!, type: _type),
+            _Bars(
+              report: _report!,
+              type: _type,
+              selected: _focusBucket?.index,
+              onPick: _type == 'monthly' ? (i) => setState(() => _focus = i) : null,
+            ),
           ],
         ],
       ),
@@ -401,17 +431,21 @@ class _PeriodBar extends StatelessWidget {
 }
 
 class _Totals extends StatelessWidget {
-  const _Totals({required this.report});
+  const _Totals({required this.report, this.focus});
   final TrafficReport report;
+  /// «شهريّ»: الشهر المختار وحده — null ⇒ مجموع المدّة كلّها («يوميّ» = الشهر، كالكرت).
+  final TrafficBucket? focus;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final rx = report.buckets.fold<int>(0, (a, b) => a + b.rx);
-    final tx = report.buckets.fold<int>(0, (a, b) => a + b.tx);
+    final f = focus;
+    final total = f?.total ?? report.total;
+    final rx = f?.rx ?? report.buckets.fold<int>(0, (a, b) => a + b.rx);
+    final tx = f?.tx ?? report.buckets.fold<int>(0, (a, b) => a + b.tx);
     return Row(
       children: [
-        Expanded(child: _tile('الإجمالي', report.total, AppColors.brand)),
+        Expanded(child: _tile('الإجمالي', total, AppColors.brand)),
         const SizedBox(width: Sp.sm),
         Expanded(child: _tile('تحميل', rx, AppColors.success)),
         const SizedBox(width: Sp.sm),
@@ -442,19 +476,92 @@ class _Totals extends StatelessWidget {
       );
 }
 
+/// «شهر 11» فوق المربّعات — رقمٌ لا اسم (المالك ١٦ و٢٩ نوفمبر: «رقم شهر بالاجنبي») — و«انقر على عمودٍ…» حين يوجد غيره.
+class _FocusLabel extends StatelessWidget {
+  const _FocusLabel({required this.month, required this.canPick});
+  final int month;
+  final bool canPick;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Text.rich(
+      TextSpan(children: [
+        TextSpan(text: 'شهر $month', style: AppType.bodyStrong(color: AppColors.textHi)),
+        if (canPick) TextSpan(text: '  ·  انقر على عمود شهرٍ لعرضه', style: AppType.micro(color: AppColors.textMid)),
+      ]),
+      key: const ValueKey('cons-focus-label'),
+      textAlign: TextAlign.center,
+      maxLines: 2,
+    );
+  }
+}
+
 /// أعمدة بسيطة مرسومة بالودجات لا بمكتبة رسم.
 ///
 /// المطلوب هنا مقارنةٌ بصريّة بين خانات لا تحليلٌ بيانيّ: أيّ يومٍ
 /// أثقل، وهل الشهر يتصاعد. الأعمدة تكفي، ولا تجرّ مكتبةً إلى شاشة
 /// تُفتح من شيت.
-class _Bars extends StatelessWidget {
-  const _Bars({required this.report, required this.type});
+class _Bars extends StatefulWidget {
+  const _Bars({required this.report, required this.type, this.selected, this.onPick});
   final TrafficReport report;
   final String type;
+  /// «شهريّ»: خانة المربّعات (مميَّزة) — null ⇒ كلّها بلونٍ واحد كما كانت.
+  final int? selected;
+  /// «شهريّ»: النقر على عمودٍ يختار شهره — null ⇒ أعمدةٌ لا تُنقر («يوميّ»).
+  final ValueChanged<int>? onPick;
+
+  @override
+  State<_Bars> createState() => _BarsState();
+}
+
+class _BarsState extends State<_Bars> {
+  /// عرض الخانة: عمود [_Bar] ‏58 + هامشاه 3+3.
+  static const double _slot = 64;
+  ScrollController? _ctrl;
+  TrafficReport? _ctrlFor;
+  double? _ctrlWidth;
+
+  /// «شهريّ»: تقريرٌ جديد يُفتح والعمود المختار في الوسط — الشهر ١١ كان خارج الشاشة والظاهر كلّه باهتاً. النقر لا يحرّك القائمة.
+  double _offsetFor(double viewport) {
+    final s = widget.selected;
+    if (s == null) return 0;
+    final i = widget.report.buckets.indexWhere((b) => b.index == s);
+    if (i < 0) return 0;
+    final content = widget.report.buckets.length * _slot + Sp.xs * 2;
+    final max = content > viewport ? content - viewport : 0.0;
+    return (Sp.xs + i * _slot + _slot / 2 - viewport / 2).clamp(0.0, max);
+  }
+
+  /// متحكّمٌ واحد لعمر الأعمدة؛ تقريرٌ جديد (أو عرضٌ جديد) ⇒ قفزةٌ بعد الإطار الأوّل إلى العمود المختار. (initialScrollOffset
+  /// لا يكفي: الموضع الجديد يرث بكسلات القديم/المحفوظ.) keepScrollOffset:false — لا يستعيد PageStorage موضع «يوميّ».
+  ScrollController _controllerFor(double width) {
+    final c = _ctrl ??= ScrollController(keepScrollOffset: false);
+    if (!identical(_ctrlFor, widget.report) || _ctrlWidth != width) {
+      _ctrlFor = widget.report;
+      _ctrlWidth = width;
+      final target = _offsetFor(width);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !c.hasClients) return;
+        final p = c.position;
+        c.jumpTo(target.clamp(p.minScrollExtent, p.maxScrollExtent));
+      });
+    }
+    return c;
+  }
+
+  @override
+  void dispose() {
+    _ctrl?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    final report = widget.report;
+    final selected = widget.selected;
+    final onPick = widget.onPick;
     final peak = report.peak;
     if (peak <= 0) return const SizedBox.shrink();
     final unit = _unitFor(peak);
@@ -469,6 +576,8 @@ class _Bars extends StatelessWidget {
           // «كانون٢» و«تشرين١» لا يعرفهما أغلب المستخدمين، وSAS4 نفسه
           // يكتبها `2026-1` في جدوله. الرقم لا يحتاج ترجمة ولا يُقصّ.
           label: '${b.index}',
+          selected: selected == null ? null : selected == b.index,
+          onTap: onPick == null ? null : () => onPick(b.index),
         ),
     ];
     // ⚠️ الوضعان يُمرَّران أفقيّاً بعرضٍ ثابت.
@@ -481,11 +590,14 @@ class _Bars extends StatelessWidget {
     // ويُمرَّر الباقي. (طلب المستخدم 2026-09-01: «وسّع السجلات».)
     return SizedBox(
       height: 158,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        reverse: true, // RTL: الخانة 1 على اليمين
-        padding: const EdgeInsets.symmetric(horizontal: Sp.xs),
-        children: bars,
+      child: LayoutBuilder(
+        builder: (context, box) => ListView(
+          controller: _controllerFor(box.maxWidth),
+          scrollDirection: Axis.horizontal,
+          reverse: true, // RTL: الخانة 1 على اليمين
+          padding: const EdgeInsets.symmetric(horizontal: Sp.xs),
+          children: bars,
+        ),
       ),
     );
   }
@@ -497,18 +609,24 @@ class _Bar extends StatelessWidget {
     required this.peak,
     required this.unit,
     required this.label,
+    this.selected,
+    this.onTap,
   });
   final TrafficBucket bucket;
   final int peak;
   final ({int div, String name}) unit;
   final String label;
+  /// null ⇒ لا اختيار (يوميّ)؛ false ⇒ عمودٌ باهت غير مختار؛ true ⇒ شهر المربّعات.
+  final bool? selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final ratio = peak > 0 ? bucket.total / peak : 0.0;
     final on = bucket.total > 0;
-    return Padding(
+    final dim = selected == false;
+    final column = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: SizedBox(
         // ⚠️ 58 لا 46: الفاصلة أضافت محرفاً («1,200GB» = 8 محارف بدل
@@ -552,7 +670,8 @@ class _Bar extends StatelessWidget {
                 heightFactor: on ? (ratio < 0.02 ? 0.02 : ratio) : 0.0,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: AppColors.brand,
+                    // «شهريّ»: شهر المربّعات بلونه الكامل والبقيّة باهتة — يُرى أيّ عمودٍ تقرأ أرقامه.
+                    color: dim ? AppColors.brand.withValues(alpha: 0.38) : AppColors.brand,
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(3),
                     ),
@@ -565,10 +684,23 @@ class _Bar extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppType.micro(color: AppColors.textLow),
+              style: selected == true ? AppType.microBold(color: AppColors.textHi) : AppType.micro(color: AppColors.textLow),
             ),
           ],
         ),
+      ),
+    );
+    final tap = onTap;
+    if (tap == null) return column;
+    return Semantics(
+      button: true,
+      selected: selected == true,
+      label: 'شهر $label',
+      child: InkWell(
+        key: ValueKey('cons-bar-${bucket.index}'),
+        onTap: tap,
+        borderRadius: BorderRadius.circular(R.sm),
+        child: column,
       ),
     );
   }
