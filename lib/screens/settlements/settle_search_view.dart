@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/company_route.dart';
 import '../../api/payment_voids_api.dart';
+import '../../api/transfer_pay_api.dart' show TwCover;
 import '../../api/settlements_api.dart';
 import '../../core/util/ar_date.dart';
 import '../../core/util/format.dart';
@@ -14,6 +15,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
 import 'settle_widgets.dart';
+import 'tw_cover_line.dart';
 
 /// «البحث بكلّ التسويات» (٢٨ نوفمبر — المالك على «سجلّ التسويات»: «ماكو بحث هنا» ⇒ «ابلش»): الخانة ونتائجها.
 ///
@@ -165,6 +167,10 @@ class _SettleSearchViewState extends State<SettleSearchView> {
   PaymentVoidStatus _voids = PaymentVoidStatus.off;
   int _voidsGen = 0;
 
+  /// «لمن السحب» (٢٩ نوفمبر): الحوالات التي غطّاها كلّ «سحب من الحوالات» بالنتائج — للشركة المفتوحة وحدها.
+  Map<int, TwCover> _covers = const {};
+  int _coversGen = 0;
+
   bool get _all => widget.scope == 'all';
 
   @override
@@ -202,7 +208,17 @@ class _SettleSearchViewState extends State<SettleSearchView> {
         _pages.add(r.data!);
       }
     });
-    if (r.data != null) _loadVoids();
+    if (r.data != null) {
+      _loadVoids();
+      _loadCovers();
+    }
+  }
+
+  Future<void> _loadCovers() async {
+    final gen = ++_coversGen;
+    final c = await loadTwCovers([for (final h in _hits) h.move], widget.companyKey);
+    if (!mounted || gen != _coversGen) return;
+    setState(() => _covers = c);
   }
 
   Future<void> _loadVoids() async {
@@ -314,6 +330,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
                 m: d.rows[i],
                 grouped: true,
                 voided: widget.companyKey == null ? _voids.of(d.rows[i].paymentActivityId) : null,
+                cover: widget.companyKey == null ? twCoverFor(_covers, d.rows[i]) : null,
               ),
             ],
           ],

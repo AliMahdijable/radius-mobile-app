@@ -1387,7 +1387,8 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     // «الحوالات» (٢٣ نوفمبر): «النقد المُستلم» حسب الطريقة — الخادم يرسله حين توجد حوالةٌ بالفترة؛ «كل الشركات» بلا تقسيم
     final potsOn = !_merged && _pots != null && !_pots!.hidden && _pots!.total != 0;
     if (!_merged && v.kpis.cashByVia != null) {
-      parts.add(CashByViaCard(byVia: v.kpis.cashByVia!, total: v.kpis.totalCashRevenue, tw: v.kpis.tw, showPending: !potsOn));
+      parts.add(CashByViaCard(
+          byVia: v.kpis.cashByVia!, total: v.kpis.totalCashRevenue, tw: v.kpis.tw, showPending: !potsOn, from: f.range.from, to: f.range.to));
     }
     // «رصيد الحوالات» بأزرار «سحب للصندوق» (٢٦ نوفمبر) — بطاقة «تسوية الحساب» نفسها
     if (potsOn) {

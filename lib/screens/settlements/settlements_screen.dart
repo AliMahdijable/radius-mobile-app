@@ -17,6 +17,7 @@ import '../../theme/typography.dart';
 import 'settle_widgets.dart';
 import 'settle_search_view.dart';
 import 'transfer_pots.dart';
+import 'tw_cover_line.dart';
 import '../../api/transfer_pay_api.dart';
 import 'sheets/settle_sheet.dart';
 import 'sheets/settlement_detail_sheet.dart';
@@ -75,6 +76,10 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
   /// «إلغاء تسديد» (١١ نوفمبر): حال تسديدات الحركات المعروضة وهل يلغي هذا الفاعل — للشركة المفتوحة وحدها (الخادم لا يوجّه
   /// الإلغاء في «كل الشركات»، فقسمٌ يعرض شركةً أخرى بلا زرّ ولا شارة).
   PaymentVoidStatus _voids = PaymentVoidStatus.off;
+
+  /// «لمن السحب» (٢٩ نوفمبر): رقم السحب ⇒ الحوالات التي غطّاها — للشركة المفتوحة وحدها.
+  Map<int, TwCover> _covers = const {};
+  int _coversGen = 0;
 
   /// عدّاد طلبات الحال: ردٌّ متأخّرٌ لقائمةٍ سابقة يُهمَل.
   int _voidsGen = 0;
@@ -205,6 +210,14 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
       _epoch++;
     });
     _loadVoids(moves, key);
+    _loadCovers(moves, key);
+  }
+
+  Future<void> _loadCovers(List<BoxMovement> moves, String? key) async {
+    final gen = ++_coversGen;
+    final c = await loadTwCovers(moves, key);
+    if (!mounted || gen != _coversGen) return;
+    setState(() => _covers = c);
   }
 
   /// حال تسديدات [moves] — بلا تسديداتٍ أو لشركةٍ موجَّهة ⇒ مطفأة (لا نداء).
@@ -255,6 +268,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
       _movesLoading = false;
     });
     _loadVoids(m.items, _companyKey);
+    _loadCovers(m.items, _companyKey);
   }
 
   /// معاينة البداية — طلبٌ لكلّ قيمةٍ جديدة. النتيجة السابقة تبقى
@@ -627,6 +641,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
                   m: g.rows[i],
                   grouped: true,
                   voided: _companyKey == null ? _voids.of(g.rows[i].paymentActivityId) : null,
+                  cover: _companyKey == null ? twCoverFor(_covers, g.rows[i]) : null,
                   voidAction: _voidActionFor(g.rows[i]),
                   onVoid: () => _openVoid(g.rows[i]),
                 ),

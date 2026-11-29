@@ -13,6 +13,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
+import 'tw_cover_line.dart';
 
 /// «رصيد الحوالات» (٢٣ نوفمبر — المالك: «بعدها بالماستر مالته، الى ان المدير يسحبها يلا يعلم الحركة انه نزلت للكاش»): ما وصل
 /// حوالةً لكلّ طريقة (زين كاش، ماستر، وأخرى باسمها) — خارج الصندوق حتى «سحب للصندوق». لا عمولة (المالك: «هو يصفرها من يمه»).
@@ -37,6 +38,33 @@ class TransferPotsCard extends StatefulWidget {
 
 class _TransferPotsCardState extends State<TransferPotsCard> {
   bool _log = false;
+
+  /// «لمن السحب» (٢٩ نوفمبر): غطاء السحوبات القائمة — يُطلب حين تُفتح «آخر السحوبات» وحدها، ومن جديد إن تغيّرت السحوبات.
+  Map<int, TwCover> _covers = const {};
+  String _coversFor = '';
+  int _coversGen = 0;
+
+  List<int> get _liveIds => [
+        for (final w in widget.data.withdrawals)
+          if (!w.isVoidRow && !w.voided) w.id,
+      ];
+
+  Future<void> _loadCovers() async {
+    final ids = _liveIds;
+    final key = ids.join(',');
+    if (key == _coversFor) return;
+    _coversFor = key;
+    final gen = ++_coversGen;
+    final c = ids.isEmpty ? const <int, TwCover>{} : (await TransferPayApi.covers(ids) ?? const <int, TwCover>{});
+    if (!mounted || gen != _coversGen) return;
+    setState(() => _covers = c);
+  }
+
+  @override
+  void didUpdateWidget(TransferPotsCard old) {
+    super.didUpdateWidget(old);
+    if (_log && !identical(old.data, widget.data)) _loadCovers();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +127,10 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
             Divider(height: 1, color: AppColors.border),
             InkWell(
               key: const ValueKey('transfer-pots-log-toggle'),
-              onTap: () => setState(() => _log = !_log),
+              onTap: () {
+                setState(() => _log = !_log);
+                if (_log) _loadCovers();
+              },
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: Sp.sm),
                 child: Row(children: [
@@ -116,6 +147,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
               for (final w in d.withdrawals)
                 _WithdrawalRow(
                   w: w,
+                  cover: w.isVoidRow || w.voided ? null : _covers[w.id],
                   onVoid: d.canWithdraw && widget.onVoid != null && !w.isVoidRow && !w.voided ? () => widget.onVoid!(w) : null,
                 ),
           ],
@@ -166,8 +198,11 @@ class _PotRow extends StatelessWidget {
 }
 
 class _WithdrawalRow extends StatelessWidget {
-  const _WithdrawalRow({required this.w, this.onVoid});
+  const _WithdrawalRow({required this.w, this.cover, this.onVoid});
   final TransferWithdrawalData w;
+
+  /// «لمن السحب» (٢٩ نوفمبر): الحوالات التي غطّاها هذا السحب — أو null.
+  final TwCover? cover;
   final VoidCallback? onVoid;
 
   @override
@@ -176,16 +211,14 @@ class _WithdrawalRow extends StatelessWidget {
     final at = w.createdAt?.toLocal();
     final when = at == null ? '' : '${at.year}/${at.month.toString().padLeft(2, '0')}/${at.day.toString().padLeft(2, '0')} · ${clock12Ar(at)}';
     final amountColor = w.isVoidRow ? AppColors.error : (w.voided ? AppColors.textLow : AppColors.success);
-    return Padding(
-      key: ValueKey('transfer-withdrawal-${w.id}'),
-      padding: const EdgeInsets.symmetric(vertical: Sp.x6),
-      child: Row(children: [
+    Widget row(Widget? coverToggle) => Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${w.isVoidRow ? 'إلغاء سحب من' : 'سحب من'} ${w.label}${w.voided ? ' · أُلغي' : ''}',
                 style: AppType.body(color: AppColors.textHi)),
             if (when.isNotEmpty || w.note != null)
               Text([if (when.isNotEmpty) when, if (w.note != null) w.note!].join(' · '), style: AppType.micro(color: AppColors.textLow)),
+            if (coverToggle != null) coverToggle,
           ]),
         ),
         const SizedBox(width: Sp.sm),
@@ -202,7 +235,12 @@ class _WithdrawalRow extends StatelessWidget {
             visualDensity: VisualDensity.compact,
             icon: Icon(LucideIcons.undo2, size: 18, color: AppColors.textMid),
           ),
-      ]),
+      ]);
+    return Padding(
+      key: ValueKey('transfer-withdrawal-${w.id}'),
+      padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+      // «لمن السحب»: السطر تحت التاريخ، والقائمة تحت الصفّ كلّه بعرضه
+      child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row),
     );
   }
 }

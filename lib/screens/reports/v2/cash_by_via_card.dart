@@ -4,17 +4,19 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/transfer_pay_api.dart';
 import '../../../core/util/format.dart';
+import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../settlements/transfer_pots.dart' show transferViaIcon;
+import '../../settlements/tw_cover_line.dart';
 import 'report_kit.dart';
 
 /// «المستلم حسب الطريقة» في التقرير الماليّ (٢٣ نوفمبر — «الحوالات»، كالموقع CashByViaCard): المجموع نفسه (الربح لا
 /// يتغيّر)، مقسوماً كاش/زين كاش/ماستر/أخرى — يظهر حين يرسل الخادم `cash_by_via` (حوالةٌ بالفترة)، وتحته ما سُحب للصندوق بالفترة
 /// ورصيد الحوالات الآن (٢٦ نوفمبر: من ردّ التقرير نفسه [tw] حين يرسله، وإلّا من «تسوية الحساب»).
 class CashByViaCard extends StatefulWidget {
-  const CashByViaCard({super.key, required this.byVia, required this.total, this.tw, this.showPending = true});
+  const CashByViaCard({super.key, required this.byVia, required this.total, this.tw, this.showPending = true, this.from, this.to});
 
   final CashByViaData byVia;
 
@@ -27,6 +29,10 @@ class CashByViaCard extends StatefulWidget {
   /// بطاقة «الإيراد النقدي» نفسها — المجموع لا يتغيّر.
   final num total;
 
+  /// فترة التقرير (أيّامٌ تقويميّة بتوقيت بغداد) — بها يفتح «سُحب من الحوالات بالفترة» سحوباتها وما غطّاه كلٌّ منها («لمن السحب»).
+  final DateTime? from;
+  final DateTime? to;
+
   @override
   State<CashByViaCard> createState() => _CashByViaCardState();
 }
@@ -34,6 +40,60 @@ class CashByViaCard extends StatefulWidget {
 class _CashByViaCardState extends State<CashByViaCard> {
   num? _potsTotal;
   bool _asked = false;
+
+  // «لمن السحب» (٢٩ نوفمبر — المالك: «لا بالتقارير ولا بالتسويه يكول ولا الفتره الزمنيه مال منو»): سطر «سُحب … بالفترة» يفتح
+  // سحوبات الفترة (أحدث ٢٠٠ سحب) وتحت كلٍّ الحوالات التي غطّاها — بصلاحيّة «تسوية الحساب» وحدها (السحوبات منها).
+  bool _wOpen = false;
+  bool _wLoading = false;
+  bool _wFailed = false;
+  TransferPotsData? _wData;
+  Map<int, TwCover> _wCovers = const {};
+  int _wGen = 0;
+
+  bool get _canList => widget.from != null && widget.to != null && Perms.has('settlements.view');
+
+  static DateTime _dayOf(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+
+  /// السحب (لا سطر الإلغاء) بيومٍ من الفترة — يوم بغداد.
+  bool _inPeriod(TransferWithdrawalData w) {
+    final at = w.createdAt;
+    final f = widget.from;
+    final t = widget.to;
+    if (at == null || f == null || t == null || w.isVoidRow) return false;
+    final b = at.toUtc().add(const Duration(hours: 3));
+    final day = DateTime.utc(b.year, b.month, b.day);
+    return !day.isBefore(_dayOf(f)) && !day.isAfter(_dayOf(t));
+  }
+
+  Future<void> _toggleW() async {
+    setState(() => _wOpen = !_wOpen);
+    if (!_wOpen || _wData != null || _wLoading) return;
+    final gen = ++_wGen;
+    setState(() {
+      _wLoading = true;
+      _wFailed = false;
+    });
+    final d = await TransferPayApi.pots(limit: 200);
+    if (!mounted || gen != _wGen) return;
+    if (d == null) {
+      setState(() {
+        _wLoading = false;
+        _wFailed = true;
+      });
+      return;
+    }
+    final ids = [
+      for (final w in d.withdrawals)
+        if (_inPeriod(w) && !w.voided) w.id,
+    ];
+    final c = ids.isEmpty ? const <int, TwCover>{} : (await TransferPayApi.covers(ids) ?? const <int, TwCover>{});
+    if (!mounted || gen != _wGen) return;
+    setState(() {
+      _wData = d;
+      _wCovers = c;
+      _wLoading = false;
+    });
+  }
 
   @override
   void initState() {
@@ -45,6 +105,15 @@ class _CashByViaCardState extends State<CashByViaCard> {
   void didUpdateWidget(CashByViaCard old) {
     super.didUpdateWidget(old);
     _askPots();
+    // فترةٌ أخرى ⇒ سحوباتها من جديد حين تُفتح
+    if (old.from != widget.from || old.to != widget.to || old.tw?.withdrawn != widget.tw?.withdrawn) {
+      _wGen++;
+      _wOpen = false;
+      _wLoading = false;
+      _wFailed = false;
+      _wData = null;
+      _wCovers = const {};
+    }
   }
 
   /// رصيد الحوالات الآن (صلاحيّة «تسوية الحساب») حين لا يحمله ردّ التقرير — تعذّر/لا صلاحيّة ⇒ لا سطر. مرّةً للبطاقة.
@@ -54,6 +123,51 @@ class _CashByViaCardState extends State<CashByViaCard> {
     TransferPayApi.pots().then((p) {
       if (mounted && p != null) setState(() => _potsTotal = p.total);
     });
+  }
+
+  /// سحوبات الفترة — كلٌّ بتاريخه ومبلغه وتحته الحوالات التي غطّاها.
+  Widget _withdrawalsBox(String cur) {
+    Widget note(String t, {bool error = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: Sp.sm),
+          child: Text(t, style: AppType.micro(color: error ? AppColors.error : AppColors.textMid)),
+        );
+    final d = _wData;
+    final list = d == null ? const <TransferWithdrawalData>[] : [for (final w in d.withdrawals) if (_inPeriod(w)) w];
+    // ٢٠٠ سحبٍ ولم نبلغ أوّل الفترة ⇒ قد يكون قبلها ما لم يُعرض
+    final cut = d != null && d.withdrawals.length >= 200 && d.withdrawals.every((w) => w.createdAt == null || !_inPeriodBefore(w));
+    return Container(
+      key: const ValueKey('finance-tw-withdrawn-list'),
+      margin: const EdgeInsets.only(top: Sp.xxs),
+      padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.xxs),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(R.md),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (_wLoading)
+          note('يقرأ السحوبات…')
+        else if (_wFailed)
+          note('تعذّرت قراءة السحوبات — افتح «تسوية الحساب».', error: true)
+        else if (list.isEmpty)
+          note('لا سحب بهذه الفترة في آخر السحوبات — افتح «تسوية الحساب».')
+        else
+          for (var i = 0; i < list.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: AppColors.divider),
+            _PeriodWithdrawal(w: list[i], cover: list[i].voided ? null : _wCovers[list[i].id], cur: cur),
+          ],
+        if (cut) note('يُعرض أحدث ٢٠٠ سحب — الأقدم في «تسوية الحساب».'),
+      ]),
+    );
+  }
+
+  /// سحبٌ قبل أوّل يومٍ في الفترة (لمعرفة هل بلغت القائمة أوّلها).
+  bool _inPeriodBefore(TransferWithdrawalData w) {
+    final at = w.createdAt;
+    final f = widget.from;
+    if (at == null || f == null) return false;
+    final b = at.toUtc().add(const Duration(hours: 3));
+    return DateTime.utc(b.year, b.month, b.day).isBefore(_dayOf(f));
   }
 
   @override
@@ -99,8 +213,32 @@ class _CashByViaCardState extends State<CashByViaCard> {
           if (tw != null && tw.withdrawn != 0)
             KeyedSubtree(
               key: const ValueKey('finance-tw-withdrawn'),
-              child: line(LucideIcons.banknote, 'سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»', '${sm(tw.withdrawn)} $cur'),
+              child: !_canList
+                  ? line(LucideIcons.banknote, 'سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»', '${sm(tw.withdrawn)} $cur')
+                  : InkWell(
+                      key: const ValueKey('finance-tw-withdrawn-toggle'),
+                      onTap: _toggleW,
+                      borderRadius: BorderRadius.circular(R.sm),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+                        child: Row(children: [
+                          Icon(LucideIcons.banknote, size: 18, color: AppColors.textMid),
+                          const SizedBox(width: Sp.sm),
+                          Expanded(
+                            child: Text.rich(TextSpan(children: [
+                              TextSpan(text: 'سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»', style: AppType.body(color: AppColors.textHi)),
+                              TextSpan(text: ' · لمن؟', style: AppType.label(color: AppColors.info)),
+                            ])),
+                          ),
+                          const SizedBox(width: Sp.sm),
+                          Text('${sm(tw.withdrawn)} $cur', style: AppType.bodyStrong(color: AppColors.textHi)),
+                          const SizedBox(width: Sp.xxs),
+                          Icon(_wOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: AppColors.textLow),
+                        ]),
+                      ),
+                    ),
             ),
+          if (tw != null && tw.withdrawn != 0 && _canList && _wOpen) _withdrawalsBox(cur),
           if (widget.showPending && (potsTotal ?? 0) != 0) ...[
             const SizedBox(height: Sp.sm),
             Container(
@@ -121,6 +259,46 @@ class _CashByViaCardState extends State<CashByViaCard> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// سطر سحبٍ في سحوبات الفترة: «سحب من ماستر» · تاريخه · مبلغه (والملغى مشطوبٌ بـ«أُلغي») — وتحته «لمن السحب».
+class _PeriodWithdrawal extends StatelessWidget {
+  const _PeriodWithdrawal({required this.w, required this.cover, required this.cur});
+  final TransferWithdrawalData w;
+  final TwCover? cover;
+  final String cur;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = w.createdAt?.toUtc().add(const Duration(hours: 3));
+    final when = at == null
+        ? ''
+        : '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')} '
+            '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}';
+    return Padding(
+      key: ValueKey('finance-tw-withdrawal-${w.id}'),
+      padding: const EdgeInsets.symmetric(vertical: Sp.sm),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('سحب من ${w.label}${w.voided ? ' · أُلغي' : ''}', style: AppType.body(color: AppColors.textHi)),
+              if (when.isNotEmpty || w.note != null)
+                Text([if (when.isNotEmpty) '\u2066$when\u2069', if (w.note != null) w.note!].join(' · '),
+                    style: AppType.micro(color: AppColors.textLow)),
+            ]),
+          ),
+          const SizedBox(width: Sp.sm),
+          Text('${formatIQD(w.amount.abs().round())} $cur',
+              style: AppType.bodyStrong(color: w.voided ? AppColors.textLow : AppColors.success).copyWith(
+                decoration: w.voided ? TextDecoration.lineThrough : null,
+                decorationColor: AppColors.textLow,
+              )),
+        ]),
+        if (cover != null) TwCoverLine(cover: cover!),
+      ]),
     );
   }
 }

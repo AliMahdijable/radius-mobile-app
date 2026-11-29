@@ -17,6 +17,7 @@ import 'company_route.dart';
 /// - `POST /api/v2/transfer-pots/withdraw` `{paid_via, paid_via_name?, amount, note?, client_ref}` — «سحب للصندوق»؛ المفتاح
 ///   نفسه ⇒ السحب نفسه (`duplicate`) فالإعادة لا تسحب مرّتين.
 /// - `POST /api/v2/transfer-pots/withdrawals/:id/void` `{reason?}` — إلغاء سحب (مرّةً واحدة).
+/// - `GET /api/v2/transfer-pots/covers?ids=` (٢٩ نوفمبر) — «لمن السحب»: الحوالات التي غطّاها كلّ سحب ([TransferPayApi.covers]).
 ///
 /// كلّها للشركة المفتوحة ([CompanyRoute.runOpen]): «كل الشركات» لا يوجّهها (ليست في قائمة الخادم).
 class TransferPotData {
@@ -162,10 +163,12 @@ abstract final class TransferPayApi {
     }
   }
 
-  /// رصيد كلّ طريقة وآخر السحوبات (صلاحيّة settlements.view). null = تعذّرت القراءة.
-  static Future<TransferPotsData?> pots() async {
+  /// رصيد كلّ طريقة وآخر السحوبات (صلاحيّة settlements.view). null = تعذّرت القراءة. [limit]: عدد السحوبات (الخادم 30
+  /// افتراضاً، حتى 200) — للتقرير الماليّ وحده («لمن السحب»).
+  static Future<TransferPotsData?> pots({int? limit}) async {
     try {
-      final r = await CompanyRoute.runOpen(() => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots'));
+      final r = await CompanyRoute.runOpen(() => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots',
+          queryParameters: limit == null ? null : {'limit': limit}));
       final d = r.data?['data'];
       if (d is! Map) return null;
       return TransferPotsData.fromJson(Map<String, dynamic>.from(d));
@@ -228,6 +231,36 @@ abstract final class TransferPayApi {
       return out;
     } catch (e) {
       if (kDebugMode) debugPrint('[transfer-pay] rows: $e');
+      return null;
+    }
+  }
+
+  /// «لمن السحب» (٢٩ نوفمبر — GET /api/v2/transfer-pots/covers، صلاحيّة «تسوية الحساب»): رقم السحب ⇒ الحوالات التي غطّاها (FIFO
+  /// لكلّ طريقة، الأقدم أوّلاً — كـ«تقارير الأرصدة» و«لم تُسحب / سُحبت»). null حين تعذّر (لا صلاحيّة، خادمٌ أقدم، انقطاع) ⇒ لا سطر
+  /// تحت السحب (لا كلمة كاذبة). للصفحة المفتوحة وحدها.
+  static Future<Map<int, TwCover>?> covers(Iterable<int> ids) async {
+    final list = ids.where((x) => x > 0).toSet().toList()..sort();
+    if (list.isEmpty) return const {};
+    final out = <int, TwCover>{};
+    try {
+      for (var i = 0; i < list.length; i += 200) {
+        final chunk = list.skip(i).take(200).join(',');
+        final r = await CompanyRoute.runOpen(
+            () => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots/covers', queryParameters: {'ids': chunk}));
+        final b = r.data;
+        final d = b?['data'];
+        if (b == null || b['success'] != true || d is! Map) return null;
+        final covers = d['covers'];
+        if (covers is! Map) return null;
+        for (final e in covers.entries) {
+          final id = int.tryParse('${e.key}');
+          final c = TwCover.fromJson(e.value);
+          if (id != null && id > 0 && c != null) out[id] = c;
+        }
+      }
+      return out;
+    } catch (e) {
+      if (kDebugMode) debugPrint('[transfer-pay] covers: $e');
       return null;
     }
   }
@@ -321,6 +354,140 @@ class TwRowStatus {
     DateTime bag(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).add(const Duration(hours: 3));
     return 'سُحبت للصندوق ${iqDateOf(bag(at), today: bag(nowMs ?? DateTime.now().millisecondsSinceEpoch))}';
   }
+}
+
+// ═══════════════ «لمن السحب» (٢٩ نوفمبر) ═══════════════
+// المالك على سطر «ماستر — سحب من الحوالات» بالتسوية: «لا بالتقارير ولا بالتسويه يكول ولا الفتره الزمنيه مال منو… مايعرف هاي الي
+// سحبهن للصندوق مال اي يوزر». كالموقع (lib/transfer-pay.ts twCoverSummary) حرفاً.
+
+/// حوالةٌ غطّاها سحب: اليوزر ([who]) واسمه العربيّ ([name])، العمليّة ([op])، مبلغ الحوالة وما سُحب منها بهذا السحب ([x]).
+/// [id] null لبيع مواد ([saleId] رقمه).
+class TwCoverItem {
+  const TwCoverItem({this.id, this.saleId, required this.atMs, this.who, this.name, this.op, required this.amount, required this.x});
+
+  final int? id;
+  final int? saleId;
+  final int atMs;
+  final String? who;
+  final String? name;
+  final String? op;
+  final num amount;
+  final num x;
+
+  /// جزءٌ من الحوالة (الباقي بسحبٍ آخر أو لم يُسحب).
+  bool get partial => x + 0.5 < amount;
+
+  static TwCoverItem? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final at = _num(raw['at_ms']).toInt();
+    if (at <= 0) return null;
+    String? s(Object? v) => (v?.toString() ?? '').trim().isEmpty ? null : v.toString().trim();
+    final id = _num(raw['id']).toInt();
+    final sid = _num(raw['sale_id']).toInt();
+    return TwCoverItem(
+      id: id > 0 ? id : null,
+      saleId: sid > 0 ? sid : null,
+      atMs: at,
+      who: s(raw['who']),
+      name: s(raw['name']),
+      op: s(raw['op']),
+      amount: _num(raw['amount']),
+      x: _num(raw['x']),
+    );
+  }
+
+  /// للعرض: الاسم العربيّ (أو اليوزر)، والمدير الفرعيّ باسمه، والبيع «بيع مواد».
+  String get whoText => name ?? who ?? twCoverOpLabel(op);
+}
+
+/// ما غطّاه سحبٌ للصندوق: عدد الحوالات ومدى أوقاتها (الأقدم أوّلاً)، وما سُحب بلا حوالةٍ تقابله ([unmatched]).
+class TwCover {
+  const TwCover({required this.count, this.fromMs, this.toMs, required this.total, required this.unmatched, required this.items, this.more = 0});
+
+  final int count;
+  final int? fromMs;
+  final int? toMs;
+  final num total;
+  final num unmatched;
+  final List<TwCoverItem> items;
+  final int more;
+
+  static TwCover? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final items = [
+      for (final x in (raw['items'] is List ? raw['items'] as List : const []))
+        if (TwCoverItem.fromJson(x) case final v?) v,
+    ];
+    int? ms(Object? v) {
+      final n = _num(v).toInt();
+      return n > 0 ? n : null;
+    }
+    final count = _num(raw['count']).toInt();
+    return TwCover(
+      count: count > items.length ? count : items.length,
+      fromMs: ms(raw['from_ms']),
+      toMs: ms(raw['to_ms']),
+      total: _num(raw['total']),
+      unmatched: _num(raw['unmatched']),
+      items: items,
+      more: _num(raw['more']).toInt().clamp(0, 1 << 30),
+    );
+  }
+
+  /// أجزاء سطر السحب (كالموقع twCoverParts): [lead] من/كم · [when] اليوم أو «من 25/11 إلى 28/11» (لا ينكسر) · [tail] ما سُحب
+  /// بلا حوالةٍ تقابله. lead فارغ ⇒ لا سطر.
+  ({String lead, String when, String tail}) get parts {
+    final tail = unmatched > 0.5 ? 'و${formatIQD(unmatched.round())} بلا حوالةٍ مسجّلة تقابله' : '';
+    final from = fromMs;
+    if (count <= 0 || from == null) return (lead: tail.isEmpty ? '' : 'لا حوالة مسجّلة تقابله', when: '', tail: '');
+    if (count == 1 && items.isNotEmpty) {
+      final it = items.first;
+      return (lead: '${it.partial ? 'جزء من حوالة' : 'حوالة'} ${it.whoText}', when: twDay(it.atMs), tail: tail);
+    }
+    final a = twDay(from);
+    final b = toMs == null ? a : twDay(toMs!);
+    return (lead: twCountText(count), when: a == b ? a : 'من $a إلى $b', tail: tail);
+  }
+
+  /// سطرٌ تحت السحب: «حوالة قصي صادق · 27/11» · «جزء من حوالة …» · «3 حوالات · من 25/11 إلى 28/11» · «لا حوالة مسجّلة تقابله».
+  /// '' لسحبٍ لا شيء عنه.
+  String get summary {
+    final p = parts;
+    return [p.lead, p.when, p.tail].where((x) => x.isNotEmpty).join(' · ');
+  }
+}
+
+/// نوع العمليّة التي جاءت بالحوالة.
+String twCoverOpLabel(String? op) => switch (op) {
+      'activate' => 'تفعيل',
+      'pay' => 'تسديد دين',
+      'credit' => 'إضافة رصيد',
+      'income' => 'دفعة',
+      'manager' => 'مدير فرعيّ',
+      'sale' => 'بيع مواد',
+      _ => 'حوالة',
+    };
+
+/// «حوالة» · «حوالتان» · «3 حوالات» · «11 حوالة».
+String twCountText(int n) {
+  if (n == 1) return 'حوالة';
+  if (n == 2) return 'حوالتان';
+  if (n >= 3 && n <= 10) return '$n حوالات';
+  return '$n حوالة';
+}
+
+DateTime _bag(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).add(const Duration(hours: 3));
+
+/// «27/11» بتوقيت بغداد.
+String twDay(int ms) {
+  final d = _bag(ms);
+  return '${d.day}/${d.month}';
+}
+
+/// «27/11 18:47» بتوقيت بغداد.
+String twDayTime(int ms) {
+  final d = _bag(ms);
+  return '${twDay(ms)} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 }
 
 /// مبلغ طريقةٍ واحدة (زين كاش / ماستر / «أخرى» باسمها) في [FinanceTwData].

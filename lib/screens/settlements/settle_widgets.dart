@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/payment_voids_api.dart';
 import '../../api/settlements_api.dart';
+import '../../api/transfer_pay_api.dart' show TwCover;
 import '../../core/util/ar_date.dart';
 import '../../core/util/bidi.dart';
 import '../../core/util/format.dart';
@@ -16,6 +17,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/payment_void_bits.dart';
 import '../reports/v2/report_kit.dart';
+import 'tw_cover_line.dart';
 import '../../services/employee_visibility.dart';
 
 /// مبلغٌ بإشارته: `formatIQD` يُسقطها عمداً، والصندوق قد يكون سالباً.
@@ -183,8 +185,12 @@ class MovementTile extends StatelessWidget {
     this.voidAction = PaymentVoidAction.none,
     this.onVoid,
     this.grouped = false,
+    this.cover,
   });
   final BoxMovement m;
+
+  /// «لمن السحب» (٢٩ نوفمبر): لسطر «سحب من الحوالات» — الحوالات التي غطّاها ([TwCoverLine]) — أو null.
+  final TwCover? cover;
 
   /// تحت رأس يومها في بطاقة «حركات الفترة» الموحّدة (٢٢ نوفمبر): سطرٌ بشكل التقارير الموحّدة — مربّع أيقونةٍ ٣٦، والوقت «7:34
   /// مساءً» تحت المبلغ بدل التاريخ في التفاصيل (اليوم في رأسه)، بلا حدٍّ ولا حاشيةٍ جانبيّة. سند التسوية يبقى كما كان.
@@ -317,90 +323,15 @@ class MovementTile extends StatelessWidget {
       final amountStyle = voidedDone
           ? AppType.bodyStrong(color: AppColors.textLow).copyWith(decoration: TextDecoration.lineThrough, decorationColor: AppColors.textLow)
           : AppType.bodyStrong(color: tone.fill);
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: Sp.sm),
-        child: Row(
-          children: [
-            RpIconBox(icon: icon, tone: m.isIn ? RpTone.money : RpTone.loss, size: 36),
-            const SizedBox(width: Sp.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppType.bodyBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
-                  Row(
-                    children: [
-                      if (v != null) ...[
-                        PaymentVoidBadge(item: v),
-                        const SizedBox(width: Sp.x6),
-                      ],
-                      Expanded(child: details),
-                    ],
-                  ),
-                  if (m.backdated && written.isNotEmpty) ...[
-                    const SizedBox(height: Sp.xs),
-                    ToneChip(
-                      label: 'settle.backdated'.tr(namedArgs: {
-                        'date': written.length >= 10 ? written.substring(0, 10) : written,
-                      }),
-                      tone: AppTone.warning,
-                      dense: true,
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: Sp.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('${m.isIn ? '+' : '−'}${formatIQD(m.amount)}', textDirection: TextDirection.ltr, style: amountStyle, maxLines: 1),
-                // «7:34 مساءً» بسطرٍ RTL (الرقم ثمّ الكلمة)
-                if (at != null) Text(clock12Ar(at), style: AppType.micro(color: AppColors.textLow), maxLines: 1),
-              ],
-            ),
-            if (action != PaymentVoidAction.none) ...[
-              const SizedBox(width: Sp.xxs),
-              PaymentVoidRowButton(
-                action: action,
-                resume: v != null,
-                onOpen: onVoid ?? () {},
-              ),
-            ],
-          ],
-        ),
-      );
-    }
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.divider, width: 0.5)),
-      ),
-      child: Row(
+      Widget row(Widget? coverToggle) => Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: tone.softBg,
-              borderRadius: BorderRadius.circular(R.sm),
-            ),
-            child: Icon(icon, size: 16, color: tone.fill),
-          ),
+          RpIconBox(icon: icon, tone: m.isIn ? RpTone.money : RpTone.loss, size: 36),
           const SizedBox(width: Sp.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: AppType.bodyStrong(color: AppColors.textHi),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: Sp.xxs),
-                // شارة الإلغاء أوّل سطر التفاصيل — لا سطر جديد ولا كرت يكبر، والاسم فوقها يبقى كاملاً بأضيق هاتف
-                // (التفاصيل هي التي تُختصر).
+                Text(title, style: AppType.bodyBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
                 Row(
                   children: [
                     if (v != null) ...[
@@ -410,6 +341,7 @@ class MovementTile extends StatelessWidget {
                     Expanded(child: details),
                   ],
                 ),
+                if (coverToggle != null) coverToggle,
                 if (m.backdated && written.isNotEmpty) ...[
                   const SizedBox(height: Sp.xs),
                   ToneChip(
@@ -424,16 +356,13 @@ class MovementTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Sp.sm),
-          Text(
-            '${m.isIn ? '+' : '−'}${formatIQD(m.amount)}',
-            textDirection: TextDirection.ltr,
-            // الملغى: مبلغه مشطوبٌ خافت — لم يعد في الصندوق (سطر إلغائه يُخرجه)
-            style: voidedDone
-                ? AppType.bodyBold(color: AppColors.textLow).copyWith(
-                    decoration: TextDecoration.lineThrough,
-                    decorationColor: AppColors.textLow,
-                  )
-                : AppType.bodyBold(color: tone.fill),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text('${m.isIn ? '+' : '−'}${formatIQD(m.amount)}', textDirection: TextDirection.ltr, style: amountStyle, maxLines: 1),
+              // «7:34 مساءً» بسطرٍ RTL (الرقم ثمّ الكلمة)
+              if (at != null) Text(clock12Ar(at), style: AppType.micro(color: AppColors.textLow), maxLines: 1),
+            ],
           ),
           if (action != PaymentVoidAction.none) ...[
             const SizedBox(width: Sp.xxs),
@@ -444,7 +373,90 @@ class MovementTile extends StatelessWidget {
             ),
           ],
         ],
+      );
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Sp.sm),
+        // «لمن السحب»: السطر بعمود النصّ، والقائمة تحت الصفّ كلّه بعرضه
+        child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row),
+      );
+    }
+    Widget row(Widget? coverToggle) => Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: tone.softBg,
+            borderRadius: BorderRadius.circular(R.sm),
+          ),
+          child: Icon(icon, size: 16, color: tone.fill),
+        ),
+        const SizedBox(width: Sp.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppType.bodyStrong(color: AppColors.textHi),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: Sp.xxs),
+              // شارة الإلغاء أوّل سطر التفاصيل — لا سطر جديد ولا كرت يكبر، والاسم فوقها يبقى كاملاً بأضيق هاتف
+              // (التفاصيل هي التي تُختصر).
+              Row(
+                children: [
+                  if (v != null) ...[
+                    PaymentVoidBadge(item: v),
+                    const SizedBox(width: Sp.x6),
+                  ],
+                  Expanded(child: details),
+                ],
+              ),
+              if (coverToggle != null) coverToggle,
+              if (m.backdated && written.isNotEmpty) ...[
+                const SizedBox(height: Sp.xs),
+                ToneChip(
+                  label: 'settle.backdated'.tr(namedArgs: {
+                    'date': written.length >= 10 ? written.substring(0, 10) : written,
+                  }),
+                  tone: AppTone.warning,
+                  dense: true,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: Sp.sm),
+        Text(
+          '${m.isIn ? '+' : '−'}${formatIQD(m.amount)}',
+          textDirection: TextDirection.ltr,
+          // الملغى: مبلغه مشطوبٌ خافت — لم يعد في الصندوق (سطر إلغائه يُخرجه)
+          style: voidedDone
+              ? AppType.bodyBold(color: AppColors.textLow).copyWith(
+                  decoration: TextDecoration.lineThrough,
+                  decorationColor: AppColors.textLow,
+                )
+              : AppType.bodyBold(color: tone.fill),
+        ),
+        if (action != PaymentVoidAction.none) ...[
+          const SizedBox(width: Sp.xxs),
+          PaymentVoidRowButton(
+            action: action,
+            resume: v != null,
+            onOpen: onVoid ?? () {},
+          ),
+        ],
+      ],
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: AppColors.divider, width: 0.5)),
       ),
+      // «لمن السحب»: السطر بعمود النصّ، والقائمة تحت الصفّ كلّه بعرضه
+      child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row),
     );
   }
 }
