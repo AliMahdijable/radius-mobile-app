@@ -164,6 +164,16 @@ void main() {
     });
   });
 
+  testWidgets('ما زاد عن حدّ السطور: «و3 حوالات غيرها» · «وحوالتان غيرها» · «وحوالة غيرها» · «و11 حوالة غيرها» — لا «و3 حوالة»', (t) async {
+    for (final (more, want) in const [(3, 'و3 حوالات غيرها'), (2, 'وحوالتان غيرها'), (1, 'وحوالة غيرها'), (11, 'و11 حوالة غيرها')]) {
+      await pumpSim(t, const SimVariant(390, dark: false),
+          home: (_) => Scaffold(body: ListView(children: [TwCoverList(cover: _c({..._cover7, 'count': 3 + more, 'more': more}))])));
+      final txt = (t.renderObject(find.byKey(const ValueKey('tw-cover-more'))) as RenderParagraph).text.toPlainText();
+      expect(txt, want);
+    }
+    expect(t.takeException(), isNull);
+  });
+
   group('أيّ السحوبات تُطلب', () {
     test('سحوبات الحركات وحدها (7,8 — لا سطر الإلغاء ولا التفعيل)، ولا شيء لشركةٍ موجَّهة أو بلا سحوبات', () async {
       final got = await loadTwCovers(_moves, openCompany: true);

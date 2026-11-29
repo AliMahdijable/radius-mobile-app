@@ -86,7 +86,8 @@ class TwCoverList extends StatelessWidget {
         if (c.more > 0)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Sp.x6),
-            child: Text('و${formatIQD(c.more)} حوالة غيرها', style: AppType.micro(color: AppColors.textMid)),
+            // «و3 حوالات غيرها» · «وحوالتان غيرها» · «و11 حوالة غيرها» — العدد بصيغته (لا «و3 حوالة»)
+            child: Text('و${twCountText(c.more)} غيرها', key: const ValueKey('tw-cover-more'), style: AppType.micro(color: AppColors.textMid)),
           ),
       ]),
     );
