@@ -39,7 +39,7 @@ class FirstDiscountField extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     if (!status.enabled) return const SizedBox.shrink();
     final locked = !status.allowed;
-    final cur = 'د.ع';
+    const cur = 'د.ع';
     return Container(
       key: const ValueKey('first-discount'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),

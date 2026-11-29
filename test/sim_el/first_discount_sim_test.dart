@@ -36,7 +36,7 @@ void main() {
     final line = find.byKey(const ValueKey('first-discount-line'));
     return t
         .widgetList<Text>(find.descendant(of: line, matching: find.byType(Text)))
-        .map((w) => (w.textSpan?.toPlainText() ?? w.data ?? '').replaceAll(RegExp(r'[⁦-⁩‎‏]'), ''))
+        .map((w) => (w.textSpan?.toPlainText() ?? w.data ?? '').replaceAll(RegExp(r'[\u2066-\u2069\u200E\u200F]'), ''))
         .join(' | ');
   }
 

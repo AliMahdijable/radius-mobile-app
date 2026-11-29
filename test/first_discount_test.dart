@@ -61,9 +61,9 @@ void main() {
     });
 
     test('FirstDiscountStatus.fromJson: الصريح وحده مفتوح؛ وغيره مطفأ', () {
-      final on = FirstDiscountStatus.fromJson({'success': true, 'enabled': true, 'allowed': true, 'max': 10000000});
+      final on = FirstDiscountStatus.fromJson(const {'success': true, 'enabled': true, 'allowed': true, 'max': 10000000});
       expect([on.enabled, on.allowed, on.max, on.lockedReason], [true, true, 10000000, null]);
-      final locked = FirstDiscountStatus.fromJson({'success': true, 'enabled': true, 'allowed': false, 'locked_reason': 'يحتاج صلاحيّة'});
+      final locked = FirstDiscountStatus.fromJson(const {'success': true, 'enabled': true, 'allowed': false, 'locked_reason': 'يحتاج صلاحيّة'});
       expect([locked.enabled, locked.allowed, locked.lockedReason], [true, false, 'يحتاج صلاحيّة']);
       for (final raw in <Object?>[
         null,
@@ -75,7 +75,7 @@ void main() {
       ]) {
         expect(FirstDiscountStatus.fromJson(raw).enabled, isFalse, reason: '$raw');
       }
-      expect(FirstDiscountStatus.fromJson({'success': true, 'enabled': true, 'max': -1}).max, kFirstDiscountMax);
+      expect(FirstDiscountStatus.fromJson(const {'success': true, 'enabled': true, 'max': -1}).max, kFirstDiscountMax);
     });
 
     test('firstDiscountSaveWarning: saved:false وحده', () {
