@@ -115,7 +115,7 @@ class FakeSession implements SectorFlowSession {
   @override
   Duration get cadence => const Duration(seconds: 3);
   @override
-  String get kickReturnHint => 'يرجع يربط وحده خلال ثوانٍ';
+  String get kickReturnHint => 'يعيد الاتّصال تلقائيّاً خلال ثوانٍ';
   @override
   Future<List<FlowRead>> read() async {
     final step = script[reads < script.length ? reads : script.length - 1];
@@ -226,7 +226,7 @@ void main() {
     ]);
     List<String> order(FlowSort s) => [for (final p in snap.sorted(s)) p.mac.substring(15)];
 
-    test('الأكثر سحباً · الأضعف إشارة (كيف يستقبلنا أوّلاً) · الأقل CCQ · الأبطأ استجابة — والمجهول آخراً', () {
+    test('الأعلى استخداماً · الأضعف إشارة (TX أوّلاً) · الأقل CCQ · الأبطأ استجابة — والمجهول آخراً', () {
       expect(order(FlowSort.traffic), ['02', '03', '01', '04']);
       expect(order(FlowSort.signal), ['03', '02', '01', '04'], reason: '-82 (tx) ثمّ -70 (rx وحده) ثمّ -50');
       expect(order(FlowSort.ccq), ['02', '01', '03', '04']);

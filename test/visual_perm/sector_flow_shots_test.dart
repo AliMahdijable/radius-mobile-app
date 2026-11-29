@@ -122,7 +122,7 @@ void main() {
   const narrowSheet = VisualDevice('_320x120', Size(320, 760), 3);
 
   void shotCase(String name, Future<void> Function(WidgetTester t, VisualServer server, DateTime Function() clock, void Function(int) advance) body,
-      {double? textScale, String hint = 'يرجع يربط وحده خلال ثوانٍ'}) {
+      {double? textScale, String hint = 'يعيد الاتّصال تلقائيّاً خلال ثوانٍ'}) {
     testWidgets(name, (t) async {
       debugDisableShadows = false;
       var now = DateTime(2026, 11, 29, 5);
@@ -199,7 +199,7 @@ void main() {
     await shoot(t, s1bSasOwner, 'sector_flow_peer_sheet', phone, server);
   });
 
-  shotCase('flow_kick_confirm', hint: 'يرجع يربط وحده بعد دقيقة إلى دقيقتين', (t, server, clock, advance) async {
+  shotCase('flow_kick_confirm', hint: 'يعيد الاتّصال تلقائيّاً بعد دقيقة إلى دقيقتين', (t, server, clock, advance) async {
     await openFlow(t, phone, advance);
     await t.ensureVisible(find.byKey(const ValueKey('flow-peer-AA:BB:CC:00:00:03')));
     await frames(t, 3);

@@ -24,8 +24,9 @@ import '../widgets/_grade.dart';
 /// «وضع التوزيع» — السكتر كنقطة توزيع (٢٩ نوفمبر، المالك: «وضع ثاني غير الوضع الافتراضي يشوف منه الوكيل السكتر كنقطة توزيع
 /// والمتصلين كيف يمر الترفك عدهم ومعدل الاستجابه والاشاره وال ccq»).
 ///
-/// أعلاه: ما ينزل للمشتركين وما يصعد منهم الآن ومعدّلات إشارتهم. تحته كلّ متّصل بسطر: ترافيكه وحصّته من السكتر وإشارته
-/// (كيف يستقبلنا أوّلاً) وCCQ واستجابته. النقر يفتح تفاصيله: فتح المشترك، والفصل من السكتر.
+/// أعلاه: تحميل المشتركين ورفعهم الآن ومعدّلات إشارتهم. تحته كلّ متّصل بسطر: تحميله ورفعه ونسبة استخدامه وإشارته
+/// (TX أوّلاً: كيف يستقبل المشتركُ السكتر) وCCQ واستجابته. التسميات بمصطلحات الشبكات (المالك ٢٩ نوفمبر: «التحميل الرفع افضل
+/// استخدم كلمات شبكات»). النقر يفتح تفاصيله: فتح المشترك، والفصل من السكتر.
 ///
 /// جلسةٌ واحدة معمَّرة على السكتر ([SectorFlowController]) — واللوحة الافتراضيّة لا تُعرض معه فلا جلستان على الجهاز.
 class SectorFlowView extends StatefulWidget {
@@ -243,7 +244,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
               Text('نقطة التوزيع', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
               Text(
-                '${s.count} متّصل${_c.via == null ? '' : ' · عبر ${_c.via}'}',
+                'المتّصلون: ${s.count}${_c.via == null ? '' : ' · عبر ${_c.via}'}',
                 key: const ValueKey('flow-count'),
                 style: AppType.muted(color: AppColors.textMid),
                 maxLines: 1,
@@ -255,12 +256,12 @@ class _SectorFlowViewState extends State<SectorFlowView> {
         const SizedBox(height: Sp.md),
         Row(children: [
           Expanded(
-            child: _totalTile('ينزل للمشتركين', FlowText.rate(s.totalDownBps, pending: pending), LucideIcons.arrowDown, AppTone.success,
+            child: _totalTile('التحميل', FlowText.rate(s.totalDownBps, pending: pending), LucideIcons.arrowDown, AppTone.success,
                 const ValueKey('flow-total-down')),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
-            child: _totalTile('يصعد منهم', FlowText.rate(s.totalUpBps, pending: pending), LucideIcons.arrowUp, AppTone.info,
+            child: _totalTile('الرفع', FlowText.rate(s.totalUpBps, pending: pending), LucideIcons.arrowUp, AppTone.info,
                 const ValueKey('flow-total-up')),
           ),
         ]),
@@ -268,7 +269,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
           const SizedBox(height: Sp.md),
           Wrap(spacing: Sp.x6, runSpacing: Sp.x6, children: [
             if (s.avgSignal != null) _Pill('معدّل الإشارة', '${s.avgSignal} dBm', Grade.signal(s.avgSignal)),
-            if (s.worstSignal != null && s.count > 1) _Pill('الأضعف', '${s.worstSignal} dBm', Grade.signal(s.worstSignal)),
+            if (s.worstSignal != null && s.count > 1) _Pill('أضعف إشارة', '${s.worstSignal} dBm', Grade.signal(s.worstSignal)),
             if (s.avgCcq != null) _Pill('CCQ', '${s.avgCcq}%', Grade.percentHigherBetter(s.avgCcq)),
             if (s.avgLatencyMs != null) _Pill('الاستجابة', FlowText.latency(s.avgLatencyMs), _latencyTone(s.avgLatencyMs, false)),
           ]),
@@ -376,7 +377,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
             Text('الاسم مطابقةٌ تقريبيّة بالماك — تأكّد من الماك قبل الفصل.', style: AppType.muted(color: AppTone.warning.onSoft)),
           ],
           const SizedBox(height: Sp.sm),
-          Text('الفصل لا يمنع المشترك من الرجوع.', style: AppType.muted(color: AppColors.textMid)),
+          Text('الفصل لا يمنع المشترك من إعادة الاتّصال.', style: AppType.muted(color: AppColors.textMid)),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
@@ -511,7 +512,7 @@ class _PeerRow extends StatelessWidget {
                     ]),
                     const SizedBox(height: Sp.x6),
                     Wrap(spacing: Sp.x6, runSpacing: Sp.xs, children: [
-                      if (sig != null) _Pill('الإشارة', rxOnly == null ? '$sig dBm' : '$sig dBm · rx $rxOnly', Grade.signal(sig)),
+                      if (sig != null) _Pill('الإشارة', rxOnly == null ? '$sig dBm' : '$sig dBm · RX $rxOnly', Grade.signal(sig)),
                       if ((p.read.ccq ?? 0) > 0) _Pill('CCQ', '${p.read.ccq}%', Grade.percentHigherBetter(p.read.ccq)),
                       if (p.latencyMs != null || p.latencyLost)
                         _Pill('الاستجابة', FlowText.latency(p.latencyMs, lost: p.latencyLost), _latencyTone(p.latencyMs, p.latencyLost)),
@@ -542,7 +543,7 @@ class _KickBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.pill), border: Border.all(color: tone.softBorder)),
       child: Text(
-        back == null ? 'فُصل — ينتظر رجوعه' : (back <= 1 ? 'رجع فوراً' : 'رجع بعد $back ث'),
+        back == null ? 'فُصل — بانتظار إعادة الاتّصال' : (back <= 1 ? 'أعاد الاتّصال فوراً' : 'أعاد الاتّصال بعد $back ث'),
         style: AppType.microBold(color: tone.onSoft),
       ),
     );
@@ -607,18 +608,18 @@ class _PeerSheet extends StatelessWidget {
         : ((r.name ?? '').trim().isNotEmpty && r.name!.trim() != p.title ? r.name!.trim() : '');
     final rows = <(String, String, bool)>[
       ('الماك', p.mac, true),
-      ('ينزل له الآن', FlowText.rate(p.downBps, pending: pending), true),
-      ('يصعد منه', FlowText.rate(p.upBps, pending: pending), true),
-      if (p.share != null) ('حصّته من السكتر', FlowText.percent(p.share), true),
-      if ((r.txSignal ?? 0) != 0) ('إشارته (كيف يستقبلنا)', '${r.txSignal} dBm', true),
-      if ((r.signal ?? 0) != 0) ('إشارته عندنا (rx)', '${r.signal} dBm', true),
+      ('التحميل', FlowText.rate(p.downBps, pending: pending), true),
+      ('الرفع', FlowText.rate(p.upBps, pending: pending), true),
+      if (p.share != null) ('نسبة الاستخدام', FlowText.percent(p.share), true),
+      if ((r.txSignal ?? 0) != 0) ('إشارة الإرسال (TX)', '${r.txSignal} dBm', true),
+      if ((r.signal ?? 0) != 0) ('إشارة الاستقبال (RX)', '${r.signal} dBm', true),
       if ((r.ccq ?? 0) > 0) ('CCQ', '${r.ccq}%', true),
       if (p.latencyMs != null || p.latencyLost) ('الاستجابة', FlowText.latency(p.latencyMs, lost: p.latencyLost), !p.latencyLost),
       if (r.txRateMbps != null || r.rxRateMbps != null) ('سرعة الربط', '↓ ${r.txRateMbps ?? '—'} · ↑ ${r.rxRateMbps ?? '—'} Mbps', true),
-      if (r.airtimePct != null) ('حصّته من الهواء', '${r.airtimePct}%', true),
+      if (r.airtimePct != null) ('زمن البثّ (Airtime)', '${r.airtimePct}%', true),
       if (r.uptimeSec != null) ('متّصل منذ', FlowText.uptime(r.uptimeSec), false),
       if (r.distanceM != null) ('المسافة', r.distanceM! >= 1000 ? '${(r.distanceM! / 1000).toStringAsFixed(1)} km' : '${r.distanceM} m', true),
-      if (r.ip != null) ('العنوان', r.ip!, true),
+      if (r.ip != null) ('عنوان IP', r.ip!, true),
     ];
     return DesignSheet(
       header: SheetHeaderBar(

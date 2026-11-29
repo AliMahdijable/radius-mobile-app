@@ -114,7 +114,7 @@ class MikrotikFlowSession implements SectorFlowSession {
   bool get canPing => _ch.via != 'SSH';
 
   @override
-  String get kickReturnHint => 'يرجع يربط وحده خلال ثوانٍ';
+  String get kickReturnHint => 'يعيد الاتّصال تلقائيّاً خلال ثوانٍ';
 
   static bool _absent(Object e) {
     final m = e.toString().toLowerCase();
@@ -345,7 +345,7 @@ class UbntFlowSession implements SectorFlowSession {
   bool get canPing => false;
 
   @override
-  String get kickReturnHint => 'يرجع يربط وحده بعد دقيقة إلى دقيقتين';
+  String get kickReturnHint => 'يعيد الاتّصال تلقائيّاً بعد دقيقة إلى دقيقتين';
 
   @override
   Future<List<FlowRead>> read() async {

@@ -142,7 +142,7 @@ class FlowPeer {
 }
 
 enum FlowSort {
-  traffic('الأكثر سحباً'),
+  traffic('الأعلى استخداماً'),
   signal('الأضعف إشارة'),
   ccq('الأقل CCQ'),
   latency('الأبطأ استجابة');

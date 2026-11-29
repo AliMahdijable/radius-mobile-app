@@ -28,7 +28,7 @@ import 'package:rad_mysvcs/theme/typography.dart';
 import 'visual_perm/visual_perm_harness.dart';
 
 class _Sess implements SectorFlowSession {
-  _Sess(this.frames, {this.hint = 'يرجع يربط وحده خلال ثوانٍ'});
+  _Sess(this.frames, {this.hint = 'يعيد الاتّصال تلقائيّاً خلال ثوانٍ'});
   final List<List<FlowRead>> frames;
   int reads = 0;
   final kicked = <String>[];
@@ -186,7 +186,7 @@ void main() {
 
   testWidgets('الملخّص والأسطر: الترافيك «…» قبل العيّنة الثانية ثمّ أرقامه وحصصه، والاسم العربيّ للمشترك', (t) async {
     await pumpView(t);
-    expect(textOf(t, const ValueKey('flow-count')), '4 متّصل · عبر API');
+    expect(textOf(t, const ValueKey('flow-count')), 'المتّصلون: 4 · عبر API');
     expect(textOf(t, const ValueKey('flow-total-down')), '…', reason: 'لا صفر كاذب قبل أوّل معدّل');
     expect(find.text('علي حسن عبد الكريم الموسوي'), findsOneWidget);
     expect(find.text('cpe-kareem'), findsOneWidget);
@@ -199,7 +199,7 @@ void main() {
     expect(find.text('90%'), findsOneWidget);
     expect(find.text('10%'), findsOneWidget);
     // الإشارة كما يستقبلنا أوّلاً، وما نستقبله بعدها
-    expect(find.text('-49 dBm · rx -63'), findsOneWidget);
+    expect(find.text('-49 dBm · RX -63'), findsOneWidget);
     expect(find.text('-62 dBm'), findsOneWidget, reason: 'بلا tx ⇒ rx وحده');
     expect(find.text('140 ms'), findsWidgets);
     expect(find.text('41%'), findsOneWidget);
@@ -207,7 +207,7 @@ void main() {
     expect(sess.closed, isTrue, reason: 'الجلسة تُغلق عند الخروج');
   });
 
-  testWidgets('الترتيب: الأكثر سحباً افتراضاً، ثمّ الأضعف إشارة والأقل CCQ والأبطأ استجابة', (t) async {
+  testWidgets('الترتيب: الأعلى استخداماً افتراضاً، ثمّ الأضعف إشارة والأقل CCQ والأبطأ استجابة', (t) async {
     await pumpView(t);
     await beat(t);
     expect(rowOrder(t), ['01', '02', '03', '04']);
@@ -224,38 +224,38 @@ void main() {
     await finish(t);
   });
 
-  testWidgets('ورقة المتّصل: أرقامه، «افتح المشترك» للمطابق، والفصل بتأكيدٍ ثمّ شارة «ينتظر رجوعه» ثمّ «رجع بعد…»', (t) async {
+  testWidgets('ورقة المتّصل: أرقامه، «افتح المشترك» للمطابق، والفصل بتأكيدٍ ثمّ شارة «بانتظار إعادة الاتّصال» ثمّ «أعاد الاتّصال بعد…»', (t) async {
     sess = _Sess([
       ..._frames(),
       // بعد الفصل: يغيب، ثمّ يرجع بمدّة اتّصالٍ جديدة
       [_frames()[1][1], _frames()[1][2], _frames()[1][3]],
       [_r(1, tx: 10, rx: 10, up: 2, sig: -63, txSig: -49), _frames()[1][1], _frames()[1][2], _frames()[1][3]],
-    ], hint: 'يرجع يربط وحده بعد دقيقة إلى دقيقتين');
+    ], hint: 'يعيد الاتّصال تلقائيّاً بعد دقيقة إلى دقيقتين');
     await pumpView(t);
     await beat(t);
     await t.tap(find.byKey(const ValueKey('flow-peer-AA:BB:CC:00:00:01')));
     await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
     expect(find.text('ali.hassan@net'), findsOneWidget);
-    expect(find.text('حصّته من السكتر'), findsOneWidget);
-    expect(find.text('إشارته (كيف يستقبلنا)'), findsOneWidget);
+    expect(find.text('نسبة الاستخدام'), findsOneWidget);
+    expect(find.text('إشارة الإرسال (TX)'), findsOneWidget);
     expect(find.byKey(const ValueKey('flow-open-subscriber')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('flow-kick')));
     await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
-    expect(find.textContaining('يرجع يربط وحده بعد دقيقة إلى دقيقتين'), findsOneWidget);
-    expect(find.text('الفصل لا يمنع المشترك من الرجوع.'), findsOneWidget);
+    expect(find.textContaining('يعيد الاتّصال تلقائيّاً بعد دقيقة إلى دقيقتين'), findsOneWidget);
+    expect(find.text('الفصل لا يمنع المشترك من إعادة الاتّصال.'), findsOneWidget);
     expect(sess.kicked, isEmpty, reason: 'لا أمر قبل التأكيد');
     await t.tap(find.byKey(const ValueKey('flow-kick-confirm')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     expect(sess.kicked, ['AA:BB:CC:00:00:01']);
     expect(find.textContaining('أُرسل أمر الفصل'), findsOneWidget);
-    expect(find.text('فُصل — ينتظر رجوعه'), findsWidgets);
+    expect(find.text('فُصل — بانتظار إعادة الاتّصال'), findsWidgets);
     // النبضة التالية: غاب عن السكتر — الورقة تقولها والزرّ يتعطّل
     await beat(t);
     expect(find.byKey(const ValueKey('flow-sheet-gone')), findsOneWidget);
     expect(t.widget<OutlinedButton>(find.byKey(const ValueKey('flow-kick'))).onPressed, isNull);
     await beat(t, 97);
-    expect(find.text('رجع بعد 98 ث'), findsWidgets);
+    expect(find.text('أعاد الاتّصال بعد 98 ث'), findsWidgets);
     await finish(t);
   });
 
@@ -306,7 +306,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.byKey(const ValueKey('flow-empty')), findsOneWidget);
-    expect(textOf(t, const ValueKey('flow-count')), '0 متّصل · عبر API');
+    expect(textOf(t, const ValueKey('flow-count')), 'المتّصلون: 0 · عبر API');
     await finish(t);
   });
 
