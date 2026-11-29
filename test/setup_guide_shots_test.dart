@@ -1,9 +1,14 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/api_client.dart';
+import 'package:rad_mysvcs/api/setup_guide_api.dart';
 import 'package:rad_mysvcs/screens/dashboard/dashboard_screen.dart';
 import 'package:rad_mysvcs/screens/settings_screen.dart';
 import 'package:rad_mysvcs/screens/setup/section_help.dart';
@@ -30,6 +35,40 @@ const _mid = SetupGuideData([
 
 final _fresh = SetupGuideData([for (final id in SetupStepId.values) SetupStep(id, SetupStepState.todo)]);
 
+/// خادم الرئيسيّة الوهميّ + «جهّز حسابك» بحال النموذج (والإخفاء/الإظهار يُحفظان فيه).
+class _GuideStub implements HttpClientAdapter {
+  _GuideStub(this.inner, this.data);
+  final HttpClientAdapter inner;
+  final SetupGuideData? data;
+  bool hidden = false;
+
+  Map<String, Object?> _reply() => {
+        'success': true,
+        'data': data == null
+            ? {'enabled': false}
+            : {
+                'enabled': true,
+                'hidden': hidden,
+                'steps': [
+                  for (final s in data!.steps)
+                    {'id': s.id.name, 'done': s.state == SetupStepState.done, 'skipped': s.state == SetupStepState.skipped, 'detail': s.detail},
+                ],
+              },
+      };
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (o.path == SetupGuideApi.path) {
+      if (o.method.toUpperCase() == 'PUT' && o.data is Map && (o.data as Map).containsKey('hidden')) hidden = (o.data as Map)['hidden'] == true;
+      return ResponseBody.fromString(jsonEncode(_reply()), 200, headers: {Headers.contentTypeHeader: [Headers.jsonContentType]});
+    }
+    return inner.fetch(o, requestStream, cancelFuture);
+  }
+
+  @override
+  void close({bool force = false}) => inner.close(force: force);
+}
+
 Future<void> _shot(WidgetTester t, String name, VisualDevice d) async {
   final boundary = t.renderObject<RenderRepaintBoundary>(find.byKey(visualRootKey));
   final png = await t.runAsync(() async {
@@ -54,11 +93,13 @@ Future<void> _tall(WidgetTester t, VisualDevice d, double h) async {
 void main() {
   setUpAll(visualSetUpAll);
 
-  Future<void> up({SetupGuideData? data, bool help = true}) async {
-    await visualSetUp(s1bSasOwner);
+  Future<void> up({SetupGuideData? data, bool help = true, bool hidden = false}) async {
+    final vs = await visualSetUp(s1bSasOwner);
     SetupGuideState.reset();
     SectionHelpState.reset();
+    ApiClient.dio.httpClientAdapter = _GuideStub(vs, data)..hidden = hidden;
     SetupGuideState.data.value = data;
+    SetupGuideState.hidden.value = hidden;
     SectionHelpState.enabled.value = help;
   }
 
@@ -113,8 +154,7 @@ void main() {
   });
 
   testWidgets('جهّز حسابك: من الإعدادات (أخفاه) ⇒ «جهّز حسابك وشرح الأقسام»', (t) async {
-    await up(data: _mid);
-    SetupGuideState.hidden.value = true;
+    await up(data: _mid, hidden: true);
     await pumpVisual(t, _wide, home: (_) => const SettingsScreen());
     await settle(t, seconds: 3);
     expect(k('settings-help-center'), findsOneWidget);

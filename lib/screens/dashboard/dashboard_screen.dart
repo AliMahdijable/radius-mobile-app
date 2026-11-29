@@ -222,6 +222,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (mounted) setState(() {});
   }
 
+  /// «جهّز حسابك» (٢٩ نوفمبر — server/setupGuide.js): خطوات الإعداد لمدير الصفحة، بعد الأقسام (لا تسبق المشتركين). الموظّف
+  /// و«كل الشركات» ⇒ لا كارت. ما ينطبق من الخطوات = أقسام الشركة الظاهرة ([setupStepAppliesNow]).
+  void _loadSetupGuide({bool fresh = false}) {
+    if (Perms.isEmployee || MergedMode.active.value) {
+      SetupGuideState.clear();
+      return;
+    }
+    SetupGuideState.applies = setupStepAppliesNow();
+    unawaited(SetupGuideState.load(fresh: fresh));
+  }
+
   /// ⚠️ لا `_refreshLive` هنا: `initState` يستدعيه بعدها مباشرةً،
   /// وإضافته كانت تُنتج جولتَي جلب لكلّ فتح (بلاغ 2026-09-01: أربع
   /// موجات نداءات متتالية في السجلّ).
@@ -284,6 +295,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       } else {
         _refreshLive(silent: false);
       }
+      _loadSetupGuide();
     });
     // Re-fetch dashboard KPIs whenever any subscriber operation
     // anywhere in the app succeeds (activate/extend/disconnect/bulk
@@ -306,6 +318,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (!mounted) return;
     if (widget.isActive?.value != true) return;
     _scheduleSilentRefresh();
+    // رجع للرئيسيّة (ربما من قسمٍ أكمل فيه خطوة) ⇒ حال «جهّز حسابك» الآن
+    _loadSetupGuide(fresh: true);
     // والودجات التي تجلب بنفسها — كارت الإيرادات — لا تسمع
     // `_scheduleSilentRefresh` لأنّها تملك حالتها.
     DashboardRefreshSignal.bump();
@@ -357,6 +371,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// دخول «كل الشركات» أو الخروج منه: الأرقام من جديد (لا يبقى رقم الوضع السابق تحت عنوان الجديد).
   void _onMergedChanged() {
     if (!mounted) return;
+    _loadSetupGuide();
     setState(() {
       _debtorsLive = null;
       _debtSplit = null;
@@ -1054,6 +1069,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           // `onRefresh` ينادي دوالّ اللوحة، ولا سبيل له إلى حالة ودجةٍ
           // ابنة تملك جلبها.
           DashboardRefreshSignal.bump();
+          _loadSetupGuide(fresh: true);
           await Future.wait([_loadIdentity(), _refreshLive(fresh: true)]);
         },
         child: CustomScrollView(

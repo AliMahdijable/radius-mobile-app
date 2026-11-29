@@ -476,8 +476,13 @@ class HelpCenterSheet extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SetupGuideSummary(),
-          const SizedBox(height: Sp.lg),
+          // «جهّز حسابك» حين يكون مفتوحاً لهذه الصفحة
+          ValueListenableBuilder<SetupGuideData?>(
+            valueListenable: SetupGuideState.data,
+            builder: (context, d, _) => d == null
+                ? const SizedBox.shrink()
+                : const Padding(padding: EdgeInsets.only(bottom: Sp.lg), child: SetupGuideSummary()),
+          ),
           Text('شرح الأقسام', style: AppType.labelBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.sm),
           for (final s in HelpSection.values) ...[

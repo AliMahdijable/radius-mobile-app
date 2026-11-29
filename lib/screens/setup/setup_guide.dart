@@ -1,11 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/setup_guide_api.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../app_modules.dart';
+import '../employees/employees_screen.dart';
+import '../expenses/expenses_screen.dart';
+import '../packages/packages_screen.dart';
+import '../portal_settings/portal_settings_screen.dart';
+import '../shell_nav.dart';
+import '../telegram/telegram_screen.dart';
+import '../whatsapp/whatsapp_schedules_screen.dart';
+import '../whatsapp/whatsapp_status_screen.dart';
+
+export '../../api/setup_guide_api.dart' show SetupGuideData, SetupStep, SetupStepId, SetupStepState;
 
 /// «جهّز حسابك» (٢٩ نوفمبر — المالك: «الوكلاء اغلبهم… مجاي يعرف الميزات الرئيسية… نسويلهم خطوات الاعدادات… يقودهم يكملون
 /// الاشياء الاساسية»، ثمّ «يكدر يختطى الخطوة… ميريد يربط واتساب نضيفله تلي كرام»).
@@ -14,36 +26,20 @@ import '../../theme/typography.dart';
 /// تتعلّم «تمّت» وحدها من حال الحساب (لا علامةٌ يضعها الوكيل)، وكلّ خطوةٍ تُتخطّى وترجع. قناة الرسائل: واتساب **أو** تلغرام —
 /// أيّهما يكفي. الكارت يختفي حين لا يبقى شيء (كلّها تمّت أو تُخطّيت) أو حين يخفيه الوكيل.
 ///
-/// ⚠️ نموذجٌ للموافقة: الحال من [SetupGuideState.data] (يملؤها الاختبار وحده الآن) — بلا بيانات لا يظهر شيء.
-enum SetupStepId { channel, autoMessages, prices, agentCode, devices, employees, expenses }
+/// الحال من الخادم ([SetupGuideApi]) يحمّلها الرئيسيّة لمدير الصفحة ([SetupGuideState.load]) — مطفأٌ للصفحة أو تعذّر ⇒ لا كارت.
+/// الخطوات التي لا ينطبق قسمها على الشركة (أقسامها بصلاحيّاتها — [setupStepApplies]) لا تُعرض ولا تُعدّ.
 
-enum SetupStepState { todo, done, skipped }
-
-@immutable
-class SetupStep {
-  const SetupStep(this.id, this.state, {this.detail});
-  final SetupStepId id;
-  final SetupStepState state;
-
-  /// سطر ما تمّ: «تلغرام مربوط» · «12 جهاز».
-  final String? detail;
-}
-
-@immutable
-class SetupGuideData {
-  const SetupGuideData(this.steps);
-  final List<SetupStep> steps;
-
-  int get total => steps.length;
-  int get done => steps.where((s) => s.state == SetupStepState.done).length;
-  int get skipped => steps.where((s) => s.state == SetupStepState.skipped).length;
-  int get left => total - done - skipped;
-  SetupStep? get next {
-    for (final s in steps) {
-      if (s.state == SetupStepState.todo) return s;
-    }
-    return null;
-  }
+/// هل قسم الخطوة ظاهرٌ لهذه الشركة؟ (كبطاقات «قوائم أخرى» نفسها: قسمٌ غير متاح لا خطوة له)
+bool Function(SetupStepId) setupStepAppliesNow() {
+  final mods = {for (final m in buildAppModules()) if (m.unavailable == null) m.id};
+  return (id) => switch (id) {
+        SetupStepId.channel || SetupStepId.autoMessages => mods.contains('comms'),
+        SetupStepId.prices => mods.contains('packages'),
+        SetupStepId.agentCode => mods.contains('portal'),
+        SetupStepId.devices => true,
+        SetupStepId.employees => mods.contains('employees'),
+        SetupStepId.expenses => mods.contains('expenses'),
+      };
 }
 
 /// حال «جهّز حسابك» للجلسة. null ⇒ لا كارت.
@@ -52,11 +48,86 @@ class SetupGuideState {
   static final data = ValueNotifier<SetupGuideData?>(null);
   static final hidden = ValueNotifier<bool>(false);
 
-  @visibleForTesting
-  static void reset() {
+  /// ما ينطبق من الخطوات (يضعه المحمِّل — الاختبارات تتركه null فتُعرض كلّها).
+  static bool Function(SetupStepId)? applies;
+
+  static void apply(SetupGuideReply? r) {
+    if (r == null || !r.enabled) {
+      data.value = null;
+      return;
+    }
+    final d = SetupGuideData(r.steps);
+    final a = applies;
+    data.value = a == null ? d : d.only(a);
+    hidden.value = r.hidden;
+  }
+
+  /// من الخادم. [fresh]: رجع من شاشة خطوة.
+  static Future<void> load({bool fresh = false}) async => apply(await SetupGuideApi.fetch(fresh: fresh));
+
+  static Future<bool> _put(Map<String, Object> body) async {
+    final r = await SetupGuideApi.update(body);
+    if (r != null) apply(r);
+    return r != null;
+  }
+
+  static Future<bool> skip(SetupStepId id) => _put({'skip': id.name});
+  static Future<bool> unskip(SetupStepId id) => _put({'unskip': id.name});
+
+  /// الإخفاء يظهر أثره فوراً، ويرجع كما كان إن تعذّر الحفظ.
+  static Future<bool> setHidden(bool v) async {
+    final was = hidden.value;
+    hidden.value = v;
+    final ok = await _put({'hidden': v});
+    if (!ok) hidden.value = was;
+    return ok;
+  }
+
+  /// تبديل الصفحة/الخروج: لا كارت صفحةٍ سابقة ولو لحظة.
+  static void clear() {
     data.value = null;
     hidden.value = false;
   }
+
+  @visibleForTesting
+  static void reset() {
+    clear();
+    applies = null;
+  }
+}
+
+/// زرّ الخطوة: يفتح شاشتها، وحين يرجع منها تُقرأ الحال من جديد (تمّت؟). الأجهزة تبويبٌ لا شاشة.
+Future<void> openSetupStep(BuildContext context, SetupStepId id, {bool telegram = false}) async {
+  final nav = Navigator.of(context);
+  final Widget page;
+  switch (id) {
+    case SetupStepId.channel:
+      page = telegram ? const TelegramScreen() : const WhatsAppStatusScreen();
+    case SetupStepId.autoMessages:
+      page = const WhatsAppSchedulesScreen();
+    case SetupStepId.prices:
+      page = const PackagesScreen();
+    case SetupStepId.agentCode:
+      page = PortalSettingsScreen.mergedPage();
+    case SetupStepId.devices:
+      // تبويب الأجهزة: الورقة (إن فُتحت) تُغلق أوّلاً
+      nav.popUntil((r) => r.isFirst);
+      ShellNav.openTab(ShellNav.tabDevices);
+      return;
+    case SetupStepId.employees:
+      page = const EmployeesScreen();
+    case SetupStepId.expenses:
+      page = ExpensesScreen.mergedPage();
+  }
+  await nav.push(MaterialPageRoute<void>(builder: (_) => page));
+  await SetupGuideState.load(fresh: true);
+}
+
+/// تخطّي/رجوع خطوة — وإن تعذّر الحفظ سطرٌ يقول ذلك.
+Future<void> _setSkip(BuildContext context, SetupStepId id, bool skip) async {
+  final m = ScaffoldMessenger.maybeOf(context);
+  final ok = skip ? await SetupGuideState.skip(id) : await SetupGuideState.unskip(id);
+  if (!ok) m?.showSnackBar(SnackBar(content: Text('تعذّر الحفظ — أعد المحاولة', style: AppType.body(color: AppColors.onBrand))));
 }
 
 @immutable
@@ -209,7 +280,14 @@ class _Card extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Sp.sm),
-                _SmallButton(label: 'ابدأ', tone: AppTone.brand, filled: true, onTap: () => showSetupGuideSheet(context)),
+                _SmallButton(
+                  key: const ValueKey('setup-start'),
+                  label: 'ابدأ',
+                  tone: AppTone.brand,
+                  filled: true,
+                  // القناة لها طريقان (واتساب أو تلغرام) ⇒ الورقة تعرضهما؛ وغيرها يفتح شاشته مباشرةً
+                  onTap: () => next.id == SetupStepId.channel ? showSetupGuideSheet(context) : openSetupStep(context, next.id),
+                ),
               ],
             ),
           ),
@@ -225,7 +303,12 @@ class _Card extends StatelessWidget {
                 onTap: () => showSetupGuideSheet(context),
               ),
               const Spacer(),
-              _LinkButton(key: const ValueKey('setup-skip-next'), label: 'تخطّاها', color: AppColors.textMid, onTap: () {}),
+              _LinkButton(
+                key: const ValueKey('setup-skip-next'),
+                label: 'تخطّاها',
+                color: AppColors.textMid,
+                onTap: () => _setSkip(context, next.id, true),
+              ),
             ],
           ),
         ],
@@ -283,7 +366,7 @@ class _IconBox extends StatelessWidget {
 }
 
 class _SmallButton extends StatelessWidget {
-  const _SmallButton({required this.label, required this.tone, this.icon, this.filled = false, required this.onTap});
+  const _SmallButton({super.key, required this.label, required this.tone, this.icon, this.filled = false, required this.onTap});
   final String label;
   final AppTone tone;
   final IconData? icon;
@@ -347,8 +430,8 @@ class _LinkButton extends StatelessWidget {
 
 /// إخفاء الكارت — ومعه «تراجع» لحظتها (أخفاه بالغلط)، والرجوع دائماً من «الإعدادات».
 void hideSetupCard(BuildContext context) {
-  SetupGuideState.hidden.value = true;
   final m = ScaffoldMessenger.maybeOf(context);
+  SetupGuideState.setHidden(true);
   m?.hideCurrentSnackBar();
   m?.showSnackBar(
     SnackBar(
@@ -356,7 +439,7 @@ void hideSetupCard(BuildContext context) {
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 6),
       content: Text('انخفى «جهّز حسابك» — ترجعه من «الإعدادات»', style: AppType.body(color: AppColors.onBrand)),
-      action: SnackBarAction(label: 'تراجع', onPressed: () => SetupGuideState.hidden.value = false),
+      action: SnackBarAction(label: 'تراجع', onPressed: () => SetupGuideState.setHidden(false)),
     ),
   );
 }
@@ -419,7 +502,7 @@ class SetupGuideSummary extends StatelessWidget {
                     Switch(
                       key: const ValueKey('setup-show-home'),
                       value: !hidden,
-                      onChanged: (v) => SetupGuideState.hidden.value = !v,
+                      onChanged: (v) => SetupGuideState.setHidden(!v),
                     ),
                   ],
                 ),
@@ -477,21 +560,33 @@ class SetupGuideSheet extends StatelessWidget {
                 const SizedBox(height: Sp.sm),
               ],
               const SizedBox(height: Sp.xs),
-              Center(
-                child: _LinkButton(
-                  key: const ValueKey('setup-hide'),
-                  label: 'أخفِ الكارت من الرئيسيّة',
-                  icon: LucideIcons.eyeOff,
-                  color: AppColors.textMid,
-                  onTap: () {
-                    final root = Navigator.of(context);
-                    root.pop();
-                    hideSetupCard(root.context);
-                  },
+              ValueListenableBuilder<bool>(
+                valueListenable: SetupGuideState.hidden,
+                builder: (context, hidden, _) => Center(
+                  child: hidden
+                      ? _LinkButton(
+                          key: const ValueKey('setup-show'),
+                          label: 'أظهر الكارت بالرئيسية',
+                          icon: LucideIcons.eye,
+                          color: AppColors.brand,
+                          bold: true,
+                          onTap: () => SetupGuideState.setHidden(false),
+                        )
+                      : _LinkButton(
+                          key: const ValueKey('setup-hide'),
+                          label: 'أخفِ الكارت من الرئيسيّة',
+                          icon: LucideIcons.eyeOff,
+                          color: AppColors.textMid,
+                          onTap: () {
+                            final root = Navigator.of(context);
+                            root.pop();
+                            hideSetupCard(root.context);
+                          },
+                        ),
                 ),
               ),
               Text(
-                'ترجع لها من «الإعدادات» ثمّ «جهّز حسابك وشرح الأقسام».',
+                'ترجع لها من «الإعدادات» ثمّ «جهّز حسابك».',
                 textAlign: TextAlign.center,
                 style: AppType.micro(color: AppColors.textLow),
               ),
@@ -564,11 +659,34 @@ class _StepRow extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       if (step.id == SetupStepId.channel) ...[
-                        _SmallButton(label: 'واتساب', icon: LucideIcons.messageCircle, tone: AppTone.whatsapp, onTap: () {}),
-                        _SmallButton(label: 'تلغرام', icon: LucideIcons.send, tone: AppTone.telegram, onTap: () {}),
+                        _SmallButton(
+                          key: const ValueKey('setup-channel-whatsapp'),
+                          label: 'واتساب',
+                          icon: LucideIcons.messageCircle,
+                          tone: AppTone.whatsapp,
+                          onTap: () => openSetupStep(context, SetupStepId.channel),
+                        ),
+                        _SmallButton(
+                          key: const ValueKey('setup-channel-telegram'),
+                          label: 'تلغرام',
+                          icon: LucideIcons.send,
+                          tone: AppTone.telegram,
+                          onTap: () => openSetupStep(context, SetupStepId.channel, telegram: true),
+                        ),
                       ] else
-                        _SmallButton(label: info.action, tone: AppTone.brand, filled: true, onTap: () {}),
-                      _LinkButton(key: ValueKey('setup-skip-${step.id.name}'), label: 'تخطّاها', color: AppColors.textMid, onTap: () {}),
+                        _SmallButton(
+                          key: ValueKey('setup-go-${step.id.name}'),
+                          label: info.action,
+                          tone: AppTone.brand,
+                          filled: true,
+                          onTap: () => openSetupStep(context, step.id),
+                        ),
+                      _LinkButton(
+                        key: ValueKey('setup-skip-${step.id.name}'),
+                        label: 'تخطّاها',
+                        color: AppColors.textMid,
+                        onTap: () => _setSkip(context, step.id, true),
+                      ),
                     ],
                   ),
                 ],
@@ -582,7 +700,7 @@ class _StepRow extends StatelessWidget {
                       icon: LucideIcons.undo2,
                       color: AppColors.brand,
                       bold: true,
-                      onTap: () {},
+                      onTap: () => _setSkip(context, step.id, false),
                     ),
                   ),
                 ],
