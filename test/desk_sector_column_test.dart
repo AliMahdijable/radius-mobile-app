@@ -10,6 +10,7 @@ import 'package:rad_mysvcs/models/fiber_network.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_columns.dart';
+import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_table_row.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_uplink_cell.dart';
 import 'package:rad_mysvcs/services/fiber/fiber_store.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
@@ -117,15 +118,20 @@ void main() {
       expect(again.firstWhere((e) => e.$1 == SubCol.sector).$2, isFalse);
     });
 
-    test('لا يُعرض للوطنيّ ولا لفايبر اكس (لا ليف ولا برج لهما)، ولغيرهما يُعرض', () {
+    test('لا يُعرض للوطنيّ (القديم ftth والحاليّ watani) ولا لفايبر اكس (لا ليف ولا برج لهما)، ولغيرهما يُعرض', () {
       for (final p in ['sas4', 'earthlink', 'nabd', 'cloudsaas']) {
         ProviderService.debugSet(p);
         expect(SubCol.sector.available, isTrue, reason: p);
       }
-      for (final p in ['ftth', 'fiberx']) {
+      for (final p in ['ftth', 'watani', 'fiberx']) {
         ProviderService.debugSet(p);
         expect(SubCol.sector.available, isFalse, reason: p);
+        // الجدول لا يضعه بين أعمدته ⇒ الشاشة لا تحمّل له ربط الألياف (`ensureLoaded` مشروطٌ بـ`cols.has(SubCol.sector)`)
+        SubscriberColumnPrefs.layout.value = SubscriberColumnPrefs.defaults;
+        expect(SubscriberTableColumns.forWidth(2100).has(SubCol.sector), isFalse, reason: p);
       }
+      ProviderService.debugSet('sas4');
+      expect(SubscriberTableColumns.forWidth(2100).has(SubCol.sector), isTrue);
     });
   });
 

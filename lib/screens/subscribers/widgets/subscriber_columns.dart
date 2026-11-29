@@ -80,10 +80,11 @@ extension SubColInfo on SubCol {
 
   /// متاحٌ لهذا المزوّد؟ (استهلاك المشروع الوطنيّ في لوحته لا هنا).
   /// و«ما يراه الموظّف» (٢٣ نوفمبر): الهاتف والرصيد وأيّام الدين لا تُعرض لموظّفٍ أخفاها المدير (الخادم يرسلها فارغة) — كالموقع.
-  /// و«السكتر / PON» (٢٩ نوفمبر) لا يُعرض للوطنيّ ولا لفايبر اكس: شبكتهما للشركة لا للوكيل (لا ليف ولا برج لهما).
+  /// و«السكتر / PON» (٢٩ نوفمبر) لا يُعرض للوطنيّ ولا لفايبر اكس: شبكتهما للشركة لا للوكيل (لا ليف ولا برج لهما). الوطنيّ =
+  /// [ProviderService.parentIsZone] (`ftth` القديم **و`watani`** الحاليّ — مراجعة d9: `isFtth` وحده كان يُظهره لصفحات `watani`).
   bool get available => switch (this) {
         SubCol.usage => !ProviderService.isFtth,
-        SubCol.sector => !ProviderService.isFtth && !ProviderService.isFiberx,
+        SubCol.sector => !ProviderService.parentIsZone && !ProviderService.isFiberx,
         SubCol.phone => Sees.phones,
         SubCol.balance || SubCol.debtAge => Sees.debts,
         _ => true,
