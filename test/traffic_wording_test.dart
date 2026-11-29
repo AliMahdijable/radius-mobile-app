@@ -81,17 +81,10 @@ void _noOverflowIn(WidgetTester t, Finder scope, String why) {
   }
 }
 
-/// سطر «مباشر · كل Ns • آخر: HH:MM:SS» برأس لوحات الأجهزة يفيض على 320 بخطّ 120٪ — قديمٌ قبل هذا التغيير وخارجه (معروضٌ
-/// على المالك). فعلى ذاك المقاس وحده لا يُشترط «لا استثناء» للّوحة كلّها، بل للصفوف التي يفحصها هذا الملفّ.
-bool _oldHeadOverflow(double w, double sc) => w <= 320 && sc > 1.0;
-
+/// لا فيضان في اللوحة كلّها على أيّ مقاس — سطر «مباشر · كل Ns • آخر:» برأسها كان يفيض على 320 بخطّ 120٪ فاستُثني هنا حتى
+/// أُصلح (test/live_panel_header_test.dart).
 void _clean(WidgetTester t, double w, double sc) {
-  final ex = t.takeException();
-  if (_oldHeadOverflow(w, sc)) {
-    if (ex != null) expect(ex.toString(), contains('overflowed'), reason: 'غير فيضان رأس اللوحة المعروف: $ex');
-  } else {
-    expect(ex, isNull, reason: 'لا فيضان في اللوحة');
-  }
+  expect(t.takeException(), isNull, reason: 'لا فيضان في اللوحة (${w.toInt()} × $sc)');
 }
 
 /// النصّ كاملٌ على سطره: لم يُقصّ بـ«…»، وأخذ عرضه الطبيعيّ، وداخل الشاشة.

@@ -308,7 +308,12 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('مراقبة حيّة (Cisco $proto)', style: AppType.bodyBold()),
             const SizedBox(height: 2),
-            Row(children: [
+            // سطر الحال يصغر قليلاً حين يضيق عنه الرأس (هاتف 320 بخطٍّ مكبَّر — يتقاسم العرض مع زرَّي التحديث والإيقاف) بدل أن يفيض.
+            FittedBox(
+              key: const ValueKey('live-status-line'),
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (_monitoring) ...[
                 _pulseDot(),
                 const SizedBox(width: 4),
@@ -331,6 +336,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
                         color: AppColors.textLow)),
               ],
             ]),
+            ),
           ]),
         ),
         IconButton(
@@ -650,8 +656,15 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
               color: color,
             ),
             const SizedBox(width: 4),
-            Text(label.replaceAll(RegExp(r'[↓↑]'), '').trim(),
-                style: AppType.microBold(color: AppColors.textMid)),
+            // العنوان يصغر قليلاً حين تضيق البلاطة (نصف 320 بخطٍّ مكبَّر) بدل أن يفيض عنها.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(label.replaceAll(RegExp(r'[↓↑]'), '').trim(),
+                    maxLines: 1, style: AppType.microBold(color: AppColors.textMid)),
+              ),
+            ),
           ]),
           if (hasData)
             Text(port.name,

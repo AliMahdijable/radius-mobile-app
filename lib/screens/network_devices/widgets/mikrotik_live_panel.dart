@@ -579,7 +579,12 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             Text(desk ? 'مراقبة حيّة · MikroTik ${_viaLabel()}' : 'مراقبة حيّة (Mikrotik ${_viaLabel()})',
                 style: desk ? AppType.cardTitleBold() : AppType.bodyBold()),
             const SizedBox(height: 2),
-            Row(children: [
+            // سطر الحال يصغر قليلاً حين يضيق عنه الرأس (هاتف 320 بخطٍّ مكبَّر — يتقاسم العرض مع زرَّي التحديث والإيقاف) بدل أن يفيض.
+            FittedBox(
+              key: const ValueKey('live-status-line'),
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (_monitoring) ...[
                 _pulseDot(),
                 const SizedBox(width: 4),
@@ -602,6 +607,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
                 ),
               ],
             ]),
+            ),
           ]),
         ),
         IconButton(
