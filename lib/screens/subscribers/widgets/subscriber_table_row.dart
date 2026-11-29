@@ -33,6 +33,7 @@ import 'sort_sheet.dart';
 import 'subscriber_card_v3.dart';
 import 'debt_age.dart';
 import 'subscriber_columns.dart';
+import 'subscriber_uplink_cell.dart';
 import '../../../core/widgets/print_feedback.dart';
 import '../../../services/receipt_service.dart';
 import 'usage_on_demand.dart';
@@ -558,6 +559,8 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
         return _DeviceCell(sub: s);
       case SubCol.usage:
         return _UsageCell(sub: s);
+      case SubCol.sector:
+        return SubscriberUplinkCell(sub: s);
       case SubCol.balance:
         return Padding(
           padding: const EdgeInsetsDirectional.only(start: Sp.sm),

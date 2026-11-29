@@ -2550,6 +2550,7 @@
     "col_mac": "IP / Signal",
     "col_device": "MAC / Device",
     "col_usage": "Usage",
+    "col_sector": "Sector / PON",
     "sort_by": "Sort by “{}”",
     "act_renew": "Renew (activate)",
     "more_actions": "Actions",

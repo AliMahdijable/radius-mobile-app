@@ -36,6 +36,7 @@ import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../services/subscriber_events.dart';
 import '../../services/subscriber_usage_store.dart';
+import '../../services/subscriber_uplink.dart';
 import '../../services/subscribers_check.dart' show SubsWave;
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/voice_search_button.dart';
@@ -2794,6 +2795,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         MediaQuery.sizeOf(context).width - (_paneKey != null ? _paneWidth : 0) - 2 * _hPad);
     _hscroll.setMetrics(viewport: cols.viewport, content: cols.content);
     SubscriberUsageStore.columnShown = cols.has(SubCol.usage);
+    // «السكتر / PON»: ربط «شبكة الألياف» يُحمَّل مرّةً بالجلسة حين يظهر العمود (السكتر من لقطات الفحص نفسها).
+    if (cols.has(SubCol.sector)) unawaited(SubscriberUplinks.ensureLoaded());
     return cols;
   }
 

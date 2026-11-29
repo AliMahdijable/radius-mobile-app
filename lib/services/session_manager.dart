@@ -56,6 +56,7 @@ import 'permissions_service.dart';
 import 'provider_service.dart';
 import 'saved_profiles_store.dart';
 import 'subscriber_usage_store.dart';
+import 'subscriber_uplink.dart';
 import 'vpn_now.dart';
 import 'voice/voice_resolver.dart';
 import 'agent_net_presence.dart';
@@ -169,6 +170,8 @@ class SessionManager {
     _guardSync('FiberWatch.halt', FiberWatch.halt);
     _guardSync('FiberMonitor.resetAll', () => FiberMonitor.resetAll());
     _guardSync('FiberStore.reset', () => FiberStore.reset());
+    // «السكتر / PON» بجدول الحاسبة: فهرس ربط الألياف وأسماء الأولتات ومفتاح المفتوحة لا تعبر لحسابٍ آخر.
+    _guardSync('SubscriberUplinks.reset', () => SubscriberUplinks.reset());
     // الأجهزة (٩ نوفمبر — المراجعة): بيانات دخولها المخبّأة (والاحتياطيّة) وقراءاتها لا تعبر لجلسةٍ أخرى على الهاتف
     _guardSync('NetworkDevicesApi.invalidateCredentialsCache', () => NetworkDevicesApi.invalidateCredentialsCache());
     _guardSync('DeviceStatsCache.clear', () => DeviceStatsCache.instance.clear());

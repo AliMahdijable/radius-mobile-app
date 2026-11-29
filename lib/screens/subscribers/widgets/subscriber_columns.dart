@@ -12,7 +12,10 @@ import '../../../services/employee_visibility.dart';
 /// ٢٩ أكتوبر (المالك على الحاسبة: «ما يظهر اشارات المشتركين… والماك واسم الجهاز اعزله بحقل ثاني»):
 /// [SubCol.mac] صار «IP / الإشارة» — IP الجلسة وقراءة جهاز المشترك (النانو/الـONU) — ويبقى اسمه `mac`
 /// حتى لا يضيع مكانه وعرضه المحفوظان؛ والماك واسم الجهاز انتقلا إلى [SubCol.device] الجديد.
-enum SubCol { phone, package, manager, expiration, remaining, session, mac, device, usage, balance, debtAge }
+///
+/// ٢٩ نوفمبر (المالك بصورة الجدول: «اضافة حقل اسم السكتر ssd امتصل عليه المتشرك او البون للجهاز الضوئي في وضع الحاسوب»):
+/// [SubCol.sector] «السكتر / PON» — ما يُعرض فيه من [SubscriberUplinks].
+enum SubCol { phone, package, manager, expiration, remaining, session, mac, device, usage, sector, balance, debtAge }
 
 extension SubColInfo on SubCol {
   String get label => switch (this) {
@@ -25,6 +28,7 @@ extension SubColInfo on SubCol {
         SubCol.mac => 'desktop.col_mac'.tr(),
         SubCol.device => 'desktop.col_device'.tr(),
         SubCol.usage => 'desktop.col_usage'.tr(),
+        SubCol.sector => 'desktop.col_sector'.tr(),
         SubCol.balance => 'desktop.col_balance'.tr(),
         // «أيّام الدين» (٣٠ أكتوبر).
         SubCol.debtAge => 'desktop.col_debt_age'.tr(),
@@ -42,6 +46,8 @@ extension SubColInfo on SubCol {
         SubCol.mac => 144,
         SubCol.device => 150,
         SubCol.usage => 132,
+        // اسم السكتر (SSID) أو «PON 3 / ONU 7» — الأطول يُقصّ ويُسحب العمود ليتّسع.
+        SubCol.sector => 140,
         SubCol.balance => 112,
         // الشارة الرفيعة «47 يوماً (تفعيل)» ~١٠٠ نقطة — ١٢٠ تكفيها وتُبقي الأعمدة الافتراضيّة بلا تمرير على الشاشة الواسعة.
         SubCol.debtAge => 120,
@@ -50,7 +56,7 @@ extension SubColInfo on SubCol {
   /// أضيق ما يُسحب إليه: تسميةٌ قصيرة وقيمةٌ تُقرأ.
   double get minWidth => switch (this) {
         SubCol.phone => 120,
-        SubCol.mac || SubCol.device || SubCol.session || SubCol.usage || SubCol.debtAge => 96,
+        SubCol.mac || SubCol.device || SubCol.session || SubCol.usage || SubCol.sector || SubCol.debtAge => 96,
         _ => 76,
       };
 
@@ -67,14 +73,17 @@ extension SubColInfo on SubCol {
         SubCol.mac => null,
         SubCol.device => null,
         SubCol.usage => SortField.dailyTraffic,
+        SubCol.sector => null,
         SubCol.balance => SortField.notes,
         SubCol.debtAge => SortField.debtAge,
       };
 
   /// متاحٌ لهذا المزوّد؟ (استهلاك المشروع الوطنيّ في لوحته لا هنا).
   /// و«ما يراه الموظّف» (٢٣ نوفمبر): الهاتف والرصيد وأيّام الدين لا تُعرض لموظّفٍ أخفاها المدير (الخادم يرسلها فارغة) — كالموقع.
+  /// و«السكتر / PON» (٢٩ نوفمبر) لا يُعرض للوطنيّ ولا لفايبر اكس: شبكتهما للشركة لا للوكيل (لا ليف ولا برج لهما).
   bool get available => switch (this) {
         SubCol.usage => !ProviderService.isFtth,
+        SubCol.sector => !ProviderService.isFtth && !ProviderService.isFiberx,
         SubCol.phone => Sees.phones,
         SubCol.balance || SubCol.debtAge => Sees.debts,
         _ => true,
@@ -102,6 +111,8 @@ class SubscriberColumnPrefs {
     // جديد ٢٩ أكتوبر — يُلحق تلقائيّاً بمكانه عند من حفظ تخطيطاً قديماً ([decode]).
     (SubCol.device, true),
     (SubCol.usage, true),
+    // جديد ٢٩ نوفمبر — بعد «الاستهلاك» (حيث أشار المالك بصورته)، ويُلحق بمكانه عند من حفظ تخطيطاً قديماً.
+    (SubCol.sector, true),
     (SubCol.balance, true),
     (SubCol.debtAge, true),
   ];
