@@ -190,6 +190,10 @@ class EdgeSwitchApi {
     }
   }
 
+  /// الاختبارات: بديل أمر إعادة التشغيل (لا جهاز في بيئة الاختبار) — يُرى أنّ صفحة الجهاز تنادي أمر السويتش لا أمر الراديو.
+  @visibleForTesting
+  static Future<bool> Function({required String host, required String user, required String pass, required int port})? debugReboot;
+
   /// إعادة تشغيل. **الكتابة الوحيدة في هذا الملفّ.**
   static Future<bool> reboot({
     required String host,
@@ -197,6 +201,8 @@ class EdgeSwitchApi {
     required String pass,
     int port = defaultPort,
   }) async {
+    final fake = debugReboot;
+    if (fake != null) return fake(host: host, user: user, pass: pass, port: port);
     final d = _dio(host, port);
     String? token;
     try {

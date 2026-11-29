@@ -15,6 +15,7 @@ import 'package:rad_mysvcs/api/mikrotik_binary_api.dart';
 import 'package:rad_mysvcs/api/routeros_channel.dart';
 import 'package:rad_mysvcs/core/net/mikrotik_cpe_service.dart';
 import 'package:rad_mysvcs/core/net/router_ops.dart';
+import 'package:rad_mysvcs/core/net/router_types.dart';
 import 'package:rad_mysvcs/models/device_health.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -54,6 +55,21 @@ class _DeadChannel implements RouterOsChannel {
   Future<void> open() async => throw const SocketException('Connection refused');
   @override
   Future<List<Map<String, String>>> query(List<String> words, {bool debugLog = false}) async => const [];
+  @override
+  Future<void> close() async {}
+}
+
+/// قناةٌ تفتح ثمّ ينقطع اتّصالها عند الأمر (الجهاز بدأ يقلع)، أو تردّ بخطأ الجهاز.
+class _CutChannel implements RouterOsChannel {
+  _CutChannel({this.error});
+  final Object? error;
+  @override
+  String get via => 'API';
+  @override
+  Future<void> open() async {}
+  @override
+  Future<List<Map<String, String>>> query(List<String> words, {bool debugLog = false}) async =>
+      throw error ?? const SocketException('Connection closed');
   @override
   Future<void> close() async {}
 }
@@ -368,12 +384,58 @@ void main() {
       await live.close();
     });
 
-    test('RouterOps: ميكروتك له نبضةٌ حيّة ولا واي فاي ولا إقلاع', () {
+    test('RouterOps: ميكروتك له نبضةٌ حيّة وإقلاع (٢٩ نوفمبر بطلب المالك) ولا واي فاي', () {
       for (final v in ['mikrotik', 'mtrouter']) {
         expect(RouterOps.hasLive(v), isTrue);
         expect(RouterOps.canWifi(v), isFalse);
-        expect(RouterOps.canReboot(v), isFalse);
+        expect(RouterOps.canReboot(v), isTrue);
       }
+    });
+
+    test('الإقلاع: `/system/reboot` وحده على القناة نفسها — ولا أمر كتابةٍ غيره', () async {
+      d.rows['/system/reboot'] = const [];
+      for (final v in ['mikrotik', 'mtrouter']) {
+        d.asked.clear();
+        final r = await RouterOps.reboot(v, '127.0.0.1', 'admin', 'mt-pass');
+        expect(r.ok, isTrue, reason: v);
+        expect(r.value!.confirmed, isTrue);
+        expect(d.asked, ['/system/reboot'], reason: 'لا قراءة ولا كتابة غير الأمر نفسه');
+      }
+      // «IP:منفذ» (بورت فورورد لصفحة الراوتر) ⇒ العنوان وحده، كالقراءة
+      d.asked.clear();
+      expect((await RouterOps.reboot('mtrouter', '127.0.0.1:8080', 'admin', 'mt-pass')).ok, isTrue);
+      expect(d.asked, ['/system/reboot']);
+    });
+
+    test('الإقلاع: اعتمادٌ مرفوض لا يرسل الأمر؛ وحسابٌ بلا صلاحيّة أو جهازٌ لا يجيب يُقالان', () async {
+      d.rows['/system/reboot'] = const [];
+      final bad = await RouterOps.reboot('mikrotik', '127.0.0.1', 'admin', 'wrong');
+      expect(bad.fail, RouterFail.rejected);
+      expect(d.asked.where((c) => c.contains('reboot')), isEmpty);
+      // الجهاز يرفض الأمر (لا يعرفه/بلا صلاحيّة) ⇒ لم يُعد تشغيله
+      d.rows.remove('/system/reboot');
+      final no = await RouterOps.reboot('mikrotik', '127.0.0.1', 'admin', 'mt-pass');
+      expect(no.fail, RouterFail.failed);
+      expect(no.detail, 'no-command');
+      MikrotikCpeService.channelFactory = (host, route, user, pass) => _DeadChannel();
+      MikrotikCpeService.forget('127.0.0.1');
+      final dead = await RouterOps.reboot('mikrotik', '127.0.0.1', 'admin', 'mt-pass');
+      expect(dead.fail, RouterFail.unreachable);
+    });
+
+    test('الإقلاع: القناة انقطعت بعد إرسال الأمر ⇒ أُرسل غير مؤكَّد (الجهاز يقلع)', () async {
+      MikrotikCpeService.channelFactory = (host, route, user, pass) => _CutChannel();
+      MikrotikCpeService.forget('127.0.0.1');
+      final r = await RouterOps.reboot('mtrouter', '127.0.0.1', 'admin', 'mt-pass');
+      expect(r.ok, isTrue);
+      expect(r.value!.confirmed, isFalse);
+      final perm = await (() async {
+        MikrotikCpeService.channelFactory = (host, route, user, pass) => _CutChannel(error: MikrotikBinaryException('not enough permissions (9)'));
+        MikrotikCpeService.forget('127.0.0.1');
+        return RouterOps.reboot('mtrouter', '127.0.0.1', 'admin', 'mt-pass');
+      })();
+      expect(perm.fail, RouterFail.failed);
+      expect(perm.detail, 'no-permission');
     });
   });
 

@@ -239,6 +239,9 @@ class UbntApi {
     }
   }
 
+  /// أسماء الدخول بترتيب المحاولة (المحفوظ أوّلاً ثمّ الاحتياطيّات) — لجلسةٍ تُفتح مرّةً («وضع التوزيع»)، لا لنبضةٍ متكرّرة.
+  static List<String> userCandidates(String user) => _buildUserFallback(user);
+
   /// نُنشئ قائمة usernames مرتّبة: الحاليّ أوّلاً، ثمّ الـfallbacks.
   static List<String> _buildUserFallback(String user) {
     final base = user.trim();
@@ -1908,6 +1911,7 @@ class UbntTrafficSession {
     required String user,
     required String pass,
     Duration timeout = const Duration(seconds: 8),
+    void Function(bool reached)? onFail,
   }) async {
     SSHClient? client;
     SSHSocket? socket;
@@ -1922,6 +1926,9 @@ class UbntTrafficSession {
       await client.authenticated.timeout(timeout);
       return UbntTrafficSession._(client, socket);
     } catch (_) {
+      // [onFail]: هل فُتح المنفذ أصلاً؟ (true = الجهاز ردّ ورُفض الدخول/المصافحة، false = لم نصله) — من يجرّب اسماً آخر
+      // يحتاج هذا الفرق حتى لا ينتظر مهلةً كاملة لكلّ اسمٍ على جهازٍ مقطوع.
+      onFail?.call(socket != null);
       // ⚠️ لا نجرّب أسماء مستخدمين احتياطيّة هنا خلافاً لـfetchStats:
       // أربع مصافحات فاشلة كلّ 3 ثوانٍ = 80 محاولة في الدقيقة، وdropbear
       // على airOS يُسجّلها وقد يحظر. فشل واحد صامت أفضل.

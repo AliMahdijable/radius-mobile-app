@@ -207,6 +207,12 @@ class SshRouterOsChannel implements RouterOsChannel {
   /// أقصى منافذ يُسأل عن سرعتها في جلسةٍ واحدة — كلّ `monitor once` جولةٌ عند الجهاز.
   static const maxMonitored = 10;
 
+  /// أعمدة «وضع التوزيع» من جدول التسجيل اللاسلكيّ (٢٩ نوفمبر) — ما يُعرض ويُحسب لا غير. طباعة الجدول بهذه القائمة **حرفاً** لها
+  /// سكربتٌ مختصر ([scriptFor]) بدل مسح كلّ خصائص كلّ صفّ: قيس حيّاً على BaseBox 5 (6.49.19) بأربعين صفّاً — 7 مللي ثانية للصفّ
+  /// و270 بايت، مقابل 16.5 مللي ثانية و908 بايت للمسح العامّ؛ والنبضة تتكرّر كلّ ثوانٍ على سكترٍ يحمل مشتركين.
+  static const leanRegProps =
+      '.id,mac-address,ap,radio-name,comment,signal-strength,tx-signal-strength,tx-ccq,rx-ccq,tx-rate,rx-rate,uptime,bytes,last-ip';
+
   @override
   String get via => 'SSH';
 
@@ -238,6 +244,23 @@ class SshRouterOsChannel implements RouterOsChannel {
     final cmd = words.first;
     // إعادة التشغيل: سطر سكربتٍ بلا سؤال تأكيد (كما في المجدوِل).
     if (cmd == '/system/reboot') return '/system reboot';
+    // فصل متّصلٍ من السكتر (٢٩ نوفمبر): حذف صفّه من جدول التسجيل بماكه — السكربت لا يحمل `.id` الـAPI. ماكٌ بشكله وحده؛
+    // وجدولٌ بلا هذا المتّصل ⇒ صفّ `kicked=0` (لا خطأ صامت)، و`kicked=1` حين حُذف صفّه.
+    if (cmd.endsWith('/registration-table/remove')) {
+      final mac = (routerOsParams(words)['mac-address'] ?? '').trim().toUpperCase();
+      if (!RegExp(r'^([0-9A-F]{2}:){5}[0-9A-F]{2}$').hasMatch(mac)) return null;
+      final menu = _menu(cmd.substring(0, cmd.length - '/remove'.length));
+      return ':do {:local f [$menu find mac-address="$mac"]; :if ([:len \$f] > 0) do={$menu remove \$f; :put "START|kicked=1"} '
+          'else={:put "START|kicked=0"}} on-error={:put "ERR|no such command"}';
+    }
+    // جدول التسجيل بأعمدة «وضع التوزيع» وحدها: `get` واحد للصفّ ثمّ الأعمدة المطلوبة (غير الموجود يُكتب فارغاً) — الصيغة التي
+    // جُرِّبت حيّاً حرفاً. أيّ قائمة أعمدةٍ أخرى تبقى على المسح العامّ أدناه.
+    if (cmd.endsWith('/registration-table/print') && routerOsParams(words)['.proplist'] == leanRegProps) {
+      final menu = _menu(cmd.substring(0, cmd.length - '/print'.length));
+      final cols = leanRegProps.split(',').map((k) => '"|$k=" . (\$r->"$k")').join(' . ');
+      return ':do {:foreach i in=[$menu find] do={:local r [$menu get \$i]; :put ("START" . $cols)}} '
+          'on-error={:put "ERR|no such command"}';
+    }
     if (cmd.endsWith('/print')) {
       final menu = _menu(cmd.substring(0, cmd.length - '/print'.length));
       // `count-only` (جلسات PPP — ٩ نوفمبر): العدد وحده بلا طباعة كلّ حقلٍ لكلّ صفّ — صفٌّ واحد `ret=N` كالـAPI.

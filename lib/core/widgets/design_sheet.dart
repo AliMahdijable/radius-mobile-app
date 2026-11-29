@@ -157,12 +157,16 @@ class SheetHeaderBar extends StatelessWidget {
     this.tintBg,
     this.subtitleLtr = false,
     this.subtitleMaxLines = 1,
+    this.titleMaxLines = 1,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onClose;
+
+  /// أسطر العنوان: ١ افتراضاً. ورقةٌ عنوانها اسمُ شخصٍ يجب أن يُقرأ كاملاً (متّصل السكتر باسم مشتركه) ترفعه فيلتفّ بدل «…».
+  final int titleMaxLines;
 
   /// أسطر السطر الثاني: ١ افتراضاً (يُقصّ بـ«…»). نافذةٌ سطرها يحمل ما يجب أن يُقرأ كاملاً (اسم الشركة التي يُحوَّل من
   /// محفظتها) ترفعه فيلتفّ بدل أن يُقصّ.
@@ -205,7 +209,7 @@ class SheetHeaderBar extends StatelessWidget {
               children: [
                 Text(title,
                     style: AppType.sheetTitle(),
-                    maxLines: 1,
+                    maxLines: titleMaxLines,
                     overflow: TextOverflow.ellipsis),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 1),

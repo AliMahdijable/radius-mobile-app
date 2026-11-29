@@ -34,8 +34,10 @@ enum MtCpeIssue {
 ///   فوراً، لا يُرسل شيء.
 /// - **القراءة ([readOnce]):** قناة RouterOS نفسها التي تقرأ أجهزة قسم الأجهزة ([RouterOsChannel]) — الـAPI أوّلاً، ثمّ REST (https
 ///   ثمّ http)، ثمّ SSH مرّةً كلّ [sshEvery] على الأكثر لكلّ جهاز (قواعد «القوّة الغاشمة» الشائعة بميكروتك تحظر من يفتح SSH مراراً).
-///   أوامر قراءةٍ وحدها (print · monitor once). ⛔ لا set/add/remove/reboot/reset، ولا `pppoe-client print` (فيها كلمة سرّ PPPoE)
+///   أوامر قراءةٍ وحدها (print · monitor once). ⛔ لا set/add/remove/reset، ولا `pppoe-client print` (فيها كلمة سرّ PPPoE)
 ///   — حالة PPPoE من `monitor` وحده. الاختبار يتأكّد.
+/// - **إعادة التشغيل ([reboot] — ٢٩ نوفمبر، بطلب المالك «ميزه للاجهزه الي تدعم ريبوت»):** الكتابة الوحيدة هنا، بزرّها وتأكيدها
+///   في بطاقة جهاز المشترك وحدها — لا تُستدعى من قراءةٍ ولا من موجة.
 /// - **الجلسات:** RouterOS يقبل جلسات API كثيرة معاً ولا يطرد أحداً — دخولنا لا يقطع WinBox الوكيل. الزوج المرفوض يُحفظ ولا يُعاد
 ///   تلقائيّاً حتى «حفظ وفحص الجهاز» ([forget]): قواعد الحظر تعدّ المحاولات الغلط.
 /// - **النموذج:** [UbiquitiStatus] نفسه (البطاقة والقائمة والتنبيهات بلا تغيير): [vendorRadio] للنانو (وصلةٌ لاسلكيّة بوضع
@@ -363,6 +365,36 @@ class MikrotikCpeService {
     }
     return rows;
   }
+
+  /// إعادة تشغيل جهاز المشترك: `/system/reboot` على القناة نفسها وبطرقها ([_open] — الـAPI ثمّ REST ثمّ SSH بقيوده). الجهاز يقطع
+  /// الاتّصال فور تنفيذه: ردٌّ بالقبول ⇒ confirmed، وانقطاعٌ بعد الإرسال ⇒ أُرسل غير مؤكَّد (يقلع غالباً). الاعتماد المرفوض
+  /// ⇒ rejected ولا يُجرَّب غيره (قواعد الحظر تعدّ المحاولات).
+  static Future<RouterResult<RouterReboot>> reboot(String address, String user, String pass) => DeviceNet.cpe(() async {
+        final host = hostOf(address);
+        ({RouterOsChannel ch, MtRoute route})? o;
+        try {
+          o = await _open(host, user, pass);
+        } on _Rejected {
+          return const RouterResult<RouterReboot>.fail(RouterFail.rejected);
+        }
+        if (o == null) return const RouterResult<RouterReboot>.fail(RouterFail.unreachable);
+        try {
+          await o.ch.query(['/system/reboot']).timeout(const Duration(seconds: 8));
+          return const RouterResult.ok(RouterReboot(confirmed: true));
+        } on MikrotikBinaryException catch (e) {
+          final m = e.message.toLowerCase();
+          // الجهاز قال «لا» صراحةً (حسابٌ بلا صلاحيّة reboot، أمرٌ لا يعرفه الطريق) ⇒ لم يُعد تشغيله
+          if (m.contains('permission') || m.contains('no such command') || m.contains('bad command')) {
+            return RouterResult<RouterReboot>.fail(RouterFail.failed, m.contains('permission') ? 'no-permission' : 'no-command');
+          }
+          return const RouterResult.ok(RouterReboot(confirmed: false));
+        } catch (_) {
+          // مقبسٌ أُغلق أو مهلةٌ بعد إرسال الأمر = الجهاز بدأ يقلع (كما في إقلاع أجهزة قسم الأجهزة)
+          return const RouterResult.ok(RouterReboot(confirmed: false));
+        } finally {
+          await _quietClose(o.ch);
+        }
+      });
 
   /// جلسةٌ حيّة للبطاقة: قناةٌ تُفتح مرّةً، ثمّ `monitor-traffic` (معدّلٌ جاهز من الجهاز) كلّ نبضة، والإشارة/المتّصلون/مدّة PPPoE
   /// كلّ رابعة. null ⇒ لم تُفتح (رفضٌ أو لا طريق أو SSH — `monitor-traffic` لا يُترجَم سكربتاً).

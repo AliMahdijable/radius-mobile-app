@@ -34,8 +34,11 @@ class UbntLivePanel extends StatefulWidget {
   /// (details screen) يستخدمها ليبدّل للـAirFiber60LivePanel.
   /// 2026-08-18.
   final VoidCallback? onAirFiber60Detected;
+
+  /// بعد كلّ قراءةٍ ناجحة: عدد المتّصلين عليه إن كان بوضع AP (وإلّا صفر) — صفحة الجهاز تعرف به أنّه سكتر فتعرض «وضع التوزيع».
+  final ValueChanged<int>? onApClients;
   const UbntLivePanel(
-      {super.key, required this.device, this.onAirFiber60Detected});
+      {super.key, required this.device, this.onAirFiber60Detected, this.onApClients});
 
   @override
   State<UbntLivePanel> createState() => _UbntLivePanelState();
@@ -226,6 +229,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
           ? const <UbntStation>[]
           : (freshStations.isNotEmpty ? freshStations : _stickyStations);
 
+      widget.onApClients?.call(stats.isAp ? stats.stations.length : 0);
       setState(() {
         _stats = stats;
         _partial = false;

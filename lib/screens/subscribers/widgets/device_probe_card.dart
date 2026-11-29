@@ -1140,8 +1140,9 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     // ZTE (١٤ نوفمبر): الزرّ حين تكون صفحة إعادة التشغيل المجرَّبة حيّاً في قائمة حساب الوكيل على هذا الجهاز
     // ([ZteOntService.reboot] — HS8546V2 بحساب user). غيرها بلا زرّ: لا زرّ يَعِد بما لم يُجرَّب.
     if (k == DeviceKind.ont && (_snap?.ont?.isZte ?? false)) return _snap!.ont!.canReboot;
-    // ميكروتك (١٦ نوفمبر): لا زرّ — المسار العامّ تحته إقلاع النانو بـSSH يوبيكويتي، ولم يُطلب إقلاع RouterOS بعد.
-    if (k == DeviceKind.ubiquiti && (_snap?.ubnt?.isMikrotik ?? false)) return false;
+    // ميكروتك (نانو وراوتر): بأمر RouterOS نفسه ([MikrotikCpeService.reboot]، ٢٩ نوفمبر بطلب المالك) — لا المسار العامّ تحته
+    // (إقلاع النانو بـSSH يوبيكويتي).
+    if (k == DeviceKind.ubiquiti && (_snap?.ubnt?.isMikrotik ?? false)) return RouterOps.canReboot(_snap!.ubnt!.vendor);
     // الراوتر (١٢ نوفمبر — المالك: «وعمل ريبوت»): بأمر صفحته نفسها للعائلات المبنيّة ([RouterOps.canReboot])، وغيرها بلا زرّ
     // (كان سيُرسل إقلاع النانو بـSSH على منفذٍ مقفول).
     if (k == DeviceKind.ubiquiti && (_snap?.ubnt?.isRouter ?? false)) return RouterOps.canReboot(_snap!.ubnt!.vendor);
@@ -1185,7 +1186,8 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     String text;
     Color color;
     final ru = _snap?.ubnt;
-    if (_snap?.kind == DeviceKind.ubiquiti && ru != null && ru.isRouter) {
+    // الراوترات، وميكروتك بنوعيه (نانوه ليس «راوتر» لكنّ إقلاعه بأمر RouterOS لا بـSSH يوبيكويتي)
+    if (_snap?.kind == DeviceKind.ubiquiti && ru != null && (ru.isRouter || ru.isMikrotik)) {
       final done = await _rebootRouter(ru.vendor);
       if (!mounted) return;
       setState(() => _rebooting = false);
@@ -1285,11 +1287,17 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     } finally {
       await _routerOpBusy(false);
     }
-    if (!r.ok) return (ok: false, text: 'تعذّرت إعادة التشغيل: ${routerFailText(r.fail!)}');
+    if (!r.ok) {
+      // ميكروتك: حسابٌ بلا صلاحيّة reboot يُقال بسببه (لا «ما قبل الأمر» المبهمة)
+      final why = r.detail == 'no-permission' ? 'حساب الدخول للجهاز لا يملك صلاحيّة إعادة التشغيل' : routerFailText(r.fail!);
+      return (ok: false, text: 'تعذّرت إعادة التشغيل: $why');
+    }
     _routerRebooting();
+    // نانو ميكروتك جهازٌ لا راوتر
+    final what = vendor == 'mikrotik' ? 'الجهاز' : 'الراوتر';
     return (ok: true, text: r.value!.confirmed
-        ? 'أُرسل أمر إعادة التشغيل — الراوتر يقلع الآن ويرجع الإنترنت خلال دقيقتين تقريباً'
-        : 'أُرسل أمر إعادة التشغيل وانقطع الاتّصال — الراوتر يقلع غالباً، ويرجع خلال دقيقتين');
+        ? 'أُرسل أمر إعادة التشغيل — $what يقلع الآن ويرجع الإنترنت خلال دقيقتين تقريباً'
+        : 'أُرسل أمر إعادة التشغيل وانقطع الاتّصال — $what يقلع غالباً، ويرجع خلال دقيقتين');
   }
 
   /// إعادة تشغيل ONU من عائلة ZTE بزرّ «Reboot» في صفحته نفسها ([ZteOntService.reboot]) — مُجرَّب حيّاً على HS8546V2 (١٤ نوفمبر).

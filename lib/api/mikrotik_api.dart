@@ -343,6 +343,63 @@ class MikrotikApi {
     }
   }
 
+  /// قناةٌ **تبقى مفتوحة** بطريق القراءة نفسه (API ثمّ الويب ثمّ SSH، والطريق الناجح محفوظ) — لجلسةٍ معمَّرة («وضع التوزيع»،
+  /// ٢٩ نوفمبر): نبضةٌ كلّ بضع ثوانٍ على اتّصالٍ واحد بدل دخولٍ جديد لكلّ قراءة. المستدعي يغلقها. SNMP قراءة أعمدةٍ لا أوامر.
+  static Future<RouterOsChannel> openChannelFor({
+    required String ip,
+    String? protocol,
+    int? apiPort,
+    required Map<String, dynamic> creds,
+    Duration timeout = const Duration(seconds: 6),
+  }) async {
+    if (protocol == 'snmp') throw MikrotikException('هذا الوضع يحتاج API أو الويب أو SSH — SNMP للقراءة العامّة فقط');
+    final user = (creds['user'] ?? '').toString();
+    final pass = (creds['pass'] ?? '').toString();
+    if (user.isEmpty) throw MikrotikException('لم يتم إعداد بيانات الدخول للجهاز');
+    final routes = routeOrder(protocol: protocol, apiPort: apiPort);
+    final key = '$ip|${protocol ?? ''}|${apiPort ?? ''}';
+    final memo = _routeMemo[key];
+    if (memo != null && DateTime.now().difference(memo.at) < _routeTtl) {
+      final i = routes.indexWhere((r) => r.route == memo.route);
+      if (i > 0) routes.insert(0, routes.removeAt(i));
+    }
+    Future<RouterOsChannel> via(({String route, int port}) r) async {
+      final ch = channelFactory(r.route, ip, r.port, user, pass, timeout);
+      try {
+        await ch.open();
+      } on MikrotikBinaryException catch (e) {
+        await ch.close();
+        if (e.code == 'auth' && !e.message.contains('permission')) rethrow;
+        throw _RouteUnavailable(e);
+      } catch (e) {
+        await ch.close();
+        throw _RouteUnavailable(e);
+      }
+      _routeMemo[key] = (route: r.route, at: DateTime.now());
+      return ch;
+    }
+
+    Object cause;
+    try {
+      return await via(routes.first);
+    } on _RouteUnavailable catch (e) {
+      cause = e.cause;
+    }
+    final rest = routes.skip(1).toList();
+    final open = await Future.wait(rest.map((r) => portProbe(ip, r.port)));
+    for (var j = 0; j < rest.length; j++) {
+      if (!open[j]) continue;
+      try {
+        return await via(rest[j]);
+      } on _RouteUnavailable {/* التالي */}
+    }
+    _routeMemo.remove(key);
+    final refused = cause.toString().contains('refused') || open.any((o) => o);
+    throw MikrotikException(refused
+        ? 'تعذّر الوصول عبر API والويب وSSH — فعّل إحداها على الجهاز (IP ← Services)'
+        : _translateSocketError(cause));
+  }
+
   /// آخر جلسة SSH احتياطيّة لجدول التسجيل لكلّ عنوان — [sshClientsFallbackEvery] بينها على الأقلّ.
   static final Map<String, DateTime> _sshClientsFallbackAt = {};
 
@@ -1524,6 +1581,21 @@ class MikrotikWirelessClient {
   final String? hostname; // من DHCP host-name أو lease comment
   final String? ip; // من DHCP active-address
 
+  // ── «وضع التوزيع» (٢٩ نوفمبر): ما يحمله صفّ جدول التسجيل نفسه لكلّ متّصل — مُعايَر على BaseBox 5 بـ6.49.19 ──
+  /// معرّف الصفّ (`.id`، مثل «*1A1») — به يُفصل المتّصل (`registration-table/remove`).
+  final String? regId;
+
+  /// بايتاتٌ تراكميّة من `bytes` = «tx,rx»: tx من السكتر للمتّصل (تحميله)، rx منه إلينا. null = الصفّ بلاها.
+  final int? txBytes;
+  final int? rxBytes;
+
+  /// معدّلٌ جاهز (بت/ث) تعطيه حزمة wifi في RouterOS 7 (`tx-bits-per-second`) — null في wireless القديم.
+  final int? txBps;
+  final int? rxBps;
+
+  /// آخر عنوانٍ رآه السكتر لهذا المتّصل (`last-ip`) — غائبٌ لمحطّات الجسر.
+  final String? lastIp;
+
   const MikrotikWirelessClient({
     required this.mac,
     required this.iface,
@@ -1538,6 +1610,12 @@ class MikrotikWirelessClient {
     this.comment,
     this.hostname,
     this.ip,
+    this.regId,
+    this.txBytes,
+    this.rxBytes,
+    this.txBps,
+    this.rxBps,
+    this.lastIp,
   });
 
   /// أفضل اسم لعرض العميل: hostname (DHCP) > comment (registration) > MAC
@@ -1561,7 +1639,14 @@ class MikrotikWirelessClient {
     // radio-name = اسم الجهاز البعيد (لو Mikrotik→Mikrotik) — يظهر في WinBox
     // كـidentity للـsector/client. أولويّة عالية للعرض.
     final radioName = _nonEmpty(j['radio-name']);
+    final bytes = _pair(j['bytes']);
     return MikrotikWirelessClient(
+      regId: _nonEmpty(j['.id']),
+      txBytes: bytes?.$1,
+      rxBytes: bytes?.$2,
+      txBps: _intOrNull(j['tx-bits-per-second']),
+      rxBps: _intOrNull(j['rx-bits-per-second']),
+      lastIp: _ipOrNull(j['last-ip']),
       // RouterOS 7 wifi package أحياناً يستعمل `mac` بدل `mac-address`.
       mac: j['mac-address'] ?? j['mac'] ?? '',
       iface: j['interface'] ?? '',
@@ -1581,6 +1666,27 @@ class MikrotikWirelessClient {
       hostname: hostname ?? radioName,
       ip: ip,
     );
+  }
+
+  /// «tx,rx» (عدّادا `bytes`/`packets`) ⇒ الزوج، أو null لأيّ شكلٍ آخر.
+  static (int, int)? _pair(String? raw) {
+    final p = (raw ?? '').split(',');
+    if (p.length != 2) return null;
+    final a = int.tryParse(p[0].trim());
+    final b = int.tryParse(p[1].trim());
+    return a == null || b == null || a < 0 || b < 0 ? null : (a, b);
+  }
+
+  static int? _intOrNull(String? raw) {
+    final v = int.tryParse((raw ?? '').trim());
+    return v == null || v < 0 ? null : v;
+  }
+
+  /// عنوان IPv4 صالح غير صفريّ، أو null.
+  static String? _ipOrNull(String? raw) {
+    final s = (raw ?? '').trim();
+    if (!RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(s) || s == '0.0.0.0') return null;
+    return s.split('.').every((o) => int.parse(o) <= 255) ? s : null;
   }
 
   /// "-58@1Mbps" أو "-58" → -58

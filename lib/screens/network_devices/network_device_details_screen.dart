@@ -37,6 +37,9 @@ import '../desktop/desk_widgets.dart';
 import 'fiber/fiber_home_screen.dart';
 import '../../core/widgets/copyable.dart';
 import 'widgets/device_ip_link.dart';
+import '../../services/device_stats_cache.dart';
+import '../dashboard/widgets/pill_tabs.dart';
+import 'sector_flow/sector_flow_view.dart';
 
 /// شاشة تفاصيل جهاز — تصميم متقدّم:
 /// - Hero card بـpulse للـonline + brand icon + stats
@@ -86,6 +89,11 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   /// 2026-08-18.
   bool _af60RuntimeDetected = false;
 
+  /// «وضع التوزيع» (٢٩ نوفمبر): الوضع الثاني لصفحة السكتر — السكتر كنقطة توزيع ومتّصلوه بترافيكهم واستجابتهم، ومنه الفصل.
+  /// [_flowSeen]: جهاز بثٍّ عليه أكثر من متّصل ولو سُجِّل «راوتر» (تبلّغه اللوحة بعد قراءتها) — يثبت طوال فتح الصفحة.
+  bool _flowMode = false;
+  bool _flowSeen = false;
+
   /// آخر 10 قراءات ping — للـsparkline
   final List<_PingSample> _history = [];
 
@@ -95,6 +103,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   void initState() {
     super.initState();
     _d = widget.device;
+    _flowSeen = _seededApClients() >= 2;
     _maybeProbeEdgeSwitch();
     _pulseCtrl = AnimationController(
       vsync: this,
@@ -137,6 +146,43 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       if (found != null) setState(() => _region = found);
     } catch (_) {}
   }
+
+  /// متّصلو الجهاز اللاسلكيّون في آخر قراءةٍ مخزّنة له (≤ دقيقتين) — صفر إن لم يُقرأ أو ليس بوضع AP.
+  int _seededApClients() {
+    final c = DeviceStatsCache.instance;
+    final m = c.seedFor<MikrotikStats>(_d.id);
+    if (m != null) return m.wirelessClients.length;
+    final u = c.seedFor<UbntStats>(_d.id);
+    if (u != null) return u.isAp ? u.stations.length : 0;
+    return 0;
+  }
+
+  void _onApClients(int n) {
+    if (!mounted || _flowSeen || n < 2) return;
+    setState(() => _flowSeen = true);
+  }
+
+  /// يُعرض مفتاح «القراءات | التوزيع»: راديو مايكروتك/يوبيكويتي يقرؤه الوضع، وهو سكتر — بنوعه المسجّل، أو لأنّ عليه أكثر من
+  /// متّصل. اللنك (طرفٌ واحد) بلا المفتاح: فصل طرفه يقطع الوصلة كلّها.
+  bool _flowAvailable() {
+    if (!Perms.has('devices.monitor') || !SectorFlowView.supports(_d)) return false;
+    if (_d.brand == 'mikrotik' && !_isMikrotikMonitorable(_d)) return false;
+    if (_d.brand == 'ubnt' &&
+        (!_isUbntMonitorable(_d) || _isEdgeSwitch(_d) || _edgeSwitchDetected || _isAirFiber60(_d) || _af60RuntimeDetected)) {
+      return false;
+    }
+    return _d.type == 'sector' || _d.type == 'ap' || _flowSeen;
+  }
+
+  Widget _flowSwitch() => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: PillTabs<bool>(
+          key: const ValueKey('flow-mode-switch'),
+          options: const [(false, 'القراءات'), (true, 'التوزيع')],
+          current: _flowMode,
+          onSelect: (v) => setState(() => _flowMode = v),
+        ),
+      );
 
   /// فحصٌ واحدٌ بلا اعتماد: صفحة جذر EdgeSwitch تحمل عنوانها قبل أيّ
   /// دخول. نُجريه فقط حين يكون الطراز مجهولاً — فمن يعرف طرازه لا
@@ -364,6 +410,15 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
           await MikrotikApi.rebootFor(ip: _d.ip, protocol: _d.protocol, apiPort: _d.apiPort, creds: creds);
           break;
         case 'ubnt':
+          // EdgeSwitch سويتش لا راديو airOS: طرفيّته ليست shell فأمر الراديو (`reboot` عبر SSH) لا يعمل عليه — له أمره هو
+          // عبر واجهته (`POST /api/v1.0/system/reboot`)، وكان مكتوباً وغير موصول (٢٩ نوفمبر).
+          if (_isEdgeSwitch(_d) || _edgeSwitchDetected) {
+            final p = _d.apiPort;
+            final ok = await EdgeSwitchApi.reboot(
+                host: _d.ip, user: user, pass: pass, port: (p == null || p == 22) ? EdgeSwitchApi.defaultPort : p);
+            if (!ok) throw UbntException('لم يقبل السويتش أمر إعادة التشغيل — تأكّد من بيانات الدخول');
+            break;
+          }
           await UbntApi.rebootDevice(
             ip: _d.ip,
             port: _d.apiPort ?? 22,
@@ -549,9 +604,14 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               const SizedBox(height: Sp.md),
               // API (ثمّ الويب وSSH تلقائيّاً حين يكون منفذه مقفولاً) أو SSH أو SNMP — ٢٧ أكتوبر: «اكو اجهزه هواي
               // مقفول عليها». `null` للأجهزة القديمة المسجّلة بلا بروتوكول.
-              if (_isMikrotikMonitorable(_d) && _d.hasCredentials)
-                MikrotikLivePanel(device: _d)
-              else
+              if (_isMikrotikMonitorable(_d) && _d.hasCredentials) ...[
+                if (_flowAvailable()) ...[_flowSwitch(), const SizedBox(height: Sp.md)],
+                // لوحةٌ واحدة على الجهاز في كلّ لحظة: «التوزيع» جلسته المعمَّرة مكان قراءة اللوحة لا معها
+                if (_flowMode && _flowAvailable())
+                  SectorFlowView(key: ValueKey('flow-${_d.id}'), device: _d)
+                else
+                  MikrotikLivePanel(device: _d, onApClients: _onApClients),
+              ] else
                 _mikrotikHint(),
             ] else if (_d.brand == 'ubnt') ...[
               const SizedBox(height: Sp.md),
@@ -560,23 +620,28 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               // فروق). و«api» هنا تسمية عامّة للمراقبة الحيّة لا بروتوكولاً.
               // فمن يسجّل جهازه بـ`ssh` — وهو الأصحّ وصفاً — كان يُحرَم من
               // اللوحة كلّها ومن كشف الطراز معها.
-              if (_isUbntMonitorable(_d) && _d.hasCredentials)
-                // 2026-08-18: نستعمل static detection من model + runtime
-                // detection من stats — الاثنين معاً يضمنان route صحيح
-                // للأجهزة الي model حقلها ما مضبوطة كـAF-60.
-                (_isEdgeSwitch(_d) || _edgeSwitchDetected)
-                    ? EdgeSwitchLivePanel(device: _d)
-                    : (_isAirFiber60(_d) || _af60RuntimeDetected)
-                        ? AirFiber60LivePanel(device: _d)
-                        : UbntLivePanel(
-                        device: _d,
-                        onAirFiber60Detected: () {
-                          if (mounted && !_af60RuntimeDetected) {
-                            setState(() => _af60RuntimeDetected = true);
-                          }
-                        },
-                      )
-              else
+              if (_isUbntMonitorable(_d) && _d.hasCredentials) ...[
+                if (_flowAvailable()) ...[_flowSwitch(), const SizedBox(height: Sp.md)],
+                if (_flowMode && _flowAvailable())
+                  SectorFlowView(key: ValueKey('flow-${_d.id}'), device: _d)
+                else
+                  // 2026-08-18: نستعمل static detection من model + runtime
+                  // detection من stats — الاثنين معاً يضمنان route صحيح
+                  // للأجهزة الي model حقلها ما مضبوطة كـAF-60.
+                  (_isEdgeSwitch(_d) || _edgeSwitchDetected)
+                      ? EdgeSwitchLivePanel(device: _d)
+                      : (_isAirFiber60(_d) || _af60RuntimeDetected)
+                          ? AirFiber60LivePanel(device: _d)
+                          : UbntLivePanel(
+                              device: _d,
+                              onApClients: _onApClients,
+                              onAirFiber60Detected: () {
+                                if (mounted && !_af60RuntimeDetected) {
+                                  setState(() => _af60RuntimeDetected = true);
+                                }
+                              },
+                            ),
+              ] else
                 _ubntHint(),
             ] else if (_d.brand == 'mimosa') ...[
               const SizedBox(height: Sp.md),
@@ -776,27 +841,35 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               if (_d.protocol != null) ...[
                 const SizedBox(height: 6),
                 Row(children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.brandSoftBg,
-                      borderRadius: BorderRadius.circular(R.pill),
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(_protocolIcon(_d.protocol!),
-                          size: 10, color: AppColors.brand),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${NetworkDeviceLabels.protocolLabel(_d.protocol!)}${_d.apiPort != null ? ":${_d.apiPort}" : ""}',
-                        style: AppType.daysWordBold(color: AppColors.brand),
+                  // ٢٩ نوفمبر: على 320 بخطّ 120٪ كانت الحبّة («API (HTTP):8728» + المفتاح) أعرض من عمودها بـ3.4 نقطة فتفيض — تصغر
+                  // كلّها قليلاً حين تضيق (لا يُقصّ منها حرفٌ ولا رقم)، وبعرضها الطبيعيّ حين تتّسع.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Container(
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.brandSoftBg,
+                          borderRadius: BorderRadius.circular(R.pill),
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(_protocolIcon(_d.protocol!),
+                              size: 10, color: AppColors.brand),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${NetworkDeviceLabels.protocolLabel(_d.protocol!)}${_d.apiPort != null ? ":${_d.apiPort}" : ""}',
+                            style: AppType.daysWordBold(color: AppColors.brand),
+                          ),
+                          if (_d.hasCredentials) ...[
+                            const SizedBox(width: 4),
+                            Icon(LucideIcons.keyRound,
+                                size: 9, color: AppColors.success),
+                          ],
+                        ]),
                       ),
-                      if (_d.hasCredentials) ...[
-                        const SizedBox(width: 4),
-                        Icon(LucideIcons.keyRound,
-                            size: 9, color: AppColors.success),
-                      ],
-                    ]),
+                    ),
                   ),
                 ]),
               ],

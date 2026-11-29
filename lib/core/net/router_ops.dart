@@ -18,7 +18,8 @@ class RouterOps {
   RouterOps._();
 
   static const _wifi = {'tenda', 'tpmer', 'tpclassic', 'tpagile'};
-  static const _reboot = {'tenda', 'tpmer', 'tpclassic', 'tpagile'};
+  // ميكروتك عند المشترك (نانو وراوتر، ٢٩ نوفمبر — المالك: ريبوت للأجهزة التي تدعمه): `/system/reboot` بقناته نفسها.
+  static const _reboot = {'tenda', 'tpmer', 'tpclassic', 'tpagile', MikrotikCpeService.vendorRadio, MikrotikCpeService.vendorRouter};
   // ميكروتك (نانو وراوتر، ١٦ نوفمبر): جلسة API واحدة و`monitor-traffic` بمعدّلٍ جاهز — ولا مسار SSH يوبيكويتي على الجهاز أبداً.
   static const _live = {'tpmer', MikrotikCpeService.vendorRadio, MikrotikCpeService.vendorRouter};
 
@@ -57,6 +58,7 @@ class RouterOps {
         'tpmer' => TplinkMerService.reboot(host, pass),
         'tpclassic' => TplinkClassicService.reboot(host, user, pass),
         'tpagile' => TplinkAgileService.reboot(host, pass, username: user),
+        MikrotikCpeService.vendorRadio || MikrotikCpeService.vendorRouter => MikrotikCpeService.reboot(host, user, pass),
         _ => Future.value(const RouterResult<RouterReboot>.fail(RouterFail.unsupported)),
       };
 

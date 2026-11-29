@@ -35,7 +35,11 @@ import '../../../core/util/format.dart';
 /// - «الأعلى» (البطاقتان والرسم) من البريدجات والإيثر معاً — البريدج يجمع منافذه فيتصدّر غالباً
 class MikrotikLivePanel extends StatefulWidget {
   final NetworkDevice device;
-  const MikrotikLivePanel({super.key, required this.device});
+
+  /// بعد كلّ قراءةٍ ناجحة: عدد المتّصلين اللاسلكيّين عليه — صفحة الجهاز تعرف به أنّه سكتر (ولو سُجِّل «راوتر») فتعرض «وضع
+  /// التوزيع» (٢٩ نوفمبر).
+  final ValueChanged<int>? onApClients;
+  const MikrotikLivePanel({super.key, required this.device, this.onApClients});
 
   @override
   State<MikrotikLivePanel> createState() => _MikrotikLivePanelState();
@@ -250,6 +254,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           ? const <MikrotikWirelessClient>[]
           : (freshClients.isNotEmpty ? freshClients : _stickyClients);
 
+      widget.onApClients?.call(stats.wirelessClients.length);
       setState(() {
         _stats = stats;
         DeviceStatsCache.instance.putRaw(widget.device.id, stats);
