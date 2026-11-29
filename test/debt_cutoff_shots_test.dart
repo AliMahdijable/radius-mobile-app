@@ -143,6 +143,23 @@ void main() {
       await _shot(t, '06_preview', d);
     });
 
+    // قناة رسالة التحذير (٢٩ نوفمبر): البلاطات الأربع بصفٍّ واحد بالخطّ الحقيقيّ حتى على ٣٢٠ — المحفوظ (تلغرام + التطبيق) ثمّ «تلقائي»
+    shots('قناة رسالة التحذير ${d.tag}', (t) async {
+      await up();
+      await pumpVisual(t, d, home: (_) => const DebtCutoffScreen());
+      await settle(t, seconds: 2);
+      await tap(t, k('dc-settings-open'));
+      await settle(t, seconds: 2);
+      await t.ensureVisible(k('dc-channels'));
+      await settle(t, seconds: 1);
+      final tops = {for (final x in const ['auto', 'whatsapp', 'telegram', 'app']) t.getTopLeft(k('channel-$x')).dy.round()};
+      expect(tops.length, 1, reason: '@${d.tag}: البلاطات الأربع بصفٍّ واحد');
+      await _shot(t, '09_channels', d);
+      await tap(t, k('channel-auto'));
+      await settle(t, seconds: 1);
+      await _shot(t, '10_channels_auto', d);
+    });
+
     shots('بعد «أطفئ الميزة» ${d.tag}', (t) async {
       await up(listKey: 'list_off');
       await pumpVisual(t, d, home: (_) => const DebtCutoffScreen());

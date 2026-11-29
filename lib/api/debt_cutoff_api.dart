@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/util/arabic_text.dart' show latinDigits;
 import '../core/util/format.dart';
+import '../widgets/delivery_channels.dart';
 import 'api_client.dart';
 
 /// «إيقاف المدينين» (٢٨ نوفمبر — المالك: «يطفى بعد كذا مدة… كل هاي لازم يصير بشكل عمليات اختيارية» ⇒ «تمام» على «يسألك أوّل»؛
@@ -101,6 +102,7 @@ class DcSettings {
     required this.reenable,
     required this.warn,
     required this.scope,
+    this.channels = const DeliveryChoice.auto(),
     this.appliesFromMs,
   });
 
@@ -116,6 +118,10 @@ class DcSettings {
   /// `full` (دينه كلّه) أو `partial` (حتى الجزئيّ).
   final String reenable;
   final bool warn;
+
+  /// قناة رسالة التحذير (٢٩ نوفمبر — المالك: «اذا ماكو واتساب تمر تلي واذا ماكو تلي تمر عبر التطبيق؟ او يكدر الوكيل يحدد القناه»):
+  /// «تلقائي» (واتساب ثمّ تلغرام ثمّ التطبيق) أو ما يختاره الوكيل. خادمٌ بلاها ⇒ «تلقائي».
+  final DeliveryChoice channels;
 
   /// `new` (الجديدة من التشغيل) أو `all` (كلّ الديون، ومعها «القديم»).
   final String scope;
@@ -140,24 +146,27 @@ class DcSettings {
       reenable: m['reenable'] == 'partial' ? 'partial' : 'full',
       warn: m['warn'] != false,
       scope: m['scope'] == 'all' ? 'all' : 'new',
+      channels: DeliveryChoice.fromJson(m['channels']),
       appliesFromMs: _ms(m['applies_from']),
     );
   }
 
-  DcSettings copyWith({String? mode, Map<DcCat, int?>? kinds, String? reenable, bool? warn, String? scope}) => DcSettings(
+  DcSettings copyWith({String? mode, Map<DcCat, int?>? kinds, String? reenable, bool? warn, String? scope, DeliveryChoice? channels}) =>
+      DcSettings(
         enabled: enabled,
         mode: mode ?? this.mode,
         kinds: kinds ?? this.kinds,
         reenable: reenable ?? this.reenable,
         warn: warn ?? this.warn,
         scope: scope ?? this.scope,
+        channels: channels ?? this.channels,
         appliesFromMs: appliesFromMs,
       );
 
   DcSettings withKind(DcCat c, int? days) => copyWith(kinds: {...kinds, c: days});
 
-  /// جسم الحفظ والمعاينة كالموقع: التشغيل وكلّ ما بالمسودّة.
-  Map<String, dynamic> toBody() => {
+  /// جسم المعاينة كالموقع: التشغيل وكلّ ما بالمسودّة إلّا القناة (لا تغيّر العدّ).
+  Map<String, dynamic> toPreviewBody() => {
         'enabled': true,
         'mode': mode,
         'kinds': {for (final c in DcCat.values) c.name: kinds[c]},
@@ -165,6 +174,9 @@ class DcSettings {
         'warn': warn,
         'scope': scope,
       };
+
+  /// جسم الحفظ: المعاينة ومعها قناة التحذير ('auto' أو قائمة).
+  Map<String, dynamic> toBody() => {...toPreviewBody(), 'channels': channels.toJson()};
 }
 
 class DcCounts {

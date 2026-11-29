@@ -11,6 +11,7 @@ import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
 import 'package:rad_mysvcs/screens/reports/debt_cutoff_screen.dart';
 import 'package:rad_mysvcs/screens/reports/reports_hub_screen.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
+import 'package:rad_mysvcs/widgets/delivery_channels.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'debt_cutoff/dc_server.dart';
@@ -36,7 +37,7 @@ void main() {
         'disabled_by', 'last_error',
       };
       const debtKeys = {'id', 'cat', 'at', 'amount', 'left', 'deadline'};
-      const settingKeys = {'enabled', 'mode', 'kinds', 'reenable', 'warn', 'scope', 'applies_from'};
+      const settingKeys = {'enabled', 'mode', 'kinds', 'reenable', 'warn', 'channels', 'scope', 'applies_from'};
       for (final k in ['list_day10', 'list_due_page', 'list_after_disable', 'list_off']) {
         final d = data(k);
         expect(d.keys.toSet(), listKeys, reason: '$k: مفتاحٌ جديد من الخادم بلا قرار');
@@ -103,7 +104,24 @@ void main() {
         'reenable': 'full',
         'warn': true,
         'scope': 'new',
+        'channels': ['telegram', 'app'],
       });
+    });
+
+    test('قناة رسالة التحذير من الخادم: قائمةٌ أو «تلقائي»، والمعاينة بلاها والحفظ بها', () {
+      final on = DcSettings.fromJson(data('settings_on'));
+      expect(on.channels, const DeliveryChoice.only({DeliveryChannel.telegram, DeliveryChannel.app}));
+      expect(DcSettings.fromJson(data('list_day10')['settings']).channels, on.channels);
+      for (final k in ['list_after_disable', 'list_off']) {
+        expect((data(k)['settings'] as Map)['channels'], 'auto', reason: k);
+        expect(DcSettings.fromJson(data(k)['settings']).channels.auto, isTrue, reason: k);
+      }
+      expect(DcSettings.fromJson(const {'enabled': true}).channels.auto, isTrue, reason: 'خادمٌ بلاها ⇒ «تلقائي»');
+      expect(on.toPreviewBody().containsKey('channels'), isFalse, reason: 'القناة لا تغيّر العدّ');
+      final next = on.copyWith(channels: const DeliveryChoice.auto());
+      expect(next.toBody()['channels'], 'auto');
+      expect(next.copyWith(mode: 'auto').channels.auto, isTrue, reason: 'copyWith يُبقيها');
+      expect(on.copyWith(channels: on.channels.toggle(DeliveryChannel.whatsapp)).toBody()['channels'], ['whatsapp', 'telegram', 'app']);
     });
   });
 
@@ -352,6 +370,49 @@ void main() {
       expect(sv['kinds'], {'activation': 10, 'sale': 15, 'manual': null, 'old': null});
       expect([sv['enabled'], sv['scope'], sv['mode']], [true, 'all', 'ask']);
       expect(find.textContaining('حُفظت'), findsOneWidget);
+      await end(t);
+    });
+
+    testWidgets('قناة رسالة التحذير: المحفوظ، «تلقائي» وحده، آخر قناةٍ ⇒ «تلقائي»، لا معاينة لأجلها، تختفي بلا تحذير، والحفظ بها', (t) async {
+      await open(t, height: 2400);
+      await tap(t, k('dc-settings-open'));
+      final pick = find.byType(DeliveryChannelsPicker);
+      expect(pick, findsOneWidget);
+      DeliveryChoice v() => t.widget<DeliveryChannelsPicker>(pick).value;
+      expect(v(), const DeliveryChoice.only({DeliveryChannel.telegram, DeliveryChannel.app}), reason: 'المحفوظ بالخادم');
+      expect(find.text('تمرّ رسالة التحذير عبر'), findsOneWidget);
+      expect(find.text('المستثنون من «التذكيرات» لا تصلهم'), findsOneWidget);
+      expect(find.textContaining('بالواتساب'), findsNothing);
+      final p0 = server.previews.length;
+
+      Finder tile(String key) => find.descendant(of: pick, matching: k(key));
+      await tap(t, tile('channel-auto'));
+      expect(v().auto, isTrue);
+      expect(textOf(t, 'channel-hint'), 'رسالة وحدة لكل مشترك: واتساب، وإذا ما عنده أو فشل يروح لتلغرام، وبعدين التطبيق');
+      await tap(t, tile('channel-whatsapp'));
+      expect(v(), const DeliveryChoice.only({DeliveryChannel.whatsapp}));
+      await tap(t, tile('channel-whatsapp'));
+      expect(v().auto, isTrue, reason: 'آخر قناةٍ تُزال ⇒ «تلقائي»');
+      await tap(t, tile('channel-app'));
+      await tap(t, tile('channel-whatsapp'));
+      expect(v(), const DeliveryChoice.only({DeliveryChannel.whatsapp, DeliveryChannel.app}));
+      await t.pump(const Duration(seconds: 1));
+      expect(server.previews.length, p0, reason: 'تغيير القناة لا يعيد المعاينة');
+      expect(server.previews.any((p) => p.containsKey('channels')), isFalse);
+
+      await tap(t, find.descendant(of: k('dc-warn'), matching: find.byType(Switch)));
+      expect(pick, findsNothing, reason: 'التحذير مطفأ ⇒ لا قنوات');
+      await tap(t, find.descendant(of: k('dc-warn'), matching: find.byType(Switch)));
+      expect(v(), const DeliveryChoice.only({DeliveryChannel.whatsapp, DeliveryChannel.app}), reason: 'يرجع بالاختيار نفسه');
+
+      await t.tap(find.descendant(of: k('dc-save'), matching: find.text('حفظ')));
+      await settle(t);
+      final sv = server.saves.single;
+      expect([sv['channels'], sv['warn'], sv['enabled']], [
+        ['whatsapp', 'app'],
+        true,
+        true,
+      ]);
       await end(t);
     });
 

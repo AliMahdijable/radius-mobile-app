@@ -13,6 +13,7 @@ import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../widgets/delivery_channels.dart';
 import 'v2/report_kit.dart';
 
 /// «إيقاف المدينين» (٢٩ نوفمبر — المالك: «تمام الامور طيبه كمل التطبيق»): الصفحة نفسها في الموقع (client-v2
@@ -884,7 +885,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
   Future<void> _runPreview() async {
     final gen = ++_pgen;
     if (mounted) setState(() => _previewBusy = true);
-    final r = await DebtCutoffApi.preview(_draft.toBody());
+    final r = await DebtCutoffApi.preview(_draft.toPreviewBody());
     if (!mounted || gen != _pgen) return;
     setState(() {
       _previewBusy = false;
@@ -896,6 +897,9 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
     setState(() => _draft = next);
     _schedulePreview();
   }
+
+  /// القناة لا تغيّر العدّ ⇒ لا معاينة جديدة لأجلها.
+  void _setChannels(DeliveryChoice v) => setState(() => _draft = _draft.copyWith(channels: v));
 
   void _pick(DcCat c, int? v) {
     _ctl[c]!.text = '';
@@ -1110,10 +1114,17 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
           SheetSwitchRow(
             key: const ValueKey('dc-warn'),
             label: 'رسالة تحذير للمشترك قبل يوم',
-            footnote: 'بالواتساب — المستثنون من «التذكيرات» لا تصلهم',
+            footnote: 'المستثنون من «التذكيرات» لا تصلهم',
             value: d.warn,
             onChanged: (v) => _set(d.copyWith(warn: v)),
           ),
+          if (d.warn) ...[
+            const SizedBox(height: Sp.md),
+            // عنوانٌ يلتفّ كعناوين المهل (تسمية `SheetSection` سطرٌ واحد — تفيض على ٣٢٠ بخطّ ×1.2)
+            Text('تمرّ رسالة التحذير عبر', style: AppType.label()),
+            const SizedBox(height: Sp.x6),
+            DeliveryChannelsPicker(key: const ValueKey('dc-channels'), value: d.channels, onChanged: _setChannels),
+          ],
           const SizedBox(height: Sp.lg),
           SheetSection(
             label: 'أيّ الديون',

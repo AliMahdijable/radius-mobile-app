@@ -21,6 +21,10 @@
     },
     "reenable": "full",
     "warn": true,
+    "channels": [
+     "telegram",
+     "app"
+    ],
     "scope": "new",
     "applies_from": "2026-10-29T09:00:00.000Z"
    },
@@ -209,6 +213,10 @@
    },
    "reenable": "full",
    "warn": true,
+   "channels": [
+    "telegram",
+    "app"
+   ],
    "scope": "new",
    "applies_from": "2026-10-29T09:00:00.000Z"
   }
@@ -227,6 +235,10 @@
     },
     "reenable": "full",
     "warn": true,
+    "channels": [
+     "telegram",
+     "app"
+    ],
     "scope": "new",
     "applies_from": "2026-10-29T09:00:00.000Z"
    },
@@ -311,6 +323,10 @@
     },
     "reenable": "full",
     "warn": true,
+    "channels": [
+     "telegram",
+     "app"
+    ],
     "scope": "all",
     "applies_from": "2026-10-29T09:00:00.000Z"
    },
@@ -340,6 +356,7 @@
     },
     "reenable": "full",
     "warn": true,
+    "channels": "auto",
     "scope": "new",
     "applies_from": "2026-10-29T09:00:00.000Z"
    },
@@ -544,6 +561,7 @@
     },
     "reenable": "full",
     "warn": true,
+    "channels": "auto",
     "scope": "new",
     "applies_from": "2026-10-29T09:00:00.000Z"
    },
