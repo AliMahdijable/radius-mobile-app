@@ -131,6 +131,20 @@ void main() {
       expect(twCoverOpLabel('sale'), 'بيع مواد');
     });
 
+    test('«ما يراه الموظّف»: اليوزر مخفيّ ⇒ الاسم وحده، ومن لا اسم له أو اسمه يوزره «بلا اسم»، والمدير والبيع كما هما', () {
+      final noName = _c(_cover10);
+      expect(noName.partsFor(usernames: false).lead, 'حوالة بلا اسم');
+      expect(noName.summary, 'حوالة maj.qusay · 24/11', reason: 'من يرى اليوزرات كما كان');
+      final c7 = _c(_cover7);
+      expect(c7.items.map((x) => x.whoText(usernames: false)), ['حارث زيدان ابو ايهم الفاو GTGH PON', 'سفيان اسماعيل ابو ريان', 'قصي صادق جمعية']);
+      const selfNamed = TwCoverItem(atMs: 1, who: 'maj.x', name: 'MAJ.X', op: 'pay', amount: 1, x: 1);
+      expect(selfNamed.whoText(usernames: false), 'بلا اسم');
+      const mgr = TwCoverItem(atMs: 1, who: 'مدير الكرادة', op: 'manager', amount: 1, x: 1);
+      expect(mgr.whoText(usernames: false), 'مدير الكرادة');
+      const sale = TwCoverItem(atMs: 1, op: 'sale', amount: 1, x: 1);
+      expect(sale.whoText(usernames: false), 'بيع مواد');
+    });
+
     test('القراءة متسامحة: سطرٌ بلا وقتٍ يُترك، والبيع بلا رقم سطر، والعدد لا يقلّ عن السطور', () {
       final c = _c({
         'count': 1, 'from_ms': _b(24, 9), 'total': 30000, 'unmatched': '0', 'more': '2',
@@ -143,7 +157,7 @@ void main() {
       expect(c.items.length, 2);
       expect(c.items.first.id, isNull);
       expect(c.items.first.saleId, 77);
-      expect(c.items.first.whoText, 'بيع مواد');
+      expect(c.items.first.whoText(), 'بيع مواد');
       expect(c.count, 2);
       expect(c.more, 2);
       expect(TwCover.fromJson('x'), isNull);
@@ -255,6 +269,27 @@ void main() {
     expect(coverIds(), ['7,8,10,11']);
   });
 
+  testWidgets('«ما يراه الموظّف»: موظّفٌ أُخفي عنه اليوزر يرى الأسماء وحدها و«حوالة بلا اسم» — لا يوزر', (t) async {
+    PermissionsService.debugSet(isEmployee: true, permissions: const {'settlements.view': true}, hidden: const {'usernames'});
+    await pumpSim(t, const SimVariant(390, dark: false),
+        home: (_) => Scaffold(body: ListView(padding: const EdgeInsets.all(12), children: [TransferPotsCard(data: TransferPotsData.fromJson(_pots))])));
+    await t.tap(find.byKey(const ValueKey('transfer-pots-log-toggle')));
+    await t.pumpAndSettle();
+    final w10 = find.byKey(const ValueKey('transfer-withdrawal-10'));
+    await t.ensureVisible(w10);
+    final t10 = _texts(t, w10).join(' | ');
+    expect(t10, contains('حوالة بلا اسم · 24/11'));
+    expect(t10, isNot(contains('maj.')));
+    final w7 = find.byKey(const ValueKey('transfer-withdrawal-7'));
+    await t.ensureVisible(w7);
+    await t.tap(find.descendant(of: w7, matching: find.byKey(const ValueKey('tw-cover-toggle'))));
+    await t.pumpAndSettle();
+    final t7 = _texts(t, w7).join(' | ');
+    expect(t7, contains('قصي صادق جمعية'));
+    expect(t7, isNot(contains('maj.')), reason: t7);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('«رصيد الحوالات» على خادمٍ أقدم (404): «آخر السحوبات» كما كانت بلا سطر', (t) async {
     server.reply('GET', '/api/v2/transfer-pots/covers', 404, {'success': false});
     await pumpSim(t, const SimVariant(390, dark: false),
@@ -318,6 +353,26 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+
+    testWidgets('فترةٌ فيها سحبٌ بلا حوالةٍ جديدة: «السحب من الحوالات» بلا تقسيمٍ ولا مجموع، و«لمن؟» تعمل', (t) async {
+      await pumpSim(t, const SimVariant(320, dark: true),
+          home: (_) => Scaffold(
+                body: ListView(padding: const EdgeInsets.all(12), children: [
+                  CashByViaCard(byVia: null, total: 0, tw: tw, from: DateTime(2026, 11, 28), to: DateTime(2026, 11, 28, 23, 59, 59)),
+                ]),
+              ));
+      final card = find.byKey(const ValueKey('finance-cash-by-via'));
+      final texts = _texts(t, card).join(' | ');
+      expect(texts, contains('السحب من الحوالات'));
+      expect(texts, isNot(contains('المجموع (نفسه')));
+      expect(texts, isNot(contains('كاش')));
+      await t.tap(find.byKey(const ValueKey('finance-tw-withdrawn-toggle')));
+      await t.pumpAndSettle();
+      expect(coverIds(), ['7,8'], reason: 'سحبا يوم 28/11 وحدهما');
+      expect(find.byKey(const ValueKey('finance-tw-withdrawal-7')), findsOneWidget);
+      expect(find.byKey(const ValueKey('finance-tw-withdrawal-10')), findsNothing);
+      expect(t.takeException(), isNull);
+    });
 
     testWidgets('موظّفٌ بلا «تسوية الحساب»: السطر كما كان بلا «لمن؟» ولا قراءة', (t) async {
       PermissionsService.debugSet(isEmployee: true, permissions: const {'reports.view': true});

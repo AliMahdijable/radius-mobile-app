@@ -396,8 +396,18 @@ class TwCoverItem {
     );
   }
 
-  /// للعرض: الاسم العربيّ (أو اليوزر)، والمدير الفرعيّ باسمه، والبيع «بيع مواد».
-  String get whoText => name ?? who ?? twCoverOpLabel(op);
+  /// حوالةٌ من عمليّة مشترك (لا مدير فرعيّ ولا بيع مواد) — يوزرها يتبع «ما يراه الموظّف».
+  bool get isSubscriberOp => op == 'activate' || op == 'pay' || op == 'credit' || op == 'income';
+
+  /// للعرض: الاسم العربيّ (أو اليوزر)، والمدير الفرعيّ باسمه، والبيع «بيع مواد». [usernames] false («ما يراه الموظّف»: اليوزر مخفيّ)
+  /// ⇒ مشتركٌ بلا اسم — أو اسمه هو يوزره — «بلا اسم» (كـSees.nameOf).
+  String whoText({bool usernames = true}) {
+    final n = (name ?? '').trim();
+    if (!usernames && isSubscriberOp) {
+      return n.isEmpty || n.toLowerCase() == (who ?? '').trim().toLowerCase() ? 'بلا اسم' : n;
+    }
+    return n.isNotEmpty ? n : (who ?? twCoverOpLabel(op));
+  }
 }
 
 /// ما غطّاه سحبٌ للصندوق: عدد الحوالات ومدى أوقاتها (الأقدم أوّلاً)، وما سُحب بلا حوالةٍ تقابله ([unmatched]).
@@ -436,13 +446,16 @@ class TwCover {
 
   /// أجزاء سطر السحب (كالموقع twCoverParts): [lead] من/كم · [when] اليوم أو «من 25/11 إلى 28/11» (لا ينكسر) · [tail] ما سُحب
   /// بلا حوالةٍ تقابله. lead فارغ ⇒ لا سطر.
-  ({String lead, String when, String tail}) get parts {
+  ({String lead, String when, String tail}) get parts => partsFor();
+
+  /// [parts] لمن يرى اليوزرات أو لا ([usernames] — «ما يراه الموظّف»).
+  ({String lead, String when, String tail}) partsFor({bool usernames = true}) {
     final tail = unmatched > 0.5 ? 'و${formatIQD(unmatched.round())} بلا حوالةٍ مسجّلة تقابله' : '';
     final from = fromMs;
     if (count <= 0 || from == null) return (lead: tail.isEmpty ? '' : 'لا حوالة مسجّلة تقابله', when: '', tail: '');
     if (count == 1 && items.isNotEmpty) {
       final it = items.first;
-      return (lead: '${it.partial ? 'جزء من حوالة' : 'حوالة'} ${it.whoText}', when: twDay(it.atMs), tail: tail);
+      return (lead: '${it.partial ? 'جزء من حوالة' : 'حوالة'} ${it.whoText(usernames: usernames)}', when: twDay(it.atMs), tail: tail);
     }
     final a = twDay(from);
     final b = toMs == null ? a : twDay(toMs!);

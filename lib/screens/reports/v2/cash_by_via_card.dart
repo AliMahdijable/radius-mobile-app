@@ -15,10 +15,13 @@ import 'report_kit.dart';
 /// «المستلم حسب الطريقة» في التقرير الماليّ (٢٣ نوفمبر — «الحوالات»، كالموقع CashByViaCard): المجموع نفسه (الربح لا
 /// يتغيّر)، مقسوماً كاش/زين كاش/ماستر/أخرى — يظهر حين يرسل الخادم `cash_by_via` (حوالةٌ بالفترة)، وتحته ما سُحب للصندوق بالفترة
 /// ورصيد الحوالات الآن (٢٦ نوفمبر: من ردّ التقرير نفسه [tw] حين يرسله، وإلّا من «تسوية الحساب»).
+/// «لمن السحب» (٢٩ نوفمبر): فترةٌ فيها سحبٌ بلا حوالةٍ جديدة (وصلت قبلها وسُحبت فيها — «اليوم» يوم السحب) ⇒ [byVia] null والبطاقة
+/// بسطر «سُحب من الحوالات بالفترة · لمن؟» وحده — وإلّا بقي السحب بلا جواب «مال منو» في التقرير.
 class CashByViaCard extends StatefulWidget {
   const CashByViaCard({super.key, required this.byVia, required this.total, this.tw, this.showPending = true, this.from, this.to});
 
-  final CashByViaData byVia;
+  /// null: لا حوالة وصلت بالفترة — البطاقة لسحوباتها وحدها (لا تقسيم ولا مجموع).
+  final CashByViaData? byVia;
 
   /// false: بطاقة «رصيد الحوالات» بأزرارها تحت هذه (التقرير الماليّ، ٢٦ نوفمبر) ⇒ لا سطر مجموعٍ مكرَّر هنا ولا طلب رصيد.
   final bool showPending;
@@ -174,7 +177,8 @@ class _CashByViaCardState extends State<CashByViaCard> {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final cur = 'common.currency'.tr();
-    final rows = widget.byVia.rows(widget.total);
+    final byVia = widget.byVia;
+    final rows = byVia == null ? const <({String via, String label, num sum, int? count})>[] : byVia.rows(widget.total);
     final tw = widget.tw;
     final potsTotal = tw != null ? tw.pendingNow : _potsTotal;
     String sm(num v) => '${v < 0 ? '-' : ''}${formatIQD(v.round())}';
@@ -202,13 +206,15 @@ class _CashByViaCardState extends State<CashByViaCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RpTitle(icon: LucideIcons.wallet, title: 'المستلم حسب الطريقة', tone: RpTone.money),
+          RpTitle(icon: LucideIcons.wallet, title: byVia == null ? 'السحب من الحوالات' : 'المستلم حسب الطريقة', tone: RpTone.money),
           const SizedBox(height: Sp.sm),
           for (final r in rows)
             line(r.via == 'cash' ? LucideIcons.banknote : transferViaIcon(r.via), r.label, '${formatIQD(r.sum.round())} $cur',
                 hint: r.count == null ? null : '(${r.count})'),
-          Divider(height: Sp.lg, color: AppColors.border),
-          line(LucideIcons.sigma, 'المجموع (نفسه — الربح لا يتغيّر)', '${formatIQD(widget.total.round())} $cur', strong: true),
+          if (byVia != null) ...[
+            Divider(height: Sp.lg, color: AppColors.border),
+            line(LucideIcons.sigma, 'المجموع (نفسه — الربح لا يتغيّر)', '${formatIQD(widget.total.round())} $cur', strong: true),
+          ],
           // «الحوالات» (٢٦ نوفمبر): ما سحبته للصندوق بالفترة — داخلٌ في «المال المستلم» (البطاقة فوق)
           if (tw != null && tw.withdrawn != 0)
             KeyedSubtree(

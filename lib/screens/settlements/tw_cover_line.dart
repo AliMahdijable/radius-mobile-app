@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../api/settlements_api.dart' show BoxMovement;
 import '../../api/transfer_pay_api.dart';
 import '../../core/util/format.dart';
+import '../../services/employee_visibility.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -23,7 +24,8 @@ class TwCoverToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final p = cover.parts;
+    // «ما يراه الموظّف»: اليوزر مخفيّ ⇒ الاسم العربيّ وحده (أو «بلا اسم»)
+    final p = cover.partsFor(usernames: Sees.usernames);
     if (p.lead.isEmpty) return const SizedBox.shrink();
     final canOpen = cover.items.isNotEmpty;
     final color = canOpen ? AppColors.info : AppColors.textMid;
@@ -131,14 +133,18 @@ class _ItemRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // الاسم العربيّ ثمّ اليوزر (المالك ٢٣ نوفمبر: «العربي ومن ثم اليوزر») — اليوزر معزولٌ فلا يقلبه خلط الاتّجاه
-    final head = it.name != null
+    // الاسم العربيّ ثمّ اليوزر (المالك ٢٣ نوفمبر: «العربي ومن ثم اليوزر») — اليوزر معزولٌ فلا يقلبه خلط الاتّجاه؛
+    // «ما يراه الموظّف»: يوزر المشترك مخفيّ ⇒ اسمه وحده أو «بلا اسم» (المدير الفرعيّ والبيع كما هما)
+    final hideUser = !Sees.usernames && it.isSubscriberOp;
+    final head = hideUser
+        ? Text(it.whoText(usernames: false), style: AppType.micro(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600))
+        : it.name != null
         ? Text.rich(TextSpan(children: [
             TextSpan(text: it.name, style: AppType.micro(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
             if (it.who != null) TextSpan(text: ' · \u2066${it.who}\u2069', style: AppType.micro(color: AppColors.textMid)),
           ]))
-        : Text(it.who != null ? '\u2066${it.who}\u2069' : twCoverOpLabel(it.op),
-            style: AppType.micro(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600));
+            : Text(it.who != null ? '\u2066${it.who}\u2069' : twCoverOpLabel(it.op),
+                style: AppType.micro(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600));
     final part = it.partial ? ' · جزءٌ\u00A0من\u00A0${formatIQD(it.amount.round())}' : '';
     return Padding(
       key: ValueKey('tw-cover-item-${it.id ?? 's${it.saleId}'}'),

@@ -1431,6 +1431,34 @@ void main() {
       }
     });
 
+    testWidgets('«لمن السحب»: فترةٌ فيها سحبٌ بلا حوالةٍ جديدة (لا cash_by_via) ⇒ بطاقة «السحب من الحوالات» بسطر السحب و«لمن؟» وحده', (t) async {
+      await up();
+      server.pots = {'available': true, 'pots': [], 'total': 0, 'withdrawals': [], 'can_withdraw': true};
+      server.kpisExtra = {
+        'tw': {
+          'withdrawn': 35000,
+          'withdrawn_by_via': [
+            {'via': 'master', 'label': 'ماستر', 'sum': 35000},
+          ],
+          'pending_now': 0,
+          'pending_by_via': [],
+        },
+      };
+      try {
+        await open(t);
+        final card = find.byKey(const ValueKey('finance-cash-by-via'));
+        await t.ensureVisible(card);
+        expect(card, findsOneWidget, reason: 'سحبٌ بالفترة بلا حوالةٍ جديدة ⇒ البطاقة');
+        expect(find.descendant(of: card, matching: find.text('السحب من الحوالات')), findsOneWidget);
+        expect(find.descendant(of: card, matching: find.textContaining('المجموع (نفسه')), findsNothing);
+        expect(find.byKey(const ValueKey('finance-tw-withdrawn-toggle')), findsOneWidget);
+        expect(server.paths, isNot(contains('/api/v2/transfer-pots')), reason: 'لا قراءة قبل «لمن؟»');
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
     testWidgets('التصدير في كل الشركات: عمود الشركة، والشركات المختارة في رأسه', (t) async {
       await up();
       final got = <ReportExportRequest>[];

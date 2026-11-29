@@ -1386,9 +1386,10 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     if (!_merged && (_comm?.any ?? false)) parts.add(EmployeeCommissionsCard(c: _comm!, net: hero.value));
     // «الحوالات» (٢٣ نوفمبر): «النقد المُستلم» حسب الطريقة — الخادم يرسله حين توجد حوالةٌ بالفترة؛ «كل الشركات» بلا تقسيم
     final potsOn = !_merged && _pots != null && !_pots!.hidden && _pots!.total != 0;
-    if (!_merged && v.kpis.cashByVia != null) {
+    // «لمن السحب» (٢٩ نوفمبر): فترةٌ فيها سحبٌ بلا حوالةٍ جديدة ⇒ البطاقة بسطر السحب وحده
+    if (!_merged && (v.kpis.cashByVia != null || (v.kpis.tw?.withdrawn ?? 0) != 0)) {
       parts.add(CashByViaCard(
-          byVia: v.kpis.cashByVia!, total: v.kpis.totalCashRevenue, tw: v.kpis.tw, showPending: !potsOn, from: f.range.from, to: f.range.to));
+          byVia: v.kpis.cashByVia, total: v.kpis.totalCashRevenue, tw: v.kpis.tw, showPending: !potsOn, from: f.range.from, to: f.range.to));
     }
     // «رصيد الحوالات» بأزرار «سحب للصندوق» (٢٦ نوفمبر) — بطاقة «تسوية الحساب» نفسها
     if (potsOn) {
