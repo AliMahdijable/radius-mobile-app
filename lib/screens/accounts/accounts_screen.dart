@@ -113,6 +113,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
       if (!mounted) return;
       setState(() {
         _rows = rows;
+        // ساس الشركة لم يُجب (٢٩ نوفمبر): رسالة الخادم وزرّ «إعادة المحاولة» — لا قائمةٌ فارغة كأنّ لا صفحات. وغيره (المدير
+        // الفرعيّ بلا مدراء تحته، الصلاحيّة) قائمةٌ فارغة كما كان. وداخل حسابٍ فرعيّ (_original) لا خطأ، كالفشل أدناه.
+        _error = rows.isEmpty && res.error != null && _original == null ? res.error : null;
         _loading = false;
       });
     } catch (e) {

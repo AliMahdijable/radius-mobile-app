@@ -18,6 +18,7 @@ import 'bulk_activate_api.dart';
 import 'el_deposit_password.dart';
 import 'cards_api.dart';
 import 'receipt_facts.dart';
+import 'sas_reply.dart';
 import '../services/transfer_pay.dart';
 
 /// ردّ activate. `code` رمز الرفض حين يرسله الخادم (`NO_CARDS` ·
@@ -1025,7 +1026,13 @@ class SubscribersApi {
   /// manager_balance + reward_points_balance. The current profile is
   /// excluded by the backend (you can't extend into the same package).
   /// Each entry: id, name, price, reward_points_required, duration.
-  static Future<Map<String, dynamic>?> fetchExtensionOptions(String idx) async {
+  static Future<Map<String, dynamic>?> fetchExtensionOptions(String idx) async =>
+      (await fetchExtensionOptionsDetailed(idx)).data;
+
+  /// [fetchExtensionOptions] ومعه [message]: نصّ الخادم حين لم يُجب ساس الشركة ([sasNoReplyMessage]) — يعرضه شيت التمديد
+  /// مكان «تعذّر جلب خيارات التمديد» العامّة. null لغير ذلك (السلوك السابق).
+  static Future<({Map<String, dynamic>? data, String? message})>
+      fetchExtensionOptionsDetailed(String idx) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/subscribers/$idx/extension-options',
@@ -1035,15 +1042,15 @@ class SubscribersApi {
         if (!kReleaseMode) {
           debugPrint('🟡 extension-options($idx): success!=true body=$body');
         }
-        return null;
+        return (data: null, message: sasNoReplyMessage(body));
       }
-      return (body['data'] as Map?)?.cast<String, dynamic>();
+      return (data: (body['data'] as Map?)?.cast<String, dynamic>(), message: null);
     } on DioException catch (e) {
       _log('extension-options/$idx', e);
-      return null;
+      return (data: null, message: sasNoReplyMessage(e));
     } catch (e) {
       _log('extension-options/$idx', e);
-      return null;
+      return (data: null, message: null);
     }
   }
 
@@ -1228,21 +1235,29 @@ class SubscribersApi {
   /// Returns null on permission failure / network issue — the edit
   /// sheet then keeps the password field empty so the admin can
   /// still set a new value.
-  static Future<String?> fetchPassword(String idx) async {
+  static Future<String?> fetchPassword(String idx) async =>
+      (await fetchPasswordDetailed(idx)).password;
+
+  /// [fetchPassword] بحاله: [ok] = ردٌّ ناجح (وقد تكون كلمة السرّ فارغة)، و[message] نصّ الخادم حين لم يُجب ساس الشركة
+  /// ([sasNoReplyMessage]) — بطاقة المشترك تعرضه مكان مؤشّرٍ يدور بلا نهاية، وشيت التعديل تحت الحقل.
+  static Future<({bool ok, String? password, String? message})>
+      fetchPasswordDetailed(String idx) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/subscribers/$idx/password',
       );
       final body = r.data ?? const {};
-      if (body['success'] != true) return null;
+      if (body['success'] != true) {
+        return (ok: false, password: null, message: sasNoReplyMessage(body));
+      }
       final data = body['data'] as Map?;
-      return data?['password']?.toString();
+      return (ok: true, password: data?['password']?.toString(), message: null);
     } on DioException catch (e) {
       _log('v2/subscribers/$idx/password', e);
-      return null;
+      return (ok: false, password: null, message: sasNoReplyMessage(e));
     } catch (e) {
       _log('v2/subscribers/$idx/password', e);
-      return null;
+      return (ok: false, password: null, message: null);
     }
   }
 

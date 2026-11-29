@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'sas_reply.dart';
 import 'topup_fee_api.dart';
 
 /// Manager (sub-admin) model. Mirrors v1 mobile-app/lib/models/
@@ -331,7 +332,10 @@ class ManagersApi {
   /// SAS4's /index/manager and enriches each row with balance/debt/
   /// reward_points columns. The columns list is set on the server
   /// (see server.js /api/v2/managers/full handler).
-  static Future<({List<Manager> rows, int total})> listFull({
+  ///
+  /// [error] = نصّ الخادم حين لم يُجب ساس الشركة ([sasNoReplyMessage]، ٢٩ نوفمبر) — الشاشة تعرضه مكان «لا يوجد مدراء»؛
+  /// وnull لكلّ ما سواه (القائمة الفارغة كما كانت: المدير الفرعيّ بلا مدراء تحته، الصلاحيّة…).
+  static Future<({List<Manager> rows, int total, String? error})> listFull({
     int page = 1,
     int count = 100,
     String search = '',
@@ -350,9 +354,11 @@ class ManagersApi {
         },
       );
       final body = r.data ?? const {};
-      if (body['success'] != true) return (rows: const <Manager>[], total: 0);
+      if (body['success'] != true) {
+        return (rows: const <Manager>[], total: 0, error: sasNoReplyMessage(body));
+      }
       final list = body['data'];
-      if (list is! List) return (rows: const <Manager>[], total: 0);
+      if (list is! List) return (rows: const <Manager>[], total: 0, error: null);
       final rows = list
           .whereType<Map>()
           .map((m) => Manager.fromJson(Map<String, dynamic>.from(m)))
@@ -362,13 +368,13 @@ class ManagersApi {
       final total = rawTotal is int
           ? rawTotal
           : int.tryParse(rawTotal?.toString() ?? '') ?? rows.length;
-      return (rows: rows, total: total);
+      return (rows: rows, total: total, error: null);
     } on DioException catch (e) {
       _log('v2/managers/full (GET)', e);
-      return (rows: const <Manager>[], total: 0);
+      return (rows: const <Manager>[], total: 0, error: sasNoReplyMessage(e));
     } catch (e) {
       _log('v2/managers/full (GET)', e);
-      return (rows: const <Manager>[], total: 0);
+      return (rows: const <Manager>[], total: 0, error: null);
     }
   }
 

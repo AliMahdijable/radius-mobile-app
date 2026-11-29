@@ -61,6 +61,9 @@ class ManagersScreen extends StatefulWidget {
 
 class _ManagersScreenState extends State<ManagersScreen> {
   List<Manager> _rows = const [];
+
+  /// نصّ الخادم حين لم يُجب ساس الشركة ([ManagersApi.listFull] `error`، ٢٩ نوفمبر) — يُعرض مكان «لا يوجد مدراء» مع «إعادة المحاولة».
+  String? _loadError;
   int _total = 0;
   bool _loading = true;
   String _query = '';
@@ -121,11 +124,12 @@ class _ManagersScreenState extends State<ManagersScreen> {
               ManagerDebtsApi.summary(),
             ]));
     if (!mounted) return;
-    final list = results[0] as ({List<Manager> rows, int total});
+    final list = results[0] as ({List<Manager> rows, int total, String? error});
     final summary = results[1] as ManagerDebtsSummary?;
     setState(() {
       _rows = list.rows;
       _total = list.total;
+      _loadError = list.rows.isEmpty ? list.error : null;
       _customDebtByManager = {
         for (final d in summary?.perDebtor ?? const [])
           d.debtorAdminId: d.totalRemaining,
@@ -473,6 +477,27 @@ class _ManagersScreenState extends State<ManagersScreen> {
             const SizedBox(height: Sp.xl),
             const Center(child: CircularProgressIndicator()),
             const SizedBox(height: Sp.xl),
+          ] else if (_loadError != null && _rows.isEmpty) ...[
+            // ساس الشركة لم يُجب: رسالة الخادم لا «لا يوجد مدراء» — القائمة لم تُقرأ، لا أنّها فارغة.
+            const SizedBox(height: Sp.lg),
+            Icon(LucideIcons.cloudAlert, size: 30, color: AppColors.textLow),
+            const SizedBox(height: Sp.sm),
+            Text(
+              _loadError!,
+              key: const ValueKey('mgr-load-error'),
+              textAlign: TextAlign.center,
+              style: AppType.muted(color: AppColors.textMid),
+            ),
+            const SizedBox(height: Sp.sm),
+            Center(
+              child: TextButton.icon(
+                key: const ValueKey('mgr-load-retry'),
+                onPressed: _load,
+                icon: const Icon(LucideIcons.refreshCw, size: 14),
+                label: const Text('إعادة المحاولة'),
+              ),
+            ),
+            const SizedBox(height: Sp.sm),
           ] else if (filtered.isEmpty) ...[
             const SizedBox(height: Sp.lg),
             Icon(LucideIcons.userX, size: 30, color: AppColors.textLow),

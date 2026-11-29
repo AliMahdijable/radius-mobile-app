@@ -106,13 +106,15 @@ class _ExtendSheetState extends State<_ExtendSheet> {
       _loading = true;
       _loadError = null;
     });
-    final data = await MergedOps.run(widget.sub, () => SubscribersApi.fetchExtensionOptions(idx));
+    final res = await MergedOps.run(widget.sub, () => SubscribersApi.fetchExtensionOptionsDetailed(idx));
+    final data = res.data;
     if (!mounted) return;
     setState(() {
       _loading = false;
       _data = data;
       if (data == null) {
-        _loadError = 'sheets.extend_load_failed'.tr();
+        // ساس الشركة لم يُجب (٢٩ نوفمبر): نصّ الخادم («ساس الشركة لا يستجيب الآن — أعد المحاولة بعد قليل») لا «تعذّر» العامّة.
+        _loadError = res.message ?? 'sheets.extend_load_failed'.tr();
       } else {
         final list = (data['packages'] as List?) ?? const [];
         if (list.isNotEmpty) {

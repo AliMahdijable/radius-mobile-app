@@ -334,11 +334,23 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     setState(() => sub = sub.copyWithPhone(p));
   }
 
+  /// كلمة السرّ لم تُقرأ (٢٩ نوفمبر): نصّ الخادم حين لم يُجب ساس الشركة، وإلّا «تعذّر جلب كلمة المرور» — البطاقة تعرضه مع
+  /// «إعادة» مكان مؤشّرٍ كان يدور بلا نهاية. null أثناء الجلب وبعد نجاحه.
+  String? _passwordError;
+
   Future<void> _loadPassword() async {
     final idx = sub.idx;
     if (idx == null) return;
-    final pass = await MergedOps.run(sub, () => SubscribersApi.fetchPassword(idx.toString()));
-    if (!mounted || pass == null || pass.isEmpty) return;
+    if (_passwordError != null) setState(() => _passwordError = null);
+    final res = await MergedOps.run(sub, () => SubscribersApi.fetchPasswordDetailed(idx.toString()));
+    if (!mounted) return;
+    if (!res.ok) {
+      final m = res.message;
+      setState(() => _passwordError = m == null ? 'تعذّر جلب كلمة المرور' : 'لم تُقرأ كلمة المرور: $m');
+      return;
+    }
+    final pass = res.password;
+    if (pass == null || pass.isEmpty) return;
     setState(() => _subscriberPassword = pass);
   }
 
@@ -485,6 +497,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                       builder: (context, _) => _SubscriberHero(
                         sub: sub,
                         password: _subscriberPassword,
+                        passwordError: _passwordError,
+                        onRetryPassword: _loadPassword,
                         passwordVisible: _passwordVisible,
                         onTogglePassword: () =>
                             setState(() => _passwordVisible = !_passwordVisible),
@@ -2417,10 +2431,16 @@ class _SubscriberHero extends StatelessWidget {
   const _SubscriberHero({
     required this.sub,
     this.password,
+    this.passwordError,
+    this.onRetryPassword,
     required this.passwordVisible,
     required this.onTogglePassword,
     this.contacts,
   });
+
+  /// كلمة السرّ لم تُقرأ — نصّ الخادم (ساس الشركة لم يُجب) أو «تعذّر جلب كلمة المرور»: «إعادة» مكان المؤشّر والنصّ تحت الصفّ.
+  final String? passwordError;
+  final VoidCallback? onRetryPassword;
   final Subscriber sub;
 
   /// «أرقام تواصل إضافيّة» القائمة (واتساب ثانٍ وتلغرام — على خادمنا لا الساس). null أو فارغة ⇒ لا صفّ ولا مساحة.
@@ -2592,6 +2612,12 @@ class _SubscriberHero extends StatelessWidget {
           if (_showCredentials) ...[
             const SizedBox(height: Sp.md),
             _credentialsRow(context),
+            if (password == null &&
+                passwordError != null &&
+                MergedMode.can(sub.companyKey, 'subscribers.show_password')) ...[
+              const SizedBox(height: Sp.sm),
+              _passwordErrorLine(),
+            ],
           ],
           const SizedBox(height: Sp.lg),
           _statsGrid(),
@@ -2701,6 +2727,33 @@ class _SubscriberHero extends StatelessWidget {
   /// صفّ «بيانات الدخول» فيه شيء: اليوزر (ما لم يُخفِه المدير عن الموظّف) أو كلمة المرور (بصلاحيّة الساس).
   bool get _showCredentials => Sees.usernames || MergedMode.can(sub.companyKey, 'subscribers.show_password');
 
+  /// كلمة السرّ لم تُقرأ: النصّ كاملاً تحت صفّ «بيانات الدخول» — يلتفّ ولا يُقصّ، والضغط يعيد الجلب كـ«إعادة» في الصفّ.
+  Widget _passwordErrorLine() => InkWell(
+        key: const ValueKey('hero-password-error'),
+        onTap: onRetryPassword,
+        borderRadius: BorderRadius.circular(R.icon),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Icon(LucideIcons.cloudAlert, size: 14, color: AppColors.onBrandSecondary),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  passwordError!,
+                  style: AppType.body(color: AppColors.onBrandSecondary)
+                      .copyWith(fontSize: 12, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
   Widget _credentialsRow(BuildContext context) {
     final pass = password;
     return Container(
@@ -2754,7 +2807,14 @@ class _SubscriberHero extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 12),
                 color: AppColors.onBrandFill3,
               ),
-            if (pass == null)
+            if (pass == null && passwordError != null)
+              _OnBrandIcon(
+                key: const ValueKey('hero-password-retry'),
+                icon: LucideIcons.refreshCw,
+                size: 16,
+                onTap: onRetryPassword ?? () {},
+              )
+            else if (pass == null)
               const SizedBox(
                 width: 14,
                 height: 14,
@@ -3176,6 +3236,7 @@ typedef _Remaining = ({String big, String small, String text});
 /// كما في المخطّط (لا كبسولة دائريّة كالنسخة السابقة).
 class _OnBrandIcon extends StatelessWidget {
   const _OnBrandIcon({
+    super.key,
     required this.icon,
     required this.onTap,
     this.size = 16,

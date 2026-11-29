@@ -238,6 +238,10 @@ class _EditSheetState extends State<_EditSheet> {
   /// activation-data تعذّرت (شبكة/ساس) — لا «خادمٌ أقدم»: تغيير باقة SAS4 يتوقّف مع
   /// «أعد المحاولة» بدل القاعدة السابقة بنسخة القائمة (كانت تُرسل تاريخ الصفّ القديم).
   bool _detailsFailed = false;
+
+  /// كلمة السرّ لم تُقرأ لأنّ ساس الشركة لم يُجب — نصّ الخادم تحت حقلها ([SubscribersApi.fetchPasswordDetailed]). null = قُرئت،
+  /// أو فشلٌ آخر (صلاحيّة…) يبقى صامتاً كما كان.
+  String? _passwordNote;
   bool _cancellingScheduled = false;
 
   /// الباقة الآن — من الساس (activation-data) لـSAS4، وإلّا صفّ القائمة. مرجع «تغيّرت؟».
@@ -331,14 +335,15 @@ class _EditSheetState extends State<_EditSheet> {
   Future<void> _loadDetails() async {
     final idx = widget.sub.idx;
     if (idx == null) return;
-    final pwFuture = MergedOps.run(widget.sub, () => SubscribersApi.fetchPassword(idx));
+    final pwFuture = MergedOps.run(widget.sub, () => SubscribersApi.fetchPasswordDetailed(idx));
     final dataFuture = MergedOps.run(widget.sub, () => SubscribersApi.fetchActivationData(idx));
     // ايرث لنك: كلمة سرّ حساب البوّابة — تُجلب بالتوازي (نقطةٌ منفصلة عن
     // كلمة سرّ الخدمة). الجلسة تُعرَف متزامنةً عبر [ProviderService].
     final elNow = MergedOps.isEarthlink(widget.sub) ??
         (ProviderService.isEarthlink || ActiveCompany.current?.sasCode == 'earthlink');
     final accFuture = elNow ? MergedOps.run(widget.sub, () => EarthlinkApi.fetchAccountPassword(idx)) : null;
-    final pw = await pwFuture;
+    final pwRes = await pwFuture;
+    final pw = pwRes.password;
     final data = await dataFuture;
     final acc = accFuture == null ? null : await accFuture;
     if (!mounted) return;
@@ -346,6 +351,9 @@ class _EditSheetState extends State<_EditSheet> {
       if (pw != null && pw.isNotEmpty && _password.text.isEmpty) {
         _password.text = pw;
       }
+      // ساس الشركة لم يُجب (٢٩ نوفمبر): الحقل فارغ لأنّها لم تُقرأ لا لأنّها فارغة — نصّ الخادم تحته، والفارغ لا يُرسَل.
+      final pwMsg = pwRes.message;
+      _passwordNote = pwMsg == null ? null : 'لم تُقرأ كلمة المرور: $pwMsg\nاتركها فارغةً لتبقى كما هي';
       if (data != null) {
         if (data['provider']?.toString() == 'earthlink') _elFromData = true;
         final parent = data['parent_id'];
@@ -1053,6 +1061,14 @@ class _EditSheetState extends State<_EditSheet> {
               onPressed: () => setState(() => _showPassword = !_showPassword),
             ),
           ),
+          if (_passwordNote != null && _password.text.isEmpty) ...[
+            const SizedBox(height: Sp.xs),
+            Text(
+              _passwordNote!,
+              key: const ValueKey('edit-password-note'),
+              style: AppType.muted(color: AppColors.textMid),
+            ),
+          ],
           // ايرث لنك وحدها: كلمة سرّ حساب البوّابة — مستقلّةٌ عن كلمة سرّ الخدمة.
           if (_isEarthlink) ...[
             const SizedBox(height: Sp.md),
