@@ -717,7 +717,12 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('مراقبة حيّة (OLT · SNMP)', style: AppType.bodyBold()),
               const SizedBox(height: 2),
-              Row(children: [
+              // سطر الحال يصغر قليلاً حين يضيق عنه الرأس (هاتف 320 بخطٍّ مكبَّر — يتقاسم العرض مع زرَّي التحديث والإيقاف) بدل أن يفيض.
+              FittedBox(
+                key: const ValueKey('live-status-line'),
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (_monitoring) ...[
                   Container(
                     width: 6,
@@ -745,6 +750,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                           color: AppColors.textLow)),
                 ],
               ]),
+              ),
             ]),
           ),
           IconButton(

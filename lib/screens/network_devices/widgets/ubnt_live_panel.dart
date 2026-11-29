@@ -993,25 +993,37 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
           Row(children: [
             Icon(icon, size: 12, color: color),
             const SizedBox(width: 4),
-            Text(label,
-                style: AppType.microBold(color: AppColors.textMid)),
+            // العنوان يصغر قليلاً حين تضيق البلاطة بدل أن يفيض عنها.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(label, maxLines: 1, style: AppType.microBold(color: AppColors.textMid)),
+              ),
+            ),
           ]),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(value,
-                  style: TextStyle(
-                      fontSize: valueSize,
-                      fontWeight: FontWeight.w700,
-                      color: value == '—' ? AppColors.textLow : color,
-                      height: 1)),
-              if (unit.isNotEmpty) ...[
-                const SizedBox(width: 2),
-                Text(unit,
-                    style: AppType.muted()),
+          // القيمة بوحدتها تصغران معاً حين تضيق البلاطة — «1h 23m» كانت تفيض عن ثلث 320 بخطٍّ مكبَّر.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(value,
+                    maxLines: 1,
+                    style: TextStyle(
+                        fontSize: valueSize,
+                        fontWeight: FontWeight.w700,
+                        color: value == '—' ? AppColors.textLow : color,
+                        height: 1)),
+                if (unit.isNotEmpty) ...[
+                  const SizedBox(width: 2),
+                  Text(unit, style: AppType.muted()),
+                ],
               ],
-            ],
+            ),
           ),
           const SizedBox(height: 4),
         ],

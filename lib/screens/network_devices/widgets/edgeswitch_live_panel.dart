@@ -256,7 +256,12 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('مراقبة حيّة (EdgeSwitch)', style: AppType.bodyBold()),
             const SizedBox(height: 2),
-            Row(children: [
+            // سطر الحال يصغر قليلاً حين يضيق عنه الرأس (هاتف 320 بخطٍّ مكبَّر — يتقاسم العرض مع زرَّي التحديث والإيقاف) بدل أن يفيض.
+            FittedBox(
+              key: const ValueKey('live-status-line'),
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (_monitoring) ...[
                 _pulseDot(),
                 const SizedBox(width: 4),
@@ -277,6 +282,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
                         fontSize: 10.5, height: 1.3, color: AppColors.textLow)),
               ],
             ]),
+            ),
           ]),
         ),
         IconButton(
@@ -487,7 +493,14 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
           Row(children: [
             Icon(icon, size: 12, color: color),
             const SizedBox(width: 4),
-            Text(label, style: AppType.microBold(color: AppColors.textMid)),
+            // العنوان يصغر قليلاً حين تضيق البلاطة بدل أن يفيض عنها — «حِمل المنافذ» كان يفيض عن ثلث 320 حتى بالخطّ العاديّ.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(label, maxLines: 1, style: AppType.microBold(color: AppColors.textMid)),
+              ),
+            ),
           ]),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
