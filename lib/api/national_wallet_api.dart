@@ -111,11 +111,15 @@ enum WalletTopupState {
 /// محفظة المشترك في شيت التفعيل (الوطنيّ، ٢ نوفمبر — activation-data.customer_wallet): الرصيد، والمبلغ الذي تخصمه الشركة منها
 /// للتفعيل، وهل يكفي (الخادم يحسبه؛ null = تعذّرت قراءة الرصيد فيُتحقَّق عند التفعيل نفسه)، وهل «شحن المحفظة» متاحٌ لهذا الحساب.
 class CustomerWalletInfo {
-  const CustomerWalletInfo({this.balance, this.price, this.enough, this.topup = false});
+  const CustomerWalletInfo({this.balance, this.price, this.enough, this.topup = false, this.agentPay = false});
   final num? balance;
   final num? price;
   final bool? enough;
   final bool topup;
+
+  /// «ثمن القسيمة على الوكيل» (٢٩ نوفمبر، مفتاح <name>_custpay): الشركة تخصم من محفظة المشترك، ويُسجَّل البيع عندنا نقداً أو ديناً أو
+  /// جزئيّاً كأيّ تفعيل (`agent_paid: true` مع التفعيل). false ⇒ «من رصيده» وحده كما كان.
+  final bool agentPay;
 
   /// ينقصه للتفعيل (موجب) أو null حين لا يُعرف أو يكفي.
   num? get shortBy => balance != null && price != null && price! > balance! ? price! - balance! : null;
@@ -126,7 +130,7 @@ class CustomerWalletInfo {
     final b = n(v['balance']);
     final p = n(v['price']);
     final e = v['enough'] is bool ? v['enough'] as bool : (b != null && p != null ? b >= p : null);
-    return CustomerWalletInfo(balance: b, price: p, enough: e, topup: v['topup'] == true);
+    return CustomerWalletInfo(balance: b, price: p, enough: e, topup: v['topup'] == true, agentPay: v['agent_pay'] == true);
   }
 }
 

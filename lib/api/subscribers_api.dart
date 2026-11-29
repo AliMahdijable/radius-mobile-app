@@ -800,6 +800,8 @@ class SubscribersApi {
     String? cardPin, // رقم بطاقةٍ خارجيّة (٨ خانات) مع method=='card' — يُرسل مع الطلب وحده ولا يُحفظ
     // ── «الحوالات» (٢٣ نوفمبر): «استلمته» للنقديّ والجزئيّ — الكاش لا يُرسل شيئاً (كما كان حرفاً) ──
     PaidVia paidVia = PaidVia.cash,
+    // ── «ثمن القسيمة على الوكيل» (٢٩ نوفمبر): مع method=='customer_wallet' وحده — البيع عندنا بـpaymentType كأيّ تفعيل ──
+    bool agentPaid = false,
   }) async =>
       (await activateDetailed(
         idx: idx,
@@ -820,6 +822,7 @@ class SubscribersApi {
         expectedCost: expectedCost,
         cardPin: cardPin,
         paidVia: paidVia,
+        agentPaid: agentPaid,
       ))
           .result;
 
@@ -878,6 +881,7 @@ class SubscribersApi {
     num? expectedCost,
     String? cardPin,
     PaidVia paidVia = PaidVia.cash,
+    bool agentPaid = false,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -909,6 +913,8 @@ class SubscribersApi {
           if (months != null && months > 1 && expectedCost != null) 'expected_cost': expectedCost,
           // «طريق موقع الشحن»: بطاقةٌ خارجيّة برقمها — للكارت وحده، وغيابه = بطاقات الوكيل في الموقع
           if (method == 'card' && cardPin != null && cardPin.isNotEmpty) 'cardPin': cardPin,
+          // «ثمن القسيمة على الوكيل»: من محفظة المشترك ومعه بيعٌ عندنا (نقدي/دين/جزئي) — وغيابه «من رصيده» كما كان حرفاً
+          if (agentPaid && method == 'customer_wallet') 'agent_paid': true,
           // «الحوالات»: paid_via (+ اسم «أخرى») مع النقديّ والجزئيّ وحدهما — الآجل لا مال فيه، والكاش {}
           if (paymentType == 'cash' || paymentType == 'partial-cash') ...paidVia.toBody(),
         },

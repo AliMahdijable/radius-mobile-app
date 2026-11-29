@@ -214,6 +214,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   // الشحن»): الدفع للشركة من محفظة المشترك نفسه (customer_wallet من الخادم — مفتاح <name>_custwallet). لا نقداً ولا ديناً عندنا:
   // المشترك دفع من رصيده، فلا «طريقة الدفع» ولا دين بعده؛ شهرٌ واحد.
   bool _payByCustWallet = false;
+  // «ثمن القسيمة على الوكيل» (٢٩ نوفمبر — المالك: «اكو حالات الوكيل هو يشتري القسيمة للمشترك ويفعل اله»): مع محفظة المشترك وحين يفتحه
+  // الخادم (`customer_wallet.agent_pay`، مفتاح <name>_custpay) — «من رصيده» (false، الافتراض كما كان) أو نقدي/دين/جزئي ببيعٍ عندنا.
+  bool _custAgent = false;
 
   // ── «الأمر الصوتي ٢»: ما قيل وطُبّق على الاختيارات (مرّةً، بعد أوّل تحميل) وما لم تعرضه الشاشة ──
   bool _prefillDone = false;
@@ -709,6 +712,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   ///   partial → balance - price + partialAmount
   num get _balanceAfter {
     final price = _displayPrice;
+    // «من رصيده»: المشترك دفع للشركة من محفظته — لا بيع عندنا فرصيده/دينه كما هو
+    if (_kitCust && !_custSale) return _currentBalance;
     switch (_pay) {
       case _PayType.cash:
         return _currentBalance;
@@ -800,7 +805,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       if (_selectedPackageId.isEmpty) return false;
       // فايبر اكس: باقةٌ أخرى ⇒ التوقيت صريحاً. الشركة المُضافة: «حالاً» وحدها فلا اختيار.
       if (_isFiberx && !_elIsCurrentPkg && _fxTiming == null) return false;
-      if (_pay == _PayType.partial && _partialAmount <= 0) return false;
+      // «من رصيده» بلا بيعٍ عندنا ⇒ لا مبلغ جزئيّ يُطلب (الاختيار مخفيّ)
+      if (_pay == _PayType.partial && (!_kitCust || _custSale) && _partialAmount <= 0) return false;
       return true;
     }
     if (_isEarthlink) {
@@ -1368,7 +1374,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         const SizedBox(height: 14),
         _methodSection(),
       ],
-      if (_kitCust) ...[
+      if (_kitCust && !_custSaleAvail) ...[
         const SizedBox(height: 14),
         const _CardNote(
           tone: AppTone.brand,
@@ -1379,11 +1385,15 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       ] else ...[
       const SizedBox(height: 14),
       SheetSection(
-        label: 'sheets.payment_method'.tr(),
+        // «ثمن القسيمة» مع محفظة المشترك: «من رصيده» أو نقدي/دين/جزئي حين اشترى الوكيل القسيمة للمشترك
+        label: _kitCust ? 'ثمن القسيمة' : 'sheets.payment_method'.tr(),
         gap: Sp.sm,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (_kitCust)
+              _custSaleTiles()
+            else
             SheetChoiceTiles(
               compact: true,
               labels: [
@@ -1408,7 +1418,17 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                     _ => _PayType.partial,
                   }),
             ),
-            if (_pay == _PayType.partial) ...[
+            if (_kitCust) ...[
+              const SizedBox(height: Sp.xs),
+              Text(
+                _custSale
+                    ? 'اشتريتَ القسيمة للمشترك — يُسجَّل البيع بسعرك كأيّ تفعيل، والكلفة ما خُصم من محفظته.'
+                    : 'يُدفع للشركة من محفظة المشترك نفسه — لا نقداً ولا ديناً عندك. اشتريتَ القسيمة له؟ اختر نقدي أو دين أو جزئي.',
+                key: const ValueKey('cust-sale-note'),
+                style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.4),
+              ),
+            ],
+            if (_pay == _PayType.partial && (!_kitCust || _custSale)) ...[
               const SizedBox(height: Sp.md),
               SheetSection(
                 // «الحوالات»: المدفوع قد يكون حوالة ⇒ «المبلغ المدفوع» (وقبلها «… نقداً» كما كان)
@@ -1710,6 +1730,50 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   CustomerWalletInfo? get _custWallet => _isKit ? CustomerWalletInfo.of(_data?['customer_wallet']) : null;
   bool get _kitCust => _custWallet != null && _payByCustWallet;
 
+  /// «ثمن القسيمة على الوكيل» متاحٌ مع محفظة المشترك (الخادم يقوله لمن فُتح له) — وهل اختار الوكيل بيعاً (نقدي/دين/جزئي).
+  bool get _custSaleAvail => _kitCust && _custWallet?.agentPay == true;
+  bool get _custSale => _custSaleAvail && _custAgent;
+
+  /// «من رصيده» · نقدي · دين · جزئي — صفّان من اثنين (أربعٌ بصفٍّ واحد تُقصّ تسمياتها على ٣٢٠ × ١٫٢).
+  Widget _custSaleTiles() {
+    final sel = !_custAgent
+        ? 0
+        : switch (_pay) {
+            _PayType.cash => 1,
+            _PayType.debt => 2,
+            _PayType.partial => 3,
+          };
+    void pick(int i) => setState(() {
+          _custAgent = i > 0;
+          if (i == 1) _pay = _PayType.cash;
+          if (i == 2) _pay = _PayType.debt;
+          if (i == 3) _pay = _PayType.partial;
+        });
+    return Column(
+      key: const ValueKey('cust-sale-choices'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SheetChoiceTiles(
+          compact: true,
+          labels: ['من رصيده', 'sheets.pay_cash'.tr()],
+          icons: const [LucideIcons.walletCards, LucideIcons.banknote],
+          selectedIndex: sel < 2 ? sel : -1,
+          enabled: !_submitting,
+          onSelect: pick,
+        ),
+        const SizedBox(height: Sp.sm),
+        SheetChoiceTiles(
+          compact: true,
+          labels: ['sheets.pay_debt'.tr(), 'sheets.pay_partial'.tr()],
+          icons: const [LucideIcons.creditCard, LucideIcons.chartPie],
+          selectedIndex: sel >= 2 ? sel - 2 : -1,
+          enabled: !_submitting,
+          onSelect: (i) => pick(i + 2),
+        ),
+      ],
+    );
+  }
+
   /// اختيار «الدفع لـ<الشركة>»: محفظتي · بطاقة · محفظة المشترك — والأخيرة برصيدٍ لا يكفي ⇒ «شحن المحفظة؟» لا اختيارٌ صامت.
   Future<void> _onKitPay(String k) async {
     if (k == 'cust') {
@@ -1719,6 +1783,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       setState(() {
         _payByCard = false;
         _payByCustWallet = true;
+        _custAgent = false; // «من رصيده» أوّلاً كلّ مرّة — البيع عندنا اختيارٌ صريح
       });
       return;
     }
@@ -1766,6 +1831,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       setState(() {
         _payByCard = false;
         _payByCustWallet = true;
+        _custAgent = false;
       });
     }
   }
@@ -2194,15 +2260,19 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // لحظة الضغط — منها يُسأل الخادم لاحقاً «هل أُرسلت رسالة التفعيل؟» (OpWaNotice).
     final pressedAt = DateTime.now();
     final manualMode = ManualWaPrefs.enabled.value;
+    // «من رصيده»: لا بيع عندنا ⇒ نوع الدفع لا معنى له والخادم يهمله — «نقدي» بلا مبلغٍ جزئيّ كي لا يُرفض جزئيٌّ فارغٌ مخفيّ
+    final custOwn = _kitCust && !_custSale;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
       idx: idx,
-      paymentType: paymentType,
+      paymentType: custOwn ? 'cash' : paymentType,
       activationData: _data!,
-      partialAmount: _pay == _PayType.partial ? _partialAmount : null,
+      partialAmount: !custOwn && _pay == _PayType.partial ? _partialAmount : null,
       skipAutoWa: manualMode,
       profileId: change ? int.tryParse(_selectedPackageId) : null,
       // محفظة المشترك (الوطنيّ، ٢ نوفمبر): الشركة تخصم من رصيده — والخادم لا يسجّل نقداً ولا ديناً
       method: _kitCust ? 'customer_wallet' : 'credit',
+      // … إلّا حين اشترى الوكيل القسيمة للمشترك (٢٩ نوفمبر): البيع عندنا نقداً/ديناً/جزئيّاً كأيّ تفعيل
+      agentPaid: _custSale,
       // الشركة المُضافة: «حالاً» وحدها (package_change_timing) — والخادم يرفض غيرها قبل أيّ نداء.
       changeType: change ? (_isFiberx && _fxTiming == _FxTiming.expiry ? 'expiry' : 'now') : null,
       confirmRepeat: _confirmRepeat,
@@ -2248,6 +2318,14 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     _confirmRepeat = false;
     _confirmCooloff = false;
     // رصيد محفظة المشترك نقص بين القراءة والتفعيل ⇒ يُقرأ من جديد و«شحن المحفظة؟» (لم يُفعَّل شيء)
+    // «ثمن القسيمة» أُطفئ لحسابك بين القراءة والتفعيل ⇒ لم يُفعَّل شيء: تُقرأ البيانات من جديد ويعود الاختيار «من رصيده»
+    if (!result.ok && result.code == 'CUST_PAY_OFF') {
+      await _load();
+      if (!mounted) return;
+      setState(() => _custAgent = false);
+      showSheetSnack(context, result.message ?? 'تسجيل ثمن القسيمة غير مفعّلٍ لحسابك — اختر «من رصيده» (لم يُفعَّل شيء)', isError: true);
+      return;
+    }
     if (!result.ok && result.code == 'CUST_WALLET_INSUFFICIENT') {
       await _load();
       final cw = _custWallet;
@@ -2291,8 +2369,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       final printed = await ReceiptService.printActivation(
         sub: widget.sub,
         price: _elChargePrice,
-        pay: _kitCust ? ReceiptPay.wallet : _receiptPay,
-        partialAmount: _kitCust ? null : _partialAmount,
+        pay: _kitCust && !_custSale ? ReceiptPay.wallet : _receiptPay,
+        partialAmount: _kitCust && !_custSale ? null : _partialAmount,
         packageName: _elSelectedPkg?['name']?.toString() ?? _profileName,
       );
       // ورقة سبب طابعة الوصولات تُفتح فوق هذه الورقة: تُنتظر قبل pop، وإلّا أغلقها pop بدل هذه (مراجعة 179).
