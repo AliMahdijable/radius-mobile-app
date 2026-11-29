@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/balance_reports_api.dart';
+import '../../api/debt_cutoff_api.dart';
 import '../../api/deleted_debts_api.dart';
 import '../../core/widgets/desk_pressable.dart';
 import '../../core/widgets/permission_locked.dart';
@@ -16,6 +17,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'balance_reports_screen.dart';
+import 'debt_cutoff_screen.dart';
 import 'deleted_debts_screen.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../desktop/desk_widgets.dart';
@@ -62,11 +64,21 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
   /// يبدأ بآخر جوابٍ لهذه الجلسة فيظهر الكرت من أوّل إطار في الفتح الثاني (لا يقفز ما تحته تحت الإصبع).
   BalanceMe? _balance = BalanceReportsState.last;
 
+  /// «إيقاف المدينين» (٢٩ نوفمبر): الكرت حين تُفتح الميزة للصفحة (`/api/v2/debt-cutoff/me`) — لا في «كل الشركات» (القسم لا يُوجَّه
+  /// لشركةٍ بعينها هناك)، ويبدأ بآخر جوابٍ لهذه الجلسة كـ«تقارير الأرصدة».
+  DcMe? _dc = DebtCutoffState.last;
+
   @override
   void initState() {
     super.initState();
     _loadDeletedDebts();
     _loadBalance();
+    _loadDc();
+  }
+
+  Future<void> _loadDc() async {
+    final me = await DebtCutoffState.refresh();
+    if (mounted) setState(() => _dc = me);
   }
 
   Future<void> _loadBalance() async {
@@ -163,6 +175,18 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                 MaterialPageRoute(
                     builder: (_) => MergedMode.active.value ? BalanceReportsScreen.mergedPage() : const BalanceReportsScreen()),
               ),
+            ),
+          if (_dc?.featureEnabled == true && !MergedMode.active.value)
+            _ReportCard(
+              key: const ValueKey('report-debt-cutoff'),
+              icon: LucideIcons.powerOff,
+              color: AppColors.error,
+              title: DebtCutoffScreen.title,
+              subtitle: 'يطفي المدين إذا ما سدّد خلال مهلته — بموافقتك',
+              onTap: () async {
+                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DebtCutoffScreen()));
+                _loadDc();
+              },
             ),
           if (permShown(const ['reports.manager_debts']) &&
               (!providerHidesAction('reports.manager_debts') || _mergedSas))

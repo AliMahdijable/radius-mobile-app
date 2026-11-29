@@ -1,0 +1,616 @@
+{
+ "me": {
+  "success": true,
+  "data": {
+   "feature_enabled": true,
+   "can_manage": true,
+   "can_toggle": true
+  }
+ },
+ "list_day10": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": true,
+    "mode": "ask",
+    "kinds": {
+     "activation": 7,
+     "sale": 3,
+     "manual": null,
+     "old": null
+    },
+    "reenable": "full",
+    "warn": true,
+    "scope": "new",
+    "applies_from": "2026-10-29T09:00:00.000Z"
+   },
+   "counts": {
+    "indebt": 10,
+    "watch": 1,
+    "warn": 1,
+    "due": 4,
+    "disabled": 0,
+    "exempt": 1,
+    "mismatch": 1,
+    "due_sum": 110000
+   },
+   "items": [
+    {
+     "sub": "bad",
+     "username": "bad",
+     "idx": "666",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 13,
+       "cat": "activation",
+       "at": "2026-10-30T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-06T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "كرار سلمان"
+    },
+    {
+     "sub": "u1",
+     "username": "u1",
+     "idx": "1",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 2,
+       "cat": "activation",
+       "at": "2026-10-29T21:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-05T21:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "علي حسين"
+    },
+    {
+     "sub": "u4",
+     "username": "u4",
+     "idx": "4",
+     "status": "due",
+     "due_total": 20000,
+     "balance": -20000,
+     "due": [
+      {
+       "id": 5,
+       "cat": "sale",
+       "at": "2026-11-04T09:00:00.000Z",
+       "amount": 20000,
+       "left": 20000,
+       "deadline": "2026-11-07T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "حيدر عبد الأمير"
+    },
+    {
+     "sub": "u7",
+     "username": "u7",
+     "idx": "7",
+     "status": "due",
+     "due_total": 20000,
+     "balance": -20000,
+     "due": [
+      {
+       "id": 9,
+       "cat": "activation",
+       "at": "2026-10-30T09:00:00.000Z",
+       "amount": 35000,
+       "left": 20000,
+       "deadline": "2026-11-06T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "مصطفى جاسم"
+    },
+    {
+     "sub": "u2",
+     "username": "u2",
+     "idx": "2",
+     "status": "warn",
+     "due_total": 0,
+     "balance": -35000,
+     "due": [],
+     "next_at": "2026-11-08T23:24:00.000Z",
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "زينب كاظم"
+    },
+    {
+     "sub": "u9",
+     "username": "u9",
+     "idx": "9",
+     "status": "mismatch",
+     "due_total": 35000,
+     "balance": -99000,
+     "due": [
+      {
+       "id": 11,
+       "cat": "activation",
+       "at": "2026-10-30T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-06T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null
+    },
+    {
+     "sub": "u3",
+     "username": "u3",
+     "idx": "3",
+     "status": "watch",
+     "due_total": 0,
+     "balance": -35000,
+     "due": [],
+     "next_at": "2026-11-13T09:00:00.000Z",
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null
+    }
+   ],
+   "total": 7,
+   "offset": 0,
+   "has_more": false
+  }
+ },
+ "settings_on": {
+  "success": true,
+  "data": {
+   "enabled": true,
+   "mode": "ask",
+   "kinds": {
+    "activation": 7,
+    "sale": 3,
+    "manual": null,
+    "old": null
+   },
+   "reenable": "full",
+   "warn": true,
+   "scope": "new",
+   "applies_from": "2026-10-29T09:00:00.000Z"
+  }
+ },
+ "list_due_page": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": true,
+    "mode": "ask",
+    "kinds": {
+     "activation": 7,
+     "sale": 3,
+     "manual": null,
+     "old": null
+    },
+    "reenable": "full",
+    "warn": true,
+    "scope": "new",
+    "applies_from": "2026-10-29T09:00:00.000Z"
+   },
+   "counts": {
+    "indebt": 10,
+    "watch": 1,
+    "warn": 1,
+    "due": 4,
+    "disabled": 0,
+    "exempt": 1,
+    "mismatch": 1,
+    "due_sum": 110000
+   },
+   "items": [
+    {
+     "sub": "bad",
+     "username": "bad",
+     "idx": "666",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 13,
+       "cat": "activation",
+       "at": "2026-10-30T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-06T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "كرار سلمان"
+    },
+    {
+     "sub": "u1",
+     "username": "u1",
+     "idx": "1",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 2,
+       "cat": "activation",
+       "at": "2026-10-29T21:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-05T21:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "علي حسين"
+    }
+   ],
+   "total": 4,
+   "offset": 0,
+   "has_more": true
+  }
+ },
+ "preview_all": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": true,
+    "mode": "ask",
+    "kinds": {
+     "activation": 7,
+     "sale": 3,
+     "manual": 5,
+     "old": 10
+    },
+    "reenable": "full",
+    "warn": true,
+    "scope": "all",
+    "applies_from": "2026-10-29T09:00:00.000Z"
+   },
+   "counts": {
+    "indebt": 10,
+    "watch": 1,
+    "warn": 1,
+    "due": 6,
+    "disabled": 0,
+    "exempt": 1,
+    "mismatch": 1,
+    "due_sum": 175000
+   }
+  }
+ },
+ "list_after_disable": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": true,
+    "mode": "ask",
+    "kinds": {
+     "activation": 7,
+     "sale": 3,
+     "manual": null,
+     "old": null
+    },
+    "reenable": "full",
+    "warn": true,
+    "scope": "new",
+    "applies_from": "2026-10-29T09:00:00.000Z"
+   },
+   "counts": {
+    "indebt": 11,
+    "watch": 1,
+    "warn": 2,
+    "due": 3,
+    "disabled": 1,
+    "exempt": 1,
+    "mismatch": 1,
+    "due_sum": 75000
+   },
+   "items": [
+    {
+     "sub": "bad",
+     "username": "bad",
+     "idx": "666",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 13,
+       "cat": "activation",
+       "at": "2026-10-30T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-06T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": "2026-11-08T09:00:00.000Z",
+     "disabled_by": "owner",
+     "last_error": "الشركة رفضت",
+     "name": "كرار سلمان"
+    },
+    {
+     "sub": "u4",
+     "username": "u4",
+     "idx": "4",
+     "status": "due",
+     "due_total": 20000,
+     "balance": -20000,
+     "due": [
+      {
+       "id": 5,
+       "cat": "sale",
+       "at": "2026-11-04T09:00:00.000Z",
+       "amount": 20000,
+       "left": 20000,
+       "deadline": "2026-11-07T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "حيدر عبد الأمير"
+    },
+    {
+     "sub": "u7",
+     "username": "u7",
+     "idx": "7",
+     "status": "due",
+     "due_total": 20000,
+     "balance": -20000,
+     "due": [
+      {
+       "id": 9,
+       "cat": "activation",
+       "at": "2026-10-30T09:00:00.000Z",
+       "amount": 35000,
+       "left": 20000,
+       "deadline": "2026-11-06T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "مصطفى جاسم"
+    },
+    {
+     "sub": "u1",
+     "username": "u1",
+     "idx": "1",
+     "status": "disabled",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 2,
+       "cat": "activation",
+       "at": "2026-10-29T21:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-05T21:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": "2026-11-08T09:00:00.000Z",
+     "disabled_by": "owner",
+     "last_error": null,
+     "name": "علي حسين"
+    },
+    {
+     "sub": "u11",
+     "username": "u11",
+     "idx": "11",
+     "status": "warn",
+     "due_total": 0,
+     "balance": -35000,
+     "due": [],
+     "next_at": "2026-11-09T08:58:34.000Z",
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null
+    },
+    {
+     "sub": "u2",
+     "username": "u2",
+     "idx": "2",
+     "status": "warn",
+     "due_total": 0,
+     "balance": -35000,
+     "due": [],
+     "next_at": "2026-11-08T23:24:00.000Z",
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "name": "زينب كاظم"
+    },
+    {
+     "sub": "u9",
+     "username": "u9",
+     "idx": "9",
+     "status": "mismatch",
+     "due_total": 35000,
+     "balance": -99000,
+     "due": [
+      {
+       "id": 11,
+       "cat": "activation",
+       "at": "2026-10-30T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-06T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null
+    },
+    {
+     "sub": "u3",
+     "username": "u3",
+     "idx": "3",
+     "status": "watch",
+     "due_total": 0,
+     "balance": -35000,
+     "due": [],
+     "next_at": "2026-11-13T09:00:00.000Z",
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null
+    }
+   ],
+   "total": 8,
+   "offset": 0,
+   "has_more": false
+  }
+ },
+ "list_off": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": false,
+    "mode": "ask",
+    "kinds": {
+     "activation": 7,
+     "sale": 3,
+     "manual": null,
+     "old": null
+    },
+    "reenable": "full",
+    "warn": true,
+    "scope": "new",
+    "applies_from": "2026-10-29T09:00:00.000Z"
+   },
+   "counts": {
+    "indebt": 10,
+    "watch": 0,
+    "warn": 0,
+    "due": 0,
+    "disabled": 2,
+    "exempt": 2,
+    "mismatch": 0,
+    "due_sum": 0
+   },
+   "items": [
+    {
+     "sub": "u11",
+     "username": "u11",
+     "idx": "11",
+     "status": "disabled",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 14,
+       "cat": "activation",
+       "at": "2026-11-08T08:58:34.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-09T08:58:34.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": "2026-11-09T16:26:24.000Z",
+     "disabled_by": "auto",
+     "last_error": null
+    },
+    {
+     "sub": "u2",
+     "username": "u2",
+     "idx": "2",
+     "status": "disabled",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 3,
+       "cat": "activation",
+       "at": "2026-11-01T23:24:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-11-08T23:24:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": "2026-11-09T16:26:24.000Z",
+     "disabled_by": "auto",
+     "last_error": null,
+     "name": "زينب كاظم"
+    }
+   ],
+   "total": 2,
+   "offset": 0,
+   "has_more": false
+  }
+ }
+}
