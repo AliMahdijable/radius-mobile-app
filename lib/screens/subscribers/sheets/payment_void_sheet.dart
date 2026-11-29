@@ -8,6 +8,7 @@ import '../../../core/util/format.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
+import '../../../services/employee_visibility.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
@@ -28,6 +29,8 @@ Future<bool?> showPaymentVoidSheet(
   required int paymentId,
   required num amount,
   required String subscriber,
+  // «ما يراه الموظّف»: اسمه العربيّ — لموظّفٍ أُخفي عنه اليوزر العنوان به (أو «بلا اسم»)؛ ومن يرى اليوزرات كما كان
+  String? name,
 }) {
   return showAppSheet<bool>(
     context: context,
@@ -35,7 +38,7 @@ Future<bool?> showPaymentVoidSheet(
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => _PaymentVoidSheet(paymentId: paymentId, amount: amount, subscriber: subscriber),
+    builder: (_) => _PaymentVoidSheet(paymentId: paymentId, amount: amount, subscriber: subscriber, name: name),
   );
 }
 
@@ -49,10 +52,11 @@ String _when(DateTime? d) {
 }
 
 class _PaymentVoidSheet extends StatefulWidget {
-  const _PaymentVoidSheet({required this.paymentId, required this.amount, required this.subscriber});
+  const _PaymentVoidSheet({required this.paymentId, required this.amount, required this.subscriber, this.name});
   final int paymentId;
   final num amount;
   final String subscriber;
+  final String? name;
 
   @override
   State<_PaymentVoidSheet> createState() => _PaymentVoidSheetState();
@@ -210,7 +214,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.undo2,
         title: 'إلغاء تسديد',
-        subtitle: isoJoin([widget.subscriber, _iqd(widget.amount)], ' — '),
+        subtitle: isoJoin([Sees.usernames ? widget.subscriber : Sees.nameOf(widget.name, widget.subscriber), _iqd(widget.amount)], ' — '),
         tint: AppColors.error,
         tintBg: AppColors.dangerSoftBg,
         onClose: _close,

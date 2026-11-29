@@ -164,6 +164,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
       creditKind: OpVoidsApi.opCreditKindOf(txn),
       amount: _MovementTile.readAmount(txn['amount']),
       subscriber: widget.sub.username,
+      name: widget.sub.fullName,
       currentBalance: _currentBalance,
     );
     if (!mounted) return;
@@ -194,6 +195,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
       paymentId: id,
       amount: _MovementTile.readAmount(txn['amount']),
       subscriber: widget.sub.username,
+      name: widget.sub.fullName,
     );
     if (!mounted) return;
     // أُلغي أو حُسم ⇒ الكشف من جديد (سطر الإلغاء والدين بعده)؛ وإلّا الحال وحده

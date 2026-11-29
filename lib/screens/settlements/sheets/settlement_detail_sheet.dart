@@ -179,7 +179,7 @@ class _DetailSheetState extends State<_DetailSheet> {
     final id = m.paymentActivityId;
     final sub = m.subscriber ?? '';
     if (id == null || sub.isEmpty) return;
-    final changed = await showPaymentVoidSheet(context, paymentId: id, amount: m.amount, subscriber: sub);
+    final changed = await showPaymentVoidSheet(context, paymentId: id, amount: m.amount, subscriber: sub, name: m.subscriberName);
     if (!mounted) return;
     // السند نفسه لا يتغيّر (الإلغاء يقع في الحساب الحاليّ): شارة التسديد هنا، والصندوق عند الشاشة
     if (changed == true) widget.onMoneyChanged?.call();

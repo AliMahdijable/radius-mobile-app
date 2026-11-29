@@ -244,7 +244,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
     final id = m.paymentActivityId;
     final sub = m.subscriber ?? '';
     if (id == null || sub.isEmpty) return;
-    final changed = await showPaymentVoidSheet(context, paymentId: id, amount: m.amount, subscriber: sub);
+    final changed = await showPaymentVoidSheet(context, paymentId: id, amount: m.amount, subscriber: sub, name: m.subscriberName);
     if (!mounted) return;
     // أُلغي أو حُسم ⇒ الصندوق وحركاته من جديد؛ وإلّا الحال وحده (قد يكون صار «بانتظار حسم»)
     if (changed == true) {

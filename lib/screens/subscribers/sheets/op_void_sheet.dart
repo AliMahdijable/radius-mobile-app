@@ -8,6 +8,7 @@ import '../../../core/util/format.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
+import '../../../services/employee_visibility.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
@@ -32,6 +33,8 @@ Future<bool?> showOpVoidSheet(
   required num amount,
   required String subscriber,
   num? currentBalance,
+  // «ما يراه الموظّف»: اسمه العربيّ — لموظّفٍ أُخفي عنه اليوزر العنوان به (أو «بلا اسم»)؛ ومن يرى اليوزرات كما كان
+  String? name,
 }) {
   return showAppSheet<bool>(
     context: context,
@@ -45,6 +48,7 @@ Future<bool?> showOpVoidSheet(
       creditKind: creditKind,
       amount: amount,
       subscriber: subscriber,
+      name: name,
       currentBalance: currentBalance,
     ),
   );
@@ -72,6 +76,7 @@ class _OpVoidSheet extends StatefulWidget {
     required this.creditKind,
     required this.amount,
     required this.subscriber,
+    this.name,
     required this.currentBalance,
   });
   final int opId;
@@ -79,6 +84,7 @@ class _OpVoidSheet extends StatefulWidget {
   final String? creditKind;
   final num amount;
   final String subscriber;
+  final String? name;
   final num? currentBalance;
 
   @override
@@ -211,7 +217,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.undo2,
         title: _title,
-        subtitle: isoJoin([widget.subscriber, _iqd(widget.amount)], ' — '),
+        subtitle: isoJoin([Sees.usernames ? widget.subscriber : Sees.nameOf(widget.name, widget.subscriber), _iqd(widget.amount)], ' — '),
         tint: AppColors.error,
         tintBg: AppColors.dangerSoftBg,
         onClose: _close,
