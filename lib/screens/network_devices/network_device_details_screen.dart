@@ -51,6 +51,34 @@ class NetworkDeviceDetailsScreen extends StatefulWidget {
   final NetworkDevice device;
   const NetworkDeviceDetailsScreen({super.key, required this.device});
 
+  /// أوّل عرضٍ يسع الاسم كاملاً في [maxWidth] × [maxHeight]: (المقياس، الأسطر) — أو null حين لا يسعه أيّها.
+  @visibleForTesting
+  static ({double scale, int lines})? fitTitle(
+    String name, {
+    required TextStyle style,
+    required double ambient,
+    required TextDirection direction,
+    required double maxWidth,
+    required double maxHeight,
+  }) {
+    if (maxWidth <= 0) return null;
+    // سطرٌ واحد أوّلاً (يصغر حتى ثلاثة أرباعه — يبقى عنواناً واضحاً)، ثمّ سطران.
+    const tries = <(double, int)>[(1.0, 1), (0.92, 1), (0.84, 1), (0.76, 1), (0.84, 2), (0.76, 2)];
+    for (final (k, lines) in tries) {
+      final tp = TextPainter(
+        text: TextSpan(text: name, style: style),
+        textDirection: direction,
+        textScaler: TextScaler.linear(ambient * k),
+        maxLines: lines,
+      )..layout(maxWidth: maxWidth);
+      final ok = !tp.didExceedMaxLines && tp.height <= maxHeight;
+      tp.dispose();
+      if (ok) return (scale: k, lines: lines);
+    }
+    return null;
+  }
+
+
   @override
   State<NetworkDeviceDetailsScreen> createState() =>
       _NetworkDeviceDetailsScreenState();
@@ -93,6 +121,9 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   /// [_flowSeen]: جهاز بثٍّ عليه أكثر من متّصل ولو سُجِّل «راوتر» (تبلّغه اللوحة بعد قراءتها) — يثبت طوال فتح الصفحة.
   bool _flowMode = false;
   bool _flowSeen = false;
+
+  /// اسم الجهاز لا يسعه شريط العنوان ⇒ يُعرض رأساً لبطاقة الهويّة ([_barTitle] يحدّده من عرض الشريط الفعليّ).
+  final ValueNotifier<bool> _nameInHero = ValueNotifier<bool>(false);
 
   /// آخر 10 قراءات ping — للـsparkline
   final List<_PingSample> _history = [];
@@ -223,6 +254,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   void dispose() {
     DeviceReadHealth.instance.changes.removeListener(_onReadHealth);
     _pulseCtrl.dispose();
+    _nameInHero.dispose();
     super.dispose();
   }
 
@@ -542,8 +574,10 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
         context,
+        // عنوان الحاسبة صريحاً: رأسها يقرأ نصّ عنوان الموبايل حين يكون Text، وعنوان الموبايل هنا يُقاس بعرضه ([_barTitle]).
+        title: _d.name,
         mobile: AppBar(
-          title: Text(_d.name, overflow: TextOverflow.ellipsis),
+          title: _barTitle(),
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.textHi,
           elevation: 0,
@@ -694,9 +728,77 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   // ══════════════════════════════════════════════════════════════
   // Hero card — الأيقونة + الاسم + IP + status hero + pulse
   // ══════════════════════════════════════════════════════════════
+  /// اسم الجهاز في شريط العنوان بلا «…»: بحجمه إن وسعه سطره، وإلّا أصغر قليلاً، وإلّا على سطرين — وحين لا يسعه الشريط بحجمٍ
+  /// مقروء (320 بخطّ 120٪، أو اسمٌ طويل بجانب أربعة أزرار) يُخلى الشريط منه ويُعرض كاملاً رأساً لبطاقة الهويّة ([_nameInHero]).
+  /// ٢٩ نوفمبر — المالك: «صلحه» (كان «السكتر…» على أصغر شاشة بالخطّ المكبَّر).
+  Widget _barTitle() => LayoutBuilder(builder: (context, c) {
+        final style = DefaultTextStyle.of(context).style;
+        final base = style.fontSize ?? 22;
+        final ambient = MediaQuery.textScalerOf(context).scale(base) / base;
+        final fit = NetworkDeviceDetailsScreen.fitTitle(
+          _d.name,
+          style: style,
+          ambient: ambient,
+          direction: Directionality.of(context),
+          maxWidth: c.maxWidth,
+          maxHeight: c.maxHeight.isFinite ? c.maxHeight : kToolbarHeight,
+        );
+        final inHero = fit == null;
+        if (_nameInHero.value != inHero) {
+          // القرار من عرض الشريط الفعليّ، وأثره في بطاقة الهويّة (شجرةٌ أخرى) ⇒ بعد هذا الإطار لا أثناء بنائه
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _nameInHero.value = inHero;
+          });
+        }
+        if (fit == null) return const SizedBox.shrink();
+        return Text(_d.name,
+            key: const ValueKey('device-name-bar'),
+            maxLines: fit.lines,
+            overflow: TextOverflow.ellipsis,
+            textScaler: TextScaler.linear(ambient * fit.scale));
+      });
+
+  /// النوع والطراز: «سكترات • BaseBox 5» على سطرٍ حين يسعهما، وإلّا الطراز تحت النوع (يصغر قليلاً إن كان أطول من السطر) —
+  /// كان الطراز يُقصّ «BaseBo…» على الشاشة الضيّقة.
+  Widget _typeAndModel() {
+    final type = Text(NetworkDeviceLabels.typeLabel(_d.type), style: AppType.subtitle());
+    final model = (_d.model ?? '').trim();
+    if (model.isEmpty) return Align(alignment: AlignmentDirectional.centerStart, child: type);
+    final modelStyle = AppType.body(color: AppColors.textMid);
+    return LayoutBuilder(builder: (context, c) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final dir = Directionality.of(context);
+      double w(String text, TextStyle st) {
+        final tp = TextPainter(text: TextSpan(text: text, style: st), textDirection: dir, textScaler: scaler, maxLines: 1)..layout();
+        final x = tp.width;
+        tp.dispose();
+        return x;
+      }
+
+      final oneLine =
+          w(NetworkDeviceLabels.typeLabel(_d.type), AppType.subtitle()) + w(' • ', AppType.muted()) + w(model, modelStyle) + 1 <= c.maxWidth;
+      if (oneLine) {
+        return Row(children: [
+          type,
+          Text(' • ', style: AppType.muted()),
+          Text(model, key: const ValueKey('device-model'), style: modelStyle, maxLines: 1),
+        ]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        type,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(model, key: const ValueKey('device-model'), style: modelStyle, maxLines: 1),
+        ),
+      ]);
+    });
+  }
+
   Widget _heroCard() {
     final online = _d.lastStatus == 'online';
     return Container(
+      key: const ValueKey('device-hero'),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(R.card),
         gradient: LinearGradient(
@@ -710,7 +812,21 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
         border: Border.all(color: AppColors.border, width: 1),
       ),
       padding: const EdgeInsets.all(Sp.lg),
-      child: Column(children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // اسم الجهاز كاملاً هنا حين لا يسعه شريط العنوان ([_barTitle]) — لا «…» في أيّ الموضعين.
+        ValueListenableBuilder<bool>(
+          valueListenable: _nameInHero,
+          builder: (_, show, __) => show
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: Sp.md),
+                  child: Text(_d.name,
+                      key: const ValueKey('device-name-hero'),
+                      style: AppType.cardTitleBold(color: AppColors.textHi),
+                      maxLines: 4,
+                      overflow: TextOverflow.ellipsis),
+                )
+              : const SizedBox.shrink(),
+        ),
         Row(children: [
           // Big brand badge with type icon corner + pulse ring
           Stack(clipBehavior: Clip.none, children: [
@@ -773,23 +889,8 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                 ),
               ]),
               const SizedBox(height: 4),
-              // Type + Model على نفس السطر (لو model موجود)
-              Row(children: [
-                Text(
-                  NetworkDeviceLabels.typeLabel(_d.type),
-                  style: AppType.subtitle(),
-                ),
-                if (_d.model != null && _d.model!.isNotEmpty) ...[
-                  Text(' • ',
-                      style: AppType.muted()),
-                  Flexible(
-                    child: Text(_d.model!,
-                        style:
-                            AppType.body(color: AppColors.textMid),
-                        overflow: TextOverflow.ellipsis),
-                  ),
-                ],
-              ]),
+              // Type + Model على نفس السطر (لو model موجود) — وحين لا يسعهما السطر ينزل الطراز تحت النوع كاملاً بدل «…»
+              _typeAndModel(),
               const SizedBox(height: 2),
               // IP
               Row(children: [
@@ -807,17 +908,22 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                   return Row(children: [
                     Icon(LucideIcons.mapPin, size: 12, color: color),
                     const SizedBox(width: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(R.pill),
-                        border:
-                            Border.all(color: color.withValues(alpha: 0.35)),
+                    // مرنة: اسم منطقةٍ طويل يلتفّ داخل حبّته بدل أن يفيض خارج البطاقة
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(R.pill),
+                          border:
+                              Border.all(color: color.withValues(alpha: 0.35)),
+                        ),
+                        child: Text(_region!.name,
+                            style: AppType.microBold(color: color),
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis),
                       ),
-                      child: Text(_region!.name,
-                          style: AppType.microBold(color: color)),
                     ),
                   ]);
                 }),
@@ -825,14 +931,19 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               // Location (لو موجود)
               if (_d.location != null && _d.location!.isNotEmpty) ...[
                 const SizedBox(height: 2),
-                Row(children: [
-                  Icon(LucideIcons.building2,
-                      size: 12, color: AppColors.textLow),
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Icon(LucideIcons.building2,
+                        size: 12, color: AppColors.textLow),
+                  ),
                   const SizedBox(width: 4),
+                  // الموقع يُقرأ كاملاً: يلتفّ أسطراً (عنوانٌ طويل) بدل «…» بعد كلمتين
                   Flexible(
                     child: Text(_d.location!,
                         style:
                             AppType.muted(color: AppColors.textMid),
+                        maxLines: 4,
                         overflow: TextOverflow.ellipsis),
                   ),
                 ]),
@@ -1281,7 +1392,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     final min = times.isEmpty ? null : times.reduce(math.min);
     final max = times.isEmpty ? null : times.reduce(math.max);
 
-    return Row(children: [
+    return Row(key: const ValueKey('device-ping-stats'), children: [
       Expanded(
           child: _statCard(
         icon: LucideIcons.zap,
@@ -1331,13 +1442,21 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
         Row(children: [
           Icon(icon, size: 14, color: color),
           const SizedBox(width: 4),
+          // ٢٩ نوفمبر (المالك: «صلحه»): على 320 بخطّ 120٪ كان «الأدنى/الأقصى» و«فقدان الحزم» يُقصّان بـ«…» — العنوان يصغر قليلاً
+          // ليسعه سطره (الثلاث بارتفاعٍ واحد)، وبحجمه حين يتّسع.
           Expanded(
-            child: Text(
-              label,
-              style: AppType.daysWord(color: AppColors.textMid),
-              overflow: TextOverflow.ellipsis,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                label,
+                style: AppType.daysWord(color: AppColors.textMid),
+                maxLines: 1,
+              ),
             ),
           ),
+          // دعامةٌ بارتفاع سطر العنوان بحجمه الأصليّ (محرفٌ بلا عرض): العنوان المصغَّر لا يقصّر بلاطته عن جارتَيها.
+          Text('\u200B', style: AppType.daysWord(color: AppColors.textMid), maxLines: 1),
         ]),
         const SizedBox(height: 6),
         Row(

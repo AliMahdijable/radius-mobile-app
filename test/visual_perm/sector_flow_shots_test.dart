@@ -98,10 +98,10 @@ final _subs = [
   Subscriber(username: 'salem.a@net', firstname: 'سالم علوان', lastname: 'عطاطفه', lastMac: 'AA:BB:CC:00:00:05'),
 ];
 
-Map<String, Object?> _device() => {
+Map<String, Object?> _device({String name = 'السكتر الاول'}) => {
       'id': 7,
       'admin_id': '2',
-      'name': 'السكتر الاول',
+      'name': name,
       'type': 'sector',
       'brand': 'mikrotik',
       'model': 'BaseBox 5',
@@ -166,8 +166,9 @@ void main() {
     }
   }
 
-  Future<void> openFlow(WidgetTester t, VisualDevice d, void Function(int) advance) async {
-    await pumpVisual(t, d, home: (_) => NetworkDeviceDetailsScreen(device: NetworkDevice.fromJson(_device())));
+  Future<void> openFlow(WidgetTester t, VisualDevice d, void Function(int) advance, {String? name}) async {
+    await pumpVisual(t, d,
+        home: (_) => NetworkDeviceDetailsScreen(device: NetworkDevice.fromJson(name == null ? _device() : _device(name: name))));
     await frames(t, 20);
     await t.tap(find.text('التوزيع'));
     await frames(t, 5);
@@ -212,6 +213,13 @@ void main() {
   shotCase('flow_narrow', textScale: 1.2, (t, server, clock, advance) async {
     await openFlow(t, narrow, advance);
     await shoot(t, s1bSasOwner, 'sector_flow', narrow, server);
+  });
+
+  // اسمٌ لا يسعه شريط العنوان على أصغر شاشة بالخطّ المكبَّر ⇒ كاملاً رأساً لبطاقة الهويّة (لا «…»)
+  shotCase('flow_narrow_long_name', textScale: 1.2, (t, server, clock, advance) async {
+    const longName = VisualDevice('_long_name_320x120', Size(320, 1900), 2);
+    await openFlow(t, longName, advance, name: 'سكتر برج الشهداء الجنوبيّ الجديد');
+    await shoot(t, s1bSasOwner, 'sector_flow', longName, server);
   });
 
   shotCase('flow_narrow_sheet', textScale: 1.2, (t, server, clock, advance) async {
