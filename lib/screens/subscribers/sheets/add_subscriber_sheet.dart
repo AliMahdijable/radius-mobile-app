@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../api/first_discount_api.dart';
 import '../../../api/subscribers_api.dart';
 import '../../../core/util/contact_picker.dart';
 import '../../../models/subscriber.dart';
@@ -13,6 +14,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import 'el_add_subscriber_sheet.dart';
+import '../widgets/first_discount_field.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../widgets/merged_company_pick.dart';
 import '../../../api/company_route.dart';
@@ -122,6 +124,20 @@ class _AddSheetState extends State<_AddSheet> {
       _managers;
   bool _loadingManagers = false;
 
+  /// «خصم أوّل تفعيل» (٢٩ نوفمبر): مطفأ افتراضاً — يظهر حين يفتحه الخادم للصفحة (والموظّف بصلاحيّته، وإلّا مقفل). «كل الشركات»
+  /// لشركةٍ غير المفتوحة: لا يُسأل (المسار غير موجَّه) فلا يظهر.
+  FirstDiscountStatus _fdStatus = FirstDiscountStatus.off;
+  bool _fdOn = false;
+  final _fdCtrl = TextEditingController();
+
+  /// سعر البيع للباقة المختارة — للمعاينة وحدها (الخادم يحسبه من سعر التفعيل الأوّل نفسه).
+  FirstDiscountView get _fdView => firstDiscountView(
+        on: _fdStatus.enabled && _fdStatus.allowed && _fdOn,
+        raw: _fdCtrl.text,
+        price: _profileId == null ? null : _packages?['$_profileId']?.price,
+        max: _fdStatus.max,
+      );
+
   @override
   void initState() {
     super.initState();
@@ -132,6 +148,14 @@ class _AddSheetState extends State<_AddSheet> {
     _expiration = DateTime.now();
     _loadPackages();
     _resolveSuperAdmin();
+    _loadFirstDiscount();
+  }
+
+  Future<void> _loadFirstDiscount() async {
+    if (widget.company != null) return; // شركةٌ غير المفتوحة: مطفأ
+    final st = await FirstDiscountApi.status();
+    if (!mounted) return;
+    setState(() => _fdStatus = st);
   }
 
   /// طلبٌ لشركة النافذة ([_AddSheet.company]) — خارج «كل الشركات» الطلب كما هو حرفاً. وفيها والمفتوحة هي المختارة: لها صراحةً
@@ -194,6 +218,7 @@ class _AddSheetState extends State<_AddSheet> {
     _firstname.dispose();
     _lastname.dispose();
     _phone.dispose();
+    _fdCtrl.dispose();
     super.dispose();
   }
 
@@ -201,6 +226,8 @@ class _AddSheetState extends State<_AddSheet> {
     if (_username.text.trim().isEmpty) return 'اسم المستخدم مطلوب';
     if (_password.text.isEmpty) return 'كلمة المرور مطلوبة';
     if (_profileId == null) return 'اختر الباقة';
+    final fdErr = _fdView.error;
+    if (fdErr != null) return fdErr;
     return null;
   }
 
@@ -249,16 +276,23 @@ class _AddSheetState extends State<_AddSheet> {
       lastname: _lastname.text.trim(),
       phone: _phone.text.trim(),
       expiration: expirationStr,
+      firstDiscount: _fdView.toSend,
     ));
     if (!mounted) return;
     setState(() => _saving = false);
     if (result.ok) SubscriberEvents.notifyChange();
-    showSheetSnack(
-        context,
-        result.ok
-            ? 'تم إضافة المشترك بنجاح'
-            : (result.message ?? 'تعذّر الإضافة'),
-        isError: (result.ok) ? false : true);
+    // أُضيف المشترك لكنّ «خصم أوّل تفعيل» لم يُحفظ ⇒ يُقال صراحةً (يحمل «أُضيف المشترك» نفسه) ويبقى أطول — على الطبقة العليا فيبقى بعد الإغلاق
+    final fdWarn = result.ok ? result.warning : null;
+    if (fdWarn != null) {
+      showSheetSnack(context, fdWarn, isError: true, duration: const Duration(seconds: 8));
+    } else {
+      showSheetSnack(
+          context,
+          result.ok
+              ? 'تم إضافة المشترك بنجاح'
+              : (result.message ?? 'تعذّر الإضافة'),
+          isError: (result.ok) ? false : true);
+    }
     if (result.ok) Navigator.of(context).pop(true);
   }
 
@@ -370,6 +404,18 @@ class _AddSheetState extends State<_AddSheet> {
             enabled: !_saving,
             onSelect: (id) => setState(() => _profileId = id),
           ),
+          if (_fdStatus.enabled) ...[
+            const SizedBox(height: Sp.md),
+            FirstDiscountField(
+              status: _fdStatus,
+              on: _fdOn,
+              onToggle: (v) => setState(() => _fdOn = v),
+              controller: _fdCtrl,
+              onChanged: (_) => setState(() {}),
+              view: _fdView,
+              enabled: !_saving,
+            ),
+          ],
           if (_canEditExpiration) ...[
             const SizedBox(height: Sp.md),
             const _Lbl('تاريخ الانتهاء (اختياري)'),

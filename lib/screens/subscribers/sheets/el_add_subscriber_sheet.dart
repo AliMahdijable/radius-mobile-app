@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/earthlink_api.dart';
+import '../../../api/first_discount_api.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/contact_picker.dart';
@@ -22,6 +23,7 @@ import '../../../widgets/package_picker_field.dart';
 import '../../../api/company_route.dart';
 import '../../../models/merged_company.dart';
 import '../../../services/merged_mode.dart';
+import '../widgets/first_discount_field.dart';
 
 /// «مشترك جديد» لجلسات ايرث لنك — يفتحه `showAddSubscriberSheet` بدل شيت
 /// SAS4 حين يكون معرّف المدير المحفوظ `earthlink:<idx>`، بلا سحبٍ للإغلاق.
@@ -108,6 +110,34 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
 
   bool _submitting = false;
 
+  /// «خصم أوّل تفعيل» (٢٩ نوفمبر): الإضافة بالرصيد/الكارت هي التفعيل الأوّل ⇒ سعرها بعده؛ التجريبيّ ⇒ يُنتظر أوّل تفعيلٍ مدفوع.
+  /// «كل الشركات» لشركةٍ غير المفتوحة: لا يُسأل (المسار غير موجَّه) فلا يظهر.
+  FirstDiscountStatus _fdStatus = FirstDiscountStatus.off;
+  bool _fdOn = false;
+  final _fdCtrl = TextEditingController();
+
+  /// المعاينة بسعر البيع المعروض (التجريبيّ: سعر الباقة المختارة لأوّل تفعيل) — الخادم يحسبه بسعره هو.
+  FirstDiscountView get _fdView => firstDiscountView(
+        on: _fdStatus.enabled && _fdStatus.allowed && _fdOn,
+        raw: _fdCtrl.text,
+        price: _method == _Method.test ? _opts?.packageById(_packageId)?.price : _price,
+        max: _fdStatus.max,
+      );
+
+  /// ما يُطرح من سعر هذه الإضافة (المدفوعة وحدها، والمبلغ صالح).
+  int get _fdNow {
+    final v = _fdView;
+    return _paid && v.error == null ? v.amount : 0;
+  }
+
+  /// سعر هذه الإضافة بعد «خصم أوّل تفعيل» — به تُسعَّر نقدي/دين/جزئي. `null` = غير معروف.
+  num? get _priceNow {
+    final p = _price;
+    if (p == null) return null;
+    final v = p - _fdNow;
+    return v < 0 ? 0 : v;
+  }
+
   /// ردٌّ غير مؤكّد أو «أُرسلت قبل لحظات»: ربّما أُضيف — الزرّ مقفل.
   bool _outcomeUnclear = false;
 
@@ -121,6 +151,14 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
     super.initState();
     _load();
     _deposit.addListener(_onDepositChanged);
+    _loadFirstDiscount();
+  }
+
+  Future<void> _loadFirstDiscount() async {
+    if (widget.company != null) return; // شركةٌ غير المفتوحة: مطفأ
+    final st = await FirstDiscountApi.status();
+    if (!mounted) return;
+    setState(() => _fdStatus = st);
   }
 
   void _onDepositChanged() {
@@ -133,6 +171,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
     _cardTimer?.cancel();
     _deposit.removeListener(_onDepositChanged);
     _deposit.dispose();
+    _fdCtrl.dispose();
     for (final c in [
       _firstname,
       _lastname,
@@ -230,7 +269,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
 
   /// المشترك جديد (رصيده صفر): نقدي ⇒ ٠ · دين ⇒ −السعر · جزئي ⇒ −السعر+المدفوع.
   num get _balanceAfter {
-    final price = _price ?? 0;
+    final price = _priceNow ?? 0;
     return switch (_pay) {
       _PayType.cash => 0,
       _PayType.debt => -price,
@@ -259,6 +298,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         if (_cardState != _Check.ok) return false;
     }
     if (_paid && _pay == _PayType.partial && _partialAmount <= 0) return false;
+    if (_fdView.error != null) return false;
     return true;
   }
 
@@ -366,7 +406,8 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
   Future<void> _submit() async {
     if (_submitting || !_canSubmit) return;
     final method = _method;
-    final price = _price;
+    final price = _priceNow;
+    final fdSend = _fdView.toSend;
     final paymentType = switch (_pay) {
       _PayType.cash => 'cash',
       _PayType.debt => 'debt',
@@ -408,6 +449,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
       paidAmount: method == _Method.test ? null : paidAmount,
       appendSuffix: _appendSuffix,
       affiliateIndex: _affiliateToSend,
+      firstDiscount: fdSend,
     ));
     final duplicate = r.code == EarthlinkApi.codeRecentDuplicate;
     // ربّما أُضيف (`unclear`: مهلة/بوّابة/CREATE_UNCONFIRMED/
@@ -461,6 +503,15 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         : null;
     final okShown = _showOverlaySnack(
         overlay, 'sheets.el_add.ok'.tr(), tone: _SnackTone.success);
+    final fdWarning = r.firstDiscountWarning;
+    if (fdWarning != null) {
+      unawaited(okShown.then((_) => _showOverlaySnack(
+            overlay,
+            fdWarning,
+            tone: _SnackTone.warning,
+            duration: const Duration(seconds: 8),
+          )));
+    }
     if (debtWarning != null) {
       unawaited(okShown.then((_) => _showOverlaySnack(
             overlay,
@@ -581,7 +632,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
       ];
     }
     final cur = 'common.currency'.tr();
-    final price = _price;
+    final price = _priceNow;
     final enabled = !_submitting;
     return [
       _methodSection(),
@@ -694,6 +745,19 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
             enabled: enabled,
             hint: 'sheets.el_add.deposit_password_hint'.tr(),
           ),
+        ),
+      ],
+      if (_fdStatus.enabled) ...[
+        const SizedBox(height: 14),
+        FirstDiscountField(
+          status: _fdStatus,
+          on: _fdOn,
+          onToggle: (v) => setState(() => _fdOn = v),
+          controller: _fdCtrl,
+          onChanged: (_) => setState(() {}),
+          view: _fdView,
+          deferred: _method == _Method.test,
+          enabled: enabled && !_outcomeUnclear,
         ),
       ],
       if (_paid && _pkgKnown) ...[
@@ -864,7 +928,22 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         : _pkg?.costPrice;
     final balance = _method == _Method.deposit ? _opts?.depositBalance : null;
     final low = balance != null && cost != null && cost > balance;
+    final fd = _fdNow;
+    final full = _price;
     final rows = [
+      // «خصم أوّل تفعيل»: «المبلغ المطلوب» أعلاه بعده — السعر قبله والخصم سطران
+      if (fd > 0 && full != null) ...[
+        SheetRowData(
+          label: 'السعر قبل الخصم',
+          value: '${formatIQD(full.round())} $cur',
+          valueColor: AppColors.textMid,
+        ),
+        SheetRowData(
+          label: 'خصم أوّل تفعيل',
+          value: '-${formatIQD(fd)} $cur',
+          valueColor: AppColors.brandAccent,
+        ),
+      ],
       if (cost != null && cost > 0)
         SheetRowData(
           label: 'sheets.el_add.package_cost'.tr(),

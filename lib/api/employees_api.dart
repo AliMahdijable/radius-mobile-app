@@ -399,7 +399,7 @@ class ElEmployeePerms {
     final base = PermissionsService.isEmployee ? kitKeys : kitKeys.where(Perms.has).toSet();
     // «التذاكر» للمشروع الوطنيّ أيضاً منذ ٢٢ نوفمبر (المالك: «التذاكر هسه افتحها» — كان مفتاحاها لا يُعرضان لموظّفه بقرار ٩ نوفمبر)
     // «اليوزرات الفري» ليست للمشروع الوطنيّ (قرار المالك) — لا تُعرض لموظّفه
-    return isNationalSession ? {...base.difference(freeKeys), ...nationalExtraKeys} : base;
+    return isNationalSession ? {...base.difference({...freeKeys, ...firstDiscountKeys}), ...nationalExtraKeys} : base;
   }
 
   /// «التذاكر» (٩ نوفمبر، الخادم server/tickets.js): العرض والإشعار، والردّ والحالة والإغلاق — مطفأان افتراضاً، ويُمنحان فرادى
@@ -437,6 +437,11 @@ class ElEmployeePerms {
   /// والمسنده وتغيرها هم تضيفها كصلاحيه»): القسم، وإعادة الفتح وتغيير المُسندة والإلغاء معه. مسارات `/v2/field/` ممرَّرةٌ لايرث لنك
   /// وفايبر اكس والشركات المُضافة (الخادم يحكم بهما). تُمنح وحدها (خارج الأدوار الجاهزة) كـ[freeKeys].
   static const fieldKeys = <String>{'field.view', 'field.reopen'};
+
+  /// «خصم أوّل تفعيل» (٢٩ نوفمبر — الخادم server/firstDiscount.js): خصمٌ يكتبه الموظّف عند إضافة مشترك ويُطرح من تفعيله الأوّل وحده —
+  /// مالٌ يُنقص ما يقبضه الوكيل، فيُمنح فرادى (خارج «موظّف عام» كقوالب الخادم)، ويظهر حين يفتحه الخادم للحساب (الكتالوج). ايرث لنك
+  /// والمُضافة بقدرة الإنشاء؛ لا فايبر اكس (بلا إضافة) ولا الوطنيّ (إضافته طلبٌ للبوّابة). مطابقٌ للويب (EL_FIRST_DISCOUNT_KEYS).
+  static const firstDiscountKeys = <String>{'subscribers.first_discount'};
 
   /// «المدراء» لموزّع ايرث لنك (٢٠ نوفمبر — المالك: «ولاتنسى صلاحيات الموظفين اذا رد ينطي لموظف صلاحيه التحويل»؛ الخادم
   /// server/earthlink/elManagers.js): العرض، والشحن (مالٌ لا يُستردّ — بكلمة الإيداع المحفوظة وحدها)، و«ديون أخرى» (ديون المدراء).
@@ -545,6 +550,7 @@ class ElEmployeePerms {
     // «اليوزرات الفري» (٢٦ نوفمبر) — تُمنح وحدها؛ الوطنيّ يُسقطها ([_kitKeysForSession])
     ...freeKeys,
     // «الصيانة والمبيعات» (٢٦ نوفمبر) — تُمنح وحدها
+    ...firstDiscountKeys,
     ...fieldKeys,
   };
 
@@ -668,6 +674,7 @@ class ElEmployeePerms {
     // «اليوزرات الفري» (٢٦ نوفمبر) — تُمنح وحدها (خارج الأدوار الجاهزة)
     ...freeKeys,
     // «الصيانة والمبيعات» (٢٦ نوفمبر) — تُمنح وحدها
+    ...firstDiscountKeys,
     ...fieldKeys,
   };
 

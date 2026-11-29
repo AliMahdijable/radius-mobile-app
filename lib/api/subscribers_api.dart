@@ -11,6 +11,7 @@ import '../services/known_slow_list.dart';
 import '../services/subscribers_offline_cache.dart';
 import 'agent_alerts_api.dart';
 import 'api_client.dart';
+import 'first_discount_api.dart' show firstDiscountSaveWarning;
 import 'company_route.dart';
 import 'big_subscribers_api.dart';
 import 'bulk_activate_api.dart';
@@ -1293,7 +1294,9 @@ class SubscribersApi {
   ///
   /// [parentId] null = بلا `parent_id`: الشركات المُضافة (نبض، AccessGate…) تُنشئ المشترك تحت حساب الجلسة نفسه، ومعرّفها
   /// نصّيّ (`accessgate:admin@kdm`) لا رقم مديرٍ في الساس (٣١ أكتوبر — كان النموذج يقف «تعذّر تحديد المدير الأصلي»).
-  static Future<({bool ok, String? message})> createSubscriber({
+  /// [firstDiscount] «خصم أوّل تفعيل» (٢٩ نوفمبر — الخادم يفحص الصلاحيّة والمفتاح قبل الإنشاء): بالدينار، null ⇒ الطلب كما كان حرفاً.
+  /// [warning]: أُضيف المشترك لكنّ الخصم لم يُحفظ (firstDiscountSaveWarning) — يُقال صراحةً.
+  static Future<({bool ok, String? message, String? warning})> createSubscriber({
     required String username,
     required String password,
     required int profileId,
@@ -1302,6 +1305,7 @@ class SubscribersApi {
     String? lastname,
     String? phone,
     String? expiration,
+    int? firstDiscount,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -1316,19 +1320,20 @@ class SubscribersApi {
           if (phone != null && phone.isNotEmpty) 'phone': phone,
           if (expiration != null && expiration.isNotEmpty)
             'expiration': expiration,
+          if (firstDiscount != null && firstDiscount > 0) 'first_discount': firstDiscount,
         },
       );
       final body = r.data ?? const {};
       final ok = body['success'] == true;
-      return (ok: ok, message: body['message']?.toString());
+      return (ok: ok, message: body['message']?.toString(), warning: ok ? firstDiscountSaveWarning(body) : null);
     } on DioException catch (e) {
       _log('v2/subscribers (POST)', e);
       final body = e.response?.data;
       final msg = body is Map ? body['message']?.toString() : null;
-      return (ok: false, message: msg ?? 'تعذّر إضافة المشترك');
+      return (ok: false, message: msg ?? 'تعذّر إضافة المشترك', warning: null);
     } catch (e) {
       _log('v2/subscribers (POST)', e);
-      return (ok: false, message: 'تعذّر إضافة المشترك');
+      return (ok: false, message: 'تعذّر إضافة المشترك', warning: null);
     }
   }
 

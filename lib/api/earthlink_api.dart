@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'first_discount_api.dart' show firstDiscountSaveWarning;
 import 'el_deposit_password.dart';
 
 /// ايرث لنك — نقاط البند ٤ المخصّصة لموزِّعي EarthLink وحدهم
@@ -367,6 +368,8 @@ typedef ElCreateResult = ({
   String? username,
   bool debtWriteFailed,
   String? debtWriteMessage,
+  // «خصم أوّل تفعيل» (٢٩ نوفمبر): أُضيف المشترك لكنّ الخصم لم يُحفظ ⇒ يُقال صراحةً (firstDiscountSaveWarning)
+  String? firstDiscountWarning,
 });
 
 /// GET /api/v2/el/test-usage — مشترك على الاشتراك التجريبيّ. الحقول تُقرأ
@@ -608,6 +611,7 @@ class EarthlinkApi {
     num? paidAmount,
     bool appendSuffix = false,
     String? affiliateIndex, // «تابع إلى» غير الحساب نفسه — للرصيد والتجريبيّ
+    int? firstDiscount, // «خصم أوّل تفعيل» بالدينار — null ⇒ الطلب كما كان حرفاً
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -635,6 +639,7 @@ class EarthlinkApi {
           if (method != 'test' && paymentType != null)
             'payment_type': paymentType,
           if (method != 'test' && paidAmount != null) 'paid_amount': paidAmount,
+          if (firstDiscount != null && firstDiscount > 0) 'first_discount': firstDiscount,
         },
         // الإنشاء + الشحن عند ايرث لنك قد يطولان (كالتفعيل): مهلة الثلاثين
         // كانت ستقطع طلباً يكمله الخادم بعدها فيقول التطبيق «تعذّر» والمشترك أُنشئ.
@@ -657,6 +662,7 @@ class EarthlinkApi {
         username: null,
         debtWriteFailed: false,
         debtWriteMessage: null,
+        firstDiscountWarning: null,
       );
     }
   }
@@ -683,6 +689,7 @@ class EarthlinkApi {
       username: data is Map ? _str(data['username']) : null,
       debtWriteFailed: debtFailed,
       debtWriteMessage: debtFailed ? _str(debt['message']) : null,
+      firstDiscountWarning: ok ? firstDiscountSaveWarning(body) : null,
     );
   }
 
@@ -712,6 +719,7 @@ class EarthlinkApi {
       username: null,
       debtWriteFailed: false,
       debtWriteMessage: null,
+      firstDiscountWarning: null,
     );
   }
 

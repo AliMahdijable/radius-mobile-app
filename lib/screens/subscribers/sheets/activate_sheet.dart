@@ -528,6 +528,15 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   num get _userPrice => _readNum('user_price');
   num get _discount => _readNum('discount_amount');
 
+  /// «خصم أوّل تفعيل» (٢٩ نوفمبر) داخل [_discount] — سطرٌ وحده؛ والباقي خصم المشترك الدائم. غيابه (خادمٌ أقدم) = صفر.
+  num get _firstDiscount {
+    final f = _readNum('first_discount');
+    if (f <= 0) return 0;
+    return f > _discount ? _discount : f;
+  }
+
+  num get _permDiscount => _discount - _firstDiscount;
+
   /// «أسعار المشتركين»: الخادم طبّق سعراً ثابتاً (`user_price` = الثابت،
   /// والخصم صفر). الطبيعيّ في `base_price` يُعرض مشطوباً بجانبه.
   bool get _isFixedPrice => _data?['price_source'] == 'custom';
@@ -1229,10 +1238,16 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                     value: 'sp.needs_repricing_short'.tr(),
                     valueColor: AppColors.warning,
                   ),
-                if (_discount > 0)
+                if (_permDiscount > 0)
                   SheetRowData(
                     label: 'subscribers.label_discount'.tr(),
-                    value: '-${formatIQD(_discount.round())} $cur',
+                    value: '-${formatIQD(_permDiscount.round())} $cur',
+                    valueColor: AppColors.brandAccent,
+                  ),
+                if (_firstDiscount > 0)
+                  SheetRowData(
+                    label: 'خصم أوّل تفعيل',
+                    value: '-${formatIQD(_firstDiscount.round())} $cur',
                     valueColor: AppColors.brandAccent,
                   ),
                 // «ما يراه الموظّف»: الدين مخفيّ ⇒ «مخفي»؛ رصيد الصفحة ونقاطها مخفيّان ⇒ لا صفّ
@@ -1276,10 +1291,16 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               value: 'sp.needs_repricing_short'.tr(),
               valueColor: AppColors.warning,
             ),
-          if (_discount > 0)
+          if (_permDiscount > 0)
             SheetRowData(
               label: 'subscribers.label_discount'.tr(),
-              value: '-${formatIQD(_discount.round())} $cur',
+              value: '-${formatIQD(_permDiscount.round())} $cur',
+              valueColor: AppColors.brandAccent,
+            ),
+          if (_firstDiscount > 0)
+            SheetRowData(
+              label: 'خصم أوّل تفعيل',
+              value: '-${formatIQD(_firstDiscount.round())} $cur',
               valueColor: AppColors.brandAccent,
             ),
           // «ما يراه الموظّف»: الدين مخفيّ ⇒ «مخفي»؛ رصيد الصفحة ونقاطها مخفيّان ⇒ لا صفّ
