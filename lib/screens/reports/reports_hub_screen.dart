@@ -29,6 +29,7 @@ import 'v2/manager_debts_v2_screen.dart';
 import 'v2/package_dist_v2_screen.dart';
 import 'v2/sessions_v2_screen.dart';
 import 'v2/finance_report_v2_screen.dart';
+import '../setup/section_help.dart';
 
 /// شاشة hub للتقارير — 7 كروت تنقل لكل تقرير منفصل.
 /// تستبدل reports_screen.dart placeholder "تأتي قريباً".
@@ -316,13 +317,16 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               backgroundColor: AppColors.surface,
               elevation: 0,
               scrolledUnderElevation: 0,
-              title: Text(
+              // «؟» جنب اسم القسم — «شرح الأقسام» (٢٩ نوفمبر)
+              title: HelpTitle(
                 'reports.title'.tr(),
+                section: HelpSection.reports,
                 style:
                     AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
               ),
               iconTheme: IconThemeData(color: AppColors.textHi),
             ),
+            title: 'reports.title'.tr(),
           ),
           body: SafeArea(
             child: ListView(

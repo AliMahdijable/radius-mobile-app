@@ -1,28 +1,35 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../api/ai_api.dart' show ExplainRequest;
+import '../../api/section_help_api.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../core/widgets/permission_locked.dart';
+import '../../services/ai_assistant_state.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../assistant/assistant_sheet.dart';
+import 'help_video_screen.dart';
 import 'setup_guide.dart';
 
-/// «شرح الأقسام» (٢٩ نوفمبر — المالك: «نسوي fq بالتطبيق بي الاقسام وشرح فديو عن كل قسم»، ثمّ «كملي كل النماذج مع الشرح»).
+export '../../api/section_help_api.dart' show HelpQa, HelpEntry, HelpVideo;
+
+/// «شرح الأقسام» (٢٩ نوفمبر — المالك: «نسوي fq بالتطبيق بي الاقسام وشرح فديو عن كل قسم»، ثمّ «كمل كلشي ع ماكملك الاصوات»).
 ///
-/// علامة «؟» صغيرة جنب اسم القسم (لا مربّع رأسٍ جديد) تفتح ورقة القسم: فيديو قصير، ثمّ ٦ أسئلةٍ شائعة تنفتح بالنقر، ثمّ «اسأل
-/// المساعد». نقطة «جديد» على العلامة حتى أوّل فتح. والكلّ مجموعٌ في «الإعدادات» ⇒ «جهّز حسابك وشرح الأقسام».
+/// علامة «؟» صغيرة جنب اسم القسم (لا مربّع رأسٍ جديد) تفتح ورقة القسم: فيديو دقيقة، ثمّ الأسئلة الشائعة تنفتح بالنقر، ثمّ «اسأل
+/// المساعد». نقطة «جديد» على العلامة حتى أوّل فتح (محفوظةٌ بالجهاز). والكلّ مجموعٌ في «الإعدادات» ⇒ «جهّز حسابك وشرح الأقسام»
+/// (والرئيسيّة بلا عنوان قسمٍ فشرحها من هناك).
 ///
-/// ⚠️ نموذجٌ للموافقة: المحتوى هنا افتراضيّ — بعد الموافقة يأتي من لوحة المالك (يعدّله بلا تحديث للتطبيق)، والفيديو رابطٌ منها.
+/// المحتوى من الخادم ([SectionHelpApi] — يعدّله المالك من لوحته بلا تحديثٍ للتطبيق)، والافتراضيّ هنا ([kHelpSections]) نسخةُ ما
+/// بالخادم يُعرض إن غاب قسمٌ من ردّه. المفتاح مطفأ للصفحة ⇒ لا علامة ولا سطر بالإعدادات.
 enum HelpSection { home, subscribers, devices, comms, reports, employees, settings }
 
-@immutable
-class HelpQa {
-  const HelpQa(this.q, this.a);
-  final String q;
-  final String a;
-}
-
+/// شكل القسم (أيقونته ولونه) ومحتواه الافتراضيّ.
 @immutable
 class HelpSectionInfo {
   const HelpSectionInfo({
@@ -30,17 +37,21 @@ class HelpSectionInfo {
     required this.icon,
     required this.tone,
     required this.video,
-    required this.duration,
     required this.faq,
+    this.aiScreen,
   });
   final String title;
   final IconData icon;
   final AppTone tone;
 
-  /// عنوان الفيديو على صورته.
+  /// عنوان الفيديو الافتراضيّ.
   final String video;
-  final String duration;
   final List<HelpQa> faq;
+
+  /// شاشة المساعد لسؤال «اسأل المساعد» من هذا القسم ([ExplainRequest.aiScreens]).
+  final String? aiScreen;
+
+  HelpEntry get entry => HelpEntry(title: title, videoTitle: video, faq: faq);
 }
 
 const Map<HelpSection, HelpSectionInfo> kHelpSections = {
@@ -49,14 +60,14 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
     icon: LucideIcons.house,
     tone: AppTone.brand,
     video: 'الرئيسية بدقيقة: شنو يعني كل رقم ووين تدوس',
-    duration: '1:10',
+    aiScreen: 'dashboard',
     faq: [
       HelpQa('شنو تعني الأرقام اللي بالدائرة؟',
           'مشتركينك حسب حالتهم: نشط، متصل الآن، غير متصل، منتهي، قربوا الانتهاء، بدون نت. دوس على أي رقم وتنفتح قائمتهم.'),
       HelpQa('وين أشوف رصيدي وديون مشتركيني؟', 'كارت «الرصيد» يبيّن رصيد صفحتك، وكارت «المدينون» مجموع ديون مشتركينك وعددهم.'),
       HelpQa('شنو «الإيرادات»؟', 'مجموع اللي دخل من التفعيلات والتسديدات. بدّل بين «يومي» و«أسبوعي» و«شهري».'),
       HelpQa('وين ألقى آخر العمليات؟', '«آخر النشاطات» بأسفل الرئيسية، و«عرض الكل» يفتح السجل كامل.'),
-      HelpQa('شنو حبّة «واتساب متصل» فوق؟', 'حالة واتساب صفحتك. إذا صارت «منفصل» دوس عليها وأعد الربط، حتى ترجع رسائل المشتركين.'),
+      HelpQa('شنو حبّة «واتساب متصل» فوق؟', 'حالة واتساب صفحتك. إذا صارت «واتساب منقطع» دوس عليها وأعد الربط، حتى ترجع رسائل المشتركين.'),
       HelpQa('عندي أكثر من صفحة، شلون أبدّل؟', 'دوس على سطر الشركة تحت اسمك (السهم ⌄) واختار الصفحة.'),
     ],
   ),
@@ -65,11 +76,12 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
     icon: LucideIcons.users,
     tone: AppTone.info,
     video: 'التفعيل والتسديد والتذكير — من صفحة المشترك',
-    duration: '1:20',
+    aiScreen: 'subscribers',
     faq: [
       HelpQa('شلون أفعّل أو أمدّد لمشترك؟', 'افتح المشترك، ودوس «تفعيل» أو «تمديد». اختار الباقة وطريقة الدفع: نقد أو دين أو جزئي، وأكّد.'),
       HelpQa('شلون أسجّل دين أو تسديد؟', 'من صفحة المشترك: «إضافة دين» أو «تسديد». يطلع الوصل، ويوصله إشعار إذا قناة الرسائل مربوطة.'),
-      HelpQa('شلون ألقى المنتهين أو اللي قربوا ينتهون؟', 'من الفلاتر فوق القائمة: «منتهي»، «قربوا الانتهاء»، «المدينون»… وتكدر تبحث بالاسم أو اليوزر.'),
+      HelpQa('شلون ألقى المنتهين أو اللي قربوا ينتهون؟',
+          'من الفلاتر فوق القائمة: «منتهي»، «قربوا الانتهاء»، «المدينون»… وتكدر تبحث بالاسم أو اليوزر أو رقم الهاتف.'),
       HelpQa('شلون أذكّر مشترك بدينه؟', 'من صفحة المشترك دوس «تذكير»، وتوصله رسالة الدين بقناته: واتساب أو تلغرام أو التطبيق.'),
       HelpQa('شلون أغيّر باقة مشترك؟', '«تغيير الباقة»: «حالاً» تبدأ هسه، أو «عند الانتهاء» تبدأ ويّا التجديد الجاي.'),
       HelpQa('شنو «معلومات الجهاز»؟', 'تقرا جهاز المشترك (النانو أو الراوتر الضوئي): الإشارة والكيبل… لمّا تطبيقك على الشبكة أو بـ«وضع VPN».'),
@@ -80,7 +92,6 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
     icon: LucideIcons.router,
     tone: AppTone.brand,
     video: 'أضف أجهزتك وخلّي الإشعار يوصلك إذا انقطع جهاز',
-    duration: '1:30',
     faq: [
       HelpQa('شلون أضيف جهاز؟', 'من «الأجهزة» دوس «+»، اختار نوعه (مايكروتك، يوبيكويتي، أولت…) واكتب عنوانه وبيانات دخوله.'),
       HelpQa('ليش جهازي يطلع «لا يستجيب»؟', 'التطبيق يقرأ الأجهزة من شبكتك. إذا انت برّا الشبكة شغّل «وضع VPN»، وإذا بعده ما يستجيب فالجهاز منقطع فعلاً.'),
@@ -96,7 +107,6 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
     icon: LucideIcons.messagesSquare,
     tone: AppTone.success,
     video: 'اربط قناتك وفعّل الرسائل التلقائية بدقيقة',
-    duration: '1:40',
     faq: [
       HelpQa('شلون أربط واتساب؟', '«قوائم أخرى» ثمّ «واتساب وتلغرام» ثمّ «ربط واتساب»، وامسح الرمز من تلفونك: واتساب ثمّ «الأجهزة المرتبطة».'),
       HelpQa('ما أريد واتساب، أكدر أستعمل تلغرام بس؟', 'نعم. اربط تلغرام (بوتك أو «حسابي»)، والمشتركين يربطون من رابطك، ورسائلهم تروح تلغرام.'),
@@ -111,7 +121,6 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
     icon: LucideIcons.chartColumn,
     tone: AppTone.warning,
     video: 'اعرف ربحك الحقيقي من التقارير المالية',
-    duration: '1:30',
     faq: [
       HelpQa('شنو أول تقرير أشوفه؟', '«التقارير المالية»: المبيعات والمحصّل والديون الجديدة والمسدّدة وصافي الربح، لأي فترة تختارها.'),
       HelpQa('ليش صافي الربح مو مضبوط؟', 'حدّد أسعار البيع من «تسعير الباقات»، وسجّل مصاريفك من «المصاريف».'),
@@ -126,7 +135,6 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
     icon: LucideIcons.userCog,
     tone: AppTone.info,
     video: 'أضف موظّفك وحدّد شنو يشوف ويسوّي',
-    duration: '1:20',
     faq: [
       HelpQa('شلون أضيف موظّف؟', '«قوائم أخرى» ثمّ «الموظفون» ثمّ إضافة موظّف: اسم مستخدم وكلمة مرور، ويدخل بنفس التطبيق.'),
       HelpQa('شلون أحدّد شنو يشوف ويسوّي؟', 'من صلاحياته: فعّل الأقسام اللي يحتاجها. اللي ما فعّلته يبيّن عنده مقفل.'),
@@ -141,7 +149,6 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
     icon: LucideIcons.settings,
     tone: AppTone.neutral,
     video: 'الطباعة والمظهر وبيانات أجهزة المشتركين',
-    duration: '1:00',
     faq: [
       HelpQa('وين أغيّر شكل التطبيق أو حجم الكتابة؟', '«المظهر» (فاتح أو داكن) و«حجم العرض».'),
       HelpQa('شلون أطبع الوصل؟', '«طابعة الوصولات» (حراري أو A4)، و«قوالب الطباعة» لشكل الوصل.'),
@@ -153,16 +160,105 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
   ),
 };
 
-/// شُوهدت ورقة القسم؟ (نقطة «جديد» حتى أوّل فتح) — والعلامة نفسها تظهر حين تُفتح الميزة.
+/// «N أسئلة» بعددها العربيّ.
+String helpQuestionsText(int n) => n == 1
+    ? 'سؤال واحد'
+    : n == 2
+        ? 'سؤالان'
+        : n <= 10
+            ? '$n أسئلة'
+            : '$n سؤالاً';
+
+/// سطر القسم: «فيديو 1:04 · 6 أسئلة» (بلا فيديو ⇒ الأسئلة وحدها).
+String helpSummaryText(HelpEntry e) {
+  final d = e.video?.duration ?? '';
+  return [if (e.video != null) d.isEmpty ? 'فيديو' : 'فيديو $d', helpQuestionsText(e.faq.length)].join(' · ');
+}
+
+/// حال «شرح الأقسام» للجلسة: مفتوحٌ للصفحة؟ ومحتوى كلّ قسمٍ من الخادم، وما شوهد (نقطة «جديد»).
 class SectionHelpState {
   SectionHelpState._();
   static final enabled = ValueNotifier<bool>(false);
+  static final content = ValueNotifier<Map<HelpSection, HelpEntry>>(const {});
   static final seen = ValueNotifier<Set<HelpSection>>(<HelpSection>{});
+
+  static const seenKey = 'section_help_seen_v1';
+  static const ttl = Duration(minutes: 10);
+  static int _epoch = 0;
+  static DateTime? _at;
+  static Future<void>? _inflight;
+  static bool _seenLoaded = false;
+
+  /// محتوى القسم: من الخادم، وإلّا الافتراضيّ.
+  static HelpEntry entry(HelpSection s) => content.value[s] ?? kHelpSections[s]!.entry;
+
+  static void apply(SectionHelpReply? r) {
+    if (r == null || !r.enabled) {
+      enabled.value = false;
+      content.value = const {};
+      return;
+    }
+    content.value = Map.unmodifiable({
+      for (final s in HelpSection.values)
+        if (r.sections[s.name] != null) s: r.sections[s.name]!,
+    });
+    enabled.value = true;
+  }
+
+  /// من الخادم (مرّةً لكلّ عشر دقائق، وطلبٌ واحدٌ جارٍ). تعذّر ⇒ يبقى ما كان (لا وميض).
+  static Future<void> load({bool force = false}) {
+    final running = _inflight;
+    if (running != null) return running;
+    final at = _at;
+    if (!force && at != null && DateTime.now().difference(at) < ttl) return Future.value();
+    final epoch = _epoch;
+    final f = () async {
+      // ما شوهد من ذاكرة الجهاز يجري بجانب الطلب (لا ينتظره الجلب)
+      unawaited(restoreSeen());
+      final r = await SectionHelpApi.fetch();
+      if (epoch != _epoch || r == null) return; // تبدّلت الصفحة أثناء الطلب، أو تعذّر
+      apply(r);
+      _at = DateTime.now();
+    }();
+    final done = f.whenComplete(() => _inflight = null);
+    _inflight = done;
+    return done;
+  }
+
+  /// ما شوهد بهذا الجهاز (مرّةً للعمليّة).
+  static Future<void> restoreSeen() async {
+    if (_seenLoaded) return;
+    _seenLoaded = true;
+    try {
+      final p = await SharedPreferences.getInstance();
+      final names = (p.getStringList(seenKey) ?? const <String>[]).toSet();
+      seen.value = {...seen.value, ...HelpSection.values.where((s) => names.contains(s.name))};
+    } catch (_) {/* بلا ذاكرة ⇒ النقطة تظهر ثانيةً، لا ضرر */}
+  }
+
+  static Future<void> markSeen(HelpSection s) async {
+    if (seen.value.contains(s)) return;
+    seen.value = {...seen.value, s};
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setStringList(seenKey, [for (final x in seen.value) x.name]);
+    } catch (_) {/* تبقى بالذاكرة للجلسة */}
+  }
+
+  /// تبديل الصفحة/الخروج: لا «؟» صفحةٍ سابقة ولو لحظة (المفتاح لكلّ صفحة).
+  static void clear() {
+    _epoch++;
+    _at = null;
+    _inflight = null;
+    enabled.value = false;
+    content.value = const {};
+  }
 
   @visibleForTesting
   static void reset() {
-    enabled.value = false;
+    clear();
     seen.value = <HelpSection>{};
+    _seenLoaded = false;
   }
 }
 
@@ -182,42 +278,47 @@ class SectionHelpButton extends StatelessWidget {
           builder: (context, seen, _) {
             Theme.of(context); // theme-dep (dark-mode)
             final fresh = !seen.contains(section);
-            final mark = InkResponse(
-              key: ValueKey('help-${section.name}'),
-              radius: 22,
-              onTap: () => showSectionHelpSheet(context, section),
-              child: SizedBox(
-                width: 30,
-                height: 30,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      decoration: BoxDecoration(
-                        color: AppColors.brandSoftBg,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.brandSoftBorder),
+            final mark = Semantics(
+              button: true,
+              label: 'شرح قسم ${SectionHelpState.entry(section).title}',
+              child: InkResponse(
+                key: ValueKey('help-${section.name}'),
+                radius: 22,
+                onTap: () => showSectionHelpSheet(context, section),
+                child: SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: AppColors.brandSoftBg,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.brandSoftBorder),
+                        ),
+                        child: Icon(LucideIcons.circleQuestionMark, size: 16, color: AppColors.brand),
                       ),
-                      child: Icon(LucideIcons.circleQuestionMark, size: 16, color: AppColors.brand),
-                    ),
-                    if (fresh)
-                      PositionedDirectional(
-                        top: 0,
-                        end: 0,
-                        child: Container(
-                          width: 9,
-                          height: 9,
-                          decoration: BoxDecoration(
-                            color: AppColors.error,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.bg, width: 1.5),
+                      if (fresh)
+                        PositionedDirectional(
+                          top: 0,
+                          end: 0,
+                          child: Container(
+                            key: ValueKey('help-new-${section.name}'),
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: AppColors.error,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: AppColors.bg, width: 1.5),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -229,8 +330,27 @@ class SectionHelpButton extends StatelessWidget {
   }
 }
 
+/// عنوان شريط الشاشة مع «؟» جنبه (لا شيء جنبه ما لم تُفتح الميزة للصفحة).
+class HelpTitle extends StatelessWidget {
+  const HelpTitle(this.text, {super.key, required this.section, this.style});
+  final String text;
+  final HelpSection section;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: Text(text, style: style)),
+        SectionHelpButton(section: section),
+      ],
+    );
+  }
+}
+
 Future<void> showSectionHelpSheet(BuildContext context, HelpSection section, {int? openIndex = 0}) {
-  SectionHelpState.seen.value = {...SectionHelpState.seen.value, section};
+  unawaited(SectionHelpState.markSeen(section));
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -256,62 +376,108 @@ class _SectionHelpSheetState extends State<SectionHelpSheet> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final info = kHelpSections[widget.section]!;
-    return DesignSheet(
-      header: SheetHeaderBar(
-        icon: info.icon,
-        // العنوان اسم القسم وحده (٣٢٠: «شرح قسم «واتساب وتلغ…» يُقصّ)، والشرح بالسطر تحته
-        title: info.title,
-        subtitle: 'شرح القسم · فيديو ${info.duration} · ${info.faq.length} أسئلة',
-        onClose: () => Navigator.of(context).pop(),
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _VideoCard(info: info),
-          const SizedBox(height: Sp.lg),
-          Text('أسئلة شائعة', style: AppType.labelBold(color: AppColors.textHi)),
-          const SizedBox(height: Sp.sm),
-          for (var i = 0; i < info.faq.length; i++) ...[
-            _FaqItem(
-              key: ValueKey('help-q-$i'),
-              qa: info.faq[i],
-              open: _open == i,
-              onTap: () => setState(() => _open = _open == i ? null : i),
-            ),
-            const SizedBox(height: Sp.sm),
-          ],
-          const SizedBox(height: Sp.xs),
-          const _AskBox(),
-        ],
-      ),
+    final style = kHelpSections[widget.section]!;
+    return ValueListenableBuilder<Map<HelpSection, HelpEntry>>(
+      valueListenable: SectionHelpState.content,
+      builder: (context, _, __) {
+        final e = SectionHelpState.entry(widget.section);
+        return DesignSheet(
+          header: SheetHeaderBar(
+            icon: style.icon,
+            // العنوان اسم القسم وحده (٣٢٠: «شرح قسم «واتساب وتلغ…» يُقصّ)، والشرح بالسطر تحته
+            title: e.title,
+            subtitle: 'شرح القسم · ${helpSummaryText(e)}',
+            onClose: () => Navigator.of(context).pop(),
+          ),
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (e.video != null) ...[
+                _VideoCard(entry: e, icon: style.icon),
+                const SizedBox(height: Sp.lg),
+              ],
+              Text('أسئلة شائعة', style: AppType.labelBold(color: AppColors.textHi)),
+              const SizedBox(height: Sp.sm),
+              for (var i = 0; i < e.faq.length; i++) ...[
+                _FaqItem(
+                  key: ValueKey('help-q-$i'),
+                  qa: e.faq[i],
+                  open: _open == i,
+                  onTap: () => setState(() => _open = _open == i ? null : i),
+                ),
+                const SizedBox(height: Sp.sm),
+              ],
+              ValueListenableBuilder(
+                valueListenable: AiAssistantState.gate,
+                builder: (context, _, __) => AiAssistantState.visible
+                    ? Padding(
+                        padding: const EdgeInsets.only(top: Sp.xs),
+                        child: _AskBox(screen: style.aiScreen),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
 
-/// صورة الفيديو: لون البراند، أيقونة القسم الكبيرة خافتة، زرّ التشغيل، والعنوان والمدّة.
+/// صورة الفيديو: صورته من الخادم (أو لون البراند وأيقونة القسم)، زرّ التشغيل، والعنوان والمدّة.
 class _VideoCard extends StatelessWidget {
-  const _VideoCard({required this.info});
-  final HelpSectionInfo info;
+  const _VideoCard({required this.entry, required this.icon});
+  final HelpEntry entry;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    final v = entry.video!;
+    final poster = v.posterUri;
+    final fallback = Stack(
+      children: [
+        const Positioned.fill(child: ColoredBox(color: AppColors.brandSurface)),
+        PositionedDirectional(
+          end: -18,
+          bottom: -22,
+          child: Icon(icon, size: 130, color: AppColors.onBrand.withValues(alpha: 0.08)),
+        ),
+      ],
+    );
     return Material(
       key: const ValueKey('help-video'),
       color: AppColors.brandSurface,
       borderRadius: BorderRadius.circular(R.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {},
+        onTap: () => openHelpVideo(context, entry),
         child: AspectRatio(
           aspectRatio: 16 / 9,
           child: Stack(
             children: [
-              PositionedDirectional(
-                end: -18,
-                bottom: -22,
-                child: Icon(info.icon, size: 130, color: AppColors.onBrand.withValues(alpha: 0.08)),
+              Positioned.fill(
+                child: poster == null
+                    ? fallback
+                    : Image.network(
+                        poster.toString(),
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        errorBuilder: (_, __, ___) => fallback,
+                      ),
+              ),
+              // ظلٌّ خفيف أسفل الصورة كي يُقرأ العنوان فوق أيّ لقطة
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [AppColors.scrim.withValues(alpha: 0), AppColors.scrim.withValues(alpha: 0.72)],
+                      stops: const [0.35, 1],
+                    ),
+                  ),
+                ),
               ),
               Center(
                 child: Container(
@@ -329,17 +495,20 @@ class _VideoCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
-                      child: Text(info.video, maxLines: 2, style: AppType.bodyBold(color: AppColors.onBrand)),
+                      child: Text(entry.videoTitle.isEmpty ? entry.title : entry.videoTitle,
+                          maxLines: 2, style: AppType.bodyBold(color: AppColors.onBrand)),
                     ),
-                    const SizedBox(width: Sp.sm),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.onBrand.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(R.pill),
+                    if (v.duration.isNotEmpty) ...[
+                      const SizedBox(width: Sp.sm),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: AppColors.onBrand.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(R.pill),
+                        ),
+                        child: Text(v.duration, textDirection: TextDirection.ltr, style: AppType.microBold(color: AppColors.onBrand)),
                       ),
-                      child: Text(info.duration, textDirection: TextDirection.ltr, style: AppType.microBold(color: AppColors.onBrand)),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -349,7 +518,7 @@ class _VideoCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppColors.onBrand.withValues(alpha: 0.16),
+                    color: AppColors.scrim.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(R.pill),
                   ),
                   child: Text('شاهد الشرح', style: AppType.microBold(color: AppColors.onBrand)),
@@ -407,12 +576,32 @@ class _FaqItem extends StatelessWidget {
   }
 }
 
+/// «ما لقيت جوابك؟ اسأل المساعد» — حين يظهر المساعد لهذا الحساب، ومقفلٌ لموظّفٍ بلا صلاحيّته (لا مخفيّ).
 class _AskBox extends StatelessWidget {
-  const _AskBox();
+  const _AskBox({this.screen});
+  final String? screen;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    final locked = AiAssistantState.askLocked;
+    final s = screen != null && ExplainRequest.aiScreens.contains(screen) ? screen : null;
+    Widget btn = Material(
+      color: locked ? AppColors.surfaceInput : AppColors.brand,
+      borderRadius: BorderRadius.circular(R.md),
+      child: InkWell(
+        key: const ValueKey('help-ask-button'),
+        borderRadius: BorderRadius.circular(R.md),
+        onTap: () => locked ? showNoPermission(context) : AssistantSheet.showAsk(context, screen: s),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 36),
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md),
+          alignment: Alignment.center,
+          child: Text('اسأل المساعد', style: AppType.labelBold(color: locked ? AppColors.textLow : AppColors.onBrand)),
+        ),
+      ),
+    );
+    if (locked) btn = PermLockBadge(child: btn);
     return Container(
       key: const ValueKey('help-ask'),
       padding: const EdgeInsets.all(Sp.md),
@@ -427,20 +616,7 @@ class _AskBox extends StatelessWidget {
           const SizedBox(width: Sp.md),
           Expanded(child: Text('ما لقيت جوابك؟', maxLines: 2, style: AppType.bodyBold(color: AppColors.textHi))),
           const SizedBox(width: Sp.sm),
-          Material(
-            color: AppColors.brand,
-            borderRadius: BorderRadius.circular(R.md),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(R.md),
-              onTap: () {},
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 36),
-                padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-                alignment: Alignment.center,
-                child: Text('اسأل المساعد', style: AppType.labelBold(color: AppColors.onBrand)),
-              ),
-            ),
-          ),
+          btn,
         ],
       ),
     );
@@ -485,10 +661,18 @@ class HelpCenterSheet extends StatelessWidget {
           ),
           Text('شرح الأقسام', style: AppType.labelBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.sm),
-          for (final s in HelpSection.values) ...[
-            _SectionRow(section: s),
-            const SizedBox(height: Sp.sm),
-          ],
+          ValueListenableBuilder<Map<HelpSection, HelpEntry>>(
+            valueListenable: SectionHelpState.content,
+            builder: (context, _, __) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final s in HelpSection.values) ...[
+                  _SectionRow(section: s),
+                  const SizedBox(height: Sp.sm),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -502,7 +686,8 @@ class _SectionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final info = kHelpSections[section]!;
+    final style = kHelpSections[section]!;
+    final e = SectionHelpState.entry(section);
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(R.md),
@@ -519,19 +704,19 @@ class _SectionRow extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: info.tone.softBg,
+                  color: style.tone.softBg,
                   borderRadius: BorderRadius.circular(R.md),
-                  border: Border.all(color: info.tone.softBorder),
+                  border: Border.all(color: style.tone.softBorder),
                 ),
-                child: Icon(info.icon, size: 18, color: info.tone.fill),
+                child: Icon(style.icon, size: 18, color: style.tone.fill),
               ),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(info.title, style: AppType.bodyBold(color: AppColors.textHi)),
-                    Text('فيديو ${info.duration} · ${info.faq.length} أسئلة', style: AppType.micro(color: AppColors.textMid)),
+                    Text(e.title, style: AppType.bodyBold(color: AppColors.textHi)),
+                    Text(helpSummaryText(e), style: AppType.micro(color: AppColors.textMid)),
                   ],
                 ),
               ),

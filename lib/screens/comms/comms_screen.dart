@@ -28,6 +28,7 @@ import '../whatsapp/message_exclusions_screen.dart';
 import '../whatsapp/whatsapp_schedules_screen.dart';
 import '../whatsapp/whatsapp_status_screen.dart';
 import '../whatsapp/whatsapp_templates_screen.dart';
+import '../setup/section_help.dart';
 
 /// عناوين «التواصل» بترتيبها.
 enum CommsSection {
@@ -258,7 +259,9 @@ class _CommsScreenState extends State<CommsScreen> {
           backgroundColor: AppColors.bg,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text(kCommsTitle, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
+          // «؟» جنب اسم القسم — «شرح الأقسام» (٢٩ نوفمبر)
+          title: HelpTitle(kCommsTitle,
+              section: HelpSection.comms, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
         title: kCommsTitle,

@@ -56,6 +56,7 @@ import 'widgets/stats_grid.dart';
 import 'widgets/subscribers_card.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/employee_limits_card.dart';
+import '../setup/section_help.dart';
 import '../setup/setup_guide.dart';
 import '../employees/employee_my_ledger_screen.dart' show EmployeeLedgerCard;
 import '../reports/v2/activity_log_v2_screen.dart';
@@ -233,6 +234,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     unawaited(SetupGuideState.load(fresh: fresh));
   }
 
+  /// «شرح الأقسام» (٢٩ نوفمبر — server/sectionHelp.js): علامة «؟» جنب اسم كلّ قسم — للمدير وموظّفه (ما تراه صفحته)، مرّةً لكلّ
+  /// عشر دقائق ([SectionHelpState.load]).
+  void _loadSectionHelp() => unawaited(SectionHelpState.load());
+
   /// ⚠️ لا `_refreshLive` هنا: `initState` يستدعيه بعدها مباشرةً،
   /// وإضافته كانت تُنتج جولتَي جلب لكلّ فتح (بلاغ 2026-09-01: أربع
   /// موجات نداءات متتالية في السجلّ).
@@ -296,6 +301,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _refreshLive(silent: false);
       }
       _loadSetupGuide();
+      _loadSectionHelp();
     });
     // Re-fetch dashboard KPIs whenever any subscriber operation
     // anywhere in the app succeeds (activate/extend/disconnect/bulk
@@ -320,6 +326,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _scheduleSilentRefresh();
     // رجع للرئيسيّة (ربما من قسمٍ أكمل فيه خطوة) ⇒ حال «جهّز حسابك» الآن
     _loadSetupGuide(fresh: true);
+    _loadSectionHelp();
     // والودجات التي تجلب بنفسها — كارت الإيرادات — لا تسمع
     // `_scheduleSilentRefresh` لأنّها تملك حالتها.
     DashboardRefreshSignal.bump();

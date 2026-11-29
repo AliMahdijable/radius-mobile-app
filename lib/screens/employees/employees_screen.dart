@@ -35,6 +35,7 @@ import '../../core/platform/desktop_layout.dart';
 import '../../core/platform/app_platform.dart';
 import '../../widgets/merged_section.dart';
 import '../../models/merged_company.dart';
+import '../setup/section_help.dart';
 
 /// شاشة الموظفين — مديرو الفرع يدخلون عبر حساب رئيسي، والموظفون
 /// الفرعيون يحصلون على صلاحيات محددة. القائمة + add/edit/delete.
@@ -392,11 +393,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
         context,
+        title: 'الموظفون',
         mobile: AppBar(
           backgroundColor: AppColors.surface,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('الموظفون',
+          // «؟» جنب اسم القسم — «شرح الأقسام» (٢٩ نوفمبر)
+          title: HelpTitle('الموظفون',
+              section: HelpSection.employees,
               style:
                   AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),

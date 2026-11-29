@@ -97,6 +97,8 @@ void main() {
           'باركود الدفع (زين كاش/الماستر) — نفس السبب (تقرؤه كاميرا الصيرفة من هاتف المشترك/المدير الفرعيّ في الوضعين)',
       'lib/screens/renew/pay_qr_field.dart':
           'معاينة صورة باركود الدفع على أبيض — نفس السبب',
+      'lib/screens/setup/help_video_screen.dart':
+          'مشغّل فيديو «شرح الأقسام» بشاشةٍ كاملة سوداء كأيّ مشغّل — الفيديو لا يتبع اللوحة، فخلفيّته سوداء وأزراره بيضاء في الوضعين',
       'lib/screens/network_devices/widgets/brand_badge.dart':
           'شعارات المصنّعين — الأبيض جزء من هويّة الشعار',
       'lib/screens/account/apple_sign_in_button.dart':

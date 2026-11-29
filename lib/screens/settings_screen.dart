@@ -184,8 +184,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               scrolledUnderElevation: 0,
               surfaceTintColor: Colors.transparent,
               foregroundColor: AppColors.textHi,
-              title: Text(
+              // «؟» جنب اسم القسم — «شرح الأقسام» (٢٩ نوفمبر)
+              title: HelpTitle(
                 'settings.title'.tr(),
+                section: HelpSection.settings,
                 style: AppType.title(color: AppColors.textHi)
                     .copyWith(fontSize: 17, fontWeight: FontWeight.w700),
               ),
@@ -213,9 +215,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             if (!canPop && !desk)
               Padding(
                 padding: const EdgeInsets.only(bottom: Sp.lg),
-                child: Text('settings.title'.tr(),
-                    style: AppType.title(color: AppColors.textHi)
-                        .copyWith(fontSize: 22)),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: HelpTitle('settings.title'.tr(),
+                      section: HelpSection.settings,
+                      style: AppType.title(color: AppColors.textHi)
+                          .copyWith(fontSize: 22)),
+                ),
               ),
             _IdentityCard(name: _name),
             const SizedBox(height: Sp.sm),
