@@ -145,7 +145,7 @@ class _FloatingUpdateState extends State<_FloatingUpdate> with SingleTickerProvi
                         decoration: BoxDecoration(
                           color: AppColors.warning,
                           borderRadius: BorderRadius.circular(R.pill),
-                          border: Border.all(color: AppColors.bg, width: 1.5),
+                          border: Border.all(color: AppColors.bgSolid, width: 1.5),
                         ),
                         child: Text('جديد', style: AppType.micro(color: AppColors.onBrand).copyWith(fontWeight: FontWeight.w700, fontSize: 10.5, height: 1.2)),
                       ),

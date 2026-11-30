@@ -96,6 +96,9 @@ Color flatten(Color fg, Color bg) {
   );
 }
 
+/// لونٌ شفّاف (نمط «زجاجي») يُسطَّح فوق أرضيّته قبل القياس؛ المعتم يمرّ كما هو — فالأساسي ومودرن يُقاسان كما كانا حرفاً.
+Color solid(Color c, Color ground) => c.a < 1 ? flatten(c, ground) : c;
+
 typedef Pair = ({
   String name,
   Color Function() fg,
@@ -282,7 +285,8 @@ void main() {
       for (final p in pairs) {
         test('${p.name} ≥ ${p.min}:1', () {
           AppColors.setDarkMode(dark);
-          final ratio = contrast(p.fg(), p.bg());
+          final ground = solid(p.bg(), AppColors.bgSolid);
+          final ratio = contrast(solid(p.fg(), ground), ground);
           expect(ratio, greaterThanOrEqualTo(p.min),
               reason: '$mode — ${p.name}: ${ratio.toStringAsFixed(2)}:1 '
                   'وهي دون العتبة ${p.min}:1');
@@ -400,7 +404,7 @@ void main() {
           'channelTelegramSoftBg': AppColors.channelTelegramSoftBg,
         };
         for (final e in softs.entries) {
-          final r = contrast(e.value, AppColors.surface);
+          final r = contrast(solid(e.value, AppColors.surface), AppColors.surface);
           expect(r, greaterThanOrEqualTo(1.10),
               reason: '$mode — ${e.key} لا تُرى على سطح الكارت '
                   '(${r.toStringAsFixed(2)})');
@@ -425,6 +429,13 @@ void main() {
 
       test('الحدود تفصل عن السطح الذي تحيطه', () {
         AppColors.setDarkMode(dark);
+        // «زجاجي»: الكرت شفّافٌ بحافّةٍ بيضاء — ما يُشترط أن يُرى الكرت نفسه على الصفحة (لا الحافّة على النافذة المعتمة).
+        if (style == AppStyle.glass) {
+          final card = solid(AppColors.card, AppColors.bgSolid);
+          expect(contrast(card, AppColors.bgSolid), greaterThanOrEqualTo(1.05),
+              reason: '$mode — الكرت الزجاجيّ لا يُرى على الصفحة');
+          return;
+        }
         expect(contrast(AppColors.border, AppColors.surface),
             greaterThanOrEqualTo(1.15),
             reason: '$mode — الحدّ لا يُرى على السطح');
@@ -445,7 +456,7 @@ void main() {
     // في ضوء النهار، وأكثر من ~1.8:1 يصير الوميض مُشتّتاً.
     for (final dark in [false, true]) {
       AppColors.setDarkMode(dark);
-      final ratio = contrast(AppColors.surfaceSunken, AppColors.borderStrong);
+      final ratio = contrast(solid(AppColors.surfaceSunken, AppColors.bgSolid), solid(AppColors.borderStrong, AppColors.bgSolid));
       final mode = dark ? 'الليلي' : 'النهاري';
       expect(ratio, greaterThan(1.35),
           reason: 'وميض الهيكل في الوضع $mode باهت '
@@ -474,9 +485,9 @@ void main() {
     addTearDown(() => AppColors.setDarkMode(false));
 
     final steps = <String, (Color, Color, double)>{
-      'الكارت على الخلفيّة': (AppColors.bg, AppColors.surface, 1.15),
+      'الكارت على الخلفيّة': (solid(AppColors.bg, AppColors.bgSolid), AppColors.surface, 1.15),
       'الشيت على الكارت': (AppColors.surface, AppColors.surfaceSheet, 1.12),
-      'الغاطس على الشيت': (AppColors.surfaceSheet, AppColors.surfaceSunken, 1.10),
+      'الغاطس على الشيت': (AppColors.surfaceSheet, solid(AppColors.surfaceSunken, AppColors.surfaceSheet), 1.10),
     };
     steps.forEach((name, v) {
       final (a, b, min) = v;
@@ -491,7 +502,7 @@ void main() {
       'حدّ العناصر الناعم': AppColors.borderSoft,
       'حدّ الكارت': AppColors.border,
     }.entries) {
-      final ratio = contrast(e.value, AppColors.surface);
+      final ratio = contrast(solid(e.value, AppColors.surface), AppColors.surface);
       expect(ratio, greaterThanOrEqualTo(1.25),
           reason: '${e.key} على الكارت: ${ratio.toStringAsFixed(3)} — لا يُرى');
     }

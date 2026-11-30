@@ -571,7 +571,7 @@ class _LoadFailed extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return ColoredBox(
-      color: AppColors.bg,
+      color: AppColors.bgSolid,
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(Sp.xxl),

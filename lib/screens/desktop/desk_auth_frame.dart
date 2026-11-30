@@ -34,7 +34,7 @@ class DeskAuthLayout extends StatelessWidget {
     final formArea = mq.size.width - panel;
     final formWidth = formArea < _formWidth ? formArea : _formWidth;
     return Material(
-      color: AppColors.bg,
+      color: AppColors.bgSolid,
       child: Row(
         children: [
           // النموذج في بداية الاتجاه (يمين العربيّة)، والعلامة في نهايته.

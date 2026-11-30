@@ -1,0 +1,143 @@
+import 'dart:math' as math;
+
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/theme/app_look.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
+import 'package:rad_mysvcs/theme/look.dart';
+
+/// «زجاجي» (تصميم V4، المالك ٣٠ نوفمبر: «بدله سويه بنمط زجاجي … يصير أساسي وزجاجي ومودرن»؛ ثمّ «الخلفيه خففها اكثر الزجاجي
+/// والشريط البتن بار هم زجاجي اريدك تحترف بي»).
+///
+/// يثبت: (١) النصّ مقروءٌ على الكرت الشفّاف فوق **أسوأ** موضعٍ من خلفيّة الشفق (كلّ بقعة، وكلّ تداخل بقعتين) وفوق البقعة مباشرةً
+/// (العناوين)، بالوضعين؛ (٢) الكرت يُرى على الصفحة؛ (٣) الأغلفة تعيد ابنها حرفاً خارج «زجاجي» (الأساسي بالبكسل)؛ (٤) في «زجاجي»
+/// كلّ صفحةٍ تُرسم فوق خلفيّتها هي (انتقال الصفحات) فلا تُرى السابقة من خلالها.
+double _lum(Color c) {
+  double ch(double v) => v <= 0.04045 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();
+  return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+}
+
+double _contrast(Color a, Color b) {
+  final la = _lum(a), lb = _lum(b);
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
+
+Color _over(Color fg, Color bg) => Color.alphaBlend(fg, bg);
+
+void main() {
+  tearDown(() {
+    AppColors.setStyle(AppStyle.classic);
+    AppColors.setDarkMode(false);
+  });
+
+  test('Look.glass بـ«زجاجي» وحده', () {
+    for (final s in AppStyle.values) {
+      AppColors.setStyle(s);
+      expect(Look.glass, s == AppStyle.glass, reason: s.name);
+    }
+  });
+
+  for (final dark in [false, true]) {
+    group('زجاجي · ${dark ? 'داكن' : 'فاتح'}', () {
+      setUp(() {
+        AppColors.setStyle(AppStyle.glass);
+        AppColors.setDarkMode(dark);
+      });
+
+      /// كلّ أرضيّةٍ قد يقع عليها كرت: الأساس، كلّ بقعة، وكلّ تداخل بقعتين.
+      Map<String, Color> grounds() {
+        final base = AppColors.bgSolid;
+        final blobs = Look.blobs.map((b) => _over(b.$1, base)).toList();
+        final out = <String, Color>{'الأساس': base};
+        for (var i = 0; i < blobs.length; i++) {
+          out['بقعة $i'] = blobs[i];
+          for (var j = i + 1; j < blobs.length; j++) {
+            out['بقعتا $i و$j'] = _over(Look.blobs[j].$1, blobs[i]);
+          }
+        }
+        return out;
+      }
+
+      test('النصّ على الكرت الشفّاف فوق كلّ أرضيّة', () {
+        const mins = {'textHi': 4.5, 'textBody': 4.5, 'textMid': 4.5, 'textLabel': 2.9, 'textLow': 2.6, 'textHint': 2.45};
+        final texts = {
+          'textHi': AppColors.textHi,
+          'textBody': AppColors.textBody,
+          'textMid': AppColors.textMid,
+          'textLabel': AppColors.textLabel,
+          'textLow': AppColors.textLow,
+          'textHint': AppColors.textHint,
+        };
+        grounds().forEach((g, ground) {
+          final card = _over(AppColors.card, ground);
+          texts.forEach((name, c) {
+            final r = _contrast(c, card);
+            expect(r, greaterThanOrEqualTo(mins[name]!), reason: '$name على الكرت فوق $g = ${r.toStringAsFixed(2)}');
+          });
+        });
+      });
+
+      test('العناوين مباشرةً على الخلفيّة (بلا كرت)', () {
+        grounds().forEach((g, ground) {
+          for (final (name, c) in [('textHi', AppColors.textHi), ('textMid', AppColors.textMid)]) {
+            final r = _contrast(c, ground);
+            expect(r, greaterThanOrEqualTo(4.5), reason: '$name على $g = ${r.toStringAsFixed(2)}');
+          }
+        });
+      });
+
+      test('الكرت يُرى على الصفحة، والصفحة شفّافة فوق أساسٍ معتم', () {
+        final base = AppColors.bgSolid;
+        expect(base.a, 1.0);
+        expect(AppColors.bg.a, 0.0, reason: 'الصفحة شفّافة فتظهر خلفيّة الشفق');
+        expect(AppColors.card.a, lessThan(1.0), reason: 'الكرت زجاجيّ شفّاف');
+        expect(AppColors.surface.a, 1.0, reason: 'النوافذ والأوراق معتمة للقراءة');
+        expect(_contrast(_over(AppColors.card, base), base), greaterThanOrEqualTo(1.05));
+      });
+    });
+  }
+
+  group('الأغلفة', () {
+    testWidgets('خارج «زجاجي» تعيد ابنها حرفاً (الأساسي بالبكسل)', (t) async {
+      for (final s in [AppStyle.classic, AppStyle.modern]) {
+        AppColors.setStyle(s);
+        await t.pumpWidget(const Directionality(
+          textDirection: TextDirection.rtl,
+          child: LookBackdrop(child: LookBar(child: SizedBox(key: ValueKey('kid')))),
+        ));
+        expect(find.byType(Stack), findsNothing, reason: s.name);
+        expect(find.byType(BackdropFilter), findsNothing, reason: s.name);
+        expect(find.byKey(const ValueKey('kid')), findsOneWidget);
+      }
+    });
+
+    testWidgets('«زجاجي»: الخلفيّة تحت الابن، والشريط يطمس ما تحته', (t) async {
+      AppColors.setStyle(AppStyle.glass);
+      await t.pumpWidget(const MaterialApp(
+        home: LookBackdrop(child: LookBar(child: SizedBox(key: ValueKey('kid')))),
+      ));
+      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.byKey(const ValueKey('kid')), findsOneWidget);
+      expect(find.descendant(of: find.byType(Stack), matching: find.byType(IgnorePointer)), findsWidgets);
+    });
+
+    testWidgets('«زجاجي»: كلّ صفحةٍ تُدفع تُرسم فوق خلفيّتها هي', (t) async {
+      AppColors.setStyle(AppStyle.glass);
+      final nav = GlobalKey<NavigatorState>();
+      await t.pumpWidget(MaterialApp(
+        navigatorKey: nav,
+        theme: ThemeData(
+          pageTransitionsTheme: const PageTransitionsTheme(builders: {
+            TargetPlatform.android: LookPageTransitionsBuilder(CupertinoPageTransitionsBuilder()),
+            TargetPlatform.iOS: LookPageTransitionsBuilder(CupertinoPageTransitionsBuilder()),
+          }),
+        ),
+        home: const SizedBox(key: ValueKey('home')),
+      ));
+      nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const SizedBox(key: ValueKey('page'))));
+      await t.pumpAndSettle();
+      expect(find.ancestor(of: find.byKey(const ValueKey('page')), matching: find.byType(LookBackdrop)), findsOneWidget);
+    });
+  });
+}

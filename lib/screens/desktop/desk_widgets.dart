@@ -270,7 +270,7 @@ PreferredSizeWidget deskPageBar(
   // تبويبات الصفحة (بوّابة المشترك…) تبقى تحت الرأس.
   final tabs = mobile.bottom;
   final head = Container(
-      color: AppColors.bg,
+      color: AppColors.bgSolid,
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.xl, Sp.lg, Sp.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -303,7 +303,7 @@ PreferredSizeWidget deskPageBar(
               head,
               // التبويبات بعرض محتواها في بداية السطر — لا ممدودةً بعرض الصفحة كالهاتف.
               Container(
-                color: AppColors.bg,
+                color: AppColors.bgSolid,
                 padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
                 alignment: AlignmentDirectional.centerStart,
                 child: ConstrainedBox(

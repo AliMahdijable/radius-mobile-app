@@ -191,7 +191,7 @@ class ModuleCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final locked = this.locked || unavailable != null;
     final card = Material(
-      color: AppColors.surface,
+      color: AppColors.card,
       borderRadius: BorderRadius.circular(R.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

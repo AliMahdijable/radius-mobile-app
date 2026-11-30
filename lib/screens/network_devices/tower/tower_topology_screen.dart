@@ -1423,7 +1423,7 @@ class _LinkSheet extends StatelessWidget {
     Widget cell(String label, String value, {IconData? icon}) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
-            decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(R.sm)),
+            decoration: BoxDecoration(color: AppColors.bgSolid, borderRadius: BorderRadius.circular(R.sm)),
             child: Column(children: [
               Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[
@@ -1463,7 +1463,7 @@ class _LinkSheet extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Material(
-          color: AppColors.bg,
+          color: AppColors.bgSolid,
           borderRadius: BorderRadius.circular(R.md),
           clipBehavior: Clip.antiAlias,
           child: Column(mainAxisSize: MainAxisSize.min, children: [

@@ -1099,7 +1099,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
         ]);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(R.sm)),
+      decoration: BoxDecoration(color: AppColors.bgSolid, borderRadius: BorderRadius.circular(R.sm)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         row(AppTone.success, 'ممتاز'),
         const SizedBox(height: 3),
@@ -1112,7 +1112,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
 
   Widget _pill(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(R.sm)),
+        decoration: BoxDecoration(color: AppColors.bgSolid, borderRadius: BorderRadius.circular(R.sm)),
         child: Text(iso(text), style: AppType.muted(color: AppColors.textHi)),
       );
 
@@ -1668,7 +1668,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
       constraints: const BoxConstraints(minHeight: 32),
       margin: const EdgeInsets.only(bottom: 4),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(R.sm)),
+      decoration: BoxDecoration(color: AppColors.bgSolid, borderRadius: BorderRadius.circular(R.sm)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Expanded(child: Text(iso(p.name), style: AppType.body(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -1689,7 +1689,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
       height: 34,
       margin: const EdgeInsets.only(bottom: 4),
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(color: AppColors.bg, borderRadius: BorderRadius.circular(R.sm)),
+      decoration: BoxDecoration(color: AppColors.bgSolid, borderRadius: BorderRadius.circular(R.sm)),
       child: Row(children: [
         SizedBox(width: 74, child: Text(iso(p.label), style: AppType.bodyBold(color: AppColors.textHi), maxLines: 1)),
         Expanded(

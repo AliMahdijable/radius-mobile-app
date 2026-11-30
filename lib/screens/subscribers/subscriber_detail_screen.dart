@@ -2373,7 +2373,7 @@ class _SimpleAppBar extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.x6, Sp.lg, Sp.x6),
-      color: AppColors.bg,
+      color: AppColors.bgSolid,
       child: Row(
         children: [
           _button(icon: LucideIcons.arrowRight, size: 20, onTap: onClose),

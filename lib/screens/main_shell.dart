@@ -16,6 +16,7 @@ import '../core/widgets/design_sheet.dart';
 import '../core/widgets/permission_locked.dart';
 import '../services/provider_limits.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'dashboard/dashboard_screen.dart';
@@ -611,16 +612,7 @@ class _PillBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, Sp.sm),
-          child: Row(
+    final row = Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -655,7 +647,38 @@ class _PillBar extends StatelessWidget {
                 onTap: () => _select(3),
               ),
             ],
+          );
+    if (!Look.glass) {
+      return Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, Sp.sm),
+            child: row,
           ),
+        ),
+      );
+    }
+    // «زجاجي» (V4 — المالك: «الشريط البتن بار هم زجاجي اريدك تحترف بي»): كبسولةٌ زجاجيّة عائمة فوق المحتوى — طمسٌ حقيقيّ لما
+    // يمرّ تحتها (الجسم ممتدّ تحت الشريط: extendBody)، لونٌ شفّاف، حافّةٌ بيضاء وظلٌّ ناعم؛ وزرّ الإضافة بارزٌ فوقها كما كان.
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: Sp.sm),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.xs),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Positioned.fill(child: _GlassCapsule()),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+              child: row,
+            ),
+          ],
         ),
       ),
     );
@@ -664,6 +687,40 @@ class _PillBar extends StatelessWidget {
   void _select(int i) {
     HapticFeedback.selectionClick();
     onTabTap(i);
+  }
+}
+
+/// جسم الكبسولة الزجاجيّة («زجاجي»): ظلٌّ ناعم خارجها، ثمّ طمسٌ لما تحتها (LookBar) ولونٌ شفّاف وحافّةٌ بيضاء.
+class _GlassCapsule extends StatelessWidget {
+  const _GlassCapsule();
+
+  static const _radius = BorderRadius.all(Radius.circular(28));
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: _radius,
+        boxShadow: [
+          BoxShadow(
+            color: Look.capsuleShadow,
+            blurRadius: 30,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: LookBar(
+        borderRadius: _radius,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Look.capsuleTint,
+            borderRadius: _radius,
+            border: Border.all(color: AppColors.border),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -761,7 +818,7 @@ class _SearchPill extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Material(
-      color: AppColors.surface,
+      color: AppColors.card,
       shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

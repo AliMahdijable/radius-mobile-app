@@ -50,6 +50,7 @@ import 'services/self_deposit_sync.dart';
 import 'services/theme_service.dart';
 import 'services/update_gate.dart';
 import 'theme/app_look.dart';
+import 'theme/look.dart';
 import 'theme/colors.dart';
 import 'theme/spacing.dart';
 import 'theme/typography.dart';
@@ -579,13 +580,22 @@ class _MyServicesAppState extends State<MyServicesApp>
       // «السحب للرجوع» (٣٠ نوفمبر): انتقال iOS نفسه + سحبٌ باتّجاه اللغة (العربي من اليمين لليسار، الإنجليزي بالعكس)
       // من الحافّة أو من أيّ مكانٍ بالصفحة، وبالصفحات التي تعترض رجوعها أيضاً — التفاصيل في core/widgets/swipe_back.dart.
       // الهاتفان وحدهما؛ ماك (الفأرة) على الأصل.
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.iOS: SwipeBackPageTransitionsBuilder(),
-          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.android: SwipeBackPageTransitionsBuilder(),
-        },
-      ),
+      // «زجاجي» (V4): كلّ صفحةٍ فوق خلفيّة الشفق الخاصّة بها — الصفحات شفّافة فيه، فلا تُرى السابقة من خلال الجديدة أثناء الانتقال.
+      pageTransitionsTheme: Look.glass
+          ? const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.iOS: LookPageTransitionsBuilder(SwipeBackPageTransitionsBuilder()),
+                TargetPlatform.macOS: LookPageTransitionsBuilder(CupertinoPageTransitionsBuilder()),
+                TargetPlatform.android: LookPageTransitionsBuilder(SwipeBackPageTransitionsBuilder()),
+              },
+            )
+          : const PageTransitionsTheme(
+              builders: {
+                TargetPlatform.iOS: SwipeBackPageTransitionsBuilder(),
+                TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+                TargetPlatform.android: SwipeBackPageTransitionsBuilder(),
+              },
+            ),
     );
 
     AppColors.setDarkMode(wasDark);
@@ -617,7 +627,7 @@ class _TabletFrame extends StatelessWidget {
       return DeskAuthScope(child: child);
     }
     return ColoredBox(
-      color: AppColors.bg,
+      color: AppColors.bgSolid,
       child: Center(
         child: SizedBox(
           width: _maxWidth,

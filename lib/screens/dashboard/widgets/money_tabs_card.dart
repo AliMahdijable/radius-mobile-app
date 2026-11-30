@@ -51,7 +51,7 @@ class _MoneyTabsCardState extends State<MoneyTabsCard> {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
       ),

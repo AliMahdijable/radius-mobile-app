@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import 'look.dart';
+
 /// «الخطّ» و«نمط التصميم» — تصميم V4 (المالك ٣٠ نوفمبر ٢٠٢٦: «أريد نخلي صلاحية إنه يقدر يغير الخط مال التطبيق، أكثر من نوع من خط
-/// مسنودات نضيف له، يقدر يغير نمط تصميم التطبيق … ملون، كلاسيك … على انه لا يأثر هذا على اي عمليات»).
+/// مسنودات نضيف له، يقدر يغير نمط تصميم التطبيق … على انه لا يأثر هذا على اي عمليات»؛ والأنماط: «أساسي وزجاجي ومودرن»).
 ///
 /// **شكلٌ وحده**: لا عمليّة ولا حساب ولا طلب للخادم ولا نصّ رسالة يتغيّر. الافتراضي — IBM Plex + كلاسيك — هو التطبيق كما كان
 /// بالبكسل (لقطات الاختبار القائمة تمرّ بلا تغيير). يُحفظ على هذا الجهاز كـ«حجم العرض»، والوصل المطبوع يبقى بخطّ IBM Plex دائماً
@@ -25,8 +27,9 @@ enum AppFont {
   final String family;
 }
 
-/// الأنماط الثلاثة. كلاسيك = اليوم؛ «ملوّن» و«عصري» تُفتح حين تكتمل ألوانهما ([AppLookPref.ready]).
-enum AppStyle { classic, colorful, modern }
+/// الأنماط الثلاثة (المالك ٣٠ نوفمبر: «يصير أساسي وزجاجي ومودرن»؛ ألغى «ملوّن»: «مو حلو، صار مزعج كلش»). classic = «أساسي» = اليوم؛
+/// «زجاجي» و«مودرن» يُفتحان حين يكتملان ([AppLookPref.ready]).
+enum AppStyle { classic, glass, modern }
 
 class AppLookPref {
   AppLookPref._();
@@ -137,6 +140,7 @@ class _AppLookScopeState extends State<AppLookScope> {
     (context as Element).visitChildren(mark);
   }
 
+  /// في «زجاجي» تُرسم خلفيّة الشفق تحت التطبيق كلّه أيضاً — لما لا يرسمها انتقاله (صفحات PageRouteBuilder). غيره: [child] حرفاً.
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => LookBackdrop(child: widget.child);
 }

@@ -262,7 +262,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
                   width: 22,
                   height: 22,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: AppColors.bg, shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: AppColors.bgSolid, shape: BoxShape.circle),
                   child: Text('${i + 1}', style: AppType.microBold(color: AppColors.brandOnSoft)),
                 ),
                 const SizedBox(width: Sp.sm),

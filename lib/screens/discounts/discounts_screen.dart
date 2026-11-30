@@ -504,7 +504,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
             // البحث والشرائح والعدّ مثبّتةٌ أعلى القائمة أثناء التمرير (الطويلة خاصّةً)
             PinnedHeaderSliver(
               child: ColoredBox(
-                color: AppColors.bg,
+                color: AppColors.bgSolid,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.sm),
                   child: Column(

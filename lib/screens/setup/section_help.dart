@@ -313,7 +313,7 @@ class SectionHelpButton extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppColors.error,
                               shape: BoxShape.circle,
-                              border: Border.all(color: AppColors.bg, width: 1.5),
+                              border: Border.all(color: AppColors.bgSolid, width: 1.5),
                             ),
                           ),
                         ),

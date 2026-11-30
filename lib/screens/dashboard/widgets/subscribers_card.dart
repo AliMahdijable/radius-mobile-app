@@ -46,7 +46,7 @@ class SubscribersCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Sp.xl),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(R.card),
         // حدّ محايد لا مشتقّ من البراند: `brandSoftBg` كحدٍّ يذوب في
         // السطح ليلاً ويصبغ الكارت أخضر بلا داعٍ نهاراً.
@@ -190,7 +190,7 @@ class _Skeleton extends StatelessWidget {
     return Container(
       height: 285, // مقيس لا مُقدَّر — يحرسه dashboard_card_height_test
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(R.card),
         // حدّ محايد لا مشتقّ من البراند: `brandSoftBg` كحدٍّ يذوب في
         // السطح ليلاً ويصبغ الكارت أخضر بلا داعٍ نهاراً.

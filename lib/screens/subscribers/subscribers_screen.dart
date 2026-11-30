@@ -42,6 +42,7 @@ import '../../services/subscribers_check.dart' show SubsWave;
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/voice_search_button.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/active_company_line.dart';
@@ -2311,7 +2312,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                 ),
                               ),
                               child: ColoredBox(
-                                color: AppColors.bg,
+                                color: AppColors.bgSolid,
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -2665,7 +2666,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
           curve: Curves.easeOutCubic,
           width: open ? _paneWidth : 0,
           decoration: BoxDecoration(
-            color: AppColors.bg,
+            color: AppColors.bgSolid,
             border: open
                 ? BorderDirectional(start: BorderSide(color: AppColors.border))
                 : null,
@@ -3145,7 +3146,7 @@ class _HeaderIconButton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.brand,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.bg, width: 2),
+                border: Border.all(color: AppColors.bgSolid, width: 2),
               ),
             ),
           ),
@@ -4310,8 +4311,10 @@ class _CompactSearchBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return ColoredBox(
-      color: AppColors.bg,
+    // «زجاجي» (V4): زجاجٌ مضبَّب فوق القائمة (LookBar)؛ غيره معتمٌ كما كان.
+    return LookBar(
+        child: ColoredBox(
+      color: Look.glass ? AppColors.bgSolid.withValues(alpha: 0.62) : AppColors.bgSolid,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(Sp.lg, 4, Sp.lg, 4),
         child: Row(
@@ -4375,7 +4378,7 @@ class _CompactSearchBar extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -4552,7 +4555,7 @@ class _TableHeaderDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) =>
-      ColoredBox(color: AppColors.bg, child: child);
+      ColoredBox(color: AppColors.bgSolid, child: child);
 
   @override
   bool shouldRebuild(_TableHeaderDelegate old) => true;

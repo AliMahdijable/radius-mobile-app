@@ -187,7 +187,7 @@ class UpdateRequiredView extends StatelessWidget {
   Widget build(BuildContext context) {
     final current = AppVersion.displayVersion;
     return Material(
-      color: AppColors.bg,
+      color: AppColors.bgSolid,
       child: SafeArea(
         child: Center(
           child: SingleChildScrollView(

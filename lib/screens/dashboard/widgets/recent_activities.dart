@@ -31,7 +31,7 @@ class RecentActivities extends StatelessWidget {
       decoration: DesktopScope.of(context)
           ? DeskCard.decoration(radius: R.lg)
           : BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(R.lg),
               border: Border.all(color: AppColors.border),
             ),

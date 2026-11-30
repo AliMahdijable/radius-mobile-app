@@ -560,7 +560,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               width: double.infinity,
               height: 44,
               child: Material(
-                color: AppColors.surface,
+                color: AppColors.card,
                 borderRadius: BorderRadius.circular(R.md),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -649,7 +649,7 @@ class _IdentityCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
       ),
@@ -718,13 +718,13 @@ String _displaySizeLabel(DisplaySize s) => switch (s) {
 
 String _styleLabel(AppStyle s) => switch (s) {
       AppStyle.classic => 'settings.style_classic'.tr(),
-      AppStyle.colorful => 'settings.style_colorful'.tr(),
+      AppStyle.glass => 'settings.style_glass'.tr(),
       AppStyle.modern => 'settings.style_modern'.tr(),
     };
 
 String _styleDesc(AppStyle s) => switch (s) {
       AppStyle.classic => 'settings.style_classic_desc'.tr(),
-      AppStyle.colorful => 'settings.style_colorful_desc'.tr(),
+      AppStyle.glass => 'settings.style_glass_desc'.tr(),
       AppStyle.modern => 'settings.style_modern_desc'.tr(),
     };
 
@@ -1037,7 +1037,7 @@ class _PickerHead extends StatelessWidget {
   }
 }
 
-/// «نمط التصميم»: كلاسيك · ملوّن · عصري. ما لم يكتمل بعد ([AppLookPref.ready]) ظاهرٌ بمكانه باهتاً بكلمة «قريباً» ولا يُختار.
+/// «نمط التصميم»: أساسي · زجاجي · مودرن. ما لم يكتمل بعد ([AppLookPref.ready]) ظاهرٌ بمكانه باهتاً بكلمة «قريباً» ولا يُختار.
 class _StylePickerSheet extends StatelessWidget {
   const _StylePickerSheet();
 
@@ -1069,7 +1069,7 @@ class _StylePickerSheet extends StatelessWidget {
                           key: ValueKey('style-${s.name}'),
                           icon: switch (s) {
                             AppStyle.classic => Icons.dashboard_rounded,
-                            AppStyle.colorful => Icons.palette_rounded,
+                            AppStyle.glass => Icons.blur_on_rounded,
                             AppStyle.modern => Icons.auto_awesome_rounded,
                           },
                           label: _styleLabel(s),
@@ -1510,7 +1510,7 @@ class _Row extends StatelessWidget {
     if (locked) return _buildLocked(context);
     final card = Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
       ),
@@ -1575,7 +1575,7 @@ class _Row extends StatelessWidget {
           borderRadius: BorderRadius.circular(R.md),
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(R.md),
               border: Border.all(color: AppColors.border),
             ),

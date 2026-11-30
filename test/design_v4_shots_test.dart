@@ -15,7 +15,8 @@ import 'visual_perm/visual_perm_harness.dart';
 /// لقطات تصميم V4 للمالك (قبل/بعد يوميّاً — ~/release_work/design_v4/PLAN.md). تعمل حين يُعطى VISUAL_OUT وحده:
 ///   VISUAL_OUT=<مجلّد> flutter test test/design_v4_shots_test.dart
 /// اليوم ١ (٣٠ نوفمبر): الإعدادات بصفَّي «نمط التصميم» و«الخطّ»، الورقتان، والرئيسيّة والمشتركون بكلّ خطٍّ من الستّة.
-/// اليوم ٢ (٣٠ نوفمبر ليلاً): ألوان الأنماط الثلاثة × فاتح/داكن — الرئيسيّة والمشتركون و«قوائم أخرى» والإعدادات.
+/// اليوم ٢ (٣٠ نوفمبر ليلاً): الأنماط الثلاثة (أساسي · زجاجي · مودرن) × فاتح/داكن — الرئيسيّة والمشتركون و«قوائم أخرى» والإعدادات.
+/// الغلاف AppLookScope كما في main.dart (خلفيّة الشفق في «زجاجي»).
 void main() {
   final out = Platform.environment['VISUAL_OUT'];
   final skip = out == null || out.isEmpty;
@@ -56,9 +57,12 @@ void main() {
     }, skip: skip);
   }
 
-  Future<void> openSettings(WidgetTester t, VisualDevice d) async {
+  Future<void> openSettings(WidgetTester t, VisualDevice d, {bool wrap = false}) async {
     final nav = GlobalKey<NavigatorState>();
-    await pumpVisual(t, d, navigatorKey: nav, home: (_) => Scaffold(backgroundColor: AppColors.bg));
+    await pumpVisual(t, d,
+        navigatorKey: nav,
+        home: (_) => Scaffold(backgroundColor: AppColors.bg),
+        wrap: wrap ? (c) => AppLookScope(child: c) : null);
     await settle(t, seconds: 1);
     nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
     await settle(t, seconds: 2);
@@ -122,14 +126,14 @@ void main() {
 
       shot('${tag}_home${d.tag}', (t, server) async {
         look();
-        await pumpVisual(t, d, home: (_) => const MainShell());
+        await pumpVisual(t, d, home: (_) => const MainShell(), wrap: (c) => AppLookScope(child: c));
         await settle(t);
         await shoot(t, s1bSasOwner, '${tag}_home', d, server);
       });
 
       shot('${tag}_subs${d.tag}', (t, server) async {
         look();
-        await pumpVisual(t, d, home: (_) => const MainShell());
+        await pumpVisual(t, d, home: (_) => const MainShell(), wrap: (c) => AppLookScope(child: c));
         await settle(t, seconds: 2);
         await t.tap(find.text('nav.subscribers'.tr()).last);
         await settle(t, seconds: 3);
@@ -138,7 +142,7 @@ void main() {
 
       shot('${tag}_more${d.tag}', (t, server) async {
         look();
-        await pumpVisual(t, d, home: (_) => const MainShell());
+        await pumpVisual(t, d, home: (_) => const MainShell(), wrap: (c) => AppLookScope(child: c));
         await settle(t, seconds: 2);
         await t.tap(find.text('nav.more'.tr()).last);
         await settle(t, seconds: 2);
@@ -147,7 +151,7 @@ void main() {
 
       shot('${tag}_settings${d.tag}', (t, server) async {
         look();
-        await openSettings(t, d);
+        await openSettings(t, d, wrap: true);
         await showRow(t, 'settings-display-size');
         await shoot(t, s1bSasOwner, '${tag}_settings', d, server);
       });

@@ -36,6 +36,7 @@ import '../../services/subscriber_events.dart';
 import '../../widgets/active_company_line.dart';
 import '../account/company_switch_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/widgets/filter_chips_bar.dart';
@@ -1573,8 +1574,10 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
     // وبالشفافيّة الخطّيّة كان يبقى رأس حروف التحيّة (نقطة «خ») وحافّة الحبّة
     // شبحين فوق الاسم وتحت سطر الشركة.
     final fade = (1 - 2 * t).clamp(0.0, 1.0);
-    return Container(
-      color: AppColors.bg,
+    // «زجاجي» (V4): الرأس المثبّت زجاجٌ مضبَّب فوق ما يتمرّر تحته (LookBar)؛ غيره معتمٌ كما كان.
+    return LookBar(
+        child: Container(
+      color: Look.glass ? AppColors.bgSolid.withValues(alpha: 0.62) : AppColors.bgSolid,
       padding: EdgeInsets.fromLTRB(Sp.lg, topInset + Sp.sm, Sp.lg, 2),
       // «تبديل الشركة» يتبع شركات الحساب (تصل بعد الفتح) وظهور المساعد (مربّعٌ
       // يأخذ من عرض الاسم): يُعاد بناء الصفّ وحده حين تتغيّر إحداهما.
@@ -1587,7 +1590,7 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
         ]),
         builder: (context, _) => _row(context, t, fade),
       ),
-    );
+    ));
   }
 
   Widget _row(BuildContext context, double t, double fade) {

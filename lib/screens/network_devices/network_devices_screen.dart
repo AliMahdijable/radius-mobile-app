@@ -1745,7 +1745,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     // أعلاه. السحب للتحديث باقٍ، و«المزيد» طريق إعادة المحاولة بعد فشل التحميل. الحاسبة كما كانت (أزرارها ظاهرة).
     final slim = !DesktopScope.of(context);
     return ColoredBox(
-      color: AppColors.bg,
+      color: AppColors.bgSolid,
       child: Padding(
         padding:
             const EdgeInsetsDirectional.fromSTEB(Sp.md, Sp.md, Sp.lg, Sp.xs),
@@ -2885,7 +2885,7 @@ class _ToolButton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.errorFill,
                 borderRadius: BorderRadius.circular(R.pill),
-                border: Border.all(color: AppColors.bg, width: 2),
+                border: Border.all(color: AppColors.bgSolid, width: 2),
               ),
               alignment: Alignment.center,
               child: Text(

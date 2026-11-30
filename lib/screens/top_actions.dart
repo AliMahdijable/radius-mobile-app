@@ -329,7 +329,7 @@ class TopActionChip extends StatelessWidget {
       width: side,
       height: side,
       child: Material(
-        color: AppColors.surface,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(R.md),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -380,7 +380,7 @@ class TopActionChip extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.errorFill,
                       borderRadius: BorderRadius.circular(R.pill),
-                      border: Border.all(color: AppColors.bg, width: 2),
+                      border: Border.all(color: AppColors.bgSolid, width: 2),
                     ),
                     alignment: Alignment.center,
                     child: Text(

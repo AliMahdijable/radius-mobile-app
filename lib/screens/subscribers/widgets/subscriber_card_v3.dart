@@ -146,7 +146,7 @@ class SubscriberCardV3 extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
             decoration: BoxDecoration(
-              color: selected ? AppColors.brandSoftBg : AppColors.surface,
+              color: selected ? AppColors.brandSoftBg : AppColors.card,
               borderRadius: BorderRadius.circular(R.card),
               border: Border.all(
                 color: selected ? AppColors.brand : AppColors.border,
@@ -1277,7 +1277,7 @@ class _MiniButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: filled ? color : AppColors.surface,
+      color: filled ? color : AppColors.card,
       borderRadius: BorderRadius.circular(R.sm),
       child: InkWell(
         onTap: onTap,

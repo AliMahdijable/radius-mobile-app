@@ -564,7 +564,7 @@ class _TopBar extends StatelessWidget {
       height: 72,
       padding: const EdgeInsets.symmetric(horizontal: Sp.xl),
       decoration: BoxDecoration(
-        color: AppColors.bg,
+        color: AppColors.bgSolid,
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
