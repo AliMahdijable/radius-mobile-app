@@ -607,7 +607,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
       messenger?.showSnackBar(SnackBar(content: Text('تعذّر فتح «$user» الآن — ابحث عنه من «المشتركين»')));
       return;
     }
-    await nav.push(MaterialPageRoute<void>(builder: (_) => SubscriberDetailScreen(sub: sub), fullscreenDialog: true));
+    await nav.push(MaterialPageRoute<void>(builder: (_) => SubscriberDetailScreen(sub: sub)));
   }
 
   Future<void> _copyMac(CheckSub s) async {

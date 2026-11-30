@@ -41,6 +41,7 @@ import 'services/desktop_file_secure_storage.dart';
 import 'services/permissions_service.dart';
 import 'services/phone_output.dart';
 import 'core/widgets/print_feedback.dart' show ReceiptPrintFeedback;
+import 'core/widgets/swipe_back.dart' show SwipeBackPageTransitionsBuilder;
 import 'services/print_prefs.dart';
 import 'services/provider_service.dart';
 import 'services/secure_storage_health.dart';
@@ -564,15 +565,14 @@ class _MyServicesAppState extends State<MyServicesApp>
       // منتقي التاريخ والفترة بألوان التطبيق (كان فيروزيّاً بثيم Material الافتراضيّ).
       datePickerTheme: appDatePickerTheme(),
       splashFactory: InkSparkle.splashFactory,
-      // Swipe-to-back gesture — Cupertino page-transitions تعكس الاتجاه
-      // تلقائياً حسب Directionality: في RTL يكون Swipe من اليمين، وفي
-      // LTR (إنجليزي) من اليسار. iOS النمط الأصلي، Android نُطبّقه
-      // صراحةً لنفس السلوك.
+      // «السحب للرجوع» (٣٠ نوفمبر): انتقال iOS نفسه + سحبٌ باتّجاه اللغة (العربي من اليمين لليسار، الإنجليزي بالعكس)
+      // من الحافّة أو من أيّ مكانٍ بالصفحة، وبالصفحات التي تعترض رجوعها أيضاً — التفاصيل في core/widgets/swipe_back.dart.
+      // الهاتفان وحدهما؛ ماك (الفأرة) على الأصل.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.iOS: SwipeBackPageTransitionsBuilder(),
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.android: SwipeBackPageTransitionsBuilder(),
         },
       ),
     );

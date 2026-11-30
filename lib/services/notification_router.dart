@@ -131,7 +131,6 @@ class NotificationRouter {
       if (sub != null) {
         await nav.push(MaterialPageRoute(
           builder: (_) => SubscriberDetailScreen(sub: sub),
-          fullscreenDialog: true,
         ));
         return;
       }

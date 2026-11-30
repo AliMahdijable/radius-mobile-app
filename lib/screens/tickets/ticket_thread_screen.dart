@@ -234,7 +234,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
       _snack('تعذّر إيجاد المشترك الآن — ابحث عنه من «المشتركين»');
       return;
     }
-    await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub), fullscreenDialog: true));
+    await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub)));
   }
 
   @override

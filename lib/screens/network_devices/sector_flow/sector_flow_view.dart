@@ -372,7 +372,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
     if (sub == null) return;
     final nav = Navigator.of(context);
     Navigator.of(sheetCtx).pop();
-    await nav.push(MaterialPageRoute<void>(builder: (_) => SubscriberDetailScreen(sub: sub), fullscreenDialog: true));
+    await nav.push(MaterialPageRoute<void>(builder: (_) => SubscriberDetailScreen(sub: sub)));
   }
 
   Future<void> _confirmKick(BuildContext sheetCtx, FlowPeer p) async {

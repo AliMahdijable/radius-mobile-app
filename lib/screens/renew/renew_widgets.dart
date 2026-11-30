@@ -729,7 +729,7 @@ Future<void> openRenewSubscriber(BuildContext context, RenewRequest r) async {
   // «الحوالات» (٢٣ نوفمبر): حوّل بزين كاش/ماستر/غيرهما ⇒ شيت التفعيل/التسديد من صفحته يختار طريقته مسبقاً (يغيّرها الوكيل إن لزم)
   TransferPay.hint(sub.idx, PaidVia.fromRequest(r.payMethod));
   try {
-    await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub), fullscreenDialog: true));
+    await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub)));
   } finally {
     TransferPay.clearHint(sub.idx);
   }

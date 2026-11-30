@@ -306,7 +306,6 @@ class _InboxScreenState extends State<InboxScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SubscriberDetailScreen(sub: s),
-        fullscreenDialog: true,
       ),
     );
   }
@@ -340,7 +339,6 @@ class _InboxScreenState extends State<InboxScreen> {
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => SubscriberDetailScreen(sub: sub),
-            fullscreenDialog: true,
           ),
         );
         return;

@@ -300,7 +300,6 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
 
   void _open(Subscriber s) => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => SubscriberDetailScreen(sub: s),
-        fullscreenDialog: true,
       ));
 
   @override

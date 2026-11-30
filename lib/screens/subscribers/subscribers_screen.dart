@@ -2830,8 +2830,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     }
     Navigator.of(context).push(
       MaterialPageRoute(
+        // صفحةٌ من الجانب لا fullscreenDialog: فيها «السحب للرجوع» (٣٠ نوفمبر — core/widgets/swipe_back.dart).
         builder: (_) => SubscriberDetailScreen(sub: s),
-        fullscreenDialog: true,
       ),
     );
   }

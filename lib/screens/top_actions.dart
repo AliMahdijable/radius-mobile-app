@@ -194,7 +194,6 @@ class TopActions extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => const SettingsScreen(),
-                    fullscreenDialog: true,
                   ),
                 ),
               ),

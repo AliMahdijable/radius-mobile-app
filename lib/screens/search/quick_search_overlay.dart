@@ -1123,7 +1123,6 @@ class _ResultRow extends StatelessWidget {
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => SubscriberDetailScreen(sub: sub),
-              fullscreenDialog: true,
             ),
           );
         },

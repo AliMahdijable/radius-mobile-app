@@ -576,7 +576,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           open: () async {
             Navigator.of(context).pop();
             await Navigator.of(root)
-                .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen(), fullscreenDialog: true));
+                .push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
           },
         );
     }

@@ -4,13 +4,13 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/core/widgets/swipe_back.dart' show SwipeBackPageTransitionsBuilder;
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/theme/spacing.dart';
@@ -195,10 +195,11 @@ ThemeData simTheme(Brightness brightness) {
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
     ),
+    // كثيم التطبيق (main.dart): «السحب للرجوع» — ٣٠ نوفمبر.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: SwipeBackPageTransitionsBuilder(),
+        TargetPlatform.android: SwipeBackPageTransitionsBuilder(),
       },
     ),
   );
