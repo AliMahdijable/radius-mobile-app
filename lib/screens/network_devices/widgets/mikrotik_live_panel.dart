@@ -1153,7 +1153,9 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           // ⚠️ مرنٌ لأنّ الصفّ بلا مرنٍ يفيض ولا يُقصّ: النصّ غير المرن
           // يُقاس بلا حدٍّ أعلى، فـ`maxLines` و`ellipsis` عليه لا تعملان
           // أبداً — يأخذ مقاسه كاملاً ويدفع الصفّ إلى الخطوط الصفراء.
-          Flexible(
+          // وله ما بقي من الصفّ **كلّه** (Expanded): كان Flexible مع Spacer يتقاسمان الباقي نصفين، فيُقصّ العنوان
+          // «حركة البيا…» على 320 وله نصفٌ فارغ بجنبه. الرقاقتان بطرف الصفّ كما كانتا.
+          Expanded(
             child: desk
                 ? Text.rich(
                     TextSpan(children: [
@@ -1165,13 +1167,18 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   )
-                : Text('حركة البيانات',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.pillBold(color: AppColors.textHi)),
+                // الهاتف: العنوان كاملٌ دائماً — وحين يضيق عنه حتى الباقي كلّه (سرعتان بمئات الميغا على 320 بخطٍّ مكبَّر:
+                // ينقصه أقلّ من بكسل) يصغر بقدره ولا يُقصّ بـ«…».
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text('حركة البيانات',
+                        maxLines: 1,
+                        style: AppType.pillBold(color: AppColors.textHi)),
+                  ),
           ),
-          const Spacer(),
           if (n >= 2) ...[
+            const SizedBox(width: 6), // العنوان حين يملأ مكانه لا يلاصق الرقاقة
             _legendChip(down: true, value: lastRx, color: rxColor),
             const SizedBox(width: 6),
             _legendChip(down: false, value: lastTx, color: txColor),

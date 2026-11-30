@@ -795,7 +795,8 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
           const SizedBox(width: 8),
           Expanded(
               child: _tile('الارتباط', _linkAge(l.activeSeconds), '',
-                  AppColors.textMid, LucideIcons.clock)),
+                  AppColors.textMid, LucideIcons.clock,
+                  arabicValue: true)),
         ]),
       ),
       if (s.peer != null && !s.peer!.isEmpty) ...[
@@ -934,8 +935,10 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
   }
 
   /// بطاقةٌ لقيمةٍ مفردة — «—» حين تغيب، ولا صفرٌ يوهم بقياسٍ حقيقيّ.
+  ///
+  /// [arabicValue]: القيمة نصٌّ بحروفٍ عربيّة (مدّة الارتباط «45ي 12س») فتُرسم بترتيب العربيّة داخل الصفّ اللاتينيّ.
   Widget _tile(String label, String? value, String unit, Color color,
-      IconData icon) {
+      IconData icon, {bool arabicValue = false}) {
     final has = value != null && value.isNotEmpty;
     return Container(
       padding: const EdgeInsets.all(10),
@@ -977,6 +980,10 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
                   children: [
                     Text(has ? value : '—',
                         maxLines: 1,
+                        // ⚠️ المدّة «45ي 12س» في فقرةٍ لاتينيّة كانت تُرسم «45س12 ي»: الخوارزميّة تُبقي أوّل رقمٍ بمكانه
+                        // وتقلب ما بعده، فيلتصق كلّ رقمٍ بوحدة غيره ويُقرأ «45 ساعة و12 يوماً». بفقرةٍ عربيّة يبقى كلّ
+                        // رقمٍ مع وحدته وبترتيبهما: الأيّام ثمّ الساعات. مكان النصّ بالبلاطة لا يتغيّر (الصفّ ما زال لاتينيّاً).
+                        textDirection: arabicValue ? TextDirection.rtl : null,
                         style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,

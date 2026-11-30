@@ -12,6 +12,7 @@ import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/api/ruijie_api.dart';
 import 'package:rad_mysvcs/api/ubnt_api.dart';
 import 'package:rad_mysvcs/api/vsol_olt_api.dart';
+import 'package:rad_mysvcs/core/platform/desktop_layout.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/cisco_live_panel.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/edgeswitch_live_panel.dart';
@@ -36,6 +37,12 @@ import 'support/app_fonts.dart';
 ///   • واسم منفذ الصعود بالأولت «TGigaEther…» (يضيع رقم المنفذ).
 /// العلاج واحد كرأس اللوحة (live_panel_header_test): الرقم بوحدته يصغران قليلاً معاً حين تضيق البلاطة — سطرٌ واحد كاملٌ
 /// داخل بلاطته. وحيث يتّسع لا شيء تغيّر: الحجم نفسه والمكان نفسه.
+///
+/// ومعه (المالك ٣٠ نوفمبر على العرضين الباقيين: «اي صلحهن الاثنين»):
+///   • مدّة «الارتباط» بوصلة روجي كانت تُرسم مقلوبة الأزواج: «45ي 12س» ⇒ «45س12 ي» (تُقرأ 45 ساعة و12 يوماً) — بلاطتها
+///     صفٌّ لاتينيّ مفروض (لأجل «-65 dBm») والمدّة نصٌّ عربيّ؛ صارت بفقرةٍ عربيّة داخل الصفّ نفسه.
+///   • عنوان رسم «حركة البيانات» بمايكروتك كان «حركة البيا…» على 320 (وعلى 360 بخطٍّ مكبَّر): يتقاسم باقي الصفّ نصفين مع
+///     فراغٍ مرن فيُقصّ وبجنبه نصفٌ فارغ؛ صار له الباقي كلّه.
 const _widths = <double>[320, 360, 390, 430, 480];
 const _scales = <double>[1.0, 1.2];
 
@@ -163,6 +170,22 @@ void _noBrokenNumber(WidgetTester t, String why) {
 }
 
 void _clean(WidgetTester t, double w, double sc) => expect(t.takeException(), isNull, reason: 'لا فيضان في اللوحة (${w.toInt()} × $sc)');
+
+/// حروف الفقرة بترتيب رسمها من اليسار إلى اليمين — كما تراها العين لا كما كُتبت.
+String _drawn(RenderParagraph p) {
+  final text = p.text.toPlainText();
+  final at = <(double, String)>[];
+  for (var i = 0; i < text.length; i++) {
+    final boxes = p.getBoxesForSelection(TextSelection(baseOffset: i, extentOffset: i + 1));
+    if (boxes.isNotEmpty) at.add((boxes.first.left, text[i]));
+  }
+  at.sort((a, b) => a.$1.compareTo(b.$1));
+  return at.map((e) => e.$2).join();
+}
+
+/// رسم مدّةٍ عربيّة («45ي 12س») حين تُقرأ صحيحةً من اليمين: مقاطعها (رقم، وحدة، فراغ) بعكس ترتيب كتابتها وأرقام كلّ مقطعٍ
+/// كما هي — «س12 ي45» من اليسار، فتقرؤها العين من اليمين «45ي» ثمّ «12س».
+String _arabicDrawn(String s) => RegExp(r'\d+|\D').allMatches(s).map((m) => m[0]!).toList().reversed.join();
 
 // ── الأولت: لقطتان بختمَي وقتهما (المعدّل من الختمين) ─────────────────────────────────────────────────────────────────
 final _t0 = DateTime(2026, 11, 29, 9);
@@ -418,7 +441,16 @@ void main() {
 
   group('مايكروتك', () {
     /// عدّادات تكبر مع الوقت الحقيقيّ بمعدّلٍ ثابت — اللوحة تحسب السرعة من ساعتها فتخرج قريبةً منه (تسعمئة ونيّف ميغا).
-    Future<void> panel(WidgetTester t, String power, {required double width, required double scale}) async {
+    Future<void> panel(
+      WidgetTester t,
+      String power, {
+      required double width,
+      required double scale,
+      double rx = 912.5,
+      double tx = 950.4,
+      bool desk = false,
+      bool Function()? ready,
+    }) async {
       _offline();
       final dev = ++id;
       final sw = Stopwatch()..start();
@@ -443,8 +475,8 @@ void main() {
                 ? const [MikrotikHealthItem(name: 'fan1', valueStr: '8540 RPM', intValue: 8540), MikrotikHealthItem(name: 'fan2', valueStr: '8540 RPM', intValue: 8540)]
                 : const [],
             interfaces: [
-              MikrotikInterface(name: 'sfp1', type: 'ether', running: true, disabled: false, rxBytes: at(912.5), txBytes: at(131.4)),
-              MikrotikInterface(name: 'ether1', type: 'ether', running: true, disabled: false, rxBytes: at(80.1), txBytes: at(950.4)),
+              MikrotikInterface(name: 'sfp1', type: 'ether', running: true, disabled: false, rxBytes: at(rx), txBytes: at(131.4)),
+              MikrotikInterface(name: 'ether1', type: 'ether', running: true, disabled: false, rxBytes: at(80.1), txBytes: at(tx)),
             ],
             pppActiveCount: 0,
             cpuKnown: true,
@@ -453,9 +485,15 @@ void main() {
       MikrotikApi.debugFetch = () async => mk();
       addTearDown(() => MikrotikApi.debugFetch = null);
       NetworkDevicesApi.debugSeedCredentials(dev, {'user': 'admin', 'pass': 'x'}, DateTime.now());
-      await _pump(t, MikrotikLivePanel(device: _device(dev, 'mikrotik', protocol: 'api', port: 8728)), width: width, scale: scale);
-      await _cycles(t, () => find.text('يُحسب…').evaluate().isEmpty && _fitted(find.textContaining(_rate)).length == 2);
+      final Widget live = MikrotikLivePanel(device: _device(dev, 'mikrotik', protocol: 'api', port: 8728));
+      await _pump(t, desk ? DesktopScope(child: live) : live, width: width, scale: scale);
+      await _cycles(t, ready ?? () => find.text('يُحسب…').evaluate().isEmpty && _fitted(find.textContaining(_rate)).length == 2);
     }
+
+    /// رقاقتا الرسم على الهاتف بأعرض شكلٍ ممكن: مئات الميغا («↓ 480.4M») — وما فوق 10G تتجاهله اللوحة قراءةً خاطئة.
+    final chip = RegExp(r'^[↓↑] \d{3}\.\dM$');
+    List<Element> chips() => find.textContaining(chip).evaluate().toList();
+    Rect chipBox(WidgetTester t, Element e) => t.getRect(find.ancestor(of: find.byElementPredicate((x) => x == e), matching: find.byType(Container)).first);
 
     for (final w in _widths) {
       for (final sc in _scales) {
@@ -501,20 +539,75 @@ void main() {
           if (w == 320 && sc == 1.2) expect(fit, lessThan(0.999), reason: 'على 320 بخطٍّ مكبَّر الرقم أعرض من البلاطة');
           await _unmount(t);
         });
+
+        // كان «حركة البيا…» على 320 (وعلى 360 بخطٍّ مكبَّر): Flexible مع Spacer يتقاسمان باقي الصفّ نصفين
+        testWidgets('عنوان رسم «حركة البيانات» كاملٌ بجنب رقاقتَيه — ${w.toInt()} × $sc', (t) async {
+          await panel(t, 'voltage', width: w, scale: sc, rx: 400, tx: 300, ready: () => chips().length == 2);
+          _clean(t, w, sc);
+          expect(chips(), hasLength(2), reason: 'الرقاقتان بأعرض شكلهما (مئات الميغا)');
+          final title = find.text('حركة البيانات');
+          expect(title, findsOneWidget);
+          final p = t.renderObject<RenderParagraph>(title);
+          expect(p.didExceedMaxLines, isFalse, reason: 'العنوان مقصوص بـ«…»');
+          expect(p.size.width + 0.5 >= p.getMaxIntrinsicWidth(double.infinity), isTrue, reason: 'العنوان منكسر على سطرين');
+          final boxes = find.ancestor(of: title, matching: find.byType(FittedBox)).evaluate();
+          final fit = boxes.isEmpty ? 1.0 : _fit(boxes.first.renderObject! as RenderFittedBox);
+          expect(fit * sc * 11 >= _minPx, isTrue, reason: 'العنوان صغيرٌ لا يُقرأ (${(fit * sc * 11).toStringAsFixed(1)} بكسل)');
+          if (w == 320 && sc == 1.2) {
+            // أضيق شاشة بخطٍّ مكبَّر وبأعرض رقاقتين: ينقص العنوانَ أقلّ من بكسل فيصغر بقدره
+            expect(fit, greaterThan(0.95), reason: 'يصغر بقدر ما ينقصه لا أكثر (${(fit * 100).toStringAsFixed(1)}٪)');
+          } else {
+            expect(fit, greaterThan(0.999), reason: 'لا تصغير حين يتّسع — وله الآن باقي الصفّ كلّه (${(fit * 100).toStringAsFixed(1)}٪)');
+          }
+          // المكان كما كان: العنوان بعد الأيقونة (14 + 6) من أوّل الصفّ، والرقاقتان بآخره، وكلّها بسطرٍ واحد
+          final row = t.getRect(find.ancestor(of: title, matching: find.byType(Row)).first), at = t.getRect(title);
+          final cb = [for (final e in chips()) chipBox(t, e)];
+          final chipsLeft = cb.fold<double>(double.infinity, (m, r) => r.left < m ? r.left : m);
+          final chipsRight = cb.fold<double>(double.negativeInfinity, (m, r) => r.right > m ? r.right : m);
+          expect(row.right - at.right, moreOrLessEquals(20, epsilon: 1), reason: 'العنوان بعد أيقونته مباشرةً: $at في $row');
+          expect(chipsLeft, moreOrLessEquals(row.left, epsilon: 0.6), reason: 'الرقاقتان بآخر الصفّ: $cb في $row');
+          expect(at.left - chipsRight >= 5.9, isTrue, reason: 'العنوان لا يلاصق الرقاقة ولا يدخل تحتها: $at والرقاقة تنتهي عند $chipsRight');
+          for (final r in cb) {
+            expect((r.center.dy - at.center.dy).abs(), lessThan(4), reason: 'الرقاقة بسطر العنوان');
+          }
+          await _unmount(t);
+        });
       }
+    }
+
+    // الحاسبة بالصفّ نفسه: العنوان وشرحه («أعلى واجهةٍ في كلّ لحظة · آخر …») بما بقي من الصفّ كلّه — على لوحةٍ ضيّقة (نافذة
+    // 900–1100 بشريطها الجانبيّ) كان الشرح يُقصّ وبجنبه نصف الصفّ فارغاً؛ وعلى الواسعة لا شيء تغيّر.
+    for (final w in const <double>[820, 1280]) {
+      testWidgets('على الحاسبة عنوان الرسم وشرحه كاملان بمكانهما — ${w.toInt()}', (t) async {
+        await panel(t, 'voltage', width: w, scale: 1.0, rx: 400, tx: 300, desk: true, ready: () => find.text('التحميل').evaluate().isNotEmpty && find.textContaining('تُجمع القراءات').evaluate().isEmpty);
+        _clean(t, w, 1.0);
+        final head = find.byWidgetPredicate((x) => x is RichText && x.text.toPlainText().startsWith('حركة البيانات'));
+        expect(head, findsOneWidget);
+        final p = t.renderObject<RenderParagraph>(head);
+        expect(p.text.toPlainText(), contains('أعلى واجهةٍ في كلّ لحظة'));
+        expect(p.didExceedMaxLines, isFalse, reason: 'الشرح مقصوص بـ«…» وبجنبه فراغ');
+        // النصّ يبدأ من يمين مكانه (بعد الأيقونة 16 + 6)، ومكانه ينتهي قبل رقاقة «التحميل» بفاصلها
+        final row = t.getRect(find.ancestor(of: head, matching: find.byType(Row)).first), at = t.getRect(head);
+        expect(row.right - at.right, moreOrLessEquals(22, epsilon: 1), reason: 'العنوان بعد أيقونته: $at في $row');
+        expect(p.getBoxesForSelection(const TextSelection(baseOffset: 0, extentOffset: 1)).first.right, moreOrLessEquals(p.size.width, epsilon: 1), reason: 'أوّل العنوان عند يمين مكانه');
+        final pill = t.getRect(find.ancestor(of: find.text('التحميل'), matching: find.byType(Container)).first);
+        expect(at.left - pill.right, moreOrLessEquals(6, epsilon: 0.6), reason: 'مكان العنوان يمتدّ حتى الرقاقة: $at والرقاقة $pill');
+        expect((pill.center.dy - at.center.dy).abs(), lessThan(6), reason: 'الرقاقة بسطر العنوان');
+        await _unmount(t);
+      });
     }
   });
 
   group('وصلة روجي اللاسلكيّة', () {
-    Future<void> panel(WidgetTester t, {required double width, required double scale}) async {
+    Future<void> panel(WidgetTester t, {required double width, required double scale, int activeSeconds = 86400 * 45 + 3600 * 12}) async {
       _offline();
       final dev = ++id;
-      const s = RuijieStats(
+      final s = RuijieStats(
         sysName: 'EST',
         cpuPercent: 100,
         memPercent: 100,
-        ifaces: [RuijieInterface(index: 1, name: 'LAN0', operUp: true, speedMbps: 1000, rxBytes: 1, txBytes: 1)],
-        link: RuijieWirelessLink(ssid: '@Ruijie-s1234', band: '5G', signalDbm: -65, noiseDbm: -102, activeSeconds: 86400 * 45 + 3600 * 12, rxRateMbps: 866, channel: 164, freqMhz: 5820, txRateMbps: 866, distanceM: 12500),
+        ifaces: const [RuijieInterface(index: 1, name: 'LAN0', operUp: true, speedMbps: 1000, rxBytes: 1, txBytes: 1)],
+        link: RuijieWirelessLink(ssid: '@Ruijie-s1234', band: '5G', signalDbm: -65, noiseDbm: -102, activeSeconds: activeSeconds, rxRateMbps: 866, channel: 164, freqMhz: 5820, txRateMbps: 866, distanceM: 12500),
         bridgeRole: 'cpe',
       );
       DeviceStatsCache.instance.putRaw(dev, s);
@@ -561,6 +654,29 @@ void main() {
             expect(fits[1], lessThan(0.999), reason: 'على 320 «-102 dBm» أعرض من البلاطة');
           }
           await _unmount(t);
+        });
+      }
+    }
+
+    // كانت «45ي 12س» تُرسم «45س12 ي»: الفقرة اللاتينيّة تُبقي أوّل رقمٍ بمكانه وتقلب ما بعده، فيلتصق كلّ رقمٍ بوحدة غيره
+    // ويُقرأ «45 ساعة و12 يوماً» — والمشغّل يقرأ المدّة ليعرف متى انقطعت الوصلة آخر مرّة.
+    for (final w in const <double>[320, 480]) {
+      for (final sc in _scales) {
+        testWidgets('مدّة الارتباط تُقرأ بترتيبها: الأكبر ثمّ الأصغر وكلّ رقمٍ مع وحدته — ${w.toInt()} × $sc', (t) async {
+          for (final (secs, text) in const [(86400 * 45 + 3600 * 12, '45ي 12س'), (3600 * 3 + 60 * 20, '3س 20د'), (60 * 15, '15د')]) {
+            await panel(t, width: w, scale: sc, activeSeconds: secs);
+            _clean(t, w, sc);
+            final value = _fitted(find.text(text)).single;
+            final drawn = _drawn(value.renderObject! as RenderParagraph);
+            expect(drawn, _arabicDrawn(text), reason: '«$text» تُرسم من اليسار «$drawn»');
+            // مكانها بالبلاطة كما كان: عند يسارها كأخواتها (الصفّ ما زال لاتينيّاً)
+            final at = t.getRect(find.byElementPredicate((x) => x == value));
+            expect(at.left, moreOrLessEquals(_tileContent(t, value).left - 0.5, epsilon: 1.5), reason: 'المدّة عند يسار بلاطتها كبقيّة القيم');
+            // وبقيّة القيم لاتينيّة كما هي: الإشارة السالبة يسار رقمها (علّة فرض الاتّجاه اللاتينيّ)
+            expect(_drawn(_fitted(find.text('-65')).single.renderObject! as RenderParagraph), '-65');
+            expect(_drawn(_fitted(find.text('-102')).single.renderObject! as RenderParagraph), '-102');
+            await _unmount(t);
+          }
         });
       }
     }
