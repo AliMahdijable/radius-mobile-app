@@ -16,6 +16,18 @@ class WidthSwitch extends MultiChildRenderObjectWidget {
   /// يتّسع [wide] في هذا العرض؟
   final bool Function(double width) fits;
 
+  /// [node] داخل الشكل غير المرسوم لـWidthSwitch؟ — لفاحصي القصّ: الشكل الخفيّ يُخطَّط بالقيد نفسه فيبدو «مقصوصاً» وهو لا يُرسم.
+  static bool isInHiddenForm(RenderObject node) {
+    RenderObject child = node;
+    var parent = node.parent;
+    while (parent != null) {
+      if (parent is _RenderWidthSwitch && parent._shown != null && !identical(parent._shown, child)) return true;
+      child = parent;
+      parent = parent.parent;
+    }
+    return false;
+  }
+
   @override
   MultiChildRenderObjectElement createElement() => _WidthSwitchElement(this);
 

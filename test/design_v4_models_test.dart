@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
+import 'package:rad_mysvcs/core/widgets/width_switch.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/comms/comms_screen.dart';
 import 'package:rad_mysvcs/screens/employees/employees_screen.dart';
@@ -137,7 +138,7 @@ void main() {
   /// النصوص المقصوصة في الشاشة الآن — للطباعة لا للإسقاط (تقرير المقصوص لكلّ نموذج).
   List<String> clipped(WidgetTester t) => t
       .renderObjectList<RenderParagraph>(find.byType(RichText, skipOffstage: false))
-      .where((p) => p.didExceedMaxLines)
+      .where((p) => p.didExceedMaxLines && !WidthSwitch.isInHiddenForm(p))
       .map((p) => p.text.toPlainText().replaceAll('\n', ' ') +
           // CLIP_TRACE=1: من أين النصّ المقصوص (سلسلة العناصر فوقه) — لتتبّعه بالكود.
           (_trace ? ' @ ${(p.debugCreator as DebugCreator?)?.element.debugGetCreatorChain(10)}' : ''))

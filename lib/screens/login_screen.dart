@@ -31,6 +31,7 @@ import '../core/platform/app_platform.dart';
 import '../core/platform/desktop_layout.dart';
 import '../core/widgets/app_sheet.dart';
 import 'desktop/desk_auth_frame.dart';
+import '../core/util/fit_hint.dart';
 
 /// Login — Soft Pastel + Premium. Wired to https://rad.mysvcs.net/api/auth/login.
 /// Persists token on success via AuthStorage. On failure shows a snackbar.
@@ -801,13 +802,27 @@ class _FormCard extends StatelessWidget {
           // Pro: رابط صفحة شركة SAS. اختياريّ — فارغٌ = الحساب المعتاد.
           if (companyField != null) companyField! else _LabeledInput(
             label: 'login.company'.tr(),
-            child: TextField(
-              controller: sasCtrl,
-              keyboardType: TextInputType.url,
-              autocorrect: false,
-              textInputAction: TextInputAction.next,
-              style: AppType.input(color: AppColors.textHi),
-              decoration: _decoration(hint: 'login.company_hint'.tr()),
+            // التلميح لا يُبتر (V4: «sas.example.com أو 1.2…» بشاشة ٣٢٠ وخطٍّ ×١٫٢) ⇒ جزؤه الأوّل كاملاً حين لا يتّسع؛ وإلّا كما كان.
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final hint = 'login.company_hint'.tr();
+                return TextField(
+                  controller: sasCtrl,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  textInputAction: TextInputAction.next,
+                  style: AppType.input(color: AppColors.textHi),
+                  decoration: _decoration(
+                    hint: fittingHint(
+                      context,
+                      maxWidth: c.maxWidth - 2 * Sp.lg - 6, // حشوة الحقل + هامش الحدّ: على الحافّة يُختار الأقصر
+                      style: AppType.input(color: AppColors.textLow),
+                      fieldStyle: AppType.input(color: AppColors.textHi),
+                      candidates: [hint, hint.split(' ').first],
+                    ),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(height: Sp.lg),
