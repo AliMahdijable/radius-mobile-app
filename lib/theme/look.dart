@@ -31,15 +31,17 @@ class Look {
 
   /// البقع: (لونٌ بشفافيّته، مركزٌ نسبيّ، نصف قطرٍ نسبيّ) — فاتح ثمّ داكن.
   // أخفّ بطلب المالك («الخلفيه خففها اكثر»): بقعٌ أفتح بشفافيّة ٣٢–٤٠٪ ونصف قطرٍ أوسع فلا حدود ظاهرة.
+  // «الضوء من فوق» (إعادة النظر بمراجع Liquid Glass، ١ ديسمبر): الشفق يتركّز أعلى الشاشة خلف الرأس والأزرار الزجاجيّة — هناك يُرى
+  // الزجاج — ويهدأ نحو الأسفل حيث المحتوى؛ بقعةٌ ثالثة خافتة أسفلاً تُبقي الشريط العائم على شيءٍ يكسره.
   static const List<(Color, Alignment, double)> _blobsLight = [
-    (Color(0x66A8E6CF), Alignment(0.95, -0.85), 1.2), // نعناع — أعلى اليمين
-    (Color(0x61A9D3F5), Alignment(-1.0, 0.05), 1.15), // سماويّ — منتصف اليسار
-    (Color(0x52CFC6F3), Alignment(0.8, 0.95), 1.1), // لافندر — أسفل اليمين
+    (Color(0x70A8E6CF), Alignment(0.9, -1.05), 1.05), // نعناع — أعلى اليمين
+    (Color(0x66A9D3F5), Alignment(-0.95, -0.75), 1.0), // سماويّ — أعلى اليسار
+    (Color(0x38CFC6F3), Alignment(0.2, 1.1), 0.95), // لافندر خافت — الأسفل
   ];
   static const List<(Color, Alignment, double)> _blobsDark = [
-    (Color(0x660E5C45), Alignment(0.95, -0.85), 1.2), // زمرّديّ
-    (Color(0x5C27307A), Alignment(-1.0, 0.05), 1.15), // نيليّ
-    (Color(0x520B4A5E), Alignment(0.8, 0.95), 1.1), // فيروزيّ
+    (Color(0x700E5C45), Alignment(0.9, -1.05), 1.05), // زمرّديّ
+    (Color(0x6627307A), Alignment(-0.95, -0.75), 1.0), // نيليّ
+    (Color(0x3D0B4A5E), Alignment(0.2, 1.1), 0.95), // فيروزيّ خافت
   ];
 
   static List<(Color, Alignment, double)> get blobs => AppColors.isDark ? _blobsDark : _blobsLight;
@@ -54,8 +56,7 @@ class Look {
           ? (r <= 12 ? 16 : (r <= 17 ? 20 : 24))
           : r;
 
-  /// ظلّ الكرت الزجاجيّ: نهاراً ظلٌّ ناعمٌ واحد يرفعه (يُرسم تحت الكرت الشفّاف أيضاً لكنّه خافتٌ فلا يرمّده)؛ ليلاً بلا ظلّ — الكرت
-  /// أفتح من الخلفيّة وحافّته تفصله، والظلّ الأسود تحت كرتٍ شفّافٍ داكن يعتّمه. (BlurStyle.outer رسم مستطيلاتٍ رماديّة داخل الكروت.)
+  /// ظلّ الكرت: «زجاجي» نهاراً ظلٌّ ناعم (وبالأهمّيّة — [shadowFor])، «مودرن» قريبٌ حادّ + بعيدٌ واسع؛ ليلاً بلا ظلّ.
   static List<BoxShadow> get cardShadow => AppColors.isDark
       ? const []
       : modern
@@ -64,37 +65,81 @@ class Look {
               BoxShadow(color: Color(0x0D101828), blurRadius: 3, offset: Offset(0, 1)),
               BoxShadow(color: Color(0x12101828), blurRadius: 28, offset: Offset(0, 10)),
             ]
-          : const [BoxShadow(color: Color(0x120B1220), blurRadius: 18, offset: Offset(0, 6))];
+          : const [BoxShadow(color: Color(0x0F0B1220), blurRadius: 14, offset: Offset(0, 4))];
 
-  /// زخرفة كرت: خارج «زجاجي» تعود **كما هي حرفاً**. في «زجاجي»: أرضيّة الكرت الشفّافة إن كانت سطحاً عاديّاً (لونٌ آخر — تحديد،
-  /// حالة — يبقى)، الحافّة البيضاء إن كانت الحافّة المحايدة، زاويةٌ من السلّم، وظلّ الكرت ما لم يُطلب بلاه ([shadow] — داخل Material
-  /// يُقصّ الظلّ فيوضع خارجه بـ[shadowed]).
-  static BoxDecoration decor(BoxDecoration d, {bool shadow = true}) {
+  /// «زجاجي»: الظلّ بأهمّيّة الكرت (من زاويته الأصليّة): الكبير (≥ ٢٠) أعمق، المتوسّط ناعم، الصفّ (≤ ١٢) بلا ظلّ — لا ظلٌّ واحدٌ
+  /// تحت كلّ شيء.
+  static List<BoxShadow> shadowFor(double r) {
+    if (!glass || AppColors.isDark) return cardShadow;
+    if (r <= 12) return const [];
+    if (r >= 20) return const [BoxShadow(color: Color(0x170B1220), blurRadius: 26, offset: Offset(0, 10))];
+    return cardShadow;
+  }
+
+  /// أرضيّة كرت المحتوى في «زجاجي»: شبه صلبة (المحتوى طبقةٌ مقروءة، والزجاج للتنقّل والأزرار) بلمعةٍ من فوق.
+  static Gradient get contentFill => AppColors.isDark
+      ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF21D2636), Color(0xEB161E2C)])
+      : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFAFFFFFF), Color(0xE6FFFFFF)]);
+
+  /// حافّة الكرت في «زجاجي»: فاتحةٌ من فوق (انعكاس الضوء) وأخفت من تحت.
+  static GlassRim get contentRim => AppColors.isDark
+      ? const GlassRim(hi: Color(0x33FFFFFF), lo: Color(0x0FFFFFFF))
+      : const GlassRim(hi: Color(0xFFFFFFFF), lo: Color(0x140B1220));
+
+  /// زخرفة كرت: «أساسي» تعود **كما هي حرفاً**. «زجاجي»: أرضيّة المحتوى ([contentFill]) إن كانت سطحاً عاديّاً (لونٌ آخر — تحديد،
+  /// حالة — يبقى)، الحافّة المتدرّجة إن كانت الحافّة المحايدة، زاويةٌ من السلّم، وظلٌّ بالأهمّيّة. «مودرن»: كرتٌ أبيض بلا حدٍّ بظلّه.
+  /// [shadow] false داخل Material (يُقصّ الظلّ فيوضع خارجه بـ[shadowed]). [inner]: زخرفةٌ داخل Material لونُه [materialFill] — بلا
+  /// لونٍ أصلاً (اللون كان على Material)، فتأخذ أرضيّة الكرت هنا (وإلّا ظهر الشفق من خلال الكرت رماديّاً).
+  static BoxDecoration decor(BoxDecoration d, {bool shadow = true, bool inner = false}) {
     if (!styled) return d;
-    final plainFill = d.color == AppColors.surface || d.color == AppColors.card;
+    final plainFill = d.color == AppColors.surface || d.color == AppColors.card || (inner && d.color == null);
     final b = d.border;
     final plainBorder = b is Border && b.top.color == AppColors.border;
     final r = d.borderRadius is BorderRadius ? (d.borderRadius! as BorderRadius).topLeft.x : null;
-    final out = d.copyWith(
-      color: plainFill ? AppColors.card : d.color,
-      border: plainBorder ? Border.all(color: AppColors.border) : d.border,
-      borderRadius: r == null ? d.borderRadius : BorderRadius.circular(radius(r)),
-      boxShadow: shadow ? cardShadow : d.boxShadow,
-    );
-    // «مودرن»: الحدّ المحايد يُحذف — الظلّ يحدّد الكرت (copyWith لا يمسح حقلاً، فتُبنى من جديد).
-    if (modern && plainBorder) {
+    final shadows = shadow ? shadowFor(r ?? 16) : d.boxShadow;
+    if (glass) {
       return BoxDecoration(
-        color: out.color,
-        image: out.image,
-        borderRadius: out.borderRadius,
-        boxShadow: out.boxShadow,
-        gradient: out.gradient,
-        backgroundBlendMode: out.backgroundBlendMode,
-        shape: out.shape,
+        color: plainFill ? null : d.color,
+        gradient: plainFill ? contentFill : d.gradient,
+        image: d.image,
+        border: plainBorder ? contentRim : d.border,
+        borderRadius: r == null ? d.borderRadius : BorderRadius.circular(radius(r)),
+        boxShadow: shadows,
+        shape: d.shape,
       );
     }
-    return out;
+    // «مودرن»: الحدّ المحايد يُحذف — الظلّ يحدّد الكرت.
+    return BoxDecoration(
+      color: plainFill ? AppColors.card : d.color,
+      image: d.image,
+      gradient: d.gradient,
+      border: plainBorder ? null : d.border,
+      borderRadius: r == null ? d.borderRadius : BorderRadius.circular(radius(r)),
+      boxShadow: shadows,
+      backgroundBlendMode: d.backgroundBlendMode,
+      shape: d.shape,
+    );
   }
+
+  /// لون Material الذي يحمل كرتاً تُرسم أرضيّته بـ[decor] داخله: في «زجاجي» شفّاف (الأرضيّة المتدرّجة في الداخل)، وغيره كما كان.
+  static Color materialFill(Color c) => glass ? const Color(0x00FFFFFF) : c;
+
+  // ── الزجاج للتنقّل والأزرار (Liquid Glass): الشريط السفليّ، أزرار الرأس، العدسة ─────────────────────────────────────────
+
+  /// زجاج الأزرار العائمة: تعبئةٌ شفّافة بلمعةٍ من فوق (فوقها طمسٌ حقيقيّ بـ[LookBar]).
+  static Gradient get controlFill => AppColors.isDark
+      ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x2EFFFFFF), Color(0x14FFFFFF)])
+      : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xB3FFFFFF), Color(0x73FFFFFF)]);
+
+  /// حافّة الزجاج العائم: انعكاسٌ قويّ من فوق.
+  static GlassRim get controlRim => AppColors.isDark
+      ? const GlassRim(hi: Color(0x59FFFFFF), lo: Color(0x14FFFFFF))
+      : const GlassRim(hi: Color(0xFFFFFFFF), lo: Color(0x40FFFFFF));
+
+  /// «العدسة» خلف التبويب النشط في الشريط الزجاجيّ.
+  static Gradient get lensFill => AppColors.isDark
+      ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x38FFFFFF), Color(0x1AFFFFFF)])
+      : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2FFFFFF), Color(0xA6FFFFFF)]);
 
   /// كرتٌ مبنيّ بـMaterial (للنقر): ظلّه خارجه لأنّ Material يقصّ ما بداخله. خارج «زجاجي»: [child] حرفاً.
   static Widget shadowed({required double radius, required Widget child}) => !styled
@@ -166,18 +211,23 @@ class _Aurora extends StatelessWidget {
 /// شريطٌ ثابت فوق محتوى يتمرّر (رأسٌ مثبّت، الشريط السفليّ): في «زجاجي» زجاجٌ مضبَّب — طمسٌ لما تحته ثمّ لونٌ شفّاف وحافّة؛
 /// وفي غيره يعيد [child] حرفاً (الشريط يلوّن نفسه كما كان).
 class LookBar extends StatelessWidget {
-  const LookBar({super.key, required this.child, this.borderRadius = BorderRadius.zero});
+  const LookBar({super.key, required this.child, this.borderRadius = BorderRadius.zero, this.sigma = 18});
 
   final Widget child;
   final BorderRadius borderRadius;
 
+  /// شدّة الطمس — الشريط العائم أقوى (٢٤) ليُقرأ زجاجاً فوق المحتوى.
+  final double sigma;
+
   @override
   Widget build(BuildContext context) {
     if (!Look.glass) return child;
+    // «تباين عالٍ» بالهاتف ⇒ بلا طمس (الشريط يرسم لونه وحده) — بديل «تقليل الشفافيّة».
+    if (MediaQuery.maybeHighContrastOf(context) ?? false) return child;
     return ClipRRect(
       borderRadius: borderRadius,
       child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
         child: child,
       ),
     );
@@ -200,4 +250,56 @@ class LookPageTransitionsBuilder extends PageTransitionsBuilder {
     Widget child,
   ) =>
       inner.buildTransitions(route, context, animation, secondaryAnimation, LookBackdrop(child: child));
+}
+
+/// حافّةٌ متدرّجة للزجاج: [hi] من أعلى إلى [lo] من أسفل — انعكاس الضوء على حافّة الزجاج. ترسم خطّاً واحداً بعرض [width] على شكل
+/// الصندوق (مستطيلٌ بزواياه أو دائرة).
+class GlassRim extends BoxBorder {
+  const GlassRim({required this.hi, required this.lo, this.width = 1});
+
+  final Color hi;
+  final Color lo;
+  final double width;
+
+  @override
+  BorderSide get top => BorderSide(color: hi, width: width);
+
+  @override
+  BorderSide get bottom => BorderSide(color: lo, width: width);
+
+  @override
+  bool get isUniform => true;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(width);
+
+  @override
+  ShapeBorder scale(double t) => GlassRim(hi: hi, lo: lo, width: width * t);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) => Path()..addRect(rect.deflate(width));
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => Path()..addRect(rect);
+
+  @override
+  void paint(Canvas canvas, Rect rect,
+      {TextDirection? textDirection, BoxShape shape = BoxShape.rectangle, BorderRadius? borderRadius}) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width
+      ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [hi, lo]).createShader(rect);
+    final r = rect.deflate(width / 2);
+    if (shape == BoxShape.circle) {
+      canvas.drawCircle(r.center, r.shortestSide / 2, paint);
+      return;
+    }
+    canvas.drawRRect((borderRadius ?? BorderRadius.zero).toRRect(r), paint);
+  }
+
+  @override
+  bool operator ==(Object other) => other is GlassRim && other.hi == hi && other.lo == lo && other.width == width;
+
+  @override
+  int get hashCode => Object.hash(hi, lo, width);
 }

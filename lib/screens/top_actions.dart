@@ -326,7 +326,31 @@ class TopActionChip extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final side = sizeOf(context);
     final VoidCallback tap = locked ? () => showNoPermission(context) : onTap;
-    Widget chip = SizedBox(
+    // «زجاجي» (Liquid Glass): زرّ التحكّم العائم دائرةٌ زجاجيّة — طمسٌ حقيقيّ لما خلفه، تعبئةٌ بلمعة، وحافّةٌ متدرّجة.
+    Widget chip = Look.glass
+        ? SizedBox(
+            width: side,
+            height: side,
+            child: LookBar(
+              borderRadius: BorderRadius.circular(side / 2),
+              sigma: 14,
+              child: DecoratedBox(
+                decoration: BoxDecoration(shape: BoxShape.circle, gradient: Look.controlFill, border: Look.controlRim),
+                child: Material(
+                  type: MaterialType.transparency,
+                  shape: const CircleBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: tap,
+                    child: Center(
+                      child: Icon(icon, size: 20, color: locked ? LockedStyle.glyph : iconColor ?? AppColors.textHi),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : SizedBox(
       width: side,
       height: side,
       child: Look.shadowed(radius: R.md, child: Material(

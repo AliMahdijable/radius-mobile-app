@@ -109,18 +109,42 @@ void main() {
       }
     });
 
-    test('«زجاجي»: سطحٌ عاديّ ⇒ كرتٌ شفّاف بحافّة وظلّ وزاويةٍ من السلّم؛ لون التحديد/الحالة يبقى', () {
+    test('«زجاجي»: كرت المحتوى شبه صلبٍ بلمعةٍ وحافّةٍ متدرّجة وزاويةٍ وظلٍّ بالأهمّيّة؛ لون التحديد/الحالة يبقى', () {
       AppColors.setStyle(AppStyle.glass);
       final plain = Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)));
-      expect(plain.color, AppColors.card);
+      expect(plain.color, isNull);
+      expect(plain.gradient, Look.contentFill, reason: 'أرضيّة المحتوى المتدرّجة (لمعةٌ من فوق)');
+      expect(plain.border, isA<GlassRim>(), reason: 'حافّةٌ متدرّجة');
       expect((plain.borderRadius! as BorderRadius).topLeft.x, 18);
       expect(plain.boxShadow, isNotEmpty);
+      // الأهمّيّة: الكبير أعمق ظلّاً، والصفّ بلا ظلّ
+      final big = Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(20)));
+      final row = Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12)));
+      expect(big.boxShadow!.first.blurRadius, greaterThan(plain.boxShadow!.first.blurRadius));
+      expect(row.boxShadow, isEmpty);
+      // المحتوى طبقةٌ مقروءة: أرضيّته شبه صلبة (≥ ٩٠٪) لا زجاجٌ رقيق
+      for (final c in (Look.contentFill as LinearGradient).colors) {
+        expect(c.a, greaterThanOrEqualTo(0.9));
+      }
       final selected = Look.decor(BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.brand)));
       expect(selected.color, AppColors.brandSoftBg, reason: 'التحديد يبقى');
       expect((selected.border! as Border).top.color, AppColors.brand, reason: 'حدّ التحديد يبقى');
       expect((selected.borderRadius! as BorderRadius).topLeft.x, 22);
       expect(Look.decor(BoxDecoration(color: AppColors.surface), shadow: false).boxShadow, isNull);
       expect([Look.radius(10), Look.radius(12), Look.radius(16), Look.radius(20), Look.radius(26)], [14, 14, 18, 22, 22]);
+    });
+
+    testWidgets('الحافّة المتدرّجة ترسم بلا خطأ — مستطيلٌ بزوايا ودائرة', (t) async {
+      AppColors.setStyle(AppStyle.glass);
+      await t.pumpWidget(Directionality(
+        textDirection: TextDirection.rtl,
+        child: Column(children: [
+          Container(width: 80, height: 40, decoration: BoxDecoration(border: Look.contentRim, borderRadius: BorderRadius.circular(18))),
+          Container(width: 40, height: 40, decoration: BoxDecoration(shape: BoxShape.circle, border: Look.controlRim)),
+        ]),
+      ));
+      expect(t.takeException(), isNull);
+      expect(Look.contentRim, const GlassRim(hi: Color(0xFFFFFFFF), lo: Color(0x140B1220)));
     });
 
     test('الظلّ عاديّ لا «خارجيّ» (الخارجيّ رسم مستطيلاتٍ رماديّة داخل الكروت)، وليلاً بلا ظلّ', () {

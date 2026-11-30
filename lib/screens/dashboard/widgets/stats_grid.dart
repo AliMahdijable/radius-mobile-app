@@ -388,7 +388,7 @@ class _ShellCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Look.shadowed(radius: R.lg, child: Material(
-      color: AppColors.card,
+      color: Look.materialFill(AppColors.card),
       borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -401,7 +401,7 @@ class _ShellCard extends StatelessWidget {
             // بلا ظلّ: المخطّط يفصل بالحدود لا بالارتفاع، والظلّ الأسود
             // على سطح #0E1512 لا يُنتج شيئاً فيضيع الفصل الذي كان يوفّره.
             border: Border.all(color: AppColors.border),
-          ), shadow: false),
+          ), shadow: false, inner: true),
           child: _buildBody(),
         ),
       ),

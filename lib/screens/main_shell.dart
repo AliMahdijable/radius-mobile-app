@@ -741,11 +741,12 @@ class _GlassCapsule extends StatelessWidget {
       ),
       child: LookBar(
         borderRadius: _radius,
+        sigma: 24,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: Look.capsuleTint,
+            gradient: Look.controlFill,
             borderRadius: _radius,
-            border: Border.all(color: AppColors.border),
+            border: Look.controlRim,
           ),
         ),
       ),
@@ -782,7 +783,36 @@ class _TabSlot extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (Look.modern)
+                if (Look.glass)
+                  // «زجاجي» (Liquid Glass): «عدسةٌ» زجاجيّة خلف أيقونة التبويب النشط — لمعةٌ وحافّةٌ متدرّجة؛ والخانة بالحجم نفسه
+                  // للكلّ فلا يقفز الشريط.
+                  // (الحافّة المتدرّجة لا تتحوّل بالتحريك — العدسة تظهر وتختفي بالشفافيّة.)
+                  SizedBox(
+                    height: 30,
+                    width: 52,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned.fill(
+                          child: AnimatedOpacity(
+                            opacity: selected ? 1 : 0,
+                            duration: MediaQuery.maybeDisableAnimationsOf(context) ?? false
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: Look.lensFill,
+                                border: Look.controlRim,
+                                borderRadius: BorderRadius.circular(R.pill),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Icon(icon, color: fg, size: 22),
+                      ],
+                    ),
+                  )
+                else if (Look.modern)
                   // «مودرن»: النشط أيقونةٌ بيضاء في كبسولةٍ مليئة بالعلامة؛ والخانة بالحجم نفسه للكلّ فلا يقفز الشريط.
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 200),

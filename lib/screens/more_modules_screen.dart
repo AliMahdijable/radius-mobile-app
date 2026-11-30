@@ -192,7 +192,7 @@ class ModuleCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final locked = this.locked || unavailable != null;
     final card = Look.shadowed(radius: R.lg, child: Material(
-      color: AppColors.card,
+      color: Look.materialFill(AppColors.card),
       borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -208,7 +208,7 @@ class ModuleCard extends StatelessWidget {
           decoration: Look.decor(BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
             border: Border.all(color: AppColors.border),
-          ), shadow: false),
+          ), shadow: false, inner: true),
           child: Row(
             children: [
               Container(

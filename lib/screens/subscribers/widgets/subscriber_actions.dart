@@ -136,7 +136,7 @@ class _ActionTile extends StatelessWidget {
         ? (filled ? AppColors.onBrand : (action.color ?? AppColors.brandAccent))
         : AppColors.textHint;
     final tile = Look.shadowed(radius: R.lg, child: Material(
-      color: filled ? AppColors.brand : AppColors.card,
+      color: filled ? AppColors.brand : Look.materialFill(AppColors.card),
       borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
         onTap: locked
@@ -148,7 +148,7 @@ class _ActionTile extends StatelessWidget {
           decoration: Look.decor(BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
             border: Border.all(color: filled ? AppColors.brand : AppColors.border),
-          ), shadow: false),
+          ), shadow: false, inner: !filled),
           padding:
               const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.x6),
           child: Column(
