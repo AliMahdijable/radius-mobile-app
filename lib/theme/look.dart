@@ -19,6 +19,16 @@ class Look {
   /// النمط المختار «زجاجي»؟
   static bool get glass => AppColors.style == AppStyle.glass;
 
+  /// النمط المختار «مودرن»؟ (المالك: «اي كمّل بالمودرن») — كروتٌ بيضاء بلا حدود بظلٍّ ناعمٍ واسع على رماديٍّ بارد، زوايا أكبر،
+  /// أرقامٌ أكبر، وشريطٌ سفليّ أبيض عائم بكبسولةٍ مليئة للتبويب النشط.
+  static bool get modern => AppColors.style == AppStyle.modern;
+
+  /// نمطٌ يرسم الكروت بطريقته (زجاجي أو مودرن)؛ «أساسي» كما كان.
+  static bool get styled => glass || modern;
+
+  /// حجم رقمٍ كبير (مبلغ، أيّام): «مودرن» أكبر بنحو الخُمس (بخطوات نصف نقطة)؛ غيره كما هو. المبالغ داخل FittedBox فلا تُقصّ.
+  static double num(double size) => modern ? (size * 1.18 * 2).roundToDouble() / 2 : size;
+
   /// البقع: (لونٌ بشفافيّته، مركزٌ نسبيّ، نصف قطرٍ نسبيّ) — فاتح ثمّ داكن.
   // أخفّ بطلب المالك («الخلفيه خففها اكثر»): بقعٌ أفتح بشفافيّة ٣٢–٤٠٪ ونصف قطرٍ أوسع فلا حدود ظاهرة.
   static const List<(Color, Alignment, double)> _blobsLight = [
@@ -37,39 +47,68 @@ class Look {
   // ── شكل الكرت الزجاجيّ (المالك: «ركز بالدزاين والمشكال والحدود») ─────────────────────────────────────────────────────────
   // زوايا من سلّمٍ موحّد بدل الخليط (١٢/١٦/٢٠)، حافّةٌ بيضاء، وظلٌّ ناعم يرفعه نهاراً.
 
-  /// زاوية الكرت في «زجاجي»: الصغير ١٤، المتوسّط ١٨، الكبير ٢٢. غيره: [r] كما هي.
-  static double radius(double r) => !glass ? r : (r <= 12 ? 14 : (r <= 17 ? 18 : 22));
+  /// زاوية الكرت: «زجاجي» ١٤/١٨/٢٢، «مودرن» ١٦/٢٠/٢٤ (أنعم وأوسع)؛ «أساسي»: [r] كما هي.
+  static double radius(double r) => glass
+      ? (r <= 12 ? 14 : (r <= 17 ? 18 : 22))
+      : modern
+          ? (r <= 12 ? 16 : (r <= 17 ? 20 : 24))
+          : r;
 
   /// ظلّ الكرت الزجاجيّ: نهاراً ظلٌّ ناعمٌ واحد يرفعه (يُرسم تحت الكرت الشفّاف أيضاً لكنّه خافتٌ فلا يرمّده)؛ ليلاً بلا ظلّ — الكرت
   /// أفتح من الخلفيّة وحافّته تفصله، والظلّ الأسود تحت كرتٍ شفّافٍ داكن يعتّمه. (BlurStyle.outer رسم مستطيلاتٍ رماديّة داخل الكروت.)
   static List<BoxShadow> get cardShadow => AppColors.isDark
       ? const []
-      : const [BoxShadow(color: Color(0x120B1220), blurRadius: 18, offset: Offset(0, 6))];
+      : modern
+          // «مودرن»: الكرت بلا حدّ — ظلّان يحدّدانه: قريبٌ حادّ وبعيدٌ واسع (أبيض على رماديّ بارد).
+          ? const [
+              BoxShadow(color: Color(0x0D101828), blurRadius: 3, offset: Offset(0, 1)),
+              BoxShadow(color: Color(0x12101828), blurRadius: 28, offset: Offset(0, 10)),
+            ]
+          : const [BoxShadow(color: Color(0x120B1220), blurRadius: 18, offset: Offset(0, 6))];
 
   /// زخرفة كرت: خارج «زجاجي» تعود **كما هي حرفاً**. في «زجاجي»: أرضيّة الكرت الشفّافة إن كانت سطحاً عاديّاً (لونٌ آخر — تحديد،
   /// حالة — يبقى)، الحافّة البيضاء إن كانت الحافّة المحايدة، زاويةٌ من السلّم، وظلّ الكرت ما لم يُطلب بلاه ([shadow] — داخل Material
   /// يُقصّ الظلّ فيوضع خارجه بـ[shadowed]).
   static BoxDecoration decor(BoxDecoration d, {bool shadow = true}) {
-    if (!glass) return d;
+    if (!styled) return d;
     final plainFill = d.color == AppColors.surface || d.color == AppColors.card;
     final b = d.border;
     final plainBorder = b is Border && b.top.color == AppColors.border;
     final r = d.borderRadius is BorderRadius ? (d.borderRadius! as BorderRadius).topLeft.x : null;
-    return d.copyWith(
+    final out = d.copyWith(
       color: plainFill ? AppColors.card : d.color,
       border: plainBorder ? Border.all(color: AppColors.border) : d.border,
       borderRadius: r == null ? d.borderRadius : BorderRadius.circular(radius(r)),
       boxShadow: shadow ? cardShadow : d.boxShadow,
     );
+    // «مودرن»: الحدّ المحايد يُحذف — الظلّ يحدّد الكرت (copyWith لا يمسح حقلاً، فتُبنى من جديد).
+    if (modern && plainBorder) {
+      return BoxDecoration(
+        color: out.color,
+        image: out.image,
+        borderRadius: out.borderRadius,
+        boxShadow: out.boxShadow,
+        gradient: out.gradient,
+        backgroundBlendMode: out.backgroundBlendMode,
+        shape: out.shape,
+      );
+    }
+    return out;
   }
 
   /// كرتٌ مبنيّ بـMaterial (للنقر): ظلّه خارجه لأنّ Material يقصّ ما بداخله. خارج «زجاجي»: [child] حرفاً.
-  static Widget shadowed({required double radius, required Widget child}) => !glass
+  static Widget shadowed({required double radius, required Widget child}) => !styled
       ? child
       : DecoratedBox(
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(radius)), boxShadow: cardShadow),
           child: child,
         );
+
+  /// الشريط السفليّ في «مودرن»: أبيض عائم بظلٍّ واسع (ليلاً حافّةٌ خافتة بدل الظلّ على الأسود).
+  static List<BoxShadow> get modernBarShadow => AppColors.isDark
+      ? const []
+      : const [BoxShadow(color: Color(0x1A101828), blurRadius: 30, offset: Offset(0, 10))];
+  static Color get modernBarEdge => AppColors.isDark ? const Color(0x14FFFFFF) : const Color(0x00FFFFFF);
 
   /// الكبسولة الزجاجيّة للشريط السفليّ: لونها الشفّاف وظلّها.
   static Color get capsuleTint => AppColors.isDark ? const Color(0x2E1A2232) : const Color(0x73FFFFFF);

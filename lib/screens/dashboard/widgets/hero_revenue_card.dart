@@ -13,6 +13,7 @@ import '../../../services/app_resumed_signal.dart';
 import '../../../services/dashboard_refresh_signal.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -342,7 +343,7 @@ class _HeroRevenueCardState extends State<HeroRevenueCard> {
                 Text(
                   formatIQD(_amount!),
                   style: AppType.title(color: AppColors.textHi).copyWith(
-                    fontSize: 22,
+                    fontSize: Look.num(22),
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.4,
                     height: 1.05,

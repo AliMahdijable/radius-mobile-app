@@ -99,8 +99,8 @@ void main() {
   }
 
   group('شكل الكرت (Look.decor / radius / shadowed)', () {
-    test('خارج «زجاجي»: الزخرفة نفسها حرفاً والزاوية كما هي', () {
-      for (final st in [AppStyle.classic, AppStyle.modern]) {
+    test('«أساسي»: الزخرفة نفسها حرفاً والزاوية كما هي (التطبيق كما كان)', () {
+      for (final st in [AppStyle.classic]) {
         AppColors.setStyle(st);
         final d = BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border));
         expect(identical(Look.decor(d), d), isTrue, reason: st.name);
@@ -132,8 +132,45 @@ void main() {
     });
   });
 
+  group('«مودرن» (المالك: «اي كمّل بالمودرن»)', () {
+    test('الكرت بلا حدٍّ محايد، بظلٍّ واسع وزاويةٍ من سلّمه (١٦/٢٠/٢٤)؛ التحديد يبقى بحدّه', () {
+      AppColors.setStyle(AppStyle.modern);
+      expect(Look.modern, isTrue);
+      expect(Look.styled, isTrue);
+      final plain = Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)));
+      expect(plain.border, isNull, reason: 'الحدّ المحايد يُحذف — الظلّ يحدّد الكرت');
+      expect(plain.color, AppColors.card);
+      expect(plain.boxShadow, hasLength(2));
+      expect((plain.borderRadius! as BorderRadius).topLeft.x, 20);
+      final selected = Look.decor(BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.brand)));
+      expect((selected.border! as Border).top.color, AppColors.brand);
+      expect([Look.radius(12), Look.radius(16), Look.radius(20)], [16, 20, 24]);
+    });
+
+    test('الأرقام الكبيرة أكبر بالخُمس بخطوات نصف نقطة؛ وخارجه كما هي', () {
+      AppColors.setStyle(AppStyle.modern);
+      expect(Look.num(17), 20.0);
+      expect(Look.num(22), 26.0);
+      expect(Look.num(19), 22.5);
+      for (final st in [AppStyle.classic, AppStyle.glass]) {
+        AppColors.setStyle(st);
+        expect(Look.num(17), 17.0, reason: st.name);
+      }
+    });
+
+    test('ليلاً بلا ظلّ وحافّة الشريط خافتة؛ نهاراً ظلّ الشريط', () {
+      AppColors.setStyle(AppStyle.modern);
+      AppColors.setDarkMode(true);
+      expect(Look.cardShadow, isEmpty);
+      expect(Look.modernBarShadow, isEmpty);
+      expect(Look.modernBarEdge.a, greaterThan(0));
+      AppColors.setDarkMode(false);
+      expect(Look.modernBarShadow, isNotEmpty);
+    });
+  });
+
   group('الأغلفة', () {
-    testWidgets('خارج «زجاجي» تعيد ابنها حرفاً (الأساسي بالبكسل)', (t) async {
+    testWidgets('خارج «زجاجي» تعيد ابنها حرفاً (الأساسي بالبكسل؛ مودرن بلا شفق ولا طمس)', (t) async {
       for (final s in [AppStyle.classic, AppStyle.modern]) {
         AppColors.setStyle(s);
         await t.pumpWidget(const Directionality(

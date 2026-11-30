@@ -464,7 +464,7 @@ class _HeroAmount extends StatelessWidget {
             // بطاقةٍ ارتفاعها محسوب.)
             textDirection: signed ? ui.TextDirection.ltr : null,
             style: AppType.title(color: signed && amount < 0 ? AppColors.error : color).copyWith(
-              fontSize: 17,
+              fontSize: Look.num(17),
               fontWeight: FontWeight.w700,
               height: 1.1,
               letterSpacing: -0.3,

@@ -297,7 +297,7 @@ class SubscriberCardV3 extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(days.big, style: AppType.daysNumber(color: days.color)),
+              Text(days.big, style: AppType.daysNumber(color: days.color).copyWith(fontSize: Look.num(19))),
               const SizedBox(height: 1),
               Text(
                 days.small,

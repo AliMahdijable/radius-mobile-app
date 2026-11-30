@@ -648,6 +648,35 @@ class _PillBar extends StatelessWidget {
               ),
             ],
           );
+    // «مودرن» (V4 — المالك: «اي كمّل بالمودرن»): شريطٌ أبيض عائم بزوايا ٢٤ وظلٍّ واسع، والتبويب النشط بكبسولةٍ مليئة.
+    if (Look.modern) {
+      return SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: Sp.sm),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.xs),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(R.xl),
+                    border: Border.all(color: Look.modernBarEdge),
+                    boxShadow: Look.modernBarShadow,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                child: row,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     if (!Look.glass) {
       return Container(
         decoration: BoxDecoration(
@@ -753,7 +782,21 @@ class _TabSlot extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: fg, size: 24),
+                if (Look.modern)
+                  // «مودرن»: النشط أيقونةٌ بيضاء في كبسولةٍ مليئة بالعلامة؛ والخانة بالحجم نفسه للكلّ فلا يقفز الشريط.
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 28,
+                    width: 48,
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.brand : AppColors.brand.withValues(alpha: 0),
+                      borderRadius: BorderRadius.circular(R.pill),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, color: selected ? AppColors.onBrand : fg, size: 21),
+                  )
+                else
+                  Icon(icon, color: fg, size: 24),
                 const SizedBox(height: 3),
                 // المخطّط لا يضع نقطة تحت التبويب النشط — اللون
                 // والوزن وحدهما يميّزانه، والنقطة كانت تضيف 7dp
