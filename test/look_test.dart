@@ -235,4 +235,13 @@ void main() {
       expect(find.ancestor(of: find.byKey(const ValueKey('page')), matching: find.byType(LookBackdrop)), findsOneWidget);
     });
   });
+
+  // ١ ديسمبر: الغلاف الزجاجيّ فوق «السحب للرجوع» (SwipeBack) — كلّ ما يعرّفه الباني الداخليّ يمرّ كما هو (حركة الصفحة السابقة، المدد).
+  test('LookPageTransitionsBuilder يمرّر خصائص الباني الداخليّ', () {
+    const inner = CupertinoPageTransitionsBuilder();
+    const wrapped = LookPageTransitionsBuilder(inner);
+    expect(wrapped.transitionDuration, inner.transitionDuration);
+    expect(wrapped.reverseTransitionDuration, inner.reverseTransitionDuration);
+    expect(wrapped.delegatedTransition, same(inner.delegatedTransition));
+  });
 }

@@ -326,6 +326,16 @@ class LookPageTransitionsBuilder extends PageTransitionsBuilder {
 
   final PageTransitionsBuilder inner;
 
+  // كلّ ما يعرّفه الباني الداخليّ يمرّ كما هو (حركة الصفحة السابقة في iOS، ومدّتا الانتقال) — الغلاف يضيف الخلفيّة وحدها.
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition => inner.delegatedTransition;
+
+  @override
+  Duration get transitionDuration => inner.transitionDuration;
+
+  @override
+  Duration get reverseTransitionDuration => inner.reverseTransitionDuration;
+
   @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
