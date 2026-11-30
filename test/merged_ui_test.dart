@@ -47,7 +47,8 @@ Map<String, Object?> _row(int i, {String parent = 'admin@a', String debt = ''}) 
       'parent_username': parent,
       'profile_name': 'Gold',
       'remaining_days': 10,
-      'expiration': '2026-12-01 00:00:00',
+      // نسبةً للآن لا تاريخاً ثابتاً: «2026-12-01 00:00» صار ضمن الـ٢٤ ساعة يوم ٣٠ نوفمبر فعدّه الجرس قريب انتهاء (256 لا 252)
+      'expiration': _inHours(24 * 10),
       'enabled': 1,
       'online_status': 1,
       if (debt.isNotEmpty) 'notes': debt,
@@ -105,7 +106,7 @@ class _Srv implements HttpClientAdapter {
       return _json(200, {
         'success': true,
         'data': [
-          for (final r in _usageRows[k]!) {...r, 'profile_name': 'Gold', 'remaining_days': 10, 'expiration': '2026-12-01 00:00:00', 'enabled': 1},
+          for (final r in _usageRows[k]!) {...r, 'profile_name': 'Gold', 'remaining_days': 10, 'expiration': _inHours(24 * 10), 'enabled': 1},
         ],
       }, headers: key == null ? const {} : {'x-company-key': [key]});
     }
@@ -152,7 +153,7 @@ class _Srv implements HttpClientAdapter {
           final rows = key == _kC
               ? [
                   {'idx': 501, 'username': 'big501', 'firstname': 'مشترك', 'lastname': 'كبير', 'enabled': 1, 'remaining_days': 5,
-                    'expiration': '2026-12-01 00:00:00'},
+                    'expiration': _inHours(24 * 5)},
                 ]
               : const <Map<String, Object?>>[];
           return _json(200, {'success': true, 'paged': true, 'total': rows.length, 'last_page': 1, 'data': rows}, headers: h);
