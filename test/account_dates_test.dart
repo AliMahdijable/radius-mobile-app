@@ -156,7 +156,9 @@ void main() {
       expect(find.text('مشترك · باقي 30 يوم'), findsOneWidget); // الرأس مطويّاً
       await expand(t);
       expect(find.text('مشترك · ينتهي في ${_ymd(s.endsAt!)} · باقي 30 يوم'), findsOneWidget);
-      expect(find.textContaining('31'), findsNothing);
+      // رقم الخادم (31) لا يظهر يوماً — لا «31» أينما كان: يوم ١ ديسمبر ينتهي الاشتراك في 2026/12/31 فيحمله التاريخ نفسه.
+      expect(find.textContaining('باقي 31'), findsNothing);
+      expect(find.textContaining('31 يوم'), findsNothing);
       _expectNoMonthNames(t);
       expect(t.takeException(), isNull);
     });
