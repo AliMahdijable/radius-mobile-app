@@ -118,19 +118,19 @@ class _BindingsSheetState extends State<_BindingsSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('فكّ الربط',
+        title: Text('فكّ الربط',
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
         content: Text('فكّ ربط "$display" من بوت تلغرام؟',
-            style: const TextStyle(fontFamily: AppType.family, height: 1.5)),
+            style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('فكّ',
+            child: Text('فكّ',
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -143,7 +143,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
     if (done) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content:
-            const Text('تمّ فكّ الربط', style: TextStyle(fontFamily: AppType.family)),
+            Text('تمّ فكّ الربط', style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.brand,
         behavior: SnackBarBehavior.floating,
       ));
@@ -152,7 +152,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content:
-            const Text('فشل فكّ الربط', style: TextStyle(fontFamily: AppType.family)),
+            Text('فشل فكّ الربط', style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));

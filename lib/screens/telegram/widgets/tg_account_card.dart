@@ -53,7 +53,7 @@ class _TgAccountCardState extends State<TgAccountCard> {
   void _snack(String msg, {bool error = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg, style: const TextStyle(fontFamily: AppType.family)),
+      content: Text(msg, style: TextStyle(fontFamily: AppType.family)),
       backgroundColor: error ? AppColors.error : AppColors.brand,
       behavior: SnackBarBehavior.floating,
     ));
@@ -99,8 +99,8 @@ class _TgAccountCardState extends State<TgAccountCard> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('فصل حسابك عن تلغرام', style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
-        content: const Text('تُحذف الجلسة من خادمنا ويخرج الجهاز من قائمة أجهزتك في تلغرام، وتعود الطريقة إلى «البوت».',
+        title: Text('فصل حسابك عن تلغرام', style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
+        content: Text('تُحذف الجلسة من خادمنا ويخرج الجهاز من قائمة أجهزتك في تلغرام، وتعود الطريقة إلى «البوت».',
             style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('إلغاء')),

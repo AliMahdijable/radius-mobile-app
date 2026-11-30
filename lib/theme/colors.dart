@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_look.dart';
+
 /// نظام الألوان — مشتقّ من مخطّط إعادة تصميم شاشتَي المشتركين (2026-08-29).
 ///
 /// ── ما الذي تغيّر عن اللوحة السابقة ─────────────────────────────────
@@ -44,6 +46,18 @@ class AppColors {
   }
 
   static bool get isDark => _isDark;
+
+  static AppStyle _style = AppStyle.classic;
+
+  /// «نمط التصميم» (V4، ٣٠ نوفمبر) — يُضبط من `main.dart` مع الوضع الداكن قبل كلّ بناء لـ`MaterialApp`. كلاسيك = القيم أدناه
+  /// نفسها؛ ألوان «ملوّن» و«عصري» تُضاف بأيّام الخطّة (~/release_work/design_v4/PLAN.md). لا تفعل شيئاً إن لم تتغيّر القيمة.
+  static bool setStyle(AppStyle s) {
+    if (_style == s) return false;
+    _style = s;
+    return true;
+  }
+
+  static AppStyle get style => _style;
 
   // ── «كل الشركات»: لون الشركة بترتيبها في الحساب (color_index) — كالويب ولوحة حسابي حرفاً (server/accountOverview.js
   // PALETTE/PALETTE_DARK، client-v2 lib/account-board.ts)، فالشركة نفسها بلونها نفسه على الهاتف والويب.

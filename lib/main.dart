@@ -49,6 +49,7 @@ import 'services/secure_storage_health.dart';
 import 'services/self_deposit_sync.dart';
 import 'services/theme_service.dart';
 import 'services/update_gate.dart';
+import 'theme/app_look.dart';
 import 'theme/colors.dart';
 import 'theme/spacing.dart';
 import 'theme/typography.dart';
@@ -71,6 +72,8 @@ void main() async {
   // هذي الوحيدة اللي تبقى منفصلة لأن runApp يعتمد على EasyLocalization
   // ككلمة widget أعلى الشجرة — لازم تكون جاهزة قبل ما ننشئه.
   await EasyLocalization.ensureInitialized();
+  // رخص الخطوط المضمّنة (OFL) بصفحة التراخيص.
+  AppLookPref.registerLicenses();
 
   // خزنة أندرويد التي لا تُفكّ (نسخة احتياطيّة مستعادة بلا مفتاحها) تُعالَج **قبل** أن تقرأ منها الخدمات
   // أدناه — وإلّا رمت كلّها وعلِق كلّ دخول (بلاغ ٢٠٢٦-١٠-١٥). فحصٌ صغير لا يرمي؛ السليمة لا يُمسّ فيها شيء.
@@ -91,6 +94,8 @@ void main() async {
     ThemeService.load(),
     // «حجم العرض» على الهاتف (٢٠ نوفمبر) — قبل أوّل إطار فلا تقفز الواجهة. الحاسبة لها حجمها (DeskUiScale أعلاه).
     if (!AppPlatform.isDesktop) DisplaySizePref.load(),
+    // «الخطّ» و«نمط التصميم» (V4، ٣٠ نوفمبر) — قبل أوّل إطار فلا يتبدّل الخطّ أمام العين. الهاتف والحاسبة معاً.
+    AppLookPref.load(),
     // Print prefs — نوع القالب الافتراضي (a4/pos) لأزرار طباعة الوصل.
     PrintPrefs.load(),
     // Version — من manifest حتى الشاشات تعرض synchronously.
@@ -387,9 +392,12 @@ class _MyServicesAppState extends State<MyServicesApp>
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: ThemeService.notifier,
-      builder: (context, mode, _) {
+    // «الخطّ» و«نمط التصميم» (V4) مع المظهر: الثيم يُعاد بناؤه بخطّه، و[AppLookScope] تحت يعيد بناء ما لا يعتمد على الثيم.
+    return ListenableBuilder(
+      listenable: Listenable.merge([ThemeService.notifier, AppLookPref.font, AppLookPref.style]),
+      builder: (context, _) {
+        final mode = ThemeService.notifier.value;
+        AppColors.setStyle(AppLookPref.style.value);
         // Resolve `system` mode against the platform brightness so that
         // AppColors getters and the system-chrome overlay paint with the
         // right palette right now — Theme.of(context) inside child trees
@@ -436,7 +444,7 @@ class _MyServicesAppState extends State<MyServicesApp>
           // النقرة المزدوجة لا تفتح الصفحة مرّتين (DeskNavGuard): النقر يُمتصّ أثناء فتح صفحةٍ أو نافذة.
           navigatorObservers: AppPlatform.isDesktop ? [_deskRootGuard] : const <NavigatorObserver>[],
           // الهاتف: «حجم العرض» (DisplaySizeScope) يكبّر الواجهة كلّها بالاختيار، ولا ينزل العرض المنطقيّ تحت 320.
-          builder: (context, child) => DeskUiScaleScope(child: DisplaySizeScope(child: DeskNavGuardScope(child: MediaQuery.withClampedTextScaling(
+          builder: (context, child) => AppLookScope(child: DeskUiScaleScope(child: DisplaySizeScope(child: DeskNavGuardScope(child: MediaQuery.withClampedTextScaling(
             minScaleFactor: 0.9,
             maxScaleFactor: 1.2,
             // 🐛 بلاغ 2026-08-31: «كل المودلات الي بيها الكيبورد رقم ما
@@ -464,7 +472,7 @@ class _MyServicesAppState extends State<MyServicesApp>
                 builder: (_, __, ___) => UpdateGateOverlay(child: _TabletFrame(child: child ?? const SizedBox.shrink())),
               ),
             ),
-          )))),
+          ))))),
           home: const SplashScreen(),
           navigatorKey: _appNavigatorKey,
         );

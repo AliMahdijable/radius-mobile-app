@@ -100,7 +100,7 @@ Future<bool> openManualWaEach({
 void _snack(BuildContext? ctx, String msg) {
   if (ctx == null || !ctx.mounted) return;
   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-    content: Text(msg, style: const TextStyle(fontFamily: AppType.family)),
+    content: Text(msg, style: TextStyle(fontFamily: AppType.family)),
     behavior: SnackBarBehavior.floating,
   ));
 }

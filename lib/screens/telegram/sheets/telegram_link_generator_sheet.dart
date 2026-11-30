@@ -170,7 +170,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
     if (res.ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('أُرسل الرابط لـ${_selected!.fullName} عبر واتساب ✅',
-            style: const TextStyle(fontFamily: AppType.family)),
+            style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.brand,
         behavior: SnackBarBehavior.floating,
       ));
@@ -179,7 +179,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(res.message ?? 'فشل الإرسال',
-            style: const TextStyle(fontFamily: AppType.family)),
+            style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -518,7 +518,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                         label: 'رابط الربط');
                   },
                   icon: const Icon(LucideIcons.copy, size: 16),
-                  label: const Text('نسخ',
+                  label: Text('نسخ',
                       style: TextStyle(
                         fontFamily: AppType.family,
                         fontSize: 13, height: 1.35,
@@ -549,7 +549,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                           child: CircularProgressIndicator(
                               strokeWidth: 1.5, color: Colors.white))
                       : const Icon(LucideIcons.messageCircle, size: 16),
-                  label: const Text('أرسل عبر واتساب',
+                  label: Text('أرسل عبر واتساب',
                       style: TextStyle(
                         fontFamily: AppType.family,
                         fontSize: 13, height: 1.35,

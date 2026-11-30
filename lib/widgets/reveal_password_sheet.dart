@@ -233,7 +233,7 @@ class _RevealSheetState extends State<_RevealSheet>
                       child: OutlinedButton.icon(
                         onPressed: _copy,
                         icon: const Icon(LucideIcons.copy, size: 16),
-                        label: const Text(
+                        label: Text(
                           'نسخ',
                           style: TextStyle(
                             fontFamily: AppType.family,
@@ -261,7 +261,7 @@ class _RevealSheetState extends State<_RevealSheet>
                       child: FilledButton.icon(
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(LucideIcons.check, size: 16),
-                        label: const Text(
+                        label: Text(
                           'تم',
                           style: TextStyle(
                             fontFamily: AppType.family,

@@ -140,23 +140,23 @@ class _AccountsScreenState extends State<AccountsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text(
+        title: Text(
           'تبديل الحساب',
           style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700),
         ),
         content: Text(
           'سيتمّ تسجيل دخول بحساب "${row.username}". الحساب الحاليّ يُحفظ في شاشة الدخول للعودة السريعة.',
-          style: const TextStyle(fontFamily: AppType.family, height: 1.5),
+          style: TextStyle(fontFamily: AppType.family, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('تبديل',
+            child: Text('تبديل',
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -404,7 +404,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     if (!mounted) return;
     msg = StorePolicy.storeSafe(msg); // آيفون: بلا «رقِّ باقتك» في رسائل الخادم
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg, style: const TextStyle(fontFamily: AppType.family)),
+      content: Text(msg, style: TextStyle(fontFamily: AppType.family)),
       backgroundColor: error ? AppColors.error : AppColors.brand,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.sm)),
@@ -452,7 +452,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           backgroundColor: AppColors.surface,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Text(
+          title: Text(
             'الصفحات',
             style: TextStyle(
               fontFamily: AppType.family,
@@ -616,7 +616,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'العودة للحساب الأصلي',
                         style: TextStyle(
                           fontFamily: AppType.family,
@@ -814,7 +814,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             ),
                           )
                         : const Icon(LucideIcons.logIn, size: 14),
-                    label: const Text(
+                    label: Text(
                       'دخول',
                       style: TextStyle(
                         fontFamily: AppType.family,
@@ -875,7 +875,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           FilledButton.icon(
             onPressed: _load,
             icon: const Icon(LucideIcons.refreshCw, size: 14),
-            label: const Text('إعادة المحاولة',
+            label: Text('إعادة المحاولة',
                 style: TextStyle(fontFamily: AppType.family)),
           ),
         ],

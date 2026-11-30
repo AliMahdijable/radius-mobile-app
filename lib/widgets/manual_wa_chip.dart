@@ -524,7 +524,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                             ),
                             label: Text(
                               manualMode ? 'افتح واتسابي' : 'إرسال تلقائي',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppType.family,
                                 fontSize: 13.5, height: 1.35,
                                 fontWeight: FontWeight.w700,
@@ -612,7 +612,7 @@ class _MessageEditor extends StatelessWidget {
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                textStyle: const TextStyle(fontFamily: AppType.family, fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w700),
+                textStyle: TextStyle(fontFamily: AppType.family, fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w700),
               ),
             ),
           ),

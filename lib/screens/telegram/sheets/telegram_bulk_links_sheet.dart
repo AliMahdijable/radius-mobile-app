@@ -59,22 +59,22 @@ class _BulkSheetState extends State<_BulkSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('تأكيد الإرسال',
+        title: Text('تأكيد الإرسال',
             style: TextStyle(
                 fontFamily: AppType.family, fontWeight: FontWeight.w700)),
         content: Text(
             'سيُدرَج ${_preview!.eligible} رسالة في طابور واتساب. الإرسال يحترم حدود الإرسال.',
-            style: const TextStyle(fontFamily: AppType.family, height: 1.5)),
+            style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء',
+            child: Text('إلغاء',
                 style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('أرسل الآن',
+            child: Text('أرسل الآن',
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -89,7 +89,7 @@ class _BulkSheetState extends State<_BulkSheet> {
     if (res.ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('أُدرج ${res.enqueued} رسالة في طابور واتساب',
-            style: const TextStyle(fontFamily: AppType.family)),
+            style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.brand,
         behavior: SnackBarBehavior.floating,
       ));
@@ -98,7 +98,7 @@ class _BulkSheetState extends State<_BulkSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(res.message ?? 'فشل الإرسال',
-            style: const TextStyle(fontFamily: AppType.family)),
+            style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -149,7 +149,7 @@ class _BulkSheetState extends State<_BulkSheet> {
                             strokeWidth: 1.5, color: AppColors.onBrand))
                     : const Icon(LucideIcons.send, size: 16),
                 label: Text('أرسل لـ${_preview!.eligible} مشترك',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppType.family,
                       fontSize: 13,
                       height: 1.35,

@@ -295,19 +295,19 @@ class _EditSheetState extends State<_EditSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('حذف الموقع',
+        title: Text('حذف الموقع',
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
-        content: const Text('سيُحذف موقع GPS المخزَّن. متأكّد؟',
+        content: Text('سيُحذف موقع GPS المخزَّن. متأكّد؟',
             style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('حذف',
+            child: Text('حذف',
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -333,7 +333,7 @@ class _EditSheetState extends State<_EditSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('الحقل مستخدَم',
+        title: Text('الحقل مستخدَم',
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -368,7 +368,7 @@ class _EditSheetState extends State<_EditSheet> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('فهمت',
+            child: Text('فهمت',
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -448,7 +448,7 @@ class _EditSheetState extends State<_EditSheet> {
               child: FilledButton.icon(
                 onPressed: _saving ? null : _pickOnMap,
                 icon: const Icon(LucideIcons.map, size: 16),
-                label: const Text(
+                label: Text(
                   'اختر من الخريطة (موقعك الحالي)',
                   style: TextStyle(
                     fontFamily: AppType.family,

@@ -25,3 +25,16 @@ Future<void> loadAppFonts() async {
   }
   await loader.load();
 }
+
+/// خطوط «الخطّ» الخمسة الأخرى (تصميم V4، ٣٠ نوفمبر) فوق خطّ التطبيق — لاختبارات التبديل ولقطاته وحدها؛ بقيّة الاختبارات لا تحتاجها
+/// (الافتراضي IBM Plex). الأسماء كما في pubspec وAppFont.
+Future<void> loadAllAppFonts() async {
+  await loadAppFonts();
+  for (final family in const ['Cairo', 'Tajawal', 'Almarai', 'NotoKufiArabic', 'Alexandria']) {
+    final loader = FontLoader(family);
+    for (final w in const ['500', '600', '700']) {
+      loader.addFont(rootBundle.load('assets/fonts/$family-$w.ttf'));
+    }
+    await loader.load();
+  }
+}

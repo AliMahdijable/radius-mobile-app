@@ -17,6 +17,7 @@ import '../services/saved_profiles_store.dart';
 import '../services/session_manager.dart';
 import '../services/print_prefs.dart';
 import '../services/theme_service.dart';
+import '../theme/app_look.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
@@ -475,6 +476,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => _openThemePicker(context),
               ),
             ),
+            // «نمط التصميم» و«الخطّ» (تصميم V4 — المالك ٣٠ نوفمبر: «يقدر يغير الخط مال التطبيق … يقدر يغير نمط تصميم التطبيق»).
+            // شكلٌ وحده: لا عمليّة ولا رقم يتغيّر. الهاتف والحاسبة معاً، ويُحفظ على هذا الجهاز.
+            const SizedBox(height: Sp.xs),
+            ValueListenableBuilder<AppStyle>(
+              valueListenable: AppLookPref.style,
+              builder: (_, style, __) => _Row(
+                key: const ValueKey('settings-style'),
+                icon: Icons.palette_rounded,
+                label: 'settings.style'.tr(),
+                trailing: _styleLabel(style),
+                onTap: () => _openStylePicker(context),
+              ),
+            ),
+            const SizedBox(height: Sp.xs),
+            ValueListenableBuilder<AppFont>(
+              valueListenable: AppLookPref.font,
+              builder: (_, font, __) => _Row(
+                key: const ValueKey('settings-font'),
+                icon: Icons.font_download_rounded,
+                label: 'settings.font'.tr(),
+                trailing: _fontLabel(font),
+                onTap: () => _openFontPicker(context),
+              ),
+            ),
             // «حجم العرض» (المالك ٢٠ نوفمبر: «نكبر بي خط للعالم مجاي تشوف») — الهاتف وحده؛ الحاسبة لها «حجم الواجهة» أعلاه.
             if (!AppPlatform.isDesktop) ...[
               const SizedBox(height: Sp.xs),
@@ -690,6 +715,56 @@ String _displaySizeLabel(DisplaySize s) => switch (s) {
       DisplaySize.large => 'settings.display_size_large'.tr(),
       DisplaySize.xlarge => 'settings.display_size_xlarge'.tr(),
     };
+
+String _styleLabel(AppStyle s) => switch (s) {
+      AppStyle.classic => 'settings.style_classic'.tr(),
+      AppStyle.colorful => 'settings.style_colorful'.tr(),
+      AppStyle.modern => 'settings.style_modern'.tr(),
+    };
+
+String _styleDesc(AppStyle s) => switch (s) {
+      AppStyle.classic => 'settings.style_classic_desc'.tr(),
+      AppStyle.colorful => 'settings.style_colorful_desc'.tr(),
+      AppStyle.modern => 'settings.style_modern_desc'.tr(),
+    };
+
+String _fontLabel(AppFont f) => switch (f) {
+      AppFont.ibmPlex => 'settings.font_ibm_plex'.tr(),
+      AppFont.cairo => 'settings.font_cairo'.tr(),
+      AppFont.tajawal => 'settings.font_tajawal'.tr(),
+      AppFont.almarai => 'settings.font_almarai'.tr(),
+      AppFont.notoKufi => 'settings.font_noto_kufi'.tr(),
+      AppFont.alexandria => 'settings.font_alexandria'.tr(),
+    };
+
+String _fontDesc(AppFont f) => switch (f) {
+      AppFont.ibmPlex => 'settings.font_ibm_plex_desc'.tr(),
+      AppFont.cairo => 'settings.font_cairo_desc'.tr(),
+      AppFont.tajawal => 'settings.font_tajawal_desc'.tr(),
+      AppFont.almarai => 'settings.font_almarai_desc'.tr(),
+      AppFont.notoKufi => 'settings.font_noto_kufi_desc'.tr(),
+      AppFont.alexandria => 'settings.font_alexandria_desc'.tr(),
+    };
+
+void _openStylePicker(BuildContext ctx) {
+  showAppSheet<void>(
+    barrierColor: AppColors.scrim,
+    context: ctx,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (_) => const _StylePickerSheet(),
+  );
+}
+
+void _openFontPicker(BuildContext ctx) {
+  showAppSheet<void>(
+    barrierColor: AppColors.scrim,
+    context: ctx,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (_) => const _FontPickerSheet(),
+  );
+}
 
 void _openDisplaySizePicker(BuildContext ctx) {
   showAppSheet<void>(
@@ -912,6 +987,231 @@ class _DisplaySizePickerSheet extends StatelessWidget {
                   style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5),
                 ),
               ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// رأس ورقة الاختيار — كرأس «حجم العرض» حرفاً: المقبض ثمّ العنوان ثمّ سطر الشرح.
+class _PickerHead extends StatelessWidget {
+  const _PickerHead({required this.title, required this.desc});
+
+  final String title;
+  final String desc;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: Container(
+            width: 42,
+            height: H.grabber,
+            decoration: BoxDecoration(
+              color: AppColors.grabber,
+              borderRadius: BorderRadius.circular(R.pill),
+            ),
+          ),
+        ),
+        const SizedBox(height: Sp.md),
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 17),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          desc,
+          textAlign: TextAlign.center,
+          style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5),
+        ),
+        const SizedBox(height: Sp.lg),
+      ],
+    );
+  }
+}
+
+/// «نمط التصميم»: كلاسيك · ملوّن · عصري. ما لم يكتمل بعد ([AppLookPref.ready]) ظاهرٌ بمكانه باهتاً بكلمة «قريباً» ولا يُختار.
+class _StylePickerSheet extends StatelessWidget {
+  const _StylePickerSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Material(
+      color: AppColors.surfaceSheet,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(R.sheet)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PickerHead(title: 'settings.style'.tr(), desc: 'settings.style_desc'.tr()),
+              ValueListenableBuilder<AppStyle>(
+                valueListenable: AppLookPref.style,
+                builder: (_, current, __) => Column(
+                  children: [
+                    for (final s in AppStyle.values) ...[
+                      if (s != AppStyle.classic) const SizedBox(height: Sp.xs),
+                      Opacity(
+                        opacity: AppLookPref.ready.contains(s) ? 1 : 0.55,
+                        child: _ThemeOptionTile(
+                          key: ValueKey('style-${s.name}'),
+                          icon: switch (s) {
+                            AppStyle.classic => Icons.dashboard_rounded,
+                            AppStyle.colorful => Icons.palette_rounded,
+                            AppStyle.modern => Icons.auto_awesome_rounded,
+                          },
+                          label: _styleLabel(s),
+                          subtitle: AppLookPref.ready.contains(s)
+                              ? _styleDesc(s)
+                              : '${_styleDesc(s)} — ${'settings.style_soon'.tr()}',
+                          selected: current == s,
+                          onTap: () async {
+                            if (!AppLookPref.ready.contains(s)) return;
+                            await AppLookPref.setStyle(s);
+                            if (context.mounted) Navigator.of(context).pop();
+                          },
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «الخطّ»: ستّة خطوط، كلٌّ يُعرض **بخطّه هو** (اسمه وشرحه وعيّنة أرقام) — يرى الوكيل الشكل قبل أن يختار. الاختيار يُطبَّق فوراً على
+/// التطبيق كلّه (والورقة معه).
+class _FontPickerSheet extends StatelessWidget {
+  const _FontPickerSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Material(
+      color: AppColors.surfaceSheet,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(R.sheet)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.lg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PickerHead(title: 'settings.font'.tr(), desc: 'settings.font_desc'.tr()),
+              ValueListenableBuilder<AppFont>(
+                valueListenable: AppLookPref.font,
+                builder: (_, current, __) => Column(
+                  children: [
+                    for (final f in AppFont.values) ...[
+                      if (f != AppFont.ibmPlex) const SizedBox(height: Sp.xs),
+                      _FontOptionTile(
+                        key: ValueKey('font-${f.name}'),
+                        font: f,
+                        selected: current == f,
+                        onTap: () async {
+                          await AppLookPref.setFont(f);
+                          if (context.mounted) Navigator.of(context).pop();
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// صفّ خطٍّ واحد بخطّه: «أب» بمربّعٍ ملوّن، الاسم والشرح، وعيّنة أرقامٍ كما تظهر بالمبالغ. النصوص تلتفّ ولا تُقصّ (320 × 1.2).
+class _FontOptionTile extends StatelessWidget {
+  const _FontOptionTile({super.key, required this.font, required this.selected, required this.onTap});
+
+  final AppFont font;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    TextStyle own(TextStyle s) => s.copyWith(fontFamily: font.family);
+    return Material(
+      color: selected ? AppColors.brandSoftBg : AppColors.surfaceInput,
+      borderRadius: BorderRadius.circular(R.md),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
+          decoration: BoxDecoration(
+            border: Border.all(color: selected ? AppColors.brand : Colors.transparent, width: 1.4),
+            borderRadius: BorderRadius.circular(R.md),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: (selected ? AppColors.brand : AppColors.textMid).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(R.sm),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'أب',
+                  style: own(AppType.label(color: selected ? AppColors.brand : AppColors.textMid))
+                      .copyWith(fontSize: 16, fontWeight: FontWeight.w700, height: 1.2),
+                ),
+              ),
+              const SizedBox(width: Sp.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _fontLabel(font),
+                      style: own(AppType.label(color: AppColors.textHi)).copyWith(fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _fontDesc(font),
+                      style: own(AppType.muted(color: AppColors.textMid)).copyWith(fontSize: 11.5),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'settings.font_sample'.tr(),
+                      style: own(AppType.label(color: AppColors.textHi)).copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Sp.sm),
+              Icon(
+                selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                color: selected ? AppColors.brand : AppColors.textLow,
+                size: 22,
+              ),
             ],
           ),
         ),

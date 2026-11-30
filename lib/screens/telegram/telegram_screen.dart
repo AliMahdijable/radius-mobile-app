@@ -81,20 +81,20 @@ class _TelegramScreenState extends State<TelegramScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('فصل البوت',
+        title: Text('فصل البوت',
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
-        content: const Text(
+        content: Text(
             'سيتوقّف كل إرسال تلغرام. المشتركون المربوطون يبقون في قاعدة البيانات — يمكن إعادة الربط لاحقاً بنفس رمز البوت.',
             style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('فصل',
+            child: Text('فصل',
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -115,7 +115,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
   void _snack(String msg, {bool error = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg, style: const TextStyle(fontFamily: AppType.family)),
+      content: Text(msg, style: TextStyle(fontFamily: AppType.family)),
       backgroundColor: error ? AppColors.error : AppColors.brand,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.sm)),
@@ -133,7 +133,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
           backgroundColor: AppColors.surface,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Text(
+          title: Text(
             'تلغرام',
             style: TextStyle(
               fontFamily: AppType.family,
@@ -472,7 +472,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
         child: OutlinedButton.icon(
           onPressed: _disconnect,
           icon: Icon(LucideIcons.powerOff, size: 16, color: AppColors.error),
-          label: const Text(
+          label: Text(
             'فصل البوت',
             style: TextStyle(
               fontFamily: AppType.family,
@@ -756,7 +756,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
       HapticFeedback.mediumImpact();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('تمّ الربط بـ@${res.botUsername ?? "?"}',
-            style: const TextStyle(fontFamily: AppType.family)),
+            style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
         shape:
@@ -807,11 +807,11 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
                   child: TextField(
                     controller: _ctrl,
                     obscureText: false,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppType.family,
                       fontSize: 12.5, height: 1.4,
                       fontWeight: FontWeight.w600,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                     decoration: InputDecoration(
                       border: InputBorder.none,
@@ -854,7 +854,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
                       child: CircularProgressIndicator(
                           strokeWidth: 1.5, color: AppColors.onBrand))
                   : const Icon(LucideIcons.link, size: 16),
-              label: const Text('ربط البوت',
+              label: Text('ربط البوت',
                   style: TextStyle(
                     fontFamily: AppType.family,
                     fontSize: 13, height: 1.35,

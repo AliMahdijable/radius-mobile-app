@@ -175,21 +175,21 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('تأكيد الإرسال',
+        title: Text('تأكيد الإرسال',
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
         content: Text(
             'سيتمّ إرسال الرسالة لـ${_preview!.eligible} مشترك مربوط. متأكّد؟',
-            style: const TextStyle(fontFamily: AppType.family, height: 1.5)),
+            style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style:
                 FilledButton.styleFrom(backgroundColor: AppColors.brandAccent),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('أرسل',
+            child: Text('أرسل',
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -211,7 +211,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
 
   void _snack(String msg, {bool error = false}) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg, style: const TextStyle(fontFamily: AppType.family)),
+      content: Text(msg, style: TextStyle(fontFamily: AppType.family)),
       backgroundColor: error ? AppColors.error : AppColors.brand,
       behavior: SnackBarBehavior.floating,
     ));
@@ -334,7 +334,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                             height: 14,
                             child: CircularProgressIndicator(strokeWidth: 1.5))
                         : const Icon(LucideIcons.search, size: 16),
-                    label: const Text('فحص مسبق',
+                    label: Text('فحص مسبق',
                         style: TextStyle(
                           fontFamily: AppType.family,
                           fontSize: 13, height: 1.35,
@@ -371,7 +371,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                                 strokeWidth: 1.5, color: AppColors.onBrand))
                         : const Icon(LucideIcons.send, size: 16),
                     label: Text(_filterOn && (_dfPreview?.count ?? 0) > 0 ? 'إرسال إلى ${_dfPreview!.count}' : 'إرسال',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppType.family,
                           fontSize: 13, height: 1.35,
                           fontWeight: FontWeight.w700,

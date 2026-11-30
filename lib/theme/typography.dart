@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_look.dart';
 import 'colors.dart';
 
 /// سلّم الخطّ — IBM Plex Sans Arabic، بقياسات مخطّط إعادة التصميم.
@@ -37,7 +38,14 @@ class AppType {
   /// ⚠️ IBM Plex Sans Arabic **أضيق من Cairo**. القياسات في هذا
   /// الملفّ عُوير معظمها على عرض Cairo، والاتجاه آمن (نصّ أضيق لا
   /// يُفيض صفّاً كان يتّسع له) لكنّ التوسيط قد يبدو مختلفاً قليلاً.
-  static const family = 'IBMPlexSansArabic';
+  ///
+  /// ٣٠ نوفمبر (تصميم V4): **يختاره الوكيل** من «الخطّ» بالإعدادات ([AppLookPref.font]) — ستّة خطوط مضمّنة، والافتراضي IBM Plex
+  /// ([defaultFamily]) فلا يتغيّر شيءٌ لمن لا يختار. لم يعد ثابتاً (const): كلّ نمطٍ أدناه دالّة تُحسب عند كلّ نداء، و[AppLookScope]
+  /// يعيد بناء الشجرة كلّها حين يتبدّل.
+  static String get family => AppLookPref.font.value.family;
+
+  /// خطّ التطبيق الأصليّ — للوصل المطبوع وما يجب أن يبقى عليه مهما اختار الوكيل.
+  static const defaultFamily = 'IBMPlexSansArabic';
 
   static TextStyle _s({
     required double size,

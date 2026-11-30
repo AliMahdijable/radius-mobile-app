@@ -253,7 +253,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
                   child: FilledButton.icon(
                     onPressed: () => Navigator.of(context).pop(_center),
                     icon: const Icon(LucideIcons.check, size: 16),
-                    label: const Text(
+                    label: Text(
                       'تأكيد الموقع',
                       style: TextStyle(
                         fontFamily: AppType.family,
