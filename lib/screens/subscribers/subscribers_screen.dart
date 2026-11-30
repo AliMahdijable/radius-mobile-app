@@ -79,6 +79,7 @@ import '../whatsapp/connection_alerts_screen.dart';
 import '../../services/agent_net_presence.dart';
 import 'subscribers_check_screen.dart';
 import 'subscriber_order.dart';
+import 'subscriber_sort_prefs.dart';
 import '../../services/merged_text.dart';
 import '../../services/employee_visibility.dart';
 
@@ -414,7 +415,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     _scrollCtrl.addListener(_onScroll);
     WidgetsBinding.instance.addObserver(this);
     _filter = widget.filterCmd?.value ?? SubscriberFilter.all;
-    _applyDefaultSortFor(_filter);
+    _applySortFor(_filter);
     widget.filterCmd?.addListener(_onFilterCmd);
     // Re-fetch whenever any operation anywhere in the app mutates a
     // subscriber (activate / extend / disconnect / toggle / delete /
@@ -768,14 +769,16 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     setState(() {
       _clearSearchForSectionChange();
       _filter = next;
-      _applyDefaultSortFor(next);
+      _applySortFor(next);
       _visibleCount = _kPageStep;
     });
     if (_big) _bigReload();
   }
 
-  void _applyDefaultSortFor(SubscriberFilter f) {
-    final d = _defaultSortByFilter[f];
+  /// ترتيب التبويب: آخر ما اختاره الوكيل له بهذا الجهاز (SubscriberSortPrefs — ٣٠ نوفمبر: «يرجع على آخر ترتيب هو مرتبه»)،
+  /// وإلّا افتراضه.
+  void _applySortFor(SubscriberFilter f) {
+    final d = SubscriberSortPrefs.of(f) ?? _defaultSortByFilter[f];
     if (d == null) return;
     _sortField = d.$1;
     _sortDir = d.$2;
@@ -1819,6 +1822,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         _sortDir = r.direction;
         _visibleCount = _kPageStep;
       });
+      unawaited(SubscriberSortPrefs.save(_filter, r.field, r.direction));
       if (_big) _bigReload();
     }
   }
@@ -1836,6 +1840,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       }
       _visibleCount = _kPageStep;
     });
+    unawaited(SubscriberSortPrefs.save(_filter, _sortField, _sortDir));
     if (_big) _bigReload();
   }
 
@@ -2723,7 +2728,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     setState(() {
       _clearSearchForSectionChange();
       _filter = f;
-      _applyDefaultSortFor(f);
+      _applySortFor(f);
       _visibleCount = _kPageStep;
     });
     if (_big) _bigReload();

@@ -30,6 +30,7 @@ import 'services/inbox_service.dart';
 import 'services/locale_service.dart';
 import 'services/manual_wa_prefs.dart';
 import 'services/subscriber_usage_store.dart';
+import 'screens/subscribers/subscriber_sort_prefs.dart';
 import 'services/notification_service.dart';
 import 'services/active_company.dart';
 import 'services/app_version.dart';
@@ -116,6 +117,8 @@ void main() async {
     // قبل الشاشات حتى الـchip يعرض الوضع الصحيح من اللحظة الأولى.
     ManualWaPrefs.init(),
     UsagePrefs.init(),
+    // «يرجع على آخر ترتيب» (٣٠ نوفمبر): ترتيب كلّ تبويبٍ من تبويبات المشتركين كما تركه الوكيل — قبل أوّل إطار فلا يقفز الترتيب.
+    SubscriberSortPrefs.init(),
     // ويندوز: جلسة حساب Pro المحفوظة (بلا شبكة) قبل أن تقرّر شاشة البداية.
     if (AppPlatform.isDesktop) DesktopAccountAuth.restore(),
     // Firebase — options baked في firebase_options.dart. Wrapped catchError
