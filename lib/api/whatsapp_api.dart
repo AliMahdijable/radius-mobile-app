@@ -450,6 +450,36 @@ class WhatsSendResult {
   }
 }
 
+/// «الرقمين معاً» بالإرسال التلقائيّ (المالك ٣٠ نوفمبر: «معلم عليهم اثنيناتهم او هو يختار واحد»): رسالةٌ لكلّ رقمٍ مختار بلا سلسلة
+/// الخادم (`contactsChain:false`) — وإلّا رقمه الذي ليس على واتساب يحوّلها هو للثاني فتصله مرّتين. رقمٌ واحد ⇒ [send] كما كان (بسلسلته:
+/// الثاني ثمّ تلغرامه ثمّ تطبيقه). النتيجة واحدة: نجح واحدٌ على الأقلّ ⇒ ok، والنصّ يقول لمن وصلت ولمن تعذّرت.
+Future<WhatsSendResult> sendToEachTarget(
+  List<String> phones,
+  Future<WhatsSendResult> Function(String to, bool? contactsChain) send, {
+  List<String> labels = const [],
+}) async {
+  if (phones.length < 2) return send(phones.isEmpty ? '' : phones.first, null);
+  final results = <WhatsSendResult>[];
+  for (final p in phones) {
+    results.add(await send(p, false));
+  }
+  String label(int i) => i < labels.length && labels[i].isNotEmpty ? labels[i] : 'الرقم ${i + 1}';
+  final ok = [for (var i = 0; i < results.length; i++) if (results[i].ok) i];
+  final bad = [for (var i = 0; i < results.length; i++) if (!results[i].ok) i];
+  if (bad.isEmpty) {
+    return WhatsSendResult(ok: true, channel: results.first.channel, message: 'أُرسلت للرقمين');
+  }
+  final why = results[bad.first].message ?? 'تعذّر الإرسال';
+  if (ok.isEmpty) {
+    return WhatsSendResult(ok: false, reason: results[bad.first].reason, message: why);
+  }
+  return WhatsSendResult(
+    ok: true,
+    channel: results[ok.first].channel,
+    message: 'أُرسلت لـ${label(ok.first)} — وتعذّرت لـ${label(bad.first)}: $why',
+  );
+}
+
 /// Mirrors v1's _sendWhatsAppFromTemplate flow in
 /// mobile-app/lib/screens/subscribers/subscriber_details_screen.dart:
 ///   1. Load the admin's templates (cached for the session).
@@ -1256,7 +1286,10 @@ class WhatsAppApi {
     required BuildContext context,
     required Subscriber sub,
     required String templateType,
+    // نوع الرسالة بالسجلّ والمستثنين حين يختلف عن نوع القالب: «إشعار التمديد» قالبه 'renewal' ورسالته extension_notice (كالخادم)
+    String? intent,
   }) async {
+    final sendIntent = intent ?? templateType;
     final phone = sub.displayPhone;
     // قناة «التطبيق» (١٩ نوفمبر — المالك: «إذا نقر إرسال رسالة مباشرة من داخل الكارت… ما عنده لا واتساب ولا تلي، فالخيار الأخير يروح
     // للتطبيق»): مشتركٌ بلا رقم يُكمَل له القالب ويُرسل للخادم بلا رقم — الخادم يوصله لتطبيقه إن كان عنده، وإلّا يقول السبب.
@@ -1309,7 +1342,8 @@ class WhatsAppApi {
         () async => PortalSettingsApi.fillAgentCode(_renderTemplate(active.first.messageContent, sub, await packageNamesFor(sub))));
     // {password}: المعاينة واليدويّ بالكلمة نفسها (تُقرأ بصلاحيّة المدير — اليدويّ لا يمرّ بالخادم)؛ والتلقائيّ يُرسل المتغيّر
     // كما هو فيقرؤها الخادم لحظة الإرسال ولا تُخزَّن في سجلّ الرسائل ([base] أدناه).
-    final rendered = await fillPassword(base, sub);
+    final pw = await passwordOf(base, sub);
+    final rendered = applyPassword(base, pw);
 
     if (!context.mounted) {
       return const WhatsSendResult(
@@ -1343,7 +1377,7 @@ class WhatsAppApi {
         ),
       );
       if (go != true) return const WhatsSendResult(ok: false, reason: 'cancelled');
-      return MergedOps.write(sub, () => sendMessage(to: '', message: base, intent: templateType, sas4Idx: sub.idx));
+      return MergedOps.write(sub, () => sendMessage(to: '', message: base, intent: sendIntent, sas4Idx: sub.idx));
     }
     // بلا رقمٍ بالشركة وله «واتسابٌ ثانٍ» ⇒ الثاني وحده (يدويّاً من واتسابك أيضاً)؛ ولهما معاً ⇒ يختار الوكيل قبل الإرسال
     final choice = await showManualWaPreviewSheet(
@@ -1356,22 +1390,25 @@ class WhatsAppApi {
     if (choice == null || !choice.confirmed) {
       return const WhatsSendResult(ok: false, reason: 'cancelled');
     }
-    final to = choice.phone ?? targets.first.phone;
+    // المختارون (رقمه و/أو الثاني — «الاثنين معاً» من البداية) بترتيب الورقة
+    final phones = choice.sendTo(targets.first.phone);
+    final labels = WaTargets.labelsOf(targets, phones);
 
     if (choice.manualMode) {
-      final ok = await openManualWa(
-        phone: to,
-        message: rendered,
-        // السياق قد يكون مات أثناء انتظار اختيار المستخدم أعلاه.
-        // `openManualWa` تقبل null وتتخطّى الـsnack عندها.
-        context: context.mounted ? context : null,
-      );
+      // النصّ كما عدّله الوكيل (المالك ٣٠ نوفمبر: «بوضع اليدوي اعطي الوكيل امكانيه يعدل بالرساله كتابه») — وإلّا كما عاينه
+      final text = choice.message ?? rendered;
+      final ok = context.mounted
+          ? await openManualWaEach(context: context, phones: phones, message: text, labels: labels)
+          // السياق قد يكون مات أثناء انتظار اختيار المستخدم أعلاه ⇒ الأوّل وحده بلا رسائل.
+          : await openManualWa(phone: phones.first, message: text);
       // قناة «التطبيق» (١٩ نوفمبر — المالك: «تذكير الدين الزر من كارت المشترك… يرسل للتطبيق ايضا»): الوكيل يرسل من واتسابه،
-      // ونسخةٌ لتطبيق المشترك من الخادم إن كان عنده (القالب نفسه بلا كلمة سرّ — [base]). بلا انتظار ولا رسالة: مشتركٌ بلا تطبيق
-      // يردّ الخادم «بلا قناة» فيُهمَل. بلا «الرقم الثاني» (contactsChain:false): الرسالة خرجت للرقم المختار، فلا تتكرّر له من الخادم.
+      // ونسخةٌ لتطبيق المشترك من الخادم إن كان عنده (القالب نفسه بلا كلمة سرّ — [base]؛ والمعدَّل بنصّه بلا سطر كلمة السرّ). بلا
+      // انتظار ولا رسالة: مشتركٌ بلا تطبيق يردّ الخادم «بلا قناة» فيُهمَل. بلا «الرقم الثاني» (contactsChain:false): الرسالة خرجت
+      // للرقم المختار، فلا تتكرّر له من الخادم.
       if (ok && (sub.idx ?? '').isNotEmpty) {
+        final copy = choice.message == null ? base : withoutPassword(choice.message!, pw);
         unawaited(MergedOps.write(
-                sub, () => sendMessage(to: '', message: base, intent: templateType, sas4Idx: sub.idx, contactsChain: false))
+                sub, () => sendMessage(to: '', message: copy, intent: sendIntent, sas4Idx: sub.idx, contactsChain: false))
             .then((_) {}, onError: (_) {}));
       }
       return WhatsSendResult(
@@ -1383,14 +1420,20 @@ class WhatsAppApi {
             : 'تعذّر فتح واتساب',
       );
     }
-    return MergedOps.write(
-      sub,
-      () => sendMessage(
-        to: to,
-        message: base,
-        intent: templateType,
-        sas4Idx: sub.idx,
+    // رقمان ⇒ لكلٍّ بلا سلسلة الخادم ([sendToEachTarget])؛ رقمٌ واحد كما كان
+    return sendToEachTarget(
+      phones,
+      (to, chain) => MergedOps.write(
+        sub,
+        () => sendMessage(
+          to: to,
+          message: base,
+          intent: sendIntent,
+          sas4Idx: sub.idx,
+          contactsChain: chain,
+        ),
       ),
+      labels: labels,
     );
   }
 
@@ -1400,14 +1443,25 @@ class WhatsAppApi {
 
   /// يملأ `{password}` في نصٍّ يخرج من واتساب المدير (اليدويّ) أو يُعرض له معاينةً: كلمة سرّ هذا المشترك بصلاحيّة المدير
   /// نفسه — من شركة صفّه في «كل الشركات». تعذّرت (لا صلاحيّة، الشركة تمنعها) ⇒ يُحذف سطرها كما يفعل الخادم. نصٌّ بلاها لا يُمسّ.
-  static Future<String> fillPassword(String text, Subscriber sub) async {
-    if (!text.contains(kPasswordVariable)) return text;
-    String? pw;
+  static Future<String> fillPassword(String text, Subscriber sub) async => applyPassword(text, await passwordOf(text, sub));
+
+  /// كلمة سرّ [sub] لنصٍّ يحمل `{password}` — بصلاحيّة المدير ومن شركة صفّه ([fillPassword]). null: النصّ بلاها، أو تعذّرت.
+  static Future<String?> passwordOf(String text, Subscriber sub) async {
+    if (!text.contains(kPasswordVariable)) return null;
     final idx = sub.idx;
-    if (idx != null && idx.isNotEmpty) {
-      pw = await CompanyRoute.pin(sub.companyKey, () => SubscribersApi.fetchPassword(idx));
+    if (idx == null || idx.isEmpty) return null;
+    return CompanyRoute.pin(sub.companyKey, () => SubscribersApi.fetchPassword(idx));
+  }
+
+  /// نسخة تطبيق المشترك من نصٍّ عدّله الوكيل: بلا أيّ سطرٍ يحمل كلمة سرّه [password] (ولا «{password}» حرفيّاً) — نسخة الخادم لا
+  /// تحمل الكلمة (لا تُخزَّن)، كالقالب نفسه بلا كلمة. دالّةٌ نقيّة.
+  static String withoutPassword(String text, String? password) {
+    final pw = password?.trim() ?? '';
+    var out = text;
+    if (pw.isNotEmpty && out.contains(pw)) {
+      out = out.split('\n').where((l) => !l.contains(pw)).join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
     }
-    return applyPassword(text, pw);
+    return applyPassword(out, null);
   }
 
   /// كلمةٌ معلومة ⇒ تدخل مكان `{password}`؛ وإلّا يُحذف كلّ سطرٍ يحملها (قاعدة الخادم نفسها — لا «{password}» حرفيّاً
@@ -1476,12 +1530,15 @@ class WhatsAppApi {
           ? formatIQD(sub.discount!.round())
           : '0',
       '{discounted_price}': priceStr,
-      '{paid_amount}': '0',
+      '{has_debt}': debt > 0 ? 'نعم' : 'لا',
+      // كالخادم (_v2NotifySubscriberWA): الرصيد أو الدين بلا إشارة
+      '{balance}': formatIQD(sub.balanceAmount.abs().round()),
       '{username}': sub.username,
     };
     // قوالب كتبت {subscriber_name} بمعنى اليوزر («اسم المستخدم: {subscriber_name}») ⇒ يبقى يوزراً هناك (كالخادم).
     var out = body.replaceAllMapped(_usernameLabelSubName, (m) => '${m[1]}{username}');
     if (!priceKnown) out = dropPriceLines(out);
+    out = dropOpLines(out);
     vars.forEach((k, v) => out = out.replaceAll(k, v));
     return out;
   }
@@ -1493,6 +1550,18 @@ class WhatsAppApi {
     const keys = ['{package_price}', '{discounted_price}'];
     if (!keys.any(text.contains)) return text;
     final kept = text.split('\n').where((l) => !keys.any(l.contains)).join('\n');
+    final out = kept.replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    return out.trim().isEmpty ? text : out;
+  }
+
+  /// متغيّراتٌ تخصّ العمليّة نفسها — لا تُعرف حين يُرسل الوكيل الرسالة من الكارت بعدها (رسالة التفعيل أو التمديد من «إرسال رسالة واتساب»).
+  static const _opOnlyVariables = ['{paid_amount}', '{payment_date}', '{activation_date}', '{amount}'];
+
+  /// سطرٌ يحمل متغيّراً يخصّ العمليّة (المبلغ المدفوع، تاريخ التسديد أو التفعيل، مبلغ الحركة) يُحذف كلّه (المالك ٣٠ نوفمبر بالمقترح:
+  /// «ينحذف السطر بدل ما يطلع صفر») — قاعدة [dropPriceLines] نفسها: الأسطر الفارغة تُطوى، ولو لم يبقَ غيره يبقى النصّ. دالّةٌ نقيّة.
+  static String dropOpLines(String text) {
+    if (!_opOnlyVariables.any(text.contains)) return text;
+    final kept = text.split('\n').where((l) => !_opOnlyVariables.any(l.contains)).join('\n');
     final out = kept.replaceAll(RegExp(r'\n{3,}'), '\n\n');
     return out.trim().isEmpty ? text : out;
   }
@@ -1526,6 +1595,7 @@ class WhatsAppApi {
       case 'activation_notice':
         return 'إشعار التفعيل';
       case 'extension_notice':
+      case 'renewal':
         return 'إشعار التمديد';
       case 'service_end':
         return 'انتهاء الخدمة';

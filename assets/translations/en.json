@@ -659,6 +659,7 @@
     "op_gen_link": "Generate link",
     "op_qr_login": "QR login",
     "op_send_info": "Send info",
+    "op_send_wa_message": "Send WhatsApp message",
     "op_busy": "Working…",
     "op_deleting": "Deleting…",
     "op_whatsapp": "WhatsApp",

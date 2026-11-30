@@ -70,14 +70,15 @@ class _FakeLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin 
   }
 }
 
-/// الصفّ المختار بالورقة (دائرته المملوءة).
-int _selected(WidgetTester t) => [0, 1].firstWhere(
-      (i) => find
-          .descendant(of: find.byKey(ValueKey('wa-target-$i')), matching: find.byIcon(LucideIcons.circleDot))
-          .evaluate()
-          .isNotEmpty,
-      orElse: () => -1,
-    );
+/// الصفوف المعلَّمة بالورقة (مربّعها المعلَّم) — «الاثنين معاً» أو واحد.
+List<int> _checked(WidgetTester t) => [
+      for (final i in [0, 1])
+        if (find
+            .descendant(of: find.byKey(ValueKey('wa-target-$i')), matching: find.byIcon(LucideIcons.squareCheck))
+            .evaluate()
+            .isNotEmpty)
+          i,
+    ];
 
 /// نصّ «إلى:» بلا محارف العزل.
 String _toLine(WidgetTester t) => t.widget<Text>(find.byKey(const ValueKey('wa-preview-to'))).data!.replaceAll(_isolates, '');
@@ -207,16 +208,16 @@ void main() {
     });
   });
 
-  group('ورقة المعاينة — «أرسل إلى»', () {
+  group('ورقة المعاينة — «أرسل إلى» (الاثنين معاً أو واحد)', () {
     Future<void> show(WidgetTester t, void Function(ManualWaChoice?) done,
-        {required String phone, List<WaTarget> targets = const []}) async {
+        {required String phone, List<WaTarget> targets = const [], String message = 'مرحباً علي حسن، عليك دين'}) async {
       await pumpSim(t, _v,
           home: (_) => simLauncher((ctx) async => done(await showManualWaPreviewSheet(ctx,
-              title: 'تذكير بالدين', phone: phone, messagePreview: 'مرحباً علي حسن، عليك دين', targets: targets))));
+              title: 'تذكير بالدين', phone: phone, messagePreview: message, targets: targets))));
       await simOpen(t);
     }
 
-    testWidgets('رقمان: «أرسل إلى» بدل «إلى:»، يبدأ على رقم المستدعي، والمختار يعود', (t) async {
+    testWidgets('رقمان: «أرسل إلى» بعلامتين — الاثنان معلَّمان من البداية ويعودان بالترتيب', (t) async {
       ManualWaChoice? out;
       await show(t, (c) => out = c, phone: _first, targets: const [WaTarget(_first), WaTarget(_second, second: true)]);
       expect(find.text('أرسل إلى'), findsOneWidget);
@@ -225,25 +226,40 @@ void main() {
       expect(find.text('الرقم الثاني'), findsOneWidget);
       expect(find.text(_first), findsOneWidget);
       expect(find.text(_second), findsOneWidget);
-      expect(_selected(t), 0);
-      await t.tap(find.byKey(const ValueKey('wa-target-1')));
-      await t.pumpAndSettle();
-      expect(_selected(t), 1);
+      expect(_checked(t), [0, 1]);
+      expect(find.byKey(const ValueKey('wa-both-note')), findsOneWidget);
       await t.tap(find.text('إرسال تلقائي'));
       await t.pumpAndSettle();
-      expect([out?.confirmed, out?.manualMode, out?.phone], [true, false, _second]);
+      expect([out?.confirmed, out?.manualMode, out?.phone, out?.phones], [true, false, _first, [_first, _second]]);
+      expect(out?.message, isNull, reason: 'التلقائيّ بالنصّ كما هو');
       await simDrain(t);
     });
 
-    testWidgets('يبدأ على ما اختاره الخادم (الثاني) والرقم بصيغته المحلّيّة', (t) async {
+    testWidgets('يُشال أيٌّ منهما، والأخير لا يُشال (واحدٌ على الأقلّ)', (t) async {
+      ManualWaChoice? out;
+      await show(t, (c) => out = c, phone: _first, targets: const [WaTarget(_first), WaTarget(_second, second: true)]);
+      await t.tap(find.byKey(const ValueKey('wa-target-0')));
+      await t.pumpAndSettle();
+      expect(_checked(t), [1]);
+      expect(find.byKey(const ValueKey('wa-both-note')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('wa-target-1')));
+      await t.pumpAndSettle();
+      expect(_checked(t), [1], reason: 'الأخير يبقى');
+      await t.tap(find.text('إرسال تلقائي'));
+      await t.pumpAndSettle();
+      expect([out?.phone, out?.phones], [_second, [_second]]);
+      await simDrain(t);
+    });
+
+    testWidgets('بدأ المستدعي على «الرقم الثاني» (الخادم اختاره) ⇒ هو وحده معلَّم، والرقم بصيغته المحلّيّة', (t) async {
       ManualWaChoice? out;
       await show(t, (c) => out = c,
           phone: '9647801234567', targets: const [WaTarget(_first), WaTarget('9647801234567', second: true)]);
-      expect(_selected(t), 1);
+      expect(_checked(t), [1]);
       expect(find.text(_second), findsOneWidget, reason: '9647… يُعرض 07…');
       await t.tap(find.text('إرسال تلقائي'));
       await t.pumpAndSettle();
-      expect(out?.phone, '9647801234567', reason: 'يُرسل كما اختاره الخادم');
+      expect(out?.phones, ['9647801234567'], reason: 'يُرسل كما اختاره الخادم');
       await simDrain(t);
     });
 
@@ -254,7 +270,7 @@ void main() {
       expect(_toLine(t), 'إلى الرقم الثاني: $_second');
       await t.tap(find.text('إرسال تلقائي'));
       await t.pumpAndSettle();
-      expect(out?.phone, _second);
+      expect([out?.phone, out?.phones], [_second, [_second]]);
       await simDrain(t);
     });
 
@@ -265,11 +281,12 @@ void main() {
       expect(_toLine(t), 'إلى: $_first');
       await t.tap(find.text('إرسال تلقائي'));
       await t.pumpAndSettle();
-      expect([out?.confirmed, out?.phone], [true, null]);
+      expect([out?.confirmed, out?.phone, out?.phones], [true, null, isEmpty]);
+      expect(out!.sendTo('9647701234567'), ['9647701234567']);
       await simDrain(t);
     });
 
-    testWidgets('لافتة الحظر لكلّ رقم: الأوّل ليس على واتساب ⇒ اللافتة، الثاني ⇒ تزول، والرجوع بلا سؤالٍ ثانٍ', (t) async {
+    testWidgets('لافتة الحظر لأخطر المعلَّمين ومن هو: الأوّل ليس على واتساب ⇒ «الرقم الأوّل: …»، شيله ⇒ تزول، وأعده ⇒ بلا سؤالٍ ثالث', (t) async {
       server.on('POST', _risk, (o) {
         final p = ((o.data as Map)['phones'] as List).single.toString();
         final dead = waPhone(p) == '9647701234567';
@@ -281,16 +298,63 @@ void main() {
         });
       });
       await show(t, (_) {}, phone: _first, targets: const [WaTarget(_first), WaTarget(_second, second: true)]);
-      expect(find.text(_danger), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('wa-target-1')));
       await t.pumpAndSettle();
-      expect(find.text(_danger), findsNothing, reason: 'الثاني يستقبل');
+      expect(find.text(_danger), findsOneWidget);
+      expect(find.textContaining('الرقم الأوّل: هذا الرقم لا يستقبل رسائلك'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('wa-target-0')));
+      await t.pumpAndSettle();
+      expect(find.text(_danger), findsNothing, reason: 'الثاني وحده يستقبل');
       await t.tap(find.byKey(const ValueKey('wa-target-0')));
       await t.pumpAndSettle();
       expect(find.text(_danger), findsOneWidget);
-      expect(server.calls('POST', _risk), hasLength(2), reason: 'الرجوع للأوّل من الذاكرة');
+      expect(server.calls('POST', _risk), hasLength(2), reason: 'سؤالٌ لكلّ رقمٍ مرّةً واحدة');
       await t.tap(find.byIcon(LucideIcons.x));
       await t.pumpAndSettle();
+      await simDrain(t);
+    });
+
+    testWidgets('اليدويّ: النصّ حقلٌ يُعدَّل، و«النصّ الأصليّ» يعيده، والمعدَّل يعود؛ والتلقائيّ يرسل الأصل ويقولها', (t) async {
+      ManualWaChoice? out;
+      await show(t, (c) => out = c, phone: _first, targets: const [WaTarget(_first)]);
+      expect(find.byKey(const ValueKey('wa-preview-edit')), findsNothing, reason: 'التلقائيّ: معاينةٌ لا حقل');
+      await t.tap(find.text('وضع تلقائي'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('wa-preview-edit')), findsOneWidget);
+      expect(find.byKey(const ValueKey('wa-edit-reset')), findsNothing);
+      await t.enterText(find.byKey(const ValueKey('wa-preview-edit')), 'مرحباً علي، باقي عليك ٥٠٠٠ — سدّدها اليوم');
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('wa-edit-reset')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('wa-edit-reset')));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(find.byKey(const ValueKey('wa-preview-edit'))).controller!.text, 'مرحباً علي حسن، عليك دين');
+      await t.enterText(find.byKey(const ValueKey('wa-preview-edit')), 'نصٌّ كتبه الوكيل');
+      await t.pumpAndSettle();
+      // بدّل للتلقائيّ: المعاينة بالأصل وسطرٌ يقول إنّ التعديل لليدويّ وحده
+      await t.tap(find.text('وضع يدوي'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('wa-preview-edit')), findsNothing);
+      expect(find.byKey(const ValueKey('wa-edit-auto-note')), findsOneWidget);
+      await t.tap(find.text('وضع تلقائي'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('افتح واتسابي'));
+      await t.pumpAndSettle();
+      expect([out?.manualMode, out?.message], [true, 'نصٌّ كتبه الوكيل']);
+      await simDrain(t);
+    });
+
+    testWidgets('اليدويّ بنصٍّ فارغ ⇒ الزرّ معطَّل؛ وبلا تعديل ⇒ message فارغة (النصّ كما عاينه)', (t) async {
+      ManualWaPrefs.enabled.value = true;
+      ManualWaChoice? out;
+      await show(t, (c) => out = c, phone: _first, targets: const [WaTarget(_first)]);
+      await t.enterText(find.byKey(const ValueKey('wa-preview-edit')), '   ');
+      await t.pumpAndSettle();
+      final btn = t.widget<ButtonStyleButton>(find.ancestor(of: find.text('افتح واتسابي'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)));
+      expect(btn.onPressed, isNull);
+      await t.tap(find.byKey(const ValueKey('wa-edit-reset')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('افتح واتسابي'));
+      await t.pumpAndSettle();
+      expect([out?.manualMode, out?.message], [true, null]);
       await simDrain(t);
     });
   });
@@ -341,9 +405,9 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('برقمين: «الرقم الثاني» ⇒ الخادم يرسل إليه', (t) async {
+    testWidgets('برقمين، شيل الأوّل ⇒ الخادم يرسل للثاني وحده (بسلسلته كما كان)', (t) async {
       contacts(_second);
-      final r = await card(t, _sub(), pick: 1);
+      final r = await card(t, _sub(), pick: 0);
       expect(r?.ok, isTrue);
       final b = server.bodies('POST', _send).single;
       expect([b['to'], b['sas4Idx'], b['intent']], [_second, '900004', 'debt_reminder']);
@@ -351,10 +415,33 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('برقمين بلا اختيار: رقمه كما كان', (t) async {
+    testWidgets('برقمين، شيل الثاني ⇒ رقمه وحده كما كان', (t) async {
       contacts(_second);
-      await card(t, _sub());
-      expect(server.bodies('POST', _send).single['to'], _first);
+      await card(t, _sub(), pick: 1);
+      final b = server.bodies('POST', _send).single;
+      expect([b['to'], b.containsKey('contactsChain')], [_first, false]);
+      await simDrain(t);
+    });
+
+    testWidgets('برقمين بلا تغيير: الاثنان معاً — رسالةٌ لكلٍّ بلا سلسلة الخادم (لا تصل الثاني مرّتين)', (t) async {
+      contacts(_second);
+      final r = await card(t, _sub());
+      expect([r?.ok, r?.message], [true, 'أُرسلت للرقمين']);
+      final bodies = server.bodies('POST', _send);
+      expect([for (final b in bodies) b['to']], [_first, _second]);
+      expect([for (final b in bodies) b['contactsChain']], [false, false]);
+      expect([for (final b in bodies) b['message']], everyElement(contains('عليك دين')));
+      await simDrain(t);
+    });
+
+    testWidgets('برقمين: الأوّل وصل والثاني تعذّر ⇒ نجاحٌ يقول لمن تعذّرت', (t) async {
+      contacts(_second);
+      server.on('POST', _send, (o) => (o.data as Map)['to'] == _second
+          ? const SimReply(200, {'success': false, 'message': 'الرقم ليس على واتساب'})
+          : const SimReply(200, {'success': true, 'channel': 'whatsapp'}));
+      final r = await card(t, _sub());
+      expect(r?.ok, isTrue);
+      expect(r?.message, 'أُرسلت لـالرقم الأوّل — وتعذّرت لـالرقم الثاني: الرقم ليس على واتساب');
       await simDrain(t);
     });
 
@@ -388,7 +475,7 @@ void main() {
       addTearDown(() => UrlLauncherPlatform.instance = saved);
       ManualWaPrefs.enabled.value = true;
       contacts(_second);
-      final r = await card(t, _sub(), pick: 1, button: 'افتح واتسابي');
+      final r = await card(t, _sub(), pick: 0, button: 'افتح واتسابي');
       expect(r?.ok, isTrue);
       expect(Uri.parse(fake.launched.single).queryParameters['phone'], '9647801234567');
       final b = server.bodies('POST', _send).single;
@@ -425,12 +512,14 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('واختيار رقمه بدله ⇒ إليه بالنصّ نفسه', (t) async {
+    testWidgets('وعلّم رقمه معه ⇒ للاثنين بالنصّ نفسه، لكلٍّ بلا سلسلة الخادم', (t) async {
       contacts(_second);
       server.reply('POST', _send, 200, {'success': true, 'channel': 'whatsapp'});
       expect(await op(t, pick: 0), isTrue);
-      final b = server.bodies('POST', _send).single;
-      expect([b['to'], b['message']], [_first, 'تم تفعيل اشتراكك']);
+      final bodies = server.bodies('POST', _send);
+      expect([for (final b in bodies) b['to']], [_first, '9647801234567']);
+      expect([for (final b in bodies) b['message']], everyElement('تم تفعيل اشتراكك'));
+      expect([for (final b in bodies) b['contactsChain']], [false, false]);
       await simDrain(t);
     });
   });
@@ -453,7 +542,8 @@ void main() {
     await t.tap(find.text(simOpenLabel));
     await settleReal(t, rounds: 10);
     expect(find.text('أرسل إلى'), findsOneWidget);
-    await t.tap(find.byKey(const ValueKey('wa-target-1')));
+    expect(_checked(t), [0, 1], reason: 'الاثنان معاً من البداية');
+    await t.tap(find.byKey(const ValueKey('wa-target-0')));
     await t.pumpAndSettle();
     await t.tap(find.text('إرسال تلقائي'));
     await settleReal(t, rounds: 8);
@@ -476,9 +566,10 @@ void main() {
     await t.tap(send);
     await settleReal(t);
     // زرّ «إرسال بواتساب» يدور ما دامت الورقة مفتوحة ⇒ إطاراتٌ معدودة لا pumpAndSettle
-    await t.tap(find.byKey(const ValueKey('wa-target-1')));
+    expect(_checked(t), [0, 1]);
+    await t.tap(find.byKey(const ValueKey('wa-target-0')));
     await t.pump(const Duration(milliseconds: 300));
-    expect(_selected(t), 1);
+    expect(_checked(t), [1]);
     await t.tap(find.text('إرسال تلقائي'));
     await settleReal(t, rounds: 10);
     expect(server.bodies('POST', '/api/whatsapp/send-media').single['to'], _second);
@@ -487,7 +578,7 @@ void main() {
 
   /// كلّ ورقة معاينةٍ لرسالةٍ إلى مشتركٍ تأخذ أرقامه — ورقةٌ جديدة بلا `targets:` تُسقط هذا قبل أن تصل وكيلاً. رسائل المدراء وحدها
   /// بلا (ليس لهم «واتسابٌ ثانٍ»).
-  test('🚨 حارس: كلّ ورقة معاينةٍ لمشتركٍ تعرض أرقامه (targets:) والمُرسَل هو المختار (choice.phone)', () {
+  test('🚨 حارس: كلّ ورقة معاينةٍ لمشتركٍ تعرض أرقامه (targets:) والمُرسَل هم المختارون (choice.sendTo)', () {
     final calls = <String>{};
     final missing = <String>{};
     final noChoice = <String>{};
@@ -497,7 +588,7 @@ void main() {
         if (src.substring(0, m.start).trimRight().endsWith('Future<ManualWaChoice?>')) continue; // التعريف نفسه
         calls.add(f.path);
         if (!_callAt(src, m.start).contains('targets:')) missing.add(f.path);
-        if (!src.contains('choice.phone ??')) noChoice.add(f.path);
+        if (!src.contains('choice.sendTo(')) noChoice.add(f.path);
       }
     }
     expect(calls, containsAll(<String>{

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api/company_route.dart';
 import '../api/subscribers_api.dart';
 import '../api/whatsapp_api.dart';
+import '../core/util/bidi.dart';
 import '../core/util/phone.dart';
 import '../core/widgets/sheet_scaffold.dart';
 import '../models/subscriber.dart';
@@ -58,6 +59,44 @@ Future<bool> openManualWa({
   }
 }
 
+/// «الرقمين معاً» باليدويّ (المالك ٣٠ نوفمبر): واتسابك يفتح محادثةً واحدة بالمرّة ⇒ الأوّل الآن، ولكلّ رقمٍ بعده نافذةٌ صغيرة تنتظر
+/// رجوعك من واتسابك: «افتح واتسابي» عليه أو «إغلاق». يرجع true إن فُتح الأوّل (النظام قبله — لا يعني أنّه أُرسل).
+Future<bool> openManualWaEach({
+  required BuildContext context,
+  required List<String> phones,
+  required String message,
+  List<String> labels = const [],
+}) async {
+  if (phones.isEmpty) return false;
+  final ok = await openManualWa(phone: phones.first, message: message, context: context.mounted ? context : null);
+  if (!ok) return false;
+  for (var i = 1; i < phones.length; i++) {
+    if (!context.mounted) break;
+    final label = i < labels.length && labels[i].isNotEmpty ? labels[i] : 'الرقم الثاني';
+    final prev = i - 1 < labels.length && labels[i - 1].isNotEmpty ? labels[i - 1] : 'الرقم الأوّل';
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey('wa-next-number'),
+        title: Text(label),
+        content: Text('بعد إرسالها لـ$prev من واتسابك، افتحه الآن على $label: ${iso(localPhone(phones[i]))}'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إغلاق')),
+          FilledButton(
+            key: const ValueKey('wa-next-open'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('افتح واتسابي'),
+          ),
+        ],
+      ),
+    );
+    if (go != true) break;
+    final again = await openManualWa(phone: phones[i], message: message, context: context.mounted ? context : null);
+    if (!again) break;
+  }
+  return ok;
+}
+
 void _snack(BuildContext? ctx, String msg) {
   if (ctx == null || !ctx.mounted) return;
   ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
@@ -103,13 +142,17 @@ Future<bool> handleWaPreviewAfterOp({
     if (context.mounted) showSheetSnack(context, blocked, isError: true);
     return false;
   }
-  final to = choice.phone ?? preview.phone;
+  // المختارون (رقمه و/أو الثاني — «الاثنين معاً» من البداية)، والنصّ كما عدّله الوكيل باليدويّ
+  final phones = choice.sendTo(preview.phone);
+  final labels = WaTargets.labelsOf(targets, phones);
 
   if (choice.manualMode) {
-    final ok = await openManualWa(
-      phone: to,
-      message: preview.message,
-      context: context.mounted ? context : null,
+    if (!context.mounted) return false;
+    final ok = await openManualWaEach(
+      context: context,
+      phones: phones,
+      message: choice.message ?? preview.message,
+      labels: labels,
     );
     if (!ok && context.mounted) {
       showSheetSnack(context, 'تعذّر فتح واتساب', isError: true);
@@ -117,13 +160,18 @@ Future<bool> handleWaPreviewAfterOp({
     return ok;
   }
 
-  // auto — نرسل من السيرفر بعد اختيار المدير (الجلسة المفتوحة صراحةً: صفّها وحده يصل هنا)
-  final r = await CompanyRoute.runOpen(() => WhatsAppApi.sendMessage(
-        to: to,
-        message: preview.message,
-        intent: preview.intent,
-        sas4Idx: sub.idx,
-      ));
+  // auto — نرسل من السيرفر بعد اختيار المدير (الجلسة المفتوحة صراحةً: صفّها وحده يصل هنا)؛ رقمان ⇒ لكلٍّ بلا سلسلة الخادم
+  final r = await sendToEachTarget(
+    phones,
+    (to, chain) => CompanyRoute.runOpen(() => WhatsAppApi.sendMessage(
+          to: to,
+          message: preview.message,
+          intent: preview.intent,
+          sas4Idx: sub.idx,
+          contactsChain: chain,
+        )),
+    labels: labels,
+  );
   if (!r.ok && context.mounted) {
     showSheetSnack(
       context,

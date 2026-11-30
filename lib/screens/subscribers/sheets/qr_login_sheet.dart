@@ -182,8 +182,9 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
   }
 
   /// نافذة المشاركة بصورة الرمز ونصّه (بلا رابط).
-  Future<void> _shareBytes(Uint8List bytes) async {
-    final text = qrShareText(greet: _greet);
+  Future<void> _shareBytes(Uint8List bytes, {String? text0}) async {
+    // النصّ كما عدّله الوكيل بورقة المعاينة (الوضع اليدويّ)، وإلّا التعليق نفسه
+    final text = text0 ?? qrShareText(greet: _greet);
     final fake = debugQrShare;
     if (fake != null) return fake(bytes, text);
     final dir = await getTemporaryDirectory();
@@ -261,7 +262,8 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
         autoBlockedReason: MergedOps.writeLock(widget.sub),
       );
       if (!mounted || choice == null || !choice.confirmed) return;
-      final to = choice.phone ?? targets.first.phone;
+      // المختارون (رقمه و/أو الثاني — «الاثنين معاً» من البداية) بترتيب الورقة
+      final phones = choice.sendTo(targets.first.phone);
 
       if (choice.manualMode) {
         final bytes = await _captureQr();
@@ -271,7 +273,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
           return;
         }
         _snack('qr_login.manual_share_hint'.tr(), isError: false);
-        await _shareBytes(bytes);
+        await _shareBytes(bytes, text0: choice.message);
         return;
       }
 
@@ -288,22 +290,30 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
       }
       // «كل الشركات» (٢١ نوفمبر): من واتساب شركة المشترك — موجَّهٌ لها بمعرّف مديرها (الخادم whatsapp-send-media bodyAdmin)؛
       // بلا مفتاح كما كان.
-      final result = await MergedOps.run(
-        widget.sub,
-        () => WhatsAppApi.sendMedia(
-          to: to,
-          bytes: bytes,
-          filename: '$_fileStem.png',
-          caption: caption,
-          sas4Idx: widget.sub.idx,
+      // رقمان ⇒ الصورة لكلٍّ (send-media بلا سلسلة الخادم أصلاً — لا تكرار)
+      final result = await sendToEachTarget(
+        phones,
+        (to, _) => MergedOps.run(
+          widget.sub,
+          () => WhatsAppApi.sendMedia(
+            to: to,
+            bytes: bytes,
+            filename: '$_fileStem.png',
+            caption: caption,
+            sas4Idx: widget.sub.idx,
+          ),
         ),
+        labels: WaTargets.labelsOf(targets, phones),
       );
       if (!mounted) return;
       if (result.ok) {
         final okMsg = 'qr_login.wa_sent'.tr();
         final chArabic = result.channelArabic;
         _snack(
-          chArabic != null ? '$okMsg · عبر $chArabic' : okMsg,
+          // رقمان ⇒ نصّ النتيجة لكليهما
+          phones.length > 1 && result.message != null
+              ? result.message!
+              : (chArabic != null ? '$okMsg · عبر $chArabic' : okMsg),
           isError: false,
         );
       } else {

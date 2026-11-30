@@ -71,15 +71,17 @@ void main() {
     test('وزرّ الإرسال يفقد بريقه لا وظيفته', () {
       // المنع الصارم يُسكت ٦٠٪ من النظام — إشعارات الانتهاء والتفعيل
       // والديون كلّها. فالزرّ يبقى، ويكفّ عن كونه الخيار البديهيّ.
-      expect(src.contains('_risk.tier == WaRiskTier.confirm'), isTrue);
+      // (٣٠ نوفمبر) «الرقمين معاً»: أخطر المعلَّمين يحكم الزرّ — والزرّ لا يُعطَّل لأجله (onPressed بلا شرط خطر)
+      expect(src.contains('worst.risk.tier == WaRiskTier.confirm'), isTrue);
       expect(src.contains('? AppColors.textMid'), isTrue);
+      expect(RegExp(r'onPressed: empty\s*\?\s*null').hasMatch(src), isTrue, reason: 'المعطِّل الوحيد نصٌّ فارغ');
     });
 
     test('لا ينتظر الاستعلام قبل السماح', () {
       // تأخيرُ زرٍّ بانتظار استعلامٍ ثانويّ يُفسد كلّ إرسالٍ لأجل تحذيرٍ
       // يخصّ واحداً من كلّ سبعين.
-      expect(src.contains('WaContactRisk _risk = WaContactRisk.unknown;'),
-          isTrue);
+      // (٣٠ نوفمبر) خطر كلّ رقمٍ بذاكرة، وما لم يُقرأ بعد = «مجهول» لا يُعطّل شيئاً
+      expect(src.contains('var risk = WaContactRisk.unknown;'), isTrue);
     });
   });
 }

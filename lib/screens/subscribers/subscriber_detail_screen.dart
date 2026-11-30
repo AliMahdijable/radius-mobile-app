@@ -45,6 +45,7 @@ import 'sheets/edits_sheet.dart';
 import 'sheets/consumption_sheet.dart';
 import 'sheets/pay_debt_sheet.dart';
 import 'sheets/qr_login_sheet.dart';
+import 'sheets/wa_message_picker_sheet.dart';
 import 'sheets/quick_discount_sheet.dart';
 import 'sheets/subscriber_price_sheet.dart';
 import 'widgets/balance_card.dart';
@@ -218,6 +219,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// (the operations grid has 3 template chips — debt reminder /
   /// expiry warning / subscriber info).
   String? _sendingTemplate;
+  /// «إرسال رسالة واتساب» يرسل الآن (زرّه يدور).
+  bool _pickerSending = false;
 
   /// True while the generate-info-link round-trip + WhatsApp send
   /// are in flight. Same single-flight pattern as the toggle and
@@ -1208,7 +1211,20 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     }
   }
 
-  Future<void> _sendTemplate(String templateType) async {
+  /// «إرسال رسالة واتساب»: الوكيل يختار الرسالة ثمّ ورقة معاينتها ([showWaMessagePicker]).
+  Future<void> _pickAndSendMessage() async {
+    if (_sendingTemplate != null) return;
+    final kind = await showWaMessagePicker(context, sub);
+    if (kind == null || !mounted) return;
+    setState(() => _pickerSending = true);
+    try {
+      await _sendTemplate(kind.template, intent: kind.intent, label: kind.label);
+    } finally {
+      if (mounted) setState(() => _pickerSending = false);
+    }
+  }
+
+  Future<void> _sendTemplate(String templateType, {String? intent, String? label}) async {
     if (_sendingTemplate != null) return; // single flight per screen
     // «كل الشركات» (٢١ نوفمبر): قوالب شركة المشترك وإرسالها موجَّهان لها (sendTemplateWithPreview) — لا حجب. قفل صفحة الموظّف
     // يحكم الزرّ قبل هنا ([_pageLock])، والمعترض لا يرسل كتابةً على صفحةٍ مقفلة ولو وصلت.
@@ -1219,6 +1235,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       context: context,
       sub: sub,
       templateType: templateType,
+      intent: intent,
     );
     if (!mounted) return;
     setState(() => _sendingTemplate = null);
@@ -1229,7 +1246,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       'debt_reminder' => 'subscribers.wa_debt_reminder_sent'.tr(),
       'expiry_warning' => 'subscribers.wa_expiry_warning_sent'.tr(),
       'subscriber_info' => 'subscribers.wa_subscriber_info_sent'.tr(),
-      _ => 'subscribers.wa_message_sent'.tr(),
+      _ => label != null ? 'تم إرسال «$label»' : 'subscribers.wa_message_sent'.tr(),
     };
     final chArabic = result.channelArabic;
     // للوضع اليدوي: result.message يحمل تعليمة "افتح واتساب واضغط إرسال"
@@ -1649,16 +1666,20 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                 ? null
                 : () => _sendTemplate('expiry_warning'),
           ),
+        // «إرسال رسالة واتساب» (المالك ٣٠ نوفمبر: «بزر إرسال المعلومات نغيره نسميه مثل إرسال رسالة واتساب. ويختار الوكيل الرسالة اللي
+        // يريدها»): كان «إرسال المعلومات» — الآن قائمةٌ (المعلومات، التفعيل، التمديد، تذكير الدين، قرب الانتهاء، الانتهاء) ثمّ ورقة
+        // المعاينة نفسها (من واتسابك أو من واتساب الصفحة، و«أرسل إلى»).
         if (_shows('subscribers.send_whatsapp'))
           SubAction(
-            icon: LucideIcons.info,
-            label: 'subscribers.op_send_info'.tr(),
-            busy: _sendingTemplate == 'subscriber_info',
+            key: const ValueKey('sub-send-wa-message'),
+            icon: LucideIcons.messageSquareText,
+            label: 'subscribers.op_send_wa_message'.tr(),
+            busy: _pickerSending,
             locked: _locked('subscribers.send_whatsapp'),
             unavailable: _pageLock,
             onTap: _locked('subscribers.send_whatsapp')
                 ? null
-                : () => _sendTemplate('subscriber_info'),
+                : _pickAndSendMessage,
           ),
         // «نسخ كلّ المعلومات» — أخو «إرسال المعلومات»: ذاك يرسلها بقالب،
         // وهذا يضعها في الحافظة لتُلصق أينما شاء. بلا صلاحيّة: لا يُنسخ إلّا

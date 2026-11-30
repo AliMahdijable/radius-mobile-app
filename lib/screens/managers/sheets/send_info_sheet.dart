@@ -146,7 +146,8 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
     if (choice.manualMode) {
       final ok = await openManualWa(
         phone: phone,
-        message: message,
+        // كما عدّله بورقة المعاينة (الوضع اليدويّ)، وإلّا نصّ الورقة
+        message: choice.message ?? message,
         context: context,
       );
       if (!mounted) return;

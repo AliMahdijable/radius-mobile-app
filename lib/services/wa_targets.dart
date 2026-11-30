@@ -74,6 +74,11 @@ abstract final class WaTargets {
     }
   }
 
+  /// تسميات [phones] («الرقم الأوّل»/«الرقم الثاني») كما في [targets] — رقمٌ ليس فيها ⇒ «الرقم الأوّل».
+  static List<String> labelsOf(List<WaTarget> targets, List<String> phones) => [
+        for (final p in phones) targets.firstWhere((t) => t.phone == p, orElse: () => WaTarget(p)).label,
+      ];
+
   /// الرقم نفسه بصيغتين (07… و9647… و+964 …).
   static bool same(String a, String b) {
     final x = waPhone(a);

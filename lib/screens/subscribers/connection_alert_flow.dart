@@ -144,14 +144,18 @@ Future<void> showConnectionAlertFlow(
     targets: targets,
   );
   if (choice == null || !choice.confirmed || !context.mounted) return;
-  final to = choice.phone ?? targets.first.phone;
+  // المختارون (رقمه و/أو الثاني — «الاثنين معاً» من البداية) بترتيب الورقة
+  final phones = choice.sendTo(targets.first.phone);
+  final labels = WaTargets.labelsOf(targets, phones);
 
   // ── ٥. الإرسال ───────────────────────────────────────────────
   if (choice.manualMode) {
-    final ok = await openManualWa(
-      phone: to,
-      message: message,
-      context: context.mounted ? context : null,
+    // النصّ كما عدّله الوكيل باليدويّ، وإلّا كما عاينه
+    final ok = await openManualWaEach(
+      context: context,
+      phones: phones,
+      message: choice.message ?? message,
+      labels: labels,
     );
     if (!context.mounted) return;
     showSheetSnack(
@@ -161,16 +165,21 @@ Future<void> showConnectionAlertFlow(
     );
     return;
   }
-  // واتساب شركة المشترك بمرجع نافذته ([MergedOps.write]) — الوضع العاديّ كما كان
-  final result = await MergedOps.write(
-    sub,
-    () => WhatsAppApi.sendMessage(
-      to: to,
-      message: base,
-      intent: 'connection_alert',
-      sas4Idx: sub.idx,
-      forceChannel: 'whatsapp',
+  // واتساب شركة المشترك بمرجع نافذته ([MergedOps.write]) — الوضع العاديّ كما كان؛ رقمان ⇒ لكلٍّ بلا سلسلة الخادم
+  final result = await sendToEachTarget(
+    phones,
+    (to, chain) => MergedOps.write(
+      sub,
+      () => WhatsAppApi.sendMessage(
+        to: to,
+        message: base,
+        intent: 'connection_alert',
+        sas4Idx: sub.idx,
+        forceChannel: 'whatsapp',
+        contactsChain: chain,
+      ),
     ),
+    labels: labels,
   );
   if (!context.mounted) return;
   // اسم القناة من مفتاحه لا من `channelArabic`: تلك عربيّةٌ دائماً،
@@ -183,7 +192,8 @@ Future<void> showConnectionAlertFlow(
   showSheetSnack(
     context,
     result.ok
-        ? sentMsg
+        // رقمان ⇒ نصّ النتيجة لكليهما («أُرسلت للرقمين» أو لمن تعذّرت)
+        ? (phones.length > 1 ? (result.message ?? sentMsg) : sentMsg)
         : (result.message ?? 'conn_alerts.send_failed'.tr()),
     isError: !result.ok,
   );

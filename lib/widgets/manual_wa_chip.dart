@@ -137,8 +137,13 @@ class _ManualWaModeBuilderState extends State<ManualWaModeBuilder> {
 /// [autoBlockedReason] («كل الشركات»، ٩ نوفمبر — التحقّق الثاني من 179): الإرسال التلقائيّ يخرج من واتساب الشركة المفتوحة، فلمشترك
 /// شركةٍ أخرى لا يُعرض — «افتح واتسابي» وحده، وهذا السبب تحته.
 ///
-/// [targets] («على أيّ رقمٍ يُرسل»، المالك ٣٠ نوفمبر — [WaTargets]): رقمان فأكثر ⇒ يختار الوكيل بينهما قبل الإرسال، والورقة تبدأ على
-/// [phone]؛ والمختار يعود في [ManualWaChoice.phone]. رقمٌ واحد ⇒ «إلى:» كما كان (ومعه «الرقم الثاني» إن كان هو).
+/// [targets] («على أيّ رقمٍ يُرسل»، المالك ٣٠ نوفمبر — [WaTargets]): رقمان ⇒ «أرسل إلى» بعلامةٍ لكلٍّ (المالك ٣٠ نوفمبر عصراً: «معلم
+/// عليهم اثنيناتهم او هو يختار واحد من يمهم»): الاثنان معلَّمان من البداية ويُشال أيٌّ منهما (واحدٌ على الأقلّ)، إلّا حين بدأ المستدعي على
+/// «الرقم الثاني» (الخادم اختاره: رقمه غائبٌ أو ليس على واتساب) فهو وحده. المختارون بترتيب الورقة في [ManualWaChoice.phones] وأوّلهم في
+/// [ManualWaChoice.phone]. رقمٌ واحد ⇒ «إلى:» كما كان (ومعه «الرقم الثاني» إن كان هو).
+///
+/// [editable] (المالك ٣٠ نوفمبر: «بوضع اليدوي اعطي الوكيل امكانيه يعدل بالرساله كتابه»): بالوضع اليدويّ النصّ حقلٌ يُعدَّل قبل فتح
+/// واتسابه، والمعدَّل يعود في [ManualWaChoice.message]؛ التلقائيّ يرسل النصّ كما هو.
 Future<ManualWaChoice?> showManualWaPreviewSheet(
   BuildContext context, {
   required String title,
@@ -147,6 +152,7 @@ Future<ManualWaChoice?> showManualWaPreviewSheet(
   Color accent = AppColors.channelWhatsApp,
   String? autoBlockedReason,
   List<WaTarget> targets = const [],
+  bool editable = true,
 }) {
   return showAppSheet<ManualWaChoice>(
     context: context,
@@ -160,17 +166,33 @@ Future<ManualWaChoice?> showManualWaPreviewSheet(
       accent: accent,
       autoBlockedReason: autoBlockedReason,
       targets: targets,
+      editable: editable,
     ),
   );
 }
 
 class ManualWaChoice {
-  const ManualWaChoice({required this.confirmed, required this.manualMode, this.phone});
+  const ManualWaChoice({
+    required this.confirmed,
+    required this.manualMode,
+    this.phone,
+    this.phones = const [],
+    this.message,
+  });
   final bool confirmed;
   final bool manualMode;
 
-  /// الرقم الذي اختاره الوكيل من [showManualWaPreviewSheet]`(targets:)` — null بلا أرقام (رقم المستدعي كما كان).
+  /// أوّل من اختارهم الوكيل من [showManualWaPreviewSheet]`(targets:)` — null بلا أرقام (رقم المستدعي كما كان).
   final String? phone;
+
+  /// كلّ المختارين بترتيب الورقة (رقمه ثمّ الثاني) — فارغةٌ بلا أرقام. رقمان ⇒ الرسالة لكلٍّ منهما ([sendTo]).
+  final List<String> phones;
+
+  /// النصّ بعد تعديل الوكيل بالوضع اليدويّ — null: كما عاينه (أو الإرسال تلقائيّ).
+  final String? message;
+
+  /// أرقام الإرسال: المختارون، وإلّا [fallback] (رقم المستدعي) وحده.
+  List<String> sendTo(String fallback) => phones.isNotEmpty ? phones : [phone ?? fallback];
 }
 
 class _WaPreviewSheet extends StatefulWidget {
@@ -181,6 +203,7 @@ class _WaPreviewSheet extends StatefulWidget {
     required this.accent,
     this.autoBlockedReason,
     this.targets = const [],
+    this.editable = true,
   });
   final String title;
   final String phone;
@@ -190,8 +213,11 @@ class _WaPreviewSheet extends StatefulWidget {
   /// لا «إرسال تلقائي» — يدويٌّ وحده بهذا السبب ([showManualWaPreviewSheet]).
   final String? autoBlockedReason;
 
-  /// أرقام الإرسال ([WaTargets]) — رقمان ⇒ اختيارٌ قبل الإرسال.
+  /// أرقام الإرسال ([WaTargets]) — رقمان ⇒ علامةٌ لكلٍّ قبل الإرسال.
   final List<WaTarget> targets;
+
+  /// النصّ يُعدَّل بالوضع اليدويّ.
+  final bool editable;
 
   @override
   State<_WaPreviewSheet> createState() => _WaPreviewSheetState();
@@ -201,52 +227,102 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
   /// ⚠️ يبدأ آمناً لا مجهولاً: الحارس لا يجوز أن يُعطّل الإرسال ريثما
   /// يسأل. تأخيرُ زرٍّ بانتظار استعلامٍ ثانويّ يُفسد كلّ إرسالٍ لأجل
   /// تحذيرٍ يخصّ واحداً من كلّ سبعين.
-  WaContactRisk _risk = WaContactRisk.unknown;
-
-  /// خطر كلّ رقمٍ قُرئ — التنقّل بين الرقمين لا يعيد السؤال ولا يُبقي لافتة رقمٍ على غيره.
+  ///
+  /// خطر كلّ رقمٍ قُرئ — يُسأل مرّةً لكلّ رقم، واللافتة لأخطر المختارين.
   final _risks = <String, WaContactRisk>{};
 
-  /// الرقم المختار من [_WaPreviewSheet.targets] — يبدأ على رقم المستدعي.
-  late int _sel = () {
+  /// المختارون من [_WaPreviewSheet.targets] (فهارسهم) — الاثنان من البداية، إلّا إن بدأ المستدعي على «الرقم الثاني».
+  late final Set<int> _on = () {
+    final n = widget.targets.length;
+    if (n < 2) return <int>{0};
     final i = widget.targets.indexWhere((t) => WaTargets.same(t.phone, widget.phone));
-    return i < 0 ? 0 : i;
+    if (i >= 0 && widget.targets[i].second) return <int>{i};
+    return <int>{for (var k = 0; k < n; k++) k};
   }();
+
+  /// النصّ المعدَّل بالوضع اليدويّ.
+  late final TextEditingController _msg = TextEditingController(text: widget.messagePreview);
+
+  bool get _edited => _msg.text != widget.messagePreview;
 
   @override
   void initState() {
     super.initState();
-    _loadRisk(phone);
+    for (final p in _phones) {
+      _loadRisk(p);
+    }
+  }
+
+  @override
+  void dispose() {
+    _msg.dispose();
+    super.dispose();
   }
 
   Future<void> _loadRisk(String p) async {
-    final hit = _risks[p];
-    if (hit != null) {
-      setState(() => _risk = hit);
-      return;
-    }
-    _risk = WaContactRisk.unknown;
-    // الإرسال اليدويّ يخرج من واتساب الشركة المفتوحة — خطر الرقم لها صراحةً (لا لقسمٍ ظاهرٍ لشركةٍ أخرى ببادئته)
+    if (_risks.containsKey(p)) return;
+    // الإرسال يخرج من واتساب الشركة المفتوحة — خطر الرقم لها صراحةً (لا لقسمٍ ظاهرٍ لشركةٍ أخرى ببادئته)
     final r = await CompanyRoute.runOpen(() => WaContactRiskApi.one(p));
     if (!mounted) return;
-    _risks[p] = r;
-    // ردٌّ وصل بعد التنقّل لرقمٍ آخر لا يُعرض عليه
-    if (p == phone) setState(() => _risk = r);
+    setState(() => _risks[p] = r);
   }
 
-  void _pick(int i) {
-    if (i == _sel) return;
+  void _toggle(int i) {
     HapticFeedback.selectionClick();
-    setState(() => _sel = i);
-    _loadRisk(phone);
+    setState(() {
+      if (_on.contains(i)) {
+        if (_on.length > 1) _on.remove(i); // واحدٌ على الأقلّ
+      } else {
+        _on.add(i);
+      }
+    });
+    for (final p in _phones) {
+      _loadRisk(p);
+    }
   }
+
+  /// المختارون بترتيب الورقة — وبلا أرقام رقم المستدعي.
+  List<String> get _phones => widget.targets.isEmpty
+      ? [widget.phone]
+      : [for (var i = 0; i < widget.targets.length; i++) if (_on.contains(i)) widget.targets[i].phone];
+
+  /// أخطر المختارين ومن هو (حين اختير أكثر من رقم) — للّافتة والزرّ.
+  ({WaContactRisk risk, String? who}) get _worst {
+    final many = _phones.length > 1;
+    var risk = WaContactRisk.unknown;
+    String? who;
+    void consider(String p, String label) {
+      final r = _risks[p];
+      if (r != null && _rank(r.tier) > _rank(risk.tier)) {
+        risk = r;
+        who = many ? label : null;
+      }
+    }
+
+    if (widget.targets.isEmpty) {
+      consider(widget.phone, '');
+    } else {
+      for (var i = 0; i < widget.targets.length; i++) {
+        if (_on.contains(i)) consider(widget.targets[i].phone, widget.targets[i].label);
+      }
+    }
+    return (risk: risk, who: who);
+  }
+
+  static int _rank(WaRiskTier t) => switch (t) {
+        WaRiskTier.confirm => 2,
+        WaRiskTier.notice => 1,
+        _ => 0,
+      };
 
   String get title => widget.title;
-  String get phone => widget.targets.isEmpty ? widget.phone : widget.targets[_sel].phone;
+  String get phone => _phones.first;
   String get messagePreview => widget.messagePreview;
   Color get accent => widget.accent;
 
   @override
   Widget build(BuildContext context) {
+    final worst = _worst;
     return SafeArea(
       top: false,
       child: Padding(
@@ -264,178 +340,213 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
             borderRadius: BorderRadius.circular(R.xl),
           ),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 42,
-                  height: H.grabber,
-                  decoration: BoxDecoration(
-                    color: AppColors.grabber,
-                    borderRadius: BorderRadius.circular(R.pill),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
+          // النصّ المعدَّل ولوحة المفاتيح على أضيق شاشة ⇒ تمرير لا فيض
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: H.grabber,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(R.chip),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(LucideIcons.messageCircle,
-                        color: accent, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title,
-                            style: AppType.buttonBold()),
-                        // رقمان ⇒ الاختيار تحت الرأس يقول «إلى»
-                        if (widget.targets.length < 2) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            // الرقم بصيغته المحلّيّة ومعزولاً (لا يتفكّك بين العربيّ)، و«إلى الرقم الثاني:» إن كان هو وحده
-                            widget.targets.length == 1 && widget.targets.first.second
-                                ? 'إلى ${widget.targets.first.label}: ${iso(localPhone(phone))}'
-                                : 'إلى: ${iso(localPhone(phone))}',
-                            key: const ValueKey('wa-preview-to'),
-                            style: TextStyle(
-                              fontFamily: AppType.family,
-                              fontSize: 11, height: 1.25,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textMid,
-                            ),
-                          ),
-                        ],
-                      ],
+                      color: AppColors.grabber,
+                      borderRadius: BorderRadius.circular(R.pill),
                     ),
                   ),
-                  IconButton(
-                    icon:
-                        Icon(LucideIcons.x, size: 20, color: AppColors.textMid),
-                    onPressed: () => Navigator.of(context).pop(),
-                    splashRadius: 20,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              if (widget.targets.length >= 2) ...[
-                _TargetPicker(targets: widget.targets, selected: _sel, accent: accent, onPick: _pick),
-                const SizedBox(height: 12),
-              ],
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceInput,
-                  borderRadius: BorderRadius.circular(R.sm),
-                  border: Border.all(color: AppColors.border, width: 0.5),
                 ),
-                child: Text(
-                  messagePreview,
-                  style: TextStyle(
-                    fontFamily: AppType.family,
-                    fontSize: 12.5,
-                    color: AppColors.textHi,
-                    height: 1.6,
-                  ),
-                  maxLines: 8,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(height: 12),
-              // حارس الحظر — راجع [_RiskBanner].
-              _RiskBanner(risk: _risk),
-              ManualWaModeBuilder(
-                // الإرسال التلقائيّ ممنوعٌ هنا ([autoBlockedReason]) ⇒ يدويٌّ وحده، والسبب مكان المبدِّل
-                builder: (ctx, chosenManual, setMode) {
-                  final blocked = widget.autoBlockedReason;
-                  final manualMode = blocked != null || chosenManual;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (blocked != null)
-                        Row(
-                          key: const ValueKey('wa-auto-blocked'),
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Icon(LucideIcons.info, size: 14, color: AppColors.textMid),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                blocked,
-                                style: TextStyle(
-                                  fontFamily: AppType.family,
-                                  fontSize: 11.5,
-                                  height: 1.5,
-                                  color: AppColors.textMid,
-                                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(R.chip),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(LucideIcons.messageCircle, color: accent, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: AppType.buttonBold()),
+                          // رقمان ⇒ الاختيار تحت الرأس يقول «إلى»
+                          if (widget.targets.length < 2) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              // الرقم بصيغته المحلّيّة ومعزولاً (لا يتفكّك بين العربيّ)، و«إلى الرقم الثاني:» إن كان هو وحده
+                              widget.targets.length == 1 && widget.targets.first.second
+                                  ? 'إلى ${widget.targets.first.label}: ${iso(localPhone(phone))}'
+                                  : 'إلى: ${iso(localPhone(phone))}',
+                              key: const ValueKey('wa-preview-to'),
+                              style: TextStyle(
+                                fontFamily: AppType.family,
+                                fontSize: 11, height: 1.25,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textMid,
                               ),
                             ),
                           ],
-                        )
-                      else
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: ManualWaChip(
-                            mode: manualMode,
-                            onModeChanged: setMode,
-                          ),
-                        ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: FilledButton.icon(
-                          onPressed: () => Navigator.of(ctx).pop(
-                            ManualWaChoice(
-                              confirmed: true,
-                              manualMode: manualMode,
-                              phone: widget.targets.isEmpty ? null : phone,
-                            ),
-                          ),
-                          icon: Icon(
-                            manualMode
-                                ? LucideIcons.smartphone
-                                : LucideIcons.send,
-                            size: 15,
-                          ),
-                          label: Text(
-                            manualMode ? 'افتح واتسابي' : 'إرسال تلقائي',
-                            style: const TextStyle(
-                              fontFamily: AppType.family,
-                              fontSize: 13.5, height: 1.35,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          style: FilledButton.styleFrom(
-                            // ⚠️ في درجة التأكيد يفقد الزرّ بريقه: يبقى
-                            // متاحاً (المنع يُسكت ٦٠٪ من النظام) لكنّه لا
-                            // يعود الخيار الذي تقع عليه الإصبع بلا تفكير.
-                            backgroundColor: _risk.tier == WaRiskTier.confirm
-                                ? AppColors.textMid
-                                : (manualMode ? AppColors.brandAccent : accent),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(R.md)),
-                          ),
-                        ),
+                        ],
                       ),
-                    ],
-                  );
-                },
-              ),
-            ],
+                    ),
+                    IconButton(
+                      icon: Icon(LucideIcons.x, size: 20, color: AppColors.textMid),
+                      onPressed: () => Navigator.of(context).pop(),
+                      splashRadius: 20,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (widget.targets.length >= 2) ...[
+                  _TargetPicker(targets: widget.targets, on: _on, accent: accent, onToggle: _toggle),
+                  const SizedBox(height: 12),
+                ],
+                ManualWaModeBuilder(
+                  // الإرسال التلقائيّ ممنوعٌ هنا ([autoBlockedReason]) ⇒ يدويٌّ وحده، والسبب مكان المبدِّل
+                  builder: (ctx, chosenManual, setMode) {
+                    final blocked = widget.autoBlockedReason;
+                    final manualMode = blocked != null || chosenManual;
+                    final editing = manualMode && widget.editable;
+                    final both = _phones.length > 1;
+                    final empty = editing && _msg.text.trim().isEmpty;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (editing)
+                          _MessageEditor(
+                            controller: _msg,
+                            edited: _edited,
+                            onChanged: () => setState(() {}),
+                            onReset: () => setState(() => _msg.text = widget.messagePreview),
+                          )
+                        else ...[
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceInput,
+                              borderRadius: BorderRadius.circular(R.sm),
+                              border: Border.all(color: AppColors.border, width: 0.5),
+                            ),
+                            child: Text(
+                              messagePreview,
+                              key: const ValueKey('wa-preview-text'),
+                              style: TextStyle(
+                                fontFamily: AppType.family,
+                                fontSize: 12.5,
+                                color: AppColors.textHi,
+                                height: 1.6,
+                              ),
+                              maxLines: 8,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          // عدّله باليدويّ ثمّ بدّل للتلقائيّ ⇒ يُقال إنّ التلقائيّ يرسل الأصل
+                          if (widget.editable && _edited)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Text(
+                                'التعديل للإرسال من واتسابك وحده — التلقائيّ يرسل النصّ الأصليّ',
+                                key: const ValueKey('wa-edit-auto-note'),
+                                style: AppType.muted(color: AppColors.warningOnSoft),
+                              ),
+                            ),
+                        ],
+                        if (both)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              manualMode
+                                  ? 'يُفتح واتسابك على الرقم الأوّل، وحين ترجع يظهر زرّ الرقم الثاني'
+                                  : 'تُرسل الرسالة لكلّ رقمٍ من المختارين',
+                              key: const ValueKey('wa-both-note'),
+                              style: AppType.muted(),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                        // حارس الحظر — راجع [_RiskBanner].
+                        _RiskBanner(risk: worst.risk, who: worst.who),
+                        if (blocked != null)
+                          Row(
+                            key: const ValueKey('wa-auto-blocked'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Icon(LucideIcons.info, size: 14, color: AppColors.textMid),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  blocked,
+                                  style: TextStyle(
+                                    fontFamily: AppType.family,
+                                    fontSize: 11.5,
+                                    height: 1.5,
+                                    color: AppColors.textMid,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: ManualWaChip(
+                              mode: manualMode,
+                              onModeChanged: setMode,
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 46,
+                          child: FilledButton.icon(
+                            onPressed: empty
+                                ? null
+                                : () => Navigator.of(ctx).pop(
+                                      ManualWaChoice(
+                                        confirmed: true,
+                                        manualMode: manualMode,
+                                        phone: widget.targets.isEmpty ? null : _phones.first,
+                                        phones: widget.targets.isEmpty ? const [] : List.unmodifiable(_phones),
+                                        message: editing && _edited ? _msg.text : null,
+                                      ),
+                                    ),
+                            icon: Icon(
+                              manualMode ? LucideIcons.smartphone : LucideIcons.send,
+                              size: 15,
+                            ),
+                            label: Text(
+                              manualMode ? 'افتح واتسابي' : 'إرسال تلقائي',
+                              style: const TextStyle(
+                                fontFamily: AppType.family,
+                                fontSize: 13.5, height: 1.35,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              // ⚠️ في درجة التأكيد يفقد الزرّ بريقه: يبقى
+                              // متاحاً (المنع يُسكت ٦٠٪ من النظام) لكنّه لا
+                              // يعود الخيار الذي تقع عليه الإصبع بلا تفكير.
+                              backgroundColor: worst.risk.tier == WaRiskTier.confirm
+                                  ? AppColors.textMid
+                                  : (manualMode ? AppColors.brandAccent : accent),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -443,13 +554,80 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
   }
 }
 
-/// «أرسل إلى»: رقم المشترك و«الواتساب الثاني» — صفٌّ لكلٍّ بعرض الورقة (لا رقم يُقصّ على ٣٢٠ × ١٫٢)، والمختار بلون الورقة.
+/// النصّ بالوضع اليدويّ: حقلٌ يكتب فيه الوكيل قبل فتح واتسابه، و«النصّ الأصليّ» يعيده.
+class _MessageEditor extends StatelessWidget {
+  const _MessageEditor({required this.controller, required this.edited, required this.onChanged, required this.onReset});
+  final TextEditingController controller;
+  final bool edited;
+  final VoidCallback onChanged;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(LucideIcons.pencilLine, size: 13, color: AppColors.textMid),
+            const SizedBox(width: 6),
+            Expanded(child: Text('عدّل النصّ إن شئت — لهذه الرسالة وحدها', style: AppType.muted())),
+          ],
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          key: const ValueKey('wa-preview-edit'),
+          controller: controller,
+          onChanged: (_) => onChanged(),
+          minLines: 3,
+          maxLines: 10,
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.newline,
+          style: TextStyle(fontFamily: AppType.family, fontSize: 12.5, color: AppColors.textHi, height: 1.6),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: AppColors.surfaceInput,
+            contentPadding: const EdgeInsets.all(12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(R.sm),
+              borderSide: BorderSide(color: AppColors.border, width: 0.5),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(R.sm),
+              borderSide: BorderSide(color: AppColors.border, width: 0.5),
+            ),
+          ),
+        ),
+        // عُدِّل ⇒ «النصّ الأصليّ» تحت الحقل عند طرفه (بجانب التلميح كان يزحمه على ٣٢٠ × ١٫٢)
+        if (edited)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              key: const ValueKey('wa-edit-reset'),
+              onPressed: onReset,
+              icon: const Icon(LucideIcons.rotateCcw, size: 13),
+              label: const Text('النصّ الأصليّ'),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: const TextStyle(fontFamily: AppType.family, fontSize: 11.5, height: 1.35, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// «أرسل إلى»: رقم المشترك و«الواتساب الثاني» — صفٌّ لكلٍّ بعرض الورقة (لا رقم يُقصّ على ٣٢٠ × ١٫٢) بعلامته، والمعلَّم بلون الورقة.
 class _TargetPicker extends StatelessWidget {
-  const _TargetPicker({required this.targets, required this.selected, required this.accent, required this.onPick});
+  const _TargetPicker({required this.targets, required this.on, required this.accent, required this.onToggle});
   final List<WaTarget> targets;
-  final int selected;
+  final Set<int> on;
   final Color accent;
-  final ValueChanged<int> onPick;
+  final ValueChanged<int> onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -464,9 +642,9 @@ class _TargetPicker extends StatelessWidget {
           _TargetRow(
             key: ValueKey('wa-target-$i'),
             target: targets[i],
-            selected: i == selected,
+            selected: on.contains(i),
             accent: accent,
-            onTap: () => onPick(i),
+            onTap: () => onToggle(i),
           ),
         ],
       ],
@@ -485,8 +663,7 @@ class _TargetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = selected ? accent : AppColors.textMid;
     return Semantics(
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
+      checked: selected,
       child: Material(
         color: selected ? accent.withValues(alpha: 0.08) : AppColors.surfaceInput,
         borderRadius: BorderRadius.circular(R.sm),
@@ -501,7 +678,7 @@ class _TargetRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(selected ? LucideIcons.circleDot : LucideIcons.circle, size: 16, color: fg),
+                Icon(selected ? LucideIcons.squareCheck : LucideIcons.square, size: 16, color: fg),
                 const SizedBox(width: 8),
                 // الاسم بسطره كاملاً، والرقم يأخذ ما بقي: يصغر ولا يُقصّ (الأجنبيّ الطويل على ٣٢٠ × ١٫٢)
                 Text(
@@ -547,8 +724,11 @@ class _TargetRow extends StatelessWidget {
 /// هادئاً لمن لم يراسلك، ولافتةً تُوقف لمن تجاهل ستّ رسائل — وهم
 /// ١٫٥٪ من الحالات، نادرون بما يكفي ليُقرأ التحذير.
 class _RiskBanner extends StatelessWidget {
-  const _RiskBanner({required this.risk});
+  const _RiskBanner({required this.risk, this.who});
   final WaContactRisk risk;
+
+  /// أيّ المختارَين («الرقم الأوّل»/«الثاني») حين أُرسل لأكثر من رقم — يتقدّم السبب.
+  final String? who;
 
   @override
   Widget build(BuildContext context) {
@@ -566,7 +746,7 @@ class _RiskBanner extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'لم يسبق أن راسلك — الإرسال متاح',
+                  who == null ? 'لم يسبق أن راسلك — الإرسال متاح' : '$who: لم يسبق أن راسلك — الإرسال متاح',
                   style: AppType.muted(),
                 ),
               ),
@@ -575,9 +755,10 @@ class _RiskBanner extends StatelessWidget {
         );
 
       case WaRiskTier.confirm:
-        final why = risk.dead
+        final why0 = risk.dead
             ? 'هذا الرقم لا يستقبل رسائلك — أُثبت ذلك بمحاولاتٍ سابقة.'
             : 'أرسلتَ له ${risk.ignored} رسالة ولم يردّ مرّةً واحدة.';
+        final why = who == null ? why0 : '$who: $why0';
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(Sp.md),

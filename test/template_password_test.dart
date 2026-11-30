@@ -51,13 +51,16 @@ void main() {
   test('التلقائيّ يرسل المتغيّر للخادم (لا الكلمة)، واليدويّ والمعاينة بالكلمة', () {
     final api = File('lib/api/whatsapp_api.dart').readAsStringSync();
     // sendTemplateWithPreview: المعاينة واليدويّ من rendered (fillPassword)، والتلقائيّ من base
-    expect(api.contains('final rendered = await fillPassword(base, sub);'), isTrue);
+    // (٣٠ نوفمبر عصراً) الكلمة تُقرأ مرّةً: المعاينة واليدويّ بها، ونسخة التطبيق من نصٍّ معدَّل بلا سطرها (withoutPassword)
+    expect(api.contains('final pw = await passwordOf(base, sub);'), isTrue);
+    expect(api.contains('final rendered = applyPassword(base, pw);'), isTrue);
     // (٢١ نوفمبر) التلقائيّ موجَّهٌ لشركة الصفّ (MergedOps.write(sub, …)) — والجسم نفسه: base لا rendered
-    // (٣٠ نوفمبر) إلى الرقم المختار (`to` — رقمه أو «الواتساب الثاني»، WaTargets)
+    // (٣٠ نوفمبر) إلى كلّ رقمٍ مختار (`to` — رقمه و/أو «الواتساب الثاني»، WaTargets و sendToEachTarget)
     expect(
-        RegExp(r'return MergedOps\.write\(\s*sub,\s*\(\) => sendMessage\(\s*to: to,\s*message: base,\s*intent: templateType,')
+        RegExp(r'\(to, chain\) => MergedOps\.write\(\s*sub,\s*\(\) => sendMessage\(\s*to: to,\s*message: base,\s*intent: sendIntent,')
             .hasMatch(api),
         isTrue);
+    expect(api.contains('withoutPassword(choice.message!, pw)'), isTrue);
     final flow = File('lib/screens/subscribers/connection_alert_flow.dart').readAsStringSync();
     expect(flow.contains('final message = await WhatsAppApi.fillPassword(base, sub);'), isTrue);
     expect(RegExp(r"message: base,\s*intent: 'connection_alert'").hasMatch(flow), isTrue);

@@ -182,9 +182,10 @@ void main() {
     test('٧: رسالة الصفّ بغير شركته، وإرسالٌ جديد غير مراجَع، وشيت إعداد الجهاز يُبنى بلا حارسه', () {
       // ٢١ نوفمبر: رسائل الكارت بشركة الصفّ (لم تعد «للشركة وحدها») — غلافها للمفتوحة أو صفٌّ غيره يُكشف
       proves(sideVerdict,
+          // (٣٠ نوفمبر) «الرقمين معاً»: الإرسال داخل sendToEachTarget — الغلاف نفسه لكلّ رقم
           plant('lib/screens/subscribers/connection_alert_flow.dart',
-              'final result = await MergedOps.write(\n    sub,\n    () => WhatsAppApi.sendMessage(',
-              'final result = await CompanyRoute.runOpen(\n    () => WhatsAppApi.sendMessage('),
+              '(to, chain) => MergedOps.write(\n      sub,\n      () => WhatsAppApi.sendMessage(',
+              '(to, chain) => CompanyRoute.runOpen(\n      () => WhatsAppApi.sendMessage('),
           'ليس بشركة صفّه');
       proves(sideVerdict,
           append('lib/screens/subscribers/subscriber_detail_screen.dart',
@@ -197,8 +198,8 @@ void main() {
           'غير مراجَع');
       proves(sideVerdict,
           plant('lib/screens/subscribers/sheets/qr_login_sheet.dart',
-              'final result = await MergedOps.run(\n        widget.sub,\n        () => WhatsAppApi.sendMedia(',
-              'final result = await CompanyRoute.runOpen(\n        () => WhatsAppApi.sendMedia('),
+              '(to, _) => MergedOps.run(\n          widget.sub,\n          () => WhatsAppApi.sendMedia(',
+              '(to, _) => CompanyRoute.runOpen(\n          () => WhatsAppApi.sendMedia('),
           'ليس بشركة صفّه');
       // الواجهة التي تُوجّه بنفسها (sendTemplateWithPreview) تأخذ الصفّ نفسه — لا صفّاً يُبنى ولا null
       proves(sideVerdict,
