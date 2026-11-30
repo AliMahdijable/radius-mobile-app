@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/theme/app_look.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 
 /// اختبار تباين اللوحة — يقيس WCAG في **الوضعين** آليّاً.
@@ -264,11 +265,19 @@ void main() {
     ),
   ];
 
+  // «نمط التصميم» (V4، ٣٠ نوفمبر): كلّ العتبات أدناه ملزمةٌ للأنماط الثلاثة × الوضعين — لا لكلاسيك وحده.
+  for (final style in AppStyle.values) {
   for (final dark in [false, true]) {
-    final mode = dark ? 'الوضع الليلي' : 'الوضع النهاري';
+    final mode = '${style.name} · ${dark ? 'الوضع الليلي' : 'الوضع النهاري'}';
     group(mode, () {
-      setUp(() => AppColors.setDarkMode(dark));
-      tearDown(() => AppColors.setDarkMode(false));
+      setUp(() {
+        AppColors.setStyle(style);
+        AppColors.setDarkMode(dark);
+      });
+      tearDown(() {
+        AppColors.setDarkMode(false);
+        AppColors.setStyle(AppStyle.classic);
+      });
 
       for (final p in pairs) {
         test('${p.name} ≥ ${p.min}:1', () {
@@ -423,7 +432,11 @@ void main() {
     });
   }
 
-  test('وميض الهيكل العظمي مرئيّ في الوضعين', () {
+  }
+  for (final style in AppStyle.values) {
+  test('${style.name}: وميض الهيكل العظمي مرئيّ في الوضعين', () {
+    AppColors.setStyle(style);
+    addTearDown(() => AppColors.setStyle(AppStyle.classic));
     // الهيكل يعِد المستخدم بأنّ شيئاً يجري. إن كان تباين الوميض
     // منخفضاً جدّاً بدت الشاشة متجمّدة — وهو أسوأ من غياب الهيكل
     // أصلاً، لأنّه يوحي بالتعليق لا بالتحميل.
@@ -445,7 +458,9 @@ void main() {
   });
 
 
-  test('أسطح الوضع الليلي تفصل بعضها فعلاً — لا كتلة واحدة', () {
+  test('${style.name}: أسطح الوضع الليلي تفصل بعضها فعلاً — لا كتلة واحدة', () {
+    AppColors.setStyle(style);
+    addTearDown(() => AppColors.setStyle(AppStyle.classic));
     // مراجعة 2026-08-30: الوضع الليلي كان «غير واضح» رغم أنّ كلّ
     // تباينات النصّ فيه تعبر AA بمسافة. السبب لم يكن النصّ: الأسطح
     // الأربعة كانت محشورة في نطاق إضاءة واحد (0.0067–0.0210)، فنسبة
@@ -481,5 +496,5 @@ void main() {
           reason: '${e.key} على الكارت: ${ratio.toStringAsFixed(3)} — لا يُرى');
     }
   });
-
+  }
 }

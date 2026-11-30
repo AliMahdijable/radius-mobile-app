@@ -32,6 +32,9 @@ import 'app_look.dart';
 /// `border` `borderStrong` `textHi` `textMid` `textLow` — كلّها باقية
 /// بأسمائها (2,500+ استدعاء في lib/) وتغيّرت قيمها فقط. التوكنات الجديدة
 /// إضافة صرفة لا تكسر أيّ callsite.
+/// رموز اللون التي تتبدّل بـ«نمط التصميم» (V4) — بأسماء getters [AppColors] نفسها.
+enum _T { anomaly, anomalySoftBg, bg, border, borderSoft, borderStrong, brand, brandDark, brandLight, brandOnSoft, brandSoftBg, brandSoftBorder, channelAppSoftBg, channelTelegramSoftBg, channelWhatsAppSoftBg, chartLine, dangerBorderCard, dangerOnSoft, dangerSoftBg, dangerSoftBorder, divider, dividerStrong, error, errorFill, grabber, info, infoSoftBg, infoSoftBorder, success, successDot, successFill, successSoftBg, successSoftBorder, surface, surfaceDisabled, surfaceInput, surfaceSheet, textBody, textHi, textHint, textLabel, textLow, textMid, textPlaceholder, warning, warningOnSoft, warningSoftBg, warningSoftBorder }
+
 class AppColors {
   AppColors._();
 
@@ -59,6 +62,22 @@ class AppColors {
 
   static AppStyle get style => _style;
 
+  // ══════════════════ لوحات الأنماط (V4 — اليوم ٢، ٣٠ نوفمبر) ══════════════════
+  // «ملوّن»: ألوانٌ مشبعة، خلفيّةٌ بلمسة نعناع، حدودٌ مصبوغة، ومربّعات الحالة أقوى لوناً. «عصري»: رماديّاتٌ باردة محايدة، نصٌّ أقرب
+  // للأسود، وحدودٌ خفيفة جدّاً — والعلامة وألوان الحالة كالكلاسيك. كلاسيك لا خريطة له: كلّ getter مشمول يعيد تعبيره الأصليّ حرفاً.
+  // كلّ زوجٍ مفحوصٌ بعتبات test/palette_contrast_test.dart للأنماط الثلاثة × الوضعين (أداة التصميم: ~/release_work/design_v4/tools/palettes.py).
+  static const Map<_T, Color> _colorfulLight = {_T.anomaly: Color(0xFF6A23D5), _T.anomalySoftBg: Color(0xFFECE2FD), _T.bg: Color(0xFFEFF5F1), _T.border: Color(0xFFD6E7DD), _T.borderSoft: Color(0xFFDAEAE1), _T.borderStrong: Color(0xFFAFCBBC), _T.brand: Color(0xFF0B6B4C), _T.brandDark: Color(0xFF075239), _T.brandLight: Color(0xFF0A7652), _T.brandOnSoft: Color(0xFF064A33), _T.brandSoftBg: Color(0xFFD6F1E3), _T.brandSoftBorder: Color(0xFFAEDFC6), _T.channelAppSoftBg: Color(0xFFECE2FD), _T.channelTelegramSoftBg: Color(0xFFD8EDFC), _T.channelWhatsAppSoftBg: Color(0xFFD7F4E2), _T.chartLine: Color(0xFF12A06C), _T.dangerBorderCard: Color(0xFFF7CFCA), _T.dangerOnSoft: Color(0xFF8C1212), _T.dangerSoftBg: Color(0xFFFFE0DC), _T.dangerSoftBorder: Color(0xFFFBC3BC), _T.divider: Color(0xFFE6F1EA), _T.dividerStrong: Color(0xFFE2EEE7), _T.error: Color(0xFFC41D1D), _T.errorFill: Color(0xFFC41D1D), _T.grabber: Color(0xFFC4DACD), _T.info: Color(0xFF1B5BCB), _T.infoSoftBg: Color(0xFFDCE8FF), _T.infoSoftBorder: Color(0xFFB9D0FA), _T.success: Color(0xFF0A7652), _T.successDot: Color(0xFF12B577), _T.successFill: Color(0xFF0B6B4C), _T.successSoftBg: Color(0xFFD6F1E3), _T.successSoftBorder: Color(0xFFBDE6D1), _T.surface: Color(0xFFFFFFFF), _T.surfaceDisabled: Color(0xFFE8F0EB), _T.surfaceInput: Color(0xFFF1F7F3), _T.surfaceSheet: Color(0xFFFBFEFC), _T.textBody: Color(0xFF2F4038), _T.textHi: Color(0xFF0C1912), _T.textHint: Color(0xFF87998F), _T.textLabel: Color(0xFF76887E), _T.textLow: Color(0xFF7E9086), _T.textMid: Color(0xFF52645A), _T.textPlaceholder: Color(0xFFB9C8C0), _T.warning: Color(0xFF9A5A00), _T.warningOnSoft: Color(0xFF6E3F00), _T.warningSoftBg: Color(0xFFFFEDC7), _T.warningSoftBorder: Color(0xFFF9D89A)};
+  static const Map<_T, Color> _colorfulDark = {_T.anomaly: Color(0xFFCB8CFF), _T.anomalySoftBg: Color(0xFF36204F), _T.bg: Color(0xFF08120D), _T.border: Color(0xFF2A463B), _T.borderSoft: Color(0xFF254035), _T.borderStrong: Color(0xFF3E6253), _T.brand: Color(0xFF10805A), _T.brandDark: Color(0xFF0B6B4C), _T.brandLight: Color(0xFF4FD8A0), _T.brandOnSoft: Color(0xFF86EBBE), _T.brandSoftBg: Color(0xFF12392B), _T.brandSoftBorder: Color(0xFF1E5440), _T.channelAppSoftBg: Color(0xFF2E1F50), _T.channelTelegramSoftBg: Color(0xFF11304A), _T.channelWhatsAppSoftBg: Color(0xFF143826), _T.chartLine: Color(0xFF3BC98C), _T.dangerBorderCard: Color(0xFF532622), _T.dangerOnSoft: Color(0xFFFF968C), _T.dangerSoftBg: Color(0xFF4D1D19), _T.dangerSoftBorder: Color(0xFF662824), _T.divider: Color(0xFF213A30), _T.dividerStrong: Color(0xFF254035), _T.error: Color(0xFFFF7D72), _T.errorFill: Color(0xFFD23A30), _T.grabber: Color(0xFF3E6253), _T.info: Color(0xFF8DB6FF), _T.infoSoftBg: Color(0xFF192B49), _T.infoSoftBorder: Color(0xFF23406B), _T.success: Color(0xFF46D18F), _T.successDot: Color(0xFF52E5A2), _T.successFill: Color(0xFF10805A), _T.successSoftBg: Color(0xFF12392B), _T.successSoftBorder: Color(0xFF1C5340), _T.surface: Color(0xFF13241D), _T.surfaceDisabled: Color(0xFF1B2E26), _T.surfaceInput: Color(0xFF223A30), _T.surfaceSheet: Color(0xFF1A3027), _T.textBody: Color(0xFFC3D6CB), _T.textHi: Color(0xFFEDF7F1), _T.textHint: Color(0xFF798F83), _T.textLabel: Color(0xFF90A69A), _T.textLow: Color(0xFF869C90), _T.textMid: Color(0xFFA0B6A9), _T.textPlaceholder: Color(0xFF547064), _T.warning: Color(0xFFF4B740), _T.warningOnSoft: Color(0xFFF8C661), _T.warningSoftBg: Color(0xFF3F2D0B), _T.warningSoftBorder: Color(0xFF5C4211)};
+  static const Map<_T, Color> _modernLight = {_T.anomalySoftBg: Color(0xFFF0EBFB), _T.bg: Color(0xFFF3F4F6), _T.border: Color(0xFFE6E8EC), _T.borderSoft: Color(0xFFE4E6EA), _T.borderStrong: Color(0xFFD0D4DA), _T.brandSoftBg: Color(0xFFE9F3EE), _T.channelAppSoftBg: Color(0xFFF0EBFB), _T.channelTelegramSoftBg: Color(0xFFE3F1FA), _T.channelWhatsAppSoftBg: Color(0xFFE5F7EB), _T.dangerSoftBg: Color(0xFFFCEAE8), _T.divider: Color(0xFFEFF0F3), _T.dividerStrong: Color(0xFFEBEDF0), _T.grabber: Color(0xFFD7DADF), _T.infoSoftBg: Color(0xFFE8EEFA), _T.successSoftBg: Color(0xFFE5F4EC), _T.surface: Color(0xFFFFFFFF), _T.surfaceDisabled: Color(0xFFECEEF1), _T.surfaceInput: Color(0xFFF3F4F7), _T.surfaceSheet: Color(0xFFFCFCFD), _T.textBody: Color(0xFF353A42), _T.textHi: Color(0xFF0A0C0F), _T.textHint: Color(0xFF9097A0), _T.textLabel: Color(0xFF848B95), _T.textLow: Color(0xFF8A919A), _T.textMid: Color(0xFF5E6570), _T.textPlaceholder: Color(0xFFC3C7CD), _T.warningSoftBg: Color(0xFFF9EFDC)};
+  static const Map<_T, Color> _modernDark = {_T.anomalySoftBg: Color(0xFF352548), _T.bg: Color(0xFF09090B), _T.border: Color(0xFF35383E), _T.borderSoft: Color(0xFF313338), _T.borderStrong: Color(0xFF4A4E56), _T.brandSoftBg: Color(0xFF15302A), _T.channelAppSoftBg: Color(0xFF2A2045), _T.channelTelegramSoftBg: Color(0xFF172B40), _T.channelWhatsAppSoftBg: Color(0xFF183026), _T.dangerSoftBg: Color(0xFF402624), _T.divider: Color(0xFF2F3136), _T.dividerStrong: Color(0xFF33353A), _T.grabber: Color(0xFF4A4E56), _T.infoSoftBg: Color(0xFF222D3B), _T.successSoftBg: Color(0xFF1A332B), _T.surface: Color(0xFF1B1C20), _T.surfaceDisabled: Color(0xFF202226), _T.surfaceInput: Color(0xFF2E3035), _T.surfaceSheet: Color(0xFF24262A), _T.textBody: Color(0xFFCDD1D8), _T.textHi: Color(0xFFF3F4F6), _T.textHint: Color(0xFF7C828B), _T.textLabel: Color(0xFF959BA5), _T.textLow: Color(0xFF8A9099), _T.textMid: Color(0xFFA5ABB4), _T.textPlaceholder: Color(0xFF4E535B), _T.warningSoftBg: Color(0xFF372C14)};
+
+  /// قيمة النمط المختار لهذا الرمز، أو null (كلاسيك، أو رمزٌ لا يغيّره النمط) ⇒ التعبير الأصليّ.
+  static Color? _o(_T t) => switch (_style) {
+        AppStyle.classic => null,
+        AppStyle.colorful => (_isDark ? _colorfulDark : _colorfulLight)[t],
+        AppStyle.modern => (_isDark ? _modernDark : _modernLight)[t],
+      };
+
   // ── «كل الشركات»: لون الشركة بترتيبها في الحساب (color_index) — كالويب ولوحة حسابي حرفاً (server/accountOverview.js
   // PALETTE/PALETTE_DARK، client-v2 lib/account-board.ts)، فالشركة نفسها بلونها نفسه على الهاتف والويب.
   static const List<Color> _companyLight = [
@@ -80,7 +99,7 @@ class AppColors {
   // #1E7A5B — أبيض عليه 5.26:1 وفصله عن السطح 3.26:1.
   static const Color _lightBrand = Color(0xFF103D2E);
   static const Color _darkBrand = Color(0xFF23855F);
-  static Color get brand => _isDark ? _darkBrand : _lightBrand;
+  static Color get brand => _o(_T.brand) ?? (_isDark ? _darkBrand : _lightBrand);
 
   /// سطح البطاقة الداكنة الكبيرة — بطاقة الهويّة وبطاقة الباقة وبطاقة
   /// كشف الحساب وبانر النتيجة الداكن.
@@ -96,13 +115,13 @@ class AppColors {
 
   static const Color _lightBrandDark = Color(0xFF0C2E23);
   static const Color _darkBrandDark = Color(0xFF14563F);
-  static Color get brandDark => _isDark ? _darkBrandDark : _lightBrandDark;
+  static Color get brandDark => _o(_T.brandDark) ?? (_isDark ? _darkBrandDark : _lightBrandDark);
 
   /// Brand Accent — الدور تغيّر: لم يعد «أخضر أفتح للزينة» بل لون
   /// الأيقونات والروابط وقيم النجاح وأزرار المال الإيجابيّة.
   static const Color _lightBrandAccent = Color(0xFF16624A);
   static const Color _darkBrandAccent = Color(0xFF5BC494);
-  static Color get brandLight => _isDark ? _darkBrandAccent : _lightBrandAccent;
+  static Color get brandLight => _o(_T.brandLight) ?? (_isDark ? _darkBrandAccent : _lightBrandAccent);
   static Color get brandAccent => brandLight;
 
   /// خطّ الرسوم ذات السلسلة الواحدة (إيرادات الثلاثين يوماً، أشرطة التوزيع) — مقيسٌ بمدقّق مهارة
@@ -110,141 +129,141 @@ class AppColors {
   /// `brandAccent` الفاتح (#16624A) يسقط في حدّ التشبّع فيبدو رماديّاً كخطّ.
   static const Color _lightChartLine = Color(0xFF23855F);
   static const Color _darkChartLine = Color(0xFF3FA97B);
-  static Color get chartLine => _isDark ? _darkChartLine : _lightChartLine;
+  static Color get chartLine => _o(_T.chartLine) ?? (_isDark ? _darkChartLine : _lightChartLine);
 
   /// طبقات البراند الناعمة — أيقونة رأس الـsheet 40×40، حبّة «متصل»،
   /// زرّ الفرز النشط، الشريحة المختارة الفاتحة.
   static Color get brandSoftBg =>
-      _isDark ? const Color(0xFF16302A) : const Color(0xFFEAF2EE);
+      _o(_T.brandSoftBg) ?? (_isDark ? const Color(0xFF16302A) : const Color(0xFFEAF2EE));
   static Color get brandSoftBorder =>
-      _isDark ? const Color(0xFF22483C) : const Color(0xFFCDDFD6);
+      _o(_T.brandSoftBorder) ?? (_isDark ? const Color(0xFF22483C) : const Color(0xFFCDDFD6));
   static Color get brandOnSoft =>
-      _isDark ? const Color(0xFF7FD9AE) : const Color(0xFF103D2E);
+      _o(_T.brandOnSoft) ?? (_isDark ? const Color(0xFF7FD9AE) : const Color(0xFF103D2E));
 
   // ══════════════════ النجاح ══════════════════
   // النجاح يتداخل عمداً مع brandAccent — الأخضر نفسه.
   static Color get success =>
-      _isDark ? const Color(0xFF3FB37F) : const Color(0xFF16624A);
+      _o(_T.success) ?? (_isDark ? const Color(0xFF3FB37F) : const Color(0xFF16624A));
   static Color get successFill =>
-      _isDark ? const Color(0xFF1E7A5B) : const Color(0xFF16624A);
+      _o(_T.successFill) ?? (_isDark ? const Color(0xFF1E7A5B) : const Color(0xFF16624A));
 
   /// ⚠️ عُمّقت 2026-08-30: #F2F7F4 كانت بتباين 1.08 عن الأبيض — أي
   /// شبه بيضاء، فبدا مربّع الحالة «غير ملوّن» بينما نظائره ملوّنة.
   static Color get successSoftBg =>
-      _isDark ? const Color(0xFF1E342E) : const Color(0xFFE6F4EC);
+      _o(_T.successSoftBg) ?? (_isDark ? const Color(0xFF1E342E) : const Color(0xFFE6F4EC));
   static Color get successSoftBorder =>
-      _isDark ? const Color(0xFF22483C) : const Color(0xFFDFEBE5);
+      _o(_T.successSoftBorder) ?? (_isDark ? const Color(0xFF22483C) : const Color(0xFFDFEBE5));
 
   /// النقطة الحيّة 6×6 داخل حبّة «متصل منذ…».
   static Color get successDot =>
-      _isDark ? const Color(0xFF4FD69B) : const Color(0xFF2E9E6B);
+      _o(_T.successDot) ?? (_isDark ? const Color(0xFF4FD69B) : const Color(0xFF2E9E6B));
 
   // ══════════════════ التحذير ══════════════════
   // ذهبي داكن لا أصفر مشرق. الـfill ينجو في الوضعين بلا تعديل:
   // أبيض عليه 5.02:1 وفصله عن السطح الداكن 3.42:1.
   static Color get warning =>
-      _isDark ? const Color(0xFFE0B457) : const Color(0xFF97650B);
+      _o(_T.warning) ?? (_isDark ? const Color(0xFFE0B457) : const Color(0xFF97650B));
   static const Color warningFill = Color(0xFF97650B);
   static Color get warningSoftBg =>
-      _isDark ? const Color(0xFF3A2F16) : const Color(0xFFF8EFDD);
+      _o(_T.warningSoftBg) ?? (_isDark ? const Color(0xFF3A2F16) : const Color(0xFFF8EFDD));
   static Color get warningSoftBorder =>
-      _isDark ? const Color(0xFF4D3D18) : const Color(0xFFF0E1C4);
+      _o(_T.warningSoftBorder) ?? (_isDark ? const Color(0xFF4D3D18) : const Color(0xFFF0E1C4));
   static Color get warningOnSoft =>
-      _isDark ? const Color(0xFFE0B457) : const Color(0xFF7A5A0C);
+      _o(_T.warningOnSoft) ?? (_isDark ? const Color(0xFFE0B457) : const Color(0xFF7A5A0C));
 
   // ══════════════════ الخطر ══════════════════
   // أعمق وأدفأ من #DC2626 السابق.
   static const Color _lightError = Color(0xFFB02A22);
   static const Color _darkError = Color(0xFFF0837A);
-  static Color get error => _isDark ? _darkError : _lightError;
+  static Color get error => _o(_T.error) ?? (_isDark ? _darkError : _lightError);
 
   /// تعبئة زرّ الخطر — تختلف عن `error` في الوضع الداكن لأنّ النصّ
   /// الفاتح يحتاج تعبئة أغمق (#C8382F: أبيض 5.17:1).
   static Color get errorFill =>
-      _isDark ? const Color(0xFFC8382F) : const Color(0xFFB02A22);
+      _o(_T.errorFill) ?? (_isDark ? const Color(0xFFC8382F) : const Color(0xFFB02A22));
   static Color get dangerSoftBg =>
-      _isDark ? const Color(0xFF442927) : const Color(0xFFFBEBE9);
+      _o(_T.dangerSoftBg) ?? (_isDark ? const Color(0xFF442927) : const Color(0xFFFBEBE9));
   static Color get dangerSoftBorder =>
-      _isDark ? const Color(0xFF4E2B27) : const Color(0xFFF6DDDA);
+      _o(_T.dangerSoftBorder) ?? (_isDark ? const Color(0xFF4E2B27) : const Color(0xFFF6DDDA));
 
   /// نصّ صغير داخل البانر الأحمر — أغمق من الـfill عمداً (7.45:1).
   static Color get dangerOnSoft =>
-      _isDark ? const Color(0xFFF0837A) : const Color(0xFF8E2E27);
+      _o(_T.dangerOnSoft) ?? (_isDark ? const Color(0xFFF0837A) : const Color(0xFF8E2E27));
 
   /// حدّ الكارت الأبيض ذي الدلالة الخطرة (كارت الدين، زرّ الحذف الشبحي).
   static Color get dangerBorderCard =>
-      _isDark ? const Color(0xFF43302D) : const Color(0xFFF0DEDC);
+      _o(_T.dangerBorderCard) ?? (_isDark ? const Color(0xFF43302D) : const Color(0xFFF0DEDC));
 
   // ══════════════════ الأسطح ══════════════════
   // سلّم رباعي: خلفيّة الشاشة → سطح الكارت → سطح الـsheet → سطح غاطس.
   static const Color _lightBg = Color(0xFFF4F5F2);
   static const Color _darkBg = Color(0xFF0E1512);
-  static Color get bg => _isDark ? _darkBg : _lightBg;
+  static Color get bg => _o(_T.bg) ?? (_isDark ? _darkBg : _lightBg);
 
   static const Color _lightSurface = Color(0xFFFFFFFF);
   static const Color _darkSurface = Color(0xFF1E2522);
-  static Color get surface => _isDark ? _darkSurface : _lightSurface;
+  static Color get surface => _o(_T.surface) ?? (_isDark ? _darkSurface : _lightSurface);
 
   /// سطح الـbottom sheet — أفتح من الشاشة وأدفأ من الأبيض.
   static Color get surfaceSheet =>
-      _isDark ? const Color(0xFF29302D) : const Color(0xFFFBFBF9);
+      _o(_T.surfaceSheet) ?? (_isDark ? const Color(0xFF29302D) : const Color(0xFFFBFBF9));
 
   /// السطح الغاطس داخل الكارت — بلاطات تحميل/رفع/IP والإشارة/SNR/CCQ.
   /// هو نفسه `surfaceInput` (الاسم القديم محفوظ، 93 استدعاء).
   static const Color _lightSunken = Color(0xFFF7F8F5);
   static const Color _darkSunken = Color(0xFF323936);
-  static Color get surfaceInput => _isDark ? _darkSunken : _lightSunken;
+  static Color get surfaceInput => _o(_T.surfaceInput) ?? (_isDark ? _darkSunken : _lightSunken);
   static Color get surfaceSunken => surfaceInput;
 
   /// خلفيّة العنصر المعطّل بالكامل.
   static Color get surfaceDisabled =>
-      _isDark ? const Color(0xFF2A312E) : const Color(0xFFEFF1ED);
+      _o(_T.surfaceDisabled) ?? (_isDark ? const Color(0xFF2A312E) : const Color(0xFFEFF1ED));
 
   // ══════════════════ الحدود والفواصل ══════════════════
   // أربع رتب مفصولة بالدور — اللوحة السابقة كان فيها اثنتان.
   static const Color _lightBorder = Color(0xFFE7E9E5);
   static const Color _darkBorder = Color(0xFF39403D);
-  static Color get border => _isDark ? _darkBorder : _lightBorder;
+  static Color get border => _o(_T.border) ?? (_isDark ? _darkBorder : _lightBorder);
 
   static const Color _lightBorderStrong = Color(0xFFCDD2CC);
   static const Color _darkBorderStrong = Color(0xFF4E5552);
   static Color get borderStrong =>
-      _isDark ? _darkBorderStrong : _lightBorderStrong;
+      _o(_T.borderStrong) ?? (_isDark ? _darkBorderStrong : _lightBorderStrong);
 
   /// فاصل شعري بين صفوف المعلومات داخل الكارت الواحد.
   static Color get divider =>
-      _isDark ? const Color(0xFF303734) : const Color(0xFFF0F1EE);
+      _o(_T.divider) ?? (_isDark ? const Color(0xFF303734) : const Color(0xFFF0F1EE));
 
   /// فاصل بنيوي — رأس الـsheet عن جسمه، وجسمه عن شريط الأزرار.
   static Color get dividerStrong =>
-      _isDark ? const Color(0xFF353C39) : const Color(0xFFEFF1ED);
+      _o(_T.dividerStrong) ?? (_isDark ? const Color(0xFF353C39) : const Color(0xFFEFF1ED));
 
   /// حدّ العناصر التفاعليّة الفاتحة (شريط البحث، الشريحة غير المختارة).
   static Color get borderSoft =>
-      _isDark ? const Color(0xFF333A37) : const Color(0xFFE4E7E2);
+      _o(_T.borderSoft) ?? (_isDark ? const Color(0xFF333A37) : const Color(0xFFE4E7E2));
 
   /// مقبض السحب في الـsheet (42×4) والنقطة الفاصلة بين الباقة والسعر.
   static Color get grabber =>
-      _isDark ? const Color(0xFF4E5552) : const Color(0xFFDCE0DA);
+      _o(_T.grabber) ?? (_isDark ? const Color(0xFF4E5552) : const Color(0xFFDCE0DA));
 
   // ══════════════════ النصوص ══════════════════
   // اللوحة السابقة كانت ثلاث درجات؛ المخطّط يحتاج ستّاً. الأسماء
   // القديمة الثلاثة محفوظة وأُضيفت ثلاث حولها.
   static const Color _lightTextHi = Color(0xFF121614);
   static const Color _darkTextHi = Color(0xFFF0F3F0);
-  static Color get textHi => _isDark ? _darkTextHi : _lightTextHi;
+  static Color get textHi => _o(_T.textHi) ?? (_isDark ? _darkTextHi : _lightTextHi);
 
   /// نصّ الجسم — أثقل من `textMid`: تسميات بلاطات الإجراءات، نصّ
   /// الشريحة غير المختارة، نصّ الـcheckbox. (9.72:1 على أبيض)
   static Color get textBody =>
-      _isDark ? const Color(0xFFCBD3CE) : const Color(0xFF3E4642);
+      _o(_T.textBody) ?? (_isDark ? const Color(0xFFCBD3CE) : const Color(0xFF3E4642));
 
   // #6E766F رسب بـ4.28:1 على `bg` (المطلوب 4.5). عُتّم بأربع درجات
   // فحافظ على الـhue وبلغ 4.60. **هذه الرتبة تبقى معتّمة** — إنّها
   // آخر رتبة تحمل معلومة تُقرأ، فتخضع لـAA بلا تفاوض.
   static const Color _lightTextMid = Color(0xFF69716A);
   static const Color _darkTextMid = Color(0xFFA9B3AD);
-  static Color get textMid => _isDark ? _darkTextMid : _lightTextMid;
+  static Color get textMid => _o(_T.textMid) ?? (_isDark ? _darkTextMid : _lightTextMid);
 
   /// تسمية الحقل — «طريقة الدفع»، «الدين الحالي»، الجهة اليمنى من
   /// صفوف المعلومات. مقصود أن يكون خافتاً؛ لا تستعمله لنصّ يُقرأ طويلاً.
@@ -253,19 +272,19 @@ class AppColors {
   /// `bg`، وكلفته أنّ كلّ تسمية وعدّاد وتاريخ ثانوي صار أثقل بصريّاً
   /// بنحو 40%. راجع رأس `palette_contrast_test.dart` للمقايضة كاملةً.
   static Color get textLabel =>
-      _isDark ? const Color(0xFF9BA5A0) : const Color(0xFF8A928C);
+      _o(_T.textLabel) ?? (_isDark ? const Color(0xFF9BA5A0) : const Color(0xFF8A928C));
 
   static const Color _lightTextLow = Color(0xFF909892);
   static const Color _darkTextLow = Color(0xFF8B958F);
-  static Color get textLow => _isDark ? _darkTextLow : _lightTextLow;
+  static Color get textLow => _o(_T.textLow) ?? (_isDark ? _darkTextLow : _lightTextLow);
 
   /// أيقونات الحقول الساكنة ونصوص المساعدة الصغرى.
   static Color get textHint =>
-      _isDark ? const Color(0xFF7C867F) : const Color(0xFF969D97);
+      _o(_T.textHint) ?? (_isDark ? const Color(0xFF7C867F) : const Color(0xFF969D97));
 
   /// نصّ الحقل الفارغ فقط.
   static Color get textPlaceholder =>
-      _isDark ? const Color(0xFF5C6660) : const Color(0xFFC5CAC4);
+      _o(_T.textPlaceholder) ?? (_isDark ? const Color(0xFF5C6660) : const Color(0xFFC5CAC4));
 
   // ══════════════════ فوق البراند (on-brand) ══════════════════
   // طبقات ثابتة في الوضعين — سطحها داكن أصلاً. لذلك بطاقة الهويّة
@@ -306,9 +325,9 @@ class AppColors {
   /// نهاراً ΔE↔info 57.8 و↔warning 128.0 · ليلاً 60.3 و120.3.
   /// (المحاولة الأولى #B79BF5 رسبت بـΔE=19 عن `info` الليلي.)
   static Color get anomaly =>
-      _isDark ? const Color(0xFFC86BF5) : const Color(0xFF5B21B6);
+      _o(_T.anomaly) ?? (_isDark ? const Color(0xFFC86BF5) : const Color(0xFF5B21B6));
   static Color get anomalySoftBg =>
-      _isDark ? const Color(0xFF3A284E) : const Color(0xFFF1ECFB);
+      _o(_T.anomalySoftBg) ?? (_isDark ? const Color(0xFF3A284E) : const Color(0xFFF1ECFB));
 
   // ══════════════════ قنوات الإرسال ══════════════════
   // علامات طرف ثالث: اللون **ثابت في الوضعين** لأنّ المستخدم يتعرّف
@@ -316,26 +335,26 @@ class AppColors {
   // الوضع لتبقى مرئيّة على السطح.
   static const Color channelWhatsApp = Color(0xFF25D366);
   static Color get channelWhatsAppSoftBg =>
-      _isDark ? const Color(0xFF1B3126) : const Color(0xFFE6F7EC);
+      _o(_T.channelWhatsAppSoftBg) ?? (_isDark ? const Color(0xFF1B3126) : const Color(0xFFE6F7EC));
   static const Color channelTelegram = Color(0xFF229ED9);
   static Color get channelTelegramSoftBg =>
-      _isDark ? const Color(0xFF182D42) : const Color(0xFFE4F2FA);
+      _o(_T.channelTelegramSoftBg) ?? (_isDark ? const Color(0xFF182D42) : const Color(0xFFE4F2FA));
   /// تطبيق MyServices للمشترك (١٨ نوفمبر — قناة التبليغات الثالثة): بنفسجيٌّ يميّزها عن أخضر الواتساب وأزرق تلغرام، ثابتٌ في الوضعين.
   static const Color channelApp = Color(0xFF7C3AED);
   static Color get channelAppSoftBg =>
-      _isDark ? const Color(0xFF2C2147) : const Color(0xFFF1ECFB);
+      _o(_T.channelAppSoftBg) ?? (_isDark ? const Color(0xFF2C2147) : const Color(0xFFF1ECFB));
 
   /// اللون الأزرق الوحيد في المخطّط (قيمة «رفع» فقط) — بلا عائلة.
   static Color get info =>
-      _isDark ? const Color(0xFF8FAEE8) : const Color(0xFF3F5C99);
+      _o(_T.info) ?? (_isDark ? const Color(0xFF8FAEE8) : const Color(0xFF3F5C99));
 
   /// خلفيّة `info` الناعمة. لم تكن موجودة، فكان مربّع حالة «متصل»
   /// يستعمل `brandSoftBg` الخضراء تحت أيقونة زرقاء — تناقض لاحظه
   /// المستخدم فوراً: «المتصل ملوّن فقط إشارة الواي فاي لا المربّع».
   static Color get infoSoftBg =>
-      _isDark ? const Color(0xFF26313D) : const Color(0xFFE8EEF9);
+      _o(_T.infoSoftBg) ?? (_isDark ? const Color(0xFF26313D) : const Color(0xFFE8EEF9));
   static Color get infoSoftBorder =>
-      _isDark ? const Color(0xFF2B3A4E) : const Color(0xFFCFDCF0);
+      _o(_T.infoSoftBorder) ?? (_isDark ? const Color(0xFF2B3A4E) : const Color(0xFFCFDCF0));
 }
 
 /// النغمة الدلاليّة — رباعيّة `fill · softBg · softBorder · onSoft`

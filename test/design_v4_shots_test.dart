@@ -15,6 +15,7 @@ import 'visual_perm/visual_perm_harness.dart';
 /// لقطات تصميم V4 للمالك (قبل/بعد يوميّاً — ~/release_work/design_v4/PLAN.md). تعمل حين يُعطى VISUAL_OUT وحده:
 ///   VISUAL_OUT=<مجلّد> flutter test test/design_v4_shots_test.dart
 /// اليوم ١ (٣٠ نوفمبر): الإعدادات بصفَّي «نمط التصميم» و«الخطّ»، الورقتان، والرئيسيّة والمشتركون بكلّ خطٍّ من الستّة.
+/// اليوم ٢ (٣٠ نوفمبر ليلاً): ألوان الأنماط الثلاثة × فاتح/داكن — الرئيسيّة والمشتركون و«قوائم أخرى» والإعدادات.
 void main() {
   final out = Platform.environment['VISUAL_OUT'];
   final skip = out == null || out.isEmpty;
@@ -32,6 +33,8 @@ void main() {
 
   tearDown(() {
     AppLookPref.font.value = AppFont.ibmPlex;
+    AppLookPref.style.value = AppStyle.classic;
+    AppColors.setStyle(AppStyle.classic);
   });
 
   Future<void> drain(WidgetTester t) async {
@@ -106,5 +109,48 @@ void main() {
       await settle(t, seconds: 3);
       await shoot(t, s1bSasOwner, 'day1_subs_${AppFont.values.indexOf(f) + 1}_${f.name}', phone, server);
     });
+  }
+
+  // ── اليوم ٢: الأنماط الثلاثة (النمط يُضبط مباشرةً — «ملوّن» و«عصري» لم يُفتحا للاختيار بعد) ──
+  for (final style in AppStyle.values) {
+    for (final d in [phone, phoneDark]) {
+      final tag = 'day2_${AppStyle.values.indexOf(style) + 1}_${style.name}';
+      void look() {
+        AppLookPref.style.value = style;
+        AppColors.setStyle(style);
+      }
+
+      shot('${tag}_home${d.tag}', (t, server) async {
+        look();
+        await pumpVisual(t, d, home: (_) => const MainShell());
+        await settle(t);
+        await shoot(t, s1bSasOwner, '${tag}_home', d, server);
+      });
+
+      shot('${tag}_subs${d.tag}', (t, server) async {
+        look();
+        await pumpVisual(t, d, home: (_) => const MainShell());
+        await settle(t, seconds: 2);
+        await t.tap(find.text('nav.subscribers'.tr()).last);
+        await settle(t, seconds: 3);
+        await shoot(t, s1bSasOwner, '${tag}_subs', d, server);
+      });
+
+      shot('${tag}_more${d.tag}', (t, server) async {
+        look();
+        await pumpVisual(t, d, home: (_) => const MainShell());
+        await settle(t, seconds: 2);
+        await t.tap(find.text('nav.more'.tr()).last);
+        await settle(t, seconds: 2);
+        await shoot(t, s1bSasOwner, '${tag}_more', d, server);
+      });
+
+      shot('${tag}_settings${d.tag}', (t, server) async {
+        look();
+        await openSettings(t, d);
+        await showRow(t, 'settings-display-size');
+        await shoot(t, s1bSasOwner, '${tag}_settings', d, server);
+      });
+    }
   }
 }
