@@ -6,7 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/widgets/permission_locked.dart';
 import '../theme/colors.dart';
-import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'app_modules.dart';
@@ -59,7 +58,6 @@ class MoreModulesScreen extends StatelessWidget {
               unavailable: m.unavailable,
               icon: m.icon,
               tone: m.tone,
-              fam: famForModule(m.id),
               brandGlyph: m.brandGlyph,
               title: m.title,
               subtitle: m.subtitle,
@@ -158,12 +156,8 @@ class ModuleCard extends StatelessWidget {
     required this.onTap,
     this.badge,
     this.trailing,
-    this.fam,
   });
   final IconData icon;
-
-  /// «ملوّن» (V4): أرضيّة الكرت وحدّه بلون عائلة القسم، ومربّع الأيقونة ممتلئٌ بلونها والأيقونة بيضاء. غيره كما كان.
-  final Fam? fam;
 
   /// قيمةٌ محايدة قبل السهم (عدد المستثنين…) — لا تنبيه؛ المقفل بلاها.
   final String? trailing;
@@ -196,9 +190,8 @@ class ModuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final locked = this.locked || unavailable != null;
-    final ft = fam != null && !locked && Look.colorful ? Look.tone(fam!) : null;
     final card = Material(
-      color: ft?.soft ?? AppColors.surface,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(R.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -213,7 +206,7 @@ class ModuleCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.md),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
-            border: Border.all(color: ft?.border ?? AppColors.border),
+            border: Border.all(color: AppColors.border),
           ),
           child: Row(
             children: [
@@ -221,17 +214,16 @@ class ModuleCard extends StatelessWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: ft?.fill ??
-                      (locked
-                          ? LockedStyle.box
-                          : brandGlyph == null
-                              ? tone.softBg
-                              : AppColors.surfaceSunken),
+                  color: locked
+                      ? LockedStyle.box
+                      : brandGlyph == null
+                          ? tone.softBg
+                          : AppColors.surfaceSunken,
                   borderRadius: BorderRadius.circular(R.icon),
                 ),
                 child: Icon(
                   icon,
-                  color: ft != null ? Look.onFill(ft) : (locked ? LockedStyle.glyph : brandGlyph ?? tone.fill),
+                  color: locked ? LockedStyle.glyph : brandGlyph ?? tone.fill,
                   size: 22,
                 ),
               ),

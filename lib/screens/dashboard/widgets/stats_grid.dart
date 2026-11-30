@@ -11,7 +11,6 @@ import '../../../core/util/bidi.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/permission_locked.dart';
 import '../../../theme/colors.dart';
-import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/merged_balance_lines.dart';
@@ -145,14 +144,13 @@ class _BalancePointsCard extends StatelessWidget {
   const _BalancePointsCard({required this.wallet});
   final WalletResult? wallet;
 
-  // getter لا حقل: القيمة theme-aware ويجب أن تُقرأ عند كل بناء. «ملوّن»: لون عائلة المال.
-  static Color get _accent => Look.colorful ? Look.tone(Fam.money).fill : AppColors.brand;
+  // getter لا حقل: القيمة theme-aware ويجب أن تُقرأ عند كل بناء
+  static Color get _accent => AppColors.brand;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return _ShellCard(
-      fam: Fam.money,
       icon: LucideIcons.wallet,
       iconAccent: _accent,
       title: 'dashboard.balance'.tr(),
@@ -250,14 +248,13 @@ class _DebtCard extends StatelessWidget {
   final DebtorsResult? debtors;
   final VoidCallback? onTap;
 
-  // getter لا حقل static: التوكن يعرف الوضع الليلي والحقل الثابت لا. «ملوّن»: لون عائلة الدين.
-  static Color get _accent => Look.colorful ? Look.tone(Fam.debt).fill : AppColors.warning;
+  // getter لا حقل static: التوكن يعرف الوضع الليلي والحقل الثابت لا.
+  static Color get _accent => AppColors.warning;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return _ShellCard(
-      fam: Fam.debt,
       icon: LucideIcons.creditCard,
       iconAccent: _accent,
       title: 'dashboard.debtors'.tr(),
@@ -318,13 +315,12 @@ class _MergedDebtCard extends StatelessWidget {
   final MergedDebts debts;
   final VoidCallback? onTap;
 
-  static Color get _accent => Look.colorful ? Look.tone(Fam.debt).fill : AppColors.warning;
+  static Color get _accent => AppColors.warning;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return _ShellCard(
-      fam: Fam.debt,
       icon: LucideIcons.creditCard,
       iconAccent: _accent,
       title: '${'dashboard.debtors'.tr()} — ${mergedWord('لكلّ شركة', 'لكلّ صفحة')}',
@@ -379,11 +375,8 @@ class _ShellCard extends StatelessWidget {
     required this.title,
     required this.body,
     this.onTap,
-    this.fam,
   });
 
-  /// «ملوّن» (V4): أرضيّة الكرت وحدّه ومربّع أيقونته بلون عائلته. غيره كما كان.
-  final Fam? fam;
   final IconData icon;
   final Color iconAccent;
   final String title;
@@ -393,9 +386,8 @@ class _ShellCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final tone = fam != null && Look.colorful ? Look.tone(fam!) : null;
     return Material(
-      color: tone?.soft ?? AppColors.surface,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(R.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -407,15 +399,15 @@ class _ShellCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(R.lg),
             // بلا ظلّ: المخطّط يفصل بالحدود لا بالارتفاع، والظلّ الأسود
             // على سطح #0E1512 لا يُنتج شيئاً فيضيع الفصل الذي كان يوفّره.
-            border: Border.all(color: tone?.border ?? AppColors.border),
+            border: Border.all(color: AppColors.border),
           ),
-          child: _buildBody(tone),
+          child: _buildBody(),
         ),
       ),
     );
   }
 
-  Widget _buildBody(FamTone? tone) {
+  Widget _buildBody() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -425,15 +417,15 @@ class _ShellCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: tone?.fill ?? iconAccent.withValues(alpha: 0.12),
+                color: iconAccent.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(R.sm),
               ),
-              child: Icon(icon, color: tone == null ? iconAccent : Look.onFill(tone), size: 14),
+              child: Icon(icon, color: iconAccent, size: 14),
             ),
             const SizedBox(width: Sp.sm),
             Text(
               title,
-              style: AppType.label(color: tone?.on ?? AppColors.textMid)
+              style: AppType.label(color: AppColors.textMid)
                   .copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
           ],

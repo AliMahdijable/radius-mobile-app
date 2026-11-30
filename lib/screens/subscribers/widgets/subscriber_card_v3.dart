@@ -13,7 +13,6 @@ import '../../../services/connection_alerts.dart';
 import '../../../services/provider_service.dart';
 import '../../../services/subscriber_usage_store.dart';
 import '../../../theme/colors.dart';
-import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/company_tag.dart';
@@ -147,15 +146,10 @@ class SubscriberCardV3 extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
             decoration: BoxDecoration(
-              // «ملوّن» (V4): الكرت يأخذ لون حالته خفيفاً (أخضر فعّال · برتقاليّ قريب الانتهاء · أحمر منتهٍ) من بلاطة الأيّام نفسها.
-              color: selected
-                  ? AppColors.brandSoftBg
-                  : Look.colorful
-                      ? Color.lerp(AppColors.surface, _daysVisual().bg, 0.5)
-                      : AppColors.surface,
+              color: selected ? AppColors.brandSoftBg : AppColors.surface,
               borderRadius: BorderRadius.circular(R.card),
               border: Border.all(
-                color: selected ? AppColors.brand : (Look.colorful ? _daysVisual().border : AppColors.border),
+                color: selected ? AppColors.brand : AppColors.border,
                 width: selected ? BW.selected : BW.normal,
               ),
             ),
