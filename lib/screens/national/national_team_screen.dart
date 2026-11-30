@@ -168,7 +168,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text('فريقي', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),

@@ -5,6 +5,7 @@ import '../../../api/olt_profile.dart';
 import '../../../core/util/bidi.dart';
 import '../../../models/network_device.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../device_check_text.dart';
@@ -143,13 +144,13 @@ class DeviceBigCard extends StatelessWidget {
     final tone = DeviceLiveStatus.toneFor(device.lastStatus, device.lastResponseMs, medianMs);
     final radius = BorderRadius.circular(R.lg);
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: down ? AppTone.danger.softBg : AppColors.surface,
         borderRadius: radius,
         border: Border.all(color: down ? AppTone.danger.softBorder : AppColors.border),
         // ارتفاعٌ هادئ (ظلّ بطاقات الحاسبة) — المالك يريد البطاقة «بحدّ وظلّ» لا أرقاماً على الخلفيّة.
         boxShadow: AppColors.isDark ? Sh.deskRestDark : Sh.deskRest,
-      ),
+      )),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -225,11 +226,11 @@ class _Header extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: Container(
-                    decoration: BoxDecoration(
+                    decoration: Look.decor(BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(R.md),
                       border: Border.all(color: AppColors.border),
-                    ),
+                    )),
                     padding: const EdgeInsets.all(3),
                     child: DeviceImage(brand: device.brand, model: device.model, size: 40),
                   ),
@@ -300,11 +301,11 @@ class _StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xxs + 1),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: tone == AppTone.neutral ? AppColors.surface : tone.softBg,
         borderRadius: BorderRadius.circular(R.pill),
         border: Border.all(color: tone.softBorder),
-      ),
+      )),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

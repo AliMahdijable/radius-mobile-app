@@ -14,6 +14,7 @@ import '../../core/util/format.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
@@ -489,7 +490,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
                 Center(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
-                    decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.sm)),
+                    decoration: Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.sm))),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (p.state == _Up.busy)
                         const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
@@ -745,7 +746,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text('إضافة مشترك', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),

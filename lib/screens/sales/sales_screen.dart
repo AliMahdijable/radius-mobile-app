@@ -29,6 +29,7 @@ import '../../services/sale_print.dart';
 import '../../services/subscriber_events.dart';
 import '../../services/transfer_pay.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_company_strip.dart';
@@ -665,7 +666,7 @@ class _SalesScreenState extends State<SalesScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
@@ -1463,16 +1464,16 @@ class _CompanySalesCard extends StatelessWidget {
         ),
       ];
     }
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(Sp.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.lg),
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             border: Border.all(color: AppColors.border),
           ),
           child: Column(
@@ -1516,7 +1517,7 @@ class _CompanySalesCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -1885,11 +1886,11 @@ class _ItemTile extends StatelessWidget {
       opacity: item.active ? 1 : 0.6,
       child: Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: item.outOfStock && item.active ? AppColors.dangerSoftBorder : AppColors.border),
-        ),
+        )),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -2791,11 +2792,11 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
     final q = _qtyOf(l);
     return Container(
       padding: const EdgeInsets.all(Sp.sm),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: over ? AppColors.error : AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

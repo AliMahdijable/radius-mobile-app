@@ -8,6 +8,7 @@ import '../../../core/util/format.dart';
 import '../../../services/permissions_service.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -253,18 +254,18 @@ class _ActionsSheet extends StatelessWidget {
     // إلى بلاطة المخطّط: سطح أبيض r16 بحدّ، وأيقونة ملوّنة بالنغمة.
     // نفس لغة `SubscriberActionTiles` — الشاشتان صارتا تُقرآن كعائلة.
     final tone = action.tone;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
         onTap: () {
           HapticFeedback.selectionClick();
           Navigator.of(context).pop(action);
         },
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.lg),
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             border: Border.all(color: AppColors.border),
           ),
           padding:
@@ -289,6 +290,6 @@ class _ActionsSheet extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

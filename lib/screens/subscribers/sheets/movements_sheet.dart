@@ -10,6 +10,7 @@ import '../../../core/util/format.dart';
 import '../../../models/subscriber.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/util/server_time.dart';
@@ -506,14 +507,14 @@ class _FilterChips extends StatelessWidget {
             borderRadius: BorderRadius.circular(R.pill),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: selected ? AppColors.brandSoftBg : AppColors.surface,
                 borderRadius: BorderRadius.circular(R.pill),
                 border: Border.all(
                   color:
                       selected ? AppColors.brandSoftBorder : AppColors.border,
                 ),
-              ),
+              )),
               alignment: Alignment.center,
               child: Text(
                 label,
@@ -660,11 +661,11 @@ class _MovementTile extends StatelessWidget {
       // The user reported lines 'المدفوع: 175,000 د.ع | الدين: 65,000'
       // visibly cut at the bottom in the movements sheet.
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

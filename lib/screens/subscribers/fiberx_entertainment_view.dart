@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../api/fiberx_entertainment_api.dart';
 import '../../core/util/bidi.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -114,11 +115,11 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
   Widget _stat(String label, int n, Color color, IconData icon) => Expanded(
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.xs),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Column(children: [
             Icon(icon, size: 18, color: color),
             const SizedBox(height: Sp.xs),
@@ -159,11 +160,11 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
     return Container(
       margin: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.sm),
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(

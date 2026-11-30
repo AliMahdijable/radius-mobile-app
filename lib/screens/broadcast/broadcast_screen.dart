@@ -14,6 +14,7 @@ import '../../api/subscribers_api.dart';
 import '../../models/subscriber.dart';
 import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../message_logs/message_logs_screen.dart';
@@ -833,9 +834,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   Widget _viewOnlyBody() {
     Widget tile(IconData icon, String title, String subtitle, VoidCallback onTap, Key key) => Padding(
           padding: const EdgeInsets.only(bottom: Sp.sm),
-          child: Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(R.md),
+          child: Look.shadowed(radius: R.md, child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: key,
@@ -843,7 +844,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               child: Container(
                 padding: const EdgeInsets.all(Sp.md),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(R.md),
+                  borderRadius: BorderRadius.circular(Look.radius(R.md)),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Row(children: [
@@ -860,7 +861,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                 ]),
               ),
             ),
-          ),
+          )),
         );
     return ListView(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.lg, Sp.lg, Sp.huge),
@@ -1030,7 +1031,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           centerTitle: true,
           title: Row(
@@ -1203,18 +1204,18 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   /// أدوات ما بعد الإرسال (الهاتف): ثلاث بطاقاتٍ بأسمائها أعلى الشاشة — كانت أيقوناتٍ بلا كلمات في شريط الإرسال.
   Widget _toolsRow() {
     Widget tile(IconData icon, String label, ListTone tone, VoidCallback? onTap, {bool busy = false, Key? key}) => Expanded(
-          child: Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(R.lg),
+          child: Look.shadowed(radius: R.lg, child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             child: InkWell(
               key: key,
               onTap: onTap,
-              borderRadius: BorderRadius.circular(R.lg),
+              borderRadius: BorderRadius.circular(Look.radius(R.lg)),
               child: Container(
                 constraints: const BoxConstraints(minHeight: 64),
                 padding: const EdgeInsets.symmetric(horizontal: Sp.xs, vertical: Sp.sm),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(R.lg),
+                  borderRadius: BorderRadius.circular(Look.radius(R.lg)),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
@@ -1229,7 +1230,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                 ),
               ),
             ),
-          ),
+          )),
         );
     return Row(children: [
       tile(LucideIcons.history, 'حالة الإرسال', ListTone.info, _openLogs, key: const ValueKey('broadcast-tool-logs')),
@@ -2122,11 +2123,11 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   }) {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(R.md),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

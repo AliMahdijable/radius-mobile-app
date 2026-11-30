@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/util/amount_input.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -81,11 +82,11 @@ class EmpFormSection extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -9,6 +9,7 @@ import '../../core/util/amount_input.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/explain_action.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/el_deposit_password_field.dart';
@@ -224,7 +225,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             iconTheme: IconThemeData(color: AppColors.textHi),
@@ -567,11 +568,11 @@ class _SectionCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

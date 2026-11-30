@@ -18,6 +18,7 @@ import '../../../services/provider_service.dart';
 import '../../../services/receipt_service.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/package_picker_field.dart';
@@ -419,11 +420,11 @@ class _ExtendSheetState extends State<_ExtendSheet> {
                   ? 'sheets.extend_days_label'.tr()
                   : 'اختر باقة التمديد',
           child: Container(
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.lg),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Column(
               children: [

@@ -12,6 +12,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../models/network_device.dart';
 import '../../../models/tower_layout.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -196,7 +197,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
         context,
         mobile: AppBar(
           title: const Text('ربط برجين'),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
@@ -231,11 +232,11 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
             for (final s in suggestions.take(4))
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Material(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(R.md),
+                child: Look.shadowed(radius: R.md, child: Material(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(Look.radius(R.md)),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(R.md),
+                    borderRadius: BorderRadius.circular(Look.radius(R.md)),
                     onTap: () => setState(() {
                       _a = s.a;
                       _b = s.b;
@@ -243,7 +244,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(R.md),
+                        borderRadius: BorderRadius.circular(Look.radius(R.md)),
                         border: Border.all(color: AppColors.border),
                       ),
                       child: Row(children: [
@@ -265,7 +266,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                       ]),
                     ),
                   ),
-                ),
+                )),
               ),
           ],
           const SizedBox(height: Sp.md),
@@ -362,11 +363,11 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
   }) {
     final d = device;
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: d == null ? AppColors.border : AppColors.brand),
-      ),
+      )),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Semantics(

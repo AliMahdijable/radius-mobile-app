@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../services/vpn_now.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 
@@ -318,12 +319,12 @@ class _VpnNowBarState extends State<VpnNowBar> {
 
   Widget _card({required Widget child, required _Tone tone}) => Container(
         padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.xs, Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: tone == _Tone.danger ? AppColors.dangerSoftBg : AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: tone == _Tone.danger ? AppColors.dangerSoftBorder : AppColors.border),
           boxShadow: [BoxShadow(color: AppColors.textHi.withValues(alpha: 0.07), blurRadius: 12, offset: const Offset(0, 3))],
-        ),
+        )),
         child: child,
       );
 }

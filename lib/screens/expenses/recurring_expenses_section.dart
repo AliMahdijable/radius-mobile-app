@@ -12,6 +12,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
@@ -308,11 +309,11 @@ class _PendingTile extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.all(Sp.sm),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

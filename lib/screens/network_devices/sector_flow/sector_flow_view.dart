@@ -18,6 +18,7 @@ import '../../../services/permissions_service.dart';
 import '../../../services/sector_flow.dart';
 import '../../../services/sector_flow_controller.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../subscribers/subscriber_detail_screen.dart';
@@ -144,11 +145,11 @@ class _SectorFlowViewState extends State<SectorFlowView> {
 
   Widget _box({required Widget child}) => Container(
         padding: const EdgeInsets.all(Sp.lg),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.card),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: child,
       );
 
@@ -236,11 +237,11 @@ class _SectorFlowViewState extends State<SectorFlowView> {
     return Container(
       key: const ValueKey('flow-summary'),
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           Container(
@@ -322,11 +323,11 @@ class _SectorFlowViewState extends State<SectorFlowView> {
       onTap: () => setState(() => _sort = s),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: on ? AppColors.brand : AppColors.surface,
           borderRadius: BorderRadius.circular(R.pill),
           border: Border.all(color: on ? AppColors.brand : AppColors.border),
-        ),
+        )),
         child: Text(s.label, style: AppType.pillLabel(color: on ? AppColors.onBrand : AppColors.textMid)),
       ),
     );
@@ -488,16 +489,16 @@ class _PeerRow extends StatelessWidget {
     final rxOnly = (p.read.txSignal ?? 0) != 0 && (p.read.signal ?? 0) != 0 ? p.read.signal : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.x6),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: InkWell(
           key: ValueKey('flow-peer-${p.mac}'),
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.sm, Sp.md, Sp.sm),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.md), border: Border.all(color: AppColors.border)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(R.md)), border: Border.all(color: AppColors.border)),
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Container(width: 3, decoration: BoxDecoration(color: tone.fill, borderRadius: BorderRadius.circular(R.pill))),
@@ -543,7 +544,7 @@ class _PeerRow extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

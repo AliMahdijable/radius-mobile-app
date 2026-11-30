@@ -9,6 +9,7 @@ import '../../../core/util/format.dart';
 import '../../../core/widgets/copyable.dart';
 import 'device_ip_link.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '_grade.dart';
@@ -566,11 +567,11 @@ class DeskPanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           for (final (i, c) in children.indexed) ...[
             if (i > 0) const SizedBox(height: Sp.md),
@@ -1097,11 +1098,11 @@ class DeskTrafficCard extends StatelessWidget {
 
   static Widget _legend({required String label, required int value, required Color color}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.pill),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           const SizedBox(width: 6),

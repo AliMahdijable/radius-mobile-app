@@ -12,6 +12,7 @@ import '../../../models/network_device.dart';
 import '../../../services/device_stats_cache.dart';
 import '../../../services/device_read_health.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import 'expandable_section.dart';
 import '_grade.dart';
@@ -246,11 +247,11 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
     if (_stats == null) {
       return Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -258,11 +259,11 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
     if (DesktopScope.of(context)) return _deskBuild(s);
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(children: [
         if (_error != null && _stats != null) _staleBanner(),
         _header(s),
@@ -1074,10 +1075,10 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         ),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.pill),
-          ),
+          )),
           child: Text(speedText,
               style: AppType.microBold(color: AppColors.textMid)),
         ),
@@ -1117,11 +1118,11 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
   Widget _errorCard() {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.dangerSoftBorder),
-      ),
+      )),
       child: Column(children: [
         Icon(LucideIcons.triangleAlert, color: AppColors.error, size: 32),
         const SizedBox(height: 8),

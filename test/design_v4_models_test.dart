@@ -10,7 +10,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
+import 'package:rad_mysvcs/screens/comms/comms_screen.dart';
+import 'package:rad_mysvcs/screens/employees/employees_screen.dart';
+import 'package:rad_mysvcs/screens/expenses/expenses_screen.dart';
 import 'package:rad_mysvcs/screens/main_shell.dart';
+import 'package:rad_mysvcs/screens/managers/managers_screen.dart';
+import 'package:rad_mysvcs/screens/notifications/inbox_screen.dart';
+import 'package:rad_mysvcs/screens/reports/financial_report_screen.dart';
+import 'package:rad_mysvcs/screens/reports/reports_hub_screen.dart';
 import 'package:rad_mysvcs/screens/settings_screen.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/activate_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/pay_debt_sheet.dart';
@@ -190,6 +197,31 @@ void main() {
         await settle(t, seconds: 2);
         await model(t, '${tag}_6_more', server, d);
       });
+
+      // ── الشاشات الباقية (المالك ١ ديسمبر: «تمام كمل التصاميم البقية») — كلٌّ مدفوعةٌ كصفحة كما تُفتح بالتطبيق ──
+      Future<void> page(WidgetTester t, VisualServer server, String name, Widget screen) async {
+        final nav = GlobalKey<NavigatorState>();
+        await pumpVisual(t, d, navigatorKey: nav, home: (_) => Scaffold(backgroundColor: AppColors.bg), wrap: wrap);
+        await settle(t, seconds: 1);
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => screen));
+        await settle(t, seconds: 3);
+        await model(t, '${tag}_$name', server, d);
+      }
+
+      m('8_reports', (t, server) => page(t, server, '8_reports', const ReportsHubScreen()));
+      m('9_finance', (t, server) => page(t, server, '9_finance', const FinancialReportScreen()));
+      m('10_devices', (t, server) async {
+        await pumpVisual(t, d, home: (_) => const MainShell(), wrap: wrap);
+        await settle(t, seconds: 2);
+        await t.tap(find.text('nav.devices'.tr()).last);
+        await settle(t, seconds: 3);
+        await model(t, '${tag}_10_devices', server, d);
+      });
+      m('11_inbox', (t, server) => page(t, server, '11_inbox', const InboxScreen()));
+      m('12_comms', (t, server) => page(t, server, '12_comms', const CommsScreen()));
+      m('13_employees', (t, server) => page(t, server, '13_employees', const EmployeesScreen()));
+      m('14_managers', (t, server) => page(t, server, '14_managers', const ManagersScreen()));
+      m('15_expenses', (t, server) => page(t, server, '15_expenses', const ExpensesScreen()));
 
       m('7_settings', (t, server) async {
         final nav = GlobalKey<NavigatorState>();

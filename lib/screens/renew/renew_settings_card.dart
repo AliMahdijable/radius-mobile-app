@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/renew_requests_api.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
@@ -187,11 +188,11 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
       padding: const EdgeInsets.only(top: Sp.xl),
       child: Container(
         key: const ValueKey('renew-settings-card'),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.card),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.md, Sp.md),

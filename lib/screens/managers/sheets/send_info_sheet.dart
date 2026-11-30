@@ -8,6 +8,7 @@ import '../../../core/util/format.dart';
 import '../../../services/manual_wa_sender.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../widgets/manual_wa_chip.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
@@ -380,14 +381,14 @@ class _ChannelTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(R.md),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: selected && enabled ? softBg : AppColors.surface,
           borderRadius: BorderRadius.circular(R.md),
           border: Border.all(
             color: selected && enabled ? color : AppColors.borderSoft,
             width: selected && enabled ? 1.4 : 1,
           ),
-        ),
+        )),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

@@ -8,6 +8,7 @@ import '../../core/widgets/permission_locked.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'widgets/agent_code_tab.dart';
@@ -75,7 +76,7 @@ class _PortalSettingsScreenState extends State<PortalSettingsScreen>
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           centerTitle: true,
           title: Text(
@@ -165,11 +166,11 @@ class _TabNotice extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.all(Sp.xxl),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.lg),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             child: Column(
               children: [
                 Icon(failed ? LucideIcons.circleAlert : LucideIcons.info,
@@ -498,14 +499,14 @@ class _PreviewCard extends StatelessWidget {
               Container(
                 width: 48,
                 height: 48,
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   border: Border.all(
                       color: broken
                           ? AppColors.dangerSoftBorder
                           : AppColors.brandSoftBorder),
                   borderRadius: BorderRadius.circular(R.sm),
-                ),
+                )),
                 clipBehavior: Clip.antiAlias,
                 child: image ??
                     Icon(broken ? LucideIcons.imageOff : LucideIcons.image,
@@ -773,9 +774,9 @@ class _PackageRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasOverride = pkg.displayName != null && pkg.displayName!.isNotEmpty;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onEdit,
@@ -784,7 +785,7 @@ class _PackageRow extends StatelessWidget {
           decoration: BoxDecoration(
             border:
                 Border.all(color: AppColors.textMid.withValues(alpha: 0.15)),
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
           ),
           child: Row(
             children: [
@@ -895,7 +896,7 @@ class _PackageRow extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

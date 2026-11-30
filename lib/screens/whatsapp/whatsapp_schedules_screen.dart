@@ -15,6 +15,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../models/whatsapp_schedule.dart';
 import '../../services/auth_storage.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/debt_filter_panel.dart';
@@ -429,7 +430,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -466,11 +467,11 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
   Widget _sectionCard({required Widget child}) {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: child,
     );
   }
@@ -947,11 +948,11 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border, width: 0.5),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

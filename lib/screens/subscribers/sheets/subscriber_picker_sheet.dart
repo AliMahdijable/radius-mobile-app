@@ -11,6 +11,7 @@ import '../../../core/util/format.dart';
 import '../../../models/subscriber.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -428,11 +429,11 @@ class _Row extends StatelessWidget {
         child: Container(
           padding:
               const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.sm),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Row(
             children: [
               Container(

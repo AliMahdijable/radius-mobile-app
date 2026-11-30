@@ -9,6 +9,7 @@ import '../../services/merged_mode.dart';
 import '../../services/merged_report_loader.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'widgets/date_range_chip.dart';
@@ -229,7 +230,7 @@ class _DailyActivationsReportScreenState
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
@@ -347,11 +348,11 @@ class _DailyActivationsReportScreenState
   Widget _summary() {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Expanded(
@@ -399,11 +400,11 @@ class _DailyActivationsReportScreenState
   Widget _dayRow(DailyActivationRow r) {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Container(
@@ -455,17 +456,17 @@ class _DailyActivationsReportScreenState
     final c = MergedMode.companyOf(key);
     final color = c == null ? AppColors.brand : AppColors.company(c.colorIndex);
     final cash = _cashCounts(key);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       child: InkWell(
         key: ValueKey('daily-company-$key'),
-        borderRadius: BorderRadius.circular(R.md),
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         onTap: () => MergedMode.focus.value = key,
         child: Container(
           padding: const EdgeInsets.all(Sp.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -518,7 +519,7 @@ class _DailyActivationsReportScreenState
           ),
         ),
       ),
-    );
+    ));
   }
 
   static String _dateStr(DateTime? d) {
@@ -530,11 +531,11 @@ class _DailyActivationsReportScreenState
   Widget _todayBadge() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -584,7 +585,7 @@ class _DailyActivationsReportScreenState
             }),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color:
                     selected ? c.$4.withValues(alpha: 0.18) : AppColors.surface,
                 borderRadius: BorderRadius.circular(R.sm),
@@ -593,7 +594,7 @@ class _DailyActivationsReportScreenState
                       ? c.$4.withValues(alpha: 0.55)
                       : AppColors.border,
                 ),
-              ),
+              )),
               alignment: Alignment.center,
               child: Row(
                 mainAxisSize: MainAxisSize.min,

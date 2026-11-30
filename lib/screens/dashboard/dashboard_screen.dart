@@ -1334,11 +1334,11 @@ class _ActivitiesLoading extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       height: 120,
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Center(
         child: SizedBox(
           width: 22,
@@ -1361,11 +1361,11 @@ class _ActivitiesError extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.symmetric(vertical: Sp.huge, horizontal: Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.dangerSoftBorder),
-      ),
+      )),
       child: Column(
         children: [
           Icon(LucideIcons.triangleAlert, color: AppColors.error, size: 28),
@@ -1392,11 +1392,11 @@ class _NoActivitiesYet extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: Sp.huge, horizontal: Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         children: [
           Icon(LucideIcons.inbox, color: AppColors.textLow, size: 32),
@@ -1429,25 +1429,25 @@ class _ActivitiesLocked extends StatelessWidget {
       button: true,
       label: 'locked.a11y'.tr(args: ['dashboard.recent_activity_label'.tr()]),
       excludeSemantics: true,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.lg),
+      child: Look.shadowed(radius: R.lg, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => showNoPermission(context),
-          borderRadius: BorderRadius.circular(R.lg),
+          borderRadius: BorderRadius.circular(Look.radius(R.lg)),
           child: Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(
                 vertical: Sp.huge, horizontal: Sp.lg),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.lg),
+              borderRadius: BorderRadius.circular(Look.radius(R.lg)),
               border: Border.all(color: AppColors.border),
             ),
             child: const LockedNotice.block(),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -1926,11 +1926,11 @@ class _MergedWaSheet extends StatelessWidget {
               return Container(
                 key: ValueKey('wa-co-${r.company.key}'),
                 padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(R.md),
                   border: Border.all(color: AppColors.border),
-                ),
+                )),
                 child: Row(
                   children: [
                     Container(

@@ -351,7 +351,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
           context,
           mobile: AppBar(
             title: const Text('اكتشاف الأجهزة'),
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(

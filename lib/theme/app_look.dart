@@ -45,8 +45,8 @@ class AppLookPref {
   static final ValueNotifier<AppFont> font = ValueNotifier<AppFont>(AppFont.ibmPlex);
   static final ValueNotifier<AppStyle> style = ValueNotifier<AppStyle>(AppStyle.classic);
 
-  /// الأنماط المفتوحة للاختيار. كلاسيك وحده اليوم؛ الآخران «قريباً» حتى تُبنى ألوانهما (اليومان ٢–٣ من خطّة V4).
-  static const Set<AppStyle> ready = {AppStyle.classic};
+  /// الأنماط المفتوحة للاختيار — الثلاثة (المالك ١ ديسمبر: «تمام كمل التصاميم البقية» بعد «أفتح الأنماط للاختيار؟»).
+  static const Set<AppStyle> ready = {AppStyle.classic, AppStyle.glass, AppStyle.modern};
 
   /// مرّةً قبل runApp — فلا يتبدّل الخطّ بعد أوّل إطار. تعذّر القراءة أو قيمةٌ مجهولة ⇒ الافتراضي (تفضيلٌ لا أكثر).
   static Future<void> load() async {

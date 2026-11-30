@@ -12,6 +12,7 @@ import '../services/linked_companies.dart';
 import '../services/merged_mode.dart';
 import '../services/merged_text.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 
@@ -134,9 +135,9 @@ class _Row extends StatelessWidget {
     final name = c?.name ?? label ?? '—';
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.sm),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey('merged-pick-${c?.key ?? 'open'}'),
@@ -145,7 +146,7 @@ class _Row extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: open ? AppColors.brand.withValues(alpha: 0.45) : AppColors.border),
             ),
             child: Row(
@@ -187,7 +188,7 @@ class _Row extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

@@ -21,6 +21,7 @@ import '../../../services/fiber/fiber_store.dart';
 import '../../../services/fiber/fiber_text.dart';
 import '../../../services/tech_beep.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -323,7 +324,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
         subtitle: sub,
         actions: [if (o != null) Padding(padding: const EdgeInsetsDirectional.only(end: Sp.md), child: Center(child: _status(o)))],
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
@@ -421,16 +422,16 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-            child: Material(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(R.md),
+            child: Look.shadowed(radius: R.md, child: Material(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               child: InkWell(
-                borderRadius: BorderRadius.circular(R.md),
+                borderRadius: BorderRadius.circular(Look.radius(R.md)),
                 onTap: _pick,
                 child: Container(
                   height: 46,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.md), border: Border.all(color: AppColors.borderStrong)),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(R.md)), border: Border.all(color: AppColors.borderStrong)),
                   child: Row(children: [
                     Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
                     const SizedBox(width: 10),
@@ -445,7 +446,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
                   ]),
                 ),
               ),
-            ),
+            )),
           ),
           const SizedBox(width: Sp.sm),
           Tooltip(
@@ -681,11 +682,11 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
     ];
     Widget tile((String, String) t) => Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(t.$1, style: AppType.label(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
             Text(iso(t.$2), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),

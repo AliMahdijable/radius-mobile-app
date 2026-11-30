@@ -10,6 +10,7 @@ import '../../../models/subscriber.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/provider_service.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../services/employee_visibility.dart';
@@ -187,11 +188,11 @@ class _EditCard extends StatelessWidget {
     final strong = AppType.bodyStrong(color: AppColors.textHi).copyWith(fontSize: 13, height: 1.45);
     return Container(
       padding: const EdgeInsets.fromLTRB(Sp.md, Sp.sm + 2, Sp.md, Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

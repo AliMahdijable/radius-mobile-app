@@ -425,9 +425,9 @@ class _TopupPayPageState extends State<TopupPayPage> {
         if (!didPop) _askClose();
       },
       child: Scaffold(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.pageSurface,
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           automaticallyImplyLeading: false,

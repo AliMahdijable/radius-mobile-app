@@ -15,6 +15,7 @@ import '../../../widgets/paid_via_picker.dart';
 import '../../../services/provider_limits.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../services/subscriber_events.dart';
@@ -843,7 +844,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
         borderRadius: BorderRadius.circular(R.md),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color:
                 selected ? op.color.withValues(alpha: 0.15) : AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
@@ -851,7 +852,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
               color: selected ? op.color : AppColors.border,
               width: selected ? 1.5 : 1,
             ),
-          ),
+          )),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

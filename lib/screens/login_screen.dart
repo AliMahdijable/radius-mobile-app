@@ -21,6 +21,7 @@ import '../services/company_creds_store.dart';
 import '../services/saved_profiles_store.dart';
 import '../services/sas_login_flow.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'account/account_gate_screen.dart';
@@ -704,7 +705,7 @@ class _Logo extends StatelessWidget {
       child: Container(
         width: 130,
         height: 130,
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           boxShadow: [
@@ -714,7 +715,7 @@ class _Logo extends StatelessWidget {
               offset: const Offset(0, 16),
             ),
           ],
-        ),
+        )),
         padding: const EdgeInsets.all(Sp.md),
         // The PNG itself is now pre-tinted brand-green with the white
         // background converted to transparent (recolor_logo.js, 2026-06-02).
@@ -789,10 +790,10 @@ class _FormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.xl),
-      ),
+      )),
       padding: const EdgeInsets.all(Sp.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1184,10 +1185,10 @@ class _KnownCompanyTile extends StatelessWidget {
             Container(
               width: H.iconBox,
               height: H.iconBox,
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.icon),
-              ),
+              )),
               child: Icon(Icons.apartment_rounded, size: 22, color: AppColors.brand),
             ),
             const SizedBox(width: Sp.md),

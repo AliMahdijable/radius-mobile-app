@@ -15,6 +15,7 @@ import '../../models/subscriber.dart';
 import '../../services/permissions_service.dart';
 import '../../services/subscriber_events.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/sheets/subscriber_price_sheet.dart';
@@ -279,7 +280,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -464,12 +465,12 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
                 sliver: DecoratedSliver(
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(R.lg),
                     border: Border.all(color: AppColors.border),
                     boxShadow: AppColors.isDark ? Sh.deskRestDark : Sh.deskRest,
-                  ),
+                  )),
                   sliver: SliverList.separated(
                     itemCount: rows.length,
                     separatorBuilder: (_, __) => Divider(height: 1, thickness: 1, color: AppColors.divider),
@@ -1002,16 +1003,16 @@ class _ExistingPricesSheetState extends State<_ExistingPricesSheet> {
         p.profileId != null &&
         sub!.profileId.toString() != p.profileId.toString();
     final normal = p.normalPrice;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       child: InkWell(
         onTap: () => _edit(p),
-        borderRadius: BorderRadius.circular(R.md),
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: Container(
           padding: const EdgeInsets.all(Sp.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             border: Border.all(
                 color: moved ? AppColors.warningSoftBorder : AppColors.border),
           ),
@@ -1060,6 +1061,6 @@ class _ExistingPricesSheetState extends State<_ExistingPricesSheet> {
           ),
         ),
       ),
-    );
+    ));
   }
 }

@@ -14,6 +14,7 @@ import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/subscriber.dart';
 import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
@@ -82,7 +83,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -506,11 +507,11 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
   Widget _card(Widget child, {Key? key}) => Container(
         key: key,
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: child,
       );
 
@@ -534,16 +535,16 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         TextSpan(text: iso(v), style: AppType.bodyStrong(color: color ?? AppColors.textHi)),
       ]));
 
-  Widget _stat(IconData icon, String label, int n, Color fg, Color bg, FreeState view) => Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.lg),
+  Widget _stat(IconData icon, String label, int n, Color fg, Color bg, FreeState view) => Look.shadowed(radius: R.lg, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(R.lg),
+          borderRadius: BorderRadius.circular(Look.radius(R.lg)),
           onTap: () => setState(() => _view = view),
           child: Container(
             padding: const EdgeInsets.all(Sp.md),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.lg),
+              borderRadius: BorderRadius.circular(Look.radius(R.lg)),
               border: Border.all(color: _view == view ? fg : AppColors.border),
             ),
             // الأيقونة والرقم بسطر، والتسمية تحته بعرض البطاقة كلّه — «ينتهي خلال يوم» كانت تُقصّ عند ٣٢٠ بخطٍّ ×١٫٢
@@ -563,7 +564,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
             ]),
           ),
         ),
-      );
+      ));
 
   Widget _center(IconData icon, String title, String sub) => Padding(
         padding: const EdgeInsets.only(top: Sp.mega),

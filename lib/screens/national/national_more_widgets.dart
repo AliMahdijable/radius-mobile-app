@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/util/bytes_format.dart';
@@ -114,10 +115,10 @@ class NationalCard extends StatelessWidget {
       ),
       child: child,
     );
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
-      child: onTap == null ? box : InkWell(onTap: onTap, borderRadius: BorderRadius.circular(R.lg), child: box),
-    );
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
+      child: onTap == null ? box : InkWell(onTap: onTap, borderRadius: BorderRadius.circular(Look.radius(R.lg)), child: box),
+    ));
   }
 }

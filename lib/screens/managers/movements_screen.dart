@@ -6,6 +6,7 @@ import '../../services/merged_manager_debts.dart' show kManagerMovementsLimit;
 import '../../api/managers_api.dart';
 import '../../core/util/format.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/widgets/report_export.dart';
@@ -293,11 +294,11 @@ class _MovementCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final style = _style;
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

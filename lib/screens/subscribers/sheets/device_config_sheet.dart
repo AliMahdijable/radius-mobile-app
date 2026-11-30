@@ -9,6 +9,7 @@ import '../../../core/util/ip_input.dart';
 import '../../../api/device_probe_api.dart';
 import '../../../models/device_health.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/design_sheet.dart';
@@ -265,11 +266,11 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                 SheetSection(
                   label: 'بيانات الدخول للجهاز',
                   child: Container(
-                    decoration: BoxDecoration(
+                    decoration: Look.decor(BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(R.lg),
                       border: Border.all(color: AppColors.border),
-                    ),
+                    )),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     child: Column(
                       children: [
@@ -328,11 +329,11 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                       ],
                       const SizedBox(height: Sp.sm),
                       Container(
-                        decoration: BoxDecoration(
+                        decoration: Look.decor(BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(R.lg),
                           border: Border.all(color: AppColors.border),
-                        ),
+                        )),
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         child: Column(
                           children: [

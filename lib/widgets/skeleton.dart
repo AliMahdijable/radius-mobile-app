@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 
 /// Skeleton placeholder بـshimmer animation ناعم — بديل لطيف لـ
@@ -100,11 +101,11 @@ class SkeletonDeviceCard extends StatelessWidget {
       // (15×14 · R.card): أيّ فرق يجعل القائمة تقفز لحظة استبدال
       // الهيكل بالمحتوى، وهي القفزة التي يُفترض بالهيكل منعها.
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: const Row(children: [
         SkeletonBox(width: 44, height: 44, borderRadius: 22),
         SizedBox(width: 12),
@@ -156,11 +157,11 @@ class SkeletonRegionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: const Row(children: [
         SkeletonBox(width: 40, height: 40, borderRadius: 20),
         SizedBox(width: 12),

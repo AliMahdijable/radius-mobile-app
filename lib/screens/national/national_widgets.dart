@@ -8,6 +8,7 @@ import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -441,11 +442,11 @@ class NationalInfoGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         children: [
           for (var i = 0; i < children.length; i++) ...[

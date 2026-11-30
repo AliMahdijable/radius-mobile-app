@@ -8,6 +8,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../cards_widgets.dart';
@@ -327,11 +328,11 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
           const SizedBox(height: Sp.md),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: _confirming ? AppTone.warning.softBg : AppColors.surface,
               borderRadius: BorderRadius.circular(R.md),
               border: Border.all(color: _confirming ? AppTone.warning.fill : AppColors.border),
-            ),
+            )),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -377,11 +378,11 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
         borderRadius: BorderRadius.circular(R.md),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: selected ? tone.softBg : AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: selected ? tone.fill : AppColors.border, width: selected ? 1.5 : 1),
-          ),
+          )),
           child: Text(
             label,
             textAlign: TextAlign.center,

@@ -11,6 +11,7 @@ import '../../../models/network_device.dart';
 import '../../../services/device_stats_cache.dart';
 import '../../../services/device_read_health.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import 'expandable_section.dart';
 import '_grade.dart';
@@ -1276,11 +1277,11 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
   Widget _cardWrapper({required Widget child}) {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: child,
     );
   }

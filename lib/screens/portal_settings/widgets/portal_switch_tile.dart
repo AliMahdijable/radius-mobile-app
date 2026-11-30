@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/permission_locked.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -54,11 +55,11 @@ class PortalSwitchTile extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final row = Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Container(

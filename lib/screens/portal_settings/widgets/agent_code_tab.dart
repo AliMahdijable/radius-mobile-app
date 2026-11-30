@@ -14,6 +14,7 @@ import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/permission_locked.dart';
 import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'portal_switch_tile.dart';
@@ -938,11 +939,11 @@ class _VariableHint extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: Sp.x6, vertical: 1),
-                        decoration: BoxDecoration(
+                        decoration: Look.decor(BoxDecoration(
                           color: AppColors.surface,
                           borderRadius: BorderRadius.circular(R.sm),
                           border: Border.all(color: AppColors.border),
-                        ),
+                        )),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1187,11 +1188,11 @@ class _LoginsCard extends StatelessWidget {
       );
     }
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: body,
     );
   }

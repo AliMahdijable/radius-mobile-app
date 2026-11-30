@@ -14,6 +14,7 @@ import '../../core/util/list_orders.dart';
 import '../../core/util/order_rules.dart';
 import '../reports/v2/report_kit.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/skeleton.dart';
@@ -187,7 +188,7 @@ class _CardsScreenState extends State<CardsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -449,11 +450,11 @@ class _TotalCard extends StatelessWidget {
     final tone = out ? AppTone.warning : AppTone.brand;
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Container(
@@ -531,11 +532,11 @@ class _ProfileCard extends StatelessWidget {
       opacity: out ? 0.55 : 1,
       child: Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -641,17 +642,17 @@ class _SeriesTile extends StatelessWidget {
     final validity = seriesValidity(s);
     return Opacity(
       opacity: s.remaining > 0 ? 1 : 0.6,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.lg),
+      child: Look.shadowed(radius: R.lg, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.lg),
+          borderRadius: BorderRadius.circular(Look.radius(R.lg)),
           child: Container(
             padding: const EdgeInsets.all(Sp.md),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.lg),
+              borderRadius: BorderRadius.circular(Look.radius(R.lg)),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -705,7 +706,7 @@ class _SeriesTile extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -902,11 +903,11 @@ class _StateCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.all(Sp.huge),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         children: [
           Icon(icon, size: 36, color: AppColors.textLow),
@@ -1033,11 +1034,11 @@ class _ProfileSkeleton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: const Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1078,11 +1079,11 @@ class _SeriesSkeleton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: const Row(
         children: [
           SkeletonBox(width: H.iconBox, height: H.iconBox, borderRadius: R.icon),

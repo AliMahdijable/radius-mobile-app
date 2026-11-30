@@ -13,6 +13,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../models/network_device.dart';
 import '../../../models/tower_layout.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -228,7 +229,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(
@@ -306,11 +307,11 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: on ? AppColors.brand : AppColors.surface,
                   borderRadius: BorderRadius.circular(R.pill),
                   border: Border.all(color: on ? AppColors.brand : AppColors.border),
-                ),
+                )),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
                   const SizedBox(width: 6),
@@ -330,11 +331,11 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
     final from = p.shape != null ? 'اخترته أنت' : 'عُرف من الطراز';
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(children: [
         Container(
           width: 48,
@@ -390,11 +391,11 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
     String deg(int? v) => v == null ? '—' : '$v° ${TowerText.dir(v)}';
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('الاتّجاه', style: AppType.bodyStrong(color: AppColors.textHi)),
         Text('قف عند البرج، ووجّه أعلى الهاتف نحو «${a.device.name}».', style: AppType.muted(color: AppColors.textMid)),

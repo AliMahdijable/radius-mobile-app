@@ -18,6 +18,7 @@ import '../../services/provider_service.dart';
 import '../../services/self_deposit_pending.dart';
 import '../../services/self_deposit_sync.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'paged_history.dart';
@@ -534,7 +535,7 @@ class _TopupScreenState extends State<TopupScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -1033,11 +1034,11 @@ class _LoadingBody extends StatelessWidget {
         const SizedBox(height: Sp.lg),
         Container(
           height: 180,
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.card),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
         ),
       ],
     );

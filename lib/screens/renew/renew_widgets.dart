@@ -13,6 +13,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/notification_router.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/subscriber_detail_screen.dart';
@@ -118,17 +119,17 @@ class RenewRequestTile extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final r = request;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
         key: ValueKey('renew-tile-${r.id}'),
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm + 2),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.lg),
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             border: Border.all(color: r.isPending ? AppColors.warningSoftBorder : AppColors.border),
           ),
           child: Row(children: [
@@ -162,7 +163,7 @@ class RenewRequestTile extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 

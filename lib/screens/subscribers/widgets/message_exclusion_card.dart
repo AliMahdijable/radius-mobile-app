@@ -8,6 +8,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../models/subscriber.dart';
 import '../../../services/merged_mode.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -57,11 +58,11 @@ class MessageExclusionCard extends StatelessWidget {
           padding: const EdgeInsets.only(top: Sp.sm),
           child: Container(
             key: const ValueKey('mx-card'),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.lg),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

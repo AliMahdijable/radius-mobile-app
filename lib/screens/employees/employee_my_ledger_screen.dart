@@ -6,6 +6,7 @@ import '../../core/util/format.dart';
 import '../../services/dashboard_refresh_signal.dart';
 import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'employee_ledger_widgets.dart';
@@ -80,9 +81,9 @@ class _EmployeeLedgerCardState extends State<EmployeeLedgerCard> {
     final h = headline(a);
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.md),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.card),
+      child: Look.shadowed(radius: R.card, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.card)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: const ValueKey('emp-ledger-card'),
@@ -93,7 +94,7 @@ class _EmployeeLedgerCardState extends State<EmployeeLedgerCard> {
           child: Container(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.md),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.card),
+              borderRadius: BorderRadius.circular(Look.radius(R.card)),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -120,7 +121,7 @@ class _EmployeeLedgerCardState extends State<EmployeeLedgerCard> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

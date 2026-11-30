@@ -10,6 +10,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../cards_widgets.dart';
@@ -378,11 +379,11 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
         borderRadius: BorderRadius.circular(R.md),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: selected ? tone.softBg : AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: selected ? tone.fill : AppColors.border, width: selected ? 1.5 : 1),
-          ),
+          )),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -420,11 +421,11 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
     final overBalance = balance != null && total > balance;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: warn ? AppTone.warning.softBg : AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: warn ? AppTone.warning.fill : AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -550,11 +551,11 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.borderSoft),
-      ),
+      )),
       child: Row(
         children: [
           Expanded(

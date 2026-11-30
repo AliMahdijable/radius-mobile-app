@@ -9,6 +9,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'employee_form_kit.dart';
@@ -138,11 +139,11 @@ class EmployeeLedgerPanel extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.md),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.card),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -1277,11 +1278,11 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
             Container(
               key: const ValueKey('emp-payslip-src-lines'),
               padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.lg),
                 border: Border.all(color: AppColors.border),
-              ),
+              )),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1394,11 +1395,11 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
     final lock = _loading || _busy;
     return Container(
       margin: const EdgeInsets.only(bottom: Sp.x6),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: p.selected ? AppColors.brand : AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Expanded(
@@ -1467,11 +1468,11 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
           ],
           Container(
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.lg),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1648,11 +1649,11 @@ class _EmployeePickSheetState extends State<EmployeePickSheet> {
     final b = ledgerBalanceText(e);
     return Container(
       margin: const EdgeInsets.only(bottom: Sp.x6),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: InkWell(
         key: ValueKey('emp-pick-${e.employeeId}'),
         borderRadius: BorderRadius.circular(R.md),
@@ -1829,11 +1830,11 @@ class EmployeeSalaryFields extends StatelessWidget {
       return Container(
         key: const ValueKey('emp-salary-elsewhere'),
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.icon),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1888,11 +1889,11 @@ class EmployeeSalaryFields extends StatelessWidget {
               child: Container(
                 height: H.segment,
                 padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(R.icon),
                   border: Border.all(color: AppColors.border),
-                ),
+                )),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<int>(
                     key: const ValueKey('emp-salary-day'),

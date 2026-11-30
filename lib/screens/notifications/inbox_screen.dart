@@ -17,6 +17,7 @@ import '../../services/merged_mode.dart';
 import '../../widgets/company_tag.dart';
 import '../../widgets/merged_section.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../national/national_ticket_push.dart';
@@ -370,7 +371,7 @@ class _InboxScreenState extends State<InboxScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -688,17 +689,17 @@ class _SubscriberAlertRow extends StatelessWidget {
     Theme.of(context);
     final fullName = '${sub.firstname} ${sub.lastname}'.trim();
     final displayName = Sees.nameOf(fullName, sub.username);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(R.md),
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: Container(
           padding: const EdgeInsets.all(Sp.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -812,7 +813,7 @@ class _SubscriberAlertRow extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

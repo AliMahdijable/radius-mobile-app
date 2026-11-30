@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -113,9 +114,9 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.pageSurface,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         title: Text('اختر موقع المشترك',
             style: AppType.buttonBold()),
@@ -194,11 +195,11 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
                     end: 12,
                     child: Container(
                       padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
+                      decoration: Look.decor(BoxDecoration(
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(R.sm),
                         border: Border.all(color: AppColors.error, width: 1),
-                      ),
+                      )),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

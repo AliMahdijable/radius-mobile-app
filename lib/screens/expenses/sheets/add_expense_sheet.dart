@@ -7,6 +7,7 @@ import '../../../core/util/ar_date.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
@@ -171,9 +172,9 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           ),
           const SizedBox(height: Sp.md),
           const _Lbl('التاريخ'),
-          Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(R.sm),
+          Look.shadowed(radius: R.sm, child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.sm)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: _submitting
@@ -192,12 +193,12 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                         setState(() => _date = picked);
                       }
                     },
-              borderRadius: BorderRadius.circular(R.sm),
+              borderRadius: BorderRadius.circular(Look.radius(R.sm)),
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(R.sm),
+                  borderRadius: BorderRadius.circular(Look.radius(R.sm)),
                   border: Border.all(color: AppColors.borderSoft),
                 ),
                 child: Row(
@@ -217,7 +218,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 ),
               ),
             ),
-          ),
+          )),
           const SizedBox(height: Sp.md),
           const _Lbl('ملاحظة (اختياري)'),
           TextField(

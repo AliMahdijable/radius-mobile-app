@@ -12,6 +12,7 @@ import '../../services/auth_storage.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/util/amount_input.dart';
@@ -289,7 +290,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Column(
@@ -488,11 +489,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
   Widget _fieldExplainer({required bool showCost}) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -651,11 +652,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
         borderRadius: BorderRadius.circular(R.md),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: accent.withValues(alpha: 0.3)),
-          ),
+          )),
           child: Row(
             children: [
               Icon(LucideIcons.userCog, size: 14, color: accent),
@@ -684,11 +685,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
   Widget _empty() {
     return Container(
       padding: const EdgeInsets.all(Sp.huge),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         children: [
           Icon(LucideIcons.packageX, size: 36, color: AppColors.textLow),
@@ -722,11 +723,11 @@ class _PackageTile extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

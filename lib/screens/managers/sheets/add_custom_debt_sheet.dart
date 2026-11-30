@@ -5,6 +5,7 @@ import '../../../api/manager_debts_api.dart';
 import '../../../api/managers_api.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../services/subscriber_events.dart';
@@ -165,9 +166,9 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
           ),
           const SizedBox(height: Sp.md),
           _label('التاريخ'),
-          Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(R.sm),
+          Look.shadowed(radius: R.sm, child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.sm)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: _submitting
@@ -183,12 +184,12 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                         setState(() => _date = picked);
                       }
                     },
-              borderRadius: BorderRadius.circular(R.sm),
+              borderRadius: BorderRadius.circular(Look.radius(R.sm)),
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(R.sm),
+                  borderRadius: BorderRadius.circular(Look.radius(R.sm)),
                   border: Border.all(color: AppColors.borderSoft),
                 ),
                 child: Row(
@@ -208,7 +209,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                 ),
               ),
             ),
-          ),
+          )),
           const SizedBox(height: Sp.md),
           _label('ملاحظة (اختياري)'),
           TextField(

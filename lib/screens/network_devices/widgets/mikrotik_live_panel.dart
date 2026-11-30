@@ -11,6 +11,7 @@ import '../../../models/network_device.dart';
 import '../../../services/device_stats_cache.dart';
 import '../../../services/device_read_health.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import 'desk_device_kit.dart';
 import 'expandable_section.dart';
@@ -328,11 +329,11 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     if (_stats == null && _error == null) {
       return Container(
         padding: const EdgeInsets.all(Sp.xl),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(children: [
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             SizedBox(
@@ -351,11 +352,11 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     return Column(children: [
       // Main card: header + metrics + graph (دائماً ظاهر)
       Container(
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(children: [
           _header(),
           if (_error != null) _errorBox(),
@@ -492,11 +493,11 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       for (final m in members)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.pill),
             border: Border.all(color: AppColors.borderSoft),
-          ),
+          )),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(
               width: 5,
@@ -1241,11 +1242,11 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.pill),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Container(
           width: 8,
@@ -1479,11 +1480,11 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       for (final m in members)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.pill),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(
               width: 7,

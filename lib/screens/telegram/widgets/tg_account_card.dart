@@ -9,6 +9,7 @@ import '../../../core/util/bidi.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -143,11 +144,11 @@ class _TgAccountCardState extends State<TgAccountCard> {
       child: Container(
         key: const ValueKey('tg-account-card'),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

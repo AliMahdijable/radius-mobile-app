@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/widgets/app_date_picker.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'report_kit.dart';
@@ -437,22 +438,22 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
         onPressed: _done,
         leading: SizedBox(
           height: H.button,
-          child: Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(R.button),
+          child: Look.shadowed(radius: R.button, child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.button)),
             child: InkWell(
               onTap: () => _set(_v.cleared()),
-              borderRadius: BorderRadius.circular(R.button),
+              borderRadius: BorderRadius.circular(Look.radius(R.button)),
               child: Ink(
                 padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(R.button),
+                  borderRadius: BorderRadius.circular(Look.radius(R.button)),
                   border: Border.all(color: AppColors.dangerSoftBorder),
                 ),
                 child: Center(child: Text('مسح الكلّ', style: AppType.buttonBold(color: AppColors.error))),
               ),
             ),
-          ),
+          )),
         ),
       ),
     );
@@ -460,11 +461,11 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
 
   Widget _switchRow(String title, String hint, bool on, ValueChanged<bool> onChanged) => Container(
         padding: const EdgeInsetsDirectional.only(start: Sp.md, end: Sp.xs, top: Sp.xs, bottom: Sp.xs),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.icon),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Row(
           children: [
             Expanded(
@@ -562,11 +563,11 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
       }
     }
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       clipBehavior: Clip.antiAlias,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
     );
@@ -583,11 +584,11 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
                 Container(
                   width: H.checkbox,
                   height: H.checkbox,
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: on ? AppColors.brand : AppColors.surface,
                     borderRadius: BorderRadius.circular(R.check),
                     border: Border.all(color: on ? AppColors.brand : AppColors.borderStrong, width: BW.selected),
-                  ),
+                  )),
                   child: on ? const Icon(LucideIcons.check, size: 14, color: AppColors.onBrand) : null,
                 ),
                 const SizedBox(width: Sp.md),

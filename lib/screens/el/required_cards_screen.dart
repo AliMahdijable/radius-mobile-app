@@ -6,6 +6,7 @@ import '../../api/earthlink_api.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/skeleton.dart';
@@ -128,7 +129,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             iconTheme: IconThemeData(color: AppColors.textHi),
@@ -323,11 +324,11 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
   Widget _list(List<ElNeededCard> items) {
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -441,11 +442,11 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.xl, vertical: Sp.huge),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -578,12 +579,12 @@ class _NeededPill extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minWidth: 58),
       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: on ? AppColors.brandSoftBg : AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(
             color: on ? AppColors.brandSoftBorder : AppColors.borderSoft),
-      ),
+      )),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -20,6 +20,7 @@ import '../../../services/device_stats_cache.dart';
 import '../../../services/device_sweep_coordinator.dart';
 import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -477,7 +478,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
         context,
         mobile: AppBar(
           title: Text(widget.regionName),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
@@ -607,11 +608,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     Widget tile(String label, String value, String foot) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.md),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: AppType.muted(color: AppColors.textMid)),
               const SizedBox(height: 2),
@@ -649,11 +650,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 40),
                   padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: _sel == a.deviceId ? AppColors.brandSoftBg : AppColors.surface,
                     borderRadius: BorderRadius.circular(R.sm),
                     border: Border.all(color: _sel == a.deviceId ? AppColors.brand : AppColors.border),
-                  ),
+                  )),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Container(width: 8, height: 8, decoration: BoxDecoration(color: a.tone.fill, shape: BoxShape.circle)),
                     const SizedBox(width: 7),
@@ -981,11 +982,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: Container(
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.xs),
@@ -1123,11 +1124,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           borderRadius: BorderRadius.circular(R.sm),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.sm),
               border: Border.all(color: AppColors.warning),
-            ),
+            )),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(_canEdit ? LucideIcons.compass : LucideIcons.lock, size: 14, color: AppTone.warning.onSoft),
               const SizedBox(width: 5),
@@ -1243,12 +1244,12 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               width: 42,
               height: 38,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.sm),
                 border: Border.all(color: selected ? AppColors.brand : AppColors.border, width: selected ? 2 : 1),
                 boxShadow: [BoxShadow(color: AppColors.scrim.withValues(alpha: 0.08), blurRadius: 2, offset: const Offset(0, 1))],
-              ),
+              )),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Text(iso(title), style: AppType.daysWord(color: AppColors.textMid), maxLines: 1),
                 Text(iso(value), style: AppType.pillBold(color: _healthColor(a)), maxLines: 1),
@@ -1283,11 +1284,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           child: Container(
             constraints: const BoxConstraints(minHeight: 40),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.sm),
               border: Border.all(color: selected ? AppColors.brand : AppColors.border, width: selected ? 2 : 1),
-            ),
+            )),
             child: Text(iso(label), style: AppType.body(color: AppColors.textHi)),
           ),
         ),
@@ -1325,11 +1326,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               height: 34,
               padding: const EdgeInsets.symmetric(horizontal: 11),
               alignment: Alignment.center,
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: on ? AppColors.brand : AppColors.surface,
                 borderRadius: BorderRadius.circular(R.pill),
                 border: Border.all(color: on ? AppColors.brand : AppColors.border),
-              ),
+              )),
               child: Text(label, style: AppType.pillBold(color: on ? AppColors.onBrand : AppColors.textHi)),
             ),
           ),
@@ -1539,11 +1540,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
             Container(

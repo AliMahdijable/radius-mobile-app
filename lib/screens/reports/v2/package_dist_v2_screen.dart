@@ -556,7 +556,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(_merged ? 'توزيع الباقات · كل الشركات' : 'pkgdist.title'.tr(),

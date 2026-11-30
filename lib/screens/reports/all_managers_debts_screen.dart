@@ -16,6 +16,7 @@ import '../../widgets/merged_breakdown.dart';
 import '../../core/util/ar_date.dart';
 import '../../core/util/format.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/widgets/app_date_picker.dart';
@@ -619,7 +620,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           title: Text(
             'reports.manager_debts'.tr(),
@@ -784,11 +785,11 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
     return Container(
       margin: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.sm),
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(R.lg),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1212,16 +1213,16 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
 
   Widget _eventTile(_MgrEvent e) {
     final meta = e.meta;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       clipBehavior: Clip.antiAlias,
       // 2026-07-14: البطاقة عرض فقط (لا InkWell / onTap).
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1368,7 +1369,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
           ],
         ),
       ),
-    );
+    ));
   }
 
   // ─── helpers ───────────────────────────────

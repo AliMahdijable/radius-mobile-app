@@ -8,6 +8,7 @@ import '../../api/telegram_api.dart';
 import '../../api/tg_account_api.dart';
 import '../../services/auth_storage.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'sheets/telegram_bindings_sheet.dart';
@@ -130,7 +131,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -282,11 +283,11 @@ class _TelegramScreenState extends State<TelegramScreen> {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.md),
           border: Border.all(color: AppColors.border, width: 0.5),
-        ),
+        )),
         child: Column(
           children: [
             Text(
@@ -408,16 +409,16 @@ class _TelegramScreenState extends State<TelegramScreen> {
   }
 
   Widget _actionTile(_TgAction a) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(R.md),
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         onTap: a.onTap,
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             border: Border.all(color: AppColors.border, width: 0.5),
           ),
           child: Row(
@@ -460,7 +461,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _disconnectRow() {
@@ -596,11 +597,11 @@ class _StepsCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.icon),
         border: Border.all(color: AppColors.border, width: 0.5),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -773,11 +774,11 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.icon),
         border: Border.all(color: AppColors.border, width: 0.5),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

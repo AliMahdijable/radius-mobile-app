@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -62,17 +63,17 @@ class ReportLoadMore extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, Sp.md, 0, Sp.sm),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.card),
+      child: Look.shadowed(radius: R.card, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.card)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.card),
+          borderRadius: BorderRadius.circular(Look.radius(R.card)),
           child: Container(
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.card),
+              borderRadius: BorderRadius.circular(Look.radius(R.card)),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -90,7 +91,7 @@ class ReportLoadMore extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

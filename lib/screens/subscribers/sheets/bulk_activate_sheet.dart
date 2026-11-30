@@ -18,6 +18,7 @@ import '../../../services/provider_service.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
@@ -1406,17 +1407,17 @@ class _SetAllBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final color = method.color;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.sm),
+    return Look.shadowed(radius: R.sm, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.sm)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(R.sm),
+        borderRadius: BorderRadius.circular(Look.radius(R.sm)),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.sm),
+            borderRadius: BorderRadius.circular(Look.radius(R.sm)),
             border: Border.all(color: color.withValues(alpha: 0.35)),
           ),
           child: Row(
@@ -1435,7 +1436,7 @@ class _SetAllBtn extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -1464,14 +1465,14 @@ class _RenewRowCard extends StatelessWidget {
         row.status != BulkRowStatus.running;
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(
           color: _statusBorderColor(row),
           width: settled ? 1.4 : 1,
         ),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

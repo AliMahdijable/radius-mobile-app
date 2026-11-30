@@ -9,6 +9,7 @@ import '../../services/company_creds_store.dart';
 import '../../services/linked_companies.dart';
 import '../../services/merged_mode.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/active_company_line.dart';
@@ -346,17 +347,17 @@ class _PagesRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return Material(
+    return Look.shadowed(radius: R.md, child: Material(
       key: const ValueKey('company-switch-pages'),
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       child: InkWell(
         onTap: locked ? null : onTap,
-        borderRadius: BorderRadius.circular(R.md),
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -387,7 +388,7 @@ class _PagesRow extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -498,10 +499,10 @@ class _CompanyRow extends StatelessWidget {
               Container(
                 width: H.iconBox,
                 height: H.iconBox,
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: current ? AppColors.surface : AppColors.brandSoftBg,
                   borderRadius: BorderRadius.circular(R.icon),
-                ),
+                )),
                 child: Icon(Icons.router_outlined,
                     color: AppColors.brand, size: 20),
               ),
@@ -570,10 +571,10 @@ class _Pill extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 2),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: strong ? AppColors.surface : AppColors.surfaceInput,
         borderRadius: BorderRadius.circular(R.pill),
-      ),
+      )),
       child: Text(text,
           style: AppType.pillBold(
               color: strong ? AppColors.brand : AppColors.textMid)),

@@ -15,6 +15,7 @@ import '../../../models/network_device.dart';
 import '../../../models/tower_layout.dart';
 import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -472,7 +473,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
         context,
         mobile: AppBar(
           title: const Text('ترابط الأبراج'),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
@@ -685,11 +686,11 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
     Widget tile(String label, String value, String foot, {Color? footColor, IconData? valueIcon, IconData? footIcon}) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.md),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
@@ -783,11 +784,11 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: Container(
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         clipBehavior: Clip.antiAlias,
         child: Column(children: [
           Center(
@@ -883,11 +884,11 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                         height: 17,
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
+                        decoration: Look.decor(BoxDecoration(
                           color: AppColors.error,
                           borderRadius: BorderRadius.circular(R.pill),
                           border: Border.all(color: AppColors.surface, width: 1.5),
-                        ),
+                        )),
                         child: Text('$silent', style: AppType.daysWordBold(color: AppColors.onBrand)),
                       ),
                     ),
@@ -960,10 +961,10 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
             height: two ? _pillTwoH : _pillOneH,
             constraints: BoxConstraints(minWidth: 40, maxWidth: maxWidth),
             padding: const EdgeInsets.symmetric(horizontal: 7),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               borderRadius: radius,
               border: Border.all(color: AppColors.surface, width: 1.5),
-            ),
+            )),
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: two
@@ -1200,11 +1201,11 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
               child: Container(
                 key: ValueKey('topo-suggest-${s.a.id}-${s.b.id}'),
                 padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(R.md),
                   border: Border.all(color: AppColors.border),
-                ),
+                )),
                 child: Row(children: [
                   Icon(LucideIcons.sparkles, size: 16, color: AppColors.brand),
                   const SizedBox(width: 10),
@@ -1251,11 +1252,11 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
               padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, 6),
               child: Container(
                 padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(R.md),
                   border: Border.all(color: AppColors.border),
-                ),
+                )),
                 child: Row(children: [
                   Icon(LucideIcons.unlink, size: 16, color: AppColors.textMid),
                   const SizedBox(width: 10),

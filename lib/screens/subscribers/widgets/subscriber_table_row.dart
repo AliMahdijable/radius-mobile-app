@@ -14,6 +14,7 @@ import '../../../services/permissions_service.dart';
 import '../../../services/provider_limits.dart';
 import '../../../services/subscriber_usage_store.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_table_scroll.dart';
@@ -235,11 +236,11 @@ class SubscriberTableHeader extends StatelessWidget {
       height: 48,
       // بلا شريط تعبئة: رأسٌ على سطح الجدول نفسه وخطٌّ أقوى تحته (قواعد الجداول المقيسة).
       // (إطارٌ موحّد اللون مع الزوايا — فلاتر يرفض زوايا على إطارٍ بألوانٍ مختلفة — والخطّ الأقوى فوقه.)
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(R.lg)),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       foregroundDecoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.borderStrong)),
       ),
@@ -1267,11 +1268,11 @@ class _CheckBox extends StatelessWidget {
           child: Container(
             width: H.checkbox,
             height: H.checkbox,
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: value ? AppColors.brand : AppColors.surface,
               borderRadius: BorderRadius.circular(R.check),
               border: Border.all(color: value ? AppColors.brand : AppColors.borderStrong, width: 1.5),
-            ),
+            )),
             child: value ? const Icon(LucideIcons.check, size: 14, color: AppColors.onBrand) : null,
           ),
         ),

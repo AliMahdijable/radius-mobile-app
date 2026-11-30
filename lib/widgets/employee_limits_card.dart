@@ -6,6 +6,7 @@ import '../core/util/format.dart';
 import '../services/dashboard_refresh_signal.dart';
 import '../services/permissions_service.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 
@@ -95,16 +96,16 @@ class _CollapsedLimits extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final s = status;
     final blocked = s.cashBlocked || s.debtBlocked;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.card),
+    return Look.shadowed(radius: R.card, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.card)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.card),
+            borderRadius: BorderRadius.circular(Look.radius(R.card)),
             border: Border.all(color: blocked ? AppColors.error.withValues(alpha: 0.45) : AppColors.border),
           ),
           child: Column(
@@ -155,7 +156,7 @@ class _CollapsedLimits extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   static String _pair(double used, double? cap) => cap == null ? formatIQD(used) : '${formatIQD(used)} / ${formatIQD(cap)}';
@@ -208,11 +209,11 @@ class EmployeeLimitsPanel extends StatelessWidget {
     final blocked = s.cashBlocked || s.debtBlocked;
     return Container(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: blocked ? AppColors.error.withValues(alpha: 0.45) : AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

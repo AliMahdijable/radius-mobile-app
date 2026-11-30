@@ -8,6 +8,7 @@ import '../../core/platform/store_policy.dart';
 import '../../services/account_service.dart';
 import '../../services/company_creds_store.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../login_screen.dart';
@@ -462,9 +463,9 @@ class _CompanyTile extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final c = company;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: busy ? null : onTap,
@@ -529,6 +530,6 @@ class _CompanyTile extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

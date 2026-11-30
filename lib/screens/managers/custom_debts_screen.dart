@@ -5,6 +5,7 @@ import '../../api/manager_debts_api.dart';
 import '../../api/managers_api.dart';
 import '../../core/util/format.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'sheets/add_custom_debt_sheet.dart';
@@ -105,7 +106,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -229,11 +230,11 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
       {bool isCount = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.borderSoft),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -254,11 +255,11 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
   Widget _empty() {
     return Container(
       padding: const EdgeInsets.all(Sp.huge),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         children: [
           Icon(LucideIcons.receiptText, size: 36, color: AppColors.textLow),
@@ -300,13 +301,13 @@ class _DebtTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(R.lg),
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.lg),
             border: Border.all(
               color: closed ? AppColors.brandSoftBorder : AppColors.border,
             ),
-          ),
+          )),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

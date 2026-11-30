@@ -13,6 +13,7 @@ import '../../../services/fiber/fiber_store.dart';
 import '../../../services/fiber/fiber_text.dart';
 import '../../../services/fiber/fiber_tree.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -151,7 +152,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
         subtitle: '${_m.device.name} · ${FiberText.devices(tree.all.length)} · ${FiberText.boxes(tree.boxCount)}',
         mobile: AppBar(
           title: Text(fiberPonDisplay(_pon)),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
@@ -359,14 +360,14 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
     final splitters = tree.nodes.length - boxes;
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.sm),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: SwitchListTile.adaptive(
           dense: true,
           value: _showBoxes,
           onChanged: _setShowBoxes,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md), side: BorderSide(color: AppColors.borderSoft)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Look.radius(R.md)), side: BorderSide(color: AppColors.borderSoft)),
           title: Text('إظهار الصناديق', style: AppType.bodyStrong(color: AppColors.textHi)),
           subtitle: Text(
             iso([
@@ -377,7 +378,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             style: AppType.muted(color: AppColors.textMid),
           ),
         ),
-      ),
+      )),
     );
   }
 

@@ -10,6 +10,7 @@ import '../../../core/util/format.dart';
 import '../../../services/dashboard_load_order.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -193,12 +194,12 @@ class _DeskRevenueChartState extends State<DeskRevenueChart> {
                 child: Container(
                   width: 170,
                   padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(R.md),
                     border: Border.all(color: AppColors.border),
                     boxShadow: Sh.sheet,
-                  ),
+                  )),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,

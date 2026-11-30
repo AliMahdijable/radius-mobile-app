@@ -6,6 +6,7 @@ import '../../api/network_devices_api.dart';
 import '../../models/device_region.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/skeleton.dart';
 import '../../theme/typography.dart';
@@ -142,7 +143,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
           context,
           mobile: AppBar(
             title: const Text('مناطق الأجهزة'),
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(
@@ -226,16 +227,16 @@ class _RegionsScreenState extends State<RegionsScreen> {
 
   Widget _regionCard(DeviceRegion r) {
     final color = _parseColor(r.color) ?? AppColors.brand;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       child: InkWell(
-        borderRadius: BorderRadius.circular(R.md),
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         onTap: () => _openForm(initial: r),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -286,7 +287,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

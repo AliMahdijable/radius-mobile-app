@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../api/broadcast_api.dart';
 import '../core/util/amount_input.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'list_kit.dart';
@@ -294,11 +295,11 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
             Container(
               key: const ValueKey('debt-filter-result'),
               padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.md),
                 border: Border.all(color: AppColors.border),
-              ),
+              )),
               child: problem != null
                   ? Text(problem, style: AppType.labelBold(color: AppColors.error))
                   : widget.error != null

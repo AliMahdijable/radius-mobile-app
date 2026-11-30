@@ -12,6 +12,7 @@ import '../../services/device_read_health.dart';
 import 'device_check_text.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import 'regions_screen.dart';
 import '../../theme/typography.dart';
@@ -444,11 +445,11 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
   Widget _credentialsSection() {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Icon(LucideIcons.keyRound, size: 14, color: AppColors.brand),

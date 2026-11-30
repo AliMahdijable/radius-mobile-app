@@ -8,6 +8,7 @@ import '../../../core/util/bidi.dart';
 import '../../../core/util/order_rules.dart';
 import '../../../core/util/format.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../services/employee_visibility.dart';
@@ -313,12 +314,12 @@ class RpCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: tint?.withValues(alpha: 0.35) ?? AppColors.border),
         boxShadow: AppColors.isDark ? Sh.deskRestDark : Sh.deskRest,
-      ),
+      )),
       child: child,
     );
   }
@@ -571,11 +572,11 @@ class RpCompanyChips extends StatelessWidget {
     return Container(
       height: H.chip,
       padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: selected ? color.withValues(alpha: 0.12) : AppColors.surface,
         borderRadius: BorderRadius.circular(R.pill),
         border: Border.all(color: selected ? color : AppColors.border, width: selected ? BW.selected : BW.normal),
-      ),
+      )),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -2187,11 +2188,11 @@ class RpExportBar extends StatelessWidget {
             onTap: onTap,
             child: Container(
               height: H.segment,
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.icon),
                 border: Border.all(color: color.withValues(alpha: 0.35)),
-              ),
+              )),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

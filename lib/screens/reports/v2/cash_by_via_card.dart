@@ -6,6 +6,7 @@ import '../../../api/transfer_pay_api.dart';
 import '../../../core/util/format.dart';
 import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../settlements/transfer_pots.dart' show transferViaIcon;
@@ -142,11 +143,11 @@ class _CashByViaCardState extends State<CashByViaCard> {
       key: const ValueKey('finance-tw-withdrawn-list'),
       margin: const EdgeInsets.only(top: Sp.xxs),
       padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.xxs),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(R.md),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_wLoading)
           note('يقرأ السحوبات…')

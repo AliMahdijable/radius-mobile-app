@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -298,11 +299,11 @@ class _Dropdown<T> extends StatelessWidget {
         ],
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: active ? AppColors.brandSoftBg : AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: active ? AppColors.brandSoftBorder : AppColors.border),
-          ),
+          )),
           child: Row(
             children: [
               Icon(icon, size: 17, color: active ? AppColors.brandAccent : AppColors.textMid),

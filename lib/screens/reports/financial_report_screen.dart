@@ -10,6 +10,7 @@ import '../../core/util/format.dart';
 import '../../services/merged_mode.dart';
 import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/company_tag.dart';
@@ -244,7 +245,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
@@ -400,11 +401,11 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
     final profit = k.profitAfterCost;
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -647,11 +648,11 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
   /// «كل الشركات»: سطرٌ لكلّ شركة — نقدها المستلم وصافيها، أو سبب خروجها من المجموع. الضغط يعرضها وحدها.
   Widget _mergedBreakdown(MergedFinanceResult m) {
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -782,11 +783,11 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
   Widget _kpiCard(_KpiItem it) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Container(

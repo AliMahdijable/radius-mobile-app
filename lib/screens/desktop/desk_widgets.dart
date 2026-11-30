@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -195,18 +196,18 @@ class DeskIconButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
           child: Container(
             width: 44,
             height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: AppColors.border),
             ),
             child: busy
@@ -218,7 +219,7 @@ class DeskIconButton extends StatelessWidget {
                 : Icon(icon, size: 18, color: AppColors.textHi),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -418,11 +419,11 @@ class DeskSection extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(inset, 0, inset, gap),
       child: Container(
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: column,
       ),
     );

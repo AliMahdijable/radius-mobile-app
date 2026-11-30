@@ -50,11 +50,13 @@ class Look {
   // زوايا من سلّمٍ موحّد بدل الخليط (١٢/١٦/٢٠)، حافّةٌ بيضاء، وظلٌّ ناعم يرفعه نهاراً.
 
   /// زاوية الكرت: «زجاجي» ١٤/١٨/٢٢، «مودرن» ١٦/٢٠/٢٤ (أنعم وأوسع)؛ «أساسي»: [r] كما هي.
-  static double radius(double r) => glass
-      ? (r <= 12 ? 14 : (r <= 17 ? 18 : 22))
-      : modern
-          ? (r <= 12 ? 16 : (r <= 17 ? 20 : 24))
-          : r;
+  static double radius(double r) => r >= 40 // كبسولةٌ (R.pill) تبقى كبسولة
+      ? r
+      : glass
+          ? (r <= 12 ? 14 : (r <= 17 ? 18 : 22))
+          : modern
+              ? (r <= 12 ? 16 : (r <= 17 ? 20 : 24))
+              : r;
 
   /// ظلّ الكرت: «زجاجي» نهاراً ظلٌّ ناعم (وبالأهمّيّة — [shadowFor])، «مودرن» قريبٌ حادّ + بعيدٌ واسع؛ ليلاً بلا ظلّ.
   static List<BoxShadow> get cardShadow => AppColors.isDark
@@ -70,6 +72,7 @@ class Look {
   /// «زجاجي»: الظلّ بأهمّيّة الكرت (من زاويته الأصليّة): الكبير (≥ ٢٠) أعمق، المتوسّط ناعم، الصفّ (≤ ١٢) بلا ظلّ — لا ظلٌّ واحدٌ
   /// تحت كلّ شيء.
   static List<BoxShadow> shadowFor(double r) {
+    if (r >= 40) return const []; // كبسولة (شريحة، زرّ) — تحكّمٌ لا كرت
     if (!glass || AppColors.isDark) return cardShadow;
     if (r <= 12) return const [];
     if (r >= 20) return const [BoxShadow(color: Color(0x170B1220), blurRadius: 26, offset: Offset(0, 10))];
@@ -95,7 +98,10 @@ class Look {
     final plainFill = d.color == AppColors.surface || d.color == AppColors.card || (inner && d.color == null);
     final b = d.border;
     final plainBorder = b is Border && b.top.color == AppColors.border;
-    final r = d.borderRadius is BorderRadius ? (d.borderRadius! as BorderRadius).topLeft.x : null;
+    // الزاوية تُحوَّل حين تكون واحدةً بالأركان الأربعة وحدها — زوايا مختلفة (رأس ورقةٍ مدوّر من فوق) تبقى كما هي.
+    final br = d.borderRadius;
+    final uniform = br is BorderRadius && br.topLeft == br.topRight && br.topLeft == br.bottomLeft && br.topLeft == br.bottomRight && br.topLeft.x == br.topLeft.y;
+    final r = uniform ? br.topLeft.x : null;
     final shadows = shadow ? shadowFor(r ?? 16) : d.boxShadow;
     if (glass) {
       return BoxDecoration(

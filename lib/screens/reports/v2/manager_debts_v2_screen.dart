@@ -503,7 +503,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(_merged ? 'ديون المدراء · كل الشركات' : 'reports.manager_debts'.tr(),

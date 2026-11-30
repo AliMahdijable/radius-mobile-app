@@ -198,7 +198,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             iconTheme: IconThemeData(color: AppColors.textHi),

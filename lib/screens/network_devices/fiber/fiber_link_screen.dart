@@ -16,6 +16,7 @@ import '../../../services/fiber/fiber_store.dart';
 import '../../../services/fiber/fiber_subs.dart';
 import '../../../services/fiber/fiber_text.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -171,7 +172,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
         context,
         subtitle: sub,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
@@ -758,11 +759,11 @@ class _LinkPickerState extends State<_LinkPicker> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
           margin: const EdgeInsets.only(top: 6),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Row(children: [
             Icon(LucideIcons.user, size: 18, color: AppColors.brandLight),
             const SizedBox(width: Sp.sm),

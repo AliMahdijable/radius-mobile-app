@@ -15,6 +15,7 @@ import '../../../services/fiber/fiber_text.dart';
 import '../../../services/fiber/fiber_tree.dart';
 import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -141,7 +142,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         subtitle: '${_olt.name} · ${_m.profile.label}',
         mobile: AppBar(
           title: const Text('شبكة الألياف'),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
@@ -265,16 +266,16 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
 
   Widget _search() => Padding(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
-        child: Material(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(R.md),
+        child: Look.shadowed(radius: R.md, child: Material(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
           child: InkWell(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             onTap: () => _push(FiberSearchScreen(monitor: _m)),
             child: Container(
               height: H.search,
               padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.md), border: Border.all(color: AppColors.borderSoft)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(R.md)), border: Border.all(color: AppColors.borderSoft)),
               child: Row(children: [
                 Icon(LucideIcons.search, size: 18, color: AppColors.textHint),
                 const SizedBox(width: Sp.sm),
@@ -285,7 +286,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
               ]),
             ),
           ),
-        ),
+        )),
       );
 
   Widget _kpis(int total, int online, int attention, int weak) {

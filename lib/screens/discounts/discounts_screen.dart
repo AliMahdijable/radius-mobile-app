@@ -13,6 +13,7 @@ import '../../models/subscriber.dart';
 import '../../services/permissions_service.dart';
 import '../../services/subscriber_events.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'sheets/existing_discounts_sheet.dart';
@@ -363,7 +364,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -552,12 +553,12 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
                 sliver: DecoratedSliver(
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(R.lg),
                     border: Border.all(color: AppColors.border),
                     boxShadow: AppColors.isDark ? Sh.deskRestDark : Sh.deskRest,
-                  ),
+                  )),
                   sliver: SliverList.separated(
                     itemCount: rows.length,
                     separatorBuilder: (_, __) => Divider(height: 1, thickness: 1, color: AppColors.divider),
@@ -852,11 +853,11 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                 key: ValueKey('discount-view-${d.id}'),
                 margin: const EdgeInsets.only(bottom: Sp.sm),
                 padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(R.md),
                   border: Border.all(color: AppColors.border),
-                ),
+                )),
                 child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../services/device_alerts_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/alerts_pager.dart';
@@ -44,7 +45,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
         context,
         mobile: AppBar(
           title: const Text('تنبيهات الأجهزة'),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           actions: [
             if (alerts.isNotEmpty)
@@ -160,11 +161,11 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
       },
       child: Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.md),
           border: Border.all(color: color.withValues(alpha: 0.25)),
-        ),
+        )),
         child: Row(children: [
           Container(
             width: 36,

@@ -5,6 +5,7 @@ import '../../../api/payment_voids_api.dart';
 import '../../../core/util/ar_date.dart';
 import '../../../core/util/format.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/util/server_time.dart';
@@ -67,11 +68,11 @@ class ReportLogTile extends StatelessWidget {
     final meta = _actionMeta(actionType, description, amount: amount);
     return Container(
       padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

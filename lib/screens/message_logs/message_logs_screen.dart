@@ -8,6 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../api/broadcast_api.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/util/server_time.dart';
@@ -187,7 +188,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           title: Text(
             'حالة الرسائل',
@@ -456,9 +457,9 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
 
   Widget _tile(MessageLog m) {
     final (color, icon, statusText) = _statusVisual(m);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => _showDetail(m),
@@ -466,7 +467,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
           padding: const EdgeInsets.all(Sp.md),
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -609,7 +610,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 
   // ─── helpers ──────────────────────────────

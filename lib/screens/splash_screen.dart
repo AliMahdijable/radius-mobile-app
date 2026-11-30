@@ -14,6 +14,7 @@ import '../services/permissions_service.dart';
 import '../services/provider_service.dart';
 import '../services/session_manager.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 // permissions_screen is gone — biometric guard runs inline, notification
 // permission is offered from the app-permissions settings screen.
 import '../theme/spacing.dart';
@@ -227,7 +228,7 @@ class _SplashScreenState extends State<SplashScreen> {
             Container(
               width: 110,
               height: 110,
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.lg),
                 boxShadow: [
@@ -237,7 +238,7 @@ class _SplashScreenState extends State<SplashScreen> {
                     offset: const Offset(0, 16),
                   ),
                 ],
-              ),
+              )),
               padding: const EdgeInsets.all(Sp.md),
               child: Image.asset(
                 'assets/images/logo.png',

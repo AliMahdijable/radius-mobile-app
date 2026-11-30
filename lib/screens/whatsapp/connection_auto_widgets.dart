@@ -8,6 +8,7 @@ import '../../core/widgets/permission_locked.dart';
 import '../../services/conn_check_now.dart';
 import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/alerts_pager.dart';
@@ -32,11 +33,11 @@ const _modes = <(String, String, String)>[
 
 Widget _box({required Widget child, Color? color, Color? border}) => Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: color ?? AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: border ?? AppColors.border),
-      ),
+      )),
       child: child,
     );
 
@@ -495,7 +496,7 @@ class _ConnAutoQueueScreenState extends State<ConnAutoQueueScreen> {
       return Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -516,7 +517,7 @@ class _ConnAutoQueueScreenState extends State<ConnAutoQueueScreen> {
       child: Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),

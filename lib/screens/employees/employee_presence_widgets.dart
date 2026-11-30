@@ -9,6 +9,7 @@ import '../../core/util/ar_date.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -118,11 +119,11 @@ class _EmployeesPresenceSheetState extends State<EmployeesPresenceSheet> {
                 for (final r in rows)
                   Container(
                     margin: const EdgeInsets.only(bottom: Sp.x6),
-                    decoration: BoxDecoration(
+                    decoration: Look.decor(BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(R.md),
                       border: Border.all(color: r.online ? AppColors.success.withValues(alpha: 0.55) : AppColors.border),
-                    ),
+                    )),
                     child: InkWell(
                       key: ValueKey('presence-row-${r.employeeId}'),
                       borderRadius: BorderRadius.circular(R.md),
@@ -226,11 +227,11 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
   Widget _fact(String label, String value, {Key? valueKey}) => Expanded(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -256,11 +257,11 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: r.online ? AppColors.successSoftBg : AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: r.online ? AppColors.success.withValues(alpha: 0.55) : AppColors.border),
-          ),
+          )),
           child: Row(
             children: [
               PresenceDot(online: r.online, showOffline: true),
@@ -341,11 +342,11 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
           Text('لا ظهور ولا عمليّة في هذه المدّة بعد.', style: AppType.micro(color: AppColors.textLow))
         else
           Container(
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.md),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             child: Column(
               children: [
                 for (var i = 0; i < d.days.length; i++) ...[

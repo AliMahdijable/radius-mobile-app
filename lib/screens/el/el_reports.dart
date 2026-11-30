@@ -14,6 +14,7 @@ import '../../widgets/company_tag.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/skeleton.dart';
@@ -635,7 +636,7 @@ class _ElReadScaffold extends StatelessWidget {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             iconTheme: IconThemeData(color: AppColors.textHi),
@@ -781,11 +782,11 @@ Widget _stateBox({
 }) {
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: Sp.xl, vertical: Sp.huge),
-    decoration: BoxDecoration(
+    decoration: Look.decor(BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(R.card),
       border: Border.all(color: AppColors.border),
-    ),
+    )),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -931,11 +932,11 @@ class _ElListCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

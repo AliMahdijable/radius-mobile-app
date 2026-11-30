@@ -11,6 +11,7 @@ import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -297,11 +298,11 @@ class _AlertCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: enabled ? AppColors.brandSoftBorder : AppColors.border),
-      ),
+      )),
       padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -487,11 +488,11 @@ class _RecentAlerts extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       key: const ValueKey('ma-recent'),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       padding: const EdgeInsets.fromLTRB(Sp.md, Sp.sm, Sp.md, Sp.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

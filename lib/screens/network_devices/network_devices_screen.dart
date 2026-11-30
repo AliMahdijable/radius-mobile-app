@@ -20,6 +20,7 @@ import '../../services/device_warmup.dart';
 import '../../services/permissions_service.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../widgets/skeleton.dart';
 import 'agent_alerts_screen.dart';
@@ -2322,11 +2323,11 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         ),
       );
       return DecoratedSliver(
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         sliver: SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(child: head),

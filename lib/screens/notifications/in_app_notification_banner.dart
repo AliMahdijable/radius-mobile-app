@@ -8,6 +8,7 @@ import '../../models/app_notification.dart';
 import '../../services/inbox_service.dart';
 import '../../services/notification_router.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'inbox_screen.dart';
@@ -135,11 +136,11 @@ class _BannerCardState extends State<_BannerCard>
                   onTap: _handleTap,
                   child: Container(
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
+                    decoration: Look.decor(BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(R.md),
                       border: Border.all(color: AppColors.border),
-                    ),
+                    )),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

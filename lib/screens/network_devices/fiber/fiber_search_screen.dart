@@ -80,7 +80,7 @@ class _FiberSearchScreenState extends State<FiberSearchScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.appBar,
         foregroundColor: AppColors.textHi,
         elevation: 0,
         leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),

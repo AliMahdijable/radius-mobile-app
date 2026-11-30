@@ -11,6 +11,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
@@ -187,7 +188,7 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text('التذاكر', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
@@ -299,15 +300,15 @@ class _TicketCard extends StatelessWidget {
     Theme.of(context); // theme-dep
     final st = nationalTicketStatus(t.status);
     final who = t.infra ? 'بنية تحتيّة' : (t.customer?.name ?? '—');
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(R.lg)), border: Border.all(color: AppColors.border)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -344,7 +345,7 @@ class _TicketCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _meta(IconData i, String text, {bool ltr = false}) => Row(

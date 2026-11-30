@@ -2421,15 +2421,15 @@ class _SimpleAppBar extends StatelessWidget {
     required VoidCallback onTap,
     String? tooltip,
   }) {
-    final button = Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.icon),
+    final button = Look.shadowed(radius: R.icon, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.icon)),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(R.icon),
+        borderRadius: BorderRadius.circular(Look.radius(R.icon)),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.icon),
+            borderRadius: BorderRadius.circular(Look.radius(R.icon)),
             border: Border.all(color: AppColors.borderSoft),
           ),
           width: H.iconBtn,
@@ -2437,7 +2437,7 @@ class _SimpleAppBar extends StatelessWidget {
           child: Icon(icon, size: size, color: AppColors.textBody),
         ),
       ),
-    );
+    ));
     // التلميح اسمُ الأيقونة: ضغطةٌ مطوّلة تقول ما يفعله الزرّ، وقارئ
     // الشاشة يقرؤه بدل «زرّ» مجرّد.
     return tooltip == null ? button : Tooltip(message: tooltip, child: button);

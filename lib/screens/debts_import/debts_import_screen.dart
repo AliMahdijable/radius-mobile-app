@@ -527,7 +527,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       child: Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(DebtsImportScreen.title, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),

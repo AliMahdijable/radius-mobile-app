@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../services/subscriber_usage_store.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -88,11 +89,11 @@ class UsageOnDemand extends StatelessWidget {
         child: Container(
           padding:
               const EdgeInsets.symmetric(horizontal: Sp.sm + 2, vertical: 3),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.pill),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

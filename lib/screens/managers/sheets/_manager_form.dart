@@ -6,6 +6,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -360,11 +361,11 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
     if (_loadingAcl) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.sm),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         alignment: Alignment.center,
         child: const SizedBox(
             width: 16,

@@ -20,6 +20,7 @@ import '../../services/ai_assistant_state.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'employee_account_screen.dart';
@@ -395,7 +396,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         context,
         title: 'الموظفون',
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           // «؟» جنب اسم القسم — «شرح الأقسام» (٢٩ نوفمبر)
@@ -1093,21 +1094,21 @@ class _EmployeeTile extends StatelessWidget {
     // التصقت البطاقات بحافّتي الشاشة وبالرأس (لقطة المالك ٢٨ أكتوبر: «الالتصاق… الهيدر والمحتوى»).
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.x6),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.lg),
+      child: Look.shadowed(radius: R.lg, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.lg),
+              borderRadius: BorderRadius.circular(Look.radius(R.lg)),
               border: Border.all(color: AppColors.border),
             ),
             child: body,
           ),
         ),
-      ),
+      )),
     );
   }
 

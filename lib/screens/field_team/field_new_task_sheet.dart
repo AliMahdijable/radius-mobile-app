@@ -8,6 +8,7 @@ import '../../core/util/bidi.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'field_team_widgets.dart';
@@ -364,11 +365,11 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           const SizedBox(height: Sp.sm),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.lg),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             child: Row(children: [
               Icon(LucideIcons.keyRound, size: 18, color: AppColors.brand),
               const SizedBox(width: Sp.sm),
@@ -422,11 +423,11 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
             style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.55))
       else
         Container(
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.lg),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           child: Column(children: [
             for (final (i, h) in _hits.indexed) ...[
               if (i > 0) Divider(height: 1, color: AppColors.border),

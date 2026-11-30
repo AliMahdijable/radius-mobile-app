@@ -6,6 +6,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../services/connection_alerts.dart';
 import 'template_defaults.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -292,7 +293,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -383,16 +384,16 @@ class _TemplateTile extends StatelessWidget {
     final accent = isActive
         ? AppColors.channelWhatsApp
         : (hasBody ? AppColors.warning : AppColors.textLow);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.lg),
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -448,7 +449,7 @@ class _TemplateTile extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _statePill(bool isActive, bool hasBody) {
@@ -556,11 +557,11 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
     ];
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border, width: 0.5),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

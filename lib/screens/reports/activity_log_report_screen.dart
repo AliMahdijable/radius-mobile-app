@@ -301,7 +301,7 @@ class _ActivityLogReportScreenState extends State<ActivityLogReportScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(

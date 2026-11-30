@@ -13,6 +13,7 @@ import '../../../services/active_company.dart';
 import '../../../services/auth_storage.dart';
 import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
@@ -968,11 +969,11 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     return Container(
       margin: const EdgeInsets.only(bottom: 4),
       padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 4),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Expanded(
@@ -1031,11 +1032,11 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             label: 'بيانات الدخول',
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.lg),
                 border: Border.all(color: AppColors.border),
-              ),
+              )),
               child: Column(
                 children: [
                   _credentialRow('اسم المستخدم', c.username),
@@ -1292,11 +1293,11 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     return Container(
       height: 46,
       padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border, width: 1),
-      ),
+      )),
       alignment: AlignmentDirectional.centerStart,
       child: child,
     );

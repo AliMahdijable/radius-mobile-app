@@ -113,7 +113,7 @@ class _NationalReportsScreenState extends State<NationalReportsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text('تقارير البوّابة', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),

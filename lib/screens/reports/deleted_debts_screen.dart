@@ -19,6 +19,7 @@ import '../../services/merged_report_loader.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/company_tag.dart';
@@ -721,7 +722,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       child: Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -929,11 +930,11 @@ class _DebtTile extends StatelessWidget {
     final auto = row.isAuto;
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1670,15 +1671,15 @@ class _TwinAmountOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(R.lg)), border: Border.all(color: AppColors.border)),
           child: Row(children: [
             Icon(icon, size: 18, color: AppColors.brand),
             const SizedBox(width: Sp.sm),
@@ -1690,6 +1691,6 @@ class _TwinAmountOption extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }

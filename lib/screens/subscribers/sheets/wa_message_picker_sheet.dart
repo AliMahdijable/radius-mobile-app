@@ -7,6 +7,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../models/subscriber.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -144,16 +145,16 @@ class _KindRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final off = blocked != null;
     final fg = off ? AppColors.textMid : AppColors.textHi;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: off ? null : onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.lg),
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -178,6 +179,6 @@ class _KindRow extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

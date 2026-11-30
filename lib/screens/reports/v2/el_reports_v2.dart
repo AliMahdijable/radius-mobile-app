@@ -220,7 +220,7 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(merged ? '$title · كل الشركات' : title, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),

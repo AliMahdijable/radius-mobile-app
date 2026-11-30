@@ -158,7 +158,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
           context,
           mobile: AppBar(
             title: Text('أجهزة «${widget.regionName}»'),
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(

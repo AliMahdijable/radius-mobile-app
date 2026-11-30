@@ -7,6 +7,7 @@ import '../../../api/employees_api.dart';
 import '../../../api/managers_api.dart';
 import '../../../services/auth_storage.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -218,11 +219,11 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
     Theme.of(context);
     return Container(
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: _loading
           ? const Padding(
               padding: EdgeInsets.symmetric(vertical: 20),

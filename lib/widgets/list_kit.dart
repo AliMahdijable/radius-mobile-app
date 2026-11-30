@@ -6,6 +6,7 @@ import '../core/util/amount_input.dart';
 import '../core/widgets/app_sheet.dart';
 import '../core/widgets/design_sheet.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 
@@ -233,10 +234,10 @@ class ListFilterChip extends StatelessWidget {
                 const SizedBox(width: Sp.x6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: active ? AppColors.surface : AppColors.surfaceSunken,
                     borderRadius: radius,
-                  ),
+                  )),
                   child: Text('$count', style: AppType.pillBold(color: fg)),
                 ),
               ],

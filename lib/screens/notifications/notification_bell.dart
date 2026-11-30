@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../services/inbox_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import 'inbox_screen.dart';
 import '../../theme/spacing.dart';
 
@@ -54,11 +55,11 @@ class NotificationBell extends StatelessWidget {
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                    decoration: BoxDecoration(
+                    decoration: Look.decor(BoxDecoration(
                       color: AppColors.error,
                       borderRadius: BorderRadius.circular(R.sm),
                       border: Border.all(color: AppColors.surface, width: 1.5),
-                    ),
+                    )),
                     constraints:
                         const BoxConstraints(minWidth: 16, minHeight: 16),
                     child: Text(

@@ -9,6 +9,7 @@ import '../../widgets/company_tag.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/widgets/message_exclusion_card.dart';
@@ -142,7 +143,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text('المستثنون من الرسائل', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
@@ -238,11 +239,11 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
 
   Widget _empty(String text) => Container(
         padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.xl),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Text(text, textAlign: TextAlign.center, style: AppType.muted()),
       );
 
@@ -261,11 +262,11 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
     final labels = e.label.split('، ');
     return Container(
       key: ValueKey('mx-row-$id'),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

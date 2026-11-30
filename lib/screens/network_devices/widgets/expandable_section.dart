@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 
 /// قسم قابل للطيّ — الـheader دائماً ظاهر مع سهم، والمحتوى يظهر/يختفي.
@@ -103,11 +104,11 @@ class _ExpandableSectionState extends State<ExpandableSection>
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: widget.backgroundColor ?? AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: widget.borderColor ?? AppColors.border),
-      ),
+      )),
       child: Column(children: [
         InkWell(
           onTap: _toggle,

@@ -7,6 +7,7 @@ import '../screens/desktop/desk_widgets.dart';
 import '../services/active_company.dart';
 import '../services/merged_mode.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'merged_company_pick.dart';
@@ -469,7 +470,7 @@ class _OpenOnlyPageState extends State<_OpenOnlyPage> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -487,11 +488,11 @@ class _OpenOnlyPageState extends State<_OpenOnlyPage> {
                 Container(
                   key: const ValueKey('merged-open-only-card'),
                   padding: const EdgeInsets.all(Sp.lg),
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(R.lg),
                     border: Border.all(color: AppColors.border),
-                  ),
+                  )),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

@@ -8,6 +8,7 @@ import '../../core/platform/store_policy.dart';
 import '../../services/account_service.dart';
 import '../../services/support_contact.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'account_dates.dart';
@@ -144,15 +145,15 @@ class _AccountSettingsCardState extends State<AccountSettingsCard> {
                             .tr(args: ['$days']);
 
     // مطويٌّ افتراضيّاً بشكل صفوف الإعدادات نفسها؛ الضغط يفتح التفاصيل والأزرار.
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => setState(() => _expanded = !_expanded),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             border: Border.all(color: AppColors.border),
           ),
           padding:
@@ -251,7 +252,7 @@ class _AccountSettingsCardState extends State<AccountSettingsCard> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

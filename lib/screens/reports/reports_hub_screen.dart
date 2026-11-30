@@ -316,7 +316,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           appBar: deskPageBar(
             context,
             mobile: AppBar(
-              backgroundColor: AppColors.surface,
+              backgroundColor: AppColors.appBar,
               elevation: 0,
               scrolledUnderElevation: 0,
               // «؟» جنب اسم القسم — «شرح الأقسام» (٢٩ نوفمبر)

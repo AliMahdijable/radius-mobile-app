@@ -33,6 +33,7 @@ import '../../services/vpn_now.dart';
 import '../../widgets/company_tag.dart';
 import '../subscribers/widgets/subs_metric_strip.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../assistant/assistant_sheet.dart';
@@ -740,17 +741,17 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       label: locked ? 'locked.a11y'.tr(args: ['ai.title'.tr()]) : 'ai.title'.tr(),
       onTap: tap,
       excludeSemantics: true,
-      child: Material(
+      child: Look.shadowed(radius: R.md, child: Material(
         key: const ValueKey('voice-assistant'),
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: InkWell(
           onTap: tap,
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(children: [
@@ -774,7 +775,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -1035,11 +1036,11 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     return Container(
       key: const ValueKey('voice-sub-answer'),
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: tone.softBorder),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(LucideIcons.userRoundSearch, size: 18, color: tone.fill),
@@ -1139,11 +1140,11 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     return Container(
       key: const ValueKey('voice-dev-answer'),
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: tone.softBorder),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(LucideIcons.router, size: 18, color: tone.fill),
@@ -1467,11 +1468,11 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
   // ── قطع ──
   Widget _box(Widget child) => Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.card),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: child,
       );
 
@@ -1492,11 +1493,11 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     return Container(
       key: key,
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.brandSoftBorder),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(icon, size: 18, color: AppColors.brandOnSoft),
@@ -1531,17 +1532,17 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
   Widget _pickTile({required Key key, required String title, required String subtitle, required VoidCallback onTap}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.xs),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.card),
+      child: Look.shadowed(radius: R.card, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.card)),
         child: InkWell(
           key: key,
-          borderRadius: BorderRadius.circular(R.card),
+          borderRadius: BorderRadius.circular(Look.radius(R.card)),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.card),
+              borderRadius: BorderRadius.circular(Look.radius(R.card)),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(children: [
@@ -1558,7 +1559,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 

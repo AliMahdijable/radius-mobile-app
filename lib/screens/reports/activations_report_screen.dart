@@ -12,6 +12,7 @@ import '../../widgets/company_tag.dart';
 import '../../widgets/merged_breakdown.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'widgets/date_range_chip.dart';
@@ -276,7 +277,7 @@ class _ActivationsReportScreenState extends State<ActivationsReportScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
@@ -415,11 +416,11 @@ balanceAfter: r.balanceAfter,
   Widget _summary() {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Expanded(

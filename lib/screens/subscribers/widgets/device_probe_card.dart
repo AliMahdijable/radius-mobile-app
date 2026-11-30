@@ -2206,10 +2206,10 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 5, vertical: 1),
-                      decoration: BoxDecoration(
+                      decoration: Look.decor(BoxDecoration(
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(R.pill),
-                      ),
+                      )),
                       child: Text('سلكيّ',
                           style: AppType.micro(color: AppColors.textLabel)),
                     ),

@@ -191,7 +191,7 @@ class _FiberMapScreenState extends State<FiberMapScreen> {
         subtitle: _oltId == null ? 'كلّ الأولتات' : widget.olts.firstWhere((d) => d.id == _oltId, orElse: () => widget.olts.first).name,
         mobile: AppBar(
           title: const Text('مخطّط الشبكة'),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),

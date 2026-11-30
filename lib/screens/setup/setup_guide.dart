@@ -5,6 +5,7 @@ import '../../api/setup_guide_api.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../app_modules.dart';
@@ -234,11 +235,11 @@ class _Card extends StatelessWidget {
     return Container(
       key: const ValueKey('setup-card'),
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.xs),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.brandSoftBorder),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -460,11 +461,11 @@ class SetupGuideSummary extends StatelessWidget {
           return Container(
             key: const ValueKey('setup-summary'),
             padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.xs),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.lg),
               border: Border.all(color: AppColors.brandSoftBorder),
-            ),
+            )),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -613,11 +614,11 @@ class _StepRow extends StatelessWidget {
     return Container(
       key: ValueKey('setup-step-${step.id.name}'),
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: skipped ? AppColors.surfaceInput : AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: done ? AppColors.successSoftBorder : AppColors.border),
-      ),
+      )),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -728,11 +729,11 @@ class _StepMark extends StatelessWidget {
     return Container(
       width: 38,
       height: 38,
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: done ? AppColors.successSoftBg : AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: done ? AppColors.successSoftBorder : AppColors.border),
-      ),
+      )),
       child: Icon(done ? LucideIcons.check : LucideIcons.skipForward, size: 18, color: done ? AppColors.success : AppColors.textLow),
     );
   }

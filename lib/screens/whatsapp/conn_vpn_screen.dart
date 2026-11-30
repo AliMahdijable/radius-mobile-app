@@ -10,6 +10,7 @@ import '../../core/util/bidi.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -233,7 +234,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         scrolledUnderElevation: 0,
         iconTheme: IconThemeData(color: AppColors.textHi),
@@ -523,11 +524,11 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
 
   Widget _box({required Widget child, Color? color, Color? border}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: color ?? AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: border ?? AppColors.border),
-        ),
+        )),
         child: child,
       );
 }

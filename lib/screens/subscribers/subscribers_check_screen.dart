@@ -16,6 +16,7 @@ import '../../services/subscribers_check.dart';
 import '../../services/agent_net_presence.dart';
 import '../../services/vpn_now.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/company_tag.dart';
@@ -322,7 +323,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text('الفحص العامّ للمشتركين', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
@@ -463,11 +464,11 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     return Container(
       key: const ValueKey('subs-check-summary'),
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Container(
@@ -710,11 +711,11 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     return Container(
       key: const ValueKey('subs-check-companies'),
       padding: const EdgeInsets.all(Sp.sm),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         for (final l in lines) _companyRow(l),
         if (hint != null)
@@ -970,16 +971,16 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.sm),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey('subs-check-row-${s.companyKey ?? ''}|${s.username}'),
           onTap: () => _open(s),
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: problem ? AppTone.danger.softBorder : AppColors.border),
             ),
             child: Stack(children: [
@@ -1038,7 +1039,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 
@@ -1058,9 +1059,9 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.sm),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           key: ValueKey('subs-check-miss-${s.companyKey ?? ''}|${s.username}'),
@@ -1068,7 +1069,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm + 2),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(children: [
@@ -1103,7 +1104,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
             ]),
           ),
         ),
-      ),
+      )),
     );
   }
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../platform/desktop_layout.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'app_sheet.dart';
@@ -368,21 +369,21 @@ class SheetFooterIconButton extends StatelessWidget {
     return SizedBox(
       width: H.button,
       height: H.button,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.button),
+      child: Look.shadowed(radius: R.button, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.button)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.button),
+          borderRadius: BorderRadius.circular(Look.radius(R.button)),
           child: Ink(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.button),
+              borderRadius: BorderRadius.circular(Look.radius(R.button)),
               border: Border.all(color: color.withValues(alpha: 0.28)),
             ),
             child: Icon(icon, size: 20, color: color),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -485,14 +486,14 @@ class SheetBox extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: padding,
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: background ?? AppColors.surface,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
           color: focused ? AppColors.brand : (borderColor ?? AppColors.border),
           width: focused ? BW.selected : BW.normal,
         ),
-      ),
+      )),
       child: Row(
         crossAxisAlignment:
             alignTop ? CrossAxisAlignment.start : CrossAxisAlignment.center,
@@ -532,11 +533,11 @@ class SheetSummaryBox extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 14),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: background ?? AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: borderColor ?? AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           if (icon != null) ...[
@@ -844,11 +845,11 @@ class SheetRowsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Column(
         children: [
@@ -1222,15 +1223,15 @@ class SheetSecondaryButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return SizedBox(
       height: H.button,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.button),
+      child: Look.shadowed(radius: R.button, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.button)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.button),
+          borderRadius: BorderRadius.circular(Look.radius(R.button)),
           child: Ink(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.button),
+              borderRadius: BorderRadius.circular(Look.radius(R.button)),
               border: Border.all(color: AppColors.borderSoft),
             ),
             padding: const EdgeInsets.symmetric(horizontal: Sp.xl),
@@ -1240,7 +1241,7 @@ class SheetSecondaryButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -1484,11 +1485,11 @@ class SheetSwitchGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Column(
         children: [

@@ -12,6 +12,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../services/notification_router.dart';
 import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
@@ -248,7 +249,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -484,11 +485,11 @@ class _Bubble extends StatelessWidget {
           key: ValueKey('ticket-msg-${m.id}'),
           margin: const EdgeInsets.only(bottom: Sp.sm),
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: mine ? AppColors.brandSoftBg : AppColors.surface,
             borderRadius: BorderRadius.circular(R.lg),
             border: Border.all(color: mine ? AppColors.brandSoftBorder : AppColors.border),
-          ),
+          )),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             if (m.image != null) ...[
               ConstrainedBox(

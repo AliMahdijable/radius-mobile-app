@@ -11,6 +11,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../services/ai_assistant_state.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../assistant/assistant_sheet.dart';
@@ -688,16 +689,16 @@ class _SectionRow extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final style = kHelpSections[section]!;
     final e = SectionHelpState.entry(section);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       child: InkWell(
         key: ValueKey('help-center-${section.name}'),
-        borderRadius: BorderRadius.circular(R.md),
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         onTap: () => showSectionHelpSheet(context, section),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.md), border: Border.all(color: AppColors.border)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(R.md)), border: Border.all(color: AppColors.border)),
           child: Row(
             children: [
               Container(
@@ -705,7 +706,7 @@ class _SectionRow extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: style.tone.softBg,
-                  borderRadius: BorderRadius.circular(R.md),
+                  borderRadius: BorderRadius.circular(Look.radius(R.md)),
                   border: Border.all(color: style.tone.softBorder),
                 ),
                 child: Icon(style.icon, size: 18, color: style.tone.fill),
@@ -725,6 +726,6 @@ class _SectionRow extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

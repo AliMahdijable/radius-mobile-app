@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'subscriber_columns.dart';
@@ -122,13 +123,13 @@ class SubscriberColumnsEditor extends StatelessWidget {
                   buildDefaultDragHandles: false,
                   padding: EdgeInsets.zero,
                   physics: const NeverScrollableScrollPhysics(),
-                  proxyDecorator: (child, _, __) => Material(
-                    color: AppColors.surface,
+                  proxyDecorator: (child, _, __) => Look.shadowed(radius: R.sm, child: Material(
+                    color: AppColors.card,
                     elevation: 6,
                     shadowColor: AppColors.scrim,
-                    borderRadius: BorderRadius.circular(R.sm),
+                    borderRadius: BorderRadius.circular(Look.radius(R.sm)),
                     child: child,
-                  ),
+                  )),
                   onReorderItem: (from, to) {
                     final next = [...cols];
                     next.insert(to, next.removeAt(from));

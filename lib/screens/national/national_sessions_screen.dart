@@ -119,7 +119,7 @@ class _NationalSessionsScreenState extends State<NationalSessionsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text('الجلسات', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),

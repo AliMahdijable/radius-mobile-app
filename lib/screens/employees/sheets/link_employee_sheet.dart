@@ -5,6 +5,7 @@ import '../../../api/account_api.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -146,7 +147,7 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
                 const SizedBox(height: Sp.md),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-                  decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.md)),
+                  decoration: Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.md))),
                   child: Row(
                     children: [
                       Expanded(
@@ -246,10 +247,10 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
         final name = (e.fullName?.trim().isNotEmpty ?? false) ? e.fullName!.trim() : e.loginUsername;
         out.add(Padding(
           padding: const EdgeInsets.only(bottom: Sp.sm),
-          child: Material(
+          child: Look.shadowed(radius: R.lg, child: Material(
             key: ValueKey('link-employee-${e.id}'),
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(R.lg),
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: _busy != null ? null : () => _add(e, page.name),
@@ -280,7 +281,7 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
                 ),
               ),
             ),
-          ),
+          )),
         ));
       }
     }

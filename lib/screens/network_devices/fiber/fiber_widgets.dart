@@ -9,6 +9,7 @@ import '../../../services/fiber/fiber_monitor.dart';
 import '../../../services/fiber/fiber_onu.dart';
 import '../../../services/fiber/fiber_text.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -52,11 +53,11 @@ class FiberCard extends StatelessWidget {
     final border = tone == null ? AppColors.border : tone!.softBorder;
     final box = Container(
       padding: padding,
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: dashed ? AppColors.borderStrong : border, width: tone == null ? BW.normal : BW.selected),
-      ),
+      )),
       child: child,
     );
     if (onTap == null) return box;
@@ -127,11 +128,11 @@ class FiberStat extends StatelessWidget {
   Widget build(BuildContext context) {
     final body = Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (accent != null) Container(height: 4, color: accent),
         Padding(

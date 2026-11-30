@@ -11,6 +11,7 @@ import '../../../services/merged_mode.dart';
 import '../../../services/merged_text.dart';
 import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/merged_all_row.dart';
@@ -286,10 +287,10 @@ class _PageRow extends StatelessWidget {
                 Container(
                   width: H.iconBox,
                   height: H.iconBox,
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: current ? AppColors.surface : AppColors.brandSoftBg,
                     borderRadius: BorderRadius.circular(R.icon),
-                  ),
+                  )),
                   child: Icon(icon, color: AppColors.brand, size: 20),
                 ),
                 const SizedBox(width: Sp.md),

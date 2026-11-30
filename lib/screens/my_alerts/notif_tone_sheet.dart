@@ -5,6 +5,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/notif_sounds.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'notif_sound_style.dart';
@@ -194,17 +195,17 @@ class _TestButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.sm),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: InkWell(
           onTap: busy ? null : onTap,
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
           child: Container(
             constraints: const BoxConstraints(minHeight: 44),
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: AppColors.borderStrong),
             ),
             child: Row(
@@ -226,7 +227,7 @@ class _TestButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

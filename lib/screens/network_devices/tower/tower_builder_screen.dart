@@ -10,6 +10,7 @@ import '../../../core/widgets/permission_locked.dart';
 import '../../../models/network_device.dart';
 import '../../../models/tower_layout.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -197,7 +198,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           context,
           mobile: AppBar(
             title: const Text('بناء البرج'),
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: _finish),
@@ -220,11 +221,11 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
 
   Widget _card({required Widget child, EdgeInsets padding = const EdgeInsets.all(Sp.md)}) => Container(
         padding: padding,
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: child,
       );
 

@@ -20,6 +20,7 @@ import '../../../services/fiber/fiber_monitor.dart';
 import '../../../services/olt_name_cache.dart';
 import '../../../services/fiber/fiber_band.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'expandable_section.dart';
@@ -656,11 +657,11 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     if (s == null && _error == null) {
       return Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           SizedBox(
             width: 16,
@@ -679,11 +680,11 @@ class _VsolLivePanelState extends State<VsolLivePanel>
 
     return Column(children: [
       Container(
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Column(children: [
           _header(),
           if (_error != null) _errorBox(),

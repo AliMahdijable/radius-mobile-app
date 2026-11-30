@@ -12,6 +12,7 @@ import '../../widgets/company_tag.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../core/util/server_time.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'widgets/report_export.dart';
@@ -223,7 +224,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            backgroundColor: AppColors.surface,
+            backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
@@ -464,11 +465,11 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
     final dot = online ? AppColors.success : AppColors.textLow;
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Row(
         children: [
           Container(
@@ -745,11 +746,11 @@ class _SearchFieldPicker extends StatelessWidget {
       child: Container(
         height: 40,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.sm),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

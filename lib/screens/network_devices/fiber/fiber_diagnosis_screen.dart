@@ -16,6 +16,7 @@ import '../../../services/fiber/fiber_text.dart';
 import '../../../services/fiber/fiber_tree.dart';
 import '../../../services/manual_wa_sender.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -148,7 +149,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
         subtitle: subtitle,
         mobile: AppBar(
           title: Text(iso(title), maxLines: 1, overflow: TextOverflow.ellipsis),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
@@ -278,7 +279,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
             Container(
               width: 44,
               height: 44,
-              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.md)),
+              decoration: Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.md))),
               child: Icon(_icon(d.kind), size: 22, color: tone.fill),
             ),
             const SizedBox(width: Sp.md),

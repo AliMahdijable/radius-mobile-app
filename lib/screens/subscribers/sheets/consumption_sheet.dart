@@ -8,6 +8,7 @@ import '../../../api/traffic_api.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../models/subscriber.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -368,13 +369,13 @@ class _TypeToggle extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: type == e.$1 ? AppColors.brand : AppColors.surface,
                   borderRadius: BorderRadius.circular(R.md),
                   border: Border.all(
                     color: type == e.$1 ? AppColors.brand : AppColors.border,
                   ),
-                ),
+                )),
                 child: Text(
                   e.$2,
                   style: AppType.bodyStrong(

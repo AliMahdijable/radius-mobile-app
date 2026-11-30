@@ -10,6 +10,7 @@ import '../../../services/provider_service.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
@@ -575,11 +576,11 @@ class _PackagePicker extends StatelessWidget {
     if (pkgs == null || pkgs.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.sm),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Text(
           'تعذّر جلب الباقات',
           style: AppType.subtitle(color: AppColors.textMid),
@@ -590,11 +591,11 @@ class _PackagePicker extends StatelessWidget {
       ..sort((a, b) => a.value.name.compareTo(b.value.name));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: selectedId,
@@ -664,9 +665,9 @@ class _ExpirationPicker extends StatelessWidget {
         ? '—'
         : '${value!.year}/${two(value!.month)}/${two(value!.day)} '
             '${two(value!.hour)}:${two(value!.minute)}:${two(value!.second)}';
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.sm),
+    return Look.shadowed(radius: R.sm, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.sm)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: enabled
@@ -707,11 +708,11 @@ class _ExpirationPicker extends StatelessWidget {
                 ));
               }
             : null,
-        borderRadius: BorderRadius.circular(R.sm),
+        borderRadius: BorderRadius.circular(Look.radius(R.sm)),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.sm),
+            borderRadius: BorderRadius.circular(Look.radius(R.sm)),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -731,7 +732,7 @@ class _ExpirationPicker extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -772,11 +773,11 @@ class _ManagerPicker extends StatelessWidget {
     if (list == null || list.isEmpty) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.sm),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Text(
           'لا يوجد مدراء — يُسجَّل تحت حسابك',
           style: AppType.subtitle(color: AppColors.textMid),
@@ -785,11 +786,11 @@ class _ManagerPicker extends StatelessWidget {
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: list.any((m) => m.id == selectedId) ? selectedId : null,

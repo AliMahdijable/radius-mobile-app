@@ -8,6 +8,7 @@ import '../../../api/subscribers_api.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'edit_discount_sheet.dart';
@@ -192,11 +193,11 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.sm),
             child: Container(
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.pill),
                 border: Border.all(color: AppColors.borderSoft),
-              ),
+              )),
               padding: const EdgeInsets.symmetric(horizontal: Sp.md),
               child: Row(
                 children: [
@@ -283,9 +284,9 @@ class _Tile extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final hasName = (fullName ?? '').trim().isNotEmpty &&
         fullName!.trim() != discount.subscriberUsername;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onEdit,
@@ -294,7 +295,7 @@ class _Tile extends StatelessWidget {
               const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.md),
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
           ),
           child: Row(
             children: [
@@ -303,7 +304,7 @@ class _Tile extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: AppColors.successSoftBg,
-                  borderRadius: BorderRadius.circular(R.md),
+                  borderRadius: BorderRadius.circular(Look.radius(R.md)),
                 ),
                 alignment: Alignment.center,
                 child: Icon(LucideIcons.percent,
@@ -388,6 +389,6 @@ class _Tile extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

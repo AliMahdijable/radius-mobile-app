@@ -11,6 +11,7 @@ import '../../core/util/server_time.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'ticket_thread_screen.dart';
@@ -135,17 +136,17 @@ class TicketTile extends StatelessWidget {
                 ]),
               ),
           ];
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
         key: ValueKey('ticket-tile-${t.id}'),
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm + 2),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.lg),
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             border: Border.all(color: t.unread ? AppColors.warningSoftBorder : AppColors.border),
           ),
           child: Row(children: [
@@ -187,7 +188,7 @@ class TicketTile extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 }
 

@@ -2961,11 +2961,11 @@ class _ListHeader extends StatelessWidget {
               child: Container(
                 height: H.search,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(R.lg),
                   border: Border.all(color: AppColors.borderSoft),
-                ),
+                )),
                 child: Row(
                   children: [
                     Icon(Icons.search_rounded,
@@ -3395,14 +3395,14 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
       borderRadius: BorderRadius.circular(R.chip),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: on ? AppColors.brand : AppColors.surface,
           borderRadius: BorderRadius.circular(R.chip),
           border: Border.all(
             color: on ? AppColors.brand : AppColors.border,
             width: on ? BW.selected : BW.normal,
           ),
-        ),
+        )),
         child: Text(
           label,
           textDirection: ltr ? ui.TextDirection.ltr : null,
@@ -3421,14 +3421,14 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
       borderRadius: BorderRadius.circular(R.chip),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: on ? AppColors.brand : AppColors.surface,
           borderRadius: BorderRadius.circular(R.chip),
           border: Border.all(
             color: on ? AppColors.brand : AppColors.border,
             width: on ? BW.selected : BW.normal,
           ),
-        ),
+        )),
         child: Text(
           label,
           textDirection: value == null ? null : ui.TextDirection.ltr,
@@ -4110,11 +4110,11 @@ class _DebtAgeFilterButton extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 28),
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: on ? AppColors.warning : AppColors.surface,
           borderRadius: BorderRadius.circular(R.pill),
           border: Border.all(color: on ? AppColors.warning : AppColors.warningSoftBorder),
-        ),
+        )),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -4141,15 +4141,15 @@ class _ResetFilterButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return SizedBox(
       height: H.button,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.button),
+      child: Look.shadowed(radius: R.button, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.button)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.button),
+          borderRadius: BorderRadius.circular(Look.radius(R.button)),
           child: Ink(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.button),
+              borderRadius: BorderRadius.circular(Look.radius(R.button)),
               border: Border.all(color: AppColors.borderSoft),
             ),
             padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
@@ -4159,7 +4159,7 @@ class _ResetFilterButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -4181,17 +4181,17 @@ class _LoadMoreButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Padding(
       padding: const EdgeInsets.fromLTRB(0, Sp.md, 0, Sp.sm),
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.card),
+      child: Look.shadowed(radius: R.card, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.card)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.card),
+          borderRadius: BorderRadius.circular(Look.radius(R.card)),
           child: Container(
             height: 46,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.card),
+              borderRadius: BorderRadius.circular(Look.radius(R.card)),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -4213,7 +4213,7 @@ class _LoadMoreButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -4332,11 +4332,11 @@ class _CompactSearchBar extends StatelessWidget {
               child: Container(
                 height: H.chipSm,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(
+                decoration: Look.decor(BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(R.pill),
                   border: Border.all(color: AppColors.borderSoft),
-                ),
+                )),
                 child: Row(
                   children: [
                     Icon(Icons.search_rounded,

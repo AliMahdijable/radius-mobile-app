@@ -14,6 +14,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/subscriber.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/subscriber_detail_screen.dart';
@@ -446,7 +447,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
 
   Widget _totals(MapCounts c, int fats) => Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.card), border: Border.all(color: AppColors.border)),
+        decoration: Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.card), border: Border.all(color: AppColors.border))),
         child: Wrap(spacing: Sp.lg, runSpacing: Sp.sm, children: [
           _stat('المشتركون', c.total, AppColors.textHi),
           _stat('فعّال', c.active, AppColors.success),
@@ -481,7 +482,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
     final open = _openZone == z.key;
     return Container(
       margin: const EdgeInsets.only(bottom: Sp.sm),
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.card), border: Border.all(color: AppColors.border)),
+      decoration: Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.card), border: Border.all(color: AppColors.border))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         InkWell(
           borderRadius: BorderRadius.circular(R.card),
@@ -695,26 +696,26 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
           top: Sp.sm,
           start: Sp.sm,
           end: Sp.sm,
-          child: Material(
-            color: AppColors.surface,
+          child: Look.shadowed(radius: R.card, child: Material(
+            color: AppColors.card,
             elevation: 3,
-            borderRadius: BorderRadius.circular(R.card),
+            borderRadius: BorderRadius.circular(Look.radius(R.card)),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 320),
               child: ListView(shrinkWrap: true, padding: const EdgeInsets.all(Sp.sm), children: _mapResults()),
             ),
-          ),
+          )),
         )
       else
         PositionedDirectional(
           top: Sp.sm,
           end: Sp.sm,
-          child: Material(
-            color: AppColors.surface,
+          child: Look.shadowed(radius: R.pill, child: Material(
+            color: AppColors.card,
             elevation: 2,
-            borderRadius: BorderRadius.circular(R.pill),
+            borderRadius: BorderRadius.circular(Look.radius(R.pill)),
             child: InkWell(
-              borderRadius: BorderRadius.circular(R.pill),
+              borderRadius: BorderRadius.circular(Look.radius(R.pill)),
               onTap: () => setState(() => _sat = !_sat),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -725,7 +726,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
                 ]),
               ),
             ),
-          ),
+          )),
         ),
       // تحكّمٌ صريح بالماوس واللمس (ويندوز: التكبير بالعجلة وحده لا يكفي)
       PositionedDirectional(
@@ -852,7 +853,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.appBar,
         elevation: 0,
         title: Text('خريطة المشتركين', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         iconTheme: IconThemeData(color: AppColors.textHi),
@@ -875,12 +876,12 @@ class _Pin extends StatelessWidget {
   Widget build(BuildContext context) => Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: focused ? AppColors.warningFill : (zone ? AppColors.brand : AppColors.surface),
             borderRadius: BorderRadius.circular(R.pill),
             border: Border.all(color: focused ? AppColors.warningFill : AppColors.brand, width: focused ? 2 : 1.2),
             boxShadow: Sh.menu,
-          ),
+          )),
           child: Text(label,
               textDirection: TextDirection.ltr,
               maxLines: 1,

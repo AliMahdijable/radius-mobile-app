@@ -11,6 +11,7 @@ import '../../api/settlements_api.dart';
 import '../../core/util/ar_date.dart';
 import '../../core/util/format.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
@@ -466,11 +467,11 @@ class _GroupHead extends StatelessWidget {
     );
     final box = Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.x6),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.sm),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: body,
     );
     if (isCur || onOpen == null) return KeyedSubtree(key: const ValueKey('settle-search-head'), child: box);

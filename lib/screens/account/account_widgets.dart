@@ -8,6 +8,7 @@ import '../../services/ai_assistant_state.dart';
 import '../../services/app_version.dart';
 import '../../services/theme_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/platform/desktop_layout.dart';
@@ -230,11 +231,11 @@ class AccountThemeToggle extends StatelessWidget {
         }
 
         return Container(
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(R.pill),
             border: Border.all(color: AppColors.border),
-          ),
+          )),
           padding: const EdgeInsets.all(3),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -261,13 +262,13 @@ class AccountLogo extends StatelessWidget {
       child: Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           boxShadow: [
             BoxShadow(color: AppColors.brandSoftBg, blurRadius: 28, offset: const Offset(0, 14)),
           ],
-        ),
+        )),
         padding: const EdgeInsets.all(Sp.md),
         child: Image.asset('assets/images/logo.png', fit: BoxFit.contain, cacheWidth: 320),
       ),
@@ -284,7 +285,7 @@ class AccountCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
-      decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.xl)),
+      decoration: Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.xl))),
       padding: padding,
       child: child,
     );
@@ -427,15 +428,15 @@ class AccountOutlineButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return SizedBox(
       height: 54,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: loading ? null : onTap,
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: AppColors.borderStrong),
             ),
             alignment: Alignment.center,
@@ -454,7 +455,7 @@ class AccountOutlineButton extends StatelessWidget {
                   ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

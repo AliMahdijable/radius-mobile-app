@@ -107,7 +107,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
     if (live == null && rec == null) {
       return Scaffold(
         backgroundColor: AppColors.bg,
-        appBar: AppBar(title: const Text('العطل'), backgroundColor: AppColors.surface, foregroundColor: AppColors.textHi, elevation: 0),
+        appBar: AppBar(title: const Text('العطل'), backgroundColor: AppColors.appBar, foregroundColor: AppColors.textHi, elevation: 0),
         body: Center(child: Text('هذا العطل انتهى أو لم يعد ظاهراً.', style: AppType.body(color: AppColors.textMid))),
       );
     }
@@ -135,7 +135,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
         subtitle: sub,
         mobile: AppBar(
           title: Text(iso(title), maxLines: 1, overflow: TextOverflow.ellipsis),
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),

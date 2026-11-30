@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/util/order_rules.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -88,11 +89,11 @@ class DeskBulkPicker extends StatelessWidget {
                 Expanded(
                   child: Container(
                     clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
+                    decoration: Look.decor(BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(R.lg),
                       border: Border.all(color: AppColors.border),
-                    ),
+                    )),
                     child: Column(
                       children: [
                         _header(selectable),
@@ -286,11 +287,11 @@ class DeskCheck extends StatelessWidget {
           child: Container(
             width: H.checkbox,
             height: H.checkbox,
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: value ? AppColors.brand : AppColors.surface,
               borderRadius: BorderRadius.circular(R.check),
               border: Border.all(color: value ? AppColors.brand : AppColors.borderStrong, width: 1.5),
-            ),
+            )),
             child: value ? const Icon(LucideIcons.check, size: 14, color: AppColors.onBrand) : null,
           ),
         ),
@@ -414,11 +415,11 @@ class DeskPanelCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: Sp.md),
       padding: const EdgeInsets.all(Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -5,6 +5,7 @@ import '../api/view_scope_api.dart';
 import '../services/view_scope_events.dart';
 import '../services/subscriber_events.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'desktop/desk_widgets.dart';
@@ -306,13 +307,13 @@ class _ManagerCard extends StatelessWidget {
     final on = manager.isHidden;
     return Container(
       margin: const EdgeInsets.only(bottom: Sp.sm),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(
           color: on ? AppColors.warningSoftBorder : AppColors.border,
         ),
-      ),
+      )),
       child: Column(
         children: [
           Padding(
@@ -465,13 +466,13 @@ class _SectionRow extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsetsDirectional.fromSTEB(Sp.md, 4, Sp.sm, 4),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(
           color: section.hidden ? AppColors.warningSoftBorder : AppColors.border,
         ),
-      ),
+      )),
       child: Row(
         children: [
           Icon(

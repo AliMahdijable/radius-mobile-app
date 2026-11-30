@@ -8,6 +8,7 @@ import '../../core/platform/store_policy.dart';
 import '../../core/util/bidi.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'account_widgets.dart';
@@ -440,11 +441,11 @@ class _DeviceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: current ? AppColors.brandSoftBorder : AppColors.surface),
-      ),
+      )),
       padding: EdgeInsetsDirectional.fromSTEB(Sp.lg, Sp.lg, current ? Sp.lg : Sp.xs, Sp.lg),
       child: Row(
         children: [

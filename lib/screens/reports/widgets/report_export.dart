@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart' show XFile;
 
 import '../../../core/util/format.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../core/widgets/print_feedback.dart';
 import '../../../services/file_share.dart';
@@ -528,13 +529,13 @@ class _IconBtn extends StatelessWidget {
         child: Container(
           width: 36,
           height: 36,
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: active ? color.withValues(alpha: 0.10) : AppColors.surface,
             borderRadius: BorderRadius.circular(R.sm),
             border: Border.all(
               color: active ? color.withValues(alpha: 0.30) : AppColors.border,
             ),
-          ),
+          )),
           alignment: Alignment.center,
           child: Icon(icon, size: 17, color: active ? color : AppColors.textLow),
         ),

@@ -19,6 +19,7 @@ import '../../services/linked_companies.dart';
 import '../../services/provider_service.dart';
 import '../../services/theme_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
@@ -350,11 +351,11 @@ class _DesktopShellState extends State<DesktopShell> {
       width: 40,
       height: 40,
       padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Image.asset('assets/images/app_icon.png', fit: BoxFit.contain),
     );
     return SizedBox(
@@ -754,23 +755,23 @@ class _IconSquare extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
           child: Container(
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: AppColors.border),
             ),
             child: Icon(icon, size: 19, color: AppColors.textHi),
           ),
         ),
-      ),
+      )),
     );
   }
 }
@@ -886,17 +887,17 @@ class _SearchBox extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return SizedBox(
       width: 320,
-      child: Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.md),
+      child: Look.shadowed(radius: R.md, child: Material(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
           child: Container(
             height: 42,
             padding: const EdgeInsets.symmetric(horizontal: Sp.md),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.md),
+              borderRadius: BorderRadius.circular(Look.radius(R.md)),
               border: Border.all(color: AppColors.border),
             ),
             child: Row(
@@ -928,7 +929,7 @@ class _SearchBox extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

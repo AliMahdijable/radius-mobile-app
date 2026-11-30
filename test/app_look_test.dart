@@ -100,14 +100,19 @@ void main() {
       expect(await const FlutterSecureStorage().read(key: 'app.font.v1'), isNull);
     });
 
-    test('نمطٌ غير جاهز: لا يُختار، ومحفوظاً يُقرأ كلاسيك', () async {
-      expect(AppLookPref.ready, {AppStyle.classic});
+    test('الأنماط الثلاثة تُختار وتُحفظ؛ ومحفوظٌ مجهولٌ ⇒ أساسي', () async {
+      expect(AppLookPref.ready, AppStyle.values.toSet());
       await AppLookPref.setStyle(AppStyle.glass);
-      expect(AppLookPref.style.value, AppStyle.classic);
-      expect(await const FlutterSecureStorage().read(key: 'app.style.v1'), isNull);
+      expect(AppLookPref.style.value, AppStyle.glass);
+      expect(await const FlutterSecureStorage().read(key: 'app.style.v1'), 'glass');
       FlutterSecureStorage.setMockInitialValues({'app.style.v1': 'modern'});
       await AppLookPref.load();
-      expect(AppLookPref.style.value, AppStyle.classic);
+      expect(AppLookPref.style.value, AppStyle.modern);
+      FlutterSecureStorage.setMockInitialValues({'app.style.v1': 'colorful'});
+      await AppLookPref.load();
+      expect(AppLookPref.style.value, AppStyle.classic, reason: '«ملوّن» أُلغي — محفوظٌ قديمٌ يرجع أساسيّاً');
+      await AppLookPref.setStyle(AppStyle.classic);
+      expect(await const FlutterSecureStorage().read(key: 'app.style.v1'), isNull);
     });
   });
 
@@ -236,7 +241,7 @@ void main() {
       }
     }
 
-    testWidgets('«نمط التصميم»: أساسي مختار، و«زجاجي»/«مودرن» قريباً لا يُختاران', (t) async {
+    testWidgets('«نمط التصميم»: الثلاثة تُختار — «زجاجي» يُطبَّق ويُغلق الورقة', (t) async {
       await openSettings(t);
       final row = find.byKey(const ValueKey('settings-style'));
       await t.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
@@ -246,11 +251,12 @@ void main() {
       for (final s in AppStyle.values) {
         expect(find.byKey(ValueKey('style-${s.name}')), findsOneWidget);
       }
-      expect(find.textContaining('قريباً'), findsNWidgets(2));
+      expect(find.textContaining('قريباً'), findsNothing);
       await t.tap(find.byKey(const ValueKey('style-glass')));
       await settle(t, seconds: 1);
-      expect(AppLookPref.style.value, AppStyle.classic);
-      expect(find.byKey(const ValueKey('style-glass')), findsOneWidget, reason: 'الورقة باقية');
+      expect(AppLookPref.style.value, AppStyle.glass);
+      expect(find.byKey(const ValueKey('style-glass')), findsNothing, reason: 'الورقة أُغلقت');
+      expect(find.descendant(of: row, matching: find.text('زجاجي')), findsOneWidget);
       expect(t.takeException(), isNull);
       await drain(t);
     });

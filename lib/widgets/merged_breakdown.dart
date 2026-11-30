@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../services/merged_mode.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'company_tag.dart';
@@ -23,11 +24,11 @@ class MergedBreakdownCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       key: const ValueKey('merged-breakdown'),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

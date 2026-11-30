@@ -7,6 +7,7 @@ import '../../api/field_team_api.dart';
 import '../../core/util/bidi.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
@@ -115,7 +116,7 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -646,16 +647,16 @@ class FieldTaskCard extends StatelessWidget {
     final tone = fieldStatusTone(t.status);
     final who = t.subscriber?.title;
     final meta = AppType.micro(color: AppColors.textMid);
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
         key: ValueKey('field-task-${t.id}'),
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.lg),
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             border: Border.all(color: AppColors.border),
           ),
           child: Stack(children: [
@@ -745,7 +746,7 @@ class FieldTaskCard extends StatelessWidget {
           ]),
         ),
       ),
-    );
+    ));
   }
 
   Widget _line(IconData icon, String text, TextStyle style) => Padding(

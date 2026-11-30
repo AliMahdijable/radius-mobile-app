@@ -11,6 +11,7 @@ import '../../api/whatsapp_api.dart';
 import '../../core/widgets/explain_action.dart';
 import '../../services/manual_wa_prefs.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'whatsapp_templates_screen.dart';
@@ -516,7 +517,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
@@ -899,11 +900,11 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
     }
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         children: [
           Text(
@@ -929,11 +930,11 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
   Widget _authModePicker(Color accent) {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1051,11 +1052,11 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
     final code = _pairCode ?? '';
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: accent.withValues(alpha: 0.4), width: 1.5),
-      ),
+      )),
       child: Column(
         children: [
           Text(
@@ -1193,9 +1194,9 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
     required VoidCallback? onTap,
   }) {
     final disabled = onTap == null;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -1203,7 +1204,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
           height: 44,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
             border: Border.all(
               color: disabled ? AppColors.border : color.withValues(alpha: 0.3),
             ),
@@ -1221,7 +1222,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
           ),
         ),
       ),
-    );
+    ));
   }
 
   Widget _featuresCard(Color accent) {
@@ -1229,11 +1230,11 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
     final masterOn = f.notificationsEnabled;
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1428,9 +1429,9 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
   }
 
   Widget _templatesLink(Color accent) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    return Look.shadowed(radius: R.lg, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(
@@ -1441,7 +1442,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
         child: Container(
           padding: const EdgeInsets.all(Sp.md),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.lg),
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
             border: Border.all(color: AppColors.border),
           ),
           child: Row(
@@ -1479,6 +1480,6 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
           ),
         ),
       ),
-    );
+    ));
   }
 }

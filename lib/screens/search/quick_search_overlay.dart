@@ -17,6 +17,7 @@ import '../../models/subscriber.dart';
 import '../../services/merged_mode.dart';
 import '../../services/provider_service.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/subscriber_detail_screen.dart';
@@ -385,9 +386,9 @@ class _QuickSearchOverlayState extends State<QuickSearchOverlay> {
           // الهاتف كما كان حرفاً (اللوحة تملأ ما تحت الهامش)؛ الحاسبة بعرضٍ وارتفاعٍ بقدر المحتوى.
           child: _DeskFrame(
             desk: desk,
-            child: Material(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(R.xl),
+            child: Look.shadowed(radius: R.xl, child: Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(Look.radius(R.xl)),
             clipBehavior: Clip.antiAlias,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -519,7 +520,7 @@ class _QuickSearchOverlayState extends State<QuickSearchOverlay> {
                 ),
               ],
             ),
-          ),
+          )),
           ),
         ),
       ),

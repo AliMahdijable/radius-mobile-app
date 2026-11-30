@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/broadcast_api.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 
@@ -127,11 +128,11 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
             : ('انتهت', AppTone.neutral);
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Icon(c.appOnly ? LucideIcons.smartphone : (c.telegram > 0 && c.telegram >= c.total ? LucideIcons.send : LucideIcons.messageCircle),

@@ -7,6 +7,7 @@ import '../../api/renew_requests_api.dart';
 import '../../core/util/list_orders.dart';
 import '../../core/util/order_rules.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
@@ -95,7 +96,7 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          backgroundColor: AppColors.surface,
+          backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -197,11 +198,11 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
 
   Widget _stat(IconData icon, String label, int n, Color fg, Color bg) => Container(
         padding: const EdgeInsets.all(Sp.md),
-        decoration: BoxDecoration(
+        decoration: Look.decor(BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(R.lg),
           border: Border.all(color: AppColors.border),
-        ),
+        )),
         child: Row(children: [
           Container(
             width: 34,

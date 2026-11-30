@@ -10,6 +10,7 @@ import '../../../api/portal_services_api.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/merged_section.dart';
@@ -257,11 +258,11 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.textMid.withValues(alpha: 0.15)),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
@@ -314,11 +315,11 @@ class _Notice extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.xxl),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.textMid.withValues(alpha: 0.15)),
-      ),
+      )),
       child: Column(children: [
         Icon(icon, size: 40, color: AppColors.textMid.withValues(alpha: 0.5)),
         const SizedBox(height: Sp.md),
@@ -378,14 +379,14 @@ class _ServiceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = service;
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(R.md),
+    return Look.shadowed(radius: R.md, child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.md)),
       clipBehavior: Clip.antiAlias,
       child: Container(
         decoration: BoxDecoration(
           border: Border.all(color: AppColors.textMid.withValues(alpha: 0.15)),
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
         ),
         child: Row(children: [
           // الصفّ كلّه يفتح التعديل — الاسم والمضيف كاملان (ينزلان لسطرٍ ثانٍ ولا يُقصّان)
@@ -428,7 +429,7 @@ class _ServiceRow extends StatelessWidget {
             ]),
         ]),
       ),
-    );
+    ));
   }
 }
 
@@ -440,11 +441,11 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.md, Sp.sm, Sp.md),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.textMid.withValues(alpha: 0.15)),
-      ),
+      )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Sp.sm),

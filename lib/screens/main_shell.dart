@@ -660,12 +660,12 @@ class _PillBar extends StatelessWidget {
             children: [
               Positioned.fill(
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(R.xl),
                     border: Border.all(color: Look.modernBarEdge),
                     boxShadow: Look.modernBarShadow,
-                  ),
+                  )),
                 ),
               ),
               Padding(
