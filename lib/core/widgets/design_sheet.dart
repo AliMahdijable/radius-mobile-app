@@ -742,11 +742,10 @@ class SheetResultBanner extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: fg),
           const SizedBox(width: 7),
+          // التسمية تنزل سطراً ثانياً لا تُقصّ (٣٠ نوفمبر — المالك: «صلح قصّ كلفة الباقة بالوطني»): «الدين بعد التفعيل» بجانب
+          // مبلغٍ بسبعة أرقام كانت «الدين بعد…» على ٣٢٠ × ١٫٢. والمبلغ سطرٌ واحد كاملاً كما كان.
           Expanded(
-            child: Text(label,
-                style: AppType.body(color: fg),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+            child: Text(label, style: AppType.body(color: fg)),
           ),
           const SizedBox(width: Sp.sm),
           Text(
@@ -859,11 +858,11 @@ class SheetRowsGroup extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 11),
               child: Row(
                 children: [
+                  // التسمية تنزل سطراً ثانياً لا تُقصّ (٣٠ نوفمبر — المالك: «صلح قصّ كلفة الباقة بالوطني»): «كلفة الباقة عند
+                  // المشروع الوطني» كانت «كلفة الباقة عند المشروع الـ…» على ٣٢٠ × ١٫٢. والمبلغ بجانبها سطرٌ واحد كاملاً كما كان.
                   Expanded(
                     child: Text(rows[i].label,
-                        style: AppType.body(color: AppColors.textLabel),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
+                        style: AppType.body(color: AppColors.textLabel)),
                   ),
                   const SizedBox(width: Sp.sm),
                   Text(
@@ -1053,38 +1052,87 @@ class SheetPlanCard extends StatelessWidget {
           const SizedBox(height: 14),
           Container(height: 1, color: AppColors.onBrandFill2),
           const SizedBox(height: 14),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Expanded(
-                child: Text(
-                  amountLabel,
-                  style: AppType.body(color: AppColors.onBrandSecondary),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if ((strikethrough ?? '').isNotEmpty) ...[
-                Text(
-                  strikethrough!,
-                  textDirection: TextDirection.ltr,
-                  style: AppType.body(color: AppColors.onBrandTertiary)
-                      .copyWith(decoration: TextDecoration.lineThrough),
-                ),
-                const SizedBox(width: 9),
-              ],
-              Text(
-                amount,
-                textDirection: TextDirection.ltr,
-                style: AppType.amount(color: AppColors.onBrand)
-                    .copyWith(fontSize: 22),
-              ),
-            ],
-          ),
+          _amountRow(context),
         ],
       ),
     );
+  }
+
+  /// «المبلغ المطلوب» والمبلغ (والأصليّ مشطوباً) بسطرٍ واحد حين يتّسع؛ وإلّا التسمية فوق والمبالغ تحتها عند الطرف نفسه — لا
+  /// تسمية مقصوصة ولا رقم (٣٠ نوفمبر — المالك: «صلح قصّ كلفة الباقة بالوطني»: معاينة «شهران» بالوطني على ٣٢٠ × ١٫٢ كانت
+  /// «المبلغ…» بجانب المبلغ والمشطوب).
+  Widget _amountRow(BuildContext context) {
+    final labelStyle = AppType.body(color: AppColors.onBrandSecondary);
+    final strikeStyle = AppType.body(color: AppColors.onBrandTertiary)
+        .copyWith(decoration: TextDecoration.lineThrough);
+    final amountStyle =
+        AppType.amount(color: AppColors.onBrand).copyWith(fontSize: 22);
+    final hasStrike = (strikethrough ?? '').isNotEmpty;
+    final numbers = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        if (hasStrike) ...[
+          Text(strikethrough!,
+              textDirection: TextDirection.ltr, style: strikeStyle),
+          const SizedBox(width: 9),
+        ],
+        Text(amount, textDirection: TextDirection.ltr, style: amountStyle),
+      ],
+    );
+    return LayoutBuilder(builder: (context, c) {
+      // القياس كما يرسم Text نفسه: النمط الموروث + تكبير خطّ الهاتف + «الخطّ العريض» من إعدادات الهاتف
+      final base = DefaultTextStyle.of(context).style;
+      final scaler = MediaQuery.textScalerOf(context);
+      final bold = MediaQuery.boldTextOf(context);
+      double widthOf(String text, TextStyle style, TextDirection dir) {
+        var effective = base.merge(style);
+        if (bold) {
+          effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
+        }
+        final tp = TextPainter(
+          text: TextSpan(text: text, style: effective),
+          textDirection: dir,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        final w = tp.width;
+        tp.dispose();
+        return w;
+      }
+
+      final dir = Directionality.of(context);
+      // نفس الصفّ القديم بالضبط (لا مسافة إضافيّة): سطرٌ واحد كلّما كانت التسمية تظهر كاملةً فيه من قبل
+      final need = widthOf(amountLabel, labelStyle, dir) +
+          (hasStrike
+              ? widthOf(strikethrough!, strikeStyle, TextDirection.ltr) + 9
+              : 0) +
+          widthOf(amount, amountStyle, TextDirection.ltr);
+      if (need <= c.maxWidth) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(child: Text(amountLabel, style: labelStyle)),
+            numbers,
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(amountLabel, style: labelStyle),
+          const SizedBox(height: Sp.xxs),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            // أضيق من المبالغ نفسها (لا يحدث على ٣٢٠ × ١٫٢) ⇒ تصغر ولا تُقصّ
+            child: FittedBox(fit: BoxFit.scaleDown, child: numbers),
+          ),
+        ],
+      );
+    });
   }
 }
 
