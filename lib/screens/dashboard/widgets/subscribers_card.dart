@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../models/dashboard.dart';
 import '../../../screens/subscribers/widgets/filter_chips_bar.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -45,13 +46,13 @@ class SubscribersCard extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(Sp.xl),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(R.card),
         // حدّ محايد لا مشتقّ من البراند: `brandSoftBg` كحدٍّ يذوب في
         // السطح ليلاً ويصبغ الكارت أخضر بلا داعٍ نهاراً.
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         children: [
           Row(
@@ -189,13 +190,13 @@ class _Skeleton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       height: 285, // مقيس لا مُقدَّر — يحرسه dashboard_card_height_test
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(R.card),
         // حدّ محايد لا مشتقّ من البراند: `brandSoftBg` كحدٍّ يذوب في
         // السطح ليلاً ويصبغ الكارت أخضر بلا داعٍ نهاراً.
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Center(
         child: SizedBox(
           width: 24,

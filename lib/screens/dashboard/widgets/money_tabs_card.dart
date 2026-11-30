@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'hero_revenue_card.dart';
@@ -50,11 +51,11 @@ class _MoneyTabsCardState extends State<MoneyTabsCard> {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       padding: const EdgeInsets.all(Sp.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

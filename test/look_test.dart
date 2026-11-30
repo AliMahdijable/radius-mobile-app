@@ -98,6 +98,40 @@ void main() {
     });
   }
 
+  group('شكل الكرت (Look.decor / radius / shadowed)', () {
+    test('خارج «زجاجي»: الزخرفة نفسها حرفاً والزاوية كما هي', () {
+      for (final st in [AppStyle.classic, AppStyle.modern]) {
+        AppColors.setStyle(st);
+        final d = BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border));
+        expect(identical(Look.decor(d), d), isTrue, reason: st.name);
+        expect(Look.radius(12), 12);
+        expect(Look.radius(20), 20);
+      }
+    });
+
+    test('«زجاجي»: سطحٌ عاديّ ⇒ كرتٌ شفّاف بحافّة وظلّ وزاويةٍ من السلّم؛ لون التحديد/الحالة يبقى', () {
+      AppColors.setStyle(AppStyle.glass);
+      final plain = Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)));
+      expect(plain.color, AppColors.card);
+      expect((plain.borderRadius! as BorderRadius).topLeft.x, 18);
+      expect(plain.boxShadow, isNotEmpty);
+      final selected = Look.decor(BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: AppColors.brand)));
+      expect(selected.color, AppColors.brandSoftBg, reason: 'التحديد يبقى');
+      expect((selected.border! as Border).top.color, AppColors.brand, reason: 'حدّ التحديد يبقى');
+      expect((selected.borderRadius! as BorderRadius).topLeft.x, 22);
+      expect(Look.decor(BoxDecoration(color: AppColors.surface), shadow: false).boxShadow, isNull);
+      expect([Look.radius(10), Look.radius(12), Look.radius(16), Look.radius(20), Look.radius(26)], [14, 14, 18, 22, 22]);
+    });
+
+    test('الظلّ عاديّ لا «خارجيّ» (الخارجيّ رسم مستطيلاتٍ رماديّة داخل الكروت)، وليلاً بلا ظلّ', () {
+      AppColors.setStyle(AppStyle.glass);
+      AppColors.setDarkMode(false);
+      expect(Look.cardShadow.every((b) => b.blurStyle == BlurStyle.normal), isTrue);
+      AppColors.setDarkMode(true);
+      expect(Look.cardShadow, isEmpty);
+    });
+  });
+
   group('الأغلفة', () {
     testWidgets('خارج «زجاجي» تعيد ابنها حرفاً (الأساسي بالبكسل)', (t) async {
       for (final s in [AppStyle.classic, AppStyle.modern]) {

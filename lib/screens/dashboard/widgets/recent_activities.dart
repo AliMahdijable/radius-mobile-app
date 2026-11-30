@@ -3,6 +3,7 @@ import '../../../core/util/server_time.dart';
 
 import '../../../core/util/format.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -30,11 +31,11 @@ class RecentActivities extends StatelessWidget {
       // الحاسبة: بحدّ بطاقاتها وظلّها كبقيّة الرئيسيّة؛ الهاتف كما كان.
       decoration: DesktopScope.of(context)
           ? DeskCard.decoration(radius: R.lg)
-          : BoxDecoration(
+          : Look.decor(BoxDecoration(
               color: AppColors.card,
               borderRadius: BorderRadius.circular(R.lg),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [

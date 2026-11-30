@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/permission_locked.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -134,20 +135,20 @@ class _ActionTile extends StatelessWidget {
     final color = enabled
         ? (filled ? AppColors.onBrand : (action.color ?? AppColors.brandAccent))
         : AppColors.textHint;
-    final tile = Material(
-      color: filled ? AppColors.brand : AppColors.surface,
-      borderRadius: BorderRadius.circular(R.lg),
+    final tile = Look.shadowed(radius: R.lg, child: Material(
+      color: filled ? AppColors.brand : AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
         onTap: locked
             ? () => showNoPermission(context,
                 action: true, message: action.unavailable)
             : (enabled ? action.onTap : null),
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         child: Ink(
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
             border: Border.all(color: filled ? AppColors.brand : AppColors.border),
-          ),
+          ), shadow: false),
           padding:
               const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.x6),
           child: Column(
@@ -185,7 +186,7 @@ class _ActionTile extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
     if (!locked) return tile;
     return Semantics(
       button: true,

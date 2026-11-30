@@ -34,6 +34,43 @@ class Look {
 
   static List<(Color, Alignment, double)> get blobs => AppColors.isDark ? _blobsDark : _blobsLight;
 
+  // ── شكل الكرت الزجاجيّ (المالك: «ركز بالدزاين والمشكال والحدود») ─────────────────────────────────────────────────────────
+  // زوايا من سلّمٍ موحّد بدل الخليط (١٢/١٦/٢٠)، حافّةٌ بيضاء، وظلٌّ ناعم يرفعه نهاراً.
+
+  /// زاوية الكرت في «زجاجي»: الصغير ١٤، المتوسّط ١٨، الكبير ٢٢. غيره: [r] كما هي.
+  static double radius(double r) => !glass ? r : (r <= 12 ? 14 : (r <= 17 ? 18 : 22));
+
+  /// ظلّ الكرت الزجاجيّ: نهاراً ظلٌّ ناعمٌ واحد يرفعه (يُرسم تحت الكرت الشفّاف أيضاً لكنّه خافتٌ فلا يرمّده)؛ ليلاً بلا ظلّ — الكرت
+  /// أفتح من الخلفيّة وحافّته تفصله، والظلّ الأسود تحت كرتٍ شفّافٍ داكن يعتّمه. (BlurStyle.outer رسم مستطيلاتٍ رماديّة داخل الكروت.)
+  static List<BoxShadow> get cardShadow => AppColors.isDark
+      ? const []
+      : const [BoxShadow(color: Color(0x120B1220), blurRadius: 18, offset: Offset(0, 6))];
+
+  /// زخرفة كرت: خارج «زجاجي» تعود **كما هي حرفاً**. في «زجاجي»: أرضيّة الكرت الشفّافة إن كانت سطحاً عاديّاً (لونٌ آخر — تحديد،
+  /// حالة — يبقى)، الحافّة البيضاء إن كانت الحافّة المحايدة، زاويةٌ من السلّم، وظلّ الكرت ما لم يُطلب بلاه ([shadow] — داخل Material
+  /// يُقصّ الظلّ فيوضع خارجه بـ[shadowed]).
+  static BoxDecoration decor(BoxDecoration d, {bool shadow = true}) {
+    if (!glass) return d;
+    final plainFill = d.color == AppColors.surface || d.color == AppColors.card;
+    final b = d.border;
+    final plainBorder = b is Border && b.top.color == AppColors.border;
+    final r = d.borderRadius is BorderRadius ? (d.borderRadius! as BorderRadius).topLeft.x : null;
+    return d.copyWith(
+      color: plainFill ? AppColors.card : d.color,
+      border: plainBorder ? Border.all(color: AppColors.border) : d.border,
+      borderRadius: r == null ? d.borderRadius : BorderRadius.circular(radius(r)),
+      boxShadow: shadow ? cardShadow : d.boxShadow,
+    );
+  }
+
+  /// كرتٌ مبنيّ بـMaterial (للنقر): ظلّه خارجه لأنّ Material يقصّ ما بداخله. خارج «زجاجي»: [child] حرفاً.
+  static Widget shadowed({required double radius, required Widget child}) => !glass
+      ? child
+      : DecoratedBox(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(radius)), boxShadow: cardShadow),
+          child: child,
+        );
+
   /// الكبسولة الزجاجيّة للشريط السفليّ: لونها الشفّاف وظلّها.
   static Color get capsuleTint => AppColors.isDark ? const Color(0x2E1A2232) : const Color(0x73FFFFFF);
   static Color get capsuleShadow => AppColors.isDark ? const Color(0x66000000) : const Color(0x1F0B1220);

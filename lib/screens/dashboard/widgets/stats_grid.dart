@@ -11,6 +11,7 @@ import '../../../core/util/bidi.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/permission_locked.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/merged_balance_lines.dart';
@@ -386,25 +387,25 @@ class _ShellCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return Material(
+    return Look.shadowed(radius: R.lg, child: Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(R.lg),
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         child: Container(
           padding: const EdgeInsets.all(Sp.md),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
             // بلا ظلّ: المخطّط يفصل بالحدود لا بالارتفاع، والظلّ الأسود
             // على سطح #0E1512 لا يُنتج شيئاً فيضيع الفصل الذي كان يوفّره.
             border: Border.all(color: AppColors.border),
-          ),
+          ), shadow: false),
           child: _buildBody(),
         ),
       ),
-    );
+    ));
   }
 
   Widget _buildBody() {

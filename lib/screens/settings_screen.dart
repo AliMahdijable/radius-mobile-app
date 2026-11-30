@@ -19,6 +19,7 @@ import '../services/print_prefs.dart';
 import '../services/theme_service.dart';
 import '../theme/app_look.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'app_permissions_screen.dart';
@@ -648,11 +649,11 @@ class _IdentityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       padding: const EdgeInsets.all(Sp.lg),
       child: Row(
         children: [
@@ -1509,11 +1510,11 @@ class _Row extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     if (locked) return _buildLocked(context);
     final card = Container(
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       padding: const EdgeInsets.symmetric(
         horizontal: Sp.lg,
         vertical: Sp.md,
@@ -1574,11 +1575,11 @@ class _Row extends StatelessWidget {
           onTap: () => showNoPermission(context),
           borderRadius: BorderRadius.circular(R.md),
           child: Container(
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: AppColors.card,
               borderRadius: BorderRadius.circular(R.md),
               border: Border.all(color: AppColors.border),
-            ),
+            )),
             padding: const EdgeInsets.symmetric(
               horizontal: Sp.lg,
               vertical: Sp.md,

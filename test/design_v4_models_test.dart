@@ -1,0 +1,204 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/api_client.dart';
+import 'package:rad_mysvcs/models/subscriber.dart';
+import 'package:rad_mysvcs/screens/main_shell.dart';
+import 'package:rad_mysvcs/screens/settings_screen.dart';
+import 'package:rad_mysvcs/screens/subscribers/sheets/activate_sheet.dart';
+import 'package:rad_mysvcs/screens/subscribers/sheets/pay_debt_sheet.dart';
+import 'package:rad_mysvcs/screens/subscribers/subscriber_detail_screen.dart';
+import 'package:rad_mysvcs/theme/app_look.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
+
+import 'support/app_fonts.dart';
+import 'visual_perm/visual_perm_harness.dart';
+
+/// «النماذج الكاملة للشاشات الحسّاسة» (تصميم V4 — المالك ٣٠ نوفمبر: «اكو اقسام تطلع مقصوصه … اريد النماذج كامله للشاشات الحساسه»).
+///
+/// كلّ شاشةٍ **بطولها** (430 × 2400) لا الجزء الظاهر وحده — الرئيسيّة، المشتركون، صفحة المشترك، ورقة التجديد، ورقة التسديد،
+/// «قوائم أخرى»، الإعدادات — × الأنماط الثلاثة × فاتح/داكن، بالغلاف نفسه كالتطبيق (AppLookScope). وفي كلّ لقطة: **لا نصّ مقصوص**
+/// (didExceedMaxLines) ولا فيضان — يُطبع المقصوص إن وُجد فيُرى ويُصلَح.
+///   VISUAL_OUT=<مجلّد> flutter test test/design_v4_models_test.dart
+const _tall = VisualDevice('_full', Size(430, 2400), 2);
+const _tallDark = VisualDevice('_full_dark', Size(430, 2400), 2, dark: true);
+
+class _ActivationServer implements HttpClientAdapter {
+  _ActivationServer(this.inner);
+  final HttpClientAdapter inner;
+
+  static const _activation = {
+    'success': true,
+    'data': {
+      'idx': '3',
+      'username': 'hussein77@najaf',
+      'firstname': 'حسين',
+      'lastname': 'عبد الأمير',
+      'user_price': 35000,
+      'price_after_discount': 35000,
+      'base_price': 35000,
+      'profile_name': 'Plus',
+      'profile_id': 7,
+      'profile_duration': '30',
+      'current_balance': -35000,
+      'manager_balance': 1505000,
+      'reward_points': 2,
+      'manager_cost': 21000,
+      'phone': '07701000003',
+      'activation_methods': {'credit': true, 'card': false},
+      'cards': {'enabled': false},
+    },
+  };
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    if (o.path.endsWith('/activation-data')) {
+      return ResponseBody.fromString(jsonEncode(_activation), 200, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      });
+    }
+    return inner.fetch(o, requestStream, cancelFuture);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+void main() {
+  final out = Platform.environment['VISUAL_OUT'];
+  final skip = out == null || out.isEmpty;
+
+  setUpAll(() async {
+    await loadAllAppFonts();
+    await visualSetUpAll();
+  });
+
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  tearDown(() {
+    AppLookPref.style.value = AppStyle.classic;
+    AppColors.setStyle(AppStyle.classic);
+  });
+
+  /// النصوص المقصوصة في الشاشة الآن — للطباعة لا للإسقاط (تقرير المقصوص لكلّ نموذج).
+  List<String> clipped(WidgetTester t) => t
+      .renderObjectList<RenderParagraph>(find.byType(RichText, skipOffstage: false))
+      .where((p) => p.didExceedMaxLines)
+      .map((p) => p.text.toPlainText().replaceAll('\n', ' '))
+      .where((s) => s.trim().isNotEmpty)
+      .toList();
+
+  Future<void> model(WidgetTester t, String name, VisualServer server, VisualDevice d) async {
+    final c = clipped(t);
+    // ignore: avoid_print
+    print('MODEL $name${d.tag}: clipped=${c.length}${c.isEmpty ? '' : ' → ${c.take(6).join(' | ')}'}');
+    await shoot(t, s1bSasOwner, name, d, server);
+  }
+
+  for (final style in AppStyle.values) {
+    for (final d in [_tall, _tallDark]) {
+      final tag = 'model_${AppStyle.values.indexOf(style) + 1}_${style.name}';
+
+      Future<VisualServer> up() async {
+        final server = await visualSetUp(s1bSasOwner);
+        ApiClient.dio.httpClientAdapter = _ActivationServer(server);
+        AppLookPref.style.value = style;
+        AppColors.setStyle(style);
+        return server;
+      }
+
+      Future<void> down(WidgetTester t) async {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump(const Duration(seconds: 6));
+        await visualTearDown();
+      }
+
+      Widget wrap(Widget c) => AppLookScope(child: c);
+
+      void m(String screen, Future<void> Function(WidgetTester t, VisualServer server) body) {
+        testWidgets('$tag · $screen${d.tag}', (t) async {
+          debugDisableShadows = false;
+          final server = await up();
+          try {
+            await body(t, server);
+            await down(t);
+          } finally {
+            debugDisableShadows = true;
+          }
+        }, skip: skip);
+      }
+
+      Subscriber hussein() => Subscriber.fromJson(Map<String, dynamic>.from(fixtureSubscribers[2]));
+
+      m('1_home', (t, server) async {
+        await pumpVisual(t, d, home: (_) => const MainShell(), wrap: wrap);
+        await settle(t);
+        await model(t, '${tag}_1_home', server, d);
+      });
+
+      m('2_subs', (t, server) async {
+        await pumpVisual(t, d, home: (_) => const MainShell(), wrap: wrap);
+        await settle(t, seconds: 2);
+        await t.tap(find.text('nav.subscribers'.tr()).last);
+        await settle(t, seconds: 3);
+        await model(t, '${tag}_2_subs', server, d);
+      });
+
+      m('3_subscriber', (t, server) async {
+        await pumpVisual(t, d, home: (_) => SubscriberDetailScreen(sub: hussein()), wrap: wrap);
+        await settle(t, seconds: 4);
+        await model(t, '${tag}_3_subscriber', server, d);
+      });
+
+      m('4_renew', (t, server) async {
+        final sub = hussein();
+        await pumpVisual(t, d,
+            home: (c) => Scaffold(
+                backgroundColor: AppColors.bg,
+                body: Center(child: TextButton(onPressed: () => showActivateSheet(c, sub), child: const Text('افتح')))),
+            wrap: wrap);
+        await settle(t, seconds: 1);
+        await t.tap(find.text('افتح'));
+        await settle(t, seconds: 3);
+        await model(t, '${tag}_4_renew', server, d);
+      });
+
+      m('5_pay', (t, server) async {
+        final sub = hussein();
+        await pumpVisual(t, d,
+            home: (c) => Scaffold(
+                backgroundColor: AppColors.bg,
+                body: Center(child: TextButton(onPressed: () => showPayDebtSheet(c, sub), child: const Text('افتح')))),
+            wrap: wrap);
+        await settle(t, seconds: 1);
+        await t.tap(find.text('افتح'));
+        await settle(t, seconds: 3);
+        await model(t, '${tag}_5_pay', server, d);
+      });
+
+      m('6_more', (t, server) async {
+        await pumpVisual(t, d, home: (_) => const MainShell(), wrap: wrap);
+        await settle(t, seconds: 2);
+        await t.tap(find.text('nav.more'.tr()).last);
+        await settle(t, seconds: 2);
+        await model(t, '${tag}_6_more', server, d);
+      });
+
+      m('7_settings', (t, server) async {
+        final nav = GlobalKey<NavigatorState>();
+        await pumpVisual(t, d, navigatorKey: nav, home: (_) => Scaffold(backgroundColor: AppColors.bg), wrap: wrap);
+        await settle(t, seconds: 1);
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+        await settle(t, seconds: 2);
+        await model(t, '${tag}_7_settings', server, d);
+      });
+    }
+  }
+}

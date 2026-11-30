@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../core/widgets/permission_locked.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'app_modules.dart';
@@ -190,9 +191,9 @@ class ModuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final locked = this.locked || unavailable != null;
-    final card = Material(
+    final card = Look.shadowed(radius: R.lg, child: Material(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(R.lg),
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: locked
@@ -201,13 +202,13 @@ class ModuleCard extends StatelessWidget {
                 HapticFeedback.selectionClick();
                 onTap();
               },
-        borderRadius: BorderRadius.circular(R.lg),
+        borderRadius: BorderRadius.circular(Look.radius(R.lg)),
         child: Container(
           padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.md),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
             border: Border.all(color: AppColors.border),
-          ),
+          ), shadow: false),
           child: Row(
             children: [
               Container(
@@ -287,7 +288,7 @@ class ModuleCard extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
     if (!locked) return card;
     return Semantics(
       button: true,

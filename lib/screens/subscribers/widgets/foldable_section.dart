@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../services/section_fold.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -32,11 +33,11 @@ class FoldableSection extends StatelessWidget {
             child: Container(
               constraints: const BoxConstraints(minHeight: H.segment),
               padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.card),
                 border: Border.all(color: AppColors.border),
-              ),
+              )),
               child: Row(
                 children: [
                   Icon(icon, size: 18, color: AppColors.brandAccent),

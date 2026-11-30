@@ -16,6 +16,7 @@ import '../services/inbox_service.dart';
 import '../services/linked_companies.dart';
 import '../services/permissions_service.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../widgets/active_company_line.dart';
@@ -328,9 +329,9 @@ class TopActionChip extends StatelessWidget {
     Widget chip = SizedBox(
       width: side,
       height: side,
-      child: Material(
+      child: Look.shadowed(radius: R.md, child: Material(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(R.md),
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: tap,
@@ -346,7 +347,7 @@ class TopActionChip extends StatelessWidget {
             ),
           ),
         ),
-      ),
+      )),
     );
     if (locked) chip = PermLockBadge(child: chip);
     final count = locked ? 0 : badge;

@@ -13,6 +13,7 @@ import '../../../services/connection_alerts.dart';
 import '../../../services/provider_service.dart';
 import '../../../services/subscriber_usage_store.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/company_tag.dart';
@@ -145,14 +146,14 @@ class SubscriberCardV3 extends StatelessWidget {
           opacity: sub.isDisabled ? 0.62 : 1,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: selected ? AppColors.brandSoftBg : AppColors.card,
               borderRadius: BorderRadius.circular(R.card),
               border: Border.all(
                 color: selected ? AppColors.brand : AppColors.border,
                 width: selected ? BW.selected : BW.normal,
               ),
-            ),
+            )),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

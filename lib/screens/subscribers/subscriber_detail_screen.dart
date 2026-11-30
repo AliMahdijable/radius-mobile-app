@@ -29,6 +29,7 @@ import '../../services/provider_service.dart';
 import '../../services/provider_limits.dart';
 import '../../services/subscriber_events.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/account_statement_v2_screen.dart';
@@ -2049,11 +2050,11 @@ class _LiveSessionCard extends StatelessWidget {
     final secs = hasSession ? (sub.sessionTime ?? 0) : 0;
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
