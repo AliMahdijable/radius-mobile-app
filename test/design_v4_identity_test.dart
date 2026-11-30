@@ -247,6 +247,27 @@ class _IdentityBoard extends StatelessWidget {
   Widget _components(BuildContext context, Subscriber sub) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // البطاقة الخضراء — العنصر الأبرز بالهويّة (Look.brandFill: تدرّجٌ ولمعةٌ وظلٌّ أخضر بالزجاجي والمودرن).
+          Container(
+            padding: const EdgeInsets.all(Sp.xl),
+            decoration: Look.brandFill(BoxDecoration(color: AppColors.brandSurface, borderRadius: BorderRadius.circular(R.hero))),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('حسين عبد الأمير', style: AppType.title(color: AppColors.onBrand).copyWith(fontSize: 22)),
+                Text('بيانات الدخول', style: AppType.muted(color: AppColors.onBrandSecondary)),
+                const SizedBox(height: Sp.md),
+                Row(children: [
+                  Text('35,000', style: AppType.title(color: AppColors.onBrandDanger).copyWith(fontSize: Look.num(20))),
+                  const SizedBox(width: Sp.xs),
+                  Text('الدين', style: AppType.muted(color: AppColors.onBrandSecondary)),
+                  const Spacer(),
+                  Text('Plus · الباقة', style: AppType.label(color: AppColors.onBrandStrong)),
+                ]),
+              ],
+            ),
+          ),
+          const SizedBox(height: Sp.lg),
           SubscriberCardV3(sub: sub, selected: false, onTap: () {}, onLongPress: () {}),
           const SizedBox(height: Sp.lg),
           const RpSearchBox(query: '', hint: 'ابحث باسم المستخدم أو الاسم…'),
