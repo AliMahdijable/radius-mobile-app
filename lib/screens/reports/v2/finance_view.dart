@@ -45,7 +45,8 @@ class FinanceView {
   /// النقديّ — قاعدة الشاشة الحاليّة نفسها.
   static RpKpi hero(FinanceKPIs k, FinanceKPIs? prev) {
     final profit = k.profitAfterCost;
-    final withCost = k.packageCost != null && profit != null;
+    // «ما يراه الموظّف» (٣٠ نوفمبر): كلفة الباقات مخفيّة عن الموظّف ⇒ «الصافي» النقديّ كمن لا تُعرف كلفته
+    final withCost = Sees.prices && k.packageCost != null && profit != null;
     num of(FinanceKPIs x) => withCost ? (x.profitAfterCost ?? x.netCash) : x.netCash;
     final v = of(k);
     return RpKpi(
@@ -60,7 +61,7 @@ class FinanceView {
 
   /// سطر الحساب تحت البطاقة الكبرى — الصيغة الحاليّة نفسها (مفاتيح الترجمة نفسها).
   static String heroNote(FinanceKPIs k, {bool mergedRule = false}) {
-    final cost = k.packageCost;
+    final cost = Sees.prices ? k.packageCost : null; // «ما يراه الموظّف»: الكلفة مخفيّة ⇒ صيغة الصافي
     if (cost == null || k.profitAfterCost == null) {
       // «الحوالات» (٢٦ نوفمبر — كالموقع): البطاقة صارت «المال المستلم» (بلا الحوالة لم تُسحب) والصافي كما هو ⇒ يسمّي ما فيه
       return '${k.cashByVia != null ? 'نقد + حوالات' : 'الإيراد النقدي'} − المصاريف − إضافة الدين${k.hasGoods ? ' − كلفة المواد' : ''}';
@@ -84,6 +85,7 @@ class FinanceView {
   /// تنبيهات الكلفة (ناقصة، تقديريّة، أو لا تُحسب تحت فلتر النوع) — كالشاشة الحاليّة.
   static List<String> heroNotes(FinanceKPIs k, {bool costNeedsAllTypes = false}) {
     final cost = k.packageCost;
+    if (!Sees.prices) return const []; // «ما يراه الموظّف»: تنبيهات كلفةٍ مخفيّة
     return [
       if (cost != null && cost.missingRows > 0)
         'reports.package_cost_missing'.tr(namedArgs: {'missing': '${cost.missingRows}', 'rows': '${cost.rows}'}),
@@ -143,7 +145,7 @@ class FinanceView {
           m(FinanceKpiIds.goodsLoss, 'reports.goods_loss'.tr(), (x) => x.goodsLossSum.abs(), LucideIcons.packageX, RpTone.loss,
               upIsGood: false),
       ],
-      if (cost != null)
+      if (cost != null && Sees.prices) // «ما يراه الموظّف»: كلفة الباقات مخفيّة
         m(FinanceKpiIds.packageCost, 'reports.package_cost'.tr(), (x) => x.packageCost?.sum ?? 0, LucideIcons.package, RpTone.loss,
             upIsGood: false),
       // «حركات الموظف» (١٣ نوفمبر) — للعرض: رواتبهم داخلةٌ أصلاً في المصاريف، والسلف ليست مصروفاً.
@@ -263,7 +265,7 @@ class FinanceView {
       negative: negative && l.amount != 0,
       time: t == null || _dateOnly(l.createdAt) ? '' : clock12Ar(t),
       company: company,
-      cost: showCost ? FinanceLogs.costLine(l) : null,
+      cost: showCost && Sees.prices ? FinanceLogs.costLine(l) : null, // «ما يراه الموظّف»: الكلفة مخفيّة
       balanceAfter: l.balanceAfter,
     );
   }

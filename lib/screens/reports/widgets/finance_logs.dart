@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 
 import '../../../api/reports_api.dart';
 import '../../../core/util/format.dart';
+import '../../../services/employee_visibility.dart';
 
 /// حسابات حركات التقرير الماليّ من سطوره — مشتركةٌ بين الشاشة الحاليّة والتقرير الموحّد (٢٢ نوفمبر) كي لا تختلف قاعدةٌ بينهما.
 /// نُقلت حرفيّاً من `FinancialReportScreen` (فلترة النوع، الأرقام من السطور، سطر الكلفة) بلا أيّ تغييرٍ في المعنى.
@@ -122,6 +123,7 @@ class FinanceLogs {
   /// سطر كلفة الباقة تحت الحركة — `null` لما لا كلفة له (تسديد، صرفية،
   /// المُزامَن من الساس، أو سطرٌ لم يرسل الخادم كلفته).
   static String? costLine(FinanceLog l) {
+    if (!Sees.prices) return null; // «ما يراه الموظّف» (٣٠ نوفمبر): كلفة الباقة مخفيّة عن الموظّف
     final c = l.packageCost;
     if (c != null) {
       final line = 'reports.log_package_cost'.tr(namedArgs: {'amount': formatIQD(c)});

@@ -18,6 +18,7 @@ import '../core/util/format.dart';
 import '../core/widgets/permission_locked.dart';
 import '../services/app_resumed_signal.dart';
 import '../services/permissions_service.dart';
+import '../services/employee_visibility.dart';
 import '../services/provider_limits.dart';
 import '../models/merged_company.dart';
 import '../services/provider_service.dart';
@@ -585,7 +586,8 @@ List<AppModule> buildAppModules() {
       AppModule(
         id: 'packages',
         group: AppModuleGroup.manage,
-        locked: !Perms.hasAny(pkgKeys),
+        // «ما يراه الموظّف» (٣٠ نوفمبر): شاشة التسعير — والسعر مخفيٌّ عنه ⇒ مقفلةٌ بمكانها كالصلاحيّة الناقصة (وكذا الخصومات والأسعار)
+        locked: !Perms.hasAny(pkgKeys) || !Sees.prices,
         icon: LucideIcons.package,
         tone: AppTone.brand,
         title: 'more.packages'.tr(),
@@ -598,7 +600,7 @@ List<AppModule> buildAppModules() {
       AppModule(
         id: 'discounts',
         group: AppModuleGroup.manage,
-        locked: !Perms.has('discounts.view'),
+        locked: !Perms.has('discounts.view') || !Sees.prices,
         icon: LucideIcons.percent,
         tone: AppTone.success,
         title: 'more.discounts'.tr(),
@@ -615,7 +617,7 @@ List<AppModule> buildAppModules() {
       AppModule(
         id: 'subscriber_prices',
         group: AppModuleGroup.manage,
-        locked: !Perms.has('subscriber_prices.view'),
+        locked: !Perms.has('subscriber_prices.view') || !Sees.prices,
         icon: LucideIcons.banknote,
         tone: AppTone.brand,
         title: 'sp.title'.tr(),
@@ -676,7 +678,8 @@ List<AppModule> buildAppModules() {
         AppModule(
           id: 'el_required_cards',
           group: AppModuleGroup.earthlink,
-          locked: !Perms.has('reports.financial'),
+          // «ما يراه الموظّف»: شاشةٌ كلّها كلفة الكارتات ⇒ مقفلةٌ بمكانها حين يُخفى السعر والكلفة
+          locked: !Perms.has('reports.financial') || !Sees.prices,
           icon: LucideIcons.clipboardList,
           tone: AppTone.brand,
           title: 'الكارتات المطلوبة',

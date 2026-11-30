@@ -12,12 +12,13 @@ import 'package:rad_mysvcs/services/permissions_service.dart';
 void main() {
   tearDown(PermissionsService.debugReset);
 
-  test('hiddenFrom: الأصناف الخمسة المعروفة وحدها، وما ليس قائمةً ⇒ لا شيء', () {
+  test('hiddenFrom: الأصناف المعروفة وحدها، وما ليس قائمةً ⇒ لا شيء', () {
     expect(hiddenFrom(['debts', 'phones', 'x', null, 3, 'usernames']), {'debts', 'phones', 'usernames'});
     expect(hiddenFrom(null), isEmpty);
     expect(hiddenFrom('debts'), isEmpty);
     expect(hiddenFrom({'debts': true}), isEmpty);
-    expect(kSeeCategories, {'debts', 'usernames', 'phones', 'counts', 'balance'});
+    // + «prices» السادس (٣٠ نوفمبر — test/emp_prices_hidden_test.dart)
+    expect(kSeeCategories, {'debts', 'usernames', 'phones', 'counts', 'balance', 'prices'});
   });
 
   test('CurrentIdentity: hidden من /employees/me، وغيابه ⇒ لا شيء مخفيّ (خادمٌ أقدم/الميزة مطفأة)', () {

@@ -13,6 +13,7 @@ import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../core/widgets/app_sheet.dart';
+import '../services/employee_visibility.dart';
 
 /// حقل اختيار الباقة — حقلٌ واحد يفتح قائمةً، بدل صفوف اختيارٍ طويلة.
 ///
@@ -76,7 +77,8 @@ String _countLabel(int n) {
 /// ما يقرؤه قارئ الشاشة للباقة: الاسم، السعر، النقاط، «الحاليّة».
 String _spokenValue(PackageOption o, {required bool current}) {
   final parts = <String>[iso(o.name)];
-  final price = o.price;
+  // «ما يراه الموظّف»: السعر مخفيّ عن الموظّف ⇒ لا سعر بالقائمة ولا بقارئ الشاشة (كالسعر المجهول)
+  final price = Sees.prices ? o.price : null;
   if (price != null) parts.add(_priceLabel(price));
   final points = o.points ?? 0;
   if (points > 0) parts.add(_pointsLabel(points));
@@ -310,7 +312,7 @@ class _FieldValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final price = option.price;
+    final price = Sees.prices ? option.price : null; // «ما يراه الموظّف»
     final points = option.points ?? 0;
     final hasMeta = price != null || points > 0 || current;
     return Column(
@@ -546,7 +548,7 @@ class _PackageRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final price = option.price;
+    final price = Sees.prices ? option.price : null; // «ما يراه الموظّف»
     final points = option.points ?? 0;
     return Semantics(
       container: true,

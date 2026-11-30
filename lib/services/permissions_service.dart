@@ -84,7 +84,7 @@ class PermissionsService {
   static List<EmployeePageRef> get employeePages => _isEmployee ? _pages : const [];
 
   /// «ما يراه الموظّف» (٢٣ نوفمبر — المالك: «المدير يقدر يخلي الموظف ما يشوف الديون او ما يشوف اليوزرية … ضيف الهاتف … عدد
-  /// المشتركين»): ما أخفاه المدير عن هذا الموظّف — debts · usernames · phones · counts · balance. يقرّره الخادم (`hidden` في
+  /// المشتركين»): ما أخفاه المدير عن هذا الموظّف — debts · usernames · phones · counts · balance · prices. يقرّره الخادم (`hidden` في
   /// /employees/me: الميزة مفتوحةٌ لصفحته وصلاحيّته false) ويخفي هو الديون والهاتف والرصيد من ردوده؛ الشاشات تخفي اليوزر
   /// والأعداد وتكتب «مخفي» بمكان ما أخفاه. صاحب الحساب والمدير يريان كلّ شيء.
   static Set<String> get hidden => _isEmployee ? _hidden : const {};
@@ -393,8 +393,9 @@ Set<String> hiddenFrom(Object? raw) => raw is List
     ? {for (final e in raw) if (kSeeCategories.contains(e?.toString())) e.toString()}
     : const {};
 
-/// «ما يراه الموظّف»: الأصناف الخمسة (debts · usernames · phones · counts · balance).
-const kSeeCategories = {'debts', 'usernames', 'phones', 'counts', 'balance'};
+/// «ما يراه الموظّف»: الأصناف الستّة (debts · usernames · phones · counts · balance · prices).
+/// prices = «يرى سعر الباقة وكلفتها» (٣٠ نوفمبر): المبلغ المطلوب والسعر والخصم وكلفة الباقة والأرباح — للشاشات وحدها.
+const kSeeCategories = {'debts', 'usernames', 'phones', 'counts', 'balance', 'prices'};
 
 /// Alias قصيرة لتقصير الاستعمال:
 ///   Perms.has('subscribers.view')

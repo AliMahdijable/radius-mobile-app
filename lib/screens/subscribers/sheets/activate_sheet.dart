@@ -1211,10 +1211,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         planName: planName,
         durationLabel: _isKit && _kitMonths > 1 ? _monthsLabel(_kitMonths) : ((_duration ?? '').isEmpty ? null : _duration),
         amountLabel: 'sheets.amount_due'.tr(),
-        amount: '${formatIQD(price.round())} $cur',
+        // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي» بمكان المبلغ، بلا الأصليّ المشطوب — والتفعيل كما هو
+        amount: Sees.price('${formatIQD(price.round())} $cur'),
         // السعر الأصلي مشطوباً بجانب النهائي — أوضح من صفَّي «السعر
         // الأصلي» و«الخصم» المنفصلين اللذين كانا في الكارت الأبيض.
-        strikethrough: strike,
+        strikethrough: Sees.prices ? strike : null,
       ),
       const SizedBox(height: 14),
       SheetRowsGroup(
@@ -1222,7 +1223,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             ? [
                 // ايرث لنك: كلفة الباقة المختارة (كلفة الوكيل) + الخصم + الدين/الرصيد + رصيد الإيداع.
                 // فايبر اكس: كلفتها = ما تخصمه فايبر اكس من المحفظة، والسعر الثابت لباقته (كالساس).
-                if (_elSelectedPkgCost > 0)
+                // «ما يراه الموظّف»: الكلفة والخصومات أرقام سعر ⇒ لا صفوف حين يُخفى السعر
+                if (Sees.prices && _elSelectedPkgCost > 0)
                   SheetRowData(
                     label: _isFiberx
                         ? 'sheets.fx_pkg_cost'.tr()
@@ -1244,13 +1246,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                     value: 'sp.needs_repricing_short'.tr(),
                     valueColor: AppColors.warning,
                   ),
-                if (_permDiscount > 0)
+                if (Sees.prices && _permDiscount > 0)
                   SheetRowData(
                     label: 'subscribers.label_discount'.tr(),
                     value: '-${formatIQD(_permDiscount.round())} $cur',
                     valueColor: AppColors.brandAccent,
                   ),
-                if (_firstDiscount > 0)
+                if (Sees.prices && _firstDiscount > 0)
                   SheetRowData(
                     label: 'خصم أوّل تفعيل',
                     value: '-${formatIQD(_firstDiscount.round())} $cur',
@@ -1279,7 +1281,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               ]
             : [
           // Pro: سعر الشراء (كلفة المدير من الشركة) كـهِنت — ليعرف المدير هامشه.
-          if (_managerCost > 0)
+          // «ما يراه الموظّف»: الكلفة والخصومات أرقام سعر ⇒ لا صفوف حين يُخفى السعر
+          if (Sees.prices && _managerCost > 0)
             SheetRowData(
               label: 'subscribers.purchase_price'.tr(),
               value: '${formatIQD(_managerCost.round())} $cur',
@@ -1297,13 +1300,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               value: 'sp.needs_repricing_short'.tr(),
               valueColor: AppColors.warning,
             ),
-          if (_permDiscount > 0)
+          if (Sees.prices && _permDiscount > 0)
             SheetRowData(
               label: 'subscribers.label_discount'.tr(),
               value: '-${formatIQD(_permDiscount.round())} $cur',
               valueColor: AppColors.brandAccent,
             ),
-          if (_firstDiscount > 0)
+          if (Sees.prices && _firstDiscount > 0)
             SheetRowData(
               label: 'خصم أوّل تفعيل',
               value: '-${formatIQD(_firstDiscount.round())} $cur',
@@ -1488,8 +1491,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           ],
         ),
       ),
-      // «ما يراه الموظّف»: الدين بعد التفعيل يكشف الدين قبله ⇒ يُخفى معه
-      if (Sees.debts) ...[
+      // «ما يراه الموظّف»: الدين بعد التفعيل يكشف الدين قبله ⇒ يُخفى معه، ويكشف السعر (بعده − قبله) ⇒ ومع السعر أيضاً
+      if (Sees.debts && Sees.prices) ...[
         const SizedBox(height: 14),
         SheetResultBanner(
           icon: LucideIcons.arrowLeft,
@@ -1504,10 +1507,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     ];
   }
 
-  /// سلّم المبالغ الجزئيّة — يُقصّ عند سعر الباقة.
+  /// سلّم المبالغ الجزئيّة كاملاً.
+  static const _partialScale = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000];
+
+  /// سلّم المبالغ الجزئيّة — يُقصّ عند سعر الباقة. السعر مخفيّ عن الموظّف ⇒ السلّم كاملاً (القصّ يكشف حدّه)، والزائد رصيدٌ له كما كان.
   static List<int> _partialChips(int price) {
-    const scale = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000];
-    final out = scale.where((c) => c < price).toList();
+    if (!Sees.prices) return _partialScale;
+    final out = _partialScale.where((c) => c < price).toList();
     return out.isEmpty ? [price] : out;
   }
 
@@ -1804,7 +1810,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     if (!cw.topup || idx == null) {
       showSheetSnack(
         context,
-        'رصيد محفظة المشترك لا يكفي${short != null ? ' (ينقصه ${formatIQD(short.round())} $cur)' : ''} — وشحن المحفظة غير متاحٍ لحسابك بعد',
+        'رصيد محفظة المشترك لا يكفي${short != null && Sees.prices ? ' (ينقصه ${formatIQD(short.round())} $cur)' : ''} — وشحن المحفظة غير متاحٍ لحسابك بعد',
         isError: true,
       );
       return;
@@ -1814,7 +1820,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       title: 'رصيد محفظة المشترك لا يكفي',
       message: [
         if (cw.balance != null) 'رصيده ${formatIQD(cw.balance!.round())} $cur',
-        if (cw.price != null) 'يُخصم للتفعيل ${formatIQD(cw.price!.round())} $cur',
+        if (cw.price != null && Sees.prices) 'يُخصم للتفعيل ${formatIQD(cw.price!.round())} $cur',
         'شحن المحفظة الآن؟',
       ].join('\n'),
       confirmLabel: 'شحن المحفظة',
@@ -1933,11 +1939,14 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             else if (q['sale_price_missing'] == true)
               line('لا سعر بيعٍ للمشترك لهذه الباقة — حدّده من «الباقات» أوّلاً', color: AppColors.warningOnSoft)
             else ...[
-              line('سعر المشترك لـ${_monthsLabel(m)}: ${formatIQD(((q['price'] as num?) ?? 0).round())} $cur'),
-              if (q['cost'] is num) line('الكلفة من رصيدك عند $_kitName: ${formatIQD((q['cost'] as num).round())} $cur'),
-              if (disc is num && disc > 0) line('خصم عروض الشركة: ${formatIQD(disc.round())} $cur', color: AppColors.success),
-              for (final o in offers.take(2))
-                if ((o['description']?.toString().trim().isNotEmpty ?? false)) line('• ${o['description']}', color: AppColors.success),
+              // «ما يراه الموظّف»: السعر مخفيّ ⇒ لا سعر ولا كلفة ولا عروض (أرقامها) — الانتهاء الجديد وحده
+              if (Sees.prices) ...[
+                line('سعر المشترك لـ${_monthsLabel(m)}: ${formatIQD(((q['price'] as num?) ?? 0).round())} $cur'),
+                if (q['cost'] is num) line('الكلفة من رصيدك عند $_kitName: ${formatIQD((q['cost'] as num).round())} $cur'),
+                if (disc is num && disc > 0) line('خصم عروض الشركة: ${formatIQD(disc.round())} $cur', color: AppColors.success),
+                for (final o in offers.take(2))
+                  if ((o['description']?.toString().trim().isNotEmpty ?? false)) line('• ${o['description']}', color: AppColors.success),
+              ],
               if (q['new_expiration'] != null && q['new_expiration'].toString().isNotEmpty)
                 line('ينتهي في: ${q['new_expiration']}'),
             ],
@@ -2155,10 +2164,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       SheetRowsGroup(rows: [
         SheetRowData(
           label: 'يُدفع بالبطاقة لـ$_kitName',
-          value: o.cost != null ? '${formatIQD(o.cost!.round())} $cur' : '—',
+          // «ما يراه الموظّف»: كلفة الباقة مخفيّة ⇒ «مخفي» (صفحة الدفع نفسها تعرض ما يُدفع)
+          value: o.cost != null ? Sees.price('${formatIQD(o.cost!.round())} $cur') : '—',
           strong: true,
         ),
-        if (o.price != null)
+        if (o.price != null && Sees.prices)
           SheetRowData(label: 'سعر المشترك', value: '${formatIQD(o.price!.round())} $cur'),
         if (payType != null) SheetRowData(label: 'يُسجَّل عندنا', value: payType),
         if (st == 'applied' && (o.newExpiration ?? '').isNotEmpty)

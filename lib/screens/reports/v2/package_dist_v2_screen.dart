@@ -28,6 +28,7 @@ import 'report_kit.dart';
 import 'report_period.dart';
 import 'report_prefs.dart';
 import 'report_sheets.dart';
+import '../../../services/employee_visibility.dart';
 
 /// «توزيع الباقات والأرباح» على الشكل الموحّد (٢٢ نوفمبر — «اكمل كلشي»): الفترة (آخر 30 يوماً أوّل مرّة — كبطاقة الرئيسيّة) ←
 /// الشركات ← الفلاتر (الموظّف المنفِّذ لكلّ شركة) ← «حسب الشركة» ← «الإيراد» ← المشتركون والتفعيلات (ولصاحب الحساب الربحان) ←
@@ -315,7 +316,9 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     ];
   }
 
-  List<PkgTab> _tabsOf(PkgTotals t) => [PkgTab.subscribers, PkgTab.moves, PkgTab.revenue, if (t.owner) PkgTab.profit];
+  /// «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ لا «الإيراد» ولا «الربح» (مجموع أسعار) — العدد والحركة يبقيان.
+  List<PkgTab> _tabsOf(PkgTotals t) =>
+      [PkgTab.subscribers, PkgTab.moves, if (Sees.prices) PkgTab.revenue, if (t.owner && Sees.prices) PkgTab.profit];
 
   static String _tabLabel(PkgTab t) => switch (t) {
         PkgTab.subscribers => 'المشتركون',
@@ -389,9 +392,12 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       ('الفعّالون', PackageDistView.countText(row.subscribersActive), RpTone.money),
       ('التفعيلات', formatIQD(row.activations), RpTone.info),
       ('التمديدات', formatIQD(row.extensions), RpTone.info),
-      ('سعر البيع', money(row.price), RpTone.neutral),
-      ('الإيراد', money(row.revenue), RpTone.money),
-      if (owner) ...[
+      // «ما يراه الموظّف»: السعر مخفيّ ⇒ لا سعر ولا إيراد ولا كلفة ولا ربح
+      if (Sees.prices) ...[
+        ('سعر البيع', money(row.price), RpTone.neutral),
+        ('الإيراد', money(row.revenue), RpTone.money),
+      ],
+      if (owner && Sees.prices) ...[
         ('كلفة الباقة', money(row.unitCost), RpTone.neutral),
         ('الكلفة', money(row.cost), RpTone.debt),
         ('الربح المتحقّق', money(row.profitTotal), (row.profitTotal ?? 0) < 0 ? RpTone.loss : RpTone.brand),
@@ -478,9 +484,8 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
           PackageDistView.countText(r.row.subscribersActive),
           '${r.row.activations}',
           '${r.row.extensions}',
-          n(r.row.price),
-          n(r.row.revenue),
-          if (owner) ...[
+          if (Sees.prices) ...[n(r.row.price), n(r.row.revenue)], // «ما يراه الموظّف»
+          if (owner && Sees.prices) ...[
             r.part.report.owner ? n(r.row.unitCost) : '',
             r.part.report.owner ? n(r.row.cost) : '',
             r.part.report.owner ? n(r.row.profitTotal) : '',
@@ -495,17 +500,16 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       'pkgdist.active'.tr(),
       'pkgdist.activations'.tr(),
       'pkgdist.extensions'.tr(),
-      'pkgdist.price'.tr(),
-      'pkgdist.revenue'.tr(),
-      if (owner) ...['pkgdist.unit_cost'.tr(), 'pkgdist.cost'.tr(), 'pkgdist.profit_total'.tr(), 'pkgdist.profit_est'.tr()],
+      if (Sees.prices) ...['pkgdist.price'.tr(), 'pkgdist.revenue'.tr()],
+      if (owner && Sees.prices) ...['pkgdist.unit_cost'.tr(), 'pkgdist.cost'.tr(), 'pkgdist.profit_total'.tr(), 'pkgdist.profit_est'.tr()],
     ];
     final f = _f!;
     final details = [
       if (_merged) 'الشركات: ${[for (final p in parts) p.name ?? ''].where((x) => x.isNotEmpty).join('، ')}',
       for (final c in _chips()) c.label,
       'الترتيب: ${_tabLabel(tab)}',
-      'الإيراد: ${rpMoney(t.revenue)}${t.revenueOut.isEmpty ? '' : ' (${_notIn(t.revenueOut)})'}',
-      if (owner && t.profit != null) 'الربح المتحقّق: ${n(t.profit)} د.ع${t.profitOut.isEmpty ? '' : ' (${_notIn(t.profitOut)})'}',
+      if (Sees.prices) 'الإيراد: ${rpMoney(t.revenue)}${t.revenueOut.isEmpty ? '' : ' (${_notIn(t.revenueOut)})'}',
+      if (owner && Sees.prices && t.profit != null) 'الربح المتحقّق: ${n(t.profit)} د.ع${t.profitOut.isEmpty ? '' : ' (${_notIn(t.profitOut)})'}',
       'عدد الباقات: ${rows.length}',
       for (final w in _warnings(parts)) 'ناقص: $w',
     ];
@@ -626,14 +630,16 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       ));
       return out;
     }
-    // ── الإيراد ──
-    out.add(RpHeroKpi(
-      kpi: RpKpi(id: 'revenue', label: 'pkgdist.revenue'.tr(), value: t.revenue, icon: LucideIcons.coins, tone: RpTone.money),
-      compareWith: '',
-      spark: const [],
-      note: t.revenueOut.isEmpty ? 'pkgdist.revenue_hint'.tr() : _notIn(t.revenueOut),
-      notes: _warnings(parts, screen: true),
-    ));
+    // ── الإيراد ── («ما يراه الموظّف»: مجموع أسعار ⇒ لا بطاقة حين يُخفى السعر)
+    if (Sees.prices) {
+      out.add(RpHeroKpi(
+        kpi: RpKpi(id: 'revenue', label: 'pkgdist.revenue'.tr(), value: t.revenue, icon: LucideIcons.coins, tone: RpTone.money),
+        compareWith: '',
+        spark: const [],
+        note: t.revenueOut.isEmpty ? 'pkgdist.revenue_hint'.tr() : _notIn(t.revenueOut),
+        notes: _warnings(parts, screen: true),
+      ));
+    }
     // ── المشتركون والتفعيلات، ولصاحب الحساب الربحان ──
     final single = !_merged && parts.length == 1 ? parts.single.report : null;
     out.add(RpKpiGrid(compareWith: '', kpis: [
@@ -657,7 +663,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
         tone: RpTone.info,
         hint: t.movesOut.isNotEmpty ? _notIn(t.movesOut) : 'pkgdist.extensions_n'.tr(namedArgs: {'n': formatIQD(t.extensions)}),
       ),
-      if (t.owner) ...[
+      if (t.owner && Sees.prices) ...[
         RpKpi(
           id: 'profit',
           label: 'pkgdist.profit_total'.tr(),

@@ -23,6 +23,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import 'bulk_activate_guard.dart';
+import '../../../services/employee_visibility.dart';
 import '../../../core/widgets/app_sheet.dart';
 
 /// Bulk activate / renew sheet — direct port of v1's bulk_renew_sheet
@@ -637,8 +638,9 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
           'debt': '${s.debt}',
           'cash': '${s.cash}',
           'partial': '${s.partial}',
-          'total': formatIQD(s.cashTotal.round()),
-          'currency': cur,
+          // «ما يراه الموظّف» (٣٠ نوفمبر): مجموع النقد مجموع أسعار ⇒ «مخفي» حين يُخفى السعر
+          'total': Sees.prices ? formatIQD(s.cashTotal.round()) : kHiddenWord,
+          'currency': Sees.prices ? cur : '',
         }),
         style: AppType.subtitle(color: AppColors.textMid),
       );
@@ -872,7 +874,7 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
               'total': '$_runTotal',
             });
     }
-    final cash = s.cashTotal > 0
+    final cash = Sees.prices && s.cashTotal > 0 // «ما يراه الموظّف»: مجموع أسعار
         ? ' (${formatIQD(s.cashTotal.round())} ${'common.currency'.tr()} ${'sheets.cash_word'.tr()})'
         : '';
     return (_afterRun
@@ -1073,7 +1075,8 @@ class _PreflightLine extends StatelessWidget {
     final bad = pf.insufficient;
     final color = bad ? AppColors.error : AppColors.textMid;
     final balance = formatIQD((pf.balance ?? 0).round());
-    final line = pf.knownCost <= 0
+    // «ما يراه الموظّف»: الكلفة مخفيّة ⇒ الرصيد وحده، والنقص بلا مبلغه (الرصيد − الكلفة يكشفها)
+    final line = pf.knownCost <= 0 || !Sees.prices
         ? 'sheets.bulk_balance_only'
             .tr(namedArgs: {'balance': balance, 'currency': cur})
         : (pf.costKnown
@@ -1087,6 +1090,8 @@ class _PreflightLine extends StatelessWidget {
     final fit = pf.fitCount ?? 0;
     final warn = !bad
         ? null
+        : fit > 0 && !Sees.prices
+            ? 'رصيدك لا يكفي الكلّ — يكفي $fit من ${pf.count}'
         : fit > 0
             ? 'sheets.bulk_balance_short'.tr(namedArgs: {
                 'fit': '$fit',
@@ -1304,7 +1309,7 @@ class _SummaryStrip extends StatelessWidget {
               count: summary.partial,
               color: AppColors.brandAccent),
           const Spacer(),
-          if (summary.cashTotal > 0)
+          if (Sees.prices && summary.cashTotal > 0) // «ما يراه الموظّف»: مجموع أسعار
             Text(
               '${formatIQD(summary.cashTotal.round())} ${'common.currency'.tr()}',
               style: AppType.label(color: AppColors.textHi).copyWith(
@@ -1506,8 +1511,11 @@ class _RenewRowCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              _PriceChip(row: row),
+              // «ما يراه الموظّف» (٣٠ نوفمبر): لا سعر بجانب الاسم حين يُخفى
+              if (Sees.prices) ...[
+                const SizedBox(width: 6),
+                _PriceChip(row: row),
+              ],
               if (row.status != BulkRowStatus.waiting) ...[
                 const SizedBox(width: 6),
                 _RowStatusIcon(status: row.status),
@@ -1579,7 +1587,8 @@ class _RenewRowCard extends StatelessWidget {
             ),
           ],
           // Live after-balance preview when there's something to show
-          if (row.method != _PayMethod.cash || row.currentBalance != 0) ...[
+          // «ما يراه الموظّف»: «بعده» = الدين قبله ± السعر ⇒ يُخفى مع الدين أو السعر (والدين المُخفى يصل صفراً فكان «بعده» = السعر)
+          if (Sees.debts && Sees.prices && (row.method != _PayMethod.cash || row.currentBalance != 0)) ...[
             const SizedBox(height: 6),
             _AfterRow(balanceAfter: row.balanceAfter),
           ],
@@ -1812,13 +1821,14 @@ class _PartialField extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final accent = AppColors.brandAccent;
     final price = row.effectivePrice.round();
+    // «ما يراه الموظّف»: السعر مخفيّ ⇒ السلّم كاملاً (القصّ عند السعر يكشف حدّه) ولا تلميح «الزائد رصيد» (مبلغه يكشفه)
     final chips = const [5000, 10000, 15000, 25000, 35000, 50000]
-        .where((c) => c < price)
+        .where((c) => !Sees.prices || c < price)
         .toList();
     // Hint when the partial amount exceeds the package price — the
     // excess will be credited to the subscriber's balance (matches
     // v1's behaviour). Informational only; doesn't block submission.
-    final overshoot = row.partialAmount > price;
+    final overshoot = Sees.prices && row.partialAmount > price;
     // Wire onChanged once via a listener — but since the parent already
     // calls onChanged via _onPartialChanged on every controller event,
     // we don't add another listener here; we just render the field.

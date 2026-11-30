@@ -26,6 +26,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/print_feedback.dart';
 import '../../../widgets/merged_write_lock.dart';
+import '../../../services/employee_visibility.dart';
 
 /// Extend-subscription sheet — direct port of v1's _extendSubscription.
 ///   1. Fetch /api/v2/subscribers/:idx/extension-options. Spinner while
@@ -452,7 +453,8 @@ class _ExtendSheetState extends State<_ExtendSheet> {
               ? 'sheets.extend_free'.tr()
               : _method == _Method.points
                   ? '${formatIQD(_selectedPoints.round())} نقطة'
-                  : '${formatIQD(_selectedPrice.round())} $cur',
+                  // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي» — النقاط ليست سعراً فتبقى
+                  : Sees.price('${formatIQD(_selectedPrice.round())} $cur'),
         ),
         if (_daysMode || _loanMode) ...[
           const SizedBox(height: Sp.sm),
@@ -642,7 +644,7 @@ class _PackageRow extends StatelessWidget {
               ),
               const SizedBox(width: Sp.x6),
             ],
-            if (showPrice)
+            if (showPrice && Sees.prices) // «ما يراه الموظّف»: لا سعر بجانب الاسم حين يُخفى
               Text(
                 '${formatIQD(price)} ${'common.currency'.tr()}',
                 textDirection: ui.TextDirection.ltr,

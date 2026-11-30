@@ -910,7 +910,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           showSheetSnack(context, 'السعر الثابت غير متاح لهذا المشترك', isError: true);
           return;
         }
-        if (!_autoAllowed('subscriber_prices.manage', 'السعر الثابت')) return;
+        if (!_autoPriceAllowed('subscriber_prices.manage', 'السعر الثابت')) return;
         if (_autoPageLocked()) return;
         await showSubscriberPriceSheet(
           context,
@@ -994,7 +994,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         if (!_autoAllowed('subscribers.add_credit', 'إضافة الرصيد')) return;
         await showAddCreditSheet(context, sub, initialAmount: widget.autoAmount);
       case SubscriberAutoAction.discount:
-        if (!_autoAllowed('discounts.manage', 'الخصم')) return;
+        if (!_autoPriceAllowed('discounts.manage', 'الخصم')) return;
         await showQuickDiscountSheet(context, sub);
       case SubscriberAutoAction.debtReminder:
         if (!_autoAllowed('subscribers.send_whatsapp', 'إرسال الرسائل')) return;
@@ -1074,6 +1074,15 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   }
 
   /// العمليّة متاحةٌ له (كظهورها بـ«المزيد») ⇒ true؛ وإلّا سطرٌ بالسبب.
+  /// كـ[_autoAllowed] لعمليّة سعر: السعر مخفيٌّ عن الموظّف ⇒ لا تُفتح («ما يراه الموظّف»).
+  bool _autoPriceAllowed(String perm, String what) {
+    if (!Sees.prices) {
+      showSheetSnack(context, 'أسعار الباقات مخفيّةٌ عنك بأمر مديرك — $what لمديرك', isError: true);
+      return false;
+    }
+    return _autoAllowed(perm, what);
+  }
+
   bool _autoAllowed(String perm, String what) {
     if (!_shows(perm)) {
       showSheetSnack(context, '$what غير متاح لهذا المشترك من حسابك', isError: true);
@@ -1301,6 +1310,10 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// وما لا يخدمه مزوّد الجلسة (فايبر اكس: تعديل/حذف/فصل… — [providerHidesAction]) لا يُعرض أصلاً، لا مقفلاً ولا حيّاً.
   bool _locked(String key) =>
       !_providerHides(key) && !_has(key) && permShown([key]);
+
+  /// عمليّة سعرٍ (الخصم السريع، السعر الثابت): مقفلةٌ أيضاً حين أخفى المدير السعر عن الموظّف — نافذتاها تعرضانه وتبنيان عليه
+  /// («ما يراه الموظّف»، ٣٠ نوفمبر).
+  bool _priceLocked(String key) => _locked(key) || !Sees.prices;
 
   /// «كل الصفحات» للموظّف (٩ نوفمبر): صلاحيّة [key] في صفحة **المشترك** (خريطتها من ردّ صفحاته) — صفحته الحاليّة غيرها في
   /// غيرها. المالك، والوضع العاديّ، وخادمٌ بلا خرائط ⇒ Perms.has كما كان حرفاً.
@@ -1558,9 +1571,9 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           SubAction(
             icon: LucideIcons.tag,
             label: 'subscribers.op_quick_discount'.tr(),
-            locked: _locked('discounts.manage'),
+            locked: _priceLocked('discounts.manage'),
             unavailable: _pageLock,
-            onTap: _locked('discounts.manage')
+            onTap: _priceLocked('discounts.manage')
                 ? null
                 : () => showQuickDiscountSheet(context, sub),
           ),
@@ -1569,16 +1582,16 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           SubAction(
             icon: LucideIcons.banknote,
             label: 'sp.op_fixed_price'.tr(),
-            locked: _locked('subscriber_prices.manage'),
+            locked: _priceLocked('subscriber_prices.manage'),
             unavailable: _pageLock,
-            meta: _locked('subscriber_prices.manage')
+            meta: _priceLocked('subscriber_prices.manage')
                 ? null
                 : (sub.isFixedPrice && sub.price != null
                     ? formatIQD(sub.price!)
                     : (sub.needsRepricing
                         ? 'sp.needs_repricing_short'.tr()
                         : null)),
-            onTap: _locked('subscriber_prices.manage')
+            onTap: _priceLocked('subscriber_prices.manage')
                 ? null
                 : () => showSubscriberPriceSheet(
                       context,
@@ -2536,6 +2549,8 @@ class _SubscriberHero extends StatelessWidget {
   ///
   /// `null` حين لا يُعرف سعر الباقة (أو صفر) — كما يُخفيه الهيرو.
   static CopyField? _salePriceField(Subscriber sub) {
+    // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ لا «السعر» بنسخ الكلّ
+    if (!Sees.prices) return null;
     final base = sub.price;
     if (base == null || base <= 0) return null;
     final sale = sub.currentSalePrice ?? base;
@@ -2841,7 +2856,8 @@ class _SubscriberHero extends StatelessWidget {
 
   Widget _statsGrid() {
     final debt = sub.balanceAmount;
-    final price = sub.price;
+    // «ما يراه الموظّف»: السعر مخفيّ ⇒ «الباقة» بلا رقمها ولا نسخه
+    final price = Sees.prices ? sub.price : null;
     final balance = _balanceField(sub);
     final remaining = _remaining(sub);
     return Container(

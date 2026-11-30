@@ -1544,7 +1544,8 @@ class _PackagePicker extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (e.value.price != null) ...[
+                    // «ما يراه الموظّف» (٣٠ نوفمبر): لا سعر بجانب الباقة حين يُخفى
+                    if (e.value.price != null && Sees.prices) ...[
                       const SizedBox(width: 6),
                       Text(
                         '${e.value.price!.round()} د.ع',

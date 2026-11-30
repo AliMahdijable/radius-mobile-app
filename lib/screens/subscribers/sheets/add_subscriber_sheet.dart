@@ -20,6 +20,7 @@ import '../../../widgets/merged_company_pick.dart';
 import '../../../api/company_route.dart';
 import '../../../models/merged_company.dart';
 import '../../../services/merged_mode.dart';
+import '../../../services/employee_visibility.dart';
 
 /// Add new subscriber sheet — focused port of v1's add_subscriber_sheet
 /// (mobile-app/lib/widgets/add_subscriber_sheet.dart) into v2's design
@@ -134,7 +135,8 @@ class _AddSheetState extends State<_AddSheet> {
   FirstDiscountView get _fdView => firstDiscountView(
         on: _fdStatus.enabled && _fdStatus.allowed && _fdOn,
         raw: _fdCtrl.text,
-        price: _profileId == null ? null : _packages?['$_profileId']?.price,
+        // «ما يراه الموظّف»: السعر مخفيّ ⇒ لا «بعد الخصم» (يكشفه) — الخادم يقصّ الخصم عند السعر عند التفعيل الأوّل
+        price: _profileId == null || !Sees.prices ? null : _packages?['$_profileId']?.price,
         max: _fdStatus.max,
       );
 
@@ -622,7 +624,8 @@ class _PackagePicker extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (e.value.price != null) ...[
+                    // «ما يراه الموظّف» (٣٠ نوفمبر): لا سعر بجانب الباقة حين يُخفى
+                    if (e.value.price != null && Sees.prices) ...[
                       const SizedBox(width: 6),
                       Text(
                         '${e.value.price!.round()} د.ع',

@@ -325,7 +325,8 @@ class SubscriberCardV3 extends StatelessWidget {
   /// بالفحص، منها شاشة ٤٨٠). الآن [SplitFitRow]: سطرٌ واحد كما كان ما اتّسع (اسم الباقة يُقصّ أوّلاً حتى بضعة أحرف)،
   /// وإلّا تنزل القياسات لسطرٍ تحته وتلتفّ فيه — والسعر لا يُدفع خارج الكرت أبداً.
   Widget _planRow(BuildContext context) {
-    final price = sub.price;
+    // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ اسم الباقة وحده (كالسعر المجهول)
+    final price = Sees.prices ? sub.price : null;
     final hasPrice = price != null && price > 0;
     final lead = Row(
       mainAxisSize: MainAxisSize.min,

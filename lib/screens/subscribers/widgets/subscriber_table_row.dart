@@ -709,10 +709,10 @@ Future<void> showSubscriberRowMenu(
         () => showAddDebtSheet(context, s), company: s.companyKey),
     _gate('subscribers.add_credit', LucideIcons.coins, 'إضافة رصيد',
         () => showAddCreditSheet(context, s), company: s.companyKey),
-    _gate('discounts.manage', LucideIcons.tag, 'subscribers.op_quick_discount'.tr(),
+    _priceGate('discounts.manage', LucideIcons.tag, 'subscribers.op_quick_discount'.tr(),
         () => showQuickDiscountSheet(context, s), company: s.companyKey),
     if (s.idx != null)
-      _gate(
+      _priceGate(
           'subscriber_prices.manage',
           LucideIcons.badgeDollarSign,
           'sp.op_fixed_price'.tr(),
@@ -821,6 +821,14 @@ _MenuEntry _gate(String perm, IconData icon, String label, Future<Object?> Funct
   return const _Hidden();
 }
 
+/// «ما يراه الموظّف» (٣٠ نوفمبر): عمليّة سعرٍ (خصمٌ سريع، سعرٌ ثابت) والسعر مخفيٌّ عنه ⇒ مقفلةٌ بمكانها كالصلاحيّة الناقصة —
+/// نافذتاها تعرضان السعر وتبنيان عليه.
+_MenuEntry _priceGate(String perm, IconData icon, String label, Future<Object?> Function() run, {String? company}) {
+  final e = _gate(perm, icon, label, run, company: company);
+  if (Sees.prices || e is _Hidden) return e;
+  return _MenuEntry(icon, label, run, locked: true);
+}
+
 // ───────────────────────────── الخلايا ─────────────────────────────
 
 /// الباقة شارةً، وتحتها السعر — والمخصوم يُشطب قبله سعر الباقة كالموقع.
@@ -842,7 +850,8 @@ class _PackageCell extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _Pill(text: name, fg: AppColors.textBody, bg: AppColors.surfaceSunken, border: AppColors.border),
-        if (now != null) ...[
+        // «ما يراه الموظّف»: لا سعر تحت الباقة حين يُخفى
+        if (now != null && Sees.prices) ...[
           const SizedBox(height: 3),
           Row(
             mainAxisSize: MainAxisSize.min,

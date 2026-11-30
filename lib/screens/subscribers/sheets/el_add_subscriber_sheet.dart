@@ -24,6 +24,7 @@ import '../../../api/company_route.dart';
 import '../../../models/merged_company.dart';
 import '../../../services/merged_mode.dart';
 import '../widgets/first_discount_field.dart';
+import '../../../services/employee_visibility.dart';
 
 /// «مشترك جديد» لجلسات ايرث لنك — يفتحه `showAddSubscriberSheet` بدل شيت
 /// SAS4 حين يكون معرّف المدير المحفوظ `earthlink:<idx>`، بلا سحبٍ للإغلاق.
@@ -120,7 +121,8 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
   FirstDiscountView get _fdView => firstDiscountView(
         on: _fdStatus.enabled && _fdStatus.allowed && _fdOn,
         raw: _fdCtrl.text,
-        price: _method == _Method.test ? _opts?.packageById(_packageId)?.price : _price,
+        // «ما يراه الموظّف»: السعر مخفيّ ⇒ لا «بعد الخصم» (يكشفه) — الخادم يحسبه بسعره هو
+        price: !Sees.prices ? null : (_method == _Method.test ? _opts?.packageById(_packageId)?.price : _price),
         max: _fdStatus.max,
       );
 
@@ -767,14 +769,16 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
           planName: _pkgName,
           durationLabel: null,
           amountLabel: 'sheets.amount_due'.tr(),
-          amount: price == null ? '—' : '${formatIQD(price.round())} $cur',
+          // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي»
+          amount: price == null ? '—' : Sees.price('${formatIQD(price.round())} $cur'),
         ),
         ..._infoRows(cur),
       ],
       if (_paid) ...[
         const SizedBox(height: 14),
         _paymentSection(price),
-        if (_pkgKnown && price != null) ...[
+        // «ما يراه الموظّف»: مشتركٌ جديد ⇒ «بعده» = السعر نفسه (− المدفوع) ⇒ يُخفى مع السعر
+        if (_pkgKnown && price != null && Sees.prices) ...[
           const SizedBox(height: 14),
           SheetResultBanner(
             icon: LucideIcons.arrowLeft,
@@ -932,7 +936,8 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
     final full = _price;
     final rows = [
       // «خصم أوّل تفعيل»: «المبلغ المطلوب» أعلاه بعده — السعر قبله والخصم سطران
-      if (fd > 0 && full != null) ...[
+      // «ما يراه الموظّف»: السعر والخصم والكلفة أرقام سعر ⇒ لا صفوف حين يُخفى
+      if (Sees.prices && fd > 0 && full != null) ...[
         SheetRowData(
           label: 'السعر قبل الخصم',
           value: '${formatIQD(full.round())} $cur',
@@ -944,7 +949,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
           valueColor: AppColors.brandAccent,
         ),
       ],
-      if (cost != null && cost > 0)
+      if (Sees.prices && cost != null && cost > 0)
         SheetRowData(
           label: 'sheets.el_add.package_cost'.tr(),
           value: '${formatIQD(cost.round())} $cur',
@@ -1064,7 +1069,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
   /// سلّم المبالغ الجزئيّة — يُقصّ عند سعر الباقة (والسعر المجهول ⇒ السلّم كلّه).
   static List<int> _partialChips(int price) {
     const scale = [5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000];
-    if (price <= 0) return scale;
+    if (price <= 0 || !Sees.prices) return scale; // «ما يراه الموظّف»: القصّ عند السعر يكشف حدّه
     final out = scale.where((c) => c < price).toList();
     return out.isEmpty ? [price] : out;
   }
