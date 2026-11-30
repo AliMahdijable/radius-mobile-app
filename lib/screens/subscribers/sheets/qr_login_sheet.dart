@@ -23,6 +23,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../services/wa_targets.dart';
 
 /// اسم تطبيق المشترك كما يراه على هاتفه في المتجرين: «MyServices» (كان «MySub»،
 /// وأبل طلبت ترك الاسم القديم) — كـ`SubscriberApp.name` في تبويب «رمز الوكيل».
@@ -237,20 +238,22 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
   /// «إرسال بواتساب»: صورة الرمز بتعليقها من واتساب الصفحة (الخادم) — أو «واتسابي» ⇒ نافذة المشاركة (رابط wa.me لا يحمل صورة).
   Future<void> _sendWhatsApp() async {
     if (_sendingWa || _linkUrl == null) return;
-    final phone = widget.sub.displayPhone;
-    if (phone.isEmpty) {
-      _snack('subscribers.no_phone'.tr(), isError: true);
-      return;
-    }
     setState(() => _sendingWa = true);
     try {
+      // «على أيّ رقمٍ يُرسل» (المالك ٣٠ نوفمبر): رقمه و«الواتساب الثاني» — بلا رقمٍ بالشركة وله ثانٍ ⇒ إليه
+      final targets = await WaTargets.of(widget.sub, widget.sub.displayPhone);
+      if (!mounted) return;
+      if (targets.isEmpty) {
+        _snack('subscribers.no_phone'.tr(), isError: true);
+        return;
+      }
       final caption = qrShareText(greet: _greet);
       // 2026-08-26: preview sheet مع chip auto/manual لهذه العمليّة أيضاً.
-      if (!mounted) return;
       final choice = await showManualWaPreviewSheet(
         context,
         title: 'رمز QR دخول',
-        phone: phone,
+        phone: targets.first.phone,
+        targets: targets,
         messagePreview: caption,
         accent: const Color(0xFF7C3AED),
         // «كل الشركات» (٢١ نوفمبر): التلقائيّ يخرج من واتساب شركة المشترك نفسها (send-media موجَّه بمدير شركته أدناه) — صفحة
@@ -258,6 +261,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
         autoBlockedReason: MergedOps.writeLock(widget.sub),
       );
       if (!mounted || choice == null || !choice.confirmed) return;
+      final to = choice.phone ?? targets.first.phone;
 
       if (choice.manualMode) {
         final bytes = await _captureQr();
@@ -287,7 +291,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
       final result = await MergedOps.run(
         widget.sub,
         () => WhatsAppApi.sendMedia(
-          to: phone,
+          to: to,
           bytes: bytes,
           filename: '$_fileStem.png',
           caption: caption,

@@ -10,6 +10,7 @@ import '../../models/subscriber.dart';
 import '../../services/connection_alerts.dart';
 import '../../services/manual_wa_sender.dart';
 import '../../services/merged_mode.dart';
+import '../../services/wa_targets.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -40,10 +41,13 @@ Future<void> showConnectionAlertFlow(
     return;
   }
   final phone = sub.displayPhone;
-  if (phone.isEmpty) {
-    showSheetSnack(context, 'conn_alerts.no_phone'.tr(), isError: true);
+  // «على أيّ رقمٍ يُرسل» (المالك ٣٠ نوفمبر): رقمه و«الواتساب الثاني» — يُجلب بجانب فحص الجهاز؛ بلا رقمٍ بالشركة وله ثانٍ ⇒ إليه
+  final targetsF = WaTargets.of(sub, phone);
+  if (phone.isEmpty && (await targetsF).isEmpty) {
+    if (context.mounted) showSheetSnack(context, 'conn_alerts.no_phone'.tr(), isError: true);
     return;
   }
+  if (!context.mounted) return;
 
   // ── ١. لقطة طازجة ─────────────────────────────────────────────
   final ip = sub.ipAddress?.trim() ?? '';
@@ -126,21 +130,25 @@ Future<void> showConnectionAlertFlow(
   // العنوان يحمل السبب الدقيق («LAN غير مربوط» لا «خلل الكيبل») —
   // المشترك يقرأ سطراً عامّاً، والمدير يعرف ما وراءه. والعنوان بلغة
   // الواجهة، أمّا نصّ الرسالة تحته فعربيّ: يذهب للمشترك.
+  final targets = await targetsF;
+  if (!context.mounted) return;
   final choice = await showManualWaPreviewSheet(
     context,
     title: [
       'conn_alerts.alert_subscriber'.tr(),
       ...problems.map((p) => p.label),
     ].join(' · '),
-    phone: phone,
+    phone: targets.first.phone,
     messagePreview: message,
+    targets: targets,
   );
   if (choice == null || !choice.confirmed || !context.mounted) return;
+  final to = choice.phone ?? targets.first.phone;
 
   // ── ٥. الإرسال ───────────────────────────────────────────────
   if (choice.manualMode) {
     final ok = await openManualWa(
-      phone: phone,
+      phone: to,
       message: message,
       context: context.mounted ? context : null,
     );
@@ -156,7 +164,7 @@ Future<void> showConnectionAlertFlow(
   final result = await MergedOps.write(
     sub,
     () => WhatsAppApi.sendMessage(
-      to: phone,
+      to: to,
       message: base,
       intent: 'connection_alert',
       sas4Idx: sub.idx,

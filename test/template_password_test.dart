@@ -53,8 +53,9 @@ void main() {
     // sendTemplateWithPreview: المعاينة واليدويّ من rendered (fillPassword)، والتلقائيّ من base
     expect(api.contains('final rendered = await fillPassword(base, sub);'), isTrue);
     // (٢١ نوفمبر) التلقائيّ موجَّهٌ لشركة الصفّ (MergedOps.write(sub, …)) — والجسم نفسه: base لا rendered
+    // (٣٠ نوفمبر) إلى الرقم المختار (`to` — رقمه أو «الواتساب الثاني»، WaTargets)
     expect(
-        RegExp(r'return MergedOps\.write\(\s*sub,\s*\(\) => sendMessage\(\s*to: phone,\s*message: base,\s*intent: templateType,')
+        RegExp(r'return MergedOps\.write\(\s*sub,\s*\(\) => sendMessage\(\s*to: to,\s*message: base,\s*intent: templateType,')
             .hasMatch(api),
         isTrue);
     final flow = File('lib/screens/subscribers/connection_alert_flow.dart').readAsStringSync();

@@ -9,6 +9,7 @@ import '../core/widgets/sheet_scaffold.dart';
 import '../models/subscriber.dart';
 import '../widgets/manual_wa_chip.dart';
 import 'merged_mode.dart';
+import 'wa_targets.dart';
 import '../theme/typography.dart';
 
 /// 2026-08-26: يفتح واتساب المدير الشخصي مع رسالة جاهزة عبر deep-link
@@ -76,6 +77,9 @@ void _snack(BuildContext? ctx, String msg) {
 /// الإرسال يخرج من واتساب الشركة المفتوحة وتلغرامها، فلمشترك شركةٍ أخرى في «كل الشركات» لا إرسال تلقائيّ (كان يُرسل رسالته
 /// من رقم المفتوحة، أو لمشتركها الذي بالرقم نفسه على تلغرام — التحقّق الثاني من 179): «افتح واتسابي» وحده وسببه.
 /// يُرجع true = المدير أرسل (بأيّ وضع). false = ألغى أو فشل.
+///
+/// «على أيّ رقمٍ يُرسل» (المالك ٣٠ نوفمبر): للمشترك «واتسابٌ ثانٍ» ⇒ يختار بينه وبين رقمه، والورقة تبدأ على ما اختاره الخادم
+/// ([WaTargets.forPreview] — الثاني حين رقمه غائبٌ أو ليس على واتساب). النصّ نفسه للرقمين كما عاينه.
 Future<bool> handleWaPreviewAfterOp({
   required BuildContext context,
   required WaPreview preview,
@@ -83,6 +87,7 @@ Future<bool> handleWaPreviewAfterOp({
   required Subscriber sub,
 }) async {
   final blocked = await autoWaBlockedFor(sub);
+  final targets = await WaTargets.forPreview(sub, preview.phone);
   if (!context.mounted) return false;
   final choice = await showManualWaPreviewSheet(
     context,
@@ -90,6 +95,7 @@ Future<bool> handleWaPreviewAfterOp({
     phone: preview.phone,
     messagePreview: preview.message,
     autoBlockedReason: blocked,
+    targets: targets,
   );
   if (choice == null || !choice.confirmed) return false;
   if (!choice.manualMode && blocked != null) {
@@ -97,10 +103,11 @@ Future<bool> handleWaPreviewAfterOp({
     if (context.mounted) showSheetSnack(context, blocked, isError: true);
     return false;
   }
+  final to = choice.phone ?? preview.phone;
 
   if (choice.manualMode) {
     final ok = await openManualWa(
-      phone: preview.phone,
+      phone: to,
       message: preview.message,
       context: context.mounted ? context : null,
     );
@@ -112,7 +119,7 @@ Future<bool> handleWaPreviewAfterOp({
 
   // auto — نرسل من السيرفر بعد اختيار المدير (الجلسة المفتوحة صراحةً: صفّها وحده يصل هنا)
   final r = await CompanyRoute.runOpen(() => WhatsAppApi.sendMessage(
-        to: preview.phone,
+        to: to,
         message: preview.message,
         intent: preview.intent,
         sas4Idx: sub.idx,

@@ -11,6 +11,7 @@ import '../models/subscriber.dart';
 import '../models/whatsapp_schedule.dart';
 import '../services/auth_storage.dart';
 import '../services/manual_wa_sender.dart';
+import '../services/wa_targets.dart';
 import '../services/merged_mode.dart';
 import '../widgets/manual_wa_chip.dart';
 import 'api_client.dart';
@@ -1062,12 +1063,16 @@ class WhatsAppApi {
   /// عبر TG تلقائياً (بلا هذا الـidx، channelRouter يعود لواتساب فقط
   /// ويفشل بـconnectionError لو WA غير متصل). `forceChannel` يجبر
   /// قناة معيّنة ('auto' | 'whatsapp' | 'telegram').
+  ///
+  /// [contactsChain] false: نسخة التطبيق بعد إرسال الوكيل من واتسابه — الخادم لا يمرّ بـ«الرقم الثاني» (أُرسلت للرقم المختار) فلا
+  /// تتكرّر له، ولا يقرأ المشترك من شركته لأجله.
   static Future<WhatsSendResult> sendMessage({
     required String to,
     required String message,
     String intent = 'manual',
     String? sas4Idx,
     String? forceChannel,
+    bool? contactsChain,
   }) async {
     // «كل الشركات» (٢١ نوفمبر): داخل نطاق شركة الصفّ ⇒ مدير تلك الشركة — الخادم يطابقه (bodyAdmin) ويطلب مرجع نافذة sas4Idx
     // (CompanyRefs._bodySubject) فتخرج الرسالة من واتساب شركة المشترك نفسها. خارجه معرّف الجلسة كما كان.
@@ -1090,6 +1095,7 @@ class WhatsAppApi {
           if (sas4Idx != null) 'sas4Idx': sas4Idx,
           if (forceChannel == 'whatsapp' || forceChannel == 'telegram')
             'forceChannel': forceChannel,
+          if (contactsChain == false) 'contactsChain': false,
         },
       );
       final body = r.data ?? const {};
@@ -1258,6 +1264,9 @@ class WhatsAppApi {
         message: 'لا يوجد رقم هاتف للمشترك',
       );
     }
+    // «على أيّ رقمٍ يُرسل» (المالك ٣٠ نوفمبر: «بلارسال اليدوي كذلك لازم قبل لايرسل نخيره على اي رقم يرسل»): رقمه و«الواتساب الثاني» —
+    // يُجلب مع القوالب لا بعدها، ولا يؤخّر الورقة أكثر من ٤ ثوانٍ ([WaTargets]).
+    final targetsF = WaTargets.of(sub, phone);
     // «كل الشركات» (٢١ نوفمبر — المالك: «ابدي حبي الي تنصحه يبقى ع شركه بقي»): قوالب **شركة المشترك** (بلا مفتاح ⇒ المفتوحة
     // صراحةً)، والإرسال أدناه موجَّهٌ لها بمرجع نافذته ([MergedOps.write]) — فتخرج الرسالة من واتسابها هي. الوضع العاديّ كما كان.
     final templates = await CompanyRoute.pin(sub.companyKey, () => loadTemplates());
@@ -1304,8 +1313,12 @@ class WhatsAppApi {
         message: 'الشاشة أُغلقت',
       );
     }
-    if (noPhone) {
-      // بلا رقم: لا واتساب يدويّ — تأكيدٌ ثمّ الخادم (التطبيق، أو «بلا رقم ولا تلغرام ولا تطبيق»)
+    final targets = await targetsF;
+    if (!context.mounted) {
+      return const WhatsSendResult(ok: false, reason: 'network', message: 'الشاشة أُغلقت');
+    }
+    if (targets.isEmpty) {
+      // بلا رقمٍ ولا رقمٍ ثانٍ: لا واتساب يدويّ — تأكيدٌ ثمّ الخادم (التطبيق، أو «بلا رقم ولا تلغرام ولا تطبيق»)
       final go = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -1327,19 +1340,22 @@ class WhatsAppApi {
       if (go != true) return const WhatsSendResult(ok: false, reason: 'cancelled');
       return MergedOps.write(sub, () => sendMessage(to: '', message: base, intent: templateType, sas4Idx: sub.idx));
     }
+    // بلا رقمٍ بالشركة وله «واتسابٌ ثانٍ» ⇒ الثاني وحده (يدويّاً من واتسابك أيضاً)؛ ولهما معاً ⇒ يختار الوكيل قبل الإرسال
     final choice = await showManualWaPreviewSheet(
       context,
       title: _arabicForTemplate(templateType),
-      phone: phone,
+      phone: targets.first.phone,
       messagePreview: rendered,
+      targets: targets,
     );
     if (choice == null || !choice.confirmed) {
       return const WhatsSendResult(ok: false, reason: 'cancelled');
     }
+    final to = choice.phone ?? targets.first.phone;
 
     if (choice.manualMode) {
       final ok = await openManualWa(
-        phone: phone,
+        phone: to,
         message: rendered,
         // السياق قد يكون مات أثناء انتظار اختيار المستخدم أعلاه.
         // `openManualWa` تقبل null وتتخطّى الـsnack عندها.
@@ -1347,9 +1363,10 @@ class WhatsAppApi {
       );
       // قناة «التطبيق» (١٩ نوفمبر — المالك: «تذكير الدين الزر من كارت المشترك… يرسل للتطبيق ايضا»): الوكيل يرسل من واتسابه،
       // ونسخةٌ لتطبيق المشترك من الخادم إن كان عنده (القالب نفسه بلا كلمة سرّ — [base]). بلا انتظار ولا رسالة: مشتركٌ بلا تطبيق
-      // يردّ الخادم «بلا قناة» فيُهمَل.
+      // يردّ الخادم «بلا قناة» فيُهمَل. بلا «الرقم الثاني» (contactsChain:false): الرسالة خرجت للرقم المختار، فلا تتكرّر له من الخادم.
       if (ok && (sub.idx ?? '').isNotEmpty) {
-        unawaited(MergedOps.write(sub, () => sendMessage(to: '', message: base, intent: templateType, sas4Idx: sub.idx))
+        unawaited(MergedOps.write(
+                sub, () => sendMessage(to: '', message: base, intent: templateType, sas4Idx: sub.idx, contactsChain: false))
             .then((_) {}, onError: (_) {}));
       }
       return WhatsSendResult(
@@ -1364,7 +1381,7 @@ class WhatsAppApi {
     return MergedOps.write(
       sub,
       () => sendMessage(
-        to: phone,
+        to: to,
         message: base,
         intent: templateType,
         sas4Idx: sub.idx,

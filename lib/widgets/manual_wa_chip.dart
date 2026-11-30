@@ -3,8 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../services/manual_wa_prefs.dart';
+import '../services/wa_targets.dart';
 import '../api/wa_contact_risk.dart';
 import '../api/company_route.dart';
+import '../core/util/bidi.dart';
+import '../core/util/phone.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
@@ -133,6 +136,9 @@ class _ManualWaModeBuilderState extends State<ManualWaModeBuilder> {
 ///
 /// [autoBlockedReason] («كل الشركات»، ٩ نوفمبر — التحقّق الثاني من 179): الإرسال التلقائيّ يخرج من واتساب الشركة المفتوحة، فلمشترك
 /// شركةٍ أخرى لا يُعرض — «افتح واتسابي» وحده، وهذا السبب تحته.
+///
+/// [targets] («على أيّ رقمٍ يُرسل»، المالك ٣٠ نوفمبر — [WaTargets]): رقمان فأكثر ⇒ يختار الوكيل بينهما قبل الإرسال، والورقة تبدأ على
+/// [phone]؛ والمختار يعود في [ManualWaChoice.phone]. رقمٌ واحد ⇒ «إلى:» كما كان (ومعه «الرقم الثاني» إن كان هو).
 Future<ManualWaChoice?> showManualWaPreviewSheet(
   BuildContext context, {
   required String title,
@@ -140,6 +146,7 @@ Future<ManualWaChoice?> showManualWaPreviewSheet(
   required String messagePreview,
   Color accent = AppColors.channelWhatsApp,
   String? autoBlockedReason,
+  List<WaTarget> targets = const [],
 }) {
   return showAppSheet<ManualWaChoice>(
     context: context,
@@ -152,14 +159,18 @@ Future<ManualWaChoice?> showManualWaPreviewSheet(
       messagePreview: messagePreview,
       accent: accent,
       autoBlockedReason: autoBlockedReason,
+      targets: targets,
     ),
   );
 }
 
 class ManualWaChoice {
-  const ManualWaChoice({required this.confirmed, required this.manualMode});
+  const ManualWaChoice({required this.confirmed, required this.manualMode, this.phone});
   final bool confirmed;
   final bool manualMode;
+
+  /// الرقم الذي اختاره الوكيل من [showManualWaPreviewSheet]`(targets:)` — null بلا أرقام (رقم المستدعي كما كان).
+  final String? phone;
 }
 
 class _WaPreviewSheet extends StatefulWidget {
@@ -169,6 +180,7 @@ class _WaPreviewSheet extends StatefulWidget {
     required this.messagePreview,
     required this.accent,
     this.autoBlockedReason,
+    this.targets = const [],
   });
   final String title;
   final String phone;
@@ -177,6 +189,9 @@ class _WaPreviewSheet extends StatefulWidget {
 
   /// لا «إرسال تلقائي» — يدويٌّ وحده بهذا السبب ([showManualWaPreviewSheet]).
   final String? autoBlockedReason;
+
+  /// أرقام الإرسال ([WaTargets]) — رقمان ⇒ اختيارٌ قبل الإرسال.
+  final List<WaTarget> targets;
 
   @override
   State<_WaPreviewSheet> createState() => _WaPreviewSheetState();
@@ -188,21 +203,45 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
   /// تحذيرٍ يخصّ واحداً من كلّ سبعين.
   WaContactRisk _risk = WaContactRisk.unknown;
 
+  /// خطر كلّ رقمٍ قُرئ — التنقّل بين الرقمين لا يعيد السؤال ولا يُبقي لافتة رقمٍ على غيره.
+  final _risks = <String, WaContactRisk>{};
+
+  /// الرقم المختار من [_WaPreviewSheet.targets] — يبدأ على رقم المستدعي.
+  late int _sel = () {
+    final i = widget.targets.indexWhere((t) => WaTargets.same(t.phone, widget.phone));
+    return i < 0 ? 0 : i;
+  }();
+
   @override
   void initState() {
     super.initState();
-    _loadRisk();
+    _loadRisk(phone);
   }
 
-  Future<void> _loadRisk() async {
+  Future<void> _loadRisk(String p) async {
+    final hit = _risks[p];
+    if (hit != null) {
+      setState(() => _risk = hit);
+      return;
+    }
+    _risk = WaContactRisk.unknown;
     // الإرسال اليدويّ يخرج من واتساب الشركة المفتوحة — خطر الرقم لها صراحةً (لا لقسمٍ ظاهرٍ لشركةٍ أخرى ببادئته)
-    final r = await CompanyRoute.runOpen(() => WaContactRiskApi.one(widget.phone));
+    final r = await CompanyRoute.runOpen(() => WaContactRiskApi.one(p));
     if (!mounted) return;
-    setState(() => _risk = r);
+    _risks[p] = r;
+    // ردٌّ وصل بعد التنقّل لرقمٍ آخر لا يُعرض عليه
+    if (p == phone) setState(() => _risk = r);
+  }
+
+  void _pick(int i) {
+    if (i == _sel) return;
+    HapticFeedback.selectionClick();
+    setState(() => _sel = i);
+    _loadRisk(phone);
   }
 
   String get title => widget.title;
-  String get phone => widget.phone;
+  String get phone => widget.targets.isEmpty ? widget.phone : widget.targets[_sel].phone;
   String get messagePreview => widget.messagePreview;
   Color get accent => widget.accent;
 
@@ -260,15 +299,23 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                       children: [
                         Text(title,
                             style: AppType.buttonBold()),
-                        const SizedBox(height: 2),
-                        Text('إلى: $phone',
+                        // رقمان ⇒ الاختيار تحت الرأس يقول «إلى»
+                        if (widget.targets.length < 2) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            // الرقم بصيغته المحلّيّة ومعزولاً (لا يتفكّك بين العربيّ)، و«إلى الرقم الثاني:» إن كان هو وحده
+                            widget.targets.length == 1 && widget.targets.first.second
+                                ? 'إلى ${widget.targets.first.label}: ${iso(localPhone(phone))}'
+                                : 'إلى: ${iso(localPhone(phone))}',
+                            key: const ValueKey('wa-preview-to'),
                             style: TextStyle(
                               fontFamily: AppType.family,
                               fontSize: 11, height: 1.25,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textMid,
                             ),
-                            textDirection: TextDirection.ltr),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -281,6 +328,10 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                 ],
               ),
               const SizedBox(height: 14),
+              if (widget.targets.length >= 2) ...[
+                _TargetPicker(targets: widget.targets, selected: _sel, accent: accent, onPick: _pick),
+                const SizedBox(height: 12),
+              ],
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
@@ -351,6 +402,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                             ManualWaChoice(
                               confirmed: true,
                               manualMode: manualMode,
+                              phone: widget.targets.isEmpty ? null : phone,
                             ),
                           ),
                           icon: Icon(
@@ -384,6 +436,97 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                 },
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «أرسل إلى»: رقم المشترك و«الواتساب الثاني» — صفٌّ لكلٍّ بعرض الورقة (لا رقم يُقصّ على ٣٢٠ × ١٫٢)، والمختار بلون الورقة.
+class _TargetPicker extends StatelessWidget {
+  const _TargetPicker({required this.targets, required this.selected, required this.accent, required this.onPick});
+  final List<WaTarget> targets;
+  final int selected;
+  final Color accent;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('أرسل إلى', style: AppType.label(color: AppColors.textMid)),
+        const SizedBox(height: 6),
+        for (var i = 0; i < targets.length; i++) ...[
+          if (i > 0) const SizedBox(height: 6),
+          _TargetRow(
+            key: ValueKey('wa-target-$i'),
+            target: targets[i],
+            selected: i == selected,
+            accent: accent,
+            onTap: () => onPick(i),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _TargetRow extends StatelessWidget {
+  const _TargetRow({super.key, required this.target, required this.selected, required this.accent, required this.onTap});
+  final WaTarget target;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? accent : AppColors.textMid;
+    return Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: selected ? accent.withValues(alpha: 0.08) : AppColors.surfaceInput,
+        borderRadius: BorderRadius.circular(R.sm),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(R.sm),
+              border: Border.all(color: selected ? accent : AppColors.border, width: selected ? 1.2 : 0.6),
+            ),
+            child: Row(
+              children: [
+                Icon(selected ? LucideIcons.circleDot : LucideIcons.circle, size: 16, color: fg),
+                const SizedBox(width: 8),
+                // الاسم بسطره كاملاً، والرقم يأخذ ما بقي: يصغر ولا يُقصّ (الأجنبيّ الطويل على ٣٢٠ × ١٫٢)
+                Text(
+                  target.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: selected ? AppType.bodyBold(color: AppColors.textHi) : AppType.body(color: AppColors.textHi),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        localPhone(target.phone),
+                        textDirection: TextDirection.ltr,
+                        maxLines: 1,
+                        style: AppType.rowValue(color: selected ? AppColors.textHi : AppColors.textMid),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -14,6 +14,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../services/merged_mode.dart';
+import '../../../services/wa_targets.dart';
 
 /// حال «أرقام تواصل إضافيّة» لمشتركٍ واحد (المالك ١٤ نوفمبر): تُجلب مرّة، وتُضاف/تُعدَّل بورقتها. تملكه شاشة المشترك (كالملاحظة)
 /// وتعرضها بطاقة الهويّة تحت الهاتف (المالك ١٤ نوفمبر: «يظهرهن هنا وي كارت»)، ويقرؤه «المزيد» للإضافة والتعديل. «كل الشركات» (مشتركٌ من شركةٍ أخرى) لا يُجلب — يُعدَّل من صفحة الشركة.
@@ -48,6 +49,8 @@ class SubscriberContactsController extends ChangeNotifier {
     failed = !r.ok;
     enabled = r.ok && r.enabled;
     contact = r.contact;
+    // «على أيّ رقمٍ يُرسل»: أزرار الكارت تختار بين رقمه والثاني بلا جلبٍ ثانٍ
+    if (r.ok) WaTargets.remember(sub, enabled ? contact?.waPhone2 : null);
     notifyListeners();
   }
 
@@ -62,7 +65,10 @@ class SubscriberContactsController extends ChangeNotifier {
       useSafeArea: true,
       builder: (_) => _ContactsSheet(sub: sub, initial: contact),
     );
-    if (saved == null || _disposed) return;
+    if (saved == null) return;
+    // المحفوظ يصل الإرسال فوراً (ولو أُغلقت الشاشة)
+    WaTargets.remember(sub, saved.contact?.waPhone2);
+    if (_disposed) return;
     contact = saved.contact;
     notifyListeners();
   }
