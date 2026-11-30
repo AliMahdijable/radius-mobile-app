@@ -6,6 +6,7 @@ import 'package:rad_mysvcs/api/company_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/subscriber_contacts_api.dart';
+import 'package:rad_mysvcs/core/platform/app_platform.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/widgets/subscriber_contacts_card.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
@@ -29,6 +30,18 @@ Subscriber _sub({String? companyKey}) => Subscriber.fromJson({
       'remaining_days': 17,
     }).withCompany(companyKey);
 
+final _realPick = SubscriberContactsController.pickPhone;
+
+/// دليل أسماءٍ وهميّ: يُرجع [phone] (كما تُرجعه دالّة «إضافة مشترك» بعد تنظيفها) أو [error]، ويَعُدّ الفتحات.
+int _picks = 0;
+void _fakePick({String? phone, String? error}) {
+  _picks = 0;
+  SubscriberContactsController.pickPhone = () async {
+    _picks++;
+    return (phone: phone, error: error);
+  };
+}
+
 void main() {
   late SimServer server;
 
@@ -40,7 +53,11 @@ void main() {
     ProviderService.debugSet(null);
   });
 
-  tearDown(PermissionsService.debugReset);
+  tearDown(() {
+    PermissionsService.debugReset();
+    SubscriberContactsController.pickPhone = _realPick;
+    AppPlatform.debugIsDesktop = null;
+  });
 
   /// المتحكّم كما تملكه شاشة المشترك (يجلب عند إنشائه)، وزرٌّ يفتح ورقته كما يفتحها «المزيد».
   Future<SubscriberContactsController> open(WidgetTester t, {Subscriber? sub}) async {
@@ -159,6 +176,100 @@ void main() {
     final c = await open(t);
     expect(c.ready && c.enabled, isTrue);
     expect(c.contact?.waPhone2, '07801234567');
+    await simDrain(t);
+  });
+  // ── دليل الأسماء (المالك ٣٠ نوفمبر بلقطة الورقة: «اريدها تظهر مثل التعديل يعني يجلب رقم من الهاتف دليل الهاتف ويصححه اشبه بعمليه
+  // اضافة مشترك الدالة موجوده هناك») ──
+
+  testWidgets('دليل الأسماء: زرٌّ بالحقلين، والرقم المختار بصيغته المحلّيّة (+964… ⇒ 07…) ويُحفظ كما ظهر', (t) async {
+    server.reply('GET', _path, 200, {'success': true, 'enabled': true, 'contact': null});
+    server.on('PUT', _path, (o) {
+      final b = o.data as Map;
+      return SimReply(200, {'success': true, 'contact': {'wa_phone2': b['wa_phone2'], 'tg_contact': '+9647701112233'}});
+    });
+    final c = await open(t);
+    await simOpen(t);
+    expect(find.byKey(const ValueKey('sub-contacts-wa_phone2-pick')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sub-contacts-tg_contact-pick')), findsOneWidget);
+    expect(find.byTooltip('اختر من دليل الأسماء'), findsNWidgets(2));
+
+    _fakePick(phone: '+9647801234567');
+    await t.tap(find.byKey(const ValueKey('sub-contacts-wa_phone2-pick')));
+    await t.pumpAndSettle();
+    expect(_picks, 1);
+    expect(t.widget<TextField>(find.byKey(const ValueKey('sub-contacts-wa_phone2'))).controller!.text, '07801234567');
+
+    _fakePick(phone: '009647701112233');
+    await t.tap(find.byKey(const ValueKey('sub-contacts-tg_contact-pick')));
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(find.byKey(const ValueKey('sub-contacts-tg_contact'))).controller!.text, '07701112233');
+
+    await t.tap(find.text('حفظ'));
+    await t.pumpAndSettle();
+    expect(server.bodies('PUT', _path).single,
+        {'username': 'ali.hasan', 'wa_phone2': '07801234567', 'tg_contact': '07701112233', 'phone': '07701234567'});
+    expect(c.contact?.waPhone2, '07801234567');
+    await simDrain(t);
+  });
+
+  testWidgets('دليل الأسماء: الصيغ الشائعة تُصحَّح، والأجنبيّ يبقى بـ+ (الخادم يقبله بها وحدها)', (t) async {
+    server.reply('GET', _path, 200, {'success': true, 'enabled': true, 'contact': null});
+    await open(t);
+    await simOpen(t);
+    final wa = find.byKey(const ValueKey('sub-contacts-wa_phone2'));
+    for (final (picked, shown) in const [
+      ('9647801234567', '07801234567'),
+      ('7801234567', '07801234567'),
+      ('07801234567', '07801234567'),
+      ('+447911123456', '+447911123456'),
+    ]) {
+      _fakePick(phone: picked);
+      await t.tap(find.byKey(const ValueKey('sub-contacts-wa_phone2-pick')));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(wa).controller!.text, shown, reason: picked);
+    }
+    await simDrain(t);
+  });
+
+  testWidgets('دليل الأسماء: خطؤه رسالةٌ والحقل كما هو، وخطأ الخادم بالحقل يزول باختيارٍ جديد', (t) async {
+    server.reply('GET', _path, 200, {'success': true, 'enabled': true, 'contact': {'wa_phone2': '07801234567'}});
+    server.reply('PUT', _path, 400, {'success': false, 'field': 'wa_phone2', 'message': 'رقم الواتساب غير صحيح — اكتبه مثل 07701234567'});
+    await open(t);
+    await simOpen(t);
+    final wa = find.byKey(const ValueKey('sub-contacts-wa_phone2'));
+
+    _fakePick(error: 'الجهة المختارة لا تحتوي على رقم هاتف');
+    await t.tap(find.byKey(const ValueKey('sub-contacts-wa_phone2-pick')));
+    await t.pumpAndSettle();
+    expect(find.text('الجهة المختارة لا تحتوي على رقم هاتف'), findsOneWidget);
+    expect(t.widget<TextField>(wa).controller!.text, '07801234567', reason: 'لا يُمسح ما كُتب');
+    await simDrain(t); // الرسالة تطفو فوق «حفظ» حتى تختفي
+
+    _fakePick(); // إلغاء الاختيار: لا رسالة ولا تغيير
+    await t.tap(find.byKey(const ValueKey('sub-contacts-wa_phone2-pick')));
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(wa).controller!.text, '07801234567');
+
+    await t.enterText(wa, '0770');
+    await t.pumpAndSettle();
+    await t.tap(find.text('حفظ'));
+    await t.pumpAndSettle();
+    expect(find.text('رقم الواتساب غير صحيح — اكتبه مثل 07701234567'), findsOneWidget);
+    _fakePick(phone: '+9647901234567');
+    await t.tap(find.byKey(const ValueKey('sub-contacts-wa_phone2-pick')));
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(wa).controller!.text, '07901234567');
+    expect(find.text('رقم الواتساب غير صحيح — اكتبه مثل 07701234567'), findsNothing, reason: 'اختيارٌ جديد ⇒ خطأ القديم يزول');
+    await simDrain(t);
+  });
+
+  testWidgets('ويندوز (لا دليل أسماء): لا زرّ — كورقة إضافة المشترك', (t) async {
+    AppPlatform.debugIsDesktop = true;
+    server.reply('GET', _path, 200, {'success': true, 'enabled': true, 'contact': null});
+    await open(t);
+    await simOpen(t);
+    expect(find.byKey(const ValueKey('sub-contacts-wa_phone2')), findsOneWidget);
+    expect(find.byTooltip('اختر من دليل الأسماء'), findsNothing);
     await simDrain(t);
   });
 }

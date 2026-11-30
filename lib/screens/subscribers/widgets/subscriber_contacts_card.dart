@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/subscriber_contacts_api.dart';
+import '../../../core/util/bidi.dart';
+import '../../../core/util/contact_picker.dart';
+import '../../../core/util/phone.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
@@ -27,6 +31,10 @@ class SubscriberContactsController extends ChangeNotifier {
 
   /// جُلبت بنجاح — قبلها لا حفظ (حفظٌ على أرقامٍ لم تُقرأ قد يمحوها).
   bool get ready => loaded && !failed;
+
+  /// دليل الأسماء بالورقة — دالّة «إضافة مشترك» وتعديله نفسها ([ContactPicker.pickPhone])؛ تُبدَّل بالاختبار وحده.
+  @visibleForTesting
+  static Future<({String? phone, String? error})> Function() pickPhone = ContactPicker.pickPhone;
 
   /// «كل الشركات» (الدفعة ب، ٢١ نوفمبر — الخادم 342c96b): أرقام مشترك الصفّ من شركته (قراءةٌ موجَّهة، ومفتاح الميزة لشركته) —
   /// بلا مفتاح كما كان حرفاً.
@@ -119,10 +127,37 @@ class _ContactsSheetState extends State<_ContactsSheet> {
     Navigator.of(context).pop((contact: r.contact));
   }
 
-  InputDecoration _deco(String hint, {required bool error}) => InputDecoration(
+  /// رقمٌ من دليل الهاتف (المالك ٣٠ نوفمبر بلقطة الورقة: «اريدها تظهر مثل التعديل يعني يجلب رقم من الهاتف دليل الهاتف ويصححه اشبه
+  /// بعمليه اضافة مشترك الدالة موجوده هناك»): دالّة «إضافة مشترك» نفسها، والرقم بصيغته المحلّيّة كما يُكتب (+964 780 123 4567 ⇒ 07801234567)
+  /// — والأجنبيّ كما وصل بـ+ (الخادم يقبله بها وحدها). خطأ الحقل السابق يزول باختيارٍ جديد.
+  Future<void> _pick(TextEditingController c, String field) async {
+    final r = await SubscriberContactsController.pickPhone();
+    if (!mounted) return;
+    final p = r.phone;
+    if (p != null) {
+      final v = localPhone(p);
+      setState(() {
+        c.value = TextEditingValue(text: v, selection: TextSelection.collapsed(offset: v.length));
+        if (_errField == field) {
+          _errField = null;
+          _errText = null;
+        }
+      });
+    } else if (r.error != null) {
+      showSheetSnack(context, r.error!, isError: true);
+    }
+  }
+
+  InputDecoration _deco(String hint, {required bool error, required IconData icon, Widget? suffix}) => InputDecoration(
         hintText: hint,
-        hintTextDirection: TextDirection.ltr,
+        // عربيّةٌ تقرأ «@name أو 07…» لا «أو 07 @name» (اللاتينيّ معزولٌ بالنصّ)
+        hintTextDirection: TextDirection.rtl,
         hintStyle: AppType.input(color: AppColors.textHint),
+        // كحقل الهاتف بورقة التعديل: أيقونته بأوّله وزرّ دليل الأسماء بآخره — بمقاسٍ مضغوط يُبقي للقيمة عرضها
+        prefixIcon: Icon(icon, size: 16, color: AppColors.textMid),
+        prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+        suffixIcon: suffix,
+        suffixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 40),
         filled: true,
         fillColor: AppColors.surfaceInput,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: AppColors.border)),
@@ -136,7 +171,9 @@ class _ContactsSheetState extends State<_ContactsSheet> {
         ),
       );
 
-  Widget _field(String label, TextEditingController c, String hint, String field, {TextInputType? type}) => Column(
+  Widget _field(String label, TextEditingController c, String hint, String field,
+          {required IconData icon, TextInputType? type}) =>
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(label, style: AppType.label(color: AppColors.textHi)),
@@ -145,12 +182,36 @@ class _ContactsSheetState extends State<_ContactsSheet> {
             key: ValueKey('sub-contacts-$field'),
             controller: c,
             keyboardType: type,
+            // لاتينيٌّ كما يُكتب (@name لا name@)، وبجانب أيقونته كرقم ورقة التعديل
             textDirection: TextDirection.ltr,
+            textAlign: TextAlign.right,
+            // المعرّف الطويل (حتى ٣٢ حرفاً) ينزل لسطرٍ ثانٍ ولا يُقصّ أوّله على ٣٢٠ × ١٫٢ — وقيمةٌ واحدة بلا أسطرٍ جديدة
+            minLines: 1,
+            maxLines: 2,
+            textInputAction: TextInputAction.done,
+            inputFormatters: [FilteringTextInputFormatter.deny(RegExp(r'[\r\n]'))],
             autocorrect: false,
             enableSuggestions: false,
             onChanged: (_) => setState(() {}),
             style: AppType.input(color: AppColors.textHi),
-            decoration: _deco(hint, error: _errField == field),
+            decoration: _deco(
+              hint,
+              error: _errField == field,
+              icon: icon,
+              // لا دليل أسماء على ويندوز ⇒ لا زرّ (كورقة إضافة المشترك)
+              suffix: !ContactPicker.supported
+                  ? null
+                  : IconButton(
+                      key: ValueKey('sub-contacts-$field-pick'),
+                      icon: const Icon(LucideIcons.contact, size: 18),
+                      color: AppColors.brand,
+                      visualDensity: VisualDensity.compact,
+                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                      padding: EdgeInsets.zero,
+                      tooltip: 'اختر من دليل الأسماء',
+                      onPressed: _busy ? null : () => _pick(c, field),
+                    ),
+            ),
           ),
           if (_errField == field && _errText != null) ...[
             const SizedBox(height: 4),
@@ -176,9 +237,9 @@ class _ContactsSheetState extends State<_ContactsSheet> {
           Text('على خادمنا لا الساس. حين لا يصل رقم المشترك: هذا الرقم، ثمّ تلغرامه (بحسابك لمن ربط «حسابي» في تلغرام).',
               style: AppType.muted()),
           const SizedBox(height: Sp.md),
-          _field('رقم واتساب ثانٍ', _wa, '07801234567', 'wa_phone2', type: TextInputType.phone),
+          _field('رقم واتساب ثانٍ', _wa, '07801234567', 'wa_phone2', icon: LucideIcons.phone, type: TextInputType.phone),
           const SizedBox(height: Sp.md),
-          _field('تلغرام — المعرّف أو الرقم', _tg, '@name أو 07…', 'tg_contact', type: TextInputType.text),
+          _field('تلغرام — المعرّف أو الرقم', _tg, '${iso('@name')} أو 07…', 'tg_contact', icon: LucideIcons.send, type: TextInputType.text),
         ],
       ),
       footer: SheetFooterBar(
