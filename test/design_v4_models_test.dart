@@ -20,6 +20,10 @@ import 'package:rad_mysvcs/screens/reports/financial_report_screen.dart';
 import 'package:rad_mysvcs/screens/reports/reports_hub_screen.dart';
 import 'package:rad_mysvcs/screens/settings_screen.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/activate_sheet.dart';
+import 'package:rad_mysvcs/screens/subscribers/sheets/add_credit_sheet.dart';
+import 'package:rad_mysvcs/screens/subscribers/sheets/add_debt_sheet.dart';
+import 'package:rad_mysvcs/screens/subscribers/sheets/add_subscriber_sheet.dart';
+import 'package:rad_mysvcs/screens/subscribers/sheets/extend_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/pay_debt_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/subscriber_detail_screen.dart';
 import 'package:rad_mysvcs/theme/app_look.dart';
@@ -36,6 +40,10 @@ import 'visual_perm/visual_perm_harness.dart';
 ///   VISUAL_OUT=<مجلّد> flutter test test/design_v4_models_test.dart
 const _tall = VisualDevice('_full', Size(430, 2400), 2);
 const _tallDark = VisualDevice('_full_dark', Size(430, 2400), 2, dark: true);
+
+/// فحص الأضيق (NARROW=1): عرض 320 بخطّ الهاتف ×1.2 — قاعدة المالك «لا نصّ يخرج ولا رقم يُقصّ» لكلّ نمط.
+const _narrow = VisualDevice('_320x1.2', Size(320, 2400), 2);
+final _isNarrow = Platform.environment['NARROW'] == '1';
 
 class _ActivationServer implements HttpClientAdapter {
   _ActivationServer(this.inner);
@@ -64,10 +72,32 @@ class _ActivationServer implements HttpClientAdapter {
     },
   };
 
+  /// خيارات «تمديد المشترك» (كما يبنيها الخادم من extensionData + allowedExtensions) — بدونها تظهر الورقة بحالة «تعذّر الجلب».
+  static const _extension = {
+    'success': true,
+    'data': {
+      'idx': '3',
+      'current_profile_id': 7,
+      'current_profile_name': 'Plus',
+      'manager_balance': 1505000,
+      'reward_points_balance': 2,
+      'packages': [
+        {'id': 21, 'name': 'تمديد يوم', 'price': 1500, 'reward_points_required': 1, 'duration': 1},
+        {'id': 22, 'name': 'تمديد 3 أيام', 'price': 4000, 'reward_points_required': 3, 'duration': 3},
+        {'id': 23, 'name': 'تمديد أسبوع', 'price': 8000, 'reward_points_required': 6, 'duration': 7},
+      ],
+    },
+  };
+
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
-    if (o.path.endsWith('/activation-data')) {
-      return ResponseBody.fromString(jsonEncode(_activation), 200, headers: {
+    final fixture = o.path.endsWith('/activation-data')
+        ? _activation
+        : o.path.endsWith('/extension-options')
+            ? _extension
+            : null;
+    if (fixture != null) {
+      return ResponseBody.fromString(jsonEncode(fixture), 200, headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       });
     }
@@ -110,7 +140,7 @@ void main() {
   }
 
   for (final style in AppStyle.values) {
-    for (final d in [_tall, _tallDark]) {
+    for (final d in _isNarrow ? const [_narrow] : const [_tall, _tallDark]) {
       final tag = 'model_${AppStyle.values.indexOf(style) + 1}_${style.name}';
 
       Future<VisualServer> up() async {
@@ -132,6 +162,10 @@ void main() {
       void m(String screen, Future<void> Function(WidgetTester t, VisualServer server) body) {
         testWidgets('$tag · $screen${d.tag}', (t) async {
           debugDisableShadows = false;
+          if (_isNarrow) {
+            t.platformDispatcher.textScaleFactorTestValue = 1.2;
+            addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+          }
           final server = await up();
           try {
             await body(t, server);
@@ -222,6 +256,24 @@ void main() {
       m('13_employees', (t, server) => page(t, server, '13_employees', const EmployeesScreen()));
       m('14_managers', (t, server) => page(t, server, '14_managers', const ManagersScreen()));
       m('15_expenses', (t, server) => page(t, server, '15_expenses', const ExpensesScreen()));
+
+      // ── باقي الأوراق (الإضافة، الدين، الرصيد، التمديد) ──
+      Future<void> sheet(WidgetTester t, VisualServer server, String name, Future<Object?> Function(BuildContext c) open) async {
+        await pumpVisual(t, d,
+            home: (c) => Scaffold(
+                backgroundColor: AppColors.bg,
+                body: Center(child: TextButton(onPressed: () => open(c), child: const Text('افتح')))),
+            wrap: wrap);
+        await settle(t, seconds: 1);
+        await t.tap(find.text('افتح'));
+        await settle(t, seconds: 3);
+        await model(t, '${tag}_$name', server, d);
+      }
+
+      m('16_add_subscriber', (t, server) => sheet(t, server, '16_add_subscriber', (c) => showAddSubscriberSheet(c)));
+      m('17_add_debt', (t, server) => sheet(t, server, '17_add_debt', (c) => showAddDebtSheet(c, hussein())));
+      m('18_add_credit', (t, server) => sheet(t, server, '18_add_credit', (c) => showAddCreditSheet(c, hussein())));
+      m('19_extend', (t, server) => sheet(t, server, '19_extend', (c) => showExtendSheet(c, hussein())));
 
       m('7_settings', (t, server) async {
         final nav = GlobalKey<NavigatorState>();

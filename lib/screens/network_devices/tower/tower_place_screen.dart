@@ -502,11 +502,11 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
             duration: const Duration(milliseconds: 140),
             height: 40,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: on ? AppColors.brand : AppColors.surface,
               borderRadius: BorderRadius.circular(R.sm),
               border: Border.all(color: on ? AppColors.brand : AppColors.border),
-            ),
+            ), animated: true),
             child: Text(iso(label), style: AppType.bodyStrong(color: on ? AppColors.onBrand : AppColors.textHi)),
           ),
         ),

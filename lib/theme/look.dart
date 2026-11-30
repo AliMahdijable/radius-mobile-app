@@ -93,7 +93,9 @@ class Look {
   /// حالة — يبقى)، الحافّة المتدرّجة إن كانت الحافّة المحايدة، زاويةٌ من السلّم، وظلٌّ بالأهمّيّة. «مودرن»: كرتٌ أبيض بلا حدٍّ بظلّه.
   /// [shadow] false داخل Material (يُقصّ الظلّ فيوضع خارجه بـ[shadowed]). [inner]: زخرفةٌ داخل Material لونُه [materialFill] — بلا
   /// لونٍ أصلاً (اللون كان على Material)، فتأخذ أرضيّة الكرت هنا (وإلّا ظهر الشفق من خلال الكرت رماديّاً).
-  static BoxDecoration decor(BoxDecoration d, {bool shadow = true, bool inner = false}) {
+  /// [animated]: داخل AnimatedContainer — الحافّة المتدرّجة (GlassRim) لا تتحوّل بالتحريك (BoxBorder.lerp يقبل Border وحدها)، فتُرسم
+  /// حافّةً عاديّة بلونها الأعلى.
+  static BoxDecoration decor(BoxDecoration d, {bool shadow = true, bool inner = false, bool animated = false}) {
     if (!styled) return d;
     final plainFill = d.color == AppColors.surface || d.color == AppColors.card || (inner && d.color == null);
     final b = d.border;
@@ -108,7 +110,7 @@ class Look {
         color: plainFill ? null : d.color,
         gradient: plainFill ? contentFill : d.gradient,
         image: d.image,
-        border: plainBorder ? contentRim : d.border,
+        border: plainBorder ? (animated ? Border.all(color: contentRim.hi) : contentRim) : d.border,
         borderRadius: r == null ? d.borderRadius : BorderRadius.circular(radius(r)),
         boxShadow: shadows,
         shape: d.shape,
@@ -146,6 +148,18 @@ class Look {
   static Gradient get lensFill => AppColors.isDark
       ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x38FFFFFF), Color(0x1AFFFFFF)])
       : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2FFFFFF), Color(0xA6FFFFFF)]);
+
+  /// عنصر قائمةٍ جانبيّة (الحاسبة) في «زجاجي»: المختار عدسةٌ كعدسة الشريط السفليّ، والمرور تعبئةٌ خفيفة.
+  /// الحافّة [Border] عاديّة (لا [GlassRim]) لأنّها تُحرَّك بـAnimatedContainer.
+  static BoxDecoration navItem({required bool selected, required bool hover, required double radius}) => BoxDecoration(
+        gradient: selected ? lensFill : null,
+        color: selected ? null : (hover ? AppColors.surfaceSunken : const Color(0x00FFFFFF)),
+        border: Border.all(color: selected ? controlRim.hi : const Color(0x00FFFFFF)),
+        borderRadius: BorderRadius.circular(Look.radius(radius)),
+        boxShadow: selected && !AppColors.isDark
+            ? const [BoxShadow(color: Color(0x140B1220), blurRadius: 12, offset: Offset(0, 4))]
+            : null,
+      );
 
   /// كرتٌ مبنيّ بـMaterial (للنقر): ظلّه خارجه لأنّ Material يقصّ ما بداخله. خارج «زجاجي»: [child] حرفاً.
   static Widget shadowed({required double radius, required Widget child}) => !styled
@@ -308,4 +322,48 @@ class GlassRim extends BoxBorder {
 
   @override
   int get hashCode => Object.hash(hi, lo, width);
+}
+
+/// لمسة الضغط (V4 — «الحركة واللمسات»): في «زجاجي» و«مودرن» يصغر الكرت ٢٪ ما دام الإصبع عليه ويعود حين يُرفع — حركةٌ تجيب فعل
+/// المستخدم لا زخرفة. تُلغى حين يتحرّك الإصبع (تمرير) أو مع «تقليل الحركة»، ولا تمسّ النقر نفسه (Listener يمرّر كلّ شيء). «أساسي»:
+/// [child] حرفاً.
+class LookPress extends StatefulWidget {
+  const LookPress({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<LookPress> createState() => _LookPressState();
+}
+
+class _LookPressState extends State<LookPress> {
+  bool _down = false;
+  Offset? _at;
+
+  void _set(bool v) {
+    if (_down != v && mounted) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Look.styled) return widget.child;
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return Listener(
+      onPointerDown: (e) {
+        _at = e.position;
+        _set(true);
+      },
+      onPointerMove: (e) {
+        if (_at != null && (e.position - _at!).distance > 8) _set(false);
+      },
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: AnimatedScale(
+        scale: _down && !still ? 0.98 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+  }
 }

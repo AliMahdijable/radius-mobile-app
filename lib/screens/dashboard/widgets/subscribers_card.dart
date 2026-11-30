@@ -55,17 +55,16 @@ class SubscribersCard extends StatelessWidget {
       )),
       child: Column(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              _Ring(
+          // ٣٢٠ بخطٍّ ×١٫٢ (وما قاربه): التسميات بجانب الحلقة كانت تُقصّ («مت…»، «غ…») — قاعدة المالك: لا نصّ يُقصّ. فحين لا تتّسع
+          // بالقياس تنزل القائمة تحت الحلقة بعرض الكرت؛ وحيث تتّسع فالصفّ كما كان حرفاً.
+          LayoutBuilder(builder: (context, c) {
+            final ring = _Ring(
                 total: s.total,
                 activeRatio: activeRatio,
                 expiredRatio: expiredRatio,
                 onTap:
                     onOpen == null ? null : () => onOpen!(SubscriberFilter.all),
-              ),
-              const SizedBox(width: 16),
+              );
               // ستّة صفوف في عمود واحد — التسلسل الذي طلبه المستخدم
               // بالصورة (2026-08-31): نشط · متصل الآن · غير متصل ·
               // منتهي · قربوا الانتهاء · بدون نت.
@@ -77,8 +76,7 @@ class SubscribersCard extends StatelessWidget {
               //
               // ⚠️ «غير مفعّل» ليست هنا — لم تكن في التسلسل المطلوب.
               // تُبلَغ من شريحة القائمة في شاشة المشتركين.
-              Expanded(
-                child: Column(
+            final list = Column(
                   children: [
                     _RingStatRow(
                       tone: AppTone.brand,
@@ -144,10 +142,15 @@ class SubscribersCard extends StatelessWidget {
                           : () => onOpen!(SubscriberFilter.onlineNoPlan),
                     ),
                   ],
-                ),
-              ),
-            ],
-          ),
+                );
+            if (_RingStatRow.fitsBeside(context, c.maxWidth - 130 - 16, s)) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [ring, const SizedBox(width: 16), Expanded(child: list)],
+              );
+            }
+            return Column(children: [ring, const SizedBox(height: 14), list]);
+          }),
           const SizedBox(height: 10),
           // شريط النسبة: نشط مقابل منتهي.
           //
@@ -188,8 +191,12 @@ class _Skeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    // كالبطاقة: حين لا تتّسع الصفوف بجانب الحلقة (٣٢٠، أو خطٌّ مكبَّر) تنزل تحتها ⇒ الهيكل أطول بالحلقة والفاصل، فلا قفزة لحظة الوصول.
+    return LayoutBuilder(builder: (context, c) {
+    final stacked =
+        c.hasBoundedWidth && !_RingStatRow.fitsBeside(context, c.maxWidth - 2 * Sp.xl - 130 - 16, null);
     return Container(
-      height: 285, // مقيس لا مُقدَّر — يحرسه dashboard_card_height_test
+      height: 285 + (stacked ? 130 + 14 : 0), // مقيس لا مُقدَّر — يحرسه dashboard_card_height_test
       decoration: Look.decor(BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(R.card),
@@ -208,6 +215,7 @@ class _Skeleton extends StatelessWidget {
         ),
       ),
     );
+    });
   }
 }
 
@@ -273,6 +281,32 @@ class _Ring extends StatelessWidget {
 /// radius) + label + value + chevron. Tappable surface highlights on
 /// press; matches v1's _RingStatRow 1:1.
 class _RingStatRow extends StatelessWidget {
+  /// هل تتّسع الصفوف الستّة بجانب الحلقة في [width]؟ بالقياس (خطّ التطبيق المختار وتكبير خطّ الهاتف)، صفّاً صفّاً.
+  /// [s] = null (الهيكل ريثما تصل الأرقام): كلّ رقمٍ بثلاث خانات — الشائع.
+  static bool fitsBeside(BuildContext context, double width, SubscribersStats? s) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    double w(String t, TextStyle st) {
+      final tp = TextPainter(text: TextSpan(text: t, style: st), textDirection: dir, textScaler: scaler, maxLines: 1)..layout();
+      final out = tp.width;
+      tp.dispose();
+      return out;
+    }
+
+    final labelStyle = AppType.label(color: AppColors.textMid).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600);
+    final valueStyle = AppType.title().copyWith(fontSize: 16, fontWeight: FontWeight.w700, height: 1);
+    final labels = ['dashboard.active', 'dashboard.online', 'dashboard.offline', 'dashboard.expired', 'dashboard.near_expiry', 'dashboard.online_no_plan'];
+    final values = s == null
+        ? List.filled(6, '000')
+        : ['${s.active}', '${s.online}', '${s.offline}', '${s.expired}', '${s.nearExpiry}', '${s.onlineNoPlan}'];
+    // كلّ صفٍّ بحسابه هو (تسميته + رقمه) كما يُرسم: المربّع ٣٢ + ١٠ + التسمية (Expanded) + الرقم + ٤ + السهم ١٦ — فلا تنزل القائمة
+    // إلّا حيث كانت تسميةٌ تُقصّ فعلاً (قِيس: ٣٢٠ كلّها، و٣٦٠ بخطٍّ ×١٫٢ «قربوا الانتهاء»؛ و٣٦٠ عاديّ و٣٧٥ فما فوق بجانبها كما كانت).
+    for (var i = 0; i < labels.length; i++) {
+      if (w(labels[i].tr(), labelStyle) + w(values[i], valueStyle) + 32 + 10 + 4 + 16 > width) return false;
+    }
+    return true;
+  }
+
   const _RingStatRow({
     required this.tone,
     required this.icon,

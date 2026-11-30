@@ -22,15 +22,18 @@ void main() {
     disabled: 16,
   );
 
-  testWidgets('الهيكل بارتفاع البطاقة — لا قفزة عند وصول البيانات',
+  // ١ ديسمبر (V4): القائمة تنزل تحت الحلقة حين لا تتّسع بجانبها — والهيكل يتبعها. ٣٦٠ هنا بلا ترجمة (المفاتيح الطويلة) = تحتها،
+  // و٧٢٠ = بجانبها: الفرعان كلاهما بلا قفزة.
+  for (final width in const [360.0, 720.0]) {
+  testWidgets('الهيكل بارتفاع البطاقة — لا قفزة عند وصول البيانات (عرض ${width.toInt()})',
       (t) async {
     AppColors.setDarkMode(false);
-    await t.pumpWidget(const MaterialApp(
+    await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
           child: SizedBox(
-            width: 360,
-            child: SubscribersCard(stats: stats),
+            width: width,
+            child: const SubscribersCard(stats: stats),
           ),
         ),
       ),
@@ -38,12 +41,12 @@ void main() {
     await t.pump();
     final filled = t.getSize(find.byType(SubscribersCard)).height;
 
-    await t.pumpWidget(const MaterialApp(
+    await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SingleChildScrollView(
           child: SizedBox(
-            width: 360,
-            child: SubscribersCard(stats: null),
+            width: width,
+            child: const SubscribersCard(stats: null),
           ),
         ),
       ),
@@ -62,6 +65,7 @@ void main() {
         reason: 'الهيكل $skeleton مقابل البطاقة $filled — '
             'الفرق يقفز الشاشة لحظة وصول البيانات');
   });
+  }
 
   testWidgets('الحلقة تُرسم حين لا مشترك نشط إطلاقاً', (t) async {
     // كان الرسّام يخرج مبكّراً عند activeRatio == 0 فتظهر حلقة رماديّة

@@ -72,7 +72,8 @@ class FoldTitle extends StatelessWidget {
         Icon(icon, size: 18, color: AppColors.brandAccent),
         const SizedBox(width: Sp.sm),
         Flexible(
-          child: Text(title, style: AppType.cardTitle(), maxLines: 1, overflow: TextOverflow.ellipsis),
+          // سطران لا «…» («معلومات الجهاز» على ٣٢٠ بخطٍّ ×١٫٢)؛ وحيث يتّسع سطرٌ فكما كان.
+          child: Text(title, style: AppType.cardTitle(), maxLines: 2, overflow: TextOverflow.ellipsis),
         ),
         if (onFold != null) ...[
           const SizedBox(width: Sp.xxs),

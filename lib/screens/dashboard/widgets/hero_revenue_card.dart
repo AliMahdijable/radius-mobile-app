@@ -279,9 +279,10 @@ class _HeroRevenueCardState extends State<HeroRevenueCard> {
               // خلفيّاً، فتنزلق التبويبات عن الطرف. `Expanded` تملأ
               // فتلتصق التبويبات بالحافّة كما هي مصمَّمة.
               Expanded(
+                // سطران لا «…» حين تضيق (٣٢٠ بخطٍّ ×١٫٢: «الإيرادات • ال…»)؛ وحيث يتّسع سطرٌ فكما كان.
                 child: Text(
                   '${'dashboard.revenue'.tr()} • $_periodLabel',
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.label(color: AppColors.textMid)
                       .copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),

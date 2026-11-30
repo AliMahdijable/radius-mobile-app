@@ -15,6 +15,7 @@ import '../../api/sas_ftth_api.dart';
 import '../../core/platform/app_platform.dart';
 import '../../services/app_resumed_signal.dart';
 import '../../theme/colors.dart';
+import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
@@ -379,11 +380,11 @@ class SasFtthTabs extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 8),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: on ? AppColors.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(R.sm),
             border: on ? Border.all(color: AppColors.border) : null,
-          ),
+          ), animated: true),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

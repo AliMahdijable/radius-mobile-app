@@ -9,6 +9,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../models/network_device.dart';
 import '../../../services/device_events.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
@@ -303,11 +304,11 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
                   duration: const Duration(milliseconds: 120),
                   width: 22,
                   height: 22,
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: on ? AppColors.brand : AppColors.surface,
                     borderRadius: BorderRadius.circular(R.check),
                     border: Border.all(color: on ? AppColors.brand : AppColors.textLow, width: 1.5),
-                  ),
+                  ), animated: true),
                   child: on ? const Icon(LucideIcons.check, size: 15, color: AppColors.onBrand) : null,
                 ),
                 const SizedBox(width: 10),

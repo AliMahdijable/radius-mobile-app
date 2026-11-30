@@ -374,11 +374,11 @@ class DeskSegmented<T> extends StatelessWidget {
                   duration: const Duration(milliseconds: 140),
                   padding: const EdgeInsets.symmetric(horizontal: Sp.md),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
+                  decoration: Look.decor(BoxDecoration(
                     color: v == current ? AppColors.surface : Colors.transparent,
                     borderRadius: BorderRadius.circular(R.sm),
                     border: v == current ? Border.all(color: AppColors.border) : null,
-                  ),
+                  ), animated: true),
                   child: Text(
                     labelOf(v),
                     style: AppType.label(color: v == current ? AppColors.textHi : AppColors.textMid)

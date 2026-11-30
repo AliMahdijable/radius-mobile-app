@@ -322,7 +322,8 @@ class _DesktopShellState extends State<DesktopShell> {
   Widget _sidebar() {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        // «زجاجي»: لوحٌ شفّاف فوق الشفق (appBar)؛ غيره = surface كما كان.
+        color: AppColors.appBar,
         border: BorderDirectional(end: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
@@ -565,7 +566,7 @@ class _TopBar extends StatelessWidget {
       height: 72,
       padding: const EdgeInsets.symmetric(horizontal: Sp.xl),
       decoration: BoxDecoration(
-        color: AppColors.bgSolid,
+        color: Look.glass ? AppColors.appBar : AppColors.bgSolid,
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
@@ -641,11 +642,11 @@ class _CompanyCardState extends State<_CompanyCard> {
             duration: const Duration(milliseconds: 120),
             constraints: const BoxConstraints(maxWidth: 360),
             padding: const EdgeInsetsDirectional.fromSTEB(6, 6, Sp.md, 6),
-            decoration: BoxDecoration(
+            decoration: Look.decor(BoxDecoration(
               color: _hover && tap != null ? AppColors.surfaceSunken : AppColors.surface,
               borderRadius: BorderRadius.circular(R.md),
               border: Border.all(color: AppColors.border),
-            ),
+            ), animated: true),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -860,14 +861,16 @@ class _SideItemState extends State<_SideItem> {
             duration: const Duration(milliseconds: 120),
             height: 44,
             padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-            decoration: BoxDecoration(
-              color: selected
-                  ? AppColors.surfaceSunken
-                  : hover
-                      ? AppColors.surfaceSunken.withValues(alpha: 0.55)
-                      : Colors.transparent,
-              borderRadius: BorderRadius.circular(R.md),
-            ),
+            decoration: Look.glass
+                ? Look.navItem(selected: selected, hover: hover, radius: R.md)
+                : BoxDecoration(
+                    color: selected
+                        ? AppColors.surfaceSunken
+                        : hover
+                            ? AppColors.surfaceSunken.withValues(alpha: 0.55)
+                            : Colors.transparent,
+                    borderRadius: BorderRadius.circular(R.md),
+                  ),
             child: row,
           ),
         ),

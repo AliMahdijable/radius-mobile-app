@@ -11,6 +11,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/theme/app_look.dart';
 import 'package:rad_mysvcs/core/platform/app_platform.dart';
 import 'package:rad_mysvcs/core/platform/desktop_layout.dart';
 import 'package:rad_mysvcs/screens/account/account_login_screen.dart';
@@ -41,6 +42,13 @@ Future<void> _pump(WidgetTester t, {required bool dark, required WidgetBuilder h
   addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
   AppColors.setDarkMode(dark);
   addTearDown(() => AppColors.setDarkMode(false));
+  final style = AppStyle.values.firstWhere((x) => x.name == Platform.environment['DESIGN_STYLE'], orElse: () => AppStyle.classic);
+  AppColors.setStyle(style);
+  AppLookPref.style.value = style;
+  addTearDown(() {
+    AppColors.setStyle(AppStyle.classic);
+    AppLookPref.style.value = AppStyle.classic;
+  });
   await t.pumpWidget(RepaintBoundary(
     key: _rootKey,
     child: EasyLocalization(
@@ -60,8 +68,9 @@ Future<void> _pump(WidgetTester t, {required bool dark, required WidgetBuilder h
           supportedLocales: ctx.supportedLocales,
           localizationsDelegates: ctx.localizationDelegates,
           // كإطار main.dart على الحاسبة قبل الغلاف: الشاشات ترسم لوحة العلامة بنفسها.
-          builder: (context, child) =>
-              authFrame ? DeskAuthScope(child: child ?? const SizedBox.shrink()) : child ?? const SizedBox.shrink(),
+          // تصميم V4: النمط من DESIGN_STYLE (classic|glass|modern) والغلاف AppLookScope كما في main.dart (خلفيّة الشفق في «زجاجي»).
+          builder: (context, child) => AppLookScope(
+              child: authFrame ? DeskAuthScope(child: child ?? const SizedBox.shrink()) : child ?? const SizedBox.shrink()),
           home: Builder(builder: home),
         ),
       ),

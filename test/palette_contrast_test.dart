@@ -427,6 +427,18 @@ void main() {
         }
       });
 
+      // ٣٠ نوفمبر: «زجاجي» كان غاطسه أبيضَ شفّافاً ⇒ شارة الباقة وأزرار الهاتف في جدول المشتركين بلا أرضيّة على الكرت الأبيض.
+      test('الغاطس والمعطّل يُريان على الكرت', () {
+        AppColors.setDarkMode(dark);
+        final card = solid(AppColors.card, AppColors.bgSolid);
+        final sunk = contrast(solid(AppColors.surfaceSunken, card), card);
+        expect(sunk, greaterThanOrEqualTo(1.06),
+            reason: '$mode — surfaceSunken لا يُرى على الكرت (${sunk.toStringAsFixed(3)})');
+        final off = contrast(solid(AppColors.surfaceDisabled, card), card);
+        expect(off, greaterThanOrEqualTo(1.08),
+            reason: '$mode — surfaceDisabled لا يُرى على الكرت (${off.toStringAsFixed(3)})');
+      });
+
       test('الحدود تفصل عن السطح الذي تحيطه', () {
         AppColors.setDarkMode(dark);
         // «زجاجي»: الكرت شفّافٌ بحافّةٍ بيضاء — ما يُشترط أن يُرى الكرت نفسه على الصفحة (لا الحافّة على النافذة المعتمة).

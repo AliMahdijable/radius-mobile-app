@@ -387,7 +387,7 @@ class _ShellCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return Look.shadowed(radius: R.lg, child: Material(
+    return LookPress(child: Look.shadowed(radius: R.lg, child: Material(
       color: Look.materialFill(AppColors.card),
       borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
@@ -405,7 +405,7 @@ class _ShellCard extends StatelessWidget {
           child: _buildBody(),
         ),
       ),
-    ));
+    )));
   }
 
   Widget _buildBody() {

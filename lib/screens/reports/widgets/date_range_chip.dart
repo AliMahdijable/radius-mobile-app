@@ -202,12 +202,16 @@ class DateRangeChipBar extends StatelessWidget {
             children: [
               Icon(LucideIcons.calendarDays, size: 15, color: AppColors.brand),
               const SizedBox(width: 8),
+              // تواريخ (أرقام): تصغر حين تضيق ولا تُقصّ بـ«…» (قاعدة المالك: الرقم يصغر ولا يُقصّ) — وحيث تتّسع فكما كانت.
               Expanded(
-                child: Text(
-                  text,
-                  style: AppType.bodyBold(color: AppColors.textHi),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    text,
+                    style: AppType.bodyBold(color: AppColors.textHi),
+                    maxLines: 1,
+                  ),
                 ),
               ),
               const SizedBox(width: 6),

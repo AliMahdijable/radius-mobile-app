@@ -1524,10 +1524,12 @@ class _Row extends StatelessWidget {
           Icon(icon, color: AppColors.textMid, size: 20),
           const SizedBox(width: Sp.md),
           Expanded(
+            // سطران لا «…» (قاعدة المالك: لا نصّ يُقصّ) — «بيانات دخول ONU / Ubiquiti / TP-Link» على ٣٢٠ بخطٍّ ×١٫٢ كان يُقصّ؛
+            // وحيث يتّسع سطرٌ واحد فلا تغيير.
             child: Text(
               label,
               style: AppType.label(color: AppColors.textHi),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -1548,14 +1550,17 @@ class _Row extends StatelessWidget {
       ),
     );
     if (onTap == null) return card;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(R.md),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(R.md),
-        child: card,
+    // الزاوية من سلّم النمط نفسه كزخرفة الصفّ (وإلّا قصّ Material حافّته الأنعم)، ولمسة الضغط في «زجاجي»/«مودرن».
+    return LookPress(
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(Look.radius(R.md)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
+          child: card,
+        ),
       ),
     );
   }

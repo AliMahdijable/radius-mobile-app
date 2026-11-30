@@ -136,7 +136,7 @@ class SubscriberCardV3 extends StatelessWidget {
     // «ما يراه الموظّف»: الخادم يخفي الدين أصلاً — وهنا حارسٌ ثانٍ فلا يُرسم شريط «دين» من بقايا كاش
     final debt = sub.hasDebt && Sees.debts ? sub.debtAbs : 0.0;
 
-    return Material(
+    return LookPress(child: Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
@@ -186,7 +186,7 @@ class SubscriberCardV3 extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   // ─────────────────── الصفّ 1 ───────────────────

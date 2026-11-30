@@ -264,7 +264,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
               duration: const Duration(milliseconds: 160),
               height: 42,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: on ? AppColors.surface : null, borderRadius: BorderRadius.circular(R.sm)),
+              decoration: Look.decor(BoxDecoration(color: on ? AppColors.surface : null, borderRadius: BorderRadius.circular(R.sm)), animated: true),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(icon, size: 16, color: on ? AppColors.brand : AppColors.textMid),
                 const SizedBox(width: 6),
@@ -529,11 +529,11 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
+          decoration: Look.decor(BoxDecoration(
             color: on ? AppColors.brandSoftBg : AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? 1.5 : 1),
-          ),
+          ), animated: true),
           child: Column(children: [
             Icon(icon, size: 22, color: on ? AppColors.brand : AppColors.textMid),
             const SizedBox(height: 4),

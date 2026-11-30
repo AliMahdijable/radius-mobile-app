@@ -135,7 +135,7 @@ class _ActionTile extends StatelessWidget {
     final color = enabled
         ? (filled ? AppColors.onBrand : (action.color ?? AppColors.brandAccent))
         : AppColors.textHint;
-    final tile = Look.shadowed(radius: R.lg, child: Material(
+    final tile = LookPress(child: Look.shadowed(radius: R.lg, child: Material(
       color: filled ? AppColors.brand : Look.materialFill(AppColors.card),
       borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       child: InkWell(
@@ -186,7 +186,7 @@ class _ActionTile extends StatelessWidget {
           ),
         ),
       ),
-    ));
+    )));
     if (!locked) return tile;
     return Semantics(
       button: true,

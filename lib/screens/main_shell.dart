@@ -654,7 +654,8 @@ class _PillBar extends StatelessWidget {
         top: false,
         minimum: const EdgeInsets.only(bottom: Sp.sm),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.xs),
+          // الهامشان (٨ + ١٠ لكلّ جانب) يتركان للتبويبات عرض الشريط الأصليّ نفسه (٣٦ نقطة) — على ٣٢٠ بخطٍّ ×١٫٢ كان الأوسع يُفيض ٨ نقاط.
+          padding: const EdgeInsets.fromLTRB(Sp.sm, 0, Sp.sm, Sp.xs),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -698,7 +699,8 @@ class _PillBar extends StatelessWidget {
       top: false,
       minimum: const EdgeInsets.only(bottom: Sp.sm),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.xs),
+        // الهامشان (٨ + ١٠ لكلّ جانب) يتركان للتبويبات عرض الشريط الأصليّ نفسه (٣٦ نقطة) — على ٣٢٠ بخطٍّ ×١٫٢ كان الأوسع يُفيض ٨ نقاط.
+        padding: const EdgeInsets.fromLTRB(Sp.sm, 0, Sp.sm, Sp.xs),
         child: Stack(
           clipBehavior: Clip.none,
           children: [

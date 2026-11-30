@@ -191,7 +191,7 @@ class ModuleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final locked = this.locked || unavailable != null;
-    final card = Look.shadowed(radius: R.lg, child: Material(
+    final card = LookPress(child: Look.shadowed(radius: R.lg, child: Material(
       color: Look.materialFill(AppColors.card),
       borderRadius: BorderRadius.circular(Look.radius(R.lg)),
       clipBehavior: Clip.antiAlias,
@@ -288,7 +288,7 @@ class ModuleCard extends StatelessWidget {
           ),
         ),
       ),
-    ));
+    )));
     if (!locked) return card;
     return Semantics(
       button: true,

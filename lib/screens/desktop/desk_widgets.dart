@@ -94,14 +94,21 @@ class DeskCard {
         ...rest(),
       ];
 
-  static BoxDecoration decoration({bool hover = false, Color? accent, double radius = R.card}) => BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: hover && accent != null ? accent.withValues(alpha: 0.45) : AppColors.border,
-        ),
-        boxShadow: hover ? lifted(accent ?? AppColors.brand) : rest(),
-      );
+  static BoxDecoration decoration({bool hover = false, Color? accent, double radius = R.card}) {
+    final base = BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(
+        color: hover && accent != null ? accent.withValues(alpha: 0.45) : AppColors.border,
+      ),
+      boxShadow: hover ? lifted(accent ?? AppColors.brand) : rest(),
+    );
+    if (!Look.styled) return base;
+    // «زجاجي»/«مودرن» (V4): أرضيّة النمط وحافّته وزاويته؛ والتحويم يبقى بظلّه الملوّن المرتفع. الحافّة عاديّة لا متدرّجة لأنّ الكرت
+    // يتحرّك بين حالتين (AnimatedContainer).
+    final styled = Look.decor(base, animated: true);
+    return hover ? styled.copyWith(boxShadow: base.boxShadow) : styled;
+  }
 }
 
 /// «حُدّث الآن / منذ 3 دقيقة» بجانب زرّ التحديث — والأقدم من [staleAfter] بلون التنبيه: الأرقام الحيّة تُعلَن بوقت
@@ -270,8 +277,9 @@ PreferredSizeWidget deskPageBar(
   final all = [...?(actions ?? mobile.actions), if (primary != null) primary];
   // تبويبات الصفحة (بوّابة المشترك…) تبقى تحت الرأس.
   final tabs = mobile.bottom;
+  // رأس الحاسبة خارج ما يتمرّر (المحتوى تحته لا خلفه) ⇒ bg: في «زجاجي» شفّافٌ على الشفق كرأس لوحة التحكّم، وغيره كما كان.
   final head = Container(
-      color: AppColors.bgSolid,
+      color: AppColors.bg,
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.xl, Sp.lg, Sp.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
@@ -304,7 +312,7 @@ PreferredSizeWidget deskPageBar(
               head,
               // التبويبات بعرض محتواها في بداية السطر — لا ممدودةً بعرض الصفحة كالهاتف.
               Container(
-                color: AppColors.bgSolid,
+                color: AppColors.bg,
                 padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
                 alignment: AlignmentDirectional.centerStart,
                 child: ConstrainedBox(

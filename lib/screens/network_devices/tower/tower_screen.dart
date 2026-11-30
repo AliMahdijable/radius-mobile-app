@@ -684,10 +684,10 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               duration: const Duration(milliseconds: 160),
               height: 40,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
+              decoration: Look.decor(BoxDecoration(
                 color: on ? AppColors.surface : null,
                 borderRadius: BorderRadius.circular(R.sm),
-              ),
+              ), animated: true),
               child: Text(label, style: AppType.bodyStrong(color: on ? AppColors.brand : AppColors.textMid)),
             ),
           ),
