@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/kit_card_api.dart';
+import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/activate_sheet.dart';
 import 'package:rad_mysvcs/services/manual_wa_prefs.dart';
@@ -639,6 +640,64 @@ void main() {
     server.reply('GET', '/api/v2/subscribers/$_idx/activation-data', 200, monthsData(months: const [1]));
     await open(t);
     expect(find.text('مدّة التفعيل'), findsNothing);
+    await simDrain(t);
+  });
+
+  // ── «السعر المشطوب بالشهرين» (٣٠ نوفمبر — المالك: «اي صلح السعر المشطوب بالشهرين»): المشطوب بجانب مبلغ الأشهر هو السعر
+  // الأصليّ لنفس المدّة (سعر الشهر × الأشهر) حين يختلف عن المبلغ — لا سعر شهرٍ واحد بجانب مبلغ شهرين كأنّه خصم. والتفعيل كما كان.
+  SheetPlanCard plan(WidgetTester t) => t.widget<SheetPlanCard>(find.byType(SheetPlanCard));
+
+  Future<void> tapShown(WidgetTester t, String label) async {
+    await t.ensureVisible(find.text(label));
+    await t.pumpAndSettle();
+    await t.tap(find.text(label));
+    await t.pump();
+    await t.pumpAndSettle();
+  }
+
+  for (final (name, discount, first, quotePrice, oneAmount, twoAmount, strikeOne, strikeTwo) in const <(String, num, num, num, String, String, String?, String?)>[
+    ('بلا خصم', 0, 0, 80000, '40,000', '80,000', null, null),
+    ('خصم المشترك 5,000 بالشهر', 5000, 0, 70000, '35,000', '70,000', '40,000', '80,000'),
+    ('خصم أوّل تفعيل 10,000 مرّةً واحدة', 10000, 10000, 70000, '30,000', '70,000', '40,000', '80,000'),
+  ]) {
+    testWidgets('عدّة أشهر — المشطوب ($name): شهرٌ ⇒ ${strikeOne ?? 'بلا مشطوب'}، وشهران ⇒ ${strikeTwo ?? 'بلا مشطوب'}', (t) async {
+      final d = monthsData();
+      final m = d['data'] as Map<String, dynamic>;
+      m['discount_amount'] = discount;
+      m['price_after_discount'] = 40000 - discount;
+      if (first > 0) m['first_discount'] = first;
+      server.reply('GET', '/api/v2/subscribers/$_idx/activation-data', 200, d);
+      server.reply('GET', '/api/v2/subscribers/$_idx/activation-quote', 200, quote(price: quotePrice));
+      server.reply('POST', '/api/v2/subscribers/$_idx/activate', 200, {
+        'success': true, 'months': 2, 'amount': quotePrice, 'data': {'new_balance': -quotePrice},
+      });
+      await open(t);
+      expect(plan(t).amount, contains(oneAmount));
+      expect(plan(t).strikethrough, strikeOne, reason: 'شهرٌ واحد كما كان');
+      await tapShown(t, 'شهران');
+      expect(plan(t).amount, contains(twoAmount));
+      expect(plan(t).strikethrough, strikeTwo, reason: 'الأصليّ لشهرين لا سعر شهرٍ واحد');
+      await tapShown(t, 'تجديد الآن');
+      final body = server.bodies('POST', '/api/v2/subscribers/$_idx/activate').single;
+      expect((body['months'], body['expected_cost']), (2, 59000), reason: 'التفعيل نفسه لم يتغيّر');
+      await simDrain(t);
+    });
+  }
+
+  testWidgets('عدّة أشهر — المشطوب: معاينةٌ تعذّرت ⇒ لا مشطوب بجانب المبلغ', (t) async {
+    final d = monthsData();
+    (d['data'] as Map<String, dynamic>)
+      ..['discount_amount'] = 5000
+      ..['price_after_discount'] = 35000;
+    server.reply('GET', '/api/v2/subscribers/$_idx/activation-data', 200, d);
+    server.reply('GET', '/api/v2/subscribers/$_idx/activation-quote', 409, {
+      'success': false, 'code': 'PROVIDER_UNAVAILABLE', 'message': 'تعذّرت معاينة السعر من المشروع الوطني الآن — حاول بعد قليل',
+    });
+    await open(t);
+    expect(plan(t).strikethrough, '40,000');
+    await tapShown(t, 'شهران');
+    expect(find.textContaining('تعذّرت معاينة السعر'), findsOneWidget);
+    expect(plan(t).strikethrough, isNull, reason: 'بلا معاينة لا أصليّ لشهرين');
     await simDrain(t);
   });
 

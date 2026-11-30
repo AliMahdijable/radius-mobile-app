@@ -1178,9 +1178,14 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             (_profileName.isEmpty ? '—' : _profileName))
         : (_profileName.isEmpty ? '—' : _profileName);
     // السعر الأصلي مشطوباً: ايرث لنك ⇒ elRawPrice حين يختلف عن المعروض (خصم)؛ وإلّا منطق SAS4.
+    // عدّة أشهر (الشركة المُضافة): الأصليّ لنفس المدّة = سعر الشهر الخام × الأشهر، وبلا معاينةٍ بعد لا مشطوب (٣٠ نوفمبر — المالك:
+    // «اي صلح السعر المشطوب بالشهرين»: كان سعر الشهر الواحد «40,000» مشطوباً بجانب مبلغ الشهرين «80,000» كأنّه خصم).
+    final rawForPeriod = _isKit && _kitMonths > 1
+        ? (_liveQuote != null && price > 0 ? _elRawPrice * _kitMonths : 0)
+        : _elRawPrice;
     final strike = _pkgSwitcher
-        ? (_elRawPrice > 0 && _elRawPrice != price
-            ? formatIQD(_elRawPrice.round())
+        ? (rawForPeriod > 0 && rawForPeriod != price
+            ? formatIQD(rawForPeriod.round())
             : null)
         : (_discount > 0
             ? formatIQD(_userPrice.round())
