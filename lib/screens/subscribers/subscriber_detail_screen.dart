@@ -1622,14 +1622,15 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       ]),
       SubActionGroup('subscribers.group_contact'.tr(), [
         // «أرقام تواصل إضافيّة» (المالك ١٤ نوفمبر: «اضافة امكانيه اضافة رقم واتساب ومعرف او رقم تلي كرام للمشترك»): على خادمنا،
-        // تُستعمل حين لا يصل رقمه. المفتاح مطفأ للحساب ⇒ لا زرّ؛ الموظّف بلا subscribers.edit يراه بمكانه مقفلاً.
+        // تُستعمل حين لا يصل رقمه. المفتاح مطفأ للحساب ⇒ لا زرّ. صاحب الحساب دائماً — ولو مديراً فرعيّاً لا يعدّل المشترك بالساس
+        // (٣٠ نوفمبر: «اريدها للكل مفتوح لكل الشركات»)؛ الموظّف بلا subscribers.edit يراه بمكانه مقفلاً.
         if (_subContacts.enabled)
           SubAction(
             icon: LucideIcons.userPlus,
             label: (_subContacts.contact?.isEmpty ?? true) ? 'إضافة واتساب ثانٍ أو تلغرام' : 'تعديل الأرقام الإضافيّة',
-            locked: !_has('subscribers.edit'),
+            locked: !canEditSubscriberContacts(sub.companyKey),
             unavailable: _pageLock,
-            onTap: !_has('subscribers.edit') || !_subContacts.ready ? null : () => _subContacts.edit(context),
+            onTap: !canEditSubscriberContacts(sub.companyKey) || !_subContacts.ready ? null : () => _subContacts.edit(context),
           ),
         // «المستثنون من الرسائل» (المالك ١٤ نوفمبر: «ذولا ما تروح لهم رسائل… التفعيل، التنبيهات، التذكير، التبليغات»): إيقاف رسائل
         // النظام عن هذا المشترك — كلّها أو أنواعٌ منها — على خادمنا. الميزة مطفأةٌ للحساب ⇒ لا زرّ؛ من لا يُدير (موظّفٌ بلا

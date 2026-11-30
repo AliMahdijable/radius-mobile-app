@@ -14,10 +14,18 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../services/merged_mode.dart';
+import '../../../services/permissions_service.dart';
 import '../../../services/wa_targets.dart';
 
 /// حال «أرقام تواصل إضافيّة» لمشتركٍ واحد (المالك ١٤ نوفمبر): تُجلب مرّة، وتُضاف/تُعدَّل بورقتها. تملكه شاشة المشترك (كالملاحظة)
 /// وتعرضها بطاقة الهويّة تحت الهاتف (المالك ١٤ نوفمبر: «يظهرهن هنا وي كارت»)، ويقرؤه «المزيد» للإضافة والتعديل. «كل الشركات» (مشتركٌ من شركةٍ أخرى) لا يُجلب — يُعدَّل من صفحة الشركة.
+/// من يضيف ويعدّل «الأرقام الإضافيّة» (٣٠ نوفمبر — المالك عن حساب مديرٍ فرعيٍّ بالساس رأى الزرّ مقفولاً: «ليش ممفتوحته الميزه مال
+/// اضافة رقم اريدها للكل مفتوح لكل الشركات»). هي على خادمنا لا الساس، فصاحب الحساب يعدّلها دائماً — ولو قيّدته صلاحيّات الساس
+/// (`subscribers.edit` = تعديل المشترك بالساس، وكانت تقفلها). والخادم كذلك أصلاً (requireSelfActor: للمالك كامل). والموظّف
+/// بـ`subscribers.edit` في شركة الصفّ.
+bool canEditSubscriberContacts(String? companyKey) =>
+    !PermissionsService.isEmployee || MergedMode.can(companyKey, 'subscribers.edit');
+
 class SubscriberContactsController extends ChangeNotifier {
   SubscriberContactsController(this.sub);
   final Subscriber sub;
