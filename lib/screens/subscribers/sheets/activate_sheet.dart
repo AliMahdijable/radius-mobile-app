@@ -208,6 +208,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   // رابط دفعٍ يفتحه الوكيل، والشيت يتابع الطلب حتى يُحسم — الدين يُسجَّل على الخادم حين يظهر التفعيل (لا من هنا).
   bool _payByCard = false;
   _CardOrder? _cardOrder;
+  /// طلب البطاقة أُنشئ بالوضع اليدويّ ⇒ حين يتفعّل تُعرض رسالته ليرسلها الوكيل (٣٠ نوفمبر).
+  bool _cardManual = false;
   Timer? _cardPoll;
   DateTime? _cardSince;
   // المشروع الوطنيّ (٢ نوفمبر — المالك: «بالتفعيل تظهر زرّ محفظة المشترك إن عنده رصيد، وإن ماعنده تكلّه شحن المحفظة وتظهر مودل
@@ -1959,11 +1961,16 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   /// رابط الدفع: يُنشأ (أو رابط الطلب المفتوح نفسه) ثمّ يُفتح ويُتابع الطلب.
   Future<void> _submitCard(String idx, String paymentType) async {
     setState(() => _submitting = true);
+    // «الإرسال اليدويّ بالوطني» (٣٠ نوفمبر — المالك: «تاكدلي من الارسال اليدوي بالوطني رساله مايظهر بجميع الطرق»): التفعيل بالبطاقة
+    // يُحسم بعد الدفع بالخلفيّة — كان بلا skipAutoWa فلا رسالة تظهر للوكيل؛ الآن الخادم يجهّزها ويعطيها مع «تفعّل».
+    final manual = ManualWaPrefs.enabled.value;
+    _cardManual = manual;
     final r = await MergedOps.run(widget.sub, () => KitCardApi.start(
           idx: idx,
           paymentType: paymentType,
           activationData: _data!,
           partialAmount: _pay == _PayType.partial ? _partialAmount : null,
+          skipAutoWa: manual,
         ));
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -2086,9 +2093,22 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       // ورقة سبب طابعة الوصولات تُفتح فوق هذه الورقة: تُنتظر قبل pop، وإلّا أغلقها pop بدل هذه (مراجعة 179).
       if (mounted) await showPrintResult(context, printed);
     }
-    if (!mounted || unsure) return;
+    if (!mounted) return;
+    // «الإرسال اليدويّ»: رسالة التفعيل ليرسلها الوكيل من واتسابه — كمسار المحفظة؛ لم تجهز (خادمٌ أُعيد تشغيله، لا رقم…) ⇒ يُقال أين يرسلها
+    if (_cardManual) {
+      final preview = _cardOrder?.waPreview;
+      if (preview != null) {
+        await handleWaPreviewAfterOp(context: context, preview: preview, opTitle: 'تأكيد التفعيل', sub: widget.sub);
+        if (!mounted) return;
+      } else if (rootOverlay != null) {
+        unawaited(showSheetSnackOn(rootOverlay, _cardNoPreviewText, isError: true, duration: const Duration(seconds: 8)));
+      }
+    }
+    if (unsure) return;
     Navigator.of(context).pop(true);
   }
+
+  static const _cardNoPreviewText = 'تفعّل المشترك — رسالة التفعيل لم تجهز للإرسال اليدويّ، أرسلها من «إرسال رسالة» بكرت المشترك';
 
   static const _cardDebtLostText = 'تمّ الدفع بالبطاقة وتفعّل المشترك، لكن لم يُسجَّل الدين في دفترنا — سجّله يدويّاً';
 
@@ -2614,6 +2634,7 @@ class _CardOrder {
     this.debt,
     this.debtWriteFailed = false,
     this.polled = false,
+    this.waPreview,
   });
   final String order;
   final String? url;
@@ -2632,6 +2653,9 @@ class _CardOrder {
 
   /// وصلت حالٌ من الخادم (card-orders) — `link` بلا رابطٍ بعدها رابطٌ سحبه الخادم (رُفضت البطاقة)، لا رابطٌ لم يصل بعد.
   final bool polled;
+
+  /// «الإرسال اليدويّ»: رسالة التفعيل من الخادم حين يتفعّل طلبٌ أُنشئ بالوضع اليدويّ.
+  final WaPreview? waPreview;
 
   /// لا شكّ في الدين عندنا: كُتب، أو لا دين للطلب، أو خادمٌ أقدم لا يقول حاله ولم يقل إنّ كتابته فشلت — وحده يُقال عنه «سُجّل عندنا»
   /// ويُغلق الشيت بعد التفعيل. وما سواه (لم يُكتب، ربّما، تفعيلٌ آخر في سجلّنا، حالٌ لا يعرفها التطبيق) تبقى لوحته بتنبيهها.
@@ -2654,6 +2678,7 @@ class _CardOrder {
         debt: st.debt,
         debtWriteFailed: st.debtWriteFailed,
         polled: true,
+        waPreview: st.waPreview ?? waPreview,
       );
 }
 

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'api_client.dart';
+import 'subscribers_api.dart' show WaPreview;
 
 /// المشروع الوطنيّ — التفعيل بالدفع بالبطاقة (تبادل/ماستر كارد، ٣١ أكتوبر؛ الخادم dd29815 server/watani/wataniCardPay.js، مفتاح
 /// watani_card): activate بـ`method:'card'` ⇒ رابط دفعٍ لا تفعيل (`outcome: payment_required`)، والوكيل يدفع من صفحة الدفع، والخادم
@@ -41,6 +42,10 @@ typedef KitCardStatus = ({
   /// null = خادمٌ أقدم لا يقولها.
   KitCardDebt? debt,
   bool debtWriteFailed,
+
+  /// «الإرسال اليدويّ» (٣٠ نوفمبر — الخادم f65c406): رسالة التفعيل ليرسلها الوكيل من واتسابه — لطلبٍ أُنشئ بالوضع اليدويّ وتفعّل؛
+  /// وإلّا null (أو خادمٌ أقدم).
+  WaPreview? waPreview,
 });
 
 class KitCardApi {
@@ -58,6 +63,8 @@ class KitCardApi {
     required String paymentType,
     required Map<String, dynamic> activationData,
     int? partialAmount,
+    // «الإرسال اليدويّ» (٣٠ نوفمبر): الحسم بعد الدفع لا يرسل رسالة التفعيل تلقائيّاً بل يجهّزها للوكيل (حالة الطلب wa_preview)
+    bool skipAutoWa = false,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -67,6 +74,7 @@ class KitCardApi {
           'activationData': activationData,
           if (paymentType == 'partial-cash' && partialAmount != null) 'partialAmount': partialAmount,
           'method': 'card',
+          if (skipAutoWa) 'skipAutoWa': true,
         },
         options: Options(receiveTimeout: const Duration(seconds: 120)),
       );
@@ -154,6 +162,7 @@ class KitCardApi {
       // «فشلت الكتابة» من أيّهما قالها (الخادم الأقدم يرسل debt_write_failed وحده)
       debt: failed ? KitCardDebt.failed : debt,
       debtWriteFailed: failed || debt == KitCardDebt.failed,
+      waPreview: WaPreview.fromMap(d['wa_preview']),
     );
   }
 

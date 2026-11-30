@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/kit_card_api.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/activate_sheet.dart';
+import 'package:rad_mysvcs/services/manual_wa_prefs.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
 import 'package:rad_mysvcs/widgets/package_picker_field.dart';
@@ -106,6 +107,81 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
     await t.pumpAndSettle();
     expect(find.textContaining('ORD90012'), findsNothing, reason: 'الشيت أُغلق بعد التفعيل');
+    await simDrain(t);
+  });
+
+  // «الإرسال اليدويّ بالوطني» (٣٠ نوفمبر — المالك: «تاكدلي من الارسال اليدوي بالوطني رساله مايظهر بجميع الطرق»): التفعيل بالبطاقة
+  // يُحسم بعد الدفع — الطلب يحمل skipAutoWa بالوضع اليدويّ، وحين يتفعّل تظهر رسالته (wa_preview) ليرسلها الوكيل من واتسابه.
+  for (final manual in [true, false]) {
+    testWidgets('بطاقة بالوضع ${manual ? 'اليدويّ' : 'التلقائيّ'}: الطلب ${manual ? 'يحمل' : 'بلا'} skipAutoWa، وحين يتفعّل ${manual ? 'تظهر الرسالة ليرسلها' : 'لا معاينة'}', (t) async {
+      ManualWaPrefs.enabled.value = manual;
+      addTearDown(() => ManualWaPrefs.enabled.value = false);
+      kitCardLauncher = (u) async => true;
+      addTearDown(() => kitCardLauncher = (u) async => true);
+      server.reply('GET', '/api/v2/subscribers/$_idx/activation-data', 200, activationData());
+      server.reply('POST', '/api/v2/subscribers/$_idx/activate', 200, {
+        'success': true, 'outcome': 'payment_required', 'payment_url': payUrl, 'order_number': 'ORDMAN1', 'amount': 40000, 'cost': 35000,
+      });
+      var status = 'link';
+      server.on('GET', '/api/v2/ftth/card-orders/ORDMAN1', (_) => SimReply(200, {
+            'success': true,
+            'data': {
+              'order_number': 'ORDMAN1', 'status': status, 'amount': 35000, 'price': 40000, 'payment_url': status == 'link' ? payUrl : null,
+              'debt_state': status == 'applied' ? 'written' : 'none',
+              'wa_preview': status == 'applied' && manual
+                  ? {'phone': '9647700000000', 'message': 'عزيزي المشترك تم تفعيل اشتراكك بنجاح ✅', 'intent': 'activation_notice'}
+                  : null,
+            },
+          }));
+      await open(t);
+      await t.tap(find.text('بطاقة'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('إنشاء رابط الدفع'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      final body = server.bodies('POST', '/api/v2/subscribers/$_idx/activate').single;
+      expect(body['method'], 'card');
+      expect(body['skipAutoWa'], manual ? isTrue : isNull);
+      status = 'applied';
+      await t.pump(const Duration(seconds: 5));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.pumpAndSettle();
+      expect(find.textContaining('تم تفعيل اشتراكك بنجاح'), manual ? findsWidgets : findsNothing,
+          reason: manual ? 'رسالة التفعيل تظهر ليرسلها من واتسابه' : 'لا معاينة بالتلقائيّ');
+      if (manual) {
+        expect(find.text('تأكيد التفعيل'), findsWidgets);
+      } else {
+        expect(find.textContaining('ORDMAN1'), findsNothing, reason: 'الشيت أُغلق بعد التفعيل كما كان');
+      }
+      await simDrain(t);
+    });
+  }
+
+  testWidgets('بطاقة بالوضع اليدويّ ولم تجهز الرسالة (خادمٌ أقدم أو أُعيد تشغيله): تنبيهٌ يقول أين يرسلها، والشيت يُغلق', (t) async {
+    ManualWaPrefs.enabled.value = true;
+    addTearDown(() => ManualWaPrefs.enabled.value = false);
+    kitCardLauncher = (u) async => true;
+    addTearDown(() => kitCardLauncher = (u) async => true);
+    server.reply('GET', '/api/v2/subscribers/$_idx/activation-data', 200, activationData());
+    server.reply('POST', '/api/v2/subscribers/$_idx/activate', 200, {
+      'success': true, 'outcome': 'payment_required', 'payment_url': payUrl, 'order_number': 'ORDMAN2', 'amount': 40000, 'cost': 35000,
+    });
+    var status = 'link';
+    server.on('GET', '/api/v2/ftth/card-orders/ORDMAN2', (_) => SimReply(200, {
+          'success': true, 'data': {'order_number': 'ORDMAN2', 'status': status, 'amount': 35000, 'price': 40000, 'debt_state': 'written'},
+        }));
+    await open(t);
+    await t.tap(find.text('بطاقة'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('إنشاء رابط الدفع'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    status = 'applied';
+    await t.pump(const Duration(seconds: 5));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('رسالة التفعيل لم تجهز للإرسال اليدويّ'), findsOneWidget);
+    await t.pumpAndSettle();
+    expect(find.textContaining('ORDMAN2'), findsNothing, reason: 'الشيت أُغلق');
     await simDrain(t);
   });
 
