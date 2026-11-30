@@ -500,6 +500,10 @@ class WhatsAppApi {
   ///
   /// «كل الشركات» (٢١ نوفمبر): داخل نطاق شركة صفٍّ ⇒ قوالب تلك الشركة بمعرّف مديرها (whatsapp-templates موجَّه) — كان مشترك شركةٍ
   /// أخرى سيأخذ قوالب المفتوحة. خارجه كما كان.
+  ///
+  /// [refresh]: من الخادم الآن — والإرسال (اليدويّ وأزرار الكرت والتنبيهات) يطلبه دائماً (٣٠ نوفمبر — المالك عن الوكلاء: «عند القوالب
+  /// من جاي نحفظ… ما جاي يتغيّر»: قالبٌ عُدّل من الموقع أو جهازٍ آخر كان يُرسل بنصّه القديم حتى ١٠ دقائق من هذا الكاش). تعذّر الجلب
+  /// ومعنا نسخة ⇒ هي (أولى من لا شيء)، وإلّا null كما كان.
   static Future<List<WhatsTemplate>?> loadTemplates({
     bool refresh = false,
   }) async {
@@ -519,7 +523,7 @@ class WhatsAppApi {
       final body = r.data ?? const {};
       if (body['success'] != true) {
         _log('templates', 'success!=true body=$body');
-        return null;
+        return hit?.list;
       }
       final list = (body['templates'] as List?) ?? const [];
       final out = <WhatsTemplate>[];
@@ -546,10 +550,10 @@ class WhatsAppApi {
       return out;
     } on DioException catch (e) {
       _log('templates', e);
-      return null;
+      return hit?.list;
     } catch (e) {
       _log('templates', e);
-      return null;
+      return hit?.list;
     }
   }
 
@@ -1269,7 +1273,8 @@ class WhatsAppApi {
     final targetsF = WaTargets.of(sub, phone);
     // «كل الشركات» (٢١ نوفمبر — المالك: «ابدي حبي الي تنصحه يبقى ع شركه بقي»): قوالب **شركة المشترك** (بلا مفتاح ⇒ المفتوحة
     // صراحةً)، والإرسال أدناه موجَّهٌ لها بمرجع نافذته ([MergedOps.write]) — فتخرج الرسالة من واتسابها هي. الوضع العاديّ كما كان.
-    final templates = await CompanyRoute.pin(sub.companyKey, () => loadTemplates());
+    // القالب من الخادم الآن لا من كاش الـ١٠ دقائق: ما حفظه الوكيل (من أيّ جهازٍ أو من الموقع) هو ما يُرسل ([loadTemplates])
+    final templates = await CompanyRoute.pin(sub.companyKey, () => loadTemplates(refresh: true));
     if (templates == null) {
       return const WhatsSendResult(
         ok: false,

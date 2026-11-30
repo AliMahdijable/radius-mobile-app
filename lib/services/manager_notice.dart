@@ -76,7 +76,7 @@ class ManagerNoticeService {
     // ويُجلب القالب مرّةً كذلك — نداء شبكةٍ واحد لا اثنان.
     String? body;
     if (sendWhatsApp || sendTelegram) {
-      final templates = await WhatsAppApi.loadTemplates();
+      final templates = await WhatsAppApi.loadTemplates(refresh: true); // ما حفظه الوكيل الآن (٣٠ نوفمبر)
       WhatsTemplate? managerTemplate;
       if (templates != null) {
         for (final t in templates) {

@@ -322,6 +322,25 @@ void main() {
       return out;
     }
 
+    testWidgets('القالب عُدّل (من الموقع أو جهازٍ آخر) بين إرسالين ⇒ الثاني بنصّه الجديد لا كاش الـ١٠ دقائق؛ وتعذّر جلبه ⇒ آخر نسخة', (t) async {
+      contacts(null);
+      await card(t, _sub());
+      expect(server.bodies('POST', _send).last['message'], contains('عليك دين'));
+      server.reply('GET', '/api/whatsapp/templates/2', 200, {
+        'success': true,
+        'templates': [
+          {'template_type': 'debt_reminder', 'is_active': 1, 'message_content': 'نصٌّ جديد {firstname} — سدّد دينك', 'default_channel': 'auto'},
+        ],
+      });
+      await card(t, _sub());
+      expect(server.bodies('POST', _send).last['message'], contains('سدّد دينك'), reason: 'ما حُفظ الآن هو ما يُرسل');
+      server.reply('GET', '/api/whatsapp/templates/2', 500, {'success': false});
+      final r = await card(t, _sub());
+      expect(r?.ok, isTrue, reason: 'تعذّر الجلب ⇒ آخر نسخةٍ معنا لا «تعذّر جلب القوالب»');
+      expect(server.bodies('POST', _send).last['message'], contains('سدّد دينك'));
+      await simDrain(t);
+    });
+
     testWidgets('برقمين: «الرقم الثاني» ⇒ الخادم يرسل إليه', (t) async {
       contacts(_second);
       final r = await card(t, _sub(), pick: 1);

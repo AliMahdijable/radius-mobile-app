@@ -87,7 +87,8 @@ Future<void> showConnectionAlertFlow(
 
   // ── ٣. الرسالة ───────────────────────────────────────────────
   // قوالب شركة المشترك (بلا مفتاح ⇒ المفتوحة صراحةً) — لا قوالب المفتوحة لمشترك غيرها
-  final templates = await MergedOps.run(sub, () => WhatsAppApi.loadTemplates());
+  // القالب من الخادم الآن: ما حفظه الوكيل هو ما يُرسل (٣٠ نوفمبر — [WhatsAppApi.loadTemplates])
+  final templates = await MergedOps.run(sub, () => WhatsAppApi.loadTemplates(refresh: true));
   if (!context.mounted) return;
   WhatsTemplate? own(String type) {
     for (final t in templates ?? const <WhatsTemplate>[]) {
