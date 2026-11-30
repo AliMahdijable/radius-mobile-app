@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../core/util/format.dart';
 import 'api_client.dart';
 
 /// نتيجة دفعةٍ من الاستيراد (`POST /api/v2/debts/bulk-import` ⇒ `data`) — أو مجموع الدفعات.
@@ -46,6 +47,54 @@ class DebtImportResult {
     final s = j['stopped'];
     if (s != null && '$s'.isNotEmpty) stopped = '$s';
   }
+
+  /// أسباب ما لم يُطبَّق مجمّعةً (السبب كما قاله الخادم، وعدده) — الأكثر أوّلاً.
+  List<({String reason, int count})> get failedReasons {
+    final m = <String, int>{};
+    for (final f in failed) {
+      final r = f.error.trim();
+      m[r] = (m[r] ?? 0) + 1;
+    }
+    final out = [for (final e in m.entries) (reason: e.key, count: e.value)];
+    out.sort((a, b) => b.count.compareTo(a.count));
+    return out;
+  }
+}
+
+/// سببٌ من الخادم بصيغة المجموع (٣٠ نوفمبر — وكيلٌ رأى «تم تطبيق 0 دين» والسبب مطويّ، فأعاد الملفّ ثماني مرّات و«إضافة» فوق
+/// «استبدال»). «الصفّ نفسه بالمبلغ والوضع نفسه خلال ٣٠ دقيقة» حمايةٌ من تطبيق الملفّ مرّتين — تُقال كذلك.
+String debtImportReasonLabel(String reason) {
+  if (reason.contains('قبل أقلّ من ٣٠ دقيقة')) return 'طُبّقت من ملفٍّ قبل أقلّ من ٣٠ دقيقة — لا تُطبَّق ثانيةً كي لا يتكرّر الدين';
+  if (reason.contains('عمليّة أخرى على المشترك جارية')) return 'عمليّةٌ أخرى كانت جارية على المشترك — أعدها بعد قليل';
+  return reason.isEmpty ? 'بلا سببٍ من الخادم' : reason;
+}
+
+/// سطرٌ ظاهر بنتيجة الاستيراد: كم لم يُطبَّق ولماذا (أكثر ثلاثة أسباب) — '' حين طُبّق كلّ شيء.
+String debtImportReasonsText(DebtImportResult r) {
+  if (r.failed.isEmpty) return '';
+  final reasons = r.failedReasons;
+  final shown = reasons.take(3).toList();
+  final parts = [
+    for (final x in shown)
+      reasons.length == 1 ? debtImportReasonLabel(x.reason) : '${debtImportReasonLabel(x.reason)} (${formatIQD(x.count)})',
+  ];
+  final rest = reasons.skip(3).fold<int>(0, (a, x) => a + x.count);
+  if (rest > 0) parts.add('وأسبابٌ أخرى (${formatIQD(rest)})');
+  return 'لم يُطبَّق ${formatIQD(r.failed.length)}: ${parts.join(' · ')}';
+}
+
+/// رسالة ما بعد الاستيراد — «لم يُطبَّق أيّ صفّ» وسببه بدل «تم تطبيق 0 دين».
+({String text, bool error}) debtImportSummary(DebtImportResult r, {String? stopped}) {
+  final applied = formatIQD(r.applied);
+  if (stopped != null) return (text: 'توقّف الاستيراد — $applied طُبِّق', error: true);
+  if (r.applied == 0) {
+    final top = r.failedReasons.isEmpty ? null : r.failedReasons.first;
+    return (text: 'لم يُطبَّق أيّ صفّ — ${top == null ? 'راجع النتيجة' : debtImportReasonLabel(top.reason)}', error: true);
+  }
+  if (r.failed.isNotEmpty) {
+    return (text: 'تم تطبيق $applied دين — ولم يُطبَّق ${formatIQD(r.failed.length)}، السبب بالنتيجة', error: false);
+  }
+  return (text: 'تم تطبيق $applied دين', error: false);
 }
 
 /// نتيجة «أضفها لديون المحذوفين» (`POST /api/v2/deleted-debts/import`).

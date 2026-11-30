@@ -6,8 +6,6 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../api/big_subscribers_api.dart';
 import '../../api/debts_import_api.dart';
@@ -20,6 +18,7 @@ import '../../models/subscriber.dart';
 import '../../services/debts_import/debts_match.dart';
 import '../../services/debts_import/pdf_reader.dart';
 import '../../services/debts_import/xlsx_lite.dart';
+import '../../services/file_share.dart';
 import '../../services/provider_service.dart';
 import '../../services/subscriber_events.dart';
 import '../../theme/colors.dart';
@@ -146,11 +145,14 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
 
   void _say(String msg, {bool error = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: error ? AppColors.error : null,
-      behavior: SnackBarBehavior.floating,
-    ));
+    // الأحدث يحلّ محلّ ما قبله (٣٠ نوفمبر): نتيجة الاستيراد كانت تنتظر خلف رسالة قراءة الملفّ ثوانيَ
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(msg),
+        backgroundColor: error ? AppColors.error : null,
+        behavior: SnackBarBehavior.floating,
+      ));
   }
 
   // ═══════════════ التصدير ═══════════════
@@ -179,14 +181,16 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _share(String fileName, Uint8List bytes) async {
+  /// الملفّ إلى ورقة المشاركة عند [origin] (موضع الزرّ — [FileShare.originOf]): بلاه يفشل التصدير على الآيفون بـiOS 26+.
+  Future<void> _share(String fileName, Uint8List bytes, Rect origin) async {
     final sink = DebtsImportScreen.debugExport;
     if (sink != null) return sink(fileName, bytes);
-    final dir = await getTemporaryDirectory();
+    final dir = await FileShare.temp();
     final f = File('${dir.path}/$fileName');
     await f.writeAsBytes(bytes, flush: true);
-    await Share.shareXFiles(
+    await FileShare.share(
       [XFile(f.path, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', name: fileName)],
+      origin: origin,
       subject: fileName,
     );
   }
@@ -198,18 +202,20 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           if (s.hasDebt) s
       ];
 
-  Future<void> _exportDebtors() async {
+  Future<void> _exportDebtors(BuildContext from) async {
+    final origin = FileShare.originOf(from);
     final d = _debtors;
     if (d.isEmpty) return _say('لا توجد ديون للتصدير');
     try {
-      await _share(
-          'debts-$_today.xlsx', writeXlsx(sheetName: 'Debts', headers: _sheetHeaders, rows: [for (final s in d) _sheetRow(s, s.debt)]));
+      await _share('debts-$_today.xlsx',
+          writeXlsx(sheetName: 'Debts', headers: _sheetHeaders, rows: [for (final s in d) _sheetRow(s, s.debt)]), origin);
     } catch (_) {
       _say('فشل تصدير ملف الديون', error: true);
     }
   }
 
-  Future<void> _exportAll() async {
+  Future<void> _exportAll(BuildContext from) async {
+    final origin = FileShare.originOf(from);
     final all = _subs ?? const <_Sub>[];
     if (all.isEmpty) return _say('لا مشتركين للتصدير');
     try {
@@ -235,18 +241,21 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
               if (contacts != null) ...['واتساب ثانٍ', 'تلغرام'],
             ],
             rows: rows),
+        origin,
       );
     } catch (_) {
       _say('فشل تصدير المشتركين', error: true);
     }
   }
 
-  Future<void> _exportTemplate() async {
+  Future<void> _exportTemplate(BuildContext from) async {
+    final origin = FileShare.originOf(from);
     try {
       await _share(
           'debts-import-template.xlsx',
           writeXlsx(
-              sheetName: 'Debts', headers: _sheetHeaders, rows: [for (final s in (_subs ?? const <_Sub>[]).take(3)) _sheetRow(s, '')]));
+              sheetName: 'Debts', headers: _sheetHeaders, rows: [for (final s in (_subs ?? const <_Sub>[]).take(3)) _sheetRow(s, '')]),
+          origin);
     } catch (_) {
       _say('فشل تنزيل القالب', error: true);
     }
@@ -451,8 +460,8 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       _notSent = notSent < 0 ? 0 : notSent;
     });
     if (result.applied > 0) SubscriberEvents.notifyChange();
-    _say(stoppedMessage == null ? 'تم تطبيق ${formatIQD(result.applied)} دين' : 'توقّف الاستيراد — ${formatIQD(result.applied)} طُبِّق',
-        error: stoppedMessage != null);
+    final m = debtImportSummary(result, stopped: stoppedMessage);
+    _say(m.text, error: m.error);
   }
 
   int _notSent = 0;
@@ -584,20 +593,23 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
         ),
       );
 
-  Widget _actionButton({required Key key, required IconData icon, required String label, VoidCallback? onTap}) {
-    return OutlinedButton.icon(
-      key: key,
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.textHi,
-        side: BorderSide(color: AppColors.border),
-        minimumSize: const Size.fromHeight(42),
-        alignment: AlignmentDirectional.centerStart,
-        padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+  /// [onTap] يأخذ سياق الزرّ نفسه — منه موضع ورقة المشاركة ([FileShare.originOf]).
+  Widget _actionButton({required Key key, required IconData icon, required String label, void Function(BuildContext from)? onTap}) {
+    return Builder(
+      builder: (from) => OutlinedButton.icon(
+        key: key,
+        onPressed: onTap == null ? null : () => onTap(from),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.textHi,
+          side: BorderSide(color: AppColors.border),
+          minimumSize: const Size.fromHeight(42),
+          alignment: AlignmentDirectional.centerStart,
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+        ),
+        icon: Icon(icon, size: 16, color: onTap == null ? AppColors.textLow : AppColors.brand),
+        label: Text(label, style: AppType.bodyBold(color: onTap == null ? AppColors.textLow : AppColors.textHi)),
       ),
-      icon: Icon(icon, size: 16, color: onTap == null ? AppColors.textLow : AppColors.brand),
-      label: Text(label, style: AppType.bodyBold(color: onTap == null ? AppColors.textLow : AppColors.textHi)),
     );
   }
 
@@ -1091,6 +1103,14 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
               stat('لم يُطبَّق', r.failed.length, AppColors.error, 'failed'),
             ]),
           ),
+          if (r.failed.isNotEmpty) ...[
+            const SizedBox(height: Sp.md),
+            // السبب ظاهرٌ هنا لا مطويٌّ وحده تحت (٣٠ نوفمبر: «تم تطبيق 0 دين» والسبب مطويّ ⇒ وكيلٌ أعاد الملفّ مرّاتٍ و«إضافة»)
+            KeyedSubtree(
+              key: const ValueKey('dimp-res-reasons'),
+              child: _note(LucideIcons.circleAlert, debtImportReasonsText(r), r.applied == 0 ? AppTone.danger : AppTone.warning),
+            ),
+          ],
           if (r.stopped != null) ...[
             const SizedBox(height: Sp.md),
             _note(LucideIcons.octagonAlert, 'توقّف: ${r.stopped}', AppTone.danger),

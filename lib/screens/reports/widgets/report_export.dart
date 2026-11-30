@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:share_plus/share_plus.dart';
+import 'package:share_plus/share_plus.dart' show XFile;
 
 import '../../../core/util/format.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../core/widgets/print_feedback.dart';
+import '../../../services/file_share.dart';
 import '../../../services/pdf_kit.dart';
 import '../../../services/report_xlsx.dart';
 import '../../../services/print_output.dart';
@@ -197,6 +197,8 @@ class ReportExportActions {
       return sink(ReportExportRequest(
           how: 'csv', title: title, subtitle: subtitle, details: details, columns: columns, rows: rows, summary: summary));
     }
+    // موضع ورقة المشاركة قبل أيّ انتظار — بلاه يفشل التصدير على الآيفون بـiOS 26+ ([FileShare]).
+    final origin = FileShare.originOf(context);
     try {
       final bytes = ReportXlsx.build(
         title: title,
@@ -207,12 +209,13 @@ class ReportExportActions {
         money: [for (final c in columns) ReportPdf.moneyColumn(c)],
         summary: summary,
       );
-      final dir = await getTemporaryDirectory();
+      final dir = await FileShare.temp();
       final ts = DateTime.now().millisecondsSinceEpoch;
       final file = File('${dir.path}/${fileNameBase}_$ts.xlsx');
       await file.writeAsBytes(bytes);
-      await Share.shareXFiles(
+      await FileShare.share(
         [XFile(file.path, mimeType: ReportXlsx.mime)],
+        origin: origin,
         subject: title,
         text: subtitle ?? title,
       );
@@ -285,6 +288,7 @@ class ReportExportActions {
           how: 'share', title: title, subtitle: subtitle, details: details, columns: columns, rows: rows, columnWeights: columnWeights,
           summary: summary));
     }
+    final origin = FileShare.originOf(context);
     try {
       final doc = await ReportPdf.build(
         title: title,
@@ -295,11 +299,12 @@ class ReportExportActions {
         columnWeights: columnWeights,
         summary: summary,
       );
-      final dir = await getTemporaryDirectory();
+      final dir = await FileShare.temp();
       final file = File('${dir.path}/${fileNameBase}_${DateTime.now().millisecondsSinceEpoch}.pdf');
       await file.writeAsBytes(await doc.save());
-      await Share.shareXFiles(
+      await FileShare.share(
         [XFile(file.path, mimeType: 'application/pdf')],
+        origin: origin,
         subject: title,
         text: subtitle ?? title,
       );
@@ -331,7 +336,24 @@ class ReportPdf {
   static final _int = RegExp(r'^-?\d+$');
 
   /// كلماتٌ في رأس العمود تجعله عمود مال (فواصل الآلاف).
-  static const _moneyWords = ['مبلغ', 'كلفة', 'سعر', 'رصيد', 'دين', 'ديون', 'مدفوع', 'ربح', 'مجموع', 'إجمالي', 'صافي', 'مصروف', 'محصّل', 'المحصل', 'تحصيل', 'دائن'];
+  static const _moneyWords = [
+    'مبلغ',
+    'كلفة',
+    'سعر',
+    'رصيد',
+    'دين',
+    'ديون',
+    'مدفوع',
+    'ربح',
+    'مجموع',
+    'إجمالي',
+    'صافي',
+    'مصروف',
+    'محصّل',
+    'المحصل',
+    'تحصيل',
+    'دائن'
+  ];
 
   /// الأعمدة من هذا العدد فصاعداً ⇒ A4 أفقيّ.
   static const wideFrom = 6;
