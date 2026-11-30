@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../models/dashboard.dart';
 import '../../../screens/subscribers/widgets/filter_chips_bar.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -43,14 +44,16 @@ class SubscribersCard extends StatelessWidget {
     final activeRatio = rawActive * scale;
     final expiredRatio = rawExpired * scale;
 
+    // «ملوّن» (V4): كرت الحالات بلون عائلة المشتركين (أزرق). غيره كما كان.
+    final tone = Look.colorful ? Look.tone(Fam.subscribers) : null;
     return Container(
       padding: const EdgeInsets.all(Sp.xl),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: tone?.soft ?? AppColors.surface,
         borderRadius: BorderRadius.circular(R.card),
         // حدّ محايد لا مشتقّ من البراند: `brandSoftBg` كحدٍّ يذوب في
         // السطح ليلاً ويصبغ الكارت أخضر بلا داعٍ نهاراً.
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: tone?.border ?? AppColors.border),
       ),
       child: Column(
         children: [

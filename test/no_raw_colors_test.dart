@@ -18,6 +18,8 @@ void main() {
       'lib/theme/colors.dart':
           'تعريف اللوحة نفسها — هنا مكان الأرقام الخام الوحيد',
       'lib/theme/spacing.dart': 'قِيَم الظلال معرّفة مع سلّم المسافات',
+      'lib/theme/look.dart':
+          'ألوان عائلات «ملوّن» (تصميم V4) — لوحةٌ ثانية بجانب colors.dart، عتباتها في test/look_test.dart',
       'lib/screens/network_devices/widgets/brand_badge.dart':
           'تدرّجات شعارات المصنّعين (Mikrotik · Ubiquiti · Mimosa · Cisco) '
               '— هويّة طرف ثالث لا حالة في واجهتنا',

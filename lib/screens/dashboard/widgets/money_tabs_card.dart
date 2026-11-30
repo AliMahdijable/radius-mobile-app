@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'hero_revenue_card.dart';
@@ -49,11 +50,13 @@ class _MoneyTabsCardState extends State<MoneyTabsCard> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    // «ملوّن» (V4): الإيرادات بلون العائلة اليوميّة (سماويّ). غيره كما كان.
+    final tone = Look.colorful ? Look.tone(Fam.daily) : null;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: tone?.soft ?? AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: tone?.border ?? AppColors.border),
       ),
       padding: const EdgeInsets.all(Sp.md),
       child: Column(

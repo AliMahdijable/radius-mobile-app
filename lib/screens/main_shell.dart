@@ -16,6 +16,7 @@ import '../core/widgets/design_sheet.dart';
 import '../core/widgets/permission_locked.dart';
 import '../services/provider_limits.dart';
 import '../theme/colors.dart';
+import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'dashboard/dashboard_screen.dart';
@@ -625,12 +626,14 @@ class _PillBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _TabSlot(
+                fam: Fam.money,
                 icon: Icons.home_rounded,
                 label: 'nav.home'.tr(),
                 selected: current == 0,
                 onTap: () => _select(0),
               ),
               _TabSlot(
+                fam: Fam.subscribers,
                 icon: Icons.people_alt_rounded,
                 label: 'nav.subscribers'.tr(),
                 selected: current == 1,
@@ -640,6 +643,7 @@ class _PillBar extends StatelessWidget {
               _TabSlot(
                 // مطلب 2026-08-12: أجهزة الشبكة بدل التقارير. موظّفٌ بلا صلاحيّة:
                 // الخانة نفسها تفتح شاشةً مقفلة — لا تختفي فيبقى التوزيع متناظراً.
+                fam: Fam.devices,
                 icon: Icons.router_rounded,
                 label: 'nav.devices'.tr(),
                 selected: current == 2,
@@ -649,6 +653,7 @@ class _PillBar extends StatelessWidget {
                 // مطلب 2026-06-10: 'قوائم أخرى' بدل 'الضبط' لأن
                 // الـtab صار يعرض المديولات الإضافية لا الإعدادات.
                 // الإعدادات الفعلية انتقلت لزر الـgear بالشريط العلوي.
+                fam: Fam.reports,
                 icon: Icons.apps_rounded,
                 label: 'nav.more'.tr(),
                 selected: current == 3,
@@ -673,8 +678,11 @@ class _TabSlot extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.fam,
   });
 
+  /// «ملوّن» (V4): أيقونة كلّ تبويبٍ بلون عائلته دائماً، والنشط بكبسولةٍ ناعمة خلفها وتسميةٍ بلونه. غيره كما كان.
+  final Fam? fam;
   final IconData icon;
   final String label;
   final bool selected;
@@ -683,7 +691,9 @@ class _TabSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final fg = selected ? AppColors.brand : AppColors.textLow;
+    final tone = fam != null && Look.colorful ? Look.tone(fam!) : null;
+    final fg = tone != null ? (selected ? tone.on : AppColors.textLow) : (selected ? AppColors.brand : AppColors.textLow);
+    final iconColor = tone?.fill ?? fg;
     return SizedBox(
       width: 58,
       child: Material(
@@ -696,7 +706,21 @@ class _TabSlot extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: fg, size: 24),
+                if (tone == null)
+                  Icon(icon, color: fg, size: 24)
+                else
+                  // الكبسولة بالحجم نفسه نشطةً أو لا (الشفّاف يحجز مكانها) — فلا يقفز الشريط عند التبديل.
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 24,
+                    width: 44,
+                    decoration: BoxDecoration(
+                      color: selected ? tone.soft : Colors.transparent,
+                      borderRadius: BorderRadius.circular(R.pill),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, color: iconColor, size: 22),
+                  ),
                 const SizedBox(height: 3),
                 // المخطّط لا يضع نقطة تحت التبويب النشط — اللون
                 // والوزن وحدهما يميّزانه، والنقطة كانت تضيف 7dp
