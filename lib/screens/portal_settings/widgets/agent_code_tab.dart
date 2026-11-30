@@ -1058,6 +1058,11 @@ class _SectionSwitchRow extends StatelessWidget {
       hint: 'portal.section_wifi_on',
       icon: LucideIcons.router,
     ),
+    PortalSection.password: (
+      title: 'portal.section_password',
+      hint: 'portal.section_password_on',
+      icon: LucideIcons.keyRound,
+    ),
   };
 
   static Iterable<PortalSection> get shown => _copy.keys;

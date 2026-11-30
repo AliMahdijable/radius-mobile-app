@@ -399,6 +399,8 @@
     "section_conn_duration_on": "يرون متى اتّصلوا ومدّة جلستهم",
     "section_wifi": "كلمة الواي فاي",
     "section_wifi_on": "يرون كلمة واي فاي راوترهم ويغيّرونها من «فحص شبكتي»",
+    "section_password": "كلمة المرور",
+    "section_password_on": "يرون كلمة مرور اشتراكهم وينسخونها من كرت «جهازي»",
     "section_off_hint": "مخفي عن مشتركيك",
     "section_shown": "يظهر",
     "section_hidden": "مخفي",

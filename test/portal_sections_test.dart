@@ -897,4 +897,53 @@ void main() {
       expect(find.byType(Switch), findsNWidgets(5));
     });
   });
+
+  group('كلمة المرور (٣٠ نوفمبر — ظاهرةٌ افتراضاً، كرت «جهازي» بتطبيق المشترك)', () {
+    const pw = 'كلمة المرور';
+    const all = {
+      'connection': true, 'usage': true, 'device': false, 'finance': true, 'wifi': false,
+      'conn_ip': true, 'conn_duration': true, 'password': true,
+    };
+
+    test('العقد: غائبٌ = لا يعرفه الخادم (null، ظاهرةٌ عند المشترك) · false يطفئها · toJson بما يعرفه', () {
+      final d = PortalSections.fromJson(const {'connection': true});
+      expect(d.password, isNull);
+      expect(d.knows(PortalSection.password), isFalse);
+      expect(d.of(PortalSection.password), isTrue, reason: 'الافتراض: ظاهرة');
+      expect(d.toJson().containsKey('password'), isFalse);
+      final w = PortalSections.fromJson(const {'password': false});
+      expect(w.password, isFalse);
+      expect(w.toJson()['password'], isFalse);
+      expect(PortalSections.fromJson(const {'password': 'x'}).password, isTrue, reason: 'حاضرٌ غير مفهوم ⇒ افتراضها (ظاهرة)');
+      expect(w.withValue(PortalSection.password, true).password, isTrue);
+      expect(d.withValue(PortalSection.usage, false).password, isNull, reason: 'نقرةٌ على غيرها لا تجعلها معروفة');
+      expect(PortalSection.password.isConnectionDetail, isFalse);
+    });
+
+    testWidgets('🚨 المالك: «كلمة المرور» ظاهرةٌ آخر القائمة، والنقرة تطفئها بمفتاحها وحده', (t) async {
+      settings(sections: all);
+      final stored = mergingServer(Map<String, bool>.from(all));
+      await open(t);
+      expect(find.byType(Switch), findsNWidgets(8), reason: 'البوّابة + الأقسام الأربعة + التفصيلان + كلمة المرور');
+      expect(valueOf(t, pw), isTrue);
+      await t.ensureVisible(switchOf(pw));
+      await t.pumpAndSettle();
+      await t.tap(switchOf(pw));
+      await t.pumpAndSettle();
+      expect(sentSections(), [
+        {'password': false},
+      ]);
+      expect(stored['password'], isFalse);
+      expect(valueOf(t, pw), isFalse);
+    });
+
+    testWidgets('خادمٌ قبل الهجرة 148: لا مفتاح لها — والبقيّة كما كانت', (t) async {
+      settings(sections: const {
+        'connection': true, 'usage': true, 'device': false, 'finance': true, 'wifi': false, 'conn_ip': true, 'conn_duration': true,
+      });
+      await open(t);
+      expect(find.text(pw), findsNothing);
+      expect(find.byType(Switch), findsNWidgets(7));
+    });
+  });
 }

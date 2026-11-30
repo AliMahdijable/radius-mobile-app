@@ -194,7 +194,12 @@ enum PortalSection {
   connIp('conn_ip'),
 
   /// «إظهار مدّة الاتصال» (متصل منذ… ومدّة الجلسة) داخل «حالة الاتصال» — كالآيبي.
-  connDuration('conn_duration');
+  connDuration('conn_duration'),
+
+  /// «كلمة المرور» بكرت «جهازي» بتطبيق المشترك (٣٠ نوفمبر — المالك: «اظهار باسورد المشترك… اريده يكون ظاهرات» ثمّ «خليها
+  /// شغالة افتراضياً»): يرى كلمة مرور اشتراكه وينسخها — **ظاهرةٌ افتراضاً**، والمطفأة لا يقرؤها الخادم للمشترك أصلاً (403). مفتاحها
+  /// يُرسم حين يرسلها الخادم وحده (الهجرة 148).
+  password('password');
 
   const PortalSection(this.key);
 
@@ -218,6 +223,7 @@ class PortalSections {
     this.wifi,
     this.connIp,
     this.connDuration,
+    this.password,
   });
 
   final bool connection;
@@ -236,12 +242,16 @@ class PortalSections {
   final bool? connIp;
   final bool? connDuration;
 
+  /// «كلمة المرور» — `null` = خادمٌ لا يرسلها (قبل الهجرة 148): لا مفتاح لها، وهي عند المشترك ظاهرة.
+  final bool? password;
+
   /// يعرف الخادم هذا القسم؟ (لا يُرسم مفتاحٌ لا يُحفظ.)
   bool knows(PortalSection s) => switch (s) {
         PortalSection.finance => finance != null,
         PortalSection.wifi => wifi != null,
         PortalSection.connIp => connIp != null,
         PortalSection.connDuration => connDuration != null,
+        PortalSection.password => password != null,
         _ => true,
       };
 
@@ -253,6 +263,7 @@ class PortalSections {
         PortalSection.wifi => wifi ?? false,
         PortalSection.connIp => connIp ?? true,
         PortalSection.connDuration => connDuration ?? true,
+        PortalSection.password => password ?? true,
       };
 
   PortalSections withValue(PortalSection s, bool value) => PortalSections(
@@ -263,6 +274,7 @@ class PortalSections {
         wifi: s == PortalSection.wifi ? value : wifi,
         connIp: s == PortalSection.connIp ? value : connIp,
         connDuration: s == PortalSection.connDuration ? value : connDuration,
+        password: s == PortalSection.password ? value : password,
       );
 
   /// مفتاحٌ غائبٌ أو غير مفهوم يأخذ قيمته من [fallback]: الافتراض عند
@@ -288,6 +300,9 @@ class PortalSections {
         connDuration: j.containsKey(PortalSection.connDuration.key)
             ? _flag(j[PortalSection.connDuration.key], fallback.connDuration ?? true)
             : fallback.connDuration,
+        password: j.containsKey(PortalSection.password.key)
+            ? _flag(j[PortalSection.password.key], fallback.password ?? true)
+            : fallback.password,
       );
 
   Map<String, bool> toJson() => {
@@ -304,10 +319,11 @@ class PortalSections {
       other.finance == finance &&
       other.wifi == wifi &&
       other.connIp == connIp &&
-      other.connDuration == connDuration;
+      other.connDuration == connDuration &&
+      other.password == password;
 
   @override
-  int get hashCode => Object.hash(connection, usage, device, finance, wifi, connIp, connDuration);
+  int get hashCode => Object.hash(connection, usage, device, finance, wifi, connIp, connDuration, password);
 
   @override
   String toString() => 'PortalSections(${toJson()})';
