@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/theme/app_look.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
+import 'package:rad_mysvcs/theme/look.dart';
 
 /// اختبار تباين اللوحة — يقيس WCAG في **الوضعين** آليّاً.
 ///
@@ -520,4 +521,21 @@ void main() {
     }
   });
   }
+
+  // ١ ديسمبر (V4): البطاقة الخضراء بـ«زجاجي»/«مودرن» تدرّجٌ من [Look.heroTop] إلى [Look.heroDeep] حول #103D2E — طبقات onBrand*
+  // معايرة على #103D2E، فتُقاس على طرفي التدرّج: الأفتح (الأخطر) والأعمق.
+  test('البطاقة الخضراء المتدرّجة: نصوصها مقروءة على طرفي التدرّج', () {
+    for (final ground in [Look.heroTop, Look.heroDeep]) {
+      for (final (name, fg, min) in [
+        ('onBrand', AppColors.onBrand, 7.0),
+        ('onBrandStrong', AppColors.onBrandStrong, 4.5),
+        ('onBrandSecondary', AppColors.onBrandSecondary, 4.5),
+        ('onBrandMint', AppColors.onBrandMint, 4.5),
+        ('onBrandDanger', AppColors.onBrandDanger, 4.5),
+      ]) {
+        final ratio = contrast(solid(fg, ground), ground);
+        expect(ratio, greaterThanOrEqualTo(min), reason: '$name على ${ground.toARGB32().toRadixString(16)}: ${ratio.toStringAsFixed(2)}');
+      }
+    }
+  });
 }

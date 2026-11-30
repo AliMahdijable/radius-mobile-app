@@ -530,7 +530,7 @@ class _MyServicesAppState extends State<MyServicesApp>
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(R.xl),
+          borderRadius: BorderRadius.circular(Look.radius(R.xl)),
         ),
         insetPadding:
             const EdgeInsets.symmetric(horizontal: Sp.xxl, vertical: Sp.xxl),
@@ -546,7 +546,7 @@ class _MyServicesAppState extends State<MyServicesApp>
           padding: const EdgeInsets.symmetric(horizontal: Sp.xl),
           textStyle: AppType.button(),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
           ),
         ),
       ),
@@ -557,7 +557,7 @@ class _MyServicesAppState extends State<MyServicesApp>
           foregroundColor: AppColors.textBody,
           textStyle: AppType.button(),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(R.md),
+            borderRadius: BorderRadius.circular(Look.radius(R.md)),
           ),
         ),
       ),
@@ -571,7 +571,7 @@ class _MyServicesAppState extends State<MyServicesApp>
         contentTextStyle: AppType.body(color: AppColors.onBrand),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(R.md),
+          borderRadius: BorderRadius.circular(Look.radius(R.md)),
         ),
       ),
       // منتقي التاريخ والفترة بألوان التطبيق (كان فيروزيّاً بثيم Material الافتراضيّ).

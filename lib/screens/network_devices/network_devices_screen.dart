@@ -1745,8 +1745,10 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     // ما يُنظر إليه دائماً — VPN (حين يظهر) · التنبيهات بعددها · المزيد · الإضافة؛ و«فحص شامل» و«تحديث» و«نوع العرض» داخل «المزيد»
     // أعلاه. السحب للتحديث باقٍ، و«المزيد» طريق إعادة المحاولة بعد فشل التحميل. الحاسبة كما كانت (أزرارها ظاهرة).
     final slim = !DesktopScope.of(context);
-    return ColoredBox(
-      color: AppColors.bgSolid,
+    // «زجاجي» (V4): مثبّتٌ فوق القائمة ⇒ زجاجٌ مضبَّب شفّاف (LookBar + appBar) بدل اللون المصمت؛ غيره كما كان حرفاً.
+    return LookBar(
+        child: ColoredBox(
+      color: Look.glass ? AppColors.appBar : AppColors.bgSolid,
       child: Padding(
         padding:
             const EdgeInsetsDirectional.fromSTEB(Sp.md, Sp.md, Sp.lg, Sp.xs),
@@ -1908,7 +1910,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
           ],
         ),
       ),
-    );
+    ));
   }
 
   /// اسم الشركة المفتوحة في «كل الشركات».

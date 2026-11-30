@@ -1574,10 +1574,22 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
     // وبالشفافيّة الخطّيّة كان يبقى رأس حروف التحيّة (نقطة «خ») وحافّة الحبّة
     // شبحين فوق الاسم وتحت سطر الشركة.
     final fade = (1 - 2 * t).clamp(0.0, 1.0);
-    // «زجاجي» (V4): الرأس المثبّت زجاجٌ مضبَّب فوق ما يتمرّر تحته (LookBar)؛ غيره معتمٌ كما كان.
-    return LookBar(
-        child: Container(
-      color: Look.glass ? AppColors.bgSolid.withValues(alpha: 0.62) : AppColors.bgSolid,
+    // «زجاجي» (V4): لا شريط والصفحة ساكنة (الشفق يظهر من تحت الرأس كاملاً)، ويصير زجاجاً مضبَّباً بخطٍّ رفيع حين يمرّ المحتوى
+    // تحته — «حافّة التمرير» كرؤوس iOS. غيره معتمٌ كما كان حرفاً.
+    if (Look.glass) {
+      return Stack(
+        children: [
+          Positioned.fill(child: LookScrollEdge(visible: overlapsContent)),
+          _content(context, t, fade, null),
+        ],
+      );
+    }
+    return LookBar(child: _content(context, t, fade, AppColors.bgSolid));
+  }
+
+  Widget _content(BuildContext context, double t, double fade, Color? color) {
+    return Container(
+      color: color,
       padding: EdgeInsets.fromLTRB(Sp.lg, topInset + Sp.sm, Sp.lg, 2),
       // «تبديل الشركة» يتبع شركات الحساب (تصل بعد الفتح) وظهور المساعد (مربّعٌ
       // يأخذ من عرض الاسم): يُعاد بناء الصفّ وحده حين تتغيّر إحداهما.
@@ -1590,7 +1602,7 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
         ]),
         builder: (context, _) => _row(context, t, fade),
       ),
-    ));
+    );
   }
 
   Widget _row(BuildContext context, double t, double fade) {

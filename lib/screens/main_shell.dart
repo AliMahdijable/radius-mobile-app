@@ -49,6 +49,7 @@ import '../core/widgets/sheet_scaffold.dart';
 import '../widgets/merged_company_pick.dart';
 import 'expenses/expenses_screen.dart';
 import '../widgets/update_glow.dart';
+import '../core/widgets/fit_line.dart';
 
 /// Round 10 redesign — floating pill bar with a brand-green indicator
 /// that slides between tabs. The bar is a single cohesive surface
@@ -838,7 +839,11 @@ class _TabSlot extends StatelessWidget {
                   style: AppType.micro(color: fg).copyWith(
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
-                  child: Text(label, maxLines: 1, overflow: TextOverflow.fade),
+                  // يصغر ولا يتلاشى (V4): الخطوط الأعرض (Noto Kufi، Alexandria) بشاشة ٣٢٠ وخطٍّ ×١٫٢ — «قوائم أخ…».
+                  child: FitLine(
+                    alignment: Alignment.center,
+                    child: Text(label, maxLines: 1, overflow: TextOverflow.fade),
+                  ),
                 ),
               ],
             ),

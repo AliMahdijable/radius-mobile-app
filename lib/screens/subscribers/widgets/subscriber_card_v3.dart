@@ -24,6 +24,7 @@ import 'usage_on_demand.dart';
 import '../../../services/vpn_now.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../widgets/vpn_now_bar.dart' show VpnTag;
+import '../../../core/widgets/fit_line.dart';
 
 /// فعل شريط «آخر حركة ماليّة» الأخضر — ما قبل «قبل 5 د».
 ///
@@ -214,10 +215,12 @@ class SubscriberCardV3 extends StatelessWidget {
               Row(
                 children: [
                   Flexible(
+                    // سطران (١ ديسمبر): الاسم الطويل بشاشة ٣٢٠ بخطٍّ مكبَّر كان يُبتر («علي حسن الموس…») — يلتفّ بين كلماته؛ وما يتّسع
+                    // سطراً يُرسم كما كان حرفاً.
                     child: Text(
                       Sees.nameOf(normalizeDigits(sub.fullName), sub.username),
                       style: AppType.listName(),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -237,40 +240,58 @@ class SubscriberCardV3 extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 3),
-              Row(
-                children: [
-                  Text(
-                    st.label,
-                    style: AppType.body(color: st.color).copyWith(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  // «ما يراه الموظّف»: اليوزر مخفيّ عنه ⇒ الحالة وحدها
-                  if (Sees.usernames) ...[
-                    const SizedBox(width: 7),
-                    Container(
-                      width: 3,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: AppColors.borderStrong,
-                        shape: BoxShape.circle,
+              // «ما يراه الموظّف»: اليوزر مخفيّ عنه ⇒ الحالة وحدها
+              if (!Sees.usernames)
+                Row(children: [Text(st.label, style: _statusStyle(st))])
+              else
+                // ١ ديسمبر — المالك: «صلّحهن بالأنماط الثلاثة»: كان اليوزر يُبتر بجانب الحالة («munt…» بشاشة ٣٢٠ بخطٍّ مكبَّر).
+                // يتّسع ⇒ الصفّ كما كان حرفاً؛ وإلّا اليوزر سطرٌ تحت الحالة، ويصغر إن لزم — هو اسم الدخول، يُنسخ ويُبحث به.
+                LayoutBuilder(builder: (context, c) {
+                  final user = Text(
+                    sub.username,
+                    textDirection: TextDirection.ltr,
+                    style: _userStyle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  );
+                  if (!c.hasBoundedWidth || _userFitsBeside(context, st, c.maxWidth)) {
+                    return Row(
+                      children: [
+                        Text(st.label, style: _statusStyle(st)),
+                        const SizedBox(width: 7),
+                        Container(
+                          width: 3,
+                          height: 3,
+                          decoration: BoxDecoration(
+                            color: AppColors.borderStrong,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 7),
+                        Flexible(child: user),
+                      ],
+                    );
+                  }
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(st.label, style: _statusStyle(st)),
+                      const SizedBox(height: 2),
+                      // يصغر حتى ٠٫٦ ولا أصغر (FitLine): يوزرٌ طويلٌ جدّاً («abdulrahman.abdulkareem…@…») يُختصر بـ«…» على سطره
+                      // الكامل بدل نصٍّ لا يُقرأ.
+                      FitLine(
+                        child: Text(
+                          sub.username,
+                          textDirection: TextDirection.ltr,
+                          style: _userStyle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 7),
-                    Flexible(
-                      child: Text(
-                        sub.username,
-                        textDirection: TextDirection.ltr,
-                        style: AppType.body(color: AppColors.textLabel)
-                            .copyWith(fontSize: 12.5),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+                    ],
+                  );
+                }),
               // «كل الشركات»: شركة الصفّ (منها يُنفَّذ كلّ ما يخصّه)
               if (sub.companyKey != null) ...[
                 const SizedBox(height: 4),
@@ -777,6 +798,29 @@ class SubscriberCardV3 extends StatelessWidget {
   /// الآن». مشترك سليم غير متصل حالة طبيعيّة تماماً، ومشترك منتهٍ لكنّه
   /// متصل حالة شاذّة — ولذلك لها لونها الخاصّ.
   SubscriberStatusVisual _status() => statusOf(sub);
+
+  TextStyle _statusStyle(SubscriberStatusVisual st) =>
+      AppType.body(color: st.color).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600);
+
+  TextStyle get _userStyle => AppType.body(color: AppColors.textLabel).copyWith(fontSize: 12.5);
+
+  /// الحالة + «•» + اليوزر بعرضيهما الكاملين (خطّ التطبيق المختار وتكبير خطّ الهاتف) — هل تتّسع في [width] سطراً واحداً؟
+  bool _userFitsBeside(BuildContext context, SubscriberStatusVisual st, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    // كما يرسمه Text: النمط فوق نمط النصّ المحيط (تباعد حروف الثيم) — بدونه نقص القياس ~٢٫٥ بكسل فبُتر ما «اتّسع».
+    final base = DefaultTextStyle.of(context).style;
+    double w(String t, TextStyle style, TextDirection dir) {
+      final tp = TextPainter(text: TextSpan(text: t, style: base.merge(style)), textDirection: dir, textScaler: scaler, maxLines: 1)
+        ..layout();
+      final out = tp.width;
+      tp.dispose();
+      return out;
+    }
+
+    // وهامش بكسل: على الحافّة ينزل سطراً أسلم.
+    return w(st.label, _statusStyle(st), Directionality.of(context)) + 7 + 3 + 7 + w(sub.username, _userStyle, TextDirection.ltr) <=
+        width - 1;
+  }
 
   /// كلمة «المعطّل»: «موقوف» لمشترك المشروع الوطنيّ (معلّقٌ في بوّابته — ١ نوفمبر)، وإلّا «معطّل». صفّ «كل الشركات» من شركةٍ
   /// أخرى بكلمته العامّة.

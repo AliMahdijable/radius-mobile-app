@@ -286,8 +286,10 @@ class _RingStatRow extends StatelessWidget {
   static bool fitsBeside(BuildContext context, double width, SubscribersStats? s) {
     final scaler = MediaQuery.textScalerOf(context);
     final dir = Directionality.of(context);
+    final base = DefaultTextStyle.of(context).style; // كما يرسمه Text: فوق نمط النصّ المحيط (تباعد حروف الثيم)
     double w(String t, TextStyle st) {
-      final tp = TextPainter(text: TextSpan(text: t, style: st), textDirection: dir, textScaler: scaler, maxLines: 1)..layout();
+      final tp = TextPainter(text: TextSpan(text: t, style: base.merge(st)), textDirection: dir, textScaler: scaler, maxLines: 1)
+        ..layout();
       final out = tp.width;
       tp.dispose();
       return out;

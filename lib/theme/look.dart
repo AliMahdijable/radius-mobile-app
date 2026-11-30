@@ -129,6 +129,42 @@ class Look {
     );
   }
 
+  // ── البطاقة الخضراء (brandSurface): الهويّة الأبرز — بطاقة المشترك، ملخّص الأوراق، رمز الوكيل ─────────────────────
+
+  /// أعلى تدرّج البطاقة الخضراء: أفتح من #103D2E بدرجة — لمعةٌ من فوق، والنصّ الثانويّ الأبيض (٦٠٪) عليه ≥ ٤٫٥:١ (palette_contrast_test).
+  static const Color heroTop = Color(0xFF15493A);
+
+  /// أسفله: أعمق بدرجة — يعطي البطاقة ثقلاً من تحت.
+  static const Color heroDeep = Color(0xFF0C3326);
+
+  /// البطاقة الخضراء الكبيرة: «زجاجي» تدرّجٌ بلون العلامة نفسه (لمعةٌ من فوق ← عمقٌ من تحت) بحافّةٍ مضيئة من فوق وظلٍّ أخضر ناعم؛
+  /// «مودرن» تدرّجٌ هادئ وظلٌّ أخضر واسع؛ «أساسي» [d] حرفاً. والزاوية الموحّدة بسلّم النمط ([radius]).
+  static BoxDecoration brandFill(BoxDecoration d) {
+    if (!styled) return d;
+    final br = d.borderRadius;
+    final uniform = br is BorderRadius && br.topLeft == br.topRight && br.topLeft == br.bottomLeft && br.topLeft == br.bottomRight && br.topLeft.x == br.topLeft.y;
+    final corners = uniform ? BorderRadius.circular(radius(br.topLeft.x)) : d.borderRadius;
+    final dark = AppColors.isDark;
+    if (glass) {
+      return BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [heroTop, AppColors.brandSurface, heroDeep],
+          stops: [0, 0.55, 1],
+        ),
+        border: const GlassRim(hi: Color(0x40FFFFFF), lo: Color(0x0AFFFFFF)),
+        borderRadius: corners,
+        boxShadow: dark ? null : const [BoxShadow(color: Color(0x30103D2E), blurRadius: 24, offset: Offset(0, 10))],
+      );
+    }
+    return BoxDecoration(
+      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [heroTop, AppColors.brandSurface]),
+      borderRadius: corners,
+      boxShadow: dark ? null : const [BoxShadow(color: Color(0x2B103D2E), blurRadius: 30, offset: Offset(0, 12))],
+    );
+  }
+
   /// لون Material الذي يحمل كرتاً تُرسم أرضيّته بـ[decor] داخله: في «زجاجي» شفّاف (الأرضيّة المتدرّجة في الداخل)، وغيره كما كان.
   static Color materialFill(Color c) => glass ? const Color(0x00FFFFFF) : c;
 
@@ -249,6 +285,35 @@ class LookBar extends StatelessWidget {
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
         child: child,
+      ),
+    );
+  }
+}
+
+/// خلفيّة رأسٍ مثبّت في «زجاجي» بأسلوب «حافّة التمرير» (iOS): لا شيء والصفحة ساكنة — الشفق يظهر من تحت الرأس كاملاً بلا حافّة —
+/// وزجاجٌ مضبَّب (طمس + appBar الشفّاف + خطٌّ رفيع تحته) حين يمرّ المحتوى تحته. التبدّل بشفافيّةٍ قصيرة، وبلا حركة مع «تقليل الحركة»؛
+/// وساكناً لا يُرسم الطمس أصلاً (شفافيّة صفر).
+class LookScrollEdge extends StatelessWidget {
+  const LookScrollEdge({super.key, required this.visible});
+
+  /// المحتوى تحت الرأس الآن؟
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return IgnorePointer(
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: still ? Duration.zero : const Duration(milliseconds: 180),
+        child: LookBar(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.appBar,
+              border: Border(bottom: BorderSide(color: AppColors.divider, width: 0.5)),
+            ),
+          ),
+        ),
       ),
     );
   }

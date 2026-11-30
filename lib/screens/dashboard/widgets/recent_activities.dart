@@ -9,6 +9,7 @@ import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../core/widgets/width_switch.dart';
 
 /// Recent activity feed for home. Backend rows from
 /// /api/activities/daily-activations are raw maps; the row widget reads
@@ -405,10 +406,111 @@ class _Row extends StatelessWidget {
     return buf.toString();
   }
 
+  static TextStyle _subStyle(Color c) => AppType.muted(color: c).copyWith(fontSize: 11, fontWeight: FontWeight.w700);
+  static TextStyle get _detailStyle => AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11, fontWeight: FontWeight.w600);
+  static TextStyle get _timeStyle => AppType.muted(color: AppColors.textLow).copyWith(fontSize: 11, fontWeight: FontWeight.w500);
+  static String _amountText(int amount) => '${amount < 0 ? '-' : '+'}${formatIQD(amount)} د.ع';
+  static TextStyle _amountStyle(int amount) =>
+      AppType.label(color: amount < 0 ? AppColors.error : AppColors.brand).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700);
+
+  static Widget _dot() => Container(
+        width: 3,
+        height: 3,
+        decoration: BoxDecoration(color: AppColors.textLow, shape: BoxShape.circle),
+      );
+
+  /// هل يتّسع السطر الثاني كاملاً في [width]؟ بالقياس كما يرسمه Text ([fit]: نمط النصّ المحيط، سلّم خطّ الهاتف، الاتّجاه)، و«٦ • ٦»
+  /// بين كلّ مقطعين، وهامش بكسل.
+  static bool _detailFits(
+      ({TextStyle base, TextScaler scaler, TextDirection dir}) fit, String? sub, Color subColor, String? detail, String time, int amount,
+      double width) {
+    final (base, scaler, dir) = (fit.base, fit.scaler, fit.dir);
+    final parts = <(String, TextStyle)>[
+      if (sub != null) (sub, _subStyle(subColor)),
+      if (detail != null) (detail, _detailStyle),
+      (time, _timeStyle),
+      if (amount != 0) (_amountText(amount), _amountStyle(amount)),
+    ];
+    var need = 15.0 * (parts.length - 1);
+    for (final (t, st) in parts) {
+      final tp = TextPainter(text: TextSpan(text: t, style: base.merge(st)), textDirection: dir, textScaler: scaler, maxLines: 1)
+        ..layout();
+      need += tp.width;
+      tp.dispose();
+    }
+    return need <= width - 1;
+  }
+
+  /// السطر الثاني حين يتّسع كاملاً بالقياس: كلّ مقطعٍ بعرضه الطبيعيّ — فيُرسم كما كان حيث لم يكن يُبتر.
+  ///
+  /// كانت المقاطع كلّها مرنة (إلّا المبلغ) ⇒ الصفّ يقسم الباقي عليها **بأنصبةٍ متساوية** فيُبتر أطولها («تفعيل…» في ٤٦ نقطة) ولو
+  /// اتّسع المجموع — و«الآن» بجانبه لا يستعمل نصيبه. وقبلها (🐛) كان `detail` وحده مرناً فيفيض الصفّ عند ٣٢٠. والمبلغ جامدٌ دائماً:
+  /// رقمٌ ماليٌّ مقصوص يُقرأ خطأً. وما لا يتّسع ⇒ [_detailWrapped].
+  static Widget _detailRow(String? sub, Color subColor, String? detail, String time, int amount) => Row(
+        children: [
+          if (sub != null) ...[
+            Text(sub, style: _subStyle(subColor), maxLines: 1),
+            const SizedBox(width: 6),
+            _dot(),
+            const SizedBox(width: 6),
+          ],
+          if (detail != null) ...[
+            Text(detail, style: _detailStyle, maxLines: 1),
+            const SizedBox(width: 6),
+            _dot(),
+            const SizedBox(width: 6),
+          ],
+          Text(time, style: _timeStyle, maxLines: 1),
+          if (amount != 0) ...[
+            const SizedBox(width: 6),
+            _dot(),
+            const SizedBox(width: 6),
+            Text(_amountText(amount), style: _amountStyle(amount)),
+          ],
+        ],
+      );
+
+  /// السطر الثاني حين لا يتّسع: النوع • التفصيل نصّاً واحداً يلتفّ، ثمّ الوقت • المبلغ (المبلغ جامدٌ لا يُقصّ كما كان).
+  static Widget _detailWrapped(String? sub, Color subColor, String? detail, String time, int amount) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (sub != null || detail != null) ...[
+            Text.rich(
+              TextSpan(children: [
+                if (sub != null) TextSpan(text: sub, style: _subStyle(subColor)),
+                if (sub != null && detail != null)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: _dot()),
+                  ),
+                if (detail != null) TextSpan(text: detail, style: _detailStyle),
+              ]),
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+          ],
+          Row(
+            children: [
+              Flexible(child: Text(time, style: _timeStyle, maxLines: 2, overflow: TextOverflow.ellipsis)),
+              if (amount != 0) ...[
+                const SizedBox(width: 6),
+                _dot(),
+                const SizedBox(width: 6),
+                Text(_amountText(amount), style: _amountStyle(amount)),
+              ],
+            ],
+          ),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final n = _normalize();
+    // مدخلات قياس السطر الثاني كما يُرسم — تُحسب هنا لأنّ القياس يجري أثناء التخطيط ([WidthSwitch]).
+    final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -472,7 +574,7 @@ class _Row extends StatelessWidget {
                               ),
                           ],
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       )
                     else
@@ -483,104 +585,17 @@ class _Row extends StatelessWidget {
                           fontWeight: FontWeight.w700,
                           height: 1.3,
                         ),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        // ⚠️ كلّ نصوص السطر مرنة إلّا المبلغ.
-                        //
-                        // 🐛 كان `detail` وحده مرناً بين ثلاثة نصوصٍ
-                        // جامدة. فحين يضيق الصفّ ينكمش هو أوّلاً إلى
-                        // صفر، وإذا لم يكفِ **فاض الصفّ** بخطوطٍ صفراء
-                        // — لا قصٌّ صامت بل عطلٌ ظاهر.
-                        //
-                        // قِيس عند ٣٢٠: «تسديد دين مدير» + الفواصل +
-                        // «قبل 3 س» + «+35,000 د.ع» ≈ ٢١٤ نقطة في ٢١٠
-                        // متاحة — قبل أن ينال المرن نقطةً واحدة.
-                        //
-                        // والمبلغ يبقى جامداً عمداً: رقمٌ ماليٌّ مقصوص
-                        // يُقرأ خطأً، وسطرٌ وصفيٌّ مقصوص يُفهم.
-                        if (n.subLabel != null) ...[
-                          Flexible(
-                            child: Text(
-                              n.subLabel!,
-                              style: AppType.muted(color: n.tone.fill).copyWith(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 3,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: AppColors.textLow,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        if (n.detail != null) ...[
-                          Flexible(
-                            child: Text(
-                              n.detail!,
-                              style: AppType.muted(color: AppColors.textMid)
-                                  .copyWith(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 3,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: AppColors.textLow,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                        ],
-                        Flexible(
-                          child: Text(
-                            n.timeLabel,
-                            style: AppType.muted(color: AppColors.textLow)
-                                .copyWith(
-                                    fontSize: 11, fontWeight: FontWeight.w500),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (n.amount != 0) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            width: 3,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: AppColors.textLow,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${n.amount < 0 ? '-' : '+'}${formatIQD(n.amount)} د.ع',
-                            style: AppType.label(
-                              color: n.amount < 0
-                                  ? AppColors.error
-                                  : AppColors.brand,
-                            ).copyWith(
-                                fontSize: 12.5, fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ],
+                    // ١ ديسمبر (أضيق شاشة، بالأنماط الثلاثة): يتّسع السطر بالقياس ⇒ كما كان حرفاً؛ وإلّا سطران كاملان — النوع والتفصيل
+                    // (يلتفّ)، ثمّ الوقت والمبلغ — بدل «تفعيل…»/«D-Active 75 مي…».
+                    // WidthSwitch لا LayoutBuilder: «آخر النشاطات» داخل IntrinsicHeight بلوحة الحاسبة.
+                    WidthSwitch(
+                      fits: (w) => _detailFits(fit, n.subLabel, n.tone.fill, n.detail, n.timeLabel, n.amount, w),
+                      wide: _detailRow(n.subLabel, n.tone.fill, n.detail, n.timeLabel, n.amount),
+                      narrow: _detailWrapped(n.subLabel, n.tone.fill, n.detail, n.timeLabel, n.amount),
                     ),
                     // مطلب 2026-06-11: سطر ثالث رفيع 'بواسطة: <اسم>'
                     // يعرض الموظف لو هو الفاعل، أو المدير. يخفى لو
@@ -607,7 +622,7 @@ class _Row extends StatelessWidget {
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),

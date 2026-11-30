@@ -619,13 +619,14 @@ class _PackageRow extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
+              // سطران (V4): اسم الباقة بالخطوط العريضة وشاشة ٣٢٠ بخطٍّ ×١٫٢ كان يُبتر («تمديد أسب…»)؛ وما يتّسع سطراً كما كان.
               child: Text(
                 name,
                 style: AppType.input(
                   color: selected ? AppColors.textHi : AppColors.textBody,
                 ).copyWith(
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

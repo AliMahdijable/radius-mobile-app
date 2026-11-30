@@ -18,6 +18,8 @@ import 'package:rad_mysvcs/screens/managers/managers_screen.dart';
 import 'package:rad_mysvcs/screens/notifications/inbox_screen.dart';
 import 'package:rad_mysvcs/screens/reports/financial_report_screen.dart';
 import 'package:rad_mysvcs/screens/reports/reports_hub_screen.dart';
+import 'package:rad_mysvcs/screens/account/account_login_screen.dart';
+import 'package:rad_mysvcs/screens/login_screen.dart';
 import 'package:rad_mysvcs/screens/settings_screen.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/activate_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/add_credit_sheet.dart';
@@ -42,7 +44,14 @@ const _tall = VisualDevice('_full', Size(430, 2400), 2);
 const _tallDark = VisualDevice('_full_dark', Size(430, 2400), 2, dark: true);
 
 /// فحص الأضيق (NARROW=1): عرض 320 بخطّ الهاتف ×1.2 — قاعدة المالك «لا نصّ يخرج ولا رقم يُقصّ» لكلّ نمط.
-const _narrow = VisualDevice('_320x1.2', Size(320, 2400), 2);
+/// NARROW_W=<عرض> لمسح العروض الأخرى (360، 375، 390، 414…) بالخطّ نفسه.
+final _narrowW = double.tryParse(Platform.environment['NARROW_W'] ?? '') ?? 320;
+
+final _trace = Platform.environment['CLIP_TRACE'] == '1';
+
+/// FONT=<cairo|tajawal|almarai|notoKufi|alexandria> — النماذج بخطٍّ آخر من الستّة (الافتراضي IBM Plex).
+final _font = AppFont.values.firstWhere((f) => f.name == Platform.environment['FONT'], orElse: () => AppFont.ibmPlex);
+final _narrow = VisualDevice('_${_narrowW.toInt()}x1.2', Size(_narrowW, 2400), 2);
 final _isNarrow = Platform.environment['NARROW'] == '1';
 
 class _ActivationServer implements HttpClientAdapter {
@@ -122,25 +131,28 @@ void main() {
   tearDown(() {
     AppLookPref.style.value = AppStyle.classic;
     AppColors.setStyle(AppStyle.classic);
+    AppLookPref.font.value = AppFont.ibmPlex;
   });
 
   /// النصوص المقصوصة في الشاشة الآن — للطباعة لا للإسقاط (تقرير المقصوص لكلّ نموذج).
   List<String> clipped(WidgetTester t) => t
       .renderObjectList<RenderParagraph>(find.byType(RichText, skipOffstage: false))
       .where((p) => p.didExceedMaxLines)
-      .map((p) => p.text.toPlainText().replaceAll('\n', ' '))
+      .map((p) => p.text.toPlainText().replaceAll('\n', ' ') +
+          // CLIP_TRACE=1: من أين النصّ المقصوص (سلسلة العناصر فوقه) — لتتبّعه بالكود.
+          (_trace ? ' @ ${(p.debugCreator as DebugCreator?)?.element.debugGetCreatorChain(10)}' : ''))
       .where((s) => s.trim().isNotEmpty)
       .toList();
 
   Future<void> model(WidgetTester t, String name, VisualServer server, VisualDevice d) async {
     final c = clipped(t);
     // ignore: avoid_print
-    print('MODEL $name${d.tag}: clipped=${c.length}${c.isEmpty ? '' : ' → ${c.take(6).join(' | ')}'}');
+    print('MODEL $name${d.tag}: clipped=${c.length}${c.isEmpty ? '' : ' → ${c.join(' | ')}'}');
     await shoot(t, s1bSasOwner, name, d, server);
   }
 
   for (final style in AppStyle.values) {
-    for (final d in _isNarrow ? const [_narrow] : const [_tall, _tallDark]) {
+    for (final d in _isNarrow ? [_narrow] : const [_tall, _tallDark]) {
       final tag = 'model_${AppStyle.values.indexOf(style) + 1}_${style.name}';
 
       Future<VisualServer> up() async {
@@ -148,6 +160,7 @@ void main() {
         ApiClient.dio.httpClientAdapter = _ActivationServer(server);
         AppLookPref.style.value = style;
         AppColors.setStyle(style);
+        AppLookPref.font.value = _font;
         return server;
       }
 
@@ -274,6 +287,35 @@ void main() {
       m('17_add_debt', (t, server) => sheet(t, server, '17_add_debt', (c) => showAddDebtSheet(c, hussein())));
       m('18_add_credit', (t, server) => sheet(t, server, '18_add_credit', (c) => showAddCreditSheet(c, hussein())));
       m('19_extend', (t, server) => sheet(t, server, '19_extend', (c) => showExtendSheet(c, hussein())));
+
+      // واجهة الهويّة الأولى: الدخول بالحساب، دخول الشركة (الساس)، ونافذة تأكيد فوق الرئيسيّة.
+      m('20_account_login', (t, server) async {
+        await pumpVisual(t, d, home: (_) => const AccountLoginScreen(), wrap: wrap);
+        await settle(t, seconds: 2);
+        await model(t, '${tag}_20_account_login', server, d);
+      });
+      m('21_sas_login', (t, server) async {
+        await pumpVisual(t, d, home: (_) => const LoginScreen(), wrap: wrap);
+        await settle(t, seconds: 3);
+        await model(t, '${tag}_21_sas_login', server, d);
+      });
+      m('22_dialog', (t, server) async {
+        await pumpVisual(t, d, home: (_) => const MainShell(), wrap: wrap);
+        await settle(t, seconds: 2);
+        showDialog<void>(
+          context: t.element(find.byType(MainShell)),
+          builder: (c) => AlertDialog(
+            title: const Text('إلغاء التسديد؟'),
+            content: const Text('سيُعاد دين 25,000 د.ع على المشترك حسين عبد الأمير، وتُسجَّل الحركة باسمك.'),
+            actions: [
+              TextButton(onPressed: () {}, child: const Text('تراجع')),
+              FilledButton(onPressed: () {}, child: const Text('إلغاء التسديد')),
+            ],
+          ),
+        );
+        await settle(t, seconds: 1);
+        await model(t, '${tag}_22_dialog', server, d);
+      });
 
       m('7_settings', (t, server) async {
         final nav = GlobalKey<NavigatorState>();

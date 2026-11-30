@@ -215,7 +215,8 @@ void main() {
             void walk(RenderObject o) {
               if (o is RenderParagraph && o.hasSize) {
                 final text = o.text.toPlainText();
-                final r = o.localToGlobal(Offset.zero) & o.size;
+                // المستطيل كما يُرسم (بتحويل التصغير — FitLine يصغّر اليوزر الطويل ليتّسع)، لا حجمه قبل التصغير.
+                final r = MatrixUtils.transformRect(o.getTransformTo(null), Offset.zero & o.size);
                 expect(r.left >= box.left - 0.5 && r.right <= box.right + 0.5, isTrue, reason: '«$text» خارج الكرت في $where');
                 if (!mayCut.contains(text) && !text.startsWith('تسديد دين')) {
                   expect(_cut(o), isFalse, reason: '«$text» مقصوص في $where');

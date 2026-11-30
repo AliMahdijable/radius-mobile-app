@@ -755,9 +755,10 @@ class _TopRow extends StatelessWidget {
           Row(
             children: [
               Expanded(
+                // سطران (١ ديسمبر): اسم الباقة الطويل بشاشة ٣٢٠ بخطٍّ مكبَّر كان يُبتر («D-Active 75 مي…») — يلتفّ؛ وما يتّسع سطراً كما كان.
                 child: Text(
                   name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.label(color: AppColors.textHi)
                       .copyWith(fontSize: 13, fontWeight: FontWeight.w600),

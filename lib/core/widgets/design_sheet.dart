@@ -783,10 +783,10 @@ class SheetBrandResultCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.brandFill(BoxDecoration(
         color: AppColors.brandSurface,
         borderRadius: BorderRadius.circular(R.card),
-      ),
+      )),
       child: Row(
         children: [
           Expanded(
@@ -1003,10 +1003,10 @@ class SheetPlanCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: Sp.lg),
-      decoration: BoxDecoration(
+      decoration: Look.brandFill(BoxDecoration(
         color: AppColors.brandSurface,
         borderRadius: BorderRadius.circular(R.card),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

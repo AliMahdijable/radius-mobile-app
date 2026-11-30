@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +22,7 @@ import '../../desktop/desk_widgets.dart';
 import '../../../core/platform/desktop_layout.dart';
 import 'pill_tabs.dart';
 import '../../../services/merged_text.dart';
+import '../../../core/widgets/width_switch.dart';
 
 /// Revenue hero card. Pulls live totals from /api/reports/finance for
 /// the selected period (day/week/month). No mock fallbacks — while a
@@ -223,6 +226,40 @@ class _HeroRevenueCardState extends State<HeroRevenueCard> {
   bool get _periodLoading => _loading == _period && _amounts[_period] == null;
   int? get _amount => _amounts[_period];
 
+  TextStyle get _titleStyle =>
+      AppType.label(color: AppColors.textMid).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600);
+
+  /// يتّسع العنوان بسطرين — وكلّ كلمةٍ منه بسطرها لا مكسورة — بجانب تبويبات المدّة بعرضها الطبيعيّ (حشوة ٢ + لكلّ تبويبٍ
+  /// ١٠ + ١٠ حول تسميته بالوزن الأعرض)؟ القياس كما يرسمه Text (فوق نمط النصّ المحيط، بتكبير خطّ الهاتف).
+  bool _titleFitsBesideTabs(_FitInputs fit, double width) {
+    final (base, scaler, dir) = (fit.base, fit.scaler, fit.dir);
+    double w(String t, TextStyle st) {
+      final tp = TextPainter(text: TextSpan(text: t, style: base.merge(st)), textDirection: dir, textScaler: scaler, maxLines: 1)
+        ..layout();
+      final out = tp.width;
+      tp.dispose();
+      return out;
+    }
+
+    final tabStyle = AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11, fontWeight: FontWeight.w700);
+    var tabs = 4.0;
+    for (final l in ['dashboard.period_daily'.tr(), 'dashboard.period_weekly'.tr(), 'dashboard.period_monthly'.tr()]) {
+      tabs += 20 + w(l, tabStyle);
+    }
+    final avail = width - 6 - Sp.sm - tabs - 1;
+    final title = '${'dashboard.revenue'.tr()} • $_periodLabel';
+    if (avail <= 0 || title.split(' ').any((word) => w(word, _titleStyle) > avail)) return false;
+    final tp = TextPainter(
+      text: TextSpan(text: title, style: base.merge(_titleStyle)),
+      textDirection: dir,
+      textScaler: scaler,
+      maxLines: 2,
+    )..layout(maxWidth: avail);
+    final fits = !tp.didExceedMaxLines;
+    tp.dispose();
+    return fits;
+  }
+
   String get _periodLabel => switch (_period) {
         RevenuePeriod.day => 'reports.today'.tr(),
         RevenuePeriod.week => 'reports.this_week'.tr(),
@@ -256,48 +293,91 @@ class _HeroRevenueCardState extends State<HeroRevenueCard> {
   }
 
   Widget _content() {
+    final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
     return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: AppColors.brand,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: Sp.sm),
-              // ⚠️ `Expanded` لا `Flexible` ولا نصّ عارٍ.
-              //
-              // ابنُ `Row` بلا flex يحصل على قيدٍ غير محدود فلا يُقصّ
-              // أبداً، فيدفع `Spacer` إلى الصفر ويُخرج تبويبات المدّة
-              // (يومي/أسبوعي/شهري) خارج حافّة الكارت. و`Flexible`
-              // فضفاضة: تأخذ عرضها الطبيعيّ ويصير الباقي فراغاً
-              // خلفيّاً، فتنزلق التبويبات عن الطرف. `Expanded` تملأ
-              // فتلتصق التبويبات بالحافّة كما هي مصمَّمة.
-              Expanded(
-                // سطران لا «…» حين تضيق (٣٢٠ بخطٍّ ×١٫٢: «الإيرادات • ال…»)؛ وحيث يتّسع سطرٌ فكما كان.
-                child: Text(
-                  '${'dashboard.revenue'.tr()} • $_periodLabel',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.label(color: AppColors.textMid)
-                      .copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
-                ),
-              ),
-              PillTabs<RevenuePeriod>(
-                options: [
-                  (RevenuePeriod.day, 'dashboard.period_daily'.tr()),
-                  (RevenuePeriod.week, 'dashboard.period_weekly'.tr()),
-                  (RevenuePeriod.month, 'dashboard.period_monthly'.tr()),
+          // ١ ديسمبر (V4): بالخطوط العريضة (Noto Kufi) وشاشة ٣٢٠ بخطٍّ ×١٫٢ لا يتّسع العنوان بسطرين بجانب تبويبات المدّة
+          // («الإيرادات • ال…») ⇒ تنزل التبويبات تحته. القرار بالقياس؛ وحيث يتّسع فالصفّ كما كان حرفاً. WidthSwitch لا LayoutBuilder:
+          // البطاقة داخل IntrinsicHeight بلوحة الحاسبة.
+          WidthSwitch(
+            fits: (w) => _titleFitsBesideTabs(fit, w),
+            wide: Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: AppColors.brand,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: Sp.sm),
+                  // ⚠️ `Expanded` لا `Flexible` ولا نصّ عارٍ.
+                  //
+                  // ابنُ `Row` بلا flex يحصل على قيدٍ غير محدود فلا يُقصّ
+                  // أبداً، فيدفع `Spacer` إلى الصفر ويُخرج تبويبات المدّة
+                  // (يومي/أسبوعي/شهري) خارج حافّة الكارت. و`Flexible`
+                  // فضفاضة: تأخذ عرضها الطبيعيّ ويصير الباقي فراغاً
+                  // خلفيّاً، فتنزلق التبويبات عن الطرف. `Expanded` تملأ
+                  // فتلتصق التبويبات بالحافّة كما هي مصمَّمة.
+                  Expanded(
+                    // سطران لا «…» حين تضيق (٣٢٠ بخطٍّ ×١٫٢: «الإيرادات • ال…»)؛ وحيث يتّسع سطرٌ فكما كان.
+                    child: Text(
+                      '${'dashboard.revenue'.tr()} • $_periodLabel',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.label(color: AppColors.textMid)
+                          .copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  PillTabs<RevenuePeriod>(
+                    options: [
+                      (RevenuePeriod.day, 'dashboard.period_daily'.tr()),
+                      (RevenuePeriod.week, 'dashboard.period_weekly'.tr()),
+                      (RevenuePeriod.month, 'dashboard.period_monthly'.tr()),
+                    ],
+                    current: _period,
+                    onSelect: _select,
+                  ),
                 ],
-                current: _period,
-                onSelect: _select,
               ),
-            ],
+            narrow: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(color: AppColors.brand, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: Sp.sm),
+                    Expanded(
+                      child: Text(
+                        '${'dashboard.revenue'.tr()} • $_periodLabel',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _titleStyle,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Sp.sm),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: PillTabs<RevenuePeriod>(
+                    options: [
+                      (RevenuePeriod.day, 'dashboard.period_daily'.tr()),
+                      (RevenuePeriod.week, 'dashboard.period_weekly'.tr()),
+                      (RevenuePeriod.month, 'dashboard.period_monthly'.tr()),
+                    ],
+                    current: _period,
+                    onSelect: _select,
+                  ),
+                ),
+              ],
+            ),
           ),
           // ⚠️ **سطرٌ ثانٍ لا إلحاقٌ بالعنوان.**
           //
@@ -388,3 +468,6 @@ class _HeroRevenueCardState extends State<HeroRevenueCard> {
 ///
 // Sparkline (fl_chart LineChart) dropped along with mock data — re-add
 // once /api/reports/finance's `data.timeseries` is wired into RevenueResult.
+
+/// مدخلات قياس النصّ كما يُرسم (نمط النصّ المحيط، سلّم خطّ الهاتف، الاتّجاه) — تُحسب بالبناء لأنّ القياس يجري أثناء التخطيط.
+typedef _FitInputs = ({TextStyle base, TextScaler scaler, ui.TextDirection dir});

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/util/bidi.dart';
+import '../../../core/util/fit_hint.dart';
+import '../../../core/widgets/fit_line.dart';
 import '../../../core/util/order_rules.dart';
 import '../../../core/util/format.dart';
 import '../../../theme/colors.dart';
@@ -1781,17 +1783,31 @@ class _RpSearchFieldState extends State<_RpSearchField> {
   }
 
   @override
-  Widget build(BuildContext context) => TextField(
-        controller: _c,
-        onChanged: widget.onChanged,
-        style: AppType.body(color: AppColors.textHi),
-        decoration: InputDecoration(
-          isCollapsed: true,
-          border: InputBorder.none,
-          hintText: widget.hint,
-          hintStyle: AppType.body(color: AppColors.textPlaceholder),
-        ),
-      );
+  // التلميح لا يُبتر (V4، الخطوط العريضة بشاشة ٣٢٠ وخطٍّ ×١٫٢: «ابحث باسم المستخدم أو ال…»): يتّسع ⇒ hintText كما كان حرفاً؛
+  // وإلّا التلميح نفسه يصغر ليتّسع ([FitLine]) — يبقى هو (لا «بحث» بدله) فيُقرأ كاملاً.
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final hintStyle = AppType.body(color: AppColors.textPlaceholder);
+        final fits = fittingHint(
+              context,
+              maxWidth: c.maxWidth,
+              style: hintStyle,
+              fieldStyle: AppType.body(color: AppColors.textHi),
+              candidates: [widget.hint, ''],
+            ) ==
+            widget.hint;
+        return TextField(
+          controller: _c,
+          onChanged: widget.onChanged,
+          style: AppType.body(color: AppColors.textHi),
+          decoration: InputDecoration(
+            isCollapsed: true,
+            border: InputBorder.none,
+            hintText: fits ? widget.hint : null,
+            hint: fits ? null : FitLine(child: Text(widget.hint, style: hintStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            hintStyle: hintStyle,
+          ),
+        );
+      });
 }
 
 /// حقل البحث بشكل التقارير الموحّدة (سطحٌ غاطس بحدّ وأيقونة) — [onChanged] null ⇒ نصّه للعرض وحده (صور التصميم).

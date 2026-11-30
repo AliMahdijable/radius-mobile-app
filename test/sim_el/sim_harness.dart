@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/core/widgets/swipe_back.dart' show SwipeBackPageTransitionsBuilder;
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
+import 'package:rad_mysvcs/theme/look.dart';
 import 'package:rad_mysvcs/theme/spacing.dart';
 import 'package:rad_mysvcs/theme/typography.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -162,7 +163,7 @@ ThemeData simTheme(Brightness brightness) {
       backgroundColor: AppColors.surfaceSheet,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.xl)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Look.radius(R.xl))),
       insetPadding:
           const EdgeInsets.symmetric(horizontal: Sp.xxl, vertical: Sp.xxl),
       titleTextStyle: AppType.sheetTitle(),
@@ -176,7 +177,7 @@ ThemeData simTheme(Brightness brightness) {
         padding: const EdgeInsets.symmetric(horizontal: Sp.xl),
         textStyle: AppType.button(),
         shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(Look.radius(R.md))),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -186,14 +187,14 @@ ThemeData simTheme(Brightness brightness) {
         foregroundColor: AppColors.textBody,
         textStyle: AppType.button(),
         shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(Look.radius(R.md))),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: AppColors.brandSurface,
       contentTextStyle: AppType.body(color: AppColors.onBrand),
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Look.radius(R.md))),
     ),
     // كثيم التطبيق (main.dart): «السحب للرجوع» — ٣٠ نوفمبر.
     pageTransitionsTheme: const PageTransitionsTheme(

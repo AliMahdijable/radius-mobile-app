@@ -15,7 +15,7 @@ import '../theme/typography.dart';
 /// فصار سطراً تحت اسم المدير في ترويسة الرئيسيّة، ومقدّمةً لسطر العدد في رأس
 /// المشتركين (حيث يفعّل المدير ويمدّد — فيرى الشركة قبل أن يضغط).
 ///
-/// ⚠️ سطرٌ واحد دائماً (`maxLines: 1` + «…»): الترويسة محسوبة الارتفاع،
+/// ⚠️ سطرٌ واحد دائماً (`maxLines: 1` + «…») — إلّا العدّاد الملحق ([trailing]) حين لا يتّسع ([_withTail]): الترويسة محسوبة الارتفاع،
 /// والتفافُ سطرٍ ثانٍ يُقصّ. والشركة **أوّلاً** عمداً: حين يضيق العرض يتنازل
 /// ما بعدها (اليوزر يُختصر أو يسقط، والعدد يُبتر آخره) لا اسمها. والنصّ
 /// الكامل في الدلالات.
@@ -96,6 +96,30 @@ class ActiveCompanyLine extends StatelessWidget {
 
   static const double _iconGap = 4;
 
+  /// العدّاد الملحق (رأس المشتركين). كان يُبتر آخره («17 مشترك • 4…» بشاشة ٣٢٠ بخطٍّ مكبَّر) — المالك (١ ديسمبر): «صلّحهن
+  /// بالأنماط الثلاثة». ① يتّسع ⇒ السطر كما كان حرفاً؛ ② تجاوزٌ طفيف ⇒ يصغر قليلاً ([_maxShrink])؛ ③ وإلّا العدّاد سطرٌ ثانٍ
+  /// تحت اسم الشركة بمحاذاته — رأس المشتركين عمودٌ يتمرّر لا ارتفاعٌ محسوب، فيطول ولا يُقصّ — وكلّ سطرٍ يصغر إن لزم.
+  Widget _withTail(BuildContext context, BoxConstraints c, String who, String tail) {
+    if (!c.hasBoundedWidth) return _line(who, tail);
+    // كما يرسمه Text.rich: فوق نمط النصّ المحيط (تباعد حروف الثيم)، وبهامش بكسل على الحافّة.
+    final need = _width(context, who, tail, base: DefaultTextStyle.of(context).style);
+    if (need <= c.maxWidth - 1) return _line(who, tail);
+    final scaler = MediaQuery.textScalerOf(context);
+    Widget fit(Widget w) => FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: w);
+    if (need <= c.maxWidth * _maxShrink(scaler)) return fit(_line(who, tail));
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        fit(_line(who, '')),
+        Padding(
+          padding: EdgeInsetsDirectional.only(start: scaler.scale(fontSize + 1 + _iconGap)),
+          child: fit(Text(tail, maxLines: 1, style: _detail)),
+        ),
+      ],
+    );
+  }
+
   /// أقصى تصغيرٍ يُقبل بدل بتر اليوزر: ما يُرجع الخطّ المكبَّر إلى حجمه
   /// الأصليّ لا أصغر (سلّم 1.2 ← حتّى 1.2)، ولا أقلّ من 8٪ (شاشة ٣٢٠ بسلّم 1).
   /// ما زاد على ذلك يُبتر بـ«…».
@@ -103,10 +127,10 @@ class ActiveCompanyLine extends StatelessWidget {
 
   /// عرض السطر كاملاً بلا قيد. الأيقونة تُحسب بحجمها المكبَّر مع الخطّ
   /// (`WidgetSpan` يتبع سلّم النصّ).
-  double _width(BuildContext context, String who, String tail) {
+  double _width(BuildContext context, String who, String tail, {TextStyle? base}) {
     final scaler = MediaQuery.textScalerOf(context);
     final tp = TextPainter(
-      text: TextSpan(children: _texts(who, tail)),
+      text: TextSpan(style: base, children: _texts(who, tail)),
       textDirection: Directionality.of(context),
       textScaler: scaler,
       maxLines: 1,
@@ -142,8 +166,10 @@ class ActiveCompanyLine extends StatelessWidget {
       //   ② الموظّف: «لدى X» بدل «موظّف لدى X» — يوزر المدير الأب أهمّ من
       //      الكلمة — ثمّ ① عليه؛
       //   ③ وإلّا الشركة وحدها — هي غاية السطر، والكامل في الدلالات.
-      // والعدّاد الملحق (رأس المشتركين) يُبتر آخره عمداً — لا تكييف له.
-      child: who.isEmpty || tail.isNotEmpty
+      // والعدّاد الملحق (رأس المشتركين) له تكييفه: [_withTail].
+      child: tail.isNotEmpty
+          ? LayoutBuilder(builder: (context, c) => _withTail(context, c, who, tail))
+          : who.isEmpty
           ? _line(who, tail)
           : LayoutBuilder(
               builder: (context, c) {

@@ -548,10 +548,10 @@ class _AgentCodeCard extends StatelessWidget {
     final code = a?.agentCode;
     return Container(
       padding: const EdgeInsets.all(Sp.xl),
-      decoration: BoxDecoration(
+      decoration: Look.brandFill(BoxDecoration(
         color: AppColors.brandSurface,
         borderRadius: BorderRadius.circular(R.hero),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

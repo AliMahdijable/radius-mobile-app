@@ -72,6 +72,7 @@ import '../national/national_subscriber_extras.dart';
 import 'widgets/foldable_section.dart';
 import '../../core/util/bytes_format.dart';
 import '../../services/employee_visibility.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// Subscriber details — v2 visual shell over v1's structure. Layout
 /// top→bottom (info → operations):
@@ -2374,7 +2375,8 @@ class _SimpleAppBar extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Container(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.x6, Sp.lg, Sp.x6),
-      color: AppColors.bgSolid,
+      // فوق القائمة لا خلفها (عمود) ⇒ bg: «زجاجي» شفّافٌ على الشفق بلا حافّة؛ وغيره كما كان.
+      color: AppColors.bg,
       child: Row(
         children: [
           _button(icon: LucideIcons.arrowRight, size: 20, onTap: onClose),
@@ -2385,11 +2387,14 @@ class _SimpleAppBar extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    style: AppType.cardTitle(color: AppColors.textBody),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  FitLine(
+                    alignment: Alignment.center,
+                    child: Text(
+                      title,
+                      style: AppType.cardTitle(color: AppColors.textBody),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                   RowCompanyTag(companyKey: companyKey, fontSize: 11),
                 ],
@@ -2636,12 +2641,13 @@ class _SubscriberHero extends StatelessWidget {
     final phone = sub.displayPhone;
     return Container(
       padding: const EdgeInsets.all(Sp.xl),
-      decoration: BoxDecoration(
+      // V4: «زجاجي»/«مودرن» بتدرّجٍ بلون العلامة نفسه وظلٍّ أخضر ([Look.brandFill])؛ «أساسي» كما كان.
+      decoration: Look.brandFill(BoxDecoration(
         // `brandSurface` لا `brand`: كلّ طبقات onBrand* داخل البطاقة
         // معايرة على #103D2E الثابت. راجع تعليقه في colors.dart.
         color: AppColors.brandSurface,
         borderRadius: BorderRadius.circular(R.hero),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

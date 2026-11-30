@@ -10,6 +10,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../../../core/widgets/fit_line.dart';
 
 /// حالة الفلاتر المتقدمة للتقارير (مطابق panel client-v2).
 ///
@@ -681,12 +682,15 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.labelBold(
-                    color: active ? AppColors.brand : AppColors.textMid),
+              // تصغر ولا تُبتر (V4: «مدير المستخ…» بالخطوط العريضة)؛ وما يتّسع كما كان.
+              child: FitLine(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.labelBold(
+                      color: active ? AppColors.brand : AppColors.textMid),
+                ),
               ),
             ),
             Icon(LucideIcons.chevronDown, size: 13, color: AppColors.textLow),

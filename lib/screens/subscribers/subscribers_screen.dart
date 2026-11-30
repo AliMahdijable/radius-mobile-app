@@ -2311,8 +2311,9 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                   curve: Curves.easeOutCubic,
                                 ),
                               ),
+                              // bg: «أساسي»/«مودرن» = bgSolid نفسه؛ «زجاجي» شفّاف وزجاجه من [_ChipsBarDelegate] حين يمرّ المحتوى تحته.
                               child: ColoredBox(
-                                color: AppColors.bgSolid,
+                                color: AppColors.bg,
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -4278,7 +4279,12 @@ class _ChipsBarDelegate extends SliverPersistentHeaderDelegate {
   Widget build(BuildContext context, double shrinkOffset, bool overlaps) =>
       SizedBox(
         height: _height,
-        child: compact ? compactChild : child,
+        // «زجاجي» (V4): «حافّة التمرير» — بلا شريطٍ ساكناً، وزجاجٌ مضبَّب حين تمرّ القائمة تحت الشرائح ([LookScrollEdge]).
+        child: compact
+            ? compactChild
+            : Look.glass
+                ? Stack(children: [Positioned.fill(child: LookScrollEdge(visible: overlaps)), child])
+                : child,
       );
 
   @override

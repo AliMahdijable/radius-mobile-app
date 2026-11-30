@@ -32,6 +32,7 @@ import 'v2/package_dist_v2_screen.dart';
 import 'v2/sessions_v2_screen.dart';
 import 'v2/finance_report_v2_screen.dart';
 import '../setup/section_help.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// شاشة hub للتقارير — 7 كروت تنقل لكل تقرير منفصل.
 /// تستبدل reports_screen.dart placeholder "تأتي قريباً".
@@ -571,12 +572,15 @@ class _ReportCard extends StatelessWidget {
         children: [
           Row(children: [
             Flexible(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.label(color: locked ? LockedStyle.title : AppColors.textHi)
-                    .copyWith(fontSize: desk ? 16 : 14, fontWeight: FontWeight.w700),
+              // يصغر ولا يُبتر ولا يطيل الكرت (V4: «التفعيلات والتمدي…» بالخطوط العريضة)؛ وما يتّسع كما كان.
+              child: FitLine(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.label(color: locked ? LockedStyle.title : AppColors.textHi)
+                      .copyWith(fontSize: desk ? 16 : 14, fontWeight: FontWeight.w700),
+                ),
               ),
             ),
             if (merged && MergedMode.active.value) ...[
