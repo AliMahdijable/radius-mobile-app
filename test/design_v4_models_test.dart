@@ -99,13 +99,80 @@ class _ActivationServer implements HttpClientAdapter {
     },
   };
 
+  /// «الموظفون» و«المدراء» و«المصاريف» بقوائم حقيقيّة الشكل (١ ديسمبر) — بدونها: «تعذّر جلب الصلاحيّات» وقائمتان فارغتان، فلا يُرى
+  /// تصميم الكرت نفسه. الأشكال كما يردّها الخادم (EmployeesApi / Manager.fromJson / ExpensesApi).
+  static const _employees = {
+    'success': true,
+    'data': [
+      {'id': 7, 'username': 'ali.kadhim', 'full_name': 'علي كاظم', 'is_active': true,
+        'permissions': {'subscribers.view': true, 'subscribers.activate': true, 'reports.view': true}},
+      {'id': 8, 'username': 'zainab', 'full_name': 'زينب حسن', 'is_active': true, 'permissions': {'subscribers.view': true}},
+      {'id': 9, 'username': 'cashier', 'full_name': 'مصطفى الصرّاف', 'is_active': false, 'permissions': <String, Object>{}},
+    ],
+  };
+  static const _catalog = {
+    'success': true,
+    'data': {
+      'permissions': {
+        'subscribers.view': {'label': 'عرض المشتركين', 'category': 'subscribers', 'default': true},
+        'subscribers.activate': {'label': 'تفعيل وتجديد', 'category': 'subscribers'},
+        'reports.view': {'label': 'التقارير', 'category': 'reports'},
+      },
+      'categories': {
+        'subscribers': {'label': 'المشتركون', 'icon': 'Users'},
+        'reports': {'label': 'التقارير', 'icon': 'ChartBar'},
+      },
+      'defaults': {'subscribers.view': true},
+      'presets': <String, Object>{},
+    },
+  };
+  static const _managers = {
+    'success': true,
+    'total': 3,
+    'data': [
+      {'id': 31, 'username': 'ahmed.najaf', 'firstname': 'أحمد', 'lastname': 'الكوفي', 'balance': 450000, 'users_count': 86,
+        'acl_name': 'مدير فرعي', 'is_active': true},
+      {'id': 32, 'username': 'hasan.kufa', 'firstname': 'حسن', 'lastname': 'جبّار', 'balance': -125000, 'users_count': 41,
+        'acl_name': 'مدير فرعي', 'total_debt': 125000, 'is_active': true},
+      {'id': 33, 'username': 'store.west', 'firstname': 'محلّ', 'lastname': 'الغربي', 'balance': 60000, 'users_count': 19,
+        'acl_name': 'وكيل', 'is_active': true},
+    ],
+  };
+  static const _managerDebts = {
+    'success': true,
+    'totals': {'total_remaining': 125000, 'debts_count': 1},
+    'perDebtor': [
+      {'debtor_admin_id': 32, 'debtor_admin_username': 'hasan.kufa', 'debts_count': 1, 'total_remaining': 125000},
+    ],
+  };
+  static const _expenses = {
+    'success': true,
+    'total': 345000,
+    'expenses': [
+      {'id': 741, 'amount': '250000.00', 'note': 'إيجار المحل', 'expense_date': '2026-12-01T08:00:00.000Z'},
+      {'id': 742, 'amount': '75000.00', 'note': 'المولّدة', 'expense_date': '2026-12-01T09:30:00.000Z'},
+      {'id': 743, 'amount': '20000.00', 'note': 'قرطاسية وأوراق وصولات', 'expense_date': '2026-12-01T11:15:00.000Z'},
+    ],
+  };
+
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+    final get = o.method.toUpperCase() == 'GET';
+    final path = o.uri.path;
     final fixture = o.path.endsWith('/activation-data')
         ? _activation
         : o.path.endsWith('/extension-options')
             ? _extension
-            : null;
+            : !get
+                ? null
+                : switch (path) {
+                    '/api/v2/employees' => _employees,
+                    '/api/v2/employees/permissions-catalog' => _catalog,
+                    '/api/v2/managers/full' => _managers,
+                    '/api/admin/manager-debts/summary' => _managerDebts,
+                    '/api/admin/expenses' => _expenses,
+                    _ => null,
+                  };
     if (fixture != null) {
       return ResponseBody.fromString(jsonEncode(fixture), 200, headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],

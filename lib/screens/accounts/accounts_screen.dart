@@ -512,7 +512,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        // امتدادٌ للرأس فبلونه: «زجاجي» لوحٌ شفّاف كالشريط فوقه (كان أبيض صلباً يقطع الشفق)؛ أساسي ومودرن الأبيض نفسه
+        color: AppColors.appBar,
         border: Border(
           bottom: BorderSide(color: AppColors.border, width: 0.5),
         ),

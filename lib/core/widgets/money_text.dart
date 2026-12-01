@@ -63,6 +63,7 @@ List<InlineSpan>? _moneyParts(String text, TextStyle style, Color? codeColor) {
       style: TextStyle(
         // نصف الرقم تقريباً (١٠٫٥–١٣): ٢٢ ⇒ ١١ كرمز «الإيرادات»، ٢٦ (مودرن) ⇒ ١٣
         fontSize: (size * 0.5).clamp(10.5, 13.0).toDouble(),
+        height: style.height, // ارتفاع سطر الرقم نفسه (كما يرثه) — السطر لا يتغيّر
         fontWeight: FontWeight.w700,
         letterSpacing: 0.3,
         // لون الرقم نفسه خافتاً — يصلح على الكرت الأبيض والبطاقة الخضراء والأحمر معاً
