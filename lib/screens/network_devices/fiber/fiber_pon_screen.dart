@@ -330,7 +330,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(iso('منفذ ${fiberPonDisplay(_pon)} على الأولت'),
-                  style: AppType.cardTitleBold(color: AppColors.onBrand), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  style: AppType.cardTitleBold(color: AppColors.onBrand), maxLines: 2, overflow: TextOverflow.ellipsis),
               Text(
                 iso([
                   port == null ? '—' : (port.up ? 'يعمل' : 'مطفأ'),
@@ -338,7 +338,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                   FiberText.devices(tree.all.length),
                 ].join(' · ')),
                 style: AppType.muted(color: AppColors.onBrandStrong),
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ]),
@@ -470,14 +470,15 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(iso('${b.name} · 1:${b.ratio}'), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+              // الاسم والنسبة بسطرين حين يضيق (V4 — أضيق شاشة ×١٫٢: «صندوق …»)
+              Text(iso('${b.name} · 1:${b.ratio}'), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
               if (b.location != null || b.hasGps)
                 Row(children: [
                   Icon(LucideIcons.mapPin, size: 12, color: AppColors.textMid),
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(b.location ?? 'موقع على الخريطة',
-                        style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        style: AppType.muted(color: AppColors.textMid), maxLines: 2, overflow: TextOverflow.ellipsis),
                   ),
                 ]),
             ]),
@@ -553,7 +554,8 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
               child: Text(
                 iso(rxs.isEmpty
                     ? (online == 0 ? 'كلّها مفصولة' : 'بلا قراءة ضوء')
-                    : 'الضوء من ${rxs.last.toStringAsFixed(1)} إلى ${rxs.first.toStringAsFixed(1)}'),
+                    // كلّ رقمٍ سالبٍ معزول — بلا هذا يقفز الناقص يمينه في السطر العربيّ («19.8-»)
+                    : 'الضوء من ${iso(rxs.last.toStringAsFixed(1))} إلى ${iso(rxs.first.toStringAsFixed(1))}'),
                 style: AppType.muted(color: AppColors.textMid),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -636,7 +638,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text('${FiberText.devices(tree.unassigned.length)} بلا صندوق',
-                  style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
           ]),
           if (best != null) ...[

@@ -555,7 +555,7 @@ class _PickRow<T> extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.md),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(R.lg),
-              border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? BW.selected : BW.normal),
+              border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? BW.selected : BW.normal),
             ),
             child: Row(children: [
               if (o.icon != null) ...[

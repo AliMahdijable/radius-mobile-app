@@ -210,7 +210,7 @@ class FiberDiagnose {
         return FiberDiagnosis(
           kind: FiberVerdictKind.weakLight,
           title: 'الضوء ضعيف عنده',
-          body: 'الضوء ${_rxIn(rx)}، تحت حدّ الجهاز (−27)، فيفصل ويرجع أو يبطأ. نظّف الوصلة أو افحص السلك.',
+          body: 'الضوء ${_rxIn(rx)}، تحت حدّ الجهاز (\u2068−27\u2069)، فيفصل ويرجع أو يبطأ. نظّف الوصلة أو افحص السلك.',
           steps: steps,
         );
       }
@@ -238,7 +238,7 @@ class FiberDiagnose {
       return FiberDiagnosis(
         kind: FiberVerdictKind.weakLight,
         title: 'الضوء ضعيف عنده',
-        body: 'الضوء ${_rxIn(rx)}، تحت حدّ الجهاز (−27)، فيفصل ويرجع أو يبطأ. نظّف الوصلة أو افحص السلك.',
+        body: 'الضوء ${_rxIn(rx)}، تحت حدّ الجهاز (\u2068−27\u2069)، فيفصل ويرجع أو يبطأ. نظّف الوصلة أو افحص السلك.',
         steps: steps,
       );
     }

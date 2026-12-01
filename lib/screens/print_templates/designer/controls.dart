@@ -139,7 +139,7 @@ class DesignerChip extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.chip),
             border: Border.all(
-              color: selected ? AppColors.brand : AppColors.border,
+              color: selected ? AppColors.brand : AppColors.controlBorder,
               width: selected ? BW.selected : BW.normal,
             ),
           ),

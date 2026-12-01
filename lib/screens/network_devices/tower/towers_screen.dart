@@ -372,7 +372,7 @@ class _TowerSwitcherState extends State<TowerSwitcher> {
           color: on ? AppColors.brand : AppColors.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(R.chip),
-            side: BorderSide(color: on ? AppColors.brand : AppColors.border),
+            side: BorderSide(color: on ? AppColors.brand : AppColors.controlBorder),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(R.chip),

@@ -415,7 +415,7 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
                                   border: Border.all(
                                     color: checked
                                         ? AppColors.brand
-                                        : AppColors.border,
+                                        : AppColors.controlBorder,
                                     width: 1.5,
                                   ),
                                 ),

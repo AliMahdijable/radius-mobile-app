@@ -151,7 +151,7 @@ class SubscriberCardV3 extends StatelessWidget {
               color: selected ? AppColors.brandSoftBg : AppColors.card,
               borderRadius: BorderRadius.circular(R.card),
               border: Border.all(
-                color: selected ? AppColors.brand : AppColors.border,
+                color: selected ? AppColors.brand : AppColors.controlBorder,
                 width: selected ? BW.selected : BW.normal,
               ),
             )),

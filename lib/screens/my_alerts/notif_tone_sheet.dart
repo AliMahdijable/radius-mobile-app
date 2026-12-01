@@ -346,7 +346,7 @@ class _PlayButton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: playing ? AppColors.brand : AppColors.surfaceInput,
                 shape: BoxShape.circle,
-                border: Border.all(color: playing ? AppColors.brand : AppColors.border),
+                border: Border.all(color: playing ? AppColors.brand : AppColors.controlBorder),
               ),
               alignment: Alignment.center,
               child: Icon(

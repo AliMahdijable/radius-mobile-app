@@ -492,7 +492,7 @@ class _CategoryChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.x6),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.pill),
-            border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? BW.selected : BW.normal),
+            border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? BW.selected : BW.normal),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (on) ...[Icon(LucideIcons.check, size: 14, color: fg), const SizedBox(width: 4)],
@@ -544,7 +544,7 @@ class _ModeCard extends StatelessWidget {
             padding: const EdgeInsets.all(Sp.md),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(R.lg),
-              border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? BW.selected : BW.normal),
+              border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? BW.selected : BW.normal),
             ),
             child: Row(children: [
               FieldIconBox(icon: icon, tone: tone, size: 36),

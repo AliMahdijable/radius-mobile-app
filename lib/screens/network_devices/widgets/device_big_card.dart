@@ -3,6 +3,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/olt_profile.dart';
 import '../../../core/util/bidi.dart';
+import '../../../core/widgets/fit_line.dart';
+import '../../../core/widgets/width_switch.dart';
 import '../../../models/network_device.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
@@ -257,26 +259,11 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(device.name, style: AppType.cardTitleBold(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                // الاسم بسطرين، والفولتيّة تنزل لسطرٍ ثانٍ (بلا فاصل) حين لا يتّسع الصفّ فلا يُقصّ العنوان (V4 — أضيق شاشة ×١٫٢:
+                // «10.7…»)؛ بالعرض المعتاد سطرٌ واحد كما كان حرفاً.
+                Text(device.name, style: AppType.cardTitleBold(), maxLines: 2, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 3),
-                Row(
-                  children: [
-                    Text(role.label, style: AppType.pillBold(color: AppColors.textMid)),
-                    Text(' · ', style: AppType.muted()),
-                    // العنوان رابطٌ يفتح الجهاز بالمتصفّح (المالك ٣٠ أكتوبر)، والمطوّل ينسخه.
-                    Flexible(child: DeviceIpLink(device.ip, style: AppType.muted())),
-                    if (voltage != null && voltage! > 0) ...[
-                      Text(' · ', style: AppType.muted()),
-                      Icon(LucideIcons.zap, size: 12, color: Grade.voltage(voltage).fill),
-                      const SizedBox(width: 2),
-                      Text(
-                        iso('${voltage!.toStringAsFixed(1)}V'),
-                        key: const ValueKey('big-card-voltage'),
-                        style: AppType.pillBold(color: Grade.voltage(voltage).fill),
-                      ),
-                    ],
-                  ],
-                ),
+                _subtitle(context),
                 if (companyKey != null) ...[
                   const SizedBox(height: 4),
                   CompanyTag(companyKey: companyKey!),
@@ -286,6 +273,50 @@ class _Header extends StatelessWidget {
           ),
           const SizedBox(width: Sp.sm),
           _StatusPill(tone: tone, text: DeviceLiveStatus.labelFor(device.lastStatus, device.lastResponseMs, medianMs)),
+        ],
+      ),
+    );
+  }
+
+  /// «الدور · العنوان · ⚡الفولتيّة»: سطرٌ واحد حين يتّسع (كما كان)، وإلّا الفولتيّة بسطرٍ تحته.
+  Widget _subtitle(BuildContext context) {
+    final volt = voltage != null && voltage! > 0 ? iso('${voltage!.toStringAsFixed(1)}V') : null;
+    final roleText = Text(role.label, style: AppType.pillBold(color: AppColors.textMid));
+    final dot = Text(' · ', style: AppType.muted());
+    // العنوان رابطٌ يفتح الجهاز بالمتصفّح (المالك ٣٠ أكتوبر)، والمطوّل ينسخه.
+    final ip = Flexible(child: DeviceIpLink(device.ip, style: AppType.muted()));
+    final voltParts = volt == null
+        ? const <Widget>[]
+        : <Widget>[
+            Icon(LucideIcons.zap, size: 12, color: Grade.voltage(voltage).fill),
+            const SizedBox(width: 2),
+            Text(volt, key: const ValueKey('big-card-voltage'), style: AppType.pillBold(color: Grade.voltage(voltage).fill)),
+          ];
+    final wide = Row(children: [roleText, dot, ip, if (volt != null) dot, ...voltParts]);
+    if (volt == null) return wide;
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    double w(String text, TextStyle st) {
+      final tp = TextPainter(text: TextSpan(text: text, style: base.merge(st)), textDirection: dir, textScaler: scaler, maxLines: 1)
+        ..layout();
+      final x = tp.width;
+      tp.dispose();
+      return x;
+    }
+
+    final need = w(role.label, AppType.pillBold()) + 2 * w(' · ', AppType.muted()) + w(device.ip, AppType.muted()) + 12 + 2 +
+        w(volt, AppType.pillBold()) + 1;
+    return WidthSwitch(
+      fits: (width) => need <= width,
+      wide: wide,
+      narrow: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(children: [roleText, dot, ip]),
+          const SizedBox(height: 2),
+          Row(mainAxisSize: MainAxisSize.min, children: voltParts),
         ],
       ),
     );
@@ -666,8 +697,11 @@ class _Tile extends StatelessWidget {
           Row(children: [
             Icon(t.icon, size: 13, color: neutral ? AppColors.textMid : t.tone.fill),
             const SizedBox(width: Sp.xs),
+            // التسمية تصغر لتتّسع بالخانة الضيّقة («سرعة ال…» بأضيق شاشة) — بالعرض المعتاد كما هي
             Expanded(
-              child: Text(t.label, style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: FitLine(
+                child: Text(t.label, style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
             ),
           ]),
           const SizedBox(height: Sp.x6),
@@ -690,7 +724,7 @@ class _Tile extends StatelessWidget {
           ),
           if (t.foot != null) ...[
             const SizedBox(height: 2),
-            Text(iso(t.foot!), style: AppType.daysWord(color: AppColors.textLow), maxLines: 1, overflow: TextOverflow.ellipsis),
+            FitLine(child: Text(iso(t.foot!), style: AppType.daysWord(color: AppColors.textLow), maxLines: 1, overflow: TextOverflow.ellipsis)),
           ],
         ],
       ),
@@ -791,7 +825,7 @@ class _PeerCell extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(iso(p.name), style: AppType.bodyStrong(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: FitLine(child: Text(iso(p.name), style: AppType.bodyStrong(), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ),
               const SizedBox(width: Sp.x6),
               Text(iso(known ? '$sig' : '—'), style: AppType.bodyBold(color: known ? tone.fill : AppColors.textMid)),
@@ -1045,19 +1079,51 @@ class _PortRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = Text(iso(p.name), style: AppType.bodyStrong(), maxLines: 1, overflow: TextOverflow.ellipsis);
+    final pill = p.linkSpeed == null ? null : _ValuePill(text: p.linkSpeed!, tone: Grade.linkSpeedText(p.linkSpeed!));
+    final rx = Text(iso('↓ ${_bpsShort(p.rxBps)}'), style: AppType.micro(color: AppColors.chartLine));
+    final tx = Text(iso('↑ ${_bpsShort(p.txBps)}'), style: AppType.micro(color: AppColors.info));
+    // اسم المنفذ كاملاً (V4 — أضيق شاشة ×١٫٢ كان «sfp…» و«ethe…»): يتّسع السطر ⇒ كما كان حرفاً؛ وإلّا المعدّلان بسطرٍ ثانٍ تحته
+    // بطرفه نفسه، والاسم يأخذ السطر الأوّل.
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    double w(String text, TextStyle st) {
+      final tp = TextPainter(text: TextSpan(text: text, style: base.merge(st)), textDirection: dir, textScaler: scaler, maxLines: 1)
+        ..layout();
+      final x = tp.width;
+      tp.dispose();
+      return x;
+    }
+
+    final need = w(iso(p.name), AppType.bodyStrong()) +
+        (p.linkSpeed == null ? 0 : w(iso(p.linkSpeed!), AppType.microBold()) + 2 * Sp.x6 + 2 + Sp.sm) +
+        w(iso('↓ ${_bpsShort(p.rxBps)}'), AppType.micro()) +
+        Sp.sm +
+        w(iso('↑ ${_bpsShort(p.txBps)}'), AppType.micro()) +
+        1;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(child: Text(iso(p.name), style: AppType.bodyStrong(), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          if (p.linkSpeed != null) ...[
-            _ValuePill(text: p.linkSpeed!, tone: Grade.linkSpeedText(p.linkSpeed!)),
+      child: WidthSwitch(
+        fits: (width) => need <= width,
+        wide: Row(
+          children: [
+            Expanded(child: name),
+            if (pill != null) ...[pill, const SizedBox(width: Sp.sm)],
+            rx,
             const SizedBox(width: Sp.sm),
+            tx,
           ],
-          Text(iso('↓ ${_bpsShort(p.rxBps)}'), style: AppType.micro(color: AppColors.chartLine)),
-          const SizedBox(width: Sp.sm),
-          Text(iso('↑ ${_bpsShort(p.txBps)}'), style: AppType.micro(color: AppColors.info)),
-        ],
+        ),
+        narrow: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(children: [Expanded(child: name), if (pill != null) pill]),
+            const SizedBox(height: 2),
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: [rx, const SizedBox(width: Sp.sm), tx]),
+          ],
+        ),
       ),
     );
   }
@@ -1251,7 +1317,8 @@ class _Footer extends StatelessWidget {
               child: Text(
                 '${g.linkUptime ? 'الوصلة منذ' : 'يعمل منذ'} ${deskUptimeAr(Duration(seconds: up))}',
                 style: AppType.micro(color: AppColors.textLow),
-                maxLines: 1,
+                // سطران بالضيّق («يعمل منذ أسبوع…») — بالعرض المعتاد سطرٌ واحد كما كان
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             )

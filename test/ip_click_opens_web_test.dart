@@ -55,7 +55,8 @@ void main() {
     expect(table, contains('_copyableValue(context, mac,'), reason: 'الماك يبقى نسخاً بالنقر كما كان');
 
     final check = src('lib/screens/network_devices/check/devices_check_screen.dart');
-    expect(check, contains('Flexible(child: DeviceIpLink(ip, style: style)),'));
+    // V4 (١ ديسمبر): السطر Wrap فالعنوان كاملٌ لا يُقصّ — ما زال رابطاً
+    expect(check, contains('      DeviceIpLink(ip, style: style),'));
     expect(check, contains('_subLine(r),'));
 
     final ubnt = src('lib/screens/network_devices/widgets/ubnt_live_panel.dart');

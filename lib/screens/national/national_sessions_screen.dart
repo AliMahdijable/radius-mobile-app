@@ -265,8 +265,10 @@ class _SessionCard extends StatelessWidget {
                       textDirection: name == null ? TextDirection.ltr : null,
                       style: AppType.listName(color: AppColors.textHi),
                     ),
-                    if (name != null && s.username.isNotEmpty)
+                    if (name != null && s.username.isNotEmpty) ...[
+                      const SizedBox(height: 2), // نقطتا «ي» في آخر الاسم لا تلمسان اليوزر
                       Text(s.username, textDirection: TextDirection.ltr, style: AppType.micro(color: AppColors.textMid)),
+                    ],
                   ],
                 ),
               ),

@@ -610,7 +610,7 @@ class _FilterChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Sp.md),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.pill),
-            border: Border.all(color: on ? AppColors.brand : AppColors.border),
+            border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text(label, style: AppType.label(color: fg).copyWith(fontWeight: FontWeight.w600)),

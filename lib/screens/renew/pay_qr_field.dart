@@ -207,7 +207,7 @@ class _ShowChoice extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.xs),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(R.sm),
-                border: Border.all(color: selected ? AppColors.brand : AppColors.border),
+                border: Border.all(color: selected ? AppColors.brand : AppColors.controlBorder),
               ),
               child: Text(
                 text,

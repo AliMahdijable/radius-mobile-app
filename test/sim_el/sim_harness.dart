@@ -21,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/app_fonts.dart';
 import 'package:rad_mysvcs/theme/date_picker_theme.dart';
+import 'package:rad_mysvcs/theme/segmented_theme.dart';
 
 // ═══════════════════════════════════════════════════════════════════════
 // محاكاة شاشات ايرث لنك — العدّة المشتركة.
@@ -160,6 +161,9 @@ ThemeData simTheme(Brightness brightness) {
             error: AppColors.error,
           ),
     datePickerTheme: appDatePickerTheme(),
+    // أزرار التبديل بنمط V4 (الزجاجي والمودرن؛ الأساسي كما هو) — theme/segmented_theme.dart
+    segmentedButtonTheme: lookSegmentedTheme(),
+    progressIndicatorTheme: lookProgressTheme(),
     dialogTheme: DialogThemeData(
       backgroundColor: AppColors.surfaceSheet,
       surfaceTintColor: Colors.transparent,

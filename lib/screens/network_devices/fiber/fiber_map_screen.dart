@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../api/vsol_olt_api.dart';
 import '../../../core/util/bidi.dart';
+import '../../../core/widgets/fit_line.dart';
 import '../../../models/network_device.dart';
 import '../../../services/fiber/fiber_map.dart';
 import '../../../services/fiber/fiber_monitor.dart';
@@ -190,7 +191,7 @@ class _FiberMapScreenState extends State<FiberMapScreen> {
         title: 'مخطّط الشبكة',
         subtitle: _oltId == null ? 'كلّ الأولتات' : widget.olts.firstWhere((d) => d.id == _oltId, orElse: () => widget.olts.first).name,
         mobile: AppBar(
-          title: const Text('مخطّط الشبكة'),
+          title: const FitLine(child: Text('مخطّط الشبكة', maxLines: 1)),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,

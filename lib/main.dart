@@ -56,6 +56,7 @@ import 'theme/spacing.dart';
 import 'theme/typography.dart';
 import 'core/l10n/iq_material_localizations.dart';
 import 'theme/date_picker_theme.dart';
+import 'theme/segmented_theme.dart';
 import 'widgets/tablet_frame.dart';
 
 void main() async {
@@ -577,6 +578,9 @@ class _MyServicesAppState extends State<MyServicesApp>
       ),
       // منتقي التاريخ والفترة بألوان التطبيق (كان فيروزيّاً بثيم Material الافتراضيّ).
       datePickerTheme: appDatePickerTheme(),
+      // أزرار التبديل بنمط V4 (الزجاجي والمودرن؛ الأساسي كما هو) — theme/segmented_theme.dart
+      segmentedButtonTheme: lookSegmentedTheme(),
+      progressIndicatorTheme: lookProgressTheme(),
       splashFactory: InkSparkle.splashFactory,
       // «السحب للرجوع» (٣٠ نوفمبر): انتقال iOS نفسه + سحبٌ باتّجاه اللغة (العربي من اليمين لليسار، الإنجليزي بالعكس)
       // من الحافّة أو من أيّ مكانٍ بالصفحة، وبالصفحات التي تعترض رجوعها أيضاً — التفاصيل في core/widgets/swipe_back.dart.

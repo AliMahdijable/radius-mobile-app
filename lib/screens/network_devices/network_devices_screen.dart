@@ -2509,7 +2509,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
-            border: Border.all(color: selected ? AppColors.brand : AppColors.border, width: selected ? 1.5 : 1),
+            border: Border.all(color: selected ? AppColors.brand : AppColors.controlBorder, width: selected ? 1.5 : 1),
           ),
           padding: const EdgeInsets.all(Sp.md),
           child: Column(
@@ -2611,7 +2611,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.md),
             border: Border.all(
-              color: selected ? AppColors.brand : AppColors.border,
+              color: selected ? AppColors.brand : AppColors.controlBorder,
               width: selected ? 1.5 : 1,
             ),
           ),
@@ -2666,24 +2666,27 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // الاسم بسطرين (V4 — أضيق شاشة ×١٫٢: «لنك الحيدريّة ⇄ ال…»)
                     Text(
                       d.name,
                       style: AppType.cardTitleBold(),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 3),
-                    Row(children: [
-                      Icon(LucideIcons.globe,
-                          size: 11, color: AppColors.textLow),
-                      const SizedBox(width: 3),
-                      // ⚠️ مرنٌ ليتنازل قبل الشارات: عنوانٌ من ١٥ محرفاً
-                      // («192.168.100.200») + شاراتُ الطراز والبروتوكول
-                      // تتجاوز الصفّ عند ٣٢٠ — وبلا مرونةٍ يفيض بدل أن
-                      // يُقصّ، والفيض عطلٌ ظاهر.
-                      Flexible(
-                        child: DeviceIpLink(d.ip, style: AppType.muted()),
-                      ),
-                      const SizedBox(width: 8),
+                    // ⚠️ العنوان لا يُقصّ ولا يفيض: عنوانٌ من ١٥ محرفاً («192.168.100.200») + شاراتُ الطراز والبروتوكول تتجاوز الصفّ عند
+                    // ٣٢٠ — كان مرناً يتنازل فيُبتر «10.70.2…» (رقمٌ مقصوص)؛ الآن الشارتان تنزلان لسطرٍ ثانٍ حين لا يتّسع الصفّ، وبالعرض
+                    // المعتاد سطرٌ واحد كما كان.
+                    Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 3, children: [
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(LucideIcons.globe,
+                            size: 11, color: AppColors.textLow),
+                        const SizedBox(width: 3),
+                        Flexible(
+                          child: DeviceIpLink(d.ip, style: AppType.muted()),
+                        ),
+                        const SizedBox(width: 8),
+                      ]),
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 1),
@@ -2949,18 +2952,22 @@ class _EmptyDevices extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: AppColors.brandSoftBg,
-                shape: BoxShape.circle,
+            // V4: علامةٌ بهويّة النمط ([LookEmptyMark])؛ «أساسي» كما كان.
+            if (Look.styled)
+              LookEmptyMark(icon: hasActiveFilter ? LucideIcons.filterX : LucideIcons.router)
+            else
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: AppColors.brandSoftBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                    hasActiveFilter ? LucideIcons.filterX : LucideIcons.router,
+                    size: 40,
+                    color: AppColors.brand),
               ),
-              child: Icon(
-                  hasActiveFilter ? LucideIcons.filterX : LucideIcons.router,
-                  size: 40,
-                  color: AppColors.brand),
-            ),
             const SizedBox(height: Sp.lg),
             Text(hasActiveFilter ? 'لا نتائج بهذه التصفية' : 'لا توجد أجهزة',
                 style: TextStyle(

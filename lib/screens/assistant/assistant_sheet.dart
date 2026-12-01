@@ -934,14 +934,17 @@ class _EmptyState extends StatelessWidget {
       children: [
         const SizedBox(height: Sp.sm),
         Center(
-          child: Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-                color: AppColors.brandSoftBg, shape: BoxShape.circle),
-            child: Icon(LucideIcons.sparkles,
-                size: 26, color: AppColors.brandAccent),
-          ),
+          // V4: علامةٌ بهويّة النمط ([LookEmptyMark])؛ «أساسي» كما كان.
+          child: Look.styled
+              ? const LookEmptyMark(icon: LucideIcons.sparkles)
+              : Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                      color: AppColors.brandSoftBg, shape: BoxShape.circle),
+                  child: Icon(LucideIcons.sparkles,
+                      size: 26, color: AppColors.brandAccent),
+                ),
         ),
         const SizedBox(height: Sp.md),
         Text(
@@ -1081,7 +1084,7 @@ class _InputBoxState extends State<_InputBox> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(
-          color: focused ? AppColors.brand : AppColors.border,
+          color: focused ? AppColors.brand : AppColors.controlBorder,
           width: focused ? BW.selected : BW.normal,
         ),
       )),

@@ -297,7 +297,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(R.md),
-                border: Border.all(color: on ? AppColors.brand : AppColors.border),
+                border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder),
               ),
               child: Row(children: [
                 AnimatedContainer(

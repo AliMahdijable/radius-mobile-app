@@ -22,6 +22,7 @@ import '../subscribers/sheets/location_picker_screen.dart';
 import 'national_edit_widgets.dart';
 import 'national_task_sheet.dart' show NationalPortalLockBox;
 import 'national_widgets.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// «إضافة مشترك» — طلب «تسجيل زبون جديد» في بوّابة المشروع الوطنيّ (٢ نوفمبر — نسخة الموقع `WataniOnboardSheet.tsx`؛ المالك:
 /// «هي نفسها بالطلبات الي اضافة مشترك»). صفحةٌ واحدة بأقسام: المشترك (اسمه الرباعيّ واللقب واسم أمّه وهاتفه)، البطاقة الموحّدة (تُفحص
@@ -409,8 +410,13 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
                     isDense: true,
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.zero,
-                    hintText: hint,
-                    hintTextDirection: ltr ? TextDirection.ltr : null,
+                    // التلميح كاملاً يصغر ليتّسع بالحقل الضيّق (حقلان بالسطر على أضيق شاشة ×١٫٢: «07XXXXX…»، «YYYY-MM…»)
+                    hint: hint == null
+                        ? null
+                        : FitLine(
+                            alignment: ltr ? Alignment.centerLeft : AlignmentDirectional.centerStart,
+                            child: Text(hint, maxLines: 1, textDirection: ltr ? TextDirection.ltr : null, style: AppType.input(color: AppColors.textPlaceholder)),
+                          ),
                     hintStyle: AppType.input(color: AppColors.textPlaceholder),
                   ),
                 ),

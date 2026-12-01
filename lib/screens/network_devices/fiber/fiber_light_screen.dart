@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/util/bidi.dart';
+import '../../../core/widgets/fit_line.dart';
 import '../../../services/fiber/fiber_band.dart';
 import '../../../services/fiber/fiber_light.dart';
 import '../../../services/fiber/fiber_monitor.dart';
@@ -142,7 +143,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
                   showCheckmark: false,
                   selectedColor: AppColors.brand,
                   backgroundColor: AppColors.surface,
-                  side: BorderSide(color: _pon == p ? AppColors.brand : AppColors.border),
+                  side: BorderSide(color: _pon == p ? AppColors.brand : AppColors.controlBorder),
                   labelStyle: AppType.bodyStrong(color: _pon == p ? AppColors.onBrand : AppColors.textBody),
                 ),
               ),
@@ -153,14 +154,14 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
   Widget _bands(FiberLightReport r) => Padding(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
         child: Row(children: [
-          Expanded(child: FiberStat(label: 'جيّد', value: '${r.good}', foot: 'أعلى من -25', accent: AppColors.chartLine)),
+          Expanded(child: FiberStat(label: 'جيّد', value: '${r.good}', foot: 'أعلى من ${iso('-25')}', accent: AppColors.chartLine)),
           const SizedBox(width: 6),
           Expanded(
-            child: FiberStat(label: 'حدّي', value: '${r.marginal}', foot: '-25 إلى -27', accent: AppTone.warning.fill, valueColor: r.marginal > 0 ? AppTone.warning.fill : null),
+            child: FiberStat(label: 'حدّي', value: '${r.marginal}', foot: '${iso('-25')} إلى ${iso('-27')}', accent: AppTone.warning.fill, valueColor: r.marginal > 0 ? AppTone.warning.fill : null),
           ),
           const SizedBox(width: 6),
           Expanded(
-            child: FiberStat(label: 'ضعيف', value: '${r.weak}', foot: '-27 وأقلّ', accent: AppColors.errorFill, valueColor: r.weak > 0 ? AppColors.error : null),
+            child: FiberStat(label: 'ضعيف', value: '${r.weak}', foot: '${iso('-27')} وأقلّ', accent: AppColors.errorFill, valueColor: r.weak > 0 ? AppColors.error : null),
           ),
           const SizedBox(width: 6),
           Expanded(child: FiberStat(label: 'بلا قراءة', value: '${r.noReading}', foot: 'مفصولة', accent: AppColors.borderStrong)),
@@ -183,8 +184,13 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text('توزيع الضوء', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            Text(iso('عدد الأجهزة بكلّ قراءة · dBm'), style: AppType.muted(color: AppColors.textMid)),
+            Expanded(child: Text('توزيع الضوء', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis)),
+            Flexible(
+              child: FitLine(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(iso('عدد الأجهزة بكلّ قراءة · dBm'), style: AppType.muted(color: AppColors.textMid), maxLines: 1),
+              ),
+            ),
           ]),
           const SizedBox(height: Sp.md),
           Semantics(
@@ -201,8 +207,12 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 1.5),
                           child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                            // العدد والقراءة يصغران ليتّسعا بخانةٍ ضيّقة (أضيق شاشة ×١٫٢: «-2» بدل «-29»)
                             if ((r.histogram[k] ?? 0) > 0)
-                              Text('${r.histogram[k]}', style: AppType.micro(color: AppColors.textMid), maxLines: 1),
+                              FitLine(
+                                alignment: Alignment.center,
+                                child: Text('${r.histogram[k]}', style: AppType.micro(color: AppColors.textMid), maxLines: 1),
+                              ),
                             const SizedBox(height: 2),
                             Container(
                               height: (r.histogram[k] ?? 0) == 0 ? 2 : 96.0 * (r.histogram[k]!) / max,
@@ -221,7 +231,10 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
                 Row(children: [
                   for (final k in all)
                     Expanded(
-                      child: Text(k % 2 != 0 ? '$k' : '', textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid), maxLines: 1),
+                      child: FitLine(
+                        alignment: Alignment.center,
+                        child: Text(k % 2 != 0 ? '$k' : '', textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid), maxLines: 1),
+                      ),
                     ),
                 ]),
               ]),

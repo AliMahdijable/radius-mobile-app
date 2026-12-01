@@ -11,6 +11,7 @@ import '../../../api/bdcom_epon.dart';
 import '../../../api/vsol_olt_api.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
+import '../../../core/widgets/fit_line.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
@@ -436,11 +437,14 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
                     Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        iso(_key == null ? 'اختر الجهاز: يوزر، اسم، ماك أو SN' : 'غيّر الجهاز: يوزر، اسم، ماك أو SN'),
-                        style: AppType.body(color: AppColors.textMid),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      // التلميح كاملاً يصغر ليتّسع (أضيق شاشة ×١٫٢)
+                      child: FitLine(
+                        child: Text(
+                          iso(_key == null ? 'اختر الجهاز: يوزر، اسم، ماك أو SN' : 'غيّر الجهاز: يوزر، اسم، ماك أو SN'),
+                          style: AppType.body(color: AppColors.textMid),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ]),

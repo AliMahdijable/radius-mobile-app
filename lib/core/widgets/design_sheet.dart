@@ -159,7 +159,7 @@ class SheetHeaderBar extends StatelessWidget {
     this.tintBg,
     this.subtitleLtr = false,
     this.subtitleMaxLines = 1,
-    this.titleMaxLines = 1,
+    this.titleMaxLines = 2,
   });
 
   final IconData icon;
@@ -167,7 +167,8 @@ class SheetHeaderBar extends StatelessWidget {
   final String subtitle;
   final VoidCallback onClose;
 
-  /// أسطر العنوان: ١ افتراضاً. ورقةٌ عنوانها اسمُ شخصٍ يجب أن يُقرأ كاملاً (متّصل السكتر باسم مشتركه) ترفعه فيلتفّ بدل «…».
+  /// أسطر العنوان: ٢ افتراضاً (V4 — أضيق شاشة ×١٫٢: «انقطاع الخدمة — ضوء أح…» يلتفّ سطراً ثانياً بدل «…»؛ بالعرض المعتاد سطرٌ واحد
+  /// كما كان). ورقةٌ عنوانها اسمُ شخصٍ يجب أن يُقرأ كاملاً (متّصل السكتر باسم مشتركه) ترفعه أكثر.
   final int titleMaxLines;
 
   /// أسطر السطر الثاني: ١ افتراضاً (يُقصّ بـ«…»). نافذةٌ سطرها يحمل ما يجب أن يُقرأ كاملاً (اسم الشركة التي يُحوَّل من
@@ -671,7 +672,7 @@ class SheetSegmented extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(R.icon),
                 border: Border.all(
-                  color: on ? AppColors.brand : AppColors.border,
+                  color: on ? AppColors.brand : AppColors.controlBorder,
                   width: on ? BW.selected : BW.normal,
                 ),
               ),
@@ -930,7 +931,7 @@ class SheetChoiceTiles extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(R.lg),
                 border: Border.all(
-                  color: on ? AppColors.brand : AppColors.border,
+                  color: on ? AppColors.brand : AppColors.controlBorder,
                   width: on ? BW.selected : BW.normal,
                 ),
               ),

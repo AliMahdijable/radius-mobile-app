@@ -371,24 +371,25 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
           Text(body, style: AppType.body(color: AppColors.textBody), maxLines: 4, overflow: TextOverflow.ellipsis),
           if (!power) ...[
             const SizedBox(height: Sp.md),
-            Row(children: [
-              Expanded(
-                child: FilledButton(
-                  onPressed: open,
-                  style: FilledButton.styleFrom(backgroundColor: AppColors.brand, minimumSize: const Size.fromHeight(44)),
-                  child: Text('انظر العطل', style: AppType.bodyStrong(color: AppColors.onBrand)),
-                ),
-              ),
-              const SizedBox(width: Sp.sm),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _push(FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey, focusNotify: true)),
-                  icon: Icon(LucideIcons.messageCircle, size: 16, color: AppColors.brandLight),
-                  label: Text('بلّغهم بالواتساب', style: AppType.bodyStrong(color: AppColors.brandLight), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), side: BorderSide(color: AppColors.brandSoftBorder)),
-                ),
-              ),
-            ]),
+            // الزرّان جنباً لجنب حين يتّسعان، وإلّا واحدٌ فوق الآخر (أضيق شاشة ×١٫٢: «بلّغهم بالواتسا…»)
+            LayoutBuilder(builder: (context, c) {
+              final see = FilledButton(
+                onPressed: open,
+                style: FilledButton.styleFrom(backgroundColor: AppColors.brand, minimumSize: const Size.fromHeight(44)),
+                child: Text('انظر العطل', style: AppType.bodyStrong(color: AppColors.onBrand)),
+              );
+              final notify = OutlinedButton.icon(
+                onPressed: () => _push(FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey, focusNotify: true)),
+                icon: Icon(LucideIcons.messageCircle, size: 16, color: AppColors.brandLight),
+                label: Text('بلّغهم بالواتساب', style: AppType.bodyStrong(color: AppColors.brandLight), maxLines: 1, overflow: TextOverflow.ellipsis),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), side: BorderSide(color: AppColors.brandSoftBorder)),
+              );
+              final half = (c.maxWidth - Sp.sm) / 2;
+              final fits = fiberTextWidth(context, 'انظر العطل', AppType.bodyStrong()) + 2 * 24 + 4 <= half &&
+                  fiberTextWidth(context, 'بلّغهم بالواتساب', AppType.bodyStrong()) + 16 + 8 + 2 * 24 + 4 <= half;
+              if (fits) return Row(children: [Expanded(child: see), const SizedBox(width: Sp.sm), Expanded(child: notify)]);
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [see, const SizedBox(height: Sp.sm), notify]);
+            }),
           ],
         ]),
       ),
@@ -438,16 +439,48 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         child: Text('الأولت ما أعطى منافذ PON بعد.', style: AppType.body(color: AppColors.textMid)),
       );
     }
-    final cols = fiberWide(context) ? 4 : 2;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
       child: LayoutBuilder(builder: (context, c) {
+        // عمودان على الهاتف — إلّا حين لا يتّسع نصّ بطاقةٍ في نصف العرض (أضيق شاشة بخطٍّ مكبّر) ⇒ عمودٌ واحد بلا قصّ
+        var cols = fiberWide(context) ? 4 : 2;
+        if (cols == 2 && pons.any((p) => _ponCardNeed(p, trees[p.label]!) > (c.maxWidth - Sp.sm) / 2)) cols = 1;
         final w = (c.maxWidth - Sp.sm * (cols - 1)) / cols;
         return Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
           for (final p in pons) SizedBox(width: w, child: _ponCard(p, trees[p.label]!)),
         ]);
       }),
     );
+  }
+
+  /// حالة المنفذ ونغمتها — بطاقته وقياس عرضها.
+  (String, AppTone) _ponState(VsolPonPort p, FiberPonTree t) {
+    final outage = _m.outages.where((e) => e.pon == p.label && e.kind != FiberEventKind.power).isNotEmpty;
+    final weak = t.all.where((o) => FiberBands.needsAttention(o.rx)).length;
+    return !p.up
+        ? ('مطفأ', AppTone.neutral)
+        : outage
+            ? ('عطل', AppTone.danger)
+            : weak > 0
+                ? ('$weak ضعيفة', AppTone.warning)
+                : ('سليم', AppTone.success);
+  }
+
+  String _ponBoxes(FiberPonTree t) =>
+      t.boxCount == 0 ? 'بلا صناديق بعد — رتّبها' : '${FiberText.boxes(t.boxCount)} · ${FiberText.freePorts(t.freeBoxPorts)}';
+
+  /// العرض الذي تحتاجه بطاقة المنفذ ليُقرأ كلّ سطرٍ فيها كاملاً.
+  double _ponCardNeed(VsolPonPort p, FiberPonTree t) {
+    double w(String s, TextStyle st) => fiberTextWidth(context, s, st);
+    final (state, _) = _ponState(p, t);
+    final lines = [
+      w(iso(fiberPonDisplay(p.label)), AppType.cardTitleBold()) + Sp.sm + w(iso(state), AppType.pillBold()) + 2 * Sp.sm + 11,
+      w(iso('${t.onlineCount}/${t.all.length}'), AppType.amount()) + 6 + w('متّصل', AppType.muted()),
+      w('متوسّط الضوء', AppType.muted()) + w('-00.0', AppType.pillBold()) + 6,
+      w(_ponBoxes(t), AppType.muted()),
+      w('حركة البيانات', AppType.muted()) + w('↓ 000.0 Mbps', AppType.pillBold()) + 6,
+    ];
+    return lines.reduce((a, b) => a > b ? a : b) + 2 * Sp.md + 2;
   }
 
   Widget _ponCard(VsolPonPort p, FiberPonTree t) {
@@ -498,7 +531,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
-            t.boxCount == 0 ? 'بلا صناديق بعد — رتّبها' : '${FiberText.boxes(t.boxCount)} · ${FiberText.freePorts(t.freeBoxPorts)}',
+            _ponBoxes(t),
             style: AppType.muted(color: AppColors.textMid),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -531,23 +564,39 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
             ),
           ]),
         );
-    final cols = fiberWide(context) ? 4 : 2;
     final firstPon = _m.stats?.ponPorts.isNotEmpty == true ? _m.stats!.ponPorts.first.label : null;
+    // كلّ أداةٍ: [عنوانها، سطرها] — لقياس عرضها
+    final texts = <(String, String)>[];
+    Widget toolOf(IconData icon, String title, String foot, VoidCallback onTap) {
+      texts.add((title, foot));
+      return tool(icon, title, foot, onTap);
+    }
+
     final items = [
-      tool(LucideIcons.sun, 'صحّة الضوء', attention == 0 ? 'الكلّ جيّد' : '${FiberText.devices(attention)} تحتاج انتباهاً',
+      toolOf(LucideIcons.sun, 'صحّة الضوء', attention == 0 ? 'الكلّ جيّد' : '${FiberText.devices(attention)} تحتاج انتباهاً',
           () => _push(FiberLightScreen(monitor: _m))),
-      tool(LucideIcons.wrench, 'وضع الفنّي', 'ضوءٌ حيّ بالموقع', () => _push(FiberTechScreen(monitor: _m))),
-      tool(LucideIcons.link, 'ربط المشتركين', unlinked == 0 ? 'كلّها مربوطة' : '${FiberText.devices(unlinked)} بلا ربط',
+      toolOf(LucideIcons.wrench, 'وضع الفنّي', 'ضوءٌ حيّ بالموقع', () => _push(FiberTechScreen(monitor: _m))),
+      toolOf(LucideIcons.link, 'ربط المشتركين', unlinked == 0 ? 'كلّها مربوطة' : '${FiberText.devices(unlinked)} بلا ربط',
           () => _push(FiberLinkScreen(monitor: _m))),
-      tool(LucideIcons.package, 'الصناديق', '${FiberText.ports(freePorts)} فارغة',
+      toolOf(LucideIcons.package, 'الصناديق', '${FiberText.ports(freePorts)} فارغة',
           firstPon == null ? () {} : () => _push(FiberPonScreen(monitor: _m, pon: firstPon))),
       // المالك ٢٨ أكتوبر: «رسم خريطة بمسارات الضوئي ٢d… يوضح سيرفر الترفك والربط».
-      tool(LucideIcons.gitFork, 'مخطّط الشبكة', widget.olts.length > 1 ? 'كلّ الأولتات بخريطةٍ واحدة' : 'الخادم ⇐ المنافذ ⇐ الصناديق',
+      toolOf(LucideIcons.gitFork, 'مخطّط الشبكة', widget.olts.length > 1 ? 'كلّ الأولتات بخريطةٍ واحدة' : 'الخادم ⇐ المنافذ ⇐ الصناديق',
           () => _push(FiberMapScreen(olts: widget.olts, initialOltId: widget.olts.length > 1 ? null : _olt.id))),
     ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
       child: LayoutBuilder(builder: (context, c) {
+        // عمودان على الهاتف — إلّا حين لا يتّسع عنوان أداةٍ أو سطرها في نصف العرض (أضيق شاشة بخطٍّ مكبّر: «ربط المش…») ⇒ عمودٌ واحد
+        var cols = fiberWide(context) ? 4 : 2;
+        if (cols == 2) {
+          final need = texts
+                  .map((x) => [fiberTextWidth(context, x.$1, AppType.bodyStrong()), fiberTextWidth(context, iso(x.$2), AppType.muted())]
+                      .reduce((a, b) => a > b ? a : b))
+                  .reduce((a, b) => a > b ? a : b) +
+              36 + Sp.sm + 2 * Sp.md + 2;
+          if (need > (c.maxWidth - Sp.sm) / 2) cols = 1;
+        }
         final w = (c.maxWidth - Sp.sm * (cols - 1)) / cols;
         return Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [for (final i in items) SizedBox(width: w, child: i)]);
       }),

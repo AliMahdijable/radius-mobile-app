@@ -560,7 +560,7 @@ class _FilterPill extends StatelessWidget {
     final fg = selected ? AppColors.onBrand : AppColors.textHi;
     return Material(
       color: selected ? AppColors.brand : AppColors.surface,
-      shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.brand : AppColors.border)),
+      shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.brand : AppColors.controlBorder)),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -786,7 +786,7 @@ class DcDayChip extends StatelessWidget {
       color: selected ? AppColors.brand : AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(R.md),
-        side: BorderSide(color: selected ? AppColors.brand : AppColors.border),
+        side: BorderSide(color: selected ? AppColors.brand : AppColors.controlBorder),
       ),
       child: InkWell(
         customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
@@ -950,7 +950,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
     final cu = _custom[c];
     final n = cu == null ? null : dcParseDays(cu.text);
     final bad = cu != null && n == null;
-    final border = bad ? AppColors.error : (cu != null ? AppColors.brand : AppColors.border);
+    final border = bad ? AppColors.error : (cu != null ? AppColors.brand : AppColors.controlBorder);
     // عنوانٌ يلتفّ (لا `SheetSection`: تسميتها سطرٌ واحد للعناوين القصيرة — «دين بيع مواد — يطفى إذا ما سدّد خلال:» تفيض على ٣٨٠)
     return Column(
       key: ValueKey('dc-kind-${c.name}'),

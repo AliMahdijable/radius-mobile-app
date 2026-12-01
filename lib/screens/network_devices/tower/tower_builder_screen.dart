@@ -532,7 +532,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           decoration: Look.decor(BoxDecoration(
             color: on ? AppColors.brandSoftBg : AppColors.surface,
             borderRadius: BorderRadius.circular(R.md),
-            border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? 1.5 : 1),
+            border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? 1.5 : 1),
           ), animated: true),
           child: Column(children: [
             Icon(icon, size: 22, color: on ? AppColors.brand : AppColors.textMid),

@@ -373,7 +373,7 @@ class _TypeToggle extends StatelessWidget {
                   color: type == e.$1 ? AppColors.brand : AppColors.surface,
                   borderRadius: BorderRadius.circular(R.md),
                   border: Border.all(
-                    color: type == e.$1 ? AppColors.brand : AppColors.border,
+                    color: type == e.$1 ? AppColors.brand : AppColors.controlBorder,
                   ),
                 )),
                 child: Text(

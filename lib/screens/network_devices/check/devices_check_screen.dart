@@ -17,6 +17,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../widgets/device_ip_link.dart';
 import '../widgets/_grade.dart';
+import '../../../core/widgets/fit_line.dart';
 
 class DevicesCheckScreen extends StatefulWidget {
   const DevicesCheckScreen({super.key, required this.devices, required this.viaVpn, this.onOpenFull, this.runner});
@@ -153,7 +154,8 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        title: Text(widget.single ? widget.devices.first.name : 'الفحص الشامل', maxLines: 1, overflow: TextOverflow.ellipsis),
+        // العنوان يصغر ليتّسع بجانب الأزرار (أضيق شاشة ×١٫٢: «الفحص الشا…»)
+        title: FitLine(child: Text(widget.single ? widget.devices.first.name : 'الفحص الشامل', maxLines: 1, overflow: TextOverflow.ellipsis)),
         actions: [
           if (widget.onOpenFull != null)
             IconButton(
@@ -473,10 +475,11 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
       return Text([role, read].where((x) => x.isNotEmpty).join(' · '),
           maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
     }
-    return Row(children: [
+    // العنوان (IP) لا يُقصّ: ما بعده ينزل لسطرٍ ثانٍ حين لا يتّسع الصفّ (أضيق شاشة ×١٫٢: «10.9.0…»)؛ بالعرض المعتاد سطرٌ واحد
+    return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (role.isNotEmpty) Text('$role · ', style: style),
-      Flexible(child: DeviceIpLink(ip, style: style)),
-      if (read.isNotEmpty) Flexible(child: Text(' · $read', maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
+      DeviceIpLink(ip, style: style),
+      if (read.isNotEmpty) Text(' · $read', maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
     ]);
   }
 

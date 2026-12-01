@@ -279,7 +279,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.md),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
-            border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? 1.5 : 1),
+            border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? 1.5 : 1),
           ),
           child: Row(
             children: [

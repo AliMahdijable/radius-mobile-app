@@ -574,7 +574,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             border: Border.all(
               color: alreadyExists
                   ? AppColors.border
-                  : (selected ? AppColors.brand : AppColors.border),
+                  : (selected ? AppColors.brand : AppColors.controlBorder),
               width: (selected && !alreadyExists) ? 1.5 : 1,
             ),
           ),

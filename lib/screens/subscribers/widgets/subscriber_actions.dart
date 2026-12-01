@@ -147,7 +147,7 @@ class _ActionTile extends StatelessWidget {
         child: Ink(
           decoration: Look.decor(BoxDecoration(
             borderRadius: BorderRadius.circular(R.lg),
-            border: Border.all(color: filled ? AppColors.brand : AppColors.border),
+            border: Border.all(color: filled ? AppColors.brand : AppColors.controlBorder),
           ), shadow: false, inner: !filled),
           padding:
               const EdgeInsets.symmetric(vertical: Sp.md, horizontal: Sp.x6),

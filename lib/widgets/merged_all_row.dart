@@ -32,7 +32,7 @@ class MergedAllRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.md),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.md),
-            border: Border.all(color: active ? AppColors.brand : AppColors.border, width: active ? 1.5 : 1),
+            border: Border.all(color: active ? AppColors.brand : AppColors.controlBorder, width: active ? 1.5 : 1),
           ),
           child: Row(
             children: [

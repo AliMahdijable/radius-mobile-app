@@ -3400,7 +3400,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
           color: on ? AppColors.brand : AppColors.surface,
           borderRadius: BorderRadius.circular(R.chip),
           border: Border.all(
-            color: on ? AppColors.brand : AppColors.border,
+            color: on ? AppColors.brand : AppColors.controlBorder,
             width: on ? BW.selected : BW.normal,
           ),
         )),
@@ -3426,7 +3426,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
           color: on ? AppColors.brand : AppColors.surface,
           borderRadius: BorderRadius.circular(R.chip),
           border: Border.all(
-            color: on ? AppColors.brand : AppColors.border,
+            color: on ? AppColors.brand : AppColors.controlBorder,
             width: on ? BW.selected : BW.normal,
           ),
         )),

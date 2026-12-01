@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/util/bidi.dart';
+import '../../../core/widgets/fit_line.dart';
 import '../../../models/subscriber.dart';
 import '../../../services/fiber/fiber_diagnosis.dart';
 import '../../../services/fiber/fiber_light.dart';
@@ -148,7 +149,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
         title: title,
         subtitle: subtitle,
         mobile: AppBar(
-          title: Text(iso(title), maxLines: 1, overflow: TextOverflow.ellipsis),
+          title: FitLine(child: Text(iso(title), maxLines: 1, overflow: TextOverflow.ellipsis)),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
@@ -398,7 +399,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
                 Text(
                   iso([onu.display, if (onu.onu.vendor != null) onu.onu.vendor!, if (boxId != null) layout.boxes[boxId]!.name].join(' · ')),
                   style: AppType.muted(color: AppColors.textMid),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ]),
@@ -415,8 +416,9 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
                   decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.sm)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(f.$1, style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(iso(f.$2), style: AppType.rowValue(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    // التسمية والقيمة تصغران لتتّسعا بالخانة الضيّقة (أضيق شاشة ×١٫٢: «…-28.1»، «…2.3 d»)
+                    FitLine(child: Text(f.$1, style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    FitLine(child: Text(iso(f.$2), style: AppType.rowValue(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
                   ]),
                 ),
             ]);

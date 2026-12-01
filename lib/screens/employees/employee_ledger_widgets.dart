@@ -938,7 +938,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
               padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(R.icon),
-                border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? BW.selected : BW.normal),
+                border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? BW.selected : BW.normal),
               ),
               child: Row(
                 children: [
@@ -975,7 +975,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
             height: H.segment,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(R.icon),
-              border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? BW.selected : BW.normal),
+              border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? BW.selected : BW.normal),
             ),
             child: Center(
               child: Text(
@@ -1322,7 +1322,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
             padding: const EdgeInsets.all(Sp.md),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(R.lg),
-              border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? 1.5 : 1),
+              border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? 1.5 : 1),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1398,7 +1398,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
       decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.md),
-        border: Border.all(color: p.selected ? AppColors.brand : AppColors.border),
+        border: Border.all(color: p.selected ? AppColors.brand : AppColors.controlBorder),
       )),
       child: Row(
         children: [

@@ -401,8 +401,11 @@ class _RequestCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(r.customer?.name ?? '—', style: AppType.listName(color: AppColors.textHi)),
-              if (r.username != null)
+              // نقطتا «ي» في آخر الاسم تنزلان تحت سطره — مسافةٌ صغيرة فلا تلمسان اليوزر
+              if (r.username != null) ...[
+                const SizedBox(height: 2),
                 Text(r.username!, textDirection: TextDirection.ltr, textAlign: TextAlign.end, style: AppType.micro(color: AppColors.textMid)),
+              ],
               const SizedBox(height: Sp.sm),
               Wrap(
                 spacing: 12,

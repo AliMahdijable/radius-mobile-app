@@ -280,7 +280,7 @@ class _ModeChip extends StatelessWidget {
         color: selected ? AppColors.brandSoftBg : AppColors.surfaceInput,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(R.md),
-          side: BorderSide(color: selected ? AppColors.brand : AppColors.border),
+          side: BorderSide(color: selected ? AppColors.brand : AppColors.controlBorder),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(R.md),

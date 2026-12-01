@@ -326,7 +326,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
         decoration: Look.decor(BoxDecoration(
           color: on ? AppColors.brand : AppColors.surface,
           borderRadius: BorderRadius.circular(R.pill),
-          border: Border.all(color: on ? AppColors.brand : AppColors.border),
+          border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder),
         )),
         child: Text(s.label, style: AppType.pillLabel(color: on ? AppColors.onBrand : AppColors.textMid)),
       ),

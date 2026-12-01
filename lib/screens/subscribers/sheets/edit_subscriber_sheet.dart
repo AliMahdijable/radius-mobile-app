@@ -1837,7 +1837,7 @@ class _TimingChoice extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(R.sm),
                   border: Border.all(
-                    color: on ? AppColors.brand : AppColors.border,
+                    color: on ? AppColors.brand : AppColors.controlBorder,
                     width: on ? BW.selected : BW.normal,
                   ),
                 ),

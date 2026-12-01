@@ -310,7 +310,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
                 decoration: Look.decor(BoxDecoration(
                   color: on ? AppColors.brand : AppColors.surface,
                   borderRadius: BorderRadius.circular(R.pill),
-                  border: Border.all(color: on ? AppColors.brand : AppColors.border),
+                  border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder),
                 )),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
@@ -505,7 +505,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
             decoration: Look.decor(BoxDecoration(
               color: on ? AppColors.brand : AppColors.surface,
               borderRadius: BorderRadius.circular(R.sm),
-              border: Border.all(color: on ? AppColors.brand : AppColors.border),
+              border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder),
             ), animated: true),
             child: Text(iso(label), style: AppType.bodyStrong(color: on ? AppColors.onBrand : AppColors.textHi)),
           ),

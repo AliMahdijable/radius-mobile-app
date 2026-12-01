@@ -248,7 +248,7 @@ class DateRangeChipBar extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.pill),
             border: Border.all(
-              color: selected ? AppColors.brand : AppColors.border,
+              color: selected ? AppColors.brand : AppColors.controlBorder,
             ),
           ),
           child: Row(

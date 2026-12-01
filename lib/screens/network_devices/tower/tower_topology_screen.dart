@@ -1116,21 +1116,22 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    // الأسطر الثلاثة بسطرين لكلٍّ حين يضيق (أضيق شاشة ×١٫٢ كانت تُقصّ) — بالعرض المعتاد كما هي
                     Text(
                       '${iso(_towerName(_towerOf[l.aDeviceId] ?? 0))} ← ${iso(_towerName(_towerOf[l.bDeviceId] ?? 0))}',
                       style: AppType.bodyBold(color: AppColors.textHi),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       '${iso(a?.name ?? 'جهاز محذوف')} ← ${iso(b?.name ?? 'جهاز محذوف')}',
                       style: AppType.muted(color: AppColors.textMid),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(second,
                         style: AppType.muted(color: f.state == LinkState.down ? AppColors.error : AppColors.textMid),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis),
                   ]),
                 ),

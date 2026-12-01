@@ -507,7 +507,7 @@ class _Pill extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.icon),
             border: Border.all(
-              color: selected ? AppColors.brand : AppColors.border,
+              color: selected ? AppColors.brand : AppColors.controlBorder,
               width: selected ? BW.selected : BW.normal,
             ),
           ),
@@ -2202,7 +2202,7 @@ class RpSortChips extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Sp.md),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(R.pill),
-              border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? BW.selected : BW.normal),
+              border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? BW.selected : BW.normal),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

@@ -7,6 +7,7 @@ import '../../../api/company_route.dart';
 import '../../../api/fiber_api.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
+import '../../../core/widgets/fit_line.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
@@ -134,7 +135,8 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
         title: title,
         subtitle: sub,
         mobile: AppBar(
-          title: Text(iso(title), maxLines: 1, overflow: TextOverflow.ellipsis),
+          // العنوان يصغر ليتّسع بجانب حالته (أضيق شاشة ×١٫٢: «عطل · صندوق 3-…»)
+          title: FitLine(child: Text(iso(title), maxLines: 1, overflow: TextOverflow.ellipsis)),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
@@ -271,33 +273,37 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
             ),
           if (!power) ...[
             const SizedBox(height: Sp.xs),
-            Row(children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => _sendToTech(box),
-                  icon: const Icon(LucideIcons.mapPin, size: 16),
-                  label: Text(settings.techPhone == null ? 'حدّد فنّي المنطقة' : 'أرسل الموقع للفنّي',
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                  // حشوةٌ أضيق من الافتراضيّة: الزرّان جنباً لجنب على ٣٦٠ بلا قصّ النصّ.
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.brand,
-                    minimumSize: const Size.fromHeight(44),
-                    padding: const EdgeInsets.symmetric(horizontal: Sp.md),
-                  ),
+            // الزرّان جنباً لجنب حين يتّسعان، وإلّا واحدٌ فوق الآخر بعرضه كاملاً (أضيق شاشة ×١٫٢ كانا يُقصّان ويفيضان)
+            Builder(builder: (context) {
+              final sendLabel = settings.techPhone == null ? 'حدّد فنّي المنطقة' : 'أرسل الموقع للفنّي';
+              final send = FilledButton.icon(
+                onPressed: () => _sendToTech(box),
+                icon: const Icon(LucideIcons.mapPin, size: 16),
+                label: Text(sendLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+                // حشوةٌ أضيق من الافتراضيّة: الزرّان جنباً لجنب على ٣٦٠ بلا قصّ النصّ.
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.brand,
+                  minimumSize: const Size.fromHeight(44),
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.md),
                 ),
-              ),
-              if (settings.techPhone != null) ...[
-                const SizedBox(width: Sp.sm),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => launchUrl(Uri(scheme: 'tel', path: settings.techPhone)),
-                    icon: const Icon(LucideIcons.phone, size: 16),
-                    label: const Text('اتصل بالفنّي', maxLines: 1, overflow: TextOverflow.ellipsis),
-                    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), padding: const EdgeInsets.symmetric(horizontal: Sp.md)),
-                  ),
-                ),
-              ],
-            ]),
+              );
+              if (settings.techPhone == null) return Row(children: [Expanded(child: send)]);
+              final call = OutlinedButton.icon(
+                onPressed: () => launchUrl(Uri(scheme: 'tel', path: settings.techPhone)),
+                icon: const Icon(LucideIcons.phone, size: 16),
+                label: const Text('اتصل بالفنّي', maxLines: 1, overflow: TextOverflow.ellipsis),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), padding: const EdgeInsets.symmetric(horizontal: Sp.md)),
+              );
+              // الزرّان جنباً لجنب حين يتّسع كلٌّ في نصف العرض (أيقونة ١٦ + ٨ + حشوة ١٢×٢ + الحدّ)، وإلّا واحدٌ فوق الآخر بعرضه كاملاً —
+              // أضيق شاشة ×١٫٢ كانا يُقصّان ويفيضان بكسلين.
+              return LayoutBuilder(builder: (context, c) {
+                final need = [sendLabel, 'اتصل بالفنّي'].map((l) => fiberTextWidth(context, l, AppType.button()) + 16 + 8 + 2 * Sp.md + 4);
+                if (need.every((n) => n <= (c.maxWidth - Sp.sm) / 2)) {
+                  return Row(children: [Expanded(child: send), const SizedBox(width: Sp.sm), Expanded(child: call)]);
+                }
+                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [send, const SizedBox(height: Sp.sm), call]);
+              });
+            }),
           ],
         ]),
       ),
@@ -362,7 +368,11 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
           Semantics(
             label: 'المسار: ${nodes.map((n) => '${n.name} ${n.ok ? 'سليم' : 'مقطوع'}').join('، ثمّ ')}',
             excludeSemantics: true,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // عرض العقدة ٧٨ ما اتّسع، وإلّا يصغر حتى يبقى للوصلة بين عقدتين ٢٤ على الأقلّ (المقصّ ١٦) — أضيق شاشة ×١٫٢ كانت
+            // الوصلة المقطوعة أضيق من مقصّها فتفيض بكسلين
+            child: LayoutBuilder(builder: (context, c) {
+              final nodeW = ((c.maxWidth - 24.0 * (nodes.length - 1)) / nodes.length).clamp(48.0, 78.0);
+              return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               for (var i = 0; i < nodes.length; i++) ...[
                 if (i > 0)
                   Expanded(
@@ -378,7 +388,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
                     ),
                   ),
                 SizedBox(
-                  width: 78,
+                  width: nodeW,
                   child: Column(children: [
                     Container(
                       width: 40,
@@ -391,11 +401,15 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
                     ),
                     const SizedBox(height: 5),
                     Text(iso(nodes[i].name), style: AppType.microBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
-                    Text(iso(nodes[i].sub), style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+                    FitLine(
+                      alignment: Alignment.center,
+                      child: Text(iso(nodes[i].sub), style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+                    ),
                   ]),
                 ),
               ],
-            ]),
+            ]);
+            }),
           ),
         ]),
       ),

@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/national_portal_api.dart';
+import '../../core/util/fit_hint.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../core/widgets/fit_line.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -51,7 +53,21 @@ class _NationalSearchFieldState extends State<NationalSearchField> {
     Theme.of(context); // theme-dep
     return SizedBox(
       height: 44,
-      child: TextField(
+      // التلميح لا يُبتر (V4 — أضيق شاشة ×١٫٢: «رقم التذكرة أو اسم المش…»): يتّسع ⇒ hintText كما كان حرفاً؛ وإلّا يصغر ليتّسع
+      // ([FitLine]) فيُقرأ كاملاً؛ ولا مصغَّراً (أضيق من ٠٫٦ منه) ⇒ «بحث» كاملةً لا جملةٌ مبتورة — كحقل بحث التقارير.
+      child: LayoutBuilder(builder: (context, c) => _field(context, c.maxWidth)),
+    );
+  }
+
+  Widget _field(BuildContext context, double width) {
+    final hintStyle = AppType.input(color: AppColors.textPlaceholder);
+    // مساحة التلميح: الحقل − أيقونة البحث (٤٨) − الحشوة (١٢ + ١٢)
+    final avail = width - 48 - 24;
+    String pick(double w) =>
+        fittingHint(context, maxWidth: w, style: hintStyle, fieldStyle: AppType.input(color: AppColors.textHi), candidates: [widget.hint, '']);
+    final fits = pick(avail) == widget.hint;
+    final shrinks = fits || pick(avail / FitLine.defaultMinScale) == widget.hint;
+    return TextField(
         controller: _ctrl,
         textInputAction: TextInputAction.search,
         onChanged: (_) {
@@ -64,8 +80,9 @@ class _NationalSearchFieldState extends State<NationalSearchField> {
         style: AppType.input(color: AppColors.textHi),
         decoration: InputDecoration(
           counterText: '',
-          hintText: widget.hint,
-          hintStyle: AppType.input(color: AppColors.textPlaceholder),
+          hintText: fits ? widget.hint : (shrinks ? null : 'بحث'),
+          hint: fits || !shrinks ? null : FitLine(child: Text(widget.hint, style: hintStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          hintStyle: hintStyle,
           prefixIcon: Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
           suffixIcon: _ctrl.text.isEmpty
               ? null
@@ -85,8 +102,7 @@ class _NationalSearchFieldState extends State<NationalSearchField> {
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.sm), borderSide: BorderSide(color: AppColors.border)),
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.sm), borderSide: BorderSide(color: AppColors.brand, width: 1.5)),
         ),
-      ),
-    );
+      );
   }
 }
 
@@ -345,6 +361,9 @@ class NationalStateBox extends StatelessWidget {
         children: [
           if (busy)
             const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(strokeWidth: 2.5))
+          // V4: الفراغ بعلامةٍ بهويّة النمط ([LookEmptyMark])؛ الخطأ و«أساسي» كما كانا.
+          else if (icon != null && onRetry == null && Look.styled)
+            LookEmptyMark(icon: icon!)
           else if (icon != null)
             Icon(icon, size: 34, color: onRetry != null ? AppColors.error : AppColors.textLow),
           const SizedBox(height: Sp.md),

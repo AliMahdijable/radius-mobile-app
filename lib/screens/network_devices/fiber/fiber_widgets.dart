@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
+import '../../../core/widgets/fit_line.dart';
 import '../../../services/fiber/fiber_band.dart';
 import '../../../services/fiber/fiber_light.dart';
 import '../../../services/fiber/fiber_monitor.dart';
@@ -102,11 +103,15 @@ class FiberSection extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: padding,
         child: Row(children: [
-          Expanded(child: Text(title, style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          // العنوان بسطرين والمقابل يصغر ليتّسع (V4 — أضيق شاشة ×١٫٢) — بالعرض المعتاد كما كانا
+          Expanded(child: Text(title, style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis)),
           if (trailing != null)
             Flexible(
-              child: Text(iso(trailing!),
-                  style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+              child: FitLine(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Text(iso(trailing!),
+                    style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end),
+              ),
             ),
         ]),
       );
@@ -138,11 +143,14 @@ class FiberStat extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+            // التسمية والقيمة والسطر الصغير تصغر لتتّسع بالبلاطة الضيّقة (V4 — أضيق شاشة ×١٫٢: «ضوء يحتاج…») — بالعرض المعتاد كما هي
+            FitLine(child: Text(label, style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
             const SizedBox(height: 2),
-            Text(iso(value), style: AppType.statValue(color: valueColor ?? AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+            FitLine(
+              child: Text(iso(value), style: AppType.statValue(color: valueColor ?? AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
             if (foot != null)
-              Text(iso(foot!), style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+              FitLine(child: Text(iso(foot!), style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]),
         ),
       ]),
@@ -227,11 +235,15 @@ class FiberRx extends StatelessWidget {
     final v = rx;
     final tone = FiberBands.tone(v);
     final text = v == null ? '—' : '${v.toStringAsFixed(1)}${unit ? ' dBm' : ''}';
-    return Text(
-      iso(text),
-      style: (style ?? AppType.rowValue()).copyWith(color: v == null ? AppColors.textMid : (tone == AppTone.success ? AppColors.textHi : tone.fill)),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+    // رقم الضوء كاملاً يصغر ليتّسع («…-28.1» بأضيق شاشة) — رقمٌ لا يُقصّ
+    return FitLine(
+      alignment: AlignmentDirectional.centerEnd,
+      child: Text(
+        iso(text),
+        style: (style ?? AppType.rowValue()).copyWith(color: v == null ? AppColors.textMid : (tone == AppTone.success ? AppColors.textHi : tone.fill)),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }
@@ -357,4 +369,17 @@ class FiberStaleNotice extends StatelessWidget {
       icon: LucideIcons.history,
     );
   }
+}
+
+/// عرض [text] بنمطه كما يُرسم (نمط النصّ المحيط مدموجاً + تكبير خطّ الهاتف) — لاختيار عدد أعمدة شبكةٍ لا يُقصّ فيها نصّ.
+double fiberTextWidth(BuildContext context, String text, TextStyle style) {
+  final tp = TextPainter(
+    text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final w = tp.width;
+  tp.dispose();
+  return w;
 }

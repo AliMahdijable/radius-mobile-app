@@ -428,7 +428,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
           color: active ? AppColors.brand : AppColors.surfaceInput,
           borderRadius: BorderRadius.circular(R.sm),
           border: Border.all(
-            color: active ? AppColors.brand : AppColors.border,
+            color: active ? AppColors.brand : AppColors.controlBorder,
           ),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [

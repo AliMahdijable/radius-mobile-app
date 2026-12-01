@@ -25,6 +25,7 @@ import 'device_ip_link.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/format.dart';
+import '../../../core/widgets/fit_line.dart';
 
 /// Panel للمراقبة الحيّة لجهاز Mikrotik.
 /// - Auto-start عند فتح الصفحة (لا يحتاج المستخدم يضغط "بدء")
@@ -577,7 +578,8 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(desk ? 'مراقبة حيّة · MikroTik ${_viaLabel()}' : 'مراقبة حيّة (Mikrotik ${_viaLabel()})',
+            // «(Mikrotik API)» وحدةٌ واحدة معزولة لا تنكسر بين سطرين (V4 — أضيق شاشة: كانت «Mikrotik) مراقبة حيّة» ثمّ «(API»)
+            Text(desk ? 'مراقبة حيّة · MikroTik ${_viaLabel()}' : 'مراقبة حيّة ${iso('(Mikrotik ${_viaLabel()})'.replaceAll(' ', '\u00A0'))}',
                 style: desk ? AppType.cardTitleBold() : AppType.bodyBold()),
             const SizedBox(height: 2),
             // سطر الحال يصغر قليلاً حين يضيق عنه الرأس (هاتف 320 بخطٍّ مكبَّر — يتقاسم العرض مع زرَّي التحديث والإيقاف) بدل أن يفيض.
@@ -680,14 +682,18 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       child: Row(children: [
         Icon(LucideIcons.router, size: 14, color: AppColors.brand),
         const SizedBox(width: 6),
+        // الطراز والنسخة كاملين — يصغران ليتّسعا بأضيق شاشة («RB921GS-5HPacD • 6.4…») بدل البتر
         Expanded(
-          child: Text(
-            '${s.boardName} • ${s.version.split(' ').first}',
-            style: TextStyle(
-                fontSize: 11, height: 1.25,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textHi),
-            overflow: TextOverflow.ellipsis,
+          child: FitLine(
+            child: Text(
+              '${s.boardName} • ${s.version.split(' ').first}',
+              style: TextStyle(
+                  fontSize: 11, height: 1.25,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textHi),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         // Uptime badge
@@ -1714,11 +1720,14 @@ Widget _interfaceRow(
                     color: AppColors.brandSoftBg,
                     borderRadius: BorderRadius.circular(R.pill),
                   ),
-                  child: Text(
-                    bridgeTag,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.daysWordBold(color: AppColors.brand),
+                  // اسم الجسر كاملاً يصغر ليتّسع («…bridg» بأضيق شاشة)
+                  child: FitLine(
+                    child: Text(
+                      bridgeTag,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.daysWordBold(color: AppColors.brand),
+                    ),
                   ),
                 ),
               ),
@@ -1919,10 +1928,13 @@ Widget _clientRow(MikrotikWirelessClient c) {
                   child: Copyable(
                     label: 'الماك',
                     value: c.mac,
-                    child: Text(c.mac,
-                        style: TextStyle(fontSize: 9.5, height: 1.2, color: AppColors.textLow),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis),
+                    // الماك كاملاً يصغر ليتّسع («…AA:BB:CC:00:00:» بأضيق شاشة) — رقمٌ لا يُقصّ
+                    child: FitLine(
+                      child: Text(c.mac,
+                          style: TextStyle(fontSize: 9.5, height: 1.2, color: AppColors.textLow),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                    ),
                   ),
                 ),
             ]),

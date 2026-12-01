@@ -254,6 +254,11 @@ class AppColors {
   static const Color _darkBorder = Color(0xFF39403D);
   static Color get border => _o(_T.border) ?? (_isDark ? _darkBorder : _lightBorder);
 
+  /// حدّ الحبّات والعناصر القابلة للاختيار (غير المختارة) — V4، ٢ ديسمبر. «زجاجي» الفاتح حدّه العامّ أبيض (حافّة الزجاج على الشفق)
+  /// فتختفي الحبّة البيضاء داخل كرتٍ أو ورقةٍ بيضاء (حبّات «رتّب حسب» في «تقارير البوّابة»): حدٌّ داكنٌ خفيف يُرى على الشفق والكرت
+  /// والورقة معاً. غيره = [border] حرفاً (الأساسي والمودرن والزجاجي الداكن بلا تغيير).
+  static Color get controlBorder => _style == AppStyle.glass && !_isDark ? const Color(0x240B1220) : border;
+
   static const Color _lightBorderStrong = Color(0xFFCDD2CC);
   static const Color _darkBorderStrong = Color(0xFF4E5552);
   static Color get borderStrong =>

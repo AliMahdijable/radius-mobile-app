@@ -220,7 +220,7 @@ class _DirBtn extends StatelessWidget {
           color: selected ? AppColors.brandSoftBg : AppColors.surfaceInput,
           borderRadius: BorderRadius.circular(R.md),
           border: Border.all(
-            color: selected ? AppColors.brand : AppColors.border,
+            color: selected ? AppColors.brand : AppColors.controlBorder,
           ),
         ),
         child: Row(
@@ -265,7 +265,7 @@ class _FieldChip extends StatelessWidget {
           color: selected ? AppColors.brand : AppColors.surfaceInput,
           borderRadius: BorderRadius.circular(R.pill),
           border: Border.all(
-            color: selected ? AppColors.brand : AppColors.border,
+            color: selected ? AppColors.brand : AppColors.controlBorder,
           ),
         ),
         child: Row(
@@ -301,7 +301,7 @@ class _UsageToggle extends StatelessWidget {
         decoration: BoxDecoration(
           color: on ? AppColors.brandSoftBg : AppColors.surfaceInput,
           borderRadius: BorderRadius.circular(R.md),
-          border: Border.all(color: on ? AppColors.brand : AppColors.border),
+          border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder),
         ),
         child: Row(
           children: [

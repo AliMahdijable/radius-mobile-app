@@ -283,8 +283,10 @@ class _MemberCard extends StatelessWidget {
                   children: [
                     Text(m.name.isEmpty ? (login ?? '—') : m.name,
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.listName(color: AppColors.textHi)),
-                    if (login != null && m.name.isNotEmpty)
+                    if (login != null && m.name.isNotEmpty) ...[
+                      const SizedBox(height: 2), // نقطتا «ي» في آخر الاسم لا تلمسان اليوزر
                       Text(login, textDirection: TextDirection.ltr, style: AppType.micro(color: AppColors.textMid)),
+                    ],
                   ],
                 ),
               ),

@@ -10,6 +10,7 @@ import '../../../api/olt_profile.dart';
 import '../../../api/tower_api.dart';
 import '../../../api/vsol_olt_api.dart';
 import '../../../core/util/bidi.dart';
+import '../../../core/widgets/fit_line.dart';
 import '../../../core/widgets/permission_locked.dart';
 import '../../../models/network_device.dart';
 import '../../../models/tower_layout.dart';
@@ -653,7 +654,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                   decoration: Look.decor(BoxDecoration(
                     color: _sel == a.deviceId ? AppColors.brandSoftBg : AppColors.surface,
                     borderRadius: BorderRadius.circular(R.sm),
-                    border: Border.all(color: _sel == a.deviceId ? AppColors.brand : AppColors.border),
+                    border: Border.all(color: _sel == a.deviceId ? AppColors.brand : AppColors.controlBorder),
                   )),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Container(width: 8, height: 8, decoration: BoxDecoration(color: a.tone.fill, shape: BoxShape.circle)),
@@ -1036,8 +1037,9 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // الاسم وحاله بسطرين حين يضيق (أضيق شاشة ×١٫٢: «لنك الجامعة (ماس…»)
                 Text(a.device.name,
-                    style: AppType.bodyStrong(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    style: AppType.bodyStrong(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
                 Text(
                   switch (live) {
                     TowerLive.down => 'لا يردّ',
@@ -1053,7 +1055,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                       TowerLive.ok => AppColors.textMid,
                     },
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ]),
@@ -1247,7 +1249,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               decoration: Look.decor(BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(R.sm),
-                border: Border.all(color: selected ? AppColors.brand : AppColors.border, width: selected ? 2 : 1),
+                border: Border.all(color: selected ? AppColors.brand : AppColors.controlBorder, width: selected ? 2 : 1),
                 boxShadow: [BoxShadow(color: AppColors.scrim.withValues(alpha: 0.08), blurRadius: 2, offset: const Offset(0, 1))],
               )),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1287,7 +1289,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
             decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
               borderRadius: BorderRadius.circular(R.sm),
-              border: Border.all(color: selected ? AppColors.brand : AppColors.border, width: selected ? 2 : 1),
+              border: Border.all(color: selected ? AppColors.brand : AppColors.controlBorder, width: selected ? 2 : 1),
             )),
             child: Text(iso(label), style: AppType.body(color: AppColors.textHi)),
           ),
@@ -1329,7 +1331,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               decoration: Look.decor(BoxDecoration(
                 color: on ? AppColors.brand : AppColors.surface,
                 borderRadius: BorderRadius.circular(R.pill),
-                border: Border.all(color: on ? AppColors.brand : AppColors.border),
+                border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder),
               )),
               child: Text(label, style: AppType.pillBold(color: on ? AppColors.onBrand : AppColors.textHi)),
             ),
@@ -1396,7 +1398,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                             style: AppType.body(color: AppColors.textMid),
                           ),
                         ]),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -1546,30 +1548,49 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           border: Border.all(color: AppColors.border),
         )),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.chip)),
-              child: DeviceGlyph(shape: a.shape, size: 26, color: AppColors.brand),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(d.name, style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(iso('${d.model ?? NetworkDeviceLabels.brandLabel(d.brand)} · ${TowerText.shape(a.shape)}'),
-                    style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(iso(where), style: AppType.muted(color: AppColors.textMid), maxLines: 2),
-              ]),
-            ),
-            const SizedBox(width: 8),
-            Container(
+          // الحال بجانب الاسم ما اتّسع، وإلّا تحته — أضيق شاشة ×١٫٢ كانت حبّة «تحقّق من الإعدادات» تأكل العرض فيُقصّ الاسم
+          LayoutBuilder(builder: (context, c) {
+            final pill = Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
               decoration: BoxDecoration(color: tone.fill, borderRadius: BorderRadius.circular(R.pill)),
               child: Text(healthText, style: AppType.pillBold(color: AppColors.onBrand)),
-            ),
-          ]),
+            );
+            double w(String text, TextStyle st) {
+              final tp = TextPainter(
+                text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(st)),
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 1,
+              )..layout();
+              final x = tp.width;
+              tp.dispose();
+              return x;
+            }
+
+            final room = c.maxWidth - 44 - 10 - 8 - (w(healthText, AppType.pillBold()) + 18);
+            final beside = room >= 90 && room * 2 >= w(d.name, AppType.cardTitleBold()) * 1.15;
+            return Row(crossAxisAlignment: beside ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.chip)),
+                child: DeviceGlyph(shape: a.shape, size: 26, color: AppColors.brand),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  // الاسم والطراز بسطرين حين يضيق (أضيق شاشة ×١٫٢: «لنك الجامعة (ماس…»)
+                  Text(d.name, style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(iso('${d.model ?? NetworkDeviceLabels.brandLabel(d.brand)} · ${TowerText.shape(a.shape)}'),
+                      style: AppType.muted(color: AppColors.textMid), maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(iso(where), style: AppType.muted(color: AppColors.textMid), maxLines: 3, overflow: TextOverflow.ellipsis),
+                  if (!beside) ...[const SizedBox(height: 6), pill],
+                ]),
+              ),
+              if (beside) ...[const SizedBox(width: 8), pill],
+            ]);
+          }),
           if (alert != null) ...[
             const SizedBox(height: Sp.md),
             Container(
@@ -1647,7 +1668,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           border: filled ? null : Border.all(color: AppColors.border),
         ),
         child: Column(children: [
-          Text(label, style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+          // التسمية تصغر لتتّسع بالخانة («التردّد MHz» بأضيق شاشة) كالقيمة تحتها
+          FitLine(
+            alignment: Alignment.center,
+            child: Text(label, style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -1723,7 +1748,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(R.md),
-                border: Border.all(color: primary ? AppColors.brand : AppColors.border),
+                border: Border.all(color: primary ? AppColors.brand : AppColors.controlBorder),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (icon != null) ...[

@@ -261,8 +261,10 @@ class _MoneyCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(r.customer?.name ?? '—', style: AppType.listName(color: AppColors.textHi)),
-                    if (r.username != null)
+                    if (r.username != null) ...[
+                      const SizedBox(height: 2), // نقطتا «ي» في آخر الاسم لا تلمسان اليوزر
                       Text(r.username!, textDirection: TextDirection.ltr, style: AppType.micro(color: AppColors.textMid)),
+                    ],
                   ],
                 ),
               ),
