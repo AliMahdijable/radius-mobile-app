@@ -37,6 +37,8 @@ import '../../core/platform/app_platform.dart';
 import '../../widgets/merged_section.dart';
 import '../../models/merged_company.dart';
 import '../setup/section_help.dart';
+import '../../core/widgets/fit_line.dart';
+import '../../core/widgets/width_switch.dart';
 
 /// شاشة الموظفين — مديرو الفرع يدخلون عبر حساب رئيسي، والموظفون
 /// الفرعيون يحصلون على صلاحيات محددة. القائمة + add/edit/delete.
@@ -781,6 +783,25 @@ class _EmployeeTile extends StatelessWidget {
   /// 2026-08-26: إظهار كلمة سرّ الموظّف الحاليّة (طلب المستخدم).
   final VoidCallback? onShowPassword;
 
+  /// سطر اليوزر والصلاحيّات: الحاسبة كما كان؛ الهاتف بالقياس (سطرٌ واحد إن اتّسع، وإلّا سطران).
+  static Widget _metaLine({required bool desk, required bool Function(double) fits, required Widget wide, required Widget narrow}) =>
+      desk ? wide : WidthSwitch(fits: fits, wide: wide, narrow: narrow);
+
+  /// يتّسع «اليوزر  ·  🛡 N صلاحية» بسطرٍ واحد بعرض [width]؟ — بأنماط الرسم نفسها (النمط المحيط مدموجاً + سلّم الخطّ) وهامش بكسل.
+  static bool _metaFits(({TextStyle base, TextScaler scaler, TextDirection dir}) fit, String user, TextStyle userStyle, String perms,
+      double width) {
+    double w(String t, TextStyle st) {
+      final tp = TextPainter(text: TextSpan(text: t, style: fit.base.merge(st)), textDirection: fit.dir, textScaler: fit.scaler, maxLines: 1)
+        ..layout();
+      final r = tp.width;
+      tp.dispose();
+      return r;
+    }
+
+    final need = w(user, userStyle) + w('  ·  ', AppType.muted()) + 10 + 3 + w(perms, AppType.pillBold(color: AppColors.brand));
+    return need <= width - 1;
+  }
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
@@ -808,6 +829,16 @@ class _EmployeeTile extends StatelessWidget {
             : lg.owesTotal > 0
                 ? AppColors.error
                 : null;
+    // نسخة صفحةٍ مضافة: اسم دخوله الأصليّ لا الداخليّ
+    final loginName = emp.linked?.loginUsername ?? emp.username;
+    final userStyle = TextStyle(
+      fontSize: 11, height: 1.25,
+      fontWeight: FontWeight.w600,
+      color: AppColors.textMid,
+    );
+    final permsText = '$permsCount صلاحية';
+    // مدخلات القياس تُلتقط بالبناء (النمط المحيط بتباعد حروف الثيم + سلّم خطّ الهاتف) — القياس أثناء التخطيط بلا context
+    final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
     final body = Padding(
       padding: const EdgeInsetsDirectional.only(
           start: 12, end: 4, top: 10, bottom: 10),
@@ -879,7 +910,8 @@ class _EmployeeTile extends StatelessWidget {
                               color: AppColors.textHi,
                               height: 1.15,
                             ),
-                            maxLines: 1,
+                            // سطران حين لا يتّسع (أضيق شاشة: «مصطف…» بجانب «معطّل» والأزرار) — كاسم كرت المشترك
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -901,18 +933,35 @@ class _EmployeeTile extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Row(
+                    // ١ ديسمبر (أضيق شاشة، بالأنماط الثلاثة): اليوزر والصلاحيّات بسطرٍ واحد حين يتّسع بالقياس (كما كان حرفاً)؛ وإلّا
+                    // سطران — اليوزر كاملاً (يصغر ولا يُبتر) ثمّ الصلاحيّات — بدل «...ali.». الحاسبة عريضة: السطر الواحد كما كان.
+                    // WidthSwitch لا LayoutBuilder: يُجيب الأبعاد الذاتيّة.
+                    _metaLine(
+                      desk: desk,
+                      fits: (w) => _metaFits(fit, loginName, userStyle, permsText, w),
+                      narrow: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          FitLine(child: Text(loginName, style: userStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          const SizedBox(height: 2),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(LucideIcons.shield, size: 10, color: AppColors.brand),
+                              const SizedBox(width: 3),
+                              Text(permsText, style: AppType.pillBold(color: AppColors.brand)),
+                            ],
+                          ),
+                        ],
+                      ),
+                      wide: Row(
                       children: [
                         // مرنٌ: يُختصر «…» حين يضيق الصفّ (أربعة أزرار بعرض ٣٢٠) بدل أن يفيض
                         Flexible(
                           child: Text(
-                            // نسخة صفحةٍ مضافة: اسم دخوله الأصليّ لا الداخليّ
-                            emp.linked?.loginUsername ?? emp.username,
-                            style: TextStyle(
-                              fontSize: 11, height: 1.25,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textMid,
-                            ),
+                            loginName,
+                            style: userStyle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -923,7 +972,7 @@ class _EmployeeTile extends StatelessWidget {
                             size: 10, color: AppColors.brand),
                         const SizedBox(width: 3),
                         Text(
-                          '$permsCount صلاحية',
+                          permsText,
                           style: AppType.pillBold(color: AppColors.brand),
                         ),
                         // الحاسبة: الصفّ عريض — حاله الآن بجانب الصلاحيّات (الهاتف: نقطة صورته)
@@ -953,6 +1002,7 @@ class _EmployeeTile extends StatelessWidget {
                           ),
                         ],
                       ],
+                    ),
                     ),
                     // ٨ نوفمبر — «موظّفٌ بأكثر من صفحة»
                     if (emp.linked != null) ...[
