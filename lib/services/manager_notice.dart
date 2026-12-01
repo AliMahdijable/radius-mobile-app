@@ -1,5 +1,6 @@
 import '../api/managers_api.dart';
 import '../api/whatsapp_api.dart';
+import '../core/util/format.dart';
 
 /// نتيجة محاولة إرسال إشعار للمدير. يُرجع كلا الاتجاهين منفصلاً
 /// عشان الـsnackbar يبيّن سبب فشل أيّهما إذا فشل.
@@ -100,7 +101,8 @@ class ManagerNoticeService {
               otherDebts: otherDebts,
               actionKind: actionKind,
               notes: notes,
-              fee: feeText,
+              // وصف الفائدة كتبه الخادم («فائدة 2% (2,000 د.ع)») ⇒ بعملة الرسالة؛ الإشعار أدناه يبقى بنصّ الخادم
+              fee: iqdText(feeText),
             )
           : _defaultMessage(
               manager: manager,
@@ -114,7 +116,7 @@ class ManagerNoticeService {
               otherDebts: otherDebts,
               actionKind: actionKind,
               notes: notes,
-              fee: feeText,
+              fee: iqdText(feeText),
             );
     }
 
@@ -270,11 +272,12 @@ class ManagerNoticeService {
       'عزيزي المدير $name، 👋',
       '',
       '🧾 العملية: $label',
-      '💵 المبلغ: ${_fmt(amount)} د.ع',
+      // «IQD» بالرسائل (المالك ١ ديسمبر: «اي نعم») — الرمز قبل الرقم كالتطبيق كلّه
+      '💵 المبلغ: $kCurrencyCode ${_fmt(amount)}',
       '',
-      '💳 رصيدك الحالي: ${_fmt(currentCredit)} د.ع',
-      if (previousDebt > 0) '↩️ الدين السابق: ${_fmt(previousDebt)} د.ع',
-      if (totalDebt > 0) '📊 الدين الحالي: ${_fmt(totalDebt)} د.ع',
+      '💳 رصيدك الحالي: $kCurrencyCode ${_fmt(currentCredit)}',
+      if (previousDebt > 0) '↩️ الدين السابق: $kCurrencyCode ${_fmt(previousDebt)}',
+      if (totalDebt > 0) '📊 الدين الحالي: $kCurrencyCode ${_fmt(totalDebt)}',
       if (fee.isNotEmpty) '➕ $fee — ${isLoan ? 'تُضاف على دينك' : 'مدفوعة نقداً مع الشحن'}',
       if ((notes ?? '').trim().isNotEmpty) '📝 ملاحظة: ${notes!.trim()}',
     ];

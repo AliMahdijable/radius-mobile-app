@@ -7,6 +7,7 @@ import '../services/auth_storage.dart';
 import '../widgets/delivery_channels.dart';
 import 'api_client.dart';
 import 'company_route.dart';
+import '../core/util/format.dart';
 
 /// نوع رسالة (intent) — مطابق للـweb + backend.
 enum MessageIntent {
@@ -719,17 +720,17 @@ class DebtFilter {
     return null;
   }
 
-  /// الجملة التي يقرؤها الوكيل: «أقدم دين 30 يوماً فأكثر · من 50,000 إلى 100,000 د.ع».
+  /// الجملة التي يقرؤها الوكيل: «أقدم دين 30 يوماً فأكثر · من IQD 50,000 إلى 100,000».
   String describe() {
     final parts = <String>[];
     if (minAgeDays != null) parts.add('أقدم دين ${arDaysCount(minAgeDays!)} فأكثر');
     String f(int v) => _thousands(v);
     if (minAmount != null && maxAmount != null) {
-      parts.add('من ${f(minAmount!)} إلى ${f(maxAmount!)} د.ع');
+      parts.add('من $kCurrencyCode ${f(minAmount!)} إلى ${f(maxAmount!)}');
     } else if (minAmount != null) {
-      parts.add('${f(minAmount!)} د.ع فأكثر');
+      parts.add('$kCurrencyCode ${f(minAmount!)} فأكثر');
     } else if (maxAmount != null) {
-      parts.add('حتى ${f(maxAmount!)} د.ع');
+      parts.add('حتى $kCurrencyCode ${f(maxAmount!)}');
     }
     return parts.join(' · ');
   }

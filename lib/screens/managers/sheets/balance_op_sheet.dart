@@ -310,7 +310,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
         ? (feeOut.label ??
             (fee == null ? '' : TopupFee.label(_feeKind, fee['value'] as num, feeOut.amount)))
         : '';
-    showSheetSnack(context, feeText.isEmpty ? 'تمت العملية' : 'تمت العملية — $feeText', isError: false);
+    showSheetSnack(context, feeText.isEmpty ? 'تمت العملية' : 'تمت العملية — ${iqdText(feeText)}', isError: false);
     if (warning != null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
         content: Text(warning, style: const TextStyle(height: 1.5)),

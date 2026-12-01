@@ -113,7 +113,7 @@ void main() {
       const f = DebtFilter(minAgeDays: 30, minAmount: 50000, maxAmount: 100000);
       expect(f.active, isTrue);
       expect(f.toJson(), {'minAgeDays': 30, 'minAmount': 50000, 'maxAmount': 100000});
-      expect(f.describe(), 'أقدم دين 30 يوماً فأكثر · من 50,000 إلى 100,000 د.ع');
+      expect(f.describe(), 'أقدم دين 30 يوماً فأكثر · من IQD 50,000 إلى 100,000');
       expect(const DebtFilter(minAgeDays: 7).describe(), 'أقدم دين 7 أيام فأكثر');
       expect(const DebtFilter(maxAmount: 25000).toJson(), {'maxAmount': 25000}, reason: 'الغائب لا يُرسَل');
       expect(DebtFilter.none.active, isFalse);

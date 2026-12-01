@@ -96,6 +96,16 @@ void main() {
     expect(find.text('IQD 35,000'), findsOneWidget, reason: 'find.text يجد Text.rich بنصّه الكامل');
   });
 
+  test('iqdText: نصّ الخادم «N د.ع» ⇒ «IQD N» للرسائل والعرض — وغيره كما هو', () {
+    expect(iqdText('فائدة 2% (2,000 د.ع)'), 'فائدة 2% (IQD 2,000)');
+    expect(iqdText('فائدة 700 د.ع'), 'فائدة IQD 700');
+    expect(iqdText('تمّ شحن 50,000 د.ع لـ«najaf40»'), 'تمّ شحن IQD 50,000 لـ«najaf40»');
+    expect(iqdText('رصيدك -1,500 د.ع'), 'رصيدك IQD -1,500');
+    expect(iqdText('السعر: 35,000 د.ع | المدفوع: 10,000 د.ع'), 'السعر: IQD 35,000 | المدفوع: IQD 10,000');
+    expect(iqdText('لا مبلغ هنا'), 'لا مبلغ هنا');
+    expect(iqdText('IQD 5,000'), 'IQD 5,000');
+  });
+
   for (final st in AppStyle.values) {
     testWidgets('«المبلغ المطلوب» بعرض ٣٢٠ وخطّ ١٫٢ (${st.name}): لا قصّ', (t) async {
       AppColors.setStyle(st);

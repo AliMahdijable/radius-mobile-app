@@ -2589,8 +2589,9 @@ class _SubscriberHero extends StatelessWidget {
     return CopyField(
       'السعر',
       discounted
-          ? '${formatIQD(sale)} د.ع بعد خصم ${formatIQD(discount)}'
-          : '${formatIQD(sale)} د.ع',
+          // «IQD» (المالك ١ ديسمبر: «اي نعم» على «نسخ معلومات المشترك») — الموقع ما زال «د.ع»
+          ? '$kCurrencyCode ${formatIQD(sale)} بعد خصم ${formatIQD(discount)}'
+          : '$kCurrencyCode ${formatIQD(sale)}',
     );
   }
 
@@ -2598,7 +2599,7 @@ class _SubscriberHero extends StatelessWidget {
   /// خصم المشترك. ضغطُها المطوّل ينسخه هو باسمه، فلا يُسمّى «السعر» وهو
   /// غير سعر «نسخ كلّ المعلومات» لمن عليه خصم.
   static CopyField _packagePriceField(num price) =>
-      CopyField('سعر الباقة', '${formatIQD(price)} د.ع');
+      CopyField('سعر الباقة', '$kCurrencyCode ${formatIQD(price)}');
 
   /// ⚠️ ثلاث حالات لا اثنتان: من رصيده صفر لا دين عليه، ووسمُه بـ«الدين»
   /// يجعل الشاشة تتّهمه بما ليس فيه. والتسمية نفسها تحت رقم البلاطة.
@@ -2612,7 +2613,7 @@ class _SubscriberHero extends StatelessWidget {
           : debt < 0
               ? 'الدين'
               : 'الرصيد',
-      debt == 0 ? 'لا دين ولا رصيد' : '${formatIQD(debt.abs())} د.ع',
+      debt == 0 ? 'لا دين ولا رصيد' : '$kCurrencyCode ${formatIQD(debt.abs())}',
       noun: debt > 0 ? 'الرصيد الدائن' : null,
     );
   }

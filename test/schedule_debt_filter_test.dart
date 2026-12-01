@@ -245,7 +245,7 @@ void main() {
     testWidgets('تحديدٌ محفوظ: يُعرض بحدوده وعدّه من الخادم؛ وتغيير يومٍ وحده لا يمسّ التحديد', (t) async {
       final server = await open(t, prep: (s) => s.saved = {'minAgeDays': 30, 'minAmount': 50000, 'maxAmount': 100000});
       expect(server.previews.single, {'minAgeDays': 30, 'minAmount': 50000, 'maxAmount': 100000});
-      expect(find.text('يصل الآن لمن: أقدم دين 30 يوماً فأكثر · من 50,000 إلى 100,000 د.ع'), findsOneWidget);
+      expect(find.text('يصل الآن لمن: أقدم دين 30 يوماً فأكثر · من IQD 50,000 إلى 100,000'), findsOneWidget);
       expect(find.text('يُحسب من جديد عند كلّ تنفيذ: من سدّد يخرج، ومن قدُم دينه أو كبر يدخل.'), findsOneWidget);
       final result = find.byKey(const ValueKey('debt-filter-result'));
       expect(find.descendant(of: result, matching: find.textContaining('مديناً يطابقون', findRichText: true)), findsOneWidget);
@@ -278,7 +278,7 @@ void main() {
       expect(find.text('يصل الآن لمن: أقدم دين 30 يوماً فأكثر'), findsOneWidget);
       await saveDebt(t);
       expect(_dataOf(server.saves.single)['debtFilter'], {'minAgeDays': 60, 'minAmount': 50000, 'maxAmount': 100000});
-      expect(find.text('يصل الآن لمن: أقدم دين 60 يوماً فأكثر · من 50,000 إلى 100,000 د.ع'), findsOneWidget);
+      expect(find.text('يصل الآن لمن: أقدم دين 60 يوماً فأكثر · من IQD 50,000 إلى 100,000'), findsOneWidget);
       // حفظٌ ثانٍ بلا تغيير: لا مفتاح
       await saveDebt(t);
       expect(_dataOf(server.saves.last).containsKey('debtFilter'), isFalse);

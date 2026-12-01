@@ -93,12 +93,12 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
     return [
       'عزيزي المدير $managerName، 👋',
       '',
-      '💳 رصيدك الحالي: ${formatIQD(m.credit)} د.ع',
+      '💳 رصيدك الحالي: $kCurrencyCode ${formatIQD(m.credit)}',
       '',
       '— الديون عليك —',
-      '🧾 ديون الساس: ${formatIQD(sas)} د.ع',
-      '📑 ديون أخرى: ${formatIQD(extraDebt)} د.ع',
-      '📊 المجموع: ${formatIQD(total)} د.ع',
+      '🧾 ديون الساس: $kCurrencyCode ${formatIQD(sas)}',
+      '📑 ديون أخرى: $kCurrencyCode ${formatIQD(extraDebt)}',
+      '📊 المجموع: $kCurrencyCode ${formatIQD(total)}',
     ].join('\n');
   }
 

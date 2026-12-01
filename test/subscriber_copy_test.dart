@@ -8,6 +8,7 @@ import 'package:rad_mysvcs/api/device_config_api.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
 import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/core/util/clipboard_helper.dart';
+import 'package:rad_mysvcs/core/util/format.dart';
 import 'package:rad_mysvcs/core/widgets/copyable.dart';
 import 'package:rad_mysvcs/models/device_health.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
@@ -185,10 +186,10 @@ void main() {
           // الرقم المحلّيّ كما يُتّصل به — لا 9647… كما يخزّنه الساس.
           'الهاتف: 07701234567',
           'الباقة: 10M-Unlimited',
-          'السعر: 25,000 د.ع',
+          'السعر: IQD 25,000',
           'تاريخ الانتهاء: 2099/11/20 14:30',
           'المتبقي: 33 يوم 2س 30د',
-          'الدين: 35,000 د.ع',
+          'الدين: IQD 35,000',
           'الحالة: متصل',
           'تابع إلى: najaf650',
           '$st: 1 يوم 2س 3د',
@@ -241,7 +242,7 @@ void main() {
     test('الرصيد ثلاث حالات بتسميات البلاطة نفسها', () {
       Map<String, Object?> withNotes(String n) => {..._full(), 'notes': n};
       expect(
-          _text(_sub(withNotes('15000'))), contains('رصيد دائن: 15,000 د.ع'));
+          _text(_sub(withNotes('15000'))), contains('رصيد دائن: IQD 15,000'));
       expect(_text(_sub(withNotes(''))), contains('الرصيد: لا دين ولا رصيد'));
     });
 
@@ -304,12 +305,12 @@ void main() {
 
     test('🚨 عليه خصم: السعر بعده، و«بعد خصم» تقول لماذا', () {
       // الباقة 25,000 وخصمه 5,000 — يدفع 20,000. كان يُنسخ «25,000 د.ع».
-      expect(price({'discount': 5000}), 'السعر: 20,000 د.ع بعد خصم 5,000');
+      expect(price({'discount': 5000}), 'السعر: IQD 20,000 بعد خصم 5,000');
     });
 
     test('بلا خصم: سعر الباقة كما هو', () {
-      expect(price({'discount': 0}), 'السعر: 25,000 د.ع');
-      expect(price({}), 'السعر: 25,000 د.ع');
+      expect(price({'discount': 0}), 'السعر: IQD 25,000');
+      expect(price({}), 'السعر: IQD 25,000');
     });
 
     test('سعرٌ ثابت سارٍ: الثابت نفسه ولا «بعد خصم» (الثابت يلغي الخصم)', () {
@@ -321,19 +322,19 @@ void main() {
           'discount': 0,
           'overridden_discount': 5000,
         }),
-        'السعر: 30,000 د.ع',
+        'السعر: IQD 30,000',
       );
     });
 
     test('باقته تغيّرت منذ التسعير: الطبيعيّ ناقص خصمه', () {
       expect(
         price({'price_needs_repricing': true, 'discount': 5000}),
-        'السعر: 20,000 د.ع بعد خصم 5,000',
+        'السعر: IQD 20,000 بعد خصم 5,000',
       );
     });
 
     test('خصمٌ أكبر من السعر: صفر لا سالب', () {
-      expect(price({'discount': 30000}), 'السعر: 0 د.ع بعد خصم 30,000');
+      expect(price({'discount': 30000}), 'السعر: IQD 0 بعد خصم 30,000');
     });
 
     test('سعرٌ مجهول أو صفر: لا سطر', () {
@@ -347,6 +348,7 @@ void main() {
   // الحقول التي يعرضها التطبيق والموقع معاً تُنسخ بالتسمية والصياغة نفسيهما
   // وبالترتيب نفسه. السطور أدناه هي نفسها حرفاً في اختبار الموقع
   // (`copy-helpers.test.cjs`، المشترك نفسه) — من يغيّر هنا يغيّر هناك.
+  // عدا العملة (١ ديسمبر، المالك «اي نعم»): التطبيق «IQD 25,000» والموقع ما زال «25,000 د.ع» ⇒ تُقارن سطور الموقع بعد iqdText.
 
   group('تطابق نصّ الموقع — الحقول المشتركة', () {
     Map<String, Object?> web({String notes = '-25000'}) => {
@@ -374,7 +376,7 @@ void main() {
           'السعر: 25,000 د.ع بعد خصم 5,000',
           'الدين: 25,000 د.ع',
           'تابع إلى: admin@poox',
-        ]),
+        ].map(iqdText)),
       );
     });
 
@@ -386,8 +388,8 @@ void main() {
               l.startsWith('رصيد دائن') ||
               l.startsWith('الرصيد'))
           .toList();
-      expect(lines('-25000'), ['الدين: 25,000 د.ع']);
-      expect(lines('15000'), ['رصيد دائن: 15,000 د.ع']);
+      expect(lines('-25000'), ['الدين: 25,000 د.ع'].map(iqdText).toList());
+      expect(lines('15000'), ['رصيد دائن: 15,000 د.ع'].map(iqdText).toList());
       expect(lines(''), ['الرصيد: لا دين ولا رصيد']);
     });
 
@@ -772,7 +774,7 @@ void main() {
           (simText('••••••••'), 'pa55word', 'تمّ نسخ كلمة المرور'),
           (simText('10M-Unlimited'), '10M-Unlimited', 'تمّ نسخ اسم الباقة'),
           // رقم تسمية البلاطة سعرُ الباقة — باسمه، لا «السعر» (ذاك بعد الخصم).
-          (simText('الباقة · 25,000'), '25,000 د.ع', 'تمّ نسخ سعر الباقة'),
+          (simText('الباقة · 25,000'), 'IQD 25,000', 'تمّ نسخ سعر الباقة'),
           (simText('9647701234567'), '07701234567', 'تمّ نسخ الرقم'),
           (simText('تابع إلى najaf650'), 'najaf650', 'تمّ نسخ اسم المدير'),
           (
@@ -904,14 +906,14 @@ void main() {
 
         // البلاطة ترسم سعر الباقة قبل الخصم — ونسخه المفرد باسمه.
         await longPress(t, simText('الباقة · 25,000'));
-        expect(clips.last, '25,000 د.ع');
+        expect(clips.last, 'IQD 25,000');
         expect(find.text('تمّ نسخ سعر الباقة'), findsOneWidget);
         await t.pump(const Duration(seconds: 3));
 
         await copyAll(t);
         final lines = clips.last.split('\n');
-        expect(lines, contains('السعر: 20,000 د.ع بعد خصم 5,000'));
-        expect(lines, isNot(contains('السعر: 25,000 د.ع')));
+        expect(lines, contains('السعر: IQD 20,000 بعد خصم 5,000'));
+        expect(lines, isNot(contains('السعر: IQD 25,000')));
         await close(t);
       });
     }

@@ -163,12 +163,12 @@ class TemplateDefaults {
 عزيزي المدير {manager_name} 👋
 
 🧾 العملية: {action_type}
-💵 المبلغ: {amount} د.ع
+💵 المبلغ: IQD {amount}
 
-💳 رصيدك السابق: {previous_credit} د.ع
-💳 رصيدك الحالي: {current_credit} د.ع
+💳 رصيدك السابق: IQD {previous_credit}
+💳 رصيدك الحالي: IQD {current_credit}
 
-📊 مجموع ديونك: {total_debts} د.ع
+📊 مجموع ديونك: IQD {total_debts}
 📝 {movement_description}''',
   };
 }

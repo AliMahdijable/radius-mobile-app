@@ -173,13 +173,14 @@ void main() {
       expect(body['isLoan'], isTrue);
       expect(body['amount'], 100000);
       expect(body['fee'], {'kind': 'percent', 'value': 2, 'amount': 2000});
-      expect(find.textContaining('تمت العملية — فائدة 2% (2,000 د.ع)'), findsOneWidget);
+      expect(find.textContaining('تمت العملية — فائدة 2% (IQD 2,000)'), findsOneWidget);
       await simDrain(t);
       // الإشعار: الفائدة مع الملاحظة (الخادم يبني نصّه منها)، والرسالة الافتراضيّة بسطرها
       final push = s.bodies('POST', '/api/fcm/send-manager-balance-update').single;
       expect(push['notes'], 'فائدة 2% (2,000 د.ع)');
       final wa = s.bodies('POST', '/api/whatsapp/send-message').single['message'] as String;
-      expect(wa, contains('➕ فائدة 2% (2,000 د.ع) — تُضاف على دينك'));
+      // الرسالة بعملة التطبيق؛ ملاحظة الإشعار (الخادم يبني نصّه منها) بنصّ الخادم كما هي
+      expect(wa, contains('➕ فائدة 2% (IQD 2,000) — تُضاف على دينك'));
     });
 
     testWidgets('النقديّ بفائدة (٢١ نوفمبر — خادمٌ يقبلها): الحقل بلا «آجل» بعنوانه، «المجموع اللي تستلمه نقداً»، والجسم والرسالة', (t) async {
@@ -205,10 +206,10 @@ void main() {
       await submit(t);
       final body = s.bodies('POST', '/api/v2/managers/41/deposit').single;
       expect([body['isLoan'], body['fee']], [false, {'kind': 'percent', 'value': 2, 'amount': 2000}]);
-      expect(find.textContaining('تمت العملية — فائدة 2% (2,000 د.ع)'), findsOneWidget);
+      expect(find.textContaining('تمت العملية — فائدة 2% (IQD 2,000)'), findsOneWidget);
       await simDrain(t);
       final wa = s.bodies('POST', '/api/whatsapp/send-message').single['message'] as String;
-      expect(wa, contains('➕ فائدة 2% (2,000 د.ع) — مدفوعة نقداً مع الشحن'));
+      expect(wa, contains('➕ فائدة 2% (IQD 2,000) — مدفوعة نقداً مع الشحن'));
       expect(wa, isNot(contains('تُضاف على دينك')));
       expect(s.bodies('POST', '/api/fcm/send-manager-balance-update').single['notes'], 'فائدة 2% (2,000 د.ع)');
     });
@@ -305,7 +306,7 @@ void main() {
       await amount(t, '100000');
       await submit(t);
       await simDrain(t);
-      expect(s.bodies('POST', '/api/whatsapp/send-message').single['message'], 'شحن 100,000\nالفائدة: فائدة 2% (2,000 د.ع)\nدينك 102,000');
+      expect(s.bodies('POST', '/api/whatsapp/send-message').single['message'], 'شحن 100,000\nالفائدة: فائدة 2% (IQD 2,000)\nدينك 102,000');
 
       final s2 = await server(template: tpl, config: {'success': true, 'enabled': false});
       await open(t);
