@@ -20,6 +20,7 @@ import 'widgets/report_log_tile.dart';
 import 'widgets/report_pagination.dart';
 import 'widgets/report_permission_gate.dart';
 import '../desktop/desk_widgets.dart';
+import '../../core/widgets/money_text.dart';
 
 /// كشف حساب مشترك — الحركات المالية (تفعيل/تمديد/تسديد/إضافة دين) في
 /// فترة محدّدة + summary لإجمالي المدفوع/الدين/الرصيد.
@@ -303,7 +304,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(
+                      child: moneyText(
                         '$kCurrencyCode ${balance < 0 ? '-' : ''}${formatIQD(balance.abs())}',
                         textDirection: ui.TextDirection.ltr,
                         maxLines: 1,

@@ -9,6 +9,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'app_sheet.dart';
+import 'money_text.dart';
 
 /// قوقعة الـbottom sheet ومكوّناتها — الشريحة 5 من إعادة التصميم
 /// (2026-08-29).
@@ -551,7 +552,7 @@ class SheetSummaryBox extends StatelessWidget {
                 overflow: TextOverflow.ellipsis),
           ),
           const SizedBox(width: Sp.sm),
-          Text(
+          moneyText(
             value,
             textDirection: TextDirection.ltr,
             style: AppType.statValue(color: valueColor ?? AppColors.textHi),
@@ -749,7 +750,7 @@ class SheetResultBanner extends StatelessWidget {
             child: Text(label, style: AppType.body(color: fg)),
           ),
           const SizedBox(width: Sp.sm),
-          Text(
+          moneyText(
             value,
             textDirection: TextDirection.ltr,
             style: AppType.cardTitle(color: strong)
@@ -807,7 +808,7 @@ class SheetBrandResultCard extends StatelessWidget {
             ),
             const SizedBox(width: 9),
           ],
-          Text(
+          moneyText(
             value,
             textDirection: TextDirection.ltr,
             style: AppType.heroName(color: AppColors.onBrand)
@@ -1080,7 +1081,7 @@ class SheetPlanCard extends StatelessWidget {
               textDirection: TextDirection.ltr, style: strikeStyle),
           const SizedBox(width: 9),
         ],
-        Text(amount, textDirection: TextDirection.ltr, style: amountStyle),
+        moneyText(amount, textDirection: TextDirection.ltr, style: amountStyle),
       ],
     );
     return LayoutBuilder(builder: (context, c) {
@@ -1088,13 +1089,14 @@ class SheetPlanCard extends StatelessWidget {
       final base = DefaultTextStyle.of(context).style;
       final scaler = MediaQuery.textScalerOf(context);
       final bold = MediaQuery.boldTextOf(context);
-      double widthOf(String text, TextStyle style, TextDirection dir) {
+      // money: كما يرسمه moneyText (الرمز أصغر بالأنماط الجديدة)
+      double widthOf(String text, TextStyle style, TextDirection dir, {bool money = false}) {
         var effective = base.merge(style);
         if (bold) {
           effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
         }
         final tp = TextPainter(
-          text: TextSpan(text: text, style: effective),
+          text: money ? moneySpan(text, effective) : TextSpan(text: text, style: effective),
           textDirection: dir,
           textScaler: scaler,
           maxLines: 1,
@@ -1110,7 +1112,7 @@ class SheetPlanCard extends StatelessWidget {
           (hasStrike
               ? widthOf(strikethrough!, strikeStyle, TextDirection.ltr) + 9
               : 0) +
-          widthOf(amount, amountStyle, TextDirection.ltr);
+          widthOf(amount, amountStyle, TextDirection.ltr, money: true);
       if (need <= c.maxWidth) {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,

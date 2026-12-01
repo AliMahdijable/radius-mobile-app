@@ -24,6 +24,7 @@ import '../tickets/ticket_image.dart';
 import 'balance_request_widgets.dart';
 import '../../services/pay_qr.dart' show PayQr;
 import '../../widgets/pay_qr_tile.dart';
+import '../../core/widgets/money_text.dart';
 
 /// «طلباتك»: آخر عشرة (المالك ٢٤ نوفمبر: «الطلبات اخر ١٠ قرات») — الخادم يعيد عشرين.
 const kBalanceReqSubList = 10;
@@ -221,7 +222,7 @@ class _Hero extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
-          child: Text(balance == null ? '—' : balanceReqIqdSigned(balance!),
+          child: moneyText(balance == null ? '—' : balanceReqIqdSigned(balance!),
               style: AppType.amount(color: AppColors.onBrand).copyWith(fontSize: 30)),
         ),
         const SizedBox(height: Sp.md),
@@ -473,7 +474,7 @@ class _MyRequestCard extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(balanceReqIqd(r.amount), style: AppType.amount(color: AppColors.textHi).copyWith(fontSize: 20)),
+                child: moneyText(balanceReqIqd(r.amount), style: AppType.amount(color: AppColors.textHi).copyWith(fontSize: 20)),
               ),
               const SizedBox(height: Sp.xs),
               Wrap(spacing: Sp.sm, runSpacing: Sp.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [

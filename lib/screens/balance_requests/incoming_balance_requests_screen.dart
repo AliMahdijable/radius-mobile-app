@@ -15,6 +15,7 @@ import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
 import '../managers/sheets/balance_op_sheet.dart';
 import 'balance_request_widgets.dart';
+import '../../core/widgets/money_text.dart';
 
 /// «طلبات الرصيد» — داخل «المدراء» للمدير الأعلى (المالك ٢٣ نوفمبر). طلبات مدرائه الفرعيّين: «بانتظارك» (ومعها «قيد التأكّد»)،
 /// «مقبولة»، «مرفوضة». «قبول وشحن» يفتح نافذة «شحن رصيد» نفسها معبّأةً بالمبلغ وبما اختاره هو («استلمته» كما هي) ومعها رقم
@@ -210,7 +211,7 @@ class _IncomingCard extends StatelessWidget {
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(balanceReqIqd(r.amount), style: AppType.amount(color: AppColors.textHi).copyWith(fontSize: 20)),
+              child: moneyText(balanceReqIqd(r.amount), style: AppType.amount(color: AppColors.textHi).copyWith(fontSize: 20)),
             ),
             const SizedBox(height: Sp.xs),
             BalanceReqStatusChip(r, forParent: true),

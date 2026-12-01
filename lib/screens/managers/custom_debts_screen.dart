@@ -11,6 +11,7 @@ import '../../theme/typography.dart';
 import 'sheets/add_custom_debt_sheet.dart';
 import 'sheets/pay_custom_debt_sheet.dart';
 import '../desktop/desk_widgets.dart';
+import '../../core/widgets/money_text.dart';
 
 /// شاشة "ديون أخرى" لمدير فرعي محدد. مطابق v1
 /// manager_debts_provider + manager_movements_screen. تعرض:
@@ -197,7 +198,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
                       'الدين المتبقي',
                       style: AppType.muted().copyWith(fontSize: 11),
                     ),
-                    Text(
+                    moneyText(
                       '$kCurrencyCode ${formatIQD(_remaining)}',
                       style: AppType.title(color: AppColors.textHi)
                           .copyWith(fontSize: 22, letterSpacing: -0.5),

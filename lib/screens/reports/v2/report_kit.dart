@@ -15,6 +15,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../services/pdf_kit.dart';
+import '../../../core/widgets/money_text.dart';
 
 // «التقارير — الشكل الموحّد» (٢٢ نوفمبر — المالك: «التقارير بشكل عامة اريد تهتم بتصميمها من جديد كل انواع التقارير بوضع كل
 // الشركات من ناحيه الفلاتر وبوضع الشركه المنفرده»، ثمّ «صور وشرح تكدر تسوي حتى وراها نبلش؟»).
@@ -401,7 +402,8 @@ class RpFitText extends StatelessWidget {
   Widget build(BuildContext context) => FittedBox(
         fit: BoxFit.scaleDown,
         alignment: alignment,
-        child: Text(text, style: style, maxLines: 1),
+        // مبلغٌ «IQD …» ⇒ الرمز صغيرٌ خافت بالأنماط الجديدة (moneyText)؛ وغيره نصٌّ كما هو
+        child: moneyText(text, style: style, maxLines: 1),
       );
 }
 

@@ -22,6 +22,7 @@ import '../../reports/v2/report_period.dart';
 import '../../reports/widgets/date_range_chip.dart';
 import '../../reports/widgets/scope_helper.dart';
 import 'pill_tabs.dart';
+import '../../../core/widgets/money_text.dart';
 
 /// «توزيع الباقات» في الرئيسيّة (#٥ — طلب المالك ٢٥ أكتوبر: «مختصر منهن بشكل كارتات بالداش بورد وبالتطبيق يتضمنن بنطاق
 /// العرض وصلاحيات الموظفين»).
@@ -723,7 +724,7 @@ class _ProfitLine extends StatelessWidget {
           else
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: moneyText(
               v == null
                   ? '—'
                   : '$kCurrencyCode ${v < 0 ? '-' : ''}${formatIQD(v)}',

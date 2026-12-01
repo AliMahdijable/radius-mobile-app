@@ -23,6 +23,7 @@ import 'balance_period_screen.dart';
 import 'balance_search_view.dart';
 import 'v2/report_kit.dart';
 import 'v2/report_prefs.dart';
+import '../../core/widgets/money_text.dart';
 
 /// «تقارير الأرصدة» (١٥ نوفمبر — المالك: «في قسم التقارير نفتح قسم خاص… تقارير الأرصدة» + «اهتم بالتصميم وعرض التفاصيل بوضع
 /// الويب والتطبيق»): فترةٌ لكلّ شحنة رصيد — «هذا ربحك، هذا الإجمالي اللي طبّلك، هذا اللي معوز حتى يوصل للسقف»، «تسوية الرصيد»،
@@ -984,7 +985,7 @@ class BalancePeriodHero extends StatelessWidget {
                   alignment: AlignmentDirectional.centerEnd,
                   child: pending
                       ? Text('لم يُكتب بعد', key: const ValueKey('bal-amount'), maxLines: 1, style: AppType.cardTitleBold(color: AppTone.warning.onSoft))
-                      : Text(
+                      : moneyText(
                           balanceIqd(p.amount),
                           key: const ValueKey('bal-amount'),
                           maxLines: 1,

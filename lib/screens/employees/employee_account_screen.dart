@@ -15,6 +15,7 @@ import '../../theme/typography.dart';
 import '../../widgets/employee_limits_card.dart';
 import 'employee_ledger_widgets.dart';
 import 'employee_form_kit.dart';
+import '../../core/widgets/money_text.dart';
 
 /// حساب الموظّف مع مديره (٩ نوفمبر — «حدود الموظّف»): أرقام فترته، حدوده، المحجوز غير المؤكَّد، «تسوية مع الموظف»، وسجلّ تسوياته.
 /// للمدير وحده (الخادم يرفض غيره بـMANAGER_ONLY).
@@ -744,7 +745,7 @@ class _EmployeeSettleSheetState extends State<EmployeeSettleSheet> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text('النقد الذي يسلّمه الموظف', style: AppType.micro(color: AppColors.textLow)),
-                    Text('$kCurrencyCode ${formatIQD(p.toHandOver ?? p.cashIn)}',
+                    moneyText('$kCurrencyCode ${formatIQD(p.toHandOver ?? p.cashIn)}',
                         key: const ValueKey('emp-settle-cash'), style: AppType.amount(color: AppColors.textHi)),
                     const SizedBox(height: Sp.sm),
                     // «حركات الموظف»: ما أخذه من النقد الذي بيده يُطرح ممّا يسلّمه (سحب، سلفة أو راتب من يده)
