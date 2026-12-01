@@ -8,7 +8,6 @@ import 'package:rad_mysvcs/api/device_config_api.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
 import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/core/util/clipboard_helper.dart';
-import 'package:rad_mysvcs/core/util/format.dart';
 import 'package:rad_mysvcs/core/widgets/copyable.dart';
 import 'package:rad_mysvcs/models/device_health.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
@@ -348,7 +347,7 @@ void main() {
   // الحقول التي يعرضها التطبيق والموقع معاً تُنسخ بالتسمية والصياغة نفسيهما
   // وبالترتيب نفسه. السطور أدناه هي نفسها حرفاً في اختبار الموقع
   // (`copy-helpers.test.cjs`، المشترك نفسه) — من يغيّر هنا يغيّر هناك.
-  // عدا العملة (١ ديسمبر، المالك «اي نعم»): التطبيق «IQD 25,000» والموقع ما زال «25,000 د.ع» ⇒ تُقارن سطور الموقع بعد iqdText.
+  // والعملة «IQD» بالاثنين (١ ديسمبر، المالك «اي نعم»: الموقع 30b9704 والتطبيق V4) — حرفاً بلا تحويل.
 
   group('تطابق نصّ الموقع — الحقول المشتركة', () {
     Map<String, Object?> web({String notes = '-25000'}) => {
@@ -373,10 +372,10 @@ void main() {
           'اسم المستخدم: ali.k@poox',
           'الهاتف: 07827381676',
           'الباقة: Fiber 50M',
-          'السعر: 25,000 د.ع بعد خصم 5,000',
-          'الدين: 25,000 د.ع',
+          'السعر: IQD 25,000 بعد خصم 5,000',
+          'الدين: IQD 25,000',
           'تابع إلى: admin@poox',
-        ].map(iqdText)),
+        ]),
       );
     });
 
@@ -388,8 +387,8 @@ void main() {
               l.startsWith('رصيد دائن') ||
               l.startsWith('الرصيد'))
           .toList();
-      expect(lines('-25000'), ['الدين: 25,000 د.ع'].map(iqdText).toList());
-      expect(lines('15000'), ['رصيد دائن: 15,000 د.ع'].map(iqdText).toList());
+      expect(lines('-25000'), ['الدين: IQD 25,000']);
+      expect(lines('15000'), ['رصيد دائن: IQD 15,000']);
       expect(lines(''), ['الرصيد: لا دين ولا رصيد']);
     });
 
