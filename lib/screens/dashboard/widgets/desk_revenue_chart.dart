@@ -86,7 +86,6 @@ class _DeskRevenueChartState extends State<DeskRevenueChart> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final currency = 'common.currency'.tr();
     final days = _days;
     return Container(
       padding: const EdgeInsets.all(Sp.xl),
@@ -107,7 +106,7 @@ class _DeskRevenueChartState extends State<DeskRevenueChart> {
                             .copyWith(fontSize: 17, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(
-                      _total == null ? ' ' : '${'desktop.total'.tr()} ${formatIQD(_total!)} $currency',
+                      _total == null ? ' ' : '${'desktop.total'.tr()} ${withCurrency(formatIQD(_total!))}',
                       maxLines: 1,
                       style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 13),
                     ),
@@ -133,7 +132,7 @@ class _DeskRevenueChartState extends State<DeskRevenueChart> {
                             height: 22,
                             child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand)),
                   )
-                : LayoutBuilder(builder: (context, c) => _chart(days, c.biggest, currency)),
+                : LayoutBuilder(builder: (context, c) => _chart(days, c.biggest)),
           ),
         ],
       ),
@@ -143,7 +142,7 @@ class _DeskRevenueChartState extends State<DeskRevenueChart> {
   static const double _axisW = 64;
   static const double _axisH = 22;
 
-  Widget _chart(List<RevenuePoint> days, Size size, String currency) {
+  Widget _chart(List<RevenuePoint> days, Size size) {
     final maxV = days.fold<int>(0, (m, p) => math.max(m, p.amount));
     final top = _niceCeil(maxV);
     final plotW = size.width - _axisW;
@@ -208,7 +207,7 @@ class _DeskRevenueChartState extends State<DeskRevenueChart> {
                           textDirection: TextDirection.ltr,
                           style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
                       const SizedBox(height: 2),
-                      Text('${formatIQD(days[h].amount)} $currency',
+                      Text(withCurrency(formatIQD(days[h].amount)),
                           style: AppType.label(color: AppColors.textHi)
                               .copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
                     ],

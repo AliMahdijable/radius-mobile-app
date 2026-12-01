@@ -14,6 +14,7 @@ import 'package:rad_mysvcs/screens/reports/widgets/action_labels.dart';
 import 'package:rad_mysvcs/screens/reports/widgets/report_log_tile.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/add_credit_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/movements_sheet.dart';
+import 'package:rad_mysvcs/core/util/format.dart';
 
 import 'visual_perm/visual_perm_harness.dart';
 
@@ -302,8 +303,8 @@ void main() {
       expect(find.text('إضافة رصيد'), findsOneWidget);
       expect(find.text('إضافة رصيد (تعويض)'), findsOneWidget);
       expect(find.text('إضافة دين'), findsOneWidget);
-      expect(find.text('25,000 د.ع'), findsOneWidget);
-      expect(find.text('7,000 د.ع'), findsOneWidget);
+      expect(find.text(withCurrency('25,000')), findsOneWidget); // «وحدهن IQD» (١ ديسمبر)
+      expect(find.text(withCurrency('7,000')), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   });

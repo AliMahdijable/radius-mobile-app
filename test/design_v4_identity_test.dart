@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/dashboard/widgets/pill_tabs.dart';
 import 'package:rad_mysvcs/screens/reports/v2/report_kit.dart';
@@ -12,6 +13,7 @@ import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/theme/look.dart';
 import 'package:rad_mysvcs/theme/spacing.dart';
 import 'package:rad_mysvcs/theme/typography.dart';
+import 'package:rad_mysvcs/widgets/list_kit.dart';
 
 import 'support/app_fonts.dart';
 import 'visual_perm/visual_perm_harness.dart';
@@ -116,6 +118,14 @@ class _IdentityBoard extends StatelessWidget {
             _shapes(),
             _section('المكوّنات'),
             _components(context, sub),
+            _section('الحالة الفارغة'),
+            _card(
+              child: const ListEmptyNote(
+                icon: LucideIcons.inbox,
+                title: 'لا يوجد مشترك في هذا الفلتر',
+                hint: 'غيّر الفلتر أو ابحث باسمٍ آخر',
+              ),
+            ),
             _section('الخطوط الستّة'),
             _fonts(),
           ],

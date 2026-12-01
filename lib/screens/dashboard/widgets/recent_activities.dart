@@ -206,7 +206,7 @@ class _Row extends StatelessWidget {
       // flow is the latter; for others just the price.
       String? detail;
       if (price != null) {
-        detail = '${_formatIntCompact(price)} د.ع';
+        detail = withCurrency(_formatIntCompact(price));
         if (isPartial && paid != null && paid != price) {
           detail = '$detail · دُفع ${_formatIntCompact(paid)}';
         }
@@ -218,7 +218,7 @@ class _Row extends StatelessWidget {
           _extractAmount(description, RegExp(r'السعر\s*:?\s*([\d,]+)'));
       return (
         label: 'تمديد',
-        detail: price != null ? '${_formatIntCompact(price)} د.ع' : null,
+        detail: price != null ? withCurrency(_formatIntCompact(price)) : null,
       );
     }
     // مطلب 2026-06-10: add + edit + delete chips on dashboard feed.
@@ -270,7 +270,7 @@ class _Row extends StatelessWidget {
         );
         return (
           label: 'تسديد دين مدير',
-          detail: amt != null ? '${_formatIntCompact(amt)} د.ع' : null,
+          detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
         );
       }
       // مطلب 2026-06-11: نقاط مكافأة. الوصف من الباك:
@@ -294,7 +294,7 @@ class _Row extends StatelessWidget {
       );
       return (
         label: isWithdraw ? 'سحب رصيد مدير' : 'شحن رصيد مدير',
-        detail: amt != null ? '${_formatIntCompact(amt)} د.ع' : null,
+        detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
     // Order matters — 'debt_pay' contains 'debt' before 'pay', and
@@ -316,7 +316,7 @@ class _Row extends StatelessWidget {
       );
       return (
         label: 'تسديد دين',
-        detail: amt != null ? '${_formatIntCompact(amt)} د.ع' : null,
+        detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
     // «إضافة رصيد» (١٧ نوفمبر — المالك: «الحركه جاي تطلع اضافة دين وليس اضافة رصيد»): سطر BALANCE_ADD ووصفه «إضافة رصيد X د.ع
@@ -329,7 +329,7 @@ class _Row extends StatelessWidget {
       );
       return (
         label: description.contains('(تعويض)') ? 'إضافة رصيد (تعويض)' : 'إضافة رصيد',
-        detail: amt != null ? '${_formatIntCompact(amt)} د.ع' : null,
+        detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
     if (lower.contains('balance_add') || lower.contains('add_debt')) {
@@ -339,7 +339,7 @@ class _Row extends StatelessWidget {
       );
       return (
         label: 'إضافة دين',
-        detail: amt != null ? '${_formatIntCompact(amt)} د.ع' : null,
+        detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
     if (lower.contains('payment_add')) {
@@ -349,7 +349,7 @@ class _Row extends StatelessWidget {
       final amt = _extractAmount(description, RegExp(r'([\d,]+)\s*د\.ع'));
       return (
         label: 'إيراد',
-        detail: amt != null ? '${_formatIntCompact(amt)} د.ع' : null,
+        detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
     // مطلب المستخدم 2026-07-12: تشغيل/تعطيل/فصل حساب المشترك ما كانت
@@ -377,7 +377,7 @@ class _Row extends StatelessWidget {
     final amt = raw is num ? raw.round() : num.tryParse((raw ?? '').toString())?.round();
     return (
       label: 'إلغاء تسديد',
-      detail: amt != null && amt > 0 ? '${_formatIntCompact(amt)} د.ع' : null,
+      detail: amt != null && amt > 0 ? withCurrency(_formatIntCompact(amt)) : null,
     );
   }
 
@@ -409,7 +409,22 @@ class _Row extends StatelessWidget {
   static TextStyle _subStyle(Color c) => AppType.muted(color: c).copyWith(fontSize: 11, fontWeight: FontWeight.w700);
   static TextStyle get _detailStyle => AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11, fontWeight: FontWeight.w600);
   static TextStyle get _timeStyle => AppType.muted(color: AppColors.textLow).copyWith(fontSize: 11, fontWeight: FontWeight.w500);
-  static String _amountText(int amount) => '${amount < 0 ? '-' : '+'}${formatIQD(amount)} د.ع';
+  /// المبلغ بإشارته — يُرسم LTR فتبقى الإشارة يسار الرقم («+25,000»؛ كانت تقفز يمينه في السطر العربيّ).
+  static String _amountText(int amount) => '${amount < 0 ? '-' : '+'}${formatIQD(amount)}';
+
+  /// رمز العملة بجانب المبلغ: صغيرٌ خافت يساره كبلاطتي الرصيد والمدينين («وحدهن IQD» — ١ ديسمبر).
+  static TextStyle get _currencyStyle => AppType.muted(color: AppColors.textLow).copyWith(fontSize: 9.5, fontWeight: FontWeight.w700);
+
+  static Widget _amount(int amount) => Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(_amountText(amount), textDirection: TextDirection.ltr, style: _amountStyle(amount)),
+          const SizedBox(width: 3),
+          Text(kCurrencyCode, style: _currencyStyle),
+        ],
+      );
   static TextStyle _amountStyle(int amount) =>
       AppType.label(color: amount < 0 ? AppColors.error : AppColors.brand).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700);
 
@@ -430,8 +445,10 @@ class _Row extends StatelessWidget {
       if (detail != null) (detail, _detailStyle),
       (time, _timeStyle),
       if (amount != 0) (_amountText(amount), _amountStyle(amount)),
+      if (amount != 0) (kCurrencyCode, _currencyStyle),
     ];
-    var need = 15.0 * (parts.length - 1);
+    // «٦ • ٦» بين كلّ مقطعين — والرمز ملاصقٌ للمبلغ بـ٣ لا بنقطة.
+    var need = 15.0 * (parts.length - 1) - (amount != 0 ? 12 : 0);
     for (final (t, st) in parts) {
       final tp = TextPainter(text: TextSpan(text: t, style: base.merge(st)), textDirection: dir, textScaler: scaler, maxLines: 1)
         ..layout();
@@ -465,7 +482,7 @@ class _Row extends StatelessWidget {
             const SizedBox(width: 6),
             _dot(),
             const SizedBox(width: 6),
-            Text(_amountText(amount), style: _amountStyle(amount)),
+            _amount(amount),
           ],
         ],
       );
@@ -498,7 +515,7 @@ class _Row extends StatelessWidget {
                 const SizedBox(width: 6),
                 _dot(),
                 const SizedBox(width: 6),
-                Text(_amountText(amount), style: _amountStyle(amount)),
+                _amount(amount),
               ],
             ],
           ),

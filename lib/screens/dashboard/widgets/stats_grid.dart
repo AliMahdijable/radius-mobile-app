@@ -472,7 +472,7 @@ class _HeroAmount extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            'IQD',
+            kCurrencyCode,
             style: AppType.muted(color: AppColors.textLow)
                 .copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
           ),

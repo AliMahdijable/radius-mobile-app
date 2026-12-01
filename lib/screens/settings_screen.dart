@@ -1078,6 +1078,7 @@ class _StylePickerSheet extends StatelessWidget {
                               ? _styleDesc(s)
                               : '${_styleDesc(s)} — ${'settings.style_soon'.tr()}',
                           selected: current == s,
+                          leading: _StyleThumb(s),
                           onTap: () async {
                             if (!AppLookPref.ready.contains(s)) return;
                             await AppLookPref.setStyle(s);
@@ -1091,6 +1092,81 @@ class _StylePickerSheet extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// مصغّر النمط (١ ديسمبر): صفحته وكرته وحبّة العلامة **برموز النمط نفسه** ([AppColors.peek]) — الشفق والكرت الزجاجيّ بحافّته،
+/// الكرت الأبيض بلا حدٍّ بظلّه، أو الكرت بحدّه الرفيع — فيرى الوكيل الشكل قبل أن يختار، بالفاتح أو الداكن كما هو الآن.
+class _StyleThumb extends StatelessWidget {
+  const _StyleThumb(this.style);
+
+  final AppStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final p = AppColors.peek(
+      style,
+      () => (
+        bg: AppColors.bgSolid,
+        blobs: Look.glass ? Look.blobs : const <(Color, Alignment, double)>[],
+        fill: Look.glass ? null : AppColors.card,
+        gradient: Look.glass ? Look.contentFill : null,
+        rim: Look.glass ? Look.contentRim.hi : (Look.modern ? null : AppColors.border),
+        shadow: Look.thumbShadow,
+        line: AppColors.borderStrong,
+        brand: AppColors.brand,
+      ),
+    );
+    final r = switch (style) { AppStyle.classic => 5.0, AppStyle.glass => 7.0, AppStyle.modern => 8.0 };
+    Widget bar(double w, Color c) => Container(
+          width: w,
+          height: 3,
+          decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(R.pill)),
+        );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(R.sm),
+      child: SizedBox(
+        width: 64,
+        height: 46,
+        child: Stack(
+          children: [
+            Positioned.fill(child: ColoredBox(color: p.bg)),
+            for (final (c, at, radius) in p.blobs)
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(center: at, radius: radius, colors: [c, c.withValues(alpha: 0)]),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 7,
+              right: 7,
+              top: 8,
+              bottom: 8,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.fill,
+                  gradient: p.gradient,
+                  borderRadius: BorderRadius.circular(r),
+                  border: p.rim == null ? null : Border.all(color: p.rim!, width: 0.8),
+                  boxShadow: p.shadow,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [bar(18, p.brand), bar(30, p.line), bar(20, p.line)],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1400,8 +1476,12 @@ class _ThemeOptionTile extends StatelessWidget {
     required this.subtitle,
     required this.selected,
     required this.onTap,
+    this.leading,
   });
   final IconData icon;
+
+  /// بدل مربّع الأيقونة (مصغّر النمط بورقة «نمط التصميم»).
+  final Widget? leading;
   final String label;
   final String subtitle;
   final bool selected;
@@ -1430,21 +1510,22 @@ class _ThemeOptionTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: (selected ? AppColors.brand : AppColors.textMid)
-                      .withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(R.sm),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: selected ? AppColors.brand : AppColors.textMid,
-                ),
-              ),
+              leading ??
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: (selected ? AppColors.brand : AppColors.textMid)
+                          .withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(R.sm),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      icon,
+                      size: 18,
+                      color: selected ? AppColors.brand : AppColors.textMid,
+                    ),
+                  ),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(

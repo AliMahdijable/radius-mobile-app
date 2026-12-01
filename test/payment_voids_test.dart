@@ -18,6 +18,7 @@ import 'package:rad_mysvcs/screens/settlements/settlements_screen.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/movements_sheet.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
 import 'package:rad_mysvcs/widgets/payment_void_bits.dart';
+import 'package:rad_mysvcs/core/util/format.dart';
 
 import 'visual_perm/visual_perm_harness.dart';
 
@@ -895,12 +896,12 @@ void main() {
       await pumpVisual(t, phone, home: (_) => Scaffold(body: SafeArea(child: SingleChildScrollView(child: RecentActivities(items: items)))));
       await settle(t, seconds: 1);
       expect(find.text('إلغاء تسديد'), findsNWidgets(2));
-      expect(find.text('60,000 د.ع'), findsOneWidget);
-      expect(find.text('25,000 د.ع'), findsOneWidget);
+      expect(find.text(withCurrency('60,000')), findsOneWidget); // «وحدهن IQD» (١ ديسمبر)
+      expect(find.text(withCurrency('25,000')), findsOneWidget);
       expect(find.text('المدير: mahdi'), findsNWidgets(2), reason: 'إلغاء صاحب الصفحة، والتسديد العاديّ له');
       expect(find.text('الموظف: حسين مهدي'), findsOneWidget, reason: 'إلغاء الموظّف لتسديده هو فقط');
       expect(find.text('تسديد دين'), findsOneWidget, reason: 'التسديد العاديّ وحده');
-      expect(find.text('35,000 د.ع'), findsOneWidget);
+      expect(find.text(withCurrency('35,000')), findsOneWidget);
       await shoot(t, s1bSasOwner, 'pay_void_home_feed', phone, server);
     });
   });

@@ -65,7 +65,7 @@ class DesktopOverview extends StatelessWidget {
     final s = stats;
     final d = debtors;
     final split = debtLocked ? null : debtSplit;
-    final currency = 'common.currency'.tr();
+    const currency = kCurrencyCode; // «وحدهن IQD» (١ ديسمبر)
     final cards = <Widget>[
       if (showSubscribers) ...[
         _KpiCard(

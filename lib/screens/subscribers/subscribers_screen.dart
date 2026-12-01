@@ -3954,8 +3954,9 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.inbox, size: 40, color: AppColors.textLow),
-          const SizedBox(height: Sp.sm),
+          // V4: علامةٌ بهويّة النمط ([LookEmptyMark])؛ «أساسي» كما كان.
+          if (Look.styled) const LookEmptyMark(icon: LucideIcons.inbox) else Icon(LucideIcons.inbox, size: 40, color: AppColors.textLow),
+          SizedBox(height: Look.styled ? Sp.md : Sp.sm),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sp.xl),
             child: Text(

@@ -488,8 +488,9 @@ class ListEmptyNote extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ListIconBox(icon: icon, tone: ListTone.brand, size: 44),
-          const SizedBox(height: Sp.sm),
+          // V4: علامةٌ بهويّة النمط ([LookEmptyMark])؛ «أساسي» كما كان.
+          if (Look.styled) LookEmptyMark(icon: icon) else ListIconBox(icon: icon, tone: ListTone.brand, size: 44),
+          SizedBox(height: Look.styled ? Sp.md : Sp.sm),
           Text(title, textAlign: TextAlign.center, style: AppType.cardTitle(color: AppColors.textHi)),
           if (hint != null) ...[
             const SizedBox(height: Sp.xs),

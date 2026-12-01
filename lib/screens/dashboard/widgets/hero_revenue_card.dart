@@ -434,7 +434,7 @@ class _HeroRevenueCardState extends State<HeroRevenueCard> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3),
                   child: Text(
-                    'common.currency'.tr(),
+                    kCurrencyCode, // «وحدهن IQD» (١ ديسمبر) — كبلاطتي الرصيد والمدينين
                     style: AppType.subtitle(color: AppColors.textLow)
                         .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
                   ),

@@ -811,7 +811,7 @@ class SheetBrandResultCard extends StatelessWidget {
             value,
             textDirection: TextDirection.ltr,
             style: AppType.heroName(color: AppColors.onBrand)
-                .copyWith(fontSize: 20, letterSpacing: 0),
+                .copyWith(fontSize: Look.num(20), letterSpacing: 0), // «مودرن»: أكبر (V4)
           ),
         ],
       ),
@@ -1066,8 +1066,9 @@ class SheetPlanCard extends StatelessWidget {
     final labelStyle = AppType.body(color: AppColors.onBrandSecondary);
     final strikeStyle = AppType.body(color: AppColors.onBrandTertiary)
         .copyWith(decoration: TextDecoration.lineThrough);
+    // «مودرن» (V4): الأرقام أكبر (Look.num ×١٫١٨) — «المبلغ رقمٌ ضخم»؛ وغيره ٢٢ كما كان.
     final amountStyle =
-        AppType.amount(color: AppColors.onBrand).copyWith(fontSize: 22);
+        AppType.amount(color: AppColors.onBrand).copyWith(fontSize: Look.num(22));
     final hasStrike = (strikethrough ?? '').isNotEmpty;
     final numbers = Row(
       mainAxisSize: MainAxisSize.min,

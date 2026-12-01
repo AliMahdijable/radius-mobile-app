@@ -318,6 +318,20 @@ void main() {
         await model(t, '${tag}_22_dialog', server, d);
       });
 
+      m('23_style_picker', (t, server) async {
+        final nav = GlobalKey<NavigatorState>();
+        await pumpVisual(t, d, navigatorKey: nav, home: (_) => Scaffold(backgroundColor: AppColors.bg), wrap: wrap);
+        await settle(t, seconds: 1);
+        nav.currentState!.push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
+        await settle(t, seconds: 2);
+        final row = find.text('settings.style'.tr()).first;
+        await t.ensureVisible(row);
+        await t.pump();
+        await t.tap(row);
+        await settle(t, seconds: 2);
+        await model(t, '${tag}_23_style_picker', server, d);
+      });
+
       m('7_settings', (t, server) async {
         final nav = GlobalKey<NavigatorState>();
         await pumpVisual(t, d, navigatorKey: nav, home: (_) => Scaffold(backgroundColor: AppColors.bg), wrap: wrap);

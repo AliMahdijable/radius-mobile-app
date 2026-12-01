@@ -79,6 +79,11 @@ class Look {
     return cardShadow;
   }
 
+  /// ظلّ كرت المصغّرات (مصغّر «نمط التصميم» بالإعدادات): ناعمٌ قصير بالزجاجي والمودرن نهاراً، ولا شيء بالأساسي وليلاً.
+  static List<BoxShadow> get thumbShadow => !styled || AppColors.isDark
+      ? const []
+      : const [BoxShadow(color: Color(0x1F101828), blurRadius: 6, offset: Offset(0, 2))];
+
   /// أرضيّة كرت المحتوى في «زجاجي»: شبه صلبة (المحتوى طبقةٌ مقروءة، والزجاج للتنقّل والأزرار) بلمعةٍ من فوق.
   static Gradient get contentFill => AppColors.isDark
       ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF21D2636), Color(0xEB161E2C)])
@@ -214,6 +219,35 @@ class Look {
   /// الكبسولة الزجاجيّة للشريط السفليّ: لونها الشفّاف وظلّها.
   static Color get capsuleTint => AppColors.isDark ? const Color(0x2E1A2232) : const Color(0x73FFFFFF);
   static Color get capsuleShadow => AppColors.isDark ? const Color(0x66000000) : const Color(0x1F0B1220);
+}
+
+/// علامة الحالة الفارغة («ماكو بيانات») بهويّة النمط (١ ديسمبر): «زجاجي» دائرةٌ زجاجيّة بحافّةٍ مضيئة داخل هالةٍ خضراء خافتة؛
+/// «مودرن» دائرةٌ بيضاء بظلّها داخل الهالة. «أساسي» لا يستعملها (يبقى رسمه كما كان — المستدعي يختار بـ[Look.styled]).
+class LookEmptyMark extends StatelessWidget {
+  const LookEmptyMark({super.key, required this.icon});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final dark = AppColors.isDark;
+    return Container(
+      width: 92,
+      height: 92,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: AppColors.brandSoftBg.withValues(alpha: dark ? 0.55 : 0.45), shape: BoxShape.circle),
+      child: Container(
+        width: 64,
+        height: 64,
+        alignment: Alignment.center,
+        decoration: Look.glass
+            ? BoxDecoration(gradient: Look.controlFill, border: Look.controlRim, shape: BoxShape.circle, boxShadow: Look.thumbShadow)
+            : BoxDecoration(color: AppColors.card, shape: BoxShape.circle, boxShadow: dark ? null : Look.cardShadow),
+        child: Icon(icon, size: 26, color: AppColors.brand),
+      ),
+    );
+  }
 }
 
 /// خلفيّة الشفق تحت [child] — في «زجاجي» وحده؛ غيره يعيد [child] حرفاً.
