@@ -736,7 +736,8 @@ void main() {
 
   group('كلمة الواي فاي (١٦ نوفمبر — مطفأةٌ افتراضاً)', () {
     const wifi = 'كلمة الواي فاي';
-    const wifiHint = 'يرون كلمة واي فاي راوترهم ويغيّرونها من «فحص شبكتي»';
+    // ١ ديسمبر: تظهر أيضاً بكرت «جهازي» بتطبيق المشترك (المالك: «اني الي قصدته بالتطبيق تظهر باسورد الراوتر وليس المستخدم»).
+    const wifiHint = 'يرون كلمة واي فاي راوترهم بكرت «جهازي» ويغيّرونها من «فحص شبكتي»';
     const withWifi = {'connection': true, 'usage': true, 'device': false, 'finance': true, 'wifi': false};
 
     test('العقد: غائبٌ = لا يعرفه الخادم (null، مطفأةٌ عند المشترك) · true وحده يفتحها · toJson بما يعرفه', () {
@@ -898,8 +899,8 @@ void main() {
     });
   });
 
-  group('كلمة المرور (٣٠ نوفمبر — ظاهرةٌ افتراضاً، كرت «جهازي» بتطبيق المشترك)', () {
-    const pw = 'كلمة المرور';
+  group('اليوزر وكلمة المرور (٣٠ نوفمبر — ظاهرةٌ افتراضاً، كرت «جهازي» بتطبيق المشترك؛ ١ ديسمبر: المفتاح يخفي اليوزر أيضاً)', () {
+    const pw = 'اليوزر وكلمة المرور';
     const all = {
       'connection': true, 'usage': true, 'device': false, 'finance': true, 'wifi': false,
       'conn_ip': true, 'conn_duration': true, 'password': true,
@@ -920,7 +921,7 @@ void main() {
       expect(PortalSection.password.isConnectionDetail, isFalse);
     });
 
-    testWidgets('🚨 المالك: «كلمة المرور» ظاهرةٌ آخر القائمة، والنقرة تطفئها بمفتاحها وحده', (t) async {
+    testWidgets('🚨 المالك: «اليوزر وكلمة المرور» ظاهرٌ آخر القائمة، والنقرة تطفئه بمفتاحه وحده', (t) async {
       settings(sections: all);
       final stored = mergingServer(Map<String, bool>.from(all));
       await open(t);
