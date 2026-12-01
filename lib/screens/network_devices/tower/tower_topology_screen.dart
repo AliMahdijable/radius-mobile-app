@@ -26,6 +26,7 @@ import 'tower_logic.dart';
 import 'tower_paint.dart';
 import 'tower_topology_logic.dart';
 import 'tower_topology_paint.dart';
+import '../../../core/widgets/fit_line.dart';
 
 /// «الترابط» — المالك ١١ نوفمبر: «يربط لنكات بينهم… برج a منطي ٣ لنكات ماستر والابراج الفرعي سليف وياه بحيث يظهر رسم البرج
 /// بشكل مصغر حتى يكفي للهاتف ان اكو برج رئيسي وموزع ويبين سير الترفك من الرئيسي للفرعيات».
@@ -472,7 +473,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          title: const Text('ترابط الأبراج'),
+          title: const FitTitle('ترابط الأبراج'),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
@@ -692,7 +693,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
               border: Border.all(color: AppColors.border),
             )),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label, style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+              FitLine(child: Text(label, style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -711,8 +712,10 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                   const SizedBox(width: 2),
                 ],
                 Expanded(
-                  child: Text(footIcon != null ? iso(foot) : foot,
-                      style: AppType.micro(color: footColor ?? AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: FitLine(
+                    child: Text(footIcon != null ? iso(foot) : foot,
+                        style: AppType.micro(color: footColor ?? AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
                 ),
               ]),
             ]),

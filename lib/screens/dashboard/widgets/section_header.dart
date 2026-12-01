@@ -4,6 +4,7 @@ import '../../../core/widgets/permission_locked.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../../../core/widgets/fit_line.dart';
 
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
@@ -38,12 +39,15 @@ class SectionHeader extends StatelessWidget {
           //
           // و`Expanded` يؤدّي دور `Spacer` أيضاً: يملأ ما بين العنوان
           // والزرّ، فلا حاجة إلى الاثنين.
+          // يصغر ليتّسع بجانب زرّه (أضيق شاشة بخطٍّ عريض: «آخر النشاطات (تعذّر…»)
           Expanded(
-            child: Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppType.title(color: AppColors.textHi)
-                    .copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
+            child: FitLine(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.title(color: AppColors.textHi)
+                      .copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
+            ),
           ),
           if (trailingLabel != null)
             TextButton(

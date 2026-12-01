@@ -374,7 +374,8 @@ class RpTitle extends StatelessWidget {
         RpIconBox(icon: icon, tone: tone, size: 28),
         const SizedBox(width: Sp.sm),
         Expanded(
-          child: Text(title, style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+          // سطران حين لا يتّسع بجانب ما يقابله (أضيق شاشة بخطٍّ عريض: «خارج حساب الشح…»)
+          child: Text(title, style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
         ),
         if (trailing != null) ...[const SizedBox(width: Sp.sm), trailing!],
         if (fold != null) ...[
@@ -1211,7 +1212,7 @@ class RpHeroKpi extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(kpi.label, style: AppType.label(color: AppColors.textMid), maxLines: 1),
+                      FitLine(child: Text(kpi.label, style: AppType.label(color: AppColors.textMid), maxLines: 1)),
                       RpFitText(kpi.text, style: AppType.amount(color: kpi.tone.fg)),
                     ],
                   ),
@@ -1309,7 +1310,8 @@ class RpKpiCard extends StatelessWidget {
               children: [
                 RpIconBox(icon: kpi.icon, tone: kpi.tone),
                 const SizedBox(width: Sp.sm),
-                Expanded(child: Text(kpi.label, style: AppType.label(color: AppColors.textMid), maxLines: 2)),
+                // ثلاثة أسطر حدّاً بأضيق شاشة بخطٍّ عريض («تنتهي مهلتهم خلال يوم») — بالعرض المعتاد سطرٌ أو اثنان كما كان
+                Expanded(child: Text(kpi.label, style: AppType.label(color: AppColors.textMid), maxLines: 3)),
                 if (onTap != null) Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
               ],
             ),

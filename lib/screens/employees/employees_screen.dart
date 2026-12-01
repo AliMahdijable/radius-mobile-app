@@ -784,6 +784,51 @@ class _EmployeeTile extends StatelessWidget {
   final VoidCallback? onShowPassword;
 
   /// سطر اليوزر والصلاحيّات: الحاسبة كما كان؛ الهاتف بالقياس (سطرٌ واحد إن اتّسع، وإلّا سطران).
+  /// اسم الموظّف و«معطّل» بجانبه حين يتّسعان (كما كان حرفاً)؛ وإلّا «معطّل» تحت الاسم فيأخذ الاسم العرض كلّه — أضيق شاشة ×١٫٢
+  /// بخطٍّ عريض (Cairo) كان الاسم يُكسر وسط كلمته «مصطف / ى الـ…». WidthSwitch: يُجيب الأبعاد الذاتيّة.
+  static Widget _nameRow(BuildContext context, String display, bool active) {
+    final nameStyle = TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textHi, height: 1.15);
+    final name = Text(
+      display,
+      style: nameStyle,
+      // سطران حين لا يتّسع (أضيق شاشة: «مصطف…» بجانب «معطّل» والأزرار) — كاسم كرت المشترك
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    );
+    if (active) return Row(children: [Flexible(child: name)]);
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: AppColors.textLow.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(R.pill),
+      ),
+      child: Text('معطّل', style: AppType.daysWordBold(color: AppColors.textLow)),
+    );
+    final base = DefaultTextStyle.of(context).style;
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    double w(String text, TextStyle st) {
+      final tp = TextPainter(text: TextSpan(text: text, style: base.merge(st)), textDirection: dir, textScaler: scaler, maxLines: 1)..layout();
+      final x = tp.width;
+      tp.dispose();
+      return x;
+    }
+
+    final chipW = w('معطّل', AppType.daysWordBold()) + 10 + 6;
+    final words = display.split(RegExp(r'\s+')).where((x) => x.isNotEmpty);
+    final longest = words.isEmpty ? 0.0 : words.map((x) => w(x, nameStyle)).reduce((a, b) => a > b ? a : b);
+    final full = w(display, nameStyle);
+    return WidthSwitch(
+      fits: (width) => longest <= width - chipW - 1 && full <= 2 * (width - chipW) - 8,
+      wide: Row(children: [Flexible(child: name), const SizedBox(width: 6), chip]),
+      narrow: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [name, const SizedBox(height: 3), chip],
+      ),
+    );
+  }
+
   static Widget _metaLine({required bool desk, required bool Function(double) fits, required Widget wide, required Widget narrow}) =>
       desk ? wide : WidthSwitch(fits: fits, wide: wide, narrow: narrow);
 
@@ -899,39 +944,7 @@ class _EmployeeTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            display,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textHi,
-                              height: 1.15,
-                            ),
-                            // سطران حين لا يتّسع (أضيق شاشة: «مصطف…» بجانب «معطّل» والأزرار) — كاسم كرت المشترك
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (!emp.isActive) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: AppColors.textLow.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(R.pill),
-                            ),
-                            child: Text(
-                              'معطّل',
-                              style: AppType.daysWordBold(color: AppColors.textLow),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                    _nameRow(context, display, emp.isActive),
                     const SizedBox(height: 3),
                     // ١ ديسمبر (أضيق شاشة، بالأنماط الثلاثة): اليوزر والصلاحيّات بسطرٍ واحد حين يتّسع بالقياس (كما كان حرفاً)؛ وإلّا
                     // سطران — اليوزر كاملاً (يصغر ولا يُبتر) ثمّ الصلاحيّات — بدل «...ali.». الحاسبة عريضة: السطر الواحد كما كان.

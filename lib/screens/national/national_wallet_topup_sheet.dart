@@ -19,6 +19,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'national_task_sheet.dart' show NationalPortalLockBox;
 import 'national_widgets.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// «تعبئة محفظة المشترك» — المشروع الوطنيّ (٢ نوفمبر — نسخة الموقع `WataniWalletTopup.tsx`): «من محفظتي» (المبلغ + نقداً/دين/جزئيّ،
 /// والباقي ديناً على المشترك بدفترنا) أو «بكارت» الشركة. الرصيدان أعلاها، والمستلم المطابق، وكلّ طريقةٍ مقفلةٌ بسببها حين لا تتاح.
@@ -187,7 +188,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
           decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.md)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+            FitLine(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid))),
             const SizedBox(height: Sp.xxs),
             Text(v == null ? '—' : formatIQD(v),
                 maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: AppType.amount(color: AppColors.textHi).copyWith(fontSize: 15)),

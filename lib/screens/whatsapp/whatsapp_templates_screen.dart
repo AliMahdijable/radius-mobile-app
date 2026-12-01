@@ -414,14 +414,17 @@ class _TemplateTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    // الحبّة تنزل تحت الاسم حين لا يتّسعان (أضيق شاشة بخطٍّ عريض كان الصفّ يفيض) — بالعرض المعتاد سطرٌ واحد كما كان
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           def.label,
                           style: AppType.title(color: AppColors.textHi)
                               .copyWith(fontSize: 13),
                         ),
-                        const SizedBox(width: 6),
                         _statePill(isActive, hasBody),
                       ],
                     ),

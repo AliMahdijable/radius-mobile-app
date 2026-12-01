@@ -425,7 +425,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
           }),
           const SizedBox(height: Sp.md),
           Row(children: [
-            Expanded(child: Text('الضوء آخر 7 أيّام', style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            Expanded(child: FitLine(child: Text('الضوء آخر 7 أيّام', style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis))),
             FiberSpark(days: days, width: 120, height: 28),
             const SizedBox(width: Sp.sm),
             Text(_trendWord(days), style: AppType.pillBold(color: AppColors.textHi)),

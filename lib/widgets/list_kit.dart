@@ -9,6 +9,7 @@ import '../theme/colors.dart';
 import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import '../core/widgets/fit_line.dart';
 
 /// قطع «قوائم العمل» بتصميمها الجديد (٩ نوفمبر — المالك: «بشده ركز ع تصميم التبيليغات وخصومات المشتركين واسعار المشتركين حسن
 /// تصميمهم بحترافيه لان القائمة الوحيده تصميمها بالهاتف مزعج ورديئ»). مشتركةٌ بين الشاشات الثلاث كي تتشابه:
@@ -161,7 +162,8 @@ class ListSearchField extends StatelessWidget {
           textInputAction: TextInputAction.search,
           style: AppType.input(color: AppColors.textHi),
           decoration: InputDecoration(
-            hintText: hint,
+            // التلميح كاملاً يصغر ليتّسع (أضيق شاشة بخطٍّ عريض: «ابحث بالاسم أو اليوزر أو…») — بالعرض المعتاد كما هو
+            hint: FitLine(child: Text(hint, maxLines: 1, style: AppType.input(color: AppColors.textPlaceholder))),
             hintStyle: AppType.input(color: AppColors.textPlaceholder),
             prefixIcon: Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
             suffixIcon: v.text.isEmpty

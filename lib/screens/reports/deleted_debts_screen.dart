@@ -31,6 +31,7 @@ import 'widgets/report_export.dart';
 import 'widgets/report_permission_gate.dart';
 import '../../services/merged_text.dart';
 import '../../services/employee_visibility.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// «ديون المشتركين المحذوفين» (٢٣ أكتوبر) — GET/POST /api/v2/deleted-debts
 /// (الخادم 5ab928a، الويب b412016). المالك: «مرات شركه تحذف يوزرات معينه احنه
@@ -725,10 +726,8 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text(
-            'reports.deleted_debts'.tr(),
-            style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
-          ),
+          // يصغر ليتّسع بأضيق شاشة بخطٍّ عريض (FitTitle) — بالعرض المعتاد كما هو
+          title: FitTitle('reports.deleted_debts'.tr(), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
         floatingActionButton: _fab(),

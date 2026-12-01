@@ -449,7 +449,7 @@ class _ExpenseTile extends StatelessWidget {
                   children: [
                     // المالك ٢٥ أكتوبر: «معلومات الصرفيّة ناعمة جدّاً» — البيان عنواناً بخطٍّ واضح
                     Text(note.isEmpty ? 'exp.total_expenses'.tr() : note,
-                        style: AppType.bodyBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
+                        style: AppType.bodyBold(color: AppColors.textHi), maxLines: 3, overflow: TextOverflow.ellipsis),
                     if (who.isNotEmpty)
                       Row(
                         children: [

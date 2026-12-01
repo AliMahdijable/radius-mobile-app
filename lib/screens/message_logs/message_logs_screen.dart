@@ -17,6 +17,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../api/company_route.dart';
 import '../../widgets/merged_section.dart';
 import '../../core/util/fit_hint.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// شاشة "حالة الرسائل" — نُقلت من v1 mobile-app/message_logs_screen.
 ///
@@ -599,11 +600,13 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
                     // القيمة **الخام** لكلّ نوعٍ لا تعرفه — و
                     // `telegram_link_invite` (server.js) واحدٌ منها.
                     Flexible(
-                      child: Text(
-                        _typeLabel(m.messageType!),
-                        style: AppType.muted().copyWith(fontSize: 10.5),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: FitLine(
+                        child: Text(
+                          _typeLabel(m.messageType!),
+                          style: AppType.muted().copyWith(fontSize: 10.5),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ],

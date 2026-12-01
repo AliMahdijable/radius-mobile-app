@@ -478,7 +478,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          title: Text(widget.regionName),
+          title: FitTitle(widget.regionName),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,

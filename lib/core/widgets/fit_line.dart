@@ -29,6 +29,18 @@ class FitLine extends StatelessWidget {
       _FitLineBox(alignment: alignment.resolve(Directionality.of(context)), minScale: minScale, child: child);
 }
 
+/// عنوان شريط الصفحة: كما هو حين يتّسع، وإلّا يصغر ليتّسع بجانب الأزرار حتى نصف حجمه (أضيق شاشة ×١٫٢ بخطٍّ عريض كـCairo:
+/// «إيقاف…»، «شبكة الألي…») — ثمّ «…» إن لم يكفِ.
+class FitTitle extends StatelessWidget {
+  const FitTitle(this.text, {super.key, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) => FitLine(minScale: 0.5, child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style));
+}
+
 class _FitLineBox extends SingleChildRenderObjectWidget {
   const _FitLineBox({required this.alignment, required this.minScale, required super.child});
 

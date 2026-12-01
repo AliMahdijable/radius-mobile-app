@@ -171,8 +171,9 @@ class TicketTile extends StatelessWidget {
                     const SizedBox(width: 6),
                   ],
                   Expanded(
+                    // الاسم بسطرين بجانب حالته (أضيق شاشة بخطٍّ عريض: «إبراهيم…») — بالعرض المعتاد سطرٌ واحد
                     child: Text(t.subscriber.title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: t.unread ? AppType.bodyBold(color: AppColors.textHi) : AppType.bodyStrong(color: AppColors.textHi)),
                   ),

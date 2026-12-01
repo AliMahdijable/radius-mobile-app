@@ -10,6 +10,7 @@ import '../../widgets/alerts_pager.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/platform/desktop_layout.dart';
 import 'widgets/desk_device_kit.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// شاشة تنبيهات الأجهزة — تاريخ الـalerts + تحديد كمقروء + حذف.
 ///
@@ -44,7 +45,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          title: const Text('تنبيهات الأجهزة'),
+          title: const FitTitle('تنبيهات الأجهزة'),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           actions: [

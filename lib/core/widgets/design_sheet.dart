@@ -10,6 +10,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'app_sheet.dart';
 import 'money_text.dart';
+import 'fit_line.dart';
 
 /// قوقعة الـbottom sheet ومكوّناتها — الشريحة 5 من إعادة التصميم
 /// (2026-08-29).
@@ -158,7 +159,7 @@ class SheetHeaderBar extends StatelessWidget {
     this.tint,
     this.tintBg,
     this.subtitleLtr = false,
-    this.subtitleMaxLines = 1,
+    this.subtitleMaxLines = 2,
     this.titleMaxLines = 2,
   });
 
@@ -332,11 +333,15 @@ class SheetFooterBar extends StatelessWidget {
                             else
                               Icon(icon, size: 19, color: fg),
                             const SizedBox(width: Sp.sm),
+                            // نصّ الزرّ كاملاً يصغر ليتّسع (أضيق شاشة بخطٍّ عريض: «أرسل رسالة التمد…»)
                             Flexible(
-                              child: Text(label,
-                                  style: AppType.button(color: fg),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis),
+                              child: FitLine(
+                                alignment: Alignment.center,
+                                child: Text(label,
+                                    style: AppType.button(color: fg),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                              ),
                             ),
                           ],
                         ),
@@ -685,15 +690,19 @@ class SheetSegmented extends StatelessWidget {
                         color: on ? AppColors.brand : AppColors.textBody),
                     const SizedBox(width: Sp.x6),
                   ],
+                  // الاسم يصغر ليتّسع خانته (أضيق شاشة بخطٍّ عريض: «الورق والخ…») — بالعرض المعتاد كما هو
                   Flexible(
-                    child: Text(
-                      labels[i],
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.input(
-                        color: on ? AppColors.brand : AppColors.textBody,
-                      ).copyWith(
-                          fontWeight: on ? FontWeight.w700 : FontWeight.w500),
+                    child: FitLine(
+                      alignment: Alignment.center,
+                      child: Text(
+                        labels[i],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.input(
+                          color: on ? AppColors.brand : AppColors.textBody,
+                        ).copyWith(
+                            fontWeight: on ? FontWeight.w700 : FontWeight.w500),
+                      ),
                     ),
                   ),
                 ],
@@ -1401,7 +1410,8 @@ class SheetSearchField extends StatelessWidget {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: hint,
+                  // التلميح كاملاً يصغر ليتّسع (أضيق شاشة بخطٍّ عريض: «ابحث: اسم مشترك أو زون أو…») — بالعرض المعتاد كما هو
+                  hint: FitLine(child: Text(hint, maxLines: 1, style: AppType.input(color: AppColors.textPlaceholder))),
                   hintStyle: AppType.input(color: AppColors.textPlaceholder),
                 ),
               ),

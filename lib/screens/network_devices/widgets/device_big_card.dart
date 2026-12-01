@@ -698,10 +698,9 @@ class _Tile extends StatelessWidget {
             Icon(t.icon, size: 13, color: neutral ? AppColors.textMid : t.tone.fill),
             const SizedBox(width: Sp.xs),
             // التسمية تصغر لتتّسع بالخانة الضيّقة («سرعة ال…» بأضيق شاشة) — بالعرض المعتاد كما هي
+            // سطران حين لا يتّسع (أضيق شاشة بخطٍّ عريض: «متوسّط الإشارة») — بالعرض المعتاد سطرٌ واحد كما كان
             Expanded(
-              child: FitLine(
-                child: Text(t.label, style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
+              child: Text(t.label, style: AppType.micro(color: AppColors.textMid), maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
           ]),
           const SizedBox(height: Sp.x6),

@@ -164,42 +164,65 @@ class _NoteCardState extends State<_NoteCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (unread) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(color: AppColors.brand, shape: BoxShape.circle),
-                  ),
-                ),
-                const SizedBox(width: Sp.sm),
-              ],
-              Expanded(
-                child: Text(
-                  n.title.isEmpty ? (widget.announcement ? 'إعلان' : 'إشعار') : n.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.cardTitle(color: AppColors.textHi),
-                ),
-              ),
-              if (!widget.announcement && nationalNoteType(n.type) != null) ...[
-                const SizedBox(width: Sp.sm),
+          // العنوان وحبّاته بسطرٍ واحد حين يتّسع للعنوان ما يكفي؛ وإلّا الحبّات تحته (أضيق شاشة بخطٍّ عريض كان العنوان يُقصّ بينها)
+          LayoutBuilder(builder: (context, c) {
+            final chips = <Widget>[
+              if (!widget.announcement && nationalNoteType(n.type) != null)
                 ToneChip(label: nationalNoteType(n.type)!, tone: AppTone.info, dense: true),
+              if (widget.announcement && n.pinned) const ToneChip(label: 'مثبّت', tone: AppTone.warning, icon: LucideIcons.pin, dense: true),
+              if (unread) const ToneChip(label: 'غير مقروء', tone: AppTone.brand, dense: true),
+            ];
+            final labels = [
+              if (!widget.announcement && nationalNoteType(n.type) != null) nationalNoteType(n.type)!,
+              if (widget.announcement && n.pinned) 'مثبّت',
+              if (unread) 'غير مقروء',
+            ];
+            double w(String t) {
+              final tp = TextPainter(
+                text: TextSpan(text: t, style: DefaultTextStyle.of(context).style.merge(AppType.pillBold())),
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 1,
+              )..layout();
+              final x = tp.width;
+              tp.dispose();
+              return x;
+            }
+
+            final chipsW = labels.fold<double>(0, (a, l) => a + w(l) + 30 + Sp.sm);
+            final beside = c.maxWidth - (unread ? 16 : 0) - chipsW >= 130;
+            final title = Text(
+              n.title.isEmpty ? (widget.announcement ? 'إعلان' : 'إشعار') : n.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.cardTitle(color: AppColors.textHi),
+            );
+            final row = Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (unread) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(top: 7),
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(color: AppColors.brand, shape: BoxShape.circle),
+                    ),
+                  ),
+                  const SizedBox(width: Sp.sm),
+                ],
+                Expanded(child: title),
+                if (beside)
+                  for (final ch in chips) ...[const SizedBox(width: Sp.sm), ch],
               ],
-              if (widget.announcement && n.pinned) ...[
-                const SizedBox(width: Sp.sm),
-                const ToneChip(label: 'مثبّت', tone: AppTone.warning, icon: LucideIcons.pin, dense: true),
-              ],
-              if (unread) ...[
-                const SizedBox(width: Sp.sm),
-                const ToneChip(label: 'غير مقروء', tone: AppTone.brand, dense: true),
-              ],
-            ],
-          ),
+            );
+            if (beside || chips.isEmpty) return row;
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              row,
+              const SizedBox(height: 6),
+              Wrap(spacing: Sp.sm, runSpacing: 4, children: chips),
+            ]);
+          }),
           if (n.body.isNotEmpty) ...[
             const SizedBox(height: 6),
             LayoutBuilder(builder: (context, c) {

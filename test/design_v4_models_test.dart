@@ -395,10 +395,20 @@ void main() {
             addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
           }
           final server = await up();
+          // CLIP_TRACE=1: الفيض يُطبع بموضعه («The relevant error-causing widget was: Row …:السطر») — الحصاد يلتقط رسالته وحدها
+          final prevOnError = FlutterError.onError;
+          if (_trace) {
+            FlutterError.onError = (details) {
+              // ignore: avoid_print
+              print('OVERFLOW-TRACE ${details.toString().split('\n').where((l) => l.contains('relevant error-causing') || l.contains('.dart:')).take(4).join(' ⟂ ')}');
+              prevOnError?.call(details);
+            };
+          }
           try {
             await body(t, server);
             await down(t);
           } finally {
+            if (_trace) FlutterError.onError = prevOnError;
             debugDisableShadows = true;
           }
         }, skip: skip);

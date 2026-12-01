@@ -15,6 +15,7 @@ import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
 import 'national_more_widgets.dart';
 import 'national_widgets.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// «تقارير البوّابة» — المشروع الوطنيّ (١ نوفمبر، «البيانات ← التقارير» في البوّابة): «المشتركون حسب الزون» (فعّال ومنتهٍ وموقوف
 /// لكلّ زون — من قائمة مشتركينا المكاشة بالخادم، بلا نداءٍ للبوّابة) و«تقرير الجلسات» (المتّصلون وغير المتّصلين لكلّ زون — من
@@ -362,11 +363,13 @@ class _ZoneRow extends StatelessWidget {
               Expanded(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: Text(z.zone,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.ltr,
-                      style: AppType.label(color: AppColors.textHi)),
+                  child: FitLine(
+                    child: Text(z.zone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.ltr,
+                        style: AppType.label(color: AppColors.textHi)),
+                  ),
                 ),
               ),
               const SizedBox(width: Sp.sm),

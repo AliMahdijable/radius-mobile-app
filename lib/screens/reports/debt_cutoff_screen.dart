@@ -288,23 +288,50 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: FitLine(child: Text(DebtCutoffScreen.title, maxLines: 1, style: AppType.title(color: AppColors.textHi))),
+        title: FitTitle(DebtCutoffScreen.title, style: AppType.title(color: AppColors.textHi)),
         actions: [
           if (showSettings)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: Sp.sm),
-              child: TextButton.icon(
-                key: const ValueKey('dc-settings-open'),
-                onPressed: _openSettings,
-                icon: Icon(_canManage ? LucideIcons.settings2 : LucideIcons.lock, size: 16),
-                label: const Text('الإعدادات'),
-                style: TextButton.styleFrom(foregroundColor: _canManage ? AppColors.brand : LockedStyle.title),
-              ),
+              // بأضيق شاشة بخطٍّ عريض لا يتّسع العنوان بجانب «الإعدادات» كلمةً ⇒ الأيقونة وحدها (والتلميح يقولها) — بالعرض المعتاد كما كان
+              child: _settingsCompact(context)
+                  ? IconButton(
+                      key: const ValueKey('dc-settings-open'),
+                      tooltip: 'الإعدادات',
+                      onPressed: _openSettings,
+                      icon: Icon(_canManage ? LucideIcons.settings2 : LucideIcons.lock, size: 18),
+                      color: _canManage ? AppColors.brand : LockedStyle.title,
+                    )
+                  : TextButton.icon(
+                      key: const ValueKey('dc-settings-open'),
+                      onPressed: _openSettings,
+                      icon: Icon(_canManage ? LucideIcons.settings2 : LucideIcons.lock, size: 16),
+                      label: const Text('الإعدادات'),
+                      style: TextButton.styleFrom(foregroundColor: _canManage ? AppColors.brand : LockedStyle.title),
+                    ),
             ),
         ],
       ),
       body: SafeArea(child: _body()),
     );
+  }
+
+  /// العنوان بحجمه كاملاً + «الإعدادات» كلمةً + زرّ الرجوع لا يتّسعون في عرض الشاشة ⇒ الإعدادات أيقونةً وحدها.
+  bool _settingsCompact(BuildContext context) {
+    double w(String text, TextStyle st) {
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(st)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final x = tp.width;
+      tp.dispose();
+      return x;
+    }
+
+    final need = 56 + 16 + w(DebtCutoffScreen.title, AppType.title()) + 16 + w('الإعدادات', AppType.button()) + 16 + 8 + 24 + Sp.sm;
+    return need > MediaQuery.sizeOf(context).width;
   }
 
   Widget _body() {

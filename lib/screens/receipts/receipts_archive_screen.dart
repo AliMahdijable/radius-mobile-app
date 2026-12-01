@@ -585,7 +585,8 @@ class ArchiveRowTile extends StatelessWidget {
                       if (it.voided) ...[const SizedBox(width: Sp.xs), const _Tag('ملغى', ListTone.danger)],
                     ]),
                     const SizedBox(height: 2),
-                    Text(facts, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+                    // سطران بأضيق شاشة بخطٍّ عريض («تفعيل · IQD 38,000 · FIBER…») — بالعرض المعتاد سطرٌ واحد
+                    Text(facts, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
                     const SizedBox(height: Sp.xs),
                     Wrap(
                       spacing: Sp.xs,

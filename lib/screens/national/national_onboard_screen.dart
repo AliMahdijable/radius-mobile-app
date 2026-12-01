@@ -503,7 +503,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
                       else
                         Icon(p.state == _Up.done ? LucideIcons.check : LucideIcons.camera, size: 15, color: p.state == _Up.done ? AppColors.success : AppColors.textMid),
                       const SizedBox(width: Sp.xs),
-                      Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textHi))),
+                      Flexible(child: FitLine(alignment: Alignment.center, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textHi)))),
                     ]),
                   ),
                 ),
@@ -577,7 +577,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
         Expanded(
           child: Text(
             p.state == _Up.busy ? 'يُرفع التوقيع…' : p.state == _Up.done ? 'حُفظ التوقيع ✓' : (err ?? 'يوقّع المشترك داخل المربّع بعد قراءة العقد'),
-            maxLines: 2,
+            maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: AppType.micro(color: err != null ? AppColors.error : AppColors.textMid),
           ),

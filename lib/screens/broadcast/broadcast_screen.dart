@@ -29,6 +29,7 @@ import '../../core/util/amount_input.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/employee_visibility.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// شاشة "التبليغات" (Broadcast) — نقل حرفي من client-v2/Notifications.tsx.
 /// يسمح للمدير بإرسال رسائل واتساب جماعيّة للمشتركين حسب فلتر (كل/مدينون/
@@ -1225,7 +1226,11 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                         ? const SizedBox(width: 30, height: 30, child: Padding(padding: EdgeInsets.all(6), child: CircularProgressIndicator(strokeWidth: 2)))
                         : ListIconBox(icon: icon, tone: tone, size: 30),
                     const SizedBox(height: Sp.xs),
-                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.labelBold(color: AppColors.textBody)),
+                    // الاسم يصغر ليتّسع ثلثَ الصفّ (أضيق شاشة ×١٫٢ بخطٍّ عريض: «إعادة الفاش…»)
+                    FitLine(
+                      alignment: Alignment.center,
+                      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.labelBold(color: AppColors.textBody)),
+                    ),
                   ],
                 ),
               ),
@@ -1387,7 +1392,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                 Text(
                   label,
                   style: AppType.micro(color: active ? tone.fg : AppColors.textMid).copyWith(height: 1.25),
-                  maxLines: 2,
+                  maxLines: 3,
                 ),
               ],
             ),

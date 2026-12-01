@@ -26,6 +26,7 @@ import 'fiber_outage_screen.dart';
 import 'fiber_sheets.dart';
 import 'fiber_tech_screen.dart';
 import 'fiber_widgets.dart';
+import '../../../core/widgets/fit_line.dart';
 
 /// منفذ PON وشجرته: المنفذ ← الموزّعات ← الصناديق ← البيوت. الأولت يعطي الأجهزة وحالتها؛ الصناديق يرتّبها الوكيل.
 class FiberPonScreen extends StatefulWidget {
@@ -151,7 +152,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
         title: fiberPonDisplay(_pon),
         subtitle: '${_m.device.name} · ${FiberText.devices(tree.all.length)} · ${FiberText.boxes(tree.boxCount)}',
         mobile: AppBar(
-          title: Text(fiberPonDisplay(_pon)),
+          title: FitTitle(fiberPonDisplay(_pon)),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
@@ -478,7 +479,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(b.location ?? 'موقع على الخريطة',
-                        style: AppType.muted(color: AppColors.textMid), maxLines: 2, overflow: TextOverflow.ellipsis),
+                        style: AppType.muted(color: AppColors.textMid), maxLines: 3, overflow: TextOverflow.ellipsis),
                   ),
                 ]),
             ]),

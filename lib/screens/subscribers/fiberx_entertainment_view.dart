@@ -7,6 +7,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// «مشتركون الخدمة الترفيهية» (المحتوى) لوكيل فايبر اكس — قراءةٌ فقط، كتبويب بوّابتهم:
 /// أربع بطاقات أعداد (الإجمالي · نشطون · منتهون · على وشك الانتهاء) + بحثٌ محلّيّ + قائمة.
@@ -126,10 +127,13 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
             Text(iso('$n'),
                 style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 20)),
             const SizedBox(height: 2),
-            Text(label,
-                style: AppType.muted(color: AppColors.textMid),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
+            // يصغر ليتّسع ربع الصفّ (أضيق شاشة بخطٍّ عريض: «على وش…»)
+            FitLine(
+              child: Text(label,
+                  style: AppType.muted(color: AppColors.textMid),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis),
+            ),
           ]),
         ),
       );

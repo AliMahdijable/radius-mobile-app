@@ -645,8 +645,9 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
                       Icon(LucideIcons.userCheck, size: 13, color: s.approx ? AppColors.warning : AppColors.success),
                       const SizedBox(width: 3),
                     ],
+                    // اسم المشترك كاملاً يصغر ليتّسع (أضيق شاشة بخطٍّ عريض: «omar.w…»)
                     Flexible(
-                      child: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
+                      child: FitLine(child: Text(s.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi))),
                     ),
                   ]),
                   if (showMac)

@@ -29,6 +29,7 @@ import 'fiber_search_screen.dart';
 import 'fiber_settings_sheet.dart';
 import 'fiber_tech_screen.dart';
 import 'fiber_widgets.dart';
+import '../../../core/widgets/fit_line.dart';
 
 /// «شبكة الألياف» — المالك ٢٧ أكتوبر: «نكدر نضيف تصميم كذلك لاهل ال olt والوضوئي… كلشي عجبني بي… ابنيها ع تطبيق الهاتف
 /// والحاسوب بدقة». المصدر: [FiberMonitor] (الأولت مباشرةً) و[FiberStore] (ما رتّبه الوكيل على خادمنا).
@@ -141,7 +142,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         context,
         subtitle: '${_olt.name} · ${_m.profile.label}',
         mobile: AppBar(
-          title: const Text('شبكة الألياف'),
+          title: const FitTitle('شبكة الألياف'),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
@@ -280,8 +281,8 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
                 Icon(LucideIcons.search, size: 18, color: AppColors.textHint),
                 const SizedBox(width: Sp.sm),
                 Expanded(
-                  child: Text('ابحث بالاسم أو الماك أو رقم الجهاز',
-                      style: AppType.input(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: FitLine(child: Text('ابحث بالاسم أو الماك أو رقم الجهاز',
+                      style: AppType.input(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 ),
               ]),
             ),

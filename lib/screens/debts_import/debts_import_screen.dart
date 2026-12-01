@@ -735,7 +735,9 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                   : _fileName.isEmpty
                       ? 'اختر ملف Excel أو CSV أو PDF'
                       : 'الملفّ: ${iso(_fileName)}',
-              maxLines: 1,
+              // سطران بأضيق شاشة بخطٍّ عريض بدل «…» — بالعرض المعتاد سطرٌ واحد كما كان
+              maxLines: 2,
+              textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,
               style: AppType.bodyBold(color: AppColors.onBrand),
             ),

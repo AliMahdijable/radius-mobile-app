@@ -24,6 +24,7 @@ import 'fiber_home_screen.dart';
 import 'fiber_sheets.dart';
 import 'fiber_widgets.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../core/widgets/fit_line.dart';
 
 /// بيانات الربط من الساس: الجلسات الحيّة (يوزر ← ماك) ودليل الحساب العاديّ — مشتركةٌ بين شاشات الألياف (٤٥ث). عامّة ليقرأها المنفذ (الاسم العربيّ).
 class FiberLinkData {
@@ -177,8 +178,8 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('ربط الأجهزة بالمشتركين'),
-            Text(iso(sub), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const FitTitle('ربط الأجهزة بالمشتركين'),
+            FitLine(child: Text(iso(sub), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]),
         ),
       ),

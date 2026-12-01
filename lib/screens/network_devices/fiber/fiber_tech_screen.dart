@@ -330,8 +330,8 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('وضع الفنّي'),
-            Text(iso(sub), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const FitTitle('وضع الفنّي'),
+            FitLine(child: Text(iso(sub), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]),
           actions: [if (o != null) Padding(padding: const EdgeInsetsDirectional.only(end: Sp.md), child: Center(child: _status(o)))],
         ),
@@ -606,22 +606,25 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           cell('الآن', v, after: true),
         ]),
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: Text(
-              iso(d == null ? (_online == false ? 'الجهاز مفصول — نقارن أوّل ما يرجع' : 'ننتظر قراءة') : _deltaWords(d, v!)),
-              style: AppType.bodyBold(color: dTone == AppTone.neutral ? AppColors.textBody : dTone.onSoft),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: Sp.sm),
-          OutlinedButton(
+        // الجملة والزرّ بسطرٍ واحد حين يتّسعان، وإلّا الزرّ تحتها بعرضه — أضيق شاشة بخطٍّ عريض كانت الجملة تُقصّ بجانبه
+        LayoutBuilder(builder: (context, c) {
+          final words = Text(
+            iso(d == null ? (_online == false ? 'الجهاز مفصول — نقارن أوّل ما يرجع' : 'ننتظر قراءة') : _deltaWords(d, v!)),
+            style: AppType.bodyBold(color: dTone == AppTone.neutral ? AppColors.textBody : dTone.onSoft),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          );
+          final pin = OutlinedButton(
             onPressed: v == null ? null : () => setState(() => _before = (rx: v, at: FiberMonitor.clock())),
             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
             child: const Text('ثبّت الحالي كـ«قبل»'),
-          ),
-        ]),
+          );
+          final btnW = fiberTextWidth(context, 'ثبّت الحالي كـ«قبل»', AppType.button()) + 2 * 24 + 4;
+          if (c.maxWidth - btnW - Sp.sm >= 120) {
+            return Row(children: [Expanded(child: words), const SizedBox(width: Sp.sm), pin]);
+          }
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [words, const SizedBox(height: Sp.sm), pin]);
+        }),
       ]),
     );
   }

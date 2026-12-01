@@ -79,7 +79,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
         context,
         subtitle: '${FiberText.devices(_m.onus.length)} · $readings قراءة',
         mobile: AppBar(
-          title: const Text('صحّة الضوء'),
+          title: const FitTitle('صحّة الضوء'),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,

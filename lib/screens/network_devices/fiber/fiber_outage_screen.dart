@@ -434,7 +434,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(ended ? 'بلّغهم إنّه رجع' : 'بلّغ المتأثرين بالواتساب',
-                  style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
             IconButton(
               tooltip: 'تعديل الرسالة',

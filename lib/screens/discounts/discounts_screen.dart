@@ -1026,7 +1026,8 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                 : '${_selected.length} محدد · $filteredCount نتيجة',
             style: AppType.muted().copyWith(fontSize: 11),
             textAlign: TextAlign.end,
-            maxLines: 1,
+            // سطران بأضيق شاشة بخطٍّ عريض بدل «…» — بالعرض المعتاد سطرٌ واحد
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ),

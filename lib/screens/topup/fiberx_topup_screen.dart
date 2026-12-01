@@ -14,6 +14,7 @@ import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
 import 'topup_widgets.dart';
 import '../../widgets/merged_section.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// شحن محفظة فايبر اكس (زين كاش / كي كارد): رصيد + طريقة + مبلغ ← رابط دفعٍ
 /// يُفتح بمتصفّح الوكيل ← «تحقّقت» يتابع النتيجة بـtransactionId.
@@ -173,10 +174,8 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('شحن محفظة فايبر اكس',
-                  style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-              Text('زين كاش أو كي كارد — يُضاف لمحفظتك',
-                  style: AppType.muted().copyWith(fontSize: 11)),
+              FitTitle('شحن محفظة فايبر اكس', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+              FitLine(child: Text('زين كاش أو كي كارد — يُضاف لمحفظتك', maxLines: 1, style: AppType.muted().copyWith(fontSize: 11))),
             ],
           ),
         ),

@@ -480,7 +480,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
                 child: Text(
                   '$label · $rule',
                   style: AppType.body(color: AppColors.textHi),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -515,7 +515,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
             child: Text(
               'conn_alerts.cable_fixed'.tr(),
               style: AppType.body(color: AppColors.textHi),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),

@@ -33,6 +33,7 @@ import 'designer/paper_tab.dart';
 import 'designer/preview_pane.dart';
 import 'designer/texts_tab.dart';
 import 'issuer_names_sheet.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// «تصميم الوصل» في التطبيق — مصمّمٌ كامل (spec §4.4)، كان عرضاً للقراءة. المالك يجرّب على الهاتف:
 /// المعاينة فوق (صورة الطباعة نفسها، ٤٢٪ من الشاشة)، وتحتها «العناصر» (كلّ ما في الوصل بترتيبه — النقر يفتح خصائصه في
@@ -304,7 +305,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('تصميم الوصل', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          FitTitle('تصميم الوصل', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           if (lockLine != null)
             GestureDetector(
               onTap: _deny,
