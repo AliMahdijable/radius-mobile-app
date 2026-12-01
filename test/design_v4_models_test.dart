@@ -31,6 +31,7 @@ import 'package:rad_mysvcs/screens/subscribers/sheets/pay_debt_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/subscriber_detail_screen.dart';
 import 'package:rad_mysvcs/theme/app_look.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
+import 'package:rad_mysvcs/widgets/tablet_frame.dart';
 
 import 'support/app_fonts.dart';
 import 'visual_perm/visual_perm_harness.dart';
@@ -54,6 +55,11 @@ final _trace = Platform.environment['CLIP_TRACE'] == '1';
 final _font = AppFont.values.firstWhere((f) => f.name == Platform.environment['FONT'], orElse: () => AppFont.ibmPlex);
 final _narrow = VisualDevice('_${_narrowW.toInt()}x1.2', Size(_narrowW, 2400), 2);
 final _isNarrow = Platform.environment['NARROW'] == '1';
+
+/// الآيباد (IPAD=1): 1024 × 1366 بإطار التطبيق نفسه (TabletFrame — عمودٌ وسطيّ 720) فاتحاً وداكناً.
+const _ipad = VisualDevice('_ipad', Size(1024, 1366), 2);
+const _ipadDark = VisualDevice('_ipad_dark', Size(1024, 1366), 2, dark: true);
+final _isIpad = Platform.environment['IPAD'] == '1';
 
 class _ActivationServer implements HttpClientAdapter {
   _ActivationServer(this.inner);
@@ -240,7 +246,7 @@ void main() {
   }
 
   for (final style in AppStyle.values) {
-    for (final d in _isNarrow ? [_narrow] : const [_tall, _tallDark]) {
+    for (final d in _isNarrow ? [_narrow] : _isIpad ? const [_ipad, _ipadDark] : const [_tall, _tallDark]) {
       final tag = 'model_${AppStyle.values.indexOf(style) + 1}_${style.name}';
 
       Future<VisualServer> up() async {
@@ -258,7 +264,7 @@ void main() {
         await visualTearDown();
       }
 
-      Widget wrap(Widget c) => AppLookScope(child: c);
+      Widget wrap(Widget c) => AppLookScope(child: _isIpad ? TabletFrame(child: c) : c);
 
       void m(String screen, Future<void> Function(WidgetTester t, VisualServer server) body) {
         testWidgets('$tag · $screen${d.tag}', (t) async {
