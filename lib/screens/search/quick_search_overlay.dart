@@ -907,7 +907,8 @@ class _BigResultsState extends State<_BigResults> {
       // بحث الساس لا يعرف «الرقم الثاني» (على خادمنا) ⇒ من يطابقه يُجلب بيوزره ويُقدَّم (١ ديسمبر)
       final digits = PhoneSearch.digitsOf(q);
       if (digits.length >= PhoneSearch.minDigits) {
-        await SubscriberContactsIndex.ensure();
+        // الخريطة تُجلب منذ فتح البحث — انتظارٌ محدود (ثانيتان) لا يؤخّر نتائج الساس
+        await SubscriberContactsIndex.ensure().timeout(const Duration(seconds: 2), onTimeout: () {});
         final extra = await SubscriberContactsIndex.bigExtras(digits, p.rows);
         if (extra.isNotEmpty) p = p.withLeading(extra);
       }

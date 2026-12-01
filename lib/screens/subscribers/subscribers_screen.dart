@@ -1312,6 +1312,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     final adminId = await AuthStorage.readAdminId();
     final extras = !quiet || ++_extrasTick % 12 == 0;
     if (extras) _extrasTick = 0;
+    // «الرقم الثاني» مع الإضافات (كلّ دقيقة، وخريطته دقيقتان): ما أُضيف من الموقع أو جهازٍ آخر يظهر بالجدول والبحث بلا سحب
+    if (extras) unawaited(SubscriberContactsIndex.ensure());
     final results = await Future.wait([
       SubscribersApi.loadAll(),
       SubscribersApi.loadOnline(),
