@@ -14,6 +14,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'debt_age.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../core/widgets/money_text.dart';
 
 /// بطاقة الرصيد — «كم له وكم عليه؟»، السؤال الذي يُسأل في كلّ زيارة.
 ///
@@ -200,7 +201,7 @@ class BalanceCard extends StatelessWidget {
                         style: AppType.body(color: AppColors.textLabel),
                       ),
                       const SizedBox(height: 2),
-                      Text(
+                      moneyText(
                         amount,
                         textDirection: isZero
                             ? ui.TextDirection.rtl
