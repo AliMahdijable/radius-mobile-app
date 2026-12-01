@@ -449,7 +449,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                 child: _heroMini(
                   icon: LucideIcons.receipt,
                   label: 'reports.expenses'.tr(),
-                  value: '-${formatIQD(k.expensesSum)}',
+                  value: _minus(k.expensesSum),
                   color: AppColors.error,
                 ),
               ),
@@ -459,7 +459,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   icon: LucideIcons.plus,
                   label: 'actions.debt_add'.tr(),
                   // اليدويّة وحدها — البيع على الدين ثمن مادّة لا منحة ([FinanceKPIs.manualDebtAddSum]).
-                  value: '-${formatIQD(k.manualDebtAddSum)}',
+                  value: _minus(k.manualDebtAddSum),
                   color: AppColors.error,
                 ),
               ),
@@ -484,7 +484,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   child: _heroMini(
                     icon: LucideIcons.package,
                     label: 'reports.goods_cost'.tr(),
-                    value: '-${formatIQD(k.goodsCostSum)}',
+                    value: _minus(k.goodsCostSum),
                     color: AppColors.error,
                   ),
                 ),
@@ -607,6 +607,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       ),
     );
   }
+
+  /// مبلغٌ يُطرح: «-5,000»؛ والصفر «0» لا «-0» (كسطر الكلفة) — ١ ديسمبر.
+  static String _minus(num v) => v == 0 ? formatIQD(0) : '-${formatIQD(v)}';
 
   Widget _heroMini({
     required IconData icon,
@@ -817,7 +820,8 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  it.isCount ? it.value : '${it.isDebit ? '-' : ''}${it.value}',
+                  // صفرٌ معروف «0» لا «-0» (كسطر الكلفة)
+                  it.isCount ? it.value : '${it.isDebit && it.value != formatIQD(0) ? '-' : ''}${it.value}',
                   textDirection: it.isCount ? null : TextDirection.ltr, // الناقص يسار المبلغ
                   style: TextStyle(
                     // المبالغ: أحمر (سالب) لـdebit، أخضر (موجب) للباقي.
