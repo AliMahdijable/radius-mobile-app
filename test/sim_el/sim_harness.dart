@@ -12,6 +12,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/core/widgets/swipe_back.dart' show SwipeBackPageTransitionsBuilder;
 import 'package:rad_mysvcs/api/api_client.dart';
+import 'package:rad_mysvcs/theme/app_look.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/theme/look.dart';
 import 'package:rad_mysvcs/theme/spacing.dart';
@@ -226,6 +227,15 @@ Future<void> pumpSim(
   addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
   AppColors.setDarkMode(v.dark);
   addTearDown(() => AppColors.setDarkMode(false));
+  // SIM_STYLE=<glass|modern> (تصميم V4): المحاكاة بالنمط — صورٌ للمراجعة في SIM_OUT (flutter_test_config)، لا لقطات «أساسي» المحفوظة
+  if (simStyle != AppStyle.classic) {
+    AppColors.setStyle(simStyle);
+    AppLookPref.style.value = simStyle;
+    addTearDown(() {
+      AppColors.setStyle(AppStyle.classic);
+      AppLookPref.style.value = AppStyle.classic;
+    });
+  }
   final light = simTheme(Brightness.light);
   final dark = simTheme(Brightness.dark);
   await t.pumpWidget(RepaintBoundary(
@@ -247,11 +257,15 @@ Future<void> pumpSim(
           locale: ctx.locale,
           supportedLocales: ctx.supportedLocales,
           localizationsDelegates: ctx.localizationDelegates,
-          builder: (context, child) => MediaQuery.withClampedTextScaling(
-            minScaleFactor: 0.9,
-            maxScaleFactor: 1.2,
-            child: child ?? const SizedBox.shrink(),
-          ),
+          builder: (context, child) {
+            final clamped = MediaQuery.withClampedTextScaling(
+              minScaleFactor: 0.9,
+              maxScaleFactor: 1.2,
+              child: child ?? const SizedBox.shrink(),
+            );
+            // بنمطٍ من V4: غلاف التطبيق نفسه (الشفق تحت الصفحات بالزجاجي) — «أساسي» كما كان حرفاً
+            return simStyle == AppStyle.classic ? clamped : AppLookScope(child: clamped);
+          },
           home: Builder(builder: home),
         ),
       ),
@@ -259,6 +273,9 @@ Future<void> pumpSim(
   ));
   if (settle) await t.pumpAndSettle();
 }
+
+/// نمط V4 للمحاكاة (SIM_STYLE=glass|modern) — الافتراضي «أساسي» (اللقطات المحفوظة).
+final simStyle = AppStyle.values.firstWhere((s) => s.name == Platform.environment['SIM_STYLE'], orElse: () => AppStyle.classic);
 
 /// صفحةٌ خلف الأوراق: زرٌّ عربيّ يفتحها (لا «open» لاتينيّة في اللقطة).
 const simOpenLabel = 'افتح';
