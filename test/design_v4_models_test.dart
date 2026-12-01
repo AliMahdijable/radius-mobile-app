@@ -17,7 +17,40 @@ import 'package:rad_mysvcs/screens/expenses/expenses_screen.dart';
 import 'package:rad_mysvcs/screens/main_shell.dart';
 import 'package:rad_mysvcs/screens/managers/managers_screen.dart';
 import 'package:rad_mysvcs/screens/notifications/inbox_screen.dart';
-import 'package:rad_mysvcs/screens/reports/financial_report_screen.dart';
+import 'package:rad_mysvcs/screens/settlements/settlements_screen.dart';
+import 'package:rad_mysvcs/screens/sales/sales_screen.dart';
+import 'package:rad_mysvcs/screens/cards/cards_screen.dart';
+import 'package:rad_mysvcs/screens/packages/packages_screen.dart';
+import 'package:rad_mysvcs/screens/discounts/discounts_screen.dart';
+import 'package:rad_mysvcs/screens/subscriber_prices/subscriber_prices_screen.dart';
+import 'package:rad_mysvcs/screens/portal_settings/portal_settings_screen.dart';
+import 'package:rad_mysvcs/screens/topup/topup_screen.dart';
+import 'package:rad_mysvcs/screens/debts_import/debts_import_screen.dart';
+import 'package:rad_mysvcs/screens/receipts/receipts_archive_screen.dart';
+import 'package:rad_mysvcs/screens/whatsapp/whatsapp_templates_screen.dart';
+import 'package:rad_mysvcs/screens/whatsapp/whatsapp_schedules_screen.dart';
+import 'package:rad_mysvcs/screens/whatsapp/whatsapp_status_screen.dart';
+import 'package:rad_mysvcs/screens/whatsapp/message_exclusions_screen.dart';
+import 'package:rad_mysvcs/screens/whatsapp/connection_alerts_screen.dart';
+import 'package:rad_mysvcs/screens/broadcast/broadcast_screen.dart';
+import 'package:rad_mysvcs/screens/message_logs/message_logs_screen.dart';
+import 'package:rad_mysvcs/screens/telegram/telegram_screen.dart';
+import 'package:rad_mysvcs/screens/reports/v2/activations_report_v2_screen.dart';
+import 'package:rad_mysvcs/screens/reports/v2/sessions_v2_screen.dart';
+import 'package:rad_mysvcs/screens/reports/v2/activity_log_v2_screen.dart';
+import 'package:rad_mysvcs/screens/reports/v2/package_dist_v2_screen.dart';
+import 'package:rad_mysvcs/screens/reports/v2/manager_debts_v2_screen.dart';
+import 'package:rad_mysvcs/screens/reports/v2/finance_report_v2_screen.dart';
+import 'package:rad_mysvcs/screens/reports/balance_reports_screen.dart';
+import 'package:rad_mysvcs/screens/reports/deleted_debts_screen.dart';
+import 'package:rad_mysvcs/screens/reports/debt_cutoff_screen.dart';
+import 'package:rad_mysvcs/screens/accounts/accounts_screen.dart';
+import 'package:rad_mysvcs/screens/print_templates/print_templates_screen.dart';
+import 'package:rad_mysvcs/screens/my_alerts/notif_sounds_screen.dart';
+import 'package:rad_mysvcs/screens/tickets/tickets_screen.dart';
+import 'package:rad_mysvcs/screens/field_team/field_team_screen.dart';
+import 'package:rad_mysvcs/screens/free_users/free_users_screen.dart';
+import 'package:rad_mysvcs/screens/balance_requests/incoming_balance_requests_screen.dart';
 import 'package:rad_mysvcs/screens/reports/reports_hub_screen.dart';
 import 'package:rad_mysvcs/screens/account/account_login_screen.dart';
 import 'package:rad_mysvcs/screens/login_screen.dart';
@@ -33,6 +66,7 @@ import 'package:rad_mysvcs/theme/app_look.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/widgets/tablet_frame.dart';
 
+import 'design_v4_fixtures.dart';
 import 'support/app_fonts.dart';
 import 'visual_perm/visual_perm_harness.dart';
 
@@ -184,6 +218,13 @@ class _ActivationServer implements HttpClientAdapter {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       });
     }
+    // بقيّة الأقسام (design_v4_fixtures.dart): ردودٌ بشكل الخادم — عقوده المحفوظة وبيانات اختبارات الأقسام
+    final section = designV4Fixture(o.method, path, o.queryParameters);
+    if (section != null) {
+      return ResponseBody.fromString(jsonEncode(section.$2), section.$1, headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      });
+    }
     return inner.fetch(o, requestStream, cancelFuture);
   }
 
@@ -211,7 +252,8 @@ void main() {
   /// النصوص المقصوصة في الشاشة الآن — للطباعة لا للإسقاط (تقرير المقصوص لكلّ نموذج).
   List<String> clipped(WidgetTester t) => t
       .renderObjectList<RenderParagraph>(find.byType(RichText, skipOffstage: false))
-      .where((p) => p.didExceedMaxLines && !WidthSwitch.isInHiddenForm(p))
+      // معاينة نصٍّ متعدّد الأسطر بسطرٍ أو اثنين (قالب رسالة، آخر رسالة) قصٌّ مقصود — لا تسميةٌ ولا رقم
+      .where((p) => p.didExceedMaxLines && !WidthSwitch.isInHiddenForm(p) && !p.text.toPlainText().contains('\n'))
       .map((p) => p.text.toPlainText().replaceAll('\n', ' ') +
           // CLIP_TRACE=1: من أين النصّ المقصوص (سلسلة العناصر فوقه) — لتتبّعه بالكود.
           (_trace ? ' @ ${(p.debugCreator as DebugCreator?)?.element.debugGetCreatorChain(10)}' : ''))
@@ -350,7 +392,8 @@ void main() {
       }
 
       m('8_reports', (t, server) => page(t, server, '8_reports', const ReportsHubScreen()));
-      m('9_finance', (t, server) => page(t, server, '9_finance', const FinancialReportScreen()));
+      // التقرير الذي يفتحه التطبيق (المحور والرئيسيّة): FinanceReportV2Screen — FinancialReportScreen القديم لم يعد يُفتح من مكان
+      m('9_finance', (t, server) => page(t, server, '9_finance', const FinanceReportV2Screen()));
       m('10_devices', (t, server) async {
         await pumpVisual(t, d, home: (_) => const MainShell(), wrap: wrap);
         await settle(t, seconds: 2);
@@ -424,6 +467,45 @@ void main() {
         await settle(t, seconds: 2);
         await model(t, '${tag}_23_style_picker', server, d);
       });
+
+      // ── بقيّة الأقسام (١ ديسمبر ليلاً — المالك: «اكمل جميع تصميم التطبيق لاخر شي … سويهن كل قسم وحد وصورة») ──
+      for (final (key, screen) in <(String, Widget Function())>[
+        ('24_settlements', () => const SettlementsScreen()),
+        ('25_sales', () => const SalesScreen()),
+        ('26_cards', () => const CardsScreen()),
+        ('27_packages', () => const PackagesScreen()),
+        ('28_discounts', () => const DiscountsScreen()),
+        ('29_subscriber_prices', () => const SubscriberPricesScreen()),
+        ('30_portal', () => const PortalSettingsScreen()),
+        ('31_topup', () => const TopupScreen()),
+        ('32_debts_import', () => const DebtsImportScreen()),
+        ('33_receipts', () => const ReceiptsArchiveScreen()),
+        ('34_wa_templates', () => const WhatsAppTemplatesScreen()),
+        ('35_wa_schedules', () => const WhatsAppSchedulesScreen()),
+        ('36_wa_status', () => const WhatsAppStatusScreen()),
+        ('37_broadcast', () => const BroadcastScreen()),
+        ('38_message_logs', () => const MessageLogsScreen()),
+        ('39_telegram', () => const TelegramScreen()),
+        ('40_activations', () => const ActivationsReportV2Screen()),
+        ('41_sessions', () => const SessionsV2Screen()),
+        ('42_activity_log', () => const ActivityLogV2Screen()),
+        ('43_package_dist', () => const PackageDistV2Screen()),
+        ('44_manager_debts', () => const ManagerDebtsV2Screen()),
+        ('45_balance_reports', () => const BalanceReportsScreen()),
+        ('46_deleted_debts', () => const DeletedDebtsScreen()),
+        ('47_debt_cutoff', () => const DebtCutoffScreen()),
+        ('48_accounts', () => const AccountsScreen()),
+        ('49_print_templates', () => const PrintTemplatesScreen(canRaster: false)), // المعاينة بلا صورةٍ نقطيّة (كاختباره)
+        ('50_notif_sounds', () => const NotifSoundsScreen()),
+        ('51_exclusions', () => const MessageExclusionsScreen()),
+        ('52_conn_alerts', () => const ConnectionAlertsScreen()),
+        ('53_tickets', () => const TicketsScreen()),
+        ('54_field_team', () => const FieldTeamScreen()),
+        ('55_free_users', () => const FreeUsersScreen()),
+        ('56_balance_requests', () => const IncomingBalanceRequestsScreen()),
+      ]) {
+        m(key, (t, server) => page(t, server, key, screen()));
+      }
 
       m('7_settings', (t, server) async {
         final nav = GlobalKey<NavigatorState>();
