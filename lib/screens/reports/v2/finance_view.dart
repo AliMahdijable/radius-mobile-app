@@ -11,6 +11,7 @@ import '../widgets/finance_logs.dart';
 import 'report_kit.dart';
 import 'report_period.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../core/util/bidi.dart';
 
 // التقرير الماليّ على الشكل الموحّد (٢٢ نوفمبر): من أرقام الخادم ([FinanceKPIs] وسطوره) إلى بطاقات الشكل — حسابٌ صرف بلا شاشة.
 // القواعد نفسها حرفاً (الصافي، الربح بعد كلفة الباقات، تسديد الديون بلا المقدّم نقداً، الإضافة اليدويّة) — لا رقمٌ جديد هنا.
@@ -104,7 +105,7 @@ class FinanceView {
         RpKpi(id: id, label: label, value: f(k), icon: icon, tone: tone, delta: d(f), upIsGood: upIsGood);
     final cost = k.packageCost;
     final inHand = cashInHandOf(k.totalCashRevenue, k.cashByVia, k.tw);
-    String sm(num v) => '${v < 0 ? '-' : ''}${formatIQD(v)}';
+    String sm(num v) => v < 0 ? iso('-${formatIQD(v)}') : formatIQD(v); // السالب معزولاً: الناقص يسار الرقم داخل الجملة
     return [
       if (inHand != null)
         // «الحوالات» (٢٦ نوفمبر — المالك: «… ماينحسبن بالمال المستلم … الى ان يسحبهن … يلا ينزلن»؛ كالموقع): ما بيدك = الكاش + ما

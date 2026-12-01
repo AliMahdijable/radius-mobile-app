@@ -597,6 +597,8 @@ class _Chip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Text(
             label,
+            // «+25,000» يُرسم LTR — وإلّا ظهر «25,000+» في السطر العربيّ
+            textDirection: label.startsWith('+') ? TextDirection.ltr : null,
             style:
                 AppType.bodyBold(color: emphasized ? accent : AppColors.textHi),
           ),

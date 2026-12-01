@@ -9,6 +9,7 @@ import '../../../core/util/server_time.dart';
 import '../../../services/pay_kinds.dart';
 import 'report_kit.dart';
 import 'report_period.dart';
+import '../../../core/util/bidi.dart';
 
 // «التفعيلات» على الشكل الموحّد (٢٢ نوفمبر — المالك: «ادمج التفعيلات واليوميّة»): التقريران تقريرٌ واحد، و«اليوم» فترةٌ فيه.
 // كلّ رقمٍ من سطور الفترة كاملةً (ReportsApi.activitiesAll) بقاعدة التقرير الماليّ نفسها: «نقداً» = مبالغ التفعيل غير «غير نقدي»
@@ -151,7 +152,7 @@ class ActivationsView {
       by[k] = (by[k] ?? 0) + c;
     }
     if (!ways.skip(1).any((k) => (by[k] ?? 0) != 0)) return null;
-    String sm(num v) => '${v < 0 ? '-' : ''}${formatIQD(v)}';
+    String sm(num v) => v < 0 ? iso('-${formatIQD(v)}') : formatIQD(v); // السالب معزولاً: الناقص يسار الرقم داخل الجملة
     return [
       for (final k in ways)
         if ((by[k] ?? 0) != 0) '${PayKinds.labels[k]} ${sm(by[k]!)}',

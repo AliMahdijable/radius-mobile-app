@@ -1,4 +1,4 @@
-import 'package:easy_localization/easy_localization.dart';
+import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -26,6 +26,8 @@ import 'widgets/report_permission_gate.dart';
 import 'widgets/scope_helper.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
+import '../../core/widgets/money_text.dart';
+import '../../core/util/bidi.dart';
 
 /// التقرير المالي — نسخة موبايل من client-v2/Financial.tsx:
 ///  • هيرو إجمالي الإيراد + صافي بعد المصاريف — ولمالك حسابٍ على ساسٍ بعيد
@@ -427,7 +429,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
+          moneyText(
             '$kCurrencyCode ${formatIQD(k.totalCashRevenue)}',
             style: AppType.title(color: brand).copyWith(
               fontSize: 24,
@@ -547,8 +549,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   'sales': formatIQD(k.salesSum),
                   'expenses': formatIQD(k.expensesSum),
                   'cost': formatIQD(cost.sum),
-                  'goods': '${k.goodsProfitSum < 0 ? '-' : ''}${formatIQD(k.goodsProfitSum)}',
-                  'loss': '${k.goodsLossSum < 0 ? '-' : ''}${formatIQD(k.goodsLossSum)}',
+                  // السالب معزولاً (iso) داخل الجملة العربيّة — وإلّا وقع الناقص يمين الرقم
+                  'goods': k.goodsProfitSum < 0 ? iso('-${formatIQD(k.goodsProfitSum)}') : formatIQD(k.goodsProfitSum),
+                  'loss': k.goodsLossSum < 0 ? iso('-${formatIQD(k.goodsLossSum)}') : formatIQD(k.goodsLossSum),
                 }) +
                     // «إضافة رصيد» تعويضاً (١٧ نوفمبر): يُطرح من الصافي بعد الكلفة — بحدّه في الصيغة.
                     (k.creditCompSum > 0 ? ' − تعويضات ${formatIQD(k.creditCompSum)}' : ''),
@@ -635,6 +638,8 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                       .copyWith(fontSize: 10.5, fontWeight: FontWeight.w600)),
               Text(
                 value,
+                // «-5,000» يُرسم LTR — وإلّا قفز الناقص يمين الرقم في السطر العربيّ («5,000-»، و«0-» للمصاريف الصفر)
+                textDirection: TextDirection.ltr,
                 style: AppType.rowLabelBold(color: color),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -680,7 +685,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                             style: AppType.rowLabelBold(color: AppColors.textHi),
                           ),
                           Text(
-                            '${'reports.kpi_net'.tr()}: ${p.report!.kpis.netCash < 0 ? '-' : ''}${formatIQD(p.report!.kpis.netCash)}',
+                            '${'reports.kpi_net'.tr()}: ${p.report!.kpis.netCash < 0 ? iso('-${formatIQD(p.report!.kpis.netCash)}') : formatIQD(p.report!.kpis.netCash)}',
                             style: AppType.muted(color: p.report!.kpis.netCash < 0 ? AppColors.error : AppColors.textMid)
                                 .copyWith(fontSize: 11),
                           ),
@@ -813,6 +818,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                 ),
                 Text(
                   it.isCount ? it.value : '${it.isDebit ? '-' : ''}${it.value}',
+                  textDirection: it.isCount ? null : TextDirection.ltr, // الناقص يسار المبلغ
                   style: TextStyle(
                     // المبالغ: أحمر (سالب) لـdebit، أخضر (موجب) للباقي.
                     // العدّاد يبقى بلون النص العادي.

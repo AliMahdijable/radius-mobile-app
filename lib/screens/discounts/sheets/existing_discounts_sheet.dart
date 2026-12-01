@@ -368,6 +368,7 @@ class _Tile extends StatelessWidget {
                     ),
                   Text(
                     '-${formatIQD(discount.discountAmount)}',
+                    textDirection: TextDirection.ltr, // الناقص يسار الرقم
                     style: discount.effectivePrice != null
                         ? AppType.muted(color: AppColors.warning)
                             .copyWith(fontSize: 11, fontWeight: FontWeight.w700)

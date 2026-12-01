@@ -1189,7 +1189,8 @@ String _voidDoneText(Sale s) => [
           : 'sales.void_done_nodebt'.tr(),
     ].join(' · ');
 
-String _signedMoney(num v) => '${v < 0 ? '-' : ''}${_money(v)}';
+// «IQD -1,500» — الرمز ثمّ الرقم بإشارته: تسلسلٌ لاتينيّ واحد يُرسم كما كُتب (كان «-IQD 1,500» ⇒ الناقص يمين المبلغ)
+String _signedMoney(num v) => '$kCurrencyCode ${v < 0 ? '-' : ''}${formatIQD(v)}';
 
 String _day(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

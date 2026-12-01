@@ -103,8 +103,11 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
 
   /// أرقام شركةٍ بعملتها: الدينار بـ«د.ع»، وغيره برمزه.
   String _moneyOf(MergedCompany c, num? v) =>
-      v == null ? '—' : '${formatIQD(v)} ${c.currency == 'IQD' ? kCurrencyCode : (c.currency ?? '')}';
-  String _signedOf(MergedCompany c, num? v) => v == null ? '—' : '${v < 0 ? '-' : ''}${_moneyOf(c, v.abs())}';
+      v == null ? '—' : '${_codeOf(c)} ${formatIQD(v)}'.trim();
+  // الرمز ثمّ الرقم بإشارته («IQD -1,500») — كان «-1,500 IQD» ⇒ الناقص يمين الرقم في السطر العربيّ
+  String _signedOf(MergedCompany c, num? v) =>
+      v == null ? '—' : '${_codeOf(c)} ${v < 0 ? '-' : ''}${formatIQD(v.abs())}'.trim();
+  String _codeOf(MergedCompany c) => c.currency == 'IQD' ? kCurrencyCode : (c.currency ?? '');
 
   /// التنبيهات الزرقاء التي أخفاها المستخدم — على هذا الجهاز، لا تعود.
   Set<String> _dismissed = {};

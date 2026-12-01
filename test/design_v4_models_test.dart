@@ -145,10 +145,30 @@ void main() {
       .where((s) => s.trim().isNotEmpty)
       .toList();
 
+  /// أرقامٌ إشارتها («−5,000»، «+25,000») مرسومةٌ **يمين** أوّل رقم — عيب الاتّجاه الثنائيّ (الناقص يقفز في السطر العربيّ؛ ١ ديسمبر:
+  /// «0-» بالتقرير المالي). يُقاس بمواضع المحارف المرسومة لا بالنصّ.
+  List<String> misSigned(WidgetTester t) {
+    final sign = RegExp(r'(?<![\p{L}\p{N}.,])[\u2212+\-](?=\p{N})', unicode: true);
+    final bad = <String>[];
+    for (final p in t.renderObjectList<RenderParagraph>(find.byType(RichText, skipOffstage: false))) {
+      if (WidthSwitch.isInHiddenForm(p)) continue;
+      final s = p.text.toPlainText();
+      for (final m in sign.allMatches(s)) {
+        final a = p.getBoxesForSelection(TextSelection(baseOffset: m.start, extentOffset: m.start + 1));
+        final b = p.getBoxesForSelection(TextSelection(baseOffset: m.start + 1, extentOffset: m.start + 2));
+        if (a.isEmpty || b.isEmpty) continue;
+        if (a.first.left >= b.first.right - 0.5) bad.add(s.replaceAll('\n', ' '));
+      }
+    }
+    return bad;
+  }
+
   Future<void> model(WidgetTester t, String name, VisualServer server, VisualDevice d) async {
     final c = clipped(t);
+    final sg = misSigned(t);
     // ignore: avoid_print
-    print('MODEL $name${d.tag}: clipped=${c.length}${c.isEmpty ? '' : ' → ${c.join(' | ')}'}');
+    print('MODEL $name${d.tag}: clipped=${c.length}${c.isEmpty ? '' : ' → ${c.join(' | ')}'}'
+        ' signs=${sg.length}${sg.isEmpty ? '' : ' → ${sg.join(' | ')}'}');
     await shoot(t, s1bSasOwner, name, d, server);
   }
 

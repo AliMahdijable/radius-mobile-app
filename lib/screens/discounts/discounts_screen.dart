@@ -708,7 +708,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               ? Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: AppColors.warningSoftBg, borderRadius: BorderRadius.circular(R.sm)),
-                  child: Text('-${formatIQD(d)}', style: AppType.label(color: AppColors.warningOnSoft).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                  child: Text('-${formatIQD(d)}', textDirection: TextDirection.ltr, style: AppType.label(color: AppColors.warningOnSoft).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700)),
                 )
               : Text('—', style: muted),
           Text(sale == null ? '—' : formatIQD(sale),
