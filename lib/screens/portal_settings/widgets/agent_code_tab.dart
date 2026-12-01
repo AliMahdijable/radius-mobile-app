@@ -20,6 +20,7 @@ import '../../../theme/typography.dart';
 import 'portal_switch_tile.dart';
 import '../../../widgets/merged_section.dart';
 import '../../../services/merged_text.dart';
+import '../../../core/widgets/fit_line.dart';
 
 /// تطبيق المشترك كما يجده في المتجر — المصدر الوحيد لنصّ «مشاركة».
 abstract final class SubscriberApp {
@@ -1274,12 +1275,15 @@ class _LoginRow extends StatelessWidget {
               children: [
                 // اليوزر لاتينيّ: يُقصّ (إن طال) من آخره يميناً لا من أوّله —
                 // في فقرةٍ عربيّة كانت النقاط تسبقه فيبدو مقطوع البداية.
-                Text(
-                  iso(row.username ?? '—'),
-                  textDirection: TextDirection.ltr,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.rowValue().copyWith(fontSize: 13),
+                // يصغر ولا يُبتر (بعرض ٣٢٠: «mustafa.alobaidi@po…»)
+                FitLine(
+                  child: Text(
+                    iso(row.username ?? '—'),
+                    textDirection: TextDirection.ltr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.rowValue().copyWith(fontSize: 13),
+                  ),
                 ),
                 if (meta.isNotEmpty) ...[
                   const SizedBox(height: Sp.xxs),

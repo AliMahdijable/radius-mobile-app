@@ -21,6 +21,8 @@ import '../../../core/widgets/app_sheet.dart';
 import '../employee_account_screen.dart' show EmployeeLimitsFields;
 import '../employee_ledger_widgets.dart' show EmployeeSalaryFields, EmployeeSalaryForm;
 import '../employee_form_kit.dart';
+import '../../../core/util/fit_hint.dart';
+import '../../../core/widgets/fit_line.dart';
 
 /// نفس المدير؟ (٢٣ نوفمبر) الخادم يحفظ قيد ساسٍ غير الأصليّ مؤهَّلاً بساس الصفحة («super-xwifi:15» — 4e46ed9) وقائمة «المدراء»
 /// ترجعه عارياً («15») ⇒ المقارنة بالرقم المحلّيّ داخل الصفحة الواحدة، وإلّا ظهر المدير مرّتين وعُدّ اختياره «تغييراً». ايرث لنك
@@ -594,6 +596,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           ctrl: _userCtrl,
           hint:
               _isEdit ? _userCtrl.text : 'اسم المستخدم — يستعمله الموظف للدخول',
+          fitHint: !_isEdit,
           icon: LucideIcons.atSign,
           enabled: !_isEdit, // username غير قابل للتعديل بعد الإنشاء
           focusNode: _el ? _userFocus : null,
@@ -1323,7 +1326,28 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
 
     /// اسم دخول: بلا تصحيحٍ تلقائيّ ولا اقتراحات (ايرث لنك وحده).
     bool plainLogin = false,
+
+    /// التلميح يصغر ولا يُبتر حين لا يتّسع (أضيق شاشة: «اسم المستخدم — يستعمله الموظف للدخول» كان يُبتر) — النصّ نفسه.
+    bool fitHint = false,
+    Widget? hintWidget,
   }) {
+    if (fitHint) {
+      return LayoutBuilder(builder: (context, c) {
+        final hintStyle = AppType.input(color: AppColors.textLow);
+        final fits = fittingHint(
+              context,
+              maxWidth: c.maxWidth - 48 - 20 - 4,
+              style: hintStyle,
+              fieldStyle: AppType.input(color: AppColors.textHi),
+              candidates: [hint, ''],
+            ) ==
+            hint;
+        return _field(
+            ctrl: ctrl, hint: hint, icon: icon, obscure: obscure, enabled: enabled, keyboard: keyboard,
+            formatters: formatters, focusNode: focusNode, plainLogin: plainLogin,
+            hintWidget: fits ? null : FitLine(child: Text(hint, style: hintStyle, maxLines: 1, overflow: TextOverflow.ellipsis)));
+      });
+    }
     return TextField(
       controller: ctrl,
       focusNode: focusNode,
@@ -1337,7 +1361,8 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
       decoration: InputDecoration(
         // مطلب 2026-06-11: hint فقط، لا label عائم. التصميم أنظف
         // والـplaceholder يختفي تلقائياً لما تكتب.
-        hintText: hint,
+        hintText: hintWidget == null ? hint : null,
+        hint: hintWidget,
         hintStyle: AppType.input(color: AppColors.textLow),
         prefixIcon: Icon(icon, size: 16),
         filled: true,

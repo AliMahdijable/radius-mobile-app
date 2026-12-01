@@ -677,7 +677,7 @@ class _StatementRow extends StatelessWidget {
                 Expanded(
                   child: Text(entry.party!,
                       style: AppType.muted(color: AppColors.textMid),
-                      maxLines: 1,
+                      maxLines: 2, // «وكيل الكرادة الشرقيّة — حسين علي عبد الأمير الموسوي» كاملاً
                       overflow: TextOverflow.ellipsis),
                 ),
               ],

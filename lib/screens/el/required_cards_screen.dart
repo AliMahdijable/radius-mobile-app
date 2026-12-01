@@ -511,7 +511,7 @@ class _NeededRow extends StatelessWidget {
                   children: [
                     Text(
                       card.name,
-                      maxLines: 1,
+                      maxLines: 2, // «Ta3leem 50,000 Plus 3 Months (طلاب الجامعات)» كاملاً بسطرين لا «…»
                       overflow: TextOverflow.ellipsis,
                       style: AppType.bodyStrong(color: AppColors.textHi)
                           .copyWith(fontSize: 13.5),

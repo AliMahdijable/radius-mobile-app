@@ -73,6 +73,7 @@ import 'widgets/foldable_section.dart';
 import '../../core/util/bytes_format.dart';
 import '../../services/employee_visibility.dart';
 import '../../core/widgets/fit_line.dart';
+import '../../core/widgets/width_switch.dart';
 
 /// Subscriber details — v2 visual shell over v1's structure. Layout
 /// top→bottom (info → operations):
@@ -2049,6 +2050,8 @@ class _LiveSessionCard extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final ip = sub.ipAddress ?? '';
     final secs = hasSession ? (sub.sessionTime ?? 0) : 0;
+    final sinceStyle = AppType.bodyStrong(color: AppColors.brandOnSoft).copyWith(fontWeight: FontWeight.w700);
+    final sinceFit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
       decoration: Look.decor(BoxDecoration(
@@ -2108,13 +2111,25 @@ class _LiveSessionCard extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 5),
                                 Flexible(
-                                  child: Text(
-                                    'متصل منذ ${_formatDuration(secs)}',
-                                    style: AppType.bodyStrong(
-                                            color: AppColors.brandOnSoft)
-                                        .copyWith(fontWeight: FontWeight.w700),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                  // يصغر ولا يُبتر؛ وحين لا يتّسع ولو مصغَّراً (٣٢٠/٣٦٠ بجلسةٍ بالأيّام) «منذ 11 يوم 5س» — WidthSwitch بالقياس
+                                  child: WidthSwitch(
+                                    fits: (w) => _textWidth(sinceFit, 'متصل منذ ${_formatDuration(secs)}', sinceStyle) * FitLine.defaultMinScale <= w,
+                                    wide: FitLine(
+                                      child: Text(
+                                        'متصل منذ ${_formatDuration(secs)}',
+                                        style: sinceStyle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    narrow: FitLine(
+                                      child: Text(
+                                        'منذ ${_formatDurationShort(secs)}',
+                                        style: sinceStyle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -2230,6 +2245,22 @@ class _LiveSessionCard extends StatelessWidget {
     if (d > 0) return '$d يوم $hس $mد';
     if (h > 0) return '$hس $mد';
     return '$mد';
+  }
+
+  /// «11 يوم 5س» — بلا الدقائق حين تبلغ الجلسة أيّاماً (شارةٌ ضيّقة)؛ وما دون اليوم كما هو.
+  static String _formatDurationShort(int seconds) {
+    final d = seconds ~/ 86400;
+    final h = (seconds % 86400) ~/ 3600;
+    return d > 0 ? '$d يوم $hس' : _formatDuration(seconds);
+  }
+
+  /// عرض نصٍّ بنمطه المرسوم (النمط المحيط مدموجاً + سلّم الخطّ).
+  static double _textWidth(({TextStyle base, TextScaler scaler, ui.TextDirection dir}) fit, String text, TextStyle style) {
+    final tp = TextPainter(text: TextSpan(text: text, style: fit.base.merge(style)), textDirection: fit.dir, textScaler: fit.scaler, maxLines: 1)
+      ..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
   }
 
   /// 🐛 كان يقفز إلى الميغابايت دائماً، فـ20 كيلوبايت تُعرَض «0.0 MB» —
@@ -2800,12 +2831,82 @@ class _SubscriberHero extends StatelessWidget {
 
   Widget _credentialsRow(BuildContext context) {
     final pass = password;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.onBrandFill1,
-        borderRadius: BorderRadius.circular(R.icon),
+    final showPass = MergedMode.can(sub.companyKey, 'subscribers.show_password');
+    final userStyle = AppType.body(color: AppColors.onBrand).copyWith(fontSize: 13, fontWeight: FontWeight.w600);
+    final userPart = <Widget>[
+      Flexible(
+        flex: 3,
+        child: Copyable.field(
+          _usernameField(sub),
+          onBrandSurface: true,
+          // يصغر ولا يُبتر (بعرض ٣٢٠: «unc.thaa…»)
+          child: FitLine(
+            child: Text(
+              sub.username,
+              textDirection: ui.TextDirection.ltr,
+              style: userStyle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
       ),
+      const SizedBox(width: 8),
+      _OnBrandIcon(
+        icon: Icons.content_copy_rounded,
+        size: 16,
+        onTap: () =>
+            copyToClipboard(context, sub.username, label: 'اسم المستخدم'),
+      ),
+    ];
+    final divider = Container(
+      width: 1,
+      height: 16,
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      color: AppColors.onBrandFill3,
+    );
+    Widget heroPassword(String p) => _HeroPassword(
+          password: p,
+          visible: passwordVisible,
+          onToggle: onTogglePassword,
+        );
+    final decoration = BoxDecoration(
+      color: AppColors.onBrandFill1,
+      borderRadius: BorderRadius.circular(R.icon),
+    );
+    const padding = EdgeInsets.symmetric(horizontal: 12, vertical: 10);
+
+    // اليوزر وكلمة المرور كلاهما ظاهران: سطرٌ واحد حين يتّسعان كاملين بالقياس (كما كان حرفاً)، وإلّا كلمة المرور سطرٌ تحت
+    // اليوزر بعرض الصفّ — بعرض ٣٢٠/٣٦٠ كان لنقاطها نحو ١٦ نقطة فلا تظهر أصلاً («•••…»/فراغ). WidthSwitch لا LayoutBuilder.
+    if (Sees.usernames && showPass && pass != null) {
+      final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
+      final shown = passwordVisible ? pass : '•' * pass.length.clamp(4, 12);
+      final passStyle = passwordVisible
+          ? AppType.body(color: AppColors.onBrandStrong).copyWith(fontSize: 13, fontWeight: FontWeight.w600)
+          : AppType.password(color: AppColors.onBrandStrong);
+      return Container(
+        padding: padding,
+        decoration: decoration,
+        child: WidthSwitch(
+          // اليوزر + أيقونته (8+16) + الفاصل (1+24) + النقاط + أيقونتا العين والنسخ (8+17+10+17) + هامش بكسل
+          fits: (w) =>
+              _HeroPassword._width(fit, sub.username, userStyle) + 24 + 25 + _HeroPassword._width(fit, shown, passStyle) + 52 <= w - 1,
+          wide: Row(children: [...userPart, divider, Expanded(flex: 2, child: heroPassword(pass))]),
+          narrow: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: userPart),
+              const SizedBox(height: 8),
+              heroPassword(pass),
+            ],
+          ),
+        ),
+      );
+    }
+    return Container(
+      padding: padding,
+      decoration: decoration,
       child: Row(
         children: [
           // ⚠️ وزنٌ بحسب المحتوى: اسم المستخدم أطول من كلمة السرّ عادةً.
@@ -2817,40 +2918,11 @@ class _SubscriberHero extends StatelessWidget {
           //
           // ٣:٢ يعطي الاسم ١٠٥ وكلمة السرّ ٧٠ — يكفيان المقيس.
           // «ما يراه الموظّف»: اليوزر مخفيّ عنه ⇒ كلمة المرور وحدها (إن سُمح بها)
-          if (Sees.usernames) ...[
-            Flexible(
-              flex: 3,
-              child: Copyable.field(
-                _usernameField(sub),
-                onBrandSurface: true,
-                child: Text(
-                  sub.username,
-                  textDirection: ui.TextDirection.ltr,
-                  style: AppType.body(color: AppColors.onBrand)
-                      .copyWith(fontSize: 13, fontWeight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _OnBrandIcon(
-              icon: Icons.content_copy_rounded,
-              size: 16,
-              onTap: () =>
-                  copyToClipboard(context, sub.username, label: 'اسم المستخدم'),
-            ),
-          ],
+          if (Sees.usernames) ...userPart,
           // Pro: عرض كلمة المرور مُسيَّجٌ بصلاحيّة الساس — أغلب الشركات لا
           // تسمح به. show_password=false → يختفي الفاصل والباسورد معاً.
-          if (MergedMode.can(sub.companyKey, 'subscribers.show_password')) ...[
-            if (Sees.usernames)
-              Container(
-                width: 1,
-                height: 16,
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                color: AppColors.onBrandFill3,
-              ),
+          if (showPass) ...[
+            if (Sees.usernames) divider,
             if (pass == null && passwordError != null)
               _OnBrandIcon(
                 key: const ValueKey('hero-password-retry'),
@@ -2868,14 +2940,7 @@ class _SubscriberHero extends StatelessWidget {
                 ),
               )
             else
-              Expanded(
-                flex: 2,
-                child: _HeroPassword(
-                  password: pass,
-                  visible: passwordVisible,
-                  onToggle: onTogglePassword,
-                ),
-              ),
+              Expanded(flex: 2, child: heroPassword(pass)),
           ],
         ],
       ),
@@ -3317,9 +3382,21 @@ class _HeroPassword extends StatelessWidget {
   final bool visible;
   final VoidCallback onToggle;
 
+  static double _width(({TextStyle base, TextScaler scaler, ui.TextDirection dir}) fit, String text, TextStyle style) {
+    final tp = TextPainter(text: TextSpan(text: text, style: fit.base.merge(style)), textDirection: fit.dir, textScaler: fit.scaler, maxLines: 1)
+      ..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
+  }
+
   @override
   Widget build(BuildContext context) {
     final shown = visible ? password : '•' * password.length.clamp(4, 12);
+    final style = visible
+        ? AppType.body(color: AppColors.onBrandStrong).copyWith(fontSize: 13, fontWeight: FontWeight.w600)
+        : AppType.password(color: AppColors.onBrandStrong);
+    final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
     return Row(
       children: [
         Flexible(
@@ -3328,15 +3405,15 @@ class _HeroPassword extends StatelessWidget {
           child: Copyable.field(
             _SubscriberHero._passwordField(password),
             onBrandSurface: true,
-            child: Text(
-              shown,
-              textDirection: ui.TextDirection.ltr,
-              style: visible
-                  ? AppType.body(color: AppColors.onBrandStrong)
-                      .copyWith(fontSize: 13, fontWeight: FontWeight.w600)
-                  : AppType.password(color: AppColors.onBrandStrong),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            // تصغر ولا تُبتر؛ والنقاط أربعٌ حين لا تتّسع ولو مصغَّرةً (بعرض ٣٢٠/٣٦٠ كانت «•••…» — النقاط قناعٌ لا طول)
+            child: WidthSwitch(
+              fits: (w) => visible || _HeroPassword._width(fit, shown, style) * FitLine.defaultMinScale <= w,
+              wide: FitLine(
+                child: Text(shown, textDirection: ui.TextDirection.ltr, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+              narrow: FitLine(
+                child: Text('••••', textDirection: ui.TextDirection.ltr, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
             ),
           ),
         ),

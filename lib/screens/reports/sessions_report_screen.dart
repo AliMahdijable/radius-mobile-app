@@ -23,6 +23,7 @@ import '../desktop/desk_widgets.dart';
 import '../../core/widgets/copyable.dart';
 import '../../services/merged_text.dart';
 import '../../core/util/bytes_format.dart';
+import '../../core/util/fit_hint.dart';
 
 /// تقرير الجلسات — الـonline حالياً + history.
 /// Toggle بين "متصلون الآن" و "كل الجلسات (أحدث 200)".
@@ -289,18 +290,27 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: TextField(
+                          // التلميح لا يُبتر (أضيق شاشة بجانب منتقي الحقل: «بحث باسم المستخدم…» كان «بحث باسم المس…»): أطول صيغةٍ تتّسع
+                          child: LayoutBuilder(builder: (context, c) => TextField(
                             controller: _searchCtrl,
                             onSubmitted: (v) {
                               _searchValue = v.trim();
                               _load();
                             },
                             decoration: InputDecoration(
-                              hintText: _searchField == 'username'
-                                  ? 'reports.search_by_username'.tr()
-                                  : _searchField == 'ip'
-                                      ? 'reports.search_by_ip'.tr()
-                                      : 'reports.search_by_mac'.tr(),
+                              hintText: fittingHint(
+                                context,
+                                maxWidth: c.maxWidth - 48 - 48 - 24,
+                                style: AppType.input(color: AppColors.textLow),
+                                candidates: [
+                                  _searchField == 'username'
+                                      ? 'reports.search_by_username'.tr()
+                                      : _searchField == 'ip'
+                                          ? 'reports.search_by_ip'.tr()
+                                          : 'reports.search_by_mac'.tr(),
+                                  'بحث',
+                                ],
+                              ),
                               hintStyle:
                                   AppType.input(color: AppColors.textLow),
                               prefixIcon: Icon(LucideIcons.search,
@@ -330,7 +340,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                                 borderSide: BorderSide(color: AppColors.border),
                               ),
                             ),
-                          ),
+                          )),
                         ),
                         const SizedBox(width: 6),
                         _SearchFieldPicker(
