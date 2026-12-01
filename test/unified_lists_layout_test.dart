@@ -105,10 +105,10 @@ void main() {
     expect(find.byKey(const ValueKey('mgr-list')), findsOneWidget);
     expect(find.text('3 مدير'), findsWidgets);
     expect(find.text('2 نشط · 1 معطّل'), findsOneWidget);
-    expect(find.text('900,000 د.ع'), findsOneWidget, reason: 'إجمالي الأرصدة: 1,250,000 − 350,000');
+    expect(find.text('IQD 900,000'), findsOneWidget, reason: 'إجمالي الأرصدة: 1,250,000 − 350,000');
     expect(find.text('\u2068−350,000\u2069'), findsOneWidget, reason: 'رصيدٌ سالب بإشارته — كان «350,000»');
     expect(find.text('معطّل'), findsOneWidget);
-    expect(find.textContaining('دين SAS 350,000 د.ع'), findsOneWidget);
+    expect(find.textContaining('دين SAS IQD 350,000'), findsOneWidget);
     // «رتّب حسب» الرصيد (المرحلة ٣): أوّل نقرة الأعلى أوّلاً — كان الشريط القديم يبدأ تصاعديّاً فيُنقر مرّتين
     await t.tap(find.byKey(RpSortChips.chipKey('balance')));
     await settle(t, seconds: 1);

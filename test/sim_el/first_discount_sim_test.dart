@@ -103,8 +103,8 @@ void main() {
       await fillDeposit(t);
       expect(find.byKey(const ValueKey('first-discount-amount')), findsNothing, reason: 'مطفأ افتراضاً');
       await turnOn(t, '٥');
-      expect(lineText(t), contains('الخصم 5,000'));
-      expect(lineText(t), contains('السعر بعده 35,000 30,000'));
+      expect(lineText(t), contains('الخصم IQD 5,000')); // «عممها» (١ ديسمبر)
+      expect(lineText(t), contains('السعر بعده 35,000 IQD 30,000'));
       // «المبلغ المطلوب» بعده، والسعر قبله والخصم سطران، والدين بعد الإضافة 30,000
       expect(find.textContaining('30,000'), findsWidgets);
       expect(find.text('السعر قبل الخصم'), findsOneWidget);
@@ -176,8 +176,8 @@ void main() {
       await open(t, v);
       await fill(t);
       await turnOn(t, '5');
-      expect(lineText(t), contains('الخصم 5,000'));
-      expect(lineText(t), contains('السعر بعده 40,000 35,000'));
+      expect(lineText(t), contains('الخصم IQD 5,000')); // «عممها» (١ ديسمبر)
+      expect(lineText(t), contains('السعر بعده 40,000 IQD 35,000'));
       await reveal(t, find.byKey(const ValueKey('first-discount')));
       await simCheck(t, v, _screen, 'sas_on');
       // أكبر من السعر ⇒ خطأ، والإرسال يقف بالخطأ نفسه

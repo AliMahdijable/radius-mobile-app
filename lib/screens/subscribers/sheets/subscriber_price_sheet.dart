@@ -186,7 +186,7 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
     if (r.ok) Navigator.of(context).pop(true);
   }
 
-  String _iqd(num v) => '${formatIQD(v.round())} ${'common.currency'.tr()}';
+  String _iqd(num v) => '$kCurrencyCode ${formatIQD(v.round())}';
 
   @override
   Widget build(BuildContext context) {
@@ -283,7 +283,7 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
                         child: AmountTextField(
                           controller: _ctrl,
                           enabled: _canManage,
-                          currency: 'common.currency'.tr(),
+                          currency: kCurrencyCode,
                           onValue: (v) => setState(() => _amount = v),
                         ),
                       ),

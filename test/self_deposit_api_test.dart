@@ -119,7 +119,7 @@ void main() {
       expect(o.methods, hasLength(3));
       expect(o.inAppMethods, hasLength(2));
       expect(o.balance, 1250000);
-      expect(o.currencyLabel, 'د.ع');
+      expect(o.currencyLabel, 'IQD'); // «عممها على كل التطبيق» (١ ديسمبر)
     });
 
     test('الأسباب كلّها بقفلها', () {

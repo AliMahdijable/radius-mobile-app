@@ -388,7 +388,7 @@ void main() {
       expect(r.rows.length, 3, reason: 'حركات m1 الثلاث — لا غيرها');
       expect(r.details, contains('المدير: «m1»'));
       expect(r.details, contains('عدد الحركات: 3'));
-      expect(r.details.any((d) => d.startsWith('إيرادات مستحصَلة: 60,000')), isTrue);
+      expect(r.details.any((d) => d.startsWith('إيرادات مستحصَلة: IQD 60,000')), isTrue);
       expect(r.subtitle, startsWith('كل الفترات'));
       expect(t.takeException(), isNull);
     } finally {
@@ -404,13 +404,13 @@ void main() {
       await open(t);
       expect(hero(t), 65000, reason: 'المجموع نفسه');
       // شحن ماستر 50,000؛ وتسديد الساس 10,000 وتسديد أخرى 5,000 بلا طريقة ⇒ كاش 15,000
-      expect(t.widget<RpHeroKpi>(find.byType(RpHeroKpi)).note, startsWith('منه كاش 15,000 د.ع • ماستر 50,000 د.ع — شحن نقدي + تسديد ديون'));
+      expect(t.widget<RpHeroKpi>(find.byType(RpHeroKpi)).note, startsWith('منه كاش IQD 15,000 • ماستر IQD 50,000 — شحن نقدي + تسديد ديون'));
       await unfold(t, RpRowsCard);
       expect(find.textContaining('شحن نقدي · ماستر'), findsOneWidget);
       expect(find.textContaining('تسديد دين SAS · '), findsNothing, reason: 'بلا طريقة ⇒ كما كان');
       await tapExport(t, 'Excel');
       final r = got.single;
-      expect(r.details, contains('إيرادات مستحصَلة: 65,000 د.ع (كاش 15,000 د.ع • ماستر 50,000 د.ع)'));
+      expect(r.details, contains('إيرادات مستحصَلة: IQD 65,000 (كاش IQD 15,000 • ماستر IQD 50,000)'));
       expect([for (final row in r.rows) ...row], contains('شحن نقدي · ماستر'));
       expect(t.takeException(), isNull);
     } finally {
@@ -554,7 +554,7 @@ void main() {
       // شحن نقديّ 25,000 (kufa7) + تسديد أخرى 20,000 (najaf40) — الآجل ليس مستحصَلاً
       expect(hero(t), 45000);
       final k = kpis(t);
-      expect(k['sas']!.text, '—', reason: 'ايرث لنك لا تعطي أرصدة التوابع — لا «0 د.ع»');
+      expect(k['sas']!.text, '—', reason: 'ايرث لنك لا تعطي أرصدة التوابع — لا «IQD 0»');
       expect(k['sas']!.hint, 'ايرث لنك لا تعطي أرصدة التوابع');
       expect(k['custom']!.value, 30000);
       expect(k['total']!.value, 30000);
@@ -569,7 +569,7 @@ void main() {
       await tapExport(t, 'Excel');
       final r = got.single;
       expect(r.rows.length, 3, reason: 'الآجل والتسديد والنقديّ — لا صفّ الدين المكرَّر');
-      expect(r.details, contains('المتبقّي: SAS — · أخرى 30,000 د.ع · الإجمالي 30,000 د.ع'));
+      expect(r.details, contains('المتبقّي: SAS — · أخرى IQD 30,000 · الإجمالي IQD 30,000'));
       expect(r.details, contains('ايرث لنك لا تعطي أرصدة التوابع'));
       final src = r.columns.indexOf('المصدر');
       expect({for (final row in r.rows) row[src]}, {'ايرث لنك', ''}, reason: 'الشحن «ايرث لنك»، و«ديون أخرى» بلا مصدر');

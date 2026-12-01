@@ -12,13 +12,13 @@ void main() {
     expect(rpNum(1234567), '1,234,567');
     expect(rpNum(0), '0');
     expect(rpNum(-50000), '$fsi−50,000$pdi');
-    expect(rpMoney(65000), '65,000 د.ع');
-    expect(rpMoney(-50000), '$fsi−50,000$pdi د.ع');
+    expect(rpMoney(65000), 'IQD 65,000');
+    expect(rpMoney(-50000), 'IQD $fsi−50,000$pdi'); // «عممها» (١ ديسمبر): الرمز قبل الرقم المعزول
   });
 
   test('بطاقة الرقم تحمل الإشارة', () {
     const k = RpKpi(label: 'الصافي', value: -12500, icon: LucideIcons.trendingDown, tone: RpTone.loss);
-    expect(k.text, '$fsi−12,500$pdi د.ع');
+    expect(k.text, 'IQD $fsi−12,500$pdi');
     const c = RpKpi(label: 'تفعيل', value: 12, icon: LucideIcons.zap, tone: RpTone.info, isCount: true, unit: 'تفعيل');
     expect(c.text, '12 تفعيل');
   });

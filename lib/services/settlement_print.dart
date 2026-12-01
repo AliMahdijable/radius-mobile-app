@@ -10,6 +10,7 @@ import 'merged_mode.dart';
 import 'pdf_kit.dart';
 import 'print_output.dart';
 import 'print_prefs.dart';
+import '../core/util/format.dart';
 
 /// سند «تسوية الحساب» المطبوع — PDF مبنيّ مباشرةً بعناصر `pw` كالوصل
 /// (انظر [PrintService]: WebView يتعطّل على بعض الأجهزة). الورق من
@@ -160,13 +161,13 @@ class SettlementPrint {
         if (chips.isNotEmpty) ...[pw.SizedBox(height: 9), PdfKit.chips(chips, size: 9.5)],
         pw.SizedBox(height: 12),
         if (s.isOpening)
-          PdfKit.statGrid([PdfStat('الرصيد الافتتاحيّ للصندوق', '${PdfKit.amount(s.openingBalance)} د.ع')], perRow: 1, valueSize: 18)
+          PdfKit.statGrid([PdfStat('الرصيد الافتتاحيّ للصندوق', '$kCurrencyCode ${PdfKit.amount(s.openingBalance)}')], perRow: 1, valueSize: 18)
         else ...[
           PdfKit.statGrid(
             [
-              PdfStat('المتوقّع في الصندوق', '${PdfKit.amount(s.expected)} د.ع'),
-              PdfStat('المستلَم فعلاً', '${PdfKit.amount(s.received)} د.ع', tone: PdfTone.good),
-              PdfStat('المُرحَّل للفترة التالية', '${PdfKit.amount(s.carried)} د.ع',
+              PdfStat('المتوقّع في الصندوق', '$kCurrencyCode ${PdfKit.amount(s.expected)}'),
+              PdfStat('المستلَم فعلاً', '$kCurrencyCode ${PdfKit.amount(s.received)}', tone: PdfTone.good),
+              PdfStat('المُرحَّل للفترة التالية', '$kCurrencyCode ${PdfKit.amount(s.carried)}',
                   tone: s.carried.round() == 0 ? PdfTone.plain : PdfTone.warn,
                   hint: s.carried.round() == 0 ? null : 'يبقى بالصندوق ويبدأ به الحساب التالي'),
             ],
@@ -200,7 +201,7 @@ class SettlementPrint {
           if (s.newDebts.sum > 0) ...[
             pw.SizedBox(height: 10),
             _infoBox(
-              'ديون جديدة على المشتركين خلال الفترة: ${PdfKit.amount(s.newDebts.sum)} د.ع (${s.newDebts.count}) — لا تدخل الصندوق',
+              'ديون جديدة على المشتركين خلال الفترة: $kCurrencyCode ${PdfKit.amount(s.newDebts.sum)} (${s.newDebts.count}) — لا تدخل الصندوق',
               PdfKit.amberTint,
               PdfKit.amber,
             ),
@@ -439,11 +440,11 @@ class SettlementPrint {
         if ((s.actingEmployeeUsername ?? '').isNotEmpty) row('نفّذها', s.actingEmployeeUsername!),
         rule(),
         if (s.isOpening)
-          row('الرصيد الافتتاحيّ', '${PdfKit.amount(s.openingBalance)} د.ع', strong: true, sz: 11)
+          row('الرصيد الافتتاحيّ', '$kCurrencyCode ${PdfKit.amount(s.openingBalance)}', strong: true, sz: 11)
         else ...[
-          row('المتوقّع في الصندوق', '${PdfKit.amount(s.expected)} د.ع', strong: true, sz: 11),
-          row('المستلَم فعلاً', '${PdfKit.amount(s.received)} د.ع', strong: true, sz: 11),
-          row('المُرحَّل للفترة التالية', '${PdfKit.amount(s.carried)} د.ع'),
+          row('المتوقّع في الصندوق', '$kCurrencyCode ${PdfKit.amount(s.expected)}', strong: true, sz: 11),
+          row('المستلَم فعلاً', '$kCurrencyCode ${PdfKit.amount(s.received)}', strong: true, sz: 11),
+          row('المُرحَّل للفترة التالية', '$kCurrencyCode ${PdfKit.amount(s.carried)}'),
           rule(),
           if (s.openingBalance != 0) row('رصيد مدوَّر', PdfKit.amount(s.openingBalance)),
           head('دخل الصندوق', inSum),
@@ -458,7 +459,7 @@ class SettlementPrint {
         ],
         if (!s.isOpening && s.newDebts.sum > 0) ...[
           rule(),
-          PdfKit.rtl('ديون جديدة على المشتركين خلال الفترة (لا تدخل الصندوق): ${PdfKit.amount(s.newDebts.sum)} د.ع', t(sz: size - 0.5)),
+          PdfKit.rtl('ديون جديدة على المشتركين خلال الفترة (لا تدخل الصندوق): $kCurrencyCode ${PdfKit.amount(s.newDebts.sum)}', t(sz: size - 0.5)),
         ],
         if ((s.note ?? '').isNotEmpty) ...[
           pw.SizedBox(height: 4),

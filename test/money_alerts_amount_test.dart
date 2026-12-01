@@ -39,7 +39,7 @@ void main() {
     final out = await host(t, (ctx) => showAmountSheet(ctx, title: 'الحدّ الأدنى للرصيد', icon: Icons.wallet));
     await t.enterText(find.byKey(const ValueKey('ma-amount-field')), '50');
     await t.pump();
-    expect(find.textContaining('سيُحفظ 50,000'), findsOneWidget, reason: 'التلميح قبل الحفظ');
+    expect(find.textContaining('سيُحفظ IQD 50,000'), findsOneWidget, reason: 'التلميح قبل الحفظ');
     await t.tap(find.text('حفظ').last);
     await t.pumpAndSettle();
     expect(out, [50000]);
@@ -86,7 +86,7 @@ void main() {
     await t.pump();
     await t.enterText(find.byKey(const ValueKey('ma-filter-max')), '200');
     await t.pump();
-    expect(find.textContaining('سيُحفظ 200,000'), findsOneWidget);
+    expect(find.textContaining('سيُحفظ IQD 200,000'), findsOneWidget);
     expect(find.text('5,000'), findsOneWidget, reason: 'الخروج من «من» وسّعها في الحقل نفسه');
     // «حفظ» والمؤشّر ما زال في «إلى» (200 بلا توسيعٍ في الحقل) ⇒ يُحفظ 200,000
     await t.tap(find.text('حفظ').last);

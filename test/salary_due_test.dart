@@ -192,8 +192,8 @@ void main() {
       )));
       await t.pumpAndSettle();
       expect(find.text('رواتب مستحقّة (2)'), findsOneWidget);
-      expect(t.widget<Text>(key('salary-due-total')).data, '1,500,000 د.ع');
-      expect(t.widget<Text>(key('salary-due-amount-7')).data, '1,000,000 د.ع');
+      expect(t.widget<Text>(key('salary-due-total')).data, 'IQD 1,500,000');
+      expect(t.widget<Text>(key('salary-due-amount-7')).data, 'IQD 1,000,000');
       expect(t.widget<Text>(key('salary-due-when-7')).data, 'راتبان — من 2026/10');
       expect(find.text('emp2 (موقوف)'), findsOneWidget);
       expect(t.widget<Text>(key('salary-due-when-8')).data, 'أسبوع 2026/11/24 · وعمولته تُحسب عند الصرف');
@@ -203,7 +203,7 @@ void main() {
       await t.tap(key('salary-due-pay-7'));
       await settle(t);
       expect(find.text('كشف الراتب'), findsWidgets, reason: 'كشف راتب الموظّف نفسه');
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t);
       expect(server.bodiesOf('POST', '/api/v2/employee-ledger/7/payslip'), hasLength(1));
       expect(paid, 1, reason: 'صُرف ⇒ الشاشة تعيد أرقامها والمستحقّات');
@@ -228,7 +228,7 @@ void main() {
       )));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
-      expect(t.widget<Text>(key('salary-due-amount-7')).data, '120,000,000 د.ع', reason: 'الرقم كاملاً');
+      expect(t.widget<Text>(key('salary-due-amount-7')).data, 'IQD 120,000,000', reason: 'الرقم كاملاً');
     });
 
     testWidgets('«تسوية مع الموظف»: «راتبه المستحقّ» و«اصرفه من النقد الذي بيده» يفتح الكشف ومصدره «بيده» مختار، ثمّ معاينةٌ جديدة',
@@ -240,12 +240,12 @@ void main() {
       await opener(t, (c) => showEmployeeSettleSheet(c, employeeId: 7, name: 'أحمد', canPaySalary: true), (_) {});
       expect(key('emp-settle-salary-due'), findsOneWidget);
       expect(find.text('راتبه المستحقّ — راتبان — من 2026/10'), findsOneWidget);
-      expect(t.widget<Text>(key('emp-settle-salary-due-amount')).data, '1,000,000 د.ع');
+      expect(t.widget<Text>(key('emp-settle-salary-due-amount')).data, 'IQD 1,000,000');
       final previews = server.paths.where((x) => x == '/api/v2/employee-limits/7/settlement/preview').length;
 
       await t.tap(key('emp-settle-pay-salary'));
       await settle(t);
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       expect(key('emp-payslip-step-source'), findsOneWidget);
       // «بيده» مختارٌ سلفاً: «تأكيد الصرف» يعمل بلا اختيارٍ آخر، ويُرسَل «hand»
@@ -266,7 +266,7 @@ void main() {
       server.preview = ledgerPreviewJson()
         ..['sources'] = [for (final s in contract['manager'] as List) if ((s as Map)['key'] != 'hand') s];
       await opener(t, (c) => showEmployeePayslipSheet(c, employeeId: 7, name: 'أحمد', initialSource: 'hand'), (_) {});
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       expect(key('emp-payslip-src-hand'), findsNothing);
       expect(t.widget<SheetFooterBar>(key('emp-payslip-confirm')).enabled, isFalse);

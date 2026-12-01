@@ -157,7 +157,7 @@ void main() {
           expect(withAge - without, inInclusiveRange(0, 8));
           var checked = 0;
           for (final f in [
-            find.textContaining('د.ع'),
+            find.textContaining('IQD'),
             find.byWidgetPredicate((w) => w is Text && (w.data ?? '').contains('('))
           ]) {
             for (final e in f.evaluate()) {

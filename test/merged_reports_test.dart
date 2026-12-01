@@ -308,8 +308,8 @@ void main() {
       'GET /api/reports/finance/packages $_kU ids=xs:9',
     });
     // الإيراد: سوبرنت 100,000 + الجزيرة 60,000 (اكس نت بعملةٍ مجهولة خارجه)؛ الربح: 100,000 (المعفاة = إيرادها) + 20,000
-    expect(find.text('160,000 د.ع'), findsOneWidget);
-    expect(find.text('120,000 د.ع'), findsOneWidget);
+    expect(find.text('IQD 160,000'), findsOneWidget);
+    expect(find.text('IQD 120,000'), findsOneWidget);
     expect(find.textContaining('لا يشمل: نبض، اكس نت'), findsWidgets, reason: 'نبض تعذّر تقريرها واكس نت بلا ربحٍ معروف ⇒ تُسمّيان');
     expect(find.byKey(const ValueKey('merged-breakdown')), findsOneWidget);
     expect(find.text('Gold 50M'), findsOneWidget);

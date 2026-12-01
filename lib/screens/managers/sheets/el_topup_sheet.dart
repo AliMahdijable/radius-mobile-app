@@ -202,18 +202,18 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
     final feeAmt = _feeAmount;
     final feeValue = TopupFee.parseValue(_feeCtrl.text) ?? 0;
     final debtLine = feeAmt > 0
-        ? '\n\nآجل: يُسجَّل ${formatIQD(_amount)} د.ع ديناً عليه + ${TopupFee.label(_feeKind, feeValue, feeAmt)} في «ديون أخرى»'
-            ' — المجموع ${formatIQD(_amount + feeAmt)} د.ع.'
-        : '\n\nآجل: يُسجَّل ${formatIQD(_amount)} د.ع ديناً عليه في «ديون أخرى».';
+        ? '\n\nآجل: يُسجَّل $kCurrencyCode ${formatIQD(_amount)} ديناً عليه + ${TopupFee.displayLabel(_feeKind, feeValue, feeAmt)} في «ديون أخرى»'
+            ' — المجموع $kCurrencyCode ${formatIQD(_amount + feeAmt)}.'
+        : '\n\nآجل: يُسجَّل $kCurrencyCode ${formatIQD(_amount)} ديناً عليه في «ديون أخرى».';
     final cashLine = feeAmt > 0
-        ? '\n\nنقداً: استلمتَ منه الآن ${formatIQD(_amount + feeAmt)} د.ع — الشحن ${formatIQD(_amount)} د.ع + ${TopupFee.label(_feeKind, feeValue, feeAmt)}.'
+        ? '\n\nنقداً: استلمتَ منه الآن $kCurrencyCode ${formatIQD(_amount + feeAmt)} — الشحن $kCurrencyCode ${formatIQD(_amount)} + ${TopupFee.displayLabel(_feeKind, feeValue, feeAmt)}.'
         : '\n\nنقداً: استلمتَ المبلغ منه الآن.';
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('تأكيد الشحن'),
         content: Text(
-          'تحويل ${formatIQD(_amount)} د.ع من رصيد إيداعك إلى «$name».'
+          'تحويل $kCurrencyCode ${formatIQD(_amount)} من رصيد إيداعك إلى «$name».'
           '${_asDebt ? debtLine : cashLine}'
           '${_willApp || _willWa ? '\n\nيصله ${[if (_willApp) 'إشعارٌ بالتطبيق', if (_willWa) 'رسالة واتساب'].join(' و')}.' : ''}',
           style: const TextStyle(height: 1.6),
@@ -250,7 +250,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
             ? (_uncertain ? 'جارٍ التحقّق…' : 'جارٍ الشحن…')
             : _uncertain
                 ? 'تحقّق من الشحن'
-                : (_amount >= ElManagersApi.minTopup ? 'شحن ${formatIQD(_amount)} د.ع' : 'شحن'),
+                : (_amount >= ElManagersApi.minTopup ? 'شحن $kCurrencyCode ${formatIQD(_amount)}' : 'شحن'),
         icon: _uncertain ? LucideIcons.searchCheck : LucideIcons.arrowUpToLine,
         color: AppColors.brand,
         enabled: _canSubmit,
@@ -281,7 +281,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
                 Icon(LucideIcons.wallet, size: 16, color: AppColors.textMid),
                 const SizedBox(width: 8),
                 Text('رصيد إيداعك ', style: AppType.muted().copyWith(fontSize: 12.5)),
-                Text(bal == null ? '—' : '${formatIQDSigned(bal)} د.ع',
+                Text(bal == null ? '—' : '$kCurrencyCode ${formatIQDSigned(bal)}',
                     style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
               ],
             ),
@@ -315,7 +315,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
                 ),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                suffixText: 'د.ع',
+                suffixText: kCurrencyCode,
               ),
             ),
           ),
@@ -329,7 +329,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
           Text(
             _overBalance
                 ? 'المبلغ أكبر من رصيد إيداعك — ايرث لنك سترفضه على الأرجح'
-                : 'أدنى مبلغ ${formatIQD(ElManagersApi.minTopup)} د.ع — شرط ايرث لنك',
+                : 'أدنى مبلغ $kCurrencyCode ${formatIQD(ElManagersApi.minTopup)} — شرط ايرث لنك',
             style: AppType.muted(color: _overBalance ? AppColors.warning : AppColors.textMid).copyWith(fontSize: 11),
           ),
           if (_feeShown) ...[
@@ -387,11 +387,11 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _sumRow('رصيدك بعد الشحن', '${formatIQDSigned(after)} د.ع'),
+                  _sumRow('رصيدك بعد الشحن', '$kCurrencyCode ${formatIQDSigned(after)}'),
                   if (_asDebt) ...[
                     const SizedBox(height: 6),
                     _sumRow('ديون أخرى عليه بعدها',
-                        '${formatIQD(widget.manager.otherDebt + _amount + _feeAmount)} د.ع',
+                        '$kCurrencyCode ${formatIQD(widget.manager.otherDebt + _amount + _feeAmount)}',
                         color: AppColors.warning),
                   ],
                 ],

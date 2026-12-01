@@ -142,7 +142,7 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
             style:
                 AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         content: Text(
-          'إزالة خصم ${formatIQD(d.discountAmount)} د.ع للمشترك '
+          'إزالة خصم $kCurrencyCode ${formatIQD(d.discountAmount)} للمشترك '
           '${d.subscriberUsername}؟',
           style:
               AppType.subtitle(color: AppColors.textMid).copyWith(height: 1.5),
@@ -181,7 +181,7 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
         title: 'الخصومات القائمة',
         // العدّ والإجمالي كانا في ترويسة الشيت قبل الهجرة (d5ee6f6)
         // فسقطا مع الترويسة القديمة. السطر الفرعي مكانهما الطبيعي.
-        subtitle: '${_rows.length} خصم · إجمالي ${formatIQD(_total)} د.ع',
+        subtitle: '${_rows.length} خصم · إجمالي $kCurrencyCode ${formatIQD(_total)}',
         tint: AppColors.success,
         tintBg: AppColors.successSoftBg,
         onClose: () => Navigator.of(context).pop(_changed),
@@ -363,7 +363,7 @@ class _Tile extends StatelessWidget {
                 children: [
                   if (discount.effectivePrice != null)
                     Text(
-                      '${formatIQD(discount.effectivePrice!)} د.ع',
+                      '$kCurrencyCode ${formatIQD(discount.effectivePrice!)}',
                       style: AppType.bodyStrong(color: AppColors.success),
                     ),
                   Text(

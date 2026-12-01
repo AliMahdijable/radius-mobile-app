@@ -440,7 +440,7 @@ class _DailyActivationsReportScreenState
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('إيراد: ${formatIQD(r.cashSum)} د.ع',
+                Text('إيراد: $kCurrencyCode ${formatIQD(r.cashSum)}',
                     style: AppType.muted()
                         .copyWith(fontSize: 11, color: AppColors.brand)),
               ],
@@ -508,7 +508,7 @@ class _DailyActivationsReportScreenState
                     const SizedBox(height: 2),
                     Text(
                         cash
-                            ? 'إيراد: ${formatIQD(r.cashSum)} د.ع'
+                            ? 'إيراد: $kCurrencyCode ${formatIQD(r.cashSum)}'
                             : 'إيراد: ${formatIQD(r.cashSum)} ${c?.currency ?? ''} — خارج المجموع',
                         style: AppType.muted().copyWith(fontSize: 11, color: AppColors.brand)),
                   ],

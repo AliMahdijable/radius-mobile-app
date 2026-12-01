@@ -55,7 +55,7 @@ void main() {
     server.deferred = 30000;
     await pump(t);
     expect(find.text('0'), findsOneWidget, reason: 'الرقم نفسه — ما دخل نقداً');
-    expect(find.text('+ 30,000 د.ع آجل (دين) — يدخل الإيرادات عند التسديد'), findsOneWidget);
+    expect(find.text('+ IQD 30,000 آجل (دين) — يدخل الإيرادات عند التسديد'), findsOneWidget);
   });
 
   testWidgets('يومٌ نقديّ بلا آجل: لا سطر', (t) async {

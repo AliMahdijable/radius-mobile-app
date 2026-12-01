@@ -173,9 +173,9 @@ void main() {
       expect(ActivityLogView.moneyOf(pay), 20000);
       final row = ActivityLogView.row(pay);
       expect(row.balanceAfter, -5000, reason: '«الدين بعدها» (طلب ٤ سبتمبر) على سطره');
-      expect(rpBalanceText(-5000), 'الدين بعدها: 5,000 د.ع');
+      expect(rpBalanceText(-5000), 'الدين بعدها: IQD 5,000');
       expect(rpBalanceText(0), 'لا دين بعدها');
-      expect(rpBalanceText(2500), 'رصيد دائن: 2,500 د.ع');
+      expect(rpBalanceText(2500), 'رصيد دائن: IQD 2,500');
       expect(ActivityLogView.row(edit).amount, isNull);
     });
 

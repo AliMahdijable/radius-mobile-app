@@ -546,7 +546,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
               final unread = _filteredOf(v).where((x) => x.debtUnavailable).length;
               return (
                 key: p.company.key,
-                value: '${formatIQD((_sasOf(v) + _customOf(v)).round())} د.ع',
+                value: '$kCurrencyCode ${formatIQD((_sasOf(v) + _customOf(v)).round())}',
                 sub: [
                   '${_debtorsOf(v).length} مدين',
                   '${_filterEvents(v.events).length} حركة',
@@ -958,7 +958,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'د.ع',
+                    kCurrencyCode,
                     style: AppType.muted(color: color)
                         .copyWith(fontSize: 10.5, fontWeight: FontWeight.w700),
                   ),
@@ -1011,7 +1011,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                   ),
                   const SizedBox(width: 3),
                   Text(
-                    'د.ع',
+                    kCurrencyCode,
                     style: AppType.muted(color: color)
                         .copyWith(fontSize: 9.5, fontWeight: FontWeight.w700),
                   ),
@@ -1260,7 +1260,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                       const Spacer(),
                       if (e.amount != 0)
                         Text(
-                          '${meta.debit ? '-' : '+'}${formatIQD(e.amount.abs().round())} د.ع',
+                          '$kCurrencyCode ${meta.debit ? '-' : '+'}${formatIQD(e.amount.abs().round())}',
                           style: AppType.bodyBold(
                               color: meta.debit
                                   ? AppColors.error

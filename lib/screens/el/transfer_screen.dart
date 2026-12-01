@@ -156,7 +156,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
     setState(() => _transferring = false);
     _snack(
       r.ok
-          ? (r.message ?? 'تمّ تحويل ${formatIQD(_amount)} د.ع بنجاح')
+          ? (r.message ?? 'تمّ تحويل $kCurrencyCode ${formatIQD(_amount)} بنجاح')
           : (r.message ?? 'تعذّر إتمام التحويل'),
       error: !r.ok,
     );
@@ -313,7 +313,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
                             .copyWith(fontSize: 22),
                       ),
                       const SizedBox(width: 6),
-                      Text('د.ع',
+                      Text(kCurrencyCode,
                           style: AppType.body(color: AppColors.onBrandSecondary)),
                     ],
                   ),
@@ -353,7 +353,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
           ),
         ),
         const SizedBox(height: Sp.xs),
-        Text('أدنى مبلغ للتحويل ${formatIQD(_minTransfer)} د.ع',
+        Text('أدنى مبلغ للتحويل $kCurrencyCode ${formatIQD(_minTransfer)}',
             style: AppType.muted(color: AppColors.textMid)),
         const SizedBox(height: Sp.md),
         _label('الموزّع المستهدف'),

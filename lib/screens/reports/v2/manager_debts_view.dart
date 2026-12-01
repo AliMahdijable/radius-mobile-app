@@ -268,5 +268,5 @@ class ManagerDebtsView {
     ];
   }
 
-  static String money(num v) => '${formatIQD(v.round())} د.ع';
+  static String money(num v) => '$kCurrencyCode ${formatIQD(v.round())}';
 }

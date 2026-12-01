@@ -94,7 +94,7 @@ void main() {
 
   testWidgets('تجديد الحاليّة: بلا change_type ولا profile_id ولا confirmCooloff، والسعر بعد الخصم وكلفة فايبر اكس ظاهرة', (t) async {
     await open(t);
-    expect(find.text('35,000 د.ع'), findsWidgets, reason: 'المستحقّ = البيع − الخصم');
+    expect(find.text('IQD 35,000'), findsWidgets, reason: 'المستحقّ = البيع − الخصم');
     expect(find.text('كلفة الباقة عند فايبر اكس'), findsOneWidget);
     expect(find.text('متى تبدأ الباقة الجديدة؟'), findsNothing, reason: 'الحاليّة ⇒ لا توقيت');
     await tapFooter(t);

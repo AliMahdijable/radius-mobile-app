@@ -54,10 +54,10 @@ TopupResultView describeTopupOutcome(
   SelfDepositOutcome o, {
   required SelfDepositFlow flow,
   int? amount,
-  String currency = 'د.ع',
+  String currency = kCurrencyCode,
   bool closedEarly = false,
 }) {
-  String money(num v) => '${formatIQD(v)} $currency';
+  String money(num v) => '$currency ${formatIQD(v)}';
   final serverText = _arabic(o.message) ? o.message!.trim() : null;
   final balanceLine =
       o.balance == null ? null : 'رصيدك الآن ${money(o.balance!)}';
@@ -661,7 +661,7 @@ class TopupHistoryRow extends StatelessWidget {
     final o = record.outcome;
     final money = o.credited ?? o.amount;
     final title = money != null && money > 0
-        ? '${record.label} · ${formatIQD(money)} $currency'
+        ? '${record.label} · $currency ${formatIQD(money)}'
         : record.label;
     final at = record.createdAt;
     final when = at == null

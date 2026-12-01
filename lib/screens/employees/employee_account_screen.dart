@@ -97,7 +97,7 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
     final reason = await askLedgerVoidReason(
       context,
       title: 'إلغاء ${m.label}',
-      body: '${m.label} ${formatIQD(m.amount)} د.ع — يُسجَّل الإلغاء بسببه ويعود أثرها على حسابه.',
+      body: '${m.label} $kCurrencyCode ${formatIQD(m.amount)} — يُسجَّل الإلغاء بسببه ويعود أثرها على حسابه.',
       confirm: 'إلغاء الحركة',
     );
     if (reason == null) return;
@@ -327,7 +327,7 @@ class _LimitsSummary extends StatelessWidget {
   final EmployeeLimits limits;
   final VoidCallback onEdit;
 
-  String _v(double? v, {String none = 'بلا حدّ'}) => v == null || v == 0 ? none : '${formatIQD(v)} د.ع';
+  String _v(double? v, {String none = 'بلا حدّ'}) => v == null || v == 0 ? none : '$kCurrencyCode ${formatIQD(v)}';
 
   /// سطرٌ بأيقونةٍ بلونه: التسمية خافتة والقيمة بارزة (النصّ نفسه «التسمية: القيمة»).
   Widget _line(IconData icon, EmpTone tone, String label, String value) => Row(
@@ -664,7 +664,7 @@ class _EmployeeSettleSheetState extends State<EmployeeSettleSheet> {
                       maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.warningOnSoft)),
                 ),
                 const SizedBox(width: Sp.sm),
-                Text('${formatIQD(d.dueAmount)} د.ع',
+                Text('$kCurrencyCode ${formatIQD(d.dueAmount)}',
                     key: const ValueKey('emp-settle-salary-due-amount'), style: AppType.bodyBold(color: AppColors.warningOnSoft)),
               ],
             ),
@@ -711,7 +711,7 @@ class _EmployeeSettleSheetState extends State<EmployeeSettleSheet> {
         child: Row(
           children: [
             Expanded(child: Text(count > 0 ? '$label ($count)' : label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
-            Text(sum == null ? '—' : '${formatIQD(sum)} د.ع',
+            Text(sum == null ? '—' : '$kCurrencyCode ${formatIQD(sum)}',
                 key: valueKey, style: strong ? AppType.bodyBold(color: AppColors.textHi) : AppType.body(color: AppColors.textHi)),
           ],
         ),
@@ -744,7 +744,7 @@ class _EmployeeSettleSheetState extends State<EmployeeSettleSheet> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text('النقد الذي يسلّمه الموظف', style: AppType.micro(color: AppColors.textLow)),
-                    Text('${formatIQD(p.toHandOver ?? p.cashIn)} د.ع',
+                    Text('$kCurrencyCode ${formatIQD(p.toHandOver ?? p.cashIn)}',
                         key: const ValueKey('emp-settle-cash'), style: AppType.amount(color: AppColors.textHi)),
                     const SizedBox(height: Sp.sm),
                     // «حركات الموظف»: ما أخذه من النقد الذي بيده يُطرح ممّا يسلّمه (سحب، سلفة أو راتب من يده)
@@ -755,7 +755,7 @@ class _EmployeeSettleSheetState extends State<EmployeeSettleSheet> {
                         child: Row(
                           children: [
                             Expanded(child: Text('أخذ منه (سحب، سلفة، راتب)', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
-                            Text('-${formatIQD(p.handTaken!)} د.ع', key: const ValueKey('emp-settle-hand-taken'), style: AppType.body(color: AppColors.error)),
+                            Text('$kCurrencyCode -${formatIQD(p.handTaken!)}', key: const ValueKey('emp-settle-hand-taken'), style: AppType.body(color: AppColors.error)),
                           ],
                         ),
                       ),

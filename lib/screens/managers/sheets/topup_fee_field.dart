@@ -95,7 +95,7 @@ class TopupFeeField extends StatelessWidget {
                 ),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                suffixText: kind == TopupFeeKind.percent ? '%' : 'د.ع',
+                suffixText: kind == TopupFeeKind.percent ? '%' : kCurrencyCode,
               ),
             ),
             const SizedBox(height: 8),
@@ -135,7 +135,7 @@ class TopupFeeField extends StatelessWidget {
           Expanded(child: Text(k, maxLines: 2, style: AppType.muted().copyWith(fontSize: 12.5))),
           const SizedBox(width: 8),
           Text(
-            '${formatIQD(v)} د.ع',
+            '$kCurrencyCode ${formatIQD(v)}',
             textDirection: TextDirection.rtl,
             style: TextStyle(
               fontSize: strong ? 13.5 : 13,

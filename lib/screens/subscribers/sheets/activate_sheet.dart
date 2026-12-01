@@ -1171,7 +1171,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       ];
     }
     final price = _displayPrice;
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final after = _balanceAfter;
     final planName = _pkgSwitcher
         ? (_elSelectedPkg?['name']?.toString() ??
@@ -1219,7 +1219,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         durationLabel: _isKit && _kitMonths > 1 ? _monthsLabel(_kitMonths) : ((_duration ?? '').isEmpty ? null : _duration),
         amountLabel: 'sheets.amount_due'.tr(),
         // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي» بمكان المبلغ، بلا الأصليّ المشطوب — والتفعيل كما هو
-        amount: Sees.price('${formatIQD(price.round())} $cur'),
+        amount: Sees.price('$cur ${formatIQD(price.round())}'),
         // السعر الأصلي مشطوباً بجانب النهائي — أوضح من صفَّي «السعر
         // الأصلي» و«الخصم» المنفصلين اللذين كانا في الكارت الأبيض.
         strikethrough: Sees.prices ? strike : null,
@@ -1238,7 +1238,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                         : _isKit
                             ? 'sheets.kit_pkg_cost'.tr(namedArgs: {'name': _kitName})
                             : 'كلفة الباقة المختارة',
-                    value: '${formatIQD(_elSelectedPkgCost.round())} $cur',
+                    value: '$cur ${formatIQD(_elSelectedPkgCost.round())}',
                     valueColor: AppColors.textMid,
                   ),
                 if (_fxMode && _elIsCurrentPkg && _isFixedPrice)
@@ -1256,13 +1256,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                 if (Sees.prices && _permDiscount > 0)
                   SheetRowData(
                     label: 'subscribers.label_discount'.tr(),
-                    value: '-${formatIQD(_permDiscount.round())} $cur',
+                    value: '$cur -${formatIQD(_permDiscount.round())}',
                     valueColor: AppColors.brandAccent,
                   ),
                 if (Sees.prices && _firstDiscount > 0)
                   SheetRowData(
                     label: 'خصم أوّل تفعيل',
-                    value: '-${formatIQD(_firstDiscount.round())} $cur',
+                    value: '$cur -${formatIQD(_firstDiscount.round())}',
                     valueColor: AppColors.brandAccent,
                   ),
                 // «ما يراه الموظّف»: الدين مخفيّ ⇒ «مخفي»؛ رصيد الصفحة ونقاطها مخفيّان ⇒ لا صفّ
@@ -1271,7 +1271,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                     label: _currentBalance < 0
                         ? 'sheets.current_debt'.tr()
                         : 'sheets.current_credit'.tr(),
-                    value: '${formatIQD(_currentBalance.abs().round())} $cur',
+                    value: '$cur ${formatIQD(_currentBalance.abs().round())}',
                     valueColor: _currentBalance < 0
                         ? AppColors.error
                         : AppColors.brandAccent,
@@ -1282,7 +1282,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                 if (Sees.balance)
                   SheetRowData(
                     label: _managerBalanceLabel,
-                    value: '${formatIQDSigned(_managerBalance.round())} $cur',
+                    value: '$cur ${formatIQDSigned(_managerBalance.round())}',
                     valueColor: _managerBalance < 0 ? AppColors.error : null,
                   ),
               ]
@@ -1292,7 +1292,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           if (Sees.prices && _managerCost > 0)
             SheetRowData(
               label: 'subscribers.purchase_price'.tr(),
-              value: '${formatIQD(_managerCost.round())} $cur',
+              value: '$cur ${formatIQD(_managerCost.round())}',
               valueColor: AppColors.textMid,
             ),
           if (_isFixedPrice)
@@ -1310,13 +1310,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           if (Sees.prices && _permDiscount > 0)
             SheetRowData(
               label: 'subscribers.label_discount'.tr(),
-              value: '-${formatIQD(_permDiscount.round())} $cur',
+              value: '$cur -${formatIQD(_permDiscount.round())}',
               valueColor: AppColors.brandAccent,
             ),
           if (Sees.prices && _firstDiscount > 0)
             SheetRowData(
               label: 'خصم أوّل تفعيل',
-              value: '-${formatIQD(_firstDiscount.round())} $cur',
+              value: '$cur -${formatIQD(_firstDiscount.round())}',
               valueColor: AppColors.brandAccent,
             ),
           // «ما يراه الموظّف»: الدين مخفيّ ⇒ «مخفي»؛ رصيد الصفحة ونقاطها مخفيّان ⇒ لا صفّ
@@ -1325,7 +1325,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               label: _currentBalance < 0
                   ? 'sheets.current_debt'.tr()
                   : 'sheets.current_credit'.tr(),
-              value: '${formatIQD(_currentBalance.abs().round())} $cur',
+              value: '$cur ${formatIQD(_currentBalance.abs().round())}',
               valueColor:
                   _currentBalance < 0 ? AppColors.error : AppColors.brandAccent,
               strong: true,
@@ -1336,7 +1336,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             SheetRowData(
               label: _managerBalanceLabel,
               // بإشارته (١٦ نوفمبر): رصيدٌ سالب في الساس كان يُعرض رصيداً موجوداً — [formatIQD] يُسقط الناقص
-              value: '${formatIQDSigned(_managerBalance.round())} $cur',
+              value: '$cur ${formatIQDSigned(_managerBalance.round())}',
               valueColor: _managerBalance < 0 ? AppColors.error : null,
             ),
           if (_rewardPoints > 0 && Sees.balance)
@@ -1455,7 +1455,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                       child: AmountTextField(
                         controller: _partialCtrl,
                         enabled: !_submitting,
-                        currency: 'common.currency'.tr(),
+                        currency: kCurrencyCode,
                         onValue: (v) => setState(() => _partialAmount = v),
                       ),
                     ),
@@ -1506,7 +1506,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           label: after < 0
               ? 'sheets.debt_after_activation'.tr()
               : 'sheets.credit_after_activation'.tr(),
-          value: '${formatIQD(after.abs().round())} $cur',
+          value: '$cur ${formatIQD(after.abs().round())}',
           tone: after < 0 ? AppTone.danger : AppTone.brand,
         ),
       ],
@@ -1812,12 +1812,12 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   /// «محفظة المشترك» إن صار يكفي.
   Future<void> _offerCustTopup(CustomerWalletInfo cw) async {
     final idx = widget.sub.idx;
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final short = cw.shortBy;
     if (!cw.topup || idx == null) {
       showSheetSnack(
         context,
-        'رصيد محفظة المشترك لا يكفي${short != null && Sees.prices ? ' (ينقصه ${formatIQD(short.round())} $cur)' : ''} — وشحن المحفظة غير متاحٍ لحسابك بعد',
+        'رصيد محفظة المشترك لا يكفي${short != null && Sees.prices ? ' (ينقصه $cur ${formatIQD(short.round())})' : ''} — وشحن المحفظة غير متاحٍ لحسابك بعد',
         isError: true,
       );
       return;
@@ -1826,8 +1826,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       context,
       title: 'رصيد محفظة المشترك لا يكفي',
       message: [
-        if (cw.balance != null) 'رصيده ${formatIQD(cw.balance!.round())} $cur',
-        if (cw.price != null && Sees.prices) 'يُخصم للتفعيل ${formatIQD(cw.price!.round())} $cur',
+        if (cw.balance != null) 'رصيده $cur ${formatIQD(cw.balance!.round())}',
+        if (cw.price != null && Sees.prices) 'يُخصم للتفعيل $cur ${formatIQD(cw.price!.round())}',
         'شحن المحفظة الآن؟',
       ].join('\n'),
       confirmLabel: 'شحن المحفظة',
@@ -1876,7 +1876,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             Text(
               [
                 cw.balance != null
-                    ? 'رصيد محفظة المشترك ${formatIQD(cw.balance!.round())} ${'common.currency'.tr()}'
+                    ? 'رصيد محفظة المشترك $kCurrencyCode ${formatIQD(cw.balance!.round())}'
                     : 'تعذّرت قراءة رصيد محفظة المشترك — يُتحقَّق منه عند التفعيل',
                 if (cw.enough == false) 'لا يكفي — اضغط «محفظة المشترك» لشحنها',
               ].join(' · '),
@@ -1900,7 +1900,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   Widget _monthsSection() {
     final q = _liveQuote;
     final m = _kitMonths;
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     Widget line(String text, {Color? color}) => Padding(
           padding: const EdgeInsets.only(top: Sp.xs),
           child: Text(text, style: AppType.muted(color: color ?? AppColors.textMid).copyWith(fontSize: 12.5, height: 1.4)),
@@ -1948,9 +1948,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             else ...[
               // «ما يراه الموظّف»: السعر مخفيّ ⇒ لا سعر ولا كلفة ولا عروض (أرقامها) — الانتهاء الجديد وحده
               if (Sees.prices) ...[
-                line('سعر المشترك لـ${_monthsLabel(m)}: ${formatIQD(((q['price'] as num?) ?? 0).round())} $cur'),
-                if (q['cost'] is num) line('الكلفة من رصيدك عند $_kitName: ${formatIQD((q['cost'] as num).round())} $cur'),
-                if (disc is num && disc > 0) line('خصم عروض الشركة: ${formatIQD(disc.round())} $cur', color: AppColors.success),
+                line('سعر المشترك لـ${_monthsLabel(m)}: $cur ${formatIQD(((q['price'] as num?) ?? 0).round())}'),
+                if (q['cost'] is num) line('الكلفة من رصيدك عند $_kitName: $cur ${formatIQD((q['cost'] as num).round())}'),
+                if (disc is num && disc > 0) line('خصم عروض الشركة: $cur ${formatIQD(disc.round())}', color: AppColors.success),
                 for (final o in offers.take(2))
                   if ((o['description']?.toString().trim().isNotEmpty ?? false)) line('• ${o['description']}', color: AppColors.success),
               ],
@@ -2123,7 +2123,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   /// جديدة» ألّا يدفع ثانيةً قبل أن يفحص. ورابطٌ سحبه الخادم بعد سؤاله (رُفضت البطاقة) «لم يكتمل» بـ«محاولة جديدة»، والمتابعة باقية:
   /// نجاحٌ لاحق من صفحة الدفع نفسها يُحيي الطلب.
   List<Widget> _cardPayBody(_CardOrder o) {
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final st = o.status;
     // رجع الدفع مرفوضاً (Status=1): الطلب `link` بلا رابطٍ بعد سؤال الخادم — لا «بانتظار الدفع» ولا «يُسجَّل تلقائيّاً»
     final declined = st == 'link' && o.polled && o.url == null;
@@ -2190,11 +2190,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         SheetRowData(
           label: 'يُدفع بالبطاقة لـ$_kitName',
           // «ما يراه الموظّف»: كلفة الباقة مخفيّة ⇒ «مخفي» (صفحة الدفع نفسها تعرض ما يُدفع)
-          value: o.cost != null ? Sees.price('${formatIQD(o.cost!.round())} $cur') : '—',
+          value: o.cost != null ? Sees.price('$cur ${formatIQD(o.cost!.round())}') : '—',
           strong: true,
         ),
         if (o.price != null && Sees.prices)
-          SheetRowData(label: 'سعر المشترك', value: '${formatIQD(o.price!.round())} $cur'),
+          SheetRowData(label: 'سعر المشترك', value: '$cur ${formatIQD(o.price!.round())}'),
         if (payType != null) SheetRowData(label: 'يُسجَّل عندنا', value: payType),
         if (st == 'applied' && (o.newExpiration ?? '').isNotEmpty)
           SheetRowData(label: 'ينتهي الاشتراك', value: iso(o.newExpiration!.length > 10 ? o.newExpiration!.substring(0, 10) : o.newExpiration!)),

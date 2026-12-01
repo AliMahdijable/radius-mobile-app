@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -71,7 +70,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
     Theme.of(context); // theme-dep (dark-mode)
     final d = widget.data;
     final pots = d.pots.where((p) => p.balance != 0 || p.received != 0 || p.withdrawn != 0).toList();
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final withdrawals = d.withdrawals.where((w) => !w.isVoidRow).length;
     return RpCard(
       key: const ValueKey('transfer-pots-card'),
@@ -112,7 +111,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
                   child: Text('المجموع خارج الصندوق',
                       maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid)),
                 ),
-                Text('${formatIQD(d.total.round())} $cur',
+                Text('$cur ${formatIQD(d.total.round())}',
                     key: const ValueKey('transfer-pots-total'), style: AppType.bodyBold(color: AppColors.textHi)),
               ]),
             ),
@@ -164,14 +163,14 @@ class _PotRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     return Row(key: ValueKey('transfer-pot-${pot.key}'), children: [
       Icon(transferViaIcon(pot.via), size: 20, color: AppColors.textMid),
       const SizedBox(width: Sp.sm),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(pot.label, style: AppType.bodyStrong(color: AppColors.textHi)),
-          Text('${formatIQD(pot.balance.round())} $cur',
+          Text('$cur ${formatIQD(pot.balance.round())}',
               style: AppType.bodyBold(color: pot.balance < 0 ? AppColors.error : AppColors.brand)),
           if (pot.withdrawn != 0)
             // «وصل» و«· سُحب» قطعتان لا تنكسران — النقطة تنزل مع ما بعدها على الشاشة الضيّقة
@@ -207,7 +206,7 @@ class _WithdrawalRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final at = w.createdAt?.toLocal();
     final when = at == null ? '' : '${at.year}/${at.month.toString().padLeft(2, '0')}/${at.day.toString().padLeft(2, '0')} · ${clock12Ar(at)}';
     final amountColor = w.isVoidRow ? AppColors.error : (w.voided ? AppColors.textLow : AppColors.success);
@@ -222,7 +221,7 @@ class _WithdrawalRow extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: Sp.sm),
-        Text('${formatIQD(w.amount.abs().round())} $cur',
+        Text('$cur ${formatIQD(w.amount.abs().round())}',
             style: AppType.bodyStrong(color: amountColor).copyWith(
               decoration: w.voided ? TextDecoration.lineThrough : null,
               decorationColor: AppColors.textLow,
@@ -298,10 +297,10 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
     final r = await TransferPayApi.withdraw(via: p.via, name: p.name, amount: _amount, note: _noteCtrl.text, clientRef: _clientRef);
     if (!mounted) return;
     setState(() => _busy = false);
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     if (r.ok) {
       // الإشعار قبل الإغلاق (على الطبقة العليا) فيبقى بعده
-      showSheetSnack(context, r.duplicate ? 'هذا السحب مسجَّلٌ من قبل — لم يُسحب مرّتين' : 'سُحب ${formatIQD(_amount.round())} $cur من ${p.label} إلى الصندوق');
+      showSheetSnack(context, r.duplicate ? 'هذا السحب مسجَّلٌ من قبل — لم يُسحب مرّتين' : 'سُحب $cur ${formatIQD(_amount.round())} من ${p.label} إلى الصندوق');
       Navigator.of(context).pop(true);
       return;
     }
@@ -317,7 +316,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final p = widget.pot;
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final over = _amount > p.balance;
     final left = p.balance - _amount;
     final full = p.balance.floor();
@@ -325,7 +324,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.arrowDownToLine,
         title: 'سحب للصندوق',
-        subtitle: 'من رصيد ${p.label} — ${formatIQD(p.balance.round())} $cur',
+        subtitle: 'من رصيد ${p.label} — $cur ${formatIQD(p.balance.round())}',
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
@@ -384,18 +383,18 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             SheetResultBanner(
               icon: over ? LucideIcons.triangleAlert : LucideIcons.arrowLeft,
               label: over ? 'أكثر من رصيد ${p.label}' : 'يبقى برصيد ${p.label}',
-              value: over ? '${formatIQD(p.balance.round())} $cur فقط' : '${formatIQD(left.round())} $cur',
+              value: over ? '$cur ${formatIQD(p.balance.round())} فقط' : '$cur ${formatIQD(left.round())}',
               tone: over ? AppTone.danger : AppTone.brand,
             ),
             const SizedBox(height: Sp.sm),
-            Text('يدخل الصندوق ${formatIQD(_amount.round())} $cur — ويظهر بـ«تسوية الحساب» سطر «سحب من ${p.label}».',
+            Text('يدخل الصندوق $cur ${formatIQD(_amount.round())} — ويظهر بـ«تسوية الحساب» سطر «سحب من ${p.label}».',
                 style: AppType.muted(color: AppColors.textMid)),
           ],
         ],
       ),
       footer: SheetFooterBar(
         key: const ValueKey('transfer-withdraw-confirm'),
-        label: _amount > 0 && !over ? 'سحب ${formatIQD(_amount.round())} $cur للصندوق' : 'سحب للصندوق',
+        label: _amount > 0 && !over ? 'سحب $cur ${formatIQD(_amount.round())} للصندوق' : 'سحب للصندوق',
         icon: LucideIcons.check,
         busy: _busy,
         enabled: _amount > 0 && !over && !_busy,
@@ -407,11 +406,11 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
 
 /// إلغاء سحب (مرّةً واحدة): يرجع المبلغ لرصيد طريقته ويخرج من الصندوق. true = أُلغي.
 Future<bool?> showTransferVoidSheet(BuildContext context, TransferWithdrawalData w) async {
-  final cur = 'common.currency'.tr();
+  const cur = kCurrencyCode;
   final ok = await showConfirmSheet(
     context,
     title: 'إلغاء السحب',
-    message: 'يرجع ${formatIQD(w.amount.abs().round())} $cur لرصيد «${w.label}» ويخرج من الصندوق. لا يُلغى السحب إلّا مرّةً واحدة.',
+    message: 'يرجع $cur ${formatIQD(w.amount.abs().round())} لرصيد «${w.label}» ويخرج من الصندوق. لا يُلغى السحب إلّا مرّةً واحدة.',
     confirmLabel: 'تأكيد الإلغاء',
     icon: LucideIcons.undo2,
     tone: AppTone.danger,
@@ -420,7 +419,7 @@ Future<bool?> showTransferVoidSheet(BuildContext context, TransferWithdrawalData
   final r = await TransferPayApi.voidWithdrawal(w.id);
   if (!context.mounted) return r.ok;
   if (r.ok) {
-    showSheetSnack(context, r.duplicate ? 'هذا السحب ملغى من قبل' : 'أُلغي السحب — رجع ${formatIQD(w.amount.abs().round())} $cur لرصيد ${w.label}');
+    showSheetSnack(context, r.duplicate ? 'هذا السحب ملغى من قبل' : 'أُلغي السحب — رجع $cur ${formatIQD(w.amount.abs().round())} لرصيد ${w.label}');
   } else if (r.unknown) {
     showSheetSnack(context, 'لم نتأكّد من الإلغاء — حدّث رصيد الحوالات وتأكّد قبل أن تعيده', isError: true);
   } else {

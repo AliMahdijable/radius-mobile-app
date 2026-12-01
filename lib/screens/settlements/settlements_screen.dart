@@ -846,7 +846,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
                   const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 12),
               child: AmountTextField(
                 controller: _openingCtrl,
-                currency: 'common.currency'.tr(),
+                currency: kCurrencyCode,
                 onValue: (v) => setState(() => _opening = v),
               ),
             ),

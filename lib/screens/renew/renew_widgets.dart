@@ -59,7 +59,7 @@ const debtRejectReasons = <String>[
 /// «Fiber 50 · ٣ أشهر · 105,000 د.ع» — كلّ مقطعٍ معزول (اسم باقةٍ لاتينيّ بجوار رقمٍ لا يلتصقان فينقلب الترتيب).
 String renewSummary(RenewRequest r) => isoJoin([
       if (r.isDebt) 'تسديد دين' else ...[r.packageName ?? '', renewMonthsLabel(r.months)],
-      if (r.amount != null) '${formatIQD(r.amount!)} د.ع',
+      if (r.amount != null) '$kCurrencyCode ${formatIQD(r.amount!)}',
     ], ' · ');
 
 /// سطر الذكاء بلا رمز الخادم في أوّله (⚠️ ✅ ℹ️) — الأيقونة تقوم مقامه.
@@ -476,7 +476,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         else
           _chip(LucideIcons.package, isoJoin([r.packageName ?? 'باقته', renewMonthsLabel(r.months)], ' · '),
               fg: AppColors.brand, bg: AppColors.brandSoftBg),
-        _chip(LucideIcons.banknote, r.amount != null ? '${formatIQD(r.amount!)} د.ع' : 'المبلغ غير معروف',
+        _chip(LucideIcons.banknote, r.amount != null ? '$kCurrencyCode ${formatIQD(r.amount!)}' : 'المبلغ غير معروف',
             fg: r.amount != null ? AppColors.success : null, bg: r.amount != null ? AppColors.successSoftBg : null),
         if (renewPayLabel(r.payMethod).isNotEmpty)
           _chip(LucideIcons.smartphone, renewPayLabel(r.payMethod), fg: AppColors.info, bg: AppColors.infoSoftBg),
@@ -484,7 +484,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       if (r.isDebt && r.debtBefore != null) ...[
         const SizedBox(height: Sp.xs),
         Text(
-          'دينه وقت الطلب ${iso('${formatIQD(r.debtBefore!)} د.ع')} — ${r.amount != null && r.amount! < r.debtBefore! ? 'يسدّد جزءاً منه' : 'كامل دينه'}',
+          'دينه وقت الطلب ${iso('$kCurrencyCode ${formatIQD(r.debtBefore!)}')} — ${r.amount != null && r.amount! < r.debtBefore! ? 'يسدّد جزءاً منه' : 'كامل دينه'}',
           style: AppType.muted(color: AppColors.textMid),
         ),
       ],
@@ -567,7 +567,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         _note(AppColors.successSoftBg, AppColors.success,
             r.isDebt
                 ? (r.doneSource == 'detected'
-                    ? 'سُجّل تسديد${r.paidAmount != null ? ' ${iso('${formatIQD(r.paidAmount!)} د.ع')}' : 'ه'} وأُبلغ تلقائيّاً'
+                    ? 'سُجّل تسديد${r.paidAmount != null ? ' ${iso('$kCurrencyCode ${formatIQD(r.paidAmount!)}')}' : 'ه'} وأُبلغ تلقائيّاً'
                     : 'أُبلغ بالتسديد${r.decidedBy != null ? ' (${r.decidedBy})' : ''}')
                 : r.doneSource == 'detected'
                     ? 'فُعّل اشتراكه وأُبلغ تلقائيّاً'

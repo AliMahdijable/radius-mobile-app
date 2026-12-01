@@ -261,7 +261,7 @@ void main() {
         expect(_planRow(t).debugSplit, isTrue, reason: 'عرض ${w.round()}');
         final name = _para(t, (s) => s == 'Economy--2')!;
         expect(_cut(name), isFalse, reason: 'اسم الباقة كامل (${w.round()})');
-        for (final text in ['-71 dBm', 'CCQ 88%', 'الكيبل مفصول', 'VPN', '35,000 د.ع']) {
+        for (final text in ['-71 dBm', 'CCQ 88%', 'الكيبل مفصول', 'VPN', 'IQD 35,000']) {
           final p = _para(t, (s) => s == text);
           expect(p, isNotNull, reason: '«$text» ظاهر (${w.round()})');
           expect(_cut(p!), isFalse, reason: '«$text» كامل (${w.round()})');
@@ -351,7 +351,7 @@ void main() {
     testWidgets('المبلغ أوّلاً: مبلغٌ كبير بخطٍّ كبير ⇒ يسقط نصّ الزرّين ولا يُقصّ المبلغ', (t) async {
       await _pump(t, _card(_case('11')), width: 412, scale: 1.2);
       expect(t.takeException(), isNull);
-      final amount = _para(t, (s) => s == '1,250,000 د.ع')!;
+      final amount = _para(t, (s) => s == 'IQD 1,250,000')!;
       expect(_cut(amount), isFalse);
       expect(find.text('تسديد'), findsNothing, reason: 'الزرّان بأيقونتيهما');
       expect(find.byIcon(Icons.notifications_active_rounded), findsOneWidget);
@@ -362,7 +362,7 @@ void main() {
       await _pump(t, _card(c), width: 480);
       expect(find.text('تسديد'), findsOneWidget);
       expect(find.text('تذكير دين'), findsOneWidget);
-      expect(_cut(_para(t, (s) => s == '35,000 د.ع')!), isFalse);
+      expect(_cut(_para(t, (s) => s == 'IQD 35,000')!), isFalse);
     });
   });
 

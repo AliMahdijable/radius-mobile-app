@@ -114,7 +114,7 @@ class BalanceCard extends StatelessWidget {
             : 'subscribers.label_balance_credit'.tr());
     final amount = hidden
         ? kHiddenWord
-        : (isZero ? 'لا دين ولا رصيد' : '${formatIQD(sub.debtAbs.round())} د.ع');
+        : (isZero ? 'لا دين ولا رصيد' : '$kCurrencyCode ${formatIQD(sub.debtAbs.round())}');
 
     final buttons = <_DebtButton>[
       if (onAddDebt != null || addDebtLocked)

@@ -99,7 +99,7 @@ void main() {
 
   testWidgets('الفئات والرصيد، ولا شراء بلا تأكيدٍ بالمجموع، والحمولة بأرقامٍ عربيّة، ثمّ «وصلت»', (t) async {
     final bought = await openSheet(t);
-    expect(find.text('رصيدك: 177,000 د.ع'), findsOneWidget);
+    expect(find.text('رصيدك: IQD 177,000'), findsOneWidget);
     expect(find.textContaining('Economy +'), findsOneWidget);
     expect(find.textContaining('VPN'), findsOneWidget);
     // بلا فئة: الزرّ معطَّل.
@@ -111,12 +111,12 @@ void main() {
     await t.pump();
     await t.enterText(find.byKey(const ValueKey('purchase-qty')), '٣');
     await t.pump();
-    expect(find.text('المجموع 60,000 د.ع'), findsOneWidget);
-    expect(find.text('رصيدك بعد الشراء: 117,000 د.ع'), findsOneWidget);
+    expect(find.text('المجموع IQD 60,000'), findsOneWidget);
+    expect(find.text('رصيدك بعد الشراء: IQD 117,000'), findsOneWidget);
 
     await tapFooter(t, 'شراء');
     expect(server.purchases, isEmpty, reason: 'الضغطة الأولى تأكيدٌ لا شراء');
-    await tapFooter(t, 'تأكيد الشراء — 60,000 د.ع');
+    await tapFooter(t, 'تأكيد الشراء — IQD 60,000');
     await settle(t);
     expect(server.purchases, hasLength(1));
     final body = server.purchases.single;
@@ -142,7 +142,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('purchase-value-1000')));
     await t.pump();
     await tapFooter(t, 'شراء');
-    await tapFooter(t, 'تأكيد الشراء — 1,000 د.ع');
+    await tapFooter(t, 'تأكيد الشراء — IQD 1,000');
     await settle(t);
     expect(server.purchases, hasLength(1));
     await tapFooter(t, 'نعم، اشترِ مرّةً ثانية');
@@ -164,7 +164,7 @@ void main() {
     await t.pump();
     Future<void> buy() async {
       await tapFooter(t, 'شراء');
-      await tapFooter(t, 'تأكيد الشراء — 17,000 د.ع');
+      await tapFooter(t, 'تأكيد الشراء — IQD 17,000');
       await settle(t);
     }
 
@@ -190,7 +190,7 @@ void main() {
       {'value': 30000, 'qty': 2, 'total': 60000, 'at': '2026-10-29T18:00:00.000Z'},
     ];
     await openSheet(t);
-    expect(find.text('طلبٌ لم يتأكّد: كارتان بـ30,000 د.ع — راجع السجلّ قبل أن تعيد'), findsOneWidget);
+    expect(find.text('طلبٌ لم يتأكّد: كارتان بـIQD 30,000 — راجع السجلّ قبل أن تعيد'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('purchase-value-1000')));
     await t.pump();
     await t.enterText(find.byKey(const ValueKey('purchase-qty')), '21');
@@ -216,7 +216,7 @@ void main() {
     expect(find.text('شراء كارتات'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('cards-purchase-open')));
     await t.pumpAndSettle();
-    expect(find.text('رصيدك: 177,000 د.ع'), findsOneWidget);
+    expect(find.text('رصيدك: IQD 177,000'), findsOneWidget);
     await t.pump(const Duration(seconds: 40));
   });
 

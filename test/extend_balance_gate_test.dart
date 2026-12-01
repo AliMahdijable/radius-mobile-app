@@ -77,7 +77,7 @@ void main() {
 
       // كان «110,378,803 د.ع» كأنّه رصيدٌ موجود
       final shown = balanceValue(t);
-      expect(shown.data, startsWith('−110,378,803'), reason: 'الناقص قبل الرقم (النصّ اتّجاهه LTR)');
+      expect(shown.data, startsWith('IQD −110,378,803'), reason: 'الناقص قبل الرقم (النصّ اتّجاهه LTR)');
       expect(shown.textDirection, TextDirection.ltr);
       expect(shown.style?.color, AppColors.error);
 
@@ -116,7 +116,7 @@ void main() {
     final w = t.widget<Text>(find.byKey(_warn)).data!;
     expect(w, contains('أقلّ من المبلغ'));
     expect(w, isNot(contains('بالسالب')));
-    final shown = t.widget<Text>(find.textContaining('500 '));
+    final shown = t.widget<Text>(find.textContaining('IQD 500')); // «عممها» (١ ديسمبر): الرمز قبل الرقم
     expect(shown.data, isNot(contains('−')));
     await t.ensureVisible(find.text('تمديد الآن'));
     await t.tap(find.text('تمديد الآن'));
@@ -130,7 +130,7 @@ void main() {
     await open(t);
     expect(find.byKey(_warn), findsNothing);
     final shown = balanceValue(t);
-    expect(shown.data, startsWith('110,378,803'));
+    expect(shown.data, startsWith('IQD 110,378,803'));
     expect(shown.style?.color, isNot(AppColors.error));
     expect(find.text('تمديد الآن'), findsOneWidget);
     await simDrain(t);
@@ -171,7 +171,7 @@ void main() {
     testWidgets('رصيدٌ سالب ⇒ «−110,378,803» بلون الخطأ (كان «110,378,803» كأنّه موجود)', (t) async {
       await openActivate(t, -110378803);
       final shown = balanceValue(t);
-      expect(shown.data, startsWith('−110,378,803'));
+      expect(shown.data, startsWith('IQD −110,378,803'));
       expect(shown.style?.color, AppColors.error);
       await simDrain(t);
     });
@@ -179,7 +179,7 @@ void main() {
     testWidgets('رصيدٌ موجب ⇒ كما كان', (t) async {
       await openActivate(t, 110378803);
       final shown = balanceValue(t);
-      expect(shown.data, startsWith('110,378,803'));
+      expect(shown.data, startsWith('IQD 110,378,803'));
       expect(shown.style?.color, isNot(AppColors.error));
       await simDrain(t);
     });

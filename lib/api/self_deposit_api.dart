@@ -10,6 +10,7 @@ import '../services/auth_storage.dart';
 import '../services/permissions_service.dart';
 import '../services/provider_service.dart';
 import 'api_client.dart';
+import '../core/util/format.dart';
 
 /// «شحن رصيد الصفحة» — الإيداع الذاتيّ في الساس (Self Deposit).
 ///
@@ -329,7 +330,7 @@ class SelfDepositOptions {
   String get currencyLabel {
     final c = currency?.trim() ?? '';
     if (c.isEmpty || c.toUpperCase() == 'IQD' || c.contains('دينار')) {
-      return 'د.ع';
+      return kCurrencyCode;
     }
     if (c.toUpperCase() == 'USD') return r'$';
     return c;

@@ -187,12 +187,12 @@ void main() {
       try {
         await pumpVisual(t, phone, home: (_) => SubscriberDetailScreen(sub: row(key: key)));
         await settle(t, seconds: 2);
-        expect(find.text('30,000 د.ع'), findsWidgets);
+        expect(find.text('IQD 30,000'), findsWidgets);
         srv.asked.clear();
         await pay(t);
         expect(srv.asked, contains('POST /api/v2/subscribers/9/pay-debt $k'));
-        expect(find.text('30,000 د.ع'), findsNothing, reason: 'الدين القديم باقٍ بعد التسديد — يدعو لدفعةٍ ثانية: ${searches()}');
-        expect(find.text('5,000 د.ع'), findsWidgets, reason: 'الدين الحيّ بعد التسديد');
+        expect(find.text('IQD 30,000'), findsNothing, reason: 'الدين القديم باقٍ بعد التسديد — يدعو لدفعةٍ ثانية: ${searches()}');
+        expect(find.text('IQD 5,000'), findsWidgets, reason: 'الدين الحيّ بعد التسديد');
         expect(searches(), ['GET /api/v2/subscribers $k q=ali size=20 page=1', 'GET /api/v2/subscribers $k q=ali size=100 page=1'],
             reason: 'الأولى (٢٠) أخطأته ⇒ صفحةٌ من ١٠٠ — موجَّهةً لشركته');
         expect(find.textContaining('تعذّر تحديث بيانات المشترك'), findsNothing);
@@ -248,7 +248,7 @@ void main() {
       final refresh = t.widget<RefreshIndicator>(find.byType(RefreshIndicator).first);
       unawaited(refresh.onRefresh());
       await settleReal(t, rounds: 10);
-      expect(find.text('5,000 د.ع'), findsWidgets, reason: 'الدين الحيّ بعد تحديثٍ ناجح');
+      expect(find.text('IQD 5,000'), findsWidgets, reason: 'الدين الحيّ بعد تحديثٍ ناجح');
       await t.pump(const Duration(seconds: 4));
       await t.tap(find.text('تسديد').first);
       await settleReal(t);

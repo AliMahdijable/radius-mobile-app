@@ -105,14 +105,14 @@ void main() {
     testWidgets('الشاشة: رصيده ومديره وطرق الدفع وطلباته — المرفوض بسببه والمشحون برصيده قبل/بعد', (t) async {
       await server();
       await open(t);
-      expect(find.text('85,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 85,000'), findsOneWidget);
       expect(find.text('شبكة النور'), findsWidgets);
       expect(find.byKey(const ValueKey('balreq-pay-zaincash')), findsOneWidget);
       expect(find.byKey(const ValueKey('balreq-pay-master')), findsOneWidget);
       await t.scrollUntilVisible(find.byKey(const ValueKey('balreq-mine-6')), 200);
       expect(find.text('السبب: المبلغ بالصورة 200,000 لا 250,000'), findsOneWidget, reason: 'السبب سطرٌ هادئ');
       expect(find.text('رفضه مديرك'), findsNothing, reason: 'لا صندوق يكرّر «مرفوض»');
-      expect(find.textContaining('رصيدك 85,000 د.ع ← 385,000 د.ع'), findsOneWidget);
+      expect(find.textContaining('رصيدك IQD 85,000 ← IQD 385,000'), findsOneWidget);
       await simDrain(t);
     });
 
@@ -128,14 +128,14 @@ void main() {
       });
       s.reply('GET', '/api/v2/admin-widgets', 200, {'success': true, 'balance': -110378803, 'points': 0});
       await open(t);
-      const neg = '\u2066−110,378,803\u2069 د.ع';
-      expect(find.text(neg), findsOneWidget, reason: 'كان «110,378,803 د.ع» بلا ناقص كأنّه رصيدٌ موجود');
+      const neg = 'IQD \u2066−110,378,803\u2069'; // «عممها» (١ ديسمبر): الرمز قبل الرقم المعزول
+      expect(find.text(neg), findsOneWidget, reason: 'كان «110,378,803» بلا ناقص كأنّه رصيدٌ موجود');
       final p = t.renderObject<RenderParagraph>(find.text(neg));
       final plain = p.text.toPlainText();
       Rect box(int i) => p.getBoxesForSelection(TextSelection(baseOffset: i, extentOffset: i + 1)).first.toRect();
       expect(box(plain.indexOf('−')).left, lessThan(box(plain.indexOf('1')).left), reason: 'الناقص يسار أوّل رقم كما يُرسم');
       await t.scrollUntilVisible(find.byKey(const ValueKey('balreq-mine-6')), 200);
-      expect(find.textContaining('رصيدك \u2066−110,378,803\u2069 د.ع ← \u2066−110,128,803\u2069 د.ع'), findsOneWidget);
+      expect(find.textContaining('رصيدك IQD \u2066−110,378,803\u2069 ← IQD \u2066−110,128,803\u2069'), findsOneWidget);
       await simDrain(t);
     });
 
@@ -228,8 +228,8 @@ void main() {
       expect(find.text('تاريخ الحركة'), findsOneWidget);
       expect(find.text(balanceReqWhen(BalanceRequest.fromJson(reqs[0])!.decidedAt)), findsOneWidget);
       expect(find.text('استلمه كاش'), findsOneWidget);
-      expect(find.text('85,000 د.ع'), findsWidgets);
-      expect(find.text('335,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 85,000'), findsWidgets);
+      expect(find.text('IQD 335,000'), findsOneWidget);
       expect(find.text('#60'), findsOneWidget);
       expect(
         find.descendant(of: find.byKey(const ValueKey('balreq-details-request')), matching: find.text(balanceReqWhen(BalanceRequest.fromJson(reqs[0])!.createdAt))),

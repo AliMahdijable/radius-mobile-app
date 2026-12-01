@@ -26,6 +26,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../widgets/merged_write_lock.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../core/util/format.dart';
 
 /// متى تتغيّر باقة مشتركٍ **فعّال** في SAS4 — خيار الساس نفسه (`user/changeProfile`
 /// بـ`change_type`)، بقرار المالك ١٨ أكتوبر. غير الفعّال «حالاً» وحدها كالساس.
@@ -1549,7 +1550,7 @@ class _PackagePicker extends StatelessWidget {
                     if (e.value.price != null && Sees.prices) ...[
                       const SizedBox(width: 6),
                       Text(
-                        '${e.value.price!.round()} د.ع',
+                        '$kCurrencyCode ${e.value.price!.round()}',
                         style: AppType.muted(color: AppColors.warning).copyWith(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,

@@ -438,11 +438,11 @@ void main() {
       await settle(t, seconds: 2);
       expect(find.text('sales.sell_title'.tr()), findsWidgets);
       expect(find.textContaining('ali.k@sn'), findsWidgets, reason: 'المشترك مختار');
-      final sell = 'sales.sell_debt_n'.tr(namedArgs: {'amount': '90,000 د.ع'});
+      final sell = 'sales.sell_debt_n'.tr(namedArgs: {'amount': 'IQD 90,000'});
       expect(find.text(sell), findsOneWidget, reason: '٢ × ٤٥٬٠٠٠ على دين المشترك افتراضاً');
       await t.tap(find.text(sell));
       await settle(t, seconds: 1);
-      await t.tap(find.text('sales.confirm_n'.tr(namedArgs: {'amount': '90,000 د.ع'})));
+      await t.tap(find.text('sales.confirm_n'.tr(namedArgs: {'amount': 'IQD 90,000'})));
       await settle(t, seconds: 3);
       final sale = server.writes('/api/v2/sales').single;
       final body = sale[1]! as Map<String, dynamic>;
@@ -467,9 +467,9 @@ void main() {
       await _toStore(t);
       await t.tap(find.byKey(const ValueKey('store-sell-7')));
       await settle(t, seconds: 2);
-      await t.tap(find.text('sales.sell_debt_n'.tr(namedArgs: {'amount': '90,000 د.ع'})));
+      await t.tap(find.text('sales.sell_debt_n'.tr(namedArgs: {'amount': 'IQD 90,000'})));
       await settle(t, seconds: 1);
-      await t.tap(find.text('sales.confirm_n'.tr(namedArgs: {'amount': '90,000 د.ع'})));
+      await t.tap(find.text('sales.confirm_n'.tr(namedArgs: {'amount': 'IQD 90,000'})));
       await settle(t, seconds: 2);
       expect(find.textContaining('سُجّل البيع، وتعذّر إغلاق طلب المتجر'), findsOneWidget);
       expect(find.textContaining('البيع لم يُحسم بعد'), findsOneWidget);
@@ -621,8 +621,8 @@ void main() {
 
     group('«بيعٌ بحوالة» (٢٧ نوفمبر — الخادم ceb899a)', () {
       // نصوصٌ تُحسب داخل كلّ فحص (الترجمة تُحمَّل في setUpAll بعد تسجيل المجموعة)
-      String sellTwText() => 'sales.sell_tw_n'.tr(namedArgs: {'via': 'حوالة زين كاش', 'amount': '15,000 د.ع'});
-      String sellCashText() => 'sales.sell_cash_n'.tr(namedArgs: {'amount': '15,000 د.ع'});
+      String sellTwText() => 'sales.sell_tw_n'.tr(namedArgs: {'via': 'حوالة زين كاش', 'amount': 'IQD 15,000'});
+      String sellCashText() => 'sales.sell_cash_n'.tr(namedArgs: {'amount': 'IQD 15,000'});
       Map<String, dynamic> body(_StoreServer s, [int i = 0]) => s.writes('/api/v2/sales')[i][1]! as Map<String, dynamic>;
 
       testWidgets('طلبٌ بزين كاش والخادم يقبل ⇒ «نقداً» و«استلمته» زين كاش ⇒ paid_via ⇒ الإشعار بالطريقة ⇒ «تمّ»', (t) async {
@@ -636,7 +636,7 @@ void main() {
         expect(find.text(sellTwText()), findsOneWidget, reason: 'الدفع «نقداً» والزرّ بالطريقة');
         await t.tap(find.text(sellTwText()));
         await settle(t, seconds: 1);
-        expect(find.textContaining('بيع #14 — 15,000 د.ع حوالة زين كاش'), findsWidgets, reason: 'الإشعار بالطريقة');
+        expect(find.textContaining('بيع #14 — IQD 15,000 حوالة زين كاش'), findsWidgets, reason: 'الإشعار بالطريقة');
         await settle(t, seconds: 2);
         final b = body(server);
         expect((b['payment'], b['paid_via'], b.containsKey('paid_via_name')), ('cash', 'zaincash', false));
@@ -675,13 +675,13 @@ void main() {
         await t.ensureVisible(find.byKey(const ValueKey('paid-via-other')));
         await t.tap(find.byKey(const ValueKey('paid-via-other')));
         await settle(t, seconds: 1);
-        final sellOther = 'sales.sell_tw_n'.tr(namedArgs: {'via': 'حوالة أخرى', 'amount': '15,000 د.ع'});
+        final sellOther = 'sales.sell_tw_n'.tr(namedArgs: {'via': 'حوالة أخرى', 'amount': 'IQD 15,000'});
         await t.tap(find.text(sellOther));
         await settle(t, seconds: 1);
         expect(server.writes('/api/v2/sales'), isEmpty, reason: 'بلا اسم لا يُرسل');
         await t.enterText(find.byKey(const ValueKey('paid-via-other-name')), 'آسيا حوالة');
         await settle(t, seconds: 1);
-        await t.tap(find.text('sales.sell_tw_n'.tr(namedArgs: {'via': 'حوالة آسيا حوالة', 'amount': '15,000 د.ع'})));
+        await t.tap(find.text('sales.sell_tw_n'.tr(namedArgs: {'via': 'حوالة آسيا حوالة', 'amount': 'IQD 15,000'})));
         await settle(t, seconds: 3);
         final b = body(server);
         expect((b['paid_via'], b['paid_via_name']), ('other', 'آسيا حوالة'));
@@ -750,7 +750,7 @@ void main() {
         await t.tap(find.byKey(const ValueKey('store-sell-7')));
         await settle(t, seconds: 2);
         expect(find.byKey(const ValueKey('sale-paid-via')), findsNothing);
-        expect(find.text('sales.sell_debt_n'.tr(namedArgs: {'amount': '90,000 د.ع'})), findsOneWidget);
+        expect(find.text('sales.sell_debt_n'.tr(namedArgs: {'amount': 'IQD 90,000'})), findsOneWidget);
         expect(server.calls.where((c) => c.$2 == '/api/v2/sales/probe'), isEmpty);
         expect(t.takeException(), isNull);
       });

@@ -151,8 +151,8 @@ void main() {
       final line = find.byKey(const ValueKey('first-discount-line'));
       expect(line, findsOneWidget);
       final text = t.widgetList<Text>(find.descendant(of: line, matching: find.byType(Text))).map((w) => w.textSpan?.toPlainText() ?? w.data ?? '').join(' | ');
-      expect(text, contains('الخصم 5,000'));
-      expect(text, contains('السعر بعده 40,000 35,000'));
+      expect(text, contains('الخصم IQD 5,000')); // «عممها» (١ ديسمبر)
+      expect(text, contains('السعر بعده \u206840,000\u2069 \u2068IQD 35,000\u2069')); // كلٌّ معزول
       await t.enterText(find.byKey(const ValueKey('first-discount-amount')), '50');
       await t.pump();
       expect(find.byKey(const ValueKey('first-discount-error')), findsOneWidget);
@@ -195,7 +195,7 @@ void main() {
       );
       final line = find.byKey(const ValueKey('first-discount-line'));
       final text = t.widgetList<Text>(find.descendant(of: line, matching: find.byType(Text))).map((w) => w.textSpan?.toPlainText() ?? w.data ?? '').join(' | ');
-      expect(text, contains('السعر بأوّل تفعيل 40,000 35,000'));
+      expect(text, contains('السعر بأوّل تفعيل \u206840,000\u2069 \u2068IQD 35,000\u2069'));
     });
 
     for (final w in [320.0, 390.0]) {

@@ -726,7 +726,7 @@ class _ProfitLine extends StatelessWidget {
             child: Text(
               v == null
                   ? '—'
-                  : '${v < 0 ? '-' : ''}${formatIQD(v)} ${'common.currency'.tr()}',
+                  : '$kCurrencyCode ${v < 0 ? '-' : ''}${formatIQD(v)}',
               maxLines: 1,
               style: AppType.title(color: color)
                   .copyWith(fontSize: 17, fontWeight: FontWeight.w700),

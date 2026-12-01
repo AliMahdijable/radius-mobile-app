@@ -383,7 +383,7 @@ class SubscriberCardV3 extends StatelessWidget {
               // مرنٌ صمّامَ أمانٍ فقط (سعرٌ أعرض من الكرت كلّه) — في كلّ عرضٍ واقعيّ يأخذ مقاسه كاملاً.
               Flexible(
                 child: Text(
-                  '${formatIQD(price)} د.ع',
+                  '$kCurrencyCode ${formatIQD(price)}',
                   style: AppType.body(
                           color: sub.isFixedPrice
                               ? AppColors.brandAccent
@@ -623,7 +623,7 @@ class SubscriberCardV3 extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, c) {
         final labelStyle = AppType.body(color: AppColors.dangerOnSoft);
-        final amountText = '${formatIQD(debt)} د.ع';
+        final amountText = '$kCurrencyCode ${formatIQD(debt)}';
         final amountStyle = AppType.bodyStrong(color: AppColors.error).copyWith(fontWeight: FontWeight.w700);
         final amountNeed = _textWidth(context, 'دين', labelStyle) + 7 + _textWidth(context, amountText, amountStyle);
         // ما يبقى للمبلغ (وشارة عمره) بعد الأيقونة والزرّين — بنصّيهما أو بأيقونتيهما وحدهما.
@@ -761,7 +761,7 @@ class SubscriberCardV3 extends StatelessWidget {
           if (amount != null) ...[
             const SizedBox(width: 8),
             Text(
-              '${formatIQD(amount)} د.ع',
+              '$kCurrencyCode ${formatIQD(amount)}',
               style: AppType.bodyStrong(color: AppColors.success)
                   .copyWith(fontWeight: FontWeight.w700),
             ),

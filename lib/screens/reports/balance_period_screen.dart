@@ -23,7 +23,7 @@ import '../../services/employee_visibility.dart';
 /// رقمٌ بإشارته معزولاً (LTR) فلا تقفز «+» أو «−» بعد الرقم في سطرٍ عربيّ، و«د.ع» بعده.
 final String _lri = String.fromCharCode(0x2066);
 final String _pdi = String.fromCharCode(0x2069);
-String balanceSigned(num v, {String sign = ''}) => '$_lri$sign${formatIQD(v.abs())}$_pdi د.ع';
+String balanceSigned(num v, {String sign = ''}) => '$kCurrencyCode $_lri$sign${formatIQD(v.abs())}$_pdi';
 
 class BalancePeriodScreen extends StatefulWidget {
   const BalancePeriodScreen({super.key, required this.controller, required this.periodId, this.initialFilter = BalanceFilter.all});

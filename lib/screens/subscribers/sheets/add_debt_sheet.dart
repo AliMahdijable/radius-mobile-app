@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -139,9 +138,9 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
               .copyWith(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         content: Text(
-          'سيتم إضافة ${formatIQD(amount.round())} د.ع كدين على '
+          'سيتم إضافة $kCurrencyCode ${formatIQD(amount.round())} كدين على '
           '"${widget.sub.fullName}".\n'
-          'الدين الجديد: ${formatIQD(newDebt.round())} د.ع',
+          'الدين الجديد: $kCurrencyCode ${formatIQD(newDebt.round())}',
           style: AppType.subtitle(color: AppColors.textMid),
         ),
         actions: [
@@ -228,7 +227,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                       horizontal: Sp.lg, vertical: 14),
                   child: AmountTextField(
                     controller: _amountCtrl,
-                    currency: 'common.currency'.tr(),
+                    currency: kCurrencyCode,
                     onValue: (v) => setState(() => _amount = v),
                   ),
                 ),
@@ -272,7 +271,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
             SheetResultBanner(
               icon: LucideIcons.arrowLeft,
               label: 'الدين بعد الإضافة',
-              value: '${formatIQD(newBalance.abs().round())} د.ع',
+              value: '$kCurrencyCode ${formatIQD(newBalance.abs().round())}',
               tone: AppTone.warning,
             ),
           ],
@@ -300,14 +299,14 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     if (_currentDebt > 0) {
       return SheetSummaryBox(
         label: 'الدين الحالي',
-        value: '${formatIQD(_currentDebt.round())} د.ع',
+        value: '$kCurrencyCode ${formatIQD(_currentDebt.round())}',
         valueColor: AppColors.error,
       );
     }
     if (_currentCredit > 0) {
       return SheetSummaryBox(
         label: 'الرصيد الحالي (له)',
-        value: '${formatIQD(_currentCredit.round())} د.ع',
+        value: '$kCurrencyCode ${formatIQD(_currentCredit.round())}',
         valueColor: AppColors.brandAccent,
       );
     }

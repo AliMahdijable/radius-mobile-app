@@ -74,12 +74,12 @@ void main() {
       expect(balanceTwPendingLine(p2), 'بالحوالات — لم تُسحب 45,000');
       expect(balanceTwPendingLine(p1), 'بالحوالات — لم تُسحب 100,000');
       expect(balanceTwPendingParts(p1.transfersPending!), 'زين كاش 40,000 · آسيا حوالة 20,000 · ماستر 40,000');
-      expect(balanceBanner(p1, null)!.text, 'انتهت هذه الفترة ولم يكتمل المبلغ — المتبقّي 100,000 د.ع — منه 100,000 د.ع بالحوالات لم تُسحب');
-      expect(balanceBanner(p2, 5000)!.text, 'نفد رصيدك ولم يكتمل المبلغ — المتبقّي 70,000 د.ع — منه 45,000 د.ع بالحوالات لم تُسحب');
+      expect(balanceBanner(p1, null)!.text, 'انتهت هذه الفترة ولم يكتمل المبلغ — المتبقّي IQD 100,000 — منه IQD 100,000 بالحوالات لم تُسحب');
+      expect(balanceBanner(p2, 5000)!.text, 'نفد رصيدك ولم يكتمل المبلغ — المتبقّي IQD 70,000 — منه IQD 45,000 بالحوالات لم تُسحب');
       expect(balanceBanner(p2, 120000), isNull);
       // ما ينتظر السحب لا يتجاوز المتبقّي في التنبيه
       final big = BalancePeriod.fromJson({...(overviewJson['periods'] as List).first as Map, 'transfers_pending': {'sum': 90000, 'by_via': []}})!;
-      expect(balanceBanner(big, 0)!.text, endsWith('— منه 70,000 د.ع بالحوالات لم تُسحب'));
+      expect(balanceBanner(big, 0)!.text, endsWith('— منه IQD 70,000 بالحوالات لم تُسحب'));
       // بلا حوالات: التنبيه كما كان حرفاً
       final plain = BalanceOverview.fromJson((base['overview'] as Map)['data'])!;
       final waiting = plain.periods.firstWhere((p) => p.state == BalanceState.waiting);
@@ -203,11 +203,11 @@ void main() {
         await t.pumpWidget(app(const BalanceReportsScreen()));
         await settle(t);
         expect(t.takeException(), isNull);
-        expect(t.widget<Text>(k('bal-amount')).data, '100,000 د.ع');
+        expect(t.widget<Text>(k('bal-amount')).data, 'IQD 100,000');
         expect(rich(t, 'bal-tw-pending'), 'بالحوالات — لم تُسحب 45,000 — تدخل «المحصَّل» حين تسحبها للصندوق');
-        expect(inKey('bal-stat-collected', '30,000 د.ع'), findsOneWidget);
+        expect(inKey('bal-stat-collected', 'IQD 30,000'), findsOneWidget);
         expect(inKey('bal-stat-collected', 'بالحوالات — لم تُسحب 45,000'), findsOneWidget);
-        expect(inKey('bal-stat-remaining', '70,000 د.ع'), findsOneWidget);
+        expect(inKey('bal-stat-remaining', 'IQD 70,000'), findsOneWidget);
         expect(find.textContaining('سُحب 5,000 من رصيد الحوالات بلا حوالةٍ نعرفها'), findsOneWidget);
         await t.pumpWidget(const SizedBox.shrink());
         await t.pump(const Duration(seconds: 4));
@@ -221,8 +221,8 @@ void main() {
         await settle(t);
         await tap(t, find.descendant(of: k('bal-period-1'), matching: find.byType(InkWell)).first);
         expect(t.takeException(), isNull);
-        expect(inKey('bal-sum-collected', '200,000 د.ع'), findsOneWidget);
-        expect(inKey('bal-sum-tw-pending', '100,000 د.ع'), findsOneWidget);
+        expect(inKey('bal-sum-collected', 'IQD 200,000'), findsOneWidget);
+        expect(inKey('bal-sum-tw-pending', 'IQD 100,000'), findsOneWidget);
         expect(inKey('bal-sum-tw-pending', 'بالحوالات — لم تُسحب (خارج المحصَّل)'), findsOneWidget);
         expect(t.widget<Text>(k('bal-sum-tw-parts')).data, 'زين كاش 40,000 · آسيا حوالة 20,000 · ماستر 40,000 — تدخل «المحصَّل» حين تسحبها للصندوق');
         expect(find.byType(BalanceMoveRow), findsNWidgets(10));

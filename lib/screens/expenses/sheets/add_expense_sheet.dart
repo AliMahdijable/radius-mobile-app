@@ -145,7 +145,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         label: _submitting
             ? 'جارٍ التسجيل...'
             : (_amount > 0
-                ? 'تسجيل ${formatIQD(_amount)} د.ع'
+                ? 'تسجيل $kCurrencyCode ${formatIQD(_amount)}'
                 : 'تسجيل المصروف'),
         icon: LucideIcons.receipt,
         enabled: !_submitting && _amount > 0,
@@ -325,7 +325,7 @@ class _AmountField extends StatelessWidget {
                   isDense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  suffixText: 'د.ع',
+                  suffixText: kCurrencyCode,
                   suffixIcon: controller.text.isNotEmpty
                       ? IconButton(
                           icon: const Icon(LucideIcons.x, size: 16),

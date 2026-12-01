@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../core/util/format.dart';
 
 /// اختصار الآلاف في حقول المال — طلب المستخدم 2026-08-29:
 /// «من يكتب 25 الحقل يتحوّل إلى 25000».
@@ -71,7 +72,7 @@ class AmountTextField extends StatefulWidget {
     this.autofocus = false,
     this.shorthand = true,
     this.hint = '0',
-    this.currency = 'د.ع',
+    this.currency = kCurrencyCode,
     this.focusNode,
     this.compact = false,
     this.allowExact = false,
@@ -247,8 +248,8 @@ class _AmountTextFieldState extends State<AmountTextField> {
                       size: 13, color: AppColors.brandAccent),
                   const SizedBox(width: Sp.xs),
                   Text(
-                    'سيُحفظ ${AmountShorthand.format(AmountShorthand.expand(_value))}'
-                    ' ${widget.currency}',
+                    // الرمز قبل الرقم («سيُحفظ IQD 50,000») كبقيّة التطبيق — ١ ديسمبر
+                    'سيُحفظ ${widget.currency} ${AmountShorthand.format(AmountShorthand.expand(_value))}',
                     style: AppType.muted(color: AppColors.brandOnSoft),
                   ),
                 ],

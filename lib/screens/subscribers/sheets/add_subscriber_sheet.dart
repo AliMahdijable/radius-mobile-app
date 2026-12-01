@@ -22,6 +22,7 @@ import '../../../api/company_route.dart';
 import '../../../models/merged_company.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../core/util/format.dart';
 
 /// Add new subscriber sheet — focused port of v1's add_subscriber_sheet
 /// (mobile-app/lib/widgets/add_subscriber_sheet.dart) into v2's design
@@ -629,7 +630,7 @@ class _PackagePicker extends StatelessWidget {
                     if (e.value.price != null && Sees.prices) ...[
                       const SizedBox(width: 6),
                       Text(
-                        '${e.value.price!.round()} د.ع',
+                        '$kCurrencyCode ${e.value.price!.round()}',
                         style: AppType.muted(color: AppColors.warning).copyWith(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,

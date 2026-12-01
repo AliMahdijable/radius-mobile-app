@@ -631,7 +631,7 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
     // تسمح برصيدٍ سالب، والتقدير تنبيهٌ لا منع؛ والدفعة تقف عند أوّل رفض.
     final short = pf.insufficient;
     final fit = short ? (pf.fitCount ?? 0) : ready.length;
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     Widget summary(Iterable<_RenewRow> rows) {
       final s = _methodsOf(rows);
       return Text(
@@ -876,7 +876,7 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
             });
     }
     final cash = Sees.prices && s.cashTotal > 0 // «ما يراه الموظّف»: مجموع أسعار
-        ? ' (${formatIQD(s.cashTotal.round())} ${'common.currency'.tr()} ${'sheets.cash_word'.tr()})'
+        ? ' ($kCurrencyCode ${formatIQD(s.cashTotal.round())} ${'sheets.cash_word'.tr()})'
         : '';
     return (_afterRun
             ? 'sheets.renew_rest'.tr(namedArgs: {'n': '$n'})
@@ -1072,7 +1072,7 @@ class _PreflightLine extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final pf = preflight;
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final bad = pf.insufficient;
     final color = bad ? AppColors.error : AppColors.textMid;
     final balance = formatIQD((pf.balance ?? 0).round());
@@ -1312,7 +1312,7 @@ class _SummaryStrip extends StatelessWidget {
           const Spacer(),
           if (Sees.prices && summary.cashTotal > 0) // «ما يراه الموظّف»: مجموع أسعار
             Text(
-              '${formatIQD(summary.cashTotal.round())} ${'common.currency'.tr()}',
+              '$kCurrencyCode ${formatIQD(summary.cashTotal.round())}',
               style: AppType.label(color: AppColors.textHi).copyWith(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
@@ -1548,7 +1548,7 @@ class _RenewRowCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${formatIQD(row.currentBalance.abs().round())} د.ع',
+                  '$kCurrencyCode ${formatIQD(row.currentBalance.abs().round())}',
                   style: AppType.muted(
                     color: row.currentBalance < 0
                         ? AppColors.error
@@ -1793,7 +1793,7 @@ class _PriceChip extends StatelessWidget {
             const SizedBox(width: 3),
           ],
           Text(
-            '${formatIQD(row.effectivePrice.round())} د.ع',
+            '$kCurrencyCode ${formatIQD(row.effectivePrice.round())}',
             style: AppType.muted(color: AppColors.warning).copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -1903,7 +1903,7 @@ class _PartialField extends StatelessWidget {
                   child: Text(
                     'sheets.overpay_becomes_credit'.tr(namedArgs: {
                       'amt':
-                          '${formatIQD((row.partialAmount - price).round())} ${'common.currency'.tr()}'
+                          '$kCurrencyCode ${formatIQD((row.partialAmount - price).round())}'
                     }),
                     style: AppType.muted(color: AppColors.success).copyWith(
                       fontSize: 10.5,
@@ -1962,7 +1962,7 @@ class _PartialTextFieldState extends State<_PartialTextField> {
     return AmountTextField(
       controller: widget.controller,
       enabled: widget.enabled,
-      currency: 'common.currency'.tr(),
+      currency: kCurrencyCode,
       hint: 'sheets.amount_example_10k'.tr(),
       onValue: (_) => _relay(),
     );
@@ -2007,7 +2007,7 @@ class _AfterRow extends StatelessWidget {
             ),
           ),
           Text(
-            '${formatIQD(balanceAfter.abs().round())} د.ع',
+            '$kCurrencyCode ${formatIQD(balanceAfter.abs().round())}',
             style: AppType.label(color: color).copyWith(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,

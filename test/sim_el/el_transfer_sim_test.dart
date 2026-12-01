@@ -215,7 +215,7 @@ void main() {
     await open(t, v);
     await fillTransfer(t, amount: '4000');
     expect(buttonEnabled(t, 'تحويل'), isFalse, reason: 'أدنى ٥٬٠٠٠');
-    expect(find.text('أدنى مبلغ للتحويل 5,000 د.ع'), findsOneWidget);
+    expect(find.text('أدنى مبلغ للتحويل IQD 5,000'), findsOneWidget);
     await reveal(t, find.text('تحويل'));
     await simCheck(t, v, _screen, 'amount_below_min');
   });
@@ -235,7 +235,7 @@ void main() {
     final req = server.calls('POST', _transferPath).single;
     expect(req.uri.query, isEmpty);
     expect(Uri.decodeFull(req.uri.toString()), isNot(contains('dep-pass')));
-    expect(find.text('تمّ تحويل 10,000 د.ع إلى najaf40'), findsOneWidget);
+    expect(find.text('تمّ تحويل 10,000 د.ع إلى najaf40'), findsOneWidget); // رسالة الخادم كما هي
     expect(find.text('10,000'), findsNothing, reason: 'المبلغ مُسح');
     expect(server.calls('GET', '/api/v2/admin-widgets'), hasLength(2),
         reason: 'الرصيد أُعيد جلبه');

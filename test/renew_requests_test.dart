@@ -118,7 +118,7 @@ void main() {
     expect(r.amount, 105000);
     expect(r.packageName, 'Fiber 50');
     expect(r.imageAvailable, true);
-    expect(renewSummary(r).replaceAll(RegExp('[\u2066-\u2069]'), ''), 'Fiber 50 · 3 أشهر · 105,000 د.ع', reason: 'كلّ مقطعٍ معزول');
+    expect(renewSummary(r).replaceAll(RegExp('[\u2066-\u2069]'), ''), 'Fiber 50 · 3 أشهر · IQD 105,000', reason: 'كلّ مقطعٍ معزول');
     expect(RenewRequest.fromJson(_req(1, 'done', name: ''))!.title, 'ali.abbas@popq', reason: 'بلا اسم ⇒ اليوزر');
     expect(RenewRequest.fromJson({'id': 1}), isNull);
     expect(renewMonthsLabel(1), 'شهر');
@@ -201,7 +201,7 @@ void main() {
       expect(find.text('طلب تجديد اشتراك'), findsOneWidget);
       expect(find.text('رقم العمليّة 552144'), findsOneWidget);
       expect(simText('Fiber 50 · 3 أشهر'), findsOneWidget);
-      expect(find.text('105,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 105,000'), findsOneWidget);
       expect(find.text('زين كاش'), findsOneWidget);
       expect(server.calls('GET', '/api/v2/portal/renew-requests/41/image'), hasLength(1));
       await t.tap(find.byKey(const ValueKey('renew-accept')));
@@ -240,15 +240,15 @@ void main() {
       final r = RenewRequest.fromJson(debt('pending'))!;
       expect([r.isDebt, r.months, r.packageName, r.debtBefore, r.amount], [true, null, null, 45000, 20000]);
       expect(RenewRequest.fromJson(_req(41, 'pending'))!.isDebt, isFalse, reason: 'غياب kind = تجديد');
-      expect(renewSummary(r).replaceAll(RegExp('[\u2066-\u2069]'), ''), 'تسديد دين · 20,000 د.ع');
+      expect(renewSummary(r).replaceAll(RegExp('[\u2066-\u2069]'), ''), 'تسديد دين · IQD 20,000');
       await pumpSim(t, _v, home: (_) => simLauncher((c) => showRenewRequestSheet(c, r)));
       await simOpen(t);
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await t.pumpAndSettle();
       expect(find.text('طلب تسديد دين'), findsOneWidget);
       expect(find.text('تسديد دين'), findsOneWidget);
-      expect(find.text('20,000 د.ع'), findsOneWidget);
-      expect(simText('دينه وقت الطلب 45,000 د.ع — يسدّد جزءاً منه'), findsOneWidget);
+      expect(find.text('IQD 20,000'), findsOneWidget);
+      expect(simText('دينه وقت الطلب IQD 45,000 — يسدّد جزءاً منه'), findsOneWidget);
       expect(find.textContaining('أشهر'), findsNothing);
       await t.tap(find.byKey(const ValueKey('renew-accept')));
       await t.pumpAndSettle();

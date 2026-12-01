@@ -146,7 +146,7 @@ void main() {
       ]));
       await open(t);
       expect(find.byKey(const ValueKey('free-debt-1')), findsOneWidget);
-      expect(find.text('35,000 د.ع'), findsWidgets);
+      expect(find.text('IQD 35,000'), findsWidgets);
       expect(find.byKey(const ValueKey('free-btn-pay-1')), findsOneWidget, reason: 'زرّ «تسديد» ببلوك الدين');
       await t.tap(find.byKey(const ValueKey('free-btn-more-1')));
       await t.pumpAndSettle();
@@ -196,8 +196,8 @@ void main() {
       await t.tap(find.text('3 أشهر'));
       await t.tap(find.text('دين'));
       await t.pumpAndSettle();
-      expect(find.text('بيع 105,000 د.ع'), findsOneWidget, reason: 'المجموع = السعر × الأشهر');
-      await t.tap(find.text('بيع 105,000 د.ع'));
+      expect(find.text('بيع IQD 105,000'), findsOneWidget, reason: 'المجموع = السعر × الأشهر');
+      await t.tap(find.text('بيع IQD 105,000'));
       await t.pumpAndSettle();
       expect(server.bodies('POST', '/api/v2/free-users/1/sell').single,
           {'months': 3, 'paymentType': 'non-cash', 'confirmRepeat': false});
@@ -224,13 +224,13 @@ void main() {
         await t.tap(find.byKey(const ValueKey('free-btn-sell-1')));
         await t.pumpAndSettle();
         final sends = server.calls('POST', '/api/v2/free-users/1/sell').length;
-        await t.tap(find.text('بيع 35,000 د.ع'));
+        await t.tap(find.text('بيع IQD 35,000'));
         await t.pumpAndSettle();
         expect(server.calls('POST', '/api/v2/free-users/1/sell').length, sends + 1);
         expect(find.byKey(const ValueKey('free-unknown')), findsOneWidget, reason: drop ? 'مهلة' : '502');
         expect(find.textContaining('لم يتأكّد البيع'), findsOneWidget);
         expect(find.text('تعذّر البيع'), findsNothing);
-        await t.tap(find.text('بيع 35,000 د.ع'), warnIfMissed: false);
+        await t.tap(find.text('بيع IQD 35,000'), warnIfMissed: false);
         await t.pumpAndSettle();
         expect(server.calls('POST', '/api/v2/free-users/1/sell').length, sends + 1, reason: 'الزرّ مقفل — لا بيع ثانٍ');
         await t.pumpWidget(const SizedBox());

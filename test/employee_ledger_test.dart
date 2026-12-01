@@ -220,9 +220,9 @@ void main() {
       )));
       await t.pumpAndSettle();
       expect(find.text('عليه (سلف وقروض)'), findsOneWidget);
-      expect(t.widget<Text>(find.byKey(const ValueKey('emp-ledger-owes'))).data, '500,000 د.ع');
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-ledger-owes'))).data, 'IQD 500,000');
       expect(find.text('له في كشفه القادم'), findsOneWidget);
-      expect(t.widget<Text>(find.byKey(const ValueKey('emp-ledger-due'))).data, '25,000 د.ع');
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-ledger-due'))).data, 'IQD 25,000');
       expect(find.text('سلف وسحوبات 100,000 · قروض 400,000'), findsOneWidget);
       expect(find.text('الراتب: 500,000 شهريّاً — يوم 28'), findsOneWidget);
       expect(find.text('راتبٌ مستحقّ'), findsOneWidget);
@@ -231,20 +231,20 @@ void main() {
       expect(find.text('القروض'), findsOneWidget);
       // القرض: مبلغه المتبقّي وكلمته تحته
       expect(find.text('قرض 600,000'), findsOneWidget);
-      expect(find.text('400,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 400,000'), findsOneWidget);
       expect(find.text('المتبقّي'), findsOneWidget);
       // الحركة: النوع عنواناً، ومصدرها ومن سجّلها بسطر التفاصيل، وملاحظتها بسطرها
       Finder inMove(int id, Finder f) => find.descendant(of: find.byKey(ValueKey('emp-ledger-move-$id')), matching: f);
       expect(inMove(11, find.text('سلفة')), findsOneWidget);
       expect(inMove(11, find.textContaining('من النقد الذي بيده')), findsOneWidget);
       expect(inMove(11, find.text('عيد')), findsOneWidget);
-      expect(inMove(11, find.text('100,000 د.ع')), findsOneWidget);
+      expect(inMove(11, find.text('IQD 100,000')), findsOneWidget);
       expect(inMove(12, find.textContaining('سجّلها cashier')), findsOneWidget);
       // الملغاة: شارةٌ بعد العنوان، سببها بسطره، ومبلغها مشطوب
       expect(inMove(13, find.text('خصم')), findsOneWidget);
       expect(inMove(13, find.text('ملغاة')), findsOneWidget);
       expect(inMove(13, find.text('سبب الإلغاء: سُجّلت خطأً')), findsOneWidget);
-      expect(t.widget<Text>(inMove(13, find.text('5,000 د.ع'))).style!.decoration, TextDecoration.lineThrough);
+      expect(t.widget<Text>(inMove(13, find.text('IQD 5,000'))).style!.decoration, TextDecoration.lineThrough);
       expect(find.text('كشف 2 — 2026/10'), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('emp-ledger-slip-3')), matching: find.text('استُقطع 150,000')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('emp-ledger-slip-2')), matching: find.text('كشف 1')), findsOneWidget);
@@ -652,8 +652,8 @@ void main() {
       expect(server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements'), isEmpty);
       await t.enterText(field('emp-move-amount'), '100');
       await t.pump();
-      expect(find.text('تسجيل سلفة — 100,000 د.ع'), findsOneWidget, reason: 'ما سيُحفظ هو ما يقوله الزرّ');
-      await t.tap(find.text('تسجيل سلفة — 100,000 د.ع'));
+      expect(find.text('تسجيل سلفة — IQD 100,000'), findsOneWidget, reason: 'ما سيُحفظ هو ما يقوله الزرّ');
+      await t.tap(find.text('تسجيل سلفة — IQD 100,000'));
       await settle(t);
       final posts = server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements');
       expect(posts, hasLength(1));
@@ -662,7 +662,7 @@ void main() {
       expect(posts.single['source'], 'box');
       expect(posts.single.containsKey('installment'), isFalse);
       expect(RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch(posts.single['client_ref'] as String), isTrue);
-      expect(result, 'سُجّلت: سلفة 100,000 د.ع');
+      expect(result, 'سُجّلت: سلفة IQD 100,000');
     });
 
     testWidgets('قرض: القسط إلزاميّ ولا يتجاوز المبلغ، ومن النقد الذي بيده', (t) async {
@@ -682,14 +682,14 @@ void main() {
       await t.pump();
       await t.tap(find.text('من النقد الذي بيده'));
       await t.pump();
-      await t.tap(find.text('تسجيل قرض — 600,000 د.ع'));
+      await t.tap(find.text('تسجيل قرض — IQD 600,000'));
       await settle(t);
       final b = server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements').single;
       expect(b['kind'], 'loan');
       expect(b['amount'], 600000);
       expect(b['installment'], 100000);
       expect(b['source'], 'hand');
-      expect(result, 'سُجّلت: قرض 600,000 د.ع');
+      expect(result, 'سُجّلت: قرض IQD 600,000');
     });
 
     testWidgets('سحب ومكافأة: بلا «من أين يُدفع؟» ولا مصدرٍ في الطلب', (t) async {
@@ -701,7 +701,7 @@ void main() {
       expect(find.byKey(const ValueKey('emp-move-source')), findsNothing);
       await t.enterText(field('emp-move-amount'), '25');
       await t.pump();
-      await t.tap(find.text('تسجيل مكافأة — 25,000 د.ع'));
+      await t.tap(find.text('تسجيل مكافأة — IQD 25,000'));
       await settle(t);
       final b = server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements').single;
       expect(b['kind'], 'bonus');
@@ -711,13 +711,13 @@ void main() {
     testWidgets('تسديد: لا يتجاوز ما عليه', (t) async {
       await phone(t);
       await opener(t, (c) => showEmployeeMoveSheet(c, employeeId: 7, name: 'أحمد', owes: 100000, initialKind: LedgerKind.repayment), (_) {});
-      expect(find.text('عليه الآن: 100,000 د.ع'), findsOneWidget);
+      expect(find.text('عليه الآن: IQD 100,000'), findsOneWidget);
       await t.enterText(field('emp-move-amount'), '150');
       await t.pump();
-      expect(find.text('المبلغ أكبر ممّا عليه (100,000 د.ع)'), findsOneWidget);
+      expect(find.text('المبلغ أكبر ممّا عليه (IQD 100,000)'), findsOneWidget);
       await t.enterText(field('emp-move-amount'), '100');
       await t.pump();
-      expect(find.text('تسجيل تسديد — 100,000 د.ع'), findsOneWidget);
+      expect(find.text('تسجيل تسديد — IQD 100,000'), findsOneWidget);
     });
 
     testWidgets('رفض الخادم يُعرض برسالته والورقة تبقى — وإعادة الضغط بالمفتاح نفسه (لا حركتان)', (t) async {
@@ -727,16 +727,16 @@ void main() {
       await opener(t, (c) => showEmployeeMoveSheet(c, employeeId: 7, name: 'أحمد'), (r) => result = r);
       await t.enterText(field('emp-move-amount'), '50');
       await t.pump();
-      await t.tap(find.text('تسجيل سلفة — 50,000 د.ع'));
+      await t.tap(find.text('تسجيل سلفة — IQD 50,000'));
       await settle(t, frames: 40);
       expect(find.text('حركة موظف'), findsOneWidget, reason: 'لم تُغلق');
       expect(result, 'x');
-      await t.tap(find.text('تسجيل سلفة — 50,000 د.ع'));
+      await t.tap(find.text('تسجيل سلفة — IQD 50,000'));
       await settle(t);
       final posts = server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements');
       expect(posts, hasLength(2));
       expect(posts[0]['client_ref'], posts[1]['client_ref'], reason: 'النيّة الواحدة مفتاحٌ واحد');
-      expect(result, 'سُجّلت: سلفة 50,000 د.ع');
+      expect(result, 'سُجّلت: سلفة IQD 50,000');
     });
   });
 
@@ -750,11 +750,11 @@ void main() {
       expect(find.text('الراتب'), findsOneWidget);
       expect(find.text('مكافآت (1)'), findsOneWidget);
       expect(find.text('المستحقّ — ينزل في المصاريف'), findsOneWidget);
-      expect(t.widget<Text>(find.byKey(const ValueKey('emp-payslip-gross'))).data, '525,000 د.ع');
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-payslip-gross'))).data, 'IQD 525,000');
       expect(find.text('استقطاع السلف والسحوبات'), findsOneWidget);
       expect(find.text('قسط قرض (المتبقّي 400,000)'), findsOneWidget);
-      expect(t.widget<Text>(find.byKey(const ValueKey('emp-payslip-net'))).data, '375,000 د.ع');
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-payslip-net'))).data, 'IQD 375,000');
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t);
       final b = server.bodiesOf('POST', '/api/v2/employee-ledger/7/payslip').single;
       expect(b['periods'], ['2026-11']);
@@ -762,7 +762,7 @@ void main() {
       expect(b['expected'], {'gross': 525000, 'net': 375000});
       expect(b['source'], 'box');
       expect(RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch(b['client_ref'] as String), isTrue);
-      expect(result, 'صُرف كشف أحمد — 375,000 د.ع');
+      expect(result, 'صُرف كشف أحمد — IQD 375,000');
     });
 
     testWidgets('تبديل فترة ⇒ معاينةٌ جديدة من الخادم بالاختيار نفسه (لا حساب هنا)', (t) async {
@@ -779,17 +779,17 @@ void main() {
       Object? result = 'x';
       server.payReplies.add((409, {'success': false, 'code': 'STALE', 'message': 'تغيّرت الأرقام منذ فتحت الكشف — راجعها واصرف من جديد'}));
       await opener(t, (c) => showEmployeePayslipSheet(c, employeeId: 7, name: 'أحمد'), (r) => result = r);
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 40);
       expect(server.previewQueries, [null, '2026-11'], reason: 'الاختيار نفسه يُعاد صريحاً');
       expect(find.text('كشف الراتب'), findsOneWidget);
       expect(result, 'x');
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t);
       final posts = server.bodiesOf('POST', '/api/v2/employee-ledger/7/payslip');
       expect(posts, hasLength(2));
       expect(posts[0]['client_ref'], isNot(posts[1]['client_ref']), reason: 'أرقامٌ جديدة ⇒ نيّةٌ جديدة');
-      expect(result, 'صُرف كشف أحمد — 375,000 د.ع');
+      expect(result, 'صُرف كشف أحمد — IQD 375,000');
     });
 
     testWidgets('لا شيء يُصرف: سبب الخادم يُعرض والزرّ معطَّل', (t) async {
@@ -841,7 +841,7 @@ void main() {
       server.previewFails = false;
       await t.tap(find.text('إعادة المحاولة'));
       await settle(t);
-      expect(find.text('صرف — يستلم 375,000 د.ع'), findsOneWidget);
+      expect(find.text('صرف — يستلم IQD 375,000'), findsOneWidget);
     });
   });
 
@@ -874,12 +874,12 @@ void main() {
       Object? result = 'x';
       await openOwn(t, (r) => result = r);
       expect(find.text('من أين يُدفع؟'), findsNothing, reason: 'الاختيار القديم قبل الزرّ يختفي حين يرسل الخادم المصادر');
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       expect(server.bodiesOf('POST', '/api/v2/employee-ledger/7/payslip'), isEmpty, reason: 'الضغطة الأولى تسأل ولا تصرف');
       expect(key('emp-payslip-step-source'), findsOneWidget);
       expect(find.text('من أين تدفع الراتب؟'), findsOneWidget);
-      expect(t.widget<Text>(key('emp-payslip-step-net')).data, 'أحمد يستلم 375,000 د.ع — المستحقّ 525,000 د.ع');
+      expect(t.widget<Text>(key('emp-payslip-step-net')).data, 'أحمد يستلم IQD 375,000 — المستحقّ IQD 525,000');
       for (final k in ['box', 'own', 'hand']) {
         expect(key('emp-payslip-src-$k'), findsOneWidget);
       }
@@ -910,14 +910,14 @@ void main() {
       expect(b['cut'], {'ledger_id': 42, 'comm_to': null});
       expect(b['expected'], {'gross': 525000, 'net': 375000});
       expect(RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch(b['client_ref'] as String), isTrue);
-      expect(result, 'صُرف كشف أحمد — 375,000 د.ع من مالك الخاص');
+      expect(result, 'صُرف كشف أحمد — IQD 375,000 من مالك الخاص');
     });
 
     testWidgets('«رجوع» يعيد المراجعة والاختيار باقٍ، و«من الصندوق» يرسل box بما قاله', (t) async {
       await phone(t);
       Object? result;
       await openOwn(t, (r) => result = r);
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       await t.tap(key('emp-payslip-src-box'));
       await t.pump();
@@ -927,19 +927,19 @@ void main() {
       expect(key('emp-payslip'), findsOneWidget);
       expect(key('emp-payslip-step-source'), findsNothing);
       expect(server.bodiesOf('POST', '/api/v2/employee-ledger/7/payslip'), isEmpty);
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       expect(find.text('•  ينقص متوقَّع «تسوية الحساب» 375,000 د.ع — ما يستلمه نقداً'), findsOneWidget, reason: 'الاختيار باقٍ');
       await t.tap(find.text('تأكيد الصرف'));
       await settle(t);
       expect(server.bodiesOf('POST', '/api/v2/employee-ledger/7/payslip').single['source'], 'box');
-      expect(result, 'صُرف كشف أحمد — 375,000 د.ع');
+      expect(result, 'صُرف كشف أحمد — IQD 375,000');
     });
 
     testWidgets('موظّف الصلاحيّة (بلا «مالي الخاص» من الخادم): مصدران، و«من النقد الذي بيده» يرسل hand', (t) async {
       await phone(t);
       await openOwn(t, (_) {}, which: 'employee');
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       expect(key('emp-payslip-src-own'), findsNothing);
       expect(key('emp-payslip-src-box'), findsOneWidget);
@@ -955,7 +955,7 @@ void main() {
       await phone(t);
       Object? result = 'x';
       await openOwn(t, (r) => result = r);
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       await t.tap(key('emp-payslip-src-own'));
       await t.pump();
@@ -981,7 +981,7 @@ void main() {
     testWidgets('STALE من الخطوة الثانية ⇒ المراجعة من جديد بمعاينةٍ جديدة', (t) async {
       await phone(t);
       await openOwn(t, (_) {});
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       await t.tap(key('emp-payslip-src-own'));
       await t.pump();
@@ -996,7 +996,7 @@ void main() {
     testWidgets('صافٍ صفر: لا اختيار — ما يُسجَّل وحده، و«تأكيد الصرف» يصرف بالصندوق', (t) async {
       await phone(t);
       await openOwn(t, (_) {}, which: 'zero');
-      await t.tap(find.text('صرف — يستلم 0 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 0'));
       await settle(t, frames: 5);
       expect(find.text('لا نقد يُدفع — المستحقّ كلّه استُقطع من سلفه وأقساطه.'), findsOneWidget);
       expect(key('emp-payslip-src-own'), findsNothing);
@@ -1011,7 +1011,7 @@ void main() {
       t.platformDispatcher.textScaleFactorTestValue = 1.3;
       addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
       await openOwn(t, (_) {});
-      await t.tap(find.text('صرف — يستلم 375,000 د.ع'));
+      await t.tap(find.text('صرف — يستلم IQD 375,000'));
       await settle(t, frames: 5);
       for (final k in ['own', 'hand', 'box']) {
         await t.tap(key('emp-payslip-src-$k'));
@@ -1082,17 +1082,17 @@ void main() {
       await t.pump();
       await t.tap(key('emp-move-src-own'));
       await t.pump();
-      expect(t.widget<Text>(key('emp-move-source-note')).data, 'من مالك 50,000 د.ع — الصندوق و«تسوية مع الموظف» لا يتغيّران، وتُستقطع من راتبه القادم');
+      expect(t.widget<Text>(key('emp-move-source-note')).data, 'من مالك IQD 50,000 — الصندوق و«تسوية مع الموظف» لا يتغيّران، وتُستقطع من راتبه القادم');
       await t.tap(key('emp-move-src-hand'));
       await t.pump();
-      expect(t.widget<Text>(key('emp-move-source-note')).data, 'يأخذها من النقد الذي جمعه 50,000 د.ع — يسلّمك أقلّ في «تسوية مع الموظف»، وتُستقطع من راتبه القادم');
+      expect(t.widget<Text>(key('emp-move-source-note')).data, 'يأخذها من النقد الذي جمعه IQD 50,000 — يسلّمك أقلّ في «تسوية مع الموظف»، وتُستقطع من راتبه القادم');
       await t.tap(key('emp-move-src-own'));
       await t.pump();
-      await t.tap(find.text('تسجيل سلفة — 50,000 د.ع'));
+      await t.tap(find.text('تسجيل سلفة — IQD 50,000'));
       await settle(t);
       final b = server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements').single;
       expect([b['kind'], b['amount'], b['source']], ['advance', 50000, 'own']);
-      expect(result, 'سُجّلت: سلفة 50,000 د.ع من مالك الخاص');
+      expect(result, 'سُجّلت: سلفة IQD 50,000 من مالك الخاص');
     });
 
     testWidgets('القرض «من مالي الخاص»: السطر يقول القسط، ويُرسَل own بقسطه', (t) async {
@@ -1104,8 +1104,8 @@ void main() {
       await t.pump();
       await t.tap(key('emp-move-src-own'));
       await t.pump();
-      expect(t.widget<Text>(key('emp-move-source-note')).data, 'من مالك 300,000 د.ع — الصندوق و«تسوية مع الموظف» لا يتغيّران، ويُستقطع قسطه مع كلّ راتب');
-      await t.tap(find.text('تسجيل قرض — 300,000 د.ع'));
+      expect(t.widget<Text>(key('emp-move-source-note')).data, 'من مالك IQD 300,000 — الصندوق و«تسوية مع الموظف» لا يتغيّران، ويُستقطع قسطه مع كلّ راتب');
+      await t.tap(find.text('تسجيل قرض — IQD 300,000'));
       await settle(t);
       final b = server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements').single;
       expect([b['kind'], b['amount'], b['installment'], b['source']], ['loan', 300000, 50000, 'own']);
@@ -1120,8 +1120,8 @@ void main() {
       expect(key('emp-move-src-own'), findsNothing);
       await t.enterText(find.descendant(of: key('emp-move-amount'), matching: find.byType(TextField)), '20');
       await t.pump();
-      expect(t.widget<Text>(key('emp-move-source-note')).data, 'تخرج من الصندوق 20,000 د.ع — ينقص متوقَّع «تسوية الحساب»، وتُستقطع من راتبه القادم');
-      await t.tap(find.text('تسجيل سلفة — 20,000 د.ع'));
+      expect(t.widget<Text>(key('emp-move-source-note')).data, 'تخرج من الصندوق IQD 20,000 — ينقص متوقَّع «تسوية الحساب»، وتُستقطع من راتبه القادم');
+      await t.tap(find.text('تسجيل سلفة — IQD 20,000'));
       await settle(t);
       expect(server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements').single['source'], 'box');
     });
@@ -1136,10 +1136,10 @@ void main() {
       await t.pump();
       await t.tap(key('emp-move-src-own'));
       await t.pump();
-      await t.tap(find.text('تسجيل سلفة — 10,000 د.ع'));
+      await t.tap(find.text('تسجيل سلفة — IQD 10,000'));
       await settle(t, frames: 6);
       expect(find.textContaining('غير مفعّل لحسابك'), findsWidgets, reason: 'رسالة الخادم');
-      expect(t.widget<Text>(key('emp-move-source-note')).data, startsWith('تخرج من الصندوق 10,000 د.ع'), reason: 'الاختيار عاد للصندوق');
+      expect(t.widget<Text>(key('emp-move-source-note')).data, startsWith('تخرج من الصندوق IQD 10,000'), reason: 'الاختيار عاد للصندوق');
       await settle(t, frames: 30);
       expect(result, 'x', reason: 'الورقة باقية');
       expect(server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements').single['source'], 'own');
@@ -1305,9 +1305,9 @@ void main() {
       server.settlePreviewExtra = {'hand_taken': 50000, 'to_hand_over': 300000};
       await opener(t, (c) => showEmployeeSettleSheet(c, employeeId: 7, name: 'أحمد'), (_) {});
       await t.pumpAndSettle();
-      expect(t.widget<Text>(find.byKey(const ValueKey('emp-settle-cash'))).data, '300,000 د.ع');
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-settle-cash'))).data, 'IQD 300,000');
       expect(find.text('النقد الذي استلمه'), findsOneWidget);
-      expect(t.widget<Text>(find.byKey(const ValueKey('emp-settle-hand-taken'))).data, '-50,000 د.ع');
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-settle-hand-taken'))).data, 'IQD -50,000');
       await t.tap(find.text('تأكيد التسوية — تصفير النقد'));
       await settle(t, frames: 40);
       final b = server.bodiesOf('POST', '/api/v2/employee-limits/7/settlement').single;
@@ -1319,7 +1319,7 @@ void main() {
       await phone(t);
       await opener(t, (c) => showEmployeeSettleSheet(c, employeeId: 7, name: 'أحمد'), (_) {});
       await t.pumpAndSettle();
-      expect(t.widget<Text>(find.byKey(const ValueKey('emp-settle-cash'))).data, '350,000 د.ع');
+      expect(t.widget<Text>(find.byKey(const ValueKey('emp-settle-cash'))).data, 'IQD 350,000');
       expect(find.byKey(const ValueKey('emp-settle-hand-taken')), findsNothing);
       await t.tap(find.text('تأكيد التسوية — تصفير النقد'));
       await settle(t, frames: 40);
@@ -1441,7 +1441,7 @@ void main() {
       expect(find.text('حركة موظف'), findsOneWidget);
       await t.enterText(field('emp-move-amount'), '30');
       await t.pump();
-      await t.tap(find.text('تسجيل سلفة — 30,000 د.ع'));
+      await t.tap(find.text('تسجيل سلفة — IQD 30,000'));
       await settle(t, frames: 40);
       expect(server.bodiesOf('POST', '/api/v2/employee-ledger/7/movements').single['amount'], 30000);
       expect(result, isTrue);
@@ -1728,8 +1728,8 @@ void main() {
       expect(find.text('سلفة موظف'), findsOneWidget);
       expect(find.text('تسديد موظف'), findsOneWidget);
       expect(find.text('مكافأة موظف'), findsOneWidget);
-      expect(find.text('-100,000 د.ع'), findsOneWidget, reason: 'السلفة وحدها خارجة');
-      expect(find.text('100,000 د.ع'), findsNWidgets(2));
+      expect(find.text('IQD -100,000'), findsOneWidget, reason: 'السلفة وحدها خارجة');
+      expect(find.text('IQD 100,000'), findsNWidgets(2));
     });
 
     test('صرفيّة كشف الراتب تُعرَّف برقم كشفها واسم الموظف', () {

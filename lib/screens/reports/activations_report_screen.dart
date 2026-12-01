@@ -129,7 +129,7 @@ class _ActivationsReportScreenState extends State<ActivationsReportScreen> {
               key: p.company.key,
               value: '${rows.length} ${'reports.activations_count'.tr()}',
               sub: iqd
-                  ? '${'dashboard.revenue'.tr()}: ${formatIQD(cash)} ${'common.currency'.tr()}'
+                  ? '${'dashboard.revenue'.tr()}: $kCurrencyCode ${formatIQD(cash)}'
                   : '${'dashboard.revenue'.tr()}: ${formatIQD(cash)} ${p.company.currency ?? ''} — خارج المجموع',
               reason: null,
             );

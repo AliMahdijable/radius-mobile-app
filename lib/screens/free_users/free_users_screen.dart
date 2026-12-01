@@ -135,9 +135,9 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         const SizedBox(height: Sp.sm),
         _card(Wrap(spacing: Sp.lg, runSpacing: Sp.xs, children: [
           _kv('آخر ٣٠ يوماً', '${s.sales30} بيع'),
-          _kv('المجموع', '${formatIQD(s.total30)} د.ع'),
-          _kv('المستلم', '${formatIQD(s.paid30)} د.ع'),
-          if (s.debt30 > 0) _kv('دين', '${formatIQD(s.debt30)} د.ع', color: AppColors.dangerOnSoft),
+          _kv('المجموع', '$kCurrencyCode ${formatIQD(s.total30)}'),
+          _kv('المستلم', '$kCurrencyCode ${formatIQD(s.paid30)}'),
+          if (s.debt30 > 0) _kv('دين', '$kCurrencyCode ${formatIQD(s.debt30)}', color: AppColors.dangerOnSoft),
         ])),
       ],
       const SizedBox(height: Sp.md),
@@ -198,7 +198,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         ]),
         const SizedBox(height: Sp.sm),
         Row(children: [
-          Expanded(child: _box('السعر الشهريّ', '${formatIQD(it.price)} د.ع')),
+          Expanded(child: _box('السعر الشهريّ', '$kCurrencyCode ${formatIQD(it.price)}')),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: _box('مدفوع لحدّ', it.paidUntil == null ? '—' : iso(it.paidUntil!),
@@ -274,7 +274,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text('عليه دين', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.dangerOnSoft)),
-              Text(iso('${formatIQD(it.debt!)} د.ع'),
+              Text(iso('$kCurrencyCode ${formatIQD(it.debt!)}'),
                   key: ValueKey('free-debt-amount-${it.id}'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -692,7 +692,7 @@ class _FormSheetState extends State<_FormSheet> {
         const SizedBox(height: Sp.md),
         _field('رقم الواتساب', _phone, type: TextInputType.phone, ltr: true, hint: '07XXXXXXXXX'),
         const SizedBox(height: Sp.md),
-        _field('السعر الشهريّ (د.ع)', _price, type: TextInputType.number, ltr: true, hint: '25000'),
+        _field('السعر الشهريّ ($kCurrencyCode)', _price, type: TextInputType.number, ltr: true, hint: '25000'),
         if (_warn != null) ...[
           const SizedBox(height: Sp.md),
           Container(
@@ -779,11 +779,11 @@ class _SellSheetState extends State<_SellSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.badgeDollarSign,
         title: '${it.state == FreeState.pending ? 'بيع' : 'تجديد'} — ${it.title}',
-        subtitle: '${iso(it.username)} · ${iso('${formatIQD(it.price)} د.ع')} شهريّاً',
+        subtitle: '${iso(it.username)} · ${iso('$kCurrencyCode ${formatIQD(it.price)}')} شهريّاً',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _busy ? 'جارٍ البيع…' : 'بيع ${formatIQD(_total)} د.ع',
+        label: _busy ? 'جارٍ البيع…' : 'بيع $kCurrencyCode ${formatIQD(_total)}',
         icon: LucideIcons.check,
         enabled: !_busy && _partialOk && _unknown == null,
         busy: _busy,
@@ -808,7 +808,7 @@ class _SellSheetState extends State<_SellSheet> {
         if (_pay == 'partial-cash') ...[
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'المدفوع الآن (د.ع)',
+            label: 'المدفوع الآن ($kCurrencyCode)',
             child: SheetBox(
               child: TextField(
                 key: const ValueKey('free-partial'),
@@ -826,7 +826,7 @@ class _SellSheetState extends State<_SellSheet> {
         SheetBox(
           child: Row(children: [
             Expanded(child: Text('المجموع', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textMid))),
-            Text(iso('${formatIQD(_total)} د.ع'), style: AppType.bodyStrong(color: AppColors.textHi)),
+            Text(iso('$kCurrencyCode ${formatIQD(_total)}'), style: AppType.bodyStrong(color: AppColors.textHi)),
           ]),
         ),
         if (_repeat != null) ...[
@@ -919,11 +919,11 @@ class _HistorySheetState extends State<_HistorySheet> {
                               Expanded(
                                   child: Text('${s.methodLabel} · ${_monthsText(s.months)}',
                                       maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi))),
-                              Text(iso('${formatIQD(s.total)} د.ع'), style: AppType.bodyStrong(color: AppColors.textHi)),
+                              Text(iso('$kCurrencyCode ${formatIQD(s.total)}'), style: AppType.bodyStrong(color: AppColors.textHi)),
                             ]),
                             const SizedBox(height: 2),
                             Text(
-                              '${iso(_cut(s.createdAt))} · لحدّ ${iso(_cut(s.paidUntilAfter))}${s.debt > 0 ? ' · دين ${iso('${formatIQD(s.debt)} د.ع')}' : ''}',
+                              '${iso(_cut(s.createdAt))} · لحدّ ${iso(_cut(s.paidUntilAfter))}${s.debt > 0 ? ' · دين ${iso('$kCurrencyCode ${formatIQD(s.debt)}')}' : ''}',
                               style: AppType.micro(color: AppColors.textMid),
                             ),
                           ]),

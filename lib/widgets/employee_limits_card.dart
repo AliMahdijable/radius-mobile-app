@@ -270,7 +270,7 @@ class EmployeeLimitsPanel extends StatelessWidget {
                 child: _Stat(
                   key: const ValueKey('emp-limits-profit'),
                   label: 'ربح الموظف',
-                  value: '${formatIQD(s.profit)} د.ع',
+                  value: '$kCurrencyCode ${formatIQD(s.profit)}',
                   accent: s.profit > 0,
                 ),
               ),
@@ -280,8 +280,8 @@ class EmployeeLimitsPanel extends StatelessWidget {
           if (s.handTaken != 0) ...[
             const SizedBox(height: Sp.sm),
             Text(
-              '${selfView ? 'أخذتَ من النقد الذي بيدك' : 'أخذ من النقد الذي بيده'}: ${formatIQD(s.handTaken)} د.ع'
-              '${s.toHandOver == null ? '' : ' · ${selfView ? 'تسلّم' : 'يسلّم'}: ${formatIQD(s.toHandOver!)} د.ع'}',
+              '${selfView ? 'أخذتَ من النقد الذي بيدك' : 'أخذ من النقد الذي بيده'}: $kCurrencyCode ${formatIQD(s.handTaken)}'
+              '${s.toHandOver == null ? '' : ' · ${selfView ? 'تسلّم' : 'يسلّم'}: $kCurrencyCode ${formatIQD(s.toHandOver!)}'}',
               key: const ValueKey('emp-hand-taken'),
               style: AppType.micro(color: AppColors.textMid),
             ),
@@ -339,7 +339,7 @@ class _CapRow extends StatelessWidget {
           children: [
             Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
             Text(
-              c == null ? '${formatIQD(used)} د.ع · بلا حدّ' : '${formatIQD(used)} / ${formatIQD(c)} د.ع',
+              c == null ? '$kCurrencyCode ${formatIQD(used)} · بلا حدّ' : '$kCurrencyCode ${formatIQD(used)} / ${formatIQD(c)}',
               textDirection: TextDirection.rtl,
               style: AppType.bodyBold(color: blocked ? AppColors.error : AppColors.textHi),
             ),

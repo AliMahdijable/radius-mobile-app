@@ -33,7 +33,7 @@ class RecurringExpensesSection extends StatefulWidget {
   State<RecurringExpensesSection> createState() => _RecurringExpensesSectionState();
 }
 
-String _money(num v) => '${formatIQD(v)} ${'common.currency'.tr()}';
+String _money(num v) => '$kCurrencyCode ${formatIQD(v)}';
 
 Future<T?> _sheet<T>(BuildContext context, Widget sheet) => showAppSheet<T>(
       context: context,
@@ -624,7 +624,7 @@ class _Money extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return SheetBox(
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 12),
-      child: AmountTextField(controller: controller, currency: 'common.currency'.tr(), onValue: onValue),
+      child: AmountTextField(controller: controller, currency: kCurrencyCode, onValue: onValue),
     );
   }
 }

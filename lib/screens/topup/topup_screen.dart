@@ -250,7 +250,7 @@ class _TopupScreenState extends State<TopupScreen> {
     return null;
   }
 
-  String _currency() => _opts?.currencyLabel ?? 'د.ع';
+  String _currency() => _opts?.currencyLabel ?? kCurrencyCode;
 
   /// يوزر الصفحة واسم الشركة — من «شركاتي» في التطبيق، وإلّا ممّا قرأه الخادم.
   (String, String) _page() {
@@ -297,9 +297,9 @@ class _TopupScreenState extends State<TopupScreen> {
       message: switch (m.flow) {
         SelfDepositFlow.pin => 'سيُضاف رصيد الكارت إلى رصيد $where.',
         SelfDepositFlow.invoice =>
-          'ستُنشأ فاتورة بـ${formatIQD(amount ?? 0)} $cur لرصيد $where، '
+          'ستُنشأ فاتورة بـ$cur ${formatIQD(amount ?? 0)} لرصيد $where، '
               'وتصل تعليمات التسديد برسالةٍ إلى ${iso(_phone)}.',
-        _ => 'سيُضاف ${formatIQD(amount ?? 0)} $cur إلى رصيد $where.\n'
+        _ => 'سيُضاف $cur ${formatIQD(amount ?? 0)} إلى رصيد $where.\n'
             'تُفتح صفحة ${m.label} داخل التطبيق لتدفع من محفظتك.',
       },
       confirmLabel: switch (m.flow) {
@@ -814,9 +814,9 @@ class _TopupScreenState extends State<TopupScreen> {
             Text(
               [
                 if (m.minAmount != null)
-                  'أقلّ مبلغ ${formatIQD(m.minAmount!)} $cur',
+                  'أقلّ مبلغ $cur ${formatIQD(m.minAmount!)}',
                 if (m.maxAmount != null)
-                  'أكثر مبلغ ${formatIQD(m.maxAmount!)} $cur',
+                  'أكثر مبلغ $cur ${formatIQD(m.maxAmount!)}',
               ].join(' · '),
               style: AppType.muted(color: AppColors.textMid),
             ),
@@ -1030,7 +1030,7 @@ class _LoadingBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const TopupBalanceCard(
-            balance: null, loading: true, currency: 'د.ع'),
+            balance: null, loading: true, currency: kCurrencyCode),
         const SizedBox(height: Sp.lg),
         Container(
           height: 180,

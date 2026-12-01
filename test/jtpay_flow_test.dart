@@ -105,12 +105,12 @@ void main() {
     await t.pump(const Duration(milliseconds: 600));
     await settle(t, 4);
     expect(find.text('رسوم الدفع الالكتروني'), findsOneWidget);
-    expect(simText('100 د.ع'), findsOneWidget);
-    expect(simText('10,100 د.ع'), findsOneWidget);
-    await t.ensureVisible(find.text('ادفع 10,100 د.ع'));
-    await t.tap(find.text('ادفع 10,100 د.ع'));
+    expect(simText('IQD 100'), findsOneWidget);
+    expect(simText('IQD 10,100'), findsOneWidget);
+    await t.ensureVisible(find.text('ادفع IQD 10,100'));
+    await t.tap(find.text('ادفع IQD 10,100'));
     await t.pumpAndSettle();
-    expect(find.text('دفع 10,100 د.ع'), findsOneWidget);
+    expect(find.text('دفع IQD 10,100'), findsOneWidget);
     await t.tap(find.text('المتابعة للدفع'));
     await settle(t);
     expect(find.byType(TopupPayPage), findsOneWidget);
@@ -174,7 +174,7 @@ void main() {
 
   test('بطاقة النتيجة: الشحن يسأل «تحوّله؟»، المعلّق والمجهول «تحقّق»، الفشل لا يُقال لغير المحسوم', () {
     final paid = describeJtpayOp(JtpayOp.fromJson(opJson(status: 'success', after: 10000))!);
-    expect([paid.tone, paid.title, paid.checkable], [AppTone.success, 'انشحن 10,000 د.ع برصيد pay', false]);
+    expect([paid.tone, paid.title, paid.checkable], [AppTone.success, 'انشحن IQD 10,000 برصيد pay', false]);
     expect(paid.body, contains('لصفحتك بالساس'));
     for (final s in ['pending', 'unknown', 'awaiting_payment', 'expired']) {
       final d = describeJtpayOp(JtpayOp.fromJson(opJson(status: s))!);
@@ -250,7 +250,7 @@ void main() {
 
     server.release('POST', '/api/v2/jtpay/topup/$op/return');
     await t.pumpAndSettle();
-    expect(find.text('انشحن 10,000 د.ع برصيد pay'), findsOneWidget);
+    expect(find.text('انشحن IQD 10,000 برصيد pay'), findsOneWidget);
     expect(find.text('حوّله لصفحتك بالساس'), findsOneWidget);
     expect(find.text('حوّله لصفحة ثانية'), findsOneWidget);
     expect(await JtpayPendingStore.forAdmin('jt:6836'), isEmpty);
@@ -282,7 +282,7 @@ void main() {
     await pumpSim(t, v, home: (_) => const JtpayScreen(key: ValueKey('again')));
     await t.pumpAndSettle();
     expect(server.calls('POST', '/api/v2/jtpay/topup/$op/return'), hasLength(4));
-    expect(find.text('انشحن 10,000 د.ع برصيد pay'), findsOneWidget);
+    expect(find.text('انشحن IQD 10,000 برصيد pay'), findsOneWidget);
     expect(await JtpayPendingStore.forAdmin('jt:6836'), isEmpty);
     await simDrain(t);
   });
@@ -307,8 +307,8 @@ void main() {
     await t.tap(find.text('حوّل').last);
     await t.pumpAndSettle();
     expect(server.bodies('POST', '/api/v2/jtpay/transfer').single, {'to': 'sas', 'amount': 10000});
-    expect(find.text('تحوّل 10,000 د.ع لصفحتك بالساس'), findsOneWidget);
-    expect(simText('رصيد صفحتك بالساس صار 16,000 د.ع.'), findsOneWidget);
+    expect(find.text('تحوّل IQD 10,000 لصفحتك بالساس'), findsOneWidget);
+    expect(simText('رصيد صفحتك بالساس صار IQD 16,000.'), findsOneWidget);
     await simDrain(t);
   });
 
@@ -346,7 +346,7 @@ void main() {
     await t.pumpAndSettle();
     expect(n, 2);
     expect(server.bodies('POST', '/api/v2/jtpay/transfer').last, {'to': 'page', 'amount': 10000, 'target': 'admin@other', 'confirm_repeat': true});
-    expect(find.text('تحوّل 10,000 د.ع إلى admin@other'), findsOneWidget);
+    expect(find.text('تحوّل IQD 10,000 إلى admin@other'), findsOneWidget);
     await simDrain(t);
   });
 

@@ -214,15 +214,15 @@ void main() {
       await t.tap(_rowButtons(PaymentVoidAction.open).first);
       await settle(t, seconds: 1);
       expect(server.previews, [901]);
-      expect(find.text('عليه 45,000 د.ع'), findsOneWidget);
-      expect(find.text('عليه 25,000 د.ع'), findsOneWidget);
+      expect(find.text('عليه IQD 45,000'), findsOneWidget);
+      expect(find.text('عليه IQD 25,000'), findsOneWidget);
       expect(find.text('hosny'), findsOneWidget);
       expect(find.textContaining('«الديون الجديدة» في التقرير تنقص'), findsOneWidget);
       await shoot(t, s1bSasOwner, 'op_void_sheet_debt', phone, server.inner as VisualServer);
       await t.tap(find.text('تأكيد الإلغاء'));
       await settle(t, seconds: 2);
       expect(server.posts.single.$2, {'op_id': 901, 'expect_kind': 'add_debt', 'expect_amount': 20000, 'expect_subscriber': 'ali.kareem'});
-      expect(find.textContaining('رصيد المشترك الآن: عليه 25,000 د.ع'), findsOneWidget);
+      expect(find.textContaining('رصيد المشترك الآن: عليه IQD 25,000'), findsOneWidget);
       expect(server.statementGets, 2, reason: 'الكشف من جديد بعد الإلغاء');
       await settle(t, seconds: 4);
     });
@@ -232,7 +232,7 @@ void main() {
       await t.tap(_rowButtons(PaymentVoidAction.open).at(1));
       await settle(t, seconds: 1);
       expect(server.previews, [902]);
-      expect(find.text('عليه 60,000 د.ع'), findsOneWidget);
+      expect(find.text('عليه IQD 60,000'), findsOneWidget);
       expect(find.textContaining('ينقص المبلغ من الصندوق'), findsOneWidget);
       expect(find.textContaining('ضمن تسوية #3'), findsOneWidget);
       await shoot(t, s1bSasOwner, 'op_void_sheet_credit', _narrow, server.inner as VisualServer);

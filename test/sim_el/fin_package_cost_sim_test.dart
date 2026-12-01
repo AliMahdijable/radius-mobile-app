@@ -211,8 +211,8 @@ void main() {
     finance(_kpis());
     await open(t, v);
     await reveal(t, find.text('كلفة الباقة غير معروفة بعد'));
-    expect(find.text('كلفة الباقة: 20,000 د.ع'), findsOneWidget);
-    expect(find.text('كلفة الباقة: 20,000 د.ع · تقديريّة'), findsOneWidget);
+    expect(find.text('كلفة الباقة: IQD 20,000'), findsOneWidget);
+    expect(find.text('كلفة الباقة: IQD 20,000 · تقديريّة'), findsOneWidget);
     expect(find.text('كلفة الباقة غير معروفة بعد'), findsOneWidget,
         reason: 'تفعيلٌ أرسل الخادم كلفته null صراحةً');
     await reveal(t, find.text('آخر الحركات'));

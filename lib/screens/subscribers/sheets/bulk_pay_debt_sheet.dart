@@ -279,7 +279,7 @@ class _BulkPayDebtSheetState extends State<_BulkPayDebtSheet> {
             : 'sheets.pay_n_subs'.tr(namedArgs: {
                 'n': '${s.readyCount}',
                 'amt':
-                    '${formatIQD(s.totalCash.round())} ${'common.currency'.tr()}'
+                    '$kCurrencyCode ${formatIQD(s.totalCash.round())}'
               }),
         icon: LucideIcons.banknote,
         color: AppColors.brandAccent,
@@ -378,7 +378,7 @@ class _SummaryStrip extends StatelessWidget {
             )
           else
             Text(
-              '${'sheets.total_label'.tr()}: ${formatIQD(totalCash.round())} ${'common.currency'.tr()}',
+              '${'sheets.total_label'.tr()}: $kCurrencyCode ${formatIQD(totalCash.round())}',
               style: AppType.label(color: AppColors.textHi).copyWith(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
@@ -467,7 +467,7 @@ class _PayRowCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  '${formatIQD(row.debt.round())} د.ع',
+                  '$kCurrencyCode ${formatIQD(row.debt.round())}',
                   style: AppType.muted(color: AppColors.error).copyWith(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -493,7 +493,7 @@ class _PayRowCard extends StatelessWidget {
           AmountTextField(
             controller: row.controller,
             enabled: enabled && !row.payAll,
-            currency: 'common.currency'.tr(),
+            currency: kCurrencyCode,
             hint: 'sheets.paid_amount'.tr(),
             // الأب يستمع لهذا المتحكّم أصلاً (`addListener` عند البناء)،
             // فالمجموع يتحدّث بلا ردّ نداء ثانٍ.
@@ -650,7 +650,7 @@ class _RowPreview extends StatelessWidget {
               ),
             ),
           Text(
-            '${formatIQD(balanceAfter.abs().round())} د.ع',
+            '$kCurrencyCode ${formatIQD(balanceAfter.abs().round())}',
             style: AppType.label(color: color).copyWith(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,

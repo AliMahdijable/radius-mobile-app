@@ -134,7 +134,7 @@ String empOpsText(int n) {
 }
 
 /// «عمولة الموظف 5,000 د.ع» — تحت مبلغ السطر.
-String empCommissionText(num n) => 'عمولة الموظف ${formatIQD(n)} د.ع';
+String empCommissionText(num n) => 'عمولة الموظف $kCurrencyCode ${formatIQD(n)}';
 
 /// يضمّ نصّ العمولة إلى سطر الكلفة الموجود (إن وُجد).
 String? withEmpCommission(String? cost, num? n) {

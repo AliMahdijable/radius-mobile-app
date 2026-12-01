@@ -369,7 +369,7 @@ void main() {
     expect(reads, hasLength(1), reason: 'قراءةٌ واحدة بعد توقّف الإدخال');
     expect(reads.single, {'card_identifier': '4400112233', 'card_pin': '9081'});
     expect(find.text('باقة الكارت: Economy'), findsOneWidget);
-    expect(find.text('35,000 د.ع'), findsWidgets);
+    expect(find.text('IQD 35,000'), findsWidgets);
     expect(find.text('رصيد الإيداع'), findsNothing, reason: 'للرصيد وحده');
     expect(footerEnabled(t, _submit), isTrue);
     await reveal(t, find.text('باقة الكارت: Economy'));
@@ -433,7 +433,7 @@ void main() {
     await fillBasics(t);
     await enterCard(t);
     expect(find.text('باقة الكارت: Turbo 75'), findsOneWidget);
-    expect(find.text('—'), findsWidgets, reason: 'سعرٌ مجهول لا «0 د.ع»');
+    expect(find.text('—'), findsWidgets, reason: 'سعرٌ مجهول لا «IQD 0»');
     expect(find.textContaining('بعد الإضافة'), findsNothing,
         reason: 'لا بانر دينٍ بسعرٍ مجهول');
     await chooseMethod(t, 'نقدي');

@@ -66,7 +66,7 @@ void main() {
       expect(dcWho(u7), (title: 'مصطفى جاسم', user: 'u7'));
       expect(dcWho(l.items.firstWhere((i) => i.sub == 'u3')), (title: 'u3', user: null), reason: 'بلا اسمٍ ⇒ اليوزر عنوانه وحده');
       expect([u7.dueTotal, u7.due.single.amount, u7.due.single.left], [20000, 35000, 20000]);
-      expect(dcDebtLine(u7.due.single), 'دين تفعيل 20,000 د.ع · من 2026/10/30 · انتهت مهلته 2026/11/06');
+      expect(dcDebtLine(u7.due.single), 'دين تفعيل IQD 20,000 · من 2026/10/30 · انتهت مهلته 2026/11/06');
       expect(dcSettingsLine(l.settings), 'تفعيل: أسبوع · بيع مواد: 3 أيّام · يسألك أوّل');
       expect(dcDay(l.settings.appliesFromMs), '2026/10/29');
       final me = DcMe.fromJson(data('me'))!;
@@ -198,7 +198,7 @@ void main() {
     testWidgets('يوم 10: سطر الإعدادات، البطل بعدّ الخادم ومجموعه، العدّادات، المرشّحات، والمستحقّون بالعربيّ ثمّ اليوزر', (t) async {
       await open(t);
       expect(find.text('تفعيل: أسبوع · بيع مواد: 3 أيّام · يسألك أوّل · منذ 2026/10/29'), findsOneWidget);
-      expect(find.text('4 مشترك · 110,000 د.ع'), findsOneWidget, reason: 'البطل من counts.due وdue_sum');
+      expect(find.text('4 مشترك · IQD 110,000'), findsOneWidget, reason: 'البطل من counts.due وdue_sum');
       expect(find.text('لا ينطفي أحدٌ بلا ضغطتك — «إيقاف» أو «أجّل»'), findsOneWidget);
       expect(k('dc-kpi-mismatch'), findsOneWidget);
       for (final f in ['due', 'warn', 'watch', 'mismatch', 'all']) {
@@ -214,7 +214,7 @@ void main() {
         expect(k('dc-exempt-$sub'), findsOneWidget);
       }
       expect(k('dc-item-u3'), findsNothing, reason: 'المرشّح «مستحقّ» وحده');
-      expect(find.text('دين تفعيل 20,000 د.ع · من 2026/10/30 · انتهت مهلته 2026/11/06'), findsOneWidget);
+      expect(find.text('دين تفعيل IQD 20,000 · من 2026/10/30 · انتهت مهلته 2026/11/06'), findsOneWidget);
       expect(find.descendant(of: k('dc-disable-all'), matching: find.text('إيقاف الكلّ (4)')), findsOneWidget);
       await end(t);
     });

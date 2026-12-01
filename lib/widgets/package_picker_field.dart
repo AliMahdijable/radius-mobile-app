@@ -1,6 +1,3 @@
-// `hide TextDirection`: الحزمة تصدّر نوع intl الذي يحجب نوع dart:ui
-// المستعمَل في `textDirection` عبر الملفّ.
-import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
@@ -62,7 +59,7 @@ class PackageOption {
 const int _searchThreshold = 6;
 
 String _priceLabel(num v) =>
-    '${formatIQD(v.round())} ${'common.currency'.tr()}';
+    '$kCurrencyCode ${formatIQD(v.round())}';
 
 String _pointsLabel(num v) => '${formatIQD(v.round())} نقطة';
 

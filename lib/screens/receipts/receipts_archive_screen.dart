@@ -68,7 +68,7 @@ const _types = <(ArchiveOp?, String)>[
 /// «2026-11-11 21:43» بتوقيت بغداد مهما كانت منطقة الجهاز (كالوصل نفسه).
 String archiveStamp(DateTime at) => intl.DateFormat('yyyy-MM-dd HH:mm', 'en_US').format(at.toUtc().add(const Duration(hours: 3)));
 
-String _iqd(num n) => '${formatIQD(n)} د.ع';
+String _iqd(num n) => '$kCurrencyCode ${formatIQD(n)}';
 
 IconData _iconOf(ArchiveOp t) => switch (t) {
       ArchiveOp.activate => LucideIcons.zap,

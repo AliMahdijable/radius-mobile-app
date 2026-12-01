@@ -176,7 +176,7 @@ void main() {
     await openActivate(t, v);
     expect(find.text('طريقة الدفع لايرث لنك'), findsOneWidget);
     expect(find.text('رصيد أونلاين'), findsOneWidget);
-    expect(find.text('30,000 د.ع'), findsOneWidget, reason: 'بعد الخصم');
+    expect(find.text('IQD 30,000'), findsOneWidget, reason: 'بعد الخصم');
     expect(find.text('35,000'), findsOneWidget, reason: 'الأصليّ مشطوباً');
     expect(find.text('كلفة الباقة المختارة'), findsOneWidget);
     expect(footerEnabled(t, 'تجديد الآن'), isFalse, reason: 'بلا كلمة مرور إيداع');
@@ -210,7 +210,7 @@ void main() {
     await simCheck(t, v, _activate, 'package_picker');
     await t.tap(find.textContaining('Standard').last);
     await t.pumpAndSettle();
-    expect(find.text('40,000 د.ع'), findsOneWidget,
+    expect(find.text('IQD 40,000'), findsOneWidget,
         reason: 'سعر Standard ناقص الخصم');
     expect(find.text('45,000'), findsOneWidget, reason: 'الأصليّ مشطوباً');
     await simCheck(t, v, _activate, 'package_changed');
@@ -236,7 +236,7 @@ void main() {
     expect(
         find.descendant(
             of: find.byType(SheetResultBanner),
-            matching: find.text('35,000 د.ع')),
+            matching: find.text('IQD 35,000')),
         findsOneWidget,
         reason: '−15,000 − 30,000 + 10,000');
     await reveal(t, find.text('الدين بعد التفعيل'));

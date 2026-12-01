@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -177,7 +176,7 @@ class _CashByViaCardState extends State<CashByViaCard> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final byVia = widget.byVia;
     final rows = byVia == null ? const <({String via, String label, num sum, int? count})>[] : byVia.rows(widget.total);
     final tw = widget.tw;
@@ -210,18 +209,18 @@ class _CashByViaCardState extends State<CashByViaCard> {
           RpTitle(icon: LucideIcons.wallet, title: byVia == null ? 'السحب من الحوالات' : 'المستلم حسب الطريقة', tone: RpTone.money),
           const SizedBox(height: Sp.sm),
           for (final r in rows)
-            line(r.via == 'cash' ? LucideIcons.banknote : transferViaIcon(r.via), r.label, '${formatIQD(r.sum.round())} $cur',
+            line(r.via == 'cash' ? LucideIcons.banknote : transferViaIcon(r.via), r.label, '$cur ${formatIQD(r.sum.round())}',
                 hint: r.count == null ? null : '(${r.count})'),
           if (byVia != null) ...[
             Divider(height: Sp.lg, color: AppColors.border),
-            line(LucideIcons.sigma, 'المجموع (نفسه — الربح لا يتغيّر)', '${formatIQD(widget.total.round())} $cur', strong: true),
+            line(LucideIcons.sigma, 'المجموع (نفسه — الربح لا يتغيّر)', '$cur ${formatIQD(widget.total.round())}', strong: true),
           ],
           // «الحوالات» (٢٦ نوفمبر): ما سحبته للصندوق بالفترة — داخلٌ في «المال المستلم» (البطاقة فوق)
           if (tw != null && tw.withdrawn != 0)
             KeyedSubtree(
               key: const ValueKey('finance-tw-withdrawn'),
               child: !_canList
-                  ? line(LucideIcons.banknote, 'سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»', '${sm(tw.withdrawn)} $cur')
+                  ? line(LucideIcons.banknote, 'سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»', '$cur ${sm(tw.withdrawn)}')
                   : InkWell(
                       key: const ValueKey('finance-tw-withdrawn-toggle'),
                       onTap: _toggleW,
@@ -238,7 +237,7 @@ class _CashByViaCardState extends State<CashByViaCard> {
                             ])),
                           ),
                           const SizedBox(width: Sp.sm),
-                          Text('${sm(tw.withdrawn)} $cur', style: AppType.bodyStrong(color: AppColors.textHi)),
+                          Text('$cur ${sm(tw.withdrawn)}', style: AppType.bodyStrong(color: AppColors.textHi)),
                           const SizedBox(width: Sp.xxs),
                           Icon(_wOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: AppColors.textLow),
                         ]),
@@ -260,7 +259,7 @@ class _CashByViaCardState extends State<CashByViaCard> {
                       maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid)),
                 ),
                 const SizedBox(width: Sp.sm),
-                Text('${sm(potsTotal!)} $cur', style: AppType.bodyBold(color: AppColors.brand)),
+                Text('$cur ${sm(potsTotal!)}', style: AppType.bodyBold(color: AppColors.brand)),
               ]),
             ),
           ],
@@ -298,7 +297,7 @@ class _PeriodWithdrawal extends StatelessWidget {
             ]),
           ),
           const SizedBox(width: Sp.sm),
-          Text('${formatIQD(w.amount.abs().round())} $cur',
+          Text('$cur ${formatIQD(w.amount.abs().round())}',
               style: AppType.bodyStrong(color: w.voided ? AppColors.textLow : AppColors.success).copyWith(
                 decoration: w.voided ? TextDecoration.lineThrough : null,
                 decorationColor: AppColors.textLow,

@@ -296,7 +296,7 @@ void main() {
 
       // الشيت كما تُرك ⇒ «تسجيل» لايرث لنك
       srv.asked.clear();
-      await t.tap(find.textContaining('تسجيل 250').last);
+      await t.tap(find.textContaining('تسجيل IQD 250').last);
       await settleReal(t);
       expect(writes('/api/admin/expenses'), ['POST /api/admin/expenses $_kEl'],
           reason: 'صرفيّة ايرث لنك لا تُسجَّل في مال المفتوحة: ${srv.asked}');
@@ -381,7 +381,7 @@ void main() {
       await settleReal(t);
       expect(CompanyRoute.sectionKeyFor('/api/admin/expenses'), isNull, reason: 'الجزء أُخفي تحت النافذة');
       srv.asked.clear();
-      await t.tap(find.textContaining('تسجيل 250').last);
+      await t.tap(find.textContaining('تسجيل IQD 250').last);
       await settleReal(t);
       expect(writes('/api/admin/expenses'), ['POST /api/admin/expenses $_kEl'],
           reason: 'النافذة فُتحت لايرث لنك فتُسجَّل لها: ${srv.asked}');

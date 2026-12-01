@@ -70,7 +70,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
       builder: (dialogCtx) => AlertDialog(
         title: const Text('حذف الدين'),
         content: Text(
-          'حذف دين ${formatIQD(d.amount)} د.ع؟ هذا الإجراء لا يمكن التراجع عنه.',
+          'حذف دين $kCurrencyCode ${formatIQD(d.amount)}؟ هذا الإجراء لا يمكن التراجع عنه.',
         ),
         actions: [
           TextButton(
@@ -198,7 +198,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
                       style: AppType.muted().copyWith(fontSize: 11),
                     ),
                     Text(
-                      '${formatIQD(_remaining)} د.ع',
+                      '$kCurrencyCode ${formatIQD(_remaining)}',
                       style: AppType.title(color: AppColors.textHi)
                           .copyWith(fontSize: 22, letterSpacing: -0.5),
                     ),
@@ -241,7 +241,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
           Text(label, style: AppType.muted().copyWith(fontSize: 10.5)),
           const SizedBox(height: 2),
           Text(
-            isCount ? '${value.toInt()}' : '${formatIQD(value)} د.ع',
+            isCount ? '${value.toInt()}' : '$kCurrencyCode ${formatIQD(value)}',
             style: AppType.label(color: color)
                 .copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
             maxLines: 1,
@@ -334,7 +334,7 @@ class _DebtTile extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${formatIQD(debt.amount)} د.ع',
+                          '$kCurrencyCode ${formatIQD(debt.amount)}',
                           style: AppType.title(color: AppColors.textHi)
                               .copyWith(fontSize: 14),
                         ),

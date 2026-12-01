@@ -173,7 +173,7 @@ class PdfKit {
             pw.SizedBox(width: size * 0.3),
             pw.Padding(
               padding: pw.EdgeInsets.only(bottom: size * 0.08),
-              child: rtl('د.ع', st(size: size * 0.72, color: color == ink ? muted : color)),
+              child: rtl(kCurrencyCode, st(size: size * 0.72, color: color == ink ? muted : color)),
             ),
           ],
         ],

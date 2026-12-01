@@ -593,7 +593,7 @@ void main() {
       await shoot(t, s1bSasOwner, 'pay_void_settlements_after', phoneDark, server.inner as VisualServer);
       await t.tap(find.byType(PaymentVoidRowButton).first);
       await settle(t, seconds: 1);
-      expect(find.text('يرجع الدين 35,000 د.ع على المشترك.'), findsOneWidget);
+      expect(find.text('يرجع الدين IQD 35,000 على المشترك.'), findsOneWidget);
       await shoot(t, s1bSasOwner, 'pay_void_sheet_plain', phoneDark, server.inner as VisualServer);
     });
 
@@ -671,8 +671,8 @@ void main() {
       expect(server.statusCalls.single.toSet(), {900001, 770745});
       expect(find.byType(PaymentVoidRowButton), findsNWidgets(2), reason: 'تسديدان — لا زرّ على التفعيل');
       // 🐛 الدين سالبٌ عند الخادم — كان يُعرض «رصيد دائن» أخضر
-      expect(find.text('الدين بعدها: 35,000 د.ع'), findsOneWidget);
-      expect(find.text('الدين بعدها: 95,000 د.ع'), findsOneWidget);
+      expect(find.text('الدين بعدها: IQD 35,000'), findsOneWidget);
+      expect(find.text('الدين بعدها: IQD 95,000'), findsOneWidget);
       expect(find.text('لا دين بعدها'), findsOneWidget);
       expect(find.textContaining('رصيد دائن'), findsNothing);
       await shoot(t, s1bSasOwner, 'pay_void_movements', phone, server.inner as VisualServer);
@@ -682,7 +682,7 @@ void main() {
       await settle(t, seconds: 1);
       expect(server.previews, [900001]);
       expect(find.text('ماذا صار بدين المشترك بعد هذا التسديد؟'), findsNothing);
-      expect(find.text('يرجع الدين 35,000 د.ع على المشترك.'), findsOneWidget);
+      expect(find.text('يرجع الدين IQD 35,000 على المشترك.'), findsOneWidget);
       expect(find.textContaining('من حساب'), findsOneWidget);
       expect(find.textContaining('ضمن تسوية #3'), findsOneWidget);
       await shoot(t, s1bSasOwner, 'pay_void_sheet_plain', phone, server.inner as VisualServer);
@@ -690,13 +690,13 @@ void main() {
       await settle(t, seconds: 2);
       expect(server.posts.single.$2, {'payment_id': 900001, 'expect_amount': 35000, 'expect_subscriber': 'ali.kareem'},
           reason: 'اليوزر والمبلغ المعروضان — وبلا mode');
-      expect(find.textContaining('رجع الدين 35,000 د.ع'), findsOneWidget);
+      expect(find.textContaining('رجع الدين IQD 35,000'), findsOneWidget);
 
       // الكشف من جديد: سطر الإلغاء باسمه ودينه بعده، والتسديد بشارته بلا زرّ
       expect(server.statementGets, 2);
       expect(find.text('إلغاء تسديد'), findsOneWidget);
       expect(find.text('ملغى'), findsOneWidget);
-      expect(find.text('الدين بعدها: 35,000 د.ع'), findsNWidgets(2));
+      expect(find.text('الدين بعدها: IQD 35,000'), findsNWidgets(2));
       expect(find.byType(PaymentVoidRowButton), findsOneWidget);
       await settle(t, seconds: 4);
       await shoot(t, s1bSasOwner, 'pay_void_movements_after', phone, server.inner as VisualServer);
@@ -940,15 +940,15 @@ void main() {
               ));
       await settle(t, seconds: 1);
       expect(find.text('إلغاء تسديد'), findsNWidgets(3));
-      expect(find.text('-25,000 د.ع'), findsOneWidget, reason: 'ايرث لنك: بمبلغه الموجب سالباً أحمر');
+      expect(find.text('IQD -25,000'), findsOneWidget, reason: 'ايرث لنك: بمبلغه الموجب سالباً أحمر');
       expect(find.text('إلغاء تسديد 25,000 د.ع — حركة #900001'), findsOneWidget, reason: 'بلا الوسم الداخليّ');
       expect(find.textContaining('[pv:'), findsNothing);
-      expect(find.text('-60,000 د.ع'), findsOneWidget);
-      expect(find.text('-15,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD -60,000'), findsOneWidget);
+      expect(find.text('IQD -15,000'), findsOneWidget);
       expect(find.text('تسوية إلغاء تسديد'), findsOneWidget);
-      expect(find.text('60,000 د.ع'), findsOneWidget, reason: 'التسوية بلا سالب');
+      expect(find.text('IQD 60,000'), findsOneWidget, reason: 'التسوية بلا سالب');
       expect(find.text('تسديد دين'), findsOneWidget);
-      expect(find.text('35,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 35,000'), findsOneWidget);
     });
   });
 }

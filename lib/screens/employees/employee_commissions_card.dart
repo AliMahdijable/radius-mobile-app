@@ -35,7 +35,7 @@ class EmployeeCommissionsCard extends StatelessWidget {
             title: 'عمولات الموظفين (${empOpsText(c.ops)})',
             tone: RpTone.info,
             trailing: Text(
-              '${formatIQD(c.amount)} د.ع',
+              '$kCurrencyCode ${formatIQD(c.amount)}',
               key: const ValueKey('emp-comm-total'),
               style: AppType.bodyBold(color: AppColors.info),
             ),
@@ -58,7 +58,7 @@ class EmployeeCommissionsCard extends StatelessWidget {
                   ),
                   const SizedBox(width: Sp.sm),
                   Text(
-                    '${formatIQDSigned(c.netAfter(net!))} د.ع',
+                    '$kCurrencyCode ${formatIQDSigned(c.netAfter(net!))}',
                     key: const ValueKey('emp-comm-net-value'),
                     style: AppType.bodyBold(color: AppColors.textHi),
                   ),
@@ -99,7 +99,7 @@ class EmployeeCommissionsCard extends StatelessWidget {
             ),
             const SizedBox(width: Sp.sm),
             Text(
-              '${formatIQD(r.amount)} د.ع',
+              '$kCurrencyCode ${formatIQD(r.amount)}',
               key: ValueKey('emp-comm-amount-${r.employeeId}'),
               style: AppType.bodyBold(color: AppColors.textHi),
             ),

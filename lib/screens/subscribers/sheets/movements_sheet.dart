@@ -734,7 +734,7 @@ class _MovementTile extends StatelessWidget {
                     ),
                     if (amount != 0)
                       Text(
-                        '${formatIQD(amount.round())} د.ع',
+                        '$kCurrencyCode ${formatIQD(amount.round())}',
                         // الملغى: مبلغه مشطوبٌ خافت — سطر إلغائه أعاد دينه
                         style: AppType.label(color: voidedDone ? AppColors.textLow : color).copyWith(
                           fontSize: 12.5,
@@ -786,9 +786,9 @@ class _MovementTile extends StatelessWidget {
                               ? 'لا دين بعدها'
                               : (balanceAfter < 0
                                   ? 'الدين بعدها: '
-                                      '${formatIQD(balanceAfter.abs().round())} د.ع'
+                                      '$kCurrencyCode ${formatIQD(balanceAfter.abs().round())}'
                                   : 'رصيد دائن: '
-                                      '${formatIQD(balanceAfter.round())} د.ع'),
+                                      '$kCurrencyCode ${formatIQD(balanceAfter.round())}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppType.label(

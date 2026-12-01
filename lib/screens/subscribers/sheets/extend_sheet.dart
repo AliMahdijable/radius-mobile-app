@@ -379,7 +379,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
         _stateBlock(LucideIcons.inbox, (_loanMode ? _serverNote : null) ?? 'لا توجد باقات متاحة للتمديد'),
       ];
     }
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final list =
         pkgs.cast<Map>().map((e) => e.cast<String, dynamic>()).toList();
     return [
@@ -393,7 +393,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
             SheetRowData(
               label: 'dashboard.manager_balance'.tr(),
               // بإشارته: السالب كان يُعرض رصيداً موجوداً ([formatIQD] يُسقط الناقص)
-              value: '${formatIQDSigned(_managerBalance.round())} $cur',
+              value: '$cur ${formatIQDSigned(_managerBalance.round())}',
               valueColor: _managerBalance < 0 ? AppColors.error : null,
             ),
           if (_pointsBalance > 0 && !_freeMode)
@@ -455,7 +455,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
               : _method == _Method.points
                   ? '${formatIQD(_selectedPoints.round())} نقطة'
                   // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي» — النقاط ليست سعراً فتبقى
-                  : Sees.price('${formatIQD(_selectedPrice.round())} $cur'),
+                  : Sees.price('$cur ${formatIQD(_selectedPrice.round())}'),
         ),
         if (_daysMode || _loanMode) ...[
           const SizedBox(height: Sp.sm),
@@ -648,7 +648,7 @@ class _PackageRow extends StatelessWidget {
             ],
             if (showPrice && Sees.prices) // «ما يراه الموظّف»: لا سعر بجانب الاسم حين يُخفى
               Text(
-                '${formatIQD(price)} ${'common.currency'.tr()}',
+                '$kCurrencyCode ${formatIQD(price)}',
                 textDirection: ui.TextDirection.ltr,
                 style: AppType.bodyStrong(color: AppColors.brandAccent)
                     .copyWith(fontWeight: FontWeight.w700),

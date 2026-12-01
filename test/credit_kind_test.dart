@@ -145,11 +145,11 @@ void main() {
     });
 
     test('التصدير (arabicActionLabel): «إضافة رصيد» و«(تعويض)» — وكشف دفتر ايرث لنك؛ والباقي كما كان', () {
-      expect(arabicActionLabel('BALANCE_ADD', 'إضافة رصيد 25000 د.ع (مقدّم نقداً) للمشترك u5'), 'إضافة رصيد');
-      expect(arabicActionLabel('BALANCE_ADD', 'إضافة رصيد 7000 د.ع (تعويض) للمشترك u6'), 'إضافة رصيد (تعويض)');
+      expect(arabicActionLabel('BALANCE_ADD', 'إضافة رصيد IQD 25000 (مقدّم نقداً) للمشترك u5'), 'إضافة رصيد');
+      expect(arabicActionLabel('BALANCE_ADD', 'إضافة رصيد IQD 7000 (تعويض) للمشترك u6'), 'إضافة رصيد (تعويض)');
       expect(arabicActionLabel('DEBT_PAY', 'إضافة رصيد (مقدّم نقداً)'), 'إضافة رصيد');
-      expect(arabicActionLabel('BALANCE_ADD', 'إضافة دين 5000 د.ع للمشترك u4'), 'إضافة دين');
-      expect(arabicActionLabel('BALANCE_ADD', 'إلغاء بيع #12 — إنقاص دين 4000 د.ع'), 'إنقاص دين (إلغاء بيع)');
+      expect(arabicActionLabel('BALANCE_ADD', 'إضافة دين IQD 5000 للمشترك u4'), 'إضافة دين');
+      expect(arabicActionLabel('BALANCE_ADD', 'إلغاء بيع #12 — إنقاص دين IQD 4000'), 'إنقاص دين (إلغاء بيع)');
       expect(arabicActionLabel('DEBT_PAY', 'تسديد دين'), 'تسديد دين');
     });
   });
@@ -248,9 +248,9 @@ void main() {
       expect(find.text('إضافة رصيد'), findsOneWidget);
       expect(find.text('إضافة رصيد (تعويض)'), findsOneWidget);
       expect(find.text('إضافة دين'), findsOneWidget);
-      expect(find.text('25,000 د.ع'), findsOneWidget, reason: 'نقدٌ داخل — بلا «-»');
-      expect(find.text('7,000 د.ع'), findsOneWidget);
-      expect(find.text('-15,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 25,000'), findsOneWidget, reason: 'نقدٌ داخل — بلا «-»');
+      expect(find.text('IQD 7,000'), findsOneWidget);
+      expect(find.text('IQD -15,000'), findsOneWidget);
       expect(find.text('إنقاص دين'), findsNothing);
       expect(t.takeException(), isNull);
     });

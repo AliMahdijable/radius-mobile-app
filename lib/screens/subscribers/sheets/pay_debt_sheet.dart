@@ -356,7 +356,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
               children: [
                 SheetSummaryBox(
                   label: 'الدين الحالي',
-                  value: debtHidden ? kHiddenWord : '${formatIQD(_currentDebt.round())} د.ع',
+                  value: debtHidden ? kHiddenWord : '$kCurrencyCode ${formatIQD(_currentDebt.round())}',
                   valueColor: debtHidden ? AppColors.textMid : AppColors.error,
                 ),
                 const SizedBox(height: Sp.lg),
@@ -374,7 +374,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                         child: AmountTextField(
                           controller: _amountCtrl,
                           enabled: !_payAll,
-                          currency: 'common.currency'.tr(),
+                          currency: kCurrencyCode,
                           onValue: (v) => setState(() => _amount = v),
                         ),
                       ),
@@ -445,7 +445,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                     label: livePreview >= 0
                         ? 'الرصيد للمشترك بعد التسديد'
                         : 'الدين المتبقي',
-                    value: '${formatIQD(livePreview.abs().round())} د.ع',
+                    value: '$kCurrencyCode ${formatIQD(livePreview.abs().round())}',
                     tone: AppTone.brand,
                   ),
                 ],

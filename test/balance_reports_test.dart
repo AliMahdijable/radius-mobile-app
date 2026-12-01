@@ -179,7 +179,7 @@ void main() {
       final waiting = o.periods[1];
       final closed = o.periods[2];
       expect(balanceBanner(running, 3000)!.kind, BalanceBannerKind.empty);
-      expect(balanceBanner(running, 3000)!.text, 'نفد رصيدك ولم يكتمل المبلغ — المتبقّي 250,000 د.ع');
+      expect(balanceBanner(running, 3000)!.text, 'نفد رصيدك ولم يكتمل المبلغ — المتبقّي IQD 250,000');
       expect(balanceBanner(running, 20000)!.kind, BalanceBannerKind.empty, reason: 'واحدٌ بالمئة من 2,000,000');
       expect(balanceBanner(running, 20001), isNull);
       expect(balanceBanner(running, null), isNull);
@@ -199,9 +199,10 @@ void main() {
       expect(balanceDay(ms, nowMs: ms), '2026/10/10');
       expect(balanceDayTime(ms, nowMs: ms), '2026/10/10 · 09:30');
       final signed = balanceSigned(-250000, sign: '−');
-      expect(signed.codeUnits.first, 0x2066);
+      // «عممها على كل التطبيق» (١ ديسمبر): الرمز قبل الرقم المعزول ⇒ «IQD ⁦−250,000⁩».
+      expect(signed.startsWith('IQD '), isTrue);
+      expect(signed.codeUnits['IQD '.length], 0x2066);
       expect(signed, contains('−250,000'));
-      expect(signed.endsWith(' د.ع'), isTrue);
     });
   });
 
@@ -215,7 +216,7 @@ void main() {
       expect(find.text('اكتب مبلغ الشحن'), findsOneWidget);
       await t.enterText(field('bal-topup-amount'), '2000000');
       await settle(t, frames: 4);
-      expect(find.text('تسجيل الشحن — 2,000,000 د.ع'), findsOneWidget);
+      expect(find.text('تسجيل الشحن — IQD 2,000,000'), findsOneWidget);
       await t.tap(k('bal-topup-save'));
       await settle(t);
       final w = server.lastWrite('POST', RegExp(r'/periods$'))!;
@@ -225,7 +226,7 @@ void main() {
       expect((DateTime.now().millisecondsSinceEpoch - at).abs() < 120000, isTrue);
       expect(RegExp(r'^[A-Za-z0-9_-]{8,64}$').hasMatch('${w.body['client_ref']}'), isTrue);
       expect(k('bal-hero'), findsOneWidget);
-      expect(t.widget<Text>(k('bal-amount')).data, '2,000,000 د.ع');
+      expect(t.widget<Text>(k('bal-amount')).data, 'IQD 2,000,000');
       expect(server.listReads, 1, reason: 'لا قراءة ثانية بعد الكتابة');
       expect(k('bal-new'), findsOneWidget);
       await done(t);
@@ -234,13 +235,13 @@ void main() {
     testWidgets('مثال المالك: شحن 2,000,000 وطبّله 1,750,000 ⇒ المعوز 250,000، ديون الفترة 600,000، والربح يبدأ بعد رجوع المبلغ', (t) async {
       use(BalanceServer.ownerExample()..balance = 3000);
       await open(t);
-      expect(t.widget<Text>(k('bal-amount')).data, '2,000,000 د.ع');
-      expect(inKey('bal-stat-collected', '1,750,000 د.ع'), findsOneWidget);
+      expect(t.widget<Text>(k('bal-amount')).data, 'IQD 2,000,000');
+      expect(inKey('bal-stat-collected', 'IQD 1,750,000'), findsOneWidget);
       expect(inKey('bal-stat-collected', 'نقد التفعيلات 1,450,000'), findsOneWidget);
       expect(inKey('bal-stat-collected', 'تسديد ديونها 300,000'), findsOneWidget);
-      expect(inKey('bal-stat-remaining', '250,000 د.ع'), findsOneWidget);
-      expect(inKey('bal-stat-debts', '600,000 د.ع'), findsOneWidget);
-      expect(inKey('bal-stat-profit', '0 د.ع'), findsOneWidget);
+      expect(inKey('bal-stat-remaining', 'IQD 250,000'), findsOneWidget);
+      expect(inKey('bal-stat-debts', 'IQD 600,000'), findsOneWidget);
+      expect(inKey('bal-stat-profit', 'IQD 0'), findsOneWidget);
       expect(inKey('bal-stat-profit', 'يبدأ بعد أن يعود مبلغ الشحن'), findsOneWidget);
       expect(t.widget<Text>(k('bal-percent')).data, '88%');
       // الشريط يُرى: ارتفاعه ١٠ وجزؤه الأخضر ٨٧٫٥٪ من عرضه (كان بلا ارتفاع فلا يظهر)
@@ -250,9 +251,9 @@ void main() {
       expect(green.height, 10);
       expect((green.width / bar.width - 0.875).abs() < 0.01, isTrue, reason: '${green.width} / ${bar.width}');
       expect(t.widget<ToneChip>(k('bal-state')).label, 'جارية');
-      expect(inKey('bal-banner', 'نفد رصيدك ولم يكتمل المبلغ — المتبقّي 250,000 د.ع'), findsOneWidget);
-      expect(inKey('bal-live', '3,000 د.ع'), findsOneWidget);
-      expect(inKey('bal-income', '400,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-banner', 'نفد رصيدك ولم يكتمل المبلغ — المتبقّي IQD 250,000'), findsOneWidget);
+      expect(inKey('bal-live', 'IQD 3,000'), findsOneWidget);
+      expect(inKey('bal-income', 'IQD 400,000'), findsOneWidget);
       expect(k('bal-close-1'), findsNothing);
       expect(k('bal-adjust-1'), findsOneWidget);
       await done(t);
@@ -278,7 +279,7 @@ void main() {
       use(BalanceServer.ownerExample()..balance = 800000);
       await open(t);
       expect(k('bal-banner'), findsNothing);
-      expect(inKey('bal-live', '800,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-live', 'IQD 800,000'), findsOneWidget);
       await done(t);
       use(BalanceServer.ownerExample()..balanceUnknown = true);
       await open(t);
@@ -291,8 +292,8 @@ void main() {
       use(BalanceServer.ownerExample());
       await open(t);
       await tap(t, k('bal-adjust-1'));
-      expect(inKey('bal-adjust-remaining', '250,000 د.ع'), findsOneWidget);
-      expect(find.text('تسجيل التسوية — 250,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-adjust-remaining', 'IQD 250,000'), findsOneWidget);
+      expect(find.text('تسجيل التسوية — IQD 250,000'), findsOneWidget);
       expect(k('bal-adjust-income'), findsOneWidget);
       await t.tap(find.descendant(of: k('bal-adjust-source'), matching: find.text('من مالي الخاصّ')));
       await settle(t, frames: 4);
@@ -332,14 +333,14 @@ void main() {
       await tap(t, k('bal-adjust-1'));
       await t.enterText(field('bal-adjust-amount'), '300000');
       await settle(t, frames: 4);
-      expect(find.text('المبلغ أكبر من المتبقّي (250,000 د.ع)'), findsOneWidget);
+      expect(find.text('المبلغ أكبر من المتبقّي (IQD 250,000)'), findsOneWidget);
       await t.enterText(field('bal-adjust-amount'), '100000');
       await t.tap(find.descendant(of: k('bal-adjust-source'), matching: find.text('غير ذلك')));
       await settle(t, frames: 4);
       expect(find.text('اكتب ملاحظة توضّح مصدر المبلغ'), findsOneWidget);
       await t.enterText(find.descendant(of: k('bal-adjust-note'), matching: find.byType(TextField)), 'من بيع راوتر');
       await settle(t, frames: 4);
-      expect(find.text('تسجيل التسوية — 100,000 د.ع'), findsOneWidget);
+      expect(find.text('تسجيل التسوية — IQD 100,000'), findsOneWidget);
       server.adjustFail = {'code': 'BUSY', 'message': 'عمليّة أخرى جارية على تقارير الأرصدة — أعد المحاولة بعد لحظات'};
       await t.tap(k('bal-adjust-save'));
       await settle(t);
@@ -353,13 +354,13 @@ void main() {
       expect(two.length, 2);
       expect(two[0].body['client_ref'], two[1].body['client_ref']);
       expect([two[1].body['source'], two[1].body['note']], ['other', 'من بيع راوتر']);
-      expect(inKey('bal-stat-remaining', '150,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-stat-remaining', 'IQD 150,000'), findsOneWidget);
       // حذف التسوية يرجّع المعوز
       await tap(t, k('bal-unadjust-100'));
       await t.tap(find.text('حذف التسوية').last);
       await settle(t);
       expect(server.lastWrite('DELETE', RegExp(r'/adjustments/100$')), isNotNull);
-      expect(inKey('bal-stat-remaining', '250,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-stat-remaining', 'IQD 250,000'), findsOneWidget);
       await done(t);
     });
 
@@ -367,8 +368,8 @@ void main() {
       use(BalanceServer.ownerExample());
       await open(t);
       await tap(t, k('bal-detail-1'));
-      expect(inKey('bal-sum-collected', '1,750,000 د.ع'), findsOneWidget);
-      expect(inKey('bal-sum-remaining', '250,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-sum-collected', 'IQD 1,750,000'), findsOneWidget);
+      expect(inKey('bal-sum-remaining', 'IQD 250,000'), findsOneWidget);
       expect(find.text('الصافي (لم يعُد مبلغ الشحن بعد)'), findsOneWidget);
       expect(inKey('bal-sum-net', balanceSigned(-250000, sign: '−')), findsOneWidget);
       expect(rows(), findsNWidgets(10));
@@ -468,7 +469,7 @@ void main() {
       await settle(t, frames: 4);
       await t.tap(k('bal-adjust-save'));
       await settle(t);
-      expect(inKey('bal-sum-remaining', '200,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-sum-remaining', 'IQD 200,000'), findsOneWidget);
       final after = server.pageReqs.skip(mark).where((r) => r.filter == 'all').map((r) => r.offset).toList();
       expect(after, containsAll([0, 20]));
       expect(rows(), findsNWidgets(30), reason: 'لا يرجع لعشرة تحت يده');
@@ -490,19 +491,19 @@ void main() {
       expect(inKey('bal-period-3', 'صافي الربح'), findsOneWidget);
       expect(inKey('bal-period-3', '200,000'), findsOneWidget);
       expect(k('bal-adjust-3'), findsNothing);
-      expect(t.widget<Text>(k('bal-transfers')).data, '2 تحويل رصيد لمدراء فرعيّين بمبلغ 500,000 د.ع — غير داخلة بالحساب');
+      expect(t.widget<Text>(k('bal-transfers')).data, '2 تحويل رصيد لمدراء فرعيّين بمبلغ IQD 500,000 — غير داخلة بالحساب');
       // «خارج حساب الشحن» قسمٌ فرعيّ مطويّ (المالك ٢٢ نوفمبر): مجموعه بجانب عنوانه، وسطوره بلمسة — وملاحظات الدقّة ظاهرةٌ دائماً
       expect(k('bal-outside-old'), findsNothing);
       expect(inKey('bal-outside', '1,420,000'), findsOneWidget);
       await tap(t, find.descendant(of: k('bal-outside'), matching: find.text('خارج حساب الشحن')));
-      expect(inKey('bal-outside-old', '1,365,000 د.ع'), findsOneWidget);
-      expect(inKey('bal-outside-manual', '40,000 د.ع'), findsOneWidget);
-      expect(inKey('bal-outside-advance', '15,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-outside-old', 'IQD 1,365,000'), findsOneWidget);
+      expect(inKey('bal-outside-manual', 'IQD 40,000'), findsOneWidget);
+      expect(inKey('bal-outside-advance', 'IQD 15,000'), findsOneWidget);
       expect(k('bal-outside-other'), findsNothing);
       expect(t.widget<Text>(k('bal-quality')).data, contains('2 حركة بلا مبلغٍ مسجَّل'));
       // تفاصيل المغلقة: دخلٌ بعد الإغلاق، ودينٌ تسدّد بعده «صار ربح»
       await tap(t, find.descendant(of: k('bal-period-3'), matching: find.byType(InkWell)).first);
-      expect(inKey('bal-sum-late', '300,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-sum-late', 'IQD 300,000'), findsOneWidget);
       expect(find.text('صافي ربح الفترة'), findsOneWidget);
       await tap(t, k('bal-filter-paid'));
       expect(statuses(t).any((x) => x.startsWith('كان دين وتسدّد بعد الإغلاق — صار ربح')), isTrue);
@@ -534,7 +535,7 @@ void main() {
       await settle(t);
       final put = server.lastWrite('PUT', RegExp(r'/periods/1$'))!;
       expect([put.body['amount'], put.body.containsKey('started_at_ms'), put.body['note']], [2500000, false, 'شحنة الشهر']);
-      expect(inKey('bal-stat-remaining', '750,000 د.ع'), findsOneWidget);
+      expect(inKey('bal-stat-remaining', 'IQD 750,000'), findsOneWidget);
       await tap(t, k('bal-delete-1'));
       expect(find.textContaining('حركات المشتركين وديونهم ما تتغيّر'), findsOneWidget);
       await t.tap(find.text('حذف').last);
@@ -948,7 +949,7 @@ void main() {
         final row = t.getRect(k('bal-move-a503'));
         final r = t.getRect(name);
         expect(r.left >= row.left - 0.5 && r.right <= row.right + 0.5, isTrue, reason: 'داخل سطره @$width: $r / $row');
-        final amount = t.getRect(find.descendant(of: k('bal-move-a503'), matching: find.textContaining('د.ع')).first);
+        final amount = t.getRect(find.descendant(of: k('bal-move-a503'), matching: find.textContaining('IQD')).first);
         expect(r.overlaps(amount), isFalse, reason: 'لا يركب المبلغ @$width');
         final user = t.getRect(find.descendant(of: k('bal-move-a503'), matching: k('bal-move-user')));
         expect(user.left >= row.left - 0.5 && user.right <= row.right + 0.5, isTrue, reason: 'اليوزر داخل سطره @$width: $user / $row');

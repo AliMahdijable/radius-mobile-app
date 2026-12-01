@@ -1367,7 +1367,7 @@ void main() {
         await t.pump();
         expect(find.byKey(const ValueKey('transfer-pot-zaincash')), findsOneWidget);
         expect(find.byKey(const ValueKey('transfer-pot-master')), findsOneWidget);
-        expect(t.widget<Text>(find.byKey(const ValueKey('transfer-pots-total'))).data, '210,000 د.ع');
+        expect(t.widget<Text>(find.byKey(const ValueKey('transfer-pots-total'))).data, 'IQD 210,000');
         // «سحب للصندوق» من التقرير ⇒ السحب نفسه (كامل الرصيد افتراضاً) ثمّ يُقرأ التقرير من جديد
         final reads = server.finance.length;
         await t.ensureVisible(find.byKey(const ValueKey('transfer-withdraw-zaincash')));
@@ -1387,8 +1387,8 @@ void main() {
         expect(server.paths.where((x) => x == '/api/v2/transfer-pots').length, greaterThanOrEqualTo(2));
         await tapExport(t, 'PDF');
         final r = got.single;
-        expect(r.details, contains('منه: كاش 11,200,000 د.ع · زين كاش 175,000 د.ع · ماستر 75,000 د.ع'));
-        expect(r.details, contains('المال المستلم: 11,300,000 د.ع (كاش 11,200,000 د.ع + سُحب من الحوالات 100,000 د.ع) · بالحوالات لم تُسحب: 210,000 د.ع'));
+        expect(r.details, contains('منه: كاش IQD 11,200,000 · زين كاش IQD 175,000 · ماستر IQD 75,000'));
+        expect(r.details, contains('المال المستلم: IQD 11,300,000 (كاش IQD 11,200,000 + سُحب من الحوالات IQD 100,000) · بالحوالات لم تُسحب: IQD 210,000'));
         final s = r.summary.firstWhere((x) => x.label == 'المال المستلم');
         expect(s.hint, cash.hint);
         expect(t.takeException(), isNull);

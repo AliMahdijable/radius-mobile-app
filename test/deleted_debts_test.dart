@@ -237,7 +237,7 @@ void main() {
       final server = await open(t, s1bSasOwner);
       expect(find.text('ديون المشتركين المحذوفين'), findsOneWidget);
       expect(find.text('مدينون محذوفون'), findsOneWidget);
-      expect(find.text('75,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 75,000'), findsOneWidget);
       expect(find.text('حذفته الشركة'), findsOneWidget);
       expect(find.text('يدويّ'), findsOneWidget);
       expect(find.text('من ملف'), findsOneWidget);
@@ -475,7 +475,7 @@ void main() {
       await t.tap(find.text('نفس الدين'));
       await settle(t, seconds: 1);
       expect(find.text('أيّ المبلغين صحيح؟'), findsOneWidget);
-      await t.tap(find.text('مبلغ الدفتر 35,000 د.ع'));
+      await t.tap(find.text('مبلغ الدفتر IQD 35,000'));
       await settle(t, seconds: 1);
       expect(server.posts.single.$2, {'same': true, 'keep': 'ledger', 'seen_auto_debt': 35000.0});
       await t.pump(const Duration(seconds: 6));
@@ -487,7 +487,7 @@ void main() {
       await t.tap(find.text('نفس الدين'));
       await settle(t, seconds: 1);
       expect(find.text('أيّ المبلغين صحيح؟'), findsOneWidget);
-      expect(find.text('المسجَّل يدويّاً 25,000 د.ع'), findsOneWidget);
+      expect(find.text('المسجَّل يدويّاً IQD 25,000'), findsOneWidget);
       await t.tap(find.byType(SheetCloseButton).last);
       await settle(t, seconds: 1);
       expect(find.text('أيّ المبلغين صحيح؟'), findsNothing, reason: 'أُغلقت');
@@ -500,7 +500,7 @@ void main() {
       await t.ensureVisible(find.text('نفس الدين'));
       await t.tap(find.text('نفس الدين'));
       await settle(t, seconds: 1);
-      await t.tap(find.text('المسجَّل يدويّاً 25,000 د.ع'));
+      await t.tap(find.text('المسجَّل يدويّاً IQD 25,000'));
       await settle(t, seconds: 1);
       expect(server.posts.single.$2, {'same': true, 'keep': 'manual', 'seen_auto_debt': 35000.0});
       await t.pump(const Duration(seconds: 6));
@@ -516,8 +516,8 @@ void main() {
       await settle(t, seconds: 2);
       expect(server.posts.single.$2['keep'], 'manual');
       expect(find.text('أيّ المبلغين صحيح؟'), findsOneWidget);
-      expect(find.text('المسجَّل يدويّاً 25,000 د.ع'), findsNothing, reason: 'الخيار الصحيح وحده');
-      await t.tap(find.text('مبلغ الدفتر 25,000 د.ع'));
+      expect(find.text('المسجَّل يدويّاً IQD 25,000'), findsNothing, reason: 'الخيار الصحيح وحده');
+      await t.tap(find.text('مبلغ الدفتر IQD 25,000'));
       await settle(t, seconds: 1);
       expect(server.posts, hasLength(2));
       expect(server.posts.last.$2['keep'], 'ledger');
@@ -580,7 +580,7 @@ void main() {
       await pumpVisual(t, phone, home: (_) => const ReportsHubScreen());
       await settle(t, seconds: 2);
       expect(find.text('ديون المشتركين المحذوفين'), findsOneWidget);
-      expect(find.text('3 مشترك — 75,000 د.ع'), findsOneWidget);
+      expect(find.text('3 مشترك — IQD 75,000'), findsOneWidget);
       await t.tap(find.text('ديون المشتركين المحذوفين'));
       await settle(t, seconds: 2);
       expect(find.text('مدينون محذوفون'), findsOneWidget);

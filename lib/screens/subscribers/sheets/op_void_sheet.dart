@@ -54,7 +54,7 @@ Future<bool?> showOpVoidSheet(
   );
 }
 
-String _iqd(num n) => '${formatIQD(n)} د.ع';
+String _iqd(num n) => '$kCurrencyCode ${formatIQD(n)}';
 
 /// رصيدٌ موقَّع كما يُقرأ: «عليه 20,000 د.ع» · «له 5,000 د.ع» · «لا دين» (formatIQD يُسقط الإشارة — فالكلمة تحملها).
 String opBalanceText(num n) {

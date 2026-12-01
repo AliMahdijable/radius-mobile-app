@@ -189,7 +189,7 @@ void main() {
         final field = find.descendant(of: find.byType(DesignSheet).last, matching: find.byType(TextField)).first;
         await t.enterText(field, '15000');
         await t.pump();
-        await t.tap(find.textContaining('تسجيل 15').last);
+        await t.tap(find.textContaining('تسجيل IQD 15').last);
         await settleReal(t);
       }
 

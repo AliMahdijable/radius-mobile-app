@@ -151,6 +151,15 @@ class TopupFee {
         : 'فائدة ${formatIQD(amount)} د.ع';
   }
 
+  /// كـ[label] بعملة التطبيق («فائدة 2% (IQD 2,000)») — للعرض وحده (تأكيد الشحن). [label] يبقى نصّ الخادم: العقد والرسائل والملاحظات
+  /// («عممها على كل التطبيق عدا الوصل» — ١ ديسمبر؛ الرسائل نصوصٌ لا شكل).
+  static String displayLabel(TopupFeeKind kind, num value, num amount) {
+    if (kind == TopupFeeKind.none) return '';
+    return kind == TopupFeeKind.percent
+        ? 'فائدة ${pct(value)}% (${withCurrency(formatIQD(amount))})'
+        : 'فائدة ${withCurrency(formatIQD(amount))}';
+  }
+
   /// جسم الطلب { kind, value, amount } (ما رآه الوكيل)، أو null بلا فائدة.
   static Map<String, Object>? body(TopupFeeKind kind, String raw, num base) {
     if (kind == TopupFeeKind.none) return null;

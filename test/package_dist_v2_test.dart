@@ -201,7 +201,7 @@ void main() {
       expect(k['acts']!.value, 82);
       expect(k['acts']!.hint, '25 تمديد');
       expect(k['profit']!.value, 1592000);
-      expect(k['profit']!.hint, 'بعد كلفة 2,388,000 د.ع');
+      expect(k['profit']!.hint, 'بعد كلفة IQD 2,388,000');
       expect(k['est']!.value, 11647000);
       final card = t.widget<RpBreakdownCard>(find.byType(RpBreakdownCard));
       expect(card.tabs, ['المشتركون', 'الحركة', 'الإيراد', 'الربح']);
@@ -213,7 +213,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       expect(find.text('سعر البيع'), findsOneWidget);
-      expect(find.text('35,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 35,000'), findsOneWidget);
       expect(find.text('الربح المقدَّر'), findsWidgets);
       await t.tapAt(const Offset(20, 20));
       await t.pump(const Duration(milliseconds: 400));
@@ -223,7 +223,7 @@ void main() {
       expect(r.rows.length, 5);
       expect(r.columns, contains('كلفة الباقة'));
       expect(r.details, contains('الترتيب: المشتركون'));
-      expect(r.details, contains('الإيراد: 3,980,000 د.ع'));
+      expect(r.details, contains('الإيراد: IQD 3,980,000'));
       expect(r.details, contains('عدد الباقات: 5'));
       expect(r.subtitle, startsWith('آخر 30 يوماً'));
       expect(t.takeException(), isNull);

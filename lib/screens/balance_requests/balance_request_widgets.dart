@@ -16,11 +16,11 @@ import '../../theme/typography.dart';
 /// «2026/11/24 · 9:40 مساءً» — الساعة و«مساءً» بمسافةٍ لا تنكسر (لا تنزل «مساءً» وحدها لسطر بصفوف التفاصيل الضيّقة).
 String balanceReqWhen(DateTime? d) => d == null ? '—' : '${iqDateOf(d)} · ${clock12Ar(d).replaceFirst(' ', '\u00a0')}';
 
-String balanceReqIqd(num v) => '${formatIQD(v)} د.ع';
+String balanceReqIqd(num v) => '$kCurrencyCode ${formatIQD(v)}';
 
 /// رصيدٌ قد يكون سالباً (مديرٌ يعمل بالآجل) — بإشارته، والسالب معزولٌ LTR فيبقى الناقص يسار الرقم داخل السطر العربيّ (كالموقع
 /// formatIQDSigned). [balanceReqIqd] يُسقط الإشارة: كان رصيدٌ سالب يظهر كأنّه موجود (٢٤ نوفمبر).
-String balanceReqIqdSigned(num v) => v.round() < 0 ? '\u2066${formatIQDSigned(v.round())}\u2069 د.ع' : balanceReqIqd(v);
+String balanceReqIqdSigned(num v) => v.round() < 0 ? '$kCurrencyCode \u2066${formatIQDSigned(v.round())}\u2069' : balanceReqIqd(v);
 
 /// حال الطلب: [forParent] = كما يراه الأعلى («بانتظارك»)، وإلّا كما يراه صاحبه («بانتظار مديرك»).
 ({String label, AppTone tone, IconData icon}) balanceReqStatus(BalanceRequest r, {bool forParent = false}) => switch (r.status) {

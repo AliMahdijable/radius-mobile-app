@@ -4072,7 +4072,7 @@ class _DebtSummaryCard extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  '${formatIQD(total)} د.ع  •  $count مشترك',
+                  '$kCurrencyCode ${formatIQD(total)}  •  $count مشترك',
                   style: AppType.bodyBold(color: AppColors.warning),
                 ),
               ),

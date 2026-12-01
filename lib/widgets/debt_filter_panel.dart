@@ -9,6 +9,7 @@ import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'list_kit.dart';
+import '../core/util/format.dart';
 
 /// لوحة «تحديد المدينين» — مشتركةٌ بين «التبليغات» و«إرسال عام» تلغرام (٩ نوفمبر). عمر **أقدم دينٍ لم يُسدَّد** و/أو مبلغ الدين،
 /// اختياريّان، والنتيجة من الخادم تحتهما (هو وحده يحسب العمر). الحقول (الأيّام والمبلغان) هنا؛ الفلتر نفسه عند الشاشة (onChanged)،
@@ -138,7 +139,7 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: AppType.input(color: AppColors.textPlaceholder),
-              suffixText: ' د.ع',
+              suffixText: ' $kCurrencyCode',
               suffixStyle: AppType.micro(color: AppColors.textMid),
               filled: true,
               fillColor: AppColors.surface,

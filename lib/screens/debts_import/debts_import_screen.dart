@@ -487,7 +487,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           ? 'إضافة ${formatIQD(send.length)} ديناً لديون المحذوفين؟'
           : 'إضافة الـ${formatIQD(send.length)} المكرّرة مرّةً ثانية؟',
       message: again == null
-          ? 'بمجموع ${formatIQD(total)} د.ع — تبقى ديونهم لك وتسدّدها من «ديون المحذوفين».'
+          ? 'بمجموع $kCurrencyCode ${formatIQD(total)} — تبقى ديونهم لك وتسدّدها من «ديون المحذوفين».'
           : 'ديونٌ أخرى بنفس الاسم والمبلغ أُضيفت قبل أقلّ من ٣٠ دقيقة.',
       confirmLabel: 'أضفها',
       icon: LucideIcons.userX,
@@ -507,7 +507,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     final res = r.result;
     if (res == null) return _say(r.message ?? 'تعذّرت الإضافة', error: true);
     if (res.added > 0) {
-      _say('أُضيف ${formatIQD(res.added)} لديون المحذوفين — ${formatIQD(res.debtAdded)} د.ع');
+      _say('أُضيف ${formatIQD(res.added)} لديون المحذوفين — $kCurrencyCode ${formatIQD(res.debtAdded)}');
     } else {
       _say('لم يُضف شيء — راجع التفاصيل', error: true);
     }

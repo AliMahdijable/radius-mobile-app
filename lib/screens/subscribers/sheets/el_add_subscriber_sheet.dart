@@ -633,7 +633,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         ),
       ];
     }
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final price = _priceNow;
     final enabled = !_submitting;
     return [
@@ -770,7 +770,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
           durationLabel: null,
           amountLabel: 'sheets.amount_due'.tr(),
           // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي»
-          amount: price == null ? '—' : Sees.price('${formatIQD(price.round())} $cur'),
+          amount: price == null ? '—' : Sees.price('$cur ${formatIQD(price.round())}'),
         ),
         ..._infoRows(cur),
       ],
@@ -785,7 +785,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
             label: _balanceAfter < 0
                 ? 'sheets.el_add.debt_after'.tr()
                 : 'sheets.el_add.credit_after'.tr(),
-            value: '${formatIQD(_balanceAfter.abs().round())} $cur',
+            value: '$cur ${formatIQD(_balanceAfter.abs().round())}',
             tone: _balanceAfter < 0 ? AppTone.danger : AppTone.brand,
           ),
         ],
@@ -940,25 +940,25 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
       if (Sees.prices && fd > 0 && full != null) ...[
         SheetRowData(
           label: 'السعر قبل الخصم',
-          value: '${formatIQD(full.round())} $cur',
+          value: '$cur ${formatIQD(full.round())}',
           valueColor: AppColors.textMid,
         ),
         SheetRowData(
           label: 'خصم أوّل تفعيل',
-          value: '-${formatIQD(fd)} $cur',
+          value: '$cur -${formatIQD(fd)}',
           valueColor: AppColors.brandAccent,
         ),
       ],
       if (Sees.prices && cost != null && cost > 0)
         SheetRowData(
           label: 'sheets.el_add.package_cost'.tr(),
-          value: '${formatIQD(cost.round())} $cur',
+          value: '$cur ${formatIQD(cost.round())}',
           valueColor: AppColors.textMid,
         ),
       if (balance != null)
         SheetRowData(
           label: 'sheets.el_add.deposit_balance'.tr(),
-          value: '${formatIQD(balance.round())} $cur',
+          value: '$cur ${formatIQD(balance.round())}',
           valueColor: low ? AppColors.error : null,
           strong: true,
         ),
@@ -1027,7 +1027,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
                     child: AmountTextField(
                       controller: _partialCtrl,
                       enabled: !_submitting,
-                      currency: 'common.currency'.tr(),
+                      currency: kCurrencyCode,
                       onValue: (v) => setState(() => _partialAmount = v),
                     ),
                   ),

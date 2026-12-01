@@ -103,7 +103,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
 
   /// أرقام شركةٍ بعملتها: الدينار بـ«د.ع»، وغيره برمزه.
   String _moneyOf(MergedCompany c, num? v) =>
-      v == null ? '—' : '${formatIQD(v)} ${c.currency == 'IQD' ? 'common.currency'.tr() : (c.currency ?? '')}';
+      v == null ? '—' : '${formatIQD(v)} ${c.currency == 'IQD' ? kCurrencyCode : (c.currency ?? '')}';
   String _signedOf(MergedCompany c, num? v) => v == null ? '—' : '${v < 0 ? '-' : ''}${_moneyOf(c, v.abs())}';
 
   /// التنبيهات الزرقاء التي أخفاها المستخدم — على هذا الجهاز، لا تعود.
@@ -204,10 +204,10 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
   }
 
   String _money(num? v) =>
-      v == null ? '—' : '${formatIQD(v)} ${'common.currency'.tr()}';
+      v == null ? '—' : '$kCurrencyCode ${formatIQD(v)}';
   String _signed(num? v) => v == null
       ? '—'
-      : '${v < 0 ? '-' : ''}${formatIQD(v)} ${'common.currency'.tr()}';
+      : '$kCurrencyCode ${v < 0 ? '-' : ''}${formatIQD(v)}';
   String _count(int? v) => v == null ? '—' : formatIQD(v);
   Color _profitColor(num? v) => v == null
       ? AppColors.textLow

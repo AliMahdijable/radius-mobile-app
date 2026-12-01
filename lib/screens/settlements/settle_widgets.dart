@@ -22,7 +22,7 @@ import '../../services/employee_visibility.dart';
 
 /// مبلغٌ بإشارته: `formatIQD` يُسقطها عمداً، والصندوق قد يكون سالباً.
 String settleMoney(num n) =>
-    '${n < 0 ? '−' : ''}${formatIQD(n)} ${'common.currency'.tr()}';
+    '$kCurrencyCode ${n < 0 ? '−' : ''}${formatIQD(n)}';
 
 /// سطر «شراء مواد» بالصندوق: ما خرج لشراء المخزون ناقص ما رجّعه المورّد للصندوق عن مادّةٍ عاطلة —
 /// صافيه سالبٌ ⇒ داخلٌ «استرجاع من المورّد».

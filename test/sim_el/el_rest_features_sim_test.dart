@@ -434,10 +434,10 @@ void main() {
     expect(find.text('الرصيد المطلوب (بسعر الكارت)'), findsOneWidget);
     // ١٨ × ٢٢٬٠٠٠ + ٨ × ٣٤٬٠٠٠ = ٦٦٨٬٠٠٠
     expect(find.text('668,000'), findsOneWidget);
-    expect(find.text('سعر الكارت 22,000 د.ع'), findsOneWidget);
-    expect(find.text('التفعيل من الرصيد 20,000 د.ع'), findsOneWidget);
-    expect(find.text('كلفة الكارت 34,000 د.ع'), findsOneWidget);
-    expect(find.text('396,000 د.ع'), findsOneWidget, reason: 'رصيد Economy بسعر الكارت');
+    expect(find.text('سعر الكارت IQD 22,000'), findsOneWidget);
+    expect(find.text('التفعيل من الرصيد IQD 20,000'), findsOneWidget);
+    expect(find.text('كلفة الكارت IQD 34,000'), findsOneWidget);
+    expect(find.text('IQD 396,000'), findsOneWidget, reason: 'رصيد Economy بسعر الكارت');
     // «طلب الكارتات» أُلغي: لا زرّ طلب.
     expect(find.text('اطلب هذه الكارتات من ايرث لنك'), findsNothing);
     await simCheck(t, v, _screen, 'required_cards_card_price');

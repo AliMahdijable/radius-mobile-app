@@ -113,10 +113,10 @@ void main() {
     test('الجمع العربيّ ونصّ السطر', () {
       expect([empOpsText(0), empOpsText(1), empOpsText(2), empOpsText(4), empOpsText(10), empOpsText(11), empOpsText(20)],
           ['0 عملية', 'عملية واحدة', 'عمليتان', '4 عمليات', '10 عمليات', '11 عملية', '20 عملية']);
-      expect(empCommissionText(5000), 'عمولة الموظف 5,000 د.ع');
+      expect(empCommissionText(5000), 'عمولة الموظف IQD 5,000');
       expect(withEmpCommission(null, null), isNull);
       expect(withEmpCommission(null, 0), isNull);
-      expect(withEmpCommission('منها بالدين 10,000', 5000), 'منها بالدين 10,000 · عمولة الموظف 5,000 د.ع');
+      expect(withEmpCommission('منها بالدين 10,000', 5000), 'منها بالدين 10,000 · عمولة الموظف IQD 5,000');
     });
   });
 
@@ -124,20 +124,20 @@ void main() {
     test('سجلّ الحركات: «عمولة الموظف» تحت مبلغ العمليّة الكاملة وحدها، ومن days بالدالّة', () {
       final r = _act(501, 'تفعيل نقدي - المستخدم: u1 | السعر: 150000 د.ع');
       expect(ActivityLogView.row(r).cost, isNull, reason: 'بلا عمولة كما كان');
-      expect(ActivityLogView.row(r, commission: 5000).cost, 'عمولة الموظف 5,000 د.ع');
+      expect(ActivityLogView.row(r, commission: 5000).cost, 'عمولة الموظف IQD 5,000');
       final c = EmpCommissions.fromJson(commJson())!;
       final days = ActivityLogView.days([r, _act(503, 'تفعيل غير نقدي - المستخدم: u3 | السعر: 35000 د.ع | الدين: 35000 د.ع')],
           commissionOf: (x) => c.of(x.id));
       final costs = days.expand((d) => d.rows).map((x) => x.cost).toList();
-      expect(costs, ['عمولة الموظف 5,000 د.ع', null]);
+      expect(costs, ['عمولة الموظف IQD 5,000', null]);
     });
 
     test('التفعيلات: بعد «منها بالدين» إن وُجد، ومن days بالدالّة', () {
       final r = _act(502, 'تفعيل نقدي - المستخدم: u2 | السعر: 35000 د.ع');
       expect(ActivationsView.row(r).cost, isNull);
-      expect(ActivationsView.row(r, commission: 5000).cost, 'عمولة الموظف 5,000 د.ع');
+      expect(ActivationsView.row(r, commission: 5000).cost, 'عمولة الموظف IQD 5,000');
       final days = ActivationsView.days([r], commissionOf: (_) => 3000);
-      expect(days.single.rows.single.cost, 'عمولة الموظف 3,000 د.ع');
+      expect(days.single.rows.single.cost, 'عمولة الموظف IQD 3,000');
     });
   });
 
@@ -160,12 +160,12 @@ void main() {
         // «بس يظهر سعر الكلي والحركه» (المالك ٢٦ نوفمبر): الاسم وعدد العمليّات والمبلغ — لا حالة صرفٍ ولا سطر شرح
         expect(find.text('20 عملية'), findsOneWidget);
         expect(find.text('4 عمليات'), findsOneWidget);
-        expect(find.text('100,000 د.ع'), findsOneWidget);
+        expect(find.text('IQD 100,000'), findsOneWidget);
         expect(find.textContaining('لم تُصرف'), findsNothing);
         expect(find.textContaining('للعرض'), findsNothing);
         expect(find.textContaining('للعلم'), findsNothing);
         expect(find.byKey(const ValueKey('emp-comm-note')), findsNothing);
-        expect(find.text('1,981,000 د.ع'), findsOneWidget);
+        expect(find.text('IQD 1,981,000'), findsOneWidget);
         expect(t.takeException(), isNull);
       });
     }

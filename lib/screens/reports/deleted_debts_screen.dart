@@ -761,7 +761,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
   }
 }
 
-String _money(num v) => '${formatIQD(v)} ${'common.currency'.tr()}';
+String _money(num v) => '$kCurrencyCode ${formatIQD(v)}';
 
 /// ٠-٩ ⇒ 0-9 ثمّ الخانات وحدها (بحث الهاتف).
 String _digits(String s) => s
@@ -1323,7 +1323,7 @@ class _AddSheetState extends State<_AddSheet> {
                   const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 14),
               child: AmountTextField(
                 controller: _amountCtrl,
-                currency: 'common.currency'.tr(),
+                currency: kCurrencyCode,
                 onValue: (v) => setState(() => _amount = v),
               ),
             ),
@@ -1517,7 +1517,7 @@ class _PaySheetState extends State<_PaySheet> {
                       horizontal: Sp.lg, vertical: 14),
                   child: AmountTextField(
                     controller: _amountCtrl,
-                    currency: 'common.currency'.tr(),
+                    currency: kCurrencyCode,
                     // دينٌ دون الألف (باقٍ بعد تسديدٍ جزئيّ) يُكتب كما هو.
                     shorthand: _debt >= 1000,
                     onValue: (v) => setState(() => _amount = v),

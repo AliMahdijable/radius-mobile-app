@@ -248,7 +248,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                         ? 'الرصيد المطلوب (بسعر الكارت)'
                         : 'الرصيد المطلوب (بكلفة الشركة)',
                     value: formatIQD(totalBalance),
-                    unit: 'د.ع',
+                    unit: kCurrencyCode,
                   ),
                 ),
               ],
@@ -520,13 +520,13 @@ class _NeededRow extends StatelessWidget {
                     // سعر الكارت (ما تُشترى به)، وكلفة التفعيل من الرصيد
                     // حين تختلف عنه — وإلّا الكلفة وحدها (خادمٌ لا يرسل السعر).
                     if (card.cardPrice != null) ...[
-                      Text('سعر الكارت ${formatIQD(card.cardPrice!)} د.ع',
+                      Text('سعر الكارت $kCurrencyCode ${formatIQD(card.cardPrice!)}',
                           style: AppType.muted(color: AppColors.textLow)),
                       if (card.cost > 0 && card.cost != card.cardPrice)
-                        Text('التفعيل من الرصيد ${formatIQD(card.cost)} د.ع',
+                        Text('التفعيل من الرصيد $kCurrencyCode ${formatIQD(card.cost)}',
                             style: AppType.muted(color: AppColors.textLow)),
                     ] else
-                      Text('كلفة الكارت ${formatIQD(card.cost)} د.ع',
+                      Text('كلفة الكارت $kCurrencyCode ${formatIQD(card.cost)}',
                           style: AppType.muted(color: AppColors.textLow)),
                   ],
                 ),
@@ -553,7 +553,7 @@ class _NeededRow extends StatelessWidget {
               Expanded(
                 child: _MiniStat(
                   label: 'الرصيد المطلوب',
-                  value: idle ? '—' : '${formatIQD(card.balanceNeeded)} د.ع',
+                  value: idle ? '—' : '$kCurrencyCode ${formatIQD(card.balanceNeeded)}',
                   strong: !idle,
                 ),
               ),

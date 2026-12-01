@@ -19,6 +19,7 @@ import '../desktop/desk_widgets.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../widgets/merged_section.dart';
+import '../../core/util/format.dart';
 
 /// شاشة "بوابة المشترك" — مطابقة PortalSettings.tsx في client-v2.
 /// tabs:
@@ -871,7 +872,7 @@ class _PackageRow extends StatelessWidget {
                           const SizedBox(width: Sp.sm),
                         ],
                         Text(
-                          '${pkg.price} د.ع',
+                          '$kCurrencyCode ${pkg.price}',
                           style: AppType.button(color: AppColors.brand)
                               .copyWith(fontSize: 11),
                         ),
@@ -1069,7 +1070,7 @@ class _PackageEditorSheetState extends State<_PackageEditorSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.package,
         title: widget.pkg.sasName,
-        subtitle: "${'portal.original_price'.tr()}: ${widget.pkg.price} د.ع",
+        subtitle: "${'portal.original_price'.tr()}: $kCurrencyCode ${widget.pkg.price}",
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(

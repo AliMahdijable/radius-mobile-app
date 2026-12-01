@@ -13,7 +13,7 @@ import '../../theme/spacing.dart';
 /// ما تتقاسمه شاشة «الكارتات» وشيت كارتات السلسلة (البند ٤ §١٢).
 
 /// «46,000 د.ع».
-String cardsMoney(num value) => '${formatIQD(value)} ${'common.currency'.tr()}';
+String cardsMoney(num value) => '$kCurrencyCode ${formatIQD(value)}';
 
 /// «••4821» — آخر أربع خانات وحدها، كما في إشعار التفعيل بالكارت حرفيّاً
 /// فيجد المدير الكارت هنا بالشكل الذي رآه هناك.

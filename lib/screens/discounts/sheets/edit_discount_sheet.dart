@@ -150,7 +150,7 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
                           ),
                         ),
                         Text(
-                          '${formatIQD(d.packagePrice!)} د.ع',
+                          '$kCurrencyCode ${formatIQD(d.packagePrice!)}',
                           maxLines: 1,
                           style: AppType.label(color: AppColors.textHi)
                               .copyWith(
@@ -209,7 +209,7 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
                   isDense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  suffixText: 'د.ع',
+                  suffixText: kCurrencyCode,
                 ),
               )),
           const SizedBox(height: 6),

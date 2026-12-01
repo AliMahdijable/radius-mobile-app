@@ -7,6 +7,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../../../core/util/bidi.dart';
 
 /// «خصم أوّل تفعيل» بشيت الإضافة (٢٩ نوفمبر — [FirstDiscountApi]): مفتاحٌ مطفأ افتراضاً؛ يُفتح ⇒ مبلغٌ بالآلاف للمختصر («5» = 5,000)
 /// وسطرٌ حيّ «الخصم … · السعر بعده …». الموظّف بلا صلاحيّته: مقفلٌ بمكانه بسببه (لا مخفيّ). المفتاح مطفأٌ للصفحة ⇒ لا شيء.
@@ -40,7 +41,7 @@ class FirstDiscountField extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     if (!status.enabled) return const SizedBox.shrink();
     final locked = !status.allowed;
-    const cur = 'د.ع';
+    const cur = kCurrencyCode;
     return Container(
       key: const ValueKey('first-discount'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -143,7 +144,7 @@ class FirstDiscountField extends StatelessWidget {
                     TextSpan(children: [
                       const TextSpan(text: 'الخصم '),
                       TextSpan(
-                        text: '${formatIQD(view.amount)} $cur',
+                        text: '$cur ${formatIQD(view.amount)}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ]),
@@ -154,8 +155,9 @@ class FirstDiscountField extends StatelessWidget {
                       TextSpan(children: [
                         TextSpan(text: deferred ? 'السعر بأوّل تفعيل ' : 'السعر بعده '),
                         // سعر البيع قبله مشطوباً — قائمة الباقات تعرض سعر الشراء أحياناً، فلا يُقرأ الخصم منه
+                        // كلٌّ معزولٌ اتّجاهيّاً (iso): بلاه يلتحم المشطوب بـ«IQD 35,000» في تسلسلٍ لاتينيّ واحد فيقع الرمز بين الرقمين.
                         TextSpan(
-                          text: '${formatIQD((view.after! + view.amount).round())} ',
+                          text: '${iso(formatIQD((view.after! + view.amount).round()))} ',
                           style: TextStyle(
                             color: AppColors.textMid,
                             decoration: TextDecoration.lineThrough,
@@ -163,7 +165,7 @@ class FirstDiscountField extends StatelessWidget {
                           ),
                         ),
                         TextSpan(
-                          text: '${formatIQD(view.after!.round())} $cur',
+                          text: iso('$cur ${formatIQD(view.after!.round())}'),
                           style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brandAccent),
                         ),
                       ]),

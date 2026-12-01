@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -30,7 +29,7 @@ class MoneyAlertsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final cur = 'common.currency'.tr();
+    const cur = kCurrencyCode;
     final b = data.balance;
     final c = data.debtCap;
     final d = data.debtors;
@@ -53,7 +52,7 @@ class MoneyAlertsSection extends StatelessWidget {
             _ValueRow(
               key: const ValueKey('ma-balance-threshold'),
               label: 'الحدّ الأدنى',
-              value: b.threshold == null ? 'حدّد المبلغ' : '${formatIQD(b.threshold!)} $cur',
+              value: b.threshold == null ? 'حدّد المبلغ' : '$cur ${formatIQD(b.threshold!)}',
               onTap: () async {
                 final v = await showAmountSheet(context,
                     title: 'الحدّ الأدنى للرصيد',
@@ -84,7 +83,7 @@ class MoneyAlertsSection extends StatelessWidget {
           status: b.now == null
               ? _Status(balanceWhy(b), tone: AppTone.neutral, icon: b.pending ? LucideIcons.loader : LucideIcons.circleHelp)
               : _Status(
-                  'رصيدك الآن ${formatIQDSigned(b.now!)} $cur${b.daysLeft == null ? '' : ' — يكفي تقريباً ${daysText(b.daysLeft!)}'}',
+                  'رصيدك الآن $cur ${formatIQDSigned(b.now!)}${b.daysLeft == null ? '' : ' — يكفي تقريباً ${daysText(b.daysLeft!)}'}',
                   tone: low ? AppTone.warning : AppTone.neutral,
                   icon: low ? LucideIcons.triangleAlert : LucideIcons.info,
                 ),
@@ -104,7 +103,7 @@ class MoneyAlertsSection extends StatelessWidget {
             _ValueRow(
               key: const ValueKey('ma-debtcap-cap'),
               label: 'السقف',
-              value: c.cap == null ? 'حدّد المبلغ' : '${formatIQD(c.cap!)} $cur',
+              value: c.cap == null ? 'حدّد المبلغ' : '$cur ${formatIQD(c.cap!)}',
               onTap: () async {
                 final v = await showAmountSheet(context,
                     title: 'سقف ديون المشتركين',
@@ -136,7 +135,7 @@ class MoneyAlertsSection extends StatelessWidget {
           status: c.now == null
               ? _Status(debtsWhy(c.pending, c.reason), tone: AppTone.neutral, icon: c.pending ? LucideIcons.loader : LucideIcons.circleHelp)
               : _Status(
-                  'ديون مشتركيك الآن ${formatIQD(c.now!)} $cur${pct == null ? '' : ' — $pct% من السقف'}',
+                  'ديون مشتركيك الآن $cur ${formatIQD(c.now!)}${pct == null ? '' : ' — $pct% من السقف'}',
                   tone: pct != null && pct >= 80 ? AppTone.warning : AppTone.neutral,
                   icon: pct != null && pct >= 80 ? LucideIcons.triangleAlert : LucideIcons.info,
                 ),
@@ -187,7 +186,7 @@ class MoneyAlertsSection extends StatelessWidget {
               : _Status(
                   d.matchCount == 0
                       ? 'ماكو أحد يطابق الآن — ما يوصلك ملخّص فارغ'
-                      : 'يطابق الآن ${d.matchCount} مديون — ${formatIQD(d.matchTotal ?? 0)} $cur',
+                      : 'يطابق الآن ${d.matchCount} مديون — $cur ${formatIQD(d.matchTotal ?? 0)}',
                   tone: AppTone.neutral,
                   icon: LucideIcons.users,
                 ),
@@ -256,9 +255,9 @@ String daysText(int n) {
 /// «أي مبلغ» · «أكبر من 25,000 د.ع» · «أقلّ من 100,000 د.ع» · «من 25,000 إلى 100,000 د.ع».
 String amountRangeText(num? min, num? max, String cur) {
   if (min == null && max == null) return 'أي مبلغ';
-  if (max == null) return 'أكبر من ${formatIQD(min!)} $cur';
-  if (min == null) return 'أقلّ من ${formatIQD(max)} $cur';
-  return 'من ${formatIQD(min)} إلى ${formatIQD(max)} $cur';
+  if (max == null) return 'أكبر من $cur ${formatIQD(min!)}';
+  if (min == null) return 'أقلّ من $cur ${formatIQD(max)}';
+  return 'من ${formatIQD(min)} إلى $cur ${formatIQD(max)}';
 }
 
 // ═══════════════════════════ البطاقة ═══════════════════════════
@@ -607,7 +606,7 @@ Widget _shorthandHint(String text) {
         const SizedBox(width: Sp.xs),
         Flexible(
           child: Text(
-            'سيُحفظ ${AmountShorthand.format(AmountShorthand.expand(raw))} ${'common.currency'.tr()}',
+            'سيُحفظ $kCurrencyCode ${AmountShorthand.format(AmountShorthand.expand(raw))}',
             style: AppType.muted(color: AppColors.brandOnSoft),
           ),
         ),
@@ -679,7 +678,7 @@ class _AmountSheetState extends State<_AmountSheet> {
               key: const ValueKey('ma-amount-field'),
               controller: _c,
               autofocus: true,
-              currency: 'common.currency'.tr(),
+              currency: kCurrencyCode,
               onValue: (_) => setState(() {}),
             ),
           ),

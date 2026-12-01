@@ -268,7 +268,7 @@ class _SettleSheetState extends State<_SettleSheet> {
                 // في تأكيد مال.
                 child: AmountTextField(
                   controller: _amountCtrl,
-                  currency: 'common.currency'.tr(),
+                  currency: kCurrencyCode,
                   shorthand: false,
                   onValue: (v) => setState(() => _received = v),
                 ),

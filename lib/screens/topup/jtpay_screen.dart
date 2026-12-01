@@ -43,8 +43,8 @@ class JtpayScreen extends StatefulWidget {
 
 /// ما تقوله بطاقة النتيجة لعمليّة — منطقٌ صافٍ يُختبر بلا رسم.
 TopupResultView describeJtpayOp(JtpayOp op) {
-  final amount = op.amount == null ? '' : '${formatIQD(op.amount!)} د.ع';
-  final bal = op.balanceAfter == null ? null : 'رصيد pay الآن: ${formatIQD(op.balanceAfter!)} د.ع';
+  final amount = op.amount == null ? '' : '$kCurrencyCode ${formatIQD(op.amount!)}';
+  final bal = op.balanceAfter == null ? null : 'رصيد pay الآن: $kCurrencyCode ${formatIQD(op.balanceAfter!)}';
   if (op.isTopup) {
     return switch (op.status) {
       JtpayStatus.success => TopupResultView(
@@ -103,7 +103,7 @@ TopupResultView describeJtpayOp(JtpayOp op) {
         icon: LucideIcons.circleCheck,
         title: 'تحوّل $amount $where',
         body: op.kind == 'to_sas' && op.sasAfter != null
-            ? 'رصيد صفحتك بالساس صار ${formatIQD(op.sasAfter!)} د.ع.'
+            ? 'رصيد صفحتك بالساس صار $kCurrencyCode ${formatIQD(op.sasAfter!)}.'
             : 'انخصم المبلغ من رصيد pay.',
         balanceLine: bal,
       ),
@@ -213,8 +213,8 @@ class _JtpayScreenState extends State<JtpayScreen> {
     final a = _amount;
     if (o == null) return null;
     if (a == null || a <= 0) return 'اكتب المبلغ';
-    if (a < o.minAmount) return 'أقلّ مبلغ ${formatIQD(o.minAmount)} د.ع';
-    if (a > o.maxAmount) return 'أكبر مبلغ ${formatIQD(o.maxAmount)} د.ع';
+    if (a < o.minAmount) return 'أقلّ مبلغ $kCurrencyCode ${formatIQD(o.minAmount)}';
+    if (a > o.maxAmount) return 'أكبر مبلغ $kCurrencyCode ${formatIQD(o.maxAmount)}';
     return null;
   }
 
@@ -252,10 +252,10 @@ class _JtpayScreenState extends State<JtpayScreen> {
     final q = _quote;
     final ok = await showConfirmSheet(
       context,
-      title: 'دفع ${formatIQD(q?.total ?? a)} د.ع',
+      title: 'دفع $kCurrencyCode ${formatIQD(q?.total ?? a)}',
       message: q == null
-          ? 'تنشحن ${formatIQD(a)} د.ع برصيد pay عن طريق $label.'
-          : 'المبلغ ${formatIQD(q.amount)} + رسوم الدفع الالكتروني ${formatIQD(q.fee)} = ${formatIQD(q.total)} د.ع.\n'
+          ? 'تنشحن $kCurrencyCode ${formatIQD(a)} برصيد pay عن طريق $label.'
+          : 'المبلغ ${formatIQD(q.amount)} + رسوم الدفع الالكتروني ${formatIQD(q.fee)} = $kCurrencyCode ${formatIQD(q.total)}.\n'
               'تنفتح صفحة $label داخل التطبيق — كمّل الدفع وانتظر يرجع التطبيق وحده.',
       confirmLabel: 'المتابعة للدفع',
       cancelLabel: 'إلغاء',
@@ -462,7 +462,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
         label: 'رصيد pay',
         balance: ov.balance,
         loading: _loading,
-        currency: 'د.ع',
+        currency: kCurrencyCode,
         pageLine: [ov.sectionLabel, if ((user ?? '').isNotEmpty) iso(user!)].join(' · '),
         onRefresh: _load,
       ),
@@ -564,7 +564,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
           child: AmountTextField(
             controller: _amountCtrl,
             enabled: !_busy,
-            currency: 'د.ع',
+            currency: kCurrencyCode,
             onValue: (_) => setState(() {}),
           ),
         ),
@@ -587,7 +587,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
         ],
         const SizedBox(height: Sp.sm),
         Text(
-          err ?? 'أقلّ مبلغ ${formatIQD(ov.minAmount)} د.ع · أكثر مبلغ ${formatIQD(ov.maxAmount)} د.ع',
+          err ?? 'أقلّ مبلغ $kCurrencyCode ${formatIQD(ov.minAmount)} · أكثر مبلغ $kCurrencyCode ${formatIQD(ov.maxAmount)}',
           style: err == null ? AppType.muted(color: AppColors.textMid) : AppType.body(color: AppTone.danger.onSoft),
         ),
         const SizedBox(height: Sp.lg),
@@ -615,9 +615,9 @@ class _JtpayScreenState extends State<JtpayScreen> {
           Text('نحسب الرسوم…', style: AppType.muted())
         else if (q != null)
           SheetRowsGroup(rows: [
-            SheetRowData(label: 'المبلغ', value: '${formatIQD(q.amount)} د.ع'),
-            SheetRowData(label: 'رسوم الدفع الالكتروني', value: '${formatIQD(q.fee)} د.ع'),
-            SheetRowData(label: 'المجموع', value: '${formatIQD(q.total)} د.ع', strong: true),
+            SheetRowData(label: 'المبلغ', value: '$kCurrencyCode ${formatIQD(q.amount)}'),
+            SheetRowData(label: 'رسوم الدفع الالكتروني', value: '$kCurrencyCode ${formatIQD(q.fee)}'),
+            SheetRowData(label: 'المجموع', value: '$kCurrencyCode ${formatIQD(q.total)}', strong: true),
           ]),
         const SizedBox(height: Sp.lg),
         SizedBox(
@@ -627,7 +627,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
             icon: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(LucideIcons.creditCard, size: 18),
-            label: Text(q == null ? 'ادفع' : 'ادفع ${formatIQD(q.total)} د.ع'),
+            label: Text(q == null ? 'ادفع' : 'ادفع $kCurrencyCode ${formatIQD(q.total)}'),
           ),
         ),
       ],
@@ -640,7 +640,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          can ? 'حوّل من رصيد pay لصفحتك بالساس أو لصفحة ثانية باسمها.' : 'رصيد pay أقلّ من ${formatIQD(ov.minAmount)} د.ع — عبّي أوّلاً.',
+          can ? 'حوّل من رصيد pay لصفحتك بالساس أو لصفحة ثانية باسمها.' : 'رصيد pay أقلّ من $kCurrencyCode ${formatIQD(ov.minAmount)} — عبّي أوّلاً.',
           style: AppType.muted(color: AppColors.textMid),
         ),
         const SizedBox(height: Sp.md),
@@ -695,7 +695,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${op.kindLabel ?? op.kind}${op.amount == null ? '' : ' · ${formatIQD(op.amount!)} د.ع'}',
+              '${op.kindLabel ?? op.kind}${op.amount == null ? '' : ' · $kCurrencyCode ${formatIQD(op.amount!)}'}',
               style: AppType.bodyStrong(color: AppColors.textHi),
             ),
             const SizedBox(height: Sp.xxs),
@@ -755,7 +755,7 @@ class _TransferSheetState extends State<_TransferSheet> {
     final a = _amount;
     final target = _targetCtrl.text.trim();
     String? err;
-    if (a == null || a < widget.minAmount) err = 'أقلّ مبلغ ${formatIQD(widget.minAmount)} د.ع';
+    if (a == null || a < widget.minAmount) err = 'أقلّ مبلغ $kCurrencyCode ${formatIQD(widget.minAmount)}';
     if (err == null && widget.balance != null && a! > widget.balance!) err = 'رصيد pay (${formatIQD(widget.balance!)}) أقلّ من المبلغ';
     if (err == null && !_toSas && !RegExp(r'^[A-Za-z0-9@._-]{2,64}$').hasMatch(target)) {
       err = 'اكتب اسم الصفحة مثل ما مسجّل بالنظام (مثل admin@name)';
@@ -769,8 +769,8 @@ class _TransferSheetState extends State<_TransferSheet> {
         context,
         title: 'تأكيد التحويل',
         message: _toSas
-            ? 'تحويل ${formatIQD(a!)} د.ع من رصيد pay لصفحتك بالساس.'
-            : 'تحويل ${formatIQD(a!)} د.ع من رصيد pay إلى الصفحة ${iso(target)}.\nتأكّد من الاسم — التحويل لا يرجع.',
+            ? 'تحويل $kCurrencyCode ${formatIQD(a!)} من رصيد pay لصفحتك بالساس.'
+            : 'تحويل $kCurrencyCode ${formatIQD(a!)} من رصيد pay إلى الصفحة ${iso(target)}.\nتأكّد من الاسم — التحويل لا يرجع.',
         confirmLabel: 'حوّل',
         cancelLabel: 'إلغاء',
         icon: LucideIcons.send,
@@ -819,7 +819,7 @@ class _TransferSheetState extends State<_TransferSheet> {
       header: SheetHeaderBar(
         icon: _toSas ? LucideIcons.arrowDownToLine : LucideIcons.send,
         title: _toSas ? 'تحويل لصفحتك بالساس' : 'تحويل لصفحة ثانية',
-        subtitle: bal == null ? 'رصيد pay: —' : 'رصيد pay: ${formatIQD(bal)} د.ع',
+        subtitle: bal == null ? 'رصيد pay: —' : 'رصيد pay: $kCurrencyCode ${formatIQD(bal)}',
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
@@ -853,14 +853,14 @@ class _TransferSheetState extends State<_TransferSheet> {
             const SizedBox(height: Sp.lg),
           ],
           SheetSection(
-            label: 'المبلغ (د.ع)',
-            footnote: 'أقلّ مبلغ ${formatIQD(widget.minAmount)} د.ع',
+            label: 'المبلغ ($kCurrencyCode)',
+            footnote: 'أقلّ مبلغ $kCurrencyCode ${formatIQD(widget.minAmount)}',
             child: SheetBox(
               focused: false,
               child: AmountTextField(
                 controller: _amountCtrl,
                 enabled: !_busy,
-                currency: 'د.ع',
+                currency: kCurrencyCode,
                 onValue: (_) => setState(() {}),
               ),
             ),
@@ -979,7 +979,7 @@ class _SiteHistorySheetState extends State<_SiteHistorySheet> {
     final amt = row.amount;
     final title = [
       if (row.op != null) row.op!,
-      if (amt != null) '${amt > 0 && _tab != 'recharge' ? '+' : ''}${formatIQD(amt)} د.ع',
+      if (amt != null) '$kCurrencyCode ${amt > 0 && _tab != 'recharge' ? '+' : ''}${formatIQD(amt)}',
     ].join(' · ');
     final sub = [
       if (row.no != null) '#${row.no}',

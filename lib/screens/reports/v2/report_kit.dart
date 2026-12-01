@@ -51,7 +51,7 @@ extension RpToneColors on RpTone {
 String rpNum(num v) => v < 0 ? iso('−${formatIQD(v)}') : formatIQD(v);
 
 /// المبلغ بالدينار كما يُكتب في التطبيق: «12,450,000 د.ع» — وبإشارته إن كان سالباً.
-String rpMoney(num v) => '${rpNum(v)} د.ع';
+String rpMoney(num v) => '$kCurrencyCode ${rpNum(v)}';
 
 /// بطاقات الشاشة في رأس ملفّ PDF (٢٦ نوفمبر — المالك: «معلومات اوضح»): القيمة كما تُعرض ([RpKpi.text]) واللون من نبرتها.
 /// تُمرَّر حين تصف الصفوف المصدَّرة نفسها وحدها (لا بحث ولا حركات بطاقة).
@@ -2235,7 +2235,7 @@ class RpExportBar extends StatelessWidget {
 /// «الدين بعدها: 15,000 د.ع» / «رصيد دائن: …» / «لا دين بعدها» — بلون حاله (كـReportLogTile).
 String rpBalanceText(num b) => b == 0
     ? 'لا دين بعدها'
-    : (b < 0 ? 'الدين بعدها: ${formatIQD(b.abs().round())} د.ع' : 'رصيد دائن: ${formatIQD(b.round())} د.ع');
+    : (b < 0 ? 'الدين بعدها: $kCurrencyCode ${formatIQD(b.abs().round())}' : 'رصيد دائن: $kCurrencyCode ${formatIQD(b.round())}');
 
 Widget _balanceLine(num b) {
   final color = b < 0 ? AppColors.error : (b > 0 ? AppColors.success : AppColors.textMid);

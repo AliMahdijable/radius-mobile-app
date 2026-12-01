@@ -164,9 +164,9 @@ void main() {
       expect(find.descendant(of: fee, matching: find.byType(TextField)), findsOneWidget);
       expect(t.widget<TextField>(find.byKey(const ValueKey('topup-fee-value'))).controller!.text, '2', reason: 'آخر فائدة لهذا المدير');
       await amount(t, '100000');
-      expect(inFee('100,000 د.ع'), findsOneWidget);
-      expect(inFee('2,000 د.ع'), findsOneWidget);
-      expect(inFee('102,000 د.ع'), findsOneWidget);
+      expect(inFee('IQD 100,000'), findsOneWidget);
+      expect(inFee('IQD 2,000'), findsOneWidget);
+      expect(inFee('IQD 102,000'), findsOneWidget);
       expect(inFee('المجموع على المدير'), findsOneWidget);
       await submit(t);
       final body = s.bodies('POST', '/api/v2/managers/41/deposit').single;
@@ -195,7 +195,7 @@ void main() {
       expect(inFee('الفائدة على الشحن النقدي'), findsOneWidget);
       await amount(t, '100000');
       expect(inFee('المجموع اللي تستلمه نقداً'), findsOneWidget);
-      expect(inFee('102,000 د.ع'), findsOneWidget);
+      expect(inFee('IQD 102,000'), findsOneWidget);
       expect(find.descendant(of: fee, matching: find.textContaining('تستلمها نقداً مع الشحن')), findsOneWidget);
       // «آجل» ⇒ العنوان والمجموع يتبعان الطريقة، ثمّ رجوعٌ للنقديّ
       await loan(t);
@@ -270,7 +270,7 @@ void main() {
       expect(s.calls('POST', '/api/v2/managers/41/deposit'), isEmpty);
       await t.enterText(find.byKey(const ValueKey('topup-fee-value')), '٥٠٠');
       await t.pumpAndSettle();
-      expect(inFee('25,500 د.ع'), findsOneWidget);
+      expect(inFee('IQD 25,500'), findsOneWidget);
       expect(t.widget<SheetFooterBar>(find.byType(SheetFooterBar)).enabled, isTrue);
       await simDrain(t);
     });
@@ -327,7 +327,7 @@ void main() {
         await t.ensureVisible(fee);
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: '@${v.tag}');
-        expect(inFee('1,275,000 د.ع'), findsOneWidget);
+        expect(inFee('IQD 1,275,000'), findsOneWidget);
         expect(clipped(fee), isEmpty, reason: 'نصٌّ مقصوص @${v.tag}');
         await t.tap(inFee('مبلغ'));
         await t.pumpAndSettle();
@@ -391,14 +391,14 @@ void main() {
       expect(fee, findsOneWidget);
       await t.enterText(find.byType(TextField).first, '50000');
       await t.pumpAndSettle();
-      expect(inFee('50,700 د.ع'), findsOneWidget);
+      expect(inFee('IQD 50,700'), findsOneWidget);
       // الملخّص أسفل القائمة (تُبنى عند الحاجة) — نمرّر إليه
-      await t.dragUntilVisible(find.text('60,700 د.ع'), find.byType(ListView).last, const Offset(0, -200));
-      expect(find.text('60,700 د.ع'), findsOneWidget, reason: 'ديون أخرى عليه بعدها = 10,000 + 50,000 + 700');
+      await t.dragUntilVisible(find.text('IQD 60,700'), find.byType(ListView).last, const Offset(0, -200));
+      expect(find.text('IQD 60,700'), findsOneWidget, reason: 'ديون أخرى عليه بعدها = 10,000 + 50,000 + 700');
       await t.ensureVisible(find.byType(SheetFooterBar));
       await t.tap(find.byType(SheetFooterBar));
       await t.pumpAndSettle();
-      expect(find.textContaining('+ فائدة 700 د.ع في «ديون أخرى» — المجموع 50,700 د.ع.'), findsOneWidget);
+      expect(find.textContaining('+ فائدة IQD 700 في «ديون أخرى» — المجموع IQD 50,700.'), findsOneWidget);
       await t.tap(find.widgetWithText(FilledButton, 'شحن'));
       await t.pumpAndSettle();
       final body = s.bodies('POST', '/api/v2/el/managers/153/topup').single;
@@ -423,11 +423,11 @@ void main() {
       await t.enterText(find.byType(TextField).first, '50000');
       await t.pumpAndSettle();
       expect(inFee('المجموع اللي تستلمه نقداً'), findsOneWidget);
-      expect(inFee('50,700 د.ع'), findsOneWidget);
+      expect(inFee('IQD 50,700'), findsOneWidget);
       await t.ensureVisible(find.byType(SheetFooterBar));
       await t.tap(find.byType(SheetFooterBar));
       await t.pumpAndSettle();
-      expect(find.textContaining('نقداً: استلمتَ منه الآن 50,700 د.ع — الشحن 50,000 د.ع + فائدة 700 د.ع.'), findsOneWidget, reason: 'نصّ الموقع نفسه');
+      expect(find.textContaining('نقداً: استلمتَ منه الآن IQD 50,700 — الشحن IQD 50,000 + فائدة IQD 700.'), findsOneWidget, reason: 'نصّ الموقع نفسه');
       await t.tap(find.widgetWithText(FilledButton, 'شحن'));
       await t.pumpAndSettle();
       final body = s.bodies('POST', '/api/v2/el/managers/153/topup').single;
@@ -495,7 +495,7 @@ void main() {
         await t.ensureVisible(fee);
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: '@${v.tag}');
-        expect(inFee('1,281,250 د.ع'), findsOneWidget);
+        expect(inFee('IQD 1,281,250'), findsOneWidget);
         expect(clipped(fee), isEmpty, reason: 'نصٌّ مقصوص @${v.tag}');
         await simDrain(t);
         await t.pumpWidget(const SizedBox.shrink());

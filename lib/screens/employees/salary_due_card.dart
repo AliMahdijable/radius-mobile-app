@@ -52,7 +52,7 @@ class SalaryDueCard extends StatelessWidget {
             title: 'رواتب مستحقّة (${due.count})',
             tone: RpTone.debt,
             trailing: Text(
-              '${formatIQD(due.amount)} د.ع',
+              '$kCurrencyCode ${formatIQD(due.amount)}',
               key: const ValueKey('salary-due-total'),
               style: AppType.bodyBold(color: AppColors.warning),
             ),
@@ -103,7 +103,7 @@ class SalaryDueCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${formatIQD(r.dueAmount)} د.ع',
+                  '$kCurrencyCode ${formatIQD(r.dueAmount)}',
                   key: ValueKey('salary-due-amount-${r.employeeId}'),
                   style: AppType.bodyBold(color: AppColors.warning),
                 ),

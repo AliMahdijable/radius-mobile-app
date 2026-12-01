@@ -176,8 +176,8 @@ void main() {
     server.release('POST', '/api/v2/self-deposit/complete');
     await t.pumpAndSettle();
     expect(find.text('تمّت إضافة الرصيد'), findsOneWidget);
-    expect(simText('أُضيف 25,000 د.ع إلى رصيد صفحتك.'), findsOneWidget);
-    expect(simText('رصيدك الآن 71,000 د.ع'), findsOneWidget);
+    expect(simText('أُضيف IQD 25,000 إلى رصيد صفحتك.'), findsOneWidget);
+    expect(simText('رصيدك الآن IQD 71,000'), findsOneWidget);
     expect(simText('71,000'), findsOneWidget, reason: 'الرأس بالرصيد الجديد');
     expect(await SelfDepositPendingStore.forAdmin('2251'), isEmpty);
     expect(engine.wipes, 2, reason: 'يُمحى بعد الإغلاق أيضاً');
@@ -330,7 +330,7 @@ void main() {
     await t.tap(find.text('تعبئة').last);
     await t.pumpAndSettle();
     expect(find.text('تمّت إضافة الرصيد'), findsOneWidget);
-    expect(simText('أُضيف 50,000 د.ع إلى رصيد صفحتك.'), findsOneWidget);
+    expect(simText('أُضيف IQD 50,000 إلى رصيد صفحتك.'), findsOneWidget);
     expect(simText('96,000'), findsOneWidget);
     await simDrain(t);
   });

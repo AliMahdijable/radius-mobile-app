@@ -92,7 +92,7 @@ void main() {
     }
     await t.enterText(amountField(), amount);
     await t.pumpAndSettle();
-    final footer = find.textContaining('شحن 25,000');
+    final footer = find.textContaining('شحن IQD 25,000');
     await t.ensureVisible(footer.first);
     await t.tap(footer.first);
     await t.pumpAndSettle();
@@ -108,7 +108,7 @@ void main() {
     expect(find.byKey(const ValueKey('elmgr-kpi-balance')), findsOneWidget);
     expect(find.byKey(const ValueKey('elmgr-kpi-count')), findsOneWidget);
     expect(find.byKey(const ValueKey('elmgr-list')), findsOneWidget);
-    expect(find.text('ديون أخرى عليهم 75,000 د.ع'), findsOneWidget);
+    expect(find.text('ديون أخرى عليهم IQD 75,000'), findsOneWidget);
     for (final w in t.widgetList<Text>(find.text('شحن رصيد'))) {
       expect(w.maxLines, 1);
     }
@@ -242,7 +242,7 @@ void main() {
     await fillAndConfirm(t);
     expect(find.textContaining('Insufficient balance'), findsOneWidget);
     expect(find.text('تحقّق من الشحن'), findsNothing);
-    final footer = find.textContaining('شحن 25,000');
+    final footer = find.textContaining('شحن IQD 25,000');
     await t.tap(footer.first);
     await t.pumpAndSettle();
     await t.tap(find.text('شحن'));
@@ -259,7 +259,7 @@ void main() {
     await t.enterText(amountField(), '2000000');
     await t.pumpAndSettle();
     expect(find.textContaining('أكبر من رصيد إيداعك'), findsOneWidget);
-    final footer = find.textContaining('شحن 2,000,000');
+    final footer = find.textContaining('شحن IQD 2,000,000');
     await t.ensureVisible(footer.first);
     await t.tap(footer.first);
     await t.pumpAndSettle();

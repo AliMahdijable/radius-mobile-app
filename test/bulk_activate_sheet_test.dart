@@ -385,7 +385,7 @@ void main() {
           find.descendant(
               of: find.byType(AlertDialog),
               matching: simText(
-                  'رصيدك 1,000,000 د.ع · الكلفة عليك 30,000 د.ع')),
+                  'رصيدك IQD 1,000,000 · الكلفة عليك IQD 30,000')),
           findsOneWidget,
           reason: 'الرصيد والكلفة معروفان ⇒ يُقالان قبل التأكيد');
       await t.tap(find.text('تجديد الآن'));
@@ -441,7 +441,7 @@ void main() {
       expect(find.byKey(const ValueKey('bulk-preflight')), findsOneWidget);
       expect(
           simText(
-              'رصيدك لا يكفي الكلّ — يكفي 2 من 3، وينقصك 5,000 د.ع'),
+              'رصيدك لا يكفي الكلّ — يكفي 2 من 3، وينقصك IQD 5,000'),
           findsOneWidget);
 
       await t.tap(_footer('تجديد 3 اشتراك'));

@@ -329,8 +329,8 @@ void main() {
     test('تسميات سجلّ الحركات', () {
       expect(arabicActionLabel('SALE'), 'بيع مواد');
       expect(arabicActionLabel('SALE_VOID'), 'إلغاء بيع');
-      expect(arabicActionLabel('BALANCE_ADD', 'إلغاء بيع #5 — إنقاص دين 35000 د.ع للمشترك u1'), 'إنقاص دين (إلغاء بيع)');
-      expect(arabicActionLabel('BALANCE_ADD', 'إضافة دين 35000 د.ع للمشترك u1 - بيع #5: راوتر ×1'), 'إضافة دين');
+      expect(arabicActionLabel('BALANCE_ADD', 'إلغاء بيع #5 — إنقاص دين IQD 35000 للمشترك u1'), 'إنقاص دين (إلغاء بيع)');
+      expect(arabicActionLabel('BALANCE_ADD', 'إضافة دين IQD 35000 للمشترك u1 - بيع #5: راوتر ×1'), 'إضافة دين');
       expect(arabicActionLabel('GOODS_LOSS', 'تالف: راوتر ×1 (انكسر)'), 'خسارة مواد');
       expect(arabicActionLabel('GOODS_LOSS', 'إلغاء خسارة: راوتر ×1 (خطأ)'), 'إلغاء خسارة مواد');
     });
@@ -391,9 +391,9 @@ void main() {
       expect(MergedFinanceApi.sumKpis(const [FinanceKPIs(balanceAddSum: 1000)]).balanceAddSalesSum, isNull);
       // من السطور (فلتر النوع): سطر الدين الموسوم بوصفه.
       FinanceLog l(String d, num a) => FinanceLog.fromJson({'id': 1, 'action_type': 'BALANCE_ADD', 'action_description': d, 'amount': a, 'created_at': '2026-10-23T04:00:00Z'})!;
-      expect(l('إضافة دين 35000 د.ع للمشترك u1 - بيع #5: راوتر ×1', 35000).isSaleDebtLine, isTrue);
-      expect(l('إلغاء بيع #5 — إنقاص دين 35000 د.ع للمشترك u1', -35000).isSaleDebtLine, isTrue);
-      expect(l('إضافة دين 2000 د.ع للمشترك u1', 2000).isSaleDebtLine, isFalse);
+      expect(l('إضافة دين IQD 35000 للمشترك u1 - بيع #5: راوتر ×1', 35000).isSaleDebtLine, isTrue);
+      expect(l('إلغاء بيع #5 — إنقاص دين IQD 35000 للمشترك u1', -35000).isSaleDebtLine, isTrue);
+      expect(l('إضافة دين IQD 2000 للمشترك u1', 2000).isSaleDebtLine, isFalse);
     });
 
     test('بعد كلفة الباقات: + ربح المواد', () {
@@ -661,7 +661,7 @@ void main() {
       await pumpVisual(t, phoneTall, home: (_) => const SalesScreen());
       await settle(t, seconds: 2);
       expect(t.takeException(), isNull);
-      expect(find.text('90,000 د.ع'), findsWidgets);
+      expect(find.text('IQD 90,000'), findsWidgets);
       expect(find.textContaining('لم تُحسم'), findsOneWidget);
       expect(find.text('غير مؤكَّد'), findsOneWidget);
       expect(find.text('احسم'), findsOneWidget);
@@ -676,7 +676,7 @@ void main() {
       expect(find.textContaining('0 قطعة'), findsNothing);
       expect(find.text('نافدة'), findsNWidgets(2));
       expect(find.text('ربح الوحدة'), findsWidgets, reason: 'خانات البيع/الكلفة/الربح بكلّ بطاقة');
-      expect(find.text('300,375 د.ع'), findsOneWidget);
+      expect(find.text('IQD 300,375'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 
@@ -690,7 +690,7 @@ void main() {
         expect(row, findsOneWidget);
         expect(find.descendant(of: row, matching: find.text('حوالة ماستر')), tw ? findsOneWidget : findsNothing);
         expect(find.descendant(of: row, matching: find.text('sales.st_cash'.tr())), tw ? findsNothing : findsOneWidget);
-        expect(find.text('sales.kpi_cash_tw'.tr(namedArgs: {'amount': '55,000 د.ع'})), tw ? findsOneWidget : findsNothing);
+        expect(find.text('sales.kpi_cash_tw'.tr(namedArgs: {'amount': 'IQD 55,000'})), tw ? findsOneWidget : findsNothing);
         expect(find.text('sales.kpi_cash_hint'.tr()), tw ? findsNothing : findsOneWidget);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
@@ -708,14 +708,14 @@ void main() {
       await t.ensureVisible(find.text('إلغاء').at(1));
       await t.tap(find.text('إلغاء').at(1));
       await settle(t, seconds: 2);
-      expect(find.textContaining('سدّد المشترك 20,000 د.ع'), findsOneWidget);
+      expect(find.textContaining('سدّد المشترك IQD 20,000'), findsOneWidget);
       expect(find.text('تبقى رصيداً له للاشتراك القادم'), findsOneWidget);
-      expect(find.text('دين 15,000 د.ع'), findsOneWidget);
+      expect(find.text('دين IQD 15,000'), findsOneWidget);
       await t.tap(find.textContaining('تُرجَع له'));
       await settle(t);
       await t.enterText(find.byType(TextField).last, 'أرجع المادّة');
       await settle(t);
-      await t.tap(find.text('إلغاء البيع وإرجاع 20,000 د.ع نقداً'));
+      await t.tap(find.text('إلغاء البيع وإرجاع IQD 20,000 نقداً'));
       await settle(t, seconds: 2);
       final post = server.posts.lastWhere((p) => p.$1 == '/api/v2/sales/11/void');
       expect(post.$2, {'reason': 'أرجع المادّة', 'refund': 'cash', 'expected_paid': 20000});
@@ -734,11 +734,11 @@ void main() {
         [11]
       ], reason: 'النقديّ والمُلغى و«غير المؤكَّد» لا يُسأل عنها');
       expect(find.text('مسدّد جزئيّاً'), findsOneWidget);
-      expect(find.text('سُدّد 20,000 د.ع · باقي 15,000 د.ع'), findsOneWidget);
+      expect(find.text('سُدّد IQD 20,000 · باقي IQD 15,000'), findsOneWidget);
       expect(find.text('على الدين'), findsNothing, reason: 'شارة #11 صارت «مسدّد جزئيّاً»، والمؤشّر «بيع بالدين»');
       expect(find.text('بيع بالدين'), findsOneWidget);
       // #11 وحده على الدين المكتمل وقُرئ ⇒ تحت المؤشّر ما بقي منه.
-      expect(find.text('باقي على المشتركين 15,000 د.ع'), findsOneWidget);
+      expect(find.text('باقي على المشتركين IQD 15,000'), findsOneWidget);
       // تسديدٌ من صفحة المشترك (أو أيّ عمليّة عليه) والشاشة مفتوحة ⇒ الحالة تُقرأ من جديد.
       SubscriberEvents.notifyChange();
       await settle(t, seconds: 2);
@@ -865,7 +865,7 @@ void main() {
       await settle(t, seconds: 1);
       expect(find.text('حسم إلغاء البيع #8'), findsOneWidget);
       expect(find.textContaining('صار رصيده صفر'), findsOneWidget);
-      expect(find.textContaining('إرجاع 20,000 د.ع نقداً'), findsOneWidget);
+      expect(find.textContaining('إرجاع IQD 20,000 نقداً'), findsOneWidget);
       await t.tap(find.text('نُقص الدين'));
       await settle(t);
       await t.tap(find.text('تأكيد: نُقص'));
@@ -917,7 +917,7 @@ void main() {
       expect(find.text('إلغاء الشراء'), findsOneWidget, reason: 'آخر شراءٍ وحده');
       await t.tap(find.text('إلغاء الشراء'));
       await settle(t);
-      expect(find.textContaining('ويرجع ثمنه (270,000 د.ع) لصندوق من دفعه'), findsOneWidget);
+      expect(find.textContaining('ويرجع ثمنه (IQD 270,000) لصندوق من دفعه'), findsOneWidget);
       await t.enterText(find.byType(TextField).last, 'سعرٌ خاطئ');
       await settle(t);
       await t.tap(find.text('إلغاء الشراء').last);
@@ -975,7 +975,7 @@ void main() {
       await t.enterText(fields.at(1), '15000');
       await settle(t);
       expect(find.text('أين دخل المبلغ؟ *'), findsOneWidget);
-      expect(find.text('10,000 د.ع'), findsOneWidget, reason: 'الخسارة = 25,000 − 15,000');
+      expect(find.text('IQD 10,000'), findsOneWidget, reason: 'الخسارة = 25,000 − 15,000');
       await t.tap(find.text('تسجيل الإرجاع'));
       await settle(t);
       expect(server.posts.where((p) => p.$1.endsWith('/stock')), isEmpty, reason: 'بلا وجهة المبلغ لا يُرسل');
@@ -998,14 +998,14 @@ void main() {
       await t.tap(find.byTooltip('الحركات').at(1));
       await settle(t, seconds: 1);
       expect(find.text('رجّعته للمورّد'), findsOneWidget);
-      expect(find.text('خسارة 5,000 د.ع'), findsOneWidget);
-      expect(find.textContaining('رجّع المورّد 15,000 د.ع'), findsOneWidget);
+      expect(find.text('خسارة IQD 5,000'), findsOneWidget);
+      expect(find.textContaining('رجّع المورّد IQD 15,000'), findsOneWidget);
       expect(find.text('معطّل ← 0'), findsOneWidget, reason: 'المخزون لم يتغيّر ⇒ العمود يعرض المعطّل');
       expect(find.text('المعطّل ← 2'), findsOneWidget);
       await t.tap(find.text('إلغاء الحركة'));
       await settle(t);
-      expect(find.textContaining('وتُلغى خسارتها (5,000 د.ع)'), findsOneWidget);
-      expect(find.textContaining('ويخرج ما رجّعه المورّد (15,000 د.ع)'), findsOneWidget);
+      expect(find.textContaining('وتُلغى خسارتها (IQD 5,000)'), findsOneWidget);
+      expect(find.textContaining('ويخرج ما رجّعه المورّد (IQD 15,000)'), findsOneWidget);
       await t.enterText(find.byType(TextField).last, 'سُجّلت بالخطأ');
       await settle(t);
       await t.tap(find.text('إلغاء الحركة').last);

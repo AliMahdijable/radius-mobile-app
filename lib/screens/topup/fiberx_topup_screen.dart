@@ -80,8 +80,8 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     final a = _amount;
     if (m == null) return 'اختر طريقة الشحن';
     if (a == null || a <= 0) return 'اكتب مبلغاً صحيحاً';
-    if (m.minAmount != null && a < m.minAmount!) return 'أقلّ مبلغ ${formatIQD(m.minAmount!)} د.ع';
-    if (m.maxAmount != null && a > m.maxAmount!) return 'أكبر مبلغ ${formatIQD(m.maxAmount!)} د.ع';
+    if (m.minAmount != null && a < m.minAmount!) return 'أقلّ مبلغ $kCurrencyCode ${formatIQD(m.minAmount!)}';
+    if (m.maxAmount != null && a > m.maxAmount!) return 'أكبر مبلغ $kCurrencyCode ${formatIQD(m.maxAmount!)}';
     return null;
   }
 
@@ -259,7 +259,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
   Widget _balance() => TopupBalanceCard(
         balance: _opts?.balance,
         loading: _loading,
-        currency: 'د.ع',
+        currency: kCurrencyCode,
         onRefresh: _loading ? null : _load,
       );
 
@@ -320,7 +320,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
         style: AppType.title(color: AppColors.textHi),
         decoration: InputDecoration(
           hintText: '0',
-          suffixText: 'د.ع',
+          suffixText: kCurrencyCode,
           errorText: err,
           filled: true,
           fillColor: AppColors.surfaceInput,
@@ -350,7 +350,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     return TopupStateCard(
       icon: LucideIcons.externalLink,
       title: 'أكمل الدفع بالمتصفّح',
-      text: 'فتحنا صفحة دفع ${formatIQD(p.amount)} د.ع. أكمل الدفع هناك ثمّ ارجع واضغط «تحقّقت».',
+      text: 'فتحنا صفحة دفع $kCurrencyCode ${formatIQD(p.amount)}. أكمل الدفع هناك ثمّ ارجع واضغط «تحقّقت».',
       action: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -161,9 +161,9 @@ void main() {
     expect(srv.asked.where((a) => a.startsWith('GET /api/v2/sales $_kJt')), isNotEmpty);
 
     // المجموع: سوبرنت + ايرث لنك (الجزيرة تعذّرت ⇒ تُسمّى ولا تُجمع صفراً)
-    expect(find.text('130,000 د.ع'), findsOneWidget, reason: 'المبيعات 90,000 + 40,000');
-    expect(find.text('35,500 د.ع'), findsOneWidget, reason: 'الربح 25,500 + 10,000');
-    expect(find.text('95,000 د.ع'), findsOneWidget, reason: 'نقداً 55,000 + 40,000');
+    expect(find.text('IQD 130,000'), findsOneWidget, reason: 'المبيعات 90,000 + 40,000');
+    expect(find.text('IQD 35,500'), findsOneWidget, reason: 'الربح 25,500 + 10,000');
+    expect(find.text('IQD 95,000'), findsOneWidget, reason: 'نقداً 55,000 + 40,000');
     expect(find.textContaining('لم تدخل المجموع: «الجزيرة»'), findsOneWidget);
 
     // بطاقة كلّ شركة، والمفتوحة بشارتها
@@ -194,8 +194,8 @@ void main() {
         reason: 'لا طلب مبيعاتٍ للمفتوحة وهي غير معروضة');
 
     // أرقامها هي (لا المفتوحة) وسبب القفل ظاهر
-    expect(find.text('40,000 د.ع'), findsWidgets);
-    expect(find.text('90,000 د.ع'), findsNothing);
+    expect(find.text('IQD 40,000'), findsWidgets);
+    expect(find.text('IQD 90,000'), findsNothing);
     expect(find.textContaining('«ايرث لنك» للعرض هنا'), findsOneWidget);
 
     // زرّ البيع مقفلٌ بسببه — لا شيت ولا طلب
@@ -242,7 +242,7 @@ void main() {
     final fab = find.byType(FloatingActionButton);
     expect(fab, findsOneWidget);
     expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.shoppingCart)), findsOneWidget);
-    expect(find.text('90,000 د.ع'), findsWidgets);
+    expect(find.text('IQD 90,000'), findsWidgets);
 
     // «الكل» من الشريط يعيد الملخّص
     await t.tap(find.text('الكل').first);

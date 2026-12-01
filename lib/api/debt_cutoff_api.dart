@@ -354,7 +354,7 @@ class DcMe {
 
 // ─────────────────────────── نصوصٌ (نقيّة، مطابقةٌ للموقع) ───────────────────────────
 
-String dcIqd(num v) => '${formatIQD(v)} د.ع';
+String dcIqd(num v) => '$kCurrencyCode ${formatIQD(v)}';
 
 /// «2026/11/22» بتوقيت بغداد.
 String dcDay(int? ms) {

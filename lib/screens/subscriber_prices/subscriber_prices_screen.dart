@@ -742,7 +742,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
           isDense: true,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          suffixText: 'common.currency'.tr(),
+          suffixText: kCurrencyCode,
         ),
       ),
     );
@@ -1045,7 +1045,7 @@ class _ExistingPricesSheetState extends State<_ExistingPricesSheet> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('${formatIQD(p.price)} ${'common.currency'.tr()}',
+                  Text('$kCurrencyCode ${formatIQD(p.price)}',
                       style: AppType.bodyStrong(color: AppColors.brandAccent)),
                   if (normal != null && normal != p.price)
                     Text(

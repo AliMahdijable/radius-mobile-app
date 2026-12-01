@@ -152,15 +152,15 @@ void main() {
       expect(inKey('bal-stat-collected', 'من المدراء الفرعيّين 132,200'), findsOneWidget, reason: '130,000 نقداً + 1,000 تسديد + 1,200 فائدة نقديّة');
       await tap(t, k('bal-detail-$pid'));
       expect(t.takeException(), isNull);
-      expect(inKey('bal-sum-mgr-loans', '125,000 د.ع'), findsOneWidget);
-      expect(inKey('bal-sum-mgr-fees', '2,500 د.ع'), findsOneWidget);
+      expect(inKey('bal-sum-mgr-loans', 'IQD 125,000'), findsOneWidget);
+      expect(inKey('bal-sum-mgr-fees', 'IQD 2,500'), findsOneWidget);
       expect(inKey('bal-sum-mgr-fees', 'منها فوائد الشحن الآجل'), findsOneWidget);
-      expect(inKey('bal-sum-mgr-open', '126,500 د.ع'), findsOneWidget);
+      expect(inKey('bal-sum-mgr-open', 'IQD 126,500'), findsOneWidget);
       expect(inKey('bal-summary', 'الباقي منها بذمّة المشتركين والمدراء'), findsOneWidget);
       // النقديّة (٢١ نوفمبر): سطرها في «المحصَّل»، وبلاطة «المحصَّل» تضمّها في «من المدراء الفرعيّين»
-      expect(inKey('bal-sum-mgr-fees-cash', '1,200 د.ع'), findsOneWidget);
+      expect(inKey('bal-sum-mgr-fees-cash', 'IQD 1,200'), findsOneWidget);
       expect(inKey('bal-sum-mgr-fees-cash', 'فوائد الشحن النقدي'), findsOneWidget);
-      expect(inKey('bal-sum-collected', '132,200 د.ع'), findsOneWidget);
+      expect(inKey('bal-sum-collected', 'IQD 132,200'), findsOneWidget);
       await tap(t, k('bal-filter-managers'));
       expect(server.filters.last, 'managers');
       final rows = t.widgetList<BalanceMoveRow>(find.byType(BalanceMoveRow)).map((r) => r.move).cast<BalanceMgrMove>().toList();

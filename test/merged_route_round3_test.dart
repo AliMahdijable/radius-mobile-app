@@ -272,7 +272,7 @@ void main() {
     try {
       await pumpVisual(t, phone, home: (_) => SubscriberDetailScreen(sub: bRow(user: 'b.big', debt: '-30000')));
       await settle(t, seconds: 2);
-      expect(find.text('30,000 د.ع'), findsWidgets, reason: 'الدين قبل التسديد');
+      expect(find.text('IQD 30,000'), findsWidgets, reason: 'الدين قبل التسديد');
       await t.tap(find.text('تسديد').first);
       await settleReal(t);
       await t.enterText(find.descendant(of: find.byType(BottomSheet), matching: find.byType(TextField)).first, '25000');
@@ -281,8 +281,8 @@ void main() {
       await t.tap(find.text('تسديد الآن'));
       await settleReal(t, rounds: 12);
       expect(srv.asked, contains('POST /api/v2/subscribers/9/pay-debt $_kB'));
-      expect(find.text('30,000 د.ع'), findsNothing, reason: 'الدين القديم باقٍ بعد التسديد — يدعو لدفعةٍ ثانية: ${srv.asked}');
-      expect(find.text('5,000 د.ع'), findsWidgets, reason: 'الدين الحيّ بعد التسديد');
+      expect(find.text('IQD 30,000'), findsNothing, reason: 'الدين القديم باقٍ بعد التسديد — يدعو لدفعةٍ ثانية: ${srv.asked}');
+      expect(find.text('IQD 5,000'), findsWidgets, reason: 'الدين الحيّ بعد التسديد');
       expect(srv.asked, contains('GET /api/v2/subscribers $_kB q=b.big'), reason: 'صفّه من ساس شركته بيوزره: ${srv.asked}');
       expect(t.takeException(), isNull);
     } finally {

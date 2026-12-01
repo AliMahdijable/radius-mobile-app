@@ -180,7 +180,7 @@ void main() {
       final r = got.single;
       expect(r.rows.length, 1);
       expect(r.columns.last, 'الرصيد بعدها');
-      expect(r.rows.single.last, 'الدين بعدها: 15,000 د.ع');
+      expect(r.rows.single.last, 'الدين بعدها: IQD 15,000');
       expect(r.details.first, 'المشترك: زهراء محمود (u7)');
       expect(r.details.any((d) => d.startsWith('النوع: ')), isTrue);
       expect(r.details, contains('بحث: «تسديد»'));

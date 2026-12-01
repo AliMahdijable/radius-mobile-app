@@ -12,6 +12,7 @@ import '../../../services/subscriber_events.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/util/format.dart';
 
 /// إضافة دين خارجي على مدير فرعي. مطابق v1 add-debt sheet
 /// (managers_screen.dart:3007). الـbackend يقوم بإرسال إشعار
@@ -146,7 +147,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                 controller: _amountCtrl,
                 keyboardType: TextInputType.number,
                 style: AppType.input(color: AppColors.textHi),
-                decoration: _dec(suffix: 'د.ع'),
+                decoration: _dec(suffix: kCurrencyCode),
               )),
           const SizedBox(height: 6),
           Wrap(

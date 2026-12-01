@@ -583,10 +583,10 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
   }
 
   Widget _balance(Subscriber s) {
-    final currency = 'common.currency'.tr();
+    const currency = kCurrencyCode;
     if (s.hasDebt) {
       return Text(
-        '${formatIQD(s.debtAbs.round())} $currency',
+        '$currency ${formatIQD(s.debtAbs.round())}',
         maxLines: 1,
         style: AppType.label(color: AppColors.dangerOnSoft)
             .copyWith(fontWeight: FontWeight.w700, fontSize: 14, fontFeatures: const [FontFeature.tabularFigures()]),
@@ -594,7 +594,7 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
     }
     if (s.hasCredit) {
       return Text(
-        '+${formatIQD(s.balanceAmount.round())} $currency',
+        '$currency +${formatIQD(s.balanceAmount.round())}',
         maxLines: 1,
         style: AppType.label(color: AppColors.brandOnSoft)
             .copyWith(fontWeight: FontWeight.w700, fontSize: 14, fontFeatures: const [FontFeature.tabularFigures()]),

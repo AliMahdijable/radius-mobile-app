@@ -428,7 +428,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            '${formatIQD(k.totalCashRevenue)} ${'common.currency'.tr()}',
+            '$kCurrencyCode ${formatIQD(k.totalCashRevenue)}',
             style: AppType.title(color: brand).copyWith(
               fontSize: 24,
               fontWeight: FontWeight.w700,
@@ -676,7 +676,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            '${formatIQD(p.report!.kpis.totalCashRevenue)} ${'common.currency'.tr()}',
+                            '$kCurrencyCode ${formatIQD(p.report!.kpis.totalCashRevenue)}',
                             style: AppType.rowLabelBold(color: AppColors.textHi),
                           ),
                           Text(

@@ -70,7 +70,7 @@ void main() {
       expect(c.text, '25');
       expect(last, 25);
       // التلميح يسبق التحويل
-      expect(find.textContaining('سيُحفظ 25,000'), findsOneWidget);
+      expect(find.textContaining('سيُحفظ IQD 25,000'), findsOneWidget);
       // الخروج من الحقل
       await t.tap(find.byKey(const Key('other')));
       await t.pumpAndSettle();
@@ -96,7 +96,7 @@ void main() {
       await pump(t, c, (v) => last = v, allowExact: true);
       await t.enterText(find.byType(TextField).first, '250');
       await t.pump();
-      expect(find.textContaining('سيُحفظ 250,000'), findsOneWidget);
+      expect(find.textContaining('سيُحفظ IQD 250,000'), findsOneWidget);
       await t.tap(find.text('خلّيه 250'));
       await t.pump();
       expect(find.textContaining('سيُحفظ'), findsNothing);
@@ -107,7 +107,7 @@ void main() {
       // قيمةٌ أخرى ⇒ القاعدة تعود.
       await t.enterText(find.byType(TextField).first, '30');
       await t.pump();
-      expect(find.textContaining('سيُحفظ 30,000'), findsOneWidget);
+      expect(find.textContaining('سيُحفظ IQD 30,000'), findsOneWidget);
     });
 
     testWidgets('allowExact بلا نقر ⇒ يُوسَّع كالعادة؛ وبلا allowExact لا «خلّيه»', (t) async {

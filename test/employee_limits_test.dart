@@ -133,7 +133,7 @@ void main() {
       expect(find.byKey(const ValueKey('emp-limits-open')), findsOneWidget);
       expect(find.textContaining('500,000 / 500,000'), findsOneWidget);
       expect(find.textContaining('200,000'), findsWidgets);
-      expect(find.text('20,000 د.ع'), findsOneWidget);
+      expect(find.text('IQD 20,000'), findsOneWidget);
       expect(find.textContaining('سوِّ حسابك مع المدير'), findsOneWidget);
       // الدين = ديونه المفتوحة عند المشتركين (لا ديون الفترة)
       expect(find.text('ديونك المفتوحة عند المشتركين'), findsOneWidget);
@@ -265,7 +265,7 @@ void main() {
       await t.tap(find.text('سوِّ'));
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('emp-settle-cash')), findsOneWidget);
-      expect(find.text('350,000 د.ع'), findsWidgets);
+      expect(find.text('IQD 350,000'), findsWidgets);
       // الدين للعلم ولا يُصفَّر (قرار المالك ٩ نوفمبر)
       expect(find.text('ديونه المفتوحة عند المشتركين (لا تُصفَّر)'), findsOneWidget);
       expect(find.textContaining('تصفير الحساب'), findsNothing);
@@ -308,7 +308,7 @@ void main() {
       expect(find.byKey(const ValueKey('emp-settle-open')), findsOneWidget);
       expect(find.text('مبالغ محجوزة (غير مؤكَّدة)'), findsOneWidget);
       expect(find.text('التسويات السابقة'), findsOneWidget);
-      expect(find.textContaining('سقف الإيرادات النقديّة: 500,000'), findsOneWidget);
+      expect(find.textContaining('سقف الإيرادات النقديّة: IQD 500,000'), findsOneWidget);
     });
   });
 
@@ -368,7 +368,7 @@ void main() {
       expect(find.byKey(const ValueKey('emp-status-unavailable')), findsOneWidget);
       expect(find.textContaining('تعذّرت قراءة حال هذا الموظف'), findsOneWidget);
       expect(find.text('الفترة الحاليّة'), findsNothing, reason: 'لا لوحة أرقام (لا أصفار)');
-      expect(find.textContaining('سقف الإيرادات النقديّة: 500,000'), findsOneWidget);
+      expect(find.textContaining('سقف الإيرادات النقديّة: IQD 500,000'), findsOneWidget);
       expect(find.byKey(const ValueKey('emp-settle-open')), findsOneWidget);
     });
 

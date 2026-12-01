@@ -903,7 +903,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
       if (sorted) orderLine(_rowFields, _rowSort) ?? '',
       'عدد الحركات: $count',
       // «الحوالات»: التقسيم على الشاشة ⇒ في الملفّ
-      if (byVia != null && kv != null) byVia.exportLine(kv.totalCashRevenue, (n) => '${formatIQD(n.round())} د.ع'),
+      if (byVia != null && kv != null) byVia.exportLine(kv.totalCashRevenue, (n) => '$kCurrencyCode ${formatIQD(n.round())}'),
       // «المال المستلم» (٢٦ نوفمبر): الكاش + ما سُحب للصندوق بالفترة، والحوالة لم تُسحب بجانبه — كالبطاقة
       if (kv != null && kv.tw != null) _inHandLine(kv),
       if (gaps.isNotEmpty) 'ناقص: ${gaps.join('؛ ')}',
@@ -915,7 +915,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
   /// سطر الملفّ لـ«المال المستلم» (٢٦ نوفمبر — كسطر الموقع): «المال المستلم: X (كاش Y + سُحب من الحوالات Z) · بالحوالات لم تُسحب: W».
   static String _inHandLine(FinanceKPIs k) {
     final h = cashInHandOf(k.totalCashRevenue, k.cashByVia, k.tw)!;
-    String m(num v) => '${v < 0 ? '-' : ''}${formatIQD(v.round())} د.ع';
+    String m(num v) => '$kCurrencyCode ${v < 0 ? '-' : ''}${formatIQD(v.round())}';
     return 'المال المستلم: ${m(h.inHand)} (كاش ${m(h.cash)}${h.withdrawn != 0 ? ' + سُحب من الحوالات ${m(h.withdrawn)}' : ''})'
         '${h.pending != 0 ? ' · بالحوالات لم تُسحب: ${m(h.pending)}' : ''}';
   }

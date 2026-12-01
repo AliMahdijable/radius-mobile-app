@@ -385,8 +385,8 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
   void _openPackage(PkgRow r) {
     final row = r.row;
     final owner = r.part.report.owner;
-    final cur = r.part.iqd ? 'د.ع' : (r.part.currency ?? '');
-    String money(num? v) => v == null ? '—' : '${rpNum(v)} $cur';
+    final cur = r.part.iqd ? kCurrencyCode : (r.part.currency ?? '');
+    String money(num? v) => v == null ? '—' : '$cur ${rpNum(v)}';
     final cells = <(String, String, RpTone)>[
       ('المشتركون الآن', PackageDistView.countText(row.subscribersTotal), RpTone.brand),
       ('الفعّالون', PackageDistView.countText(row.subscribersActive), RpTone.money),
@@ -509,7 +509,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       for (final c in _chips()) c.label,
       'الترتيب: ${_tabLabel(tab)}',
       if (Sees.prices) 'الإيراد: ${rpMoney(t.revenue)}${t.revenueOut.isEmpty ? '' : ' (${_notIn(t.revenueOut)})'}',
-      if (owner && Sees.prices && t.profit != null) 'الربح المتحقّق: ${n(t.profit)} د.ع${t.profitOut.isEmpty ? '' : ' (${_notIn(t.profitOut)})'}',
+      if (owner && Sees.prices && t.profit != null) 'الربح المتحقّق: $kCurrencyCode ${n(t.profit)}${t.profitOut.isEmpty ? '' : ' (${_notIn(t.profitOut)})'}',
       'عدد الباقات: ${rows.length}',
       for (final w in _warnings(parts)) 'ناقص: $w',
     ];

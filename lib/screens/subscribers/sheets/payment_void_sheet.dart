@@ -42,7 +42,7 @@ Future<bool?> showPaymentVoidSheet(
   );
 }
 
-String _iqd(num n) => '${formatIQD(n)} د.ع';
+String _iqd(num n) => '$kCurrencyCode ${formatIQD(n)}';
 
 String _when(DateTime? d) {
   if (d == null) return '—';

@@ -480,7 +480,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   style: AppType.muted().copyWith(fontSize: 12.5),
                 ),
                 Text(
-                  '${formatIQD(widget.manager.balance)} د.ع',
+                  '$kCurrencyCode ${formatIQD(widget.manager.balance)}',
                   style: AppType.label(color: AppColors.textHi)
                       .copyWith(fontSize: 14, fontWeight: FontWeight.w700),
                 ),
@@ -596,7 +596,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   isDense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  suffixText: _op == _BalanceOp.addPoints ? 'نقطة' : 'د.ع',
+                  suffixText: _op == _BalanceOp.addPoints ? 'نقطة' : kCurrencyCode,
                 ),
               )),
           const SizedBox(height: 8),

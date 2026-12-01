@@ -11,6 +11,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/ar_date.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/util/format.dart';
 
 /// تعديل صرفية قائمة. الـsheet مطابق visually للـadd لكن:
 ///  • Title 'تعديل صرفية'
@@ -167,7 +168,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
                   isDense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  suffixText: 'د.ع',
+                  suffixText: kCurrencyCode,
                 ),
               )),
           const SizedBox(height: Sp.md),

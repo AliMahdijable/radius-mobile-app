@@ -97,7 +97,7 @@
     "session_expired": "انتهت الجلسة — سجّل دخول من جديد",
     "back_to_exit": "اضغط مرة أخرى للخروج",
     "load_failed": "تعذّر التحميل",
-    "currency": "د.ع"
+    "currency": "IQD"
   },
   "nav": {
     "home": "الرئيسية",
@@ -220,7 +220,7 @@
     "font_noto_kufi_desc": "كوفيّ هندسيّ عريض",
     "font_alexandria": "الإسكندريّة",
     "font_alexandria_desc": "حديث — للأرقام الكبيرة",
-    "font_sample": "1,285,000 د.ع · 17 مشتركاً",
+    "font_sample": "IQD 1,285,000 · 17 مشتركاً",
     "notifications": "الإشعارات وأوقات السكون",
     "permissions": "صلاحيات التطبيق",
     "biometric_section": "البصمة",
@@ -509,7 +509,7 @@
     "recent_activity_label": "آخر النشاطات",
     "recent_activity_fetch_failed": "آخر النشاطات (تعذّر الجلب)",
     "reports": "التقارير",
-    "revenue_deferred": "+ {} د.ع آجل (دين) — يدخل الإيرادات عند التسديد"
+    "revenue_deferred": "+ IQD {} آجل (دين) — يدخل الإيرادات عند التسديد"
   },
   "subscribers": {
     "big_debtors_unavailable": "«مديون» غير متاح بعد للقوائم الكبيرة في هذه الشركة: دين مشتركيها على خادمنا لا في الساس. ابحث عن المشترك بالاسم أو اليوزر، أو افتح تقرير الديون.",
@@ -596,7 +596,7 @@
     "confirm_action": "تأكيد {action}",
     "enable_body": "هل تريد تفعيل حساب \"{name}\"؟",
     "disable_body": "سيُمنع \"{name}\" من الاتصال، وإن كان متصلاً الآن سيُفصل فوراً. يبقى الحساب في النظام.\n\nهل تريد المتابعة؟",
-    "delete_debt_block": "لا يمكن حذف مشترك عليه دين: {amt} د.ع",
+    "delete_debt_block": "لا يمكن حذف مشترك عليه دين: IQD {amt}",
     "delete_confirm_title": "تأكيد الحذف",
     "delete_confirm_body": "هل أنت متأكد من حذف المشترك \"{name}\"؟\nلا يمكن التراجع عن هذا الإجراء.",
     "delete_ok": "تم حذف المشترك",
@@ -775,7 +775,7 @@
     "package_cost_estimated_some": "بعض الكلفة تقديريّة إلى أن تؤكّدها الشركة",
     "package_cost_needs_all_types": "صافي الربح بعد كلفة الباقات لا يُحسب مع تصفية النوع هنا — أزل التصفية لتراه",
     "package_cost_estimated_tag": "تقديريّة",
-    "log_package_cost": "كلفة الباقة: {amount} د.ع",
+    "log_package_cost": "كلفة الباقة: IQD {amount}",
     "log_package_cost_unknown": "كلفة الباقة غير معروفة بعد",
     "col_package_cost": "كلفة الباقة",
     "total": "إجمالي",
@@ -1151,13 +1151,13 @@
     "renew_rest": "تجديد الباقين ({n})",
     "bulk_renew_fit_only": "جدّد {n} فقط",
     "bulk_renew_try_all": "جرّب الكلّ ({n})",
-    "bulk_balance_line": "رصيدك {balance} {currency} · الكلفة عليك {cost} {currency}",
-    "bulk_balance_line_partial": "رصيدك {balance} {currency} · الكلفة عليك {cost} {currency} على الأقلّ",
-    "bulk_balance_only": "رصيدك في الساس {balance} {currency}",
-    "bulk_balance_short": "رصيدك لا يكفي الكلّ — يكفي {fit} من {n}، وينقصك {short} {currency}",
+    "bulk_balance_line": "رصيدك {currency} {balance} · الكلفة عليك {currency} {cost}",
+    "bulk_balance_line_partial": "رصيدك {currency} {balance} · الكلفة عليك {currency} {cost} على الأقلّ",
+    "bulk_balance_only": "رصيدك في الساس {currency} {balance}",
+    "bulk_balance_short": "رصيدك لا يكفي الكلّ — يكفي {fit} من {n}، وينقصك {currency} {short}",
     "bulk_balance_none": "رصيدك لا يكفي ولا تجديداً واحداً — اشحن رصيدك في الساس أوّلاً",
     "confirm_bulk_renew": "تأكيد تجديد {n} اشتراك",
-    "bulk_renew_summary": "دين: {debt} · نقدي: {cash} · جزئي: {partial}\nإجمالي المقبوض نقداً: {total} {currency}\n\nهل تريد المتابعة؟",
+    "bulk_renew_summary": "دين: {debt} · نقدي: {cash} · جزئي: {partial}\nإجمالي المقبوض نقداً: {currency} {total}\n\nهل تريد المتابعة؟",
     "missing_data": "بيانات ناقصة",
     "renewed_n": "تم تجديد {n} اشتراك",
     "paid_n_subs": "تم تسديد {n} مشترك",
@@ -1417,7 +1417,7 @@
     "sheet_bulk_sub": "يحلّ محلّ سعر الباقة والخصم، ويبقى حتّى تتغيّر الباقة",
     "bar_set": "سعر ثابت",
     "bar_remove": "إلغاء",
-    "preview_sale": "سيُباع لهم بـ {} د.ع عند كلّ تجديد"
+    "preview_sale": "سيُباع لهم بـ IQD {} عند كلّ تجديد"
   },
   "exp": {
     "pick_range": "اختر الفترة",

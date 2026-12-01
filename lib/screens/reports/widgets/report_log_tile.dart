@@ -107,7 +107,7 @@ class ReportLogTile extends StatelessWidget {
                     const Spacer(),
                     if (amount != 0)
                       Text(
-                        '${meta.debit ? '-' : ''}${formatIQD(amount.abs())} د.ع',
+                        '$kCurrencyCode ${meta.debit ? '-' : ''}${formatIQD(amount.abs())}',
                         style: TextStyle(
                           // debit → أحمر (سالب)، عكسه → أخضر (موجب)؛ والمحايد (لا نقد فيه) بلون النصّ.
                           color: meta.neutral ? AppColors.textMid : (meta.debit ? AppColors.error : _kPositive),
@@ -231,9 +231,9 @@ class ReportLogTile extends StatelessWidget {
                               ? 'لا دين بعدها'
                               : (balanceAfter! < 0
                                   ? 'الدين بعدها: '
-                                      '${formatIQD(balanceAfter!.abs().round())} د.ع'
+                                      '$kCurrencyCode ${formatIQD(balanceAfter!.abs().round())}'
                                   : 'رصيد دائن: '
-                                      '${formatIQD(balanceAfter!.round())} د.ع'),
+                                      '$kCurrencyCode ${formatIQD(balanceAfter!.round())}'),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppType.muted().copyWith(

@@ -319,7 +319,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
         ),
         content: Text(
           'سيتم حذف ${_existing.length} خصم بإجمالي '
-          '${formatIQD(_totalDiscount)} د.ع. لا يمكن التراجع.',
+          '$kCurrencyCode ${formatIQD(_totalDiscount)}. لا يمكن التراجع.',
           style:
               AppType.subtitle(color: AppColors.textMid).copyWith(height: 1.5),
         ),
@@ -417,7 +417,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
       confirmLabel: 'تطبيق {amount} على $n',
       tone: ListTone.success,
       quickAdds: const [5000, 10000, 15000, 20000, 25000],
-      previewOf: base == null || base <= 0 ? null : (a) => 'السعر بعد الخصم: ${formatIQD((base - a).clamp(0, base))} د.ع',
+      previewOf: base == null || base <= 0 ? null : (a) => 'السعر بعد الخصم: $kCurrencyCode ${formatIQD((base - a).clamp(0, base))}',
     );
     if (v == null || v <= 0 || !mounted) return;
     _amount = v;
@@ -783,7 +783,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               Row(
                 children: [
                   Expanded(child: DeskStat(value: '${_existing.length}', label: 'مشترك عليه خصم')),
-                  Expanded(child: DeskStat(value: formatIQD(_totalDiscount), label: 'إجمالي الخصومات (د.ع)')),
+                  Expanded(child: DeskStat(value: formatIQD(_totalDiscount), label: 'إجمالي الخصومات ($kCurrencyCode)')),
                 ],
               ),
               const SizedBox(height: Sp.md),
@@ -921,7 +921,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  'إجمالي ${formatIQD(_totalDiscount)} د.ع',
+                  'إجمالي $kCurrencyCode ${formatIQD(_totalDiscount)}',
                   style: AppType.muted().copyWith(fontSize: 11),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -961,7 +961,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                 isDense: true,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                suffixText: 'د.ع',
+                suffixText: kCurrencyCode,
               ),
             )),
         const SizedBox(height: 6),

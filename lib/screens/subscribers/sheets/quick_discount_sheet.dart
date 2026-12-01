@@ -198,7 +198,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
           ? (_isRemoval
               ? 'تم حذف الخصم'
               : (_amount > 0
-                  ? 'تم حفظ خصم ${formatIQD(_amount)} د.ع'
+                  ? 'تم حفظ خصم $kCurrencyCode ${formatIQD(_amount)}'
                   : 'تم الحفظ'))
           : (result.message ?? 'فشل حفظ الخصم'),
       isError: !result.ok,
@@ -248,13 +248,13 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
               children: [
                 SheetSummaryBox(
                   label: 'السعر الأصلي',
-                  value: '${formatIQD(_originalPrice.round())} د.ع',
+                  value: '$kCurrencyCode ${formatIQD(_originalPrice.round())}',
                 ),
                 if (_currentDiscount > 0) ...[
                   const SizedBox(height: Sp.sm),
                   SheetSummaryBox(
                     label: 'الخصم الحالي',
-                    value: '${formatIQD(_currentDiscount.round())} د.ع',
+                    value: '$kCurrencyCode ${formatIQD(_currentDiscount.round())}',
                     valueColor: AppColors.brandAccent,
                   ),
                 ],
@@ -273,7 +273,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
                             horizontal: Sp.lg, vertical: 14),
                         child: AmountTextField(
                           controller: _amountCtrl,
-                          currency: 'common.currency'.tr(),
+                          currency: kCurrencyCode,
                           onValue: (v) => setState(() => _amount = v),
                         ),
                       ),
@@ -310,7 +310,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
                     label: 'السعر بعد الخصم',
                     strikethrough:
                         _amount > 0 ? formatIQD(_originalPrice.round()) : null,
-                    value: '${formatIQD(finalPrice.round())} د.ع',
+                    value: '$kCurrencyCode ${formatIQD(finalPrice.round())}',
                   ),
                 ],
                 if (overshoot) ...[

@@ -1171,7 +1171,7 @@ class _SalesScreenState extends State<SalesScreen> {
 
 // ═══════════════════════════ مساعدات ═══════════════════════════
 
-String _money(num v) => '${formatIQD(v)} ${'common.currency'.tr()}';
+String _money(num v) => '$kCurrencyCode ${formatIQD(v)}';
 
 /// «دين 15,000» · «رصيد له 20,000» · «صفر» — رصيد المشترك سالبٌ للدين.
 String _balanceText(num b) {
@@ -2201,7 +2201,7 @@ class _MoneyField extends StatelessWidget {
       icon: LucideIcons.banknote,
       child: AmountTextField(
         controller: controller,
-        currency: 'common.currency'.tr(),
+        currency: kCurrencyCode,
         shorthand: shorthand,
         allowExact: true,
         compact: true,
@@ -2306,7 +2306,7 @@ bool saleQtyPriceSideBySide(BuildContext context, double width) {
   final base = (theme.useMaterial3 ? theme.textTheme.bodyLarge : theme.textTheme.titleMedium) ?? const TextStyle();
   final input = base.merge(AppType.input());
   final label = DefaultTextStyle.of(context).style.merge(AppType.input().copyWith(fontSize: 13));
-  final price = box + textW('9,999,999', input) + caret + Sp.sm + textW('common.currency'.tr(), label) + Sp.sm + 16;
+  final price = box + textW('9,999,999', input) + caret + Sp.sm + textW(kCurrencyCode, label) + Sp.sm + 16;
   final qty = box + textW('9999.5', input) + caret;
   final avail = width - Sp.sm;
   return avail * 3 / 5 >= price && avail * 2 / 5 >= qty;

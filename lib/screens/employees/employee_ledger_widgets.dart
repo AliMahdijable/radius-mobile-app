@@ -17,7 +17,7 @@ import 'employee_form_kit.dart';
 /// «حركات الموظف» وراتبه (١٣ نوفمبر): لوحة «له / عليه» داخل «حساب الموظف»، ورقتا «حركة جديدة» و«كشف الراتب»، منتقي الموظف
 /// (للإضافة السريعة)، وحقول الراتب في محرّر الموظف. كلّ رقمٍ من الخادم — الواجهة لا تحسب مالاً، والكشف يُصرف بما عُرض.
 
-String _iqd(num v) => '${formatIQD(v)} د.ع';
+String _iqd(num v) => '$kCurrencyCode ${formatIQD(v)}';
 
 /// المبلغ كما سيُحفظ: اختصار الآلاف يُطبَّق ولو لم يخرج المؤشّر من الحقل بعد (٢٥ ⇒ ٢٥٬٠٠٠ — كما يقول تلميح الحقل).
 int ledgerAmountOf(TextEditingController c) => AmountShorthand.expand(AmountShorthand.parse(c.text));

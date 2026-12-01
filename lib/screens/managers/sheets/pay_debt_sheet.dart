@@ -416,7 +416,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                         ],
                         decoration: InputDecoration(
                           labelText: 'المبلغ',
-                          suffixText: 'د.ع',
+                          suffixText: kCurrencyCode,
                           helperText:
                               'الحدّ الأقصى ${formatIQD(_maxForSource)}',
                         ),
@@ -561,7 +561,7 @@ class _SourceBadge extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${formatIQD(amount)} د.ع',
+                '$kCurrencyCode ${formatIQD(amount)}',
                 style: AppType.cardTitleBold(color: color),
               ),
             ],
@@ -633,7 +633,7 @@ class _PayPreview extends StatelessWidget {
             ),
           ),
           Text(
-            '${formatIQD(after)} د.ع',
+            '$kCurrencyCode ${formatIQD(after)}',
             style: AppType.cardTitleBold(
                 color: after == 0 ? AppColors.success : AppColors.textHi),
           ),

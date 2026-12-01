@@ -304,7 +304,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
                       child: Text(
-                        '${balance < 0 ? '-' : ''}${formatIQD(balance.abs())} د.ع',
+                        '$kCurrencyCode ${balance < 0 ? '-' : ''}${formatIQD(balance.abs())}',
                         textDirection: ui.TextDirection.ltr,
                         maxLines: 1,
                         style: AppType.amount(

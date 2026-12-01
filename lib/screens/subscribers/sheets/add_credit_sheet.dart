@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -157,8 +156,8 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
     final amount = _amount.toDouble();
     final newBalance = _currentBalance + amount;
     final after = newBalance >= 0
-        ? 'الرصيد الجديد (دائن): ${formatIQD(newBalance.round())} د.ع'
-        : 'الدين المتبقّي: ${formatIQD(newBalance.abs().round())} د.ع';
+        ? 'الرصيد الجديد (دائن): $kCurrencyCode ${formatIQD(newBalance.round())}'
+        : 'الدين المتبقّي: $kCurrencyCode ${formatIQD(newBalance.abs().round())}';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -168,7 +167,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
               .copyWith(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         content: Text(
-          'سيتم إضافة ${formatIQD(amount.round())} د.ع كرصيدٍ دائن إلى '
+          'سيتم إضافة $kCurrencyCode ${formatIQD(amount.round())} كرصيدٍ دائن إلى '
           '"${widget.sub.fullName}" — ${_kind == 'comp' ? 'تعويض بلا نقد' : _viaOn && _paidVia.isTransfer ? 'استلمته ${_paidVia.label}' : 'استلمت المبلغ نقداً'}.\n$after',
           style: AppType.subtitle(color: AppColors.textMid),
         ),
@@ -264,7 +263,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
                       horizontal: Sp.lg, vertical: 14),
                   child: AmountTextField(
                     controller: _amountCtrl,
-                    currency: 'common.currency'.tr(),
+                    currency: kCurrencyCode,
                     onValue: (v) => setState(() => _amount = v),
                   ),
                 ),
@@ -346,7 +345,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
             SheetResultBanner(
               icon: LucideIcons.arrowLeft,
               label: newBalance >= 0 ? 'الرصيد بعد الإضافة (دائن)' : 'الدين بعد الإضافة',
-              value: '${formatIQD(newBalance.abs().round())} د.ع',
+              value: '$kCurrencyCode ${formatIQD(newBalance.abs().round())}',
               tone: newBalance >= 0 ? AppTone.success : AppTone.warning,
             ),
           ],
@@ -373,14 +372,14 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
     if (_currentDebt > 0) {
       return SheetSummaryBox(
         label: 'الدين الحالي',
-        value: '${formatIQD(_currentDebt.round())} د.ع',
+        value: '$kCurrencyCode ${formatIQD(_currentDebt.round())}',
         valueColor: AppColors.error,
       );
     }
     if (_currentCredit > 0) {
       return SheetSummaryBox(
         label: 'الرصيد الحالي (له)',
-        value: '${formatIQD(_currentCredit.round())} د.ع',
+        value: '$kCurrencyCode ${formatIQD(_currentCredit.round())}',
         valueColor: AppColors.brandAccent,
       );
     }

@@ -202,7 +202,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       builder: (dialogCtx) => AlertDialog(
         title: Text('exp.delete_title'.tr()),
         content: Text(
-          'exp.delete_body'.tr(namedArgs: {'amt': '${formatIQD(row.amount)} ${'common.currency'.tr()}'}),
+          'exp.delete_body'.tr(namedArgs: {'amt': '$kCurrencyCode ${formatIQD(row.amount)}'}),
         ),
         actions: [
           TextButton(

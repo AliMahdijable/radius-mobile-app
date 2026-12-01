@@ -150,7 +150,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         title: const Text('حذف التسديد'),
-        content: Text('حذف تسديد ${formatIQD(p.amountPaid)} د.ع؟'),
+        content: Text('حذف تسديد $kCurrencyCode ${formatIQD(p.amountPaid)}؟'),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
@@ -218,7 +218,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                   controller: _amountCtrl,
                   keyboardType: TextInputType.number,
                   style: AppType.input(color: AppColors.textHi),
-                  decoration: _dec(suffix: 'د.ع'),
+                  decoration: _dec(suffix: kCurrencyCode),
                 )),
             const SizedBox(height: 6),
             Row(
@@ -345,7 +345,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${formatIQD(p.amountPaid)} د.ع',
+                        '$kCurrencyCode ${formatIQD(p.amountPaid)}',
                         style: AppType.label(color: AppColors.brand).copyWith(
                             fontSize: 12.5, fontWeight: FontWeight.w700),
                       ),

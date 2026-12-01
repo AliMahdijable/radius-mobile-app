@@ -133,7 +133,7 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
         backgroundColor: AppColors.surface,
         title: const Text('حذف من السجل'),
         content: Text(
-          'حذف ${m.arabicLabel} بقيمة ${formatIQD(m.amount)} د.ع؟\n\n'
+          'حذف ${m.arabicLabel} بقيمة $kCurrencyCode ${formatIQD(m.amount)}؟\n\n'
           'هذا يحذف القيد من سجل التطبيق فقط — لا يُعيد المبلغ على SAS4. '
           'استعمل عملية معاكسة (إيداع/سحب) لتصحيح الرصيد الفعلي.',
         ),
