@@ -159,7 +159,7 @@ class SheetHeaderBar extends StatelessWidget {
     this.tint,
     this.tintBg,
     this.subtitleLtr = false,
-    this.subtitleMaxLines = 2,
+    this.subtitleMaxLines = 1,
     this.titleMaxLines = 2,
   });
 
@@ -217,13 +217,26 @@ class SheetHeaderBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis),
                 if (subtitle.isNotEmpty) ...[
                   const SizedBox(height: 1),
-                  Text(
-                    subtitle,
-                    textDirection: subtitleLtr ? TextDirection.ltr : null,
-                    style: AppType.muted().copyWith(fontSize: 11.5),
-                    maxLines: subtitleMaxLines,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  // سطرٌ واحد (الافتراضيّ) يصغر ليتّسع بدل «…» ولا يُطيل الرأس — سطران كانا يدفعان أزرار الورقة تحت شريطها السفليّ
+                  // بأضيق شاشة ×١٫٢ (ورقة «اشرحلي»: زرّ «مفيد»). من يرفع [subtitleMaxLines] يلتفّ نصّه كما كان.
+                  if (subtitleMaxLines == 1)
+                    FitLine(
+                      child: Text(
+                        subtitle,
+                        textDirection: subtitleLtr ? TextDirection.ltr : null,
+                        style: AppType.muted().copyWith(fontSize: 11.5),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    )
+                  else
+                    Text(
+                      subtitle,
+                      textDirection: subtitleLtr ? TextDirection.ltr : null,
+                      style: AppType.muted().copyWith(fontSize: 11.5),
+                      maxLines: subtitleMaxLines,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                 ],
               ],
             ),
