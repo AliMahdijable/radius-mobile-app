@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'company_route.dart';
 
 /// «أرقام تواصل إضافيّة» للمشترك (المالك ١٤ نوفمبر: «اضافة امكانيه اضافة رقم واتساب ومعرف او رقم تلي كرام للمشترك هذا ماله علاقة
 /// بالي موجود بالساس … يستعين بالرقم الثاني … بمعرف تلي»): على خادمنا وحده (`server/subscriberContacts.js`) — لا يُكتب في الساس.
@@ -53,6 +54,31 @@ class SubscriberContactsApi {
     } catch (e) {
       if (!kReleaseMode) debugPrint('🔴 subscriber-contacts GET: $e');
       return (ok: false, enabled: false, contact: null, message: _msg(e, 'تعذّر جلب الأرقام'));
+    }
+  }
+
+  /// «الواتساب الثاني» لكلّ مشتركي **الصفحة المفتوحة** بطلبٍ واحد (`/all`) — للبحث برقمه وعمود الهاتف بالجدول
+  /// (`SubscriberContactsIndex`). يوزرٌ بحروفٍ صغيرة ⇒ الرقم كما يعيده الخادم (07…). المفتاح مطفأ ⇒ خريطةٌ فارغة؛ تعذّر ⇒ null.
+  /// المفتوحة صراحةً ([CompanyRoute.explicit]): في «كل الشركات» لا يأخذ وجهة قسمٍ ظاهر — والخادم لا يوجّه `/all` لغيرها.
+  static Future<Map<String, String>?> allWa2() async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$path/all', options: CompanyRoute.explicit(null));
+      final b = r.data ?? const {};
+      if (b['success'] != true) return null;
+      if (b['enabled'] != true) return const {};
+      final out = <String, String>{};
+      final c = b['contacts'];
+      if (c is Map) {
+        for (final e in c.entries) {
+          final u = e.key.toString().trim().toLowerCase();
+          final wa = SubscriberContacts.fromJson(e.value)?.waPhone2;
+          if (u.isNotEmpty && wa != null) out[u] = wa;
+        }
+      }
+      return out;
+    } catch (e) {
+      if (!kReleaseMode) debugPrint('🔴 subscriber-contacts ALL: $e');
+      return null;
     }
   }
 

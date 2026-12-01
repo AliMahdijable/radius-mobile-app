@@ -1,5 +1,7 @@
 import '../../core/util/order_rules.dart';
+import '../../core/util/phone_search.dart';
 import '../../models/subscriber.dart';
+import '../../services/subscriber_contacts_index.dart';
 import 'widgets/sort_sheet.dart';
 
 /// «الترتيب بالنقر» — المرحلة ٥ (توحيد المشتركين، المالك ٢٤ نوفمبر: «ابدي ببيهن»): حقول القائمة العاديّة بقواعد كلّ القوائم
@@ -17,7 +19,8 @@ List<Subscriber> orderSubscribers(List<Subscriber> list, SortField field, SortDi
         SortField.username => s.username,
         SortField.firstname => s.fullName,
         SortField.profileName => s.profileName,
-        SortField.phone => s.displayPhone,
+        // ما تعرضه خانة الهاتف بالجدول (١ ديسمبر): رقمه بالشركة وإلّا «الرقم الثاني» — بقلبه (07… و9647… سواء)
+        SortField.phone => _phoneKey(s),
         SortField.parentUsername => s.parentUsername,
         SortField.expiration => s.parsedExpiration ?? s.expiration,
         // بلحظة الانتهاء (الساس يدوّر الأيّام لصفر لمن بقيت له ساعات)، والأيّام حين لا تاريخ، ولا هذا ولا ذاك ⇒ آخراً
@@ -30,4 +33,11 @@ List<Subscriber> orderSubscribers(List<Subscriber> list, SortField field, SortDi
   final f = OrderField(field.name, field.name, kind);
   final v = OrderValue(f.key, dir == SortDirection.asc ? OrderDir.asc : OrderDir.desc);
   return sortList<Subscriber>(list, v, [f], (s, _) => valueOf(s));
+}
+
+/// مفتاح ترتيب «الهاتف»: قلب الرقم المعروض بخانته (رقمه بالشركة، وإلّا «الرقم الثاني») — null بلا رقم (آخراً بالاتّجاهين).
+String? _phoneKey(Subscriber s) {
+  final shown = s.displayPhone.trim().isNotEmpty ? s.displayPhone : (SubscriberContactsIndex.wa2Of(s) ?? '');
+  final c = PhoneSearch.core(shown);
+  return c.isEmpty ? null : c;
 }
