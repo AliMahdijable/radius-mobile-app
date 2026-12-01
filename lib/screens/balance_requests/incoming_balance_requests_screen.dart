@@ -16,6 +16,8 @@ import '../desktop/desk_widgets.dart';
 import '../managers/sheets/balance_op_sheet.dart';
 import 'balance_request_widgets.dart';
 import '../../core/widgets/money_text.dart';
+import '../../core/widgets/width_switch.dart';
+import '../../core/util/format.dart';
 
 /// «طلبات الرصيد» — داخل «المدراء» للمدير الأعلى (المالك ٢٣ نوفمبر). طلبات مدرائه الفرعيّين: «بانتظارك» (ومعها «قيد التأكّد»)،
 /// «مقبولة»، «مرفوضة». «قبول وشحن» يفتح نافذة «شحن رصيد» نفسها معبّأةً بالمبلغ وبما اختاره هو («استلمته» كما هي) ومعها رقم
@@ -178,6 +180,19 @@ class _IncomingCard extends StatelessWidget {
   final VoidCallback? onReject;
   final void Function(bool charged)? onResolve;
 
+  /// يبقى للاسم وسطره ١٠٠ نقطةٍ (بسلّم الخطّ) بجانب المبلغ؟ — المبلغ بنمطه نفسه (النمط المحيط مدموجاً + سلّم الخطّ)، والصورة ٤٢.
+  static bool _amountFitsBeside(({TextStyle base, TextScaler scaler, TextDirection dir}) fit, num amount, double w) {
+    final tp = TextPainter(
+      text: TextSpan(text: balanceReqIqd(amount), style: fit.base.merge(AppType.amount().copyWith(fontSize: 20))),
+      textDirection: fit.dir,
+      textScaler: fit.scaler,
+      maxLines: 1,
+    )..layout();
+    final amountW = tp.width;
+    tp.dispose();
+    return w - 42 - Sp.md - Sp.sm - amountW >= fit.scaler.scale(100);
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = request;
@@ -186,37 +201,50 @@ class _IncomingCard extends StatelessWidget {
     final initial = title.characters.isEmpty ? '؟' : title.characters.first;
     final ai = r.ai;
     final aiLine = ai != null && ai.status == 'done' && ai.lines.isNotEmpty ? ai.lines.first : null;
+    final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
+    final avatar = CircleAvatar(
+      radius: 21,
+      backgroundColor: AppTone.info.softBg,
+      child: Text(initial, style: AppType.title(color: AppTone.info.fill)),
+    );
+    final who = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(title, maxLines: 2, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 15)),
+      Text(
+        [if (sub?.username != null && sub!.username != title) sub.username!, balanceReqWhen(r.createdAt)].join(' · '),
+        maxLines: 3,
+        style: AppType.muted(),
+      ),
+    ]);
+    final amount = moneyText(balanceReqIqd(r.amount), style: AppType.amount(color: AppColors.textHi).copyWith(fontSize: 20));
     return BalanceReqCard(
       key: ValueKey('balreq-in-${r.id}'),
       onTap: onOpen,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          CircleAvatar(
-            radius: 21,
-            backgroundColor: AppTone.info.softBg,
-            child: Text(initial, style: AppType.title(color: AppTone.info.fill)),
-          ),
-          const SizedBox(width: Sp.md),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 2, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 15)),
-              Text(
-                [if (sub?.username != null && sub!.username != title) sub.username!, balanceReqWhen(r.createdAt)].join(' · '),
-                maxLines: 2,
-                style: AppType.muted(),
-              ),
+        // المبلغ بجانب الاسم حين يبقى للاسم وسطره عرضٌ مريح (بالقياس)؛ وإلّا ينزل المبلغ وحاله سطراً تحته — كان الاسم يُعصر بجانب
+        // «IQD 500,000» فينكسر اليوزر حرفاً حرفاً (V4، أضيق شاشة ×١٫٢). WidthSwitch لا LayoutBuilder.
+        WidthSwitch(
+          fits: (w) => _amountFitsBeside(fit, r.amount, w),
+          wide: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            avatar,
+            const SizedBox(width: Sp.md),
+            Expanded(child: who),
+            const SizedBox(width: Sp.sm),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              FittedBox(fit: BoxFit.scaleDown, child: amount),
+              const SizedBox(height: Sp.xs),
+              BalanceReqStatusChip(r, forParent: true),
             ]),
-          ),
-          const SizedBox(width: Sp.sm),
-          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: moneyText(balanceReqIqd(r.amount), style: AppType.amount(color: AppColors.textHi).copyWith(fontSize: 20)),
-            ),
-            const SizedBox(height: Sp.xs),
-            BalanceReqStatusChip(r, forParent: true),
           ]),
-        ]),
+          narrow: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [avatar, const SizedBox(width: Sp.md), Expanded(child: who)]),
+            const SizedBox(height: Sp.sm),
+            Row(children: [
+              BalanceReqStatusChip(r, forParent: true),
+              const Spacer(),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerEnd, child: amount)),
+            ]),
+          ]),
+        ),
         const SizedBox(height: Sp.sm),
         Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
           BalanceReqMethodChip(r),
@@ -227,7 +255,7 @@ class _IncomingCard extends StatelessWidget {
           BalanceReqHint(
             icon: LucideIcons.scanText,
             tone: aiLine.level == 'ok' ? AppTone.success : aiLine.level == 'warn' ? AppTone.warning : AppTone.info,
-            text: 'قراءة الوصل: ${aiLine.text}',
+            text: 'قراءة الوصل: ${iqdText(aiLine.text)}', // نصّ الخادم «500,000 د.ع» ⇒ بعملة التطبيق
           ),
         ] else if (ai != null && ai.status == 'pending') ...[
           const SizedBox(height: Sp.sm),

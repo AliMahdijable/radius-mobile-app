@@ -319,12 +319,13 @@ class ListSubscriberRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.cardTitle(color: AppColors.textHi)),
+                    // سطران حين لا يتّسع (أضيق شاشة: «mustafa.office@najaf · Bus…») — ويتّسع ⇒ سطرٌ كما كان
+                    Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.cardTitle(color: AppColors.textHi)),
                     if (subtitle.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textDirection: subtitleLtr ? TextDirection.ltr : null,
                         style: AppType.micro(color: AppColors.textMid),

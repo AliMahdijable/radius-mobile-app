@@ -91,7 +91,7 @@ class PortalSwitchTile extends StatelessWidget {
                 const SizedBox(height: Sp.xxs),
                 Text(
                   hint,
-                  maxLines: 2,
+                  maxLines: 3, // أضيق شاشة: «متصل أو لا، ومن متى، وتحميل ورفع الجلسة، وآخر اتصال» كاملاً
                   overflow: TextOverflow.ellipsis,
                   style: AppType.muted(
                       color: locked ? LockedStyle.subtitle : AppColors.textMid),

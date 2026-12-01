@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/fit_hint.dart';
 import '../../../core/widgets/fit_line.dart';
+import '../../../core/widgets/width_switch.dart';
 import '../../../core/util/order_rules.dart';
 import '../../../core/util/format.dart';
 import '../../../theme/colors.dart';
@@ -230,7 +231,7 @@ class RpRow {
     this.cost,
     this.balanceAfter,
     this.trailing,
-    this.detailLines = 2,
+    this.detailLines = 3,
     this.date,
   });
 
@@ -1227,7 +1228,7 @@ class RpHeroKpi extends StatelessWidget {
             ],
             if (note != null) ...[
               const SizedBox(height: Sp.xs),
-              Text(note!, style: AppType.micro(color: AppColors.textLow), maxLines: 3),
+              Text(note!, style: AppType.micro(color: AppColors.textLow), maxLines: 6),
             ],
             for (final n in notes) ...[
               const SizedBox(height: Sp.xs),
@@ -1402,8 +1403,10 @@ class RpCountsRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         RpFitText(items[i].display ?? formatIQD(items[i].value), style: AppType.rowValue(color: AppColors.textHi)),
-                        Text(items[i].label,
-                            style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        FitLine(
+                          child: Text(items[i].label,
+                              style: AppType.micro(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
                       ],
                     ),
                   ),
@@ -1797,6 +1800,16 @@ class _RpSearchFieldState extends State<_RpSearchField> {
               candidates: [widget.hint, ''],
             ) ==
             widget.hint;
+        // ولا مصغَّراً (أضيق من ٠٫٦ منه — بجانب منتقٍ كـ«يوزر ▾» بتقرير الجلسات) ⇒ «بحث» كاملةً لا جملةٌ مبتورة
+        final shrinks = fits ||
+            fittingHint(
+                  context,
+                  maxWidth: c.maxWidth / FitLine.defaultMinScale,
+                  style: hintStyle,
+                  fieldStyle: AppType.body(color: AppColors.textHi),
+                  candidates: [widget.hint, ''],
+                ) ==
+                widget.hint;
         return TextField(
           controller: _c,
           onChanged: widget.onChanged,
@@ -1804,8 +1817,8 @@ class _RpSearchFieldState extends State<_RpSearchField> {
           decoration: InputDecoration(
             isCollapsed: true,
             border: InputBorder.none,
-            hintText: fits ? widget.hint : null,
-            hint: fits ? null : FitLine(child: Text(widget.hint, style: hintStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            hintText: fits ? widget.hint : (shrinks ? null : 'بحث'),
+            hint: fits || !shrinks ? null : FitLine(child: Text(widget.hint, style: hintStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
             hintStyle: hintStyle,
           ),
         );
@@ -1819,9 +1832,22 @@ class RpSearchBox extends StatelessWidget {
   final String hint;
   final ValueChanged<String>? onChanged;
 
+  static double _hintWidth(({TextStyle base, TextScaler scaler, TextDirection dir}) fit, String hint) {
+    final tp = TextPainter(
+      text: TextSpan(text: hint, style: fit.base.merge(AppType.body(color: AppColors.textPlaceholder))),
+      textDirection: fit.dir,
+      textScaler: fit.scaler,
+      maxLines: 1,
+    )..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
+  }
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
     return Container(
       height: H.search,
       padding: const EdgeInsets.symmetric(horizontal: Sp.md),
@@ -1836,7 +1862,14 @@ class RpSearchBox extends StatelessWidget {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: onChanged == null
-                ? Text(hint, style: AppType.body(color: AppColors.textPlaceholder), maxLines: 1, overflow: TextOverflow.ellipsis)
+                // للعرض وحده: التلميح يصغر ليتّسع (FitLine)، وما لا يتّسع ولو مصغَّراً ⇒ «بحث» — لا جملةٌ مبتورة (V4، أضيق شاشة)
+                ? WidthSwitch(
+                    fits: (w) => _hintWidth(fit, hint) * FitLine.defaultMinScale <= w,
+                    wide: FitLine(
+                      child: Text(hint, style: AppType.body(color: AppColors.textPlaceholder), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                    narrow: Text('بحث', style: AppType.body(color: AppColors.textPlaceholder), maxLines: 1),
+                  )
                 : _RpSearchField(initial: query, hint: hint, onChanged: onChanged!),
           ),
         ],

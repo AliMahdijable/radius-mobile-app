@@ -73,7 +73,8 @@ class _PortalSettingsScreenState extends State<PortalSettingsScreen>
     Theme.of(context); // theme-dep (dark-mode)
     final tab = _tab;
     return Scaffold(
-      backgroundColor: DesktopScope.of(context) ? AppColors.bg : AppColors.surface,
+      // الأنماط الجديدة: خلفيّة النمط (الشفق بالزجاجي، الرماديّ بالمودرن) كبقيّة الصفحات — أساسي الأبيض كما كان
+      backgroundColor: DesktopScope.of(context) || Look.styled ? AppColors.bg : AppColors.surface,
       appBar: deskPageBar(
         context,
         mobile: AppBar(

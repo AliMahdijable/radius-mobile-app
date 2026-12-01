@@ -16,6 +16,7 @@ import '../desktop/desk_widgets.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../api/company_route.dart';
 import '../../widgets/merged_section.dart';
+import '../../core/util/fit_hint.dart';
 
 /// شاشة "حالة الرسائل" — نُقلت من v1 mobile-app/message_logs_screen.
 ///
@@ -252,11 +253,18 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
   Widget _searchBar() {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 4),
-      child: TextField(
+      // التلميح لا يُبتر (V4، أضيق شاشة وخطٌّ ×١٫٢): أطول صيغةٍ تتّسع بعد الأيقونة والحشوة (fittingHint) — والأعرض كما كان حرفاً
+      child: LayoutBuilder(builder: (context, c) => TextField(
         controller: _searchCtrl,
         onChanged: _onSearchChanged,
         decoration: InputDecoration(
-          hintText: 'ابحث بالاسم، رقم الهاتف، أو نصّ الرسالة…',
+          hintText: fittingHint(
+            context,
+            maxWidth: c.maxWidth - 48 - 24 - 4,
+            style: AppType.muted().copyWith(fontSize: 12.5),
+            fieldStyle: AppType.input(color: AppColors.textHi).copyWith(fontSize: 13),
+            candidates: const ['ابحث بالاسم، رقم الهاتف، أو نصّ الرسالة…', 'ابحث بالاسم أو الهاتف أو النصّ', 'بحث'],
+          ),
           hintStyle: AppType.muted().copyWith(fontSize: 12.5),
           prefixIcon:
               Icon(LucideIcons.search, size: 15, color: AppColors.textMid),
@@ -287,7 +295,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
           ),
         ),
         style: AppType.input(color: AppColors.textHi).copyWith(fontSize: 13),
-      ),
+      )),
     );
   }
 

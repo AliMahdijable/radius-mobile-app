@@ -16,6 +16,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/delivery_channels.dart';
 import 'v2/report_kit.dart';
+import '../../core/widgets/fit_line.dart';
 
 /// «إيقاف المدينين» (٢٩ نوفمبر — المالك: «تمام الامور طيبه كمل التطبيق»): الصفحة نفسها في الموقع (client-v2
 /// `pages/reports/DebtCutoff.tsx`) على عُدّة التقارير الموحّدة.
@@ -287,7 +288,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: Text(DebtCutoffScreen.title, style: AppType.title(color: AppColors.textHi)),
+        title: FitLine(child: Text(DebtCutoffScreen.title, maxLines: 1, style: AppType.title(color: AppColors.textHi))),
         actions: [
           if (showSettings)
             Padding(

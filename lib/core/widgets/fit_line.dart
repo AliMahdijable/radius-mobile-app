@@ -10,7 +10,10 @@ import 'package:flutter/widgets.dart';
 /// القياس بعرض النصّ الطبيعيّ كما يرسمه هو ([RenderBox.getMaxIntrinsicWidth] — نمطه الكامل وتكبير خطّ الهاتف)، بهامش نصف بكسل.
 /// ⚠️ عنصر رسمٍ لا `LayoutBuilder`: الأخير يرمي داخل `IntrinsicHeight` (كروت «التقارير» المتساوية) — أُمسك بالنماذج قبل الدمج.
 class FitLine extends StatelessWidget {
-  const FitLine({super.key, required this.child, this.alignment = AlignmentDirectional.centerStart, this.minScale = 0.6});
+  const FitLine({super.key, required this.child, this.alignment = AlignmentDirectional.centerStart, this.minScale = defaultMinScale});
+
+  /// أصغر تصغيرٍ افتراضيّ — دونه يبقى «…» (ومن يحتاج بديلاً أقصر يقيس به: [RpSearchBox]).
+  static const double defaultMinScale = 0.6;
 
   /// النصّ كما كان — بسطرٍ واحد.
   final Widget child;

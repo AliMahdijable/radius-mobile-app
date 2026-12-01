@@ -183,10 +183,11 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(it.subName ?? 'بلا اسم مشترك',
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyStrong(color: AppColors.textHi)),
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.bodyStrong(color: AppColors.textHi)),
               const SizedBox(height: 2),
+              // سطران حين لا يتّسع (أضيق شاشة: «free77@najaf · 0770…») — اليوزر والهاتف كاملين
               Text(iso([it.username, if (it.subPhone != null) it.subPhone!].join(' · ')),
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid)),
+                  maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid)),
             ]),
           ),
           const SizedBox(width: Sp.sm),
