@@ -14,6 +14,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'field_team_qr.dart';
 import 'field_team_widgets.dart';
+import '../../widgets/skeleton.dart';
 
 /// «الفريق» (الموقع StaffTab): رمز رابط تطبيق الفريق، والأشخاص بحال كلٍّ منهم (نشِطٌ الآن · آخر ظهور · موقوف) ومهامّه الجارية،
 /// والإضافة (حسابٌ ميدانيّ مستقلّ يُحسب من حدّ الموظّفين، أو موظّفٌ موجود بحسابه نفسه)، والتعديل وكلمة المرور والحذف.
@@ -172,7 +173,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
           ]),
           const SizedBox(height: Sp.md),
           if (_loading && _items == null)
-            const Padding(padding: EdgeInsets.only(top: Sp.huge), child: Center(child: CircularProgressIndicator()))
+            const Padding(padding: EdgeInsets.only(top: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator())))
           else if (_items == null)
             FieldCenterState(
               key: const ValueKey('field-staff-error'),

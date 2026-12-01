@@ -28,6 +28,7 @@ import '../../widgets/merged_section.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../services/merged_text.dart';
 import '../../services/merged_mode.dart';
+import '../../widgets/skeleton.dart';
 
 /// مديول "الصرفيات" — قائمة الصرفيات + فلتر نطاق التواريخ + كرت
 /// إجمالي + add/edit/delete. منقول لـv2 من ضمن "قوائم أخرى".
@@ -318,7 +319,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: LookLoading(child: Center(child: CircularProgressIndicator())),
                 )
               else
                 Padding(

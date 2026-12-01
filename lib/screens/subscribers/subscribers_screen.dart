@@ -83,6 +83,7 @@ import 'subscriber_order.dart';
 import 'subscriber_sort_prefs.dart';
 import '../../services/merged_text.dart';
 import '../../services/employee_visibility.dart';
+import '../../widgets/skeleton.dart';
 
 /// Default sort field + direction per filter — mirrors v1's
 /// `_defaultSortByFilter`. Without this the 'قارب الانتهاء' chip
@@ -2207,10 +2208,13 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                 Sp.lg, Sp.sm, Sp.lg, 0),
                             child: TabHeader(title: 'subscribers.title'.tr(), help: HelpSection.subscribers),
                           ),
+                          // V4: هيكل القائمة بالزجاجي والمودرن (LookLoading)؛ «أساسي» الدوّارة كما كانت
                           Expanded(
-                            child: Center(
-                                child: CircularProgressIndicator(
-                                    color: AppColors.brand)),
+                            child: LookLoading(
+                              child: Center(
+                                  child: CircularProgressIndicator(
+                                      color: AppColors.brand)),
+                            ),
                           ),
                         ],
                       )

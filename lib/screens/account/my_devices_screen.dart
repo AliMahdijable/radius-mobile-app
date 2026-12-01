@@ -13,6 +13,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'account_widgets.dart';
 import '../../core/widgets/app_sheet.dart';
+import '../../widgets/skeleton.dart';
 
 /// «أجهزتي» (Pro — حدّ الأجهزة): الأجهزة النشطة للحساب، وإزالة واحدٍ منها
 /// لتحرير مكانه. الحدّ = شركات الباقة + ١، و«نشط» = ظهر خلال ٣٠ يوماً.
@@ -217,7 +218,7 @@ class _MyDevicesScreenState extends State<MyDevicesScreen> {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.huge),
-          child: Center(child: CircularProgressIndicator(color: AppColors.brand, strokeWidth: 2.4)),
+          child: LookLoading(child: Center(child: CircularProgressIndicator(color: AppColors.brand, strokeWidth: 2.4))),
         ),
       ];
     }

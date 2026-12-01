@@ -21,6 +21,7 @@ import '../../theme/typography.dart';
 import '../../widgets/debt_filter_panel.dart';
 import '../../widgets/list_kit.dart';
 import '../desktop/desk_widgets.dart';
+import '../../widgets/skeleton.dart';
 
 /// جدولة إشعارات WhatsApp — كارت لكل نوع (تحذير قرب انتهاء + تذكير ديون).
 /// نُعدّل الوقت + الأيام + الوضع (weekly/monthly)، ونحفظ عبر
@@ -450,7 +451,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: LookLoading(child: Center(child: CircularProgressIndicator())),
                 )
               else ...[
                 _expiryCard(),

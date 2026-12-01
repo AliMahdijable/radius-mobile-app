@@ -24,6 +24,7 @@ import '../subscribers/sheets/movements_sheet.dart';
 import '../subscribers/sheets/pay_debt_sheet.dart';
 import '../subscribers/sheets/subscriber_picker_sheet.dart';
 import '../subscribers/widgets/subscriber_actions.dart';
+import '../../widgets/skeleton.dart';
 
 /// «اليوزرات الفري» بالتطبيق (٢٦ نوفمبر — المالك: «تمام كلشي يعني تطبيق وويب»): يوزرٌ تعطيه الشركة فري يُخصَّص لمشترك بسعره
 /// الشهريّ؛ البيع يشغّله ويمدّ «مدفوع لحدّ» بنفس الساعة، والنظام يطفّيه عند انتهائه ويبلّغ المشترك. كالموقع /v2/free-users حرفاً:
@@ -92,7 +93,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         title: FreeUsersScreen.title,
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LookLoading(child: Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(

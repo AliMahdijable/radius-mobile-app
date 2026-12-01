@@ -17,6 +17,7 @@ import '../../theme/typography.dart';
 import '../../widgets/delivery_channels.dart';
 import 'v2/report_kit.dart';
 import '../../core/widgets/fit_line.dart';
+import '../../widgets/skeleton.dart';
 
 /// «إيقاف المدينين» (٢٩ نوفمبر — المالك: «تمام الامور طيبه كمل التطبيق»): الصفحة نفسها في الموقع (client-v2
 /// `pages/reports/DebtCutoff.tsx`) على عُدّة التقارير الموحّدة.
@@ -335,7 +336,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
   }
 
   Widget _body() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const LookLoading(child: Center(child: CircularProgressIndicator()));
     if (_error != null && _page == null) {
       return _Notice(
         key: const ValueKey('dc-error'),
@@ -457,7 +458,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                   ],
                   const SizedBox(height: Sp.sm),
                   if (_listLoading)
-                    const Padding(padding: EdgeInsets.all(Sp.xl), child: Center(child: CircularProgressIndicator()))
+                    const Padding(padding: EdgeInsets.all(Sp.xl), child: LookLoading(child: Center(child: CircularProgressIndicator())))
                   else if (_items.isEmpty)
                     Padding(
                       key: const ValueKey('dc-empty'),

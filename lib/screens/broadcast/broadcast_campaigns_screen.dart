@@ -6,6 +6,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../widgets/skeleton.dart';
 
 /// حملات البثّ اليدويّ (٢٧ أكتوبر، المالك: «الوكيل من يرسل جدوله يدوي ماعنده صلاحيه يوقف او يستأنف او يحذف»).
 ///
@@ -90,7 +91,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const LookLoading(child: Center(child: CircularProgressIndicator()))
             : _campaigns.isEmpty
                 ? _empty()
                 : ListView.separated(

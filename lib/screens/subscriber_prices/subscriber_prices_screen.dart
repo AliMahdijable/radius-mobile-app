@@ -27,6 +27,7 @@ import '../../widgets/merged_section.dart';
 import '../../widgets/list_kit.dart';
 import '../reports/v2/report_kit.dart';
 import '../../services/employee_visibility.dart';
+import '../../widgets/skeleton.dart';
 
 /// «أسعار المشتركين» — على نمط شاشة الخصومات عمداً (طلب المستخدم: «أشبه
 /// بقسم الخصومات»): سعرٌ يُكتب، ومشتركون يُحدَّدون، وزرّ تطبيق. ومعها
@@ -458,7 +459,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                 ),
               ),
             if (_loading)
-              const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))
+              const SliverFillRemaining(hasScrollBody: false, child: LookLoading(child: Center(child: CircularProgressIndicator())))
             else if (rows.isEmpty)
               SliverToBoxAdapter(child: _emptyState())
             else

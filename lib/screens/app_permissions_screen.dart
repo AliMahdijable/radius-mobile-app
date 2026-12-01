@@ -10,6 +10,7 @@ import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'desktop/desk_widgets.dart';
+import '../widgets/skeleton.dart';
 
 /// شاشة "صلاحيات التطبيق" — تجمع الأذونات الخاصة بالتطبيق نفسه:
 ///   • إشعارات النظام (FCM push) — toggle يطلب OS permission أو يفتح
@@ -191,7 +192,7 @@ class _AppPermissionsScreenState extends State<AppPermissionsScreen>
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LookLoading(child: Center(child: CircularProgressIndicator()))
           : ListView(
               padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
               children: [

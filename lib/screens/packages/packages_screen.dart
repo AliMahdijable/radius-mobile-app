@@ -22,6 +22,7 @@ import '../desktop/desk_widgets.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../widgets/merged_section.dart';
+import '../../widgets/skeleton.dart';
 
 /// مديول تسعير الباقات. شاشة في-المكان: قائمة الباقات، كل باقة فيها
 /// حقل سعر بيع قابل للتعديل. أسفل الشاشة زر "حفظ" واحد ينفّذ
@@ -393,7 +394,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: LookLoading(child: Center(child: CircularProgressIndicator())),
                 )
               else if (_packages.isEmpty)
                 _empty()

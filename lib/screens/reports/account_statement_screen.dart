@@ -21,6 +21,7 @@ import 'widgets/report_pagination.dart';
 import 'widgets/report_permission_gate.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/widgets/money_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// كشف حساب مشترك — الحركات المالية (تفعيل/تمديد/تسديد/إضافة دين) في
 /// فترة محدّدة + summary لإجمالي المدفوع/الدين/الرصيد.
@@ -191,7 +192,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                 if (_loading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: Sp.huge),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: LookLoading(child: Center(child: CircularProgressIndicator())),
                   )
                 else if (_error != null)
                   _errorBlock()

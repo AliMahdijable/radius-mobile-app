@@ -29,6 +29,7 @@ import 'report_period.dart';
 import 'report_prefs.dart';
 import 'report_sheets.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../widgets/skeleton.dart';
 
 /// «توزيع الباقات والأرباح» على الشكل الموحّد (٢٢ نوفمبر — «اكمل كلشي»): الفترة (آخر 30 يوماً أوّل مرّة — كبطاقة الرئيسيّة) ←
 /// الشركات ← الفلاتر (الموظّف المنفِّذ لكلّ شركة) ← «حسب الشركة» ← «الإيراد» ← المشتركون والتفعيلات (ولصاحب الحساب الربحان) ←
@@ -569,7 +570,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
             onRefresh: _load,
             color: AppColors.brand,
             child: _f == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const LookLoading(child: Center(child: CircularProgressIndicator()))
                 : ListView(padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge), children: _gapped(_body())),
           ),
         ),
@@ -611,7 +612,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     }
     if (_busy && parts.isEmpty) {
       out
-        ..add(const Padding(padding: EdgeInsets.symmetric(vertical: Sp.xl), child: Center(child: CircularProgressIndicator())))
+        ..add(const Padding(padding: EdgeInsets.symmetric(vertical: Sp.xl), child: LookLoading(child: Center(child: CircularProgressIndicator()))))
         ..add(Center(child: Text('pkgdist.loading_counts'.tr(), style: AppType.micro(color: AppColors.textLow))));
       return out;
     }

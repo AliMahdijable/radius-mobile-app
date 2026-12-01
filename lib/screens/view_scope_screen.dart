@@ -9,6 +9,7 @@ import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'desktop/desk_widgets.dart';
+import '../widgets/skeleton.dart';
 
 /// «نطاق العرض» — يخفي مشتركي مدير فرعي أو ديونه من كلّ الشاشات.
 ///
@@ -162,7 +163,7 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
         ),
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: AppColors.brand))
+          ? LookLoading(child: Center(child: CircularProgressIndicator(color: AppColors.brand)))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(

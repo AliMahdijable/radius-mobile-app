@@ -31,6 +31,7 @@ import '../reports/v2/report_kit.dart';
 import '../reports/v2/report_prefs.dart';
 import '../../api/employee_ledger_api.dart';
 import '../employees/salary_due_card.dart';
+import '../../widgets/skeleton.dart';
 
 /// «تسوية الحساب» — صندوق المدير (2026-10-02).
 ///
@@ -476,7 +477,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: const [
           SizedBox(height: 160),
-          Center(child: CircularProgressIndicator()),
+          LookLoading(child: Center(child: CircularProgressIndicator())),
         ],
       );
     }

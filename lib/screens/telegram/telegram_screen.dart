@@ -19,6 +19,7 @@ import 'widgets/tg_account_card.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/merged_section.dart';
 import '../../services/merged_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// TelegramScreen — 2026-08-26. نقل من client-v2 web للـmobile-app-v2.
 ///
@@ -147,7 +148,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
       ),
       body: MergedSectionBody(child: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const LookLoading(child: Center(child: CircularProgressIndicator()))
             : _adminId == null
                 ? _authErrorState()
                 : RefreshIndicator(

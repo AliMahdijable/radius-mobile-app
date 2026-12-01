@@ -1047,22 +1047,24 @@ void main() {
             t,
             server,
             '97_states',
-            Scaffold(
+            // Builder: الألوان تُقرأ وقت الرسم (بعد ضبط الوضع الداكن) لا وقت إنشاء النموذج
+            Builder(builder: (_) => Scaffold(
               backgroundColor: AppColors.bg,
               appBar: AppBar(title: const Text('حالات الشاشات'), backgroundColor: AppColors.appBar, foregroundColor: AppColors.textHi, elevation: 0),
               body: ListView(children: [
                 title('لا يوجد بيانات'),
                 const ListEmptyNote(icon: LucideIcons.receiptText, title: 'لا وصولات بهذه المدّة', hint: 'وسّع المدّة أو ابحث برقم الوصل'),
                 const NationalStateBox.empty(text: 'لا تذاكر مفتوحة الآن', icon: LucideIcons.ticket),
-                title('جارٍ التحميل — هيكل الصفحة'),
-                const SizedBox(height: 200, child: SkeletonDeviceList(count: 2)),
-                title('جارٍ التحميل'),
-                const NationalStateBox.loading(),
+                // التحميل الأوّل بهيكل القائمة (LookLoading — كلّ قوائم التطبيق وتقاريره): «أساسي» الدوّارة كما كانت
+                title('جارٍ التحميل — هيكل القائمة'),
+                const LookLoading(rows: 3, child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))),
+                title('انتظار البوّابة'),
+                const NationalStateBox.pending(),
                 const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: LinearProgressIndicator()),
                 title('تعذّر الاتّصال'),
                 NationalStateBox.error(text: 'تعذّر الاتّصال بالخادم — تحقّق من الإنترنت', onRetry: () {}),
               ]),
-            ));
+            )));
       });
 
       m('7_settings', (t, server) async {

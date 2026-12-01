@@ -42,6 +42,18 @@ class _SkeletonBoxState extends State<SkeletonBox>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // «تقليل الحركة» بالجهاز ⇒ هيكلٌ ساكن (لا وميض)؛ وإلّا الدورة كما هي.
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (still && _ctrl.isAnimating) {
+      _ctrl.stop();
+    } else if (!still && !_ctrl.isAnimating) {
+      _ctrl.repeat();
+    }
+  }
+
+  @override
   void dispose() {
     _ctrl.dispose();
     super.dispose();
@@ -176,6 +188,85 @@ class SkeletonRegionCard extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// صفّ هيكلٍ عامّ لقوائم التطبيق وتقاريره (V4): دائرةٌ (صورة/أيقونة) · سطرا الاسم والتفاصيل · قيمةٌ بطرفه — بكرت النمط نفسه.
+/// [index] ينوّع أطوال السطرين فلا تبدو الصفوف نسخاً.
+class SkeletonListRow extends StatelessWidget {
+  const SkeletonListRow({super.key, this.index = 0});
+  final int index;
+
+  static const _widths = [(0.62, 0.38), (0.5, 0.3), (0.7, 0.46), (0.56, 0.34), (0.66, 0.42)];
+
+  @override
+  Widget build(BuildContext context) {
+    final (a, b) = _widths[index % _widths.length];
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: Look.decor(BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(R.lg),
+        border: Border.all(color: AppColors.border),
+      )),
+      child: Row(children: [
+        const SkeletonBox(width: 40, height: 40, borderRadius: 20),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FractionallySizedBox(
+                widthFactor: a,
+                alignment: AlignmentDirectional.centerStart,
+                child: const SkeletonBox(height: 12, borderRadius: 6),
+              ),
+              const SizedBox(height: 8),
+              FractionallySizedBox(
+                widthFactor: b,
+                alignment: AlignmentDirectional.centerStart,
+                child: const SkeletonBox(height: 10, borderRadius: 5),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        const SkeletonBox(width: 52, height: 14, borderRadius: 7),
+      ]),
+    );
+  }
+}
+
+/// تحميل قائمةٍ أو تقرير **بهيكله** (V4، ١ ديسمبر — المالك: «تمام كمل» على «هيكل التحميل لكلّ القوائم»): «زجاجي» و«مودرن» —
+/// [rows] صفوف هيكلٍ متحرّك بشكل المحتوى من أعلى المساحة؛ «أساسي» — [child] (المؤشّر الذي كان) حرفاً.
+/// بلا قياسٍ للمساحة (لا LayoutBuilder) فيعمل داخل أيّ أبٍ — حتى ما يسأل عن الأبعاد الذاتيّة. يُوضع حيث التحميل **صفحةٌ أو قائمة**
+/// (لا زرّاً ولا خانةً صغيرة).
+class LookLoading extends StatelessWidget {
+  const LookLoading({super.key, required this.child, this.rows = 5});
+
+  final Widget child;
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Look.styled) return child;
+    return Semantics(
+      label: 'جارٍ التحميل',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < rows; i++) ...[
+              if (i > 0) const SizedBox(height: Sp.sm),
+              SkeletonListRow(index: i),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

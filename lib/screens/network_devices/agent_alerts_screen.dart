@@ -15,6 +15,7 @@ import '../../widgets/alerts_pager.dart';
 import '../desktop/desk_widgets.dart';
 import '../whatsapp/conn_vpn_screen.dart';
 import 'device_alerts_screen.dart';
+import '../../widgets/skeleton.dart';
 
 /// إشعار «تنبيهات الوكيل» (data.type = agent_alert) ⇒ «تنبيهات أجهزتي».
 Future<bool> openAgentAlertPush(NavigatorState nav, Map<String, String> data) async {
@@ -155,7 +156,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         title: 'تنبيهات أجهزتي',
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LookLoading(child: Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(

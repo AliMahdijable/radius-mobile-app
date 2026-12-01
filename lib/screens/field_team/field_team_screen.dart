@@ -17,6 +17,7 @@ import 'field_staff_tab.dart';
 import 'field_task_screen.dart';
 import 'field_team_widgets.dart';
 import 'field_types_tab.dart';
+import '../../widgets/skeleton.dart';
 
 /// «الصيانة والمبيعات» (٢٣ نوفمبر — المالك): فريقٌ ميدانيّ لكلّ مدير — حساباتٌ مستقلّة (تُحسب من حدّ الموظّفين) أو موظّفوه أنفسهم،
 /// يعملون من رابط التطبيق /team. التذكرة من تطبيق المشترك تصير مهمّةً حسب نوعها (تلقائيّاً لشخصٍ، أو بانتظار إسناده)، والفنّي
@@ -130,7 +131,7 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
   }
 
   Widget _body() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const LookLoading(child: Center(child: CircularProgressIndicator()));
     final s = _summary;
     Widget single(Widget child) => RefreshIndicator(
           onRefresh: () => _loadSummary(),
@@ -477,7 +478,7 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
 
   List<Widget> _list() {
     if (_loading && _items.isEmpty) {
-      return const [Padding(padding: EdgeInsets.only(top: Sp.huge), child: Center(child: CircularProgressIndicator()))];
+      return const [Padding(padding: EdgeInsets.only(top: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator())))];
     }
     if (_error != null && _items.isEmpty) {
       return [

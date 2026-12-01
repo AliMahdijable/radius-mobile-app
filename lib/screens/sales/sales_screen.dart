@@ -45,6 +45,7 @@ import '../../services/merged_text.dart';
 import '../portal_settings/widgets/package_image.dart';
 import '../renew/renew_widgets.dart' show openTransferImageViewer;
 import '../../services/employee_visibility.dart';
+import '../../widgets/skeleton.dart';
 
 part 'store_tab.dart';
 
@@ -331,7 +332,7 @@ class _SalesScreenState extends State<SalesScreen> {
         rangeBar,
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
-          child: Center(child: CircularProgressIndicator()),
+          child: LookLoading(child: Center(child: CircularProgressIndicator())),
         ),
       ];
     }
@@ -855,7 +856,7 @@ class _SalesScreenState extends State<SalesScreen> {
       return const [
         Padding(
           padding: EdgeInsets.symmetric(vertical: 48),
-          child: Center(child: CircularProgressIndicator()),
+          child: LookLoading(child: Center(child: CircularProgressIndicator())),
         ),
       ];
     }
@@ -955,7 +956,7 @@ class _SalesScreenState extends State<SalesScreen> {
         if (_loadingSales)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: Sp.xl),
-            child: Center(child: CircularProgressIndicator()),
+            child: LookLoading(child: Center(child: CircularProgressIndicator())),
           )
         else
           _salesList((full ?? page).sales, canVoid: canVoid, canResolve: canResolve, lockMessage: ro == null ? null : _lockText(ro)),

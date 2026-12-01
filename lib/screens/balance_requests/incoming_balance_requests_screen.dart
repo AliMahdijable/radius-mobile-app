@@ -18,6 +18,7 @@ import 'balance_request_widgets.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/widgets/width_switch.dart';
 import '../../core/util/format.dart';
+import '../../widgets/skeleton.dart';
 
 /// «طلبات الرصيد» — داخل «المدراء» للمدير الأعلى (المالك ٢٣ نوفمبر). طلبات مدرائه الفرعيّين: «بانتظارك» (ومعها «قيد التأكّد»)،
 /// «مقبولة»، «مرفوضة». «قبول وشحن» يفتح نافذة «شحن رصيد» نفسها معبّأةً بالمبلغ وبما اختاره هو («استلمته» كما هي) ومعها رقم
@@ -136,7 +137,7 @@ class _IncomingBalanceRequestsScreenState extends State<IncomingBalanceRequestsS
             ]),
             const SizedBox(height: Sp.md),
             if (_loading)
-              const Padding(padding: EdgeInsets.all(Sp.xl), child: Center(child: CircularProgressIndicator()))
+              const Padding(padding: EdgeInsets.all(Sp.xl), child: LookLoading(child: Center(child: CircularProgressIndicator())))
             else if (_failed && p == null)
               Padding(
                 padding: const EdgeInsets.all(Sp.xl),

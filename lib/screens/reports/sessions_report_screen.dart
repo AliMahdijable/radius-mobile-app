@@ -24,6 +24,7 @@ import '../../core/widgets/copyable.dart';
 import '../../services/merged_text.dart';
 import '../../core/util/bytes_format.dart';
 import '../../core/util/fit_hint.dart';
+import '../../widgets/skeleton.dart';
 
 /// تقرير الجلسات — الـonline حالياً + history.
 /// Toggle بين "متصلون الآن" و "كل الجلسات (أحدث 200)".
@@ -405,7 +406,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                   onRefresh: _load,
                   color: AppColors.brand,
                   child: _loading
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const LookLoading(child: Center(child: CircularProgressIndicator()))
                       : _error != null
                           ? _errorState()
                           : visible.isEmpty

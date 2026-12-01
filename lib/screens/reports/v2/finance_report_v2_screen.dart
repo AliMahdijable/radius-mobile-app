@@ -46,6 +46,7 @@ import '../../../api/employee_ledger_api.dart';
 import '../../../api/employee_commissions_api.dart';
 import '../../employees/employee_commissions_card.dart';
 import '../../employees/salary_due_card.dart';
+import '../../../widgets/skeleton.dart';
 
 /// التقرير الماليّ على الشكل الموحّد (٢٢ نوفمبر — المالك: «اي التطبيق أوّلاً … وانطلق» بعد صور المقترح).
 ///
@@ -1293,7 +1294,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
             onRefresh: _load,
             color: AppColors.brand,
             child: _f == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const LookLoading(child: Center(child: CircularProgressIndicator()))
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
                     children: _parts(),
@@ -1343,7 +1344,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     if (_merged) parts.add(_companyTable());
 
     if (!_merged && _loading && _cur == null) {
-      parts.add(const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: Center(child: CircularProgressIndicator())));
+      parts.add(const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator()))));
       return _gapped(parts);
     }
     if (!_merged && _error != null && _cur == null) {

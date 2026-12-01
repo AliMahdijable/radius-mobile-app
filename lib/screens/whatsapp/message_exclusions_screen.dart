@@ -14,6 +14,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/widgets/message_exclusion_card.dart';
 import '../../services/employee_visibility.dart';
+import '../../widgets/skeleton.dart';
 
 /// صفٌّ في القائمة: المستثنى، وشركته في «كل الشركات» (مفتاحها؛ null = الصفحة المفتوحة)، وهل يُدار فيها.
 typedef _MxRow = ({MxEntry entry, String? companyKey, bool canManage});
@@ -158,7 +159,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
             final merged = keys != null;
             final view = MessageExclusionsState.viewFor(keys);
             if (view.isEmpty && !_settled) {
-              return const Center(child: CircularProgressIndicator());
+              return const LookLoading(child: Center(child: CircularProgressIndicator()));
             }
             final enabled = view.any((v) => v.snap.enabled);
             final count = view.fold<int>(0, (n, v) => n + (v.snap.enabled ? v.snap.count : 0));

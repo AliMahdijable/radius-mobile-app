@@ -11,6 +11,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'field_team_widgets.dart';
+import '../../widgets/skeleton.dart';
 
 /// «الأنواع والإسناد» (الموقع TypesTab — المالك: «المدير يحدد نوع التذكره والى من تسند حيث تحول تلقائي او يدوي»): كلّ نوع مهمّةٍ
 /// يربط أنواعاً من تذاكر المشتركين فتصير كلّ تذكرةٍ منها مهمّة — تُسند فوراً لشخصه (تلقائيّ) أو تنتظر إسنادك (يدويّ). كلّ نوع تذكرةٍ
@@ -168,7 +169,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
           ]),
           const SizedBox(height: Sp.md),
           if (_loading && _types == null)
-            const Padding(padding: EdgeInsets.only(top: Sp.huge), child: Center(child: CircularProgressIndicator()))
+            const Padding(padding: EdgeInsets.only(top: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator())))
           else if (_types == null)
             FieldCenterState(
               key: const ValueKey('field-types-error'),

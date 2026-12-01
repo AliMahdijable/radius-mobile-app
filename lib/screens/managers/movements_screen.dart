@@ -12,6 +12,7 @@ import '../../theme/typography.dart';
 import '../reports/widgets/report_export.dart';
 import '../../core/util/amount_input.dart';
 import '../desktop/desk_widgets.dart';
+import '../../widgets/skeleton.dart';
 
 /// Unified manager movements timeline — مطابق v1
 /// mobile-app/lib/screens/managers/manager_movements_screen.dart.
@@ -220,7 +221,7 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const LookLoading(child: Center(child: CircularProgressIndicator()))
             : _rows.isEmpty
                 ? Center(
                     child: Padding(

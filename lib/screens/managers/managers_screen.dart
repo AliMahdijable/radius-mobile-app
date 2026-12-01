@@ -36,6 +36,7 @@ import '../balance_requests/incoming_balance_requests_screen.dart';
 import '../../widgets/merged_section.dart';
 import '../../models/merged_company.dart';
 import '../../services/merged_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// مديول "المدراء الفرعيون" — قائمة + بحث + add/edit/delete + عمليات
 /// رصيد (شحن/سحب/نقاط). v1 web parity.
@@ -475,7 +476,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
           RpSortChips(fields: _sortFields, value: _sort, onPick: _pickSort),
           if (_loading) ...[
             const SizedBox(height: Sp.xl),
-            const Center(child: CircularProgressIndicator()),
+            const LookLoading(child: Center(child: CircularProgressIndicator())),
             const SizedBox(height: Sp.xl),
           ] else if (_loadError != null && _rows.isEmpty) ...[
             // ساس الشركة لم يُجب: رسالة الخادم لا «لا يوجد مدراء» — القائمة لم تُقرأ، لا أنّها فارغة.

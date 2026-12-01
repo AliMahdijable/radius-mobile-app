@@ -20,6 +20,7 @@ import 'company_open_flow.dart';
 import 'my_devices_screen.dart';
 import 'subscription_screen.dart';
 import '../desktop/desk_auth_frame.dart';
+import '../../widgets/skeleton.dart';
 
 /// Pro البند ٤ — الطبقة ②: «شركاتي». شركات الحساب يعرفها الخادم (كلّ دخول
 /// ساسٍ ناجح بحساب الإيميل يربط شركته)، وكلمات سرّها على الجهاز. ضغطةٌ على
@@ -372,7 +373,7 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
       return [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.huge),
-          child: Center(child: CircularProgressIndicator(color: AppColors.brand, strokeWidth: 2.4)),
+          child: LookLoading(child: Center(child: CircularProgressIndicator(color: AppColors.brand, strokeWidth: 2.4))),
         ),
       ];
     }

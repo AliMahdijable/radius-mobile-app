@@ -33,6 +33,7 @@ import 'report_period.dart';
 import 'report_prefs.dart';
 import 'report_sheets.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../widgets/skeleton.dart';
 
 /// «التفعيلات» على الشكل الموحّد (٢٢ نوفمبر — المالك: «ادمج التفعيلات واليوميّة وانطلق»): «التفعيلات» و«التفعيلات اليوميّة»
 /// تقريرٌ واحد، و«اليوم» فترةٌ فيه. من يملك «التفعيلات اليوميّة» وحدها يرى اليوم وحده كما كان.
@@ -862,7 +863,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
             onRefresh: _load,
             color: AppColors.brand,
             child: _f == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const LookLoading(child: Center(child: CircularProgressIndicator()))
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
                     children: _parts(),
@@ -903,7 +904,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     if (_merged) parts.add(_companyTable());
 
     if (!_merged && _loading && _rows == null) {
-      parts.add(const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: Center(child: CircularProgressIndicator())));
+      parts.add(const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator()))));
       return _gapped(parts);
     }
     if (!_merged && _error != null && _rows == null) {

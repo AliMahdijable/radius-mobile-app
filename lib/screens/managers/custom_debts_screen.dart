@@ -12,6 +12,7 @@ import 'sheets/add_custom_debt_sheet.dart';
 import 'sheets/pay_custom_debt_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/widgets/money_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// شاشة "ديون أخرى" لمدير فرعي محدد. مطابق v1
 /// manager_debts_provider + manager_movements_screen. تعرض:
@@ -137,7 +138,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: LookLoading(child: Center(child: CircularProgressIndicator())),
                 )
               else if (_debts.isEmpty)
                 _empty()

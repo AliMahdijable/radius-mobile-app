@@ -22,6 +22,7 @@ import '../widgets/report_permission_gate.dart';
 import 'report_kit.dart';
 import 'report_prefs.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../widgets/skeleton.dart';
 
 // تقريرا ايرث لنك على الشكل الموحّد (٢٢ نوفمبر — بند المقترح: «كشف حساب المشترك، وتقريرا ايرث لنك: نفس الشكل الموحّد»):
 // «استخدام التجريبيّ» و«المشتركون حسب الباقة». حالٌ الآن لا فترة (الخادم يحدّده) ⇒ بلا شريط فترة. «كل الشركات»: شركات ايرث لنك
@@ -195,7 +196,7 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
   /// الحال بلا أرقام: تُقرأ، أو تعذّرت كلّها (بسببها)، أو null حين يوجد ما يُعرض.
   Widget? blank(IconData icon) {
     if (busy && okCos.isEmpty) {
-      return const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: Center(child: CircularProgressIndicator()));
+      return const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator())));
     }
     if (okCos.isNotEmpty) return null;
     final reason = cos[open]?.reason ?? (cos.isEmpty ? 'لا شركات ايرث لنك' : 'تعذّرت القراءة الآن');

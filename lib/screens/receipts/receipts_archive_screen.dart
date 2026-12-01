@@ -25,6 +25,7 @@ import '../../widgets/list_kit.dart';
 import '../../widgets/merged_section.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/employee_visibility.dart';
+import '../../widgets/skeleton.dart';
 
 /// «أرشيف الوصولات» (١١ نوفمبر ٢٠٢٦ — المالك: «مرّات المدراء ينسون طباعته أو يفقدونه، بحيث يبحث على رقم الوصل أو اسم المشترك
 /// ويقدر يعيد طباعته»).
@@ -385,7 +386,7 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
 
   List<Widget> _body() {
     if (_loading && _items.isEmpty) {
-      return const [Padding(padding: EdgeInsets.only(top: Sp.huge), child: Center(child: CircularProgressIndicator()))];
+      return const [Padding(padding: EdgeInsets.only(top: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator())))];
     }
     if (_error != null) {
       return [ListEmptyNote(icon: LucideIcons.wifiOff, title: _error!, hint: 'اسحب للأسفل لإعادة المحاولة')];

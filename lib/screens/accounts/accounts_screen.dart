@@ -23,6 +23,7 @@ import '../../widgets/merged_section.dart';
 import '../../widgets/sas_captcha_sheet.dart';
 import '../account/my_devices_screen.dart';
 import '../desktop/desk_widgets.dart';
+import '../../widgets/skeleton.dart';
 
 /// شاشة "الصفحات" — التبديل السريع بين حسابات المدراء الفرعيّين
 /// (2026-08-26). طلب المستخدم:
@@ -465,7 +466,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const LookLoading(child: Center(child: CircularProgressIndicator()))
             : (_error != null && _original == null)
                 ? _errorState()
                 : RefreshIndicator(

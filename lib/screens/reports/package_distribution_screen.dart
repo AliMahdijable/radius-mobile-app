@@ -23,6 +23,7 @@ import 'widgets/report_filters.dart';
 import 'widgets/report_permission_gate.dart';
 import 'widgets/scope_helper.dart';
 import '../../services/merged_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// نصّ ما تعذّر من التقرير — جزءاً جزءاً، لا صفر (كالويب: client-v2 package-report.ts).
 String packagePartText(String part) {
@@ -367,7 +368,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
       return [
         const Padding(
           padding: EdgeInsets.symmetric(vertical: Sp.huge),
-          child: Center(child: CircularProgressIndicator()),
+          child: LookLoading(child: Center(child: CircularProgressIndicator())),
         ),
         Center(
             child: Text('pkgdist.loading_counts'.tr(),

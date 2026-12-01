@@ -16,6 +16,7 @@ import '../desktop/desk_widgets.dart';
 import '../reports/v2/report_kit.dart';
 import 'ticket_thread_screen.dart';
 import 'ticket_widgets.dart';
+import '../../widgets/skeleton.dart';
 
 /// «التذاكر» (المالك ٩ نوفمبر): تذاكر مشتركيك من تطبيقهم — «بانتظارك» (جديدة أو قيد المعالجة) و«تمّ الردّ» و«المنتهية» والكلّ،
 /// غير المقروءة أوّلاً، والنقر يفتح المحادثة (الردّ والحالة). الموظّف بلا «التذاكر — العرض» يراها مقفلةً لا مخفيّة.
@@ -188,7 +189,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
       ),
       body: MergedSectionBody(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const LookLoading(child: Center(child: CircularProgressIndicator()))
             : RefreshIndicator(
                 onRefresh: _load,
                 child: ListView(

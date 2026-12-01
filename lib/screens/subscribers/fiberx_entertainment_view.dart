@@ -8,6 +8,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/widgets/fit_line.dart';
+import '../../widgets/skeleton.dart';
 
 /// «مشتركون الخدمة الترفيهية» (المحتوى) لوكيل فايبر اكس — قراءةٌ فقط، كتبويب بوّابتهم:
 /// أربع بطاقات أعداد (الإجمالي · نشطون · منتهون · على وشك الانتهاء) + بحثٌ محلّيّ + قائمة.
@@ -79,7 +80,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
           if (_loading && d == null)
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator(color: AppColors.brand)),
+              child: LookLoading(child: Center(child: CircularProgressIndicator(color: AppColors.brand))),
             )
           else if (_error != null && d == null)
             SliverFillRemaining(hasScrollBody: false, child: _message(_error!, isError: true))

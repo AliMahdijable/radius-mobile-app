@@ -25,6 +25,7 @@ import '../../services/merged_mode.dart';
 import '../../widgets/list_kit.dart';
 import '../reports/v2/report_kit.dart';
 import '../../services/employee_visibility.dart';
+import '../../widgets/skeleton.dart';
 
 /// شاشة الخصومات — مطلب 2026-06-11 (تصميم جديد):
 ///   • الـscreen الأساسية = browse + apply: قيمة الخصم + بحث + جميع
@@ -546,7 +547,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                 ),
               ),
             if (_loading)
-              const SliverFillRemaining(hasScrollBody: false, child: Center(child: CircularProgressIndicator()))
+              const SliverFillRemaining(hasScrollBody: false, child: LookLoading(child: Center(child: CircularProgressIndicator())))
             else if (rows.isEmpty)
               SliverToBoxAdapter(child: _emptyState())
             else
@@ -817,7 +818,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
 
   /// للعرض وحده: الملخّص ثمّ خصومات الشركة صفّاً صفّاً (الأكبر أوّلاً).
   Widget _viewOnlyBody(Color accent) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const LookLoading(child: Center(child: CircularProgressIndicator()));
     // الأصل: الأكبر أوّلاً كما كان؛ و«رتّب حسب» فوقه (الحقول التي يعرضها الصفّ)
     final rows = sortOrKeep(
       [..._viewRows]..sort((a, b) => b.discountAmount.compareTo(a.discountAmount)),

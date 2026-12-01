@@ -28,6 +28,7 @@ import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/util/bidi.dart';
+import '../../widgets/skeleton.dart';
 
 /// التقرير المالي — نسخة موبايل من client-v2/Financial.tsx:
 ///  • هيرو إجمالي الإيراد + صافي بعد المصاريف — ولمالك حسابٍ على ساسٍ بعيد
@@ -306,7 +307,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                 if (_loading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: Sp.huge),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: LookLoading(child: Center(child: CircularProgressIndicator())),
                   )
                 else if (_error != null)
                   _errorPanel()

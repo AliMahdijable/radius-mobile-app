@@ -20,6 +20,7 @@ import 'widgets/report_permission_gate.dart';
 import 'widgets/scope_helper.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// التفعيلات اليومية — مُجمّعة بـday + إيراد لكل يوم + عدد نقدي/غير.
 class DailyActivationsReportScreen extends StatefulWidget {
@@ -287,7 +288,7 @@ class _DailyActivationsReportScreenState
                 if (_loading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: Sp.huge),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: LookLoading(child: Center(child: CircularProgressIndicator())),
                   )
                 else if (_error != null)
                   _errorBlock()

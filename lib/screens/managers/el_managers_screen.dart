@@ -18,6 +18,7 @@ import '../reports/v2/report_kit.dart';
 import 'custom_debts_screen.dart';
 import 'sheets/el_topup_sheet.dart';
 import 'sheets/el_wa_phone_sheet.dart';
+import '../../widgets/skeleton.dart';
 
 /// «المدراء» لموزّع ايرث لنك (٢٠ نوفمبر ٢٠٢٦ — المالك: «قسم ايرثلنك نكدر نفتحله قسم المدراء بس خاص بس ديون اخرى وشحن رصيد للمدراء
 /// يعني ماكو لا نقاط ولا سحب ولا تغيير معلومات»).
@@ -178,7 +179,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
                       ],
                       if (_loading) ...[
                         const SizedBox(height: Sp.xl),
-                        const Center(child: CircularProgressIndicator()),
+                        const LookLoading(child: Center(child: CircularProgressIndicator())),
                         const SizedBox(height: Sp.xl),
                       ] else if (rows.isEmpty)
                         _empty()

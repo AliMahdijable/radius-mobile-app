@@ -12,6 +12,7 @@ import '../../theme/typography.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import 'widgets/message_weight_card.dart';
+import '../../widgets/skeleton.dart';
 
 /// Label عربي لكل متغير قالب — يظهر بـtooltip + كـsubtitle داخل
 /// الـchip في الـEditTemplateSheet. مطابق v1
@@ -330,7 +331,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(child: CircularProgressIndicator()),
+                  child: LookLoading(child: Center(child: CircularProgressIndicator())),
                 )
               else
                 Column(

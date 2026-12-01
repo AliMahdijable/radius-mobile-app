@@ -13,6 +13,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../widgets/skeleton.dart';
 
 /// أدوات شاشات المشروع الوطنيّ (التذاكر، المهامّ والطلبات، الحركات الماليّة — ٣١ أكتوبر): بحثٌ بتأخيرٍ قصير، ورقة «الفلاتر»
 /// باختياراتٍ (الكلّ أوّلاً)، والفترة الجاهزة، وحالات التحميل/الانتظار/الخطأ/الفراغ، و«تحميل المزيد».
@@ -354,6 +355,12 @@ class NationalStateBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
+    // V4: التحميل الأوّل بهيكل القائمة بالزجاجي والمودرن ([LookLoading]) — انتظار البوّابة بجملته كما هو (يقول ما يجري)
+    if (busy && icon == null) return LookLoading(child: _box());
+    return _box();
+  }
+
+  Widget _box() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: Sp.xl),
       child: Column(

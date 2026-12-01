@@ -25,6 +25,7 @@ import 'widgets/report_export.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../services/merged_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// تقرير موحّد للحركات المالية على المدراء الفرعيين — timeline.
 ///
@@ -682,7 +683,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LookLoading(child: Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
               color: AppColors.brand,
               onRefresh: _load,

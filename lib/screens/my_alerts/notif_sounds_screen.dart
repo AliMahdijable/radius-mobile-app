@@ -12,6 +12,7 @@ import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
 import 'notif_sound_style.dart';
 import 'notif_tone_sheet.dart';
+import '../../widgets/skeleton.dart';
 
 /// منافذ الشاشة — المحرّك الحقيقيّ افتراضاً، والاختبار يبدّلها.
 class NotifSoundsHooks {
@@ -114,7 +115,7 @@ class _NotifSoundsScreenState extends State<NotifSoundsScreen> {
         ),
       ),
       body: p == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const LookLoading(child: Center(child: CircularProgressIndicator()))
           : ListView(
               key: const ValueKey('sounds-list'),
               padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.xs, Sp.lg, Sp.huge),

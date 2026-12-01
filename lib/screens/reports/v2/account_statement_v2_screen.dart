@@ -27,6 +27,7 @@ import 'report_period.dart';
 import 'report_prefs.dart';
 import 'report_sheets.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../widgets/skeleton.dart';
 
 /// «كشف حساب المشترك» على الشكل الموحّد (٢٢ نوفمبر — «كمل بقية التقارير»). الأرقام كما كانت حرفاً ([StatementSummary]: المدفوع
 /// بالفترة، والدين من دفتره/ملاحظاته، والصافي = المدفوع − الدين — معناها قرار المالك لا الشكل)؛ يتغيّر الشكل: الفترات الجاهزة (آخر
@@ -429,7 +430,7 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
             onRefresh: _load,
             color: AppColors.brand,
             child: _f == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const LookLoading(child: Center(child: CircularProgressIndicator()))
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
                     children: _parts(),
@@ -455,7 +456,7 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
     ];
     final d = _data;
     if (_loading && d == null) {
-      parts.add(const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: Center(child: CircularProgressIndicator())));
+      parts.add(const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator()))));
       return _gapped(parts);
     }
     if (d == null) {

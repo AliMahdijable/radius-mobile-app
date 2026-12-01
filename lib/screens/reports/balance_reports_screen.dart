@@ -24,6 +24,7 @@ import 'balance_search_view.dart';
 import 'v2/report_kit.dart';
 import 'v2/report_prefs.dart';
 import '../../core/widgets/money_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// «تقارير الأرصدة» (١٥ نوفمبر — المالك: «في قسم التقارير نفتح قسم خاص… تقارير الأرصدة» + «اهتم بالتصميم وعرض التفاصيل بوضع
 /// الويب والتطبيق»): فترةٌ لكلّ شحنة رصيد — «هذا ربحك، هذا الإجمالي اللي طبّلك، هذا اللي معوز حتى يوصل للسقف»، «تسوية الرصيد»،
@@ -364,7 +365,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
 
   Widget _body(BalanceOverview? data) {
     if (data == null) {
-      if (_c.loading) return _framed(const Center(child: CircularProgressIndicator()));
+      if (_c.loading) return _framed(const LookLoading(child: Center(child: CircularProgressIndicator())));
       return _framed(_Message(
         key: const ValueKey('bal-error'),
         icon: LucideIcons.triangleAlert,

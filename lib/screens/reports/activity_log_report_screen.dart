@@ -26,6 +26,7 @@ import 'widgets/report_permission_gate.dart';
 import 'widgets/scope_helper.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// سجل النشاط الكامل — كل العمليات في النظام، مع filter فترة + بحث +
 /// pagination + تصدير.
@@ -388,7 +389,7 @@ class _ActivityLogReportScreenState extends State<ActivityLogReportScreen> {
                   onRefresh: _load,
                   color: AppColors.brand,
                   child: _loading
-                      ? const Center(child: CircularProgressIndicator())
+                      ? const LookLoading(child: Center(child: CircularProgressIndicator()))
                       : _error != null
                           ? _errorState()
                           : _base.isEmpty

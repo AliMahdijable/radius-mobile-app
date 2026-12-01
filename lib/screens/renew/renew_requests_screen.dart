@@ -15,6 +15,7 @@ import '../portal_settings/portal_settings_screen.dart';
 import '../reports/v2/report_kit.dart';
 import 'renew_widgets.dart';
 import '../../widgets/merged_section.dart';
+import '../../widgets/skeleton.dart';
 
 /// «طلبات التفعيل» (٤ نوفمبر — المالك): مشتركوك يطلبون التجديد من تطبيقهم مع صورة التحويل. المفتوحة (بانتظارك ثمّ المقبولة) أو
 /// آخر ٣٠ يوماً، والنقر يفتح الطلب بصورته وإجراءاته. الموظّف بلا «طلبات التفعيل» يراها مقفلةً لا مخفيّة.
@@ -105,7 +106,7 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
         title: 'طلبات التفعيل',
       ),
       body: MergedSectionBody(child: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LookLoading(child: Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(

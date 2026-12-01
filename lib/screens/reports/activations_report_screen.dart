@@ -24,6 +24,7 @@ import 'widgets/report_permission_gate.dart';
 import 'widgets/scope_helper.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
+import '../../widgets/skeleton.dart';
 
 /// التفعيلات — تفعيلات + تمديدات في الفترة، ضمن scope المدير الحالي.
 /// نجلب الكل من backend ونفلتر client-side (مطابق web Activations.tsx).
@@ -340,7 +341,7 @@ class _ActivationsReportScreenState extends State<ActivationsReportScreen> {
                 if (_loading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: Sp.huge),
-                    child: Center(child: CircularProgressIndicator()),
+                    child: LookLoading(child: Center(child: CircularProgressIndicator())),
                   )
                 else if (_error != null)
                   _errorBlock()
