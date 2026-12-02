@@ -17,7 +17,9 @@ import '../../../services/employee_visibility.dart';
 
 /// «سجلّ التعديلات» للمشترك (المالك ٢٠ نوفمبر، صورةٌ من نظامٍ آخر: «من يوزر يعدلون عليه معلومات… سويها»): كلّ تعديلٍ بما تغيّر
 /// «من … إلى …»، ومن عدّله (الموظّف باسمه، والمدير باسمه في السجلات إن وضعه) ومتى — كقسم الموقع في نافذة المشترك
-/// (`SubscriberEditsSection.tsx`) والخادم `server/subscriberEdits.js`. يُقرأ حين يُفتح. كلمات المرور «تغيّرت» بلا قيمة، والملاحظة
+/// (`SubscriberEditsSection.tsx`) والخادم `server/subscriberEdits.js`. يُقرأ حين يُفتح. كلمات المرور «تغيّرت» بلا قيمة — ومنذ ٣ ديسمبر
+/// (المالك: «غيرت باسورد يوزر من 10/10 ل 20/20 اكو مكان القى بيه هاي شلون تغيرت» ثمّ «اي وكذلك نكدر نطي صلاحيه للموظف» ثمّ «خلي كل
+/// الشركات نفس الشيء») «من •••• إلى ••••» حتى «إظهار» لصاحب الصفحة ولمن يملك «عرض كلمة مرور المشترك» ([_SecretLine])، والملاحظة
 /// الخاصّة «أُضيفت/عُدّلت/حُذفت» بلا نصّها، وإعداد الجهاز لمن يملك صلاحيّة الأجهزة. التعديلات قبل ٢٠ نوفمبر بأسماء حقولها وحدها.
 Future<void> showSubscriberEditsSheet(BuildContext context, Subscriber sub) {
   return showAppSheet(
@@ -248,7 +250,9 @@ class _EditCard extends StatelessWidget {
         for (var i = 0; i < r.diff.length; i++)
           Padding(
             padding: EdgeInsets.only(top: i == 0 ? 0 : Sp.xxs),
-            child: Text.rich(TextSpan(children: entrySpans(r.diff[i], muted, strong))),
+            child: r.diff[i].secret && r.diff[i].shown
+                ? _SecretLine(key: ValueKey('edit-secret-${r.id}-${r.diff[i].f}'), e: r.diff[i], muted: muted, strong: strong)
+                : Text.rich(TextSpan(children: entrySpans(r.diff[i], muted, strong))),
           ),
       ];
     }
@@ -268,6 +272,7 @@ class _EditCard extends StatelessWidget {
 
 /// سطر الحقل: «الهاتف: من X إلى Y» — القيم معزولة الاتّجاه (يوزرٌ وعنوانٌ وتاريخٌ لاتينيّ وسط العربيّ لا ينقلب).
 List<InlineSpan> entrySpans(EditEntry e, TextStyle muted, TextStyle strong) {
+  if (e.secret && e.shown) return secretSpans(e, muted, strong, reveal: false);
   final out = <InlineSpan>[TextSpan(text: '${e.label}: ', style: muted)];
   if (e.secret) return out..add(TextSpan(text: 'تغيّرت', style: strong));
   if (e.hidden) return out..add(TextSpan(text: 'تغيّر — يظهر لمن عنده صلاحيّة الأجهزة', style: muted));
@@ -285,4 +290,70 @@ List<InlineSpan> entrySpans(EditEntry e, TextStyle muted, TextStyle strong) {
   out.add(TextSpan(text: to.isNotEmpty ? iso(to) : 'فارغ', style: strong));
   if (e.atExpiry) out.add(TextSpan(text: ' (عند انتهاء الاشتراك)', style: muted));
   return out;
+}
+
+/// القيمة المخفيّة بطولٍ ثابت (لا تكشف طول الكلمة).
+const String secretMask = '••••';
+
+/// سطر السرّ المفتوح ([EditEntry.shown]): «كلمة المرور: من X إلى Y» — مخفيّتين («••••») ما لم [reveal]. جهةٌ لم تُحفظ «غير معروفة»،
+/// والجديدة الفارغة (حُذفت) «فارغة»؛ «رمز الجهاز» بالمذكّر.
+List<InlineSpan> secretSpans(EditEntry e, TextStyle muted, TextStyle strong, {required bool reveal}) {
+  final masc = e.f == 'device_code';
+  InlineSpan side(String v, bool unknown) {
+    if (unknown) return TextSpan(text: masc ? 'غير معروف' : 'غير معروفة', style: muted);
+    if (!reveal) return TextSpan(text: secretMask, style: strong);
+    if (v.isEmpty) return TextSpan(text: masc ? 'فارغ' : 'فارغة', style: muted);
+    return TextSpan(text: iso(v), style: strong);
+  }
+
+  return [
+    TextSpan(text: '${e.label}: ', style: muted),
+    TextSpan(text: 'من ', style: muted),
+    side(e.from, e.fromUnknown),
+    TextSpan(text: ' إلى ', style: muted),
+    side(e.to, e.toUnknown),
+  ];
+}
+
+/// كلمة المرور «من … إلى …» مخفيّةً حتى «إظهار» (كالموقع) — القيمتان في الذاكرة وحدها ما دامت النافذة مفتوحة. الزرّ يلتفّ تحت السطر
+/// حين يضيق العرض (٣٢٠ × ١٫٢) فلا يُقصّ شيء.
+class _SecretLine extends StatefulWidget {
+  const _SecretLine({super.key, required this.e, required this.muted, required this.strong});
+  final EditEntry e;
+  final TextStyle muted;
+  final TextStyle strong;
+
+  @override
+  State<_SecretLine> createState() => _SecretLineState();
+}
+
+class _SecretLineState extends State<_SecretLine> {
+  bool _reveal = false;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final e = widget.e;
+    final canReveal = !(e.fromUnknown && e.toUnknown);
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Sp.xs,
+      runSpacing: Sp.xxs,
+      children: [
+        Text.rich(TextSpan(children: secretSpans(e, widget.muted, widget.strong, reveal: _reveal))),
+        if (canReveal)
+          TextButton.icon(
+            key: ValueKey('secret-toggle-${e.f}'),
+            onPressed: () => setState(() => _reveal = !_reveal),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.brand,
+              padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
+              visualDensity: VisualDensity.compact,
+            ),
+            icon: Icon(_reveal ? LucideIcons.eyeOff : LucideIcons.eye, size: 14),
+            label: Text(_reveal ? 'إخفاء' : 'إظهار', style: widget.muted.copyWith(color: AppColors.brand, fontWeight: FontWeight.w600)),
+          ),
+      ],
+    );
+  }
 }

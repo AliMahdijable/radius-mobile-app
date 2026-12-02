@@ -1,5 +1,5 @@
 {
- "source_sha256_16": "25b06d438e785609",
+ "source_sha256_16": "36d6f5dda754f8c5",
  "owner": {
   "success": true,
   "data": [
@@ -135,6 +135,102 @@
     "diff": [],
     "fields": [],
     "note": "استُثني من الرسائل"
+   },
+   {
+    "id": 907,
+    "at": 1794132000000,
+    "kind": "edit",
+    "title": "تعديل المعلومات",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "password",
+      "label": "كلمة المرور",
+      "secret": true,
+      "shown": true,
+      "from": "10/10",
+      "to": "20/20"
+     },
+     {
+      "f": "phone",
+      "label": "رقم الهاتف",
+      "from": "0770",
+      "to": "0780"
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 908,
+    "at": 1794045600000,
+    "kind": "device",
+    "title": "إعداد الجهاز",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "device_user",
+      "label": "اسم مستخدم الجهاز",
+      "from": "admin",
+      "to": "root"
+     },
+     {
+      "f": "device_pass",
+      "label": "كلمة مرور الجهاز",
+      "secret": true,
+      "shown": true,
+      "from": "Adm!n 2",
+      "to": ""
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 909,
+    "at": 1793959200000,
+    "kind": "other",
+    "title": "تعديل",
+    "by": {
+     "employee": true,
+     "name": "زينب"
+    },
+    "diff": [
+     {
+      "f": "portal_password",
+      "label": "كلمة مرور البوّابة",
+      "secret": true,
+      "shown": true,
+      "from_unknown": true,
+      "to": "Portal-9"
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 910,
+    "at": 1793872800000,
+    "kind": "other",
+    "title": "تعديل",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "device_code",
+      "label": "رمز الجهاز",
+      "secret": true,
+      "shown": true,
+      "from": "secret-dev",
+      "to": "NewPass2026"
+     }
+    ],
+    "fields": []
    }
   ]
  },
@@ -272,6 +368,318 @@
     "diff": [],
     "fields": [],
     "note": "استُثني من الرسائل"
+   },
+   {
+    "id": 907,
+    "at": 1794132000000,
+    "kind": "edit",
+    "title": "تعديل المعلومات",
+    "by": {
+     "employee": false,
+     "name": "أبو علي"
+    },
+    "diff": [
+     {
+      "f": "password",
+      "label": "كلمة المرور",
+      "secret": true
+     },
+     {
+      "f": "phone",
+      "label": "رقم الهاتف",
+      "from": "0770",
+      "to": "0780"
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 908,
+    "at": 1794045600000,
+    "kind": "device",
+    "title": "إعداد الجهاز",
+    "by": {
+     "employee": false,
+     "name": "أبو علي"
+    },
+    "diff": [
+     {
+      "f": "device_user",
+      "label": "اسم مستخدم الجهاز",
+      "hidden": true
+     },
+     {
+      "f": "device_pass",
+      "label": "كلمة مرور الجهاز",
+      "hidden": true
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 909,
+    "at": 1793959200000,
+    "kind": "other",
+    "title": "تعديل",
+    "by": {
+     "employee": true,
+     "name": "زينب"
+    },
+    "diff": [
+     {
+      "f": "portal_password",
+      "label": "كلمة مرور البوّابة",
+      "secret": true
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 910,
+    "at": 1793872800000,
+    "kind": "other",
+    "title": "تعديل",
+    "by": {
+     "employee": false,
+     "name": "أبو علي"
+    },
+    "diff": [
+     {
+      "f": "device_code",
+      "label": "رمز الجهاز",
+      "secret": true
+     }
+    ],
+    "fields": []
+   }
+  ]
+ },
+ "employee_view_credentials": {
+  "success": true,
+  "data": [
+   {
+    "id": 902,
+    "at": 1795209000000,
+    "kind": "edit",
+    "title": "تعديل المعلومات",
+    "by": {
+     "employee": true,
+     "name": "محمّد عبد الأمير جبّار الموسويّ — موظّف الصندوق الرئيسيّ بالفرع الثاني"
+    },
+    "diff": [
+     {
+      "f": "name",
+      "label": "الاسم",
+      "from": "",
+      "to": "عبد الرحمن محمّد عبد الكريم الحسينيّ"
+     },
+     {
+      "f": "lastname",
+      "label": "اسم العائلة",
+      "from": "قديم",
+      "to": ""
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 901,
+    "at": 1795181700000,
+    "kind": "edit",
+    "title": "تعديل المعلومات",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "phone",
+      "label": "رقم الهاتف",
+      "from": "07701112233",
+      "to": "07709998877"
+     },
+     {
+      "f": "expiration",
+      "label": "تاريخ الانتهاء",
+      "from": "2026-12-01 00:00:00",
+      "to": "2027-01-01 00:00:00"
+     },
+     {
+      "f": "password",
+      "label": "كلمة المرور",
+      "secret": true
+     },
+     {
+      "f": "profile",
+      "label": "الباقة",
+      "from": "باقة 35 ألف",
+      "to": "باقة 50 ألف",
+      "at_expiry": true
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 903,
+    "at": 1795075200000,
+    "kind": "device",
+    "title": "إعداد الجهاز",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "device_ip",
+      "label": "عنوان الجهاز",
+      "hidden": true
+     },
+     {
+      "f": "device_pass",
+      "label": "كلمة مرور الجهاز",
+      "hidden": true
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 904,
+    "at": 1794996000000,
+    "kind": "note",
+    "title": "الملاحظة الخاصّة",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "note",
+      "label": "الملاحظة الخاصّة",
+      "change": "added",
+      "text": "أُضيفت"
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 905,
+    "at": 1794304800000,
+    "kind": "edit",
+    "title": "تعديل المعلومات",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [],
+    "fields": [
+     "رقم الهاتف",
+     "الاسم الأوّل"
+    ]
+   },
+   {
+    "id": 906,
+    "at": 1794218400000,
+    "kind": "exclusion",
+    "title": "الاستثناء من الرسائل",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [],
+    "fields": [],
+    "note": "استُثني من الرسائل"
+   },
+   {
+    "id": 907,
+    "at": 1794132000000,
+    "kind": "edit",
+    "title": "تعديل المعلومات",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "password",
+      "label": "كلمة المرور",
+      "secret": true,
+      "shown": true,
+      "from": "10/10",
+      "to": "20/20"
+     },
+     {
+      "f": "phone",
+      "label": "رقم الهاتف",
+      "from": "0770",
+      "to": "0780"
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 908,
+    "at": 1794045600000,
+    "kind": "device",
+    "title": "إعداد الجهاز",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "device_user",
+      "label": "اسم مستخدم الجهاز",
+      "hidden": true
+     },
+     {
+      "f": "device_pass",
+      "label": "كلمة مرور الجهاز",
+      "hidden": true
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 909,
+    "at": 1793959200000,
+    "kind": "other",
+    "title": "تعديل",
+    "by": {
+     "employee": true,
+     "name": "زينب"
+    },
+    "diff": [
+     {
+      "f": "portal_password",
+      "label": "كلمة مرور البوّابة",
+      "secret": true,
+      "shown": true,
+      "from_unknown": true,
+      "to": "Portal-9"
+     }
+    ],
+    "fields": []
+   },
+   {
+    "id": 910,
+    "at": 1793872800000,
+    "kind": "other",
+    "title": "تعديل",
+    "by": {
+     "employee": false,
+     "name": "admin@demo"
+    },
+    "diff": [
+     {
+      "f": "device_code",
+      "label": "رمز الجهاز",
+      "secret": true,
+      "shown": true,
+      "from": "secret-dev",
+      "to": "NewPass2026"
+     }
+    ],
+    "fields": []
    }
   ]
  }

@@ -25,6 +25,7 @@ import 'account/company_switch_sheet.dart';
 import 'accounts/accounts_screen.dart';
 import 'assistant/assistant_sheet.dart';
 import 'employees/sheets/employee_pages_sheet.dart';
+import 'employees/sheets/employee_scopes_sheet.dart';
 import 'voice/voice_command_sheet.dart';
 import 'notifications/inbox_screen.dart';
 import 'settings_screen.dart';
@@ -48,12 +49,17 @@ class HeaderSwitch {
   /// ٨ نوفمبر — «موظّفٌ بأكثر من صفحة»: «صفحاتي» لموظّفٍ يعمل في صفحتين فأكثر ([PermissionsService.employeePages]).
   static bool get employeePages => PermissionsService.employeePages.length >= 2;
 
+  /// ٢ ديسمبر — «تابع لأكثر من مدير فرعي»: «مدرائي» لموظّفٍ قيّده مديره بأكثر من مديرٍ فرعيّ ([PermissionsService.employeeScopes]).
+  static bool get employeeScopes => PermissionsService.employeeScopes.length >= 2;
+
   /// للسطر نقرة؟
-  static bool get available => companies || pages || employeePages;
+  static bool get available => companies || pages || employeePages || employeeScopes;
 
   /// اسم الفعل — لقارئ الشاشة، ونصّ السطر حين لا تُعرف الشركة بعد.
   static String get label => employeePages
       ? 'صفحاتي'
+      : employeeScopes
+      ? 'مدرائي'
       : companies
           ? 'company_switch.title'.tr()
           : 'accounts.title'.tr();
@@ -70,8 +76,12 @@ class HeaderSwitch {
 
     // موظّفٌ بأكثر من صفحة: «صفحاتي» (و«الصفحات» صفٌّ أعلاها إن ملك تبديل المدراء الفرعيّين) — الموظّف لا «شركاتي» له
     if (employeePages) {
-      return showEmployeePagesSheet(context, onManagers: pages ? openPages : null);
+      return showEmployeePagesSheet(context,
+          onManagers: pages ? openPages : null,
+          onScopes: employeeScopes ? () => showEmployeeScopesSheet(context) : null);
     }
+    // ٢ ديسمبر: موظّفٌ بأكثر من مديرٍ فرعيّ ⇒ «مدرائي» (و«كل مدرائي» أعلاها)
+    if (employeeScopes) return showEmployeeScopesSheet(context);
     if (companies) {
       return showCompanySwitchSheet(context, onPages: pages ? openPages : null);
     }

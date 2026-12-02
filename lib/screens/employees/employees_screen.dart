@@ -1041,6 +1041,27 @@ class _EmployeeTile extends StatelessWidget {
                     // 2026-08-26: شارة قيد الـscope — الموظّف مقيَّد بمدير فرعي.
                     if (showScope && emp.isScoped) ...[
                       const SizedBox(height: 3),
+                      // ٢ ديسمبر — «تابع لأكثر من مدير فرعي»: العدد والأسماء كلّها (تلتفّ ولا تُقصّ)
+                      if (emp.scopeIds.length > 1)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Icon(LucideIcons.userCheck, size: 10, color: AppColors.brandAccent),
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                'تابع لـ${emp.scopeIds.length} مدراء: '
+                                '${[for (final id in emp.scopeIds) iso(emp.scopeNameOf(id))].join('، ')}',
+                                key: ValueKey('emp-scopes-${emp.id}'),
+                                style: AppType.microBold(color: AppColors.brandAccent),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
                       Row(
                         children: [
                           Icon(LucideIcons.userCheck,

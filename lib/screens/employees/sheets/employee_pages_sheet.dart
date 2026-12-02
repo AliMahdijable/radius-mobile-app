@@ -26,7 +26,7 @@ import '../../main_shell.dart';
 /// ٩ نوفمبر — «كل الصفحات» (المالك: «اخي الموظف اريد يشوف كل الصفحات مثل المدير… قابل يتنقل بين الصفحات»): صفٌّ أعلاها
 /// كـ«كل الشركات» عند المالك — صفحاته كلّها معاً بالشاشات نفسها، كلٌّ بصلاحيّاته فيها ([MergedMode]). [autoSwitchTo]: صفّ
 /// صفحةٍ يُنتقل إليها فور فتح الورقة («انتقل إلى «X»» من شاشات الوضع — كـautoOpen في «تبديل الشركة»).
-Future<void> showEmployeePagesSheet(BuildContext context, {VoidCallback? onManagers, int? autoSwitchTo}) {
+Future<void> showEmployeePagesSheet(BuildContext context, {VoidCallback? onManagers, VoidCallback? onScopes, int? autoSwitchTo}) {
   HapticFeedback.selectionClick();
   return showAppSheet<void>(
     context: context,
@@ -34,14 +34,17 @@ Future<void> showEmployeePagesSheet(BuildContext context, {VoidCallback? onManag
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => EmployeePagesSheet(onManagers: onManagers, autoSwitchTo: autoSwitchTo),
+    builder: (_) => EmployeePagesSheet(onManagers: onManagers, onScopes: onScopes, autoSwitchTo: autoSwitchTo),
   );
 }
 
 class EmployeePagesSheet extends StatefulWidget {
-  const EmployeePagesSheet({super.key, this.onManagers, this.autoSwitchTo});
+  const EmployeePagesSheet({super.key, this.onManagers, this.onScopes, this.autoSwitchTo});
 
   final VoidCallback? onManagers;
+
+  /// ٢ ديسمبر — صفّ «مدرائي» لموظّفٍ تابعٍ لأكثر من مديرٍ فرعيّ في صفحته المفتوحة.
+  final VoidCallback? onScopes;
 
   /// صفّ الموظّف في صفحةٍ يُنتقل إليها فور الفتح (null: لا شيء).
   final int? autoSwitchTo;
@@ -185,6 +188,19 @@ class _EmployeePagesSheetState extends State<EmployeePagesSheet> {
                   onTap: () {
                     Navigator.of(context).maybePop();
                     widget.onManagers!();
+                  },
+                ),
+                const SizedBox(height: Sp.md),
+              ],
+              if (widget.onScopes != null) ...[
+                _PageRow(
+                  icon: Icons.how_to_reg_outlined,
+                  title: 'مدرائي',
+                  subtitle: 'التبديل بين مدرائك الفرعيّين في هذه الصفحة',
+                  locked: _busy != null || _entering,
+                  onTap: () {
+                    Navigator.of(context).maybePop();
+                    widget.onScopes!();
                   },
                 ),
                 const SizedBox(height: Sp.md),

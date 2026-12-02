@@ -486,6 +486,27 @@ class AuthApi {
     }
   }
 
+  /// ٢ ديسمبر — «تابع لأكثر من مدير فرعي»: العمل على مديرٍ آخر من مدراء الموظّف — جلسةٌ بذلك المدير من الخادم بتوكنه القائم
+  /// (`switch_scope` بـ`employee-login`، بنهاية الجلسة نفسها؛ مديرٌ ليس من قائمته يُرفض)، كالتنقّل بين الصفحات ([employeeSwitch]).
+  static Future<LoginResult> employeeScopeSwitch(String scopeId, {String? token}) async {
+    try {
+      token ??= await AuthStorage.readToken();
+      if (token == null || token.isEmpty) {
+        return const LoginFailure('انتهت الجلسة — سجّل الدخول من جديد.', code: 'SESSION_REQUIRED');
+      }
+      final res = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/api/auth/employee-login',
+        data: {'switch_scope': scopeId},
+        options: Options(headers: {'Authorization': 'Bearer $token', 'x-auth-token': token}),
+      );
+      return _employeeLoginResult(res);
+    } on DioException catch (e) {
+      return LoginFailure(_friendlyDioError(e));
+    } catch (_) {
+      return const LoginFailure('حدث خطأ غير متوقع. حاول مجدداً.');
+    }
+  }
+
   /// ردّ `employee-login` (الدخول والتنقّل) ⇒ [LoginResult].
   static LoginResult _employeeLoginResult(Response<Map<String, dynamic>> res) {
     {

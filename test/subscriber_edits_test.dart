@@ -113,7 +113,7 @@ void main() {
   group('العقد من الخادم الحقيقيّ', () {
     test('المالك: الأحدث أوّلاً، و«من → إلى»، والسرّ بلا قيمة، والباقة عند الانتهاء، والقديم بأسمائه، والنصّ البديل', () {
       final rows = _rowsOf('owner');
-      expect(rows.map((r) => r.id), [902, 901, 903, 904, 905, 906]);
+      expect(rows.map((r) => r.id), [902, 901, 903, 904, 905, 906, 907, 908, 909, 910]);
       final emp = rows[0];
       expect(emp.byEmployee, isTrue);
       expect(emp.byName, startsWith('محمّد عبد الأمير'));
@@ -207,6 +207,55 @@ void main() {
     });
   });
 
+  group('كلمات المرور «من → إلى» (٣ ديسمبر — من الخادم الحقيقيّ)', () {
+    test('مفتوحةٌ لصاحب الصفحة ولـ«عرض كلمة مرور المشترك»، «غير معروفة» لجهةٍ لم تُحفظ، وكلمة الجهاز بصلاحيّة الأجهزة أيضاً', () {
+      final o = _rowsOf('owner');
+      final pw = o[6].diff.firstWhere((e) => e.f == 'password');
+      expect((pw.secret, pw.shown, pw.from, pw.to), (true, true, '10/10', '20/20'));
+      final dev = o[7].diff.firstWhere((e) => e.f == 'device_pass');
+      expect((dev.shown, dev.from, dev.to, dev.toUnknown), (true, 'Adm!n 2', '', false));
+      final portal = o[8].diff.single;
+      expect((portal.label, portal.shown, portal.fromUnknown, portal.to), ('كلمة مرور البوّابة', true, true, 'Portal-9'));
+      final code = o[9].diff.single;
+      expect((code.label, code.shown, code.from, code.to), ('رمز الجهاز', true, 'secret-dev', 'NewPass2026'));
+      // السطر الأقدم بلا ختم يبقى «تغيّرت» حتى لصاحب الصفحة
+      expect((o[1].diff[2].secret, o[1].diff[2].shown), (true, false));
+      // موظّفٌ بلا الصلاحيّة: «تغيّرت» بلا قيمة
+      final e = _rowsOf('employee_no_device_alias');
+      final epw = e[6].diff.firstWhere((x) => x.f == 'password');
+      expect((epw.secret, epw.shown, epw.from, epw.to), (true, false, '', ''));
+      expect(e[8].diff.single.shown, isFalse);
+      // «عرض كلمة مرور المشترك» بلا صلاحيّة الأجهزة: كلمة المرور والبوّابة والرمز مفتوحة، وكلمتا الجهاز مخفيّتان
+      final c = _rowsOf('employee_view_credentials');
+      expect(c[6].diff.firstWhere((x) => x.f == 'password').shown, isTrue);
+      expect(c[7].diff.map((x) => (x.f, x.hidden, x.shown)), [('device_user', true, false), ('device_pass', true, false)]);
+      expect(c[8].diff.single.shown, isTrue);
+      expect(c[9].diff.single.shown, isTrue);
+    });
+
+    test('السطر: «من •••• إلى ••••» حتى «إظهار»، و«غير معروفة» و«فارغة»، و«رمز الجهاز» بالمذكّر', () {
+      final o = _rowsOf('owner');
+      final pw = o[6].diff.firstWhere((e) => e.f == 'password');
+      expect(_plain(entrySpans(pw, _muted, _strong)), 'كلمة المرور: من $secretMask إلى $secretMask');
+      expect(_plain(secretSpans(pw, _muted, _strong, reveal: true)), 'كلمة المرور: من ${iso('10/10')} إلى ${iso('20/20')}');
+      final dev = o[7].diff.firstWhere((e) => e.f == 'device_pass');
+      expect(_plain(secretSpans(dev, _muted, _strong, reveal: true)), 'كلمة مرور الجهاز: من ${iso('Adm!n 2')} إلى فارغة');
+      final portal = o[8].diff.single;
+      expect(_plain(entrySpans(portal, _muted, _strong)), 'كلمة مرور البوّابة: من غير معروفة إلى $secretMask');
+      expect(_plain(secretSpans(portal, _muted, _strong, reveal: true)),
+          'كلمة مرور البوّابة: من غير معروفة إلى ${iso('Portal-9')}');
+      final code = o[9].diff.single;
+      expect(_plain(secretSpans(code, _muted, _strong, reveal: true)),
+          'رمز الجهاز: من ${iso('secret-dev')} إلى ${iso('NewPass2026')}');
+      expect(_plain(secretSpans(const EditEntry(f: 'device_code', label: 'رمز الجهاز', secret: true, shown: true, fromUnknown: true),
+              _muted, _strong, reveal: true)),
+          'رمز الجهاز: من غير معروف إلى فارغ');
+      final emp = _rowsOf('employee_no_device_alias')[6].diff.firstWhere((e) => e.f == 'password');
+      expect(_plain(entrySpans(emp, _muted, _strong)), 'كلمة المرور: تغيّرت');
+    });
+  });
+
+
   group('النداء', () {
     late _Srv srv;
     setUp(() async {
@@ -219,7 +268,7 @@ void main() {
       expect(SubscriberEditsApi.path('C 3/8'), '/api/v2/subscribers/C%203%2F8/edits');
       final r = await SubscriberEditsApi.list('12', username: 'u12');
       expect(r.ok, isTrue);
-      expect(r.rows.length, 6);
+      expect(r.rows.length, 10);
       expect(srv.edits, ['GET /api/v2/subscribers/12/edits?username=u12']);
       await SubscriberEditsApi.list('38A');
       expect(srv.edits.last, 'GET /api/v2/subscribers/38A/edits?');
@@ -290,7 +339,8 @@ void main() {
             (w.key! as ValueKey<String>).value.startsWith('sub-edit-'))))
           (e.key! as ValueKey<String>).value,
       ];
-      expect(ids, ['sub-edit-902', 'sub-edit-901', 'sub-edit-903', 'sub-edit-904', 'sub-edit-905', 'sub-edit-906']);
+      expect(ids, ['sub-edit-902', 'sub-edit-901', 'sub-edit-903', 'sub-edit-904', 'sub-edit-905', 'sub-edit-906',
+        'sub-edit-907', 'sub-edit-908', 'sub-edit-909', 'sub-edit-910']);
       expect(find.textContaining('من ${iso('07701112233')} إلى ${iso('07709998877')}', findRichText: true), findsOneWidget);
       expect(find.textContaining('(عند انتهاء الاشتراك)', findRichText: true), findsOneWidget);
       expect(find.textContaining('كلمة المرور: تغيّرت', findRichText: true), findsOneWidget);
@@ -313,6 +363,45 @@ void main() {
         expect(w.maxLines, isNull, reason: '${w.data ?? w.textSpan?.toPlainText()}');
       }
       await shoot(t, s1bSasOwner, 'sub_edits_sheet', _narrow, srv.inner as VisualServer);
+    });
+
+    testWidgets('كلمة المرور «من •••• إلى ••••» ⇒ «إظهار» يكشفها و«إخفاء» يعيدها — كلّ سطرٍ وحده', (t) async {
+      await openSheet(t);
+      final line = find.byKey(const ValueKey('edit-secret-907-password'));
+      await t.ensureVisible(line);
+      await t.pump();
+      expect(find.descendant(of: line, matching: find.textContaining('من $secretMask إلى $secretMask', findRichText: true)),
+          findsOneWidget);
+      expect(find.textContaining('10/10', findRichText: true), findsNothing);
+      await t.tap(find.descendant(of: line, matching: find.text('إظهار')));
+      await t.pump();
+      expect(find.descendant(of: line, matching: find.textContaining('من ${iso('10/10')} إلى ${iso('20/20')}', findRichText: true)),
+          findsOneWidget);
+      // الأسطر الأخرى ما زالت مخفيّة
+      expect(find.textContaining('NewPass2026', findRichText: true), findsNothing);
+      expect(find.textContaining('Portal-9', findRichText: true), findsNothing);
+      await t.tap(find.descendant(of: line, matching: find.text('إخفاء')));
+      await t.pump();
+      expect(find.textContaining('10/10', findRichText: true), findsNothing);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('موظّفٌ بـ«عرض كلمة مرور المشترك» بلا صلاحيّة الأجهزة: ثلاث «إظهار»، وكلمتا الجهاز مخفيّتان', (t) async {
+      srv = _Srv(await visualSetUp(s1bSasOwner))..editsBody = _contract['employee_view_credentials'] as Map<String, dynamic>;
+      ApiClient.dio.httpClientAdapter = srv;
+      await pumpVisual(t, _narrow,
+          home: (c) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(onPressed: () => showSubscriberEditsSheet(c, _sub()), child: const Text('افتح')),
+                ),
+              ));
+      await settle(t, seconds: 1);
+      await t.tap(find.text('افتح'));
+      await settle(t, seconds: 2);
+      expect(find.text('إظهار'), findsNWidgets(3));
+      expect(find.textContaining('يظهر لمن عنده صلاحيّة الأجهزة', findRichText: true), findsNWidgets(4));
+      expect(find.textContaining('Adm!n', findRichText: true), findsNothing);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('الوضع الداكن بعرض ٣٢٠ — بلا فيض', (t) async {
@@ -375,7 +464,11 @@ void main() {
       await settle(t, seconds: 2);
       expect(find.textContaining('المدير: ${iso('أبو علي')}', findRichText: true), findsWidgets);
       expect(find.textContaining('admin@demo', findRichText: true), findsNothing);
-      expect(find.textContaining('يظهر لمن عنده صلاحيّة الأجهزة', findRichText: true), findsNWidgets(2));
+      // 903 (العنوان وكلمة الجهاز) و908 (اليوزر وكلمة الجهاز) — ولا «إظهار» لكلمة مرور أبداً بلا الصلاحيّة
+      expect(find.textContaining('يظهر لمن عنده صلاحيّة الأجهزة', findRichText: true), findsNWidgets(4));
+      expect(find.text('إظهار'), findsNothing);
+      expect(find.textContaining('كلمة المرور: تغيّرت', findRichText: true), findsNWidgets(2));
+      expect(find.textContaining('10/10', findRichText: true), findsNothing);
       expect(find.textContaining('10.0.0', findRichText: true), findsNothing);
     });
   });

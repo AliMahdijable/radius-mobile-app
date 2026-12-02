@@ -16,6 +16,8 @@ class Employee {
     required this.permissions,
     this.scopeAdminId,
     this.scopeAdminUsername,
+    this.scopeAdminIds = const [],
+    this.scopeAdminUsernames = const {},
     this.deleted = false,
     this.linked,
     this.lastLoginAt,
@@ -41,6 +43,11 @@ class Employee {
   final String? scopeAdminId;
   final String? scopeAdminUsername;
 
+  /// ٢ ديسمبر — «تابع لأكثر من مدير فرعي» (المالك: «اكو امكانيه اخلي يرى اكثر من مدير فرعي؟» ثمّ «التطبيق من تكمل الويب نكمله»):
+  /// كلّ مدرائه بالترتيب كما يرسلها الخادم لمن له أكثر من واحد (الأوّل [scopeAdminId] — به يدخل)، وأسماؤهم. غيره: [].
+  final List<String> scopeAdminIds;
+  final Map<String, String> scopeAdminUsernames;
+
   /// ٢٣ أكتوبر: موظّفٌ محذوف له حركات — يأتي مع `list(withDeleted: true)` وحده
   /// (فلاتر التقارير): حذفه يمسح صفّه وحركاته تبقى باسمه.
   final bool deleted;
@@ -50,6 +57,13 @@ class Employee {
   final String? createdAt;
 
   bool get isScoped => scopeAdminId != null && scopeAdminId!.isNotEmpty;
+
+  /// مدراؤه بالترتيب: القائمة لأكثر من واحد، أو [scopeAdminId] وحده، أو [] بلا قيد.
+  List<String> get scopeIds => scopeAdminIds.length > 1 ? scopeAdminIds : (isScoped ? [scopeAdminId!] : const <String>[]);
+
+  /// اسم مديرٍ من مدرائه للعرض: اسمه من الخادم، وإلّا رقمه داخل الصفحة («super-xwifi:15» ⇒ «15»).
+  String scopeNameOf(String id) =>
+      scopeAdminUsernames[id] ?? (id == scopeAdminId ? scopeAdminUsername : null) ?? scopeLocalId(id);
 
   /// Convenience for the list tile — drop unused / always-false. بلا «المساعد
   /// الذكي» ([ElEmployeePerms.assistantKey]): ليس عمليّة، والخادم يرسله `true`
@@ -74,6 +88,15 @@ class Employee {
       permissions: m,
       scopeAdminId: j['scope_admin_id']?.toString(),
       scopeAdminUsername: j['scope_admin_username']?.toString(),
+      scopeAdminIds: [
+        for (final x in (j['scope_admin_ids'] is List ? j['scope_admin_ids'] as List : const []))
+          if ((x?.toString().trim() ?? '').isNotEmpty) x.toString().trim(),
+      ],
+      scopeAdminUsernames: {
+        if (j['scope_admin_usernames'] is Map)
+          for (final e in (j['scope_admin_usernames'] as Map).entries)
+            if ((e.value?.toString().trim() ?? '').isNotEmpty) e.key.toString(): e.value.toString().trim(),
+      },
       deleted: j['deleted'] == true,
       linked: j['linked'] is Map ? EmployeeLink.fromJson(Map<String, dynamic>.from(j['linked'] as Map)) : null,
       lastLoginAt: j['last_login_at']?.toString(),
@@ -98,6 +121,42 @@ class EmployeeLink {
       primary: j['primary'] == true,
       pages: pages < 1 ? 1 : pages,
     );
+  }
+}
+
+/// رقم المدير داخل صفحته («super-xwifi:15» ⇒ «15»، «earthlink:7» ⇒ «7») — للعرض حين لا يُعرف اسمه.
+String scopeLocalId(String id) => id.substring(id.lastIndexOf(':') + 1);
+
+/// ٢ ديسمبر — مديرٌ من مدراء الموظّف (`scopes` في `/api/v2/employees/me` — لمن له اثنان فأكثر): معرّفه كما يحفظه الخادم، واسم دخوله،
+/// وهل هو الأوّل (به يدخل) وهل جلسته الآن عليه. «مدرائي» يبدّل بينهم و«كل مدرائي» يقرأ مشتركيهم معاً.
+class EmployeeScopeRef {
+  const EmployeeScopeRef({required this.id, this.username, this.primary = false, this.current = false});
+  final String id;
+  final String? username;
+  final bool primary;
+  final bool current;
+
+  /// اسمه للعرض: اسم دخوله، وإلّا رقمه داخل الصفحة.
+  String get name => (username ?? '').trim().isNotEmpty ? username!.trim() : scopeLocalId(id);
+
+  static EmployeeScopeRef? fromJson(Map<String, dynamic> j) {
+    final id = (j['id'] ?? '').toString().trim();
+    if (id.isEmpty || id.length > 64) return null;
+    final u = (j['username'] ?? '').toString().trim();
+    return EmployeeScopeRef(id: id, username: u.isEmpty ? null : u, primary: j['primary'] == true, current: j['current'] == true);
+  }
+
+  Map<String, dynamic> toJson() => {'id': id, if (username != null) 'username': username, 'primary': primary, 'current': current};
+
+  /// مدراء من JSON (قائمة) بلا تكرارٍ ولا تالف — أقلّ من اثنين ⇒ [] (مقيَّدٌ بواحد أو بلا قيد).
+  static List<EmployeeScopeRef> listFrom(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <EmployeeScopeRef>[];
+    for (final m in raw.whereType<Map>()) {
+      final r = EmployeeScopeRef.fromJson(Map<String, dynamic>.from(m));
+      if (r != null && !out.any((x) => x.id == r.id)) out.add(r);
+    }
+    return out.length >= 2 ? List.unmodifiable(out) : const [];
   }
 }
 
@@ -875,9 +934,13 @@ class CurrentIdentity {
     this.employeeUsername,
     this.permissions,
     this.pages = const [],
+    this.scopes = const [],
     this.hidden = const {},
   });
   final bool isEmployee;
+
+  /// ٢ ديسمبر — «تابع لأكثر من مدير فرعي»: مدراؤه (اثنان فأكثر)، وإلّا [].
+  final List<EmployeeScopeRef> scopes;
 
   /// «ما يراه الموظّف» (٢٣ نوفمبر): ما أخفاه المدير عنه فعلاً (`hidden` من الخادم) — [] لصاحب الحساب والميزة المطفأة.
   final Set<String> hidden;
@@ -907,6 +970,7 @@ class CurrentIdentity {
       employeeUsername: j['employee_username']?.toString(),
       permissions: m,
       pages: EmployeePageRef.listFrom(j['pages']),
+      scopes: EmployeeScopeRef.listFrom(j['scopes']),
       hidden: hiddenFrom(j['hidden']),
     );
   }
@@ -986,6 +1050,9 @@ class EmployeesApi {
     /// null = يشاهد بيانات الأب كاملة.
     String? scopeAdminId,
 
+    /// ٢ ديسمبر — أكثر من مديرٍ فرعيّ: القائمة كلّها (الأوّل به يدخل) بدل [scopeAdminId].
+    List<String>? scopeAdminIds,
+
     /// محرّر ايرث لنك/فايبر اكس/الشركات المُضافة ([ElEmployeePerms.outgoing]، ٩ نوفمبر): [permissions] ما عرضه المحرّر وحده —
     /// فيثق الخادم بقيم الفحصين فيه (محرّرٌ أقدم بلا العلامة يُرسل `false` لما لم يعرضه فيعدّه الخادم غائباً).
     bool permsShownOnly = false,
@@ -1001,7 +1068,10 @@ class EmployeesApi {
           'is_active': isActive,
           'permissions': permissions,
           if (permsShownOnly) 'perms_shown_only': true,
-          if (scopeAdminId != null && scopeAdminId.isNotEmpty) 'scope_admin_id': scopeAdminId,
+          if (scopeAdminIds != null)
+            'scope_admin_ids': scopeAdminIds
+          else if (scopeAdminId != null && scopeAdminId.isNotEmpty)
+            'scope_admin_id': scopeAdminId,
         },
       );
       final body = r.data ?? const {};
@@ -1046,6 +1116,9 @@ class EmployeesApi {
     ///   - non-empty: يقيّد بمدير فرعي محدَّد
     String? scopeAdminId,
 
+    /// ٢ ديسمبر — القائمة كلّها حين تكون أكثر من واحد أو كانت (ولو صارت واحداً أو [] = بلا قيد)؛ null = لا تغيير.
+    List<String>? scopeAdminIds,
+
     /// كـ[create]: [permissions] ما عرضه محرّر ايرث لنك/فايبر اكس/الشركات المُضافة وحده.
     bool permsShownOnly = false,
   }) async {
@@ -1060,7 +1133,10 @@ class EmployeesApi {
           if (permissions != null) 'permissions': permissions,
           if (permissions != null && permsShownOnly) 'perms_shown_only': true,
           // فرّق بين "لا تغيير" (null) و "مسح" (empty string).
-          if (scopeAdminId != null) 'scope_admin_id': scopeAdminId.isEmpty ? null : scopeAdminId,
+          if (scopeAdminIds != null)
+            'scope_admin_ids': scopeAdminIds
+          else if (scopeAdminId != null)
+            'scope_admin_id': scopeAdminId.isEmpty ? null : scopeAdminId,
         },
       );
       final body = r.data ?? const {};

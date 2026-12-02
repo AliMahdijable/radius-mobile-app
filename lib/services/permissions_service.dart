@@ -40,6 +40,8 @@ class PermissionsService {
   static const _kIsEmployee = 'perms.is_employee';
   /// ٨ نوفمبر — «موظّفٌ بأكثر من صفحة»: صفحات الموظّف (JSON) من `/api/v2/employees/me`.
   static const _kEmployeePages = 'perms.employee_pages';
+  /// ٢ ديسمبر — «تابع لأكثر من مدير فرعي»: مدراء الموظّف (JSON) من `scopes` في `/api/v2/employees/me`.
+  static const _kEmployeeScopes = 'perms.employee_scopes';
   /// «ما يراه الموظّف» (٢٣ نوفمبر): الأصناف المخفيّة عن الموظّف (JSON) من `hidden` في `/api/v2/employees/me`.
   static const _kEmployeeHidden = 'perms.employee_hidden';
   // Pro: قدرات المدير المعياريّة (subscribers.delete/show_password/…) من الساس.
@@ -67,6 +69,7 @@ class PermissionsService {
   static Map<String, bool>? _cached;
   static bool _isEmployee = false;
   static List<EmployeePageRef> _pages = const [];
+  static List<EmployeeScopeRef> _scopes = const [];
   static Set<String> _hidden = const {};
   static Map<String, bool>? _managerCaps;
   static bool _managerRestricted = false;
@@ -82,6 +85,9 @@ class PermissionsService {
 
   /// ٨ نوفمبر — صفحات الموظّف (صفحتان فأكثر)، وإلّا [] — «صفحاتي» في سطر الشركة وورقتها ([HeaderSwitch]).
   static List<EmployeePageRef> get employeePages => _isEmployee ? _pages : const [];
+
+  /// ٢ ديسمبر — مدراء الموظّف الفرعيّون (اثنان فأكثر)، وإلّا [] — «مدرائي» في سطر الشركة ([HeaderSwitch]) و«كل مدرائي».
+  static List<EmployeeScopeRef> get employeeScopes => _isEmployee ? _scopes : const [];
 
   /// «ما يراه الموظّف» (٢٣ نوفمبر — المالك: «المدير يقدر يخلي الموظف ما يشوف الديون او ما يشوف اليوزرية … ضيف الهاتف … عدد
   /// المشتركين»): ما أخفاه المدير عن هذا الموظّف — debts · usernames · phones · counts · balance · prices. يقرّره الخادم (`hidden` في
@@ -111,6 +117,8 @@ class PermissionsService {
       if (_isEmployee) {
         final praw = await _storage.read(key: _kEmployeePages);
         if (praw != null && praw.isNotEmpty) _pages = EmployeePageRef.listFrom(jsonDecode(praw));
+        final sraw = await _storage.read(key: _kEmployeeScopes);
+        if (sraw != null && sraw.isNotEmpty) _scopes = EmployeeScopeRef.listFrom(jsonDecode(sraw));
         final hraw = await _storage.read(key: _kEmployeeHidden);
         if (hraw != null && hraw.isNotEmpty) _hidden = hiddenFrom(jsonDecode(hraw));
       }
@@ -153,11 +161,17 @@ class PermissionsService {
     if (me.isEmployee && me.permissions != null) {
       // الصفحات قبل الحفظ: _saveEmployee يرفع [changes] فيُعاد رسم سطر الشركة بها
       _pages = me.pages;
+      _scopes = me.scopes;
       try {
         if (_pages.isEmpty) {
           await _storage.delete(key: _kEmployeePages);
         } else {
           await _storage.write(key: _kEmployeePages, value: jsonEncode([for (final p in _pages) p.toJson()]));
+        }
+        if (_scopes.isEmpty) {
+          await _storage.delete(key: _kEmployeeScopes);
+        } else {
+          await _storage.write(key: _kEmployeeScopes, value: jsonEncode([for (final x in _scopes) x.toJson()]));
         }
       } catch (e) {
         if (kDebugMode) debugPrint('PermissionsService.pages: $e');
@@ -186,11 +200,13 @@ class PermissionsService {
     _isEmployee = false;
     _cached = null;
     _pages = const [];
+    _scopes = const [];
     _hidden = const {};
     await Future.wait([
       _storage.delete(key: _kIsEmployee),
       _storage.delete(key: _kEmployeePerms),
       _storage.delete(key: _kEmployeePages),
+      _storage.delete(key: _kEmployeeScopes),
       _storage.delete(key: _kEmployeeHidden),
     ]);
     _version.value = _version.value + 1;
@@ -207,6 +223,7 @@ class PermissionsService {
     _isEmployee = false;
     _cached = null;
     _pages = const [];
+    _scopes = const [];
     _hidden = const {};
     // [retiredManagerKeys] لا تُحفظ ولا تُقرأ — فخريطةٌ لم يبقَ فيها غيرها فارغة.
     final caps = _dropRetired(canonical);
@@ -217,6 +234,8 @@ class PermissionsService {
         _storage.delete(key: _kIsEmployee),
         _storage.delete(key: _kEmployeePerms),
         _storage.delete(key: _kEmployeePages),
+        _storage.delete(key: _kEmployeeScopes),
+      _storage.delete(key: _kEmployeeScopes),
         _storage.delete(key: _kEmployeeHidden),
         _storage.delete(key: _kManagerRestricted),
         _storage.delete(key: _kManagerCaps),
@@ -228,6 +247,8 @@ class PermissionsService {
         _storage.delete(key: _kIsEmployee),
         _storage.delete(key: _kEmployeePerms),
         _storage.delete(key: _kEmployeePages),
+        _storage.delete(key: _kEmployeeScopes),
+      _storage.delete(key: _kEmployeeScopes),
         _storage.delete(key: _kEmployeeHidden),
         _storage.write(key: _kManagerRestricted, value: '1'),
         _storage.write(key: _kManagerCaps, value: jsonEncode(caps)),
@@ -242,6 +263,7 @@ class PermissionsService {
     _isEmployee = false;
     _cached = null;
     _pages = const [];
+    _scopes = const [];
     _hidden = const {};
     _managerRestricted = false;
     _managerCaps = null;
@@ -249,6 +271,7 @@ class PermissionsService {
       _storage.delete(key: _kIsEmployee),
       _storage.delete(key: _kEmployeePerms),
       _storage.delete(key: _kEmployeePages),
+      _storage.delete(key: _kEmployeeScopes),
       _storage.delete(key: _kEmployeeHidden),
       _storage.delete(key: _kManagerRestricted),
       _storage.delete(key: _kManagerCaps),
@@ -275,12 +298,14 @@ class PermissionsService {
     bool managerRestricted = false,
     Map<String, bool> managerCaps = const {},
     List<EmployeePageRef> pages = const [],
+    List<EmployeeScopeRef> scopes = const [],
     Set<String> hidden = const {},
   }) {
     _loaded = true;
     _isEmployee = isEmployee;
     _cached = isEmployee ? Map<String, bool>.from(permissions) : null;
     _pages = isEmployee ? pages : const [];
+    _scopes = isEmployee ? scopes : const [];
     _hidden = isEmployee ? Set<String>.unmodifiable(hidden) : const {};
     _managerRestricted = !isEmployee && managerRestricted;
     _managerCaps =
@@ -295,6 +320,7 @@ class PermissionsService {
     _isEmployee = false;
     _cached = null;
     _pages = const [];
+    _scopes = const [];
     _hidden = const {};
     _managerRestricted = false;
     _managerCaps = null;

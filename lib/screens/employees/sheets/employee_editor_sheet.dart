@@ -35,6 +35,28 @@ bool sameScopeId(String? a, String? b) {
   return x.substring(x.lastIndexOf(':') + 1) == y.substring(y.lastIndexOf(':') + 1);
 }
 
+/// ٢ ديسمبر — «تابع لأكثر من مدير فرعي» (كالموقع): ما يُرسَل لقيد المدير. مديرٌ واحد (أو بلا قيد) بالحقل القديم كما كان حرفاً؛ أكثر من
+/// واحد ⇒ القائمة كلّها (الأوّل به يدخل)، وقائمةٌ **كانت** أكثر من واحد تُرسَل قائمةً حين تتغيّر (ولو صارت واحداً أو [] = بلا قيد) —
+/// الحقل القديم بالمدير نفسه يُبقي البقيّة عند الخادم. [original] مدراؤه المحفوظون ([Employee.scopeIds]). كلاهما null = لا تغيير.
+@visibleForTesting
+({String? scopeAdminId, List<String>? scopeAdminIds}) scopePayload({
+  required bool isEdit,
+  required List<String> chosen,
+  List<String> original = const [],
+}) {
+  if (chosen.length > 1 || (isEdit && original.length > 1)) {
+    var same = chosen.length == original.length;
+    for (var i = 0; same && i < chosen.length; i++) {
+      same = sameScopeId(chosen[i], original[i]);
+    }
+    return (scopeAdminId: null, scopeAdminIds: (!isEdit || !same) ? List<String>.unmodifiable(chosen) : null);
+  }
+  final first = chosen.isEmpty ? null : chosen.first;
+  if (!isEdit) return (scopeAdminId: first, scopeAdminIds: null);
+  final was = original.isEmpty ? null : original.first;
+  return (scopeAdminId: sameScopeId(first, was) ? null : (first ?? ''), scopeAdminIds: null);
+}
+
 /// Sheet إنشاء/تعديل موظف. tab1 = معلومات، tab2 = صلاحيات. الـpresets
 /// (3 افتراضية من backend: cashier/assistant_manager/viewer) تطبّق
 /// مجموعة جاهزة بضغطة واحدة.
@@ -126,6 +148,15 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
   /// null = يشاهد بيانات الأب كاملة (الافتراضي).
   String? _scopeAdminId;
 
+  /// ٢ ديسمبر — مدراء آخرون بعد الأوّل ([_scopeAdminId] — به يدخل): يبدّل بينهم من «مدرائي» ويرى مشتركيهم معاً بـ«كل مدرائي».
+  List<String> _scopeExtras = [];
+
+  /// كلّ مدرائه بالترتيب كما سيُحفظ.
+  List<String> get _chosenScopes => [
+        if ((_scopeAdminId ?? '').isNotEmpty) _scopeAdminId!,
+        if ((_scopeAdminId ?? '').isNotEmpty) ..._scopeExtras,
+      ];
+
   /// خيارات الـdropdown (القيمة المُرسَلة + نصّها) — تُحمَّل في initState: مدراء الساس الفرعيّون، أو حسابات موزّع
   /// ايرث لنك التابعة (`earthlink:<رقمه>`). null = تُحمَّل، [] = لا حقل.
   List<({String value, String label})>? _scopeOptions;
@@ -212,6 +243,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     _passCtrl = TextEditingController();
     _isActive = e?.isActive ?? true;
     _scopeAdminId = e?.scopeAdminId; // null = بدون قيد
+    _scopeExtras = [...?e?.scopeIds.skip(1)];
     _perms = {
       ...widget.catalog.defaults,
       if (e != null) ...e.permissions,
@@ -404,9 +436,10 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
       // scopeAdminId ثلاثيّ: null (لا تغيير)، '' (مسح)، id (تحديد).
       // نستفسر: هل الـscope تغيّر عن الأصلي؟
       // فايبر اكس والمُضافة: لا قيد بمدير فرعي — لا يُرسَل الحقل؛ ايرث لنك منذ ٢٢ نوفمبر كالساس.
-      final currentEditScope = widget.employee!.scopeAdminId;
-      // نفس المدير بصيغتين (المحفوظ مؤهَّل والقائمة عارية) ليس تغييراً — sameScopeId
-      final scopeChanged = _scopeOn && !sameScopeId(_scopeAdminId, currentEditScope);
+      // نفس المدير بصيغتين (المحفوظ مؤهَّل والقائمة عارية) ليس تغييراً — sameScopeId. ٢ ديسمبر: والقائمة لأكثر من مدير ([scopePayload]).
+      final scope = _scopeOn
+          ? scopePayload(isEdit: true, chosen: _chosenScopes, original: widget.employee!.scopeIds)
+          : (scopeAdminId: null, scopeAdminIds: null);
       final r = await EmployeesApi.update(
         id: widget.employee!.id,
         fullName: _fullNameCtrl.text.trim(),
@@ -415,9 +448,8 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         isActive: _isActive,
         permissions: perms,
         permsShownOnly: _el,
-        scopeAdminId: scopeChanged
-            ? (_scopeAdminId ?? '') // '' = clear
-            : null, // null = no change
+        scopeAdminId: scope.scopeAdminId, // null = لا تغيير، '' = مسح
+        scopeAdminIds: scope.scopeAdminIds,
       );
       ok = r.ok;
       message = r.message;
@@ -432,7 +464,8 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         isActive: _isActive,
         permissions: perms,
         permsShownOnly: _el,
-        scopeAdminId: _scopeOn ? _scopeAdminId : null,
+        scopeAdminId: _scopeOn ? scopePayload(isEdit: false, chosen: _chosenScopes).scopeAdminId : null,
+        scopeAdminIds: _scopeOn ? scopePayload(isEdit: false, chosen: _chosenScopes).scopeAdminIds : null,
       );
       ok = r.ok;
       message = r.message;
@@ -1258,7 +1291,11 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                         ),
                     ],
                     onChanged: (v) {
-                      setState(() => _scopeAdminId = v);
+                      setState(() {
+                        _scopeAdminId = v;
+                        // بلا قيد ⇒ لا مدراء آخرون؛ ومديرٌ صار الأوّل يخرج من «الآخرين»
+                        _scopeExtras = v == null ? [] : [for (final x in _scopeExtras) if (!sameScopeId(x, v)) x];
+                      });
                     },
                   ),
                 ),
@@ -1266,11 +1303,14 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             ],
           ),
         ),
+        if (selected != null) _scopeExtrasRow(options, selected),
         // Hint خفيف تحت الحقل — يوضّح الأثر بدون ازدحام
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 4, top: 5),
           child: Text(
-            widget.elScope
+            selected != null && _scopeExtras.isNotEmpty
+                ? 'تابع لـ${_scopeExtras.length + 1} مدراء — يدخل بالأوّل، ويبدّل بينهم من «مدرائي»، ويشوف مشتركيهم معاً بـ«كل مدرائي».'
+                : widget.elScope
                 ? (selected == null
                     ? 'الموظّف يعمل بحسابك أنت: كلّ مشتركيك ورصيدك.'
                     : 'الموظّف تابع — يعمل بحساب المدير الفرعي المختار: مشتركوه ورصيده فقط.')
@@ -1288,6 +1328,58 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         ),
       ],
     );
+  }
+
+  /// ٢ ديسمبر — «مدراء آخرون» تحت المدير الأوّل: شريحةٌ لكلّ مدير (× يزيله) و«+ مدير آخر» يفتح اختياراً متعدّداً من الباقين.
+  Widget _scopeExtrasRow(List<({String value, String label})> options, String primary) {
+    String labelOf(String id) {
+      for (final o in options) {
+        if (sameScopeId(o.value, id)) return o.label;
+      }
+      return widget.employee?.scopeNameOf(id) ?? scopeLocalId(id);
+    }
+
+    final rest = [
+      for (final o in options)
+        if (!sameScopeId(o.value, primary) && !_scopeExtras.any((x) => sameScopeId(x, o.value))) o,
+    ];
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: Sp.sm),
+      child: Wrap(
+        key: const ValueKey('scope-extras'),
+        spacing: Sp.xs,
+        runSpacing: Sp.xs,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final id in _scopeExtras)
+            InputChip(
+              key: ValueKey('scope-extra-$id'),
+              label: Text(iso(labelOf(id)), style: AppType.label(color: AppColors.textHi)),
+              onDeleted: () => setState(() => _scopeExtras = [for (final x in _scopeExtras) if (x != id) x]),
+              deleteButtonTooltipMessage: 'إزالة',
+            ),
+          if (rest.isNotEmpty)
+            ActionChip(
+              key: const ValueKey('scope-extra-add'),
+              avatar: Icon(LucideIcons.plus, size: 14, color: AppColors.brand),
+              label: Text('مدير آخر', style: AppType.label(color: AppColors.brand)),
+              onPressed: () => _pickExtraScopes(rest),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickExtraScopes(List<({String value, String label})> rest) async {
+    final picked = await showAppSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: AppColors.scrim,
+      builder: (_) => _ScopeMultiPick(options: rest),
+    );
+    if (!mounted || picked == null || picked.isEmpty) return;
+    setState(() => _scopeExtras = [..._scopeExtras, for (final x in picked) if (!_scopeExtras.contains(x)) x]);
   }
 
   /// Container مطابق لتصميم الـTextField في _field() — نفس المقاسات
@@ -1505,6 +1597,74 @@ class _ActionChip extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// ٢ ديسمبر — اختيار «مدراء آخرين» للموظّف (أكثر من واحد): قائمةٌ بمربّعات اختيار، وبحثٌ حين تطول (أكثر من ٨).
+class _ScopeMultiPick extends StatefulWidget {
+  const _ScopeMultiPick({required this.options});
+  final List<({String value, String label})> options;
+
+  @override
+  State<_ScopeMultiPick> createState() => _ScopeMultiPickState();
+}
+
+class _ScopeMultiPickState extends State<_ScopeMultiPick> {
+  final _picked = <String>[];
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final needle = _q.trim().toLowerCase();
+    final list = needle.isEmpty
+        ? widget.options
+        : [for (final o in widget.options) if (o.label.toLowerCase().contains(needle)) o];
+    return DesignSheet(
+      header: SheetHeaderBar(
+        icon: LucideIcons.userCheck,
+        title: 'مدراء آخرون',
+        subtitle: 'يبدّل بينهم من «مدرائي» ويشوف مشتركيهم معاً',
+        subtitleMaxLines: 2,
+        onClose: () => Navigator.of(context).pop(),
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.options.length > 8) ...[
+            TextField(
+              key: const ValueKey('scope-pick-search'),
+              onChanged: (v) => setState(() => _q = v),
+              decoration: const InputDecoration(hintText: 'ابحث عن مدير', prefixIcon: Icon(Icons.search_rounded)),
+            ),
+            const SizedBox(height: Sp.sm),
+          ],
+          if (list.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Sp.lg),
+              child: Text('لا مدير بهذا الاسم', textAlign: TextAlign.center, style: AppType.subtitle(color: AppColors.textMid)),
+            ),
+          for (final o in list)
+            CheckboxListTile(
+              key: ValueKey('scope-pick-${o.value}'),
+              value: _picked.contains(o.value),
+              onChanged: (v) => setState(() => v == true ? _picked.add(o.value) : _picked.remove(o.value)),
+              title: Text(iso(o.label), style: AppType.body(color: AppColors.textHi)),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+            ),
+        ],
+      ),
+      footer: Padding(
+        padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.lg),
+        child: FilledButton(
+          key: const ValueKey('scope-pick-done'),
+          onPressed: _picked.isEmpty ? null : () => Navigator.of(context).pop(List<String>.unmodifiable(_picked)),
+          child: Text(_picked.isEmpty ? 'اختر مديراً أو أكثر' : 'إضافة (${_picked.length})'),
         ),
       ),
     );

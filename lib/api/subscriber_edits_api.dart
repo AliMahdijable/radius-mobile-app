@@ -5,8 +5,10 @@ import 'api_client.dart';
 
 /// «سجلّ التعديلات» للمشترك (المالك ٢٠ نوفمبر، صورةٌ من نظامٍ آخر: «من يوزر يعدلون عليه معلومات… سويها»):
 /// `GET /api/v2/subscribers/:idx/edits?username=` (server/subscriberEdits.js) — كلّ تعديلٍ بما تغيّر «من … إلى …»، ومن عدّله
-/// (الموظّف باسمه، والمدير باسمه في السجلات إن وضعه) ومتى. كلمات المرور «تغيّرت» بلا قيمة، والملاحظة الخاصّة بلا نصّها، وإعداد
-/// الجهاز لمن يملك صلاحيّة الأجهزة. التعديلات قبل ٢٠ نوفمبر بأسماء حقولها وحدها ([SubscriberEdit.fields]).
+/// (الموظّف باسمه، والمدير باسمه في السجلات إن وضعه) ومتى. كلمات المرور «تغيّرت» بلا قيمة — ومنذ ٣ ديسمبر القديمة والجديدة لصاحب
+/// الصفحة ولموظّفٍ بـ«عرض كلمة مرور المشترك» ([EditEntry.shown]، لكلّ الشركات: كلمة المرور، كلمة مرور البوّابة، رمز الجهاز، كلمتا
+/// الجهازين بصلاحيّة الأجهزة أيضاً)، والملاحظة الخاصّة بلا نصّها، وإعداد الجهاز لمن يملك صلاحيّة الأجهزة. التعديلات قبل ٢٠ نوفمبر
+/// بأسماء حقولها وحدها ([SubscriberEdit.fields]).
 class EditEntry {
   const EditEntry({
     required this.f,
@@ -14,6 +16,9 @@ class EditEntry {
     this.from = '',
     this.to = '',
     this.secret = false,
+    this.shown = false,
+    this.fromUnknown = false,
+    this.toUnknown = false,
     this.hidden = false,
     this.text,
     this.atExpiry = false,
@@ -24,8 +29,16 @@ class EditEntry {
   final String from;
   final String to;
 
-  /// كلمة مرور: «تغيّرت» بلا قيمة.
+  /// كلمة مرور: «تغيّرت» بلا قيمة — إلّا [shown].
   final bool secret;
+
+  /// سرٌّ فتحه الخادم لمن يملكه (صاحب الصفحة، أو «عرض كلمة مرور المشترك»): القديمة في [from] والجديدة في [to] — تُعرض مخفيّةً
+  /// حتى «إظهار»، ولا تُحفظ ولا تُطبع.
+  final bool shown;
+
+  /// جهةٌ لم تُقرأ/تُحفظ عند التعديل ⇒ «غير معروفة».
+  final bool fromUnknown;
+  final bool toUnknown;
 
   /// إعداد الجهاز لمن لا يملك صلاحيّة الأجهزة.
   final bool hidden;
@@ -47,6 +60,9 @@ class EditEntry {
       from: (v['from'] ?? '').toString(),
       to: (v['to'] ?? '').toString(),
       secret: v['secret'] == true,
+      shown: v['secret'] == true && v['shown'] == true,
+      fromUnknown: v['from_unknown'] == true,
+      toUnknown: v['to_unknown'] == true,
       hidden: v['hidden'] == true,
       text: (t == null || t.isEmpty) ? null : t,
       atExpiry: v['at_expiry'] == true,
