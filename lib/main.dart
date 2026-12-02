@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show LiquidGlassWidgets;
 import 'package:flutter/services.dart';
 
 import 'core/platform/app_platform.dart';
@@ -99,6 +100,8 @@ void main() async {
     if (!AppPlatform.isDesktop) DisplaySizePref.load(),
     // «الخطّ» و«نمط التصميم» (V4، ٣٠ نوفمبر) — قبل أوّل إطار فلا يتبدّل الخطّ أمام العين. الهاتف والحاسبة معاً.
     AppLookPref.load(),
+    // «زجاجي» بمكتبة الزجاج السائل (تجربة ٣ ديسمبر): مظلّلاتها تُحمَّل قبل أوّل إطار فلا يومض الزجاج.
+    LiquidGlassWidgets.initialize(enablePerformanceMonitor: false),
     // Print prefs — نوع القالب الافتراضي (a4/pos) لأزرار طباعة الوصل.
     PrintPrefs.load(),
     // Version — من manifest حتى الشاشات تعرض synchronously.

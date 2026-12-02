@@ -1,8 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
+    show GlassTabBar, GlassTab, GlassIconButton, GlassIconButtonShape, GlassButtonStyle,
+        LiquidGlassSettings;
 
 import '../api/api_client.dart'
     show authExpiredSignal, accessBlockedSignal, blockedMessage;
@@ -694,26 +698,8 @@ class _PillBar extends StatelessWidget {
         ),
       );
     }
-    // «زجاجي» (V4 — المالك: «الشريط البتن بار هم زجاجي اريدك تحترف بي»): كبسولةٌ زجاجيّة عائمة فوق المحتوى — طمسٌ حقيقيّ لما
-    // يمرّ تحتها (الجسم ممتدّ تحت الشريط: extendBody)، لونٌ شفّاف، حافّةٌ بيضاء وظلٌّ ناعم؛ وزرّ الإضافة بارزٌ فوقها كما كان.
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.only(bottom: Sp.sm),
-      child: Padding(
-        // الهامشان (٨ + ١٠ لكلّ جانب) يتركان للتبويبات عرض الشريط الأصليّ نفسه (٣٦ نقطة) — على ٣٢٠ بخطٍّ ×١٫٢ كان الأوسع يُفيض ٨ نقاط.
-        padding: const EdgeInsets.fromLTRB(Sp.sm, 0, Sp.sm, Sp.xs),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            const Positioned.fill(child: _GlassCapsule()),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-              child: row,
-            ),
-          ],
-        ),
-      ),
-    );
+    // «زجاجي» بمكتبة الزجاج السائل (تجربة ٣ ديسمبر) — [_LiquidNavBar].
+    return _LiquidNavBar(current: current, onTabTap: _select, onFabTap: onFabTap);
   }
 
   void _select(int i) {
@@ -722,36 +708,117 @@ class _PillBar extends StatelessWidget {
   }
 }
 
-/// جسم الكبسولة الزجاجيّة («زجاجي»): ظلٌّ ناعم خارجها، ثمّ طمسٌ لما تحتها (LookBar) ولونٌ شفّاف وحافّةٌ بيضاء.
-class _GlassCapsule extends StatelessWidget {
-  const _GlassCapsule();
+/// «زجاجي» بمكتبة الزجاج السائل (تجربة ٣ ديسمبر — المالك: «مكاتب موفّره بفلاتر تصميم زجاجي … بحترافيه اكثر» ثمّ «واذا المكتبه بيها
+/// نقص انته عدله بمهاراتك»): الشريط كبسولةٌ من زجاجٍ حقيقيّ (انكسارٌ لما تحته، لمعةٌ تتبع الضوء، وعدسةٌ مرفوعة تحت التبويب النشط
+/// بفيزياء الهلام) من المكتبة. وما ينقصها نكمّله:
+///  ١. زرّ الإضافة **بالوسط** كما اعتاده الوكلاء — المكتبة تضع الزرّ الإضافيّ جانباً فقط: خانةٌ فارغة بالوسط وزرّنا الزجاجيّ الأخضر
+///     فوقها. (عُرض ترتيب أبل — الزرّ دائرةٌ على الجانب — فرفضه المالك: «لا زر الاضافة لاتغير مكانه بالتصميم».)
+///  ٢. **لا اسم يُقصّ** — المكتبة تقصّ التسمية بـ«…»: حجم الخطّ يُحسب ليتّسع أطول اسمٍ بعرض خانته بخطّ الهاتف المكبَّر (٣٢٠ × ١٫٢).
+///  ٣. لون العلامة وخطّ التطبيق — لا أزرق أبل.
+class _LiquidNavBar extends StatelessWidget {
+  const _LiquidNavBar({required this.current, required this.onTabTap, required this.onFabTap});
 
-  static const _radius = BorderRadius.all(Radius.circular(28));
+  final int current;
+  final ValueChanged<int> onTabTap;
+  final VoidCallback onFabTap;
+
+  static const double _edge = Sp.sm;
+  static const double _fab = 52;
+
+  /// أكبر حجم خطٍّ (١١ فما دونه حتى ٨) تتّسع به أطول تسميةٍ لعرض خانتها، بخطّ الهاتف المكبَّر.
+  static double _fitLabel(BuildContext context, List<String> labels, double slot, TextStyle base) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    for (var size = 11.0; size > 8; size -= 0.25) {
+      final style = base.copyWith(fontSize: size);
+      var widest = 0.0;
+      for (final l in labels) {
+        final tp = TextPainter(text: TextSpan(text: l, style: style), textDirection: dir, textScaler: scaler, maxLines: 1)..layout();
+        widest = math.max(widest, tp.width);
+        tp.dispose();
+      }
+      if (widest <= slot) return size;
+    }
+    return 8;
+  }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: _radius,
-        boxShadow: [
-          BoxShadow(
-            color: Look.capsuleShadow,
-            blurRadius: 30,
-            offset: const Offset(0, 10),
+    final labels = ['nav.home'.tr(), 'nav.subscribers'.tr(), 'nav.devices'.tr(), 'nav.more'.tr()];
+    const icons = [Icons.home_rounded, Icons.people_alt_rounded, Icons.router_rounded, Icons.apps_rounded];
+    final width = MediaQuery.sizeOf(context).width;
+    const slots = 5; // أربعة تبويبات + خانة زرّ الإضافة بالوسط
+    final barW = width - 2 * _edge;
+    // داخل الكبسولة ٤ من كلّ جانب، وهامشٌ صغير حول التسمية
+    final slot = (barW - 8) / slots - 6;
+    final base = AppType.micro().copyWith(fontWeight: FontWeight.w600);
+    final size = _fitLabel(context, labels, slot, base);
+    final tabs = <GlassTab>[
+      for (var i = 0; i < 4; i++) ...[
+        if (i == 2) const GlassTab(icon: SizedBox(width: 24, height: 24), semanticLabel: 'إضافة'),
+        GlassTab(icon: Icon(icons[i]), label: labels[i]),
+      ],
+    ];
+    // وضوح التسميات فوق ما يمرّ تحت الشريط (مهارة التصميم: تباين ٤٫٥:١ على الزجاج): جسمٌ أكثف وصقيعٌ أعلى من إعداد أبل، والانكسار
+    // واللمعة على الحافّة كما هما — بالداكن كان نصّ البطاقة تحت الشريط يُقرأ بين التسميات.
+    final dark = AppColors.isDark;
+    final platter = (dark ? LiquidGlassSettings.ios27Dark : LiquidGlassSettings.ios27Light).copyWith(
+      glassColor: dark ? AppColors.surface.withValues(alpha: 0.72) : const Color(0xDDF8F8F8),
+      frost: 12,
+      frostOpacity: dark ? 0.85 : 0.8,
+    );
+    final bar = GlassTabBar.bottom(
+      tabs: tabs,
+      settings: platter,
+      selectedIndex: current < 2 ? current : current + 1,
+      onTabSelected: (i) {
+        if (i == 2) {
+          onFabTap();
+        } else {
+          onTabTap(i < 2 ? i : i - 1);
+        }
+      },
+      horizontalPadding: _edge,
+      verticalPadding: Sp.xs,
+      iconSize: 22,
+      labelFontSize: size,
+      textStyle: base.copyWith(fontSize: size),
+      // عدسة التبويب النشط: لمسةٌ خفيفة بلون العلامة بالفاتح، وزجاجٌ أفتح بالداكن (افتراضها بالداكن كتلةٌ شبه سوداء).
+      indicatorColor: dark ? Colors.white.withValues(alpha: 0.12) : AppColors.brand.withValues(alpha: 0.08),
+      selectedIconColor: AppColors.brand,
+      selectedLabelColor: AppColors.brand,
+      unselectedIconColor: AppColors.textLow,
+      unselectedLabelColor: AppColors.textLow,
+    );
+    // المنطقة الآمنة (مهارة التصميم: لا تحكّم فوق شريط الإيماءات) — المكتبة تقيس بعدها من حافّة الشاشة نفسها وتتجاهل مؤشّر الرجوع
+    // للرئيسيّة (٣٤ نقطة بالآيفون) وشريط إيماءات الأندرويد: ارتفاع الشريط القديم نفسه (المنطقة الآمنة + ٤)، والزرّ بارزٌ ٦ نقاط فوق
+    // الكبسولة كما كان.
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: Sp.sm),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          bar,
+          Positioned(
+            top: Sp.xs - 6,
+            child: GlassIconButton(
+              icon: const Icon(Icons.add_rounded, color: AppColors.onBrand, size: 26),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                onFabTap();
+              },
+              size: _fab,
+              shape: GlassIconButtonShape.roundedSquare,
+              borderRadius: R.card,
+              style: GlassButtonStyle.prominent,
+              tintColor: AppColors.brand,
+              semanticLabel: 'إضافة',
+            ),
           ),
         ],
-      ),
-      child: LookBar(
-        borderRadius: _radius,
-        sigma: 24,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: Look.controlFill,
-            borderRadius: _radius,
-            border: Look.controlRim,
-          ),
-        ),
       ),
     );
   }
@@ -897,6 +964,18 @@ class _SearchPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    // «زجاجي» بمكتبة الزجاج السائل (تجربة ٣ ديسمبر): دائرةٌ من زجاجٍ حقيقيّ بعدسةٍ بلون العلامة.
+    if (Look.glass) {
+      return GlassIconButton(
+        icon: Icon(Icons.search_rounded, color: AppColors.brand, size: 20),
+        onPressed: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        size: 44,
+        semanticLabel: 'بحث',
+      );
+    }
     return Material(
       color: AppColors.card,
       shape: const CircleBorder(),

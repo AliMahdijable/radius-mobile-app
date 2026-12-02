@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassIconButton;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../api/renew_requests_api.dart';
@@ -327,28 +328,12 @@ class TopActionChip extends StatelessWidget {
     final side = sizeOf(context);
     final VoidCallback tap = locked ? () => showNoPermission(context) : onTap;
     // «زجاجي» (Liquid Glass): زرّ التحكّم العائم دائرةٌ زجاجيّة — طمسٌ حقيقيّ لما خلفه، تعبئةٌ بلمعة، وحافّةٌ متدرّجة.
+    // «زجاجي» بمكتبة الزجاج السائل (تجربة ٣ ديسمبر): دائرةٌ من زجاجٍ حقيقيّ — انكسارٌ لما خلفها، لمعةٌ، وضغطةٌ بفيزياء الهلام.
     Widget chip = Look.glass
-        ? SizedBox(
-            width: side,
-            height: side,
-            child: LookBar(
-              borderRadius: BorderRadius.circular(side / 2),
-              sigma: 14,
-              child: DecoratedBox(
-                decoration: BoxDecoration(shape: BoxShape.circle, gradient: Look.controlFill, border: Look.controlRim),
-                child: Material(
-                  type: MaterialType.transparency,
-                  shape: const CircleBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: tap,
-                    child: Center(
-                      child: Icon(icon, size: 20, color: locked ? LockedStyle.glyph : iconColor ?? AppColors.textHi),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        ? GlassIconButton(
+            icon: Icon(icon, size: 20, color: locked ? LockedStyle.glyph : iconColor ?? AppColors.textHi),
+            onPressed: tap,
+            size: side,
           )
         : SizedBox(
       width: side,

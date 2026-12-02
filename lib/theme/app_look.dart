@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show LiquidGlassWidgets;
 
 import 'look.dart';
 
@@ -142,5 +144,11 @@ class _AppLookScopeState extends State<AppLookScope> {
 
   /// في «زجاجي» تُرسم خلفيّة الشفق تحت التطبيق كلّه أيضاً — لما لا يرسمها انتقاله (صفحات PageRouteBuilder). غيره: [child] حرفاً.
   @override
-  Widget build(BuildContext context) => LookBackdrop(child: widget.child);
+  // «زجاجي» بمكتبة الزجاج السائل (تجربة ٣ ديسمبر): بلا ثيمٍ ولا قياسٍ تكيّفيّ فلا يتغيّر شجر الأنماط الأخرى؛ تحترم «تقليل
+  // الشفافية» و«تقليل الحركة» بالجهاز، وفاتحها/داكنها من ثيم التطبيق.
+  Widget build(BuildContext context) => LiquidGlassWidgets.wrap(
+        respectSystemAccessibility: true,
+        brightnessResolver: Theme.maybeBrightnessOf,
+        child: LookBackdrop(child: widget.child),
+      );
 }

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show LiquidGlassWidgets;
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/core/widgets/width_switch.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
@@ -320,6 +321,15 @@ void main() {
   setUpAll(() async {
     await loadAllAppFonts();
     await visualSetUpAll();
+    // «زجاجي» بمكتبة الزجاج السائل (تجربة ٣ ديسمبر): مظلّلاتها قبل أوّل نموذج (بالمحرّك الجديد: --enable-impeller)
+    // المكتبة تقرأ مظلّلَي الزجاج الكامل في بيئة الاختبار من «shaders/…» بلا بادئة الحزمة (لاختباراتها هي) — نسخةٌ لاختبارنا وحده
+    // من مكانها المبنيّ نفسه؛ التطبيق يقرأ مسار الحزمة كما هو.
+    for (final n in const ['liquid_glass_render.frag', 'liquid_glass_geometry_blended.frag']) {
+      final src = File('build/unit_test_assets/packages/liquid_glass_widgets/shaders/$n');
+      final dst = File('build/unit_test_assets/shaders/$n');
+      if (src.existsSync()) dst.writeAsBytesSync(src.readAsBytesSync(), flush: true);
+    }
+    await LiquidGlassWidgets.initialize(enablePerformanceMonitor: false);
   });
 
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
