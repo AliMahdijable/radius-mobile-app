@@ -117,12 +117,8 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
   /// رسالة القفل (سياق الشاشة فوق [DesignerLockScope]).
   void _deny() => showNoPermission(context, action: true, message: _lockMessage);
 
-  /// QR على وصل الساس وحده — ايرث لنك وفايبر اكس والشركات المُضافة بلا رابطٍ على الوصل.
-  bool get _qrAvailable =>
-      !(ProviderService.isEarthlink ||
-          ActiveCompany.current?.sasCode == 'earthlink' ||
-          ProviderService.isFiberx ||
-          ProviderService.isKit);
+  /// QR على وصل الساس وايرث لنك (٢ ديسمبر — [ReceiptService.noQrFor]) — فايبر اكس والشركات المُضافة بلا رابطٍ على الوصل.
+  bool get _qrAvailable => !(ProviderService.isFiberx || ProviderService.isKit);
 
   Map<String, String> _sampleVars() {
     final look = _c.draft;

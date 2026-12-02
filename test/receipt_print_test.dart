@@ -10,6 +10,7 @@ import 'package:rad_mysvcs/api/receipt_facts.dart';
 import 'package:rad_mysvcs/api/receipt_settings_api.dart';
 import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/core/platform/app_platform.dart';
+import 'package:rad_mysvcs/models/merged_company.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/subscribers/subscriber_detail_screen.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
@@ -327,7 +328,7 @@ void main() {
     }
 
     for (final el in [false, true]) {
-      testWidgets(el ? 'ايرث لنك: يُطبع بلا رمز QR' : 'ساس: زرّ الرأس يطبع البطاقة برمز QR بلا أرشفة',
+      testWidgets(el ? 'ايرث لنك (٢ ديسمبر): يُطبع برمز QR كالساس' : 'ساس: زرّ الرأس يطبع البطاقة برمز QR بلا أرشفة',
           (t) async {
         PermissionsService.debugSet(isEmployee: false);
         if (el) ProviderService.debugSet('earthlink');
@@ -340,7 +341,7 @@ void main() {
         }
         expect(fake.calls, contains('layout'));
         expect(fake.last!.format.height.isFinite, isTrue);
-        expect(server.calls('POST', '/api/v2/subscribers/7/generate-link'), hasLength(el ? 0 : 1));
+        expect(server.calls('POST', '/api/v2/subscribers/7/generate-link'), hasLength(1), reason: el ? 'ايرث لنك: الخادم مرّر generate-link (971e1d0)' : 'الساس');
         expect(server.calls('POST', '/api/printed-receipts'), isEmpty, reason: 'البطاقة لا تُؤرشف (كالموقع)');
         await close(t);
       });
@@ -376,6 +377,26 @@ void main() {
   ///   ١. ويندوز يرسل ورق الطابعة قبل الطباعة ويطبع الصفحة بمقاسها الحقيقيّ — الوصل يُعاد بناؤه على ذلك الورق
   ///      (كالمتصفّح بوصل الموقع): لا قصّ على ٥٨/٧٢ ولا وصلاً صغيراً في زاوية A4.
   ///   ٢. أبعاد مصمّم الموقع (الحواشي، الخطّ، الشعار، QR، المسافات) — كان التطبيق يقرأ عرض الورق وحده.
+  group('٤ب. رمز QR على الوصل لكلّ شركةٍ لها مسار (٢ ديسمبر — ايرث لنك كالساس)', () {
+    MergedCompany co(MergedProvider p) => MergedCompany(
+          key: 'c000000000001', code: p.name, username: 'admin', name: 'شركة', provider: p, colorIndex: 0,
+          adminId: '1', ns: 'n', currency: null, home: false, status: MergedStatus.ok, index: 0);
+    tearDown(() => ProviderService.debugSet(null));
+
+    test('الجلسة: الساس وايرث لنك برمز؛ فايبر اكس والمُضافة بلا مسار', () {
+      for (final (p, no) in [(null, false), ('earthlink', false), ('fiberx', true), ('nabd', true)]) {
+        ProviderService.debugSet(p);
+        expect(ReceiptService.noQrFor(null), no, reason: '$p');
+      }
+    });
+
+    test('«كل الشركات»: الخادم يوجّه generate-link للساس وحده ⇒ صفّ ايرث لنك بلا رمز كما كان', () {
+      ProviderService.debugSet('earthlink');
+      expect(ReceiptService.noQrFor(co(MergedProvider.earthlink)), isTrue);
+      expect(ReceiptService.noQrFor(co(MergedProvider.sas4)), isFalse);
+    });
+  });
+
   group('٥. أبعاد الموقع وورق طابعة ويندوز', () {
     const mm = PdfPageFormat.mm;
     tearDown(() => PrintOutput.debugFitToPrinter = null);

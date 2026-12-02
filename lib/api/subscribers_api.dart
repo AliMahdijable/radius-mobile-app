@@ -2016,7 +2016,7 @@ class SubscribersApi {
     }
   }
 
-  /// POST /api/v2/subscribers/:idx/generate-link — رمز QR على الوصل، كما يطبعه الموقع. الساس وحده (ايرث لنك بلا مسار)،
+  /// POST /api/v2/subscribers/:idx/generate-link — رمز QR على الوصل، كما يطبعه الموقع. الساس وايرث لنك (٢ ديسمبر — [ReceiptService.noQrFor])،
   /// وبصلاحيّة `subscribers.generate_link`. null على أيّ فشل: الوصل يُطبع بلا رمز.
   ///
   /// ١٩ نوفمبر (الخادم `c4a6e68` — المالك: «الكيو ار اللي يطلع بالطابع… نفسه اللي يمسح به البرنامج، مو اللي يشوفه

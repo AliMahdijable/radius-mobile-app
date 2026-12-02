@@ -85,7 +85,7 @@ const Map<String, List<String>> _blockKinds = {
 
 extension DesignerElements on ReceiptDesignController {
   /// العناصر بترتيب الطباعة (الحاويات وصفوفها، والأقسام وصفوفها)، ثمّ أقسام فاتورة البيع.
-  /// [qrAvailable] false (ايرث لنك، فايبر اكس، الشركات المُضافة) ⇒ لا QR ولا تعليقه.
+  /// [qrAvailable] false (فايبر اكس، الشركات المُضافة — ايرث لنك برمزٍ منذ ٢ ديسمبر) ⇒ لا QR ولا تعليقه.
   List<DesignerElement> elements({required bool qrAvailable}) {
     final out = <DesignerElement>[];
     const c = DesignerElType.container;
@@ -118,7 +118,7 @@ extension DesignerElements on ReceiptDesignController {
             }
           }
         case 'qr':
-          // ايرث لنك وفايبر اكس والشركات المُضافة: لا QR على وصلها — ملاحظةٌ مكانه.
+          // فايبر اكس والشركات المُضافة: لا QR على وصلها — ملاحظةٌ مكانه (ايرث لنك برمزٍ منذ ٢ ديسمبر).
           if (!qrAvailable) {
             out.add(const DesignerElement('qr_note', c));
             continue;
