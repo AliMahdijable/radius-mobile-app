@@ -586,9 +586,13 @@ class BroadcastApi {
 /// حملة بثٍّ واحدة (صفوف طابورٍ تحمل نفس batch_id) — للعرض والتحكّم.
 /// ما يصله الوكيل بكلّ قناة + الأقفال (إرسالٌ جارٍ لكلّ قناةٍ وحدها).
 class BroadcastChannelsInfo {
-  const BroadcastChannelsInfo({required this.reach, required this.locks, this.appEnabled = false});
+  const BroadcastChannelsInfo({required this.reach, required this.locks, this.appEnabled = false, this.appOff = 0});
   final Map<DeliveryChannel, int> reach;
   final Map<DeliveryChannel, ChannelLock> locks;
+
+  /// «إشعارات هاتفه متوقّفة» (٢ ديسمبر — الخادم 27fd823، reach.app_off): من مستخدمي التطبيق، كم واحداً إشعارات هاتفه متوقّفة
+  /// (تطبيق المشترك 2.0.19+ يبلّغ حاله) — يصلهم التبليغ بصندوقهم بلا إشعار. 0 = لا أحد أو خادمٌ أقدم.
+  final int appOff;
 
   /// قناة «التطبيق» مفعّلة لهذا الحساب (المفتاح بالخادم) — وإلّا لا بلاطة لها ويبقى الإرسال كما كان قبلها حرفاً.
   final bool appEnabled;
@@ -609,7 +613,9 @@ class BroadcastChannelsInfo {
       if (x is Map && n(x['total']) != null) locks[c] = ChannelLock(sent: n(x['sent']) ?? 0, total: n(x['total'])!);
     }
     final app = j['app'];
-    return BroadcastChannelsInfo(reach: reach, locks: locks, appEnabled: app is Map && app['enabled'] == true);
+    final off = r is Map ? (n(r['app_off']) ?? 0) : 0;
+    return BroadcastChannelsInfo(
+        reach: reach, locks: locks, appEnabled: app is Map && app['enabled'] == true, appOff: off > 0 ? off : 0);
   }
 }
 
@@ -950,7 +956,7 @@ void _log(String tag, Object e) {
   if (kDebugMode) debugPrint('[BroadcastApi] $tag: $e');
 }
 
-/// حالة حملةٍ بالتطبيق: وصل للجهاز · انفتح · بلا تطبيق · كاتم · فشل · ينتظر (المالك: «حالة الإرسال لكلّ قناة»).
+/// حالة حملةٍ بالتطبيق: وصل للجهاز · انفتح · بلا تطبيق · كاتم · إشعاراتهم متوقّفة · فشل · ينتظر (المالك: «حالة الإرسال لكلّ قناة»).
 class AppCampaignStats {
   const AppCampaignStats({
     required this.total,
@@ -961,6 +967,7 @@ class AppCampaignStats {
     required this.failed,
     required this.pending,
     required this.noApp,
+    this.notifOff = 0,
   });
   final int total;
   final int sent;
@@ -970,6 +977,12 @@ class AppCampaignStats {
   final int failed;
   final int pending;
   final int noApp;
+
+  /// من [muted]: دُفع له لكنّ إشعارات هاتفه متوقّفة (٢ ديسمبر — notif_off من الخادم، ضمن muted). خادمٌ أقدم ⇒ 0.
+  final int notifOff;
+
+  /// كاتمو التبليغات من داخل التطبيق وحدهم ([muted] بلا من إشعارات هاتفه متوقّفة).
+  int get quiet => muted - notifOff;
 
   static int _i(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
 
@@ -982,5 +995,7 @@ class AppCampaignStats {
         failed: _i(j['failed']),
         pending: _i(j['pending']),
         noApp: _i(j['no_app']),
+        // لا يزيد على muted ولا ينزل عن صفر — عدٌّ غريب من الخادم لا يقلب «كاتم» سالباً
+        notifOff: _i(j['notif_off']).clamp(0, _i(j['muted']) < 0 ? 0 : _i(j['muted'])),
       );
 }

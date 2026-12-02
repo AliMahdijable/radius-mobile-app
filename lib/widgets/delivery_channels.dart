@@ -118,7 +118,12 @@ class DeliveryChannelsPicker extends StatelessWidget {
     this.locks = const {},
     this.enabled = true,
     this.available = DeliveryChannel.values,
+    this.appOff = 0,
   });
+
+  /// «إشعارات هاتفه متوقّفة» (٢ ديسمبر): من مستخدمي التطبيق، كم واحداً إشعارات هاتفه متوقّفة — سطرٌ تحت الشرح حين يمرّ الاختيار
+  /// بالتطبيق (هؤلاء يجدون التبليغ بصندوقهم بلا إشعار). 0 = لا سطر.
+  final int appOff;
 
   /// القنوات المعروضة — بلا «التطبيق» حين لم تُفعَّل قناته للحساب (أو خادمٌ أقدم): الاختيار كما كان قبلها.
   final List<DeliveryChannel> available;
@@ -132,6 +137,9 @@ class DeliveryChannelsPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locked = [for (final c in DeliveryChannel.values) if (locks[c] != null) c];
+    final viaApp = available.contains(DeliveryChannel.app) &&
+        locks[DeliveryChannel.app] == null &&
+        (value.auto || value.has(DeliveryChannel.app));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -171,6 +179,12 @@ class DeliveryChannelsPicker extends StatelessWidget {
         const SizedBox(height: 6),
         Text(deliveryChoiceHint(value, app: available.contains(DeliveryChannel.app)),
             key: const ValueKey('channel-hint'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
+        if (appOff > 0 && viaApp)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('$appOff من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة — يوصلهم بالصندوق بلا إشعار',
+                key: const ValueKey('channel-app-off'), style: AppType.muted(color: AppColors.warning).copyWith(height: 1.5)),
+          ),
         for (final c in locked)
           Padding(
             padding: const EdgeInsets.only(top: 2),

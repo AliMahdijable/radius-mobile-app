@@ -9,17 +9,23 @@ import '../../../theme/typography.dart';
 /// «حالات الإرسال بسجلّ الحركات» (٢٩ نوفمبر — المالك: «نبين كيف انرسلت الرساله للمشترك ويا نوع رساله ومن ياقناه»).
 ///
 /// الخادم (`/api/reports/account-statement`، server/opMessages.js) يضع لكلّ حركةٍ لها رسالة `msg`:
-/// `{type, status: sent|failed|skipped|pending|none, reason?, channels: [{ch, at}], app?: {status, at, read_at}}` — حقلٌ زائد
-/// يتجاهله ما قبله. هنا قراءته وسطره تحت الحركة: نوع الرسالة، وقنواتها بحالها ووقتها، أو لماذا لم تُرسل.
+/// `{type, status: sent|failed|skipped|pending|none, reason?, channels: [{ch, at}], app?: {status, at, read_at, off?}}` — حقلٌ
+/// زائد يتجاهله ما قبله. هنا قراءته وسطره تحت الحركة: نوع الرسالة، وقنواتها بحالها ووقتها، أو لماذا لم تُرسل.
+/// `app.off` (٢ ديسمبر — الخادم 27fd823): نسخة التطبيق دُفعت لكنّ إشعارات هاتف المشترك متوقّفة (الحالة muted) ⇒ «إشعارات هاتفه
+/// متوقّفة» بلا ✓، لا «وصلت».
 @immutable
 class OpMessageInfo {
-  const OpMessageInfo({required this.type, required this.status, this.reason, this.channels = const [], this.app});
+  const OpMessageInfo(
+      {required this.type, required this.status, this.reason, this.channels = const [], this.app, this.appOff = false});
 
   final String? type;
   final String status;
   final String? reason;
   final List<({String ch, DateTime? at})> channels;
   final ({String status, DateTime? at, DateTime? readAt})? app;
+
+  /// نسخة التطبيق دُفعت وحُفظت بصندوقه، لكنّ إشعارات هاتفه متوقّفة (app.off مع الحالة muted).
+  final bool appOff;
 
   static DateTime? _at(Object? v) => v == null ? null : parseServerUtc(v.toString());
 
@@ -48,6 +54,7 @@ class OpMessageInfo {
       reason: r is String && r.trim().isNotEmpty ? r.trim() : null,
       channels: chs,
       app: app,
+      appOff: app != null && app.status == 'muted' && ra is Map && ra['off'] == true,
     );
   }
 }
@@ -70,12 +77,12 @@ String opChannelLabel(String ch) => switch (ch) {
       _ => ch,
     };
 
-/// حال نسخة التطبيق.
-String opAppStatusLabel(String s) => switch (s) {
+/// حال نسخة التطبيق. [off]: دُفعت وإشعارات هاتفه متوقّفة (مع muted وحدها).
+String opAppStatusLabel(String s, {bool off = false}) => switch (s) {
       'read' => 'قُرئت',
       'sent' => 'وصلت',
       'no_device' => 'لم تصل — لا جهاز',
-      'muted' => 'وصلت — كاتم',
+      'muted' => off ? 'إشعارات هاتفه متوقّفة' : 'وصلت — كاتم',
       'failed' => 'تعذّرت',
       _ => 'بالانتظار',
     };
@@ -131,9 +138,12 @@ class OpMessageLine extends StatelessWidget {
     final a = i.app;
     if (a != null && a.status != 'no_device') {
       if (spans.length > 1) sep();
-      final good = a.status == 'read' || a.status == 'sent' || a.status == 'muted';
+      // دُفعت وحُفظت بصندوقه، لكنّ هاتفه لا يعرض إشعارات التطبيق ⇒ ليست «✓» (المدير يعرف أنّها لم تظهر له)
+      final quiet = i.appOff && a.status == 'muted';
+      final good = !quiet && (a.status == 'read' || a.status == 'sent' || a.status == 'muted');
       spans.add(TextSpan(
-        text: 'التطبيق ${good ? '✓ ' : ''}${opAppStatusLabel(a.status)}${a.status == 'read' ? _hm(a.readAt) : ''}',
+        text: 'التطبيق ${good ? '✓ ' : (quiet ? '— ' : '')}${opAppStatusLabel(a.status, off: quiet)}'
+            '${a.status == 'read' ? _hm(a.readAt) : ''}',
         style: good ? ok : (a.status == 'failed' ? bad : wait),
       ));
     }
@@ -153,7 +163,8 @@ class OpMessageLine extends StatelessWidget {
           child: Text.rich(
             TextSpan(children: spans),
             key: const ValueKey('op-msg-text'),
-            maxLines: 3,
+            // أطول سطر («لم تُرسل — السبب · التطبيق — إشعارات هاتفه متوقّفة») على 320 بخطٍّ مكبَّر يحتاج أربعة أسطر
+            maxLines: 4,
             overflow: TextOverflow.ellipsis,
             style: base.copyWith(height: 1.45),
           ),

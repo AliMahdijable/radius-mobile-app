@@ -1166,6 +1166,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         onChanged: (v) => setState(() => _choice = v),
         reach: _channelsInfo?.reach,
         locks: _channelsInfo?.locks ?? const {},
+        appOff: _channelsInfo?.appOff ?? 0,
         available: _channelsInfo?.available ?? const [DeliveryChannel.whatsapp, DeliveryChannel.telegram],
       ),
     );
