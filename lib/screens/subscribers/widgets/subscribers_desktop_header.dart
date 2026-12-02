@@ -38,6 +38,7 @@ class SubscribersDesktopHeader extends StatelessWidget {
     required this.addLocked,
     this.addLabel,
     this.fiber,
+    this.single = false,
   });
 
   final String title;
@@ -45,13 +46,15 @@ class SubscribersDesktopHeader extends StatelessWidget {
   final Widget? subtitle;
   final TextEditingController searchController;
 
+  /// المدراء والباقات: أكثر من واحدٍ بكلّ قائمة (٢ ديسمبر) — الفارغ = الكلّ؛ [single] (الحساب الكبير) = واحدٌ يستبدل ما قبله.
   final List<String> managers;
-  final String? manager;
-  final ValueChanged<String?> onManager;
+  final Set<String> manager;
+  final ValueChanged<Set<String>> onManager;
 
   final List<String> packages;
-  final String? package;
-  final ValueChanged<String?> onPackage;
+  final Set<String> package;
+  final ValueChanged<Set<String>> onPackage;
+  final bool single;
 
   final SortField sortField;
   final bool descending;
@@ -109,31 +112,25 @@ class SubscribersDesktopHeader extends StatelessWidget {
             if (managers.isNotEmpty)
               fit(
                 190,
-                _Dropdown<String?>(
+                _MultiDropdown(
                   icon: LucideIcons.userCog,
-                  label: manager ?? 'desktop.all_managers'.tr(),
-                  active: manager != null,
-                  value: manager,
-                  items: [
-                    (null, 'desktop.all_managers'.tr()),
-                    for (final m in managers) (m, m),
-                  ],
-                  onSelected: onManager,
+                  allLabel: 'desktop.all_managers'.tr(),
+                  selected: manager,
+                  items: managers,
+                  single: single,
+                  onChanged: onManager,
                 ),
               ),
             if (packages.isNotEmpty)
               fit(
                 190,
-                _Dropdown<String?>(
+                _MultiDropdown(
                   icon: LucideIcons.package,
-                  label: package ?? 'desktop.all_packages'.tr(),
-                  active: package != null,
-                  value: package,
-                  items: [
-                    (null, 'desktop.all_packages'.tr()),
-                    for (final p in packages) (p, p),
-                  ],
-                  onSelected: onPackage,
+                  allLabel: 'desktop.all_packages'.tr(),
+                  selected: package,
+                  items: packages,
+                  single: single,
+                  onChanged: onPackage,
                 ),
               ),
             fit(
@@ -321,6 +318,171 @@ class _Dropdown<T> extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// المدراء/الباقات بالحاسبة (٢ ديسمبر — «اكثر من مدير… اكثر من باقة»): القائمة تبقى مفتوحة وكلّ بندٍ يُختار ويُلغى بنقرة
+/// (والقائمة خلفها تتحدّث فوراً)، و«الكل» تمسح وتُغلق. [single] (الحساب الكبير) = البند يستبدل ويُغلق كما كان.
+/// العنوان: «الكل»، أو الاسم، أو «الاسم +N».
+class _MultiDropdown extends StatelessWidget {
+  const _MultiDropdown({
+    required this.icon,
+    required this.allLabel,
+    required this.selected,
+    required this.items,
+    required this.onChanged,
+    this.single = false,
+  });
+
+  final IconData icon;
+  final String allLabel;
+  final Set<String> selected;
+  final List<String> items;
+  final ValueChanged<Set<String>> onChanged;
+  final bool single;
+
+  String get _label => selected.isEmpty
+      ? allLabel
+      : selected.length == 1
+          ? selected.first
+          : '${selected.first} +${selected.length - 1}';
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final active = selected.isNotEmpty;
+    final fg = active ? AppColors.brandOnSoft : AppColors.textHi;
+    return SizedBox(
+      height: 44,
+      child: PopupMenuButton<int>(
+        tooltip: '',
+        position: PopupMenuPosition.under,
+        offset: const Offset(0, 6),
+        color: AppColors.surface,
+        constraints: const BoxConstraints(minWidth: 200, maxWidth: 320, maxHeight: 420),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(R.md),
+          side: BorderSide(color: AppColors.border),
+        ),
+        // يُغلق: «الكل» (-1) أو بندٌ في وضع الواحد
+        onSelected: (i) => onChanged(i < 0 ? <String>{} : {items[i]}),
+        itemBuilder: (_) {
+          final sel = ValueNotifier<Set<String>>({...selected});
+          return [
+            _CheckEntry(label: allLabel, sel: sel, isOn: (s) => s.isEmpty, popValue: -1),
+            for (var i = 0; i < items.length; i++)
+              single
+                  ? _CheckEntry(label: items[i], sel: sel, isOn: (s) => s.contains(items[i]), popValue: i)
+                  : _CheckEntry(
+                      label: items[i],
+                      sel: sel,
+                      box: true,
+                      isOn: (s) => s.contains(items[i]),
+                      onTap: () {
+                        final next = {...sel.value};
+                        if (!next.remove(items[i])) next.add(items[i]);
+                        sel.value = next;
+                        onChanged(next);
+                      },
+                    ),
+          ];
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md),
+          decoration: Look.decor(BoxDecoration(
+            color: active ? AppColors.brandSoftBg : AppColors.surface,
+            borderRadius: BorderRadius.circular(R.md),
+            border: Border.all(color: active ? AppColors.brandSoftBorder : AppColors.border),
+          )),
+          child: Row(
+            children: [
+              Icon(icon, size: 17, color: active ? AppColors.brandAccent : AppColors.textMid),
+              const SizedBox(width: Sp.sm),
+              Expanded(
+                child: Text(
+                  _label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.body(color: fg).copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+              Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textMid),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// بندٌ في قائمة [_MultiDropdown] يتبع الاختيار الحيّ ([sel]) والقائمة مفتوحة: [box] مربّع اختيار (المتعدّد) وإلّا علامة ✓.
+/// [popValue] يُغلق القائمة بقيمته («الكل» ووضع الواحد)، وإلّا [onTap] والقائمة باقية.
+class _CheckEntry extends PopupMenuEntry<int> {
+  const _CheckEntry({
+    required this.label,
+    required this.sel,
+    required this.isOn,
+    this.box = false,
+    this.popValue,
+    this.onTap,
+  });
+
+  final String label;
+  final ValueNotifier<Set<String>> sel;
+  final bool Function(Set<String>) isOn;
+  final bool box;
+  final int? popValue;
+  final VoidCallback? onTap;
+
+  @override
+  double get height => 40;
+
+  @override
+  bool represents(int? value) => popValue != null && value == popValue;
+
+  @override
+  State<_CheckEntry> createState() => _CheckEntryState();
+}
+
+class _CheckEntryState extends State<_CheckEntry> {
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: widget.sel,
+      builder: (context, s, _) {
+        final on = widget.isOn(s);
+        return InkWell(
+          onTap: () => widget.popValue != null ? Navigator.pop(context, widget.popValue) : widget.onTap?.call(),
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: widget.box
+                      ? Icon(on ? LucideIcons.squareCheck : LucideIcons.square,
+                          size: 16, color: on ? AppColors.brandAccent : AppColors.textMid)
+                      : (on ? Icon(LucideIcons.check, size: 16, color: AppColors.brandAccent) : null),
+                ),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body(color: AppColors.textHi).copyWith(
+                      fontSize: 14,
+                      fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

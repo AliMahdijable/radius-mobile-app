@@ -1393,7 +1393,10 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   /// pre-filter source for both _filteredAll AND _counts so the chip
   /// counters on the bar reflect the manager subset (e.g. 'متصل (3)'
   /// when looking at one manager, not the whole tenant).
-  String? _managerFilter;
+  ///
+  /// أكثر من مدير (٢ ديسمبر — المالك: «بفلاتر العرض اريد امكانيه تحديد اكثر من نوع… اكثر من نوع باقة اكثر من مدير»): فارغٌ =
+  /// الكلّ، وإلّا مشتركو أيٍّ من المختارين. الحساب الكبير واحدٌ لكلّ قسم ([_applyFilters]).
+  Set<String> _managerFilter = const {};
 
   /// Distinct parent_username values from the loaded list, sorted.
   /// Empty when no subscriber has a parent (single-tenant admins).
@@ -1410,7 +1413,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   }
 
   /// فلتر الباقة (٢١ أكتوبر، كالويب): اسم الباقة — يُرشّح القائمة والعدّادات معاً كفلتر المدير. الكبير: معرّفها للساس.
-  String? _packageFilter;
+  /// أكثر من باقة كالمدير (٢ ديسمبر): فارغٌ = الكلّ.
+  Set<String> _packageFilter = const {};
 
   /// ساس الوطني: «المنطقة / FDT / FAT» (١٩ نوفمبر — كالموقع)، للقائمة الكاملة وحدها (الكبير صفحاتٌ من الساس بلا هذه الحقول،
   /// و«كل الشركات» شركاتٌ شتّى) وحين تحمل الصفوف الحقول — وإلّا لا قوائم ولا أثر لاختيارٍ قديم.
@@ -1435,11 +1439,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   /// AND the main filter pipeline both work off the same subset.
   List<Subscriber> get _managerScoped {
     final fiber = _fiber.isActive && _fiberShown ? _fiber : null;
-    if (_managerFilter == null && _packageFilter == null && fiber == null) return _all;
+    if (_managerFilter.isEmpty && _packageFilter.isEmpty && fiber == null) return _all;
     return _all
         .where((s) =>
-            (_managerFilter == null || s.parentUsername == _managerFilter) &&
-            (_packageFilter == null || s.profileName == _packageFilter) &&
+            (_managerFilter.isEmpty || _managerFilter.contains(s.parentUsername)) &&
+            (_packageFilter.isEmpty || _packageFilter.contains(s.profileName)) &&
             (fiber == null || fiber.matches(s)))
         .toList();
   }
@@ -1888,7 +1892,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   /// عنوان 16/w700 مع «إعادة تعيين» في الطرف، شرائح، ثمّ زرّ «تطبيق».
   /// يستبدل صفّ `_ManagerFilterBar` المسطّح الذي كان تحت البحث.
   Future<void> _openManagerFilterSheet() async {
-    final picked = await showAppSheet<({String? manager, String? package, FiberFilter? fiber})>(
+    final picked = await showAppSheet<({Set<String> managers, Set<String> packages, FiberFilter? fiber})>(
       barrierColor: AppColors.scrim,
       context: context,
       backgroundColor: Colors.transparent,
@@ -1899,28 +1903,32 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       builder: (ctx) => _ManagerFilterSheet(
         current: _managerFilter,
         managers: _availableManagers,
-        currentPackage: _packageFilter,
+        currentPackages: _packageFilter,
         packages: _availablePackages,
+        single: _big,
         fiberRows: _fiberShown ? [for (final s in _all) if (!s.isAbandoned) s] : const [],
         currentFiber: _fiber,
       ),
     );
     if (picked == null) return; // أُغلق بلا «تطبيق»
-    _applyFilters(picked.manager, picked.package, fiber: picked.fiber);
+    _applyFilters(picked.managers, picked.packages, fiber: picked.fiber);
   }
 
-  /// المدير والباقة — من ورقة التصفية (الهاتف) أو القائمتين المنسدلتين (الحاسبة).
-  void _applyFilters(String? manager, String? package, {FiberFilter? fiber}) {
+  /// المدراء والباقات — من ورقة التصفية (الهاتف) أو القائمتين المنسدلتين (الحاسبة)؛ أكثر من واحدٍ بكلّ قسم (٢ ديسمبر).
+  /// الحساب الكبير واحدٌ لكلّ قسم: صفحاته من الساس بمعرّفٍ واحد (parent_id/profile_id) — الأوّل وحده، ولا فلتر وهميّ لاسمٍ بلا معرّف.
+  void _applyFilters(Iterable<Object?> managers, Iterable<Object?> packages, {FiberFilter? fiber}) {
     setState(() {
-      _managerFilter = normalizeManagerFilter(manager);
-      _packageFilter = normalizeManagerFilter(package);
+      _managerFilter = normalizeFilterSet(managers);
+      _packageFilter = normalizeFilterSet(packages);
       if (fiber != null) _fiber = fiber;
       _visibleCount = _kPageStep;
       if (_big) {
-        _bigParentId = _bigManagerId(_managerFilter);
-        if (_bigParentId == null) _managerFilter = null; // مديرٌ لا معرّف له في الساس: لا فلتر وهميّ
-        _bigProfileId = _bigPackageId(_packageFilter);
-        if (_bigProfileId == null) _packageFilter = null;
+        final m = _managerFilter.isEmpty ? null : _managerFilter.first;
+        _bigParentId = _bigManagerId(m);
+        _managerFilter = _bigParentId == null ? const {} : {m!}; // مديرٌ لا معرّف له في الساس: لا فلتر وهميّ
+        final p = _packageFilter.isEmpty ? null : _packageFilter.first;
+        _bigProfileId = _bigPackageId(p);
+        _packageFilter = _bigProfileId == null ? const {} : {p!};
       }
     });
     if (_big) _bigReload();
@@ -2298,7 +2306,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                           sortActive: _sortField !=
                                                   SortField.remainingDays ||
                                               _sortDir != SortDirection.desc,
-                                          filterActive: _managerFilter != null || _packageFilter != null || (_fiber.isActive && _fiberShown),
+                                          filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown),
                                           sortLabel: _sortLabel(),
                                           onSort: _openSortSheet,
                                           onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown
@@ -2345,7 +2353,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                               compact: _compactHeader,
                               compactChild: _CompactSearchBar(
                                 controller: _searchCtrl,
-                                filterActive: _managerFilter != null || _packageFilter != null || (_fiber.isActive && _fiberShown),
+                                filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown),
                                 onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown
                                     ? null
                                     : _openManagerFilterSheet,
@@ -2812,6 +2820,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       packages: packages,
       package: _packageFilter,
       onPackage: (p) => _applyFilters(_managerFilter, p),
+      single: _big,
       fiber: _fiberShown
           ? DesktopFiberFilters(
               options: FiberOptions.of([for (final s in _all) if (!s.isAbandoned) s], _fiber),
@@ -3319,24 +3328,39 @@ String? normalizeManagerFilter(Object? picked) {
   return trimmed.isEmpty ? null : trimmed;
 }
 
-/// شيت تصفية القائمة — النسخة الخفيفة (بلا رأس مفصول، عنوان + إعادة
-/// تعيين، شرائح، زرّ تطبيق). يرجع `String` = مدير مختار، أو
-/// `''` = الكل، أو `null` إن أُغلق بلا تطبيق.
+/// أكثر من مديرٍ أو باقة (٢ ديسمبر): كلّ عنصرٍ يُطبَّع كـ[normalizeManagerFilter] (لا نصّ فارغ ولا مسافاتٍ طرفيّة ولا غير نصّ)،
+/// بترتيب الاختيار وبلا تكرار — فارغٌ = الكلّ، و`null` = لا شيء.
+Set<String> normalizeFilterSet(Iterable<Object?>? picked) {
+  final out = <String>{};
+  for (final p in picked ?? const <Object?>[]) {
+    final v = normalizeManagerFilter(p);
+    if (v != null) out.add(v);
+  }
+  return out;
+}
+
+/// شيت تصفية القائمة — النسخة الخفيفة (بلا رأس مفصول، عنوان + إعادة تعيين، شرائح، زرّ تطبيق). أكثر من مديرٍ وأكثر من باقة
+/// (٢ ديسمبر — «اكثر من نوع باقة اكثر من مدير»): كلّ شريحةٍ تُختار وتُلغى بلمسة، و«الكل» تمسح قسمها؛ والحساب الكبير ([single])
+/// واحدٌ لكلّ قسم كما كان. يرجع `({managers, packages, fiber})` — الفارغ = الكلّ — أو `null` إن أُغلق بلا «تطبيق».
 class _ManagerFilterSheet extends StatefulWidget {
   const _ManagerFilterSheet({
     required this.current,
     required this.managers,
-    this.currentPackage,
+    this.currentPackages = const {},
     this.packages = const [],
+    this.single = false,
     this.fiberRows = const [],
     this.currentFiber = FiberFilter.none,
   });
-  final String? current;
+  final Set<String> current;
   final List<String> managers;
 
-  /// فلتر الباقة (٢١ أكتوبر، كالويب) — يرجع مع المدير ({manager, package}).
-  final String? currentPackage;
+  /// فلتر الباقة (٢١ أكتوبر، كالويب) — يرجع مع المدراء.
+  final Set<String> currentPackages;
   final List<String> packages;
+
+  /// الحساب الكبير: صفحاته من الساس بمعرّف مديرٍ واحد وباقةٍ واحدة — الشريحة تستبدل ما قبلها لا تُضاف إليه.
+  final bool single;
 
   /// ساس الوطني: صفوف القائمة (بلا المهمَلين) لخيارات «المنطقة / FDT / FAT» المتسلسلة — فارغةٌ لغيره (لا أقسام).
   final List<Subscriber> fiberRows;
@@ -3347,28 +3371,29 @@ class _ManagerFilterSheet extends StatefulWidget {
 }
 
 class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
-  late String? _picked = widget.current;
-  late String? _pickedPkg = widget.currentPackage;
+  late final Set<String> _picked = {...widget.current};
+  late final Set<String> _pickedPkg = {...widget.currentPackages};
   late FiberFilter _fiber = widget.currentFiber;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    final multi = !widget.single && (widget.managers.isNotEmpty || widget.packages.isNotEmpty);
     return DesignSheet(
       header: SheetHeaderBar(
         icon: Icons.tune_rounded,
         title: 'تصفية القائمة',
-        subtitle: '',
+        subtitle: multi ? 'اختر واحداً أو أكثر من كلّ قسم' : '',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'تطبيق',
         icon: Icons.check_rounded,
-        onPressed: () => Navigator.pop(context, (manager: _picked ?? '', package: _pickedPkg ?? '', fiber: _fiber)),
+        onPressed: () => Navigator.pop(context, (managers: {..._picked}, packages: {..._pickedPkg}, fiber: _fiber)),
         leading: _ResetFilterButton(
           onTap: () => setState(() {
-            _picked = null;
-            _pickedPkg = null;
+            _picked.clear();
+            _pickedPkg.clear();
             _fiber = FiberFilter.none;
           }),
         ),
@@ -3377,37 +3402,29 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (widget.managers.isNotEmpty) ...[
-            const SizedBox(height: Sp.lg),
-            Text(ProviderService.parentIsZone ? 'الزون' : 'المدير الفرعي', style: AppType.pillLabel()),
-            const SizedBox(height: Sp.sm),
-            Wrap(
-              spacing: Sp.sm,
-              runSpacing: Sp.sm,
-              children: [
-                _chip(label: 'الكل', value: null),
-                for (final m in widget.managers) _chip(label: m, value: m),
-              ],
-            ),
-          ],
-          if (widget.packages.isNotEmpty) ...[
-            const SizedBox(height: Sp.lg),
-            Text('الباقة', style: AppType.pillLabel()),
-            const SizedBox(height: Sp.sm),
-            Wrap(
-              spacing: Sp.sm,
-              runSpacing: Sp.sm,
-              children: [
-                _chip(label: 'الكل', value: null, pkg: true),
-                for (final p in widget.packages) _chip(label: p, value: p, pkg: true),
-              ],
-            ),
-          ],
+          if (widget.managers.isNotEmpty)
+            ..._group(ProviderService.parentIsZone ? 'الزون' : 'المدير الفرعي', widget.managers, _picked),
+          if (widget.packages.isNotEmpty) ..._group('الباقة', widget.packages, _pickedPkg),
           if (widget.fiberRows.isNotEmpty) ..._fiberGroups(),
         ],
       ),
     );
   }
+
+  /// قسمٌ بشرائحه: «الكل» ثمّ خياراته — وعدد المختار بجانب العنوان حين يكون أكثر من واحد.
+  List<Widget> _group(String title, List<String> items, Set<String> sel) => [
+        const SizedBox(height: Sp.lg),
+        Text(sel.length > 1 ? '$title (${sel.length})' : title, style: AppType.pillLabel()),
+        const SizedBox(height: Sp.sm),
+        Wrap(
+          spacing: Sp.sm,
+          runSpacing: Sp.sm,
+          children: [
+            _chip(label: 'الكل', value: null, sel: sel),
+            for (final v in items) _chip(label: v, value: v, sel: sel),
+          ],
+        ),
+      ];
 
   /// «المنطقة» ثمّ «FDT» ثمّ «FAT» — كلٌّ بخياراته تحت ما اختير فوقه، وبعدد مشتركيه.
   List<Widget> _fiberGroups() {
@@ -3459,10 +3476,21 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
     );
   }
 
-  Widget _chip({required String label, required String? value, bool pkg = false}) {
-    final on = (pkg ? _pickedPkg : _picked) == value;
+  /// «الكل» تمسح قسمها؛ غيرها يُختار ويُلغى بلمسة — والحساب الكبير ([single]) يستبدل كما كان.
+  Widget _chip({required String label, required String? value, required Set<String> sel}) {
+    final on = value == null ? sel.isEmpty : sel.contains(value);
     return InkWell(
-      onTap: () => setState(() => pkg ? _pickedPkg = value : _picked = value),
+      onTap: () => setState(() {
+        if (value == null) {
+          sel.clear();
+        } else if (widget.single) {
+          sel
+            ..clear()
+            ..add(value);
+        } else if (!sel.remove(value)) {
+          sel.add(value);
+        }
+      }),
       borderRadius: BorderRadius.circular(R.chip),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),

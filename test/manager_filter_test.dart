@@ -34,4 +34,22 @@ void main() {
     expect(normalizeManagerFilter(42), isNull);
     expect(normalizeManagerFilter(const <String>[]), isNull);
   });
+
+  // أكثر من مديرٍ أو باقة (٢ ديسمبر — المالك: «اريد امكانيه تحديد اكثر من نوع… اكثر من نوع باقة اكثر من مدير»).
+  group('normalizeFilterSet', () {
+    test('null = لا شيء، وفارغٌ = الكلّ', () {
+      expect(normalizeFilterSet(null), isEmpty);
+      expect(normalizeFilterSet(const <String>[]), isEmpty);
+    });
+
+    test('كلّ عنصرٍ يُطبَّع: لا فارغ ولا مسافاتٍ طرفيّة ولا غير نصّ', () {
+      expect(normalizeFilterSet(['', '  ', ' admin@bj9 ', 42, null, 'LqBaji1']), {'admin@bj9', 'LqBaji1'});
+    });
+
+    test('بلا تكرار وبترتيب الاختيار (الأوّل = ما يأخذه الحساب الكبير)', () {
+      final s = normalizeFilterSet(['b', 'a', 'b ', 'c']);
+      expect(s.toList(), ['b', 'a', 'c']);
+      expect(s.first, 'b');
+    });
+  });
 }
