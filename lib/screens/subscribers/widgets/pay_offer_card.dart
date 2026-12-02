@@ -1,4 +1,3 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -6,6 +5,7 @@ import '../../../core/util/bidi.dart';
 import '../../../core/util/format.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 
@@ -29,7 +29,6 @@ class PayOfferSheetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     const tone = AppTone.info;
-    final cur = 'common.currency'.tr();
     final name = (offer['name']?.toString().trim().isNotEmpty ?? false) ? offer['name'].toString().trim() : 'عرض الشهرين الخاص';
     final months = offer['months'] is num ? (offer['months'] as num).toInt() : 2;
     final amount = offer['amount'] is num ? (offer['amount'] as num).round() : 0;
@@ -49,10 +48,14 @@ class PayOfferSheetCard extends StatelessWidget {
     return Container(
       key: const ValueKey('pay-offer-card'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: tone.softBg,
-        borderRadius: BorderRadius.circular(R.lg),
-        border: Border.all(color: tone.softBorder),
+      // تنبيهٌ ملوّن داخل الورقة: زاويته بسلّم النمط، بلا ظلّ (V4)
+      decoration: Look.decor(
+        BoxDecoration(
+          color: tone.softBg,
+          borderRadius: BorderRadius.circular(R.lg),
+          border: Border.all(color: tone.softBorder),
+        ),
+        shadow: false,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -75,9 +78,9 @@ class PayOfferSheetCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: Sp.xs),
               child: Text('بانتظار موافقتك حتى ${iso(expires.replaceAll(' ', '\u00a0'))}', style: AppType.muted(color: tone.onSoft)),
             ),
-          if (Sees.prices) row('يُخصم من محفظتك بموقع الشحن', '${formatIQD(amount)} $cur'),
+          if (Sees.prices) row('يُخصم من محفظتك بموقع الشحن', withCurrency(formatIQD(amount))),
           if (Sees.balance && bal != null)
-            row('رصيد محفظتك', '${formatIQDSigned(bal.round())} $cur',
+            row('رصيد محفظتك', withCurrency(formatIQDSigned(bal.round())),
                 color: short ? AppColors.error : null, key: const ValueKey('pay-offer-wallet')),
           if (short)
             Padding(

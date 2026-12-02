@@ -15,6 +15,7 @@ import '../../../services/employee_visibility.dart';
 import '../../../services/provider_limits.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
+import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../sheets/activate_sheet.dart';
@@ -241,7 +242,6 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
       );
 
   Widget _row(PayOffer o) {
-    final cur = 'common.currency'.tr();
     final name = o.name ?? (Sees.usernames ? o.username : 'مشترك');
     final sub = <String>[
       if (Sees.usernames && o.name != null) iso(o.username),
@@ -251,11 +251,11 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
     return Container(
       key: ValueKey('pay-offer-${o.id}'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
+      decoration: Look.decor(BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(R.lg),
         border: Border.all(color: AppColors.border),
-      ),
+      )),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -275,7 +275,7 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
               ),
               if (Sees.prices) ...[
                 const SizedBox(width: Sp.sm),
-                Text('${formatIQD(o.amount)} $cur', style: AppType.bodyStrong()),
+                Text(withCurrency(formatIQD(o.amount)), style: AppType.bodyStrong()),
               ],
             ],
           ),
@@ -289,7 +289,7 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
               label: const Text('موافقة'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.brand,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Look.radius(R.button))),
               ),
             ),
           ),
