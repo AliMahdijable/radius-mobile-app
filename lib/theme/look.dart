@@ -181,6 +181,11 @@ class Look {
       : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xB3FFFFFF), Color(0x73FFFFFF)]);
 
   /// حافّة الزجاج العائم: انعكاسٌ قويّ من فوق.
+  /// «زجاجي» بمكتبة الزجاج السائل (٣ ديسمبر): جسم كبسولة الشريط السفليّ — أكثف من إعداد أبل لوضوح التسميات فوق ما يمرّ تحتها (بالداكن
+  /// كان نصّ البطاقة يُقرأ بين التسميات) — وعدسة التبويب النشط: لمسةٌ بلون العلامة بالفاتح، وزجاجٌ أفتح بالداكن (افتراضها كتلةٌ سوداء).
+  static Color get navPlatterGlass => AppColors.isDark ? AppColors.surface.withValues(alpha: 0.72) : const Color(0xDDF8F8F8);
+  static Color get navLensTint => AppColors.isDark ? const Color(0xFFFFFFFF).withValues(alpha: 0.12) : AppColors.brand.withValues(alpha: 0.08);
+
   static GlassRim get controlRim => AppColors.isDark
       ? const GlassRim(hi: Color(0x59FFFFFF), lo: Color(0x14FFFFFF))
       : const GlassRim(hi: Color(0xFFFFFFFF), lo: Color(0x40FFFFFF));

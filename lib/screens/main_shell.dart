@@ -764,7 +764,7 @@ class _LiquidNavBar extends StatelessWidget {
     // واللمعة على الحافّة كما هما — بالداكن كان نصّ البطاقة تحت الشريط يُقرأ بين التسميات.
     final dark = AppColors.isDark;
     final platter = (dark ? LiquidGlassSettings.ios27Dark : LiquidGlassSettings.ios27Light).copyWith(
-      glassColor: dark ? AppColors.surface.withValues(alpha: 0.72) : const Color(0xDDF8F8F8),
+      glassColor: Look.navPlatterGlass,
       frost: 12,
       frostOpacity: dark ? 0.85 : 0.8,
     );
@@ -785,7 +785,7 @@ class _LiquidNavBar extends StatelessWidget {
       labelFontSize: size,
       textStyle: base.copyWith(fontSize: size),
       // عدسة التبويب النشط: لمسةٌ خفيفة بلون العلامة بالفاتح، وزجاجٌ أفتح بالداكن (افتراضها بالداكن كتلةٌ شبه سوداء).
-      indicatorColor: dark ? Colors.white.withValues(alpha: 0.12) : AppColors.brand.withValues(alpha: 0.08),
+      indicatorColor: Look.navLensTint,
       selectedIconColor: AppColors.brand,
       selectedLabelColor: AppColors.brand,
       unselectedIconColor: AppColors.textLow,
