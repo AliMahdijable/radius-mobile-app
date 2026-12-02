@@ -39,6 +39,7 @@ import '../../../widgets/merged_write_lock.dart';
 import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
 import '../../../services/employee_visibility.dart';
+import '../widgets/pay_offer_card.dart';
 
 /// Bottom sheet for activating a subscriber's package — direct port of
 /// v1's `_activateSubscriber` flow from
@@ -63,7 +64,11 @@ import '../../../services/employee_visibility.dart';
 ///
 /// Returns true on success so callers (subscribers list, detail screen)
 /// can refresh their cached rows.
-Future<bool?> showActivateSheet(BuildContext context, Subscriber sub, {ActivatePrefill? prefill}) {
+///
+/// [offerId] («عرض الشهرين الخاص»، فايبر الجزيرة — ٢ ديسمبر): الشيت نافذة موافقةٍ على طلب المشترك المعلّق بموقع الشحن —
+/// activation-data بالطلب (`pay_offer`: المبلغ كلفةً وسعراً افتراضيّاً، المهلة، كفاية المحفظة)، سعر البيع يكتبه الوكيل، ونقدي/دين/جزئي
+/// عندنا كأيّ تفعيل؛ والتأكيد من محفظته بموقع الشحن مرّةً على الخادم (لا كارت، لا جماعيّ).
+Future<bool?> showActivateSheet(BuildContext context, Subscriber sub, {ActivatePrefill? prefill, String? offerId}) {
   if (mergedWriteBlocked(context, sub)) return Future.value(false);
   return showAppSheet<bool>(
     context: context,
@@ -71,7 +76,7 @@ Future<bool?> showActivateSheet(BuildContext context, Subscriber sub, {ActivateP
     barrierColor: AppColors.scrim,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _ActivateSheet(sub: sub, prefill: prefill),
+    builder: (_) => _ActivateSheet(sub: sub, prefill: prefill, offerId: offerId),
   );
 }
 
@@ -99,9 +104,12 @@ class ActivatePrefill {
 }
 
 class _ActivateSheet extends StatefulWidget {
-  const _ActivateSheet({required this.sub, this.prefill});
+  const _ActivateSheet({required this.sub, this.prefill, this.offerId});
   final Subscriber sub;
   final ActivatePrefill? prefill;
+
+  /// «عرض الشهرين الخاص»: رقم طلب المشترك في موقع الشحن ⇒ الشيت نافذة موافقةٍ عليه ([showActivateSheet]).
+  final String? offerId;
 
   @override
   State<_ActivateSheet> createState() => _ActivateSheetState();
@@ -189,6 +197,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   final _pinCtrl = TextEditingController();         // Pin الكارت (card)
   // «طريق موقع الشحن» (فايبر الجزيرة): رقم بطاقةٍ خارجيّة (٨ خانات) — يُرسل مع الطلب وحده
   final _railPinCtrl = TextEditingController();
+
+  /// «عرض الشهرين»: سعر البيع للمشترك (يبدأ بمبلغ العرض) — حقل المال الموحّد.
+  final _offerPriceCtrl = TextEditingController();
   // «التفعيل برقم البطاقة» (٢٣ نوفمبر — شركات الكارتات، cards.typed): رقمٌ يكتبه الوكيل كصفحة الساس — يُرسل مرّةً مع الطلب ولا يُحفظ
   // ولا يُطبع
   final _typedPinCtrl = TextEditingController();
@@ -393,6 +404,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     _identifierCtrl.dispose();
     _pinCtrl.dispose();
     _railPinCtrl.dispose();
+    _offerPriceCtrl.dispose();
     _typedPinCtrl.dispose();
     _otpPhoneCtrl.dispose();
     _otpCodeCtrl.dispose();
@@ -457,7 +469,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       _loading = true;
       _loadError = null;
     });
-    final res = await MergedOps.run(widget.sub, () => SubscribersApi.fetchActivationDataDetailed(idx));
+    final res = await MergedOps.run(widget.sub, () => SubscribersApi.fetchActivationDataDetailed(idx, offerId: widget.offerId));
     final data = res.data;
     if (!mounted) return;
     setState(() {
@@ -469,6 +481,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         final m = res.message?.trim() ?? '';
         _loadError = res.status == 409 && m.isNotEmpty && m.length < 200 ? m : 'sheets.activate_load_failed'.tr();
       } else {
+        // «عرض الشهرين»: سعر البيع يبدأ بمبلغ العرض كما قرأه الخادم الآن
+        final po = data['pay_offer'];
+        if (widget.offerId != null && po is Map && po['amount'] is num) {
+          _offerPriceCtrl.text = AmountShorthand.format((po['amount'] as num).round());
+        }
         _methods = ActivationMethods.fromActivationData(data);
         _cards = CardStockInfo.fromActivationData(data);
         _cardDenied = false;
@@ -704,9 +721,12 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   }
 
   /// السعر المعروض في البطاقة/البانر: ايرث لنك ⇒ elChargePrice، وإلّا منطق SAS4.
-  num get _displayPrice => _pkgSwitcher
-      ? _elChargePrice
-      : (_effectivePrice > 0 ? _effectivePrice : _userPrice);
+  num get _displayPrice => _payOffer != null
+      // «عرض الشهرين»: سعر البيع الذي يكتبه الوكيل — وغير الصالح أو المخفيّ ⇒ مبلغ العرض (ما يأخذه الخادم)
+      ? (Sees.prices && _offerPriceOk ? _offerPriceNum : _offerAmount)
+      : _pkgSwitcher
+          ? _elChargePrice
+          : (_effectivePrice > 0 ? _effectivePrice : _userPrice);
 
   /// Mirrors v1's newNotes calculation:
   ///   cash    → balance unchanged
@@ -769,6 +789,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   String? get _railStop {
     final r = _rail;
     if (r == null) return null;
+    // «عرض الشهرين»: الطلب نفسه يُؤكَّد بموقع الشحن — لا باقة يُختار لها ولا رمز تأكيد
+    if (r['offer'] == true) return null;
     if (r['requires_otp'] == true) {
       return 'موقع الشحن يطلب تأكيد رقم هاتف هذا المشترك بالواتساب قبل تفعيله.';
     }
@@ -776,10 +798,52 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     return null;
   }
 
+  // ── «عرض الشهرين الخاص» (فايبر الجزيرة، ٢ ديسمبر — المالك: «نريد نضيف الموافقة تصير من يمنا، والعرض هم يصير مثلا جزئي آجل
+  //    بالدين، وتضمنه بالتقارير») ──
+  bool get _offerMode => widget.offerId != null;
+
+  /// `pay_offer` كما قرأه الخادم الآن من «مدفوعات المشتركين» — null ⇒ لم يُقرأ (الزرّ مقفل).
+  Map<String, dynamic>? get _payOffer {
+    if (!_offerMode) return null;
+    final o = _data?['pay_offer'];
+    return o is Map ? Map<String, dynamic>.from(o) : null;
+  }
+
+  String get _offerName {
+    final n = _payOffer?['name']?.toString().trim() ?? '';
+    return n.isEmpty ? 'عرض الشهرين الخاص' : n;
+  }
+
+  int get _offerAmount => _payOffer?['amount'] is num ? (_payOffer!['amount'] as num).round() : 0;
+  int get _offerMonths => _payOffer?['months'] is num ? (_payOffer!['months'] as num).toInt() : 2;
+
+  /// سعر البيع كما سيُحفظ — اختصار الآلاف مطبّقاً («35» ⇒ 35,000، كتلميح الحقل) بلا انتظار خروج المؤشّر.
+  int get _offerPriceNum => AmountShorthand.expand(AmountShorthand.parse(_offerPriceCtrl.text));
+
+  /// موظّفٌ لا يرى الأسعار لا يكتبه — الخادم يأخذ مبلغ العرض.
+  bool get _offerPriceOk => !Sees.prices || (_offerPriceNum > 0 && _offerPriceNum <= 10000000);
+
+  /// المحفظة لا تغطّي المبلغ ⇒ لا تأكيد (الموقع يرفض طلب المشترك نفسه بدل أن يمنع — رُئي حيّاً ١ ديسمبر؛ والخادم يمنعه أيضاً).
+  bool get _offerBalanceShort => _payOffer?['balance_enough'] == false;
+
+  /// ما يمنع الموافقة الآن (اسم الزرّ) — null ⇒ لا مانع.
+  String? get _offerBlock {
+    if (!_offerMode) return null;
+    if (_payOffer == null) return 'تعذّرت قراءة الطلب';
+    if (_offerBalanceShort) return 'الرصيد لا يكفي';
+    if (!_offerPriceOk) return 'سعر البيع غير صالح';
+    return null;
+  }
+
   /// تسمية الزرّ — وسبب المنع عليه حين يُمنع الكارت (كشيت التمديد).
   String get _footerLabel {
     if (_cardOrder != null) return 'common.close'.tr();
     if (_done) return _printingReceipt ? 'sheets.done_printing'.tr() : 'common.done'.tr();
+    if (_offerMode) {
+      if (_submitting) return 'جارٍ الموافقة…';
+      if (_outcomeUnclear) return 'sheets.activate_check_first'.tr();
+      return _offerBlock ?? 'موافقة وتفعيل العرض';
+    }
     if (_submitting && _kitCard) return 'جارٍ إنشاء رابط الدفع…';
     if (_submitting) return 'sheets.renewing'.tr();
     if (_kitCard) return 'إنشاء رابط الدفع';
@@ -803,6 +867,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     if (_done) return false;
     if (_loading || _submitting || _data == null) return false;
     if (_outcomeUnclear) return false;
+    if (_offerBlock != null) return false;
     if (_fxMode) {
       if (_selectedPackageId.isEmpty) return false;
       // فايبر اكس: باقةٌ أخرى ⇒ التوقيت صريحاً. الشركة المُضافة: «حالاً» وحدها فلا اختيار.
@@ -844,7 +909,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     }
     // تفعّل للتوّ ⇒ لا تفعيل ثانٍ (الزرّ «تمّ» معطّل؛ وهذا لما يصل غيره — Enter على الحاسبة).
     if (_done) return;
-    if (idx == null || _data == null || _cardBlocked || _railStop != null || _outcomeUnclear) return;
+    if (idx == null || _data == null || _cardBlocked || _railStop != null || _outcomeUnclear || _offerBlock != null) return;
     final paymentType = switch (_pay) {
       _PayType.cash => 'cash',
       _PayType.partial => 'partial-cash',
@@ -969,8 +1034,10 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       Navigator.of(context).pop(true);
       return;
     }
-    // لقطةٌ قبل الانتظار: الردّ يُقرأ بما أُرسل لا بما صار مختاراً بعده.
-    final useCard = _cardMode;
+    // لقطةٌ قبل الانتظار: الردّ يُقرأ بما أُرسل لا بما صار مختاراً بعده. «عرض الشهرين» من المحفظة وحدها.
+    final useCard = _cardMode && !_offerMode;
+    final offerPrice = _offerMode && Sees.prices ? _offerPriceNum : null;
+    final soldPrice = _displayPrice;
     // رقم البطاقة: الخارجيّة (موقع الشحن) أو المكتوبة (شركات الكارتات) — مع «كارت» وحده؛ الفارغ ⇒ لا cardPin (سحبٌ من المخزون كما كان)
     final railPin = useCard && _railExternal && !_railPinBad
         ? _railPin
@@ -992,6 +1059,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       method: useCard ? 'card' : 'credit',
       cardPin: railPin,
       paidVia: paidVia,
+      offerId: _offerMode ? widget.offerId : null,
+      offerPrice: offerPrice,
     ));
     if (!mounted) return;
     setState(() {
@@ -1028,8 +1097,10 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       context,
       sub: widget.sub,
       op: OpWaKind.activate,
-      okText: useCard ? _cardOkText(result.card) : 'sheets.renew_ok'.tr(),
-      okDuration: Duration(seconds: useCard ? 5 : 3),
+      okText: _offerMode
+          ? 'تمّت الموافقة على «$_offerName» وتفعّل المشترك'
+          : (useCard ? _cardOkText(result.card) : 'sheets.renew_ok'.tr()),
+      okDuration: Duration(seconds: useCard || _offerMode ? 5 : 3),
       pressedAt: pressedAt,
       wa: result.wa,
       manual: manualMode,
@@ -1037,13 +1108,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // 2026-07-13: طباعة تلقائية بعد النجاح لو الـcheckbox مُفعَّل.
     if (_printReceiptChecked) {
       setState(() => _printingReceipt = true);
-      final effPrice = _effectivePrice > 0 ? _effectivePrice : _userPrice;
+      final effPrice = _offerMode ? soldPrice : (_effectivePrice > 0 ? _effectivePrice : _userPrice);
       final printed = await ReceiptService.printActivation(
         sub: widget.sub,
         price: effPrice,
         pay: _receiptPay,
         partialAmount: _partialAmount,
-        packageName: _profileName,
+        packageName: _offerMode ? [_profileName, _offerName].where((e) => e.trim().isNotEmpty).join(' — ') : _profileName,
         packageId: _profileId,
       );
       // ورقة سبب طابعة الوصولات تُفتح فوق هذه الورقة: تُنتظر قبل pop، وإلّا أغلقها pop بدل هذه (مراجعة 179).
@@ -1074,6 +1145,49 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       }
     }
     Navigator.of(context).pop(true);
+  }
+
+  /// «عرض الشهرين»: سعر البيع للمشترك — حقل المال الموحّد، يبدأ بمبلغ العرض. أقلّ من الكلفة مسموح (بيعه هو) لكنّه غالباً صفرٌ
+  /// ناقص: يُنبَّه ولا يُمنع.
+  Widget _offerPriceField() {
+    final v = _offerPriceNum;
+    final low = _offerPriceOk && v < _offerAmount;
+    return SheetSection(
+      label: 'سعر البيع للمشترك (للشهرين)',
+      gap: 9,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SheetBox(
+            focused: _offerPriceOk,
+            borderColor: _offerPriceOk ? null : AppColors.error,
+            radius: 18,
+            padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 14),
+            child: AmountTextField(
+              key: const ValueKey('offer-price'),
+              controller: _offerPriceCtrl,
+              enabled: !_submitting && !_done,
+              currency: 'common.currency'.tr(),
+              onValue: (_) => setState(() {}),
+            ),
+          ),
+          if (!_offerPriceOk)
+            Padding(
+              padding: const EdgeInsets.only(top: 7),
+              child: Text('اكتب سعر البيع (مثل 35,000)', key: const ValueKey('offer-price-bad'), style: AppType.muted(color: AppColors.error)),
+            )
+          else if (low)
+            Padding(
+              padding: const EdgeInsets.only(top: 7),
+              child: Text(
+                'أقلّ من سعر الشراء (${formatIQD(_offerAmount)} ${'common.currency'.tr()}) — تأكّد من الرقم',
+                key: const ValueKey('offer-price-low'),
+                style: AppType.muted(color: AppTone.warning.onSoft),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   /// رفضا الكارت المعروفان بجملتنا (باللغتين)، وما عداهما رسالة الخادم.
@@ -1110,15 +1224,17 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // حشوة لوحة المفاتيح صارت داخل DesignSheet.
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.refreshCw,
-        title: 'dashboard.renew_sub'.tr(),
+        icon: _offerMode ? LucideIcons.gift : LucideIcons.refreshCw,
+        title: _offerMode ? 'موافقة على العرض' : 'dashboard.renew_sub'.tr(),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
         onClose: _cardOrder != null ? _closeCard : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _footerLabel,
-        icon: _cardOrder != null ? LucideIcons.x : (_kitCard ? LucideIcons.creditCard : LucideIcons.refreshCw),
+        icon: _cardOrder != null
+            ? LucideIcons.x
+            : (_kitCard ? LucideIcons.creditCard : (_offerMode ? LucideIcons.gift : LucideIcons.refreshCw)),
         enabled: _canSubmit,
         busy: _submitting,
         onPressed: _submit,
@@ -1213,10 +1329,16 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         ),
         const SizedBox(height: Sp.sm),
       ],
+      if (_payOffer != null) ...[
+        PayOfferSheetCard(offer: _payOffer!, walletBalance: _rail?['balance'] is num ? _rail!['balance'] as num : null),
+        const SizedBox(height: Sp.sm),
+      ],
       SheetPlanCard(
         planLabel: 'subscribers.label_package'.tr(),
         planName: planName,
-        durationLabel: _isKit && _kitMonths > 1 ? _monthsLabel(_kitMonths) : ((_duration ?? '').isEmpty ? null : _duration),
+        durationLabel: _payOffer != null
+            ? offerMonthsLabel(_offerMonths)
+            : (_isKit && _kitMonths > 1 ? _monthsLabel(_kitMonths) : ((_duration ?? '').isEmpty ? null : _duration)),
         amountLabel: 'sheets.amount_due'.tr(),
         // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي» بمكان المبلغ، بلا الأصليّ المشطوب — والتفعيل كما هو
         amount: Sees.price('${formatIQD(price.round())} $cur'),
@@ -1225,6 +1347,10 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         strikethrough: Sees.prices ? strike : null,
       ),
       const SizedBox(height: 14),
+      if (_payOffer != null && Sees.prices) ...[
+        _offerPriceField(),
+        const SizedBox(height: 14),
+      ],
       SheetRowsGroup(
         rows: _pkgSwitcher
             ? [

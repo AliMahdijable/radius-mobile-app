@@ -59,6 +59,7 @@ import 'connection_alert_flow.dart';
 import 'subscriber_detail_screen.dart';
 import 'widgets/device_chip_micro.dart';
 import 'widgets/fiber_filters.dart';
+import 'widgets/pay_offers_strip.dart';
 import 'widgets/filter_chips_bar.dart';
 import 'widgets/sort_sheet.dart';
 import 'widgets/debt_age.dart';
@@ -2225,6 +2226,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
             // يُتّخذ عليه قرار — وهو أسوأ من لا رقم.
             if (SubscribersApi.offlineSnapshotAt != null)
               _OfflineBanner(at: SubscribersApi.offlineSnapshotAt!),
+            // «عرض الشهرين الخاص» (فايبر الجزيرة، ٢ ديسمبر): طلبات المشتركين المعلّقة بموقع الشحن — للشركة المفتوحة، لا في «كل الشركات»
+            if (!_mergedOn) const PayOffersStrip(),
             // ⚠️ البنية هنا ليست تجميلاً: كانت أربعة صفوف ثابتة فوق
             // القائمة (بحث · شرائح · فرز · ترقيم) تحجز نحو ثلث الشاشة
             // قبل أن يُرى مشترك واحد. الآن الشرائح وحدها تثبت — وهي
