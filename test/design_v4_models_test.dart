@@ -155,6 +155,12 @@ const _ipad = VisualDevice('_ipad', Size(1024, 1366), 2);
 const _ipadDark = VisualDevice('_ipad_dark', Size(1024, 1366), 2, dark: true);
 final _isIpad = Platform.environment['IPAD'] == '1';
 
+/// الإعلان (AD=1): شاشة الهاتف الظاهرة لا الطول كلّه — 430 × 932 ×3 = 1290 × 2796 (مقاس متجر أبل 6.9 إنش) فاتحاً وداكناً، وFONT=<…> لكلّ خطّ.
+/// المالك ٢ ديسمبر: «اعطيني صورة للواجهة الرئيسية لل٦ اوضاع حتى اسويهن اعلان … مع الخطوط كذلك».
+const _ad = VisualDevice('_ad', Size(430, 932), 3);
+const _adDark = VisualDevice('_ad_dark', Size(430, 932), 3, dark: true);
+final _isAd = Platform.environment['AD'] == '1';
+
 class _ActivationServer implements HttpClientAdapter {
   _ActivationServer(this.inner);
   final HttpClientAdapter inner;
@@ -367,7 +373,7 @@ void main() {
   }
 
   for (final style in AppStyle.values) {
-    for (final d in _isNarrow ? [_narrow] : _isIpad ? const [_ipad, _ipadDark] : const [_tall, _tallDark]) {
+    for (final d in _isNarrow ? [_narrow] : _isIpad ? const [_ipad, _ipadDark] : _isAd ? const [_ad, _adDark] : const [_tall, _tallDark]) {
       final tag = 'model_${AppStyle.values.indexOf(style) + 1}_${style.name}';
 
       Future<VisualServer> up() async {
