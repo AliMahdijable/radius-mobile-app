@@ -13,6 +13,7 @@ import '../../api/company_route.dart';
 import '../../core/platform/app_platform.dart';
 import '../../api/subscribers_api.dart';
 import '../../core/util/format.dart';
+import '../../core/util/phone_search.dart';
 import '../../models/subscriber.dart';
 import '../../services/merged_mode.dart';
 import '../../services/provider_service.dart';
@@ -26,6 +27,7 @@ import '../../widgets/company_tag.dart';
 import '../../services/merged_text.dart';
 import '../../core/util/bytes_format.dart';
 import '../../services/employee_visibility.dart';
+import '../../services/subscriber_contacts_index.dart';
 
 /// Spotlight-style search overlay: TextField at the top, mic button on
 /// the trailing side for voice input, suggestion list below.
@@ -91,6 +93,8 @@ class _QuickSearchOverlayState extends State<QuickSearchOverlay> {
     // التطبيق بلا تخميد، فكلّ ضغطة مفتاح تُعيد البناء — وبناءُ
     // `_Results` كان يُنشئ مستقبلاً جديداً في كلّ مرّة (انظر أدناه).
     _ctrl.addListener(_onQueryChanged);
+    // «الرقم الثاني» لمشتركي الصفحة (البحث به — ١ ديسمبر): بمدّته، لا يُنتظر
+    unawaited(SubscriberContactsIndex.ensure());
     // التعرّف على الكلام يُهيَّأ عند أوّل ضغطةٍ على المايك لا هنا: التهيئة تطلب
     // إذنَي الميكروفون والتعرّف، فكان الطلب يظهر بمجرّد فتح البحث
     // (App Store 5.1.1 — الإذن في سياقه).
@@ -657,6 +661,14 @@ class _ResultsState extends State<_Results> {
     Theme.of(context); // theme-dep (dark-mode)
     final trimmed = widget.query.trim();
     if (trimmed.isEmpty) return const _EmptyHints();
+    // «الرقم الثاني» يصل بعد القائمة أحياناً ⇒ النتائج تُعاد معه
+    return ValueListenableBuilder<int>(
+      valueListenable: SubscriberContactsIndex.version,
+      builder: (_, __, ___) => _build(trimmed),
+    );
+  }
+
+  Widget _build(String trimmed) {
     return FutureBuilder<List<Subscriber>?>(
       future: widget.future,
       builder: (_, snapshot) {
@@ -752,9 +764,11 @@ class _ResultsState extends State<_Results> {
   static List<Subscriber> _filter(List<Subscriber> all, String raw) {
     final q = _normalizeArabic(raw.toLowerCase().trim());
     final qPhone = _normalizeIraqPhone(raw);
+    // «الرقم الثاني» (١ ديسمبر — المالك: «نريد البحث باوسطه رقم الهاتف او رقم الهاتف الثاني») لاستعلامٍ يشبه رقماً وحده
+    final wa2Too = PhoneSearch.digitsOf(raw).isNotEmpty;
     final scored = <(int, Subscriber)>[];
     for (final s in all) {
-      final score = _scoreOne(s, q, qPhone);
+      final score = _scoreOne(s, q, qPhone, wa2Too: wa2Too);
       if (score > 0) scored.add((score, s));
     }
     scored.sort((a, b) => b.$1.compareTo(a.$1));
@@ -790,14 +804,15 @@ class _ResultsState extends State<_Results> {
   /// What remains is the bare 10-digit mobile (7xxxxxxxxx) or
   /// shorter prefix the admin typed.
   static String _normalizeIraqPhone(String raw) {
-    var d = raw.replaceAll(RegExp(r'\D'), '');
+    // أرقامٌ عربيّة (٠٧٨٠…) كاللاتينيّة — كانت تُحذف فلا يُوجد أحد
+    var d = PhoneSearch.digits(raw);
     if (d.startsWith('00')) d = d.substring(2);
     if (d.startsWith('964')) d = d.substring(3);
     if (d.startsWith('0')) d = d.substring(1);
     return d;
   }
 
-  static int _scoreOne(Subscriber s, String q, String qPhone) {
+  static int _scoreOne(Subscriber s, String q, String qPhone, {bool wa2Too = false}) {
     var score = 0;
     // نطبّع الاثنين — الحقول المُخزَّنة قد يكون فيها أحرف عربيّة مختلفة
     // الشكل عن ما ينطق المستخدم. مثلاً "عمّي" (بشدّة) vs "عمي"، أو
@@ -825,10 +840,13 @@ class _ResultsState extends State<_Results> {
     if (qPhone.length >= 2) {
       final phoneCore = _normalizeIraqPhone(s.phone ?? '');
       final mobileCore = _normalizeIraqPhone(s.mobile ?? '');
-      if (phoneCore.contains(qPhone) || mobileCore.contains(qPhone)) {
+      // والرقم الثاني من «أرقام تواصل إضافيّة» بالقواعد نفسها (استعلامٌ يشبه رقماً وحده)
+      final wa2 = wa2Too ? SubscriberContactsIndex.wa2Of(s) : null;
+      final wa2Core = wa2 == null ? '' : _normalizeIraqPhone(wa2);
+      if (phoneCore.contains(qPhone) || mobileCore.contains(qPhone) || (wa2Core.isNotEmpty && wa2Core.contains(qPhone))) {
         // Prefix > middle match — 077 typed should rank 07712xxx
         // above 0xxxx77yyy.
-        if (phoneCore.startsWith(qPhone) || mobileCore.startsWith(qPhone)) {
+        if (phoneCore.startsWith(qPhone) || mobileCore.startsWith(qPhone) || (wa2Core.isNotEmpty && wa2Core.startsWith(qPhone))) {
           score += 70;
         } else {
           score += 45;
@@ -886,7 +904,15 @@ class _BigResultsState extends State<_BigResults> {
       _error = null;
     });
     try {
-      final p = await BigSubscribersApi.page(page: 1, size: _size, tab: 'all', query: q);
+      var p = await BigSubscribersApi.page(page: 1, size: _size, tab: 'all', query: q);
+      // بحث الساس لا يعرف «الرقم الثاني» (على خادمنا) ⇒ من يطابقه يُجلب بيوزره ويُقدَّم (١ ديسمبر)
+      final digits = PhoneSearch.digitsOf(q);
+      if (digits.length >= PhoneSearch.minDigits) {
+        // الخريطة تُجلب منذ فتح البحث — انتظارٌ محدود (ثانيتان) لا يؤخّر نتائج الساس
+        await SubscriberContactsIndex.ensure().timeout(const Duration(seconds: 2), onTimeout: () {});
+        final extra = await SubscriberContactsIndex.bigExtras(digits, p.rows);
+        if (extra.isNotEmpty) p = p.withLeading(extra);
+      }
       if (!mounted || gen != _gen) return;
       setState(() {
         _page = p;

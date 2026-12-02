@@ -18,6 +18,7 @@ import '../screens/sales/sales_screen.dart';
 import '../screens/reports/v2/activity_log_v2_screen.dart';
 import '../screens/tickets/ticket_widgets.dart';
 import '../screens/subscribers/subscriber_detail_screen.dart';
+import '../screens/subscribers/widgets/pay_offers_strip.dart';
 import 'company_push.dart';
 import 'owner_broadcast_push.dart';
 
@@ -122,6 +123,9 @@ class NotificationRouter {
 
     // (٠ح) «الصيانة والمبيعات» (٢٣ نوفمبر): أنجز الفريق مهمّةً أو تعذّرت ⇒ المهمّة نفسها بسجلّها.
     if (await openFieldTaskPush(nav, n.data)) return;
+
+    // (٠ط) «عرض الشهرين الخاص» (فايبر الجزيرة، ٢ ديسمبر): طلبٌ جديد من تطبيق المشترك بانتظار موافقتك ⇒ قائمة الطلبات.
+    if (await openPayOfferPush(nav, n.data)) return;
 
     // (١) حمولةٌ تحمل مشتركاً بعينه ⇒ افتح كرته. وهذا أدقّ من النوع:
     //     ملخّصٌ جماعيّ قد يحمل مشتركاً واحداً حين يكون وحده.

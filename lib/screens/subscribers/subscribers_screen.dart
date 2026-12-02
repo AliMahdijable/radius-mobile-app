@@ -21,6 +21,7 @@ import '../../api/message_exclusions_api.dart';
 import '../../api/whatsapp_api.dart';
 import '../../core/util/fit_hint.dart';
 import '../../core/util/format.dart';
+import '../../core/util/phone_search.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/subscriber.dart';
@@ -34,6 +35,7 @@ import '../../services/connection_readings_uploader.dart';
 import '../../services/known_slow_list.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
+import '../../services/subscriber_contacts_index.dart';
 import '../../services/subscriber_events.dart';
 import '../../services/subscriber_usage_store.dart';
 import '../../services/subscriber_uplink.dart';
@@ -58,6 +60,7 @@ import 'connection_alert_flow.dart';
 import 'subscriber_detail_screen.dart';
 import 'widgets/device_chip_micro.dart';
 import 'widgets/fiber_filters.dart';
+import 'widgets/pay_offers_strip.dart';
 import 'widgets/filter_chips_bar.dart';
 import 'widgets/sort_sheet.dart';
 import 'widgets/debt_age.dart';
@@ -235,6 +238,9 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   Map<String, PackageInfo>? _bigPackages;
   int? _bigProfileId;
   List<Subscriber> _bigRows = const [];
+
+  /// صفوفٌ قُدّمت لأنّ رقمها الثاني يطابق البحث ([_bigWa2Extras]) — تُضاف لمجموع الساس.
+  int _bigExtraCount = 0;
   int _bigTotal = 0;
   int _bigLastPage = 1;
   int _bigPageLoaded = 0;
@@ -297,11 +303,13 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       final p = await BigSubscribersApi.page(
           page: 1, size: _kBigPageSize, tab: tab, query: _query, sort: _bigSort, dir: _bigDir,
           parentId: _bigParentId, profileId: _bigProfileId);
+      final extra = await _bigWa2Extras(p.rows);
       final c = await countsF;
       if (!mounted || gen != _bigGen) return;
       setState(() {
-        _bigRows = p.rows;
-        _bigTotal = p.total;
+        _bigRows = [...extra, ...p.rows];
+        _bigExtraCount = extra.length;
+        _bigTotal = p.total + extra.length;
         _bigLastPage = p.lastPage;
         _bigPageLoaded = 1;
         _bigLoadingMore = false;
@@ -318,6 +326,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       final unsupported = e.code == 'TAB_UNSUPPORTED';
       setState(() {
         _bigRows = const [];
+        _bigExtraCount = 0;
         _bigTotal = 0;
         _bigLastPage = 1;
         _bigPageLoaded = 0;
@@ -327,6 +336,19 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         _bigCounts = c ?? _bigCounts;
       });
     }
+  }
+
+  /// الحساب الكبير: بحث الساس لا يعرف «الرقم الثاني» (على خادمنا) ⇒ من يطابقه رقمه الثاني ولم يأتِ به الساس يُجلب بيوزره
+  /// ويُقدَّم (١ ديسمبر). تبويب «الكلّ» بلا فلتر مديرٍ أو باقةٍ وحده — غيره لا تُعرف حال الصفّ فيه بلا الساس. ١٠ على الأكثر.
+  Future<List<Subscriber>> _bigWa2Extras(List<Subscriber> rows) async {
+    final digits = PhoneSearch.digitsOf(_query);
+    if (digits.length < PhoneSearch.minDigits ||
+        _filter != SubscriberFilter.all ||
+        _bigParentId != null ||
+        _bigProfileId != null) {
+      return const [];
+    }
+    return SubscriberContactsIndex.bigExtras(digits, rows);
   }
 
   /// عدد المدينين يُحسب في الخادم أوّل مرّة (قراءة قطعتهم كلّها، دقيقةٌ أو اثنتان لـ٨٩ ألفاً) — نسأل بعد ١٥ثانية لا دقيقة.
@@ -369,7 +391,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       final seen = _bigRows.map((s) => s.idx ?? s.username).toSet();
       setState(() {
         _bigRows = [..._bigRows, ...p.rows.where((s) => !seen.contains(s.idx ?? s.username))];
-        _bigTotal = p.total;
+        _bigTotal = p.total + _bigExtraCount;
         _bigLastPage = p.lastPage;
         _bigPageLoaded += 1;
         _bigLoadingMore = false;
@@ -444,11 +466,20 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     widget.isActive?.addListener(_onActiveChanged);
     // «عرض الاستهلاك» (شيت الترتيب) — يُعاد رسم الكارتات بسطرها أو بدونه.
     UsagePrefs.enabled.addListener(_onUsagePref);
+    // «الرقم الثاني» لمشتركي الصفحة: البحث به وخانة الهاتف بالجدول تُعاد حين يصل أو يتغيّر
+    SubscriberContactsIndex.version.addListener(_onContactsIndex);
     _startAutoRefresh();
   }
 
   void _onUsagePref() {
     if (mounted) setState(() {});
+  }
+
+  /// «الرقم الثاني» وصل أو تغيّر: القائمة (البحث به) وخانة الهاتف بالجدول تُعاد؛ والكبير يُعاد بحثه إن كان برقم.
+  void _onContactsIndex() {
+    if (!mounted) return;
+    setState(() {});
+    if (_big && PhoneSearch.digitsOf(_query).length >= PhoneSearch.minDigits) _bigReload();
   }
 
   /// بلا `subscribers.view`: التبويب يبقى في مكانه وشاشته إطارٌ مقفل —
@@ -813,6 +844,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     _hscroll.dispose();
     widget.isActive?.removeListener(_onActiveChanged);
     UsagePrefs.enabled.removeListener(_onUsagePref);
+    SubscriberContactsIndex.version.removeListener(_onContactsIndex);
     SubscriberUsageStore.cancelSortFetch();
     _debounce?.cancel();
     _searchCtrl.dispose();
@@ -992,6 +1024,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     setState(() => _loading = true);
     // قائمة المستثنين من الرسائل مع كلّ تحميل: تبديل الشركة يمسحها ([SessionManager]) فتُقرأ هنا لصفحتها الجديدة (وإلّا بمدّتها).
     unawaited(MessageExclusionsState.ensureFresh());
+    // «الرقم الثاني» لكلّ مشتركي الصفحة بطلبٍ واحد — للبحث به وعمود الهاتف بالجدول (١ ديسمبر)
+    unawaited(SubscriberContactsIndex.ensure());
 
     if (_mergedOn) {
       await _loadMerged();
@@ -1239,6 +1273,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   Future<void> _refresh({bool pull = false}) async {
     // قائمة المستثنين مع القائمة (السحب للتحديث يقرؤها الآن؛ وإلّا بمدّتها)
     unawaited(MessageExclusionsState.ensureFresh(force: pull));
+    unawaited(SubscriberContactsIndex.ensure(fresh: pull));
     if (_mergedOn) {
       setState(() => _refreshing = true);
       await _loadMerged(fresh: pull);
@@ -1280,6 +1315,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     final adminId = await AuthStorage.readAdminId();
     final extras = !quiet || ++_extrasTick % 12 == 0;
     if (extras) _extrasTick = 0;
+    // «الرقم الثاني» مع الإضافات (كلّ دقيقة، وخريطته دقيقتان): ما أُضيف من الموقع أو جهازٍ آخر يظهر بالجدول والبحث بلا سحب
+    if (extras) unawaited(SubscriberContactsIndex.ensure());
     final results = await Future.wait([
       SubscribersApi.loadAll(),
       SubscribersApi.loadOnline(),
@@ -1344,6 +1381,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         _query = _searchCtrl.text.trim();
         _visibleCount = _kPageStep;
       });
+      // البحث برقمٍ: «الرقم الثاني» بمدّته (دقيقتان) — لا يُنتظر
+      if (PhoneSearch.digitsOf(_query).isNotEmpty) unawaited(SubscriberContactsIndex.ensure());
       // الكبير: البحث على كلّ المشتركين في الساس (اليوزر/الاسم/الهاتف).
       if (_big) _bigReload();
     });
@@ -1444,16 +1483,15 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     }
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase();
-      // مطابقة الهاتف بتجريد غير-الأرقام فقط للـqueries اللي تشبه رقم
-      // (أرقام + رموز فورمات: + سبيس - قوسين). لو فيها أي حرف Latin/Arabic،
-      // ما نستعملها — كان `user2020` يخلي digits="2020" ويطابق كل هاتف
-      // فيه "2020" (عشرات المشتركين لا علاقة لهم بالاسم — bug 2026-07-13).
-      final phoneLike = RegExp(r'^[\d\s+\-()]+$').hasMatch(q);
-      final digits = phoneLike ? q.replaceAll(RegExp(r'\D'), '') : '';
+      // مطابقة الهاتف للـqueries اللي تشبه رقم فقط (أرقام لاتينيّة أو عربيّة + رموز فورمات: + سبيس - قوسين). لو فيها أي حرف
+      // Latin/Arabic، ما نستعملها — كان `user2020` يخلي digits="2020" ويطابق كل هاتف فيه "2020" (bug 2026-07-13).
+      // ١ ديسمبر (المالك: «نريد البحث باوسطه رقم الهاتف او رقم الهاتف الثاني»): رقمه بالشركة (الهاتف أو الموبايل) ورقمه الثاني
+      // من «أرقام تواصل إضافيّة»، بقلب الرقم من الطرفين — 0780… يجد 9647801… (PhoneSearch).
+      final digits = PhoneSearch.digitsOf(_query);
       it = it.where((s) {
         if (s.username.toLowerCase().contains(q)) return true;
         if (s.fullName.toLowerCase().contains(q)) return true;
-        if (digits.length >= 3 && s.displayPhone.contains(digits)) return true;
+        if (digits.length >= PhoneSearch.minDigits && SubscriberContactsIndex.phoneMatches(s, digits)) return true;
         return false;
       });
     }
@@ -2190,6 +2228,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
             // يُتّخذ عليه قرار — وهو أسوأ من لا رقم.
             if (SubscribersApi.offlineSnapshotAt != null)
               _OfflineBanner(at: SubscribersApi.offlineSnapshotAt!),
+            // «عرض الشهرين الخاص» (فايبر الجزيرة، ٢ ديسمبر): طلبات المشتركين المعلّقة بموقع الشحن — للشركة المفتوحة، لا في «كل الشركات»
+            if (!_mergedOn) const PayOffersStrip(),
             // ⚠️ البنية هنا ليست تجميلاً: كانت أربعة صفوف ثابتة فوق
             // القائمة (بحث · شرائح · فرز · ترقيم) تحجز نحو ثلث الشاشة
             // قبل أن يُرى مشترك واحد. الآن الشرائح وحدها تثبت — وهي

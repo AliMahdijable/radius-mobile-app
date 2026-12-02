@@ -11,7 +11,6 @@ import '../api/receipt_settings_api.dart';
 import '../api/subscribers_api.dart';
 import '../models/merged_company.dart';
 import '../models/subscriber.dart';
-import 'active_company.dart';
 import 'auth_storage.dart';
 import 'merged_mode.dart';
 import 'print_output.dart';
@@ -105,18 +104,17 @@ class ReceiptService {
   /// وصلٌ من «أرشيف الوصولات» (١١ نوفمبر — إعادة طباعة ما ضاع، أو وصل عمليّةٍ لم تُطبع): برقمه وتاريخه ومحتواه و«أصدره» كما
   /// أعادها الخادم — **بلا أرشفةٍ ثانية** (صفّه قائم) وبتصميم الحساب اليوم. شركته معه ([ArchivedReceipt.companyKey] — مفتاح
   /// الطلب الذي أعاده): تصميمها هي ورابط QR لمشتركها هي.
-  /// رمز QR كما في الطباعة ساعة العمليّة (الساس وحده، وحين يطبعه التصميم) — تعذّره لا يمنع الطباعة.
+  /// رمز QR كما في الطباعة ساعة العمليّة ([noQrFor]، وحين يطبعه التصميم) — تعذّره لا يمنع الطباعة.
   static Future<PrintResult> printArchived(ArchivedReceipt r) async {
     try {
       final kind = r.kind;
       if (kind == null) return const PrintResult.failed('هذا النوع من الوصولات لا يُطبع');
       final merged = MergedMode.companyOf(r.companyKey);
-      final earthlink = merged != null ? merged.provider == MergedProvider.earthlink : _sessionIsEarthlink;
       final settings = await CompanyRoute.pin(r.companyKey, ReceiptSettingsApi.fetch);
       final look = settings ?? const ReceiptSettings();
       final id = await _identity(merged);
       final idx = r.idx;
-      final noQr = earthlink || (merged == null && (ProviderService.isFiberx || ProviderService.isKit));
+      final noQr = noQrFor(merged);
       String? qr;
       if (look.showQr && !noQr && idx != null && RegExp(r'^\d+$').hasMatch(idx)) {
         try {
@@ -200,8 +198,13 @@ class ReceiptService {
 
   // ─── داخليّ ──────────────────────────────────
 
-  static bool get _sessionIsEarthlink =>
-      ProviderService.isEarthlink || ActiveCompany.current?.sasCode == 'earthlink';
+  /// بلا رمز QR على الوصل (`generate-link`)؟ الساس وايرث لنك يطبعانه — ايرث لنك منذ ٢ ديسمبر (المالك: «ماعده امكانيه يخرج qr
+  /// للمشترك… وعممه تطبيق كان ام ويب»؛ الخادم `971e1d0` مرّر المسار لها، وهو معالج رمز الدخول نفسه). فايبر اكس والشركات المُضافة
+  /// بلا مسار (رابطهما رمز QR البوّابة من نافذة المشترك). «كل الشركات» ([merged]): الخادم يوجّه generate-link للساس وحده ⇒ صفّ
+  /// ايرث لنك هناك بلا رمز كما كان.
+  @visibleForTesting
+  static bool noQrFor(MergedCompany? merged) =>
+      merged != null ? merged.provider == MergedProvider.earthlink : (ProviderService.isFiberx || ProviderService.isKit);
 
   /// اسم المحلّ الاحتياطيّ (بلا اسمٍ في المصمّم) و«أصدره».
   ///
@@ -251,7 +254,6 @@ class ReceiptService {
     try {
       final key = sub.companyKey;
       final merged = MergedMode.companyOf(key);
-      final earthlink = merged != null ? merged.provider == MergedProvider.earthlink : _sessionIsEarthlink;
       final idx = sub.idx;
       // شركة المشترك صراحةً (CompanyRoute.pin): بلا مفتاح ⇒ المفتوحة — لا قسمٌ ظاهرٌ لغيرها، ولا كتابةٌ ضمنيّة على مشترك
       final namesF = CompanyRoute.pin(key, PackageNamesApi.fetch);
@@ -263,9 +265,8 @@ class ReceiptService {
       final pkg = packageLabel(await namesF, sub, packageName, packageId);
 
       // رابط QR ورقم الأرشيف معاً لا تباعاً: الوصل لا ينتظر رحلتين. فشل أيٍّ منهما لا يمنع الطباعة.
-      // QR: الساس وحده (ايرث لنك بلا مسار generate-link — كالموقع).
-      // فايبر اكس والشركات المُضافة بلا generate-link (رابطهما رمز QR البوّابة من نافذة المشترك) — كايرث لنك: بلا QR على الوصل.
-      final noQr = earthlink || (merged == null && (ProviderService.isFiberx || ProviderService.isKit));
+      // QR: الساس وايرث لنك (٢ ديسمبر — كالموقع)؛ فايبر اكس والمُضافة و«كل الشركات» لايرث لنك بلا رمز ([noQrFor]).
+      final noQr = noQrFor(merged);
       final qrF = look.showQr && !noQr && idx != null && idx.isNotEmpty
           ? CompanyRoute.pin(key, () => SubscribersApi.receiptLink(idx))
           : Future<String?>.value(null);

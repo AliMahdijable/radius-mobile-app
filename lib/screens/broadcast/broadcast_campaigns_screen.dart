@@ -195,7 +195,8 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
     );
   }
 
-  /// «التطبيق»: وصل للجهاز · انفتح · ينتظر · بلا تطبيق · كاتم (حُفظ بصندوقه بلا إشعار) · فشل.
+  /// «التطبيق»: وصل للجهاز · انفتح · ينتظر · بلا تطبيق · كاتم (حُفظ بصندوقه بلا إشعار) · إشعاراتهم متوقّفة (دُفع لهم لكنّ هاتفهم
+  /// لا يعرض إشعارات التطبيق — ليس «وصل») · فشل.
   List<Widget> _appSection(AppCampaignStats a, {required bool topGap}) {
     final done = a.sent + a.noDevice + a.muted + a.failed;
     return [
@@ -225,7 +226,8 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
         _stat('انفتح', a.opened, AppColors.channelApp),
         if (a.pending > 0) _stat('ينتظر', a.pending, AppColors.brand),
         if (a.noApp > 0) _stat('بلا تطبيق', a.noApp, AppColors.textLow),
-        if (a.muted > 0) _stat('كاتم', a.muted, AppColors.textLow),
+        if (a.quiet > 0) _stat('كاتم', a.quiet, AppColors.textLow),
+        if (a.notifOff > 0) _stat('إشعاراتهم متوقّفة', a.notifOff, AppColors.warning),
         if (a.noDevice > 0) _stat('بلا جهاز', a.noDevice, AppColors.textLow),
         if (a.failed > 0) _stat('فشل', a.failed, AppColors.error),
       ]),

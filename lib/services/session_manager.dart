@@ -62,6 +62,7 @@ import 'vpn_now.dart';
 import 'voice/voice_resolver.dart';
 import 'agent_net_presence.dart';
 import 'transfer_pay.dart';
+import 'subscriber_contacts_index.dart';
 
 /// Central place that wipes every in-memory + persistent cache tied to
 /// a user session. Called from:
@@ -154,6 +155,8 @@ class SessionManager {
     _guardSync('FieldTeamState.reset', () => FieldTeamState.reset());
     // «المستثنون من الرسائل» — قائمة حساب المدير السابق (من أُوقفت رسائلهم).
     _guardSync('MessageExclusionsState.reset', () => MessageExclusionsState.reset());
+    // «الرقم الثاني» لمشتركي صفحة المدير السابق (البحث به وعمود الهاتف بالجدول).
+    _guardSync('SubscriberContactsIndex.reset', () => SubscriberContactsIndex.reset());
     // المشروع الوطنيّ: المفتاح التجريبيّ وقدرات مستخدم البوّابة لحساب المدير السابق.
     _guardSync('NationalMoreState.reset', () => NationalMoreState.reset());
     _guardSync('NationalSheetApi.reset', () => NationalSheetApi.reset());

@@ -41,6 +41,9 @@ import 'usage_on_demand.dart';
 import '../../../services/merged_mode.dart';
 import '../../network_devices/widgets/device_ip_link.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../services/provider_service.dart';
+import '../../../services/subscriber_contacts_index.dart';
+import '../../../models/merged_company.dart';
 
 /// أعمدة جدول المشتركين على هذا العرض: ما اختاره المدير من زرّ «الأعمدة» بترتيبه، كلٌّ بعرضه (الافتراضيّ أو ما
 /// سحبه المدير). لا يسقط عمود حين يضيق الجدول: **الجدول كلّه** يتمرّر يميناً ويساراً قطعةً واحدة — لا جزءٌ ثابت ولا
@@ -497,7 +500,7 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
       case SubCol.phone:
         return Padding(
           padding: const EdgeInsetsDirectional.only(end: Sp.sm),
-          child: _PhoneCell(phone: s.displayPhone),
+          child: _PhoneCell(sub: s),
         );
       case SubCol.package:
         return Center(child: _PackageCell(sub: s));
@@ -1096,64 +1099,127 @@ class _DaysCell extends StatelessWidget {
 }
 
 /// الهاتف محلّيّاً (نقرةٌ تنسخه) وبجانبه الاتّصال والواتساب.
+/// خانة الهاتف بالجدول. ١ ديسمبر (المالك: «تطبيق الحاسبة حقل رقم الهاتف خلي يظهر الرقم ان وجد او اي رقم موجود مع تميز هذا رقم
+/// ساس لو ثانوي»): رقمه بالشركة، وإلّا «الرقم الثاني» من «أرقام تواصل إضافيّة» (على خادمنا — [SubscriberContactsIndex])؛ وتحته
+/// تسميته: «ساس» (و«أساسي» لغير شركات SAS4: ايرث لنك، الوطني، فايبر اكس، المُضافة) أو «ثانوي» بلونٍ مميّز. النسخ والواتساب
+/// والاتصال للرقم المعروض. الرقم يصغر ولا يُبتر حين يضيق العمود.
 class _PhoneCell extends StatelessWidget {
-  const _PhoneCell({required this.phone});
+  const _PhoneCell({required this.sub});
 
-  final String phone;
+  final Subscriber sub;
+
+  /// تسمية رقمه بالشركة: «ساس» لشركات SAS4، و«أساسي» لغيرها — في «كل الشركات» بمزوّد شركة الصفّ.
+  static String firstTag(Subscriber s) {
+    final c = MergedMode.companyOf(s.companyKey);
+    final sas = c != null
+        ? c.provider == MergedProvider.sas4
+        : !(ProviderService.isEarthlink || ProviderService.isFtth || ProviderService.isFiberx || ProviderService.isKit);
+    return sas ? 'ساس' : 'أساسي';
+  }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    if (phone.trim().isEmpty) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text('—', style: AppType.muted(color: AppColors.textLow)),
-      );
-    }
-    final local = localPhone(phone);
-    // رابط واتساب بالصيغة الدوليّة (٢١ نوفمبر) — 07… / 00964… / أرقامٌ عربيّة كانت تُمرَّر كما هي
-    final digits = waPhone(phone);
-    return Row(
-      children: [
-        Flexible(
-          child: Tooltip(
-            message: 'desktop.copy'.tr(),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(R.sm),
-              onTap: () async {
-                await Clipboard.setData(ClipboardData(text: local));
-                if (context.mounted) showSheetSnack(context, 'desktop.copied'.tr());
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                child: Text(
-                  local,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.ltr,
-                  style: AppType.label(color: AppColors.textBody)
-                      .copyWith(fontSize: 13.5, fontFeatures: const [FontFeature.tabularFigures()]),
-                ),
+    return ValueListenableBuilder<int>(
+      valueListenable: SubscriberContactsIndex.version,
+      builder: (context, _, __) {
+        final first = sub.displayPhone.trim();
+        final second = first.isEmpty ? (SubscriberContactsIndex.wa2Of(sub) ?? '') : '';
+        final phone = first.isNotEmpty ? first : second;
+        if (phone.isEmpty) {
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text('—', style: AppType.muted(color: AppColors.textLow)),
+          );
+        }
+        final isSecond = first.isEmpty;
+        final local = localPhone(phone);
+        // رابط واتساب بالصيغة الدوليّة (٢١ نوفمبر) — 07… / 00964… / أرقامٌ عربيّة كانت تُمرَّر كما هي
+        final digits = waPhone(phone);
+        return Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Tooltip(
+                    message: 'desktop.copy'.tr(),
+                    child: InkWell(
+                      key: const ValueKey('sub-phone-copy'),
+                      borderRadius: BorderRadius.circular(R.sm),
+                      onTap: () async {
+                        await Clipboard.setData(ClipboardData(text: local));
+                        if (context.mounted) showSheetSnack(context, 'desktop.copied'.tr());
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            local,
+                            maxLines: 1,
+                            textDirection: TextDirection.ltr,
+                            style: AppType.label(color: AppColors.textBody)
+                                .copyWith(fontSize: 13.5, fontFeatures: const [FontFeature.tabularFigures()]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  _PhoneTag(second: isSecond, text: isSecond ? 'ثانوي' : firstTag(sub)),
+                ],
               ),
             ),
-          ),
+            const SizedBox(width: 6),
+            _MiniAction(
+              icon: LucideIcons.messageCircle,
+              color: AppColors.success,
+              tooltip: 'subscribers.op_whatsapp'.tr(),
+              onTap: () => launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication),
+            ),
+            const SizedBox(width: 4),
+            _MiniAction(
+              icon: LucideIcons.phone,
+              color: AppColors.info,
+              tooltip: 'subscribers.call'.tr(),
+              onTap: () => launchUrl(Uri.parse('tel:$local'), mode: LaunchMode.externalApplication),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// تسمية الرقم تحته: «ساس»/«أساسي» هادئة، و«ثانوي» بلون المعلومة — يُعرف من نظرة أيّ الرقمين هذا.
+class _PhoneTag extends StatelessWidget {
+  const _PhoneTag({required this.second, required this.text});
+
+  final bool second;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Tooltip(
+      message: second ? 'الرقم الثاني — من «أرقام تواصل إضافيّة» (لا رقم له بالشركة)' : 'رقمه بالشركة',
+      child: Container(
+        key: ValueKey(second ? 'sub-phone-tag-second' : 'sub-phone-tag-first'),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+        decoration: BoxDecoration(
+          color: second ? AppColors.infoSoftBg : AppColors.surfaceSunken,
+          borderRadius: BorderRadius.circular(R.pill),
         ),
-        const SizedBox(width: 6),
-        _MiniAction(
-          icon: LucideIcons.messageCircle,
-          color: AppColors.success,
-          tooltip: 'subscribers.op_whatsapp'.tr(),
-          onTap: () => launchUrl(Uri.parse('https://wa.me/$digits'),
-              mode: LaunchMode.externalApplication),
+        child: Text(
+          text,
+          maxLines: 1,
+          style: AppType.muted(color: second ? AppColors.info : AppColors.textMid)
+              .copyWith(fontSize: 10.5, fontWeight: second ? FontWeight.w700 : FontWeight.w500, height: 1.3),
         ),
-        const SizedBox(width: 4),
-        _MiniAction(
-          icon: LucideIcons.phone,
-          color: AppColors.info,
-          tooltip: 'subscribers.call'.tr(),
-          onTap: () => launchUrl(Uri.parse('tel:$local'), mode: LaunchMode.externalApplication),
-        ),
-      ],
+      ),
     );
   }
 }

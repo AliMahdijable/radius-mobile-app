@@ -409,6 +409,10 @@ class BigPage {
 
   /// المجموع تقريبيّ (مثلاً «مديون» قبل أن يكتمل عدّه في الخادم).
   final bool approx;
+
+  /// [extra] أوّلاً — صفوفٌ من خارج بحث الساس (من يطابقه «الرقم الثاني»، ١ ديسمبر) — والمجموع معها.
+  BigPage withLeading(List<Subscriber> extra) =>
+      BigPage(rows: [...extra, ...rows], total: total + extra.length, lastPage: lastPage, approx: approx);
 }
 
 /// عدّادات summary.app. الدين `null` حين لا يُعرف (شركةٌ دينها على دفترنا، أو قبل أن يكتمل عدّه: [debtorsPending]).

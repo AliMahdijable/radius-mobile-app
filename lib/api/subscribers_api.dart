@@ -731,11 +731,15 @@ class SubscribersApi {
 
   /// [fetchActivationData] ومعه حالة الردّ ورسالته — للتجديد الجماعيّ: جلبٌ
   /// يُرفض بـ401/403 لن ينجح لغيره من الصفوف، فيقف الجلب بدل مئات النداءات.
+  ///
+  /// [offerId] («عرض الشهرين الخاص»، فايبر الجزيرة — ٢ ديسمبر): نافذة الموافقة على طلب المشترك المعلّق بموقع الشحن ⇒
+  /// `?offer=<id>` والخادم يضع `pay_offer` (المبلغ، المهلة، كفاية المحفظة) ويجعل المبلغ كلفةً وسعراً افتراضيّاً.
   static Future<ActivationDataFetch> fetchActivationDataDetailed(
-      String idx) async {
+      String idx, {String? offerId}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/subscribers/$idx/activation-data',
+        queryParameters: offerId == null ? null : {'offer': offerId},
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
@@ -803,6 +807,9 @@ class SubscribersApi {
     PaidVia paidVia = PaidVia.cash,
     // ── «ثمن القسيمة على الوكيل» (٢٩ نوفمبر): مع method=='customer_wallet' وحده — البيع عندنا بـpaymentType كأيّ تفعيل ──
     bool agentPaid = false,
+    // ── «عرض الشهرين الخاص» (فايبر الجزيرة، ٢ ديسمبر): الموافقة على طلب المشترك — رقمه، وسعر البيع (null ⇒ الخادم يأخذ مبلغ العرض) ──
+    String? offerId,
+    int? offerPrice,
   }) async =>
       (await activateDetailed(
         idx: idx,
@@ -824,6 +831,8 @@ class SubscribersApi {
         cardPin: cardPin,
         paidVia: paidVia,
         agentPaid: agentPaid,
+        offerId: offerId,
+        offerPrice: offerPrice,
       ))
           .result;
 
@@ -883,6 +892,8 @@ class SubscribersApi {
     String? cardPin,
     PaidVia paidVia = PaidVia.cash,
     bool agentPaid = false,
+    String? offerId,
+    int? offerPrice,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -918,6 +929,9 @@ class SubscribersApi {
           if (agentPaid && method == 'customer_wallet') 'agent_paid': true,
           // «الحوالات»: paid_via (+ اسم «أخرى») مع النقديّ والجزئيّ وحدهما — الآجل لا مال فيه، والكاش {}
           if (paymentType == 'cash' || paymentType == 'partial-cash') ...paidVia.toBody(),
+          // «عرض الشهرين الخاص»: الطلب المعلّق بموقع الشحن (يُؤكَّد من محفظة الوكيل هناك) — وسعر البيع إن كتبه
+          if (offerId != null && offerId.isNotEmpty) 'offerId': offerId,
+          if (offerId != null && offerId.isNotEmpty && offerPrice != null) 'offerPrice': offerPrice,
         },
         // الخادم قد ينتظر قفل كارتات الوكيل ثمّ الساس (حتى ٩٠ث للتفعيل نفسه):
         // مهلة الثلاثين كانت تقطع طلباً يكمله الخادم بعدها، فيقول التطبيق
@@ -2002,7 +2016,7 @@ class SubscribersApi {
     }
   }
 
-  /// POST /api/v2/subscribers/:idx/generate-link — رمز QR على الوصل، كما يطبعه الموقع. الساس وحده (ايرث لنك بلا مسار)،
+  /// POST /api/v2/subscribers/:idx/generate-link — رمز QR على الوصل، كما يطبعه الموقع. الساس وايرث لنك (٢ ديسمبر — [ReceiptService.noQrFor])،
   /// وبصلاحيّة `subscribers.generate_link`. null على أيّ فشل: الوصل يُطبع بلا رمز.
   ///
   /// ١٩ نوفمبر (الخادم `c4a6e68` — المالك: «الكيو ار اللي يطلع بالطابع… نفسه اللي يمسح به البرنامج، مو اللي يشوفه

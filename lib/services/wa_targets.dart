@@ -7,6 +7,7 @@ import '../core/util/phone.dart';
 import '../models/subscriber.dart';
 import 'employee_visibility.dart';
 import 'merged_mode.dart';
+import 'subscriber_contacts_index.dart';
 
 /// رقمٌ يُرسَل إليه يدويّاً: رقم المشترك («الرقم الأوّل») أو «الواتساب الثاني» من «أرقام تواصل إضافيّة».
 @immutable
@@ -52,6 +53,8 @@ abstract final class WaTargets {
   static void remember(Subscriber s, String? wa2) {
     if (s.username.trim().isEmpty) return;
     _cache[_key(s)] = (at: DateTime.now(), wa2: _clean(wa2));
+    // وخريطة الصفحة (البحث بالرقم الثاني وعمود الهاتف بالجدول) — المحفوظ يظهر فيهما فوراً
+    SubscriberContactsIndex.remember(s, wa2);
   }
 
   @visibleForTesting

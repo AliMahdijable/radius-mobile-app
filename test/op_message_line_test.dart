@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
@@ -115,10 +116,20 @@ void main() {
   group('سجل حركات المشترك', () {
     tearDown(visualTearDown);
 
-    Future<_MsgServer> open(WidgetTester t, VisualDevice d, {double? font}) async {
+    Future<_MsgServer> open(WidgetTester t, VisualDevice d, {double? font, List<Map<String, dynamic>>? rows}) async {
       final server = _MsgServer(await visualSetUp(s1bSasOwner));
+      if (rows != null) {
+        server.statement
+          ..clear()
+          ..addAll(rows);
+      }
       ApiClient.dio.httpClientAdapter = server;
       await pumpVisual(t, d,
+          // خطّ النظام المكبَّر (font) فوق الـNavigator كما يفعل الهاتف
+          wrap: font == null
+              ? null
+              : (child) => Builder(
+                  builder: (c) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(font)), child: child)),
           home: (_) => Builder(
               builder: (c) => Scaffold(
                   body: Center(child: TextButton(onPressed: () => showMovementsSheet(c, _sub), child: const Text('افتح'))))));
@@ -142,6 +153,64 @@ void main() {
       expect(t.takeException(), isNull);
       await shoot(t, s1bSasOwner, 'op_msg_movements', phoneTall, server.inner as VisualServer);
     });
+
+    // «إشعارات هاتفه متوقّفة» (٢ ديسمبر — الخادم 27fd823: app.off مع الحالة muted)
+    final offRows = <Map<String, dynamic>>[
+      {
+        'id': 951201, 'created_at': '2026-12-01 12:00:00', 'action_type': 'BALANCE_DEDUCT', 'description': 'تسديد دين 10000 د.ع',
+        'amount': 10000, 'balance_after': -25000, 'admin_name': 'page2',
+        'msg': {
+          'type': 'payment_confirmation', 'status': 'sent', 'channels': [{'ch': 'whatsapp', 'at': '2026-12-01T09:00:05.000Z'}],
+          'app': {'status': 'muted', 'at': '2026-12-01T09:00:05.000Z', 'read_at': null, 'off': true},
+        },
+      },
+      {
+        'id': 951202, 'created_at': '2026-11-30 12:00:00', 'action_type': 'BALANCE_DEDUCT', 'description': 'تسديد دين 5000 د.ع',
+        'amount': 5000, 'balance_after': -35000, 'admin_name': 'page2',
+        'msg': {
+          'type': 'payment_confirmation', 'status': 'failed', 'reason': 'no_phone', 'channels': [],
+          'app': {'status': 'muted', 'at': '2026-11-30T09:00:05.000Z', 'read_at': null, 'off': true},
+        },
+      },
+      {
+        'id': 951204, 'created_at': '2026-11-28 12:00:00', 'action_type': 'SUBSCRIBER_EXTEND', 'description': 'تمديد يومين',
+        'amount': 0, 'admin_name': 'page2',
+        'msg': {
+          'type': 'extension_notice', 'status': 'sent', 'channels': [{'ch': 'telegram', 'at': '2026-11-28T09:00:04.000Z'}],
+          'app': {'status': 'muted', 'at': '2026-11-28T09:00:04.000Z', 'read_at': null},
+        },
+      },
+    ];
+
+    testWidgets('«إشعارات هاتفه متوقّفة»: نسخة التطبيق بلا ✓ («التطبيق — إشعارات هاتفه متوقّفة»)، وكاتم التطبيق «وصلت — كاتم» كما كان', (t) async {
+      final server = await open(t, phoneTall, rows: offRows);
+      final lines = find.byKey(const ValueKey('op-msg-text'));
+      expect(lines, findsNWidgets(3));
+      final texts = [for (final e in lines.evaluate()) ((e.widget as Text).textSpan as TextSpan).toPlainText()];
+      expect(texts[0], startsWith('رسالة التسديد: واتساب ✓'));
+      expect(texts[0], endsWith('  ·  التطبيق — إشعارات هاتفه متوقّفة'));
+      expect(texts[1], 'رسالة التسديد: لم تُرسل — ${'sheets.wa_reason_no_phone'.tr()}  ·  التطبيق — إشعارات هاتفه متوقّفة');
+      expect(texts[2], endsWith('  ·  التطبيق ✓ وصلت — كاتم'));
+      expect(t.takeException(), isNull);
+      await shoot(t, s1bSasOwner, 'op_msg_notif_off', phoneTall, server.inner as VisualServer);
+    });
+
+    for (final font in [1.0, 1.2]) {
+      testWidgets('«إشعارات هاتفه متوقّفة» على 320 بخطّ $font وغامق: السطر كاملاً بلا «…» وداخل الكرت', (t) async {
+        const d = VisualDevice('_320_dark', Size(320, 1600), 2, dark: true);
+        final server = await open(t, d, font: font, rows: offRows);
+        expect(t.takeException(), isNull);
+        final lines = find.byKey(const ValueKey('op-msg-text'));
+        expect(lines, findsNWidgets(3));
+        for (final e in lines.evaluate()) {
+          final r = e.renderObject! as RenderParagraph;
+          expect(r.didExceedMaxLines, isFalse, reason: r.text.toPlainText());
+          final box = t.getRect(find.byWidget(e.widget));
+          expect(box.left >= 0 && box.right <= 320, isTrue, reason: '$box');
+        }
+        await shoot(t, s1bSasOwner, 'op_msg_notif_off${font == 1.0 ? '' : '_font12'}', d, server.inner as VisualServer);
+      });
+    }
 
     testWidgets('أضيق هاتفٍ وغامق: السطر يلتفّ داخل الكرت بلا فيض', (t) async {
       final server = await open(t, const VisualDevice('_320_dark', Size(320, 1600), 2, dark: true));

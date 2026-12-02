@@ -403,17 +403,26 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('ايرث لنك: لا QR على الوصل — ملاحظةٌ مكانه، وموظّفها «يغيّره صاحب الحساب»', (t) async {
+    testWidgets('ايرث لنك (٢ ديسمبر): QR على الوصل كالساس بلا ملاحظة — وموظّفها «يغيّره صاحب الحساب»', (t) async {
       ProviderService.debugSet('earthlink');
+      server.reply('GET', '/api/v2/receipt-settings', 200, {'success': true, 'data': _row()});
+      await open(t);
+      await t.scrollUntilVisible(find.text('التعليق تحت الرمز'), 160, scrollable: find.byType(Scrollable).last);
+      expect(find.text('رمز QR غير متاح لهذه الشركة — لا يُطبع على وصلها'), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      PermissionsService.debugSet(isEmployee: true, permissions: {'subscribers.view': true});
+      await open(t);
+      expect(find.text('تصميم الوصل يغيّره صاحب الحساب'), findsOneWidget);
+      await simDrain(t);
+    });
+
+    testWidgets('فايبر اكس: لا QR على الوصل — ملاحظةٌ مكانه (بلا مسار generate-link)', (t) async {
+      ProviderService.debugSet('fiberx');
       server.reply('GET', '/api/v2/receipt-settings', 200, {'success': true, 'data': _row()});
       await open(t);
       await t.scrollUntilVisible(find.text('رمز QR غير متاح لهذه الشركة — لا يُطبع على وصلها'), 160,
           scrollable: find.byType(Scrollable).last);
       expect(find.text('التعليق تحت الرمز'), findsNothing);
-      await t.pumpWidget(const SizedBox());
-      PermissionsService.debugSet(isEmployee: true, permissions: {'subscribers.view': true});
-      await open(t);
-      expect(find.text('تصميم الوصل يغيّره صاحب الحساب'), findsOneWidget);
       await simDrain(t);
     });
   });
