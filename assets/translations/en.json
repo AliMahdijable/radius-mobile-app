@@ -882,6 +882,7 @@
     "usage_missing": "{} without a usage reading — at the end of the list"
   },
   "more": {
+    "group_sub": "Inside sections",
     "attention": "Waiting for you",
     "search_hint": "Search sections",
     "no_results": "No section matches",

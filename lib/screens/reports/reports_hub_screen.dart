@@ -24,6 +24,7 @@ import 'debt_cutoff_screen.dart';
 import 'deleted_debts_screen.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../desktop/desk_widgets.dart';
+import '../app_modules.dart' show AppModule, AppModuleGroup;
 import '../more_modules_screen.dart' show MorePanel;
 import '../../core/platform/desktop_layout.dart';
 import 'v2/activations_report_v2_screen.dart';
@@ -775,6 +776,42 @@ class _ReportCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// بنود «التقارير» للبحث من «قوائم أخرى» (٣ ديسمبر — المالك: «البحث … مفروض يبحث حتى بالاقسام الفرعي»): ما يقرّر ظهوره الصلاحيّات
+/// والمزوّد وحدهما، فيُفتح من نتيجة البحث مباشرةً. «تقارير الأرصدة» و«إيقاف المدينين» و«الديون المحذوفة» تُقرأ مفاتيحها من الخادم داخل
+/// المركز — يصلها البحث بعنوان «التقارير». ⚠️ الشروط هنا كبطاقات [ReportsHubScreen] — غيّرهما معاً.
+List<AppModule> reportSearchModules() {
+  final dailyShown = permShown(const ['reports.daily_activations']) && !providerHidesAction('reports.daily_activations');
+  final dailyHas = Perms.has('reports.daily_activations') && !providerHidesAction('reports.daily_activations');
+  AppModule r(String id, IconData icon, AppTone tone, String title, String hint, bool locked, Widget Function() page) => AppModule(
+      id: id, group: AppModuleGroup.finance, icon: icon, tone: tone, title: title, subtitle: hint, locked: locked, page: page);
+  return [
+    if (permShown(const ['reports.financial']))
+      r('r_financial', LucideIcons.wallet300, AppTone.success, 'reports.financial'.tr(), 'reports.financial_hint'.tr(),
+          !Perms.has('reports.financial'), () => const FinanceReportV2Screen()),
+    if (permShown(const ['reports.packages']) && !ProviderService.isFtth)
+      r('r_packages', LucideIcons.chartPie300, AppTone.success, 'reports.packages'.tr(), 'reports.packages_hint'.tr(),
+          !Perms.has('reports.packages'), () => const PackageDistV2Screen()),
+    if (permShown(const ['reports.manager_debts']) && !providerHidesAction('reports.manager_debts'))
+      r('r_manager_debts', LucideIcons.users300, AppTone.warning, 'reports.manager_debts'.tr(), 'reports.manager_debts_hint'.tr(),
+          !Perms.has('reports.manager_debts'), () => const ManagerDebtsV2Screen()),
+    if (permShown(const ['reports.activations']) || dailyShown)
+      r('r_activations', LucideIcons.zap300, AppTone.brand, 'reports.activations'.tr(), 'reports.activations_hint'.tr(),
+          !Perms.has('reports.activations') && !dailyHas, () => const ActivationsReportV2Screen()),
+    if (permShown(const ['reports.sessions']) && !providerHidesAction('reports.sessions'))
+      r('r_sessions', LucideIcons.activity300, AppTone.info, 'reports.sessions'.tr(), 'reports.sessions_hint'.tr(),
+          !Perms.has('reports.sessions'), () => const SessionsV2Screen()),
+    if (permShown(const ['reports.activity_log']))
+      r('r_activity_log', LucideIcons.history300, AppTone.anomaly, 'reports.activity_log'.tr(), 'reports.activity_log_hint'.tr(),
+          !Perms.has('reports.activity_log'), () => const ActivityLogV2Screen()),
+    if (ProviderService.isEarthlink) ...[
+      r('r_el_test', LucideIcons.flaskConical300, AppTone.info, 'el.test_usage_title'.tr(), 'el.test_usage_hint'.tr(),
+          !Perms.has('reports.activations'), () => const ElTestUsageV2Screen()),
+      r('r_el_pkg', LucideIcons.package300, AppTone.brand, 'el.by_package_title'.tr(), 'el.by_package_hint'.tr(),
+          !Perms.has('reports.activations'), () => const ElByPackageV2Screen()),
+    ],
+  ];
 }
 
 /// لوحة عائلة تقارير على الهاتف: بطاقاتها صفوفٌ بفواصل داخل كرتٍ واحد ([MorePanel] — شكل «قوائم أخرى» نفسه).

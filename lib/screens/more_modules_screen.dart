@@ -10,6 +10,8 @@ import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'app_modules.dart';
+import 'comms/comms_screen.dart' show buildCommsEntries, kCommsCardTitle;
+import 'reports/reports_hub_screen.dart' show reportSearchModules;
 import 'top_actions.dart';
 import '../widgets/list_kit.dart';
 import '../widgets/merged_company_strip.dart';
@@ -52,6 +54,13 @@ class _MoreModulesScreenState extends State<MoreModulesScreen> {
         final q = _q.trim();
         final shown = q.isEmpty ? modules : [for (final m in modules) if (moduleMatches(m, q)) m];
         final attention = q.isEmpty ? [for (final m in modules) if (!m.isLocked && modulePending(m) > 0) m] : const <AppModule>[];
+        // البحث يصل الأقسام الفرعيّة أيضاً (٣ ديسمبر): بنود «واتساب وتلغرام» و«التقارير» — كلٌّ يُفتح مباشرةً، واسم قسمه تحت اسمه.
+        final subs = q.isEmpty
+            ? const <(AppModule, String)>[]
+            : [
+                for (final e in buildCommsEntries()) if (moduleMatches(e.module, q)) (e.module, kCommsCardTitle),
+                for (final m in reportSearchModules()) if (moduleMatches(m, q)) (m, 'reports.title'.tr()),
+              ];
         void open(AppModule m) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => m.page()));
         return Scaffold(
           backgroundColor: AppColors.bg,
@@ -98,7 +107,14 @@ class _MoreModulesScreenState extends State<MoreModulesScreen> {
                       for (final m in s.modules) MoreRow(key: ValueKey('more-${m.id}'), module: m, onTap: () => open(m)),
                     ]),
                   ],
-                  if (shown.isEmpty)
+                  if (subs.isNotEmpty) ...[
+                    ModuleGroupLabel('more.group_sub'.tr(), key: const ValueKey('more-group-sub')),
+                    MorePanel(rows: [
+                      for (final (m, parent) in subs)
+                        MoreRow(key: ValueKey('more-sub-${m.id}'), module: m, subtitle: parent, onTap: () => open(m)),
+                    ]),
+                  ],
+                  if (shown.isEmpty && subs.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: Sp.xl),
                       child: Center(child: Text('more.no_results'.tr(), style: AppType.label(color: AppColors.textMid))),
