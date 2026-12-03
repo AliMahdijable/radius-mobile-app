@@ -21,6 +21,7 @@ import 'ticket_image.dart';
 import 'ticket_widgets.dart';
 import '../field_team/field_ticket_task.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// محادثة تذكرة (المالك ٩ نوفمبر): رسائل المشترك والوكيل وأحداث الحالة، والردّ، وأزرار الحالة (قيد المعالجة · تمّ الحلّ · إغلاق ·
 /// إعادة فتح). الموظّف يردّ ويغيّر الحالة بـ«التذاكر — الردّ» وحدها؛ «كل الشركات» لشركةٍ غير المفتوحة للعرض.
@@ -156,7 +157,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
     final image = _attach;
     if ((text.isEmpty && image == null) || _sending || _preparing) return;
     if (text.characters.length > 2000) {
-      _snack('الرسالة أطول من ٢٠٠٠ حرف');
+      _snack(tl('الرسالة أطول من ٢٠٠٠ حرف'));
       return;
     }
     _writeGen++;
@@ -173,7 +174,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
         if (m != null && !_messages.any((x) => x.id == m.id)) _messages = [..._messages, m];
       }
     });
-    if (!r.ok) _snack(r.message ?? 'تعذّر الإرسال');
+    if (!r.ok) _snack(r.message ?? tl('تعذّر الإرسال'));
   }
 
   /// إرفاق صورة: المصدر (الكاميرا/المعرض) ثمّ الاختيار والضغط — الإلغاء لا يفعل شيئاً.
@@ -205,9 +206,9 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
     if (action == 'closed') {
       final yes = await showConfirmSheet(
         context,
-        title: 'إغلاق التذكرة؟',
-        message: 'لن يستطيع المشترك الردّ عليها بعد الإغلاق — وتستطيع إعادة فتحها متى احتجت.',
-        confirmLabel: 'أغلق',
+        title: tl('إغلاق التذكرة؟'),
+        message: tl('لن يستطيع المشترك الردّ عليها بعد الإغلاق — وتستطيع إعادة فتحها متى احتجت.'),
+        confirmLabel: tl('أغلق'),
         icon: LucideIcons.archive300,
       );
       if (yes != true || !mounted) return;
@@ -222,7 +223,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
       final m = r.posted;
       if (r.ok && m != null && !_messages.any((x) => x.id == m.id)) _messages = [..._messages, m];
     });
-    if (!r.ok) _snack(r.message ?? 'تعذّر الآن');
+    if (!r.ok) _snack(r.message ?? tl('تعذّر الآن'));
   }
 
   Future<void> _openSubscriber() async {
@@ -232,7 +233,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
     final sub = await NotificationRouter.findSubscriber(t.subscriber.username ?? t.subscriber.idx);
     if (!mounted) return;
     if (sub == null) {
-      _snack('تعذّر إيجاد المشترك الآن — ابحث عنه من «المشتركين»');
+      _snack(tl('تعذّر إيجاد المشترك الآن — ابحث عنه من «المشتركين»'));
       return;
     }
     await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub)));
@@ -242,7 +243,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final t = _ticket;
-    final title = t?.subscriber.title ?? 'تذكرة #${widget.ticketId}';
+    final title = t?.subscriber.title ?? tl('تذكرة #{0}', [widget.ticketId]);
     final sub = t == null ? '' : '#${t.id} · ${ticketCategoryLabel(t.category)}';
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -268,11 +269,11 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
   Widget _body() {
     final t = _ticket;
     if (_gone) {
-      return _center(LucideIcons.ticket300, 'التذكرة غير متاحة', _goneMessage ?? 'لم تعد لهذا الحساب أو لا تملك صلاحيّتها');
+      return _center(LucideIcons.ticket300, tl('التذكرة غير متاحة'), _goneMessage ?? tl('لم تعد لهذا الحساب أو لا تملك صلاحيّتها'));
     }
     if (t == null) {
       if (_loading) return const Center(child: CircularProgressIndicator());
-      return _center(LucideIcons.wifiOff300, 'تعذّر جلب التذكرة الآن', 'حاول مرّة ثانية');
+      return _center(LucideIcons.wifiOff300, tl('تعذّر جلب التذكرة الآن'), tl('حاول مرّة ثانية'));
     }
     return Column(children: [
       _header(t),
@@ -290,7 +291,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
                     if (_failed && i == 0) {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: Sp.sm),
-                        child: Text('تعذّر تحديث المحادثة — اسحب للأسفل',
+                        child: Text(tl('تعذّر تحديث المحادثة — اسحب للأسفل'),
                             textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textLow)),
                       );
                     }
@@ -329,7 +330,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
               key: const ValueKey('ticket-open-subscriber'),
               onPressed: _openSubscriber,
               icon: Icon(LucideIcons.userRound300, size: 16, color: AppColors.brand),
-              label: const Text('المشترك'),
+              label: Text(tl('المشترك')),
             ),
         ]),
         if (acts.isNotEmpty) ...[
@@ -347,7 +348,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
                 icon: _busy == a
                     ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(_actionIcon(a), size: 16),
-                label: Text(a == 'reopen' ? 'إعادة فتح' : ticketActionLabel(a)),
+                label: Text(a == 'reopen' ? tl('إعادة فتح') : ticketActionLabel(a)),
               ),
           ]),
         ],
@@ -367,15 +368,15 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
   Widget _footer(Ticket t) {
     String? note;
     if (widget.viewOnly) {
-      note = 'للعرض هنا — الردّ وتغيير الحالة من صفحة الشركة نفسها';
+      note = tl('للعرض هنا — الردّ وتغيير الحالة من صفحة الشركة نفسها');
     } else if (t.moved) {
-      note = 'انتقل المشترك لوكيلٍ آخر — التذكرة للقراءة فقط';
+      note = tl('انتقل المشترك لوكيلٍ آخر — التذكرة للقراءة فقط');
     } else if (!_canWrite) {
-      note = 'الردّ يحتاج صلاحيّة «التذاكر — الردّ وتغيير الحالة والإغلاق» — اطلبها من مديرك';
+      note = tl('الردّ يحتاج صلاحيّة «التذاكر — الردّ وتغيير الحالة والإغلاق» — اطلبها من مديرك');
     } else if (t.status == 'cancelled') {
-      note = 'ألغى المشترك هذه التذكرة';
+      note = tl('ألغى المشترك هذه التذكرة');
     } else if (!t.canReply) {
-      note = 'التذكرة مغلقة — أعد فتحها للردّ';
+      note = tl('التذكرة مغلقة — أعد فتحها للردّ');
     }
     if (note != null) {
       return SafeArea(
@@ -403,7 +404,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             IconButton(
               key: const ValueKey('ticket-attach'),
-              tooltip: 'إرفاق صورة',
+              tooltip: tl('إرفاق صورة'),
               onPressed: _sending || _preparing ? null : _pickImage,
               icon: _preparing
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -420,7 +421,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
                 keyboardType: TextInputType.multiline,
                 style: AppType.body(color: AppColors.textHi),
                 decoration: InputDecoration(
-                  hintText: attach == null ? 'اكتب ردّك للمشترك…' : 'أضف نصّاً مع الصورة (اختياريّ)…',
+                  hintText: attach == null ? tl('اكتب ردّك للمشترك…') : tl('أضف نصّاً مع الصورة (اختياريّ)…'),
                   counterText: '',
                   isDense: true,
                   filled: true,
@@ -433,7 +434,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
             const SizedBox(width: Sp.xs),
             IconButton(
               key: const ValueKey('ticket-send'),
-              tooltip: 'إرسال',
+              tooltip: tl('إرسال'),
               onPressed: _sending || _preparing ? null : _send,
               icon: _sending
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))

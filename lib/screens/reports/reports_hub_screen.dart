@@ -36,6 +36,7 @@ import 'v2/sessions_v2_screen.dart';
 import 'v2/finance_report_v2_screen.dart';
 import '../setup/section_help.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة hub للتقارير — 7 كروت تنقل لكل تقرير منفصل.
 /// تستبدل reports_screen.dart placeholder "تأتي قريباً".
@@ -176,8 +177,8 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               icon: LucideIcons.walletCards300,
               color: AppColors.success,
               merged: true,
-              title: 'تقارير الأرصدة',
-              subtitle: 'لكلّ شحن: المحصَّل والمتبقّي وربحك',
+              title: tl('تقارير الأرصدة'),
+              subtitle: tl('لكلّ شحن: المحصَّل والمتبقّي وربحك'),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                     builder: (_) => MergedMode.active.value ? BalanceReportsScreen.mergedPage() : const BalanceReportsScreen()),
@@ -189,7 +190,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               icon: LucideIcons.powerOff300,
               color: AppColors.error,
               title: DebtCutoffScreen.title,
-              subtitle: 'يطفي المدين إذا ما سدّد خلال مهلته — بموافقتك',
+              subtitle: tl('يطفي المدين إذا ما سدّد خلال مهلته — بموافقتك'),
               onTap: () async {
                 await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DebtCutoffScreen()));
                 _loadDc();
@@ -672,7 +673,7 @@ class _ReportCard extends StatelessWidget {
                               color: live ? _soft : AppColors.surfaceSunken,
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(LucideIcons.chevronLeft300,
+                            child: Icon(tlChevronFwd,
                                 size: 18, color: live ? color : AppColors.textMid),
                           ),
                       ],
@@ -725,7 +726,7 @@ class _ReportCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Sp.xs),
-            if (locked) const PermLockIcon() else Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+            if (locked) const PermLockIcon() else Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
           ],
         ),
       ),
@@ -764,7 +765,7 @@ class _ReportCard extends StatelessWidget {
                         if (locked)
                           const PermLockIcon()
                         else
-                          Icon(LucideIcons.chevronLeft300, color: color, size: 18),
+                          Icon(tlChevronFwd, color: color, size: 18),
                       ],
                     ),
                   ),

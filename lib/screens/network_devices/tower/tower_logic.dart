@@ -11,6 +11,7 @@ import '../../../services/device_read_health.dart';
 import '../../../theme/colors.dart';
 import '../widgets/_grade.dart';
 import 'tower_reading.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ما يفعله الجهاز على البرج — يحدّد مستواه: اللنك في القمّة، السكتر على الحلقات، نقطة الوصول الصغيرة بالوسط،
 /// والسلكيّ (راوتر/سويج/أولت) في الكابينة.
@@ -498,8 +499,8 @@ class TowerAttention {
         down.add(TowerAlert(
           deviceId: d.id,
           tone: AppTone.danger,
-          chip: '${d.name} · لا يردّ',
-          detail: 'الجهاز لا يردّ${_since(d.statusSince)}',
+          chip: tl('{0} · لا يردّ', [d.name]),
+          detail: tl('الجهاز لا يردّ{0}', [_since(d.statusSince)]),
         ));
         continue;
       }
@@ -511,10 +512,10 @@ class TowerAttention {
           out.add(TowerAlert(
             deviceId: d.id,
             tone: tone,
-            chip: '${d.name} · CCQ ${r.quality}٪',
+            chip: tl('{0} · CCQ {1}٪', [d.name, r.quality]),
             detail: tone == AppTone.danger
-                ? 'جودة الاتّصال CCQ ضعيفة (${r.quality}٪) — تداخلٌ أو مشتركون بإشارةٍ ضعيفة'
-                : 'جودة الاتّصال CCQ متوسّطة (${r.quality}٪)',
+                ? tl('جودة الاتّصال CCQ ضعيفة ({0}٪) — تداخلٌ أو مشتركون بإشارةٍ ضعيفة', [r.quality])
+                : tl('جودة الاتّصال CCQ متوسّطة ({0}٪)', [r.quality]),
           ));
         }
       }
@@ -524,8 +525,8 @@ class TowerAttention {
           out.add(TowerAlert(
             deviceId: d.id,
             tone: tone,
-            chip: '${d.name} · إشارة ${r.signal}',
-            detail: 'إشارة اللنك ${r.signal} dBm',
+            chip: tl('{0} · إشارة {1}', [d.name, r.signal]),
+            detail: tl('إشارة اللنك {0} dBm', [r.signal]),
           ));
         }
       }
@@ -533,8 +534,8 @@ class TowerAttention {
         out.add(TowerAlert(
           deviceId: d.id,
           tone: AppTone.warning,
-          chip: '${d.name} · مزدحم ${r.clients}',
-          detail: 'مزدحم: ${r.clients} مشتركاً على جهازٍ واحد',
+          chip: tl('{0} · مزدحم {1}', [d.name, r.clients]),
+          detail: tl('مزدحم: {0} مشتركاً على جهازٍ واحد', [r.clients]),
         ));
       }
     }
@@ -583,12 +584,12 @@ class TowerAttention {
         otherId: a.device.id,
         tone: AppTone.warning,
         chip: members.length == 2
-            ? '${a.device.name} و${b.device.name} · تردّد متداخل'
-            : '${arCount(members.length, one: 'جهاز', two: 'جهازان', few: 'أجهزة', many: 'جهازاً')} على ${ra.frequency} · تردّد متداخل',
+            ? tl('{0} و{1} · تردّد متداخل', [a.device.name, b.device.name])
+            : tl('{0} على {1} · تردّد متداخل', [arCount(members.length, one: tl('جهاز'), two: tl('جهازان'), few: tl('أجهزة'), many: tl('جهازاً')), ra.frequency]),
         detail: members.length == 2
-            ? 'تردّده ${rb.frequency} قريبٌ من ${a.device.name} (${ra.frequency}) — غيّر تردّد أحدهما'
-            : 'على قناةٍ واحدة تقريباً: ${members.map((m) => m.device.name).join('، ')} — وزّع تردّداتها، أو ثبّت '
-                'اتّجاهاتها بالبوصلة إن كانت متعاكسة',
+            ? tl('تردّده {0} قريبٌ من {1} ({2}) — غيّر تردّد أحدهما', [rb.frequency, a.device.name, ra.frequency])
+            : tl('على قناةٍ واحدة تقريباً: {0} — وزّع تردّداتها، أو ثبّت '
+                'اتّجاهاتها بالبوصلة إن كانت متعاكسة', [members.map((m) => m.device.name).join(tl('، '))]),
       ));
     }
 
@@ -611,48 +612,48 @@ class TowerAttention {
 class TowerText {
   TowerText._();
 
-  static const _dirs = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
+  static final _dirs = [tl('شمال'), tl('شمال شرق'), tl('شرق'), tl('جنوب شرق'), tl('جنوب'), tl('جنوب غرب'), tl('غرب'), tl('شمال غرب')];
 
   static String dir(int az) => _dirs[(normDeg(az) / 45).round() % 8];
 
   static String level(TowerLevel l) => switch (l) {
-        TowerLevel.top => 'القمّة',
-        TowerLevel.upper => 'المستوى العلوي',
-        TowerLevel.mid => 'المستوى الأوسط',
-        TowerLevel.lower => 'المستوى السفلي',
-        TowerLevel.base => 'كابينة الأرض',
+        TowerLevel.top => tl('القمّة'),
+        TowerLevel.upper => tl('المستوى العلوي'),
+        TowerLevel.mid => tl('المستوى الأوسط'),
+        TowerLevel.lower => tl('المستوى السفلي'),
+        TowerLevel.base => tl('كابينة الأرض'),
       };
 
   static String levelShort(TowerLevel l) => switch (l) {
-        TowerLevel.top => 'القمّة',
-        TowerLevel.upper => 'العلوي',
-        TowerLevel.mid => 'الأوسط',
-        TowerLevel.lower => 'السفلي',
-        TowerLevel.base => 'الكابينة',
+        TowerLevel.top => tl('القمّة'),
+        TowerLevel.upper => tl('العلوي'),
+        TowerLevel.mid => tl('الأوسط'),
+        TowerLevel.lower => tl('السفلي'),
+        TowerLevel.base => tl('الكابينة'),
       };
 
   static String shape(TowerShape s) => switch (s) {
-        TowerShape.sector => 'سكتر',
-        TowerShape.dish => 'صحن لنك',
-        TowerShape.panel => 'لوحة مسطّحة',
-        TowerShape.omni => 'أومني',
-        TowerShape.router => 'راوتر',
-        TowerShape.sw => 'سويتش',
-        TowerShape.olt => 'أولت',
-        TowerShape.other => 'جهاز آخر',
+        TowerShape.sector => tl('سكتر'),
+        TowerShape.dish => tl('صحن لنك'),
+        TowerShape.panel => tl('لوحة مسطّحة'),
+        TowerShape.omni => tl('أومني'),
+        TowerShape.router => tl('راوتر'),
+        TowerShape.sw => tl('سويتش'),
+        TowerShape.olt => tl('أولت'),
+        TowerShape.other => tl('جهاز آخر'),
       };
 
   static String role(TowerRole r) => switch (r) {
-        TowerRole.link => 'لنك',
-        TowerRole.sector => 'سكتر',
-        TowerRole.ap => 'نقطة وصول',
-        TowerRole.cabinet => 'في الكابينة',
+        TowerRole.link => tl('لنك'),
+        TowerRole.sector => tl('سكتر'),
+        TowerRole.ap => tl('نقطة وصول'),
+        TowerRole.cabinet => tl('في الكابينة'),
       };
 
   static String type(TowerType t) => switch (t) {
-        TowerType.lattice => 'برج شبكي',
-        TowerType.pole => 'عمود',
-        TowerType.roof => 'سطح بناية',
+        TowerType.lattice => tl('برج شبكي'),
+        TowerType.pole => tl('عمود'),
+        TowerType.roof => tl('سطح بناية'),
       };
 
   /// مدّة التشغيل بالعربيّ: صيغة RouterOS («3w3d12h34m6s») تُترجَم، وما كُتب بالعربيّ (يوبيكويتي) يبقى.
@@ -662,12 +663,12 @@ class TowerText {
     if (!RegExp(r'^(\d+[wdhms])+$').hasMatch(t)) return t;
     int g(String u) => int.tryParse(RegExp('(\\d+)$u').firstMatch(t)?.group(1) ?? '') ?? 0;
     final w = g('w'), d = g('d'), h = g('h'), m = g('m(?!s)');
-    String and(String a, int n, String Function(int) f) => n > 0 ? '$a و${f(n)}' : a;
+    String and(String a, int n, String Function(int) f) => n > 0 ? tl('{0} و{1}', [a, f(n)]) : a;
     if (w > 0) return and(arWeeks(w), d, arDays);
     if (d > 0) return and(arDays(d), h, arHours);
     if (h > 0) return and(arHours(h), m, arMinutes);
     if (m > 0) return arMinutes(m);
-    return 'أقلّ من دقيقة';
+    return tl('أقلّ من دقيقة');
   }
 
   /// «14 Mbps» · «820 Kbps» · «—».
@@ -680,9 +681,9 @@ class TowerText {
   }
 
   static String source(AzimuthSource s) => switch (s) {
-        AzimuthSource.fixed => 'مثبّت',
-        AzimuthSource.saved => 'تقريبيّ',
-        AzimuthSource.name => 'من الاسم',
-        AzimuthSource.auto => 'تقريبيّ',
+        AzimuthSource.fixed => tl('مثبّت'),
+        AzimuthSource.saved => tl('تقريبيّ'),
+        AzimuthSource.name => tl('من الاسم'),
+        AzimuthSource.auto => tl('تقريبيّ'),
       };
 }

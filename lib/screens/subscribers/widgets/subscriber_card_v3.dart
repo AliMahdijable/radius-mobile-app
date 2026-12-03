@@ -25,6 +25,7 @@ import '../../../services/vpn_now.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../widgets/vpn_now_bar.dart' show VpnTag;
 import '../../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// فعل شريط «آخر حركة ماليّة» الأخضر — ما قبل «قبل 5 د».
 ///
@@ -37,14 +38,14 @@ import '../../../core/widgets/fit_line.dart';
 /// وتوحيده قرارٌ خارج الدفعة التي لا تغيّر سلوك الساس.
 @visibleForTesting
 String lastMovementVerb(Map<String, dynamic> p, {required bool earthlink}) {
-  const debtPay = 'تسديد دين';
+  final debtPay = tl('تسديد دين');
   if (!earthlink) return debtPay;
   final label = p['movement_label']?.toString().trim() ?? '';
   if (label.isNotEmpty) return label;
   // خادمٌ أقدم بلا وسم: من نوع الحركة نفسه.
   if (p['action_type']?.toString() == 'SUBSCRIBER_ACTIVATE') {
     final partial = (p['payment_type']?.toString() ?? '').contains('جزئي');
-    return partial ? 'تفعيل نقدي جزئي' : 'تفعيل نقدي';
+    return partial ? tl('تفعيل نقدي جزئي') : tl('تفعيل نقدي');
   }
   return debtPay;
 }
@@ -235,7 +236,7 @@ class SubscriberCardV3 extends StatelessWidget {
                         key: const ValueKey('mx-muted'),
                         size: 13,
                         color: AppColors.textLabel,
-                        semanticLabel: 'مستثنى من الرسائل'),
+                        semanticLabel: tl('مستثنى من الرسائل')),
                   ],
                 ],
               ),
@@ -492,7 +493,7 @@ class SubscriberCardV3 extends StatelessWidget {
           // الهاتف ولا طول النصّ — على 412/430 بخطٍّ كبير، وعلى أيّ عرضٍ بمدّة اتّصالٍ طويلة، كان التاريخ و«متصل منذ…»
           // يُقصّان بـ«…». الآن بالقياس: كلٌّ في حصّته ⇒ كما كان؛ يتّسعان معاً ⇒ سطرٌ واحد ومنطقة الجلسة بقدر حاجتها؛
           // وإلّا ينزل نصّ الجلسة لسطره (كما الهواتف الضيّقة).
-          final wE = 15 + 6 + _textWidth(context, 'ينتهي', labelStyle) + 6 + _textWidth(context, dateText, dateStyle);
+          final wE = 15 + 6 + _textWidth(context, tl('ينتهي'), labelStyle) + 6 + _textWidth(context, dateText, dateStyle);
           // شريحة الراوتر جزءٌ من «مجموعة الجلسة» في القياس نفسه (لا يُقصّ لها نصّ، ولا يكبر بها الكرت — ارتفاعها سطر الجلسة)
           final wChip = router == null ? 0.0 : 6 + routerChipWidth(context, router);
           final wS = 14 + 5 + _textWidth(context, session.text, AppType.muted(color: session.color).copyWith(fontSize: 11.5)) + wChip;
@@ -509,7 +510,7 @@ class SubscriberCardV3 extends StatelessWidget {
           children: [
             Icon(Icons.event_rounded, size: 15, color: AppColors.textHint),
             const SizedBox(width: 6),
-            Text('ينتهي', style: labelStyle),
+            Text(tl('ينتهي'), style: labelStyle),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
@@ -589,7 +590,7 @@ class SubscriberCardV3 extends StatelessWidget {
         Icon(Icons.memory_rounded, size: 15, color: AppColors.textHint),
         const SizedBox(width: 6),
         Text(
-          'آخر جهاز',
+          tl('آخر جهاز'),
           style: AppType.body(color: AppColors.textLabel)
               .copyWith(fontSize: 12.5),
         ),
@@ -625,12 +626,12 @@ class SubscriberCardV3 extends StatelessWidget {
         final labelStyle = AppType.body(color: AppColors.dangerOnSoft);
         final amountText = '$kCurrencyCode ${formatIQD(debt)}';
         final amountStyle = AppType.bodyStrong(color: AppColors.error).copyWith(fontWeight: FontWeight.w700);
-        final amountNeed = _textWidth(context, 'دين', labelStyle) + 7 + _textWidth(context, amountText, amountStyle);
+        final amountNeed = _textWidth(context, tl('دين'), labelStyle) + 7 + _textWidth(context, amountText, amountStyle);
         // ما يبقى للمبلغ (وشارة عمره) بعد الأيقونة والزرّين — بنصّيهما أو بأيقونتيهما وحدهما.
         double freeFor(bool iconsOnly) {
           var free = c.maxWidth - 2 - 24 - 16 - 7 - 7;
-          if (onSendDebtReminder != null) free -= _MiniButton.widthOf(context, iconsOnly ? '' : 'تذكير دين', filled: false) + 7;
-          if (onPayDebt != null) free -= _MiniButton.widthOf(context, iconsOnly ? '' : 'تسديد', filled: true);
+          if (onSendDebtReminder != null) free -= _MiniButton.widthOf(context, iconsOnly ? '' : tl('تذكير دين'), filled: false) + 7;
+          if (onPayDebt != null) free -= _MiniButton.widthOf(context, iconsOnly ? '' : tl('تسديد'), filled: true);
           return free;
         }
 
@@ -649,7 +650,7 @@ class SubscriberCardV3 extends StatelessWidget {
         final amountRow = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('دين', style: labelStyle),
+            Text(tl('دين'), style: labelStyle),
             const SizedBox(width: 7),
             // مبلغ مالٍ لا يُقصّ بـ«…» أبداً (يُقرأ رقماً آخر): إن ضاق عنه السطر حتى بعد إسقاط نصّ الزرّين يصغر قليلاً كاملاً.
             Flexible(
@@ -697,7 +698,7 @@ class SubscriberCardV3 extends StatelessWidget {
               const SizedBox(width: 7),
               if (onSendDebtReminder != null) ...[
                 _MiniButton(
-                  label: tight ? '' : 'تذكير دين',
+                  label: tight ? '' : tl('تذكير دين'),
                   icon: Icons.notifications_active_rounded,
                   filled: false,
                   color: AppColors.warning,
@@ -708,7 +709,7 @@ class SubscriberCardV3 extends StatelessWidget {
               ],
               if (onPayDebt != null)
                 _MiniButton(
-                  label: tight ? '' : 'تسديد',
+                  label: tight ? '' : tl('تسديد'),
                   icon: Icons.payments_rounded,
                   filled: true,
                   color: AppColors.errorFill,
@@ -825,7 +826,7 @@ class SubscriberCardV3 extends StatelessWidget {
   /// كلمة «المعطّل»: «موقوف» لمشترك المشروع الوطنيّ (معلّقٌ في بوّابته — ١ نوفمبر)، وإلّا «معطّل». صفّ «كل الشركات» من شركةٍ
   /// أخرى بكلمته العامّة.
   static String disabledWord(Subscriber sub) =>
-      sub.companyKey == null && ProviderService.togglesAsSuspend ? 'موقوف' : 'معطّل';
+      sub.companyKey == null && ProviderService.togglesAsSuspend ? tl('موقوف') : tl('معطّل');
 
   /// حالة المشترك (اللون والأيقونة والتسمية) — يستعملها صفّ جدول الحاسبة أيضاً.
   static SubscriberStatusVisual statusOf(Subscriber sub) {
@@ -835,29 +836,29 @@ class SubscriberCardV3 extends StatelessWidget {
     }
     if (sub.isOnline) {
       if (sub.isExpired) {
-        return SubscriberStatusVisual('منتهي · متصل', Icons.wifi_rounded,
+        return SubscriberStatusVisual(tl('منتهي · متصل'), Icons.wifi_rounded,
             AppColors.anomaly, AppColors.anomalySoftBg);
       }
       if (sub.isNearExpiry) {
         // `warning` لا `warningFill`: الثاني ثابت #97650B فلا يُرى على
         // سطح داكن (2.16:1)، والأوّل يفتح ليلاً إلى #E0B457.
-        return SubscriberStatusVisual('متصل', Icons.wifi_rounded, AppColors.warning,
+        return SubscriberStatusVisual(tl('متصل'), Icons.wifi_rounded, AppColors.warning,
             AppColors.warningSoftBg);
       }
       // خلفيّة زرقاء لا خضراء: كانت `brandSoftBg` تحت أيقونة زرقاء
       // فبدا المربّع «غير ملوّن» بينما نظائره ملوّنة (بلاغ 2026-08-30).
       return SubscriberStatusVisual(
-          'متصل', Icons.wifi_rounded, AppColors.info, AppColors.infoSoftBg);
+          tl('متصل'), Icons.wifi_rounded, AppColors.info, AppColors.infoSoftBg);
     }
     if (sub.isExpired) {
-      return SubscriberStatusVisual('منتهي', Icons.wifi_off_rounded, AppColors.error,
+      return SubscriberStatusVisual(tl('منتهي'), Icons.wifi_off_rounded, AppColors.error,
           AppColors.dangerSoftBg);
     }
     if (sub.isNearExpiry) {
-      return SubscriberStatusVisual('غير متصل', Icons.wifi_off_rounded,
+      return SubscriberStatusVisual(tl('غير متصل'), Icons.wifi_off_rounded,
           AppColors.warning, AppColors.warningSoftBg);
     }
-    return SubscriberStatusVisual('غير متصل', Icons.wifi_off_rounded, AppColors.success,
+    return SubscriberStatusVisual(tl('غير متصل'), Icons.wifi_off_rounded, AppColors.success,
         AppColors.successSoftBg);
   }
 
@@ -882,7 +883,7 @@ class SubscriberCardV3 extends StatelessWidget {
       // «منتهي» لا «منتهي الاشتراك»: البلاطة مصمَّمةٌ لكلمةٍ تحت رقم،
       // والطويلة توسّعها فتأكل من اسم المشترك. وهي الكلمة نفسها
       // المستعملة في شارة الحالة في شاشة التفاصيل — فاتّسق الاثنان.
-      return SubscriberDaysVisual('0', 'منتهي', AppColors.error,
+      return SubscriberDaysVisual('0', tl('منتهي'), AppColors.error,
           AppColors.dangerSoftBg, AppColors.dangerSoftBorder);
     }
     final days = diff.inDays;
@@ -892,13 +893,13 @@ class SubscriberCardV3 extends StatelessWidget {
       final h = diff.inHours;
       return SubscriberDaysVisual(
         h > 0 ? '$h' : '${diff.inMinutes}',
-        h > 0 ? 'ساعة متبقية' : 'دقيقة متبقية',
+        h > 0 ? tl('ساعة متبقية') : tl('دقيقة متبقية'),
         AppColors.error,
         AppColors.dangerSoftBg,
         AppColors.dangerSoftBorder,
       );
     }
-    final word = days == 1 ? 'يوم متبقي' : 'أيام متبقية';
+    final word = days == 1 ? tl('يوم متبقي') : tl('أيام متبقية');
     if (days <= 1) {
       return SubscriberDaysVisual('$days', word, AppColors.error, AppColors.dangerSoftBg,
           AppColors.dangerSoftBorder);
@@ -921,7 +922,7 @@ class SubscriberCardV3 extends StatelessWidget {
       final secs = sub.sessionTime;
       if (secs == null || secs <= 0) return null;
       return SubscriberSessionVisual(
-        'متصل منذ ${_humanDuration(secs)}',
+        tl('متصل منذ {0}', [_humanDuration(secs)]),
         Icons.schedule_rounded,
         AppColors.success,
       );
@@ -939,7 +940,7 @@ class SubscriberCardV3 extends StatelessWidget {
     final mins = DateTime.now().difference(t).inMinutes;
     if (mins < 0) return null;
     return SubscriberSessionVisual(
-      'آخر اتصال ${humanMinutesAgo(mins)}',
+      tl('آخر اتصال {0}', [humanMinutesAgo(mins)]),
       Icons.history_rounded,
       AppColors.textLabel,
     );
@@ -952,7 +953,7 @@ class SubscriberCardV3 extends StatelessWidget {
         ActiveCompany.current?.sasCode == 'earthlink';
     final verb = lastMovementVerb(p, earthlink: el);
     // بلا وقتٍ يُقرأ: الساس «آخر تسديد» كما كان، وايرث لنك فعلُ حركته وحده.
-    final undated = el ? verb : 'آخر تسديد';
+    final undated = el ? verb : tl('آخر تسديد');
     final raw = (p['date'] ?? p['created_at'] ?? p['payment_date'])?.toString();
     if (raw == null || raw.isEmpty) return undated;
     // 🐛 هذا بالضبط ما بلّغ عنه المستخدم ٢٠٢٦-٠٩-٠٤: «تسديد دين منذ:
@@ -994,9 +995,9 @@ class SubscriberCardV3 extends StatelessWidget {
     final d = seconds ~/ 86400;
     final h = (seconds % 86400) ~/ 3600;
     final m = (seconds % 3600) ~/ 60;
-    if (d > 0) return '$d يوم $hس $mد';
-    if (h > 0) return '$hس $mد';
-    return '$mد';
+    if (d > 0) return tl('{0} يوم {1}س {2}د', [d, h, m]);
+    if (h > 0) return tl('{0}س {1}د', [h, m]);
+    return tl('{0}د', [m]);
   }
 }
 
@@ -1123,7 +1124,7 @@ class SubscriberNetworkMetrics extends StatelessWidget {
       if (ccq != null) {
         items.add(_metric(Icons.speed_rounded, 'CCQ $ccq%', ccq >= 75 ? AppColors.success : ccq >= 50 ? AppColors.warning : AppColors.error));
       }
-      if (r.lan == 'unplugged') items.add(_metric(Icons.lan_rounded, 'الكيبل مفصول', AppColors.error));
+      if (r.lan == 'unplugged') items.add(_metric(Icons.lan_rounded, tl('الكيبل مفصول'), AppColors.error));
       if (r.lan == '10') items.add(_metric(Icons.lan_rounded, '10M', AppColors.warning));
     } else if (r.src == 'olt') {
       final rx = r.rx;
@@ -1133,9 +1134,9 @@ class SubscriberNetworkMetrics extends StatelessWidget {
       final t = r.temp;
       if (t != null) items.add(_metric(Icons.device_thermostat_rounded, '${t.round()}°C', t < 70 ? AppColors.success : AppColors.warning));
     } else if (r.src == 'ping') {
-      items.add(_metric(Icons.check_circle_outline_rounded, r.ms != null ? 'يستجيب · ${r.ms} ms' : 'يستجيب', AppColors.success));
+      items.add(_metric(Icons.check_circle_outline_rounded, r.ms != null ? tl('يستجيب · {0} ms', [r.ms]) : tl('يستجيب'), AppColors.success));
     } else if (r.dead) {
-      items.add(_metric(Icons.portable_wifi_off_rounded, 'لا يستجيب', AppColors.error));
+      items.add(_metric(Icons.portable_wifi_off_rounded, tl('لا يستجيب'), AppColors.error));
     }
     if (items.isEmpty) return const SizedBox.shrink();
     items.add(const VpnTag());
@@ -1443,17 +1444,17 @@ class _UsageRowState extends State<_UsageRow> {
                 ),
               )
             else if (e.v == null)
-              Text('الاستهلاك —', style: label)
+              Text(tl('الاستهلاك —'), style: label)
             else
               Flexible(
                 child: Text.rich(
                   TextSpan(children: [
-                    TextSpan(text: 'اليوم ', style: label),
+                    TextSpan(text: tl('اليوم '), style: label),
                     TextSpan(
                         text: '\u2066${formatUsageBytes(e.v!.today)}\u2069',
                         style: value),
                     TextSpan(text: '  ·  ', style: label),
-                    TextSpan(text: 'الشهر ', style: label),
+                    TextSpan(text: tl('الشهر '), style: label),
                     TextSpan(
                         text: '\u2066${formatUsageBytes(e.v!.month)}\u2069',
                         style: value),
@@ -1475,7 +1476,7 @@ class _UsageRowState extends State<_UsageRow> {
 TextStyle _routerChipStyle(Color c) => AppType.muted(color: c).copyWith(fontSize: 11, fontWeight: FontWeight.w600, height: 1.0);
 
 List<String> _routerChipParts(({int? clients, String? port, bool off}) r) =>
-    r.off ? const ['مطفأ'] : [if (r.clients != null) '${r.clients}', if (r.port != null) r.port!];
+    r.off ? [tl('مطفأ')] : [if (r.clients != null) '${r.clients}', if (r.port != null) r.port!];
 
 /// عرض الشريحة كما تُرسم (بنمط السياق) — لقرار «سطرٌ واحد أم سطران» في صفّ الانتهاء.
 double routerChipWidth(BuildContext context, ({int? clients, String? port, bool off}) r) {
@@ -1497,7 +1498,7 @@ class RouterChip extends StatelessWidget {
     final c = r.off ? AppColors.textHint : AppColors.textMid;
     final parts = _routerChipParts(r);
     return Semantics(
-      label: r.off ? 'راوتر المشترك مطفأ' : 'راوتر المشترك: ${parts.join(' · ')}',
+      label: r.off ? tl('راوتر المشترك مطفأ') : tl('راوتر المشترك: {0}', [parts.join(' · ')]),
       child: Container(
         key: const ValueKey('router-chip'),
         height: 16,

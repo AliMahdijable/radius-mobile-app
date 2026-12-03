@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تواريخ التقارير بالأرقام اللاتينيّة «2026/11/16» لا بأسماء الأشهر — المالك ١٦ نوفمبر: «باوع التواريخ بتقارير كلها
 /// بدله من اسم شهر الى رقم شهر اجنبي في جميع التقارير بالكامل تطبيق وويب» (كانت «16 تشرين الثاني» منذ ٢٤ أكتوبر).
@@ -33,7 +34,7 @@ String iqDateOf(DateTime d, {DateTime? today}) => '${d.year}/${_two(d.month)}/${
 String iqPayPeriodLabel(String? key, String? serverLabel) {
   final k = key ?? '';
   if (_period.hasMatch(k)) return iqPeriodLabel(k);
-  if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(k)) return 'أسبوع ${iqDateLabel(k)}';
+  if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(k)) return tl('أسبوع {0}', [iqDateLabel(k)]);
   return serverLabel ?? k;
 }
 

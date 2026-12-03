@@ -9,6 +9,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Admin-wide ONT + Ubiquiti + TP-Link credential defaults. Settings → "اعتمادات ONU / Ubiquiti / TP-Link".
 /// Empty fields fall back to the library hardcoded values
@@ -243,7 +244,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   _section(
                     key: const ValueKey('creds-tplink'),
                     icon: LucideIcons.radioTower300,
-                    title: 'TP-Link — يوزر + كلمة مرور (CPE / راوتر قديم)',
+                    title: tl('TP-Link — يوزر + كلمة مرور (CPE / راوتر قديم)'),
                     subtitle: 'devices.tplink_default_hint'.tr(),
                     userController: _tplinkUser,
                     passController: _tplinkPass,
@@ -259,7 +260,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   // راوتر TP-Link الحديث (Agile/Archer): كلمة سرٍّ محلّيّة فقط بلا يوزر (المالك ١١ نوفمبر: «النوع الي يدور فقط باسورد»).
                   _passwordSection(
                     key: const ValueKey('creds-tprouter'),
-                    title: 'راوتر — كلمة مرور فقط (TP-Link Archer · Tenda)',
+                    title: tl('راوتر — كلمة مرور فقط (TP-Link Archer · Tenda)'),
                     subtitle: 'devices.tprouter_default_hint'.tr(),
                   ),
                   const SizedBox(height: Sp.md),
@@ -267,7 +268,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   _section(
                     key: const ValueKey('creds-mikrotik'),
                     icon: LucideIcons.router300,
-                    title: 'MikroTik — نانو وراوتر (يوزر + كلمة مرور)',
+                    title: tl('MikroTik — نانو وراوتر (يوزر + كلمة مرور)'),
                     subtitle: 'devices.mikrotik_default_hint'.tr(),
                     userController: _mikrotikUser,
                     passController: _mikrotikPass,

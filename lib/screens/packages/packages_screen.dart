@@ -23,6 +23,7 @@ import '../../core/platform/desktop_layout.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../widgets/merged_section.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مديول تسعير الباقات. شاشة في-المكان: قائمة الباقات، كل باقة فيها
 /// حقل سعر بيع قابل للتعديل. أسفل الشاشة زر "حفظ" واحد ينفّذ
@@ -39,9 +40,9 @@ class _PackagesScreenState extends State<PackagesScreen> {
 
   /// «الترتيب بالنقر» (المرحلة ٣ — المالك ٢٣ نوفمبر): «رتّب حسب» بحقول البطاقة (الاسم وسعر البيع) — الأنفع، ثمّ يقلب، ثمّ ترتيب
   /// الساس؛ وبالسعر المحفوظ لا المكتوب الآن (البطاقة لا تقفز تحت إصبعك)، كالموقع (PKG_SORT).
-  static const _sortFields = [
-    OrderField('name', 'الباقة', OrderKind.text),
-    OrderField('user_price', 'سعر البيع', OrderKind.number),
+  static final _sortFields = [
+    OrderField('name', tl('الباقة'), OrderKind.text),
+    OrderField('user_price', tl('سعر البيع'), OrderKind.number),
   ];
   OrderValue? _sort;
 
@@ -383,7 +384,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
               // قسم الباقات
               _sectionHeader(
                 icon: LucideIcons.package300,
-                title: 'الباقات والأسعار',
+                title: tl('الباقات والأسعار'),
                 accent: accent,
               ),
               const SizedBox(height: 6),
@@ -503,7 +504,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
               Icon(LucideIcons.bookOpen300, size: 14, color: AppColors.textMid),
               const SizedBox(width: 6),
               Text(
-                'شرح الحقول:',
+                tl('شرح الحقول:'),
                 style: AppType.label(color: AppColors.textHi)
                     .copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
               ),
@@ -511,10 +512,10 @@ class _PackagesScreenState extends State<PackagesScreen> {
           ),
           const SizedBox(height: 8),
           if (showCost) ...[
-            _bullet('سعر المدير: سعر السوق المرجعي'),
+            _bullet(tl('سعر المدير: سعر السوق المرجعي')),
             const SizedBox(height: 4),
           ],
-          _bullet('سعر البيع: ما يدفعه المشترك النهائي'),
+          _bullet(tl('سعر البيع: ما يدفعه المشترك النهائي')),
         ],
       ),
     );
@@ -589,7 +590,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
                               size: 16, color: AppColors.textMid),
                           const SizedBox(width: 6),
                           Text(
-                            'اختر تسعير من؟',
+                            tl('اختر تسعير من؟'),
                             style: AppType.title(color: AppColors.textHi)
                                 .copyWith(fontSize: 14),
                           ),
@@ -601,7 +602,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
                     ListTile(
                       leading: Icon(LucideIcons.user300, color: accent),
                       title: Text(_myDisplayName == '…'
-                          ? 'تسعيري الخاص'
+                          ? tl('تسعيري الخاص')
                           : _myDisplayName),
                       onTap: () => Navigator.of(dialogCtx).pop(-1),
                       trailing: _selectedManagerId == null
@@ -663,7 +664,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
               Icon(LucideIcons.userCog300, size: 14, color: accent),
               const SizedBox(width: 7),
               Text(
-                'مدير: ',
+                tl('مدير: '),
                 style: AppType.muted().copyWith(fontSize: 11),
               ),
               Expanded(
@@ -696,7 +697,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
           Icon(LucideIcons.packageX300, size: 36, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text(
-            'لا توجد باقات متاحة',
+            tl('لا توجد باقات متاحة'),
             style:
                 AppType.muted(color: AppColors.textHi).copyWith(fontSize: 13),
           ),
@@ -763,7 +764,7 @@ class _PackageTile extends StatelessWidget {
           // (باتّفاق المستخدم: لا «سعر مدير»/كلفة على هذه الشاشة إطلاقاً). سعر
           // الشراء (الكلفة) يظهر كـهِنت عند تفعيل المشترك لا هنا.
           _priceField(
-            label: 'سعر البيع',
+            label: tl('سعر البيع'),
             ctrl: userPriceCtrl,
             onChanged: onUserPriceChanged,
             highlight: true,

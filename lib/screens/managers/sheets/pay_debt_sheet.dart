@@ -20,6 +20,7 @@ import '../../../services/subscriber_events.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Unified pay-debt sheet — mirrors v1
 /// _PayDebtUnifiedSheet (mobile-app/lib/screens/managers_screen.dart:
@@ -223,7 +224,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
   Future<void> _submit() async {
     if (!_canSubmit) return;
     if (_source == _PaySource.sas && ManagerMoneyState.gate.value.transfers && !_paidVia.valid) {
-      showSheetSnack(context, 'اكتب اسم الطريقة (أخرى)', isError: true);
+      showSheetSnack(context, tl('اكتب اسم الطريقة (أخرى)'), isError: true);
       return;
     }
     final way = _wayBody();
@@ -250,7 +251,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     if (!mounted) return;
     if (!ok) {
       setState(() => _submitting = false);
-      showSheetSnack(context, message ?? 'تعذّر تسديد الدين', isError: true);
+      showSheetSnack(context, message ?? tl('تعذّر تسديد الدين'), isError: true);
       if (way.isNotEmpty) ManagerMoneyState.ensureFresh(force: true);
       return;
     }
@@ -300,7 +301,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     final open = debts.where((d) => !d.isClosed).toList()
       ..sort((a, b) => a.debtDate.compareTo(b.debtDate));
     if (open.isEmpty) {
-      return (ok: false, message: 'لا توجد ديون مفتوحة');
+      return (ok: false, message: tl('لا توجد ديون مفتوحة'));
     }
     var remaining = totalAmount;
     for (final d in open) {
@@ -316,7 +317,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       if (!r.ok) {
         return (
           ok: false,
-          message: r.errorMessage ?? 'فشل التسديد على دين #${d.id}'
+          message: r.errorMessage ?? tl('فشل التسديد على دين #{0}', [d.id])
         );
       }
       remaining -= apply;
@@ -335,14 +336,14 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.banknote300,
-        title: 'تسديد دين',
+        title: tl('تسديد دين'),
         subtitle: widget.manager.username,
         subtitleLtr: true,
         tint: AppColors.brandAccent,
         onClose: () => Navigator.of(context).pop(false),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ التسديد...' : 'تسديد',
+        label: _submitting ? tl('جارٍ التسديد...') : tl('تسديد'),
         icon: LucideIcons.banknote300,
         color: AppColors.brandAccent,
         enabled: _canSubmit,
@@ -364,7 +365,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                   children: [
                     Expanded(
                       child: _SourceBadge(
-                        label: 'دين الساس',
+                        label: tl('دين الساس'),
                         amount: _sasDebt,
                         selected: _source == _PaySource.sas,
                         enabled: hasSas,
@@ -380,7 +381,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _SourceBadge(
-                        label: 'ديون أخرى',
+                        label: tl('ديون أخرى'),
                         amount: _customRemaining,
                         selected: _source == _PaySource.custom,
                         enabled: hasCustom,
@@ -399,7 +400,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                   const SizedBox(height: Sp.xl),
                   Center(
                     child: Text(
-                      'لا يوجد دين على هذا المدير',
+                      tl('لا يوجد دين على هذا المدير'),
                       style: AppType.label(color: AppColors.textMid),
                     ),
                   ),
@@ -415,10 +416,10 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                           FilteringTextInputFormatter.digitsOnly,
                         ],
                         decoration: InputDecoration(
-                          labelText: 'المبلغ',
+                          labelText: tl('المبلغ'),
                           suffixText: kCurrencyCode,
                           helperText:
-                              'الحدّ الأقصى ${formatIQD(_maxForSource)}',
+                              tl('الحدّ الأقصى {0}', [formatIQD(_maxForSource)]),
                         ),
                       )),
                   const SizedBox(height: Sp.sm),
@@ -440,7 +441,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                           onTap: () => _addToAmount(v),
                         ),
                       _Chip(
-                        label: 'تسديد كامل',
+                        label: tl('تسديد كامل'),
                         emphasized: true,
                         onTap: _fillFull,
                       ),
@@ -462,7 +463,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                                       onChanged: (v) => setState(() => _paidVia = v),
                                     )
                                   : Text(
-                                      'يدخل الصندوق.',
+                                      tl('يدخل الصندوق.'),
                                       key: const ValueKey('mgr-box-note'),
                                       style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 12.5),
                                     ),
@@ -471,8 +472,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                   const SizedBox(height: Sp.md),
                   TextField(
                     controller: _noteCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'ملاحظة (اختياري)',
+                    decoration: InputDecoration(
+                      labelText: tl('ملاحظة (اختياري)'),
                     ),
                     minLines: 1,
                     maxLines: 3,
@@ -627,7 +628,7 @@ class _PayPreview extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'الدين بعد التسديد',
+              tl('الدين بعد التسديد'),
               style: AppType.label(color: AppColors.textMid)
                   .copyWith(fontSize: 12.5),
               maxLines: 1,
@@ -687,13 +688,13 @@ class _NotifyToggles extends StatelessWidget {
               onChanged: waEnabled ? onWa : null,
               dense: true,
               title: Text(
-                'إشعار واتساب',
+                tl('إشعار واتساب'),
                 style: AppType.label(color: AppColors.textHi)
                     .copyWith(fontWeight: FontWeight.w700),
               ),
               subtitle: !waEnabled
                   ? Text(
-                      'لا يوجد رقم هاتف محفوظ',
+                      tl('لا يوجد رقم هاتف محفوظ'),
                       style: AppType.muted(color: AppColors.textLow)
                           .copyWith(fontSize: 11),
                     )
@@ -707,7 +708,7 @@ class _NotifyToggles extends StatelessWidget {
               onChanged: onPush,
               dense: true,
               title: Text(
-                'إشعار داخل التطبيق',
+                tl('إشعار داخل التطبيق'),
                 style: AppType.label(color: AppColors.textHi)
                     .copyWith(fontWeight: FontWeight.w700),
               ),
@@ -722,13 +723,13 @@ class _NotifyToggles extends StatelessWidget {
               onChanged: tgEnabled ? onTg : null,
               dense: true,
               title: Text(
-                'إشعار تلغرام',
+                tl('إشعار تلغرام'),
                 style: AppType.label(color: AppColors.textHi)
                     .copyWith(fontWeight: FontWeight.w700),
               ),
               subtitle: !tgEnabled
                   ? Text(
-                      'المدير لم يربط حسابه بتلغرام',
+                      tl('المدير لم يربط حسابه بتلغرام'),
                       style: AppType.muted(color: AppColors.textLow)
                           .copyWith(fontSize: 11),
                     )

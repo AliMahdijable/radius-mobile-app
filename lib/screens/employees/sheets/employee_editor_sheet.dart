@@ -23,6 +23,7 @@ import '../employee_ledger_widgets.dart' show EmployeeSalaryFields, EmployeeSala
 import '../employee_form_kit.dart';
 import '../../../core/util/fit_hint.dart';
 import '../../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نفس المدير؟ (٢٣ نوفمبر) الخادم يحفظ قيد ساسٍ غير الأصليّ مؤهَّلاً بساس الصفحة («super-xwifi:15» — 4e46ed9) وقائمة «المدراء»
 /// ترجعه عارياً («15») ⇒ المقارنة بالرقم المحلّيّ داخل الصفحة الواحدة، وإلّا ظهر المدير مرّتين وعُدّ اختياره «تغييراً». ايرث لنك
@@ -107,7 +108,7 @@ Future<bool?> showEmployeeEditorSheet(
   final label = info?.label.trim() ?? '';
   final company = (info != null && info.resolved && label.isNotEmpty)
       ? label
-      : 'ايرث لنك (Earthlink)';
+      : tl('ايرث لنك (Earthlink)');
   final owner = info?.shownUsername.trim() ?? '';
   return (
     company: company,
@@ -228,7 +229,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
       _limitsBefore = want;
       return null;
     }
-    return r.message ?? 'تعذّر حفظ الحدود';
+    return r.message ?? tl('تعذّر حفظ الحدود');
   }
 
   @override
@@ -338,7 +339,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
   /// دورٌ جاهز من كتالوج الخادم: يضبط المفاتيح كلّها إلّا الفحصين وما عبر VPN والتنبيهات — تبقى كما هي ([PermPreset.applyTo]).
   void _applyPreset(PermPreset p) {
     setState(() => _perms = p.applyTo(_perms));
-    showSheetSnack(context, 'تم تطبيق ${p.label}', isError: false);
+    showSheetSnack(context, tl('تم تطبيق {0}', [p.label]), isError: false);
   }
 
   /// ايرث لنك: الدور يضبط مفاتيح ايرث لنك كلّها (المدرجة تُفعَّل والباقي
@@ -390,7 +391,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
   Future<void> _save() async {
     final username = _userCtrl.text.trim();
     if (username.isEmpty) {
-      _showError('اسم المستخدم مطلوب');
+      _showError(tl('اسم المستخدم مطلوب'));
       return;
     }
     if (_el) {
@@ -399,16 +400,16 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
       if (!_isEdit &&
           !RegExp(r'^[a-z0-9._@-]{3,100}$').hasMatch(username.toLowerCase())) {
         _showUsernameError(
-            'اسم المستخدم: ٣ أحرف على الأقل — حروف إنجليزيّة وأرقام و . _ - @ فقط');
+            tl('اسم المستخدم: ٣ أحرف على الأقل — حروف إنجليزيّة وأرقام و . _ - @ فقط'));
         return;
       }
       final pass = _passCtrl.text;
       if ((!_isEdit || pass.isNotEmpty) && pass.length < 6) {
-        _showError('كلمة المرور ٦ أحرف على الأقل');
+        _showError(tl('كلمة المرور ٦ أحرف على الأقل'));
         return;
       }
     } else if (!_isEdit && _passCtrl.text.length < 4) {
-      _showError('كلمة المرور ٤ أحرف على الأقل');
+      _showError(tl('كلمة المرور ٤ أحرف على الأقل'));
       return;
     }
     setState(() {
@@ -477,16 +478,16 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     final limitsOnlyError = ok ? await _saveLimits(savedId) : null;
     final salaryError = ok ? await _salary.save(savedId) : null;
     final limitsError = [
-      if (limitsOnlyError != null) 'الحدود: $limitsOnlyError',
-      if (salaryError != null) 'الراتب: $salaryError',
+      if (limitsOnlyError != null) tl('الحدود: {0}', [limitsOnlyError]),
+      if (salaryError != null) tl('الراتب: {0}', [salaryError]),
     ].join(' · ');
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok && limitsError.isNotEmpty && _isEdit) {
-      _showError('حُفظ الموظف، لكن تعذّر حفظ $limitsError');
+      _showError(tl('حُفظ الموظف، لكن تعذّر حفظ {0}', [limitsError]));
       return;
     }
-    if (ok && limitsError.isNotEmpty) _snack('حُفظ الموظف، لكن تعذّر حفظ $limitsError', warn: true);
+    if (ok && limitsError.isNotEmpty) _snack(tl('حُفظ الموظف، لكن تعذّر حفظ {0}', [limitsError]), warn: true);
     if (ok) {
       if (_el && !_isEdit) {
         // ايرث لنك: لوحة بيانات الدخول بدل الإغلاق، والقائمة تُحدَّث خلفها.
@@ -501,18 +502,18 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             ));
         return;
       }
-      _snack(_isEdit ? 'تم حفظ التعديلات' : 'تم إنشاء الموظف');
+      _snack(_isEdit ? tl('تم حفظ التعديلات') : tl('تم إنشاء الموظف'));
       Navigator.of(context).pop(true);
     } else if (_el &&
         !_isEdit &&
         (status == 409 || (message ?? '').contains('محجوز'))) {
       // الأسماء فريدةٌ على مستوى النظام كلّه، لا عند المالك وحده — فقد
       // يكون الاسم لموظّف شركةٍ أخرى لا يراه.
-      _showUsernameError('اسم المستخدم «${username.toLowerCase()}» محجوز — '
-          'أسماء الموظفين فريدة على مستوى النظام كلّه، اختر اسماً آخر');
+      _showUsernameError(tl('اسم المستخدم «{0}» محجوز — '
+          'أسماء الموظفين فريدة على مستوى النظام كلّه، اختر اسماً آخر', [username.toLowerCase()]));
     } else {
       // آيفون: حدّ الموظّفين بلا «رقِّ باقتك لإضافة المزيد».
-      _showError(StorePolicy.storeSafe(message ?? 'فشل الحفظ'));
+      _showError(StorePolicy.storeSafe(message ?? tl('فشل الحفظ')));
     }
   }
 
@@ -536,12 +537,12 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     return DesignSheet(
       header: SheetHeaderBar(
         icon: _isEdit ? LucideIcons.userCog300 : LucideIcons.userPlus300,
-        title: _isEdit ? 'تعديل موظف' : 'موظف جديد',
+        title: _isEdit ? tl('تعديل موظف') : tl('موظف جديد'),
         subtitle: '',
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _saving ? 'جارٍ الحفظ...' : 'حفظ',
+        label: _saving ? tl('جارٍ الحفظ...') : tl('حفظ'),
         icon: LucideIcons.save300,
         color: AppColors.brandAccent,
         busy: _saving,
@@ -595,7 +596,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             child: AnimatedBuilder(
               animation: _tab,
               builder: (_, __) => SheetSegmented(
-                labels: ['المعلومات', 'الصلاحيات ($activeCount)'],
+                labels: [tl('المعلومات'), tl('الصلاحيات ({0})', [activeCount])],
                 icons: const [LucideIcons.userCog300, LucideIcons.shieldCheck300],
                 selectedIndex: _tab.index,
                 onSelect: (i) => _tab.animateTo(i),
@@ -628,7 +629,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         _field(
           ctrl: _userCtrl,
           hint:
-              _isEdit ? _userCtrl.text : 'اسم المستخدم — يستعمله الموظف للدخول',
+              _isEdit ? _userCtrl.text : tl('اسم المستخدم — يستعمله الموظف للدخول'),
           fitHint: !_isEdit,
           icon: LucideIcons.atSign300,
           enabled: !_isEdit, // username غير قابل للتعديل بعد الإنشاء
@@ -647,34 +648,34 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               : null,
         ),
         if (_el && !_isEdit)
-          _fieldNote('حروف إنجليزيّة وأرقام و . _ - @ — '
-              'الاسم فريد على مستوى النظام كلّه'),
+          _fieldNote(tl('حروف إنجليزيّة وأرقام و . _ - @ — '
+              'الاسم فريد على مستوى النظام كلّه')),
         const SizedBox(height: Sp.md),
         // ٨ نوفمبر — «موظّفٌ بأكثر من صفحة»: نسخة صفحةٍ مضافة يدخل صاحبها باسمه وكلمة مروره في صفحته الأصليّة — لا كلمة مرورٍ هنا
         if (widget.employee?.isLinkedCopy ?? false)
-          _fieldNote('يدخل باسمه (${widget.employee!.linked!.loginUsername ?? widget.employee!.username}) وكلمة مروره '
-              'في صفحته الأصليّة — غيّرها هناك')
+          _fieldNote(tl('يدخل باسمه ({0}) وكلمة مروره '
+              'في صفحته الأصليّة — غيّرها هناك', [widget.employee!.linked!.loginUsername ?? widget.employee!.username]))
         else
         _field(
           ctrl: _passCtrl,
           hint: _isEdit
-              ? 'كلمة مرور جديدة (اتركها فارغة لإبقائها)'
+              ? tl('كلمة مرور جديدة (اتركها فارغة لإبقائها)')
               : _el
-                  ? 'كلمة المرور (6 أحرف على الأقل)'
-                  : 'كلمة المرور (4 أحرف على الأقل)',
+                  ? tl('كلمة المرور (6 أحرف على الأقل)')
+                  : tl('كلمة المرور (4 أحرف على الأقل)'),
           icon: LucideIcons.key300,
           obscure: true,
         ),
         const SizedBox(height: Sp.md),
         _field(
           ctrl: _fullNameCtrl,
-          hint: 'الاسم الكامل',
+          hint: tl('الاسم الكامل'),
           icon: LucideIcons.user300,
         ),
         const SizedBox(height: Sp.md),
         _field(
           ctrl: _phoneCtrl,
-          hint: 'الهاتف',
+          hint: tl('الهاتف'),
           icon: LucideIcons.phone300,
           keyboard: TextInputType.phone,
           formatters: [FilteringTextInputFormatter.digitsOnly],
@@ -695,13 +696,13 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           child: SwitchListTile(
             value: _isActive,
             onChanged: (v) => setState(() => _isActive = v),
-            title: Text('الحساب مفعّل',
+            title: Text(tl('الحساب مفعّل'),
                 style: AppType.label(color: AppColors.textHi)
                     .copyWith(fontWeight: FontWeight.w700)),
             subtitle: Text(
               _isActive
-                  ? 'يقدر يسجّل دخول وينفّذ الصلاحيات المُمنوحة'
-                  : 'الموظف لا يقدر يسجّل دخول حالياً',
+                  ? tl('يقدر يسجّل دخول وينفّذ الصلاحيات المُمنوحة')
+                  : tl('الموظف لا يقدر يسجّل دخول حالياً'),
               style: AppType.muted().copyWith(fontSize: 11),
             ),
             contentPadding: EdgeInsets.zero,
@@ -715,9 +716,9 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           EmpFormSection(
             icon: LucideIcons.shieldCheck300,
             tone: EmpTone.profit,
-            title: 'حدود الموظف',
+            title: tl('حدود الموظف'),
             titleKey: const ValueKey('emp-limits-section'),
-            subtitle: 'سقف دينه ونقده، وربحه عن كلّ عمليّة',
+            subtitle: tl('سقف دينه ونقده، وربحه عن كلّ عمليّة'),
             child: EmployeeLimitsFields(
               debtCtrl: _debtCapCtrl,
               cashCtrl: _cashCapCtrl,
@@ -733,9 +734,9 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           EmpFormSection(
             icon: LucideIcons.calendarClock300,
             tone: EmpTone.time,
-            title: 'راتب الموظف',
+            title: tl('راتب الموظف'),
             titleKey: const ValueKey('emp-salary-section'),
-            subtitle: 'ثابت أو عمولة أو الاثنان — تصرفه أنت',
+            subtitle: tl('ثابت أو عمولة أو الاثنان — تصرفه أنت'),
             child: EmployeeSalaryFields(
               form: _salary,
               onChanged: () => setState(() => _error = null),
@@ -785,7 +786,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                     // لاتينيّ يتفكّك ترتيبه بلا عزل (core/util/bidi.dart).
                     Text.rich(TextSpan(children: [
                       TextSpan(
-                        text: 'سيعمل الموظف على: ',
+                        text: tl('سيعمل الموظف على: '),
                         style: AppType.body(color: fg),
                       ),
                       TextSpan(
@@ -802,7 +803,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                     ])),
                     const SizedBox(height: 2),
                     Text(
-                      'يتبع الشركة المفتوحة الآن — لموظفٍ في شركةٍ أخرى ادخلها أوّلاً',
+                      tl('يتبع الشركة المفتوحة الآن — لموظفٍ في شركةٍ أخرى ادخلها أوّلاً'),
                       style: AppType.micro(color: AppColors.textMid),
                     ),
                   ],
@@ -827,7 +828,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text(
-            'أدوار جاهزة',
+            tl('أدوار جاهزة'),
             style: AppType.muted(color: AppColors.textMid).copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -846,13 +847,13 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               ),
             _ActionChip(
               icon: LucideIcons.checkCheck300,
-              label: 'تفعيل الكل',
+              label: tl('تفعيل الكل'),
               onTap: () => _setAll(true),
               color: AppColors.brand,
             ),
             _ActionChip(
               icon: LucideIcons.eraser300,
-              label: 'إلغاء الكل',
+              label: tl('إلغاء الكل'),
               onTap: () => _setAll(false),
               color: AppColors.error,
             ),
@@ -861,7 +862,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         const SizedBox(height: Sp.lg),
         // الصلاحيات بحسب الفئة
         for (final entry in byCat.entries) ...[
-          _categoryHeader(cats[entry.key]?.label ?? 'أخرى', entry.value),
+          _categoryHeader(cats[entry.key]?.label ?? tl('أخرى'), entry.value),
           for (final p in entry.value) _permRow(p, hint: p.hint),
           const SizedBox(height: Sp.md),
         ],
@@ -885,7 +886,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text(
-            'أدوار جاهزة',
+            tl('أدوار جاهزة'),
             style: AppType.muted(color: AppColors.textMid).copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -910,7 +911,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               ),
             _ActionChip(
               icon: LucideIcons.eraser300,
-              label: 'إلغاء الكل',
+              label: tl('إلغاء الكل'),
               onTap: () => _setAll(false),
               color: AppColors.error,
             ),
@@ -921,13 +922,13 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           current != null
               ? ElEmployeePerms.captionFor(current, _perms, catalogKeys: widget.catalog.permissions.keys)
               : (none
-                  ? 'بلا صلاحيّات — لن يرى الموظف شيئاً بعد الدخول'
-                  : 'مخصّص — عدّلت الصلاحيّات يدويّاً'),
+                  ? tl('بلا صلاحيّات — لن يرى الموظف شيئاً بعد الدخول')
+                  : tl('مخصّص — عدّلت الصلاحيّات يدويّاً')),
           style: AppType.muted(color: none ? AppColors.error : AppColors.textMid),
         ),
         const SizedBox(height: Sp.lg),
         for (final entry in byCat.entries) ...[
-          _categoryHeader(cats[entry.key]?.label ?? 'أخرى', entry.value),
+          _categoryHeader(cats[entry.key]?.label ?? tl('أخرى'), entry.value),
           for (final p in entry.value)
             _permRow(p, hint: ElEmployeePerms.hintFor(p.key) ?? p.hint),
           const SizedBox(height: Sp.md),
@@ -956,8 +957,8 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              'تبقى لك وحدك ولا تُمنح لموظّف: كشف الإيداع وكلمة مروره، '
-              'إلغاء التسوية، وإدارة الموظفين. وشحن رصيد المدراء تمنحه وحده — بكلمة الإيداع المحفوظة.',
+              tl('تبقى لك وحدك ولا تُمنح لموظّف: كشف الإيداع وكلمة مروره، '
+              'إلغاء التسوية، وإدارة الموظفين. وشحن رصيد المدراء تمنحه وحده — بكلمة الإيداع المحفوظة.'),
               style: AppType.body(color: AppColors.textMid),
             ),
           ),
@@ -1048,14 +1049,14 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.userCheck300,
-        title: 'تمّ إنشاء الموظف',
+        title: tl('تمّ إنشاء الموظف'),
         subtitle: c.name,
         tint: AppColors.success,
         tintBg: AppColors.successSoftBg,
         onClose: () => Navigator.of(context).pop(true),
       ),
       footer: SheetFooterBar(
-        label: 'تم',
+        label: tl('تم'),
         icon: LucideIcons.check300,
         color: AppColors.brandAccent,
         onPressed: () => Navigator.of(context).pop(true),
@@ -1065,7 +1066,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSection(
-            label: 'بيانات الدخول',
+            label: tl('بيانات الدخول'),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               decoration: Look.decor(BoxDecoration(
@@ -1075,9 +1076,9 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               )),
               child: Column(
                 children: [
-                  _credentialRow('اسم المستخدم', c.username),
+                  _credentialRow(tl('اسم المستخدم'), c.username),
                   Divider(height: 1, color: AppColors.divider),
-                  _credentialRow('كلمة المرور', c.password),
+                  _credentialRow(tl('كلمة المرور'), c.password),
                 ],
               ),
             ),
@@ -1087,12 +1088,12 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             height: H.search,
             child: OutlinedButton.icon(
               onPressed: () => _copyText(
-                'اسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}',
-                'بيانات الدخول',
+                tl('اسم المستخدم: {0}\nكلمة المرور: {1}', [c.username, c.password]),
+                tl('بيانات الدخول'),
               ),
               icon: const Icon(LucideIcons.copy300, size: 16),
               label: Text(
-                'نسخ اسم المستخدم وكلمة المرور',
+                tl('نسخ اسم المستخدم وكلمة المرور'),
                 style: AppType.rowLabelBold(color: AppColors.brandAccent),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1126,8 +1127,8 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Text(
-                    'الموظف يدخل من شاشة «دخول موظف» باسم المستخدم وكلمة '
-                    'المرور — جلسة واحدة فقط (الدخول من جهازٍ ثانٍ يُخرج الأوّل)',
+                    tl('الموظف يدخل من شاشة «دخول موظف» باسم المستخدم وكلمة '
+                    'المرور — جلسة واحدة فقط (الدخول من جهازٍ ثانٍ يُخرج الأوّل)'),
                     style: AppType.body(color: AppTone.info.onSoft),
                   ),
                 ),
@@ -1141,8 +1142,8 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               const SizedBox(width: Sp.x6),
               Expanded(
                 child: Text(
-                  'يعمل على: ${iso(w.company)}'
-                  '${w.owner.isEmpty ? '' : ' · ${iso(w.owner)}'}',
+                  tl('يعمل على: {0}'
+                  '{1}', [iso(w.company), w.owner.isEmpty ? '' : ' · ${iso(w.owner)}']),
                   style: AppType.muted(color: AppColors.textMid),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -1182,7 +1183,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             icon: Icon(LucideIcons.copy300,
                 size: 16, color: AppColors.brandAccent),
             onPressed: () => _copyText(value, label),
-            tooltip: 'نسخ $label',
+            tooltip: tl('نسخ {0}', [label]),
             splashRadius: 18,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -1197,7 +1198,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     HapticFeedback.selectionClick();
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    showSheetSnack(context, 'تمّ نسخ $what');
+    showSheetSnack(context, tl('تمّ نسخ {0}', [what]));
   }
 
   /// 2026-08-26: قيد الـscope — يظهر بشكل حقل form مطابق للـfields
@@ -1218,7 +1219,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               child: CircularProgressIndicator(strokeWidth: 1.5),
             ),
             const SizedBox(width: 8),
-            Text('جارٍ تحميل المدراء...',
+            Text(tl('جارٍ تحميل المدراء...'),
                 style: AppType.body(color: AppColors.textLow)),
           ],
         ),
@@ -1258,14 +1259,14 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                     icon: Icon(LucideIcons.chevronDown300,
                         size: 16, color: AppColors.textMid),
                     hint: Text(
-                      'مقيَّد بمدير فرعي (بلا قيد)',
+                      tl('مقيَّد بمدير فرعي (بلا قيد)'),
                       style: AppType.subtitle(color: AppColors.textLow),
                     ),
                     items: [
                       DropdownMenuItem<String?>(
                         value: null,
                         child: Text(
-                          'بلا قيد — يشاهد كل بياناتك',
+                          tl('بلا قيد — يشاهد كل بياناتك'),
                           style: TextStyle(
                             fontFamily: AppType.family,
                             fontSize: 13, height: 1.35,
@@ -1309,14 +1310,14 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           padding: const EdgeInsetsDirectional.only(start: 4, top: 5),
           child: Text(
             selected != null && _scopeExtras.isNotEmpty
-                ? 'تابع لـ${_scopeExtras.length + 1} مدراء — يدخل بالأوّل، ويبدّل بينهم من «مدرائي»، ويشوف مشتركيهم معاً بـ«كل مدرائي».'
+                ? tl('تابع لـ{0} مدراء — يدخل بالأوّل، ويبدّل بينهم من «مدرائي»، ويشوف مشتركيهم معاً بـ«كل مدرائي».', [_scopeExtras.length + 1])
                 : widget.elScope
                 ? (selected == null
-                    ? 'الموظّف يعمل بحسابك أنت: كلّ مشتركيك ورصيدك.'
-                    : 'الموظّف تابع — يعمل بحساب المدير الفرعي المختار: مشتركوه ورصيده فقط.')
+                    ? tl('الموظّف يعمل بحسابك أنت: كلّ مشتركيك ورصيدك.')
+                    : tl('الموظّف تابع — يعمل بحساب المدير الفرعي المختار: مشتركوه ورصيده فقط.'))
                 : (selected == null
-                    ? 'الموظّف يشاهد كل مشتركين ومدراء حسابك.'
-                    : 'الموظّف مقيَّد — يرى بيانات المدير الفرعي المختار فقط.'),
+                    ? tl('الموظّف يشاهد كل مشتركين ومدراء حسابك.')
+                    : tl('الموظّف مقيَّد — يرى بيانات المدير الفرعي المختار فقط.')),
             style: TextStyle(
               fontFamily: AppType.family,
               fontSize: 10.5, height: 1.3,
@@ -1356,13 +1357,13 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               key: ValueKey('scope-extra-$id'),
               label: Text(iso(labelOf(id)), style: AppType.label(color: AppColors.textHi)),
               onDeleted: () => setState(() => _scopeExtras = [for (final x in _scopeExtras) if (x != id) x]),
-              deleteButtonTooltipMessage: 'إزالة',
+              deleteButtonTooltipMessage: tl('إزالة'),
             ),
           if (rest.isNotEmpty)
             ActionChip(
               key: const ValueKey('scope-extra-add'),
               avatar: Icon(LucideIcons.plus300, size: 14, color: AppColors.brand),
-              label: Text('مدير آخر', style: AppType.label(color: AppColors.brand)),
+              label: Text(tl('مدير آخر'), style: AppType.label(color: AppColors.brand)),
               onPressed: () => _pickExtraScopes(rest),
             ),
         ],
@@ -1627,8 +1628,8 @@ class _ScopeMultiPickState extends State<_ScopeMultiPick> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.userCheck300,
-        title: 'مدراء آخرون',
-        subtitle: 'يبدّل بينهم من «مدرائي» ويشوف مشتركيهم معاً',
+        title: tl('مدراء آخرون'),
+        subtitle: tl('يبدّل بينهم من «مدرائي» ويشوف مشتركيهم معاً'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -1639,14 +1640,14 @@ class _ScopeMultiPickState extends State<_ScopeMultiPick> {
             TextField(
               key: const ValueKey('scope-pick-search'),
               onChanged: (v) => setState(() => _q = v),
-              decoration: const InputDecoration(hintText: 'ابحث عن مدير', prefixIcon: Icon(Icons.search_rounded)),
+              decoration: InputDecoration(hintText: tl('ابحث عن مدير'), prefixIcon: Icon(Icons.search_rounded)),
             ),
             const SizedBox(height: Sp.sm),
           ],
           if (list.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Sp.lg),
-              child: Text('لا مدير بهذا الاسم', textAlign: TextAlign.center, style: AppType.subtitle(color: AppColors.textMid)),
+              child: Text(tl('لا مدير بهذا الاسم'), textAlign: TextAlign.center, style: AppType.subtitle(color: AppColors.textMid)),
             ),
           for (final o in list)
             CheckboxListTile(
@@ -1664,7 +1665,7 @@ class _ScopeMultiPickState extends State<_ScopeMultiPick> {
         child: FilledButton(
           key: const ValueKey('scope-pick-done'),
           onPressed: _picked.isEmpty ? null : () => Navigator.of(context).pop(List<String>.unmodifiable(_picked)),
-          child: Text(_picked.isEmpty ? 'اختر مديراً أو أكثر' : 'إضافة (${_picked.length})'),
+          child: Text(_picked.isEmpty ? tl('اختر مديراً أو أكثر') : tl('إضافة ({0})', [_picked.length])),
         ),
       ),
     );

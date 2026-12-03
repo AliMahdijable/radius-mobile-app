@@ -25,6 +25,7 @@ import '../../services/merged_text.dart';
 import '../../core/util/bytes_format.dart';
 import '../../core/util/fit_hint.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تقرير الجلسات — الـonline حالياً + history.
 /// Toggle بين "متصلون الآن" و "كل الجلسات (أحدث 200)".
@@ -101,19 +102,19 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
     final m = _mergedOn ? _merged : null;
     final um = _filters.userManager;
     return [
-      _onlineOnly ? 'المتّصلون الآن' : 'سجلّ الجلسات',
-      if (m != null) 'الشركات: ${[for (final p in m.parts) if (p.ok) p.company.name].join('، ')}',
+      _onlineOnly ? tl('المتّصلون الآن') : tl('سجلّ الجلسات'),
+      if (m != null) tl('الشركات: {0}', [[for (final p in m.parts) if (p.ok) p.company.name].join(tl('، '))]),
       if (m != null && m.parts.any((p) => !p.ok && !p.unsupported))
-        'خارج الملفّ: ${[for (final p in m.parts) if (!p.ok && !p.unsupported) p.company.name].join('، ')}',
+        tl('خارج الملفّ: {0}', [[for (final p in m.parts) if (!p.ok && !p.unsupported) p.company.name].join(tl('، '))]),
       if (_searchValue.trim().isNotEmpty)
-        'بحث (${_searchField == 'ip' ? 'IP' : (_searchField == 'mac' ? 'MAC' : 'اليوزر')}): «${_searchValue.trim()}»',
-      if (um != null && um.isNotEmpty) 'مدير المشترك: $um',
-      'عدد الصفوف: $count',
-      if (_historyNote != null && !_onlineOnly) 'ملاحظة: $_historyNote',
-      if (m == null && _rows.length >= 2000) 'ناقص: بلغ الحدّ (2000 صفّ من الساس) — ضيّق البحث لترى الباقي',
+        tl('بحث ({0}): «{1}»', [_searchField == 'ip' ? 'IP' : (_searchField == 'mac' ? 'MAC' : tl('اليوزر')), _searchValue.trim()]),
+      if (um != null && um.isNotEmpty) tl('مدير المشترك: {0}', [um]),
+      tl('عدد الصفوف: {0}', [count]),
+      if (_historyNote != null && !_onlineOnly) tl('ملاحظة: {0}', [_historyNote]),
+      if (m == null && _rows.length >= 2000) tl('ناقص: بلغ الحدّ (2000 صفّ من الساس) — ضيّق البحث لترى الباقي'),
       if (m != null)
         for (final p in m.parts)
-          if (p.ok && (p.rows?.length ?? 0) >= 2000) 'ناقص («${p.company.name}»): بلغت 2000 صفّ من الساس',
+          if (p.ok && (p.rows?.length ?? 0) >= 2000) tl('ناقص («{0}»): بلغت 2000 صفّ من الساس', [p.company.name]),
     ];
   }
 
@@ -250,10 +251,10 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                         countOf: merged.countOf,
                         total: merged.total,
                         problemOf: (c) => merged.problemOf(c,
-                            failedLabel: 'merged.chip_failed'.trm(), unsupportedLabel: 'بلا جلسات'),
+                            failedLabel: 'merged.chip_failed'.trm(), unsupportedLabel: tl('بلا جلسات')),
                         note: merged.noteFor(MergedMode.focused?.key,
-                            unsupportedText: 'لا تقرير جلساتٍ لنوعها',
-                            missingText: 'merged.missing'.trm(args: [merged.missing.map((c) => c.name).join('، ')])),
+                            unsupportedText: tl('لا تقرير جلساتٍ لنوعها'),
+                            missingText: 'merged.missing'.trm(args: [merged.missing.map((c) => c.name).join(tl('، '))])),
                       ),
                       const SizedBox(height: Sp.md),
                     ],
@@ -309,7 +310,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                                       : _searchField == 'ip'
                                           ? 'reports.search_by_ip'.tr()
                                           : 'reports.search_by_mac'.tr(),
-                                  'بحث',
+                                  tl('بحث'),
                                 ],
                               ),
                               hintStyle:
@@ -501,7 +502,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
               children: [
                 // اليوزر والـIP والماك تُنسخ بالضغط المطوّل أو الزرّ الأيمن — المالك ٢٤ أكتوبر.
                 Copyable(
-                  label: 'اسم المستخدم',
+                  label: tl('اسم المستخدم'),
                   value: s.username,
                   child: Text(
                     s.username ?? '—',
@@ -546,7 +547,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                           size: 10, color: AppColors.textLow),
                       const SizedBox(width: 3),
                       Copyable(
-                        label: 'الماك',
+                        label: tl('الماك'),
                         value: s.mac,
                         child: Text(
                           'MAC: ${s.mac!}',

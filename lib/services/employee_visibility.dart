@@ -1,4 +1,5 @@
 import 'permissions_service.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «ما يراه الموظّف» (٢٣ نوفمبر ٢٠٢٦ — المالك: «المدير يقدر يخلي الموظف ما يشوف الديون او ما يشوف اليوزرية … ضيف الهاتف …
 /// عدد المشتركين»): ماذا يرى الموظّف الحاليّ. صاحب الحساب والمدير يرون كلّ شيء.
@@ -42,7 +43,7 @@ abstract final class Sees {
 }
 
 /// ما يُكتب بمكان صنفٍ أخفاه المدير.
-const kHiddenWord = 'مخفي';
+final kHiddenWord = tl('مخفي');
 
 /// مشتركٌ بلا اسمٍ واليوزر مخفيّ.
-const kNoNameWord = 'بلا اسم';
+final kNoNameWord = tl('بلا اسم');

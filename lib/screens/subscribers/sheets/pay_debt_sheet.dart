@@ -26,6 +26,7 @@ import '../../../widgets/merged_write_lock.dart';
 import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet for paying down a subscriber's debt — port of v1's
 /// `_showPayDebtSheet` from mobile-app/lib/screens/subscribers/
@@ -57,7 +58,7 @@ Future<bool?> showPayDebtSheet(BuildContext context, Subscriber sub, {int? initi
   if (SubscribersApi.offlineSnapshotAt != null) {
     showSheetSnack(
       context,
-      'التسديد يحتاج اتصالاً — الأرقام المعروضة نسخةٌ محفوظة',
+      tl('التسديد يحتاج اتصالاً — الأرقام المعروضة نسخةٌ محفوظة'),
       isError: true,
     );
     return Future.value(false);
@@ -252,7 +253,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       _done = result.ok;
     });
     if (!result.ok) {
-      showSheetSnack(context, result.message ?? 'فشل التسديد', isError: true);
+      showSheetSnack(context, result.message ?? tl('فشل التسديد'), isError: true);
       return;
     }
     SubscriberEvents.notifyChange();
@@ -263,7 +264,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       context,
       sub: widget.sub,
       op: OpWaKind.pay,
-      okText: 'تم التسديد بنجاح',
+      okText: tl('تم التسديد بنجاح'),
       pressedAt: pressedAt,
       wa: result.wa,
       manual: manualMode,
@@ -288,18 +289,18 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
         await handleWaPreviewAfterOp(
           context: context,
           preview: result.waPreview!,
-          opTitle: 'تأكيد التسديد',
+          opTitle: tl('تأكيد التسديد'),
           sub: widget.sub,
         );
         if (!mounted) return;
       } else {
         final reason = result.wa?.reason;
         if (reason == 'no_phone') {
-          showSheetSnack(context, 'لم يُبنَ preview: لا رقم هاتف للمشترك',
+          showSheetSnack(context, tl('لم يُبنَ preview: لا رقم هاتف للمشترك'),
               isError: true);
         } else if (reason == 'no_template') {
           showSheetSnack(context,
-              'لم يُبنَ preview: قالب "تسديد" غير موجود — أضفه من إعدادات الواتساب',
+              tl('لم يُبنَ preview: قالب "تسديد" غير موجود — أضفه من إعدادات الواتساب'),
               isError: true);
         }
         // reasons أخرى (feature_off/notifications_disabled ما تصير مع
@@ -322,7 +323,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.banknote300,
-        title: 'تسديد دين',
+        title: tl('تسديد دين'),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
         tint: AppColors.brandAccent,
@@ -331,7 +332,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       footer: SheetFooterBar(
         label: _done
             ? (_printingReceipt ? 'sheets.done_printing'.tr() : 'common.done'.tr())
-            : (_submitting ? 'جارٍ التسديد...' : 'تسديد الآن'),
+            : (_submitting ? tl('جارٍ التسديد...') : tl('تسديد الآن')),
         icon: LucideIcons.banknote300,
         color: AppColors.brandAccent,
         enabled: _canSubmit,
@@ -355,13 +356,13 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SheetSummaryBox(
-                  label: 'الدين الحالي',
+                  label: tl('الدين الحالي'),
                   value: debtHidden ? kHiddenWord : '$kCurrencyCode ${formatIQD(_currentDebt.round())}',
                   valueColor: debtHidden ? AppColors.textMid : AppColors.error,
                 ),
                 const SizedBox(height: Sp.lg),
                 SheetSection(
-                  label: 'المبلغ المسدد',
+                  label: tl('المبلغ المسدد'),
                   gap: 9,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -394,7 +395,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                           // يجعلها شريحة في نفس السطر لا صفّاً مستقلّاً.
                           if (!debtHidden)
                           SheetQuickChip(
-                            label: 'كامل الدين',
+                            label: tl('كامل الدين'),
                             icon: LucideIcons.checkCheck300,
                             suggested: true,
                             selected: _payAll,
@@ -430,7 +431,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                       counterText: '',
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.zero,
-                      hintText: 'ملاحظات (اختياري)',
+                      hintText: tl('ملاحظات (اختياري)'),
                       hintStyle:
                           AppType.input(color: AppColors.textPlaceholder),
                     ),
@@ -443,8 +444,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                   SheetResultBanner(
                     icon: LucideIcons.arrowLeft300,
                     label: livePreview >= 0
-                        ? 'الرصيد للمشترك بعد التسديد'
-                        : 'الدين المتبقي',
+                        ? tl('الرصيد للمشترك بعد التسديد')
+                        : tl('الدين المتبقي'),
                     value: '$kCurrencyCode ${formatIQD(livePreview.abs().round())}',
                     tone: AppTone.brand,
                   ),
@@ -474,7 +475,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
         children: [
           Icon(LucideIcons.circleCheck300, size: 34, color: AppColors.textHint),
           const SizedBox(height: Sp.md),
-          Text('لا يوجد دين على هذا المشترك',
+          Text(tl('لا يوجد دين على هذا المشترك'),
               style: AppType.rowValue(color: AppColors.textMid)),
         ],
       ),

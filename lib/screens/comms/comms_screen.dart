@@ -29,6 +29,7 @@ import '../whatsapp/whatsapp_schedules_screen.dart';
 import '../whatsapp/whatsapp_status_screen.dart';
 import '../whatsapp/whatsapp_templates_screen.dart';
 import '../setup/section_help.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// عناوين «التواصل» بترتيبها.
 enum CommsSection {
@@ -54,9 +55,9 @@ class CommsEntry {
 }
 
 /// عنوان «التواصل» وبطاقته بـ«المزيد» والإعدادات.
-const kCommsTitle = 'التواصل';
-const kCommsCardTitle = 'واتساب وتلغرام';
-const kCommsCardHint = 'التبليغات والتذكيرات والقوالب وحالة الرسائل';
+final kCommsTitle = tl('التواصل');
+final kCommsCardTitle = tl('واتساب وتلغرام');
+final kCommsCardHint = tl('التبليغات والتذكيرات والقوالب وحالة الرسائل');
 
 /// بنود «التواصل» (٢٠ نوفمبر — المالك: «القوائم صايره هوسه بالمزيد… اي شي يخص قوالب اعدادات واتساب حالات الارسال الجدولة
 /// ننقلاه بقسم واحد… التواصل»). الشروط والأقفال والأغلفة نفسها التي كانت لكلٍّ منها: التبليغات وحالة الرسائل وتلغرام من «المزيد»،
@@ -82,7 +83,7 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.megaphone300,
           tone: AppTone.brand,
           title: 'more.broadcast'.tr(),
-          subtitle: 'رسالة لكل المشتركين أو لفئة منهم — واتساب وتلغرام والتطبيق',
+          subtitle: tl('رسالة لكل المشتركين أو لفئة منهم — واتساب وتلغرام والتطبيق'),
           page: () => MergedSection(
               readOnly: true,
               prefixes: const ['/api/whatsapp/broadcast', '/api/whatsapp/broadcasts', '/api/whatsapp/send-scope', '/api/v2/whatsapp'],
@@ -101,7 +102,7 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.calendarClock300,
           tone: AppTone.brand,
           title: 'settings.whatsapp_schedules'.tr(),
-          subtitle: 'تذكير الانتهاء والديون تلقائياً بالأيام والساعات اللي تحددها',
+          subtitle: tl('تذكير الانتهاء والديون تلقائياً بالأيام والساعات اللي تحددها'),
           page: () => const WhatsAppSchedulesScreen(),
         ),
       ),
@@ -115,7 +116,7 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.messageSquareText300,
           tone: AppTone.brand,
           title: 'settings.whatsapp_templates'.tr(),
-          subtitle: 'نصوص التفعيل والتسديد والتذكير والانتهاء',
+          subtitle: tl('نصوص التفعيل والتسديد والتذكير والانتهاء'),
           page: () => const WhatsAppTemplatesScreen(),
         ),
       ),
@@ -129,7 +130,7 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.history300,
           tone: AppTone.brand,
           title: 'more.message_logs'.tr(),
-          subtitle: 'كل رسالة: وصلت، تنتظر، أو فشلت — مع إعادة المحاولة',
+          subtitle: tl('كل رسالة: وصلت، تنتظر، أو فشلت — مع إعادة المحاولة'),
           page: MessageLogsScreen.mergedPage,
         ),
       ),
@@ -143,8 +144,8 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.messageCircle300,
           tone: AppTone.whatsapp,
           brandGlyph: AppColors.channelWhatsApp,
-          title: 'واتساب',
-          subtitle: 'ربط رقمك وحالة الاتصال',
+          title: tl('واتساب'),
+          subtitle: tl('ربط رقمك وحالة الاتصال'),
           page: () => const WhatsAppStatusScreen(),
         ),
       ),
@@ -158,10 +159,10 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.send300,
           tone: AppTone.telegram,
           brandGlyph: AppColors.channelTelegram,
-          title: 'تلغرام',
-          subtitle: 'ربط البوت أو حسابك، وربط المشتركين',
+          title: tl('تلغرام'),
+          subtitle: tl('ربط البوت أو حسابك، وربط المشتركين'),
           page: () => MergedSection(
-              readOnly: true, prefixes: const ['/api/telegram'], perms: tgGate, lockTitle: 'تلغرام', child: const TelegramScreen()),
+              readOnly: true, prefixes: const ['/api/telegram'], perms: tgGate, lockTitle: tl('تلغرام'), child: const TelegramScreen()),
         ),
       ),
     if (mxOn)
@@ -173,8 +174,8 @@ List<CommsEntry> buildCommsEntries() {
           locked: !mx.any((v) => v.snap.enabled && v.snap.canManage),
           icon: LucideIcons.bellOff300,
           tone: AppTone.neutral,
-          title: 'المستثنون من الرسائل',
-          subtitle: 'مشتركون ما توصلهم رسائل النظام',
+          title: tl('المستثنون من الرسائل'),
+          subtitle: tl('مشتركون ما توصلهم رسائل النظام'),
           page: () => const MessageExclusionsScreen(),
         ),
         trailing: mxCount > 0 ? '$mxCount' : null,
@@ -189,7 +190,7 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.bellRing300,
           tone: AppTone.neutral,
           title: 'conn_alerts.title'.tr(),
-          subtitle: 'رسالة للمشترك لمّا جهازه يضعف أو ينقطع',
+          subtitle: tl('رسالة للمشترك لمّا جهازه يضعف أو ينقطع'),
           page: () => const ConnectionAlertsScreen(),
         ),
       ),
@@ -251,12 +252,12 @@ class _CommsScreenState extends State<CommsScreen> {
     final wa = _wa;
     if (m.id == 'wa_status' && wa != null) {
       final phone = (wa.phone ?? '').trim();
-      if (wa.connected) return phone.isEmpty ? 'متّصل' : 'متّصل · $phone';
-      return 'غير مربوط — اضغط حتى تربط رقمك';
+      if (wa.connected) return phone.isEmpty ? tl('متّصل') : tl('متّصل · {0}', [phone]);
+      return tl('غير مربوط — اضغط حتى تربط رقمك');
     }
     if (m.id == 'telegram' && _channels != null) {
       final n = _channels!.reach[DeliveryChannel.telegram];
-      if (n != null) return n == 0 ? 'ماكو مشترك مربوط بعد — اربطهم من هنا' : '$n مشترك مربوط';
+      if (n != null) return n == 0 ? tl('ماكو مشترك مربوط بعد — اربطهم من هنا') : tl('{0} مشترك مربوط', [n]);
     }
     return m.subtitle;
   }
@@ -288,8 +289,8 @@ class _CommsScreenState extends State<CommsScreen> {
           // والمتابعة) و«القنوات والضبط»؛ حال القناة الحيّ تحت اسمها (متّصل/غير مربوط بلونه)، والوصف الثابت يبقى لصفحتها.
           bool msgs(CommsSection s) => s == CommsSection.send || s == CommsSection.templates || s == CommsSection.follow;
           final panels = <(String, String, List<CommsEntry>)>[
-            ('messages', 'الرسائل', [for (final e in entries) if (msgs(e.section)) e]),
-            ('channels', 'القنوات والضبط', [for (final e in entries) if (!msgs(e.section)) e]),
+            ('messages', tl('الرسائل'), [for (final e in entries) if (msgs(e.section)) e]),
+            ('channels', tl('القنوات والضبط'), [for (final e in entries) if (!msgs(e.section)) e]),
           ];
           final children = <Widget>[];
           for (final (key, title, list) in panels) {

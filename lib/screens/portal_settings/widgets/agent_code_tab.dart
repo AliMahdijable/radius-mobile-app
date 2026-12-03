@@ -21,6 +21,7 @@ import 'portal_switch_tile.dart';
 import '../../../widgets/merged_section.dart';
 import '../../../services/merged_text.dart';
 import '../../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تطبيق المشترك كما يجده في المتجر — المصدر الوحيد لنصّ «مشاركة».
 abstract final class SubscriberApp {
@@ -50,12 +51,12 @@ String agentCodeShareText(
 }) {
   String link(String? url, String store) => url != null && url.isNotEmpty
       ? url
-      : 'ابحث عن ${SubscriberApp.name} في $store';
-  final head = 'حمّل تطبيق ${SubscriberApp.name} وادخل برمز الوكيل: $code '
-      'واسم المستخدم وكلمة المرور';
-  return '$head\n\n'
-      'أندرويد: ${link(androidUrl, 'Google Play')}\n'
-      'آيفون: ${link(iosUrl, 'App Store')}';
+      : tl('ابحث عن {0} في {1}', [SubscriberApp.name, store]);
+  final head = tl('حمّل تطبيق {0} وادخل برمز الوكيل: {1} '
+      'واسم المستخدم وكلمة المرور', [SubscriberApp.name, code]);
+  return tl('{0}\n\n'
+      'أندرويد: {1}\n'
+      'آيفون: {2}', [head, link(androidUrl, 'Google Play'), link(iosUrl, 'App Store')]);
 }
 
 /// متى حاول المشترك — «منذ ٥ دقيقة» لليوم، وإلّا «17/10 21:05».

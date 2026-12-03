@@ -26,6 +26,7 @@ import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/format.dart';
 import '../../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Panel للمراقبة الحيّة لجهاز Mikrotik.
 /// - Auto-start عند فتح الصفحة (لا يحتاج المستخدم يضغط "بدء")
@@ -343,7 +344,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
                 child: CircularProgressIndicator(
                     strokeWidth: 2, color: AppColors.brand)),
             const SizedBox(width: 10),
-            Text('جارٍ الاتصال بـMikrotik…',
+            Text(tl('جارٍ الاتصال بـMikrotik…'),
                 style: AppType.body(color: AppColors.textMid)),
           ]),
         ]),
@@ -445,7 +446,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           header: Row(children: [
             Icon(LucideIcons.users300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
-            Text('العملاء المتّصلون (${_stickyClients.length})',
+            Text(tl('العملاء المتّصلون ({0})', [_stickyClients.length]),
                 style: AppType.bodyBold()),
           ]),
           content: RepaintBoundary(
@@ -530,10 +531,10 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           Icon(LucideIcons.userX300,
               size: 22, color: AppColors.textLow.withValues(alpha: 0.6)),
           const SizedBox(height: 6),
-          Text('لا يوجد عملاء متصلون حالياً',
+          Text(tl('لا يوجد عملاء متصلون حالياً'),
               style: AppType.bodyStrong(color: AppColors.textMid)),
           const SizedBox(height: 2),
-          Text('registration-table فارغ — قد يكون الـSSID بلا عملاء الآن',
+          Text(tl('registration-table فارغ — قد يكون الـSSID بلا عملاء الآن'),
               style: TextStyle(fontSize: 10.5, height: 1.3, color: AppColors.textLow),
               textAlign: TextAlign.center),
         ],
@@ -547,7 +548,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       if (cs.length > 30)
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text('+ ${cs.length - 30} عميل آخر',
+          child: Text(tl('+ {0} عميل آخر', [cs.length - 30]),
               style: TextStyle(fontSize: 10.5, height: 1.3, color: AppColors.textLow)),
         ),
     ]);
@@ -579,7 +580,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // «(Mikrotik API)» وحدةٌ واحدة معزولة لا تنكسر بين سطرين (V4 — أضيق شاشة: كانت «Mikrotik) مراقبة حيّة» ثمّ «(API»)
-            Text(desk ? 'مراقبة حيّة · MikroTik ${_viaLabel()}' : 'مراقبة حيّة ${iso('(Mikrotik ${_viaLabel()})'.replaceAll(' ', '\u00A0'))}',
+            Text(desk ? tl('مراقبة حيّة · MikroTik {0}', [_viaLabel()]) : tl('مراقبة حيّة {0}', [iso('(Mikrotik ${_viaLabel()})'.replaceAll(' ', '\u00A0'))]),
                 style: desk ? AppType.cardTitleBold() : AppType.bodyBold()),
             const SizedBox(height: 2),
             // سطر الحال يصغر قليلاً حين يضيق عنه الرأس (هاتف 320 بخطٍّ مكبَّر — يتقاسم العرض مع زرَّي التحديث والإيقاف) بدل أن يفيض.
@@ -597,9 +598,9 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
                 // الـ_pulseDot يعطي المؤشّر البصري كافياً.
                 _monitoring
                     ? (desk
-                        ? 'مباشر · يتحدّث كلّ ${arCount(_refreshInterval.inSeconds, one: 'ثانية', two: 'ثانيتين', few: 'ثوانٍ', many: 'ثانية')}'
-                        : 'مباشر · كل ${_refreshInterval.inSeconds}s')
-                    : 'متوقّف',
+                        ? tl('مباشر · يتحدّث كلّ {0}', [arCount(_refreshInterval.inSeconds, one: tl('ثانية'), two: tl('ثانيتين'), few: tl('ثوانٍ'), many: tl('ثانية'))])
+                        : tl('مباشر · كل {0}s', [_refreshInterval.inSeconds]))
+                    : tl('متوقّف'),
                 style: meta,
               ),
               if (_lastFetch != null) ...[
@@ -616,7 +617,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         IconButton(
           icon: const Icon(LucideIcons.refreshCw300, size: 16),
           onPressed: _loading ? null : _fetch,
-          tooltip: 'تحديث الآن',
+          tooltip: tl('تحديث الآن'),
           color: AppColors.brand,
           visualDensity: VisualDensity.compact,
         ),
@@ -627,7 +628,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             color: _monitoring ? AppColors.error : AppColors.success,
           ),
           onPressed: _monitoring ? _stopMonitoring : _startMonitoring,
-          tooltip: _monitoring ? 'إيقاف' : 'استئناف',
+          tooltip: _monitoring ? tl('إيقاف') : tl('استئناف'),
           visualDensity: VisualDensity.compact,
         ),
       ]),
@@ -637,7 +638,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
   /// «API» أو «عبر الويب/SSH/SNMP» — الطريق الذي قُرئ منه الجهاز فعلاً (يتّضح بعد أوّل قراءة).
   String _viaLabel() {
     final via = _stats?.via ?? (widget.device.protocol == 'snmp' ? 'SNMP' : 'API');
-    return via == 'API' ? 'API' : 'عبر $via';
+    return via == 'API' ? 'API' : tl('عبر {0}', [via]);
   }
 
   Widget _pulseDot() => Container(
@@ -756,7 +757,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
               Expanded(
                   child: _valueCard(
                 icon: LucideIcons.thermometer300,
-                label: 'حرارة',
+                label: tl('حرارة'),
                 value: s.temperature != null ? '${s.temperature}' : '—',
                 unit: s.temperature != null ? '°C' : '',
                 color: _tempColor(s.temperature),
@@ -806,7 +807,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     if (s.voltage != null) {
       return _valueCard(
         icon: LucideIcons.plug300,
-        label: 'فولتيّة',
+        label: tl('فولتيّة'),
         value: s.voltage!.toStringAsFixed(1),
         unit: 'V',
         color: _voltageColor(s.voltage),
@@ -838,7 +839,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
               s.fans.length;
       return _valueCard(
         icon: LucideIcons.fan300,
-        label: '${s.fans.length} مروحة',
+        label: tl('{0} مروحة', [s.fans.length]),
         value: '${(avgRpm / 100).round() / 10}K', // 4185 → 4.2K
         unit: 'RPM',
         color: AppColors.info,
@@ -847,7 +848,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     // #4 غير متوفّر
     return _valueCard(
       icon: LucideIcons.plug300,
-      label: 'فولتيّة',
+      label: tl('فولتيّة'),
       value: '—',
       unit: '',
       color: AppColors.textLow,
@@ -993,7 +994,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(down ? 'أعلى تحميل' : 'أعلى رفع',
+                child: Text(down ? tl('أعلى تحميل') : tl('أعلى رفع'),
                     maxLines: 1, style: AppType.microBold(color: AppColors.textMid)),
               ),
             ),
@@ -1007,7 +1008,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
-            child: Text(hasData ? _formatBps(iface.bps) : (_rates.isEmpty ? 'يُحسب…' : '—'),
+            child: Text(hasData ? _formatBps(iface.bps) : (_rates.isEmpty ? tl('يُحسب…') : '—'),
                 maxLines: 1,
                 style: TextStyle(
                     fontSize: hasData ? 17 : 12.5,
@@ -1058,7 +1059,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
                   height: 14,
                   child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand)),
               const SizedBox(width: 8),
-              Text('تُجمع القراءات — يظهر الرسم بعد ثوانٍ',
+              Text(tl('تُجمع القراءات — يظهر الرسم بعد ثوانٍ'),
                   style: AppType.body(color: AppColors.textMid)),
             ]),
           )
@@ -1094,8 +1095,8 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
                       fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
                       child: Text(
                         value >= lastX
-                            ? 'الآن'
-                            : 'قبل ${arMinutes(value <= 0 ? windowMin : (windowMin / 2).round())}',
+                            ? tl('الآن')
+                            : tl('قبل {0}', [arMinutes(value <= 0 ? windowMin : (windowMin / 2).round())]),
                         style: AppType.micro(color: AppColors.textLow),
                       ),
                     ),
@@ -1166,9 +1167,9 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             child: desk
                 ? Text.rich(
                     TextSpan(children: [
-                      TextSpan(text: 'حركة البيانات', style: AppType.cardTitleBold(color: AppColors.textHi)),
+                      TextSpan(text: tl('حركة البيانات'), style: AppType.cardTitleBold(color: AppColors.textHi)),
                       TextSpan(
-                          text: '   أعلى واجهةٍ في كلّ لحظة · آخر ${arMinutes(windowMin)}',
+                          text: tl('   أعلى واجهةٍ في كلّ لحظة · آخر {0}', [arMinutes(windowMin)]),
                           style: AppType.muted(color: AppColors.textLow)),
                     ]),
                     maxLines: 1,
@@ -1179,7 +1180,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
                 : FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text('حركة البيانات',
+                    child: Text(tl('حركة البيانات'),
                         maxLines: 1,
                         style: AppType.pillBold(color: AppColors.textHi)),
                   ),
@@ -1260,7 +1261,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(down ? 'التحميل' : 'الرفع', style: AppType.label(color: AppColors.textMid)),
+        Text(down ? tl('التحميل') : tl('الرفع'), style: AppType.label(color: AppColors.textMid)),
         const SizedBox(width: 6),
         Text(deskBpsFull(value),
             textDirection: TextDirection.ltr,
@@ -1281,10 +1282,10 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     return DeskFactsBanner(
       margin: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.md),
       facts: [
-        (icon: LucideIcons.router300, label: 'الطراز', value: s.boardName),
+        (icon: LucideIcons.router300, label: tl('الطراز'), value: s.boardName),
         (icon: LucideIcons.package300, label: 'RouterOS', value: s.version.split(' ').first),
-        (icon: LucideIcons.clock300, label: 'يعمل منذ', value: _uptimeAr(s.uptime)),
-        if (s.pppActiveCount > 0) (icon: LucideIcons.users300, label: 'جلسات PPP', value: '${s.pppActiveCount}'),
+        (icon: LucideIcons.clock300, label: tl('يعمل منذ'), value: _uptimeAr(s.uptime)),
+        if (s.pppActiveCount > 0) (icon: LucideIcons.users300, label: tl('جلسات PPP'), value: '${s.pppActiveCount}'),
       ],
     );
   }
@@ -1298,21 +1299,21 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       child: DeskTilesRow(tiles: [
         DeskPercentTile(
           icon: LucideIcons.cpu300,
-          label: 'المعالج',
+          label: tl('المعالج'),
           percent: s.cpuKnown ? s.cpuLoad.toDouble() : null,
           sub: s.cpuFrequencyMhz > 0
               ? isoJoin([
                   '${s.cpuFrequencyMhz} MHz',
-                  if (s.cpuCount > 1) arCount(s.cpuCount, one: 'نواة', two: 'نواتان', few: 'أنوية', many: 'نواة'),
+                  if (s.cpuCount > 1) arCount(s.cpuCount, one: tl('نواة'), two: tl('نواتان'), few: tl('أنوية'), many: tl('نواة')),
                 ], ' · ')
               : null,
         ),
         DeskPercentTile(
           icon: LucideIcons.memoryStick300,
-          label: 'الذاكرة',
+          label: tl('الذاكرة'),
           percent: s.memKnown ? s.memUsedPercent.toDouble() : null,
           sub: s.memTotalBytes > 0
-              ? '${iso(deskBytesShort(s.memUsedBytes))} من ${iso(deskBytesShort(s.memTotalBytes))}'
+              ? tl('{0} من {1}', [iso(deskBytesShort(s.memUsedBytes)), iso(deskBytesShort(s.memTotalBytes))])
               : null,
         ),
         DeskTempTile(celsius: s.temperature),
@@ -1332,10 +1333,10 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         if (s.powerWatts != null) 'PoE ${s.powerWatts!.toStringAsFixed(1)} W',
         if (s.currentAmps != null) '${s.currentAmps!.toStringAsFixed(1)} A',
       ];
-      final word = deskGradeWord(tone, ok: 'طبيعيّة', warn: 'خارج المعتاد', bad: 'غير طبيعيّة');
+      final word = deskGradeWord(tone, ok: tl('طبيعيّة'), warn: tl('خارج المعتاد'), bad: tl('غير طبيعيّة'));
       return DeskMetricTile(
         icon: LucideIcons.plug300,
-        label: 'الفولتيّة',
+        label: tl('الفولتيّة'),
         color: tone.fill,
         value: DeskBigValue(s.voltage!.toStringAsFixed(1), 'V', color: tone.fill),
         footer: deskSub(load.isEmpty ? word : '$word · ${isoJoin(load, ' · ')}'),
@@ -1347,28 +1348,28 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       final tone = ok == total ? AppTone.success : (ok > 0 ? AppTone.warning : AppTone.danger);
       return DeskMetricTile(
         icon: LucideIcons.batteryCharging300,
-        label: 'مزوّدات الطاقة',
+        label: tl('مزوّدات الطاقة'),
         color: tone.fill,
         value: DeskBigValue('$ok/$total', '', color: tone.fill),
-        footer: deskSub(ok == total ? 'كلّها تعمل' : 'مزوّدٌ متوقّف', color: ok == total ? null : tone.fill),
+        footer: deskSub(ok == total ? tl('كلّها تعمل') : tl('مزوّدٌ متوقّف'), color: ok == total ? null : tone.fill),
       );
     }
     if (s.fans.isNotEmpty) {
       final avg = s.fans.map((f) => f.intValue ?? 0).fold<int>(0, (a, b) => a + b) ~/ s.fans.length;
       return DeskMetricTile(
         icon: LucideIcons.fan300,
-        label: 'المراوح',
+        label: tl('المراوح'),
         color: AppColors.info,
         value: DeskBigValue('$avg', 'RPM'),
-        footer: deskSub(arCount(s.fans.length, one: 'مروحة واحدة', two: 'مروحتان', few: 'مراوح', many: 'مروحة')),
+        footer: deskSub(arCount(s.fans.length, one: tl('مروحة واحدة'), two: tl('مروحتان'), few: tl('مراوح'), many: tl('مروحة'))),
       );
     }
     return DeskMetricTile(
       icon: LucideIcons.plug300,
-      label: 'الفولتيّة',
+      label: tl('الفولتيّة'),
       color: AppColors.textLow,
       value: const DeskBigValue('—', ''),
-      footer: deskSub('لا يقرؤها هذا الجهاز'),
+      footer: deskSub(tl('لا يقرؤها هذا الجهاز')),
     );
   }
 
@@ -1385,9 +1386,9 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             initiallyExpanded: true,
             header: DeskSectionHeader(
                 icon: LucideIcons.network300,
-                title: 'الواجهات',
+                title: tl('الواجهات'),
                 count: bridges.length + ethers.length,
-                hint: bridges.isEmpty ? null : 'البريدجات أوّلاً — الأعلى حركةً'),
+                hint: bridges.isEmpty ? null : tl('البريدجات أوّلاً — الأعلى حركةً')),
             content: RepaintBoundary(child: _deskIfaceTable([...bridges, ...ethers], s)),
           );
     final wifi = !s.hasWireless
@@ -1395,7 +1396,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         : ExpandableSection(
             key: PageStorageKey('mikrotik-${widget.device.id}-wifi'),
             initiallyExpanded: true,
-            header: DeskSectionHeader(icon: LucideIcons.wifi300, title: 'اللاسلكيّ', count: s.wirelessInterfaces.length),
+            header: DeskSectionHeader(icon: LucideIcons.wifi300, title: tl('اللاسلكيّ'), count: s.wirelessInterfaces.length),
             content: Column(children: [
               for (final (k, w) in s.wirelessInterfaces.indexed) ...[
                 if (k > 0) const SizedBox(height: Sp.sm),
@@ -1422,7 +1423,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         ExpandableSection(
           key: PageStorageKey('mikrotik-${widget.device.id}-clients'),
           initiallyExpanded: true,
-          header: DeskSectionHeader(icon: LucideIcons.users300, title: 'العملاء المتّصلون', count: _stickyClients.length),
+          header: DeskSectionHeader(icon: LucideIcons.users300, title: tl('العملاء المتّصلون'), count: _stickyClients.length),
           content: RepaintBoundary(
             child: _stickyClients.isEmpty ? _emptyClientsHint() : _deskClientsTable(_stickyClients),
           ),
@@ -1443,7 +1444,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     }
     final byName = {for (final i in s.interfaces) i.name: i};
     return DeskTable(
-      columns: const [('الواجهة', 4), ('الربط', 2), ('البريدج / المنافذ', 4), ('التحميل ↓', 3), ('الرفع ↑', 3)],
+      columns: [(tl('الواجهة'), 4), (tl('الربط'), 2), (tl('البريدج / المنافذ'), 4), (tl('التحميل ↓'), 3), (tl('الرفع ↑'), 3)],
       rows: [
         for (final i in rows)
           [
@@ -1466,8 +1467,8 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
 
   Widget _ifaceNameCell(MikrotikInterface i) {
     final tone = i.disabled ? AppTone.neutral : (i.running ? AppTone.success : AppTone.danger);
-    final type = switch (i.type) { 'bridge' => 'بريدج', 'ether' => 'إيثرنت', 'sfp' => 'SFP', _ => i.type };
-    final state = i.disabled ? 'معطّل' : (i.running ? 'يعمل' : 'مفصول');
+    final type = switch (i.type) { 'bridge' => tl('بريدج'), 'ether' => tl('إيثرنت'), 'sfp' => 'SFP', _ => i.type };
+    final state = i.disabled ? tl('معطّل') : (i.running ? tl('يعمل') : tl('مفصول'));
     return DeskNameCell(name: i.name, sub: '$type · $state', tone: tone, dim: i.disabled);
   }
 
@@ -1524,25 +1525,25 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     final tone = active ? AppTone.success : (w.disabled ? AppTone.neutral : AppTone.danger);
     final clients = _stickyClients.where((c) => c.iface == w.name).length;
     final facts = <Widget>[
-      if (w.band.isNotEmpty) DeskFact('النطاق', w.band, ltr: true),
-      if (w.frequency > 0) DeskFact('التردّد', '${w.frequency} MHz', ltr: true),
-      if (w.channelWidth > 0) DeskFact('عرض القناة', '${w.channelWidth} MHz', ltr: true),
-      if (w.txPower > 0) DeskFact('قدرة الإرسال', '${w.txPower} dBm', ltr: true),
-      if (w.isAp && !w.is60g) DeskFact('العملاء', '$clients'),
+      if (w.band.isNotEmpty) DeskFact(tl('النطاق'), w.band, ltr: true),
+      if (w.frequency > 0) DeskFact(tl('التردّد'), '${w.frequency} MHz', ltr: true),
+      if (w.channelWidth > 0) DeskFact(tl('عرض القناة'), '${w.channelWidth} MHz', ltr: true),
+      if (w.txPower > 0) DeskFact(tl('قدرة الإرسال'), '${w.txPower} dBm', ltr: true),
+      if (w.isAp && !w.is60g) DeskFact(tl('العملاء'), '$clients'),
       if (link != null) ...[
-        DeskFact('الوصلة', link.connected ? 'متّصلة' : 'غير متّصلة',
+        DeskFact(tl('الوصلة'), link.connected ? tl('متّصلة') : tl('غير متّصلة'),
             color: (link.connected ? AppTone.success : AppTone.danger).fill),
-        if (link.rssi case final v?) DeskFact('الإشارة', '$v dBm', ltr: true, color: Grade.signal(v).fill),
+        if (link.rssi case final v?) DeskFact(tl('الإشارة'), '$v dBm', ltr: true, color: Grade.signal(v).fill),
         if (link.signalPercent case final v?)
-          DeskFact('جودة الإشارة', '$v%', ltr: true, color: Grade.percentHigherBetter(v).fill),
-        if (link.phyRateMbps case final v?) DeskFact('سرعة الربط', MikrotikW60gLink.rateText(v), ltr: true),
+          DeskFact(tl('جودة الإشارة'), '$v%', ltr: true, color: Grade.percentHigherBetter(v).fill),
+        if (link.phyRateMbps case final v?) DeskFact(tl('سرعة الربط'), MikrotikW60gLink.rateText(v), ltr: true),
         if (link.mcs case final v?) DeskFact('MCS', '$v', ltr: true),
-        if (link.distanceMeters case final v?) DeskFact('المسافة', MikrotikW60gLink.distanceText(v), ltr: true),
-        if (link.sectorText case final v?) DeskFact('القطاع', v, ltr: true),
+        if (link.distanceMeters case final v?) DeskFact(tl('المسافة'), MikrotikW60gLink.distanceText(v), ltr: true),
+        if (link.sectorText case final v?) DeskFact(tl('القطاع'), v, ltr: true),
         if (link.packetErrorRate case final v?)
-          DeskFact('أخطاء الإرسال', '$v%', ltr: true, color: Grade.errorRate(v).fill),
-        if (link.remoteMac case final v?) DeskFact('الطرف الآخر', v, ltr: true, copy: true),
-        if (link.stations > 0) DeskFact('المحطّات المتّصلة', '${link.stations}'),
+          DeskFact(tl('أخطاء الإرسال'), '$v%', ltr: true, color: Grade.errorRate(v).fill),
+        if (link.remoteMac case final v?) DeskFact(tl('الطرف الآخر'), v, ltr: true, copy: true),
+        if (link.stations > 0) DeskFact(tl('المحطّات المتّصلة'), '${link.stations}'),
       ],
     ];
     return Container(
@@ -1560,11 +1561,11 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           const SizedBox(width: 8),
           Flexible(child: DeskPill(_modeLabel(w.mode), AppTone.brand)),
           const Spacer(),
-          DeskPill(active ? 'يعمل' : (w.disabled ? 'معطّل' : 'متوقّف'), tone),
+          DeskPill(active ? tl('يعمل') : (w.disabled ? tl('معطّل') : tl('متوقّف')), tone),
         ]),
         if (w.ssid.isNotEmpty) ...[
           const SizedBox(height: Sp.md),
-          DeskFact('اسم الشبكة (SSID)', w.ssid, ltr: true, copy: true),
+          DeskFact(tl('اسم الشبكة (SSID)'), w.ssid, ltr: true, copy: true),
         ],
         if (facts.isNotEmpty) ...[
           const SizedBox(height: Sp.md),
@@ -1584,18 +1585,18 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DeskTable(
         columns: [
-          ('العميل', 4),
+          (tl('العميل'), 4),
           if (ip) ('IP', 3),
-          ('الماك', 3),
-          ('الإشارة', 3),
+          (tl('الماك'), 3),
+          (tl('الإشارة'), 3),
           if (ccq) ('CCQ', 2),
-          ('السرعة', 3),
-          ('متّصل منذ', 2),
+          (tl('السرعة'), 3),
+          (tl('متّصل منذ'), 2),
         ],
         rows: [for (final c in cs.take(limit)) _clientCells(c, ip: ip, ccq: ccq)],
       ),
       if (cs.length > limit)
-        deskMoreRows(cs.length - limit, one: 'عميلٌ آخر', two: 'عميلان آخران', few: 'عملاء آخرين', many: 'عميلاً آخر'),
+        deskMoreRows(cs.length - limit, one: tl('عميلٌ آخر'), two: tl('عميلان آخران'), few: tl('عملاء آخرين'), many: tl('عميلاً آخر')),
     ]);
   }
 
@@ -1607,19 +1608,19 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     return [
       if (name != null)
         Copyable(
-          label: 'اسم العميل',
+          label: tl('اسم العميل'),
           value: name,
           child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.rowValue(color: AppColors.textHi)),
         )
       else
-        Text('بلا اسم', style: AppType.body(color: AppColors.textLow)),
+        Text(tl('بلا اسم'), style: AppType.body(color: AppColors.textLow)),
       if (ip)
         if (c.ip case final v?)
           Copyable(label: 'IP', value: v, child: Text(iso(v), maxLines: 1, overflow: TextOverflow.ellipsis, style: mono))
         else
           deskDash(),
       Copyable(
-        label: 'الماك',
+        label: tl('الماك'),
         value: c.mac,
         child: Text(iso(c.mac), maxLines: 1, overflow: TextOverflow.ellipsis, style: mono),
       ),
@@ -1820,25 +1821,25 @@ Widget _wirelessCard(MikrotikWireless w, MikrotikW60gLink? link) {
         if (w.band.isNotEmpty) _wlRow(LucideIcons.radio300, 'Band', w.band),
         // كلّ مقطعٍ معزول: كان يظهر «MHz • 20MHz 5535» و«dBm 24» (صورة المالك ٢٥ أكتوبر).
         if (w.frequency > 0)
-          _wlRow(LucideIcons.satellite300, 'التردد',
+          _wlRow(LucideIcons.satellite300, tl('التردد'),
               isoJoin(['${w.frequency} MHz', if (w.channelWidth > 0) '${w.channelWidth} MHz'], ' • ')),
         if (w.txPower > 0)
           _wlRow(LucideIcons.zap300, 'TX Power', iso('${w.txPower} dBm')),
         if (link != null) ...[
-          _wlRow(LucideIcons.link300, 'الوصلة', link.connected ? 'متّصلة' : 'غير متّصلة',
+          _wlRow(LucideIcons.link300, tl('الوصلة'), link.connected ? tl('متّصلة') : tl('غير متّصلة'),
               color: (link.connected ? AppTone.success : AppTone.danger).fill),
           if (link.rssi case final v?)
-            _wlRow(LucideIcons.signal300, 'الإشارة', iso('$v dBm'), color: Grade.signal(v).fill),
+            _wlRow(LucideIcons.signal300, tl('الإشارة'), iso('$v dBm'), color: Grade.signal(v).fill),
           if (link.signalPercent case final v?)
-            _wlRow(LucideIcons.gauge300, 'جودة الإشارة', iso('$v%'), color: Grade.percentHigherBetter(v).fill),
-          if (link.phyRateMbps case final v?) _wlRow(LucideIcons.activity300, 'سرعة الربط', iso(MikrotikW60gLink.rateText(v))),
+            _wlRow(LucideIcons.gauge300, tl('جودة الإشارة'), iso('$v%'), color: Grade.percentHigherBetter(v).fill),
+          if (link.phyRateMbps case final v?) _wlRow(LucideIcons.activity300, tl('سرعة الربط'), iso(MikrotikW60gLink.rateText(v))),
           if (link.mcs case final v?) _wlRow(LucideIcons.layers300, 'MCS', iso('$v')),
-          if (link.distanceMeters case final v?) _wlRow(LucideIcons.ruler300, 'المسافة', iso(MikrotikW60gLink.distanceText(v))),
-          if (link.sectorText case final v?) _wlRow(LucideIcons.compass300, 'القطاع', iso(v)),
+          if (link.distanceMeters case final v?) _wlRow(LucideIcons.ruler300, tl('المسافة'), iso(MikrotikW60gLink.distanceText(v))),
+          if (link.sectorText case final v?) _wlRow(LucideIcons.compass300, tl('القطاع'), iso(v)),
           if (link.packetErrorRate case final v?)
-            _wlRow(LucideIcons.triangleAlert300, 'أخطاء الإرسال', iso('$v%'), color: Grade.errorRate(v).fill),
-          if (link.remoteMac case final v?) _wlRow(LucideIcons.link2300, 'الطرف الآخر', iso(v)),
-          if (link.stations > 0) _wlRow(LucideIcons.users300, 'المحطّات المتّصلة', '${link.stations}'),
+            _wlRow(LucideIcons.triangleAlert300, tl('أخطاء الإرسال'), iso('$v%'), color: Grade.errorRate(v).fill),
+          if (link.remoteMac case final v?) _wlRow(LucideIcons.link2300, tl('الطرف الآخر'), iso(v)),
+          if (link.stations > 0) _wlRow(LucideIcons.users300, tl('المحطّات المتّصلة'), '${link.stations}'),
         ],
       ]),
     );
@@ -1906,7 +1907,7 @@ Widget _clientRow(MikrotikWirelessClient c) {
                   hasName ? (c.hostname ?? c.comment!) : (c.ip ?? c.mac);
               // ضغطٌ مطوّل (أو زرٌّ أيمن على الحاسبة) ينسخ — المالك ٢٤ أكتوبر.
               return Copyable(
-                label: hasName ? 'اسم العميل' : (c.ip != null ? 'IP' : 'الماك'),
+                label: hasName ? tl('اسم العميل') : (c.ip != null ? 'IP' : tl('الماك')),
                 value: primary,
                 child: Text(primary,
                     style: AppType.pillBold(color: AppColors.textHi),
@@ -1926,7 +1927,7 @@ Widget _clientRow(MikrotikWirelessClient c) {
               if (hasName || c.ip != null)
                 Flexible(
                   child: Copyable(
-                    label: 'الماك',
+                    label: tl('الماك'),
                     value: c.mac,
                     // الماك كاملاً يصغر ليتّسع («…AA:BB:CC:00:00:» بأضيق شاشة) — رقمٌ لا يُقصّ
                     child: FitLine(
@@ -2058,7 +2059,7 @@ Widget _clientRow(MikrotikWirelessClient c) {
   String _uptimeAr(String raw) {
     int g(String unit) => int.tryParse(RegExp('(\\d+)$unit').firstMatch(raw)?.group(1) ?? '') ?? 0;
     final w = g('w'), d = g('d'), h = g('h'), m = g('m(?!s)');
-    String and(String a, int n, String Function(int) f) => n > 0 ? '$a و${f(n)}' : a;
+    String and(String a, int n, String Function(int) f) => n > 0 ? tl('{0} و{1}', [a, f(n)]) : a;
     if (w > 0) return and(arWeeks(w), d, arDays);
     if (d > 0) return and(arDays(d), h, arHours);
     if (h > 0) return and(arHours(h), m, arMinutes);

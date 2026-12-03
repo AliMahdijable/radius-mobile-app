@@ -30,6 +30,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/employee_visibility.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة "التبليغات" (Broadcast) — نقل حرفي من client-v2/Notifications.tsx.
 /// يسمح للمدير بإرسال رسائل واتساب جماعيّة للمشتركين حسب فلتر (كل/مدينون/
@@ -408,14 +409,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         setState(() {
           _dfPreviewBusy = false;
           _dfPending = null;
-          _dfPreviewError = 'ما زالت المعاينة تُحسب — أعد المحاولة بعد قليل';
+          _dfPreviewError = tl('ما زالت المعاينة تُحسب — أعد المحاولة بعد قليل');
         });
         return;
       }
       _dfPolls++;
       setState(() {
         _dfPreviewBusy = true;
-        _dfPending = r.preview!.pendingMessage ?? 'حسابك كبير: نحسب من يطابق في الخلفيّة — تظهر النتيجة خلال دقيقة تقريباً';
+        _dfPending = r.preview!.pendingMessage ?? tl('حسابك كبير: نحسب من يطابق في الخلفيّة — تظهر النتيجة خلال دقيقة تقريباً');
         _dfPreviewError = null;
       });
       _dfDebounce?.cancel();
@@ -428,7 +429,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       _dfPreviewBusy = false;
       _dfPending = null;
       _dfPreview = r.preview;
-      _dfPreviewError = r.preview == null ? (r.message ?? 'تعذّرت المعاينة') : null;
+      _dfPreviewError = r.preview == null ? (r.message ?? tl('تعذّرت المعاينة')) : null;
     });
   }
 
@@ -515,7 +516,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
 
   void _toggleSelect(String username) {
     if (_big && !_selected.contains(username) && _selected.length >= _kBigMaxTargets) {
-      _snack('حتى $_kBigMaxTargets مشتركاً في المرّة للحسابات الكبيرة', isError: true);
+      _snack(tl('حتى {0} مشتركاً في المرّة للحسابات الكبيرة', [_kBigMaxTargets]), isError: true);
       return;
     }
     setState(() {
@@ -616,8 +617,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         // نصّ الخادم حين يحمل ما يجب أن يُقال (مستثنون من الرسائل، عمرٌ مجهول، تجهيزٌ في الخلفيّة) — وإلّا جملتنا
         r.message ??
             (ex > 0
-                ? 'أُدرجت ${r.queued ?? 0} رسالة — واستُبعد $ex لخطر الحظر'
-                : 'تم إرسال ${r.queued ?? targets.length} رسالة إلى الطابور'),
+                ? tl('أُدرجت {0} رسالة — واستُبعد {1} لخطر الحظر', [r.queued ?? 0, ex])
+                : tl('تم إرسال {0} رسالة إلى الطابور', [r.queued ?? targets.length])),
         isError: false,
       );
       setState(() {
@@ -627,7 +628,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         _imageName = null;
       });
     } else {
-      _snack(r.message ?? 'فشل الإرسال', isError: true);
+      _snack(r.message ?? tl('فشل الإرسال'), isError: true);
     }
   }
 
@@ -640,7 +641,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     // الكبير «الكلّ»: الخادم يجمع المدينين كلّهم — فلتر المدير لا يصله، فلا يُرسَل لأوسع ممّا اختاره المدير (كـ«عام» الكبير)
     final bigAll = _big && !specific;
     if (bigAll && _managerFilter.isNotEmpty) {
-      _snack('تصفية المدير لا تُطبَّق على «الكلّ» في الحساب الكبير — ألغِها أو استعمل «أختار بنفسي»', isError: true);
+      _snack(tl('تصفية المدير لا تُطبَّق على «الكلّ» في الحساب الكبير — ألغِها أو استعمل «أختار بنفسي»'), isError: true);
       return;
     }
     setState(() => _checkingRisk = true);
@@ -658,16 +659,16 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     if (!mounted) return;
     setState(() => _checkingRisk = false);
     if (pv.preview?.pending == true) {
-      _snack('ما زالت المعاينة تُحسب — أعد المحاولة بعد قليل. لم يُرسَل شيء', isError: true);
+      _snack(tl('ما زالت المعاينة تُحسب — أعد المحاولة بعد قليل. لم يُرسَل شيء'), isError: true);
       return;
     }
     final preview = pv.preview;
     if (preview == null) {
-      _snack(pv.message ?? 'تعذّرت المعاينة — لم يُرسَل شيء', isError: true);
+      _snack(pv.message ?? tl('تعذّرت المعاينة — لم يُرسَل شيء'), isError: true);
       return;
     }
     if (preview.count == 0 && preview.excludedHighRisk == 0) {
-      _snack('لا أحد يطابق التحديد الآن', isError: true);
+      _snack(tl('لا أحد يطابق التحديد الآن'), isError: true);
       return;
     }
     final include = await showAppSheet<bool>(
@@ -707,8 +708,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       _snack(
         r.message ??
             (ex > 0
-                ? 'أُدرجت ${r.queued ?? 0} رسالة — واستُبعد $ex لخطر الحظر'
-                : 'تم إرسال ${r.queued ?? preview.count} رسالة إلى الطابور'),
+                ? tl('أُدرجت {0} رسالة — واستُبعد {1} لخطر الحظر', [r.queued ?? 0, ex])
+                : tl('تم إرسال {0} رسالة إلى الطابور', [r.queued ?? preview.count])),
         isError: false,
       );
       setState(() {
@@ -719,7 +720,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       });
       _schedulePreview();
     } else {
-      _snack(r.message ?? 'فشل الإرسال', isError: true);
+      _snack(r.message ?? tl('فشل الإرسال'), isError: true);
       if (r.code == 'BROADCAST_AUDIENCE_CHANGED' || r.code == 'DEBT_FILTER_PREVIEW_EXPIRED') _schedulePreview();
     }
   }
@@ -728,15 +729,15 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   Future<void> _sendBigAll() async {
     // الخادم يجمع الفئة كلّها — فلتر المدير لا يصله، فلا يُرسَل لأوسع ممّا اختاره المدير
     if (_managerFilter.isNotEmpty) {
-      _snack('تصفية المدير لا تُطبَّق على «عام» في الحساب الكبير — ألغِها أو استعمل «محدّد»', isError: true);
+      _snack(tl('تصفية المدير لا تُطبَّق على «عام» في الحساب الكبير — ألغِها أو استعمل «محدّد»'), isError: true);
       return;
     }
     final n = _counts[_filter] ?? -1;
     final ok = await _confirmDialog(
-      'إرسال لفئةٍ كاملة',
-      '${n < 0 ? 'إرسال لكلّ مشتركي الفئة' : 'إرسال لنحو $n مشترك في الفئة'} (من له رقم هاتف)؟ '
-      'يجهّزها الخادم خلال دقائق ويصلك إشعارٌ بالنتيجة.',
-      confirmLabel: 'إرسال',
+      tl('إرسال لفئةٍ كاملة'),
+      tl('{0} (من له رقم هاتف)؟ '
+      'يجهّزها الخادم خلال دقائق ويصلك إشعارٌ بالنتيجة.', [n < 0 ? tl('إرسال لكلّ مشتركي الفئة') : tl('إرسال لنحو {0} مشترك في الفئة', [n])]),
+      confirmLabel: tl('إرسال'),
       confirmColor: AppColors.brand,
     );
     if (ok != true || !mounted) return;
@@ -755,14 +756,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     if (!mounted) return;
     setState(() => _sending = false);
     if (r.ok) {
-      _snack(r.message ?? 'بدأ تجهيز التبليغ — يصلك إشعارٌ بالنتيجة', isError: false);
+      _snack(r.message ?? tl('بدأ تجهيز التبليغ — يصلك إشعارٌ بالنتيجة'), isError: false);
       setState(() {
         _msg.clear();
         _imageBytes = null;
         _imageName = null;
       });
     } else {
-      _snack(r.message ?? 'فشل الإرسال', isError: true);
+      _snack(r.message ?? tl('فشل الإرسال'), isError: true);
     }
   }
 
@@ -781,8 +782,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       if (!mounted) return;
       if (bytes.length > BroadcastApi.maxImageBytes) {
         _snack(
-          'الصورة أكبر من ${(BroadcastApi.maxImageBytes / 1024).round()}KB '
-          '(الحجم الحالي ~${(bytes.length / 1024).round()}KB). اختر صورة أصغر.',
+          tl('الصورة أكبر من {0}KB '
+          '(الحجم الحالي ~{1}KB). اختر صورة أصغر.', [(BroadcastApi.maxImageBytes / 1024).round(), (bytes.length / 1024).round()]),
           isError: true,
         );
         return;
@@ -793,7 +794,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       });
     } catch (e) {
       if (!mounted) return;
-      _snack('تعذّر اختيار الصورة: $e', isError: true);
+      _snack(tl('تعذّر اختيار الصورة: {0}', [e]), isError: true);
     }
   }
 
@@ -806,9 +807,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
 
   Future<void> _retryFailed() async {
     final confirm = await _confirmDialog(
-      'إعادة الفاشلة',
-      'إعادة محاولة الرسائل الفاشلة من آخر 24 ساعة؟',
-      confirmLabel: 'إعادة',
+      tl('إعادة الفاشلة'),
+      tl('إعادة محاولة الرسائل الفاشلة من آخر 24 ساعة؟'),
+      confirmLabel: tl('إعادة'),
       confirmColor: AppColors.warning,
     );
     if (confirm != true) return;
@@ -818,8 +819,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     setState(() => _retrying = false);
     _snack(
       r.ok
-          ? (r.message ?? 'تمّت إعادة المحاولة')
-          : (r.message ?? 'فشلت إعادة المحاولة'),
+          ? (r.message ?? tl('تمّت إعادة المحاولة'))
+          : (r.message ?? tl('فشلت إعادة المحاولة')),
       isError: !r.ok,
     );
   }
@@ -858,7 +859,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                       Text(subtitle, style: AppType.micro(color: AppColors.textMid)),
                     ]),
                   ),
-                  Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
+                  Icon(tlChevronFwd, size: 18, color: AppColors.textMid),
                 ]),
               ),
             ),
@@ -867,9 +868,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     return ListView(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.lg, Sp.lg, Sp.huge),
       children: [
-        tile(LucideIcons.listChecks300, 'حملات التبليغ', 'كلّ بثٍّ أُرسل بأعداده وحاله', _openCampaigns,
+        tile(LucideIcons.listChecks300, tl('حملات التبليغ'), tl('كلّ بثٍّ أُرسل بأعداده وحاله'), _openCampaigns,
             const ValueKey('broadcast-view-campaigns')),
-        tile(LucideIcons.history300, 'حالة الرسائل', 'ما أُرسل وما فشل وما ينتظر', _openLogs,
+        tile(LucideIcons.history300, tl('حالة الرسائل'), tl('ما أُرسل وما فشل وما ينتظر'), _openLogs,
             const ValueKey('broadcast-view-logs')),
       ],
     );
@@ -905,9 +906,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   Future<bool?> _confirmSend(int count, WaBulkRisk risk) async {
     if (!risk.hasWarning) {
       return _confirmDialog(
-        'إرسال الرسالة',
-        'إرسال إلى $count مشترك؟',
-        confirmLabel: 'إرسال',
+        tl('إرسال الرسالة'),
+        tl('إرسال إلى {0} مشترك؟', [count]),
+        confirmLabel: tl('إرسال'),
         confirmColor: AppColors.brand,
       );
     }
@@ -919,7 +920,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           final willSend = include ? count : count - risk.highRisk;
           return AlertDialog(
             backgroundColor: AppColors.surface,
-            title: Text('إرسال إلى $count مشترك',
+            title: Text(tl('إرسال إلى {0} مشترك', [count]),
                 style: AppType.title(color: AppColors.textHi)
                     .copyWith(fontSize: 16)),
             content: Column(
@@ -928,7 +929,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               children: [
                 if (risk.noInbound > 0)
                   Text(
-                    '${risk.noInbound} من ${risk.total} لم تسبق لهم مراسلتك.',
+                    tl('{0} من {1} لم تسبق لهم مراسلتك.', [risk.noInbound, risk.total]),
                     style: AppType.subtitle(color: AppColors.textMid),
                   ),
                 if (risk.highRisk > 0) ...[
@@ -941,8 +942,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                       border: Border.all(color: AppColors.dangerSoftBorder),
                     ),
                     child: Text(
-                      'منهم ${risk.highRisk} تجاهلوا ٦ رسائل فأكثر بلا ردّ — '
-                      'وهؤلاء أكثر من يُبلّغ عنك فيُحظر رقمك.',
+                      tl('منهم {0} تجاهلوا ٦ رسائل فأكثر بلا ردّ — '
+                      'وهؤلاء أكثر من يُبلّغ عنك فيُحظر رقمك.', [risk.highRisk]),
                       style: AppType.subtitle(color: AppColors.error),
                     ),
                   ),
@@ -955,23 +956,23 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                     value: include,
                     activeThumbColor: AppColors.error,
                     onChanged: (v) => setLocal(() => include = v),
-                    title: Text('أرسل لهم أيضاً',
+                    title: Text(tl('أرسل لهم أيضاً'),
                         style: AppType.subtitle(color: AppColors.textHi)),
                   ),
                 ],
                 const SizedBox(height: Sp.xs),
-                Text('سيصل الآن: $willSend',
+                Text(tl('سيصل الآن: {0}', [willSend]),
                     style: AppType.bodyStrong(color: AppColors.brand)),
               ],
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('إلغاء'),
+                child: Text(tl('إلغاء')),
               ),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: Text('إرسال',
+                child: Text(tl('إرسال'),
                     style: TextStyle(color: AppColors.brand)),
               ),
             ],
@@ -1001,7 +1002,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
@@ -1041,7 +1042,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               Icon(LucideIcons.bell300, size: 16, color: AppColors.brand),
               const SizedBox(width: 6),
               Text(
-                'التبليغات',
+                tl('التبليغات'),
                 style:
                     AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
               ),
@@ -1162,7 +1163,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   Widget _buildChannelCard() {
     return _sectionCard(
       icon: LucideIcons.split300,
-      title: 'قناة الإرسال',
+      title: tl('قناة الإرسال'),
       child: DeliveryChannelsPicker(
         value: _choice,
         onChanged: (v) => setState(() => _choice = v),
@@ -1192,9 +1193,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'حسابك كبير ($_bigTotal مشترك): «عام» يرسل للفئة كلّها — يجهّزها الخادم في الخلفيّة ويصلك إشعارٌ بالنتيجة. '
-              '«محدّد»: ابحث واختر حتى $_kBigMaxTargets مشترك في المرّة.'
-              '${_dfAvailable ? ' و«المدينون» بالتحديد: من يطابق يُحسب في الخلفيّة، والإرسال لمن تراهم ولا يزالون يطابقون.' : ''}',
+              tl('حسابك كبير ({0} مشترك): «عام» يرسل للفئة كلّها — يجهّزها الخادم في الخلفيّة ويصلك إشعارٌ بالنتيجة. '
+              '«محدّد»: ابحث واختر حتى {1} مشترك في المرّة.'
+              '{2}', [_bigTotal, _kBigMaxTargets, _dfAvailable ? tl(' و«المدينون» بالتحديد: من يطابق يُحسب في الخلفيّة، والإرسال لمن تراهم ولا يزالون يطابقون.') : '']),
               style: AppType.body(color: AppColors.textBody).copyWith(fontSize: 12.5, height: 1.5),
             ),
           ),
@@ -1239,11 +1240,11 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           )),
         );
     return Row(children: [
-      tile(LucideIcons.history300, 'حالة الإرسال', ListTone.info, _openLogs, key: const ValueKey('broadcast-tool-logs')),
+      tile(LucideIcons.history300, tl('حالة الإرسال'), ListTone.info, _openLogs, key: const ValueKey('broadcast-tool-logs')),
       const SizedBox(width: Sp.sm),
-      tile(LucideIcons.listChecks300, 'الحملات', ListTone.brand, _openCampaigns, key: const ValueKey('broadcast-tool-campaigns')),
+      tile(LucideIcons.listChecks300, tl('الحملات'), ListTone.brand, _openCampaigns, key: const ValueKey('broadcast-tool-campaigns')),
       const SizedBox(width: Sp.sm),
-      tile(LucideIcons.rotateCw300, 'إعادة الفاشلة', ListTone.warning, _retrying ? null : _retryFailed,
+      tile(LucideIcons.rotateCw300, tl('إعادة الفاشلة'), ListTone.warning, _retrying ? null : _retryFailed,
           busy: _retrying, key: const ValueKey('broadcast-tool-retry')),
     ]);
   }
@@ -1252,7 +1253,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     final counts = _counts;
     return _sectionCard(
       icon: LucideIcons.users300,
-      title: 'لمن ترسل؟',
+      title: tl('لمن ترسل؟'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1264,14 +1265,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               Expanded(
                 child: SizedBox(
                   height: 64,
-                  child: _filterChip(_Filter.all, 'كل المشتركين', LucideIcons.users300, counts[_Filter.all] ?? 0, ListTone.brand),
+                  child: _filterChip(_Filter.all, tl('كل المشتركين'), LucideIcons.users300, counts[_Filter.all] ?? 0, ListTone.brand),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: SizedBox(
                   height: 64,
-                  child: _filterChip(_Filter.active, 'الفعّالون', LucideIcons.userCheck300, counts[_Filter.active] ?? 0,
+                  child: _filterChip(_Filter.active, tl('الفعّالون'), LucideIcons.userCheck300, counts[_Filter.active] ?? 0,
                       ListTone.success),
                 ),
               ),
@@ -1283,19 +1284,19 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: _filterChip(_Filter.debtors, 'المدينون', LucideIcons.wallet300, counts[_Filter.debtors] ?? 0,
+                  child: _filterChip(_Filter.debtors, tl('المدينون'), LucideIcons.wallet300, counts[_Filter.debtors] ?? 0,
                       ListTone.warning,
                       compact: true),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _filterChip(_Filter.expired, 'منتهي الصلاحية', LucideIcons.clock300, counts[_Filter.expired] ?? 0,
+                  child: _filterChip(_Filter.expired, tl('منتهي الصلاحية'), LucideIcons.clock300, counts[_Filter.expired] ?? 0,
                       ListTone.danger,
                       compact: true),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _filterChip(_Filter.expiring, 'قرب الانتهاء (3 أيام)', LucideIcons.triangleAlert300,
+                  child: _filterChip(_Filter.expiring, tl('قرب الانتهاء (3 أيام)'), LucideIcons.triangleAlert300,
                       counts[_Filter.expiring] ?? 0, ListTone.info,
                       compact: true),
                 ),
@@ -1304,7 +1305,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           ),
           if (_filter == _Filter.debtors && _big && _dfCap != null && !_dfCap!.bigAsync) ...[
             const SizedBox(height: Sp.sm),
-            _note(LucideIcons.funnel300, 'تحديد المدينين بعمر الدين ومبلغه غير متاحٍ للحسابات الكبيرة — أرسل للمدينين كلّهم أو اختر بالبحث.'),
+            _note(LucideIcons.funnel300, tl('تحديد المدينين بعمر الدين ومبلغه غير متاحٍ للحسابات الكبيرة — أرسل للمدينين كلّهم أو اختر بالبحث.')),
           ],
           if (_filter == _Filter.debtors && _dfAvailable) ...[
             const SizedBox(height: Sp.md),
@@ -1324,7 +1325,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'لا يوجد مشتركون يطابقون الفئة (يحتاجون أرقام هواتف صالحة)',
+                      tl('لا يوجد مشتركون يطابقون الفئة (يحتاجون أرقام هواتف صالحة)'),
                       maxLines: 2,
                       style: AppType.muted().copyWith(fontSize: 10.5, color: AppColors.warning),
                     ),
@@ -1463,8 +1464,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     return _sectionCard(
       icon: LucideIcons.userCog300,
       title: allSelected
-          ? 'الفلترة حسب المدير (الكل)'
-          : 'الفلترة حسب المدير (${_managerFilter.length}/${mgrs.length})',
+          ? tl('الفلترة حسب المدير (الكل)')
+          : tl('الفلترة حسب المدير ({0}/{1})', [_managerFilter.length, mgrs.length]),
       trailing: allSelected
           ? null
           : TextButton.icon(
@@ -1476,7 +1477,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               },
               icon: Icon(LucideIcons.x300, size: 12, color: AppColors.textMid),
               label: Text(
-                'مسح',
+                tl('مسح'),
                 style: AppType.button(color: AppColors.textMid)
                     .copyWith(fontSize: 11),
               ),
@@ -1489,7 +1490,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'اختر مدراء لإرسال الرسائل لمشتركيهم فقط',
+            tl('اختر مدراء لإرسال الرسائل لمشتركيهم فقط'),
             style: AppType.muted().copyWith(fontSize: 10.5),
           ),
           const SizedBox(height: 8),
@@ -1564,18 +1565,18 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
 
   Widget _buildScopeCard() {
     final allLabel = _debtFilterOn
-        ? (_dfPreview == null ? 'الكلّ' : 'الكلّ (${_dfPreview!.audience})')
+        ? (_dfPreview == null ? tl('الكلّ') : tl('الكلّ ({0})', [_dfPreview!.audience]))
         : _big
-            ? 'الفئة كلّها'
-            : 'الكلّ (${_candidates.length})';
+            ? tl('الفئة كلّها')
+            : tl('الكلّ ({0})', [_candidates.length]);
     return _sectionCard(
       icon: LucideIcons.layers300,
-      title: 'نطاق الإرسال',
+      title: tl('نطاق الإرسال'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSegmented(
-            labels: [allLabel, _selected.isEmpty ? 'أختار بنفسي' : 'أختار بنفسي (${_selected.length})'],
+            labels: [allLabel, _selected.isEmpty ? tl('أختار بنفسي') : tl('أختار بنفسي ({0})', [_selected.length])],
             icons: const [LucideIcons.layers300, LucideIcons.userCheck300],
             selectedIndex: _scope == _Scope.all ? 0 : 1,
             onSelect: (i) => setState(() => _scope = i == 0 ? _Scope.all : _Scope.specific),
@@ -1584,8 +1585,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             const SizedBox(height: 6),
             Text(
               _debtFilterOn
-                  ? 'يُجهَّز في الخلفيّة على أحدث الديون — لمن تراهم ولا يزالون يطابقون'
-                  : 'الفئة كلّها — يجهّزها الخادم في الخلفيّة',
+                  ? tl('يُجهَّز في الخلفيّة على أحدث الديون — لمن تراهم ولا يزالون يطابقون')
+                  : tl('الفئة كلّها — يجهّزها الخادم في الخلفيّة'),
               style: AppType.micro(color: AppColors.textMid),
             ),
           ],
@@ -1602,8 +1603,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     return _sectionCard(
       icon: LucideIcons.userCheck300,
       title: _big
-          ? 'اختيار المشتركين (${_selected.length} مختار)'
-          : 'اختيار المشتركين (${_selected.length}/${_candidates.length})',
+          ? tl('اختيار المشتركين ({0} مختار)', [_selected.length])
+          : tl('اختيار المشتركين ({0}/{1})', [_selected.length, _candidates.length]),
       trailing: TextButton.icon(
         onPressed: _toggleSelectAllVisible,
         icon: Icon(
@@ -1612,7 +1613,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           color: AppColors.brand,
         ),
         label: Text(
-          allSelected ? 'إلغاء الكل' : 'تحديد الكل',
+          allSelected ? tl('إلغاء الكل') : tl('تحديد الكل'),
           style: AppType.button(color: AppColors.brand).copyWith(fontSize: 11),
         ),
         style: TextButton.styleFrom(
@@ -1630,7 +1631,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               if (_big) _bigSearch.search(q, onRows: _setBigRows);
             },
             decoration: InputDecoration(
-              hintText: 'ابحث بالاسم أو الهاتف…',
+              hintText: tl('ابحث بالاسم أو الهاتف…'),
               hintStyle: AppType.muted().copyWith(fontSize: 12.5),
               prefixIcon:
                   Icon(LucideIcons.search300, size: 14, color: AppColors.textMid),
@@ -1659,7 +1660,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                'لا نتائج',
+                tl('لا نتائج'),
                 style: AppType.muted().copyWith(fontSize: 12.5),
                 textAlign: TextAlign.center,
               ),
@@ -1696,7 +1697,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     final allSelected = rows.isNotEmpty && rows.every((r) => _selected.contains(r.username));
     return _sectionCard(
       icon: LucideIcons.userCheck300,
-      title: 'اختيار المدينين (${_pickedFromPreview.length}/${_dfPreview?.audience ?? 0})',
+      title: tl('اختيار المدينين ({0}/{1})', [_pickedFromPreview.length, _dfPreview?.audience ?? 0]),
       trailing: TextButton(
         onPressed: rows.isEmpty
             ? null
@@ -1713,16 +1714,16 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                     }
                   }
                 }),
-        child: Text(allSelected ? 'إلغاء الكل' : 'تحديد الكل', style: AppType.button(color: AppColors.brand).copyWith(fontSize: 11)),
+        child: Text(allSelected ? tl('إلغاء الكل') : tl('تحديد الكل'), style: AppType.button(color: AppColors.brand).copyWith(fontSize: 11)),
       ),
       child: Column(
         children: [
-          ListSearchField(controller: _search, hint: 'ابحث بالاسم أو اليوزر', onChanged: (_) => setState(() {})),
+          ListSearchField(controller: _search, hint: tl('ابحث بالاسم أو اليوزر'), onChanged: (_) => setState(() {})),
           const SizedBox(height: 8),
           if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(_dfPreviewBusy ? 'يحسب من يطابق…' : 'لا أحد يطابق', style: AppType.muted().copyWith(fontSize: 12.5)),
+              child: Text(_dfPreviewBusy ? tl('يحسب من يطابق…') : tl('لا أحد يطابق'), style: AppType.muted().copyWith(fontSize: 12.5)),
             )
           else
             Container(
@@ -1809,7 +1810,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                         // بلا رقم واتساب: ظهر في القائمة لأنّ الاختيار يمرّ بالتطبيق
                         Flexible(
                           child: Text(
-                            'بلا رقم — بالتطبيق',
+                            tl('بلا رقم — بالتطبيق'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppType.muted().copyWith(fontSize: 10.5),
@@ -1829,12 +1830,12 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   Widget _buildMessageCard() {
     return _sectionCard(
       icon: LucideIcons.messageSquare300,
-      title: 'الرسالة',
+      title: tl('الرسالة'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Variables strip
-          Text('اضغط متغيّراً لإدراجه:',
+          Text(tl('اضغط متغيّراً لإدراجه:'),
               style: AppType.muted().copyWith(fontSize: 10.5)),
           const SizedBox(height: 6),
           SizedBox(
@@ -1884,8 +1885,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               hintText: _messageOptional
-                  ? 'اختياري — يستخدم القالب التلقائي لو فارغ'
-                  : 'اكتب الرسالة هنا…',
+                  ? tl('اختياري — يستخدم القالب التلقائي لو فارغ')
+                  : tl('اكتب الرسالة هنا…'),
               hintStyle: AppType.muted().copyWith(fontSize: 12.5),
               filled: true,
               fillColor: AppColors.surfaceInput,
@@ -1914,8 +1915,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               Expanded(
                 child: Text(
                   _messageOptional
-                      ? 'لو فارغ، يُستخدم قالب افتراضي'
-                      : 'المتغيرات تُستبدل تلقائياً لكل مشترك',
+                      ? tl('لو فارغ، يُستخدم قالب افتراضي')
+                      : tl('المتغيرات تُستبدل تلقائياً لكل مشترك'),
                   style: AppType.muted().copyWith(fontSize: 10.5),
                 ),
               ),
@@ -1944,7 +1945,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           onPressed: _sending ? null : _pickImage,
           icon: Icon(LucideIcons.image300, size: 16, color: AppColors.brand),
           label: Text(
-            'إرفاق صورة (اختياري)',
+            tl('إرفاق صورة (اختياري)'),
             style:
                 AppType.button(color: AppColors.brand).copyWith(fontSize: 12.5),
           ),
@@ -1988,7 +1989,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _imageName ?? 'صورة مرفقة',
+                  _imageName ?? tl('صورة مرفقة'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.subtitle(color: AppColors.textHi)
@@ -2003,7 +2004,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             ),
           ),
           IconButton(
-            tooltip: 'حذف الصورة',
+            tooltip: tl('حذف الصورة'),
             icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
             onPressed: _sending ? null : _removeImage,
           ),
@@ -2015,12 +2016,12 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   Widget _buildActionBar() {
     final desk = DesktopScope.of(context);
     final count = _bigAll
-        ? '${(_counts[_filter] ?? -1) < 0 ? '—' : _counts[_filter]} مشترك'
+        ? tl('{0} مشترك', [(_counts[_filter] ?? -1) < 0 ? '—' : _counts[_filter]])
         : _debtFilterOn
             ? (_scope == _Scope.all
-                ? (_dfPreviewBusy || _dfPreview == null ? '… مشترك' : '${_dfPreview!.count} مشترك')
-                : '${_pickedFromPreview.length} مشترك')
-            : '${_targets.length} مشترك';
+                ? (_dfPreviewBusy || _dfPreview == null ? tl('… مشترك') : tl('{0} مشترك', [_dfPreview!.count]))
+                : tl('{0} مشترك', [_pickedFromPreview.length]))
+            : tl('{0} مشترك', [_targets.length]);
     return Container(
       padding: const EdgeInsets.fromLTRB(Sp.lg, 10, Sp.lg, 10),
       decoration: BoxDecoration(
@@ -2038,7 +2039,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _debtFilterOn ? 'المدينون — بالتحديد' : (_scope == _Scope.all ? 'إرسال للكل' : 'إرسال للمحدّدين'),
+                    _debtFilterOn ? tl('المدينون — بالتحديد') : (_scope == _Scope.all ? tl('إرسال للكل') : tl('إرسال للمحدّدين')),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.muted().copyWith(fontSize: 10.5),
@@ -2054,21 +2055,21 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             // الحاسبة: الأدوات بجانب الإرسال كما كانت (الهاتف: بطاقاتٌ بأسمائها أعلى الشاشة)
             if (desk) ...[
               IconButton(
-                tooltip: 'حملات التبليغ',
+                tooltip: tl('حملات التبليغ'),
                 icon: Icon(LucideIcons.listChecks300, size: 18, color: AppColors.brand),
                 onPressed: _openCampaigns,
                 style: IconButton.styleFrom(backgroundColor: AppColors.brandSoftBg),
               ),
               const SizedBox(width: 6),
               IconButton(
-                tooltip: 'حالة الإرسال',
+                tooltip: tl('حالة الإرسال'),
                 icon: Icon(LucideIcons.history300, size: 18, color: AppColors.brand),
                 onPressed: _openLogs,
                 style: IconButton.styleFrom(backgroundColor: AppColors.brandSoftBg),
               ),
               const SizedBox(width: 6),
               IconButton(
-                tooltip: 'إعادة الفاشلة',
+                tooltip: tl('إعادة الفاشلة'),
                 icon: _retrying
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(LucideIcons.rotateCw300, size: 18, color: AppColors.warning),
@@ -2093,8 +2094,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                   : const Icon(LucideIcons.send300, size: 16),
               label: Text(
                 _checkingRisk
-                    ? 'يفحص الأرقام...'
-                    : (_sending ? 'جارٍ الإرسال...' : 'إرسال'),
+                    ? tl('يفحص الأرقام...')
+                    : (_sending ? tl('جارٍ الإرسال...') : tl('إرسال')),
                 style: AppType.button(color: AppColors.onBrand)
                     .copyWith(fontSize: 14),
               ),
@@ -2117,7 +2118,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   Widget _previewDebtCell(BroadcastPreviewRow r) => ListAmountCell(
         amount: AmountShorthand.format(r.debt.round()).isEmpty ? '0' : AmountShorthand.format(r.debt.round()),
         amountColor: AppColors.warningOnSoft,
-        badge: r.legacy ? 'دين قديم' : (r.days == null ? null : (r.days == 0 ? 'اليوم' : arDaysCount(r.days!))),
+        badge: r.legacy ? tl('دين قديم') : (r.days == null ? null : (r.days == 0 ? tl('اليوم') : arDaysCount(r.days!))),
         badgeTone: r.legacy ? ListTone.info : ((r.days ?? 0) > 30 ? ListTone.danger : ListTone.warning),
       );
 
@@ -2190,22 +2191,22 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
     final pv = widget.preview;
     final willSend = pv.count + (_include ? pv.excludedHighRisk : 0);
     final notes = <String>[
-      if (pv.legacy > 0) '${pv.legacy} عليهم «دين قديم» (أقدم من سجلّاتنا) — مشمولون بأيّ عمر',
+      if (pv.legacy > 0) tl('{0} عليهم «دين قديم» (أقدم من سجلّاتنا) — مشمولون بأيّ عمر', [pv.legacy]),
       if (pv.unknownAge > 0)
-        pv.ageUnsupported ? 'عمر الدين غير معروف لهذه الشركة — ${pv.unknownAge} لم يُشملوا' : '${pv.unknownAge} بلا عمر دينٍ معروف — لم يُشملوا',
-      if (pv.excludedByList > 0) '${pv.excludedByList} ضمن «المستثنون من الرسائل» — لا يصلهم',
-      if (pv.deduped > 0) '${pv.deduped} يتشاركون رقماً — رسالةٌ واحدة لكلّ رقم',
-      if (pv.missing > 0) '${pv.missing} من المختارين لم يعودوا في القائمة',
-      if (pv.partial) 'تعذّر جلب كلّ المشتركين — من لم يُجلب لا يصله',
-      if (widget.channel == 'telegram') 'تلغرام وحده: يصل لمن ربط حسابه من هؤلاء',
+        pv.ageUnsupported ? tl('عمر الدين غير معروف لهذه الشركة — {0} لم يُشملوا', [pv.unknownAge]) : tl('{0} بلا عمر دينٍ معروف — لم يُشملوا', [pv.unknownAge]),
+      if (pv.excludedByList > 0) tl('{0} ضمن «المستثنون من الرسائل» — لا يصلهم', [pv.excludedByList]),
+      if (pv.deduped > 0) tl('{0} يتشاركون رقماً — رسالةٌ واحدة لكلّ رقم', [pv.deduped]),
+      if (pv.missing > 0) tl('{0} من المختارين لم يعودوا في القائمة', [pv.missing]),
+      if (pv.partial) tl('تعذّر جلب كلّ المشتركين — من لم يُجلب لا يصله'),
+      if (widget.channel == 'telegram') tl('تلغرام وحده: يصل لمن ربط حسابه من هؤلاء'),
       if (widget.bigBackground)
-        'حسابٌ كبير: يُجهَّز الإرسال في الخلفيّة على أحدث الديون، ويصل لمن تراهم هنا ولا يزالون يطابقون — ويصلك إشعارٌ بالعدد',
+        tl('حسابٌ كبير: يُجهَّز الإرسال في الخلفيّة على أحدث الديون، ويصل لمن تراهم هنا ولا يزالون يطابقون — ويصلك إشعارٌ بالعدد'),
     ];
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.send300,
-        title: 'تأكيد الإرسال',
-        subtitle: 'المدينون — بالتحديد',
+        title: tl('تأكيد الإرسال'),
+        subtitle: tl('المدينون — بالتحديد'),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
@@ -2227,7 +2228,7 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('$willSend', style: AppType.statValue(color: AppColors.brand).copyWith(fontSize: 24)),
-                  Text('سيصلهم التبليغ', maxLines: 1, style: AppType.micro(color: AppColors.textMid)),
+                  Text(tl('سيصلهم التبليغ'), maxLines: 1, style: AppType.micro(color: AppColors.textMid)),
                 ]),
               ),
             ]),
@@ -2242,7 +2243,7 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
                 border: Border.all(color: AppColors.dangerSoftBorder),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('منهم ${pv.excludedHighRisk} تجاهلوا رسائل كثيرة بلا ردّ — يُستبعدون افتراضيّاً حمايةً لرقمك.',
+                Text(tl('منهم {0} تجاهلوا رسائل كثيرة بلا ردّ — يُستبعدون افتراضيّاً حمايةً لرقمك.', [pv.excludedHighRisk]),
                     style: AppType.subtitle(color: AppColors.error)),
                 // Material شفّافةٌ خاصّة: الصندوق الملوّن فوقها كان يخفي تموّج اللمس (تحذير ListTile في وضع التطوير)
                 Material(
@@ -2254,7 +2255,7 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
                     value: _include,
                     activeThumbColor: AppColors.error,
                     onChanged: (v) => setState(() => _include = v),
-                    title: Text('أرسل لهم أيضاً', style: AppType.subtitle(color: AppColors.textHi)),
+                    title: Text(tl('أرسل لهم أيضاً'), style: AppType.subtitle(color: AppColors.textHi)),
                   ),
                 ),
               ]),
@@ -2288,8 +2289,8 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
                     amount: AmountShorthand.format(pv.rows[i].debt.round()).isEmpty ? '0' : AmountShorthand.format(pv.rows[i].debt.round()),
                     amountColor: AppColors.warningOnSoft,
                     badge: pv.rows[i].legacy
-                        ? 'دين قديم'
-                        : (pv.rows[i].days == null ? null : (pv.rows[i].days == 0 ? 'اليوم' : arDaysCount(pv.rows[i].days!))),
+                        ? tl('دين قديم')
+                        : (pv.rows[i].days == null ? null : (pv.rows[i].days == 0 ? tl('اليوم') : arDaysCount(pv.rows[i].days!))),
                     badgeTone: pv.rows[i].legacy ? ListTone.info : ((pv.rows[i].days ?? 0) > 30 ? ListTone.danger : ListTone.warning),
                   ),
                 ),
@@ -2298,13 +2299,13 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
           ),
           if (pv.truncated) ...[
             const SizedBox(height: Sp.xs),
-            Text('تُعرض أوّل ${pv.rows.length} — والإرسال للجميع (${pv.audience})',
+            Text(tl('تُعرض أوّل {0} — والإرسال للجميع ({1})', [pv.rows.length, pv.audience]),
                 textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
           ],
         ],
       ),
       footer: SheetFooterBar(
-        label: 'إرسال إلى $willSend',
+        label: tl('إرسال إلى {0}', [willSend]),
         icon: LucideIcons.send300,
         enabled: willSend > 0,
         onPressed: () => Navigator.of(context).pop(_include),

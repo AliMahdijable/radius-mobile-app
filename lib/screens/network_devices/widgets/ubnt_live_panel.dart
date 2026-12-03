@@ -24,6 +24,7 @@ import 'device_ip_link.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
 import 'desk_device_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Panel للمراقبة الحيّة لجهاز UBNT airMax/airFiber.
 /// التركيز على **wireless quality** (signal/SNR) لأنه المهم في PtP/PtMP.
@@ -147,7 +148,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
       final user = (creds['user'] ?? '').toString();
       final pass = (creds['pass'] ?? '').toString();
       if (user.isEmpty || pass.isEmpty) {
-        throw UbntException('لم يتم إعداد credentials للجهاز');
+        throw UbntException(tl('لم يتم إعداد credentials للجهاز'));
       }
       // 2026-08-18: partial فقط لأوّل تحميل — refresh لا يستفيد منه لأنّ
       // partial يفرغ stations/interfaces مؤقّتاً → ExpandableSections تختفي
@@ -265,7 +266,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
   }
 
   /// سطر خانة المعالج حين لا نسبة: القراءة الكاملة في الطريق ⇒ «يُقاس…»، وإلّا «لم تُقرأ».
-  String? _cpuSub(int? cpu) => cpu != null ? null : (_partial ? 'يُقاس…' : 'لم تُقرأ');
+  String? _cpuSub(int? cpu) => cpu != null ? null : (_partial ? tl('يُقاس…') : tl('لم تُقرأ'));
 
   @override
   Widget build(BuildContext context) {
@@ -334,14 +335,14 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         _header(),
         if (_error != null) _errorBox(),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.radioTower300, label: 'الطراز', value: h.devmodel),
+          (icon: LucideIcons.radioTower300, label: tl('الطراز'), value: h.devmodel),
           (icon: LucideIcons.package300, label: 'airOS', value: h.fwversion),
-          if (h.uptime > 0) (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(Duration(seconds: h.uptime))),
-          if (w != null) (icon: LucideIcons.arrowLeftRight300, label: 'الوضع', value: _modeLabel(w.mode)),
+          if (h.uptime > 0) (icon: LucideIcons.clock300, label: tl('يعمل منذ'), value: deskUptimeAr(Duration(seconds: h.uptime))),
+          if (w != null) (icon: LucideIcons.arrowLeftRight300, label: tl('الوضع'), value: _modeLabel(w.mode)),
           if (w != null && w.frequency > 0)
             (
               icon: LucideIcons.satellite300,
-              label: 'التردّد',
+              label: tl('التردّد'),
               value: iso(isoJoin(['${w.frequency} MHz', if (w.chanbw > 0) '${w.chanbw} MHz'], ' · ')),
             ),
         ]),
@@ -350,7 +351,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
           samples: [for (final p in _history) (rx: p.rxBps, tx: p.txBps)],
           capacity: _maxHistory,
           interval: _refreshInterval,
-          subtitle: 'أعلى واجهةٍ في كلّ لحظة',
+          subtitle: tl('أعلى واجهةٍ في كلّ لحظة'),
         ),
       ]),
       ..._deskExpandables(s),
@@ -362,13 +363,13 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
     final w = s.wireless;
     final down = _deskTopRate(rx: true), up = _deskTopRate(rx: false);
     return [
-      DeskPercentTile(icon: LucideIcons.cpu300, label: 'المعالج', percent: h.cpuload?.toDouble(), sub: _cpuSub(h.cpuload)),
+      DeskPercentTile(icon: LucideIcons.cpu300, label: tl('المعالج'), percent: h.cpuload?.toDouble(), sub: _cpuSub(h.cpuload)),
       if (s.memUsedPercent case final mem?)
         DeskPercentTile(
           icon: LucideIcons.memoryStick300,
-          label: 'الذاكرة',
+          label: tl('الذاكرة'),
           percent: mem,
-          sub: (s.memUsedMb != null && s.memTotalMb != null) ? '${iso('${s.memUsedMb} MB')} من ${iso('${s.memTotalMb} MB')}' : null,
+          sub: (s.memUsedMb != null && s.memTotalMb != null) ? tl('{0} من {1}', [iso('${s.memUsedMb} MB'), iso('${s.memTotalMb} MB')]) : null,
         ),
       DeskTempTile(celsius: h.temperature),
       // نقطة وصولٍ لعدّة عملاء: عددهم وأضعفهم — إشارتها وحدها متوسّطٌ لا يدلّ على أحد. الوصلة: إشارتها.
@@ -387,7 +388,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
 
   Widget _deskSignalTile(int dbm, {int? rx, int? snr}) => DeskMetricTile(
         icon: LucideIcons.signal300,
-        label: 'الإشارة',
+        label: tl('الإشارة'),
         color: Grade.signal(dbm).fill,
         value: DeskBigValue('$dbm', 'dBm', color: Grade.signal(dbm).fill),
         footer: deskSub(isoJoin([
@@ -402,12 +403,12 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
     final weakest = list.isEmpty ? null : list.map((c) => c.agentSignal).reduce(math.min);
     return DeskMetricTile(
       icon: LucideIcons.users300,
-      label: 'العملاء',
+      label: tl('العملاء'),
       color: AppColors.brand,
       value: DeskBigValue('${list.length}', ''),
       footer: weakest == null
-          ? deskSub('لا عملاء الآن')
-          : deskSub('أضعفهم ${iso('$weakest dBm')}', color: Grade.signal(weakest).fill),
+          ? deskSub(tl('لا عملاء الآن'))
+          : deskSub(tl('أضعفهم {0}', [iso('$weakest dBm')]), color: Grade.signal(weakest).fill),
     );
   }
 
@@ -434,7 +435,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
             initiallyExpanded: true,
             header: DeskSectionHeader(
               icon: LucideIcons.users300,
-              title: s.isAp ? 'العملاء المتّصلون' : 'الطرف الآخر',
+              title: s.isAp ? tl('العملاء المتّصلون') : tl('الطرف الآخر'),
               count: s.isAp ? _stickyStations.length : null,
             ),
             content: RepaintBoundary(child: _deskStationsTable(_stickyStations)),
@@ -444,7 +445,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         : ExpandableSection(
             key: PageStorageKey('ubnt-$id-interfaces'),
             initiallyExpanded: true,
-            header: DeskSectionHeader(icon: LucideIcons.network300, title: 'الواجهات', count: ifaces.length),
+            header: DeskSectionHeader(icon: LucideIcons.network300, title: tl('الواجهات'), count: ifaces.length),
             content: RepaintBoundary(child: _deskInterfacesTable(ifaces)),
           );
     final wifi = w == null
@@ -452,7 +453,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         : ExpandableSection(
             key: PageStorageKey('ubnt-$id-wireless'),
             initiallyExpanded: true,
-            header: const DeskSectionHeader(icon: LucideIcons.wifi300, title: 'اللاسلكيّ'),
+            header: DeskSectionHeader(icon: LucideIcons.wifi300, title: tl('اللاسلكيّ')),
             content: _deskWirelessFacts(w, s.extras, s.isAp),
           );
     // نقطة الوصول: العملاء أوّلاً بعرض الصفحة؛ الوصلة: الطرف الآخر بعد الواجهات واللاسلكيّ.
@@ -469,18 +470,18 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
   /// [ap]: جهاز بثّ — إشارته وSNR المشتقّ منها ليسا له (rx محطّةٍ أو أرضيّة الضجيج)؛ إشارات مشتركيه في قائمتهم (٢٦ نوفمبر).
   Widget _deskWirelessFacts(UbntWireless w, [List<({String k, String v})> extras = const [], bool ap = false]) {
     return DeskFactsGrid(facts: [
-      if (w.essid.isNotEmpty) DeskFact('اسم الشبكة (SSID)', w.essid, ltr: true, copy: true),
-      DeskFact('الوضع', _modeLabel(w.mode), ltr: true),
-      DeskFact('سرعة الوصلة', '↓${w.rxRate} / ↑${w.txRate} Mbps', ltr: true),
-      if (w.frequency > 0) DeskFact('التردّد', '${w.frequency} MHz', ltr: true),
-      if (w.chanbw > 0) DeskFact('عرض القناة', '${w.chanbw} MHz', ltr: true),
-      if (w.channel > 0) DeskFact('القناة', '${w.channel}', ltr: true),
-      if (!ap && w.signal != 0) DeskFact('الإشارة', '${w.signal} dBm', ltr: true, color: Grade.signal(w.signal).fill),
+      if (w.essid.isNotEmpty) DeskFact(tl('اسم الشبكة (SSID)'), w.essid, ltr: true, copy: true),
+      DeskFact(tl('الوضع'), _modeLabel(w.mode), ltr: true),
+      DeskFact(tl('سرعة الوصلة'), '↓${w.rxRate} / ↑${w.txRate} Mbps', ltr: true),
+      if (w.frequency > 0) DeskFact(tl('التردّد'), '${w.frequency} MHz', ltr: true),
+      if (w.chanbw > 0) DeskFact(tl('عرض القناة'), '${w.chanbw} MHz', ltr: true),
+      if (w.channel > 0) DeskFact(tl('القناة'), '${w.channel}', ltr: true),
+      if (!ap && w.signal != 0) DeskFact(tl('الإشارة'), '${w.signal} dBm', ltr: true, color: Grade.signal(w.signal).fill),
       if (!ap && w.snr != null) DeskFact('SNR', '${w.snr} dB', ltr: true, color: Grade.snr(w.snr).fill),
-      if (w.hasCcq) DeskFact('جودة الوصلة (CCQ)', '${w.ccq}%', ltr: true, color: Grade.percentHigherBetter(w.ccq).fill),
-      if (w.hasNoise) DeskFact('الضوضاء', '${w.noise} dBm', ltr: true),
+      if (w.hasCcq) DeskFact(tl('جودة الوصلة (CCQ)'), '${w.ccq}%', ltr: true, color: Grade.percentHigherBetter(w.ccq).fill),
+      if (w.hasNoise) DeskFact(tl('الضوضاء'), '${w.noise} dBm', ltr: true),
       if (w.distance > 0)
-        DeskFact('المسافة', w.distance >= 1000 ? '${(w.distance / 1000).toStringAsFixed(1)} km' : '${w.distance} m',
+        DeskFact(tl('المسافة'), w.distance >= 1000 ? '${(w.distance / 1000).toStringAsFixed(1)} km' : '${w.distance} m',
             ltr: true),
       // airFiber X وWave: تردّد الاستقبال والتعديل والقدرة والراديو الاحتياطيّ… (UbntStats.extras).
       for (final e in extras) DeskFact(e.k, e.v),
@@ -496,29 +497,29 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DeskTable(
         columns: [
-          ('العميل', 4),
+          (tl('العميل'), 4),
           if (ip) ('IP', 3),
-          ('الماك', 3),
-          ('الإشارة', 3),
+          (tl('الماك'), 3),
+          (tl('الإشارة'), 3),
           if (ccq) ('CCQ', 2),
-          ('السرعة', 3),
-          if (dist) ('المسافة', 2),
-          ('متّصل منذ', 2),
+          (tl('السرعة'), 3),
+          if (dist) (tl('المسافة'), 2),
+          (tl('متّصل منذ'), 2),
         ],
         rows: [
           for (final c in list.take(limit))
             [
               if ((c.hostname ?? '').isNotEmpty)
                 Copyable(
-                  label: 'اسم الجهاز',
+                  label: tl('اسم الجهاز'),
                   value: c.hostname!,
                   child: Text(c.hostname!,
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.rowValue(color: AppColors.textHi)),
                 )
               else
-                Text('بلا اسم', style: AppType.body(color: AppColors.textLow)),
+                Text(tl('بلا اسم'), style: AppType.body(color: AppColors.textLow)),
               if (ip) (c.ip ?? '').isNotEmpty ? DeskMonoCell(c.ip!, label: 'IP') : deskDash(),
-              DeskMonoCell(c.mac, label: 'الماك'),
+              DeskMonoCell(c.mac, label: tl('الماك')),
               DeskDotValue(value: c.signalDisplay, unit: 'dBm', color: Grade.signal(c.agentSignal).fill),
               if (ccq)
                 c.ccq > 0
@@ -541,7 +542,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         ],
       ),
       if (list.length > limit)
-        deskMoreRows(list.length - limit, one: 'عميلٌ آخر', two: 'عميلان آخران', few: 'عملاء آخرين', many: 'عميلاً آخر'),
+        deskMoreRows(list.length - limit, one: tl('عميلٌ آخر'), two: tl('عميلان آخران'), few: tl('عملاء آخرين'), many: tl('عميلاً آخر')),
     ]);
   }
 
@@ -555,7 +556,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
       }
     }
     return DeskTable(
-      columns: const [('الواجهة', 4), ('الربط', 2), ('الماك', 4), ('التحميل ↓', 3), ('الرفع ↑', 3)],
+      columns: [(tl('الواجهة'), 4), (tl('الربط'), 2), (tl('الماك'), 4), (tl('التحميل ↓'), 3), (tl('الرفع ↑'), 3)],
       rows: [
         for (final i in rows)
           () {
@@ -564,7 +565,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
             return <Widget>[
               DeskNameCell(
                 name: i.ifname,
-                sub: !i.enabled ? 'معطّلة' : (i.plugged ? 'تعمل' : 'مفصولة'),
+                sub: !i.enabled ? tl('معطّلة') : (i.plugged ? tl('تعمل') : tl('مفصولة')),
                 tone: up ? AppTone.success : (i.enabled ? AppTone.danger : AppTone.neutral),
                 dim: !i.enabled,
               ),
@@ -573,7 +574,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
                       alignment: AlignmentDirectional.centerStart,
                       child: DeskPill(_speedLabel(i.speed!), Grade.speedMbps(i.speed!)))
                   : deskDash(),
-              i.hwaddr.isNotEmpty ? DeskMonoCell(i.hwaddr, label: 'الماك') : deskDash(),
+              i.hwaddr.isNotEmpty ? DeskMonoCell(i.hwaddr, label: tl('الماك')) : deskDash(),
               DeskRateCell(bps: r?.rxBps, down: true, max: maxRx, live: up),
               DeskRateCell(bps: r?.txBps, down: false, max: maxTx, live: up),
             ];
@@ -590,12 +591,12 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         : AppColors.info; // فيروزي — لينك PtP
     final icon = isAp ? LucideIcons.radioTower300 : LucideIcons.arrowLeftRight300;
     final title =
-        isAp ? 'نقطة وصول (Access Point)' : 'لينك نقطة-إلى-نقطة (PtP)';
+        isAp ? tl('نقطة وصول (Access Point)') : tl('لينك نقطة-إلى-نقطة (PtP)');
     final subtitle =
-        isAp ? 'يخدم عدة عملاء — PtMP' : 'اتصال مباشر مع peer واحد';
+        isAp ? tl('يخدم عدة عملاء — PtMP') : tl('اتصال مباشر مع peer واحد');
     // 2026-08-20: نستعمل _stickyStations لعرض العدد كي ما يتذبذب عند refresh عابر
     final count = isAp && _stickyStations.isNotEmpty
-        ? '${_stickyStations.length} عميل'
+        ? tl('{0} عميل', [_stickyStations.length])
         : null;
     return Row(children: [
       Container(
@@ -667,7 +668,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
               header: Row(children: [
                 Icon(LucideIcons.wifi300, size: 14, color: AppColors.brandAccent),
                 const SizedBox(width: 6),
-                Text('تفاصيل Wireless',
+                Text(tl('تفاصيل Wireless'),
                     style: AppType.bodyBold()),
               ]),
               content: _wirelessDetails(s.wireless!, s.extras),
@@ -687,8 +688,8 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
                 const SizedBox(width: 6),
                 Text(
                   isAp
-                      ? 'العملاء المتّصلون (${_stickyStations.length})'
-                      : 'الطرف الآخر (peer)',
+                      ? tl('العملاء المتّصلون ({0})', [_stickyStations.length])
+                      : tl('الطرف الآخر (peer)'),
                   style: AppType.bodyBold(),
                 ),
               ]),
@@ -697,7 +698,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
                 if (_stickyStations.length > 20)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text('+ ${_stickyStations.length - 20} عميل آخر',
+                    child: Text(tl('+ {0} عميل آخر', [_stickyStations.length - 20]),
                         style: TextStyle(
                             fontSize: 10.5, height: 1.3, color: AppColors.textLow)),
                   ),
@@ -754,7 +755,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
             child: CircularProgressIndicator(
                 strokeWidth: 2, color: AppColors.brand)),
         const SizedBox(width: 10),
-        Text('جارٍ الاتصال بـUBNT…',
+        Text(tl('جارٍ الاتصال بـUBNT…'),
             style: AppType.body(color: AppColors.textMid)),
       ]),
     );
@@ -776,7 +777,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
       const SizedBox(width: 10),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('مراقبة حيّة (UBNT via SSH)',
+          Text(tl('مراقبة حيّة (UBNT via SSH)'),
               style: AppType.bodyBold()),
           const SizedBox(height: 2),
           Row(children: [
@@ -797,8 +798,8 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
             ],
             Text(
               _monitoring
-                  ? 'مباشر · كل ${_refreshInterval.inSeconds}s'
-                  : 'متوقّف',
+                  ? tl('مباشر · كل {0}s', [_refreshInterval.inSeconds])
+                  : tl('متوقّف'),
               style: TextStyle(fontSize: 10.5, height: 1.3, color: AppColors.textMid),
             ),
           ]),
@@ -896,7 +897,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
           Expanded(
               child: _valueCard(
             icon: LucideIcons.thermometer300,
-            label: 'حرارة',
+            label: tl('حرارة'),
             value: h.temperature > 0 ? '${h.temperature}' : '—',
             unit: h.temperature > 0 ? '°C' : '',
             color: _tempColor(h.temperature),
@@ -1102,10 +1103,10 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(ap != null && ap.length >= 2 ? 'متوسّط المشتركين' : 'جودة الإشارة',
+            Text(ap != null && ap.length >= 2 ? tl('متوسّط المشتركين') : tl('جودة الإشارة'),
                 style: AppType.microBold(color: AppColors.textMid)),
             const SizedBox(height: 4),
-            Text(value != null ? _signalLabel(value) : (ap != null && ap.isEmpty ? 'لا عملاء الآن' : '—'),
+            Text(value != null ? _signalLabel(value) : (ap != null && ap.isEmpty ? tl('لا عملاء الآن') : '—'),
                 style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -1113,7 +1114,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
                     height: 1.1)),
             const SizedBox(height: 10),
             if (weakest != null)
-              _metric('الأضعف', '$weakest', 'dBm', color: _signalColor(weakest))
+              _metric(tl('الأضعف'), '$weakest', 'dBm', color: _signalColor(weakest))
             else if (rxOne != null)
               _metric('rx', '$rxOne', 'dBm', color: AppColors.textMid)
             // جهاز البثّ: SNR المشتقّ من «إشارته» (أرضيّة الضجيج) ليس رقماً — إلّا ما يقوله الجهاز صراحةً
@@ -1168,7 +1169,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         child: Column(children: [
           _detailRow(
               LucideIcons.wifi300, 'ESSID', w.essid.isEmpty ? '—' : w.essid),
-          _detailRow(LucideIcons.radioTower300, 'الوضع', _modeLabel(w.mode)),
+          _detailRow(LucideIcons.radioTower300, tl('الوضع'), _modeLabel(w.mode)),
           Row(children: [
             Expanded(
               child: _detailRow(LucideIcons.arrowDown300, 'RX', '${w.rxRate}',
@@ -1180,12 +1181,12 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
                   suffix: 'Mbps', color: AppColors.brandAccent),
             ),
           ]),
-          _detailRow(LucideIcons.satellite300, 'التردد',
+          _detailRow(LucideIcons.satellite300, tl('التردد'),
               '${w.frequency} MHz${w.chanbw > 0 ? " (${w.chanbw}MHz)" : ""}${w.channel > 0 ? " • ch ${w.channel}" : ""}'),
           if (w.distance > 0)
             _detailRow(
                 LucideIcons.mapPin300,
-                'المسافة',
+                tl('المسافة'),
                 w.distance >= 1000
                     ? '${(w.distance / 1000).toStringAsFixed(1)}km'
                     : '${w.distance}m'),
@@ -1309,7 +1310,7 @@ Widget _stationRow(UbntStation s) {
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // كلّ قيمةٍ تُنسخ وحدها بالضغط المطوّل (أو الزرّ الأيمن على الحاسبة) — المالك ٢٤ أكتوبر.
             Copyable(
-              label: s.hostname != null ? 'اسم الجهاز' : (s.ip != null ? 'IP' : 'الماك'),
+              label: s.hostname != null ? tl('اسم الجهاز') : (s.ip != null ? 'IP' : tl('الماك')),
               value: s.hostname ?? s.ip ?? s.mac,
               child: Text(s.hostname ?? s.ip ?? s.mac,
                   style: AppType.pillBold(color: AppColors.textHi),
@@ -1326,7 +1327,7 @@ Widget _stationRow(UbntStation s) {
                 if (s.mac.isNotEmpty)
                   Flexible(
                     child: Copyable(
-                      label: 'الماك',
+                      label: tl('الماك'),
                       value: s.mac,
                       child: Text(s.mac,
                           textDirection: TextDirection.ltr,
@@ -1373,10 +1374,10 @@ Widget _stationRow(UbntStation s) {
   Color _signalColor(int dbm) => Grade.signal(dbm).fill;
 
   String _signalLabel(int dbm) {
-    if (dbm >= -60) return 'ممتازة';
-    if (dbm >= -70) return 'جيّدة';
-    if (dbm >= -80) return 'مقبولة';
-    return 'ضعيفة';
+    if (dbm >= -60) return tl('ممتازة');
+    if (dbm >= -70) return tl('جيّدة');
+    if (dbm >= -80) return tl('مقبولة');
+    return tl('ضعيفة');
   }
 
   Color _snrColor(int snr) => Grade.snr(snr).fill;
@@ -1593,7 +1594,7 @@ class _TrafficGraphCardState extends State<_TrafficGraphCard>
           // يُقاس بلا حدٍّ أعلى، فـ`maxLines` و`ellipsis` عليه لا تعملان
           // أبداً — يأخذ مقاسه كاملاً ويدفع الصفّ إلى الخطوط الصفراء.
           Flexible(
-            child: Text('أعلى interface (حركة البيانات)',
+            child: Text(tl('أعلى interface (حركة البيانات)'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.pillBold(color: AppColors.textHi)),

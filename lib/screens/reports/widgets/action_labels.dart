@@ -8,107 +8,109 @@
 /// التقارير الأربعة.
 library;
 
+import 'package:rad_mysvcs/core/i18n/tl.dart';
+
 String arabicActionLabel(String actionType, [String description = '']) {
   final at = actionType.trim().toUpperCase();
   final nonCash = description.contains('غير نقدي');
   // «إضافة رصيد» (١٧ نوفمبر): BALANCE_ADD (أو DEBT_PAY من كشف دفتر ايرث لنك) ووصفه «إضافة رصيد …» — لا «إضافة دين».
   if ((at == 'BALANCE_ADD' || at == 'DEBT_PAY') && description.trimLeft().startsWith('إضافة رصيد')) {
-    return description.contains('(تعويض)') ? 'إضافة رصيد (تعويض)' : 'إضافة رصيد';
+    return description.contains('(تعويض)') ? tl('إضافة رصيد (تعويض)') : tl('إضافة رصيد');
   }
   switch (at) {
     case 'SUBSCRIBER_ACTIVATE':
       // مُزامَنٌ من الساس (صفحة الساس أو تطبيقٌ آخر): بلا نقدٍ ولا دين عندنا.
-      if (description.contains('من الساس')) return 'تفعيل (من الساس)';
-      return nonCash ? 'تفعيل (غير نقدي)' : 'تفعيل';
+      if (description.contains('من الساس')) return tl('تفعيل (من الساس)');
+      return nonCash ? tl('تفعيل (غير نقدي)') : tl('تفعيل');
     case 'SUBSCRIBER_EXTEND':
-      return nonCash ? 'تمديد (غير نقدي)' : 'تمديد';
+      return nonCash ? tl('تمديد (غير نقدي)') : tl('تمديد');
     case 'SUBSCRIBER_ADD':
-      if (description.contains('تفعيل')) return 'تفعيل';
-      return 'إضافة مشترك';
+      if (description.contains('تفعيل')) return tl('تفعيل');
+      return tl('إضافة مشترك');
     case 'SUBSCRIBER_EDIT':
-      return 'تعديل مشترك';
+      return tl('تعديل مشترك');
     case 'SUBSCRIBER_DELETE':
-      return 'حذف مشترك';
+      return tl('حذف مشترك');
     case 'SUBSCRIBER_ENABLE':
-      return 'تشغيل';
+      return tl('تشغيل');
     case 'SUBSCRIBER_DISABLE':
-      return 'تعطيل';
+      return tl('تعطيل');
     case 'SUBSCRIBER_DISCONNECT':
-      return 'فصل المستخدم';
+      return tl('فصل المستخدم');
     case 'BALANCE_ADD':
-      if (description.startsWith('إلغاء بيع')) return 'إنقاص دين (إلغاء بيع)';
-      return 'إضافة دين';
+      if (description.startsWith('إلغاء بيع')) return tl('إنقاص دين (إلغاء بيع)');
+      return tl('إضافة دين');
     case 'BALANCE_DEDUCT':
-      return 'تسديد دين';
+      return tl('تسديد دين');
     case 'DEBT_PAY':
-      return 'تسديد دين';
+      return tl('تسديد دين');
     case 'PAYMENT_ADD':
-      return 'دفعة';
+      return tl('دفعة');
     case 'EXPENSE_ADD':
     case 'ADMIN_EXPENSE':
-      return 'مصروف';
+      return tl('مصروف');
     case 'SALE':
-      return 'بيع مواد';
+      return tl('بيع مواد');
     case 'SALE_VOID':
-      return 'إلغاء بيع';
+      return tl('إلغاء بيع');
     case 'GOODS_LOSS':
-      return description.startsWith('إلغاء خسارة') ? 'إلغاء خسارة مواد' : 'خسارة مواد';
+      return description.startsWith('إلغاء خسارة') ? tl('إلغاء خسارة مواد') : tl('خسارة مواد');
     case 'EMPLOYEE_MOVE':
       return employeeMoveLabel(description);
     case 'EXPENSE_EDIT':
-      return 'تعديل مصروف';
+      return tl('تعديل مصروف');
     case 'EXPENSE_DELETE':
-      return 'حذف مصروف';
+      return tl('حذف مصروف');
     case 'ACCOUNT_SETTLE':
-      return 'تسوية حساب';
+      return tl('تسوية حساب');
     case 'ACCOUNT_SETTLE_VOID':
-      return 'إلغاء تسوية';
+      return tl('إلغاء تسوية');
     case 'ACCOUNT_OPEN':
-      return 'بداية الحساب';
+      return tl('بداية الحساب');
     case 'DEVICE_CREDENTIALS_VIEW':
-      return 'عرض بيانات دخول جهاز';
+      return tl('عرض بيانات دخول جهاز');
     case 'MANAGER_ADD':
-      return 'إضافة مدير';
+      return tl('إضافة مدير');
     case 'MANAGER_EDIT':
-      return 'تعديل مدير';
+      return tl('تعديل مدير');
     case 'MANAGER_DELETE':
-      return 'حذف مدير';
+      return tl('حذف مدير');
     case 'ADMIN_ADD':
-      return 'إضافة موظف';
+      return tl('إضافة موظف');
     case 'ADMIN_EDIT':
-      return 'تعديل موظف';
+      return tl('تعديل موظف');
     case 'ADMIN_DELETE':
-      return 'حذف موظف';
+      return tl('حذف موظف');
     case 'PACKAGE_EDIT':
-      return 'تعديل باقة';
+      return tl('تعديل باقة');
     case 'DISCOUNT_SET':
-      return 'تطبيق خصم';
+      return tl('تطبيق خصم');
     case 'DISCOUNT_REMOVE':
-      return 'إزالة خصم';
+      return tl('إزالة خصم');
     case 'WHATSAPP_SEND_MESSAGE':
-      return 'إرسال واتساب';
+      return tl('إرسال واتساب');
     case 'WHATSAPP_CONNECT':
-      return 'اتصال واتساب';
+      return tl('اتصال واتساب');
     case 'WHATSAPP_DISCONNECT':
-      return 'فصل واتساب';
+      return tl('فصل واتساب');
     case 'WHATSAPP_TEMPLATE_SAVE':
-      return 'حفظ قالب WA';
+      return tl('حفظ قالب WA');
     case 'WHATSAPP_TEMPLATE_DELETE':
-      return 'حذف قالب WA';
+      return tl('حذف قالب WA');
     case 'PRINT_RECEIPT':
-      return 'طباعة وصل';
+      return tl('طباعة وصل');
     case 'PRINT_TEMPLATE_SAVE':
-      return 'حفظ قالب طباعة';
+      return tl('حفظ قالب طباعة');
     case 'LOGIN':
-      return 'تسجيل دخول';
+      return tl('تسجيل دخول');
     case 'LOGOUT':
-      return 'تسجيل خروج';
+      return tl('تسجيل خروج');
     case 'LOGIN_FAILED':
-      return 'فشل دخول';
+      return tl('فشل دخول');
     case 'EXPIRY_NOTIFICATION':
-      return 'إشعار انتهاء';
+      return tl('إشعار انتهاء');
     case 'SYSTEM_ERROR':
-      return 'خطأ';
+      return tl('خطأ');
     default:
       return actionType;
   }
@@ -116,8 +118,8 @@ String arabicActionLabel(String actionType, [String description = '']) {
 
 /// «حركة موظف» في التقرير الماليّ: نوعها من أوّل وصفها («سلفة: أحمد …») — «سلفة موظف».
 String employeeMoveLabel(String description) {
-  for (final k in const ['سلفة', 'قرض', 'سحب', 'مكافأة', 'خصم', 'تسديد']) {
-    if (description.startsWith(k)) return '$k موظف';
+  for (final k in [tl('سلفة'), tl('قرض'), tl('سحب'), tl('مكافأة'), tl('خصم'), tl('تسديد')]) {
+    if (description.startsWith(k)) return tl('{0} موظف', [k]);
   }
-  return 'حركة موظف';
+  return tl('حركة موظف');
 }

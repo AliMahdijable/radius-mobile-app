@@ -10,6 +10,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'controls.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «إدراج متغيّر»: المتغيّرات بمجموعاتها (المحلّ · الوصل · المشترك · الباقة · المال · الفاتورة) — يعيد المختار.
 Future<String?> showVarPicker(BuildContext context, {required String kind}) => showAppSheet<String>(
@@ -21,8 +22,8 @@ Future<String?> showVarPicker(BuildContext context, {required String kind}) => s
         maxHeightFactor: 0.7,
         header: SheetHeaderBar(
           icon: LucideIcons.braces300,
-          title: 'إدراج متغيّر',
-          subtitle: 'يُملأ من بيانات كلّ وصل',
+          title: tl('إدراج متغيّر'),
+          subtitle: tl('يُملأ من بيانات كلّ وصل'),
           onClose: () => Navigator.of(ctx).pop(),
         ),
         body: _VarGroups(kind: kind),
@@ -59,7 +60,7 @@ class _VarGroups extends StatelessWidget {
           ),
           const SizedBox(height: Sp.md),
         ],
-        Text('المتغيّر الذي لا قيمة له في نوع الوصل يُترك فارغاً (·).', style: AppType.muted()),
+        Text(tl('المتغيّر الذي لا قيمة له في نوع الوصل يُترك فارغاً (·).'), style: AppType.muted()),
       ],
     );
   }
@@ -187,7 +188,7 @@ class _TemplatedInputState extends State<TemplatedInput> {
             ),
             suffixIcon: widget.vars
                 ? IconButton(
-                    tooltip: 'إدراج متغيّر',
+                    tooltip: tl('إدراج متغيّر'),
                     icon: Icon(LucideIcons.braces300, size: 16, color: AppColors.brand),
                     onPressed: _insert,
                   )
@@ -202,7 +203,7 @@ class _TemplatedInputState extends State<TemplatedInput> {
           Padding(
             padding: const EdgeInsets.only(top: Sp.xs),
             child: Text(
-              over ? 'أطول من المسموح: $count حرفاً (الحدّ ${widget.maxLength})' : 'أكثر من ٤ أسطر — الخادم يرفضه',
+              over ? tl('أطول من المسموح: {0} حرفاً (الحدّ {1})', [count, widget.maxLength]) : tl('أكثر من ٤ أسطر — الخادم يرفضه'),
               style: AppType.muted(color: AppColors.error),
             ),
           ),
@@ -210,7 +211,7 @@ class _TemplatedInputState extends State<TemplatedInput> {
           Padding(
             padding: const EdgeInsets.only(top: Sp.xs),
             child: Text(
-              'متغيّرٌ غير معروف: ${unknown.map((u) => '{$u}').join('، ')} — اختره من «إدراج متغيّر»',
+              tl('متغيّرٌ غير معروف: {0} — اختره من «إدراج متغيّر»', [unknown.map((u) => '{$u}').join(tl('، '))]),
               style: AppType.muted(color: AppColors.error),
             ),
           ),
@@ -218,7 +219,7 @@ class _TemplatedInputState extends State<TemplatedInput> {
           Padding(
             padding: const EdgeInsets.only(top: Sp.xs),
             child: Text(
-              sample.hidden ? 'مثال: (لا يُطبع — متغيّراته فارغة في هذا النوع)' : 'مثال: ${isoLatinRuns(sample.text)}',
+              sample.hidden ? tl('مثال: (لا يُطبع — متغيّراته فارغة في هذا النوع)') : tl('مثال: {0}', [isoLatinRuns(sample.text)]),
               style: AppType.muted(color: AppColors.textMid),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

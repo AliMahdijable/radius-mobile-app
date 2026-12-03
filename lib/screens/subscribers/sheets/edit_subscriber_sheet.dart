@@ -27,6 +27,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../widgets/merged_write_lock.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// متى تتغيّر باقة مشتركٍ **فعّال** في SAS4 — خيار الساس نفسه (`user/changeProfile`
 /// بـ`change_type`)، بقرار المالك ١٨ أكتوبر. غير الفعّال «حالاً» وحدها كالساس.
@@ -355,7 +356,7 @@ class _EditSheetState extends State<_EditSheet> {
       }
       // ساس الشركة لم يُجب (٢٩ نوفمبر): الحقل فارغ لأنّها لم تُقرأ لا لأنّها فارغة — نصّ الخادم تحته، والفارغ لا يُرسَل.
       final pwMsg = pwRes.message;
-      _passwordNote = pwMsg == null ? null : 'لم تُقرأ كلمة المرور: $pwMsg\nاتركها فارغةً لتبقى كما هي';
+      _passwordNote = pwMsg == null ? null : tl('لم تُقرأ كلمة المرور: {0}\nاتركها فارغةً لتبقى كما هي', [pwMsg]);
       if (data != null) {
         if (data['provider']?.toString() == 'earthlink') _elFromData = true;
         final parent = data['parent_id'];
@@ -506,8 +507,8 @@ class _EditSheetState extends State<_EditSheet> {
   /// لا تغيير باقةٍ على صفٍّ قد يكون قديماً، ولا على خادمٍ مجهول.
   bool get _pkgWaiting => _sasRules && (!_detailsLoaded || _detailsFailed);
 
-  static const _detailsFailedNote =
-      'تعذّر قراءة حال اشتراك المشترك، فتغيير الباقة متوقّفٌ الآن (بقيّة الحقول تُحفظ)';
+  static final _detailsFailedNote =
+      tl('تعذّر قراءة حال اشتراك المشترك، فتغيير الباقة متوقّفٌ الآن (بقيّة الحقول تُحفظ)');
 
   /// تاريخ الانتهاء الأصليّ — للعرض ولتقدير «فعّال؟» (لا قيمة المنتقي المعدَّلة).
   DateTime? get _activeUntil => _loadedExpiration ?? widget.sub.parsedExpiration;
@@ -618,9 +619,9 @@ class _EditSheetState extends State<_EditSheet> {
       _timing == PackageChangeTiming.schedule &&
       _expirationEdited;
 
-  static const _scheduleDateEditNote =
-      'لتغيير الباقة «عند انتهاء الاشتراك» احفظ تعديل التاريخ وحده أوّلاً، '
-      'أو اختر «حالاً»';
+  static final _scheduleDateEditNote =
+      tl('لتغيير الباقة «عند انتهاء الاشتراك» احفظ تعديل التاريخ وحده أوّلاً، '
+      'أو اختر «حالاً»');
 
   static String _day(DateTime? d) {
     if (d == null) return '';
@@ -635,13 +636,13 @@ class _EditSheetState extends State<_EditSheet> {
     final s = _scheduled;
     if (s == null) return '';
     if (s.profileName.isNotEmpty) return s.profileName;
-    return _packageName(s.profileId) ?? 'باقة أخرى';
+    return _packageName(s.profileId) ?? tl('باقة أخرى');
   }
 
   /// « (ينتهي <التاريخ>)» — ذيلٌ للرسائل، فارغٌ بلا تاريخ.
   String get _endsTail {
     final d = _day(_activeUntil);
-    return d.isEmpty ? '' : ' (ينتهي ${iso(d)})';
+    return d.isEmpty ? '' : tl(' (ينتهي {0})', [iso(d)]);
   }
 
   Map<String, dynamic> _diff() {
@@ -717,23 +718,23 @@ class _EditSheetState extends State<_EditSheet> {
       final d = _day(until);
       return _isEarthlink
           ? (widget.sub.packageChangeNote ??
-              'تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ'
-                  '${d.isEmpty ? '' : ' — ينتهي $d'}')
-          : 'يمكن تغيير الباقة بعد انتهاء التفعيل الحاليّ — ينتهي $d';
+              tl('تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ'
+                  '{0}', [d.isEmpty ? '' : tl(' — ينتهي {0}', [d])]))
+          : tl('يمكن تغيير الباقة بعد انتهاء التفعيل الحاليّ — ينتهي {0}', [d]);
     }
     if (!_sasRules) return null;
     // قبل ردّ activation-data لا يُعرف حال الاشتراك من الساس (صفّ القائمة قد يكون قديماً:
     // «منتهٍ» جدّده أحدٌ للتوّ) — لحظاتٌ عادةً: يُجلب مع فتح الشيت كالباقات.
     if (!_detailsLoaded) {
-      return 'لحظةً — يُقرأ حال اشتراك المشترك';
+      return tl('لحظةً — يُقرأ حال اشتراك المشترك');
     }
     if (_detailsFailed) return _detailsFailedNote;
     if (_changeLocked) {
-      return 'صلاحيّتك في الساس لا تسمح بتغيير باقة المشترك';
+      return tl('صلاحيّتك في الساس لا تسمح بتغيير باقة المشترك');
     }
     if (_activeLocked) {
-      return 'المشترك فعّال، وصلاحيّتك في الساس لا تسمح بتغيير باقته قبل '
-          'انتهاء اشتراكه$_endsTail';
+      return tl('المشترك فعّال، وصلاحيّتك في الساس لا تسمح بتغيير باقته قبل '
+          'انتهاء اشتراكه{0}', [_endsTail]);
     }
     if (_scheduleWithDateEdit) {
       return _scheduleDateEditNote;
@@ -746,13 +747,13 @@ class _EditSheetState extends State<_EditSheet> {
     final name = _packageName(_profileId);
     final ok = await showConfirmSheet(
       context,
-      title: 'تغيير الباقة الآن؟',
-      message: 'سيُعتبر المشترك منتهياً: تغيير الباقة'
-          '${name == null ? '' : ' إلى ${iso(name)}'} الآن يلغي اشتراكه الحاليّ'
-          '$_endsTail، ويحتاج تفعيلاً جديداً.\n'
-          'ولإبقاء اشتراكه حتى نهايته اختر «عند انتهاء الاشتراك».',
-      confirmLabel: 'غيّرها الآن',
-      cancelLabel: 'تراجع',
+      title: tl('تغيير الباقة الآن؟'),
+      message: tl('سيُعتبر المشترك منتهياً: تغيير الباقة'
+          '{0} الآن يلغي اشتراكه الحاليّ'
+          '{1}، ويحتاج تفعيلاً جديداً.\n'
+          'ولإبقاء اشتراكه حتى نهايته اختر «عند انتهاء الاشتراك».', [name == null ? '' : tl(' إلى {0}', [iso(name)]), _endsTail]),
+      confirmLabel: tl('غيّرها الآن'),
+      cancelLabel: tl('تراجع'),
       icon: LucideIcons.triangleAlert300,
       tone: AppTone.warning,
     );
@@ -830,7 +831,7 @@ class _EditSheetState extends State<_EditSheet> {
         transferred = tr.changed;
         _elCurrent = transferTo;
       } else {
-        message = tr.message ?? 'تعذّر نقل المشترك للمدير الفرعيّ';
+        message = tr.message ?? tl('تعذّر نقل المشترك للمدير الفرعيّ');
       }
     }
     if (!mounted) return;
@@ -869,9 +870,9 @@ class _EditSheetState extends State<_EditSheet> {
       context,
       ok
           ? (transferred && onlyTransfer
-              ? 'نُقل المشترك إلى المدير ${iso(transferTo!)}'
+              ? tl('نُقل المشترك إلى المدير {0}', [iso(transferTo!)])
               : '${_savedMessage(diff, data)}${transferred ? ' — ونُقل إلى المدير ${iso(transferTo!)}' : ''}')
-          : (message ?? 'تعذّر التعديل'),
+          : (message ?? tl('تعذّر التعديل')),
       isError: !ok,
     );
     if (ok) Navigator.of(context).pop(true);
@@ -880,7 +881,7 @@ class _EditSheetState extends State<_EditSheet> {
   /// رسالة النجاح — بما نفّذه الخادم فعلاً (`change_type`)، لا بما طُلب: غير الفعّال عند
   /// الساس يتغيّر «حالاً» ولو طُلبت الجدولة. و`expiration_kept: false` = صار منتهياً.
   String _savedMessage(Map<String, dynamic> diff, Map<String, dynamic>? data) {
-    if (!diff.containsKey('profile_id')) return 'تم تعديل بيانات المشترك';
+    if (!diff.containsKey('profile_id')) return tl('تم تعديل بيانات المشترك');
     final executed =
         data?['change_type']?.toString() ?? diff['change_type']?.toString();
     final name = _packageName(diff['profile_id'] as int?);
@@ -892,16 +893,16 @@ class _EditSheetState extends State<_EditSheet> {
           ? ScheduledPackageChange.tryParse(updated['profile_change'])?.dueDay
           : null;
       final tail = (due == null || due.isEmpty) ? _endsTail : ' (${iso(due)})';
-      return 'جُدولت الباقة$named — تتغيّر عند انتهاء الاشتراك$tail';
+      return tl('جُدولت الباقة{0} — تتغيّر عند انتهاء الاشتراك{1}', [named, tail]);
     }
     final kept = data?['expiration_kept'];
     if (kept == false) {
-      return 'تغيّرت الباقة$named — والمشترك منتهٍ الآن، يحتاج تفعيلاً جديداً';
+      return tl('تغيّرت الباقة{0} — والمشترك منتهٍ الآن، يحتاج تفعيلاً جديداً', [named]);
     }
     if (kept == true) {
-      return 'تغيّرت الباقة$named — وبقي تاريخ الانتهاء كما هو';
+      return tl('تغيّرت الباقة{0} — وبقي تاريخ الانتهاء كما هو', [named]);
     }
-    return 'تم تعديل بيانات المشترك';
+    return tl('تم تعديل بيانات المشترك');
   }
 
   /// يلغي التغيير المجدول (بتأكيد) — كزرّ «Cancel» في لوحة الساس. بلا مال، والباقة
@@ -911,11 +912,11 @@ class _EditSheetState extends State<_EditSheet> {
     if (_scheduled == null || idx == null || _cancellingScheduled) return;
     final ok = await showConfirmSheet(
       context,
-      title: 'إلغاء تغيير الباقة المجدول',
-      message: 'تبقى باقته الحاليّة بعد انتهاء اشتراكه، ولا تتغيّر إلى '
-          '${iso(_scheduledName)}.',
-      confirmLabel: 'إلغاء الجدولة',
-      cancelLabel: 'تراجع',
+      title: tl('إلغاء تغيير الباقة المجدول'),
+      message: tl('تبقى باقته الحاليّة بعد انتهاء اشتراكه، ولا تتغيّر إلى '
+          '{0}.', [iso(_scheduledName)]),
+      confirmLabel: tl('إلغاء الجدولة'),
+      cancelLabel: tl('تراجع'),
       icon: LucideIcons.calendarX300,
       tone: AppTone.warning,
     );
@@ -931,11 +932,11 @@ class _EditSheetState extends State<_EditSheet> {
     showSheetSnack(
       context,
       !r.ok
-          ? (r.message ?? 'تعذّر إلغاء تغيير الباقة المجدول')
+          ? (r.message ?? tl('تعذّر إلغاء تغيير الباقة المجدول'))
           // لا مجدول عند الساس الآن (ضغطةٌ مكرّرة أو شيتٌ قديم) — لا خطأ، والإطار يزول.
           : (r.cancelled == false
-              ? 'لا يوجد تغيير باقة مجدول لهذا المشترك'
-              : 'أُلغي تغيير الباقة المجدول'),
+              ? tl('لا يوجد تغيير باقة مجدول لهذا المشترك')
+              : tl('أُلغي تغيير الباقة المجدول')),
       isError: !r.ok,
     );
   }
@@ -953,32 +954,32 @@ class _EditSheetState extends State<_EditSheet> {
         );
       }
       return (
-        text: 'يكمل المشترك اشتراكه الحاليّ، وتتغيّر الباقة'
-            '${name == null ? '' : ' إلى ${iso(name)}'} عند انتهائه'
-            '${ends.isEmpty ? '' : ' (${iso(ends)})'}',
+        text: tl('يكمل المشترك اشتراكه الحاليّ، وتتغيّر الباقة'
+            '{0} عند انتهائه'
+            '{1}', [name == null ? '' : tl(' إلى {0}', [iso(name)]), ends.isEmpty ? '' : ' (${iso(ends)})']),
         tone: AppTone.info,
         icon: LucideIcons.calendarClock300,
       );
     }
     if (_showExpiration && _expirationEdited) {
       return (
-        text: 'تتغيّر الباقة الآن، ويصير تاريخ الانتهاء '
-            '${iso(_day(_expiration))}',
+        text: tl('تتغيّر الباقة الآن، ويصير تاريخ الانتهاء '
+            '{0}', [iso(_day(_expiration))]),
         tone: AppTone.info,
         icon: LucideIcons.calendarCheck300,
       );
     }
     if (_pc.immediateKeepsDate == true) {
       return (
-        text: 'تتغيّر الباقة الآن، ويبقى تاريخ الانتهاء كما هو'
-            '${ends.isEmpty ? '' : ' (${iso(ends)})'}',
+        text: tl('تتغيّر الباقة الآن، ويبقى تاريخ الانتهاء كما هو'
+            '{0}', [ends.isEmpty ? '' : ' (${iso(ends)})']),
         tone: AppTone.info,
         icon: LucideIcons.calendarCheck300,
       );
     }
     return (
-      text: 'سيُعتبر المشترك منتهياً: تغيير الباقة الآن يلغي اشتراكه الحاليّ'
-          '$_endsTail، ويحتاج تفعيلاً جديداً',
+      text: tl('سيُعتبر المشترك منتهياً: تغيير الباقة الآن يلغي اشتراكه الحاليّ'
+          '{0}، ويحتاج تفعيلاً جديداً', [_endsTail]),
       tone: AppTone.warning,
       icon: LucideIcons.triangleAlert300,
     );
@@ -993,14 +994,14 @@ class _EditSheetState extends State<_EditSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.pencil300,
-        title: 'تعديل المشترك',
+        title: tl('تعديل المشترك'),
         subtitle: Sees.nameOf(widget.sub.fullName, widget.sub.username),
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _saving
-            ? 'جارٍ الحفظ...'
-            : (_hasChanges ? 'حفظ التغييرات' : 'لا توجد تغييرات'),
+            ? tl('جارٍ الحفظ...')
+            : (_hasChanges ? tl('حفظ التغييرات') : tl('لا توجد تغييرات')),
         icon: LucideIcons.save300,
         enabled: !_saving && _hasChanges,
         busy: _saving,
@@ -1033,7 +1034,7 @@ class _EditSheetState extends State<_EditSheet> {
           ],
           // «ما يراه الموظّف»: اليوزر مخفيّ ⇒ لا حقل له (ولا يُرسَل: يبقى كما هو)
           if (Sees.usernames) ...[
-            const _FieldLabel(label: 'اسم المستخدم'),
+            _FieldLabel(label: tl('اسم المستخدم')),
             _Field(
               controller: _username,
               hint: 'username@admin',
@@ -1045,7 +1046,7 @@ class _EditSheetState extends State<_EditSheet> {
           // ايرث لنك: نميّزها «كلمة سرّ الخدمة» لأنّ تحتها كلمة سرّ الحساب.
           // SAS4: تبقى «كلمة السر» حرفيّاً.
           _FieldLabel(
-              label: _isEarthlink ? 'el.service_password'.tr() : 'كلمة المرور'),
+              label: _isEarthlink ? 'el.service_password'.tr() : tl('كلمة المرور')),
           _Field(
             controller: _password,
             hint: '••••••••',
@@ -1059,7 +1060,7 @@ class _EditSheetState extends State<_EditSheet> {
               ),
               color: AppColors.textMid,
               visualDensity: VisualDensity.compact,
-              tooltip: _showPassword ? 'إخفاء' : 'إظهار',
+              tooltip: _showPassword ? tl('إخفاء') : tl('إظهار'),
               onPressed: () => setState(() => _showPassword = !_showPassword),
             ),
           ),
@@ -1088,7 +1089,7 @@ class _EditSheetState extends State<_EditSheet> {
                 ),
                 color: AppColors.textMid,
                 visualDensity: VisualDensity.compact,
-                tooltip: _showAccountPassword ? 'إخفاء' : 'إظهار',
+                tooltip: _showAccountPassword ? tl('إخفاء') : tl('إظهار'),
                 onPressed: () =>
                     setState(() => _showAccountPassword = !_showAccountPassword),
               ),
@@ -1107,10 +1108,10 @@ class _EditSheetState extends State<_EditSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _FieldLabel(label: 'الاسم'),
+                    _FieldLabel(label: tl('الاسم')),
                     _Field(
                       controller: _firstname,
-                      hint: 'الاسم',
+                      hint: tl('الاسم'),
                       enabled: !_saving,
                       icon: LucideIcons.user300,
                     ),
@@ -1122,10 +1123,10 @@ class _EditSheetState extends State<_EditSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _FieldLabel(label: 'الكنية'),
+                    _FieldLabel(label: tl('الكنية')),
                     _Field(
                       controller: _lastname,
-                      hint: 'الكنية',
+                      hint: tl('الكنية'),
                       enabled: !_saving,
                       icon: LucideIcons.user300,
                     ),
@@ -1137,7 +1138,7 @@ class _EditSheetState extends State<_EditSheet> {
           const SizedBox(height: Sp.md),
           // «ما يراه الموظّف»: الهاتف مخفيّ (يصل فارغاً) ⇒ لا حقل له ولا يُرسَل — كالموقع
           if (Sees.phones) ...[
-          const _FieldLabel(label: 'رقم الهاتف'),
+          _FieldLabel(label: tl('رقم الهاتف')),
           _Field(
             controller: _phone,
             hint: '07XX XXX XXXX',
@@ -1148,7 +1149,7 @@ class _EditSheetState extends State<_EditSheet> {
               icon: const Icon(LucideIcons.contact300, size: 18),
               color: AppColors.brand,
               visualDensity: VisualDensity.compact,
-              tooltip: 'اختر من دليل الأسماء',
+              tooltip: tl('اختر من دليل الأسماء'),
               onPressed: _saving
                   ? null
                   : () async {
@@ -1164,7 +1165,7 @@ class _EditSheetState extends State<_EditSheet> {
           ),
           const SizedBox(height: Sp.md),
           ],
-          const _FieldLabel(label: 'الباقة'),
+          _FieldLabel(label: tl('الباقة')),
           if (_isEarthlink) ...[
             PackagePickerField(
               options: _elPackageOptions,
@@ -1174,7 +1175,7 @@ class _EditSheetState extends State<_EditSheet> {
               // ايرث لنك: تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ، و«More» لا (حكم الخادم بصفّ المشترك).
               enabled: !_saving && widget.sub.canChangePackage != false,
               compact: true,
-              emptyText: 'تعذّر جلب الباقات',
+              emptyText: tl('تعذّر جلب الباقات'),
               onSelected: (id) {
                 final v = int.tryParse(id);
                 if (v != null) setState(() => _profileId = v);
@@ -1183,7 +1184,7 @@ class _EditSheetState extends State<_EditSheet> {
             if (widget.sub.canChangePackage == false) ...[
               const SizedBox(height: Sp.xs),
               Text(
-                widget.sub.packageChangeNote ?? 'تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ — هذا المشترك ما زال فعّالاً',
+                widget.sub.packageChangeNote ?? tl('تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ — هذا المشترك ما زال فعّالاً'),
                 style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.4),
               ),
             ],
@@ -1205,11 +1206,11 @@ class _EditSheetState extends State<_EditSheet> {
             if (_pkgWaiting && !_packageLocked) ...[
               const SizedBox(height: Sp.sm),
               if (!_detailsLoaded)
-                const _PackageNote(
+                _PackageNote(
                   icon: LucideIcons.loaderCircle300,
                   tone: AppTone.neutral,
                   busy: true,
-                  text: 'لحظةً — يُقرأ حال اشتراك المشترك قبل تغيير الباقة',
+                  text: tl('لحظةً — يُقرأ حال اشتراك المشترك قبل تغيير الباقة'),
                 )
               else
                 _PackageStateRetry(
@@ -1230,22 +1231,22 @@ class _EditSheetState extends State<_EditSheet> {
             ],
             if (_changeLocked) ...[
               const SizedBox(height: Sp.sm),
-              const _PackageNote(
+              _PackageNote(
                 icon: LucideIcons.lock300,
                 tone: AppTone.neutral,
-                text: 'صلاحيّتك في الساس لا تسمح بتغيير باقة المشترك',
+                text: tl('صلاحيّتك في الساس لا تسمح بتغيير باقة المشترك'),
               ),
             ] else if (_activeLocked) ...[
               const SizedBox(height: Sp.sm),
               _PackageNote(
                 icon: LucideIcons.lock300,
                 tone: AppTone.neutral,
-                text: 'المشترك فعّال، وصلاحيّتك في الساس لا تسمح بتغيير '
-                    'باقته قبل انتهاء اشتراكه$_endsTail',
+                text: tl('المشترك فعّال، وصلاحيّتك في الساس لا تسمح بتغيير '
+                    'باقته قبل انتهاء اشتراكه{0}', [_endsTail]),
               ),
             ] else if (timingHint != null) ...[
               const SizedBox(height: Sp.md),
-              const _FieldLabel(label: 'متى تتغيّر الباقة؟'),
+              _FieldLabel(label: tl('متى تتغيّر الباقة؟')),
               _TimingChoice(
                 value: _timing,
                 enabled: !_saving,
@@ -1272,10 +1273,10 @@ class _EditSheetState extends State<_EditSheet> {
                 !_isActiveNow &&
                 !_packageLocked) ...[
               const SizedBox(height: Sp.sm),
-              const _PackageNote(
+              _PackageNote(
                 icon: LucideIcons.info300,
                 tone: AppTone.neutral,
-                text: 'المشترك غير فعّال — تتغيّر الباقة حالاً',
+                text: tl('المشترك غير فعّال — تتغيّر الباقة حالاً'),
               ),
             ],
             // تغييرٌ جديد فوق مجدولٍ ينتظر: الخادم يلغي المجدول أوّلاً — يُقال صراحةً.
@@ -1284,14 +1285,14 @@ class _EditSheetState extends State<_EditSheet> {
               _PackageNote(
                 icon: LucideIcons.info300,
                 tone: AppTone.neutral,
-                text: 'سيُلغى التغيير المجدول إلى ${iso(_scheduledName)}، '
-                    'ويسري اختيارك الجديد',
+                text: tl('سيُلغى التغيير المجدول إلى {0}، '
+                    'ويسري اختيارك الجديد', [iso(_scheduledName)]),
               ),
             ],
           ],
           if (_showExpiration) ...[
             const SizedBox(height: Sp.md),
-            const _FieldLabel(label: 'تاريخ الانتهاء'),
+            _FieldLabel(label: tl('تاريخ الانتهاء')),
             _ExpirationPicker(
               value: _expiration,
               enabled: !_saving,
@@ -1303,7 +1304,7 @@ class _EditSheetState extends State<_EditSheet> {
           ],
           if (_showParent) ...[
             const SizedBox(height: Sp.md),
-            const _FieldLabel(label: 'تابع إلى (المدير)'),
+            _FieldLabel(label: tl('تابع إلى (المدير)')),
             _ManagerPicker(
               managers: _managers,
               loading: _loadingManagers,
@@ -1314,7 +1315,7 @@ class _EditSheetState extends State<_EditSheet> {
           ],
           if (_showAffiliate) ...[
             const SizedBox(height: Sp.md),
-            const _FieldLabel(label: 'تابع إلى (المدير الفرعيّ)'),
+            _FieldLabel(label: tl('تابع إلى (المدير الفرعيّ)')),
             _AffiliatePicker(
               current: _elCurrent,
               targets: _elTargets!,
@@ -1358,7 +1359,7 @@ class _AffiliatePicker extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           value: items.contains(selected) ? selected : null,
-          hint: Text('اختر المدير', style: AppType.input(color: AppColors.textLow)),
+          hint: Text(tl('اختر المدير'), style: AppType.input(color: AppColors.textLow)),
           isExpanded: true,
           icon: Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textMid),
           onChanged: enabled
@@ -1376,7 +1377,7 @@ class _AffiliatePicker extends StatelessWidget {
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.input(color: AppColors.textBody)),
                   ),
                   if (t == current)
-                    Text('الحاليّ', style: AppType.micro(color: AppColors.textLow)),
+                    Text(tl('الحاليّ'), style: AppType.micro(color: AppColors.textLow)),
                 ]),
               ),
           ],
@@ -1501,7 +1502,7 @@ class _PackagePicker extends StatelessWidget {
           border: Border.all(color: AppColors.border),
         )),
         child: Text(
-          'تعذّر جلب الباقات',
+          tl('تعذّر جلب الباقات'),
           style: AppType.subtitle(color: AppColors.textMid),
         ),
       );
@@ -1521,7 +1522,7 @@ class _PackagePicker extends StatelessWidget {
         child: DropdownButton<int>(
           value: selectedId,
           hint: Text(
-            'اختر الباقة',
+            tl('اختر الباقة'),
             style: AppType.input(color: AppColors.textLow),
           ),
           isExpanded: true,
@@ -1585,7 +1586,7 @@ class _ExpirationPicker extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     String two(int n) => n.toString().padLeft(2, '0');
     final label = value == null
-        ? 'لم يُختر'
+        ? tl('لم يُختر')
         : '${value!.year}/${two(value!.month)}/${two(value!.day)} '
             '${two(value!.hour)}:${two(value!.minute)}:${two(value!.second)}';
     return Look.shadowed(radius: R.sm, child: Material(
@@ -1602,9 +1603,9 @@ class _ExpirationPicker extends StatelessWidget {
                   initialDate: initial,
                   firstDate: DateTime(now.year - 1),
                   lastDate: DateTime(now.year + 5),
-                  helpText: 'اختر تاريخ الانتهاء',
-                  cancelText: 'إلغاء',
-                  confirmText: 'تأكيد',
+                  helpText: tl('اختر تاريخ الانتهاء'),
+                  cancelText: tl('إلغاء'),
+                  confirmText: tl('تأكيد'),
                 );
                 if (picked == null) return;
                 if (!context.mounted) return;
@@ -1618,9 +1619,9 @@ class _ExpirationPicker extends StatelessWidget {
                     hour: src?.hour ?? 20,
                     minute: src?.minute ?? 59,
                   ),
-                  helpText: 'اختر وقت الانتهاء',
-                  cancelText: 'إلغاء',
-                  confirmText: 'تأكيد',
+                  helpText: tl('اختر وقت الانتهاء'),
+                  cancelText: tl('إلغاء'),
+                  confirmText: tl('تأكيد'),
                 );
                 // لو المدير ألغى منتقي الوقت، نحافظ على الوقت الأصلي
                 // (لا نخسر معلومات).
@@ -1710,7 +1711,7 @@ class _ManagerPicker extends StatelessWidget {
           border: Border.all(color: AppColors.border),
         )),
         child: Text(
-          'لا يوجد مدراء',
+          tl('لا يوجد مدراء'),
           style: AppType.subtitle(color: AppColors.textMid),
         ),
       );
@@ -1726,7 +1727,7 @@ class _ManagerPicker extends StatelessWidget {
         child: DropdownButton<int>(
           value: list.any((m) => m.id == selectedId) ? selectedId : null,
           hint: Text(
-            'اختر المدير',
+            tl('اختر المدير'),
             style: AppType.input(color: AppColors.textLow),
           ),
           isExpanded: true,
@@ -1878,10 +1879,10 @@ class _TimingChoice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          option(PackageChangeTiming.schedule, 'عند انتهاء الاشتراك',
+          option(PackageChangeTiming.schedule, tl('عند انتهاء الاشتراك'),
               LucideIcons.calendarClock300),
           const SizedBox(width: Sp.sm),
-          option(PackageChangeTiming.immediate, 'حالاً', LucideIcons.zap300),
+          option(PackageChangeTiming.immediate, tl('حالاً'), LucideIcons.zap300),
         ],
       ),
     );
@@ -1998,7 +1999,7 @@ class _PackageStateRetry extends StatelessWidget {
                 textStyle: AppType.bodyStrong(),
               ),
               icon: const Icon(LucideIcons.refreshCw300, size: 15),
-              label: const Text('أعد المحاولة'),
+              label: Text(tl('أعد المحاولة')),
             ),
           ),
         ],
@@ -2028,7 +2029,7 @@ class _ScheduledChangeBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     const tone = AppTone.info;
-    final when = dueDay.isEmpty ? ' عند انتهاء الاشتراك' : ' عند ${iso(dueDay)}';
+    final when = dueDay.isEmpty ? tl(' عند انتهاء الاشتراك') : tl(' عند {0}', [iso(dueDay)]);
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(10, Sp.sm, Sp.x6, Sp.xxs),
       decoration: BoxDecoration(
@@ -2053,7 +2054,7 @@ class _ScheduledChangeBanner extends StatelessWidget {
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(
-                  'مجدول: ${iso(packageName)}$when',
+                  tl('مجدول: {0}{1}', [iso(packageName), when]),
                   style: AppType.bodyStrong(color: tone.onSoft),
                 ),
               ),
@@ -2084,7 +2085,7 @@ class _ScheduledChangeBanner extends StatelessWidget {
                       textStyle: AppType.bodyStrong(),
                     ),
                     icon: const Icon(LucideIcons.x300, size: 15),
-                    label: const Text('إلغاء الجدولة'),
+                    label: Text(tl('إلغاء الجدولة')),
                   ),
           ),
         ],

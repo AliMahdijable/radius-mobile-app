@@ -6,6 +6,7 @@ import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../models/subscriber.dart';
 import '../../../theme/colors.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تمديد» عند فايبر اكس = رسالة واتساب **منهم** للمشترك ليمدّد اشتراكه من تطبيقهم — لا مال ولا تغيير على الاشتراك. كزرّ
 /// موقعهم وموقعنا (`FiberxExtend` في FiberxSubscriberSection.tsx): تأكيدٌ قبل الإرسال، والتكرار خلال دقيقتين بتأكيدٍ صريح
@@ -15,10 +16,10 @@ Future<void> showFiberxExtendFlow(BuildContext context, Subscriber sub) async {
   if (idx == null) return;
   final go = await showConfirmSheet(
     context,
-    title: 'تمديد — رسالة واتساب للمشترك',
+    title: tl('تمديد — رسالة واتساب للمشترك'),
     message:
-        'سيُرسل فايبر اكس للمشترك رسالة واتساب ليمدّد اشتراكه من تطبيقهم. متابعة؟',
-    confirmLabel: 'أرسل رسالة التمديد',
+        tl('سيُرسل فايبر اكس للمشترك رسالة واتساب ليمدّد اشتراكه من تطبيقهم. متابعة؟'),
+    confirmLabel: tl('أرسل رسالة التمديد'),
     icon: LucideIcons.messageCircle300,
   );
   if (go != true || !context.mounted) return;
@@ -27,10 +28,10 @@ Future<void> showFiberxExtendFlow(BuildContext context, Subscriber sub) async {
   if (r.code == 'RECENT_DUPLICATE') {
     final again = await showConfirmSheet(
       context,
-      title: 'أُرسلت قبل قليل',
+      title: tl('أُرسلت قبل قليل'),
       message:
-          '${r.message ?? 'أُرسلت رسالة التمديد لهذا المشترك قبل قليل'}\n\nإرسالها ثانيةً؟',
-      confirmLabel: 'أرسلها ثانيةً',
+          tl('{0}\n\nإرسالها ثانيةً؟', [r.message ?? tl('أُرسلت رسالة التمديد لهذا المشترك قبل قليل')]),
+      confirmLabel: tl('أرسلها ثانيةً'),
       icon: LucideIcons.messageCircle300,
       tone: AppTone.warning,
     );
@@ -42,15 +43,15 @@ Future<void> showFiberxExtendFlow(BuildContext context, Subscriber sub) async {
     await showSheetSnack(
       context,
       r.delivered
-          ? 'وصلت رسالة التمديد للمشترك على واتساب'
-          : 'قُبل الإرسال — تصل الرسالة للمشترك خلال لحظات',
+          ? tl('وصلت رسالة التمديد للمشترك على واتساب')
+          : tl('قُبل الإرسال — تصل الرسالة للمشترك خلال لحظات'),
     );
     return;
   }
   if (r.code == 'FIBERX_EXTEND_UNKNOWN') {
     await showSheetSnack(
       context,
-      r.message ?? 'لم نعرف هل وصلت الرسالة — تحقّق من المشترك قبل الإعادة',
+      r.message ?? tl('لم نعرف هل وصلت الرسالة — تحقّق من المشترك قبل الإعادة'),
       duration: const Duration(seconds: 6),
       autoExplain: false,
     );
@@ -58,7 +59,7 @@ Future<void> showFiberxExtendFlow(BuildContext context, Subscriber sub) async {
   }
   await showSheetSnack(
     context,
-    r.message ?? 'تعذّر إرسال رسالة التمديد',
+    r.message ?? tl('تعذّر إرسال رسالة التمديد'),
     isError: true,
   );
 }

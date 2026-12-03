@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../api/vsol_olt_api.dart';
 import '../../models/fiber_network.dart';
 import 'fiber_band.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لماذا سقط الجهاز — كما يقوله الأولت نفسه، وإلّا «غير معروف». لا تخمين: بلا سببٍ من الأولت لا يُقال «قطع ليف».
 enum FiberDropReason {
@@ -18,10 +19,10 @@ enum FiberDropReason {
 }
 
 String fiberReasonLabel(FiberDropReason r) => switch (r) {
-      FiberDropReason.power => 'انطفاء كهرباء',
-      FiberDropReason.fiber => 'فقدان ضوء',
-      FiberDropReason.other => 'فصلٌ آخر',
-      FiberDropReason.unknown => 'سببٌ غير معروف',
+      FiberDropReason.power => tl('انطفاء كهرباء'),
+      FiberDropReason.fiber => tl('فقدان ضوء'),
+      FiberDropReason.other => tl('فصلٌ آخر'),
+      FiberDropReason.unknown => tl('سببٌ غير معروف'),
     };
 
 /// اسم منفذ PON للعرض: «PON 3»، ومعه البطاقة حين لا تكون صفراً «PON 1/3».

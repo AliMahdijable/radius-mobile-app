@@ -13,6 +13,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'employee_form_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «حركات الموظف» وراتبه (١٣ نوفمبر): لوحة «له / عليه» داخل «حساب الموظف»، ورقتا «حركة جديدة» و«كشف الراتب»، منتقي الموظف
 /// (للإضافة السريعة)، وحقول الراتب في محرّر الموظف. كلّ رقمٍ من الخادم — الواجهة لا تحسب مالاً، والكشف يُصرف بما عُرض.
@@ -25,9 +26,9 @@ int ledgerAmountOf(TextEditingController c) => AmountShorthand.expand(AmountShor
 /// «عليه 100,000» / «له 25,000» / «خصم 10,000» / null (لا شيء).
 ({String text, bool owes})? ledgerBalanceText(LedgerSummary? s) {
   if (s == null) return null;
-  if (s.owesTotal > 0) return (text: 'عليه ${formatIQD(s.owesTotal)}', owes: true);
-  if (s.duePending > 0) return (text: 'له ${formatIQD(s.duePending)}', owes: false);
-  if (s.duePending < 0) return (text: 'خصم ${formatIQD(-s.duePending)}', owes: true);
+  if (s.owesTotal > 0) return (text: tl('عليه {0}', [formatIQD(s.owesTotal)]), owes: true);
+  if (s.duePending > 0) return (text: tl('له {0}', [formatIQD(s.duePending)]), owes: false);
+  if (s.duePending < 0) return (text: tl('خصم {0}', [formatIQD(-s.duePending)]), owes: true);
   return null;
 }
 
@@ -39,7 +40,7 @@ Future<String?> askLedgerVoidReason(BuildContext context, {required String title
   );
   if (reason == null) return null;
   if (reason.length < 3) {
-    if (context.mounted) showSheetSnack(context, 'اكتب سبب الإلغاء', isError: true);
+    if (context.mounted) showSheetSnack(context, tl('اكتب سبب الإلغاء'), isError: true);
     return null;
   }
   return reason;
@@ -79,12 +80,12 @@ class _VoidReasonDialogState extends State<_VoidReasonDialog> {
           TextField(
             key: const ValueKey('emp-ledger-void-reason'),
             controller: _ctrl,
-            decoration: const InputDecoration(hintText: 'سبب الإلغاء'),
+            decoration: InputDecoration(hintText: tl('سبب الإلغاء')),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('تراجع')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tl('تراجع'))),
         TextButton(
           key: const ValueKey('emp-ledger-void-confirm'),
           onPressed: () => Navigator.of(context).pop(_ctrl.text.trim()),
@@ -125,12 +126,12 @@ class EmployeeLedgerPanel extends StatelessWidget {
     final salary = s.salary.describe(formatIQD);
     final there = s.salary.elsewhere;
     final thereText = there == null ? null : '${there.where}: ${there.salary.describe(formatIQD) ?? ''}';
-    final who = selfView ? 'راتبك' : 'الراتب';
+    final who = selfView ? tl('راتبك') : tl('الراتب');
     final salaryLine = thereText != null
-        ? (salary != null ? '$who: $salary · والثابت $thereText' : '$who $thereText')
+        ? (salary != null ? tl('{0}: {1} · والثابت {2}', [who, salary, thereText]) : '$who $thereText')
         : salary != null
             ? '$who: $salary'
-            : (selfView ? 'بلا راتبٍ مضبوط' : 'بلا راتب — يُضبط من «تعديل» الموظف');
+            : (selfView ? tl('بلا راتبٍ مضبوط') : tl('بلا راتب — يُضبط من «تعديل» الموظف'));
     final due = s.salary.dueCount;
     final latest = a.latestPaid;
     return Column(
@@ -153,7 +154,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
                   Expanded(
                     child: _Figure(
                       valueKey: const ValueKey('emp-ledger-owes'),
-                      label: selfView ? 'عليك (سلف وقروض)' : 'عليه (سلف وقروض)',
+                      label: selfView ? tl('عليك (سلف وقروض)') : tl('عليه (سلف وقروض)'),
                       value: _iqd(s.owesTotal),
                       color: s.owesTotal > 0 ? AppColors.error : AppColors.textHi,
                     ),
@@ -163,8 +164,8 @@ class EmployeeLedgerPanel extends StatelessWidget {
                     child: _Figure(
                       valueKey: const ValueKey('emp-ledger-due'),
                       label: s.duePending < 0
-                          ? (selfView ? 'خصومات لكشفك القادم' : 'خصومات لكشفه القادم')
-                          : (selfView ? 'لك في كشفك القادم' : 'له في كشفه القادم'),
+                          ? (selfView ? tl('خصومات لكشفك القادم') : tl('خصومات لكشفه القادم'))
+                          : (selfView ? tl('لك في كشفك القادم') : tl('له في كشفه القادم')),
                       value: _iqd(s.duePending.abs()),
                       color: s.duePending > 0
                           ? AppColors.success
@@ -177,7 +178,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
               ),
               if (s.owed > 0 && s.loansTotal > 0) ...[
                 const SizedBox(height: Sp.x6),
-                Text('سلف وسحوبات ${formatIQD(s.owed)} · قروض ${formatIQD(s.loansTotal)}', style: AppType.micro(color: AppColors.textLow)),
+                Text(tl('سلف وسحوبات {0} · قروض {1}', [formatIQD(s.owed), formatIQD(s.loansTotal)]), style: AppType.micro(color: AppColors.textLow)),
               ],
               const SizedBox(height: Sp.sm),
               Divider(height: 1, color: AppColors.border),
@@ -197,7 +198,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
                     const SizedBox(width: Sp.sm),
                     ToneChip(
                       key: const ValueKey('emp-ledger-salary-due'),
-                      label: due == 1 ? 'راتبٌ مستحقّ' : '$due رواتب مستحقّة',
+                      label: due == 1 ? tl('راتبٌ مستحقّ') : tl('{0} رواتب مستحقّة', [due]),
                       tone: AppTone.warning,
                       dense: true,
                     ),
@@ -214,7 +215,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
                           key: const ValueKey('emp-ledger-move'),
                           onPressed: onMove,
                           icon: const Icon(LucideIcons.plus300, size: 16),
-                          label: const Text('حركة جديدة', maxLines: 1, overflow: TextOverflow.ellipsis),
+                          label: Text(tl('حركة جديدة'), maxLines: 1, overflow: TextOverflow.ellipsis),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.brand,
                             side: BorderSide(color: AppColors.brand),
@@ -231,7 +232,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
                           key: const ValueKey('emp-ledger-slip'),
                           onPressed: onPayslip,
                           icon: const Icon(LucideIcons.receiptText300, size: 16),
-                          label: const Text('كشف الراتب', maxLines: 1, overflow: TextOverflow.ellipsis),
+                          label: Text(tl('كشف الراتب'), maxLines: 1, overflow: TextOverflow.ellipsis),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.brand,
                             minimumSize: const Size.fromHeight(46),
@@ -250,7 +251,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
           const SizedBox(height: Sp.lg),
           _LedgerList<LedgerLoan>(
             name: 'loans',
-            title: 'القروض',
+            title: tl('القروض'),
             account: a,
             items: a.loans,
             total: a.loans.length,
@@ -258,11 +259,11 @@ class EmployeeLedgerPanel extends StatelessWidget {
             row: (l) => _LedgerRow(
               icon: LucideIcons.landmark300,
               tone: AppTone.warning,
-              title: 'قرض ${formatIQD(l.principal)}',
-              details: ['القسط ${formatIQD(l.installment)} مع كلّ راتب'],
+              title: tl('قرض {0}', [formatIQD(l.principal)]),
+              details: [tl('القسط {0} مع كلّ راتب', [formatIQD(l.installment)])],
               amount: _iqd(l.remaining),
               amountColor: AppColors.textHi,
-              amountLabel: 'المتبقّي',
+              amountLabel: tl('المتبقّي'),
             ),
           ),
         ],
@@ -270,27 +271,27 @@ class EmployeeLedgerPanel extends StatelessWidget {
           const SizedBox(height: Sp.lg),
           _LedgerList<LedgerMove>(
             name: 'moves',
-            title: 'الحركات',
+            title: tl('الحركات'),
             account: a,
             items: a.movements,
             total: a.movementsTotal,
             idOf: (m) => m.id,
             // الموظّف نفسه يرى ما حمله حسابه وحده (`/me`) — الأقدم عند مديره
             pager: selfView ? null : (offset, limit) => EmployeeLedgerApi.movements(s.employeeId, offset: offset, limit: limit),
-            capNote: (n) => 'هذه أحدث $n حركة — الأقدم منها عند مديرك.',
+            capNote: (n) => tl('هذه أحدث {0} حركة — الأقدم منها عند مديرك.', [n]),
             row: (m) => _LedgerRow(
               key: ValueKey('emp-ledger-move-${m.id}'),
               icon: ledgerKindIcon(m.kind),
               tone: m.isMinus ? AppTone.danger : AppTone.success,
               title: m.label,
-              tag: m.voided ? 'ملغاة' : null,
+              tag: m.voided ? tl('ملغاة') : null,
               details: [
                 if (m.date != null) iqDateLabel(m.date),
-                if (m.fromHand) 'من النقد الذي بيده',
-                if (m.fromOwn) 'من مال المدير الخاص',
-                if (m.byEmployee != null) 'سجّلها ${m.byEmployee}',
+                if (m.fromHand) tl('من النقد الذي بيده'),
+                if (m.fromOwn) tl('من مال المدير الخاص'),
+                if (m.byEmployee != null) tl('سجّلها {0}', [m.byEmployee]),
               ],
-              note: m.voided ? (m.voidReason == null ? null : 'سبب الإلغاء: ${m.voidReason}') : m.note,
+              note: m.voided ? (m.voidReason == null ? null : tl('سبب الإلغاء: {0}', [m.voidReason])) : m.note,
               amount: _iqd(m.amount),
               amountColor: m.isMinus ? AppColors.error : AppColors.success,
               faded: m.voided,
@@ -302,29 +303,29 @@ class EmployeeLedgerPanel extends StatelessWidget {
           const SizedBox(height: Sp.lg),
           _LedgerList<LedgerPayslip>(
             name: 'slips',
-            title: 'كشوف الرواتب',
+            title: tl('كشوف الرواتب'),
             account: a,
             items: a.payslips,
             total: a.payslipsTotal,
             idOf: (p) => p.id,
             pager: selfView ? null : (offset, limit) => EmployeeLedgerApi.payslips(s.employeeId, offset: offset, limit: limit),
-            capNote: (n) => 'هذه أحدث $n كشف — الأقدم منها عند مديرك.',
+            capNote: (n) => tl('هذه أحدث {0} كشف — الأقدم منها عند مديرك.', [n]),
             row: (p) => _LedgerRow(
               key: ValueKey('emp-ledger-slip-${p.id}'),
               icon: LucideIcons.receiptText300,
               tone: AppTone.brand,
-              title: 'كشف ${p.number}${p.periodLabels.isEmpty ? '' : ' — ${p.periodLabels.join('، ')}'}',
-              tag: p.paid ? null : 'ملغى',
+              title: tl('كشف {0}{1}', [p.number, p.periodLabels.isEmpty ? '' : ' — ${p.periodLabels.join('، ')}']),
+              tag: p.paid ? null : tl('ملغى'),
               details: [
                 if (p.payDate != null) iqDateLabel(p.payDate),
-                'المستحقّ ${formatIQD(p.gross)}',
+                tl('المستحقّ {0}', [formatIQD(p.gross)]),
               ],
               // ما استُقطع ومن أين دُفع بسطرهما (لا يزاحمان التاريخ فيُقصّان بأضيق هاتف)، وسبب الإلغاء للملغى
               note: [
-                if (p.deducted > 0) 'استُقطع ${formatIQD(p.deducted)}',
-                if (p.fromHand) 'من النقد الذي بيده',
-                if (p.fromOwn) 'من مال المدير الخاص',
-                if (!p.paid && p.voidReason != null) 'سبب الإلغاء: ${p.voidReason}',
+                if (p.deducted > 0) tl('استُقطع {0}', [formatIQD(p.deducted)]),
+                if (p.fromHand) tl('من النقد الذي بيده'),
+                if (p.fromOwn) tl('من مال المدير الخاص'),
+                if (!p.paid && p.voidReason != null) tl('سبب الإلغاء: {0}', [p.voidReason]),
               ].join(' · '),
               amount: _iqd(p.net),
               amountColor: AppColors.textHi,
@@ -335,7 +336,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
         ],
         if (a.isEmpty && !selfView) ...[
           const SizedBox(height: Sp.sm),
-          Text('لا حركات بعد — سلفة، قرض، سحب، مكافأة، خصم أو تسديد تُسجَّل من «حركة جديدة».', style: AppType.micro(color: AppColors.textLow)),
+          Text(tl('لا حركات بعد — سلفة، قرض، سحب، مكافأة، خصم أو تسديد تُسجَّل من «حركة جديدة».'), style: AppType.micro(color: AppColors.textLow)),
         ],
       ],
     );
@@ -517,7 +518,7 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
               children: [
                 SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brandAccent)),
                 const SizedBox(width: Sp.sm),
-                Text('جارٍ التحميل…', style: AppType.body(color: AppColors.textMid)),
+                Text(tl('جارٍ التحميل…'), style: AppType.body(color: AppColors.textMid)),
               ],
             ),
           )
@@ -526,7 +527,7 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
                 key: ValueKey('emp-ledger-${widget.name}-retry'),
                 onTap: _fetch,
                 icon: LucideIcons.refreshCw300,
-                label: 'تعذّر تحميل المزيد — أعد المحاولة',
+                label: tl('تعذّر تحميل المزيد — أعد المحاولة'),
                 color: AppTone.danger.onSoft,
               )
             : hasMore
@@ -534,7 +535,7 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
                     key: ValueKey('emp-ledger-${widget.name}-more'),
                     onTap: _more,
                     icon: LucideIcons.chevronDown300,
-                    label: 'عرض المزيد',
+                    label: tl('عرض المزيد'),
                     color: AppColors.brandAccent,
                   )
                 : shown > kLedgerListStep
@@ -542,7 +543,7 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
                         key: ValueKey('emp-ledger-${widget.name}-less'),
                         onTap: _less,
                         icon: LucideIcons.chevronUp300,
-                        label: 'عرض أقلّ',
+                        label: tl('عرض أقلّ'),
                         color: AppColors.textMid,
                       )
                     : null;
@@ -559,7 +560,7 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
               // العدد حين في القائمة ما لا يظهر كلّه بخمسة
               if (total > kLedgerListStep)
                 Text(
-                  shown < total ? '$shown من $total' : '$total',
+                  shown < total ? tl('{0} من {1}', [shown, total]) : '$total',
                   key: ValueKey('emp-ledger-${widget.name}-count'),
                   style: AppType.body(color: AppColors.textMid),
                 ),
@@ -775,7 +776,7 @@ class _LedgerRow extends StatelessWidget {
                             children: [
                               Icon(LucideIcons.undo2300, size: 13, color: AppColors.textMid),
                               const SizedBox(width: Sp.xs),
-                              Text('إلغاء', style: AppType.bodyStrong(color: AppColors.textMid)),
+                              Text(tl('إلغاء'), style: AppType.bodyStrong(color: AppColors.textMid)),
                             ],
                           ),
                         ),
@@ -861,10 +862,10 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
   String? get _problem {
     final a = _amount;
     final owes = widget.owes;
-    if (a <= 0) return 'اكتب المبلغ';
-    if (_kind == LedgerKind.loan && _installment <= 0) return 'اكتب قسط القرض';
-    if (_kind == LedgerKind.loan && _installment > a) return 'القسط أكبر من مبلغ القرض';
-    if (_kind == LedgerKind.repayment && owes != null && a > owes) return 'المبلغ أكبر ممّا عليه (${_iqd(owes)})';
+    if (a <= 0) return tl('اكتب المبلغ');
+    if (_kind == LedgerKind.loan && _installment <= 0) return tl('اكتب قسط القرض');
+    if (_kind == LedgerKind.loan && _installment > a) return tl('القسط أكبر من مبلغ القرض');
+    if (_kind == LedgerKind.repayment && owes != null && a > owes) return tl('المبلغ أكبر ممّا عليه ({0})', [_iqd(owes)]);
     return null;
   }
 
@@ -887,7 +888,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر تسجيل الحركة', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر تسجيل الحركة'), isError: true);
       // «من مالي الخاص» لم يعد متاحاً ⇒ يُسأل الخادم من جديد، والاختيار للصندوق
       if ((r.code ?? '').startsWith('OWN_')) {
         setState(() => _fromOwn = false);
@@ -895,20 +896,20 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
       }
       return;
     }
-    Navigator.of(context).pop('سُجّلت: ${kind.label} ${_iqd(amount)}${kind.needsSource && source == 'own' ? ' من مالك الخاص' : ''}');
+    Navigator.of(context).pop(tl('سُجّلت: {0} {1}{2}', [kind.label, _iqd(amount), kind.needsSource && source == 'own' ? tl(' من مالك الخاص') : '']));
   }
 
   /// ما يحدث للنقد بهذا المصدر (المالك: «تنبه للحركه كيف تسجل بالنظام بدقة») — كالموقع حرفاً (moveSourceNote).
   String _sourceNote(int amount) {
     final amt = amount > 0 ? ' ${_iqd(amount)}' : '';
-    final tail = _kind == LedgerKind.loan ? 'ويُستقطع قسطه مع كلّ راتب' : 'وتُستقطع من راتبه القادم';
+    final tail = _kind == LedgerKind.loan ? tl('ويُستقطع قسطه مع كلّ راتب') : tl('وتُستقطع من راتبه القادم');
     switch (_source) {
       case 'own':
-        return 'من مالك$amt — الصندوق و«تسوية مع الموظف» لا يتغيّران، $tail';
+        return tl('من مالك{0} — الصندوق و«تسوية مع الموظف» لا يتغيّران، {1}', [amt, tail]);
       case 'hand':
-        return 'يأخذها من النقد الذي جمعه$amt — يسلّمك أقلّ في «تسوية مع الموظف»، $tail';
+        return tl('يأخذها من النقد الذي جمعه{0} — يسلّمك أقلّ في «تسوية مع الموظف»، {1}', [amt, tail]);
       default:
-        return '${_kind == LedgerKind.loan ? 'يخرج' : 'تخرج'} من الصندوق$amt — ينقص متوقَّع «تسوية الحساب»، $tail';
+        return tl('{0} من الصندوق{1} — ينقص متوقَّع «تسوية الحساب»، {2}', [_kind == LedgerKind.loan ? tl('يخرج') : tl('تخرج'), amt, tail]);
     }
   }
 
@@ -1000,13 +1001,13 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.banknote300,
-        title: 'حركة موظف',
+        title: tl('حركة موظف'),
         subtitle: widget.name,
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('emp-move-save'),
-        label: _busy ? 'جارٍ التسجيل...' : (problem ?? 'تسجيل ${_kind.label} — ${_iqd(a)}'),
+        label: _busy ? tl('جارٍ التسجيل...') : (problem ?? tl('تسجيل {0} — {1}', [_kind.label, _iqd(a)])),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: problem == null,
@@ -1016,7 +1017,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSection(
-            label: 'النوع',
+            label: tl('النوع'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1042,7 +1043,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
           ),
           const SizedBox(height: Sp.lg),
           SheetSection(
-            label: 'المبلغ',
+            label: tl('المبلغ'),
             child: SheetBox(
               focused: a > 0,
               child: AmountTextField(
@@ -1056,7 +1057,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
           if (_kind.needsSource) ...[
             const SizedBox(height: Sp.lg),
             SheetSection(
-              label: 'من أين يُدفع؟',
+              label: tl('من أين يُدفع؟'),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -1065,15 +1066,15 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
                       key: const ValueKey('emp-move-sources'),
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _moveSourceOption('box', 'من الصندوق'),
-                        _moveSourceOption('hand', 'من النقد الذي بيده'),
-                        _moveSourceOption('own', 'من مالي الخاص'),
+                        _moveSourceOption('box', tl('من الصندوق')),
+                        _moveSourceOption('hand', tl('من النقد الذي بيده')),
+                        _moveSourceOption('own', tl('من مالي الخاص')),
                       ],
                     )
                   else
                     SheetSegmented(
                       key: const ValueKey('emp-move-source'),
-                      labels: const ['من الصندوق', 'من النقد الذي بيده'],
+                      labels: [tl('من الصندوق'), tl('من النقد الذي بيده')],
                       selectedIndex: _fromHand ? 1 : 0,
                       onSelect: (i) {
                         if (!_busy) setState(() => _fromHand = i == 1);
@@ -1089,7 +1090,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
           if (_kind == LedgerKind.loan) ...[
             const SizedBox(height: Sp.lg),
             SheetSection(
-              label: 'القسط (يُستقطع مع كلّ راتب)',
+              label: tl('القسط (يُستقطع مع كلّ راتب)'),
               child: SheetBox(
                 focused: _installment > 0,
                 child: AmountTextField(
@@ -1104,10 +1105,10 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
           ],
           if (_kind == LedgerKind.repayment && widget.owes != null) ...[
             const SizedBox(height: Sp.sm),
-            Text('عليه الآن: ${_iqd(widget.owes!)}', key: const ValueKey('emp-move-owes'), style: AppType.muted(color: AppColors.textMid)),
+            Text(tl('عليه الآن: {0}', [_iqd(widget.owes!)]), key: const ValueKey('emp-move-owes'), style: AppType.muted(color: AppColors.textMid)),
           ],
           const SizedBox(height: Sp.lg),
-          SheetNoteField(controller: _noteCtrl, hint: 'ملاحظة (اختياريّ)', maxLength: 300, enabled: !_busy),
+          SheetNoteField(controller: _noteCtrl, hint: tl('ملاحظة (اختياريّ)'), maxLength: 300, enabled: !_busy),
         ],
       ),
     );
@@ -1192,7 +1193,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
         final src = _paySrc;
         if (src != null && r.data!.sources.isNotEmpty && !r.data!.sources.any((x) => x.key == src)) _paySrc = null;
       } else {
-        _error = r.message ?? 'تعذّر تجهيز الكشف';
+        _error = r.message ?? tl('تعذّر تجهيز الكشف');
       }
     });
     if (r.data == null && _pv != null && mounted) showSheetSnack(context, _error!, isError: true);
@@ -1220,10 +1221,10 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
-      Navigator.of(context).pop('صُرف كشف ${widget.name} — ${_iqd(pv.net)}${source == 'own' && pv.net > 0 ? ' من مالك الخاص' : ''}');
+      Navigator.of(context).pop(tl('صُرف كشف {0} — {1}{2}', [widget.name, _iqd(pv.net), source == 'own' && pv.net > 0 ? tl(' من مالك الخاص') : '']));
       return;
     }
-    showSheetSnack(context, r.message ?? 'تعذّر الصرف', isError: true);
+    showSheetSnack(context, r.message ?? tl('تعذّر الصرف'), isError: true);
     // تغيّرت الأرقام ⇒ معاينةٌ جديدة بالاختيار نفسه (والمراجعة من جديد)؛ تغيّرت الفترات ⇒ من جديد
     if (r.code == 'STALE') {
       setState(() => _step = false);
@@ -1253,10 +1254,10 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
         key: const ValueKey('emp-payslip-step-source'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(choose ? 'من أين تدفع الراتب؟' : 'صرف الكشف', style: AppType.bodyBold(color: AppColors.textHi)),
+          Text(choose ? tl('من أين تدفع الراتب؟') : tl('صرف الكشف'), style: AppType.bodyBold(color: AppColors.textHi)),
           const SizedBox(height: 2),
           Text(
-            '${widget.name} يستلم ${_iqd(pv.net)} — المستحقّ ${_iqd(pv.gross < 0 ? 0 : pv.gross)}',
+            tl('{0} يستلم {1} — المستحقّ {2}', [widget.name, _iqd(pv.net), _iqd(pv.gross < 0 ? 0 : pv.gross)]),
             key: const ValueKey('emp-payslip-step-net'),
             style: AppType.body(color: AppColors.textMid),
           ),
@@ -1270,7 +1271,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
             Container(
               padding: const EdgeInsets.all(Sp.md),
               decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.md)),
-              child: Text('لا نقد يُدفع — المستحقّ كلّه استُقطع من سلفه وأقساطه.', style: AppType.body(color: AppColors.textMid)),
+              child: Text(tl('لا نقد يُدفع — المستحقّ كلّه استُقطع من سلفه وأقساطه.'), style: AppType.body(color: AppColors.textMid)),
             ),
             const SizedBox(height: Sp.sm),
           ],
@@ -1286,7 +1287,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('كيف يُسجَّل في النظام', style: AppType.bodyBold(color: AppColors.textHi)),
+                  Text(tl('كيف يُسجَّل في النظام'), style: AppType.bodyBold(color: AppColors.textHi)),
                   const SizedBox(height: Sp.x6),
                   // كلّ سطرٍ يُقرأ كاملاً: يلتفّ ولا يُقصّ مهما ضاق الهاتف أو كبر الخطّ
                   for (final l in sel.lines)
@@ -1298,7 +1299,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
               ),
             )
           else
-            Text('اختر من أين تدفعه لترى كيف يُسجَّل.',
+            Text(tl('اختر من أين تدفعه لترى كيف يُسجَّل.'),
                 key: const ValueKey('emp-payslip-src-pick'), style: AppType.micro(color: AppColors.textLow)),
         ],
       ),
@@ -1353,11 +1354,11 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('تخطّي ${p.label}', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-        content: Text('يُتخطّى هذا الراتب بلا صرف، ولن يظهر مستحقّاً بعدها.', style: AppType.body(color: AppColors.textMid)),
+        title: Text(tl('تخطّي {0}', [p.label]), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+        content: Text(tl('يُتخطّى هذا الراتب بلا صرف، ولن يظهر مستحقّاً بعدها.'), style: AppType.body(color: AppColors.textMid)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('تراجع')),
-          TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('تخطٍّ')),
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(tl('تراجع'))),
+          TextButton(onPressed: () => Navigator.of(c).pop(true), child: Text(tl('تخطٍّ'))),
         ],
       ),
     );
@@ -1365,7 +1366,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
     final r = await EmployeeLedgerApi.skipPeriod(widget.employeeId, p.key);
     if (!mounted) return;
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر التخطّي', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر التخطّي'), isError: true);
       return;
     }
     _load();
@@ -1420,7 +1421,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
                         children: [
                           Text(p.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
                           Text(
-                            p.due ? 'استحقّ ${iqDateLabel(p.dueDate)}' : 'يستحقّ ${iqDateLabel(p.dueDate)} — صرفٌ مبكّر',
+                            p.due ? tl('استحقّ {0}', [iqDateLabel(p.dueDate)]) : tl('يستحقّ {0} — صرفٌ مبكّر', [iqDateLabel(p.dueDate)]),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppType.micro(color: AppColors.textMid),
@@ -1445,7 +1446,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              child: const Text('تخطٍّ'),
+              child: Text(tl('تخطٍّ')),
             ),
         ],
       ),
@@ -1460,10 +1461,10 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (pv.periods.isNotEmpty) ...[
-            Text('الرواتب', style: AppType.label()),
+            Text(tl('الرواتب'), style: AppType.label()),
             const SizedBox(height: Sp.x6),
             for (final p in pv.periods) _periodRow(p),
-            if (pv.lapsed > 0) Text('وأقدم منها ${pv.lapsed} راتباً لم يُصرف — لا يُعرض.', style: AppType.micro(color: AppColors.textLow)),
+            if (pv.lapsed > 0) Text(tl('وأقدم منها {0} راتباً لم يُصرف — لا يُعرض.', [pv.lapsed]), style: AppType.micro(color: AppColors.textLow)),
             const SizedBox(height: Sp.md),
           ],
           Container(
@@ -1476,29 +1477,29 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (pv.salarySum > 0) _line('الراتب', _iqd(pv.salarySum)),
+                if (pv.salarySum > 0) _line(tl('الراتب'), _iqd(pv.salarySum)),
                 if (pv.commissionEnabled)
                   _line(
-                    pv.commissionUnavailable ? 'عمولة العمليّات (تعذّر حسابها — تدخل الكشف القادم)' : 'عمولة العمليّات (${pv.commissionOps} عمليّة كاملة)',
+                    pv.commissionUnavailable ? tl('عمولة العمليّات (تعذّر حسابها — تدخل الكشف القادم)') : tl('عمولة العمليّات ({0} عمليّة كاملة)', [pv.commissionOps]),
                     pv.commissionUnavailable ? '—' : _iqd(pv.commissionSum),
                   ),
-                if (pv.bonusSum > 0) _line('مكافآت (${pv.bonusCount})', '+${_iqd(pv.bonusSum)}', color: AppColors.success),
-                if (pv.deductionSum > 0) _line('خصومات (${pv.deductionCount})', '-${_iqd(pv.deductionSum)}', color: AppColors.error),
+                if (pv.bonusSum > 0) _line(tl('مكافآت ({0})', [pv.bonusCount]), '+${_iqd(pv.bonusSum)}', color: AppColors.success),
+                if (pv.deductionSum > 0) _line(tl('خصومات ({0})', [pv.deductionCount]), '-${_iqd(pv.deductionSum)}', color: AppColors.error),
                 Divider(height: Sp.md, color: AppColors.border),
-                _line('المستحقّ — ينزل في المصاريف', _iqd(pv.gross < 0 ? 0 : pv.gross), strong: true, valueKey: const ValueKey('emp-payslip-gross')),
-                if (pv.recover > 0) _line('استقطاع السلف والسحوبات', '-${_iqd(pv.recover)}', color: AppColors.error),
-                for (final l in pv.loanTakes) _line('قسط قرض (المتبقّي ${formatIQD(l.remaining)})', '-${_iqd(l.take)}', color: AppColors.error),
+                _line(tl('المستحقّ — ينزل في المصاريف'), _iqd(pv.gross < 0 ? 0 : pv.gross), strong: true, valueKey: const ValueKey('emp-payslip-gross')),
+                if (pv.recover > 0) _line(tl('استقطاع السلف والسحوبات'), '-${_iqd(pv.recover)}', color: AppColors.error),
+                for (final l in pv.loanTakes) _line(tl('قسط قرض (المتبقّي {0})', [formatIQD(l.remaining)]), '-${_iqd(l.take)}', color: AppColors.error),
                 Divider(height: Sp.md, color: AppColors.border),
-                _line('يستلم نقداً', _iqd(pv.net), strong: true, valueKey: const ValueKey('emp-payslip-net')),
+                _line(tl('يستلم نقداً'), _iqd(pv.net), strong: true, valueKey: const ValueKey('emp-payslip-net')),
                 if (pv.owed > pv.recover)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text('يبقى عليه ${_iqd(pv.owed - pv.recover)} من السلف للكشف القادم.', style: AppType.micro(color: AppColors.warning)),
+                    child: Text(tl('يبقى عليه {0} من السلف للكشف القادم.', [_iqd(pv.owed - pv.recover)]), style: AppType.micro(color: AppColors.warning)),
                   ),
                 if (pv.loansCount > 0 && pv.installmentSum == 0 && pv.salarySum == 0 && pv.commissionSum == 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text('قسط القرض يُستقطع مع الراتب — لا قسط في كشفٍ بلا راتب.', style: AppType.micro(color: AppColors.textLow)),
+                    child: Text(tl('قسط القرض يُستقطع مع الراتب — لا قسط في كشفٍ بلا راتب.'), style: AppType.micro(color: AppColors.textLow)),
                   ),
               ],
             ),
@@ -1506,7 +1507,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
           if (pv.canPay && pv.net > 0 && pv.sources.isEmpty) ...[
             const SizedBox(height: Sp.lg),
             SheetSection(
-              label: 'من أين يُدفع؟',
+              label: tl('من أين يُدفع؟'),
               child: SheetSegmented(
                 key: const ValueKey('emp-payslip-source'),
                 labels: const ['من الصندوق', 'من النقد الذي بيده'],
@@ -1519,7 +1520,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
           ],
           if (pv.canPay) ...[
             const SizedBox(height: Sp.lg),
-            SheetNoteField(controller: _noteCtrl, hint: 'ملاحظة (اختياريّ)', maxLength: 300, enabled: !_busy),
+            SheetNoteField(controller: _noteCtrl, hint: tl('ملاحظة (اختياريّ)'), maxLength: 300, enabled: !_busy),
           ],
           if (!pv.canPay && pv.problem != null) ...[
             const SizedBox(height: Sp.md),
@@ -1541,7 +1542,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.receiptText300,
-        title: 'كشف الراتب',
+        title: tl('كشف الراتب'),
         subtitle: widget.name,
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
       ),
@@ -1550,24 +1551,24 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
           : _step && pv.sources.isNotEmpty
               ? SheetFooterBar(
                   key: const ValueKey('emp-payslip-confirm'),
-                  label: _busy ? 'جارٍ الصرف...' : 'تأكيد الصرف',
+                  label: _busy ? tl('جارٍ الصرف...') : tl('تأكيد الصرف'),
                   icon: LucideIcons.check300,
                   busy: _busy,
                   enabled: pv.canPay && !_loading && (pv.net <= 0 || _paySrc != null),
                   onPressed: _pay,
                   leading: SheetSecondaryButton(
                     key: const ValueKey('emp-payslip-back'),
-                    label: 'رجوع',
+                    label: tl('رجوع'),
                     onTap: _busy ? () {} : () => setState(() => _step = false),
                   ),
                 )
               : SheetFooterBar(
                   key: const ValueKey('emp-payslip-pay'),
                   label: _busy
-                      ? 'جارٍ الصرف...'
+                      ? tl('جارٍ الصرف...')
                       : pv.canPay
-                          ? 'صرف — يستلم ${_iqd(pv.net)}'
-                          : 'لا شيء يُصرف الآن',
+                          ? tl('صرف — يستلم {0}', [_iqd(pv.net)])
+                          : tl('لا شيء يُصرف الآن'),
                   icon: LucideIcons.check300,
                   busy: _busy,
                   enabled: pv.canPay && !_loading,
@@ -1581,11 +1582,11 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(_error ?? 'تعذّر تجهيز الكشف', style: AppType.body(color: AppColors.error)),
+                    Text(_error ?? tl('تعذّر تجهيز الكشف'), style: AppType.body(color: AppColors.error)),
                     const SizedBox(height: Sp.md),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: OutlinedButton(onPressed: _load, child: const Text('إعادة المحاولة')),
+                      child: OutlinedButton(onPressed: _load, child: Text(tl('إعادة المحاولة'))),
                     ),
                   ],
                 ),
@@ -1664,7 +1665,7 @@ class _EmployeePickSheetState extends State<EmployeePickSheet> {
             children: [
               Expanded(
                 child: Text(
-                  e.active ? e.displayName : '${e.displayName} (معطّل)',
+                  e.active ? e.displayName : tl('{0} (معطّل)', [e.displayName]),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.bodyBold(color: e.active ? AppColors.textHi : AppColors.textLow),
@@ -1672,7 +1673,7 @@ class _EmployeePickSheetState extends State<EmployeePickSheet> {
               ),
               if (e.salaryDue) ...[
                 const SizedBox(width: Sp.sm),
-                const ToneChip(label: 'راتبٌ مستحقّ', tone: AppTone.warning, dense: true),
+                ToneChip(label: tl('راتبٌ مستحقّ'), tone: AppTone.warning, dense: true),
               ],
               if (b != null) ...[
                 const SizedBox(width: Sp.sm),
@@ -1695,7 +1696,7 @@ class _EmployeePickSheetState extends State<EmployeePickSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.users300,
         title: widget.title,
-        subtitle: 'اختر الموظف',
+        subtitle: tl('اختر الموظف'),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: rows == null
@@ -1706,9 +1707,9 @@ class _EmployeePickSheetState extends State<EmployeePickSheet> {
                     ? Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('تعذّر تحميل الموظفين الآن', style: AppType.body(color: AppColors.textMid)),
+                          Text(tl('تعذّر تحميل الموظفين الآن'), style: AppType.body(color: AppColors.textMid)),
                           const SizedBox(height: Sp.sm),
-                          OutlinedButton(onPressed: _load, child: const Text('إعادة المحاولة')),
+                          OutlinedButton(onPressed: _load, child: Text(tl('إعادة المحاولة'))),
                         ],
                       )
                     : const CircularProgressIndicator(),
@@ -1717,7 +1718,7 @@ class _EmployeePickSheetState extends State<EmployeePickSheet> {
           : rows.isEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: Sp.lg),
-                  child: Center(child: Text('لا موظفين في هذه الصفحة بعد', style: AppType.muted())),
+                  child: Center(child: Text(tl('لا موظفين في هذه الصفحة بعد'), style: AppType.muted())),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1804,7 +1805,7 @@ class EmployeeSalaryForm {
       _before = want;
       return null;
     }
-    return r.message ?? 'تعذّر حفظ الراتب';
+    return r.message ?? tl('تعذّر حفظ الراتب');
   }
 
   void dispose() => amountCtrl.dispose();
@@ -1844,7 +1845,7 @@ class EmployeeSalaryFields extends StatelessWidget {
             ),
             const SizedBox(height: Sp.x6),
             Text(
-              'للموظف راتبٌ واحد لكلّ صفحاته — يُعدَّل ويُصرف من تلك الصفحة.',
+              tl('للموظف راتبٌ واحد لكلّ صفحاته — يُعدَّل ويُصرف من تلك الصفحة.'),
               style: AppType.micro(color: AppColors.textMid),
             ),
           ],
@@ -1860,22 +1861,22 @@ class EmployeeSalaryFields extends StatelessWidget {
         EmpAmountField(
           fieldKey: const ValueKey('emp-salary-amount'),
           controller: form.amountCtrl,
-          label: form.weekly ? 'الراتب الأسبوعيّ' : 'الراتب الشهريّ',
-          hint: 'بلا راتب',
-          help: 'اتركه فارغاً = بلا راتب.',
+          label: form.weekly ? tl('الراتب الأسبوعيّ') : tl('الراتب الشهريّ'),
+          hint: tl('بلا راتب'),
+          help: tl('اتركه فارغاً = بلا راتب.'),
           icon: LucideIcons.banknote300,
           tone: EmpTone.cash,
           onValue: (_) => onChanged(),
         ),
         const SizedBox(height: Sp.md),
-        const EmpFieldLabel('يوم الصرف'),
+        EmpFieldLabel(tl('يوم الصرف')),
         Row(
           children: [
             Expanded(
               flex: 3,
               child: SheetSegmented(
                 key: const ValueKey('emp-salary-cycle'),
-                labels: const ['شهريّ', 'أسبوعيّ'],
+                labels: [tl('شهريّ'), tl('أسبوعيّ')],
                 selectedIndex: form.weekly ? 1 : 0,
                 onSelect: (i) {
                   form.setWeekly(i == 1);
@@ -1906,7 +1907,7 @@ class EmployeeSalaryFields extends StatelessWidget {
                         DropdownMenuItem<int>(
                           value: d,
                           child: Text(
-                            form.weekly ? LedgerSalary.dow[d] : 'يوم $d',
+                            form.weekly ? LedgerSalary.dow[d] : tl('يوم {0}', [d]),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppType.input(color: AppColors.textHi),
@@ -1924,12 +1925,12 @@ class EmployeeSalaryFields extends StatelessWidget {
             ),
           ],
         ),
-        const EmpFieldHelp('بهذا اليوم يجهز «كشف الراتب» في حسابه — لا يُصرف شيء تلقائيّاً.'),
+        EmpFieldHelp(tl('بهذا اليوم يجهز «كشف الراتب» في حسابه — لا يُصرف شيء تلقائيّاً.')),
         const SizedBox(height: Sp.md),
-        const EmpFieldLabel('طريقة الأجر'),
+        EmpFieldLabel(tl('طريقة الأجر')),
         SheetSegmented(
           key: const ValueKey('emp-salary-mode'),
-          labels: const ['راتب', 'عمولة', 'الاثنان'],
+          labels: [tl('راتب'), tl('عمولة'), tl('الاثنان')],
           selectedIndex: _modes.indexOf(form.mode).clamp(0, 2),
           onSelect: (i) {
             form.mode = _modes[i];
@@ -1937,14 +1938,14 @@ class EmployeeSalaryFields extends StatelessWidget {
           },
         ),
         EmpFieldHelp(switch (form.mode) {
-          'commission' => 'العمولة وحدها: «ربح الموظف لكلّ عمليّة» عن عمليّاته الكاملة منذ آخر كشف.',
-          'both' => 'الراتب + العمولة («ربح الموظف لكلّ عمليّة» عن عمليّاته الكاملة منذ آخر كشف).',
-          _ => 'الراتب الثابت وحده.',
+          'commission' => tl('العمولة وحدها: «ربح الموظف لكلّ عمليّة» عن عمليّاته الكاملة منذ آخر كشف.'),
+          'both' => tl('الراتب + العمولة («ربح الموظف لكلّ عمليّة» عن عمليّاته الكاملة منذ آخر كشف).'),
+          _ => tl('الراتب الثابت وحده.'),
         }),
         const SizedBox(height: Sp.md),
-        const EmpFormNote(
+        EmpFormNote(
           icon: LucideIcons.info300,
-          text: 'الكشف = الراتب + المكافآت − السلف − قسط القرض − الخصومات، وتضغط «صرف» فينزل في المصاريف.',
+          text: tl('الكشف = الراتب + المكافآت − السلف − قسط القرض − الخصومات، وتضغط «صرف» فينزل في المصاريف.'),
         ),
       ],
     );

@@ -7,6 +7,7 @@ import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الفائدة» في نافذتي الشحن (الساس: balance_op_sheet، ايرث لنك: el_topup_sheet) — بدون · نسبة ٪ · مبلغ، ثمّ ما يدفعه المدير قبل
 /// التنفيذ سطراً سطراً: الرصيد اللي ينشحن · الفائدة · المجموع على المدير (الآجل: دينٌ في «ديون أخرى») أو المجموع اللي تستلمه نقداً
@@ -58,7 +59,7 @@ class TopupFeeField extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  cash ? 'الفائدة على الشحن النقدي' : 'الفائدة على الآجل',
+                  cash ? tl('الفائدة على الشحن النقدي') : tl('الفائدة على الآجل'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700),
@@ -69,7 +70,7 @@ class TopupFeeField extends StatelessWidget {
           const SizedBox(height: 8),
           SheetSegmented(
             key: const ValueKey('topup-fee-kind'),
-            labels: const ['بدون', 'نسبة ٪', 'مبلغ'],
+            labels: [tl('بدون'), tl('نسبة ٪'), tl('مبلغ')],
             selectedIndex: _kinds.indexOf(kind),
             onSelect: (i) {
               if (enabled) onKind(_kinds[i]);
@@ -85,7 +86,7 @@ class TopupFeeField extends StatelessWidget {
               // كحقل المبلغ فوقه: الرقم يمين الخانة والوحدة (٪ أو د.ع) يسارها — لا «د.ع5,000» ملتصقة
               style: AppType.input(color: AppColors.textHi),
               decoration: InputDecoration(
-                hintText: kind == TopupFeeKind.percent ? 'مثلاً 2' : 'مثلاً 5,000',
+                hintText: kind == TopupFeeKind.percent ? tl('مثلاً 2') : tl('مثلاً 5,000'),
                 hintStyle: AppType.input(color: AppColors.textLow),
                 filled: true,
                 fillColor: AppColors.surface,
@@ -110,16 +111,16 @@ class TopupFeeField extends StatelessWidget {
                 key: const ValueKey('topup-fee-sum'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _sumRow('الرصيد اللي ينشحن', base),
+                  _sumRow(tl('الرصيد اللي ينشحن'), base),
                   const SizedBox(height: 4),
-                  _sumRow('الفائدة', amount),
+                  _sumRow(tl('الفائدة'), amount),
                   const SizedBox(height: 4),
-                  _sumRow(cash ? 'المجموع اللي تستلمه نقداً' : 'المجموع على المدير', base + amount, strong: true),
+                  _sumRow(cash ? tl('المجموع اللي تستلمه نقداً') : tl('المجموع على المدير'), base + amount, strong: true),
                 ],
               ),
             const SizedBox(height: 6),
             Text(
-              cash ? 'تستلمها نقداً مع الشحن — لا دين عليه، والرصيد يصله كما هو' : 'تُسجَّل ديناً عليه في «ديون أخرى» — الرصيد يصله كما هو',
+              cash ? tl('تستلمها نقداً مع الشحن — لا دين عليه، والرصيد يصله كما هو') : tl('تُسجَّل ديناً عليه في «ديون أخرى» — الرصيد يصله كما هو'),
               key: const ValueKey('topup-fee-note'),
               style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11),
             ),

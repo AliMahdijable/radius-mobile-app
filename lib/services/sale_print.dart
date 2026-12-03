@@ -9,6 +9,7 @@ import 'print_output.dart';
 import 'print_prefs.dart';
 import 'receipt_pdf.dart';
 import 'receipt_service.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// فاتورة البيع (قسم «المبيعات») — بتصميم وصل النظام نفسه ([ReceiptPdf] و«قوالب الطباعة» في الموقع: الشعار والترويسة
 /// والأقسام الظاهرة والتذييل وعرض الورق). المالك ٢٩ أكتوبر: «الفاتورة نسوي الها تصميم خاص بقسم المبيعات اشبه بفاتورة
@@ -46,10 +47,10 @@ class SalePrint {
   static String customerOf(Sale s) {
     if (s.customerKind == 'subscriber') {
       final parts = [s.customerName, s.username].whereType<String>().where((x) => x.trim().isNotEmpty).toList();
-      return parts.isEmpty ? 'مشترك' : parts.join(' — ');
+      return parts.isEmpty ? tl('مشترك') : parts.join(' — ');
     }
     final n = (s.customerName ?? '').trim();
-    return n.isEmpty ? 'زبون' : n;
+    return n.isEmpty ? tl('زبون') : n;
   }
 
   /// الفاتورة وصلاً ([ReceiptKind.sale]) — منفصلةٌ عن الشبكة والطابعة (تُختبر وحدها). «أصدره» البائع إن كان موظّفاً.
@@ -64,7 +65,7 @@ class SalePrint {
       issuedAt: s.createdAt ?? DateTime.now(),
       look: look,
       shopName: shop,
-      subscriberName: name.isNotEmpty ? name : (sub ? (user.isEmpty ? 'مشترك' : user) : 'زبون'),
+      subscriberName: name.isNotEmpty ? name : (sub ? (user.isEmpty ? tl('مشترك') : user) : tl('زبون')),
       username: sub ? user : '',
       phone: phone.isEmpty ? null : phone,
       issuer: s.employeeId != null && by.isNotEmpty ? by : issuer,

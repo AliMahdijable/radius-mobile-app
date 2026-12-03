@@ -20,6 +20,7 @@ import '../../theme/typography.dart';
 import 'national_task_sheet.dart' show NationalPortalLockBox;
 import 'national_widgets.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تعبئة محفظة المشترك» — المشروع الوطنيّ (٢ نوفمبر — نسخة الموقع `WataniWalletTopup.tsx`): «من محفظتي» (المبلغ + نقداً/دين/جزئيّ،
 /// والباقي ديناً على المشترك بدفترنا) أو «بكارت» الشركة. الرصيدان أعلاها، والمستلم المطابق، وكلّ طريقةٍ مقفلةٌ بسببها حين لا تتاح.
@@ -42,8 +43,8 @@ Future<WalletTopupResult?> showNationalWalletTopupSheet(BuildContext context, {r
 }
 
 const _payTypes = ['cash', 'non-cash', 'partial-cash'];
-const _arDigits = '٠١٢٣٤٥٦٧٨٩';
-const _faDigits = '۰۱۲۳۴۵۶۷۸۹';
+final _arDigits = tl('٠١٢٣٤٥٦٧٨٩');
+final _faDigits = tl('۰۱۲۳۴۵۶۷۸۹');
 
 /// أرقامٌ عربيّة/فارسيّة ⇒ لاتينيّة، والباقي يُحذف.
 String walletDigits(String v) {
@@ -120,16 +121,16 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
 
   String? _amtErr(WalletTopupInfo i) {
     if (_amt <= 0) return null;
-    if (_amt < i.min) return 'أقلّ مبلغ ${formatIQD(i.min)}';
-    if (_amt > i.max) return 'أكثر مبلغ ${formatIQD(i.max)}';
-    if (_amt % i.step != 0) return 'المبلغ من مضاعفات ${i.step}';
+    if (_amt < i.min) return tl('أقلّ مبلغ {0}', [formatIQD(i.min)]);
+    if (_amt > i.max) return tl('أكثر مبلغ {0}', [formatIQD(i.max)]);
+    if (_amt % i.step != 0) return tl('المبلغ من مضاعفات {0}', [i.step]);
     return null;
   }
 
   String? _partErr(WalletTopupInfo i) {
     if (_pay != 2 || _part <= 0) return null;
-    if (_amt > 0 && _part >= _amt) return 'المدفوع أقلّ من المبلغ كلّه — وإلّا فاختر «نقداً»';
-    if (_part % i.step != 0) return 'المدفوع من مضاعفات ${i.step}';
+    if (_amt > 0 && _part >= _amt) return tl('المدفوع أقلّ من المبلغ كلّه — وإلّا فاختر «نقداً»');
+    if (_part % i.step != 0) return tl('المدفوع من مضاعفات {0}', [i.step]);
     return null;
   }
 
@@ -166,7 +167,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
       case WalletTopupState.repeat:
         setState(() {
           _busy = false;
-          _repeat = r.message ?? 'حُوّل لهذا المشترك قبل دقائق — أكّد إن كان تحويلاً آخر';
+          _repeat = r.message ?? tl('حُوّل لهذا المشترك قبل دقائق — أكّد إن كان تحويلاً آخر');
         });
       case WalletTopupState.rejected:
         setState(() {
@@ -199,7 +200,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
   Widget _note(String text, {Color? color}) => Text(text, style: AppType.micro(color: color ?? AppColors.textMid).copyWith(height: 1.45));
 
   Widget _transfer(WalletTopupInfo i) {
-    if (!i.transferOk) return NationalPortalLockBox(title: 'التحويل غير متاح', text: i.transferReason ?? 'غير متاحٍ الآن');
+    if (!i.transferOk) return NationalPortalLockBox(title: tl('التحويل غير متاح'), text: i.transferReason ?? tl('غير متاحٍ الآن'));
     final amtErr = _amtErr(i);
     final partErr = _partErr(i);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -209,7 +210,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
           const SizedBox(width: Sp.x6),
           Expanded(
             child: Text(
-              'إلى محفظة: ${i.targetName ?? 'المشترك'}${i.targetPhone != null ? ' · ${i.targetPhone}' : ''}',
+              tl('إلى محفظة: {0}{1}', [i.targetName ?? tl('المشترك'), i.targetPhone != null ? ' · ${i.targetPhone}' : '']),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppType.muted(color: AppColors.textMid),
@@ -219,7 +220,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
         const SizedBox(height: Sp.md),
       ],
       SheetSection(
-        label: 'المبلغ',
+        label: tl('المبلغ'),
         gap: 9,
         footnote: amtErr,
         child: SheetBox(
@@ -239,11 +240,11 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
       ),
       const SizedBox(height: Sp.md),
       SheetSection(
-        label: 'طريقة دفع المشترك',
+        label: tl('طريقة دفع المشترك'),
         gap: Sp.sm,
         child: SheetChoiceTiles(
           compact: true,
-          labels: const ['نقداً', 'دين', 'جزئيّ'],
+          labels: [tl('نقداً'), tl('دين'), tl('جزئيّ')],
           icons: const [LucideIcons.banknote300, LucideIcons.creditCard300, LucideIcons.chartPie300],
           selectedIndex: _pay,
           enabled: !_busy,
@@ -253,7 +254,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
       if (_pay == 2) ...[
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'المدفوع نقداً',
+          label: tl('المدفوع نقداً'),
           gap: 9,
           footnote: partErr,
           child: SheetBox(
@@ -271,7 +272,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
           decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.md)),
           child: Text(
-            'يُخصم من محفظتك ${formatIQD(_amt)} ويصل لمحفظة المشترك${_debt > 0 && (_pay != 2 || partErr == null) ? ' — ويُسجَّل عليه دين ${formatIQD(_debt)}' : ''}',
+            tl('يُخصم من محفظتك {0} ويصل لمحفظة المشترك{1}', [formatIQD(_amt), _debt > 0 && (_pay != 2 || partErr == null) ? tl(' — ويُسجَّل عليه دين {0}', [formatIQD(_debt)]) : '']),
             style: AppType.body(color: AppColors.textBody).copyWith(height: 1.45),
           ),
         ),
@@ -280,8 +281,8 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
         const SizedBox(height: Sp.sm),
         _note(
           i.recentUnknown
-              ? 'تحويلٌ سابق (${formatIQD(i.recentAmount!)}) قبل ${i.recentMinutes ?? 1} د لم يتأكّد — تحقّق من محفظة المشترك أوّلاً'
-              : 'حُوّل لهذا المشترك ${formatIQD(i.recentAmount!)} قبل ${i.recentMinutes ?? 1} د',
+              ? tl('تحويلٌ سابق ({0}) قبل {1} د لم يتأكّد — تحقّق من محفظة المشترك أوّلاً', [formatIQD(i.recentAmount!), i.recentMinutes ?? 1])
+              : tl('حُوّل لهذا المشترك {0} قبل {1} د', [formatIQD(i.recentAmount!), i.recentMinutes ?? 1]),
           color: AppColors.warning,
         ),
       ],
@@ -289,15 +290,15 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
   }
 
   Widget _card(WalletTopupInfo i) {
-    if (!i.cardOk) return NationalPortalLockBox(title: 'التعبئة بالكارت غير متاحة', text: i.cardReason ?? 'غير متاحةٍ الآن');
+    if (!i.cardOk) return NationalPortalLockBox(title: tl('التعبئة بالكارت غير متاحة'), text: i.cardReason ?? tl('غير متاحةٍ الآن'));
     return SheetSection(
-      label: 'رقم الكارت',
+      label: tl('رقم الكارت'),
       gap: 9,
-      footnote: 'يُرسل للبوّابة مرّةً واحدة ولا يُحفظ عندنا',
+      footnote: tl('يُرسل للبوّابة مرّةً واحدة ولا يُحفظ عندنا'),
       child: SheetBox(
         padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 13),
         child: Semantics(
-          label: 'رقم الكارت',
+          label: tl('رقم الكارت'),
           child: TextField(
             controller: _pin,
             enabled: !_busy,
@@ -339,17 +340,17 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
         _load();
       });
     } else if (i == null) {
-      body = const NationalStateBox.pending(text: 'جارٍ قراءة المحفظتين من البوّابة…');
+      body = NationalStateBox.pending(text: tl('جارٍ قراءة المحفظتين من البوّابة…'));
     } else {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // موظّفٌ بلا «التقرير الماليّ» لا يرى رصيد محفظة الحساب (الخادم يحجبه أيضاً — walletHidden)
         Row(children: [
-          if (!Perms.isEmployee || Perms.has('reports.financial')) ...[_tile('رصيد محفظتك', i.partnerBalance), const SizedBox(width: Sp.sm)],
-          _tile('رصيد محفظة المشترك', i.customerBalance),
+          if (!Perms.isEmployee || Perms.has('reports.financial')) ...[_tile(tl('رصيد محفظتك'), i.partnerBalance), const SizedBox(width: Sp.sm)],
+          _tile(tl('رصيد محفظة المشترك'), i.customerBalance),
         ]),
         const SizedBox(height: Sp.md),
         SheetSegmented(
-          labels: const ['من محفظتي', 'بكارت'],
+          labels: [tl('من محفظتي'), tl('بكارت')],
           icons: const [LucideIcons.arrowLeftRight300, LucideIcons.creditCard300],
           selectedIndex: _method,
           onSelect: (v) {
@@ -382,8 +383,8 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
       child: DesignSheet(
         header: SheetHeaderBar(
           icon: LucideIcons.wallet300,
-          title: 'تعبئة محفظة المشترك',
-          subtitle: co != null ? 'في «$co»' : 'من محفظتك في بوّابة الوطني أو بكارت الشركة',
+          title: tl('تعبئة محفظة المشترك'),
+          subtitle: co != null ? tl('في «{0}»', [co]) : tl('من محفظتك في بوّابة الوطني أو بكارت الشركة'),
           subtitleMaxLines: 3,
           onClose: _close,
         ),
@@ -392,8 +393,8 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
             ? null
             : SheetFooterBar(
                 label: _method == 1
-                    ? 'عبّئ بالكارت'
-                    : (_repeat != null ? 'نعم، تحويلٌ آخر' : (_amt > 0 && _amtErr(i) == null ? 'حوّل ${formatIQD(_amt)}' : 'حوّل')),
+                    ? tl('عبّئ بالكارت')
+                    : (_repeat != null ? tl('نعم، تحويلٌ آخر') : (_amt > 0 && _amtErr(i) == null ? tl('حوّل {0}', [formatIQD(_amt)]) : tl('حوّل'))),
                 icon: _method == 1 ? LucideIcons.creditCard300 : LucideIcons.arrowLeftRight300,
                 busy: _busy,
                 enabled: _repeat != null ? !_busy : _canSend(i),
@@ -407,13 +408,13 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
 /// نتيجةٌ تمّت أو لم تتأكّد ⇒ إشعارٌ لمن فتح النافذة (والدين غير المسجَّل يُقال وحده).
 void nationalWalletSnack(BuildContext context, WalletTopupResult r) {
   if (r.state == WalletTopupState.unknown) {
-    showSheetSnack(context, r.message ?? 'لم يتأكّد — افتح محفظة المشترك بعد دقيقة وتحقّق قبل أيّ إعادة',
+    showSheetSnack(context, r.message ?? tl('لم يتأكّد — افتح محفظة المشترك بعد دقيقة وتحقّق قبل أيّ إعادة'),
         isError: true, duration: const Duration(seconds: 12), autoExplain: false);
     return;
   }
   final m = r.credited != null || (r.amount == null && r.debtAdded == null)
-      ? 'عُبّئت محفظة المشترك${r.credited != null ? ' — ${formatIQD(r.credited!)}' : ''}'
-      : 'حُوّل ${formatIQD(r.amount ?? 0)} إلى محفظة المشترك${(r.debtAdded ?? 0) > 0 ? ' — ${formatIQD(r.debtAdded!)} ديناً عليه' : ' — نقداً'}';
+      ? tl('عُبّئت محفظة المشترك{0}', [r.credited != null ? ' — ${formatIQD(r.credited!)}' : ''])
+      : tl('حُوّل {0} إلى محفظة المشترك{1}', [formatIQD(r.amount ?? 0), (r.debtAdded ?? 0) > 0 ? tl(' — {0} ديناً عليه', [formatIQD(r.debtAdded!)]) : tl(' — نقداً')]);
   showSheetSnack(context, r.debtWarning == null ? m : '$m\n${r.debtWarning}', isError: r.debtWarning != null,
       duration: Duration(seconds: r.debtWarning == null ? 4 : 12), autoExplain: false);
 }

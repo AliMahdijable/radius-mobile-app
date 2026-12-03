@@ -13,6 +13,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «ربط VPN» بالتطبيق (٣ نوفمبر — كالويب /v2/connection-alerts): نفق الشركة أو الربط التلقائيّ أو ملفّ الوكيل، و«فحص الاتصال»،
 /// و«الاتصال العكسي عند الخروج من الشبكة». الأسرار تُرسل للخادم مرّةً وتُحفظ مشفّرة هناك — لا تبقى في التطبيق.
@@ -71,14 +72,14 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     ]);
     if (f == null) return;
     if (await f.length() > ConnVpnApi.maxFileBytes) {
-      _say('الملفّ أكبر من المعقول');
+      _say(tl('الملفّ أكبر من المعقول'));
       return;
     }
     final String text;
     try {
       text = await f.readAsString();
     } catch (_) {
-      _say('تعذّرت قراءة الملفّ — اختر ملفّ ‎.ovpn');
+      _say(tl('تعذّرت قراءة الملفّ — اختر ملفّ ‎.ovpn'));
       return;
     }
     setState(() {
@@ -94,7 +95,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       _analysis = r.analysis;
       if (r.analysis == null) _ovpn = null;
     });
-    if (r.analysis == null) _say(r.message ?? 'تعذّر فحص الملفّ');
+    if (r.analysis == null) _say(r.message ?? tl('تعذّر فحص الملفّ'));
   }
 
   bool get _canSave {
@@ -116,7 +117,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     );
     if (!mounted) return;
     setState(() => _busy = null);
-    _say(r.message ?? (r.ok ? 'حُفظ الملفّ مشفّراً' : 'تعذّر الحفظ'));
+    _say(r.message ?? (r.ok ? tl('حُفظ الملفّ مشفّراً') : tl('تعذّر الحفظ')));
     if (r.ok) {
       _cancel();
       await _load();
@@ -137,10 +138,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('حذف ملفّ الـVPN؟'),
+        title: Text(tl('حذف ملفّ الـVPN؟')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('حذف')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tl('إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tl('حذف'))),
         ],
       ),
     );
@@ -152,7 +153,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       _busy = null;
       _test = null;
     });
-    if (!r.ok) _say(r.message ?? 'تعذّر الحذف');
+    if (!r.ok) _say(r.message ?? tl('تعذّر الحذف'));
     await _load();
   }
 
@@ -167,7 +168,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       _busy = null;
       _test = r.result;
     });
-    if (r.result == null) _say(r.message ?? 'تعذّر الفحص');
+    if (r.result == null) _say(r.message ?? tl('تعذّر الفحص'));
     await _load();
   }
 
@@ -185,21 +186,21 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       builder: (c) => Padding(
         padding: EdgeInsets.fromLTRB(Sp.lg, Sp.lg, Sp.lg, MediaQuery.of(c).viewInsets.bottom + Sp.xl),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('تعديل بيانات الـVPN', style: AppType.sheetTitle()),
+          Text(tl('تعديل بيانات الـVPN'), style: AppType.sheetTitle()),
           const SizedBox(height: 2),
-          Text('الملفّ نفسه يبقى — تغيّر اليوزر وكلمة المرور وحدهما. كلمة المرور الفارغة تبقى كما هي.',
+          Text(tl('الملفّ نفسه يبقى — تغيّر اليوزر وكلمة المرور وحدهما. كلمة المرور الفارغة تبقى كما هي.'),
               style: AppType.micro(color: AppColors.textMid)),
           const SizedBox(height: Sp.md),
-          _field(user, 'يوزر الـVPN'),
+          _field(user, tl('يوزر الـVPN')),
           const SizedBox(height: Sp.sm),
-          _field(pass, 'كلمة مرور الـVPN الجديدة', secret: true),
+          _field(pass, tl('كلمة مرور الـVPN الجديدة'), secret: true),
           const SizedBox(height: Sp.sm),
-          _field(keyPass, 'كلمة مرور المفتاح (إن وُجدت)', secret: true),
+          _field(keyPass, tl('كلمة مرور المفتاح (إن وُجدت)'), secret: true),
           const SizedBox(height: Sp.md),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50), backgroundColor: AppColors.brand),
-            child: const Text('حفظ وفحص الاتصال'),
+            child: Text(tl('حفظ وفحص الاتصال')),
           ),
         ]),
       ),
@@ -216,7 +217,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
         username: u != (st.profileUser ?? '') ? u : null, password: p, keyPassword: k);
     if (!mounted) return;
     setState(() => _busy = null);
-    _say(r.message ?? (r.ok ? 'حُفظ' : 'تعذّر الحفظ'));
+    _say(r.message ?? (r.ok ? tl('حُفظ') : tl('تعذّر الحفظ')));
     if (r.ok) await _runTest();
   }
 
@@ -225,7 +226,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     final r = await ConnVpnApi.reverse(on);
     if (!mounted) return;
     setState(() => _busy = null);
-    _say(r.message ?? (r.ok ? 'تم' : 'تعذّر الحفظ'));
+    _say(r.message ?? (r.ok ? tl('تم') : tl('تعذّر الحفظ')));
     await _load();
   }
 
@@ -238,7 +239,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         iconTheme: IconThemeData(color: AppColors.textHi),
-        title: Text('ربط VPN', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+        title: Text(tl('ربط VPN'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -246,7 +247,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(Sp.xl),
-                    child: Text('«ربط VPN» غير متاحٍ لحسابك بعد — لصاحب الحساب حين يُفتح له «تنبيه المشترك».',
+                    child: Text(tl('«ربط VPN» غير متاحٍ لحسابك بعد — لصاحب الحساب حين يُفتح له «تنبيه المشترك».'),
                         textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textMid)),
                   ),
                 )
@@ -264,10 +265,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     final shown = _test ?? st.lastTest;
     return [
       Text(
-        'ملفٌّ واحد يفحص مشتركينك وأجهزتك وأنت خارج شبكتك — حين تضغط «فحص الآن» بقسم المشتركين أو الأجهزة. '
+        tl('ملفٌّ واحد يفحص مشتركينك وأجهزتك وأنت خارج شبكتك — حين تضغط «فحص الآن» بقسم المشتركين أو الأجهزة. '
         'وعلى شبكتك يفحص هاتفك بنفسه.'
         // صفحةٌ تمرّ من VPN رئيسيّتها لا مفتاح «اتصال عكسي» لها أدناه (يتبع الرئيسيّة)
-        '${st.viaMain ? '' : ' وإن فعّلت «الاتصال العكسي» أدناه يقيس النظام وحده للتنبيهات كلّ نصف ساعة نهاراً وساعة ليلاً.'}',
+        '{0}', [st.viaMain ? '' : tl(' وإن فعّلت «الاتصال العكسي» أدناه يقيس النظام وحده للتنبيهات كلّ نصف ساعة نهاراً وساعة ليلاً.')]),
         style: AppType.muted(color: AppColors.textMid),
       ),
       const SizedBox(height: Sp.sm),
@@ -300,10 +301,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           Expanded(
             child: Text(
               st.viaMain
-                  ? 'تمرّ من VPN ${st.viaManager ? 'مديرك الرئيسيّ' : 'صفحتك الرئيسيّة'}${st.mainLabel!.isEmpty ? '' : ' ${iso(st.mainLabel!)}'}'
+                  ? tl('تمرّ من VPN {0}{1}', [st.viaManager ? tl('مديرك الرئيسيّ') : tl('صفحتك الرئيسيّة'), st.mainLabel!.isEmpty ? '' : ' ${iso(st.mainLabel!)}'])
                   : st.remoteScan
-                      ? 'النظام يفحص شبكتك عبر الـVPN وأنت بعيد'
-                      : 'الفحص الآن من هاتفك وأنت على شبكتك فقط',
+                      ? tl('النظام يفحص شبكتك عبر الـVPN وأنت بعيد')
+                      : tl('الفحص الآن من هاتفك وأنت على شبكتك فقط'),
               style: AppType.bodyStrong(color: AppColors.textHi),
             ),
           ),
@@ -312,8 +313,8 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       const SizedBox(height: Sp.md),
       if (st.covered && !st.profileSaved && _analysis == null) ...[
         _note(
-          text: 'شركتك (${st.companyLabel}) متاحة عبر نفق النظام — لا تحتاج ملفّاً. ${st.companyHealthy ? 'النفق قائم' : 'النفق يعيد الاتّصال'}',
-          hint: 'نفق الشركة ما يوصل أجهزتك؟ أضف ملفّك ويُستعمل هو أوّلاً.',
+          text: tl('شركتك ({0}) متاحة عبر نفق النظام — لا تحتاج ملفّاً. {1}', [st.companyLabel, st.companyHealthy ? tl('النفق قائم') : tl('النفق يعيد الاتّصال')]),
+          hint: tl('نفق الشركة ما يوصل أجهزتك؟ أضف ملفّك ويُستعمل هو أوّلاً.'),
         ),
         const SizedBox(height: Sp.sm),
         OutlinedButton.icon(
@@ -321,18 +322,18 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           icon: _busy == 'analyze'
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(LucideIcons.upload300, size: 18),
-          label: const Text('أضف ملفّك (اختياريّ)'),
+          label: Text(tl('أضف ملفّك (اختياريّ)')),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
       ] else ...[
         if (st.covered && st.profileSaved && _analysis == null) ...[
-          _note(text: 'ملفّك يُستعمل أوّلاً، ونفق شركتك (${st.companyLabel}) احتياط.'),
+          _note(text: tl('ملفّك يُستعمل أوّلاً، ونفق شركتك ({0}) احتياط.', [st.companyLabel])),
           const SizedBox(height: Sp.sm),
         ],
         if (st.autoLinked && _analysis == null) ...[
           _note(
-            text: 'متاحٌ ربطك عبر ${st.autoLabel} بحسابك ${iso(st.autoUser ?? '')} بلا ملف — جرّب «فحص الاتصال» ثمّ فعّل «الاتصال العكسي».',
-            hint: 'يوزرك هناك مختلف؟ ارفع ملفّك بيوزرك وكلمة مرورك.',
+            text: tl('متاحٌ ربطك عبر {0} بحسابك {1} بلا ملف — جرّب «فحص الاتصال» ثمّ فعّل «الاتصال العكسي».', [st.autoLabel, iso(st.autoUser ?? '')]),
+            hint: tl('يوزرك هناك مختلف؟ ارفع ملفّك بيوزرك وكلمة مرورك.'),
           ),
           const SizedBox(height: Sp.sm),
         ],
@@ -340,13 +341,13 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           // المدير الفرعيّ الداخل بحسابه هو: مشتركوه وتنبيههم وحدهما عبر VPN مديره — أجهزته تحتاج ملفّاً لها
           if (st.viaManager)
             _note(
-              text: 'فحص مشتركي هذه الصفحة وتنبيههم يمرّ من VPN مديرك الرئيسيّ بلا ملفٍّ هنا، والفحص التلقائيّ وأنت بعيد يتبع «الاتصال العكسي» عنده.',
-              hint: 'أجهزة هذه الصفحة تحتاج ملفّ VPN لها — ارفعه ويُستعمل هو لكلّ شيء.',
+              text: tl('فحص مشتركي هذه الصفحة وتنبيههم يمرّ من VPN مديرك الرئيسيّ بلا ملفٍّ هنا، والفحص التلقائيّ وأنت بعيد يتبع «الاتصال العكسي» عنده.'),
+              hint: tl('أجهزة هذه الصفحة تحتاج ملفّ VPN لها — ارفعه ويُستعمل هو لكلّ شيء.'),
             )
           else
             _note(
-              text: 'فحص مشتركي هذه الصفحة وأجهزتها يمرّ من VPN صفحتك الرئيسيّة بلا ملفٍّ هنا، والفحص التلقائيّ وأنت بعيد يتبع «الاتصال العكسي» فيها.',
-              hint: 'شبكة هذه الصفحة غير شبكة الرئيسيّة؟ ارفع ملفّ VPN لها ويُستعمل هو.',
+              text: tl('فحص مشتركي هذه الصفحة وأجهزتها يمرّ من VPN صفحتك الرئيسيّة بلا ملفٍّ هنا، والفحص التلقائيّ وأنت بعيد يتبع «الاتصال العكسي» فيها.'),
+              hint: tl('شبكة هذه الصفحة غير شبكة الرئيسيّة؟ ارفع ملفّ VPN لها ويُستعمل هو.'),
             ),
           const SizedBox(height: Sp.sm),
         ],
@@ -357,24 +358,24 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(
-                    'ملفّك محفوظ مشفّراً${st.profileUser != null ? ' · اليوزر ${st.profileUser}' : st.profileHasAuth ? ' مع اليوزر وكلمة المرور' : ''}',
+                    tl('ملفّك محفوظ مشفّراً{0}', [st.profileUser != null ? tl(' · اليوزر {0}', [st.profileUser]) : st.profileHasAuth ? tl(' مع اليوزر وكلمة المرور') : '']),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.body(color: AppColors.textHi)),
               ),
               if (st.profileHasAuth)
                 IconButton(
-                  tooltip: 'تعديل اليوزر وكلمة المرور',
+                  tooltip: tl('تعديل اليوزر وكلمة المرور'),
                   onPressed: _busy == null ? () => _editCredentials(st) : null,
                   icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.textMid),
                 ),
               TextButton.icon(
                 onPressed: _busy == null ? _pick : null,
                 icon: const Icon(LucideIcons.upload300, size: 16),
-                label: const Text('استبدال'),
+                label: Text(tl('استبدال')),
               ),
               IconButton(
-                tooltip: 'حذف',
+                tooltip: tl('حذف'),
                 onPressed: _busy == null ? _remove : null,
                 icon: Icon(LucideIcons.trash2300, size: 18, color: AppColors.dangerOnSoft),
               ),
@@ -387,10 +388,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(LucideIcons.upload300, size: 18),
             label: Text(st.autoLinked
-                ? 'ارفع ملفّك بيوزرك (اختياريّ)'
+                ? tl('ارفع ملفّك بيوزرك (اختياريّ)')
                 : st.viaMain
-                    ? 'ارفع ملفّ VPN لهذه الصفحة (اختياريّ)'
-                    : 'ارفع ملفّ VPN (‎.ovpn)'),
+                    ? tl('ارفع ملفّ VPN لهذه الصفحة (اختياريّ)')
+                    : tl('ارفع ملفّ VPN (‎.ovpn)')),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           ),
         if (_analysis != null) ...[const SizedBox(height: Sp.sm), _analysisBox(_analysis!)],
@@ -402,7 +403,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           icon: _busy == 'test'
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(LucideIcons.refreshCw300, size: 18),
-          label: Text(_busy == 'test' ? 'يفحص… (قد يأخذ دقيقة)' : 'فحص الاتصال'),
+          label: Text(_busy == 'test' ? tl('يفحص… (قد يأخذ دقيقة)') : tl('فحص الاتصال')),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
         if (shown != null && _busy != 'test') ...[
@@ -423,9 +424,9 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('الاتصال العكسي عند الخروج من الشبكة', style: AppType.bodyStrong(color: AppColors.textHi)),
+                  Text(tl('الاتصال العكسي عند الخروج من الشبكة'), style: AppType.bodyStrong(color: AppColors.textHi)),
                   const SizedBox(height: 2),
-                  Text('مفعّلاً: حين لا يقيس تطبيقك من شبكتك ٢٠ دقيقة، يقيس النظام عبر الـVPN. مطفأً: الفحص من هاتفك وأنت على شبكتك فقط.',
+                  Text(tl('مفعّلاً: حين لا يقيس تطبيقك من شبكتك ٢٠ دقيقة، يقيس النظام عبر الـVPN. مطفأً: الفحص من هاتفك وأنت على شبكتك فقط.'),
                       style: AppType.micro(color: AppColors.textMid)),
                 ]),
               ),
@@ -440,8 +441,8 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
         if (st.sweepAtMs != null) ...[
           const SizedBox(height: Sp.sm),
           Text(
-            'آخر جولة ${timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.sweepAtMs!))}: ${st.sweepOnline} متّصلاً، '
-            'وصل ${st.sweepReachable}، وقُرئ ${st.sweepReadable}.',
+            tl('آخر جولة {0}: {1} متّصلاً، '
+            'وصل {2}، وقُرئ {3}.', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.sweepAtMs!)), st.sweepOnline, st.sweepReachable, st.sweepReadable]),
             style: AppType.micro(color: AppColors.textMid),
           ),
         ],
@@ -455,33 +456,33 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
         Text(_fileName, textDirection: TextDirection.ltr, style: AppType.micro(color: AppColors.textMid)),
         const SizedBox(height: Sp.xs),
         if (!a.ok) ...[
-          Text('الملفّ مرفوض:', style: AppType.bodyStrong(color: AppColors.dangerOnSoft)),
+          Text(tl('الملفّ مرفوض:'), style: AppType.bodyStrong(color: AppColors.dangerOnSoft)),
           for (final e in a.errors) Text('• $e', style: AppType.body(color: AppColors.dangerOnSoft)),
           const SizedBox(height: Sp.sm),
-          Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _cancel, child: const Text('إغلاق'))),
+          Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _cancel, child: Text(tl('إغلاق')))),
         ] else ...[
-          Text('✓ الملفّ سليم — ${a.servers} خادم${a.embeddedAuth ? '، وبيانات الدخول داخله' : ''}',
+          Text(tl('✓ الملفّ سليم — {0} خادم{1}', [a.servers, a.embeddedAuth ? tl('، وبيانات الدخول داخله') : '']),
               style: AppType.bodyStrong(color: AppColors.success)),
           if (a.needsAuth) ...[
             const SizedBox(height: Sp.sm),
-            _field(_user, 'يوزر الـVPN'),
+            _field(_user, tl('يوزر الـVPN')),
             const SizedBox(height: Sp.sm),
-            _field(_pass, 'كلمة مرور الـVPN', secret: true),
+            _field(_pass, tl('كلمة مرور الـVPN'), secret: true),
           ],
           if (a.needsKeyPassword) ...[
             const SizedBox(height: Sp.sm),
-            _field(_keyPass, 'كلمة مرور المفتاح', secret: true),
+            _field(_keyPass, tl('كلمة مرور المفتاح'), secret: true),
             const SizedBox(height: 2),
-            Text('مفتاح هذا الملفّ مشفّر — غير كلمة مرور الدخول (تعطيك إيّاها شركتك مع الملفّ).',
+            Text(tl('مفتاح هذا الملفّ مشفّر — غير كلمة مرور الدخول (تعطيك إيّاها شركتك مع الملفّ).'),
                 style: AppType.micro(color: AppColors.textMid)),
           ],
           const SizedBox(height: Sp.md),
           Row(children: [
             Expanded(
-              child: SheetFooterBar(label: 'احفظ', icon: LucideIcons.check300, busy: _busy == 'save', enabled: _canSave, onPressed: _save),
+              child: SheetFooterBar(label: tl('احفظ'), icon: LucideIcons.check300, busy: _busy == 'save', enabled: _canSave, onPressed: _save),
             ),
           ]),
-          Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _cancel, child: const Text('إلغاء'))),
+          Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _cancel, child: Text(tl('إلغاء')))),
         ],
       ]),
     );

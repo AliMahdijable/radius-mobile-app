@@ -61,6 +61,7 @@ import 'topup/topup_screen.dart';
 import 'balance_requests/sub_balance_request_screen.dart';
 import '../widgets/merged_section.dart';
 import '../services/merged_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مجموعات القائمة الجانبيّة على الحاسبة — بترتيب الموقع (nav-config.ts).
 enum AppModuleGroup { manage, finance, comms, customize, earthlink }
@@ -189,10 +190,10 @@ List<AppModule> buildAppModules() {
         locked: !Perms.has('subscribers.view'),
         icon: LucideIcons.landmark300,
         tone: AppTone.info,
-        title: 'المشروع الوطني',
-        subtitle: 'التذاكر والطلبات وعروض الاشتراك وتفاصيل الاشتراك — من ساس الشركة',
+        title: tl('المشروع الوطني'),
+        subtitle: tl('التذاكر والطلبات وعروض الاشتراك وتفاصيل الاشتراك — من ساس الشركة'),
         page: () =>
-            const MergedSection.openOnly(title: 'المشروع الوطني', reason: 'أقسام ساس الشركة المفتوحة وحدها', child: SasFtthScreen()),
+            MergedSection.openOnly(title: tl('المشروع الوطني'), reason: tl('أقسام ساس الشركة المفتوحة وحدها'), child: SasFtthScreen()),
       ),
     if (national && permShown(const ['subscribers.view']))
       AppModule(
@@ -201,8 +202,8 @@ List<AppModule> buildAppModules() {
         locked: !Perms.has('subscribers.view'),
         icon: LucideIcons.listChecks300,
         tone: AppTone.warning,
-        title: 'المهامّ والطلبات',
-        subtitle: 'طلبات التسجيل والنقل ومهامّ التركيب في بوّابة الوطني',
+        title: tl('المهامّ والطلبات'),
+        subtitle: tl('طلبات التسجيل والنقل ومهامّ التركيب في بوّابة الوطني'),
         page: () => const NationalWorkScreen(),
       ),
     // «خريطة المشتركين» (٢ نوفمبر — كالموقع): المخطّط بالزونات والفاتات، ومواقعها على الخريطة والقمر الصناعيّ، والبحث
@@ -213,8 +214,8 @@ List<AppModule> buildAppModules() {
         locked: !Perms.has('subscribers.view'),
         icon: LucideIcons.map300,
         tone: AppTone.success,
-        title: 'خريطة المشتركين',
-        subtitle: 'توزيع المشتركين على الزونات والفاتات، ومواقعها على الخريطة',
+        title: tl('خريطة المشتركين'),
+        subtitle: tl('توزيع المشتركين على الزونات والفاتات، ومواقعها على الخريطة'),
         page: () => const NationalMapScreen(),
       ),
     if (national && permShown(const ['subscribers.view']))
@@ -224,8 +225,8 @@ List<AppModule> buildAppModules() {
         locked: !Perms.has('subscribers.view'),
         icon: LucideIcons.headset300,
         tone: AppTone.info,
-        title: 'التذاكر',
-        subtitle: 'تذاكر الدعم في بوّابة الوطني',
+        title: tl('التذاكر'),
+        subtitle: tl('تذاكر الدعم في بوّابة الوطني'),
         page: () => const NationalTicketsScreen(),
       ),
     if (beta)
@@ -236,8 +237,8 @@ List<AppModule> buildAppModules() {
         unavailable: nat?.lockOf(const ['sessions']),
         icon: LucideIcons.activity300,
         tone: AppTone.success,
-        title: 'الجلسات',
-        subtitle: 'المتّصلون الآن وغير المتّصلين في بوّابة الوطني',
+        title: tl('الجلسات'),
+        subtitle: tl('المتّصلون الآن وغير المتّصلين في بوّابة الوطني'),
         page: () => const NationalSessionsScreen(),
       ),
     if (beta)
@@ -248,8 +249,8 @@ List<AppModule> buildAppModules() {
         unavailable: nat?.lockOf(const ['team']),
         icon: LucideIcons.usersRound300,
         tone: AppTone.brand,
-        title: 'فريقي',
-        subtitle: 'مستخدمو حسابك في بوّابة الوطني وحدود محافظهم',
+        title: tl('فريقي'),
+        subtitle: tl('مستخدمو حسابك في بوّابة الوطني وحدود محافظهم'),
         page: () => const NationalTeamScreen(),
       ),
     // «محفظتي» قسمٌ بنفسها كالبوّابة (١ نوفمبر — المالك: حركات التفعيل لا تظهر): الرصيد والعمولة وكلّ حركات محفظتي لآخر ٣٠ يوماً،
@@ -261,8 +262,8 @@ List<AppModule> buildAppModules() {
         locked: !Perms.has('reports.financial'),
         icon: LucideIcons.walletCards300,
         tone: AppTone.brand,
-        title: 'محفظتي',
-        subtitle: 'رصيدك وحركات محفظتك في بوّابة الوطني',
+        title: tl('محفظتي'),
+        subtitle: tl('رصيدك وحركات محفظتك في بوّابة الوطني'),
         page: () => const NationalWalletScreen(),
       ),
     if (national && permShown(const ['reports.financial']))
@@ -274,8 +275,8 @@ List<AppModule> buildAppModules() {
         unavailable: nat?.lockOf(const ['revenue']),
         icon: LucideIcons.receiptText300,
         tone: AppTone.success,
-        title: 'الإيرادات',
-        subtitle: 'حركات التفعيل بكلّ طرق الدفع في بوّابة الوطني',
+        title: tl('الإيرادات'),
+        subtitle: tl('حركات التفعيل بكلّ طرق الدفع في بوّابة الوطني'),
         page: () => const NationalMoneyScreen(),
       ),
     // «المشتركون حسب الزون» من قائمتنا (لا قفل من البوّابة)، و«تقرير الجلسات» يُقفل داخل الصفحة وحده حين لا تعطيه البوّابة
@@ -286,8 +287,8 @@ List<AppModule> buildAppModules() {
         locked: natLocked(const [NationalPerms.zonesReport, NationalPerms.sessionsReport]),
         icon: LucideIcons.chartColumn300,
         tone: AppTone.info,
-        title: 'تقارير البوّابة',
-        subtitle: 'المشتركون الفعّالون والمنتهون لكلّ زون، وتقرير الجلسات',
+        title: tl('تقارير البوّابة'),
+        subtitle: tl('المشتركون الفعّالون والمنتهون لكلّ زون، وتقرير الجلسات'),
         page: () => const NationalReportsScreen(),
       ),
     if (beta)
@@ -298,8 +299,8 @@ List<AppModule> buildAppModules() {
         unavailable: nat?.lockOf(const ['notifications', 'announcements']),
         icon: LucideIcons.megaphone300,
         tone: AppTone.brand,
-        title: 'الإشعارات والإعلانات',
-        subtitle: 'جرس بوّابة الوطني — للقراءة، لا تُعلَّم مقروءةً هناك',
+        title: tl('الإشعارات والإعلانات'),
+        subtitle: tl('جرس بوّابة الوطني — للقراءة، لا تُعلَّم مقروءةً هناك'),
         page: () => const NationalNotesScreen(),
       ),
     // «كيف أسوّي؟» صار زرّاً في الأعلى بكلّ التبويبات (TopActions) — لا بطاقة هنا (المالك ٢٠ أكتوبر).
@@ -351,7 +352,7 @@ List<AppModule> buildAppModules() {
         icon: LucideIcons.receiptText300,
         tone: AppTone.info,
         title: ReceiptsArchiveScreen.title,
-        subtitle: 'اطبع ما لم يُطبع، وأعد طباعة وصلٍ ضاع برقمه نفسه',
+        subtitle: tl('اطبع ما لم يُطبع، وأعد طباعة وصلٍ ضاع برقمه نفسه'),
         page: ReceiptsArchiveScreen.mergedPage,
       ),
     // ٢٣ أكتوبر: «المبيعات» — موادّ الوكيل ومخزونه وبيعها نقداً أو على دين المشترك. تظهر حين يقول الخادم إنّها
@@ -377,10 +378,10 @@ List<AppModule> buildAppModules() {
         icon: LucideIcons.fileSpreadsheet300,
         tone: AppTone.warning,
         title: DebtsImportScreen.title,
-        subtitle: 'Excel: صدّر الديون والمشتركين، أو طبّق ديون ملفٍّ بالجملة',
-        page: () => const MergedSection.openOnly(
+        subtitle: tl('Excel: صدّر الديون والمشتركين، أو طبّق ديون ملفٍّ بالجملة'),
+        page: () => MergedSection.openOnly(
             title: DebtsImportScreen.title,
-            reason: 'الاستيراد والتصدير للشركة المفتوحة وحدها — افتحها من «شركاتي»',
+            reason: tl('الاستيراد والتصدير للشركة المفتوحة وحدها — افتحها من «شركاتي»'),
             child: DebtsImportScreen()),
       ),
     // ١٨ أكتوبر: «شحن رصيد الصفحة» — يظهر حين يقول الخادم إنّ الميزة مفتوحة لهذا الحساب، وما لا
@@ -394,11 +395,11 @@ List<AppModule> buildAppModules() {
         locked: !BalanceReqState.me.value.canRequest,
         icon: LucideIcons.handCoins300,
         tone: AppTone.brand,
-        title: 'طلب رصيد من مديرك',
-        subtitle: 'مديرك ${BalanceReqState.me.value.parent?.title ?? ''} — اطلب رصيداً وأرسل صورة الحوالة',
-        status: BalanceReqState.me.value.parent?.title == null ? null : 'مديرك ${BalanceReqState.me.value.parent!.title}',
-        page: () => const MergedSection.openOnly(
-            title: 'طلب رصيد من مديرك', reason: 'طلب الرصيد للصفحة المفتوحة وحدها — افتحها من «شركاتي»', child: SubBalanceRequestScreen()),
+        title: tl('طلب رصيد من مديرك'),
+        subtitle: tl('مديرك {0} — اطلب رصيداً وأرسل صورة الحوالة', [BalanceReqState.me.value.parent?.title ?? '']),
+        status: BalanceReqState.me.value.parent?.title == null ? null : tl('مديرك {0}', [BalanceReqState.me.value.parent!.title]),
+        page: () => MergedSection.openOnly(
+            title: tl('طلب رصيد من مديرك'), reason: tl('طلب الرصيد للصفحة المفتوحة وحدها — افتحها من «شركاتي»'), child: SubBalanceRequestScreen()),
       ),
     if (SelfDepositState.visible)
       AppModule(
@@ -407,19 +408,19 @@ List<AppModule> buildAppModules() {
         unavailable: topupCardLock(SelfDepositState.gate.value!),
         icon: LucideIcons.banknoteArrowUp300,
         tone: AppTone.success,
-        title: 'شحن رصيد الصفحة',
+        title: tl('شحن رصيد الصفحة'),
         // «متوقّفٌ مؤقّتاً»: البطاقة مفتوحة لسجلّ العمليّات و«تحقّق» وحدهما.
         subtitle: ProviderService.isFiberx
-            ? 'زين كاش أو كي كارد — يُضاف لمحفظة فايبر اكس'
+            ? tl('زين كاش أو كي كارد — يُضاف لمحفظة فايبر اكس')
             : SelfDepositState.gate.value!.block == SelfDepositBlock.paused
-                ? 'متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم'
-                : 'زين كاش أو كارت تعبئة — يُضاف لرصيد صفحتك بالساس',
+                ? tl('متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم')
+                : tl('زين كاش أو كارت تعبئة — يُضاف لرصيد صفحتك بالساس'),
         status: !ProviderService.isFiberx && SelfDepositState.gate.value!.block == SelfDepositBlock.paused
-            ? 'متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم'
+            ? tl('متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم')
             : null,
         // «كل الشركات» (٨ نوفمبر): للمفتوحة وحدها — الشحن مالٌ يُضاف لرصيد صفحتها (لا يُوجَّه)
         page: () => MergedSection.openOnly(
-            title: 'شحن رصيد الصفحة',
+            title: tl('شحن رصيد الصفحة'),
             reason: 'merged.reason_topup'.trm(),
             child: ProviderService.isFiberx ? const FiberxTopupScreen() : const TopupScreen()),
       ),
@@ -430,13 +431,13 @@ List<AppModule> buildAppModules() {
       AppModule(
         id: 'jtpay',
         group: AppModuleGroup.finance,
-        unavailable: JtpayState.gate.value!.ownerOnly ? 'لصاحب الصفحة فقط — اطلبه من مديرك' : null,
+        unavailable: JtpayState.gate.value!.ownerOnly ? tl('لصاحب الصفحة فقط — اطلبه من مديرك') : null,
         icon: LucideIcons.walletCards300,
         tone: AppTone.success,
-        title: 'شحن من pay الجزيرة',
+        title: tl('شحن من pay الجزيرة'),
         subtitle:
-            JtpayState.gate.value!.paused ? 'متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم' : 'زين كاش أو بطاقة ← رصيد pay ← صفحتك بالساس',
-        page: () => MergedSection.openOnly(title: 'شحن من pay الجزيرة', reason: 'merged.reason_topup'.trm(), child: const JtpayScreen()),
+            JtpayState.gate.value!.paused ? tl('متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم') : tl('زين كاش أو بطاقة ← رصيد pay ← صفحتك بالساس'),
+        page: () => MergedSection.openOnly(title: tl('شحن من pay الجزيرة'), reason: 'merged.reason_topup'.trm(), child: const JtpayScreen()),
       ),
     // §١٢ «الكارتات» — مخزون كارتات التعبئة. الخادم يقول `enabled` في admin-widgets والبطاقة تتبعه،
     // ومجهولة الشارة لا تُظهرها. الموظّف يفتحه بصلاحيّة التفعيل/التمديد وحدها.
@@ -484,13 +485,13 @@ List<AppModule> buildAppModules() {
         id: 'tickets',
         group: AppModuleGroup.comms,
         locked: !Perms.has('tickets.view'),
-        unavailable: TicketsState.gate.value!.scoped ? 'لموظّفي الحساب كلّه' : null,
+        unavailable: TicketsState.gate.value!.scoped ? tl('لموظّفي الحساب كلّه') : null,
         icon: LucideIcons.ticket300,
         tone: AppTone.info,
         // «تذاكر المشتركين» بصفحة الوطنيّ — بجانب «التذاكر» لدعم بوّابته أعلاه (المالك ٢٣ نوفمبر)؛ وغيرها «التذاكر».
         title: ticketsSectionTitle(),
         subtitle: switch (TicketsState.bellBadge) {
-          0 => 'تذاكر مشتركيك من تطبيقهم — ردّ وتابع حتى الحلّ',
+          0 => tl('تذاكر مشتركيك من تطبيقهم — ردّ وتابع حتى الحلّ'),
           final n => ticketsBadgeLabel(n, TicketsState.badgeRule),
         },
         badge: TicketsState.bellBadge,
@@ -503,13 +504,13 @@ List<AppModule> buildAppModules() {
       AppModule(
         id: 'field_team',
         group: AppModuleGroup.manage,
-        unavailable: FieldTeamState.canManage ? null : 'تحتاج صلاحيّة «الصيانة والمبيعات» من مديرك',
+        unavailable: FieldTeamState.canManage ? null : tl('تحتاج صلاحيّة «الصيانة والمبيعات» من مديرك'),
         icon: LucideIcons.hardHat300,
         tone: AppTone.warning,
         title: kFieldTeamTitle,
         subtitle: switch (FieldTeamState.gate.value?.waiting ?? 0) {
-          0 => 'مهامّ الصيانة والتركيب تصل فريقك على هواتفهم، وتتابعها هنا',
-          final n => '$n بانتظار إسنادك — مهامّ فريق الصيانة والمبيعات',
+          0 => tl('مهامّ الصيانة والتركيب تصل فريقك على هواتفهم، وتتابعها هنا'),
+          final n => tl('{0} بانتظار إسنادك — مهامّ فريق الصيانة والمبيعات', [n]),
         },
         badge: FieldTeamState.canManage ? FieldTeamState.gate.value?.waiting : null,
         page: FieldTeamScreen.mergedPage,
@@ -525,8 +526,8 @@ List<AppModule> buildAppModules() {
         tone: AppTone.success,
         title: FreeUsersScreen.title,
         subtitle: switch (FreeUsersState.gate.value?.summary?.endingSoon ?? 0) {
-          0 => 'بِع يوزرات الشركة الفري شهريّاً — يُطفأ تلقائيّاً عند انتهاء مدّته',
-          final n => '$n ينتهي خلال يوم — يوزرات الشركة الفري المبيعة شهريّاً',
+          0 => tl('بِع يوزرات الشركة الفري شهريّاً — يُطفأ تلقائيّاً عند انتهاء مدّته'),
+          final n => tl('{0} ينتهي خلال يوم — يوزرات الشركة الفري المبيعة شهريّاً', [n]),
         },
         badge: FreeUsersState.gate.value?.summary?.endingSoon,
         page: FreeUsersScreen.mergedPage,
@@ -538,13 +539,13 @@ List<AppModule> buildAppModules() {
         id: 'renew_requests',
         group: AppModuleGroup.manage,
         locked: !Perms.has('renew_requests.use'),
-        unavailable: RenewRequestsState.gate.value!.access.scoped ? 'لموظّفي الحساب كلّه' : null,
+        unavailable: RenewRequestsState.gate.value!.access.scoped ? tl('لموظّفي الحساب كلّه') : null,
         icon: LucideIcons.inbox300,
         tone: AppTone.warning,
-        title: 'طلبات التفعيل',
+        title: tl('طلبات التفعيل'),
         subtitle: RenewRequestsState.pending > 0
-            ? '${RenewRequestsState.pending} بانتظارك — طلبات تجديد من تطبيق المشترك'
-            : 'طلبات تجديد مشتركيك من تطبيقهم مع صورة التحويل',
+            ? tl('{0} بانتظارك — طلبات تجديد من تطبيق المشترك', [RenewRequestsState.pending])
+            : tl('طلبات تجديد مشتركيك من تطبيقهم مع صورة التحويل'),
         page: RenewRequestsScreen.mergedPage,
       ),
     // ايرث لنك (٢٠ نوفمبر — المالك: «نفتحله قسم المدراء بس خاص بس ديون اخرى وشحن رصيد للمدراء… ماكو لا نقاط ولا سحب ولا تغير
@@ -559,7 +560,7 @@ List<AppModule> buildAppModules() {
           icon: LucideIcons.userCog300,
           tone: AppTone.brand,
           title: 'more.managers'.tr(),
-          subtitle: 'شحن رصيد حساباتك التابعة وديونها الأخرى',
+          subtitle: tl('شحن رصيد حساباتك التابعة وديونها الأخرى'),
           page: () => MergedSection.openOnly(
               title: 'more.managers'.tr(),
               reason: 'merged.reason_transfer'.trm(),
@@ -577,7 +578,7 @@ List<AppModule> buildAppModules() {
         // فايبر اكس: لا مدراء فرعيّين عندنا لحسابه بعد — بمكانه مقفلاً بالسبب لا «لا صلاحيّة». والشركة المُضافة: حساباتها
         // الفرعيّة عند مزوّدها بقدرة محوّله (managers.view) — بلاها السبب نفسه.
         unavailable: sessionIsFiberx
-            ? 'غير متاح لحساب فايبر اكس بعد'
+            ? tl('غير متاح لحساب فايبر اكس بعد')
             : (sessionIsKit && !Perms.isEmployee && !Perms.has('managers.view'))
                 ? 'more.kit_unavailable'.tr(namedArgs: {'name': ProviderService.label})
                 : null,
@@ -586,7 +587,7 @@ List<AppModule> buildAppModules() {
         title: 'more.managers'.tr(),
         // «طلبات الرصيد» من مدرائه الفرعيّين (٢٤ نوفمبر): العدد بجانب السهم والسطر يقوله
         subtitle: BalanceReqState.incoming.value > 0
-            ? '${'more.managers_hint'.tr()} · ${BalanceReqState.incoming.value} طلبات رصيد بانتظارك'
+            ? tl('{0} · {1} طلبات رصيد بانتظارك', ['more.managers_hint'.tr(), BalanceReqState.incoming.value])
             : 'more.managers_hint'.tr(),
         badge: BalanceReqState.incoming.value > 0 ? BalanceReqState.incoming.value : null,
         page: ManagersScreen.mergedPage,
@@ -673,10 +674,10 @@ List<AppModule> buildAppModules() {
           group: AppModuleGroup.earthlink,
           icon: LucideIcons.receiptText300,
           tone: AppTone.brand,
-          title: 'كشف الحساب',
-          subtitle: 'حركات رصيد الإيداع — الشحن للمدراء من «المدراء»',
+          title: tl('كشف الحساب'),
+          subtitle: tl('حركات رصيد الإيداع — الشحن للمدراء من «المدراء»'),
           page: () => MergedSection.openOnly(
-              title: 'كشف الحساب',
+              title: tl('كشف الحساب'),
               reason: 'merged.reason_transfer'.trm(),
               serves: (c) => c.provider == MergedProvider.earthlink,
               servesNote: 'merged.serves_el'.trm(),
@@ -691,8 +692,8 @@ List<AppModule> buildAppModules() {
           locked: !Perms.has('reports.financial') || !Sees.prices,
           icon: LucideIcons.clipboardList300,
           tone: AppTone.brand,
-          title: 'الكارتات المطلوبة',
-          subtitle: 'كم كارتاً ورصيداً تحتاج ليوم / ٣ أيام / أسبوع / شهر',
+          title: tl('الكارتات المطلوبة'),
+          subtitle: tl('كم كارتاً ورصيداً تحتاج ليوم / ٣ أيام / أسبوع / شهر'),
           // ٨ نوفمبر (الخادم 99e1913): قراءةٌ موجَّهة لكلّ شركة ايرث لنك — غيرها «غير متاح» بسببه
           page: () => MergedSection(
               readOnly: true,
@@ -700,7 +701,7 @@ List<AppModule> buildAppModules() {
               prefixes: const ['/api/v2/el/prepaid-needed'],
               serves: (c) => c.provider == MergedProvider.earthlink,
               servesNote: 'merged.serves_el'.trm(),
-              lockTitle: 'الكارتات المطلوبة',
+              lockTitle: tl('الكارتات المطلوبة'),
               child: const ElRequiredCardsScreen()),
         ),
     ],

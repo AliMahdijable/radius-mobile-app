@@ -17,6 +17,7 @@ import '../../theme/typography.dart';
 import 'whatsapp_templates_screen.dart';
 import 'widgets/send_scope_panel.dart';
 import '../desktop/desk_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة حالة WhatsApp — تعرض حالة الاتصال + QR للربط + قائمة
 /// الـtoggles لكل المسارات التلقائية + رابط لقوالب الواتساب.
@@ -1387,14 +1388,14 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'الوضع اليدوي للواتساب',
+                            tl('الوضع اليدوي للواتساب'),
                             style: AppType.buttonBold(),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             isManual
-                                ? 'مفعّل — يفتح واتسابك'
-                                : 'مطفأ — الإرسال تلقائي',
+                                ? tl('مفعّل — يفتح واتسابك')
+                                : tl('مطفأ — الإرسال تلقائي'),
                             style: AppType.pillBold(color: isManual ? purple : AppColors.textMid),
                           ),
                         ],
@@ -1410,8 +1411,8 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                 const SizedBox(height: 10),
                 Text(
                   isManual
-                      ? '✅ بعد كل عمليّة (تسديد/تفعيل/تمديد/تذكير/QR/إرسال معلومات) تفتح نافذة معاينة الرسالة → تضغط "افتح واتسابي" → واتسابك يفتح مع النصّ جاهز → تضغط إرسال. يعمل حتى لو انقطع WA على الخادم.'
-                      : 'الإرسالات تمرّ عبر جلسة WA على الخادم تلقائياً. لو حصل ban/تعليق للجلسة أو تخاف من مخاطر WA على الخادم، فعّل الوضع اليدوي.',
+                      ? tl('✅ بعد كل عمليّة (تسديد/تفعيل/تمديد/تذكير/QR/إرسال معلومات) تفتح نافذة معاينة الرسالة → تضغط "افتح واتسابي" → واتسابك يفتح مع النصّ جاهز → تضغط إرسال. يعمل حتى لو انقطع WA على الخادم.')
+                      : tl('الإرسالات تمرّ عبر جلسة WA على الخادم تلقائياً. لو حصل ban/تعليق للجلسة أو تخاف من مخاطر WA على الخادم، فعّل الوضع اليدوي.'),
                   style: TextStyle(
                     fontFamily: AppType.family,
                     fontSize: 12.5,
@@ -1475,7 +1476,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
             ],
           ),
         ),

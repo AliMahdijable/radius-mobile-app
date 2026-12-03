@@ -5,6 +5,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// اختصار الآلاف في حقول المال — طلب المستخدم 2026-08-29:
 /// «من يكتب 25 الحقل يتحوّل إلى 25000».
@@ -249,7 +250,7 @@ class _AmountTextFieldState extends State<AmountTextField> {
                   const SizedBox(width: Sp.xs),
                   Text(
                     // الرمز قبل الرقم («سيُحفظ IQD 50,000») كبقيّة التطبيق — ١ ديسمبر
-                    'سيُحفظ ${widget.currency} ${AmountShorthand.format(AmountShorthand.expand(_value))}',
+                    tl('سيُحفظ {0} {1}', [widget.currency, AmountShorthand.format(AmountShorthand.expand(_value))]),
                     style: AppType.muted(color: AppColors.brandOnSoft),
                   ),
                 ],
@@ -263,7 +264,7 @@ class _AmountTextFieldState extends State<AmountTextField> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Sp.xxs, vertical: 2),
                     child: Text(
-                      'خلّيه ${AmountShorthand.format(_value)}',
+                      tl('خلّيه {0}', [AmountShorthand.format(_value)]),
                       style: AppType.muted(color: AppColors.textMid).copyWith(
                         fontWeight: FontWeight.w600,
                         decoration: TextDecoration.underline,

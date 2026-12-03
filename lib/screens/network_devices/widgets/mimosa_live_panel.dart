@@ -26,6 +26,7 @@ import '../../../core/util/bidi.dart';
 import 'desk_device_kit.dart';
 import '../../../core/widgets/copyable.dart';
 import 'device_ip_link.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لوحة مراقبة حيّة لأجهزة Mimosa (B5/B5c/B11/B24/A5/C5/C5c) — SNMP v2c فقط.
 ///
@@ -162,8 +163,8 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             'port=${widget.device.apiPort ?? 161}');
       }
       if (community.isEmpty) {
-        throw MimosaException('لم يتم إعداد SNMP community string. '
-            'عدّل الجهاز وأدخل الـcommunity (عادةً "public").');
+        throw MimosaException(tl('لم يتم إعداد SNMP community string. '
+            'عدّل الجهاز وأدخل الـcommunity (عادةً "public").'));
       }
       final port = widget.device.apiPort ?? 161;
       final s = await MimosaApi.fetchStats(
@@ -407,58 +408,58 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       DeskPanelCard(children: [
         DeskLiveHeader(
           icon: LucideIcons.radioTower300,
-          title: 'مراقبة حيّة · Mimosa (SNMP)',
+          title: tl('مراقبة حيّة · Mimosa (SNMP)'),
           monitoring: _monitoring,
           loading: _loading,
           status: _monitoring
-              ? 'مباشر · يتحدّث كلّ ${_refreshInterval.inSeconds} ثوانٍ${fresh != null ? ' · قبل $fresh ث' : ''}'
-              : 'موقوف',
+              ? tl('مباشر · يتحدّث كلّ {0} ثوانٍ{1}', [_refreshInterval.inSeconds, fresh != null ? tl(' · قبل {0} ث', [fresh]) : ''])
+              : tl('موقوف'),
           onRefresh: _loading ? null : _fetch,
           onToggle: _monitoring ? _stopMonitoring : _startMonitoring,
         ),
         if (_error != null) DeskNotice(icon: LucideIcons.triangleAlert300, text: _error!, tone: AppTone.danger),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.radioTower300, label: 'الاسم', value: s.deviceName ?? s.sysName ?? ''),
-          if (widget.device.model?.isNotEmpty == true) (icon: LucideIcons.tag300, label: 'الطراز', value: widget.device.model!),
-          if (s.firmwareVersion != null) (icon: LucideIcons.package300, label: 'البرنامج', value: s.firmwareVersion!),
+          (icon: LucideIcons.radioTower300, label: tl('الاسم'), value: s.deviceName ?? s.sysName ?? ''),
+          if (widget.device.model?.isNotEmpty == true) (icon: LucideIcons.tag300, label: tl('الطراز'), value: widget.device.model!),
+          if (s.firmwareVersion != null) (icon: LucideIcons.package300, label: tl('البرنامج'), value: s.firmwareVersion!),
           if (s.linkUptimeSec != null && s.linkUptimeSec! > 0)
-            (icon: LucideIcons.clock300, label: 'الوصلة قائمةٌ منذ', value: deskUptimeAr(Duration(seconds: s.linkUptimeSec!))),
-          if (s.wirelessMode != null) (icon: LucideIcons.arrowLeftRight300, label: 'الوضع', value: _modeLabel(s.wirelessMode!)),
-          if (s.channelWidthMhz != null) (icon: LucideIcons.satellite300, label: 'عرض القناة', value: iso('${s.channelWidthMhz} MHz')),
+            (icon: LucideIcons.clock300, label: tl('الوصلة قائمةٌ منذ'), value: deskUptimeAr(Duration(seconds: s.linkUptimeSec!))),
+          if (s.wirelessMode != null) (icon: LucideIcons.arrowLeftRight300, label: tl('الوضع'), value: _modeLabel(s.wirelessMode!)),
+          if (s.channelWidthMhz != null) (icon: LucideIcons.satellite300, label: tl('عرض القناة'), value: iso('${s.channelWidthMhz} MHz')),
         ]),
         DeskTilesRow(tiles: [
           DeskMetricTile(
             icon: LucideIcons.arrowDown300,
-            label: 'قدرة الاستقبال',
+            label: tl('قدرة الاستقبال'),
             color: rx != null ? Grade.signal(rx).fill : AppColors.textLow,
             value: DeskBigValue(rx != null ? db(rx) : '—', 'dBm', color: rx != null ? Grade.signal(rx).fill : null),
-            footer: deskSub(s.totalTxPowerDbm != null ? 'الإرسال ${iso('${db(s.totalTxPowerDbm!)} dBm')}' : '—'),
+            footer: deskSub(s.totalTxPowerDbm != null ? tl('الإرسال {0}', [iso('${db(s.totalTxPowerDbm!)} dBm')]) : '—'),
           ),
           DeskMetricTile(
             icon: LucideIcons.activity300,
             label: 'SNR',
             color: snr != null ? Grade.snr(snr).fill : AppColors.textLow,
             value: DeskBigValue(snr != null ? db(snr, digits: 0) : '—', 'dB', color: snr != null ? Grade.snr(snr).fill : null),
-            footer: deskSub(snr != null ? 'أفضل سلسلة' : 'لا يقرؤه هذا الجهاز'),
+            footer: deskSub(snr != null ? tl('أفضل سلسلة') : tl('لا يقرؤه هذا الجهاز')),
           ),
           DeskMetricTile(
             icon: LucideIcons.gauge300,
-            label: 'هامش الإشارة',
+            label: tl('هامش الإشارة'),
             color: margin == null ? AppColors.textLow : marginTone.fill,
             value: DeskBigValue(margin == null ? '—' : (margin >= 0 ? '+${db(margin)}' : db(margin)), 'dB',
                 color: margin == null ? null : marginTone.fill),
-            footer: deskSub(s.targetRxPowerDbm != null ? 'المستهدف ${iso('${db(s.targetRxPowerDbm!)} dBm')}' : 'لا قيمة مستهدفة'),
+            footer: deskSub(s.targetRxPowerDbm != null ? tl('المستهدف {0}', [iso('${db(s.targetRxPowerDbm!)} dBm')]) : tl('لا قيمة مستهدفة')),
           ),
           DeskMetricTile(
             icon: LucideIcons.chartLine300,
-            label: 'سعة الوصلة (PHY)',
+            label: tl('سعة الوصلة (PHY)'),
             color: AppColors.chartLine,
             value: DeskBigValue(s.phyRxRateMbps?.toString() ?? '—', 'Mbps', color: AppColors.chartLine),
-            footer: deskSub(s.phyTxRateMbps != null ? 'استقبال · الإرسال ${iso('${s.phyTxRateMbps} Mbps')}' : 'استقبال'),
+            footer: deskSub(s.phyTxRateMbps != null ? tl('استقبال · الإرسال {0}', [iso('${s.phyTxRateMbps} Mbps')]) : tl('استقبال')),
           ),
           DeskMetricTile(
             icon: LucideIcons.circleAlert300,
-            label: 'أخطاء الحزم',
+            label: tl('أخطاء الحزم'),
             color: Grade.errorRate(math.max(s.perRxRatePct ?? 0, s.perTxRatePct ?? 0)).fill,
             value: DeskBigValue(
                 s.perRxRatePct == null && s.perTxRatePct == null
@@ -467,8 +468,8 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
                 '%',
                 color: Grade.errorRate(math.max(s.perRxRatePct ?? 0, s.perTxRatePct ?? 0)).fill),
             footer: deskSub(isoJoin([
-              if (s.perRxRatePct != null) 'استقبال ${iso('${s.perRxRatePct!.toStringAsFixed(1)}%')}',
-              if (s.perTxRatePct != null) 'إرسال ${iso('${s.perTxRatePct!.toStringAsFixed(1)}%')}',
+              if (s.perRxRatePct != null) tl('استقبال {0}', [iso('${s.perRxRatePct!.toStringAsFixed(1)}%')]),
+              if (s.perTxRatePct != null) tl('إرسال {0}', [iso('${s.perTxRatePct!.toStringAsFixed(1)}%')]),
             ], ' · ')),
           ),
           DeskTempTile(celsius: s.temperatureC),
@@ -477,7 +478,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           samples: [for (final h in _history) (rx: h.rxBps, tx: h.txBps)],
           capacity: _maxHistory,
           interval: _refreshInterval,
-          subtitle: 'الواجهة الأنشط',
+          subtitle: tl('الواجهة الأنشط'),
         ),
       ]),
       if (_clients.isNotEmpty) ...[
@@ -487,9 +488,9 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           initiallyExpanded: true,
           header: DeskSectionHeader(
             icon: LucideIcons.users300,
-            title: 'العملاء المتّصلون',
+            title: tl('العملاء المتّصلون'),
             count: _clients.length,
-            hint: 'متّصلٌ الآن ${_clients.where((c) => c.online).length}',
+            hint: tl('متّصلٌ الآن {0}', [_clients.where((c) => c.online).length]),
           ),
           content: RepaintBoundary(child: _deskClientsTable(_clients)),
         ),
@@ -501,13 +502,13 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             : ExpandableSection(
                 key: PageStorageKey('mimosa-${widget.device.id}-chains'),
                 initiallyExpanded: true,
-                header: DeskSectionHeader(icon: LucideIcons.signal300, title: 'السلاسل', count: s.chains.length),
+                header: DeskSectionHeader(icon: LucideIcons.signal300, title: tl('السلاسل'), count: s.chains.length),
                 content: _deskChainsTable(s.chains),
               ),
         ExpandableSection(
           key: PageStorageKey('mimosa-${widget.device.id}-info'),
           initiallyExpanded: true,
-          header: const DeskSectionHeader(icon: LucideIcons.info300, title: 'معلومات الجهاز'),
+          header: DeskSectionHeader(icon: LucideIcons.info300, title: tl('معلومات الجهاز')),
           content: _deskInfoFacts(s),
         ),
       ),
@@ -516,7 +517,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
 
   Widget _deskChainsTable(List<MimosaChain> chains) {
     return DeskTable(
-      columns: const [('السلسلة', 2), ('الاستقبال', 3), ('الضوضاء', 3), ('SNR', 2), ('التردّد', 3)],
+      columns: [(tl('السلسلة'), 2), (tl('الاستقبال'), 3), (tl('الضوضاء'), 3), ('SNR', 2), (tl('التردّد'), 3)],
       rows: [
         for (final c in chains)
           [
@@ -542,16 +543,16 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
 
   Widget _deskInfoFacts(MimosaStats s) {
     return DeskFactsGrid(maxColumns: 2, facts: [
-      if (s.ssid?.isNotEmpty == true) DeskFact('اسم الشبكة (SSID)', s.ssid!, ltr: true, copy: true),
-      if (s.antennaGainDbi != null) DeskFact('كسب الهوائي', '${s.antennaGainDbi} dBi', ltr: true),
-      if (s.firmwareVersion != null) DeskFact('البرنامج', s.firmwareVersion!, ltr: true, copy: true),
-      if (s.serialNumber != null) DeskFact('الرقم التسلسليّ', s.serialNumber!, ltr: true, copy: true),
+      if (s.ssid?.isNotEmpty == true) DeskFact(tl('اسم الشبكة (SSID)'), s.ssid!, ltr: true, copy: true),
+      if (s.antennaGainDbi != null) DeskFact(tl('كسب الهوائي'), '${s.antennaGainDbi} dBi', ltr: true),
+      if (s.firmwareVersion != null) DeskFact(tl('البرنامج'), s.firmwareVersion!, ltr: true, copy: true),
+      if (s.serialNumber != null) DeskFact(tl('الرقم التسلسليّ'), s.serialNumber!, ltr: true, copy: true),
       if (s.hasGps)
-        DeskFact('الإحداثيّات', '${s.latitude!.toStringAsFixed(6)}, ${s.longitude!.toStringAsFixed(6)}',
+        DeskFact(tl('الإحداثيّات'), '${s.latitude!.toStringAsFixed(6)}, ${s.longitude!.toStringAsFixed(6)}',
             ltr: true, copy: true),
-      if (s.altitude != null) DeskFact('الارتفاع', '${s.altitude} m', ltr: true),
-      if (s.gpsSats != null) DeskFact('أقمار GPS', '${s.gpsSats}', ltr: true),
-      const DeskFact('المعالج والذاكرة', 'لا يُظهرهما برنامج Mimosa'),
+      if (s.altitude != null) DeskFact(tl('الارتفاع'), '${s.altitude} m', ltr: true),
+      if (s.gpsSats != null) DeskFact(tl('أقمار GPS'), '${s.gpsSats}', ltr: true),
+      DeskFact(tl('المعالج والذاكرة'), tl('لا يُظهرهما برنامج Mimosa')),
     ]);
   }
 
@@ -564,27 +565,27 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DeskTable(
         columns: [
-          ('العميل', 4),
+          (tl('العميل'), 4),
           if (ip) ('IP', 3),
-          ('الماك', 3),
-          ('الإشارة', 3),
+          (tl('الماك'), 3),
+          (tl('الإشارة'), 3),
           if (snr) ('SNR', 2),
-          ('السرعة', 3),
-          if (dist) ('المسافة', 2),
-          ('متّصل منذ', 2),
+          (tl('السرعة'), 3),
+          if (dist) (tl('المسافة'), 2),
+          (tl('متّصل منذ'), 2),
         ],
         rows: [
           for (final c in list.take(limit))
             [
               DeskNameCell(
                 name: (c.name?.trim().isNotEmpty == true) ? c.name!.trim() : 'بلا اسم',
-                sub: isoJoin([c.online ? 'متّصل' : 'غير متّصل', if (c.hwModel != null) c.hwModel!], ' · '),
+                sub: isoJoin([c.online ? tl('متّصل') : tl('غير متّصل'), if (c.hwModel != null) c.hwModel!], ' · '),
                 tone: c.online ? AppTone.success : AppTone.danger,
                 dim: !c.online,
                 copy: c.name?.trim().isNotEmpty == true,
               ),
               if (ip) c.ip != null ? DeskMonoCell(c.ip!, label: 'IP', link: true) : deskDash(),
-              DeskMonoCell(c.mac, label: 'الماك'),
+              DeskMonoCell(c.mac, label: tl('الماك')),
               c.rssiDbm != null
                   ? DeskDotValue(value: '${c.rssiDbm}', unit: 'dBm', color: Grade.signal(c.rssiDbm).fill)
                   : deskDash(),
@@ -610,7 +611,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         ],
       ),
       if (list.length > limit)
-        deskMoreRows(list.length - limit, one: 'عميلٌ آخر', two: 'عميلان آخران', few: 'عملاء آخرين', many: 'عميلاً آخر'),
+        deskMoreRows(list.length - limit, one: tl('عميلٌ آخر'), two: tl('عميلان آخران'), few: tl('عملاء آخرين'), many: tl('عميلاً آخر')),
     ]);
   }
 
@@ -646,8 +647,8 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           const SizedBox(width: 6),
           Text(
             _monitoring
-                ? (freshS != null ? 'مباشر · قبل $freshSث' : 'مباشر')
-                : 'موقوف',
+                ? (freshS != null ? tl('مباشر · قبل {0}ث', [freshS]) : tl('مباشر'))
+                : tl('موقوف'),
             style: AppType.microBold(
                 color: _monitoring ? AppColors.success : AppColors.textMid),
           ),
@@ -657,13 +658,13 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       IconButton(
         onPressed: _loading ? null : _fetch,
         icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.textMid),
-        tooltip: 'تحديث الآن',
+        tooltip: tl('تحديث الآن'),
       ),
       IconButton(
         onPressed: _monitoring ? _stopMonitoring : _startMonitoring,
         icon: Icon(_monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16, color: AppColors.textMid),
-        tooltip: _monitoring ? 'إيقاف' : 'بدء',
+        tooltip: _monitoring ? tl('إيقاف') : tl('بدء'),
       ),
     ]);
   }
@@ -816,24 +817,24 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         Row(children: [
           Icon(LucideIcons.gauge300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('هامش الإشارة', style: AppType.bodyBold()),
+          Text(tl('هامش الإشارة'), style: AppType.bodyBold()),
         ]),
         const SizedBox(height: 12),
         Row(children: [
           Expanded(
-              child: _marginTile('الفعلي', actual.toStringAsFixed(1), 'dBm',
+              child: _marginTile(tl('الفعلي'), actual.toStringAsFixed(1), 'dBm',
                   AppColors.textHi)),
           Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Icon(LucideIcons.arrowRight300,
                   size: 12, color: AppColors.textLow)),
           Expanded(
-              child: _marginTile('المتوقّع', target.toStringAsFixed(1), 'dBm',
+              child: _marginTile(tl('المتوقّع'), target.toStringAsFixed(1), 'dBm',
                   AppColors.textMid)),
           _heroDivider(),
           Expanded(
               child: _marginTile(
-                  'الهامش',
+                  tl('الهامش'),
                   margin >= 0
                       ? '+${margin.toStringAsFixed(1)}'
                       : margin.toStringAsFixed(1),
@@ -941,7 +942,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       header: Row(children: [
         Icon(LucideIcons.users300, size: 14, color: AppColors.brandAccent),
         const SizedBox(width: 6),
-        Text('العملاء المتصلون (${_clients.length})',
+        Text(tl('العملاء المتصلون ({0})', [_clients.length]),
             style: AppType.bodyBold()),
         const SizedBox(width: 6),
         Container(
@@ -1021,7 +1022,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
                 const SizedBox(width: 3),
                 Expanded(
                     child: Copyable(
-                  label: 'الماك',
+                  label: tl('الماك'),
                   value: c.mac,
                   child: Text(c.mac,
                       textDirection: TextDirection.ltr,
@@ -1118,12 +1119,12 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         Row(children: [
           Icon(LucideIcons.chartLine300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('حركة البيانات', style: AppType.pillBold(color: AppColors.textHi)),
+          Text(tl('حركة البيانات'), style: AppType.pillBold(color: AppColors.textHi)),
           const Spacer(),
           // لا رقم قبل عيّنتين: «٠» يوحي بوصلةٍ صامتة وهي تحمل عشرات
           // الميغا، والعيّنة الأولى بلا سابقة فلا فارق.
           if (_history.isEmpty)
-            Text('يقيس…', style: AppType.muted())
+            Text(tl('يقيس…'), style: AppType.muted())
           else ...[
             _legendChip('↓', _formatBps(lastRx), rxColor),
             const SizedBox(width: 6),
@@ -1265,7 +1266,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         Row(children: [
           Icon(LucideIcons.chartLine300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('سعة الوصلة (PHY)', style: AppType.bodyBold()),
+          Text(tl('سعة الوصلة (PHY)'), style: AppType.bodyBold()),
         ]),
         // ⚠️ «سعة» لا «أداء»: هذان الرقمان معدّل الطبقة الفيزيائيّة —
         // أقصى ما تحمله الوصلة، لا ما تحمله فعلاً. والمرور الحقيقيّ في
@@ -1328,7 +1329,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         Row(children: [
           Icon(LucideIcons.cpu300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('النظام', style: AppType.bodyBold()),
+          Text(tl('النظام'), style: AppType.bodyBold()),
         ]),
         const SizedBox(height: 12),
         // ⚠️ «زمن التشغيل» = منذ متى **والوصلة قائمة**. ولا سقوطَ إلى
@@ -1342,14 +1343,14 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         // فالسطر يغيب حتّى تصل قيمتُه الصحيحة. غيابُ سطرٍ لحظةً أهون
         // من رقمٍ يكذب — والرقم هنا يقول إنّ البرج سقط قبل دقائق.
         if (s.linkUptimeSec != null)
-          _infoRow('زمن التشغيل', _formatUptime(s.linkUptimeSec!)),
+          _infoRow(tl('زمن التشغيل'), _formatUptime(s.linkUptimeSec!)),
         if (s.antennaGainDbi != null)
           _infoRow('Antenna Gain', '${s.antennaGainDbi} dBi'),
         if (s.wirelessMode != null)
           _infoRow('Mode', _modeLabel(s.wirelessMode!)),
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('CPU/RAM غير متوفّرين — firmware Mimosa يخفيهما',
+          child: Text(tl('CPU/RAM غير متوفّرين — firmware Mimosa يخفيهما'),
               style: TextStyle(
                   fontSize: 9.5,
                   height: 1.2,
@@ -1393,15 +1394,15 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: mapsUrl));
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('نُسخ رابط Google Maps'),
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(tl('نُسخ رابط Google Maps')),
                     duration: Duration(seconds: 2),
                     behavior: SnackBarBehavior.floating));
               }
             },
             icon: Icon(LucideIcons.externalLink300,
                 size: 16, color: AppColors.brand),
-            tooltip: 'نسخ رابط Google Maps',
+            tooltip: tl('نسخ رابط Google Maps'),
           ),
         ]),
         if (s.altitude != null) _infoRow('Altitude', '${s.altitude} m'),
@@ -1419,7 +1420,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       header: Row(children: [
         Icon(LucideIcons.info300, size: 14, color: AppColors.textMid),
         const SizedBox(width: 6),
-        Text('معلومات الجهاز', style: AppType.bodyBold()),
+        Text(tl('معلومات الجهاز'), style: AppType.bodyBold()),
       ]),
       content: Column(children: [
         if (s.firmwareVersion != null) _infoRow('Firmware', s.firmwareVersion!),
@@ -1514,9 +1515,9 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         Icon(LucideIcons.circleAlert300, size: 20, color: AppColors.error),
         const SizedBox(width: 8),
         Expanded(
-            child: Text(_error ?? 'خطأ',
+            child: Text(_error ?? tl('خطأ'),
                 style: AppType.bodyStrong(color: AppColors.error))),
-        TextButton(onPressed: _fetch, child: const Text('إعادة')),
+        TextButton(onPressed: _fetch, child: Text(tl('إعادة'))),
       ]),
     );
   }

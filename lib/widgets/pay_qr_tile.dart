@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «باركود الدفع» (٢٥ نوفمبر): صورة الباركود مصغّرةً على خلفيّةٍ بيضاء (تُقرأ بالوضع الداكن أيضاً)، والنقر يفتحها بملء الشاشة —
 /// تُعرض للصيرفة من الهاتف وتُكبَّر بالأصابع. تعذّر تحميلها ⇒ [onBroken] (المستدعي يُظهر الرقم احتياطاً).
@@ -59,7 +60,7 @@ class PayQrTile extends StatelessWidget {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 const Icon(LucideIcons.maximize2300, size: 14, color: _link),
                 const SizedBox(width: Sp.xs),
-                Flexible(child: Text('اضغط للتكبير — اعرضه بالصيرفة', style: AppType.micro(color: _link).copyWith(fontWeight: FontWeight.w700))),
+                Flexible(child: Text(tl('اضغط للتكبير — اعرضه بالصيرفة'), style: AppType.micro(color: _link).copyWith(fontWeight: FontWeight.w700))),
               ]),
             ]),
           ),

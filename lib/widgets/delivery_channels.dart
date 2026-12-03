@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قنوات إرسال الرسائل للمشترك (١٨ نوفمبر ٢٠٢٦ — المالك: «يكدر يختار اكثر من نوع او نوعين او نوع او ثلاث او تلقائي»، و«تلقائي
 /// خلي يكون بالاولية… للواتساب ثم تلي ثم التطبيق… اذا لا واتساب ولا تلي متوفر يلجا للتطبيق»).
@@ -15,9 +16,9 @@ enum DeliveryChannel { whatsapp, telegram, app }
 
 extension DeliveryChannelX on DeliveryChannel {
   String get label => switch (this) {
-        DeliveryChannel.whatsapp => 'واتساب',
-        DeliveryChannel.telegram => 'تلغرام',
-        DeliveryChannel.app => 'التطبيق',
+        DeliveryChannel.whatsapp => tl('واتساب'),
+        DeliveryChannel.telegram => tl('تلغرام'),
+        DeliveryChannel.app => tl('التطبيق'),
       };
 
   IconData get icon => switch (this) {
@@ -98,12 +99,12 @@ class ChannelLock {
 /// واتساب — كما كان قبلها حرفاً).
 String deliveryChoiceHint(DeliveryChoice v, {bool app = true}) {
   // بلا أسهم (⇒): خطّ التطبيق لا يرسمها — مربّعٌ فارغ مكانها
-  if (v.auto && !app) return 'رسالة وحدة لكل مشترك: تلغرام للي رابطه، والباقي واتساب';
-  if (v.auto) return 'رسالة وحدة لكل مشترك: واتساب، وإذا ما عنده أو فشل يروح لتلغرام، وبعدين التطبيق';
+  if (v.auto && !app) return tl('رسالة وحدة لكل مشترك: تلغرام للي رابطه، والباقي واتساب');
+  if (v.auto) return tl('رسالة وحدة لكل مشترك: واتساب، وإذا ما عنده أو فشل يروح لتلغرام، وبعدين التطبيق');
   final names = [for (final c in DeliveryChannel.values) if (v.channels.contains(c)) c.label];
-  if (names.length == 1) return 'يوصل بـ${names.first} وحده — اللي ما عنده ${names.first} ما يوصله شي';
-  final joined = names.length == 2 ? '${names[0]} و${names[1]}' : '${names[0]} و${names[1]} و${names[2]}';
-  return 'يوصل بـ$joined — اللي عنده أكثر من قناة يستلمه من كل وحدة';
+  if (names.length == 1) return tl('يوصل بـ{0} وحده — اللي ما عنده {1} ما يوصله شي', [names.first, names.first]);
+  final joined = names.length == 2 ? tl('{0} و{1}', [names[0], names[1]]) : tl('{0} و{1} و{2}', [names[0], names[1], names[2]]);
+  return tl('يوصل بـ{0} — اللي عنده أكثر من قناة يستلمه من كل وحدة', [joined]);
 }
 
 /// «قناة الإرسال» (المالك: «حسن تصميمها»): صفٌّ واحد من أربع بلاطات — «تلقائي» (اختيارٌ وحده) ثمّ واتساب وتلغرام والتطبيق (تُختار معاً
@@ -152,7 +153,7 @@ class DeliveryChannelsPicker extends StatelessWidget {
                   key: const ValueKey('channel-auto'),
                   icon: LucideIcons.split300,
                   color: AppColors.brand,
-                  label: 'تلقائي',
+                  label: tl('تلقائي'),
                   selected: value.auto,
                   radio: true,
                   onTap: enabled ? () => onChanged(const DeliveryChoice.auto()) : null,
@@ -182,14 +183,14 @@ class DeliveryChannelsPicker extends StatelessWidget {
         if (appOff > 0 && viaApp)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text('$appOff من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة — يوصلهم بالصندوق بلا إشعار',
+            child: Text(tl('{0} من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة — يوصلهم بالصندوق بلا إشعار', [appOff]),
                 key: const ValueKey('channel-app-off'), style: AppType.muted(color: AppColors.warning).copyWith(height: 1.5)),
           ),
         for (final c in locked)
           Padding(
             padding: const EdgeInsets.only(top: 2),
             // التقدّم بالبلاطة نفسها (120/800) — السطر يقول السبب وحده، فلا يلتفّ على 320
-            child: Text('${c.label} مقفول لحد ما يخلص تبليغه الحالي',
+            child: Text(tl('{0} مقفول لحد ما يخلص تبليغه الحالي', [c.label]),
                 key: ValueKey('channel-lock-${c.name}'), style: AppType.muted(color: AppColors.warning).copyWith(height: 1.5)),
           ),
       ],

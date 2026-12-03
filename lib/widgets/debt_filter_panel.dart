@@ -10,6 +10,7 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'list_kit.dart';
 import '../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لوحة «تحديد المدينين» — مشتركةٌ بين «التبليغات» و«إرسال عام» تلغرام (٩ نوفمبر). عمر **أقدم دينٍ لم يُسدَّد** و/أو مبلغ الدين،
 /// اختياريّان، والنتيجة من الخادم تحتهما (هو وحده يحسب العمر). الحقول (الأيّام والمبلغان) هنا؛ الفلتر نفسه عند الشاشة (onChanged)،
@@ -57,11 +58,11 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
   /// آخر ما أُرسل للشاشة — نقرتان قبل إعادة البناء تبنيان على الأحدث لا على القديم.
   late DebtFilter _cur;
 
-  static const _ranges = <(String, int?, int?)>[
-    ('حتى 25 ألف', null, 25000),
-    ('25 إلى 50 ألف', 25000, 50000),
-    ('50 إلى 100 ألف', 50000, 100000),
-    ('100 ألف فأكثر', 100000, null),
+  static final _ranges = <(String, int?, int?)>[
+    (tl('حتى 25 ألف'), null, 25000),
+    (tl('25 إلى 50 ألف'), 25000, 50000),
+    (tl('50 إلى 100 ألف'), 50000, 100000),
+    (tl('100 ألف فأكثر'), 100000, null),
   ];
 
   @override
@@ -181,8 +182,8 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('تحديد المدينين (اختياري)', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.cardTitle(color: AppColors.textHi)),
-                Text('بعمر الدين، أو بمبلغه، أو بالاثنين', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+                Text(tl('تحديد المدينين (اختياري)'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.cardTitle(color: AppColors.textHi)),
+                Text(tl('بعمر الدين، أو بمبلغه، أو بالاثنين'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
               ]),
             ),
             if (_df.active)
@@ -194,21 +195,21 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
                   setState(() => _customAge = false);
                   _set(DebtFilter.none);
                 },
-                child: Text('مسح', style: AppType.labelBold(color: AppColors.brand)),
+                child: Text(tl('مسح'), style: AppType.labelBold(color: AppColors.brand)),
               ),
           ]),
           const SizedBox(height: Sp.md),
           Text.rich(
             TextSpan(children: [
-              TextSpan(text: 'عمر الدين ', style: AppType.labelBold(color: AppColors.textBody)),
-              TextSpan(text: '(أقدم دين لم يُسدَّد)', style: AppType.micro(color: AppColors.textMid)),
+              TextSpan(text: tl('عمر الدين '), style: AppType.labelBold(color: AppColors.textBody)),
+              TextSpan(text: tl('(أقدم دين لم يُسدَّد)'), style: AppType.micro(color: AppColors.textMid)),
             ]),
           ),
           const SizedBox(height: Sp.sm),
           if (cap.age) ...[
             Wrap(spacing: Sp.x6, runSpacing: Sp.x6, children: [
               ListFilterChip(
-                label: 'أيّ عمر',
+                label: tl('أيّ عمر'),
                 tone: ListTone.warning,
                 active: _df.minAgeDays == null && !_customAge,
                 onTap: () {
@@ -228,7 +229,7 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
                   },
                 ),
               ListFilterChip(
-                label: 'مدّة أخرى',
+                label: tl('مدّة أخرى'),
                 tone: ListTone.warning,
                 active: _customAge,
                 // الصندوق يبدأ بالعمر المطبَّق الآن (شريحةٌ أو ما كُتب قبلها) — لا فارغاً والفلتر بعمرٍ آخر
@@ -263,23 +264,23 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
                   ),
                 ),
                 const SizedBox(width: Sp.sm),
-                Text('يوماً فأكثر', style: AppType.body(color: AppColors.textMid)),
+                Text(tl('يوماً فأكثر'), style: AppType.body(color: AppColors.textMid)),
               ]),
             ] else if (_df.minAgeDays != null) ...[
               const SizedBox(height: Sp.xs),
-              Text('من عمر أقدم دينٍ لم يسدّده ${arDaysCount(_df.minAgeDays!)} فأكثر، ومن عليه «دين قديم»',
+              Text(tl('من عمر أقدم دينٍ لم يسدّده {0} فأكثر، ومن عليه «دين قديم»', [arDaysCount(_df.minAgeDays!)]),
                   style: AppType.micro(color: AppColors.textMid)),
             ],
           ] else
-            _note(LucideIcons.info300, cap.ageNote ?? 'عمر الدين غير متاحٍ لهذه الشركة — حدّد بالمبلغ'),
+            _note(LucideIcons.info300, cap.ageNote ?? tl('عمر الدين غير متاحٍ لهذه الشركة — حدّد بالمبلغ')),
           const SizedBox(height: Sp.md),
-          Text('مبلغ الدين', style: AppType.labelBold(color: AppColors.textBody)),
+          Text(tl('مبلغ الدين'), style: AppType.labelBold(color: AppColors.textBody)),
           const SizedBox(height: Sp.sm),
           // بلا فاصل «إلى» بين الصندوقين: التلميحان «من»/«إلى» يكفيان، والعرض كلّه للرقم (٣٢٠ لا يلتصق «د.ع» به)
           Row(children: [
-            _amountBox(_minCtrl, 'من', true),
+            _amountBox(_minCtrl, tl('من'), true),
             const SizedBox(width: Sp.sm),
-            _amountBox(_maxCtrl, 'إلى', false),
+            _amountBox(_maxCtrl, tl('إلى'), false),
           ]),
           const SizedBox(height: Sp.sm),
           Wrap(spacing: Sp.x6, runSpacing: Sp.x6, children: [
@@ -307,28 +308,28 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
                       ? Row(children: [
                           Expanded(child: Text(widget.error!, maxLines: 3, style: AppType.micro(color: AppColors.error))),
                           if (widget.onRetry != null)
-                            TextButton(onPressed: widget.onRetry, child: Text('إعادة', style: AppType.labelBold(color: AppColors.brand))),
+                            TextButton(onPressed: widget.onRetry, child: Text(tl('إعادة'), style: AppType.labelBold(color: AppColors.brand))),
                         ])
                       : widget.busy || pv == null
                           ? Row(key: ValueKey(widget.pendingText != null ? 'debt-filter-pending' : 'debt-filter-busy'), children: [
                               const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
                               const SizedBox(width: Sp.sm),
                               Expanded(
-                                child: Text(widget.pendingText ?? 'يحسب من يطابق…', style: AppType.micro(color: AppColors.textMid)),
+                                child: Text(widget.pendingText ?? tl('يحسب من يطابق…'), style: AppType.micro(color: AppColors.textMid)),
                               ),
                             ])
                           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text.rich(TextSpan(children: [
                                 TextSpan(text: '${pv.audience}', style: AppType.statValue(color: AppColors.warningOnSoft)),
-                                TextSpan(text: ' ${widget.noun} يطابقون', style: AppType.body(color: AppColors.textMid)),
+                                TextSpan(text: tl(' {0} يطابقون', [widget.noun]), style: AppType.body(color: AppColors.textMid)),
                               ])),
                               if (pv.count != pv.audience || pv.legacy > 0 || pv.unknownAge > 0 || pv.notFound > 0)
                                 Text(
                                   [
-                                    if (pv.count != pv.audience) 'سيصل ${pv.count}',
-                                    if (pv.legacy > 0) '${pv.legacy} دين قديم',
-                                    if (pv.unknownAge > 0) '${pv.unknownAge} بلا عمر معروف (لم يُشملوا)',
-                                    if (pv.notFound > 0) '${pv.notFound} غير موجودين (لم يُشملوا)',
+                                    if (pv.count != pv.audience) tl('سيصل {0}', [pv.count]),
+                                    if (pv.legacy > 0) tl('{0} دين قديم', [pv.legacy]),
+                                    if (pv.unknownAge > 0) tl('{0} بلا عمر معروف (لم يُشملوا)', [pv.unknownAge]),
+                                    if (pv.notFound > 0) tl('{0} غير موجودين (لم يُشملوا)', [pv.notFound]),
                                   ].join(' · '),
                                   style: AppType.micro(color: AppColors.textMid),
                                 ),

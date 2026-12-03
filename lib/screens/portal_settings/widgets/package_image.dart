@@ -5,6 +5,7 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 
 import '../../../api/portal_services_api.dart' show ServiceImage;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// صورة الباقة مرفوعةً من الهاتف (١٧ نوفمبر ٢٠٢٦ — المالك: «بقسم باقات وكيلك احنه هسه مخلين وصف الباقة يكون كتابه ورابط اريد تسوي
 /// امكانيه رفع صوره من التطبيق مالتنا بعد ضغطها حتى لاتاخذ حجم»).
@@ -137,6 +138,6 @@ Future<PreparedPackageImage?> pickPackageImage() async {
 
 /// حجمٌ مقروء: «85 ك.ب» / «1.2 م.ب».
 String packageImageSizeLabel(int bytes) {
-  if (bytes < 1024 * 1024) return '${math.max(1, (bytes / 1024).round())} ك.ب';
-  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} م.ب';
+  if (bytes < 1024 * 1024) return tl('{0} ك.ب', [math.max(1, (bytes / 1024).round())]);
+  return tl('{0} م.ب', [(bytes / (1024 * 1024)).toStringAsFixed(1)]);
 }

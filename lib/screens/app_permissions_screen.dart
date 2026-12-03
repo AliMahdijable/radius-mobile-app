@@ -11,6 +11,7 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'desktop/desk_widgets.dart';
 import '../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة "صلاحيات التطبيق" — تجمع الأذونات الخاصة بالتطبيق نفسه:
 ///   • إشعارات النظام (FCM push) — toggle يطلب OS permission أو يفتح
@@ -156,7 +157,7 @@ class _AppPermissionsScreenState extends State<AppPermissionsScreen>
 
   String get _bioLabel {
     if (!_bioCanAuth) return 'perms.bio_unavailable'.tr();
-    if (_bioTypes.contains(BiometricType.face)) return 'Face ID متاح';
+    if (_bioTypes.contains(BiometricType.face)) return tl('Face ID متاح');
     if (_bioTypes.contains(BiometricType.fingerprint) ||
         _bioTypes.contains(BiometricType.strong)) {
       return 'perms.bio_fingerprint_available'.tr();

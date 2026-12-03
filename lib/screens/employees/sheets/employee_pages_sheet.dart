@@ -17,6 +17,7 @@ import '../../../theme/typography.dart';
 import '../../../widgets/merged_all_row.dart';
 import '../../account/employee_login_screen.dart';
 import '../../main_shell.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ٨ نوفمبر — «موظّفٌ بأكثر من صفحة» (المالك: «نفس الموظف نسنده لاكثر من صفحه… يعني رح يصير نفس المدير بس بصلاحيات هو محددها؟
 /// … تمام ابدي بيها»): «صفحاتي» كـ«شركاتي» عند المدير. الحاليّة معلَّمة، والنقر على أخرى ينقله إليها بتوكنه القائم
@@ -113,7 +114,7 @@ class _EmployeePagesSheetState extends State<EmployeePagesSheet> {
   Future<void> _switch(EmployeePageRef p, List<EmployeePageRef> all) async {
     if (_busy != null || _entering || p.current) return;
     if (!p.active) {
-      setState(() => _error = 'حسابك في «${p.pageName}» معطّل — راجع مدير تلك الصفحة');
+      setState(() => _error = tl('حسابك في «{0}» معطّل — راجع مدير تلك الصفحة', [p.pageName]));
       return;
     }
     HapticFeedback.lightImpact();
@@ -143,7 +144,7 @@ class _EmployeePagesSheetState extends State<EmployeePagesSheet> {
           MaterialPageRoute(
             builder: (_) => ok
                 ? const MainShell()
-                : const EmployeeLoginScreen(message: 'تعذّر تحميل صلاحيّاتك في تلك الصفحة — سجّل الدخول من جديد'),
+                : EmployeeLoginScreen(message: tl('تعذّر تحميل صلاحيّاتك في تلك الصفحة — سجّل الدخول من جديد')),
           ),
           (_) => false,
         );
@@ -156,8 +157,8 @@ class _EmployeePagesSheetState extends State<EmployeePagesSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: Icons.layers_outlined,
-        title: 'صفحاتي',
-        subtitle: 'الصفحات التي تعمل فيها — لكلّ صفحةٍ صلاحيّاتها',
+        title: tl('صفحاتي'),
+        subtitle: tl('الصفحات التي تعمل فيها — لكلّ صفحةٍ صلاحيّاتها'),
         onClose: () => Navigator.of(context).maybePop(),
       ),
       body: ValueListenableBuilder<int>(
@@ -182,8 +183,8 @@ class _EmployeePagesSheetState extends State<EmployeePagesSheet> {
               if (widget.onManagers != null) ...[
                 _PageRow(
                   icon: Icons.manage_accounts_outlined,
-                  title: 'المدراء الفرعيّون',
-                  subtitle: 'التبديل بين مدراء هذه الصفحة',
+                  title: tl('المدراء الفرعيّون'),
+                  subtitle: tl('التبديل بين مدراء هذه الصفحة'),
                   locked: _busy != null || _entering,
                   onTap: () {
                     Navigator.of(context).maybePop();
@@ -195,8 +196,8 @@ class _EmployeePagesSheetState extends State<EmployeePagesSheet> {
               if (widget.onScopes != null) ...[
                 _PageRow(
                   icon: Icons.how_to_reg_outlined,
-                  title: 'مدرائي',
-                  subtitle: 'التبديل بين مدرائك الفرعيّين في هذه الصفحة',
+                  title: tl('مدرائي'),
+                  subtitle: tl('التبديل بين مدرائك الفرعيّين في هذه الصفحة'),
                   locked: _busy != null || _entering,
                   onTap: () {
                     Navigator.of(context).maybePop();
@@ -232,7 +233,7 @@ class _EmployeePagesSheetState extends State<EmployeePagesSheet> {
               if (pages.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: Sp.lg),
-                  child: Text('لا صفحاتٍ أخرى لك الآن',
+                  child: Text(tl('لا صفحاتٍ أخرى لك الآن'),
                       textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
                 ),
               for (final p in pages) ...[
@@ -241,11 +242,11 @@ class _EmployeePagesSheetState extends State<EmployeePagesSheet> {
                   icon: Icons.storefront_outlined,
                   title: p.pageName,
                   subtitle: p.current
-                      ? 'الصفحة الحاليّة'
+                      ? tl('الصفحة الحاليّة')
                       : !p.active
-                          ? 'معطّل في هذه الصفحة'
+                          ? tl('معطّل في هذه الصفحة')
                           : p.primary
-                              ? 'صفحتك الأصليّة'
+                              ? tl('صفحتك الأصليّة')
                               : null,
                   current: p.current,
                   busy: _busy == p.employeeId,

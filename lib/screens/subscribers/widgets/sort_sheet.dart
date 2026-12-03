@@ -9,6 +9,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 enum SortField {
   username,
@@ -313,11 +314,11 @@ class _UsageToggle extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('عرض الاستهلاك',
+                  Text(tl('عرض الاستهلاك'),
                       style: AppType.label(color: AppColors.textHi)
                           .copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  Text('اليوم والشهر تحت كلّ مشترك',
+                  Text(tl('اليوم والشهر تحت كلّ مشترك'),
                       style: AppType.micro(color: AppColors.textMid)),
                 ],
               ),

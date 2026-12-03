@@ -25,6 +25,7 @@ import 'fiber_onu.dart';
 import 'fiber_outage.dart';
 import 'fiber_store.dart';
 import 'fiber_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مصدر قراءة الأولت — SNMP الحقيقيّ، وللاختبار بديلٌ يعيد لقطاتٍ جاهزة.
 class FiberBackend {
@@ -247,7 +248,7 @@ class FiberMonitor extends ChangeNotifier {
       await _snapLoading;
       final community = await backend.community(device);
       if (community == null) {
-        error = 'أدخل الـcommunity من إعدادات الجهاز';
+        error = tl('أدخل الـcommunity من إعدادات الجهاز');
         return;
       }
       final snmp = backend.snmp(device, community);
@@ -272,7 +273,7 @@ class FiberMonitor extends ChangeNotifier {
         s = await backend.structure(device, community, profile, knownNames: known);
         if (s.profile.identified) profile = s.profile;
         if (s.isEmpty) {
-          error = 'الأولت لم يُجب بجدوله كاملاً — نعيد بعد قليل';
+          error = tl('الأولت لم يُجب بجدوله كاملاً — نعيد بعد قليل');
           return;
         }
         _needStructure = false;
@@ -462,9 +463,9 @@ class FiberMonitor extends ChangeNotifier {
     } on VsolException catch (e) {
       error = e.message;
     } on SnmpException catch (e) {
-      error = 'تعذّر الاتّصال بالأولت: $e';
+      error = tl('تعذّر الاتّصال بالأولت: {0}', [e]);
     } catch (e) {
-      error = 'تعذّرت القراءة: $e';
+      error = tl('تعذّرت القراءة: {0}', [e]);
     } finally {
       _cost = DateTime.now().difference(clockStart);
       busy = false;

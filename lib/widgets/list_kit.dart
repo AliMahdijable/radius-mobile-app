@@ -10,6 +10,7 @@ import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قطع «قوائم العمل» بتصميمها الجديد (٩ نوفمبر — المالك: «بشده ركز ع تصميم التبيليغات وخصومات المشتركين واسعار المشتركين حسن
 /// تصميمهم بحترافيه لان القائمة الوحيده تصميمها بالهاتف مزعج ورديئ»). مشتركةٌ بين الشاشات الثلاث كي تتشابه:
@@ -169,7 +170,7 @@ class ListSearchField extends StatelessWidget {
             suffixIcon: v.text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'مسح البحث',
+                    tooltip: tl('مسح البحث'),
                     icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                     onPressed: () {
                       controller.clear();
@@ -401,7 +402,7 @@ class ListSelectionBar extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'مسح التحديد',
+                tooltip: tl('مسح التحديد'),
                 onPressed: onClear,
                 icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
               ),

@@ -32,6 +32,7 @@ import '../core/platform/desktop_layout.dart';
 import '../core/widgets/app_sheet.dart';
 import 'desktop/desk_auth_frame.dart';
 import '../core/util/fit_hint.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Login — Soft Pastel + Premium. Wired to https://rad.mysvcs.net/api/auth/login.
 /// Persists token on success via AuthStorage. On failure shows a snackbar.
@@ -499,7 +500,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     });
                     _passFocus.requestFocus();
                   } catch (_) {
-                    _showSnack('تعذّر قراءة الحساب المحفوظ', error: true);
+                    _showSnack(tl('تعذّر قراءة الحساب المحفوظ'), error: true);
                   }
                 },
                 onRemoved: () {
@@ -586,18 +587,18 @@ class _ProfileChipsState extends State<_ProfileChips> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف الحساب المحفوظ'),
+        title: Text(tl('حذف الحساب المحفوظ')),
         content: Text(
-            'حذف "${p.displayName.isEmpty ? p.username : p.displayName}" من قائمة الحسابات المحفوظة؟'),
+            tl('حذف "{0}" من قائمة الحسابات المحفوظة؟', [p.displayName.isEmpty ? p.username : p.displayName])),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             style: TextButton.styleFrom(foregroundColor: AppColors.error),
-            child: const Text('حذف'),
+            child: Text(tl('حذف')),
           ),
         ],
       ),
@@ -624,7 +625,7 @@ class _ProfileChipsState extends State<_ProfileChips> {
             Padding(
               padding: const EdgeInsets.only(bottom: Sp.xs),
               child: Text(
-                'الحسابات المحفوظة',
+                tl('الحسابات المحفوظة'),
                 style: AppType.muted().copyWith(fontSize: 11),
               ),
             ),

@@ -27,6 +27,7 @@ import 'topup_pay_page.dart';
 import 'topup_widgets.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/merged_section.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «شحن رصيد الصفحة» — الإيداع الذاتيّ في الساس من التطبيق.
 ///
@@ -150,7 +151,7 @@ class _TopupScreenState extends State<TopupScreen> {
     setState(() {
       _loading = false;
       if (data == null) {
-        _loadError = r.message ?? 'تعذّر جلب وسائل الدفع';
+        _loadError = r.message ?? tl('تعذّر جلب وسائل الدفع');
         return;
       }
       _opts = data;
@@ -229,22 +230,22 @@ class _TopupScreenState extends State<TopupScreen> {
   /// سبب تعطيل الزرّ — `null` = جاهز.
   String? get _invalid {
     final m = _method;
-    if (m == null) return 'اختر طريقة الشحن';
+    if (m == null) return tl('اختر طريقة الشحن');
     if (m.needsAmount) {
       final a = _effectiveAmount;
-      if (a <= 0) return 'اكتب المبلغ';
+      if (a <= 0) return tl('اكتب المبلغ');
       if (m.minAmount != null && a < m.minAmount!) {
-        return 'أقلّ مبلغ ${formatIQD(m.minAmount!)} ${_currency()}';
+        return tl('أقلّ مبلغ {0} {1}', [formatIQD(m.minAmount!), _currency()]);
       }
       if (m.maxAmount != null && a > m.maxAmount!) {
-        return 'أكثر مبلغ ${formatIQD(m.maxAmount!)} ${_currency()}';
+        return tl('أكثر مبلغ {0} {1}', [formatIQD(m.maxAmount!), _currency()]);
       }
     }
-    if (m.needsPin && _pin.length < 4) return 'اكتب رمز الكارت';
+    if (m.needsPin && _pin.length < 4) return tl('اكتب رمز الكارت');
     if (m.needsPayer) {
-      if (_nameCtrl.text.trim().length < 3) return 'اكتب اسم الدافع';
+      if (_nameCtrl.text.trim().length < 3) return tl('اكتب اسم الدافع');
       if (!RegExp(r'^07\d{9}$').hasMatch(_phone)) {
-        return 'اكتب رقم هاتفٍ عراقيّ صحيح';
+        return tl('اكتب رقم هاتفٍ عراقيّ صحيح');
       }
     }
     return null;
@@ -268,8 +269,8 @@ class _TopupScreenState extends State<TopupScreen> {
   /// «صفحتك ali في سوبرنت» — أيّ صفحةٍ يُشحن رصيدها، قبل أن يدفع.
   String _whereText() {
     final (user, company) = _page();
-    final page = user.isEmpty ? 'صفحتك' : 'صفحتك ${iso(user)}';
-    return company.isEmpty ? page : '$page في ${iso(company)}';
+    final page = user.isEmpty ? tl('صفحتك') : tl('صفحتك {0}', [iso(user)]);
+    return company.isEmpty ? page : tl('{0} في {1}', [page, iso(company)]);
   }
 
   String? _pageLine() {
@@ -288,26 +289,26 @@ class _TopupScreenState extends State<TopupScreen> {
     final ok = await showConfirmSheet(
       context,
       title: switch (m.flow) {
-        SelfDepositFlow.pin => 'تعبئة بالكارت',
-        SelfDepositFlow.invoice => 'إنشاء فاتورة تسديد',
-        _ => 'تأكيد الشحن',
+        SelfDepositFlow.pin => tl('تعبئة بالكارت'),
+        SelfDepositFlow.invoice => tl('إنشاء فاتورة تسديد'),
+        _ => tl('تأكيد الشحن'),
       },
       subtitle: m.label,
       icon: topupMethodIcon(m),
       message: switch (m.flow) {
-        SelfDepositFlow.pin => 'سيُضاف رصيد الكارت إلى رصيد $where.',
+        SelfDepositFlow.pin => tl('سيُضاف رصيد الكارت إلى رصيد {0}.', [where]),
         SelfDepositFlow.invoice =>
-          'ستُنشأ فاتورة بـ$cur ${formatIQD(amount ?? 0)} لرصيد $where، '
-              'وتصل تعليمات التسديد برسالةٍ إلى ${iso(_phone)}.',
-        _ => 'سيُضاف $cur ${formatIQD(amount ?? 0)} إلى رصيد $where.\n'
-            'تُفتح صفحة ${m.label} داخل التطبيق لتدفع من محفظتك.',
+          tl('ستُنشأ فاتورة بـ{0} {1} لرصيد {2}، '
+              'وتصل تعليمات التسديد برسالةٍ إلى {3}.', [cur, formatIQD(amount ?? 0), where, iso(_phone)]),
+        _ => tl('سيُضاف {0} {1} إلى رصيد {2}.\n'
+            'تُفتح صفحة {3} داخل التطبيق لتدفع من محفظتك.', [cur, formatIQD(amount ?? 0), where, m.label]),
       },
       confirmLabel: switch (m.flow) {
-        SelfDepositFlow.pin => 'تعبئة',
-        SelfDepositFlow.invoice => 'إنشاء الفاتورة',
-        _ => 'متابعة للدفع',
+        SelfDepositFlow.pin => tl('تعبئة'),
+        SelfDepositFlow.invoice => tl('إنشاء الفاتورة'),
+        _ => tl('متابعة للدفع'),
       },
-      cancelLabel: 'إلغاء',
+      cancelLabel: tl('إلغاء'),
     );
     if (ok != true || !mounted) return;
     HapticFeedback.lightImpact();
@@ -340,7 +341,7 @@ class _TopupScreenState extends State<TopupScreen> {
       _show(_Shown(o, flow: m.flow, amount: amount));
       return;
     }
-    showSheetSnack(context, start.message ?? 'تعذّر بدء العمليّة',
+    showSheetSnack(context, start.message ?? tl('تعذّر بدء العمليّة'),
         isError: true);
     // أُطفئت الميزة أو تغيّرت وسائل الشركة منذ فُتحت الشاشة ⇒ تُقرأ من جديد.
     if (start.code == 'FEATURE_OFF' || start.code == 'METHOD_UNKNOWN') {
@@ -494,24 +495,24 @@ class _TopupScreenState extends State<TopupScreen> {
   Future<void> _openPanel(SelfDepositMethod m) async {
     final url = Uri.tryParse(_opts?.panelUrl ?? '');
     if (url == null || !(url.scheme == 'https' || url.scheme == 'http')) {
-      showSheetSnack(context, '${m.label} تُستعمل من لوحة الشركة على المتصفّح');
+      showSheetSnack(context, tl('{0} تُستعمل من لوحة الشركة على المتصفّح', [m.label]));
       return;
     }
     final ok = await showConfirmSheet(
       context,
-      title: 'من لوحة الشركة',
+      title: tl('من لوحة الشركة'),
       subtitle: m.label,
       icon: LucideIcons.externalLink300,
-      message: '${m.label} تعمل من لوحة الشركة على المتصفّح وحده. ادخل '
-          'بحساب صفحتك هناك ثمّ افتح «ايداع مالي».',
-      confirmLabel: 'افتح لوحة الشركة',
-      cancelLabel: 'إلغاء',
+      message: tl('{0} تعمل من لوحة الشركة على المتصفّح وحده. ادخل '
+          'بحساب صفحتك هناك ثمّ افتح «ايداع مالي».', [m.label]),
+      confirmLabel: tl('افتح لوحة الشركة'),
+      cancelLabel: tl('إلغاء'),
     );
     if (ok != true) return;
     final opened = await launchUrl(url, mode: LaunchMode.externalApplication)
         .catchError((_) => false);
     if (!opened && mounted) {
-      showSheetSnack(context, 'تعذّر فتح المتصفّح', isError: true);
+      showSheetSnack(context, tl('تعذّر فتح المتصفّح'), isError: true);
     }
   }
 
@@ -543,10 +544,10 @@ class _TopupScreenState extends State<TopupScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('شحن رصيد الصفحة',
+              Text(tl('شحن رصيد الصفحة'),
                   style: AppType.title(color: AppColors.textHi)
                       .copyWith(fontSize: 16)),
-              Text('ايداع مالي في صفحتك بالساس',
+              Text(tl('ايداع مالي في صفحتك بالساس'),
                   style: AppType.muted().copyWith(fontSize: 11)),
             ],
           ),
@@ -575,9 +576,9 @@ class _TopupScreenState extends State<TopupScreen> {
       return [
         TopupStateCard(
           icon: LucideIcons.circleAlert300,
-          title: 'تعذّر التحميل',
-          text: _loadError ?? 'تعذّر جلب وسائل الدفع',
-          action: TextButton(onPressed: _load, child: const Text('إعادة المحاولة')),
+          title: tl('تعذّر التحميل'),
+          text: _loadError ?? tl('تعذّر جلب وسائل الدفع'),
+          action: TextButton(onPressed: _load, child: Text(tl('إعادة المحاولة'))),
         ),
       ];
     }
@@ -608,10 +609,10 @@ class _TopupScreenState extends State<TopupScreen> {
       else if (o.supported == null && o.methods.isEmpty)
         TopupStateCard(
           icon: LucideIcons.circleAlert300,
-          title: 'تعذّر قراءة وسائل الدفع',
-          text: 'الساس لم يردّ على قائمة وسائل الدفع — أعد المحاولة بعد قليل.',
+          title: tl('تعذّر قراءة وسائل الدفع'),
+          text: tl('الساس لم يردّ على قائمة وسائل الدفع — أعد المحاولة بعد قليل.'),
           action:
-              TextButton(onPressed: _load, child: const Text('إعادة المحاولة')),
+              TextButton(onPressed: _load, child: Text(tl('إعادة المحاولة'))),
         )
       else ...[
         _methodsSection(o),
@@ -629,7 +630,7 @@ class _TopupScreenState extends State<TopupScreen> {
 
   Widget _historySection(String currency) {
     return TopupSection(
-      title: 'آخر العمليّات',
+      title: tl('آخر العمليّات'),
       children: [
         PagedHistoryList<SelfDepositRecord>(
           history: _history,
@@ -656,8 +657,8 @@ class _TopupScreenState extends State<TopupScreen> {
     final title = !s.previous
         ? v.title
         : s.outcome.status == SelfDepositStatus.success
-            ? 'أُضيف رصيد دفعتك السابقة'
-            : 'دفعتك السابقة: ${v.title}';
+            ? tl('أُضيف رصيد دفعتك السابقة')
+            : tl('دفعتك السابقة: {0}', [v.title]);
     final view = TopupResultView(
       tone: v.tone,
       icon: v.icon,
@@ -669,7 +670,7 @@ class _TopupScreenState extends State<TopupScreen> {
     );
     return TopupNoticeCard(
       view: view,
-      actionLabel: v.checkable && s.outcome.psid != null ? 'تحقّق الآن' : null,
+      actionLabel: v.checkable && s.outcome.psid != null ? tl('تحقّق الآن') : null,
       onAction: _check,
       busy: _checking,
       onDismiss: v.checkable ? null : () => setState(() => _shown = null),
@@ -682,18 +683,18 @@ class _TopupScreenState extends State<TopupScreen> {
       case SelfDepositBlock.none:
         return null;
       case SelfDepositBlock.disabled:
-        return const TopupStateCard(
+        return TopupStateCard(
           locked: true,
           icon: LucideIcons.lock300,
-          title: 'الشحن غير مفعّل لحسابك',
-          text: 'هذه الميزة لم تُفتح لحسابك بعد.',
+          title: tl('الشحن غير مفعّل لحسابك'),
+          text: tl('هذه الميزة لم تُفتح لحسابك بعد.'),
         );
       case SelfDepositBlock.ownerOnly:
-        return const TopupStateCard(
+        return TopupStateCard(
           locked: true,
           icon: LucideIcons.lock300,
-          title: 'لصاحب الحساب وحده',
-          text: 'شحن رصيد الصفحة يقوم به صاحب الحساب — لا يُمنح للموظّفين.',
+          title: tl('لصاحب الحساب وحده'),
+          text: tl('شحن رصيد الصفحة يقوم به صاحب الحساب — لا يُمنح للموظّفين.'),
         );
       case SelfDepositBlock.provider:
         return TopupStateCard(
@@ -701,32 +702,32 @@ class _TopupScreenState extends State<TopupScreen> {
           icon: LucideIcons.lock300,
           title: topupProviderUnavailable(),
           text: ProviderService.isEarthlink
-              ? 'ايرث لنك لا توفّر شحن الرصيد بزين كاش أو بالكارت من التطبيق.'
-              : 'شركتك لا توفّر شحن الرصيد من التطبيق.',
+              ? tl('ايرث لنك لا توفّر شحن الرصيد بزين كاش أو بالكارت من التطبيق.')
+              : tl('شركتك لا توفّر شحن الرصيد من التطبيق.'),
         );
       case SelfDepositBlock.noPermission:
-        return const TopupStateCard(
+        return TopupStateCard(
           locked: true,
           icon: LucideIcons.lock300,
-          title: 'صفحتك بلا صلاحيّة «ايداع مالي»',
-          text: 'صلاحيّة الإيداع المالي غير مفعّلة لصفحتك في الساس — '
-              'اطلبها من مديرك.',
+          title: tl('صفحتك بلا صلاحيّة «ايداع مالي»'),
+          text: tl('صلاحيّة الإيداع المالي غير مفعّلة لصفحتك في الساس — '
+              'اطلبها من مديرك.'),
         );
       case SelfDepositBlock.noGateways:
-        return const TopupStateCard(
+        return TopupStateCard(
           locked: true,
           icon: LucideIcons.walletCards300,
-          title: 'لا توجد وسائل دفعٍ إلكترونيّ',
-          text: 'شركتك لم تفعّل زين كاش ولا كارتات التعبئة في الساس بعد — '
-              'حين تفعّلها تظهر هنا.',
+          title: tl('لا توجد وسائل دفعٍ إلكترونيّ'),
+          text: tl('شركتك لم تفعّل زين كاش ولا كارتات التعبئة في الساس بعد — '
+              'حين تفعّلها تظهر هنا.'),
         );
       case SelfDepositBlock.paused:
         return TopupStateCard(
           icon: LucideIcons.clock300,
-          title: 'الشحن متوقّفٌ مؤقّتاً',
+          title: tl('الشحن متوقّفٌ مؤقّتاً'),
           text: (o.message ?? '').trim().isNotEmpty
               ? o.message!.trim()
-              : 'لا عمليّات شحنٍ جديدة الآن — عمليّاتك التي لم تُحسم تُتابَع هنا.',
+              : tl('لا عمليّات شحنٍ جديدة الآن — عمليّاتك التي لم تُحسم تُتابَع هنا.'),
         );
     }
   }
@@ -739,7 +740,7 @@ class _TopupScreenState extends State<TopupScreen> {
       dup[m.label] = (dup[m.label] ?? 0) + 1;
     }
     return TopupSection(
-      title: 'طريقة الشحن',
+      title: tl('طريقة الشحن'),
       children: [
         for (var i = 0; i < methods.length; i++) ...[
           if (i > 0) const SizedBox(height: Sp.sm),
@@ -770,9 +771,9 @@ class _TopupScreenState extends State<TopupScreen> {
     final invalid = _invalid;
     return TopupSection(
       title: switch (m.flow) {
-        SelfDepositFlow.pin => 'رمز الكارت',
-        SelfDepositFlow.invoice => 'بيانات الفاتورة',
-        _ => 'المبلغ',
+        SelfDepositFlow.pin => tl('رمز الكارت'),
+        SelfDepositFlow.invoice => tl('بيانات الفاتورة'),
+        _ => tl('المبلغ'),
       },
       children: [
         if (m.needsAmount) ...[
@@ -814,9 +815,9 @@ class _TopupScreenState extends State<TopupScreen> {
             Text(
               [
                 if (m.minAmount != null)
-                  'أقلّ مبلغ $cur ${formatIQD(m.minAmount!)}',
+                  tl('أقلّ مبلغ {0} {1}', [cur, formatIQD(m.minAmount!)]),
                 if (m.maxAmount != null)
-                  'أكثر مبلغ $cur ${formatIQD(m.maxAmount!)}',
+                  tl('أكثر مبلغ {0} {1}', [cur, formatIQD(m.maxAmount!)]),
               ].join(' · '),
               style: AppType.muted(color: AppColors.textMid),
             ),
@@ -850,7 +851,7 @@ class _TopupScreenState extends State<TopupScreen> {
                     decoration: InputDecoration(
                       isDense: true,
                       border: InputBorder.none,
-                      hintText: 'الرمز السرّيّ (PIN)',
+                      hintText: tl('الرمز السرّيّ (PIN)'),
                       // بلا تباعد نقاط الإخفاء: التلميح يرث نمط الحقل.
                       hintStyle: AppType.input(color: AppColors.textPlaceholder)
                           .copyWith(letterSpacing: 0),
@@ -860,13 +861,13 @@ class _TopupScreenState extends State<TopupScreen> {
                 ),
                 IconButton(
                   onPressed: _busy ? null : _pastePin,
-                  tooltip: 'لصق',
+                  tooltip: tl('لصق'),
                   icon: Icon(LucideIcons.clipboardPaste300,
                       size: 18, color: AppColors.textMid),
                 ),
                 IconButton(
                   onPressed: () => setState(() => _pinHidden = !_pinHidden),
-                  tooltip: _pinHidden ? 'إظهار' : 'إخفاء',
+                  tooltip: _pinHidden ? tl('إظهار') : tl('إخفاء'),
                   icon: Icon(_pinHidden ? LucideIcons.eye300 : LucideIcons.eyeOff300,
                       size: 18, color: AppColors.textMid),
                 ),
@@ -876,15 +877,15 @@ class _TopupScreenState extends State<TopupScreen> {
           const SizedBox(height: Sp.sm),
           Text(
             m.internalName == 'kushok'
-                ? 'يُضاف رصيد كارت كوشك كاملاً إلى صفحتك.'
-                : 'اكشط الكارت واكتب الرمز السرّيّ — يُضاف رصيده كاملاً إلى صفحتك.',
+                ? tl('يُضاف رصيد كارت كوشك كاملاً إلى صفحتك.')
+                : tl('اكشط الكارت واكتب الرمز السرّيّ — يُضاف رصيده كاملاً إلى صفحتك.'),
             style: AppType.muted(color: AppColors.textMid),
           ),
         ],
         if (m.needsPayer) ...[
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'اسم الدافع',
+            label: tl('اسم الدافع'),
             child: SheetBox(
               icon: LucideIcons.user300,
               child: TextField(
@@ -895,7 +896,7 @@ class _TopupScreenState extends State<TopupScreen> {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: 'الاسم كما يُكتب في الفاتورة',
+                  hintText: tl('الاسم كما يُكتب في الفاتورة'),
                   hintStyle: AppType.input(color: AppColors.textPlaceholder),
                 ),
               ),
@@ -903,8 +904,8 @@ class _TopupScreenState extends State<TopupScreen> {
           ),
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'رقم الهاتف',
-            footnote: 'تصله تعليمات التسديد برسالةٍ نصّيّة',
+            label: tl('رقم الهاتف'),
+            footnote: tl('تصله تعليمات التسديد برسالةٍ نصّيّة'),
             child: SheetBox(
               icon: LucideIcons.phone300,
               child: TextField(
@@ -931,9 +932,9 @@ class _TopupScreenState extends State<TopupScreen> {
         const SizedBox(height: Sp.lg),
         _SubmitButton(
           label: switch (m.flow) {
-            SelfDepositFlow.pin => 'تعبئة',
-            SelfDepositFlow.invoice => 'إنشاء فاتورة',
-            _ => 'ادفع ب${m.label}',
+            SelfDepositFlow.pin => tl('تعبئة'),
+            SelfDepositFlow.invoice => tl('إنشاء فاتورة'),
+            _ => tl('ادفع ب{0}', [m.label]),
           },
           icon: topupMethodIcon(m),
           busy: _busy,
@@ -959,11 +960,11 @@ class _TopupScreenState extends State<TopupScreen> {
 
 /// «غير متاح لدى ايرث لنك» — سبب القفل باسم المزوّد.
 String topupProviderUnavailable() {
-  if (ProviderService.isEarthlink) return 'غير متاح لدى ايرث لنك';
-  if (ProviderService.isFtth) return 'غير متاح لدى المشروع الوطنيّ';
+  if (ProviderService.isEarthlink) return tl('غير متاح لدى ايرث لنك');
+  if (ProviderService.isFtth) return tl('غير متاح لدى المشروع الوطنيّ');
   // محفظة فايبر اكس (زين كاش / كي كارد) تُشحن من موقع الويب حالياً.
-  if (ProviderService.isFiberx) return 'محفظة فايبر اكس تُشحن من الموقع حالياً';
-  return 'غير متاح لشركتك';
+  if (ProviderService.isFiberx) return tl('محفظة فايبر اكس تُشحن من الموقع حالياً');
+  return tl('غير متاح لشركتك');
 }
 
 class _SubmitButton extends StatelessWidget {
@@ -1048,13 +1049,13 @@ class _LoadingBody extends StatelessWidget {
 /// سبب قفل بطاقة «قوائم أخرى» — `null` = مفتوحة.
 String? topupCardLock(SelfDepositOptions o) => switch (o.block) {
       SelfDepositBlock.none => null,
-      SelfDepositBlock.disabled => 'الشحن غير مفعّل لحسابك',
-      SelfDepositBlock.ownerOnly => 'شحن الرصيد لصاحب الحساب وحده',
+      SelfDepositBlock.disabled => tl('الشحن غير مفعّل لحسابك'),
+      SelfDepositBlock.ownerOnly => tl('شحن الرصيد لصاحب الحساب وحده'),
       SelfDepositBlock.provider => topupProviderUnavailable(),
       SelfDepositBlock.noPermission =>
-        'صفحتك بلا صلاحيّة «ايداع مالي» في الساس — اطلبها من مديرك',
+        tl('صفحتك بلا صلاحيّة «ايداع مالي» في الساس — اطلبها من مديرك'),
       SelfDepositBlock.noGateways =>
-        'شركتك لم تفعّل الدفع الإلكترونيّ في الساس بعد',
+        tl('شركتك لم تفعّل الدفع الإلكترونيّ في الساس بعد'),
       // متوقّفٌ مؤقّتاً: البطاقة مفتوحة — سجلّ العمليّات و«تحقّق» داخلها.
       SelfDepositBlock.paused => null,
     };

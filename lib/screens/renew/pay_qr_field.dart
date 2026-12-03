@@ -6,6 +6,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/pay_qr_tile.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حال باركود طريقةٍ بنموذج «طلب التجديد من التطبيق»: المحفوظ ([url])، أو صورةٌ جديدة لم تُحفظ ([image])، و«الباركود وحده».
 @immutable
@@ -111,7 +112,7 @@ class _PayQrFieldState extends State<PayQrField> {
           icon: _busy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(LucideIcons.imagePlus300, size: 16),
-          label: const Text('رفع صورة الباركود'),
+          label: Text(tl('رفع صورة الباركود')),
         ),
         const SizedBox(height: Sp.xs),
         hint,
@@ -144,29 +145,29 @@ class _PayQrFieldState extends State<PayQrField> {
               Text(widget.label, style: AppType.subtitle(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
               if (v.image != null) ...[
                 const SizedBox(height: 2),
-                Text('جديدة ${payQrSizeLabel(v.image!.length)} — تُحفظ بـ«حفظ»', style: AppType.micro(color: AppColors.textMid)),
+                Text(tl('جديدة {0} — تُحفظ بـ«حفظ»', [payQrSizeLabel(v.image!.length)]), style: AppType.micro(color: AppColors.textMid)),
               ],
               const SizedBox(height: Sp.sm),
               Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
                 OutlinedButton(
                   key: ValueKey('pay-qr-change-$m'),
                   onPressed: on ? _pick : null,
-                  child: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('تغيير'),
+                  child: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tl('تغيير')),
                 ),
                 TextButton(
                   key: ValueKey('pay-qr-remove-$m'),
                   onPressed: on ? () => widget.onChanged(PayQrDraft.empty) : null,
-                  child: const Text('إزالة'),
+                  child: Text(tl('إزالة')),
                 ),
               ]),
             ]),
           ),
         ]),
         const SizedBox(height: Sp.md),
-        Text('يظهر للمشترك:', style: AppType.micro(color: AppColors.textMid)),
+        Text(tl('يظهر للمشترك:'), style: AppType.micro(color: AppColors.textMid)),
         const SizedBox(height: Sp.xs),
         Row(children: [
-          for (final (qrOnly, text) in const [(false, 'مع الرقم'), (true, 'الباركود وحده')]) ...[
+          for (final (qrOnly, text) in [(false, tl('مع الرقم')), (true, tl('الباركود وحده'))]) ...[
             if (qrOnly) const SizedBox(width: Sp.sm),
             Expanded(
               child: _ShowChoice(

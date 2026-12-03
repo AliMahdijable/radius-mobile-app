@@ -13,6 +13,7 @@ import '../../../services/vpn_now.dart';
 import '../device_vitals.dart';
 import 'tower_logic.dart';
 import 'tower_reading.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قراءات أطراف اللنكات لشاشة «الترابط» — بقواعد البرج نفسها ([TowerScreen])، محصورةً بأطراف اللنكات:
 ///
@@ -361,7 +362,7 @@ class TowerLinkProbe extends ChangeNotifier {
         _scheduleFlush();
       } catch (_) {
         if (_disposed || !_ends.containsKey(d.id)) return;
-        DeviceReadHealth.instance.failed(d.id, 'تعذّر الاتّصال');
+        DeviceReadHealth.instance.failed(d.id, tl('تعذّر الاتّصال'));
         _failedSince[d.id] ??= DeviceReadHealth.clock();
         // مطفأ أم إعداداته؟ لا يُقال شيءٌ قبل أن يجيب فحص الوصول
         _checkReach(d);

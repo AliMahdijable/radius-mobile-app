@@ -17,6 +17,7 @@ import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
 import 'settle_widgets.dart';
 import 'tw_cover_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «البحث بكلّ التسويات» (٢٨ نوفمبر — المالك على «سجلّ التسويات»: «ماكو بحث هنا» ⇒ «ابلش»): الخانة ونتائجها.
 ///
@@ -129,7 +130,7 @@ class _SettleSearchFieldState extends State<SettleSearchField> {
           if (_c.text.isNotEmpty)
             IconButton(
               key: widget.fieldKey == null ? null : ValueKey('${(widget.fieldKey as ValueKey).value}-clear'),
-              tooltip: 'مسح البحث',
+              tooltip: tl('مسح البحث'),
               visualDensity: VisualDensity.compact,
               onPressed: _clear,
               icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textLow),
@@ -203,7 +204,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
     setState(() {
       _loading = false;
       if (r.data == null) {
-        _error = r.message ?? 'تعذّر البحث في التسويات';
+        _error = r.message ?? tl('تعذّر البحث في التسويات');
       } else {
         if (!more) _pages.clear();
         _pages.add(r.data!);
@@ -252,7 +253,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
                 key: const ValueKey('settle-search-retry'),
                 onPressed: _load,
                 icon: const Icon(LucideIcons.refreshCw300, size: 16),
-                label: const Text('أعد المحاولة'),
+                label: Text(tl('أعد المحاولة')),
               ),
             ],
           ),
@@ -266,7 +267,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
           children: [
             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             const SizedBox(width: Sp.sm),
-            Text('يبحث…', style: AppType.muted()),
+            Text(tl('يبحث…'), style: AppType.muted()),
           ],
         ),
       );
@@ -281,7 +282,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
       children.add(Padding(
         padding: const EdgeInsets.symmetric(vertical: Sp.lg),
         child: Text(
-          _all ? 'لا حركة تطابق «${widget.q}» في أيّ تسوية' : 'لا حركة تطابق «${widget.q}»',
+          _all ? tl('لا حركة تطابق «{0}» في أيّ تسوية', [widget.q]) : tl('لا حركة تطابق «{0}»', [widget.q]),
           key: const ValueKey('settle-search-empty'),
           textAlign: TextAlign.center,
           style: AppType.muted(),
@@ -290,7 +291,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
       return Column(key: const ValueKey('settle-search-results'), crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
     }
     children.add(Text(
-      _all ? settleSearchSummary(_pages.last) : '${settleMovesLabel(total)} تطابق «${widget.q}»',
+      _all ? settleSearchSummary(_pages.last) : tl('{0} تطابق «{1}»', [settleMovesLabel(total), widget.q]),
       key: const ValueKey('settle-search-summary'),
       style: AppType.microBold(color: AppColors.textMid),
     ));
@@ -341,7 +342,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
     if (first.groups.any((g) => g.truncated)) {
       children.add(Padding(
         padding: const EdgeInsets.only(top: Sp.sm),
-        child: Text('بعض التسويات حركاتها كثيرة جدّاً — البحث في أحدث ٢٠ ألف حركةٍ منها', style: AppType.micro(color: AppColors.textMid)),
+        child: Text(tl('بعض التسويات حركاتها كثيرة جدّاً — البحث في أحدث ٢٠ ألف حركةٍ منها'), style: AppType.micro(color: AppColors.textMid)),
       ));
     }
     if (_pages.last.hasMore || (_error != null && hits.isNotEmpty)) {
@@ -351,7 +352,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
           child: TextButton(
             key: const ValueKey('settle-search-more'),
             onPressed: _loading ? null : () => _load(more: true),
-            child: Text(_error != null ? 'أعد المحاولة' : 'عرض المزيد (${formatIQD(hits.length)} من ${formatIQD(total)})'),
+            child: Text(_error != null ? tl('أعد المحاولة') : tl('عرض المزيد ({0} من {1})', [formatIQD(hits.length), formatIQD(total)])),
           ),
         ),
       ));
@@ -393,7 +394,7 @@ class _NameNotice extends StatelessWidget {
                       onTap: onRetry,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Text('أعد البحث', style: AppType.microBold(color: t.onSoft).copyWith(decoration: TextDecoration.underline)),
+                        child: Text(tl('أعد البحث'), style: AppType.microBold(color: t.onSoft).copyWith(decoration: TextDecoration.underline)),
                       ),
                     ),
                   ),
@@ -422,12 +423,12 @@ class _GroupHead extends StatelessWidget {
     final count = g?.count ?? shown;
     final isCur = sid == null;
     final title = isCur
-        ? 'الحساب الحاليّ'
+        ? tl('الحساب الحاليّ')
         : g?.kind == 'opening'
             ? 'settle.opening_title'.tr()
             : 'settle.settlement_n'.tr(namedArgs: {'n': '${g?.number ?? ''}'});
     final when = isCur
-        ? (g?.periodStartAt != null ? 'منذ ${settleWhen(g!.periodStartAt, weekday: true, clock12: true)}' : '')
+        ? (g?.periodStartAt != null ? tl('منذ {0}', [settleWhen(g!.periodStartAt, weekday: true, clock12: true)]) : '')
         : (g?.cutAt != null ? settleWhen(g!.cutAt, weekday: true, clock12: true) : '');
     final tone = isCur ? AppTone.neutral : AppTone.brand;
     final body = Row(
@@ -460,8 +461,8 @@ class _GroupHead extends StatelessWidget {
         ),
         if (!isCur && onOpen != null) ...[
           const SizedBox(width: Sp.xs),
-          Text('فتح', style: AppType.microBold(color: AppColors.brand)),
-          Icon(LucideIcons.chevronLeft300, size: 14, color: AppColors.brand),
+          Text(tl('فتح'), style: AppType.microBold(color: AppColors.brand)),
+          Icon(tlChevronFwd, size: 14, color: AppColors.brand),
         ],
       ],
     );

@@ -9,6 +9,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'notif_sound_style.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// اختيار نغمة فئة — النتيجة: `(tone, device)` أو null إن أُغلقت بلا حفظ.
 typedef ToneChoice = ({String tone, DeviceTone? device});
@@ -96,8 +97,8 @@ class _ToneSheetState extends State<ToneSheet> {
   Widget _row(NotifTone t, SoundCategory c, bool isRequest) => _ToneRow(
         key: ValueKey('tone-${t.id}'),
         title: t.name,
-        sub: t.kind == ToneKind.voice ? '«${keepTogether(c.phrase)}» — تعرف شنو وصلك بدون ما تشوف الموبايل' : t.hint,
-        badge: t.kind == ToneKind.voice && isRequest ? 'مقترح' : null,
+        sub: t.kind == ToneKind.voice ? tl('«{0}» — تعرف شنو وصلك بدون ما تشوف الموبايل', [keepTogether(c.phrase)]) : t.hint,
+        badge: t.kind == ToneKind.voice && isRequest ? tl('مقترح') : null,
         icon: t.kind == ToneKind.voice ? LucideIcons.audioLines300 : (t.kind == ToneKind.phone ? LucideIcons.smartphone300 : LucideIcons.music300),
         selected: _tone == t.id,
         playing: _playing == t.id,
@@ -119,14 +120,14 @@ class _ToneSheetState extends State<ToneSheet> {
       header: SheetHeaderBar(
         icon: c.icon,
         title: c.title,
-        subtitle: 'اسمع النغمة قبل ما تختارها',
+        subtitle: tl('اسمع النغمة قبل ما تختارها'),
         subtitleMaxLines: 2,
         tint: style.fg,
         tintBg: style.bg,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         above: _TestButton(
           key: const ValueKey('tone-test'),
@@ -139,15 +140,15 @@ class _ToneSheetState extends State<ToneSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _row(voice, c, isRequest),
-          const _GroupLabel('نغمات البرنامج'),
+          _GroupLabel(tl('نغمات البرنامج')),
           for (final t in builtin) _row(t, c, isRequest),
-          const _GroupLabel('من هاتفك'),
+          _GroupLabel(tl('من هاتفك')),
           _row(phone, c, isRequest),
           if (!ios)
             _ToneRow(
               key: const ValueKey('tone-device'),
-              title: _device == null ? 'من جهازك…' : _device!.name,
-              sub: _device == null ? 'اختار أي نغمة من نغمات هاتفك' : 'من نغمات هاتفك — اضغط القلم حتى تغيّرها',
+              title: _device == null ? tl('من جهازك…') : _device!.name,
+              sub: _device == null ? tl('اختار أي نغمة من نغمات هاتفك') : tl('من نغمات هاتفك — اضغط القلم حتى تغيّرها'),
               icon: LucideIcons.folderOpen300,
               selected: _tone == 'device',
               playing: _playing == 'device',
@@ -158,8 +159,8 @@ class _ToneSheetState extends State<ToneSheet> {
           const SizedBox(height: Sp.xs),
           Text(
             ios
-                ? 'بالآيفون تختار من نغمات البرنامج. وإذا مفتاح الصامت مشغّل ما يرن أي تطبيق.'
-                : 'النغمة تخصّ هذا الهاتف بس — كل جهاز يختار نغماته.',
+                ? tl('بالآيفون تختار من نغمات البرنامج. وإذا مفتاح الصامت مشغّل ما يرن أي تطبيق.')
+                : tl('النغمة تخصّ هذا الهاتف بس — كل جهاز يختار نغماته.'),
             style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5),
           ),
         ],
@@ -218,7 +219,7 @@ class _TestButton extends StatelessWidget {
                 const SizedBox(width: Sp.sm),
                 Flexible(
                   child: Text(
-                    'إشعار تجريبي على هاتفي',
+                    tl('إشعار تجريبي على هاتفي'),
                     textAlign: TextAlign.center,
                     style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
@@ -308,7 +309,7 @@ class _ToneRow extends StatelessWidget {
                 ),
                 if (trailingEdit != null)
                   IconButton(
-                    tooltip: 'غيّر',
+                    tooltip: tl('غيّر'),
                     onPressed: trailingEdit,
                     icon: Icon(LucideIcons.pencil300, size: 16, color: AppColors.textMid),
                   ),
@@ -332,7 +333,7 @@ class _PlayButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Semantics(
       button: true,
-      label: playing ? 'يشتغل' : 'اسمع',
+      label: playing ? tl('يشتغل') : tl('اسمع'),
       child: InkResponse(
         onTap: onTap,
         radius: 24,

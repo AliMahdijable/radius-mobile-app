@@ -5,6 +5,7 @@ import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../core/widgets/permission_locked.dart';
 import 'national_tickets_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نقرة تنبيه «تذكرة جديدة من المشروع الوطني» (الخادم `server/watani/wataniTicketAlerts.js`، `type: watani_ticket`، ١ نوفمبر —
 /// المالك: «نحتاج fmc بالبرنامج يقره التكتات الي دزها الشركه ع الصفحه ينرسل تنبيه للتطبيق»): «التذاكر» وفوقها ورقة التذكرة
@@ -34,7 +35,7 @@ String? nationalPushTicketId(Map<String, String> data) {
   return _uuid.hasMatch(id) ? id : null;
 }
 
-const nationalPushOtherAccount = 'هذا التنبيه لحسابك في المشروع الوطني — افتحه من «شركاتي» لترى التذكرة';
+final nationalPushOtherAccount = tl('هذا التنبيه لحسابك في المشروع الوطني — افتحه من «شركاتي» لترى التذكرة');
 
 /// `false` = ليس تنبيه تذكرة، فيكمل الموجِّه طريقه.
 Future<bool> openNationalTicketPush(NavigatorState nav, Map<String, String> data) async {
@@ -51,7 +52,7 @@ Future<bool> openNationalTicketPush(NavigatorState nav, Map<String, String> data
       return false;
     case NationalPushTarget.otherAccount:
     case NationalPushTarget.notNational:
-      ScaffoldMessenger.maybeOf(nav.context)?.showSnackBar(const SnackBar(content: Text(nationalPushOtherAccount)));
+      ScaffoldMessenger.maybeOf(nav.context)?.showSnackBar(SnackBar(content: Text(nationalPushOtherAccount)));
       return true;
     case NationalPushTarget.noPermission:
       showNoPermission(nav.context);

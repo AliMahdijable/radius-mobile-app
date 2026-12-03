@@ -16,6 +16,7 @@ import '../desktop/desk_widgets.dart';
 import '../../core/widgets/copyable.dart';
 import '../dashboard/widgets/pill_tabs.dart';
 import 'scan_range.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bulk scanner — يفحص شبكةً (‎/24‎ أو أيّ ‎/N‎) أو مدى «من – إلى» ([ScanRange]) بالتوازي على 6 ports شائعة،
 /// يعرض النتائج live، ويسمح للمستخدم يختار أجهزة يضيفها دفعة واحدة.
@@ -38,7 +39,7 @@ class BulkScanScreen extends StatefulWidget {
 
 class _BulkScanScreenState extends State<BulkScanScreen> {
   final _baseCtrl = TextEditingController(text: '192.168.1');
-  final _prefixCtrl = TextEditingController(text: 'جهاز');
+  final _prefixCtrl = TextEditingController(text: tl('جهاز'));
 
   /// «من – إلى» (المالك ١٤ نوفمبر: «نخلي اختياري يختار رينج من الى مثلا 10.10.10.2-10.10.10.20») بدل خانة الشبكة.
   bool _fromTo = false;
@@ -137,7 +138,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
     final range = parsed.range;
     if (range == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(parsed.error ?? 'صيغة غير صحيحة'),
+        content: Text(parsed.error ?? tl('صيغة غير صحيحة')),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 4),
@@ -179,7 +180,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       if (mounted) {
         setState(() => _scanning = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('انتهى الـscan — ${results.length} جهاز موجود'),
+          content: Text(tl('انتهى الـscan — {0} جهاز موجود', [results.length])),
           backgroundColor: AppColors.brand,
           behavior: SnackBarBehavior.floating,
         ));
@@ -188,7 +189,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       if (mounted) {
         setState(() => _scanning = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('فشل: $e'),
+          content: Text(tl('فشل: {0}', [e])),
           backgroundColor: AppColors.errorFill,
           behavior: SnackBarBehavior.floating,
         ));
@@ -207,19 +208,19 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         builder: (ctx) => AlertDialog(
           icon: Icon(LucideIcons.triangleAlert300,
               color: AppColors.warning, size: 32),
-          title: Text('إضافة $count جهاز'),
+          title: Text(tl('إضافة {0} جهاز', [count])),
           content: Text(
-            'ستُضاف $count جهاز دفعة واحدة. هل أنت متأكّد؟',
+            tl('ستُضاف {0} جهاز دفعة واحدة. هل أنت متأكّد؟', [count]),
             style: const TextStyle(fontSize: 14, height: 1.3),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('إلغاء')),
+                child: Text(tl('إلغاء'))),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
-              child: const Text('تابع'),
+              child: Text(tl('تابع')),
             ),
           ],
         ),
@@ -240,7 +241,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         count: count,
         regions: _regions,
         initialPrefix:
-            _prefixCtrl.text.trim().isEmpty ? 'جهاز' : _prefixCtrl.text.trim(),
+            _prefixCtrl.text.trim().isEmpty ? tl('جهاز') : _prefixCtrl.text.trim(),
       ),
     );
     if (opts == null || !mounted) return;
@@ -289,7 +290,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         'model': null,
         'mac': null,
         'location': null,
-        'notes': 'أُضيف عبر Bulk scan',
+        'notes': tl('أُضيف عبر Bulk scan'),
         'credentials': creds.isEmpty ? null : creds,
       });
     }
@@ -307,10 +308,10 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       _added = created.length;
       _mutated += created.length;
       _existing.addAll(attemptedIps);
-      snackText = 'أُضيف ${created.length} جهاز بنجاح';
+      snackText = tl('أُضيف {0} جهاز بنجاح', [created.length]);
       snackColor = AppColors.success;
     } catch (e) {
-      snackText = 'فشل: ${e.toString().replaceFirst('Exception: ', '')}';
+      snackText = tl('فشل: {0}', [e.toString().replaceFirst('Exception: ', '')]);
       snackColor = AppColors.error;
     }
     if (!mounted) return;
@@ -350,7 +351,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            title: const Text('اكتشاف الأجهزة'),
+            title: Text(tl('اكتشاف الأجهزة')),
             backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
@@ -404,7 +405,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         // الطريقة («شبكة» أو «من – إلى») وزرّ البدء في صفٍّ واحد — فتأخذ الخانتان عرض الشاشة كلّه (عنوانٌ كامل بلا قصّ على ٣٢٠).
         Row(children: [
           PillTabs<bool>(
-            options: const [(false, 'شبكة'), (true, 'من – إلى')],
+            options: [(false, tl('شبكة')), (true, tl('من – إلى'))],
             current: _fromTo,
             onSelect: _scanning ? (_) {} : _setFromTo,
           ),
@@ -423,7 +424,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                     height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
                 : const Icon(LucideIcons.radar300, size: 16),
-            label: Text(_scanning ? 'يمسح…' : 'ابدأ'),
+            label: Text(_scanning ? tl('يمسح…') : tl('ابدأ')),
           ),
         ]),
         const SizedBox(height: 8),
@@ -435,7 +436,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             textDirection: TextDirection.ltr,
             keyboardType: TextInputType.text,
             style: fieldStyle,
-            decoration: deco('الشبكة أو النطاق', '10.70.241.0/24', icon: LucideIcons.network300),
+            decoration: deco(tl('الشبكة أو النطاق'), '10.70.241.0/24', icon: LucideIcons.network300),
             onSubmitted: (_) => _scanning ? null : _startScan(),
           )
         else
@@ -449,7 +450,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: fieldStyle,
                 textInputAction: TextInputAction.next,
-                decoration: deco('من', '10.10.10.2'),
+                decoration: deco(tl('من'), '10.10.10.2'),
               ),
             ),
             const SizedBox(width: 8),
@@ -461,7 +462,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                 textDirection: TextDirection.ltr,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 style: fieldStyle,
-                decoration: deco('إلى', '10.10.10.20 أو 20'),
+                decoration: deco(tl('إلى'), tl('10.10.10.20 أو 20')),
                 onSubmitted: (_) => _scanning ? null : _startScan(),
               ),
             ),
@@ -473,8 +474,8 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             alignment: AlignmentDirectional.centerStart,
             child: Text(
               _fromTo
-                  ? 'أوّل عنوان كاملاً، والأخير كاملاً أو رقمه الأخير وحده — حتى ${ScanRange.maxCount} عنواناً بالمرّة'
-                  : 'الصيغ المدعومة: 192.168.1  •  10.70.241.0/24  •  10.70.241.5-100  •  10.10.10.2-10.10.10.20',
+                  ? tl('أوّل عنوان كاملاً، والأخير كاملاً أو رقمه الأخير وحده — حتى {0} عنواناً بالمرّة', [ScanRange.maxCount])
+                  : tl('الصيغ المدعومة: 192.168.1  •  10.70.241.0/24  •  10.70.241.5-100  •  10.10.10.2-10.10.10.20'),
               style: TextStyle(color: AppColors.textLow, fontSize: 10.5, height: 1.4),
               textDirection: TextDirection.rtl,
             ),
@@ -486,8 +487,8 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
           enabled: !_scanning,
           textDirection: TextDirection.rtl,
           decoration: InputDecoration(
-            labelText: 'بادئة الاسم عند الإضافة',
-            hintText: 'مثال: "جهاز" → جهاز 5، جهاز 10…',
+            labelText: tl('بادئة الاسم عند الإضافة'),
+            hintText: tl('مثال: "جهاز" → جهاز 5، جهاز 10…'),
             prefixIcon:
                 Icon(LucideIcons.tag300, size: 16, color: AppColors.textMid),
             filled: true,
@@ -514,7 +515,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('$_done / $_total IP',
               style: AppType.muted(color: AppColors.textMid)),
-          Text('${_found.length} جهاز',
+          Text(tl('{0} جهاز', [_found.length]),
               style: AppType.pillBold(color: AppColors.brand)),
         ]),
         const SizedBox(height: 4),
@@ -538,8 +539,8 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         const SizedBox(height: 12),
         Text(
           _scanning
-              ? 'جارٍ الفحص… تظهر النتائج مباشرةً'
-              : 'اضغط "ابدأ" لفحص الشبكة',
+              ? tl('جارٍ الفحص… تظهر النتائج مباشرةً')
+              : tl('اضغط "ابدأ" لفحص الشبكة'),
           style: AppType.subtitle(),
         ),
       ]),
@@ -656,7 +657,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                               color: AppColors.successSoftBorder,
                             ),
                           ),
-                          child: Text('مضاف مسبقاً',
+                          child: Text(tl('مضاف مسبقاً'),
                               style: AppType.daysWordBold(
                                   color: AppColors.success)),
                         ),
@@ -730,7 +731,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                     allSelected ? LucideIcons.square300 : LucideIcons.checkSquare300,
                     size: 16,
                     color: AppColors.brand),
-                label: Text(allSelected ? 'إلغاء' : 'تحديد الكل',
+                label: Text(allSelected ? tl('إلغاء') : tl('تحديد الكل'),
                     style: AppType.body(color: AppColors.brand)),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -741,7 +742,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'محدَّد: ${_selected.length}',
+                tl('محدَّد: {0}', [_selected.length]),
                 style: AppType.rowLabelBold(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -762,7 +763,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                           strokeWidth: 2, color: AppColors.onBrand))
                   : const Icon(LucideIcons.plus300, size: 14),
               label: Text(
-                  _adding ? 'يُضيف $_added…' : 'أضف ${_selected.length}',
+                  _adding ? tl('يُضيف {0}…', [_added]) : tl('أضف {0}', [_selected.length]),
                   style: const TextStyle(fontSize: 13, height: 1.45)),
             ),
           ]),
@@ -836,7 +837,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
 
   void _submit() {
     final prefix =
-        _prefixCtrl.text.trim().isEmpty ? 'جهاز' : _prefixCtrl.text.trim();
+        _prefixCtrl.text.trim().isEmpty ? tl('جهاز') : _prefixCtrl.text.trim();
     Navigator.pop(
         context,
         _BulkAddOptions(
@@ -855,12 +856,12 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.plus300,
-        title: 'إضافة ${widget.count} جهاز',
-        subtitle: 'اضبط الاسم والمنطقة وبيانات الدخول قبل الإضافة',
+        title: tl('إضافة {0} جهاز', [widget.count]),
+        subtitle: tl('اضبط الاسم والمنطقة وبيانات الدخول قبل الإضافة'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: 'تأكيد إضافة ${widget.count} جهاز',
+        label: tl('تأكيد إضافة {0} جهاز', [widget.count]),
         icon: LucideIcons.check300,
         onPressed: _submit,
       ),
@@ -876,8 +877,8 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
             textDirection: TextDirection.rtl,
             textAlign: TextAlign.right,
             decoration: InputDecoration(
-              labelText: 'بادئة الاسم',
-              hintText: 'مثال: "جهاز" → جهاز 5، جهاز 88',
+              labelText: tl('بادئة الاسم'),
+              hintText: tl('مثال: "جهاز" → جهاز 5، جهاز 88'),
               prefixIcon:
                   Icon(LucideIcons.tag300, size: 16, color: AppColors.textMid),
               filled: true,
@@ -898,7 +899,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
             initialValue: _regionId,
             isExpanded: true,
             decoration: InputDecoration(
-              labelText: 'المنطقة',
+              labelText: tl('المنطقة'),
               prefixIcon:
                   Icon(LucideIcons.mapPin300, size: 16, color: AppColors.textMid),
               filled: true,
@@ -914,7 +915,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
             items: [
               DropdownMenuItem<int?>(
                 value: null,
-                child: Text('بدون منطقة',
+                child: Text(tl('بدون منطقة'),
                     style: TextStyle(color: AppColors.textMid)),
               ),
               for (final r in widget.regions)
@@ -945,11 +946,11 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
                 Icon(
                     _showAdvanced
                         ? LucideIcons.chevronDown300
-                        : LucideIcons.chevronLeft300,
+                        : tlChevronFwd,
                     size: 16,
                     color: AppColors.brand),
                 const SizedBox(width: 4),
-                Text('بيانات الدخول المشتركة (اختياريّة)',
+                Text(tl('بيانات الدخول المشتركة (اختياريّة)'),
                     style: AppType.bodyBold(color: AppColors.brand)),
               ]),
             ),
@@ -957,7 +958,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
           if (_showAdvanced) ...[
             const SizedBox(height: 6),
             Text(
-                'تُطبَّق على كل الأجهزة — Mikrotik/UBNT (user+pass) و Mimosa (community)',
+                tl('تُطبَّق على كل الأجهزة — Mikrotik/UBNT (user+pass) و Mimosa (community)'),
                 style: TextStyle(
                     color: AppColors.textLow, fontSize: 10.5, height: 1.4)),
             const SizedBox(height: 8),
@@ -1008,7 +1009,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
               controller: _communityCtrl,
               textDirection: TextDirection.ltr,
               decoration: InputDecoration(
-                labelText: 'SNMP Community (لأجهزة Mimosa)',
+                labelText: tl('SNMP Community (لأجهزة Mimosa)'),
                 hintText: 'public',
                 filled: true,
                 fillColor: AppColors.surfaceInput,

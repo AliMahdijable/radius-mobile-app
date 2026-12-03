@@ -44,6 +44,7 @@ import '../../../services/employee_visibility.dart';
 import '../../../services/provider_service.dart';
 import '../../../services/subscriber_contacts_index.dart';
 import '../../../models/merged_company.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// أعمدة جدول المشتركين على هذا العرض: ما اختاره المدير من زرّ «الأعمدة» بترتيبه، كلٌّ بعرضه (الافتراضيّ أو ما
 /// سحبه المدير). لا يسقط عمود حين يضيق الجدول: **الجدول كلّه** يتمرّر يميناً ويساراً قطعةً واحدة — لا جزءٌ ثابت ولا
@@ -480,7 +481,7 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
         if (widget.messagesMuted) ...[
           if (widget.hasTelegram) const SizedBox(width: 5),
           Tooltip(
-            message: 'مستثنى من الرسائل',
+            message: tl('مستثنى من الرسائل'),
             child: Icon(LucideIcons.bellOff300, key: const ValueKey('mx-muted'), size: 13, color: AppColors.textLabel),
           ),
         ],
@@ -711,7 +712,7 @@ Future<void> showSubscriberRowMenu(
           () => showPayDebtSheet(context, s), company: s.companyKey),
     _gate('subscribers.add_debt', LucideIcons.plus300, 'subscribers.op_add_debt'.tr(),
         () => showAddDebtSheet(context, s), company: s.companyKey),
-    _gate('subscribers.add_credit', LucideIcons.coins300, 'إضافة رصيد',
+    _gate('subscribers.add_credit', LucideIcons.coins300, tl('إضافة رصيد'),
         () => showAddCreditSheet(context, s), company: s.companyKey),
     _priceGate('discounts.manage', LucideIcons.tag300, 'subscribers.op_quick_discount'.tr(),
         () => showQuickDiscountSheet(context, s), company: s.companyKey),
@@ -733,7 +734,7 @@ Future<void> showSubscriberRowMenu(
         () => showMovementsSheet(context, s), company: s.companyKey),
     // «سجلّ التعديلات» (٢٠ نوفمبر) — كصفحة المشترك.
     if (subscriberEditsAvailable(s))
-      _MenuEntry(LucideIcons.fileDiff300, 'سجلّ التعديلات', () => showSubscriberEditsSheet(context, s)),
+      _MenuEntry(LucideIcons.fileDiff300, tl('سجلّ التعديلات'), () => showSubscriberEditsSheet(context, s)),
     _MenuEntry(LucideIcons.printer300, 'printer.receipt'.tr(), () async {
       await printSubscriberReceipt(context, s);
       return null;
@@ -1049,9 +1050,9 @@ class _DaysCell extends StatelessWidget {
   final Subscriber sub;
 
   static String _short(String word) {
-    if (word.contains('ساعة')) return 'ساعة';
-    if (word.contains('دقيقة')) return 'دقيقة';
-    if (word.contains('يوم') || word.contains('أيام')) return 'يوم';
+    if (word.contains('ساعة')) return tl('ساعة');
+    if (word.contains('دقيقة')) return tl('دقيقة');
+    if (word.contains('يوم') || word.contains('أيام')) return tl('يوم');
     return word;
   }
 
@@ -1061,7 +1062,7 @@ class _DaysCell extends StatelessWidget {
     final d = SubscriberCardV3.daysOf(sub);
     final exp = sub.parsedExpiration;
     final expired = exp != null && exp.isBefore(DateTime.now());
-    final text = d.small == 'منتهي' || d.small == 'معطّل' || d.small == 'موقوف'
+    final text = tlIs(d.small, 'منتهي') || tlIs(d.small, 'معطّل') || tlIs(d.small, 'موقوف')
         ? d.small
         : d.small.isEmpty
             ? d.big
@@ -1114,7 +1115,7 @@ class _PhoneCell extends StatelessWidget {
     final sas = c != null
         ? c.provider == MergedProvider.sas4
         : !(ProviderService.isEarthlink || ProviderService.isFtth || ProviderService.isFiberx || ProviderService.isKit);
-    return sas ? 'ساس' : 'أساسي';
+    return sas ? tl('ساس') : tl('أساسي');
   }
 
   @override
@@ -1169,7 +1170,7 @@ class _PhoneCell extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  _PhoneTag(second: isSecond, text: isSecond ? 'ثانوي' : firstTag(sub)),
+                  _PhoneTag(second: isSecond, text: isSecond ? tl('ثانوي') : firstTag(sub)),
                 ],
               ),
             ),
@@ -1205,7 +1206,7 @@ class _PhoneTag extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Tooltip(
-      message: second ? 'الرقم الثاني — من «أرقام تواصل إضافيّة» (لا رقم له بالشركة)' : 'رقمه بالشركة',
+      message: second ? tl('الرقم الثاني — من «أرقام تواصل إضافيّة» (لا رقم له بالشركة)') : tl('رقمه بالشركة'),
       child: Container(
         key: ValueKey(second ? 'sub-phone-tag-second' : 'sub-phone-tag-first'),
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),

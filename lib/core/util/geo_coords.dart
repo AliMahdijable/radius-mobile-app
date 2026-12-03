@@ -1,3 +1,5 @@
+import 'package:rad_mysvcs/core/i18n/tl.dart';
+
 /// استخراج إحداثيّات GPS من نصٍّ يلصقه المدير — رابط Google Maps أو «lat,lng».
 ///
 /// **مصدرٌ واحد** يتقاسمه تعديل موقع المشترك (`location_sheets.dart`) وموقع
@@ -15,7 +17,7 @@
     return (
       null,
       null,
-      'روابط goo.gl القصيرة غير مدعومة — افتحها ثم انسخ الإحداثيّات',
+      tl('روابط goo.gl القصيرة غير مدعومة — افتحها ثم انسخ الإحداثيّات'),
     );
   }
   // نمط عام: أوّل زوجَي أرقام lat,lng في النصّ (رابطاً كان أو إحداثيّات مباشرة).
@@ -25,15 +27,15 @@
     return (
       null,
       null,
-      'ما قدرت أستخرج إحداثيّات — الصق رابط Google Maps أو "lat,lng"',
+      tl('ما قدرت أستخرج إحداثيّات — الصق رابط Google Maps أو "lat,lng"'),
     );
   }
   final lat = double.tryParse(m.group(1)!);
   final lng = double.tryParse(m.group(2)!);
-  if (lat == null || lng == null) return (null, null, 'قيم غير صالحة');
-  if (lat < -90 || lat > 90) return (null, null, 'خط العرض خارج المدى (±90)');
+  if (lat == null || lng == null) return (null, null, tl('قيم غير صالحة'));
+  if (lat < -90 || lat > 90) return (null, null, tl('خط العرض خارج المدى (±90)'));
   if (lng < -180 || lng > 180) {
-    return (null, null, 'خط الطول خارج المدى (±180)');
+    return (null, null, tl('خط الطول خارج المدى (±180)'));
   }
   return (lat, lng, null);
 }

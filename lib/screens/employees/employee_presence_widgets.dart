@@ -12,6 +12,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الموظف المتّصل الآن» (١٤ نوفمبر): نقطة الحال، ورقة «نشاط الموظفين» (الجميع بسطرٍ لكلٍّ منهم)، وورقة «نشاط الموظف» (اليوم وثلاثون
 /// يوماً). للمدير وحده — الخادم يرفض غيره. كلّ ما يُعرض من الخادم؛ بلا موقعٍ ولا محتوى.
@@ -104,14 +105,14 @@ class _EmployeesPresenceSheetState extends State<EmployeesPresenceSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.activity300,
-        title: 'نشاط الموظفين',
-        subtitle: '${_list.onlineCount} متّصل الآن من ${_list.total}',
+        title: tl('نشاط الموظفين'),
+        subtitle: tl('{0} متّصل الآن من {1}', [_list.onlineCount, _list.total]),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: rows.isEmpty
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: Sp.lg),
-              child: Center(child: Text('لا موظفين في هذه الصفحة بعد', style: AppType.muted())),
+              child: Center(child: Text(tl('لا موظفين في هذه الصفحة بعد'), style: AppType.muted())),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,7 +140,7 @@ class _EmployeesPresenceSheetState extends State<EmployeesPresenceSheet> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    r.active ? r.displayName : '${r.displayName} (معطّل)',
+                                    r.active ? r.displayName : tl('{0} (معطّل)', [r.displayName]),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppType.bodyBold(color: r.active ? AppColors.textHi : AppColors.textLow),
@@ -162,10 +163,10 @@ class _EmployeesPresenceSheetState extends State<EmployeesPresenceSheet> {
                     ),
                   ),
                 if (_list.opsUnavailable)
-                  Text('تعذّرت قراءة العمليّات الآن — الظهور كما هو.', style: AppType.micro(color: AppColors.warning)),
+                  Text(tl('تعذّرت قراءة العمليّات الآن — الظهور كما هو.'), style: AppType.micro(color: AppColors.warning)),
                 const SizedBox(height: Sp.x6),
                 Text(
-                  '«متّصل الآن» = برنامجه مفتوح ويعمل خلال آخر دقيقتين. الموظف لا يصله إشعار.',
+                  tl('«متّصل الآن» = برنامجه مفتوح ويعمل خلال آخر دقيقتين. الموظف لا يصله إشعار.'),
                   style: AppType.micro(color: AppColors.textLow),
                 ),
               ],
@@ -220,7 +221,7 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
     setState(() {
       _loading = false;
       _d = r.data ?? _d;
-      _error = r.data == null ? (r.message ?? 'تعذّر تحميل نشاط الموظف') : null;
+      _error = r.data == null ? (r.message ?? tl('تعذّر تحميل نشاط الموظف')) : null;
     });
   }
 
@@ -289,21 +290,21 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
         ),
         if (!r.active) ...[
           const SizedBox(height: Sp.x6),
-          Text('حسابه معطَّل — لا يُعدّ متّصلاً.', style: AppType.micro(color: AppColors.warning)),
+          Text(tl('حسابه معطَّل — لا يُعدّ متّصلاً.'), style: AppType.micro(color: AppColors.warning)),
         ],
         const SizedBox(height: Sp.lg),
-        Text('نشاط اليوم', style: AppType.bodyBold(color: AppColors.textHi)),
+        Text(tl('نشاط اليوم'), style: AppType.bodyBold(color: AppColors.textHi)),
         const SizedBox(height: Sp.sm),
         Row(children: [
-          _fact('أوّل ظهور', presenceClock(today?.firstSeenAt)),
+          _fact(tl('أوّل ظهور'), presenceClock(today?.firstSeenAt)),
           const SizedBox(width: Sp.sm),
-          _fact('آخر ظهور', presenceClock(today?.lastSeenAt)),
+          _fact(tl('آخر ظهور'), presenceClock(today?.lastSeenAt)),
         ]),
         const SizedBox(height: Sp.sm),
         Row(children: [
-          _fact('مدّة الاستعمال', presenceUsage(r.minutesToday)),
+          _fact(tl('مدّة الاستعمال'), presenceUsage(r.minutesToday)),
           const SizedBox(width: Sp.sm),
-          _fact('العمليّات', ops == null ? '—' : '$ops', valueKey: const ValueKey('emp-activity-ops')),
+          _fact(tl('العمليّات'), ops == null ? '—' : '$ops', valueKey: const ValueKey('emp-activity-ops')),
         ]),
         if (d.opsByType.isNotEmpty) ...[
           const SizedBox(height: Sp.sm),
@@ -322,7 +323,7 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
             const SizedBox(width: Sp.x6),
             Expanded(
               child: Text(
-                r.lastOp == null ? 'لا عمليّة مسجّلة باسمه بعد' : 'آخر عمليّة: ${r.lastOp!.text()}',
+                r.lastOp == null ? tl('لا عمليّة مسجّلة باسمه بعد') : tl('آخر عمليّة: {0}', [r.lastOp!.text()]),
                 key: const ValueKey('emp-activity-last-op'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -333,13 +334,13 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
         ),
         if (d.opsUnavailable) ...[
           const SizedBox(height: Sp.x6),
-          Text('تعذّرت قراءة العمليّات الآن — الظهور كما هو.', style: AppType.micro(color: AppColors.warning)),
+          Text(tl('تعذّرت قراءة العمليّات الآن — الظهور كما هو.'), style: AppType.micro(color: AppColors.warning)),
         ],
         const SizedBox(height: Sp.lg),
-        Text('آخر ${d.keepDays} يوماً', style: AppType.bodyBold(color: AppColors.textHi)),
+        Text(tl('آخر {0} يوماً', [d.keepDays]), style: AppType.bodyBold(color: AppColors.textHi)),
         const SizedBox(height: Sp.sm),
         if (d.days.length <= 1 && today?.lastSeenAt == null && (today?.ops ?? 0) == 0)
-          Text('لا ظهور ولا عمليّة في هذه المدّة بعد.', style: AppType.micro(color: AppColors.textLow))
+          Text(tl('لا ظهور ولا عمليّة في هذه المدّة بعد.'), style: AppType.micro(color: AppColors.textLow))
         else
           Container(
             decoration: Look.decor(BoxDecoration(
@@ -358,8 +359,8 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
           ),
         const SizedBox(height: Sp.md),
         Text(
-          '«متّصل الآن» = برنامجه مفتوح ويعمل خلال آخر دقيقتين. الظهور من فتح البرنامج واستعماله، والعمليّات من سجلّ الحركات باسمه — '
-          'بلا موقعٍ ولا محتوى. الموظف لا يصله إشعار.',
+          tl('«متّصل الآن» = برنامجه مفتوح ويعمل خلال آخر دقيقتين. الظهور من فتح البرنامج واستعماله، والعمليّات من سجلّ الحركات باسمه — '
+          'بلا موقعٍ ولا محتوى. الموظف لا يصله إشعار.'),
           style: AppType.micro(color: AppColors.textLow),
         ),
       ],
@@ -376,14 +377,14 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    x.day == today ? 'اليوم' : iqDateLabel(x.day),
+                    x.day == today ? tl('اليوم') : iqDateLabel(x.day),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.body(color: AppColors.textHi),
                   ),
                   Text(
                     x.firstSeenAt == null
-                        ? 'بلا ظهورٍ مسجَّل'
+                        ? tl('بلا ظهورٍ مسجَّل')
                         : '${presenceClock(x.firstSeenAt)} – ${presenceClock(x.lastSeenAt)} · ${presenceUsage(x.minutes)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -397,7 +398,7 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(x.ops == null ? '—' : '${x.ops}', style: AppType.bodyBold(color: AppColors.textHi)),
-                Text('عمليّة', style: AppType.micro(color: AppColors.textLow)),
+                Text(tl('عمليّة'), style: AppType.micro(color: AppColors.textLow)),
               ],
             ),
           ],
@@ -411,7 +412,7 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.activity300,
-        title: 'نشاط الموظف',
+        title: tl('نشاط الموظف'),
         subtitle: widget.name,
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -422,11 +423,11 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(_error ?? 'تعذّر تحميل نشاط الموظف', style: AppType.body(color: AppColors.textMid)),
+                    Text(_error ?? tl('تعذّر تحميل نشاط الموظف'), style: AppType.body(color: AppColors.textMid)),
                     const SizedBox(height: Sp.md),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: OutlinedButton(onPressed: _load, child: const Text('إعادة المحاولة')),
+                      child: OutlinedButton(onPressed: _load, child: Text(tl('إعادة المحاولة'))),
                     ),
                   ],
                 ),

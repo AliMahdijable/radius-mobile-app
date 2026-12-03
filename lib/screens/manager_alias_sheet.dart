@@ -11,6 +11,7 @@ import '../services/auth_storage.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «اسمك في السجلات» (المالك ٢٠ نوفمبر: «المدير من يسوي الحركه تظهر باسمه نكدر نخلي اسم مستعار للمدير… بدل admin@»): حين ينفّذ
 /// صاحب الصفحة بنفسه تظهر العمليّة بهذا الاسم بدل يوزر الساس (سجلّ العمليّات، آخر العمليّات، كشف المشترك، سجلّ التعديلات)؛
@@ -70,7 +71,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
         _current = r.alias;
         _ctrl.text = r.alias ?? '';
       } else {
-        _loadError = (r.message ?? '').trim().isEmpty ? 'تعذّرت قراءة الاسم' : r.message!.trim();
+        _loadError = (r.message ?? '').trim().isEmpty ? tl('تعذّرت قراءة الاسم') : r.message!.trim();
       }
     });
   }
@@ -90,7 +91,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
     if (!r.ok) {
       setState(() {
         _busy = false;
-        _saveError = (r.message ?? '').trim().isEmpty ? 'تعذّر الحفظ' : r.message!.trim();
+        _saveError = (r.message ?? '').trim().isEmpty ? tl('تعذّر الحفظ') : r.message!.trim();
       });
       return;
     }
@@ -99,7 +100,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
     if (overlay != null) {
       showSheetSnackOn(
         overlay,
-        r.alias != null ? 'حُفظ — تظهر عمليّاتك باسم «${r.alias}»' : 'رجعت عمليّاتك تظهر بيوزر الصفحة',
+        r.alias != null ? tl('حُفظ — تظهر عمليّاتك باسم «{0}»', [r.alias]) : tl('رجعت عمليّاتك تظهر بيوزر الصفحة'),
       );
     }
   }
@@ -111,14 +112,14 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.userPen300,
-        title: 'اسمك في السجلات',
+        title: tl('اسمك في السجلات'),
         // قصيرٌ يسعه سطرٌ على ٣٢٠ بخطّ ١٫٢ (كان يُقصّ) — الشرح في الجسم
-        subtitle: 'بدل يوزر الصفحة',
+        subtitle: tl('بدل يوزر الصفحة'),
         onClose: () => Navigator.of(context).maybePop(),
       ),
       body: _body(),
       footer: SheetFooterBar(
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: ready && _changed,
@@ -148,7 +149,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
             OutlinedButton.icon(
               onPressed: _load,
               icon: const Icon(LucideIcons.refreshCw300, size: 14),
-              label: const Text('إعادة المحاولة'),
+              label: Text(tl('إعادة المحاولة')),
             ),
           ],
         ),
@@ -159,12 +160,12 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'حين تنفّذ أنت عمليّةً (تفعيل، تسديد، تعديل…) تظهر بهذا الاسم بدل يوزر الصفحة. موظّفوك يبقون بأسمائهم.',
+          tl('حين تنفّذ أنت عمليّةً (تفعيل، تسديد، تعديل…) تظهر بهذا الاسم بدل يوزر الصفحة. موظّفوك يبقون بأسمائهم.'),
           style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.6),
         ),
         const SizedBox(height: Sp.lg),
         SheetSection(
-          label: 'الاسم',
+          label: tl('الاسم'),
           child: SheetBox(
             focused: _ctrl.text.isNotEmpty,
             child: TextField(
@@ -182,7 +183,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
                 isDense: true,
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
-                hintText: 'مثلاً: المكتب أو أبو علي',
+                hintText: tl('مثلاً: المكتب أو أبو علي'),
                 hintStyle: AppType.input(color: AppColors.textPlaceholder),
               ),
             ),
@@ -199,7 +200,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
         const SizedBox(height: Sp.md),
         Text.rich(
           TextSpan(children: [
-            TextSpan(text: 'يظهر الآن: ', style: AppType.muted(color: AppColors.textMid)),
+            TextSpan(text: tl('يظهر الآن: '), style: AppType.muted(color: AppColors.textMid)),
             TextSpan(text: shownNow, style: AppType.bodyStrong(color: AppColors.textHi)),
           ]),
           key: const ValueKey('alias-now'),
@@ -212,7 +213,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
               key: const ValueKey('alias-clear'),
               onPressed: _busy ? null : () => _save(''),
               icon: Icon(LucideIcons.eraser300, size: 16, color: AppColors.textMid),
-              label: Text('مسح الاسم — ارجع ليوزر الصفحة', style: AppType.label(color: AppColors.textMid)),
+              label: Text(tl('مسح الاسم — ارجع ليوزر الصفحة'), style: AppType.label(color: AppColors.textMid)),
             ),
           ),
         ],

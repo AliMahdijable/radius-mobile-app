@@ -13,6 +13,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'field_team_widgets.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // ٢٦ نوفمبر: ومعه رقمه (لكلمة مروره) وموقعه المحفوظ (يصل الفنّي زرّ الخريطة) — والرقم الثاني يُكمّله الخادم إن كان محفوظاً
 typedef _Picked = FieldSearchHit;
@@ -140,7 +141,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       if (!mounted) return;
       if ((password ?? '').isEmpty) {
         setState(() => _busy = false);
-        showSheetSnack(context, 'تعذّرت قراءة كلمة مرور المشترك — أطفئ «أرسل يوزره وكلمة مروره» أو أعد المحاولة', isError: true);
+        showSheetSnack(context, tl('تعذّرت قراءة كلمة مرور المشترك — أطفئ «أرسل يوزره وكلمة مروره» أو أعد المحاولة'), isError: true);
         return;
       }
     }
@@ -160,19 +161,19 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       showSheetSnack(context, r.error!, isError: true);
       return;
     }
-    showSheetSnack(context, staffId != null ? 'أُنشئت المهمّة وأُسندت — وصل الفنّي إشعارها' : 'أُنشئت المهمّة — بانتظار إسنادك');
+    showSheetSnack(context, staffId != null ? tl('أُنشئت المهمّة وأُسندت — وصل الفنّي إشعارها') : tl('أُنشئت المهمّة — بانتظار إسنادك'));
     Navigator.of(context).pop(true);
   }
 
   Future<void> _pickType() async {
     final r = await showFieldPickSheet<int>(
       context,
-      title: 'النوع',
-      subtitle: 'أنواع المهامّ ومن تُسند له تلقائيّاً — من «الأنواع»',
+      title: tl('النوع'),
+      subtitle: tl('أنواع المهامّ ومن تُسند له تلقائيّاً — من «الأنواع»'),
       icon: LucideIcons.clipboardList300,
       selected: _typeId,
       options: [
-        const FieldPickOption<int>(value: null, label: 'بلا نوع', icon: LucideIcons.minus300),
+        FieldPickOption<int>(value: null, label: tl('بلا نوع'), icon: LucideIcons.minus300),
         for (final t in _types) FieldPickOption<int>(value: t.id, label: t.name, icon: LucideIcons.clipboardList300),
       ],
     );
@@ -182,17 +183,17 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
   Future<void> _pickStaff() async {
     final r = await showFieldPickSheet<int>(
       context,
-      title: 'إسناد إلى',
-      subtitle: 'يصل الفنّي إشعارها فوراً — أو اتركها بانتظار إسنادك',
+      title: tl('إسناد إلى'),
+      subtitle: tl('يصل الفنّي إشعارها فوراً — أو اتركها بانتظار إسنادك'),
       icon: LucideIcons.userCheck300,
       selected: _staffId,
       options: [
-        const FieldPickOption<int>(value: null, label: 'لاحقاً (بانتظار الإسناد)', icon: LucideIcons.hourglass300),
+        FieldPickOption<int>(value: null, label: tl('لاحقاً (بانتظار الإسناد)'), icon: LucideIcons.hourglass300),
         for (final s in _staff)
           FieldPickOption<int>(
             value: s.id,
             label: s.fullName,
-            sub: s.activeTasks > 0 ? '${s.roleLabel} · عنده ${s.activeTasks} جارية' : s.roleLabel,
+            sub: s.activeTasks > 0 ? tl('{0} · عنده {1} جارية', [s.roleLabel, s.activeTasks]) : s.roleLabel,
             icon: LucideIcons.hardHat300,
           ),
       ],
@@ -214,14 +215,14 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.clipboardPlus300,
-        title: 'مهمّة جديدة',
-        subtitle: 'صيانة، تركيب، أو زيارة مشترك — تُسند لشخصٍ الآن أو لاحقاً',
+        title: tl('مهمّة جديدة'),
+        subtitle: tl('صيانة، تركيب، أو زيارة مشترك — تُسند لشخصٍ الآن أو لاحقاً'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('field-new-submit'),
-        label: 'إنشاء',
+        label: tl('إنشاء'),
         icon: LucideIcons.plus300,
         busy: _busy,
         enabled: _ready,
@@ -229,35 +230,35 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SheetSection(
-          label: 'المهمّة باختصار',
+          label: tl('المهمّة باختصار'),
           child: FieldTextBox(
             key: const ValueKey('field-new-title'),
             controller: _title,
             icon: LucideIcons.clipboardList300,
-            hint: 'مثلاً: النت مقطوع — بدّل الكونكتر',
+            hint: tl('مثلاً: النت مقطوع — بدّل الكونكتر'),
             maxLength: 160,
             onChanged: (_) => setState(() {}),
           ),
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'النوع',
+          label: tl('النوع'),
           child: FieldPickerBox(
             key: const ValueKey('field-new-type'),
             icon: LucideIcons.tag300,
             text: typeName,
-            placeholder: _types.isEmpty ? 'بلا نوع — أضف الأنواع من «الأنواع»' : 'بلا نوع',
+            placeholder: _types.isEmpty ? tl('بلا نوع — أضف الأنواع من «الأنواع»') : tl('بلا نوع'),
             onTap: _busy ? null : _pickType,
           ),
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'إسناد إلى',
+          label: tl('إسناد إلى'),
           child: FieldPickerBox(
             key: const ValueKey('field-new-staff'),
             icon: LucideIcons.userCheck300,
             text: staffName,
-            placeholder: 'لاحقاً (بانتظار الإسناد)',
+            placeholder: tl('لاحقاً (بانتظار الإسناد)'),
             onTap: _busy ? null : _pickStaff,
           ),
         ),
@@ -265,23 +266,23 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
         _subscriberSection(),
         const SizedBox(height: Sp.lg),
         SheetSection(
-          label: 'العنوان السكنيّ',
+          label: tl('العنوان السكنيّ'),
           child: FieldTextBox(
             key: const ValueKey('field-new-address'),
             controller: _address,
             icon: LucideIcons.mapPin300,
-            hint: 'الحيّ، الشارع، أقرب دالّة',
+            hint: tl('الحيّ، الشارع، أقرب دالّة'),
             maxLength: 255,
           ),
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'التفاصيل',
+          label: tl('التفاصيل'),
           child: FieldTextBox(
             key: const ValueKey('field-new-details'),
             controller: _details,
             icon: LucideIcons.fileText300,
-            hint: 'ما يحتاج الفنّي أن يعرفه قبل أن يصل',
+            hint: tl('ما يحتاج الفنّي أن يعرفه قبل أن يصل'),
             minLines: 3,
             maxLines: 6,
             maxLength: 2000,
@@ -303,12 +304,12 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
         Row(children: [
           Icon(LucideIcons.userRound300, size: 16, color: AppColors.brand),
           const SizedBox(width: Sp.x6),
-          Text('المشترك', style: AppType.labelBold(color: AppColors.textHi)),
+          Text(tl('المشترك'), style: AppType.labelBold(color: AppColors.textHi)),
         ]),
         const SizedBox(height: Sp.sm),
         SheetSegmented(
           key: const ValueKey('field-new-sub-mode'),
-          labels: const ['من مشتركيك', 'تفاصيل أخرى'],
+          labels: [tl('من مشتركيك'), tl('تفاصيل أخرى')],
           selectedIndex: _subMode,
           onSelect: (i) => setState(() => _subMode = i),
         ),
@@ -347,7 +348,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
                 _pickedPhone.clear();
                 _sendCreds = false;
               }),
-              child: Text('تغيير', style: AppType.label(color: AppColors.brand).copyWith(fontWeight: FontWeight.w700)),
+              child: Text(tl('تغيير'), style: AppType.label(color: AppColors.brand).copyWith(fontWeight: FontWeight.w700)),
             ),
           ]),
         ),
@@ -357,9 +358,9 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
             Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(LucideIcons.mapPin300, size: 14, color: AppColors.success),
               const SizedBox(width: 4),
-              Text('موقعه المحفوظ يصل الفنّي', style: AppType.micro(color: AppColors.success).copyWith(fontWeight: FontWeight.w700)),
+              Text(tl('موقعه المحفوظ يصل الفنّي'), style: AppType.micro(color: AppColors.success).copyWith(fontWeight: FontWeight.w700)),
             ]),
-          Text('رقمه الثاني يُضاف إن كان محفوظاً', style: AppType.micro(color: AppColors.textMid)),
+          Text(tl('رقمه الثاني يُضاف إن كان محفوظاً'), style: AppType.micro(color: AppColors.textMid)),
         ]),
         if ((p.idx ?? '').isNotEmpty) ...[
           const SizedBox(height: Sp.sm),
@@ -375,9 +376,9 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('أرسل يوزره وكلمة مروره للفنّي',
+                  Text(tl('أرسل يوزره وكلمة مروره للفنّي'),
                       style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
-                  Text('يراها الفنّي في المهمّة وحدها، وتُمحى حين تُنجز', style: AppType.micro(color: AppColors.textMid)),
+                  Text(tl('يراها الفنّي في المهمّة وحدها، وتُمحى حين تُنجز'), style: AppType.micro(color: AppColors.textMid)),
                 ]),
               ),
               Switch(key: const ValueKey('field-new-creds'), value: _sendCreds, onChanged: (v) => setState(() => _sendCreds = v)),
@@ -387,8 +388,8 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
         if ((p.phone ?? '').isEmpty) ...[
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'هاتفه للتواصل (اختياريّ)',
-            footnote: 'لا رقم له في الساس — يصل الفنّي إن كتبته',
+            label: tl('هاتفه للتواصل (اختياريّ)'),
+            footnote: tl('لا رقم له في الساس — يصل الفنّي إن كتبته'),
             child: FieldTextBox(
               key: const ValueKey('field-new-picked-phone'),
               controller: _pickedPhone,
@@ -408,18 +409,18 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
         key: const ValueKey('field-new-search'),
         controller: _term,
         icon: LucideIcons.search300,
-        hint: 'الاسم، اسم الدخول، أو الهاتف',
+        hint: tl('الاسم، اسم الدخول، أو الهاتف'),
         onChanged: _onTerm,
       ),
       const SizedBox(height: Sp.sm),
       if (q.length < 2)
-        Text('اكتب حرفين أو أكثر لتظهر مشتركيك', style: AppType.micro(color: AppColors.textMid))
+        Text(tl('اكتب حرفين أو أكثر لتظهر مشتركيك'), style: AppType.micro(color: AppColors.textMid))
       else if (_searching)
-        Text('جارٍ البحث في مشتركيك…', style: AppType.micro(color: AppColors.textMid))
+        Text(tl('جارٍ البحث في مشتركيك…'), style: AppType.micro(color: AppColors.textMid))
       else if (_searchError != null)
         Text(_searchError!, style: AppType.micro(color: AppColors.error))
       else if (_hits.isEmpty)
-        Text('لا مشترك بهذا البحث — إن لم يكن من مشتركيك اختر «تفاصيل أخرى».',
+        Text(tl('لا مشترك بهذا البحث — إن لم يكن من مشتركيك اختر «تفاصيل أخرى».'),
             style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.55))
       else
         Container(
@@ -461,18 +462,18 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
 
   List<Widget> _otherMode() => [
         SheetSection(
-          label: 'الاسم',
+          label: tl('الاسم'),
           child: FieldTextBox(
             key: const ValueKey('field-new-sub-name'),
             controller: _subName,
             icon: LucideIcons.userRound300,
-            hint: 'اسم المشترك أو الزبون',
+            hint: tl('اسم المشترك أو الزبون'),
             maxLength: 190,
           ),
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'الهاتف',
+          label: tl('الهاتف'),
           child: FieldTextBox(
             key: const ValueKey('field-new-sub-phone'),
             controller: _subPhone,
@@ -485,7 +486,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'الرقم الثاني (اختياريّ)',
+          label: tl('الرقم الثاني (اختياريّ)'),
           child: FieldTextBox(
             key: const ValueKey('field-new-sub-phone2'),
             controller: _subPhone2,
@@ -498,7 +499,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'اسم الدخول (اختياريّ)',
+          label: tl('اسم الدخول (اختياريّ)'),
           child: FieldTextBox(
             key: const ValueKey('field-new-sub-user'),
             controller: _subUser,

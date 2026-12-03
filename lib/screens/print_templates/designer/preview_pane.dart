@@ -10,6 +10,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'controls.dart';
 import 'designer_controller.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// أنواع الوصل بترتيب الشرائح.
 const List<ReceiptKind> designerKinds = [
@@ -287,7 +288,7 @@ class _NoRaster extends StatelessWidget {
             Icon(LucideIcons.receipt300, size: 28, color: AppColors.textLow),
             const SizedBox(height: Sp.sm),
             Text(
-              message ?? 'المعاينة غير متاحة على هذا الجهاز',
+              message ?? tl('المعاينة غير متاحة على هذا الجهاز'),
               textAlign: TextAlign.center,
               style: AppType.body(color: AppColors.textMid),
             ),
@@ -295,7 +296,7 @@ class _NoRaster extends StatelessWidget {
             TextButton.icon(
               onPressed: onPrint,
               icon: Icon(LucideIcons.printer300, size: 16, color: AppColors.brand),
-              label: Text('اطبع تجربة', style: AppType.bodyStrong(color: AppColors.brand)),
+              label: Text(tl('اطبع تجربة'), style: AppType.bodyStrong(color: AppColors.brand)),
             ),
           ],
         ),

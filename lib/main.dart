@@ -59,6 +59,7 @@ import 'core/l10n/iq_material_localizations.dart';
 import 'theme/date_picker_theme.dart';
 import 'theme/segmented_theme.dart';
 import 'widgets/tablet_frame.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -425,6 +426,8 @@ class _MyServicesAppState extends State<MyServicesApp>
           ),
         );
 
+        // الترجمة (٣ ديسمبر): نصوص الواجهة المكتوبة بالعربيّ تتبع لغة التطبيق — tl() تقرأ هذا الرمز وقت البناء.
+        AppLang.sync(context.locale.languageCode);
         return MaterialApp(
           title: 'MyServices Pro',
           // ويندوز: السحب بالفأرة يحرّك القوائم الأفقيّة والشرائح كما باللمس (فلاتر يحصره

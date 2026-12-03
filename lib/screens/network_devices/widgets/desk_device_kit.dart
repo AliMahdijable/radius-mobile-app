@@ -13,6 +13,7 @@ import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '_grade.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // ══════════════════════════════════════════════════════════════
 // لوحات الأجهزة على الحاسبة — قطعٌ مشتركة بين العلامات، من صفحة المايكروتك (f03dd6b8).
@@ -153,7 +154,7 @@ class DeskPercentTile extends StatelessWidget {
         label: label,
         color: AppColors.textLow,
         value: const DeskBigValue('—', ''),
-        footer: deskSub(sub ?? 'لا يقرؤها هذا الجهاز'),
+        footer: deskSub(sub ?? tl('لا يقرؤها هذا الجهاز')),
       );
     }
     final tone = Grade.percentLowerBetter(p);
@@ -196,7 +197,7 @@ class DeskTempTile extends StatelessWidget {
       label: label,
       color: known ? tone.fill : AppColors.textLow,
       value: DeskBigValue(text ?? '—', '°C', color: tone.fill),
-      footer: deskSub(!known ? 'لا يقرؤها هذا الجهاز' : deskGradeWord(tone, ok: 'طبيعيّة', warn: 'مرتفعة', bad: 'حرجة')),
+      footer: deskSub(!known ? tl('لا يقرؤها هذا الجهاز') : deskGradeWord(tone, ok: tl('طبيعيّة'), warn: tl('مرتفعة'), bad: tl('حرجة'))),
     );
   }
 }
@@ -228,16 +229,16 @@ class DeskRateTile extends StatelessWidget {
     final v = bps;
     return DeskMetricTile(
       icon: down ? LucideIcons.arrowDown300 : LucideIcons.arrowUp300,
-      label: label ?? (down ? 'أعلى تحميل' : 'أعلى رفع'),
+      label: label ?? (down ? tl('أعلى تحميل') : tl('أعلى رفع')),
       color: color,
       value: v == null
-          ? DeskPendingValue(measuring ? 'يُحسب…' : '—')
+          ? DeskPendingValue(measuring ? tl('يُحسب…') : '—')
           : () {
               final (n, u) = deskBpsParts(v);
               return DeskBigValue(n, u, color: color);
             }(),
       footer: v == null
-          ? deskSub(measuring ? 'بعد القراءة الثانية' : 'لا حركة')
+          ? deskSub(measuring ? tl('بعد القراءة الثانية') : tl('لا حركة'))
           : (source == null || source!.isEmpty)
               ? (note == null ? null : deskSub(note!))
               : Align(alignment: AlignmentDirectional.centerStart, child: DeskPill(source!, AppTone.neutral)),
@@ -520,13 +521,13 @@ class DeskLiveHeader extends StatelessWidget {
       IconButton(
         onPressed: onRefresh,
         icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.brandAccent),
-        tooltip: 'تحديث الآن',
+        tooltip: tl('تحديث الآن'),
       ),
       IconButton(
         onPressed: onToggle,
         icon: Icon(monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16, color: monitoring ? AppColors.error : AppColors.success),
-        tooltip: monitoring ? 'إيقاف المراقبة' : 'بدء المراقبة',
+        tooltip: monitoring ? tl('إيقاف المراقبة') : tl('بدء المراقبة'),
       ),
     ]);
   }
@@ -796,7 +797,7 @@ class DeskNameCell extends StatelessWidget {
       const SizedBox(width: 10),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          copy ? Copyable(label: 'الاسم', value: name, child: title) : title,
+          copy ? Copyable(label: tl('الاسم'), value: name, child: title) : title,
           if (sub.isNotEmpty)
             Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.muted(color: color)),
         ]),
@@ -818,7 +819,7 @@ class DeskRateCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final v = bps;
     if (v == null) {
-      return Text(live ? 'يُحسب…' : '—', style: AppType.body(color: AppColors.textLow));
+      return Text(live ? tl('يُحسب…') : '—', style: AppType.body(color: AppColors.textLow));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
       Text(iso(deskBpsFull(v)), style: AppType.rowValue(color: v > 0 ? AppColors.textHi : AppColors.textLow)),
@@ -966,7 +967,7 @@ class DeskTrafficCard extends StatelessWidget {
               SizedBox(
                   width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand)),
               const SizedBox(width: 8),
-              Text('تُجمع القراءات — يظهر الرسم بعد ثوانٍ', style: AppType.body(color: AppColors.textMid)),
+              Text(tl('تُجمع القراءات — يظهر الرسم بعد ثوانٍ'), style: AppType.body(color: AppColors.textMid)),
             ]),
           )
         : RepaintBoundary(
@@ -993,8 +994,8 @@ class DeskTrafficCard extends StatelessWidget {
                         fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
                         child: Text(
                           value >= lastX
-                              ? 'الآن'
-                              : 'قبل ${arMinutes(value <= 0 ? windowMin : math.max(1, (windowMin / 2).round()))}',
+                              ? tl('الآن')
+                              : tl('قبل {0}', [arMinutes(value <= 0 ? windowMin : math.max(1, (windowMin / 2).round()))]),
                           style: AppType.micro(color: AppColors.textLow),
                         ),
                       ),
@@ -1157,7 +1158,7 @@ double _niceCeil(double v) {
 
 /// مدّةٌ بالعربيّة: «45 ث» · «12 دقيقة» · «3 ساعات» · «يومين».
 String deskDurationAr(int seconds) {
-  if (seconds < 60) return '$seconds ث';
+  if (seconds < 60) return tl('{0} ث', [seconds]);
   if (seconds < 3600) return arMinutes(seconds ~/ 60);
   if (seconds < 86400) return arHours(seconds ~/ 3600);
   return arDays(seconds ~/ 86400);
@@ -1166,12 +1167,12 @@ String deskDurationAr(int seconds) {
 /// مدّة التشغيل: «9 أسابيع و4 أيام» · «3 أيام و5 ساعات» · «ساعتين و10 دقائق».
 String deskUptimeAr(Duration d) {
   final days = d.inDays, w = days ~/ 7, dd = days % 7, h = d.inHours % 24, m = d.inMinutes % 60;
-  String and(String a, int n, String Function(int) f) => n > 0 ? '$a و${f(n)}' : a;
+  String and(String a, int n, String Function(int) f) => n > 0 ? tl('{0} و{1}', [a, f(n)]) : a;
   if (w > 0) return and(arWeeks(w), dd, arDays);
   if (days > 0) return and(arDays(days), h, arHours);
   if (h > 0) return and(arHours(h), m, arMinutes);
   if (m > 0) return arMinutes(m);
-  return '${d.inSeconds} ث';
+  return tl('{0} ث', [d.inSeconds]);
 }
 
 /// حجمٌ بالبايت: «24 MB» · «1.5 GB».

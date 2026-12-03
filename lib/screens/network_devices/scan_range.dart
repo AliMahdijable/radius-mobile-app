@@ -1,4 +1,5 @@
 import '../../core/util/format.dart' show normalizeDigits;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نطاق «اكتشاف الأجهزة» (مسح النطاق) — عناوين IPv4 متتالية من [first] إلى [last] (شاملةً، قيمٌ ٣٢ بتّاً).
 ///
@@ -54,7 +55,7 @@ class ScanRange {
 /// نطاقٌ صالح أو سببٌ بالعربيّة يُعرض للمدير كما هو.
 typedef ScanRangeResult = ({ScanRange? range, String? error});
 
-const _examples = 'أمثلة: 192.168.1  •  10.70.241.0/24  •  10.10.10.2-10.10.10.20';
+final _examples = tl('أمثلة: 192.168.1  •  10.70.241.0/24  •  10.10.10.2-10.10.10.20');
 
 ScanRangeResult _err(String e) => (range: null, error: e);
 
@@ -66,10 +67,10 @@ String _clean(String raw) => (normalizeDigits(raw) ?? raw)
     .replaceAll(RegExp(r'\.+$'), '');
 
 ScanRangeResult _checked(int first, int last) {
-  if (first > last) return _err('أوّل عنوان أكبر من آخره — اكتب الأصغر أوّلاً');
+  if (first > last) return _err(tl('أوّل عنوان أكبر من آخره — اكتب الأصغر أوّلاً'));
   final r = ScanRange(first, last);
   if (r.count > ScanRange.maxCount) {
-    return _err('النطاق ${r.count} عنواناً — الحدّ ${ScanRange.maxCount} بالمرّة الواحدة؛ ضيّقه أو قسّمه');
+    return _err(tl('النطاق {0} عنواناً — الحدّ {1} بالمرّة الواحدة؛ ضيّقه أو قسّمه', [r.count, ScanRange.maxCount]));
   }
   return (range: r, error: null);
 }
@@ -78,22 +79,22 @@ ScanRangeResult _checked(int first, int last) {
 /// ‎10.70.241.5-100‎ · ‎10.10.10.2-10.10.10.20‎.
 ScanRangeResult parseScanNetwork(String raw) {
   final s = _clean(raw);
-  if (s.isEmpty) return _err('اكتب الشبكة — $_examples');
+  if (s.isEmpty) return _err(tl('اكتب الشبكة — {0}', [_examples]));
 
   if (s.contains('-')) {
     final parts = s.split('-');
-    if (parts.length != 2) return _err('صيغة غير صحيحة — $_examples');
+    if (parts.length != 2) return _err(tl('صيغة غير صحيحة — {0}', [_examples]));
     return parseScanFromTo(parts[0], parts[1]);
   }
 
   if (s.contains('/')) {
     final m = RegExp(r'^([\d.]+)/(\d{1,2})$').firstMatch(s);
-    if (m == null) return _err('صيغة غير صحيحة — $_examples');
+    if (m == null) return _err(tl('صيغة غير صحيحة — {0}', [_examples]));
     var ip = m.group(1)!;
     if (RegExp(r'^\d{1,3}\.\d{1,3}\.\d{1,3}$').hasMatch(ip)) ip = '$ip.0';
     final v = ScanRange.valueOf(ip);
     final prefix = int.parse(m.group(2)!);
-    if (v == null || prefix > 32) return _err('صيغة غير صحيحة — $_examples');
+    if (v == null || prefix > 32) return _err(tl('صيغة غير صحيحة — {0}', [_examples]));
     final size = 1 << (32 - prefix);
     final net = v & ~(size - 1) & 0xFFFFFFFF;
     final bcast = net + size - 1;
@@ -110,17 +111,17 @@ ScanRangeResult parseScanNetwork(String raw) {
     final v = ScanRange.valueOf('$s.0');
     if (v != null) return _checked(v + 1, v + 254);
   }
-  return _err('صيغة غير صحيحة — $_examples');
+  return _err(tl('صيغة غير صحيحة — {0}', [_examples]));
 }
 
 /// خانتا «من – إلى»: [from] عنوانٌ كامل، و[to] عنوانٌ كامل أو رقمه الأخير وحده (‎20‎ ⇒ أوّل ثلاثة أجزاءٍ من [from]).
 ScanRangeResult parseScanFromTo(String from, String to) {
   final f = _clean(from);
   final t = _clean(to);
-  if (f.isEmpty) return _err('اكتب أوّل عنوان — مثال 10.10.10.2');
+  if (f.isEmpty) return _err(tl('اكتب أوّل عنوان — مثال 10.10.10.2'));
   final a = ScanRange.valueOf(f);
-  if (a == null) return _err('أوّل عنوان غير صحيح — اكتبه كاملاً مثل 10.10.10.2');
-  if (t.isEmpty) return _err('اكتب آخر عنوان — كاملاً (10.10.10.20) أو رقمه الأخير (20)');
+  if (a == null) return _err(tl('أوّل عنوان غير صحيح — اكتبه كاملاً مثل 10.10.10.2'));
+  if (t.isEmpty) return _err(tl('اكتب آخر عنوان — كاملاً (10.10.10.20) أو رقمه الأخير (20)'));
   int? b;
   if (RegExp(r'^\d{1,3}$').hasMatch(t)) {
     final o = int.parse(t);
@@ -128,6 +129,6 @@ ScanRangeResult parseScanFromTo(String from, String to) {
   } else {
     b = ScanRange.valueOf(t);
   }
-  if (b == null) return _err('آخر عنوان غير صحيح — كاملاً (10.10.10.20) أو رقمه الأخير (20)');
+  if (b == null) return _err(tl('آخر عنوان غير صحيح — كاملاً (10.10.10.20) أو رقمه الأخير (20)'));
   return _checked(a, b);
 }

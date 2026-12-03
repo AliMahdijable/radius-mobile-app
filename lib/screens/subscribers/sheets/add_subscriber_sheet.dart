@@ -23,6 +23,7 @@ import '../../../models/merged_company.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Add new subscriber sheet — focused port of v1's add_subscriber_sheet
 /// (mobile-app/lib/widgets/add_subscriber_sheet.dart) into v2's design
@@ -45,8 +46,8 @@ Future<bool?> showAddSubscriberSheet(BuildContext context) async {
     final open = await pickOpenCompanyFor(
       context,
       action: 'مشترك جديد',
-      reason: 'الإضافة لها من صفحتها',
-      otherHint: 'يُضاف إليها من هنا',
+      reason: tl('الإضافة لها من صفحتها'),
+      otherHint: tl('يُضاف إليها من هنا'),
       onOther: (c) async => target = c,
     );
     if (!open && target == null) return null;
@@ -227,9 +228,9 @@ class _AddSheetState extends State<_AddSheet> {
   }
 
   String? _validate() {
-    if (_username.text.trim().isEmpty) return 'اسم المستخدم مطلوب';
-    if (_password.text.isEmpty) return 'كلمة المرور مطلوبة';
-    if (_profileId == null) return 'اختر الباقة';
+    if (_username.text.trim().isEmpty) return tl('اسم المستخدم مطلوب');
+    if (_password.text.isEmpty) return tl('كلمة المرور مطلوبة');
+    if (_profileId == null) return tl('اختر الباقة');
     final fdErr = _fdView.error;
     if (fdErr != null) return fdErr;
     return null;
@@ -259,7 +260,7 @@ class _AddSheetState extends State<_AddSheet> {
     final isKit = widget.company != null ? widget.company!.provider == MergedProvider.kit : ProviderService.isKit;
     if (parentId == null && !isKit && widget.company == null) {
       if (!mounted) return;
-      showSheetSnack(context, 'تعذّر تحديد المدير الأصلي — أعد تسجيل الدخول',
+      showSheetSnack(context, tl('تعذّر تحديد المدير الأصلي — أعد تسجيل الدخول'),
           isError: true);
       return;
     }
@@ -293,8 +294,8 @@ class _AddSheetState extends State<_AddSheet> {
       showSheetSnack(
           context,
           result.ok
-              ? 'تم إضافة المشترك بنجاح'
-              : (result.message ?? 'تعذّر الإضافة'),
+              ? tl('تم إضافة المشترك بنجاح')
+              : (result.message ?? tl('تعذّر الإضافة')),
           isError: (result.ok) ? false : true);
     }
     if (result.ok) Navigator.of(context).pop(true);
@@ -307,12 +308,12 @@ class _AddSheetState extends State<_AddSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.userPlus300,
-        title: 'مشترك جديد',
-        subtitle: widget.company == null ? 'أدخل بيانات المشترك' : 'أدخل بيانات المشترك — في «${widget.company!.name}»',
+        title: tl('مشترك جديد'),
+        subtitle: widget.company == null ? tl('أدخل بيانات المشترك') : tl('أدخل بيانات المشترك — في «{0}»', [widget.company!.name]),
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _saving ? 'جارٍ الحفظ...' : 'إضافة المشترك',
+        label: _saving ? tl('جارٍ الحفظ...') : tl('إضافة المشترك'),
         icon: LucideIcons.userPlus300,
         enabled: !_saving,
         busy: _saving,
@@ -323,15 +324,15 @@ class _AddSheetState extends State<_AddSheet> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.lg, Sp.xl, Sp.xxl),
         children: [
-          const _Lbl('اسم المستخدم *'),
+          _Lbl(tl('اسم المستخدم *')),
           _Field(
             controller: _username,
-            hint: 'مثال: ahmed@rezz',
+            hint: tl('مثال: ahmed@rezz'),
             enabled: !_saving,
             icon: LucideIcons.user300,
           ),
           const SizedBox(height: Sp.md),
-          const _Lbl('كلمة المرور *'),
+          _Lbl(tl('كلمة المرور *')),
           _Field(
             controller: _password,
             hint: '••••••••',
@@ -346,10 +347,10 @@ class _AddSheetState extends State<_AddSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _Lbl('الاسم'),
+                    _Lbl(tl('الاسم')),
                     _Field(
                       controller: _firstname,
-                      hint: 'الاسم',
+                      hint: tl('الاسم'),
                       enabled: !_saving,
                       icon: LucideIcons.user300,
                     ),
@@ -361,10 +362,10 @@ class _AddSheetState extends State<_AddSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _Lbl('الكنية'),
+                    _Lbl(tl('الكنية')),
                     _Field(
                       controller: _lastname,
-                      hint: 'الكنية',
+                      hint: tl('الكنية'),
                       enabled: !_saving,
                       icon: LucideIcons.user300,
                     ),
@@ -374,7 +375,7 @@ class _AddSheetState extends State<_AddSheet> {
             ],
           ),
           const SizedBox(height: Sp.md),
-          const _Lbl('رقم الهاتف'),
+          _Lbl(tl('رقم الهاتف')),
           _Field(
             controller: _phone,
             hint: '07XX XXX XXXX',
@@ -385,7 +386,7 @@ class _AddSheetState extends State<_AddSheet> {
               icon: const Icon(LucideIcons.contact300, size: 18),
               color: AppColors.brand,
               visualDensity: VisualDensity.compact,
-              tooltip: 'اختر من دليل الأسماء',
+              tooltip: tl('اختر من دليل الأسماء'),
               onPressed: _saving
                   ? null
                   : () async {
@@ -400,7 +401,7 @@ class _AddSheetState extends State<_AddSheet> {
             ),
           ),
           const SizedBox(height: Sp.md),
-          const _Lbl('الباقة *'),
+          _Lbl(tl('الباقة *')),
           _PackagePicker(
             packages: _packages,
             loading: _loadingPackages,
@@ -422,7 +423,7 @@ class _AddSheetState extends State<_AddSheet> {
           ],
           if (_canEditExpiration) ...[
             const SizedBox(height: Sp.md),
-            const _Lbl('تاريخ الانتهاء (اختياري)'),
+            _Lbl(tl('تاريخ الانتهاء (اختياري)')),
             _ExpirationPicker(
               value: _expiration,
               enabled: !_saving,
@@ -431,7 +432,7 @@ class _AddSheetState extends State<_AddSheet> {
           ],
           if (_canPickParent) ...[
             const SizedBox(height: Sp.md),
-            const _Lbl('تابع إلى (المدير)'),
+            _Lbl(tl('تابع إلى (المدير)')),
             _ManagerPicker(
               managers: _managers,
               loading: _loadingManagers,
@@ -456,7 +457,7 @@ class _AddSheetState extends State<_AddSheet> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'سيُضاف المشترك بدون تفعيل. فعّله من شاشة التفاصيل بعد الإنشاء.',
+                    tl('سيُضاف المشترك بدون تفعيل. فعّله من شاشة التفاصيل بعد الإنشاء.'),
                     style: AppType.muted(color: AppColors.textMid).copyWith(
                       fontSize: 11,
                       height: 1.45,
@@ -583,7 +584,7 @@ class _PackagePicker extends StatelessWidget {
           border: Border.all(color: AppColors.border),
         )),
         child: Text(
-          'تعذّر جلب الباقات',
+          tl('تعذّر جلب الباقات'),
           style: AppType.subtitle(color: AppColors.textMid),
         ),
       );
@@ -601,7 +602,7 @@ class _PackagePicker extends StatelessWidget {
         child: DropdownButton<int>(
           value: selectedId,
           hint: Text(
-            'اختر الباقة',
+            tl('اختر الباقة'),
             style: AppType.input(color: AppColors.textLow),
           ),
           isExpanded: true,
@@ -680,9 +681,9 @@ class _ExpirationPicker extends StatelessWidget {
                   initialDate: initial,
                   firstDate: now.subtract(const Duration(days: 30)),
                   lastDate: DateTime(now.year + 5),
-                  helpText: 'اختر تاريخ الانتهاء',
-                  cancelText: 'إلغاء',
-                  confirmText: 'تأكيد',
+                  helpText: tl('اختر تاريخ الانتهاء'),
+                  cancelText: tl('إلغاء'),
+                  confirmText: tl('تأكيد'),
                 );
                 if (picked == null) return;
                 if (!context.mounted) return;
@@ -692,9 +693,9 @@ class _ExpirationPicker extends StatelessWidget {
                 final pickedTime = await showTimePicker(
                   context: context,
                   initialTime: TimeOfDay(hour: src.hour, minute: src.minute),
-                  helpText: 'اختر وقت الانتهاء',
-                  cancelText: 'إلغاء',
-                  confirmText: 'تأكيد',
+                  helpText: tl('اختر وقت الانتهاء'),
+                  cancelText: tl('إلغاء'),
+                  confirmText: tl('تأكيد'),
                 );
                 // لو المدير ألغى منتقي الوقت، نحافظ على الوقت الأصلي.
                 final hour = pickedTime?.hour ?? src.hour;
@@ -780,7 +781,7 @@ class _ManagerPicker extends StatelessWidget {
           border: Border.all(color: AppColors.border),
         )),
         child: Text(
-          'لا يوجد مدراء — يُسجَّل تحت حسابك',
+          tl('لا يوجد مدراء — يُسجَّل تحت حسابك'),
           style: AppType.subtitle(color: AppColors.textMid),
         ),
       );
@@ -796,7 +797,7 @@ class _ManagerPicker extends StatelessWidget {
         child: DropdownButton<int>(
           value: list.any((m) => m.id == selectedId) ? selectedId : null,
           hint: Text(
-            'افتراضي: حسابك',
+            tl('افتراضي: حسابك'),
             style: AppType.input(color: AppColors.textLow),
           ),
           isExpanded: true,

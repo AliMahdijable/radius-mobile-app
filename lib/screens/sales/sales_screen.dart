@@ -46,6 +46,7 @@ import '../portal_settings/widgets/package_image.dart';
 import '../renew/renew_widgets.dart' show openTransferImageViewer;
 import '../../services/employee_visibility.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 part 'store_tab.dart';
 
@@ -306,7 +307,7 @@ class _SalesScreenState extends State<SalesScreen> {
     final open = _isOpen(c);
     // «كل الصفحات» للموظّف: صفحةٌ بلا sales.view بخريطتها ⇒ لا طلب، وبطاقتها تقول لماذا ولا تُجمع
     if (MergedMode.pagePerm(c.key, 'sales.view') == false) {
-      return _CoSales(company: c, open: open, error: MergedMode.noAccess('مبيعاتها'));
+      return _CoSales(company: c, open: open, error: MergedMode.noAccess(tl('مبيعاتها')));
     }
     try {
       final key = open ? null : c.key;
@@ -378,7 +379,7 @@ class _SalesScreenState extends State<SalesScreen> {
         const SizedBox(height: Sp.md),
         _Banner(
           icon: LucideIcons.triangleAlert300,
-          text: 'sales.merged_failed'.tr(args: [failed.map((n) => '«$n»').join('، ')]),
+          text: 'sales.merged_failed'.tr(args: [failed.map((n) => '«$n»').join(tl('، '))]),
         ),
       ],
       // الجلسة المفتوحة ليست من شركات «كل الشركات» (الوطني مثلاً — من الموقع) ⇒ لا بطاقة لها: يُقال أين يُباع منها.
@@ -503,8 +504,8 @@ class _SalesScreenState extends State<SalesScreen> {
   String? _salesNote(SalesPage page, SalesPage? full) {
     if (!page.truncated) return null;
     if (_saleSort == saleSortDefault) return 'sales.truncated'.tr();
-    if (full == null) return _fullLoading ? 'جارٍ جلب مبيعات الفترة كلّها للترتيب…' : 'sales.truncated'.tr();
-    return full.truncated ? 'تُعرض أحدث ١٬٠٠٠ — المجاميع أعلاه للفترة كاملة' : null;
+    if (full == null) return _fullLoading ? tl('جارٍ جلب مبيعات الفترة كلّها للترتيب…') : 'sales.truncated'.tr();
+    return full.truncated ? tl('تُعرض أحدث ١٬٠٠٠ — المجاميع أعلاه للفترة كاملة') : null;
   }
 
   /// «مسدّد» للبيع على الدين (المالك ٢٣ أكتوبر: «اسدد دين كيبل بيعت … يبقى معروض اجل») — رصيد المشترك الآن، طلبٌ واحد.
@@ -567,7 +568,7 @@ class _SalesScreenState extends State<SalesScreen> {
       }
     }
     if (item == null) {
-      showSheetSnack(context, '«${o.name}» غير فعّالة بالمخزون الآن — فعّلها من «الموادّ والمخزون» أوّلاً', isError: true);
+      showSheetSnack(context, tl('«{0}» غير فعّالة بالمخزون الآن — فعّلها من «الموادّ والمخزون» أوّلاً', [o.name]), isError: true);
       return;
     }
     await _after(_showSheet(
@@ -591,8 +592,8 @@ class _SalesScreenState extends State<SalesScreen> {
     showSheetSnack(
       context,
       r.ok
-          ? 'طلب المتجر «تمّ» — أُبلغ المشترك'
-          : 'سُجّل البيع، وتعذّر إغلاق طلب المتجر: ${r.message ?? 'sales.not_saved'.tr()} — اضغط «تمّ التسليم» من «المتجر»',
+          ? tl('طلب المتجر «تمّ» — أُبلغ المشترك')
+          : tl('سُجّل البيع، وتعذّر إغلاق طلب المتجر: {0} — اضغط «تمّ التسليم» من «المتجر»', [r.message ?? 'sales.not_saved'.tr()]),
       isError: !r.ok,
       duration: Duration(seconds: r.ok ? 3 : 8),
     );
@@ -615,7 +616,7 @@ class _SalesScreenState extends State<SalesScreen> {
     final desk = DesktopScope.of(context);
     return SheetSegmented(
       key: const ValueKey('sales-tabs-store'),
-      labels: ['sales.tab_sales'.tr(), desk ? 'sales.tab_items'.tr() : 'المخزون', open > 0 ? 'المتجر ($open)' : 'المتجر'],
+      labels: ['sales.tab_sales'.tr(), desk ? 'sales.tab_items'.tr() : tl('المخزون'), open > 0 ? tl('المتجر ({0})', [open]) : tl('المتجر')],
       icons: desk ? const [LucideIcons.shoppingCart300, LucideIcons.boxes300, LucideIcons.store300] : null,
       selectedIndex: _shownTab,
       onSelect: (i) => setState(() => _tab = i),
@@ -1007,9 +1008,9 @@ class _SalesScreenState extends State<SalesScreen> {
         children: [
           RpTitle(
             icon: LucideIcons.listOrdered300,
-            title: 'البيوع',
+            title: tl('البيوع'),
             tone: RpTone.neutral,
-            trailing: Text('${formatIQD(sales.length)} بيع', style: AppType.pillBold(color: AppColors.textMid)),
+            trailing: Text(tl('{0} بيع', [formatIQD(sales.length)]), style: AppType.pillBold(color: AppColors.textMid)),
           ),
           if (sales.isEmpty) ...[
             const SizedBox(height: Sp.lg),
@@ -1022,7 +1023,7 @@ class _SalesScreenState extends State<SalesScreen> {
             RpSearchBox(
               key: const ValueKey('sales-search'),
               query: _saleQ,
-              hint: 'ابحث بالزبون أو المادّة أو رقم البيع',
+              hint: tl('ابحث بالزبون أو المادّة أو رقم البيع'),
               onChanged: (v) => setState(() => _saleQ = v),
             ),
             if (sales.length > 1) ...[
@@ -1031,12 +1032,12 @@ class _SalesScreenState extends State<SalesScreen> {
             ],
             if (shown.isEmpty) ...[
               const SizedBox(height: Sp.lg),
-              Center(child: Text('لا بيع يطابق «$q»', style: AppType.muted(color: AppColors.textMid))),
+              Center(child: Text(tl('لا بيع يطابق «{0}»', [q]), style: AppType.muted(color: AppColors.textMid))),
               const SizedBox(height: Sp.sm),
             ],
             for (final g in groups) ...[
               const SizedBox(height: Sp.md),
-              if (g.day.isNotEmpty) RpDayHead(day: RpDay(date: g.day, count: g.rows.length, sum: null, rows: const []), unit: 'بيع'),
+              if (g.day.isNotEmpty) RpDayHead(day: RpDay(date: g.day, count: g.rows.length, sum: null, rows: const []), unit: tl('بيع')),
               for (final (i, sale) in g.rows.indexed) ...[
                 if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.divider),
                 _SaleTile(
@@ -1200,7 +1201,7 @@ String _day(DateTime d) =>
 /// لاتينيّة مثل «ONU هواوي» لا تقلب السطر).
 String _linesText(List<SaleLine> lines) => lines.isEmpty
     ? '—'
-    : lines.map((l) => '${iso(l.name)} ${iso('×${_qty(l.qty)}')}').join('، ');
+    : lines.map((l) => '${iso(l.name)} ${iso('×${_qty(l.qty)}')}').join(tl('، '));
 
 String _qty(num q) {
   if (q == q.roundToDouble()) return q.round().toString();
@@ -1228,7 +1229,7 @@ Future<bool?> openSaleVoidById(BuildContext context, {required int saleId, requi
     }
   }
   if (sale == null) {
-    showSheetSnack(context, r.error ?? 'تعذّر العثور على البيع #$saleId — افتحه من قسم المبيعات', isError: true);
+    showSheetSnack(context, r.error ?? tl('تعذّر العثور على البيع #{0} — افتحه من قسم المبيعات', [saleId]), isError: true);
     return null;
   }
   return _showSheet(context, _VoidSheet(sale: sale, companyKey: null));
@@ -1510,7 +1511,7 @@ class _CompanySalesCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: Sp.sm),
-                  Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+                  Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
                 ],
               ),
               const SizedBox(height: Sp.sm),
@@ -2610,7 +2611,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
           ? 'sales.confirm_n'.tr(namedArgs: {'amount': _money(total)})
           : 'sales.sell_debt_n'.tr(namedArgs: {'amount': total > 0 ? _money(total) : ''});
     } else if (_twOn && !_paidVia.isCash) {
-      label = 'sales.sell_tw_n'.tr(namedArgs: {'via': 'حوالة ${_paidVia.label}', 'amount': total > 0 ? _money(total) : ''});
+      label = 'sales.sell_tw_n'.tr(namedArgs: {'via': tl('حوالة {0}', [_paidVia.label]), 'amount': total > 0 ? _money(total) : ''});
     } else {
       label = 'sales.sell_cash_n'.tr(namedArgs: {'amount': total > 0 ? _money(total) : ''});
     }
@@ -3232,7 +3233,7 @@ class _VoidSheetState extends State<_VoidSheet> {
             children: [
               Expanded(
                 child: Text(
-                  'sales.void_balance_now'.tr(namedArgs: {'user': Sees.usernames ? iso(_s.username ?? _s.customerName ?? '—') : 'المشترك'}),
+                  'sales.void_balance_now'.tr(namedArgs: {'user': Sees.usernames ? iso(_s.username ?? _s.customerName ?? '—') : tl('المشترك')}),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5),
@@ -3496,8 +3497,8 @@ class _ResolveSheetState extends State<_ResolveSheet> {
     final vDebt = s.voidDebt ?? 0;
     final vRefund = s.voidMode == 'cash' ? (s.voidRefund ?? 0) : 0;
     final info = isVoid
-        ? 'sales.resolve_void_info'.tr(namedArgs: {'amount': _money(vDebt), 'user': Sees.usernames ? iso(s.username ?? '—') : 'المشترك'})
-        : 'sales.resolve_info'.tr(namedArgs: {'amount': _money(s.total), 'user': Sees.usernames ? iso(s.username ?? '—') : 'المشترك'});
+        ? 'sales.resolve_void_info'.tr(namedArgs: {'amount': _money(vDebt), 'user': Sees.usernames ? iso(s.username ?? '—') : tl('المشترك')})
+        : 'sales.resolve_info'.tr(namedArgs: {'amount': _money(s.total), 'user': Sees.usernames ? iso(s.username ?? '—') : tl('المشترك')});
     final hints = isVoid
         ? '• ${'sales.resolve_void_yes_hint'.tr(namedArgs: {
             'after': _balanceText(before + vDebt),

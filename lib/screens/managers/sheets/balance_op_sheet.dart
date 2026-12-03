@@ -23,6 +23,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
 import 'topup_fee_field.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نوع العملية الافتراضي (لو actions sheet مرّر نوعاً محدّداً).
 enum BalanceOpKind { deposit, withdraw, addPoints }
@@ -270,7 +271,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
     // «استلمته»/«أرجعته»: «أخرى» بلا اسمٍ لا تُرسل
     final way = _wayBody();
     if (_wayShown && ManagerMoneyState.gate.value.transfers && !_paidVia.valid) {
-      showSheetSnack(context, 'اكتب اسم الطريقة (أخرى)', isError: true);
+      showSheetSnack(context, tl('اكتب اسم الطريقة (أخرى)'), isError: true);
       return;
     }
     setState(() => _submitting = true);
@@ -298,7 +299,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
     if (!mounted) return;
     if (!r.ok) {
       setState(() => _submitting = false);
-      showSheetSnack(context, r.message ?? 'فشلت العملية', isError: true);
+      showSheetSnack(context, r.message ?? tl('فشلت العملية'), isError: true);
       // حوالةٌ رُفضت (أُغلقت للصفحة بعد فتح النافذة) ⇒ يُسأل الخادم من جديد فيختفي الاختيار أو يبقى
       if (way.isNotEmpty) ManagerMoneyState.ensureFresh(force: true);
       return;
@@ -310,7 +311,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
         ? (feeOut.label ??
             (fee == null ? '' : TopupFee.label(_feeKind, fee['value'] as num, feeOut.amount)))
         : '';
-    showSheetSnack(context, feeText.isEmpty ? 'تمت العملية' : 'تمت العملية — ${iqdText(feeText)}', isError: false);
+    showSheetSnack(context, feeText.isEmpty ? tl('تمت العملية') : tl('تمت العملية — {0}', [iqdText(feeText)]), isError: false);
     if (warning != null) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
         content: Text(warning, style: const TextStyle(height: 1.5)),
@@ -407,15 +408,15 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
     if (!mounted) return;
     final failures = <String>[];
     if (sendWa && !r.whatsAppOk) {
-      failures.add('واتساب: ${r.whatsAppMessage ?? "فشل"}');
+      failures.add(tl('واتساب: {0}', [r.whatsAppMessage ?? tl("فشل")]));
     }
     if (sendPush && !r.pushOk) {
-      failures.add('الإشعار: ${r.pushMessage ?? "فشل"}');
+      failures.add(tl('الإشعار: {0}', [r.pushMessage ?? tl("فشل")]));
     }
     // ⚠️ كلّ قناةٍ تُبلَّغ على حدة: «فشل الإرسال» وحدها لا تقول أيّها
     // وصل. والمدير قد يعيد العمليّة ظنّاً أنّ شيئاً لم يصل.
     if (_sendTelegram && !r.telegramOk) {
-      failures.add('تلغرام: ${r.telegramMessage ?? "فشل"}');
+      failures.add(tl('تلغرام: {0}', [r.telegramMessage ?? tl("فشل")]));
     }
     if (failures.isNotEmpty) {
       // The sheet may be popped already; use the navigator's root
@@ -447,7 +448,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ التنفيذ...' : _op.label,
+        label: _submitting ? tl('جارٍ التنفيذ...') : _op.label,
         icon: _op.icon,
         color: _op.color,
         enabled: _amount > 0 && !_submitting && _feeProblem == null,
@@ -476,7 +477,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                 Icon(LucideIcons.wallet300, size: 16, color: AppColors.textMid),
                 const SizedBox(width: 8),
                 Text(
-                  'الرصيد الحالي ',
+                  tl('الرصيد الحالي '),
                   style: AppType.muted().copyWith(fontSize: 12.5),
                 ),
                 Text(
@@ -488,7 +489,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
             ),
           ),
           const SizedBox(height: Sp.md),
-          _label('نوع العملية'),
+          _label(tl('نوع العملية')),
           Row(
             children: [
               for (final op in _BalanceOp.values) ...[
@@ -513,8 +514,8 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                 Expanded(
                   child: Text(
                     widget.fromRequest!.label.isEmpty
-                        ? 'من طلبه — غيّر المبلغ أو الطريقة إن استلمت بغيرها'
-                        : 'من طلبه: ${widget.fromRequest!.label} — غيّرها إن استلمت بغيرها',
+                        ? tl('من طلبه — غيّر المبلغ أو الطريقة إن استلمت بغيرها')
+                        : tl('من طلبه: {0} — غيّرها إن استلمت بغيرها', [widget.fromRequest!.label]),
                     style: AppType.body(color: AppColors.brandOnSoft),
                   ),
                 ),
@@ -548,13 +549,13 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _isLoan ? 'إيداع آجل' : 'شحن نقدي',
+                          _isLoan ? tl('إيداع آجل') : tl('شحن نقدي'),
                           style: AppType.label(color: AppColors.textHi)
                               .copyWith(
                                   fontSize: 12.5, fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          _isLoan ? 'دين على المدير الفرعي' : 'استلام كاش الآن',
+                          _isLoan ? tl('دين على المدير الفرعي') : tl('استلام كاش الآن'),
                           style: AppType.muted().copyWith(
                               fontSize: 10.5, fontWeight: FontWeight.w600),
                         ),
@@ -577,7 +578,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
               builder: (context, mm, _) => _moneyWay(mm),
             ),
           const SizedBox(height: Sp.md),
-          _label('المبلغ *'),
+          _label(tl('المبلغ *')),
           AmountShorthandBox(
               controller: _amountCtrl,
               child: TextField(
@@ -585,7 +586,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                 keyboardType: TextInputType.number,
                 style: AppType.input(color: AppColors.textHi),
                 decoration: InputDecoration(
-                  hintText: 'مثلاً 50,000',
+                  hintText: tl('مثلاً 50,000'),
                   hintStyle: AppType.input(color: AppColors.textLow),
                   filled: true,
                   fillColor: AppColors.surface,
@@ -596,7 +597,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   isDense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                  suffixText: _op == _BalanceOp.addPoints ? 'نقطة' : kCurrencyCode,
+                  suffixText: _op == _BalanceOp.addPoints ? tl('نقطة') : kCurrencyCode,
                 ),
               )),
           const SizedBox(height: 8),
@@ -637,13 +638,13 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
           // رقم. الـpush بيشتغل لو المدير عنده FCM token مسجّل.
           _notifyToggles(),
           const SizedBox(height: Sp.md),
-          _label('ملاحظة (اختياري)'),
+          _label(tl('ملاحظة (اختياري)')),
           TextField(
             controller: _noteCtrl,
             maxLines: 2,
             style: AppType.input(color: AppColors.textHi),
             decoration: InputDecoration(
-              hintText: 'سبب العملية…',
+              hintText: tl('سبب العملية…'),
               hintStyle: AppType.input(color: AppColors.textLow),
               filled: true,
               fillColor: AppColors.surface,
@@ -702,8 +703,8 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   Expanded(
                     child: Text(
                       hasPhone
-                          ? 'إرسال رسالة واتساب للمدير'
-                          : 'إرسال واتساب — لا يوجد رقم',
+                          ? tl('إرسال رسالة واتساب للمدير')
+                          : tl('إرسال واتساب — لا يوجد رقم'),
                       style: const TextStyle(
                           fontSize: 12.5,
                           height: 1.4,
@@ -728,9 +729,9 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   Icon(LucideIcons.bell300,
                       size: 14, color: AppColors.brandAccent),
                   const SizedBox(width: 6),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'إشعار داخل تطبيق المدير',
+                      tl('إشعار داخل تطبيق المدير'),
                       style: TextStyle(
                           fontSize: 12.5,
                           height: 1.4,
@@ -770,8 +771,8 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   Expanded(
                     child: Text(
                       _tgLinked
-                          ? 'إرسال رسالة تلغرام للمدير'
-                          : 'تلغرام — المدير لم يربط حسابه',
+                          ? tl('إرسال رسالة تلغرام للمدير')
+                          : tl('تلغرام — المدير لم يربط حسابه'),
                       style: const TextStyle(
                           fontSize: 12.5,
                           height: 1.4,
@@ -783,7 +784,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: 6, right: 2),
-              child: Text('يبقى اختيارك للعمليّات القادمة',
+              child: Text(tl('يبقى اختيارك للعمليّات القادمة'),
                   style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 11)),
             ),
           ],
@@ -801,10 +802,10 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
 
   /// السحب: المال يخرج — من الصندوق، أو من رصيد طريقته إن أُعيد حوالة.
   static String _outNote(PaidVia v) => v.isCash
-      ? 'يخرج من الصندوق.'
+      ? tl('يخرج من الصندوق.')
       : v.valid
-          ? 'يُخصم من رصيد «${v.label}».'
-          : 'اكتب اسم الطريقة.';
+          ? tl('يُخصم من رصيد «{0}».', [v.label])
+          : tl('اكتب اسم الطريقة.');
 
   Widget _moneyWay(ManagerMoney mm) {
     if (!mm.box) return const SizedBox.shrink();
@@ -816,12 +817,12 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
               key: const ValueKey('mgr-paid-via'),
               value: _paidVia,
               enabled: !_submitting,
-              label: out ? 'أرجعته' : 'استلمته',
+              label: out ? tl('أرجعته') : tl('استلمته'),
               noteOf: out ? _outNote : null,
               onChanged: (v) => setState(() => _paidVia = v),
             )
           : Text(
-              out ? 'يخرج من الصندوق.' : 'يدخل الصندوق.',
+              out ? tl('يخرج من الصندوق.') : tl('يدخل الصندوق.'),
               key: const ValueKey('mgr-box-note'),
               style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 12.5),
             ),

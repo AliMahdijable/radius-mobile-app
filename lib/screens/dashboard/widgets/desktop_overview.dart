@@ -15,6 +15,7 @@ import '../../desktop/desk_widgets.dart';
 import '../../subscribers/widgets/filter_chips_bar.dart';
 import '../../../services/merged_text.dart';
 import '../../../widgets/merged_balance_lines.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رأس الرئيسيّة على الحاسبة — أربع بطاقات أرقام: المشتركون، المتّصلون، الرصيد، ديون المشتركين.
 ///
@@ -290,7 +291,7 @@ class _KpiCard extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(start: Sp.xs),
                       child: Icon(
                         Directionality.of(context) == TextDirection.rtl
-                            ? LucideIcons.chevronLeft300
+                            ? tlChevronFwd
                             : LucideIcons.chevronRight300,
                         size: 18,
                         color: accent,

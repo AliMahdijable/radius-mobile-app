@@ -11,6 +11,7 @@ import '../../services/pay_qr.dart' show PayQrPicker;
 import 'pay_qr_field.dart';
 import 'renew_requests_screen.dart';
 import '../../services/merged_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «طلب التجديد من التطبيق» في «بوابة المشترك» (٤ نوفمبر): مفتاح الوكيل (مشتركوه يرون زرّ الطلب) + أين يحوّلون (زين كاش/الماستر)
 /// + ملاحظة لهم. يظهر حين يُفتح المفتاح العامّ لحسابه وحده؛ والحفظ بـ«تعديل إعدادات النظام» (بدونها للقراءة بقفل).
@@ -117,13 +118,13 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       content: Text(ok
           ? (debtEnabled != null
-              ? (debtEnabled ? 'مشتركوك المديونون يقدرون يرسلون طلب تسديد من تطبيقهم' : 'أُوقف طلب التسديد من التطبيق')
+              ? (debtEnabled ? tl('مشتركوك المديونون يقدرون يرسلون طلب تسديد من تطبيقهم') : tl('أُوقف طلب التسديد من التطبيق'))
               : enabled == null
-                  ? 'تم الحفظ'
+                  ? tl('تم الحفظ')
                   : enabled
-                      ? 'مشتركوك يقدرون يطلبون التجديد من تطبيقهم'
-                      : 'أُوقف طلب التجديد من التطبيق')
-          : (r.message ?? 'تعذّر الحفظ')),
+                      ? tl('مشتركوك يقدرون يطلبون التجديد من تطبيقهم')
+                      : tl('أُوقف طلب التجديد من التطبيق'))
+          : (r.message ?? tl('تعذّر الحفظ'))),
       backgroundColor: ok ? AppColors.brand : AppColors.errorFill,
     ));
     if (ok) await RenewRequestsState.ensureFresh(force: true);
@@ -209,10 +210,10 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('طلب التجديد من التطبيق', style: AppType.bodyBold(color: AppColors.textHi)),
+                  Text(tl('طلب التجديد من التطبيق'), style: AppType.bodyBold(color: AppColors.textHi)),
                   const SizedBox(height: 2),
                   Text(
-                    a.enabled ? 'مشتركوك يطلبون التجديد ويرفقون صورة التحويل — تصلك بإشعار' : 'موقوف — لا يظهر زرّ «طلب التجديد» لمشتركيك',
+                    a.enabled ? tl('مشتركوك يطلبون التجديد ويرفقون صورة التحويل — تصلك بإشعار') : tl('موقوف — لا يظهر زرّ «طلب التجديد» لمشتركيك'),
                     style: AppType.micro(color: AppColors.textMid),
                   ),
                 ]),
@@ -243,14 +244,14 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                 const SizedBox(width: Sp.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('«تسديد ديونك» من التطبيق', style: AppType.bodyBold(color: AppColors.textHi)),
+                    Text(tl('«تسديد ديونك» من التطبيق'), style: AppType.bodyBold(color: AppColors.textHi)),
                     const SizedBox(height: 2),
                     Text(
                       !a.enabled
-                          ? 'يعمل مع «طلب التجديد من التطبيق» — فعّله أوّلاً'
+                          ? tl('يعمل مع «طلب التجديد من التطبيق» — فعّله أوّلاً')
                           : a.debtEnabled
-                              ? 'مشتركوك المديونون يرسلون مبلغ التسديد وصورة الحوالة — تصلك بإشعار'
-                              : 'موقوف — لا يظهر زرّ «تسديد ديونك» لمشتركيك',
+                              ? tl('مشتركوك المديونون يرسلون مبلغ التسديد وصورة الحوالة — تصلك بإشعار')
+                              : tl('موقوف — لا يظهر زرّ «تسديد ديونك» لمشتركيك'),
                       style: AppType.micro(color: AppColors.textMid),
                     ),
                   ]),
@@ -267,26 +268,26 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
           Padding(
             padding: const EdgeInsets.all(Sp.lg),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('يراها المشترك حين يطلب التجديد ليعرف أين يحوّل:', style: AppType.micro(color: AppColors.textMid)),
+              Text(tl('يراها المشترك حين يطلب التجديد ليعرف أين يحوّل:'), style: AppType.micro(color: AppColors.textMid)),
               const SizedBox(height: Sp.md),
-              _field(const ValueKey('renew-zaincash'), 'رقم زين كاش', _zain, '07XXXXXXXXX',
+              _field(const ValueKey('renew-zaincash'), tl('رقم زين كاش'), _zain, '07XXXXXXXXX',
                   enabled: edit, keyboard: TextInputType.phone, ltr: true, maxLength: 20),
               if (a.qrAvailable) ...[
                 const SizedBox(height: Sp.sm),
-                _qrField('zaincash', 'باركود زين كاش', 'اختياريّ — لقطة شاشة لباركود الاستلام من تطبيق زين كاش (الصيرفة تطلبه بدل الرقم)', edit),
+                _qrField('zaincash', tl('باركود زين كاش'), tl('اختياريّ — لقطة شاشة لباركود الاستلام من تطبيق زين كاش (الصيرفة تطلبه بدل الرقم)'), edit),
               ],
               const SizedBox(height: Sp.md),
-              _field(const ValueKey('renew-master'), 'رقم الماستر / كي كارد', _master, '1234 5678 9012 3456',
+              _field(const ValueKey('renew-master'), tl('رقم الماستر / كي كارد'), _master, '1234 5678 9012 3456',
                   enabled: edit, keyboard: TextInputType.number, ltr: true, maxLength: 30),
               if (a.qrAvailable) ...[
                 const SizedBox(height: Sp.sm),
-                _qrField('master', 'باركود الماستر', 'اختياريّ — لقطة شاشة لباركود بطاقتك من تطبيقها', edit),
+                _qrField('master', tl('باركود الماستر'), tl('اختياريّ — لقطة شاشة لباركود بطاقتك من تطبيقها'), edit),
                 const SizedBox(height: Sp.sm),
-                Text('الباركود يظهر لمشتركيك عند التجديد والتسديد، ولمدرائك الفرعيّين بـ«طلب رصيد من مديرك».',
+                Text(tl('الباركود يظهر لمشتركيك عند التجديد والتسديد، ولمدرائك الفرعيّين بـ«طلب رصيد من مديرك».'),
                     key: const ValueKey('pay-qr-where'), style: AppType.micro(color: AppColors.textMid)),
               ],
               const SizedBox(height: Sp.md),
-              _field(const ValueKey('renew-note'), 'ملاحظة للمشترك (اختياريّ)', _note, 'مثلاً: حوّل باسم علي واكتب يوزرك',
+              _field(const ValueKey('renew-note'), tl('ملاحظة للمشترك (اختياريّ)'), _note, tl('مثلاً: حوّل باسم علي واكتب يوزرك'),
                   enabled: edit, maxLength: 300, maxLines: 3),
               const SizedBox(height: Sp.md),
               if (canEdit)
@@ -296,7 +297,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                     key: const ValueKey('renew-settings-save'),
                     onPressed: edit && _dirty ? () => _save() : null,
                     icon: const Icon(LucideIcons.check300, size: 18),
-                    label: const Text('حفظ'),
+                    label: Text(tl('حفظ')),
                   ),
                 )
               else
@@ -307,7 +308,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                     child: Text(
                         viewOnly
                             ? 'merged.view_only_tap'.trm(args: [MergedSection.of(context)?.company?.name ?? '—'])
-                            : 'ليس لديك صلاحيّة لتغيير هذا الإعداد — «تعديل إعدادات النظام»',
+                            : tl('ليس لديك صلاحيّة لتغيير هذا الإعداد — «تعديل إعدادات النظام»'),
                         style: AppType.micro(color: AppColors.textLow)),
                   ),
                 ]),
@@ -321,8 +322,8 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
                 child: Row(children: [
-                  Expanded(child: Text('افتح «طلبات التفعيل»', style: AppType.bodyBold(color: AppColors.brand))),
-                  Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.brand),
+                  Expanded(child: Text(tl('افتح «طلبات التفعيل»'), style: AppType.bodyBold(color: AppColors.brand))),
+                  Icon(tlChevronFwd, size: 18, color: AppColors.brand),
                 ]),
               ),
             ),

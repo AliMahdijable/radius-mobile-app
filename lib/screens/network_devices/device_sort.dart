@@ -8,6 +8,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ترتيب الأجهزة — مشترك بين «نظرة عامّة» وقائمة الأجهزة.
 ///
@@ -139,12 +140,12 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
   /// «تصاعديّ» مجرّدةً لا تقول شيئاً عن حقلٍ اسمه «الحالة». السطر
   /// يُترجمها إلى ما سيراه المستخدم فعلاً.
   String get _hint => switch ((_field, _dir)) {
-        (DeviceSortField.health, SortDir.asc) => 'غير المتّصل أوّلاً',
-        (DeviceSortField.health, SortDir.desc) => 'السليم أوّلاً',
-        (DeviceSortField.name, SortDir.asc) => 'من أ إلى ي',
-        (DeviceSortField.name, SortDir.desc) => 'من ي إلى أ',
-        (DeviceSortField.ip, SortDir.asc) => 'من الأصغر إلى الأكبر',
-        (DeviceSortField.ip, SortDir.desc) => 'من الأكبر إلى الأصغر',
+        (DeviceSortField.health, SortDir.asc) => tl('غير المتّصل أوّلاً'),
+        (DeviceSortField.health, SortDir.desc) => tl('السليم أوّلاً'),
+        (DeviceSortField.name, SortDir.asc) => tl('من أ إلى ي'),
+        (DeviceSortField.name, SortDir.desc) => tl('من ي إلى أ'),
+        (DeviceSortField.ip, SortDir.asc) => tl('من الأصغر إلى الأكبر'),
+        (DeviceSortField.ip, SortDir.desc) => tl('من الأكبر إلى الأصغر'),
       };
 
   @override
@@ -152,7 +153,7 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.arrowDownUp300,
-        title: 'ترتيب الأجهزة',
+        title: tl('ترتيب الأجهزة'),
         subtitle: widget.subtitle,
         onClose: () => Navigator.pop(context),
       ),
@@ -160,7 +161,7 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('حسب', style: AppType.muted()),
+          Text(tl('حسب'), style: AppType.muted()),
           const SizedBox(height: Sp.sm),
           SheetChoiceTiles(
             labels: [for (final f in DeviceSortField.values) f.label],
@@ -170,7 +171,7 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
                 setState(() => _field = DeviceSortField.values[i]),
           ),
           const SizedBox(height: Sp.lg),
-          Text('الاتّجاه', style: AppType.muted()),
+          Text(tl('الاتّجاه'), style: AppType.muted()),
           const SizedBox(height: Sp.sm),
           SheetChoiceTiles(
             labels: ['sort.asc'.tr(), 'sort.desc'.tr()],
@@ -184,7 +185,7 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
         ],
       ),
       footer: SheetFooterBar(
-        label: 'تطبيق',
+        label: tl('تطبيق'),
         icon: LucideIcons.check300,
         onPressed: () => Navigator.pop(context, (field: _field, dir: _dir)),
       ),

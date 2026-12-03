@@ -12,6 +12,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'field_task_screen.dart';
 import 'field_team_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «حوّلها مهمّة» (٢٣ نوفمبر — كالموقع 67f4139): سطرٌ تحت أزرار حالة التذكرة في محادثتها.
 ///   • للتذكرة مهمّة ⇒ «مهمّة #N · حالتها · الفنّي» و«فتح المهمّة».
@@ -89,7 +90,7 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
         child: Row(children: [
           Icon(LucideIcons.lock300, size: 14, color: AppColors.textMid),
           const SizedBox(width: Sp.x6),
-          Expanded(child: Text('«حوّلها مهمّة» لمدير الصفحة وحده الآن', style: AppType.micro(color: AppColors.textMid))),
+          Expanded(child: Text(tl('«حوّلها مهمّة» لمدير الصفحة وحده الآن'), style: AppType.micro(color: AppColors.textMid))),
         ]),
       );
     }
@@ -111,9 +112,9 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Wrap(spacing: Sp.sm, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text('مهمّة #${t.id}', style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+                Text(tl('مهمّة #{0}', [t.id]), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
                 FieldStatusPill(status: t.status, label: t.statusLabel),
-                Text(iso(t.assignedStaffName ?? 'بلا إسناد'), style: AppType.micro(color: AppColors.textMid)),
+                Text(iso(t.assignedStaffName ?? tl('بلا إسناد')), style: AppType.micro(color: AppColors.textMid)),
               ]),
             ),
             const SizedBox(width: Sp.x6),
@@ -121,9 +122,9 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
               key: const ValueKey('ticket-field-open'),
               onPressed: () => unawaited(_open(t.id)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('فتح المهمّة', style: AppType.label(color: AppColors.brand).copyWith(fontWeight: FontWeight.w700)),
+                Text(tl('فتح المهمّة'), style: AppType.label(color: AppColors.brand).copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(width: 2),
-                Icon(LucideIcons.chevronLeft300, size: 15, color: AppColors.brand),
+                Icon(tlChevronFwd, size: 15, color: AppColors.brand),
               ]),
             ),
           ]),
@@ -137,7 +138,7 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
         child: FieldOutlineButton(
           key: const ValueKey('ticket-field-convert'),
           icon: LucideIcons.hardHat300,
-          label: 'حوّلها مهمّة',
+          label: tl('حوّلها مهمّة'),
           onTap: () => unawaited(_convert()),
         ),
       ),
@@ -227,19 +228,19 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
     }
     final id = r.task?.id;
     final n = id == null ? '' : ' #$id';
-    showSheetSnack(context, staffId != null ? 'أُنشئت المهمّة$n وأُسندت — وصل الفنّي إشعارها' : 'أُنشئت المهمّة$n — بانتظار إسنادك');
+    showSheetSnack(context, staffId != null ? tl('أُنشئت المهمّة{0} وأُسندت — وصل الفنّي إشعارها', [n]) : tl('أُنشئت المهمّة{0} — بانتظار إسنادك', [n]));
     Navigator.of(context).pop(true);
   }
 
   Future<void> _pickType() async {
     final r = await showFieldPickSheet<int>(
       context,
-      title: 'النوع',
-      subtitle: 'أنواع المهامّ ومن تُسند له تلقائيّاً',
+      title: tl('النوع'),
+      subtitle: tl('أنواع المهامّ ومن تُسند له تلقائيّاً'),
       icon: LucideIcons.clipboardList300,
       selected: _typeId,
       options: [
-        const FieldPickOption<int>(value: null, label: 'بلا نوع', icon: LucideIcons.minus300),
+        FieldPickOption<int>(value: null, label: tl('بلا نوع'), icon: LucideIcons.minus300),
         for (final t in _types ?? const <FieldType>[]) FieldPickOption<int>(value: t.id, label: t.name, icon: LucideIcons.clipboardList300),
       ],
     );
@@ -250,12 +251,12 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
   Future<void> _pickStaff() async {
     final r = await showFieldPickSheet<int>(
       context,
-      title: 'إسناد إلى',
-      subtitle: 'يصل الفنّي إشعارها فوراً — أو اتركها بانتظار إسنادك',
+      title: tl('إسناد إلى'),
+      subtitle: tl('يصل الفنّي إشعارها فوراً — أو اتركها بانتظار إسنادك'),
       icon: LucideIcons.userCheck300,
       selected: _staffId,
       options: [
-        const FieldPickOption<int>(value: null, label: 'لاحقاً (بانتظار الإسناد)', icon: LucideIcons.hourglass300),
+        FieldPickOption<int>(value: null, label: tl('لاحقاً (بانتظار الإسناد)'), icon: LucideIcons.hourglass300),
         for (final s in _staff ?? const <FieldStaff>[])
           FieldPickOption<int>(value: s.id, label: s.fullName, sub: s.roleLabel, icon: LucideIcons.hardHat300),
       ],
@@ -272,9 +273,9 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
     }
     final mapped = _mapped;
     final typeNote = mapped != null
-        ? 'مربوطٌ بنوع التذكرة${catLabel.isNotEmpty ? ' «$catLabel»' : ''}'
+        ? tl('مربوطٌ بنوع التذكرة{0}', [catLabel.isNotEmpty ? ' «$catLabel»' : ''])
         : catLabel.isNotEmpty
-            ? '«$catLabel» غير مربوطٍ بنوع — اربطه من «الأنواع» فتصير تذاكره مهامّاً تلقائيّاً'
+            ? tl('«{0}» غير مربوطٍ بنوع — اربطه من «الأنواع» فتصير تذاكره مهامّاً تلقائيّاً', [catLabel])
             : null;
     String? staffName;
     for (final s in _staff ?? const <FieldStaff>[]) {
@@ -284,14 +285,14 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.hardHat300,
-        title: 'حوّلها مهمّة',
-        subtitle: 'عنوانها وتفاصيلها والمشترك من التذكرة نفسها، ويغيّر الفنّي حالها فيصل المشترك تحديثها',
+        title: tl('حوّلها مهمّة'),
+        subtitle: tl('عنوانها وتفاصيلها والمشترك من التذكرة نفسها، ويغيّر الفنّي حالها فيصل المشترك تحديثها'),
         subtitleMaxLines: 3,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('ticket-convert-submit'),
-        label: 'إنشاء المهمّة',
+        label: tl('إنشاء المهمّة'),
         icon: LucideIcons.plus300,
         busy: _busy,
         enabled: _ready,
@@ -301,25 +302,25 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
           ? const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: Center(child: CircularProgressIndicator()))
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SheetSection(
-                label: 'النوع',
+                label: tl('النوع'),
                 footnote: typeNote,
                 child: FieldPickerBox(
                   key: const ValueKey('ticket-convert-type'),
                   icon: LucideIcons.tag300,
                   text: _chosen?.name,
-                  placeholder: 'بلا نوع',
+                  placeholder: tl('بلا نوع'),
                   onTap: _busy ? null : _pickType,
                 ),
               ),
               const SizedBox(height: Sp.md),
               SheetSection(
-                label: 'إسناد إلى',
-                footnote: _staffPick == null && _autoStaff != null ? 'إسناد النوع التلقائيّ' : null,
+                label: tl('إسناد إلى'),
+                footnote: _staffPick == null && _autoStaff != null ? tl('إسناد النوع التلقائيّ') : null,
                 child: FieldPickerBox(
                   key: const ValueKey('ticket-convert-staff'),
                   icon: LucideIcons.userCheck300,
                   text: staffName,
-                  placeholder: 'لاحقاً (بانتظار الإسناد)',
+                  placeholder: tl('لاحقاً (بانتظار الإسناد)'),
                   onTap: _busy ? null : _pickStaff,
                 ),
               ),

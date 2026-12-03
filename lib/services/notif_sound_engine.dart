@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import '../api/api_client.dart';
 import 'auth_storage.dart';
 import 'notif_sounds.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حالة الهاتف التي تمنع الصوت أو تسمح به — تُعرض أعلى «أصوات الإشعارات» لأنّ «الإشعار صامت» كثيراً ما يكون من إعدادات الهاتف.
 @immutable
@@ -269,7 +270,7 @@ class NotifSoundEngine {
   Future<DeviceTone?> pickFromDevice({String? current}) async {
     if (!isAndroid()) return null;
     try {
-      final r = await _native.invokeMethod<Map<Object?, Object?>>('pickRingtone', {'current': current, 'title': 'نغمة من جهازك'});
+      final r = await _native.invokeMethod<Map<Object?, Object?>>('pickRingtone', {'current': current, 'title': tl('نغمة من جهازك')});
       if (r == null) return null;
       final uri = r['uri']?.toString() ?? '';
       if (uri.isEmpty) return null;
@@ -326,22 +327,22 @@ class NotifSoundEngine {
     try {
       final tok = await fcmToken();
       final admin = await AuthStorage.readAdminId();
-      if (tok == null || tok.isEmpty || admin == null || admin.isEmpty) return 'الإشعارات غير مفعّلة على هذا الجهاز';
+      if (tok == null || tok.isEmpty || admin == null || admin.isEmpty) return tl('الإشعارات غير مفعّلة على هذا الجهاز');
       await postToServer(token: tok, adminId: admin, force: true);
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
         '/api/fcm/register/test-sound',
         data: {'token': tok, 'adminId': admin, 'category': c.id, 'delay_s': delaySeconds},
       );
       if (r.data?['success'] == true) return null;
-      return (r.data?['message'] as String?) ?? 'تعذّر الإرسال — حاول مرّة ثانية';
+      return (r.data?['message'] as String?) ?? tl('تعذّر الإرسال — حاول مرّة ثانية');
     } on DioException catch (e) {
       final code = e.response?.statusCode;
       final msg = (e.response?.data is Map) ? (e.response!.data as Map)['message']?.toString() : null;
-      if (code == 429) return msg ?? 'انتظر ثواني وجرّب مرّة ثانية';
-      if (code == 409) return 'سجّل الجهاز للإشعارات أوّلاً — افتح التطبيق من جديد';
-      return msg ?? 'تعذّر الإرسال — تأكّد من الإنترنت';
+      if (code == 429) return msg ?? tl('انتظر ثواني وجرّب مرّة ثانية');
+      if (code == 409) return tl('سجّل الجهاز للإشعارات أوّلاً — افتح التطبيق من جديد');
+      return msg ?? tl('تعذّر الإرسال — تأكّد من الإنترنت');
     } catch (_) {
-      return 'تعذّر الإرسال — حاول مرّة ثانية';
+      return tl('تعذّر الإرسال — حاول مرّة ثانية');
     }
   }
 }

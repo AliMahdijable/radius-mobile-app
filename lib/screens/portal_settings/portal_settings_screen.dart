@@ -20,6 +20,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../widgets/merged_section.dart';
 import '../../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة "بوابة المشترك" — مطابقة PortalSettings.tsx في client-v2.
 /// tabs:
@@ -893,7 +894,7 @@ class _PackageRow extends StatelessWidget {
                     : 'portal.hide_from_subs'.tr(),
                 onPressed: onToggleHidden,
               ),
-              if (onEdit != null) Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
+              if (onEdit != null) Icon(tlChevronFwd, size: 18, color: AppColors.textMid),
             ],
           ),
         ),

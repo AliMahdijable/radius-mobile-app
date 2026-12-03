@@ -20,6 +20,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'fiber_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 Future<T?> _sheet<T>(BuildContext context, WidgetBuilder b) => showAppSheet<T>(
       barrierColor: AppColors.scrim,
@@ -116,16 +117,16 @@ class _BoxSheetState extends State<_BoxSheet> {
   Future<void> _locate() async {
     setState(() => _locating = true);
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) throw 'خدمة الموقع مطفأة';
+      if (!await Geolocator.isLocationServiceEnabled()) throw tl('خدمة الموقع مطفأة');
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
-      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw 'لا إذن للموقع';
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) throw tl('لا إذن للموقع');
       final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
       if (!mounted) return;
       _setCoords(double.parse(pos.latitude.toStringAsFixed(6)),
           double.parse(pos.longitude.toStringAsFixed(6)));
     } catch (e) {
-      if (mounted) showSheetSnack(context, 'تعذّر جلب الموقع: $e', isError: true);
+      if (mounted) showSheetSnack(context, tl('تعذّر جلب الموقع: {0}', [e]), isError: true);
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -179,23 +180,23 @@ class _BoxSheetState extends State<_BoxSheet> {
   Future<void> _save() async {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'اكتب اسماً للصندوق');
+      setState(() => _error = tl('اكتب اسماً للصندوق'));
       return;
     }
     // إحداثيّاتٌ مكتوبة لم تُقرأ: لا نحفظ موقعاً فارغاً صامتاً — نقول السبب.
     if (_coords.text.trim().isNotEmpty && (_lat == null || _lng == null)) {
-      setState(() => _error = _coordsError ?? 'إحداثيّات غير صالحة');
+      setState(() => _error = _coordsError ?? tl('إحداثيّات غير صالحة'));
       return;
     }
     final used = widget.initial == null ? 0 : _used(widget.initial!.id);
     // صندوقٌ فاض قبل هذا الحدّ يبقى يُعدَّل باسمه ونسبته كما هي — الممنوع تصغيرها تحت المستعمل.
     if (_ratio < used && _ratio != widget.initial?.ratio) {
-      setState(() => _error = 'مستعمل منه $used — النسبة لا تقلّ عن ${iso('1:$used')}');
+      setState(() => _error = tl('مستعمل منه {0} — النسبة لا تقلّ عن {1}', [used, iso('1:$used')]));
       return;
     }
     final parent = _parents.where((p) => p.id == _parent).firstOrNull;
     if (parent != null && !_parentFits(parent)) {
-      setState(() => _error = '${parent.name} ممتلئ (${iso('${_used(parent.id)}/${parent.ratio}')}) — كبّر نسبته أو اختر غيره');
+      setState(() => _error = tl('{0} ممتلئ ({1}) — كبّر نسبته أو اختر غيره', [parent.name, iso('${_used(parent.id)}/${parent.ratio}')]));
       return;
     }
     setState(() {
@@ -219,7 +220,7 @@ class _BoxSheetState extends State<_BoxSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      setState(() => _error = r.message ?? 'تعذّر الحفظ');
+      setState(() => _error = r.message ?? tl('تعذّر الحفظ'));
       return;
     }
     Navigator.of(context).pop(r.box);
@@ -230,9 +231,9 @@ class _BoxSheetState extends State<_BoxSheet> {
     if (b == null) return;
     final ok = await showConfirmSheet(
       context,
-      title: 'حذف ${b.name}؟',
-      message: 'أجهزته تصير بلا صندوق، وما تحته يرتفع لما فوقه. المشتركون المربوطون يبقون مربوطين.',
-      confirmLabel: 'حذف',
+      title: tl('حذف {0}؟', [b.name]),
+      message: tl('أجهزته تصير بلا صندوق، وما تحته يرتفع لما فوقه. المشتركون المربوطون يبقون مربوطين.'),
+      confirmLabel: tl('حذف'),
       icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
@@ -242,7 +243,7 @@ class _BoxSheetState extends State<_BoxSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      setState(() => _error = r.message ?? 'تعذّر الحذف');
+      setState(() => _error = r.message ?? tl('تعذّر الحذف'));
       return;
     }
     Navigator.of(context).pop();
@@ -255,18 +256,18 @@ class _BoxSheetState extends State<_BoxSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: splitter ? LucideIcons.network300 : LucideIcons.package300,
-        title: edit ? 'تعديل ${widget.initial!.name}' : (splitter ? 'إضافة موزّع' : 'إضافة صندوق'),
-        subtitle: '${fiberPonDisplay(widget.pon)} — الأولت لا يعرف الصناديق، ترتيبها منك',
+        title: edit ? tl('تعديل {0}', [widget.initial!.name]) : (splitter ? tl('إضافة موزّع') : tl('إضافة صندوق')),
+        subtitle: tl('{0} — الأولت لا يعرف الصناديق، ترتيبها منك', [fiberPonDisplay(widget.pon)]),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: edit ? 'حفظ' : 'إضافة',
+        label: edit ? tl('حفظ') : tl('إضافة'),
         icon: LucideIcons.check300,
         busy: _busy,
         onPressed: _save,
         leading: edit
             ? IconButton(
-                tooltip: 'حذف',
+                tooltip: tl('حذف'),
                 onPressed: _busy ? null : _delete,
                 icon: Icon(LucideIcons.trash2300, color: AppColors.error),
               )
@@ -274,9 +275,9 @@ class _BoxSheetState extends State<_BoxSheet> {
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         SegmentedButton<FiberNodeKind>(
-          segments: const [
-            ButtonSegment(value: FiberNodeKind.box, label: Text('صندوق'), icon: Icon(LucideIcons.package300, size: 16)),
-            ButtonSegment(value: FiberNodeKind.splitter, label: Text('موزّع'), icon: Icon(LucideIcons.network300, size: 16)),
+          segments: [
+            ButtonSegment(value: FiberNodeKind.box, label: Text(tl('صندوق')), icon: Icon(LucideIcons.package300, size: 16)),
+            ButtonSegment(value: FiberNodeKind.splitter, label: Text(tl('موزّع')), icon: Icon(LucideIcons.network300, size: 16)),
           ],
           selected: {_kind},
           onSelectionChanged: (s) => setState(() => _kind = s.first),
@@ -285,10 +286,10 @@ class _BoxSheetState extends State<_BoxSheet> {
         TextField(
           controller: _name,
           autofocus: !edit,
-          decoration: _field(splitter ? 'اسم الموزّع' : 'اسم الصندوق', hint: splitter ? 'مثال: موزّع رئيسي · عمود الساحة' : 'مثال: صندوق 3-أ'),
+          decoration: _field(splitter ? tl('اسم الموزّع') : tl('اسم الصندوق'), hint: splitter ? tl('مثال: موزّع رئيسي · عمود الساحة') : tl('مثال: صندوق 3-أ')),
         ),
         const SizedBox(height: Sp.md),
-        Text('النسبة (عدد المخارج)', style: AppType.label(color: AppColors.textMid)),
+        Text(tl('النسبة (عدد المخارج)'), style: AppType.label(color: AppColors.textMid)),
         const SizedBox(height: Sp.xs),
         Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
           for (final r in FiberBox.ratios)
@@ -310,17 +311,17 @@ class _BoxSheetState extends State<_BoxSheet> {
           const SizedBox(height: Sp.xs),
           Text(
               iso(_used(widget.initial!.id) > widget.initial!.ratio
-                  ? 'مستعمل منه ${_used(widget.initial!.id)} وهو 1:${widget.initial!.ratio} — أكثر من نسبته، كبّرها أو انقل منه'
-                  : 'مستعمل منه ${_used(widget.initial!.id)} من ${widget.initial!.ratio} — النسبة لا تقلّ عن المستعمل'),
+                  ? tl('مستعمل منه {0} وهو 1:{1} — أكثر من نسبته، كبّرها أو انقل منه', [_used(widget.initial!.id), widget.initial!.ratio])
+                  : tl('مستعمل منه {0} من {1} — النسبة لا تقلّ عن المستعمل', [_used(widget.initial!.id), widget.initial!.ratio])),
               style: AppType.muted(
                   color: _used(widget.initial!.id) > widget.initial!.ratio ? AppColors.warning : AppColors.textMid)),
         ],
         const SizedBox(height: Sp.md),
         DropdownButtonFormField<int?>(
           initialValue: _parents.any((p) => p.id == _parent) ? _parent : null,
-          decoration: _field('يتّصل بـ'),
+          decoration: _field(tl('يتّصل بـ')),
           items: [
-            DropdownMenuItem<int?>(value: null, child: Text('المنفذ مباشرةً (${fiberPonDisplay(widget.pon)})')),
+            DropdownMenuItem<int?>(value: null, child: Text(tl('المنفذ مباشرةً ({0})', [fiberPonDisplay(widget.pon)]))),
             for (final p in _parents)
               DropdownMenuItem<int?>(
                 value: p.id,
@@ -336,7 +337,7 @@ class _BoxSheetState extends State<_BoxSheet> {
           onChanged: (v) => setState(() => _parent = v),
         ),
         const SizedBox(height: Sp.md),
-        TextField(controller: _location, decoration: _field('المكان', hint: 'مثال: شارع المدارس · قرب الجامع')),
+        TextField(controller: _location, decoration: _field(tl('المكان'), hint: tl('مثال: شارع المدارس · قرب الجامع'))),
         const SizedBox(height: Sp.sm),
         // الموقع على الخريطة — ثلاث طرق (كتعديل موقع المشترك): كتابة/لصق إحداثيّات، اختيار من الخريطة، أو موقعي الآن.
         Row(children: [
@@ -344,14 +345,14 @@ class _BoxSheetState extends State<_BoxSheet> {
           const SizedBox(width: Sp.xs),
           Expanded(
             child: Text(
-              _lat == null ? 'بلا موقعٍ على الخريطة' : iso('${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'),
+              _lat == null ? tl('بلا موقعٍ على الخريطة') : iso('${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}'),
               style: AppType.muted(color: _lat == null ? AppColors.textMid : AppColors.brandLight),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           if (_lat != null || _coords.text.isNotEmpty)
-            TextButton(onPressed: _clearCoords, child: const Text('مسح')),
+            TextButton(onPressed: _clearCoords, child: Text(tl('مسح'))),
         ]),
         const SizedBox(height: Sp.xs),
         TextField(
@@ -359,12 +360,12 @@ class _BoxSheetState extends State<_BoxSheet> {
           onChanged: _onCoords,
           textDirection: TextDirection.ltr,
           style: AppType.body(color: AppColors.textHi),
-          decoration: _field('الصق رابط Google Maps أو "lat,lng"').copyWith(
+          decoration: _field(tl('الصق رابط Google Maps أو "lat,lng"')).copyWith(
             errorText: _coordsError,
             suffixIcon: IconButton(
               onPressed: _pasteCoords,
               icon: const Icon(LucideIcons.clipboardPaste300, size: 18),
-              tooltip: 'لصق',
+              tooltip: tl('لصق'),
             ),
           ),
         ),
@@ -374,7 +375,7 @@ class _BoxSheetState extends State<_BoxSheet> {
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _pickOnMap,
               icon: const Icon(LucideIcons.map300, size: 16),
-              label: const Text('اختر من الخريطة'),
+              label: Text(tl('اختر من الخريطة')),
             ),
           ),
           const SizedBox(width: Sp.sm),
@@ -384,12 +385,12 @@ class _BoxSheetState extends State<_BoxSheet> {
               icon: _locating
                   ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
                   : const Icon(LucideIcons.locateFixed300, size: 16),
-              label: const Text('موقعي الآن'),
+              label: Text(tl('موقعي الآن')),
             ),
           ),
         ]),
         const SizedBox(height: Sp.sm),
-        TextField(controller: _note, maxLines: 2, decoration: _field('ملاحظة (اختياريّ)')),
+        TextField(controller: _note, maxLines: 2, decoration: _field(tl('ملاحظة (اختياريّ)'))),
         if (_error != null) ...[
           const SizedBox(height: Sp.md),
           Text(_error!, style: AppType.body(color: AppColors.error)),
@@ -453,12 +454,12 @@ class _AssignSheetState extends State<_AssignSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.packagePlus300,
-        title: target == null ? 'إسناد أجهزة لصندوق' : 'أجهزة ${target.name}',
-        subtitle: '${fiberPonDisplay(widget.pon)} · ${FiberText.devices(_picked.length)} مختارة',
+        title: target == null ? tl('إسناد أجهزة لصندوق') : tl('أجهزة {0}', [target.name]),
+        subtitle: tl('{0} · {1} مختارة', [fiberPonDisplay(widget.pon), FiberText.devices(_picked.length)]),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _box == null ? 'اختر صندوقاً' : (over ? 'الصندوق ما يتّسع' : 'إسناد ${FiberText.devices(_picked.length)}'),
+        label: _box == null ? tl('اختر صندوقاً') : (over ? tl('الصندوق ما يتّسع') : tl('إسناد {0}', [FiberText.devices(_picked.length)])),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: _box != null && _picked.isNotEmpty && !over,
@@ -470,7 +471,7 @@ class _AssignSheetState extends State<_AssignSheet> {
           if (!context.mounted) return;
           setState(() => _busy = false);
           if (!r.ok) {
-            setState(() => _error = r.message ?? 'تعذّر الحفظ');
+            setState(() => _error = r.message ?? tl('تعذّر الحفظ'));
             return;
           }
           Navigator.of(context).pop(true);
@@ -478,11 +479,11 @@ class _AssignSheetState extends State<_AssignSheet> {
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         if (boxes.isEmpty)
-          Text('أضف صندوقاً أوّلاً من شاشة المنفذ.', style: AppType.body(color: AppColors.textMid))
+          Text(tl('أضف صندوقاً أوّلاً من شاشة المنفذ.'), style: AppType.body(color: AppColors.textMid))
         else
           DropdownButtonFormField<int?>(
             initialValue: _box,
-            decoration: _field('الصندوق'),
+            decoration: _field(tl('الصندوق')),
             items: [
               for (final b in boxes)
                 DropdownMenuItem<int?>(
@@ -499,8 +500,8 @@ class _AssignSheetState extends State<_AssignSheet> {
           const SizedBox(height: Sp.xs),
           Text(
             iso(over
-                ? 'الصندوق 1:${target.ratio} — يتّسع لـ${FiberText.devices(fit.free)} بعد، ومختار ${FiberText.devices(fit.needed)} جديدة. أزِل ${fit.needed - fit.free} أو كبّر نسبته.'
-                : 'فيه ${FiberText.ports(target.ratio)} — مستعمل ${tree.usedPorts(target.id)}، يبقى ${fit.free} · مختار ${fit.needed} جديد'),
+                ? tl('الصندوق 1:{0} — يتّسع لـ{1} بعد، ومختار {2} جديدة. أزِل {3} أو كبّر نسبته.', [target.ratio, FiberText.devices(fit.free), FiberText.devices(fit.needed), fit.needed - fit.free])
+                : tl('فيه {0} — مستعمل {1}، يبقى {2} · مختار {3} جديد', [FiberText.ports(target.ratio), tree.usedPorts(target.id), fit.free, fit.needed])),
             style: AppType.muted(color: over ? AppColors.error : AppColors.textMid),
           ),
         ],
@@ -518,8 +519,8 @@ class _AssignSheetState extends State<_AssignSheet> {
               subtitle: Text(
                 iso([
                   o.display,
-                  if (o.rx != null) o.rx!.toStringAsFixed(1) else (o.online ? 'متّصل' : 'مفصول'),
-                  if (boxOf(o) != null) 'الآن: ${layout.boxes[boxOf(o)]?.name ?? '—'}' else 'بلا صندوق',
+                  if (o.rx != null) o.rx!.toStringAsFixed(1) else (o.online ? tl('متّصل') : tl('مفصول')),
+                  if (boxOf(o) != null) tl('الآن: {0}', [layout.boxes[boxOf(o)]?.name ?? '—']) else tl('بلا صندوق'),
                 ].join(' · ')),
                 style: AppType.muted(color: AppColors.textMid),
                 maxLines: 1,
@@ -559,13 +560,13 @@ Future<FiberOnuAction?> showFiberOnuSheet(BuildContext context, {required int ol
       final rec = layout.recordFor(oltId, onu.key, onu.ident);
       final box = rec?.boxId == null ? null : layout.boxes[rec!.boxId];
       final facts = <(String, String)>[
-        ('الحالة', onu.online ? 'متّصل' : 'مفصول${onu.reason == null ? '' : ' · ${fiberReasonLabel(onu.reason!)}'}'),
-        if (onu.changedAt != null) (onu.online ? 'متّصل منذ' : 'انقطع', FiberText.clock(onu.changedAt!, seconds: true)),
-        ('الضوء', onu.rx == null ? '—' : '${onu.rx!.toStringAsFixed(1)} dBm · ${FiberBands.label(FiberBands.of(onu.rx)!)}'),
-        ('الصندوق', box?.name ?? 'بلا صندوق'),
-        ('المشترك', rec?.username ?? 'غير مربوط'),
+        (tl('الحالة'), onu.online ? tl('متّصل') : tl('مفصول{0}', [onu.reason == null ? '' : ' · ${fiberReasonLabel(onu.reason!)}'])),
+        if (onu.changedAt != null) (onu.online ? tl('متّصل منذ') : tl('انقطع'), FiberText.clock(onu.changedAt!, seconds: true)),
+        (tl('الضوء'), onu.rx == null ? '—' : '${onu.rx!.toStringAsFixed(1)} dBm · ${FiberBands.label(FiberBands.of(onu.rx)!)}'),
+        (tl('الصندوق'), box?.name ?? tl('بلا صندوق')),
+        (tl('المشترك'), rec?.username ?? tl('غير مربوط')),
         if (onu.onu.serial != null) ('SN', onu.onu.serial!),
-        if (onu.onu.mac != null) ('ماك الـONU', onu.onu.mac!),
+        if (onu.onu.mac != null) (tl('ماك الـONU'), onu.onu.mac!),
       ];
       Widget action(FiberOnuAction a, IconData icon, String label, {bool locked = false}) => Material(
             type: MaterialType.transparency,
@@ -596,10 +597,10 @@ Future<FiberOnuAction?> showFiberOnuSheet(BuildContext context, {required int ol
               ]),
             ),
           const SizedBox(height: Sp.sm),
-          action(FiberOnuAction.diagnose, LucideIcons.stethoscope300, 'تشخيص'),
-          action(FiberOnuAction.tech, LucideIcons.wrench300, 'وضع الفنّي — ضوءٌ حيّ'),
-          action(FiberOnuAction.move, LucideIcons.packagePlus300, box == null ? 'أسنده لصندوق' : 'انقله لصندوقٍ آخر', locked: !canEdit),
-          action(FiberOnuAction.link, LucideIcons.link300, rec?.username == null ? 'اربطه بمشترك' : 'غيّر المشترك المربوط', locked: !canEdit),
+          action(FiberOnuAction.diagnose, LucideIcons.stethoscope300, tl('تشخيص')),
+          action(FiberOnuAction.tech, LucideIcons.wrench300, tl('وضع الفنّي — ضوءٌ حيّ')),
+          action(FiberOnuAction.move, LucideIcons.packagePlus300, box == null ? tl('أسنده لصندوق') : tl('انقله لصندوقٍ آخر'), locked: !canEdit),
+          action(FiberOnuAction.link, LucideIcons.link300, rec?.username == null ? tl('اربطه بمشترك') : tl('غيّر المشترك المربوط'), locked: !canEdit),
         ]),
       );
     });
@@ -632,8 +633,8 @@ class FiberOnuRow extends StatelessWidget {
             linkedUser
           else if (title != onu.display)
             onu.display,
-          if (onu.online) 'متّصل' else (onu.reason == null ? 'مفصول' : fiberReasonLabel(onu.reason!)),
-          if (!onu.online && onu.changedAt != null) 'من ${FiberText.clock(onu.changedAt!)}',
+          if (onu.online) tl('متّصل') else (onu.reason == null ? tl('مفصول') : fiberReasonLabel(onu.reason!)),
+          if (!onu.online && onu.changedAt != null) tl('من {0}', [FiberText.clock(onu.changedAt!)]),
         ].join(' · ');
     return InkWell(
       onTap: onTap,

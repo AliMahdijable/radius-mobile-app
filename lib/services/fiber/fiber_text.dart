@@ -2,6 +2,7 @@ import '../../models/fiber_network.dart';
 import 'fiber_onu.dart';
 import 'fiber_outage.dart';
 import 'fiber_tree.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نصوص شبكة الألياف — مكانٌ واحد للشاشات والإشعار (فلا يقول الإشعار شيئاً والشاشة غيره).
 class FiberText {
@@ -9,47 +10,47 @@ class FiberText {
 
   /// «جهاز واحد · جهازان · ٣ أجهزة · ١٢ جهازاً» بأرقامٍ لاتينيّة كبقيّة التطبيق.
   static String devices(int n) => n == 1
-      ? 'جهاز واحد'
+      ? tl('جهاز واحد')
       : n == 2
-          ? 'جهازان'
+          ? tl('جهازان')
           : n >= 3 && n <= 10
-              ? '$n أجهزة'
-              : '$n جهازاً';
+              ? tl('{0} أجهزة', [n])
+              : tl('{0} جهازاً', [n]);
 
   static String subscribers(int n) => n == 1
-      ? 'مشترك واحد'
+      ? tl('مشترك واحد')
       : n == 2
-          ? 'مشتركان'
+          ? tl('مشتركان')
           : n >= 3 && n <= 10
-              ? '$n مشتركين'
-              : '$n مشتركاً';
+              ? tl('{0} مشتركين', [n])
+              : tl('{0} مشتركاً', [n]);
 
   static String ports(int n) => n == 1
-      ? 'منفذ واحد'
+      ? tl('منفذ واحد')
       : n == 2
-          ? 'منفذان'
+          ? tl('منفذان')
           : n >= 3 && n <= 10
-              ? '$n منافذ'
-              : '$n منفذاً';
+              ? tl('{0} منافذ', [n])
+              : tl('{0} منفذاً', [n]);
 
   /// «منفذ فارغ · منفذان فارغان · 9 منافذ فارغة · 12 منفذاً فارغاً».
   static String freePorts(int n) => n <= 0
-      ? 'بلا منافذ فارغة'
+      ? tl('بلا منافذ فارغة')
       : n == 1
-          ? 'منفذ فارغ'
+          ? tl('منفذ فارغ')
           : n == 2
-              ? 'منفذان فارغان'
+              ? tl('منفذان فارغان')
               : n <= 10
-                  ? '$n منافذ فارغة'
-                  : '$n منفذاً فارغاً';
+                  ? tl('{0} منافذ فارغة', [n])
+                  : tl('{0} منفذاً فارغاً', [n]);
 
   static String boxes(int n) => n == 1
-      ? 'صندوق واحد'
+      ? tl('صندوق واحد')
       : n == 2
-          ? 'صندوقان'
+          ? tl('صندوقان')
           : n >= 3 && n <= 10
-              ? '$n صناديق'
-              : '$n صندوقاً';
+              ? tl('{0} صناديق', [n])
+              : tl('{0} صندوقاً', [n]);
 
   /// «14:20» لليوم، و«أمس 14:20»، وإلّا «26/10 14:20».
   static String when(DateTime t, {DateTime? now}) {
@@ -59,7 +60,7 @@ class FiberText {
     final today = DateTime(n.year, n.month, n.day);
     final diff = today.difference(day).inDays;
     if (diff <= 0) return clock(t);
-    if (diff == 1) return 'أمس ${clock(t)}';
+    if (diff == 1) return tl('أمس {0}', [clock(t)]);
     return '${l.day}/${l.month} ${clock(t)}';
   }
 
@@ -73,29 +74,29 @@ class FiberText {
   static String duration(Duration d) {
     if (d.inSeconds < 60) {
       final s = d.inSeconds < 1 ? 1 : d.inSeconds;
-      return s <= 10 && s >= 3 ? '$s ثوانٍ' : (s == 1 ? 'ثانية' : (s == 2 ? 'ثانيتين' : '$s ثانية'));
+      return s <= 10 && s >= 3 ? tl('{0} ثوانٍ', [s]) : (s == 1 ? tl('ثانية') : (s == 2 ? tl('ثانيتين') : tl('{0} ثانية', [s])));
     }
     if (d.inMinutes < 60) return _minutes(d.inMinutes);
     if (d.inHours < 24) {
       final h = d.inHours;
       final m = d.inMinutes % 60;
-      final hs = h == 1 ? 'ساعة' : (h == 2 ? 'ساعتين' : (h <= 10 ? '$h ساعات' : '$h ساعة'));
-      return m == 0 ? hs : '$hs و${_minutes(m)}';
+      final hs = h == 1 ? tl('ساعة') : (h == 2 ? tl('ساعتين') : (h <= 10 ? tl('{0} ساعات', [h]) : tl('{0} ساعة', [h])));
+      return m == 0 ? hs : tl('{0} و{1}', [hs, _minutes(m)]);
     }
     final days = d.inDays;
-    return days == 1 ? 'يوم' : (days == 2 ? 'يومين' : (days <= 10 ? '$days أيّام' : '$days يوماً'));
+    return days == 1 ? tl('يوم') : (days == 2 ? tl('يومين') : (days <= 10 ? tl('{0} أيّام', [days]) : tl('{0} يوماً', [days])));
   }
 
-  static String _minutes(int m) => m == 1 ? 'دقيقة' : (m == 2 ? 'دقيقتين' : (m <= 10 ? '$m دقائق' : '$m دقيقة'));
+  static String _minutes(int m) => m == 1 ? tl('دقيقة') : (m == 2 ? tl('دقيقتين') : (m <= 10 ? tl('{0} دقائق', [m]) : tl('{0} دقيقة', [m])));
 
   static String verdict(FiberEventKind k) => switch (k) {
-        FiberEventKind.cut => 'على الأغلب قطع بالليف',
-        FiberEventKind.power => 'انطفاء كهرباء بالمنطقة',
-        FiberEventKind.mixed => 'قطع ليف وانطفاء كهرباء معاً',
-        FiberEventKind.unknown => 'انقطاعٌ جماعيّ',
+        FiberEventKind.cut => tl('على الأغلب قطع بالليف'),
+        FiberEventKind.power => tl('انطفاء كهرباء بالمنطقة'),
+        FiberEventKind.mixed => tl('قطع ليف وانطفاء كهرباء معاً'),
+        FiberEventKind.unknown => tl('انقطاعٌ جماعيّ'),
       };
 
-  static String _boxName(FiberLayout l, int? id) => id == null ? '' : (l.boxes[id]?.name ?? 'الصندوق');
+  static String _boxName(FiberLayout l, int? id) => id == null ? '' : (l.boxes[id]?.name ?? tl('الصندوق'));
 
   /// عنوان العطل: «عطل · صندوق 3-أ» · «عطل · PON 3 كلّه» · «٥ أجهزة انقطعت معاً · PON 3».
   static String outageTitle({
@@ -106,9 +107,9 @@ class FiberText {
     required FiberLayout layout,
   }) =>
       switch (scope) {
-        FiberEventScope.box || FiberEventScope.splitter => 'عطل · ${_boxName(layout, boxId)}',
-        FiberEventScope.pon => 'عطل · ${fiberPonDisplay(pon)} كلّه',
-        FiberEventScope.group => '${devices(count)} انقطعت معاً · ${fiberPonDisplay(pon)}',
+        FiberEventScope.box || FiberEventScope.splitter => tl('عطل · {0}', [_boxName(layout, boxId)]),
+        FiberEventScope.pon => tl('عطل · {0} كلّه', [fiberPonDisplay(pon)]),
+        FiberEventScope.group => tl('{0} انقطعت معاً · {1}', [devices(count), fiberPonDisplay(pon)]),
       };
 
   /// أين القطع، بجملةٍ واحدة.
@@ -119,23 +120,23 @@ class FiberText {
     required FiberLayout layout,
     FiberPonTree? tree,
   }) {
-    if (kind == FiberEventKind.power) return 'الأجهزة انطفأت لانقطاع الكهرباء — ما يحتاج فنّياً';
+    if (kind == FiberEventKind.power) return tl('الأجهزة انطفأت لانقطاع الكهرباء — ما يحتاج فنّياً');
     switch (scope) {
       case FiberEventScope.box:
         final path = tree?.pathTo(boxId ?? 0) ?? const [];
-        final parent = path.length >= 2 ? path[path.length - 2].name : 'المنفذ';
-        return 'بين $parent و${_boxName(layout, boxId)}';
+        final parent = path.length >= 2 ? path[path.length - 2].name : tl('المنفذ');
+        return tl('بين {0} و{1}', [parent, _boxName(layout, boxId)]);
       case FiberEventScope.splitter:
-        return 'قبل ${_boxName(layout, boxId)} أو فيه';
+        return tl('قبل {0} أو فيه', [_boxName(layout, boxId)]);
       case FiberEventScope.pon:
-        return 'بالكيبل الرئيسيّ أو منفذ الأولت';
+        return tl('بالكيبل الرئيسيّ أو منفذ الأولت');
       case FiberEventScope.group:
-        return 'الصناديق غير محدّدة على هذا المنفذ — رتّبها لتعرف المكان';
+        return tl('الصناديق غير محدّدة على هذا المنفذ — رتّبها لتعرف المكان');
     }
   }
 
   static ({String title, String body}) outagePush(FiberOutage e, FiberLayout l, String oltName) {
-    final title = 'عطل ألياف · ${outageTitle(scope: e.scope, pon: e.pon, count: e.count, boxId: e.boxId, layout: l)}';
+    final title = tl('عطل ألياف · {0}', [outageTitle(scope: e.scope, pon: e.pon, count: e.count, boxId: e.boxId, layout: l)]);
     final body = '${devices(e.count)} انقطعت معاً على ${fiberPonDisplay(e.pon)} ($oltName) — ${verdict(e.kind)}';
     return (title: _cap(title, 120), body: _cap(body, 240));
   }
@@ -143,10 +144,10 @@ class FiberText {
   static ({String title, String body}) backPush(FiberEventRecord e, FiberLayout l, String oltName) {
     final where = outageTitle(scope: e.scope, pon: e.pon, count: e.onuKeys.length, boxId: e.boxId, layout: l)
         .replaceFirst('عطل · ', '');
-    final dur = e.endedAt == null ? '' : ' بعد ${duration(e.endedAt!.difference(e.startedAt))}';
+    final dur = e.endedAt == null ? '' : tl(' بعد {0}', [duration(e.endedAt!.difference(e.startedAt))]);
     return (
-      title: _cap('رجع النت · $where', 120),
-      body: _cap('رجعت أجهزة العطل (${devices(e.onuKeys.length)}) على ${fiberPonDisplay(e.pon)} ($oltName)$dur', 240),
+      title: _cap(tl('رجع النت · {0}', [where]), 120),
+      body: _cap(tl('رجعت أجهزة العطل ({0}) على {1} ({2}){3}', [devices(e.onuKeys.length), fiberPonDisplay(e.pon), oltName, dur]), 240),
     );
   }
 

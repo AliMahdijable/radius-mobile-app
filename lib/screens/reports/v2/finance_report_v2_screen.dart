@@ -47,6 +47,7 @@ import '../../../api/employee_commissions_api.dart';
 import '../../employees/employee_commissions_card.dart';
 import '../../employees/salary_due_card.dart';
 import '../../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// التقرير الماليّ على الشكل الموحّد (٢٢ نوفمبر — المالك: «اي التطبيق أوّلاً … وانطلق» بعد صور المقترح).
 ///
@@ -147,11 +148,11 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static const _rowFields = [
+  static final _rowFields = [
     rpDateField,
-    OrderField('amount', 'المبلغ', OrderKind.number),
-    OrderField('name', 'الاسم', OrderKind.text),
-    OrderField('type', 'النوع', OrderKind.text),
+    OrderField('amount', tl('المبلغ'), OrderKind.number),
+    OrderField('name', tl('الاسم'), OrderKind.text),
+    OrderField('type', tl('النوع'), OrderKind.text),
   ];
   OrderValue _rowSort = rpDateDesc;
 
@@ -338,8 +339,8 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
           if (c.provider == MergedProvider.earthlink && _employeeIds(c.key).isNotEmpty) c.name,
     ];
     if (names.isEmpty) return null;
-    final who = names.every((n) => n.isEmpty) ? 'ايرث لنك' : 'ايرث لنك (${names.join('، ')})';
-    return '$who: الصرفيّات والربح بعد الكلفة للحساب كلّه — لا تُفرز بالموظّف';
+    final who = names.every((n) => n.isEmpty) ? tl('ايرث لنك') : tl('ايرث لنك ({0})', [names.join(tl('، '))]);
+    return tl('{0}: الصرفيّات والربح بعد الكلفة للحساب كلّه — لا تُفرز بالموظّف', [who]);
   }
 
   /// موظّفو الشركة المختارون — واحدٌ أو أكثر (lib/api/employee_filter.dart).
@@ -563,13 +564,13 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final f = _f!;
     // «كل الصفحات»: صفحةٌ لا يملك فيها الموظّف التقرير ⇒ لا يُطلب، وتُسمّى خارج المجموع
     if (MergedMode.pagePerm(c.key, _perm) == false) {
-      setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess('تقريرها')));
+      setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess(tl('تقريرها'))));
       return;
     }
     final filter = _companyFilter(c.key);
     final r = await MergedFinanceApi.one(c, from: f.range.from, to: f.range.to, includeArchived: _withArchive, filter: filter);
     if (!mounted || seq != _seq) return;
-    final reason = (!r.ok || r.data == null) ? (r.error ?? 'تعذّر جلب تقريرها') : MergedFinanceApi.gapReason(c, r.data!);
+    final reason = (!r.ok || r.data == null) ? (r.error ?? tl('تعذّر جلب تقريرها')) : MergedFinanceApi.gapReason(c, r.data!);
     setState(() => _cos[c.key] = _Co(c, cur: r.data, reason: reason));
     if (!f.compare || (_hasStrict && r.data?.typeFilter == null) || reason != null) return;
     final p = await MergedFinanceApi.one(c,
@@ -600,7 +601,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
   _View? _view() {
     final types = _f!.types;
     final typeNotes = [
-      if (types.contains(_walletType)) 'من محفظة المشترك: دُفع من محفظة المشترك بالشركة — بلا نقدٍ ولا دين (العدد وحده)',
+      if (types.contains(_walletType)) tl('من محفظة المشترك: دُفع من محفظة المشترك بالشركة — بلا نقدٍ ولا دين (العدد وحده)'),
     ];
     if (!_merged) {
       final r = _cur;
@@ -615,8 +616,8 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
         clientTyped: hasType,
         typeNotes: [
           ...typeNotes,
-          if (hasType && types.contains(_walletType)) '«من محفظة المشترك» يحتاج الخادم المحدَّث — لا يدخل في هذه الأرقام بعد',
-          if (_f!.packages.isNotEmpty && r.typeFilter == null) 'فلتر الباقة لا يطبّقه خادم هذه الشركة — الأرقام بلا فلتر الباقة',
+          if (hasType && types.contains(_walletType)) tl('«من محفظة المشترك» يحتاج الخادم المحدَّث — لا يدخل في هذه الأرقام بعد'),
+          if (_f!.packages.isNotEmpty && r.typeFilter == null) tl('فلتر الباقة لا يطبّقه خادم هذه الشركة — الأرقام بلا فلتر الباقة'),
         ],
         kpis: hasType ? FinanceLogs.kpisFromLogs(filtered, packageCost: cost?.cost) : r.kpis,
         prev: hasType ? null : _prev?.kpis,
@@ -698,9 +699,9 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
       typeNotes: [
         ...typeNotes,
         if (types.contains(_walletType) && m.included.any((p) => p.report!.typeFilter == null))
-          '«من محفظة المشترك» يحتاج الخادم المحدَّث — شركةٌ لم يطبّقه خادمها لا يدخل فيها',
+          tl('«من محفظة المشترك» يحتاج الخادم المحدَّث — شركةٌ لم يطبّقه خادمها لا يدخل فيها'),
         if (_f!.packages.isNotEmpty && m.included.any((p) => p.report!.typeFilter == null))
-          'فلتر الباقة لا يطبّقه خادم بعض الشركات — أرقامها بلا فلتر الباقة',
+          tl('فلتر الباقة لا يطبّقه خادم بعض الشركات — أرقامها بلا فلتر الباقة'),
       ],
       kpis: kpis,
       prev: prevReady ? MergedFinanceApi.sumKpis([for (final co in inc) co.prev!.kpis]) : null,
@@ -744,7 +745,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
         // القوائم تصل والورقة مفتوحة ⇒ تُرسم حين تصل
         _sheetRefresh = () => setSheet(() {});
         return RpFilterSheet(
-          subtitle: 'التقرير الماليّ · ${f.range.name}',
+          subtitle: tl('التقرير الماليّ · {0}', [f.range.name]),
           initial: f,
           now: _now,
           loadingPeople: keys.any((k) => !_people.containsKey(k ?? _open)),
@@ -757,16 +758,16 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
                 managers: _people[k ?? _open]?.managers ?? const [],
                 employees: _people[k ?? _open]?.employees ?? const [],
                 error: _people.containsKey(k ?? _open) && _people[k ?? _open]!.managers == null && _people[k ?? _open]!.employees == null
-                    ? 'تعذّر جلب مدرائها وموظّفيها'
+                    ? tl('تعذّر جلب مدرائها وموظّفيها')
                     : null,
               ),
           ],
           types: [for (final t in kFinancialActionTypes) (t.key, t.displayLabel)],
           payments: [
-            const RpPayShortcut('نقد', ['SUBSCRIBER_ACTIVATE_CASH', 'BALANCE_DEDUCT']),
-            const RpPayShortcut('بالدين', ['SUBSCRIBER_ACTIVATE_NON_CASH', 'BALANCE_ADD']),
+            RpPayShortcut(tl('نقد'), ['SUBSCRIBER_ACTIVATE_CASH', 'BALANCE_DEDUCT']),
+            RpPayShortcut(tl('بالدين'), ['SUBSCRIBER_ACTIVATE_NON_CASH', 'BALANCE_ADD']),
             // بند ١٨ (قرار المالك ٢٢ نوفمبر): الطريقة الثالثة عند الوطنيّ — لشركاته وحدها
-            if (_walletShown) const RpPayShortcut('من محفظة المشترك', [_walletType]),
+            if (_walletShown) RpPayShortcut(tl('من محفظة المشترك'), [_walletType]),
           ],
           payKinds: _payKinds,
           // فلتر الباقة (بند المقترح ١٢): باقات الفترة تصل والورقة مفتوحة
@@ -894,20 +895,20 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final kv = m == null ? _view()?.kpis : null;
     final byVia = kv?.cashByVia;
     return [
-      if (m != null) 'الشركات: ${m.included.map((p) => p.company.name).join('، ')}',
+      if (m != null) tl('الشركات: {0}', [m.included.map((p) => p.company.name).join(tl('، '))]),
       if (m != null && m.parts.any((p) => !p.included))
-        'خارج الملفّ: ${[for (final p in m.parts) if (!p.included) '${p.company.name} (${p.reason ?? 'تعذّرت'})'].join('، ')}',
+        tl('خارج الملفّ: {0}', [[for (final p in m.parts) if (!p.included) '${p.company.name} (${p.reason ?? 'تعذّرت'})'].join(tl('، '))]),
       for (final c in _chips()) c.label,
       if (_elEmployeesNote != null) _elEmployeesNote!,
-      if (drill != null) 'الحركات: $drill',
-      if (withSearch && q.isNotEmpty) 'بحث: «$q»',
+      if (drill != null) tl('الحركات: {0}', [drill]),
+      if (withSearch && q.isNotEmpty) tl('بحث: «{0}»', [q]),
       if (sorted) orderLine(_rowFields, _rowSort) ?? '',
-      'عدد الحركات: $count',
+      tl('عدد الحركات: {0}', [count]),
       // «الحوالات»: التقسيم على الشاشة ⇒ في الملفّ
       if (byVia != null && kv != null) byVia.exportLine(kv.totalCashRevenue, (n) => '$kCurrencyCode ${formatIQD(n.round())}'),
       // «المال المستلم» (٢٦ نوفمبر): الكاش + ما سُحب للصندوق بالفترة، والحوالة لم تُسحب بجانبه — كالبطاقة
       if (kv != null && kv.tw != null) _inHandLine(kv),
-      if (gaps.isNotEmpty) 'ناقص: ${gaps.join('؛ ')}',
+      if (gaps.isNotEmpty) tl('ناقص: {0}', [gaps.join(tl('؛ '))]),
     ];
   }
 
@@ -917,8 +918,8 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
   static String _inHandLine(FinanceKPIs k) {
     final h = cashInHandOf(k.totalCashRevenue, k.cashByVia, k.tw)!;
     String m(num v) => '$kCurrencyCode ${v < 0 ? '-' : ''}${formatIQD(v.round())}';
-    return 'المال المستلم: ${m(h.inHand)} (كاش ${m(h.cash)}${h.withdrawn != 0 ? ' + سُحب من الحوالات ${m(h.withdrawn)}' : ''})'
-        '${h.pending != 0 ? ' · بالحوالات لم تُسحب: ${m(h.pending)}' : ''}';
+    return tl('المال المستلم: {0} (كاش {1}{2})'
+        '{3}', [m(h.inHand), m(h.cash), h.withdrawn != 0 ? tl(' + سُحب من الحوالات {0}', [m(h.withdrawn)]) : '', h.pending != 0 ? tl(' · بالحوالات لم تُسحب: {0}', [m(h.pending)]) : '']);
   }
 
   /// التصدير بالفلاتر المختارة حرفاً (المالك ٢٢ نوفمبر: «من يختار فلاتر … ويطبع أو ينقر إكسل أو PDF يطلع على حسب الفلاتر … وملف
@@ -928,7 +929,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final v = _view();
     if (v == null) return;
     if (_busy) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر حتى تكتمل الأرقام ثمّ صدّر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى تكتمل الأرقام ثمّ صدّر'))));
       return;
     }
     final f = _f!;
@@ -1004,7 +1005,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
               child: ValueListenableBuilder<int>(
                 valueListenable: progress,
                 builder: (_, n, __) => Text(
-                  'الفترة فيها أكثر من ${PackageCostKpis.recentLogsServerCap} حركة — أجلبها كاملةً على أجزاء${n > 0 ? ' ($n)' : ''}…',
+                  tl('الفترة فيها أكثر من {0} حركة — أجلبها كاملةً على أجزاء{1}…', [PackageCostKpis.recentLogsServerCap, n > 0 ? ' ($n)' : '']),
                   style: AppType.body(color: AppColors.textHi),
                 ),
               ),
@@ -1017,7 +1018,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
               cancel = true;
               Navigator.of(ctx).pop();
             },
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
         ],
       ),
@@ -1082,7 +1083,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final m = _merged ? _combined : null;
     final scope = [
       _f!.range.name,
-      if (m != null) m.included.map((p) => p.company.name).join('، '),
+      if (m != null) m.included.map((p) => p.company.name).join(tl('، ')),
     ].join(' · ');
     showModalBottomSheet<void>(
       context: context,
@@ -1104,15 +1105,15 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
               query: q,
               total: shown.length,
               days: FinanceView.days(shown, companyOf: m == null ? null : (l) => _coOf(l, m), showCost: v.showCost, limit: 80),
-              more: shown.length > 80 ? 'الأولى 80 — كلّها بالتصدير' : null,
-              note: v.truncated ? 'من آخر ${PackageCostKpis.recentLogsServerCap} حركة بالفترة' : null,
+              more: shown.length > 80 ? tl('الأولى 80 — كلّها بالتصدير') : null,
+              note: v.truncated ? tl('من آخر {0} حركة بالفترة', [PackageCostKpis.recentLogsServerCap]) : null,
               onSearch: (x) => setLocal(() => q = x),
-              empty: s.isEmpty ? null : 'لا حركة تطابق «$s»',
+              empty: s.isEmpty ? null : tl('لا حركة تطابق «{0}»', [s]),
             ),
             onExport: () => _exportAll('share',
                 title: k.label,
                 pick: s.isEmpty ? pick : (l) => pick(l) && FinanceView.search([l], s).isNotEmpty,
-                drill: s.isEmpty ? k.label : '${k.label} — بحث «$s»',
+                drill: s.isEmpty ? k.label : tl('{0} — بحث «{1}»', [k.label, s]),
                 withSearch: false),
           );
         });
@@ -1127,7 +1128,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     for (final p in list ?? const <RpPerson>[]) {
       if (p.id == id) return p.name;
     }
-    return manager ? 'مدير' : 'موظّف';
+    return manager ? tl('مدير') : tl('موظّف');
   }
 
   String _groupName(String group) => group == _open ? '' : ' (${MergedMode.companyOf(group)?.name ?? ''})';
@@ -1138,9 +1139,9 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final owner = f.managerMode == RpManagerMode.owner;
     for (final e in f.managers.entries) {
       if (e.value.isEmpty) continue;
-      final names = [for (final id in e.value) _nameOf(e.key, id, manager: true)].join('، ');
+      final names = [for (final id in e.value) _nameOf(e.key, id, manager: true)].join(tl('، '));
       // «+ الفرعيّين» حين ضُمّوا فعلاً (الشجرة معروفة ولمن اختاره فرعيّون) — لا قبل أن يرسل الخادم parent_id
-      final subs = !owner && f.withSubs && (_actorIds(e.key)?.length ?? 0) > e.value.length ? ' + الفرعيّين' : '';
+      final subs = !owner && f.withSubs && (_actorIds(e.key)?.length ?? 0) > e.value.length ? tl(' + الفرعيّين') : '';
       out.add(RpChip('${owner ? 'مدير المشترك' : 'المدير'}: $names$subs${_groupName(e.key)}', onRemove: () {
         final m = {...f.managers}..remove(e.key);
         _apply(f.copyWith(managers: m));
@@ -1148,7 +1149,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     }
     for (final e in f.employees.entries) {
       if (e.value.isEmpty) continue;
-      final names = [for (final id in e.value) _nameOf(e.key, id, manager: false)].join('، ');
+      final names = [for (final id in e.value) _nameOf(e.key, id, manager: false)].join(tl('، '));
       out.add(RpChip('${e.value.length > 1 ? 'الموظّفون' : 'الموظّف'}: $names${_groupName(e.key)}', onRemove: () {
         final m = {...f.employees}..remove(e.key);
         _apply(f.copyWith(employees: m));
@@ -1158,12 +1159,12 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
       final labels = [
         for (final t in kFinancialActionTypes)
           if (f.types.contains(t.key)) t.displayLabel,
-        if (f.types.contains(_walletType)) 'من محفظة المشترك',
+        if (f.types.contains(_walletType)) tl('من محفظة المشترك'),
       ];
-      out.add(RpChip('النوع: ${labels.join('، ')}', onRemove: () => _apply(f.copyWith(types: const []))));
+      out.add(RpChip(tl('النوع: {0}', [labels.join(tl('، '))]), onRemove: () => _apply(f.copyWith(types: const []))));
     }
     if (f.packages.isNotEmpty) {
-      out.add(RpChip('الباقة: ${[for (final k in f.packages) _packageLabel(k)].join('، ')}',
+      out.add(RpChip(tl('الباقة: {0}', [[for (final k in f.packages) _packageLabel(k)].join(tl('، '))]),
           onRemove: () => _apply(f.copyWith(packages: const {}))));
     }
     final pays = _pays;
@@ -1179,7 +1180,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final tab = _tabs[_tab.clamp(0, _tabs.length - 1)];
     // من السطور حين حُسب الفلتر هنا؛ الصارم من الخادم كبلا فلتر (أرقامه للفترة كاملة)
     final hasType = v.clientTyped;
-    final fromLogsNote = v.truncated ? 'محسوبٌ من آخر ${PackageCostKpis.recentLogsServerCap} حركة بالفترة' : null;
+    final fromLogsNote = v.truncated ? tl('محسوبٌ من آخر {0} حركة بالفترة', [PackageCostKpis.recentLogsServerCap]) : null;
     List<RpShare> shares(List<(String, num, int, RpCompany?, String?)> rows) {
       final total = rows.fold<num>(0, (a, r) => a + (r.$2 > 0 ? r.$2 : 0));
       final sorted = [...rows]..sort((a, b) => b.$2.compareTo(a.$2));
@@ -1235,7 +1236,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
       case 'الموظّف':
         return (
           shares: shares(byLogs(
-              (l) => (l.actingEmployeeFullName ?? '').trim().isNotEmpty ? l.actingEmployeeFullName!.trim() : 'المدير نفسه',
+              (l) => (l.actingEmployeeFullName ?? '').trim().isNotEmpty ? l.actingEmployeeFullName!.trim() : tl('المدير نفسه'),
               co: co)),
           note: fromLogsNote,
         );
@@ -1283,7 +1284,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
-              _merged ? 'التقرير الماليّ · كل الشركات' : 'reports.financial'.tr(),
+              _merged ? tl('التقرير الماليّ · كل الشركات') : 'reports.financial'.tr(),
               style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
             ),
             iconTheme: IconThemeData(color: AppColors.textHi),
@@ -1356,7 +1357,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
       if (_merged && _cos.values.any((c) => c.loading)) {
         parts.add(Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.xl),
-          child: Center(child: Text('جارٍ قراءة أرقام الشركات…', style: AppType.muted(color: AppColors.textMid))),
+          child: Center(child: Text(tl('جارٍ قراءة أرقام الشركات…'), style: AppType.muted(color: AppColors.textMid))),
         ));
       }
       return _gapped(parts);
@@ -1420,7 +1421,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
         _tab = i;
         _tabAll = false;
       }),
-      more: b.shares.length > cap ? 'عرض الكلّ (${b.shares.length})' : null,
+      more: b.shares.length > cap ? tl('عرض الكلّ ({0})', [b.shares.length]) : null,
       onMore: () => setState(() => _tabAll = true),
     ));
     final m = _merged ? _combined : null;
@@ -1453,7 +1454,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
           ? FinanceView.days(rows, companyOf: m == null ? null : (l) => _coOf(l, m), showCost: v.showCost, limit: _visible)
           : rpFlat(rows, _visible, (l) => FinanceView.row(l, company: coLine(l), showCost: v.showCost), _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
-      more: rows.length > _visible ? 'عرض المزيد (${rows.length - _visible})' : null,
+      more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,
       onMore: () => setState(() => _visible += _page),
       onSearch: (q) => setState(() {
         _q = q;
@@ -1462,11 +1463,11 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
       note: !v.truncated
           ? null
           : full != null
-              ? 'مرتّبةٌ من كلّ حركات الفترة${full.gaps.isEmpty ? '' : ' — ناقص: ${full.gaps.join('؛ ')}'}'
+              ? tl('مرتّبةٌ من كلّ حركات الفترة{0}', [full.gaps.isEmpty ? '' : tl(' — ناقص: {0}', [full.gaps.join(tl('؛ '))])])
               : _rowSort != rpDateDesc && identical(_fullFor, v.allLogs)
-                  ? 'الترتيب على آخر ${PackageCostKpis.recentLogsServerCap} حركة (أُلغي جلب الفترة كلّها) — والتصدير يجلبها كلّها'
-                  : 'تُعرض آخر ${PackageCostKpis.recentLogsServerCap} حركة بالفترة — الأرقام أعلاه للفترة كلّها، والتصدير يجلبها كلّها',
-      empty: _q.trim().isEmpty ? 'لا حركات بهذه الفترة' : 'لا حركة تطابق «${_q.trim()}»',
+                  ? tl('الترتيب على آخر {0} حركة (أُلغي جلب الفترة كلّها) — والتصدير يجلبها كلّها', [PackageCostKpis.recentLogsServerCap])
+                  : tl('تُعرض آخر {0} حركة بالفترة — الأرقام أعلاه للفترة كلّها، والتصدير يجلبها كلّها', [PackageCostKpis.recentLogsServerCap]),
+      empty: _q.trim().isEmpty ? tl('لا حركات بهذه الفترة') : tl('لا حركة تطابق «{0}»', [_q.trim()]),
     ));
     parts.add(RpExportBar(
       onPdf: () => _exportAll('pdf'),
@@ -1486,7 +1487,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     for (final co in _cos.values) {
       if (co.loading) {
         lines.add(RpCompanyLine(company: _rp(co.c), state: RpCompanyState.loading));
-        outside.add('${co.c.name} (تُقرأ)');
+        outside.add(tl('{0} (تُقرأ)', [co.c.name]));
       } else if (!co.included) {
         lines.add(RpCompanyLine(company: _rp(co.c, note: co.reason), state: RpCompanyState.failed));
         outside.add('${co.c.name} (${co.reason ?? 'تعذّرت'})');
@@ -1502,14 +1503,14 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     ];
     return RpCompanyTable(
       fold: _fold('companies'),
-      heads: const ['الواصل', 'الدين', 'الصافي'],
+      heads: [tl('الواصل'), tl('الدين'), tl('الصافي')],
       lines: lines,
       total: [
         inc.fold<num>(0, (a, l) => a + (l.a ?? 0)),
         inc.fold<num>(0, (a, l) => a + (l.b ?? 0)),
         inc.fold<num>(0, (a, l) => a + (l.c ?? 0)),
       ],
-      outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+      outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) => _apply(_f!.copyWith(companies: {c.key})),
       onRetry: (c) => _retry(c.key),
     );

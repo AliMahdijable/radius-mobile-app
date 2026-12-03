@@ -10,6 +10,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رسالةٌ يختارها الوكيل من «إرسال رسالة واتساب» بكرت المشترك.
 @immutable
@@ -29,13 +30,13 @@ class WaMessageKind {
 /// «إرسال رسالة واتساب» (المالك ٣٠ نوفمبر: «بزر إرسال المعلومات نغيره نسميه مثل إرسال رسالة واتساب. ويختار الوكيل الرسالة اللي يريدها،
 /// مثل رسالة تفعيل، رسالة تذكير دين، رسالة تمديد، رسالة انتهاء… الواتساب ينفصل فيريد… يدز له يدوي»): كلّ رسالةٍ بقالب الوكيل نفسه وأسمائه
 /// في «قوالب الواتساب»، ومعلومات المشترك الحاليّة.
-const kWaMessageKinds = <WaMessageKind>[
-  WaMessageKind('subscriber_info', 'معلومات المشترك', LucideIcons.info300),
-  WaMessageKind('activation_notice', 'إشعار التفعيل', LucideIcons.zap300),
-  WaMessageKind('renewal', 'إشعار التمديد', LucideIcons.calendarPlus300, intent: 'extension_notice'),
-  WaMessageKind('debt_reminder', 'تذكير الدين', LucideIcons.bellRing300),
-  WaMessageKind('expiry_warning', 'تذكير قرب الانتهاء', LucideIcons.alarmClock300),
-  WaMessageKind('service_end', 'إشعار الانتهاء', LucideIcons.calendarX300),
+final kWaMessageKinds = <WaMessageKind>[
+  WaMessageKind('subscriber_info', tl('معلومات المشترك'), LucideIcons.info300),
+  WaMessageKind('activation_notice', tl('إشعار التفعيل'), LucideIcons.zap300),
+  WaMessageKind('renewal', tl('إشعار التمديد'), LucideIcons.calendarPlus300, intent: 'extension_notice'),
+  WaMessageKind('debt_reminder', tl('تذكير الدين'), LucideIcons.bellRing300),
+  WaMessageKind('expiry_warning', tl('تذكير قرب الانتهاء'), LucideIcons.alarmClock300),
+  WaMessageKind('service_end', tl('إشعار الانتهاء'), LucideIcons.calendarX300),
 ];
 
 /// قائمة الرسائل لـ[sub] — المختارة تعود (ثمّ ورقة المعاينة: من واتسابك أو من واتساب الصفحة، و«أرسل إلى»)، أو null.
@@ -79,12 +80,12 @@ class _WaMessagePickerState extends State<_WaMessagePicker> {
 
   /// لماذا لا تُرسل [k] الآن — null: متاحة.
   String? _blockOf(WaMessageKind k) {
-    if (k.template == 'debt_reminder' && !widget.sub.hasDebt) return 'ما عليه دين';
+    if (k.template == 'debt_reminder' && !widget.sub.hasDebt) return tl('ما عليه دين');
     final list = _templates;
     if (list == null) return null;
     final rows = list.where((t) => t.templateType == k.template).toList();
-    if (rows.isEmpty) return 'لا قالب لها — أضفه من «قوالب الواتساب»';
-    if (!rows.any((t) => t.isActive)) return 'قالبها معطَّل — فعّله من «قوالب الواتساب»';
+    if (rows.isEmpty) return tl('لا قالب لها — أضفه من «قوالب الواتساب»');
+    if (!rows.any((t) => t.isActive)) return tl('قالبها معطَّل — فعّله من «قوالب الواتساب»');
     return null;
   }
 
@@ -94,8 +95,8 @@ class _WaMessagePickerState extends State<_WaMessagePicker> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.messageSquareText300,
-        title: 'إرسال رسالة واتساب',
-        subtitle: 'اختر الرسالة — تظهر معاينتها قبل الإرسال',
+        title: tl('إرسال رسالة واتساب'),
+        subtitle: tl('اختر الرسالة — تظهر معاينتها قبل الإرسال'),
         subtitleMaxLines: 2,
         tint: AppColors.channelWhatsApp,
         tintBg: AppColors.channelWhatsApp.withValues(alpha: 0.12),
@@ -116,7 +117,7 @@ class _WaMessagePickerState extends State<_WaMessagePicker> {
                     child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textMid),
                   ),
                   const SizedBox(width: Sp.sm),
-                  Expanded(child: Text('جارٍ قراءة قوالبك…', style: AppType.muted())),
+                  Expanded(child: Text(tl('جارٍ قراءة قوالبك…'), style: AppType.muted())),
                 ],
               ),
             ),
@@ -174,7 +175,7 @@ class _KindRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!off) Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textMid),
+              if (!off) Icon(tlChevronFwd, size: 16, color: AppColors.textMid),
             ],
           ),
         ),

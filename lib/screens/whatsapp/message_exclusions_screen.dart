@@ -15,6 +15,7 @@ import '../../theme/typography.dart';
 import '../subscribers/widgets/message_exclusion_card.dart';
 import '../../services/employee_visibility.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// صفٌّ في القائمة: المستثنى، وشركته في «كل الشركات» (مفتاحها؛ null = الصفحة المفتوحة)، وهل يُدار فيها.
 typedef _MxRow = ({MxEntry entry, String? companyKey, bool canManage});
@@ -105,14 +106,14 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('السماح بالرسائل', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-        content: Text('تعود رسائل النظام تصل «${MergedOps.withCompany(e.display, row.companyKey)}»؟', style: AppType.body(color: AppColors.textHi)),
+        title: Text(tl('السماح بالرسائل'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+        content: Text(tl('تعود رسائل النظام تصل «{0}»؟', [MergedOps.withCompany(e.display, row.companyKey)]), style: AppType.body(color: AppColors.textHi)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tl('إلغاء'))),
           TextButton(
             key: const ValueKey('mx-allow-confirm'),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('السماح'),
+            child: Text(tl('السماح')),
           ),
         ],
       ),
@@ -122,7 +123,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
     final r = await _allowRow(row);
     if (!mounted) return;
     setState(() => _removing = null);
-    showSheetSnack(context, r.ok ? 'عادت تصله الرسائل' : (r.message ?? 'تعذّر الحفظ'), isError: !r.ok);
+    showSheetSnack(context, r.ok ? tl('عادت تصله الرسائل') : (r.message ?? tl('تعذّر الحفظ')), isError: !r.ok);
   }
 
   /// الصفحة المفتوحة كما كانت (المسار بلا رقم)؛ وصفّ شركةٍ في «كل الشركات» بالمسار ذي الرقم بغلاف شركته (مرجع نافذته أوّلاً).
@@ -147,7 +148,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('المستثنون من الرسائل', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('المستثنون من الرسائل'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
       ),
@@ -172,28 +173,28 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
                 padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
                 children: [
                   Text(
-                    'مشتركون لا تصلهم رسائل النظام — كلّها أو أنواعٌ منها. للإضافة: افتح المشترك ثمّ «المزيد» ثمّ «إيقاف الرسائل»، '
-                    'أو حدّد عدّة مشتركين واضغط الجرس المشطوب.',
+                    tl('مشتركون لا تصلهم رسائل النظام — كلّها أو أنواعٌ منها. للإضافة: افتح المشترك ثمّ «المزيد» ثمّ «إيقاف الرسائل»، '
+                    'أو حدّد عدّة مشتركين واضغط الجرس المشطوب.'),
                     style: AppType.muted(),
                   ),
                   if (merged) ...[
                     const SizedBox(height: 4),
-                    Text('«كل الشركات»: مستثنو شركاتك معاً — كلٌّ باسم شركته.', key: const ValueKey('mx-merged-note'), style: AppType.muted()),
+                    Text(tl('«كل الشركات»: مستثنو شركاتك معاً — كلٌّ باسم شركته.'), key: const ValueKey('mx-merged-note'), style: AppType.muted()),
                   ],
                   const SizedBox(height: Sp.md),
                   if (view.isEmpty)
-                    _empty('تعذّر جلب القائمة الآن — اسحب للتحديث.')
+                    _empty(tl('تعذّر جلب القائمة الآن — اسحب للتحديث.'))
                   else if (!enabled)
-                    _empty('هذه الميزة لم تُفتح لحسابك بعد.')
+                    _empty(tl('هذه الميزة لم تُفتح لحسابك بعد.'))
                   else if (count == 0)
-                    _empty('لا أحد مستثنى — الرسائل تصل للجميع.')
+                    _empty(tl('لا أحد مستثنى — الرسائل تصل للجميع.'))
                   else ...[
                     Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.pill)),
-                          child: Text('$count مستثنى', style: AppType.micro(color: AppColors.textMid)),
+                          child: Text(tl('{0} مستثنى', [count]), style: AppType.micro(color: AppColors.textMid)),
                         ),
                       ],
                     ),
@@ -205,7 +206,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
                         onChanged: (_) => setState(() {}),
                         style: AppType.input(color: AppColors.textHi),
                         decoration: InputDecoration(
-                          hintText: merged ? 'بحث بالاسم أو اليوزر أو الرقم أو الشركة' : 'بحث بالاسم أو اليوزر أو الرقم',
+                          hintText: merged ? tl('بحث بالاسم أو اليوزر أو الرقم أو الشركة') : tl('بحث بالاسم أو اليوزر أو الرقم'),
                           hintStyle: AppType.input(color: AppColors.textPlaceholder),
                           prefixIcon: Icon(LucideIcons.search300, size: 18, color: AppColors.textMid),
                           isDense: true,
@@ -222,7 +223,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
                     ],
                     const SizedBox(height: Sp.sm),
                     if (rows.isEmpty)
-                      _empty('لا نتيجة لهذا البحث.')
+                      _empty(tl('لا نتيجة لهذا البحث.'))
                     else
                       for (final r in rows) ...[
                         _tile(r),
@@ -324,14 +325,14 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
           if (row.canManage) ...[
             IconButton(
               key: ValueKey('mx-edit-$id'),
-              tooltip: 'تعديل',
+              tooltip: tl('تعديل'),
               visualDensity: VisualDensity.compact,
               onPressed: _removing != null ? null : () => _edit(row),
               icon: Icon(LucideIcons.pencil300, size: 17, color: AppColors.brandAccent),
             ),
             IconButton(
               key: ValueKey('mx-allow-$id'),
-              tooltip: 'السماح بالرسائل',
+              tooltip: tl('السماح بالرسائل'),
               visualDensity: VisualDensity.compact,
               onPressed: _removing != null ? null : () => _allow(row),
               icon: _removing == id

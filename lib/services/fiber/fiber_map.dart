@@ -8,6 +8,7 @@ import 'fiber_onu.dart';
 import 'fiber_outage.dart';
 import 'fiber_text.dart';
 import 'fiber_tree.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «مخطّط الشبكة» — المالك ٢٨ أكتوبر: «نحتاج رسم خريطة بمسارات الضوئي ٢d… رسم بياني يوضح سيرفر الترفك والربط الشبكه لالياف».
 ///
@@ -153,8 +154,8 @@ class FiberMapModel {
     final core = FiberMapNode(
       id: 'core',
       kind: FiberMapKind.core,
-      title: 'الخادم · الإنترنت',
-      sub: olts.length == 1 ? 'يغذّي الأولت' : 'يغذّي ${olts.length} أولت',
+      title: tl('الخادم · الإنترنت'),
+      sub: olts.length == 1 ? tl('يغذّي الأولت') : tl('يغذّي {0} أولت', [olts.length]),
       online: allOnline,
       total: allTotal,
       state: _stateOf(allOnline, allTotal, olts.any((o) => o.outages.any((e) => e.kind != FiberEventKind.power))),
@@ -221,7 +222,7 @@ class FiberMapModel {
       id: 'olt:${o.oltId}',
       kind: FiberMapKind.olt,
       title: o.name,
-      sub: o.ready ? (o.model ?? 'OLT') : 'يقرأ الأولت…',
+      sub: o.ready ? (o.model ?? 'OLT') : tl('يقرأ الأولت…'),
       online: online,
       total: o.onus.length,
       state: o.ready ? _stateOf(online, o.onus.length, cut) : FiberMapState.unknown,
@@ -248,7 +249,7 @@ class FiberMapModel {
       title: fiberPonDisplay(p.label),
       sub: [
         p.technology == VsolPonTechnology.gpon ? 'GPON' : 'EPON',
-        if (!p.up) 'مطفأ',
+        if (!p.up) tl('مطفأ'),
       ].join(' · '),
       online: tree.onlineCount,
       total: tree.all.length,
@@ -273,8 +274,8 @@ class FiberMapModel {
       node.children.add(FiberMapNode(
         id: 'loose:${o.oltId}:${p.label}',
         kind: FiberMapKind.loose,
-        title: 'بلا صندوق',
-        sub: tree.nodes.isEmpty ? 'رتّب صناديق المنفذ' : null,
+        title: tl('بلا صندوق'),
+        sub: tree.nodes.isEmpty ? tl('رتّب صناديق المنفذ') : null,
         online: online,
         total: loose.length,
         state: _stateOf(online, loose.length, false),
@@ -294,7 +295,7 @@ class FiberMapModel {
       id: 'hidden:${o.oltId}:$pon',
       kind: FiberMapKind.splitter,
       title: FiberText.boxes(hidden.length),
-      sub: 'مخفيّة · على المنفذ مباشرةً',
+      sub: tl('مخفيّة · على المنفذ مباشرةً'),
       online: online,
       total: under.length,
       state: _stateOf(online, under.length, false),
@@ -323,7 +324,7 @@ class FiberMapModel {
       id: 'box:${o.oltId}:${b.id}',
       kind: splitter ? FiberMapKind.splitter : FiberMapKind.box,
       title: b.name,
-      sub: hidden > 0 ? '1:${b.ratio} · ${FiberText.boxes(hidden)} مخفيّة' : '1:${b.ratio} · ${tree.usedPorts(b.id)}/${b.ratio}',
+      sub: hidden > 0 ? tl('1:{0} · {1} مخفيّة', [b.ratio, FiberText.boxes(hidden)]) : '1:${b.ratio} · ${tree.usedPorts(b.id)}/${b.ratio}',
       online: online,
       total: under.length,
       state: _stateOf(online, under.length, outage),

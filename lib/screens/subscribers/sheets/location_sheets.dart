@@ -18,6 +18,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// 2026-08-26: chooser الصغير — نقرة على أيقونة الموقع تفتح قائمة
 /// خيارات فتح (Google Maps / Waze / نسخ). يتعامل مع فتح روابط
@@ -87,7 +88,7 @@ class _ChooserSheet extends StatelessWidget {
     final uri = Uri.parse(url);
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && ctx.mounted) {
-      showSheetSnack(ctx, 'تعذّر فتح الرابط', isError: true);
+      showSheetSnack(ctx, tl('تعذّر فتح الرابط'), isError: true);
     }
     if (ctx.mounted) Navigator.of(ctx).pop();
   }
@@ -97,7 +98,7 @@ class _ChooserSheet extends StatelessWidget {
         '${sub.latitude!.toStringAsFixed(6)},${sub.longitude!.toStringAsFixed(6)}';
     await Clipboard.setData(ClipboardData(text: coord));
     if (!ctx.mounted) return;
-    showSheetSnack(ctx, 'نُسخت الإحداثيّات');
+    showSheetSnack(ctx, tl('نُسخت الإحداثيّات'));
     Navigator.of(ctx).pop();
   }
 
@@ -109,7 +110,7 @@ class _ChooserSheet extends StatelessWidget {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.mapPin300,
-        title: 'موقع المشترك',
+        title: tl('موقع المشترك'),
         subtitle: coord,
         subtitleLtr: true,
         onClose: () => Navigator.of(context).pop(),
@@ -120,7 +121,7 @@ class _ChooserSheet extends StatelessWidget {
         children: [
           _actionRow(
             icon: LucideIcons.map300,
-            label: 'فتح في Google Maps',
+            label: tl('فتح في Google Maps'),
             color: const Color(0xFF4285F4),
             onTap: () =>
                 _open('https://www.google.com/maps?q=$lat,$lng', context),
@@ -128,7 +129,7 @@ class _ChooserSheet extends StatelessWidget {
           const SizedBox(height: 8),
           _actionRow(
             icon: LucideIcons.navigation300,
-            label: 'فتح في Waze',
+            label: tl('فتح في Waze'),
             color: const Color(0xFF33CCFF),
             onTap: () =>
                 _open('https://waze.com/ul?ll=$lat,$lng&navigate=yes', context),
@@ -136,7 +137,7 @@ class _ChooserSheet extends StatelessWidget {
           const SizedBox(height: 8),
           _actionRow(
             icon: LucideIcons.copy300,
-            label: 'نسخ الإحداثيّات',
+            label: tl('نسخ الإحداثيّات'),
             color: AppColors.textMid,
             onTap: () => _copy(context),
           ),
@@ -144,7 +145,7 @@ class _ChooserSheet extends StatelessWidget {
             const SizedBox(height: 8),
             _actionRow(
               icon: LucideIcons.pencil300,
-              label: 'تعديل الموقع',
+              label: tl('تعديل الموقع'),
               color: AppColors.warning,
               onTap: () async {
                 Navigator.of(context).pop();
@@ -184,7 +185,7 @@ class _ChooserSheet extends StatelessWidget {
                       color: AppColors.textHi,
                     )),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
             ],
           ),
         ),
@@ -275,7 +276,7 @@ class _EditSheetState extends State<_EditSheet> {
     setState(() => _saving = false);
     if (r.ok) {
       SubscriberEvents.notifyChange();
-      showSheetSnack(context, 'تم حفظ الموقع');
+      showSheetSnack(context, tl('تم حفظ الموقع'));
       Navigator.of(context).pop(true);
     } else {
       // 409 مع existingText = تصادم مع نصّ يدوي
@@ -283,7 +284,7 @@ class _EditSheetState extends State<_EditSheet> {
           (r.existingText ?? '').isNotEmpty) {
         _showConflictDialog(r.existingText!);
       } else {
-        showSheetSnack(context, r.message ?? 'فشل الحفظ', isError: true);
+        showSheetSnack(context, r.message ?? tl('فشل الحفظ'), isError: true);
       }
     }
   }
@@ -295,19 +296,19 @@ class _EditSheetState extends State<_EditSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('حذف الموقع',
+        title: Text(tl('حذف الموقع'),
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
-        content: Text('سيُحذف موقع GPS المخزَّن. متأكّد؟',
+        content: Text(tl('سيُحذف موقع GPS المخزَّن. متأكّد؟'),
             style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text(tl('إلغاء'), style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('حذف',
+            child: Text(tl('حذف'),
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -321,10 +322,10 @@ class _EditSheetState extends State<_EditSheet> {
     setState(() => _saving = false);
     if (r.ok) {
       SubscriberEvents.notifyChange();
-      showSheetSnack(context, 'حُذف الموقع');
+      showSheetSnack(context, tl('حُذف الموقع'));
       Navigator.of(context).pop(true);
     } else {
-      showSheetSnack(context, r.message ?? 'فشل الحذف', isError: true);
+      showSheetSnack(context, r.message ?? tl('فشل الحذف'), isError: true);
     }
   }
 
@@ -333,14 +334,14 @@ class _EditSheetState extends State<_EditSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('الحقل مستخدَم',
+        title: Text(tl('الحقل مستخدَم'),
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'حقل العنوان في SAS4 يحتوي نصّاً يدوياً:',
+              tl('حقل العنوان في SAS4 يحتوي نصّاً يدوياً:'),
               style: TextStyle(
                   fontFamily: AppType.family, height: 1.6, color: AppColors.textMid),
             ),
@@ -358,7 +359,7 @@ class _EditSheetState extends State<_EditSheet> {
             ),
             const SizedBox(height: 12),
             Text(
-              'احذفه من SAS4 (لوحة الإدارة → المشترك → العنوان) أوّلاً، ثم أعد المحاولة.',
+              tl('احذفه من SAS4 (لوحة الإدارة → المشترك → العنوان) أوّلاً، ثم أعد المحاولة.'),
               style: TextStyle(
                   fontFamily: AppType.family, height: 1.6, color: AppColors.textMid),
             ),
@@ -368,7 +369,7 @@ class _EditSheetState extends State<_EditSheet> {
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
             onPressed: () => Navigator.of(ctx).pop(),
-            child: Text('فهمت',
+            child: Text(tl('فهمت'),
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -384,12 +385,12 @@ class _EditSheetState extends State<_EditSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.mapPin300,
-        title: widget.sub.hasLocation ? 'تعديل الموقع' : 'إضافة موقع',
+        title: widget.sub.hasLocation ? tl('تعديل الموقع') : tl('إضافة موقع'),
         subtitle: Sees.nameOf(widget.sub.fullName, widget.sub.username),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _saving ? 'جارٍ الحفظ...' : 'حفظ',
+        label: _saving ? tl('جارٍ الحفظ...') : tl('حفظ'),
         icon: LucideIcons.save300,
         enabled: canSave,
         busy: _saving,
@@ -425,7 +426,7 @@ class _EditSheetState extends State<_EditSheet> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'حقل العنوان في SAS4 يحتوي نصّاً يدوياً — احذفه من لوحة SAS4 أوّلاً.',
+                      tl('حقل العنوان في SAS4 يحتوي نصّاً يدوياً — احذفه من لوحة SAS4 أوّلاً.'),
                       style: TextStyle(
                         fontFamily: AppType.family,
                         fontSize: 11.5,
@@ -449,7 +450,7 @@ class _EditSheetState extends State<_EditSheet> {
                 onPressed: _saving ? null : _pickOnMap,
                 icon: const Icon(LucideIcons.map300, size: 16),
                 label: Text(
-                  'اختر من الخريطة (موقعك الحالي)',
+                  tl('اختر من الخريطة (موقعك الحالي)'),
                   style: TextStyle(
                     fontFamily: AppType.family,
                     fontSize: 13, height: 1.35,
@@ -469,7 +470,7 @@ class _EditSheetState extends State<_EditSheet> {
                 Expanded(child: Divider(color: AppColors.border, height: 1)),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text('أو',
+                  child: Text(tl('أو'),
                       style: AppType.muted(color: AppColors.textMid)),
                 ),
                 Expanded(child: Divider(color: AppColors.border, height: 1)),
@@ -477,7 +478,7 @@ class _EditSheetState extends State<_EditSheet> {
             ),
             const SizedBox(height: 12),
           ],
-          Text('الصق رابط Google Maps أو "lat,lng"',
+          Text(tl('الصق رابط Google Maps أو "lat,lng"'),
               style: AppType.bodyBold(color: AppColors.textMid)),
           const SizedBox(height: 6),
           Row(
@@ -489,7 +490,7 @@ class _EditSheetState extends State<_EditSheet> {
                   textDirection: TextDirection.ltr,
                   style: AppType.body(color: AppColors.textHi),
                   decoration: InputDecoration(
-                    hintText: 'https://maps.google.com/… أو 33.315,44.366',
+                    hintText: tl('https://maps.google.com/… أو 33.315,44.366'),
                     hintStyle: TextStyle(
                       fontFamily: AppType.family,
                       fontSize: 11.5, height: 1.35,
@@ -523,7 +524,7 @@ class _EditSheetState extends State<_EditSheet> {
                 icon: Icon(LucideIcons.clipboardPaste300,
                     size: 18, color: AppColors.brand),
                 onPressed: _pasteFromClipboard,
-                tooltip: 'لصق',
+                tooltip: tl('لصق'),
               ),
             ],
           ),
@@ -558,7 +559,7 @@ class _EditSheetState extends State<_EditSheet> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'تمّ استخراج: ${_lat!.toStringAsFixed(6)}, ${_lng!.toStringAsFixed(6)}',
+                      tl('تمّ استخراج: {0}, {1}', [_lat!.toStringAsFixed(6), _lng!.toStringAsFixed(6)]),
                       style: AppType.bodyBold(),
                       textDirection: TextDirection.ltr,
                     ),

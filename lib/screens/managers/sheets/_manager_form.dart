@@ -9,6 +9,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Pre-fill payload for the edit case. null على add — كل الحقول
 /// تبدأ فاضية.
@@ -168,7 +169,7 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
     setState(() => _submitting = false);
     showSheetSnack(
       context,
-      r.ok ? 'تم الحفظ' : (r.message ?? 'تعذّر الحفظ'),
+      r.ok ? tl('تم الحفظ') : (r.message ?? tl('تعذّر الحفظ')),
       isError: !r.ok,
     );
     if (r.ok) {
@@ -190,7 +191,7 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ الحفظ...' : widget.submitLabel,
+        label: _submitting ? tl('جارٍ الحفظ...') : widget.submitLabel,
         icon: LucideIcons.save300,
         enabled: _canSubmit,
         busy: _submitting,
@@ -201,12 +202,12 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.lg, Sp.xl, Sp.xxl),
         children: [
-          _label('اسم المستخدم *'),
+          _label(tl('اسم المستخدم *')),
           _field(_user, hint: 'manager_xxx'),
           const SizedBox(height: Sp.md),
           _label(widget.requirePassword
-              ? 'كلمة المرور *'
-              : 'كلمة المرور (اتركها فارغة لعدم التغيير)'),
+              ? tl('كلمة المرور *')
+              : tl('كلمة المرور (اتركها فارغة لعدم التغيير)')),
           _field(
             _pass,
             hint: '••••••••',
@@ -227,8 +228,8 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _label('الاسم الأول'),
-                    _field(_first, hint: 'محمد'),
+                    _label(tl('الاسم الأول')),
+                    _field(_first, hint: tl('محمد')),
                   ],
                 ),
               ),
@@ -237,22 +238,22 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _label('الكنية'),
-                    _field(_last, hint: 'علي'),
+                    _label(tl('الكنية')),
+                    _field(_last, hint: tl('علي')),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: Sp.md),
-          _label('الهاتف'),
+          _label(tl('الهاتف')),
           _field(_mobile, hint: '07XXXXXXXXX', keyboard: TextInputType.phone),
           const SizedBox(height: Sp.md),
-          _label('البريد الإلكتروني'),
+          _label(tl('البريد الإلكتروني')),
           _field(_email,
               hint: 'example@mail.com', keyboard: TextInputType.emailAddress),
           const SizedBox(height: Sp.md),
-          _label('مجموعة الصلاحيات *'),
+          _label(tl('مجموعة الصلاحيات *')),
           _aclPicker(),
           // مطلب 2026-06-12: parent picker مطابق v1 — يظهر
           // فقط لما الـbackend يرجّع قائمة مدراء (السوبر أو
@@ -261,21 +262,21 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
           // الحالي parent تلقائياً).
           if ((_parents ?? []).isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            _label('تابع إلى'),
+            _label(tl('تابع إلى')),
             _parentPicker(),
           ],
           const SizedBox(height: Sp.md),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: Text(
-              'الحساب مفعّل',
+              tl('الحساب مفعّل'),
               style: AppType.label(color: AppColors.textHi)
                   .copyWith(fontSize: 13, fontWeight: FontWeight.w700),
             ),
             subtitle: Text(
               _enabled
-                  ? 'يستطيع المدير تسجيل الدخول'
-                  : 'الحساب معطّل — لا يستطيع الدخول',
+                  ? tl('يستطيع المدير تسجيل الدخول')
+                  : tl('الحساب معطّل — لا يستطيع الدخول'),
               style: AppType.muted().copyWith(fontSize: 11),
             ),
             value: _enabled,
@@ -344,11 +345,11 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       ),
-      hint: Text('افتراضي — أنا', style: TextStyle(color: AppColors.textLow)),
+      hint: Text(tl('افتراضي — أنا'), style: TextStyle(color: AppColors.textLow)),
       items: [
-        const DropdownMenuItem<int?>(
+        DropdownMenuItem<int?>(
           value: null,
-          child: Text('— أنا (افتراضي) —'),
+          child: Text(tl('— أنا (افتراضي) —')),
         ),
         for (final p in parents)
           DropdownMenuItem<int?>(value: p.id, child: Text(p.displayName)),
@@ -382,7 +383,7 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
           border: Border.all(color: AppColors.dangerSoftBorder),
         ),
         child: Text(
-          'لا توجد مجموعات صلاحيات متاحة',
+          tl('لا توجد مجموعات صلاحيات متاحة'),
           style: AppType.muted(color: AppColors.error).copyWith(fontSize: 12.5),
         ),
       );
@@ -401,7 +402,7 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       ),
-      hint: Text('اختر مجموعة', style: TextStyle(color: AppColors.textLow)),
+      hint: Text(tl('اختر مجموعة'), style: TextStyle(color: AppColors.textLow)),
       items: [
         for (final g in _aclGroups)
           DropdownMenuItem(value: g.id, child: Text(g.name)),

@@ -7,6 +7,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 typedef HistoryFetch<T> = Future<HistoryPage<T>?> Function({String? before, String? query, required int limit});
 
@@ -185,17 +186,17 @@ class _PagedHistoryListState<T> extends State<PagedHistoryList<T>> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (h.showSearch) ...[
-              SheetSearchField(controller: _search, hint: 'ابحث برقم العمليّة', onChanged: h.search),
+              SheetSearchField(controller: _search, hint: tl('ابحث برقم العمليّة'), onChanged: h.search),
               if (h.badQuery) ...[
                 const SizedBox(height: Sp.xs),
-                Text('اكتب رقم العمليّة بالأرقام', style: AppType.muted(color: AppTone.danger.onSoft)),
+                Text(tl('اكتب رقم العمليّة بالأرقام'), style: AppType.muted(color: AppTone.danger.onSoft)),
               ],
               const SizedBox(height: Sp.md),
             ],
             if (rows.isEmpty && !h.loading && h.term != null)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Sp.md),
-                child: Text('لا عمليّة برقم ${h.term}', textAlign: TextAlign.center, style: AppType.muted()),
+                child: Text(tl('لا عمليّة برقم {0}', [h.term]), textAlign: TextAlign.center, style: AppType.muted()),
               ),
             for (var i = 0; i < rows.length; i++) ...[
               if (i > 0 && widget.divided) Divider(height: Sp.lg, color: AppColors.divider),
@@ -214,7 +215,7 @@ class _PagedHistoryListState<T> extends State<PagedHistoryList<T>> {
               ),
             if (h.failed && !h.loading) ...[
               const SizedBox(height: Sp.sm),
-              Text('تعذّر تحميل السجلّ — حدّث الشاشة', style: AppType.muted(color: AppTone.danger.onSoft)),
+              Text(tl('تعذّر تحميل السجلّ — حدّث الشاشة'), style: AppType.muted(color: AppTone.danger.onSoft)),
             ],
             if (h.hasMore) ...[
               const SizedBox(height: Sp.sm),
@@ -226,7 +227,7 @@ class _PagedHistoryListState<T> extends State<PagedHistoryList<T>> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brandAccent),
                       )
-                    : Text('عرض المزيد', style: AppType.link(color: AppColors.brandAccent)),
+                    : Text(tl('عرض المزيد'), style: AppType.link(color: AppColors.brandAccent)),
               ),
             ],
           ],

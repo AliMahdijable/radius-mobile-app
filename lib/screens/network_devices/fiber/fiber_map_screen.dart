@@ -16,6 +16,7 @@ import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
 import '../device_vitals.dart';
 import 'fiber_pon_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «مخطّط الشبكة» — المالك ٢٨ أكتوبر: «نحتاج رسم خريطة بمسارات الضوئي ٢d… رسم بياني يوضح سيرفر الترفك والربط الشبكه لالياف».
 ///
@@ -188,22 +189,22 @@ class _FiberMapScreenState extends State<FiberMapScreen> {
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
         context,
-        title: 'مخطّط الشبكة',
-        subtitle: _oltId == null ? 'كلّ الأولتات' : widget.olts.firstWhere((d) => d.id == _oltId, orElse: () => widget.olts.first).name,
+        title: tl('مخطّط الشبكة'),
+        subtitle: _oltId == null ? tl('كلّ الأولتات') : widget.olts.firstWhere((d) => d.id == _oltId, orElse: () => widget.olts.first).name,
         mobile: AppBar(
-          title: const FitLine(child: Text('مخطّط الشبكة', maxLines: 1)),
+          title: FitLine(child: Text(tl('مخطّط الشبكة'), maxLines: 1)),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           actions: [
             IconButton(
-              tooltip: 'ملاءمة الشاشة',
+              tooltip: tl('ملاءمة الشاشة'),
               icon: const Icon(LucideIcons.maximize2300, size: 20),
               onPressed: _viewport == null ? null : () => setState(() => _fit(model, _viewport!)),
             ),
             IconButton(
-              tooltip: 'تحديث الآن',
+              tooltip: tl('تحديث الآن'),
               icon: busy
                   ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
                   : const Icon(LucideIcons.refreshCw300, size: 20),
@@ -276,16 +277,16 @@ class _FiberMapScreenState extends State<FiberMapScreen> {
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.sm),
         child: Row(children: [
           if (widget.olts.length > 1) ...[
-            chip('كلّ الأولتات', _oltId == null, () => _scope(null), icon: LucideIcons.layers300),
+            chip(tl('كلّ الأولتات'), _oltId == null, () => _scope(null), icon: LucideIcons.layers300),
             for (final d in widget.olts) chip(d.name, _oltId == d.id, () => _scope(d.id), icon: LucideIcons.server300),
             Container(width: 1, height: 24, color: AppColors.border, margin: const EdgeInsetsDirectional.only(end: Sp.sm)),
           ],
-          if (_pon != null && _oltId != null) chip('${fiberPonDisplay(_pon!)} وحده', true, () => setState(() {
+          if (_pon != null && _oltId != null) chip(tl('{0} وحده', [fiberPonDisplay(_pon!)]), true, () => setState(() {
                 _pon = null;
                 _fittedFor = null;
               }), icon: LucideIcons.x300),
-          chip('الصناديق', _showBoxes, () => _toggle(_prefBoxes, !_showBoxes), icon: LucideIcons.package300),
-          chip('بلا صندوق', _showLoose, () => _toggle(_prefLoose, !_showLoose), icon: LucideIcons.circleDashed300),
+          chip(tl('الصناديق'), _showBoxes, () => _toggle(_prefBoxes, !_showBoxes), icon: LucideIcons.package300),
+          chip(tl('بلا صندوق'), _showLoose, () => _toggle(_prefLoose, !_showLoose), icon: LucideIcons.circleDashed300),
         ]),
       ),
     );
@@ -312,11 +313,11 @@ class _FiberMapScreenState extends State<FiberMapScreen> {
       child: SafeArea(
         top: false,
         child: Wrap(spacing: Sp.md, runSpacing: 4, alignment: WrapAlignment.center, children: [
-          dot(c.ok, 'متّصل'),
-          dot(c.down, 'مفصول'),
-          dot(c.free, 'منفذ فارغ', ring: true),
-          dot(c.outage, 'عطل'),
-          Text('اسحب وكبّر · اضغط منفذاً أو صندوقاً لتفتحه', style: AppType.micro(color: AppColors.textLow)),
+          dot(c.ok, tl('متّصل')),
+          dot(c.down, tl('مفصول')),
+          dot(c.free, tl('منفذ فارغ'), ring: true),
+          dot(c.outage, tl('عطل')),
+          Text(tl('اسحب وكبّر · اضغط منفذاً أو صندوقاً لتفتحه'), style: AppType.micro(color: AppColors.textLow)),
         ]),
       ),
     );

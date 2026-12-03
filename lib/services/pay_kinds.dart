@@ -1,3 +1,5 @@
+import 'package:rad_mysvcs/core/i18n/tl.dart';
+
 /// «طريقة الدفع» بالتقارير (٢٤ نوفمبر — المالك: «طريقة الدفع … ماستر حوالة، او بالدين، او كاش نقدي. بالتقارير ضمنت هاي الشي بالفلاتر؟»
 /// ثمّ «يكون ضمنه بكل العمليات المرتبط بها بالتقارير بكشف الحساب …»).
 ///
@@ -8,8 +10,8 @@ class PayKinds {
   PayKinds._();
 
   static const keys = ['cash', 'zaincash', 'master', 'other', 'debt'];
-  static const labels = <String, String>{'cash': 'كاش', 'zaincash': 'زين كاش', 'master': 'ماستر', 'other': 'أخرى', 'debt': 'بالدين'};
-  static const unsupported = 'فلتر «طريقة الدفع» غير مدعومٍ لهذه الشركة بعد';
+  static final labels = <String, String>{'cash': tl('كاش'), 'zaincash': tl('زين كاش'), 'master': tl('ماستر'), 'other': tl('أخرى'), 'debt': tl('بالدين')};
+  static final unsupported = tl('فلتر «طريقة الدفع» غير مدعومٍ لهذه الشركة بعد');
 
   /// خيارات ورقة الفلاتر — لصفحةٍ فُتحت لها «الحوالات».
   static List<(String, String)> options() => [for (final k in keys) (k, labels[k]!)];
@@ -21,7 +23,7 @@ class PayKinds {
       ];
 
   /// «طريقة الدفع: ماستر، زين كاش» — الشريحة ورأس الملفّ المصدَّر.
-  static String chip(Iterable<String> kinds) => 'طريقة الدفع: ${sorted(kinds).map((k) => labels[k]).join('، ')}';
+  static String chip(Iterable<String> kinds) => tl('طريقة الدفع: {0}', [sorted(kinds).map((k) => labels[k]).join(tl('، '))]);
 
   /// طريقة سطرٍ كما كتبها الخادم (pay_kind) — null لما بلا طريقة أو خادمٍ لا يكتبها.
   static String? of(Object? v) {

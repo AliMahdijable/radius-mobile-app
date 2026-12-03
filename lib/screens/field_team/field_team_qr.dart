@@ -3,6 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رمز QR لرابط تطبيق الفريق — الأبيض والحبر الداكن شرطٌ لقراءته بالكاميرا في الوضعين (كبطاقة «دخول المشترك»)، فهذا الملفّ
 /// وحده مستثنىً من حارس الألوان الخام.
@@ -28,7 +29,7 @@ class FieldTeamQr extends StatelessWidget {
         padding: EdgeInsets.zero,
         backgroundColor: Colors.white,
         errorCorrectionLevel: QrErrorCorrectLevel.M,
-        semanticsLabel: 'رمز QR لرابط تطبيق الفريق',
+        semanticsLabel: tl('رمز QR لرابط تطبيق الفريق'),
         eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Color(0xFF0F1419)),
         dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Color(0xFF0F1419)),
       ),

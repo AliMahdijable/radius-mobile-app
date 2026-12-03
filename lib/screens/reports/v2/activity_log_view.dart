@@ -11,6 +11,7 @@ import '../widgets/action_labels.dart';
 import '../widgets/report_filters.dart';
 import 'report_kit.dart';
 import 'report_period.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // «سجلّ الحركات» على الشكل الموحّد (٢٢ نوفمبر): كلّ حركات الفترة صفحةً صفحة بلا الإشعارات الآليّة (الخادم 9bfabd2 يستثنيها، فلا
 // تملأ السقف فتنقص الحركات بصمت)، والصرفيّات من قائمتها كما كانت. سجلّ تدقيق: أعدادٌ لا أرباح — المال يُعرض على سطره وحده.
@@ -72,10 +73,10 @@ class ActivityLogView {
       if (expenseTypes.contains(t)) exp++;
     }
     return [
-      RpKpi(id: LogKpiIds.all, label: 'الحركات', value: rows.length, unit: 'حركة', isCount: true, icon: LucideIcons.history300, tone: RpTone.brand),
-      RpKpi(id: LogKpiIds.subs, label: 'تفعيل وتمديد', value: subs, isCount: true, icon: LucideIcons.zap300, tone: RpTone.money),
-      RpKpi(id: LogKpiIds.debts, label: 'تسديد وديون', value: debts, isCount: true, icon: LucideIcons.banknote300, tone: RpTone.debt),
-      RpKpi(id: LogKpiIds.expenses, label: 'صرفيّات', value: exp, isCount: true, icon: LucideIcons.receipt300, tone: RpTone.loss),
+      RpKpi(id: LogKpiIds.all, label: tl('الحركات'), value: rows.length, unit: tl('حركة'), isCount: true, icon: LucideIcons.history300, tone: RpTone.brand),
+      RpKpi(id: LogKpiIds.subs, label: tl('تفعيل وتمديد'), value: subs, isCount: true, icon: LucideIcons.zap300, tone: RpTone.money),
+      RpKpi(id: LogKpiIds.debts, label: tl('تسديد وديون'), value: debts, isCount: true, icon: LucideIcons.banknote300, tone: RpTone.debt),
+      RpKpi(id: LogKpiIds.expenses, label: tl('صرفيّات'), value: exp, isCount: true, icon: LucideIcons.receipt300, tone: RpTone.loss),
     ];
   }
 
@@ -169,7 +170,7 @@ class ActivityLogView {
       final shown = all.take(left).toList();
       left -= shown.length;
       out.add(RpDay(
-        date: k.isEmpty ? 'بلا تاريخ' : k,
+        date: k.isEmpty ? tl('بلا تاريخ') : k,
         count: all.length,
         sum: all.fold<num>(0, (a, r) => a + cashOf(r)),
         rows: [for (final r in shown) row(r, company: companyOf?.call(r), commission: commissionOf?.call(r), tw: twOf?.call(r))],

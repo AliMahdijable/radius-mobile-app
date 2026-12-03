@@ -39,6 +39,7 @@ import '../../models/merged_company.dart';
 import '../setup/section_help.dart';
 import '../../core/widgets/fit_line.dart';
 import '../../core/widgets/width_switch.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة الموظفين — مديرو الفرع يدخلون عبر حساب رئيسي، والموظفون
 /// الفرعيون يحصلون على صلاحيات محددة. القائمة + add/edit/delete.
@@ -239,7 +240,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       _rows = listResult.rows;
       _catalog = cat;
       _error = listResult.error ??
-          (cat == null && !viewOnly ? 'تعذّر تحميل كتالوج الصلاحيات' : null);
+          (cat == null && !viewOnly ? tl('تعذّر تحميل كتالوج الصلاحيات') : null);
       _loading = false;
     });
     // السحب للتحديث يحدّث الشارات أيضاً (أوّل تحميل يسأل من initState)
@@ -278,24 +279,24 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('حذف الموظف',
+        title: Text(tl('حذف الموظف'),
             style:
                 AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         content: Text(
-          'حذف "${emp.fullName?.isNotEmpty == true ? emp.fullName : emp.username}"؟ '
-          'لا يمكن التراجع.',
+          tl('حذف "{0}"؟ '
+          'لا يمكن التراجع.', [emp.fullName?.isNotEmpty == true ? emp.fullName : emp.username]),
           style:
               AppType.subtitle(color: AppColors.textMid).copyWith(height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('حذف'),
+            child: Text(tl('حذف')),
           ),
         ],
       ),
@@ -306,7 +307,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       explainableSnackBar(
         context,
-        r.ok ? 'تم حذف الموظف' : (r.message ?? 'تعذّر الحذف'),
+        r.ok ? tl('تم حذف الموظف') : (r.message ?? tl('تعذّر الحذف')),
         error: !r.ok,
         backgroundColor: r.ok ? AppColors.brand : AppColors.error,
       ),
@@ -316,8 +317,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
 
   /// 2026-08-26: عرض كلمة سرّ الموظّف من `employees.password_encrypted`.
   Future<void> _showEmployeePassword(Employee emp) async {
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('جارٍ الجلب...'),
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(tl('جارٍ الجلب...')),
       duration: Duration(seconds: 1),
       behavior: SnackBarBehavior.floating,
     ));
@@ -326,7 +327,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     if (res.password == null) {
       ScaffoldMessenger.of(context).showSnackBar(explainableSnackBar(
         context,
-        res.message ?? 'تعذّر جلب كلمة المرور',
+        res.message ?? tl('تعذّر جلب كلمة المرور'),
         error: true,
         backgroundColor: AppColors.errorFill,
       ));
@@ -335,7 +336,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     await showRevealPasswordSheet(
       context,
       title: emp.fullName?.isNotEmpty == true ? emp.fullName! : emp.username,
-      subtitle: 'كلمة مرور الموظّف',
+      subtitle: tl('كلمة مرور الموظّف'),
       password: res.password!,
       accentColor: AppColors.brandAccent,
     );
@@ -350,8 +351,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     if (!mounted || pageId == null || pageId.isEmpty) return;
     final added = await showLinkEmployeeSheet(context, pageId: pageId);
     if (!mounted || !added) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-      content: Text('أُضيف الموظف لهذه الصفحة — يدخل باسمه نفسه ويتنقّل من «صفحاتي»'),
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(tl('أُضيف الموظف لهذه الصفحة — يدخل باسمه نفسه ويتنقّل من «صفحاتي»')),
       behavior: SnackBarBehavior.floating,
     ));
     _load();
@@ -396,13 +397,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
         context,
-        title: 'الموظفون',
+        title: tl('الموظفون'),
         mobile: AppBar(
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
           // «؟» جنب اسم القسم — «شرح الأقسام» (٢٩ نوفمبر)
-          title: HelpTitle('الموظفون',
+          title: HelpTitle(tl('الموظفون'),
               section: HelpSection.employees,
               style:
                   AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
@@ -412,14 +413,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               IconButton(
                 key: const ValueKey('employees-ledger-move'),
                 icon: Icon(LucideIcons.banknote300, color: AppColors.textHi),
-                tooltip: 'حركة موظف',
+                tooltip: tl('حركة موظف'),
                 onPressed: _quickMove,
               ),
             if (_canLinkFromOtherPages && canManage)
               IconButton(
                 key: const ValueKey('employees-link-other-page'),
                 icon: Icon(Icons.group_add_outlined, color: AppColors.textHi),
-                tooltip: 'موظف من صفحة أخرى',
+                tooltip: tl('موظف من صفحة أخرى'),
                 onPressed: _linkFromOtherPage,
               ),
           ],
@@ -428,13 +429,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           if (ledgerOn && _rows.isNotEmpty)
             IconButton(
               icon: Icon(LucideIcons.banknote300, color: AppColors.textHi),
-              tooltip: 'حركة موظف',
+              tooltip: tl('حركة موظف'),
               onPressed: _quickMove,
             ),
           if (_canLinkFromOtherPages && canManage)
             IconButton(
               icon: Icon(Icons.group_add_outlined, color: AppColors.textHi),
-              tooltip: 'موظف من صفحة أخرى',
+              tooltip: tl('موظف من صفحة أخرى'),
               onPressed: _linkFromOtherPage,
             ),
         ],
@@ -442,7 +443,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             ? null
             : DeskPrimaryButton(
                 icon: LucideIcons.userPlus300,
-                label: 'موظف جديد',
+                label: tl('موظف جديد'),
                 onTap: () => _openEditor(),
               ),
       ),
@@ -455,7 +456,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               foregroundColor: AppColors.onBrand,
               onPressed: () => _openEditor(),
               icon: const Icon(LucideIcons.userPlus300, size: 16),
-              label: const Text('موظف جديد'),
+              label: Text(tl('موظف جديد')),
             ),
       body: MergedSectionBody(child: SafeArea(
         child: RefreshIndicator(
@@ -563,8 +564,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         const SizedBox(width: Sp.x6),
         Expanded(
           child: Text(
-            'موظفو ${iso(w.company)}'
-            '${w.owner.isEmpty ? '' : ' · ${iso(w.owner)}'}',
+            tl('موظفو {0}'
+            '{1}', [iso(w.company), w.owner.isEmpty ? '' : ' · ${iso(w.owner)}']),
             style: AppType.muted(color: AppColors.textMid),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -584,7 +585,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'عدد الموظفين',
+                tl('عدد الموظفين'),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -621,14 +622,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                   borderRadius: BorderRadius.circular(R.sm),
                   onTap: _openPresence,
                   child: _statBadge(
-                    label: 'متّصل',
+                    label: tl('متّصل'),
                     count: presence.onlineCount,
                     color: presence.onlineCount > 0 ? AppColors.success : AppColors.textMid,
                     dot: true,
                   ),
                 ),
-              _statBadge(label: 'مفعّل', count: activeCount, color: AppColors.success),
-              if (disabledCount > 0) _statBadge(label: 'معطّل', count: disabledCount, color: AppColors.textLow),
+              _statBadge(label: tl('مفعّل'), count: activeCount, color: AppColors.success),
+              if (disabledCount > 0) _statBadge(label: tl('معطّل'), count: disabledCount, color: AppColors.textLow),
             ],
           ),
         ),
@@ -695,7 +696,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               FilledButton.icon(
                 onPressed: _load,
                 icon: const Icon(LucideIcons.refreshCw300, size: 14),
-                label: const Text('إعادة المحاولة'),
+                label: Text(tl('إعادة المحاولة')),
               ),
             ],
           ),
@@ -717,16 +718,16 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               Icon(LucideIcons.userX300, size: 36, color: AppColors.textLow),
               const SizedBox(height: 10),
               Text(
-                isEl ? 'لا يوجد موظفون بعد.' : 'لا يوجد موظفون.',
+                isEl ? tl('لا يوجد موظفون بعد.') : tl('لا يوجد موظفون.'),
                 style: AppType.label(color: AppColors.textMid),
               ),
               const SizedBox(height: 4),
               if (!viewOnly)
                 Text(
                   isEl
-                      ? 'اضغط "موظف جديد" لإضافة موظف لهذه الشركة — يدخل من '
-                          'شاشة «دخول موظف» باسم المستخدم وكلمة المرور.'
-                      : 'اضغط "موظف جديد" لإضافة أول موظف.',
+                      ? tl('اضغط "موظف جديد" لإضافة موظف لهذه الشركة — يدخل من '
+                          'شاشة «دخول موظف» باسم المستخدم وكلمة المرور.')
+                      : tl('اضغط "موظف جديد" لإضافة أول موظف.'),
                   style: AppType.muted().copyWith(fontSize: 12.5),
                   textAlign: TextAlign.center,
                 ),
@@ -802,7 +803,7 @@ class _EmployeeTile extends StatelessWidget {
         color: AppColors.textLow.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(R.pill),
       ),
-      child: Text('معطّل', style: AppType.daysWordBold(color: AppColors.textLow)),
+      child: Text(tl('معطّل'), style: AppType.daysWordBold(color: AppColors.textLow)),
     );
     final base = DefaultTextStyle.of(context).style;
     final scaler = MediaQuery.textScalerOf(context);
@@ -814,7 +815,7 @@ class _EmployeeTile extends StatelessWidget {
       return x;
     }
 
-    final chipW = w('معطّل', AppType.daysWordBold()) + 10 + 6;
+    final chipW = w(tl('معطّل'), AppType.daysWordBold()) + 10 + 6;
     final words = display.split(RegExp(r'\s+')).where((x) => x.isNotEmpty);
     final longest = words.isEmpty ? 0.0 : words.map((x) => w(x, nameStyle)).reduce((a, b) => a > b ? a : b);
     final full = w(display, nameStyle);
@@ -863,7 +864,7 @@ class _EmployeeTile extends StatelessWidget {
     final lg = ledger;
     final balance = ledgerBalanceText(lg);
     final ledgerParts = [
-      if (lg != null && lg.salaryDue) lg.salary.dueCount == 1 ? 'راتبٌ مستحقّ' : '${lg.salary.dueCount} رواتب مستحقّة',
+      if (lg != null && lg.salaryDue) lg.salary.dueCount == 1 ? tl('راتبٌ مستحقّ') : tl('{0} رواتب مستحقّة', [lg.salary.dueCount]),
       if (balance != null) balance.text,
     ];
     final ledgerTip = ledgerParts.isEmpty ? null : ledgerParts.join(' · ');
@@ -881,7 +882,7 @@ class _EmployeeTile extends StatelessWidget {
       fontWeight: FontWeight.w600,
       color: AppColors.textMid,
     );
-    final permsText = '$permsCount صلاحية';
+    final permsText = tl('{0} صلاحية', [permsCount]);
     // مدخلات القياس تُلتقط بالبناء (النمط المحيط بتباعد حروف الثيم + سلّم خطّ الهاتف) — القياس أثناء التخطيط بلا context
     final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
     final body = Padding(
@@ -906,7 +907,7 @@ class _EmployeeTile extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: onActivity,
                 child: Tooltip(
-                  message: presence == null ? display : '${presence!.line()} — اضغط لنشاطه',
+                  message: presence == null ? display : tl('{0} — اضغط لنشاطه', [presence!.line()]),
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -1028,8 +1029,8 @@ class _EmployeeTile extends StatelessWidget {
                           Flexible(
                             child: Text(
                               emp.isLinkedCopy
-                                  ? 'مضاف من صفحةٍ أخرى — يدخل باسمه نفسه'
-                                  : 'يعمل في ${emp.linked!.pages} صفحات',
+                                  ? tl('مضاف من صفحةٍ أخرى — يدخل باسمه نفسه')
+                                  : tl('يعمل في {0} صفحات', [emp.linked!.pages]),
                               style: AppType.microBold(color: AppColors.brand),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1053,8 +1054,8 @@ class _EmployeeTile extends StatelessWidget {
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                'تابع لـ${emp.scopeIds.length} مدراء: '
-                                '${[for (final id in emp.scopeIds) iso(emp.scopeNameOf(id))].join('، ')}',
+                                tl('تابع لـ{0} مدراء: '
+                                '{1}', [emp.scopeIds.length, [for (final id in emp.scopeIds) iso(emp.scopeNameOf(id))].join(tl('، '))]),
                                 key: ValueKey('emp-scopes-${emp.id}'),
                                 style: AppType.microBold(color: AppColors.brandAccent),
                               ),
@@ -1072,7 +1073,7 @@ class _EmployeeTile extends StatelessWidget {
                               // يوزر ايرث لنك فيه @ أصلاً (admin@najaf40) — لا @@
                               () {
                                 final who = emp.scopeAdminUsername ?? emp.scopeAdminId ?? '';
-                                return 'مقيَّد بـ${who.contains('@') ? who : '@$who'}';
+                                return tl('مقيَّد بـ{0}', [who.contains('@') ? who : '@$who']);
                               }(),
                               style: AppType.microBold(color: AppColors.brandAccent),
                               maxLines: 1,
@@ -1093,8 +1094,8 @@ class _EmployeeTile extends StatelessWidget {
                 icon:
                     Icon(LucideIcons.copy300, color: AppColors.textMid, size: 15),
                 onPressed: () => copyToClipboard(context, emp.linked?.loginUsername ?? emp.username,
-                    label: 'اسم المستخدم'),
-                tooltip: 'نسخ اسم المستخدم',
+                    label: tl('اسم المستخدم')),
+                tooltip: tl('نسخ اسم المستخدم'),
                 splashRadius: 18,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -1125,7 +1126,7 @@ class _EmployeeTile extends StatelessWidget {
                     ],
                   ),
                   onPressed: onAccount,
-                  tooltip: ledgerTip == null ? 'حساب الموظف' : 'حساب الموظف — $ledgerTip',
+                  tooltip: ledgerTip == null ? tl('حساب الموظف') : tl('حساب الموظف — {0}', [ledgerTip]),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -1136,7 +1137,7 @@ class _EmployeeTile extends StatelessWidget {
                   icon: Icon(LucideIcons.keyRound300,
                       color: AppColors.brandAccent, size: 16),
                   onPressed: onShowPassword,
-                  tooltip: 'إظهار كلمة المرور',
+                  tooltip: tl('إظهار كلمة المرور'),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints:
@@ -1148,7 +1149,7 @@ class _EmployeeTile extends StatelessWidget {
                   icon: Icon(LucideIcons.trash2300,
                       color: AppColors.error, size: 15),
                   onPressed: onDelete,
-                  tooltip: 'حذف',
+                  tooltip: tl('حذف'),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints:

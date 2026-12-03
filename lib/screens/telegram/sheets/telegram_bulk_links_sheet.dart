@@ -7,6 +7,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// telegramBulkLinksSheet — إرسال رابط الربط لكل مشترك عبر واتساب.
 /// Dry-run أوّلاً (يعرض عدد المؤهّلين)، ثم confirm للإرسال الفعلي.
@@ -59,22 +60,22 @@ class _BulkSheetState extends State<_BulkSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('تأكيد الإرسال',
+        title: Text(tl('تأكيد الإرسال'),
             style: TextStyle(
                 fontFamily: AppType.family, fontWeight: FontWeight.w700)),
         content: Text(
-            'سيُدرَج ${_preview!.eligible} رسالة في طابور واتساب. الإرسال يحترم حدود الإرسال.',
+            tl('سيُدرَج {0} رسالة في طابور واتساب. الإرسال يحترم حدود الإرسال.', [_preview!.eligible]),
             style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('إلغاء',
+            child: Text(tl('إلغاء'),
                 style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('أرسل الآن',
+            child: Text(tl('أرسل الآن'),
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -88,7 +89,7 @@ class _BulkSheetState extends State<_BulkSheet> {
     setState(() => _sending = false);
     if (res.ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('أُدرج ${res.enqueued} رسالة في طابور واتساب',
+        content: Text(tl('أُدرج {0} رسالة في طابور واتساب', [res.enqueued]),
             style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.brand,
         behavior: SnackBarBehavior.floating,
@@ -97,7 +98,7 @@ class _BulkSheetState extends State<_BulkSheet> {
       Navigator.of(context).pop();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(res.message ?? 'فشل الإرسال',
+        content: Text(res.message ?? tl('فشل الإرسال'),
             style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
@@ -110,8 +111,8 @@ class _BulkSheetState extends State<_BulkSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.megaphone300,
-        title: 'بث روابط جماعي',
-        subtitle: 'إرسال روابط الربط لكل مَن لم يرتبط بعد',
+        title: tl('بث روابط جماعي'),
+        subtitle: tl('إرسال روابط الربط لكل مَن لم يرتبط بعد'),
         tint: AppColors.warningFill,
         tintBg: AppColors.warningSoftBg,
         onClose: () => Navigator.of(context).pop(),
@@ -127,7 +128,7 @@ class _BulkSheetState extends State<_BulkSheet> {
               child: CircularProgressIndicator(),
             )
           else if (_preview == null)
-            Text('تعذّر جلب المعاينة',
+            Text(tl('تعذّر جلب المعاينة'),
                 style: TextStyle(
                   fontFamily: AppType.family,
                   color: AppColors.error,
@@ -148,7 +149,7 @@ class _BulkSheetState extends State<_BulkSheet> {
                         child: CircularProgressIndicator(
                             strokeWidth: 1.5, color: AppColors.onBrand))
                     : const Icon(LucideIcons.send300, size: 16),
-                label: Text('أرسل لـ${_preview!.eligible} مشترك',
+                label: Text(tl('أرسل لـ{0} مشترك', [_preview!.eligible]),
                     style: TextStyle(
                       fontFamily: AppType.family,
                       fontSize: 13,
@@ -163,7 +164,7 @@ class _BulkSheetState extends State<_BulkSheet> {
               ),
             )
           else if (_preview != null)
-            Text('لا يوجد مشتركون مؤهّلون',
+            Text(tl('لا يوجد مشتركون مؤهّلون'),
                 style: TextStyle(
                   fontFamily: AppType.family,
                   color: AppColors.textMid,
@@ -186,13 +187,13 @@ class _BulkSheetState extends State<_BulkSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _row('إجمالي المشتركين', p.totalSubs, AppColors.textHi),
+          _row(tl('إجمالي المشتركين'), p.totalSubs, AppColors.textHi),
           const SizedBox(height: 6),
-          _row('مربوطون سلفاً', p.alreadyBound, AppColors.textMid),
+          _row(tl('مربوطون سلفاً'), p.alreadyBound, AppColors.textMid),
           const SizedBox(height: 6),
-          _row('بلا واتساب (QR فقط)', p.skippedNoPhone, AppColors.error),
+          _row(tl('بلا واتساب (QR فقط)'), p.skippedNoPhone, AppColors.error),
           const Divider(height: 16),
-          _row('مؤهّلون للإرسال', p.eligible, AppColors.success, bold: true),
+          _row(tl('مؤهّلون للإرسال'), p.eligible, AppColors.success, bold: true),
         ],
       ),
     );

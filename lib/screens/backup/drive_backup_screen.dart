@@ -11,6 +11,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «النسخ الاحتياطيّ إلى Google Drive» (٢٣ نوفمبر — المالك: «ميزه لكل وكيل يربط حساب كوكل درايف مالته للنسخ التلقائي للديون…»،
 /// ثمّ «خليها اسهل لان الوكلاء اغلبهم صعب يعرفون هجي ربط»). نظير صفحة الموقع (/v2/backup):
@@ -109,7 +110,7 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
         _error = null;
         _errorCode = null;
       } else if (_st == null) {
-        _error = r.message ?? 'تعذّرت قراءة حال النسخ الآن';
+        _error = r.message ?? tl('تعذّرت قراءة حال النسخ الآن');
         _errorCode = r.code;
       }
     });
@@ -126,7 +127,7 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
       if (done) {
         _waitingSince = null;
         unawaited(DriveBackupScreen.closeBrowser());
-        _snack('تمّ ربط Google Drive — أوّل نسخة تُحفظ الآن');
+        _snack(tl('تمّ ربط Google Drive — أوّل نسخة تُحفظ الآن'));
       } else if (DriveBackupScreen.now() - since > _waitMax.inMilliseconds) {
         setState(() => _waitingSince = null);
       }
@@ -152,7 +153,7 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
     if (!mounted) return;
     if (r.url == null) {
       setState(() => _busy = null);
-      _snack(r.message ?? 'تعذّر بدء الربط — أعد المحاولة', error: true);
+      _snack(r.message ?? tl('تعذّر بدء الربط — أعد المحاولة'), error: true);
       return;
     }
     final ok = await DriveBackupScreen.launcher(Uri.parse(r.url!), inApp: true);
@@ -162,7 +163,7 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
       if (ok) _waitingSince = DriveBackupScreen.now();
     });
     if (!ok) {
-      _snack('تعذّر فتح صفحة Google — تأكّد من الإنترنت وأعد المحاولة', error: true);
+      _snack(tl('تعذّر فتح صفحة Google — تأكّد من الإنترنت وأعد المحاولة'), error: true);
       return;
     }
     _afterStatus();
@@ -181,14 +182,14 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
       if (okText != null) _snack(okText);
       _afterStatus();
     } else {
-      _snack(r.message ?? 'تعذّر الآن — أعد المحاولة', error: true);
+      _snack(r.message ?? tl('تعذّر الآن — أعد المحاولة'), error: true);
     }
   }
 
   Future<void> _open(String? url) async {
     if (url == null) return;
     final ok = await DriveBackupScreen.launcher(Uri.parse(url));
-    if (!ok) _snack('تعذّر فتح الرابط', error: true);
+    if (!ok) _snack(tl('تعذّر فتح الرابط'), error: true);
   }
 
   Future<void> _editSchedule() async {
@@ -202,21 +203,21 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
       builder: (_) => _ScheduleSheet(initial: st.schedule),
     );
     if (next == null || !mounted || next == st.schedule) return;
-    await _write('schedule', () => GdriveBackupApi.saveSchedule(next), okText: 'تم الحفظ');
+    await _write('schedule', () => GdriveBackupApi.saveSchedule(next), okText: tl('تم الحفظ'));
   }
 
   Future<void> _unlink() async {
     final yes = await showConfirmSheet(
       context,
-      title: 'إلغاء ربط Google Drive؟',
-      message: 'تتوقّف النسخ التلقائيّة، والملفّات الموجودة في درايفك تبقى كما هي. تستطيع الربط من جديد متى شئت.',
-      confirmLabel: 'إلغاء الربط',
-      cancelLabel: 'تراجع',
+      title: tl('إلغاء ربط Google Drive؟'),
+      message: tl('تتوقّف النسخ التلقائيّة، والملفّات الموجودة في درايفك تبقى كما هي. تستطيع الربط من جديد متى شئت.'),
+      confirmLabel: tl('إلغاء الربط'),
+      cancelLabel: tl('تراجع'),
       icon: LucideIcons.unlink300,
       tone: AppTone.danger,
     );
     if (yes != true || !mounted) return;
-    await _write('unlink', GdriveBackupApi.unlink, okText: 'أُلغي الربط — الملفّات الموجودة في درايفك تبقى');
+    await _write('unlink', GdriveBackupApi.unlink, okText: tl('أُلغي الربط — الملفّات الموجودة في درايفك تبقى'));
   }
 
   @override
@@ -224,7 +225,7 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
     Theme.of(context); // theme-dep (dark-mode)
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('النسخ الاحتياطيّ')),
+      appBar: AppBar(title: Text(tl('النسخ الاحتياطيّ'))),
       body: RefreshIndicator(
         onRefresh: () => _load(quiet: true),
         child: ListView(
@@ -246,19 +247,19 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
     final st = _st;
     if (st == null) {
       if (_errorCode == 'MANAGER_ONLY') {
-        return [const _InfoCard(icon: LucideIcons.lock300, text: 'لمدير الصفحة — يربط درايفه ويحدّد موعد النسخ')];
+        return [_InfoCard(icon: LucideIcons.lock300, text: tl('لمدير الصفحة — يربط درايفه ويحدّد موعد النسخ'))];
       }
       if (_errorCode == 'FEATURE_OFF') {
-        return [const _InfoCard(icon: LucideIcons.info300, text: 'النسخ الاحتياطيّ غير مفعّل لصفحتك بعد')];
+        return [_InfoCard(icon: LucideIcons.info300, text: tl('النسخ الاحتياطيّ غير مفعّل لصفحتك بعد'))];
       }
       return [
-        _InfoCard(icon: LucideIcons.triangleAlert300, text: _error ?? 'تعذّرت قراءة حال النسخ الآن'),
+        _InfoCard(icon: LucideIcons.triangleAlert300, text: _error ?? tl('تعذّرت قراءة حال النسخ الآن')),
         const SizedBox(height: Sp.md),
-        OutlinedButton(onPressed: () => unawaited(_load()), child: const Text('أعد المحاولة')),
+        OutlinedButton(onPressed: () => unawaited(_load()), child: Text(tl('أعد المحاولة'))),
       ];
     }
     if (!st.configured) {
-      return [const _InfoCard(icon: LucideIcons.clock300, text: 'الخدمة قيد التجهيز من جهتنا — تظهر هنا قريباً.')];
+      return [_InfoCard(icon: LucideIcons.clock300, text: tl('الخدمة قيد التجهيز من جهتنا — تظهر هنا قريباً.'))];
     }
     if (!st.linked) {
       return [
@@ -273,7 +274,7 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
         busy: _busy,
         waiting: _waitingSince != null,
         onConnect: _connect,
-        onRunNow: () => _write('run', GdriveBackupApi.runNow, okText: 'بدأ حفظ نسخة الآن'),
+        onRunNow: () => _write('run', GdriveBackupApi.runNow, okText: tl('بدأ حفظ نسخة الآن')),
         onOpenFolder: () => _open(st.link?.folderUrl),
       ),
       const SizedBox(height: Sp.md),
@@ -337,9 +338,9 @@ class _ConnectCard extends StatelessWidget {
           const SizedBox(width: Sp.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('نسخة من ديونك ومشتركيك في Google Drive', style: AppType.subtitle(color: AppColors.textHi)),
+              Text(tl('نسخة من ديونك ومشتركيك في Google Drive'), style: AppType.subtitle(color: AppColors.textHi)),
               const SizedBox(height: Sp.xs),
-              Text('ملفّ إكسل يُحفظ تلقائيّاً كلّ يوم في درايفك — تفتحه من أيّ مكانٍ وأيّ وقت، حتى لو صار شي.',
+              Text(tl('ملفّ إكسل يُحفظ تلقائيّاً كلّ يوم في درايفك — تفتحه من أيّ مكانٍ وأيّ وقت، حتى لو صار شي.'),
                   style: AppType.muted(color: AppColors.textMid)),
             ]),
           ),
@@ -375,7 +376,7 @@ class _ConnectCard extends StatelessWidget {
               icon: busy
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(LucideIcons.hardDriveUpload300, size: 18),
-              label: const Text('ربط Google Drive'),
+              label: Text(tl('ربط Google Drive')),
             ),
           ),
         const SizedBox(height: Sp.md),
@@ -383,7 +384,7 @@ class _ConnectCard extends StatelessWidget {
           Icon(LucideIcons.shieldCheck300, size: 14, color: AppColors.textLow),
           const SizedBox(width: Sp.xs),
           Expanded(
-            child: Text('نكتب ملفّات النسخ وحدها في درايفك، ولا نرى أيّ ملفٍّ آخر فيه.',
+            child: Text(tl('نكتب ملفّات النسخ وحدها في درايفك، ولا نرى أيّ ملفٍّ آخر فيه.'),
                 style: AppType.muted(color: AppColors.textLow)),
           ),
         ]),
@@ -407,7 +408,7 @@ class _WaitingLine extends StatelessWidget {
         const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
         const SizedBox(width: Sp.md),
         Expanded(
-          child: Text('بانتظار موافقتك في صفحة Google… بعد «Allow» ارجع هنا (زرّ الإغلاق أعلى الصفحة).',
+          child: Text(tl('بانتظار موافقتك في صفحة Google… بعد «Allow» ارجع هنا (زرّ الإغلاق أعلى الصفحة).'),
               style: AppType.body(color: AppColors.brandOnSoft)),
         ),
       ]),
@@ -451,7 +452,7 @@ class _StatusCard extends StatelessWidget {
               Icon(LucideIcons.triangleAlert300, size: 18, color: AppColors.error),
               const SizedBox(width: Sp.sm),
               Expanded(
-                child: Text(link.brokenMessage ?? 'انقطع ربط Google Drive', style: AppType.body(color: AppColors.dangerOnSoft)),
+                child: Text(link.brokenMessage ?? tl('انقطع ربط Google Drive'), style: AppType.body(color: AppColors.dangerOnSoft)),
               ),
             ]),
           ),
@@ -464,7 +465,7 @@ class _StatusCard extends StatelessWidget {
               child: FilledButton(
                 key: const ValueKey('gdb-reconnect'),
                 onPressed: busy == null ? onConnect : null,
-                child: const Text('أعد الربط'),
+                child: Text(tl('أعد الربط')),
               ),
             ),
         ] else
@@ -473,7 +474,7 @@ class _StatusCard extends StatelessWidget {
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('مربوط بحساب Google', style: AppType.bodyStrong(color: AppColors.success)),
+                Text(tl('مربوط بحساب Google'), style: AppType.bodyStrong(color: AppColors.success)),
                 // الإيميل بسطره (لا يُقطع بين «بـ» وآخره) وبعزلٍ اتّجاهيّ — لا ينقلب بين العربيّ
                 if (link.email != null) Text(iso(link.email!), style: AppType.bodyStrong(color: AppColors.textHi)),
               ]),
@@ -485,7 +486,7 @@ class _StatusCard extends StatelessWidget {
             const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
             const SizedBox(width: Sp.sm),
             Expanded(
-              child: Text(st.jobState == 'running' ? 'جارٍ حفظ نسخة الآن…' : 'نسخةٌ بالدور — تبدأ بعد قليل…',
+              child: Text(st.jobState == 'running' ? tl('جارٍ حفظ نسخة الآن…') : tl('نسخةٌ بالدور — تبدأ بعد قليل…'),
                   style: AppType.body(color: AppColors.textBody)),
             ),
           ])
@@ -493,13 +494,13 @@ class _StatusCard extends StatelessWidget {
           Text.rich(
             key: const ValueKey('gdb-last'),
             TextSpan(children: [
-              TextSpan(text: 'آخر نسخة: ', style: AppType.body(color: AppColors.textMid)),
+              TextSpan(text: tl('آخر نسخة: '), style: AppType.body(color: AppColors.textMid)),
               TextSpan(text: gdbRunWhen(last.finishedAt ?? last.startedAt, now: now), style: AppType.bodyStrong(color: AppColors.textHi)),
               if (gdbRunCounts(last).isNotEmpty) TextSpan(text: ' · ${gdbRunCounts(last)}', style: AppType.body(color: AppColors.textMid)),
             ]),
           )
         else
-          Text('لم تُحفظ نسخة بعد.', style: AppType.body(color: AppColors.textMid)),
+          Text(tl('لم تُحفظ نسخة بعد.'), style: AppType.body(color: AppColors.textMid)),
         const SizedBox(height: Sp.lg),
         Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
           if (link.folderUrl != null)
@@ -507,7 +508,7 @@ class _StatusCard extends StatelessWidget {
               key: const ValueKey('gdb-folder'),
               onPressed: onOpenFolder,
               icon: const Icon(LucideIcons.folderOpen300, size: 18),
-              label: const Text('فتح المجلّد في Drive'),
+              label: Text(tl('فتح المجلّد في Drive')),
             ),
           if (!link.broken)
             OutlinedButton(
@@ -515,7 +516,7 @@ class _StatusCard extends StatelessWidget {
               onPressed: busy == null && !st.working ? onRunNow : null,
               child: busy == 'run'
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('انسخ الآن'),
+                  : Text(tl('انسخ الآن')),
             ),
         ]),
       ]),
@@ -546,15 +547,15 @@ class _ScheduleCard extends StatelessWidget {
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('الموعد', style: AppType.label(color: AppColors.textHi)),
+                  Text(tl('الموعد'), style: AppType.label(color: AppColors.textHi)),
                   const SizedBox(height: 2),
                   Text(
-                    st.schedule.enabled ? st.scheduleText : 'موقوف — لا نسخ تلقائيّة',
+                    st.schedule.enabled ? st.scheduleText : tl('موقوف — لا نسخ تلقائيّة'),
                     style: AppType.muted(color: st.schedule.enabled ? AppColors.textMid : AppColors.warning),
                   ),
                 ]),
               ),
-              Text('تغيير', style: AppType.link(color: AppColors.brand)),
+              Text(tl('تغيير'), style: AppType.link(color: AppColors.brand)),
             ]),
           ),
         ),
@@ -562,7 +563,7 @@ class _ScheduleCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
           child: Text(
-            'نحتفظ بآخر ${st.keep} نسخة في درايفك، والأقدم تروح لسلّة المحذوفات فيه. الملفّ فيه ورقتان: «الديون» و«المشتركون».',
+            tl('نحتفظ بآخر {0} نسخة في درايفك، والأقدم تروح لسلّة المحذوفات فيه. الملفّ فيه ورقتان: «الديون» و«المشتركون».', [st.keep]),
             style: AppType.muted(color: AppColors.textLow),
           ),
         ),
@@ -575,7 +576,7 @@ class _ScheduleCard extends StatelessWidget {
             child: Row(children: [
               Icon(LucideIcons.unlink300, size: 18, color: AppColors.error),
               const SizedBox(width: Sp.md),
-              Expanded(child: Text('إلغاء ربط Google Drive', style: AppType.label(color: AppColors.error))),
+              Expanded(child: Text(tl('إلغاء ربط Google Drive'), style: AppType.label(color: AppColors.error))),
             ]),
           ),
         ),
@@ -599,7 +600,7 @@ class _RunsCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.sm),
-          child: Text('آخر النسخ', style: AppType.subtitle(color: AppColors.textHi)),
+          child: Text(tl('آخر النسخ'), style: AppType.subtitle(color: AppColors.textHi)),
         ),
         for (final r in runs) ...[
           Divider(height: 1, color: AppColors.divider),
@@ -615,16 +616,16 @@ class _RunsCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     r.ok
-                        ? (gdbRunCounts(r).isEmpty ? 'حُفظت' : gdbRunCounts(r))
+                        ? (gdbRunCounts(r).isEmpty ? tl('حُفظت') : gdbRunCounts(r))
                         : r.failed
-                            ? (r.errorMessage ?? 'لم تُحفظ')
-                            : 'جارية…',
+                            ? (r.errorMessage ?? tl('لم تُحفظ'))
+                            : tl('جارية…'),
                     style: AppType.muted(color: r.failed ? AppColors.error : AppColors.textMid),
                   ),
                 ]),
               ),
               if (r.ok && r.fileUrl != null)
-                TextButton(onPressed: () => onOpen(r.fileUrl), child: const Text('فتح')),
+                TextButton(onPressed: () => onOpen(r.fileUrl), child: Text(tl('فتح'))),
             ]),
           ),
         ],
@@ -662,17 +663,17 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.calendarClock300,
-        title: 'موعد النسخ',
-        subtitle: 'بتوقيت بغداد',
+        title: tl('موعد النسخ'),
+        subtitle: tl('بتوقيت بغداد'),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SegmentedButton<String>(
           key: const ValueKey('gdb-freq'),
-          segments: const [
-            ButtonSegment(value: 'daily', label: Text('كل يوم')),
-            ButtonSegment(value: 'weekly', label: Text('كل أسبوع')),
-            ButtonSegment(value: 'monthly', label: Text('كل شهر')),
+          segments: [
+            ButtonSegment(value: 'daily', label: Text(tl('كل يوم'))),
+            ButtonSegment(value: 'weekly', label: Text(tl('كل أسبوع'))),
+            ButtonSegment(value: 'monthly', label: Text(tl('كل شهر'))),
           ],
           selected: {freq},
           showSelectedIcon: false,
@@ -688,7 +689,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
         const SizedBox(height: Sp.lg),
         if (freq == 'weekly')
           _SheetRow(
-            label: 'اليوم',
+            label: tl('اليوم'),
             child: DropdownButton<int>(
               key: const ValueKey('gdb-weekday'),
               value: _s.weekday,
@@ -699,20 +700,20 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
           ),
         if (freq == 'monthly')
           _SheetRow(
-            label: 'يوم الشهر',
+            label: tl('يوم الشهر'),
             child: DropdownButton<int>(
               key: const ValueKey('gdb-monthday'),
               value: _s.monthday,
               underline: const SizedBox.shrink(),
               items: [
-                for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text('يوم $d')),
-                const DropdownMenuItem(value: 0, child: Text('آخر يوم بالشهر')),
+                for (var d = 1; d <= 28; d++) DropdownMenuItem(value: d, child: Text(tl('يوم {0}', [d]))),
+                DropdownMenuItem(value: 0, child: Text(tl('آخر يوم بالشهر'))),
               ],
               onChanged: (v) => setState(() => _s = _s.copyWith(monthday: v)),
             ),
           ),
         _SheetRow(
-          label: 'الساعة',
+          label: tl('الساعة'),
           child: TextButton(
             key: const ValueKey('gdb-time'),
             onPressed: _pickTime,
@@ -721,11 +722,11 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
           ),
         ),
         _SheetRow(
-          label: 'النسخ التلقائيّ',
+          label: tl('النسخ التلقائيّ'),
           // الحال بكلمةٍ بجانب المفتاح: اتّجاهه ينقلب بالعربيّ (المفتوح يساراً) فيُقرأ أحياناً مطفأً (صور النشر ٢٣ نوفمبر)
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text(
-              _s.enabled ? 'مفعّل' : 'موقوف',
+              _s.enabled ? tl('مفعّل') : tl('موقوف'),
               key: const ValueKey('gdb-enabled-text'),
               style: AppType.label(color: _s.enabled ? AppColors.success : AppColors.warning),
             ),
@@ -738,7 +739,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
           ]),
         ),
         const SizedBox(height: Sp.sm),
-        Text('نقترح ساعةً بالليل (مثل 03:00) حتى ما تزاحم الشغل.', style: AppType.muted(color: AppColors.textLow)),
+        Text(tl('نقترح ساعةً بالليل (مثل 03:00) حتى ما تزاحم الشغل.'), style: AppType.muted(color: AppColors.textLow)),
       ]),
       footer: SizedBox(
         height: H.button,
@@ -746,7 +747,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
         child: FilledButton(
           key: const ValueKey('gdb-schedule-save'),
           onPressed: () => Navigator.of(context).pop(_s),
-          child: const Text('حفظ'),
+          child: Text(tl('حفظ')),
         ),
       ),
     );

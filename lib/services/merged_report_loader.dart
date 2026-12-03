@@ -3,6 +3,7 @@ import '../api/merged_dashboard_api.dart';
 import '../models/merged_company.dart';
 import 'merged_mode.dart';
 import 'merged_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تقرير شركةٍ واحدة في «كل الشركات». [rows] null = لم يُقرأ (تعذّر أو نوعها لا يخدمه) — لا قائمةٌ فارغة تبدو ناجحة.
 class MergedReportPart<T> {
@@ -115,7 +116,7 @@ Future<MergedReport<T>> loadMergedReport<T>({
         continue;
       }
       if (perms.isNotEmpty && MergedMode.pagePermAny(c.key, perms) == false) {
-        out[i] = MergedReportPart<T>(company: c, error: MergedMode.noAccess('هذا التقرير فيها'), denied: true);
+        out[i] = MergedReportPart<T>(company: c, error: MergedMode.noAccess(tl('هذا التقرير فيها')), denied: true);
         continue;
       }
       try {

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «باركود الدفع» (٢٥ نوفمبر — المالك: «مكاتب الصيرفة ترفض الرقم وتطلب الباركود حصرا خاصة زين كاش… نرفع بيها صور الباركود وتظهر
 /// بصف الرقم او وحدها حسب اختيارنا»): صورة باركود زين كاش/الماستر مع أرقام «طلب التجديد» — تظهر للمشترك (التجديد، «تسديد ديونك»،
@@ -134,4 +135,4 @@ Future<PayQrImage?> pickPayQr() async {
 }
 
 /// «85 ك.ب»
-String payQrSizeLabel(int bytes) => '${math.max(1, (bytes / 1024).round())} ك.ب';
+String payQrSizeLabel(int bytes) => tl('{0} ك.ب', [math.max(1, (bytes / 1024).round())]);

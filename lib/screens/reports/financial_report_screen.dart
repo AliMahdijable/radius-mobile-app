@@ -29,6 +29,7 @@ import '../../services/merged_text.dart';
 import '../../core/widgets/money_text.dart';
 import '../../core/util/bidi.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// التقرير المالي — نسخة موبايل من client-v2/Financial.tsx:
 ///  • هيرو إجمالي الإيراد + صافي بعد المصاريف — ولمالك حسابٍ على ساسٍ بعيد
@@ -191,7 +192,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       _mergedRes = res;
       _mergedParams = params;
       _data = res.report;
-      _error = res.report == null ? 'merged.finance_none'.trm(args: [res.excluded.join('، ')]) : null;
+      _error = res.report == null ? 'merged.finance_none'.trm(args: [res.excluded.join(tl('، '))]) : null;
       _visibleCount = kReportPageStep;
     });
   }
@@ -210,8 +211,8 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
     final m = _mergedRes;
     if (m == null) return null;
     final lines = <String>[
-      if (m.excluded.isNotEmpty) 'merged.not_in_sum'.trm(args: [m.excluded.join('، ')]),
-      if (m.logsPartial.isNotEmpty) 'merged.finance_logs_partial'.trm(args: [m.logsPartial.join('، ')]),
+      if (m.excluded.isNotEmpty) 'merged.not_in_sum'.trm(args: [m.excluded.join(tl('، '))]),
+      if (m.logsPartial.isNotEmpty) 'merged.finance_logs_partial'.trm(args: [m.logsPartial.join(tl('، '))]),
     ];
     return lines.isEmpty ? null : lines.join('\n');
   }
@@ -555,7 +556,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   'loss': k.goodsLossSum < 0 ? iso('-${formatIQD(k.goodsLossSum)}') : formatIQD(k.goodsLossSum),
                 }) +
                     // «إضافة رصيد» تعويضاً (١٧ نوفمبر): يُطرح من الصافي بعد الكلفة — بحدّه في الصيغة.
-                    (k.creditCompSum > 0 ? ' − تعويضات ${formatIQD(k.creditCompSum)}' : ''),
+                    (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : ''),
                 warn: false,
               ),
             if (cost.missingRows > 0)
@@ -726,10 +727,10 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       _KpiItem('actions.debt_pay'.tr(), formatIQD(debtPayTotal - k.creditCashSum),
           AppColors.success, LucideIcons.banknote300),
       if (k.creditCashSum > 0)
-        _KpiItem('رصيد مقدّم (نقداً)', formatIQD(k.creditCashSum),
+        _KpiItem(tl('رصيد مقدّم (نقداً)'), formatIQD(k.creditCashSum),
             AppColors.success, LucideIcons.coins300),
       if (k.creditCompSum > 0)
-        _KpiItem('تعويضات بلا نقد', formatIQD(k.creditCompSum),
+        _KpiItem(tl('تعويضات بلا نقد'), formatIQD(k.creditCompSum),
             AppColors.textMid, LucideIcons.gift300,
             isCount: true),
       _KpiItem(
@@ -753,27 +754,27 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
               AppColors.error, LucideIcons.packageX300,
               isDebit: k.goodsLossSum > 0),
       ],
-      _KpiItem('# تفعيلات', '${k.activationsCount}', AppColors.brandAccent,
+      _KpiItem(tl('# تفعيلات'), '${k.activationsCount}', AppColors.brandAccent,
           LucideIcons.userCheck300,
           isCount: true),
-      _KpiItem('# تمديدات', '${k.extendCount}', AppColors.success,
+      _KpiItem(tl('# تمديدات'), '${k.extendCount}', AppColors.success,
           LucideIcons.repeat300,
           isCount: true),
-      _KpiItem('# مصاريف', '${k.expensesCount}', AppColors.error,
+      _KpiItem(tl('# مصاريف'), '${k.expensesCount}', AppColors.error,
           LucideIcons.receipt300,
           isCount: true),
       // «حركات الموظف» (١٣ نوفمبر) — للعرض، حين للحساب حركات: رواتبهم داخلةٌ أصلاً في المصاريف أعلاه، والسلف والقروض
       // ليست مصروفاً (تُستقطع من رواتبهم) فتُعرض رصيداً قائماً لا خصماً من الصافي.
       if (k.hasEmployeeMoves && k.empSalariesSum > 0)
-        _KpiItem('منها رواتب ومكافآت', formatIQD(k.empSalariesSum),
+        _KpiItem(tl('منها رواتب ومكافآت'), formatIQD(k.empSalariesSum),
             AppColors.error, LucideIcons.users300,
             isDebit: true),
       // «من مالي الخاص» (٢٣ نوفمبر): منها ما دفعه المدير من ماله — لم يخرج من الصندوق
       if (k.hasEmployeeMoves && k.empSalariesOwnSum > 0)
-        _KpiItem('دُفع من مال المدير', formatIQD(k.empSalariesOwnSum),
+        _KpiItem(tl('دُفع من مال المدير'), formatIQD(k.empSalariesOwnSum),
             AppColors.textMid, LucideIcons.wallet300),
       if (k.showEmployeeReceivable)
-        _KpiItem('سلف وقروض الموظفين', formatIQD(k.empOutstanding),
+        _KpiItem(tl('سلف وقروض الموظفين'), formatIQD(k.empOutstanding),
             AppColors.warning, LucideIcons.handCoins300,
             isCount: true),
     ];
@@ -902,7 +903,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
             children: [
               Icon(LucideIcons.history300, size: 14, color: AppColors.textMid),
               const SizedBox(width: 6),
-              Text('آخر الحركات',
+              Text(tl('آخر الحركات'),
                   style: AppType.label(color: AppColors.textHi)
                       .copyWith(fontSize: 13, fontWeight: FontWeight.w700)),
               const Spacer(),

@@ -12,6 +12,7 @@ import '../../../core/util/ar_date.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تعديل صرفية قائمة. الـsheet مطابق visually للـadd لكن:
 ///  • Title 'تعديل صرفية'
@@ -104,7 +105,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
   Future<void> _submit() async {
     if (_submitting) return;
     if (_amount <= 0) {
-      showSheetSnack(context, 'أدخل المبلغ', isError: true);
+      showSheetSnack(context, tl('أدخل المبلغ'), isError: true);
       return;
     }
     setState(() => _submitting = true);
@@ -120,7 +121,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
     if (!mounted) return;
     setState(() => _submitting = false);
     showSheetSnack(
-        context, result.ok ? 'تم التعديل' : (result.message ?? 'تعذّر التعديل'),
+        context, result.ok ? tl('تم التعديل') : (result.message ?? tl('تعذّر التعديل')),
         isError: (result.ok) ? false : true);
     if (result.ok) Navigator.of(context).pop(true);
   }
@@ -133,12 +134,12 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.pencil300,
-        title: 'تعديل المصروف',
-        subtitle: (widget.companyName ?? '').trim().isEmpty ? '' : 'في «${widget.companyName!.trim()}»',
+        title: tl('تعديل المصروف'),
+        subtitle: (widget.companyName ?? '').trim().isEmpty ? '' : tl('في «{0}»', [widget.companyName!.trim()]),
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ التعديل...' : 'حفظ التعديل',
+        label: _submitting ? tl('جارٍ التعديل...') : tl('حفظ التعديل'),
         icon: LucideIcons.save300,
         enabled: !_submitting && _amount > 0,
         busy: _submitting,
@@ -149,7 +150,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.lg, Sp.xl, Sp.xxl),
         children: [
-          _label('المبلغ *'),
+          _label(tl('المبلغ *')),
           AmountShorthandBox(
               controller: _amountCtrl,
               child: TextField(
@@ -157,7 +158,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
                 keyboardType: TextInputType.number,
                 style: AppType.input(color: AppColors.textHi),
                 decoration: InputDecoration(
-                  hintText: 'مثلاً 25,000',
+                  hintText: tl('مثلاً 25,000'),
                   hintStyle: AppType.input(color: AppColors.textLow),
                   filled: true,
                   fillColor: AppColors.surface,
@@ -172,7 +173,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
                 ),
               )),
           const SizedBox(height: Sp.md),
-          _label('التاريخ'),
+          _label(tl('التاريخ')),
           Look.shadowed(radius: R.sm, child: Material(
             color: AppColors.card,
             borderRadius: BorderRadius.circular(Look.radius(R.sm)),
@@ -186,9 +187,9 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
                         initialDate: _date,
                         firstDate: DateTime(_date.year - 2, 1, 1),
                         lastDate: DateTime.now(),
-                        helpText: 'اختر تاريخ المصروف',
-                        cancelText: 'إلغاء',
-                        confirmText: 'تأكيد',
+                        helpText: tl('اختر تاريخ المصروف'),
+                        cancelText: tl('إلغاء'),
+                        confirmText: tl('تأكيد'),
                       );
                       if (picked != null) {
                         setState(() => _date = picked);
@@ -221,13 +222,13 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
             ),
           )),
           const SizedBox(height: Sp.md),
-          _label('ملاحظة (اختياري)'),
+          _label(tl('ملاحظة (اختياري)')),
           TextField(
             controller: _noteCtrl,
             maxLines: 2,
             style: AppType.input(color: AppColors.textHi),
             decoration: InputDecoration(
-              hintText: 'وصف المصروف…',
+              hintText: tl('وصف المصروف…'),
               hintStyle: AppType.input(color: AppColors.textLow),
               filled: true,
               fillColor: AppColors.surface,

@@ -10,6 +10,7 @@ import 'print_output.dart';
 import 'receipt_grid.dart';
 import 'receipt_pdf_grid.dart';
 import 'receipt_pdf_v2.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نوع الوصل وعنوانه كما يطبعه الموقع (`client-v2/src/lib/print-receipt.ts`).
 enum ReceiptKind {
@@ -132,10 +133,10 @@ class ReceiptDoc {
   final bool copy;
 
   /// علامة النسخة كما يكتبها الموقع (client-v2 print-receipt: COPY_MARK).
-  static const copyWord = 'نسخة';
+  static final copyWord = tl('نسخة');
 
   /// العنوان المطبوع: الفاتورة برقمها.
-  String get title => sale != null ? '${kind.title} رقم ${sale!.id}' : kind.title;
+  String get title => sale != null ? tl('{0} رقم {1}', [kind.title, sale!.id]) : kind.title;
 
   /// رقم الوصل بلا علامة النسخة.
   String get receiptIdPlain => receiptNo != null
@@ -152,17 +153,17 @@ class ReceiptDoc {
   List<(String, String, num?)> get transactionRows {
     final rows = <(String, String, num?)>[];
     if (kind == ReceiptKind.activation || kind == ReceiptKind.extension) {
-      if (pay != null) rows.add(('طريقة الدفع', pay!.label, null));
-      if (amount != null) rows.add(('المبلغ', ReceiptPdf.money(amount!), null));
+      if (pay != null) rows.add((tl('طريقة الدفع'), pay!.label, null));
+      if (amount != null) rows.add((tl('المبلغ'), ReceiptPdf.money(amount!), null));
       if (pay == ReceiptPay.partial && partialAmount != null) {
-        rows.add(('المدفوع نقداً', ReceiptPdf.money(partialAmount!), null));
+        rows.add((tl('المدفوع نقداً'), ReceiptPdf.money(partialAmount!), null));
       }
     } else if (kind == ReceiptKind.payment && amount != null) {
-      rows.add(('المبلغ المسدَّد', ReceiptPdf.money(amount!), null));
+      rows.add((tl('المبلغ المسدَّد'), ReceiptPdf.money(amount!), null));
     }
     final b = newBalance;
     if (b != null) {
-      final label = b < 0 ? 'الدين المتبقّي' : (b > 0 ? 'الرصيد المتبقّي' : 'الرصيد');
+      final label = b < 0 ? tl('الدين المتبقّي') : (b > 0 ? tl('الرصيد المتبقّي') : tl('الرصيد'));
       rows.add((label, ReceiptPdf.money(b.abs()), b));
     }
     return rows;
@@ -177,7 +178,7 @@ class ReceiptPdf {
 
   static String money(num v) {
     final n = v.abs().round();
-    return '${n == 0 ? '0' : _money.format(n)} د.ع';
+    return tl('{0} د.ع', [n == 0 ? '0' : _money.format(n)]);
   }
 
   /// بلا تشكيل: مكتبة PDF لا تضع الحركات والتنوين في مواضعها («شكراً» تخرج بتنوينٍ منفصل).
@@ -339,22 +340,22 @@ class _Body {
         ],
         if (d.sale != null) ..._saleSections() else ...[
         if (look.showSubscriberInfo)
-          _section('المشترك', [
-            _row('الاسم', d.subscriberName, bold: true),
-            _row('اسم المستخدم', d.username, ltr: true),
-            if ((d.phone ?? '').trim().isNotEmpty) _row('الهاتف', d.phone!.trim(), ltr: true),
+          _section(tl('المشترك'), [
+            _row(tl('الاسم'), d.subscriberName, bold: true),
+            _row(tl('اسم المستخدم'), d.username, ltr: true),
+            if ((d.phone ?? '').trim().isNotEmpty) _row(tl('الهاتف'), d.phone!.trim(), ltr: true),
           ]),
         if (look.showPackageInfo)
-          _section('الباقة', [
-            _row('الباقة', (d.packageName ?? '').trim().isEmpty ? '—' : d.packageName!.trim(), bold: true),
+          _section(tl('الباقة'), [
+            _row(tl('الباقة'), (d.packageName ?? '').trim().isEmpty ? '—' : d.packageName!.trim(), bold: true),
             if (look.showPackagePrice && (d.packagePrice ?? 0) > 0)
-              _row('سعر الباقة', ReceiptPdf.money(d.packagePrice!), bold: true),
+              _row(tl('سعر الباقة'), ReceiptPdf.money(d.packagePrice!), bold: true),
             if ((d.expiration ?? '').trim().isNotEmpty)
-              _row('تاريخ الانتهاء', ReceiptPdf.expiry(d.expiration!.trim()), ltr: true),
-            if (d.remainingDays != null) _row('الأيام المتبقّية', '${d.remainingDays} يوم', bold: true),
+              _row(tl('تاريخ الانتهاء'), ReceiptPdf.expiry(d.expiration!.trim()), ltr: true),
+            if (d.remainingDays != null) _row(tl('الأيام المتبقّية'), tl('{0} يوم', [d.remainingDays]), bold: true),
           ]),
         if (look.showTransactionInfo && rows.isNotEmpty)
-          _section('المعاملة', [
+          _section(tl('المعاملة'), [
             for (final (label, value, balance) in rows)
               _row(label, value, bold: true, balance: balance),
           ]),
@@ -445,22 +446,22 @@ class _Body {
               borderRadius: pw.BorderRadius.circular(_stampRadius),
             ),
             child: pw.Text(
-              _p(reason.isEmpty ? 'مُلغاة' : 'مُلغاة — $reason'),
+              _p(reason.isEmpty ? tl('مُلغاة') : tl('مُلغاة — {0}', [reason])),
               textAlign: pw.TextAlign.center,
               style: pw.TextStyle(fontSize: _value, fontWeight: pw.FontWeight.bold, color: red),
             ),
           ),
         ),
       if (d.look.showSubscriberInfo)
-        _section('الزبون', [
-          _row('الاسم', d.subscriberName, bold: true),
-          if (d.username.trim().isNotEmpty) _row('اسم المستخدم', d.username.trim(), ltr: true),
-          if ((d.phone ?? '').trim().isNotEmpty) _row('الهاتف', d.phone!.trim(), ltr: true),
+        _section(tl('الزبون'), [
+          _row(tl('الاسم'), d.subscriberName, bold: true),
+          if (d.username.trim().isNotEmpty) _row(tl('اسم المستخدم'), d.username.trim(), ltr: true),
+          if ((d.phone ?? '').trim().isNotEmpty) _row(tl('الهاتف'), d.phone!.trim(), ltr: true),
         ]),
-      _section('المواد', [for (final l in s.lines) _itemRow(l)]),
-      _section('المعاملة', [
-        _row('المجموع', ReceiptPdf.money(s.total), bold: true),
-        _row('طريقة الدفع', s.debt ? 'على حساب المشترك (دين)' : 'نقداً', bold: true),
+      _section(tl('المواد'), [for (final l in s.lines) _itemRow(l)]),
+      _section(tl('المعاملة'), [
+        _row(tl('المجموع'), ReceiptPdf.money(s.total), bold: true),
+        _row(tl('طريقة الدفع'), s.debt ? tl('على حساب المشترك (دين)') : tl('نقداً'), bold: true),
       ]),
       if (note.isNotEmpty)
         pw.Padding(
@@ -471,7 +472,7 @@ class _Body {
               border: pw.Border.all(color: PdfColors.grey500, width: 0.6, style: pw.BorderStyle.dashed),
               borderRadius: pw.BorderRadius.circular(_stampRadius),
             ),
-            child: pw.Text(_p('ملاحظة: $note'), style: pw.TextStyle(fontSize: _small + 0.5)),
+            child: pw.Text(_p(tl('ملاحظة: {0}', [note])), style: pw.TextStyle(fontSize: _small + 0.5)),
           ),
         ),
     ];
@@ -572,7 +573,7 @@ class _Body {
             drawText: false,
           ),
           pw.SizedBox(height: 3),
-          pw.Text(_p('امسح للاطلاع على معلومات الاشتراك'),
+          pw.Text(_p(tl('امسح للاطلاع على معلومات الاشتراك')),
               textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: _small, color: _muted)),
         ],
       ),
@@ -593,9 +594,9 @@ class _Body {
         child: pw.Column(
           children: [
             if (d.look.showSignature && issuer.isNotEmpty)
-              pw.Text(_p('أصدره: $issuer'),
+              pw.Text(_p(tl('أصدره: {0}', [issuer])),
                   textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: _small, color: _muted)),
-            pw.Text(_p(note.isEmpty ? 'شكراً لاختياركم خدماتنا' : note),
+            pw.Text(_p(note.isEmpty ? tl('شكراً لاختياركم خدماتنا') : note),
                 textAlign: pw.TextAlign.center, style: pw.TextStyle(fontSize: _small + 0.5)),
           ],
         ),

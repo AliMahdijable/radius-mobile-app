@@ -11,6 +11,7 @@ import '../../../services/permissions_service.dart';
 import '../../../theme/typography.dart';
 import '../settle_widgets.dart';
 import '../settlements_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شريطٌ يشرح لماذا نقص ما تراه — فوق الصرفيات وفوق التقرير الماليّ.
 ///
@@ -54,7 +55,7 @@ class ArchiveBar extends StatelessWidget {
     if (compact) {
       final at = a.lastCutAt?.toLocal();
       final day = at == null ? '' : ' · ${iso('${at.year}/${at.month.toString().padLeft(2, '0')}/${at.day.toString().padLeft(2, '0')}')}';
-      final line = includeArchived ? 'تُعرض كلّ الحركات مع المسوّاة (${a.settlements} تسوية)' : 'ما بعد آخر تسوية #${a.lastNumber ?? a.settlements}$day';
+      final line = includeArchived ? tl('تُعرض كلّ الحركات مع المسوّاة ({0} تسوية)', [a.settlements]) : tl('ما بعد آخر تسوية #{0}{1}', [a.lastNumber ?? a.settlements, day]);
       return Padding(
         key: const ValueKey('archive-compact'),
         padding: padding ?? EdgeInsets.zero,

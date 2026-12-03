@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'order_rules.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الترتيب بالنقر» — المرحلة ٤ (المالك ٢٤ نوفمبر: «تمام ابدي ببيهن»): الموظّفون، المبيعات وموادّها، الكارتات (الباقات والسلاسل)،
 /// أرشيف الوصولات، تذاكر المشتركين، طلبات التفعيل — بطاقاتٌ وقوائم ⇒ «رتّب حسب» (RpSortChips). الحقول ومفاتيحها وأسماؤها واتّجاه
@@ -16,15 +17,15 @@ const int _onlineNow = 9007199254740991;
 // ─── الموظّفون ───
 
 /// كلّ الحقول — لقراءة المحفوظ؛ والظاهر منها ما تعرضه البطاقة ([empSortShown]).
-const empSort = <OrderField>[
-  OrderField('name', 'الاسم', OrderKind.text),
-  OrderField('seen', 'آخر دخول', OrderKind.date),
-  OrderField('ops', 'عمليّات اليوم', OrderKind.number),
-  OrderField('owes', 'عليه', OrderKind.number),
-  OrderField('created', 'تاريخ الإضافة', OrderKind.date),
+final empSort = <OrderField>[
+  OrderField('name', tl('الاسم'), OrderKind.text),
+  OrderField('seen', tl('آخر دخول'), OrderKind.date),
+  OrderField('ops', tl('عمليّات اليوم'), OrderKind.number),
+  OrderField('owes', tl('عليه'), OrderKind.number),
+  OrderField('created', tl('تاريخ الإضافة'), OrderKind.date),
 ];
 
-const _empSeenLive = OrderField('seen', 'آخر ظهور', OrderKind.date);
+final _empSeenLive = OrderField('seen', tl('آخر ظهور'), OrderKind.date);
 
 /// حقول البطاقة: «آخر ظهور» و«عمليّات اليوم» حين «الموظف المتّصل الآن» مفتوح (وإلّا «آخر دخول»)، و«عليه» مع «حساب الموظف».
 List<OrderField> empSortShown({required bool presence, required bool ledger}) {
@@ -77,11 +78,11 @@ Object? empSortValue(
 // ─── المبيعات وموادّها ───
 
 /// «التاريخ» طبيعيّ: القائمة تصل الأحدث أوّلاً ⇒ الافتراض كما كان حرفاً، و«الأقدم» عكسها.
-const saleSort = <OrderField>[
-  OrderField('date', 'التاريخ', OrderKind.date, natural: OrderDir.desc),
-  OrderField('total', 'المبلغ', OrderKind.number),
-  OrderField('profit', 'الربح', OrderKind.number),
-  OrderField('customer', 'الزبون', OrderKind.text),
+final saleSort = <OrderField>[
+  OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc),
+  OrderField('total', tl('المبلغ'), OrderKind.number),
+  OrderField('profit', tl('الربح'), OrderKind.number),
+  OrderField('customer', tl('الزبون'), OrderKind.text),
 ];
 const saleSortDefault = OrderValue('date', OrderDir.desc);
 
@@ -99,12 +100,12 @@ Object? saleSortValue(String key, {required String status, required num total, r
   return null;
 }
 
-const itemSort = <OrderField>[
-  OrderField('name', 'الاسم', OrderKind.text),
+final itemSort = <OrderField>[
+  OrderField('name', tl('الاسم'), OrderKind.text),
   // أوّل نقرة الأقلّ كمّيّةً — النافد أوّلاً (ما يُشترى)، والثانية الأكثر
-  OrderField('qty', 'الكمّيّة', OrderKind.number, first: OrderDir.asc),
-  OrderField('price', 'سعر البيع', OrderKind.number),
-  OrderField('value', 'قيمة المخزون', OrderKind.number),
+  OrderField('qty', tl('الكمّيّة'), OrderKind.number, first: OrderDir.asc),
+  OrderField('price', tl('سعر البيع'), OrderKind.number),
+  OrderField('value', tl('قيمة المخزون'), OrderKind.number),
 ];
 
 Object? itemSortValue(String key, {required String name, required num qty, required num salePrice, required num stockValue}) =>
@@ -118,11 +119,11 @@ Object? itemSortValue(String key, {required String name, required num qty, requi
 
 // ─── الكارتات ───
 
-const cardStockSort = <OrderField>[
-  OrderField('name', 'الباقة', OrderKind.text),
-  OrderField('remaining', 'المتبقّي', OrderKind.number),
-  OrderField('used', 'المستعمل', OrderKind.number),
-  OrderField('value', 'القيمة', OrderKind.number),
+final cardStockSort = <OrderField>[
+  OrderField('name', tl('الباقة'), OrderKind.text),
+  OrderField('remaining', tl('المتبقّي'), OrderKind.number),
+  OrderField('used', tl('المستعمل'), OrderKind.number),
+  OrderField('value', tl('القيمة'), OrderKind.number),
 ];
 
 Object? cardStockSortValue(String key, {required String? name, required num remaining, required num used, required num value}) =>
@@ -134,13 +135,13 @@ Object? cardStockSortValue(String key, {required String? name, required num rema
       _ => null,
     };
 
-const cardSeriesSort = <OrderField>[
-  OrderField('series', 'السلسلة', OrderKind.text),
-  OrderField('name', 'الباقة', OrderKind.text),
-  OrderField('remaining', 'المتبقّي', OrderKind.number),
-  OrderField('created', 'تاريخ الإنشاء', OrderKind.date),
+final cardSeriesSort = <OrderField>[
+  OrderField('series', tl('السلسلة'), OrderKind.text),
+  OrderField('name', tl('الباقة'), OrderKind.text),
+  OrderField('remaining', tl('المتبقّي'), OrderKind.number),
+  OrderField('created', tl('تاريخ الإنشاء'), OrderKind.date),
   // أوّل نقرة الأقرب انتهاءً
-  OrderField('expiry', 'الانتهاء', OrderKind.date, first: OrderDir.asc),
+  OrderField('expiry', tl('الانتهاء'), OrderKind.date, first: OrderDir.asc),
 ];
 
 /// حقلا التاريخين حين تحملهما سلسلةٌ واحدةٌ على الأقلّ — ساسٌ لا يرسلهما ⇒ لا رقاقة بلا أثر.
@@ -162,11 +163,11 @@ Object? cardSeriesSortValue(String key, {required String series, String? name, r
 // ─── أرشيف الوصولات ───
 
 /// «التاريخ» طبيعيّ: الأرشيف يصل الأحدث أوّلاً صفحةً صفحة.
-const receiptSort = <OrderField>[
-  OrderField('date', 'التاريخ', OrderKind.date, natural: OrderDir.desc),
-  OrderField('amount', 'المبلغ', OrderKind.number),
-  OrderField('name', 'المشترك', OrderKind.text),
-  OrderField('no', 'رقم الوصل', OrderKind.number),
+final receiptSort = <OrderField>[
+  OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc),
+  OrderField('amount', tl('المبلغ'), OrderKind.number),
+  OrderField('name', tl('المشترك'), OrderKind.text),
+  OrderField('no', tl('رقم الوصل'), OrderKind.number),
 ];
 const receiptSortDefault = OrderValue('date', OrderDir.desc);
 
@@ -187,10 +188,10 @@ Object? receiptSortValue(String key, {num? amount, String? username, int? receip
 // ─── تذاكر المشتركين ───
 
 /// الافتراض كما يصل (غير المقروءة أوّلاً ثمّ الأحدث نشاطاً) ⇒ ثلاث نقرات.
-const ticketSort = <OrderField>[
-  OrderField('activity', 'آخر نشاط', OrderKind.date),
-  OrderField('opened', 'تاريخ الفتح', OrderKind.date),
-  OrderField('name', 'المشترك', OrderKind.text),
+final ticketSort = <OrderField>[
+  OrderField('activity', tl('آخر نشاط'), OrderKind.date),
+  OrderField('opened', tl('تاريخ الفتح'), OrderKind.date),
+  OrderField('name', tl('المشترك'), OrderKind.text),
 ];
 
 Object? ticketSortValue(String key, {DateTime? lastActivityAt, DateTime? createdAt, String? name, String? username}) {
@@ -209,10 +210,10 @@ Object? ticketSortValue(String key, {DateTime? lastActivityAt, DateTime? created
 // ─── طلبات التفعيل ───
 
 /// الافتراض كما تعرضه الصفحة («بانتظارك» أوّلاً ثمّ المقبولة، الأحدث في كلٍّ) ⇒ ثلاث نقرات.
-const renewSort = <OrderField>[
-  OrderField('date', 'تاريخ الطلب', OrderKind.date),
-  OrderField('name', 'المشترك', OrderKind.text),
-  OrderField('amount', 'المبلغ', OrderKind.number),
+final renewSort = <OrderField>[
+  OrderField('date', tl('تاريخ الطلب'), OrderKind.date),
+  OrderField('name', tl('المشترك'), OrderKind.text),
+  OrderField('amount', tl('المبلغ'), OrderKind.number),
 ];
 
 Object? renewSortValue(String key, {DateTime? createdAt, String? name, String? username, num? amount}) {
@@ -230,10 +231,10 @@ Object? renewSortValue(String key, {DateTime? createdAt, String? name, String? u
 
 // ─── مدراء ايرث لنك (حساباتك التابعة) — لكلّ الشركات (٢٤ نوفمبر: «كملو كلشي اريد نسخه كامل لكل الشركات»)، والموقع EL_MGR_SORT ───
 
-const elMgrSort = <OrderField>[
-  OrderField('name', 'المدير', OrderKind.text),
-  OrderField('debt', 'ديون أخرى', OrderKind.number),
-  OrderField('topup', 'آخر شحن', OrderKind.date),
+final elMgrSort = <OrderField>[
+  OrderField('name', tl('المدير'), OrderKind.text),
+  OrderField('debt', tl('ديون أخرى'), OrderKind.number),
+  OrderField('topup', tl('آخر شحن'), OrderKind.date),
 ];
 
 /// كما يعرضه السطر: «ديون أخرى» صفراً «لا شيء» ومن لم يُشحن بعد «—» آخراً.
@@ -271,22 +272,22 @@ OrderValue pickOrder(String list, OrderValue cur, List<OrderField> fields, Strin
 // ═══ «رتّب حسب» لقوائم البوّابات (٢٤ نوفمبر — المالك: «اي طبعا كلها رتبها») — كالموقع (lib/list-sorts.ts) حرفاً ═══
 // تُرتَّب عند البوّابة (الخادم يمرّر ?sort&sort_dir): الحقول ما تقبله البوّابة لكلّ قائمة وحده، والأوّل ترتيب القائمة كما تصل؛
 // «الأقدم أوّلاً» لحركات الوطنيّ يقلبه الخادم (البوّابة ترتّبها الأحدث وحده).
-const ftthTicketSort = <OrderField>[OrderField('date', 'التاريخ', OrderKind.date, natural: OrderDir.desc)];
-const ftthRequestSort = <OrderField>[
-  OrderField('date', 'التاريخ', OrderKind.date, natural: OrderDir.desc),
-  OrderField('status', 'الحالة', OrderKind.text),
+final ftthTicketSort = <OrderField>[OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc)];
+final ftthRequestSort = <OrderField>[
+  OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc),
+  OrderField('status', tl('الحالة'), OrderKind.text),
 ];
-const ftthTaskSort = <OrderField>[
-  OrderField('due', 'الموعد', OrderKind.date, natural: OrderDir.desc),
-  OrderField('created', 'تاريخ الإنشاء', OrderKind.date),
+final ftthTaskSort = <OrderField>[
+  OrderField('due', tl('الموعد'), OrderKind.date, natural: OrderDir.desc),
+  OrderField('created', tl('تاريخ الإنشاء'), OrderKind.date),
 ];
-const ftthSessionSort = <OrderField>[
-  OrderField('username', 'اليوزر', OrderKind.text, natural: OrderDir.asc),
-  OrderField('zone', 'الزون', OrderKind.text),
+final ftthSessionSort = <OrderField>[
+  OrderField('username', tl('اليوزر'), OrderKind.text, natural: OrderDir.asc),
+  OrderField('zone', tl('الزون'), OrderKind.text),
 ];
 
 /// حركات الوطنيّ وإيراداته: التاريخ وحده.
-const portalDateSort = <OrderField>[OrderField('date', 'التاريخ', OrderKind.date, natural: OrderDir.desc)];
+final portalDateSort = <OrderField>[OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc)];
 
 /// ترتيب كلّ قائمةٍ كما تصل من البوّابة — لا معاملات.
 const portalSortInitial = <String, OrderValue>{
@@ -302,11 +303,11 @@ const portalSortInitial = <String, OrderValue>{
     v == initial ? (sort: null, dir: null) : (sort: v.key, dir: v.dir == OrderDir.asc ? 'asc' : 'desc');
 
 /// «فريقي»: البوّابة لا ترتّبه ⇒ عندنا على القائمة كاملة، بلا ترتيبٍ افتراضيّ (الثالثة ترجعها كما وصلت — كالمدراء).
-const ftthTeamSort = <OrderField>[
-  OrderField('name', 'الاسم', OrderKind.text),
-  OrderField('role', 'الدور', OrderKind.text),
-  OrderField('limit', 'حد المحفظة', OrderKind.number),
-  OrderField('login', 'آخر دخول', OrderKind.date),
+final ftthTeamSort = <OrderField>[
+  OrderField('name', tl('الاسم'), OrderKind.text),
+  OrderField('role', tl('الدور'), OrderKind.text),
+  OrderField('limit', tl('حد المحفظة'), OrderKind.number),
+  OrderField('login', tl('آخر دخول'), OrderKind.date),
 ];
 
 /// «غير محدود» أكبر حدٍّ ممكن؛ الوكيل الرئيسيّ (بلا حدٍّ معروض) آخراً بالاتّجاهين.
@@ -314,23 +315,23 @@ Object? ftthTeamSortValue(String key,
         {required String name, String? login, required String role, required bool isMain, bool? limited, num? walletLimit, String? lastLogin}) =>
     switch (key) {
       'name' => name.isNotEmpty ? name : login,
-      'role' => role.isNotEmpty ? role : (isMain ? 'الوكيل الرئيسيّ' : null),
+      'role' => role.isNotEmpty ? role : (isMain ? tl('الوكيل الرئيسيّ') : null),
       'limit' => limited == null ? null : (limited ? walletLimit : _onlineNow),
       'login' => lastLogin,
       _ => null,
     };
 
 /// «تقارير الزونات»: القائمة كاملة عندنا وتصل الأكبر عدداً أوّلاً — الثالثة ترجعها كما وصلت.
-const zoneSubsSort = <OrderField>[
-  OrderField('zone', 'الزون', OrderKind.text),
-  OrderField('total', 'الكلّ', OrderKind.number),
-  OrderField('active', 'فعّال', OrderKind.number),
-  OrderField('expired', 'منتهي', OrderKind.number),
+final zoneSubsSort = <OrderField>[
+  OrderField('zone', tl('الزون'), OrderKind.text),
+  OrderField('total', tl('الكلّ'), OrderKind.number),
+  OrderField('active', tl('فعّال'), OrderKind.number),
+  OrderField('expired', tl('منتهي'), OrderKind.number),
 ];
-const zoneSessSort = <OrderField>[
-  OrderField('zone', 'الزون', OrderKind.text),
-  OrderField('online', 'نشطة', OrderKind.number),
-  OrderField('offline', 'غير نشطة', OrderKind.number),
+final zoneSessSort = <OrderField>[
+  OrderField('zone', tl('الزون'), OrderKind.text),
+  OrderField('online', tl('نشطة'), OrderKind.number),
+  OrderField('offline', tl('غير نشطة'), OrderKind.number),
 ];
 Object? zoneSortValue(String key, {required String zone, int? total, int? active, int? expired, int? online, int? offline}) => switch (key) {
       'zone' => zone,

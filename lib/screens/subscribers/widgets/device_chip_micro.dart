@@ -6,6 +6,7 @@ import '../../../models/device_health.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Notifier that lets the list-view wave broadcast cache updates to
 /// every visible card at once. Wave loop calls `bump()` after each
@@ -135,7 +136,7 @@ class _DeviceChipMicroState extends State<DeviceChipMicro> {
         ),
         _stat(
           icon: LucideIcons.thermometer300,
-          label: 'حرارة',
+          label: tl('حرارة'),
           value: '${o.temperature}°C',
           color: tempColor,
           danger: !o.tempOk,
@@ -156,7 +157,7 @@ class _DeviceChipMicroState extends State<DeviceChipMicro> {
         if (u.signalDbm != null)
           _stat(
             icon: LucideIcons.signal300,
-            label: 'إشارة',
+            label: tl('إشارة'),
             value: '${u.signalDbm} dBm',
             color: signalColor,
             danger: u.signalHealth == 'bad',

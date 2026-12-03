@@ -15,6 +15,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قطعٌ مشتركة لقسم «الصيانة والمبيعات» — بألوان الموقع ومعانيه (7ccfb8e): لون الحال، شرائط المراحل، الأحرف، التواصل.
 
@@ -43,15 +44,15 @@ String fieldAtText(DateTime? at, {DateTime? now}) {
   final d = day.difference(today).inDays;
   String two(int x) => x.toString().padLeft(2, '0');
   final clock = '${two(b.hour)}:${two(b.minute)}';
-  if (d == 0) return 'اليوم $clock';
-  if (d == 1) return 'غداً $clock';
-  if (d == -1) return 'أمس $clock';
+  if (d == 0) return tl('اليوم {0}', [clock]);
+  if (d == 1) return tl('غداً {0}', [clock]);
+  if (d == -1) return tl('أمس {0}', [clock]);
   return '${b.year}/${two(b.month)}/${two(b.day)} · $clock';
 }
 
 /// زرٌّ مقفلٌ بمكانه (صلاحيّتا الموظّف — ٢٦ نوفمبر): يُرى بقفله، والنقر يقول السبب.
-const kFieldNeedReopen = 'إعادة الفتح وتغيير المُسندة والإلغاء تحتاج صلاحيّةً من مديرك';
-const kFieldNeedAdmin = 'إدارة الفريق والأنواع لمدير الصفحة وحده';
+final kFieldNeedReopen = tl('إعادة الفتح وتغيير المُسندة والإلغاء تحتاج صلاحيّةً من مديرك');
+final kFieldNeedAdmin = tl('إدارة الفريق والأنواع لمدير الصفحة وحده');
 void fieldLockedTap(BuildContext context, String reason) {
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
@@ -61,7 +62,7 @@ void fieldLockedTap(BuildContext context, String reason) {
 /// أوّل حرفين من الاسم (أحمد علي ⇒ أع).
 String fieldInitials(String name) {
   final w = name.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).take(2).map((x) => x.characters.first).join();
-  return w.isEmpty ? '؟' : w;
+  return w.isEmpty ? tl('؟') : w;
 }
 
 /// رابط الخريطة: الإحداثيّات إن وُجدت، وإلّا العنوان بحثاً.
@@ -81,21 +82,21 @@ String fieldSuggestPassword([math.Random? rnd]) {
 
 /// رسالة بيانات الدخول للفنّي (نسخٌ أو واتساب) — نصّ الموقع credentialsText حرفاً.
 String fieldCredentialsText(String name, String username, String password) => [
-      'أهلاً $name،',
-      'حسابك في تطبيق فريق الصيانة والمبيعات:',
-      'الرابط: $kFieldTeamAppUrl',
-      'اسم الدخول: $username',
-      'كلمة المرور: $password',
-      'افتح الرابط من هاتفك، ثمّ «إضافة إلى الشاشة الرئيسية» ليصير تطبيقاً تصلك عليه المهامّ.',
+      tl('أهلاً {0}،', [name]),
+      tl('حسابك في تطبيق فريق الصيانة والمبيعات:'),
+      tl('الرابط: {0}', [kFieldTeamAppUrl]),
+      tl('اسم الدخول: {0}', [username]),
+      tl('كلمة المرور: {0}', [password]),
+      tl('افتح الرابط من هاتفك، ثمّ «إضافة إلى الشاشة الرئيسية» ليصير تطبيقاً تصلك عليه المهامّ.'),
     ].join('\n');
 
 /// اتّصالٌ بالرقم.
 Future<void> fieldCall(BuildContext context, String phone) async {
   try {
     final ok = await launchUrl(Uri(scheme: 'tel', path: phone.trim()));
-    if (!ok && context.mounted) showSheetSnack(context, 'تعذّر فتح الاتّصال', isError: true);
+    if (!ok && context.mounted) showSheetSnack(context, tl('تعذّر فتح الاتّصال'), isError: true);
   } catch (_) {
-    if (context.mounted) showSheetSnack(context, 'تعذّر فتح الاتّصال', isError: true);
+    if (context.mounted) showSheetSnack(context, tl('تعذّر فتح الاتّصال'), isError: true);
   }
 }
 
@@ -113,7 +114,7 @@ Future<void> fieldOpenUrl(BuildContext context, String url, {String failText = '
 Future<void> fieldWhatsApp(BuildContext context, String? phone, {String? text}) {
   final to = waPhone(phone ?? '');
   final q = text == null ? '' : '?text=${Uri.encodeComponent(text)}';
-  return fieldOpenUrl(context, 'https://wa.me/$to$q', failText: 'تعذّر فتح واتساب');
+  return fieldOpenUrl(context, 'https://wa.me/$to$q', failText: tl('تعذّر فتح واتساب'));
 }
 
 /// ورقةٌ بطقم التطبيق (كـ«المبيعات»): لوحٌ شفّاف وستارة اللوحة وحدود الأمان.

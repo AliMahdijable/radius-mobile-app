@@ -11,6 +11,7 @@ import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../services/merged_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رصيد شركةٍ في «كل الشركات»: قيمته، أو سبب غيابه (تعذّرت القراءة، عملةٌ أخرى).
 typedef MergedBalanceLine = ({String key, num? balance, String? reason});
@@ -268,7 +269,7 @@ class MergedBalanceLines extends StatelessWidget {
                 : _lineReason(l.reason ?? 'merged.chip_failed'.trm(), AppColors.warning, fontSize),
           ),
         if (more > 0)
-          Text('و$more أخرى', style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: fontSize - 2)),
+          Text(tl('و{0} أخرى', [more]), style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: fontSize - 2)),
       ],
     );
   }
@@ -357,7 +358,7 @@ class MergedDebtLines extends StatelessWidget {
                 : _lineReason(l.reason ?? 'merged.chip_failed'.trm(), AppColors.textMid, fontSize),
           ),
         if (more > 0)
-          Text('و$more أخرى', style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: fontSize - 2)),
+          Text(tl('و{0} أخرى', [more]), style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: fontSize - 2)),
       ],
     );
   }

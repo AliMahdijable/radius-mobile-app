@@ -18,6 +18,7 @@ import '../desktop/desk_widgets.dart';
 import '../reports/widgets/date_range_chip.dart';
 import 'national_labels.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الإيرادات» — المشروع الوطنيّ (watani، ٣١ أكتوبر — المالك: «المواضع الي متعلقة بالمالية… والفلاتر»): حركات التفعيل بكلّ طرق
 /// الدفع (يدفعها الوكيل أو المشترك) + مجموع الفترة رقم البوّابة نفسها، بحثٌ بيوزر الجهاز أو اسم المشترك ومبلغٌ من/إلى. الفترة بأزرار
@@ -41,10 +42,10 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   /// شرائح المبلغ الجاهزة ⇒ (من، إلى).
-  static const _amounts = [
-    NationalChoice('0-25000', 'حتى 25,000'),
+  static final _amounts = [
+    NationalChoice('0-25000', tl('حتى 25,000')),
     NationalChoice('25000-50000', '25,000 – 50,000'),
-    NationalChoice('50000-', 'أكثر من 50,000'),
+    NationalChoice('50000-', tl('أكثر من 50,000')),
   ];
 
   int get _active => [_f['amount']].where((v) => v != null && v.isNotEmpty).length;
@@ -100,7 +101,7 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
 
   Future<void> _openFilters() async {
     final v = await showNationalFilters(context, sections: [
-      NationalFilterSection(key: 'amount', title: 'المبلغ (دينار)', value: _f['amount'] ?? '', options: _amounts, allLabel: 'كلّ المبالغ'),
+      NationalFilterSection(key: 'amount', title: tl('المبلغ (دينار)'), value: _f['amount'] ?? '', options: _amounts, allLabel: tl('كلّ المبالغ')),
     ]);
     if (v == null || !mounted) return;
     setState(() => _f = {..._f, ...v});
@@ -118,7 +119,7 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('الإيرادات', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('الإيرادات'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
       ),
@@ -140,7 +141,7 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
                 children: [
                   Expanded(
                     child: NationalSearchField(
-                      hint: 'يوزر الجهاز أو اسم المشترك',
+                      hint: tl('يوزر الجهاز أو اسم المشترك'),
                       initial: _q,
                       onChanged: (v) {
                         _q = v;
@@ -178,7 +179,7 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
     final busy = _p.loading || _p.pending;
     final sum = raw['sum'];
     final big = busy ? '…' : sum is num ? formatIQD(sum) : '—';
-    final small = 'مجموع الفترة${_p.total != null ? ' · ${_p.total} حركة' : ''}';
+    final small = tl('مجموع الفترة{0}', [_p.total != null ? tl(' · {0} حركة', [_p.total]) : '']);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: Look.decor(BoxDecoration(
@@ -215,7 +216,7 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
       if (_p.error != null) return [NationalStateBox.error(text: _p.error!, onRetry: _reload)];
       if (_p.pending) return const [NationalStateBox.pending()];
       if (_p.loading || _p.page == 0) return const [NationalStateBox.loading()];
-      return [const NationalStateBox.empty(text: 'لا توجد حركات في هذه الفترة', icon: LucideIcons.receipt300)];
+      return [NationalStateBox.empty(text: tl('لا توجد حركات في هذه الفترة'), icon: LucideIcons.receipt300)];
     }
     return [
       for (final r in _p.rows) ...[
@@ -223,7 +224,7 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
         const SizedBox(height: Sp.sm),
       ],
       if (_p.hasMore)
-        NationalLoadMore(loading: _p.loading, onTap: _next, shown: _p.rows.length, total: _p.total, unit: 'حركة'),
+        NationalLoadMore(loading: _p.loading, onTap: _next, shown: _p.rows.length, total: _p.total, unit: tl('حركة')),
     ];
   }
 }
@@ -288,13 +289,13 @@ class _MoneyCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Tooltip(message: r.type, child: ToneChip(label: type, tone: tone, dense: true)),
-              if (r.outsidePeriod) const ToneChip(label: 'خارج الفترة', tone: AppTone.warning, dense: true),
+              if (r.outsidePeriod) ToneChip(label: tl('خارج الفترة'), tone: AppTone.warning, dense: true),
               Text(
                 [nationalPayMethod(r.method), if (r.paidBy.isNotEmpty) nationalPayer(r.paidBy)].join(' · '),
                 style: AppType.micro(color: AppColors.textMid),
               ),
               if (r.ends != null)
-                Text('ينتهي ${iso(nationalTime(r.ends).substring(0, nationalTime(r.ends).length >= 10 ? 10 : nationalTime(r.ends).length))}',
+                Text(tl('ينتهي {0}', [iso(nationalTime(r.ends).substring(0, nationalTime(r.ends).length >= 10 ? 10 : nationalTime(r.ends).length))]),
                     style: AppType.micro(color: AppColors.textMid)),
             ],
           ),

@@ -8,6 +8,7 @@ import '../../models/device_health.dart';
 import 'router_types.dart';
 import 'tplink_agile_service.dart' show AgileCrypto;
 import 'device_net.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// راوتر TP-Link بواجهة «$.su» وبروتوكول MER (Archer C64 وأخواته — https على 8443 و«/» على 80 يحوّل إليه؛ قِيس من كود الجهاز
 /// نفسه ١٢ نوفمبر عبر متصفّحٍ بلا واجهة، وقبل الدخول بطلباتٍ بلا اعتماد):
@@ -291,13 +292,13 @@ class MerParse {
       final psk = sec != null ? (sec >= 2 && sec <= 5) : (auth == 3 || auth == 5);
       final open = sec != null ? sec == 1 : auth == 0;
       final label = switch (sec) {
-        1 => 'مفتوحة',
+        1 => tl('مفتوحة'),
         2 => 'WPA2',
         3 => 'WPA/WPA2',
         4 => 'WPA3',
         5 => 'WPA2/WPA3',
         6 || 7 => 'Enterprise',
-        _ => open ? 'مفتوحة' : (psk ? 'WPA2' : ''),
+        _ => open ? tl('مفتوحة') : (psk ? 'WPA2' : ''),
       };
       out.add(RouterWifi(
         band: band,

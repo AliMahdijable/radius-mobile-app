@@ -9,6 +9,7 @@ import '../../../theme/typography.dart';
 import 'controls.dart';
 import 'designer_controller.dart';
 import 'designer_elements.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «العناصر»: كلّ ما في الوصل بترتيب طباعته — الحاويات والأقسام وصفوفها تحتها. كلّ سطر: الاسم، وما غُيّر فيه
 /// («12 · عريض · وسط · تحت بعض»)، ومفتاح الظهور. ما لا يظهر في النوع المعروض خافتٌ بسببه. النقر يفتح خصائصه.
@@ -47,7 +48,7 @@ class ElementsTab extends StatelessWidget {
         saleHeader = true;
         rows.add(Padding(
           padding: const EdgeInsets.fromLTRB(Sp.xs, Sp.md, Sp.xs, Sp.xs),
-          child: Text('فاتورة البيع — عناوين أقسامها', style: AppType.label()),
+          child: Text(tl('فاتورة البيع — عناوين أقسامها'), style: AppType.label()),
         ));
       }
       rows.add(_ElementRow(
@@ -76,7 +77,7 @@ class _QrNote extends StatelessWidget {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              'رمز QR غير متاح لهذه الشركة — لا يُطبع على وصلها',
+              tl('رمز QR غير متاح لهذه الشركة — لا يُطبع على وصلها'),
               style: AppType.muted(),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -113,7 +114,7 @@ class _ElementRow extends StatelessWidget {
     final dim = c.dimReason(id, kind);
     final summary = c.summary(id);
     // إخفاء الدين قرارٌ ماليّ — يُقال صراحةً في سطره.
-    final hiddenText = id == 'balance_debt' ? 'مخفيّ — الوصل لن يذكر دين المشترك' : 'مخفيّ';
+    final hiddenText = id == 'balance_debt' ? tl('مخفيّ — الوصل لن يذكر دين المشترك') : tl('مخفيّ');
     final sub = dim ?? (shown == false ? hiddenText : (summary.isEmpty ? null : summary));
     final locked = DesignerLockScope.lockedOf(context);
     final faded = dim != null || shown == false;
@@ -163,7 +164,7 @@ class _ElementRow extends StatelessWidget {
                 else
                   Padding(
                     padding: const EdgeInsets.all(Sp.md),
-                    child: Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+                    child: Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
                   ),
               ],
             ),

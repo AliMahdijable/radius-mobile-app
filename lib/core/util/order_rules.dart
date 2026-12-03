@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الترتيب بالنقر» (المالك ٢٣ نوفمبر: «ترتيب تصاعدي تنازلي عند النقر عالحقل… فكر بيها بجميع المنصات») — القواعد نفسها بالموقع
 /// (client-v2 src/lib/sort.ts) حرفاً، وجدول الحالات نفسه (test/fixtures/sort_cases.json) يمرّ على الاثنين:
@@ -55,18 +56,18 @@ OrderValue nextOrder(OrderValue cur, OrderField f) => cur.key == f.key
 String orderDirText(OrderKind kind, OrderDir dir) {
   switch (kind) {
     case OrderKind.text:
-      return dir == OrderDir.asc ? 'من أ إلى ي' : 'من ي إلى أ';
+      return dir == OrderDir.asc ? tl('من أ إلى ي') : tl('من ي إلى أ');
     case OrderKind.date:
-      return dir == OrderDir.desc ? 'الأحدث أوّلاً' : 'الأقدم أوّلاً';
+      return dir == OrderDir.desc ? tl('الأحدث أوّلاً') : tl('الأقدم أوّلاً');
     case OrderKind.number:
-      return dir == OrderDir.desc ? 'الأكبر أوّلاً' : 'الأصغر أوّلاً';
+      return dir == OrderDir.desc ? tl('الأكبر أوّلاً') : tl('الأصغر أوّلاً');
   }
 }
 
 /// «مرتّب حسب: المبلغ — الأكبر أوّلاً» — سطر رأس التصدير؛ null لحقلٍ غير معروف.
 String? orderLine(List<OrderField> fields, OrderValue v) {
   for (final f in fields) {
-    if (f.key == v.key) return 'مرتّب حسب: ${f.label} — ${orderDirText(f.kind, v.dir)}';
+    if (f.key == v.key) return tl('مرتّب حسب: {0} — {1}', [f.label, orderDirText(f.kind, v.dir)]);
   }
   return null;
 }

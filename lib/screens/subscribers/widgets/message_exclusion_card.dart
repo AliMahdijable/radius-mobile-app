@@ -11,6 +11,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «المستثنون من الرسائل» في صفحة المشترك (المالك ١٤ نوفمبر: «ذولا ما تروح لهم رسائل… التفعيل، التنبيهات، التذكير، التبليغات»).
 /// الكرت للمشترك الموقوفة رسائله وحده («لا تصله: …» بمن أوقفها ومتى، و«تعديل»)؛ «إيقاف الرسائل» في «المزيد» — كالملاحظة
@@ -79,7 +80,7 @@ class MessageExclusionCard extends StatelessWidget {
                       Expanded(
                         child: Text.rich(
                           TextSpan(children: [
-                            TextSpan(text: 'لا تصله: ', style: AppType.body(color: AppColors.textHi)),
+                            TextSpan(text: tl('لا تصله: '), style: AppType.body(color: AppColors.textHi)),
                             TextSpan(
                               text: e.label,
                               style: AppType.body(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w700),
@@ -112,7 +113,7 @@ class MessageExclusionCard extends StatelessWidget {
                       TextButton.icon(
                         onPressed: canEdit ? onEdit : null,
                         icon: Icon(canEdit ? LucideIcons.pencil300 : LucideIcons.lock300, size: 15),
-                        label: const Text('تعديل'),
+                        label: Text(tl('تعديل')),
                       ),
                     ],
                   ),
@@ -165,7 +166,7 @@ Future<bool?> showBulkMessageExclusionSheet(BuildContext context, {required List
       current: null,
       groups: snap.groups,
       alreadyExcluded: already,
-      subtitle: already > 0 ? '${subjects.length} مشترك — $already منهم موقوفةٌ عنه من قبل' : '${subjects.length} مشترك محدَّد',
+      subtitle: already > 0 ? tl('{0} مشترك — {1} منهم موقوفةٌ عنه من قبل', [subjects.length, already]) : tl('{0} مشترك محدَّد', [subjects.length]),
     ),
   );
 }
@@ -235,10 +236,10 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (!r.ok) {
-        showSheetSnack(context, r.message ?? 'تعذّر الحفظ', isError: true);
+        showSheetSnack(context, r.message ?? tl('تعذّر الحفظ'), isError: true);
         return;
       }
-      showSheetSnack(context, 'أُوقفت الرسائل عن ${r.done} مشترك');
+      showSheetSnack(context, tl('أُوقفت الرسائل عن {0} مشترك', [r.done]));
       Navigator.of(context).pop(true);
       return;
     }
@@ -246,10 +247,10 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر الحفظ', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر الحفظ'), isError: true);
       return;
     }
-    showSheetSnack(context, r.entry == null ? 'عادت تصله الرسائل' : 'أُوقفت عنه: ${r.entry!.label}');
+    showSheetSnack(context, r.entry == null ? tl('عادت تصله الرسائل') : tl('أُوقفت عنه: {0}', [r.entry!.label]));
     Navigator.of(context).pop(true);
   }
 
@@ -285,10 +286,10 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (!r.ok) {
-        showSheetSnack(context, r.message ?? 'تعذّر الحفظ', isError: true);
+        showSheetSnack(context, r.message ?? tl('تعذّر الحفظ'), isError: true);
         return;
       }
-      showSheetSnack(context, 'عادت الرسائل لـ${r.done} مشترك');
+      showSheetSnack(context, tl('عادت الرسائل لـ{0} مشترك', [r.done]));
       Navigator.of(context).pop(true);
       return;
     }
@@ -296,10 +297,10 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر الحفظ', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر الحفظ'), isError: true);
       return;
     }
-    showSheetSnack(context, 'عادت تصله الرسائل');
+    showSheetSnack(context, tl('عادت تصله الرسائل'));
     Navigator.of(context).pop(true);
   }
 
@@ -356,7 +357,7 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.bellOff300,
-        title: existing ? 'الرسائل الموقوفة' : 'إيقاف الرسائل',
+        title: existing ? tl('الرسائل الموقوفة') : tl('إيقاف الرسائل'),
         subtitle: widget.subtitle,
         tint: AppColors.warningOnSoft,
         tintBg: AppColors.warningSoftBg,
@@ -365,19 +366,19 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('ما تُوقفه هنا لا يُرسَل له من النظام — على خادمنا لا المزوّد، ولا يُبلَّغ المشترك.', style: AppType.muted()),
+          Text(tl('ما تُوقفه هنا لا يُرسَل له من النظام — على خادمنا لا المزوّد، ولا يُبلَّغ المشترك.'), style: AppType.muted()),
           const SizedBox(height: Sp.md),
           _tile(
             key: const ValueKey('mx-all'),
-            title: allDef?.label ?? 'كلّ الرسائل',
-            hint: allDef?.hint ?? 'لا تصله أيّ رسالة من النظام — ولا اليدويّة',
+            title: allDef?.label ?? tl('كلّ الرسائل'),
+            hint: allDef?.hint ?? tl('لا تصله أيّ رسالة من النظام — ولا اليدويّة'),
             on: _all,
             onTap: () => setState(() => _all = !_all),
             control: Switch(value: _all, onChanged: (_) {}),
           ),
           if (!_all) ...[
             const SizedBox(height: Sp.md),
-            Text('أو أنواعٌ بعينها:', style: AppType.micro(color: AppColors.textMid)),
+            Text(tl('أو أنواعٌ بعينها:'), style: AppType.micro(color: AppColors.textMid)),
             const SizedBox(height: 6),
             for (final g in _parts) ...[
               _tile(
@@ -404,7 +405,7 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
               ),
               const SizedBox(height: 6),
             ],
-            if (!_valid) Text('اختر نوعاً واحداً على الأقلّ، أو فعّل «كلّ الرسائل».', style: AppType.micro(color: AppColors.error)),
+            if (!_valid) Text(tl('اختر نوعاً واحداً على الأقلّ، أو فعّل «كلّ الرسائل».'), style: AppType.micro(color: AppColors.error)),
           ],
           const SizedBox(height: Sp.md),
           TextField(
@@ -415,7 +416,7 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
             onChanged: (_) => setState(() {}),
             style: AppType.input(color: AppColors.textHi),
             decoration: InputDecoration(
-              hintText: 'ملاحظة (اختياريّ) — مثلاً: طلب عدم الإزعاج',
+              hintText: tl('ملاحظة (اختياريّ) — مثلاً: طلب عدم الإزعاج'),
               hintStyle: AppType.input(color: AppColors.textPlaceholder),
               counterText: '',
               filled: true,
@@ -435,14 +436,14 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
                 onPressed: _busy ? null : _allow,
                 style: TextButton.styleFrom(foregroundColor: AppColors.success),
                 icon: const Icon(LucideIcons.bellRing300, size: 16),
-                label: Text(_bulk ? 'السماح بالرسائل لمن أُوقفت عنه منهم' : 'السماح بالرسائل — تعود تصله'),
+                label: Text(_bulk ? tl('السماح بالرسائل لمن أُوقفت عنه منهم') : tl('السماح بالرسائل — تعود تصله')),
               ),
             ),
           ],
         ],
       ),
       footer: SheetFooterBar(
-        label: existing ? 'حفظ' : (_bulk ? 'إيقاف الرسائل عنهم' : 'إيقاف الرسائل'),
+        label: existing ? tl('حفظ') : (_bulk ? tl('إيقاف الرسائل عنهم') : tl('إيقاف الرسائل')),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: _valid && _changed,

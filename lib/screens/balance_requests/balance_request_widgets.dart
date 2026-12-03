@@ -10,6 +10,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «طلب رصيد من مديرك» — قطعٌ مشتركة بين شاشة الفرعيّ («طلباتك») وشاشة الأعلى («طلبات الرصيد»).
 
@@ -24,12 +25,12 @@ String balanceReqIqdSigned(num v) => v.round() < 0 ? '$kCurrencyCode \u2066${for
 
 /// حال الطلب: [forParent] = كما يراه الأعلى («بانتظارك»)، وإلّا كما يراه صاحبه («بانتظار مديرك»).
 ({String label, AppTone tone, IconData icon}) balanceReqStatus(BalanceRequest r, {bool forParent = false}) => switch (r.status) {
-      'pending' => (label: forParent ? 'بانتظارك' : 'بانتظار مديرك', tone: AppTone.warning, icon: LucideIcons.hourglass300),
-      'processing' => (label: r.unverified ? 'قيد التأكّد' : 'قيد الشحن', tone: AppTone.info, icon: LucideIcons.loader300),
-      'done' => (label: 'شُحن', tone: AppTone.success, icon: LucideIcons.circleCheck300),
-      'rejected' => (label: 'مرفوض', tone: AppTone.danger, icon: LucideIcons.circleX300),
-      'cancelled' => (label: 'أُلغي', tone: AppTone.neutral, icon: LucideIcons.ban300),
-      'expired' => (label: 'انتهى بلا ردّ', tone: AppTone.neutral, icon: LucideIcons.clock300),
+      'pending' => (label: forParent ? tl('بانتظارك') : tl('بانتظار مديرك'), tone: AppTone.warning, icon: LucideIcons.hourglass300),
+      'processing' => (label: r.unverified ? tl('قيد التأكّد') : tl('قيد الشحن'), tone: AppTone.info, icon: LucideIcons.loader300),
+      'done' => (label: tl('شُحن'), tone: AppTone.success, icon: LucideIcons.circleCheck300),
+      'rejected' => (label: tl('مرفوض'), tone: AppTone.danger, icon: LucideIcons.circleX300),
+      'cancelled' => (label: tl('أُلغي'), tone: AppTone.neutral, icon: LucideIcons.ban300),
+      'expired' => (label: tl('انتهى بلا ردّ'), tone: AppTone.neutral, icon: LucideIcons.clock300),
       _ => (label: r.status, tone: AppTone.neutral, icon: LucideIcons.circle300),
     };
 

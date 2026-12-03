@@ -13,6 +13,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Add admin expense sheet — wired from FAB → 'إضافة سريعة' →
 /// 'إضافة صرفية'. Three fields:
@@ -108,7 +109,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   Future<void> _submit() async {
     if (_submitting) return;
     if (_amount <= 0) {
-      showSheetSnack(context, 'أدخل المبلغ', isError: true);
+      showSheetSnack(context, tl('أدخل المبلغ'), isError: true);
       return;
     }
     setState(() => _submitting = true);
@@ -123,7 +124,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     if (!mounted) return;
     setState(() => _submitting = false);
     showSheetSnack(context,
-        result.ok ? 'تم تسجيل المصروف' : (result.message ?? 'تعذّر التسجيل'),
+        result.ok ? tl('تم تسجيل المصروف') : (result.message ?? tl('تعذّر التسجيل')),
         isError: (result.ok) ? false : true);
     if (result.ok) Navigator.of(context).pop(true);
   }
@@ -137,16 +138,16 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.receipt300,
-        title: 'مصروف جديد',
+        title: tl('مصروف جديد'),
         subtitle: _companyLine(widget.companyName),
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _submitting
-            ? 'جارٍ التسجيل...'
+            ? tl('جارٍ التسجيل...')
             : (_amount > 0
-                ? 'تسجيل $kCurrencyCode ${formatIQD(_amount)}'
-                : 'تسجيل المصروف'),
+                ? tl('تسجيل {0} {1}', [kCurrencyCode, formatIQD(_amount)])
+                : tl('تسجيل المصروف')),
         icon: LucideIcons.receipt300,
         enabled: !_submitting && _amount > 0,
         busy: _submitting,
@@ -157,7 +158,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.lg, Sp.xl, Sp.xxl),
         children: [
-          const _Lbl('المبلغ *'),
+          _Lbl(tl('المبلغ *')),
           _AmountField(
             controller: _amountCtrl,
             accent: accent,
@@ -171,7 +172,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
             onChipTap: _addToAmount,
           ),
           const SizedBox(height: Sp.md),
-          const _Lbl('التاريخ'),
+          _Lbl(tl('التاريخ')),
           Look.shadowed(radius: R.sm, child: Material(
             color: AppColors.card,
             borderRadius: BorderRadius.circular(Look.radius(R.sm)),
@@ -185,9 +186,9 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                         initialDate: _date,
                         firstDate: DateTime(_date.year - 1, 1, 1),
                         lastDate: DateTime.now(),
-                        helpText: 'اختر تاريخ المصروف',
-                        cancelText: 'إلغاء',
-                        confirmText: 'تأكيد',
+                        helpText: tl('اختر تاريخ المصروف'),
+                        cancelText: tl('إلغاء'),
+                        confirmText: tl('تأكيد'),
                       );
                       if (picked != null) {
                         setState(() => _date = picked);
@@ -220,13 +221,13 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
             ),
           )),
           const SizedBox(height: Sp.md),
-          const _Lbl('ملاحظة (اختياري)'),
+          _Lbl(tl('ملاحظة (اختياري)')),
           TextField(
             controller: _noteCtrl,
             maxLines: 2,
             style: AppType.input(color: AppColors.textHi),
             decoration: InputDecoration(
-              hintText: 'وصف المصروف…',
+              hintText: tl('وصف المصروف…'),
               hintStyle: AppType.input(color: AppColors.textLow),
               prefixIcon: Padding(
                 padding: const EdgeInsets.only(left: 8, right: 4, bottom: 16),
@@ -310,7 +311,7 @@ class _AmountField extends StatelessWidget {
                 keyboardType: TextInputType.number,
                 style: AppType.input(color: AppColors.textHi),
                 decoration: InputDecoration(
-                  hintText: 'مثلاً 25,000',
+                  hintText: tl('مثلاً 25,000'),
                   hintStyle: AppType.input(color: AppColors.textLow),
                   filled: true,
                   fillColor: AppColors.surface,
@@ -375,4 +376,4 @@ class _AmountField extends StatelessWidget {
 }
 
 /// سطر الشركة تحت عنوان شيت الصرفيّة («كل الشركات»): شركةٌ غير المفتوحة ⇒ اسمها — لا يُسجَّل مالٌ في شركةٍ لا تُرى.
-String _companyLine(String? name) => (name == null || name.trim().isEmpty) ? '' : 'في «${name.trim()}»';
+String _companyLine(String? name) => (name == null || name.trim().isEmpty) ? '' : tl('في «{0}»', [name.trim()]);

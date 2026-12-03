@@ -10,17 +10,18 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'company_tag.dart';
 import 'vpn_now_bar.dart' show VpnTag;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مشاكل مشتركٍ من قراءته عبر الـVPN بحدود الوكيل (كالخادم: الكيبل، الإشارة وCCQ من جهازه أو سكتره، الضوئيّ والحرارة من الأولت).
 /// أين صار المشترك بـ«تنبيهات المشتركين» — بأسماء تبويباتها (الخادم agentRoutes.STATE_WORDS بالصيغ نفسها).
-const vpnCaseWords = <String, (String, String)>{
-  'pending': ('بانتظار موافقتك', 'بانتظار موافقتك'),
-  'queued': ('بالطابور', 'بالطابور'),
-  'watching': ('تحت المراقبة', 'تحت المراقبة'),
-  'sent': ('وصله التنبيه', 'وصلهم التنبيه'),
-  'skipped': ('تجاهلته', 'تجاهلتهم'),
-  'muted': ('أوقفت تنبيهه', 'أوقفت تنبيههم'),
-  'other': ('خارج المتابعة', 'خارج المتابعة'),
+final vpnCaseWords = <String, (String, String)>{
+  'pending': (tl('بانتظار موافقتك'), tl('بانتظار موافقتك')),
+  'queued': (tl('بالطابور'), tl('بالطابور')),
+  'watching': (tl('تحت المراقبة'), tl('تحت المراقبة')),
+  'sent': (tl('وصله التنبيه'), tl('وصلهم التنبيه')),
+  'skipped': (tl('تجاهلته'), tl('تجاهلتهم')),
+  'muted': (tl('أوقفت تنبيهه'), tl('أوقفت تنبيههم')),
+  'other': (tl('خارج المتابعة'), tl('خارج المتابعة')),
 };
 
 /// «3 تحت المراقبة · 3 وصلهم التنبيه» من وسوم الصفوف؛ null بلا وسوم (خادمٌ أقدم أو ظلّ).
@@ -38,16 +39,16 @@ String? vpnCasesText(Iterable<String?> states) {
 
 List<String> vpnProblemsOf(VpnSubReading r, ConnectionAlertThresholds t) {
   final out = <String>[];
-  if (r.lan == 'unplugged') out.add('الكيبل غير مربوط');
-  if (r.lan == '10') out.add('الكيبل 10 ميغا');
+  if (r.lan == 'unplugged') out.add(tl('الكيبل غير مربوط'));
+  if (r.lan == '10') out.add(tl('الكيبل 10 ميغا'));
   final sig = r.sig;
-  if (sig != null && sig < 0 && sig < t.signalDbm) out.add('إشارة ${iso('$sig dBm')}');
+  if (sig != null && sig < 0 && sig < t.signalDbm) out.add(tl('إشارة {0}', [iso('$sig dBm')]));
   final ccq = r.ccq;
   if (ccq != null && ccq > 0 && ccq <= t.ccqPct) out.add('CCQ ${iso('$ccq%')}');
   final rx = r.rx;
-  if (rx != null && rx < 0 && rx < t.fiberRxDbm) out.add('ضوئي ${iso('${rx.toStringAsFixed(1)} dBm')}');
+  if (rx != null && rx < 0 && rx < t.fiberRxDbm) out.add(tl('ضوئي {0}', [iso('${rx.toStringAsFixed(1)} dBm')]));
   final temp = r.temp;
-  if (temp != null && temp > t.fiberTempC) out.add('حرارة ${iso('${temp.round()}°C')}');
+  if (temp != null && temp > t.fiberTempC) out.add(tl('حرارة {0}', [iso('${temp.round()}°C')]));
   return out;
 }
 
@@ -103,7 +104,7 @@ Future<void> showVpnProblemsSheet(
                 Icon(LucideIcons.triangleAlert300, size: 18, color: AppColors.warningOnSoft),
                 const SizedBox(width: Sp.sm),
                 Expanded(
-                  child: Text(rows.isEmpty ? 'لا مشاكل بآخر فحص' : '${rows.length} بمشكلة بآخر فحص${where == null ? '' : ': $where'}',
+                  child: Text(rows.isEmpty ? tl('لا مشاكل بآخر فحص') : tl('{0} بمشكلة بآخر فحص{1}', [rows.length, where == null ? '' : ': $where']),
                       style: AppType.bodyStrong()),
                 ),
                 const VpnTag(),
@@ -112,7 +113,7 @@ Future<void> showVpnProblemsSheet(
             if (rows.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.lg),
-                child: Text('كلّ المقروئين بحدودك سليمون', style: AppType.muted()),
+                child: Text(tl('كلّ المقروئين بحدودك سليمون'), style: AppType.muted()),
               )
             else
               Flexible(
@@ -186,7 +187,7 @@ Future<void> showVpnProblemsSheet(
                   onSection();
                 },
                 icon: const Icon(LucideIcons.bellRing300, size: 16),
-                label: const Text('تنبيهات المشتركين'),
+                label: Text(tl('تنبيهات المشتركين')),
               ),
             ),
           ],

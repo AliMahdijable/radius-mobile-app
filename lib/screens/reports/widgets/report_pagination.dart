@@ -5,6 +5,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// عرض تدريجي موحّد للتقارير — بديل ترقيم الصفحات.
 ///
@@ -36,8 +37,8 @@ class ReportStatsBar extends StatelessWidget {
         totalItems == 0
             ? '—'
             : shown >= totalItems
-                ? '$totalItems نتيجة'
-                : 'عرض $shown من $totalItems',
+                ? tl('{0} نتيجة', [totalItems])
+                : tl('عرض {0} من {1}', [shown, totalItems]),
         style: AppType.muted(color: AppColors.textLow),
       ),
     );
@@ -82,7 +83,7 @@ class ReportLoadMore extends StatelessWidget {
                 Icon(LucideIcons.chevronDown300,
                     size: 15, color: AppColors.brandAccent),
                 const SizedBox(width: 7),
-                Text('تحميل المزيد',
+                Text(tl('تحميل المزيد'),
                     style: AppType.button(color: AppColors.brandAccent)),
                 const SizedBox(width: 6),
                 Text('($remaining)',

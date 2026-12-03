@@ -10,6 +10,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Subscribers card — direct port of v1's
 /// mobile-app/lib/screens/dashboard_screen.dart layout. Same shape:
@@ -366,7 +367,7 @@ class _RingStatRow extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Icon(
-            LucideIcons.chevronLeft300,
+            tlChevronFwd,
             size: 16,
             color: AppColors.textLow,
           ),

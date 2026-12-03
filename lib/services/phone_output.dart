@@ -17,6 +17,7 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'print_output.dart';
 import 'receipt_printer/receipt_printer_prefs.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ما يختاره المستخدم بالهاتف: صورةٌ للمشاركة أو نافذة الطباعة (PDF) — أو «طابعة الوصولات» (بلوتوث / طابعة الجهاز)
 /// حين اختارها المدير من الإعدادات (٩ نوفمبر).
@@ -118,7 +119,7 @@ class PhoneOutput {
         header: SheetHeaderBar(
           icon: LucideIcons.share2300,
           title: title,
-          subtitle: 'الصورة تُقرأ على الهاتف وتُرسل بواتساب مباشرةً',
+          subtitle: tl('الصورة تُقرأ على الهاتف وتُرسل بواتساب مباشرةً'),
           onClose: () => Navigator.of(ctx).pop(),
         ),
         body: Column(
@@ -142,8 +143,8 @@ class PhoneOutput {
             _ChoiceTile(
               key: const ValueKey('output-image'),
               icon: LucideIcons.image300,
-              title: 'صورة',
-              hint: 'للمشاركة — واتساب وتلغرام وغيرهما',
+              title: tl('صورة'),
+              hint: tl('للمشاركة — واتساب وتلغرام وغيرهما'),
               primary: printer == null,
               onTap: () => Navigator.of(ctx).pop(OutputChoice.image),
             ),
@@ -151,8 +152,8 @@ class PhoneOutput {
             _ChoiceTile(
               key: const ValueKey('output-print'),
               icon: LucideIcons.printer300,
-              title: 'طباعة أو PDF',
-              hint: 'نافذة الطباعة كما كانت',
+              title: tl('طباعة أو PDF'),
+              hint: tl('نافذة الطباعة كما كانت'),
               onTap: () => Navigator.of(ctx).pop(OutputChoice.print),
             ),
           ],
@@ -260,7 +261,7 @@ class _ChoiceTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+            Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
           ]),
         ),
       ),

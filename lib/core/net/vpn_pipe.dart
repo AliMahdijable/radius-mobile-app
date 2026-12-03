@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../api/api_client.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ما يعود من قراءة الممرّ: بايتات الجهاز، و[end] = الجهاز أغلق (أو انقطع) وهذا آخرها.
 class PipeRead {
@@ -350,7 +351,7 @@ class VpnPipe {
       _queue.remove(c);
       // سُلّم الدور لحظة انتهاء المهلة ⇒ يُعاد لغيره
       if (c.isCompleted) _release();
-      throw SocketException('الممرّ مشغول — أعد المحاولة بعد لحظة', port: port);
+      throw SocketException(tl('الممرّ مشغول — أعد المحاولة بعد لحظة'), port: port);
     }
   }
 
@@ -387,7 +388,7 @@ class VpnPipe {
           break;
         } on PipeBusy catch (e) {
           if (i >= busyBackoffMs.length) {
-            throw SocketException(e.message.isEmpty ? 'الممرّ مشغول — أعد المحاولة بعد لحظة' : e.message, port: port);
+            throw SocketException(e.message.isEmpty ? tl('الممرّ مشغول — أعد المحاولة بعد لحظة') : e.message, port: port);
           }
           await Future<void>.delayed(Duration(milliseconds: busyBackoffMs[i]));
         }
@@ -401,7 +402,7 @@ class VpnPipe {
       } catch (e) {
         unawaited(transport.close(id).catchError((Object _) {}));
         if (e is SocketException) rethrow;
-        throw SocketException('تعذّر فتح الممرّ: $e', port: port);
+        throw SocketException(tl('تعذّر فتح الممرّ: {0}', [e]), port: port);
       }
     } catch (e) {
       free();
@@ -456,7 +457,7 @@ class VpnPipe {
       }
       return r;
     } catch (_) {
-      return const PipeRoute.failed('تعذّر الوصول للخادم — تأكّد من الإنترنت');
+      return PipeRoute.failed(tl('تعذّر الوصول للخادم — تأكّد من الإنترنت'));
     }
   }
 
@@ -524,9 +525,9 @@ class VpnPipe {
       return SocketException(msg, osError: OSError(msg, _errnoOf(err)), port: port);
     }
     final msg = '${m['message'] ?? ''}'.trim();
-    if (code == 'NOT_YOURS') return PipeDenied(msg.isEmpty ? 'هذا العنوان ليس من أجهزتك ولا مشتركيك' : msg, port: port);
-    if (_tunnelCodes.contains(code)) return PipeTunnelDown(msg.isEmpty ? 'الـVPN ما اتّصل الآن — حاول بعد قليل' : msg, port: port);
-    return SocketException(msg.isEmpty ? 'الجهاز ما ردّ عبر الـVPN' : msg, port: port);
+    if (code == 'NOT_YOURS') return PipeDenied(msg.isEmpty ? tl('هذا العنوان ليس من أجهزتك ولا مشتركيك') : msg, port: port);
+    if (_tunnelCodes.contains(code)) return PipeTunnelDown(msg.isEmpty ? tl('الـVPN ما اتّصل الآن — حاول بعد قليل') : msg, port: port);
+    return SocketException(msg.isEmpty ? tl('الجهاز ما ردّ عبر الـVPN') : msg, port: port);
   }
 
   static const _tunnelCodes = {'TUNNEL_FAILED', 'NO_VPN', 'CONN_VPN_OFF', 'PIPE_OFF'};
@@ -698,7 +699,7 @@ class _HttpPipeTransport implements VpnPipeTransport {
       r = await _post('/api/v2/conn-vpn/pipe/open', {'ip': host, 'port': port, 'timeout_ms': ms},
           receive: Duration(milliseconds: ms + 45000));
     } on DioException catch (e) {
-      throw SocketException('تعذّر الوصول للخادم (${e.type.name})', port: port);
+      throw SocketException(tl('تعذّر الوصول للخادم ({0})', [e.type.name]), port: port);
     }
     final body = r.data;
     if (r.statusCode == 200 && body is Map && body['success'] == true && body['data'] is Map) {
@@ -757,7 +758,7 @@ class _HttpPipeTransport implements VpnPipeTransport {
       r = await _post('/api/v2/conn-vpn/pipe/udp', {'ip': host, 'port': port, 'd': base64Encode(data), 'timeout_ms': ms},
           receive: Duration(milliseconds: ms + 45000));
     } on DioException catch (e) {
-      throw SocketException('تعذّر الوصول للخادم (${e.type.name})', port: port);
+      throw SocketException(tl('تعذّر الوصول للخادم ({0})', [e.type.name]), port: port);
     }
     final body = r.data;
     if (r.statusCode == 200 && body is Map && body['data'] is Map) {
@@ -765,7 +766,7 @@ class _HttpPipeTransport implements VpnPipeTransport {
       final t = d['ms'];
       return (data: base64Decode('${d['d'] ?? ''}'), ms: t is num && t > 0 ? t.round() : null);
     }
-    if (r.statusCode == 504) throw TimeoutException('SNMP عبر الـVPN: الجهاز ما ردّ', Duration(milliseconds: ms));
+    if (r.statusCode == 504) throw TimeoutException(tl('SNMP عبر الـVPN: الجهاز ما ردّ'), Duration(milliseconds: ms));
     throw VpnPipe.failure(body, port: port);
   }
 
@@ -777,7 +778,7 @@ class _HttpPipeTransport implements VpnPipeTransport {
       r = await _post('/api/v2/conn-vpn/pipe/ping', {'ip': host, 'count': count, 'timeout_ms': ms},
           receive: Duration(milliseconds: count * (ms + 1000) + 45000));
     } on DioException catch (e) {
-      throw SocketException('تعذّر الوصول للخادم (${e.type.name})');
+      throw SocketException(tl('تعذّر الوصول للخادم ({0})', [e.type.name]));
     }
     final body = r.data;
     if (r.statusCode == 200 && body is Map && body['data'] is Map) {
@@ -798,7 +799,7 @@ class _HttpPipeTransport implements VpnPipeTransport {
       // أوّل تشغيلٍ لملفّ الوكيل أو قالب شركته يتّصل النفق (حتى دقيقة ونصف مع المخرج)
       r = await _post('/api/v2/conn-vpn/pipe/route', const <String, dynamic>{}, receive: const Duration(seconds: 100));
     } on DioException catch (_) {
-      return const PipeRoute.failed('تعذّر الوصول للخادم — تأكّد من الإنترنت');
+      return PipeRoute.failed(tl('تعذّر الوصول للخادم — تأكّد من الإنترنت'));
     }
     final body = r.data;
     if (r.statusCode == 200 && body is Map && body['success'] == true && body['data'] is Map) {
@@ -817,10 +818,10 @@ class _HttpPipeTransport implements VpnPipeTransport {
     final why = '${m['why'] ?? ''}';
     final msg = '${m['message'] ?? ''}'.trim();
     final text = why == 'cert'
-        ? 'خادم الـVPN رفض شهادة ملفّك — ارفع الملفّ الجديد من صفحة VPN'
+        ? tl('خادم الـVPN رفض شهادة ملفّك — ارفع الملفّ الجديد من صفحة VPN')
         : why == 'auth'
-            ? 'خادم الـVPN رفض اليوزر أو كلمة المرور — صحّحهما من صفحة VPN'
-            : (msg.isEmpty ? 'الـVPN ما اتّصل الآن — حاول بعد قليل' : msg);
+            ? tl('خادم الـVPN رفض اليوزر أو كلمة المرور — صحّحهما من صفحة VPN')
+            : (msg.isEmpty ? tl('الـVPN ما اتّصل الآن — حاول بعد قليل') : msg);
     return PipeRoute.failed(text, reason: reason);
   }
 
@@ -891,7 +892,7 @@ class WsPipeTransport implements VpnPipeTransport {
     final first = await c.first.timeout(Duration(milliseconds: ms + 45000), onTimeout: () => null);
     if (first == null || first['success'] != true || first['data'] is! Map) {
       c.dispose();
-      if (first == null) throw SocketException('تعذّر فتح الممرّ — الخادم ما ردّ', port: port);
+      if (first == null) throw SocketException(tl('تعذّر فتح الممرّ — الخادم ما ردّ'), port: port);
       if (first['status'] == 429 || first['code'] == 'PIPE_BUSY') throw PipeBusy('${first['message'] ?? ''}'.trim());
       throw VpnPipe.failure(first, port: port);
     }
@@ -899,7 +900,7 @@ class WsPipeTransport implements VpnPipeTransport {
     final id = '${data['id'] ?? ''}';
     if (id.isEmpty) {
       c.dispose();
-      throw SocketException('تعذّر فتح الممرّ', port: port);
+      throw SocketException(tl('تعذّر فتح الممرّ'), port: port);
     }
     _conns[id] = c;
     c.onGone = () => _conns.remove(id);
@@ -1009,7 +1010,7 @@ class WsPipeTransport implements VpnPipeTransport {
       final t = d['ms'];
       return (data: base64Decode('${d['d'] ?? ''}'), ms: t is num && t > 0 ? t.round() : null);
     }
-    if (r['status'] == 504) throw TimeoutException('SNMP عبر الـVPN: الجهاز ما ردّ', Duration(milliseconds: ms));
+    if (r['status'] == 504) throw TimeoutException(tl('SNMP عبر الـVPN: الجهاز ما ردّ'), Duration(milliseconds: ms));
     throw VpnPipe.failure(r['body'], port: port);
   }
 
@@ -1189,7 +1190,7 @@ Future<_Handshake> _wsHandshake(Uri uri, Map<String, String> headers, Duration t
     final want = base64.encode(sha1.convert(utf8.encode('$key$_wsGuid')).bytes);
     if (res.headers.value('sec-websocket-accept') != want) {
       client.close(force: true);
-      throw const SocketException('مصافحة الاتّصال المفتوح لا تطابق');
+      throw SocketException(tl('مصافحة الاتّصال المفتوح لا تطابق'));
     }
     final socket = await res.detachSocket();
     client.close();
@@ -1264,7 +1265,7 @@ class _MuxConn {
       return await c.future.timeout(timeout);
     } on TimeoutException {
       _pending.remove(rid);
-      throw const SocketException('تعذّر الوصول للخادم (مهلة)');
+      throw SocketException(tl('تعذّر الوصول للخادم (مهلة)'));
     }
   }
 

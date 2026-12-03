@@ -23,6 +23,7 @@ import 'report_kit.dart';
 import 'report_prefs.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // تقريرا ايرث لنك على الشكل الموحّد (٢٢ نوفمبر — بند المقترح: «كشف حساب المشترك، وتقريرا ايرث لنك: نفس الشكل الموحّد»):
 // «استخدام التجريبيّ» و«المشتركون حسب الباقة». حالٌ الآن لا فترة (الخادم يحدّده) ⇒ بلا شريط فترة. «كل الشركات»: شركات ايرث لنك
@@ -106,7 +107,7 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
 
   Future<void> _loadCo(MergedCompany c, int seq) async {
     if (MergedMode.pagePermAny(c.key, const [perm]) == false) {
-      setState(() => cos[c.key] = _ElCo<T>(c, reason: MergedMode.noAccess('هذا التقرير فيها')));
+      setState(() => cos[c.key] = _ElCo<T>(c, reason: MergedMode.noAccess(tl('هذا التقرير فيها'))));
       return;
     }
     final r = await CompanyRoute.run(c.key, fetch);
@@ -165,7 +166,7 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
       if (c == null) continue;
       if (co.loading) {
         lines.add(RpCompanyLine(company: rp(c), state: RpCompanyState.loading));
-        outside.add('${c.name} (تُقرأ)');
+        outside.add(tl('{0} (تُقرأ)', [c.name]));
       } else if (!co.ok) {
         lines.add(RpCompanyLine(company: rp(c, note: co.reason), state: RpCompanyState.failed));
         outside.add('${c.name} (${co.reason ?? 'تعذّرت'})');
@@ -184,7 +185,7 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
         ok.fold<num>(0, (a, l) => a + (l.a ?? 0)),
         if (heads.length > 1) ok.fold<num>(0, (a, l) => a + (l.b ?? 0)),
       ],
-      outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+      outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) {
         picked = {c.key};
         unawaited(load());
@@ -199,7 +200,7 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
       return const Padding(padding: EdgeInsets.symmetric(vertical: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator())));
     }
     if (okCos.isNotEmpty) return null;
-    final reason = cos[open]?.reason ?? (cos.isEmpty ? 'لا شركات ايرث لنك' : 'تعذّرت القراءة الآن');
+    final reason = cos[open]?.reason ?? (cos.isEmpty ? tl('لا شركات ايرث لنك') : tl('تعذّرت القراءة الآن'));
     return RpCard(
       child: Column(children: [
         Icon(icon, size: 28, color: AppColors.textLow),
@@ -224,7 +225,7 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
             backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
-            title: Text(merged ? '$title · كل الشركات' : title, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+            title: Text(merged ? tl('{0} · كل الشركات', [title]) : title, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
             iconTheme: IconThemeData(color: AppColors.textHi),
           ),
         ),
@@ -247,14 +248,14 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
   /// التصدير بما على الشاشة — ملفٌّ واحد بعناوينه ورأسه.
   Future<void> export(String how, {required String title, required String base, required List<String> columns, required List<List<String>> rows, required List<String> details}) {
     if (busy) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر حتى تكتمل الأرقام ثمّ صدّر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى تكتمل الأرقام ثمّ صدّر'))));
       return Future.value();
     }
-    const subtitle = 'الآن';
+    final subtitle = tl('الآن');
     final all = [
-      if (merged) 'الشركات: ${[for (final c in okCos) c.c?.name ?? ''].where((n) => n.isNotEmpty).join('، ')}',
+      if (merged) tl('الشركات: {0}', [[for (final c in okCos) c.c?.name ?? ''].where((n) => n.isNotEmpty).join(tl('، '))]),
       ...details,
-      if (failed.isNotEmpty) 'ناقص: ${'merged.not_in_sum'.trm(args: [failed.map((n) => '«$n»').join('، ')])}',
+      if (failed.isNotEmpty) tl('ناقص: {0}', ['merged.not_in_sum'.trm(args: [failed.map((n) => '«$n»').join(tl('، '))])]),
     ];
     switch (how) {
       case 'pdf':
@@ -285,10 +286,10 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
   int _visible = _pageSize;
 
   /// «رتّب حسب» فوق المشتركين (المالك ٢٣ نوفمبر): التاريخ (الأحدث أوّلاً كما كانت) والاستهلاك والاسم — كالموقع.
-  static const _rowFields = [
-    OrderField('date', 'التاريخ', OrderKind.date),
-    OrderField('usage', 'الاستهلاك', OrderKind.number),
-    OrderField('name', 'الاسم', OrderKind.text),
+  static final _rowFields = [
+    OrderField('date', tl('التاريخ'), OrderKind.date),
+    OrderField('usage', tl('الاستهلاك'), OrderKind.number),
+    OrderField('name', tl('الاسم'), OrderKind.text),
   ];
   OrderValue _rowSort = rpDateDesc;
 
@@ -347,7 +348,7 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
 
   static String _day(String? raw) {
     final s = (raw ?? '').trim().replaceFirst('T', ' ');
-    return s.length >= 10 ? s.substring(0, 10).replaceAll('-', '/') : 'بلا تاريخ';
+    return s.length >= 10 ? s.substring(0, 10).replaceAll('-', '/') : tl('بلا تاريخ');
   }
 
   /// الساعة كما أرسلتها ايرث لنك (بتوقيتها) بنظام ١٢ «7:34 مساءً» (المالك ٢٢ نوفمبر: «الأوقات خلّي صباحاً ومساءً»).
@@ -400,7 +401,7 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
       how,
       title: 'el.test_usage_title'.tr(),
       base: 'el-test-usage',
-      columns: [if (merged) 'merged.col_company'.trm(), 'الاسم', 'اسم المستخدم', 'التاريخ', 'الاستهلاك'],
+      columns: [if (merged) 'merged.col_company'.trm(), tl('الاسم'), tl('اسم المستخدم'), tl('التاريخ'), tl('الاستهلاك')],
       rows: [
         for (final r in rows)
           [
@@ -412,9 +413,9 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
           ],
       ],
       details: [
-        if (_q.trim().isNotEmpty) 'البحث: «${_q.trim()}»',
+        if (_q.trim().isNotEmpty) tl('البحث: «{0}»', [_q.trim()]),
         if (_rowSort != rpDateDesc) orderLine(_rowFields, _rowSort) ?? '',
-        'عدد المشتركين: ${rows.length}',
+        tl('عدد المشتركين: {0}', [rows.length]),
       ],
     ));
   }
@@ -423,34 +424,34 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
   Widget build(BuildContext context) {
     final title = 'el.test_usage_title'.tr();
     final parts = <Widget>[
-      if (merged) ...[chips(), table(const ['المشتركون'], (co) => [co.rows!.length])],
+      if (merged) ...[chips(), table([tl('المشتركون')], (co) => [co.rows!.length])],
     ];
     final none = blank(LucideIcons.flaskConical300);
     if (none != null) return page(title, [...parts, none]);
     final all = [for (final co in okCos) ...co.rows!];
     final rows = _rows;
     parts.add(RpHeroKpi(
-      kpi: RpKpi(id: 'count', label: 'el.test_usage_count'.tr(), value: all.length, isCount: true, unit: 'مشترك', icon: LucideIcons.flaskConical300, tone: RpTone.info),
+      kpi: RpKpi(id: 'count', label: 'el.test_usage_count'.tr(), value: all.length, isCount: true, unit: tl('مشترك'), icon: LucideIcons.flaskConical300, tone: RpTone.info),
       compareWith: '',
       spark: const [],
       note: 'el.test_usage_hint'.tr(),
-      notes: [if (failed.isNotEmpty) 'merged.not_in_sum'.trm(args: [failed.map((n) => '«$n»').join('، ')])],
+      notes: [if (failed.isNotEmpty) 'merged.not_in_sum'.trm(args: [failed.map((n) => '«$n»').join(tl('، '))])],
     ));
     parts.add(RpRowsCard(
       query: _q,
       total: rows.length,
       days: _days(sortList(rows, _rowSort, _rowFields, _rowValue)),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
-      more: rows.length > _visible ? 'عرض المزيد (${rows.length - _visible})' : null,
+      more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,
       onMore: () => setState(() => _visible += _pageSize),
       onSearch: (q) => setState(() {
         _q = q;
         _visible = _pageSize;
       }),
-      searchHint: 'ابحث باسم المشترك أو يوزره',
-      title: 'المشتركون',
-      unit: 'مشترك',
-      empty: all.isEmpty ? 'el.test_usage_empty'.tr() : 'لا نتائج للبحث',
+      searchHint: tl('ابحث باسم المشترك أو يوزره'),
+      title: tl('المشتركون'),
+      unit: tl('مشترك'),
+      empty: all.isEmpty ? 'el.test_usage_empty'.tr() : tl('لا نتائج للبحث'),
     ));
     if (rows.isNotEmpty) {
       parts.add(RpExportBar(onPdf: () => _export('pdf'), onExcel: () => _export('excel'), onShare: () => _export('share')));
@@ -519,12 +520,12 @@ class _ElByPackageV2State extends State<ElByPackageV2Screen> with _ElLoad<ElByPa
       title: 'el.by_package_title'.tr(),
       base: 'el-by-package',
       // «كل الشركات»: المجموع ثمّ عمودٌ لكلّ شركة — ما على الشاشة وتفصيله
-      columns: ['الباقة', 'المشتركون', if (merged && cs.length > 1) ...[for (final c in cs) c.name]],
+      columns: [tl('الباقة'), tl('المشتركون'), if (merged && cs.length > 1) ...[for (final c in cs) c.name]],
       rows: [
         for (final r in rows)
           [r.name, '${r.count}', if (merged && cs.length > 1) ...[for (final c in cs) '${r.by[c.key] ?? 0}']],
       ],
-      details: ['إجمالي المشتركين: ${formatIQD(total)}', 'عدد الباقات: ${rows.length}'],
+      details: [tl('إجمالي المشتركين: {0}', [formatIQD(total)]), tl('عدد الباقات: {0}', [rows.length])],
     ));
   }
 
@@ -534,7 +535,7 @@ class _ElByPackageV2State extends State<ElByPackageV2Screen> with _ElLoad<ElByPa
     final parts = <Widget>[
       if (merged) ...[
         chips(),
-        table(const ['المشتركون', 'الباقات'], (co) => [co.rows!.fold<int>(0, (a, p) => a + p.count), co.rows!.length]),
+        table([tl('المشتركون'), tl('الباقات')], (co) => [co.rows!.fold<int>(0, (a, p) => a + p.count), co.rows!.length]),
       ],
     ];
     final none = blank(LucideIcons.package300);
@@ -543,23 +544,23 @@ class _ElByPackageV2State extends State<ElByPackageV2Screen> with _ElLoad<ElByPa
     final total = rows.fold<int>(0, (a, r) => a + r.count);
     final several = merged && okCos.length > 1;
     parts.add(RpHeroKpi(
-      kpi: RpKpi(id: 'total', label: 'el.by_package_total'.tr(), value: total, isCount: true, unit: 'مشترك', icon: LucideIcons.users300, tone: RpTone.brand),
+      kpi: RpKpi(id: 'total', label: 'el.by_package_total'.tr(), value: total, isCount: true, unit: tl('مشترك'), icon: LucideIcons.users300, tone: RpTone.brand),
       compareWith: '',
       spark: const [],
       note: '${'el.by_package_count'.tr()}: ${formatIQD(rows.length)}',
-      notes: [if (failed.isNotEmpty) 'merged.not_in_sum'.trm(args: [failed.map((n) => '«$n»').join('، ')])],
+      notes: [if (failed.isNotEmpty) 'merged.not_in_sum'.trm(args: [failed.map((n) => '«$n»').join(tl('، '))])],
     ));
     final cap = _all ? rows.length : _cap;
     parts.add(RpBreakdownCard(
-      title: 'الباقات',
+      title: tl('الباقات'),
       icon: LucideIcons.package300,
-      tabs: const ['المشتركون'],
+      tabs: [tl('المشتركون')],
       selected: 0,
       tone: RpTone.brand,
       countOnly: true,
-      unit: 'مشترك',
+      unit: tl('مشترك'),
       empty: 'el.by_package_empty'.tr(),
-      note: several ? 'الباقة نفسها من الشركات سطرٌ واحد' : null,
+      note: several ? tl('الباقة نفسها من الشركات سطرٌ واحد') : null,
       shares: [
         for (final r in rows.take(cap))
           RpShare(
@@ -572,7 +573,7 @@ class _ElByPackageV2State extends State<ElByPackageV2Screen> with _ElLoad<ElByPa
                 : null,
           ),
       ],
-      more: rows.length > cap ? 'عرض الكلّ (${rows.length})' : null,
+      more: rows.length > cap ? tl('عرض الكلّ ({0})', [rows.length]) : null,
       onMore: () => setState(() => _all = true),
     ));
     if (rows.isNotEmpty) {

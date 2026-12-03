@@ -9,6 +9,7 @@ import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// صفّ الإجراءات السريعة + شيت «إجراءات أخرى» — الشريحة 4 من مخطّط
 /// إعادة التصميم (2026-08-29).
@@ -319,7 +320,7 @@ class _MoreActionsSheet extends StatelessWidget {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: Icons.more_horiz_rounded,
-        title: 'إجراءات أخرى',
+        title: tl('إجراءات أخرى'),
         subtitle: subtitle,
         subtitleLtr: true,
         onClose: () => Navigator.of(context).pop(),

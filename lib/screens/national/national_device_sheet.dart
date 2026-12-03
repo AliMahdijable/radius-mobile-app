@@ -13,6 +13,7 @@ import '../../theme/typography.dart';
 import 'national_edit_widgets.dart';
 import 'national_task_sheet.dart' show NationalPortalLockBox;
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تعديل معلومات الجهاز» للمشروع الوطنيّ في التطبيق (٢ نوفمبر — المالك: «تعديل الفات والماك والرمز بصفحه وحده» ثمّ «لو تخليهن
 /// كلهن المتغيرات بصفحه وحده… مفروض تجلب الرمز وتظهره السابق قبل التغير»). نسخة الموقع (`WataniFatEdit.tsx`): الفات، السيريال، الماك
@@ -152,7 +153,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
       }
       if (!r.ok) {
         setState(() {
-          _fatsErr = r.error ?? 'تعذّر جلب فاتات هذا الـFDT';
+          _fatsErr = r.error ?? tl('تعذّر جلب فاتات هذا الـFDT');
           _fatsLoading = false;
         });
         return;
@@ -171,7 +172,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
     final r = await NationalDeviceApi.saveNetwork(widget.sid, fdtId: fdt, fatId: fat);
     if (!mounted) return;
     setState(() => _busy = null);
-    nationalEditSnack(context, r, 'تغيير الفات');
+    nationalEditSnack(context, r, tl('تغيير الفات'));
     if (r.ok || r.unconfirmed) {
       _changed = true;
       setState(() {
@@ -245,34 +246,34 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
       NationalEditSection(
         first: first,
         icon: LucideIcons.network300,
-        title: 'الفات',
+        title: tl('الفات'),
         now: n == null ? null : NationalNowValue(n.path),
         child: n == null
-            ? _state(err: _netErr, lock: _netLock, retry: _reload, loading: 'جارٍ قراءة الـFDT والفات من البوّابة…')
+            ? _state(err: _netErr, lock: _netLock, retry: _reload, loading: tl('جارٍ قراءة الـFDT والفات من البوّابة…'))
             : n.locked
-                ? _note('البوّابة تمنع تغيير الفات لهذا الاشتراك الآن (عناصر الشبكة مقفلة).', warn: true)
+                ? _note(tl('البوّابة تمنع تغيير الفات لهذا الاشتراك الآن (عناصر الشبكة مقفلة).'), warn: true)
                 : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Text('FDT', style: AppType.micro(color: AppColors.textMid)),
                     const SizedBox(height: 6),
-                    NationalPickField(title: 'اختر الـFDT', items: n.fdts, selectedId: _fdtId, enabled: !frozen, placeholder: 'اختر الـFDT', onPicked: _pickFdt),
+                    NationalPickField(title: tl('اختر الـFDT'), items: n.fdts, selectedId: _fdtId, enabled: !frozen, placeholder: tl('اختر الـFDT'), onPicked: _pickFdt),
                     const SizedBox(height: Sp.md),
-                    Text('الفات', style: AppType.micro(color: AppColors.textMid)),
+                    Text(tl('الفات'), style: AppType.micro(color: AppColors.textMid)),
                     const SizedBox(height: 6),
                     if (_otherFdt && _fatsLoading)
-                      Text('جارٍ جلب فاتات هذا الـFDT…', style: AppType.muted())
+                      Text(tl('جارٍ جلب فاتات هذا الـFDT…'), style: AppType.muted())
                     else if (_otherFdt && _fatsErr != null)
                       Text(_fatsErr!, style: AppType.micro(color: AppColors.error))
                     else
                       NationalPickField(
-                        title: 'اختر الفات',
+                        title: tl('اختر الفات'),
                         items: _fats,
                         selectedId: _fatId,
                         enabled: !frozen,
-                        placeholder: _fats.isEmpty ? 'لا فاتات لهذا الـFDT' : 'اختر الفات',
+                        placeholder: _fats.isEmpty ? tl('لا فاتات لهذا الـFDT') : tl('اختر الفات'),
                         onPicked: (f) => setState(() => _fatPick = f.id),
                       ),
                     const SizedBox(height: Sp.md),
-                    _saveButton('fat', 'حفظ الفات', enabled: ready, onPressed: _saveFat),
+                    _saveButton('fat', tl('حفظ الفات'), enabled: ready, onPressed: _saveFat),
                   ]),
       ),
     ];
@@ -285,8 +286,8 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
         NationalEditSection(
           first: first,
           icon: LucideIcons.cpu300,
-          title: 'الجهاز',
-          child: _state(err: _devErr, lock: _devLock, retry: _reload, loading: 'جارٍ قراءة معلومات الجهاز من البوّابة…'),
+          title: tl('الجهاز'),
+          child: _state(err: _devErr, lock: _devLock, retry: _reload, loading: tl('جارٍ قراءة معلومات الجهاز من البوّابة…')),
         ),
       ];
     }
@@ -306,10 +307,10 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
       NationalEditSection(
         first: first,
         icon: LucideIcons.cpu300,
-        title: 'الرقم التسلسليّ',
+        title: tl('الرقم التسلسليّ'),
         now: NationalNowValue(d.serial),
         child: d.locked
-            ? _note('البوّابة تمنع تغيير الرقم التسلسليّ لهذا الاشتراك الآن (عناصر الشبكة مقفلة).', warn: true)
+            ? _note(tl('البوّابة تمنع تغيير الرقم التسلسليّ لهذا الاشتراك الآن (عناصر الشبكة مقفلة).'), warn: true)
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 NationalLatinField(
                   controller: _serial,
@@ -317,21 +318,21 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
                   maxLength: 20,
                   upper: true,
                   enabled: !frozen,
-                  semanticLabel: 'الرقم التسلسليّ الجديد',
-                  error: serial.isNotEmpty && !_serialOk.hasMatch(serial) ? 'حروفٌ وأرقام إنكليزيّة، من ٦ إلى ٢٠' : null,
-                  helper: Text('تأكّد منه: رقمٌ تسلسليٌّ خطأ يقطع الخدمة عن المشترك.', style: AppType.micro(color: AppColors.textMid)),
+                  semanticLabel: tl('الرقم التسلسليّ الجديد'),
+                  error: serial.isNotEmpty && !_serialOk.hasMatch(serial) ? tl('حروفٌ وأرقام إنكليزيّة، من ٦ إلى ٢٠') : null,
+                  helper: Text(tl('تأكّد منه: رقمٌ تسلسليٌّ خطأ يقطع الخدمة عن المشترك.'), style: AppType.micro(color: AppColors.textMid)),
                   onChanged: (_) => setState(() => _serialTouched = true),
                 ),
                 const SizedBox(height: Sp.md),
-                _saveButton('serial', 'حفظ الرقم التسلسليّ', enabled: serialOk, onPressed: () => _saveDevice('serial', serial, 'تغيير الرقم التسلسليّ')),
+                _saveButton('serial', tl('حفظ الرقم التسلسليّ'), enabled: serialOk, onPressed: () => _saveDevice('serial', serial, 'تغيير الرقم التسلسليّ')),
               ]),
       ),
       NationalEditSection(
         icon: LucideIcons.router300,
-        title: 'الماك',
+        title: tl('الماك'),
         now: NationalNowValue(d.mac),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(d.lockedMac != null ? 'مقفلٌ على ${d.lockedMac}' : 'غير مقفل',
+          Text(d.lockedMac != null ? tl('مقفلٌ على {0}', [d.lockedMac]) : tl('غير مقفل'),
               style: AppType.micro(color: d.lockedMac != null ? AppColors.textHi : AppColors.textMid)),
           const SizedBox(height: Sp.sm),
           NationalLatinField(
@@ -340,13 +341,13 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
             maxLength: 17,
             upper: true,
             enabled: !frozen,
-            semanticLabel: 'قفل الماك على',
-            error: mac.isNotEmpty && !_macOk.hasMatch(mac) ? 'بصيغة AA:BB:CC:DD:EE:FF' : null,
+            semanticLabel: tl('قفل الماك على'),
+            error: mac.isNotEmpty && !_macOk.hasMatch(mac) ? tl('بصيغة AA:BB:CC:DD:EE:FF') : null,
             onChanged: (_) => setState(() => _macTouched = true),
           ),
           const SizedBox(height: Sp.md),
           Row(children: [
-            Expanded(child: _saveButton('mac', 'قفل الماك', icon: LucideIcons.lock300, enabled: macOk, onPressed: () => _saveDevice('mac', mac, 'قفل الماك'))),
+            Expanded(child: _saveButton('mac', tl('قفل الماك'), icon: LucideIcons.lock300, enabled: macOk, onPressed: () => _saveDevice('mac', mac, 'قفل الماك'))),
             if (d.lockedMac != null) ...[
               const SizedBox(width: Sp.sm),
               SizedBox(
@@ -354,7 +355,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
                 child: OutlinedButton.icon(
                   onPressed: frozen ? null : () => _saveDevice('mac', '', 'فكّ قفل الماك'),
                   icon: const Icon(LucideIcons.lockOpen300, size: 17),
-                  label: const Text('فكّ القفل'),
+                  label: Text(tl('فكّ القفل')),
                 ),
               ),
             ],
@@ -363,47 +364,47 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
       ),
       NationalEditSection(
         icon: LucideIcons.keyRound300,
-        title: 'الرمز',
+        title: tl('الرمز'),
         now: NationalSecretValue(value: d.password, hidden: d.passwordHidden),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           NationalLatinField(
             controller: _pw,
-            hint: 'الرمز الجديد',
+            hint: tl('الرمز الجديد'),
             maxLength: 64,
             secret: true,
             enabled: !frozen,
-            semanticLabel: 'الرمز الجديد',
-            error: pw.isNotEmpty && !(d.passwordRule?.passes(pw) ?? true) ? 'الرمز لا يطابق شروط البوّابة' : null,
+            semanticLabel: tl('الرمز الجديد'),
+            error: pw.isNotEmpty && !(d.passwordRule?.passes(pw) ?? true) ? tl('الرمز لا يطابق شروط البوّابة') : null,
             helper: d.passwordRule?.description == null ? null : Text(d.passwordRule!.description!, style: AppType.micro(color: AppColors.textMid)),
             onChanged: (_) => setState(() {}),
           ),
           if (pw.isNotEmpty && pw == d.password) ...[
             const SizedBox(height: 6),
-            Text('هذا هو الرمز الحاليّ نفسه.', style: AppType.micro(color: AppColors.textMid)),
+            Text(tl('هذا هو الرمز الحاليّ نفسه.'), style: AppType.micro(color: AppColors.textMid)),
           ],
           const SizedBox(height: Sp.md),
-          _saveButton('password', 'حفظ الرمز', enabled: pwOk, onPressed: () => _saveDevice('password', pw, 'تغيير الرمز')),
+          _saveButton('password', tl('حفظ الرمز'), enabled: pwOk, onPressed: () => _saveDevice('password', pw, 'تغيير الرمز')),
         ]),
       ),
       NationalEditSection(
         icon: LucideIcons.cable300,
-        title: 'نوع الجهاز',
+        title: tl('نوع الجهاز'),
         now: NationalNowValue(d.vendor?.name),
         child: d.locked
-            ? _note('البوّابة تمنع تغيير نوع الجهاز لهذا الاشتراك الآن (عناصر الشبكة مقفلة).', warn: true)
+            ? _note(tl('البوّابة تمنع تغيير نوع الجهاز لهذا الاشتراك الآن (عناصر الشبكة مقفلة).'), warn: true)
             : d.vendors == null
-                ? _note('تعذّرت قراءة أنواع الأجهزة من البوّابة (صلاحيّة عناصر الشبكة).')
+                ? _note(tl('تعذّرت قراءة أنواع الأجهزة من البوّابة (صلاحيّة عناصر الشبكة).'))
                 : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     NationalPickField(
-                      title: 'نوع الجهاز',
+                      title: tl('نوع الجهاز'),
                       items: d.vendors!,
                       selectedId: vendorId,
                       enabled: !frozen,
-                      placeholder: 'اختر نوع الجهاز',
+                      placeholder: tl('اختر نوع الجهاز'),
                       onPicked: (v) => setState(() => _vendorPick = v.id),
                     ),
                     const SizedBox(height: Sp.md),
-                    _saveButton('vendor', 'حفظ النوع',
+                    _saveButton('vendor', tl('حفظ النوع'),
                         enabled: vendorId.isNotEmpty && vendorId != d.vendor?.id, onPressed: () => _saveDevice('vendor', vendorId, 'تغيير نوع الجهاز')),
                   ]),
       ),
@@ -413,7 +414,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
-    final title = widget.devOn ? 'تعديل معلومات الجهاز' : 'تغيير الفات';
+    final title = widget.devOn ? tl('تعديل معلومات الجهاز') : tl('تغيير الفات');
     final d = _dev;
     return PopScope(
       canPop: _busy == null,
@@ -422,7 +423,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
         header: SheetHeaderBar(
           icon: widget.devOn ? LucideIcons.cpu300 : LucideIcons.network300,
           title: title,
-          subtitle: widget.name ?? 'يُحفظ في بوّابة المشروع الوطني',
+          subtitle: widget.name ?? tl('يُحفظ في بوّابة المشروع الوطني'),
           onClose: () {
             if (_busy == null) Navigator.of(context).pop(_changed);
           },
@@ -435,7 +436,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.md)),
                 child: Row(children: [
-                  Text('اسم الجهاز', style: AppType.muted(color: AppColors.textMid)),
+                  Text(tl('اسم الجهاز'), style: AppType.muted(color: AppColors.textMid)),
                   const Spacer(),
                   Flexible(child: Text(d!.username!, textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.labelBold(color: AppColors.textHi))),
                 ]),
@@ -445,7 +446,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
             if (widget.fatOn) ..._fatSection(first: true),
             if (widget.devOn) ..._deviceSections(first: !widget.fatOn),
             const SizedBox(height: Sp.lg),
-            Text('كلّ قسمٍ يُحفظ بزرّه في بوّابة المشروع الوطني — طلبٌ واحد بلا إعادة.', style: AppType.micro(color: AppColors.textHint)),
+            Text(tl('كلّ قسمٍ يُحفظ بزرّه في بوّابة المشروع الوطني — طلبٌ واحد بلا إعادة.'), style: AppType.micro(color: AppColors.textHint)),
           ],
         ),
       ),

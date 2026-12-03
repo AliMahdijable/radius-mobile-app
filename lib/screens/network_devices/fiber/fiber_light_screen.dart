@@ -18,6 +18,7 @@ import 'fiber_pon_screen.dart';
 import 'fiber_sheets.dart';
 import 'fiber_tech_screen.dart';
 import 'fiber_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «صحّة الضوء»: توزيع القراءات، وصندوقٌ نزل كلّه سوا (خلل الصندوق)، وجهازٌ نزل فجأة وحده (وصلته)، وضعيفٌ ثابت (المسافة).
 class FiberLightScreen extends StatefulWidget {
@@ -77,9 +78,9 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
         context,
-        subtitle: '${FiberText.devices(_m.onus.length)} · $readings قراءة',
+        subtitle: tl('{0} · {1} قراءة', [FiberText.devices(_m.onus.length), readings]),
         mobile: AppBar(
-          title: const FitTitle('صحّة الضوء'),
+          title: FitTitle(tl('صحّة الضوء')),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
@@ -93,13 +94,13 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
             child: Text(
-              iso('$readings قراءة من ${FiberText.devices(_m.onus.length)}${_m.lastOkAt == null ? '' : ' · ${FiberText.clock(_m.lastOkAt!)}'}'),
+              iso(tl('{0} قراءة من {1}{2}', [readings, FiberText.devices(_m.onus.length), _m.lastOkAt == null ? '' : ' · ${FiberText.clock(_m.lastOkAt!)}'])),
               style: AppType.body(color: AppColors.textMid),
             ),
           ),
           if (caps != null && !caps.hasOptics)
-            const FiberNotice(
-              text: 'هذا الأولت ما يعطي قراءة الضوء عبر SNMP، فلا توزيع ولا تاريخ له. الحالة والأعطال تعمل.',
+            FiberNotice(
+              text: tl('هذا الأولت ما يعطي قراءة الضوء عبر SNMP، فلا توزيع ولا تاريخ له. الحالة والأعطال تعمل.'),
               tone: AppTone.info,
             ),
           if (pons.length > 1) _filter(pons),
@@ -116,8 +117,8 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
             _stable(r, byKey),
           ],
           if (_bookReady && r.historyDays < 3)
-            const FiberNotice(
-              text: 'تاريخ الضوء يتجمّع من الآن — «نزل فجأة» و«ضعيف بس ثابت» يحتاجان أيّاماً من القراءات.',
+            FiberNotice(
+              text: tl('تاريخ الضوء يتجمّع من الآن — «نزل فجأة» و«ضعيف بس ثابت» يحتاجان أيّاماً من القراءات.'),
               tone: AppTone.info,
               icon: LucideIcons.history300,
             ),
@@ -137,7 +138,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
               Padding(
                 padding: const EdgeInsetsDirectional.only(end: Sp.sm),
                 child: ChoiceChip(
-                  label: Text(p == null ? 'الكلّ' : iso(fiberPonDisplay(p))),
+                  label: Text(p == null ? tl('الكلّ') : iso(fiberPonDisplay(p))),
                   selected: _pon == p,
                   onSelected: (_) => setState(() => _pon = p),
                   showCheckmark: false,
@@ -154,17 +155,17 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
   Widget _bands(FiberLightReport r) => Padding(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
         child: Row(children: [
-          Expanded(child: FiberStat(label: 'جيّد', value: '${r.good}', foot: 'أعلى من ${iso('-25')}', accent: AppColors.chartLine)),
+          Expanded(child: FiberStat(label: tl('جيّد'), value: '${r.good}', foot: tl('أعلى من {0}', [iso('-25')]), accent: AppColors.chartLine)),
           const SizedBox(width: 6),
           Expanded(
-            child: FiberStat(label: 'حدّي', value: '${r.marginal}', foot: '${iso('-25')} إلى ${iso('-27')}', accent: AppTone.warning.fill, valueColor: r.marginal > 0 ? AppTone.warning.fill : null),
+            child: FiberStat(label: tl('حدّي'), value: '${r.marginal}', foot: tl('{0} إلى {1}', [iso('-25'), iso('-27')]), accent: AppTone.warning.fill, valueColor: r.marginal > 0 ? AppTone.warning.fill : null),
           ),
           const SizedBox(width: 6),
           Expanded(
-            child: FiberStat(label: 'ضعيف', value: '${r.weak}', foot: '${iso('-27')} وأقلّ', accent: AppColors.errorFill, valueColor: r.weak > 0 ? AppColors.error : null),
+            child: FiberStat(label: tl('ضعيف'), value: '${r.weak}', foot: tl('{0} وأقلّ', [iso('-27')]), accent: AppColors.errorFill, valueColor: r.weak > 0 ? AppColors.error : null),
           ),
           const SizedBox(width: 6),
-          Expanded(child: FiberStat(label: 'بلا قراءة', value: '${r.noReading}', foot: 'مفصولة', accent: AppColors.borderStrong)),
+          Expanded(child: FiberStat(label: tl('بلا قراءة'), value: '${r.noReading}', foot: tl('مفصولة'), accent: AppColors.borderStrong)),
         ]),
       );
 
@@ -184,17 +185,17 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            Expanded(child: Text('توزيع الضوء', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis)),
+            Expanded(child: Text(tl('توزيع الضوء'), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis)),
             Flexible(
               child: FitLine(
                 alignment: AlignmentDirectional.centerEnd,
-                child: Text(iso('عدد الأجهزة بكلّ قراءة · dBm'), style: AppType.muted(color: AppColors.textMid), maxLines: 1),
+                child: Text(iso(tl('عدد الأجهزة بكلّ قراءة · dBm')), style: AppType.muted(color: AppColors.textMid), maxLines: 1),
               ),
             ),
           ]),
           const SizedBox(height: Sp.md),
           Semantics(
-            label: 'توزيع الضوء: ${r.good} جيّد، ${r.marginal} حدّي، ${r.weak} ضعيف',
+            label: tl('توزيع الضوء: {0} جيّد، {1} حدّي، {2} ضعيف', [r.good, r.marginal, r.weak]),
             excludeSemantics: true,
             child: Directionality(
               textDirection: TextDirection.ltr,
@@ -257,13 +258,13 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
             const FiberIconBox(LucideIcons.package300, tone: AppTone.warning),
             const SizedBox(width: Sp.sm),
             Expanded(
-              child: Text(iso('${box.name}: ${b.drops.length == b.boxOnusWithData ? 'أجهزته كلّها' : FiberText.devices(b.drops.length)} نزلت سوا'),
+              child: Text(iso(tl('{0}: {1} نزلت سوا', [box.name, b.drops.length == b.boxOnusWithData ? tl('أجهزته كلّها') : FiberText.devices(b.drops.length)])),
                   style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
           ]),
           const SizedBox(height: Sp.sm),
           Text(
-            iso('نزل ضوءها ${b.avgDrop.toStringAsFixed(1)} dB عن أيّامها السابقة، يعني المشكلة بالصندوق نفسه — رطوبة أو وصلة الدخول — مو بالبيوت.'),
+            iso(tl('نزل ضوءها {0} dB عن أيّامها السابقة، يعني المشكلة بالصندوق نفسه — رطوبة أو وصلة الدخول — مو بالبيوت.', [b.avgDrop.toStringAsFixed(1)])),
             style: AppType.body(color: AppColors.textBody),
           ),
           const SizedBox(height: Sp.sm),
@@ -279,13 +280,13 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
                   FiberRx(d.current, style: AppType.bodyBold()),
                 ]),
               ),
-            if (b.drops.length > 6) Text('و${b.drops.length - 6} غيرها', style: AppType.muted(color: AppColors.textMid)),
+            if (b.drops.length > 6) Text(tl('و{0} غيرها', [b.drops.length - 6]), style: AppType.muted(color: AppColors.textMid)),
           ]),
           const SizedBox(height: Sp.md),
           OutlinedButton(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FiberPonScreen(monitor: _m, pon: box.pon))),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-            child: const Text('افتح الصندوق'),
+            child: Text(tl('افتح الصندوق')),
           ),
         ]),
       ),
@@ -295,7 +296,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
   Widget _dropRow(RxDrop d, Map<String, FiberOnuLive> byKey, {String? foot}) {
     final o = byKey[d.key];
     final title = o == null ? fiberOnuKeyDisplay(d.key) : fiberOnuTitle(FiberStore.layout.value, _m.oltId, o);
-    final sub = o == null ? '' : '${fiberPonDisplay(o.pon)} · كان ${d.baseline.toStringAsFixed(1)}';
+    final sub = o == null ? '' : tl('{0} · كان {1}', [fiberPonDisplay(o.pon), d.baseline.toStringAsFixed(1)]);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(children: [
@@ -305,18 +306,18 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
             Text(iso(foot ?? sub), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ),
-        FiberSpark(days: d.series, semantics: 'نازل من ${d.baseline.toStringAsFixed(1)} إلى ${d.current.toStringAsFixed(1)}'),
+        FiberSpark(days: d.series, semantics: tl('نازل من {0} إلى {1}', [d.baseline.toStringAsFixed(1), d.current.toStringAsFixed(1)])),
         const SizedBox(width: Sp.sm),
         SizedBox(
           width: 58,
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             FiberRx(d.current, style: AppType.cardTitleBold()),
-            Text(iso('نزل ${d.drop.toStringAsFixed(1)}'), style: AppType.micro(color: AppTone.danger.onSoft), maxLines: 1),
+            Text(iso(tl('نزل {0}', [d.drop.toStringAsFixed(1)])), style: AppType.micro(color: AppTone.danger.onSoft), maxLines: 1),
           ]),
         ),
         if (o != null)
           IconButton(
-            tooltip: 'افحصه بوضع الفنّي',
+            tooltip: tl('افحصه بوضع الفنّي'),
             icon: Icon(LucideIcons.wrench300, size: 17, color: AppColors.brandLight),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FiberTechScreen(monitor: _m, onuKey: o.key))),
           ),
@@ -330,9 +331,9 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('نزل فجأة · آخر 7 أيّام', style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('نزل فجأة · آخر 7 أيّام'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           for (final d in r.suddenDrops.take(12)) _dropRow(d, byKey),
-          Text('نزولٌ فجائيّ لجهازٍ واحد غالباً وصلةٌ متّسخة أو سلكٌ منثني عنده — يُصلَح قبل ما يشتكي المشترك.',
+          Text(tl('نزولٌ فجائيّ لجهازٍ واحد غالباً وصلةٌ متّسخة أو سلكٌ منثني عنده — يُصلَح قبل ما يشتكي المشترك.'),
               style: AppType.muted(color: AppColors.textMid)),
         ]),
       ),
@@ -345,14 +346,14 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('ضعيف بس ثابت', style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('ضعيف بس ثابت'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           for (final s in r.stableWeak.take(12))
             _dropRow(
               RxDrop(key: s.key, current: s.current, baseline: s.current, series: s.series),
               byKey,
-              foot: '${byKey[s.key] == null ? '' : '${fiberPonDisplay(byKey[s.key]!.pon)} · '}ثابت ${s.days} أيّام',
+              foot: tl('{0}ثابت {1} أيّام', [byKey[s.key] == null ? '' : '${fiberPonDisplay(byKey[s.key]!.pon)} · ', s.days]),
             ),
-          Text('ضعفه من المسافة أو تصميم الخطّ، مو من خللٍ جديد. إذا تكرّر انقطاعه فكّر بموزّعٍ أقرب له.',
+          Text(tl('ضعفه من المسافة أو تصميم الخطّ، مو من خللٍ جديد. إذا تكرّر انقطاعه فكّر بموزّعٍ أقرب له.'),
               style: AppType.muted(color: AppColors.textMid)),
         ]),
       ),
@@ -366,7 +367,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('تحتاج انتباهاً الآن · ${weak.length}', style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('تحتاج انتباهاً الآن · {0}', [weak.length]), style: AppType.cardTitleBold(color: AppColors.textHi)),
           for (final o in weak.take(40))
             FiberOnuRow(
               oltId: _m.oltId,

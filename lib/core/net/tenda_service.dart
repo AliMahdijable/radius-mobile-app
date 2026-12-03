@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import '../../models/device_health.dart';
 import 'router_types.dart';
 import 'device_net.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// راوتر Tenda (واجهة GoAhead — F3 بفيرموير V12.01.01.42 وراوترٌ آخر بـV02.03.01.110، قِيسا حيّاً ١٢ نوفمبر على راوترَي مشتركَين):
 ///
@@ -134,7 +135,7 @@ class TendaWifi {
   static String _label(Object? mode) {
     final m = '${mode ?? ''}'.trim();
     if (m.isEmpty) return '';
-    if (_open(m)) return 'مفتوحة';
+    if (_open(m)) return tl('مفتوحة');
     final u = m.toUpperCase().replaceAll(RegExp(r'[/-](AES|TKIP|TKIPAES|AESTKIP|PSK)$'), '').replaceAll('-PSK', '');
     return switch (u) { 'WPAWPA2' || 'WPA&WPA2' || 'WPA/WPA2' => 'WPA/WPA2', _ => u };
   }

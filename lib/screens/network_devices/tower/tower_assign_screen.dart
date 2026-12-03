@@ -16,6 +16,7 @@ import '../../desktop/desk_widgets.dart';
 import 'tower_logic.dart';
 import 'tower_paint.dart';
 import 'tower_topology_logic.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أجهزة البرج» — المالك ١١ نوفمبر: «نضيف ميزه الوكيل يسند الاجهزه للمنطقة معينه».
 ///
@@ -85,7 +86,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
       if (r.ok) {
         moved += r.moved;
       } else {
-        error = r.message ?? 'تعذّر نقل الأجهزة';
+        error = r.message ?? tl('تعذّر نقل الأجهزة');
       }
     }
     if (error == null && removed.isNotEmpty) {
@@ -93,7 +94,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
       if (r.ok) {
         moved += r.moved;
       } else {
-        error = r.message ?? 'تعذّر نقل الأجهزة';
+        error = r.message ?? tl('تعذّر نقل الأجهزة');
       }
     }
     // ما نُقل نُقل ولو فشل النصف الثاني — القوائم تتحدّث على أيّ حال
@@ -111,10 +112,10 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
     if (!_dirty || _saving) return !_saving;
     final leave = await showConfirmSheet(
       context,
-      title: 'الخروج بلا حفظ؟',
-      message: 'اخترت أجهزةً ولم تحفظ. تخرج وتُترك كما كانت؟',
-      confirmLabel: 'اخرج بلا حفظ',
-      cancelLabel: 'ابقَ',
+      title: tl('الخروج بلا حفظ؟'),
+      message: tl('اخترت أجهزةً ولم تحفظ. تخرج وتُترك كما كانت؟'),
+      confirmLabel: tl('اخرج بلا حفظ'),
+      cancelLabel: tl('ابقَ'),
       icon: LucideIcons.triangleAlert300,
       tone: AppTone.warning,
     );
@@ -158,12 +159,12 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            title: Text('أجهزة «${widget.regionName}»'),
+            title: Text(tl('أجهزة «{0}»', [widget.regionName])),
             backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(
-              tooltip: 'إغلاق',
+              tooltip: tl('إغلاق'),
               icon: const Icon(LucideIcons.x300, size: 20),
               onPressed: () => Navigator.maybePop(context),
             ),
@@ -176,13 +177,13 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SheetSearchField(
                 controller: _search,
-                hint: 'ابحث بالاسم أو العنوان أو البرج',
+                hint: tl('ابحث بالاسم أو العنوان أو البرج'),
                 onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
               ),
               const SizedBox(height: 6),
               Row(children: [
                 Expanded(
-                  child: Text('علِّم الأجهزة التي على هذا البرج · المختار ${_picked.length}',
+                  child: Text(tl('علِّم الأجهزة التي على هذا البرج · المختار {0}', [_picked.length]),
                       style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
                 if (shown.isNotEmpty)
@@ -196,7 +197,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
                       minimumSize: const Size(44, 34),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    child: Text(allOn ? 'ألغِ الظاهر' : 'علِّم الظاهر', style: AppType.bodyStrong(color: AppColors.brand)),
+                    child: Text(allOn ? tl('ألغِ الظاهر') : tl('علِّم الظاهر'), style: AppType.bodyStrong(color: AppColors.brand)),
                   ),
               ]),
             ]),
@@ -206,18 +207,18 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(Sp.xxl),
-                      child: Text(widget.devices.isEmpty ? 'لا أجهزة بعد — أضفها من قسم الأجهزة.' : 'لا جهاز بهذا البحث',
+                      child: Text(widget.devices.isEmpty ? tl('لا أجهزة بعد — أضفها من قسم الأجهزة.') : tl('لا جهاز بهذا البحث'),
                           textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
                     ),
                   )
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.lg),
                     children: [
-                      if (here.isNotEmpty) _header('على هذا البرج · ${here.length}'),
+                      if (here.isNotEmpty) _header(tl('على هذا البرج · {0}', [here.length])),
                       for (final d in here) _row(d),
-                      if (free.isNotEmpty) _header('بلا منطقة · ${free.length}'),
+                      if (free.isNotEmpty) _header(tl('بلا منطقة · {0}', [free.length])),
                       for (final d in free) _row(d),
-                      if (elsewhere.isNotEmpty) _header('على أبراجٍ أخرى · ${elsewhere.length}'),
+                      if (elsewhere.isNotEmpty) _header(tl('على أبراجٍ أخرى · {0}', [elsewhere.length])),
                       for (final d in elsewhere) _row(d),
                     ],
                   ),
@@ -232,10 +233,10 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
               Expanded(
                 child: Text(
                   !_dirty
-                      ? 'لا تغيير'
+                      ? tl('لا تغيير')
                       : [
-                          if (_added.isNotEmpty) 'يدخل ${TopoText.devices(_added.length)}',
-                          if (_removed.isNotEmpty) 'يخرج ${TopoText.devices(_removed.length)}',
+                          if (_added.isNotEmpty) tl('يدخل {0}', [TopoText.devices(_added.length)]),
+                          if (_removed.isNotEmpty) tl('يخرج {0}', [TopoText.devices(_removed.length)]),
                         ].join(' · '),
                   style: AppType.body(color: _dirty ? AppColors.textHi : AppColors.textMid),
                   maxLines: 2,
@@ -258,7 +259,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
                   child: _saving
                       ? const SizedBox(
                           width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
-                      : Text('حفظ', style: AppType.buttonBold(color: _dirty ? AppColors.onBrand : AppColors.textLow)),
+                      : Text(tl('حفظ'), style: AppType.buttonBold(color: _dirty ? AppColors.onBrand : AppColors.textLow)),
                 ),
               ),
             ]),
@@ -280,7 +281,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
     // ما سيحدث لهذا الجهاز عند الحفظ — يُقال صريحاً
     final String? change = on == was
         ? null
-        : (on ? (other ? 'يُنقل من «${widget.towerName(d.regionId!)}»' : 'يدخل البرج') : 'يخرج إلى «بلا منطقة»');
+        : (on ? (other ? tl('يُنقل من «{0}»', [widget.towerName(d.regionId!)]) : tl('يدخل البرج')) : tl('يخرج إلى «بلا منطقة»'));
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Semantics(

@@ -15,6 +15,7 @@ import 'national_edit_widgets.dart';
 import 'national_task_sheet.dart' show NationalPortalLockBox;
 import 'national_ticket_write.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تنصيب الجهاز» — مهمّة «اعداد مشترك» من طلب تسجيلٍ في بوّابة المشروع الوطنيّ (٢ نوفمبر، المالك: «اكو طلبات تتطلب تدخل يعني النقر
 /// على زر تنصيب الجهاز install يفتح نافذه ثانيه» ثمّ «تنصيب الجهاز مفروض تكمله»). نسخة الموقع (`WataniInstall.tsx`) بصفحةٍ واحدة:
@@ -134,7 +135,7 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
       }
       if (!r.ok) {
         setState(() {
-          _fatsErr = r.error ?? 'تعذّر جلب فاتات هذا الـFDT';
+          _fatsErr = r.error ?? tl('تعذّر جلب فاتات هذا الـFDT');
           _fatsLoading = false;
         });
         return;
@@ -191,23 +192,23 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
     final fats = _fats ?? const <NationalNetRef>[];
     return {
       'username': u.isEmpty
-          ? 'اكتب اسم مستخدم الجهاز'
+          ? tl('اكتب اسم مستخدم الجهاز')
           : !_userShape(u)
-              ? (i.usernameRule?.description ?? 'حروفٌ إنكليزيّة وأرقام وفيه حرفٌ ورقم (٣–٣٠)')
+              ? (i.usernameRule?.description ?? tl('حروفٌ إنكليزيّة وأرقام وفيه حرفٌ ورقم (٣–٣٠)'))
               : check?.valid == false
-                  ? (check!.message ?? 'البوّابة لا تقبل هذا الاسم')
+                  ? (check!.message ?? tl('البوّابة لا تقبل هذا الاسم'))
                   : null,
       'password': pw.isEmpty
-          ? 'اكتب رمز الجهاز'
+          ? tl('اكتب رمز الجهاز')
           : (pw.length > 64 || !(i.passwordRule?.passes(pw) ?? true))
-              ? (i.passwordRule?.description ?? 'الرمز لا يطابق شروط البوّابة')
+              ? (i.passwordRule?.description ?? tl('الرمز لا يطابق شروط البوّابة'))
               : null,
-      'point': _pointOk.hasMatch(_point.text.trim()) ? null : 'حروفٌ وأرقام إنكليزيّة فقط (حتى ٢٠)',
-      'fdt': _fdtId.isEmpty ? 'اختر الـFDT' : null,
-      'fat': (_fatId != null && fats.any((f) => f.id == _fatId)) ? null : 'اختر الفات',
-      'serial': _serialOk.hasMatch(serial) ? null : 'حروفٌ وأرقام إنكليزيّة، من ٦ إلى ٢٠',
-      'vendor': (_vendorId != null && i.vendors.any((v) => v.id == _vendorId)) ? null : 'اختر نوع الجهاز',
-      'code': _codeOk.hasMatch(_code.text.trim()) ? null : 'اكتب رمز التفعيل (بلا مسافات)',
+      'point': _pointOk.hasMatch(_point.text.trim()) ? null : tl('حروفٌ وأرقام إنكليزيّة فقط (حتى ٢٠)'),
+      'fdt': _fdtId.isEmpty ? tl('اختر الـFDT') : null,
+      'fat': (_fatId != null && fats.any((f) => f.id == _fatId)) ? null : tl('اختر الفات'),
+      'serial': _serialOk.hasMatch(serial) ? null : tl('حروفٌ وأرقام إنكليزيّة، من ٦ إلى ٢٠'),
+      'vendor': (_vendorId != null && i.vendors.any((v) => v.id == _vendorId)) ? null : tl('اختر نوع الجهاز'),
+      'code': _codeOk.hasMatch(_code.text.trim()) ? null : tl('اكتب رمز التفعيل (بلا مسافات)'),
     };
   }
 
@@ -225,7 +226,7 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
     final errs = _errors();
     setState(() => _tried = true);
     if (errs.values.any((e) => e != null)) {
-      showSheetSnack(context, 'أكمل الحقول المؤشَّرة', isError: true, autoExplain: false);
+      showSheetSnack(context, tl('أكمل الحقول المؤشَّرة'), isError: true, autoExplain: false);
       return;
     }
     final fdt = i.fdts.firstWhere((x) => x.id == _fdtId);
@@ -233,17 +234,17 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
     final vendor = i.vendors.firstWhere((x) => x.id == _vendorId);
     final go = await showConfirmSheet(
       context,
-      title: 'تأكيد التركيب',
+      title: tl('تأكيد التركيب'),
       message: [
-        'يُرسل مرّةً واحدة ويغلق المهمّة في البوّابة:',
-        'اسم مستخدم الجهاز: ${_user.text.trim()}',
-        'الرقم التسلسليّ: ${_serial.text.trim()}',
-        'نوع الجهاز: ${vendor.name}',
-        'FDT ← الفات: ${fdt.name} ← ${fat.name}',
-        'رقم توريد النقطة (HTWC): ${_point.text.trim()}',
+        tl('يُرسل مرّةً واحدة ويغلق المهمّة في البوّابة:'),
+        tl('اسم مستخدم الجهاز: {0}', [_user.text.trim()]),
+        tl('الرقم التسلسليّ: {0}', [_serial.text.trim()]),
+        tl('نوع الجهاز: {0}', [vendor.name]),
+        tl('FDT ← الفات: {0} ← {1}', [fdt.name, fat.name]),
+        tl('رقم توريد النقطة (HTWC): {0}', [_point.text.trim()]),
       ].join('\n'),
-      confirmLabel: 'تأكيد وإرسال',
-      cancelLabel: 'رجوع',
+      confirmLabel: tl('تأكيد وإرسال'),
+      cancelLabel: tl('رجوع'),
       icon: LucideIcons.wrench300,
     );
     if (go != true || !mounted) return;
@@ -265,16 +266,16 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
-      showSheetSnack(context, r.message ?? (r.applied ? 'تمّ التركيب — المهمّة مكتملة' : 'قبلت البوّابة التركيب'));
+      showSheetSnack(context, r.message ?? (r.applied ? tl('تمّ التركيب — المهمّة مكتملة') : tl('قبلت البوّابة التركيب')));
       Navigator.of(context).pop(true);
       return;
     }
     if (r.unconfirmed) {
-      setState(() => _unconfirmed = r.message ?? 'لم يتأكّد التركيب — لا تُعده الآن؛ افتح المهمّة بعد دقيقة وتحقّق من حالتها');
+      setState(() => _unconfirmed = r.message ?? tl('لم يتأكّد التركيب — لا تُعده الآن؛ افتح المهمّة بعد دقيقة وتحقّق من حالتها'));
       return;
     }
     if (r.code == 'ALREADY_DONE' || r.code == 'REPEATED') {
-      showSheetSnack(context, r.message ?? 'سُجّل تركيب هذه المهمّة للتوّ', duration: const Duration(seconds: 8));
+      showSheetSnack(context, r.message ?? tl('سُجّل تركيب هذه المهمّة للتوّ'), duration: const Duration(seconds: 8));
       Navigator.of(context).pop(true);
       return;
     }
@@ -293,10 +294,10 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
     if (dirty) {
       final go = await showConfirmSheet(
         context,
-        title: 'إغلاق بلا تركيب؟',
-        message: 'ما كتبته يُمسح ولا يُرسل شيء.',
-        confirmLabel: 'إغلاق',
-        cancelLabel: 'البقاء',
+        title: tl('إغلاق بلا تركيب؟'),
+        message: tl('ما كتبته يُمسح ولا يُرسل شيء.'),
+        confirmLabel: tl('إغلاق'),
+        cancelLabel: tl('البقاء'),
         icon: LucideIcons.triangleAlert300,
         tone: AppTone.warning,
       );
@@ -310,14 +311,14 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
   Widget _label(String t) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(t, style: AppType.label(color: AppColors.textLabel)));
 
   Widget _infoBox(NationalInstallInfo i) => NationalInfoGroup(children: [
-        NationalInfoRow(icon: LucideIcons.user300, label: 'المشترك', value: i.customer ?? widget.customer ?? '—'),
-        NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: i.zone ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.user300, label: tl('المشترك'), value: i.customer ?? widget.customer ?? '—'),
+        NationalInfoRow(icon: LucideIcons.mapPin300, label: tl('الزون'), value: i.zone ?? '—', ltr: true),
       ]);
 
   Widget _doneView(NationalInstallInfo i) {
     final s = i.saved;
     if (s == null) {
-      return Text(i.completed ? 'المهمّة مكتملة — تعذّرت قراءة ما سُجّل بها الآن.' : 'المهمّة ملغاة — لا تركيب فيها.', style: AppType.muted());
+      return Text(i.completed ? tl('المهمّة مكتملة — تعذّرت قراءة ما سُجّل بها الآن.') : tl('المهمّة ملغاة — لا تركيب فيها.'), style: AppType.muted());
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Container(
@@ -326,25 +327,25 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
         child: Row(children: [
           Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success),
           const SizedBox(width: Sp.sm),
-          Expanded(child: Text('المهمّة مكتملة — هذا ما سُجّل بالتركيب', style: AppType.label(color: AppColors.success))),
+          Expanded(child: Text(tl('المهمّة مكتملة — هذا ما سُجّل بالتركيب'), style: AppType.label(color: AppColors.success))),
         ]),
       ),
       const SizedBox(height: Sp.md),
       NationalInfoGroup(children: [
-        NationalInfoRow(icon: LucideIcons.user300, label: 'اسم مستخدم الجهاز', value: s.username ?? '—', ltr: true),
-        NationalInfoRow(icon: LucideIcons.cpu300, label: 'الرقم التسلسليّ', value: s.serial ?? '—', ltr: true),
-        NationalInfoRow(icon: LucideIcons.cable300, label: 'نوع الجهاز', value: s.vendor?.name ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.user300, label: tl('اسم مستخدم الجهاز'), value: s.username ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.cpu300, label: tl('الرقم التسلسليّ'), value: s.serial ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.cable300, label: tl('نوع الجهاز'), value: s.vendor?.name ?? '—', ltr: true),
         NationalInfoRow(
           icon: LucideIcons.network300,
-          label: 'FDT ← الفات',
+          label: tl('FDT ← الفات'),
           value: [if (s.fdt != null) s.fdt!.name, if (s.fat != null) s.fat!.name].join(' ← ').ifEmpty('—'),
           ltr: true,
         ),
-        NationalInfoRow(icon: LucideIcons.hash300, label: 'رقم توريد النقطة (HTWC)', value: s.pointSupply ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.hash300, label: tl('رقم توريد النقطة (HTWC)'), value: s.pointSupply ?? '—', ltr: true),
       ]),
       const SizedBox(height: Sp.md),
       Row(children: [
-        Text('رمز الجهاز', style: AppType.muted(color: AppColors.textMid)),
+        Text(tl('رمز الجهاز'), style: AppType.muted(color: AppColors.textMid)),
         const Spacer(),
         NationalSecretValue(value: s.password, hidden: s.passwordHidden, prefix: ''),
       ]),
@@ -359,59 +360,59 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
     final Widget? userStatus = !_userShape(u)
         ? null
         : (_checking || _checked != u)
-            ? Text('يُفحص الاسم…', style: AppType.micro(color: AppColors.textMid))
+            ? Text(tl('يُفحص الاسم…'), style: AppType.micro(color: AppColors.textMid))
             : _check?.valid == true
                 ? Row(children: [
                     Icon(LucideIcons.circleCheck300, size: 14, color: AppColors.success),
                     const SizedBox(width: 4),
-                    Text('الاسم متاح', style: AppType.micro(color: AppColors.success)),
+                    Text(tl('الاسم متاح'), style: AppType.micro(color: AppColors.success)),
                   ])
                 : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _label('اسم مستخدم الجهاز'),
+      _label(tl('اسم مستخدم الجهاز')),
       NationalLatinField(
         controller: _user,
         hint: 'fbg-user1',
         maxLength: 30,
         enabled: !frozen,
-        semanticLabel: 'اسم مستخدم الجهاز',
+        semanticLabel: tl('اسم مستخدم الجهاز'),
         error: _errOf(errs, 'username', typed: u.isNotEmpty && (!_userShape(u) || (_checked == u && _check?.valid == false))),
         helper: userStatus ?? (i.usernameRule?.description == null ? null : Text(i.usernameRule!.description!, style: AppType.micro(color: AppColors.textMid))),
         onChanged: _onUser,
       ),
       const SizedBox(height: Sp.lg),
-      _label('رمز الجهاز'),
+      _label(tl('رمز الجهاز')),
       NationalLatinField(
         controller: _pw,
         maxLength: 64,
         secret: true,
         enabled: !frozen,
-        semanticLabel: 'رمز الجهاز',
+        semanticLabel: tl('رمز الجهاز'),
         error: _errOf(errs, 'password'),
         helper: i.passwordRule?.description == null ? null : Text(i.passwordRule!.description!, style: AppType.micro(color: AppColors.textMid)),
         onChanged: (_) => _edited('password'),
       ),
       const SizedBox(height: Sp.lg),
-      _label('رقم توريد النقطة (HTWC)'),
+      _label(tl('رقم توريد النقطة (HTWC)')),
       NationalLatinField(
         controller: _point,
         maxLength: 20,
         enabled: !frozen,
-        semanticLabel: 'رقم توريد النقطة',
+        semanticLabel: tl('رقم توريد النقطة'),
         error: _errOf(errs, 'point'),
         onChanged: (_) => _edited('point'),
       ),
       const SizedBox(height: Sp.lg),
       _label('FDT'),
       if (i.fdts.isEmpty)
-        Text('لا FDT لزون هذه المهمّة في البوّابة', style: AppType.micro(color: AppColors.error))
+        Text(tl('لا FDT لزون هذه المهمّة في البوّابة'), style: AppType.micro(color: AppColors.error))
       else
         NationalPickField(
-          title: 'اختر الـFDT',
+          title: tl('اختر الـFDT'),
           items: i.fdts,
           selectedId: _fdtId,
           enabled: !frozen,
-          placeholder: 'اختر الـFDT',
+          placeholder: tl('اختر الـFDT'),
           error: _errOf(errs, 'fdt'),
           onPicked: (f) {
             setState(() {
@@ -422,61 +423,61 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
           },
         ),
       const SizedBox(height: Sp.lg),
-      _label('الفات'),
+      _label(tl('الفات')),
       if (_fdtId.isEmpty)
-        Text('اختر الـFDT أوّلاً', style: AppType.muted())
+        Text(tl('اختر الـFDT أوّلاً'), style: AppType.muted())
       else if (_fatsLoading)
-        Text('جارٍ جلب الفاتات…', style: AppType.muted())
+        Text(tl('جارٍ جلب الفاتات…'), style: AppType.muted())
       else if (_fatsErr != null)
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(_fatsErr!, style: AppType.micro(color: AppColors.error)),
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: TextButton(onPressed: () => _loadFats(_fdtId), child: const Text('إعادة')),
+            child: TextButton(onPressed: () => _loadFats(_fdtId), child: Text(tl('إعادة'))),
           ),
         ])
       else
         NationalPickField(
-          title: 'اختر الفات',
+          title: tl('اختر الفات'),
           items: fats,
           selectedId: _fatId,
           enabled: !frozen,
-          placeholder: fats.isEmpty ? 'لا فاتات لهذا الـFDT' : 'اختر الفات',
+          placeholder: fats.isEmpty ? tl('لا فاتات لهذا الـFDT') : tl('اختر الفات'),
           error: _errOf(errs, 'fat'),
           onPicked: (f) => setState(() => _fatId = f.id),
         ),
       const SizedBox(height: Sp.lg),
-      _label('الرقم التسلسليّ للجهاز (ONT)'),
+      _label(tl('الرقم التسلسليّ للجهاز (ONT)')),
       NationalLatinField(
         controller: _serial,
         hint: 'ZTEGC0FFEE01',
         maxLength: 20,
         upper: true,
         enabled: !frozen,
-        semanticLabel: 'الرقم التسلسليّ للجهاز',
+        semanticLabel: tl('الرقم التسلسليّ للجهاز'),
         error: _errOf(errs, 'serial'),
         onChanged: (_) => _edited('serial'),
       ),
       const SizedBox(height: Sp.lg),
-      _label('نوع الجهاز'),
+      _label(tl('نوع الجهاز')),
       NationalPickField(
-        title: 'نوع الجهاز',
+        title: tl('نوع الجهاز'),
         items: i.vendors,
         selectedId: _vendorId,
         enabled: !frozen,
-        placeholder: 'اختر نوع الجهاز',
+        placeholder: tl('اختر نوع الجهاز'),
         error: _errOf(errs, 'vendor'),
         onPicked: (v) => setState(() => _vendorId = v.id),
       ),
       const SizedBox(height: Sp.lg),
-      _label('رمز التفعيل'),
+      _label(tl('رمز التفعيل')),
       NationalLatinField(
         controller: _code,
         maxLength: 40,
         enabled: !frozen,
-        semanticLabel: 'رمز التفعيل',
+        semanticLabel: tl('رمز التفعيل'),
         error: _errOf(errs, 'code'),
-        helper: Text('رمز التفعيل الخاصّ بطلب هذا المشترك', style: AppType.micro(color: AppColors.textMid)),
+        helper: Text(tl('رمز التفعيل الخاصّ بطلب هذا المشترك'), style: AppType.micro(color: AppColors.textMid)),
         onChanged: (_) => _edited('code'),
       ),
       if (_unconfirmed != null) ...[
@@ -501,7 +502,7 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
         _load();
       });
     } else if (i == null) {
-      body = const NationalStateBox.pending(text: 'جارٍ قراءة المهمّة ومراجعها من البوّابة…');
+      body = NationalStateBox.pending(text: tl('جارٍ قراءة المهمّة ومراجعها من البوّابة…'));
     } else {
       body = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _infoBox(i),
@@ -514,15 +515,15 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
       child: DesignSheet(
         header: SheetHeaderBar(
           icon: LucideIcons.wrench300,
-          title: done ? 'معلومات التركيب' : 'تركيب الجهاز',
-          subtitle: '«اعداد مشترك» — يُسجَّل في بوّابة المشروع الوطني',
+          title: done ? tl('معلومات التركيب') : tl('تركيب الجهاز'),
+          subtitle: tl('«اعداد مشترك» — يُسجَّل في بوّابة المشروع الوطني'),
           onClose: _close,
         ),
         body: body,
         footer: i == null || done
             ? null
             : SheetFooterBar(
-                label: _unconfirmed != null ? 'إغلاق والتحقّق لاحقاً' : 'تأشير كمكتمل',
+                label: _unconfirmed != null ? tl('إغلاق والتحقّق لاحقاً') : tl('تأشير كمكتمل'),
                 icon: _unconfirmed != null ? LucideIcons.x300 : LucideIcons.circleCheck300,
                 busy: _busy,
                 onPressed: _unconfirmed != null ? _close : _submit,

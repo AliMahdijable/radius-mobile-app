@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/colors.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نوع الـalert.
 enum DeviceAlertKind {
@@ -312,16 +313,16 @@ class DeviceAlertsService {
   Future<void> _showOsNotification(DeviceAlert a) async {
     final isOffline = a.kind == DeviceAlertKind.offline;
     final title = isOffline
-        ? '⚠️ جهاز فصل: ${a.deviceName}'
-        : '✅ عاد للاتصال: ${a.deviceName}';
+        ? tl('⚠️ جهاز فصل: {0}', [a.deviceName])
+        : tl('✅ عاد للاتصال: {0}', [a.deviceName]);
     final body = isOffline
-        ? '${a.deviceIp} لم يستجب — تحقّق فوراً'
-        : '${a.deviceIp} صار متّصل';
+        ? tl('{0} لم يستجب — تحقّق فوراً', [a.deviceIp])
+        : tl('{0} صار متّصل', [a.deviceIp]);
 
     final androidDetails = AndroidNotificationDetails(
       _channelId,
       _channelName,
-      channelDescription: 'تنبيهات عندما جهاز يفصل أو يعود',
+      channelDescription: tl('تنبيهات عندما جهاز يفصل أو يعود'),
       importance: isOffline ? Importance.high : Importance.defaultImportance,
       priority: isOffline ? Priority.high : Priority.defaultPriority,
       color: isOffline ? AppColors.error : AppColors.success,

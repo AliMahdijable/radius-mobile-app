@@ -7,6 +7,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../widgets/device_image.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// اختيار صورة الجهاز يدويّاً حين لا يُطابق الطراز المُبلَّغ أيّ صورة.
 ///
@@ -67,10 +68,10 @@ class _PickerSheetState extends State<_PickerSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.image300,
-        title: 'اختيار صورة الجهاز',
+        title: tl('اختيار صورة الجهاز'),
         subtitle: (widget.currentModel?.trim().isNotEmpty ?? false)
-            ? 'الطراز الحالي: ${widget.currentModel}'
-            : 'لم يُطابق أيّ صورة',
+            ? tl('الطراز الحالي: {0}', [widget.currentModel])
+            : tl('لم يُطابق أيّ صورة'),
         onClose: () => Navigator.of(context).pop(),
       ),
       scrollable: false,
@@ -81,7 +82,7 @@ class _PickerSheetState extends State<_PickerSheet> {
             padding: const EdgeInsets.fromLTRB(Sp.xl, 0, Sp.xl, Sp.md),
             child: SheetSearchField(
               controller: _search,
-              hint: 'ابحث بالطراز…',
+              hint: tl('ابحث بالطراز…'),
               onChanged: (_) => setState(() {}),
             ),
           ),
@@ -90,8 +91,8 @@ class _PickerSheetState extends State<_PickerSheet> {
               child: Center(
                 child: Text(
                   q.isEmpty
-                      ? 'لا صور لهذه العلامة'
-                      : 'لا نتائج — جرّب جزءاً من الاسم',
+                      ? tl('لا صور لهذه العلامة')
+                      : tl('لا نتائج — جرّب جزءاً من الاسم'),
                   style: AppType.body(color: AppColors.textLow),
                 ),
               ),

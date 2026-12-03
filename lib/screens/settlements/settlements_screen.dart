@@ -32,6 +32,7 @@ import '../reports/v2/report_prefs.dart';
 import '../../api/employee_ledger_api.dart';
 import '../employees/salary_due_card.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تسوية الحساب» — صندوق المدير (2026-10-02).
 ///
@@ -604,12 +605,12 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
             icon: LucideIcons.listOrdered300,
             title: 'settle.movements_title'.tr(),
             tone: RpTone.neutral,
-            trailing: Text('${formatIQD(cur.moveCount)} حركة', style: AppType.pillBold(color: AppColors.textMid)),
+            trailing: Text(tl('{0} حركة', [formatIQD(cur.moveCount)]), style: AppType.pillBold(color: AppColors.textMid)),
             fold: _folds.fold('moves', setState),
           ),
           if (!open && q.isNotEmpty) ...[
             const SizedBox(height: Sp.x6),
-            Text('البحث: «$q»', style: AppType.micro(color: AppColors.warningOnSoft), maxLines: 2),
+            Text(tl('البحث: «{0}»', [q]), style: AppType.micro(color: AppColors.warningOnSoft), maxLines: 2),
           ],
           if (open) ...[
             const SizedBox(height: Sp.md),
@@ -1082,7 +1083,7 @@ class _BoxKpis extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final head = cur.head;
-    String n(int c) => '${formatIQD(c)} حركة';
+    String n(int c) => tl('{0} حركة', [formatIQD(c)]);
     final goods = goodsBoxLine(cur.goodsPurchases);
     final emp = employeeBoxLine(cur.employeeMoves);
     final tw = transferBoxLine(cur.transferWithdrawals);
@@ -1322,7 +1323,7 @@ class _HistoryTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(width: Sp.xs),
-                Icon(LucideIcons.chevronLeft300,
+                Icon(tlChevronFwd,
                     size: 16, color: AppColors.textLow),
               ],
             ),

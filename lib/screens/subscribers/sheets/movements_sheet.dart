@@ -21,6 +21,7 @@ import '../../sales/sales_screen.dart' show openSaleVoidById;
 import 'op_void_sheet.dart';
 import 'payment_void_sheet.dart';
 import '../widgets/op_message_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Subscriber movements / account-statement sheet — direct port of
 /// v1's _SubscriberMovementsSheetContent from
@@ -97,7 +98,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
     if (!mounted) return;
     setState(() {
       if (txs == null) {
-        _error = 'تعذّر جلب الحركات — تحقّق من الاتصال';
+        _error = tl('تعذّر جلب الحركات — تحقّق من الاتصال');
       } else {
         _all = txs;
       }
@@ -282,7 +283,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
               OutlinedButton.icon(
                 onPressed: _load,
                 icon: const Icon(LucideIcons.refreshCw300, size: 14),
-                label: const Text('إعادة المحاولة'),
+                label: Text(tl('إعادة المحاولة')),
               ),
             ],
           ),
@@ -301,8 +302,8 @@ class _MovementsSheetState extends State<_MovementsSheet> {
               const SizedBox(height: Sp.sm),
               Text(
                 _typeFilter == 'all'
-                    ? 'لا توجد حركات لعرضها'
-                    : 'لا توجد حركات بهذا النوع',
+                    ? tl('لا توجد حركات لعرضها')
+                    : tl('لا توجد حركات بهذا النوع'),
                 style: AppType.subtitle(color: AppColors.textMid),
               ),
             ],
@@ -368,8 +369,8 @@ class _MovementsSheetState extends State<_MovementsSheet> {
     final today = DateTime(now.year, now.month, now.day);
     final d = DateTime(dt.year, dt.month, dt.day);
     final diff = today.difference(d).inDays;
-    if (diff == 0) return 'اليوم';
-    if (diff == 1) return 'أمس';
+    if (diff == 0) return tl('اليوم');
+    if (diff == 1) return tl('أمس');
     String two(int n) => n.toString().padLeft(2, '0');
     return '${d.year}-${two(d.month)}-${two(d.day)}';
   }
@@ -417,7 +418,7 @@ class _Header extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'سجل الحركات',
+                  tl('سجل الحركات'),
                   style: AppType.label(color: AppColors.textHi).copyWith(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -439,7 +440,7 @@ class _Header extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: 'تحديث',
+            tooltip: tl('تحديث'),
             icon: loading
                 ? SizedBox(
                     width: 14,
@@ -472,13 +473,13 @@ class _FilterChips extends StatelessWidget {
   final String current;
   final ValueChanged<String> onChange;
 
-  static const _filters = [
-    ('all', 'الكل'),
-    ('SUBSCRIBER_ACTIVATE', 'تفعيل'),
-    ('SUBSCRIBER_EXTEND', 'تمديد'),
-    ('BALANCE_DEDUCT', 'تسديد'),
-    ('CREDIT_ADD', 'إضافة رصيد'),
-    ('BALANCE_ADD', 'إضافة دين'),
+  static final _filters = [
+    ('all', tl('الكل')),
+    ('SUBSCRIBER_ACTIVATE', tl('تفعيل')),
+    ('SUBSCRIBER_EXTEND', tl('تمديد')),
+    ('BALANCE_DEDUCT', tl('تسديد')),
+    ('CREDIT_ADD', tl('إضافة رصيد')),
+    ('BALANCE_ADD', tl('إضافة دين')),
   ];
 
   @override
@@ -783,12 +784,12 @@ class _MovementTile extends StatelessWidget {
                       Flexible(
                         child: Text(
                           balanceAfter == 0
-                              ? 'لا دين بعدها'
+                              ? tl('لا دين بعدها')
                               : (balanceAfter < 0
-                                  ? 'الدين بعدها: '
-                                      '$kCurrencyCode ${formatIQD(balanceAfter.abs().round())}'
-                                  : 'رصيد دائن: '
-                                      '$kCurrencyCode ${formatIQD(balanceAfter.round())}'),
+                                  ? tl('الدين بعدها: '
+                                      '{0} {1}', [kCurrencyCode, formatIQD(balanceAfter.abs().round())])
+                                  : tl('رصيد دائن: '
+                                      '{0} {1}', [kCurrencyCode, formatIQD(balanceAfter.round())])),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppType.label(
@@ -842,9 +843,9 @@ class _MovementTile extends StatelessWidget {
             action: action,
             resume: hasBadge,
             onOpen: press ?? () {},
-            tipOpen: isOp ? 'إلغاء الحركة' : (isSale ? 'إلغاء البيع' : null),
-            tipLocked: isOp ? 'إلغاء الحركة — لا صلاحيّة' : (isSale ? 'إلغاء البيع — لا صلاحيّة' : null),
-            tipResume: isOp ? 'إكمال إلغاء الحركة' : null,
+            tipOpen: isOp ? tl('إلغاء الحركة') : (isSale ? tl('إلغاء البيع') : null),
+            tipLocked: isOp ? tl('إلغاء الحركة — لا صلاحيّة') : (isSale ? tl('إلغاء البيع — لا صلاحيّة') : null),
+            tipResume: isOp ? tl('إكمال إلغاء الحركة') : null,
           ),
         ),
       ],
@@ -862,22 +863,22 @@ class _MovementTile extends StatelessWidget {
     // «إلغاء إضافة دين/رصيد» (١٧ نوفمبر): السطر المقابل باسمه (الخادم يعلّمه op_void).
     if (opVoidKind != null) return (LucideIcons.undo2300, AppColors.error, opVoidLabel(opVoidKind));
     // «شراء» (١٨ نوفمبر): بيع موادّ على دين المشترك — باسمه لا «إضافة دين».
-    if (isSale && type == 'BALANCE_ADD') return (LucideIcons.shoppingCart300, AppColors.warning, 'شراء');
+    if (isSale && type == 'BALANCE_ADD') return (LucideIcons.shoppingCart300, AppColors.warning, tl('شراء'));
     // «إلغاء تسديد»: تسديدٌ بمبلغٍ سالب (أو معلَّمٌ من دفتر ايرث لنك) — رجع دينه.
-    if (isVoid) return (LucideIcons.undo2300, AppColors.error, 'إلغاء تسديد');
+    if (isVoid) return (LucideIcons.undo2300, AppColors.error, tl('إلغاء تسديد'));
     // سطر تسوية الربط (الدين كان أُعيد يدويّاً بإضافة دين — محاسبةٌ بلا أثرٍ على دين المشترك): باسمه كما في التقارير،
     // لا «إنقاص دين» أخضر كأنّ دينه نقص.
     if (type == 'BALANCE_ADD' && desc.trimLeft().startsWith('تسوية إلغاء تسديد')) {
-      return (LucideIcons.undo2300, AppColors.textMid, 'تسوية إلغاء تسديد');
+      return (LucideIcons.undo2300, AppColors.textMid, tl('تسوية إلغاء تسديد'));
     }
     // «إضافة رصيد» (١٧ نوفمبر): باسمها — والتعويض بلا نقد محايد.
     if ((type == 'BALANCE_ADD' || type == 'DEBT_PAY') && desc.trimLeft().startsWith('إضافة رصيد')) {
       return desc.contains('(تعويض)')
-          ? (LucideIcons.coins300, AppColors.brandAccent, 'إضافة رصيد (تعويض)')
-          : (LucideIcons.coins300, AppColors.success, 'إضافة رصيد');
+          ? (LucideIcons.coins300, AppColors.brandAccent, tl('إضافة رصيد (تعويض)'))
+          : (LucideIcons.coins300, AppColors.success, tl('إضافة رصيد'));
     }
     // «إضافة دين» بمبلغٍ سالب تُنقص الدين (إلغاء بيعٍ على الدين).
-    if (type == 'BALANCE_ADD' && negative) return (LucideIcons.minus300, AppColors.success, 'إنقاص دين');
+    if (type == 'BALANCE_ADD' && negative) return (LucideIcons.minus300, AppColors.success, tl('إنقاص دين'));
     switch (type) {
       case 'SUBSCRIBER_ACTIVATE':
         // Cash vs non-cash differs in the description text only.
@@ -885,17 +886,17 @@ class _MovementTile extends StatelessWidget {
         return (
           LucideIcons.zap300,
           AppColors.brand,
-          isNonCash ? 'تفعيل أجل' : 'تفعيل'
+          isNonCash ? tl('تفعيل أجل') : tl('تفعيل')
         );
       case 'SUBSCRIBER_EXTEND':
-        return (LucideIcons.repeat300, AppColors.brandAccent, 'تمديد');
+        return (LucideIcons.repeat300, AppColors.brandAccent, tl('تمديد'));
       case 'BALANCE_DEDUCT':
       case 'DEBT_PAY':
-        return (LucideIcons.banknote300, AppColors.success, 'تسديد دين');
+        return (LucideIcons.banknote300, AppColors.success, tl('تسديد دين'));
       case 'BALANCE_ADD':
-        return (LucideIcons.plus300, AppColors.warning, 'إضافة دين');
+        return (LucideIcons.plus300, AppColors.warning, tl('إضافة دين'));
       case 'PAYMENT_ADD':
-        return (LucideIcons.wallet300, AppColors.brand, 'إيراد');
+        return (LucideIcons.wallet300, AppColors.brand, tl('إيراد'));
       default:
         return (LucideIcons.receipt300, AppColors.textMid, type);
     }

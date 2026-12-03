@@ -6,6 +6,7 @@ import '../../../models/subscriber.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أيّام الدين» — منذ كم يوم آخر عمليّة دينٍ على المشترك، ونوعها بين قوسين (تفعيل · شراء · إضافة دين).
 ///
@@ -50,11 +51,11 @@ class DebtAge {
   }
 
   String get kindLabel => switch (kind) {
-        'activate' => 'تفعيل',
-        'sale' => 'شراء',
-        'manual' => 'إضافة دين',
-        'extend' => 'تمديد',
-        _ => 'دين قديم',
+        'activate' => tl('تفعيل'),
+        'sale' => tl('شراء'),
+        'manual' => tl('إضافة دين'),
+        'extend' => tl('تمديد'),
+        _ => tl('دين قديم'),
       };
 
   bool get legacy => !const {'activate', 'sale', 'manual', 'extend'}.contains(kind);
@@ -70,7 +71,7 @@ class DebtAge {
   /// «12 يوماً» · «اليوم» · «يوم» · «يومين».
   String daysText([DateTime? now]) {
     final d = days(now);
-    return d == 0 ? 'اليوم' : arDays(d);
+    return d == 0 ? tl('اليوم') : arDays(d);
   }
 
   /// التاريخ بصيغة الكرت (‏2026/10/18) — معزولاً اتّجاهه (LRI…PDI) فلا تنقلب أجزاؤه بين العربيّة.
@@ -80,10 +81,10 @@ class DebtAge {
   }
 
   /// نصّ الشارة: «12 يوماً (تفعيل)» · «دين قديم».
-  String pillText([DateTime? now]) => legacy ? 'دين قديم' : '${daysText(now)} ($kindLabel)';
+  String pillText([DateTime? now]) => legacy ? tl('دين قديم') : '${daysText(now)} ($kindLabel)';
 
   /// تحت الشارة بصفحة المشترك: «آخر دين 2026/10/18» · «قبل 2026/10/19».
-  String get dateLine => legacy ? 'قبل $dateText' : 'آخر دين $dateText';
+  String get dateLine => legacy ? tl('قبل {0}', [dateText]) : tl('آخر دين {0}', [dateText]);
 }
 
 /// ألوان الدرجة: (خلفيّة، حدّ، نصّ).
@@ -127,7 +128,7 @@ class DebtAgePill extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final (bg, border, fg) = debtAgeColors(age.tierAt());
     final pill = Semantics(
-      label: age.legacy ? 'دين قديم، ${age.dateLine}' : 'أيّام الدين: ${age.pillText()}',
+      label: age.legacy ? tl('دين قديم، {0}', [age.dateLine]) : tl('أيّام الدين: {0}', [age.pillText()]),
       excludeSemantics: true,
       child: Container(
         height: dense ? 18 : 24,

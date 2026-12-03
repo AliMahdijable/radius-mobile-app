@@ -17,6 +17,7 @@ import 'print_output.dart';
 import 'print_prefs.dart';
 import 'provider_service.dart';
 import 'receipt_pdf.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// وصولات المشترك كما يطبعها الموقع — المالك ٢٤ أكتوبر: «التطبيق مابي طباعة وصل مباشر مثل
 /// الويب للمشترك».
@@ -108,7 +109,7 @@ class ReceiptService {
   static Future<PrintResult> printArchived(ArchivedReceipt r) async {
     try {
       final kind = r.kind;
-      if (kind == null) return const PrintResult.failed('هذا النوع من الوصولات لا يُطبع');
+      if (kind == null) return PrintResult.failed(tl('هذا النوع من الوصولات لا يُطبع'));
       final merged = MergedMode.companyOf(r.companyKey);
       final settings = await CompanyRoute.pin(r.companyKey, ReceiptSettingsApi.fetch);
       final look = settings ?? const ReceiptSettings();
@@ -165,10 +166,10 @@ class ReceiptService {
       issuedAt: DateTime.now(),
       look: settings ?? const ReceiptSettings(),
       shopName: settings?.shopName ?? id.shop,
-      subscriberName: 'أحمد محمد',
+      subscriberName: tl('أحمد محمد'),
       username: 'ahmed01',
       phone: '07701234567',
-      packageName: 'باقة 35 ميغا',
+      packageName: tl('باقة 35 ميغا'),
       packagePrice: 35000,
       expiration: '2026-11-24 18:30',
       remainingDays: 30,
@@ -287,7 +288,7 @@ class ReceiptService {
                     'package_name': pkg.isEmpty ? null : pkg,
                     'package_price': packagePrice ?? 0,
                     'expiry_date': expiration,
-                    'remaining_time': remainingDays == null ? null : '$remainingDays يوم',
+                    'remaining_time': remainingDays == null ? null : tl('{0} يوم', [remainingDays]),
                     'payload': {
                       'receiptType': kind.name,
                       'source': 'app',

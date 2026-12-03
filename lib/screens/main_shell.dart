@@ -54,6 +54,7 @@ import '../widgets/merged_company_pick.dart';
 import 'expenses/expenses_screen.dart';
 import '../widgets/update_glow.dart';
 import '../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Round 10 redesign — floating pill bar with a brand-green indicator
 /// that slides between tabs. The bar is a single cohesive surface
@@ -277,7 +278,7 @@ class _MainShellState extends State<MainShell> {
     _accessBlockedSeen = v;
     // super-admin حظر هذا الحساب. الـinterceptor مسح الجلسة بالفعل —
     // نُلقيه لـLoginScreen مع الرسالة اللي أرسلها الـsuper.
-    final msg = blockedMessage ?? 'تم إيقاف حسابك — تواصل مع الإدارة';
+    final msg = blockedMessage ?? tl('تم إيقاف حسابك — تواصل مع الإدارة');
     // dialog أوضح من snackbar للحالة الحرجة (المدير لن يرى الـsnackbar
     // لو انتقل مباشرة لـLoginScreen).
     // شيت خطر لا AlertDialog: الحوار الافتراضي يرث ثيم Material
@@ -294,14 +295,14 @@ class _MainShellState extends State<MainShell> {
         child: DesignSheet(
           header: SheetHeaderBar(
             icon: Icons.block_rounded,
-            title: 'تم إيقاف حسابك',
+            title: tl('تم إيقاف حسابك'),
             subtitle: '',
             tint: AppColors.error,
             tintBg: AppColors.dangerSoftBg,
             onClose: () => _leaveToLogin(ctx),
           ),
           footer: SheetFooterBar(
-            label: 'حسناً',
+            label: tl('حسناً'),
             icon: Icons.logout_rounded,
             color: AppColors.errorFill,
             onPressed: () => _leaveToLogin(ctx),
@@ -756,7 +757,7 @@ class _LiquidNavBar extends StatelessWidget {
     final size = _fitLabel(context, labels, slot, base);
     final tabs = <GlassTab>[
       for (var i = 0; i < 4; i++) ...[
-        if (i == 2) const GlassTab(icon: SizedBox(width: 24, height: 24), semanticLabel: 'إضافة'),
+        if (i == 2) GlassTab(icon: SizedBox(width: 24, height: 24), semanticLabel: tl('إضافة')),
         GlassTab(icon: Icon(icons[i]), label: labels[i]),
       ],
     ];
@@ -815,7 +816,7 @@ class _LiquidNavBar extends StatelessWidget {
               borderRadius: R.card,
               style: GlassButtonStyle.prominent,
               tintColor: AppColors.brand,
-              semanticLabel: 'إضافة',
+              semanticLabel: tl('إضافة'),
             ),
           ),
         ],
@@ -973,7 +974,7 @@ class _SearchPill extends StatelessWidget {
           onTap();
         },
         size: 44,
-        semanticLabel: 'بحث',
+        semanticLabel: tl('بحث'),
       );
     }
     return Material(
@@ -1146,8 +1147,8 @@ class _QuickAddSheet extends StatelessWidget {
                 final open = await pickOpenCompanyFor(
                   rootContext,
                   action: 'مصروف جديد',
-                  reason: 'يُضاف المصروف من مصاريف شركته',
-                  otherHint: 'يُضاف من مصاريفها — تُفتح هنا',
+                  reason: tl('يُضاف المصروف من مصاريف شركته'),
+                  otherHint: tl('يُضاف من مصاريفها — تُفتح هنا'),
                   onOther: (c) async {
                     MergedMode.focus.value = c.key;
                     await Navigator.of(rootContext).push(MaterialPageRoute<void>(builder: (_) => ExpensesScreen.mergedPage()));
@@ -1165,14 +1166,14 @@ class _QuickAddSheet extends StatelessWidget {
               key: const ValueKey('quick-employee-move'),
               icon: Icons.badge_rounded,
               color: AppColors.brand,
-              title: 'حركة موظف',
-              subtitle: 'سلفة، قرض، سحب، مكافأة، خصم أو تسديد',
+              title: tl('حركة موظف'),
+              subtitle: tl('سلفة، قرض، سحب، مكافأة، خصم أو تسديد'),
               // «كل الشركات»: الموظّف يتبع صفحته — تُسجَّل في المفتوحة، وغيرها «بدّل إليها».
               onTap: () async {
                 final open = await pickOpenCompanyFor(
                   rootContext,
                   action: 'حركة موظف',
-                  reason: 'الموظف يتبع صفحته',
+                  reason: tl('الموظف يتبع صفحته'),
                 );
                 if (open && rootContext.mounted) {
                   await quickEmployeeMove(rootContext);

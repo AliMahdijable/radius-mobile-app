@@ -19,6 +19,7 @@ import '../../../theme/typography.dart';
 import '../../desktop/desk_widgets.dart';
 import 'tower_logic.dart';
 import 'tower_paint.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مكان الجهاز على البرج — «جولة البوصلة»: يقف الوكيل عند البرج ويوجّه أعلى الهاتف نحو كلّ جهاز فيُثبَّت اتّجاهه.
 ///
@@ -143,7 +144,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
     if (p == null || !widget.serverReady) return;
     final r = await TowerApi.savePlacement(p);
     if (!r.ok && mounted) {
-      setState(() => _toast = r.message ?? 'تعذّر حفظ مكان الجهاز');
+      setState(() => _toast = r.message ?? tl('تعذّر حفظ مكان الجهاز'));
     }
   }
 
@@ -165,7 +166,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
     _patch(_placeOf(a).copyWith(azimuth: az, fixed: true, level: _levelOf(a)), now: true);
     final next = _nextUnfixed();
     setState(() {
-      _toast = 'ثُبّت «${a.device.name}» على $az°${next == null ? ' · اكتملت الجولة' : ' · التالي: ${next.device.name}'}';
+      _toast = tl('ثُبّت «{0}» على {1}°{2}', [a.device.name, az, next == null ? tl(' · اكتملت الجولة') : tl(' · التالي: {0}', [next.device.name])]);
       if (next != null) _sel = next.device.id;
     });
   }
@@ -196,7 +197,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
         child: ListView(shrinkWrap: true, children: [
           ListTile(
             leading: const Icon(LucideIcons.sparkles300),
-            title: const Text('من الطراز (تلقائيّ)'),
+            title: Text(tl('من الطراز (تلقائيّ)')),
             onTap: () => Navigator.pop(ctx, 'auto'),
           ),
           for (final s in TowerShape.values)
@@ -237,8 +238,8 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
               onPressed: () => Navigator.of(context).pop(Map<int, TowerPlacement>.of(_edits)),
             ),
             title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('مكان الجهاز'),
-              Text('جولة البوصلة · $_fixedCount من $_towerCount مثبّتة', style: AppType.muted(color: AppColors.textMid)),
+              Text(tl('مكان الجهاز')),
+              Text(tl('جولة البوصلة · {0} من {1} مثبّتة', [_fixedCount, _towerCount]), style: AppType.muted(color: AppColors.textMid)),
             ]),
           ),
         ),
@@ -260,7 +261,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _order.length < 2 ? null : _skip,
                       icon: const Icon(LucideIcons.skipForward300, size: 18),
-                      label: const Text('الجهاز التالي'),
+                      label: Text(tl('الجهاز التالي')),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                     ),
                   ),
@@ -269,7 +270,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
                     child: FilledButton(
                       onPressed: () => Navigator.of(context).pop(Map<int, TowerPlacement>.of(_edits)),
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-                      child: const Text('حفظ وإنهاء'),
+                      child: Text(tl('حفظ وإنهاء')),
                     ),
                   ),
                 ]),
@@ -297,7 +298,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
           return Semantics(
             button: true,
             selected: on,
-            label: '${a.device.name}، ${cab ? 'في الكابينة' : (_isFixed(a) ? 'مثبّت' : 'تقريبيّ')}',
+            label: tl('{0}، {1}', [a.device.name, cab ? tl('في الكابينة') : (_isFixed(a) ? tl('مثبّت') : tl('تقريبيّ'))]),
             child: InkWell(
               onTap: () => setState(() {
                 _sel = a.device.id;
@@ -328,7 +329,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
   Widget _deviceHead(ArrangedDevice a) {
     final p = _placeOf(a);
     final shape = p.shape ?? a.shape;
-    final from = p.shape != null ? 'اخترته أنت' : 'عُرف من الطراز';
+    final from = p.shape != null ? tl('اخترته أنت') : tl('عُرف من الطراز');
     return Container(
       padding: const EdgeInsets.all(Sp.md),
       decoration: Look.decor(BoxDecoration(
@@ -351,10 +352,10 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
                 style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
             if ((a.device.model ?? '').isNotEmpty)
               Text(iso(a.device.model!), style: AppType.muted(color: AppColors.textMid), maxLines: 1),
-            Text('الشكل: ${TowerText.shape(shape)} · $from', style: AppType.muted(color: AppColors.textMid)),
+            Text(tl('الشكل: {0} · {1}', [TowerText.shape(shape), from]), style: AppType.muted(color: AppColors.textMid)),
           ]),
         ),
-        TextButton(onPressed: _pickShape, child: const Text('تغيير الشكل')),
+        TextButton(onPressed: _pickShape, child: Text(tl('تغيير الشكل'))),
       ]),
     );
   }
@@ -366,7 +367,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
           Icon(LucideIcons.server300, size: 18, color: AppColors.textMid),
           const SizedBox(width: Sp.sm),
           Expanded(
-            child: Text('«${a.device.name}» في الكابينة — لا يحتاج اتّجاهاً.',
+            child: Text(tl('«{0}» في الكابينة — لا يحتاج اتّجاهاً.', [a.device.name]),
                 style: AppType.body(color: AppColors.textBody)),
           ),
         ]),
@@ -380,14 +381,14 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
     final h = _heading;
     final weak = _accuracy != null && _accuracy! > 15;
     final status = !_hasCompass
-        ? 'لا بوصلة على هذا الجهاز — اضبط الاتّجاه بالأزرار'
+        ? tl('لا بوصلة على هذا الجهاز — اضبط الاتّجاه بالأزرار')
         : h == null
-            ? 'ينتظر البوصلة…'
+            ? tl('ينتظر البوصلة…')
             : weak
-                ? 'البوصلة غير دقيقة الآن — حرّك الهاتف بشكل 8 ثمّ وجّهه'
+                ? tl('البوصلة غير دقيقة الآن — حرّك الهاتف بشكل 8 ثمّ وجّهه')
                 : saved == null
-                    ? 'وجّه أعلى الهاتف نحو الجهاز ثمّ ثبّت'
-                    : 'يختلف عن المحفوظ بـ${angleGap(h.round(), saved)}°';
+                    ? tl('وجّه أعلى الهاتف نحو الجهاز ثمّ ثبّت')
+                    : tl('يختلف عن المحفوظ بـ{0}°', [angleGap(h.round(), saved)]);
     String deg(int? v) => v == null ? '—' : '$v° ${TowerText.dir(v)}';
     return Container(
       padding: const EdgeInsets.all(Sp.md),
@@ -397,12 +398,12 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
         border: Border.all(color: AppColors.border),
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('الاتّجاه', style: AppType.bodyStrong(color: AppColors.textHi)),
-        Text('قف عند البرج، ووجّه أعلى الهاتف نحو «${a.device.name}».', style: AppType.muted(color: AppColors.textMid)),
+        Text(tl('الاتّجاه'), style: AppType.bodyStrong(color: AppColors.textHi)),
+        Text(tl('قف عند البرج، ووجّه أعلى الهاتف نحو «{0}».', [a.device.name]), style: AppType.muted(color: AppColors.textMid)),
         const SizedBox(height: Sp.sm),
         Center(
           child: Semantics(
-            label: 'البوصلة: ${h == null ? 'غير متاحة' : '${h.round()} درجة'}، المحفوظ ${saved ?? 'لا شيء'}',
+            label: tl('البوصلة: {0}، المحفوظ {1}', [h == null ? tl('غير متاحة') : tl('{0} درجة', [h.round()]), saved ?? tl('لا شيء')]),
             child: SizedBox(
               width: 220,
               height: 220,
@@ -420,9 +421,9 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
         ),
         const SizedBox(height: Sp.sm),
         Row(children: [
-          Expanded(child: _fact('البوصلة الآن', h == null ? '—' : deg(h.round()))),
+          Expanded(child: _fact(tl('البوصلة الآن'), h == null ? '—' : deg(h.round()))),
           const SizedBox(width: Sp.sm),
-          Expanded(child: _fact('المحفوظ', '${deg(saved)} · ${fixed ? 'مثبّت' : 'تقريبيّ'}')),
+          Expanded(child: _fact(tl('المحفوظ'), '${deg(saved)} · ${fixed ? 'مثبّت' : 'تقريبيّ'}')),
         ]),
         const SizedBox(height: 6),
         Text(iso(status), textAlign: TextAlign.center, style: AppType.muted(color: weak ? AppColors.warning : AppColors.textMid)),
@@ -430,7 +431,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
         FilledButton.icon(
           onPressed: h == null ? null : _pin,
           icon: const Icon(LucideIcons.locateFixed300, size: 18),
-          label: const Text('ثبّت الاتّجاه هنا'),
+          label: Text(tl('ثبّت الاتّجاه هنا')),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
         ),
         if (_toast != null) ...[
@@ -445,14 +446,14 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
               child: OutlinedButton(
                 onPressed: () => _nudge(v),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(40), padding: EdgeInsets.zero),
-                child: Text(iso('${v > 0 ? '+' : '−'}${v.abs()}°'), semanticsLabel: '${v > 0 ? 'زِد' : 'نقّص'} ${v.abs()} درجة'),
+                child: Text(iso('${v > 0 ? '+' : '−'}${v.abs()}°'), semanticsLabel: tl('{0} {1} درجة', [v > 0 ? tl('زِد') : tl('نقّص'), v.abs()])),
               ),
             ),
           ],
         ]),
         if (_cur.shape == TowerShape.sector || _cur.shape == TowerShape.panel) ...[
           const SizedBox(height: Sp.md),
-          Text('عرض الحزمة', style: AppType.bodyStrong(color: AppColors.textHi)),
+          Text(tl('عرض الحزمة'), style: AppType.bodyStrong(color: AppColors.textHi)),
           const SizedBox(height: 6),
           Row(children: [
             for (final (i, w) in const [60, 90, 120].indexed) ...[
@@ -468,7 +469,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
   Widget _levels(ArrangedDevice a) {
     final cur = _levelOf(a);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('المستوى على البرج', style: AppType.bodyStrong(color: AppColors.textHi)),
+      Text(tl('المستوى على البرج'), style: AppType.bodyStrong(color: AppColors.textHi)),
       const SizedBox(height: 6),
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final l in TowerLevel.values)

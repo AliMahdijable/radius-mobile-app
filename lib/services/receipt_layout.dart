@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تصميم الوصل» v2/v3 — المالك ١ نوفمبر: «الطباعه اضافة ميزات اخفاء وتقليص الوصل والتحكم اكثر بالمتغيرات انطي صلاحيه
 /// تصميم اكثر بوصل الطباعه والمعلومات يتحكم بيها اكثر من الاخفاء والاظهار»، ثمّ «مصمّم احترافي: متغيّرات وأحجام ومحاذاة».
@@ -149,32 +150,32 @@ const List<String> receiptReservedFieldIds = ['old_debt', 'discount_amount', 'ca
 /// كلّ معرّفات الحقول التي يقبلها الخادم (٢١ + ٣ محجوزة) — بترتيبه القانونيّ.
 const List<String> receiptAllFieldIds = [...receiptFieldIds, ...receiptReservedFieldIds];
 
-const Map<String, ReceiptFieldDef> receiptFieldDefs = {
+final Map<String, ReceiptFieldDef> receiptFieldDefs = {
   'shop_name': ReceiptFieldDef('header', '', bold: true, ltr: false, mode: 'none', kinds: _kAll),
   'shop_address': ReceiptFieldDef('header', '', bold: false, ltr: false, mode: 'inline', kinds: _kAll),
   'shop_phone': ReceiptFieldDef('header', '', bold: false, ltr: true, mode: 'inline', kinds: _kAll),
   'title': ReceiptFieldDef('header', '', bold: true, ltr: false, mode: 'none', kinds: _kAll),
   'receipt_no': ReceiptFieldDef('header', '#', bold: false, ltr: true, mode: 'inline', v1: 'show_receipt_id', kinds: _kSubs),
   'issued_at': ReceiptFieldDef('header', '', bold: false, ltr: true, mode: 'inline', v1: 'show_datetime', kinds: _kAll),
-  'subscriber_name': ReceiptFieldDef('subscriber', 'الاسم', bold: true, ltr: false, mode: 'row', kinds: _kAll),
-  'username': ReceiptFieldDef('subscriber', 'اسم المستخدم', bold: false, ltr: true, mode: 'row', kinds: _kAll),
-  'phone': ReceiptFieldDef('subscriber', 'الهاتف', bold: false, ltr: true, mode: 'row', kinds: _kAll),
-  'package_name': ReceiptFieldDef('package', 'الباقة', bold: true, ltr: false, mode: 'row', kinds: _kSubs),
+  'subscriber_name': ReceiptFieldDef('subscriber', tl('الاسم'), bold: true, ltr: false, mode: 'row', kinds: _kAll),
+  'username': ReceiptFieldDef('subscriber', tl('اسم المستخدم'), bold: false, ltr: true, mode: 'row', kinds: _kAll),
+  'phone': ReceiptFieldDef('subscriber', tl('الهاتف'), bold: false, ltr: true, mode: 'row', kinds: _kAll),
+  'package_name': ReceiptFieldDef('package', tl('الباقة'), bold: true, ltr: false, mode: 'row', kinds: _kSubs),
   'package_price':
-      ReceiptFieldDef('package', 'سعر الباقة', bold: true, ltr: false, mode: 'row', v1: 'show_package_price', kinds: _kSubs),
-  'expiry_date': ReceiptFieldDef('package', 'تاريخ الانتهاء', bold: false, ltr: true, mode: 'row', kinds: _kSubs),
-  'days_remaining': ReceiptFieldDef('package', 'الأيام المتبقّية',
+      ReceiptFieldDef('package', tl('سعر الباقة'), bold: true, ltr: false, mode: 'row', v1: 'show_package_price', kinds: _kSubs),
+  'expiry_date': ReceiptFieldDef('package', tl('تاريخ الانتهاء'), bold: false, ltr: true, mode: 'row', kinds: _kSubs),
+  'days_remaining': ReceiptFieldDef('package', tl('الأيام المتبقّية'),
       bold: true, ltr: false, mode: 'row', kinds: ['activation', 'extension', 'info']),
-  'payment_type': ReceiptFieldDef('transaction', 'طريقة الدفع', bold: true, ltr: false, mode: 'row', kinds: _kActExt),
-  'amount': ReceiptFieldDef('transaction', 'المبلغ',
+  'payment_type': ReceiptFieldDef('transaction', tl('طريقة الدفع'), bold: true, ltr: false, mode: 'row', kinds: _kActExt),
+  'amount': ReceiptFieldDef('transaction', tl('المبلغ'),
       bold: true, ltr: false, mode: 'row', kinds: ['activation', 'extension', 'payment']),
-  'cash_paid': ReceiptFieldDef('transaction', 'المدفوع نقداً', bold: true, ltr: false, mode: 'row', kinds: _kActExt),
-  'balance_debt': ReceiptFieldDef('transaction', 'الدين المتبقّي', bold: true, ltr: false, mode: 'row', kinds: _kSubs),
-  'balance_credit': ReceiptFieldDef('transaction', 'الرصيد المتبقّي', bold: true, ltr: false, mode: 'row', kinds: _kSubs),
+  'cash_paid': ReceiptFieldDef('transaction', tl('المدفوع نقداً'), bold: true, ltr: false, mode: 'row', kinds: _kActExt),
+  'balance_debt': ReceiptFieldDef('transaction', tl('الدين المتبقّي'), bold: true, ltr: false, mode: 'row', kinds: _kSubs),
+  'balance_credit': ReceiptFieldDef('transaction', tl('الرصيد المتبقّي'), bold: true, ltr: false, mode: 'row', kinds: _kSubs),
   'qr_caption':
-      ReceiptFieldDef('qr', 'امسح للاطلاع على معلومات الاشتراك', bold: false, ltr: false, mode: 'caption', kinds: _kSubs),
+      ReceiptFieldDef('qr', tl('امسح للاطلاع على معلومات الاشتراك'), bold: false, ltr: false, mode: 'caption', kinds: _kSubs),
   'issuer':
-      ReceiptFieldDef('footer', 'أصدره', bold: false, ltr: false, mode: 'inline', v1: 'show_manager_signature', kinds: _kAll),
+      ReceiptFieldDef('footer', tl('أصدره'), bold: false, ltr: false, mode: 'inline', v1: 'show_manager_signature', kinds: _kAll),
   'footer_text': ReceiptFieldDef('footer', '', bold: false, ltr: false, mode: 'none', kinds: _kAll),
 };
 
@@ -219,17 +220,17 @@ const Map<String, String> receiptPaymentLabels = {
   'wallet': 'من محفظة المشترك',
 };
 
-const Map<String, String> receiptSaleLabels = {
+final Map<String, String> receiptSaleLabels = {
   'total': 'المجموع',
   'payment': 'طريقة الدفع',
   'cash': 'نقداً',
   'debt': 'على حساب المشترك (دين)',
   'void': 'مُلغاة',
   'note': 'ملاحظة',
-  'customer': 'زبون',
+  'customer': tl('زبون'),
 };
 
-const String receiptDefaultFooter = 'شكراً لاختياركم خدماتنا';
+final String receiptDefaultFooter = tl('شكراً لاختياركم خدماتنا');
 const String receiptDefaultShopName = 'MyServices';
 const Map<String, Object> receiptTextDefaults = {'align': 'center', 'size': 'md', 'bold': false, 'boxed': false};
 const Map<String, int> receiptLimits = {
@@ -287,33 +288,33 @@ const List<({String id, String label})> receiptVarGroups = [
 ];
 
 /// المتغيّرات بأسماء قوالب واتساب. متغيّرٌ نوعُ الوصل خارج kinds قيمته فارغة دائماً.
-const List<ReceiptVarDef> receiptVariables = [
-  ReceiptVarDef('shop_name', 'اسم المحلّ', _kAll, 'shop'),
-  ReceiptVarDef('shop_phone', 'هاتف المحلّ', _kAll, 'shop'),
-  ReceiptVarDef('shop_address', 'عنوان المحلّ', _kAll, 'shop'),
-  ReceiptVarDef('receipt_type', 'نوع الوصل', _kAll, 'receipt'),
-  ReceiptVarDef('receipt_no', 'رقم الوصل', _kAll, 'receipt'),
-  ReceiptVarDef('date', 'التاريخ', _kAll, 'receipt'),
-  ReceiptVarDef('time', 'الوقت', _kAll, 'receipt'),
-  ReceiptVarDef('issuer', 'أصدره', _kAll, 'receipt'),
-  ReceiptVarDef('subscriber_name', 'اسم المشترك', _kAll, 'subscriber'),
-  ReceiptVarDef('firstname', 'الاسم الأول', _kAll, 'subscriber'),
-  ReceiptVarDef('username', 'اسم المستخدم', _kAll, 'subscriber'),
-  ReceiptVarDef('phone', 'هاتف المشترك', _kAll, 'subscriber'),
-  ReceiptVarDef('package_name', 'الباقة', _kSubs, 'package'),
-  ReceiptVarDef('sas_package_name', 'الباقة في الساس', _kSubs, 'package'),
-  ReceiptVarDef('package_price', 'سعر الباقة', _kSubs, 'package'),
-  ReceiptVarDef('expiry_date', 'تاريخ الانتهاء', _kSubs, 'package'),
-  ReceiptVarDef('days_remaining', 'الأيام المتبقّية (رقم)', ['activation', 'extension', 'info'], 'package'),
-  ReceiptVarDef('remaining_days', 'الأيام المتبقّية', ['activation', 'extension', 'info'], 'package'),
-  ReceiptVarDef('payment_type', 'طريقة الدفع', _kActExt, 'money'),
-  ReceiptVarDef('amount', 'المبلغ', ['activation', 'extension', 'payment'], 'money'),
-  ReceiptVarDef('paid_amount', 'المدفوع', ['activation', 'extension', 'payment'], 'money'),
-  ReceiptVarDef('debt_amount', 'الدين', _kSubs, 'money'),
-  ReceiptVarDef('credit_amount', 'الرصيد', _kSubs, 'money'),
-  ReceiptVarDef('balance', 'الدين أو الرصيد', _kSubs, 'money'),
-  ReceiptVarDef('sale_total', 'مجموع الفاتورة', ['sale'], 'sale'),
-  ReceiptVarDef('sale_payment', 'دفع الفاتورة', ['sale'], 'sale'),
+final List<ReceiptVarDef> receiptVariables = [
+  ReceiptVarDef('shop_name', tl('اسم المحلّ'), _kAll, 'shop'),
+  ReceiptVarDef('shop_phone', tl('هاتف المحلّ'), _kAll, 'shop'),
+  ReceiptVarDef('shop_address', tl('عنوان المحلّ'), _kAll, 'shop'),
+  ReceiptVarDef('receipt_type', tl('نوع الوصل'), _kAll, 'receipt'),
+  ReceiptVarDef('receipt_no', tl('رقم الوصل'), _kAll, 'receipt'),
+  ReceiptVarDef('date', tl('التاريخ'), _kAll, 'receipt'),
+  ReceiptVarDef('time', tl('الوقت'), _kAll, 'receipt'),
+  ReceiptVarDef('issuer', tl('أصدره'), _kAll, 'receipt'),
+  ReceiptVarDef('subscriber_name', tl('اسم المشترك'), _kAll, 'subscriber'),
+  ReceiptVarDef('firstname', tl('الاسم الأول'), _kAll, 'subscriber'),
+  ReceiptVarDef('username', tl('اسم المستخدم'), _kAll, 'subscriber'),
+  ReceiptVarDef('phone', tl('هاتف المشترك'), _kAll, 'subscriber'),
+  ReceiptVarDef('package_name', tl('الباقة'), _kSubs, 'package'),
+  ReceiptVarDef('sas_package_name', tl('الباقة في الساس'), _kSubs, 'package'),
+  ReceiptVarDef('package_price', tl('سعر الباقة'), _kSubs, 'package'),
+  ReceiptVarDef('expiry_date', tl('تاريخ الانتهاء'), _kSubs, 'package'),
+  ReceiptVarDef('days_remaining', tl('الأيام المتبقّية (رقم)'), ['activation', 'extension', 'info'], 'package'),
+  ReceiptVarDef('remaining_days', tl('الأيام المتبقّية'), ['activation', 'extension', 'info'], 'package'),
+  ReceiptVarDef('payment_type', tl('طريقة الدفع'), _kActExt, 'money'),
+  ReceiptVarDef('amount', tl('المبلغ'), ['activation', 'extension', 'payment'], 'money'),
+  ReceiptVarDef('paid_amount', tl('المدفوع'), ['activation', 'extension', 'payment'], 'money'),
+  ReceiptVarDef('debt_amount', tl('الدين'), _kSubs, 'money'),
+  ReceiptVarDef('credit_amount', tl('الرصيد'), _kSubs, 'money'),
+  ReceiptVarDef('balance', tl('الدين أو الرصيد'), _kSubs, 'money'),
+  ReceiptVarDef('sale_total', tl('مجموع الفاتورة'), ['sale'], 'sale'),
+  ReceiptVarDef('sale_payment', tl('دفع الفاتورة'), ['sale'], 'sale'),
 ];
 
 @immutable
@@ -331,9 +332,9 @@ class ReceiptPresetDef {
 }
 
 /// «حجم الوصل».
-const Map<String, ReceiptPresetDef> receiptPresets = {
+final Map<String, ReceiptPresetDef> receiptPresets = {
   'normal': ReceiptPresetDef(
-    'عادي',
+    tl('عادي'),
     {
       'font_size_base': 13, 'font_size_title': 16, 'section_gap_mm': 6, 'line_height': 1.5, //
       'margin_top_mm': 4, 'margin_right_mm': 4, 'margin_bottom_mm': 4, 'margin_left_mm': 4, //
@@ -343,7 +344,7 @@ const Map<String, ReceiptPresetDef> receiptPresets = {
     emoji: true,
   ),
   'compact': ReceiptPresetDef(
-    'مضغوط',
+    tl('مضغوط'),
     {
       'font_size_base': 11, 'font_size_title': 14, 'section_gap_mm': 2, 'line_height': 1.25, //
       'margin_top_mm': 2, 'margin_right_mm': 2, 'margin_bottom_mm': 2, 'margin_left_mm': 2, //
@@ -353,7 +354,7 @@ const Map<String, ReceiptPresetDef> receiptPresets = {
     emoji: false,
   ),
   'tight': ReceiptPresetDef(
-    'مضغوط جداً',
+    tl('مضغوط جداً'),
     {
       'font_size_base': 10, 'font_size_title': 13, 'section_gap_mm': 1, 'line_height': 1.1, //
       'margin_top_mm': 1, 'margin_right_mm': 1, 'margin_bottom_mm': 1, 'margin_left_mm': 1, //
@@ -560,21 +561,21 @@ const List<String> receiptTemplateIds = ['pos58_compact', 'pos80', 'a4_formal'];
 
 final Map<String, ReceiptTemplateDef> receiptTemplates = {
   'pos58_compact': ReceiptTemplateDef(
-    'حراريّ ٥٨ مضغوط',
+    tl('حراريّ ٥٨ مضغوط'),
     paperSize: 'pos',
     v1: {'paper_width_mm': 58, ...receiptPresets['compact']!.v1},
     density: 'compact',
     mono: true,
   ),
   'pos80': ReceiptTemplateDef(
-    'حراريّ ٨٠',
+    tl('حراريّ ٨٠'),
     paperSize: 'pos',
     v1: {'paper_width_mm': 80, ...receiptPresets['normal']!.v1},
     density: 'normal',
     mono: true,
   ),
-  'a4_formal': const ReceiptTemplateDef(
-    'A4 رسمي',
+  'a4_formal': ReceiptTemplateDef(
+    tl('A4 رسمي'),
     paperSize: 'a4',
     v1: {
       'a4_orientation': 'portrait',
@@ -1817,13 +1818,13 @@ Map<String, String> receiptVars(ReceiptInput input, [String currency = receiptDe
     'package_price': price != null && price > 0 ? money(price) : '',
     'expiry_date': _expiryText(input),
     'days_remaining': days != null ? _jsNum(days) : '',
-    'remaining_days': days != null ? '${_jsNum(days)} يوم' : '',
+    'remaining_days': days != null ? tl('{0} يوم', [_jsNum(days)]) : '',
     'payment_type': pay != null ? receiptPaymentLabels[pay]! : '',
     'amount': amount != null ? money(amount) : '',
     'paid_amount': paid != null ? money(paid) : '',
     'debt_amount': nb != null && nb < 0 ? money(nb) : '',
     'credit_amount': nb != null && nb > 0 ? money(nb) : '',
-    'balance': nb == null ? '' : (nb < 0 ? 'دين ${money(nb)}' : (nb > 0 ? 'رصيد ${money(nb)}' : money(0))),
+    'balance': nb == null ? '' : (nb < 0 ? tl('دين {0}', [money(nb)]) : (nb > 0 ? tl('رصيد {0}', [money(nb)]) : money(0))),
     'sale_total': sale != null ? money(sale.total) : '',
     'sale_payment': sale != null ? (sale.debt ? receiptSaleLabels['debt']! : receiptSaleLabels['cash']!) : '',
   };
@@ -2083,7 +2084,7 @@ class ReceiptResolver {
         case 'expiry_date':
           return _expiryText(input).isNotEmpty ? row(id, _expiryText(input)) : null;
         case 'days_remaining':
-          return days != null ? row(id, '${_jsNum(days)} يوم') : null;
+          return days != null ? row(id, tl('{0} يوم', [_jsNum(days)])) : null;
         case 'payment_type':
           return actExt && pay != null ? row(id, receiptPaymentLabels[pay]!) : null;
         case 'amount':

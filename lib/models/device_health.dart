@@ -1,3 +1,5 @@
+import 'package:rad_mysvcs/core/i18n/tl.dart';
+
 /// Device kind a probe resolved against. Used by the snapshot below
 /// so the card can render kind-specific metric rows.
 enum DeviceKind { ont, ubiquiti, other }
@@ -146,7 +148,7 @@ class LanPort {
     // 🐛 كان «موصولٌ بلا سرعة» يُعرَض «Unplugged» — معلومةٌ **معكوسة**
     // تُرسل الفنّيّ إلى السطح والكبل بخير. والفرق بين «لا أعرف سرعته»
     // و«مفصول» هو الفرق بين إجراءين مختلفين تماماً.
-    if (speedUnknown) return 'متّصل';
+    if (speedUnknown) return tl('متّصل');
     final s = speed;
     if (s == null || s == '0Mbps' || s.startsWith('0')) return 'Unplugged';
     if (s.contains('1000')) return '1 Gbps';

@@ -20,6 +20,7 @@ import '../desktop/desk_widgets.dart';
 import '../../widgets/merged_section.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// TelegramScreen — 2026-08-26. نقل من client-v2 web للـmobile-app-v2.
 ///
@@ -83,20 +84,20 @@ class _TelegramScreenState extends State<TelegramScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('فصل البوت',
+        title: Text(tl('فصل البوت'),
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
         content: Text(
-            'سيتوقّف كل إرسال تلغرام. المشتركون المربوطون يبقون في قاعدة البيانات — يمكن إعادة الربط لاحقاً بنفس رمز البوت.',
+            tl('سيتوقّف كل إرسال تلغرام. المشتركون المربوطون يبقون في قاعدة البيانات — يمكن إعادة الربط لاحقاً بنفس رمز البوت.'),
             style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text(tl('إلغاء'), style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('فصل',
+            child: Text(tl('فصل'),
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -107,10 +108,10 @@ class _TelegramScreenState extends State<TelegramScreen> {
     final done = await TelegramApi.disconnectBot(_adminId!);
     if (!mounted) return;
     if (done) {
-      _snack('تمّ فصل البوت');
+      _snack(tl('تمّ فصل البوت'));
       _load();
     } else {
-      _snack('فشل الفصل', error: true);
+      _snack(tl('فشل الفصل'), error: true);
     }
   }
 
@@ -136,7 +137,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
-            'تلغرام',
+            tl('تلغرام'),
             style: TextStyle(
               fontFamily: AppType.family,
               fontSize: 16, height: 1.3,
@@ -192,8 +193,8 @@ class _TelegramScreenState extends State<TelegramScreen> {
       return [
         _compactHeader(
           icon: LucideIcons.send300,
-          title: 'البوت غير مربوط لـ«${section!.company!.name}»',
-          subtitle: mergedWord('يُربط من صفحتها — بدّل الشركة إليها', 'يُربط من صفحتها — انتقل إليها من «صفحاتي»'),
+          title: tl('البوت غير مربوط لـ«{0}»', [section!.company!.name]),
+          subtitle: mergedWord(tl('يُربط من صفحتها — بدّل الشركة إليها'), tl('يُربط من صفحتها — انتقل إليها من «صفحاتي»')),
           color: _tgBlue,
         ),
       ];
@@ -229,7 +230,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'آخر محاولة فشلت: ${_status!.lastError}',
+                    tl('آخر محاولة فشلت: {0}', [_status!.lastError]),
                     style: AppType.label(color: AppColors.error),
                   ),
                 ),
@@ -251,8 +252,8 @@ class _TelegramScreenState extends State<TelegramScreen> {
     return [
       _compactHeader(
         icon: LucideIcons.circleCheck300,
-        title: 'متّصل بـ@${s.botUsername ?? '?'}',
-        subtitle: s.botFirstName ?? 'بوت التلغرام يعمل',
+        title: tl('متّصل بـ@{0}', [s.botUsername ?? '?']),
+        subtitle: s.botFirstName ?? tl('بوت التلغرام يعمل'),
         color: AppColors.success,
       ),
       _statsRow(s),
@@ -270,11 +271,11 @@ class _TelegramScreenState extends State<TelegramScreen> {
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Row(
         children: [
-          _statCard('مرتبطون', s.totalBindings, _tgBlue),
+          _statCard(tl('مرتبطون'), s.totalBindings, _tgBlue),
           const SizedBox(width: 8),
-          _statCard('نشطون', s.activeBindings, AppColors.success),
+          _statCard(tl('نشطون'), s.activeBindings, AppColors.success),
           const SizedBox(width: 8),
-          _statCard('حظر', s.blockedBindings, AppColors.error),
+          _statCard(tl('حظر'), s.blockedBindings, AppColors.error),
         ],
       ),
     );
@@ -325,7 +326,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
     if (!mounted) return;
     if (r.link == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(r.message ?? 'تعذّر توليد الرابط'),
+        content: Text(r.message ?? tl('تعذّر توليد الرابط')),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -333,7 +334,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
     }
     if (r.linked) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: const Text('قناتك مربوطة ✅ — ردود المشتركين تصلك هنا'),
+        content: Text(tl('قناتك مربوطة ✅ — ردود المشتركين تصلك هنا')),
         backgroundColor: AppColors.successFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -345,8 +346,8 @@ class _TelegramScreenState extends State<TelegramScreen> {
       // تعذّر الفتح (تلغرام غير مثبَّت مثلاً) — ننسخه فلا يضيع.
       await Clipboard.setData(ClipboardData(text: r.link!));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('نُسخ الرابط — افتحه بتلغرام'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tl('نُسخ الرابط — افتحه بتلغرام')),
         behavior: SnackBarBehavior.floating,
       ));
     }
@@ -356,8 +357,8 @@ class _TelegramScreenState extends State<TelegramScreen> {
     final bindings = _TgAction(
       icon: LucideIcons.users300,
       color: AppColors.success,
-      title: 'المرتبطون',
-      subtitle: 'قائمة المشتركين المربوطين + بحث',
+      title: tl('المرتبطون'),
+      subtitle: tl('قائمة المشتركين المربوطين + بحث'),
       onTap: () => showTelegramBindingsSheet(context,
           adminId: _adminId!, onChanged: _load, readOnly: viewOnly, companyKey: companyKey),
     );
@@ -367,23 +368,23 @@ class _TelegramScreenState extends State<TelegramScreen> {
       _TgAction(
         icon: LucideIcons.inbox300,
         color: _tgBlue,
-        title: 'استقبال ردود المشتركين',
-        subtitle: 'اربط حسابك بالبوت لتصلك ردودهم وترد عليهم',
+        title: tl('استقبال ردود المشتركين'),
+        subtitle: tl('اربط حسابك بالبوت لتصلك ردودهم وترد عليهم'),
         onTap: _openAdminLink,
       ),
       _TgAction(
         icon: LucideIcons.link300,
         color: _tgBlue,
-        title: 'ربط مشترك',
-        subtitle: 'أنشئ رابط ربط وأرسله عبر واتساب',
+        title: tl('ربط مشترك'),
+        subtitle: tl('أنشئ رابط ربط وأرسله عبر واتساب'),
         onTap: () => showTelegramLinkGeneratorSheet(context,
             adminId: _adminId!, onDone: _load),
       ),
       _TgAction(
         icon: LucideIcons.megaphone300,
         color: AppColors.warning,
-        title: 'بث روابط جماعي',
-        subtitle: 'أرسل رابط الربط لكل مشترك عبر واتساب',
+        title: tl('بث روابط جماعي'),
+        subtitle: tl('أرسل رابط الربط لكل مشترك عبر واتساب'),
         onTap: () => showTelegramBulkLinksSheet(context,
             adminId: _adminId!, onDone: _load),
       ),
@@ -391,8 +392,8 @@ class _TelegramScreenState extends State<TelegramScreen> {
       _TgAction(
         icon: LucideIcons.messageCircle300,
         color: AppColors.brandAccent,
-        title: 'إرسال عام',
-        subtitle: 'ابعث رسالة لكل المرتبطين',
+        title: tl('إرسال عام'),
+        subtitle: tl('ابعث رسالة لكل المرتبطين'),
         onTap: () => showTelegramBroadcastSheet(context, adminId: _adminId!),
       ),
     ];
@@ -457,7 +458,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
             ],
           ),
         ),
@@ -475,7 +476,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
           onPressed: _disconnect,
           icon: Icon(LucideIcons.powerOff300, size: 16, color: AppColors.error),
           label: Text(
-            'فصل البوت',
+            tl('فصل البوت'),
             style: TextStyle(
               fontFamily: AppType.family,
               fontSize: 13, height: 1.35,
@@ -562,7 +563,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Text('تعذّر قراءة هويّة الحساب. سجّل دخول من جديد.',
+        child: Text(tl('تعذّر قراءة هويّة الحساب. سجّل دخول من جديد.'),
             style: TextStyle(
               fontFamily: AppType.family,
               color: AppColors.textMid,
@@ -606,15 +607,15 @@ class _StepsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('ربط البوت — الخطوات (دقيقتان)',
+          Text(tl('ربط البوت — الخطوات (دقيقتان)'),
               style: AppType.label(color: AppColors.textHi)
                   .copyWith(fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
-          _step(1, 'افتح ', botLink: '@BotFather', suffix: ' في تلغرام'),
-          _step(2, 'أرسل الأمر ', code: '/newbot', suffix: ' واتّبع التعليمات'),
-          _step(3, 'اختر اسم بوت + username ينتهي بـ ', code: 'bot'),
-          _step(4, 'انسخ رمز البوت الذي يبدأ بـ ', code: '123456789:AAE...'),
-          _step(5, 'الصق رمز البوت أدناه واضغط ', codeBold: 'ربط البوت'),
+          _step(1, tl('افتح '), botLink: '@BotFather', suffix: tl(' في تلغرام')),
+          _step(2, tl('أرسل الأمر '), code: '/newbot', suffix: tl(' واتّبع التعليمات')),
+          _step(3, tl('اختر اسم بوت + username ينتهي بـ '), code: 'bot'),
+          _step(4, tl('انسخ رمز البوت الذي يبدأ بـ '), code: '123456789:AAE...'),
+          _step(5, tl('الصق رمز البوت أدناه واضغط '), codeBold: tl('ربط البوت')),
         ],
       ),
     );
@@ -740,7 +741,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
   Future<void> _connect() async {
     final token = _ctrl.text.trim();
     if (token.isEmpty) {
-      setState(() => _err = 'أدخل رمز البوت أوّلاً');
+      setState(() => _err = tl('أدخل رمز البوت أوّلاً'));
       return;
     }
     setState(() {
@@ -757,7 +758,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
     if (res.ok) {
       HapticFeedback.mediumImpact();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('تمّ الربط بـ@${res.botUsername ?? "?"}',
+        content: Text(tl('تمّ الربط بـ@{0}', [res.botUsername ?? "?"]),
             style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
@@ -766,7 +767,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
       ));
       widget.onConnected();
     } else {
-      setState(() => _err = res.message ?? 'فشل الربط');
+      setState(() => _err = res.message ?? tl('فشل الربط'));
     }
   }
 
@@ -783,7 +784,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('رمز البوت',
+          Text(tl('رمز البوت'),
               style: TextStyle(
                 fontFamily: AppType.family,
                 fontSize: 11, height: 1.25,
@@ -830,7 +831,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
                   icon: Icon(LucideIcons.clipboardPaste300,
                       size: 18, color: widget.tgBlue),
                   onPressed: _pasteFromClipboard,
-                  tooltip: 'لصق من الحافظة',
+                  tooltip: tl('لصق من الحافظة'),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints:
@@ -856,7 +857,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
                       child: CircularProgressIndicator(
                           strokeWidth: 1.5, color: AppColors.onBrand))
                   : const Icon(LucideIcons.link300, size: 16),
-              label: Text('ربط البوت',
+              label: Text(tl('ربط البوت'),
                   style: TextStyle(
                     fontFamily: AppType.family,
                     fontSize: 13, height: 1.35,
@@ -875,7 +876,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
             children: [
               Icon(LucideIcons.shieldCheck300, size: 12, color: AppColors.textLow),
               const SizedBox(width: 5),
-              Text('رمز البوت يُحفظ مشفَّراً — لا يظهر مجدَّداً.',
+              Text(tl('رمز البوت يُحفظ مشفَّراً — لا يظهر مجدَّداً.'),
                   style: TextStyle(
                     fontFamily: AppType.family,
                     fontSize: 10.5, height: 1.3,

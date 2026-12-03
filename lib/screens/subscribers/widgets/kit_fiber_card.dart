@@ -22,6 +22,7 @@ import '../../network_devices/fiber/fiber_widgets.dart';
 import '../../national/national_device_sheet.dart';
 import '../../national/national_ticket_write.dart' show nationalWriteLocked;
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قراءة «الليف والموقع» من الخادم (GET /api/v2/subscribers/:idx/fiber) — الحقول كما يرسلها محوّل الشركة.
 class KitFiberInfo {
@@ -117,10 +118,10 @@ class KitFiberInfo {
   /// المسار كما في الموقع: FDT ← FAT (منفذ N).
   String get path => [
         if (fdt != null) fdt!,
-        if (fat != null) fatPort != null ? '$fat (منفذ $fatPort)' : fat!,
+        if (fat != null) fatPort != null ? tl('{0} (منفذ {1})', [fat, fatPort]) : fat!,
       ].join(' ← ');
 
-  String get place => [if (address != null) address!, if (nearest != null) 'قرب $nearest'].join(' — ');
+  String get place => [if (address != null) address!, if (nearest != null) tl('قرب {0}', [nearest])].join(' — ');
 
   bool get hasMap => lat != null && lng != null;
 }
@@ -240,7 +241,7 @@ class _KitFiberCardState extends State<KitFiberCard> {
 
   Future<void> _copyCoords(KitFiberInfo d) async {
     await Clipboard.setData(ClipboardData(text: _coords(d)));
-    if (mounted) showSheetSnack(context, 'نُسخت الإحداثيّات');
+    if (mounted) showSheetSnack(context, tl('نُسخت الإحداثيّات'));
   }
 
   Future<void> _share(BuildContext btn, KitFiberInfo d) async {
@@ -248,10 +249,10 @@ class _KitFiberCardState extends State<KitFiberCard> {
     final origin = box == null ? const Rect.fromLTWH(0, 0, 1, 1) : box.localToGlobal(Offset.zero) & box.size;
     final who = widget.sub.fullName.trim().isEmpty ? widget.sub.username : widget.sub.fullName.trim();
     try {
-      await KitFiberCard.shareText('موقع $who\n${_link(d)}', origin);
+      await KitFiberCard.shareText(tl('موقع {0}\n{1}', [who, _link(d)]), origin);
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: _link(d)));
-      if (mounted) showSheetSnack(context, 'نُسخ رابط الموقع');
+      if (mounted) showSheetSnack(context, tl('نُسخ رابط الموقع'));
     }
   }
 
@@ -268,7 +269,7 @@ class _KitFiberCardState extends State<KitFiberCard> {
   Future<void> _map(KitFiberInfo d) async {
     final ok = await KitFiberCard.openMap(Uri.parse('https://www.google.com/maps?q=${d.lat},${d.lng}'));
     if (!ok && mounted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('تعذّر فتح الخريطة')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(tl('تعذّر فتح الخريطة'))));
     }
   }
 
@@ -320,18 +321,18 @@ class _KitFiberCardState extends State<KitFiberCard> {
 
       const chrome = 72.0; // الأيقونة (١٦) ومسافتها وحشوة الزرّ وحدّه
       final half = (box.maxWidth - Sp.sm) / 2;
-      final side = width('نسخ الإحداثيّات') + chrome <= half && width('إرسال الموقع') + chrome <= half;
+      final side = width(tl('نسخ الإحداثيّات')) + chrome <= half && width(tl('إرسال الموقع')) + chrome <= half;
       final copy = OutlinedButton.icon(
         onPressed: () => _copyCoords(d),
         icon: const Icon(LucideIcons.copy300, size: 16),
-        label: const Text('نسخ الإحداثيّات', maxLines: 1, softWrap: false),
+        label: Text(tl('نسخ الإحداثيّات'), maxLines: 1, softWrap: false),
         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
       );
       final share = Builder(
         builder: (btn) => OutlinedButton.icon(
           onPressed: () => _share(btn, d),
           icon: const Icon(LucideIcons.share2300, size: 16),
-          label: const Text('إرسال الموقع', maxLines: 1, softWrap: false),
+          label: Text(tl('إرسال الموقع'), maxLines: 1, softWrap: false),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
         ),
       );
@@ -349,11 +350,11 @@ class _KitFiberCardState extends State<KitFiberCard> {
     final rx = d?.rx;
     final band = FiberBands.of(rx);
     final Widget? pill = _loading
-        ? const FiberPill('يقرأ…', tone: AppTone.neutral)
+        ? FiberPill(tl('يقرأ…'), tone: AppTone.neutral)
         : d != null && d.noOptics
             // لا قياس ضوءٍ لدى الشركة: الباقة بدل «لا قياس»، أو سبب تعذّر قراءة الجهاز
             ? (d.ontError != null
-                ? FiberPill(d.ontError == 'busy' ? 'البوّابة مشغولة' : 'تعذّرت قراءة الجهاز', tone: AppTone.neutral)
+                ? FiberPill(d.ontError == 'busy' ? tl('البوّابة مشغولة') : tl('تعذّرت قراءة الجهاز'), tone: AppTone.neutral)
                 : d.plan != null
                     ? FiberPill(d.plan!, tone: AppTone.neutral)
                     : null)
@@ -361,10 +362,10 @@ class _KitFiberCardState extends State<KitFiberCard> {
             ? FiberPill('${iso('${rx.toStringAsFixed(1)} dBm')}${band != null ? ' · ${FiberBands.label(band)}' : ''}',
                 tone: FiberBands.tone(rx))
             : d == null
-                ? const FiberPill('لا قياس', tone: AppTone.neutral)
+                ? FiberPill(tl('لا قياس'), tone: AppTone.neutral)
                 : d.down
-                ? const FiberPill('لا ضوء — مفصول', tone: AppTone.danger)
-                : FiberPill(d.ontError == 'busy' ? 'البوّابة مشغولة' : 'لا قياس', tone: AppTone.neutral);
+                ? FiberPill(tl('لا ضوء — مفصول'), tone: AppTone.danger)
+                : FiberPill(d.ontError == 'busy' ? tl('البوّابة مشغولة') : tl('لا قياس'), tone: AppTone.neutral);
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.sm),
       child: Material(
@@ -382,7 +383,7 @@ class _KitFiberCardState extends State<KitFiberCard> {
               child: Row(children: [
                 Icon(LucideIcons.cable300, size: 18, color: AppColors.brandAccent),
                 const SizedBox(width: Sp.sm),
-                Expanded(child: Text('الليف والموقع', style: AppType.cardTitle(), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Expanded(child: Text(tl('الليف والموقع'), style: AppType.cardTitle(), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 // الحبّة تصغر حين يضيق السطر (٣٢٠ بخطّ ١٫٢) — FiberPill المشتركة لا تقصّ نصّها بنفسها فكانت تفيض
                 if (pill != null)
                   Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerEnd, child: pill)),
@@ -403,26 +404,26 @@ class _KitFiberCardState extends State<KitFiberCard> {
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.lg),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (d.down) _row(LucideIcons.signal300, 'الإشارة', 'لا ضوء — الجهاز مفصول'),
+                      if (d.down) _row(LucideIcons.signal300, tl('الإشارة'), tl('لا ضوء — الجهاز مفصول')),
                       if (d.noOptics && d.ontError != null)
-                        _row(LucideIcons.cpu300, 'الجهاز',
-                            d.ontError == 'busy' ? 'البوّابة مشغولة — أعد فتح البطاقة بعد قليل' : 'تعذّرت قراءة الجهاز من المشروع'),
-                      if (d.plan != null) _row(LucideIcons.package300, 'الباقة', d.plan!),
-                      if (d.path.isNotEmpty) _row(LucideIcons.cable300, 'المسار', d.path, ltr: true),
-                      if (d.serial != null) _row(LucideIcons.cpu300, 'جهاز الـONT', d.serial!, token: true),
-                      if (d.vendor != null) _row(LucideIcons.router300, 'نوع الجهاز', d.vendor!),
-                      if (d.mac != null) _row(LucideIcons.network300, 'الماك', d.mac!, token: true),
-                      if (d.lockedMac != null) _row(LucideIcons.lock300, 'الماك المقفول', d.lockedMac!, token: true),
-                      if (d.ip != null) _row(LucideIcons.globe300, 'الآيبي', d.ip!, token: true),
-                      if (d.zone != null) _row(LucideIcons.mapPin300, 'المنطقة', d.zone!),
-                      if (d.place.isNotEmpty) _row(LucideIcons.mapPin300, 'العنوان', d.place),
-                      if (rx != null && d.opticsAt != null) _row(LucideIcons.clock300, 'وقت القياس', d.opticsAt!, ltr: true),
+                        _row(LucideIcons.cpu300, tl('الجهاز'),
+                            d.ontError == 'busy' ? tl('البوّابة مشغولة — أعد فتح البطاقة بعد قليل') : tl('تعذّرت قراءة الجهاز من المشروع')),
+                      if (d.plan != null) _row(LucideIcons.package300, tl('الباقة'), d.plan!),
+                      if (d.path.isNotEmpty) _row(LucideIcons.cable300, tl('المسار'), d.path, ltr: true),
+                      if (d.serial != null) _row(LucideIcons.cpu300, tl('جهاز الـONT'), d.serial!, token: true),
+                      if (d.vendor != null) _row(LucideIcons.router300, tl('نوع الجهاز'), d.vendor!),
+                      if (d.mac != null) _row(LucideIcons.network300, tl('الماك'), d.mac!, token: true),
+                      if (d.lockedMac != null) _row(LucideIcons.lock300, tl('الماك المقفول'), d.lockedMac!, token: true),
+                      if (d.ip != null) _row(LucideIcons.globe300, tl('الآيبي'), d.ip!, token: true),
+                      if (d.zone != null) _row(LucideIcons.mapPin300, tl('المنطقة'), d.zone!),
+                      if (d.place.isNotEmpty) _row(LucideIcons.mapPin300, tl('العنوان'), d.place),
+                      if (rx != null && d.opticsAt != null) _row(LucideIcons.clock300, tl('وقت القياس'), d.opticsAt!, ltr: true),
                       if (d.hasMap) ...[
                         const SizedBox(height: Sp.md),
                         OutlinedButton.icon(
                           onPressed: () => _map(d),
                           icon: const Icon(LucideIcons.navigation300, size: 16),
-                          label: const Text('افتح الموقع على الخريطة'),
+                          label: Text(tl('افتح الموقع على الخريطة')),
                           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                         ),
                         // نسخ الإحداثيّات أو إرسالها رابطاً (المالك ٢ نوفمبر: «امكانيه نسخ الاحداثيات او ارساله كرابط احداثي»)
@@ -439,7 +440,7 @@ class _KitFiberCardState extends State<KitFiberCard> {
               child: OutlinedButton.icon(
                 onPressed: _openEdit,
                 icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : (_beta!.deviceEdit ? LucideIcons.cpu300 : LucideIcons.network300), size: 16),
-                label: Text(_beta!.deviceEdit ? 'تعديل معلومات الجهاز' : 'تغيير الفات'),
+                label: Text(_beta!.deviceEdit ? tl('تعديل معلومات الجهاز') : tl('تغيير الفات')),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               ),
             ),

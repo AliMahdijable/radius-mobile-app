@@ -49,6 +49,7 @@ import '../settings_screen.dart';
 import '../shell_nav.dart';
 import '../../services/merged_text.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أمر صوتي» (٧ نوفمبر — المالك: «المساعد الصوتي… وكيل يامره يفعل مشترك يطفي مشترك يفحص جهاز»).
 ///
@@ -771,7 +772,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
             ]),
           ),
         ),
@@ -1555,7 +1556,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid)),
                 ]),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
             ]),
           ),
         ),

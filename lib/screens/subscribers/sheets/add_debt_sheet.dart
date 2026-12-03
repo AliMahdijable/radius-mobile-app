@@ -14,6 +14,7 @@ import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../widgets/merged_write_lock.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet for adding to a subscriber's debt — port of v1's
 /// `_showAddDebtSheet` from mobile-app/lib/screens/subscribers/
@@ -133,27 +134,27 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          'تأكيد إضافة الدين',
+          tl('تأكيد إضافة الدين'),
           style: AppType.label(color: AppColors.textHi)
               .copyWith(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         content: Text(
-          'سيتم إضافة $kCurrencyCode ${formatIQD(amount.round())} كدين على '
-          '"${widget.sub.fullName}".\n'
-          'الدين الجديد: $kCurrencyCode ${formatIQD(newDebt.round())}',
+          tl('سيتم إضافة {0} {1} كدين على '
+          '"{2}".\n'
+          'الدين الجديد: {3} {4}', [kCurrencyCode, formatIQD(amount.round()), widget.sub.fullName, kCurrencyCode, formatIQD(newDebt.round())]),
           style: AppType.subtitle(color: AppColors.textMid),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.warning,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('تأكيد'),
+            child: Text(tl('تأكيد')),
           ),
         ],
       ),
@@ -178,8 +179,8 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     showSheetSnack(
       context,
       result.ok
-          ? 'تم إضافة الدين بنجاح'
-          : (result.message ?? 'فشل إضافة الدين'),
+          ? tl('تم إضافة الدين بنجاح')
+          : (result.message ?? tl('فشل إضافة الدين')),
       isError: !result.ok,
     );
     if (result.ok) Navigator.of(context).pop(true);
@@ -194,7 +195,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.creditCard300,
-        title: 'إضافة دين',
+        title: tl('إضافة دين'),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
         tint: AppColors.warningFill,
@@ -202,7 +203,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ الإضافة...' : 'إضافة دين',
+        label: _submitting ? tl('جارٍ الإضافة...') : tl('إضافة دين'),
         icon: LucideIcons.plus300,
         color: AppColors.warningFill,
         enabled: _canSubmit,
@@ -215,7 +216,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
           _currentStatus(),
           const SizedBox(height: Sp.lg),
           SheetSection(
-            label: 'قيمة الدين المضاف',
+            label: tl('قيمة الدين المضاف'),
             gap: 9,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -261,7 +262,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                 counterText: '',
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
-                hintText: 'سبب إضافة الدين (اختياري)',
+                hintText: tl('سبب إضافة الدين (اختياري)'),
                 hintStyle: AppType.input(color: AppColors.textPlaceholder),
               ),
             ),
@@ -270,7 +271,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
             const SizedBox(height: Sp.lg),
             SheetResultBanner(
               icon: LucideIcons.arrowLeft300,
-              label: 'الدين بعد الإضافة',
+              label: tl('الدين بعد الإضافة'),
               value: '$kCurrencyCode ${formatIQD(newBalance.abs().round())}',
               tone: AppTone.warning,
             ),
@@ -298,20 +299,20 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
   Widget _currentStatus() {
     if (_currentDebt > 0) {
       return SheetSummaryBox(
-        label: 'الدين الحالي',
+        label: tl('الدين الحالي'),
         value: '$kCurrencyCode ${formatIQD(_currentDebt.round())}',
         valueColor: AppColors.error,
       );
     }
     if (_currentCredit > 0) {
       return SheetSummaryBox(
-        label: 'الرصيد الحالي (له)',
+        label: tl('الرصيد الحالي (له)'),
         value: '$kCurrencyCode ${formatIQD(_currentCredit.round())}',
         valueColor: AppColors.brandAccent,
       );
     }
     return SheetSummaryBox(
-      label: 'الرصيد الحالي',
+      label: tl('الرصيد الحالي'),
       value: 'لا يوجد',
       valueColor: AppColors.textMid,
     );

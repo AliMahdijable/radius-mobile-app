@@ -8,6 +8,7 @@ import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/util/bidi.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «خصم أوّل تفعيل» بشيت الإضافة (٢٩ نوفمبر — [FirstDiscountApi]): مفتاحٌ مطفأ افتراضاً؛ يُفتح ⇒ مبلغٌ بالآلاف للمختصر («5» = 5,000)
 /// وسطرٌ حيّ «الخصم … · السعر بعده …». الموظّف بلا صلاحيّته: مقفلٌ بمكانه بسببه (لا مخفيّ). المفتاح مطفأٌ للصفحة ⇒ لا شيء.
@@ -70,7 +71,7 @@ class FirstDiscountField extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            'خصم أوّل تفعيل',
+                            tl('خصم أوّل تفعيل'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppType.body(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700, fontSize: 13),
@@ -85,8 +86,8 @@ class FirstDiscountField extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       locked
-                          ? (status.lockedReason ?? 'يحتاج صلاحيّة «خصم أوّل تفعيل» من مديرك')
-                          : 'يُطرح من أوّل تفعيلٍ له وحده، ويظهر برسالة الترحيب والتفعيل',
+                          ? (status.lockedReason ?? tl('يحتاج صلاحيّة «خصم أوّل تفعيل» من مديرك'))
+                          : tl('يُطرح من أوّل تفعيلٍ له وحده، ويظهر برسالة الترحيب والتفعيل'),
                       maxLines: 3,
                       style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11, height: 1.4),
                     ),
@@ -113,7 +114,7 @@ class FirstDiscountField extends StatelessWidget {
               textAlign: TextAlign.end,
               style: AppType.input(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
               decoration: InputDecoration(
-                hintText: 'مثلاً 5 = 5,000',
+                hintText: tl('مثلاً 5 = 5,000'),
                 hintTextDirection: TextDirection.rtl,
                 hintStyle: AppType.input(color: AppColors.textLow),
                 filled: true,
@@ -142,7 +143,7 @@ class FirstDiscountField extends StatelessWidget {
                 children: [
                   Text.rich(
                     TextSpan(children: [
-                      const TextSpan(text: 'الخصم '),
+                      TextSpan(text: tl('الخصم ')),
                       TextSpan(
                         text: '$cur ${formatIQD(view.amount)}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -153,7 +154,7 @@ class FirstDiscountField extends StatelessWidget {
                   if (view.after != null)
                     Text.rich(
                       TextSpan(children: [
-                        TextSpan(text: deferred ? 'السعر بأوّل تفعيل ' : 'السعر بعده '),
+                        TextSpan(text: deferred ? tl('السعر بأوّل تفعيل ') : tl('السعر بعده ')),
                         // سعر البيع قبله مشطوباً — قائمة الباقات تعرض سعر الشراء أحياناً، فلا يُقرأ الخصم منه
                         // كلٌّ معزولٌ اتّجاهيّاً (iso): بلاه يلتحم المشطوب بـ«IQD 35,000» في تسلسلٍ لاتينيّ واحد فيقع الرمز بين الرقمين.
                         TextSpan(
@@ -173,7 +174,7 @@ class FirstDiscountField extends StatelessWidget {
                     )
                   else
                     Text(
-                      'يُطرح من سعر أوّل تفعيل',
+                      tl('يُطرح من سعر أوّل تفعيل'),
                       style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5),
                     ),
                 ],

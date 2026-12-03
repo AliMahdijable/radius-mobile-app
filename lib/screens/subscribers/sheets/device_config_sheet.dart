@@ -14,6 +14,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Per-subscriber CPE override editor — opened from the gear button
 /// on the DeviceProbeCard. Lets the admin pin device type, custom
@@ -65,8 +66,8 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
 
   /// اعتماد «الجهاز الثاني» بلا عنوانٍ له: كان يُهمل بصمت والورقة تُغلق كأنّها حفظت (المالك ١٥ نوفمبر: «من اخزن الاعتماد يدوي
   /// مجرد اخرج وادخل يروح الحفظ») — الآن لا حفظ حتى يُكتب عنوانه، والرسالة تدلّ على مكان اعتماد جهاز المشترك نفسه.
-  static const secondNeedsAddressText =
-      'الجهاز الثاني يحتاج عنوان IP أو منفذاً حتى يُحفظ يوزره وكلمة مروره. إن قصدت جهاز المشترك نفسه فاكتبهما فوق في «بيانات الدخول للجهاز».';
+  static final secondNeedsAddressText =
+      tl('الجهاز الثاني يحتاج عنوان IP أو منفذاً حتى يُحفظ يوزره وكلمة مروره. إن قصدت جهاز المشترك نفسه فاكتبهما فوق في «بيانات الدخول للجهاز».');
 
   @override
   void initState() {
@@ -141,12 +142,12 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
   Future<void> _save() async {
     final main = joinAddress(_ip.text, _port.text);
     if (main.error != null) {
-      showSheetSnack(context, 'IP المخصّص: ${main.error}', isError: true);
+      showSheetSnack(context, tl('IP المخصّص: {0}', [main.error]), isError: true);
       return;
     }
     final second = joinAddress(_ip2.text, _port2.text);
     if (second.error != null) {
-      showSheetSnack(context, 'الجهاز الثاني: ${second.error}', isError: true);
+      showSheetSnack(context, tl('الجهاز الثاني: {0}', [second.error]), isError: true);
       return;
     }
     // يوزر/كلمة سرّ للجهاز الثاني بلا عنوان: لا يُحفظان (لا جهاز ثانٍ بلا عنوان) — فلا تُغلق الورقة كأنّها حفظتهما.
@@ -170,7 +171,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (!ok) {
-      showSheetSnack(context, 'تعذّر الحفظ', isError: true);
+      showSheetSnack(context, tl('تعذّر الحفظ'), isError: true);
       return;
     }
     // Invalidate any cached probe under the old IP AND the new IP so the
@@ -201,7 +202,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (!ok) {
-      showSheetSnack(context, 'تعذّر الحذف', isError: true);
+      showSheetSnack(context, tl('تعذّر الحذف'), isError: true);
       return;
     }
     if (_originalIp != null && _originalIp!.isNotEmpty) {
@@ -220,13 +221,13 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.router300,
-        title: 'إعدادات جهاز المشترك',
+        title: tl('إعدادات جهاز المشترك'),
         subtitle: widget.username,
         subtitleLtr: true,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _saving ? 'جارٍ الحفظ...' : 'حفظ وفحص الجهاز',
+        label: _saving ? tl('جارٍ الحفظ...') : tl('حفظ وفحص الجهاز'),
         icon: LucideIcons.save300,
         busy: _saving,
         enabled: !_loading && !_loadFailed,
@@ -251,11 +252,11 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SheetSection(
-                  label: 'نوع الجهاز',
-                  hint: 'تلقائي يتعرّف وحده: Ubiquiti · TP-Link · ONT',
+                  label: tl('نوع الجهاز'),
+                  hint: tl('تلقائي يتعرّف وحده: Ubiquiti · TP-Link · ONT'),
                   gap: Sp.sm,
                   child: SheetSegmented(
-                    labels: const ['تلقائي', 'ONT', 'Ubiquiti'],
+                    labels: [tl('تلقائي'), 'ONT', 'Ubiquiti'],
                     selectedIndex: kinds.indexOf(_kind),
                     onSelect: (i) => setState(() => _kind = kinds[i]),
                   ),
@@ -264,7 +265,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                 // المخطّط يجمع اليوزر والباس في **حاوية واحدة** بصفّين
                 // يفصلهما خطّ شعري — لا حقلين منفصلين بتسميتين.
                 SheetSection(
-                  label: 'بيانات الدخول للجهاز',
+                  label: tl('بيانات الدخول للجهاز'),
                   child: Container(
                     decoration: Look.decor(BoxDecoration(
                       color: AppColors.surface,
@@ -276,14 +277,14 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                       children: [
                         _credRow(
                           icon: LucideIcons.user300,
-                          label: 'اسم المستخدم',
+                          label: tl('اسم المستخدم'),
                           controller: _user,
                           hint: credHint,
                         ),
                         Divider(height: 1, color: AppColors.divider),
                         _credRow(
                           icon: LucideIcons.lock300,
-                          label: 'كلمة المرور',
+                          label: tl('كلمة المرور'),
                           controller: _pass,
                           hint: credHint,
                           obscure: _obscure,
@@ -303,26 +304,26 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                 ),
                 const SizedBox(height: Sp.lg),
                 SheetSection(
-                  label: 'IP مخصص (اختياري)',
-                  footnote: 'مفيد للأجهزة خلف NAT · المنفذ للإدارة عن بعد على منفذٍ غير 80 (مثل 8080)',
-                  child: _addressRow(_ip, _port, hint: 'يستخدم IP الساس إذا فارغ'),
+                  label: tl('IP مخصص (اختياري)'),
+                  footnote: tl('مفيد للأجهزة خلف NAT · المنفذ للإدارة عن بعد على منفذٍ غير 80 (مثل 8080)'),
+                  child: _addressRow(_ip, _port, hint: tl('يستخدم IP الساس إذا فارغ')),
                 ),
                 const SizedBox(height: Sp.lg),
                 // «الجهاز الثاني» (١٢ نوفمبر — المالك: «المشترك اكو عدهم نانو وراوتر… لازم نضيف فحصين»)
                 SheetSection(
-                  label: 'الجهاز الثاني — نانو + راوتر (اختياري)',
+                  label: tl('الجهاز الثاني — نانو + راوتر (اختياري)'),
                   // بلا «⇒»: لا محرف له في خطّ التطبيق (مربّعٌ فارغ في لقطات الاختبار) — نقطتان بدله.
-                  footnote: 'الاتّصال على النانو والراوتر خلفه: اكتب المنفذ المحوّل للراوتر (تحويل المنافذ في النانو) وحده · '
-                      'الاتّصال على الراوتر: اكتب عنوان IP الثابت للنانو',
+                  footnote: tl('الاتّصال على النانو والراوتر خلفه: اكتب المنفذ المحوّل للراوتر (تحويل المنافذ في النانو) وحده · '
+                      'الاتّصال على الراوتر: اكتب عنوان IP الثابت للنانو'),
                   gap: Sp.sm,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _addressRow(_ip2, _port2, hint: 'عنوان IP للمشترك إذا كان فارغاً'),
+                      _addressRow(_ip2, _port2, hint: tl('عنوان IP للمشترك إذا كان فارغاً')),
                       if (_secondNeedsAddress) ...[
                         const SizedBox(height: 6),
                         Text(
-                          'اكتب عنوان IP للجهاز الثاني أو منفذه — بلا عنوانٍ لا يُحفظ يوزره وكلمة مروره.',
+                          tl('اكتب عنوان IP للجهاز الثاني أو منفذه — بلا عنوانٍ لا يُحفظ يوزره وكلمة مروره.'),
                           key: const ValueKey('second-needs-address'),
                           style: AppType.micro(color: AppColors.error),
                         ),
@@ -339,14 +340,14 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                           children: [
                             _credRow(
                               icon: LucideIcons.user300,
-                              label: 'اسم المستخدم',
+                              label: tl('اسم المستخدم'),
                               controller: _user2,
                               hint: credHint,
                             ),
                             Divider(height: 1, color: AppColors.divider),
                             _credRow(
                               icon: LucideIcons.lock300,
-                              label: 'كلمة المرور',
+                              label: tl('كلمة المرور'),
                               controller: _pass2,
                               hint: credHint,
                               obscure: _obscure2,
@@ -368,7 +369,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                 ),
                 const SizedBox(height: Sp.lg),
                 SheetSection(
-                  label: 'ملاحظات',
+                  label: tl('ملاحظات'),
                   child: SheetBox(
                     icon: LucideIcons.fileText300,
                     alignTop: true,
@@ -381,7 +382,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                         isDense: true,
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.zero,
-                        hintText: 'مثال: VLAN 102، تقسيم فايبر للطابق الثاني',
+                        hintText: tl('مثال: VLAN 102، تقسيم فايبر للطابق الثاني'),
                         hintStyle:
                             AppType.body(color: AppColors.textPlaceholder),
                       ),
@@ -395,10 +396,10 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
 
   /// تلميح حقول اليوزر وكلمة السرّ الفارغة — للجهازين. (كان الأوّل يعرض افتراض المصنّع «telecomadmin / admintelecom» رماديّاً
   /// فيبدو كأنّه محفوظ، والاعتماد يُكتب في خانتَي الجهاز الثاني بدله.)
-  static const credHint = 'من «بيانات الدخول» إذا فارغ';
+  static final credHint = tl('من «بيانات الدخول» إذا فارغ');
 
-  static const loadFailedText = 'تعذّر تحميل إعداد الجهاز الآن';
-  static const noPermissionText = 'لا صلاحيّة لإعداد أجهزة المشتركين';
+  static final loadFailedText = tl('تعذّر تحميل إعداد الجهاز الآن');
+  static final noPermissionText = tl('لا صلاحيّة لإعداد أجهزة المشتركين');
 
   /// تعذّرت قراءة الإعداد: السبب وزرّ إعادة المحاولة — لا حقول تُملأ ولا حفظ. موظّفٌ بلا صلاحيّة الأجهزة (الخادم يرفضه)
   /// يقرأ «لا صلاحيّة» لا «أعد المحاولة».
@@ -419,7 +420,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              denied ? 'اطلبها من مديرك (صلاحيّات «الأجهزة»).' : 'لا شيء تغيّر في المحفوظ — أعد المحاولة.',
+              denied ? tl('اطلبها من مديرك (صلاحيّات «الأجهزة»).') : tl('لا شيء تغيّر في المحفوظ — أعد المحاولة.'),
               textAlign: TextAlign.center,
               style: AppType.muted(),
             ),
@@ -428,7 +429,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
               key: const ValueKey('device-config-retry'),
               onPressed: _retryLoad,
               icon: const Icon(LucideIcons.refreshCw300, size: 16),
-              label: const Text('إعادة المحاولة'),
+              label: Text(tl('إعادة المحاولة')),
             ),
           ],
         ),
@@ -477,7 +478,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                 isDense: true,
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
-                hintText: 'منفذ',
+                hintText: tl('منفذ'),
                 hintStyle: AppType.input(color: AppColors.textPlaceholder),
               ),
             ),
@@ -544,12 +545,12 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
   if (ip.isNotEmpty) {
     final parts = ip.split('.');
     if (parts.length != 4 || parts.any((p) => p.isEmpty || int.parse(p) > 255)) {
-      return (value: null, error: 'عنوان IP غير صحيح (مثل 10.0.0.5)');
+      return (value: null, error: tl('عنوان IP غير صحيح (مثل 10.0.0.5)'));
     }
   }
   if (port.isNotEmpty) {
     final n = int.tryParse(port);
-    if (n == null || n < 1 || n > 65535) return (value: null, error: 'المنفذ بين 1 و65535');
+    if (n == null || n < 1 || n > 65535) return (value: null, error: tl('المنفذ بين 1 و65535'));
   }
   final cleanIp = ip.isEmpty ? '' : ip.split('.').map((p) => int.parse(p).toString()).join('.');
   if (port.isEmpty) return (value: cleanIp, error: null);

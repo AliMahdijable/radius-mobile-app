@@ -10,6 +10,7 @@ import '../../services/device_stats_cache.dart';
 import '../../services/device_sweep_coordinator.dart';
 import 'device_vitals.dart';
 import 'widgets/device_big_card.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// البطاقة الكبيرة **الحيّة** بقائمة الأجهزة («بطاقات كبيرة» — المالك ٣١ أكتوبر: «نظرة عامه ع الاجهز نلغيها ونستبدل بدالها
 /// تغير نوع العرض مثل الي بالحاسوب، نخلي عرض كارتات كبار…»).
@@ -332,7 +333,7 @@ class _DeviceLiveCardState extends State<DeviceLiveCard> {
         ));
       } catch (_) {
         // شاشة الجهاز تجمعها مع فحصها: يردّ على الاتصال وقراءته تفشل = إعداداته (١ نوفمبر).
-        DeviceReadHealth.instance.failed(widget.device.id, 'تعذّر الاتّصال');
+        DeviceReadHealth.instance.failed(widget.device.id, tl('تعذّر الاتّصال'));
         if (!mounted) return;
         // «وضع VPN» (٧ نوفمبر): الممرّ تعذّر ⇒ ما قرأه الخادم عبر الـVPN إن وُجد (لا سطر خطأ لجهازٍ معلوماته عندنا)
         final vpn = VpnNow.devicesMode ? VpnNow.deviceFor(widget.device.id)?.vitals : null;
@@ -343,7 +344,7 @@ class _DeviceLiveCardState extends State<DeviceLiveCard> {
         widget.onVitals(VitalsState(
           vitals: st.vitals,
           detail: st.detail,
-          error: 'تعذّر الاتّصال',
+          error: tl('تعذّر الاتّصال'),
           at: DateTime.now(),
         ));
       } finally {

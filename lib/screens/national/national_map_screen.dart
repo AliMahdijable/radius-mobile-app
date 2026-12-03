@@ -18,6 +18,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/subscriber_detail_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «خريطة المشتركين» للمشروع الوطنيّ في التطبيق (٢ نوفمبر — نسخة الموقع `pages/ftth/WataniMap.tsx`؛ المالك: «توزيع المشتركين
 /// بمخطط جميل على الزونات ثم على الفاتات»، ثمّ «نمط الارضي… نسخ الاحداثيات او ارساله كرابط… البحث… ابحث ع اسمه مشترك او زون او
@@ -145,9 +146,9 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         _ => AppColors.success,
       };
   static String _statusLabel(String s) => switch (s) {
-        'expired' => 'منتهٍ',
-        'suspended' => 'موقوف',
-        _ => 'فعّال',
+        'expired' => tl('منتهٍ'),
+        'suspended' => tl('موقوف'),
+        _ => tl('فعّال'),
       };
 
   /// مكان الفات على الخريطة (مرجعه «FAT7-FBG2251»).
@@ -281,8 +282,8 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
     final port = _items?[r.raw['idx']?.toString() ?? '']?.port;
     final fatLabel = switch (f.kind) {
       MapFatKind.fat => f.name,
-      MapFatKind.nofat => 'بلا FAT في البوّابة',
-      MapFatKind.pending => 'لم يُعرف بعد',
+      MapFatKind.nofat => tl('بلا FAT في البوّابة'),
+      MapFatKind.pending => tl('لم يُعرف بعد'),
     };
     await showAppSheet<void>(
       context: context,
@@ -293,11 +294,11 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
       builder: (c) => DesignSheet(
         header: SheetHeaderBar(icon: LucideIcons.user300, title: r.name, subtitle: r.username, onClose: () => Navigator.of(c).pop()),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _infoRow('الحالة', _statusLabel(r.status), color: _statusColor(r.status)),
-          _infoRow('الاتصال', r.online ? 'متّصل الآن' : 'غير متّصل', color: r.online ? AppColors.success : AppColors.textMid),
-          _infoRow('الزون', z.name, ltr: true),
-          _infoRow('الفات', fatLabel, ltr: f.kind == MapFatKind.fat),
-          if (port != null) _infoRow('المنفذ', '$port'),
+          _infoRow(tl('الحالة'), _statusLabel(r.status), color: _statusColor(r.status)),
+          _infoRow(tl('الاتصال'), r.online ? tl('متّصل الآن') : tl('غير متّصل'), color: r.online ? AppColors.success : AppColors.textMid),
+          _infoRow(tl('الزون'), z.name, ltr: true),
+          _infoRow(tl('الفات'), fatLabel, ltr: f.kind == MapFatKind.fat),
+          if (port != null) _infoRow(tl('المنفذ'), '$port'),
           const SizedBox(height: Sp.md),
           if (g != null) ...[
             _LocationActions(name: '${f.name} — ${r.name}', lat: g.lat!, lng: g.lng!),
@@ -305,7 +306,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
           ] else
             Padding(
               padding: const EdgeInsets.only(bottom: Sp.sm),
-              child: Text('لا موقع لفاته على الخريطة بعد — استورد مواقع الفاتات (KML) من الموقع.',
+              child: Text(tl('لا موقع لفاته على الخريطة بعد — استورد مواقع الفاتات (KML) من الموقع.'),
                   textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
             ),
           FilledButton.icon(
@@ -314,7 +315,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
               _openSub(r);
             },
             icon: const Icon(LucideIcons.user300, size: 16),
-            label: const Text('تفاصيل المشترك'),
+            label: Text(tl('تفاصيل المشترك')),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
           ),
         ]),
@@ -335,7 +336,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         header: SheetHeaderBar(
           icon: LucideIcons.mapPin300,
           title: z.name,
-          subtitle: ['زون', '${z.total} مشترك', '${z.fatCount} فات'].join(' · '),
+          subtitle: [tl('زون'), tl('{0} مشترك', [z.total]), tl('{0} فات', [z.fatCount])].join(' · '),
           onClose: () => Navigator.of(s).pop(),
         ),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -343,10 +344,10 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
           const SizedBox(height: 6),
           Text(
             [
-              'فعّال ${z.active}',
-              if (z.suspended > 0) 'موقوف ${z.suspended}',
-              if (z.expired > 0) 'منتهٍ ${z.expired}',
-              if (z.online > 0) 'متّصل ${z.online}',
+              tl('فعّال {0}', [z.active]),
+              if (z.suspended > 0) tl('موقوف {0}', [z.suspended]),
+              if (z.expired > 0) tl('منتهٍ {0}', [z.expired]),
+              if (z.online > 0) tl('متّصل {0}', [z.online]),
             ].join(' · '),
             style: AppType.micro(color: AppColors.textMid),
           ),
@@ -356,7 +357,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
             _ResultLine(
               icon: f.kind == MapFatKind.fat ? LucideIcons.network300 : LucideIcons.circleHelp300,
               title: f.name,
-              subtitle: '${f.total} مشترك${f.kind == MapFatKind.fat && _fatPlace(f, z) == null ? ' · بلا موقع' : ''}',
+              subtitle: tl('{0} مشترك{1}', [f.total, f.kind == MapFatKind.fat && _fatPlace(f, z) == null ? tl(' · بلا موقع') : '']),
               onTap: () {
                 Navigator.of(s).pop();
                 _pickFat(f, z);
@@ -379,7 +380,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         header: SheetHeaderBar(
           icon: LucideIcons.network300,
           title: f.name,
-          subtitle: [z.name, if (f.fdt != null) 'FDT ${f.fdt}', '${f.total} مشترك'].join(' · '),
+          subtitle: [z.name, if (f.fdt != null) 'FDT ${f.fdt}', tl('{0} مشترك', [f.total])].join(' · '),
           onClose: () => Navigator.of(c).pop(),
         ),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -413,7 +414,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         out.add(_ResultLine(
             icon: LucideIcons.mapPin300,
             title: z.name,
-            subtitle: 'زون · ${z.total} مشترك',
+            subtitle: tl('زون · {0} مشترك', [z.total]),
             onTap: () => setState(() {
                   _openZone = z.key;
                   _q.clear();
@@ -422,7 +423,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
       }
       for (final f in z.fats) {
         if (f.kind == MapFatKind.fat && _fold(f.name).contains(q)) {
-          out.add(_ResultLine(icon: LucideIcons.network300, title: f.name, subtitle: 'فات · ${z.name} · ${f.total} مشترك', onTap: () => _showFat(f, z)));
+          out.add(_ResultLine(icon: LucideIcons.network300, title: f.name, subtitle: tl('فات · {0} · {1} مشترك', [z.name, f.total]), onTap: () => _showFat(f, z)));
           n++;
         }
         for (final r in f.rows) {
@@ -439,7 +440,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         }
       }
     }
-    if (out.isEmpty) out.add(Padding(padding: const EdgeInsets.all(Sp.lg), child: Text('لا شيء بهذا البحث', style: AppType.muted())));
+    if (out.isEmpty) out.add(Padding(padding: const EdgeInsets.all(Sp.lg), child: Text(tl('لا شيء بهذا البحث'), style: AppType.muted())));
     return out;
   }
 
@@ -449,12 +450,12 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         padding: const EdgeInsets.all(Sp.md),
         decoration: Look.decor(BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(R.card), border: Border.all(color: AppColors.border))),
         child: Wrap(spacing: Sp.lg, runSpacing: Sp.sm, children: [
-          _stat('المشتركون', c.total, AppColors.textHi),
-          _stat('فعّال', c.active, AppColors.success),
-          _stat('موقوف', c.suspended, AppColors.warning),
-          _stat('منتهٍ', c.expired, AppColors.error),
-          _stat('متّصل', c.online, AppColors.brand),
-          _stat('الفاتات', fats, AppColors.textMid),
+          _stat(tl('المشتركون'), c.total, AppColors.textHi),
+          _stat(tl('فعّال'), c.active, AppColors.success),
+          _stat(tl('موقوف'), c.suspended, AppColors.warning),
+          _stat(tl('منتهٍ'), c.expired, AppColors.error),
+          _stat(tl('متّصل'), c.online, AppColors.brand),
+          _stat(tl('الفاتات'), fats, AppColors.textMid),
         ]),
       );
 
@@ -502,12 +503,12 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
                         overflow: TextOverflow.ellipsis)),
                 if (_zonePlace(z) != null)
                   IconButton(
-                    tooltip: 'موقع الزون',
+                    tooltip: tl('موقع الزون'),
                     visualDensity: VisualDensity.compact,
-                    onPressed: () => _placeCard(_zonePlace(z)!, 'زون', z.total),
+                    onPressed: () => _placeCard(_zonePlace(z)!, tl('زون'), z.total),
                     icon: Icon(LucideIcons.locateFixed300, size: 16, color: AppColors.brand),
                   ),
-                Text('${z.total} مشترك', style: AppType.label(color: AppColors.textHi)),
+                Text(tl('{0} مشترك', [z.total]), style: AppType.label(color: AppColors.textHi)),
                 const SizedBox(width: Sp.xs),
                 AnimatedRotation(
                     turns: open ? 0.5 : 0,
@@ -519,11 +520,11 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
               const SizedBox(height: 6),
               Text(
                 [
-                  'فعّال ${z.active}',
-                  if (z.suspended > 0) 'موقوف ${z.suspended}',
-                  if (z.expired > 0) 'منتهٍ ${z.expired}',
-                  '${z.fatCount} فات',
-                  if (z.pending > 0) '${z.pending} لم يُعرف فاتهم بعد',
+                  tl('فعّال {0}', [z.active]),
+                  if (z.suspended > 0) tl('موقوف {0}', [z.suspended]),
+                  if (z.expired > 0) tl('منتهٍ {0}', [z.expired]),
+                  tl('{0} فات', [z.fatCount]),
+                  if (z.pending > 0) tl('{0} لم يُعرف فاتهم بعد', [z.pending]),
                 ].join(' · '),
                 style: AppType.micro(color: AppColors.textMid),
               ),
@@ -544,14 +545,14 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(f.name, textDirection: f.kind == MapFatKind.fat ? TextDirection.ltr : null, style: AppType.body(color: AppColors.textHi)),
                       if (f.ports.isNotEmpty)
-                        Text('المنافذ: ${f.ports.take(12).join('، ')}${f.ports.length > 12 ? '…' : ''}',
+                        Text(tl('المنافذ: {0}{1}', [f.ports.take(12).join(tl('، ')), f.ports.length > 12 ? '…' : '']),
                             style: AppType.micro(color: AppColors.textMid)),
                     ]),
                   ),
                   if (_fatPlace(f, z) != null) ...[Icon(LucideIcons.locateFixed300, size: 14, color: AppColors.brand), const SizedBox(width: 6)],
                   Text('${f.total}', style: AppType.labelBold(color: AppColors.textHi)),
                   const SizedBox(width: 4),
-                  Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+                  Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
                 ]),
               ),
             ),
@@ -572,7 +573,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
           else ...[
             _totals(t.totals, t.fatCount),
             const SizedBox(height: Sp.md),
-            if (t.zones.isEmpty) Text('لا مشتركين بعد', style: AppType.muted()),
+            if (t.zones.isEmpty) Text(tl('لا مشتركين بعد'), style: AppType.muted()),
             for (final z in t.zones) _zoneCard(z),
           ],
         ],
@@ -587,7 +588,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         child: Padding(
           padding: const EdgeInsets.all(Sp.xl),
           child: Text(
-            _geoErr ?? 'لا مواقع للزونات والفاتات بعد — استوردها من الموقع (ملف KML من جوجل إيرث) فتظهر هنا.',
+            _geoErr ?? tl('لا مواقع للزونات والفاتات بعد — استوردها من الموقع (ملف KML من جوجل إيرث) فتظهر هنا.'),
             textAlign: TextAlign.center,
             style: AppType.muted(),
           ),
@@ -664,7 +665,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
                   child: _Tap(
                     onTap: () {
                       final z = _zoneOfCode(g.ref);
-                      z != null ? _pickZone(z) : _placeCard(g, 'زون', counts[g.ref.toUpperCase()]);
+                      z != null ? _pickZone(z) : _placeCard(g, tl('زون'), counts[g.ref.toUpperCase()]);
                     },
                     child: _Pin(label: label(g.ref, counts[g.ref.toUpperCase()]), zone: true, focused: _focusRef == g.ref.toUpperCase()),
                   ),
@@ -678,7 +679,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
                   child: _Tap(
                     onTap: () {
                       final hit = _fatOfRef(g.ref);
-                      hit != null ? _pickFat(hit.f, hit.z) : _placeCard(g, 'فات', counts[g.ref.toUpperCase()]);
+                      hit != null ? _pickFat(hit.f, hit.z) : _placeCard(g, tl('فات'), counts[g.ref.toUpperCase()]);
                     },
                     child: _Pin(
                       label: label((g.name ?? g.ref).split('-').first, counts[g.ref.toUpperCase()]),
@@ -722,7 +723,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(_sat ? LucideIcons.map300 : LucideIcons.satellite300, size: 16, color: AppColors.textHi),
                   const SizedBox(width: 6),
-                  Text(_sat ? 'خريطة' : 'قمر صناعي', style: AppType.label(color: AppColors.textHi)),
+                  Text(_sat ? tl('خريطة') : tl('قمر صناعي'), style: AppType.label(color: AppColors.textHi)),
                 ]),
               ),
             ),
@@ -733,11 +734,11 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         bottom: Sp.md,
         end: Sp.sm,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _MapBtn(icon: LucideIcons.plus300, tip: 'تكبير', onTap: () => _zoomBy(1)),
+          _MapBtn(icon: LucideIcons.plus300, tip: tl('تكبير'), onTap: () => _zoomBy(1)),
           const SizedBox(height: 6),
-          _MapBtn(icon: LucideIcons.minus300, tip: 'تصغير', onTap: () => _zoomBy(-1)),
+          _MapBtn(icon: LucideIcons.minus300, tip: tl('تصغير'), onTap: () => _zoomBy(-1)),
           const SizedBox(height: 6),
-          _MapBtn(icon: LucideIcons.scan300, tip: 'عرض الكلّ', onTap: () => _fitAll(pts)),
+          _MapBtn(icon: LucideIcons.scan300, tip: tl('عرض الكلّ'), onTap: () => _fitAll(pts)),
         ]),
       ),
     ]);
@@ -756,7 +757,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         out.add(_ResultLine(
           icon: LucideIcons.mapPin300,
           title: z.name,
-          subtitle: 'زون · ${z.total} مشترك${_zonePlace(z) == null ? ' · بلا موقع' : ''}',
+          subtitle: tl('زون · {0} مشترك{1}', [z.total, _zonePlace(z) == null ? tl(' · بلا موقع') : '']),
           onTap: () => _pickZone(z),
         ));
         n++;
@@ -766,7 +767,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
           out.add(_ResultLine(
             icon: LucideIcons.network300,
             title: f.name,
-            subtitle: 'فات · ${z.name} · ${f.total} مشترك${_fatPlace(f, z) == null ? ' · بلا موقع' : ''}',
+            subtitle: tl('فات · {0} · {1} مشترك{2}', [z.name, f.total, _fatPlace(f, z) == null ? tl(' · بلا موقع') : '']),
             onTap: () => _pickFat(f, z),
           ));
           n++;
@@ -785,7 +786,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         }
       }
     }
-    if (out.isEmpty) out.add(Padding(padding: const EdgeInsets.all(Sp.lg), child: Text('لا شيء بهذا البحث', style: AppType.muted())));
+    if (out.isEmpty) out.add(Padding(padding: const EdgeInsets.all(Sp.lg), child: Text(tl('لا شيء بهذا البحث'), style: AppType.muted())));
     return out;
   }
 
@@ -800,9 +801,9 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
       useSafeArea: true,
       builder: (s) => DesignSheet(
         header: SheetHeaderBar(
-          icon: kind == 'زون' ? LucideIcons.mapPin300 : LucideIcons.network300,
+          icon: tlIs(kind, 'زون') ? LucideIcons.mapPin300 : LucideIcons.network300,
           title: g.name ?? g.ref,
-          subtitle: [kind, g.ref, if (subs != null) '$subs مشترك'].join(' · '),
+          subtitle: [kind, g.ref, if (subs != null) tl('{0} مشترك', [subs])].join(' · '),
           onClose: () => Navigator.of(s).pop(),
         ),
         body: _LocationActions(name: g.name ?? g.ref, lat: c.latitude, lng: c.longitude),
@@ -822,7 +823,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
           padding: const EdgeInsets.all(Sp.xl),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(_err!, textAlign: TextAlign.center, style: AppType.body(color: _off ? AppColors.textMid : AppColors.error)),
-            if (!_off) ...[const SizedBox(height: Sp.md), OutlinedButton(onPressed: _load, child: const Text('إعادة المحاولة'))],
+            if (!_off) ...[const SizedBox(height: Sp.md), OutlinedButton(onPressed: _load, child: Text(tl('إعادة المحاولة')))],
           ]),
         ),
       );
@@ -830,12 +831,12 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
       body = Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
-          child: SheetSearchField(controller: _q, hint: 'ابحث: اسم مشترك أو زون أو فات', onChanged: (_) => setState(() {})),
+          child: SheetSearchField(controller: _q, hint: tl('ابحث: اسم مشترك أو زون أو فات'), onChanged: (_) => setState(() {})),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
           child: SheetSegmented(
-            labels: const ['المخطّط', 'الخريطة'],
+            labels: [tl('المخطّط'), tl('الخريطة')],
             icons: const [LucideIcons.chartBarBig300, LucideIcons.map300],
             selectedIndex: _tab,
             onSelect: (i) => setState(() => _tab = i),
@@ -844,7 +845,7 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
         if (_warming)
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
-            child: Text('جارٍ جمع فاتات المشتركين من البوّابة… ($_known من $_total)', style: AppType.micro(color: AppColors.textMid)),
+            child: Text(tl('جارٍ جمع فاتات المشتركين من البوّابة… ({0} من {1})', [_known, _total]), style: AppType.micro(color: AppColors.textMid)),
           ),
         const SizedBox(height: Sp.sm),
         Expanded(child: _tab == 0 ? _chart() : _mapView()),
@@ -855,10 +856,10 @@ class _NationalMapScreenState extends State<NationalMapScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.appBar,
         elevation: 0,
-        title: Text('خريطة المشتركين', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+        title: Text(tl('خريطة المشتركين'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         iconTheme: IconThemeData(color: AppColors.textHi),
         actions: [
-          IconButton(tooltip: 'تحديث', onPressed: _loading ? null : _load, icon: Icon(LucideIcons.refreshCw300, size: 18, color: AppColors.textHi)),
+          IconButton(tooltip: tl('تحديث'), onPressed: _loading ? null : _load, icon: Icon(LucideIcons.refreshCw300, size: 18, color: AppColors.textHi)),
         ],
       ),
       body: body,
@@ -953,7 +954,7 @@ class _SubLine extends StatelessWidget {
           ),
           if (row.online) ...[Icon(LucideIcons.wifi300, size: 14, color: AppColors.success), const SizedBox(width: 6)],
           Text(_NationalMapScreenState._statusLabel(st), style: AppType.micro(color: color)),
-          if (port != null) ...[const SizedBox(width: Sp.sm), Text('منفذ $port', style: AppType.micro(color: AppColors.textMid))],
+          if (port != null) ...[const SizedBox(width: Sp.sm), Text(tl('منفذ {0}', [port]), style: AppType.micro(color: AppColors.textMid))],
         ]),
       ),
     );
@@ -982,7 +983,7 @@ class _ResultLine extends StatelessWidget {
                 Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
               ]),
             ),
-            Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+            Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
           ]),
         ),
       );
@@ -1008,10 +1009,10 @@ class _LocationActions extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: _coords));
-              if (context.mounted) showSheetSnack(context, 'نُسخت الإحداثيّات');
+              if (context.mounted) showSheetSnack(context, tl('نُسخت الإحداثيّات'));
             },
             icon: const Icon(LucideIcons.copy300, size: 16),
-            label: const Text('نسخ الإحداثيّات'),
+            label: Text(tl('نسخ الإحداثيّات')),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
           ),
         ),
@@ -1027,11 +1028,11 @@ class _LocationActions extends StatelessWidget {
                   await Share.share('موقع $name\n$_link', sharePositionOrigin: origin);
                 } catch (_) {
                   await Clipboard.setData(ClipboardData(text: _link));
-                  if (btn.mounted) showSheetSnack(btn, 'نُسخ رابط الموقع');
+                  if (btn.mounted) showSheetSnack(btn, tl('نُسخ رابط الموقع'));
                 }
               },
               icon: const Icon(LucideIcons.share2300, size: 16),
-              label: const Text('إرسال الموقع'),
+              label: Text(tl('إرسال الموقع')),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
             ),
           ),
@@ -1041,7 +1042,7 @@ class _LocationActions extends StatelessWidget {
       OutlinedButton.icon(
         onPressed: () => launchUrl(Uri.parse(_link), mode: LaunchMode.externalApplication),
         icon: const Icon(LucideIcons.navigation300, size: 16),
-        label: const Text('افتح على الخريطة'),
+        label: Text(tl('افتح على الخريطة')),
         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
       ),
     ]);

@@ -28,6 +28,7 @@ import 'report_prefs.dart';
 import 'report_sheets.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «كشف حساب المشترك» على الشكل الموحّد (٢٢ نوفمبر — «كمل بقية التقارير»). الأرقام كما كانت حرفاً ([StatementSummary]: المدفوع
 /// بالفترة، والدين من دفتره/ملاحظاته، والصافي = المدفوع − الدين — معناها قرار المالك لا الشكل)؛ يتغيّر الشكل: الفترات الجاهزة (آخر
@@ -72,10 +73,10 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static const _rowFields = [
+  static final _rowFields = [
     rpDateField,
-    OrderField('amount', 'المبلغ', OrderKind.number),
-    OrderField('type', 'النوع', OrderKind.text),
+    OrderField('amount', tl('المبلغ'), OrderKind.number),
+    OrderField('type', tl('النوع'), OrderKind.text),
   ];
   OrderValue _rowSort = rpDateDesc;
 
@@ -215,7 +216,7 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
       builder: (ctx) => RpFilterSheet(
-        subtitle: 'كشف حساب · $_name',
+        subtitle: tl('كشف حساب · {0}', [_name]),
         initial: f,
         now: _now,
         people: const [],
@@ -236,7 +237,7 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
     ];
     final pays = _paysSet;
     return [
-      if (f.types.isNotEmpty) RpChip('النوع: ${labels.join('، ')}', onRemove: () => _apply(f.copyWith(types: const []))),
+      if (f.types.isNotEmpty) RpChip(tl('النوع: {0}', [labels.join(tl('، '))]), onRemove: () => _apply(f.copyWith(types: const []))),
       if (pays.isNotEmpty) RpChip(PayKinds.chip(pays), onRemove: () => _apply(f.copyWith(pays: const {}))),
     ];
   }
@@ -305,7 +306,7 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
       final shown = all.take(left).toList();
       left -= shown.length;
       out.add(RpDay(
-        date: k.isEmpty ? 'بلا تاريخ' : k,
+        date: k.isEmpty ? tl('بلا تاريخ') : k,
         count: all.length,
         sum: all.fold<num>(0, (a, r) => a + paid(r)),
         rows: [for (final r in shown) _row(r)],
@@ -340,7 +341,7 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
   Future<void> _export(String how) async {
     final d = _data;
     if (d == null || _loading) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر حتى يكتمل الكشف ثمّ صدّر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى يكتمل الكشف ثمّ صدّر'))));
       return;
     }
     // الملفّ بترتيب الشاشة («رتّب حسب»)
@@ -368,16 +369,16 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
       'reports.col_description'.tr(),
       'reports.col_type'.tr(),
       'reports.col_executor'.tr(),
-      'الرصيد بعدها',
+      tl('الرصيد بعدها'),
     ];
     final company = MergedMode.rowCompanyName(widget.companyKey);
     final details = [
-      Sees.usernames ? 'المشترك: $_name (${widget.username})' : 'المشترك: $_name',
-      if (company != null) 'الشركة: $company',
+      Sees.usernames ? tl('المشترك: {0} ({1})', [_name, widget.username]) : tl('المشترك: {0}', [_name]),
+      if (company != null) tl('الشركة: {0}', [company]),
       for (final c in _chips()) c.label,
-      if (_q.trim().isNotEmpty) 'بحث: «${_q.trim()}»',
+      if (_q.trim().isNotEmpty) tl('بحث: «{0}»', [_q.trim()]),
       if (_rowSort != rpDateDesc) orderLine(_rowFields, _rowSort) ?? '',
-      'عدد الحركات: ${data.length}',
+      tl('عدد الحركات: {0}', [data.length]),
     ];
     final title = 'reports.account_statement'.tr();
     final subtitle = '${_f!.range.name} · ${_f!.range.rangeText}';
@@ -477,7 +478,7 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
       kpi: _heroKpi(d),
       compareWith: '',
       spark: const [],
-      note: 'المدفوع بالفترة − الدين الحاليّ (كما كان الكشف يحسبه)',
+      note: tl('المدفوع بالفترة − الدين الحاليّ (كما كان الكشف يحسبه)'),
     ));
     parts.add(RpKpiGrid(compareWith: '', kpis: _gridKpis(d)));
     final rows = sortList(_search(d.rows), _rowSort, _rowFields, _rowValue);
@@ -487,13 +488,13 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
       // بالتاريخ يوماً بيوم كما كانت؛ وبغيره قائمةٌ واحدة وتاريخ كلّ سطرٍ عليه
       days: _rowSort.key == 'date' ? _days(rows, limit: _visible) : rpFlat(rows, _visible, _row, _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
-      more: rows.length > _visible ? 'عرض المزيد (${rows.length - _visible})' : null,
+      more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,
       onMore: () => setState(() => _visible += _page),
       onSearch: (q) => setState(() {
         _q = q;
         _visible = _page;
       }),
-      empty: _q.trim().isEmpty ? 'لا حركات بهذه الفترة' : 'لا حركة تطابق «${_q.trim()}»',
+      empty: _q.trim().isEmpty ? tl('لا حركات بهذه الفترة') : tl('لا حركة تطابق «{0}»', [_q.trim()]),
     ));
     parts.add(RpExportBar(onPdf: () => _export('pdf'), onExcel: () => _export('excel'), onShare: () => _export('share')));
     return _gapped(parts);

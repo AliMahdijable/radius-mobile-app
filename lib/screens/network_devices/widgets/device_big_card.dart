@@ -18,6 +18,7 @@ import 'desk_device_kit.dart' show deskUptimeAr;
 import 'device_image.dart';
 import 'device_ip_link.dart';
 import '../../../widgets/company_tag.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «البطاقات الكبيرة» بقسم الأجهزة — بدل «النظرة العامّة» (المالك ٣١ أكتوبر: «نظرة عامه ع الاجهز نلغيها ونستبدل بدالها تغير
 /// نوع العرض مثل الي بالحاسوب، نخلي عرض كارتات كبار بيها المعلومات المهمّة وملوّنة: للسكتر المعلومات الحسّاسة وعدد المتصلين
@@ -103,9 +104,9 @@ class DeviceLiveStatus {
   }
 
   static String labelFor(String status, int? ms, int? medianMs) => switch (status) {
-        'offline' => 'غير متّصل',
-        'unknown' => 'لم يُفحص',
-        _ => ms == null ? 'حيّ' : (isSlow(ms, medianMs) ? 'بطيء · ${ms}ms' : '${ms}ms'),
+        'offline' => tl('غير متّصل'),
+        'unknown' => tl('لم يُفحص'),
+        _ => ms == null ? tl('حيّ') : (isSlow(ms, medianMs) ? tl('بطيء · {0}ms', [ms]) : '${ms}ms'),
       };
 
   /// «منذ ٤ دقائق» — من `status_since` الذي يتحرّك عند التحوّل فقط.
@@ -368,7 +369,7 @@ class _DownLine extends StatelessWidget {
           const SizedBox(width: Sp.xs),
           Expanded(
             child: Text(
-              since == null ? 'لا يردّ على الفحص' : 'آخر ظهور $since',
+              since == null ? tl('لا يردّ على الفحص') : tl('آخر ظهور {0}', [since]),
               style: AppType.labelBold(color: fill),
             ),
           ),
@@ -396,13 +397,13 @@ class _Body extends StatelessWidget {
     if (vitals == null && detail == null) {
       final err = state.error;
       // يردّ على الفحص وقراءته تفشل ⇒ إعداداته لا الجهاز (المالك ١ نوفمبر) — سطرٌ تحذيريّ يقول ما يُراجَع.
-      final settings = err == 'تعذّر الاتّصال' && device.lastStatus == 'online';
+      final settings = tlIs(err, 'تعذّر الاتّصال') && device.lastStatus == 'online';
       return Padding(
         padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.xs),
         child: err != null
             ? (settings
                 ? _Notice(icon: LucideIcons.triangleAlert300, text: DeviceCheckText.settingsLine(device), tone: AppTone.warning)
-                : _Notice(icon: err == 'بلا بيانات دخول' ? LucideIcons.keyRound300 : LucideIcons.info300, text: _noticeText(err)))
+                : _Notice(icon: tlIs(err, 'بلا بيانات دخول') ? LucideIcons.keyRound300 : LucideIcons.info300, text: _noticeText(err)))
             : _Tiles(tiles: [for (final t in _pendingTiles(role)) t]),
       );
     }
@@ -427,42 +428,42 @@ class _Body extends StatelessWidget {
     );
   }
 
-  static String _noticeText(String err) => switch (err) {
-        'بلا بيانات دخول' => 'أضف بيانات الدخول من تعديل الجهاز لتظهر قراءته الحيّة',
-        'لا مقاييس لهذه العلامة' => 'لا قراءة حيّة لهذا النوع — الحالة وزمن الاستجابة فقط',
-        'تعذّر الاتّصال' => 'تعذّر الاتّصال بالجهاز — يعيد المحاولة تلقائيّاً',
+  static String _noticeText(String err) => switch (tlAr(err)) {
+        'بلا بيانات دخول' => tl('أضف بيانات الدخول من تعديل الجهاز لتظهر قراءته الحيّة'),
+        'لا مقاييس لهذه العلامة' => tl('لا قراءة حيّة لهذا النوع — الحالة وزمن الاستجابة فقط'),
+        'تعذّر الاتّصال' => tl('تعذّر الاتّصال بالجهاز — يعيد المحاولة تلقائيّاً'),
         // ٥ نوفمبر: خارج شبكة الوكيل / «وضع VPN» — الحال أعلاه من الـVPN، والأرقام الحيّة من موبايلك حين ترجع
-        DeviceVitals.offNetworkReason => 'خارج شبكتك — الحالة من الـVPN، والقراءة الحيّة لمّا ترجع لشبكتك',
+        DeviceVitals.offNetworkReason => tl('خارج شبكتك — الحالة من الـVPN، والقراءة الحيّة لمّا ترجع لشبكتك'),
         _ => err,
       };
 
   // ── الخانات الثلاث لكلّ دور ──────────────────────────────────────
 
   List<_TileData> _pendingTiles(DeviceRole role) => switch (role) {
-        DeviceRole.sector => const [
-            _TileData.pending('المتّصلون', LucideIcons.users300),
-            _TileData.pending('متوسّط الإشارة', LucideIcons.signal300),
-            _TileData.pending('أضعف إشارة', LucideIcons.signalLow300),
+        DeviceRole.sector => [
+            _TileData.pending(tl('المتّصلون'), LucideIcons.users300),
+            _TileData.pending(tl('متوسّط الإشارة'), LucideIcons.signal300),
+            _TileData.pending(tl('أضعف إشارة'), LucideIcons.signalLow300),
           ],
-        DeviceRole.link => const [
-            _TileData.pending('الإشارة', LucideIcons.signal300),
-            _TileData.pending('الجودة', LucideIcons.activity300),
-            _TileData.pending('سرعة الربط', LucideIcons.gauge300),
+        DeviceRole.link => [
+            _TileData.pending(tl('الإشارة'), LucideIcons.signal300),
+            _TileData.pending(tl('الجودة'), LucideIcons.activity300),
+            _TileData.pending(tl('سرعة الربط'), LucideIcons.gauge300),
           ],
-        DeviceRole.switchRole => const [
-            _TileData.pending('المنافذ', LucideIcons.network300),
-            _TileData.pending('الأعلى حِملاً', LucideIcons.arrowDownUp300),
-            _TileData.pending('المعالج', LucideIcons.cpu300),
+        DeviceRole.switchRole => [
+            _TileData.pending(tl('المنافذ'), LucideIcons.network300),
+            _TileData.pending(tl('الأعلى حِملاً'), LucideIcons.arrowDownUp300),
+            _TileData.pending(tl('المعالج'), LucideIcons.cpu300),
           ],
-        DeviceRole.olt => const [
-            _TileData.pending('المشتركون', LucideIcons.users300),
-            _TileData.pending('منافذ PON', LucideIcons.splitSquareVertical300),
-            _TileData.pending('المعالج', LucideIcons.cpu300),
+        DeviceRole.olt => [
+            _TileData.pending(tl('المشتركون'), LucideIcons.users300),
+            _TileData.pending(tl('منافذ PON'), LucideIcons.splitSquareVertical300),
+            _TileData.pending(tl('المعالج'), LucideIcons.cpu300),
           ],
-        _ => const [
-            _TileData.pending('المعالج', LucideIcons.cpu300),
-            _TileData.pending('الذاكرة', LucideIcons.memoryStick300),
-            _TileData.pending('الحرارة', LucideIcons.thermometer300),
+        _ => [
+            _TileData.pending(tl('المعالج'), LucideIcons.cpu300),
+            _TileData.pending(tl('الذاكرة'), LucideIcons.memoryStick300),
+            _TileData.pending(tl('الحرارة'), LucideIcons.thermometer300),
           ],
       };
 
@@ -478,15 +479,15 @@ class _Body extends StatelessWidget {
         final known = g.peersKnown || peers.isNotEmpty;
         return [
           known
-              ? _TileData('المتّصلون', LucideIcons.users300, '${peers.length}', null,
+              ? _TileData(tl('المتّصلون'), LucideIcons.users300, '${peers.length}', null,
                   peers.isEmpty ? AppTone.warning : AppTone.brand)
-              : const _TileData.pending('المتّصلون', LucideIcons.users300),
+              : _TileData.pending(tl('المتّصلون'), LucideIcons.users300),
           avg == null
-              ? _TileData.empty('متوسّط الإشارة', LucideIcons.signal300, measuring: !known)
-              : _TileData('متوسّط الإشارة', LucideIcons.signal300, '$avg', 'dBm', Grade.signal(avg)),
+              ? _TileData.empty(tl('متوسّط الإشارة'), LucideIcons.signal300, measuring: !known)
+              : _TileData(tl('متوسّط الإشارة'), LucideIcons.signal300, '$avg', 'dBm', Grade.signal(avg)),
           worst == null
-              ? _TileData.empty('أضعف إشارة', LucideIcons.signalLow300, measuring: !known)
-              : _TileData('أضعف إشارة', LucideIcons.signalLow300, '$worst', 'dBm', Grade.signal(worst)),
+              ? _TileData.empty(tl('أضعف إشارة'), LucideIcons.signalLow300, measuring: !known)
+              : _TileData(tl('أضعف إشارة'), LucideIcons.signalLow300, '$worst', 'dBm', Grade.signal(worst)),
         ];
       case DeviceRole.link:
         return _linkTiles(g, peers);
@@ -496,11 +497,11 @@ class _Body extends StatelessWidget {
         final busiest = _busiest(ports);
         return [
           ports.isEmpty
-              ? const _TileData.empty('المنافذ', LucideIcons.network300)
-              : _TileData('المنافذ', LucideIcons.network300, '$up', '/${ports.length}', AppTone.brand),
+              ? _TileData.empty(tl('المنافذ'), LucideIcons.network300)
+              : _TileData(tl('المنافذ'), LucideIcons.network300, '$up', '/${ports.length}', AppTone.brand),
           busiest == null
-              ? _TileData.empty('الأعلى حِملاً', LucideIcons.arrowDownUp300, measuring: ports.any((p) => p.up))
-              : _TileData('الأعلى حِملاً', LucideIcons.arrowDownUp300, _bpsValue(busiest.total), _bpsUnit(busiest.total),
+              ? _TileData.empty(tl('الأعلى حِملاً'), LucideIcons.arrowDownUp300, measuring: ports.any((p) => p.up))
+              : _TileData(tl('الأعلى حِملاً'), LucideIcons.arrowDownUp300, _bpsValue(busiest.total), _bpsUnit(busiest.total),
                   AppTone.info, foot: busiest.port.name),
           _thirdTile(g, vitals),
         ];
@@ -529,34 +530,34 @@ class _Body extends StatelessWidget {
     final rate = rx ?? tx;
     final _TileData quality;
     if (ccq != null && ccq > 0) {
-      quality = _TileData('الجودة CCQ', LucideIcons.activity300, '$ccq', '%', Grade.percentHigherBetter(ccq));
+      quality = _TileData(tl('الجودة CCQ'), LucideIcons.activity300, '$ccq', '%', Grade.percentHigherBetter(ccq));
     } else if (g.snr != null) {
       quality = _TileData('SNR', LucideIcons.activity300, '${g.snr}', 'dB', Grade.snr(g.snr));
     } else if (g.signalPct != null) {
-      quality = _TileData('جودة الإشارة', LucideIcons.activity300, '${g.signalPct}', '%', Grade.percentHigherBetter(g.signalPct));
+      quality = _TileData(tl('جودة الإشارة'), LucideIcons.activity300, '${g.signalPct}', '%', Grade.percentHigherBetter(g.signalPct));
     } else {
-      quality = const _TileData.empty('الجودة', LucideIcons.activity300);
+      quality = _TileData.empty(tl('الجودة'), LucideIcons.activity300);
     }
     return [
       signal == null || signal == 0
-          ? const _TileData.empty('الإشارة', LucideIcons.signal300)
-          : _TileData('الإشارة', LucideIcons.signal300, '$signal', 'dBm', Grade.signal(signal), foot: rxFoot),
+          ? _TileData.empty(tl('الإشارة'), LucideIcons.signal300)
+          : _TileData(tl('الإشارة'), LucideIcons.signal300, '$signal', 'dBm', Grade.signal(signal), foot: rxFoot),
       quality,
       rate == null
-          ? const _TileData.empty('سرعة الربط', LucideIcons.gauge300)
-          : _TileData('سرعة الربط', LucideIcons.gauge300, '$rate', 'Mbps', Grade.speedMbps(rate),
-              foot: (rx != null && tx != null) ? 'إرسال $tx' : null),
+          ? _TileData.empty(tl('سرعة الربط'), LucideIcons.gauge300)
+          : _TileData(tl('سرعة الربط'), LucideIcons.gauge300, '$rate', 'Mbps', Grade.speedMbps(rate),
+              foot: (rx != null && tx != null) ? tl('إرسال {0}', [tx]) : null),
     ];
   }
 
   /// الخانة الثالثة للسويتش: استهلاك PoE حين يقرؤه (netPower)، وإلّا الحرارة، وإلّا المعالج.
   _TileData _thirdTile(DeviceGlance g, List<Vital> vitals) {
     if (g.poeWatts != null) {
-      return _TileData('استهلاك PoE', LucideIcons.plug300, g.poeWatts!.toStringAsFixed(1), 'W', AppTone.info);
+      return _TileData(tl('استهلاك PoE'), LucideIcons.plug300, g.poeWatts!.toStringAsFixed(1), 'W', AppTone.info);
     }
-    if (g.temp != null) return _TileData('الحرارة', LucideIcons.thermometer300, '${g.temp}', '°', Grade.temperature(g.temp));
-    if (g.cpu != null) return _TileData('المعالج', LucideIcons.cpu300, '${g.cpu}', '%', Grade.percentLowerBetter(g.cpu));
-    return vitals.isNotEmpty ? _TileData.fromVital(vitals.first) : const _TileData.empty('المعالج', LucideIcons.cpu300);
+    if (g.temp != null) return _TileData(tl('الحرارة'), LucideIcons.thermometer300, '${g.temp}', '°', Grade.temperature(g.temp));
+    if (g.cpu != null) return _TileData(tl('المعالج'), LucideIcons.cpu300, '${g.cpu}', '%', Grade.percentLowerBetter(g.cpu));
+    return vitals.isNotEmpty ? _TileData.fromVital(vitals.first) : _TileData.empty(tl('المعالج'), LucideIcons.cpu300);
   }
 
   // ── قسم التفاصيل لكلّ دور ────────────────────────────────────────
@@ -568,7 +569,7 @@ class _Body extends StatelessWidget {
       case DeviceRole.sector:
         if (g.isAp == false) return _LinkFacts(g: g, peers: peers);
         if (!g.peersKnown && peers.isEmpty) return null;
-        return _PeersSection(peers: peers, rows: rows, label: detail?.peersLabel ?? 'المتّصلون');
+        return _PeersSection(peers: peers, rows: rows, label: detail?.peersLabel ?? tl('المتّصلون'));
       case DeviceRole.link:
         return _LinkFacts(g: g, peers: peers);
       case DeviceRole.switchRole:
@@ -580,7 +581,7 @@ class _Body extends StatelessWidget {
       case DeviceRole.router:
       case DeviceRole.other:
         final facts = <_Fact>[
-          if (g.ppp != null) _Fact('جلسات PPP', '${g.ppp}', LucideIcons.users300),
+          if (g.ppp != null) _Fact(tl('جلسات PPP'), '${g.ppp}', LucideIcons.users300),
           // الفولتيّة في رأس البطاقة لكلّ دور (٨ نوفمبر) — لا تُكرَّر هنا
           if (g.poeWatts != null) _Fact('PoE', '${g.poeWatts!.toStringAsFixed(1)} W', LucideIcons.plug300),
         ];
@@ -645,7 +646,7 @@ class _TileData {
         tone = AppTone.neutral,
         foot = null;
 
-  factory _TileData.fromVital(Vital v) => _TileData(v.label, v.icon, v.value, v.unit == '٪' ? '%' : v.unit, v.tone);
+  factory _TileData.fromVital(Vital v) => _TileData(v.label, v.icon, v.value, tlIs(v.unit, '٪') ? '%' : v.unit, v.tone);
 
   final String label;
   final IconData icon;
@@ -766,7 +767,7 @@ class _PeersSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (peers.isEmpty) {
-      return const _Notice(icon: LucideIcons.userX300, text: 'لا متّصلين الآن');
+      return _Notice(icon: LucideIcons.userX300, text: tl('لا متّصلين الآن'));
     }
     final sorted = [...peers]..sort((a, b) => (a.agentSignal ?? 0).compareTo(b.agentSignal ?? 0));
     final shown = sorted.take(rows * 2).toList();
@@ -775,7 +776,7 @@ class _PeersSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        _SectionTitle('$label · الأضعف أوّلاً', trailing: '${peers.length}'),
+        _SectionTitle(tl('{0} · الأضعف أوّلاً', [label]), trailing: '${peers.length}'),
         for (var i = 0; i < shown.length; i += 2)
           Padding(
             padding: const EdgeInsets.only(bottom: Sp.x6),
@@ -787,7 +788,7 @@ class _PeersSection extends StatelessWidget {
               ],
             ),
           ),
-        if (more > 0) _MoreLine(more == 1 ? 'وواحدٌ آخر' : 'و$more آخرون'),
+        if (more > 0) _MoreLine(more == 1 ? tl('وواحدٌ آخر') : tl('و{0} آخرون', [more])),
       ],
     );
   }
@@ -907,18 +908,18 @@ class _LinkFacts extends StatelessWidget {
     final peer = peers.length == 1 ? peers.first : null;
     final facts = <_Fact>[
       if (g.snr != null && !(g.ccq == null && (peer?.ccq ?? 0) <= 0)) _Fact('SNR', '${g.snr} dB', LucideIcons.activity300, Grade.snr(g.snr)),
-      if (g.noise != null) _Fact('الضجيج', '${g.noise} dBm', LucideIcons.audioWaveform300),
-      if (g.freqMhz != null) _Fact('التردّد', '${g.freqMhz} MHz', LucideIcons.radio300),
-      if (g.widthMhz != null) _Fact('عرض القناة', '${g.widthMhz} MHz', LucideIcons.moveHorizontal300),
-      if (g.distanceM != null) _Fact('المسافة', _distance(g.distanceM!), LucideIcons.ruler300),
-      if (peer != null) _Fact('الطرف الآخر', peer.name, LucideIcons.link2300),
-      if (g.ssid != null) _Fact('الشبكة', g.ssid!, LucideIcons.wifi300),
+      if (g.noise != null) _Fact(tl('الضجيج'), '${g.noise} dBm', LucideIcons.audioWaveform300),
+      if (g.freqMhz != null) _Fact(tl('التردّد'), '${g.freqMhz} MHz', LucideIcons.radio300),
+      if (g.widthMhz != null) _Fact(tl('عرض القناة'), '${g.widthMhz} MHz', LucideIcons.moveHorizontal300),
+      if (g.distanceM != null) _Fact(tl('المسافة'), _distance(g.distanceM!), LucideIcons.ruler300),
+      if (peer != null) _Fact(tl('الطرف الآخر'), peer.name, LucideIcons.link2300),
+      if (g.ssid != null) _Fact(tl('الشبكة'), g.ssid!, LucideIcons.wifi300),
     ];
     if (facts.isEmpty) return const SizedBox.shrink();
     return _FactsWrap(facts: facts);
   }
 
-  static String _distance(int m) => m >= 1000 ? '${(m / 1000).toStringAsFixed(1)} كم' : '$m م';
+  static String _distance(int m) => m >= 1000 ? tl('{0} كم', [(m / 1000).toStringAsFixed(1)]) : tl('{0} م', [m]);
 }
 
 @immutable
@@ -986,7 +987,7 @@ class _PortsSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (map) ...[
-          _SectionTitle('المنافذ', trailing: '$up متّصل من ${ports.length}'),
+          _SectionTitle(tl('المنافذ'), trailing: tl('{0} متّصل من {1}', [up, ports.length])),
           // كلّ منفذٍ باسمه المختصر (المالك ٤ نوفمبر: «اسماء المنافذ متكدر تظهرهن» — كانت مربّعاتٍ بلا أسماء، والاسم بالضغط المطوّل
           // وحده): المتّصل أخضر، والمطفأ رماديّ؛ الاسم الكامل والسرعة بالضغط المطوّل.
           Wrap(
@@ -996,11 +997,11 @@ class _PortsSection extends StatelessWidget {
           ),
           const SizedBox(height: Sp.sm),
         ],
-        _SectionTitle(map ? 'الأعلى حِملاً' : 'المنافذ الأعلى حِملاً'),
+        _SectionTitle(map ? tl('الأعلى حِملاً') : tl('المنافذ الأعلى حِملاً')),
         if (measuring)
-          Text('يُحسب المعدّل…', style: AppType.micro(color: AppColors.textLow))
+          Text(tl('يُحسب المعدّل…'), style: AppType.micro(color: AppColors.textLow))
         else if (shown.isEmpty)
-          Text('لا منفذ متّصل', style: AppType.micro(color: AppColors.textLow))
+          Text(tl('لا منفذ متّصل'), style: AppType.micro(color: AppColors.textLow))
         else
           for (final p in shown) _PortRow(p),
       ],
@@ -1152,14 +1153,14 @@ class _PonSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _SectionTitle(
-          'منافذ PON · الأضعف أوّلاً',
+          tl('منافذ PON · الأضعف أوّلاً'),
           trailing: [
-            if (offline > 0) '$offline غير متّصل',
-            if (g.uplinksTotal != null && g.uplinksTotal! > 0) 'الربط ${g.uplinksUp}/${g.uplinksTotal}',
+            if (offline > 0) tl('{0} غير متّصل', [offline]),
+            if (g.uplinksTotal != null && g.uplinksTotal! > 0) tl('الربط {0}/{1}', [g.uplinksUp, g.uplinksTotal]),
           ].join(' · '),
         ),
         for (final p in shown) _PonRow(p),
-        if (more > 0) _MoreLine('و$more منافذ أخرى'),
+        if (more > 0) _MoreLine(tl('و{0} منافذ أخرى', [more])),
       ],
     );
   }
@@ -1199,7 +1200,7 @@ class _PonRow extends StatelessWidget {
           SizedBox(
             width: 64,
             child: Text(
-              p.up ? iso('${p.online}/${p.total}') : 'مطفأ',
+              p.up ? iso('${p.online}/${p.total}') : tl('مطفأ'),
               style: AppType.microBold(color: p.up ? tone.fill : AppTone.danger.fill),
               textAlign: TextAlign.end,
             ),
@@ -1290,7 +1291,7 @@ class _Footer extends StatelessWidget {
         child: Row(children: [
           SizedBox(width: 10, height: 10, child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.textLow)),
           const SizedBox(width: Sp.x6),
-          Text('يقرأ الجهاز…', style: AppType.micro(color: AppColors.textLow)),
+          Text(tl('يقرأ الجهاز…'), style: AppType.micro(color: AppColors.textLow)),
         ]),
       );
     }
@@ -1330,7 +1331,7 @@ class _Footer extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.textLow),
             )
           else if (state.error != null && state.vitals != null)
-            Text('تعذّر التحديث', style: AppType.micro(color: AppTone.warning.fill))
+            Text(tl('تعذّر التحديث'), style: AppType.micro(color: AppTone.warning.fill))
           else if (age != null)
             Text(_ageText(age), style: AppType.micro(color: stale ? AppTone.warning.fill : AppColors.textLow)),
         ],
@@ -1339,9 +1340,9 @@ class _Footer extends StatelessWidget {
   }
 
   static String _ageText(Duration a) {
-    if (a.inSeconds < 5) return 'الآن';
-    if (a.inSeconds < 60) return 'قبل ${a.inSeconds} ث';
-    if (a.inMinutes < 60) return 'قبل ${a.inMinutes} د';
-    return 'قبل ${a.inHours} س';
+    if (a.inSeconds < 5) return tl('الآن');
+    if (a.inSeconds < 60) return tl('قبل {0} ث', [a.inSeconds]);
+    if (a.inMinutes < 60) return tl('قبل {0} د', [a.inMinutes]);
+    return tl('قبل {0} س', [a.inHours]);
   }
 }

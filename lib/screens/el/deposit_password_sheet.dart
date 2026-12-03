@@ -10,6 +10,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// إعدادات باسورد إيداع ايرث لنك المحفوظ — لصاحب الحساب وحده (الإعدادات).
 ///
@@ -64,16 +65,16 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
         _ctrl.clear();
       }
     });
-    showSheetSnack(context, r.message ?? (r.ok ? 'حُفظت كلمة مرور الإيداع' : 'تعذّر الحفظ'),
+    showSheetSnack(context, r.message ?? (r.ok ? tl('حُفظت كلمة مرور الإيداع') : tl('تعذّر الحفظ')),
         isError: !r.ok);
   }
 
   Future<void> _remove() async {
     final ok = await showConfirmSheet(
       context,
-      title: 'مسح كلمة المرور المحفوظة',
-      message: 'ستُطلب كلمة مرور الإيداع في كلّ عمليّة رصيد بعد المسح.',
-      confirmLabel: 'مسح',
+      title: tl('مسح كلمة المرور المحفوظة'),
+      message: tl('ستُطلب كلمة مرور الإيداع في كلّ عمليّة رصيد بعد المسح.'),
+      confirmLabel: tl('مسح'),
       icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
@@ -82,7 +83,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
     final r = await ElDepositPassword.remove();
     if (!mounted) return;
     setState(() => _busy = false);
-    showSheetSnack(context, r.message ?? (r.ok ? 'مُسحت كلمة المرور' : 'تعذّر المسح'),
+    showSheetSnack(context, r.message ?? (r.ok ? tl('مُسحت كلمة المرور') : tl('تعذّر المسح')),
         isError: !r.ok);
   }
 
@@ -96,8 +97,8 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
         return DesignSheet(
           header: SheetHeaderBar(
             icon: LucideIcons.keyRound300,
-            title: 'كلمة مرور الإيداع',
-            subtitle: 'ايرث لنك — يُحفظ مشفّراً',
+            title: tl('كلمة مرور الإيداع'),
+            subtitle: tl('ايرث لنك — يُحفظ مشفّراً'),
             onClose: () => Navigator.of(context).maybePop(),
           ),
           body: Column(
@@ -117,16 +118,16 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
                 _statusBox(saved),
               const SizedBox(height: Sp.md),
               Text(
-                'يُستعمل تلقائيّاً في التفعيل والإضافة بالرصيد وتحويل الرصيد وكشف '
+                tl('يُستعمل تلقائيّاً في التفعيل والإضافة بالرصيد وتحويل الرصيد وكشف '
                 'الحساب — فلا يُطلب كلّ مرّة، وموظّفوك يفعّلون به دون أن يروه. '
-                'إن رفضته ايرث لنك يُمسح ويُطلب من جديد.',
+                'إن رفضته ايرث لنك يُمسح ويُطلب من جديد.'),
                 style: AppType.muted(color: AppColors.textMid)
                     .copyWith(height: 1.6),
               ),
               if (showInput) ...[
                 const SizedBox(height: Sp.lg),
                 SheetSection(
-                  label: saved ? 'كلمة المرور الجديدة' : 'كلمة مرور الإيداع',
+                  label: saved ? tl('كلمة المرور الجديدة') : tl('كلمة مرور الإيداع'),
                   child: SheetBox(
                     focused: _ctrl.text.isNotEmpty,
                     child: TextField(
@@ -153,7 +154,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
                 ),
                 const SizedBox(height: Sp.sm),
                 Text(
-                  'يُتحقَّق منه لدى ايرث لنك قبل الحفظ بقراءة كشف الحساب — بلا أيّ صرف.',
+                  tl('يُتحقَّق منه لدى ايرث لنك قبل الحفظ بقراءة كشف الحساب — بلا أيّ صرف.'),
                   style: AppType.micro(color: AppColors.textMid),
                 ),
                 if (_editing) ...[
@@ -167,7 +168,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
                                 _editing = false;
                                 _ctrl.clear();
                               }),
-                      child: Text('إلغاء',
+                      child: Text(tl('إلغاء'),
                           style: AppType.label(color: AppColors.textMid)),
                     ),
                   ),
@@ -184,7 +185,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
                             : () => setState(() => _editing = true),
                         icon: Icon(LucideIcons.pencil300,
                             size: 16, color: AppColors.brand),
-                        label: Text('تغيير',
+                        label: Text(tl('تغيير'),
                             style: AppType.button(color: AppColors.brand)),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(48),
@@ -200,7 +201,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
                         onPressed: _busy ? null : _remove,
                         icon: Icon(LucideIcons.trash2300,
                             size: 16, color: AppColors.dangerOnSoft),
-                        label: Text('مسح',
+                        label: Text(tl('مسح'),
                             style:
                                 AppType.button(color: AppColors.dangerOnSoft)),
                         style: OutlinedButton.styleFrom(
@@ -218,7 +219,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
           ),
           footer: showInput
               ? SheetFooterBar(
-                  label: saved ? 'حفظ الجديد' : 'حفظ',
+                  label: saved ? tl('حفظ الجديد') : tl('حفظ'),
                   icon: LucideIcons.check300,
                   busy: _busy,
                   enabled: _ctrl.text.trim().isNotEmpty,
@@ -247,8 +248,8 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
             Expanded(
               child: Text(
                 saved
-                    ? 'محفوظ — يُستعمل تلقائيّاً'
-                    : 'غير محفوظ — يُطلب في كلّ عمليّة رصيد',
+                    ? tl('محفوظ — يُستعمل تلقائيّاً')
+                    : tl('غير محفوظ — يُطلب في كلّ عمليّة رصيد'),
                 style: AppType.label(
                         color: saved ? AppColors.success : AppColors.textHi)
                     .copyWith(fontWeight: FontWeight.w700),

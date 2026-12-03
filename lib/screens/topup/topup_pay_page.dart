@@ -13,6 +13,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'pay_nav_policy.dart';
 import 'wallet_app_link.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نتيجة صفحة الدفع.
 @immutable
@@ -325,7 +326,7 @@ class _TopupPayPageState extends State<TopupPayPage> {
     if (!mounted || _done) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('تعذّر فتح ${link.name} — جرّب ثانيةً أو ادفع بالبطاقة')));
+      ..showSnackBar(SnackBar(content: Text(tl('تعذّر فتح {0} — جرّب ثانيةً أو ادفع بالبطاقة', [link.name]))));
   }
 
   void _onProgress(int p) {
@@ -356,8 +357,8 @@ class _TopupPayPageState extends State<TopupPayPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-        content: Text('هذا الرابط يخرج من صفحة الدفع — أكمل الدفع هنا'),
+      ..showSnackBar(SnackBar(
+        content: Text(tl('هذا الرابط يخرج من صفحة الدفع — أكمل الدفع هنا')),
       ));
   }
 
@@ -390,11 +391,11 @@ class _TopupPayPageState extends State<TopupPayPage> {
     if (_done) return;
     final sure = await showConfirmSheet(
       context,
-      title: 'إغلاق صفحة الدفع؟',
-      message: 'إن كنت دفعت فانتظر حتى يرجع التطبيق وحده — بالإغلاق الآن '
-          'قد يتأخّر الرصيد حتى يُتحقَّق منه.\nوإن لم تدفع فلن يُخصم شيء.',
-      confirmLabel: 'إغلاق',
-      cancelLabel: 'متابعة الدفع',
+      title: tl('إغلاق صفحة الدفع؟'),
+      message: tl('إن كنت دفعت فانتظر حتى يرجع التطبيق وحده — بالإغلاق الآن '
+          'قد يتأخّر الرصيد حتى يُتحقَّق منه.\nوإن لم تدفع فلن يُخصم شيء.'),
+      confirmLabel: tl('إغلاق'),
+      cancelLabel: tl('متابعة الدفع'),
       icon: LucideIcons.triangleAlert300,
       tone: AppTone.warning,
     );
@@ -434,7 +435,7 @@ class _TopupPayPageState extends State<TopupPayPage> {
           titleSpacing: Sp.xs,
           leading: IconButton(
             onPressed: _askClose,
-            tooltip: 'إغلاق',
+            tooltip: tl('إغلاق'),
             icon: Icon(LucideIcons.x300, color: AppColors.textHi, size: 22),
           ),
           title: Column(
@@ -442,7 +443,7 @@ class _TopupPayPageState extends State<TopupPayPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'الدفع عبر ${widget.methodLabel}',
+                tl('الدفع عبر {0}', [widget.methodLabel]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.title(color: AppColors.textHi)
@@ -533,8 +534,8 @@ class _SafetyNote extends StatelessWidget {
               Expanded(
                 child: Text(
                   wallet == null
-                      ? 'لا تغلق الصفحة بعد الدفع — يرجع التطبيق وحده'
-                      : 'أكمل الدفع في $wallet ثمّ ارجع هنا — يرجع التطبيق وحده',
+                      ? tl('لا تغلق الصفحة بعد الدفع — يرجع التطبيق وحده')
+                      : tl('أكمل الدفع في {0} ثمّ ارجع هنا — يرجع التطبيق وحده', [wallet]),
                   // يزاحمه زرّ «فتح SuperQi» على ٣٢٠ — سطران ثمّ «…» لا سحقٌ عموديّ (flex_text_guard).
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -552,7 +553,7 @@ class _SafetyNote extends StatelessWidget {
                     minimumSize: const Size(0, 36),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: Text('فتح $wallet', style: AppType.cardTitleBold(color: AppColors.brandAccent).copyWith(fontSize: 12.5)),
+                  child: Text(tl('فتح {0}', [wallet]), style: AppType.cardTitleBold(color: AppColors.brandAccent).copyWith(fontSize: 12.5)),
                 ),
               ],
             ],
@@ -580,18 +581,18 @@ class _LoadFailed extends StatelessWidget {
             children: [
               Icon(LucideIcons.wifiOff300, size: 36, color: AppColors.textLow),
               const SizedBox(height: Sp.md),
-              Text('تعذّر تحميل صفحة الدفع',
+              Text(tl('تعذّر تحميل صفحة الدفع'),
                   textAlign: TextAlign.center,
                   style: AppType.cardTitleBold(color: AppColors.textHi)),
               const SizedBox(height: Sp.xs),
-              Text('تحقّق من الاتصال ثمّ أعد المحاولة',
+              Text(tl('تحقّق من الاتصال ثمّ أعد المحاولة'),
                   textAlign: TextAlign.center,
                   style: AppType.body(color: AppColors.textMid)),
               const SizedBox(height: Sp.lg),
               FilledButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(LucideIcons.refreshCw300, size: 16),
-                label: const Text('إعادة المحاولة'),
+                label: Text(tl('إعادة المحاولة')),
               ),
             ],
           ),
@@ -620,10 +621,10 @@ class _Confirming extends StatelessWidget {
                   strokeWidth: 2.6, color: AppColors.brandAccent),
             ),
             const SizedBox(height: Sp.lg),
-            Text('جارٍ تأكيد الدفع…',
+            Text(tl('جارٍ تأكيد الدفع…'),
                 style: AppType.cardTitleBold(color: AppColors.textHi)),
             const SizedBox(height: Sp.xs),
-            Text('لا تغلق التطبيق',
+            Text(tl('لا تغلق التطبيق'),
                 style: AppType.body(color: AppColors.textMid)),
           ],
         ),

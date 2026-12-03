@@ -11,6 +11,7 @@ import '../../api/tickets_api.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// صور «التذاكر» (المالك ٩ نوفمبر: «نعم اكو إمكانية صورة ولا تنسى ضغط الصورة»).
 ///
@@ -125,13 +126,13 @@ Future<bool?> askTicketImageSource(BuildContext context) async {
           ListTile(
             key: const ValueKey('ticket-image-camera'),
             leading: Icon(LucideIcons.camera300, color: AppColors.brand),
-            title: Text('الكاميرا', style: AppType.body(color: AppColors.textHi)),
+            title: Text(tl('الكاميرا'), style: AppType.body(color: AppColors.textHi)),
             onTap: () => Navigator.pop(ctx, true),
           ),
           ListTile(
             key: const ValueKey('ticket-image-gallery'),
             leading: Icon(LucideIcons.image300, color: AppColors.brand),
-            title: Text('المعرض', style: AppType.body(color: AppColors.textHi)),
+            title: Text(tl('المعرض'), style: AppType.body(color: AppColors.textHi)),
             onTap: () => Navigator.pop(ctx, false),
           ),
         ]),
@@ -163,10 +164,10 @@ class TicketAttachPreview extends StatelessWidget {
           child: Image.memory(bytes, width: 56, height: 56, fit: BoxFit.cover, gaplessPlayback: true, cacheWidth: 168),
         ),
         const SizedBox(width: Sp.sm),
-        Text('صورة · $kb ك.ب', style: AppType.micro(color: AppColors.textMid)),
+        Text(tl('صورة · {0} ك.ب', [kb]), style: AppType.micro(color: AppColors.textMid)),
         IconButton(
           key: const ValueKey('ticket-attach-remove'),
-          tooltip: 'إزالة الصورة',
+          tooltip: tl('إزالة الصورة'),
           visualDensity: VisualDensity.compact,
           onPressed: onRemove,
           icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
@@ -235,7 +236,7 @@ class _TicketImageThumbState extends State<TicketImageThumb> {
     final key = ValueKey('ticket-img-${widget.messageId}');
     final ratio = widget.image.aspect;
     if (_expired) {
-      return _note(key, LucideIcons.imageOff300, 'حُذفت الصورة — التذاكر وصورها تُحذف بعد ٣ أشهر من فتحها');
+      return _note(key, LucideIcons.imageOff300, tl('حُذفت الصورة — التذاكر وصورها تُحذف بعد ٣ أشهر من فتحها'));
     }
     final b = _bytes;
     if (b == null) {
@@ -249,7 +250,7 @@ class _TicketImageThumbState extends State<TicketImageThumb> {
               Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(LucideIcons.imageOff300, size: 22, color: AppColors.textLow),
                 const SizedBox(height: 4),
-                Text('تعذّر تحميل الصورة — اضغط للإعادة', textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
+                Text(tl('تعذّر تحميل الصورة — اضغط للإعادة'), textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
               ])),
         );
       }
@@ -257,7 +258,7 @@ class _TicketImageThumbState extends State<TicketImageThumb> {
           key: key, child: _box(ratio, const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
     }
     return Semantics(
-      label: 'صورة — اضغط للتكبير',
+      label: tl('صورة — اضغط للتكبير'),
       button: true,
       child: GestureDetector(
         key: key,
@@ -308,10 +309,10 @@ class TicketImageViewer extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.sm, Sp.sm),
             child: Row(children: [
-              Expanded(child: Text('صورة التذكرة', style: AppType.bodyBold(color: AppColors.onBrand))),
+              Expanded(child: Text(tl('صورة التذكرة'), style: AppType.bodyBold(color: AppColors.onBrand))),
               IconButton(
                 key: const ValueKey('ticket-viewer-close'),
-                tooltip: 'إغلاق',
+                tooltip: tl('إغلاق'),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(LucideIcons.x300, color: AppColors.onBrand),
               ),

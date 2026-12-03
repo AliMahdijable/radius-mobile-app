@@ -18,6 +18,7 @@ import 'tower_logic.dart';
 import 'tower_paint.dart';
 import 'tower_place_screen.dart';
 import 'tower_reading.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ما يرجع لشاشة البرج: الشكل والمواقع كما صارت، و«افتح جولة البوصلة» إن اختارها الوكيل.
 class TowerBuilderResult {
@@ -60,11 +61,11 @@ class TowerBuilderScreen extends StatefulWidget {
 }
 
 class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
-  static const _steps = [
-    'يقرأ طرز الأجهزة ويعرف شكل كلّ جهاز',
-    'يحدّد الدور من الوضع اللاسلكيّ وعدد المتّصلين',
-    'يوزّع المستويات: اللنكات فوق والسكترات حلقتين',
-    'يضع الاتّجاهات المعروفة ويُعلّم الباقي تقريبيّاً',
+  static final _steps = [
+    tl('يقرأ طرز الأجهزة ويعرف شكل كلّ جهاز'),
+    tl('يحدّد الدور من الوضع اللاسلكيّ وعدد المتّصلين'),
+    tl('يوزّع المستويات: اللنكات فوق والسكترات حلقتين'),
+    tl('يضع الاتّجاهات المعروفة ويُعلّم الباقي تقريبيّاً'),
   ];
 
   late TowerSettings _settings = widget.settings;
@@ -134,7 +135,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       if (!r.ok) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? 'تعذّر حفظ الترتيب')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر حفظ الترتيب'))));
         return;
       }
     }
@@ -161,7 +162,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
     if (!_canSave) return;
     final r = await TowerApi.saveTower(_settings);
     if (!r.ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? 'تعذّر حفظ شكل البرج')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر حفظ شكل البرج'))));
     }
   }
 
@@ -197,7 +198,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            title: const Text('بناء البرج'),
+            title: Text(tl('بناء البرج')),
             backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
@@ -230,10 +231,10 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
       );
 
   Widget _intro() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('«${widget.regionName}» · ${widget.devices.length} جهازاً',
+        Text(tl('«{0}» · {1} جهازاً', [widget.regionName, widget.devices.length]),
             style: AppType.cardTitleBold(color: AppColors.textHi)),
         const SizedBox(height: 2),
-        Text('كلّ منطقة في قسم الأجهزة تصير برجاً، وأجهزتها تُضاف إليه تلقائيّاً.',
+        Text(tl('كلّ منطقة في قسم الأجهزة تصير برجاً، وأجهزتها تُضاف إليه تلقائيّاً.'),
             style: AppType.muted(color: AppColors.textMid)),
       ]);
 
@@ -244,7 +245,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           Icon(LucideIcons.cloudOff300, size: 16, color: AppTone.warning.onSoft),
           const SizedBox(width: Sp.sm),
           Expanded(
-            child: Text('الحفظ غير متاح الآن — ما تغيّره يظهر على هذا الهاتف ولا يُحفظ.',
+            child: Text(tl('الحفظ غير متاح الآن — ما تغيّره يظهر على هذا الهاتف ولا يُحفظ.'),
                 style: AppType.body(color: AppTone.warning.onSoft)),
           ),
         ]),
@@ -280,9 +281,9 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.md)),
       child: Row(children: [
-        seg(false, 'تلقائيّ', LucideIcons.sparkles300),
+        seg(false, tl('تلقائيّ'), LucideIcons.sparkles300),
         const SizedBox(width: 3),
-        seg(true, 'يدويّ', LucideIcons.hand300),
+        seg(true, tl('يدويّ'), LucideIcons.hand300),
       ]),
     );
   }
@@ -306,8 +307,8 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('رتّبها لي', style: AppType.cardTitleBold(color: AppColors.textHi)),
-                Text('يقرأ أجهزتك ويضع كلّ جهاز بشكله ومكانه خلال ثوانٍ',
+                Text(tl('رتّبها لي'), style: AppType.cardTitleBold(color: AppColors.textHi)),
+                Text(tl('يقرأ أجهزتك ويضع كلّ جهاز بشكله ومكانه خلال ثوانٍ'),
                     style: AppType.muted(color: AppColors.textMid)),
               ]),
             ),
@@ -316,7 +317,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           FilledButton.icon(
             onPressed: running ? null : _runArrange,
             icon: Icon(done ? LucideIcons.rotateCcw300 : LucideIcons.sparkles300, size: 18),
-            label: Text(running ? 'يرتّب…' : (done ? 'رتّبها من جديد' : 'رتّبها لي')),
+            label: Text(running ? tl('يرتّب…') : (done ? tl('رتّبها من جديد') : tl('رتّبها لي'))),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
           if (_step >= 0) ...[const SizedBox(height: Sp.md), _stepsList()],
@@ -368,13 +369,13 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         );
     return _card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('كيف يرتّبها؟', style: AppType.bodyStrong(color: AppColors.textHi)),
+        Text(tl('كيف يرتّبها؟'), style: AppType.bodyStrong(color: AppColors.textHi)),
         const SizedBox(height: 4),
-        row(LucideIcons.shapes300, 'الشكل', 'من الطراز: BaseBox سكتر، PowerBeam صحن، SXT لوحة، CCR راوتر'),
-        row(LucideIcons.users300, 'الدور', 'من الوضع اللاسلكيّ وعدد المتّصلين: مشتركون كثيرون = سكتر، طرفٌ واحد = لنك'),
-        row(LucideIcons.layers300, 'المستوى', 'اللنكات في القمّة، والسكترات على حلقتين متناوبتين، والراوتر والسويتشات في الكابينة'),
-        row(LucideIcons.compass300, 'الاتّجاه',
-            'من اسم الجهاز إن ذكره (شمال، 120°…)، وإلّا يُوزَّع ويظهر «تقريبيّاً» حتى تثبّته بالبوصلة'),
+        row(LucideIcons.shapes300, tl('الشكل'), tl('من الطراز: BaseBox سكتر، PowerBeam صحن، SXT لوحة، CCR راوتر')),
+        row(LucideIcons.users300, tl('الدور'), tl('من الوضع اللاسلكيّ وعدد المتّصلين: مشتركون كثيرون = سكتر، طرفٌ واحد = لنك')),
+        row(LucideIcons.layers300, tl('المستوى'), tl('اللنكات في القمّة، والسكترات على حلقتين متناوبتين، والراوتر والسويتشات في الكابينة')),
+        row(LucideIcons.compass300, tl('الاتّجاه'),
+            tl('من اسم الجهاز إن ذكره (شمال، 120°…)، وإلّا يُوزَّع ويظهر «تقريبيّاً» حتى تثبّته بالبوصلة')),
       ]),
     );
   }
@@ -386,9 +387,9 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
     final cabinet = r.length - onTower.length;
     final notes = <String>[
       for (final a in r.values)
-        if (a.nameSaysSectorButLink) '«${a.device.name}» اسمه سكتر لكنّه يعمل لنكاً — رُسم صحناً في القمّة',
+        if (a.nameSaysSectorButLink) tl('«{0}» اسمه سكتر لكنّه يعمل لنكاً — رُسم صحناً في القمّة', [a.device.name]),
       if (r.values.any((a) => a.azimuthSource == AzimuthSource.name))
-        '${r.values.where((a) => a.azimuthSource == AzimuthSource.name).length} جهاز اتّجاهه من اسمه',
+        tl('{0} جهاز اتّجاهه من اسمه', [r.values.where((a) => a.azimuthSource == AzimuthSource.name).length]),
     ];
     Widget stat(String label, int n, Color color) => Expanded(
           child: Container(
@@ -405,18 +406,18 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         Row(children: [
           Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success),
           const SizedBox(width: 6),
-          Text('النتيجة · جاهز للعرض', style: AppType.bodyStrong(color: AppColors.textHi)),
+          Text(tl('النتيجة · جاهز للعرض'), style: AppType.bodyStrong(color: AppColors.textHi)),
         ]),
         const SizedBox(height: Sp.sm),
         Row(children: [
-          stat('مثبّت', fixed, AppColors.success),
+          stat(tl('مثبّت'), fixed, AppColors.success),
           const SizedBox(width: Sp.sm),
-          stat('تقريبيّ', approx, AppColors.warning),
+          stat(tl('تقريبيّ'), approx, AppColors.warning),
           const SizedBox(width: Sp.sm),
-          stat('في الكابينة', cabinet, AppColors.textMid),
+          stat(tl('في الكابينة'), cabinet, AppColors.textMid),
         ]),
         const SizedBox(height: Sp.sm),
-        Text('ما نعرفه بالضبط يظهر «مثبّتاً»، والباقي «تقريبيّ» بخطّ متقطّع حتى تثبّته. لا نخمّن الاتّجاه عشوائيّاً.',
+        Text(tl('ما نعرفه بالضبط يظهر «مثبّتاً»، والباقي «تقريبيّ» بخطّ متقطّع حتى تثبّته. لا نخمّن الاتّجاه عشوائيّاً.'),
             style: AppType.muted(color: AppColors.textMid)),
         for (final n in notes) ...[
           const SizedBox(height: 6),
@@ -431,18 +432,18 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           FilledButton.icon(
             onPressed: _saving ? null : () => _accept(tour: true),
             icon: const Icon(LucideIcons.compass300, size: 18),
-            label: const Text('ثبّت الاتّجاهات بجولة بوصلة'),
+            label: Text(tl('ثبّت الاتّجاهات بجولة بوصلة')),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
         if (approx > 0) const SizedBox(height: Sp.sm),
         OutlinedButton(
           onPressed: _saving ? null : () => _accept(tour: false),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
-          child: Text(_saving ? 'يحفظ…' : 'اعرض البرج الآن'),
+          child: Text(_saving ? tl('يحفظ…') : tl('اعرض البرج الآن')),
         ),
         if (approx > 0) ...[
           const SizedBox(height: 6),
-          Text('الجولة دقيقتان تقريباً: تقف عند البرج وتوجّه الهاتف نحو كلّ جهاز.',
+          Text(tl('الجولة دقيقتان تقريباً: تقف عند البرج وتوجّه الهاتف نحو كلّ جهاز.'),
               textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
         ],
       ]),
@@ -460,7 +461,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
     return [
       _card(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('شكل البرج', style: AppType.bodyStrong(color: AppColors.textHi)),
+          Text(tl('شكل البرج'), style: AppType.bodyStrong(color: AppColors.textHi)),
           const SizedBox(height: Sp.sm),
           Row(children: [
             for (final (i, t) in TowerType.values.indexed) ...[
@@ -470,8 +471,8 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           ]),
           const SizedBox(height: Sp.md),
           _stepper(
-            title: 'الارتفاع',
-            hint: 'يطوّل البرج بالرسم',
+            title: tl('الارتفاع'),
+            hint: tl('يطوّل البرج بالرسم'),
             value: '${_settings.heightM} م',
             onMinus: _settings.heightM <= TowerSettings.minHeight
                 ? null
@@ -482,8 +483,8 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           ),
           const SizedBox(height: Sp.sm),
           _stepper(
-            title: 'حلقات التثبيت',
-            hint: 'مستويات تركيب الأجهزة',
+            title: tl('حلقات التثبيت'),
+            hint: tl('مستويات تركيب الأجهزة'),
             value: '${_settings.rings}',
             onMinus: _settings.rings <= TowerSettings.minRings
                 ? null
@@ -500,12 +501,12 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 4),
-            child: Text('الأجهزة على البرج · ${arranged.length}',
+            child: Text(tl('الأجهزة على البرج · {0}', [arranged.length]),
                 style: AppType.bodyStrong(color: AppColors.textHi)),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, 4),
-            child: Text('اضغط جهازاً لتغيير شكله أو مستواه أو اتّجاهه.', style: AppType.muted(color: AppColors.textMid)),
+            child: Text(tl('اضغط جهازاً لتغيير شكله أو مستواه أو اتّجاهه.'), style: AppType.muted(color: AppColors.textMid)),
           ),
           for (final a in arranged) _deviceRow(a),
         ]),
@@ -576,12 +577,12 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           Text(hint, style: AppType.muted(color: AppColors.textMid)),
         ]),
       ),
-      btn(LucideIcons.minus300, onMinus, 'نقّص $title'),
+      btn(LucideIcons.minus300, onMinus, tl('نقّص {0}', [title])),
       SizedBox(
         width: 64,
         child: Text(value, textAlign: TextAlign.center, style: AppType.bodyStrong(color: AppColors.textHi)),
       ),
-      btn(LucideIcons.plus300, onPlus, 'زِد $title'),
+      btn(LucideIcons.plus300, onPlus, tl('زِد {0}', [title])),
     ]);
   }
 
@@ -612,11 +613,11 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
             decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.pill)),
-            child: Text(!a.onTower ? 'الكابينة' : (a.fixed ? 'مثبّت' : 'تقريبيّ'),
+            child: Text(!a.onTower ? tl('الكابينة') : (a.fixed ? tl('مثبّت') : tl('تقريبيّ')),
                 style: AppType.pillBold(color: tone.onSoft)),
           ),
           const SizedBox(width: 4),
-          Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+          Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
         ]),
       ),
     );

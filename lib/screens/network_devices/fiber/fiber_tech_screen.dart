@@ -29,6 +29,7 @@ import '../../desktop/desk_widgets.dart';
 import 'fiber_search_screen.dart';
 import 'fiber_sheets.dart';
 import 'fiber_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «وضع الفنّي» عند الصندوق: ضوء جهازٍ واحد كلّ ثانيتين، وقبل/بعد التنظيف، ورسم آخر دقيقتين، وصفّارةٌ تسرع كلّما قوي
 /// الضوء — الفنّي يشتغل وعينه على الوصلة لا على الشاشة.
@@ -221,7 +222,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
   Future<void> _confirmBeep() async {
     final audible = await FiberTechScreen.tick();
     if (!mounted || !_beep || audible != false) return;
-    showSheetSnack(context, 'صوت الوسائط بالهاتف على الصفر — ارفعه حتى تسمع الصفّارة', isError: true);
+    showSheetSnack(context, tl('صوت الوسائط بالهاتف على الصفر — ارفعه حتى تسمع الصفّارة'), isError: true);
   }
 
   void _beepLoop() {
@@ -272,8 +273,8 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
     final b = _before;
     return [
       '${fiberOnuTitle(layout, _m.oltId, o)} · ${o.display}${box == null ? '' : ' · ${box.name}'}',
-      if (b != null) line('قبل', b.rx, b.at),
-      if (now != null) line('الآن', now, FiberMonitor.clock()) else 'الآن: مفصول',
+      if (b != null) line(tl('قبل'), b.rx, b.at),
+      if (now != null) line(tl('الآن'), now, FiberMonitor.clock()) else tl('الآن: مفصول'),
       if (b != null && now != null) _deltaWords(now - b.rx, now),
       _m.device.name,
     ].join('\n');
@@ -281,16 +282,16 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
 
   static String _deltaWords(double d, double now) {
     final band = FiberBands.label(FiberBands.of(now)!);
-    if (d.abs() < 0.3) return 'بنفس مستواه ($band)';
+    if (d.abs() < 0.3) return tl('بنفس مستواه ({0})', [band]);
     // «4.5 dB» معزولةً — داخل الجملة العربيّة تنقلب «dB 4.5» بلا عزل.
-    return d > 0 ? 'تحسّن ${iso('${d.toStringAsFixed(1)} dB')}، صار $band' : 'نزل ${iso('${(-d).toStringAsFixed(1)} dB')}، صار $band';
+    return d > 0 ? tl('تحسّن {0}، صار {1}', [iso('${d.toStringAsFixed(1)} dB'), band]) : tl('نزل {0}، صار {1}', [iso('${(-d).toStringAsFixed(1)} dB'), band]);
   }
 
   Future<void> _share(FiberOnuLive o) async {
     final text = _shareText(o);
     if (DesktopScope.of(context)) {
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) showSheetSnack(context, 'نُسخت القراءة — الصقها بالمحادثة');
+      if (mounted) showSheetSnack(context, tl('نُسخت القراءة — الصقها بالمحادثة'));
       return;
     }
     Rect origin = Rect.zero;
@@ -308,7 +309,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
     final rec = o == null ? null : layout.recordFor(_m.oltId, o.key, o.ident);
     final box = rec?.boxId == null ? null : layout.boxes[rec!.boxId];
     final sub = o == null
-        ? 'اختر الجهاز اللي تعمل عليه'
+        ? tl('اختر الجهاز اللي تعمل عليه')
         : {fiberOnuTitle(layout, _m.oltId, o), o.display, if (box != null) box.name}.join(' · ');
     final wide = fiberWide(context);
     final live = o != null && _online != false && _fails < 3;
@@ -321,7 +322,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
         context,
-        title: 'وضع الفنّي',
+        title: tl('وضع الفنّي'),
         subtitle: sub,
         actions: [if (o != null) Padding(padding: const EdgeInsetsDirectional.only(end: Sp.md), child: Center(child: _status(o)))],
         mobile: AppBar(
@@ -330,7 +331,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const FitTitle('وضع الفنّي'),
+            FitTitle(tl('وضع الفنّي')),
             FitLine(child: Text(iso(sub), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]),
           actions: [if (o != null) Padding(padding: const EdgeInsetsDirectional.only(end: Sp.md), child: Center(child: _status(o)))],
@@ -341,10 +342,10 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
         children: [
           _picker(),
           if (_key != null && o == null)
-            const FiberNotice(text: 'هذا الجهاز ما عاد يظهر على الأولت — اختر غيره.', tone: AppTone.warning),
+            FiberNotice(text: tl('هذا الجهاز ما عاد يظهر على الأولت — اختر غيره.'), tone: AppTone.warning),
           if (o == null && _key == null) _empty(),
           if (o != null && _fails >= 3)
-            FiberNotice(text: 'الأولت ما يجاوب على القراءة — نعيد كلّ ثانيتين.', tone: AppTone.danger, icon: LucideIcons.wifiOff300, onRetry: _poll),
+            FiberNotice(text: tl('الأولت ما يجاوب على القراءة — نعيد كلّ ثانيتين.'), tone: AppTone.danger, icon: LucideIcons.wifiOff300, onRetry: _poll),
           if (o != null)
             if (wide)
               Padding(
@@ -378,10 +379,10 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
   Widget _pad(Widget w) => Padding(padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0), child: w);
 
   Widget _status(FiberOnuLive o) {
-    if (_online == false) return const FiberPill('مفصول', tone: AppTone.danger, dot: true);
-    if (_fails >= 3) return const FiberPill('ما يجاوب', tone: AppTone.warning, dot: true);
+    if (_online == false) return FiberPill(tl('مفصول'), tone: AppTone.danger, dot: true);
+    if (_fails >= 3) return FiberPill(tl('ما يجاوب'), tone: AppTone.warning, dot: true);
     return Semantics(
-      label: 'مباشر',
+      label: tl('مباشر'),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 3),
@@ -405,7 +406,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
             ),
           ),
           const SizedBox(width: 6),
-          Text('مباشر', style: AppType.pillBold(color: AppTone.success.onSoft)),
+          Text(tl('مباشر'), style: AppType.pillBold(color: AppTone.success.onSoft)),
         ]),
       ),
     );
@@ -440,7 +441,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
                       // التلميح كاملاً يصغر ليتّسع (أضيق شاشة ×١٫٢)
                       child: FitLine(
                         child: Text(
-                          iso(_key == null ? 'اختر الجهاز: يوزر، اسم، ماك أو SN' : 'غيّر الجهاز: يوزر، اسم، ماك أو SN'),
+                          iso(_key == null ? tl('اختر الجهاز: يوزر، اسم، ماك أو SN') : tl('غيّر الجهاز: يوزر، اسم، ماك أو SN')),
                           style: AppType.body(color: AppColors.textMid),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -454,7 +455,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           ),
           const SizedBox(width: Sp.sm),
           Tooltip(
-            message: 'التقط بالفصل: افصل ليف الجهاز ونعرفه',
+            message: tl('التقط بالفصل: افصل ليف الجهاز ونعرفه'),
             child: SizedBox(
               width: 46,
               height: 46,
@@ -475,7 +476,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           SizedBox(
             height: 36,
             child: ListView(scrollDirection: Axis.horizontal, children: [
-              Center(child: Text('آخر الأجهزة', style: AppType.muted(color: AppColors.textMid))),
+              Center(child: Text(tl('آخر الأجهزة'), style: AppType.muted(color: AppColors.textMid))),
               const SizedBox(width: Sp.sm),
               for (final o in recent)
                 Padding(
@@ -503,10 +504,10 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           child: Column(children: [
             const FiberIconBox(LucideIcons.wrench300, size: 48),
             const SizedBox(height: Sp.md),
-            Text('ضوءٌ حيّ لجهازٍ واحد', style: AppType.cardTitleBold(color: AppColors.textHi)),
+            Text(tl('ضوءٌ حيّ لجهازٍ واحد'), style: AppType.cardTitleBold(color: AppColors.textHi)),
             const SizedBox(height: Sp.xs),
             Text(
-              'اختر جهاز المشترك اللي تعمل عليه، أو دوس «التقط بالفصل» وافصل ليفه — ونقرأ ضوءه كلّ ثانيتين وأنت عند الصندوق: قبل التنظيف وبعده، وصفّارة تسرع كلّما قوي.',
+              tl('اختر جهاز المشترك اللي تعمل عليه، أو دوس «التقط بالفصل» وافصل ليفه — ونقرأ ضوءه كلّ ثانيتين وأنت عند الصندوق: قبل التنظيف وبعده، وصفّارة تسرع كلّما قوي.'),
               textAlign: TextAlign.center,
               style: AppType.body(color: AppColors.textMid),
             ),
@@ -519,8 +520,8 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
     final band = FiberBands.of(v);
     final b = _before?.rx;
     final aria = v == null
-        ? (_online == false ? 'الجهاز مفصول الآن' : 'يقرأ الضوء')
-        : 'الضوء الآن سالب ${v.abs().toStringAsFixed(1)}، ${FiberBands.label(band!)}${b == null ? '' : '، وكان قبل سالب ${b.abs().toStringAsFixed(1)}'}';
+        ? (_online == false ? tl('الجهاز مفصول الآن') : tl('يقرأ الضوء'))
+        : tl('الضوء الآن سالب {0}، {1}{2}', [v.abs().toStringAsFixed(1), FiberBands.label(band!), b == null ? '' : tl('، وكان قبل سالب {0}', [b.abs().toStringAsFixed(1)])]);
     return FiberCard(
       padding: const EdgeInsets.all(Sp.lg),
       child: Column(children: [
@@ -547,7 +548,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
         Transform.translate(
           offset: const Offset(0, -6),
           child: v == null
-              ? Text(_online == false ? 'مفصول' : 'يقرأ…',
+              ? Text(_online == false ? tl('مفصول') : tl('يقرأ…'),
                   style: _big(_online == false ? AppColors.error : AppColors.textMid))
               : Directionality(
                   textDirection: TextDirection.ltr,
@@ -562,8 +563,8 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           if (band != null) FiberPill(FiberBands.label(band), tone: FiberBands.tone(v)),
           Text(
             _online == false
-                ? (_offlineSince == null ? 'ننتظر يرجع — نقرأ كلّ ثانيتين' : 'مفصول من ${FiberText.clock(_offlineSince!, seconds: true)} — ننتظر يرجع')
-                : 'يتحدّث كلّ ثانيتين${b == null ? '' : ' · الدائرة = قبل'}',
+                ? (_offlineSince == null ? tl('ننتظر يرجع — نقرأ كلّ ثانيتين') : tl('مفصول من {0} — ننتظر يرجع', [FiberText.clock(_offlineSince!, seconds: true)]))
+                : tl('يتحدّث كلّ ثانيتين{0}', [b == null ? '' : tl(' · الدائرة = قبل')]),
             style: AppType.muted(color: AppColors.textMid),
           ),
         ]),
@@ -586,7 +587,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.md)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(iso(label), style: AppType.label(color: tone.onSoft), maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(iso(val == null ? (after && _online == false ? 'مفصول' : '—') : val.toStringAsFixed(1)),
+            Text(iso(val == null ? (after && _online == false ? tl('مفصول') : '—') : val.toStringAsFixed(1)),
                 style: AppType.title(color: val == null ? AppColors.textMid : tone.onSoft), maxLines: 1),
           ]),
         ),
@@ -598,18 +599,18 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
     return FiberCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          cell('قبل · ${FiberText.clock(b.at)}', b.rx, after: false),
+          cell(tl('قبل · {0}', [FiberText.clock(b.at)]), b.rx, after: false),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
             child: Icon(LucideIcons.arrowLeft300, size: 22, color: AppColors.textMid),
           ),
-          cell('الآن', v, after: true),
+          cell(tl('الآن'), v, after: true),
         ]),
         const SizedBox(height: 10),
         // الجملة والزرّ بسطرٍ واحد حين يتّسعان، وإلّا الزرّ تحتها بعرضه — أضيق شاشة بخطٍّ عريض كانت الجملة تُقصّ بجانبه
         LayoutBuilder(builder: (context, c) {
           final words = Text(
-            iso(d == null ? (_online == false ? 'الجهاز مفصول — نقارن أوّل ما يرجع' : 'ننتظر قراءة') : _deltaWords(d, v!)),
+            iso(d == null ? (_online == false ? tl('الجهاز مفصول — نقارن أوّل ما يرجع') : tl('ننتظر قراءة')) : _deltaWords(d, v!)),
             style: AppType.bodyBold(color: dTone == AppTone.neutral ? AppColors.textBody : dTone.onSoft),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -617,9 +618,9 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           final pin = OutlinedButton(
             onPressed: v == null ? null : () => setState(() => _before = (rx: v, at: FiberMonitor.clock())),
             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
-            child: const Text('ثبّت الحالي كـ«قبل»'),
+            child: Text(tl('ثبّت الحالي كـ«قبل»')),
           );
-          final btnW = fiberTextWidth(context, 'ثبّت الحالي كـ«قبل»', AppType.button()) + 2 * 24 + 4;
+          final btnW = fiberTextWidth(context, tl('ثبّت الحالي كـ«قبل»'), AppType.button()) + 2 * 24 + 4;
           if (c.maxWidth - btnW - Sp.sm >= 120) {
             return Row(children: [Expanded(child: words), const SizedBox(width: Sp.sm), pin]);
           }
@@ -632,16 +633,16 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
   Widget _chartCard() {
     final now = FiberMonitor.clock();
     final gap = _samples.where((s) => s.offline).toList();
-    final gapLabel = gap.isEmpty ? null : 'انفصل ${FiberText.clock(gap.first.at, seconds: true)}';
+    final gapLabel = gap.isEmpty ? null : tl('انفصل {0}', [FiberText.clock(gap.first.at, seconds: true)]);
     final first = _samples.where((s) => s.rx != null).map((s) => s.rx!).toList();
     return FiberCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text('آخر دقيقتين', style: AppType.cardTitleBold(color: AppColors.textHi)),
+        Text(tl('آخر دقيقتين'), style: AppType.cardTitleBold(color: AppColors.textHi)),
         const SizedBox(height: Sp.sm),
         Semantics(
           label: first.isEmpty
-              ? 'لا قراءات بعد'
-              : 'الضوء بآخر دقيقتين بين سالب ${first.reduce(math.max).abs().toStringAsFixed(1)} وسالب ${first.reduce(math.min).abs().toStringAsFixed(1)}${gap.isEmpty ? '' : '، وانفصل بينها'}',
+              ? tl('لا قراءات بعد')
+              : tl('الضوء بآخر دقيقتين بين سالب {0} وسالب {1}{2}', [first.reduce(math.max).abs().toStringAsFixed(1), first.reduce(math.min).abs().toStringAsFixed(1), gap.isEmpty ? '' : tl('، وانفصل بينها')]),
           excludeSemantics: true,
           child: SizedBox(
             height: 90,
@@ -663,11 +664,11 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
         Directionality(
           textDirection: TextDirection.ltr,
           child: Row(children: [
-            Text('قبل دقيقتين', style: AppType.muted(color: AppColors.textMid)),
+            Text(tl('قبل دقيقتين'), style: AppType.muted(color: AppColors.textMid)),
             const Spacer(),
             if (gapLabel != null) Text(gapLabel, style: AppType.muted(color: AppColors.textMid)),
             const Spacer(),
-            Text('الآن', style: AppType.muted(color: AppColors.textMid)),
+            Text(tl('الآن'), style: AppType.muted(color: AppColors.textMid)),
           ]),
         ),
       ]),
@@ -679,13 +680,13 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
     String fmt(double? v, String unit, int digits) => v == null ? '—' : '${v.toStringAsFixed(digits)}$unit';
     final since = _online == false ? _offlineSince : o.changedAt;
     final tiles = <(String, String)>[
-      ('الإرسال', fmt(r?.txDbm, ' dBm', 1)),
-      ('الحرارة', fmt(r?.tempC, '°', 0)),
-      ('الفولتية', fmt(r?.voltV, ' V', 2)),
+      (tl('الإرسال'), fmt(r?.txDbm, ' dBm', 1)),
+      (tl('الحرارة'), fmt(r?.tempC, '°', 0)),
+      (tl('الفولتية'), fmt(r?.voltV, ' V', 2)),
       if (o.distanceM != null)
-        ('المسافة من الأولت', o.distanceM! >= 1000 ? '${(o.distanceM! / 1000).toStringAsFixed(1)} كم' : '${o.distanceM} م')
+        (tl('المسافة من الأولت'), o.distanceM! >= 1000 ? tl('{0} كم', [(o.distanceM! / 1000).toStringAsFixed(1)]) : tl('{0} م', [o.distanceM]))
       else
-        (_online == false ? 'مفصول منذ' : 'متّصل منذ', since == null ? '—' : FiberText.duration(FiberMonitor.clock().difference(since))),
+        (_online == false ? tl('مفصول منذ') : tl('متّصل منذ'), since == null ? '—' : FiberText.duration(FiberMonitor.clock().difference(since))),
     ];
     Widget tile((String, String) t) => Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 10),
@@ -706,7 +707,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
       if (_lastAt != null && r != null)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(iso('آخر قراءة ${FiberText.clock(_lastAt!, seconds: true)}'),
+          child: Text(iso(tl('آخر قراءة {0}', [FiberText.clock(_lastAt!, seconds: true)])),
               style: AppType.micro(color: AppColors.textMid), textAlign: TextAlign.end),
         ),
     ]);
@@ -740,11 +741,11 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
                     const SizedBox(width: Sp.md),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('صفّارة حسب الضوء · ${_beep ? 'تعمل' : 'مطفأة'}', style: AppType.rowValue(color: AppColors.textHi)),
+                        Text(tl('صفّارة حسب الضوء · {0}', [_beep ? tl('تعمل') : tl('مطفأة')]), style: AppType.rowValue(color: AppColors.textHi)),
                         Text(
                             _beep && _now == null
-                                ? 'تعمل — تنتظر قراءة ضوء الجهاز وتصفّر أوّل ما يوصل'
-                                : 'تسرع كلّما قوي الضوء، تعمل وعينك على الوصلة',
+                                ? tl('تعمل — تنتظر قراءة ضوء الجهاز وتصفّر أوّل ما يوصل')
+                                : tl('تسرع كلّما قوي الضوء، تعمل وعينك على الوصلة'),
                             style: AppType.muted(color: AppColors.textMid)),
                       ]),
                     ),
@@ -758,7 +759,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
         FilledButton.icon(
           onPressed: _before == null && _now == null ? null : () => _share(o),
           icon: Icon(DesktopScope.of(context) ? LucideIcons.copy300 : LucideIcons.messageCircle300, size: 17),
-          label: Text(DesktopScope.of(context) ? 'انسخ القراءة: قبل وبعد' : 'شارك القراءة: قبل وبعد'),
+          label: Text(DesktopScope.of(context) ? tl('انسخ القراءة: قبل وبعد') : tl('شارك القراءة: قبل وبعد')),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
       ]);
@@ -835,16 +836,16 @@ class _CatchSheetState extends State<_CatchSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.unplug300,
-        title: 'التقط بالفصل',
-        subtitle: _watched == null ? 'يقرأ حالة أجهزة الأولت…' : 'نراقب ${FiberText.devices(_watched!)} على ${m.device.name}',
+        title: tl('التقط بالفصل'),
+        subtitle: _watched == null ? tl('يقرأ حالة أجهزة الأولت…') : tl('نراقب {0} على {1}', [FiberText.devices(_watched!), m.device.name]),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (found == null) ...[
-          Text('افصل ليف الجهاز اللي قدّامك (أو كهرباءه)', style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('افصل ليف الجهاز اللي قدّامك (أو كهرباءه)'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.xs),
           Text(
-            'أوّل جهازٍ ينفصل نختاره وحدنا، وضوءه قبل الفصل يصير «قبل». بعدها نظّف الوصلة ورجّعها وانظر الفرق.',
+            tl('أوّل جهازٍ ينفصل نختاره وحدنا، وضوءه قبل الفصل يصير «قبل». بعدها نظّف الوصلة ورجّعها وانظر الفرق.'),
             style: AppType.body(color: AppColors.textMid),
           ),
           const SizedBox(height: Sp.lg),
@@ -857,29 +858,29 @@ class _CatchSheetState extends State<_CatchSheet> {
           ),
           const SizedBox(height: Sp.sm),
           Text(
-            iso(_watched == null ? 'نجهّز…' : 'ننتظر الفصل · باقي ${FiberText.duration(left.isNegative ? Duration.zero : left)}'),
+            iso(_watched == null ? tl('نجهّز…') : tl('ننتظر الفصل · باقي {0}', [FiberText.duration(left.isNegative ? Duration.zero : left)])),
             style: AppType.muted(color: AppColors.textMid),
           ),
         ] else if (found.isEmpty) ...[
-          Text('ما انفصل أيّ جهاز', style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('ما انفصل أيّ جهاز'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.xs),
           Text(
             _timedOut
-                ? 'راقبنا دقيقة ونصف وما تغيّر شي. تأكّد إنّ الليف مفصول من الجهاز نفسه، أو إنّ التلفون يوصل للأولت، وأعد.'
-                : 'ما قدرنا نقرأ حالة الأجهزة من الأولت الآن.',
+                ? tl('راقبنا دقيقة ونصف وما تغيّر شي. تأكّد إنّ الليف مفصول من الجهاز نفسه، أو إنّ التلفون يوصل للأولت، وأعد.')
+                : tl('ما قدرنا نقرأ حالة الأجهزة من الأولت الآن.'),
             style: AppType.body(color: AppColors.textMid),
           ),
           const SizedBox(height: Sp.md),
           FilledButton.icon(
             onPressed: _run,
             icon: const Icon(LucideIcons.rotateCcw300, size: 16),
-            label: const Text('أعد المحاولة'),
+            label: Text(tl('أعد المحاولة')),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
         ] else ...[
-          Text('تغيّرت ${FiberText.devices(found.length)} بنفس اللحظة', style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('تغيّرت {0} بنفس اللحظة', [FiberText.devices(found.length)]), style: AppType.cardTitleBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.xs),
-          Text('إذا انقطعت هواي سوا فهذا عطل مو جهازك — اختر جهازك من بينها.', style: AppType.body(color: AppColors.textMid)),
+          Text(tl('إذا انقطعت هواي سوا فهذا عطل مو جهازك — اختر جهازك من بينها.'), style: AppType.body(color: AppColors.textMid)),
           const SizedBox(height: Sp.sm),
           for (final f in found.take(30))
             if (m.onus.where((o) => o.onu.ifIndex == f.onu.ifIndex).firstOrNull case final o?)
@@ -888,7 +889,7 @@ class _CatchSheetState extends State<_CatchSheet> {
                 onu: o,
                 sub: '${o.display} · ${f.nowOnline ? 'رجع' : 'انفصل'}',
                 onTap: () => Navigator.of(context).pop(o.key),
-                trailing: Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
+                trailing: Icon(tlChevronFwd, size: 18, color: AppColors.textMid),
               )
             else
               Material(
@@ -896,7 +897,7 @@ class _CatchSheetState extends State<_CatchSheet> {
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(iso(fiberOnuDisplay(f.onu)), style: AppType.bodyStrong(color: AppColors.textHi)),
-                  subtitle: Text(f.nowOnline ? 'رجع' : 'انفصل', style: AppType.muted(color: AppColors.textMid)),
+                  subtitle: Text(f.nowOnline ? tl('رجع') : tl('انفصل'), style: AppType.muted(color: AppColors.textMid)),
                   onTap: () => Navigator.of(context).pop(f.onu.label),
                 ),
               ),

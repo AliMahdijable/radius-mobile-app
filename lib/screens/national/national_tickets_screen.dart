@@ -18,6 +18,7 @@ import '../desktop/desk_widgets.dart';
 import 'national_labels.dart';
 import 'national_ticket_write.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «التذاكر» — المشروع الوطنيّ (watani، ٣١ أكتوبر — المالك: «الطلبات التذاكر هاي مهمه مموجوده… والفلاتر»): تذاكر الدعم في بوّابة
 /// الشركة بفلاترها (رقم التذكرة أو اسم المشترك، الحالة، الزون، الفترة)، وورقة التذكرة بتفاصيلها وتعليقاتها. القائمة سريعة (~١ث)
@@ -153,17 +154,17 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
     final v = await showNationalFilters(context, sections: [
       NationalFilterSection(
         key: 'status',
-        title: 'الحالة',
+        title: tl('الحالة'),
         value: _f['status'] ?? '',
         options: _lk?.ticketStatuses?.map((x) => NationalChoice(x.id, nationalTicketStatus(x.name).label)).toList(),
       ),
       NationalFilterSection(
         key: 'zone',
-        title: 'الزون',
+        title: tl('الزون'),
         value: _f['zone'] ?? '',
         options: _lk?.zones?.map((x) => NationalChoice(x.id, x.name.isEmpty ? x.id : x.name)).toList(),
       ),
-      NationalFilterSection(key: 'period', title: 'الفترة', value: _f['period'] ?? '', options: nationalPeriods, allLabel: 'كلّ الأوقات'),
+      NationalFilterSection(key: 'period', title: tl('الفترة'), value: _f['period'] ?? '', options: nationalPeriods, allLabel: tl('كلّ الأوقات')),
     ]);
     if (v == null || !mounted) return;
     setState(() => _f = v);
@@ -182,7 +183,7 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
               backgroundColor: nationalWriteLocked ? AppColors.surfaceDisabled : AppColors.brand,
               foregroundColor: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand,
               icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : LucideIcons.plus300, size: 18),
-              label: Text('تذكرة جديدة', style: AppType.label(color: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand)),
+              label: Text(tl('تذكرة جديدة'), style: AppType.label(color: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand)),
             )
           : null,
       appBar: deskPageBar(
@@ -191,7 +192,7 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('التذاكر', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('التذاكر'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
       ),
@@ -205,7 +206,7 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
                 children: [
                   Expanded(
                     child: NationalSearchField(
-                      hint: 'رقم التذكرة أو اسم المشترك',
+                      hint: tl('رقم التذكرة أو اسم المشترك'),
                       onChanged: (v) {
                         _q = v;
                         _reload();
@@ -242,7 +243,7 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
       if (_loading || _page == 0) return const [NationalStateBox.loading()];
       return [
         NationalStateBox.empty(
-          text: _q.isNotEmpty || _active > 0 ? 'لا تذاكر تطابق البحث' : 'لا توجد تذاكر',
+          text: _q.isNotEmpty || _active > 0 ? tl('لا تذاكر تطابق البحث') : tl('لا توجد تذاكر'),
           icon: LucideIcons.headset300,
         ),
       ];
@@ -253,11 +254,11 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
         const SizedBox(height: Sp.sm),
       ],
       if (_pageCount != null && _page < _pageCount!)
-        NationalLoadMore(loading: _loading, onTap: _load, shown: _rows.length, total: _total, unit: 'تذكرة')
+        NationalLoadMore(loading: _loading, onTap: _load, shown: _rows.length, total: _total, unit: tl('تذكرة'))
       else if (_total != null)
         Padding(
           padding: const EdgeInsets.only(top: Sp.sm),
-          child: Text('$_total تذكرة', textAlign: TextAlign.center, style: AppType.muted()),
+          child: Text(tl('{0} تذكرة', [_total]), textAlign: TextAlign.center, style: AppType.muted()),
         ),
     ];
   }
@@ -299,7 +300,7 @@ class _TicketCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
     final st = nationalTicketStatus(t.status);
-    final who = t.infra ? 'بنية تحتيّة' : (t.customer?.name ?? '—');
+    final who = t.infra ? tl('بنية تحتيّة') : (t.customer?.name ?? '—');
     return Look.shadowed(radius: R.lg, child: Material(
       color: AppColors.card,
       borderRadius: BorderRadius.circular(Look.radius(R.lg)),
@@ -409,7 +410,7 @@ class _TicketSheetState extends State<_TicketSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.headset300,
-        title: d?.title.isNotEmpty == true ? d!.title : (widget.row.title.isEmpty ? 'تذكرة' : widget.row.title),
+        title: d?.title.isNotEmpty == true ? d!.title : (widget.row.title.isEmpty ? tl('تذكرة') : widget.row.title),
         subtitle: widget.row.displayId,
         subtitleLtr: true,
         onClose: () => Navigator.of(context).pop(),
@@ -427,18 +428,18 @@ class _TicketSheetState extends State<_TicketSheet> {
                     Align(alignment: AlignmentDirectional.centerStart, child: ToneChip(label: st.label, tone: st.tone)),
                     const SizedBox(height: Sp.md),
                     NationalInfoGroup(children: [
-                      NationalInfoRow(icon: LucideIcons.user300, label: 'المشترك', value: d.infra ? 'بنية تحتيّة' : (d.customer?.name ?? '—')),
-                      if (d.zone?.name.isNotEmpty == true) NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: d.zone!.name, ltr: true),
+                      NationalInfoRow(icon: LucideIcons.user300, label: tl('المشترك'), value: d.infra ? 'بنية تحتيّة' : (d.customer?.name ?? '—')),
+                      if (d.zone?.name.isNotEmpty == true) NationalInfoRow(icon: LucideIcons.mapPin300, label: tl('الزون'), value: d.zone!.name, ltr: true),
                       if ((d.category ?? d.issue) != null)
                         NationalInfoRow(
                           icon: LucideIcons.tag300,
-                          label: 'التصنيف',
+                          label: tl('التصنيف'),
                           value: [if (d.category != null) nationalTicketCategory(d.category!), d.issue].whereType<String>().join(' · '),
                         ),
-                      NationalInfoRow(icon: LucideIcons.calendarClock300, label: 'فُتحت', value: nationalTime(d.createdAt), ltr: true),
-                      if (d.closedAt != null) NationalInfoRow(icon: LucideIcons.calendarCheck300, label: 'أُغلقت', value: nationalTime(d.closedAt), ltr: true),
+                      NationalInfoRow(icon: LucideIcons.calendarClock300, label: tl('فُتحت'), value: nationalTime(d.createdAt), ltr: true),
+                      if (d.closedAt != null) NationalInfoRow(icon: LucideIcons.calendarCheck300, label: tl('أُغلقت'), value: nationalTime(d.closedAt), ltr: true),
                       if (d.scheduleDate != null)
-                        NationalInfoRow(icon: LucideIcons.calendarClock300, label: 'موعد الزيارة', value: nationalTime(d.scheduleDate), ltr: true),
+                        NationalInfoRow(icon: LucideIcons.calendarClock300, label: tl('موعد الزيارة'), value: nationalTime(d.scheduleDate), ltr: true),
                     ]),
                     if (d.canSchedule) ...[
                       const SizedBox(height: Sp.sm),
@@ -450,27 +451,27 @@ class _TicketSheetState extends State<_TicketSheet> {
                             if (saved == true && mounted) _load();
                           },
                           icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : LucideIcons.calendarClock300, size: 16),
-                          label: Text(d.scheduleDate == null ? 'تحديد موعد الزيارة' : 'تغيير موعد الزيارة'),
+                          label: Text(d.scheduleDate == null ? tl('تحديد موعد الزيارة') : tl('تغيير موعد الزيارة')),
                         ),
                       ),
                     ],
                     if (d.details.isNotEmpty) ...[
                       const SizedBox(height: Sp.lg),
-                      Text('التفاصيل', style: AppType.label(color: AppColors.textLabel)),
+                      Text(tl('التفاصيل'), style: AppType.label(color: AppColors.textLabel)),
                       const SizedBox(height: Sp.sm),
                       SelectableText(d.details, style: AppType.body(color: AppColors.textBody)),
                     ],
                     if (d.attachments.isNotEmpty) ...[
                       const SizedBox(height: Sp.lg),
-                      Text('المرفقات (${d.attachments.length}) — تُفتح من بوّابة المشروع الوطني', style: AppType.muted()),
+                      Text(tl('المرفقات ({0}) — تُفتح من بوّابة المشروع الوطني', [d.attachments.length]), style: AppType.muted()),
                     ],
                     const SizedBox(height: Sp.lg),
-                    Text('التعليقات', style: AppType.label(color: AppColors.textLabel)),
+                    Text(tl('التعليقات'), style: AppType.label(color: AppColors.textLabel)),
                     const SizedBox(height: Sp.sm),
                     if (d.comments == null)
-                      Text('تعذّر جلب التعليقات الآن.', style: AppType.muted())
+                      Text(tl('تعذّر جلب التعليقات الآن.'), style: AppType.muted())
                     else if (d.comments!.isEmpty)
-                      Text('لا توجد تعليقات.', style: AppType.muted())
+                      Text(tl('لا توجد تعليقات.'), style: AppType.muted())
                     else
                       for (final c in d.comments!) ...[
                         Container(

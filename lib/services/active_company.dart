@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../api/account_api.dart';
 import 'auth_storage.dart';
 import 'company_creds_store.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// الشركة المفتوحة الآن: اسمها للعرض + كود ساسها + يوزر الدخول.
 @immutable
@@ -133,9 +134,9 @@ class ActiveCompany {
   static const homeSasCode = 'supernet';
 
   /// احتياطٌ إن تعذّر الحسم — المرجع دليل الشركات الذي يضبطه المالك.
-  static const _fallbackNames = <String, String>{
-    'supernet': 'سوبرنت',
-    'earthlink': 'ايرث لنك',
+  static final _fallbackNames = <String, String>{
+    'supernet': tl('سوبرنت'),
+    'earthlink': tl('ايرث لنك'),
   };
 
   static final ValueNotifier<ActiveCompanyInfo?> _current =

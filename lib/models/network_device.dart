@@ -1,5 +1,6 @@
 import '../core/util/format.dart';
 import '../core/util/server_time.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Network device inventory — routers/switches/APs/links/sectors.
 /// راجع project_devices_monitoring_plan في memory.
@@ -176,15 +177,15 @@ class NetworkDeviceLabels {
   /// ترتيب مقصود حسب أهميّة WISP (لنكات/سويتشات/سكاتر أوّلاً)
   /// 2026-08-12: أُزيلت 'ap' و 'camera' حسب طلب المستخدم — غير مستعملة.
   /// (الـENUM في DB ما يزال يقبلها للسجلات القديمة، لكن ما تظهر في UI)
-  static const types = <String, String>{
-    'link': 'لنكات',
-    'switch': 'سويتشات',
-    'sector': 'سكترات',
-    'router': 'راوترات',
-    'other': 'أخرى',
+  static final types = <String, String>{
+    'link': tl('لنكات'),
+    'switch': tl('سويتشات'),
+    'sector': tl('سكترات'),
+    'router': tl('راوترات'),
+    'other': tl('أخرى'),
   };
 
-  static const brands = <String, String>{
+  static final brands = <String, String>{
     'mikrotik': 'Mikrotik',
     'ubnt': 'Ubiquiti',
     'mimosa': 'Mimosa',
@@ -205,7 +206,7 @@ class NetworkDeviceLabels {
     // ٢٩ أكتوبر: أولت C-Data EPON — يُعرف حيّاً بالمؤسّسة 34592 أيّاً كانت العلامة المختارة (`OltProfile`). الخادم يقبلها
     // بعد هجرة ENUM (كـhsgq).
     'cdata': 'C-Data (OLT)',
-    'other': 'آخر',
+    'other': tl('آخر'),
   };
 
   static const protocols = <String, String>{
@@ -254,9 +255,9 @@ class NetworkDeviceLabels {
     if (since == null) return null;
     final d = (now ?? DateTime.now()).difference(since);
     if (d.isNegative) return null;
-    if (d.inMinutes < 1) return 'منذ لحظات';
-    if (d.inMinutes < 60) return 'منذ ${arMinutes(d.inMinutes)}';
-    if (d.inHours < 24) return 'منذ ${arHours(d.inHours)}';
-    return 'منذ ${arDays(d.inDays)}';
+    if (d.inMinutes < 1) return tl('منذ لحظات');
+    if (d.inMinutes < 60) return tl('منذ {0}', [arMinutes(d.inMinutes)]);
+    if (d.inHours < 24) return tl('منذ {0}', [arHours(d.inHours)]);
+    return tl('منذ {0}', [arDays(d.inDays)]);
   }
 }

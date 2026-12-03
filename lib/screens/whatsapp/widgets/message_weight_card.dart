@@ -9,6 +9,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نصٌّ بعلامات واتساب ⇒ مقاطع: `*x*` عريض، والباقي كما هو.
 List<TextSpan> waBoldSpans(String text, TextStyle base) {
@@ -52,7 +53,7 @@ class _MessageWeightCardState extends State<MessageWeightCard> {
     final s = _style;
     if (s == null || _saving || w == (_picked ?? s.weight)) return;
     if (_locked) {
-      showSheetSnack(context, 'لا صلاحيّة لتعديل قوالب الواتساب', isError: true);
+      showSheetSnack(context, tl('لا صلاحيّة لتعديل قوالب الواتساب'), isError: true);
       return;
     }
     setState(() {
@@ -68,7 +69,7 @@ class _MessageWeightCardState extends State<MessageWeightCard> {
     });
     showSheetSnack(
       context,
-      r.ok ? (w == 'normal' ? 'الرسائل بخطٍّ عادي' : w == 'values' ? 'القيم في الرسائل بخطٍّ عريض' : 'الرسائل كلّها بخطٍّ عريض') : (r.error ?? 'تعذّر الحفظ'),
+      r.ok ? (w == 'normal' ? tl('الرسائل بخطٍّ عادي') : w == 'values' ? tl('القيم في الرسائل بخطٍّ عريض') : tl('الرسائل كلّها بخطٍّ عريض')) : (r.error ?? tl('تعذّر الحفظ')),
       isError: !r.ok,
     );
   }
@@ -92,11 +93,11 @@ class _MessageWeightCardState extends State<MessageWeightCard> {
         Row(children: [
           Icon(_locked ? LucideIcons.lock300 : LucideIcons.bold300, size: 18, color: _locked ? AppColors.textLow : AppColors.channelWhatsApp),
           const SizedBox(width: Sp.sm),
-          Expanded(child: Text('سُمك خطّ الرسائل', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi))),
+          Expanded(child: Text(tl('سُمك خطّ الرسائل'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi))),
           if (_saving) const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
         ]),
         const SizedBox(height: Sp.xs),
-        Text('لكلّ رسائلك في واتساب وتلغرام — التذكيرات والتفعيل والتسديد والجماعيّة. التطبيقان لا يغيّران حجم الخطّ؛ العريض وحده.',
+        Text(tl('لكلّ رسائلك في واتساب وتلغرام — التذكيرات والتفعيل والتسديد والجماعيّة. التطبيقان لا يغيّران حجم الخطّ؛ العريض وحده.'),
             style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.5)),
         const SizedBox(height: Sp.sm),
         Opacity(

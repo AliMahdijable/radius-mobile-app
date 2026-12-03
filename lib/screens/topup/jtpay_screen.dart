@@ -24,6 +24,7 @@ import 'pay_nav_policy.dart';
 import 'topup_pay_page.dart';
 import 'topup_widgets.dart';
 import '../../widgets/merged_section.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «شحن من pay الجزيرة» — لوكلاء شركة الجزيرة (لاسلكي/فايبر).
 ///
@@ -44,81 +45,81 @@ class JtpayScreen extends StatefulWidget {
 /// ما تقوله بطاقة النتيجة لعمليّة — منطقٌ صافٍ يُختبر بلا رسم.
 TopupResultView describeJtpayOp(JtpayOp op) {
   final amount = op.amount == null ? '' : '$kCurrencyCode ${formatIQD(op.amount!)}';
-  final bal = op.balanceAfter == null ? null : 'رصيد pay الآن: $kCurrencyCode ${formatIQD(op.balanceAfter!)}';
+  final bal = op.balanceAfter == null ? null : tl('رصيد pay الآن: {0} {1}', [kCurrencyCode, formatIQD(op.balanceAfter!)]);
   if (op.isTopup) {
     return switch (op.status) {
       JtpayStatus.success => TopupResultView(
           tone: AppTone.success,
           icon: LucideIcons.circleCheck300,
-          title: 'انشحن $amount برصيد pay',
-          body: 'تريد تحوّله هسّه؟ لصفحتك بالساس أو لصفحة ثانية.',
+          title: tl('انشحن {0} برصيد pay', [amount]),
+          body: tl('تريد تحوّله هسّه؟ لصفحتك بالساس أو لصفحة ثانية.'),
           balanceLine: bal,
-          refLine: op.orderNo == null ? null : 'رقم العمليّة بموقع الشحن: ${op.orderNo}',
+          refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
         ),
       JtpayStatus.failed => TopupResultView(
           tone: AppTone.danger,
           icon: LucideIcons.circleX300,
-          title: 'لم يتمّ الدفع',
-          body: op.message ?? 'موقع الشحن ما سجّل الدفعة — إذا انسحب مبلغ تواصل مع دعم الجزيرة برقم العمليّة.',
-          refLine: op.orderNo == null ? null : 'رقم العمليّة بموقع الشحن: ${op.orderNo}',
+          title: tl('لم يتمّ الدفع'),
+          body: op.message ?? tl('موقع الشحن ما سجّل الدفعة — إذا انسحب مبلغ تواصل مع دعم الجزيرة برقم العمليّة.'),
+          refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
         ),
       JtpayStatus.awaitingPayment => TopupResultView(
           tone: AppTone.info,
           icon: LucideIcons.clock300,
-          title: 'ما كمل الدفع',
-          body: 'إذا دفعت فعلاً اضغط «تحقّق». وإذا ما دفعت ما انسحب شيء.',
-          refLine: op.orderNo == null ? null : 'رقم العمليّة بموقع الشحن: ${op.orderNo}',
+          title: tl('ما كمل الدفع'),
+          body: tl('إذا دفعت فعلاً اضغط «تحقّق». وإذا ما دفعت ما انسحب شيء.'),
+          refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
           checkable: true,
         ),
       JtpayStatus.expired => TopupResultView(
           tone: AppTone.warning,
           icon: LucideIcons.clock300,
-          title: 'انتهت مهلة رابط الدفع',
-          body: 'إذا دفعت قبل ما تنتهي اضغط «تحقّق»، وإلّا ابدأ دفعة جديدة.',
-          refLine: op.orderNo == null ? null : 'رقم العمليّة بموقع الشحن: ${op.orderNo}',
+          title: tl('انتهت مهلة رابط الدفع'),
+          body: tl('إذا دفعت قبل ما تنتهي اضغط «تحقّق»، وإلّا ابدأ دفعة جديدة.'),
+          refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
           checkable: true,
         ),
       JtpayStatus.pending || JtpayStatus.processing => TopupResultView(
           tone: AppTone.warning,
           icon: LucideIcons.hourglass300,
-          title: 'بانتظار تأكيد موقع الشحن',
-          body: 'وصلت الدفعة وموقع الشحن ما أكّدها بعد — اضغط «تحقّق» بعد دقيقة.',
-          refLine: op.orderNo == null ? null : 'رقم العمليّة بموقع الشحن: ${op.orderNo}',
+          title: tl('بانتظار تأكيد موقع الشحن'),
+          body: tl('وصلت الدفعة وموقع الشحن ما أكّدها بعد — اضغط «تحقّق» بعد دقيقة.'),
+          refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
           checkable: true,
         ),
       JtpayStatus.unknown => TopupResultView(
           tone: AppTone.warning,
           icon: LucideIcons.circleHelp300,
-          title: 'غير مؤكَّد',
-          body: op.message ?? 'ما تأكّدنا من نتيجة الدفعة — اضغط «تحقّق» قبل ما تدفع مرّة ثانية.',
-          refLine: op.orderNo == null ? null : 'رقم العمليّة بموقع الشحن: ${op.orderNo}',
+          title: tl('غير مؤكَّد'),
+          body: op.message ?? tl('ما تأكّدنا من نتيجة الدفعة — اضغط «تحقّق» قبل ما تدفع مرّة ثانية.'),
+          refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
           checkable: true,
         ),
     };
   }
-  final where = op.kind == 'to_sas' ? 'لصفحتك بالساس' : 'إلى ${op.target ?? 'الصفحة'}';
+  final where = op.kind == 'to_sas' ? tl('لصفحتك بالساس') : tl('إلى {0}', [op.target ?? tl('الصفحة')]);
   return switch (op.status) {
     JtpayStatus.success => TopupResultView(
         tone: AppTone.success,
         icon: LucideIcons.circleCheck300,
-        title: 'تحوّل $amount $where',
+        title: tl('تحوّل {0} {1}', [amount, where]),
         body: op.kind == 'to_sas' && op.sasAfter != null
-            ? 'رصيد صفحتك بالساس صار $kCurrencyCode ${formatIQD(op.sasAfter!)}.'
-            : 'انخصم المبلغ من رصيد pay.',
+            ? tl('رصيد صفحتك بالساس صار {0} {1}.', [kCurrencyCode, formatIQD(op.sasAfter!)])
+            : tl('انخصم المبلغ من رصيد pay.'),
         balanceLine: bal,
       ),
     JtpayStatus.failed => TopupResultView(
         tone: AppTone.danger,
         icon: LucideIcons.circleX300,
-        title: 'لم يتمّ التحويل',
-        body: op.message ?? 'موقع الشحن رفض التحويل — رصيدك ما تغيّر.',
+        title: tl('لم يتمّ التحويل'),
+        body: op.message ?? tl('موقع الشحن رفض التحويل — رصيدك ما تغيّر.'),
         balanceLine: bal,
       ),
     _ => TopupResultView(
         tone: AppTone.warning,
         icon: LucideIcons.circleHelp300,
-        title: 'التحويل غير مؤكَّد',
-        body: op.message ?? 'ما تأكّدنا من التحويل — راجع رصيدك وسجلّ موقع الشحن قبل ما تعيد.',
+        title: tl('التحويل غير مؤكَّد'),
+        body: op.message ?? tl('ما تأكّدنا من التحويل — راجع رصيدك وسجلّ موقع الشحن قبل ما تعيد.'),
         balanceLine: bal,
       ),
   };
@@ -212,9 +213,9 @@ class _JtpayScreenState extends State<JtpayScreen> {
     final o = _ov;
     final a = _amount;
     if (o == null) return null;
-    if (a == null || a <= 0) return 'اكتب المبلغ';
-    if (a < o.minAmount) return 'أقلّ مبلغ $kCurrencyCode ${formatIQD(o.minAmount)}';
-    if (a > o.maxAmount) return 'أكبر مبلغ $kCurrencyCode ${formatIQD(o.maxAmount)}';
+    if (a == null || a <= 0) return tl('اكتب المبلغ');
+    if (a < o.minAmount) return tl('أقلّ مبلغ {0} {1}', [kCurrencyCode, formatIQD(o.minAmount)]);
+    if (a > o.maxAmount) return tl('أكبر مبلغ {0} {1}', [kCurrencyCode, formatIQD(o.maxAmount)]);
     return null;
   }
 
@@ -245,20 +246,20 @@ class _JtpayScreenState extends State<JtpayScreen> {
     final m = _method;
     final err = _amountError();
     if (a == null || m == null || err != null) {
-      showSheetSnack(context, err ?? 'اختر طريقة الدفع', isError: true);
+      showSheetSnack(context, err ?? tl('اختر طريقة الدفع'), isError: true);
       return;
     }
     final label = _ov?.methods.firstWhere((x) => x.id == m, orElse: () => JtpayMethod(m, m)).label ?? m;
     final q = _quote;
     final ok = await showConfirmSheet(
       context,
-      title: 'دفع $kCurrencyCode ${formatIQD(q?.total ?? a)}',
+      title: tl('دفع {0} {1}', [kCurrencyCode, formatIQD(q?.total ?? a)]),
       message: q == null
-          ? 'تنشحن $kCurrencyCode ${formatIQD(a)} برصيد pay عن طريق $label.'
-          : 'المبلغ ${formatIQD(q.amount)} + رسوم الدفع الالكتروني ${formatIQD(q.fee)} = $kCurrencyCode ${formatIQD(q.total)}.\n'
-              'تنفتح صفحة $label داخل التطبيق — كمّل الدفع وانتظر يرجع التطبيق وحده.',
-      confirmLabel: 'المتابعة للدفع',
-      cancelLabel: 'إلغاء',
+          ? tl('تنشحن {0} {1} برصيد pay عن طريق {2}.', [kCurrencyCode, formatIQD(a), label])
+          : tl('المبلغ {0} + رسوم الدفع الالكتروني {1} = {2} {3}.\n'
+              'تنفتح صفحة {4} داخل التطبيق — كمّل الدفع وانتظر يرجع التطبيق وحده.', [formatIQD(q.amount), formatIQD(q.fee), kCurrencyCode, formatIQD(q.total), label]),
+      confirmLabel: tl('المتابعة للدفع'),
+      cancelLabel: tl('إلغاء'),
       icon: LucideIcons.creditCard300,
     );
     if (ok != true || !mounted) return;
@@ -271,7 +272,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
         _busy = false;
         if (r.op != null) _shown = r.op;
       });
-      showSheetSnack(context, r.message ?? 'تعذّر بدء الدفع', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر بدء الدفع'), isError: true);
       return;
     }
     final adminId = await _adminId();
@@ -355,7 +356,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
       _checking = false;
       if (r.data != null) _shown = r.data;
     });
-    if (r.data == null) showSheetSnack(context, r.message ?? 'تعذّر التحقّق', isError: true);
+    if (r.data == null) showSheetSnack(context, r.message ?? tl('تعذّر التحقّق'), isError: true);
     unawaited(_refreshOverview());
   }
 
@@ -404,8 +405,8 @@ class _JtpayScreenState extends State<JtpayScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('شحن من pay الجزيرة', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-              Text(ov?.sectionLabel ?? 'زين كاش أو بطاقة — ثمّ تحويل للساس',
+              Text(tl('شحن من pay الجزيرة'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+              Text(ov?.sectionLabel ?? tl('زين كاش أو بطاقة — ثمّ تحويل للساس'),
                   style: AppType.muted().copyWith(fontSize: 11)),
             ],
           ),
@@ -435,9 +436,9 @@ class _JtpayScreenState extends State<JtpayScreen> {
       return [
         TopupStateCard(
           icon: LucideIcons.wifiOff300,
-          title: 'تعذّر فتح موقع الشحن',
-          text: _error ?? 'أعد المحاولة بعد قليل',
-          action: OutlinedButton(onPressed: _load, child: const Text('أعد المحاولة')),
+          title: tl('تعذّر فتح موقع الشحن'),
+          text: _error ?? tl('أعد المحاولة بعد قليل'),
+          action: OutlinedButton(onPressed: _load, child: Text(tl('أعد المحاولة'))),
         ),
       ];
     }
@@ -446,20 +447,20 @@ class _JtpayScreenState extends State<JtpayScreen> {
     return [
       if (_pending.isNotEmpty) ...[
         TopupNoticeCard(
-          view: const TopupResultView(
+          view: TopupResultView(
             tone: AppTone.warning,
             icon: LucideIcons.hourglass300,
-            title: 'دفعةٌ بانتظار التسليم لموقع الشحن',
-            body: 'رجعت من صفحة الدفع وما وصلنا موقع الشحن بعد — نعيد المحاولة تلقائيّاً.',
+            title: tl('دفعةٌ بانتظار التسليم لموقع الشحن'),
+            body: tl('رجعت من صفحة الدفع وما وصلنا موقع الشحن بعد — نعيد المحاولة تلقائيّاً.'),
           ),
-          actionLabel: 'أعد الآن',
+          actionLabel: tl('أعد الآن'),
           busy: _loading,
           onAction: _load,
         ),
         const SizedBox(height: Sp.md),
       ],
       TopupBalanceCard(
-        label: 'رصيد pay',
+        label: tl('رصيد pay'),
         balance: ov.balance,
         loading: _loading,
         currency: kCurrencyCode,
@@ -473,16 +474,16 @@ class _JtpayScreenState extends State<JtpayScreen> {
       if ((ov.notice ?? '').isNotEmpty) ...[
         const SizedBox(height: Sp.md),
         TopupNoticeCard(
-          view: TopupResultView(tone: AppTone.info, icon: LucideIcons.megaphone300, title: 'تنويه موقع الشحن', body: ov.notice!),
+          view: TopupResultView(tone: AppTone.info, icon: LucideIcons.megaphone300, title: tl('تنويه موقع الشحن'), body: ov.notice!),
         ),
       ],
       const SizedBox(height: Sp.lg),
-      TopupSection(title: 'تعبئة رصيد pay', children: [_topupForm(ov)]),
+      TopupSection(title: tl('تعبئة رصيد pay'), children: [_topupForm(ov)]),
       const SizedBox(height: Sp.lg),
-      TopupSection(title: 'تحويل من رصيد pay', children: [_transferButtons(ov)]),
+      TopupSection(title: tl('تحويل من رصيد pay'), children: [_transferButtons(ov)]),
       if (_ops.visible) ...[
         const SizedBox(height: Sp.lg),
-        TopupSection(title: 'آخر العمليّات', children: [PagedHistoryList<JtpayOp>(history: _ops, rowBuilder: _opRow)]),
+        TopupSection(title: tl('آخر العمليّات'), children: [PagedHistoryList<JtpayOp>(history: _ops, rowBuilder: _opRow)]),
       ],
       const SizedBox(height: Sp.md),
       Align(
@@ -496,7 +497,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
             builder: (_) => const _SiteHistorySheet(),
           ),
           icon: Icon(LucideIcons.history300, size: 16, color: AppColors.brandAccent),
-          label: Text('سجلّ موقع الشحن', style: AppType.link(color: AppColors.brandAccent)),
+          label: Text(tl('سجلّ موقع الشحن'), style: AppType.link(color: AppColors.brandAccent)),
         ),
       ),
     ];
@@ -506,7 +507,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
     final view = describeJtpayOp(op);
     final card = TopupNoticeCard(
       view: view,
-      actionLabel: view.checkable && op.canCheck ? 'تحقّق' : null,
+      actionLabel: view.checkable && op.canCheck ? tl('تحقّق') : null,
       busy: _checking,
       onAction: view.checkable && op.canCheck ? () => _check(op) : null,
       onDismiss: () => setState(() => _shown = null),
@@ -524,7 +525,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
             child: FilledButton.icon(
               onPressed: () => _transfer(to: 'sas', suggested: amt),
               icon: const Icon(LucideIcons.arrowDownToLine300, size: 18),
-              label: const Text('حوّله لصفحتك بالساس'),
+              label: Text(tl('حوّله لصفحتك بالساس')),
             ),
           ),
           const SizedBox(height: Sp.sm),
@@ -533,7 +534,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
             child: OutlinedButton.icon(
               onPressed: () => _transfer(to: 'page', suggested: amt),
               icon: const Icon(LucideIcons.send300, size: 18),
-              label: const Text('حوّله لصفحة ثانية'),
+              label: Text(tl('حوّله لصفحة ثانية')),
             ),
           ),
         ],
@@ -542,9 +543,9 @@ class _JtpayScreenState extends State<JtpayScreen> {
     return card;
   }
 
-  static const _methodHints = {
-    'zaincash': 'ادفع من محفظة زين كاش — يرجع التطبيق وحده بعد الدفع',
-    'qi': 'ماستر كارد أو فيزا أو كي كارد — صفحة الدفع داخل التطبيق',
+  static final _methodHints = {
+    'zaincash': tl('ادفع من محفظة زين كاش — يرجع التطبيق وحده بعد الدفع'),
+    'qi': tl('ماستر كارد أو فيزا أو كي كارد — صفحة الدفع داخل التطبيق'),
   };
 
   void _setAmount(int v) {
@@ -587,7 +588,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
         ],
         const SizedBox(height: Sp.sm),
         Text(
-          err ?? 'أقلّ مبلغ $kCurrencyCode ${formatIQD(ov.minAmount)} · أكثر مبلغ $kCurrencyCode ${formatIQD(ov.maxAmount)}',
+          err ?? tl('أقلّ مبلغ {0} {1} · أكثر مبلغ {2} {3}', [kCurrencyCode, formatIQD(ov.minAmount), kCurrencyCode, formatIQD(ov.maxAmount)]),
           style: err == null ? AppType.muted(color: AppColors.textMid) : AppType.body(color: AppTone.danger.onSoft),
         ),
         const SizedBox(height: Sp.lg),
@@ -612,12 +613,12 @@ class _JtpayScreenState extends State<JtpayScreen> {
         ],
         const SizedBox(height: Sp.lg),
         if (_quoting)
-          Text('نحسب الرسوم…', style: AppType.muted())
+          Text(tl('نحسب الرسوم…'), style: AppType.muted())
         else if (q != null)
           SheetRowsGroup(rows: [
-            SheetRowData(label: 'المبلغ', value: '$kCurrencyCode ${formatIQD(q.amount)}'),
-            SheetRowData(label: 'رسوم الدفع الالكتروني', value: '$kCurrencyCode ${formatIQD(q.fee)}'),
-            SheetRowData(label: 'المجموع', value: '$kCurrencyCode ${formatIQD(q.total)}', strong: true),
+            SheetRowData(label: tl('المبلغ'), value: '$kCurrencyCode ${formatIQD(q.amount)}'),
+            SheetRowData(label: tl('رسوم الدفع الالكتروني'), value: '$kCurrencyCode ${formatIQD(q.fee)}'),
+            SheetRowData(label: tl('المجموع'), value: '$kCurrencyCode ${formatIQD(q.total)}', strong: true),
           ]),
         const SizedBox(height: Sp.lg),
         SizedBox(
@@ -627,7 +628,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
             icon: _busy
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(LucideIcons.creditCard300, size: 18),
-            label: Text(q == null ? 'ادفع' : 'ادفع $kCurrencyCode ${formatIQD(q.total)}'),
+            label: Text(q == null ? tl('ادفع') : tl('ادفع {0} {1}', [kCurrencyCode, formatIQD(q.total)])),
           ),
         ),
       ],
@@ -640,7 +641,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          can ? 'حوّل من رصيد pay لصفحتك بالساس أو لصفحة ثانية باسمها.' : 'رصيد pay أقلّ من $kCurrencyCode ${formatIQD(ov.minAmount)} — عبّي أوّلاً.',
+          can ? tl('حوّل من رصيد pay لصفحتك بالساس أو لصفحة ثانية باسمها.') : tl('رصيد pay أقلّ من {0} {1} — عبّي أوّلاً.', [kCurrencyCode, formatIQD(ov.minAmount)]),
           style: AppType.muted(color: AppColors.textMid),
         ),
         const SizedBox(height: Sp.md),
@@ -649,7 +650,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
           child: OutlinedButton.icon(
             onPressed: can ? () => _transfer(to: 'sas') : null,
             icon: const Icon(LucideIcons.arrowDownToLine300, size: 18),
-            label: const Text('لصفحتك بالساس'),
+            label: Text(tl('لصفحتك بالساس')),
           ),
         ),
         const SizedBox(height: Sp.sm),
@@ -658,7 +659,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
           child: OutlinedButton.icon(
             onPressed: can ? () => _transfer(to: 'page') : null,
             icon: const Icon(LucideIcons.send300, size: 18),
-            label: const Text('لصفحة ثانية'),
+            label: Text(tl('لصفحة ثانية')),
           ),
         ),
       ],
@@ -755,10 +756,10 @@ class _TransferSheetState extends State<_TransferSheet> {
     final a = _amount;
     final target = _targetCtrl.text.trim();
     String? err;
-    if (a == null || a < widget.minAmount) err = 'أقلّ مبلغ $kCurrencyCode ${formatIQD(widget.minAmount)}';
-    if (err == null && widget.balance != null && a! > widget.balance!) err = 'رصيد pay (${formatIQD(widget.balance!)}) أقلّ من المبلغ';
+    if (a == null || a < widget.minAmount) err = tl('أقلّ مبلغ {0} {1}', [kCurrencyCode, formatIQD(widget.minAmount)]);
+    if (err == null && widget.balance != null && a! > widget.balance!) err = tl('رصيد pay ({0}) أقلّ من المبلغ', [formatIQD(widget.balance!)]);
     if (err == null && !_toSas && !RegExp(r'^[A-Za-z0-9@._-]{2,64}$').hasMatch(target)) {
-      err = 'اكتب اسم الصفحة مثل ما مسجّل بالنظام (مثل admin@name)';
+      err = tl('اكتب اسم الصفحة مثل ما مسجّل بالنظام (مثل admin@name)');
     }
     if (err != null) {
       setState(() => _error = err);
@@ -767,12 +768,12 @@ class _TransferSheetState extends State<_TransferSheet> {
     if (!confirmRepeat) {
       final ok = await showConfirmSheet(
         context,
-        title: 'تأكيد التحويل',
+        title: tl('تأكيد التحويل'),
         message: _toSas
-            ? 'تحويل $kCurrencyCode ${formatIQD(a!)} من رصيد pay لصفحتك بالساس.'
-            : 'تحويل $kCurrencyCode ${formatIQD(a!)} من رصيد pay إلى الصفحة ${iso(target)}.\nتأكّد من الاسم — التحويل لا يرجع.',
-        confirmLabel: 'حوّل',
-        cancelLabel: 'إلغاء',
+            ? tl('تحويل {0} {1} من رصيد pay لصفحتك بالساس.', [kCurrencyCode, formatIQD(a!)])
+            : tl('تحويل {0} {1} من رصيد pay إلى الصفحة {2}.\nتأكّد من الاسم — التحويل لا يرجع.', [kCurrencyCode, formatIQD(a!), iso(target)]),
+        confirmLabel: tl('حوّل'),
+        cancelLabel: tl('إلغاء'),
         icon: LucideIcons.send300,
         tone: _toSas ? AppTone.brand : AppTone.warning,
       );
@@ -788,10 +789,10 @@ class _TransferSheetState extends State<_TransferSheet> {
     if (r.code == 'RECENT_DUPLICATE') {
       final again = await showConfirmSheet(
         context,
-        title: 'نفس التحويل صار قبل شوي',
-        message: r.message ?? 'حوّلت نفس المبلغ لنفس الصفحة قبل قليل. تريده مرّة ثانية؟',
-        confirmLabel: 'حوّل مرّة ثانية',
-        cancelLabel: 'لا',
+        title: tl('نفس التحويل صار قبل شوي'),
+        message: r.message ?? tl('حوّلت نفس المبلغ لنفس الصفحة قبل قليل. تريده مرّة ثانية؟'),
+        confirmLabel: tl('حوّل مرّة ثانية'),
+        cancelLabel: tl('لا'),
         icon: LucideIcons.triangleAlert300,
         tone: AppTone.warning,
       );
@@ -805,10 +806,10 @@ class _TransferSheetState extends State<_TransferSheet> {
     }
     if (r.noVerdict) {
       // وصل الطلب ولم يصل الحكم: لا «فشل» — يُراجَع قبل أيّ إعادة.
-      setState(() => _error = 'ما تأكّدنا من التحويل — راجع رصيدك وسجلّ العمليّات قبل ما تعيد');
+      setState(() => _error = tl('ما تأكّدنا من التحويل — راجع رصيدك وسجلّ العمليّات قبل ما تعيد'));
       return;
     }
-    setState(() => _error = r.message ?? 'لم يتمّ التحويل');
+    setState(() => _error = r.message ?? tl('لم يتمّ التحويل'));
   }
 
   @override
@@ -818,8 +819,8 @@ class _TransferSheetState extends State<_TransferSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: _toSas ? LucideIcons.arrowDownToLine300 : LucideIcons.send300,
-        title: _toSas ? 'تحويل لصفحتك بالساس' : 'تحويل لصفحة ثانية',
-        subtitle: bal == null ? 'رصيد pay: —' : 'رصيد pay: $kCurrencyCode ${formatIQD(bal)}',
+        title: _toSas ? tl('تحويل لصفحتك بالساس') : tl('تحويل لصفحة ثانية'),
+        subtitle: bal == null ? tl('رصيد pay: —') : tl('رصيد pay: {0} {1}', [kCurrencyCode, formatIQD(bal)]),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
@@ -828,8 +829,8 @@ class _TransferSheetState extends State<_TransferSheet> {
         children: [
           if (!_toSas) ...[
             SheetSection(
-              label: 'اسم الصفحة',
-              footnote: 'مثل ما مسجّل بنظام الجزيرة — التحويل لا يرجع',
+              label: tl('اسم الصفحة'),
+              footnote: tl('مثل ما مسجّل بنظام الجزيرة — التحويل لا يرجع'),
               child: SheetBox(
                 focused: false,
                 icon: LucideIcons.user300,
@@ -853,8 +854,8 @@ class _TransferSheetState extends State<_TransferSheet> {
             const SizedBox(height: Sp.lg),
           ],
           SheetSection(
-            label: 'المبلغ ($kCurrencyCode)',
-            footnote: 'أقلّ مبلغ $kCurrencyCode ${formatIQD(widget.minAmount)}',
+            label: tl('المبلغ ({0})', [kCurrencyCode]),
+            footnote: tl('أقلّ مبلغ {0} {1}', [kCurrencyCode, formatIQD(widget.minAmount)]),
             child: SheetBox(
               focused: false,
               child: AmountTextField(
@@ -872,7 +873,7 @@ class _TransferSheetState extends State<_TransferSheet> {
               runSpacing: Sp.sm,
               children: [
                 SheetQuickChip(
-                  label: 'كلّ الرصيد',
+                  label: tl('كلّ الرصيد'),
                   suggested: true,
                   selected: _amount == bal.floor(),
                   onTap: () {
@@ -890,7 +891,7 @@ class _TransferSheetState extends State<_TransferSheet> {
         ],
       ),
       footer: SheetFooterBar(
-        label: 'حوّل',
+        label: tl('حوّل'),
         icon: LucideIcons.send300,
         busy: _busy,
         onPressed: _busy ? null : _submit,
@@ -909,7 +910,7 @@ class _SiteHistorySheet extends StatefulWidget {
 }
 
 class _SiteHistorySheetState extends State<_SiteHistorySheet> {
-  static const _tabs = [('recharge', 'التعبئة'), ('credit', 'الرصيد'), ('transfer', 'التحويلات')];
+  static final _tabs = [('recharge', tl('التعبئة')), ('credit', tl('الرصيد')), ('transfer', tl('التحويلات'))];
   String _tab = 'recharge';
   final Map<String, JtpayReply<List<JtpaySiteRow>>> _cache = {};
   bool _loading = false;
@@ -938,8 +939,8 @@ class _SiteHistorySheetState extends State<_SiteHistorySheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.history300,
-        title: 'سجلّ موقع الشحن',
-        subtitle: 'كما يعرضه موقع pay الجزيرة',
+        title: tl('سجلّ موقع الشحن'),
+        subtitle: tl('كما يعرضه موقع pay الجزيرة'),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
@@ -965,9 +966,9 @@ class _SiteHistorySheetState extends State<_SiteHistorySheet> {
           if (_loading && r == null)
             const Padding(padding: EdgeInsets.all(Sp.huge), child: Center(child: CircularProgressIndicator()))
           else if (r != null && r.data == null)
-            Text(r.message ?? 'تعذّر جلب السجلّ', style: AppType.body(color: AppTone.danger.onSoft))
+            Text(r.message ?? tl('تعذّر جلب السجلّ'), style: AppType.body(color: AppTone.danger.onSoft))
           else if (rows.isEmpty)
-            Text('لا توجد عمليّات', style: AppType.muted())
+            Text(tl('لا توجد عمليّات'), style: AppType.muted())
           else
             for (final row in rows) _siteRow(row),
         ],

@@ -37,6 +37,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
 import 'foldable_section.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// كارت «معلومات الجهاز» — يفحص IP المشترك عند أوّل بناء ويعرض قياسات
 /// الجهاز. الشريحة 4 من إعادة التصميم (2026-08-29).
@@ -1157,25 +1158,25 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     final name = u0?.hostname.isNotEmpty == true
         ? u0!.hostname
         : (isOnt
-            ? 'ONU المشترك'
-            : (u0 != null && u0.isRouter ? (u0.model.isNotEmpty ? u0.model : 'راوتر المشترك') : 'جهاز المشترك'));
+            ? tl('ONU المشترك')
+            : (u0 != null && u0.isRouter ? (u0.model.isNotEmpty ? u0.model : tl('راوتر المشترك')) : tl('جهاز المشترك')));
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(LucideIcons.power300, color: AppColors.warning, size: 32),
-        title: const Text('إعادة تشغيل الجهاز'),
-        content: Text('سيُعاد تشغيل "$name" الآن.\n'
-            'ينقطع اتّصال المشترك دقيقة إلى دقيقتين.'),
+        title: Text(tl('إعادة تشغيل الجهاز')),
+        content: Text(tl('سيُعاد تشغيل "{0}" الآن.\n'
+            'ينقطع اتّصال المشترك دقيقة إلى دقيقتين.', [name])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
             icon: const Icon(LucideIcons.power300, size: 16),
-            label: const Text('إعادة تشغيل'),
+            label: Text(tl('إعادة تشغيل')),
           ),
         ],
       ),
@@ -1260,11 +1261,11 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           pass: creds.pass,
         );
       }
-      text = 'أُرسل أمر إعادة التشغيل — الجهاز يقلع الآن';
+      text = tl('أُرسل أمر إعادة التشغيل — الجهاز يقلع الآن');
       color = AppColors.success;
     } catch (e) {
-      text = 'تعذّرت إعادة التشغيل: '
-          '${e.toString().replaceFirst('Exception: ', '')}';
+      text = tl('تعذّرت إعادة التشغيل: '
+          '{0}', [e.toString().replaceFirst('Exception: ', '')]);
       color = AppColors.error;
     }
     if (!mounted) return;
@@ -1280,7 +1281,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   /// إعادة تشغيل الراوتر بأمر صفحته نفسها ([RouterOps.reboot]) — الجلسة الحيّة تُغلق ولا نطرقه وهو يقلع (~دقيقتين بالإنترنت).
   Future<({bool ok, String text})> _rebootRouter(String vendor) async {
     final c = await _routerCreds();
-    if (c == null) return (ok: false, text: 'تعذّرت إعادة التشغيل: لا كلمة مرور للراوتر — اكتبها من «بيانات الدخول»');
+    if (c == null) return (ok: false, text: tl('تعذّرت إعادة التشغيل: لا كلمة مرور للراوتر — اكتبها من «بيانات الدخول»'));
     await _routerOpBusy(true);
     final RouterResult<RouterReboot> r;
     try {
@@ -1290,15 +1291,15 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     }
     if (!r.ok) {
       // ميكروتك: حسابٌ بلا صلاحيّة reboot يُقال بسببه (لا «ما قبل الأمر» المبهمة)
-      final why = r.detail == 'no-permission' ? 'حساب الدخول للجهاز لا يملك صلاحيّة إعادة التشغيل' : routerFailText(r.fail!);
-      return (ok: false, text: 'تعذّرت إعادة التشغيل: $why');
+      final why = r.detail == 'no-permission' ? tl('حساب الدخول للجهاز لا يملك صلاحيّة إعادة التشغيل') : routerFailText(r.fail!);
+      return (ok: false, text: tl('تعذّرت إعادة التشغيل: {0}', [why]));
     }
     _routerRebooting();
     // نانو ميكروتك جهازٌ لا راوتر
-    final what = vendor == 'mikrotik' ? 'الجهاز' : 'الراوتر';
+    final what = vendor == 'mikrotik' ? tl('الجهاز') : tl('الراوتر');
     return (ok: true, text: r.value!.confirmed
-        ? 'أُرسل أمر إعادة التشغيل — $what يقلع الآن ويرجع الإنترنت خلال دقيقتين تقريباً'
-        : 'أُرسل أمر إعادة التشغيل وانقطع الاتّصال — $what يقلع غالباً، ويرجع خلال دقيقتين');
+        ? tl('أُرسل أمر إعادة التشغيل — {0} يقلع الآن ويرجع الإنترنت خلال دقيقتين تقريباً', [what])
+        : tl('أُرسل أمر إعادة التشغيل وانقطع الاتّصال — {0} يقلع غالباً، ويرجع خلال دقيقتين', [what]));
   }
 
   /// إعادة تشغيل ONU من عائلة ZTE بزرّ «Reboot» في صفحته نفسها ([ZteOntService.reboot]) — مُجرَّب حيّاً على HS8546V2 (١٤ نوفمبر).
@@ -1312,7 +1313,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       slot: widget.slot,
       company: widget.company,
     );
-    if (creds == null) return (ok: false, text: 'تعذّرت إعادة التشغيل: لا يوزر وكلمة مرور للجهاز — اكتبهن من زرّ الإعدادات');
+    if (creds == null) return (ok: false, text: tl('تعذّرت إعادة التشغيل: لا يوزر وكلمة مرور للجهاز — اكتبهن من زرّ الإعدادات'));
     final until = DateTime.now().add(const Duration(seconds: 15));
     while ((_pulsing || _probing) && DateTime.now().isBefore(until)) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
@@ -1326,17 +1327,17 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       // الجهاز يقلع: لا نطرقه وهو يقلع، ولا رقم قديم. قِيس: صفحته رجعت تجاوب بعد ~٧٠ث، والضوء والـPPPoE بعدها بقليل.
       _ontRetryAt = DateTime.now().add(const Duration(seconds: 120));
       _loseTraffic();
-      return (ok: true, text: 'أُرسل أمر إعادة التشغيل — الجهاز يقلع الآن ويرجع خلال دقيقتين تقريباً');
+      return (ok: true, text: tl('أُرسل أمر إعادة التشغيل — الجهاز يقلع الآن ويرجع خلال دقيقتين تقريباً'));
     }
     final why = switch (r.issue) {
-      ZteLoginIssue.rejected => 'الجهاز رفض اليوزر أو كلمة المرور',
-      ZteLoginIssue.busy => 'صفحة الجهاز مفتوحة بمكانٍ ثاني',
-      ZteLoginIssue.locked => 'الجهاز أقفل الدخول',
-      ZteLoginIssue.unknownForm => 'صفحة دخول الجهاز جديدة علينا',
-      ZteLoginIssue.unreachable || ZteLoginIssue.notZte => 'الجهاز ما يجاوب',
-      null => r.trace.startsWith('no-page') ? 'حساب الدخول هذا ما بصفحته إعادة تشغيل' : 'الجهاز ما قبل الأمر',
+      ZteLoginIssue.rejected => tl('الجهاز رفض اليوزر أو كلمة المرور'),
+      ZteLoginIssue.busy => tl('صفحة الجهاز مفتوحة بمكانٍ ثاني'),
+      ZteLoginIssue.locked => tl('الجهاز أقفل الدخول'),
+      ZteLoginIssue.unknownForm => tl('صفحة دخول الجهاز جديدة علينا'),
+      ZteLoginIssue.unreachable || ZteLoginIssue.notZte => tl('الجهاز ما يجاوب'),
+      null => r.trace.startsWith('no-page') ? tl('حساب الدخول هذا ما بصفحته إعادة تشغيل') : tl('الجهاز ما قبل الأمر'),
     };
-    return (ok: false, text: 'تعذّرت إعادة التشغيل: $why');
+    return (ok: false, text: tl('تعذّرت إعادة التشغيل: {0}', [why]));
   }
 
   /// إعادة تشغيل TP-Link بأمر صفحته نفسها (مُجرَّب حيّاً على CPE610، ١٠ نوفمبر).
@@ -1347,7 +1348,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       slot: widget.slot,
       company: widget.company,
     );
-    if (creds == null) return (ok: false, text: 'تعذّرت إعادة التشغيل: لا يوزر وكلمة مرور للجهاز — اكتبهن من «بيانات الدخول»');
+    if (creds == null) return (ok: false, text: tl('تعذّرت إعادة التشغيل: لا يوزر وكلمة مرور للجهاز — اكتبهن من «بيانات الدخول»'));
     final r = await TplinkPharosService.reboot(creds.ip, creds.user, creds.pass);
     if (r.sent) {
       // الجهاز يقلع: جلسة الترافيك ماتت معه — لا نطرقه وهو يقلع. قِيس: الجهاز يقول ٨٠ث، انطفأ بعد ١٣ث ورجع يجاوب على الشبكة
@@ -1355,17 +1356,17 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       _closeTplink();
       _tpRetryAt = DateTime.now().add(Duration(seconds: ((r.seconds ?? 80) + 30).clamp(60, 240)));
       _loseTraffic();
-      return (ok: true, text: 'أُرسل أمر إعادة التشغيل — الجهاز يقلع الآن ويرجع خلال دقيقتين تقريباً');
+      return (ok: true, text: tl('أُرسل أمر إعادة التشغيل — الجهاز يقلع الآن ويرجع خلال دقيقتين تقريباً'));
     }
     final why = switch (r.issue) {
-      PharosLoginIssue.rejected => 'الجهاز رفض اليوزر أو كلمة المرور',
-      PharosLoginIssue.busy => 'صفحة الجهاز مفتوحة بمكانٍ ثاني',
-      PharosLoginIssue.locked || PharosLoginIssue.tooManyFails => 'الجهاز أقفل الدخول',
-      PharosLoginIssue.needsSetup => 'الجهاز يطلب ضبط كلمة مروره من صفحته أوّلاً',
-      PharosLoginIssue.readFailed => 'الجهاز ما قبل الأمر',
-      _ => 'الجهاز ما يجاوب',
+      PharosLoginIssue.rejected => tl('الجهاز رفض اليوزر أو كلمة المرور'),
+      PharosLoginIssue.busy => tl('صفحة الجهاز مفتوحة بمكانٍ ثاني'),
+      PharosLoginIssue.locked || PharosLoginIssue.tooManyFails => tl('الجهاز أقفل الدخول'),
+      PharosLoginIssue.needsSetup => tl('الجهاز يطلب ضبط كلمة مروره من صفحته أوّلاً'),
+      PharosLoginIssue.readFailed => tl('الجهاز ما قبل الأمر'),
+      _ => tl('الجهاز ما يجاوب'),
     };
-    return (ok: false, text: 'تعذّرت إعادة التشغيل: $why');
+    return (ok: false, text: tl('تعذّرت إعادة التشغيل: {0}', [why]));
   }
 
   Future<void> _openConfig() async {
@@ -1468,7 +1469,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
               Flexible(
                 child: FoldTitle(
                   icon: LucideIcons.router300,
-                  title: widget.slot == 2 ? 'الجهاز الثاني' : 'معلومات الجهاز',
+                  title: widget.slot == 2 ? tl('الجهاز الثاني') : tl('معلومات الجهاز'),
                   onFold: widget.onFold,
                 ),
               ),
@@ -1528,40 +1529,40 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
         DeviceKind.ubiquiti => (snap.ubnt?.isTplink ?? false)
             ? 'TP-Link'
             : (snap.ubnt?.isRouter ?? false)
-                ? 'راوتر'
+                ? tl('راوتر')
                 : (snap.ubnt?.isMikrotik ?? false)
                     ? 'MikroTik'
                     : 'UBNT',
-        _ => 'متصل',
+        _ => tl('متصل'),
       };
       fg = AppColors.brandOnSoft;
       bg = AppColors.brandSoftBg;
       border = AppColors.brandSoftBorder;
     } else if (vr != null) {
       final alive = _reach == true || !vr.dead;
-      label = alive ? 'يستجيب' : 'لا يستجيب';
+      label = alive ? tl('يستجيب') : tl('لا يستجيب');
       fg = alive ? AppColors.successFill : AppColors.dangerOnSoft;
       bg = alive ? AppColors.successSoftBg : AppColors.dangerSoftBg;
       border = alive ? AppColors.successSoftBorder : AppColors.dangerSoftBorder;
     } else if (_reach == false) {
       // بنگ حسم: غير واصل — بلا انتظار الفحص الكامل.
-      label = 'لا يستجيب';
+      label = tl('لا يستجيب');
       fg = AppColors.dangerOnSoft;
       bg = AppColors.dangerSoftBg;
       border = AppColors.dangerSoftBorder;
     } else if (_reach == true) {
       // واصلٌ ببنگ؛ القراءة إمّا جاريةٌ أو تعذّرت — والجسم يفصّل.
-      label = 'يستجيب';
+      label = tl('يستجيب');
       fg = AppColors.successFill;
       bg = AppColors.successSoftBg;
       border = AppColors.successSoftBorder;
     } else if (_loading) {
-      label = 'جارٍ الفحص';
+      label = tl('جارٍ الفحص');
       fg = AppColors.textMid;
       bg = AppColors.surfaceSunken;
       border = AppColors.border;
     } else {
-      label = 'غير متاح';
+      label = tl('غير متاح');
       fg = AppColors.dangerOnSoft;
       bg = AppColors.dangerSoftBg;
       border = AppColors.dangerSoftBorder;
@@ -1636,10 +1637,10 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('جارٍ فحص الجهاز تلقائياً…',
+                    Text(tl('جارٍ فحص الجهاز تلقائياً…'),
                         style: AppType.rowValue()),
                     const SizedBox(height: Sp.xxs),
-                    Text('يتعرّف على نوعه: Ubiquiti · TP-Link · ONT', style: AppType.muted()),
+                    Text(tl('يتعرّف على نوعه: Ubiquiti · TP-Link · ONT'), style: AppType.muted()),
                   ],
                 ),
               ),
@@ -1684,16 +1685,16 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     if (why?.vendor == 'tenda') {
       final t = switch (why!.issue) {
         ProbeIssue.needsCredentials => (
-            title: 'راوتر Tenda يحتاج كلمة مروره',
-            hint: 'اكتبه بقسم «راوتر — كلمة مرور فقط» من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا',
+            title: tl('راوتر Tenda يحتاج كلمة مروره'),
+            hint: tl('اكتبه بقسم «راوتر — كلمة مرور فقط» من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا'),
           ),
         ProbeIssue.busy => (
-            title: 'الراوتر عليه أربع جلسات مفتوحة',
-            hint: 'صفحته مفتوحة بأماكن ثانية — أغلِق واحدةً منها وحدّث',
+            title: tl('الراوتر عليه أربع جلسات مفتوحة'),
+            hint: tl('صفحته مفتوحة بأماكن ثانية — أغلِق واحدةً منها وحدّث'),
           ),
         ProbeIssue.readFailed => (
-            title: 'دخلنا للراوتر بس ما رجعت قراءاته',
-            hint: 'حدّث بعد لحظات',
+            title: tl('دخلنا للراوتر بس ما رجعت قراءاته'),
+            hint: tl('حدّث بعد لحظات'),
           ),
         _ => null,
       };
@@ -1701,53 +1702,53 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     }
     return switch (why?.issue) {
       ProbeIssue.loginRejected => (
-          title: 'الجهاز رفض اليوزر أو كلمة المرور',
-          hint: 'صحّحهن من زرّ الإعدادات — ما نعيد نفس المحاولة حتى ما ينقفل الجهاز',
+          title: tl('الجهاز رفض اليوزر أو كلمة المرور'),
+          hint: tl('صحّحهن من زرّ الإعدادات — ما نعيد نفس المحاولة حتى ما ينقفل الجهاز'),
         ),
       ProbeIssue.busy => (
-          title: 'الجهاز رفض الدخول هسّه',
-          hint: 'صفحته مفتوحة بمكانٍ ثاني (متصفّح أو هاتف) — أغلِقها وحدّث',
+          title: tl('الجهاز رفض الدخول هسّه'),
+          hint: tl('صفحته مفتوحة بمكانٍ ثاني (متصفّح أو هاتف) — أغلِقها وحدّث'),
         ),
       ProbeIssue.locked => (
-          title: left == null ? 'الجهاز أقفل الدخول دقيقة' : 'الجهاز أقفل الدخول $left ثانية',
-          hint: 'صارت ثلاث محاولات غلط عليه — جرّب بعد ما يخلص الوقت',
+          title: left == null ? tl('الجهاز أقفل الدخول دقيقة') : tl('الجهاز أقفل الدخول {0} ثانية', [left]),
+          hint: tl('صارت ثلاث محاولات غلط عليه — جرّب بعد ما يخلص الوقت'),
         ),
       ProbeIssue.readFailed => (
-          title: 'دخلنا للجهاز بس لم نقرأ الضوء',
-          hint: 'صفحة الضوء ما رجعت — حدّث بعد لحظات',
+          title: tl('دخلنا للجهاز بس لم نقرأ الضوء'),
+          hint: tl('صفحة الضوء ما رجعت — حدّث بعد لحظات'),
         ),
       ProbeIssue.unknownFormat => (
-          title: 'دخلنا للجهاز بس صفحة ضوئه جديدة علينا',
-          hint: 'انبعث شكل صفحته (بلا أيّ قيم) حتى ينضاف هذا الطراز',
+          title: tl('دخلنا للجهاز بس صفحة ضوئه جديدة علينا'),
+          hint: tl('انبعث شكل صفحته (بلا أيّ قيم) حتى ينضاف هذا الطراز'),
         ),
       ProbeIssue.unknownLogin => (
-          title: 'صفحة دخول الجهاز جديدة علينا',
-          hint: 'ما أرسلنا اليوزر وكلمة المرور حتى لا تنحسب محاولة غلط — انبعث شكل الصفحة (بلا أيّ قيم) حتى ينضاف هذا الطراز',
+          title: tl('صفحة دخول الجهاز جديدة علينا'),
+          hint: tl('ما أرسلنا اليوزر وكلمة المرور حتى لا تنحسب محاولة غلط — انبعث شكل الصفحة (بلا أيّ قيم) حتى ينضاف هذا الطراز'),
         ),
       ProbeIssue.needsCredentials => (
-          title: 'جهاز ZTE يحتاج يوزر وكلمة مروره',
-          hint: 'اكتبهن من زرّ الإعدادات — كلمة المرور مكتوبة على ظهر الجهاز',
+          title: tl('جهاز ZTE يحتاج يوزر وكلمة مروره'),
+          hint: tl('اكتبهن من زرّ الإعدادات — كلمة المرور مكتوبة على ظهر الجهاز'),
         ),
       _ => _reach == false
           ? (
-              title: 'الجهاز لا يستجيب',
+              title: tl('الجهاز لا يستجيب'),
               hint: _viaVpn
-                  ? 'لا يردّ على فحص الاتّصال عبر الـVPN — تأكّد أنّه يعمل'
-                  : 'لا يردّ على فحص الاتّصال — تأكّد أنّه يعمل وعلى الشبكة نفسها',
+                  ? tl('لا يردّ على فحص الاتّصال عبر الـVPN — تأكّد أنّه يعمل')
+                  : tl('لا يردّ على فحص الاتّصال — تأكّد أنّه يعمل وعلى الشبكة نفسها'),
             )
           : _reach == true
               ? (
-                  title: 'الجهاز يستجيب بس تعذّرت قراءته',
-                  hint: 'فحص الاتّصال يصل — غالباً النوع أو بيانات الدخول، اضبطهن من زرّ الإعدادات',
+                  title: tl('الجهاز يستجيب بس تعذّرت قراءته'),
+                  hint: tl('فحص الاتّصال يصل — غالباً النوع أو بيانات الدخول، اضبطهن من زرّ الإعدادات'),
                 )
               : _viaVpn
                   ? (
-                      title: 'تعذّر الوصول لجهازه عبر الـVPN',
-                      hint: 'الـVPN ما وصل لهذا العنوان الآن — اسحب للتحديث بعد لحظات',
+                      title: tl('تعذّر الوصول لجهازه عبر الـVPN'),
+                      hint: tl('الـVPN ما وصل لهذا العنوان الآن — اسحب للتحديث بعد لحظات'),
                     )
                   : (
-                      title: 'لم يُتمكّن من الوصول للجهاز',
-                      hint: 'اضبط الـIP وبيانات الدخول من زرّ الإعدادات',
+                      title: tl('لم يُتمكّن من الوصول للجهاز'),
+                      hint: tl('اضبط الـIP وبيانات الدخول من زرّ الإعدادات'),
                     ),
     };
   }
@@ -1755,20 +1756,20 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   /// جملة «لا قراءة» لجهاز ميكروتك — null لما يكفيه النصّ العامّ (لا يجاوب).
   static ({String title, String hint})? _whyNoMikrotik(ProbeIssue issue) => switch (issue) {
         ProbeIssue.needsCredentials => (
-            title: 'جهاز MikroTik يحتاج يوزر وكلمة مروره',
-            hint: 'اكتبهن بقسم MikroTik من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا',
+            title: tl('جهاز MikroTik يحتاج يوزر وكلمة مروره'),
+            hint: tl('اكتبهن بقسم MikroTik من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا'),
           ),
         ProbeIssue.loginRejected => (
-            title: 'جهاز MikroTik رفض اليوزر أو كلمة المرور',
-            hint: 'صحّحهن من «بيانات الدخول» أو زرّ الإعدادات — ما نعيد نفس المحاولة حتى ما ينحظر عنوانك',
+            title: tl('جهاز MikroTik رفض اليوزر أو كلمة المرور'),
+            hint: tl('صحّحهن من «بيانات الدخول» أو زرّ الإعدادات — ما نعيد نفس المحاولة حتى ما ينحظر عنوانك'),
           ),
         ProbeIssue.needsSetup => (
-            title: 'جهاز MikroTik وخدمة الـAPI بيه مقفولة',
-            hint: 'فعّل خدمة api (منفذ 8728) من IP ثمّ Services بالجهاز، بعدها حدّث',
+            title: tl('جهاز MikroTik وخدمة الـAPI بيه مقفولة'),
+            hint: tl('فعّل خدمة api (منفذ 8728) من IP ثمّ Services بالجهاز، بعدها حدّث'),
           ),
         ProbeIssue.readFailed => (
-            title: 'دخلنا لجهاز MikroTik بس ما رجعت قراءاته',
-            hint: 'حدّث بعد لحظات',
+            title: tl('دخلنا لجهاز MikroTik بس ما رجعت قراءاته'),
+            hint: tl('حدّث بعد لحظات'),
           ),
         _ => null,
       };
@@ -1776,30 +1777,30 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   /// جملة «لا قراءة» لجهاز TP-Link — null لما يكفيه النصّ العامّ (رفضٌ، مشغول، لا يجاوب).
   static ({String title, String hint})? _whyNoTplink(ProbeIssue issue, int? lockLeft) => switch (issue) {
         ProbeIssue.needsCredentials => (
-            title: 'جهاز TP-Link يحتاج يوزر وكلمة مروره',
-            hint: 'اكتبهن بقسم TP-Link من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا',
+            title: tl('جهاز TP-Link يحتاج يوزر وكلمة مروره'),
+            hint: tl('اكتبهن بقسم TP-Link من «بيانات الدخول» بالإعدادات، أو لهذا المشترك من زرّ الإعدادات هنا'),
           ),
         ProbeIssue.locked => (
             title: lockLeft == null
-                ? 'الجهاز أقفل الدخول'
-                : 'الجهاز أقفل الدخول — باقي ${(lockLeft / 60).ceil()} دقيقة',
-            hint: 'صارت عشر محاولات غلط عليه — جرّب بعد ما يخلص الوقت',
+                ? tl('الجهاز أقفل الدخول')
+                : tl('الجهاز أقفل الدخول — باقي {0} دقيقة', [(lockLeft / 60).ceil()]),
+            hint: tl('صارت عشر محاولات غلط عليه — جرّب بعد ما يخلص الوقت'),
           ),
         ProbeIssue.tooManyFails => (
-            title: 'محاولات دخول غلط كثيرة على الجهاز',
-            hint: 'ما نحاول حتى لا ينقفل — صحّح اليوزر وكلمة المرور واضغط «حفظ وفحص الجهاز»',
+            title: tl('محاولات دخول غلط كثيرة على الجهاز'),
+            hint: tl('ما نحاول حتى لا ينقفل — صحّح اليوزر وكلمة المرور واضغط «حفظ وفحص الجهاز»'),
           ),
         ProbeIssue.needsSetup => (
-            title: 'الجهاز يطلب ضبط كلمة مروره من صفحته أوّلاً',
-            hint: 'افتح صفحة الجهاز وأكمل ضبطه، بعدها حدّث',
+            title: tl('الجهاز يطلب ضبط كلمة مروره من صفحته أوّلاً'),
+            hint: tl('افتح صفحة الجهاز وأكمل ضبطه، بعدها حدّث'),
           ),
         ProbeIssue.readFailed => (
-            title: 'دخلنا للجهاز بس ما رجعت قراءاته',
-            hint: 'حدّث بعد لحظات',
+            title: tl('دخلنا للجهاز بس ما رجعت قراءاته'),
+            hint: tl('حدّث بعد لحظات'),
           ),
         ProbeIssue.unknownLogin => (
-            title: 'راوتر TP-Link بصيغة دخولٍ جديدة علينا',
-            hint: 'عرّفناه راوتر TP-Link، وما أرسلنا يوزر وكلمة مرور حتى لا تنحسب محاولة غلط — نكمّل دعم قراءة هذا الطراز',
+            title: tl('راوتر TP-Link بصيغة دخولٍ جديدة علينا'),
+            hint: tl('عرّفناه راوتر TP-Link، وما أرسلنا يوزر وكلمة مرور حتى لا تنحسب محاولة غلط — نكمّل دعم قراءة هذا الطراز'),
           ),
         _ => null,
       };
@@ -1808,42 +1809,42 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   Widget _vpnBody(VpnSubReading r) {
     final at = VpnNow.readingsAtFor(widget.company);
     final mins = at == null ? null : DateTime.now().difference(at).inMinutes;
-    final when = mins == null ? '' : (mins < 1 ? 'الآن' : 'قبل $mins د');
+    final when = mins == null ? '' : (mins < 1 ? tl('الآن') : tl('قبل {0} د', [mins]));
     final from = switch (r.src) {
-      'cpe' => 'من جهازه',
-      'sector' => 'من السكتر',
-      'olt' => 'من الأولت',
-      'ping' => 'فحص الاتّصال وحده',
+      'cpe' => tl('من جهازه'),
+      'sector' => tl('من السكتر'),
+      'olt' => tl('من الأولت'),
+      'ping' => tl('فحص الاتّصال وحده'),
       _ => '',
     };
     AppTone toneSig(int v) => v >= -65 ? AppTone.success : (v >= -75 ? AppTone.warning : AppTone.danger);
     AppTone toneCcq(int v) => v >= 75 ? AppTone.success : (v >= 50 ? AppTone.warning : AppTone.danger);
     final tiles = <Widget>[
-      if (r.sig != null) MetricTile(label: 'الإشارة', value: '${r.sig} dBm', tone: toneSig(r.sig!), icon: LucideIcons.signal300),
+      if (r.sig != null) MetricTile(label: tl('الإشارة'), value: '${r.sig} dBm', tone: toneSig(r.sig!), icon: LucideIcons.signal300),
       if (r.ccq != null) MetricTile(label: 'CCQ', value: '${r.ccq}%', tone: toneCcq(r.ccq!), icon: LucideIcons.activity300),
       if (r.lan != null)
         MetricTile(
-          label: 'الكيبل',
-          value: r.lan == 'unplugged' ? 'غير مربوط' : (r.lan == '10' ? '10M' : (r.lan == 'ok' ? 'سليم' : '${r.lan}M')),
+          label: tl('الكيبل'),
+          value: r.lan == 'unplugged' ? 'غير مربوط' : (r.lan == '10' ? '10M' : (r.lan == 'ok' ? tl('سليم') : '${r.lan}M')),
           tone: r.lan == 'unplugged' ? AppTone.danger : (r.lan == '10' ? AppTone.warning : AppTone.success),
           icon: LucideIcons.cable300,
           valueLtr: r.lan != 'unplugged' && r.lan != 'ok',
         ),
       if (r.rx != null)
         MetricTile(
-          label: 'الضوء',
+          label: tl('الضوء'),
           value: '${r.rx!.toStringAsFixed(1)} dBm',
           tone: r.rx! >= -25 ? AppTone.success : (r.rx! >= -27 ? AppTone.warning : AppTone.danger),
           icon: LucideIcons.zap300,
         ),
       if (r.temp != null)
         MetricTile(
-          label: 'الحرارة',
+          label: tl('الحرارة'),
           value: '${r.temp!.round()}°C',
           tone: r.temp! < 60 ? AppTone.success : (r.temp! < 70 ? AppTone.warning : AppTone.danger),
           icon: LucideIcons.thermometer300,
         ),
-      if (r.src == 'ping') MetricTile(label: 'فحص الاتّصال', value: r.ms != null ? '${r.ms} ms' : 'يستجيب', tone: AppTone.success, icon: LucideIcons.radar300),
+      if (r.src == 'ping') MetricTile(label: tl('فحص الاتّصال'), value: r.ms != null ? '${r.ms} ms' : 'يستجيب', tone: AppTone.success, icon: LucideIcons.radar300),
     ];
     return Column(
       key: const ValueKey('device-card-vpn'),
@@ -1852,7 +1853,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
         Row(children: [
           Expanded(
             child: Text(
-              ['قراءة عبر الـVPN', if (from.isNotEmpty) from, if (when.isNotEmpty) when].join(' · '),
+              [tl('قراءة عبر الـVPN'), if (from.isNotEmpty) from, if (when.isNotEmpty) when].join(' · '),
               style: AppType.muted(color: AppColors.textMid),
             ),
           ),
@@ -1860,9 +1861,9 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
         ]),
         const SizedBox(height: Sp.sm),
         if (r.dead)
-          Text('لا يستجيب عبر الـVPN', style: AppType.rowValue(color: AppColors.dangerOnSoft))
+          Text(tl('لا يستجيب عبر الـVPN'), style: AppType.rowValue(color: AppColors.dangerOnSoft))
         else if (tiles.isEmpty)
-          Text('يردّ عبر الـVPN بلا قراءة', style: AppType.muted())
+          Text(tl('يردّ عبر الـVPN بلا قراءة'), style: AppType.muted())
         else
           Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
             for (final w in tiles) SizedBox(width: 132, child: w),
@@ -1876,11 +1877,11 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   /// سطر ذيل قراءة الـVPN: بالوضع يُقرأ الجهاز عبر الممرّ (جارٍ، أو سبب تعذّره)؛ وبغيره — خارج شبكتك بلا الوضع، أو صفٌّ لشركةٍ
   /// غير المفتوحة، أو صفحةٌ بلا طريقٍ لأجهزتها — القراءة الكاملة من هاتفك على شبكتك كما كان.
   String _vpnFootnote() {
-    if (!_viaVpn) return 'القراءة الكاملة وحركة البيانات من هاتفك لمّا ترجع لشبكتك';
-    if (_loading || _probing) return 'جارٍ قراءة جهازه كاملاً عبر الـVPN…';
+    if (!_viaVpn) return tl('القراءة الكاملة وحركة البيانات من هاتفك لمّا ترجع لشبكتك');
+    if (_loading || _probing) return tl('جارٍ قراءة جهازه كاملاً عبر الـVPN…');
     final why = DeviceProbeApi.issueFor(username: widget.username, ip: widget.ip, company: widget.company, slot: widget.slot);
-    if (why == null || why.issue == ProbeIssue.unreachable) return 'تعذّرت القراءة الكاملة عبر الـVPN الآن — اسحب للتحديث';
-    return 'القراءة الكاملة عبر الـVPN: ${_whyNoReading().title}';
+    if (why == null || why.issue == ProbeIssue.unreachable) return tl('تعذّرت القراءة الكاملة عبر الـVPN الآن — اسحب للتحديث');
+    return tl('القراءة الكاملة عبر الـVPN: {0}', [_whyNoReading().title]);
   }
 
   Widget _unreachable() {
@@ -2050,7 +2051,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
         // سرعة منفذ الإنترنت (المالك ١١ نوفمبر: «سرعه المنفذ wan») — حين يصدّرها الراوتر (Tenda).
         if (u.isRouter && u.wanLinkMbps != null)
           // «مشترك بجهازين» (١٤ نوفمبر): منفذ الراوتر = الطرف الثاني لكيبل النانو نفسه — باسمه في كرت «الجهاز الثاني»
-          _DetailRow(field: widget.slot == 2 ? _routerWanLink(u, label: 'منفذ الراوتر') : _routerWanLink(u), small: true),
+          _DetailRow(field: widget.slot == 2 ? _routerWanLink(u, label: tl('منفذ الراوتر')) : _routerWanLink(u), small: true),
         if (u.firmware.isNotEmpty)
           _DetailRow(field: _ubntFirmware(u), small: true),
         if (u.ssid.isNotEmpty)
@@ -2120,7 +2121,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
             Row(
               children: [
                 Flexible(
-                  child: Text('المتّصلون الآن',
+                  child: Text(tl('المتّصلون الآن'),
                       style: AppType.micro(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
@@ -2178,7 +2179,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   Widget _clientRow(RouterClient c, int n) {
     final name = (c.name != null && c.name!.trim().isNotEmpty)
         ? c.name!.trim()
-        : 'جهاز $n';
+        : tl('جهاز {0}', [n]);
     return Row(
       children: [
         SizedBox(
@@ -2210,7 +2211,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(R.pill),
                       )),
-                      child: Text('سلكيّ',
+                      child: Text(tl('سلكيّ'),
                           style: AppType.micro(color: AppColors.textLabel)),
                     ),
                   ],
@@ -2244,7 +2245,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     final second = widget.slot == 1 &&
         (DeviceConfigApi.peekConfig(widget.username, company: widget.company)?.hasSecond ?? false);
     final base = _lanPortsField(ports);
-    final field = second ? CopyField('كيبل النانو', base.value, noun: 'حالة كيبل النانو') : base;
+    final field = second ? CopyField(tl('كيبل النانو'), base.value, noun: tl('حالة كيبل النانو')) : base;
     return Copyable.field(
       field,
       child: Padding(
@@ -2350,12 +2351,12 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     final h = (seconds % 86400) ~/ 3600;
     final m = (seconds % 3600) ~/ 60;
     final parts = <String>[
-      if (d > 0) _plural(d, 'يوم', 'يومان', 'أيّام', 'يوماً'),
-      if (h > 0) _plural(h, 'ساعة', 'ساعتان', 'ساعات', 'ساعة'),
-      if (m > 0 && d == 0) _plural(m, 'دقيقة', 'دقيقتان', 'دقائق', 'دقيقة'),
+      if (d > 0) _plural(d, tl('يوم'), tl('يومان'), tl('أيّام'), tl('يوماً')),
+      if (h > 0) _plural(h, tl('ساعة'), tl('ساعتان'), tl('ساعات'), tl('ساعة')),
+      if (m > 0 && d == 0) _plural(m, tl('دقيقة'), tl('دقيقتان'), tl('دقائق'), tl('دقيقة')),
     ];
-    if (parts.isEmpty) return 'أقلّ من دقيقة';
-    return parts.join(' و');
+    if (parts.isEmpty) return tl('أقلّ من دقيقة');
+    return parts.join(tl(' و'));
   }
 
   /// تصريف العدد في العربيّة: الواحد والاثنان بلا رقم، ومن ثلاثةٍ إلى
@@ -2371,10 +2372,10 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   /// «قبل ٣ د» — عمر آخر قراءة ناجحة.
   static String _ago(DateTime at) {
     final d = DateTime.now().difference(at);
-    if (d.inSeconds < 45) return 'الآن';
-    if (d.inMinutes < 60) return 'قبل ${d.inMinutes} د';
-    if (d.inHours < 24) return 'قبل ${d.inHours} س';
-    return 'قبل ${d.inDays} يوم';
+    if (d.inSeconds < 45) return tl('الآن');
+    if (d.inMinutes < 60) return tl('قبل {0} د', [d.inMinutes]);
+    if (d.inHours < 24) return tl('قبل {0} س', [d.inHours]);
+    return tl('قبل {0} يوم', [d.inDays]);
   }
 }
 
@@ -2699,7 +2700,7 @@ CopyField _ontRxTx(OntOpticalInfo o) => CopyField('RX / TX (dBm)', '${o.rxPower}
 CopyField _ontVoltage(OntOpticalInfo o) =>
     // ٦ نوفمبر (المالك: «لازم تتحول لل V» ثمّ «ماكو ٣.35 هيج فولتيه… اقل شي ١١ او ١٢»): هذه فولتيّة موديول الضوء داخل الجهاز (٣٫٣ V
     // دائماً) لا فولتيّة الأدابتر (١٢ V — لا يقيسها الجهاز) ⇒ اسمها الصريح وبالفولت
-    CopyField('فولتيّة وحدة الضوء', _volts(o.voltage));
+    CopyField(tl('فولتيّة وحدة الضوء'), _volts(o.voltage));
 
 /// ملّي فولت (كما تعطيه صفحة الجهاز) ⇒ «3.35 V»؛ ما لا يُفهم يبقى كما هو.
 String _volts(String mv) {
@@ -2709,21 +2710,21 @@ String _volts(String mv) {
 }
 
 CopyField _ontTemp(OntOpticalInfo o) =>
-    CopyField('الحرارة', '${o.temperature} °C');
+    CopyField(tl('الحرارة'), '${o.temperature} °C');
 
 /// هواوي كما كان؛ وZTE بطرازه كما يسمّيه الجهاز («ZTE MH80»).
 CopyField _ontKind(OntOpticalInfo o) => o.isZte
-    ? CopyField('نوع الجهاز', o.model.isEmpty ? 'ZTE ONT' : 'ZTE ${o.model}')
-    : const CopyField('نوع الجهاز', 'Huawei ONT');
+    ? CopyField(tl('نوع الجهاز'), o.model.isEmpty ? 'ZTE ONT' : 'ZTE ${o.model}')
+    : CopyField(tl('نوع الجهاز'), 'Huawei ONT');
 
 /// «--» يرسله الـONT حين لا حالة — ليست قيمة.
 bool _ontHasFiber(OntOpticalInfo o) =>
     o.sendStatus.trim().isNotEmpty && o.sendStatus.trim() != '--';
 
-CopyField _ontFiber(OntOpticalInfo o) => CopyField('حالة الليف', o.sendStatus);
+CopyField _ontFiber(OntOpticalInfo o) => CopyField(tl('حالة الليف'), o.sendStatus);
 
 CopyField _ubntSignal(UbiquitiStatus u) =>
-    CopyField('الإشارة', '${u.signalDbm} dBm');
+    CopyField(tl('الإشارة'), '${u.signalDbm} dBm');
 
 CopyField _ubntCcq(UbiquitiStatus u) => CopyField('CCQ', '${u.ccqPercent}%');
 
@@ -2732,28 +2733,28 @@ CopyField _ubntKind(UbiquitiStatus u) {
   final brand = u.isTplink
       ? (u.model.isEmpty ? 'TP-Link' : 'TP-Link ${u.model}')
       : u.isTenda
-          ? (u.model.isEmpty ? 'راوتر Tenda' : 'راوتر Tenda ${u.model}')
+          ? (u.model.isEmpty ? tl('راوتر Tenda') : tl('راوتر Tenda {0}', [u.model]))
           : u.isMtRouter
-              ? (u.model.isEmpty ? 'راوتر MikroTik' : 'راوتر MikroTik ${u.model}')
+              ? (u.model.isEmpty ? tl('راوتر MikroTik') : tl('راوتر MikroTik {0}', [u.model]))
               : u.isMikrotik
                   ? (u.model.isEmpty ? 'MikroTik' : 'MikroTik ${u.model}')
                   : u.isRouter
-                      ? (u.model.isEmpty ? 'راوتر TP-Link' : 'راوتر TP-Link ${u.model}')
+                      ? (u.model.isEmpty ? tl('راوتر TP-Link') : tl('راوتر TP-Link {0}', [u.model]))
                       : null;
   return CopyField(
-    'نوع الجهاز',
+    tl('نوع الجهاز'),
     brand != null
         ? (u.hostname.isEmpty ? brand : '${u.hostname} ($brand)')
         : (u.hostname.isEmpty ? 'Ubiquiti' : '${u.hostname} (UBNT)'),
   );
 }
 
-CopyField _ubntFirmware(UbiquitiStatus u) => CopyField('الإصدار', u.firmware);
+CopyField _ubntFirmware(UbiquitiStatus u) => CopyField(tl('الإصدار'), u.firmware);
 
 CopyField _ubntSsid(UbiquitiStatus u) => CopyField('SSID', u.ssid);
 
 CopyField _ubntUptime(UbiquitiStatus u) => CopyField(
-      'مدّة التشغيل',
+      tl('مدّة التشغيل'),
       _DeviceProbeCardState._uptime(u.uptimeSeconds ?? 0),
     );
 
@@ -2769,34 +2770,34 @@ CopyField _ubntPeerMac(UbiquitiStatus u) =>
     CopyField('Peer MAC', u.peerMac ?? '');
 
 /// أجهزة الوايرلس المتّصلة الآن (صفحة Wireless Statistics) — لا إيجارات DHCP.
-CopyField _routerClients(UbiquitiStatus u) => CopyField('المتّصلون الآن', '${u.peerCount}');
+CopyField _routerClients(UbiquitiStatus u) => CopyField(tl('المتّصلون الآن'), '${u.peerCount}');
 
 /// مدّة اتّصال الإنترنت (PPPoE «Online Time») — صفرٌ يعني أنّ الراوتر غير متّصل الآن.
 CopyField _routerOnline(UbiquitiStatus u) => CopyField(
-      'مدّة الاتصال',
-      (u.wanOnlineSeconds ?? 0) <= 0 ? 'غير متّصل بالإنترنت' : _DeviceProbeCardState._uptime(u.wanOnlineSeconds!),
+      tl('مدّة الاتصال'),
+      (u.wanOnlineSeconds ?? 0) <= 0 ? tl('غير متّصل بالإنترنت') : _DeviceProbeCardState._uptime(u.wanOnlineSeconds!),
     );
 
-CopyField _routerWan(UbiquitiStatus u) => CopyField('الإنترنت', u.wanType);
+CopyField _routerWan(UbiquitiStatus u) => CopyField(tl('الإنترنت'), u.wanType);
 
 CopyField _routerWanLink(UbiquitiStatus u, {String label = 'منفذ الإنترنت'}) => CopyField(label, '${u.wanLinkMbps}Mbps');
 
 /// إيجارات DHCP (سلكيّ + لاسلكيّ) — تبقى بعد خروج الجهاز، فاسمها «أجهزة DHCP» لا «متّصلون».
-CopyField _routerDhcp(UbiquitiStatus u) => CopyField('أجهزة DHCP', '${u.dhcpCount}');
+CopyField _routerDhcp(UbiquitiStatus u) => CopyField(tl('أجهزة DHCP'), '${u.dhcpCount}');
 
 /// «ETH0 · 100 Mbps» — نصّ حبّة المنفذ كما تُرسم.
 String _lanPortText(LanPort p) =>
     '${p.label} · ${p.plugged ? p.displaySpeed : 'مفصول'}';
 
 CopyField _lanPortsField(List<LanPort> ports) => CopyField(
-      'المنافذ',
-      ports.map(_lanPortText).join('، '),
-      noun: 'حالة المنافذ',
+      tl('المنافذ'),
+      ports.map(_lanPortText).join(tl('، ')),
+      noun: tl('حالة المنافذ'),
     );
 
 /// ملاحظة المدير على جهاز المشترك (إعداد الجهاز) — سطر الكارت الكهرمانيّ.
 CopyField deviceNoteField(String notes) =>
-    CopyField('ملاحظة الجهاز', notes.trim(), noun: 'الملاحظة');
+    CopyField(tl('ملاحظة الجهاز'), notes.trim(), noun: tl('الملاحظة'));
 
 /// قراءات الجهاز بتسميات الكارت ووحداته — نوع الجهاز أوّلاً ثمّ قراءاته —
 /// لـ«نسخ كلّ المعلومات».
@@ -2839,7 +2840,7 @@ List<CopyField> deviceCopyFields(DeviceHealthSnapshot snap, {DateTime? at}) {
   if (fields.isNotEmpty && at != null) {
     String two(int n) => n.toString().padLeft(2, '0');
     fields.add(CopyField(
-      'وقت قراءة الجهاز',
+      tl('وقت قراءة الجهاز'),
       '${at.year}/${two(at.month)}/${two(at.day)} '
           '${two(at.hour)}:${two(at.minute)}',
     ));

@@ -10,6 +10,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'receipt_pdf.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// بايتات المعاينة وطول الصفحة (نقاط PDF) — لا [PrintDoc] (فيه دالّة إعادة البناء، لا تعبر بين الخيوط).
 typedef ReceiptPreviewBytes = ({Uint8List bytes, double widthPt, double heightPt});
@@ -117,7 +118,7 @@ class ReceiptPreviewController extends ChangeNotifier {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('[ReceiptPreview] $e');
-      if (!_disposed && gen == _generation) _error = 'تعذّرت المعاينة';
+      if (!_disposed && gen == _generation) _error = tl('تعذّرت المعاينة');
     } finally {
       _running = false;
     }

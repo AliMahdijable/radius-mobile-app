@@ -632,7 +632,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
   /// (النانو) والضوئيّ والحرارة (جهاز الفايبر). بالواقع تصل المشترك أسطر مشاكل جهازه وحدها.
   Widget _preview() {
     final sample = <ConnectionProblem>[
-      const ConnectionProblem(
+      ConnectionProblem(
         kind: ConnectionProblemKind.cable,
         label: '',
         vars: {'{lan_state}': ConnectionAlerts.lanUnplugged},

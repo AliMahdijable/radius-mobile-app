@@ -7,28 +7,29 @@ import '../../../services/receipt_layout.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// أسماء أنواع الوصل في الشرائح.
-const Map<String, String> designerKindChips = {
-  'activation': 'تفعيل',
-  'extension': 'تمديد',
-  'payment': 'تسديد',
-  'info': 'بطاقة',
-  'sale': 'فاتورة',
+final Map<String, String> designerKindChips = {
+  'activation': tl('تفعيل'),
+  'extension': tl('تمديد'),
+  'payment': tl('تسديد'),
+  'info': tl('بطاقة'),
+  'sale': tl('فاتورة'),
 };
 
 /// «لا يظهر في …» بكلمات الوكيل.
-const Map<String, String> designerKindPhrase = {
-  'activation': 'وصل التفعيل',
-  'extension': 'وصل التمديد',
-  'payment': 'وصل التسديد',
-  'info': 'بطاقة المعلومات',
-  'sale': 'فاتورة البيع',
+final Map<String, String> designerKindPhrase = {
+  'activation': tl('وصل التفعيل'),
+  'extension': tl('وصل التمديد'),
+  'payment': tl('وصل التسديد'),
+  'info': tl('بطاقة المعلومات'),
+  'sale': tl('فاتورة البيع'),
 };
 
-const Map<String, String> designerAlignLabels = {'right': 'يمين', 'center': 'وسط', 'left': 'يسار'};
-const Map<String, String> designerRowModeLabels = {'line': 'بسطر واحد', 'stack': 'تحت بعض', 'value': 'القيمة فقط'};
-const Map<String, String> designerSepLabels = {'none': 'بلا', 'dotted': 'نقاط', 'dashed': 'متقطّع', 'solid': 'متّصل'};
+final Map<String, String> designerAlignLabels = {'right': tl('يمين'), 'center': tl('وسط'), 'left': tl('يسار')};
+final Map<String, String> designerRowModeLabels = {'line': tl('بسطر واحد'), 'stack': tl('تحت بعض'), 'value': tl('القيمة فقط')};
+final Map<String, String> designerSepLabels = {'none': tl('بلا'), 'dotted': tl('نقاط'), 'dashed': tl('متقطّع'), 'solid': tl('متّصل')};
 
 /// العنصر بلا صلاحيّة تعديل: يُرى كما هو، والنقر رسالة القفل ([showNoPermission]) لا تعديل.
 class DesignerLockScope extends InheritedWidget {
@@ -274,10 +275,10 @@ class PtStepper extends StatelessWidget {
     }
 
     return DesignerStepper(
-      text: cur == null ? 'تلقائي · ${_num(autoPt)}' : 'مثبّت · ${_num(cur)}',
+      text: cur == null ? tl('تلقائي · {0}', [_num(autoPt)]) : tl('مثبّت · {0}', [_num(cur)]),
       onMinus: cur == steps.first ? null : () => onChanged(next(-1)),
       onPlus: cur == steps.last ? null : () => onChanged(next(1)),
-      trailing: cur == null ? null : DesignerChip(label: 'تلقائي', selected: false, onTap: () => onChanged(null)),
+      trailing: cur == null ? null : DesignerChip(label: tl('تلقائي'), selected: false, onTap: () => onChanged(null)),
     );
   }
 }
@@ -301,7 +302,7 @@ class MmStepper extends StatelessWidget {
     }
 
     return DesignerStepper(
-      text: '${_num(value)} ملم',
+      text: tl('{0} ملم', [_num(value)]),
       onMinus: value <= min ? null : () => onChanged(clean(value - step)),
       onPlus: value >= max ? null : () => onChanged(clean(value + step)),
     );

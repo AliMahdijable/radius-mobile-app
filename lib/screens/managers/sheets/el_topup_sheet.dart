@@ -15,6 +15,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/el_deposit_password_field.dart';
 import 'topup_fee_field.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «شحن رصيد» لمديرٍ تابع في ايرث لنك (٢٠ نوفمبر ٢٠٢٦): تحويلٌ من رصيد إيداع الوكيل عبر ايرث لنك نفسها — نقداً (استلام كاش الآن) أو
 /// آجلاً (يُسجَّل المبلغ ديناً عليه في «ديون أخرى» بالعمليّة نفسها). أدنى مبلغ ٥٬٠٠٠ (شرط ايرث لنك)، وكلمة مرور الإيداع المحفوظة أو
@@ -175,7 +176,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
     _idem = _newKey();
     _confirmedRepeat = false;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-      content: Text(r.message ?? 'تعذّر الشحن'),
+      content: Text(r.message ?? tl('تعذّر الشحن')),
       backgroundColor: AppColors.errorFill,
       behavior: SnackBarBehavior.floating,
     ));
@@ -184,15 +185,15 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
   Future<bool?> _askRepeat(String? message) => showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('شحنٌ مكرَّر؟'),
-          content: Text(message ?? 'شحنت المبلغ نفسه لهذا المدير قبل قليل — تشحنه مرّةً ثانية؟',
+          title: Text(tl('شحنٌ مكرَّر؟')),
+          content: Text(message ?? tl('شحنت المبلغ نفسه لهذا المدير قبل قليل — تشحنه مرّةً ثانية؟'),
               style: const TextStyle(height: 1.6)),
           actions: [
-            TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('لا')),
+            TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(tl('لا'))),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
               onPressed: () => Navigator.of(c).pop(true),
-              child: const Text('نعم، اشحن ثانيةً'),
+              child: Text(tl('نعم، اشحن ثانيةً')),
             ),
           ],
         ),
@@ -202,28 +203,28 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
     final feeAmt = _feeAmount;
     final feeValue = TopupFee.parseValue(_feeCtrl.text) ?? 0;
     final debtLine = feeAmt > 0
-        ? '\n\nآجل: يُسجَّل $kCurrencyCode ${formatIQD(_amount)} ديناً عليه + ${TopupFee.displayLabel(_feeKind, feeValue, feeAmt)} في «ديون أخرى»'
-            ' — المجموع $kCurrencyCode ${formatIQD(_amount + feeAmt)}.'
-        : '\n\nآجل: يُسجَّل $kCurrencyCode ${formatIQD(_amount)} ديناً عليه في «ديون أخرى».';
+        ? tl('\n\nآجل: يُسجَّل {0} {1} ديناً عليه + {2} في «ديون أخرى»'
+            ' — المجموع {3} {4}.', [kCurrencyCode, formatIQD(_amount), TopupFee.displayLabel(_feeKind, feeValue, feeAmt), kCurrencyCode, formatIQD(_amount + feeAmt)])
+        : tl('\n\nآجل: يُسجَّل {0} {1} ديناً عليه في «ديون أخرى».', [kCurrencyCode, formatIQD(_amount)]);
     final cashLine = feeAmt > 0
-        ? '\n\nنقداً: استلمتَ منه الآن $kCurrencyCode ${formatIQD(_amount + feeAmt)} — الشحن $kCurrencyCode ${formatIQD(_amount)} + ${TopupFee.displayLabel(_feeKind, feeValue, feeAmt)}.'
-        : '\n\nنقداً: استلمتَ المبلغ منه الآن.';
+        ? tl('\n\nنقداً: استلمتَ منه الآن {0} {1} — الشحن {2} {3} + {4}.', [kCurrencyCode, formatIQD(_amount + feeAmt), kCurrencyCode, formatIQD(_amount), TopupFee.displayLabel(_feeKind, feeValue, feeAmt)])
+        : tl('\n\nنقداً: استلمتَ المبلغ منه الآن.');
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('تأكيد الشحن'),
+        title: Text(tl('تأكيد الشحن')),
         content: Text(
-          'تحويل $kCurrencyCode ${formatIQD(_amount)} من رصيد إيداعك إلى «$name».'
-          '${_asDebt ? debtLine : cashLine}'
-          '${_willApp || _willWa ? '\n\nيصله ${[if (_willApp) 'إشعارٌ بالتطبيق', if (_willWa) 'رسالة واتساب'].join(' و')}.' : ''}',
+          tl('تحويل {0} {1} من رصيد إيداعك إلى «{2}».'
+          '{3}'
+          '{4}', [kCurrencyCode, formatIQD(_amount), name, _asDebt ? debtLine : cashLine, _willApp || _willWa ? tl('\n\nيصله {0}.', [[if (_willApp) tl('إشعارٌ بالتطبيق'), if (_willWa) tl('رسالة واتساب')].join(tl(' و'))]) : '']),
           style: const TextStyle(height: 1.6),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(tl('إلغاء'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
             onPressed: () => Navigator.of(c).pop(true),
-            child: const Text('شحن'),
+            child: Text(tl('شحن')),
           ),
         ],
       ),
@@ -239,7 +240,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.arrowUpToLine300,
-        title: 'شحن رصيد',
+        title: tl('شحن رصيد'),
         subtitle: widget.manager.name,
         tint: AppColors.brand,
         tintBg: AppColors.brandSoftBg,
@@ -247,10 +248,10 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
       ),
       footer: SheetFooterBar(
         label: _submitting
-            ? (_uncertain ? 'جارٍ التحقّق…' : 'جارٍ الشحن…')
+            ? (_uncertain ? tl('جارٍ التحقّق…') : tl('جارٍ الشحن…'))
             : _uncertain
-                ? 'تحقّق من الشحن'
-                : (_amount >= ElManagersApi.minTopup ? 'شحن $kCurrencyCode ${formatIQD(_amount)}' : 'شحن'),
+                ? tl('تحقّق من الشحن')
+                : (_amount >= ElManagersApi.minTopup ? tl('شحن {0} {1}', [kCurrencyCode, formatIQD(_amount)]) : tl('شحن')),
         icon: _uncertain ? LucideIcons.searchCheck300 : LucideIcons.arrowUpToLine300,
         color: AppColors.brand,
         enabled: _canSubmit,
@@ -280,14 +281,14 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               children: [
                 Icon(LucideIcons.wallet300, size: 16, color: AppColors.textMid),
                 const SizedBox(width: 8),
-                Text('رصيد إيداعك ', style: AppType.muted().copyWith(fontSize: 12.5)),
+                Text(tl('رصيد إيداعك '), style: AppType.muted().copyWith(fontSize: 12.5)),
                 Text(bal == null ? '—' : '$kCurrencyCode ${formatIQDSigned(bal)}',
                     style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 14, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
           const SizedBox(height: Sp.md),
-          _label('طريقة الدفع'),
+          _label(tl('طريقة الدفع')),
           Row(
             children: [
               Expanded(child: _payChip(debt: false)),
@@ -296,7 +297,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
             ],
           ),
           const SizedBox(height: Sp.md),
-          _label('المبلغ *'),
+          _label(tl('المبلغ *')),
           AmountShorthandBox(
             controller: _amountCtrl,
             child: TextField(
@@ -305,7 +306,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               keyboardType: TextInputType.number,
               style: AppType.input(color: AppColors.textHi),
               decoration: InputDecoration(
-                hintText: 'مثلاً 50,000',
+                hintText: tl('مثلاً 50,000'),
                 hintStyle: AppType.input(color: AppColors.textLow),
                 filled: true,
                 fillColor: AppColors.surface,
@@ -328,8 +329,8 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
           const SizedBox(height: 6),
           Text(
             _overBalance
-                ? 'المبلغ أكبر من رصيد إيداعك — ايرث لنك سترفضه على الأرجح'
-                : 'أدنى مبلغ $kCurrencyCode ${formatIQD(ElManagersApi.minTopup)} — شرط ايرث لنك',
+                ? tl('المبلغ أكبر من رصيد إيداعك — ايرث لنك سترفضه على الأرجح')
+                : tl('أدنى مبلغ {0} {1} — شرط ايرث لنك', [kCurrencyCode, formatIQD(ElManagersApi.minTopup)]),
             style: AppType.muted(color: _overBalance ? AppColors.warning : AppColors.textMid).copyWith(fontSize: 11),
           ),
           if (_feeShown) ...[
@@ -347,23 +348,23 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
             ),
           ],
           const SizedBox(height: Sp.md),
-          _label('إشعار المدير'),
+          _label(tl('إشعار المدير')),
           _notifyBox(),
           // الموظّف يشحن بكلمة الإيداع المحفوظة وحدها (الخادم) — لا حقل له
           if (!_employee) ...[
             const SizedBox(height: Sp.md),
-            _label('كلمة مرور الإيداع'),
+            _label(tl('كلمة مرور الإيداع')),
             ElDepositPasswordField(controller: _deposit, enabled: !_locked, hint: '••••••'),
           ],
           const SizedBox(height: Sp.md),
-          _label('ملاحظة (اختياري)'),
+          _label(tl('ملاحظة (اختياري)')),
           TextField(
             controller: _noteCtrl,
             enabled: !_locked,
             maxLines: 2,
             style: AppType.input(color: AppColors.textHi),
             decoration: InputDecoration(
-              hintText: 'سبب الشحن…',
+              hintText: tl('سبب الشحن…'),
               hintStyle: AppType.input(color: AppColors.textLow),
               filled: true,
               fillColor: AppColors.surface,
@@ -387,10 +388,10 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _sumRow('رصيدك بعد الشحن', '$kCurrencyCode ${formatIQDSigned(after)}'),
+                  _sumRow(tl('رصيدك بعد الشحن'), '$kCurrencyCode ${formatIQDSigned(after)}'),
                   if (_asDebt) ...[
                     const SizedBox(height: 6),
-                    _sumRow('ديون أخرى عليه بعدها',
+                    _sumRow(tl('ديون أخرى عليه بعدها'),
                         '$kCurrencyCode ${formatIQD(widget.manager.otherDebt + _amount + _feeAmount)}',
                         color: AppColors.warning),
                   ],
@@ -418,7 +419,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                '${_uncertainMsg ?? 'لم يتأكّد الشحن من ايرث لنك'}\nاضغط «تحقّق من الشحن» — لا يُشحن مرّةً ثانية.',
+                tl('{0}\nاضغط «تحقّق من الشحن» — لا يُشحن مرّةً ثانية.', [_uncertainMsg ?? tl('لم يتأكّد الشحن من ايرث لنك')]),
                 style: AppType.body(color: AppColors.textHi).copyWith(fontSize: 12.5, height: 1.55),
               ),
             ),
@@ -463,7 +464,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               value: m.hasApp && _notifyApp,
               onChanged: m.hasApp && !_locked ? (v) => setState(() => _notifyApp = v ?? false) : null,
               title: _notifyTitle(LucideIcons.bell300, AppColors.brandAccent,
-                  m.hasApp ? 'إشعار بتطبيقه' : 'إشعار بالتطبيق — لا يستعمل التطبيق بحسابه'),
+                  m.hasApp ? tl('إشعار بتطبيقه') : tl('إشعار بالتطبيق — لا يستعمل التطبيق بحسابه')),
             ),
             CheckboxListTile.adaptive(
               dense: true,
@@ -472,7 +473,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               value: hasWa && _notifyWa,
               onChanged: hasWa && !_locked ? (v) => setState(() => _notifyWa = v ?? false) : null,
               title: _notifyTitle(LucideIcons.send300, AppColors.channelWhatsApp,
-                  hasWa ? 'رسالة واتساب — ${m.waPhone}' : 'رسالة واتساب — لا رقم له (أضفه من بطاقته)'),
+                  hasWa ? tl('رسالة واتساب — {0}', [m.waPhone]) : tl('رسالة واتساب — لا رقم له (أضفه من بطاقته)')),
             ),
           ],
         ),
@@ -515,9 +516,9 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(debt ? 'شحن آجل' : 'شحن نقدي',
+                    Text(debt ? tl('شحن آجل') : tl('شحن نقدي'),
                         style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700)),
-                    Text(debt ? 'يُسجَّل ديناً عليه' : 'استلام كاش الآن',
+                    Text(debt ? tl('يُسجَّل ديناً عليه') : tl('استلام كاش الآن'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.muted().copyWith(fontSize: 10.5, fontWeight: FontWeight.w600)),

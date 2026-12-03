@@ -21,6 +21,7 @@ import 'widgets/scope_helper.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// التفعيلات اليومية — مُجمّعة بـday + إيراد لكل يوم + عدد نقدي/غير.
 class DailyActivationsReportScreen extends StatefulWidget {
@@ -103,14 +104,14 @@ class _DailyActivationsReportScreenState
     final focus = MergedMode.focused;
     final lines = <String>[
       if (m.noteFor(focus?.key,
-              unsupportedText: 'لا تفعيلاتٍ تُقرأ لنوعها من هنا',
-              missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join('، ')]))
+              unsupportedText: tl('لا تفعيلاتٍ تُقرأ لنوعها من هنا'),
+              missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join(tl('، '))]))
           case final n?)
         n,
       if (focus == null)
         for (final p in m.parts)
           if (p.ok && p.company.currency != 'IQD')
-            'merged.not_in_sum'.trm(args: ['نقد «${p.company.name}» (${p.company.currency ?? 'عملةٌ غير معروفة'})']),
+            'merged.not_in_sum'.trm(args: [tl('نقد «{0}» ({1})', [p.company.name, p.company.currency ?? tl('عملةٌ غير معروفة')])]),
     ];
     return lines.isEmpty ? null : lines.join('\n');
   }
@@ -368,7 +369,7 @@ class _DailyActivationsReportScreenState
           Expanded(
             child: _kpi(
               icon: LucideIcons.banknote300,
-              label: 'إجمالي النقدي',
+              label: tl('إجمالي النقدي'),
               value: formatIQD(_totalCash),
               color: AppColors.brand,
             ),
@@ -428,20 +429,20 @@ class _DailyActivationsReportScreenState
                   children: [
                     Icon(LucideIcons.zap300, size: 12, color: AppColors.success),
                     const SizedBox(width: 4),
-                    Text('${r.count} نقدي',
+                    Text(tl('{0} نقدي', [r.count]),
                         style: AppType.label(color: AppColors.textHi).copyWith(
                             fontSize: 11, fontWeight: FontWeight.w700)),
                     const SizedBox(width: 10),
                     Icon(LucideIcons.creditCard300,
                         size: 12, color: AppColors.warning),
                     const SizedBox(width: 4),
-                    Text('${r.nonCashCount} غير نقدي',
+                    Text(tl('{0} غير نقدي', [r.nonCashCount]),
                         style: AppType.label(color: AppColors.textHi).copyWith(
                             fontSize: 11, fontWeight: FontWeight.w700)),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text('إيراد: $kCurrencyCode ${formatIQD(r.cashSum)}',
+                Text(tl('إيراد: {0} {1}', [kCurrencyCode, formatIQD(r.cashSum)]),
                     style: AppType.muted()
                         .copyWith(fontSize: 11, color: AppColors.brand)),
               ],
@@ -497,25 +498,25 @@ class _DailyActivationsReportScreenState
                       children: [
                         Icon(LucideIcons.zap300, size: 12, color: AppColors.success),
                         const SizedBox(width: 4),
-                        Text('${r.count} نقدي',
+                        Text(tl('{0} نقدي', [r.count]),
                             style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
                         const SizedBox(width: 10),
                         Icon(LucideIcons.creditCard300, size: 12, color: AppColors.warning),
                         const SizedBox(width: 4),
-                        Text('${r.nonCashCount} غير نقدي',
+                        Text(tl('{0} غير نقدي', [r.nonCashCount]),
                             style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
                       ],
                     ),
                     const SizedBox(height: 2),
                     Text(
                         cash
-                            ? 'إيراد: $kCurrencyCode ${formatIQD(r.cashSum)}'
-                            : 'إيراد: ${formatIQD(r.cashSum)} ${c?.currency ?? ''} — خارج المجموع',
+                            ? tl('إيراد: {0} {1}', [kCurrencyCode, formatIQD(r.cashSum)])
+                            : tl('إيراد: {0} {1} — خارج المجموع', [formatIQD(r.cashSum), c?.currency ?? '']),
                         style: AppType.muted().copyWith(fontSize: 11, color: AppColors.brand)),
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
             ],
           ),
         ),
@@ -542,7 +543,7 @@ class _DailyActivationsReportScreenState
         children: [
           Icon(LucideIcons.calendarCheck300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('اليوم — ${_fmtToday()}',
+          Text(tl('اليوم — {0}', [_fmtToday()]),
               style: AppType.label(color: AppColors.textHi)
                   .copyWith(fontSize: 12.5, fontWeight: FontWeight.w700)),
         ],
@@ -564,10 +565,10 @@ class _DailyActivationsReportScreenState
     final nonCashOnly = rows.where((r) => r.nonCashCount > 0).length;
     final noRev = rows.where((r) => r.count == 0).length;
     final chips = [
-      ('all', 'الكل', all, AppColors.success),
-      ('cash_only', 'أيام نقدي', cashOnly, AppColors.success),
-      ('non_cash_only', 'أيام غير نقدي', nonCashOnly, AppColors.error),
-      ('no_revenue', 'بلا إيراد', noRev, AppColors.textLow),
+      ('all', tl('الكل'), all, AppColors.success),
+      ('cash_only', tl('أيام نقدي'), cashOnly, AppColors.success),
+      ('non_cash_only', tl('أيام غير نقدي'), nonCashOnly, AppColors.error),
+      ('no_revenue', tl('بلا إيراد'), noRev, AppColors.textLow),
     ];
     return SizedBox(
       height: 30,
@@ -636,7 +637,7 @@ class _DailyActivationsReportScreenState
             children: [
               Icon(LucideIcons.calendar300, size: 36, color: AppColors.textLow),
               const SizedBox(height: 10),
-              Text('لا توجد تفعيلات في هذه الفترة',
+              Text(tl('لا توجد تفعيلات في هذه الفترة'),
                   style: AppType.label(color: AppColors.textMid)),
             ],
           ),
@@ -655,7 +656,7 @@ class _DailyActivationsReportScreenState
               ElevatedButton.icon(
                 onPressed: _load,
                 icon: const Icon(LucideIcons.refreshCw300, size: 16),
-                label: const Text('إعادة المحاولة'),
+                label: Text(tl('إعادة المحاولة')),
               ),
             ],
           ),

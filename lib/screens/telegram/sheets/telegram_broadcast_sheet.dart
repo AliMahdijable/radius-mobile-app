@@ -13,6 +13,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// telegramBroadcastSheet — إرسال رسالة عبر تلغرام لكل المرتبطين.
 /// Dry-run (يعرض عدد المستقبلين) ثم Send.
@@ -97,7 +98,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
     setState(() {
       _dfBusy = false;
       _dfPreview = r.preview;
-      _dfError = r.preview == null ? (r.message ?? 'تعذّرت المعاينة') : null;
+      _dfError = r.preview == null ? (r.message ?? tl('تعذّرت المعاينة')) : null;
     });
   }
 
@@ -105,7 +106,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
   Future<void> _sendFiltered() async {
     final msg = _msgCtrl.text.trim();
     if (msg.isEmpty) {
-      _snack('أدخل الرسالة أوّلاً', error: true);
+      _snack(tl('أدخل الرسالة أوّلاً'), error: true);
       return;
     }
     setState(() => _checking = true);
@@ -114,11 +115,11 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
     setState(() => _checking = false);
     final preview = pv.preview;
     if (preview == null) {
-      _snack(pv.message ?? 'تعذّرت المعاينة — لم يُرسَل شيء', error: true);
+      _snack(pv.message ?? tl('تعذّرت المعاينة — لم يُرسَل شيء'), error: true);
       return;
     }
     if (preview.count == 0) {
-      _snack('لا أحد من المربوطين المدينين يطابق التحديد الآن', error: true);
+      _snack(tl('لا أحد من المربوطين المدينين يطابق التحديد الآن'), error: true);
       return;
     }
     final ok = await showAppSheet<bool>(
@@ -141,10 +142,10 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
     if (!mounted) return;
     setState(() => _sending = false);
     if (r.ok) {
-      _snack(r.message ?? 'أُدرج ${r.enqueued} رسالة للطابور');
+      _snack(r.message ?? tl('أُدرج {0} رسالة للطابور', [r.enqueued]));
       Navigator.of(context).pop();
     } else {
-      _snack(r.message ?? 'فشل الإرسال', error: true);
+      _snack(r.message ?? tl('فشل الإرسال'), error: true);
       if (r.code == 'BROADCAST_AUDIENCE_CHANGED') _setFilter(_df);
     }
   }
@@ -152,7 +153,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
   Future<void> _check() async {
     final msg = _msgCtrl.text.trim();
     if (msg.isEmpty) {
-      _snack('أدخل الرسالة أوّلاً', error: true);
+      _snack(tl('أدخل الرسالة أوّلاً'), error: true);
       return;
     }
     setState(() => _checking = true);
@@ -163,7 +164,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
       _preview = p;
     });
     if (p == null) {
-      _snack('تعذّر جلب المعاينة — تحقّق من الاتصال', error: true);
+      _snack(tl('تعذّر جلب المعاينة — تحقّق من الاتصال'), error: true);
     }
   }
 
@@ -175,21 +176,21 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('تأكيد الإرسال',
+        title: Text(tl('تأكيد الإرسال'),
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
         content: Text(
-            'سيتمّ إرسال الرسالة لـ${_preview!.eligible} مشترك مربوط. متأكّد؟',
+            tl('سيتمّ إرسال الرسالة لـ{0} مشترك مربوط. متأكّد؟', [_preview!.eligible]),
             style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text(tl('إلغاء'), style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style:
                 FilledButton.styleFrom(backgroundColor: AppColors.brandAccent),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('أرسل',
+            child: Text(tl('أرسل'),
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -202,10 +203,10 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
     if (!mounted) return;
     setState(() => _sending = false);
     if (res.ok) {
-      _snack('أُدرج ${res.enqueued} رسالة للطابور');
+      _snack(tl('أُدرج {0} رسالة للطابور', [res.enqueued]));
       Navigator.of(context).pop();
     } else {
-      _snack(res.message ?? 'فشل الإرسال', error: true);
+      _snack(res.message ?? tl('فشل الإرسال'), error: true);
     }
   }
 
@@ -222,8 +223,8 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.send300,
-        title: 'إرسال عام عبر تلغرام',
-        subtitle: 'رسالة لكل المشتركين المربوطين بالبوت',
+        title: tl('إرسال عام عبر تلغرام'),
+        subtitle: tl('رسالة لكل المشتركين المربوطين بالبوت'),
         tint: AppColors.channelTelegram,
         tintBg: AppColors.channelTelegramSoftBg,
         onClose: () => Navigator.of(context).pop(),
@@ -258,7 +259,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
               decoration: InputDecoration(
                 border: InputBorder.none,
                 isCollapsed: true,
-                hintText: 'اكتب الرسالة هنا...',
+                hintText: tl('اكتب الرسالة هنا...'),
                 hintStyle: AppType.body(color: AppColors.textLow),
                 counterStyle: TextStyle(
                   fontFamily: AppType.family,
@@ -278,7 +279,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
               error: _dfError,
               preview: _dfPreview,
               onRetry: () => _setFilter(_df),
-              noun: 'مربوطاً مديناً',
+              noun: tl('مربوطاً مديناً'),
             ),
             const SizedBox(height: 12),
           ],
@@ -299,8 +300,8 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                   Expanded(
                     child: Text(
                       _preview!.outOfScope > 0
-                          ? '🎯 سيصل: ${_preview!.eligible} · مرتبطون: ${_preview!.totalBound} · محظورون: ${_preview!.blocked} · خارج النطاق: ${_preview!.outOfScope}'
-                          : '🎯 سيصل: ${_preview!.eligible} مشترك · مرتبطون: ${_preview!.totalBound} · محظورون: ${_preview!.blocked}',
+                          ? tl('🎯 سيصل: {0} · مرتبطون: {1} · محظورون: {2} · خارج النطاق: {3}', [_preview!.eligible, _preview!.totalBound, _preview!.blocked, _preview!.outOfScope])
+                          : tl('🎯 سيصل: {0} مشترك · مرتبطون: {1} · محظورون: {2}', [_preview!.eligible, _preview!.totalBound, _preview!.blocked]),
                       style: AppType.bodyBold(),
                     ),
                   ),
@@ -310,7 +311,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
             if (_preview!.eligible == 0) ...[
               const SizedBox(height: 8),
               Text(
-                'لا يوجد مشتركون مربوطون — استعمل «ربط مشترك» أوّلاً',
+                tl('لا يوجد مشتركون مربوطون — استعمل «ربط مشترك» أوّلاً'),
                 style: TextStyle(
                   fontFamily: AppType.family,
                   fontSize: 11.5,
@@ -334,7 +335,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                             height: 14,
                             child: CircularProgressIndicator(strokeWidth: 1.5))
                         : const Icon(LucideIcons.search300, size: 16),
-                    label: Text('فحص مسبق',
+                    label: Text(tl('فحص مسبق'),
                         style: TextStyle(
                           fontFamily: AppType.family,
                           fontSize: 13, height: 1.35,
@@ -370,7 +371,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                             child: CircularProgressIndicator(
                                 strokeWidth: 1.5, color: AppColors.onBrand))
                         : const Icon(LucideIcons.send300, size: 16),
-                    label: Text(_filterOn && (_dfPreview?.count ?? 0) > 0 ? 'إرسال إلى ${_dfPreview!.count}' : 'إرسال',
+                    label: Text(_filterOn && (_dfPreview?.count ?? 0) > 0 ? tl('إرسال إلى {0}', [_dfPreview!.count]) : tl('إرسال'),
                         style: TextStyle(
                           fontFamily: AppType.family,
                           fontSize: 13, height: 1.35,
@@ -404,18 +405,18 @@ class _TgFilteredConfirm extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final pv = preview;
     final notes = <String>[
-      if (pv.legacy > 0) '${pv.legacy} عليهم «دين قديم» (أقدم من سجلّاتنا) — مشمولون بأيّ عمر',
+      if (pv.legacy > 0) tl('{0} عليهم «دين قديم» (أقدم من سجلّاتنا) — مشمولون بأيّ عمر', [pv.legacy]),
       if (pv.unknownAge > 0)
-        pv.ageUnsupported ? 'عمر الدين غير معروف لهذه الشركة — ${pv.unknownAge} لم يُشملوا' : '${pv.unknownAge} بلا عمر دينٍ معروف — لم يُشملوا',
-      if (pv.notFound > 0) '${pv.notFound} مربوطاً لم نجدهم في قائمة الشركة — لم يُشملوا',
-      if (pv.notDebtor > 0) '${pv.notDebtor} من المربوطين بلا دين — خارج التحديد',
-      if (pv.blocked > 0) '${pv.blocked} حظروا البوت — لا تصلهم',
+        pv.ageUnsupported ? tl('عمر الدين غير معروف لهذه الشركة — {0} لم يُشملوا', [pv.unknownAge]) : tl('{0} بلا عمر دينٍ معروف — لم يُشملوا', [pv.unknownAge]),
+      if (pv.notFound > 0) tl('{0} مربوطاً لم نجدهم في قائمة الشركة — لم يُشملوا', [pv.notFound]),
+      if (pv.notDebtor > 0) tl('{0} من المربوطين بلا دين — خارج التحديد', [pv.notDebtor]),
+      if (pv.blocked > 0) tl('{0} حظروا البوت — لا تصلهم', [pv.blocked]),
     ];
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.send300,
-        title: 'تأكيد الإرسال عبر تلغرام',
-        subtitle: 'المربوطون المدينون — بالتحديد',
+        title: tl('تأكيد الإرسال عبر تلغرام'),
+        subtitle: tl('المربوطون المدينون — بالتحديد'),
         tint: AppColors.channelTelegram,
         tintBg: AppColors.channelTelegramSoftBg,
         onClose: () => Navigator.of(context).pop(false),
@@ -439,7 +440,7 @@ class _TgFilteredConfirm extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${pv.count}', style: AppType.statValue(color: AppColors.textHi)),
-                  Text('سيصلهم عبر تلغرام', style: AppType.micro(color: AppColors.textMid)),
+                  Text(tl('سيصلهم عبر تلغرام'), style: AppType.micro(color: AppColors.textMid)),
                 ]),
               ),
             ]),
@@ -469,8 +470,8 @@ class _TgFilteredConfirm extends StatelessWidget {
                     amount: AmountShorthand.format(pv.rows[i].debt.round()).isEmpty ? '0' : AmountShorthand.format(pv.rows[i].debt.round()),
                     amountColor: AppColors.warningOnSoft,
                     badge: pv.rows[i].legacy
-                        ? 'دين قديم'
-                        : (pv.rows[i].days == null ? null : (pv.rows[i].days == 0 ? 'اليوم' : bc.arDaysCount(pv.rows[i].days!))),
+                        ? tl('دين قديم')
+                        : (pv.rows[i].days == null ? null : (pv.rows[i].days == 0 ? tl('اليوم') : bc.arDaysCount(pv.rows[i].days!))),
                     badgeTone: pv.rows[i].legacy ? ListTone.info : ((pv.rows[i].days ?? 0) > 30 ? ListTone.danger : ListTone.warning),
                   ),
                 ),
@@ -489,7 +490,7 @@ class _TgFilteredConfirm extends StatelessWidget {
         Expanded(
           child: OutlinedButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: Text('رجوع', style: AppType.button(color: AppColors.textHi)),
+            child: Text(tl('رجوع'), style: AppType.button(color: AppColors.textHi)),
           ),
         ),
         const SizedBox(width: Sp.sm),
@@ -500,7 +501,7 @@ class _TgFilteredConfirm extends StatelessWidget {
             style: FilledButton.styleFrom(backgroundColor: AppColors.brandAccent),
             onPressed: () => Navigator.of(context).pop(true),
             icon: const Icon(LucideIcons.send300, size: 16),
-            label: Text('إرسال إلى ${pv.count}', style: AppType.button(color: AppColors.onBrand)),
+            label: Text(tl('إرسال إلى {0}', [pv.count]), style: AppType.button(color: AppColors.onBrand)),
           ),
         ),
       ]),

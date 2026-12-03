@@ -23,6 +23,7 @@ import 'national_edit_widgets.dart';
 import 'national_task_sheet.dart' show NationalPortalLockBox;
 import 'national_widgets.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «إضافة مشترك» — طلب «تسجيل زبون جديد» في بوّابة المشروع الوطنيّ (٢ نوفمبر — نسخة الموقع `WataniOnboardSheet.tsx`؛ المالك:
 /// «هي نفسها بالطلبات الي اضافة مشترك»). صفحةٌ واحدة بأقسام: المشترك (اسمه الرباعيّ واللقب واسم أمّه وهاتفه)، البطاقة الموحّدة (تُفحص
@@ -139,80 +140,80 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
   Map<String, String> _errors() {
     final e = <String, String>{};
     void need(String k, String label) {
-      if (_t(k).isEmpty) e[k] = 'اكتب $label';
+      if (_t(k).isEmpty) e[k] = tl('اكتب {0}', [label]);
     }
 
     void name(String k, String label, {bool required = true}) {
       final t = _t(k);
       if (t.isEmpty) {
-        if (required) e[k] = 'اكتب $label';
+        if (required) e[k] = tl('اكتب {0}', [label]);
       } else if (t.length < 2 || !RegExp(r"^[A-Za-zء-ي٠-٩پچکگی\s'.-]+$").hasMatch(t)) {
-        e[k] = '$label بحروفٍ فقط';
+        e[k] = tl('{0} بحروفٍ فقط', [label]);
       }
     }
 
     String? date(String k, DateTime? v, String label) {
       if (v != null) return null;
-      return _t(k).isEmpty ? label : 'تاريخٌ غير صحيح — مثل 2018-03-21';
+      return _t(k).isEmpty ? label : tl('تاريخٌ غير صحيح — مثل 2018-03-21');
     }
 
-    name('first', 'الاسم');
-    name('second', 'اسم الأب');
-    name('third', 'اسم الجدّ');
-    name('fourth', 'الاسم الرابع', required: false);
-    name('family', 'اللقب');
-    name('mFirst', 'اسم الأمّ');
-    name('mSecond', 'اسم أبيها');
-    name('mThird', 'اسم جدّها');
-    name('mFourth', 'الاسم الرابع للأمّ', required: false);
-    if (!RegExp(r'^07\d{9}$').hasMatch(onboardLatin(_t('mobile')).replaceAll(RegExp(r'\D'), ''))) e['mobile'] = 'هاتف المشترك 07XXXXXXXXX';
-    if (!RegExp(r'^\d{12}$').hasMatch(onboardLatin(_t('idNumber')).replaceAll(RegExp(r'\D'), ''))) e['idNumber'] = 'رقم البطاقة ١٢ رقماً';
-    if (!RegExp(r'^[0-9A-Za-z]{10,24}$').hasMatch(onboardLatin(_t('familyNumber')).replaceAll(RegExp(r'\s'), ''))) e['familyNumber'] = 'الرقم العائليّ كما على البطاقة';
-    need('idPlace', 'جهة الإصدار');
+    name('first', tl('الاسم'));
+    name('second', tl('اسم الأب'));
+    name('third', tl('اسم الجدّ'));
+    name('fourth', tl('الاسم الرابع'), required: false);
+    name('family', tl('اللقب'));
+    name('mFirst', tl('اسم الأمّ'));
+    name('mSecond', tl('اسم أبيها'));
+    name('mThird', tl('اسم جدّها'));
+    name('mFourth', tl('الاسم الرابع للأمّ'), required: false);
+    if (!RegExp(r'^07\d{9}$').hasMatch(onboardLatin(_t('mobile')).replaceAll(RegExp(r'\D'), ''))) e['mobile'] = tl('هاتف المشترك 07XXXXXXXXX');
+    if (!RegExp(r'^\d{12}$').hasMatch(onboardLatin(_t('idNumber')).replaceAll(RegExp(r'\D'), ''))) e['idNumber'] = tl('رقم البطاقة ١٢ رقماً');
+    if (!RegExp(r'^[0-9A-Za-z]{10,24}$').hasMatch(onboardLatin(_t('familyNumber')).replaceAll(RegExp(r'\s'), ''))) e['familyNumber'] = tl('الرقم العائليّ كما على البطاقة');
+    need('idPlace', tl('جهة الإصدار'));
     final issued = _idIssued, birth = _birthday;
     final exp = onboardCardExpiry(issued, _meta?.cardYears ?? 10);
-    final idDate = date('idIssued', issued, 'تاريخ الإصدار');
+    final idDate = date('idIssued', issued, tl('تاريخ الإصدار'));
     if (idDate != null) {
       e['idIssued'] = idDate;
     } else if (exp != null && exp.expired) {
-      e['idIssued'] = 'البطاقة منتهية (انتهت ${exp.on}) — الشركة تلغي الطلب، جدّد البطاقة أوّلاً';
+      e['idIssued'] = tl('البطاقة منتهية (انتهت {0}) — الشركة تلغي الطلب، جدّد البطاقة أوّلاً', [exp.on]);
     }
-    final birthDate = date('birthday', birth, 'تاريخ الميلاد');
+    final birthDate = date('birthday', birth, tl('تاريخ الميلاد'));
     if (birthDate != null) {
       e['birthday'] = birthDate;
     } else if (birth != null) {
       final n = DateTime.now();
       final age = n.year - birth.year - ((n.month < birth.month || (n.month == birth.month && n.day < birth.day)) ? 1 : 0);
       if (age < 18) {
-        e['birthday'] = 'المشترك يجب أن يكون بالغاً (١٨ سنة فأكثر)';
+        e['birthday'] = tl('المشترك يجب أن يكون بالغاً (١٨ سنة فأكثر)');
       } else if (issued != null && !birth.isBefore(issued)) {
-        e['birthday'] = 'الميلاد بعد الإصدار — راجع التاريخين';
+        e['birthday'] = tl('الميلاد بعد الإصدار — راجع التاريخين');
       }
     }
-    if (!RegExp(r'^\d{1,12}$').hasMatch(onboardLatin(_t('resNumber')).replaceAll(RegExp(r'\D'), ''))) e['resNumber'] = 'رقم بطاقة السكن';
-    need('resPlace', 'جهة الإصدار');
-    final resDate = date('resIssued', _resIssued, 'تاريخ الإصدار');
+    if (!RegExp(r'^\d{1,12}$').hasMatch(onboardLatin(_t('resNumber')).replaceAll(RegExp(r'\D'), ''))) e['resNumber'] = tl('رقم بطاقة السكن');
+    need('resPlace', tl('جهة الإصدار'));
+    final resDate = date('resIssued', _resIssued, tl('تاريخ الإصدار'));
     if (resDate != null) e['resIssued'] = resDate;
-    if (_zone == null) e['zone'] = 'اختر الزون';
-    need('address', 'أقرب نقطة دالّة');
+    if (_zone == null) e['zone'] = tl('اختر الزون');
+    need('address', tl('أقرب نقطة دالّة'));
     void short(String k, String label, {bool required = true}) {
       final t = onboardLatin(_t(k)).replaceAll(RegExp(r'\s'), '');
       if (t.isEmpty) {
-        if (required) e[k] = 'اكتب $label';
+        if (required) e[k] = tl('اكتب {0}', [label]);
       } else if (!RegExp(r'^[0-9A-Za-zء-ي/-]{1,10}$').hasMatch(t)) {
-        e[k] = '$label أرقامٌ (حتى ١٠)';
+        e[k] = tl('{0} أرقامٌ (حتى ١٠)', [label]);
       }
     }
 
-    short('neighbourhood', 'المحلّة');
-    short('street', 'الزقاق');
-    short('house', 'الدار');
-    short('apartment', 'الشقّة', required: false);
-    if (_gps == null) e['gps'] = 'حدّد الموقع على الخريطة';
-    if (_plan == null) e['plan'] = 'اختر الباقة';
-    if (_option == null && (_meta?.options.length ?? 0) != 1) e['option'] = 'اختر خيار التركيب';
+    short('neighbourhood', tl('المحلّة'));
+    short('street', tl('الزقاق'));
+    short('house', tl('الدار'));
+    short('apartment', tl('الشقّة'), required: false);
+    if (_gps == null) e['gps'] = tl('حدّد الموقع على الخريطة');
+    if (_plan == null) e['plan'] = tl('اختر الباقة');
+    if (_option == null && (_meta?.options.length ?? 0) != 1) e['option'] = tl('اختر خيار التركيب');
     for (final k in _photos.keys) {
-      if (_photos[k]!.state != _Up.done) e[k] = k == 'signature' ? 'وقّع المشترك' : 'صوّرها';
+      if (_photos[k]!.state != _Up.done) e[k] = k == 'signature' ? tl('وقّع المشترك') : tl('صوّرها');
     }
     return e;
   }
@@ -233,7 +234,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
     if (type == null) {
       setState(() {
         p.state = _Up.error;
-        p.error = 'الملف ليس صورة — أعد التصوير';
+        p.error = tl('الملف ليس صورة — أعد التصوير');
       });
       return;
     }
@@ -294,7 +295,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
       _idChecking = false;
       _idCheck = r.error != null
           ? (valid: false, text: r.error)
-          : (valid: r.valid, text: r.valid == true ? (r.warn ?? 'صالحة — تنتهي ${r.expiresOn ?? ''}') : (r.message ?? 'رفضت البوّابة بيانات البطاقة'));
+          : (valid: r.valid, text: r.valid == true ? (r.warn ?? tl('صالحة — تنتهي {0}', [r.expiresOn ?? ''])) : (r.message ?? tl('رفضت البوّابة بيانات البطاقة')));
     });
   }
 
@@ -339,24 +340,24 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
     switch (r.state) {
       case OnboardState.applied:
         setState(() => _done = (rid: r.requestId, to: r.sentTo));
-        showSheetSnack(context, 'أُرسل الطلب — أدخل الرمز الذي وصل للمشترك');
+        showSheetSnack(context, tl('أُرسل الطلب — أدخل الرمز الذي وصل للمشترك'));
       case OnboardState.unconfirmed:
-        showSheetSnack(context, r.message ?? 'لم يتأكّد إرسال الطلب — تحقّق من «الطلبات»', isError: true, duration: const Duration(seconds: 12), autoExplain: false);
+        showSheetSnack(context, r.message ?? tl('لم يتأكّد إرسال الطلب — تحقّق من «الطلبات»'), isError: true, duration: const Duration(seconds: 12), autoExplain: false);
         Navigator.of(context).pop(true);
       case OnboardState.repeated:
         final go = await showConfirmSheet(
           context,
-          title: 'طلبٌ آخر لصاحب البطاقة نفسها؟',
-          message: r.message ?? 'أُرسل طلبٌ لصاحب هذه البطاقة قبل قليل',
-          confirmLabel: 'أرسله',
-          cancelLabel: 'تراجع',
+          title: tl('طلبٌ آخر لصاحب البطاقة نفسها؟'),
+          message: r.message ?? tl('أُرسل طلبٌ لصاحب هذه البطاقة قبل قليل'),
+          confirmLabel: tl('أرسله'),
+          cancelLabel: tl('تراجع'),
           icon: LucideIcons.copy300,
           tone: AppTone.warning,
         );
         if (go == true && mounted) await _submit(confirmRepeat: true);
       case OnboardState.failed:
         setState(() => _serverErr = r.message);
-        showSheetSnack(context, r.message ?? 'تعذّر إرسال الطلب', isError: true, autoExplain: false);
+        showSheetSnack(context, r.message ?? tl('تعذّر إرسال الطلب'), isError: true, autoExplain: false);
     }
   }
 
@@ -368,7 +369,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
     if (!mounted) return;
     setState(() {
       _otpBusy = false;
-      _otpRes = (valid: r.valid, text: r.valid == true ? 'الرمز صحيح — تأكّد هاتف المشترك والطلب بانتظار الشركة' : (r.message ?? 'الرمز غير صحيح'));
+      _otpRes = (valid: r.valid, text: r.valid == true ? tl('الرمز صحيح — تأكّد هاتف المشترك والطلب بانتظار الشركة') : (r.message ?? tl('الرمز غير صحيح')));
     });
   }
 
@@ -441,7 +442,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
       kb: TextInputType.datetime,
       hint: 'YYYY-MM-DD',
       suffix: IconButton(
-        tooltip: 'من التقويم',
+        tooltip: tl('من التقويم'),
         visualDensity: VisualDensity.compact,
         icon: Icon(LucideIcons.calendar300, size: 18, color: AppColors.textMid),
         onPressed: _busy
@@ -513,7 +514,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
         ),
         TextButton(
           onPressed: _busy || p.state == _Up.busy ? null : () => _pick(kind, camera: false),
-          child: Text('من الصور', style: AppType.micro(color: AppColors.brand)),
+          child: Text(tl('من الصور'), style: AppType.micro(color: AppColors.brand)),
         ),
         if (err != null) Text(err, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.error)),
       ]),
@@ -551,7 +552,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
             border: Border.all(color: err != null ? AppColors.error : AppColors.border),
           ),
           child: Semantics(
-            label: 'توقيع المشترك',
+            label: tl('توقيع المشترك'),
             child: GestureDetector(
               key: const ValueKey('onboard-signature-pad'),
               onPanStart: _busy
@@ -571,12 +572,12 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
         TextButton.icon(
           onPressed: _busy ? null : _clearSignature,
           icon: const Icon(LucideIcons.eraser300, size: 15),
-          label: const Text('مسح التوقيع'),
+          label: Text(tl('مسح التوقيع')),
         ),
         const SizedBox(width: Sp.sm),
         Expanded(
           child: Text(
-            p.state == _Up.busy ? 'يُرفع التوقيع…' : p.state == _Up.done ? 'حُفظ التوقيع ✓' : (err ?? 'يوقّع المشترك داخل المربّع بعد قراءة العقد'),
+            p.state == _Up.busy ? tl('يُرفع التوقيع…') : p.state == _Up.done ? tl('حُفظ التوقيع ✓') : (err ?? tl('يوقّع المشترك داخل المربّع بعد قراءة العقد')),
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: AppType.micro(color: err != null ? AppColors.error : AppColors.textMid),
@@ -592,29 +593,29 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
     final plan = m.plans.where((p) => p.name == _plan).firstOrNull;
     const digits = TextInputType.datetime; // أرقامٌ و«/» و«-» على الهاتفين
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _section('المشترك', [
-        _pair(_text('first', 'الاسم', e), _text('second', 'اسم الأب', e)),
-        _pair(_text('third', 'اسم الجدّ', e), _text('fourth', 'الرابع (اختياريّ)', e)),
-        _pair(_text('family', 'اللقب', e), _text('mobile', 'الهاتف (يصله الرمز)', e, ltr: true, kb: TextInputType.phone, hint: '07XXXXXXXXX')),
-        _pair(_text('mFirst', 'اسم الأمّ', e), _text('mSecond', 'اسم أبيها', e)),
-        _pair(_text('mThird', 'اسم جدّها', e), _text('mFourth', 'الرابع (اختياريّ)', e)),
+      _section(tl('المشترك'), [
+        _pair(_text('first', tl('الاسم'), e), _text('second', tl('اسم الأب'), e)),
+        _pair(_text('third', tl('اسم الجدّ'), e), _text('fourth', tl('الرابع (اختياريّ)'), e)),
+        _pair(_text('family', tl('اللقب'), e), _text('mobile', tl('الهاتف (يصله الرمز)'), e, ltr: true, kb: TextInputType.phone, hint: '07XXXXXXXXX')),
+        _pair(_text('mFirst', tl('اسم الأمّ'), e), _text('mSecond', tl('اسم أبيها'), e)),
+        _pair(_text('mThird', tl('اسم جدّها'), e), _text('mFourth', tl('الرابع (اختياريّ)'), e)),
       ]),
-      _section('البطاقة الموحّدة', [
-        _text('idNumber', 'رقم البطاقة (١٢ رقماً)', e, ltr: true, kb: TextInputType.number),
-        _pair(_text('familyNumber', 'الرقم العائليّ', e, ltr: true), _text('idPlace', 'جهة الإصدار', e)),
+      _section(tl('البطاقة الموحّدة'), [
+        _text('idNumber', tl('رقم البطاقة (١٢ رقماً)'), e, ltr: true, kb: TextInputType.number),
+        _pair(_text('familyNumber', tl('الرقم العائليّ'), e, ltr: true), _text('idPlace', tl('جهة الإصدار'), e)),
         _pair(
-          _date('idIssued', 'تاريخ الإصدار', e, live: (exp?.expired ?? false) ? e['idIssued'] : null),
-          _date('birthday', 'تاريخ الميلاد', e),
+          _date('idIssued', tl('تاريخ الإصدار'), e, live: (exp?.expired ?? false) ? e['idIssued'] : null),
+          _date('birthday', tl('تاريخ الميلاد'), e),
         ),
         if (exp != null && !exp.expired && exp.days <= m.warnDays)
           Padding(
             padding: const EdgeInsets.only(bottom: Sp.sm),
-            child: Text('تنتهي صلاحية البطاقة خلال ${exp.days} يوماً (${exp.on})', style: AppType.micro(color: AppColors.warning)),
+            child: Text(tl('تنتهي صلاحية البطاقة خلال {0} يوماً ({1})', [exp.days, exp.on]), style: AppType.micro(color: AppColors.warning)),
           ),
         OutlinedButton.icon(
           onPressed: _idChecking || _busy || ['idNumber', 'familyNumber', 'idPlace', 'idIssued', 'birthday'].any(e.containsKey) ? null : _checkId,
           icon: _idChecking ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.shieldCheck300, size: 16),
-          label: const Text('فحص البطاقة'),
+          label: Text(tl('فحص البطاقة')),
         ),
         if (_idCheck != null)
           Padding(
@@ -622,19 +623,19 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
             child: Text(_idCheck!.text ?? '', style: AppType.micro(color: _idCheck!.valid == true ? AppColors.success : AppColors.error)),
           ),
         const SizedBox(height: Sp.md),
-        Row(children: [_photo('id_front', 'وجه البطاقة', e), const SizedBox(width: Sp.sm), _photo('id_back', 'ظهر البطاقة', e)]),
+        Row(children: [_photo('id_front', tl('وجه البطاقة'), e), const SizedBox(width: Sp.sm), _photo('id_back', tl('ظهر البطاقة'), e)]),
       ]),
-      _section('بطاقة السكن', [
-        _pair(_text('resNumber', 'رقم بطاقة السكن', e, ltr: true, kb: TextInputType.number), _text('resPlace', 'جهة الإصدار', e)),
-        _date('resIssued', 'تاريخ الإصدار', e),
-        Row(children: [_photo('res_front', 'وجه بطاقة السكن', e), const SizedBox(width: Sp.sm), _photo('res_back', 'ظهر بطاقة السكن', e)]),
+      _section(tl('بطاقة السكن'), [
+        _pair(_text('resNumber', tl('رقم بطاقة السكن'), e, ltr: true, kb: TextInputType.number), _text('resPlace', tl('جهة الإصدار'), e)),
+        _date('resIssued', tl('تاريخ الإصدار'), e),
+        Row(children: [_photo('res_front', tl('وجه بطاقة السكن'), e), const SizedBox(width: Sp.sm), _photo('res_back', tl('ظهر بطاقة السكن'), e)]),
       ]),
-      _section('العنوان والموقع', [
-        _pickRow('الزون', [for (final z in m.zones) NationalNetRef(z.id, z.name)], _zone, (v) => _zone = v, _show(e, 'zone'), 'اختر الزون'),
-        _text('address', 'أقرب نقطة دالّة', e),
-        _pair(_text('neighbourhood', 'المحلّة', e, kb: digits), _text('street', 'الزقاق', e, kb: digits)),
-        _pair(_text('house', 'الدار', e, kb: digits), _text('apartment', 'الشقّة (اختياريّ)', e, kb: digits)),
-        _label('الموقع'),
+      _section(tl('العنوان والموقع'), [
+        _pickRow(tl('الزون'), [for (final z in m.zones) NationalNetRef(z.id, z.name)], _zone, (v) => _zone = v, _show(e, 'zone'), tl('اختر الزون')),
+        _text('address', tl('أقرب نقطة دالّة'), e),
+        _pair(_text('neighbourhood', tl('المحلّة'), e, kb: digits), _text('street', tl('الزقاق'), e, kb: digits)),
+        _pair(_text('house', tl('الدار'), e, kb: digits), _text('apartment', tl('الشقّة (اختياريّ)'), e, kb: digits)),
+        _label(tl('الموقع')),
         OutlinedButton.icon(
           onPressed: _busy
               ? null
@@ -649,23 +650,23 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
                   if (p != null && mounted) setState(() => _gps = p);
                 },
           icon: Icon(_gps == null ? LucideIcons.mapPin300 : LucideIcons.mapPinCheck300, size: 16),
-          label: Text(_gps == null ? 'حدّد على الخريطة' : '${_gps!.lat.toStringAsFixed(6)}, ${_gps!.lng.toStringAsFixed(6)}', textDirection: TextDirection.ltr),
+          label: Text(_gps == null ? tl('حدّد على الخريطة') : '${_gps!.lat.toStringAsFixed(6)}, ${_gps!.lng.toStringAsFixed(6)}', textDirection: TextDirection.ltr),
         ),
         if (_show(e, 'gps') != null) Text(_show(e, 'gps')!, style: AppType.micro(color: AppColors.error)),
       ]),
-      _section('الباقة والتركيب', [
-        _pickRow('الباقة', [for (final p in m.plans) NationalNetRef(p.name, p.price == null ? p.title : '${p.title} — ${formatIQD(p.price!)}')], _plan,
-            (v) => _plan = v, _show(e, 'plan'), 'اختر الباقة'),
-        if (plan?.speed != null) Text('السرعة: ${plan!.speed}', style: AppType.micro(color: AppColors.textMid)),
+      _section(tl('الباقة والتركيب'), [
+        _pickRow(tl('الباقة'), [for (final p in m.plans) NationalNetRef(p.name, p.price == null ? p.title : '${p.title} — ${formatIQD(p.price!)}')], _plan,
+            (v) => _plan = v, _show(e, 'plan'), tl('اختر الباقة')),
+        if (plan?.speed != null) Text(tl('السرعة: {0}', [plan!.speed]), style: AppType.micro(color: AppColors.textMid)),
         if (m.options.length > 1)
-          _pickRow('خيار التركيب', [for (final o in m.options) NationalNetRef(o.id, o.name)], _option, (v) => _option = v, _show(e, 'option'), 'اختر')
+          _pickRow(tl('خيار التركيب'), [for (final o in m.options) NationalNetRef(o.id, o.name)], _option, (v) => _option = v, _show(e, 'option'), tl('اختر'))
         else if (m.options.isNotEmpty)
-          Text('التركيب: ${m.options.first.name}${(m.options.first.price ?? 0) > 0 ? ' — ${formatIQD(m.options.first.price!)}' : ' — مجّاناً'}',
+          Text(tl('التركيب: {0}{1}', [m.options.first.name, (m.options.first.price ?? 0) > 0 ? ' — ${formatIQD(m.options.first.price!)}' : tl(' — مجّاناً')]),
               style: AppType.muted(color: AppColors.textMid))
         else if (_show(e, 'option') != null)
-          Text('لم تُرجع البوّابة خيار التركيب — أعد فتح الصفحة', style: AppType.micro(color: AppColors.error)),
+          Text(tl('لم تُرجع البوّابة خيار التركيب — أعد فتح الصفحة'), style: AppType.micro(color: AppColors.error)),
       ]),
-      _section('العقد وتوقيع المشترك', [
+      _section(tl('العقد وتوقيع المشترك'), [
         if (m.contract != null)
           Container(
             constraints: const BoxConstraints(maxHeight: 180),
@@ -677,7 +678,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
         _signature(e),
       ]),
       if (_serverErr != null) Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: Text(_serverErr!, style: AppType.muted(color: AppColors.error))),
-      if (_tried && e.isNotEmpty) Text('أكمل الحقول المؤشَّرة بالأحمر (${e.length})', textAlign: TextAlign.center, style: AppType.micro(color: AppColors.error)),
+      if (_tried && e.isNotEmpty) Text(tl('أكمل الحقول المؤشَّرة بالأحمر ({0})', [e.length]), textAlign: TextAlign.center, style: AppType.micro(color: AppColors.error)),
     ]);
   }
 
@@ -689,17 +690,17 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
             Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success),
             const SizedBox(width: Sp.sm),
             Expanded(
-              child: Text('أُرسل الطلب لبوّابة المشروع الوطني ويظهر في «الطلبات». وصل رمزٌ لهاتف المشترك ${_done?.to ?? ''}.',
+              child: Text(tl('أُرسل الطلب لبوّابة المشروع الوطني ويظهر في «الطلبات». وصل رمزٌ لهاتف المشترك {0}.', [_done?.to ?? '']),
                   style: AppType.body(color: AppColors.success)),
             ),
           ]),
         ),
         const SizedBox(height: Sp.lg),
         if (_done?.rid != null) ...[
-          _label('رمز التأكيد من هاتف المشترك'),
+          _label(tl('رمز التأكيد من هاتف المشترك')),
           SheetBox(
             child: Semantics(
-              label: 'رمز التأكيد',
+              label: tl('رمز التأكيد'),
               child: TextField(
                 controller: _c['otp'],
                 keyboardType: TextInputType.number,
@@ -717,7 +718,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
           FilledButton.icon(
             onPressed: _otpBusy || !RegExp(r'^\d{4,8}$').hasMatch(onboardLatin(_t('otp'))) ? null : _checkOtp,
             icon: _otpBusy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.shieldCheck300, size: 16),
-            label: const Text('تأكيد الرمز'),
+            label: Text(tl('تأكيد الرمز')),
           ),
           if (_otpRes != null)
             Padding(
@@ -741,7 +742,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
         _load();
       });
     } else if (m == null) {
-      body = const NationalStateBox.pending(text: 'جارٍ قراءة الزونات والباقات من البوّابة…');
+      body = NationalStateBox.pending(text: tl('جارٍ قراءة الزونات والباقات من البوّابة…'));
     } else {
       body = _done != null ? _doneView() : _form(m);
     }
@@ -755,10 +756,10 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
             backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
-            title: Text('إضافة مشترك', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+            title: Text(tl('إضافة مشترك'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
             iconTheme: IconThemeData(color: AppColors.textHi),
             leading: IconButton(
-              tooltip: 'رجوع',
+              tooltip: tl('رجوع'),
               icon: const Icon(LucideIcons.arrowRight300),
               onPressed: _busy ? null : () => Navigator.of(context).pop(_done != null),
             ),
@@ -769,7 +770,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
             if (_done == null && m != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: Sp.md),
-                child: Text('طلب «تسجيل زبون جديد» في بوّابة المشروع الوطني — الصور تُرسل للبوّابة وحدها ولا تُحفظ عندنا',
+                child: Text(tl('طلب «تسجيل زبون جديد» في بوّابة المشروع الوطني — الصور تُرسل للبوّابة وحدها ولا تُحفظ عندنا'),
                     style: AppType.micro(color: AppColors.textMid)),
               ),
             body,
@@ -783,7 +784,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
                   child: FilledButton.icon(
                     onPressed: _busy || _photos.values.any((p) => p.state == _Up.busy) ? null : () => _submit(),
                     icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.userPlus300, size: 18),
-                    label: const Text('إرسال الطلب'),
+                    label: Text(tl('إرسال الطلب')),
                   ),
                 ),
               ),

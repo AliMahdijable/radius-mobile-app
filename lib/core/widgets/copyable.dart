@@ -6,6 +6,7 @@ import '../../theme/colors.dart';
 import '../platform/app_platform.dart';
 import '../../theme/spacing.dart';
 import '../util/clipboard_helper.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// معلومةٌ تُنسخ: تسميتها كما تظهر، وقيمتها كما تُلصق.
 ///
@@ -160,10 +161,10 @@ class _CopyableState extends State<Copyable> {
       ),
     );
     return Semantics(
-      onLongPressHint: blank ? null : 'نسخ ${widget.noun ?? widget.label}',
+      onLongPressHint: blank ? null : tl('نسخ {0}', [widget.noun ?? widget.label]),
       child: desktop
           ? Tooltip(
-              message: 'انقر بالزرّ الأيمن للنسخ',
+              message: tl('انقر بالزرّ الأيمن للنسخ'),
               waitDuration: const Duration(milliseconds: 800),
               excludeFromSemantics: true,
               child: box,

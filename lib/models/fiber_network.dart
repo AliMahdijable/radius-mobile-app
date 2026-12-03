@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شبكة الألياف — ما يحفظه الوكيل على خادمنا عن شبكة الأولت (المالك ٢٧ أكتوبر: «لاهل ال olt والوضوئي… كلشي
 /// عجبني بي… ابنيها ع تطبيق الهاتف والحاسوب بدقة»).
@@ -328,9 +329,9 @@ class FiberOltSettings {
   static const minOnusFloor = 2;
   static const minOnusCeil = 32;
 
-  static const defaultOutageMessage =
-      'مشتركنا العزيز، صار عطل بخطّ الألياف بمنطقتكم والفنّي يعمل عليه. نبلّغكم أوّل ما يرجع النت، ونعتذر عن الإزعاج.';
-  static const defaultBackMessage = 'مشتركنا العزيز، رجع النت عندكم. شكراً لصبركم.';
+  static final defaultOutageMessage =
+      tl('مشتركنا العزيز، صار عطل بخطّ الألياف بمنطقتكم والفنّي يعمل عليه. نبلّغكم أوّل ما يرجع النت، ونعتذر عن الإزعاج.');
+  static final defaultBackMessage = tl('مشتركنا العزيز، رجع النت عندكم. شكراً لصبركم.');
 
   final int oltId;
   final String? techName, techPhone;

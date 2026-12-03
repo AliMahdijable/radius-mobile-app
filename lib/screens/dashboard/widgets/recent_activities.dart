@@ -10,6 +10,7 @@ import '../../desktop/desk_widgets.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/widgets/width_switch.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Recent activity feed for home. Backend rows from
 /// /api/activities/daily-activations are raw maps; the row widget reads
@@ -191,13 +192,13 @@ class _Row extends StatelessWidget {
       final isNonCash = !isPartial && description.contains('غير نقدي');
       final isCash = !isPartial && !isNonCash && description.contains('نقدي');
       final variant = isPartial
-          ? 'جزئي'
+          ? tl('جزئي')
           : isNonCash
-              ? 'أجل'
+              ? tl('أجل')
               : isCash
-                  ? 'نقدي'
+                  ? tl('نقدي')
                   : null;
-      final label = variant != null ? 'تفعيل $variant' : 'تفعيل';
+      final label = variant != null ? tl('تفعيل {0}', [variant]) : tl('تفعيل');
       final price =
           _extractAmount(description, RegExp(r'السعر\s*:?\s*([\d,]+)'));
       final paid =
@@ -208,7 +209,7 @@ class _Row extends StatelessWidget {
       if (price != null) {
         detail = withCurrency(_formatIntCompact(price));
         if (isPartial && paid != null && paid != price) {
-          detail = '$detail · دُفع ${_formatIntCompact(paid)}';
+          detail = tl('{0} · دُفع {1}', [detail, _formatIntCompact(paid)]);
         }
       }
       return (label: label, detail: detail);
@@ -217,7 +218,7 @@ class _Row extends StatelessWidget {
       final price =
           _extractAmount(description, RegExp(r'السعر\s*:?\s*([\d,]+)'));
       return (
-        label: 'تمديد',
+        label: tl('تمديد'),
         detail: price != null ? withCurrency(_formatIntCompact(price)) : null,
       );
     }
@@ -226,7 +227,7 @@ class _Row extends StatelessWidget {
     // substrings that other rules look for, so we test these specific
     // labels first.
     if (lower.contains('subscriber_add') || lower.contains('add_subscriber')) {
-      return (label: 'إضافة مشترك', detail: null);
+      return (label: tl('إضافة مشترك'), detail: null);
     }
     // 2026-08-26: موقع GPS — SUBSCRIBER_EDIT + description يحوي "موقع GPS".
     // نُميّزها قبل قاعدة "تعديل مشترك" العامّة حتى تظهر بلابل واضح للأدمن.
@@ -234,7 +235,7 @@ class _Row extends StatelessWidget {
             lower.contains('edit_subscriber')) &&
         description.contains('موقع GPS')) {
       final isClear = description.contains('حذف موقع');
-      return (label: 'تعديل', detail: isClear ? 'حذف موقع' : 'إضافة موقع');
+      return (label: tl('تعديل'), detail: isClear ? tl('حذف موقع') : tl('إضافة موقع'));
     }
     // 2026-10-28: نقل مشترك ايرث لنك لمديرٍ فرعيّ — SUBSCRIBER_EDIT بوصف «نقل إلى مدير ثاني: X (كان لدى Y)» (المالك:
     // «جاي تظهر اضافة وليس تعديل معلومات، ووصف الحركه بنقل الى مدير ثاني»). كالموقع: قبل القاعدة العامّة.
@@ -242,15 +243,15 @@ class _Row extends StatelessWidget {
             lower.contains('edit_subscriber')) &&
         description.contains('نقل إلى مدير')) {
       final to = RegExp(r'نقل إلى مدير ثاني:\s*([^\s(]+)').firstMatch(description)?.group(1);
-      return (label: 'تعديل معلومات', detail: to == null ? 'نقل إلى مدير ثاني' : 'نقل إلى مدير ثاني: $to');
+      return (label: tl('تعديل معلومات'), detail: to == null ? tl('نقل إلى مدير ثاني') : tl('نقل إلى مدير ثاني: {0}', [to]));
     }
     if (lower.contains('subscriber_edit') ||
         lower.contains('edit_subscriber')) {
-      return (label: 'تعديل مشترك', detail: null);
+      return (label: tl('تعديل مشترك'), detail: null);
     }
     if (lower.contains('subscriber_delete') ||
         lower.contains('delete_subscriber')) {
-      return (label: 'حذف مشترك', detail: null);
+      return (label: tl('حذف مشترك'), detail: null);
     }
     // مطلب 2026-06-11: حركات المدراء (شحن/سحب/تسديد/نقاط) كانت
     // تسقط على قواعد المشترك العامة ("إضافة دين" / "تسديد دين") لأن
@@ -269,7 +270,7 @@ class _Row extends StatelessWidget {
           RegExp(r'تسديد\s+([\d,]+)\s*د\.?ع'),
         );
         return (
-          label: 'تسديد دين مدير',
+          label: tl('تسديد دين مدير'),
           detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
         );
       }
@@ -281,8 +282,8 @@ class _Row extends StatelessWidget {
           RegExp(r'إضافة\s+([\d,]+)\s+نقطة'),
         );
         return (
-          label: 'نقاط مدير',
-          detail: amt != null ? '${_formatIntCompact(amt)} نقطة' : null,
+          label: tl('نقاط مدير'),
+          detail: amt != null ? tl('{0} نقطة', [_formatIntCompact(amt)]) : null,
         );
       }
       final isWithdraw = description.contains('سحب') ||
@@ -293,7 +294,7 @@ class _Row extends StatelessWidget {
         RegExp(r'(?:شحن(?:\s+رصيد\s+\S+)?|سحب(?:\s+رصيد)?)\s+([\d,]+)'),
       );
       return (
-        label: isWithdraw ? 'سحب رصيد مدير' : 'شحن رصيد مدير',
+        label: isWithdraw ? tl('سحب رصيد مدير') : tl('شحن رصيد مدير'),
         detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
@@ -315,7 +316,7 @@ class _Row extends StatelessWidget {
         RegExp(r'تسديد\s+دين\s+([\d,]+)'),
       );
       return (
-        label: 'تسديد دين',
+        label: tl('تسديد دين'),
         detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
@@ -328,7 +329,7 @@ class _Row extends StatelessWidget {
         RegExp(r'إضافة\s+رصيد\s+([\d,]+)'),
       );
       return (
-        label: description.contains('(تعويض)') ? 'إضافة رصيد (تعويض)' : 'إضافة رصيد',
+        label: description.contains('(تعويض)') ? tl('إضافة رصيد (تعويض)') : tl('إضافة رصيد'),
         detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
@@ -338,7 +339,7 @@ class _Row extends StatelessWidget {
         RegExp(r'إضافة\s+دين\s+([\d,]+)'),
       );
       return (
-        label: 'إضافة دين',
+        label: tl('إضافة دين'),
         detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
@@ -348,7 +349,7 @@ class _Row extends StatelessWidget {
       // common ('PAYMENT_ADD 5,000 …').
       final amt = _extractAmount(description, RegExp(r'([\d,]+)\s*د\.ع'));
       return (
-        label: 'إيراد',
+        label: tl('إيراد'),
         detail: amt != null ? withCurrency(_formatIntCompact(amt)) : null,
       );
     }
@@ -356,15 +357,15 @@ class _Row extends StatelessWidget {
     // تظهر بـلابل في feed آخر الحركات — تُعرض بدون action label.
     if (lower.contains('subscriber_enable') ||
         lower.contains('enable_subscriber')) {
-      return (label: 'تشغيل', detail: null);
+      return (label: tl('تشغيل'), detail: null);
     }
     if (lower.contains('subscriber_disable') ||
         lower.contains('disable_subscriber')) {
-      return (label: 'تعطيل', detail: null);
+      return (label: tl('تعطيل'), detail: null);
     }
     if (lower.contains('subscriber_disconnect') ||
         lower.contains('disconnect_subscriber')) {
-      return (label: 'فصل المستخدم', detail: null);
+      return (label: tl('فصل المستخدم'), detail: null);
     }
     return (label: null, detail: null);
   }
@@ -376,7 +377,7 @@ class _Row extends StatelessWidget {
     final raw = m['void_amount'];
     final amt = raw is num ? raw.round() : num.tryParse((raw ?? '').toString())?.round();
     return (
-      label: 'إلغاء تسديد',
+      label: tl('إلغاء تسديد'),
       detail: amt != null && amt > 0 ? withCurrency(_formatIntCompact(amt)) : null,
     );
   }
@@ -385,7 +386,7 @@ class _Row extends StatelessWidget {
   static ({String? label, String? detail}) _sasDetails(String description) {
     final i = description.indexOf('—');
     final rest = i >= 0 ? description.substring(i + 1).trim() : '';
-    return (label: 'تفعيل من الساس', detail: rest.isEmpty ? null : rest);
+    return (label: tl('تفعيل من الساس'), detail: rest.isEmpty ? null : rest);
   }
 
   static int? _extractAmount(String s, RegExp re) {
@@ -632,8 +633,8 @@ class _Row extends StatelessWidget {
                           Flexible(
                             child: Text(
                               n.actorIsEmployee
-                                  ? 'الموظف: ${n.actor}'
-                                  : 'المدير: ${n.actor}',
+                                  ? tl('الموظف: {0}', [n.actor])
+                                  : tl('المدير: {0}', [n.actor]),
                               style: AppType.muted(color: AppColors.textMid)
                                   .copyWith(
                                 fontSize: 10.5,
@@ -722,11 +723,11 @@ class _Row extends StatelessWidget {
     final t = parseServerUtc(iso);
     if (t == null) return '';
     final diff = DateTime.now().difference(t);
-    if (diff.inMinutes < 1) return 'الآن';
-    if (diff.inMinutes < 60) return 'قبل ${diff.inMinutes} د';
-    if (diff.inHours < 24) return 'قبل ${diff.inHours} س';
+    if (diff.inMinutes < 1) return tl('الآن');
+    if (diff.inMinutes < 60) return tl('قبل {0} د', [diff.inMinutes]);
+    if (diff.inHours < 24) return tl('قبل {0} س', [diff.inHours]);
     final days = diff.inDays;
-    if (days == 1) return 'قبل يوم';
-    return 'قبل $days أيام';
+    if (days == 1) return tl('قبل يوم');
+    return tl('قبل {0} أيام', [days]);
   }
 }

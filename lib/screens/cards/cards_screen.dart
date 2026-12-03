@@ -24,6 +24,7 @@ import 'sheets/card_transfer_sheet.dart';
 import 'sheets/series_cards_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/merged_section.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الكارتات» — مخزون كارتات التعبئة للوكيل (البند ٤ §١٢).
 ///
@@ -700,7 +701,7 @@ class _SeriesTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Sp.xs),
-                Icon(LucideIcons.chevronLeft300,
+                Icon(tlChevronFwd,
                     size: 16, color: AppColors.textLow),
               ],
             ),
@@ -808,7 +809,7 @@ class _SeriesPager extends StatelessWidget {
             'cards.page_of'.tr(namedArgs: {'n': iso('${page + 1}'), 'total': iso('$pageCount')}),
             style: AppType.muted(color: AppColors.textMid),
           ),
-          _PagerButton(icon: LucideIcons.chevronLeft300, label: 'cards.next'.tr(), onTap: onNext, trailing: true),
+          _PagerButton(icon: tlChevronFwd, label: 'cards.next'.tr(), onTap: onNext, trailing: true),
         ],
       ),
     );
@@ -968,7 +969,7 @@ class _PurchaseButton extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Directionality.of(context) == TextDirection.rtl ? LucideIcons.chevronLeft300 : LucideIcons.chevronRight300,
+              Icon(Directionality.of(context) == TextDirection.rtl ? tlChevronFwd : LucideIcons.chevronRight300,
                   size: 16, color: tone.fill),
             ],
           ),

@@ -22,6 +22,7 @@ import 'employee_session.dart';
 import 'merged_rows.dart';
 import 'permissions_service.dart';
 import 'employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «كل الشركات» في التطبيق (٢١ أكتوبر، المالك: «ابدي بيها خل نكملها» — تصميمنا): الرئيسية والمشتركين تعرض شركات حساب Pro
 /// كلّها معاً، والعمليّات على المشترك تُنفَّذ في مكانها — كلّ نداءٍ موجَّهٌ لشركة صفّه بتوكن الحساب وحده (CompanyRoute).
@@ -181,10 +182,10 @@ class MergedMode {
   }
 
   /// كتابةٌ على صفحةٍ غير صفحته الحاليّة — يُقفل قبل الإرسال (المرحلة الأولى: الخادم ينفّذ كتابة الصفحة الحاليّة وحدها).
-  static const writeLockedText = 'انتقل إلى الصفحة من «صفحاتي» لتنفيذها';
+  static final writeLockedText = tl('انتقل إلى الصفحة من «صفحاتي» لتنفيذها');
 
   /// الخادم أوقف التنفيذ من «كل الصفحات» حتى على صفحته الحاليّة — يخرج من الوضع وينفّذها في صفحته كالمعتاد.
-  static const writePausedHereText = 'التنفيذ من «كل الصفحات» متوقّف الآن — اخرج منها ونفّذها من صفحتك';
+  static final writePausedHereText = tl('التنفيذ من «كل الصفحات» متوقّف الآن — اخرج منها ونفّذها من صفحتك');
 
   /// سبب قفل الكتابة على صفحة [key] من «كل الصفحات» — null: مفتوحة. المالك ⇒ null دائماً (الخادم يحكم كما كان، لا قفل مسبق).
   /// الموظّف: الصفحة مفتوحةٌ للكتابة إن فتح الخادم الكتابة (`writes`) وقالت صفحتها نعم (`writes` لكلّ صفحة؛ غيابها ⇒ صفحته
@@ -199,7 +200,7 @@ class MergedMode {
   }
 
   /// صلاحيّته في تلك الصفحة غيرها هنا: رفضها يُسمّيها.
-  static String deniedText(MergedCompany c) => 'ليس لديك صلاحيّة لهذا في «${c.name}»';
+  static String deniedText(MergedCompany c) => tl('ليس لديك صلاحيّة لهذا في «{0}»', [c.name]);
 
   // ── صلاحيّاته لكلّ صفحة (٩ نوفمبر — المنسّق: «حسب الصلاحيات المعطاه اله» لكلّ صفحة؛ الخادم يرسل `permissions` لكلّ صفحة) ──
   // PermissionsService = صفحته الحاليّة وحدها؛ وكلّ بوّابةٍ في التطبيق تُطبَّق على كلّ صفحةٍ بخريطتها هي: ما لا يملكه هناك لا يُطلب
@@ -225,7 +226,7 @@ class MergedMode {
   static bool can(String? key, String perm) => pagePerm(key, perm) ?? PermissionsService.has(perm);
 
   /// «لا صلاحيّة لك على [what]» — سبب صفحةٍ خارج رقمٍ أو قائمة (يُسبق باسمها حيث يُعرض).
-  static String noAccess(String what) => 'لا صلاحيّة لك على $what';
+  static String noAccess(String what) => tl('لا صلاحيّة لك على {0}', [what]);
 
   /// نصّ تعذّر [c] من ردّ الخادم ([body]، و[status] إن عُرف): رسالته إن وُجدت وإلّا [fallback] — كما كان للمالك حرفاً. وفي
   /// «كل الصفحات» للموظّف يُسمّي الصفحة دائماً: رفض صلاحيّته فيها (403 — صلاحيّاته هناك غيرها هنا) ⇒ [deniedText]، ورسالةٌ لا
@@ -678,7 +679,7 @@ class MergedSubscribers {
         pb = probe.data ?? const {};
         if (pb['success'] == false) {
           if (!probeUndecided(probe.statusCode, pb)) {
-            return MergedCompanyList(company: c, error: _err(c, pb, 'تعذّر جلب مشتركي «${c.name}» الآن', probe.statusCode));
+            return MergedCompanyList(company: c, error: _err(c, pb, tl('تعذّر جلب مشتركي «{0}» الآن', [c.name]), probe.statusCode));
           }
           decided = false;
         }
@@ -695,7 +696,7 @@ class MergedSubscribers {
       if (b['success'] != true) {
         final big = _bigListTotal(b);
         if (big != null) return MergedCompanyList(company: c, bigTotal: big);
-        return MergedCompanyList(company: c, error: _err(c, b, 'تعذّر جلب مشتركي «${c.name}» الآن', r.statusCode));
+        return MergedCompanyList(company: c, error: _err(c, b, tl('تعذّر جلب مشتركي «{0}» الآن', [c.name]), r.statusCode));
       }
       final rows = <Subscriber>[
         for (final m in (b['data'] as List?) ?? const [])
@@ -708,9 +709,9 @@ class MergedSubscribers {
       final big = _bigListTotal(body);
       if (big != null) return MergedCompanyList(company: c, bigTotal: big);
       return MergedCompanyList(
-          company: c, error: _err(c, body, 'تعذّر الوصول لمشتركي «${c.name}» الآن', e.response?.statusCode));
+          company: c, error: _err(c, body, tl('تعذّر الوصول لمشتركي «{0}» الآن', [c.name]), e.response?.statusCode));
     } catch (_) {
-      return MergedCompanyList(company: c, error: 'تعذّر جلب مشتركي «${c.name}» الآن');
+      return MergedCompanyList(company: c, error: tl('تعذّر جلب مشتركي «{0}» الآن', [c.name]));
     }
   }
 
@@ -783,8 +784,8 @@ class MergedOps {
   static String? unsupportedAt(String? key) => key == null
       ? null
       : MergedMode.employeeSession
-          ? 'هذا الإجراء يعمل من الصفحة وحدها — انتقل إليها من «صفحاتي»'
-          : 'هذا الإجراء يعمل من الشركة وحدها — افتحها من «تبديل الشركة»';
+          ? tl('هذا الإجراء يعمل من الصفحة وحدها — انتقل إليها من «صفحاتي»')
+          : tl('هذا الإجراء يعمل من الشركة وحدها — افتحها من «تبديل الشركة»');
 
   /// العمليّات الجماعيّة (تسديد، تجديد، تعطيل، حذف، فصل) لا تُوجَّه لكلّ صفٍّ بشركته — مساراتها للجلسة المفتوحة وحدها (٩ نوفمبر —
   /// التحقّق الثاني من 179، مانع: «تحديد الكلّ» برأس جدول الحاسبة كان يرسل أرقام صفوف شركاتٍ أخرى للمفتوحة). صفٌّ بمفتاح شركة
@@ -792,8 +793,8 @@ class MergedOps {
   static String? bulkRefusal(Iterable<Subscriber> rows) {
     if (!rows.any((s) => s.companyKey != null)) return null;
     return MergedMode.employeeSession
-        ? 'العمليّات الجماعيّة لصفحةٍ واحدة — في «كل الصفحات» نفّذها لكلّ مشتركٍ من صفحته، أو انتقل للصفحة من «صفحاتي»'
-        : 'العمليّات الجماعيّة لشركةٍ واحدة — في «كل الشركات» نفّذها لكلّ مشتركٍ من صفحته، أو افتح الشركة من «تبديل الشركة»';
+        ? tl('العمليّات الجماعيّة لصفحةٍ واحدة — في «كل الصفحات» نفّذها لكلّ مشتركٍ من صفحته، أو انتقل للصفحة من «صفحاتي»')
+        : tl('العمليّات الجماعيّة لشركةٍ واحدة — في «كل الشركات» نفّذها لكلّ مشتركٍ من صفحته، أو افتح الشركة من «تبديل الشركة»');
   }
 
   /// سطر رأس شيت مال المشترك (تسديد، دين، رصيد، تفعيل، تمديد، خصم، سعر): اسمه، وفي «كل الشركات» شركته معه (بلا مفتاح ⇒

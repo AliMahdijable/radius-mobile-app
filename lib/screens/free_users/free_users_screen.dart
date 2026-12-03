@@ -25,6 +25,7 @@ import '../subscribers/sheets/pay_debt_sheet.dart';
 import '../subscribers/sheets/subscriber_picker_sheet.dart';
 import '../subscribers/widgets/subscriber_actions.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «اليوزرات الفري» بالتطبيق (٢٦ نوفمبر — المالك: «تمام كلشي يعني تطبيق وويب»): يوزرٌ تعطيه الشركة فري يُخصَّص لمشترك بسعره
 /// الشهريّ؛ البيع يشغّله ويمدّ «مدفوع لحدّ» بنفس الساعة، والنظام يطفّيه عند انتهائه ويبلّغ المشترك. كالموقع /v2/free-users حرفاً:
@@ -36,11 +37,11 @@ import '../../widgets/skeleton.dart';
 class FreeUsersScreen extends StatefulWidget {
   const FreeUsersScreen({super.key});
 
-  static const title = 'اليوزرات الفري';
+  static final title = tl('اليوزرات الفري');
 
   /// «كل الشركات»: للمفتوحة وحدها (الخادم لا يوجّه القسم بعد).
   static Widget mergedPage() =>
-      const MergedSection.openOnly(title: title, reason: 'يوزرات الصفحة المفتوحة وحدها', child: FreeUsersScreen());
+      MergedSection.openOnly(title: title, reason: tl('يوزرات الصفحة المفتوحة وحدها'), child: FreeUsersScreen());
 
   @override
   State<FreeUsersScreen> createState() => _FreeUsersScreenState();
@@ -106,39 +107,39 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
 
   List<Widget> _body() {
     final l = _list;
-    if (l == null) return [_center(LucideIcons.wifiOff300, 'تعذّرت قراءة اليوزرات الفري', 'اسحب للأسفل لإعادة المحاولة')];
-    if (!l.enabled) return [_center(LucideIcons.gift300, '«اليوزرات الفري» غير مفعّلة لحسابك بعد', l.reason ?? '')];
+    if (l == null) return [_center(LucideIcons.wifiOff300, tl('تعذّرت قراءة اليوزرات الفري'), tl('اسحب للأسفل لإعادة المحاولة'))];
+    if (!l.enabled) return [_center(LucideIcons.gift300, tl('«اليوزرات الفري» غير مفعّلة لحسابك بعد'), l.reason ?? '')];
     final s = l.summary ?? const FreeSummary();
     final items = [for (final it in l.items) if (_view == null || it.state == _view) it];
     final canManage = Perms.has('free.manage');
     return [
-      Text('بِع يوزرات الشركة الفري شهريّاً لمشتركيك — يُطفأ اليوزر تلقائيّاً عند انتهاء مدّته ويُبلَّغ المشترك، والبيع يدخل التقارير والتسوية',
+      Text(tl('بِع يوزرات الشركة الفري شهريّاً لمشتركيك — يُطفأ اليوزر تلقائيّاً عند انتهاء مدّته ويُبلَّغ المشترك، والبيع يدخل التقارير والتسوية'),
           style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
       const SizedBox(height: Sp.md),
       // البطاقتان بالسطر بارتفاعٍ واحد (تسميةٌ تلتفّ لا تُطيل جارتها وحدها)
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _stat(LucideIcons.gift300, 'شغّال', s.active, AppColors.success, AppColors.successSoftBg, FreeState.active)),
+          Expanded(child: _stat(LucideIcons.gift300, tl('شغّال'), s.active, AppColors.success, AppColors.successSoftBg, FreeState.active)),
           const SizedBox(width: Sp.sm),
           Expanded(
-              child: _stat(LucideIcons.hourglass300, 'ينتهي خلال يوم', s.endingSoon, AppColors.warningOnSoft, AppColors.warningSoftBg, FreeState.active)),
+              child: _stat(LucideIcons.hourglass300, tl('ينتهي خلال يوم'), s.endingSoon, AppColors.warningOnSoft, AppColors.warningSoftBg, FreeState.active)),
         ]),
       ),
       const SizedBox(height: Sp.sm),
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _stat(LucideIcons.power300, 'منتهٍ — مطفأ', s.expired, AppColors.dangerOnSoft, AppColors.dangerSoftBg, FreeState.expired)),
+          Expanded(child: _stat(LucideIcons.power300, tl('منتهٍ — مطفأ'), s.expired, AppColors.dangerOnSoft, AppColors.dangerSoftBg, FreeState.expired)),
           const SizedBox(width: Sp.sm),
-          Expanded(child: _stat(LucideIcons.clock300, 'بانتظار البيع', s.pending, AppColors.info, AppColors.infoSoftBg, FreeState.pending)),
+          Expanded(child: _stat(LucideIcons.clock300, tl('بانتظار البيع'), s.pending, AppColors.info, AppColors.infoSoftBg, FreeState.pending)),
         ]),
       ),
       if (s.sales30 > 0) ...[
         const SizedBox(height: Sp.sm),
         _card(Wrap(spacing: Sp.lg, runSpacing: Sp.xs, children: [
-          _kv('آخر ٣٠ يوماً', '${s.sales30} بيع'),
-          _kv('المجموع', '$kCurrencyCode ${formatIQD(s.total30)}'),
-          _kv('المستلم', '$kCurrencyCode ${formatIQD(s.paid30)}'),
-          if (s.debt30 > 0) _kv('دين', '$kCurrencyCode ${formatIQD(s.debt30)}', color: AppColors.dangerOnSoft),
+          _kv(tl('آخر ٣٠ يوماً'), tl('{0} بيع', [s.sales30])),
+          _kv(tl('المجموع'), '$kCurrencyCode ${formatIQD(s.total30)}'),
+          _kv(tl('المستلم'), '$kCurrencyCode ${formatIQD(s.paid30)}'),
+          if (s.debt30 > 0) _kv(tl('دين'), '$kCurrencyCode ${formatIQD(s.debt30)}', color: AppColors.dangerOnSoft),
         ])),
       ],
       const SizedBox(height: Sp.md),
@@ -146,20 +147,20 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         key: const ValueKey('free-assign'),
         onPressed: canManage ? _assign : null,
         icon: Icon(canManage ? LucideIcons.userPlus300 : LucideIcons.lock300, size: 18),
-        label: const Text('تخصيص يوزر'),
+        label: Text(tl('تخصيص يوزر')),
       ),
       const SizedBox(height: Sp.md),
       // يلتفّ لسطرٍ ثانٍ ولا يُقصّ عند الحافّة (٣٢٠ بخطٍّ ×١٫٢)
       Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
-        _chip(null, 'الكلّ'),
-        _chip(FreeState.active, 'شغّال'),
-        _chip(FreeState.expired, 'منتهٍ'),
-        _chip(FreeState.pending, 'بانتظار البيع'),
+        _chip(null, tl('الكلّ')),
+        _chip(FreeState.active, tl('شغّال')),
+        _chip(FreeState.expired, tl('منتهٍ')),
+        _chip(FreeState.pending, tl('بانتظار البيع')),
       ]),
       const SizedBox(height: Sp.md),
       if (items.isEmpty)
-        _center(LucideIcons.gift300, _view == null ? 'لا يوزرات فري مخصَّصة بعد' : 'لا شيء بهذه الحالة',
-            'خصّص يوزراً فري أعطته الشركة لمشترك بسعره الشهريّ — يُطفأ تلقائيّاً بنفس الساعة حين تنتهي مدّته')
+        _center(LucideIcons.gift300, _view == null ? tl('لا يوزرات فري مخصَّصة بعد') : tl('لا شيء بهذه الحالة'),
+            tl('خصّص يوزراً فري أعطته الشركة لمشترك بسعره الشهريّ — يُطفأ تلقائيّاً بنفس الساعة حين تنتهي مدّته'))
       else
         for (final it in items) ...[_itemCard(l, it), const SizedBox(height: Sp.sm)],
     ];
@@ -173,9 +174,9 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     final canStatement = Perms.has('subscribers.view_activity');
     final busy = _busy == it.id;
     final (badgeFg, badgeBg, badgeText) = switch (it.state) {
-      FreeState.active => (AppColors.success, AppColors.successSoftBg, 'شغّال'),
-      FreeState.expired => (AppColors.dangerOnSoft, AppColors.dangerSoftBg, 'منتهٍ — مطفأ'),
-      FreeState.pending => (AppColors.warningOnSoft, AppColors.warningSoftBg, 'بانتظار البيع'),
+      FreeState.active => (AppColors.success, AppColors.successSoftBg, tl('شغّال')),
+      FreeState.expired => (AppColors.dangerOnSoft, AppColors.dangerSoftBg, tl('منتهٍ — مطفأ')),
+      FreeState.pending => (AppColors.warningOnSoft, AppColors.warningSoftBg, tl('بانتظار البيع')),
     };
     return _card(
       key: ValueKey('free-card-${it.id}'),
@@ -183,7 +184,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(it.subName ?? 'بلا اسم مشترك',
+              Text(it.subName ?? tl('بلا اسم مشترك'),
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.bodyStrong(color: AppColors.textHi)),
               const SizedBox(height: 2),
               // سطران حين لا يتّسع (أضيق شاشة: «free77@najaf · 0770…») — اليوزر والهاتف كاملين
@@ -200,10 +201,10 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         ]),
         const SizedBox(height: Sp.sm),
         Row(children: [
-          Expanded(child: _box('السعر الشهريّ', '$kCurrencyCode ${formatIQD(it.price)}')),
+          Expanded(child: _box(tl('السعر الشهريّ'), '$kCurrencyCode ${formatIQD(it.price)}')),
           const SizedBox(width: Sp.sm),
           Expanded(
-            child: _box('مدفوع لحدّ', it.paidUntil == null ? '—' : iso(it.paidUntil!),
+            child: _box(tl('مدفوع لحدّ'), it.paidUntil == null ? '—' : iso(it.paidUntil!),
                 foot: it.paidUntil == null ? null : freeLeftText(it.minutesLeft)),
           ),
         ]),
@@ -216,7 +217,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
               borderRadius: BorderRadius.circular(R.md),
               border: Border.all(color: AppColors.warningSoftBorder),
             ),
-            child: Text('انتهت مدّته ولم يُطفأ ${l.where} بعد — النظام يعيد المحاولة (${it.failCount})',
+            child: Text(tl('انتهت مدّته ولم يُطفأ {0} بعد — النظام يعيد المحاولة ({1})', [l.where, it.failCount]),
                 style: AppType.label(color: AppColors.warningOnSoft)),
           ),
         ],
@@ -230,7 +231,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           SubAction(
             key: ValueKey('free-btn-sell-${it.id}'),
             icon: LucideIcons.badgeDollarSign300,
-            label: it.state == FreeState.pending ? 'بيع' : 'تجديد',
+            label: it.state == FreeState.pending ? tl('بيع') : tl('تجديد'),
             filled: true,
             locked: !canSell,
             onTap: busy ? null : () => _sell(it),
@@ -238,20 +239,20 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           SubAction(
             key: ValueKey('free-btn-hist-${it.id}'),
             icon: LucideIcons.history300,
-            label: 'السجلّ',
+            label: tl('السجلّ'),
             onTap: busy ? null : () => _history(it),
           ),
           SubAction(
             key: ValueKey('free-btn-stmt-${it.id}'),
             icon: LucideIcons.fileText300,
-            label: 'الكشف',
+            label: tl('الكشف'),
             locked: !canStatement,
             onTap: busy ? null : () => _statement(it),
           ),
           SubAction(
             key: ValueKey('free-btn-more-${it.id}'),
             icon: Icons.more_horiz_rounded,
-            label: 'المزيد',
+            label: tl('المزيد'),
             busy: busy,
             onTap: busy ? null : () => _more(l, it),
           ),
@@ -275,7 +276,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text('عليه دين', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.dangerOnSoft)),
+              Text(tl('عليه دين'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.dangerOnSoft)),
               Text(iso('$kCurrencyCode ${formatIQD(it.debt!)}'),
                   key: ValueKey('free-debt-amount-${it.id}'),
                   maxLines: 1,
@@ -292,7 +293,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
             icon: busy
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
                 : Icon(canPay ? LucideIcons.handCoins300 : LucideIcons.lock300, size: 16),
-            label: const Text('تسديد'),
+            label: Text(tl('تسديد')),
           ),
         ]),
       );
@@ -303,28 +304,28 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     final canPay = Perms.has('subscribers.pay_debt');
     final canAddDebt = Perms.has('subscribers.add_debt');
     return showMoreActionsSheet(context, subtitle: it.username, groups: [
-      SubActionGroup('الدين', [
+      SubActionGroup(tl('الدين'), [
         if (!it.debtKnown)
           SubAction(
             key: ValueKey('free-btn-pay-${it.id}'),
             icon: LucideIcons.handCoins300,
-            label: 'تسديد',
+            label: tl('تسديد'),
             locked: !canPay,
             onTap: () => _debt(it, pay: true),
           ),
         SubAction(
           key: ValueKey('free-btn-debt-${it.id}'),
           icon: LucideIcons.circlePlus300,
-          label: 'إضافة دين',
+          label: tl('إضافة دين'),
           locked: !canAddDebt,
           onTap: () => _debt(it, pay: false),
         ),
       ]),
-      SubActionGroup('اليوزر', [
+      SubActionGroup(tl('اليوزر'), [
         SubAction(
           key: ValueKey('free-btn-edit-${it.id}'),
           icon: LucideIcons.pencil300,
-          label: 'تعديل الاسم والهاتف والسعر',
+          label: tl('تعديل الاسم والهاتف والسعر'),
           locked: !canManage,
           onTap: () => _edit(it),
         ),
@@ -332,13 +333,13 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           SubAction(
             key: ValueKey('free-btn-test-${it.id}'),
             icon: LucideIcons.timer300,
-            label: 'مدّة فحص',
+            label: tl('مدّة فحص'),
             onTap: () => _shorten(it),
           ),
         SubAction(
           key: ValueKey('free-btn-release-${it.id}'),
           icon: LucideIcons.logOut300,
-          label: 'ترك اليوزر',
+          label: tl('ترك اليوزر'),
           color: AppColors.error,
           locked: !canManage,
           onTap: () => _release(l, it),
@@ -350,11 +351,11 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
   // ═══════════════ الأفعال ═══════════════
 
   Future<void> _assign() async {
-    final picked = await showSubscriberPickerSheet(context, title: 'اختر اليوزر الفري');
+    final picked = await showSubscriberPickerSheet(context, title: tl('اختر اليوزر الفري'));
     if (picked == null || !mounted) return;
     final idx = picked.idx;
-    if (idx == null || idx.isEmpty) return _snack('اليوزر بلا رقمٍ بالشركة — اختر غيره', error: true);
-    if ((_list?.items ?? const []).any((x) => x.idx == idx)) return _snack('هذا اليوزر مخصَّصٌ أصلاً', error: true);
+    if (idx == null || idx.isEmpty) return _snack(tl('اليوزر بلا رقمٍ بالشركة — اختر غيره'), error: true);
+    if ((_list?.items ?? const []).any((x) => x.idx == idx)) return _snack(tl('هذا اليوزر مخصَّصٌ أصلاً'), error: true);
     final done = await showAppSheet<bool>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -362,12 +363,12 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _FormSheet(
-        title: 'تخصيص يوزر فري',
+        title: tl('تخصيص يوزر فري'),
         subtitle: picked.username,
-        submitLabel: 'تخصيص',
+        submitLabel: tl('تخصيص'),
         submit: (name, phone, price, confirm) =>
             FreeUsersApi.create(idx: idx, subName: name, subPhone: phone, price: price, confirmNotFree: confirm),
-        doneText: 'خُصِّص اليوزر — بِعه الآن ليبدأ اشتراكه',
+        doneText: tl('خُصِّص اليوزر — بِعه الآن ليبدأ اشتراكه'),
       ),
     );
     if (done == true) await _load();
@@ -381,14 +382,14 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _FormSheet(
-        title: 'تعديل',
+        title: tl('تعديل'),
         subtitle: it.username,
-        submitLabel: 'حفظ',
+        submitLabel: tl('حفظ'),
         name: it.subName ?? '',
         phone: it.subPhone ?? '',
         price: it.price,
         submit: (name, phone, price, _) => FreeUsersApi.update(it.id, subName: name, subPhone: phone, price: price),
-        doneText: 'حُفظ — السعر الجديد للبيع القادم',
+        doneText: tl('حُفظ — السعر الجديد للبيع القادم'),
       ),
     );
     if (done == true) await _load();
@@ -430,7 +431,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     final d = await FreeUsersApi.debt(it.id);
     if (!mounted) return;
     setState(() => _busy = null);
-    if (!d.ok) return _snack(d.message ?? 'تعذّرت قراءة الدين الآن', error: true);
+    if (!d.ok) return _snack(d.message ?? tl('تعذّرت قراءة الدين الآن'), error: true);
     final sub = _subOf(it, d.balance);
     final ok = pay ? await showPayDebtSheet(context, sub) : await showAddDebtSheet(context, sub);
     if (ok == true) await _load();
@@ -443,16 +444,16 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     final m = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('مدّة الفحص'),
+        title: Text(tl('مدّة الفحص')),
         content: TextField(
           controller: ctrl,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'ينتهي بعد كم دقيقة؟ (١–١٢٠)'),
+          decoration: InputDecoration(labelText: tl('ينتهي بعد كم دقيقة؟ (١–١٢٠)')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(ctrl.text.trim())), child: const Text('تقصير')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tl('إلغاء'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, int.tryParse(ctrl.text.trim())), child: Text(tl('تقصير'))),
         ],
       ),
     );
@@ -462,25 +463,25 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     final r = await FreeUsersApi.testShorten(it.id, m);
     if (!mounted) return;
     setState(() => _busy = null);
-    if (!r.ok) return _snack(r.message ?? 'تعذّر تقصير المدّة', error: true);
-    _snack('ينتهي بعد $m دقيقة — راقب الإطفاء والرسالة');
+    if (!r.ok) return _snack(r.message ?? tl('تعذّر تقصير المدّة'), error: true);
+    _snack(tl('ينتهي بعد {0} دقيقة — راقب الإطفاء والرسالة', [m]));
     await _load();
   }
 
   Future<void> _release(FreeList l, FreeItem it) async {
-    final sure = await _confirm('ترك «${it.username}»؟', 'لن يديره النظام بعدها (لا بيع ولا إطفاء).', 'ترك');
+    final sure = await _confirm(tl('ترك «{0}»؟', [it.username]), tl('لن يديره النظام بعدها (لا بيع ولا إطفاء).'), tl('ترك'));
     if (sure != true || !mounted) return;
     var enable = false;
     if (it.state == FreeState.expired) {
-      enable = await _confirm('إرجاعه شغّالاً ${l.where}؟', 'كما أعطته الشركة', 'نعم، شغّله') == true;
+      enable = await _confirm(tl('إرجاعه شغّالاً {0}؟', [l.where]), tl('كما أعطته الشركة'), tl('نعم، شغّله')) == true;
       if (!mounted) return;
     }
     setState(() => _busy = it.id);
     final r = await FreeUsersApi.release(it.id, enable: enable);
     if (!mounted) return;
     setState(() => _busy = null);
-    if (!r.ok) return _snack(r.message ?? 'تعذّر الترك', error: true);
-    _snack('تُرك اليوزر — لم يعد النظام يديره');
+    if (!r.ok) return _snack(r.message ?? tl('تعذّر الترك'), error: true);
+    _snack(tl('تُرك اليوزر — لم يعد النظام يديره'));
     await _load();
   }
 
@@ -490,7 +491,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           title: Text(title),
           content: Text(body),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('إلغاء'))),
             FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(yes)),
           ],
         ),
@@ -593,10 +594,10 @@ typedef _Submit = Future<FreeResult> Function(String name, String phone, int pri
 
 /// «شهر» · «شهران» · «3 أشهر» · «12 شهراً».
 String _monthsText(int m) => switch (m) {
-      1 => 'شهر',
-      2 => 'شهران',
-      >= 3 && <= 10 => '$m أشهر',
-      _ => '$m شهراً',
+      1 => tl('شهر'),
+      2 => tl('شهران'),
+      >= 3 && <= 10 => tl('{0} أشهر', [m]),
+      _ => tl('{0} شهراً', [m]),
     };
 
 String _digits(String v) =>
@@ -651,10 +652,10 @@ class _FormSheetState extends State<_FormSheet> {
       return;
     }
     if (r.code == 'FREE_NOT_FREE_LOOKING') {
-      setState(() => _warn = r.message ?? 'لا يبدو هذا اليوزر فري');
+      setState(() => _warn = r.message ?? tl('لا يبدو هذا اليوزر فري'));
       return;
     }
-    showSheetSnack(context, r.message ?? 'تعذّر الآن', isError: true);
+    showSheetSnack(context, r.message ?? tl('تعذّر الآن'), isError: true);
   }
 
   Widget _field(String label, TextEditingController c, {TextInputType? type, bool ltr = false, String? hint}) => SheetSection(
@@ -683,18 +684,18 @@ class _FormSheetState extends State<_FormSheet> {
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _busy ? 'جارٍ…' : widget.submitLabel,
+        label: _busy ? tl('جارٍ…') : widget.submitLabel,
         icon: LucideIcons.check300,
         enabled: !_busy && _priceValue > 0,
         busy: _busy,
         onPressed: () => _go(),
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _field('اسم المشترك', _name, hint: 'الاسم الذي يظهر بالرسائل والتقارير'),
+        _field(tl('اسم المشترك'), _name, hint: tl('الاسم الذي يظهر بالرسائل والتقارير')),
         const SizedBox(height: Sp.md),
-        _field('رقم الواتساب', _phone, type: TextInputType.phone, ltr: true, hint: '07XXXXXXXXX'),
+        _field(tl('رقم الواتساب'), _phone, type: TextInputType.phone, ltr: true, hint: '07XXXXXXXXX'),
         const SizedBox(height: Sp.md),
-        _field('السعر الشهريّ ($kCurrencyCode)', _price, type: TextInputType.number, ltr: true, hint: '25000'),
+        _field(tl('السعر الشهريّ ({0})', [kCurrencyCode]), _price, type: TextInputType.number, ltr: true, hint: '25000'),
         if (_warn != null) ...[
           const SizedBox(height: Sp.md),
           Container(
@@ -708,7 +709,7 @@ class _FormSheetState extends State<_FormSheet> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_warn!, style: AppType.label(color: AppColors.warningOnSoft).copyWith(height: 1.5)),
               const SizedBox(height: Sp.sm),
-              OutlinedButton(onPressed: _busy ? null : () => _go(confirm: true), child: const Text('هو فري — خصّصه')),
+              OutlinedButton(onPressed: _busy ? null : () => _go(confirm: true), child: Text(tl('هو فري — خصّصه'))),
             ]),
           ),
         ],
@@ -757,19 +758,19 @@ class _SellSheetState extends State<_SellSheet> {
       Navigator.of(context).pop(true);
       final m = ScaffoldMessenger.maybeOf(context);
       m?.showSnackBar(SnackBar(
-          content: Text('تمّ البيع — مدفوع لحدّ ${until.length > 16 ? until.substring(0, 16) : until}'
-              '${r.data['enabled_now'] == true ? ' (شُغّل اليوزر)' : ''}${warning == null || warning.isEmpty ? '' : '\n$warning'}')));
+          content: Text(tl('تمّ البيع — مدفوع لحدّ {0}'
+              '{1}{2}', [until.length > 16 ? until.substring(0, 16) : until, r.data['enabled_now'] == true ? tl(' (شُغّل اليوزر)') : '', warning == null || warning.isEmpty ? '' : '\n$warning']))));
       return;
     }
     if (r.code == 'RECENT_DUPLICATE') {
-      setState(() => _repeat = r.message ?? 'بيعٌ قريب على هذا اليوزر');
+      setState(() => _repeat = r.message ?? tl('بيعٌ قريب على هذا اليوزر'));
     } else if (r.code == 'OUTCOME_UNKNOWN') {
-      setState(() => _unknown = r.message ?? 'لم يتأكّد البيع — تحقّق قبل أيّ تكرار');
+      setState(() => _unknown = r.message ?? tl('لم يتأكّد البيع — تحقّق قبل أيّ تكرار'));
     } else if (r.code == FreeUsersApi.noReply) {
       // انقطع قبل ردّ الخادم ⇒ ربّما تمّ البيع (FreeUsersApi.noReply) — لا «تعذّر» ولا ضغطةٌ ثانية حتى يُراجَع
-      setState(() => _unknown = 'انقطع الاتّصال قبل ردّ الخادم — لم يتأكّد البيع. أغلق النافذة واسحب القائمة للتحديث، وتأكّد من «مدفوع لحدّ» قبل أيّ تكرار.');
+      setState(() => _unknown = tl('انقطع الاتّصال قبل ردّ الخادم — لم يتأكّد البيع. أغلق النافذة واسحب القائمة للتحديث، وتأكّد من «مدفوع لحدّ» قبل أيّ تكرار.'));
     } else {
-      showSheetSnack(context, r.message ?? 'تعذّر البيع', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر البيع'), isError: true);
     }
   }
 
@@ -781,11 +782,11 @@ class _SellSheetState extends State<_SellSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.badgeDollarSign300,
         title: '${it.state == FreeState.pending ? 'بيع' : 'تجديد'} — ${it.title}',
-        subtitle: '${iso(it.username)} · ${iso('$kCurrencyCode ${formatIQD(it.price)}')} شهريّاً',
+        subtitle: tl('{0} · {1} شهريّاً', [iso(it.username), iso('$kCurrencyCode ${formatIQD(it.price)}')]),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _busy ? 'جارٍ البيع…' : 'بيع $kCurrencyCode ${formatIQD(_total)}',
+        label: _busy ? tl('جارٍ البيع…') : tl('بيع {0} {1}', [kCurrencyCode, formatIQD(_total)]),
         icon: LucideIcons.check300,
         enabled: !_busy && _partialOk && _unknown == null,
         busy: _busy,
@@ -793,7 +794,7 @@ class _SellSheetState extends State<_SellSheet> {
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SheetSection(
-          label: 'المدّة',
+          label: tl('المدّة'),
           child: Wrap(spacing: 7, runSpacing: 7, children: [
             for (final m in const [1, 2, 3, 6, 12])
               SheetQuickChip(label: _monthsText(m), selected: _months == m, onTap: () => setState(() => _months = m)),
@@ -801,16 +802,16 @@ class _SellSheetState extends State<_SellSheet> {
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'الدفع',
+          label: tl('الدفع'),
           child: Wrap(spacing: 7, runSpacing: 7, children: [
-            for (final p in const [('cash', 'نقدي'), ('partial-cash', 'جزئي'), ('non-cash', 'دين')])
+            for (final p in [('cash', tl('نقدي')), ('partial-cash', tl('جزئي')), ('non-cash', tl('دين'))])
               SheetQuickChip(label: p.$2, selected: _pay == p.$1, onTap: () => setState(() => _pay = p.$1)),
           ]),
         ),
         if (_pay == 'partial-cash') ...[
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'المدفوع الآن ($kCurrencyCode)',
+            label: tl('المدفوع الآن ({0})', [kCurrencyCode]),
             child: SheetBox(
               child: TextField(
                 key: const ValueKey('free-partial'),
@@ -827,7 +828,7 @@ class _SellSheetState extends State<_SellSheet> {
         const SizedBox(height: Sp.md),
         SheetBox(
           child: Row(children: [
-            Expanded(child: Text('المجموع', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textMid))),
+            Expanded(child: Text(tl('المجموع'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textMid))),
             Text(iso('$kCurrencyCode ${formatIQD(_total)}'), style: AppType.bodyStrong(color: AppColors.textHi)),
           ]),
         ),
@@ -844,7 +845,7 @@ class _SellSheetState extends State<_SellSheet> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(_repeat!, style: AppType.label(color: AppColors.warningOnSoft).copyWith(height: 1.5)),
               const SizedBox(height: Sp.sm),
-              OutlinedButton(onPressed: _busy ? null : () => _go(confirmRepeat: true), child: const Text('أكّد البيع مرّةً أخرى')),
+              OutlinedButton(onPressed: _busy ? null : () => _go(confirmRepeat: true), child: Text(tl('أكّد البيع مرّةً أخرى'))),
             ]),
           ),
         ],
@@ -901,19 +902,19 @@ class _HistorySheetState extends State<_HistorySheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.history300,
-        title: 'السجلّ — ${widget.item.title}',
-        subtitle: 'المبيعات والإطفاء والرسائل',
+        title: tl('السجلّ — {0}', [widget.item.title]),
+        subtitle: tl('المبيعات والإطفاء والرسائل'),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: _loading
           ? const Padding(padding: EdgeInsets.all(Sp.xl), child: Center(child: CircularProgressIndicator()))
           : h == null
-              ? Text('تعذّرت القراءة الآن', style: AppType.label(color: AppColors.dangerOnSoft))
+              ? Text(tl('تعذّرت القراءة الآن'), style: AppType.label(color: AppColors.dangerOnSoft))
               : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   SheetSection(
-                    label: 'المبيعات',
+                    label: tl('المبيعات'),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (h.sales.isEmpty) Text('لا مبيعات بعد', style: AppType.muted(color: AppColors.textMid)),
+                      if (h.sales.isEmpty) Text(tl('لا مبيعات بعد'), style: AppType.muted(color: AppColors.textMid)),
                       for (final s in h.sales) ...[
                         SheetBox(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -925,7 +926,7 @@ class _HistorySheetState extends State<_HistorySheet> {
                             ]),
                             const SizedBox(height: 2),
                             Text(
-                              '${iso(_cut(s.createdAt))} · لحدّ ${iso(_cut(s.paidUntilAfter))}${s.debt > 0 ? ' · دين ${iso('$kCurrencyCode ${formatIQD(s.debt)}')}' : ''}',
+                              tl('{0} · لحدّ {1}{2}', [iso(_cut(s.createdAt)), iso(_cut(s.paidUntilAfter)), s.debt > 0 ? tl(' · دين {0}', [iso('$kCurrencyCode ${formatIQD(s.debt)}')]) : '']),
                               style: AppType.micro(color: AppColors.textMid),
                             ),
                           ]),
@@ -936,9 +937,9 @@ class _HistorySheetState extends State<_HistorySheet> {
                   ),
                   const SizedBox(height: Sp.md),
                   SheetSection(
-                    label: 'الأحداث',
+                    label: tl('الأحداث'),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (h.events.isEmpty) Text('لا أحداث بعد', style: AppType.muted(color: AppColors.textMid)),
+                      if (h.events.isEmpty) Text(tl('لا أحداث بعد'), style: AppType.muted(color: AppColors.textMid)),
                       for (final e in h.events) ...[
                         SheetBox(
                           child: Row(children: [

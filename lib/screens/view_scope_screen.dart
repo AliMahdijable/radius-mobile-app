@@ -10,6 +10,7 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'desktop/desk_widgets.dart';
 import '../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «نطاق العرض» — يخفي مشتركي مدير فرعي أو ديونه من كلّ الشاشات.
 ///
@@ -107,7 +108,7 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(r.message ?? 'تعذّر الحفظ'),
+          content: Text(r.message ?? tl('تعذّر الحفظ')),
           backgroundColor: AppColors.errorFill,
           behavior: SnackBarBehavior.floating,
         ),
@@ -135,7 +136,7 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
     if (r.ok) ViewScopeEvents.notifyChanged();
     if (!r.ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(r.message ?? 'تعذّر الحفظ'),
+        content: Text(r.message ?? tl('تعذّر الحفظ')),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -156,7 +157,7 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
           backgroundColor: AppColors.bg,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('نطاق العرض',
+          title: Text(tl('نطاق العرض'),
               style:
                   AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -175,13 +176,13 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
                   if (_failed)
                     _Notice(
                       icon: LucideIcons.triangleAlert300,
-                      text: 'تعذّر جلب قائمة المدراء — اسحب للتحديث',
+                      text: tl('تعذّر جلب قائمة المدراء — اسحب للتحديث'),
                       tone: AppColors.errorFill,
                     )
                   else if (list.isEmpty)
                     _Notice(
                       icon: LucideIcons.users300,
-                      text: 'لا يوجد مدراء فرعيّون تحت حسابك',
+                      text: tl('لا يوجد مدراء فرعيّون تحت حسابك'),
                       tone: AppColors.textLow,
                     )
                   else
@@ -195,12 +196,12 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
                       ),
                   if (_sections.isNotEmpty) ...[
                     const SizedBox(height: Sp.lg),
-                    const _GroupLabel(
+                    _GroupLabel(
                       icon: LucideIcons.layoutDashboard300,
-                      title: 'ما يظهر في الرئيسيّة',
+                      title: tl('ما يظهر في الرئيسيّة'),
                       // إخفاء القسم يُسقط نداءه كذلك — فالفائدة سرعة
                       // إقلاع لا ترتيب شاشة فقط. يستحقّ أن يُقال.
-                      sub: 'القسم المخفيّ لا يُرسَم ولا تُجلب بياناته',
+                      sub: tl('القسم المخفيّ لا يُرسَم ولا تُجلب بياناته'),
                     ),
                     const SizedBox(height: Sp.sm),
                     for (final sec in _sections)
@@ -242,15 +243,15 @@ class _Explainer extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'ما تخفيه يختفي من كلّ الشاشات — القائمة والعدّادات '
-                  'والتقارير معاً، لك ولموظّفيك.',
+                  tl('ما تخفيه يختفي من كلّ الشاشات — القائمة والعدّادات '
+                  'والتقارير معاً، لك ولموظّفيك.'),
                   style: AppType.muted(color: AppColors.textMid)
                       .copyWith(fontSize: 11.5, height: 1.5),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'لا يمنع أحداً من العمل ولا يوقف رسائل الواتساب.'
-                  '${total > 0 ? '  ·  مخفيّ الآن: $hidden من $total' : ''}',
+                  tl('لا يمنع أحداً من العمل ولا يوقف رسائل الواتساب.'
+                  '{0}', [total > 0 ? tl('  ·  مخفيّ الآن: {0} من {1}', [hidden, total]) : '']),
                   style: AppType.muted(color: AppColors.textLow)
                       .copyWith(fontSize: 11, height: 1.5),
                 ),
@@ -364,13 +365,13 @@ class _ManagerCard extends StatelessWidget {
           Divider(height: 1, color: AppColors.border),
           _MiniToggle(
             icon: LucideIcons.users300,
-            label: 'إخفاء مشتركيه',
+            label: tl('إخفاء مشتركيه'),
             value: manager.hideSubscribers,
             onChanged: busy ? null : onSubscribers,
           ),
           _MiniToggle(
             icon: LucideIcons.wallet300,
-            label: 'إخفاء ديونه',
+            label: tl('إخفاء ديونه'),
             value: manager.hideDebts,
             onChanged: busy ? null : onDebts,
           ),

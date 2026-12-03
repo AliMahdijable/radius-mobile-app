@@ -16,6 +16,7 @@ import 'fcm_service.dart';
 import 'inbox_service.dart';
 import 'notification_router.dart';
 import 'app_version.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// إشعارات الحاسبة (ويندوز/الماك) — المالك ٢٥ أكتوبر: «الاشعارات مهمه اريده».
 ///
@@ -188,8 +189,8 @@ class DesktopPushService {
     if (missed > 0 || live.length > burst) {
       final total = missed + live.length;
       await _show(
-        missed > 0 ? 'وصلتك إشعارات أثناء غيابك' : 'إشعارات جديدة',
-        arCount(total, one: 'إشعارٌ واحد', two: 'إشعاران', few: 'إشعارات', many: 'إشعاراً'),
+        missed > 0 ? tl('وصلتك إشعارات أثناء غيابك') : tl('إشعارات جديدة'),
+        arCount(total, one: tl('إشعارٌ واحد'), two: tl('إشعاران'), few: tl('إشعارات'), many: tl('إشعاراً')),
         _summaryPayload,
       );
     } else {

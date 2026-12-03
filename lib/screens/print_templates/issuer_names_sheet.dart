@@ -8,6 +8,7 @@ import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أصدره» على الوصل (٢ نوفمبر — طلب المالك): اسمٌ عربيّ يختاره المدير لنفسه («المدراء كلها تجي admin@») ولكلّ موظّف، يُطبع
 /// بدل اليوزر. الفارغ يعيد ما كان (يوزر المدير، أو اسم الموظّف). يُحفظ في الخادم فيظهر في التطبيق والموقع معاً.
@@ -75,10 +76,10 @@ class _IssuerNamesSheetState extends State<IssuerNamesSheet> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (r.data != null) {
-      showSheetSnack(context, 'حُفظت الأسماء — تظهر في الوصولات القادمة');
+      showSheetSnack(context, tl('حُفظت الأسماء — تظهر في الوصولات القادمة'));
       Navigator.of(context).pop();
     } else {
-      showSheetSnack(context, r.error ?? 'تعذّر الحفظ', isError: true);
+      showSheetSnack(context, r.error ?? tl('تعذّر الحفظ'), isError: true);
     }
   }
 
@@ -116,13 +117,13 @@ class _IssuerNamesSheetState extends State<IssuerNamesSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.signature300,
-        title: 'اسم «أصدره» على الوصل',
-        subtitle: 'يُطبع بالعربيّ بدل اليوزر — لك ولموظّفيك',
+        title: tl('اسم «أصدره» على الوصل'),
+        subtitle: tl('يُطبع بالعربيّ بدل اليوزر — لك ولموظّفيك'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: d == null
           ? null
-          : SheetFooterBar(label: 'حفظ', icon: LucideIcons.check300, busy: _saving, onPressed: _save),
+          : SheetFooterBar(label: tl('حفظ'), icon: LucideIcons.check300, busy: _saving, onPressed: _save),
       body: d == null
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: Sp.xl),
@@ -131,17 +132,17 @@ class _IssuerNamesSheetState extends State<IssuerNamesSheet> {
                   : Text(_error!, textAlign: TextAlign.center, style: AppType.muted(color: AppColors.error)),
             )
           : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _field(_owner, 'اسمك على الوصل', d.ownerDefault == null ? 'مثل: علي الموسوي' : 'بدل ${d.ownerDefault}', d.max),
+              _field(_owner, tl('اسمك على الوصل'), d.ownerDefault == null ? tl('مثل: علي الموسوي') : tl('بدل {0}', [d.ownerDefault]), d.max),
               if (d.employees.isNotEmpty) ...[
                 const SizedBox(height: Sp.xs),
-                Text('موظّفوك', style: AppType.cardTitle(color: AppColors.textHi)),
+                Text(tl('موظّفوك'), style: AppType.cardTitle(color: AppColors.textHi)),
                 const SizedBox(height: Sp.xs),
-                Text('الفارغ يُطبع باسمه في «الموظّفين»', style: AppType.micro(color: AppColors.textMid)),
+                Text(tl('الفارغ يُطبع باسمه في «الموظّفين»'), style: AppType.micro(color: AppColors.textMid)),
                 const SizedBox(height: Sp.sm),
                 for (final e in d.employees)
-                  _field(_emp[e.id]!, e.active ? e.label : '${e.label} (موقوف)', 'بدل ${e.label}', d.max),
+                  _field(_emp[e.id]!, e.active ? e.label : tl('{0} (موقوف)', [e.label]), tl('بدل {0}', [e.label]), d.max),
               ],
-              Text('الاسم للعرض على الوصل وحده — لا يغيّر الدخول ولا الصلاحيّات.', style: AppType.micro(color: AppColors.textMid)),
+              Text(tl('الاسم للعرض على الوصل وحده — لا يغيّر الدخول ولا الصلاحيّات.'), style: AppType.micro(color: AppColors.textMid)),
             ]),
     );
   }

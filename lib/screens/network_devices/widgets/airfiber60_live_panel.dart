@@ -22,6 +22,7 @@ import '../../../core/widgets/copyable.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
 import 'desk_device_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لوحة مراقبة متخصّصة لـUBNT airFiber 60 (GP/LR) — PtP 60 GHz link view.
 /// mca-status عنده مضلّل (signal=-93، wlanTxRate=0). البيانات الحقيقيّة في wstalist.prs_sta.
@@ -116,8 +117,8 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             'pass_len=${pass.length} port=${widget.device.apiPort ?? 22}');
       }
       if (user.isEmpty || pass.isEmpty) {
-        throw UbntException('لم يتم إعداد credentials للجهاز '
-            '(user="$user" pass_len=${pass.length})');
+        throw UbntException(tl('لم يتم إعداد credentials للجهاز '
+            '(user="{0}" pass_len={1})', [user, pass.length]));
       }
       final port = widget.device.apiPort ?? 22;
 
@@ -168,7 +169,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
   }
 
   /// سطر خانة المعالج حين لا نسبة: القراءة الكاملة في الطريق ⇒ «يُقاس…»، وإلّا «لم تُقرأ».
-  String? _cpuSub(int? cpu) => cpu != null ? null : (_partial ? 'يُقاس…' : 'لم تُقرأ');
+  String? _cpuSub(int? cpu) => cpu != null ? null : (_partial ? tl('يُقاس…') : tl('لم تُقرأ'));
 
   void _updateInterfaceRates(UbntStats s) {
     final now = DateTime.now();
@@ -218,20 +219,20 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       DeskPanelCard(children: [
         _deskHeader(),
         if (_error != null)
-          const DeskNotice(
+          DeskNotice(
               icon: LucideIcons.triangleAlert300,
-              text: 'آخر تحديث فشل — البيانات معروضة من آخر جولة ناجحة',
+              text: tl('آخر تحديث فشل — البيانات معروضة من آخر جولة ناجحة'),
               tone: AppTone.danger),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.radioTower300, label: 'الطراز', value: s.host.devmodel),
-          (icon: LucideIcons.package300, label: 'البرنامج', value: fw.isNotEmpty ? fw : s.host.fwversion),
+          (icon: LucideIcons.radioTower300, label: tl('الطراز'), value: s.host.devmodel),
+          (icon: LucideIcons.package300, label: tl('البرنامج'), value: fw.isNotEmpty ? fw : s.host.fwversion),
           if (s.host.uptime > 0)
-            (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(Duration(seconds: s.host.uptime))),
-          if (peer != null) (icon: LucideIcons.arrowLeftRight300, label: 'الطرف الآخر', value: peer.hostname ?? peer.mac),
-          if (s.lanSpeed != null) (icon: LucideIcons.cable300, label: 'الإيثرنت', value: s.lanSpeed!),
+            (icon: LucideIcons.clock300, label: tl('يعمل منذ'), value: deskUptimeAr(Duration(seconds: s.host.uptime))),
+          if (peer != null) (icon: LucideIcons.arrowLeftRight300, label: tl('الطرف الآخر'), value: peer.hostname ?? peer.mac),
+          if (s.lanSpeed != null) (icon: LucideIcons.cable300, label: tl('الإيثرنت'), value: s.lanSpeed!),
         ]),
         if (peer == null)
-          const DeskNotice(icon: LucideIcons.unlink300, text: 'الوصلة غير قائمة — لا طرفٌ آخر متّصل الآن', tone: AppTone.warning)
+          DeskNotice(icon: LucideIcons.unlink300, text: tl('الوصلة غير قائمة — لا طرفٌ آخر متّصل الآن'), tone: AppTone.warning)
         else
           DeskTilesRow(tiles: _deskLinkTiles(peer)),
         DeskTilesRow(tiles: _deskDeviceTiles(s, peer)),
@@ -239,7 +240,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
           samples: _history,
           capacity: _maxHistory,
           interval: _refreshInterval,
-          subtitle: 'منفذ الإيثرنت',
+          subtitle: tl('منفذ الإيثرنت'),
         ),
       ]),
       const SizedBox(height: Sp.md),
@@ -249,13 +250,13 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             : ExpandableSection(
                 key: PageStorageKey('af60-${widget.device.id}-eth'),
                 initiallyExpanded: true,
-                header: DeskSectionHeader(icon: LucideIcons.cable300, title: 'الإيثرنت', count: eths.length),
+                header: DeskSectionHeader(icon: LucideIcons.cable300, title: tl('الإيثرنت'), count: eths.length),
                 content: _deskEthTable(eths),
               ),
         ExpandableSection(
           key: PageStorageKey('af60-${widget.device.id}-info'),
           initiallyExpanded: true,
-          header: const DeskSectionHeader(icon: LucideIcons.info300, title: 'معلومات الجهاز'),
+          header: DeskSectionHeader(icon: LucideIcons.info300, title: tl('معلومات الجهاز')),
           content: _deskInfoFacts(s, peer),
         ),
       ),
@@ -266,12 +267,12 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     final fresh = _lastFetch != null ? DateTime.now().difference(_lastFetch!).inSeconds : null;
     return DeskLiveHeader(
       icon: LucideIcons.radioTower300,
-      title: 'مراقبة حيّة · airFiber 60',
+      title: tl('مراقبة حيّة · airFiber 60'),
       monitoring: _monitoring,
       loading: _loading,
       status: _monitoring
-          ? 'مباشر · يتحدّث كلّ ${_refreshInterval.inSeconds} ثوانٍ${fresh != null ? ' · قبل $fresh ث' : ''}'
-          : 'موقوف',
+          ? tl('مباشر · يتحدّث كلّ {0} ثوانٍ{1}', [_refreshInterval.inSeconds, fresh != null ? tl(' · قبل {0} ث', [fresh]) : ''])
+          : tl('موقوف'),
       onRefresh: _loading ? null : _fetch,
       onToggle: _monitoring ? _stopMonitoring : _startMonitoring,
     );
@@ -293,7 +294,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     return [
       DeskMetricTile(
         icon: LucideIcons.signal300,
-        label: 'الإشارة (RSSI)',
+        label: tl('الإشارة (RSSI)'),
         color: sigTone.fill,
         value: DeskBigValue('${peer.signal}', 'dBm', color: sigTone.fill),
         footer: deskSub(_signalLabel(peer.signal), color: sigTone.fill),
@@ -303,39 +304,39 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         label: 'SNR',
         color: snr != null ? Grade.snr(snr).fill : AppColors.textLow,
         value: DeskBigValue(snr != null ? '$snr' : '—', 'dB', color: snr != null ? Grade.snr(snr).fill : null),
-        footer: deskSub(snr != null ? _snrLabel(snr) : 'لا يقرؤه هذا الجهاز'),
+        footer: deskSub(snr != null ? _snrLabel(snr) : tl('لا يقرؤه هذا الجهاز')),
       ),
       DeskMetricTile(
         icon: LucideIcons.gauge300,
-        label: 'هامش الإشارة',
+        label: tl('هامش الإشارة'),
         color: margin == null ? AppColors.textLow : marginTone.fill,
         value: DeskBigValue(margin == null ? '—' : (margin >= 0 ? '+$margin' : '$margin'), 'dB',
             color: margin == null ? null : marginTone.fill),
-        footer: deskSub(peer.dlSignalExpect != null ? 'المتوقّع ${iso('${peer.dlSignalExpect} dBm')}' : 'لا قيمة متوقّعة'),
+        footer: deskSub(peer.dlSignalExpect != null ? tl('المتوقّع {0}', [iso('${peer.dlSignalExpect} dBm')]) : tl('لا قيمة متوقّعة')),
       ),
       DeskMetricTile(
         icon: LucideIcons.arrowDown300,
-        label: 'سعة التحميل',
+        label: tl('سعة التحميل'),
         color: AppColors.chartLine,
         value: DeskBigValue(dl ?? '—', 'Mbps', color: AppColors.chartLine),
-        footer: deskSub(util != null ? 'استغلال ${iso('${util.round()}%')} من المتوقّع' : 'سقف الوصلة'),
+        footer: deskSub(util != null ? tl('استغلال {0} من المتوقّع', [iso('${util.round()}%')]) : tl('سقف الوصلة')),
       ),
       DeskMetricTile(
         icon: LucideIcons.arrowUp300,
-        label: 'سعة الرفع',
+        label: tl('سعة الرفع'),
         color: AppColors.info,
         value: DeskBigValue(ul ?? '—', 'Mbps', color: AppColors.info),
-        footer: deskSub(ulUtil != null ? 'استغلال ${iso('${ulUtil.round()}%')} من المتوقّع' : 'سقف الوصلة'),
+        footer: deskSub(ulUtil != null ? tl('استغلال {0} من المتوقّع', [iso('${ulUtil.round()}%')]) : tl('سقف الوصلة')),
       ),
       DeskMetricTile(
         icon: LucideIcons.mapPin300,
-        label: 'المسافة',
+        label: tl('المسافة'),
         color: AppColors.brandAccent,
         value: DeskBigValue(
             peer.distanceMeters != null ? (peer.distanceMeters! / 1000).toStringAsFixed(2) : '—', 'km',
             color: AppColors.brandAccent),
         footer: deskSub(peer.linkUptimeSec != null && peer.linkUptimeSec! > 0
-            ? 'الوصلة قائمةٌ منذ ${deskUptimeAr(Duration(seconds: peer.linkUptimeSec!))}'
+            ? tl('الوصلة قائمةٌ منذ {0}', [deskUptimeAr(Duration(seconds: peer.linkUptimeSec!))])
             : '—'),
       ),
     ];
@@ -357,22 +358,22 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     final down = top(rx: true), up = top(rx: false);
     return [
       DeskPercentTile(
-          icon: LucideIcons.cpu300, label: 'المعالج', percent: s.host.cpuload?.toDouble(), sub: _cpuSub(s.host.cpuload)),
+          icon: LucideIcons.cpu300, label: tl('المعالج'), percent: s.host.cpuload?.toDouble(), sub: _cpuSub(s.host.cpuload)),
       DeskPercentTile(
         icon: LucideIcons.memoryStick300,
-        label: 'الذاكرة',
+        label: tl('الذاكرة'),
         percent: s.memUsedPercent,
-        sub: (s.memUsedMb != null && s.memTotalMb != null) ? '${iso('${s.memUsedMb} MB')} من ${iso('${s.memTotalMb} MB')}' : null,
+        sub: (s.memUsedMb != null && s.memTotalMb != null) ? tl('{0} من {1}', [iso('${s.memUsedMb} MB'), iso('${s.memTotalMb} MB')]) : null,
       ),
       DeskTempTile(celsius: s.host.temperature),
-      DeskRateTile(down: true, bps: down?.bps, source: down?.name, measuring: _rates.isEmpty, label: 'تحميل الإيثرنت'),
-      DeskRateTile(down: false, bps: up?.bps, source: up?.name, measuring: _rates.isEmpty, label: 'رفع الإيثرنت'),
+      DeskRateTile(down: true, bps: down?.bps, source: down?.name, measuring: _rates.isEmpty, label: tl('تحميل الإيثرنت')),
+      DeskRateTile(down: false, bps: up?.bps, source: up?.name, measuring: _rates.isEmpty, label: tl('رفع الإيثرنت')),
       DeskMetricTile(
         icon: LucideIcons.layers300,
         label: 'MCS',
         color: AppColors.brand,
         value: DeskBigValue(peer?.rxMcs?.toString() ?? '—', ''),
-        footer: deskSub(peer?.txMcs != null ? 'استقبال · الإرسال ${peer!.txMcs}' : 'استقبال'),
+        footer: deskSub(peer?.txMcs != null ? tl('استقبال · الإرسال {0}', [peer!.txMcs]) : tl('استقبال')),
       ),
     ];
   }
@@ -387,13 +388,13 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       }
     }
     return DeskTable(
-      columns: const [('المنفذ', 4), ('الربط', 2), ('الماك', 4), ('التحميل ↓', 3), ('الرفع ↑', 3)],
+      columns: [(tl('المنفذ'), 4), (tl('الربط'), 2), (tl('الماك'), 4), (tl('التحميل ↓'), 3), (tl('الرفع ↑'), 3)],
       rows: [
         for (final i in rows)
           [
             DeskNameCell(
               name: i.ifname,
-              sub: i.plugged ? 'متّصل' : 'مفصول',
+              sub: i.plugged ? tl('متّصل') : tl('مفصول'),
               tone: i.plugged ? AppTone.success : AppTone.neutral,
               dim: !i.plugged,
             ),
@@ -402,7 +403,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
                     alignment: AlignmentDirectional.centerStart,
                     child: DeskPill(i.speed! >= 1000 ? '${i.speed! ~/ 1000}G' : '${i.speed}M', Grade.speedMbps(i.speed)))
                 : deskDash(),
-            i.hwaddr.isNotEmpty ? DeskMonoCell(i.hwaddr, label: 'الماك') : deskDash(),
+            i.hwaddr.isNotEmpty ? DeskMonoCell(i.hwaddr, label: tl('الماك')) : deskDash(),
             DeskRateCell(bps: _rates[i.ifname]?.rxBps, down: true, max: maxRx, live: i.plugged),
             DeskRateCell(bps: _rates[i.ifname]?.txBps, down: false, max: maxTx, live: i.plugged),
           ],
@@ -414,13 +415,13 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     final lat = s.hasLocation ? s.latitude!.toStringAsFixed(6) : null;
     final lng = s.hasLocation ? s.longitude!.toStringAsFixed(6) : null;
     return DeskFactsGrid(maxColumns: 2, facts: [
-      DeskFact('المنصّة', s.host.devmodel, ltr: true, copy: true),
-      DeskFact('البرنامج', s.host.fwversion, ltr: true, copy: true),
-      if ((s.wireless?.essid ?? '').isNotEmpty) DeskFact('اسم الوصلة (ESSID)', s.wireless!.essid, ltr: true, copy: true),
-      if (peer != null && peer.mac.isNotEmpty) DeskFact('ماك الطرف الآخر', peer.mac, ltr: true, copy: true),
+      DeskFact(tl('المنصّة'), s.host.devmodel, ltr: true, copy: true),
+      DeskFact(tl('البرنامج'), s.host.fwversion, ltr: true, copy: true),
+      if ((s.wireless?.essid ?? '').isNotEmpty) DeskFact(tl('اسم الوصلة (ESSID)'), s.wireless!.essid, ltr: true, copy: true),
+      if (peer != null && peer.mac.isNotEmpty) DeskFact(tl('ماك الطرف الآخر'), peer.mac, ltr: true, copy: true),
       if (peer != null && peer.rxSector != null && peer.txSector != null)
-        DeskFact('القطاع (Sector)', '${peer.rxSector}/${peer.txSector}', ltr: true),
-      if (lat != null) DeskFact('الإحداثيّات', '$lat, $lng', ltr: true, copy: true),
+        DeskFact(tl('القطاع (Sector)'), '${peer.rxSector}/${peer.txSector}', ltr: true),
+      if (lat != null) DeskFact(tl('الإحداثيّات'), '$lat, $lng', ltr: true, copy: true),
       // Wave: الراديو الاحتياطيّ والسعة والتعديل والقدرة… (UbntStats.extras).
       for (final e in s.extras) DeskFact(e.k, e.v),
     ]);
@@ -463,7 +464,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             const SizedBox(width: 8),
             Expanded(
                 child: Text(
-              'آخر تحديث فشل — البيانات معروضة من آخر جولة ناجحة',
+              tl('آخر تحديث فشل — البيانات معروضة من آخر جولة ناجحة'),
               style:
                   TextStyle(fontSize: 11, color: AppColors.error, height: 1.4),
             )),
@@ -529,8 +530,8 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
           const SizedBox(width: 6),
           Text(
               _monitoring
-                  ? (freshMs != null ? 'مباشر · قبل $freshMsث' : 'مباشر')
-                  : 'موقوف',
+                  ? (freshMs != null ? tl('مباشر · قبل {0}ث', [freshMs]) : tl('مباشر'))
+                  : tl('موقوف'),
               style: AppType.microBold(
                   color: _monitoring ? AppColors.success : AppColors.textMid)),
         ]),
@@ -539,13 +540,13 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       IconButton(
         onPressed: _loading ? null : _fetch,
         icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.textMid),
-        tooltip: 'تحديث الآن',
+        tooltip: tl('تحديث الآن'),
       ),
       IconButton(
         onPressed: _monitoring ? _stopMonitoring : _startMonitoring,
         icon: Icon(_monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16, color: AppColors.textMid),
-        tooltip: _monitoring ? 'إيقاف المراقبة' : 'بدء المراقبة',
+        tooltip: _monitoring ? tl('إيقاف المراقبة') : tl('بدء المراقبة'),
       ),
     ]);
   }
@@ -659,7 +660,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         const SizedBox(height: 12),
         // شرائط قوّة الإشارة والـSNR (بصريّة، تصعد وتنزل مع القيم)
         _qualityBar(
-          label: 'قوّة الإشارة',
+          label: tl('قوّة الإشارة'),
           percent: _signalPercent(peer.signal),
           badge: _signalLabel(peer.signal),
           color: signalColor,
@@ -678,7 +679,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
           // إنجليزيّاً. `centerRight` كان يثبّته يميناً في الحالتين.
           alignment: AlignmentDirectional.centerStart,
           child: Copyable(
-            label: 'الماك',
+            label: tl('الماك'),
             value: peer.mac,
             child: Text(peer.mac,
                 textDirection: TextDirection.ltr,
@@ -802,7 +803,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         Row(children: [
           Icon(LucideIcons.gauge300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('هامش الإشارة والسعة', style: AppType.bodyBold()),
+          Text(tl('هامش الإشارة والسعة'), style: AppType.bodyBold()),
         ]),
         const SizedBox(height: 12),
         // Signal margin
@@ -810,7 +811,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
           child: Row(children: [
             Expanded(
                 child: _marginTile(
-              label: 'الفعلي',
+              label: tl('الفعلي'),
               value: '$actual',
               unit: 'dBm',
               color: AppColors.textHi,
@@ -818,7 +819,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             const _MarginArrow(),
             Expanded(
                 child: _marginTile(
-              label: 'المتوقّع',
+              label: tl('المتوقّع'),
               value: '$expected',
               unit: 'dBm',
               color: AppColors.textMid,
@@ -826,7 +827,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             _heroDivider(),
             Expanded(
                 child: _marginTile(
-              label: 'الهامش',
+              label: tl('الهامش'),
               value: margin >= 0 ? '+$margin' : '$margin',
               unit: 'dB',
               color: marginColor,
@@ -837,7 +838,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         // Capacity utilization
         if (utilization != null) ...[
           Row(children: [
-            Text('استغلال السعة',
+            Text(tl('استغلال السعة'),
                 style: AppType.microBold(color: AppColors.textMid)),
             const Spacer(),
             Text('${utilization.round()}%',
@@ -910,7 +911,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         Row(children: [
           Icon(LucideIcons.radioTower300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('أداء اللنك', style: AppType.bodyBold()),
+          Text(tl('أداء اللنك'), style: AppType.bodyBold()),
         ]),
         const SizedBox(height: 12),
         // Row 1: سعة التحميل | سعة الرفع
@@ -919,7 +920,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             Expanded(
                 child: _valueCard(
               icon: LucideIcons.arrowDown300,
-              label: 'سعة التحميل',
+              label: tl('سعة التحميل'),
               value: dlMbps ?? '—',
               unit: 'Mbps',
               color: AppColors.success,
@@ -928,7 +929,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             Expanded(
                 child: _valueCard(
               icon: LucideIcons.arrowUp300,
-              label: 'سعة الرفع',
+              label: tl('سعة الرفع'),
               value: ulMbps ?? '—',
               unit: 'Mbps',
               color: AppColors.brandAccent,
@@ -942,7 +943,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             Expanded(
                 child: _valueCard(
               icon: LucideIcons.mapPin300,
-              label: 'المسافة',
+              label: tl('المسافة'),
               value: distanceKm ?? '—',
               unit: 'km',
               color: AppColors.brandAccent,
@@ -951,7 +952,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             Expanded(
                 child: _valueCard(
               icon: LucideIcons.clock300,
-              label: 'مدّة اللنك',
+              label: tl('مدّة اللنك'),
               value: linkUptime ?? '—',
               unit: '',
               color: AppColors.textHi,
@@ -985,7 +986,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         Row(children: [
           Icon(LucideIcons.cpu300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('النظام', style: AppType.bodyBold()),
+          Text(tl('النظام'), style: AppType.bodyBold()),
           const Spacer(),
           if (s.host.temperature != 0)
             Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1005,7 +1006,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
           label: 'CPU',
           percent: cpuPercent,
           // لم تُقرأ ⇒ «—» (أو «يُقاس…» حتى تصل القراءة الكاملة) — لا «0%».
-          detail: cpuPercent == null ? (_partial ? 'يُقاس…' : '—') : '${cpuPercent.round()}%',
+          detail: cpuPercent == null ? (_partial ? tl('يُقاس…') : '—') : '${cpuPercent.round()}%',
         ),
         const SizedBox(height: 8),
         // RAM
@@ -1157,7 +1158,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         Row(children: [
           Icon(LucideIcons.mapPin300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('الموقع', style: AppType.bodyBold()),
+          Text(tl('الموقع'), style: AppType.bodyBold()),
         ]),
         const SizedBox(height: 8),
         Row(children: [
@@ -1169,7 +1170,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
                     textDirection: TextDirection.ltr,
                     style: AppType.pillBold(color: AppColors.textHi)),
                 const SizedBox(height: 2),
-                Text('اضغط لنسخ الإحداثيّات',
+                Text(tl('اضغط لنسخ الإحداثيّات'),
                     style: TextStyle(
                         fontSize: 9.5, height: 1.2, color: AppColors.textLow)),
               ])),
@@ -1177,28 +1178,28 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: '$lat,$lng'));
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('نُسخت الإحداثيّات'),
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(tl('نُسخت الإحداثيّات')),
                     duration: Duration(seconds: 2),
                     behavior: SnackBarBehavior.floating));
               }
             },
             icon: Icon(LucideIcons.copy300, size: 16, color: AppColors.textMid),
-            tooltip: 'نسخ',
+            tooltip: tl('نسخ'),
           ),
           IconButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: mapsUrl));
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('نُسخ رابط Google Maps'),
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(tl('نُسخ رابط Google Maps')),
                     duration: Duration(seconds: 2),
                     behavior: SnackBarBehavior.floating));
               }
             },
             icon: Icon(LucideIcons.externalLink300,
                 size: 16, color: AppColors.brand),
-            tooltip: 'نسخ رابط Google Maps',
+            tooltip: tl('نسخ رابط Google Maps'),
           ),
         ]),
       ]),
@@ -1220,7 +1221,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       header: Row(children: [
         Icon(LucideIcons.info300, size: 16, color: AppColors.brand),
         const SizedBox(width: 6),
-        Text('معلومات الجهاز', style: AppType.bodyBold()),
+        Text(tl('معلومات الجهاز'), style: AppType.bodyBold()),
       ]),
       content: Column(children: [
         _infoRow('Platform', s.host.devmodel),
@@ -1346,9 +1347,9 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         Icon(LucideIcons.circleAlert300, size: 20, color: AppColors.error),
         const SizedBox(width: 8),
         Expanded(
-            child: Text(_error ?? 'خطأ',
+            child: Text(_error ?? tl('خطأ'),
                 style: AppType.bodyStrong(color: AppColors.error))),
-        TextButton(onPressed: _fetch, child: const Text('إعادة')),
+        TextButton(onPressed: _fetch, child: Text(tl('إعادة'))),
       ]),
     );
   }
@@ -1357,10 +1358,10 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
   Color _signalColor(int dbm) => Grade.signal(dbm).fill;
 
   String _signalLabel(int dbm) {
-    if (dbm >= -60) return 'ممتازة';
-    if (dbm >= -70) return 'جيّدة';
-    if (dbm >= -80) return 'مقبولة';
-    return 'ضعيفة';
+    if (dbm >= -60) return tl('ممتازة');
+    if (dbm >= -70) return tl('جيّدة');
+    if (dbm >= -80) return tl('مقبولة');
+    return tl('ضعيفة');
   }
 
   /// dBm → % — mapping خطّي بين -95 (0%) و -40 (100%).
@@ -1381,10 +1382,10 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
   }
 
   String _snrLabel(int snr) {
-    if (snr >= 25) return 'ممتاز';
-    if (snr >= 15) return 'جيّد';
-    if (snr >= 10) return 'مقبول';
-    return 'ضعيف';
+    if (snr >= 25) return tl('ممتاز');
+    if (snr >= 15) return tl('جيّد');
+    if (snr >= 10) return tl('مقبول');
+    return tl('ضعيف');
   }
 
   Color _tempColor(int t) => Grade.temperature(t).fill;

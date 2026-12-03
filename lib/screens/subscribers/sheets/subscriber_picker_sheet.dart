@@ -19,6 +19,7 @@ import '../../../services/merged_mode.dart';
 import '../../../widgets/company_tag.dart';
 import '../../../services/merged_text.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet that lets the admin pick a subscriber to operate on.
 /// Used by the FAB → 'إضافة سريعة' shortcuts for تفعيل / تجديد /
@@ -249,12 +250,12 @@ class _PickerSheetState extends State<_PickerSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.userSearch300,
         title: widget.title,
-        subtitle: (widget.debtorsOnly ? 'اختر مشتركاً عليه دين' : 'اختر مشتركاً') +
+        subtitle: (widget.debtorsOnly ? tl('اختر مشتركاً عليه دين') : tl('اختر مشتركاً')) +
             (!_merged
                 ? ''
                 : MergedMode.focused == null
-                    ? mergedWord(' — من كلّ شركاتك', ' — من كلّ صفحاتك')
-                    : ' — من «${MergedMode.focused!.name}»'),
+                    ? mergedWord(tl(' — من كلّ شركاتك'), tl(' — من كلّ صفحاتك'))
+                    : tl(' — من «{0}»', [MergedMode.focused!.name])),
         onClose: () => Navigator.of(context).pop(),
       ),
       scrollable: false,
@@ -273,7 +274,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: 'ابحث بالاسم أو اليوزر أو الهاتف…',
+                  hintText: tl('ابحث بالاسم أو اليوزر أو الهاتف…'),
                   hintStyle: AppType.input(color: AppColors.textPlaceholder),
                   suffixIcon: _query.isEmpty
                       ? null
@@ -314,7 +315,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                   size: 32, color: _bigError == null ? AppColors.textLow : AppColors.error),
               const SizedBox(height: Sp.sm),
               Text(
-                _bigError ?? 'اكتب اسم المشترك أو يوزره أو هاتفه — قائمة المدينين غير متاحة بعد للحسابات الكبيرة',
+                _bigError ?? tl('اكتب اسم المشترك أو يوزره أو هاتفه — قائمة المدينين غير متاحة بعد للحسابات الكبيرة'),
                 style: AppType.subtitle(color: _bigError == null ? AppColors.textMid : AppColors.error),
                 textAlign: TextAlign.center,
               ),
@@ -323,7 +324,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 OutlinedButton.icon(
                   onPressed: _bigSearch,
                   icon: const Icon(LucideIcons.refreshCw300, size: 14),
-                  label: const Text('إعادة المحاولة'),
+                  label: Text(tl('إعادة المحاولة')),
                 ),
               ],
             ],
@@ -339,7 +340,7 @@ class _PickerSheetState extends State<_PickerSheet> {
             Icon(LucideIcons.circleAlert300, color: AppColors.error, size: 32),
             const SizedBox(height: Sp.sm),
             Text(
-              'تعذّر جلب المشتركين',
+              tl('تعذّر جلب المشتركين'),
               style: AppType.subtitle(color: AppColors.error),
             ),
             const SizedBox(height: Sp.sm),
@@ -349,7 +350,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 _load();
               },
               icon: const Icon(LucideIcons.refreshCw300, size: 14),
-              label: const Text('إعادة المحاولة'),
+              label: Text(tl('إعادة المحاولة')),
             ),
           ],
         ),
@@ -361,7 +362,7 @@ class _PickerSheetState extends State<_PickerSheet> {
         child: Padding(
           padding: const EdgeInsets.all(Sp.lg),
           child: Text(
-            'اكتب اسم المشترك أو يوزره أو هاتفه — «${_mergedBig.first.company.name}» كبيرة تُبحث بالاسم',
+            tl('اكتب اسم المشترك أو يوزره أو هاتفه — «{0}» كبيرة تُبحث بالاسم', [_mergedBig.first.company.name]),
             style: AppType.subtitle(color: AppColors.textMid),
             textAlign: TextAlign.center,
           ),
@@ -380,10 +381,10 @@ class _PickerSheetState extends State<_PickerSheet> {
               const SizedBox(height: Sp.sm),
               Text(
                 widget.debtorsOnly && _query.trim().isEmpty
-                    ? 'لا يوجد مشترك عليه دين'
+                    ? tl('لا يوجد مشترك عليه دين')
                     : widget.debtorsOnly && _big
-                        ? 'لا يوجد مدين يطابق البحث'
-                        : 'لا توجد نتائج',
+                        ? tl('لا يوجد مدين يطابق البحث')
+                        : tl('لا توجد نتائج'),
                 style: AppType.subtitle(color: AppColors.textMid),
                 textAlign: TextAlign.center,
               ),
@@ -524,7 +525,7 @@ class _Row extends StatelessWidget {
                                 ),
                               ),
                               child: Text(
-                                'دين ${formatIQD(sub.debtAbs.round())}',
+                                tl('دين {0}', [formatIQD(sub.debtAbs.round())]),
                                 style: AppType.muted(color: AppColors.error)
                                     .copyWith(
                                   fontSize: 9.5,
@@ -539,7 +540,7 @@ class _Row extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
             ],
           ),
         ),

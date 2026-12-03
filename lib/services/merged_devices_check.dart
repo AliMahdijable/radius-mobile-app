@@ -20,6 +20,7 @@ import 'connection_alerts.dart';
 import 'devices_check.dart';
 import 'devices_check_runner.dart';
 import 'merged_mode.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شركةٌ في نطاق الفحص وأجهزتها. [open]: الشركة المفتوحة (فحصها المعتاد).
 class MergedCheckPart {
@@ -154,7 +155,7 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
       };
       if (remoteMemos.isNotEmpty) await DevicesCheckMemoStore.save(remoteMemos);
     } catch (_) {
-      error ??= 'تعذّر إكمال الفحص';
+      error ??= tl('تعذّر إكمال الفحص');
     } finally {
       if (gen == _gen) {
         running = false;
@@ -172,7 +173,7 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
     if (openOffNetwork) {
       st
         ..status = MergedCheckStatus.noVpn
-        ..message = 'خارج شبكتك — اربط لها VPN من «المزيد» حتى تُفحص أجهزتها عن بُعد';
+        ..message = tl('خارج شبكتك — اربط لها VPN من «المزيد» حتى تُفحص أجهزتها عن بُعد');
       notifyListeners();
       return;
     }
@@ -213,7 +214,7 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
   Future<void> _remotePart(MergedCheckPart p, Map<int, CheckMemo> memos, int gen) async {
     final c = p.company;
     final st = states[c.key]!..status = MergedCheckStatus.running;
-    line = 'يفحص «${c.name}» عبر الـVPN…';
+    line = tl('يفحص «{0}» عبر الـVPN…', [c.name]);
     notifyListeners();
     void fail(MergedCheckStatus s, String msg) {
       st
@@ -223,7 +224,7 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
 
     // «كل الصفحات»: فحص صفحةٍ أخرى عبر VPN الخادم — بخريطة صلاحيّاته فيها (لا devices.deep_check_vpn ⇒ لا فحص، ويُسمّى)
     if (MergedMode.pagePerm(c.key, 'devices.deep_check_vpn') == false) {
-      fail(MergedCheckStatus.failed, MergedMode.noAccess('فحص أجهزتها عبر VPN'));
+      fail(MergedCheckStatus.failed, MergedMode.noAccess(tl('فحص أجهزتها عبر VPN')));
       notifyListeners();
       return;
     }
@@ -231,10 +232,10 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
       final route = await (debugRoute?.call(c) ?? _route());
       if (gen != _gen) return;
       if (route == MergedVpnRoute.missing) {
-        return fail(MergedCheckStatus.noVpn, 'تحتاج VPN للفحص الشامل — افتحها واربط VPN من «المزيد»');
+        return fail(MergedCheckStatus.noVpn, tl('تحتاج VPN للفحص الشامل — افتحها واربط VPN من «المزيد»'));
       }
       if (route == MergedVpnRoute.unknown) {
-        return fail(MergedCheckStatus.failed, 'تعذّر التحقّق من طريق الـVPN — حاول بعد قليل');
+        return fail(MergedCheckStatus.failed, tl('تعذّر التحقّق من طريق الـVPN — حاول بعد قليل'));
       }
       final (lim, subs) = await (
         debugLimits?.call(c) ?? _limits(),
@@ -255,7 +256,7 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
       final start = await (debugStart?.call(c) ?? VpnNowApi.start(VpnNowKind.devices));
       if (gen != _gen) return;
       final id = start.id;
-      if (id == null) return fail(MergedCheckStatus.failed, start.error ?? 'تعذّر بدء الفحص — حاول بعد قليل');
+      if (id == null) return fail(MergedCheckStatus.failed, start.error ?? tl('تعذّر بدء الفحص — حاول بعد قليل'));
       final clock = Stopwatch()..start();
       var misses = 0;
       VpnNowResult? result;
@@ -264,22 +265,22 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
         if (gen != _gen) return;
         final polled = await (debugPoll?.call(c, id) ?? VpnNowApi.poll(id));
         if (polled == null) {
-          if (++misses >= 6) return fail(MergedCheckStatus.failed, 'انقطع الاتصال بالخادم أثناء الفحص');
+          if (++misses >= 6) return fail(MergedCheckStatus.failed, tl('انقطع الاتصال بالخادم أثناء الفحص'));
           continue;
         }
         misses = 0;
         final pr = polled.progress;
         if (pr != null && pr.total > 0) {
-          line = 'يفحص «${c.name}» عبر الـVPN… ${pr.done} من ${pr.total}';
+          line = tl('يفحص «{0}» عبر الـVPN… {1} من {2}', [c.name, pr.done, pr.total]);
           notifyListeners();
         }
         if (polled.done) {
-          result = polled.result ?? const VpnNowResult(ok: false, message: 'تعذّر قراءة نتيجة الفحص');
+          result = polled.result ?? VpnNowResult(ok: false, message: tl('تعذّر قراءة نتيجة الفحص'));
           break;
         }
       }
       if (gen != _gen) return;
-      if (result == null) return fail(MergedCheckStatus.failed, 'انتهت مهلة الفحص — أعد المحاولة');
+      if (result == null) return fail(MergedCheckStatus.failed, tl('انتهت مهلة الفحص — أعد المحاولة'));
       if (!result.ok) return fail(MergedCheckStatus.failed, result.message);
       final byId = {for (final d in result.devices) d.id: d};
       for (final d in p.devices) {
@@ -309,7 +310,7 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
       return DevicesCheck.evaluate(
           d: d,
           alive: null,
-          unreadReason: 'لم يشمله الفحص عبر الـVPN — عنوانه خارج طريق الشركة',
+          unreadReason: tl('لم يشمله الفحص عبر الـVPN — عنوانه خارج طريق الشركة'),
           limits: limits,
           prev: prev,
           viaVpn: true,
@@ -326,12 +327,12 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
         final age = Duration(milliseconds: math.max(0, serverAtMs - own));
         if (age > DevicesCheckRunner.serverVitalsReuse) {
           staleAt = at.subtract(age);
-          note = 'من فحص الخادم ${DevicesCheck.ago(staleAt, at)}';
+          note = tl('من فحص الخادم {0}', [DevicesCheck.ago(staleAt, at)]);
         }
       } else if ('${v?['kind'] ?? ''}' == 'olt') {
         staleAt = at.subtract(serverOltSummaryMaxAge);
         upTo = true;
-        note = 'ملخّص الأولت من فحص الخادم — عمره حتى ${serverOltSummaryMaxAge.inMinutes} د';
+        note = tl('ملخّص الأولت من فحص الخادم — عمره حتى {0} د', [serverOltSummaryMaxAge.inMinutes]);
       }
     }
     return DevicesCheck.evaluate(
@@ -339,7 +340,7 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
       alive: r.alive,
       ms: r.ms,
       detail: st?.detail,
-      unreadReason: r.alive && st == null ? 'يردّ عبر الـVPN — معلوماته لم تُقرأ عن بُعد' : null,
+      unreadReason: r.alive && st == null ? tl('يردّ عبر الـVPN — معلوماته لم تُقرأ عن بُعد') : null,
       limits: limits,
       prev: prev,
       viaVpn: true,
@@ -348,7 +349,7 @@ class MergedDevicesCheckRunner extends DevicesCheckRunner {
       now: at,
       readNote: note,
       staleAt: staleAt,
-      staleFrom: staleAt == null ? null : 'فحص الخادم',
+      staleFrom: staleAt == null ? null : tl('فحص الخادم'),
       staleUpTo: upTo,
     );
   }

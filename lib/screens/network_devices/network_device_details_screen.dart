@@ -41,6 +41,7 @@ import 'widgets/device_ip_link.dart';
 import '../../services/device_stats_cache.dart';
 import '../dashboard/widgets/pill_tabs.dart';
 import 'sector_flow/sector_flow_view.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة تفاصيل جهاز — تصميم متقدّم:
 /// - Hero card بـpulse للـonline + brand icon + stats
@@ -210,7 +211,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
         alignment: AlignmentDirectional.centerStart,
         child: PillTabs<bool>(
           key: const ValueKey('flow-mode-switch'),
-          options: const [(false, 'القراءات'), (true, 'التوزيع')],
+          options: [(false, tl('القراءات')), (true, tl('التوزيع'))],
           current: _flowMode,
           onSelect: (v) => setState(() => _flowMode = v),
         ),
@@ -348,19 +349,19 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       context: context,
       builder: (dialogCtx) => AlertDialog(
         icon: Icon(LucideIcons.trash2300, color: AppColors.error, size: 32),
-        title: const Text('حذف الجهاز'),
+        title: Text(tl('حذف الجهاز')),
         content: Text(
-            'سيُحذف "${_d.name}" نهائياً.\nهذا الإجراء لا يمكن التراجع عنه.'),
+            tl('سيُحذف "{0}" نهائياً.\nهذا الإجراء لا يمكن التراجع عنه.', [_d.name])),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogCtx, false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(dialogCtx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             icon: const Icon(LucideIcons.trash2300, size: 16),
-            label: const Text('حذف نهائي'),
+            label: Text(tl('حذف نهائي')),
           ),
         ],
       ),
@@ -372,7 +373,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
-      showSheetSnack(context, 'فشل الحذف: $e', isError: true);
+      showSheetSnack(context, tl('فشل الحذف: {0}', [e]), isError: true);
     }
   }
 
@@ -409,21 +410,21 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(LucideIcons.power300, color: AppColors.warning, size: 32),
-        title: const Text('إعادة تشغيل الجهاز'),
+        title: Text(tl('إعادة تشغيل الجهاز')),
         content: Text(
-          'سيُعاد تشغيل "${_d.name}" الآن.\n'
-          'الجهاز سيكون غير متاح لمدة 1-2 دقيقة.',
+          tl('سيُعاد تشغيل "{0}" الآن.\n'
+          'الجهاز سيكون غير متاح لمدة 1-2 دقيقة.', [_d.name]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
             icon: const Icon(LucideIcons.power300, size: 16),
-            label: const Text('إعادة تشغيل'),
+            label: Text(tl('إعادة تشغيل')),
           ),
         ],
       ),
@@ -449,7 +450,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
             final p = _d.apiPort;
             final ok = await EdgeSwitchApi.reboot(
                 host: _d.ip, user: user, pass: pass, port: (p == null || p == 22) ? EdgeSwitchApi.defaultPort : p);
-            if (!ok) throw UbntException('لم يقبل السويتش أمر إعادة التشغيل — تأكّد من بيانات الدخول');
+            if (!ok) throw UbntException(tl('لم يقبل السويتش أمر إعادة التشغيل — تأكّد من بيانات الدخول'));
             break;
           }
           await UbntApi.rebootDevice(
@@ -480,7 +481,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
           const SizedBox(width: 8),
           Expanded(
               child: Text(
-                  'تمّ إرسال reboot لـ${_d.name} — الجهاز يعيد التشغيل الآن')),
+                  tl('تمّ إرسال reboot لـ{0} — الجهاز يعيد التشغيل الآن', [_d.name]))),
         ]),
         backgroundColor: AppColors.success,
         duration: const Duration(seconds: 4),
@@ -500,7 +501,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
           const Icon(LucideIcons.circleAlert300,
               color: AppColors.onBrand, size: 18),
           const SizedBox(width: 8),
-          Expanded(child: Text('فشل reboot: $msg')),
+          Expanded(child: Text(tl('فشل reboot: {0}', [msg]))),
         ]),
         backgroundColor: AppColors.errorFill,
         duration: const Duration(seconds: 6),
@@ -550,7 +551,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('تعذّر الحفظ: $e'),
+        content: Text(tl('تعذّر الحفظ: {0}', [e])),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
       ));
@@ -591,7 +592,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
             if (_isVsolOlt(_d) && Perms.has('devices.monitor'))
               IconButton(
                 icon: const Icon(LucideIcons.cable300, size: 18),
-                tooltip: 'شبكة الألياف',
+                tooltip: tl('شبكة الألياف'),
                 onPressed: () => openFiberHome(context, [_d], oltId: _d.id),
               ),
             // Reboot — يظهر فقط للأجهزة الي عندها credentials وبروتوكول مدعوم
@@ -603,7 +604,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2))
                     : Icon(LucideIcons.power300, size: 18, color: AppColors.warning),
-                tooltip: 'إعادة تشغيل الجهاز',
+                tooltip: tl('إعادة تشغيل الجهاز'),
                 onPressed: _rebooting ? null : _confirmAndReboot,
               ),
             if (Perms.has('devices.manage')) ...[
@@ -884,8 +885,8 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                 const SizedBox(width: 6),
                 Text(
                   online
-                      ? 'متّصل'
-                      : (_d.lastStatus == 'offline' ? 'غير متّصل' : 'لم يُفحص'),
+                      ? tl('متّصل')
+                      : (_d.lastStatus == 'offline' ? tl('غير متّصل') : tl('لم يُفحص')),
                   style: AppType.bodyBold(color: _statusColor),
                 ),
               ]),
@@ -1038,21 +1039,21 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   // ══════════════════════════════════════════════════════════════
   Widget _deskHero() {
     final online = _d.lastStatus == 'online';
-    final statusText = online ? 'متّصل' : (_d.lastStatus == 'offline' ? 'غير متّصل' : 'لم يُفحص');
+    final statusText = online ? tl('متّصل') : (_d.lastStatus == 'offline' ? tl('غير متّصل') : tl('لم يُفحص'));
     final times = _history.where((h) => h.ms != null).map((h) => h.ms!).toList();
     final avg = times.isEmpty ? null : (times.reduce((a, b) => a + b) / times.length).round();
     final min = times.isEmpty ? null : times.reduce(math.min);
     final max = times.isEmpty ? null : times.reduce(math.max);
     final facts = <(IconData, String, String)>[
-      (LucideIcons.globe300, 'العنوان', _d.ip),
-      (LucideIcons.tag300, 'النوع', NetworkDeviceLabels.typeLabel(_d.type)),
-      if (_d.model != null && _d.model!.isNotEmpty) (LucideIcons.box300, 'الطراز', _d.model!),
-      if (_region != null) (LucideIcons.mapPin300, 'المنطقة', _region!.name),
-      if (_d.location != null && _d.location!.isNotEmpty) (LucideIcons.building2300, 'الموقع', _d.location!),
+      (LucideIcons.globe300, tl('العنوان'), _d.ip),
+      (LucideIcons.tag300, tl('النوع'), NetworkDeviceLabels.typeLabel(_d.type)),
+      if (_d.model != null && _d.model!.isNotEmpty) (LucideIcons.box300, tl('الطراز'), _d.model!),
+      if (_region != null) (LucideIcons.mapPin300, tl('المنطقة'), _region!.name),
+      if (_d.location != null && _d.location!.isNotEmpty) (LucideIcons.building2300, tl('الموقع'), _d.location!),
       if (_d.protocol != null)
         (
           _protocolIcon(_d.protocol!),
-          'الاتصال',
+          tl('الاتصال'),
           '${NetworkDeviceLabels.protocolLabel(_d.protocol!)}${_d.apiPort != null ? ":${_d.apiPort}" : ""}'
               '${_d.hasCredentials ? ' · بيانات الدخول محفوظة' : ''}',
         ),
@@ -1070,7 +1071,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
           children: [
             // الصورة: كبيرة، والنقر يفتحها بحجمٍ كامل قابلٍ للتكبير.
             Tooltip(
-              message: 'عرض الصورة بحجمٍ كبير',
+              message: tl('عرض الصورة بحجمٍ كبير'),
               child: Material(
                 color: AppColors.surfaceSunken,
                 borderRadius: BorderRadius.circular(R.lg),
@@ -1148,7 +1149,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                                   Text(f.$2, style: AppType.micro(color: AppColors.textMid)),
                                   // الزرّ الأيمن (أو الضغط المطوّل) ينسخ القيمة — المالك ٢٤ أكتوبر؛ والعنوان رابطٌ يفتح الجهاز
                                   // بالمتصفح (٣٠ أكتوبر).
-                                  if (f.$2 == 'العنوان')
+                                  if (tlIs(f.$2, 'العنوان'))
                                     DeviceIpLink(f.$3, style: AppType.bodyBold())
                                   else
                                     Copyable(
@@ -1185,7 +1186,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                       borderRadius: BorderRadius.circular(R.md),
                     ),
                     child: Column(children: [
-                      Text('زمن الاستجابة', style: AppType.micro(color: AppColors.textMid)),
+                      Text(tl('زمن الاستجابة'), style: AppType.micro(color: AppColors.textMid)),
                       const SizedBox(height: 4),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -1215,15 +1216,15 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                               height: 14,
                               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
                           : Icon(LucideIcons.zap300, size: 16, color: AppColors.brand),
-                      label: Text('فحص الآن (ping)', style: AppType.bodyBold(color: AppColors.brand)),
+                      label: Text(tl('فحص الآن (ping)'), style: AppType.bodyBold(color: AppColors.brand)),
                       style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.border)),
                     ),
                   ),
                   const SizedBox(height: Sp.sm),
-                  _deskStat('المتوسّط', avg == null ? '—' : '$avg ms'),
-                  _deskStat('الأدنى / الأقصى', (min == null || max == null) ? '—' : '$min / $max ms'),
+                  _deskStat(tl('المتوسّط'), avg == null ? '—' : '$avg ms'),
+                  _deskStat(tl('الأدنى / الأقصى'), (min == null || max == null) ? '—' : '$min / $max ms'),
                   _deskStat(
-                    'فقدان الحزم',
+                    tl('فقدان الحزم'),
                     _lastPacketLoss == null ? '—' : '${_lastPacketLoss!.toInt()}%',
                     color: _lastPacketLoss != null && _lastPacketLoss! > 0 ? AppColors.error : null,
                   ),
@@ -1287,7 +1288,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                 ),
               ),
               const SizedBox(height: Sp.sm),
-              Text('اسحب للتحريك، وعجلة الفأرة للتكبير', style: AppType.micro(color: AppColors.textLow)),
+              Text(tl('اسحب للتحريك، وعجلة الفأرة للتكبير'), style: AppType.micro(color: AppColors.textLow)),
               if (canPick) ...[
                 const SizedBox(height: Sp.md),
                 Align(
@@ -1295,7 +1296,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.of(ctx).pop(true),
                     icon: Icon(LucideIcons.images300, size: 16, color: AppColors.brand),
-                    label: Text('تغيير الصورة', style: AppType.bodyBold(color: AppColors.brand)),
+                    label: Text(tl('تغيير الصورة'), style: AppType.bodyBold(color: AppColors.brand)),
                   ),
                 ),
               ],
@@ -1397,7 +1398,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       Expanded(
           child: _statCard(
         icon: LucideIcons.zap300,
-        label: 'المتوسّط',
+        label: tl('المتوسّط'),
         value: avg == null ? '—' : '$avg',
         unit: avg == null ? '' : 'ms',
         color: AppColors.brand,
@@ -1406,7 +1407,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       Expanded(
           child: _statCard(
         icon: LucideIcons.chartLine300,
-        label: 'الأدنى/الأقصى',
+        label: tl('الأدنى/الأقصى'),
         value: (min == null || max == null) ? '—' : '$min/$max',
         unit: '',
         color: AppColors.info,
@@ -1415,7 +1416,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       Expanded(
           child: _statCard(
         icon: LucideIcons.packageX300,
-        label: 'فقدان الحزم',
+        label: tl('فقدان الحزم'),
         value: _lastPacketLoss == null ? '—' : '${_lastPacketLoss!.toInt()}',
         unit: _lastPacketLoss == null ? '' : '%',
         color: _lastPacketLoss != null && _lastPacketLoss! > 0
@@ -1507,7 +1508,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
         Row(children: [
           Icon(LucideIcons.stickyNote300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('ملاحظات',
+          Text(tl('ملاحظات'),
               style: AppType.bodyBold()),
         ]),
         const SizedBox(height: 8),
@@ -1598,9 +1599,9 @@ extension _UbntHint on _NetworkDeviceDetailsScreenState {
             (_d.brand == 'ubnt' && _isUbntMonitorable(_d))) &&
         !_d.hasCredentials;
     final msg = needsApi
-        ? 'اختر بروتوكول API + أدخل user/password للـUBNT لعرض signal + throughput + stations'
+        ? tl('اختر بروتوكول API + أدخل user/password للـUBNT لعرض signal + throughput + stations')
         : (needsCreds
-            ? 'أدخل user/password لعرض المراقبة الحيّة (default: ubnt/ubnt)'
+            ? tl('أدخل user/password لعرض المراقبة الحيّة (default: ubnt/ubnt)')
             : '');
     return Container(
       padding: const EdgeInsets.all(Sp.md),
@@ -1624,7 +1625,7 @@ extension _UbntHint on _NetworkDeviceDetailsScreenState {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مراقبة UBNT airOS متوفّرة',
+            Text(tl('مراقبة UBNT airOS متوفّرة'),
                 style: AppType.bodyBold()),
             const SizedBox(height: 4),
             Text(msg,
@@ -1664,10 +1665,10 @@ extension _UbntHint on _NetworkDeviceDetailsScreenState {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('المراقبة الحيّة مقفلة',
+            Text(tl('المراقبة الحيّة مقفلة'),
                 style: AppType.bodyBold()),
             const SizedBox(height: 4),
-            Text('تحتاج صلاحيّة "مراقبة Live" — راجع المدير.',
+            Text(tl('تحتاج صلاحيّة "مراقبة Live" — راجع المدير.'),
                 style: TextStyle(
                     fontSize: 11, color: AppColors.textMid, height: 1.4)),
           ]),
@@ -1680,10 +1681,10 @@ extension _UbntHint on _NetworkDeviceDetailsScreenState {
 extension _MikrotikHint on _NetworkDeviceDetailsScreenState {
   Widget _mikrotikHint() {
     final msg = !_isMikrotikMonitorable(_d)
-        ? 'اختر API أو SSH أو SNMP للراوتر لتفعيل المراقبة الحيّة — مع API يُجرَّب الويب وSSH تلقائيّاً إن كان منفذه مقفولاً'
+        ? tl('اختر API أو SSH أو SNMP للراوتر لتفعيل المراقبة الحيّة — مع API يُجرَّب الويب وSSH تلقائيّاً إن كان منفذه مقفولاً')
         : (_d.protocol == 'snmp'
-            ? 'أدخل الـcommunity لتفعيل المراقبة الحيّة عبر SNMP'
-            : 'أدخل user/password للراوتر لتفعيل المراقبة الحيّة');
+            ? tl('أدخل الـcommunity لتفعيل المراقبة الحيّة عبر SNMP')
+            : tl('أدخل user/password للراوتر لتفعيل المراقبة الحيّة'));
     return Container(
       padding: const EdgeInsets.all(Sp.md),
       decoration: BoxDecoration(
@@ -1705,7 +1706,7 @@ extension _MikrotikHint on _NetworkDeviceDetailsScreenState {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مراقبة حيّة متوفّرة لـMikrotik',
+            Text(tl('مراقبة حيّة متوفّرة لـMikrotik'),
                 style: AppType.bodyBold()),
             const SizedBox(height: 4),
             Text(msg,
@@ -1716,7 +1717,7 @@ extension _MikrotikHint on _NetworkDeviceDetailsScreenState {
         IconButton(
           icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.brand),
           onPressed: _edit,
-          tooltip: 'تعديل',
+          tooltip: tl('تعديل'),
         ),
       ]),
     );
@@ -1728,11 +1729,11 @@ extension _MimosaHint on _NetworkDeviceDetailsScreenState {
     final needsSnmp = _d.protocol != 'snmp';
     final needsCreds = _d.protocol == 'snmp' && !_d.hasCredentials;
     final msg = needsSnmp
-        ? 'اختر بروتوكول SNMP + أدخل الـcommunity string (في حقل كلمة المرور) لعرض signal + throughput + margin.\n'
-            'Mimosa يعطّل SSH/Telnet بشكل نهائي — SNMP هو الخيار الوحيد.'
+        ? tl('اختر بروتوكول SNMP + أدخل الـcommunity string (في حقل كلمة المرور) لعرض signal + throughput + margin.\n'
+            'Mimosa يعطّل SSH/Telnet بشكل نهائي — SNMP هو الخيار الوحيد.')
         : (needsCreds
-            ? 'أدخل SNMP community string (default: public). '
-                'فعّل SNMP من web UI للجهاز: Preferences → Management → SNMP.'
+            ? tl('أدخل SNMP community string (default: public). '
+                'فعّل SNMP من web UI للجهاز: Preferences → Management → SNMP.')
             : '');
     return Container(
       padding: const EdgeInsets.all(Sp.md),
@@ -1758,7 +1759,7 @@ extension _MimosaHint on _NetworkDeviceDetailsScreenState {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مراقبة Mimosa عبر SNMP',
+            Text(tl('مراقبة Mimosa عبر SNMP'),
                 style: AppType.bodyBold()),
             const SizedBox(height: 4),
             Text(msg,
@@ -1784,15 +1785,15 @@ extension _RuijieHint on _NetworkDeviceDetailsScreenState {
     final vendor = OltProfile.fromDevice(_d).vendor;
     final bdcom = vendor == OltVendor.bdcom;
     // HSGQ: المسار كما في واجهة الجهاز نفسها (لقطة المالك ٢٨ أكتوبر).
-    const hsgqWhere = 'HSGQ: من واجهة الجهاز Advanced Setting ← Service ← SNMP، والمطلوب «Read Community» (الافتراضيّة "public").';
-    const cdataWhere = 'C-Data: المطلوب «Read Community» للقراءة — الافتراضيّة "public".';
+    final hsgqWhere = tl('HSGQ: من واجهة الجهاز Advanced Setting ← Service ← SNMP، والمطلوب «Read Community» (الافتراضيّة "public").');
+    final cdataWhere = tl('C-Data: المطلوب «Read Community» للقراءة — الافتراضيّة "public".');
     final where = switch (vendor) { OltVendor.hsgq => hsgqWhere, OltVendor.cdata => cdataWhere, _ => null };
     final msg = where != null
-        ? (needsSnmp ? 'اختر بروتوكول SNMP وأدخل الـcommunity.\n$where' : 'أدخل الـcommunity string.\n$where')
+        ? (needsSnmp ? tl('اختر بروتوكول SNMP وأدخل الـcommunity.\n{0}', [where]) : tl('أدخل الـcommunity string.\n{0}', [where]))
         : needsSnmp
-            ? 'اختر بروتوكول SNMP وأدخل الـcommunity.\n'
-                '${bdcom ? 'BDCOM: تُضبط بالأمر snmp-server community <الاسم> ro من الـCLI.' : 'VSOL V1600D: الافتراضيّة عادةً "public" للقراءة، وتُضبط من واجهة الجهاز أو بالأمر snmp-server community.'}'
-            : 'أدخل الـcommunity string.${bdcom ? '' : ' الافتراضيّة على V1600D عادةً "public".'}';
+            ? tl('اختر بروتوكول SNMP وأدخل الـcommunity.\n'
+                '{0}', [bdcom ? tl('BDCOM: تُضبط بالأمر snmp-server community <الاسم> ro من الـCLI.') : tl('VSOL V1600D: الافتراضيّة عادةً "public" للقراءة، وتُضبط من واجهة الجهاز أو بالأمر snmp-server community.')])
+            : tl('أدخل الـcommunity string.{0}', [bdcom ? '' : tl(' الافتراضيّة على V1600D عادةً "public".')]);
     return Container(
       padding: const EdgeInsets.all(Sp.md),
       decoration: BoxDecoration(
@@ -1814,7 +1815,7 @@ extension _RuijieHint on _NetworkDeviceDetailsScreenState {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مراقبة OLT عبر SNMP', style: AppType.bodyBold()),
+            Text(tl('مراقبة OLT عبر SNMP'), style: AppType.bodyBold()),
             const SizedBox(height: 4),
             Text(msg,
                 style: TextStyle(
@@ -1833,11 +1834,11 @@ extension _RuijieHint on _NetworkDeviceDetailsScreenState {
     final needsSnmp = _d.protocol != 'snmp';
     final needsCreds = _d.protocol == 'snmp' && !_d.hasCredentials;
     final msg = needsSnmp
-        ? 'اختر بروتوكول SNMP + أدخل الـcommunity string (في حقل كلمة المرور).\n'
-            'Ruijie/Reyee: فعّل SNMP من web UI (Advanced → Basics → SNMP) وأنشئ Read Community.'
+        ? tl('اختر بروتوكول SNMP + أدخل الـcommunity string (في حقل كلمة المرور).\n'
+            'Ruijie/Reyee: فعّل SNMP من web UI (Advanced → Basics → SNMP) وأنشئ Read Community.')
         : (needsCreds
-            ? 'أدخل SNMP community string. '
-                'أنشئه من Reyee web UI: Advanced → Basics → SNMP → أضف Community مع صلاحية Read.'
+            ? tl('أدخل SNMP community string. '
+                'أنشئه من Reyee web UI: Advanced → Basics → SNMP → أضف Community مع صلاحية Read.')
             : '');
     return Container(
       padding: const EdgeInsets.all(Sp.md),
@@ -1863,7 +1864,7 @@ extension _RuijieHint on _NetworkDeviceDetailsScreenState {
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مراقبة Ruijie / Reyee عبر SNMP',
+            Text(tl('مراقبة Ruijie / Reyee عبر SNMP'),
                 style: AppType.bodyBold()),
             const SizedBox(height: 4),
             Text(msg,
@@ -1910,12 +1911,12 @@ extension _CiscoHint on _NetworkDeviceDetailsScreenState {
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('مراقبة سويتش Cisco', style: AppType.bodyBold()),
+              Text(tl('مراقبة سويتش Cisco'), style: AppType.bodyBold()),
               const SizedBox(height: 4),
               Text(
-                'اختر SSH وأدخل بيانات دخول السويتش لعرض النظام والمنافذ. '
+                tl('اختر SSH وأدخل بيانات دخول السويتش لعرض النظام والمنافذ. '
                 'إذا كان الجهاز يدعم Telnet فقط، اختره وحدّد منفذه. '
-                'تحتاج صلاحية قراءة أوامر show.',
+                'تحتاج صلاحية قراءة أوامر show.'),
                 style: AppType.body(color: AppColors.textMid),
               ),
             ]),
@@ -1924,7 +1925,7 @@ extension _CiscoHint on _NetworkDeviceDetailsScreenState {
             IconButton(
               icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.brand),
               onPressed: _edit,
-              tooltip: 'إعداد الاتصال',
+              tooltip: tl('إعداد الاتصال'),
             ),
         ]),
       );

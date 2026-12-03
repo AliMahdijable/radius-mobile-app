@@ -5,6 +5,7 @@ import '../../../theme/spacing.dart';
 import 'device_probe_card.dart';
 import 'foldable_section.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الجهاز الثاني» (نانو + راوتر، ١٢ نوفمبر — المالك: «المشترك اكو عدهم نانو وراوتر… فالكارت يطلع معلومات نانو ومعلومات راوترته»):
 /// كرت معلومات جهازٍ ثانٍ تحت كرت الجهاز، يظهر حين يحفظ الوكيل عنواناً ثانياً في إعداد المشترك (زرّ الإعدادات في الكرت) — ويختفي
@@ -70,7 +71,7 @@ class _SecondDeviceSlotState extends State<SecondDeviceSlot> {
       padding: const EdgeInsets.only(top: Sp.md),
       child: FoldableSection(
         id: 'dev2',
-        title: 'الجهاز الثاني',
+        title: tl('الجهاز الثاني'),
         icon: LucideIcons.router300,
         builder: (fold) => DeviceProbeCard(
           key: ValueKey('second-device-${widget.company ?? ''}-${widget.username}-$_rev'),

@@ -21,7 +21,7 @@ void main() {
         ),
       );
 
-  const fields = [
+  final fields = [
     rpDateField,
     OrderField('amount', 'المبلغ', OrderKind.number),
     OrderField('name', 'الاسم', OrderKind.text),

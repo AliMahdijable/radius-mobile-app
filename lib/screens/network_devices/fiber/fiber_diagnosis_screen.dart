@@ -28,6 +28,7 @@ import 'fiber_outage_screen.dart';
 import 'fiber_sheets.dart';
 import 'fiber_tech_screen.dart';
 import 'fiber_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تشخيص المشترك» — المشترك يتّصل «النت طافي»: بنظرةٍ واحدة الاشتراك ثمّ جهاز الألياف ثمّ الضوء ثمّ الراوتر.
 class FiberDiagnosisScreen extends StatefulWidget {
@@ -126,15 +127,15 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
     final d = FiberDiagnose.of(
       sub: sub == null ? null : FiberSubs.facts(sub),
       subUnknown: _username == null
-          ? 'غير مربوط بمشترك'
-          : (_subLoading ? 'يقرأ حسابه من الساس…' : 'ما قدرنا نقرأ حسابه من الساس'),
+          ? tl('غير مربوط بمشترك')
+          : (_subLoading ? tl('يقرأ حسابه من الساس…') : tl('ما قدرنا نقرأ حسابه من الساس')),
       onu: onu,
       inOutage: inOutage,
       boxOnline: neighbours.where((o) => o.online).length,
       boxTotal: neighbours.length,
     );
     final title = sub == null
-        ? (onu == null ? 'تشخيص' : fiberOnuTitle(layout, _m.oltId, onu))
+        ? (onu == null ? tl('تشخيص') : fiberOnuTitle(layout, _m.oltId, onu))
         : (sub.fullName.trim().isEmpty ? sub.username : sub.fullName.trim());
     final subtitle = [
       if (sub != null) sub.username,
@@ -157,12 +158,12 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
           actions: [
             if (phone != null && phone.isNotEmpty) ...[
               IconButton(
-                tooltip: 'اتصل',
+                tooltip: tl('اتصل'),
                 icon: const Icon(LucideIcons.phone300, size: 20),
                 onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
               ),
               IconButton(
-                tooltip: 'واتساب',
+                tooltip: tl('واتساب'),
                 icon: const Icon(LucideIcons.messageCircle300, size: 20, color: AppColors.channelWhatsApp),
                 onPressed: () => openManualWa(phone: phone, message: '', context: context),
               ),
@@ -183,7 +184,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
               child: Text(iso(subtitle), style: AppType.body(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           if (_m.error != null) FiberNotice(text: _m.error!, tone: AppTone.danger, onRetry: _m.refreshNow, icon: LucideIcons.wifiOff300),
-          if (_subLoading && sub == null) const FiberNotice(text: 'يقرأ حساب المشترك من الساس…', tone: AppTone.info),
+          if (_subLoading && sub == null) FiberNotice(text: tl('يقرأ حساب المشترك من الساس…'), tone: AppTone.info),
           _verdict(d, onu, sub, boxId),
           _chain(d),
           if (onu != null) _fiberCard(onu, boxId),
@@ -197,7 +198,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
                   await _loadSub();
                 },
                 icon: const Icon(LucideIcons.link300, size: 16),
-                label: const Text('اربط هذا الجهاز بمشترك'),
+                label: Text(tl('اربط هذا الجهاز بمشترك')),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               ),
             ),
@@ -235,34 +236,34 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
     switch (d.kind) {
       case FiberVerdictKind.router:
         if (hasPhone) {
-          actions.add(('أرسل له خطوات إعادة التشغيل', LucideIcons.messageCircle300, () => wa(
+          actions.add((tl('أرسل له خطوات إعادة التشغيل'), LucideIcons.messageCircle300, () => wa(
               'مشتركنا العزيز، الخطّ عندك سليم. رجاءً أطفئ الراوتر دقيقة ثمّ شغّله، وإذا ما رجع النت تأكّد من سلك الراوتر وابلغنا.')));
         }
-        actions.add(('افتح وضع الفنّي', LucideIcons.wrench300, tech));
+        actions.add((tl('افتح وضع الفنّي'), LucideIcons.wrench300, tech));
       case FiberVerdictKind.fiberHome:
       case FiberVerdictKind.onuDown:
-        actions.add(('وضع الفنّي', LucideIcons.wrench300, tech));
-        if (hasPhone) actions.add(('طمئِن المشترك', LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، شفنا الخلل بخطّك والفنّي راح يتواصل وياك قريباً.')));
+        actions.add((tl('وضع الفنّي'), LucideIcons.wrench300, tech));
+        if (hasPhone) actions.add((tl('طمئِن المشترك'), LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، شفنا الخلل بخطّك والفنّي راح يتواصل وياك قريباً.')));
       case FiberVerdictKind.power:
-        if (hasPhone) actions.add(('طمئِنه بالواتساب', LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، جهاز الإنترنت عندك مطفأ لانقطاع الكهرباء. يرجع النت وحده لمّا ترجع الكهرباء.')));
+        if (hasPhone) actions.add((tl('طمئِنه بالواتساب'), LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، جهاز الإنترنت عندك مطفأ لانقطاع الكهرباء. يرجع النت وحده لمّا ترجع الكهرباء.')));
       case FiberVerdictKind.outage:
         final e = _m.outages.where((x) => onu != null && x.onuKeys.contains(onu.key)).firstOrNull;
         if (e != null) {
-          actions.add(('افتح العطل', LucideIcons.scissors300,
+          actions.add((tl('افتح العطل'), LucideIcons.scissors300,
               () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey)))));
         }
-        if (hasPhone) actions.add(('طمئِن المشترك', LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، صار عطل بخطّ الألياف بمنطقتكم والفنّي يعمل عليه.')));
+        if (hasPhone) actions.add((tl('طمئِن المشترك'), LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، صار عطل بخطّ الألياف بمنطقتكم والفنّي يعمل عليه.')));
       case FiberVerdictKind.subscription:
         if (sub != null) {
-          actions.add(('افتح صفحة المشترك', LucideIcons.userRound300,
+          actions.add((tl('افتح صفحة المشترك'), LucideIcons.userRound300,
               () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub)))));
         }
-        if (hasPhone) actions.add(('أرسل له تذكيراً', LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، اشتراكك منتهي. جدّده حتى يرجع النت.')));
+        if (hasPhone) actions.add((tl('أرسل له تذكيراً'), LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، اشتراكك منتهي. جدّده حتى يرجع النت.')));
       case FiberVerdictKind.weakLight:
-        actions.add(('افتح وضع الفنّي', LucideIcons.wrench300, tech));
+        actions.add((tl('افتح وضع الفنّي'), LucideIcons.wrench300, tech));
       case FiberVerdictKind.allGood:
       case FiberVerdictKind.onuOnly:
-        if (onu != null) actions.add(('وضع الفنّي', LucideIcons.wrench300, tech));
+        if (onu != null) actions.add((tl('وضع الفنّي'), LucideIcons.wrench300, tech));
       case FiberVerdictKind.noOnu:
         break;
     }
@@ -286,7 +287,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
             const SizedBox(width: Sp.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('التشخيص', style: AppType.labelBold(color: tone.onSoft)),
+                Text(tl('التشخيص'), style: AppType.labelBold(color: tone.onSoft)),
                 Text(d.title, style: AppType.sheetTitle(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
               ]),
             ),
@@ -325,7 +326,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
         child: FiberCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('الفحص خطوة بخطوة', style: AppType.cardTitleBold(color: AppColors.textHi)),
+            Text(tl('الفحص خطوة بخطوة'), style: AppType.cardTitleBold(color: AppColors.textHi)),
             const SizedBox(height: Sp.md),
             for (var i = 0; i < d.steps.length; i++) _step(d.steps[i], last: i == d.steps.length - 1),
           ]),
@@ -334,13 +335,13 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
 
   Widget _step(FiberDiagStep s, {required bool last}) {
     final (AppTone tone, IconData icon, String word) = switch (s.state) {
-      FiberStepState.ok => (AppTone.success, LucideIcons.check300, 'سليم'),
-      FiberStepState.bad => (AppTone.danger, LucideIcons.x300, 'فيه مشكلة'),
-      FiberStepState.warn => (AppTone.warning, LucideIcons.triangleAlert300, 'انتبه'),
-      FiberStepState.skip => (AppTone.neutral, LucideIcons.minus300, 'ما ينفحص الآن'),
+      FiberStepState.ok => (AppTone.success, LucideIcons.check300, tl('سليم')),
+      FiberStepState.bad => (AppTone.danger, LucideIcons.x300, tl('فيه مشكلة')),
+      FiberStepState.warn => (AppTone.warning, LucideIcons.triangleAlert300, tl('انتبه')),
+      FiberStepState.skip => (AppTone.neutral, LucideIcons.minus300, tl('ما ينفحص الآن')),
     };
     return Semantics(
-      label: '${s.title}، $word، ${s.detail}',
+      label: tl('{0}، {1}، {2}', [s.title, word, s.detail]),
       excludeSemantics: true,
       child: IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -380,12 +381,12 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
     final online = onu.online;
     String v(double? x, int digits, String unit) => x == null ? '—' : '${x.toStringAsFixed(digits)}$unit';
     final facts = <(String, String)>[
-      ('الضوء', online ? v(onu.rx, 1, ' dBm') : '—'),
-      ('الإرسال', online ? v(onu.tx, 1, ' dBm') : '—'),
-      ('الحرارة', online ? v(onu.tempC, 0, '°') : '—'),
-      ('الفولتية', online ? v(onu.voltV, 2, ' V') : '—'),
-      (online ? 'متّصل منذ' : 'منقطع منذ', onu.changedAt == null ? '—' : FiberText.clock(onu.changedAt!)),
-      ('الحالة', online ? 'متّصل' : (onu.reason == null ? 'مفصول' : fiberReasonLabel(onu.reason!))),
+      (tl('الضوء'), online ? v(onu.rx, 1, ' dBm') : '—'),
+      (tl('الإرسال'), online ? v(onu.tx, 1, ' dBm') : '—'),
+      (tl('الحرارة'), online ? v(onu.tempC, 0, '°') : '—'),
+      (tl('الفولتية'), online ? v(onu.voltV, 2, ' V') : '—'),
+      (online ? tl('متّصل منذ') : tl('منقطع منذ'), onu.changedAt == null ? '—' : FiberText.clock(onu.changedAt!)),
+      (tl('الحالة'), online ? tl('متّصل') : (onu.reason == null ? tl('مفصول') : fiberReasonLabel(onu.reason!))),
     ];
     final cols = fiberWide(context) ? 6 : 3;
     return Padding(
@@ -395,7 +396,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('جهاز الألياف', style: AppType.cardTitleBold(color: AppColors.textHi)),
+                Text(tl('جهاز الألياف'), style: AppType.cardTitleBold(color: AppColors.textHi)),
                 Text(
                   iso([onu.display, if (onu.onu.vendor != null) onu.onu.vendor!, if (boxId != null) layout.boxes[boxId]!.name].join(' · ')),
                   style: AppType.muted(color: AppColors.textMid),
@@ -404,7 +405,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
                 ),
               ]),
             ),
-            FiberPill(online ? 'متّصل' : 'منقطع', tone: online ? AppTone.success : AppTone.danger),
+            FiberPill(online ? tl('متّصل') : tl('منقطع'), tone: online ? AppTone.success : AppTone.danger),
           ]),
           const SizedBox(height: Sp.md),
           LayoutBuilder(builder: (context, c) {
@@ -425,7 +426,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
           }),
           const SizedBox(height: Sp.md),
           Row(children: [
-            Expanded(child: FitLine(child: Text('الضوء آخر 7 أيّام', style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis))),
+            Expanded(child: FitLine(child: Text(tl('الضوء آخر 7 أيّام'), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis))),
             FiberSpark(days: days, width: 120, height: 28),
             const SizedBox(width: Sp.sm),
             Text(_trendWord(days), style: AppType.pillBold(color: AppColors.textHi)),
@@ -433,7 +434,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
           if (onu.onu.serial != null || onu.onu.mac != null) ...[
             Divider(height: Sp.xl, color: AppColors.divider),
             Row(children: [
-              Expanded(child: Text(onu.onu.serial != null ? 'SN' : 'ماك الجهاز', style: AppType.muted(color: AppColors.textMid), maxLines: 1)),
+              Expanded(child: Text(onu.onu.serial != null ? 'SN' : tl('ماك الجهاز'), style: AppType.muted(color: AppColors.textMid), maxLines: 1)),
               Text(iso(onu.onu.serial ?? onu.onu.mac!), style: AppType.password(color: AppColors.textHi)),
             ]),
           ],
@@ -443,11 +444,11 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
   }
 
   String _trendWord(List<RxDay> days) {
-    if (days.length < 3) return 'يتجمّع';
+    if (days.length < 3) return tl('يتجمّع');
     final d = days.last.avg - days.first.avg;
-    if (d <= -2) return 'نازل';
-    if (d >= 2) return 'صاعد';
-    return 'ثابت';
+    if (d <= -2) return tl('نازل');
+    if (d >= 2) return tl('صاعد');
+    return tl('ثابت');
   }
 
   Widget _neighbours(String boxName, FiberOnuLive me, List<FiberOnuLive> others) {
@@ -457,17 +458,17 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
       for (final o in others) o.online ? FiberSlot.up : FiberSlot.down,
     ];
     final text = others.isEmpty
-        ? 'ما في أجهزة ثانية مسندة لهذا الصندوق.'
+        ? tl('ما في أجهزة ثانية مسندة لهذا الصندوق.')
         : (!me.online && up == others.length
-            ? '${FiberText.devices(up)} من ${others.length} تعمل وجهازه وحده منقطع، يعني المشكلة عنده مو بالصندوق.'
+            ? tl('{0} من {1} تعمل وجهازه وحده منقطع، يعني المشكلة عنده مو بالصندوق.', [FiberText.devices(up), others.length])
             : (!me.online && up == 0
-                ? 'كلّ أجهزة الصندوق منقطعة، يعني الخلل بالصندوق أو قبله.'
-                : (me.online && up == others.length ? 'كلّ أجهزة الصندوق تعمل، فالشبكة لحدّ بيته سليمة.' : '$up من ${others.length} من جيرانه تعمل.')));
+                ? tl('كلّ أجهزة الصندوق منقطعة، يعني الخلل بالصندوق أو قبله.')
+                : (me.online && up == others.length ? tl('كلّ أجهزة الصندوق تعمل، فالشبكة لحدّ بيته سليمة.') : tl('{0} من {1} من جيرانه تعمل.', [up, others.length]))));
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(iso('جيرانه على $boxName'), style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(iso(tl('جيرانه على {0}', [boxName])), style: AppType.cardTitleBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.sm),
           FiberSlots(slots: slots),
           const SizedBox(height: Sp.sm),

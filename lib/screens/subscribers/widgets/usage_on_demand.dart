@@ -5,6 +5,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الاستهلاك» عند الطلب لصفّ المشتركين — المشروع الوطنيّ (المالك ٥ نوفمبر: «كونه ثكيل استعلامته… ينقر ع عرض الاستهلاك حتى
 /// يكون بطلب منفصل»): زرّ «عرض الاستهلاك» ⇒ «يُجلب…» ⇒ اليوم · الشهر وزرّ تحديث؛ والتعذّر برسالة الخادم و«أعد المحاولة».
@@ -42,7 +43,7 @@ class UsageOnDemand extends StatelessWidget {
             Tooltip(
               message: s.err!,
               child: Text(
-                'تعذّر التحديث — القيمة السابقة',
+                tl('تعذّر التحديث — القيمة السابقة'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.body(color: AppColors.dangerOnSoft)
@@ -71,7 +72,7 @@ class UsageOnDemand extends StatelessWidget {
           _spinner(),
           const SizedBox(width: Sp.x6),
           Flexible(
-            child: Text('يُجلب الاستهلاك…',
+            child: Text(tl('يُجلب الاستهلاك…'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.body(color: AppColors.textLabel)
@@ -102,7 +103,7 @@ class UsageOnDemand extends StatelessWidget {
               const SizedBox(width: Sp.xs),
               Flexible(
                 child: Text(
-                  err != null ? 'أعد المحاولة' : 'عرض الاستهلاك',
+                  err != null ? tl('أعد المحاولة') : tl('عرض الاستهلاك'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.body(color: AppColors.textBody)
@@ -139,7 +140,7 @@ class UsageOnDemand extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(Sp.xs),
               child: Tooltip(
-                message: 'تحديث الاستهلاك',
+                message: tl('تحديث الاستهلاك'),
                 child: Icon(Icons.refresh_rounded,
                     size: 16, color: AppColors.textHint),
               ),
@@ -159,12 +160,12 @@ class UsageOnDemand extends StatelessWidget {
           Flexible(
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: 'اليوم ', style: _label),
+                TextSpan(text: tl('اليوم '), style: _label),
                 TextSpan(
                     text: '\u2066${formatUsageBytes(v.today)}\u2069',
                     style: _value),
                 TextSpan(text: '  ·  ', style: _label),
-                TextSpan(text: 'الشهر ', style: _label),
+                TextSpan(text: tl('الشهر '), style: _label),
                 TextSpan(
                     text: '\u2066${formatUsageBytes(v.month)}\u2069',
                     style: _value),
@@ -195,9 +196,9 @@ class UsageOnDemand extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              line('اليوم', v.today),
+              line(tl('اليوم'), v.today),
               const SizedBox(height: 2),
-              line('الشهر', v.month)
+              line(tl('الشهر'), v.month)
             ],
           ),
         ),

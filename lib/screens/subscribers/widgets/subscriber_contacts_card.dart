@@ -16,6 +16,7 @@ import '../../../theme/typography.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/permissions_service.dart';
 import '../../../services/wa_targets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حال «أرقام تواصل إضافيّة» لمشتركٍ واحد (المالك ١٤ نوفمبر): تُجلب مرّة، وتُضاف/تُعدَّل بورقتها. تملكه شاشة المشترك (كالملاحظة)
 /// وتعرضها بطاقة الهويّة تحت الهاتف (المالك ١٤ نوفمبر: «يظهرهن هنا وي كارت»)، ويقرؤه «المزيد» للإضافة والتعديل. «كل الشركات» (مشتركٌ من شركةٍ أخرى) لا يُجلب — يُعدَّل من صفحة الشركة.
@@ -133,11 +134,11 @@ class _ContactsSheetState extends State<_ContactsSheet> {
           _errText = r.message;
         });
       } else {
-        showSheetSnack(context, r.message ?? 'تعذّر الحفظ', isError: true);
+        showSheetSnack(context, r.message ?? tl('تعذّر الحفظ'), isError: true);
       }
       return;
     }
-    showSheetSnack(context, r.contact == null ? 'حُذفت الأرقام' : 'حُفظت الأرقام');
+    showSheetSnack(context, r.contact == null ? tl('حُذفت الأرقام') : tl('حُفظت الأرقام'));
     Navigator.of(context).pop((contact: r.contact));
   }
 
@@ -222,7 +223,7 @@ class _ContactsSheetState extends State<_ContactsSheet> {
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                       padding: EdgeInsets.zero,
-                      tooltip: 'اختر من دليل الأسماء',
+                      tooltip: tl('اختر من دليل الأسماء'),
                       onPressed: _busy ? null : () => _pick(c, field),
                     ),
             ),
@@ -241,23 +242,23 @@ class _ContactsSheetState extends State<_ContactsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.userPlus300,
-        title: 'أرقام تواصل إضافيّة',
+        title: tl('أرقام تواصل إضافيّة'),
         subtitle: name,
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('على خادمنا لا الساس. حين لا يصل رقم المشترك: هذا الرقم، ثمّ تلغرامه (بحسابك لمن ربط «حسابي» في تلغرام).',
+          Text(tl('على خادمنا لا الساس. حين لا يصل رقم المشترك: هذا الرقم، ثمّ تلغرامه (بحسابك لمن ربط «حسابي» في تلغرام).'),
               style: AppType.muted()),
           const SizedBox(height: Sp.md),
-          _field('رقم واتساب ثانٍ', _wa, '07801234567', 'wa_phone2', icon: LucideIcons.phone300, type: TextInputType.phone),
+          _field(tl('رقم واتساب ثانٍ'), _wa, '07801234567', 'wa_phone2', icon: LucideIcons.phone300, type: TextInputType.phone),
           const SizedBox(height: Sp.md),
-          _field('تلغرام — المعرّف أو الرقم', _tg, '${iso('@name')} أو 07…', 'tg_contact', icon: LucideIcons.send300, type: TextInputType.text),
+          _field(tl('تلغرام — المعرّف أو الرقم'), _tg, tl('{0} أو 07…', [iso('@name')]), 'tg_contact', icon: LucideIcons.send300, type: TextInputType.text),
         ],
       ),
       footer: SheetFooterBar(
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: _changed,

@@ -13,6 +13,7 @@ import '../widgets/_grade.dart';
 import 'tower_logic.dart' show naturalCompare;
 import '../device_vitals.dart' show PortTraffic;
 import 'tower_reading.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الترابط» بين الأبراج (المالك ١١ نوفمبر: «برج a منطي ٣ لنكات ماستر والابراج الفرعي سليف وياه… يظهر رسم البرج بشكل مصغر حتى
 /// يكفي للهاتف ان اكو برج رئيسي وموزع ويبين سير الترفك من الرئيسي للفرعيات»).
@@ -221,32 +222,32 @@ enum TopoRole {
 class TopoText {
   TopoText._();
 
-  static String towers(int n) => n == 0 ? 'لا أبراج' : arCount(n, one: 'برج واحد', two: 'برجان', few: 'أبراج', many: 'برجاً');
-  static String links(int n) => n == 0 ? 'لا لنكات' : arCount(n, one: 'لنك واحد', two: 'لنكان', few: 'لنكات', many: 'لنكاً');
-  static String cables(int n) => n == 0 ? 'لا كيابل' : arCount(n, one: 'كيبل واحد', two: 'كيبلان', few: 'كيابل', many: 'كيبلاً');
+  static String towers(int n) => n == 0 ? tl('لا أبراج') : arCount(n, one: tl('برج واحد'), two: tl('برجان'), few: tl('أبراج'), many: tl('برجاً'));
+  static String links(int n) => n == 0 ? tl('لا لنكات') : arCount(n, one: tl('لنك واحد'), two: tl('لنكان'), few: tl('لنكات'), many: tl('لنكاً'));
+  static String cables(int n) => n == 0 ? tl('لا كيابل') : arCount(n, one: tl('كيبل واحد'), two: tl('كيبلان'), few: tl('كيابل'), many: tl('كيبلاً'));
 
   /// «إلى برج واحد» · «إلى برجين» · «إلى 4 أبراج» — المجرور بعد «إلى» (المثنّى بالياء).
-  static String toTowers(int n) => n == 2 ? 'إلى برجين' : 'إلى ${towers(n)}';
+  static String toTowers(int n) => n == 2 ? tl('إلى برجين') : tl('إلى {0}', [towers(n)]);
 
   /// «3 لنكات» · «كيبلان» · «3 لنكات · كيبل واحد» — كلّ نوعٍ باسمه، وبلا كيابل كما كان.
   static String linkCounts({required int radio, required int fiber}) =>
       fiber == 0 ? links(radio) : (radio == 0 ? cables(fiber) : '${links(radio)} · ${cables(fiber)}');
-  static String devices(int n) => n == 0 ? 'بلا أجهزة' : arCount(n, one: 'جهاز واحد', two: 'جهازان', few: 'أجهزة', many: 'جهازاً');
+  static String devices(int n) => n == 0 ? tl('بلا أجهزة') : arCount(n, one: tl('جهاز واحد'), two: tl('جهازان'), few: tl('أجهزة'), many: tl('جهازاً'));
 
   static String role(TopoRole r) => switch (r) {
-        TopoRole.main => 'رئيسي',
-        TopoRole.relay => 'موزّع',
-        TopoRole.sub => 'فرعي',
-        TopoRole.loose => 'غير مربوط',
+        TopoRole.main => tl('رئيسي'),
+        TopoRole.relay => tl('موزّع'),
+        TopoRole.sub => tl('فرعي'),
+        TopoRole.loose => tl('غير مربوط'),
       };
 
   /// كلمة الحال — كلمات بطاقة اللنك في برجه نفسها.
   static String state(LinkState s) => switch (s) {
-        LinkState.ok => 'ممتاز',
-        LinkState.fair => 'متوسّط',
-        LinkState.weak => 'ضعيف',
-        LinkState.down => 'واقع',
-        LinkState.unknown => 'لم يُقرأ',
+        LinkState.ok => tl('ممتاز'),
+        LinkState.fair => tl('متوسّط'),
+        LinkState.weak => tl('ضعيف'),
+        LinkState.down => tl('واقع'),
+        LinkState.unknown => tl('لم يُقرأ'),
       };
 
   /// كلمة حال الوصلة بنوعها: اللنك اللاسلكيّ بدرجة إشارته (ممتاز/متوسّط/ضعيف)، والكيبل الضوئيّ بما يقوله منفذه — «يعمل»،
@@ -254,15 +255,15 @@ class TopoText {
   static String stateOf(LinkFlow f) {
     if (!f.fiber) return state(f.state);
     return switch (f.state) {
-      LinkState.ok => 'يعمل',
+      LinkState.ok => tl('يعمل'),
       LinkState.fair || LinkState.weak => f.light != null && f.light! < LinkFlow.fairLight
-          ? (f.light! < LinkFlow.weakLight ? 'ضوء ضعيف جدّاً' : 'ضوء ضعيف')
-          : (f.halfDuplex ? 'half-duplex' : 'سرعة منخفضة'),
-      LinkState.down => 'واقع',
+          ? (f.light! < LinkFlow.weakLight ? tl('ضوء ضعيف جدّاً') : tl('ضوء ضعيف'))
+          : (f.halfDuplex ? 'half-duplex' : tl('سرعة منخفضة')),
+      LinkState.down => tl('واقع'),
       LinkState.unknown => switch (f.portIssue) {
-          FiberPortIssue.unset => 'بلا منفذ',
-          FiberPortIssue.missing => 'المنفذ غير موجود',
-          null => 'لم يُقرأ',
+          FiberPortIssue.unset => tl('بلا منفذ'),
+          FiberPortIssue.missing => tl('المنفذ غير موجود'),
+          null => tl('لم يُقرأ'),
         },
     };
   }
@@ -277,7 +278,7 @@ class TopoText {
   static String light(double? dbm) => dbm == null ? '—' : '${dbm.toStringAsFixed(1)} dBm';
 
   /// «ضوء -7.1 dBm» — الرقم معزولٌ اتّجاهيّاً: بعد كلمةٍ عربيّة تنقلب إشارته السالبة لآخره («7.1-») بلا عزل.
-  static String lightFact(double? dbm) => 'ضوء ${iso(light(dbm))}';
+  static String lightFact(double? dbm) => tl('ضوء {0}', [iso(light(dbm))]);
 
   /// سطر أرقام الوصلة تحت اسمها: اللنك «−52 dBm · CCQ 98٪»، والكيبل «10G · ضوء −7.1 dBm» — فارغ إن لم يُقرأ منها شيء.
   static List<String> facts(LinkFlow f) => f.fiber
@@ -287,7 +288,7 @@ class TopoText {
         ]
       : [
           if (f.signal != null) '${f.signal} dBm',
-          if (f.ccq != null) 'CCQ ${f.ccq}٪',
+          if (f.ccq != null) tl('CCQ {0}٪', [f.ccq]),
         ];
 }
 
@@ -953,11 +954,11 @@ class TowerLinkSuggest {
         final m = _mac(p.mac);
         final hit = m.length == 12 ? ownerOf(m, x.id) : null;
         if (hit != null) {
-          add(x, hit, 'يراه بعنوانه');
+          add(x, hit, tl('يراه بعنوانه'));
           continue;
         }
         final named = byName[_name(p.name)];
-        if (named != null && named.length == 1) add(x, named.single, 'يراه باسمه');
+        if (named != null && named.length == 1) add(x, named.single, tl('يراه باسمه'));
       }
     }
     // التردّد نفسه: نقطة وصولٍ بطرفٍ واحد على الأكثر ومستقبِلٌ، وحدهما على هذا التردّد والعرض بين كلّ الأجهزة
@@ -975,7 +976,7 @@ class TowerLinkSuggest {
       if (ap == null) continue;
       final sta = identical(ap, pair[0]) ? pair[1] : pair[0];
       if ((readings[ap.id]!.clients ?? 0) > 1) continue;
-      add(ap, sta, 'التردّد نفسه');
+      add(ap, sta, tl('التردّد نفسه'));
     }
     return out;
   }

@@ -63,6 +63,7 @@ import '../employees/employee_my_ledger_screen.dart' show EmployeeLedgerCard;
 import '../reports/v2/activity_log_v2_screen.dart';
 import '../reports/v2/finance_report_v2_screen.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Dashboard with a SLIVER-pinned header — header stays on screen while
 /// the body scrolls underneath. All data is LIVE — there are no mock
@@ -510,7 +511,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         for (final b in r.big) 'merged.big'.trm(args: [b.company.name, formatIQD(b.bigTotal!)]),
         for (final x in r.failed) x.error ?? 'merged.failed'.trm(args: [x.company.name]),
         for (final p in r.partial) 'merged.partial'.trm(args: [p.company.name]),
-        if (r.missing.isNotEmpty) 'merged.missing'.trm(args: [r.missing.map((c) => c.name).join('، ')]),
+        if (r.missing.isNotEmpty) 'merged.missing'.trm(args: [r.missing.map((c) => c.name).join(tl('، '))]),
         if (r.folded > 0) 'merged.folded'.trm(args: [formatIQD(r.folded)]),
       ],
       if (r != null && f != null) ..._focusListNote(r, f),
@@ -1873,13 +1874,13 @@ class _AllHidden extends StatelessWidget {
           Icon(LucideIcons.eyeOff300, size: 32, color: AppColors.textLow),
           const SizedBox(height: Sp.sm),
           Text(
-            'كلّ أقسام الرئيسيّة مخفيّة',
+            tl('كلّ أقسام الرئيسيّة مخفيّة'),
             textAlign: TextAlign.center,
             style: AppType.label(color: AppColors.textMid),
           ),
           const SizedBox(height: 4),
           Text(
-            'أعِدها من الإعدادات ← نطاق العرض',
+            tl('أعِدها من الإعدادات ← نطاق العرض'),
             textAlign: TextAlign.center,
             style: AppType.micro(color: AppColors.textLow),
           ),
@@ -1932,7 +1933,7 @@ class _MergedWaSheet extends StatelessWidget {
           for (final r in wa.rows) ...[
             Builder(builder: (context) {
               // «كل الصفحات»: صفحةٌ بلا مفتاح واتساب للموظّف لم تُفحص — «لا صلاحيّة» لا «تعذّر الفحص»
-              final st = wa.isDenied(r.company.key) ? (text: MergedMode.noAccess('واتسابها'), tone: AppTone.neutral) : _state(r.status);
+              final st = wa.isDenied(r.company.key) ? (text: MergedMode.noAccess(tl('واتسابها')), tone: AppTone.neutral) : _state(r.status);
               final open = openAdmin != null && openAdmin!.isNotEmpty && r.company.adminId == openAdmin;
               final phone = r.status?.phone.trim() ?? '';
               return Container(

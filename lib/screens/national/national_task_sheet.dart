@@ -15,6 +15,7 @@ import 'national_install_sheet.dart';
 import 'national_labels.dart';
 import 'national_ticket_write.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تفاصيل المهمّة وتعليقاتها، وتعليقات الطلب — والتعليق عليهما (المشروع الوطنيّ، ١ نوفمبر — «اقسام البوابة البقية… تكملها»).
 /// كصفحة المهمّة في البوّابة: الحالة والتواريخ والمكلَّف والمشترك والتذكرة المرتبطة، ثمّ «التعليقات». التعليق يظهر حين يقول الخادم
@@ -109,7 +110,7 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
     }
     if (!r.ok) {
       // الورقة المحمَّلة تبقى بتفاصيلها وتعليقاتها وصندوقها — الخطأ سطرٌ فوق التعليقات ([build])
-      setState(() => _error = r.error ?? 'تعذّر تحديث المهمّة الآن — أعد المحاولة');
+      setState(() => _error = r.error ?? tl('تعذّر تحديث المهمّة الآن — أعد المحاولة'));
       return;
     }
     if (r.data == null) {
@@ -157,17 +158,17 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
             Align(alignment: AlignmentDirectional.centerStart, child: ToneChip(label: st.label, tone: st.tone)),
           const SizedBox(height: Sp.md),
           NationalInfoGroup(children: [
-            NationalInfoRow(icon: LucideIcons.user300, label: 'المشترك', value: customer ?? '—'),
+            NationalInfoRow(icon: LucideIcons.user300, label: tl('المشترك'), value: customer ?? '—'),
             if ((d.zone ?? row.zone)?.name.isNotEmpty == true)
-              NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: (d.zone ?? row.zone)!.name, ltr: true),
-            if (d.address != null) NationalInfoRow(icon: LucideIcons.house300, label: 'العنوان', value: d.address!),
-            NationalInfoRow(icon: LucideIcons.clock300, label: 'أُنشئت', value: nationalTime(d.createdAt), ltr: true),
-            if (d.modifiedAt != null) NationalInfoRow(icon: LucideIcons.refreshCw300, label: 'آخر تحديث', value: nationalTime(d.modifiedAt), ltr: true),
-            if (d.closedAt != null) NationalInfoRow(icon: LucideIcons.calendarCheck300, label: 'أُغلقت', value: nationalTime(d.closedAt), ltr: true),
+              NationalInfoRow(icon: LucideIcons.mapPin300, label: tl('الزون'), value: (d.zone ?? row.zone)!.name, ltr: true),
+            if (d.address != null) NationalInfoRow(icon: LucideIcons.house300, label: tl('العنوان'), value: d.address!),
+            NationalInfoRow(icon: LucideIcons.clock300, label: tl('أُنشئت'), value: nationalTime(d.createdAt), ltr: true),
+            if (d.modifiedAt != null) NationalInfoRow(icon: LucideIcons.refreshCw300, label: tl('آخر تحديث'), value: nationalTime(d.modifiedAt), ltr: true),
+            if (d.closedAt != null) NationalInfoRow(icon: LucideIcons.calendarCheck300, label: tl('أُغلقت'), value: nationalTime(d.closedAt), ltr: true),
             if (d.ticket != null)
               NationalInfoRow(
                 icon: LucideIcons.headset300,
-                label: 'تذكرة مرتبطة',
+                label: tl('تذكرة مرتبطة'),
                 value: d.ticket!.name.isNotEmpty ? d.ticket!.name : (d.ticket!.id ?? '—'),
                 ltr: true,
               ),
@@ -181,7 +182,7 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
                       key: const ValueKey('national-install-open'),
                       onPressed: () => _openInstall(d),
                       icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : LucideIcons.wrench300, size: 18),
-                      label: Text('تركيب الجهاز', style: AppType.label(color: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand)),
+                      label: Text(tl('تركيب الجهاز'), style: AppType.label(color: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand)),
                       style: FilledButton.styleFrom(
                         backgroundColor: nationalWriteLocked ? AppColors.surfaceDisabled : AppColors.brand,
                         foregroundColor: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand,
@@ -191,18 +192,18 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
                       key: const ValueKey('national-install-done'),
                       onPressed: () => _openInstall(d),
                       icon: const Icon(LucideIcons.wrench300, size: 18),
-                      label: const Text('معلومات التركيب'),
+                      label: Text(tl('معلومات التركيب')),
                     ),
             ),
             if (d.install == 'open') ...[
               const SizedBox(height: 6),
-              Text('سجّل جهاز المشترك (الاسم والرمز والفات والرقم التسلسليّ ورمز التفعيل) فتُغلق المهمّة في البوّابة.',
+              Text(tl('سجّل جهاز المشترك (الاسم والرمز والفات والرقم التسلسليّ ورمز التفعيل) فتُغلق المهمّة في البوّابة.'),
                   style: AppType.micro(color: AppColors.textMid)),
             ],
           ],
           if (d.description != null) ...[
             const SizedBox(height: Sp.lg),
-            Text('الوصف', style: AppType.label(color: AppColors.textLabel)),
+            Text(tl('الوصف'), style: AppType.label(color: AppColors.textLabel)),
             const SizedBox(height: Sp.sm),
             SelectableText(d.description!, style: AppType.body(color: AppColors.textBody)),
           ],
@@ -222,10 +223,10 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
           ],
           if (d.commentsLocked)
             NationalPortalLockBox(
-              text: _commentsWhy ?? 'المستخدم الذي دخلت به في المشروع الوطني لا يملك صلاحيّة «تعليقات المهامّ» في البوّابة',
+              text: _commentsWhy ?? tl('المستخدم الذي دخلت به في المشروع الوطني لا يملك صلاحيّة «تعليقات المهامّ» في البوّابة'),
             )
           else
-            NationalCommentList(comments: d.comments, emptyText: 'لا توجد تعليقات على المهمّة حتى الآن.'),
+            NationalCommentList(comments: d.comments, emptyText: tl('لا توجد تعليقات على المهمّة حتى الآن.')),
           if (d.canComment) ...[
             const SizedBox(height: Sp.sm),
             NationalCommentBox.to(
@@ -239,7 +240,7 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
           ] else if (_addWhy != null) ...[
             // التعليق مقفلٌ بمكانه بسببه (صلاحيّة البوّابة) — لا يختفي بلا تفسير
             const SizedBox(height: Sp.sm),
-            NationalPortalLockBox(title: 'إضافة تعليق', text: _addWhy!),
+            NationalPortalLockBox(title: tl('إضافة تعليق'), text: _addWhy!),
           ],
         ],
       );
@@ -248,7 +249,7 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.clipboardList300,
         title: title,
-        subtitle: customer ?? 'مهمّة',
+        subtitle: customer ?? tl('مهمّة'),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: body,
@@ -270,7 +271,7 @@ class _ReloadErrorRow extends StatelessWidget {
         Icon(LucideIcons.circleAlert300, size: 16, color: AppColors.error),
         const SizedBox(width: Sp.sm),
         Expanded(child: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
-        TextButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: const Text('إعادة')),
+        TextButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: Text(tl('إعادة'))),
       ],
     );
   }
@@ -283,7 +284,7 @@ class _CommentsTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
-    return Text(total == null || total == 0 ? 'التعليقات' : 'التعليقات ($total)', style: AppType.label(color: AppColors.textLabel));
+    return Text(total == null || total == 0 ? tl('التعليقات') : tl('التعليقات ({0})', [total]), style: AppType.label(color: AppColors.textLabel));
   }
 }
 
@@ -297,7 +298,7 @@ class NationalCommentList extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
     final cs = comments;
-    if (cs == null) return Text('تعذّر جلب التعليقات الآن.', style: AppType.muted());
+    if (cs == null) return Text(tl('تعذّر جلب التعليقات الآن.'), style: AppType.muted());
     if (cs.isEmpty) return Text(emptyText, style: AppType.muted());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -440,16 +441,16 @@ class _NationalRequestCommentsState extends State<NationalRequestComments> {
       list = Row(
         children: [
           Expanded(child: Text(p.error!, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.muted())),
-          TextButton.icon(onPressed: _reload, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: const Text('إعادة')),
+          TextButton.icon(onPressed: _reload, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: Text(tl('إعادة'))),
         ],
       );
     } else if (p.rows.isEmpty && (p.pending || p.loading || p.page == 0)) {
-      list = Text(p.pending ? 'جارٍ جلب التعليقات من البوّابة…' : 'جارٍ التحميل…', style: AppType.muted());
+      list = Text(p.pending ? tl('جارٍ جلب التعليقات من البوّابة…') : tl('جارٍ التحميل…'), style: AppType.muted());
     } else {
       list = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          NationalCommentList(comments: p.rows, emptyText: 'لا توجد تعليقات على الطلب حتى الآن.'),
+          NationalCommentList(comments: p.rows, emptyText: tl('لا توجد تعليقات على الطلب حتى الآن.')),
           if (p.hasMore || p.error != null)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -457,8 +458,8 @@ class _NationalRequestCommentsState extends State<NationalRequestComments> {
                 // والصفحة التالية «جارٍ» (pending، تُسأل وحدها بعد ٤ث): لا نداءٌ ثانٍ لها؛ وفشلها «إعادة» بنصّه (مراجعة ١ نوفمبر)
                 onPressed: p.loading || p.pending ? null : _next,
                 child: Text(p.error != null
-                    ? 'تعذّر جلب المزيد — إعادة'
-                    : (p.total == null ? 'المزيد' : 'المزيد (${p.rows.length} من ${p.total})')),
+                    ? tl('تعذّر جلب المزيد — إعادة')
+                    : (p.total == null ? tl('المزيد') : tl('المزيد ({0} من {1})', [p.rows.length, p.total]))),
               ),
             ),
         ],
@@ -487,7 +488,7 @@ class _NationalRequestCommentsState extends State<NationalRequestComments> {
           ),
         ] else if (_lock == null && _addWhy != null && p.page > 0) ...[
           const SizedBox(height: Sp.sm),
-          NationalPortalLockBox(title: 'إضافة تعليق', text: _addWhy!),
+          NationalPortalLockBox(title: tl('إضافة تعليق'), text: _addWhy!),
         ],
       ],
     );

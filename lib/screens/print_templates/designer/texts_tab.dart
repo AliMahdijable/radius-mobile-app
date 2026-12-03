@@ -8,6 +8,7 @@ import '../../../theme/typography.dart';
 import 'controls.dart';
 import 'designer_controller.dart';
 import 'var_picker_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «النصوص»: حتى ستّة نصوص بمتغيّرات في عشرة أماكن — المكان والمحاذاة والحجم والعرض والإطار و«يظهر في» والمسافات والخطّ.
 class TextsTab extends StatelessWidget {
@@ -33,7 +34,7 @@ class TextsTab extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Sp.lg),
             child: Text(
-              'نصٌّ ثابت أو بمتغيّرات يُطبع في مكانٍ تختاره — مثل «سدّد قبل {expiry_date}» في وصل التسديد وحده.',
+              tl('نصٌّ ثابت أو بمتغيّرات يُطبع في مكانٍ تختاره — مثل «سدّد قبل {expiry_date}» في وصل التسديد وحده.'),
               textAlign: TextAlign.center,
               style: AppType.body(color: AppColors.textMid),
             ),
@@ -43,7 +44,7 @@ class TextsTab extends StatelessWidget {
             onPressed: texts.length >= max ? null : c.addText,
             icon: Icon(LucideIcons.plus300, size: 16, color: texts.length >= max ? AppColors.textHint : AppColors.brand),
             label: Text(
-              texts.length >= max ? 'الحدّ ستّة نصوص' : 'إضافة نصّ',
+              texts.length >= max ? tl('الحدّ ستّة نصوص') : tl('إضافة نصّ'),
               style: AppType.bodyStrong(color: texts.length >= max ? AppColors.textHint : AppColors.brand),
             ),
             style: OutlinedButton.styleFrom(
@@ -84,11 +85,11 @@ class _TextCard extends StatelessWidget {
     final auto = receiptUiPt(c.design, c.layout, text: i).pt;
     num gap(String k) => t[k] is num ? t[k] as num : 0;
     return DesignerCard(
-      title: 'نصّ ${i + 1}',
+      title: tl('نصّ {0}', [i + 1]),
       icon: LucideIcons.textCursor300,
       children: [
         DesignerField(
-          label: 'النصّ',
+          label: tl('النصّ'),
           trailing: InkWell(
             onTap: () => c.removeText(i),
             child: Padding(
@@ -98,7 +99,7 @@ class _TextCard extends StatelessWidget {
           ),
           child: TemplatedInput(
             value: t['text'] is String ? t['text'] as String : '',
-            hint: 'مثل: سدّد قبل {expiry_date}',
+            hint: tl('مثل: سدّد قبل {expiry_date}'),
             maxLength: receiptLimits3['text']!.toInt(),
             maxLines: 4,
             kind: kind,
@@ -107,11 +108,11 @@ class _TextCard extends StatelessWidget {
           ),
         ),
         DesignerField(
-          label: 'المكان',
+          label: tl('المكان'),
           child: _PositionSelect(value: at, onChanged: (v) => c.setText(i, {'at': v})),
         ),
         DesignerField(
-          label: 'المحاذاة',
+          label: tl('المحاذاة'),
           child: DesignerChoice<String>(
             values: receiptHAligns,
             labels: designerAlignLabels,
@@ -120,7 +121,7 @@ class _TextCard extends StatelessWidget {
           ),
         ),
         DesignerField(
-          label: 'الحجم (نقطة)',
+          label: tl('الحجم (نقطة)'),
           child: PtStepper(
             pinned: pinned,
             autoPt: auto,
@@ -128,17 +129,17 @@ class _TextCard extends StatelessWidget {
           ),
         ),
         DesignerField(
-          label: 'الشكل',
+          label: tl('الشكل'),
           child: Wrap(
             spacing: Sp.x6,
             children: [
               DesignerChip(
-                label: 'عريض',
+                label: tl('عريض'),
                 selected: t['bold'] == true,
                 onTap: () => c.setText(i, {'bold': t['bold'] == true ? null : true}),
               ),
               DesignerChip(
-                label: 'داخل إطار',
+                label: tl('داخل إطار'),
                 selected: t['boxed'] == true,
                 onTap: () => c.setText(i, {'boxed': t['boxed'] == true ? null : true}),
               ),
@@ -146,33 +147,33 @@ class _TextCard extends StatelessWidget {
           ),
         ),
         DesignerField(
-          label: 'يظهر في',
+          label: tl('يظهر في'),
           child: KindChips(only: receiptOnly(t['only']), onChanged: (v) => c.setText(i, {'only': v})),
         ),
         Row(
           children: [
             Expanded(
               child: DesignerField(
-                label: 'مسافة قبل',
+                label: tl('مسافة قبل'),
                 child: MmStepper(value: gap('gap_before'), onChanged: (v) => c.setText(i, {'gap_before': v == 0 ? null : v})),
               ),
             ),
             const SizedBox(width: Sp.md),
             Expanded(
               child: DesignerField(
-                label: 'مسافة بعد',
+                label: tl('مسافة بعد'),
                 child: MmStepper(value: gap('gap_after'), onChanged: (v) => c.setText(i, {'gap_after': v == 0 ? null : v})),
               ),
             ),
           ],
         ),
         DesignerField(
-          label: 'خطّ تحته',
+          label: tl('خطّ تحته'),
           child: DesignerChoice<String>(
             values: receiptSeps,
             labels: designerSepLabels,
             value: receiptSeps.contains(t['sep']) ? t['sep'] as String : null,
-            autoLabel: 'بلا تحديد',
+            autoLabel: tl('بلا تحديد'),
             onChanged: (v) => c.setText(i, {'sep': v}),
           ),
         ),

@@ -17,6 +17,7 @@ import '../reports/v2/report_kit.dart';
 import 'ticket_thread_screen.dart';
 import 'ticket_widgets.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «التذاكر» (المالك ٩ نوفمبر): تذاكر مشتركيك من تطبيقهم — «بانتظارك» (جديدة أو قيد المعالجة) و«تمّ الردّ» و«المنتهية» والكلّ،
 /// غير المقروءة أوّلاً، والنقر يفتح المحادثة (الردّ والحالة). الموظّف بلا «التذاكر — العرض» يراها مقفلةً لا مخفيّة.
@@ -30,7 +31,7 @@ class TicketsScreen extends StatefulWidget {
       readOnly: true,
       prefixes: const [TicketsApi.base],
       serves: (c) => c.provider != MergedProvider.ftth,
-      servesNote: 'التذاكر لا تخدم بوّابة FTTH القديمة',
+      servesNote: tl('التذاكر لا تخدم بوّابة FTTH القديمة'),
       lockTitle: ticketsSectionTitle(),
       openCompany: openCompany,
       child: const TicketsScreen());
@@ -203,23 +204,23 @@ class _TicketsScreenState extends State<TicketsScreen> {
 
   List<Widget> _body() {
     final a = _access;
-    if (a == null) return [_center(LucideIcons.wifiOff300, 'تعذّر جلب التذاكر الآن', 'اسحب للأسفل لإعادة المحاولة')];
-    if (!a.available) return [_center(LucideIcons.ticket300, 'قسم ${ticketsSectionTitle()} غير متاحٍ لهذا الحساب', '')];
+    if (a == null) return [_center(LucideIcons.wifiOff300, tl('تعذّر جلب التذاكر الآن'), tl('اسحب للأسفل لإعادة المحاولة'))];
+    if (!a.available) return [_center(LucideIcons.ticket300, tl('قسم {0} غير متاحٍ لهذا الحساب', [ticketsSectionTitle()]), '')];
     if (!a.canView) {
       return [
         _center(
           LucideIcons.lock300,
-          'لا صلاحيّة',
+          tl('لا صلاحيّة'),
           a.scoped
-              ? 'التذاكر من كلّ مشتركي الحساب — لا تُفتح لموظّفٍ مقيَّد بمديرٍ فرعيّ'
-              : 'يفتحها لك المدير من صلاحيّاتك: «التذاكر من تطبيق المشترك — عرضها وإشعاراتها»',
+              ? tl('التذاكر من كلّ مشتركي الحساب — لا تُفتح لموظّفٍ مقيَّد بمديرٍ فرعيّ')
+              : tl('يفتحها لك المدير من صلاحيّاتك: «التذاكر من تطبيق المشترك — عرضها وإشعاراتها»'),
           key: const ValueKey('tickets-locked'),
         ),
       ];
     }
     return [
       if (_viewOnly) ...[
-        _note(LucideIcons.eye300, 'للعرض هنا — الردّ وتغيير الحالة من صفحة الشركة نفسها'),
+        _note(LucideIcons.eye300, tl('للعرض هنا — الردّ وتغيير الحالة من صفحة الشركة نفسها')),
         const SizedBox(height: Sp.md),
       ],
       SingleChildScrollView(
@@ -239,20 +240,20 @@ class _TicketsScreenState extends State<TicketsScreen> {
       ),
       const SizedBox(height: Sp.md),
       if (_failed)
-        _center(LucideIcons.wifiOff300, 'تعذّر جلب التذاكر الآن', 'اسحب للأسفل لإعادة المحاولة')
+        _center(LucideIcons.wifiOff300, tl('تعذّر جلب التذاكر الآن'), tl('اسحب للأسفل لإعادة المحاولة'))
       else if (_items.isEmpty)
-        _center(LucideIcons.ticket300, _emptyTitle(), 'حين يكتب مشتركٌ تذكرةً من تطبيقه تظهر هنا ويصلك إشعار')
+        _center(LucideIcons.ticket300, _emptyTitle(), tl('حين يكتب مشتركٌ تذكرةً من تطبيقه تظهر هنا ويصلك إشعار'))
       else ...[
         if (_items.length > 1) ...[
           RpSortChips(key: const ValueKey('tickets-sort'), fields: ticketSort, value: _sort, onPick: _pickSort),
           const SizedBox(height: Sp.sm),
         ],
         if (_loadingAll) ...[
-          Text('جارٍ جلب كلّ التذاكر للترتيب… (${_items.length})',
+          Text(tl('جارٍ جلب كلّ التذاكر للترتيب… ({0})', [_items.length]),
               key: const ValueKey('tickets-sort-loading'), style: AppType.micro(color: AppColors.textMid)),
           const SizedBox(height: Sp.sm),
         ] else if (_sort != null && _hasMore && _items.length >= sortAllCap) ...[
-          Text('رُتّبت أوّل $sortAllCap تذكرة', style: AppType.micro(color: AppColors.textMid)),
+          Text(tl('رُتّبت أوّل {0} تذكرة', [sortAllCap]), style: AppType.micro(color: AppColors.textMid)),
           const SizedBox(height: Sp.sm),
         ],
         for (final t in _loadingAll
@@ -269,7 +270,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
               onPressed: _more ? null : _loadMore,
               child: _more
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('عرض المزيد'),
+                  : Text(tl('عرض المزيد')),
             ),
           ),
       ],
@@ -283,10 +284,10 @@ class _TicketsScreenState extends State<TicketsScreen> {
   }
 
   String _emptyTitle() => switch (_filter) {
-        TicketFilter.open => 'لا تذاكر بانتظارك الآن',
-        TicketFilter.answered => 'لا تذاكر بانتظار ردّ المشترك',
-        TicketFilter.closed => 'لا تذاكر منتهية',
-        TicketFilter.all => 'لا تذاكر بعد',
+        TicketFilter.open => tl('لا تذاكر بانتظارك الآن'),
+        TicketFilter.answered => tl('لا تذاكر بانتظار ردّ المشترك'),
+        TicketFilter.closed => tl('لا تذاكر منتهية'),
+        TicketFilter.all => tl('لا تذاكر بعد'),
       };
 
   Widget _note(IconData icon, String text) => Container(

@@ -30,6 +30,7 @@ import 'fiber_settings_sheet.dart';
 import 'fiber_tech_screen.dart';
 import 'fiber_widgets.dart';
 import '../../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «شبكة الألياف» — المالك ٢٧ أكتوبر: «نكدر نضيف تصميم كذلك لاهل ال olt والوضوئي… كلشي عجبني بي… ابنيها ع تطبيق الهاتف
 /// والحاسوب بدقة». المصدر: [FiberMonitor] (الأولت مباشرةً) و[FiberStore] (ما رتّبه الوكيل على خادمنا).
@@ -142,7 +143,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         context,
         subtitle: '${_olt.name} · ${_m.profile.label}',
         mobile: AppBar(
-          title: const FitTitle('شبكة الألياف'),
+          title: FitTitle(tl('شبكة الألياف')),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
@@ -152,14 +153,14 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
           ),
           actions: [
             IconButton(
-              tooltip: 'تحديث الآن',
+              tooltip: tl('تحديث الآن'),
               icon: _m.busy
                   ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
                   : const Icon(LucideIcons.refreshCw300, size: 20),
               onPressed: _m.busy ? null : _m.refreshNow,
             ),
             IconButton(
-              tooltip: 'إعدادات الألياف',
+              tooltip: tl('إعدادات الألياف'),
               icon: const Icon(LucideIcons.settings2300, size: 20),
               onPressed: () => showFiberSettingsSheet(context, oltId: _olt.id, oltName: _olt.name),
             ),
@@ -174,7 +175,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
           FiberStaleNotice(monitor: _m),
           if (_m.error != null) FiberNotice(text: _m.error!, tone: AppTone.danger, onRetry: _m.refreshNow, icon: LucideIcons.wifiOff300),
           if (!FiberStore.serverReady)
-            const FiberNotice(text: 'الحفظ على هذا الجهاز فقط الآن — يتزامن مع الخادم حين يتوفّر.', icon: LucideIcons.cloudOff300),
+            FiberNotice(text: tl('الحفظ على هذا الجهاز فقط الآن — يتزامن مع الخادم حين يتوفّر.'), icon: LucideIcons.cloudOff300),
           if (_m.stats == null && _m.error == null) _loading(),
           if (_m.stats != null) ...[
             _search(),
@@ -184,25 +185,25 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
               _noteCard(
                 icon: LucideIcons.plug300,
                 tone: AppTone.warning,
-                title: '${FiberText.devices(powerOff.length)} مطفأة من كهرباء البيت',
-                body: 'بعثت إشارة انطفاء${_ponsOf(powerOff)}، ما تحتاج فنّياً.',
+                title: tl('{0} مطفأة من كهرباء البيت', [FiberText.devices(powerOff.length)]),
+                body: tl('بعثت إشارة انطفاء{0}، ما تحتاج فنّياً.', [_ponsOf(powerOff)]),
               ),
             if (lightLost.isNotEmpty)
               _noteCard(
                 icon: LucideIcons.unplug300,
                 tone: AppTone.danger,
-                title: '${FiberText.devices(lightLost.length)} انقطع عنها الضوء',
-                body: 'كلّ واحدٍ بمكانه${_ponsOf(lightLost)} — سلك البيت أو وصلة الصندوق.',
+                title: tl('{0} انقطع عنها الضوء', [FiberText.devices(lightLost.length)]),
+                body: tl('كلّ واحدٍ بمكانه{0} — سلك البيت أو وصلة الصندوق.', [_ponsOf(lightLost)]),
                 onTap: () => _push(FiberPonScreen(monitor: _m, pon: lightLost.first.pon)),
               ),
             if (noOptics)
-              const FiberNotice(
-                text: 'هذا الأولت ما يعطي قراءة الضوء عبر SNMP — الحالة والأعطال تعمل، وشاشات الضوء تحتاج أولتاً يعطيها.',
+              FiberNotice(
+                text: tl('هذا الأولت ما يعطي قراءة الضوء عبر SNMP — الحالة والأعطال تعمل، وشاشات الضوء تحتاج أولتاً يعطيها.'),
                 tone: AppTone.info,
               ),
-            FiberSection('منافذ الـPON', trailing: _trafficLine(pons)),
+            FiberSection(tl('منافذ الـPON'), trailing: _trafficLine(pons)),
             _ponGrid(pons, trees),
-            const FiberSection('أدوات'),
+            FiberSection(tl('أدوات')),
             _tools(attention.length, unlinked, freePorts),
             _footer(),
           ],
@@ -213,7 +214,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
 
   String _ponsOf(List<FiberOnuLive> l) {
     final pons = {for (final o in l) fiberPonDisplay(o.pon)}.toList()..sort();
-    return pons.isEmpty ? '' : ' على ${pons.join('، ')}';
+    return pons.isEmpty ? '' : tl(' على {0}', [pons.join(tl('، '))]);
   }
 
   Widget _oltLine() {
@@ -238,7 +239,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
           // الحاسبة: اسم الأولت في رأس الصفحة أصلاً — هنا الطراز وحده.
           Text(DesktopScope.of(context) ? (_m.profile.model ?? _m.profile.label) : '${_olt.name} · ${_m.profile.model ?? _m.profile.label}',
               style: AppType.body(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
-        FiberPill(live ? 'مباشر' : (_m.stale ? 'محفوظة' : (_m.busy ? 'يقرأ…' : 'متوقّف')),
+        FiberPill(live ? tl('مباشر') : (_m.stale ? tl('محفوظة') : (_m.busy ? tl('يقرأ…') : tl('متوقّف'))),
             tone: live ? AppTone.success : (_m.stale ? AppTone.info : AppTone.neutral), dot: live),
       ]),
     );
@@ -261,7 +262,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         child: Column(children: [
           SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: AppColors.brand)),
           const SizedBox(height: Sp.md),
-          Text('يقرأ الأولت…', style: AppType.body(color: AppColors.textMid)),
+          Text(tl('يقرأ الأولت…'), style: AppType.body(color: AppColors.textMid)),
         ]),
       );
 
@@ -281,7 +282,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
                 Icon(LucideIcons.search300, size: 18, color: AppColors.textHint),
                 const SizedBox(width: Sp.sm),
                 Expanded(
-                  child: FitLine(child: Text('ابحث بالاسم أو الماك أو رقم الجهاز',
+                  child: FitLine(child: Text(tl('ابحث بالاسم أو الماك أو رقم الجهاز'),
                       style: AppType.input(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 ),
               ]),
@@ -297,17 +298,17 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
       child: Row(children: [
         Expanded(
           child: FiberStat(
-            label: 'المتّصلون',
+            label: tl('المتّصلون'),
             value: '$online/$total',
-            foot: total - online == 0 ? 'كلّها متّصلة' : '${total - online} مفصول',
+            foot: total - online == 0 ? tl('كلّها متّصلة') : tl('{0} مفصول', [total - online]),
           ),
         ),
         const SizedBox(width: Sp.sm),
         Expanded(
           child: FiberStat(
-            label: 'ضوء يحتاج انتباهاً',
+            label: tl('ضوء يحتاج انتباهاً'),
             value: '$attention',
-            foot: weak > 0 ? '$weak ضعيفة' : (attention > 0 ? 'كلّها حدّيّة' : 'الكلّ جيّد'),
+            foot: weak > 0 ? tl('{0} ضعيفة', [weak]) : (attention > 0 ? tl('كلّها حدّيّة') : tl('الكلّ جيّد')),
             valueColor: attention > 0 ? AppTone.warning.fill : null,
             onTap: () => _push(FiberLightScreen(monitor: _m)),
           ),
@@ -315,9 +316,9 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         const SizedBox(width: Sp.sm),
         Expanded(
           child: FiberStat(
-            label: 'أعطال الآن',
+            label: tl('أعطال الآن'),
             value: '$outage',
-            foot: outage == 0 ? 'لا عطل جماعيّ' : FiberText.devices(_m.outages.fold(0, (a, e) => a + e.count)),
+            foot: outage == 0 ? tl('لا عطل جماعيّ') : FiberText.devices(_m.outages.fold(0, (a, e) => a + e.count)),
             valueColor: outage > 0 ? AppColors.error : null,
             onTap: outage == 0 ? null : () => _push(FiberOutageScreen(monitor: _m, scopeKey: _m.outages.first.scopeKey)),
           ),
@@ -333,9 +334,9 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
     final since = e.startedAt;
     final sub = [
       fiberPonDisplay(e.pon),
-      if (since != null) 'من ${FiberText.clock(since)}',
-      if (since != null) 'صار له ${FiberText.duration(DateTime.now().difference(since))}',
-      if (since == null) 'منذ وقتٍ غير معروف',
+      if (since != null) tl('من {0}', [FiberText.clock(since)]),
+      if (since != null) tl('صار له {0}', [FiberText.duration(DateTime.now().difference(since))]),
+      if (since == null) tl('منذ وقتٍ غير معروف'),
     ].join(' · ');
     final spread = e.spread;
     final body = [
@@ -343,12 +344,12 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
           ? '${FiberText.devices(e.count)} انقطعت معاً خلال ${FiberText.duration(spread)}'
           : '${FiberText.devices(e.count)} مفصولة معاً الآن',
       switch (e.kind) {
-        FiberEventKind.cut => 'والأولت يقول «فقدان ضوء». يعني على الأغلب قطع بالليف، مو انقطاع كهرباء.',
-        FiberEventKind.power => 'وبعثت إشارة انطفاء. يعني انقطاع كهرباء بالمنطقة، ما يحتاج فنّياً.',
-        FiberEventKind.mixed => 'بعضها «فقدان ضوء» وبعضها انطفاء كهرباء.',
-        FiberEventKind.unknown => 'والأولت ما يقول السبب — افتح العطل لترى مكانه.',
+        FiberEventKind.cut => tl('والأولت يقول «فقدان ضوء». يعني على الأغلب قطع بالليف، مو انقطاع كهرباء.'),
+        FiberEventKind.power => tl('وبعثت إشارة انطفاء. يعني انقطاع كهرباء بالمنطقة، ما يحتاج فنّياً.'),
+        FiberEventKind.mixed => tl('بعضها «فقدان ضوء» وبعضها انطفاء كهرباء.'),
+        FiberEventKind.unknown => tl('والأولت ما يقول السبب — افتح العطل لترى مكانه.'),
       },
-    ].join('، ');
+    ].join(tl('، '));
     void open() => _push(FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey));
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
@@ -377,17 +378,17 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
               final see = FilledButton(
                 onPressed: open,
                 style: FilledButton.styleFrom(backgroundColor: AppColors.brand, minimumSize: const Size.fromHeight(44)),
-                child: Text('انظر العطل', style: AppType.bodyStrong(color: AppColors.onBrand)),
+                child: Text(tl('انظر العطل'), style: AppType.bodyStrong(color: AppColors.onBrand)),
               );
               final notify = OutlinedButton.icon(
                 onPressed: () => _push(FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey, focusNotify: true)),
                 icon: Icon(LucideIcons.messageCircle300, size: 16, color: AppColors.brandLight),
-                label: Text('بلّغهم بالواتساب', style: AppType.bodyStrong(color: AppColors.brandLight), maxLines: 1, overflow: TextOverflow.ellipsis),
+                label: Text(tl('بلّغهم بالواتساب'), style: AppType.bodyStrong(color: AppColors.brandLight), maxLines: 1, overflow: TextOverflow.ellipsis),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), side: BorderSide(color: AppColors.brandSoftBorder)),
               );
               final half = (c.maxWidth - Sp.sm) / 2;
-              final fits = fiberTextWidth(context, 'انظر العطل', AppType.bodyStrong()) + 2 * 24 + 4 <= half &&
-                  fiberTextWidth(context, 'بلّغهم بالواتساب', AppType.bodyStrong()) + 16 + 8 + 2 * 24 + 4 <= half;
+              final fits = fiberTextWidth(context, tl('انظر العطل'), AppType.bodyStrong()) + 2 * 24 + 4 <= half &&
+                  fiberTextWidth(context, tl('بلّغهم بالواتساب'), AppType.bodyStrong()) + 16 + 8 + 2 * 24 + 4 <= half;
               if (fits) return Row(children: [Expanded(child: see), const SizedBox(width: Sp.sm), Expanded(child: notify)]);
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [see, const SizedBox(height: Sp.sm), notify]);
             }),
@@ -412,7 +413,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
                 Text(iso(body), style: AppType.muted(color: AppColors.textMid), maxLines: 3, overflow: TextOverflow.ellipsis),
               ]),
             ),
-            if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+            if (onTap != null) Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
           ]),
         ),
       );
@@ -423,7 +424,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
       final v = _m.ponRates[p.label]?.txBps;
       if (v != null) down = (down ?? 0) + v;
     }
-    return down == null ? null : 'حركة البيانات الآن ↓ ${_mbps(down)}';
+    return down == null ? null : tl('حركة البيانات الآن ↓ {0}', [_mbps(down)]);
   }
 
   static String _mbps(double bps) {
@@ -437,7 +438,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
     if (pons.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
-        child: Text('الأولت ما أعطى منافذ PON بعد.', style: AppType.body(color: AppColors.textMid)),
+        child: Text(tl('الأولت ما أعطى منافذ PON بعد.'), style: AppType.body(color: AppColors.textMid)),
       );
     }
     return Padding(
@@ -459,16 +460,16 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
     final outage = _m.outages.where((e) => e.pon == p.label && e.kind != FiberEventKind.power).isNotEmpty;
     final weak = t.all.where((o) => FiberBands.needsAttention(o.rx)).length;
     return !p.up
-        ? ('مطفأ', AppTone.neutral)
+        ? (tl('مطفأ'), AppTone.neutral)
         : outage
-            ? ('عطل', AppTone.danger)
+            ? (tl('عطل'), AppTone.danger)
             : weak > 0
-                ? ('$weak ضعيفة', AppTone.warning)
-                : ('سليم', AppTone.success);
+                ? (tl('{0} ضعيفة', [weak]), AppTone.warning)
+                : (tl('سليم'), AppTone.success);
   }
 
   String _ponBoxes(FiberPonTree t) =>
-      t.boxCount == 0 ? 'بلا صناديق بعد — رتّبها' : '${FiberText.boxes(t.boxCount)} · ${FiberText.freePorts(t.freeBoxPorts)}';
+      t.boxCount == 0 ? tl('بلا صناديق بعد — رتّبها') : '${FiberText.boxes(t.boxCount)} · ${FiberText.freePorts(t.freeBoxPorts)}';
 
   /// العرض الذي تحتاجه بطاقة المنفذ ليُقرأ كلّ سطرٍ فيها كاملاً.
   double _ponCardNeed(VsolPonPort p, FiberPonTree t) {
@@ -476,10 +477,10 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
     final (state, _) = _ponState(p, t);
     final lines = [
       w(iso(fiberPonDisplay(p.label)), AppType.cardTitleBold()) + Sp.sm + w(iso(state), AppType.pillBold()) + 2 * Sp.sm + 11,
-      w(iso('${t.onlineCount}/${t.all.length}'), AppType.amount()) + 6 + w('متّصل', AppType.muted()),
-      w('متوسّط الضوء', AppType.muted()) + w('-00.0', AppType.pillBold()) + 6,
+      w(iso('${t.onlineCount}/${t.all.length}'), AppType.amount()) + 6 + w(tl('متّصل'), AppType.muted()),
+      w(tl('متوسّط الضوء'), AppType.muted()) + w('-00.0', AppType.pillBold()) + 6,
       w(_ponBoxes(t), AppType.muted()),
-      w('حركة البيانات', AppType.muted()) + w('↓ 000.0 Mbps', AppType.pillBold()) + 6,
+      w(tl('حركة البيانات'), AppType.muted()) + w('↓ 000.0 Mbps', AppType.pillBold()) + 6,
     ];
     return lines.reduce((a, b) => a > b ? a : b) + 2 * Sp.md + 2;
   }
@@ -492,12 +493,12 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
     final rxs = [for (final o in t.all) if (o.rx != null) o.rx!];
     final avg = rxs.isEmpty ? null : rxs.reduce((a, b) => a + b) / rxs.length;
     final (String state, AppTone tone) = !p.up
-        ? ('مطفأ', AppTone.neutral)
+        ? (tl('مطفأ'), AppTone.neutral)
         : outage
-            ? ('عطل', AppTone.danger)
+            ? (tl('عطل'), AppTone.danger)
             : weak > 0
-                ? ('$weak ضعيفة', AppTone.warning)
-                : ('سليم', AppTone.success);
+                ? (tl('{0} ضعيفة', [weak]), AppTone.warning)
+                : (tl('سليم'), AppTone.success);
     final pct = total == 0 ? 0.0 : online / total;
     final down = _m.ponRates[p.label]?.txBps;
     return FiberCard(
@@ -515,7 +516,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           Text(iso('$online/$total'), style: AppType.amount(color: AppColors.textHi), maxLines: 1),
           const SizedBox(width: 6),
-          Flexible(child: Text('متّصل', style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Flexible(child: Text(tl('متّصل'), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ]),
         const SizedBox(height: Sp.sm),
         ClipRRect(
@@ -528,7 +529,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
           ),
         ),
         const SizedBox(height: Sp.sm),
-        _factLine('متوسّط الضوء', avg == null ? '—' : avg.toStringAsFixed(1)),
+        _factLine(tl('متوسّط الضوء'), avg == null ? '—' : avg.toStringAsFixed(1)),
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
@@ -538,7 +539,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        _factLine('حركة البيانات', down == null ? '—' : '↓ ${_mbps(down)}'),
+        _factLine(tl('حركة البيانات'), down == null ? '—' : '↓ ${_mbps(down)}'),
       ]),
     );
   }
@@ -574,15 +575,15 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
     }
 
     final items = [
-      toolOf(LucideIcons.sun300, 'صحّة الضوء', attention == 0 ? 'الكلّ جيّد' : '${FiberText.devices(attention)} تحتاج انتباهاً',
+      toolOf(LucideIcons.sun300, tl('صحّة الضوء'), attention == 0 ? tl('الكلّ جيّد') : tl('{0} تحتاج انتباهاً', [FiberText.devices(attention)]),
           () => _push(FiberLightScreen(monitor: _m))),
-      toolOf(LucideIcons.wrench300, 'وضع الفنّي', 'ضوءٌ حيّ بالموقع', () => _push(FiberTechScreen(monitor: _m))),
-      toolOf(LucideIcons.link300, 'ربط المشتركين', unlinked == 0 ? 'كلّها مربوطة' : '${FiberText.devices(unlinked)} بلا ربط',
+      toolOf(LucideIcons.wrench300, tl('وضع الفنّي'), tl('ضوءٌ حيّ بالموقع'), () => _push(FiberTechScreen(monitor: _m))),
+      toolOf(LucideIcons.link300, tl('ربط المشتركين'), unlinked == 0 ? tl('كلّها مربوطة') : tl('{0} بلا ربط', [FiberText.devices(unlinked)]),
           () => _push(FiberLinkScreen(monitor: _m))),
-      toolOf(LucideIcons.package300, 'الصناديق', '${FiberText.ports(freePorts)} فارغة',
+      toolOf(LucideIcons.package300, tl('الصناديق'), tl('{0} فارغة', [FiberText.ports(freePorts)]),
           firstPon == null ? () {} : () => _push(FiberPonScreen(monitor: _m, pon: firstPon))),
       // المالك ٢٨ أكتوبر: «رسم خريطة بمسارات الضوئي ٢d… يوضح سيرفر الترفك والربط».
-      toolOf(LucideIcons.gitFork300, 'مخطّط الشبكة', widget.olts.length > 1 ? 'كلّ الأولتات بخريطةٍ واحدة' : 'الخادم ⇐ المنافذ ⇐ الصناديق',
+      toolOf(LucideIcons.gitFork300, tl('مخطّط الشبكة'), widget.olts.length > 1 ? tl('كلّ الأولتات بخريطةٍ واحدة') : tl('الخادم ⇐ المنافذ ⇐ الصناديق'),
           () => _push(FiberMapScreen(olts: widget.olts, initialOltId: widget.olts.length > 1 ? null : _olt.id))),
     ];
     return Padding(
@@ -611,10 +612,10 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.lg, Sp.lg, 0),
       child: Text(
         at == null
-            ? 'تتحدّث كلّ $every ثانية'
+            ? tl('تتحدّث كلّ {0} ثانية', [every])
             : _m.stale
-                ? 'قراءة محفوظة من ${FiberText.when(at)} · نقرأ الأولت الآن'
-                : 'آخر قراءة ${FiberText.clock(at, seconds: true)} · تتحدّث كلّ $every ثانية',
+                ? tl('قراءة محفوظة من {0} · نقرأ الأولت الآن', [FiberText.when(at)])
+                : tl('آخر قراءة {0} · تتحدّث كلّ {1} ثانية', [FiberText.clock(at, seconds: true), every]),
         textAlign: TextAlign.center,
         style: AppType.muted(color: AppColors.textMid),
       ),

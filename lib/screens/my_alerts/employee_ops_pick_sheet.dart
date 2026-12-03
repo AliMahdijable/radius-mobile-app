@@ -7,20 +7,21 @@ import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «من موظّفيك» (المالك ٢٣ نوفمبر: «اريد بيها تخصيص يعني يخصص لاي موظف يريد يظهرله اشعاراته يحدد اكثر من واحد او واحد مستقل
 /// او الكل»): من تصله عمليّاتهم من موظّفي الصفحة. نصّه في صفّ «إشعاراتي» — كالموقع (MyAlerts.tsx pickedText): الكلّ، أو اسمٌ واحد،
 /// أو العدد (موظّفان / 3 موظّفين / 11 موظّفاً).
 String employeeOpsPickText(List<int>? ids, List<EmployeeOpsPerson> employees) {
-  if (ids == null) return 'كلّ الموظّفين';
+  if (ids == null) return tl('كلّ الموظّفين');
   final names = [
     for (final e in employees)
       if (ids.contains(e.id)) e.name,
   ];
-  if (names.isEmpty) return 'المختارون لم يعودوا موجودين';
+  if (names.isEmpty) return tl('المختارون لم يعودوا موجودين');
   if (names.length == 1) return names.single;
-  if (names.length == 2) return 'موظّفان';
-  return names.length <= 10 ? '${names.length} موظّفين' : '${names.length} موظّفاً';
+  if (names.length == 2) return tl('موظّفان');
+  return names.length <= 10 ? tl('{0} موظّفين', [names.length]) : tl('{0} موظّفاً', [names.length]);
 }
 
 /// ورقة «من موظّفيك»: «كلّ الموظّفين» (ومن يُضاف لاحقاً) أو «موظّفون أختارهم» — واحدٌ أو أكثر. تُرجع null حين تُغلق بلا حفظ،
@@ -66,13 +67,13 @@ class _PickSheetState extends State<_PickSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.users300,
-        title: 'من موظّفيك',
-        subtitle: 'عمليّات من تصلك إشعاراً',
+        title: tl('من موظّفيك'),
+        subtitle: tl('عمليّات من تصلك إشعاراً'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('emp-ops-pick-save'),
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         enabled: _ready,
         onPressed: _ready ? () => Navigator.of(context).pop((ids: _all ? null : ([..._picked]..sort()))) : null,
@@ -82,15 +83,15 @@ class _PickSheetState extends State<_PickSheet> {
         children: [
           _Option(
             key: const ValueKey('emp-ops-pick-all'),
-            title: 'كلّ الموظّفين',
-            sub: 'ومن تضيفه لاحقاً',
+            title: tl('كلّ الموظّفين'),
+            sub: tl('ومن تضيفه لاحقاً'),
             selected: _all,
             onTap: () => setState(() => _all = true),
           ),
           _Option(
             key: const ValueKey('emp-ops-pick-some'),
-            title: 'موظّفون أختارهم',
-            sub: 'واحدٌ أو أكثر — تصلك عمليّاتهم وحدهم',
+            title: tl('موظّفون أختارهم'),
+            sub: tl('واحدٌ أو أكثر — تصلك عمليّاتهم وحدهم'),
             selected: !_all,
             onTap: () => setState(() => _all = false),
           ),
@@ -107,7 +108,7 @@ class _PickSheetState extends State<_PickSheet> {
               Padding(
                 padding: const EdgeInsets.only(top: Sp.xs),
                 child: Text(
-                  'اختر موظّفاً واحداً على الأقلّ',
+                  tl('اختر موظّفاً واحداً على الأقلّ'),
                   style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5),
                 ),
               ),

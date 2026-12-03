@@ -87,6 +87,7 @@ import 'subscriber_sort_prefs.dart';
 import '../../services/merged_text.dart';
 import '../../services/employee_visibility.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Default sort field + direction per filter — mirrors v1's
 /// `_defaultSortByFilter`. Without this the 'قارب الانتهاء' chip
@@ -572,7 +573,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     // تشتغل لوكل»): كلّ شركةٍ بطريقها كـ«الفحص الشامل» — المفتوحة من شبكتك (إن أُذن لك وكنت عليها)، وغيرها عبر VPN شركتها.
     final merged = _merged;
     if (_mergedOn && merged != null) {
-      if (!net && !vpn) return showNoPermission(context, message: 'الفحص العامّ غير مفعّل لك — اطلبه من مديرك');
+      if (!net && !vpn) return showNoPermission(context, message: tl('الفحص العامّ غير مفعّل لك — اطلبه من مديرك'));
       final focus = MergedMode.focused?.key;
       final companies = [
         for (final p in merged.parts)
@@ -606,11 +607,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     if (!viaVpn && !net && vpn && _vpnLinked) viaVpn = true;
     if (viaVpn && !vpn) {
       return showNoPermission(context,
-          message: net ? 'الفحص العامّ عبر VPN غير مفعّل لك — يعمل وأنت على الشبكة' : 'الفحص العامّ غير مفعّل لك — اطلبه من مديرك');
+          message: net ? tl('الفحص العامّ عبر VPN غير مفعّل لك — يعمل وأنت على الشبكة') : tl('الفحص العامّ غير مفعّل لك — اطلبه من مديرك'));
     }
     if (!viaVpn && !net) {
       return showNoPermission(context,
-          message: vpn ? 'الفحص العامّ على الشبكة غير مفعّل لك — يعمل عبر VPN، اربطه أوّلاً' : 'الفحص العامّ غير مفعّل لك — اطلبه من مديرك');
+          message: vpn ? tl('الفحص العامّ على الشبكة غير مفعّل لك — يعمل عبر VPN، اربطه أوّلاً') : tl('الفحص العامّ غير مفعّل لك — اطلبه من مديرك'));
     }
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => SubscribersCheckScreen(
@@ -977,7 +978,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       for (final b in r.big) 'merged.big'.trm(args: [b.company.name, formatIQD(b.bigTotal!)]),
       for (final f in r.failed) f.error ?? 'merged.failed'.trm(args: [f.company.name]),
       for (final p in r.partial) 'merged.partial'.trm(args: [p.company.name]),
-      if (r.missing.isNotEmpty) 'merged.missing'.trm(args: [r.missing.map((c) => c.name).join('، ')]),
+      if (r.missing.isNotEmpty) 'merged.missing'.trm(args: [r.missing.map((c) => c.name).join(tl('، '))]),
       if (r.folded > 0) 'merged.folded'.trm(args: [formatIQD(r.folded)]),
     ];
     return parts.isEmpty ? null : parts.join('\n');
@@ -1833,7 +1834,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       final chArabic = result.channelArabic;
       final msg = ok
           ? (result.message ??
-              (chArabic != null ? '$okMsg · عبر $chArabic' : okMsg))
+              (chArabic != null ? tl('{0} · عبر {1}', [okMsg, chArabic]) : okMsg))
           : (result.message ?? 'subscribers.wa_message_send_failed'.tr());
       showSheetSnack(context, msg, isError: !ok);
     } finally {
@@ -2166,11 +2167,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
       child: Row(children: [
-        pill('مشتركون الانترنت', !_fxEntMode, () {
+        pill(tl('مشتركون الانترنت'), !_fxEntMode, () {
           if (_fxEntMode) setState(() => _fxEntMode = false);
         }),
         const SizedBox(width: Sp.sm),
-        pill('الخدمة الترفيهية', _fxEntMode, () {
+        pill(tl('الخدمة الترفيهية'), _fxEntMode, () {
           if (!_fxEntMode) setState(() => _fxEntMode = true);
         }),
       ]),
@@ -2796,7 +2797,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     // ٧ نوفمبر (المالك بصورة ويندوز: «مايظهر اضافة مشترك» بـ«كل الشركات»): كان مخفيّاً بالوضع المدموج — والهاتف يضيف فيه للشركة
     // المفتوحة («+»). الآن كالهاتف: يبقى، ويُضاف للشركة المفتوحة (أعلى يمين الشاشة) واسمها على الزرّ فلا يُظنّ لغيرها.
     final sessionName = ActiveCompany.current?.label.trim() ?? '';
-    final addLabel = _mergedOn && sessionName.isNotEmpty ? 'مشترك جديد · $sessionName' : null;
+    final addLabel = _mergedOn && sessionName.isNotEmpty ? tl('مشترك جديد · {0}', [sessionName]) : null;
     return SubscribersDesktopHeader(
       title: 'subscribers.title'.tr(),
       // «ما يراه الموظّف»: أعداد المشتركين مخفيّة ⇒ لا سطر «N مشترك، وM متّصل الآن» (الموظّف لا يدخل «كل الشركات»)
@@ -2805,8 +2806,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         builder: (context, merged, _) => Text(
           merged
               ? (MergedMode.focused == null
-                  ? '${'merged.header'.trm()} · ${'merged.header_sub'.trm(args: ['${MergedMode.usable.length}'])} • $total مشترك'
-                  : '«${MergedMode.focused!.name}» • $total مشترك')
+                  ? tl('{0} · {1} • {2} مشترك', ['merged.header'.trm(), 'merged.header_sub'.trm(args: ['${MergedMode.usable.length}']), total])
+                  : tl('«{0}» • {1} مشترك', [MergedMode.focused!.name, total]))
               : 'desktop.subs_count'.tr(args: ['$total', '$online']),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -2976,8 +2977,8 @@ class _ListHeader extends StatelessWidget {
             builder: (context, merged, child) => merged
                 ? Text(
                     MergedMode.focused == null
-                        ? '${'merged.header'.trm()} · ${'merged.header_sub'.trm(args: ['${MergedMode.usable.length}'])} • $total مشترك'
-                        : '«${MergedMode.focused!.name}» • $total مشترك',
+                        ? tl('{0} · {1} • {2} مشترك', ['merged.header'.trm(), 'merged.header_sub'.trm(args: ['${MergedMode.usable.length}']), total])
+                        : tl('«{0}» • {1} مشترك', [MergedMode.focused!.name, total]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.body(color: AppColors.brand).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -2988,7 +2989,7 @@ class _ListHeader extends StatelessWidget {
             builder: (context, company, _) {
               // «متصل» لا «متصل الآن» (٧ نوفمبر): السطر صار زرّ التبديل بسهم ⌄ — «الآن» كانت تُبتر («4 متصل ا…»)، وشريحة «متصل» تحته.
               // «ما يراه الموظّف»: أعداد المشتركين مخفيّةٌ عنه ⇒ لا عدد بسطر الشركة
-              final counts = Sees.counts ? '$total مشترك • $online متصل' : null;
+              final counts = Sees.counts ? tl('{0} مشترك • {1} متصل', [total, online]) : null;
               if (company == null) {
                 return Text(
                   counts ?? '',
@@ -3077,7 +3078,7 @@ class _ListHeader extends StatelessWidget {
                 icon: vpnOn ? LucideIcons.shieldCheck300 : LucideIcons.shield300,
                 active: vpnOn,
                 onTap: onVpn!,
-                tooltip: vpnOn ? 'إيقاف الفحص عبر VPN' : 'الفحص عبر VPN',
+                tooltip: vpnOn ? tl('إيقاف الفحص عبر VPN') : tl('الفحص عبر VPN'),
                 size: TopActionChip.sizeOf(context),
               ),
               SizedBox(width: TopActionChip.gapOf(context)),
@@ -3091,7 +3092,7 @@ class _ListHeader extends StatelessWidget {
                 // ١٠ نوفمبر (المالك: «الافضل سوي»): يُفتح والصفحة تفحص — فيعرض «يفحص… n من N» للموجة نفسها
                 tapWhileBusy: true,
                 onTap: onScanDevices ?? () {},
-                tooltip: 'الفحص العامّ للمشتركين',
+                tooltip: tl('الفحص العامّ للمشتركين'),
                 size: TopActionChip.sizeOf(context),
               ),
               SizedBox(width: TopActionChip.gapOf(context)),
@@ -3272,7 +3273,7 @@ class _ResultSortBar extends StatelessWidget {
         children: [
           Text(
             // «ما يراه الموظّف»: عدد النتائج عددٌ للمشتركين ⇒ يُخفى معها (الفرز يبقى)
-            Sees.counts ? '$count نتيجة' : '',
+            Sees.counts ? tl('{0} نتيجة', [count]) : '',
             style: AppType.muted(color: AppColors.textLow)
                 .copyWith(fontSize: 11.5),
           ),
@@ -3382,12 +3383,12 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: Icons.tune_rounded,
-        title: 'تصفية القائمة',
-        subtitle: multi ? 'اختر واحداً أو أكثر من كلّ قسم' : '',
+        title: tl('تصفية القائمة'),
+        subtitle: multi ? tl('اختر واحداً أو أكثر من كلّ قسم') : '',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: 'تطبيق',
+        label: tl('تطبيق'),
         icon: Icons.check_rounded,
         onPressed: () => Navigator.pop(context, (managers: {..._picked}, packages: {..._pickedPkg}, fiber: _fiber)),
         leading: _ResetFilterButton(
@@ -3403,8 +3404,8 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.managers.isNotEmpty)
-            ..._group(ProviderService.parentIsZone ? 'الزون' : 'المدير الفرعي', widget.managers, _picked),
-          if (widget.packages.isNotEmpty) ..._group('الباقة', widget.packages, _pickedPkg),
+            ..._group(ProviderService.parentIsZone ? tl('الزون') : tl('المدير الفرعي'), widget.managers, _picked),
+          if (widget.packages.isNotEmpty) ..._group(tl('الباقة'), widget.packages, _pickedPkg),
           if (widget.fiberRows.isNotEmpty) ..._fiberGroups(),
         ],
       ),
@@ -3420,7 +3421,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
           spacing: Sp.sm,
           runSpacing: Sp.sm,
           children: [
-            _chip(label: 'الكل', value: null, sel: sel),
+            _chip(label: tl('الكل'), value: null, sel: sel),
             for (final v in items) _chip(label: v, value: v, sel: sel),
           ],
         ),
@@ -3438,14 +3439,14 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
             spacing: Sp.sm,
             runSpacing: Sp.sm,
             children: [
-              _fiberChip(label: 'الكل', on: current == null, onTap: () => setState(() => _fiber = pick(null))),
+              _fiberChip(label: tl('الكل'), on: current == null, onTap: () => setState(() => _fiber = pick(null))),
               for (final (v, n) in items)
                 _fiberChip(label: '$v ($n)', ltr: true, on: current == v, onTap: () => setState(() => _fiber = pick(v))),
             ],
           ),
         ];
     return [
-      ...group('المنطقة', o.zones, f.zone, f.withZone),
+      ...group(tl('المنطقة'), o.zones, f.zone, f.withZone),
       if (o.fdts.isNotEmpty) ...group('FDT', o.fdts, f.fdt, f.withFdt),
       if (o.fats.isNotEmpty) ...group('FAT', o.fats, f.fat, f.withFat),
     ];
@@ -3548,7 +3549,7 @@ class _SelectionHeader extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            '$count محدد',
+            tl('{0} محدد', [count]),
             style: AppType.label(color: AppColors.brand)
                 .copyWith(fontSize: 13, fontWeight: FontWeight.w700),
           ),
@@ -3778,7 +3779,7 @@ class _BulkActionBar extends StatelessWidget {
                     _SecondaryIconBtn(
                       key: const ValueKey('subs-bulk-messages'),
                       icon: LucideIcons.bellOff300,
-                      label: 'إيقاف الرسائل',
+                      label: tl('إيقاف الرسائل'),
                       color: AppColors.textLabel,
                       locked: !canMessages,
                       onTap: onMessages!,
@@ -4055,7 +4056,7 @@ class _EmptyState extends StatelessWidget {
             Icon(LucideIcons.serverOff300, size: 40, color: AppColors.warning),
             const SizedBox(height: Sp.sm),
             Text(
-              'تعذّر جلب المشتركين من خادم الشركة',
+              tl('تعذّر جلب المشتركين من خادم الشركة'),
               textAlign: TextAlign.center,
               style: AppType.label(color: AppColors.textBody)
                   .copyWith(fontSize: 14, fontWeight: FontWeight.w700),
@@ -4132,7 +4133,7 @@ class _DebtSummaryCard extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              'إجمالي الديون:',
+              tl('إجمالي الديون:'),
               style: AppType.muted().copyWith(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
@@ -4144,7 +4145,7 @@ class _DebtSummaryCard extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
-                  '$kCurrencyCode ${formatIQD(total)}  •  $count مشترك',
+                  tl('{0} {1}  •  {2} مشترك', [kCurrencyCode, formatIQD(total), count]),
                   style: AppType.bodyBold(color: AppColors.warning),
                 ),
               ),
@@ -4166,14 +4167,14 @@ class _DebtAgeFilterButton extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
-  String _label(int d) => d == 0 ? 'كل المدينين' : 'أكثر من $d يوماً';
+  String _label(int d) => d == 0 ? tl('كل المدينين') : tl('أكثر من {0} يوماً', [d]);
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final on = value > 0;
     return PopupMenuButton<int>(
-      tooltip: 'عمر الدين',
+      tooltip: tl('عمر الدين'),
       initialValue: value,
       onSelected: onChanged,
       position: PopupMenuPosition.under,
@@ -4194,7 +4195,7 @@ class _DebtAgeFilterButton extends StatelessWidget {
           children: [
             Icon(LucideIcons.clock3300, size: 12, color: on ? AppColors.onBrand : AppColors.warningOnSoft),
             const SizedBox(width: 4),
-            Text(on ? '+$value يوماً' : 'عمر الدين',
+            Text(on ? tl('+{0} يوماً', [value]) : tl('عمر الدين'),
                 style: AppType.pillBold(color: on ? AppColors.onBrand : AppColors.warningOnSoft)),
             Icon(LucideIcons.chevronDown300, size: 12, color: on ? AppColors.onBrand : AppColors.warningOnSoft),
           ],
@@ -4228,7 +4229,7 @@ class _ResetFilterButton extends StatelessWidget {
             ),
             padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
             child: Center(
-              child: Text('إعادة تعيين',
+              child: Text(tl('إعادة تعيين'),
                   style: AppType.button(color: AppColors.textBody)),
             ),
           ),
@@ -4275,7 +4276,7 @@ class _LoadMoreButton extends StatelessWidget {
                     size: 15, color: AppColors.brandAccent),
                 const SizedBox(width: 7),
                 Text(
-                  'تحميل المزيد',
+                  tl('تحميل المزيد'),
                   style: AppType.button(color: AppColors.brandAccent),
                 ),
                 const SizedBox(width: 6),
@@ -4472,10 +4473,10 @@ class _OfflineBanner extends StatelessWidget {
 
   String get _age {
     final d = DateTime.now().difference(at);
-    if (d.inMinutes < 1) return 'الآن';
-    if (d.inMinutes < 60) return 'قبل ${d.inMinutes} دقيقة';
-    if (d.inHours < 24) return 'قبل ${d.inHours} ساعة';
-    return 'قبل ${d.inDays} يوم';
+    if (d.inMinutes < 1) return tl('الآن');
+    if (d.inMinutes < 60) return tl('قبل {0} دقيقة', [d.inMinutes]);
+    if (d.inHours < 24) return tl('قبل {0} ساعة', [d.inHours]);
+    return tl('قبل {0} يوم', [d.inDays]);
   }
 
   @override
@@ -4490,7 +4491,7 @@ class _OfflineBanner extends StatelessWidget {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              'نسخة محفوظة · آخر تحديث $_age — الأرقام قد تكون تغيّرت',
+              tl('نسخة محفوظة · آخر تحديث {0} — الأرقام قد تكون تغيّرت', [_age]),
               style: AppType.muted(color: AppTone.warning.onSoft),
             ),
           ),

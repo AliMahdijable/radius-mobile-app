@@ -13,6 +13,7 @@ import '../../core/platform/app_platform.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// فيديو «شرح الأقسام» (٢٩ نوفمبر): على الهاتف بشاشةٍ كاملة داخل التطبيق بمشغّل الجهاز نفسه (WebView — بلا مكتبةٍ جديدة)، وعلى
 /// الحاسبة بالمتصفّح. الملفّ من خادمنا وحده (`/help-media/<بصمة>.mp4` — [HelpVideo.isMediaPath]).
@@ -118,7 +119,7 @@ class _HelpVideoScreenState extends State<HelpVideoScreen> {
                     shape: const CircleBorder(),
                     child: IconButton(
                       key: const ValueKey('help-video-close'),
-                      tooltip: 'إغلاق',
+                      tooltip: tl('إغلاق'),
                       icon: const Icon(LucideIcons.x300, color: Colors.white),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
@@ -156,14 +157,14 @@ class _Failed extends StatelessWidget {
           children: [
             const Icon(LucideIcons.wifiOff300, size: 32, color: Colors.white70),
             const SizedBox(height: Sp.md),
-            Text('تعذّر تشغيل الفيديو هنا', textAlign: TextAlign.center, style: AppType.bodyBold(color: Colors.white)),
+            Text(tl('تعذّر تشغيل الفيديو هنا'), textAlign: TextAlign.center, style: AppType.bodyBold(color: Colors.white)),
             const SizedBox(height: Sp.lg),
             FilledButton.icon(
               key: const ValueKey('help-video-outside'),
               style: FilledButton.styleFrom(backgroundColor: AppColors.brand, foregroundColor: AppColors.onBrand),
               onPressed: onOpen,
               icon: const Icon(LucideIcons.externalLink300, size: 18),
-              label: const Text('افتحه بالمتصفّح'),
+              label: Text(tl('افتحه بالمتصفّح')),
             ),
           ],
         ),

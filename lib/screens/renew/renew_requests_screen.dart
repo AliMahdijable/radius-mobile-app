@@ -16,6 +16,7 @@ import '../reports/v2/report_kit.dart';
 import 'renew_widgets.dart';
 import '../../widgets/merged_section.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «طلبات التفعيل» (٤ نوفمبر — المالك): مشتركوك يطلبون التجديد من تطبيقهم مع صورة التحويل. المفتوحة (بانتظارك ثمّ المقبولة) أو
 /// آخر ٣٠ يوماً، والنقر يفتح الطلب بصورته وإجراءاته. الموظّف بلا «طلبات التفعيل» يراها مقفلةً لا مخفيّة.
@@ -31,7 +32,7 @@ class RenewRequestsScreen extends StatefulWidget {
       readOnly: true,
       prefixes: const ['/api/v2/portal/renew-requests', '/api/v2/portal/renew-settings'],
       perms: const ['renew_requests.use'],
-      lockTitle: 'طلبات التفعيل',
+      lockTitle: tl('طلبات التفعيل'),
       openCompany: openCompany,
       child: const RenewRequestsScreen());
 
@@ -101,9 +102,9 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
-          title: Text('طلبات التفعيل', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('طلبات التفعيل'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         ),
-        title: 'طلبات التفعيل',
+        title: tl('طلبات التفعيل'),
       ),
       body: MergedSectionBody(child: _loading
           ? const LookLoading(child: Center(child: CircularProgressIndicator()))
@@ -119,12 +120,12 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
 
   List<Widget> _body() {
     final a = _access;
-    if (a == null) return [_center(LucideIcons.wifiOff300, 'تعذّر جلب الطلبات الآن', 'اسحب للأسفل لإعادة المحاولة')];
-    if (!a.available) return [_center(LucideIcons.inbox300, '«طلبات التفعيل» غير مفعّلة لحسابك بعد', '')];
+    if (a == null) return [_center(LucideIcons.wifiOff300, tl('تعذّر جلب الطلبات الآن'), tl('اسحب للأسفل لإعادة المحاولة'))];
+    if (!a.available) return [_center(LucideIcons.inbox300, tl('«طلبات التفعيل» غير مفعّلة لحسابك بعد'), '')];
     if (!a.canUse) {
       return [
-        _center(LucideIcons.lock300, 'لا صلاحيّة',
-            a.scoped ? 'القسم يشمل كلّ مشتركي الحساب — لا يُفتح لموظّفٍ مقيَّد بمديرٍ فرعيّ' : 'يفتحها لك المدير من صلاحيّاتك: «طلبات التفعيل من تطبيق المشترك — القسم»'),
+        _center(LucideIcons.lock300, tl('لا صلاحيّة'),
+            a.scoped ? tl('القسم يشمل كلّ مشتركي الحساب — لا يُفتح لموظّفٍ مقيَّد بمديرٍ فرعيّ') : tl('يفتحها لك المدير من صلاحيّاتك: «طلبات التفعيل من تطبيق المشترك — القسم»')),
       ];
     }
     return [
@@ -137,13 +138,13 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
             border: Border.all(color: AppColors.warningSoftBorder),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مشتركوك لا يرون «طلب التجديد» بتطبيقهم بعد — فعّله من «بوابة المشترك» واكتب رقم زين كاش أو الماستر.',
+            Text(tl('مشتركوك لا يرون «طلب التجديد» بتطبيقهم بعد — فعّله من «بوابة المشترك» واكتب رقم زين كاش أو الماستر.'),
                 style: AppType.label(color: AppColors.warningOnSoft).copyWith(height: 1.5)),
             if (a.canEdit) ...[
               const SizedBox(height: Sp.sm),
               OutlinedButton(
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PortalSettingsScreen.mergedPage())),
-                child: const Text('فتح الإعداد'),
+                child: Text(tl('فتح الإعداد')),
               ),
             ],
           ]),
@@ -151,15 +152,15 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
         const SizedBox(height: Sp.md),
       ],
       Row(children: [
-        Expanded(child: _stat(LucideIcons.hourglass300, 'بانتظارك', _pending, AppColors.warningOnSoft, AppColors.warningSoftBg)),
+        Expanded(child: _stat(LucideIcons.hourglass300, tl('بانتظارك'), _pending, AppColors.warningOnSoft, AppColors.warningSoftBg)),
         const SizedBox(width: Sp.sm),
-        Expanded(child: _stat(LucideIcons.clock300, 'مقبول', _accepted, AppColors.info, AppColors.infoSoftBg)),
+        Expanded(child: _stat(LucideIcons.clock300, tl('مقبول'), _accepted, AppColors.info, AppColors.infoSoftBg)),
       ]),
       const SizedBox(height: Sp.md),
       SegmentedButton<bool>(
         segments: [
-          ButtonSegment(value: false, label: Text('المفتوحة${_pending + _accepted > 0 ? ' (${_pending + _accepted})' : ''}')),
-          const ButtonSegment(value: true, label: Text('آخر ٣٠ يوماً')),
+          ButtonSegment(value: false, label: Text(tl('المفتوحة{0}', [_pending + _accepted > 0 ? ' (${_pending + _accepted})' : '']))),
+          ButtonSegment(value: true, label: Text(tl('آخر ٣٠ يوماً'))),
         ],
         selected: {_all},
         showSelectedIcon: false,
@@ -167,10 +168,10 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
       ),
       const SizedBox(height: Sp.md),
       if (_failed)
-        _center(LucideIcons.wifiOff300, 'تعذّر جلب الطلبات الآن', 'اسحب للأسفل لإعادة المحاولة')
+        _center(LucideIcons.wifiOff300, tl('تعذّر جلب الطلبات الآن'), tl('اسحب للأسفل لإعادة المحاولة'))
       else if (_items.isEmpty)
-        _center(LucideIcons.inbox300, _all ? 'لا طلبات خلال ٣٠ يوماً' : 'لا طلبات مفتوحة الآن',
-            'حين يطلب مشترك تجديد اشتراكه من تطبيقه يظهر هنا مع صورة التحويل')
+        _center(LucideIcons.inbox300, _all ? tl('لا طلبات خلال ٣٠ يوماً') : tl('لا طلبات مفتوحة الآن'),
+            tl('حين يطلب مشترك تجديد اشتراكه من تطبيقه يظهر هنا مع صورة التحويل'))
       else ...[
         if (_items.length > 1) ...[
           RpSortChips(

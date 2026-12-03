@@ -11,6 +11,7 @@ import '../../../theme/typography.dart';
 import '../../settlements/transfer_pots.dart' show transferViaIcon;
 import '../../settlements/tw_cover_line.dart';
 import 'report_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «المستلم حسب الطريقة» في التقرير الماليّ (٢٣ نوفمبر — «الحوالات»، كالموقع CashByViaCard): المجموع نفسه (الربح لا
 /// يتغيّر)، مقسوماً كاش/زين كاش/ماستر/أخرى — يظهر حين يرسل الخادم `cash_by_via` (حوالةٌ بالفترة)، وتحته ما سُحب للصندوق بالفترة
@@ -149,17 +150,17 @@ class _CashByViaCardState extends State<CashByViaCard> {
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_wLoading)
-          note('يقرأ السحوبات…')
+          note(tl('يقرأ السحوبات…'))
         else if (_wFailed)
-          note('تعذّرت قراءة السحوبات — افتح «تسوية الحساب».', error: true)
+          note(tl('تعذّرت قراءة السحوبات — افتح «تسوية الحساب».'), error: true)
         else if (list.isEmpty)
-          note('لا سحب بهذه الفترة في آخر السحوبات — افتح «تسوية الحساب».')
+          note(tl('لا سحب بهذه الفترة في آخر السحوبات — افتح «تسوية الحساب».'))
         else
           for (var i = 0; i < list.length; i++) ...[
             if (i > 0) Divider(height: 1, color: AppColors.divider),
             _PeriodWithdrawal(w: list[i], cover: list[i].voided ? null : _wCovers[list[i].id], cur: cur),
           ],
-        if (cut) note('يُعرض أحدث ٢٠٠ سحب — الأقدم في «تسوية الحساب».'),
+        if (cut) note(tl('يُعرض أحدث ٢٠٠ سحب — الأقدم في «تسوية الحساب».')),
       ]),
     );
   }
@@ -206,21 +207,21 @@ class _CashByViaCardState extends State<CashByViaCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          RpTitle(icon: LucideIcons.wallet300, title: byVia == null ? 'السحب من الحوالات' : 'المستلم حسب الطريقة', tone: RpTone.money),
+          RpTitle(icon: LucideIcons.wallet300, title: byVia == null ? tl('السحب من الحوالات') : tl('المستلم حسب الطريقة'), tone: RpTone.money),
           const SizedBox(height: Sp.sm),
           for (final r in rows)
             line(r.via == 'cash' ? LucideIcons.banknote300 : transferViaIcon(r.via), r.label, '$cur ${formatIQD(r.sum.round())}',
                 hint: r.count == null ? null : '(${r.count})'),
           if (byVia != null) ...[
             Divider(height: Sp.lg, color: AppColors.border),
-            line(LucideIcons.sigma300, 'المجموع (نفسه — الربح لا يتغيّر)', '$cur ${formatIQD(widget.total.round())}', strong: true),
+            line(LucideIcons.sigma300, tl('المجموع (نفسه — الربح لا يتغيّر)'), '$cur ${formatIQD(widget.total.round())}', strong: true),
           ],
           // «الحوالات» (٢٦ نوفمبر): ما سحبته للصندوق بالفترة — داخلٌ في «المال المستلم» (البطاقة فوق)
           if (tw != null && tw.withdrawn != 0)
             KeyedSubtree(
               key: const ValueKey('finance-tw-withdrawn'),
               child: !_canList
-                  ? line(LucideIcons.banknote300, 'سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»', '$cur ${sm(tw.withdrawn)}')
+                  ? line(LucideIcons.banknote300, tl('سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»'), '$cur ${sm(tw.withdrawn)}')
                   : InkWell(
                       key: const ValueKey('finance-tw-withdrawn-toggle'),
                       onTap: _toggleW,
@@ -232,8 +233,8 @@ class _CashByViaCardState extends State<CashByViaCard> {
                           const SizedBox(width: Sp.sm),
                           Expanded(
                             child: Text.rich(TextSpan(children: [
-                              TextSpan(text: 'سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»', style: AppType.body(color: AppColors.textHi)),
-                              TextSpan(text: ' · لمن؟', style: AppType.label(color: AppColors.info)),
+                              TextSpan(text: tl('سُحب من الحوالات للصندوق بالفترة — داخلٌ في «المال المستلم»'), style: AppType.body(color: AppColors.textHi)),
+                              TextSpan(text: tl(' · لمن؟'), style: AppType.label(color: AppColors.info)),
                             ])),
                           ),
                           const SizedBox(width: Sp.sm),
@@ -255,7 +256,7 @@ class _CashByViaCardState extends State<CashByViaCard> {
                 Icon(LucideIcons.arrowLeftRight300, size: 18, color: AppColors.textMid),
                 const SizedBox(width: Sp.sm),
                 Expanded(
-                  child: Text('بالحوالات — لم تُسحب (الآن)، خارج «المال المستلم» حتى تسحبها',
+                  child: Text(tl('بالحوالات — لم تُسحب (الآن)، خارج «المال المستلم» حتى تسحبها'),
                       maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid)),
                 ),
                 const SizedBox(width: Sp.sm),
@@ -290,7 +291,7 @@ class _PeriodWithdrawal extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('سحب من ${w.label}${w.voided ? ' · أُلغي' : ''}', style: AppType.body(color: AppColors.textHi)),
+              Text(tl('سحب من {0}{1}', [w.label, w.voided ? tl(' · أُلغي') : '']), style: AppType.body(color: AppColors.textHi)),
               if (when.isNotEmpty || w.note != null)
                 Text([if (when.isNotEmpty) '\u2066$when\u2069', if (w.note != null) w.note!].join(' · '),
                     style: AppType.micro(color: AppColors.textLow)),

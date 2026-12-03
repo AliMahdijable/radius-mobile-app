@@ -12,6 +12,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'inbox_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Toast علوي بسيط لعرض إشعار FCM foreground.
 ///
@@ -207,18 +208,18 @@ class _BannerCardState extends State<_BannerCard>
     switch (k) {
       case NotificationKind.nearExpiryDigest:
         return _M(LucideIcons.alarmClock300, AppColors.warning,
-            'اقتراب انتهاء اشتراكات');
+            tl('اقتراب انتهاء اشتراكات'));
       case NotificationKind.expiredTodayDigest:
         return _M(
-            LucideIcons.circleAlert300, AppColors.error, 'اشتراكات منتهية اليوم');
+            LucideIcons.circleAlert300, AppColors.error, tl('اشتراكات منتهية اليوم'));
       case NotificationKind.managerDebt:
-        return _M(LucideIcons.creditCard300, AppColors.error, 'دين مدير فرعي');
+        return _M(LucideIcons.creditCard300, AppColors.error, tl('دين مدير فرعي'));
       case NotificationKind.managerBalance:
-        return _M(LucideIcons.banknote300, AppColors.success, 'تحديث رصيد مدير');
+        return _M(LucideIcons.banknote300, AppColors.success, tl('تحديث رصيد مدير'));
       case NotificationKind.nationalTicket:
-        return _M(LucideIcons.headset300, AppColors.info, 'تذكرة من المشروع الوطني');
+        return _M(LucideIcons.headset300, AppColors.info, tl('تذكرة من المشروع الوطني'));
       case NotificationKind.other:
-        return _M(LucideIcons.bell300, AppColors.brand, 'إشعار');
+        return _M(LucideIcons.bell300, AppColors.brand, tl('إشعار'));
     }
   }
 }

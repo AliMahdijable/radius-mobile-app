@@ -19,6 +19,7 @@ import '../../widgets/payment_void_bits.dart';
 import '../reports/v2/report_kit.dart';
 import 'tw_cover_line.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مبلغٌ بإشارته: `formatIQD` يُسقطها عمداً، والصندوق قد يكون سالباً.
 String settleMoney(num n) =>
@@ -51,7 +52,7 @@ String settleMoney(num n) =>
 ({String label, String value, bool out}) transferBoxLine(MoneyCount m) {
   final out = m.sum < 0;
   return (
-    label: out ? 'إلغاء سحب من الحوالات' : m.sum > 0 ? 'سحب من الحوالات' : 'سحب من الحوالات (صافيه صفر)',
+    label: out ? tl('إلغاء سحب من الحوالات') : m.sum > 0 ? tl('سحب من الحوالات') : tl('سحب من الحوالات (صافيه صفر)'),
     value: '${out ? '−' : '+'}${formatIQD(m.sum.abs())}',
     out: out,
   );
@@ -62,7 +63,7 @@ String settleMoney(num n) =>
 ({String label, String value, bool out}) managerBoxLine(MoneyCount m) {
   final out = m.sum < 0;
   return (
-    label: out ? 'أُعيد للمدراء الفرعيّين' : 'من المدراء الفرعيّين',
+    label: out ? tl('أُعيد للمدراء الفرعيّين') : tl('من المدراء الفرعيّين'),
     value: '${out ? '−' : '+'}${formatIQD(m.sum.abs())}',
     out: out,
   );
@@ -142,10 +143,10 @@ class CollectorsList extends StatelessWidget {
                                   : '') +
                               // «سحب من الحوالات» إلى الصندوق (المدير وحده يسحب) — داخلٌ في صافيه
                               (collectors[i].transferWithdrawals.count > 0
-                                  ? ' · سحب من الحوالات ${collectors[i].transferWithdrawals.count}'
+                                  ? tl(' · سحب من الحوالات {0}', [collectors[i].transferWithdrawals.count])
                                   : '') +
                               // نقد المدراء الفرعيّين الذي مرّ بيده (شحنٌ نقديّ، تسديد دين، سحب رصيد) — داخلٌ في صافيه
-                              (collectors[i].managerMoves.count > 0 ? ' · حركات مدراء ${collectors[i].managerMoves.count}' : ''),
+                              (collectors[i].managerMoves.count > 0 ? tl(' · حركات مدراء {0}', [collectors[i].managerMoves.count]) : ''),
                           style: AppType.muted(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -247,12 +248,12 @@ class MovementTile extends StatelessWidget {
       'emp_loan_void' => 'settle.kind_emp_loan_void'.tr(),
       'emp_repayment_void' => 'settle.kind_emp_repayment_void'.tr(),
       'emp_payslip_recover' => 'settle.kind_emp_payslip_recover'.tr(),
-      'transfer_withdraw' => 'سحب من الحوالات',
-      'transfer_withdraw_void' => 'إلغاء سحب من الحوالات',
+      'transfer_withdraw' => tl('سحب من الحوالات'),
+      'transfer_withdraw_void' => tl('إلغاء سحب من الحوالات'),
       // «كاش المدراء يدخل الصندوق» (٢٣ نوفمبر): نقد المدير الفرعيّ — العنوان اسمه
-      'manager_deposit' => 'شحن رصيد مدير فرعيّ',
-      'manager_debt_pay' => 'تسديد دين مدير فرعيّ',
-      'manager_withdraw' => 'سحب رصيد مدير فرعيّ',
+      'manager_deposit' => tl('شحن رصيد مدير فرعيّ'),
+      'manager_debt_pay' => tl('تسديد دين مدير فرعيّ'),
+      'manager_withdraw' => tl('سحب رصيد مدير فرعيّ'),
       _ => 'settle.kind_debt_payment'.tr(),
     };
     // بيع المواد: العنوان الزبون (أو «زبون»)، وما بيع يُقرأ من الوصف بسطر التفاصيل.

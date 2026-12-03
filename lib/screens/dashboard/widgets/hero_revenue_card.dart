@@ -23,6 +23,7 @@ import '../../../core/platform/desktop_layout.dart';
 import 'pill_tabs.dart';
 import '../../../services/merged_text.dart';
 import '../../../core/widgets/width_switch.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Revenue hero card. Pulls live totals from /api/reports/finance for
 /// the selected period (day/week/month). No mock fallbacks — while a
@@ -454,7 +455,7 @@ class _HeroRevenueCardState extends State<HeroRevenueCard> {
           if ((_mergedExcluded[_period] ?? const <String>[]).isNotEmpty) ...[
             const SizedBox(height: Sp.xs),
             Text(
-              'merged.not_in_sum'.trm(args: [_mergedExcluded[_period]!.join('، ')]),
+              'merged.not_in_sum'.trm(args: [_mergedExcluded[_period]!.join(tl('، '))]),
               style: AppType.micro(color: AppColors.textLow).copyWith(height: 1.45),
             ),
           ],

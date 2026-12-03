@@ -13,6 +13,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// عرض محتوى شاشات الألياف: الهاتف كامل العرض، والحاسبة بعمودٍ مقروء في الوسط.
 class FiberPage extends StatelessWidget {
@@ -182,12 +183,12 @@ class FiberSlots extends StatelessWidget {
     final free = slots.where((s) => s == FiberSlot.free).length;
     final sug = slots.where((s) => s == FiberSlot.suggested).length;
     final label = [
-      'منافذ الصندوق ${slots.length}',
-      if (up > 0) '$up تعمل',
-      if (down > 0) '$down مفصولة',
-      if (sug > 0) '$sug مقترحة',
-      if (free > 0) '$free فارغة',
-    ].join('، ');
+      tl('منافذ الصندوق {0}', [slots.length]),
+      if (up > 0) tl('{0} تعمل', [up]),
+      if (down > 0) tl('{0} مفصولة', [down]),
+      if (sug > 0) tl('{0} مقترحة', [sug]),
+      if (free > 0) tl('{0} فارغة', [free]),
+    ].join(tl('، '));
     return Semantics(
       label: label,
       excludeSemantics: true,
@@ -262,7 +263,7 @@ class FiberSpark extends StatelessWidget {
     final last = vals.isEmpty ? null : vals.last;
     final color = FiberBands.tone(last) == AppTone.success ? AppColors.chartLine : FiberBands.tone(last).fill;
     return Semantics(
-      label: semantics ?? (vals.isEmpty ? 'لا تاريخ' : 'الضوء آخر ${vals.length} أيّام'),
+      label: semantics ?? (vals.isEmpty ? tl('لا تاريخ') : tl('الضوء آخر {0} أيّام', [vals.length])),
       excludeSemantics: true,
       child: SizedBox(
         width: width,
@@ -330,7 +331,7 @@ class FiberNotice extends StatelessWidget {
             const SizedBox(width: Sp.sm),
             Expanded(child: Text(iso(text), style: AppType.body(color: tone.onSoft), maxLines: 4, overflow: TextOverflow.ellipsis)),
             if (onRetry != null)
-              TextButton(onPressed: onRetry, child: Text('إعادة', style: AppType.bodyStrong(color: tone.onSoft))),
+              TextButton(onPressed: onRetry, child: Text(tl('إعادة'), style: AppType.bodyStrong(color: tone.onSoft))),
           ]),
         ),
       );
@@ -364,7 +365,7 @@ class FiberStaleNotice extends StatelessWidget {
     final at = monitor.lastOkAt;
     if (!monitor.stale || at == null) return const SizedBox.shrink();
     return FiberNotice(
-      text: 'قراءة محفوظة من ${FiberText.when(at)} — نقرأ الأولت الآن…',
+      text: tl('قراءة محفوظة من {0} — نقرأ الأولت الآن…', [FiberText.when(at)]),
       tone: AppTone.info,
       icon: LucideIcons.history300,
     );

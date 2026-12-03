@@ -9,6 +9,7 @@ import '../api/company_route.dart';
 import 'auth_storage.dart';
 import '../core/util/bidi.dart';
 import '../models/device_health.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تنبيه المشترك» بمشكلة الاتصال — الحدود والكشف وتركيب الرسالة.
 ///
@@ -384,8 +385,8 @@ class ConnectionAlerts {
   }
 
   /// قيمتا `{lan_state}` — عربيّتان لأنّهما في رسالة المشترك.
-  static const lanUnplugged = 'غير مربوط';
-  static const lan10 = 'يقرأ 10 ميغا';
+  static final lanUnplugged = tl('غير مربوط');
+  static final lan10 = tl('يقرأ 10 ميغا');
 
   /// حالة كيبل LAN إن كانت عطلاً: [lanUnplugged] أو [lan10].
   /// `null` = سليم أو مجهول. (يقرؤها أيضاً رافع القراءات للإرسال التلقائيّ.)
@@ -466,13 +467,13 @@ class ConnectionAlertTemplates {
         ConnectionProblemKind.fiberTemp => 'conn_alert_fiber_temp',
       };
 
-  static const labels = <String, String>{
-    'connection_alert': 'تنبيه مشكلة الاتصال',
-    'conn_alert_cable': 'سطر: خلل الكيبل',
-    'conn_alert_signal': 'سطر: إشارة ضعيفة',
-    'conn_alert_ccq': 'سطر: جودة ربط منخفضة',
-    'conn_alert_fiber_rx': 'سطر: إشارة ضوئيّة ضعيفة',
-    'conn_alert_fiber_temp': 'سطر: حرارة جهاز الفايبر',
+  static final labels = <String, String>{
+    'connection_alert': tl('تنبيه مشكلة الاتصال'),
+    'conn_alert_cable': tl('سطر: خلل الكيبل'),
+    'conn_alert_signal': tl('سطر: إشارة ضعيفة'),
+    'conn_alert_ccq': tl('سطر: جودة ربط منخفضة'),
+    'conn_alert_fiber_rx': tl('سطر: إشارة ضوئيّة ضعيفة'),
+    'conn_alert_fiber_temp': tl('سطر: حرارة جهاز الفايبر'),
   };
 
   /// المتغيّر الخاصّ بكلّ سطر — يُعرض للمدير تحت حقله.
@@ -486,7 +487,7 @@ class ConnectionAlertTemplates {
 
   static String defaultFor(String type) => _defaults[type] ?? '';
 
-  static const _defaults = <String, String>{
+  static final _defaults = <String, String>{
     'connection_alert': '''
 مرحباً {subscriber_name} 👋
 
@@ -495,13 +496,13 @@ class ConnectionAlertTemplates {
 
 إذا احتجت مساعدة تواصل ويانا 🙏''',
     'conn_alert_cable':
-        '• يوجد خلل بكيبل الإنترنت، يرجى التأكّد من ربط الكيبل وسلامته وأنّ الراوتر يعمل.',
-    'conn_alert_signal': '• الإشارة ضعيفة ({signal})، يرجى إعادة توجيه الجهاز.',
+        tl('• يوجد خلل بكيبل الإنترنت، يرجى التأكّد من ربط الكيبل وسلامته وأنّ الراوتر يعمل.'),
+    'conn_alert_signal': tl('• الإشارة ضعيفة ({signal})، يرجى إعادة توجيه الجهاز.'),
     'conn_alert_ccq':
-        '• جودة الربط منخفضة (CCQ {ccq})، يرجى إعادة توجيه الجهاز.',
+        tl('• جودة الربط منخفضة (CCQ {ccq})، يرجى إعادة توجيه الجهاز.'),
     'conn_alert_fiber_rx':
-        '• الإشارة الضوئيّة ضعيفة ({rx_power})، يرجى التأكّد من كيبل الفايبر وعدم ثنيه أو كسره.',
+        tl('• الإشارة الضوئيّة ضعيفة ({rx_power})، يرجى التأكّد من كيبل الفايبر وعدم ثنيه أو كسره.'),
     'conn_alert_fiber_temp':
-        '• حرارة جهاز الفايبر مرتفعة ({temperature})، يرجى وضعه بمكان مهوّى بعيداً عن الحرارة.',
+        tl('• حرارة جهاز الفايبر مرتفعة ({temperature})، يرجى وضعه بمكان مهوّى بعيداً عن الحرارة.'),
   };
 }

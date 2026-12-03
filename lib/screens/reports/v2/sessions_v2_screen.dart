@@ -27,6 +27,7 @@ import 'report_kit.dart';
 import 'report_prefs.dart';
 import '../../../core/util/bytes_format.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الجلسات» على الشكل الموحّد (٢٢ نوفمبر — «كمل بقية التقارير»): المتّصلون الآن أو سجلّ الجلسات من الساس (أحدث 2000 صفّ —
 /// الساس لا يعطي سجلّاً بفترة)، البحث باليوزر/IP/MAC من الخادم، والشركات و«حسب الشركة»، والأعداد والأحجام، و«قسّم حسب» المدير/اليوم،
@@ -80,11 +81,11 @@ class _SessionsV2State extends State<SessionsV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static const _rowFields = [
+  static final _rowFields = [
     rpDateField,
-    OrderField('down', 'التحميل', OrderKind.number),
-    OrderField('up', 'الرفع', OrderKind.number),
-    OrderField('name', 'المشترك', OrderKind.text),
+    OrderField('down', tl('التحميل'), OrderKind.number),
+    OrderField('up', tl('الرفع'), OrderKind.number),
+    OrderField('name', tl('المشترك'), OrderKind.text),
   ];
   OrderValue _rowSort = rpDateDesc;
 
@@ -188,16 +189,16 @@ class _SessionsV2State extends State<SessionsV2Screen> {
         for (final c in cs)
           (() async {
             if (!_serves(c)) {
-              setState(() => _cos[c.key] = _Co(c, reason: 'لا جلساتٍ تُقرأ لنوعها من هنا'));
+              setState(() => _cos[c.key] = _Co(c, reason: tl('لا جلساتٍ تُقرأ لنوعها من هنا')));
               return;
             }
             if (MergedMode.pagePermAny(c.key, const [_perm]) == false) {
-              setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess('جلساتها')));
+              setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess(tl('جلساتها'))));
               return;
             }
             final r = await CompanyRoute.run(c.key, _fetch);
             if (!mounted || seq != _seq) return;
-            setState(() => _cos[c.key] = _Co(c, rows: r.ok ? r.rows : null, reason: r.ok ? null : (r.error ?? 'تعذّرت القراءة'), note: r.note));
+            setState(() => _cos[c.key] = _Co(c, rows: r.ok ? r.rows : null, reason: r.ok ? null : (r.error ?? tl('تعذّرت القراءة')), note: r.note));
           })(),
       ]);
       return;
@@ -304,7 +305,7 @@ class _SessionsV2State extends State<SessionsV2Screen> {
       final shown = all.take(left).toList();
       left -= shown.length;
       out.add(RpDay(
-        date: k.isEmpty ? 'بلا تاريخ' : k,
+        date: k.isEmpty ? tl('بلا تاريخ') : k,
         count: all.length,
         sum: 0,
         rows: [for (final s in shown) _row(s, company: _merged ? _coOf(s, co) : null)],
@@ -359,22 +360,22 @@ class _SessionsV2State extends State<SessionsV2Screen> {
     final inc = [for (final co in _cos.values) if (co.included) co.c.name];
     final out = [for (final co in _cos.values) if (!co.included) '${co.c.name} (${co.reason ?? 'تعذّرت'})'];
     return [
-      _online ? 'المتّصلون الآن' : 'سجلّ الجلسات',
-      if (_merged) 'الشركات: ${inc.join('، ')}',
-      if (_merged && out.isNotEmpty) 'خارج الملفّ: ${out.join('، ')}',
-      if (_value.trim().isNotEmpty) 'بحث (${_field == 'ip' ? 'IP' : (_field == 'mac' ? 'MAC' : 'اليوزر')}): «${_value.trim()}»',
-      if (_manager != null) 'مدير المشترك: $_manager',
+      _online ? tl('المتّصلون الآن') : tl('سجلّ الجلسات'),
+      if (_merged) tl('الشركات: {0}', [inc.join(tl('، '))]),
+      if (_merged && out.isNotEmpty) tl('خارج الملفّ: {0}', [out.join(tl('، '))]),
+      if (_value.trim().isNotEmpty) tl('بحث ({0}): «{1}»', [_field == 'ip' ? 'IP' : (_field == 'mac' ? 'MAC' : tl('اليوزر')), _value.trim()]),
+      if (_manager != null) tl('مدير المشترك: {0}', [_manager]),
       if (_rowSort != rpDateDesc) orderLine(_rowFields, _rowSort) ?? '',
-      'عدد الصفوف: $count',
-      if (!_online && _note != null) 'ملاحظة: $_note',
-      if (capped) 'ناقص: بلغ الحدّ ($_cap صفّ من الساس) — ضيّق البحث لترى الباقي',
+      tl('عدد الصفوف: {0}', [count]),
+      if (!_online && _note != null) tl('ملاحظة: {0}', [_note]),
+      if (capped) tl('ناقص: بلغ الحدّ ({0} صفّ من الساس) — ضيّق البحث لترى الباقي', [_cap]),
     ];
   }
 
   Future<void> _export(String how) async {
     final v = _view();
     if (v == null || (_merged ? _cos.values.any((c) => c.loading) : _loading)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر حتى تكتمل الجلسات ثمّ صدّر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى تكتمل الجلسات ثمّ صدّر'))));
       return;
     }
     // عمود «الاسم» حين عُرف اسمٌ على الأقلّ — ما على الشاشة
@@ -397,8 +398,8 @@ class _SessionsV2State extends State<SessionsV2Screen> {
         ],
     ];
     final columns = [
-      if (_merged) 'الشركة',
-      if (withNames) 'الاسم',
+      if (_merged) tl('الشركة'),
+      if (withNames) tl('الاسم'),
       'reports.col_username'.tr(),
       'IP',
       'MAC',
@@ -439,8 +440,8 @@ class _SessionsV2State extends State<SessionsV2Screen> {
             scrolledUnderElevation: 0,
             title: Text(
               widget.initialUsername != null
-                  ? (Sees.usernames ? 'سجلّ جلسات ${widget.initialUsername}' : 'سجلّ الجلسات')
-                  : (_merged ? 'الجلسات · كل الشركات' : 'reports.sessions'.tr()),
+                  ? (Sees.usernames ? tl('سجلّ جلسات {0}', [widget.initialUsername]) : tl('سجلّ الجلسات'))
+                  : (_merged ? tl('الجلسات · كل الشركات') : 'reports.sessions'.tr()),
               style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
             ),
             iconTheme: IconThemeData(color: AppColors.textHi),
@@ -463,7 +464,7 @@ class _SessionsV2State extends State<SessionsV2Screen> {
   List<Widget> _parts() {
     final parts = <Widget>[
       SheetSegmented(
-        labels: const ['المتّصلون الآن', 'سجلّ الجلسات'],
+        labels: [tl('المتّصلون الآن'), tl('سجلّ الجلسات')],
         selectedIndex: _online ? 0 : 1,
         onSelect: (i) {
           if ((i == 0) == _online) return;
@@ -493,7 +494,7 @@ class _SessionsV2State extends State<SessionsV2Screen> {
       ));
     }
     if (_manager != null) {
-      parts.add(RpFilterBar(chips: [RpChip('مدير المشترك: $_manager', onRemove: () => setState(() => _manager = null))]));
+      parts.add(RpFilterBar(chips: [RpChip(tl('مدير المشترك: {0}', [_manager]), onRemove: () => setState(() => _manager = null))]));
     }
     if (_merged) parts.add(_companyTable());
     if (!_merged && _loading && _rows == null) {
@@ -517,7 +518,7 @@ class _SessionsV2State extends State<SessionsV2Screen> {
       if (_merged && _cos.values.any((c) => c.loading)) {
         parts.add(Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.xl),
-          child: Center(child: Text('جارٍ قراءة جلسات الشركات…', style: AppType.muted(color: AppColors.textMid))),
+          child: Center(child: Text(tl('جارٍ قراءة جلسات الشركات…'), style: AppType.muted(color: AppColors.textMid))),
         ));
       }
       return _gapped(parts);
@@ -526,10 +527,10 @@ class _SessionsV2State extends State<SessionsV2Screen> {
     final down = v.rows.fold<num>(0, (a, s) => a + s.bytesIn);
     final up = v.rows.fold<num>(0, (a, s) => a + s.bytesOut);
     parts.add(RpKpiGrid(compareWith: '', kpis: [
-      RpKpi(label: _online ? 'المتّصلون' : 'الجلسات', value: v.rows.length, isCount: true, icon: LucideIcons.wifi300, tone: RpTone.brand),
-      RpKpi(label: 'المشتركون', value: users.length, isCount: true, icon: LucideIcons.users300, tone: RpTone.info),
-      RpKpi(label: 'التحميل', value: down, display: bytes(down), icon: LucideIcons.download300, tone: RpTone.money),
-      RpKpi(label: 'الرفع', value: up, display: bytes(up), icon: LucideIcons.upload300, tone: RpTone.neutral),
+      RpKpi(label: _online ? tl('المتّصلون') : tl('الجلسات'), value: v.rows.length, isCount: true, icon: LucideIcons.wifi300, tone: RpTone.brand),
+      RpKpi(label: tl('المشتركون'), value: users.length, isCount: true, icon: LucideIcons.users300, tone: RpTone.info),
+      RpKpi(label: tl('التحميل'), value: down, display: bytes(down), icon: LucideIcons.download300, tone: RpTone.money),
+      RpKpi(label: tl('الرفع'), value: up, display: bytes(up), icon: LucideIcons.upload300, tone: RpTone.neutral),
     ]));
     if (!_online && _note != null) {
       parts.add(Text(_note!, style: AppType.micro(color: AppColors.textMid), maxLines: 3));
@@ -550,19 +551,19 @@ class _SessionsV2State extends State<SessionsV2Screen> {
       selected: _tab.clamp(0, _tabs.length - 1),
       tone: RpTone.brand,
       countOnly: true,
-      unit: _online ? 'متّصل' : 'جلسة',
+      unit: _online ? tl('متّصل') : tl('جلسة'),
       shares: shares.take(cap).toList(),
       onTab: (i) => setState(() {
         _tab = i;
         _tabAll = false;
       }),
-      more: shares.length > cap ? 'عرض الكلّ (${shares.length})' : null,
+      more: shares.length > cap ? tl('عرض الكلّ ({0})', [shares.length]) : null,
       onMore: () => setState(() => _tabAll = true),
     ));
     if (tab == 'المدير' && shares.isNotEmpty && _manager == null) {
       parts.add(Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
         for (final s in shares.take(8))
-          if (s.name != '—') SheetQuickChip(label: 'حصر بـ${s.name}', selected: false, onTap: () => setState(() => _manager = s.name)),
+          if (s.name != '—') SheetQuickChip(label: tl('حصر بـ{0}', [s.name]), selected: false, onTap: () => setState(() => _manager = s.name)),
       ]));
     }
     final sorted = sortList(v.rows, _rowSort, _rowFields, _rowValue);
@@ -575,10 +576,10 @@ class _SessionsV2State extends State<SessionsV2Screen> {
           ? _days(sorted, v.co, limit: _visible)
           : rpFlat(sorted, _visible, (s) => _row(s, company: _merged ? _coOf(s, v.co) : null), _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
-      more: v.rows.length > _visible ? 'عرض المزيد (${v.rows.length - _visible})' : null,
+      more: v.rows.length > _visible ? tl('عرض المزيد ({0})', [v.rows.length - _visible]) : null,
       onMore: () => setState(() => _visible += _page),
-      note: v.capped ? 'بلغ الحدّ ($_cap صفّ من الساس) — ضيّق البحث لترى الباقي' : null,
-      empty: _online ? 'لا متّصلين الآن' : 'لا جلسات',
+      note: v.capped ? tl('بلغ الحدّ ({0} صفّ من الساس) — ضيّق البحث لترى الباقي', [_cap]) : null,
+      empty: _online ? tl('لا متّصلين الآن') : tl('لا جلسات'),
     ));
     parts.add(RpExportBar(onPdf: () => _export('pdf'), onExcel: () => _export('excel'), onShare: () => _export('share')));
     return _gapped(parts);
@@ -597,7 +598,7 @@ class _SessionsV2State extends State<SessionsV2Screen> {
             },
             decoration: InputDecoration(
               isDense: true,
-              hintText: _field == 'ip' ? 'ابحث بالـIP' : (_field == 'mac' ? 'ابحث بالـMAC' : 'ابحث باليوزر'),
+              hintText: _field == 'ip' ? tl('ابحث بالـIP') : (_field == 'mac' ? tl('ابحث بالـMAC') : tl('ابحث باليوزر')),
               prefixIcon: const Icon(LucideIcons.search300, size: 18),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),
             ),
@@ -607,8 +608,8 @@ class _SessionsV2State extends State<SessionsV2Screen> {
         DropdownButton<String>(
           value: _field,
           underline: const SizedBox.shrink(),
-          items: const [
-            DropdownMenuItem(value: 'username', child: Text('يوزر')),
+          items: [
+            DropdownMenuItem(value: 'username', child: Text(tl('يوزر'))),
             DropdownMenuItem(value: 'ip', child: Text('IP')),
             DropdownMenuItem(value: 'mac', child: Text('MAC')),
           ],
@@ -628,7 +629,7 @@ class _SessionsV2State extends State<SessionsV2Screen> {
     for (final co in _cos.values) {
       if (co.loading) {
         lines.add(RpCompanyLine(company: _rp(co.c), state: RpCompanyState.loading));
-        outside.add('${co.c.name} (تُقرأ)');
+        outside.add(tl('{0} (تُقرأ)', [co.c.name]));
       } else if (!co.included) {
         lines.add(RpCompanyLine(company: _rp(co.c, note: co.reason), state: RpCompanyState.failed));
         outside.add('${co.c.name} (${co.reason ?? 'تعذّرت'})');
@@ -645,14 +646,14 @@ class _SessionsV2State extends State<SessionsV2Screen> {
     final inc = [for (final l in lines) if (l.state == RpCompanyState.ok) l];
     return RpCompanyTable(
       fold: _fold('companies'),
-      heads: const ['الجلسات', 'المشتركون', 'متّصل'],
+      heads: [tl('الجلسات'), tl('المشتركون'), tl('متّصل')],
       lines: lines,
       total: [
         inc.fold<num>(0, (a, l) => a + (l.a ?? 0)),
         inc.fold<num>(0, (a, l) => a + (l.b ?? 0)),
         inc.fold<num>(0, (a, l) => a + (l.c ?? 0)),
       ],
-      outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+      outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) {
         setState(() => _companies
           ..clear()

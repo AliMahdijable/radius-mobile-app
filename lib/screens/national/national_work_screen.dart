@@ -22,6 +22,7 @@ import 'national_onboard_screen.dart';
 import 'national_task_sheet.dart';
 import 'national_ticket_write.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «المهامّ والطلبات» — المشروع الوطنيّ (watani، ٣١ أكتوبر): الطلبات (تسجيل زبون، عنوان جديد، نقل ملكيّة…) بفلاترها و«بانتظار
 /// إجرائي» بعدّاده، وورقة الطلب (تفاصيله حسب نوعه، المهامّ المرتبطة، سجلّه)؛ والمهامّ (توصيل، توقيع عقد، صيانة) بفلاترها وملخّصها.
@@ -145,24 +146,24 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
       if (_tab == 0) ...[
         NationalFilterSection(
           key: 'type',
-          title: 'نوع الطلب',
+          title: tl('نوع الطلب'),
           value: _f['type'] ?? '',
           options: _lk?.requestTypes?.map((x) => NationalChoice(x.id, nationalRequestTypeName(x.name))).toList(),
         ),
         NationalFilterSection(
           key: 'status',
-          title: 'الحالة',
+          title: tl('الحالة'),
           value: _f['status'] ?? '',
           options: _lk?.requestStatuses?.map((x) => NationalChoice(x.id, nationalRequestStatus(x.name).label)).toList(),
         ),
       ],
       NationalFilterSection(
         key: 'zone',
-        title: 'الزون',
+        title: tl('الزون'),
         value: _f['zone'] ?? '',
         options: _lk?.zones?.map((x) => NationalChoice(x.id, x.name.isEmpty ? x.id : x.name)).toList(),
       ),
-      NationalFilterSection(key: 'period', title: 'الفترة', value: _f['period'] ?? '', options: nationalPeriods, allLabel: 'كلّ الأوقات'),
+      NationalFilterSection(key: 'period', title: tl('الفترة'), value: _f['period'] ?? '', options: nationalPeriods, allLabel: tl('كلّ الأوقات')),
     ]);
     if (v == null || !mounted) return;
     setState(() => _f = {..._f, ...v});
@@ -194,19 +195,19 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('المهامّ والطلبات', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('المهامّ والطلبات'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
       ),
       floatingActionButton: _tab == 0 && _onboard
           ? FloatingActionButton.extended(
               heroTag: 'national-onboard',
-              tooltip: onboardLocked ? 'إضافة مشترك — مقفل' : 'إضافة مشترك',
+              tooltip: onboardLocked ? tl('إضافة مشترك — مقفل') : tl('إضافة مشترك'),
               onPressed: _openOnboard,
               backgroundColor: onboardLocked ? AppColors.surfaceSunken : AppColors.brand,
               foregroundColor: onboardLocked ? AppColors.textLow : AppColors.onBrand,
               icon: Icon(onboardLocked ? LucideIcons.lock300 : LucideIcons.userPlus300, size: 18),
-              label: const Text('إضافة مشترك'),
+              label: Text(tl('إضافة مشترك')),
             )
           : null,
       body: SafeArea(
@@ -216,9 +217,9 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
             children: [
               SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(value: 0, label: Text('الطلبات'), icon: Icon(LucideIcons.fileText300, size: 16)),
-                  ButtonSegment(value: 1, label: Text('المهامّ'), icon: Icon(LucideIcons.listChecks300, size: 16)),
+                segments: [
+                  ButtonSegment(value: 0, label: Text(tl('الطلبات')), icon: Icon(LucideIcons.fileText300, size: 16)),
+                  ButtonSegment(value: 1, label: Text(tl('المهامّ')), icon: Icon(LucideIcons.listChecks300, size: 16)),
                 ],
                 selected: {_tab},
                 showSelectedIcon: false,
@@ -235,7 +236,7 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
                 children: [
                   Expanded(
                     child: NationalSearchField(
-                      hint: 'اسم المشترك',
+                      hint: tl('اسم المشترك'),
                       initial: _q,
                       onChanged: (v) {
                         _q = v;
@@ -252,7 +253,7 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: FilterChip(
-                    label: Text(_counts?.actionRequired != null ? 'بانتظار إجرائي (${_counts!.actionRequired})' : 'بانتظار إجرائي'),
+                    label: Text(_counts?.actionRequired != null ? tl('بانتظار إجرائي ({0})', [_counts!.actionRequired]) : tl('بانتظار إجرائي')),
                     selected: _action,
                     showCheckmark: false,
                     avatar: Icon(LucideIcons.bellRing300, size: 15, color: _action ? AppColors.warningOnSoft : AppColors.textMid),
@@ -307,9 +308,9 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
         spacing: 6,
         runSpacing: 6,
         children: [
-          ToneChip(label: 'مفتوحة ${n(s['open'])}', tone: AppTone.info),
-          ToneChip(label: 'مكتملة ${n(s['completed'])}', tone: AppTone.success),
-          ToneChip(label: 'مستحقّة اليوم ${n(s['due_today'])}', tone: AppTone.warning),
+          ToneChip(label: tl('مفتوحة {0}', [n(s['open'])]), tone: AppTone.info),
+          ToneChip(label: tl('مكتملة {0}', [n(s['completed'])]), tone: AppTone.success),
+          ToneChip(label: tl('مستحقّة اليوم {0}', [n(s['due_today'])]), tone: AppTone.warning),
         ],
       ),
     ];
@@ -323,7 +324,7 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
       final filtered = _q.isNotEmpty || _active > 0 || (_tab == 0 && _action);
       return [
         NationalStateBox.empty(
-          text: filtered ? 'لا نتائج تطابق البحث' : (_tab == 0 ? 'لا توجد طلبات' : 'لا توجد مهامّ'),
+          text: filtered ? tl('لا نتائج تطابق البحث') : (_tab == 0 ? 'لا توجد طلبات' : 'لا توجد مهامّ'),
           icon: _tab == 0 ? LucideIcons.fileText300 : LucideIcons.listChecks300,
         ),
       ];
@@ -340,7 +341,7 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
           const SizedBox(height: Sp.sm),
         ],
       if (p.hasMore)
-        NationalLoadMore(loading: p.loading, onTap: _next, shown: p.rows.length, total: p.total, unit: _tab == 0 ? 'طلب' : 'مهمّة')
+        NationalLoadMore(loading: p.loading, onTap: _next, shown: p.rows.length, total: p.total, unit: _tab == 0 ? tl('طلب') : tl('مهمّة'))
       else if (p.total != null)
         Padding(
           padding: const EdgeInsets.only(top: Sp.sm),
@@ -411,8 +412,8 @@ class _RequestCard extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _meta(LucideIcons.clock300, 'أُنشئ ${nationalTime(r.createdAt)}'),
-                  if (r.closedAt != null) _meta(LucideIcons.calendarCheck300, 'أُغلق ${nationalTime(r.closedAt)}'),
+                  _meta(LucideIcons.clock300, tl('أُنشئ {0}', [nationalTime(r.createdAt)])),
+                  if (r.closedAt != null) _meta(LucideIcons.calendarCheck300, tl('أُغلق {0}', [nationalTime(r.closedAt)])),
                   if (r.zone?.name.isNotEmpty == true) _meta(LucideIcons.mapPin300, r.zone!.name, ltr: true),
                 ],
               ),
@@ -460,7 +461,7 @@ class _TaskCard extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _meta(LucideIcons.calendarClock300, 'الاستحقاق ${nationalTime(t.dueAt)}'),
+                  _meta(LucideIcons.calendarClock300, tl('الاستحقاق {0}', [nationalTime(t.dueAt)])),
                   if (t.zone?.name.isNotEmpty == true) _meta(LucideIcons.mapPin300, t.zone!.name, ltr: true),
                 ],
               ),
@@ -556,23 +557,23 @@ class _RequestSheetState extends State<_RequestSheet> {
                         ToneChip(label: st.label, tone: st.tone),
                         if (d?.cancelable == true && d?.canCancel != true) ...[
                           const SizedBox(width: Sp.sm),
-                          Expanded(child: Text('يمكن إلغاؤه من بوّابة المشروع الوطني', style: AppType.muted())),
+                          Expanded(child: Text(tl('يمكن إلغاؤه من بوّابة المشروع الوطني'), style: AppType.muted())),
                         ],
                       ],
                     ),
                     const SizedBox(height: Sp.md),
                     NationalInfoGroup(children: [
-                      if (row.username != null) NationalInfoRow(icon: LucideIcons.user300, label: 'اليوزر', value: row.username!, ltr: true),
-                      if (row.zone?.name.isNotEmpty == true) NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: row.zone!.name, ltr: true),
-                      if (d?.plan != null) NationalInfoRow(icon: LucideIcons.package300, label: 'الباقة', value: d!.plan!, ltr: true),
-                      if (d?.address != null) NationalInfoRow(icon: LucideIcons.mapPin300, label: 'العنوان', value: d!.address!),
-                      NationalInfoRow(icon: LucideIcons.calendarClock300, label: 'أُنشئ', value: nationalTime(d?.createdAt ?? row.createdAt), ltr: true),
+                      if (row.username != null) NationalInfoRow(icon: LucideIcons.user300, label: tl('اليوزر'), value: row.username!, ltr: true),
+                      if (row.zone?.name.isNotEmpty == true) NationalInfoRow(icon: LucideIcons.mapPin300, label: tl('الزون'), value: row.zone!.name, ltr: true),
+                      if (d?.plan != null) NationalInfoRow(icon: LucideIcons.package300, label: tl('الباقة'), value: d!.plan!, ltr: true),
+                      if (d?.address != null) NationalInfoRow(icon: LucideIcons.mapPin300, label: tl('العنوان'), value: d!.address!),
+                      NationalInfoRow(icon: LucideIcons.calendarClock300, label: tl('أُنشئ'), value: nationalTime(d?.createdAt ?? row.createdAt), ltr: true),
                       if ((d?.closedAt ?? row.closedAt) != null)
-                        NationalInfoRow(icon: LucideIcons.calendarCheck300, label: 'أُغلق', value: nationalTime(d?.closedAt ?? row.closedAt), ltr: true),
+                        NationalInfoRow(icon: LucideIcons.calendarCheck300, label: tl('أُغلق'), value: nationalTime(d?.closedAt ?? row.closedAt), ltr: true),
                     ]),
                     if (d != null && d.tasks.isNotEmpty) ...[
                       const SizedBox(height: Sp.lg),
-                      Text('المهامّ المرتبطة', style: AppType.label(color: AppColors.textLabel)),
+                      Text(tl('المهامّ المرتبطة'), style: AppType.label(color: AppColors.textLabel)),
                       const SizedBox(height: Sp.sm),
                       NationalInfoGroup(children: [
                         // المهمّة المرتبطة تُفتح بورقتها (٢ نوفمبر) — ومنها «تنصيب الجهاز» لطلب التسجيل، كرابط المهمّة في البوّابة
@@ -595,7 +596,7 @@ class _RequestSheetState extends State<_RequestSheet> {
                                     ToneChip(label: nationalTaskStatus(t.status).label, tone: nationalTaskStatus(t.status).tone, dense: true),
                                   if (widget.comments && t.id != null) ...[
                                     const SizedBox(width: 4),
-                                    Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textMid),
+                                    Icon(tlChevronFwd, size: 16, color: AppColors.textMid),
                                   ],
                                 ],
                               ),
@@ -604,14 +605,14 @@ class _RequestSheetState extends State<_RequestSheet> {
                       ]),
                     ],
                     const SizedBox(height: Sp.lg),
-                    Text('سجلّ الطلب', style: AppType.label(color: AppColors.textLabel)),
+                    Text(tl('سجلّ الطلب'), style: AppType.label(color: AppColors.textLabel)),
                     const SizedBox(height: Sp.sm),
                     if (d == null || d.logsPending)
-                      Text('جارٍ جلب السجلّ من البوّابة…', style: AppType.muted())
+                      Text(tl('جارٍ جلب السجلّ من البوّابة…'), style: AppType.muted())
                     else if (d.logs == null)
-                      Text('تعذّر جلب السجلّ الآن.', style: AppType.muted())
+                      Text(tl('تعذّر جلب السجلّ الآن.'), style: AppType.muted())
                     else if (d.logs!.isEmpty)
-                      Text('لا أحداث.', style: AppType.muted())
+                      Text(tl('لا أحداث.'), style: AppType.muted())
                     else
                       NationalInfoGroup(children: [
                         for (final l in d.logs!)
@@ -645,7 +646,7 @@ class _RequestSheetState extends State<_RequestSheet> {
                       OutlinedButton.icon(
                         onPressed: _cancelling ? null : _cancel,
                         icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : LucideIcons.circleX300, size: 18),
-                        label: Text(_cancelling ? 'جارٍ الإلغاء…' : 'إلغاء الطلب'),
+                        label: Text(_cancelling ? tl('جارٍ الإلغاء…') : tl('إلغاء الطلب')),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: nationalWriteLocked ? AppColors.textHint : AppColors.error,
                           side: BorderSide(color: nationalWriteLocked ? AppColors.border : AppColors.error.withValues(alpha: 0.45)),

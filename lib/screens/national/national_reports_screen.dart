@@ -16,6 +16,7 @@ import '../desktop/desk_widgets.dart';
 import 'national_more_widgets.dart';
 import 'national_widgets.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تقارير البوّابة» — المشروع الوطنيّ (١ نوفمبر، «البيانات ← التقارير» في البوّابة): «المشتركون حسب الزون» (فعّال ومنتهٍ وموقوف
 /// لكلّ زون — من قائمة مشتركينا المكاشة بالخادم، بلا نداءٍ للبوّابة) و«تقرير الجلسات» (المتّصلون وغير المتّصلين لكلّ زون — من
@@ -117,7 +118,7 @@ class _NationalReportsScreenState extends State<NationalReportsScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('تقارير البوّابة', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('تقارير البوّابة'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
       ),
@@ -128,42 +129,42 @@ class _NationalReportsScreenState extends State<NationalReportsScreen> {
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
             children: [
               _ReportCard(
-                title: 'المشتركون حسب الزون',
+                title: tl('المشتركون حسب الزون'),
                 icon: LucideIcons.users300,
                 part: _zones,
                 noPerm: !_allowed(NationalPerms.zonesReport),
                 onRetry: () => _load(_zones, NationalMoreApi.zonesReport),
-                kpis: const [
-                  (key: 'active', label: 'فعّال', tone: AppTone.success),
-                  (key: 'expired', label: 'منتهي', tone: AppTone.warning),
-                  (key: 'total', label: 'المجموع', tone: AppTone.neutral),
+                kpis: [
+                  (key: 'active', label: tl('فعّال'), tone: AppTone.success),
+                  (key: 'expired', label: tl('منتهي'), tone: AppTone.warning),
+                  (key: 'total', label: tl('المجموع'), tone: AppTone.neutral),
                 ],
-                row: (z) => (a: z.active, b: z.expired, extra: (z.suspended ?? 0) > 0 ? 'موقوف ${nationalCount(z.suspended)}' : null),
-                aLabel: 'فعّال',
-                bLabel: 'منتهي',
+                row: (z) => (a: z.active, b: z.expired, extra: (z.suspended ?? 0) > 0 ? tl('موقوف {0}', [nationalCount(z.suspended)]) : null),
+                aLabel: tl('فعّال'),
+                bLabel: tl('منتهي'),
                 sortFields: zoneSubsSort,
                 sortValue: _zSort,
                 onSortPick: (k) => setState(() => _zSort = pickTri('ftth-zones', _zSort, zoneSubsSort, k)),
                 note: (r) => [
-                  if ((r.total('suspended') ?? 0) > 0) 'منهم موقوف: ${nationalCount(r.total('suspended'))}',
-                  if (r.partial) 'من جزءٍ من القائمة (حسابٌ كبير)',
+                  if ((r.total('suspended') ?? 0) > 0) tl('منهم موقوف: {0}', [nationalCount(r.total('suspended'))]),
+                  if (r.partial) tl('من جزءٍ من القائمة (حسابٌ كبير)'),
                 ].join(' · '),
               ),
               const SizedBox(height: Sp.md),
               _ReportCard(
-                title: 'تقرير الجلسات',
+                title: tl('تقرير الجلسات'),
                 icon: LucideIcons.activity300,
                 part: _sessions,
                 noPerm: !_allowed(NationalPerms.sessionsReport),
                 onRetry: () => _load(_sessions, NationalMoreApi.sessionsReport),
-                kpis: const [
-                  (key: 'online', label: 'متّصل', tone: AppTone.success),
-                  (key: 'offline', label: 'غير متّصل', tone: AppTone.neutral),
-                  (key: 'total', label: 'المجموع', tone: AppTone.neutral),
+                kpis: [
+                  (key: 'online', label: tl('متّصل'), tone: AppTone.success),
+                  (key: 'offline', label: tl('غير متّصل'), tone: AppTone.neutral),
+                  (key: 'total', label: tl('المجموع'), tone: AppTone.neutral),
                 ],
                 row: (z) => (a: z.online, b: z.offline, extra: null),
-                aLabel: 'متّصل',
-                bLabel: 'غير متّصل',
+                aLabel: tl('متّصل'),
+                bLabel: tl('غير متّصل'),
                 sortFields: zoneSessSort,
                 sortValue: _sSort,
                 onSortPick: (k) => setState(() => _sSort = pickTri('ftth-zone-sessions', _sSort, zoneSessSort, k)),
@@ -221,7 +222,7 @@ class _ReportCard extends StatelessWidget {
     final d = part.data;
     final Widget body;
     if (noPerm) {
-      body = _lockLine('لا صلاحيّة — اطلبها من مديرك');
+      body = _lockLine(tl('لا صلاحيّة — اطلبها من مديرك'));
     } else if (part.locked != null) {
       body = _lockLine(part.locked!.error ?? part.locked!.lockTitle);
     } else if (d == null && part.error != null) {
@@ -233,7 +234,7 @@ class _ReportCard extends StatelessWidget {
           TextButton.icon(
             onPressed: onRetry,
             icon: const Icon(LucideIcons.refreshCw300, size: 15),
-            label: const Text('إعادة المحاولة'),
+            label: Text(tl('إعادة المحاولة')),
           ),
         ],
       );
@@ -242,7 +243,7 @@ class _ReportCard extends StatelessWidget {
         children: [
           const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
           const SizedBox(width: Sp.sm),
-          Text(d?.pending == true ? 'جارٍ تجهيز التقرير…' : 'جارٍ التحميل…', style: AppType.muted()),
+          Text(d?.pending == true ? tl('جارٍ تجهيز التقرير…') : tl('جارٍ التحميل…'), style: AppType.muted()),
         ],
       );
     } else {
@@ -273,7 +274,7 @@ class _ReportCard extends StatelessWidget {
               _ZoneRow(z: z, v: row(z), aLabel: aLabel, bLabel: bLabel),
           ] else ...[
             const SizedBox(height: Sp.sm),
-            Text('لا زونات في التقرير', style: AppType.muted()),
+            Text(tl('لا زونات في التقرير'), style: AppType.muted()),
           ],
           if (d.fetchedAt != null) ...[
             const SizedBox(height: Sp.xs),

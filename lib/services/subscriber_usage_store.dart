@@ -8,6 +8,7 @@ import '../api/company_route.dart';
 import '../core/util/error_text.dart';
 import 'provider_service.dart';
 import '../core/util/bytes_format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// استهلاك مشتركٍ واحد (بايت) — `today` null لشهرٍ مضى.
 @immutable
@@ -145,17 +146,17 @@ class SubscriberUsageStore {
       if (body['success'] == true && u is Map) {
         v = SubscriberUsage(today: _int(u['today']), month: _int(u['month']));
       } else {
-        msg = (body['message'] ?? 'تعذّر جلب الاستهلاك — أعد بعد قليل').toString();
+        msg = (body['message'] ?? tl('تعذّر جلب الاستهلاك — أعد بعد قليل')).toString();
       }
     } catch (e) {
-      msg = humanError(e, fallback: 'تعذّر جلب الاستهلاك — أعد بعد قليل');
+      msg = humanError(e, fallback: tl('تعذّر جلب الاستهلاك — أعد بعد قليل'));
     }
     if (gen != _gen) return; // حسابٌ آخر الآن
     _oneBusy.remove(k);
     if (v != null) {
       _cache[k] = (at: DateTime.now(), v: v);
     } else {
-      _err[k] = msg ?? 'تعذّر جلب الاستهلاك';
+      _err[k] = msg ?? tl('تعذّر جلب الاستهلاك');
     }
     if (_err.length > 2000) _err.remove(_err.keys.first);
     version.value++;

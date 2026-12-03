@@ -8,6 +8,7 @@ import 'package:record/record.dart';
 
 import '../../api/api_client.dart';
 import '../auth_storage.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 enum DesktopVoicePhase { idle, starting, listening, transcribing }
 
@@ -140,14 +141,14 @@ class DesktopVoiceSession extends ChangeNotifier {
       return transcriptOf(body);
     }
     if (r.statusCode == 429 || r.statusCode == 503) {
-      throw const VoiceInputException(
-          'التعرّف الصوتي مشغول الآن — حاول بعد قليل');
+      throw VoiceInputException(
+          tl('التعرّف الصوتي مشغول الآن — حاول بعد قليل'));
     }
     if (r.statusCode == 403 || r.statusCode == 404) {
-      throw const VoiceInputException('الأمر الصوتي غير متاح لهذا الحساب');
+      throw VoiceInputException(tl('الأمر الصوتي غير متاح لهذا الحساب'));
     }
-    throw const VoiceInputException(
-        'تعذّر تحويل الصوت — جرّب مجدّداً أو اكتب الأمر');
+    throw VoiceInputException(
+        tl('تعذّر تحويل الصوت — جرّب مجدّداً أو اكتب الأمر'));
   }
 
   void _phase(DesktopVoicePhase value) {
@@ -174,7 +175,7 @@ class DesktopVoiceSession extends ChangeNotifier {
       final capture = _capture ??= _captureFactory();
       if (!await capture.hasPermission()) {
         throw VoiceInputException(
-            'فعّل صلاحية الميكروفون من إعدادات $settingsName');
+            tl('فعّل صلاحية الميكروفون من إعدادات {0}', [settingsName]));
       }
       if (_disposed || gen != _generation) return;
       final stream = await capture.start();
@@ -188,7 +189,7 @@ class DesktopVoiceSession extends ChangeNotifier {
       _phase(DesktopVoicePhase.listening);
       _subscription = stream.listen(_chunk, onError: (Object _) {
         if (!_disposed && gen == _generation) {
-          unawaited(_fail('تعذّر التسجيل — تأكد من الميكروفون'));
+          unawaited(_fail(tl('تعذّر التسجيل — تأكد من الميكروفون')));
         }
       }, onDone: () {
         if (!_disposed &&
@@ -202,7 +203,7 @@ class DesktopVoiceSession extends ChangeNotifier {
       if (!_disposed && gen == _generation) {
         await _fail(e is VoiceInputException
             ? e.message
-            : 'تعذّر تشغيل الميكروفون — تأكد من إعدادات $settingsName');
+            : tl('تعذّر تشغيل الميكروفون — تأكد من إعدادات {0}', [settingsName]));
       }
     }
   }
@@ -293,7 +294,7 @@ class DesktopVoiceSession extends ChangeNotifier {
       if (_disposed || gen != _generation) return;
       final pcm = _audio.takeBytes();
       if (!_heardSpeech || pcm.length < 3200) {
-        throw const VoiceInputException('لم يُلتقط كلام — حاول مجدّداً');
+        throw VoiceInputException(tl('لم يُلتقط كلام — حاول مجدّداً'));
       }
       if (await scopeNow != _startedScope || _disposed || gen != _generation) {
         return;
@@ -307,7 +308,7 @@ class DesktopVoiceSession extends ChangeNotifier {
           s.trim().replaceAll(RegExp(r'''[.,;:!?،؛؟"']+$'''), '').trim();
       final text = clean(heard.text);
       if (text.isEmpty) {
-        throw const VoiceInputException('لم يُلتقط كلام واضح — حاول مجدّداً');
+        throw VoiceInputException(tl('لم يُلتقط كلام واضح — حاول مجدّداً'));
       }
       final full = onTranscript;
       if (full == null) {
@@ -326,7 +327,7 @@ class DesktopVoiceSession extends ChangeNotifier {
           !(e is DioException && CancelToken.isCancel(e))) {
         onError(e is VoiceInputException
             ? e.message
-            : 'تعذّر تحويل الصوت — تأكد من الإنترنت أو اكتب الأمر');
+            : tl('تعذّر تحويل الصوت — تأكد من الإنترنت أو اكتب الأمر'));
       }
     } finally {
       // المسجّل يُغلق قبل أن يُسمح بتسجيلٍ جديد

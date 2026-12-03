@@ -15,6 +15,7 @@ import '../theme/colors.dart';
 import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// صفّ «شركاتي» لمدير الشركة [adminId] (لا صفّ موظّف) — كما تختار نقرة إشعار شركةٍ غير المفتوحة. null ⇒ لا يُعرف (الورقة بلا
 /// فتحٍ تلقائيّ والمدير يختار).
@@ -100,7 +101,7 @@ class _PickSheet extends StatelessWidget {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.building2300,
-        title: mergedWord('في أيّ شركة؟', 'في أيّ صفحة؟'),
+        title: mergedWord(tl('في أيّ شركة؟'), tl('في أيّ صفحة؟')),
         subtitle: action,
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -172,7 +173,7 @@ class _Row extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         open
-                            ? mergedWord('المفتوحة — تُضاف هنا', 'صفحتك الحاليّة — تُضاف هنا')
+                            ? mergedWord(tl('المفتوحة — تُضاف هنا'), tl('صفحتك الحاليّة — تُضاف هنا'))
                             : (otherHint ?? '$reason — ${mergedWord('بدّل إليها', 'انتقل إليها من «صفحاتي»')}'),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -182,7 +183,7 @@ class _Row extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Sp.sm),
-                Icon(open || otherHint != null ? LucideIcons.chevronLeft300 : LucideIcons.arrowLeftRight300,
+                Icon(open || otherHint != null ? tlChevronFwd : LucideIcons.arrowLeftRight300,
                     size: 16, color: open ? AppColors.brand : AppColors.textMid),
               ],
             ),

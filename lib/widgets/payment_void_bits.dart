@@ -9,6 +9,7 @@ import '../core/widgets/permission_locked.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «إلغاء تسديد» على سطر التسديد — في حركات «تسوية الحساب» و«سجل الحركات» للمشترك: شارة الحال وزرّ الإلغاء.
 /// القواعد في الخادم؛ هذه تعرض ما قاله ([PaymentVoidStatus]).
@@ -109,7 +110,7 @@ class OpVoidBadge extends StatelessWidget {
   const OpVoidBadge({super.key, required this.item});
   final OpVoidItem item;
 
-  static String labelOf(OpVoidItem v) => v.isDone ? 'ملغاة' : (v.isUnknown ? 'بانتظار حسم' : 'قيد الإلغاء');
+  static String labelOf(OpVoidItem v) => v.isDone ? tl('ملغاة') : (v.isUnknown ? tl('بانتظار حسم') : tl('قيد الإلغاء'));
 
   @override
   Widget build(BuildContext context) {

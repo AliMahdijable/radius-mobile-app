@@ -13,6 +13,7 @@ import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «إلغاء إضافة دين/رصيد» (١٧ نوفمبر ٢٠٢٦ — المالك: «اضافة رصيد او دين بالخطا… لازم نخلي صلاحيه المدير يكدر يسوي هلشي») —
 /// نافذة التأكيد.
@@ -58,8 +59,8 @@ String _iqd(num n) => '$kCurrencyCode ${formatIQD(n)}';
 
 /// رصيدٌ موقَّع كما يُقرأ: «عليه 20,000 د.ع» · «له 5,000 د.ع» · «لا دين» (formatIQD يُسقط الإشارة — فالكلمة تحملها).
 String opBalanceText(num n) {
-  if (n.abs() < 0.5) return 'لا دين';
-  return n < 0 ? 'عليه ${_iqd(-n)}' : 'له ${_iqd(n)}';
+  if (n.abs() < 0.5) return tl('لا دين');
+  return n < 0 ? tl('عليه {0}', [_iqd(-n)]) : tl('له {0}', [_iqd(n)]);
 }
 
 String _when(DateTime? d) {
@@ -122,7 +123,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
     setState(() {
       _loading = false;
       _p = r.data;
-      _error = r.data == null ? (r.message ?? 'تعذّرت قراءة الحركة') : null;
+      _error = r.data == null ? (r.message ?? tl('تعذّرت قراءة الحركة')) : null;
     });
   }
 
@@ -136,12 +137,12 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
   String? get _ck => _p?.creditKind ?? widget.creditKind;
   num get _amount => _p?.amount ?? widget.amount;
   num get _delta => _p?.balanceDelta ?? (_kind == OpKind.addDebt ? _amount : -_amount);
-  String get _title => 'إلغاء ${opName(_kind, _ck)}';
+  String get _title => tl('إلغاء {0}', [opName(_kind, _ck)]);
 
   String get _who {
     final p = _p;
-    if (p == null || p.originEmployeeId == null) return 'المدير';
-    return p.originUsername ?? 'الموظّف';
+    if (p == null || p.originEmployeeId == null) return tl('المدير');
+    return p.originUsername ?? tl('الموظّف');
   }
 
   bool get _showForm => !_loading && _error == null && _resolveId == null && (_p?.canVoid ?? false);
@@ -167,8 +168,8 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       showSheetSnack(
         context,
         r.duplicate
-            ? 'هذه الحركة ملغاة سابقاً'
-            : 'أُلغيت ${opName(_kind, _ck)} ${_iqd(_amount)}${nb != null ? ' — رصيد المشترك الآن: ${opBalanceText(nb)}' : ''}',
+            ? tl('هذه الحركة ملغاة سابقاً')
+            : tl('أُلغيت {0} {1}{2}', [opName(_kind, _ck), _iqd(_amount), nb != null ? tl(' — رصيد المشترك الآن: {0}', [opBalanceText(nb)]) : '']),
       );
       Navigator.of(context).pop(true);
       return;
@@ -180,7 +181,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       });
       return;
     }
-    showSheetSnack(context, r.message ?? 'تعذّر الإلغاء', isError: true);
+    showSheetSnack(context, r.message ?? tl('تعذّر الإلغاء'), isError: true);
     if (r.code == 'OP_MISMATCH' || r.code == 'IN_PROGRESS' || r.code == 'NETWORK') {
       _dirty = true;
       await _load();
@@ -195,17 +196,17 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر الحسم', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر الحسم'), isError: true);
       return;
     }
     if (applied || r.corrected) SubscriberEvents.notifyChange();
     showSheetSnack(
       context,
       r.corrected
-          ? 'الرصيد كان قد تعدّل فعلاً — سُجّل الإلغاء'
+          ? tl('الرصيد كان قد تعدّل فعلاً — سُجّل الإلغاء')
           : applied
-              ? 'سُجّل الإلغاء'
-              : 'أُسقط الإلغاء — الحركة كما كانت',
+              ? tl('سُجّل الإلغاء')
+              : tl('أُسقط الإلغاء — الحركة كما كانت'),
     );
     Navigator.of(context).pop(true);
   }
@@ -224,13 +225,13 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       ),
       footer: _showForm
           ? SheetFooterBar(
-              label: _busy ? 'جارٍ الإلغاء...' : 'تأكيد الإلغاء',
+              label: _busy ? tl('جارٍ الإلغاء...') : tl('تأكيد الإلغاء'),
               icon: LucideIcons.undo2300,
               color: AppColors.errorFill,
               enabled: true,
               busy: _busy,
               onPressed: _confirm,
-              leading: SheetSecondaryButton(label: 'تراجع', onTap: _busy ? () {} : _close),
+              leading: SheetSecondaryButton(label: tl('تراجع'), onTap: _busy ? () {} : _close),
             )
           : null,
       body: _body(),
@@ -249,14 +250,14 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _note(_error ?? 'تعذّرت قراءة الحركة', AppTone.danger, LucideIcons.circleAlert300),
+          _note(_error ?? tl('تعذّرت قراءة الحركة'), AppTone.danger, LucideIcons.circleAlert300),
           const SizedBox(height: Sp.md),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton.icon(
               onPressed: _load,
               icon: const Icon(LucideIcons.refreshCw300, size: 14),
-              label: const Text('إعادة المحاولة'),
+              label: Text(tl('إعادة المحاولة')),
             ),
           ),
         ],
@@ -264,7 +265,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
     }
     if (_resolveId != null) return _resolveBody();
     if (!p.canVoid) {
-      return _note(p.blockedMessage ?? 'هذه الحركة لا تُلغى من هنا', AppTone.neutral, LucideIcons.info300);
+      return _note(p.blockedMessage ?? tl('هذه الحركة لا تُلغى من هنا'), AppTone.neutral, LucideIcons.info300);
     }
     final cash = _kind == OpKind.addCredit && _ck == 'cash';
     final now = widget.currentBalance;
@@ -272,10 +273,10 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetRowsGroup(rows: [
-          SheetRowData(label: 'الحركة', value: opName(_kind, _ck)),
-          SheetRowData(label: 'المبلغ', value: _iqd(_amount), strong: true),
-          SheetRowData(label: cash ? 'استلمه' : 'سجّلها', value: _who),
-          SheetRowData(label: 'التاريخ', value: iso(_when(p.at))),
+          SheetRowData(label: tl('الحركة'), value: opName(_kind, _ck)),
+          SheetRowData(label: tl('المبلغ'), value: _iqd(_amount), strong: true),
+          SheetRowData(label: cash ? tl('استلمه') : tl('سجّلها'), value: _who),
+          SheetRowData(label: tl('التاريخ'), value: iso(_when(p.at))),
         ]),
         if (now != null) ...[
           const SizedBox(height: Sp.md),
@@ -289,18 +290,18 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (_kind == OpKind.addDebt) ...[
-                Text('ينقص دين المشترك ${_iqd(_amount)} (إذا كان سدّده يصير له رصيد).', style: _explain),
+                Text(tl('ينقص دين المشترك {0} (إذا كان سدّده يصير له رصيد).', [_iqd(_amount)]), style: _explain),
                 const SizedBox(height: Sp.x6),
-                Text('«الديون الجديدة» في التقرير تنقص ${_iqd(_amount)}.', style: _explain),
+                Text(tl('«الديون الجديدة» في التقرير تنقص {0}.', [_iqd(_amount)]), style: _explain),
               ] else ...[
-                Text('ينقص رصيد المشترك ${_iqd(_amount)} (إذا كان صرفه يرجع ديناً عليه).', style: _explain),
+                Text(tl('ينقص رصيد المشترك {0} (إذا كان صرفه يرجع ديناً عليه).', [_iqd(_amount)]), style: _explain),
                 if (cash) ...[
                   const SizedBox(height: Sp.x6),
-                  Text('ينقص المبلغ من الصندوق — من حساب ${iso(_who)}.', style: _explain),
+                  Text(tl('ينقص المبلغ من الصندوق — من حساب {0}.', [iso(_who)]), style: _explain),
                 ],
                 if (_ck == 'comp') ...[
                   const SizedBox(height: Sp.x6),
-                  Text('صافي الربح يرجع كما كان (التعويض يخرج منه).', style: _explain),
+                  Text(tl('صافي الربح يرجع كما كان (التعويض يخرج منه).'), style: _explain),
                 ],
               ],
             ],
@@ -309,12 +310,12 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
         if (p.settlementNumber != null) ...[
           const SizedBox(height: Sp.sm),
           Text(
-            'هذه الحركة ضمن تسوية #${p.settlementNumber} — الإلغاء يُحسب في الحساب الحاليّ، والتسوية تبقى كما هي.',
+            tl('هذه الحركة ضمن تسوية #{0} — الإلغاء يُحسب في الحساب الحاليّ، والتسوية تبقى كما هي.', [p.settlementNumber]),
             style: AppType.muted().copyWith(height: 1.55),
           ),
         ],
         const SizedBox(height: Sp.lg),
-        SheetNoteField(controller: _reason, hint: 'السبب (اختياريّ)', maxLength: 200, enabled: !_busy),
+        SheetNoteField(controller: _reason, hint: tl('السبب (اختياريّ)'), maxLength: 200, enabled: !_busy),
       ],
     );
   }
@@ -326,15 +327,15 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _note(
-          'الساس لم يؤكّد تعديل رصيد المشترك. افتح المشترك وانظر إلى رصيده: إذا تغيّر ${_iqd(_amount)} '
-          '${_kind == OpKind.addDebt ? '(نقص دينه)' : '(نقص رصيده)'} فالرصيد تعدّل، وإذا بقي كما هو فما تعدّل.',
+          tl('الساس لم يؤكّد تعديل رصيد المشترك. افتح المشترك وانظر إلى رصيده: إذا تغيّر {0} '
+          '{1} فالرصيد تعدّل، وإذا بقي كما هو فما تعدّل.', [_iqd(_amount), _kind == OpKind.addDebt ? tl('(نقص دينه)') : tl('(نقص رصيده)')]),
           AppTone.warning,
           LucideIcons.triangleAlert300,
         ),
         const SizedBox(height: Sp.lg),
-        _WideButton(label: 'تعدّل الرصيد — سجّل الإلغاء', filled: true, busy: _busy, onTap: () => _resolve(true)),
+        _WideButton(label: tl('تعدّل الرصيد — سجّل الإلغاء'), filled: true, busy: _busy, onTap: () => _resolve(true)),
         const SizedBox(height: Sp.sm),
-        _WideButton(label: 'ما تعدّل — الحركة كما كانت', filled: false, busy: _busy, onTap: () => _resolve(false)),
+        _WideButton(label: tl('ما تعدّل — الحركة كما كانت'), filled: false, busy: _busy, onTap: () => _resolve(false)),
       ],
     );
   }
@@ -383,7 +384,7 @@ class _BalanceLine extends StatelessWidget {
         spacing: 6,
         runSpacing: 4,
         children: [
-          Text('رصيد المشترك:', style: AppType.muted()),
+          Text(tl('رصيد المشترك:'), style: AppType.muted()),
           Text(opBalanceText(now), style: AppType.rowValue(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
           Icon(LucideIcons.arrowLeft300, size: 14, color: AppColors.textLow),
           Text(opBalanceText(after), style: AppType.rowValue(color: afterColor).copyWith(fontWeight: FontWeight.w700)),

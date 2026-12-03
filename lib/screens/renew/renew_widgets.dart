@@ -20,16 +20,17 @@ import '../subscribers/subscriber_detail_screen.dart';
 import 'renew_requests_screen.dart';
 import '../../services/transfer_pay.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «طلبات التفعيل» (٤ نوفمبر — المالك): بطاقة الطلب، صورة التحويل (تكبيرٌ بملء الشاشة)، النافذة السريعة (من الجرس والإشعار)،
 /// وقسمها في صندوق الإشعارات (حين يوجد طلبٌ وحده — المالك: «في حال اكو طلب يظهر بالجرس»).
 
-String renewMonthsLabel(int? n) => n == 1 ? 'شهر' : n == 2 ? 'شهرين' : (n == null ? '' : '$n أشهر');
+String renewMonthsLabel(int? n) => n == 1 ? tl('شهر') : n == 2 ? tl('شهرين') : (n == null ? '' : tl('{0} أشهر', [n]));
 
 String renewPayLabel(String? m) => switch (m) {
-      'zaincash' => 'زين كاش',
-      'master' => 'ماستر',
-      'other' => 'تحويل آخر',
+      'zaincash' => tl('زين كاش'),
+      'master' => tl('ماستر'),
+      'other' => tl('تحويل آخر'),
       _ => '',
     };
 
@@ -48,17 +49,17 @@ const debtRejectReasons = <String>[
 ];
 
 ({String label, Color fg, Color bg, IconData icon}) renewStatusMeta(String status, {bool debt = false}) => switch (status) {
-      'pending' => (label: 'بانتظارك', fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg, icon: LucideIcons.hourglass300),
-      'accepted' => (label: 'مقبول', fg: AppColors.info, bg: AppColors.infoSoftBg, icon: LucideIcons.clock300),
-      'done' => (label: debt ? 'تمّ التسديد' : 'تمّ التفعيل', fg: AppColors.success, bg: AppColors.successSoftBg, icon: LucideIcons.circleCheck300),
-      'rejected' => (label: 'مرفوض', fg: AppColors.dangerOnSoft, bg: AppColors.dangerSoftBg, icon: LucideIcons.circleX300),
-      'cancelled' => (label: 'ألغاه المشترك', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.x300),
-      _ => (label: 'انتهت مهلته', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.clock300),
+      'pending' => (label: tl('بانتظارك'), fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg, icon: LucideIcons.hourglass300),
+      'accepted' => (label: tl('مقبول'), fg: AppColors.info, bg: AppColors.infoSoftBg, icon: LucideIcons.clock300),
+      'done' => (label: debt ? tl('تمّ التسديد') : tl('تمّ التفعيل'), fg: AppColors.success, bg: AppColors.successSoftBg, icon: LucideIcons.circleCheck300),
+      'rejected' => (label: tl('مرفوض'), fg: AppColors.dangerOnSoft, bg: AppColors.dangerSoftBg, icon: LucideIcons.circleX300),
+      'cancelled' => (label: tl('ألغاه المشترك'), fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.x300),
+      _ => (label: tl('انتهت مهلته'), fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.clock300),
     };
 
 /// «Fiber 50 · ٣ أشهر · 105,000 د.ع» — كلّ مقطعٍ معزول (اسم باقةٍ لاتينيّ بجوار رقمٍ لا يلتصقان فينقلب الترتيب).
 String renewSummary(RenewRequest r) => isoJoin([
-      if (r.isDebt) 'تسديد دين' else ...[r.packageName ?? '', renewMonthsLabel(r.months)],
+      if (r.isDebt) tl('تسديد دين') else ...[r.packageName ?? '', renewMonthsLabel(r.months)],
       if (r.amount != null) '$kCurrencyCode ${formatIQD(r.amount!)}',
     ], ' · ');
 
@@ -67,7 +68,7 @@ String renewAiText(String s) => s.replaceFirst(RegExp(r'^\s*(?:⚠️|⚠|✅|�
 
 String _initials(String name) {
   final w = name.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).take(2).map((x) => x.characters.first).join();
-  return w.isEmpty ? '؟' : w;
+  return w.isEmpty ? tl('؟') : w;
 }
 
 class RenewStatusChip extends StatelessWidget {
@@ -159,7 +160,7 @@ class RenewRequestTile extends StatelessWidget {
               ]),
             ),
             const SizedBox(width: Sp.xs),
-            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+            Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
           ]),
         ),
       ),
@@ -214,8 +215,8 @@ class _RenewReceiptImageState extends State<RenewReceiptImage> {
     if (at == null) return null;
     final m = at.difference(DateTime.now()).inMinutes;
     if (m <= 0) return null;
-    if (m < 60) return 'تُحذف الصورة بعد ${arMinutes(m)}';
-    return 'تُحذف الصورة بعد ${arHours((m / 60).round())}';
+    if (m < 60) return tl('تُحذف الصورة بعد {0}', [arMinutes(m)]);
+    return tl('تُحذف الصورة بعد {0}', [arHours((m / 60).round())]);
   }
 
   @override
@@ -231,7 +232,7 @@ class _RenewReceiptImageState extends State<RenewReceiptImage> {
         child: Row(children: [
           Icon(LucideIcons.imageOff300, size: 16, color: AppColors.textLow),
           const SizedBox(width: Sp.sm),
-          Expanded(child: Text('حُذفت صورة التحويل تلقائيّاً بعد ٢٤ ساعة', style: AppType.muted(color: AppColors.textMid))),
+          Expanded(child: Text(tl('حُذفت صورة التحويل تلقائيّاً بعد ٢٤ ساعة'), style: AppType.muted(color: AppColors.textMid))),
         ]),
       );
     }
@@ -259,7 +260,7 @@ class _RenewReceiptImageState extends State<RenewReceiptImage> {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           const Icon(LucideIcons.zoomIn300, size: 14, color: AppColors.onBrand),
                           const SizedBox(width: 4),
-                          Text('تكبير', style: AppType.micro(color: AppColors.onBrand)),
+                          Text(tl('تكبير'), style: AppType.micro(color: AppColors.onBrand)),
                         ]),
                       ),
                     ),
@@ -270,7 +271,7 @@ class _RenewReceiptImageState extends State<RenewReceiptImage> {
                         : Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(LucideIcons.imageOff300, size: 16, color: AppColors.textLow),
                             const SizedBox(width: Sp.xs),
-                            Text('تعذّر عرض الصورة', style: AppType.muted(color: AppColors.textMid)),
+                            Text(tl('تعذّر عرض الصورة'), style: AppType.muted(color: AppColors.textMid)),
                           ]),
                   ),
           ),
@@ -297,7 +298,7 @@ void _openViewer(BuildContext context, Uint8List bytes, String name) {
   Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
     opaque: false,
     barrierColor: AppColors.scrim,
-    pageBuilder: (ctx, _, __) => _ReceiptViewer(bytes: bytes, title: 'صورة التحويل — $name'),
+    pageBuilder: (ctx, _, __) => _ReceiptViewer(bytes: bytes, title: tl('صورة التحويل — {0}', [name])),
   ));
 }
 
@@ -320,7 +321,7 @@ class _ReceiptViewer extends StatelessWidget {
               ),
               IconButton(
                 key: const ValueKey('renew-viewer-close'),
-                tooltip: 'إغلاق',
+                tooltip: tl('إغلاق'),
                 onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(LucideIcons.x300, color: AppColors.onBrand),
               ),
@@ -390,16 +391,16 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
     unawaited(RenewRequestsState.ensureFresh(force: true));
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (!res.ok) {
-      messenger?.showSnackBar(SnackBar(content: Text(res.message ?? 'تعذّر الآن — حاول مرّة ثانية'), backgroundColor: AppColors.errorFill));
+      messenger?.showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول مرّة ثانية')), backgroundColor: AppColors.errorFill));
       return;
     }
     final debt = _r.isDebt;
     messenger?.showSnackBar(SnackBar(
       content: Text(action == 'accept'
-          ? (debt ? 'قُبل الطلب وأُبلغ المشترك — سجّل التسديد الآن' : 'قُبل الطلب وأُبلغ المشترك — جدّد اشتراكه الآن')
+          ? (debt ? tl('قُبل الطلب وأُبلغ المشترك — سجّل التسديد الآن') : tl('قُبل الطلب وأُبلغ المشترك — جدّد اشتراكه الآن'))
           : action == 'reject'
-              ? 'رُفض الطلب وأُبلغ المشترك بالسبب'
-              : (debt ? 'أُبلغ المشترك: «تم تسديد دينك»' : 'أُبلغ المشترك: «تم تفعيل اشتراكك بنجاح»')),
+              ? tl('رُفض الطلب وأُبلغ المشترك بالسبب')
+              : (debt ? tl('أُبلغ المشترك: «تم تسديد دينك»') : tl('أُبلغ المشترك: «تم تفعيل اشتراكك بنجاح»'))),
       backgroundColor: AppColors.brand,
     ));
     widget.onChanged?.call(_r, action);
@@ -415,19 +416,19 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_r.isDebt ? 'سجّلت تسديد ${_r.title}؟' : 'جدّدت اشتراك ${_r.title}؟',
+        title: Text(_r.isDebt ? tl('سجّلت تسديد {0}؟', [_r.title]) : tl('جدّدت اشتراك {0}؟', [_r.title]),
             style: AppType.sheetTitle(color: AppColors.textHi)),
         content: Text(
             _r.isDebt
-                ? 'يصله «تم تسديد دينك». إن سجّلت التسديد من صفحة المشترك فلا داعي — يُبلَّغ وحده خلال دقيقة بالمبلغ المسجَّل.'
-                : 'يصله «تم تفعيل اشتراكك بنجاح». إن جدّدت من صفحة المشترك فلا داعي — يُبلَّغ وحده خلال دقيقة.',
+                ? tl('يصله «تم تسديد دينك». إن سجّلت التسديد من صفحة المشترك فلا داعي — يُبلَّغ وحده خلال دقيقة بالمبلغ المسجَّل.')
+                : tl('يصله «تم تفعيل اشتراكك بنجاح». إن جدّدت من صفحة المشترك فلا داعي — يُبلَّغ وحده خلال دقيقة.'),
             style: AppType.body(color: AppColors.textBody)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tl('إلغاء'))),
           FilledButton(
             key: const ValueKey('renew-done-confirm'),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(_r.isDebt ? 'نعم، تمّ التسديد' : 'نعم، تمّ التفعيل'),
+            child: Text(_r.isDebt ? tl('نعم، تمّ التسديد') : tl('نعم، تمّ التفعيل')),
           ),
         ],
       ),
@@ -472,11 +473,11 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       const SizedBox(height: Sp.md),
       Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
         if (r.isDebt)
-          _chip(LucideIcons.wallet300, 'تسديد دين', fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg)
+          _chip(LucideIcons.wallet300, tl('تسديد دين'), fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg)
         else
-          _chip(LucideIcons.package300, isoJoin([r.packageName ?? 'باقته', renewMonthsLabel(r.months)], ' · '),
+          _chip(LucideIcons.package300, isoJoin([r.packageName ?? tl('باقته'), renewMonthsLabel(r.months)], ' · '),
               fg: AppColors.brand, bg: AppColors.brandSoftBg),
-        _chip(LucideIcons.banknote300, r.amount != null ? '$kCurrencyCode ${formatIQD(r.amount!)}' : 'المبلغ غير معروف',
+        _chip(LucideIcons.banknote300, r.amount != null ? '$kCurrencyCode ${formatIQD(r.amount!)}' : tl('المبلغ غير معروف'),
             fg: r.amount != null ? AppColors.success : null, bg: r.amount != null ? AppColors.successSoftBg : null),
         if (renewPayLabel(r.payMethod).isNotEmpty)
           _chip(LucideIcons.smartphone300, renewPayLabel(r.payMethod), fg: AppColors.info, bg: AppColors.infoSoftBg),
@@ -484,13 +485,13 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       if (r.isDebt && r.debtBefore != null) ...[
         const SizedBox(height: Sp.xs),
         Text(
-          'دينه وقت الطلب ${iso('$kCurrencyCode ${formatIQD(r.debtBefore!)}')} — ${r.amount != null && r.amount! < r.debtBefore! ? 'يسدّد جزءاً منه' : 'كامل دينه'}',
+          tl('دينه وقت الطلب {0} — {1}', [iso('$kCurrencyCode ${formatIQD(r.debtBefore!)}'), r.amount != null && r.amount! < r.debtBefore! ? tl('يسدّد جزءاً منه') : tl('كامل دينه')]),
           style: AppType.muted(color: AppColors.textMid),
         ),
       ],
       if (!r.isDebt && !r.samePackage && (r.currentPackage ?? '').isNotEmpty) ...[
         const SizedBox(height: Sp.xs),
-        Text('يريد التغيير من باقته ${iso(r.currentPackage!)}', style: AppType.muted(color: AppColors.textMid)),
+        Text(tl('يريد التغيير من باقته {0}', [iso(r.currentPackage!)]), style: AppType.muted(color: AppColors.textMid)),
       ],
       if ((r.note ?? '').isNotEmpty) ...[
         const SizedBox(height: Sp.sm),
@@ -510,7 +511,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         Row(key: const ValueKey('renew-ai-pending'), children: [
           const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
           const SizedBox(width: Sp.sm),
-          Text('نفحص صورة التحويل بالذكاء…', style: AppType.muted(color: AppColors.textMid)),
+          Text(tl('نفحص صورة التحويل بالذكاء…'), style: AppType.muted(color: AppColors.textMid)),
         ]),
       ],
       if (r.isOpen && r.ai != null && r.ai!.status == 'done' && r.ai!.lines.isNotEmpty) ...[
@@ -527,7 +528,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
             Row(children: [
               Icon(LucideIcons.sparkles300, size: 14, color: AppColors.textMid),
               const SizedBox(width: 4),
-              Text('فحص الصورة بالذكاء', style: AppType.micro(color: AppColors.textMid).copyWith(fontWeight: FontWeight.w600)),
+              Text(tl('فحص الصورة بالذكاء'), style: AppType.micro(color: AppColors.textMid).copyWith(fontWeight: FontWeight.w600)),
             ]),
             const SizedBox(height: 4),
             // أيقونة التطبيق بمستوى السطر بدل رمز الخادم (⚠️/✅/ℹ️): رسمٌ واحد على كلّ جهاز — ويندوز وخطوط الاختبار بلا إيموجي
@@ -559,28 +560,28 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         const SizedBox(height: Sp.md),
         _note(AppColors.infoSoftBg, AppColors.info,
             r.isDebt
-                ? 'قبلته${r.decidedBy != null ? ' (${r.decidedBy})' : ''} — سجّل التسديد من صفحة المشترك («تسديد دين»)، ويُبلَّغ تلقائيّاً «تم تسديد دينك» بالمبلغ المسجَّل.'
-                : 'قبلته${r.decidedBy != null ? ' (${r.decidedBy})' : ''} — جدّد اشتراكه من صفحة المشترك، ويُبلَّغ تلقائيّاً «تم تفعيل اشتراكك بنجاح».'),
+                ? tl('قبلته{0} — سجّل التسديد من صفحة المشترك («تسديد دين»)، ويُبلَّغ تلقائيّاً «تم تسديد دينك» بالمبلغ المسجَّل.', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])
+                : tl('قبلته{0} — جدّد اشتراكه من صفحة المشترك، ويُبلَّغ تلقائيّاً «تم تفعيل اشتراكك بنجاح».', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])),
       ],
       if (r.status == 'done') ...[
         const SizedBox(height: Sp.md),
         _note(AppColors.successSoftBg, AppColors.success,
             r.isDebt
                 ? (r.doneSource == 'detected'
-                    ? 'سُجّل تسديد${r.paidAmount != null ? ' ${iso('$kCurrencyCode ${formatIQD(r.paidAmount!)}')}' : 'ه'} وأُبلغ تلقائيّاً'
-                    : 'أُبلغ بالتسديد${r.decidedBy != null ? ' (${r.decidedBy})' : ''}')
+                    ? tl('سُجّل تسديد{0} وأُبلغ تلقائيّاً', [r.paidAmount != null ? ' ${iso('$kCurrencyCode ${formatIQD(r.paidAmount!)}')}' : tl('ه')])
+                    : tl('أُبلغ بالتسديد{0}', [r.decidedBy != null ? ' (${r.decidedBy})' : '']))
                 : r.doneSource == 'detected'
-                    ? 'فُعّل اشتراكه وأُبلغ تلقائيّاً'
-                    : 'أُبلغ بالتفعيل${r.decidedBy != null ? ' (${r.decidedBy})' : ''}'),
+                    ? tl('فُعّل اشتراكه وأُبلغ تلقائيّاً')
+                    : tl('أُبلغ بالتفعيل{0}', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])),
       ],
       if (r.status == 'rejected') ...[
         const SizedBox(height: Sp.md),
-        _note(AppColors.dangerSoftBg, AppColors.dangerOnSoft, 'رُفض${r.rejectReason != null ? ': ${r.rejectReason}' : ''}'),
+        _note(AppColors.dangerSoftBg, AppColors.dangerOnSoft, tl('رُفض{0}', [r.rejectReason != null ? ': ${r.rejectReason}' : ''])),
       ],
       const SizedBox(height: Sp.lg),
       if (widget.readOnlyCompany != null)
         _note(AppColors.warningSoftBg, AppTone.warning.onSoft,
-            '«${widget.readOnlyCompany}» للعرض هنا — القبول والرفض و«تمّ التفعيل» من صفحتها (بدّل إليها)'),
+            tl('«{0}» للعرض هنا — القبول والرفض و«تمّ التفعيل» من صفحتها (بدّل إليها)', [widget.readOnlyCompany])),
       if (r.isPending && widget.readOnlyCompany == null)
         SizedBox(
           height: H.button,
@@ -590,7 +591,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
             icon: _busy == 'accept'
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
                 : const Icon(LucideIcons.check300, size: 18),
-            label: const Text('قبول'),
+            label: Text(tl('قبول')),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.brand,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
@@ -607,7 +608,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
                 key: const ValueKey('renew-done'),
                 onPressed: _busy != null ? null : _done,
                 icon: const Icon(LucideIcons.circleCheck300, size: 17),
-                label: Text(r.isDebt ? 'تمّ التسديد' : 'تمّ التفعيل'),
+                label: Text(r.isDebt ? tl('تمّ التسديد') : tl('تمّ التفعيل')),
                 style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button))),
               ),
             ),
@@ -620,7 +621,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
                 key: const ValueKey('renew-reject'),
                 onPressed: _busy != null ? null : _reject,
                 icon: Icon(LucideIcons.circleX300, size: 17, color: AppColors.error),
-                label: Text('رفض', style: TextStyle(color: AppColors.error)),
+                label: Text(tl('رفض'), style: TextStyle(color: AppColors.error)),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: AppColors.dangerSoftBorder),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
@@ -636,7 +637,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
           key: const ValueKey('renew-open-subscriber'),
           onPressed: widget.onOpenSubscriber,
           icon: const Icon(LucideIcons.userRound300, size: 17),
-          label: Text(r.status == 'accepted' ? (r.isDebt ? 'صفحة المشترك — للتسديد' : 'صفحة المشترك — للتجديد') : 'صفحة المشترك'),
+          label: Text(r.status == 'accepted' ? (r.isDebt ? tl('صفحة المشترك — للتسديد') : tl('صفحة المشترك — للتجديد')) : tl('صفحة المشترك')),
         ),
       ],
     ]);
@@ -680,8 +681,8 @@ class _RejectSheetState extends State<_RejectSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.circleX300,
-        title: 'رفض طلب ${widget.name}',
-        subtitle: 'يصله السبب في تطبيقه — ويقدر يطلب من جديد',
+        title: tl('رفض طلب {0}', [widget.name]),
+        subtitle: tl('يصله السبب في تطبيقه — ويقدر يطلب من جديد'),
         tint: AppColors.error,
         tintBg: AppColors.dangerSoftBg,
         onClose: () => Navigator.of(context).pop(),
@@ -690,7 +691,7 @@ class _RejectSheetState extends State<_RejectSheet> {
         Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
           for (final r in widget.reasons)
             ChoiceChip(
-              label: Text(r),
+              label: Text(tl(r)),
               selected: _preset == r && _text.text.trim().isEmpty,
               onSelected: (_) => setState(() {
                 _preset = r;
@@ -705,11 +706,11 @@ class _RejectSheetState extends State<_RejectSheet> {
           maxLines: 3,
           minLines: 2,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'أو اكتب السبب (اختياريّ)'),
+          decoration: InputDecoration(hintText: tl('أو اكتب السبب (اختياريّ)')),
         ),
       ]),
       footer: SheetFooterBar(
-        label: 'رفض الطلب',
+        label: tl('رفض الطلب'),
         icon: LucideIcons.circleX300,
         color: AppColors.errorFill,
         onPressed: () => Navigator.of(context).pop(_text.text.trim().isNotEmpty ? _text.text.trim() : (_preset ?? '')),
@@ -724,7 +725,7 @@ Future<void> openRenewSubscriber(BuildContext context, RenewRequest r) async {
   final messenger = ScaffoldMessenger.maybeOf(context);
   final sub = await NotificationRouter.findSubscriber(r.username ?? r.subscriberIdx);
   if (sub == null) {
-    messenger?.showSnackBar(const SnackBar(content: Text('تعذّر إيجاد المشترك الآن — ابحث عنه من «المشتركين»')));
+    messenger?.showSnackBar(SnackBar(content: Text(tl('تعذّر إيجاد المشترك الآن — ابحث عنه من «المشتركين»'))));
     return;
   }
   // «الحوالات» (٢٣ نوفمبر): حوّل بزين كاش/ماستر/غيرهما ⇒ شيت التفعيل/التسديد من صفحته يختار طريقته مسبقاً (يغيّرها الوكيل إن لزم)
@@ -748,8 +749,8 @@ Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request, {
     builder: (ctx) => DesignSheet(
       header: SheetHeaderBar(
         icon: request.isDebt ? LucideIcons.wallet300 : LucideIcons.inbox300,
-        title: request.isDebt ? 'طلب تسديد دين' : 'طلب تجديد اشتراك',
-        subtitle: 'راجع صورة التحويل ثمّ اقبل — يُبلَّغ المشترك فوراً',
+        title: request.isDebt ? tl('طلب تسديد دين') : tl('طلب تجديد اشتراك'),
+        subtitle: tl('راجع صورة التحويل ثمّ اقبل — يُبلَّغ المشترك فوراً'),
         onClose: () => Navigator.of(ctx).pop(),
       ),
       body: RenewRequestDetails(
@@ -817,7 +818,7 @@ class RenewInboxSection extends StatelessWidget {
             child: Row(children: [
               Icon(LucideIcons.inbox300, size: 18, color: AppColors.warning),
               const SizedBox(width: Sp.sm),
-              Text('طلبات التجديد', style: AppType.bodyBold(color: AppColors.textHi)),
+              Text(tl('طلبات التجديد'), style: AppType.bodyBold(color: AppColors.textHi)),
               const SizedBox(width: Sp.sm),
               if (snap.pending > 0)
                 Container(
@@ -829,7 +830,7 @@ class RenewInboxSection extends StatelessWidget {
               TextButton(
                 key: const ValueKey('renew-inbox-all'),
                 onPressed: () => unawaited(_openAllRenew(context)),
-                child: const Text('الكلّ'),
+                child: Text(tl('الكلّ')),
               ),
             ]),
           ),
@@ -842,7 +843,7 @@ class RenewInboxSection extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
                 onPressed: () => unawaited(_openAllRenew(context)),
-                child: Text('و${items.length - max} غيرها…'),
+                child: Text(tl('و{0} غيرها…', [items.length - max])),
               ),
             ),
           const SizedBox(height: Sp.md),

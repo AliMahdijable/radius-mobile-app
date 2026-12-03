@@ -26,6 +26,7 @@ import 'package:pointycastle/export.dart'
 import '../../models/device_health.dart';
 import 'router_types.dart';
 import 'device_net.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// TP-Link «Agile» modern router (Archer AX10 & kin — واجهة الـSPA الحديثة):
 /// جهاز المشترك راوترٌ منزليّ (لا راديو)، بروتوكولٌ **مختلف عن userRpm الكلاسيكيّ** ([TplinkClassicService]):
@@ -736,7 +737,7 @@ class TplinkAgileService {
     final enc = '${d['encryption'] ?? ''}'.toLowerCase();
     final ver = '${d['psk_version'] ?? ''}'.toLowerCase();
     final label = switch (enc) {
-      'none' => 'مفتوحة',
+      'none' => tl('مفتوحة'),
       'psk' => switch (ver) { 'rsn' => 'WPA2', 'wpa' => 'WPA', 'sae' || 'wpa3' => 'WPA3', 'sae_transition' || 'rsn_sae' => 'WPA2/WPA3', _ => 'WPA/WPA2' },
       'wpa' => 'Enterprise',
       'wep' => 'WEP',

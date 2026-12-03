@@ -15,6 +15,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'fiber_home_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// إعدادات شبكة الألياف لأولتٍ واحد: فنّي المنطقة (يصله الموقع والاتّصال من شاشة العطل)، والتنبيهات، ونصّا رسالتي
 /// العطل و«رجع النت». يُرجع `true` إن حُفظت.
@@ -67,7 +68,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
   Future<void> _save() async {
     final phone = _techPhone.text.trim();
     if (!phoneOk(phone)) {
-      setState(() => _error = 'رقم الفنّي غير صحيح — مثال: 07701234567');
+      setState(() => _error = tl('رقم الفنّي غير صحيح — مثال: 07701234567'));
       return;
     }
     String? text(TextEditingController c, String def) {
@@ -93,7 +94,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      setState(() => _error = r.message ?? 'تعذّر الحفظ');
+      setState(() => _error = r.message ?? tl('تعذّر الحفظ'));
       return;
     }
     // التنبيهات تغيّرت ⇒ مراقبة الحاسبة بالخلفيّة تتبعها الآن لا بعد عشر دقائق.
@@ -133,12 +134,12 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.settings2300,
-        title: 'إعدادات شبكة الألياف',
+        title: tl('إعدادات شبكة الألياف'),
         subtitle: iso(widget.oltName),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: canEdit ? 'حفظ' : 'لا صلاحيّة',
+        label: canEdit ? tl('حفظ') : tl('لا صلاحيّة'),
         icon: canEdit ? LucideIcons.check300 : LucideIcons.lock300,
         busy: _busy,
         enabled: canEdit,
@@ -150,13 +151,13 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           if (!canEdit)
             Padding(
               padding: const EdgeInsets.only(bottom: Sp.sm),
-              child: Text('تعديلها لمن عنده صلاحيّة إدارة الأجهزة.', style: AppType.body(color: AppColors.textMid)),
+              child: Text(tl('تعديلها لمن عنده صلاحيّة إدارة الأجهزة.'), style: AppType.body(color: AppColors.textMid)),
             ),
-          Text('فنّي المنطقة', style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('فنّي المنطقة'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.xs),
-          Text('يصله موقع العطل بالواتساب ويتّصل بيه من شاشة العطل.', style: AppType.muted(color: AppColors.textMid)),
+          Text(tl('يصله موقع العطل بالواتساب ويتّصل بيه من شاشة العطل.'), style: AppType.muted(color: AppColors.textMid)),
           const SizedBox(height: Sp.sm),
-          TextField(controller: _techName, decoration: _field('اسم الفنّي', hint: 'مثال: أبو علي', prefix: const Icon(LucideIcons.user300, size: 18))),
+          TextField(controller: _techName, decoration: _field(tl('اسم الفنّي'), hint: tl('مثال: أبو علي'), prefix: const Icon(LucideIcons.user300, size: 18))),
           const SizedBox(height: Sp.sm),
           TextField(
             controller: _techPhone,
@@ -164,18 +165,18 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s\-]'))],
             textDirection: TextDirection.ltr,
             textAlign: TextAlign.end,
-            decoration: _field('رقم الفنّي', hint: '07701234567', prefix: const Icon(LucideIcons.phone300, size: 18)),
+            decoration: _field(tl('رقم الفنّي'), hint: '07701234567', prefix: const Icon(LucideIcons.phone300, size: 18)),
           ),
-          _title('التنبيهات'),
+          _title(tl('التنبيهات')),
           _switch(
-            title: 'نبّهني بالعطل',
-            sub: 'قطع ليف أو صندوق منقطع كلّه — يوصل لكلّ أجهزة الحساب.',
+            title: tl('نبّهني بالعطل'),
+            sub: tl('قطع ليف أو صندوق منقطع كلّه — يوصل لكلّ أجهزة الحساب.'),
             value: _notifyOutages,
             onChanged: (v) => setState(() => _notifyOutages = v),
           ),
           _switch(
-            title: 'نبّهني بانطفاء الكهرباء الجماعيّ',
-            sub: 'أجهزة بعثت إشارة انطفاء معاً — ما يحتاج فنّياً، فمطفأ أساساً.',
+            title: tl('نبّهني بانطفاء الكهرباء الجماعيّ'),
+            sub: tl('أجهزة بعثت إشارة انطفاء معاً — ما يحتاج فنّياً، فمطفأ أساساً.'),
             value: _notifyPower,
             onChanged: (v) => setState(() => _notifyPower = v),
           ),
@@ -183,12 +184,12 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('أقلّ عدد أجهزة يُعدّ عطلاً', style: AppType.bodyStrong(color: AppColors.textHi)),
-                Text('${FiberText.devices(_minOnus)} انقطعت معاً بدقيقتين', style: AppType.muted(color: AppColors.textMid)),
+                Text(tl('أقلّ عدد أجهزة يُعدّ عطلاً'), style: AppType.bodyStrong(color: AppColors.textHi)),
+                Text(tl('{0} انقطعت معاً بدقيقتين', [FiberText.devices(_minOnus)]), style: AppType.muted(color: AppColors.textMid)),
               ]),
             ),
             IconButton.outlined(
-              tooltip: 'أقلّ',
+              tooltip: tl('أقلّ'),
               onPressed: _minOnus > FiberOltSettings.minOnusFloor ? () => setState(() => _minOnus--) : null,
               icon: const Icon(LucideIcons.minus300, size: 16),
             ),
@@ -197,15 +198,15 @@ class _SettingsSheetState extends State<_SettingsSheet> {
               child: Text(iso('$_minOnus'), textAlign: TextAlign.center, style: AppType.statValue(color: AppColors.textHi)),
             ),
             IconButton.outlined(
-              tooltip: 'أكثر',
+              tooltip: tl('أكثر'),
               onPressed: _minOnus < FiberOltSettings.minOnusCeil ? () => setState(() => _minOnus++) : null,
               icon: const Icon(LucideIcons.plus300, size: 16),
             ),
           ]),
-          _title('رسائل المشتركين'),
-          TextField(controller: _msgOutage, minLines: 2, maxLines: 5, decoration: _field('رسالة العطل')),
+          _title(tl('رسائل المشتركين')),
+          TextField(controller: _msgOutage, minLines: 2, maxLines: 5, decoration: _field(tl('رسالة العطل'))),
           const SizedBox(height: Sp.sm),
-          TextField(controller: _msgBack, minLines: 1, maxLines: 4, decoration: _field('رسالة «رجع النت»')),
+          TextField(controller: _msgBack, minLines: 1, maxLines: 4, decoration: _field(tl('رسالة «رجع النت»'))),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
@@ -214,7 +215,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 _msgBack.text = FiberOltSettings.defaultBackMessage;
               }),
               icon: const Icon(LucideIcons.rotateCcw300, size: 15),
-              label: const Text('رجّع النصّ الأصليّ'),
+              label: Text(tl('رجّع النصّ الأصليّ')),
             ),
           ),
           if (_error != null) ...[

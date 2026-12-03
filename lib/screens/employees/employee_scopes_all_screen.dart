@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/api_client.dart';
 import '../../api/employees_api.dart';
@@ -16,6 +15,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../subscribers/subscriber_detail_screen.dart';
 import 'sheets/employee_scopes_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ترويسة القراءة بمديرٍ آخر من مدراء الموظّف (الخادم يقبلها للقراءة وحدها — GET — ومن قائمته وحدها؛ الكتابة بها 409).
 const String kEmpScopeHeader = 'x-emp-scope';
@@ -75,7 +75,7 @@ class EmployeeScopesAllScreen extends StatefulWidget {
         options: Options(headers: {kEmpScopeHeader: s.id}),
       );
       final b = r.data ?? const {};
-      if (b['success'] == false) return ScopeList(scope: s, error: (b['message'] ?? 'تعذّرت القراءة').toString());
+      if (b['success'] == false) return ScopeList(scope: s, error: (b['message'] ?? tl('تعذّرت القراءة')).toString());
       final data = b['data'] is List ? b['data'] as List : const [];
       return ScopeList(scope: s, rows: [
         for (final x in data)
@@ -84,7 +84,7 @@ class EmployeeScopesAllScreen extends StatefulWidget {
     } catch (e) {
       if (!kReleaseMode) debugPrint('🔴 emp scope list ${s.id}: $e');
       final m = e is DioException && e.response?.data is Map ? (e.response!.data as Map)['message']?.toString() : null;
-      return ScopeList(scope: s, error: (m ?? '').trim().isEmpty ? 'تعذّرت قراءة مشتركيه' : m!.trim());
+      return ScopeList(scope: s, error: (m ?? '').trim().isEmpty ? tl('تعذّرت قراءة مشتركيه') : m!.trim());
     }
   }
 
@@ -132,7 +132,7 @@ class _EmployeeScopesAllScreenState extends State<EmployeeScopesAllScreen> {
       _error = null;
     });
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(content: Text('يُفتح على المدير ${iso(s.name)} — عمليّاتك عليه برصيده')),
+      SnackBar(content: Text(tl('يُفتح على المدير {0} — عمليّاتك عليه برصيده', [iso(s.name)]))),
     );
     final err = await switchEmployeeScope(context, s, then: (_) => SubscriberDetailScreen(sub: r.sub));
     if (!mounted || err == null) return;
@@ -149,13 +149,13 @@ class _EmployeeScopesAllScreenState extends State<EmployeeScopesAllScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: Text('كل مدرائي', style: AppType.title(color: AppColors.textHi)),
+        title: Text(tl('كل مدرائي'), style: AppType.title(color: AppColors.textHi)),
       ),
       body: _scopes.length < 2
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(Sp.xl),
-                child: Text('هذه الشاشة لموظّفٍ تابعٍ لأكثر من مديرٍ فرعيّ.',
+                child: Text(tl('هذه الشاشة لموظّفٍ تابعٍ لأكثر من مديرٍ فرعيّ.'),
                     textAlign: TextAlign.center, style: AppType.subtitle(color: AppColors.textMid)),
               ),
             )
@@ -194,7 +194,7 @@ class _EmployeeScopesAllScreenState extends State<EmployeeScopesAllScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.huge),
       children: [
-        Text('مشتركو مدرائك كلّهم — فتح مشتركٍ لمديرٍ آخر يبدّل إليه، وعمليّاتك عليه برصيد مديره.',
+        Text(tl('مشتركو مدرائك كلّهم — فتح مشتركٍ لمديرٍ آخر يبدّل إليه، وعمليّاتك عليه برصيد مديره.'),
             style: AppType.muted(color: AppColors.textMid)),
         const SizedBox(height: Sp.md),
         if (_error != null) ...[
@@ -207,7 +207,7 @@ class _EmployeeScopesAllScreenState extends State<EmployeeScopesAllScreen> {
           const SizedBox(height: Sp.md),
         ],
         for (final l in failed) ...[
-          Text('تعذّرت قراءة مشتركي ${iso(l.scope.name)}: ${l.error}',
+          Text(tl('تعذّرت قراءة مشتركي {0}: {1}', [iso(l.scope.name), l.error]),
               key: ValueKey('scopes-all-failed-${l.scope.id}'), style: AppType.muted(color: AppColors.warning)),
           const SizedBox(height: Sp.xs),
         ],
@@ -218,7 +218,7 @@ class _EmployeeScopesAllScreenState extends State<EmployeeScopesAllScreen> {
           children: [
             ChoiceChip(
               key: const ValueKey('scopes-all-focus-all'),
-              label: Text('الكلّ${Sees.counts ? ' (${merged.length})' : ''}'),
+              label: Text(tl('الكلّ{0}', [Sees.counts ? ' (${merged.length})' : ''])),
               selected: _focus == 'all',
               onSelected: (_) => setState(() {
                 _focus = 'all';
@@ -267,7 +267,7 @@ class _EmployeeScopesAllScreenState extends State<EmployeeScopesAllScreen> {
             _shown = _page;
           }),
           decoration: InputDecoration(
-            hintText: Sees.usernames ? 'ابحث بالاسم أو اليوزر' : 'ابحث بالاسم',
+            hintText: Sees.usernames ? tl('ابحث بالاسم أو اليوزر') : tl('ابحث بالاسم'),
             prefixIcon: const Icon(Icons.search_rounded),
           ),
         ),
@@ -275,7 +275,7 @@ class _EmployeeScopesAllScreenState extends State<EmployeeScopesAllScreen> {
         if (rows.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Sp.xl),
-            child: Text('لا مشتركين بهذا الاختيار', textAlign: TextAlign.center, style: AppType.subtitle(color: AppColors.textMid)),
+            child: Text(tl('لا مشتركين بهذا الاختيار'), textAlign: TextAlign.center, style: AppType.subtitle(color: AppColors.textMid)),
           ),
         for (final r in rows.take(_shown)) ...[
           _Row(
@@ -290,7 +290,7 @@ class _EmployeeScopesAllScreenState extends State<EmployeeScopesAllScreen> {
         if (rows.length > _shown)
           OutlinedButton(
             onPressed: () => setState(() => _shown += _page),
-            child: Text('عرض المزيد (${rows.length - _shown})'),
+            child: Text(tl('عرض المزيد ({0})', [rows.length - _shown])),
           ),
       ],
     );
@@ -309,7 +309,7 @@ class _Row extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final s = r.sub;
     final days = s.remainingDays;
-    final status = s.isExpired ? 'منتهي' : (days == null ? 'فعّال' : 'باقي ${arDays(days)}');
+    final status = s.isExpired ? tl('منتهي') : (days == null ? tl('فعّال') : tl('باقي {0}', [arDays(days)]));
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -342,14 +342,14 @@ class _Row extends StatelessWidget {
                       children: [
                         Text(status, style: AppType.muted(color: s.isExpired ? AppColors.error : AppColors.brand)),
                         if (Sees.debts && s.hasDebt)
-                          Text('دين ${formatIQD(s.debtAbs)}', style: AppType.muted(color: AppColors.error)),
+                          Text(tl('دين {0}', [formatIQD(s.debtAbs)]), style: AppType.muted(color: AppColors.error)),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppColors.brandSoftBg,
                             borderRadius: BorderRadius.circular(R.pill),
                           ),
-                          child: Text('المدير: ${iso(manager)}', style: AppType.muted(color: AppColors.brand)),
+                          child: Text(tl('المدير: {0}', [iso(manager)]), style: AppType.muted(color: AppColors.brand)),
                         ),
                       ],
                     ),
@@ -359,7 +359,7 @@ class _Row extends StatelessWidget {
               if (busy)
                 SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
               else
-                Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+                Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
             ],
           ),
         ),

@@ -12,6 +12,7 @@ import '../../theme/typography.dart';
 import '../../widgets/skeleton.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/merged_section.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ايرث لنك — «الكارتات المطلوبة» (البند ٤، EarthLink وحدهم).
 ///
@@ -30,12 +31,12 @@ class ElRequiredCardsScreen extends StatefulWidget {
 
 class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
   static const List<int> _days = [1, 3, 7, 30];
-  static const List<String> _labels = ['يوم', '٣ أيام', 'أسبوع', 'شهر'];
-  static const List<String> _periodText = [
-    'ليوم واحد',
-    'لـ٣ أيام',
-    'لأسبوع',
-    'لشهر',
+  static final List<String> _labels = [tl('يوم'), tl('٣ أيام'), tl('أسبوع'), tl('شهر')];
+  static final List<String> _periodText = [
+    tl('ليوم واحد'),
+    tl('لـ٣ أيام'),
+    tl('لأسبوع'),
+    tl('لشهر'),
   ];
 
   int _index = 0;
@@ -137,10 +138,10 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('الكارتات المطلوبة',
+                Text(tl('الكارتات المطلوبة'),
                     style: AppType.title(color: AppColors.textHi)
                         .copyWith(fontSize: 16)),
-                Text('توقّع الكارتات والرصيد اللازمَين لكلّ مدّة',
+                Text(tl('توقّع الكارتات والرصيد اللازمَين لكلّ مدّة'),
                     style: AppType.muted().copyWith(fontSize: 11)),
               ],
             ),
@@ -160,7 +161,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
               else
                 IconButton(
                   onPressed: _load,
-                  tooltip: 'تحديث',
+                  tooltip: tl('تحديث'),
                   icon: Icon(LucideIcons.refreshCw300,
                       size: 18, color: AppColors.textMid),
                 ),
@@ -231,7 +232,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                   flex: 2,
                   child: _stat(
                     icon: LucideIcons.tickets300,
-                    label: 'الكارتات المطلوبة',
+                    label: tl('الكارتات المطلوبة'),
                     value: formatIQD(totalNeeded),
                   ),
                 ),
@@ -245,8 +246,8 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                   child: _stat(
                     icon: LucideIcons.wallet300,
                     label: byCardPrice
-                        ? 'الرصيد المطلوب (بسعر الكارت)'
-                        : 'الرصيد المطلوب (بكلفة الشركة)',
+                        ? tl('الرصيد المطلوب (بسعر الكارت)')
+                        : tl('الرصيد المطلوب (بكلفة الشركة)'),
                     value: formatIQD(totalBalance),
                     unit: kCurrencyCode,
                   ),
@@ -257,9 +258,9 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
           const SizedBox(height: Sp.md),
           Text(
             byCardPrice
-                ? '${_periodText[_index]} — المبلغ اللازم تعبئته لشراء الكارتات '
-                    'المطلوبة، بسعر ايرث لنك للكارت'
-                : '${_periodText[_index]} — المبلغ اللازم تعبئته لشراء الكارتات المطلوبة',
+                ? tl('{0} — المبلغ اللازم تعبئته لشراء الكارتات '
+                    'المطلوبة، بسعر ايرث لنك للكارت', [_periodText[_index]])
+                : tl('{0} — المبلغ اللازم تعبئته لشراء الكارتات المطلوبة', [_periodText[_index]]),
             style: AppType.muted(color: AppColors.onBrandSecondary),
           ),
         ],
@@ -346,15 +347,15 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
               ),
               const SizedBox(width: Sp.md),
               Expanded(
-                child: Text('حسب الباقة',
+                child: Text(tl('حسب الباقة'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.cardTitleBold(color: AppColors.textHi)),
               ),
               Text(
                   items.length == 1
-                      ? 'باقة واحدة'
-                      : '${items.length} باقات',
+                      ? tl('باقة واحدة')
+                      : tl('{0} باقات', [items.length]),
                   style: AppType.muted(color: AppColors.textMid)),
             ],
           ),
@@ -388,7 +389,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
     return _stateBox(
       icon: LucideIcons.packageCheck300,
       tone: AppTone.brand,
-      title: 'لا توجد كارتات مطلوبة لهذه المدّة',
+      title: tl('لا توجد كارتات مطلوبة لهذه المدّة'),
     );
   }
 
@@ -399,7 +400,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
       icon: LucideIcons.triangleAlert300,
       tone: AppTone.danger,
       title: message,
-      message: 'تحقّق من الاتصال ثم أعد المحاولة.',
+      message: tl('تحقّق من الاتصال ثم أعد المحاولة.'),
       action: SizedBox(
         height: H.button,
         child: Material(
@@ -422,7 +423,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                         const Icon(LucideIcons.refreshCw300,
                             size: 18, color: AppColors.onBrand),
                         const SizedBox(width: Sp.sm),
-                        Text('إعادة المحاولة',
+                        Text(tl('إعادة المحاولة'),
                             style: AppType.button(color: AppColors.onBrand)),
                       ],
                     ),
@@ -520,13 +521,13 @@ class _NeededRow extends StatelessWidget {
                     // سعر الكارت (ما تُشترى به)، وكلفة التفعيل من الرصيد
                     // حين تختلف عنه — وإلّا الكلفة وحدها (خادمٌ لا يرسل السعر).
                     if (card.cardPrice != null) ...[
-                      Text('سعر الكارت $kCurrencyCode ${formatIQD(card.cardPrice!)}',
+                      Text(tl('سعر الكارت {0} {1}', [kCurrencyCode, formatIQD(card.cardPrice!)]),
                           style: AppType.muted(color: AppColors.textLow)),
                       if (card.cost > 0 && card.cost != card.cardPrice)
-                        Text('التفعيل من الرصيد $kCurrencyCode ${formatIQD(card.cost)}',
+                        Text(tl('التفعيل من الرصيد {0} {1}', [kCurrencyCode, formatIQD(card.cost)]),
                             style: AppType.muted(color: AppColors.textLow)),
                     ] else
-                      Text('كلفة الكارت $kCurrencyCode ${formatIQD(card.cost)}',
+                      Text(tl('كلفة الكارت {0} {1}', [kCurrencyCode, formatIQD(card.cost)]),
                           style: AppType.muted(color: AppColors.textLow)),
                   ],
                 ),
@@ -541,18 +542,18 @@ class _NeededRow extends StatelessWidget {
             children: [
               Expanded(
                 child: _MiniStat(
-                    label: 'المتوفّر', value: formatIQD(card.available)),
+                    label: tl('المتوفّر'), value: formatIQD(card.available)),
               ),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: _MiniStat(
-                    label: 'المُستهلَك خلال المدّة',
+                    label: tl('المُستهلَك خلال المدّة'),
                     value: formatIQD(card.used)),
               ),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: _MiniStat(
-                  label: 'الرصيد المطلوب',
+                  label: tl('الرصيد المطلوب'),
                   value: idle ? '—' : '$kCurrencyCode ${formatIQD(card.balanceNeeded)}',
                   strong: !idle,
                 ),
@@ -591,7 +592,7 @@ class _NeededPill extends StatelessWidget {
           Text(formatIQD(value),
               textDirection: TextDirection.ltr,
               style: AppType.statValue(color: ink)),
-          Text('المطلوب', style: AppType.micro(color: ink)),
+          Text(tl('المطلوب'), style: AppType.micro(color: ink)),
         ],
       ),
     );

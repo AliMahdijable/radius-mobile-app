@@ -12,6 +12,7 @@ import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../cards_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نقل كارتاتٍ من سلسلةٍ لمديرٍ فرعيّ (٢٧ أكتوبر — كواجهة الساس: بالعدد، أو حتى رقم كارت من أوّل كارتٍ متبقٍّ، أو
 /// المجموعة كاملة). صاحب الحساب وحده (الشاشة لا تفتحها لموظّف)، وخلف مفتاح الخادم (`transfer_enabled`).
@@ -32,7 +33,7 @@ Future<bool?> showCardTransferSheet(BuildContext context, CardSeries series) {
 
 /// عددٌ صحيحٌ من الإدخال — أرقامٌ عربيّة أو لاتينيّة، وإلّا `null`.
 int? parseCardNumber(String s) {
-  const ar = '٠١٢٣٤٥٦٧٨٩';
+  final ar = tl('٠١٢٣٤٥٦٧٨٩');
   final t = s.trim().split('').map((c) {
     final i = ar.indexOf(c);
     return i >= 0 ? '$i' : c;
@@ -43,10 +44,10 @@ int? parseCardNumber(String s) {
 /// «كارتٌ واحد / كارتان / ٣ كارتات / ١١ كارتاً» — وبالإنجليزيّة «1 card / 3 cards».
 String cardsCount(BuildContext context, int n) {
   if (context.locale.languageCode != 'ar') return n == 1 ? '1 card' : '$n cards';
-  if (n == 1) return 'كارتٌ واحد';
-  if (n == 2) return 'كارتان';
+  if (n == 1) return tl('كارتٌ واحد');
+  if (n == 2) return tl('كارتان');
   final r = n % 100;
-  return (r >= 3 && r <= 10) ? '$n كارتات' : '$n كارتاً';
+  return (r >= 3 && r <= 10) ? tl('{0} كارتات', [n]) : tl('{0} كارتاً', [n]);
 }
 
 class CardTransferSheet extends StatefulWidget {

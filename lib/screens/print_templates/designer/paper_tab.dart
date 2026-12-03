@@ -8,6 +8,7 @@ import '../../../theme/typography.dart';
 import 'controls.dart';
 import 'designer_controller.dart';
 import 'var_picker_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الورق والخطّ» (spec §4.4): القوالب، و«حجم الوصل»، والورق (٥٨ / ٨٠ / مخصّص / A4)، والهوامش، وحجم الخطّ العامّ، والشعار
 /// ورمز QR، والعملة، و«أسود فقط»، وفاصل الصفوف، وخطّ عناوين الأقسام، والطباعة التلقائيّة. نوع الخطّ وارتفاع السطر
@@ -44,11 +45,11 @@ class PaperTab extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.huge),
       children: [
         DesignerCard(
-          title: 'قوالب جاهزة',
+          title: tl('قوالب جاهزة'),
           icon: LucideIcons.layoutTemplate300,
           children: [
             DesignerField(
-              label: 'تغيّر الورق والحجم والكثافة وحدها — الحقول والنصوص كما هي',
+              label: tl('تغيّر الورق والحجم والكثافة وحدها — الحقول والنصوص كما هي'),
               child: Wrap(
                 spacing: Sp.x6,
                 runSpacing: Sp.x6,
@@ -64,21 +65,21 @@ class PaperTab extends StatelessWidget {
             ),
             if (pinned > 0)
               DesignerField(
-                label: '${_pinnedPhrase(pinned)} — لا تتغيّر بالقوالب ولا بحجم الخطّ',
+                label: tl('{0} — لا تتغيّر بالقوالب ولا بحجم الخطّ', [_pinnedPhrase(pinned)]),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: DesignerChip(label: 'إرجاعها للتلقائي', selected: false, onTap: c.unpinAll),
+                  child: DesignerChip(label: tl('إرجاعها للتلقائي'), selected: false, onTap: c.unpinAll),
                 ),
               ),
           ],
         ),
         DesignerCard(
-          title: 'الورق والحجم',
+          title: tl('الورق والحجم'),
           icon: LucideIcons.scroll300,
           children: [
             DesignerField(
-              label: 'حجم الوصل',
-              hint: draft.preset == null ? 'مخصّص — لا يطابق واحداً من الثلاثة' : null,
+              label: tl('حجم الوصل'),
+              hint: draft.preset == null ? tl('مخصّص — لا يطابق واحداً من الثلاثة') : null,
               child: DesignerChoice<String>(
                 values: receiptDensities,
                 labels: {for (final e in receiptPresets.entries) e.key: e.value.label},
@@ -89,11 +90,11 @@ class PaperTab extends StatelessWidget {
               ),
             ),
             DesignerField(
-              label: 'الورق',
-              hint: 'الطابعة تطبع بإعداد «الطابعة الافتراضية» في الجهاز',
+              label: tl('الورق'),
+              hint: tl('الطابعة تطبع بإعداد «الطابعة الافتراضية» في الجهاز'),
               child: DesignerChoice<String>(
                 values: const ['58', '80', 'custom', 'a4'],
-                labels: const {'58': '58 ملم', '80': '80 ملم', 'custom': 'مخصّص', 'a4': 'A4'},
+                labels: {'58': tl('58 ملم'), '80': tl('80 ملم'), 'custom': tl('مخصّص'), 'a4': 'A4'},
                 value: paper,
                 onChanged: (v) => switch (v) {
                   '58' => c.setPaper('pos', widthMm: 58),
@@ -105,7 +106,7 @@ class PaperTab extends StatelessWidget {
             ),
             if (paper == 'custom')
               DesignerField(
-                label: 'عرض الورق',
+                label: tl('عرض الورق'),
                 child: MmStepper(
                   value: width,
                   min: 50,
@@ -116,8 +117,8 @@ class PaperTab extends StatelessWidget {
               ),
             if (!a4)
               DesignerField(
-                label: 'الهوامش',
-                hint: margins.length > 1 ? 'الهوامش الأربع غير متساوية — التعديل يوحّدها' : null,
+                label: tl('الهوامش'),
+                hint: margins.length > 1 ? tl('الهوامش الأربع غير متساوية — التعديل يوحّدها') : null,
                 child: MmStepper(
                   value: _v1('margin_top_mm'),
                   min: 0,
@@ -127,10 +128,10 @@ class PaperTab extends StatelessWidget {
                 ),
               ),
             DesignerField(
-              label: 'حجم الخطّ العامّ',
-              hint: 'العناصر المثبّتة بالنقطة لا تتغيّر',
+              label: tl('حجم الخطّ العامّ'),
+              hint: tl('العناصر المثبّتة بالنقطة لا تتغيّر'),
               child: DesignerStepper(
-                text: '${c.fontPct}٪',
+                text: tl('{0}٪', [c.fontPct]),
                 onMinus: c.fontPct <= 80 ? null : () => c.setFontPct(c.fontPct - 5),
                 onPlus: c.fontPct >= 130 ? null : () => c.setFontPct(c.fontPct + 5),
               ),
@@ -138,14 +139,14 @@ class PaperTab extends StatelessWidget {
           ],
         ),
         DesignerCard(
-          title: qrAvailable ? 'الشعار ورمز QR' : 'الشعار',
+          title: qrAvailable ? tl('الشعار ورمز QR') : tl('الشعار'),
           icon: LucideIcons.image300,
           children: [
             Row(
               children: [
                 Expanded(
                   child: DesignerField(
-                    label: 'ارتفاع الشعار',
+                    label: tl('ارتفاع الشعار'),
                     child: MmStepper(
                       value: _v1('logo_size_mm'),
                       min: 8,
@@ -158,7 +159,7 @@ class PaperTab extends StatelessWidget {
               ],
             ),
             DesignerField(
-              label: 'محاذاة الشعار',
+              label: tl('محاذاة الشعار'),
               child: DesignerChoice<String>(
                 values: receiptHAligns,
                 labels: designerAlignLabels,
@@ -168,7 +169,7 @@ class PaperTab extends StatelessWidget {
             ),
             if (qrAvailable) ...[
               DesignerField(
-                label: 'حجم رمز QR',
+                label: tl('حجم رمز QR'),
                 child: MmStepper(
                   value: _v1('qr_size_mm'),
                   min: 15,
@@ -178,7 +179,7 @@ class PaperTab extends StatelessWidget {
                 ),
               ),
               DesignerField(
-                label: 'محاذاة رمز QR',
+                label: tl('محاذاة رمز QR'),
                 child: DesignerChoice<String>(
                   values: receiptHAligns,
                   labels: designerAlignLabels,
@@ -189,28 +190,28 @@ class PaperTab extends StatelessWidget {
             ] else
               Padding(
                 padding: const EdgeInsets.only(bottom: Sp.md),
-                child: Text('رمز QR غير متاح لهذه الشركة — لا يُطبع على وصلها', style: AppType.muted()),
+                child: Text(tl('رمز QR غير متاح لهذه الشركة — لا يُطبع على وصلها'), style: AppType.muted()),
               ),
             Padding(
               padding: const EdgeInsets.only(bottom: Sp.md),
-              child: Text('الشعار يُرفع من الموقع («قوالب الطباعة»).', style: AppType.muted()),
+              child: Text(tl('الشعار يُرفع من الموقع («قوالب الطباعة»).'), style: AppType.muted()),
             ),
           ],
         ),
         DesignerCard(
-          title: 'الشكل',
+          title: tl('الشكل'),
           icon: LucideIcons.paintbrush300,
           children: [
-            DesignerField(label: 'العملة', child: _CurrencyPicker(controller: c)),
+            DesignerField(label: tl('العملة'), child: _CurrencyPicker(controller: c)),
             DesignerSwitchRow(
-              label: 'أسود فقط (توفير الحبر)',
-              hint: 'لوصل A4 — الوصل الحراريّ يُطبع بالأسود دائماً',
+              label: tl('أسود فقط (توفير الحبر)'),
+              hint: tl('لوصل A4 — الوصل الحراريّ يُطبع بالأسود دائماً'),
               value: l['mono'] == true,
               onChanged: (v) => c.setLayoutKey('mono', v ? true : null),
             ),
             const SizedBox(height: Sp.sm),
             DesignerField(
-              label: 'فاصل الصفوف',
+              label: tl('فاصل الصفوف'),
               child: DesignerChoice<String>(
                 values: receiptSeps,
                 labels: designerSepLabels,
@@ -219,7 +220,7 @@ class PaperTab extends StatelessWidget {
               ),
             ),
             DesignerSwitchRow(
-              label: 'خطّ تحت عناوين الأقسام',
+              label: tl('خطّ تحت عناوين الأقسام'),
               value: c.design['section_title_underline'] != false,
               onChanged: (v) => c.setV1('section_title_underline', v),
             ),
@@ -227,12 +228,12 @@ class PaperTab extends StatelessWidget {
           ],
         ),
         DesignerCard(
-          title: 'الطباعة',
+          title: tl('الطباعة'),
           icon: LucideIcons.printer300,
           children: [
             DesignerSwitchRow(
-              label: 'طباعة الوصل تلقائياً',
-              hint: 'خانة «طباعة وصل» تأتي معلَّمة بعد التفعيل والتمديد والتسديد',
+              label: tl('طباعة الوصل تلقائياً'),
+              hint: tl('خانة «طباعة وصل» تأتي معلَّمة بعد التفعيل والتمديد والتسديد'),
               value: c.autoPrint,
               onChanged: (v) => c.setColumn('auto_print', v),
             ),
@@ -240,7 +241,7 @@ class PaperTab extends StatelessWidget {
           ],
         ),
         Text(
-          'الخطّ والطول قد يختلفان قليلاً عن الموقع. نوع الخطّ وارتفاع السطر والألوان من الموقع.',
+          tl('الخطّ والطول قد يختلفان قليلاً عن الموقع. نوع الخطّ وارتفاع السطر والألوان من الموقع.'),
           style: AppType.muted(color: AppColors.textLow),
         ),
       ],
@@ -258,7 +259,7 @@ class _CurrencyPicker extends StatefulWidget {
 }
 
 class _CurrencyPickerState extends State<_CurrencyPicker> {
-  static const _presets = {'د.ع': 'د.ع', 'دينار': 'دينار', 'IQD': 'IQD', '': 'بلا'};
+  static final _presets = {'د.ع': tl('د.ع'), 'دينار': tl('دينار'), 'IQD': 'IQD', '': tl('بلا')};
   bool _custom = false;
 
   String get _currency {
@@ -281,8 +282,8 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DesignerChoice<String>(
-          values: const ['د.ع', 'دينار', 'IQD', '', 'custom'],
-          labels: const {..._presets, 'custom': 'مخصّص'},
+          values: [tl('د.ع'), tl('دينار'), 'IQD', '', 'custom'],
+          labels: {..._presets, 'custom': tl('مخصّص')},
           value: custom ? 'custom' : cur,
           onChanged: (v) {
             if (v == null) return;
@@ -298,7 +299,7 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
           const SizedBox(height: Sp.x6),
           TemplatedInput(
             value: _presets.containsKey(cur) ? '' : cur,
-            hint: 'مثل: \$ أو ألف',
+            hint: tl('مثل: \$ أو ألف'),
             maxLength: receiptLimits3['currency']!.toInt(),
             vars: false,
             kind: 'activation',
@@ -313,8 +314,8 @@ class _CurrencyPickerState extends State<_CurrencyPicker> {
 
 /// «عنصرٌ واحد / عنصران / 3 عناصر / 11 عنصراً بحجمٍ مثبّت».
 String _pinnedPhrase(int n) => switch (n) {
-      1 => 'عنصرٌ واحد بحجمٍ مثبّت',
-      2 => 'عنصران بحجمٍ مثبّت',
-      <= 10 => '$n عناصر بحجمٍ مثبّت',
-      _ => '$n عنصراً بحجمٍ مثبّت',
+      1 => tl('عنصرٌ واحد بحجمٍ مثبّت'),
+      2 => tl('عنصران بحجمٍ مثبّت'),
+      <= 10 => tl('{0} عناصر بحجمٍ مثبّت', [n]),
+      _ => tl('{0} عنصراً بحجمٍ مثبّت', [n]),
     };

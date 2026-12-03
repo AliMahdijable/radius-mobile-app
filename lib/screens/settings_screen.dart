@@ -52,6 +52,7 @@ import '../core/platform/app_platform.dart';
 import 'print_templates/direct_printer_sheet.dart';
 import 'print_templates/receipt_printer_sheet.dart';
 import '../services/receipt_printer/receipt_printer_prefs.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Basic settings — version, identity, logout. Will grow next iteration.
 class SettingsScreen extends StatefulWidget {
@@ -260,25 +261,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       builder: (context, help, _) => _panel(const ValueKey('settings-panel-account'), 'settings.group_account'.tr(), [
                         if (!EmployeeSession.isActive && (d != null || help))
                           (
-                            help ? 'جهّز حسابك وشرح الأقسام' : 'جهّز حسابك',
+                            help ? tl('جهّز حسابك وشرح الأقسام') : tl('جهّز حسابك'),
                             _Row(
                               key: const ValueKey('settings-help-center'),
                               icon: LucideIcons.lifeBuoy300,
                               tone: AppTone.success,
-                              label: help ? 'جهّز حسابك وشرح الأقسام' : 'جهّز حسابك',
-                              trailing: d == null ? null : (d.left == 0 ? 'اكتمل' : '${d.done} من ${d.total}'),
+                              label: help ? tl('جهّز حسابك وشرح الأقسام') : tl('جهّز حسابك'),
+                              trailing: d == null ? null : (d.left == 0 ? tl('اكتمل') : tl('{0} من {1}', [d.done, d.total])),
                               onTap: () => help ? showHelpCenterSheet(context) : showSetupGuideSheet(context),
                             ),
                           ),
                         // حين ينفّذ صاحب الصفحة بنفسه تظهر العمليّة بهذا الاسم بدل يوزر الصفحة؛ الموظّف يراه مقفلاً. FTTH القديم بلا.
                         if (!ProviderService.isFtth)
                           (
-                            EmployeeSession.isActive ? 'اسم المدير في السجلات' : 'اسمك في السجلات',
+                            EmployeeSession.isActive ? tl('اسم المدير في السجلات') : tl('اسمك في السجلات'),
                             _Row(
                               key: const ValueKey('settings-log-name'),
                               icon: LucideIcons.userPen300,
                               tone: AppTone.info,
-                              label: EmployeeSession.isActive ? 'اسم المدير في السجلات' : 'اسمك في السجلات',
+                              label: EmployeeSession.isActive ? tl('اسم المدير في السجلات') : tl('اسمك في السجلات'),
                               locked: EmployeeSession.isActive,
                               onTap: () => showManagerAliasSheet(context),
                             ),
@@ -286,11 +287,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         // «نطاق العرض» — تفضيل عرضٍ يغيّر ما يراه كلّ موظّفي الحساب، فيُقفل بـsettings.edit كنظائره.
                         if (permShown(const ['settings.edit']))
                           (
-                            'نطاق العرض',
+                            tl('نطاق العرض'),
                             _Row(
                               icon: LucideIcons.eyeOff300,
                               tone: AppTone.neutral,
-                              label: 'نطاق العرض',
+                              label: tl('نطاق العرض'),
                               locked: !Perms.has('settings.edit'),
                               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ViewScopeScreen())),
                             ),
@@ -303,7 +304,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     listenable: commsListenable(),
                     builder: (context, _) {
                       final comms = buildCommsEntries();
-                      return _panel(const ValueKey('settings-comms'), 'التواصل والإشعارات', [
+                      return _panel(const ValueKey('settings-comms'), tl('التواصل والإشعارات'), [
                         if (comms.isNotEmpty)
                           (
                             kCommsCardTitle,
@@ -312,7 +313,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: LucideIcons.messagesSquare300,
                               tone: AppTone.whatsapp,
                               label: kCommsCardTitle,
-                              trailing: 'القوالب · الجدولة',
+                              trailing: tl('القوالب · الجدولة'),
                               locked: comms.every((e) => e.module.isLocked),
                               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CommsScreen())),
                             ),
@@ -325,7 +326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               icon: LucideIcons.bell300,
                               tone: AppTone.warning,
                               label: kMyAlertsTitle,
-                              trailing: 'المال · الأجهزة',
+                              trailing: tl('المال · الأجهزة'),
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const NotificationsSettingsScreen()),
                               ),
@@ -343,15 +344,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       builder: (context, st, _) => _panel(const ValueKey('settings-panel-data'), 'settings.group_data'.tr(), [
                         if (me != null && me.featureEnabled && !MergedMode.active.value)
                           (
-                            'نسخة إكسل في Google Drive',
+                            tl('نسخة إكسل في Google Drive'),
                             KeyedSubtree(
                               key: const ValueKey('settings-drive-backup'),
                               child: _Row(
                                 key: const ValueKey('settings-drive-backup-row'),
                                 icon: LucideIcons.hardDriveUpload300,
                                 tone: AppTone.info,
-                                label: 'نسخة إكسل في Google Drive',
-                                trailing: me.configured ? 'تلقائيّاً' : 'قيد التجهيز',
+                                label: tl('نسخة إكسل في Google Drive'),
+                                trailing: me.configured ? tl('تلقائيّاً') : tl('قيد التجهيز'),
                                 locked: EmployeeSession.isActive,
                                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DriveBackupScreen())),
                               ),
@@ -370,12 +371,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         if (_elOwner)
                           (
-                            'كلمة مرور الإيداع',
+                            tl('كلمة مرور الإيداع'),
                             _Row(
                               icon: LucideIcons.keyRound300,
                               tone: AppTone.anomaly,
-                              label: 'كلمة مرور الإيداع',
-                              trailing: st == null ? null : (st.saved ? 'محفوظ' : 'غير محفوظ'),
+                              label: tl('كلمة مرور الإيداع'),
+                              trailing: st == null ? null : (st.saved ? tl('محفوظ') : tl('غير محفوظ')),
                               onTap: () => showElDepositPasswordSheet(context),
                             ),
                           ),
@@ -581,19 +582,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       context: context,
                       builder: (ctx) => AlertDialog(
                         backgroundColor: AppColors.surface,
-                        title: const Text('مسح الحسابات المحفوظة'),
-                        content: const Text(
-                            'سيُحذف من هذا الجهاز كلّ ما حُفظ من حسابات (اليوزر وكلمة المرور)، وفتح أيّ شركة بعدها يطلب بياناتها من جديد. متأكّد؟'),
+                        title: Text(tl('مسح الحسابات المحفوظة')),
+                        content: Text(
+                            tl('سيُحذف من هذا الجهاز كلّ ما حُفظ من حسابات (اليوزر وكلمة المرور)، وفتح أيّ شركة بعدها يطلب بياناتها من جديد. متأكّد؟')),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.of(ctx).pop(false),
-                            child: const Text('إلغاء'),
+                            child: Text(tl('إلغاء')),
                           ),
                           TextButton(
                             onPressed: () => Navigator.of(ctx).pop(true),
                             style: TextButton.styleFrom(
                                 foregroundColor: AppColors.error),
-                            child: const Text('حذف'),
+                            child: Text(tl('حذف')),
                           ),
                         ],
                       ),
@@ -608,7 +609,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       if (!mounted || !context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: const Text('تمّ مسح الحسابات المحفوظة'),
+                          content: Text(tl('تمّ مسح الحسابات المحفوظة')),
                           backgroundColor: AppColors.brand,
                           behavior: SnackBarBehavior.floating,
                         ),
@@ -617,7 +618,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                   child: Center(
                     child: Text(
-                      'مسح الحسابات المحفوظة',
+                      tl('مسح الحسابات المحفوظة'),
                       style: AppType.button(color: AppColors.textMid),
                     ),
                   ),
@@ -688,7 +689,7 @@ class _IdentityCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name.isEmpty ? 'مستخدم' : name,
+                  name.isEmpty ? tl('مستخدم') : name,
                   style: AppType.title(color: AppColors.textHi)
                       .copyWith(fontSize: 16),
                 ),
@@ -888,7 +889,7 @@ class _LanguagePickerSheet extends StatelessWidget {
               _ThemeOptionTile(
                 icon: Icons.language_rounded,
                 label: 'settings.language_arabic'.tr(),
-                subtitle: 'العربية · RTL',
+                subtitle: tl('العربية · RTL'),
                 selected: current.languageCode == 'ar',
                 onTap: () async {
                   await LocaleService.setLocale(context, LocaleService.arabic);
@@ -1267,7 +1268,7 @@ class _FontOptionTile extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  'أب',
+                  tl('أب'),
                   style: own(AppType.label(color: selected ? AppColors.brand : AppColors.textMid))
                       .copyWith(fontSize: 16, fontWeight: FontWeight.w700, height: 1.2),
                 ),
@@ -1701,7 +1702,7 @@ class _Row extends StatelessWidget {
           if (locked)
             const SizedBox(width: 20, child: Center(child: PermLockIcon()))
           else if (onTap != null)
-            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+            Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
         ],
       ),
     );

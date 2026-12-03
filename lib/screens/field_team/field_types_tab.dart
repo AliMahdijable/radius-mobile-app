@@ -12,6 +12,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'field_team_widgets.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الأنواع والإسناد» (الموقع TypesTab — المالك: «المدير يحدد نوع التذكره والى من تسند حيث تحول تلقائي او يدوي»): كلّ نوع مهمّةٍ
 /// يربط أنواعاً من تذاكر المشتركين فتصير كلّ تذكرةٍ منها مهمّة — تُسند فوراً لشخصه (تلقائيّ) أو تنتظر إسنادك (يدويّ). كلّ نوع تذكرةٍ
@@ -96,9 +97,9 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
   Future<void> _delete(FieldType t) async {
     final ok = await showConfirmSheet(
       context,
-      title: 'حذف النوع «${t.name}»؟',
-      message: 'المهامّ السابقة تبقى بسجلّها، وتذاكره الجديدة تبقى تذاكر حتى تربطها بنوعٍ آخر. لا يمكن التراجع.',
-      confirmLabel: 'حذف',
+      title: tl('حذف النوع «{0}»؟', [t.name]),
+      message: tl('المهامّ السابقة تبقى بسجلّها، وتذاكره الجديدة تبقى تذاكر حتى تربطها بنوعٍ آخر. لا يمكن التراجع.'),
+      confirmLabel: tl('حذف'),
       icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
@@ -106,10 +107,10 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
     final r = await FieldTeamApi.deleteType(t.id);
     if (!mounted) return;
     if (!r.ok) {
-      showSheetSnack(context, r.error ?? 'تعذّر الحذف', isError: true);
+      showSheetSnack(context, r.error ?? tl('تعذّر الحذف'), isError: true);
       return;
     }
-    showSheetSnack(context, 'حُذف النوع «${t.name}»');
+    showSheetSnack(context, tl('حُذف النوع «{0}»', [t.name]));
     widget.onChanged();
   }
 
@@ -125,22 +126,22 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
           FieldCard(
             key: const ValueKey('field-types-flow'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const FieldSectionHead(
+              FieldSectionHead(
                 icon: LucideIcons.workflow300,
                 tone: AppTone.info,
-                title: 'من التذكرة إلى الفنّي',
+                title: tl('من التذكرة إلى الفنّي'),
                 desc:
-                    'اربط أنواع تذاكر المشتركين بنوع مهمّة، فتصير كلّ تذكرةٍ منها مهمّةً بنفسها. نوع التذكرة غير المربوط يبقى تذكرةً كما هو.',
+                    tl('اربط أنواع تذاكر المشتركين بنوع مهمّة، فتصير كلّ تذكرةٍ منها مهمّةً بنفسها. نوع التذكرة غير المربوط يبقى تذكرةً كما هو.'),
               ),
               const SizedBox(height: Sp.md),
               Wrap(spacing: Sp.x6, runSpacing: Sp.x6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                const FieldPill(label: 'تذكرة من المشترك', icon: LucideIcons.ticket300),
+                FieldPill(label: tl('تذكرة من المشترك'), icon: LucideIcons.ticket300),
                 Icon(LucideIcons.arrowLeft300, size: 15, color: AppColors.textLow),
-                const FieldPill(label: 'نوع المهمّة', tone: AppTone.brand, icon: LucideIcons.clipboardList300),
+                FieldPill(label: tl('نوع المهمّة'), tone: AppTone.brand, icon: LucideIcons.clipboardList300),
                 Icon(LucideIcons.arrowLeft300, size: 15, color: AppColors.textLow),
-                const FieldPill(label: 'تلقائيّ: لفنّيّك فوراً', tone: AppTone.success, icon: LucideIcons.zap300),
-                Text('أو', style: AppType.micro(color: AppColors.textMid)),
-                const FieldPill(label: 'يدويّ: تختار أنت', tone: AppTone.warning, icon: LucideIcons.hand300),
+                FieldPill(label: tl('تلقائيّ: لفنّيّك فوراً'), tone: AppTone.success, icon: LucideIcons.zap300),
+                Text(tl('أو'), style: AppType.micro(color: AppColors.textMid)),
+                FieldPill(label: tl('يدويّ: تختار أنت'), tone: AppTone.warning, icon: LucideIcons.hand300),
               ]),
             ]),
           ),
@@ -148,7 +149,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
           Row(children: [
             Expanded(
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: 'الأنواع', style: AppType.bodyBold(color: AppColors.textHi)),
+                TextSpan(text: tl('الأنواع'), style: AppType.bodyBold(color: AppColors.textHi)),
                 if (items.isNotEmpty) TextSpan(text: ' (${items.length})', style: AppType.body(color: AppColors.textMid)),
               ])),
             ),
@@ -156,14 +157,14 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
               FieldFilledButton(
                 key: const ValueKey('field-type-add'),
                 icon: LucideIcons.plus300,
-                label: 'نوع جديد',
+                label: tl('نوع جديد'),
                 onTap: _types == null ? null : () => unawaited(_edit(null)),
               )
             else
               FieldOutlineButton(
                 key: const ValueKey('field-type-add-locked'),
                 icon: LucideIcons.lock300,
-                label: 'نوع جديد',
+                label: tl('نوع جديد'),
                 onTap: () => fieldLockedTap(context, kFieldNeedAdmin),
               ),
           ]),
@@ -175,15 +176,15 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
               key: const ValueKey('field-types-error'),
               icon: LucideIcons.circleX300,
               tone: AppTone.danger,
-              title: 'تعذّر جلب الأنواع',
-              sub: _error ?? 'اسحب للأسفل لإعادة المحاولة',
+              title: tl('تعذّر جلب الأنواع'),
+              sub: _error ?? tl('اسحب للأسفل لإعادة المحاولة'),
             )
           else if (items.isEmpty)
-            const FieldCenterState(
+            FieldCenterState(
               key: ValueKey('field-types-empty'),
               icon: LucideIcons.clipboardList300,
-              title: 'لا أنواع بعد',
-              sub: 'مثلاً: «صيانة الشبكة» تربط «انقطاع أو بطء» و«الراوتر والجهاز» وتُسند تلقائيّاً لفنّيّك',
+              title: tl('لا أنواع بعد'),
+              sub: tl('مثلاً: «صيانة الشبكة» تربط «انقطاع أو بطء» و«الراوتر والجهاز» وتُسند تلقائيّاً لفنّيّك'),
             )
           else
             for (final t in items) ...[
@@ -234,12 +235,12 @@ class _TypeCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(iso(t.name), style: AppType.bodyBold(color: AppColors.textHi)),
               Text(
-                t.ticketCategories.isNotEmpty ? '${t.ticketCategories.length} من أنواع التذاكر' : 'بلا تذاكر مربوطة — للمهامّ اليدويّة',
+                t.ticketCategories.isNotEmpty ? tl('{0} من أنواع التذاكر', [t.ticketCategories.length]) : tl('بلا تذاكر مربوطة — للمهامّ اليدويّة'),
                 style: AppType.micro(color: AppColors.textMid),
               ),
             ]),
           ),
-          if (!t.isActive) ...[const SizedBox(width: Sp.sm), const FieldPill(label: 'موقوف')],
+          if (!t.isActive) ...[const SizedBox(width: Sp.sm), FieldPill(label: tl('موقوف'))],
         ]),
         if (t.ticketCategories.isNotEmpty) ...[
           const SizedBox(height: Sp.md),
@@ -254,20 +255,20 @@ class _TypeCard extends StatelessWidget {
           child: t.isAuto
               ? Wrap(spacing: Sp.x6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   Icon(LucideIcons.zap300, size: 15, color: AppColors.success),
-                  Text('تلقائيّ', style: AppType.label(color: AppColors.textMid)),
+                  Text(tl('تلقائيّ'), style: AppType.label(color: AppColors.textMid)),
                   Icon(LucideIcons.arrowLeft300, size: 13, color: AppColors.textLow),
                   if (person != null) ...[
                     FieldAvatar(name: person!.fullName, size: 22),
                     Text(iso(person!.fullName), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
-                    if (!person!.isActive) Text('(موقوف — تنتظر إسنادك)', style: AppType.micro(color: AppColors.warningOnSoft)),
+                    if (!person!.isActive) Text(tl('(موقوف — تنتظر إسنادك)'), style: AppType.micro(color: AppColors.warningOnSoft)),
                   ] else
-                    Text('لم يعد في الفريق — تنتظر إسنادك',
+                    Text(tl('لم يعد في الفريق — تنتظر إسنادك'),
                         style: AppType.label(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w700)),
                 ])
               : Row(children: [
                   Icon(LucideIcons.hand300, size: 15, color: AppColors.warningOnSoft),
                   const SizedBox(width: Sp.x6),
-                  Expanded(child: Text('يدويّ — تظهر في «بانتظار الإسناد»', style: AppType.label(color: AppColors.textHi))),
+                  Expanded(child: Text(tl('يدويّ — تظهر في «بانتظار الإسناد»'), style: AppType.label(color: AppColors.textHi))),
                 ]),
         ),
         const SizedBox(height: Sp.md),
@@ -275,19 +276,19 @@ class _TypeCard extends StatelessWidget {
         const SizedBox(height: Sp.md),
         Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
           if (canAdmin) ...[
-            FieldOutlineButton(key: ValueKey('field-type-edit-${t.id}'), icon: LucideIcons.pencil300, label: 'تعديل', onTap: onEdit),
+            FieldOutlineButton(key: ValueKey('field-type-edit-${t.id}'), icon: LucideIcons.pencil300, label: tl('تعديل'), onTap: onEdit),
             FieldOutlineButton(
               key: ValueKey('field-type-del-${t.id}'),
               icon: LucideIcons.trash2300,
               tone: AppTone.danger,
-              label: 'حذف',
+              label: tl('حذف'),
               onTap: onDelete,
             ),
           ] else
             FieldOutlineButton(
               key: ValueKey('field-type-locked-${t.id}'),
               icon: LucideIcons.lock300,
-              label: 'تعديل',
+              label: tl('تعديل'),
               onTap: () => fieldLockedTap(context, kFieldNeedAdmin),
             ),
         ]),
@@ -348,21 +349,21 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.error ?? 'تعذّر حفظ النوع', isError: true);
+      showSheetSnack(context, r.error ?? tl('تعذّر حفظ النوع'), isError: true);
       return;
     }
-    showSheetSnack(context, 'حُفظ النوع');
+    showSheetSnack(context, tl('حُفظ النوع'));
     Navigator.of(context).pop(true);
   }
 
   Future<void> _pickStaff() async {
     final r = await showFieldPickSheet<int>(
       context,
-      title: 'لمن تُسند تلقائيّاً',
-      subtitle: 'يصله إشعار كلّ مهمّةٍ من هذا النوع فوراً',
+      title: tl('لمن تُسند تلقائيّاً'),
+      subtitle: tl('يصله إشعار كلّ مهمّةٍ من هذا النوع فوراً'),
       icon: LucideIcons.zap300,
       selected: _staffId,
-      empty: 'لا أحد في الفريق بعد — أضفه من «الفريق»',
+      empty: tl('لا أحد في الفريق بعد — أضفه من «الفريق»'),
       options: [
         for (final s in widget.staff.where((s) => s.isActive))
           FieldPickOption<int>(value: s.id, label: s.fullName, sub: s.roleLabel, icon: LucideIcons.hardHat300),
@@ -382,13 +383,13 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: e == null ? LucideIcons.plus300 : LucideIcons.pencil300,
-        title: e == null ? 'نوع جديد' : 'تعديل: ${e.name}',
-        subtitle: 'تذاكر المشتركين المربوطة ومن تُسند له',
+        title: e == null ? tl('نوع جديد') : tl('تعديل: {0}', [e.name]),
+        subtitle: tl('تذاكر المشتركين المربوطة ومن تُسند له'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('field-type-save'),
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: _ok,
@@ -396,20 +397,20 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SheetSection(
-          label: 'الاسم',
+          label: tl('الاسم'),
           child: FieldTextBox(
             key: const ValueKey('field-type-name'),
             controller: _name,
             icon: LucideIcons.clipboardList300,
-            hint: 'مثلاً: صيانة الشبكة',
+            hint: tl('مثلاً: صيانة الشبكة'),
             maxLength: 80,
             onChanged: (_) => setState(() {}),
           ),
         ),
         const SizedBox(height: Sp.lg),
         SheetSection(
-          label: 'تذاكر المشتركين المربوطة',
-          footnote: 'كلّ نوع تذكرةٍ يُربط بنوعٍ واحد${_takenBy.isNotEmpty ? ' — المقفل مربوطٌ بنوعٍ آخر' : ''}',
+          label: tl('تذاكر المشتركين المربوطة'),
+          footnote: tl('كلّ نوع تذكرةٍ يُربط بنوعٍ واحد{0}', [_takenBy.isNotEmpty ? tl(' — المقفل مربوطٌ بنوعٍ آخر') : '']),
           child: Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
             for (final c in widget.categories)
               _CategoryChip(
@@ -423,15 +424,15 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
         ),
         const SizedBox(height: Sp.lg),
         SheetSection(
-          label: 'الإسناد',
+          label: tl('الإسناد'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _ModeCard(
               key: const ValueKey('field-type-auto'),
               on: _mode == 'auto',
               icon: LucideIcons.zap300,
               tone: AppTone.success,
-              title: 'تلقائيّ',
-              desc: 'تُسند فوراً لمن تختاره ويصله إشعارها',
+              title: tl('تلقائيّ'),
+              desc: tl('تُسند فوراً لمن تختاره ويصله إشعارها'),
               onTap: () => setState(() => _mode = 'auto'),
             ),
             const SizedBox(height: Sp.sm),
@@ -440,8 +441,8 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
               on: _mode == 'manual',
               icon: LucideIcons.hand300,
               tone: AppTone.warning,
-              title: 'يدويّ',
-              desc: 'تنتظر في «بانتظار الإسناد» لتختار أنت',
+              title: tl('يدويّ'),
+              desc: tl('تنتظر في «بانتظار الإسناد» لتختار أنت'),
               onTap: () => setState(() => _mode = 'manual'),
             ),
             if (_mode == 'auto') ...[
@@ -450,7 +451,7 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
                 key: const ValueKey('field-type-staff'),
                 icon: LucideIcons.userCheck300,
                 text: staffName,
-                placeholder: 'لمن تُسند تلقائيّاً',
+                placeholder: tl('لمن تُسند تلقائيّاً'),
                 onTap: _busy ? null : _pickStaff,
               ),
             ],
@@ -459,7 +460,7 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
         const SizedBox(height: Sp.lg),
         SheetSwitchRow(
           key: const ValueKey('field-type-active'),
-          label: 'النوع فعّال',
+          label: tl('النوع فعّال'),
           value: _active,
           onChanged: (v) => setState(() => _active = v),
         ),

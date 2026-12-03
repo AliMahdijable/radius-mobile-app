@@ -21,6 +21,7 @@ import '../desktop/desk_widgets.dart';
 import 'national_more_widgets.dart';
 import 'national_team_sheet.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «فريقي» — المشروع الوطنيّ (١ نوفمبر، تبويب البوّابة نفسه): مستخدمو حساب الشريك في البوّابة — الاسم واليوزر (آخر ٤ أرقام حين
 /// يكون هاتفاً) والوظيفة وحدّ المحفظة («غير محدود» بلا حدّ، «—» للرئيسيّ وما لا يُقرأ) وآخر تسجيل دخول، وعدد الأعضاء.
@@ -68,13 +69,13 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
   }
 
   Future<void> _deleteMember(NationalTeamMember m) async {
-    final name = m.name.isNotEmpty ? m.name : (m.login ?? 'العضو');
+    final name = m.name.isNotEmpty ? m.name : (m.login ?? tl('العضو'));
     final go = await showConfirmSheet(
       context,
-      title: 'حذف «$name» من فريقك؟',
-      message: 'لا يدخل بوّابة المشروع الوطني بعدها، ولا رجوع بعد الحذف.',
-      confirmLabel: 'حذف',
-      cancelLabel: 'تراجع',
+      title: tl('حذف «{0}» من فريقك؟', [name]),
+      message: tl('لا يدخل بوّابة المشروع الوطني بعدها، ولا رجوع بعد الحذف.'),
+      confirmLabel: tl('حذف'),
+      cancelLabel: tl('تراجع'),
       icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
@@ -82,12 +83,12 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
     final r = await NationalTeamApi.remove(m.id!);
     if (!mounted) return;
     if (r.ok) {
-      showSheetSnack(context, r.outcome == 'applied' ? 'حُذف «$name» من فريقك' : (r.message ?? 'قبلت البوّابة الحذف — حدّث «فريقي» لتتأكّد'),
+      showSheetSnack(context, r.outcome == 'applied' ? tl('حُذف «{0}» من فريقك', [name]) : (r.message ?? tl('قبلت البوّابة الحذف — حدّث «فريقي» لتتأكّد')),
           duration: Duration(seconds: r.outcome == 'applied' ? 3 : 8));
       _reload();
       return;
     }
-    showSheetSnack(context, r.unconfirmed ? (r.message ?? 'لم يتأكّد الحذف — حدّث «فريقي» وتحقّق') : r.text,
+    showSheetSnack(context, r.unconfirmed ? (r.message ?? tl('لم يتأكّد الحذف — حدّث «فريقي» وتحقّق')) : r.text,
         isError: !r.unconfirmed, duration: const Duration(seconds: 10), autoExplain: false);
     if (r.unconfirmed) _reload();
   }
@@ -171,7 +172,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('فريقي', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('فريقي'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
           actions: [
             if (_canManage)
@@ -180,7 +181,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
                 child: TextButton.icon(
                   onPressed: _addMember,
                   icon: const Icon(LucideIcons.userPlus300, size: 18),
-                  label: const Text('إضافة عضو'),
+                  label: Text(tl('إضافة عضو')),
                 ),
               ),
           ],
@@ -194,7 +195,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
             children: [
               if (_locked == null) ...[
                 NationalSearchField(
-                  hint: 'الاسم أو اليوزر',
+                  hint: tl('الاسم أو اليوزر'),
                   initial: _q,
                   onChanged: (v) {
                     _q = v;
@@ -203,7 +204,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
                 ),
                 if (_p.total != null && _p.rows.isNotEmpty) ...[
                   const SizedBox(height: Sp.sm),
-                  Text('الأعضاء: ${nationalCount(_p.total)}', style: AppType.micro(color: AppColors.textMid)),
+                  Text(tl('الأعضاء: {0}', [nationalCount(_p.total)]), style: AppType.micro(color: AppColors.textMid)),
                 ],
                 const SizedBox(height: Sp.md),
               ],
@@ -228,7 +229,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
       if (_p.loading || _p.page == 0) return const [NationalStateBox.loading()];
       return [
         NationalStateBox.empty(
-          text: _q.isNotEmpty ? 'لا يوجد عضوٌ يطابق البحث' : 'لا يوجد أعضاء في فريقك',
+          text: _q.isNotEmpty ? tl('لا يوجد عضوٌ يطابق البحث') : tl('لا يوجد أعضاء في فريقك'),
           icon: LucideIcons.usersRound300,
         ),
       ];
@@ -248,7 +249,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
         const SizedBox(height: Sp.sm),
       ],
       if (_p.hasMore)
-        NationalLoadMore(loading: _p.loading, onTap: _next, shown: _p.rows.length, total: _p.total, unit: 'عضو'),
+        NationalLoadMore(loading: _p.loading, onTap: _next, shown: _p.rows.length, total: _p.total, unit: tl('عضو')),
     ];
   }
 }
@@ -294,14 +295,14 @@ class _MemberCard extends StatelessWidget {
               Flexible(child: ToneChip(label: role, tone: m.main ? AppTone.info : AppTone.neutral, dense: true)),
               if (onEdit != null || onDelete != null)
                 PopupMenuButton<String>(
-                  tooltip: 'إدارة العضو',
+                  tooltip: tl('إدارة العضو'),
                   icon: Icon(LucideIcons.ellipsisVertical300, size: 18, color: AppColors.textMid),
                   onSelected: (v) => v == 'edit' ? onEdit?.call() : onDelete?.call(),
                   itemBuilder: (_) => [
                     if (onEdit != null)
-                      const PopupMenuItem(value: 'edit', child: Row(children: [Icon(LucideIcons.userPen300, size: 16), SizedBox(width: 8), Text('تعديل')])),
+                      PopupMenuItem(value: 'edit', child: Row(children: [Icon(LucideIcons.userPen300, size: 16), SizedBox(width: 8), Text(tl('تعديل'))])),
                     if (onDelete != null)
-                      const PopupMenuItem(value: 'delete', child: Row(children: [Icon(LucideIcons.trash2300, size: 16), SizedBox(width: 8), Text('حذف')])),
+                      PopupMenuItem(value: 'delete', child: Row(children: [Icon(LucideIcons.trash2300, size: 16), SizedBox(width: 8), Text(tl('حذف'))])),
                   ],
                 ),
             ],
@@ -312,7 +313,7 @@ class _MemberCard extends StatelessWidget {
             runSpacing: 4,
             children: [
               nationalMeta(LucideIcons.wallet300, wallet),
-              nationalMeta(LucideIcons.logIn300, m.lastLogin == null ? 'آخر دخول: —' : 'آخر دخول ${iso(nationalTime(m.lastLogin))}'),
+              nationalMeta(LucideIcons.logIn300, m.lastLogin == null ? tl('آخر دخول: —') : tl('آخر دخول {0}', [iso(nationalTime(m.lastLogin))])),
             ],
           ),
         ],

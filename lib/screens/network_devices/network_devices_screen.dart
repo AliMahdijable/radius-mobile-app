@@ -66,6 +66,7 @@ import '../../widgets/merged_company_strip.dart';
 import '../account/company_switch_sheet.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/merged_company_pick.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قائمة أجهزة الشبكة. راجع project_devices_monitoring_plan.
 ///
@@ -86,9 +87,9 @@ enum DevicesView {
   final String key;
 
   String labelFor({required bool desk}) => switch (this) {
-        DevicesView.list => desk ? 'بطاقات' : 'قائمة',
-        DevicesView.big => 'بطاقات كبيرة',
-        DevicesView.table => 'جدول',
+        DevicesView.list => desk ? tl('بطاقات') : tl('قائمة'),
+        DevicesView.big => tl('بطاقات كبيرة'),
+        DevicesView.table => tl('جدول'),
       };
 
   IconData iconFor({required bool desk}) => switch (this) {
@@ -518,7 +519,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     } catch (e) {
       if (!mounted || gen != _loadGen || _merged) return;
       setState(() {
-        _error = humanError(e, fallback: 'فشل التحميل');
+        _error = humanError(e, fallback: tl('فشل التحميل'));
         _loading = false;
       });
     }
@@ -591,7 +592,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     final lines = <String>[
       for (final p in _parts)
         if (p.failed) p.error ?? 'merged.failed'.trm(args: [p.company.name]),
-      if (missing.isNotEmpty) 'merged.missing'.trm(args: [missing.join('، ')]),
+      if (missing.isNotEmpty) 'merged.missing'.trm(args: [missing.join(tl('، '))]),
     ];
     return lines.isEmpty ? null : lines.join('\n');
   }
@@ -632,15 +633,15 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         if (!mounted) return;
       }
       final parts = <String>[];
-      if (r.updated.isNotEmpty) parts.add('كُشف ${r.updated.length} طراز');
+      if (r.updated.isNotEmpty) parts.add(tl('كُشف {0} طراز', [r.updated.length]));
       if (r.unmatched.isNotEmpty) {
         // ⚠️ الجزء المهمّ: طراز مكشوف بلا صورة يبقى بشارته، فيظنّ
         // المستخدم أنّ الكشف فشل. نقول له بالضبط أيّ صور ينقصه.
-        parts.add('بلا صورة: ${r.unmatched.join(' · ')}');
+        parts.add(tl('بلا صورة: {0}', [r.unmatched.join(' · ')]));
       }
       messenger.showSnackBar(SnackBar(
         content: Text(parts.isEmpty
-            ? 'لا جديد — كلّ جهاز مكشوف أو غير متّصل'
+            ? tl('لا جديد — كلّ جهاز مكشوف أو غير متّصل')
             : parts.join('  •  ')),
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: r.unmatched.isEmpty ? 3 : 8),
@@ -702,7 +703,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
       if (_all.isNotEmpty) {
         await _probeAll(force: true);
       } else if (mounted) {
-        setState(() => _error = humanError(e, fallback: 'فشل التحميل'));
+        setState(() => _error = humanError(e, fallback: tl('فشل التحميل')));
       }
     } finally {
       _refreshing = false;
@@ -1041,8 +1042,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
               ],
               const SizedBox(height: Sp.sm),
               Text(
-                mergedWord('صفحته الحيّة وتعديله من «${c?.name ?? 'شركته'}» — افتحها لتديره',
-                    'صفحته الحيّة وتعديله من «${c?.name ?? 'صفحته'}» — انتقل إليها من «صفحاتي» لتديره'),
+                mergedWord(tl('صفحته الحيّة وتعديله من «{0}» — افتحها لتديره', [c?.name ?? tl('شركته')]),
+                    tl('صفحته الحيّة وتعديله من «{0}» — انتقل إليها من «صفحاتي» لتديره', [c?.name ?? tl('صفحته')])),
                 style: AppType.body(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5),
               ),
               const SizedBox(height: Sp.md),
@@ -1050,7 +1051,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                 key: const ValueKey('merged-device-open-company'),
                 onPressed: () => Navigator.pop(ctx, true),
                 icon: const Icon(LucideIcons.arrowLeftRight300, size: 18),
-                label: Text(mergedWord('فتح «${c?.name ?? 'شركته'}»', 'انتقل إلى «${c?.name ?? 'صفحته'}»')),
+                label: Text(mergedWord(tl('فتح «{0}»', [c?.name ?? tl('شركته')]), tl('انتقل إلى «{0}»', [c?.name ?? tl('صفحته')]))),
               ),
             ],
           ),
@@ -1148,8 +1149,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   /// «شبكة الألياف»: أولتات الحساب (VSOL/BDCOM) بصناديقها ومشتركيها وأعطالها. بلا أولت ⇒ يقول كيف يبدأ.
   Future<void> _openFiber() async {
     if (!Perms.has('devices.monitor')) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('شبكة الألياف تحتاج صلاحيّة مراقبة الأجهزة'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tl('شبكة الألياف تحتاج صلاحيّة مراقبة الأجهزة')),
         behavior: SnackBarBehavior.floating,
       ));
       return;
@@ -1159,8 +1160,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         if (OltProfile.fromDevice(d).opensOltPanel) d,
     ];
     if (olts.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('شبكة الألياف تعمل على أولت VSOL أو BDCOM — أضفه من «إضافة جهاز» بالـSNMP أوّلاً'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tl('شبكة الألياف تعمل على أولت VSOL أو BDCOM — أضفه من «إضافة جهاز» بالـSNMP أوّلاً')),
         behavior: SnackBarBehavior.floating,
       ));
       return;
@@ -1202,7 +1203,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     final sample = _all.isNotEmpty ? _all.first : null;
     await DeviceAlertsService.instance.checkTransition(
       deviceId: sample?.id ?? 0,
-      deviceName: sample?.name ?? 'جهاز تجريبي',
+      deviceName: sample?.name ?? tl('جهاز تجريبي'),
       deviceIp: sample?.ip ?? '192.168.1.1',
       oldStatus: 'online',
       newStatus: 'offline',
@@ -1210,7 +1211,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('تمّ إطلاق إشعار تجريبي — تحقّق من شريط الإشعارات'),
+      content: Text(tl('تمّ إطلاق إشعار تجريبي — تحقّق من شريط الإشعارات')),
       duration: const Duration(seconds: 3),
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.brand,
@@ -1247,7 +1248,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
           Icon(v.iconFor(desk: false), size: 16, color: on ? AppColors.brand : AppColors.textMid),
           const SizedBox(width: 10),
           Expanded(
-            child: Text('عرض ${v.labelFor(desk: false)}',
+            child: Text(tl('عرض {0}', [v.labelFor(desk: false)]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: on ? AppType.bodyBold(color: AppColors.brand) : null),
@@ -1353,9 +1354,9 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     //
     // ⚠️ والسطر نفسه يظهر أثناء التحميل والخطأ (بلا تمرير): «تحديث» هو طريق
     // إعادة المحاولة الوحيد بعد فشل التحميل، و«+» يضيف أوّل جهاز.
-    const header = Padding(
+    final header = Padding(
       padding: EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
-      child: TabHeader(title: 'الأجهزة', help: HelpSection.devices),
+      child: TabHeader(title: tl('الأجهزة'), help: HelpSection.devices),
     );
     return Scaffold(
       backgroundColor: AppColors.bg,
@@ -1385,7 +1386,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   scroll: _devHScroll,
                   child: CustomScrollView(
                   slivers: [
-                    const SliverToBoxAdapter(child: header),
+                    SliverToBoxAdapter(child: header),
                     // البحث والأدوات — مثبَّتان أعلى القائمة (مكان الشريط).
                     PinnedHeaderSliver(child: _toolsBar()),
                     // «كل الشركات»: الشركات بعدد أجهزة كلٍّ منها — اضغط شركة لعرض أجهزتها وحدها
@@ -1468,15 +1469,15 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         leading: IconButton(
           icon: const Icon(LucideIcons.x300, size: 20),
           onPressed: _exitSelection,
-          tooltip: 'إلغاء التحديد',
+          tooltip: tl('إلغاء التحديد'),
         ),
-        title: Text('${_selectedIds.length} مُحدَّد',
+        title: Text(tl('{0} مُحدَّد', [_selectedIds.length]),
             style: const TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
             icon: const Icon(LucideIcons.checkCheck300, size: 20),
             onPressed: _selectAllFiltered,
-            tooltip: 'تحديد الكل',
+            tooltip: tl('تحديد الكل'),
           ),
           if (canManage)
             _bulkDeleting
@@ -1492,7 +1493,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                 : IconButton(
                     icon: const Icon(LucideIcons.trash2300, size: 20),
                     onPressed: _bulkDelete,
-                    tooltip: 'حذف المُحدَّد',
+                    tooltip: tl('حذف المُحدَّد'),
                   ),
           const SizedBox(width: 4),
         ],
@@ -1568,19 +1569,19 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 32),
-        title: Text('حذف $count جهاز'),
+        title: Text(tl('حذف {0} جهاز', [count])),
         content: Text(
-          'سيتم حذف $count جهاز بشكل نهائي. لا يمكن التراجع. متابعة؟',
+          tl('سيتم حذف {0} جهاز بشكل نهائي. لا يمكن التراجع. متابعة؟', [count]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
-            child: Text('حذف $count'),
+            child: Text(tl('حذف {0}', [count])),
           ),
         ],
       ),
@@ -1597,12 +1598,12 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     try {
       final r = await NetworkDevicesApi.bulkDelete(ids);
       snackText = r.deleted == r.requested
-          ? 'حُذف ${r.deleted} جهاز بنجاح'
-          : 'حُذف ${r.deleted} من ${r.requested} — الباقي غير موجود';
+          ? tl('حُذف {0} جهاز بنجاح', [r.deleted])
+          : tl('حُذف {0} من {1} — الباقي غير موجود', [r.deleted, r.requested]);
       snackColor =
           r.deleted == r.requested ? AppColors.success : AppColors.error;
     } catch (e) {
-      snackText = 'فشل الحذف: ${e.toString().replaceFirst('Exception: ', '')}';
+      snackText = tl('فشل الحذف: {0}', [e.toString().replaceFirst('Exception: ', '')]);
       snackColor = AppColors.error;
     }
     if (!mounted) return;
@@ -1632,7 +1633,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         facets: facets,
         onChanged: _setFilter,
         onOpenSheet: _openFilters,
-        regionName: region == _kNoRegion ? 'بلا منطقة' : r?.name,
+        regionName: region == _kNoRegion ? tl('بلا منطقة') : r?.name,
         regionColor: r == null ? AppColors.textLow : (_parseRegionColor(r.color) ?? AppColors.brand),
       ),
     );
@@ -1681,19 +1682,19 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     if (viaVpn && !PermissionsService.deepCheckVpn) {
       return showNoPermission(context,
           message: PermissionsService.deepCheckNet
-              ? 'الفحص الشامل عبر VPN غير مفعّل لك — يعمل وأنت على الشبكة'
-              : 'الفحص الشامل غير مفعّل لك — اطلبه من مديرك');
+              ? tl('الفحص الشامل عبر VPN غير مفعّل لك — يعمل وأنت على الشبكة')
+              : tl('الفحص الشامل غير مفعّل لك — اطلبه من مديرك'));
     }
     if (!viaVpn && !PermissionsService.deepCheckNet) {
       return showNoPermission(context,
           message: PermissionsService.deepCheckVpn
-              ? 'الفحص الشامل على الشبكة غير مفعّل لك — يعمل عبر VPN، اربطه أوّلاً'
-              : 'الفحص الشامل غير مفعّل لك — اطلبه من مديرك');
+              ? tl('الفحص الشامل على الشبكة غير مفعّل لك — يعمل عبر VPN، اربطه أوّلاً')
+              : tl('الفحص الشامل غير مفعّل لك — اطلبه من مديرك'));
     }
     if (_merged) return _openMergedCheck(viaVpn);
     if (!viaVpn && AgentNetPresence.isOff) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('خارج شبكتك — اربط VPN حتى تُفحص أجهزتك عن بُعد')));
+          SnackBar(content: Text(tl('خارج شبكتك — اربط VPN حتى تُفحص أجهزتك عن بُعد'))));
       return;
     }
     final devices = _mine;
@@ -1730,7 +1731,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     final on = VpnNow.devicesMode;
     return _ToolButton(
       key: const ValueKey('devices-vpn-mode'),
-      tooltip: on ? 'إيقاف الفحص عبر VPN' : 'الفحص عبر VPN',
+      tooltip: on ? tl('إيقاف الفحص عبر VPN') : tl('الفحص عبر VPN'),
       filled: on,
       onTap: () => on ? VpnNow.exitMode() : VpnNow.enterMode(from: VpnNowKind.devices),
       child: Icon(on ? LucideIcons.shieldCheck300 : LucideIcons.shield300, size: 20, color: on ? AppColors.onBrand : AppColors.textBody),
@@ -1773,7 +1774,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                 final server = _agentAlerts;
                 final count = server != null && server.available && server.canUse ? server.down.length : local;
                 return _ToolButton(
-                  tooltip: 'تنبيهات الأجهزة (اضغط مطوّلاً للاختبار)',
+                  tooltip: tl('تنبيهات الأجهزة (اضغط مطوّلاً للاختبار)'),
                   onTap: _openAlerts,
                   onLongPress: _testAlert,
                   badge: count,
@@ -1798,14 +1799,14 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                 (PermissionsService.deepCheckNet || PermissionsService.deepCheckVpn)
                     ? _ToolButton(
                         key: const ValueKey('devices-deep-check'),
-                        tooltip: 'فحص شامل',
+                        tooltip: tl('فحص شامل'),
                         onTap: _openDeepCheck,
                         child: Icon(LucideIcons.radar300, size: 20, color: AppColors.textBody),
                       )
                     : const SizedBox.shrink()
               else
                 _ToolButton(
-                  tooltip: 'تحديث فوري',
+                  tooltip: tl('تحديث فوري'),
                   busy: _probing,
                   onTap: _refresh,
                   child: Icon(LucideIcons.refreshCw300, size: 20, color: AppColors.textBody),
@@ -1816,7 +1817,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
             _ToolButton(
               busy: _detecting,
               wrap: (content) => PopupMenuButton<String>(
-                tooltip: 'المزيد',
+                tooltip: tl('المزيد'),
                 borderRadius: BorderRadius.circular(R.icon),
                 onSelected: (v) {
                   if (v.startsWith('view:')) {
@@ -1842,10 +1843,10 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   }
                 },
                 itemBuilder: (_) => [
-                  if (slim && _all.isNotEmpty) _menuItem('deep', LucideIcons.radar300, 'فحص شامل'),
+                  if (slim && _all.isNotEmpty) _menuItem('deep', LucideIcons.radar300, tl('فحص شامل')),
                   if (slim || _all.isNotEmpty)
                     _menuItem('refresh', LucideIcons.refreshCw300,
-                      _probing ? 'يُحدّث الآن…' : (VpnNow.devicesMode ? 'تحديث (عبر VPN)' : 'تحديث فوري')),
+                      _probing ? tl('يُحدّث الآن…') : (VpnNow.devicesMode ? tl('تحديث (عبر VPN)') : tl('تحديث فوري'))),
                   // «نوع العرض» مجموعةً بعلامةٍ على المختار (لا «جدول» على الهاتف).
                   if (slim) ...[
                     const PopupMenuDivider(),
@@ -1853,22 +1854,22 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                       if (v != DevicesView.table) _viewMenuItem(v),
                     const PopupMenuDivider(),
                   ],
-                  if (_mine.isNotEmpty) _menuItem('tower', LucideIcons.radioTower300, 'عرض البرج'),
-                  _menuItem('fiber', Perms.has('devices.monitor') ? LucideIcons.cable300 : LucideIcons.lock300, 'شبكة الألياف'),
+                  if (_mine.isNotEmpty) _menuItem('tower', LucideIcons.radioTower300, tl('عرض البرج')),
+                  _menuItem('fiber', Perms.has('devices.monitor') ? LucideIcons.cable300 : LucideIcons.lock300, tl('شبكة الألياف')),
                   // «ربط VPN» لصاحب الحساب وحده (أسرار شبكته — الخادم يرفض الموظّف) ولمن فُتح له؛ الدرع بعلامةٍ حين يكون مربوطاً
                   if (_vpnAvailable && !PermissionsService.isEmployee)
-                    _menuItem('vpn', _vpnLinked ? LucideIcons.shieldCheck300 : LucideIcons.shieldPlus300, 'ربط VPN'),
+                    _menuItem('vpn', _vpnLinked ? LucideIcons.shieldCheck300 : LucideIcons.shieldPlus300, tl('ربط VPN')),
                   // الترتيب الحاليّ في التسمية — القائمة المطويّة تُخفي
                   // الأيقونة التي كانت تدلّ عليه.
                   _menuItem(
-                      'sort', _sortField.icon, 'الترتيب · ${_sortField.label}'),
+                      'sort', _sortField.icon, tl('الترتيب · {0}', [_sortField.label])),
                   // (إدارة المناطق واكتشاف أجهزة الشبكة انتقلا إلى «+» مع الإضافة — ١ نوفمبر.)
                   // كشف الطُرُز — لا يظهر إلّا حين يوجد جهاز يحتاجه، ولا
                   // يُشغَّل تلقائيّاً لأنّه يفتح جلسة مصادَقة على كلّ
                   // جهاز، وذلك قرار المستخدم لا سلوك خفيّ.
                   if (_mine.any(DetectedModel.needsDetection))
                     _menuItem('detect', LucideIcons.scanSearch300,
-                        'كشف طُرُز الأجهزة'),
+                        tl('كشف طُرُز الأجهزة')),
                 ],
                 child: content,
               ),
@@ -1884,7 +1885,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                 filled: true,
                 wrap: (content) => PopupMenuButton<String>(
                   key: const ValueKey('devices-add'),
-                  tooltip: 'إضافة',
+                  tooltip: tl('إضافة'),
                   borderRadius: BorderRadius.circular(R.icon),
                   onSelected: (v) {
                     switch (v) {
@@ -1897,9 +1898,9 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     }
                   },
                   itemBuilder: (_) => [
-                    _menuItem('device', LucideIcons.circlePlus300, _merged ? 'إضافة جهاز · ${_openName()}' : 'إضافة جهاز'),
-                    _menuItem('scan', LucideIcons.radar300, 'اكتشاف أجهزة الشبكة'),
-                    _menuItem('regions', LucideIcons.mapPinPlus300, 'إدارة المناطق'),
+                    _menuItem('device', LucideIcons.circlePlus300, _merged ? tl('إضافة جهاز · {0}', [_openName()]) : tl('إضافة جهاز')),
+                    _menuItem('scan', LucideIcons.radar300, tl('اكتشاف أجهزة الشبكة')),
+                    _menuItem('regions', LucideIcons.mapPinPlus300, tl('إدارة المناطق')),
                   ],
                   child: content,
                 ),
@@ -1942,15 +1943,15 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
             maxWidth: c.maxWidth - 48 - 4 - 14 - 4,
             style: hintStyle,
             fieldStyle: fieldStyle,
-            candidates: const [
-              'ابحث باسم أو IP أو MAC أو موقع…',
-              'ابحث باسم أو IP أو MAC…',
-              'ابحث باسم أو IP…',
-              'اسم أو IP…',
+            candidates: [
+              tl('ابحث باسم أو IP أو MAC أو موقع…'),
+              tl('ابحث باسم أو IP أو MAC…'),
+              tl('ابحث باسم أو IP…'),
+              tl('اسم أو IP…'),
               // ‎360 (أشيع عرض): «اسم أو IP…» يزيد نقطةً عن مكانه — فبلا النقاط
               // قبل أن ننزل إلى «بحث».
-              'اسم أو IP',
-              'بحث',
+              tl('اسم أو IP'),
+              tl('بحث'),
             ],
           ),
           hintStyle: hintStyle,
@@ -2013,7 +2014,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     final cur = _view;
     return _ToolButton(
       wrap: (content) => PopupMenuButton<DevicesView>(
-        tooltip: 'نوع العرض · ${cur.labelFor(desk: desk)}',
+        tooltip: tl('نوع العرض · {0}', [cur.labelFor(desk: desk)]),
         borderRadius: BorderRadius.circular(R.icon),
         onSelected: _setView,
         itemBuilder: (_) => [
@@ -2083,7 +2084,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         // «كل الشركات»: جهاز شركةٍ أخرى بلا قراءةٍ حيّة (كلمات سرّه عند شركته) — شارتها مكان الأرقام
         blocked: _isMine(d)
             ? null
-            : 'قراءته الحيّة من «${MergedMode.companyOf(_companyOf[d.id])?.name ?? mergedWord('شركته', 'صفحته')}»',
+            : tl('قراءته الحيّة من «{0}»', [MergedMode.companyOf(_companyOf[d.id])?.name ?? mergedWord(tl('شركته'), tl('صفحته'))]),
         companyKey: _merged ? _companyOf[d.id] : null,
         vitals: _vitals.of(d.id),
         onVitals: (v) => _vitals.set(d.id, v),
@@ -2126,9 +2127,9 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   // الحاسبة جداول بأعمدةٍ واضحة وحالةٍ مقروءة من بعيد. الهاتف لا يتغيّر (DesktopScope وحده).
 
   static String _statusLabel(String s) => switch (s) {
-        'online' => 'متصل',
-        'offline' => 'مفصول',
-        _ => 'غير معروف',
+        'online' => tl('متصل'),
+        'offline' => tl('مفصول'),
+        _ => tl('غير معروف'),
       };
 
   /// «منذ ٤ دقائق» من `status_since` (يتحرّك عند التحوّل وحده) — null لغيابه أو لوقتٍ قادم.
@@ -2176,14 +2177,14 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   }
 
   /// أعمدة الجدول: المفتاح، التسمية، حصّة العرض الافتراضيّة، وأضيق ما يُسحب إليه.
-  static const _deskCols = <(String, String, int, double)>[
-    ('status', 'الحالة', 15, 96),
-    ('device', 'الجهاز', 30, 180),
-    ('model', 'الطراز', 18, 96),
-    ('ip', 'العنوان', 15, 110),
-    ('location', 'الموقع', 16, 90),
-    ('response', 'الاستجابة', 10, 76),
-    ('probed', 'آخر فحص', 9, 76),
+  static final _deskCols = <(String, String, int, double)>[
+    ('status', tl('الحالة'), 15, 96),
+    ('device', tl('الجهاز'), 30, 180),
+    ('model', tl('الطراز'), 18, 96),
+    ('ip', tl('العنوان'), 15, 110),
+    ('location', tl('الموقع'), 16, 90),
+    ('response', tl('الاستجابة'), 10, 76),
+    ('probed', tl('آخر فحص'), 9, 76),
   ];
 
   // ── عروض الأعمدة (المالك ٢٤ أكتوبر: «الجدول بيه صلاحيّة يلگص ويزيد حجم الأعمدة» و«يمرر ويسحب») ──
@@ -2277,7 +2278,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   top: 0,
                   bottom: 0,
                   child: DeskColResizeHandle(
-                    tooltip: 'اسحب لتغيير العرض — نقرتان تعيدانه',
+                    tooltip: tl('اسحب لتغيير العرض — نقرتان تعيدانه'),
                     onDrag: (d) => _resizeDevCol(lay.w, c.$1, d),
                     onEnd: _saveDevWidths,
                     onReset: () => _resetDevCol(c.$1),
@@ -2466,7 +2467,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                           textDirection: TextDirection.ltr, style: cell.copyWith(color: AppColors.textMid)),
                     ),
                     const Spacer(),
-                    Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+                    Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
                   ],
                 ),
               ),
@@ -2575,10 +2576,10 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
               Row(
                 children: [
                   // معزولٌ: «179 ms» كان يظهر «ms 179» في الفقرة العربيّة (صورة المالك ٢٥ أكتوبر).
-                  metric('الاستجابة', online && d.lastResponseMs != null ? iso('${d.lastResponseMs} ms') : '—',
+                  metric(tl('الاستجابة'), online && d.lastResponseMs != null ? iso('${d.lastResponseMs} ms') : '—',
                       color: online ? statusCol : AppColors.textLow),
-                  metric(online ? 'متصل' : 'الحالة', since ?? '—'),
-                  metric('آخر فحص', _clockOf(d.lastProbedAt)),
+                  metric(online ? tl('متصل') : tl('الحالة'), since ?? '—'),
+                  metric(tl('آخر فحص'), _clockOf(d.lastProbedAt)),
                 ],
               ),
             ],
@@ -2784,7 +2785,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                       style: AppType.microBold(color: statusCol),
                     ),
                   const SizedBox(height: 4),
-                  Icon(LucideIcons.chevronLeft300,
+                  Icon(tlChevronFwd,
                       size: 16, color: AppColors.textLow),
                 ],
               ),
@@ -2928,8 +2929,8 @@ class _OffNetworkBanner extends StatelessWidget {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              'لم يستجب أيّ جهاز — تأكّد أنّك على شبكة الأجهزة. '
-              'القيم أدناه آخر ما سجّله الخادم.',
+              tl('لم يستجب أيّ جهاز — تأكّد أنّك على شبكة الأجهزة. '
+              'القيم أدناه آخر ما سجّله الخادم.'),
               style: AppType.muted(color: AppTone.warning.fill),
             ),
           ),
@@ -2969,7 +2970,7 @@ class _EmptyDevices extends StatelessWidget {
                     color: AppColors.brand),
               ),
             const SizedBox(height: Sp.lg),
-            Text(hasActiveFilter ? 'لا نتائج بهذه التصفية' : 'لا توجد أجهزة',
+            Text(hasActiveFilter ? tl('لا نتائج بهذه التصفية') : tl('لا توجد أجهزة'),
                 style: TextStyle(
                     fontSize: 16, height: 1.3,
                     fontWeight: FontWeight.w700,
@@ -2977,8 +2978,8 @@ class _EmptyDevices extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               hasActiveFilter
-                  ? 'قد تكون كل الأجهزة مخفيّة — امسح التصفية لرؤيتها'
-                  : 'أضف أول جهاز شبكة من زرّ + أعلى الصفحة',
+                  ? tl('قد تكون كل الأجهزة مخفيّة — امسح التصفية لرؤيتها')
+                  : tl('أضف أول جهاز شبكة من زرّ + أعلى الصفحة'),
               style: AppType.body(color: AppColors.textMid),
               textAlign: TextAlign.center,
             ),
@@ -2987,7 +2988,7 @@ class _EmptyDevices extends StatelessWidget {
               TextButton.icon(
                 onPressed: onClearFilter,
                 icon: Icon(LucideIcons.x300, size: 14, color: AppColors.brand),
-                label: Text('مسح التصفية',
+                label: Text(tl('مسح التصفية'),
                     style: TextStyle(color: AppColors.brand)),
               ),
             ],

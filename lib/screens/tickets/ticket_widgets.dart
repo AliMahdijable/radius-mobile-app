@@ -16,52 +16,53 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'ticket_thread_screen.dart';
 import 'tickets_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «التذاكر» (المالك ٩ نوفمبر): ألوان الحالة ونصوصها، صفّ التذكرة في القائمة، ونقر إشعارها.
 
 /// اسم القسم — بطاقته في «قوائم أخرى» وعنوان شاشته (الهاتف والحاسبة) وقفله في «كل الشركات». صفحة المشروع الوطنيّ (watani —
 /// شرط بطاقة «التذاكر» لدعم بوّابة الوطنيّ نفسها `national_tickets` في buildAppModules) فيها بطاقتان؛ فهذا القسم «تذاكر المشتركين»
 /// هناك — كالموقع (`/subscriber-tickets`) — المالك ٢٣ نوفمبر: «اي سمّيها تذاكر المشتركين». وغيرها «التذاكر» كما كانت.
-String ticketsSectionTitle() => ProviderService.isKit && ProviderService.parentIsZone ? 'تذاكر المشتركين' : 'التذاكر';
+String ticketsSectionTitle() => ProviderService.isKit && ProviderService.parentIsZone ? tl('تذاكر المشتركين') : tl('التذاكر');
 
 ({String label, Color fg, Color bg, IconData icon}) ticketStatusMeta(String status) => switch (status) {
-      'open' => (label: 'بانتظارك', fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg, icon: LucideIcons.hourglass300),
-      'answered' => (label: 'تمّ الردّ', fg: AppColors.info, bg: AppColors.infoSoftBg, icon: LucideIcons.messageSquareText300),
-      'in_progress' => (label: 'قيد المعالجة', fg: AppColors.brand, bg: AppColors.brandSoftBg, icon: LucideIcons.wrench300),
-      'resolved' => (label: 'تمّ الحلّ', fg: AppColors.success, bg: AppColors.successSoftBg, icon: LucideIcons.circleCheck300),
-      'closed' => (label: 'مغلقة', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.archive300),
-      'cancelled' => (label: 'ألغاها المشترك', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.x300),
+      'open' => (label: tl('بانتظارك'), fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg, icon: LucideIcons.hourglass300),
+      'answered' => (label: tl('تمّ الردّ'), fg: AppColors.info, bg: AppColors.infoSoftBg, icon: LucideIcons.messageSquareText300),
+      'in_progress' => (label: tl('قيد المعالجة'), fg: AppColors.brand, bg: AppColors.brandSoftBg, icon: LucideIcons.wrench300),
+      'resolved' => (label: tl('تمّ الحلّ'), fg: AppColors.success, bg: AppColors.successSoftBg, icon: LucideIcons.circleCheck300),
+      'closed' => (label: tl('مغلقة'), fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.archive300),
+      'cancelled' => (label: tl('ألغاها المشترك'), fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.x300),
       _ => (label: status, fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.ticket300),
     };
 
 /// سطر الحدث في المحادثة («قيد المعالجة» …).
 String ticketEventLabel(String? event) => switch (event) {
-      'in_progress' => 'صارت قيد المعالجة',
-      'resolved' => 'تمّ الحلّ',
-      'closed' => 'أُغلقت التذكرة',
-      'reopened' => 'أُعيد فتحها',
-      'cancelled' => 'ألغاها المشترك',
-      _ => 'تغيّرت الحالة',
+      'in_progress' => tl('صارت قيد المعالجة'),
+      'resolved' => tl('تمّ الحلّ'),
+      'closed' => tl('أُغلقت التذكرة'),
+      'reopened' => tl('أُعيد فتحها'),
+      'cancelled' => tl('ألغاها المشترك'),
+      _ => tl('تغيّرت الحالة'),
     };
 
 /// زرّ الحالة كما يضبطه الوكيل.
 String ticketActionLabel(String action) => switch (action) {
-      'in_progress' => 'قيد المعالجة',
-      'resolved' => 'تمّ الحلّ',
-      'closed' => 'إغلاق',
+      'in_progress' => tl('قيد المعالجة'),
+      'resolved' => tl('تمّ الحلّ'),
+      'closed' => tl('إغلاق'),
       _ => action,
     };
 
 String filterLabel(TicketFilter f) => switch (f) {
-      TicketFilter.open => 'بانتظارك',
-      TicketFilter.answered => 'تمّ الردّ',
-      TicketFilter.closed => 'المنتهية',
-      TicketFilter.all => 'الكلّ',
+      TicketFilter.open => tl('بانتظارك'),
+      TicketFilter.answered => tl('تمّ الردّ'),
+      TicketFilter.closed => tl('المنتهية'),
+      TicketFilter.all => tl('الكلّ'),
     };
 
 String _initials(String name) {
   final w = name.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).take(2).map((x) => x.characters.first).join();
-  return w.isEmpty ? '؟' : w;
+  return w.isEmpty ? tl('؟') : w;
 }
 
 class TicketStatusChip extends StatelessWidget {
@@ -74,7 +75,7 @@ class TicketStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = moved
-        ? (label: 'انتقل المشترك', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.arrowRightLeft300)
+        ? (label: tl('انتقل المشترك'), fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.arrowRightLeft300)
         : ticketStatusMeta(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 3),
@@ -105,7 +106,7 @@ class TicketTile extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final t = ticket;
     final m = ticketStatusMeta(t.status);
-    final who = t.lastAuthor == null || t.lastAuthor == 'subscriber' ? '' : 'أنت: ';
+    final who = t.lastAuthor == null || t.lastAuthor == 'subscriber' ? '' : tl('أنت: ');
     final preview = '$who${t.lastPreview ?? ''}'.trim();
     final kind = isoJoin([ticketCategoryLabel(t.category), if ((t.subject ?? '').isNotEmpty) t.subject!], ' · ');
     final when = timeAgoAr(t.lastActivityAt);
@@ -130,7 +131,7 @@ class TicketTile extends StatelessWidget {
                   Icon(LucideIcons.hardHat300, size: 12, color: AppColors.brand),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Text('مهمّة · ${task!.statusLabel}',
+                    child: Text(tl('مهمّة · {0}', [task!.statusLabel]),
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.microBold(color: AppColors.brand)),
                   ),
                 ]),
@@ -185,7 +186,7 @@ class TicketTile extends StatelessWidget {
               ]),
             ),
             const SizedBox(width: Sp.xs),
-            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+            Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
           ]),
         ),
       ),
@@ -239,7 +240,7 @@ class TicketInboxSection extends StatelessWidget {
                 Expanded(
                   child: Row(children: [
                     Flexible(
-                      child: Text('تذاكر المشتركين',
+                      child: Text(tl('تذاكر المشتركين'),
                           maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
                     ),
                     if (count > 0) ...[
@@ -260,7 +261,7 @@ class TicketInboxSection extends StatelessWidget {
                 TextButton(
                   key: const ValueKey('tickets-inbox-all'),
                   onPressed: () => _openAllTickets(context),
-                  child: const Text('الكلّ'),
+                  child: Text(tl('الكلّ')),
                 ),
               ]),
             ),
@@ -274,7 +275,7 @@ class TicketInboxSection extends StatelessWidget {
                 child: TextButton(
                   key: const ValueKey('tickets-inbox-more'),
                   onPressed: () => _openAllTickets(context),
-                  child: Text('و$more غيرها…'),
+                  child: Text(tl('و{0} غيرها…', [more])),
                 ),
               ),
             const SizedBox(height: Sp.md),
@@ -287,17 +288,17 @@ class TicketInboxSection extends StatelessWidget {
 
 /// قارئ الشاشة لرقم رأس القسم — بالقاعدة نفسها ([kTicketsBadgeRule]: الآن كلّ ما ينتظرك)، والعدد بتمييزه العربيّ (٣ تذاكر · ١١ تذكرة).
 String ticketsBadgeLabel(int n, [TicketsBadgeRule rule = kTicketsBadgeRule]) {
-  final many = arCount(n, one: 'تذكرة', two: 'تذكرتان', few: 'تذاكر', many: 'تذكرة');
+  final many = arCount(n, one: tl('تذكرة'), two: tl('تذكرتان'), few: tl('تذاكر'), many: tl('تذكرة'));
   return switch (rule) {
     TicketsBadgeRule.unread => switch (n) {
-        1 => 'تذكرةٌ فيها جديدٌ لم تقرأه',
-        2 => 'تذكرتان فيهما جديدٌ لم تقرأه',
-        _ => '$many فيها جديدٌ لم تقرأه',
+        1 => tl('تذكرةٌ فيها جديدٌ لم تقرأه'),
+        2 => tl('تذكرتان فيهما جديدٌ لم تقرأه'),
+        _ => tl('{0} فيها جديدٌ لم تقرأه', [many]),
       },
     TicketsBadgeRule.waiting => switch (n) {
-        1 => 'تذكرةٌ بانتظارك',
-        2 => 'تذكرتان بانتظارك',
-        _ => '$many بانتظارك',
+        1 => tl('تذكرةٌ بانتظارك'),
+        2 => tl('تذكرتان بانتظارك'),
+        _ => tl('{0} بانتظارك', [many]),
       },
   };
 }

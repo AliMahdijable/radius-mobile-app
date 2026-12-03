@@ -1,6 +1,7 @@
 import '../../../api/package_report_api.dart';
 import '../../../core/util/format.dart';
 import 'report_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // «توزيع الباقات» على الشكل الموحّد (٢٢ نوفمبر — «اكمل كلشي»): المجاميع منقولةٌ حرفاً من PackageDistributionScreen — المشتركون
 // والتفعيلات من كلّ شركةٍ قُرئت، الإيراد بالدينار وحده، والربح مجموع ربح كلّ شركةٍ بقاعدتها (المعفاة بلا كلفة)، ومن لا يُعرف
@@ -156,7 +157,7 @@ class PackageDistView {
           count: row.subscribersTotal ?? 0,
           share: part(row.subscribersTotal ?? 0),
           company: company,
-          sub: row.subscribersTotal == null ? 'العدد غير متاح' : 'فعّال ${countText(row.subscribersActive)}',
+          sub: row.subscribersTotal == null ? tl('العدد غير متاح') : tl('فعّال {0}', [countText(row.subscribersActive)]),
         ),
       PkgTab.moves => RpShare(
           name: row.name,
@@ -164,7 +165,7 @@ class PackageDistView {
           count: r.moves,
           share: part(r.moves),
           company: company,
-          sub: 'تفعيل ${formatIQD(row.activations)} · تمديد ${formatIQD(row.extensions)}',
+          sub: tl('تفعيل {0} · تمديد {1}', [formatIQD(row.activations), formatIQD(row.extensions)]),
         ),
       PkgTab.revenue => RpShare(
           name: row.name,
@@ -172,7 +173,7 @@ class PackageDistView {
           count: r.moves,
           share: part(row.revenue),
           company: company,
-          sub: row.price == null ? null : 'سعر البيع ${formatIQD(row.price!)}',
+          sub: row.price == null ? null : tl('سعر البيع {0}', [formatIQD(row.price!)]),
         ),
       PkgTab.profit => RpShare(
           name: row.name,
@@ -180,7 +181,7 @@ class PackageDistView {
           count: r.moves,
           share: part(row.profitTotal ?? 0),
           company: company,
-          sub: row.cost == null ? 'الكلفة غير معروفة' : 'الكلفة ${formatIQD(row.cost!)}',
+          sub: row.cost == null ? tl('الكلفة غير معروفة') : tl('الكلفة {0}', [formatIQD(row.cost!)]),
         ),
     };
   }

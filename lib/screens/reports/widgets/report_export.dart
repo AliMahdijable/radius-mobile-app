@@ -15,6 +15,7 @@ import '../../../services/file_share.dart';
 import '../../../services/pdf_kit.dart';
 import '../../../services/report_xlsx.dart';
 import '../../../services/print_output.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 export '../../../services/pdf_kit.dart' show PdfStat, PdfTone;
 
@@ -86,7 +87,7 @@ class _ReportExportBarState extends State<ReportExportBar> {
       children: [
         _IconBtn(
           icon: LucideIcons.fileSpreadsheet300,
-          tooltip: 'تصدير Excel',
+          tooltip: tl('تصدير Excel'),
           color: const Color(0xFF14B8A6),
           enabled: _hasData,
           onTap: () => _exportCsv(context),
@@ -94,7 +95,7 @@ class _ReportExportBarState extends State<ReportExportBar> {
         const SizedBox(width: 6),
         _IconBtn(
           icon: LucideIcons.printer300,
-          tooltip: 'طباعة PDF',
+          tooltip: tl('طباعة PDF'),
           color: const Color(0xFF3B82F6),
           enabled: _hasData,
           onTap: () => _printPdf(context),
@@ -223,7 +224,7 @@ class ReportExportActions {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشل تصدير Excel: $e')),
+          SnackBar(content: Text(tl('فشل تصدير Excel: {0}', [e]))),
         );
       }
     }
@@ -265,7 +266,7 @@ class ReportExportActions {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشل الطباعة: $e')),
+          SnackBar(content: Text(tl('فشل الطباعة: {0}', [e]))),
         );
       }
     }
@@ -312,7 +313,7 @@ class ReportExportActions {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('فشل إرسال الملفّ: $e')),
+          SnackBar(content: Text(tl('فشل إرسال الملفّ: {0}', [e]))),
         );
       }
     }
@@ -337,23 +338,23 @@ class ReportPdf {
   static final _int = RegExp(r'^-?\d+$');
 
   /// كلماتٌ في رأس العمود تجعله عمود مال (فواصل الآلاف).
-  static const _moneyWords = [
-    'مبلغ',
-    'كلفة',
-    'سعر',
-    'رصيد',
-    'دين',
-    'ديون',
-    'مدفوع',
-    'ربح',
-    'مجموع',
-    'إجمالي',
-    'صافي',
-    'مصروف',
-    'محصّل',
-    'المحصل',
-    'تحصيل',
-    'دائن'
+  static final _moneyWords = [
+    tl('مبلغ'),
+    tl('كلفة'),
+    tl('سعر'),
+    tl('رصيد'),
+    tl('دين'),
+    tl('ديون'),
+    tl('مدفوع'),
+    tl('ربح'),
+    tl('مجموع'),
+    tl('إجمالي'),
+    tl('صافي'),
+    tl('مصروف'),
+    tl('محصّل'),
+    tl('المحصل'),
+    tl('تحصيل'),
+    tl('دائن')
   ];
 
   /// الأعمدة من هذا العدد فصاعداً ⇒ A4 أفقيّ.
@@ -434,7 +435,7 @@ class ReportPdf {
         header: (ctx) => ctx.pageNumber == 1 ? pw.SizedBox() : PdfKit.runningHeader(title, subtitle: subtitle),
         footer: (ctx) => PdfKit.footer(ctx, printedAt: at),
         build: (ctx) => [
-          PdfKit.band(title: title, subtitle: subtitle, side: [PdfKit.stamp(at), 'وقت الطباعة']),
+          PdfKit.band(title: title, subtitle: subtitle, side: [PdfKit.stamp(at), tl('وقت الطباعة')]),
           // الفلاتر المختارة — الملفّ المطبوع يقول ما فيه وما نقص منه
           if (details.any((d) => d.trim().isNotEmpty)) ...[
             pw.SizedBox(height: 9),
@@ -449,7 +450,7 @@ class ReportPdf {
             pw.Container(
               padding: const pw.EdgeInsets.all(16),
               decoration: pw.BoxDecoration(border: pw.Border.all(color: PdfKit.rule, width: 0.6)),
-              child: pw.Center(child: PdfKit.rtl('لا بيانات بهذه الفلاتر', PdfKit.st(size: 11, color: PdfKit.muted))),
+              child: pw.Center(child: PdfKit.rtl(tl('لا بيانات بهذه الفلاتر'), PdfKit.st(size: 11, color: PdfKit.muted))),
             )
           else
             // ترتيب الأعمدة كـExcel (مطلب 2026-07-12): العمود[0] على أقصى اليسار — والنصّ داخل كلّ خليّةٍ باتّجاهه هو.
@@ -493,7 +494,7 @@ class ReportPdf {
             ),
           pw.SizedBox(height: 6),
           pw.Row(children: [
-            PdfKit.rtl('عدد الصفوف: ${rows.length}', PdfKit.st(size: 9, color: PdfKit.muted)),
+            PdfKit.rtl(tl('عدد الصفوف: {0}', [rows.length]), PdfKit.st(size: 9, color: PdfKit.muted)),
             pw.Spacer(),
           ]),
         ],

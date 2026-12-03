@@ -19,6 +19,7 @@ import '../../core/widgets/money_text.dart';
 import '../../core/widgets/width_switch.dart';
 import '../../core/util/format.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «طلبات الرصيد» — داخل «المدراء» للمدير الأعلى (المالك ٢٣ نوفمبر). طلبات مدرائه الفرعيّين: «بانتظارك» (ومعها «قيد التأكّد»)،
 /// «مقبولة»، «مرفوضة». «قبول وشحن» يفتح نافذة «شحن رصيد» نفسها معبّأةً بالمبلغ وبما اختاره هو («استلمته» كما هي) ومعها رقم
@@ -105,9 +106,9 @@ class _IncomingBalanceRequestsScreenState extends State<IncomingBalanceRequestsS
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
-          title: Text('طلبات الرصيد', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('طلبات الرصيد'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         ),
-        title: 'طلبات الرصيد',
+        title: tl('طلبات الرصيد'),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -120,9 +121,9 @@ class _IncomingBalanceRequestsScreenState extends State<IncomingBalanceRequestsS
                 SheetQuickChip(
                   key: ValueKey('balreq-tab-${t.name}'),
                   label: switch (t) {
-                    _Tab.pending => waiting > 0 ? 'بانتظارك $waiting' : 'بانتظارك',
-                    _Tab.done => 'مقبولة',
-                    _Tab.closed => 'مرفوضة',
+                    _Tab.pending => waiting > 0 ? tl('بانتظارك {0}', [waiting]) : tl('بانتظارك'),
+                    _Tab.done => tl('مقبولة'),
+                    _Tab.closed => tl('مرفوضة'),
                   },
                   selected: _tab == t,
                   onTap: () {
@@ -142,15 +143,15 @@ class _IncomingBalanceRequestsScreenState extends State<IncomingBalanceRequestsS
               Padding(
                 padding: const EdgeInsets.all(Sp.xl),
                 child: Column(children: [
-                  Text('تعذّر تحميل الطلبات', style: AppType.body(color: AppColors.textMid)),
-                  TextButton(onPressed: _load, child: const Text('إعادة المحاولة')),
+                  Text(tl('تعذّر تحميل الطلبات'), style: AppType.body(color: AppColors.textMid)),
+                  TextButton(onPressed: _load, child: Text(tl('إعادة المحاولة'))),
                 ]),
               )
             else if (p == null || p.items.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(Sp.xl),
                 child: Text(
-                  _tab == _Tab.pending ? 'لا طلبات بانتظارك' : 'لا شيء هنا بعد',
+                  _tab == _Tab.pending ? tl('لا طلبات بانتظارك') : tl('لا شيء هنا بعد'),
                   textAlign: TextAlign.center,
                   style: AppType.body(color: AppColors.textLow),
                 ),
@@ -199,7 +200,7 @@ class _IncomingCard extends StatelessWidget {
     final r = request;
     final sub = r.sub;
     final title = sub?.title ?? '—';
-    final initial = title.characters.isEmpty ? '؟' : title.characters.first;
+    final initial = title.characters.isEmpty ? tl('؟') : title.characters.first;
     final ai = r.ai;
     final aiLine = ai != null && ai.status == 'done' && ai.lines.isNotEmpty ? ai.lines.first : null;
     final fit = (base: DefaultTextStyle.of(context).style, scaler: MediaQuery.textScalerOf(context), dir: Directionality.of(context));
@@ -249,26 +250,26 @@ class _IncomingCard extends StatelessWidget {
         const SizedBox(height: Sp.sm),
         Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
           BalanceReqMethodChip(r),
-          if (r.hasImage) const ToneChip(label: 'بوصل', icon: LucideIcons.image300, dense: true),
+          if (r.hasImage) ToneChip(label: tl('بوصل'), icon: LucideIcons.image300, dense: true),
         ]),
         if (aiLine != null) ...[
           const SizedBox(height: Sp.sm),
           BalanceReqHint(
             icon: LucideIcons.scanText300,
             tone: aiLine.level == 'ok' ? AppTone.success : aiLine.level == 'warn' ? AppTone.warning : AppTone.info,
-            text: 'قراءة الوصل: ${iqdText(aiLine.text)}', // نصّ الخادم «500,000 د.ع» ⇒ بعملة التطبيق
+            text: tl('قراءة الوصل: {0}', [iqdText(aiLine.text)]), // نصّ الخادم «500,000 د.ع» ⇒ بعملة التطبيق
           ),
         ] else if (ai != null && ai.status == 'pending') ...[
           const SizedBox(height: Sp.sm),
-          const BalanceReqHint(icon: LucideIcons.scanText300, text: 'قراءة الوصل… لحظات'),
+          BalanceReqHint(icon: LucideIcons.scanText300, text: tl('قراءة الوصل… لحظات')),
         ],
         if (r.isPending && r.payMethod == 'cash') ...[
           const SizedBox(height: Sp.sm),
-          const BalanceReqHint(icon: LucideIcons.banknote300, tone: AppTone.warning, text: 'يسلّمك كاش — اشحن بعد ما تستلم'),
+          BalanceReqHint(icon: LucideIcons.banknote300, tone: AppTone.warning, text: tl('يسلّمك كاش — اشحن بعد ما تستلم')),
         ],
         if (r.isPending && r.payMethod == 'loan') ...[
           const SizedBox(height: Sp.sm),
-          const BalanceReqHint(icon: LucideIcons.info300, tone: AppTone.info, text: 'آجل — ينشحن ويصير ديناً عليه'),
+          BalanceReqHint(icon: LucideIcons.info300, tone: AppTone.info, text: tl('آجل — ينشحن ويصير ديناً عليه')),
         ],
         if (r.isProcessing) ...[
           const SizedBox(height: Sp.sm),
@@ -276,8 +277,8 @@ class _IncomingCard extends StatelessWidget {
             icon: LucideIcons.triangleAlert300,
             tone: AppTone.warning,
             text: r.unverified
-                ? 'لم يتأكّد الشحن — راجع رصيده بالساس ثمّ اختر'
-                : 'قيد الشحن — إن بقي هكذا راجع رصيده ثمّ اختر',
+                ? tl('لم يتأكّد الشحن — راجع رصيده بالساس ثمّ اختر')
+                : tl('قيد الشحن — إن بقي هكذا راجع رصيده ثمّ اختر'),
           ),
         ],
         if (r.status == 'done' && r.done != null) ...[
@@ -286,15 +287,15 @@ class _IncomingCard extends StatelessWidget {
             icon: LucideIcons.circleCheck300,
             tone: AppTone.success,
             text: [
-              'شُحن ${balanceReqIqd(r.done!.amount ?? r.amount)}',
-              if (r.done!.viaLabel.isNotEmpty) r.done!.isLoan ? 'آجل' : 'استلمته ${r.done!.viaLabel}',
-              if (r.decidedBy != null) 'بيد ${r.decidedBy}',
+              tl('شُحن {0}', [balanceReqIqd(r.done!.amount ?? r.amount)]),
+              if (r.done!.viaLabel.isNotEmpty) r.done!.isLoan ? tl('آجل') : tl('استلمته {0}', [r.done!.viaLabel]),
+              if (r.decidedBy != null) tl('بيد {0}', [r.decidedBy]),
             ].join(' · '),
           ),
         ],
         if (r.status == 'rejected' && r.rejectReason != null) ...[
           const SizedBox(height: Sp.sm),
-          BalanceReqHint(icon: LucideIcons.messageSquareText300, tone: AppTone.danger, text: 'سبب الرفض: ${r.rejectReason}'),
+          BalanceReqHint(icon: LucideIcons.messageSquareText300, tone: AppTone.danger, text: tl('سبب الرفض: {0}', [r.rejectReason])),
         ],
         if (onAccept != null || onReject != null) ...[
           const SizedBox(height: Sp.md),
@@ -306,7 +307,7 @@ class _IncomingCard extends StatelessWidget {
                   style: FilledButton.styleFrom(backgroundColor: AppColors.brand, minimumSize: const Size.fromHeight(46)),
                   onPressed: onAccept,
                   icon: const Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.onBrand),
-                  label: Text('قبول وشحن', style: AppType.button(color: AppColors.onBrand)),
+                  label: Text(tl('قبول وشحن'), style: AppType.button(color: AppColors.onBrand)),
                 ),
               ),
             if (onReject != null) ...[
@@ -315,7 +316,7 @@ class _IncomingCard extends StatelessWidget {
                 key: ValueKey('balreq-reject-${r.id}'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size(96, 46)),
                 onPressed: onReject,
-                child: Text('رفض', style: AppType.button(color: AppColors.error)),
+                child: Text(tl('رفض'), style: AppType.button(color: AppColors.error)),
               ),
             ],
           ]),
@@ -328,7 +329,7 @@ class _IncomingCard extends StatelessWidget {
                 key: ValueKey('balreq-resolve-done-${r.id}'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                 onPressed: () => onResolve!(true),
-                child: Text('تمّ الشحن', style: AppType.button(color: AppColors.textHi)),
+                child: Text(tl('تمّ الشحن'), style: AppType.button(color: AppColors.textHi)),
               ),
             ),
             const SizedBox(width: Sp.sm),
@@ -337,7 +338,7 @@ class _IncomingCard extends StatelessWidget {
                 key: ValueKey('balreq-resolve-pending-${r.id}'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                 onPressed: () => onResolve!(false),
-                child: Text('لم يُشحن', style: AppType.button(color: AppColors.textHi)),
+                child: Text(tl('لم يُشحن'), style: AppType.button(color: AppColors.textHi)),
               ),
             ),
           ]),
@@ -353,14 +354,14 @@ class _IncomingCard extends StatelessWidget {
 Future<bool> acceptBalanceRequest(BuildContext context, BalanceRequest r) async {
   final sasId = int.tryParse(r.sub?.sasId ?? '');
   if (sasId == null) {
-    unawaited(showSheetSnack(context, 'تعذّر معرفة المدير الفرعيّ — حدّث القائمة', isError: true));
+    unawaited(showSheetSnack(context, tl('تعذّر معرفة المدير الفرعيّ — حدّث القائمة'), isError: true));
     return false;
   }
   // حساب المدير الفرعيّ من ساس الصفحة المفتوحة (القسم لها وحدها)
   final m = await CompanyRoute.runOpen(() => ManagersApi.details(sasId));
   if (!context.mounted) return false;
   if (m == null) {
-    unawaited(showSheetSnack(context, 'تعذّر قراءة حساب المدير الفرعيّ من الساس — حاول بعد قليل', isError: true));
+    unawaited(showSheetSnack(context, tl('تعذّر قراءة حساب المدير الفرعيّ من الساس — حاول بعد قليل'), isError: true));
     return false;
   }
   final done = await showBalanceOpSheet(
@@ -392,7 +393,7 @@ Future<bool> rejectBalanceRequest(BuildContext context, BalanceRequest r) async 
   if (reason == null || !context.mounted) return false;
   final res = await BalanceRequestsApi.reject(r.id, reason);
   if (!context.mounted) return false;
-  unawaited(showSheetSnack(context, res.ok ? 'رُفض الطلب — وصله إشعار' : (res.message ?? 'تعذّر الرفض'), isError: !res.ok));
+  unawaited(showSheetSnack(context, res.ok ? tl('رُفض الطلب — وصله إشعار') : (res.message ?? tl('تعذّر الرفض')), isError: !res.ok));
   unawaited(BalanceReqState.refreshCount(force: true));
   return res.ok;
 }
@@ -421,26 +422,26 @@ class _RejectSheetState extends State<_RejectSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.circleX300,
-        title: 'رفض الطلب',
+        title: tl('رفض الطلب'),
         subtitle: '${r.sub?.title ?? ''} · ${balanceReqIqd(r.amount)}',
         tint: AppTone.danger.fill,
         tintBg: AppTone.danger.softBg,
         onClose: () => Navigator.of(context).pop(),
       ),
       body: SheetSection(
-        label: 'سبب الرفض',
-        hint: 'يراه هو',
+        label: tl('سبب الرفض'),
+        hint: tl('يراه هو'),
         child: SheetNoteField(
           key: const ValueKey('balreq-reject-reason'),
           controller: _ctrl,
-          hint: 'مثلاً: المبلغ بالصورة غير المطلوب — أرسل الوصل الصحيح',
+          hint: tl('مثلاً: المبلغ بالصورة غير المطلوب — أرسل الوصل الصحيح'),
           maxLength: 200,
           minLines: 2,
         ),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('balreq-reject-confirm'),
-        label: 'رفض الطلب',
+        label: tl('رفض الطلب'),
         icon: LucideIcons.circleX300,
         color: AppColors.error,
         onPressed: () => Navigator.of(context).pop(_ctrl.text.trim()),
@@ -453,17 +454,17 @@ class _RejectSheetState extends State<_RejectSheet> {
 Future<bool> resolveBalanceRequest(BuildContext context, BalanceRequest r, {required bool charged}) async {
   final yes = await showConfirmSheet(
     context,
-    title: charged ? 'تمّ شحنه فعلاً؟' : 'لم يُشحن؟',
+    title: charged ? tl('تمّ شحنه فعلاً؟') : tl('لم يُشحن؟'),
     message: charged
-        ? 'راجعت رصيده بالساس ووصل ${balanceReqIqd(r.attempt?.amount ?? r.amount)} — يُختم الطلب «شُحن» ويصله إشعار'
-        : 'راجعت رصيده بالساس ولم يصل شيء — يعود الطلب «بانتظارك» وتشحنه من جديد',
-    confirmLabel: charged ? 'نعم، تمّ الشحن' : 'نعم، لم يُشحن',
+        ? tl('راجعت رصيده بالساس ووصل {0} — يُختم الطلب «شُحن» ويصله إشعار', [balanceReqIqd(r.attempt?.amount ?? r.amount)])
+        : tl('راجعت رصيده بالساس ولم يصل شيء — يعود الطلب «بانتظارك» وتشحنه من جديد'),
+    confirmLabel: charged ? tl('نعم، تمّ الشحن') : tl('نعم، لم يُشحن'),
     icon: charged ? LucideIcons.circleCheck300 : LucideIcons.rotateCcw300,
   );
   if (yes != true || !context.mounted) return false;
   final res = await BalanceRequestsApi.resolve(r.id, charged: charged);
   if (!context.mounted) return false;
-  if (!res.ok) unawaited(showSheetSnack(context, res.message ?? 'تعذّر الحفظ', isError: true));
+  if (!res.ok) unawaited(showSheetSnack(context, res.message ?? tl('تعذّر الحفظ'), isError: true));
   unawaited(BalanceReqState.refreshCount(force: true));
   return res.ok;
 }
@@ -502,8 +503,8 @@ class _DetailsSheetState extends State<_DetailsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.handCoins300,
-        title: 'طلب رصيد — ${r.sub?.title ?? ''}',
-        subtitle: 'أرسله ${balanceReqWhen(r.createdAt)}${r.hasImage ? ' · بوصل' : ''}',
+        title: tl('طلب رصيد — {0}', [r.sub?.title ?? '']),
+        subtitle: tl('أرسله {0}{1}', [balanceReqWhen(r.createdAt), r.hasImage ? tl(' · بوصل') : '']),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -524,13 +525,13 @@ class _DetailsSheetState extends State<_DetailsSheet> {
                 child: snap.connectionState != ConnectionState.done
                     ? const Center(child: CircularProgressIndicator())
                     : bytes == null
-                        ? Center(child: Text('حُذفت صورة الحوالة (٧ أيّام) أو تعذّر تحميلها', style: AppType.body(color: AppColors.textLow)))
+                        ? Center(child: Text(tl('حُذفت صورة الحوالة (٧ أيّام) أو تعذّر تحميلها'), style: AppType.body(color: AppColors.textLow)))
                         : InteractiveViewer(
                             child: Image.memory(
                               bytes,
                               fit: BoxFit.contain,
                               errorBuilder: (_, __, ___) => Center(
-                                child: Text('تعذّر عرض صورة الحوالة', style: AppType.body(color: AppColors.textLow)),
+                                child: Text(tl('تعذّر عرض صورة الحوالة'), style: AppType.body(color: AppColors.textLow)),
                               ),
                             ),
                           ),
@@ -547,7 +548,7 @@ class _DetailsSheetState extends State<_DetailsSheet> {
               borderRadius: BorderRadius.circular(R.card / 2),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('قراءة الوصل', style: AppType.label(color: AppColors.textMid)),
+              Text(tl('قراءة الوصل'), style: AppType.label(color: AppColors.textMid)),
               const SizedBox(height: Sp.xs),
               for (final l in ai.lines)
                 Padding(
@@ -559,17 +560,17 @@ class _DetailsSheetState extends State<_DetailsSheet> {
           const SizedBox(height: Sp.md),
         ],
         SheetRowsGroup(rows: [
-          SheetRowData(label: 'المبلغ المطلوب', value: balanceReqIqd(r.amount), strong: true),
-          SheetRowData(label: 'كيف دفع', value: r.methodLabel),
-          if (r.note != null) SheetRowData(label: 'ملاحظته', value: r.note!),
-          SheetRowData(label: 'الحال', value: balanceReqStatus(r, forParent: true).label),
-          if (r.sub?.username != null) SheetRowData(label: 'اليوزر', value: r.sub!.username!),
+          SheetRowData(label: tl('المبلغ المطلوب'), value: balanceReqIqd(r.amount), strong: true),
+          SheetRowData(label: tl('كيف دفع'), value: r.methodLabel),
+          if (r.note != null) SheetRowData(label: tl('ملاحظته'), value: r.note!),
+          SheetRowData(label: tl('الحال'), value: balanceReqStatus(r, forParent: true).label),
+          if (r.sub?.username != null) SheetRowData(label: tl('اليوزر'), value: r.sub!.username!),
         ]),
       ]),
       footer: r.isPending
           ? SheetFooterBar(
               key: const ValueKey('balreq-detail-accept'),
-              label: 'قبول وشحن — ${balanceReqIqd(r.amount)}',
+              label: tl('قبول وشحن — {0}', [balanceReqIqd(r.amount)]),
               icon: LucideIcons.circleCheck300,
               onPressed: () async {
                 if (await acceptBalanceRequest(context, r) && context.mounted) Navigator.of(context).pop(true);

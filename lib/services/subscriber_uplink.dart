@@ -12,6 +12,7 @@ import '../models/subscriber.dart';
 import 'fiber/fiber_store.dart';
 import 'fiber/pon_auto_map.dart';
 import 'merged_mode.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نوع ما يتّصل به المشترك: سكترٌ لاسلكيّ أو منفذ PON على الأولت.
 enum UplinkKind { sector, pon }
@@ -198,7 +199,7 @@ class SubscriberUplinks {
     if (u.mode.trim().toLowerCase().startsWith('ap')) return null;
     final ssid = u.ssid.trim();
     if (ssid.isEmpty) return null;
-    return SubscriberUplink(kind: UplinkKind.sector, title: ssid, tip: 'السكتر (SSID) الذي يتّصل به جهاز المشترك: ${iso(ssid)}');
+    return SubscriberUplink(kind: UplinkKind.sector, title: ssid, tip: tl('السكتر (SSID) الذي يتّصل به جهاز المشترك: {0}', [iso(ssid)]));
   }
 
   /// منفذ الـPON — للشركة المفتوحة وحدها: المربوط في «شبكة الألياف» أوّلاً (اختيار الوكيل)، ثمّ المطابقة التلقائيّة.
@@ -212,15 +213,15 @@ class SubscriberUplinks {
     final p = _parseKey(r?.key ?? a?.key ?? '');
     if (oltId == null || p == null) return null;
     final olt = _oltNames[oltId] ?? PonAutoMap.oltName(oltId);
-    final where = olt == null ? '' : ' على «$olt»';
+    final where = olt == null ? '' : tl(' على «{0}»', [olt]);
     final multi = {..._olts, ...PonAutoMap.olts}.length > 1;
     return SubscriberUplink(
       kind: UplinkKind.pon,
       title: p.pon,
       details: [p.onu, if (multi && olt != null) olt],
       tip: r != null
-          ? 'منفذ ${iso(p.pon)} · ${iso(p.onu)}$where — من ربط جهاز المشترك بـ«شبكة الألياف»'
-          : 'منفذ ${iso(p.pon)} · ${iso(p.onu)}$where — عُرف تلقائيّاً من الأولت: ${a!.why}',
+          ? tl('منفذ {0} · {1}{2} — من ربط جهاز المشترك بـ«شبكة الألياف»', [iso(p.pon), iso(p.onu), where])
+          : tl('منفذ {0} · {1}{2} — عُرف تلقائيّاً من الأولت: {3}', [iso(p.pon), iso(p.onu), where, a!.why]),
     );
   }
 

@@ -18,6 +18,7 @@ import 'field_task_screen.dart';
 import 'field_team_widgets.dart';
 import 'field_types_tab.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الصيانة والمبيعات» (٢٣ نوفمبر — المالك): فريقٌ ميدانيّ لكلّ مدير — حساباتٌ مستقلّة (تُحسب من حدّ الموظّفين) أو موظّفوه أنفسهم،
 /// يعملون من رابط التطبيق /team. التذكرة من تطبيق المشترك تصير مهمّةً حسب نوعها (تلقائيّاً لشخصٍ، أو بانتظار إسناده)، والفنّي
@@ -30,9 +31,9 @@ class FieldTeamScreen extends StatefulWidget {
   final int? openTaskId;
 
   /// «كل الشركات»: فريق كلّ صفحةٍ ومهامّها لها وحدها (الموقع لا يسأل عنه في الوضع المدموج) ⇒ للمفتوحة وحدها.
-  static Widget mergedPage() => const MergedSection.openOnly(
+  static Widget mergedPage() => MergedSection.openOnly(
         title: kFieldTeamTitle,
-        reason: 'فريق كلّ صفحةٍ ومهامّها لها وحدها',
+        reason: tl('فريق كلّ صفحةٍ ومهامّها لها وحدها'),
         child: FieldTeamScreen(),
       );
 
@@ -40,7 +41,7 @@ class FieldTeamScreen extends StatefulWidget {
   State<FieldTeamScreen> createState() => _FieldTeamScreenState();
 }
 
-const kFieldTeamTitle = 'الصيانة والمبيعات';
+final kFieldTeamTitle = tl('الصيانة والمبيعات');
 
 enum _Tab { tasks, staff, types }
 
@@ -124,7 +125,7 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
           title: Text(kFieldTeamTitle, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         ),
         title: kFieldTeamTitle,
-        subtitle: 'تذاكر المشتركين ومهامّ الصيانة تصل فريقك على هواتفهم، وتتابع كلّ خطوةٍ منها هنا',
+        subtitle: tl('تذاكر المشتركين ومهامّ الصيانة تصل فريقك على هواتفهم، وتتابع كلّ خطوةٍ منها هنا'),
       ),
       body: MergedSectionBody(child: _body()),
     );
@@ -138,27 +139,27 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
           child: ListView(padding: const EdgeInsets.all(Sp.lg), children: [child]),
         );
     if (s == null) {
-      return single(const FieldCenterState(
+      return single(FieldCenterState(
         key: ValueKey('field-failed'),
         icon: LucideIcons.wifiOff300,
-        title: 'تعذّر جلب القسم الآن',
-        sub: 'اسحب للأسفل لإعادة المحاولة',
+        title: tl('تعذّر جلب القسم الآن'),
+        sub: tl('اسحب للأسفل لإعادة المحاولة'),
       ));
     }
     if (!s.available) {
-      return single(const FieldCenterState(
+      return single(FieldCenterState(
         key: ValueKey('field-off'),
         icon: LucideIcons.hardHat300,
-        title: '«الصيانة والمبيعات» غير مفعّلة لحسابك بعد',
+        title: tl('«الصيانة والمبيعات» غير مفعّلة لحسابك بعد'),
       ));
     }
     if (!s.canManage) {
-      return single(const FieldCenterState(
+      return single(FieldCenterState(
         key: ValueKey('field-locked'),
         icon: LucideIcons.lock300,
         tone: AppTone.warning,
-        title: 'تحتاج صلاحيّة «الصيانة والمبيعات» من مديرك',
-        sub: 'مديرك يفتحها لك من صلاحيّات الموظّف — والقسم كلّه يظهر لك بعدها',
+        title: tl('تحتاج صلاحيّة «الصيانة والمبيعات» من مديرك'),
+        sub: tl('مديرك يفتحها لك من صلاحيّات الموظّف — والقسم كلّه يظهر لك بعدها'),
       ));
     }
     return Column(children: [
@@ -167,7 +168,7 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
         child: SheetSegmented(
           key: const ValueKey('field-tabs'),
           // بلا أيقونات كالموقع — ثلاثة أقسامٍ تتّسع لـ٣٢٠ بخطٍّ مكبَّر بلا قصّ
-          labels: ['المهامّ', s.staffCount > 0 ? 'الفريق (${s.staffCount})' : 'الفريق', 'الأنواع'],
+          labels: [tl('المهامّ'), s.staffCount > 0 ? tl('الفريق ({0})', [s.staffCount]) : tl('الفريق'), tl('الأنواع')],
           selectedIndex: _tab.index,
           onSelect: (i) => setState(() => _tab = _Tab.values[i]),
         ),
@@ -269,14 +270,14 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
   Future<void> _pickStaffF() async {
     final picked = await showFieldPickSheet<int>(
       context,
-      title: 'مهامّ من؟',
-      subtitle: 'الكلّ، أو شخصٌ من الفريق',
+      title: tl('مهامّ من؟'),
+      subtitle: tl('الكلّ، أو شخصٌ من الفريق'),
       icon: LucideIcons.users300,
       selected: _staffF?.id,
       options: [
-        const FieldPickOption<int>(value: null, label: 'كلّ الفريق', icon: LucideIcons.users300),
+        FieldPickOption<int>(value: null, label: tl('كلّ الفريق'), icon: LucideIcons.users300),
         for (final s in _staffList)
-          FieldPickOption<int>(value: s.id, label: s.fullName, sub: s.isActive ? s.roleLabel : 'موقوف', icon: LucideIcons.hardHat300),
+          FieldPickOption<int>(value: s.id, label: s.fullName, sub: s.isActive ? s.roleLabel : tl('موقوف'), icon: LucideIcons.hardHat300),
       ],
     );
     if (picked == null || !mounted) return;
@@ -290,12 +291,12 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
   Future<void> _pickTypeF() async {
     final picked = await showFieldPickSheet<int>(
       context,
-      title: 'أيّ نوع؟',
-      subtitle: 'الكلّ، أو نوعٌ بعينه',
+      title: tl('أيّ نوع؟'),
+      subtitle: tl('الكلّ، أو نوعٌ بعينه'),
       icon: LucideIcons.clipboardList300,
       selected: _typeF?.id,
       options: [
-        const FieldPickOption<int>(value: null, label: 'كلّ الأنواع', icon: LucideIcons.clipboardList300),
+        FieldPickOption<int>(value: null, label: tl('كلّ الأنواع'), icon: LucideIcons.clipboardList300),
         for (final t in _typeList) FieldPickOption<int>(value: t.id, label: t.name, icon: LucideIcons.clipboardList300),
       ],
     );
@@ -399,10 +400,10 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
         children: [
           _StatGrid(
             tiles: [
-              _Stat(LucideIcons.hourglass300, AppTone.warning, 'بلا إسناد', s.waiting, 'مهمّة', FieldTaskFilter.waiting),
-              _Stat(LucideIcons.wrench300, AppTone.info, 'الجارية', s.active, 'عند الفريق', FieldTaskFilter.active),
-              _Stat(LucideIcons.triangleAlert300, AppTone.danger, 'تعذّرت', s.failed, 'تحتاج قرارك', FieldTaskFilter.failed),
-              _Stat(LucideIcons.circleCheck300, AppTone.success, 'منجزة اليوم', s.doneToday, 'مهمّة', FieldTaskFilter.done),
+              _Stat(LucideIcons.hourglass300, AppTone.warning, tl('بلا إسناد'), s.waiting, tl('مهمّة'), FieldTaskFilter.waiting),
+              _Stat(LucideIcons.wrench300, AppTone.info, tl('الجارية'), s.active, tl('عند الفريق'), FieldTaskFilter.active),
+              _Stat(LucideIcons.triangleAlert300, AppTone.danger, tl('تعذّرت'), s.failed, tl('تحتاج قرارك'), FieldTaskFilter.failed),
+              _Stat(LucideIcons.circleCheck300, AppTone.success, tl('منجزة اليوم'), s.doneToday, tl('مهمّة'), FieldTaskFilter.done),
             ],
             selected: _filter,
             onTap: _setFilter,
@@ -417,13 +418,13 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
                   key: const ValueKey('field-tasks-search'),
                   controller: _term,
                   icon: LucideIcons.search300,
-                  hint: 'ابحث في المهامّ',
+                  hint: tl('ابحث في المهامّ'),
                   onChanged: _onTerm,
                 );
                 final add = FieldFilledButton(
                   key: const ValueKey('field-new-task'),
                   icon: LucideIcons.plus300,
-                  label: 'مهمّة جديدة',
+                  label: tl('مهمّة جديدة'),
                   onTap: () => unawaited(widget.onNew()),
                 );
                 final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -452,14 +453,14 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
                   key: const ValueKey('field-filter-staff'),
                   icon: LucideIcons.users300,
                   text: _staffF?.fullName,
-                  placeholder: 'كلّ الفريق',
+                  placeholder: tl('كلّ الفريق'),
                   onTap: _pickStaffF,
                 );
                 final typeBox = FieldPickerBox(
                   key: const ValueKey('field-filter-type'),
                   icon: LucideIcons.clipboardList300,
                   text: _typeF?.name,
-                  placeholder: 'كلّ الأنواع',
+                  placeholder: tl('كلّ الأنواع'),
                   onTap: _pickTypeF,
                 );
                 if (c.maxWidth >= 460 * scale) {
@@ -486,7 +487,7 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
           key: const ValueKey('field-tasks-error'),
           icon: LucideIcons.circleX300,
           tone: AppTone.danger,
-          title: 'تعذّر جلب المهامّ',
+          title: tl('تعذّر جلب المهامّ'),
           sub: _error!,
         ),
       ];
@@ -496,8 +497,8 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
         FieldCenterState(
           key: const ValueKey('field-tasks-empty'),
           icon: LucideIcons.listChecks300,
-          title: _query.isNotEmpty || _staffF != null || _typeF != null ? 'لا نتائج لهذا الفلتر' : 'لا مهامّ هنا',
-          sub: 'أنشئ مهمّةً بنفسك، أو اربط أنواع تذاكر المشتركين من «الأنواع» فتصير مهامّاً تلقائيّاً',
+          title: _query.isNotEmpty || _staffF != null || _typeF != null ? tl('لا نتائج لهذا الفلتر') : tl('لا مهامّ هنا'),
+          sub: tl('أنشئ مهمّةً بنفسك، أو اربط أنواع تذاكر المشتركين من «الأنواع» فتصير مهامّاً تلقائيّاً'),
         ),
       ];
     }
@@ -513,7 +514,7 @@ class _FieldTasksTabState extends State<FieldTasksTab> {
             onPressed: _more ? null : _loadMore,
             child: _more
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text('عرض المزيد (${FieldTeamApi.pageSize})', style: AppType.label(color: AppColors.brand)),
+                : Text(tl('عرض المزيد ({0})', [FieldTeamApi.pageSize]), style: AppType.label(color: AppColors.brand)),
           ),
         ),
     ];
@@ -682,7 +683,7 @@ class FieldTaskCard extends StatelessWidget {
                       child: Wrap(spacing: Sp.x6, runSpacing: 4, children: [
                         FieldStatusPill(status: t.status, label: t.statusLabel),
                         if ((t.typeName ?? '').isNotEmpty) FieldPill(label: t.typeName!, tone: AppTone.brand),
-                        if (t.fromTicket) const FieldPill(label: 'تذكرة', icon: LucideIcons.ticket300),
+                        if (t.fromTicket) FieldPill(label: tl('تذكرة'), icon: LucideIcons.ticket300),
                       ]),
                     ),
                     const SizedBox(width: Sp.sm),
@@ -703,7 +704,7 @@ class FieldTaskCard extends StatelessWidget {
                       decoration: BoxDecoration(color: AppColors.warningSoftBg, borderRadius: BorderRadius.circular(R.md)),
                       child: Text(
                         [
-                          t.holdUntil != null ? 'مؤجّلة إلى ${fieldAtText(t.holdUntil)}' : 'معلّقة',
+                          t.holdUntil != null ? tl('مؤجّلة إلى {0}', [fieldAtText(t.holdUntil)]) : tl('معلّقة'),
                           if ((t.holdReason ?? '').isNotEmpty) t.holdReason!
                         ].join(' — '),
                         style: AppType.label(color: AppColors.warningOnSoft).copyWith(height: 1.55),
@@ -734,11 +735,11 @@ class FieldTaskCard extends StatelessWidget {
                     const FieldIconBox(icon: LucideIcons.userPlus300, tone: AppTone.warning, size: 26, round: true),
                     const SizedBox(width: Sp.sm),
                     Expanded(
-                      child: Text('بلا إسناد — افتحها لتسندها',
+                      child: Text(tl('بلا إسناد — افتحها لتسندها'),
                           style: AppType.label(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w600)),
                     ),
                   ] else
-                    Expanded(child: Text('بلا إسناد', style: AppType.label(color: AppColors.textMid))),
+                    Expanded(child: Text(tl('بلا إسناد'), style: AppType.label(color: AppColors.textMid))),
                   const SizedBox(width: Sp.sm),
                   FieldStageBars(status: t.status),
                 ]),

@@ -11,6 +11,7 @@ import 'controls.dart';
 import 'designer_controller.dart';
 import 'designer_elements.dart';
 import 'var_picker_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// يفتح «خصائص العنصر» ورقةً لا تتجاوز ٥٥٪ من الشاشة، بحاجزٍ خفيف — المعاينة فوقها تبقى ظاهرة وتتحدّث.
 Future<void> showElementInspector(
@@ -95,12 +96,12 @@ class ElementInspector extends StatelessWidget {
     // ── الظهور
     if (shown != null) {
       children.add(DesignerSwitchRow(
-        label: isSection ? 'يظهر القسم' : 'يظهر في الوصل',
+        label: isSection ? tl('يظهر القسم') : tl('يظهر في الوصل'),
         value: shown,
         onChanged: (v) => c.setShown(id, v),
       ));
       if (!shown && id == 'balance_debt') {
-        children.add(const _Warning(text: 'الوصل لن يذكر دين المشترك'));
+        children.add(_Warning(text: tl('الوصل لن يذكر دين المشترك')));
       }
       children.add(const SizedBox(height: Sp.sm));
     }
@@ -109,8 +110,8 @@ class ElementInspector extends StatelessWidget {
     final col = _textColumns[id];
     if (col != null) {
       children.add(DesignerField(
-        label: id == 'footer_text' ? 'نصّ الذيل' : 'النصّ',
-        hint: 'يُطبع كما هو — بلا متغيّرات',
+        label: id == 'footer_text' ? tl('نصّ الذيل') : tl('النصّ'),
+        hint: tl('يُطبع كما هو — بلا متغيّرات'),
         child: TemplatedInput(
           value: (c.column(col.col) as String?) ?? '',
           hint: col.hint,
@@ -128,8 +129,8 @@ class ElementInspector extends StatelessWidget {
       final t = c.layout?['titles'];
       final cur = t is Map && t[kind] is String ? t[kind] as String : '';
       children.add(DesignerField(
-        label: 'عنوان ${designerKindPhrase[kind]}',
-        hint: 'فارغ = «${receiptDefaultTitles[kind]}»',
+        label: tl('عنوان {0}', [designerKindPhrase[kind]]),
+        hint: tl('فارغ = «{0}»', [receiptDefaultTitles[kind]]),
         child: TemplatedInput(
           value: cur,
           hint: receiptDefaultTitles[kind],
@@ -147,19 +148,19 @@ class ElementInspector extends StatelessWidget {
       final none = label is String && label.trim().isEmpty;
       final caption = id == 'qr_caption';
       children.add(DesignerField(
-        label: caption ? 'نصّ التعليق' : 'التسمية',
+        label: caption ? tl('نصّ التعليق') : tl('التسمية'),
         trailing: caption
             ? null
             : DesignerChip(
-                label: 'بلا تسمية',
+                label: tl('بلا تسمية'),
                 selected: none,
                 onTap: () => c.setField(id, {'label': none ? null : ''}),
               ),
         child: none
-            ? Text('تُطبع القيمة وحدها', style: AppType.muted(color: AppColors.textMid))
+            ? Text(tl('تُطبع القيمة وحدها'), style: AppType.muted(color: AppColors.textMid))
             : TemplatedInput(
                 value: label is String ? label : '',
-                hint: def.label.isEmpty ? 'بلا تسمية' : def.label,
+                hint: def.label.isEmpty ? tl('بلا تسمية') : def.label,
                 maxLength: receiptLimits3['label']!.toInt(),
                 kind: kind,
                 sampleVars: sampleVars,
@@ -172,17 +173,17 @@ class ElementInspector extends StatelessWidget {
     if (isSection) {
       final title = st['title'];
       children.add(DesignerField(
-        label: 'عنوان القسم',
+        label: tl('عنوان القسم'),
         trailing: DesignerChip(
-          label: 'بلا عنوان',
+          label: tl('بلا عنوان'),
           selected: st['show_title'] == false,
           onTap: () => c.setSection(id, {'show_title': st['show_title'] == false ? null : false}),
         ),
         child: st['show_title'] == false
-            ? Text('القسم يُطبع بلا عنوان', style: AppType.muted(color: AppColors.textMid))
+            ? Text(tl('القسم يُطبع بلا عنوان'), style: AppType.muted(color: AppColors.textMid))
             : TemplatedInput(
                 value: title is String ? title : '',
-                hint: (receiptSectionTitles[id] ?? '').isEmpty ? 'بلا عنوان' : receiptSectionTitles[id],
+                hint: (receiptSectionTitles[id] ?? '').isEmpty ? tl('بلا عنوان') : receiptSectionTitles[id],
                 maxLength: receiptLimits3['sectionTitle']!.toInt(),
                 kind: kind,
                 sampleVars: sampleVars,
@@ -196,8 +197,8 @@ class ElementInspector extends StatelessWidget {
       final pinned = st['pt'] is num ? st['pt'] as num : null;
       final auto = (isSection ? receiptUiPt(c.design, c.layout, section: id) : receiptUiPt(c.design, c.layout, field: id)).pt;
       children.add(DesignerField(
-        label: isSection ? 'حجم عنوان القسم' : 'الحجم (نقطة)',
-        hint: pinned != null ? 'مثبّت: لا يتغيّر بحجم الخطّ العامّ ولا بالقوالب' : null,
+        label: isSection ? tl('حجم عنوان القسم') : tl('الحجم (نقطة)'),
+        hint: pinned != null ? tl('مثبّت: لا يتغيّر بحجم الخطّ العامّ ولا بالقوالب') : null,
         // التثبيت يُسقط الحجم النسبيّ (لا أثر له مع pt)، و«تلقائي» يُبقيه.
         child: PtStepper(
           pinned: pinned,
@@ -209,7 +210,7 @@ class ElementInspector extends StatelessWidget {
     if (caps.contains('bold') && def != null) {
       final bold = st['bold'] is bool ? st['bold'] as bool : def.bold;
       children.add(DesignerSwitchRow(
-        label: 'عريض',
+        label: tl('عريض'),
         value: bold,
         onChanged: (v) => c.setField(id, {'bold': v == def.bold ? null : v}),
       ));
@@ -219,12 +220,12 @@ class ElementInspector extends StatelessWidget {
     // ── المحاذاة وشكل السطر
     if (caps.contains('align')) {
       children.add(DesignerField(
-        label: isSection ? 'محاذاة العنوان' : 'المحاذاة',
+        label: isSection ? tl('محاذاة العنوان') : tl('المحاذاة'),
         child: DesignerChoice<String>(
           values: receiptHAligns,
           labels: designerAlignLabels,
           value: st['align'] is String ? st['align'] as String : null,
-          autoLabel: 'تلقائي',
+          autoLabel: tl('تلقائي'),
           onChanged: (v) => c.setStyle(id, {'align': v}),
         ),
       ));
@@ -232,7 +233,7 @@ class ElementInspector extends StatelessWidget {
     if (caps.contains('row_mode')) {
       final m = st['row_mode'];
       children.add(DesignerField(
-        label: 'شكل السطر',
+        label: tl('شكل السطر'),
         child: DesignerChoice<String>(
           values: receiptRowModes,
           labels: designerRowModeLabels,
@@ -251,12 +252,12 @@ class ElementInspector extends StatelessWidget {
       final v = c.design[sizeKey];
       final size = v is num ? v : receiptV1AllDefaults[sizeKey]! as num;
       children.add(DesignerField(
-        label: id == 'logo' ? 'ارتفاع الشعار' : 'حجم الرمز',
+        label: id == 'logo' ? tl('ارتفاع الشعار') : tl('حجم الرمز'),
         child: MmStepper(value: size, min: lo, max: hi, step: 1, onChanged: (n) => c.setV1(sizeKey, n)),
       ));
       final a = c.design[alignKey];
       children.add(DesignerField(
-        label: 'المحاذاة',
+        label: tl('المحاذاة'),
         child: DesignerChoice<String>(
           values: receiptHAligns,
           labels: designerAlignLabels,
@@ -274,7 +275,7 @@ class ElementInspector extends StatelessWidget {
           if (caps.contains('gap_before'))
             Expanded(
               child: DesignerField(
-                label: 'مسافة قبل',
+                label: tl('مسافة قبل'),
                 child: MmStepper(value: gap('gap_before'), onChanged: (v) => c.setStyle(id, {'gap_before': v == 0 ? null : v})),
               ),
             ),
@@ -282,7 +283,7 @@ class ElementInspector extends StatelessWidget {
           if (caps.contains('gap_after'))
             Expanded(
               child: DesignerField(
-                label: 'مسافة بعد',
+                label: tl('مسافة بعد'),
                 child: MmStepper(value: gap('gap_after'), onChanged: (v) => c.setStyle(id, {'gap_after': v == 0 ? null : v})),
               ),
             ),
@@ -291,12 +292,12 @@ class ElementInspector extends StatelessWidget {
     }
     if (caps.contains('sep')) {
       children.add(DesignerField(
-        label: id == 'meta' ? 'الخطّ تحت الرقم والتاريخ' : 'خطّ تحته',
+        label: id == 'meta' ? tl('الخطّ تحت الرقم والتاريخ') : tl('خطّ تحته'),
         child: DesignerChoice<String>(
           values: receiptSeps,
           labels: designerSepLabels,
           value: st['sep'] is String ? st['sep'] as String : null,
-          autoLabel: 'تلقائي',
+          autoLabel: tl('تلقائي'),
           onChanged: (v) => c.setStyle(id, {'sep': v}),
         ),
       ));
@@ -308,8 +309,8 @@ class ElementInspector extends StatelessWidget {
           (id == 'qr' || receiptBodySections.contains(id) ? const ['activation', 'extension', 'payment', 'info'] : receiptKinds);
       if (kinds.length > 1) {
         children.add(DesignerField(
-          label: 'يظهر في',
-          hint: 'إخفاؤه من نوعٍ لا يغيّر غيره',
+          label: tl('يظهر في'),
+          hint: tl('إخفاؤه من نوعٍ لا يغيّر غيره'),
           child: KindChips(
             only: receiptOnly(st['only']),
             kinds: kinds,
@@ -323,22 +324,22 @@ class ElementInspector extends StatelessWidget {
     final movable = receiptRowFieldIds.contains(id) || receiptBodySections.contains(id) || receiptBlockIds.contains(id);
     if (movable) {
       children.add(DesignerField(
-        label: 'الترتيب',
+        label: tl('الترتيب'),
         child: Row(
           children: [
             Expanded(
-              child: _MoveButton(icon: LucideIcons.arrowUp300, label: 'للأعلى', onTap: () => c.move(id, -1)),
+              child: _MoveButton(icon: LucideIcons.arrowUp300, label: tl('للأعلى'), onTap: () => c.move(id, -1)),
             ),
             const SizedBox(width: Sp.sm),
             Expanded(
-              child: _MoveButton(icon: LucideIcons.arrowDown300, label: 'للأسفل', onTap: () => c.move(id, 1)),
+              child: _MoveButton(icon: LucideIcons.arrowDown300, label: tl('للأسفل'), onTap: () => c.move(id, 1)),
             ),
           ],
         ),
       ));
     }
     if (children.isEmpty) {
-      children.add(Text('لا خيارات لهذا العنصر', style: AppType.muted()));
+      children.add(Text(tl('لا خيارات لهذا العنصر'), style: AppType.muted()));
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
   }

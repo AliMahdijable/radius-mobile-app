@@ -25,6 +25,7 @@ import 'v2/report_kit.dart';
 import 'v2/report_prefs.dart';
 import '../../core/widgets/money_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تقارير الأرصدة» (١٥ نوفمبر — المالك: «في قسم التقارير نفتح قسم خاص… تقارير الأرصدة» + «اهتم بالتصميم وعرض التفاصيل بوضع
 /// الويب والتطبيق»): فترةٌ لكلّ شحنة رصيد — «هذا ربحك، هذا الإجمالي اللي طبّلك، هذا اللي معوز حتى يوصل للسقف»، «تسوية الرصيد»،
@@ -108,8 +109,8 @@ class BalanceReportsController extends ChangeNotifier {
   /// الموظّف بلا مفتاح «التسجيل»: القسم له للعرض — سطرٌ يقول لماذا ([employeeReadOnlyText]).
   bool employeeReadOnly = false;
 
-  static const employeeReadOnlyText =
-      'للعرض — تسجيل الشحن والتسوية والإغلاق يحتاج صلاحيّة «تقارير الأرصدة — تسجيل الشحن والتسوية والإغلاق» من مدير الصفحة.';
+  static final employeeReadOnlyText =
+      tl('للعرض — تسجيل الشحن والتسوية والإغلاق يحتاج صلاحيّة «تقارير الأرصدة — تسجيل الشحن والتسوية والإغلاق» من مدير الصفحة.');
 
   BalanceOverview? data;
   String? error;
@@ -148,7 +149,7 @@ class BalanceReportsController extends ChangeNotifier {
         notifyListeners();
       }
     } else {
-      error = r.message ?? 'تعذّر تحميل تقارير الأرصدة';
+      error = r.message ?? tl('تعذّر تحميل تقارير الأرصدة');
       notifyListeners();
     }
   }
@@ -171,7 +172,7 @@ class BalanceReportsController extends ChangeNotifier {
 class BalanceReportsScreen extends StatefulWidget {
   const BalanceReportsScreen({super.key});
 
-  static const title = 'تقارير الأرصدة';
+  static final title = tl('تقارير الأرصدة');
 
   /// «كل الشركات»: تقارير الشركة المختارة في الشريط بمكانها — قراءتها وكتابتها موجَّهة لها صراحةً (الخادم c41c8de:
   /// balance-reports-* · balance-period-* · balance-adjustment-*؛ الكتابة خلف balance_routed). المشروع الوطنيّ وفايبر اكس من صفحتهما.
@@ -179,7 +180,7 @@ class BalanceReportsScreen extends StatefulWidget {
         prefixes: const ['/api/v2/balance-reports'],
         lockTitle: title,
         serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit,
-        servesNote: 'تقارير الأرصدة لهذه الشركة من صفحتها — افتحها وحدها من «شركاتي».',
+        servesNote: tl('تقارير الأرصدة لهذه الشركة من صفحتها — افتحها وحدها من «شركاتي».'),
         child: const BalanceReportsScreen(),
       );
 
@@ -252,7 +253,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
           if (_gtext.isNotEmpty)
             IconButton(
               key: const ValueKey('bal-gsearch-clear'),
-              tooltip: 'مسح البحث',
+              tooltip: tl('مسح البحث'),
               onPressed: _clearGlobalSearch,
               icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textLow),
             ),
@@ -289,7 +290,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
         final on = (data?.featureEnabled ?? false) && _c.canWrite;
         final wait = data?.waitingAmount != null;
         final newKey = ValueKey(wait ? 'bal-amount-btn' : 'bal-new');
-        final newLabel = wait ? 'كتابة مبلغ الشحن' : 'شحن جديد';
+        final newLabel = wait ? tl('كتابة مبلغ الشحن') : tl('شحن جديد');
         final newIcon = wait ? LucideIcons.pencil300 : LucideIcons.plus300;
         return Scaffold(
           backgroundColor: AppColors.bg,
@@ -345,7 +346,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
           onPick: (c) => MergedMode.focus.value = c.key,
         ),
         const SizedBox(height: Sp.lg),
-        Text(open == null ? 'تفاصيل الشركة المفتوحة' : 'تفاصيل «$open» — المفتوحة', style: AppType.bodyBold(color: AppColors.textHi)),
+        Text(open == null ? tl('تفاصيل الشركة المفتوحة') : tl('تفاصيل «{0}» — المفتوحة', [open]), style: AppType.bodyBold(color: AppColors.textHi)),
       ],
     );
   }
@@ -370,8 +371,8 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
         key: const ValueKey('bal-error'),
         icon: LucideIcons.triangleAlert300,
         tone: AppTone.danger,
-        title: 'تعذّر تحميل تقارير الأرصدة',
-        body: _c.error ?? 'حاول بعد قليل',
+        title: tl('تعذّر تحميل تقارير الأرصدة'),
+        body: _c.error ?? tl('حاول بعد قليل'),
         action: 'أعد المحاولة',
         actionKey: const ValueKey('bal-retry'),
         onAction: () {
@@ -381,21 +382,21 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
       ));
     }
     if (!data.featureEnabled) {
-      return _framed(const _Message(key: ValueKey('bal-off'), icon: LucideIcons.walletCards300, tone: AppTone.neutral, title: 'تقارير الأرصدة غير مفعّلة لحسابك بعد', body: 'راسل الدعم لتفعيلها.'));
+      return _framed(_Message(key: ValueKey('bal-off'), icon: LucideIcons.walletCards300, tone: AppTone.neutral, title: tl('تقارير الأرصدة غير مفعّلة لحسابك بعد'), body: tl('راسل الدعم لتفعيلها.')));
     }
     if (data.periods.isEmpty) {
       return _framed(_Message(
         key: const ValueKey('bal-empty'),
         icon: LucideIcons.walletCards300,
         tone: AppTone.brand,
-        title: 'سجّل أوّل شحن للرصيد',
+        title: tl('سجّل أوّل شحن للرصيد'),
         body: _c.canWrite
-            ? 'اكتب تاريخ الشحن ومبلغه، ويحسب النظام من سجلّاته كم حصّلت منه وكم بقي حتى يعود مبلغه — حتى لو كان تاريخه قديماً.'
+            ? tl('اكتب تاريخ الشحن ومبلغه، ويحسب النظام من سجلّاته كم حصّلت منه وكم بقي حتى يعود مبلغه — حتى لو كان تاريخه قديماً.')
             : _c.employeeReadOnly
                 ? BalanceReportsController.employeeReadOnlyText
                 : _c.companyKey != null
-                    ? 'للعرض هنا — تسجيل الشحن لهذه الشركة من صفحتها.'
-                    : 'لم يُسجَّل شحنٌ للرصيد بعد.',
+                    ? tl('للعرض هنا — تسجيل الشحن لهذه الشركة من صفحتها.')
+                    : tl('لم يُسجَّل شحنٌ للرصيد بعد.'),
         action: _c.canWrite ? 'شحن جديد' : null,
         actionKey: const ValueKey('bal-first'),
         onAction: _c.canWrite ? _new : null,
@@ -413,14 +414,14 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 96),
         children: [
           if (top != null) ...[top, const SizedBox(height: Sp.sm)],
-          Text('لكلّ شحن رصيد: ما حصّلته منه، والمتبقّي حتى يعود مبلغه، وربحك', style: AppType.muted(color: AppColors.textMid)),
+          Text(tl('لكلّ شحن رصيد: ما حصّلته منه، والمتبقّي حتى يعود مبلغه، وربحك'), style: AppType.muted(color: AppColors.textMid)),
           if (_c.employeeReadOnly) ...[
             const SizedBox(height: Sp.x6),
             Text(BalanceReportsController.employeeReadOnlyText,
                 key: const ValueKey('bal-employee-readonly'), style: AppType.micro(color: AppTone.warning.onSoft)),
           ] else if (!_c.canWrite && _c.companyKey != null) ...[
             const SizedBox(height: Sp.x6),
-            Text('للعرض هنا — تسجيل الشحن والتسوية والإغلاق لهذه الشركة من صفحتها.',
+            Text(tl('للعرض هنا — تسجيل الشحن والتسوية والإغلاق لهذه الشركة من صفحتها.'),
                 key: const ValueKey('bal-routed-readonly'), style: AppType.micro(color: AppTone.warning.onSoft)),
           ],
           const SizedBox(height: Sp.md),
@@ -454,14 +455,14 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
                   if (outside.isNotEmpty) ...[
                     RpTitle(
                       icon: LucideIcons.arrowLeftRight300,
-                      title: 'خارج حساب الشحن',
+                      title: tl('خارج حساب الشحن'),
                       tone: RpTone.info,
                       trailing: Text(rpNum(outside.fold<num>(0, (s, o) => s + o.value)), style: AppType.pillBold(color: AppColors.textMid)),
                       fold: _folds.fold('outside', setState),
                     ),
                     if (_folds.open('outside')) ...[
                       const SizedBox(height: Sp.sm),
-                      Text('مبالغ دخلت من غير تفعيلات الفترات — لا تُحسب ضمن مبلغ أيّ شحن.', style: AppType.micro(color: AppColors.textMid)),
+                      Text(tl('مبالغ دخلت من غير تفعيلات الفترات — لا تُحسب ضمن مبلغ أيّ شحن.'), style: AppType.micro(color: AppColors.textMid)),
                       const SizedBox(height: Sp.sm),
                       for (final o in outside) BalanceLine(key: ValueKey('bal-outside-${o.id}'), label: o.label, value: balanceIqd(o.value)),
                     ],
@@ -501,14 +502,14 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
         children: [
           RpTitle(
             icon: LucideIcons.history300,
-            title: 'الفترات السابقة',
+            title: tl('الفترات السابقة'),
             tone: RpTone.neutral,
             trailing: Text('${older.length}', style: AppType.pillBold(color: AppColors.textMid)),
             fold: _folds.fold('periods', setState),
           ),
           if (!open && waiting > 0) ...[
             const SizedBox(height: Sp.x6),
-            Text(waiting == 1 ? 'فترةٌ بانتظار الإغلاق' : '$waiting فترات بانتظار الإغلاق',
+            Text(waiting == 1 ? tl('فترةٌ بانتظار الإغلاق') : tl('{0} فترات بانتظار الإغلاق', [waiting]),
                 key: const ValueKey('bal-previous-waiting'), style: AppType.microBold(color: AppTone.warning.onSoft)),
           ],
         ],
@@ -620,7 +621,7 @@ class BalanceProgress extends StatelessWidget {
     final adj = ((period.adjustmentsSum / total) * 1000).round().clamp(0, 1000 - got);
     final rest = 1000 - got - adj;
     return Semantics(
-      label: 'اكتمل ${(period.progress * 100).round()}% من مبلغ الشحن',
+      label: tl('اكتمل {0}% من مبلغ الشحن', [(period.progress * 100).round()]),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(R.pill),
         child: SizedBox(
@@ -652,62 +653,62 @@ class BalanceStats extends StatelessWidget {
     final p = period;
     final mg = p.managers;
     final profitSub = p.pocketOutstanding > 0
-        ? 'دفعت ${formatIQD(p.pocketOutstanding)} بالتسوية وبعدها ما رجعت'
+        ? tl('دفعت {0} بالتسوية وبعدها ما رجعت', [formatIQD(p.pocketOutstanding)])
         : p.isClosed && p.lateProfit > 0
-            ? 'منها بعد الإغلاق ${formatIQD(p.lateProfit)}'
+            ? tl('منها بعد الإغلاق {0}', [formatIQD(p.lateProfit)])
             : p.net < 0
-                ? 'يبدأ بعد أن يعود مبلغ الشحن'
+                ? tl('يبدأ بعد أن يعود مبلغ الشحن')
                 : null;
     final kpis = [
       RpKpi(
         id: 'collected',
         icon: LucideIcons.handCoins300,
         tone: RpTone.money,
-        label: 'المحصَّل',
+        label: tl('المحصَّل'),
         // بإشارته: السحب من المدراء قد يجعله سالباً (rpMoney لا يُسقط «−» كـformatIQD)
         value: p.collected,
         hints: [
-          'نقد التفعيلات ${formatIQD(p.cashNow)}',
-          'تسديد ديونها ${formatIQD(p.paidIn)}',
+          tl('نقد التفعيلات {0}', [formatIQD(p.cashNow)]),
+          tl('تسديد ديونها {0}', [formatIQD(p.paidIn)]),
           // المدراء الفرعيّون داخل الرقم (حين يفتح الخادم مفتاحهم): ما دخل منهم، وما رُدّ لهم بالسحب
-          if (mg != null && mg.cash + mg.paidIn + mg.feesCash > 0) 'من المدراء الفرعيّين ${formatIQD(mg.cash + mg.paidIn + mg.feesCash)}',
-          if (mg != null && mg.withdrawn > 0) 'ناقص سحبٍ من المدراء ${formatIQD(mg.withdrawn)}',
+          if (mg != null && mg.cash + mg.paidIn + mg.feesCash > 0) tl('من المدراء الفرعيّين {0}', [formatIQD(mg.cash + mg.paidIn + mg.feesCash)]),
+          if (mg != null && mg.withdrawn > 0) tl('ناقص سحبٍ من المدراء {0}', [formatIQD(mg.withdrawn)]),
           // «الحوالات» (٢٦ نوفمبر، كالموقع): ما استُلم حوالةً ولم يُسحب — خارج الرقم حتى السحب
           if (balanceTwPendingLine(p) case final tw?) tw,
         ],
       ),
       // بلا مبلغ شحن بعد: المحصَّل والديون حقيقيّان؛ المتبقّي والربح لا يُعرفان قبل المبلغ («—» لا صفر)
       p.amountPending
-          ? const RpKpi(id: 'remaining', icon: LucideIcons.scale300, tone: RpTone.neutral, label: 'المتبقّي', value: 0, display: '—', hints: ['يظهر بعد كتابة مبلغ الشحن'])
+          ? RpKpi(id: 'remaining', icon: LucideIcons.scale300, tone: RpTone.neutral, label: tl('المتبقّي'), value: 0, display: '—', hints: [tl('يظهر بعد كتابة مبلغ الشحن')])
           : p.remaining > 0
               ? RpKpi(
                   id: 'remaining',
                   icon: LucideIcons.scale300,
                   tone: RpTone.debt,
-                  label: 'المتبقّي',
+                  label: tl('المتبقّي'),
                   value: p.remaining,
-                  hints: [p.adjustmentsSum > 0 ? 'بعد تسوية ${formatIQD(p.adjustmentsSum)}' : 'حتى يعود مبلغ الشحن'],
+                  hints: [p.adjustmentsSum > 0 ? tl('بعد تسوية {0}', [formatIQD(p.adjustmentsSum)]) : tl('حتى يعود مبلغ الشحن')],
                 )
               : RpKpi(
                   id: 'remaining',
                   icon: LucideIcons.circleCheck300,
                   tone: RpTone.money,
-                  label: 'المتبقّي',
+                  label: tl('المتبقّي'),
                   value: 0,
-                  display: 'مكتمل',
-                  hints: [p.adjustmentsSum > 0 ? 'منها تسوية ${formatIQD(p.adjustmentsSum)}' : 'عاد مبلغ الشحن كاملاً'],
+                  display: tl('مكتمل'),
+                  hints: [p.adjustmentsSum > 0 ? tl('منها تسوية {0}', [formatIQD(p.adjustmentsSum)]) : tl('عاد مبلغ الشحن كاملاً')],
                 ),
       RpKpi(
         id: 'debts',
         icon: LucideIcons.clock300,
         tone: p.debtsOpen > 0 ? RpTone.debt : RpTone.money,
-        label: 'ديون الفترة',
+        label: tl('ديون الفترة'),
         value: p.debtsOpen,
-        hints: ['باقية من أصل ${formatIQD(p.debtsCreated)}', if (mg != null && mg.open > 0) 'منها على المدراء ${formatIQD(mg.open)}'],
+        hints: [tl('باقية من أصل {0}', [formatIQD(p.debtsCreated)]), if (mg != null && mg.open > 0) tl('منها على المدراء {0}', [formatIQD(mg.open)])],
       ),
       p.amountPending
-          ? const RpKpi(id: 'profit', icon: LucideIcons.trendingUp300, tone: RpTone.neutral, label: 'ربحك', value: 0, display: '—', hints: ['يُحسب بعد كتابة مبلغ الشحن'])
-          : RpKpi(id: 'profit', icon: LucideIcons.trendingUp300, tone: RpTone.brand, label: 'ربحك', value: p.profit, hints: [if (profitSub != null) profitSub]),
+          ? RpKpi(id: 'profit', icon: LucideIcons.trendingUp300, tone: RpTone.neutral, label: tl('ربحك'), value: 0, display: '—', hints: [tl('يُحسب بعد كتابة مبلغ الشحن')])
+          : RpKpi(id: 'profit', icon: LucideIcons.trendingUp300, tone: RpTone.brand, label: tl('ربحك'), value: p.profit, hints: [if (profitSub != null) profitSub]),
     ];
     return RpKpiGrid(
       kpis: kpis,
@@ -764,7 +765,7 @@ class BalanceAdjustmentsList extends StatelessWidget {
           Container(
             color: AppColors.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.x6),
-            child: Text('تسويات الرصيد', style: AppType.microBold(color: AppColors.textHi)),
+            child: Text(tl('تسويات الرصيد'), style: AppType.microBold(color: AppColors.textHi)),
           ),
           for (final a in period.adjustments) ...[
             Divider(height: 1, thickness: 1, color: AppColors.divider),
@@ -793,7 +794,7 @@ class BalanceAdjustmentsList extends StatelessWidget {
                   if (!period.isClosed && controller.canWrite)
                     IconButton(
                       key: ValueKey('bal-unadjust-${a.id}'),
-                      tooltip: 'حذف التسوية',
+                      tooltip: tl('حذف التسوية'),
                       visualDensity: VisualDensity.compact,
                       icon: Icon(LucideIcons.trash2300, size: 16, color: AppColors.textMid),
                       onPressed: () => confirmBalanceUnadjust(context, controller, period, a),
@@ -840,7 +841,7 @@ class BalanceActions extends StatelessWidget {
               if (o != null) controller.apply(o);
             },
             icon: const Icon(LucideIcons.pencil300, size: 18),
-            label: const Text('كتابة مبلغ الشحن'),
+            label: Text(tl('كتابة مبلغ الشحن')),
             style: primary,
           ),
         if (w && p.canClose)
@@ -848,7 +849,7 @@ class BalanceActions extends StatelessWidget {
             key: ValueKey('bal-close-${p.id}'),
             onPressed: () => confirmBalanceClose(context, controller, p),
             icon: const Icon(LucideIcons.circleCheck300, size: 18),
-            label: const Text('إغلاق الفترة'),
+            label: Text(tl('إغلاق الفترة')),
             style: primary,
           ),
         if (w && !p.isClosed && !p.amountPending && p.remaining > 0)
@@ -859,7 +860,7 @@ class BalanceActions extends StatelessWidget {
               if (o != null) controller.apply(o);
             },
             icon: const Icon(LucideIcons.scale300, size: 18),
-            label: const Text('تسوية الرصيد'),
+            label: Text(tl('تسوية الرصيد')),
             style: primary,
           ),
         if (onDetail != null) ...[
@@ -868,7 +869,7 @@ class BalanceActions extends StatelessWidget {
             key: ValueKey('bal-detail-${p.id}'),
             onPressed: onDetail,
             icon: const Icon(LucideIcons.listTree300, size: 18),
-            label: const Text('الحركات والتفاصيل'),
+            label: Text(tl('الحركات والتفاصيل')),
             style: OutlinedButton.styleFrom(foregroundColor: AppColors.textHi, minimumSize: const Size.fromHeight(50), shape: shape, side: BorderSide(color: AppColors.borderStrong)),
           ),
         ],
@@ -878,7 +879,7 @@ class BalanceActions extends StatelessWidget {
             key: ValueKey('bal-reopen-${p.id}'),
             onPressed: () => confirmBalanceReopen(context, controller, p),
             icon: const Icon(LucideIcons.undo2300, size: 16),
-            label: const Text('إلغاء الإغلاق'),
+            label: Text(tl('إلغاء الإغلاق')),
             style: TextButton.styleFrom(foregroundColor: AppColors.textMid),
           ),
         ],
@@ -892,7 +893,7 @@ class BalanceActions extends StatelessWidget {
               children: [
                 Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.lock300, size: 14, color: AppColors.textMid)),
                 const SizedBox(width: Sp.x6),
-                Expanded(child: Text('إغلاق هذه الفترة نهائيّ — في الفترة التي بعدها حركات', style: AppType.micro(color: AppColors.textMid))),
+                Expanded(child: Text(tl('إغلاق هذه الفترة نهائيّ — في الفترة التي بعدها حركات'), style: AppType.micro(color: AppColors.textMid))),
               ],
             ),
           ),
@@ -944,7 +945,7 @@ class BalancePeriodHero extends StatelessWidget {
                       children: [
                         Text(balancePeriodTitle(p), style: AppType.cardTitleBold(color: AppColors.textHi)),
                         ToneChip(key: const ValueKey('bal-state'), label: p.state.label, tone: balanceStateTone(p.state), dense: true),
-                        if (pending) const ToneChip(key: ValueKey('bal-no-amount'), label: 'بلا مبلغ', tone: AppTone.warning, dense: true),
+                        if (pending) ToneChip(key: ValueKey('bal-no-amount'), label: tl('بلا مبلغ'), tone: AppTone.warning, dense: true),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -955,7 +956,7 @@ class BalancePeriodHero extends StatelessWidget {
               if (!p.isClosed && controller.canWrite) ...[
                 IconButton(
                   key: ValueKey('bal-edit-${p.id}'),
-                  tooltip: pending ? 'كتابة مبلغ الشحن' : 'تعديل الشحن',
+                  tooltip: pending ? tl('كتابة مبلغ الشحن') : tl('تعديل الشحن'),
                   visualDensity: VisualDensity.compact,
                   icon: Icon(LucideIcons.pencil300, size: 17, color: AppColors.textMid),
                   onPressed: () async {
@@ -966,7 +967,7 @@ class BalancePeriodHero extends StatelessWidget {
                 if (!pinned)
                   IconButton(
                     key: ValueKey('bal-delete-${p.id}'),
-                    tooltip: 'حذف الشحن',
+                    tooltip: tl('حذف الشحن'),
                     visualDensity: VisualDensity.compact,
                     icon: Icon(LucideIcons.trash2300, size: 17, color: AppColors.textMid),
                     onPressed: () => confirmBalanceDelete(context, controller, p),
@@ -978,14 +979,14 @@ class BalancePeriodHero extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('مبلغ الشحن', style: AppType.micro(color: AppColors.textMid)),
+              Text(tl('مبلغ الشحن'), style: AppType.micro(color: AppColors.textMid)),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerEnd,
                   child: pending
-                      ? Text('لم يُكتب بعد', key: const ValueKey('bal-amount'), maxLines: 1, style: AppType.cardTitleBold(color: AppTone.warning.onSoft))
+                      ? Text(tl('لم يُكتب بعد'), key: const ValueKey('bal-amount'), maxLines: 1, style: AppType.cardTitleBold(color: AppTone.warning.onSoft))
                       : moneyText(
                           balanceIqd(p.amount),
                           key: const ValueKey('bal-amount'),
@@ -1006,7 +1007,7 @@ class BalancePeriodHero extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'المحصَّل ${formatIQD(p.collected)}${p.adjustmentsSum > 0 ? ' + تسوية ${formatIQD(p.adjustmentsSum)}' : ''}',
+                  tl('المحصَّل {0}{1}', [formatIQD(p.collected), p.adjustmentsSum > 0 ? tl(' + تسوية {0}', [formatIQD(p.adjustmentsSum)]) : '']),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.micro(color: AppColors.textMid),
@@ -1038,13 +1039,13 @@ class BalancePeriodHero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (showLive) BalanceLine(key: const ValueKey('bal-live'), label: 'رصيدك الآن عند الشركة', value: balanceIqd(live!)),
-                  if (p.incomeInWindow > 0) BalanceLine(key: const ValueKey('bal-income'), label: 'دخلك خلال هذه الفترة من ديونٍ سابقة', value: balanceIqd(p.incomeInWindow)),
+                  if (showLive) BalanceLine(key: const ValueKey('bal-live'), label: tl('رصيدك الآن عند الشركة'), value: balanceIqd(live!)),
+                  if (p.incomeInWindow > 0) BalanceLine(key: const ValueKey('bal-income'), label: tl('دخلك خلال هذه الفترة من ديونٍ سابقة'), value: balanceIqd(p.incomeInWindow)),
                   if (p.transfersCount > 0)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 3),
                       child: Text(
-                        '${p.transfersCount} تحويل رصيد لمدراء فرعيّين بمبلغ ${balanceIqd(p.transfersSum)} — غير داخلة بالحساب',
+                        tl('{0} تحويل رصيد لمدراء فرعيّين بمبلغ {1} — غير داخلة بالحساب', [p.transfersCount, balanceIqd(p.transfersSum)]),
                         key: const ValueKey('bal-transfers'),
                         style: AppType.micro(color: AppColors.textMid),
                       ),
@@ -1077,14 +1078,14 @@ class _PeriodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = period;
     final facts = <({String label, String value, Color? color})>[
-      (label: 'المحصَّل', value: formatIQD(p.collected), color: null),
-      (label: 'ديون باقية', value: formatIQD(p.debtsOpen), color: p.debtsOpen > 0 ? AppTone.danger.onSoft : null),
+      (label: tl('المحصَّل'), value: formatIQD(p.collected), color: null),
+      (label: tl('ديون باقية'), value: formatIQD(p.debtsOpen), color: p.debtsOpen > 0 ? AppTone.danger.onSoft : null),
       p.isClosed
           // الرقم وناقصه معزولان (LTR) فلا يقفز الناقص بعد الرقم في السطر العربيّ
-          ? (label: 'صافي الربح', value: p.net < 0 ? '\u2066−${formatIQD(p.net.abs())}\u2069' : formatIQD(p.net), color: p.net >= 0 ? AppTone.success.onSoft : AppTone.danger.onSoft)
+          ? (label: tl('صافي الربح'), value: p.net < 0 ? '\u2066−${formatIQD(p.net.abs())}\u2069' : formatIQD(p.net), color: p.net >= 0 ? AppTone.success.onSoft : AppTone.danger.onSoft)
           : p.amountPending
-              ? (label: 'المتبقّي', value: '—', color: null)
-              : (label: 'المتبقّي', value: p.remaining > 0 ? formatIQD(p.remaining) : 'مكتمل', color: p.remaining > 0 ? AppTone.warning.onSoft : AppTone.success.onSoft),
+              ? (label: tl('المتبقّي'), value: '—', color: null)
+              : (label: tl('المتبقّي'), value: p.remaining > 0 ? formatIQD(p.remaining) : 'مكتمل', color: p.remaining > 0 ? AppTone.warning.onSoft : AppTone.success.onSoft),
     ];
     final tone = balanceStateRpTone(p.state);
     return BalanceTapCard(
@@ -1125,7 +1126,7 @@ class _PeriodCard extends StatelessWidget {
                           key: ValueKey('bal-period-amount-${p.id}'),
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerEnd,
-                          child: Text(p.amountPending ? 'بلا مبلغ' : balanceIqd(p.amount), maxLines: 1, style: AppType.bodyBold(color: AppColors.textHi).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                          child: Text(p.amountPending ? tl('بلا مبلغ') : balanceIqd(p.amount), maxLines: 1, style: AppType.bodyBold(color: AppColors.textHi).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                         ),
                       ),
                     ],
@@ -1176,7 +1177,7 @@ Future<void> _runWrite(BuildContext context, BalanceReportsController c, Future<
   final r = await send();
   if (!context.mounted) return;
   if (!r.ok) {
-    showSheetSnack(context, r.message ?? 'تعذّر التنفيذ — أعد المحاولة', isError: true);
+    showSheetSnack(context, r.message ?? tl('تعذّر التنفيذ — أعد المحاولة'), isError: true);
     // الخادم رفض لحالٍ تغيّرت بعد آخر قراءة (قُفل الإلغاء، أو فترةٌ بلا مبلغ): اللوحة تُقرأ ثانيةً فتُعرض الحال كما هي
     if (balanceStaleCodes.contains(r.code)) c.load();
     return;
@@ -1194,16 +1195,16 @@ Future<void> confirmBalanceClose(BuildContext context, BalanceReportsController 
   final opensNext = (c.data?.autoNext ?? false) && p.state == BalanceState.running;
   final ok = await showConfirmSheet(
     context,
-    title: 'إغلاق الفترة',
+    title: tl('إغلاق الفترة'),
     subtitle: balancePeriodTitle(p),
-    message: 'تغلق الفترة بمبلغها ${balanceIqd(p.amount)}؟\nبعد الإغلاق، كلّ ما يتسدّد من ديونها (${balanceIqd(p.debtsOpen)} باقية) ينحسب ربح.'
-        '${opensNext ? '\nتُفتح بعدها فترة جديدة بلا مبلغ شحن، وكلّ تفعيلٍ بعد الإغلاق يُحسب عليها. إلغاء الإغلاق ممكن حتى أوّل حركة في الفترة الجديدة.' : ''}',
-    confirmLabel: 'إغلاق الفترة',
+    message: tl('تغلق الفترة بمبلغها {0}؟\nبعد الإغلاق، كلّ ما يتسدّد من ديونها ({1} باقية) ينحسب ربح.'
+        '{2}', [balanceIqd(p.amount), balanceIqd(p.debtsOpen), opensNext ? tl('\nتُفتح بعدها فترة جديدة بلا مبلغ شحن، وكلّ تفعيلٍ بعد الإغلاق يُحسب عليها. إلغاء الإغلاق ممكن حتى أوّل حركة في الفترة الجديدة.') : '']),
+    confirmLabel: tl('إغلاق الفترة'),
     icon: LucideIcons.circleCheck300,
   );
   if (ok != true || !context.mounted) return;
   await _runWrite(context, c, () => BalanceReportsApi.closePeriod(p.id, companyKey: c.companyKey),
-      opensNext ? 'أُغلقت الفترة وفُتحت فترة جديدة — اكتب مبلغ شحنها' : 'أُغلقت الفترة');
+      opensNext ? tl('أُغلقت الفترة وفُتحت فترة جديدة — اكتب مبلغ شحنها') : tl('أُغلقت الفترة'));
 }
 
 Future<void> confirmBalanceReopen(BuildContext context, BalanceReportsController c, BalancePeriod p) async {
@@ -1212,45 +1213,45 @@ Future<void> confirmBalanceReopen(BuildContext context, BalanceReportsController
   final drops = after != null && after.amountPending;
   final ok = await showConfirmSheet(
     context,
-    title: 'إلغاء الإغلاق',
+    title: tl('إلغاء الإغلاق'),
     subtitle: balancePeriodTitle(p),
     message: drops
-        ? 'إعادة فتح الفترة؟\nالفترة الجديدة التي فُتحت بعدها — بلا مبلغ ولا حركات — تُحذف، وترجع هذه آخر فترة.'
-        : 'إعادة فتح الفترة؟\nما دخل بعد إغلاقها سيُحسب ضمن «المحصَّل» لا ضمن الربح.',
-    confirmLabel: 'إلغاء الإغلاق',
+        ? tl('إعادة فتح الفترة؟\nالفترة الجديدة التي فُتحت بعدها — بلا مبلغ ولا حركات — تُحذف، وترجع هذه آخر فترة.')
+        : tl('إعادة فتح الفترة؟\nما دخل بعد إغلاقها سيُحسب ضمن «المحصَّل» لا ضمن الربح.'),
+    confirmLabel: tl('إلغاء الإغلاق'),
     icon: LucideIcons.undo2300,
   );
   if (ok != true || !context.mounted) return;
   await _runWrite(context, c, () => BalanceReportsApi.reopenPeriod(p.id, companyKey: c.companyKey),
-      drops ? 'رجعت الفترة مفتوحة وحُذفت الفترة الجديدة الفارغة' : 'رجعت الفترة مفتوحة');
+      drops ? tl('رجعت الفترة مفتوحة وحُذفت الفترة الجديدة الفارغة') : tl('رجعت الفترة مفتوحة'));
 }
 
 Future<void> confirmBalanceDelete(BuildContext context, BalanceReportsController c, BalancePeriod p, {VoidCallback? after}) async {
   final ok = await showConfirmSheet(
     context,
-    title: 'حذف الشحن',
+    title: tl('حذف الشحن'),
     subtitle: '${balancePeriodTitle(p)} — ${balanceIqd(p.amount)}',
-    message: 'تنحذف من هذا التقرير هي وتسوياتها.\nحركات المشتركين وديونهم ما تتغيّر.',
-    confirmLabel: 'حذف',
+    message: tl('تنحذف من هذا التقرير هي وتسوياتها.\nحركات المشتركين وديونهم ما تتغيّر.'),
+    confirmLabel: tl('حذف'),
     icon: LucideIcons.trash2300,
     tone: AppTone.danger,
   );
   if (ok != true || !context.mounted) return;
-  await _runWrite(context, c, () => BalanceReportsApi.deletePeriod(p.id, companyKey: c.companyKey), 'حُذف الشحن', after: after);
+  await _runWrite(context, c, () => BalanceReportsApi.deletePeriod(p.id, companyKey: c.companyKey), tl('حُذف الشحن'), after: after);
 }
 
 Future<void> confirmBalanceUnadjust(BuildContext context, BalanceReportsController c, BalancePeriod p, BalanceAdjustment a) async {
   final ok = await showConfirmSheet(
     context,
-    title: 'حذف التسوية',
+    title: tl('حذف التسوية'),
     subtitle: '${a.source.label} — ${balanceIqd(a.amount)}',
-    message: 'يزيد المتبقّي بقدرها.',
-    confirmLabel: 'حذف التسوية',
+    message: tl('يزيد المتبقّي بقدرها.'),
+    confirmLabel: tl('حذف التسوية'),
     icon: LucideIcons.trash2300,
     tone: AppTone.danger,
   );
   if (ok != true || !context.mounted) return;
-  await _runWrite(context, c, () => BalanceReportsApi.removeAdjustment(p.id, a.id, companyKey: c.companyKey), 'حُذفت التسوية');
+  await _runWrite(context, c, () => BalanceReportsApi.removeAdjustment(p.id, a.id, companyKey: c.companyKey), tl('حُذفت التسوية'));
 }
 
 // ─────────────────────────── شحنة جديدة / تعديلها ───────────────────────────
@@ -1315,8 +1316,8 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
   }
 
   String? get _problem {
-    if (_amount <= 0) return 'اكتب مبلغ الشحن';
-    if (!_fixed && _ms > _now + 5 * 60 * 1000) return 'لا يمكن أن يكون تاريخ الشحن في المستقبل';
+    if (_amount <= 0) return tl('اكتب مبلغ الشحن');
+    if (!_fixed && _ms > _now + 5 * 60 * 1000) return tl('لا يمكن أن يكون تاريخ الشحن في المستقبل');
     return null;
   }
 
@@ -1327,9 +1328,9 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
       initialDate: DateTime(_at.year, _at.month, _at.day),
       firstDate: DateTime(2020, 1, 1),
       lastDate: DateTime(today.year, today.month, today.day),
-      helpText: 'تاريخ الشحن',
-      cancelText: 'رجوع',
-      confirmText: 'حسناً',
+      helpText: tl('تاريخ الشحن'),
+      cancelText: tl('رجوع'),
+      confirmText: tl('حسناً'),
     );
     if (picked != null && mounted) setState(() => _at = DateTime.utc(picked.year, picked.month, picked.day, _at.hour, _at.minute));
   }
@@ -1338,9 +1339,9 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: _at.hour, minute: _at.minute),
-      helpText: 'وقت الشحن',
-      cancelText: 'رجوع',
-      confirmText: 'حسناً',
+      helpText: tl('وقت الشحن'),
+      cancelText: tl('رجوع'),
+      confirmText: tl('حسناً'),
     );
     if (picked != null && mounted) setState(() => _at = DateTime.utc(_at.year, _at.month, _at.day, picked.hour, picked.minute));
   }
@@ -1359,11 +1360,11 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? (p == null ? 'تعذّر تسجيل الشحن' : widget.amountOnly ? 'تعذّر حفظ المبلغ' : 'تعذّر حفظ التعديل'), isError: true);
+      showSheetSnack(context, r.message ?? (p == null ? tl('تعذّر تسجيل الشحن') : widget.amountOnly ? tl('تعذّر حفظ المبلغ') : tl('تعذّر حفظ التعديل')), isError: true);
       return;
     }
     Navigator.of(context).pop(r.data);
-    showSheetSnack(context, p == null ? 'سُجّل الشحن ${balanceIqd(amount)}' : widget.amountOnly ? 'حُفظ مبلغ الشحن ${balanceIqd(amount)}' : 'حُفظ تعديل الشحن');
+    showSheetSnack(context, p == null ? tl('سُجّل الشحن {0}', [balanceIqd(amount)]) : widget.amountOnly ? tl('حُفظ مبلغ الشحن {0}', [balanceIqd(amount)]) : tl('حُفظ تعديل الشحن'));
   }
 
   @override
@@ -1376,17 +1377,17 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.walletCards300,
-        title: amountOnly ? 'مبلغ الشحن لهذه الفترة' : edit ? 'تعديل الشحن' : 'شحن رصيد جديد',
+        title: amountOnly ? tl('مبلغ الشحن لهذه الفترة') : edit ? tl('تعديل الشحن') : tl('شحن رصيد جديد'),
         // «كل الشركات»: الشركة أوّل الرأس (لا تُقصّ بعد وصفٍ طويل) — خارجها الوصف كما كان
         subtitle: MergedMode.rowCompanyName(widget.companyKey) == null
-            ? 'المبلغ الذي دفعته للشركة — وهو ما يجب أن يعود إليك'
-            : 'في «${MergedMode.rowCompanyName(widget.companyKey)}» — المبلغ الذي دفعته للشركة، وهو ما يجب أن يعود إليك',
+            ? tl('المبلغ الذي دفعته للشركة — وهو ما يجب أن يعود إليك')
+            : tl('في «{0}» — المبلغ الذي دفعته للشركة، وهو ما يجب أن يعود إليك', [MergedMode.rowCompanyName(widget.companyKey)]),
         subtitleMaxLines: 3,
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('bal-topup-save'),
-        label: _busy ? 'جارٍ الحفظ...' : (problem ?? (amountOnly ? 'حفظ المبلغ — ${balanceIqd(_amount)}' : edit ? 'حفظ التعديل' : 'تسجيل الشحن — ${balanceIqd(_amount)}')),
+        label: _busy ? tl('جارٍ الحفظ...') : (problem ?? (amountOnly ? tl('حفظ المبلغ — {0}', [balanceIqd(_amount)]) : edit ? tl('حفظ التعديل') : tl('تسجيل الشحن — {0}', [balanceIqd(_amount)]))),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: problem == null,
@@ -1396,7 +1397,7 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSection(
-            label: 'مبلغ الشحن',
+            label: tl('مبلغ الشحن'),
             child: SheetBox(
               focused: _amount > 0,
               child: AmountTextField(key: const ValueKey('bal-topup-amount'), controller: _amountCtrl, enabled: !_busy, autofocus: !edit || amountOnly, onValue: (_) => setState(() {})),
@@ -1405,13 +1406,13 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
           const SizedBox(height: Sp.lg),
           if (_fixed)
             Text(
-              'تبدأ هذه الفترة من لحظة إغلاق الفترة التي قبلها (${balanceDayTime(widget.period!.startedAtMs, nowMs: _now)}) — تاريخها لا يتغيّر، وكلّ تفعيلٍ بعدها محسوبٌ عليها.',
+              tl('تبدأ هذه الفترة من لحظة إغلاق الفترة التي قبلها ({0}) — تاريخها لا يتغيّر، وكلّ تفعيلٍ بعدها محسوبٌ عليها.', [balanceDayTime(widget.period!.startedAtMs, nowMs: _now)]),
               key: const ValueKey('bal-topup-fixed'),
               style: AppType.muted(color: AppColors.textHint),
             )
           else ...[
             SheetSection(
-              label: 'تاريخ الشحن ووقته',
+              label: tl('تاريخ الشحن ووقته'),
               child: Row(
                 children: [
                   Expanded(
@@ -1427,10 +1428,10 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
               ),
             ),
             const SizedBox(height: Sp.sm),
-            Text('النظام يحسب من هذا الوقت كلّ تفعيل (نقدي، آجل، جزئي) وتسديد ديونه. بيع الموادّ والمصاريف ما تدخل.', style: AppType.muted(color: AppColors.textHint)),
+            Text(tl('النظام يحسب من هذا الوقت كلّ تفعيل (نقدي، آجل، جزئي) وتسديد ديونه. بيع الموادّ والمصاريف ما تدخل.'), style: AppType.muted(color: AppColors.textHint)),
           ],
           const SizedBox(height: Sp.lg),
-          SheetNoteField(controller: _noteCtrl, hint: 'ملاحظة (اختياريّ)', maxLength: 200, enabled: !_busy),
+          SheetNoteField(controller: _noteCtrl, hint: tl('ملاحظة (اختياريّ)'), maxLength: 200, enabled: !_busy),
         ],
       ),
     );
@@ -1521,9 +1522,9 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
 
   String? get _problem {
     final a = _amount;
-    if (a <= 0) return 'اكتب المبلغ';
-    if (a > widget.period.remaining + 0.5) return 'المبلغ أكبر من المتبقّي (${balanceIqd(widget.period.remaining)})';
-    if (_source == BalanceSource.other && _noteCtrl.text.trim().isEmpty) return 'اكتب ملاحظة توضّح مصدر المبلغ';
+    if (a <= 0) return tl('اكتب المبلغ');
+    if (a > widget.period.remaining + 0.5) return tl('المبلغ أكبر من المتبقّي ({0})', [balanceIqd(widget.period.remaining)]);
+    if (_source == BalanceSource.other && _noteCtrl.text.trim().isEmpty) return tl('اكتب ملاحظة توضّح مصدر المبلغ');
     return null;
   }
 
@@ -1537,11 +1538,11 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر تسجيل التسوية', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر تسجيل التسوية'), isError: true);
       return;
     }
     Navigator.of(context).pop(r.data);
-    showSheetSnack(context, 'سُجّلت تسوية ${balanceIqd(amount)}');
+    showSheetSnack(context, tl('سُجّلت تسوية {0}', [balanceIqd(amount)]));
   }
 
   @override
@@ -1553,14 +1554,14 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.scale300,
-        title: 'تسوية الرصيد',
+        title: tl('تسوية الرصيد'),
         subtitle: MergedOps.withCompany(balancePeriodTitle(p), widget.companyKey),
         subtitleMaxLines: 2,
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('bal-adjust-save'),
-        label: _busy ? 'جارٍ التسجيل...' : (problem ?? 'تسجيل التسوية — ${balanceIqd(_amount)}'),
+        label: _busy ? tl('جارٍ التسجيل...') : (problem ?? tl('تسجيل التسوية — {0}', [balanceIqd(_amount)])),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: problem == null,
@@ -1578,11 +1579,11 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
               borderRadius: BorderRadius.circular(R.card),
               border: Border.all(color: AppTone.warning.softBorder),
             ),
-            child: BalanceLine(label: 'المتبقّي حتى يكتمل مبلغ الشحن', value: balanceIqd(p.remaining), strong: true, valueColor: AppTone.warning.onSoft),
+            child: BalanceLine(label: tl('المتبقّي حتى يكتمل مبلغ الشحن'), value: balanceIqd(p.remaining), strong: true, valueColor: AppTone.warning.onSoft),
           ),
           const SizedBox(height: Sp.lg),
           SheetSection(
-            label: 'المبلغ اللي تضيفه',
+            label: tl('المبلغ اللي تضيفه'),
             child: SheetBox(
               focused: _amount > 0,
               child: AmountTextField(key: const ValueKey('bal-adjust-amount'), controller: _amountCtrl, enabled: !_busy, onValue: (_) => setState(() {})),
@@ -1590,7 +1591,7 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
           ),
           const SizedBox(height: Sp.lg),
           SheetSection(
-            label: 'مصدر المبلغ',
+            label: tl('مصدر المبلغ'),
             child: SheetSegmented(
               key: const ValueKey('bal-adjust-source'),
               labels: [for (final s in sources) s.label],
@@ -1602,18 +1603,18 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
           ),
           if (_source == BalanceSource.income && p.incomeInWindow > 0) ...[
             const SizedBox(height: Sp.x6),
-            Text('دخلك خلال هذه الفترة من ديونٍ سابقة: ${balanceIqd(p.incomeInWindow)}', key: const ValueKey('bal-adjust-income'), style: AppType.muted(color: AppColors.textMid)),
+            Text(tl('دخلك خلال هذه الفترة من ديونٍ سابقة: {0}', [balanceIqd(p.incomeInWindow)]), key: const ValueKey('bal-adjust-income'), style: AppType.muted(color: AppColors.textMid)),
           ],
           const SizedBox(height: Sp.lg),
           SheetNoteField(
             key: const ValueKey('bal-adjust-note'),
             controller: _noteCtrl,
-            hint: _source == BalanceSource.other ? 'اكتب مصدر المبلغ' : 'ملاحظة (اختياريّ)',
+            hint: _source == BalanceSource.other ? tl('اكتب مصدر المبلغ') : tl('ملاحظة (اختياريّ)'),
             maxLength: 200,
             enabled: !_busy,
           ),
           const SizedBox(height: Sp.sm),
-          Text('التسوية تُكمل مبلغ الشحن لتتمكّن من إغلاق الفترة. قيدٌ في هذا التقرير فقط — لا تغيّر صندوقك ولا ديون المشتركين.', style: AppType.muted(color: AppColors.textHint)),
+          Text(tl('التسوية تُكمل مبلغ الشحن لتتمكّن من إغلاق الفترة. قيدٌ في هذا التقرير فقط — لا تغيّر صندوقك ولا ديون المشتركين.'), style: AppType.muted(color: AppColors.textHint)),
         ],
       ),
     );

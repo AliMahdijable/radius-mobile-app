@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:xml/xml.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // ملفّ Excel (xlsx = zip + XML) — قراءة الورقة الأولى وكتابة ورقةٍ واحدة، لاستيراد/تصدير الديون (٢٣ نوفمبر). القراءة كما يقرؤها
 // الموقع (SheetJS `sheet_to_json(ws, {header: 1, raw: true, defval: ''})` ثمّ `readSpreadsheetRows` في pages/DebtsImport.tsx):
@@ -80,10 +81,10 @@ List<List<String>> readXlsxRows(Uint8List bytes) {
   try {
     zip = ZipDecoder().decodeBytes(bytes);
   } catch (_) {
-    throw const XlsxReadError('الملف ليس Excel صالحاً');
+    throw XlsxReadError(tl('الملف ليس Excel صالحاً'));
   }
   final wbFile = zip.findFile('xl/workbook.xml');
-  if (wbFile == null) throw const XlsxReadError('الملف ليس Excel (xlsx)');
+  if (wbFile == null) throw XlsxReadError(tl('الملف ليس Excel (xlsx)'));
   final wb = XmlDocument.parse(_text(wbFile));
   final sheet = wb.findAllElements('sheet').firstOrNull;
   if (sheet == null) return const [];
@@ -99,7 +100,7 @@ List<List<String>> readXlsxRows(Uint8List bytes) {
   target ??= 'worksheets/sheet1.xml';
   final path = target.startsWith('/') ? target.substring(1) : 'xl/${target.replaceFirst(RegExp(r'^\./'), '')}';
   final wsFile = zip.findFile(path);
-  if (wsFile == null) throw const XlsxReadError('تعذّرت قراءة ورقة الملف');
+  if (wsFile == null) throw XlsxReadError(tl('تعذّرت قراءة ورقة الملف'));
 
   final sst = <String>[];
   final sstFile = zip.findFile('xl/sharedStrings.xml');

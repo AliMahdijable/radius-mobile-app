@@ -10,6 +10,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/util/server_time.dart';
 import 'action_labels.dart' show employeeMoveLabel;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// سطر موحَّد لعرض حركة في التقارير المالية + سجل النشاط.
 /// يكشف: الـaction (badge ملوّن) + الوصف + المنفِّذ (موظف لو موجود)
@@ -228,12 +229,12 @@ class ReportLogTile extends StatelessWidget {
                       Flexible(
                         child: Text(
                           balanceAfter == 0
-                              ? 'لا دين بعدها'
+                              ? tl('لا دين بعدها')
                               : (balanceAfter! < 0
-                                  ? 'الدين بعدها: '
-                                      '$kCurrencyCode ${formatIQD(balanceAfter!.abs().round())}'
-                                  : 'رصيد دائن: '
-                                      '$kCurrencyCode ${formatIQD(balanceAfter!.round())}'),
+                                  ? tl('الدين بعدها: '
+                                      '{0} {1}', [kCurrencyCode, formatIQD(balanceAfter!.abs().round())])
+                                  : tl('رصيد دائن: '
+                                      '{0} {1}', [kCurrencyCode, formatIQD(balanceAfter!.round())])),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppType.muted().copyWith(
@@ -370,10 +371,10 @@ bool _isCash(String desc) =>
 _ActionMeta? _creditMeta(String at, String desc) {
   if ((at != 'BALANCE_ADD' && at != 'DEBT_PAY') || !desc.trimLeft().startsWith('إضافة رصيد')) return null;
   if (desc.contains('(تعويض)')) {
-    return _ActionMeta('إضافة رصيد (تعويض)', LucideIcons.coins300, AppColors.textMid, neutral: true);
+    return _ActionMeta(tl('إضافة رصيد (تعويض)'), LucideIcons.coins300, AppColors.textMid, neutral: true);
   }
-  if (desc.contains('(مقدّم نقداً)')) return _ActionMeta('إضافة رصيد', LucideIcons.coins300, _kPositive);
-  return _ActionMeta('إضافة رصيد', LucideIcons.coins300, AppColors.textMid, neutral: true);
+  if (desc.contains('(مقدّم نقداً)')) return _ActionMeta(tl('إضافة رصيد'), LucideIcons.coins300, _kPositive);
+  return _ActionMeta(tl('إضافة رصيد'), LucideIcons.coins300, AppColors.textMid, neutral: true);
 }
 
 _ActionMeta _actionMeta(String at, String desc, {num amount = 0}) {
@@ -384,116 +385,116 @@ _ActionMeta _actionMeta(String at, String desc, {num amount = 0}) {
       // مُزامَنٌ من الساس (صفحة الساس أو تطبيقٌ آخر): لا نقد ولا دين عندنا —
       // لونٌ محايد ولابلٌ بمصدره.
       if (desc.contains('من الساس')) {
-        return _ActionMeta('تفعيل (من الساس)', LucideIcons.zap300, AppColors.textMid);
+        return _ActionMeta(tl('تفعيل (من الساس)'), LucideIcons.zap300, AppColors.textMid);
       }
       // نقدي = موجب أخضر، غير نقدي = سالب أحمر، مجهول = افتراضي.
       if (_isNonCash(desc)) {
-        return _ActionMeta('تفعيل', LucideIcons.zap300, AppColors.error,
+        return _ActionMeta(tl('تفعيل'), LucideIcons.zap300, AppColors.error,
             debit: true);
       }
       if (_isCash(desc)) {
-        return _ActionMeta('تفعيل', LucideIcons.zap300, _kPositive);
+        return _ActionMeta(tl('تفعيل'), LucideIcons.zap300, _kPositive);
       }
-      return _ActionMeta('تفعيل', LucideIcons.zap300, _kPositive);
+      return _ActionMeta(tl('تفعيل'), LucideIcons.zap300, _kPositive);
     case 'SUBSCRIBER_EXTEND':
       // نفس منطق التفعيل — نقدي أخضر، غير نقدي أحمر.
       if (_isNonCash(desc)) {
-        return _ActionMeta('تمديد', LucideIcons.repeat300, AppColors.error,
+        return _ActionMeta(tl('تمديد'), LucideIcons.repeat300, AppColors.error,
             debit: true);
       }
-      return _ActionMeta('تمديد', LucideIcons.repeat300, _kPositive);
+      return _ActionMeta(tl('تمديد'), LucideIcons.repeat300, _kPositive);
     case 'SUBSCRIBER_ADD':
       // لو الوصف تفعيل نتعامل معه مثل SUBSCRIBER_ACTIVATE.
       if (desc.contains('تفعيل')) {
         if (_isNonCash(desc)) {
-          return _ActionMeta('تفعيل', LucideIcons.zap300, AppColors.error,
+          return _ActionMeta(tl('تفعيل'), LucideIcons.zap300, AppColors.error,
               debit: true);
         }
-        return _ActionMeta('تفعيل', LucideIcons.zap300, _kPositive);
+        return _ActionMeta(tl('تفعيل'), LucideIcons.zap300, _kPositive);
       }
-      return _ActionMeta('إضافة مشترك', LucideIcons.userPlus300, _kPositive);
+      return _ActionMeta(tl('إضافة مشترك'), LucideIcons.userPlus300, _kPositive);
     case 'SUBSCRIBER_EDIT':
       // 2026-08-26: تعديل موقع GPS يستعمل نفس النوع لكن الأيقونة
       // والتسمية تعكس العملية الفعليّة من الوصف.
       if (desc.contains('موقع GPS')) {
         final isClear = desc.contains('حذف موقع');
         return _ActionMeta(
-          isClear ? 'حذف موقع' : 'إضافة موقع',
+          isClear ? tl('حذف موقع') : tl('إضافة موقع'),
           LucideIcons.mapPin300,
           AppColors.success,
         );
       }
       return _ActionMeta(
-          'تعديل مشترك', LucideIcons.pencil300, AppColors.brandAccent);
+          tl('تعديل مشترك'), LucideIcons.pencil300, AppColors.brandAccent);
     case 'SUBSCRIBER_DELETE':
-      return _ActionMeta('حذف مشترك', LucideIcons.trash2300, AppColors.error,
+      return _ActionMeta(tl('حذف مشترك'), LucideIcons.trash2300, AppColors.error,
           debit: false);
     case 'SUBSCRIBER_ENABLE':
-      return _ActionMeta('تشغيل', LucideIcons.circleCheck300, AppColors.success);
+      return _ActionMeta(tl('تشغيل'), LucideIcons.circleCheck300, AppColors.success);
     case 'SUBSCRIBER_DISABLE':
-      return _ActionMeta('تعطيل', LucideIcons.ban300, AppColors.warning);
+      return _ActionMeta(tl('تعطيل'), LucideIcons.ban300, AppColors.warning);
     case 'SUBSCRIBER_DISCONNECT':
       // فصل جلسة المشترك من الشبكة — مو مالي، فحيادي رمادي.
-      return _ActionMeta('فصل المستخدم', LucideIcons.power300, AppColors.textMid);
+      return _ActionMeta(tl('فصل المستخدم'), LucideIcons.power300, AppColors.textMid);
     case 'BALANCE_ADD':
       // «إلغاء إضافة دين/رصيد» (١٧ نوفمبر — server/opVoids.js): السطر المقابل باسمه — إلغاء الدين يُنقص الدين (موجبٌ أخضر)،
       // وإلغاء الرصيد يُنقص رصيده (سالبٌ أحمر).
       if (desc.startsWith('إلغاء إضافة رصيد')) {
-        return _ActionMeta('إلغاء إضافة رصيد', LucideIcons.undo2300, AppColors.error, debit: true);
+        return _ActionMeta(tl('إلغاء إضافة رصيد'), LucideIcons.undo2300, AppColors.error, debit: true);
       }
       if (desc.startsWith('إلغاء إضافة دين')) {
-        return _ActionMeta('إلغاء إضافة دين', LucideIcons.undo2300, _kPositive);
+        return _ActionMeta(tl('إلغاء إضافة دين'), LucideIcons.undo2300, _kPositive);
       }
       // إلغاء بيعٍ على الدين: السطر نفسه بمبلغٍ سالب يُنقص الدين — موجبٌ أخضر.
       if (desc.startsWith('إلغاء بيع')) {
-        return _ActionMeta('إنقاص دين (إلغاء بيع)', LucideIcons.undo2300, _kPositive);
+        return _ActionMeta(tl('إنقاص دين (إلغاء بيع)'), LucideIcons.undo2300, _kPositive);
       }
       // «إلغاء تسديد» في كشف دفتر ايرث لنك (١١ نوفمبر): حركة الإرجاع تُعرض «إضافة دين» بمبلغها ووصفها يبدأ باسمها.
       if (desc.startsWith('إلغاء تسديد')) {
-        return _ActionMeta('إلغاء تسديد', LucideIcons.undo2300, AppColors.error,
+        return _ActionMeta(tl('إلغاء تسديد'), LucideIcons.undo2300, AppColors.error,
             debit: true);
       }
       // «إلغاء تسديد» بالربط (١١ نوفمبر): الدين كان أُعيد يدويّاً بإضافة دين — سطر تسويته بمبلغٍ سالب يُسقط تلك الإضافة من
       // «ديون جديدة» (دين المشترك نفسه لم يتغيّر).
       if (desc.startsWith('تسوية إلغاء تسديد')) {
-        return _ActionMeta('تسوية إلغاء تسديد', LucideIcons.undo2300, AppColors.textMid);
+        return _ActionMeta(tl('تسوية إلغاء تسديد'), LucideIcons.undo2300, AppColors.textMid);
       }
       // إضافة دين = سالب أحمر (مبلغ يزيد على المشترك، خسارة للمدير).
-      return _ActionMeta('إضافة دين', LucideIcons.plus300, AppColors.error,
+      return _ActionMeta(tl('إضافة دين'), LucideIcons.plus300, AppColors.error,
           debit: true);
     case 'BALANCE_DEDUCT':
     case 'DEBT_PAY':
       // «إلغاء إضافة دين» من كشف دفتر ايرث لنك (حركةٌ موجبة تُنقص الدين — ١٧ نوفمبر).
       if (desc.startsWith('إلغاء إضافة دين')) {
-        return _ActionMeta('إلغاء إضافة دين', LucideIcons.undo2300, _kPositive);
+        return _ActionMeta(tl('إلغاء إضافة دين'), LucideIcons.undo2300, _kPositive);
       }
       // «إلغاء تسديد» (١١ نوفمبر): تسديدٌ بمبلغٍ سالب — رجع دينه وخرج مبلغه من الصندوق. سالبٌ أحمر.
       if (amount < 0 || desc.startsWith('إلغاء تسديد')) {
-        return _ActionMeta('إلغاء تسديد', LucideIcons.undo2300, AppColors.error,
+        return _ActionMeta(tl('إلغاء تسديد'), LucideIcons.undo2300, AppColors.error,
             debit: true);
       }
       // BALANCE_DEDUCT + description "تسديد دين …" = تسديد دين فعلياً
       // (مطابق web _shared.tsx:520-522). لون موجب أخضر.
-      return _ActionMeta('تسديد دين', LucideIcons.banknote300, _kPositive);
+      return _ActionMeta(tl('تسديد دين'), LucideIcons.banknote300, _kPositive);
     case 'PAYMENT_ADD':
-      return _ActionMeta('دفعة', LucideIcons.banknote300, AppColors.success);
+      return _ActionMeta(tl('دفعة'), LucideIcons.banknote300, AppColors.success);
     case 'EXPENSE_ADD':
     case 'ADMIN_EXPENSE':
       // ADMIN_EXPENSE من backend /api/reports/finance (صف صناعي).
       // EXPENSE_ADD من ExpensesApi في Activity Log. نفس المعنى، نفس التصميم.
-      return _ActionMeta('مصروف', LucideIcons.receipt300, AppColors.error,
+      return _ActionMeta(tl('مصروف'), LucideIcons.receipt300, AppColors.error,
           debit: true);
     // قسم «المبيعات»: بيع موادٍّ نقداً (داخل) وإلغاؤه (إرجاع المبلغ — خارج).
     case 'SALE':
-      return _ActionMeta('بيع مواد', LucideIcons.shoppingCart300, _kPositive);
+      return _ActionMeta(tl('بيع مواد'), LucideIcons.shoppingCart300, _kPositive);
     case 'SALE_VOID':
-      return _ActionMeta('إلغاء بيع', LucideIcons.undo2300, AppColors.error,
+      return _ActionMeta(tl('إلغاء بيع'), LucideIcons.undo2300, AppColors.error,
           debit: true);
     // خسارة مواد (تالف، عطلان شُطب، إرجاعٌ للمورّد) تُطرح من الربح؛ وإلغاؤها (أو إرجاعٌ بأكثر من قيمته)
     // بالسالب يُرجعها — الإشارة من المبلغ نفسه.
     case 'GOODS_LOSS':
       final undo = desc.startsWith('إلغاء خسارة');
-      return _ActionMeta(undo ? 'إلغاء خسارة مواد' : 'خسارة مواد',
+      return _ActionMeta(undo ? tl('إلغاء خسارة مواد') : tl('خسارة مواد'),
           undo ? LucideIcons.undo2300 : LucideIcons.packageX300,
           amount > 0 ? AppColors.error : _kPositive,
           debit: amount > 0);
@@ -507,76 +508,76 @@ _ActionMeta _actionMeta(String at, String desc, {num amount = 0}) {
       }
       return _ActionMeta(label, LucideIcons.handCoins300, AppColors.error, debit: true);
     case 'EXPENSE_EDIT':
-      return _ActionMeta('تعديل مصروف', LucideIcons.receipt300, AppColors.error);
+      return _ActionMeta(tl('تعديل مصروف'), LucideIcons.receipt300, AppColors.error);
     case 'EXPENSE_DELETE':
-      return _ActionMeta('حذف مصروف', LucideIcons.receipt300, AppColors.error);
+      return _ActionMeta(tl('حذف مصروف'), LucideIcons.receipt300, AppColors.error);
     // 2026-10-02: «تسوية الحساب» وتدقيق عرض بيانات دخول الأجهزة.
     case 'ACCOUNT_SETTLE':
       return _ActionMeta(
-          'تسوية حساب', LucideIcons.handCoins300, AppColors.brandAccent);
+          tl('تسوية حساب'), LucideIcons.handCoins300, AppColors.brandAccent);
     case 'ACCOUNT_SETTLE_VOID':
-      return _ActionMeta('إلغاء تسوية', LucideIcons.rotateCcw300, AppColors.error);
+      return _ActionMeta(tl('إلغاء تسوية'), LucideIcons.rotateCcw300, AppColors.error);
     case 'ACCOUNT_OPEN':
-      return _ActionMeta('بداية الحساب', LucideIcons.play300, AppColors.brandAccent);
+      return _ActionMeta(tl('بداية الحساب'), LucideIcons.play300, AppColors.brandAccent);
     case 'DEVICE_CREDENTIALS_VIEW':
       return _ActionMeta(
-          'عرض بيانات دخول جهاز', LucideIcons.keyRound300, AppColors.textMid);
+          tl('عرض بيانات دخول جهاز'), LucideIcons.keyRound300, AppColors.textMid);
     case 'MANAGER_ADD':
       return _ActionMeta(
-          'إضافة مدير', LucideIcons.userPlus300, AppColors.brandAccent);
+          tl('إضافة مدير'), LucideIcons.userPlus300, AppColors.brandAccent);
     case 'MANAGER_EDIT':
       return _ActionMeta(
-          'تعديل مدير', LucideIcons.pencil300, AppColors.brandAccent);
+          tl('تعديل مدير'), LucideIcons.pencil300, AppColors.brandAccent);
     case 'MANAGER_DELETE':
-      return _ActionMeta('حذف مدير', LucideIcons.trash2300, AppColors.error);
+      return _ActionMeta(tl('حذف مدير'), LucideIcons.trash2300, AppColors.error);
     case 'ADMIN_ADD':
       return _ActionMeta(
-          'إضافة موظف', LucideIcons.userPlus300, AppColors.brandAccent);
+          tl('إضافة موظف'), LucideIcons.userPlus300, AppColors.brandAccent);
     case 'ADMIN_EDIT':
       return _ActionMeta(
-          'تعديل موظف', LucideIcons.pencil300, AppColors.brandAccent);
+          tl('تعديل موظف'), LucideIcons.pencil300, AppColors.brandAccent);
     case 'ADMIN_DELETE':
-      return _ActionMeta('حذف موظف', LucideIcons.trash2300, AppColors.error);
+      return _ActionMeta(tl('حذف موظف'), LucideIcons.trash2300, AppColors.error);
     case 'PACKAGE_EDIT':
       return _ActionMeta(
-          'تعديل باقة', LucideIcons.package300, AppColors.brandAccent);
+          tl('تعديل باقة'), LucideIcons.package300, AppColors.brandAccent);
     case 'DISCOUNT_SET':
-      return _ActionMeta('تطبيق خصم', LucideIcons.tag300, AppColors.success);
+      return _ActionMeta(tl('تطبيق خصم'), LucideIcons.tag300, AppColors.success);
     case 'DISCOUNT_REMOVE':
-      return _ActionMeta('إزالة خصم', LucideIcons.tag300, AppColors.warning);
+      return _ActionMeta(tl('إزالة خصم'), LucideIcons.tag300, AppColors.warning);
     case 'WHATSAPP_SEND_MESSAGE':
-      return const _ActionMeta(
-          'إرسال واتساب', LucideIcons.messageCircle300, AppColors.channelWhatsApp);
+      return _ActionMeta(
+          tl('إرسال واتساب'), LucideIcons.messageCircle300, AppColors.channelWhatsApp);
     case 'WHATSAPP_CONNECT':
-      return const _ActionMeta(
-          'اتصال واتساب', LucideIcons.smartphone300, AppColors.channelWhatsApp);
+      return _ActionMeta(
+          tl('اتصال واتساب'), LucideIcons.smartphone300, AppColors.channelWhatsApp);
     case 'WHATSAPP_DISCONNECT':
       return _ActionMeta(
-          'فصل واتساب', LucideIcons.smartphone300, AppColors.warning);
+          tl('فصل واتساب'), LucideIcons.smartphone300, AppColors.warning);
     case 'WHATSAPP_TEMPLATE_SAVE':
-      return const _ActionMeta(
-          'حفظ قالب WA', LucideIcons.fileText300, AppColors.channelWhatsApp);
+      return _ActionMeta(
+          tl('حفظ قالب WA'), LucideIcons.fileText300, AppColors.channelWhatsApp);
     case 'WHATSAPP_TEMPLATE_DELETE':
       return _ActionMeta(
-          'حذف قالب WA', LucideIcons.fileText300, AppColors.warning);
+          tl('حذف قالب WA'), LucideIcons.fileText300, AppColors.warning);
     case 'PRINT_RECEIPT':
       return _ActionMeta(
-          'طباعة وصل', LucideIcons.printer300, AppColors.brandAccent);
+          tl('طباعة وصل'), LucideIcons.printer300, AppColors.brandAccent);
     case 'PRINT_TEMPLATE_SAVE':
       return _ActionMeta(
-          'حفظ قالب طباعة', LucideIcons.fileText300, AppColors.brandAccent);
+          tl('حفظ قالب طباعة'), LucideIcons.fileText300, AppColors.brandAccent);
     case 'LOGIN':
       return _ActionMeta(
-          'تسجيل دخول', LucideIcons.circleCheck300, AppColors.success);
+          tl('تسجيل دخول'), LucideIcons.circleCheck300, AppColors.success);
     case 'LOGOUT':
-      return _ActionMeta('تسجيل خروج', LucideIcons.power300, AppColors.warning);
+      return _ActionMeta(tl('تسجيل خروج'), LucideIcons.power300, AppColors.warning);
     case 'LOGIN_FAILED':
-      return _ActionMeta('فشل دخول', LucideIcons.alertCircle300, AppColors.error);
+      return _ActionMeta(tl('فشل دخول'), LucideIcons.alertCircle300, AppColors.error);
     case 'EXPIRY_NOTIFICATION':
       return _ActionMeta(
-          'إشعار انتهاء', LucideIcons.bellRing300, AppColors.warning);
+          tl('إشعار انتهاء'), LucideIcons.bellRing300, AppColors.warning);
     case 'SYSTEM_ERROR':
-      return _ActionMeta('خطأ', LucideIcons.alertTriangle300, AppColors.error);
+      return _ActionMeta(tl('خطأ'), LucideIcons.alertTriangle300, AppColors.error);
     default:
       return _ActionMeta(at, LucideIcons.activity300, AppColors.textMid);
   }

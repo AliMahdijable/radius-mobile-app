@@ -16,6 +16,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bulk pay-debt sheet — mirrors v1's bulk_renew_sheet per-row pattern
 /// from mobile-app/lib/screens/subscribers/bulk_renew_sheet.dart. The
@@ -54,7 +55,7 @@ Future<bool?> showBulkPayDebtSheet(
   if (SubscribersApi.offlineSnapshotAt != null) {
     showSheetSnack(
       context,
-      'التسديد يحتاج اتصالاً — الأرقام المعروضة نسخةٌ محفوظة',
+      tl('التسديد يحتاج اتصالاً — الأرقام المعروضة نسخةٌ محفوظة'),
       isError: true,
     );
     return Future.value(false);
@@ -268,7 +269,7 @@ class _BulkPayDebtSheetState extends State<_BulkPayDebtSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.banknote300,
         title: 'sheets.bulk_pay_debt_title'.tr(),
-        subtitle: '${_rows.length} مشترك',
+        subtitle: tl('{0} مشترك', [_rows.length]),
         tint: AppColors.brandAccent,
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),

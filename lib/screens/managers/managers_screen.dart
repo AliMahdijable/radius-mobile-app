@@ -37,6 +37,7 @@ import '../../widgets/merged_section.dart';
 import '../../models/merged_company.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مديول "المدراء الفرعيون" — قائمة + بحث + add/edit/delete + عمليات
 /// رصيد (شحن/سحب/نقاط). v1 web parity.
@@ -71,15 +72,15 @@ class _ManagersScreenState extends State<ManagersScreen> {
 
   /// «الترتيب بالنقر» (المرحلة ٣ — المالك ٢٣ نوفمبر): «رتّب حسب» بحقول البطاقة نفسها وكالموقع (lib/list-sorts.ts MGR_SORT) —
   /// أوّل نقرة الأنفع (الأسماء أ ← ي، الأرقام الأكبر)، الثانية تقلب، الثالثة ترجع ترتيب الساس (اليوزر) كما وصل؛ يُحفظ على الجهاز.
-  static const _sortFields = [
-    OrderField('username', 'المدير', OrderKind.text),
-    OrderField('name', 'الاسم', OrderKind.text),
-    OrderField('balance', 'الرصيد', OrderKind.number),
-    OrderField('debt', 'الدين', OrderKind.number),
-    OrderField('points', 'النقاط', OrderKind.number),
-    OrderField('users', 'المشتركون', OrderKind.number),
-    OrderField('acl', 'الصلاحية', OrderKind.text),
-    OrderField('status', 'الحالة', OrderKind.number),
+  static final _sortFields = [
+    OrderField('username', tl('المدير'), OrderKind.text),
+    OrderField('name', tl('الاسم'), OrderKind.text),
+    OrderField('balance', tl('الرصيد'), OrderKind.number),
+    OrderField('debt', tl('الدين'), OrderKind.number),
+    OrderField('points', tl('النقاط'), OrderKind.number),
+    OrderField('users', tl('المشتركون'), OrderKind.number),
+    OrderField('acl', tl('الصلاحية'), OrderKind.text),
+    OrderField('status', tl('الحالة'), OrderKind.number),
   ];
   OrderValue? _sort;
 
@@ -263,7 +264,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
       case ManagerAction.showPassword:
         await _showManagerPassword(m);
       case ManagerAction.copyUsername:
-        await copyToClipboard(context, m.username, label: 'اسم المدير');
+        await copyToClipboard(context, m.username, label: tl('اسم المدير'));
       case ManagerAction.delete:
         await _confirmDelete(m);
     }
@@ -272,13 +273,13 @@ class _ManagersScreenState extends State<ManagersScreen> {
   /// 2026-08-26: عرض كلمة سرّ المدير الفرعي.
   /// backend يحضرها من whatsapp_sessions.admin_password_encrypted.
   Future<void> _showManagerPassword(Manager m) async {
-    final tid = _snack('جارٍ الجلب...', persistent: true);
+    final tid = _snack(tl('جارٍ الجلب...'), persistent: true);
     final res = await ManagersApi.fetchPassword(m.id);
     tid?.close();
     if (!mounted) return;
     if (res.password == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(res.message ?? 'تعذّر جلب كلمة المرور'),
+        content: Text(res.message ?? tl('تعذّر جلب كلمة المرور')),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -287,7 +288,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
     await showRevealPasswordSheet(
       context,
       title: m.username,
-      subtitle: 'كلمة مرور المدير الفرعي',
+      subtitle: tl('كلمة مرور المدير الفرعي'),
       password: res.password!,
       accentColor: AppColors.brandAccent,
     );
@@ -423,7 +424,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
             child: RpKpiCard(
               key: const ValueKey('mgr-kpi-balance'),
               kpi: RpKpi(
-                label: 'إجمالي الأرصدة',
+                label: tl('إجمالي الأرصدة'),
                 value: _totalBalance,
                 icon: LucideIcons.wallet300,
                 tone: _totalBalance < 0 ? RpTone.loss : RpTone.money,
@@ -439,10 +440,10 @@ class _ManagersScreenState extends State<ManagersScreen> {
                 label: 'mgr.title'.tr(),
                 value: _total,
                 isCount: true,
-                unit: 'مدير',
+                unit: tl('مدير'),
                 icon: LucideIcons.users300,
                 tone: RpTone.info,
-                hint: off > 0 ? '${_rows.length - off} ${'mgr.active'.tr()} · $off معطّل' : null,
+                hint: off > 0 ? tl('{0} {1} · {2} معطّل', [_rows.length - off, 'mgr.active'.tr(), off]) : null,
               ),
               compareWith: '',
             ),
@@ -463,7 +464,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
             icon: LucideIcons.listOrdered300,
             title: 'mgr.title'.tr(),
             tone: RpTone.neutral,
-            trailing: Text('${formatIQD(filtered.length)} مدير', style: AppType.pillBold(color: AppColors.textMid)),
+            trailing: Text(tl('{0} مدير', [formatIQD(filtered.length)]), style: AppType.pillBold(color: AppColors.textMid)),
           ),
           const SizedBox(height: Sp.md),
           RpSearchBox(
@@ -495,7 +496,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
                 key: const ValueKey('mgr-load-retry'),
                 onPressed: _load,
                 icon: const Icon(LucideIcons.refreshCw300, size: 14),
-                label: const Text('إعادة المحاولة'),
+                label: Text(tl('إعادة المحاولة')),
               ),
             ),
             const SizedBox(height: Sp.sm),
@@ -561,7 +562,7 @@ class _ManagerTile extends StatelessWidget {
       if (m.company.isNotEmpty) m.company,
     ];
     final counts = [
-      '${formatIQD(m.usersCount)} مشترك',
+      tl('{0} مشترك', [formatIQD(m.usersCount)]),
       if (points > 0) '${'sheets.points'.tr()} ${formatIQD(points)}',
     ];
     final debts = [
@@ -593,7 +594,7 @@ class _ManagerTile extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(m.username, style: AppType.bodyBold(color: AppColors.textHi)),
-                        if (!m.isActive) const ToneChip(label: 'معطّل', tone: AppTone.danger, dense: true),
+                        if (!m.isActive) ToneChip(label: tl('معطّل'), tone: AppTone.danger, dense: true),
                       ],
                     ),
                     if (hasName) Text(m.fullName, style: AppType.micro(color: AppColors.textMid), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -647,9 +648,9 @@ class _BalanceRequestsBanner extends StatelessWidget {
               Icon(LucideIcons.handCoins300, color: AppColors.warningOnSoft),
               const SizedBox(width: Sp.md),
               Expanded(
-                child: Text('طلبات الرصيد — $count بانتظارك', style: AppType.bodyStrong(color: AppColors.warningOnSoft)),
+                child: Text(tl('طلبات الرصيد — {0} بانتظارك', [count]), style: AppType.bodyStrong(color: AppColors.warningOnSoft)),
               ),
-              Icon(LucideIcons.chevronLeft300, color: AppColors.warningOnSoft),
+              Icon(tlChevronFwd, color: AppColors.warningOnSoft),
             ]),
           ),
         ),

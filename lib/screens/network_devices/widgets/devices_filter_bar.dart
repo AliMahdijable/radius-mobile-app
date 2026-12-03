@@ -14,6 +14,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../devices_filters.dart';
 import 'brand_badge.dart' show TypeIcon;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // أعلى صفحة «الأجهزة» (المالك ١ نوفمبر: «٤ حقول فلاتر واضافات وتوزيع اجهزه ومناطق ماخذات هواي من الصفحه»).
 //
@@ -270,10 +271,10 @@ class _DevicesFilterStripState extends State<DevicesFilterStrip> {
       DeviceFilterChip(
         key: const ValueKey('devices-filters'),
         icon: LucideIcons.slidersHorizontal300,
-        label: 'تصفية',
+        label: tl('تصفية'),
         soft: !f.isEmpty,
         badge: f.count,
-        tooltip: 'الحالة والنوع والمناطق',
+        tooltip: tl('الحالة والنوع والمناطق'),
         onTap: widget.onOpenSheet,
       ),
       if (f.region != null) ...[
@@ -281,10 +282,10 @@ class _DevicesFilterStripState extends State<DevicesFilterStrip> {
         DeviceFilterChip(
           key: const ValueKey('devices-region-chip'),
           dot: widget.regionColor ?? AppColors.textMid,
-          label: widget.regionName ?? 'منطقة',
+          label: widget.regionName ?? tl('منطقة'),
           selected: true,
           removable: true,
-          tooltip: 'إزالة تصفية المنطقة',
+          tooltip: tl('إزالة تصفية المنطقة'),
           onTap: () => widget.onChanged(f.withRegion(null)),
         ),
       ],
@@ -292,7 +293,7 @@ class _DevicesFilterStripState extends State<DevicesFilterStrip> {
       // بلا أيقونة: الشريط على ٣٩٠ يتّسع بها لطرف أوّل نوعٍ بعده — دليلٌ أنّ في الشريط بقيّة.
       DeviceFilterChip(
         key: const ValueKey('devices-clear-filters'),
-        label: 'الكلّ',
+        label: tl('الكلّ'),
         count: x.total,
         countColor: AppColors.textHi,
         selected: f.isEmpty,
@@ -302,7 +303,7 @@ class _DevicesFilterStripState extends State<DevicesFilterStrip> {
       DeviceFilterChip(
         key: const ValueKey('devices-status-online'),
         dot: f.status == 'online' ? AppColors.onBrand : AppColors.success,
-        label: 'متّصل',
+        label: tl('متّصل'),
         count: x.status('online'),
         countColor: AppColors.success,
         selected: f.status == 'online',
@@ -312,7 +313,7 @@ class _DevicesFilterStripState extends State<DevicesFilterStrip> {
       DeviceFilterChip(
         key: const ValueKey('devices-status-offline'),
         dot: f.status == 'offline' ? AppColors.onBrand : AppColors.error,
-        label: 'مفصول',
+        label: tl('مفصول'),
         count: x.status('offline'),
         countColor: AppColors.error,
         selected: f.status == 'offline',
@@ -458,12 +459,12 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.slidersHorizontal300,
-        title: 'التصفية',
-        subtitle: _f.isEmpty && n == x.total ? 'كلّ الأجهزة · ${x.total}' : 'يعرض $n من ${x.total}',
+        title: tl('التصفية'),
+        subtitle: _f.isEmpty && n == x.total ? tl('كلّ الأجهزة · {0}', [x.total]) : tl('يعرض {0} من {1}', [n, x.total]),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: n == 0 ? 'لا نتائج — غيّر التصفية' : 'عرض ${arCount(n, one: 'جهاز واحد', two: 'جهازين', few: 'أجهزة', many: 'جهازاً')}',
+        label: n == 0 ? tl('لا نتائج — غيّر التصفية') : tl('عرض {0}', [arCount(n, one: tl('جهاز واحد'), two: tl('جهازين'), few: tl('أجهزة'), many: tl('جهازاً'))]),
         icon: LucideIcons.check300,
         onPressed: () => Navigator.of(context).pop(),
         leading: _ResetButton(enabled: !_f.isEmpty, onTap: () => _set(DevicesFilter.none)),
@@ -474,11 +475,11 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Group(
-            label: 'الحالة',
+            label: tl('الحالة'),
             children: [
               DeviceFilterChip(
                 icon: LucideIcons.layers300,
-                label: 'الكلّ',
+                label: tl('الكلّ'),
                 count: _sum(x.byStatus),
                 countColor: AppColors.textHi,
                 selected: _f.status == null,
@@ -486,7 +487,7 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
               ),
               DeviceFilterChip(
                 dot: _f.status == 'online' ? AppColors.onBrand : AppColors.success,
-                label: 'متّصل',
+                label: tl('متّصل'),
                 count: x.status('online'),
                 countColor: AppColors.success,
                 selected: _f.status == 'online',
@@ -494,7 +495,7 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
               ),
               DeviceFilterChip(
                 dot: _f.status == 'offline' ? AppColors.onBrand : AppColors.error,
-                label: 'مفصول',
+                label: tl('مفصول'),
                 count: x.status('offline'),
                 countColor: AppColors.error,
                 selected: _f.status == 'offline',
@@ -504,11 +505,11 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
           ),
           const SizedBox(height: Sp.lg),
           _Group(
-            label: 'النوع',
+            label: tl('النوع'),
             children: [
               DeviceFilterChip(
                 icon: LucideIcons.layoutGrid300,
-                label: 'كلّ الأنواع',
+                label: tl('كلّ الأنواع'),
                 count: _sum(x.byType),
                 countColor: AppColors.textHi,
                 selected: _f.type == null,
@@ -526,11 +527,11 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
           ),
           const SizedBox(height: Sp.lg),
           _Group(
-            label: 'المنطقة',
+            label: tl('المنطقة'),
             action: widget.onManageRegions == null
                 ? null
                 : _LinkButton(
-                    label: 'إدارة المناطق',
+                    label: tl('إدارة المناطق'),
                     onTap: () {
                       Navigator.of(context).pop();
                       widget.onManageRegions!();
@@ -539,14 +540,14 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
             children: widget.regions.isEmpty
                 ? [
                     Text(
-                      'لا مناطق بعد — المنطقة تجمع أجهزة البرج أو الحيّ الواحد فتُرشَّح معاً.',
+                      tl('لا مناطق بعد — المنطقة تجمع أجهزة البرج أو الحيّ الواحد فتُرشَّح معاً.'),
                       style: AppType.body(color: AppColors.textMid),
                     ),
                   ]
                 : [
                     DeviceFilterChip(
                       icon: LucideIcons.mapPin300,
-                      label: 'كلّ المناطق',
+                      label: tl('كلّ المناطق'),
                       count: _sum(x.byRegion),
                       countColor: AppColors.textHi,
                       selected: _f.region == null,
@@ -563,7 +564,7 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
                     if (widget.hasUnassigned || orphans > 0 || _f.region == DevicesFacets.noRegion)
                       DeviceFilterChip(
                         dot: AppColors.textLow,
-                        label: 'بلا منطقة',
+                        label: tl('بلا منطقة'),
                         count: orphans,
                         selected: _f.region == DevicesFacets.noRegion,
                         onTap: () => _set(_f.withRegion(
@@ -627,7 +628,7 @@ class _LinkButton extends StatelessWidget {
           children: [
             Text(label, maxLines: 1, style: AppType.link().copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(width: Sp.xxs),
-            Icon(LucideIcons.chevronLeft300, size: 14, color: AppColors.brandAccent),
+            Icon(tlChevronFwd, size: 14, color: AppColors.brandAccent),
           ],
         ),
       ),
@@ -659,7 +660,7 @@ class _ResetButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
             child: Center(
               child: Text(
-                'إعادة تعيين',
+                tl('إعادة تعيين'),
                 style: AppType.button(color: enabled ? AppColors.textBody : AppColors.textHint),
               ),
             ),

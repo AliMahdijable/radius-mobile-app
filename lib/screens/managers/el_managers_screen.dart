@@ -19,6 +19,7 @@ import 'custom_debts_screen.dart';
 import 'sheets/el_topup_sheet.dart';
 import 'sheets/el_wa_phone_sheet.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «المدراء» لموزّع ايرث لنك (٢٠ نوفمبر ٢٠٢٦ — المالك: «قسم ايرثلنك نكدر نفتحله قسم المدراء بس خاص بس ديون اخرى وشحن رصيد للمدراء
 /// يعني ماكو لا نقاط ولا سحب ولا تغيير معلومات»).
@@ -89,7 +90,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
     final line = r.noticeLine;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       // رسالة الخادم ووصف فائدته بعملة التطبيق («تمّ شحن IQD 50,000…» — iqdText)
-      content: Text(iqdText([r.message ?? 'تمّ الشحن', if (r.feeLine != null) r.feeLine!, if (line != null) line].join('\n')),
+      content: Text(iqdText([r.message ?? tl('تمّ الشحن'), if (r.feeLine != null) r.feeLine!, if (line != null) line].join('\n')),
           style: const TextStyle(height: 1.5)),
       backgroundColor: AppColors.brand,
       behavior: SnackBarBehavior.floating,
@@ -128,8 +129,8 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('المدراء', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-            Text('حساباتك التابعة في ايرث لنك', style: AppType.muted().copyWith(fontSize: 11)),
+            Text(tl('المدراء'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+            Text(tl('حساباتك التابعة في ايرث لنك'), style: AppType.muted().copyWith(fontSize: 11)),
           ],
         ),
       ),
@@ -155,9 +156,9 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
                     children: [
                       RpTitle(
                         icon: LucideIcons.listOrdered300,
-                        title: 'حساباتك التابعة',
+                        title: tl('حساباتك التابعة'),
                         tone: RpTone.neutral,
-                        trailing: Text('${formatIQD(rows.length)} مدير', style: AppType.pillBold(color: AppColors.textMid)),
+                        trailing: Text(tl('{0} مدير', [formatIQD(rows.length)]), style: AppType.pillBold(color: AppColors.textMid)),
                       ),
                       const SizedBox(height: Sp.x6),
                       _scopeNote(),
@@ -165,7 +166,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
                       RpSearchBox(
                         key: const ValueKey('elmgr-search'),
                         query: _query,
-                        hint: 'ابحث باسم المدير',
+                        hint: tl('ابحث باسم المدير'),
                         onChanged: (v) => setState(() => _query = v.trim()),
                       ),
                       if (!_loading && rows.length > 1) ...[
@@ -220,7 +221,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
             child: RpKpiCard(
               key: const ValueKey('elmgr-kpi-balance'),
               kpi: RpKpi(
-                label: 'رصيد إيداعك',
+                label: tl('رصيد إيداعك'),
                 value: bal ?? 0,
                 display: bal == null ? '—' : null,
                 icon: LucideIcons.wallet300,
@@ -234,12 +235,12 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
             child: RpKpiCard(
               key: const ValueKey('elmgr-kpi-count'),
               kpi: RpKpi(
-                label: 'المدراء',
+                label: tl('المدراء'),
                 value: _rows.length,
-                display: arCount(_rows.length, one: 'مدير واحد', two: 'مديران', few: 'مدراء', many: 'مديراً'),
+                display: arCount(_rows.length, one: tl('مدير واحد'), two: tl('مديران'), few: tl('مدراء'), many: tl('مديراً')),
                 icon: LucideIcons.users300,
                 tone: RpTone.info,
-                hint: debt > 0 ? 'ديون أخرى عليهم ${rpMoney(debt)}' : null,
+                hint: debt > 0 ? tl('ديون أخرى عليهم {0}', [rpMoney(debt)]) : null,
               ),
               compareWith: '',
             ),
@@ -256,7 +257,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
         Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.info300, size: 13, color: AppColors.textMid)),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('ايرث لنك تسمح بشحن رصيدهم وحده — لا سحب ولا نقاط ولا تعديل معلومات', style: AppType.micro(color: AppColors.textMid)),
+          child: Text(tl('ايرث لنك تسمح بشحن رصيدهم وحده — لا سحب ولا نقاط ولا تعديل معلومات'), style: AppType.micro(color: AppColors.textMid)),
         ),
       ],
     );
@@ -270,10 +271,10 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
         children: [
           Icon(LucideIcons.userCog300, size: 36, color: AppColors.textLow),
           const SizedBox(height: 10),
-          Text('قسم «المدراء» لم يُفتح لحسابك بعد',
+          Text(tl('قسم «المدراء» لم يُفتح لحسابك بعد'),
               textAlign: TextAlign.center, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 14)),
           const SizedBox(height: 4),
-          Text('يُفتح قريباً — شحن رصيد حساباتك التابعة وديونها الأخرى من هنا',
+          Text(tl('يُفتح قريباً — شحن رصيد حساباتك التابعة وديونها الأخرى من هنا'),
               textAlign: TextAlign.center, style: AppType.muted().copyWith(fontSize: 12.5)),
           if (!Perms.isEmployee) ...[
             const SizedBox(height: Sp.md),
@@ -285,7 +286,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
               ),
               icon: Icon(LucideIcons.arrowRightLeft300, size: 16, color: AppColors.brandAccent),
-              label: const Text('تحويل الرصيد', style: TextStyle(fontWeight: FontWeight.w700)),
+              label: Text(tl('تحويل الرصيد'), style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
         ],
@@ -300,7 +301,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
         children: [
           Icon(LucideIcons.userX300, size: 36, color: AppColors.textLow),
           const SizedBox(height: 10),
-          Text(_error ?? (_query.isEmpty ? 'لا حسابات تابعة لك في ايرث لنك' : 'لا نتائج لـ«$_query»'),
+          Text(_error ?? (_query.isEmpty ? tl('لا حسابات تابعة لك في ايرث لنك') : tl('لا نتائج لـ«{0}»', [_query])),
               textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textHi).copyWith(fontSize: 13)),
         ],
       ),
@@ -348,14 +349,14 @@ class _ElManagerTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(m.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
-                    Text('حساب تابع · #${m.index}', style: AppType.micro(color: AppColors.textMid)),
+                    Text(tl('حساب تابع · #{0}', [m.index]), style: AppType.micro(color: AppColors.textMid)),
                     Text(
-                      m.otherDebt > 0 ? 'ديون أخرى ${rpMoney(m.otherDebt)}' : 'ديون أخرى: لا شيء',
+                      m.otherDebt > 0 ? tl('ديون أخرى {0}', [rpMoney(m.otherDebt)]) : tl('ديون أخرى: لا شيء'),
                       style: m.otherDebt > 0 ? AppType.microBold(color: AppColors.warning) : AppType.micro(color: AppColors.textLow),
                     ),
                     if (m.lastTopupAmount != null && m.lastTopupAt != null)
                       Text(
-                        'آخر شحن ${formatIQD(m.lastTopupAmount!)} · ${_ymd(m.lastTopupAt!)}${m.lastTopupAsDebt ? ' · آجل' : ''}',
+                        tl('آخر شحن {0} · {1}{2}', [formatIQD(m.lastTopupAmount!), _ymd(m.lastTopupAt!), m.lastTopupAsDebt ? tl(' · آجل') : '']),
                         style: AppType.micro(color: AppColors.textMid),
                       ),
                     const SizedBox(height: Sp.xxs),
@@ -363,7 +364,7 @@ class _ElManagerTile extends StatelessWidget {
                     if (m.waPhone != null)
                       _chip(
                         icon: LucideIcons.messageCircle300,
-                        label: 'واتساب',
+                        label: tl('واتساب'),
                         value: m.waPhone!,
                         color: AppColors.channelWhatsApp,
                         ltr: true,
@@ -372,7 +373,7 @@ class _ElManagerTile extends StatelessWidget {
                     else if (!topupLocked)
                       _chip(
                         icon: LucideIcons.plus300,
-                        label: 'أضف رقم واتساب',
+                        label: tl('أضف رقم واتساب'),
                         value: '',
                         color: AppColors.textMid,
                         onTap: onWa,
@@ -397,9 +398,9 @@ class _ElManagerTile extends StatelessWidget {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
                   ),
                   icon: topupLocked ? const PermLockIcon(size: 15) : const Icon(LucideIcons.arrowUpToLine300, size: 15),
-                  label: const FittedBox(
+                  label: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('شحن رصيد', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.35)),
+                    child: Text(tl('شحن رصيد'), maxLines: 1, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.35)),
                   ),
                 ),
               ),
@@ -417,7 +418,7 @@ class _ElManagerTile extends StatelessWidget {
                   icon: debtsLocked ? const PermLockIcon(size: 15) : Icon(LucideIcons.receipt300, size: 15, color: AppColors.warning),
                   label: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Text('ديون أخرى',
+                    child: Text(tl('ديون أخرى'),
                         maxLines: 1,
                         style: TextStyle(
                             fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.35, color: debtsLocked ? LockedStyle.title : null)),

@@ -20,6 +20,7 @@ import '../../theme/typography.dart';
 import '../../widgets/skeleton.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ايرث لنك — ثلاث شاشاتٍ للقراءة فقط (البند ٤، EarthLink وحدهم):
 ///   • «استخدام التجريبيّ» → GET /api/v2/el/test-usage
@@ -89,7 +90,7 @@ class _ElTestUsageScreenState extends State<ElTestUsageScreen> {
         _loading = false;
         _merged = m;
         _items = const [];
-        _error = m.parts.any((p) => p.ok) ? null : 'تعذّر جلب استخدام التجريبيّ';
+        _error = m.parts.any((p) => p.ok) ? null : tl('تعذّر جلب استخدام التجريبيّ');
       });
       return;
     }
@@ -237,7 +238,7 @@ class ElAuditScreen extends StatefulWidget {
 
 class _ElAuditScreenState extends State<ElAuditScreen> {
   static const List<int> _counts = [50, 100, 200];
-  static const List<String> _countLabels = ['٥٠', '١٠٠', '٢٠٠'];
+  static final List<String> _countLabels = [tl('٥٠'), tl('١٠٠'), tl('٢٠٠')];
 
   int _index = 1; // ١٠٠ افتراضاً
   List<ElAuditRow>? _items;
@@ -444,7 +445,7 @@ class _ElByPackageScreenState extends State<ElByPackageScreen> {
         _loading = false;
         _merged = m;
         _items = const [];
-        _error = m.parts.any((p) => p.ok) ? null : 'تعذّر جلب الباقات';
+        _error = m.parts.any((p) => p.ok) ? null : tl('تعذّر جلب الباقات');
       });
       return;
     }
@@ -580,11 +581,11 @@ class _ElMerged {
         only: (c) => c.provider == MergedProvider.earthlink,
         countOf: m.countOf,
         total: m.total,
-        problemOf: (c) => m.problemOf(c, failedLabel: 'merged.chip_failed'.trm(), unsupportedLabel: 'ليست ايرث لنك'),
+        problemOf: (c) => m.problemOf(c, failedLabel: 'merged.chip_failed'.trm(), unsupportedLabel: tl('ليست ايرث لنك')),
         note: m.noteFor(MergedMode.focused?.key,
-            unsupportedText: 'ليست ايرث لنك',
+            unsupportedText: tl('ليست ايرث لنك'),
             nameUnsupported: false,
-            missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join('، ')])),
+            missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join(tl('، '))])),
       );
 }
 

@@ -18,6 +18,7 @@ import '../../api/company_route.dart';
 import '../../widgets/merged_section.dart';
 import '../../core/util/fit_hint.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة "حالة الرسائل" — نُقلت من v1 mobile-app/message_logs_screen.
 ///
@@ -160,7 +161,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-            r.ok ? (r.message ?? 'أُعيدت المحاولة') : (r.message ?? 'فشل')),
+            r.ok ? (r.message ?? tl('أُعيدت المحاولة')) : (r.message ?? tl('فشل'))),
         backgroundColor: r.ok ? AppColors.brand : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
@@ -193,13 +194,13 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           title: Text(
-            'حالة الرسائل',
+            tl('حالة الرسائل'),
             style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
           ),
           iconTheme: IconThemeData(color: AppColors.textHi),
           actions: [
             IconButton(
-              tooltip: 'تحديث',
+              tooltip: tl('تحديث'),
               icon:
                   Icon(LucideIcons.refreshCw300, size: 18, color: AppColors.textMid),
               onPressed: _loading ? null : () => _load(refresh: true),
@@ -264,7 +265,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
             maxWidth: c.maxWidth - 48 - 24 - 4,
             style: AppType.muted().copyWith(fontSize: 12.5),
             fieldStyle: AppType.input(color: AppColors.textHi).copyWith(fontSize: 13),
-            candidates: const ['ابحث بالاسم، رقم الهاتف، أو نصّ الرسالة…', 'ابحث بالاسم أو الهاتف أو النصّ', 'بحث'],
+            candidates: [tl('ابحث بالاسم، رقم الهاتف، أو نصّ الرسالة…'), tl('ابحث بالاسم أو الهاتف أو النصّ'), tl('بحث')],
           ),
           hintStyle: AppType.muted().copyWith(fontSize: 12.5),
           prefixIcon:
@@ -308,14 +309,14 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 4),
       child: Row(
         children: [
-          _stat('الكل', t, AppColors.textHi),
+          _stat(tl('الكل'), t, AppColors.textHi),
           const SizedBox(width: 6),
-          _stat('مرسلة', s?.sent ?? 0, AppColors.success),
+          _stat(tl('مرسلة'), s?.sent ?? 0, AppColors.success),
           const SizedBox(width: 6),
-          _stat('انتظار', (s?.pending ?? 0) + (s?.processing ?? 0),
+          _stat(tl('انتظار'), (s?.pending ?? 0) + (s?.processing ?? 0),
               AppColors.warning),
           const SizedBox(width: 6),
-          _stat('فاشلة', s?.failed ?? 0, AppColors.error),
+          _stat(tl('فاشلة'), s?.failed ?? 0, AppColors.error),
         ],
       ),
     );
@@ -349,12 +350,12 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
   }
 
   Widget _statusFilters() {
-    const filters = <(String, String)>[
-      ('all', 'الكل'),
-      ('sent', 'مرسلة'),
-      ('pending', 'انتظار'),
-      ('failed', 'فاشلة'),
-      ('cancelled', 'مُلغاة'),
+    final filters = <(String, String)>[
+      ('all', tl('الكل')),
+      ('sent', tl('مرسلة')),
+      ('pending', tl('انتظار')),
+      ('failed', tl('فاشلة')),
+      ('cancelled', tl('مُلغاة')),
     ];
     return SizedBox(
       height: 30,
@@ -384,14 +385,14 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
     // "دفع" → "تسديد" — يعرض فقط رسائل تأكيد تسديد المشترك لدينه
     // (💳 تأكيد تسديد الاشتراك). backend type=payment أصلاً محدود على
     // (%تأكيد تسديد%, %تم تسديد دفعة%) فالنتيجة دقيقة.
-    const filters = <(String, String)>[
-      ('all', 'كل الأنواع'),
-      ('broadcast', 'تبليغ'),
-      ('debt_reminder', 'تذكير دين'),
-      ('expiry_warning', 'قرب انتهاء'),
-      ('service_end', 'انتهاء الخدمة'),
-      ('activation', 'تفعيل'),
-      ('payment', 'تسديد'),
+    final filters = <(String, String)>[
+      ('all', tl('كل الأنواع')),
+      ('broadcast', tl('تبليغ')),
+      ('debt_reminder', tl('تذكير دين')),
+      ('expiry_warning', tl('قرب انتهاء')),
+      ('service_end', tl('انتهاء الخدمة')),
+      ('activation', tl('تفعيل')),
+      ('payment', tl('تسديد')),
     ];
     return SizedBox(
       height: 30,
@@ -452,10 +453,10 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
             children: [
               Icon(LucideIcons.inbox300, size: 56, color: AppColors.textLow),
               const SizedBox(height: 12),
-              Text('لا توجد رسائل مطابقة',
+              Text(tl('لا توجد رسائل مطابقة'),
                   style: AppType.subtitle(color: AppColors.textMid)),
               const SizedBox(height: 4),
-              Text('جرّب تغيير التصفية أو إزالة البحث',
+              Text(tl('جرّب تغيير التصفية أو إزالة البحث'),
                   style: AppType.muted().copyWith(fontSize: 11.5)),
             ],
           ),
@@ -613,7 +614,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
                   const Spacer(),
                   _channelBadge(m),
                   const SizedBox(width: 4),
-                  Icon(LucideIcons.chevronLeft300,
+                  Icon(tlChevronFwd,
                       size: 14, color: AppColors.textLow),
                 ],
               ),
@@ -636,15 +637,15 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
   (Color, IconData, String) _statusVisual(MessageLog m) {
     switch (m.status) {
       case 'sent':
-        return (AppColors.success, LucideIcons.check300, 'أُرسلت');
+        return (AppColors.success, LucideIcons.check300, tl('أُرسلت'));
       case 'pending':
-        return (AppColors.warning, LucideIcons.clock300, 'انتظار');
+        return (AppColors.warning, LucideIcons.clock300, tl('انتظار'));
       case 'processing':
-        return (AppColors.brandAccent, LucideIcons.loader300, 'يُرسل الآن');
+        return (AppColors.brandAccent, LucideIcons.loader300, tl('يُرسل الآن'));
       case 'failed':
-        return (AppColors.error, LucideIcons.x300, 'فشل');
+        return (AppColors.error, LucideIcons.x300, tl('فشل'));
       case 'cancelled':
-        return (AppColors.textLow, LucideIcons.ban300, 'مُلغى');
+        return (AppColors.textLow, LucideIcons.ban300, tl('مُلغى'));
       default:
         return (AppColors.textLow, LucideIcons.circleHelp300, m.status);
     }
@@ -655,33 +656,33 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
       case 'general':
       case 'broadcast':
       case 'manual':
-        return 'تبليغ';
+        return tl('تبليغ');
       case 'debtors':
       case 'debt_reminder':
-        return 'تذكير دين';
+        return tl('تذكير دين');
       case 'expired':
       case 'service_end':
-        return 'انتهاء الخدمة';
+        return tl('انتهاء الخدمة');
       case 'expiring':
       case 'expiry_warning':
-        return 'قرب انتهاء';
+        return tl('قرب انتهاء');
       case 'activation':
       case 'activation_direct':
       case 'activation_notice':
-        return 'تفعيل';
+        return tl('تفعيل');
       case 'renewal':
       case 'extension':
-        return 'تمديد';
+        return tl('تمديد');
       case 'payment_receipt':
       case 'payment':
       case 'payment_confirmation':
-        return 'تسديد';
+        return tl('تسديد');
       case 'welcome_message':
-        return 'ترحيب';
+        return tl('ترحيب');
       case 'subscriber_info':
-        return 'معلومات';
+        return tl('معلومات');
       case 'connection_alert':
-        return 'تنبيه اتصال';
+        return tl('تنبيه اتصال');
       default:
         return t;
     }
@@ -698,10 +699,10 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
     final now = DateTime.now();
     final diff = now.difference(dt);
     if (diff.isNegative) return raw;
-    if (diff.inMinutes < 1) return 'الآن';
-    if (diff.inMinutes < 60) return 'قبل ${diff.inMinutes}د';
-    if (diff.inHours < 24) return 'قبل ${diff.inHours}س';
-    if (diff.inDays < 7) return 'قبل ${diff.inDays}ي';
+    if (diff.inMinutes < 1) return tl('الآن');
+    if (diff.inMinutes < 60) return tl('قبل {0}د', [diff.inMinutes]);
+    if (diff.inHours < 24) return tl('قبل {0}س', [diff.inHours]);
+    if (diff.inDays < 7) return tl('قبل {0}ي', [diff.inDays]);
     String two(int n) => n.toString().padLeft(2, '0');
     return '${dt.year}/${two(dt.month)}/${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
   }
@@ -740,7 +741,7 @@ class _MessageDetailSheet extends StatelessWidget {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.messageSquare300,
-        title: 'تفاصيل الرسالة',
+        title: tl('تفاصيل الرسالة'),
         subtitle: '',
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -750,17 +751,17 @@ class _MessageDetailSheet extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.lg, Sp.xl, Sp.xxl),
         children: [
           const SizedBox(height: 12),
-          _row('المستلم',
+          _row(tl('المستلم'),
               message.recipientName ?? message.recipientUsername ?? '—'),
           if ((message.recipientPhone ?? '').isNotEmpty)
-            _row('الهاتف', message.recipientPhone!, mono: true),
+            _row(tl('الهاتف'), message.recipientPhone!, mono: true),
           if ((message.recipientUsername ?? '').isNotEmpty &&
               (message.recipientName ?? '').isNotEmpty)
-            _row('اسم المستخدم', message.recipientUsername!, mono: true),
-          _row('الحالة', _statusText(message.status)),
+            _row(tl('اسم المستخدم'), message.recipientUsername!, mono: true),
+          _row(tl('الحالة'), _statusText(message.status)),
           if ((message.messageType ?? '').isNotEmpty)
-            _row('النوع', _typeLabel(message.messageType!)),
-          _row('التاريخ', _formatFullDateTime(message.createdAt)),
+            _row(tl('النوع'), _typeLabel(message.messageType!)),
+          _row(tl('التاريخ'), _formatFullDateTime(message.createdAt)),
           if (message.isFailed && (message.errorMessage ?? '').isNotEmpty)
             Container(
               margin: const EdgeInsets.only(top: 8),
@@ -788,7 +789,7 @@ class _MessageDetailSheet extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           Text(
-            'نصّ الرسالة',
+            tl('نصّ الرسالة'),
             style: AppType.label(color: AppColors.textMid)
                 .copyWith(fontSize: 12.5),
           ),
@@ -819,14 +820,14 @@ class _MessageDetailSheet extends StatelessWidget {
                         ClipboardData(text: message.messagePreview ?? ''));
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: const Text('تمّ نسخ النصّ'),
+                        content: Text(tl('تمّ نسخ النصّ')),
                         backgroundColor: AppColors.brand,
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
                   },
                   icon: const Icon(LucideIcons.copy300, size: 14),
-                  label: const Text('نسخ النصّ'),
+                  label: Text(tl('نسخ النصّ')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textMid,
                     side: BorderSide(color: AppColors.border),
@@ -842,7 +843,7 @@ class _MessageDetailSheet extends StatelessWidget {
                       await onRetry!(message);
                     },
                     icon: const Icon(LucideIcons.rotateCw300, size: 14),
-                    label: const Text('إعادة المحاولة'),
+                    label: Text(tl('إعادة المحاولة')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.warning,
                       foregroundColor: AppColors.onBrand,
@@ -888,15 +889,15 @@ class _MessageDetailSheet extends StatelessWidget {
   String _statusText(String s) {
     switch (s) {
       case 'sent':
-        return 'أُرسلت';
+        return tl('أُرسلت');
       case 'pending':
-        return 'انتظار';
+        return tl('انتظار');
       case 'processing':
-        return 'يُرسل الآن';
+        return tl('يُرسل الآن');
       case 'failed':
-        return 'فشل';
+        return tl('فشل');
       case 'cancelled':
-        return 'مُلغى';
+        return tl('مُلغى');
       default:
         return s;
     }
@@ -910,33 +911,33 @@ class _MessageDetailSheet extends StatelessWidget {
       case 'general':
       case 'broadcast':
       case 'manual':
-        return 'تبليغ';
+        return tl('تبليغ');
       case 'debtors':
       case 'debt_reminder':
-        return 'تذكير دين';
+        return tl('تذكير دين');
       case 'expired':
       case 'service_end':
-        return 'انتهاء الخدمة';
+        return tl('انتهاء الخدمة');
       case 'expiring':
       case 'expiry_warning':
-        return 'قرب انتهاء';
+        return tl('قرب انتهاء');
       case 'activation':
       case 'activation_direct':
       case 'activation_notice':
-        return 'تفعيل';
+        return tl('تفعيل');
       case 'renewal':
       case 'extension':
-        return 'تمديد';
+        return tl('تمديد');
       case 'payment_receipt':
       case 'payment':
       case 'payment_confirmation':
-        return 'تسديد';
+        return tl('تسديد');
       case 'welcome_message':
-        return 'ترحيب';
+        return tl('ترحيب');
       case 'subscriber_info':
-        return 'معلومات';
+        return tl('معلومات');
       case 'connection_alert':
-        return 'تنبيه اتصال';
+        return tl('تنبيه اتصال');
       default:
         return t;
     }
@@ -957,7 +958,7 @@ class _MessageDetailSheet extends StatelessWidget {
     String two(int n) => n.toString().padLeft(2, '0');
     final h24 = dt.hour;
     final h12 = h24 == 0 ? 12 : (h24 > 12 ? h24 - 12 : h24);
-    final ampm = h24 >= 12 ? 'مساءً' : 'صباحاً';
+    final ampm = h24 >= 12 ? tl('مساءً') : tl('صباحاً');
     return '${dt.year}/${two(dt.month)}/${two(dt.day)} '
         '${two(h12)}:${two(dt.minute)} $ampm';
   }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 
 import '../platform/app_platform.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Wraps `flutter_contacts`'s OS-presented contact picker so the
 /// add/edit subscriber sheets can pull a phone number from the
@@ -79,7 +80,7 @@ class ContactPicker {
         if (full.phones.isEmpty) {
           return (
             phone: null,
-            error: 'الجهة المختارة لا تحتوي على رقم هاتف',
+            error: tl('الجهة المختارة لا تحتوي على رقم هاتف'),
           );
         }
         return (phone: _clean(full.phones.first.number), error: null);
@@ -98,16 +99,16 @@ class ContactPicker {
       if (!granted && !isIos) {
         return (
           phone: null,
-          error: 'اسمح بالوصول لجهات الاتصال من إعدادات النظام لهذا التطبيق',
+          error: tl('اسمح بالوصول لجهات الاتصال من إعدادات النظام لهذا التطبيق'),
         );
       }
       return (
         phone: null,
-        error: 'تعذّر فتح دليل الأسماء — أدخل الرقم يدوياً',
+        error: tl('تعذّر فتح دليل الأسماء — أدخل الرقم يدوياً'),
       );
     } catch (e, st) {
       if (kDebugMode) debugPrint('🔴 ContactPicker fatal: $e\n$st');
-      return (phone: null, error: 'تعذّر فتح دليل الأسماء');
+      return (phone: null, error: tl('تعذّر فتح دليل الأسماء'));
     }
   }
 

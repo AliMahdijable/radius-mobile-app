@@ -5,6 +5,7 @@ import '../../../core/util/server_time.dart';
 import '../../../services/op_wa_notice.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «حالات الإرسال بسجلّ الحركات» (٢٩ نوفمبر — المالك: «نبين كيف انرسلت الرساله للمشترك ويا نوع رساله ومن ياقناه»).
 ///
@@ -61,42 +62,42 @@ class OpMessageInfo {
 
 /// «رسالة التفعيل» · «رسالة التسديد» … — والمجهول «الرسالة».
 String opMessageTypeLabel(String? type) => switch (type) {
-      'activation_notice' => 'رسالة التفعيل',
-      'extension_notice' => 'رسالة التمديد',
-      'payment_confirmation' => 'رسالة التسديد',
-      'welcome_message' => 'رسالة الترحيب',
-      _ => 'الرسالة',
+      'activation_notice' => tl('رسالة التفعيل'),
+      'extension_notice' => tl('رسالة التمديد'),
+      'payment_confirmation' => tl('رسالة التسديد'),
+      'welcome_message' => tl('رسالة الترحيب'),
+      _ => tl('الرسالة'),
     };
 
 /// اسم القناة كما يعرفها الوكيل.
 String opChannelLabel(String ch) => switch (ch) {
-      'whatsapp' => 'واتساب',
-      'whatsapp2' => 'واتساب (الرقم الثاني)',
-      'telegram' || 'tg_account' => 'تلغرام',
-      'app' => 'التطبيق',
+      'whatsapp' => tl('واتساب'),
+      'whatsapp2' => tl('واتساب (الرقم الثاني)'),
+      'telegram' || 'tg_account' => tl('تلغرام'),
+      'app' => tl('التطبيق'),
       _ => ch,
     };
 
 /// حال نسخة التطبيق. [off]: دُفعت وإشعارات هاتفه متوقّفة (مع muted وحدها).
 String opAppStatusLabel(String s, {bool off = false}) => switch (s) {
-      'read' => 'قُرئت',
-      'sent' => 'وصلت',
-      'no_device' => 'لم تصل — لا جهاز',
-      'muted' => off ? 'إشعارات هاتفه متوقّفة' : 'وصلت — كاتم',
-      'failed' => 'تعذّرت',
-      _ => 'بالانتظار',
+      'read' => tl('قُرئت'),
+      'sent' => tl('وصلت'),
+      'no_device' => tl('لم تصل — لا جهاز'),
+      'muted' => off ? tl('إشعارات هاتفه متوقّفة') : tl('وصلت — كاتم'),
+      'failed' => tl('تعذّرت'),
+      _ => tl('بالانتظار'),
     };
 
 /// لماذا لم تُرسل: ما يختاره المدير (إشعارٌ مطفأ، مستثنى، لا قالب) بجملته، وغيره بنصّ «هل أُرسلت رسالة العمليّة؟» نفسه.
 String opMessageReasonText(String? reason) {
   final r = (reason ?? '').trim();
-  if (r.isEmpty) return 'تعذّر الإرسال';
-  if (r == 'feature_off:subscriber_excluded') return 'المشترك مستثنى من الرسائل';
+  if (r.isEmpty) return tl('تعذّر الإرسال');
+  if (r == 'feature_off:subscriber_excluded') return tl('المشترك مستثنى من الرسائل');
   if (r == OpWaNotice.employeeNoPermission) return OpWaNotice.reasonText(r);
-  if (r == 'notifications_disabled') return 'الإشعارات مطفأة';
-  if (r == 'no_template') return 'لا قالب لهذه الرسالة';
-  if (r.startsWith('feature_off')) return 'إشعار هذه العمليّة مطفأ';
-  if (r == 'no_admin_id') return 'تعذّر الإرسال';
+  if (r == 'notifications_disabled') return tl('الإشعارات مطفأة');
+  if (r == 'no_template') return tl('لا قالب لهذه الرسالة');
+  if (r.startsWith('feature_off')) return tl('إشعار هذه العمليّة مطفأ');
+  if (r == 'no_admin_id') return tl('تعذّر الإرسال');
   return OpWaNotice.reasonText(r);
 }
 
@@ -121,7 +122,7 @@ class OpMessageLine extends StatelessWidget {
     switch (i.status) {
       case 'sent':
         if (i.channels.isEmpty) {
-          spans.add(TextSpan(text: 'أُرسلت ✓', style: ok));
+          spans.add(TextSpan(text: tl('أُرسلت ✓'), style: ok));
         } else {
           for (final c in i.channels) {
             if (spans.length > 1) sep();
@@ -129,11 +130,11 @@ class OpMessageLine extends StatelessWidget {
           }
         }
       case 'failed':
-        spans.add(TextSpan(text: 'لم تُرسل — ${opMessageReasonText(i.reason)}', style: bad));
+        spans.add(TextSpan(text: tl('لم تُرسل — {0}', [opMessageReasonText(i.reason)]), style: bad));
       case 'skipped':
-        spans.add(TextSpan(text: 'لم تُرسل — ${opMessageReasonText(i.reason)}', style: base));
+        spans.add(TextSpan(text: tl('لم تُرسل — {0}', [opMessageReasonText(i.reason)]), style: base));
       case 'pending':
-        spans.add(TextSpan(text: 'بالانتظار…', style: wait));
+        spans.add(TextSpan(text: tl('بالانتظار…'), style: wait));
     }
     final a = i.app;
     if (a != null && a.status != 'no_device') {
@@ -142,8 +143,8 @@ class OpMessageLine extends StatelessWidget {
       final quiet = i.appOff && a.status == 'muted';
       final good = !quiet && (a.status == 'read' || a.status == 'sent' || a.status == 'muted');
       spans.add(TextSpan(
-        text: 'التطبيق ${good ? '✓ ' : (quiet ? '— ' : '')}${opAppStatusLabel(a.status, off: quiet)}'
-            '${a.status == 'read' ? _hm(a.readAt) : ''}',
+        text: tl('التطبيق {0}{1}'
+            '{2}', [good ? '✓ ' : (quiet ? '— ' : ''), opAppStatusLabel(a.status, off: quiet), a.status == 'read' ? _hm(a.readAt) : '']),
         style: good ? ok : (a.status == 'failed' ? bad : wait),
       ));
     }

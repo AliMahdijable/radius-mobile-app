@@ -10,6 +10,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 Future<bool?> showEditDiscountSheet(BuildContext context, Discount d) {
   return showAppSheet<bool>(
@@ -87,7 +88,7 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
     if (!mounted) return;
     setState(() => _submitting = false);
     showSheetSnack(
-        context, r.ok ? 'تم التعديل' : (r.message ?? 'تعذّر التعديل'),
+        context, r.ok ? tl('تم التعديل') : (r.message ?? tl('تعذّر التعديل')),
         isError: (r.ok) ? false : true);
     if (r.ok) Navigator.of(context).pop(true);
   }
@@ -100,12 +101,12 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.tag300,
-        title: 'تعديل الخصم',
+        title: tl('تعديل الخصم'),
         subtitle: '',
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ التعديل...' : 'حفظ التعديل',
+        label: _submitting ? tl('جارٍ التعديل...') : tl('حفظ التعديل'),
         icon: LucideIcons.save300,
         enabled: !_submitting && _amount >= 0,
         busy: _submitting,
@@ -143,7 +144,7 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
                       children: [
                         Flexible(
                           child: Text(
-                            'السعر الأصلي ',
+                            tl('السعر الأصلي '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppType.muted().copyWith(fontSize: 11),
@@ -171,7 +172,7 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
                             color: AppColors.brand.withValues(alpha: 0.3)),
                       ),
                       child: Text(
-                        'بعد الخصم ${formatIQD((d.packagePrice! - _amount).clamp(0, double.infinity))}',
+                        tl('بعد الخصم {0}', [formatIQD((d.packagePrice! - _amount).clamp(0, double.infinity))]),
                         style: AppType.label(color: AppColors.brand).copyWith(
                             fontSize: 11, fontWeight: FontWeight.w700),
                       ),
@@ -184,7 +185,7 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
           Padding(
             padding: const EdgeInsets.only(bottom: 4, right: 2),
             child: Text(
-              'قيمة الخصم *',
+              tl('قيمة الخصم *'),
               style: AppType.muted(color: AppColors.textMid).copyWith(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -198,7 +199,7 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
                 keyboardType: TextInputType.number,
                 style: AppType.input(color: AppColors.textHi),
                 decoration: InputDecoration(
-                  hintText: 'مثلاً 5,000',
+                  hintText: tl('مثلاً 5,000'),
                   hintStyle: AppType.input(color: AppColors.textLow),
                   filled: true,
                   fillColor: AppColors.surface,

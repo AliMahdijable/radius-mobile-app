@@ -10,6 +10,7 @@ import '../../desktop/desk_widgets.dart';
 import 'fiber_filters.dart';
 import 'sort_sheet.dart';
 import 'subscriber_columns_menu.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رأس قائمة المشتركين على الحاسبة بلغة الموقع (/v2): العنوان الكبير وعدده يميناً و«مشترك جديد»
 /// والتحديث يساراً، ثمّ صفّ الفلاتر — البحث، المدير، الباقة، الترتيب واتّجاهه، فحص الأجهزة — كلّها
@@ -519,11 +520,11 @@ class _FiberRow extends StatelessWidget {
         );
     return Row(
       children: [
-        drop(LucideIcons.mapPin300, 'كل المناطق', o.zones, v.zone, v.withZone),
+        drop(LucideIcons.mapPin300, tl('كل المناطق'), o.zones, v.zone, v.withZone),
         const SizedBox(width: Sp.sm),
-        drop(LucideIcons.network300, 'كل FDT', o.fdts, v.fdt, v.withFdt),
+        drop(LucideIcons.network300, tl('كل FDT'), o.fdts, v.fdt, v.withFdt),
         const SizedBox(width: Sp.sm),
-        drop(LucideIcons.box300, 'كل FAT', o.fats, v.fat, v.withFat),
+        drop(LucideIcons.box300, tl('كل FAT'), o.fats, v.fat, v.withFat),
       ],
     );
   }

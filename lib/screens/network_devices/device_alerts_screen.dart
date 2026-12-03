@@ -11,6 +11,7 @@ import '../desktop/desk_widgets.dart';
 import '../../core/platform/desktop_layout.dart';
 import 'widgets/desk_device_kit.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة تنبيهات الأجهزة — تاريخ الـalerts + تحديد كمقروء + حذف.
 ///
@@ -45,7 +46,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          title: const FitTitle('تنبيهات الأجهزة'),
+          title: FitTitle(tl('تنبيهات الأجهزة')),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           actions: [
@@ -53,7 +54,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
               IconButton(
                 onPressed: _confirmClear,
                 icon: Icon(LucideIcons.trash2300, color: AppColors.error),
-                tooltip: 'حذف الكلّ',
+                tooltip: tl('حذف الكلّ'),
               ),
           ],
         ),
@@ -77,10 +78,10 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
             child: Icon(LucideIcons.bellOff300, size: 32, color: AppColors.brand),
           ),
           const SizedBox(height: Sp.md),
-          Text('لا توجد تنبيهات',
+          Text(tl('لا توجد تنبيهات'),
               style: AppType.buttonBold()),
           const SizedBox(height: 4),
-          Text('التنبيهات تظهر هنا لو جهاز فصل أو عاد للاتصال',
+          Text(tl('التنبيهات تظهر هنا لو جهاز فصل أو عاد للاتصال'),
               style: AppType.body(color: AppColors.textMid),
               textAlign: TextAlign.center),
         ],
@@ -105,7 +106,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
   Widget _deskList(List<DeviceAlert> alerts) {
     return ListView(padding: const EdgeInsets.all(Sp.lg), children: [
       DeskTable(
-        columns: const [('الجهاز', 4), ('الحالة', 3), ('العنوان', 3), ('الوقت', 2), ('', 1)],
+        columns: [(tl('الجهاز'), 4), (tl('الحالة'), 3), (tl('العنوان'), 3), (tl('الوقت'), 2), ('', 1)],
         rows: [
           for (final a in _reveal.take(alerts))
             () {
@@ -114,15 +115,15 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
                 DeskNameCell(name: a.deviceName, sub: '', tone: off ? AppTone.danger : AppTone.success),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: DeskPill(off ? 'فصل عن الشبكة' : 'عاد للاتصال', off ? AppTone.danger : AppTone.success),
+                  child: DeskPill(off ? tl('فصل عن الشبكة') : tl('عاد للاتصال'), off ? AppTone.danger : AppTone.success),
                 ),
-                DeskMonoCell(a.deviceIp, label: 'العنوان'),
+                DeskMonoCell(a.deviceIp, label: tl('العنوان')),
                 Text(_formatTime(a.at), style: AppType.body(color: AppColors.textMid)),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: IconButton(
                     icon: Icon(LucideIcons.trash2300, size: 16, color: AppColors.error),
-                    tooltip: 'حذف',
+                    tooltip: tl('حذف'),
                     onPressed: () async {
                       await DeviceAlertsService.instance.dismiss(a.id);
                       if (mounted) setState(() {});
@@ -141,7 +142,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
     final isOffline = a.kind == DeviceAlertKind.offline;
     final color = isOffline ? AppColors.error : AppColors.success;
     final icon = isOffline ? LucideIcons.wifiOff300 : LucideIcons.wifi300;
-    final label = isOffline ? 'فصل عن الشبكة' : 'عاد للاتصال';
+    final label = isOffline ? tl('فصل عن الشبكة') : tl('عاد للاتصال');
     return Dismissible(
       key: ValueKey(a.id),
       background: Container(
@@ -204,16 +205,16 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف كل التنبيهات؟'),
-        content: const Text('لا يمكن التراجع.'),
+        title: Text(tl('حذف كل التنبيهات؟')),
+        content: Text(tl('لا يمكن التراجع.')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(tl('إلغاء'))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: TextButton.styleFrom(foregroundColor: AppColors.error),
-              child: const Text('حذف الكلّ')),
+              child: Text(tl('حذف الكلّ'))),
         ],
       ),
     );
@@ -226,10 +227,10 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
   String _formatTime(DateTime at) {
     final now = DateTime.now();
     final diff = now.difference(at);
-    if (diff.inMinutes < 1) return 'الآن';
-    if (diff.inMinutes < 60) return 'قبل ${diff.inMinutes}د';
-    if (diff.inHours < 24) return 'قبل ${diff.inHours}س';
-    if (diff.inDays < 7) return 'قبل ${diff.inDays}ي';
+    if (diff.inMinutes < 1) return tl('الآن');
+    if (diff.inMinutes < 60) return tl('قبل {0}د', [diff.inMinutes]);
+    if (diff.inHours < 24) return tl('قبل {0}س', [diff.inHours]);
+    if (diff.inDays < 7) return tl('قبل {0}ي', [diff.inDays]);
     return '${at.day}/${at.month}';
   }
 }

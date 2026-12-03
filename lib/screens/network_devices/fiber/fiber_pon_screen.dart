@@ -27,6 +27,7 @@ import 'fiber_sheets.dart';
 import 'fiber_tech_screen.dart';
 import 'fiber_widgets.dart';
 import '../../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// منفذ PON وشجرته: المنفذ ← الموزّعات ← الصناديق ← البيوت. الأولت يعطي الأجهزة وحالتها؛ الصناديق يرتّبها الوكيل.
 class FiberPonScreen extends StatefulWidget {
@@ -159,18 +160,18 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           actions: [
             if (outages.any((e) => e.kind != FiberEventKind.power))
-              const Padding(
+              Padding(
                 padding: EdgeInsetsDirectional.only(end: Sp.sm),
-                child: Center(child: FiberPill('عطل', tone: AppTone.danger, dot: true)),
+                child: Center(child: FiberPill(tl('عطل'), tone: AppTone.danger, dot: true)),
               ),
             IconButton(
-              tooltip: 'مخطّط الشبكة',
+              tooltip: tl('مخطّط الشبكة'),
               icon: const Icon(LucideIcons.gitFork300, size: 20),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => FiberMapScreen(olts: [_m.device], initialOltId: _m.oltId, focusPon: _pon))),
             ),
             if (_canEdit)
-              IconButton(tooltip: 'أضف صندوقاً أو موزّعاً', icon: const Icon(LucideIcons.plus300, size: 20), onPressed: () => _addBox()),
+              IconButton(tooltip: tl('أضف صندوقاً أو موزّعاً'), icon: const Icon(LucideIcons.plus300, size: 20), onPressed: () => _addBox()),
           ],
         ),
       ),
@@ -184,19 +185,19 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             child: Row(children: [
               Expanded(
                 child: FiberStat(
-                  label: 'المتّصلون',
+                  label: tl('المتّصلون'),
                   value: '${tree.onlineCount}/${tree.all.length}',
-                  foot: tree.all.length - tree.onlineCount == 0 ? 'كلّها متّصلة' : '${tree.all.length - tree.onlineCount} مفصول',
+                  foot: tree.all.length - tree.onlineCount == 0 ? tl('كلّها متّصلة') : tl('{0} مفصول', [tree.all.length - tree.onlineCount]),
                 ),
               ),
               const SizedBox(width: Sp.sm),
-              Expanded(child: FiberStat(label: 'متوسّط الضوء', value: avg == null ? '—' : avg.toStringAsFixed(1), foot: 'للأجهزة المتّصلة')),
+              Expanded(child: FiberStat(label: tl('متوسّط الضوء'), value: avg == null ? '—' : avg.toStringAsFixed(1), foot: tl('للأجهزة المتّصلة'))),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: FiberStat(
-                  label: 'منافذ فارغة',
+                  label: tl('منافذ فارغة'),
                   value: '${tree.freeBoxPorts}',
-                  foot: tree.boxCount == 0 ? 'لا صناديق بعد' : 'بـ${FiberText.boxes(tree.boxCount)}',
+                  foot: tree.boxCount == 0 ? tl('لا صناديق بعد') : tl('بـ{0}', [FiberText.boxes(tree.boxCount)]),
                 ),
               ),
             ]),
@@ -204,7 +205,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           _searchField(),
           if (_q.isNotEmpty) _searchResults(tree),
           if (_q.isEmpty) ...[
-          FiberSection('من الأولت إلى البيوت', trailing: tree.nodes.isEmpty ? null : (_showBoxes ? 'اضغط صندوقاً لتفتحه' : 'اضغط موزّعاً لتكشف صناديقه')),
+          FiberSection(tl('من الأولت إلى البيوت'), trailing: tree.nodes.isEmpty ? null : (_showBoxes ? tl('اضغط صندوقاً لتفتحه') : tl('اضغط موزّعاً لتكشف صناديقه'))),
           if (tree.nodes.isNotEmpty) _boxesToggle(tree),
           _root(port, tree),
           if (tree.nodes.isEmpty) ...[
@@ -228,7 +229,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
               child: OutlinedButton.icon(
                 onPressed: () => _addBox(),
                 icon: const Icon(LucideIcons.plus300, size: 16),
-                label: const Text('أضف صندوقاً أو موزّعاً'),
+                label: Text(tl('أضف صندوقاً أو موزّعاً')),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               ),
             ),
@@ -243,7 +244,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           controller: _search,
           style: AppType.body(color: AppColors.textHi),
           decoration: InputDecoration(
-            hintText: 'ابحث: اسم · يوزر · ماك',
+            hintText: tl('ابحث: اسم · يوزر · ماك'),
             prefixIcon: const Icon(LucideIcons.search300, size: 18),
             isDense: true,
             filled: true,
@@ -273,13 +274,13 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
       return Padding(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.huge + Sp.sm, Sp.lg, Sp.huge + Sp.sm),
         child: Center(
-            child: Text('لا أجهزة تطابق «$_q»', style: AppType.body(color: AppColors.textMid))),
+            child: Text(tl('لا أجهزة تطابق «{0}»', [_q]), style: AppType.body(color: AppColors.textMid))),
       );
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 0),
       child: Column(children: [
-        FiberSection('نتائج البحث', trailing: FiberText.devices(matches.length)),
+        FiberSection(tl('نتائج البحث'), trailing: FiberText.devices(matches.length)),
         for (final o in matches)
           FiberOnuRow(oltId: _m.oltId, onu: o, name: _nameFor(o), onTap: () => _onuTap(o)),
       ]),
@@ -330,11 +331,11 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           const SizedBox(width: Sp.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(iso('منفذ ${fiberPonDisplay(_pon)} على الأولت'),
+              Text(iso(tl('منفذ {0} على الأولت', [fiberPonDisplay(_pon)])),
                   style: AppType.cardTitleBold(color: AppColors.onBrand), maxLines: 2, overflow: TextOverflow.ellipsis),
               Text(
                 iso([
-                  port == null ? '—' : (port.up ? 'يعمل' : 'مطفأ'),
+                  port == null ? '—' : (port.up ? tl('يعمل') : tl('مطفأ')),
                   port?.technology == VsolPonTechnology.gpon ? 'GPON' : 'EPON',
                   FiberText.devices(tree.all.length),
                 ].join(' · ')),
@@ -369,12 +370,12 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           value: _showBoxes,
           onChanged: _setShowBoxes,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Look.radius(R.md)), side: BorderSide(color: AppColors.borderSoft)),
-          title: Text('إظهار الصناديق', style: AppType.bodyStrong(color: AppColors.textHi)),
+          title: Text(tl('إظهار الصناديق'), style: AppType.bodyStrong(color: AppColors.textHi)),
           subtitle: Text(
             iso([
               FiberText.boxes(boxes),
-              if (splitters > 0) '$splitters موزّع',
-              if (!_showBoxes) 'المخفيّ يُحسب بأرقام الموزّع',
+              if (splitters > 0) tl('{0} موزّع', [splitters]),
+              if (!_showBoxes) tl('المخفيّ يُحسب بأرقام الموزّع'),
             ].join(' · ')),
             style: AppType.muted(color: AppColors.textMid),
           ),
@@ -395,10 +396,10 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
         const FiberIconBox(LucideIcons.package300, tone: AppTone.neutral, size: 32),
         const SizedBox(width: Sp.sm),
         Expanded(
-          child: Text(iso('${FiberText.boxes(hidden.length)} على المنفذ مباشرةً · $online/${under.length} متّصل'),
+          child: Text(iso(tl('{0} على المنفذ مباشرةً · {1}/{2} متّصل', [FiberText.boxes(hidden.length), online, under.length])),
               style: AppType.bodyStrong(color: AppColors.textBody), maxLines: 2, overflow: TextOverflow.ellipsis),
         ),
-        Text('اعرضها', style: AppType.label(color: AppColors.brand)),
+        Text(tl('اعرضها'), style: AppType.label(color: AppColors.brand)),
       ]),
     );
   }
@@ -422,19 +423,19 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
               const FiberIconBox(LucideIcons.lightbulb300, tone: AppTone.info),
               const SizedBox(width: Sp.sm),
               Expanded(
-                child: Text('رتّب صناديق هذا المنفذ', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(tl('رتّب صناديق هذا المنفذ'), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
             ]),
             const SizedBox(height: Sp.sm),
             Text(
-              'الأولت يعرف الأجهزة لا الصناديق. أضف الموزّع والصناديق وأسند لها الأجهزة، فيعرف التطبيق مكان القطع ويحسب المنافذ الفارغة.',
+              tl('الأولت يعرف الأجهزة لا الصناديق. أضف الموزّع والصناديق وأسند لها الأجهزة، فيعرف التطبيق مكان القطع ويحسب المنافذ الفارغة.'),
               style: AppType.body(color: AppColors.textBody),
             ),
             const SizedBox(height: Sp.md),
             for (final o in tree.all.take(40))
               FiberOnuRow(oltId: _m.oltId, onu: o, name: _nameFor(o), onTap: () => _onuTap(o)),
             if (tree.all.length > 40)
-              Text('و${tree.all.length - 40} غيرها', style: AppType.muted(color: AppColors.textMid)),
+              Text(tl('و{0} غيرها', [tree.all.length - 40]), style: AppType.muted(color: AppColors.textMid)),
           ]),
         ),
       );
@@ -478,7 +479,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                   Icon(LucideIcons.mapPin300, size: 12, color: AppColors.textMid),
                   const SizedBox(width: 3),
                   Flexible(
-                    child: Text(b.location ?? 'موقع على الخريطة',
+                    child: Text(b.location ?? tl('موقع على الخريطة'),
                         style: AppType.muted(color: AppColors.textMid), maxLines: 3, overflow: TextOverflow.ellipsis),
                   ),
                 ]),
@@ -490,7 +491,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           ),
           if (_canEdit)
             IconButton(
-              tooltip: 'تعديل',
+              tooltip: tl('تعديل'),
               visualDensity: VisualDensity.compact,
               icon: Icon(LucideIcons.pencil300, size: 16, color: AppColors.textMid),
               onPressed: () => showFiberBoxSheet(context, oltId: _m.oltId, pon: _pon, initial: b, tree: tree),
@@ -503,14 +504,14 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             const SizedBox(width: Sp.xs),
             Expanded(
               child: Text(
-                iso('${FiberText.boxes(hiddenKids.length)} مخفيّة تحته · منافذ فارغة '
-                    '${hiddenKids.where((k) => k.kind == FiberNodeKind.box).fold<int>(0, (a, k) => a + tree.freePorts(k.id))}'),
+                iso(tl('{0} مخفيّة تحته · منافذ فارغة '
+                    '{1}', [FiberText.boxes(hiddenKids.length), hiddenKids.where((k) => k.kind == FiberNodeKind.box).fold<int>(0, (a, k) => a + tree.freePorts(k.id))])),
                 style: AppType.muted(color: AppColors.textMid),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Text('اضغط للكشف', style: AppType.micro(color: AppColors.textLow)),
+            Text(tl('اضغط للكشف'), style: AppType.micro(color: AppColors.textLow)),
           ]),
         ],
         if (!splitter || mine.isNotEmpty) ...[
@@ -533,16 +534,16 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                   Expanded(
                     child: Text(
                       iso(outage.startedAt == null
-                          ? 'كلّها مفصولة الآن · ${FiberText.verdict(outage.kind)}'
-                          : 'انقطعت ${FiberText.clock(outage.startedAt!, seconds: true)}'
-                              '${outage.lastDropAt != null && outage.lastDropAt != outage.startedAt ? ' – ${FiberText.clock(outage.lastDropAt!, seconds: true)}' : ''}'
-                              ' · ${FiberText.verdict(outage.kind)}'),
+                          ? tl('كلّها مفصولة الآن · {0}', [FiberText.verdict(outage.kind)])
+                          : tl('انقطعت {0}'
+                              '{1}'
+                              ' · {2}', [FiberText.clock(outage.startedAt!, seconds: true), outage.lastDropAt != null && outage.lastDropAt != outage.startedAt ? ' – ${FiberText.clock(outage.lastDropAt!, seconds: true)}' : '', FiberText.verdict(outage.kind)])),
                       style: AppType.bodyStrong(color: AppTone.danger.onSoft),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Icon(LucideIcons.chevronLeft300, size: 16, color: AppTone.danger.onSoft),
+                  Icon(tlChevronFwd, size: 16, color: AppTone.danger.onSoft),
                 ]),
               ),
             ),
@@ -554,9 +555,9 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             Expanded(
               child: Text(
                 iso(rxs.isEmpty
-                    ? (online == 0 ? 'كلّها مفصولة' : 'بلا قراءة ضوء')
+                    ? (online == 0 ? tl('كلّها مفصولة') : tl('بلا قراءة ضوء'))
                     // كلّ رقمٍ سالبٍ معزول — بلا هذا يقفز الناقص يمينه في السطر العربيّ («19.8-»)
-                    : 'الضوء من ${iso(rxs.last.toStringAsFixed(1))} إلى ${iso(rxs.first.toStringAsFixed(1))}'),
+                    : tl('الضوء من {0} إلى {1}', [iso(rxs.last.toStringAsFixed(1)), iso(rxs.first.toStringAsFixed(1))])),
                 style: AppType.muted(color: AppColors.textMid),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -585,7 +586,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                   child: TextButton.icon(
                     onPressed: () => showFiberAssignSheet(context, oltId: _m.oltId, pon: _pon, onus: tree.all, boxId: b.id),
                     icon: const Icon(LucideIcons.packagePlus300, size: 16),
-                    label: const Text('أسند أجهزة'),
+                    label: Text(tl('أسند أجهزة')),
                   ),
                 ),
               Expanded(
@@ -593,12 +594,12 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                   // كلّ فرعٍ يأخذ مخرجاً: الموزّع الممتلئ لا يأخذ صندوقاً جديداً (يبقى الزرّ بسببه).
                   onPressed: tree.canHang(b.id) ? () => _addBox(parent: b.id) : null,
                   icon: const Icon(LucideIcons.plus300, size: 16),
-                  label: Text(tree.canHang(b.id) ? 'صندوق تحته' : iso('ممتلئ ${tree.usedPorts(b.id)}/${b.ratio}')),
+                  label: Text(tree.canHang(b.id) ? tl('صندوق تحته') : iso(tl('ممتلئ {0}/{1}', [tree.usedPorts(b.id), b.ratio]))),
                 ),
               ),
               if (b.hasGps)
                 IconButton(
-                  tooltip: 'افتح المكان بالخرائط',
+                  tooltip: tl('افتح المكان بالخرائط'),
                   icon: Icon(LucideIcons.map300, size: 18, color: AppColors.brandLight),
                   onPressed: () => launchUrl(
                     Uri.parse('https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}'),
@@ -638,20 +639,20 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             const FiberIconBox(LucideIcons.lightbulb300, tone: AppTone.info, size: 32),
             const SizedBox(width: Sp.sm),
             Expanded(
-              child: Text('${FiberText.devices(tree.unassigned.length)} بلا صندوق',
+              child: Text(tl('{0} بلا صندوق', [FiberText.devices(tree.unassigned.length)]),
                   style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
             ),
           ]),
           if (best != null) ...[
             const SizedBox(height: Sp.sm),
             Text(
-              'انقطعت ${best.value.length == 1 ? '' : 'كلّها '}مع أجهزة ${tree.nodes[best.key]!.name} في عطلٍ سابق، يعني على الأغلب بنفس الصندوق.',
+              tl('انقطعت {0}مع أجهزة {1} في عطلٍ سابق، يعني على الأغلب بنفس الصندوق.', [best.value.length == 1 ? '' : tl('كلّها '), tree.nodes[best.key]!.name]),
               style: AppType.body(color: AppColors.textBody),
             ),
           ],
           const SizedBox(height: Sp.sm),
           for (final o in tree.unassigned.take(30)) FiberOnuRow(oltId: _m.oltId, onu: o, name: _nameFor(o), onTap: () => _onuTap(o)),
-          if (tree.unassigned.length > 30) Text('و${tree.unassigned.length - 30} غيرها', style: AppType.muted(color: AppColors.textMid)),
+          if (tree.unassigned.length > 30) Text(tl('و{0} غيرها', [tree.unassigned.length - 30]), style: AppType.muted(color: AppColors.textMid)),
           if (_canEdit) ...[
             const SizedBox(height: Sp.sm),
             Row(children: [
@@ -663,8 +664,8 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                     style: FilledButton.styleFrom(backgroundColor: AppColors.brand, minimumSize: const Size.fromHeight(44)),
                     child: Text(
                         iso(bestFit.ok
-                            ? 'أضفها لـ${tree.nodes[best.key]!.name}'
-                            : '${tree.nodes[best.key]!.name} ممتلئ ${tree.usedPorts(best.key)}/${tree.nodes[best.key]!.ratio}'),
+                            ? tl('أضفها لـ{0}', [tree.nodes[best.key]!.name])
+                            : tl('{0} ممتلئ {1}/{2}', [tree.nodes[best.key]!.name, tree.usedPorts(best.key), tree.nodes[best.key]!.ratio])),
                         style: AppType.bodyStrong(color: bestFit.ok ? AppColors.onBrand : AppColors.textMid),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis),
@@ -676,7 +677,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                   onPressed: () => showFiberAssignSheet(context, oltId: _m.oltId, pon: _pon, onus: tree.all,
                       preselect: {for (final o in tree.unassigned) o.key}),
                   style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                  child: const Text('اختر صندوقاً'),
+                  child: Text(tl('اختر صندوقاً')),
                 ),
               ),
             ]),
@@ -686,7 +687,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             Row(children: [
               Icon(LucideIcons.lock300, size: 14, color: AppColors.textLow),
               const SizedBox(width: Sp.xs),
-              Expanded(child: Text('ترتيب الصناديق بصلاحيّة إدارة الأجهزة', style: AppType.muted(color: AppColors.textLow), maxLines: 1)),
+              Expanded(child: Text(tl('ترتيب الصناديق بصلاحيّة إدارة الأجهزة'), style: AppType.muted(color: AppColors.textLow), maxLines: 1)),
             ]),
           ],
         ]),

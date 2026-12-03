@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قراءةٌ حيّة تفشل الآن: رسالتها، ومتى بدأ فشلها (أوّل قراءةٍ فاشلة بعد نجاح)، ومتى آخر قراءةٍ فاشلة.
 typedef ReadFailure = ({String error, DateTime since, DateTime at});
@@ -47,7 +48,7 @@ class DeviceReadHealth {
     final since = prev?.since;
     final continuing = prev != null && prev.error != null && since != null && now.difference(prev.at) <= freshFor;
     _last[deviceId] = (
-      error: message.trim().isEmpty ? 'تعذّرت القراءة' : message,
+      error: message.trim().isEmpty ? tl('تعذّرت القراءة') : message,
       at: now,
       since: continuing ? since : now,
     );

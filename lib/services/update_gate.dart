@@ -9,6 +9,7 @@ import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'app_version.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// إجبار تحديث التطبيق (٣ نوفمبر — المالك: «اريد اجبار الكل على النسخه الاخر اصدار»). الخادم (server/appGate.js) يحدّد أقلّ نسخة
 /// لكلّ نظام؛ التطبيق يرسل نسخته مع كلّ طلب (x-app-build) ويسأل `/api/app-gate` عند الإقلاع. نسخةٌ أقلّ — أو ردّ
@@ -47,7 +48,7 @@ class UpdateGate {
   /// مهلة إعادة السؤال عند العودة للتطبيق — النسخة الجديدة تُنشر مرّةً بالأسبوعين، فلا داعي لأكثر.
   static const freshFor = Duration(hours: 6);
 
-  static const _fallbackMessage = 'نسخةٌ جديدة من التطبيق متاحة ومطلوبة — حدّث التطبيق من المتجر لتكمل.';
+  static final _fallbackMessage = tl('نسخةٌ جديدة من التطبيق متاحة ومطلوبة — حدّث التطبيق من المتجر لتكمل.');
   static const _fallbackStore = <String, String>{
     'android': 'https://play.google.com/store/apps/details?id=com.mysvcs.rad_mysvcs',
     'ios': 'https://apps.apple.com/app/id6770731907',
@@ -202,12 +203,12 @@ class UpdateRequiredView extends StatelessWidget {
                   child: Icon(LucideIcons.download300, size: 34, color: AppColors.brand),
                 ),
                 const SizedBox(height: Sp.lg),
-                Text('تحديثٌ مطلوب', textAlign: TextAlign.center, style: AppType.title(color: AppColors.textHi)),
+                Text(tl('تحديثٌ مطلوب'), textAlign: TextAlign.center, style: AppType.title(color: AppColors.textHi)),
                 const SizedBox(height: Sp.sm),
                 Text(req.message, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textBody)),
                 const SizedBox(height: Sp.sm),
                 Text(
-                  'نسختك: $current${req.minBuild != null ? ' — المطلوبة: ${req.minBuild} أو أحدث' : ''}',
+                  tl('نسختك: {0}{1}', [current, req.minBuild != null ? tl(' — المطلوبة: {0} أو أحدث', [req.minBuild]) : '']),
                   textAlign: TextAlign.center,
                   textDirection: TextDirection.rtl,
                   style: AppType.micro(color: AppColors.textMid),
@@ -223,7 +224,7 @@ class UpdateRequiredView extends StatelessWidget {
                     ),
                     onPressed: () => launchUrl(Uri.parse(req.storeUrl), mode: LaunchMode.externalApplication),
                     icon: const Icon(LucideIcons.download300, size: 18),
-                    label: const Text('حدّث الآن'),
+                    label: Text(tl('حدّث الآن')),
                   ),
                 ),
               ]),

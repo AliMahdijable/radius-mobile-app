@@ -24,6 +24,7 @@ import 'widgets/report_permission_gate.dart';
 import 'widgets/scope_helper.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نصّ ما تعذّر من التقرير — جزءاً جزءاً، لا صفر (كالويب: client-v2 package-report.ts).
 String packagePartText(String part) {
@@ -99,7 +100,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
     _data = p?.rows?.firstOrNull;
     _error = _data != null
         ? null
-        : (p?.unsupported == true ? 'لا تقرير باقاتٍ لنوعها' : (p?.error ?? 'pkgdist.fetch_failed'.tr()));
+        : (p?.unsupported == true ? tl('لا تقرير باقاتٍ لنوعها') : (p?.error ?? 'pkgdist.fetch_failed'.tr()));
   }
 
   /// أرقام شركةٍ بعملتها: الدينار بـ«د.ع»، وغيره برمزه.
@@ -222,11 +223,11 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
     final m = _mergedOn ? _merged : null;
     final d = _data;
     return [
-      if (m != null) 'الشركات: ${[for (final p in m.parts) if (p.ok) p.company.name].join('، ')}',
+      if (m != null) tl('الشركات: {0}', [[for (final p in m.parts) if (p.ok) p.company.name].join(tl('، '))]),
       if (m != null && m.parts.any((p) => !p.ok && !p.unsupported))
-        'خارج الملفّ: ${[for (final p in m.parts) if (!p.ok && !p.unsupported) p.company.name].join('، ')}',
-      if (_filters.employeeId != null) 'الموظّف: ${_filters.employeeLabel ?? '#${_filters.employeeId}'}',
-      if (d != null && d.subscribersPartial) 'ناقص: ${'pkgdist.partial'.tr()}',
+        tl('خارج الملفّ: {0}', [[for (final p in m.parts) if (!p.ok && !p.unsupported) p.company.name].join(tl('، '))]),
+      if (_filters.employeeId != null) tl('الموظّف: {0}', [_filters.employeeLabel ?? '#${_filters.employeeId}']),
+      if (d != null && d.subscribersPartial) tl('ناقص: {0}', ['pkgdist.partial'.tr()]),
     ];
   }
 
@@ -583,14 +584,14 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
     final focus = MergedMode.focused;
     final lines = <String>[
       if (m.noteFor(focus?.key,
-              unsupportedText: 'لا تقرير باقاتٍ لنوعها',
-              missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join('، ')]))
+              unsupportedText: tl('لا تقرير باقاتٍ لنوعها'),
+              missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join(tl('، '))]))
           case final n?)
         n,
       if (focus == null)
         for (final e in _mergedOk)
           if (e.c.currency != 'IQD')
-            'merged.not_in_sum'.trm(args: ['إيراد «${e.c.name}» وربحها (${e.c.currency ?? 'عملةٌ غير معروفة'})']),
+            'merged.not_in_sum'.trm(args: [tl('إيراد «{0}» وربحها ({1})', [e.c.name, e.c.currency ?? tl('عملةٌ غير معروفة')])]),
     ];
     return lines.isEmpty ? null : lines.join('\n');
   }
@@ -626,7 +627,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
     final est = withEst.isEmpty ? null : withEst.fold<num>(0, (s, e) => s + e.r.totals.profitEstimated!);
     final anyExempt = withProfit.any((e) => e.r.costExempt);
     final owner = ok.any((e) => e.r.owner);
-    String notIn(List<String> names) => 'لا يشمل: ${names.join('، ')}';
+    String notIn(List<String> names) => tl('لا يشمل: {0}', [names.join(tl('، '))]);
     final kpis = <Widget>[
       _Kpi(
         icon: LucideIcons.users300,
@@ -662,7 +663,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
           valueColor: _profitColor(profit),
           hint: profitOut.isNotEmpty
               ? notIn(profitOut)
-              : (anyExempt ? mergedWord('كلّ شركةٍ بقاعدتها — المعفاة بلا كلفة', 'كلّ صفحةٍ بقاعدتها — المعفاة بلا كلفة') : 'pkgdist.profit_after_cost'.tr(namedArgs: {
+              : (anyExempt ? mergedWord(tl('كلّ شركةٍ بقاعدتها — المعفاة بلا كلفة'), tl('كلّ صفحةٍ بقاعدتها — المعفاة بلا كلفة')) : 'pkgdist.profit_after_cost'.tr(namedArgs: {
                   'cost': _money(withProfit.fold<num>(0, (s, e) => s + (e.r.totals.cost ?? 0))),
                 })),
         ),
@@ -720,7 +721,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
             key: p.company.key,
             value: null,
             sub: null,
-            reason: p.unsupported ? 'لا تقرير باقاتٍ لنوعها' : (p.error ?? 'pkgdist.fetch_failed'.tr()),
+            reason: p.unsupported ? tl('لا تقرير باقاتٍ لنوعها') : (p.error ?? 'pkgdist.fetch_failed'.tr()),
           ),
     ];
     return [

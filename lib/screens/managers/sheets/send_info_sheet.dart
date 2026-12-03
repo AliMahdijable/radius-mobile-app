@@ -14,6 +14,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// إرسال رسالة معلومات للمدير (وضعه المالي الحالي) بدون أي عملية.
 /// مطابق v1 _sendManagerInfoMessage (managers_screen.dart:1109).
@@ -91,14 +92,14 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
     final sas = m.debt;
     final total = sas + extraDebt;
     return [
-      'عزيزي المدير $managerName، 👋',
+      tl('عزيزي المدير {0}، 👋', [managerName]),
       '',
-      '💳 رصيدك الحالي: $kCurrencyCode ${formatIQD(m.credit)}',
+      tl('💳 رصيدك الحالي: {0} {1}', [kCurrencyCode, formatIQD(m.credit)]),
       '',
-      '— الديون عليك —',
-      '🧾 ديون الساس: $kCurrencyCode ${formatIQD(sas)}',
-      '📑 ديون أخرى: $kCurrencyCode ${formatIQD(extraDebt)}',
-      '📊 المجموع: $kCurrencyCode ${formatIQD(total)}',
+      tl('— الديون عليك —'),
+      tl('🧾 ديون الساس: {0} {1}', [kCurrencyCode, formatIQD(sas)]),
+      tl('📑 ديون أخرى: {0} {1}', [kCurrencyCode, formatIQD(extraDebt)]),
+      tl('📊 المجموع: {0} {1}', [kCurrencyCode, formatIQD(total)]),
     ].join('\n');
   }
 
@@ -120,7 +121,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
       setState(() => _submitting = false);
       showSheetSnack(
         context,
-        r.ok ? 'أُرسلت عبر تلغرام' : (r.message ?? 'تعذّر الإرسال عبر تلغرام'),
+        r.ok ? tl('أُرسلت عبر تلغرام') : (r.message ?? tl('تعذّر الإرسال عبر تلغرام')),
         isError: !r.ok,
       );
       if (r.ok) Navigator.of(context).pop(true);
@@ -129,7 +130,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
 
     final phone = (widget.manager.mobile).trim();
     if (phone.isEmpty) {
-      showSheetSnack(context, 'لا يوجد رقم هاتف للمدير', isError: true);
+      showSheetSnack(context, tl('لا يوجد رقم هاتف للمدير'), isError: true);
       return;
     }
     final message = _msgCtrl.text.trim();
@@ -137,7 +138,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
     // 2026-08-26: preview + chip للـmanual mode.
     final choice = await showManualWaPreviewSheet(
       context,
-      title: 'إرسال معلومات المدير',
+      title: tl('إرسال معلومات المدير'),
       phone: phone,
       messagePreview: message,
     );
@@ -156,11 +157,11 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
       if (ok) {
         showSheetSnack(
           context,
-          'افتح واتساب واضغط "إرسال" لإتمام العمليّة',
+          tl('افتح واتساب واضغط "إرسال" لإتمام العمليّة'),
         );
         Navigator.of(context).pop(true);
       } else {
-        showSheetSnack(context, 'تعذّر فتح واتساب', isError: true);
+        showSheetSnack(context, tl('تعذّر فتح واتساب'), isError: true);
       }
       return;
     }
@@ -173,7 +174,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
     setState(() => _submitting = false);
     showSheetSnack(
       context,
-      r.ok ? 'تم إرسال المعلومات' : (r.message ?? 'تعذّر الإرسال'),
+      r.ok ? tl('تم إرسال المعلومات') : (r.message ?? tl('تعذّر الإرسال')),
       isError: !r.ok,
     );
     if (r.ok) Navigator.of(context).pop(true);
@@ -196,7 +197,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.send300,
-        title: 'إرسال المعلومات',
+        title: tl('إرسال المعلومات'),
         subtitle: widget.manager.username,
         subtitleLtr: true,
         tint: tint,
@@ -204,7 +205,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ الإرسال...' : 'إرسال',
+        label: _submitting ? tl('جارٍ الإرسال...') : tl('إرسال'),
         icon: LucideIcons.send300,
         color: tint,
         enabled: canSend && !_submitting,
@@ -239,7 +240,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'لا يوجد رقم هاتف محفوظ — لن يُرسل واتساب',
+                      tl('لا يوجد رقم هاتف محفوظ — لن يُرسل واتساب'),
                       style: AppType.bodyBold(color: AppColors.error),
                     ),
                   ),
@@ -250,7 +251,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
           ],
           Padding(
             padding: const EdgeInsets.only(bottom: 4, right: 2),
-            child: Text('الرسالة (قابلة للتعديل)',
+            child: Text(tl('الرسالة (قابلة للتعديل)'),
                 style: AppType.muted(color: AppColors.textMid)
                     .copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
           ),
@@ -308,7 +309,7 @@ class _ChannelPicker extends StatelessWidget {
           children: [
             Expanded(
               child: _ChannelTile(
-                label: 'واتساب',
+                label: tl('واتساب'),
                 icon: LucideIcons.messageCircle300,
                 color: AppColors.channelWhatsApp,
                 softBg: AppColors.channelWhatsAppSoftBg,
@@ -320,7 +321,7 @@ class _ChannelPicker extends StatelessWidget {
             const SizedBox(width: Sp.sm),
             Expanded(
               child: _ChannelTile(
-                label: 'تلغرام',
+                label: tl('تلغرام'),
                 icon: LucideIcons.send300,
                 color: AppColors.channelTelegram,
                 softBg: AppColors.channelTelegramSoftBg,
@@ -339,7 +340,7 @@ class _ChannelPicker extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'تلغرام غير متاح — لم يربط هذا المدير حسابه ببوته',
+                  tl('تلغرام غير متاح — لم يربط هذا المدير حسابه ببوته'),
                   style: AppType.muted(color: AppColors.textMid),
                 ),
               ),

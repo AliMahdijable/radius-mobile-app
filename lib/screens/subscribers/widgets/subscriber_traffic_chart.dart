@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// A missing reading separates runs; it must never look like zero traffic.
 class SubscriberTrafficSample {
@@ -96,7 +97,7 @@ class SubscriberTrafficChart extends StatelessWidget {
           Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textHint),
           const SizedBox(width: Sp.x6),
           Expanded(
-              child: Text('حركة البيانات: الجهاز ما يعدّ التحميل',
+              child: Text(tl('حركة البيانات: الجهاز ما يعدّ التحميل'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.microBold(color: AppColors.textMid))),
@@ -115,14 +116,14 @@ class SubscriberTrafficChart extends StatelessWidget {
     final seconds = readings.length < 2
         ? 0
         : readings.last.at.difference(readings.first.at).inSeconds;
-    final period = seconds >= 60 ? 'آخر ${seconds ~/ 60} د' : 'آخر $seconds ث';
+    final period = seconds >= 60 ? tl('آخر {0} د', [seconds ~/ 60]) : tl('آخر {0} ث', [seconds]);
     final status = live
-        ? 'حركة البيانات الآن'
+        ? tl('حركة البيانات الآن')
         : unavailable
-            ? 'تعذّرت قراءة حركة البيانات'
+            ? tl('تعذّرت قراءة حركة البيانات')
             : readings.isEmpty
-                ? 'بانتظار القراءة'
-                : 'القراءة متوقفة';
+                ? tl('بانتظار القراءة')
+                : tl('القراءة متوقفة');
     return Container(
       padding: const EdgeInsets.all(Sp.md),
       decoration: BoxDecoration(
@@ -166,10 +167,10 @@ class SubscriberTrafficChart extends StatelessWidget {
                     ? Center(
                         child: Text(
                             unavailable
-                                ? 'بانتظار إعادة المحاولة'
+                                ? tl('بانتظار إعادة المحاولة')
                                 : readings.isEmpty
-                                    ? 'يظهر الرسم عند وصول القراءات'
-                                    : 'تجميع القراءات…',
+                                    ? tl('يظهر الرسم عند وصول القراءات')
+                                    : tl('تجميع القراءات…'),
                             textAlign: TextAlign.center,
                             style: AppType.micro(color: AppColors.textLabel)))
                     : Stack(children: [
@@ -200,12 +201,12 @@ class SubscriberTrafficChart extends StatelessWidget {
                 runSpacing: Sp.xs,
                 children: [
                   Text(
-                      'ذروة التحميل: \u2066${readings.isEmpty ? '—' : subscriberTrafficRate(peakDown)}\u2069',
+                      tl('ذروة التحميل: \u2066{0}\u2069', [readings.isEmpty ? '—' : subscriberTrafficRate(peakDown)]),
                       style: AppType.micro(color: AppColors.textLabel)),
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    _legend('التحميل', AppColors.chartLine),
+                    _legend(tl('التحميل'), AppColors.chartLine),
                     const SizedBox(width: Sp.sm),
-                    _legend('الرفع', AppColors.textHi),
+                    _legend(tl('الرفع'), AppColors.textHi),
                   ]),
                 ]),
           ]),

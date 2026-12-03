@@ -9,6 +9,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'report_kit.dart';
 import 'report_period.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // ورقتا التقرير الموحّد (٢٢ نوفمبر): الفلاتر كلّها في ورقةٍ واحدة بالترتيب نفسه لكلّ تقرير — وفي «كل الشركات» كلّ شركةٍ بمدرائها
 // وموظّفيها تحت اسمها — وحركات رقمٍ لُمست بطاقته.
@@ -287,7 +288,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.slidersHorizontal300,
-        title: 'الفلاتر',
+        title: tl('الفلاتر'),
         subtitle: widget.subtitle,
         onClose: () => Navigator.of(context).maybePop(),
       ),
@@ -295,7 +296,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSection(
-            label: 'الفترة',
+            label: tl('الفترة'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -310,7 +311,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
                         onTap: () => _set(_v.copyWith(range: RpRange.of(p, now: widget.now))),
                       ),
                     SheetQuickChip(
-                      label: _v.range.preset == RpPreset.custom ? _v.range.rangeText : 'مخصّص…',
+                      label: _v.range.preset == RpPreset.custom ? _v.range.rangeText : tl('مخصّص…'),
                       selected: _v.range.preset == RpPreset.custom,
                       onTap: _custom,
                     ),
@@ -318,7 +319,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
                 ),
                 if (widget.showCompare) ...[
                   const SizedBox(height: Sp.sm),
-                  _switchRow('قارن بالفترة السابقة', 'تحت كلّ رقم: فرقه ${_v.range.vsText}', _v.compare,
+                  _switchRow(tl('قارن بالفترة السابقة'), tl('تحت كلّ رقم: فرقه {0}', [_v.range.vsText]), _v.compare,
                       (on) => _set(_v.copyWith(compare: on))),
                 ],
               ],
@@ -327,8 +328,8 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
           if (cos != null) ...[
             const SizedBox(height: Sp.xl),
             SheetSection(
-              label: 'الشركات',
-              hint: 'تختار أكثر من شركة',
+              label: tl('الشركات'),
+              hint: tl('تختار أكثر من شركة'),
               child: Wrap(
                 spacing: Sp.sm,
                 runSpacing: Sp.sm,
@@ -341,13 +342,13 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
           if (widget.showPeople && widget.showManagers) ...[
             const SizedBox(height: Sp.xl),
             SheetSection(
-              label: 'المدير',
-              hint: cos != null ? 'مدراء كلّ شركة تحت اسمها' : null,
+              label: tl('المدير'),
+              hint: cos != null ? tl('مدراء كلّ شركة تحت اسمها') : null,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   SheetSegmented(
-                    labels: const ['من نفّذ الحركة', 'مدير المشترك'],
+                    labels: [tl('من نفّذ الحركة'), tl('مدير المشترك')],
                     selectedIndex: _v.managerMode == RpManagerMode.actor ? 0 : 1,
                     onSelect: (i) => _set(_v.copyWith(
                       managerMode: i == 0 ? RpManagerMode.actor : RpManagerMode.owner,
@@ -358,7 +359,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
                   _groups(groups, managers: true),
                   if (anyTree && _v.managerMode == RpManagerMode.actor) ...[
                     const SizedBox(height: Sp.sm),
-                    _switchRow('مع مدرائه الفرعيّين', 'حركاتهم تدخل مع حركات من تختاره', _v.withSubs,
+                    _switchRow(tl('مع مدرائه الفرعيّين'), tl('حركاتهم تدخل مع حركات من تختاره'), _v.withSubs,
                         (on) => _set(_v.copyWith(withSubs: on))),
                   ],
                 ],
@@ -367,13 +368,13 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
           ],
           if (widget.showPeople) ...[
             const SizedBox(height: Sp.xl),
-            SheetSection(label: 'الموظّف', hint: 'من نفّذ الحركة — واحدٌ أو أكثر', child: _groups(groups, managers: false)),
+            SheetSection(label: tl('الموظّف'), hint: tl('من نفّذ الحركة — واحدٌ أو أكثر'), child: _groups(groups, managers: false)),
           ],
           if (widget.packages.isNotEmpty) ...[
             const SizedBox(height: Sp.xl),
             SheetSection(
-              label: 'الباقة',
-              hint: 'باقات هذه الفترة',
+              label: tl('الباقة'),
+              hint: tl('باقات هذه الفترة'),
               child: Wrap(
                 spacing: Sp.sm,
                 runSpacing: Sp.sm,
@@ -388,7 +389,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
           if (widget.types.isNotEmpty) ...[
             const SizedBox(height: Sp.xl),
             SheetSection(
-              label: 'نوع الحركة',
+              label: tl('نوع الحركة'),
               child: Wrap(
                 spacing: Sp.sm,
                 runSpacing: Sp.sm,
@@ -402,8 +403,8 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
           if (widget.payKinds.isNotEmpty) ...[
             const SizedBox(height: Sp.xl),
             SheetSection(
-              label: 'طريقة الدفع',
-              hint: 'كاش أو حوالة أو بالدين',
+              label: tl('طريقة الدفع'),
+              hint: tl('كاش أو حوالة أو بالدين'),
               child: Wrap(
                 key: const ValueKey('rp-pay-kinds'),
                 spacing: Sp.sm,
@@ -418,8 +419,8 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
           if (widget.payKinds.isEmpty && widget.payments.isNotEmpty) ...[
             const SizedBox(height: Sp.xl),
             SheetSection(
-              label: 'طريقة الدفع',
-              hint: 'اختصارٌ لأنواع الحركة',
+              label: tl('طريقة الدفع'),
+              hint: tl('اختصارٌ لأنواع الحركة'),
               child: Wrap(
                 spacing: Sp.sm,
                 runSpacing: Sp.sm,
@@ -433,7 +434,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
         ],
       ),
       footer: SheetFooterBar(
-        label: 'عرض النتائج',
+        label: tl('عرض النتائج'),
         icon: LucideIcons.check300,
         onPressed: _done,
         leading: SizedBox(
@@ -450,7 +451,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
                   borderRadius: BorderRadius.circular(Look.radius(R.button)),
                   border: Border.all(color: AppColors.dangerSoftBorder),
                 ),
-                child: Center(child: Text('مسح الكلّ', style: AppType.buttonBold(color: AppColors.error))),
+                child: Center(child: Text(tl('مسح الكلّ'), style: AppType.buttonBold(color: AppColors.error))),
               ),
             ),
           )),
@@ -552,7 +553,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
       if (list.isEmpty) {
         rows.add(Padding(
           padding: const EdgeInsets.fromLTRB(Sp.md, Sp.xs, Sp.md, Sp.sm),
-          child: Text(managers ? 'لا مدراء فرعيّون' : 'لا موظّفون', style: AppType.micro(color: AppColors.textLow)),
+          child: Text(managers ? tl('لا مدراء فرعيّون') : tl('لا موظّفون'), style: AppType.micro(color: AppColors.textLow)),
         ));
         continue;
       }
@@ -685,7 +686,7 @@ class RpDrillSheet extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('المجموع', style: AppType.label(color: AppColors.textMid)),
+                      Text(tl('المجموع'), style: AppType.label(color: AppColors.textMid)),
                       RpFitText(kpi.text, style: AppType.amount(color: kpi.tone.fg)),
                     ],
                   ),
@@ -695,7 +696,7 @@ class RpDrillSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text('${rows.total}', style: AppType.statValue(color: AppColors.textHi)),
-                    Text('حركة', style: AppType.micro(color: AppColors.textMid)),
+                    Text(tl('حركة'), style: AppType.micro(color: AppColors.textMid)),
                   ],
                 ),
               ],
@@ -709,7 +710,7 @@ class RpDrillSheet extends StatelessWidget {
           rows,
         ],
       ),
-      footer: SheetFooterBar(label: 'تصدير هذه الحركات', icon: LucideIcons.share2300, onPressed: onExport),
+      footer: SheetFooterBar(label: tl('تصدير هذه الحركات'), icon: LucideIcons.share2300, onPressed: onExport),
     );
   }
 }

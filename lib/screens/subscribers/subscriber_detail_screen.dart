@@ -74,6 +74,7 @@ import '../../core/util/bytes_format.dart';
 import '../../services/employee_visibility.dart';
 import '../../core/widgets/fit_line.dart';
 import '../../core/widgets/width_switch.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Subscriber details — v2 visual shell over v1's structure. Layout
 /// top→bottom (info → operations):
@@ -214,8 +215,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// أو العودة للتطبيق، أو عمليّةٌ أخرى). null = الأرقام من آخر تحديثٍ ناجح.
   String? _staleLock;
 
-  static const _staleText = 'تعذّر تحديث بيانات المشترك — الأرقام قد تكون قديمة';
-  static const _staleLockText = '$_staleText. اسحب الصفحة للتحديث';
+  static final _staleText = tl('تعذّر تحديث بيانات المشترك — الأرقام قد تكون قديمة');
+  static final _staleLockText = tl('{0}. اسحب الصفحة للتحديث', [_staleText]);
 
   /// Currently in-flight template send, or null. Drives the tile
   /// 'جاري...' label so the admin sees activity for the right chip
@@ -352,7 +353,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     if (!mounted) return;
     if (!res.ok) {
       final m = res.message;
-      setState(() => _passwordError = m == null ? 'تعذّر جلب كلمة المرور' : 'لم تُقرأ كلمة المرور: $m');
+      setState(() => _passwordError = m == null ? tl('تعذّر جلب كلمة المرور') : tl('لم تُقرأ كلمة المرور: {0}', [m]));
       return;
     }
     final pass = res.password;
@@ -650,7 +651,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                       // الأقسام تنطوي وتُحفظ حالها (١٤ نوفمبر — المالك: «الاقسام خليهن توكل كلوز واحد منهن ع الاقل بشكل دائمي»)
                       FoldableSection(
                         id: 'dev1',
-                        title: 'معلومات الجهاز',
+                        title: tl('معلومات الجهاز'),
                         icon: LucideIcons.router300,
                         builder: (fold) => DeviceProbeCard(
                           key: _deviceCardKey,
@@ -823,7 +824,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // فايبر اكس: «تمديد» رسالةٌ منهم للمشترك بمفتاحه — كزرّه
         if (sessionIsFiberx && sub.companyKey == null && _shows('fiberx.extend')) {
           if (_locked('fiberx.extend')) {
-            showSheetSnack(context, 'ليست لديك صلاحيّة التمديد — اطلبها من مديرك', isError: true);
+            showSheetSnack(context, tl('ليست لديك صلاحيّة التمديد — اطلبها من مديرك'), isError: true);
             return;
           }
           await showFiberxExtendFlow(context, sub);
@@ -831,7 +832,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         }
         if (_shows('subscribers.extend')) {
           if (_locked('subscribers.extend')) {
-            showSheetSnack(context, 'ليست لديك صلاحيّة التمديد — اطلبها من مديرك', isError: true);
+            showSheetSnack(context, tl('ليست لديك صلاحيّة التمديد — اطلبها من مديرك'), isError: true);
             return;
           }
           await showExtendSheet(context, sub);
@@ -839,17 +840,17 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         }
         // لا «تمديد» عند شركته ⇒ التجديد هو ما يمدّ اشتراكه — يُفتح ويُقال
         if (_activateShown) {
-          showSheetSnack(context, 'لا تمديد عند هذه الشركة — هذه شاشة التجديد');
+          showSheetSnack(context, tl('لا تمديد عند هذه الشركة — هذه شاشة التجديد'));
           await _autoActivate(prefill: widget.autoPrefill);
           return;
         }
-        showSheetSnack(context, 'التمديد غير متاح لهذا المشترك من حسابك', isError: true);
+        showSheetSnack(context, tl('التمديد غير متاح لهذا المشترك من حسابك'), isError: true);
       case SubscriberAutoAction.edit:
       case SubscriberAutoAction.changePackage:
         final pkg = a == SubscriberAutoAction.changePackage;
         if (_shows('subscribers.edit')) {
           if (_locked('subscribers.edit')) {
-            showSheetSnack(context, 'ليست لديك صلاحيّة التعديل — اطلبها من مديرك', isError: true);
+            showSheetSnack(context, tl('ليست لديك صلاحيّة التعديل — اطلبها من مديرك'), isError: true);
             return;
           }
           final want = (widget.autoHint ?? '').trim();
@@ -859,31 +860,31 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             voiceNote: !pkg
                 ? null
                 : want.isEmpty
-                    ? 'من الأمر الصوتي: تغيير الباقة — اخترها من حقل «الباقة»'
-                    : 'من الأمر الصوتي: الباقة «$want» — اخترها من حقل «الباقة»',
+                    ? tl('من الأمر الصوتي: تغيير الباقة — اخترها من حقل «الباقة»')
+                    : tl('من الأمر الصوتي: الباقة «{0}» — اخترها من حقل «الباقة»', [want]),
           );
           return;
         }
         // شركاتٌ تُغيَّر باقتها من شاشة التجديد (فايبر اكس والمُضافة)
         if (pkg && _activateShown) {
-          showSheetSnack(context, 'الباقة عند هذه الشركة تُغيَّر من شاشة التجديد — اخترها فيها');
+          showSheetSnack(context, tl('الباقة عند هذه الشركة تُغيَّر من شاشة التجديد — اخترها فيها'));
           await _autoActivate();
           return;
         }
-        showSheetSnack(context, '${pkg ? 'تغيير الباقة' : 'التعديل'} غير متاح لهذا المشترك من حسابك', isError: true);
+        showSheetSnack(context, tl('{0} غير متاح لهذا المشترك من حسابك', [pkg ? tl('تغيير الباقة') : tl('التعديل')]), isError: true);
       case SubscriberAutoAction.disconnect:
         if (sub.idx == null ||
             !_shows('subscribers.toggle') ||
             (sub.companyKey == null && subscriberDisconnectHidden())) {
-          showSheetSnack(context, 'الفصل غير متاح لهذا المشترك من حسابك', isError: true);
+          showSheetSnack(context, tl('الفصل غير متاح لهذا المشترك من حسابك'), isError: true);
           return;
         }
         if (_locked('subscribers.toggle')) {
-          showSheetSnack(context, 'ليست لديك صلاحيّة الفصل — اطلبها من مديرك', isError: true);
+          showSheetSnack(context, tl('ليست لديك صلاحيّة الفصل — اطلبها من مديرك'), isError: true);
           return;
         }
         if (!sub.isOnline) {
-          showSheetSnack(context, 'المشترك غير متّصل الآن — لا جلسة تُفصل');
+          showSheetSnack(context, tl('المشترك غير متّصل الآن — لا جلسة تُفصل'));
           return;
         }
         if (_autoPageLocked()) return;
@@ -899,24 +900,24 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           showSheetSnack(
               context,
               _locked('subscribers.edit_location')
-                  ? 'ما له موقع مسجّل — وليست لديك صلاحيّة إضافته'
-                  : 'ما له موقع مسجّل');
+                  ? tl('ما له موقع مسجّل — وليست لديك صلاحيّة إضافته')
+                  : tl('ما له موقع مسجّل'));
           return;
         }
         if (_autoPageLocked()) return;
-        showSheetSnack(context, 'ما له موقع مسجّل — أضِفه من هنا');
+        showSheetSnack(context, tl('ما له موقع مسجّل — أضِفه من هنا'));
         await showLocationEditSheet(context, sub: sub);
       case SubscriberAutoAction.sessions:
-        if (!_autoAllowed('reports.sessions', 'سجلّ الجلسات')) return;
+        if (!_autoAllowed('reports.sessions', tl('سجلّ الجلسات'))) return;
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => SessionsV2Screen(initialUsername: sub.username, companyKey: sub.companyKey),
         ));
       case SubscriberAutoAction.price:
         if (sub.idx == null) {
-          showSheetSnack(context, 'السعر الثابت غير متاح لهذا المشترك', isError: true);
+          showSheetSnack(context, tl('السعر الثابت غير متاح لهذا المشترك'), isError: true);
           return;
         }
-        if (!_autoPriceAllowed('subscriber_prices.manage', 'السعر الثابت')) return;
+        if (!_autoPriceAllowed('subscriber_prices.manage', tl('السعر الثابت'))) return;
         if (_autoPageLocked()) return;
         await showSubscriberPriceSheet(
           context,
@@ -929,11 +930,11 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         await SalesState.ensureFresh();
         if (!mounted) return;
         if (!SalesState.visible || sub.idx == null || !_shows('sales.sell')) {
-          showSheetSnack(context, 'البيع غير متاح لهذا المشترك من حسابك', isError: true);
+          showSheetSnack(context, tl('البيع غير متاح لهذا المشترك من حسابك'), isError: true);
           return;
         }
         if (_locked('sales.sell') || SalesState.gate.value!.scoped) {
-          showSheetSnack(context, 'ليست لديك صلاحيّة البيع — اطلبها من مديرك', isError: true);
+          showSheetSnack(context, tl('ليست لديك صلاحيّة البيع — اطلبها من مديرك'), isError: true);
           return;
         }
         if (_autoPageLocked()) return;
@@ -947,11 +948,11 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         );
       case SubscriberAutoAction.note:
         if (sub.idx == null || !_shows('subscribers.private_note')) {
-          showSheetSnack(context, 'الملاحظة غير متاحة لهذا المشترك من حسابك', isError: true);
+          showSheetSnack(context, tl('الملاحظة غير متاحة لهذا المشترك من حسابك'), isError: true);
           return;
         }
         if (_locked('subscribers.private_note')) {
-          showSheetSnack(context, 'ليست لديك صلاحيّة الملاحظة — اطلبها من مديرك', isError: true);
+          showSheetSnack(context, tl('ليست لديك صلاحيّة الملاحظة — اطلبها من مديرك'), isError: true);
           return;
         }
         if (_autoPageLocked()) return;
@@ -962,70 +963,70 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         }
         if (!mounted) return;
         if (!note.ready) {
-          showSheetSnack(context, 'الملاحظة غير متاحة الآن — حاول بعد قليل', isError: true);
+          showSheetSnack(context, tl('الملاحظة غير متاحة الآن — حاول بعد قليل'), isError: true);
           return;
         }
         await note.edit(context);
       case SubscriberAutoAction.deleteHint:
-        showSheetSnack(context, 'الحذف نهائيّ — يبقى بيدك من «المزيد» أسفل الصفحة');
+        showSheetSnack(context, tl('الحذف نهائيّ — يبقى بيدك من «المزيد» أسفل الصفحة'));
       case SubscriberAutoAction.disable:
       case SubscriberAutoAction.enable:
         final wantEnable = a == SubscriberAutoAction.enable;
         if (sub.idx == null || !_shows('subscribers.toggle')) {
-          showSheetSnack(context, 'الإيقاف والتشغيل غير متاحين لهذا المشترك من حسابك', isError: true);
+          showSheetSnack(context, tl('الإيقاف والتشغيل غير متاحين لهذا المشترك من حسابك'), isError: true);
           return;
         }
         if (_locked('subscribers.toggle')) {
-          showSheetSnack(context, 'ليست لديك صلاحيّة الإيقاف والتشغيل — اطلبها من مديرك', isError: true);
+          showSheetSnack(context, tl('ليست لديك صلاحيّة الإيقاف والتشغيل — اطلبها من مديرك'), isError: true);
           return;
         }
         if (wantEnable != sub.isDisabled) {
-          showSheetSnack(context, wantEnable ? 'المشترك مُشغَّل أصلاً' : 'المشترك موقوف أصلاً');
+          showSheetSnack(context, wantEnable ? tl('المشترك مُشغَّل أصلاً') : tl('المشترك موقوف أصلاً'));
           return;
         }
         if (_autoPageLocked()) return;
         await _confirmToggleEnabled();
       case SubscriberAutoAction.payDebt:
-        if (!_autoAllowed('subscribers.pay_debt', 'التسديد')) return;
+        if (!_autoAllowed('subscribers.pay_debt', tl('التسديد'))) return;
         if (!sub.hasDebt) {
-          showSheetSnack(context, 'ما عليه دين');
+          showSheetSnack(context, tl('ما عليه دين'));
           return;
         }
         final amount = widget.autoFullDebt ? sub.debtAbs.round() : widget.autoAmount;
         await showPayDebtSheet(context, sub, initialAmount: amount);
       case SubscriberAutoAction.addDebt:
-        if (!_autoAllowed('subscribers.add_debt', 'إضافة الدين')) return;
+        if (!_autoAllowed('subscribers.add_debt', tl('إضافة الدين'))) return;
         await showAddDebtSheet(context, sub, initialAmount: widget.autoAmount);
       case SubscriberAutoAction.addCredit:
-        if (!_autoAllowed('subscribers.add_credit', 'إضافة الرصيد')) return;
+        if (!_autoAllowed('subscribers.add_credit', tl('إضافة الرصيد'))) return;
         await showAddCreditSheet(context, sub, initialAmount: widget.autoAmount);
       case SubscriberAutoAction.discount:
-        if (!_autoPriceAllowed('discounts.manage', 'الخصم')) return;
+        if (!_autoPriceAllowed('discounts.manage', tl('الخصم'))) return;
         await showQuickDiscountSheet(context, sub);
       case SubscriberAutoAction.debtReminder:
-        if (!_autoAllowed('subscribers.send_whatsapp', 'إرسال الرسائل')) return;
+        if (!_autoAllowed('subscribers.send_whatsapp', tl('إرسال الرسائل'))) return;
         if (!sub.hasDebt) {
-          showSheetSnack(context, 'ما عليه دين — لا تذكير');
+          showSheetSnack(context, tl('ما عليه دين — لا تذكير'));
           return;
         }
         await _sendTemplate('debt_reminder');
       case SubscriberAutoAction.expiryWarning:
-        if (!_autoAllowed('subscribers.send_whatsapp', 'إرسال الرسائل')) return;
+        if (!_autoAllowed('subscribers.send_whatsapp', tl('إرسال الرسائل'))) return;
         await _sendTemplate('expiry_warning');
       case SubscriberAutoAction.sendInfo:
-        if (!_autoAllowed('subscribers.send_whatsapp', 'إرسال الرسائل')) return;
+        if (!_autoAllowed('subscribers.send_whatsapp', tl('إرسال الرسائل'))) return;
         await _sendTemplate('subscriber_info');
       case SubscriberAutoAction.printReceipt:
         await _printReceipt();
       case SubscriberAutoAction.qr:
         if (!(MergedOps.isEarthlink(sub) != null || ProviderService.hasPortalQrCard)) {
-          showSheetSnack(context, 'رمز الدخول غير متاح لهذه الشركة', isError: true);
+          showSheetSnack(context, tl('رمز الدخول غير متاح لهذه الشركة'), isError: true);
           return;
         }
-        if (!_autoAllowed('subscribers.send_whatsapp', 'رمز الدخول')) return;
+        if (!_autoAllowed('subscribers.send_whatsapp', tl('رمز الدخول'))) return;
         await showQrLoginSheet(context, sub);
       case SubscriberAutoAction.statement:
-        if (!_autoAllowed('reports.account_statement', 'كشف الحساب')) return;
+        if (!_autoAllowed('reports.account_statement', tl('كشف الحساب'))) return;
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => AccountStatementV2Screen(
             username: sub.username,
@@ -1036,17 +1037,17 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           ),
         ));
       case SubscriberAutoAction.movements:
-        if (!_autoAllowed('subscribers.view_activity', 'سجل الحركات')) return;
+        if (!_autoAllowed('subscribers.view_activity', tl('سجل الحركات'))) return;
         await showMovementsSheet(context, sub);
       case SubscriberAutoAction.call:
       case SubscriberAutoAction.whatsapp:
         final phone = (sub.phone ?? '').trim();
         if (!Sees.phones) {
-          showSheetSnack(context, 'هاتف المشترك مخفيٌّ عنك بأمر مديرك', isError: true);
+          showSheetSnack(context, tl('هاتف المشترك مخفيٌّ عنك بأمر مديرك'), isError: true);
           return;
         }
         if (phone.isEmpty) {
-          showSheetSnack(context, 'ليس لديه رقم هاتف مسجّل', isError: true);
+          showSheetSnack(context, tl('ليس لديه رقم هاتف مسجّل'), isError: true);
           return;
         }
         await _launchUri(a == SubscriberAutoAction.call
@@ -1061,11 +1062,11 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// «فعّل فلان» بالأمر الصوتيّ: شاشة التفعيل بشروط زرّها، وما قيل عن الدفع مختارٌ فيها ([ActivatePrefill]).
   Future<void> _autoActivate({ActivatePrefill? prefill}) async {
     if (!_activateShown) {
-      showSheetSnack(context, 'التجديد غير متاح لهذا المشترك من حسابك', isError: true);
+      showSheetSnack(context, tl('التجديد غير متاح لهذا المشترك من حسابك'), isError: true);
       return;
     }
     if (_locked('subscribers.activate')) {
-      showSheetSnack(context, 'ليست لديك صلاحيّة التجديد — اطلبها من مديرك', isError: true);
+      showSheetSnack(context, tl('ليست لديك صلاحيّة التجديد — اطلبها من مديرك'), isError: true);
       return;
     }
     await showActivateSheet(context, sub, prefill: prefill);
@@ -1083,7 +1084,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// كـ[_autoAllowed] لعمليّة سعر: السعر مخفيٌّ عن الموظّف ⇒ لا تُفتح («ما يراه الموظّف»).
   bool _autoPriceAllowed(String perm, String what) {
     if (!Sees.prices) {
-      showSheetSnack(context, 'أسعار الباقات مخفيّةٌ عنك بأمر مديرك — $what لمديرك', isError: true);
+      showSheetSnack(context, tl('أسعار الباقات مخفيّةٌ عنك بأمر مديرك — {0} لمديرك', [what]), isError: true);
       return false;
     }
     return _autoAllowed(perm, what);
@@ -1091,11 +1092,11 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
 
   bool _autoAllowed(String perm, String what) {
     if (!_shows(perm)) {
-      showSheetSnack(context, '$what غير متاح لهذا المشترك من حسابك', isError: true);
+      showSheetSnack(context, tl('{0} غير متاح لهذا المشترك من حسابك', [what]), isError: true);
       return false;
     }
     if (_locked(perm)) {
-      showSheetSnack(context, 'ليست لديك صلاحيّة $what — اطلبها من مديرك', isError: true);
+      showSheetSnack(context, tl('ليست لديك صلاحيّة {0} — اطلبها من مديرك', [what]), isError: true);
       return false;
     }
     return true;
@@ -1249,14 +1250,14 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       'debt_reminder' => 'subscribers.wa_debt_reminder_sent'.tr(),
       'expiry_warning' => 'subscribers.wa_expiry_warning_sent'.tr(),
       'subscriber_info' => 'subscribers.wa_subscriber_info_sent'.tr(),
-      _ => label != null ? 'تم إرسال «$label»' : 'subscribers.wa_message_sent'.tr(),
+      _ => label != null ? tl('تم إرسال «{0}»', [label]) : 'subscribers.wa_message_sent'.tr(),
     };
     final chArabic = result.channelArabic;
     // للوضع اليدوي: result.message يحمل تعليمة "افتح واتساب واضغط إرسال"
     // — نعرضها كـsuccess (isError=false) رغم إن الإرسال لسّه ما تمّ فعلاً.
     final msg = ok
         ? (result.message ??
-            (chArabic != null ? '$defaultOkMsg · عبر $chArabic' : defaultOkMsg))
+            (chArabic != null ? tl('{0} · عبر {1}', [defaultOkMsg, chArabic]) : defaultOkMsg))
         : (result.message ?? 'subscribers.wa_message_send_failed'.tr());
     showSheetSnack(context, msg, isError: !ok);
   }
@@ -1538,7 +1539,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         if (_shows('subscribers.add_credit'))
           SubAction(
             icon: LucideIcons.coins300,
-            label: 'إضافة رصيد',
+            label: tl('إضافة رصيد'),
             color: AppColors.successFill,
             locked: _locked('subscribers.add_credit'),
             unavailable: _pageLock,
@@ -1630,7 +1631,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         if (_subContacts.enabled)
           SubAction(
             icon: LucideIcons.userPlus300,
-            label: (_subContacts.contact?.isEmpty ?? true) ? 'إضافة واتساب ثانٍ أو تلغرام' : 'تعديل الأرقام الإضافيّة',
+            label: (_subContacts.contact?.isEmpty ?? true) ? tl('إضافة واتساب ثانٍ أو تلغرام') : tl('تعديل الأرقام الإضافيّة'),
             locked: !canEditSubscriberContacts(sub.companyKey),
             unavailable: _pageLock,
             onTap: !canEditSubscriberContacts(sub.companyKey) || !_subContacts.ready ? null : () => _subContacts.edit(context),
@@ -1641,7 +1642,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         if (MessageExclusionsState.enabledFor(sub.companyKey))
           SubAction(
             icon: LucideIcons.bellOff300,
-            label: MessageExclusionsState.ofRow(sub.companyKey, sub.username) == null ? 'إيقاف الرسائل' : 'تعديل الرسائل الموقوفة',
+            label: MessageExclusionsState.ofRow(sub.companyKey, sub.username) == null ? tl('إيقاف الرسائل') : tl('تعديل الرسائل الموقوفة'),
             locked: !MessageExclusionsState.canManageFor(sub.companyKey),
             unavailable: _pageLock,
             onTap: !MessageExclusionsState.canManageFor(sub.companyKey) ? null : _editMessageExclusion,
@@ -1735,12 +1736,12 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         if (sub.idx != null && _shows('subscribers.private_note'))
           SubAction(
             icon: LucideIcons.notebookPen300,
-            label: _privateNote.note != null ? 'تعديل الملاحظة' : 'إضافة ملاحظة',
+            label: _privateNote.note != null ? tl('تعديل الملاحظة') : tl('إضافة ملاحظة'),
             locked: _locked('subscribers.private_note'),
             unavailable: _pageLock,
             meta: _locked('subscribers.private_note') || _privateNote.ready
                 ? null
-                : (_privateNote.failed ? 'غير متاحة الآن' : 'جارٍ التحميل…'),
+                : (_privateNote.failed ? tl('غير متاحة الآن') : tl('جارٍ التحميل…')),
             onTap: _locked('subscribers.private_note') || !_privateNote.ready
                 ? null
                 : () => _privateNote.edit(context),
@@ -1772,7 +1773,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         if (subscriberEditsAvailable(sub))
           SubAction(
             icon: LucideIcons.fileDiff300,
-            label: 'سجلّ التعديلات',
+            label: tl('سجلّ التعديلات'),
             onTap: () => showSubscriberEditsSheet(context, sub),
           ),
         // «سجلّ الجلسات» — تقرير الجلسات مبحوثاً باسم دخوله (كلّ الجلسات):
@@ -1876,7 +1877,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       final ok = await canLaunchUrl(uri);
       if (!mounted) return;
       if (!ok) {
-        showSheetSnack(context, 'لا يمكن فتح الرابط', isError: true);
+        showSheetSnack(context, tl('لا يمكن فتح الرابط'), isError: true);
         return;
       }
     }
@@ -1887,7 +1888,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       opened = false;
     }
     if (opened || !mounted) return;
-    showSheetSnack(context, 'لا يمكن فتح الرابط', isError: true);
+    showSheetSnack(context, tl('لا يمكن فتح الرابط'), isError: true);
   }
 }
 
@@ -1933,18 +1934,18 @@ List<CopyField> subscriberCopyFields(
     ),
     // وقت آخر اتّصالٍ مطلقاً لا «قبل ساعتين»: النصّ المنسوخ يُقرأ لاحقاً.
     if (last != null)
-      CopyField('آخر اتصال', _SubscriberHero._dateTimeText(last),
-          noun: 'وقت آخر اتصال'),
+      CopyField(tl('آخر اتصال'), _SubscriberHero._dateTimeText(last),
+          noun: tl('وقت آخر اتصال')),
     if (snap != null) ...deviceCopyFields(snap, at: device?.at),
     if (notes.isNotEmpty) deviceNoteField(notes),
     if (sub.hasLocation)
       CopyField(
-        'الموقع',
+        tl('الموقع'),
         '${sub.latitude!.toStringAsFixed(6)},'
             '${sub.longitude!.toStringAsFixed(6)}',
-        noun: 'الإحداثيّات',
+        noun: tl('الإحداثيّات'),
       ),
-    if (sub.hasManualAddressText) CopyField('العنوان', sub.addressRaw!.trim()),
+    if (sub.hasManualAddressText) CopyField(tl('العنوان'), sub.addressRaw!.trim()),
   ];
 }
 
@@ -1990,26 +1991,26 @@ class _LiveSessionCard extends StatelessWidget {
     ];
   }
 
-  static CopyField _sessionIpField(String ip) => CopyField('IP الجلسة', ip);
+  static CopyField _sessionIpField(String ip) => CopyField(tl('IP الجلسة'), ip);
 
-  static CopyField _pinnedIpField(String ip) => CopyField('IP المثبَّت', ip);
+  static CopyField _pinnedIpField(String ip) => CopyField(tl('IP المثبَّت'), ip);
 
   static CopyField _durationField(int secs) => CopyField(
         'subscribers.label_session_time'.tr(),
         _formatDuration(secs),
-        noun: 'مدّة الاتصال',
+        noun: tl('مدّة الاتصال'),
       );
 
   static CopyField _downloadField(Subscriber sub) => CopyField(
         'subscribers.label_download'.tr(),
         _formatBytes(sub.downloadBytes ?? 0),
-        noun: 'التحميل',
+        noun: tl('التحميل'),
       );
 
   static CopyField _uploadField(Subscriber sub) => CopyField(
         'subscribers.label_upload'.tr(),
         _formatBytes(sub.uploadBytes ?? 0),
-        noun: 'الرفع',
+        noun: tl('الرفع'),
       );
 
   @override
@@ -2030,7 +2031,7 @@ class _LiveSessionCard extends StatelessWidget {
           // لا جلسةَ ولا عنوانَ مثبَّت ⇒ لا كرت. (كارتٌ فارغ يوحي
           // بقيمةٍ تعذّر جلبها، وهو أسوأ من غيابه.)
           if (!hasSession && pinned.isEmpty) return const SizedBox.shrink();
-          final title = hasSession ? 'subscribers.section_connection'.tr() : 'عنوان الجهاز';
+          final title = hasSession ? 'subscribers.section_connection'.tr() : tl('عنوان الجهاز');
           return FoldableSection(
             id: 'addr',
             title: title,
@@ -2078,7 +2079,7 @@ class _LiveSessionCard extends StatelessWidget {
             children: [
               FoldTitle(
                 icon: Icons.wifi_rounded,
-                title: hasSession ? 'subscribers.section_connection'.tr() : 'عنوان الجهاز',
+                title: hasSession ? 'subscribers.section_connection'.tr() : tl('عنوان الجهاز'),
                 onFold: onFold,
               ),
               const SizedBox(width: Sp.sm),
@@ -2113,10 +2114,10 @@ class _LiveSessionCard extends StatelessWidget {
                                 Flexible(
                                   // يصغر ولا يُبتر؛ وحين لا يتّسع ولو مصغَّراً (٣٢٠/٣٦٠ بجلسةٍ بالأيّام) «منذ 11 يوم 5س» — WidthSwitch بالقياس
                                   child: WidthSwitch(
-                                    fits: (w) => _textWidth(sinceFit, 'متصل منذ ${_formatDuration(secs)}', sinceStyle) * FitLine.defaultMinScale <= w,
+                                    fits: (w) => _textWidth(sinceFit, tl('متصل منذ {0}', [_formatDuration(secs)]), sinceStyle) * FitLine.defaultMinScale <= w,
                                     wide: FitLine(
                                       child: Text(
-                                        'متصل منذ ${_formatDuration(secs)}',
+                                        tl('متصل منذ {0}', [_formatDuration(secs)]),
                                         style: sinceStyle,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -2124,7 +2125,7 @@ class _LiveSessionCard extends StatelessWidget {
                                     ),
                                     narrow: FitLine(
                                       child: Text(
-                                        'منذ ${_formatDurationShort(secs)}',
+                                        tl('منذ {0}', [_formatDurationShort(secs)]),
                                         style: sinceStyle,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -2242,16 +2243,16 @@ class _LiveSessionCard extends StatelessWidget {
     final d = seconds ~/ 86400;
     final h = (seconds % 86400) ~/ 3600;
     final m = (seconds % 3600) ~/ 60;
-    if (d > 0) return '$d يوم $hس $mد';
-    if (h > 0) return '$hس $mد';
-    return '$mد';
+    if (d > 0) return tl('{0} يوم {1}س {2}د', [d, h, m]);
+    if (h > 0) return tl('{0}س {1}د', [h, m]);
+    return tl('{0}د', [m]);
   }
 
   /// «11 يوم 5س» — بلا الدقائق حين تبلغ الجلسة أيّاماً (شارةٌ ضيّقة)؛ وما دون اليوم كما هو.
   static String _formatDurationShort(int seconds) {
     final d = seconds ~/ 86400;
     final h = (seconds % 86400) ~/ 3600;
-    return d > 0 ? '$d يوم $hس' : _formatDuration(seconds);
+    return d > 0 ? tl('{0} يوم {1}س', [d, h]) : _formatDuration(seconds);
   }
 
   /// عرض نصٍّ بنمطه المرسوم (النمط المحيط مدموجاً + سلّم الخطّ).
@@ -2571,31 +2572,31 @@ class _SubscriberHero extends StatelessWidget {
   }
 
   static CopyField _nameField(Subscriber sub) =>
-      CopyField('الاسم', Sees.nameOf(normalizeDigits(sub.fullName), sub.username));
+      CopyField(tl('الاسم'), Sees.nameOf(normalizeDigits(sub.fullName), sub.username));
 
   static CopyField _statusField(Subscriber sub) =>
-      CopyField('الحالة', _statusPill(sub).$1);
+      CopyField(tl('الحالة'), _statusPill(sub).$1);
 
   static CopyField _usernameField(Subscriber sub) =>
-      CopyField('اسم المستخدم', sub.username);
+      CopyField(tl('اسم المستخدم'), sub.username);
 
   static CopyField _passwordField(String password) =>
-      CopyField('كلمة المرور', password);
+      CopyField(tl('كلمة المرور'), password);
 
   /// الرقم **المحلّي** (‏07…) كما يُتّصل به — لا ‎9647… كما يخزّنه الساس.
   static CopyField _phoneField(String phone) =>
-      CopyField('الهاتف', localPhone(phone), noun: 'الرقم');
+      CopyField(tl('الهاتف'), localPhone(phone), noun: tl('الرقم'));
 
   /// الرقم الثاني محلّيّاً (‏07…) كالهاتف — للاتصال والنسخ.
   static CopyField _wa2Field(String wa2) =>
-      CopyField('واتساب ثانٍ', localPhone(wa2), noun: 'الرقم');
+      CopyField(tl('واتساب ثانٍ'), localPhone(wa2), noun: tl('الرقم'));
 
   /// معرّف تلغرام (‎@name‎) أو رقمه كما حُفظ — رقمٌ ينسخ محلّيّاً كالهاتف.
-  static CopyField _tgField(String tg) => CopyField('تلغرام', _tgIsPhone(tg) ? localPhone(tg) : tg,
-      noun: _tgIsPhone(tg) ? 'الرقم' : 'المعرّف');
+  static CopyField _tgField(String tg) => CopyField(tl('تلغرام'), _tgIsPhone(tg) ? localPhone(tg) : tg,
+      noun: _tgIsPhone(tg) ? tl('الرقم') : tl('المعرّف'));
 
   static CopyField _packageField(Subscriber sub) =>
-      CopyField('الباقة', sub.profileName ?? '—', noun: 'اسم الباقة');
+      CopyField(tl('الباقة'), sub.profileName ?? '—', noun: tl('اسم الباقة'));
 
   /// «السعر» في نسخ الكلّ — ما يدفعه المشترك فعلاً لا سعر الباقة قبل خصمه:
   /// سعر البيع الحاليّ ([Subscriber.currentSalePrice] — الثابت إن سرى، وإلّا
@@ -2618,10 +2619,10 @@ class _SubscriberHero extends StatelessWidget {
     final discounted =
         discount > 0 && !(sub.isFixedPrice && !sub.needsRepricing);
     return CopyField(
-      'السعر',
+      tl('السعر'),
       discounted
           // «IQD» (المالك ١ ديسمبر: «اي نعم» على «نسخ معلومات المشترك») — الموقع ما زال «د.ع»
-          ? '$kCurrencyCode ${formatIQD(sale)} بعد خصم ${formatIQD(discount)}'
+          ? tl('{0} {1} بعد خصم {2}', [kCurrencyCode, formatIQD(sale), formatIQD(discount)])
           : '$kCurrencyCode ${formatIQD(sale)}',
     );
   }
@@ -2630,35 +2631,35 @@ class _SubscriberHero extends StatelessWidget {
   /// خصم المشترك. ضغطُها المطوّل ينسخه هو باسمه، فلا يُسمّى «السعر» وهو
   /// غير سعر «نسخ كلّ المعلومات» لمن عليه خصم.
   static CopyField _packagePriceField(num price) =>
-      CopyField('سعر الباقة', '$kCurrencyCode ${formatIQD(price)}');
+      CopyField(tl('سعر الباقة'), '$kCurrencyCode ${formatIQD(price)}');
 
   /// ⚠️ ثلاث حالات لا اثنتان: من رصيده صفر لا دين عليه، ووسمُه بـ«الدين»
   /// يجعل الشاشة تتّهمه بما ليس فيه. والتسمية نفسها تحت رقم البلاطة.
   static CopyField _balanceField(Subscriber sub) {
     // «ما يراه الموظّف»: الدين مخفيّ ⇒ «مخفي» لا «لا دين ولا رصيد»
-    if (!Sees.debts) return const CopyField('الدين والرصيد', kHiddenWord);
+    if (!Sees.debts) return CopyField(tl('الدين والرصيد'), kHiddenWord);
     final debt = sub.balanceAmount;
     return CopyField(
       debt > 0
-          ? 'رصيد دائن'
+          ? tl('رصيد دائن')
           : debt < 0
-              ? 'الدين'
-              : 'الرصيد',
-      debt == 0 ? 'لا دين ولا رصيد' : '$kCurrencyCode ${formatIQD(debt.abs())}',
-      noun: debt > 0 ? 'الرصيد الدائن' : null,
+              ? tl('الدين')
+              : tl('الرصيد'),
+      debt == 0 ? tl('لا دين ولا رصيد') : '$kCurrencyCode ${formatIQD(debt.abs())}',
+      noun: debt > 0 ? tl('الرصيد الدائن') : null,
     );
   }
 
   static CopyField _remainingField(_Remaining r) =>
-      CopyField('المتبقي', r.text, noun: 'المدّة المتبقية');
+      CopyField(tl('المتبقي'), r.text, noun: tl('المدّة المتبقية'));
 
   // المشروع الوطنيّ: الحقل زون لا مدير (ProviderService.parentIsZone).
   static CopyField _parentField(String parent) => ProviderService.parentIsZone
-      ? CopyField('الزون', parent, noun: 'الزون')
-      : CopyField('تابع إلى', parent, noun: 'اسم المدير');
+      ? CopyField(tl('الزون'), parent, noun: tl('الزون'))
+      : CopyField(tl('تابع إلى'), parent, noun: tl('اسم المدير'));
 
   static CopyField _expiryField(DateTime exp) =>
-      CopyField('تاريخ الانتهاء', _dateTimeText(exp));
+      CopyField(tl('تاريخ الانتهاء'), _dateTimeText(exp));
 
   /// ‏`2026/10/15 10:00` — صيغة التذييل نفسها.
   static String _dateTimeText(DateTime t) {
@@ -2743,7 +2744,7 @@ class _SubscriberHero extends StatelessWidget {
               if (_showCredentials) const SizedBox(height: 2),
               if (_showCredentials)
               Text(
-                'بيانات الدخول',
+                tl('بيانات الدخول'),
                 style: AppType.muted(color: AppColors.onBrandTertiary)
                     .copyWith(fontSize: 11.5),
               ),
@@ -2789,13 +2790,13 @@ class _SubscriberHero extends StatelessWidget {
     if (sub.isDisabled) {
       // الوطنيّ: «موقوف» (معلّقٌ في بوّابته) لا «معطّل»
       return (
-        sub.companyKey == null && ProviderService.togglesAsSuspend ? 'subscribers.status_suspended'.tr() : 'معطّل',
+        sub.companyKey == null && ProviderService.togglesAsSuspend ? 'subscribers.status_suspended'.tr() : tl('معطّل'),
         AppColors.onBrandDanger,
       );
     }
-    if (sub.isExpired) return ('منتهي', AppColors.onBrandDanger);
-    if (sub.isOnline) return ('متصل', AppColors.onBrandMint);
-    return ('غير متصل', AppColors.onBrandTertiary);
+    if (sub.isExpired) return (tl('منتهي'), AppColors.onBrandDanger);
+    if (sub.isOnline) return (tl('متصل'), AppColors.onBrandMint);
+    return (tl('غير متصل'), AppColors.onBrandTertiary);
   }
 
   // ───────── بيانات الدخول ─────────
@@ -2856,7 +2857,7 @@ class _SubscriberHero extends StatelessWidget {
         icon: Icons.content_copy_rounded,
         size: 16,
         onTap: () =>
-            copyToClipboard(context, sub.username, label: 'اسم المستخدم'),
+            copyToClipboard(context, sub.username, label: tl('اسم المستخدم')),
       ),
     ];
     final divider = Container(
@@ -2980,8 +2981,8 @@ class _SubscriberHero extends StatelessWidget {
                   price != null && price > 0 ? _packagePriceField(price) : null,
               value: sub.profileName ?? '—',
               label: price != null && price > 0
-                  ? 'الباقة · ${formatIQD(price)}'
-                  : 'الباقة',
+                  ? tl('الباقة · {0}', [formatIQD(price)])
+                  : tl('الباقة'),
               valueSize: 15,
             ),
           ),
@@ -3067,17 +3068,17 @@ class _SubscriberHero extends StatelessWidget {
   /// يقرّب لأعلى فيعطي 31 لباقة 30).
   static _Remaining _remaining(Subscriber sub, {DateTime? now}) {
     final exp = sub.parsedExpiration;
-    if (exp == null) return (big: '—', small: 'الأيام المتبقية', text: '—');
+    if (exp == null) return (big: '—', small: tl('الأيام المتبقية'), text: '—');
     final diff = exp.difference(now ?? DateTime.now());
-    if (diff.isNegative) return (big: '0', small: 'منتهي', text: 'منتهي');
+    if (diff.isNegative) return (big: '0', small: tl('منتهي'), text: tl('منتهي'));
     final d = diff.inDays;
     final h = diff.inHours.remainder(24);
     final m = diff.inMinutes.remainder(60);
     if (d > 0) {
-      return (big: '$d يوم', small: '$hس $mد', text: '$d يوم $hس $mد');
+      return (big: tl('{0} يوم', [d]), small: tl('{0}س {1}د', [h, m]), text: tl('{0} يوم {1}س {2}د', [d, h, m]));
     }
-    if (h > 0) return (big: '$hس', small: '$mد', text: '$hس $mد');
-    return (big: '$mد', small: 'أقل من ساعة', text: '$mد');
+    if (h > 0) return (big: tl('{0}س', [h]), small: tl('{0}د', [m]), text: tl('{0}س {1}د', [h, m]));
+    return (big: tl('{0}د', [m]), small: tl('أقل من ساعة'), text: tl('{0}د', [m]));
   }
 
   // ───────── الهاتف ─────────
@@ -3123,7 +3124,7 @@ class _SubscriberHero extends StatelessWidget {
             icon: Icons.content_copy_rounded,
             size: 16,
             onTap: () =>
-                copyToClipboard(context, localPhone(phone), label: 'الرقم'),
+                copyToClipboard(context, localPhone(phone), label: tl('الرقم')),
           ),
           const SizedBox(width: 12),
           _OnBrandIcon(
@@ -3220,11 +3221,11 @@ class _SubscriberHero extends StatelessWidget {
   /// واتساب ثانٍ: اتصال · «ثانٍ» · الرقم · نسخ · واتساب — كسطر الهاتف.
   Widget _wa2Row(BuildContext context, String wa2) => _contactPill(
         lead: _OnBrandIcon(icon: Icons.call_rounded, size: 17, onTap: () => _call(context, wa2)),
-        caption: 'ثانٍ',
+        caption: tl('ثانٍ'),
         value: wa2,
         field: _wa2Field(wa2),
         onTapValue: () => _call(context, wa2),
-        onCopy: () => copyToClipboard(context, localPhone(wa2), label: 'الرقم'),
+        onCopy: () => copyToClipboard(context, localPhone(wa2), label: tl('الرقم')),
         trail: _OnBrandIcon(
           icon: Icons.chat_rounded,
           size: 17,
@@ -3241,11 +3242,11 @@ class _SubscriberHero extends StatelessWidget {
       lead: phone
           ? _OnBrandIcon(icon: Icons.call_rounded, size: 17, onTap: () => _call(context, tg))
           : const Icon(LucideIcons.atSign300, size: 16, color: AppColors.onBrandSecondary),
-      caption: 'تلغرام',
+      caption: tl('تلغرام'),
       value: tg,
       field: _tgField(tg),
       onTapValue: open,
-      onCopy: () => copyToClipboard(context, phone ? localPhone(tg) : tg, label: phone ? 'الرقم' : 'المعرّف'),
+      onCopy: () => copyToClipboard(context, phone ? localPhone(tg) : tg, label: phone ? tl('الرقم') : tl('المعرّف')),
       trail: _OnBrandIcon(icon: LucideIcons.send300, size: 16, color: AppColors.channelTelegram, onTap: open),
     );
   }
@@ -3278,7 +3279,7 @@ class _SubscriberHero extends StatelessWidget {
               _parentField(parent),
               onBrandSurface: true,
               child: Text(
-                ProviderService.parentIsZone ? 'الزون $parent' : 'تابع إلى $parent',
+                ProviderService.parentIsZone ? tl('الزون {0}', [parent]) : tl('تابع إلى {0}', [parent]),
                 style: AppType.muted(color: AppColors.onBrandSecondary)
                     .copyWith(fontSize: 11.5),
                 maxLines: 1,
@@ -3307,7 +3308,7 @@ class _SubscriberHero extends StatelessWidget {
   static Future<void> _openUri(BuildContext ctx, Uri uri) async {
     if (!await canLaunchUrl(uri)) {
       if (!ctx.mounted) return;
-      showSheetSnack(ctx, 'لا يمكن فتح الرابط', isError: true);
+      showSheetSnack(ctx, tl('لا يمكن فتح الرابط'), isError: true);
       return;
     }
     await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -3335,7 +3336,7 @@ class _SubscriberHero extends StatelessWidget {
       ok = false;
     }
     if (ok || !ctx.mounted) return;
-    showSheetSnack(ctx, 'لا يمكن فتح الرابط', isError: true);
+    showSheetSnack(ctx, tl('لا يمكن فتح الرابط'), isError: true);
   }
 }
 
@@ -3430,7 +3431,7 @@ class _HeroPassword extends StatelessWidget {
           icon: Icons.content_copy_rounded,
           size: 17,
           onTap: () =>
-              copyToClipboard(context, password, label: 'كلمة المرور'),
+              copyToClipboard(context, password, label: tl('كلمة المرور')),
         ),
       ],
     );

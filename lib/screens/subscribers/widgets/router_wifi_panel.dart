@@ -12,6 +12,7 @@ import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 typedef RouterCreds = ({String ip, String user, String pass});
 
@@ -73,7 +74,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
     if (c == null) {
       setState(() {
         _busy = false;
-        _error = 'لا كلمة مرور للراوتر — اكتبها من «بيانات الدخول» أو إعداد المشترك';
+        _error = tl('لا كلمة مرور للراوتر — اكتبها من «بيانات الدخول» أو إعداد المشترك');
       });
       return;
     }
@@ -88,8 +89,8 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
 
   void _toggle() {
     if (!_allowed) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('لا صلاحيّة — كلمة مرور الواي فاي لمن عنده «إدارة الأجهزة»'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tl('لا صلاحيّة — كلمة مرور الواي فاي لمن عنده «إدارة الأجهزة»')),
         behavior: SnackBarBehavior.floating,
       ));
       return;
@@ -139,15 +140,15 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
         context: context,
         builder: (ctx) => AlertDialog(
           icon: Icon(LucideIcons.power300, color: AppColors.warning, size: 30),
-          title: const Text('انحفظت — تطبّق بعد إعادة التشغيل'),
-          content: const Text('الراوتر حفظ كلمة المرور الجديدة ويطبّقها بعد إعادة تشغيله.\nينقطع إنترنت المشترك دقيقة إلى دقيقتين.'),
+          title: Text(tl('انحفظت — تطبّق بعد إعادة التشغيل')),
+          content: Text(tl('الراوتر حفظ كلمة المرور الجديدة ويطبّقها بعد إعادة تشغيله.\nينقطع إنترنت المشترك دقيقة إلى دقيقتين.')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('لاحقاً')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('لاحقاً'))),
             FilledButton.icon(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
               icon: const Icon(LucideIcons.power300, size: 16),
-              label: const Text('إعادة تشغيل الآن'),
+              label: Text(tl('إعادة تشغيل الآن')),
             ),
           ],
         ),
@@ -159,7 +160,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
         if (!mounted) return;
         setState(() => _busy = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(rb.ok ? 'أُرسل أمر إعادة التشغيل — الواي فاي يرجع بالكلمة الجديدة خلال دقيقتين' : 'تعذّرت إعادة التشغيل: ${routerFailText(rb.fail!)}'),
+          content: Text(rb.ok ? tl('أُرسل أمر إعادة التشغيل — الواي فاي يرجع بالكلمة الجديدة خلال دقيقتين') : tl('تعذّرت إعادة التشغيل: {0}', [routerFailText(rb.fail!)])),
           backgroundColor: rb.ok ? AppColors.success : AppColors.error,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 5),
@@ -168,7 +169,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(r.ok ? 'تغيّرت كلمة مرور الواي فاي — الأجهزة تتّصل بالكلمة الجديدة' : 'ما تغيّرت: ${routerFailText(r.fail!)}'),
+      content: Text(r.ok ? tl('تغيّرت كلمة مرور الواي فاي — الأجهزة تتّصل بالكلمة الجديدة') : tl('ما تغيّرت: {0}', [routerFailText(r.fail!)])),
       backgroundColor: r.ok ? AppColors.success : AppColors.error,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 5),
@@ -186,7 +187,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
           children: [
             Icon(LucideIcons.wifi300, size: 16, color: AppColors.brandAccent),
             const SizedBox(width: Sp.sm),
-            Expanded(child: Text('كلمة مرور الواي فاي', style: AppType.bodyStrong(color: AppColors.textHi))),
+            Expanded(child: Text(tl('كلمة مرور الواي فاي'), style: AppType.bodyStrong(color: AppColors.textHi))),
             if (_busy)
               SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brandAccent))
             else if (!_allowed)
@@ -216,7 +217,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _change,
               icon: const Icon(LucideIcons.keyRound300, size: 16),
-              label: const Text('تغيير كلمة المرور'),
+              label: Text(tl('تغيير كلمة المرور')),
             ),
           ),
       ],
@@ -248,7 +249,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
               ],
               Expanded(
                 child: GestureDetector(
-                  onLongPress: () => copyToClipboard(context, w.ssid, label: 'اسم الشبكة'),
+                  onLongPress: () => copyToClipboard(context, w.ssid, label: tl('اسم الشبكة')),
                   child: Text(w.ssid.isEmpty ? '—' : w.ssid,
                       textDirection: ui.TextDirection.ltr,
                       textAlign: TextAlign.right,
@@ -258,12 +259,12 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
                 ),
               ),
               const SizedBox(width: Sp.sm),
-              Text(w.enabled ? w.security : 'مطفأة', style: AppType.micro(color: AppColors.textLabel)),
+              Text(w.enabled ? w.security : tl('مطفأة'), style: AppType.micro(color: AppColors.textLabel)),
             ],
           ),
           const SizedBox(height: Sp.x6),
           if (pass == null)
-            Text(w.security == 'مفتوحة' ? 'بلا كلمة مرور (شبكة مفتوحة)' : 'لا كلمة مرور شخصيّة تُعرض', style: AppType.muted())
+            Text(tlIs(w.security, 'مفتوحة') ? tl('بلا كلمة مرور (شبكة مفتوحة)') : tl('لا كلمة مرور شخصيّة تُعرض'), style: AppType.muted())
           else
             Row(
               children: [
@@ -277,14 +278,14 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: shown ? 'إخفاء' : 'إظهار',
+                  tooltip: shown ? tl('إخفاء') : tl('إظهار'),
                   onPressed: () => setState(() => shown ? _shown.remove(i) : _shown.add(i)),
                   icon: Icon(shown ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 18, color: AppColors.brandAccent),
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  tooltip: 'نسخ',
-                  onPressed: () => copyToClipboard(context, pass, label: 'كلمة مرور الواي فاي'),
+                  tooltip: tl('نسخ'),
+                  onPressed: () => copyToClipboard(context, pass, label: tl('كلمة مرور الواي فاي')),
                   icon: Icon(LucideIcons.copy300, size: 17, color: AppColors.brandAccent),
                 ),
               ],
@@ -326,15 +327,15 @@ class _ChangeWifiDialogState extends State<_ChangeWifiDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final names = widget.networks.where((w) => w.enabled && w.canChange).map((w) => w.band.isEmpty ? w.ssid : '${w.ssid} (${w.band})').join('، ');
+    final names = widget.networks.where((w) => w.enabled && w.canChange).map((w) => w.band.isEmpty ? w.ssid : '${w.ssid} (${w.band})').join(tl('، '));
     return AlertDialog(
       icon: Icon(LucideIcons.keyRound300, color: AppColors.warning, size: 30),
-      title: const Text('تغيير كلمة مرور الواي فاي'),
+      title: Text(tl('تغيير كلمة مرور الواي فاي')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('تتغيّر لـ: $names\nالأجهزة المتّصلة تنقطع الآن وتحتاج كلمة المرور الجديدة.', style: AppType.body()),
+          Text(tl('تتغيّر لـ: {0}\nالأجهزة المتّصلة تنقطع الآن وتحتاج كلمة المرور الجديدة.', [names]), style: AppType.body()),
           const SizedBox(height: Sp.md),
           TextField(
             controller: _c,
@@ -343,7 +344,7 @@ class _ChangeWifiDialogState extends State<_ChangeWifiDialog> {
             textDirection: ui.TextDirection.ltr,
             keyboardType: TextInputType.visiblePassword,
             decoration: InputDecoration(
-              hintText: '٨ أحرف على الأقل',
+              hintText: tl('٨ أحرف على الأقل'),
               errorText: _err,
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscure = !_obscure),
@@ -358,8 +359,8 @@ class _ChangeWifiDialogState extends State<_ChangeWifiDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إلغاء')),
-        FilledButton(onPressed: _submit, child: const Text('تغيير')),
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tl('إلغاء'))),
+        FilledButton(onPressed: _submit, child: Text(tl('تغيير'))),
       ],
     );
   }

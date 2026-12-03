@@ -22,6 +22,7 @@ import '../../widgets/debt_filter_panel.dart';
 import '../../widgets/list_kit.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// جدولة إشعارات WhatsApp — كارت لكل نوع (تحذير قرب انتهاء + تذكير ديون).
 /// نُعدّل الوقت + الأيام + الوضع (weekly/monthly)، ونحفظ عبر
@@ -78,7 +79,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
   Timer? _dfTimer;
   int _dfSeq = 0;
 
-  static const _dfCountDown = 'تعذّر العدّ الآن — التحديد يُطبَّق عند كلّ تنفيذ';
+  static final _dfCountDown = tl('تعذّر العدّ الآن — التحديد يُطبَّق عند كلّ تنفيذ');
 
   @override
   void initState() {
@@ -153,7 +154,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
       setState(() {
         _dfPreview = null;
         _dfBusy = false;
-        _dfError = 'عمر الدين المحفوظ يُطبَّق عند التنفيذ — العدّ غير متاحٍ الآن';
+        _dfError = tl('عمر الدين المحفوظ يُطبَّق عند التنفيذ — العدّ غير متاحٍ الآن');
       });
       return;
     }
@@ -560,7 +561,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
   }) {
     // ترتيب عربي: السبت (6) أولاً؟ أم الأحد (0)؟ نتّبع v1: الأحد أولاً.
     // 0=الأحد ... 6=السبت. المستخدم يعرف الترتيب من v1.
-    const labels = ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];
+    final labels = [tl('أحد'), tl('اثن'), tl('ثلا'), tl('أرب'), tl('خمي'), tl('جمع'), tl('سبت')];
     return Wrap(
       spacing: 6,
       runSpacing: 6,
@@ -819,7 +820,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
             Icon(LucideIcons.circleAlert300, size: 14, color: AppColors.dangerOnSoft),
             const SizedBox(width: 6),
             Expanded(
-              child: Text('التحديد المحفوظ غير مقروء — تذكير الديون متوقّف حتى تحفظ من جديد.',
+              child: Text(tl('التحديد المحفوظ غير مقروء — تذكير الديون متوقّف حتى تحفظ من جديد.'),
                   style: AppType.micro(color: AppColors.dangerOnSoft).copyWith(height: 1.5, fontWeight: FontWeight.w700)),
             ),
           ]),
@@ -827,7 +828,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
         const SizedBox(height: Sp.sm),
       ],
       if (_debtFilterSaved.active) ...[
-        Text('يصل الآن لمن: ${_debtFilterSaved.describe()}',
+        Text(tl('يصل الآن لمن: {0}', [_debtFilterSaved.describe()]),
             key: const ValueKey('sched-df-saved'), style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.5)),
         const SizedBox(height: Sp.sm),
       ],
@@ -848,15 +849,15 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
             key: const ValueKey('sched-df-list'),
             onPressed: () => showScheduleDebtMatchesSheet(context, filter: _debtFilter, preview: pv),
             icon: Icon(LucideIcons.listChecks300, size: 16, color: AppColors.brand),
-            label: Text('عرض من يطابق الآن', style: AppType.labelBold(color: AppColors.brand)),
+            label: Text(tl('عرض من يطابق الآن'), style: AppType.labelBold(color: AppColors.brand)),
           ),
         )
       else
         const SizedBox(height: Sp.xs),
       Text(
         _debtFilter.active
-            ? 'يُحسب من جديد عند كلّ تنفيذ: من سدّد يخرج، ومن قدُم دينه أو كبر يدخل.'
-            : 'بلا تحديد: يصل التذكير لكلّ من عليه دين.',
+            ? tl('يُحسب من جديد عند كلّ تنفيذ: من سدّد يخرج، ومن قدُم دينه أو كبر يدخل.')
+            : tl('بلا تحديد: يصل التذكير لكلّ من عليه دين.'),
         key: const ValueKey('sched-df-hint'),
         style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.5),
       ),
@@ -957,7 +958,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('قناة الإرسال', style: AppType.bodyBold()),
+          Text(tl('قناة الإرسال'), style: AppType.bodyBold()),
           const SizedBox(height: 8),
           DeliveryChannelsPicker(
             value: _prefToChoice(current),
@@ -994,7 +995,7 @@ class _DebtMatchesSheet extends StatelessWidget {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.funnel300,
-        title: 'من يطابق التحديد الآن',
+        title: tl('من يطابق التحديد الآن'),
         subtitle: filter.describe(),
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -1017,8 +1018,8 @@ class _DebtMatchesSheet extends StatelessWidget {
                     amount: AmountShorthand.format(pv.rows[i].debt.round()).isEmpty ? '0' : AmountShorthand.format(pv.rows[i].debt.round()),
                     amountColor: AppColors.warningOnSoft,
                     badge: pv.rows[i].legacy
-                        ? 'دين قديم'
-                        : (pv.rows[i].days == null ? null : (pv.rows[i].days == 0 ? 'اليوم' : arDaysCount(pv.rows[i].days!))),
+                        ? tl('دين قديم')
+                        : (pv.rows[i].days == null ? null : (pv.rows[i].days == 0 ? tl('اليوم') : arDaysCount(pv.rows[i].days!))),
                     badgeTone: pv.rows[i].legacy ? ListTone.info : ((pv.rows[i].days ?? 0) > 30 ? ListTone.danger : ListTone.warning),
                   ),
                 ),
@@ -1027,7 +1028,7 @@ class _DebtMatchesSheet extends StatelessWidget {
           ),
           if (pv.truncated) ...[
             const SizedBox(height: Sp.xs),
-            Text('تُعرض أوّل ${pv.rows.length} من ${pv.audience}',
+            Text(tl('تُعرض أوّل {0} من {1}', [pv.rows.length, pv.audience]),
                 textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
           ],
         ],

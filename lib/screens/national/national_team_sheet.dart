@@ -17,6 +17,7 @@ import 'national_edit_widgets.dart';
 import 'national_task_sheet.dart' show NationalPortalLockBox;
 import 'national_ticket_write.dart' show NationalUnconfirmedBox;
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «فريقي» — إضافة عضوٍ أو تعديله (المشروع الوطنيّ، ٢ نوفمبر — نسخة الموقع WataniTeamSheet). الإضافة: اسم المستخدم (يُفحص هل هو
 /// مأخوذ)، الاسمان، الهاتف، كلمة السرّ بشروط البوّابة، الوظيفة (بوصفها وهل تصرف مالاً)، الزونات (إلّا لوظيفةٍ ترى كلّ الزونات)، وحدّ
@@ -207,13 +208,13 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
     setState(() => _busy = false);
     if (r.ok) {
       final applied = r.outcome == 'applied';
-      showSheetSnack(context, applied ? (_add ? 'أُضيف «${_user.text.trim()}» إلى فريقك' : 'عُدّل العضو') : (r.message ?? 'قبلت البوّابة الطلب — حدّث «فريقي» لترى أثره'),
+      showSheetSnack(context, applied ? (_add ? tl('أُضيف «{0}» إلى فريقك', [_user.text.trim()]) : tl('عُدّل العضو')) : (r.message ?? tl('قبلت البوّابة الطلب — حدّث «فريقي» لترى أثره')),
           isError: r.outcome == 'not_applied', duration: Duration(seconds: applied ? 3 : 8));
       Navigator.of(context).pop(true);
       return;
     }
     if (r.unconfirmed) {
-      setState(() => _unconfirmed = r.message ?? 'لم يتأكّد — حدّث «فريقي» وتحقّق قبل الإعادة');
+      setState(() => _unconfirmed = r.message ?? tl('لم يتأكّد — حدّث «فريقي» وتحقّق قبل الإعادة'));
       return;
     }
     if (r.code == 'META_MISSING') _loadMeta();
@@ -275,44 +276,44 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
     final Widget? userStatus = !_add || u.isEmpty
         ? null
         : !teamUserOk.hasMatch(u)
-            ? Text('حروفٌ إنكليزيّة وأرقام و . _ - @ (٣ إلى ٤٠)', style: AppType.micro(color: AppColors.error))
+            ? Text(tl('حروفٌ إنكليزيّة وأرقام و . _ - @ (٣ إلى ٤٠)'), style: AppType.micro(color: AppColors.error))
             : (_checking || _checked != u)
-                ? Text('يُفحص الاسم…', style: AppType.micro(color: AppColors.textMid))
+                ? Text(tl('يُفحص الاسم…'), style: AppType.micro(color: AppColors.textMid))
                 : _taken == true
-                    ? Text('هذا الاسم مستخدمٌ في البوّابة — اختر غيره', style: AppType.micro(color: AppColors.error))
+                    ? Text(tl('هذا الاسم مستخدمٌ في البوّابة — اختر غيره'), style: AppType.micro(color: AppColors.error))
                     : _taken == false
                         ? Row(children: [
                             Icon(LucideIcons.circleCheck300, size: 14, color: AppColors.success),
                             const SizedBox(width: 4),
-                            Text('الاسم متاح', style: AppType.micro(color: AppColors.success)),
+                            Text(tl('الاسم متاح'), style: AppType.micro(color: AppColors.success)),
                           ])
                         : (_userErr == null ? null : Text(_userErr!, style: AppType.micro(color: AppColors.error)));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (_add) ...[
-        _label('اسم المستخدم *', hint: 'يدخل به العضو إلى البوّابة'),
-        NationalLatinField(controller: _user, hint: 'admin-54', maxLength: 40, enabled: !frozen, semanticLabel: 'اسم المستخدم', helper: userStatus, onChanged: _onUser),
+        _label(tl('اسم المستخدم *'), hint: tl('يدخل به العضو إلى البوّابة')),
+        NationalLatinField(controller: _user, hint: 'admin-54', maxLength: 40, enabled: !frozen, semanticLabel: tl('اسم المستخدم'), helper: userStatus, onChanged: _onUser),
         const SizedBox(height: Sp.lg),
       ],
       Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_label('الاسم الأوّل'), _arabicField(_first, _add ? '' : 'بلا تغيير')])),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_label(tl('الاسم الأوّل')), _arabicField(_first, _add ? '' : tl('بلا تغيير'))])),
         const SizedBox(width: Sp.sm),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_label('اسم العائلة'), _arabicField(_last, _add ? '' : 'بلا تغيير')])),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_label(tl('اسم العائلة')), _arabicField(_last, _add ? '' : tl('بلا تغيير'))])),
       ]),
       const SizedBox(height: Sp.lg),
-      _label('رقم الهاتف', hint: _add ? null : 'الفارغ يبقى كما هو'),
+      _label(tl('رقم الهاتف'), hint: _add ? null : tl('الفارغ يبقى كما هو')),
       NationalLatinField(
         controller: _phone,
         hint: '07XXXXXXXXX',
         maxLength: 16,
         enabled: !frozen,
-        semanticLabel: 'رقم الهاتف',
-        error: phoneBad ? 'رقمٌ عراقيّ: 07XXXXXXXXX' : null,
+        semanticLabel: tl('رقم الهاتف'),
+        error: phoneBad ? tl('رقمٌ عراقيّ: 07XXXXXXXXX') : null,
         onChanged: (_) => setState(() {}),
       ),
       if (_add) ...[
         const SizedBox(height: Sp.lg),
-        _label('كلمة المرور *', hint: m.policyAssumed ? 'شروطٌ تقريبيّة — البوّابة تتحقّق عند الحفظ' : null),
-        NationalLatinField(controller: _pw, maxLength: 64, secret: true, enabled: !frozen, semanticLabel: 'كلمة المرور', onChanged: (_) => setState(() {})),
+        _label(tl('كلمة المرور *'), hint: m.policyAssumed ? tl('شروطٌ تقريبيّة — البوّابة تتحقّق عند الحفظ') : null),
+        NationalLatinField(controller: _pw, maxLength: 64, secret: true, enabled: !frozen, semanticLabel: tl('كلمة المرور'), onChanged: (_) => setState(() {})),
         const SizedBox(height: 6),
         Wrap(spacing: 10, runSpacing: 4, children: [
           for (final c in m.policy.checks(_pw.text, u))
@@ -324,9 +325,9 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
         ]),
       ],
       const SizedBox(height: Sp.lg),
-      _label(_add ? 'الوظيفة *' : 'الوظيفة'),
+      _label(_add ? tl('الوظيفة *') : tl('الوظيفة')),
       if (m.roles.isEmpty)
-        Text('الوظائف غير متاحة الآن — أعد فتح النافذة', style: AppType.muted())
+        Text(tl('الوظائف غير متاحة الآن — أعد فتح النافذة'), style: AppType.muted())
       else
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final x in m.roles) _chip(x.label, _roleId == x.id, frozen ? null : () => setState(() => _roleId = x.id), icon: x.monetary ? LucideIcons.banknote300 : null),
@@ -337,30 +338,30 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
       ],
       if (role != null && role.monetary) ...[
         const SizedBox(height: 4),
-        Text('هذه الوظيفة تصرف مالاً من المحفظة', style: AppType.micro(color: AppColors.warningOnSoft)),
+        Text(tl('هذه الوظيفة تصرف مالاً من المحفظة'), style: AppType.micro(color: AppColors.warningOnSoft)),
       ],
       const SizedBox(height: Sp.lg),
       if (role != null && role.allZones)
-        Text('هذه الوظيفة ترى كلّ زونات حسابك', style: AppType.micro(color: AppColors.textMid))
+        Text(tl('هذه الوظيفة ترى كلّ زونات حسابك'), style: AppType.micro(color: AppColors.textMid))
       else ...[
         if (!_add)
           SheetSwitchRow(
             icon: LucideIcons.mapPin300,
-            label: 'تعديل الزونات',
-            footnote: 'اختر زوناته من جديد — بلا تشغيلٍ تبقى كما هي',
+            label: tl('تعديل الزونات'),
+            footnote: tl('اختر زوناته من جديد — بلا تشغيلٍ تبقى كما هي'),
             value: _editZones,
             enabled: !frozen,
             onChanged: frozen ? null : (v) => setState(() => _editZones = v),
           ),
         if (_add || _editZones) ...[
           if (!_add) const SizedBox(height: Sp.sm),
-          _label(_add ? 'الزونات *' : 'الزونات', hint: m.zones.length > 1 ? '${_zones.length} من ${m.zones.length}' : null),
+          _label(_add ? tl('الزونات *') : tl('الزونات'), hint: m.zones.length > 1 ? tl('{0} من {1}', [_zones.length, m.zones.length]) : null),
           if (m.zones.isEmpty)
-            Text('لا زونات — أعد فتح النافذة', style: AppType.muted())
+            Text(tl('لا زونات — أعد فتح النافذة'), style: AppType.muted())
           else
             Wrap(spacing: 6, runSpacing: 6, children: [
               if (m.zones.length > 2)
-                _chip(_zones.length == m.zones.length ? 'إلغاء الكلّ' : 'الكلّ', false, frozen ? null : () => setState(() {
+                _chip(_zones.length == m.zones.length ? tl('إلغاء الكلّ') : tl('الكلّ'), false, frozen ? null : () => setState(() {
                       if (_zones.length == m.zones.length) {
                         _zones.clear();
                       } else {
@@ -376,10 +377,10 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
       ],
       if (_add) ...[
         const SizedBox(height: Sp.lg),
-        _label('حدّ المحفظة *', hint: '«غير محدود» بلا سقف، أو مبلغٌ أقصى يصرفه العضو'),
+        _label(tl('حدّ المحفظة *'), hint: tl('«غير محدود» بلا سقف، أو مبلغٌ أقصى يصرفه العضو')),
         Wrap(spacing: 6, children: [
-          _chip('غير محدود', _limited == false, frozen ? null : () => setState(() => _limited = false)),
-          _chip('بحدّ', _limited == true, frozen ? null : () => setState(() => _limited = true)),
+          _chip(tl('غير محدود'), _limited == false, frozen ? null : () => setState(() => _limited = false)),
+          _chip(tl('بحدّ'), _limited == true, frozen ? null : () => setState(() => _limited = true)),
         ]),
         if (_limited == true) ...[
           const SizedBox(height: Sp.sm),
@@ -388,8 +389,8 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
             hint: '200000',
             maxLength: 12,
             enabled: !frozen,
-            semanticLabel: 'حدّ المحفظة بالدينار',
-            error: _amount.text.isNotEmpty && (_amountN == null || _amountN! > teamWalletMax) ? 'مبلغٌ صحيح بين ٠ و١٠٠٬٠٠٠٬٠٠٠' : null,
+            semanticLabel: tl('حدّ المحفظة بالدينار'),
+            error: _amount.text.isNotEmpty && (_amountN == null || _amountN! > teamWalletMax) ? tl('مبلغٌ صحيح بين ٠ و١٠٠٬٠٠٠٬٠٠٠') : null,
             onChanged: (_) => setState(() {}),
           ),
         ],
@@ -405,7 +406,7 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
     final m = _meta;
-    final who = widget.member == null ? '' : (widget.member!.name.isNotEmpty ? widget.member!.name : (widget.member!.login ?? 'العضو'));
+    final who = widget.member == null ? '' : (widget.member!.name.isNotEmpty ? widget.member!.name : (widget.member!.login ?? tl('العضو')));
     final Widget body;
     if (_lock != null) {
       body = NationalPortalLockBox(title: _lock!.title, text: _lock!.message);
@@ -416,7 +417,7 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
         _loadMeta();
       });
     } else if (m == null) {
-      body = const NationalStateBox.pending(text: 'جارٍ قراءة الوظائف والزونات من البوّابة…');
+      body = NationalStateBox.pending(text: tl('جارٍ قراءة الوظائف والزونات من البوّابة…'));
     } else {
       body = _form(m);
     }
@@ -425,15 +426,15 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
       child: DesignSheet(
         header: SheetHeaderBar(
           icon: _add ? LucideIcons.userPlus300 : LucideIcons.userPen300,
-          title: _add ? 'إضافة عضو للفريق' : 'تعديل $who',
-          subtitle: _add ? 'يُنشأ في بوّابة المشروع الوطني باسم حسابك' : 'اكتب ما تريد تغييره فقط — الفارغ يبقى كما هو',
+          title: _add ? tl('إضافة عضو للفريق') : tl('تعديل {0}', [who]),
+          subtitle: _add ? tl('يُنشأ في بوّابة المشروع الوطني باسم حسابك') : tl('اكتب ما تريد تغييره فقط — الفارغ يبقى كما هو'),
           onClose: _close,
         ),
         body: body,
         footer: m == null
             ? null
             : SheetFooterBar(
-                label: _unconfirmed != null ? 'إغلاق والتحقّق لاحقاً' : (_add ? 'إضافة العضو' : 'حفظ التعديل'),
+                label: _unconfirmed != null ? tl('إغلاق والتحقّق لاحقاً') : (_add ? tl('إضافة العضو') : tl('حفظ التعديل')),
                 icon: _unconfirmed != null ? LucideIcons.x300 : (_add ? LucideIcons.userPlus300 : LucideIcons.save300),
                 busy: _busy,
                 enabled: _unconfirmed != null || _ready,

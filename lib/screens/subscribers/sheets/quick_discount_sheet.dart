@@ -13,6 +13,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet for setting/removing a subscriber's package discount —
 /// port of v1's `_showQuickDiscountSheet`. Layout:
@@ -196,11 +197,11 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
       context,
       result.ok
           ? (_isRemoval
-              ? 'تم حذف الخصم'
+              ? tl('تم حذف الخصم')
               : (_amount > 0
-                  ? 'تم حفظ خصم $kCurrencyCode ${formatIQD(_amount)}'
-                  : 'تم الحفظ'))
-          : (result.message ?? 'فشل حفظ الخصم'),
+                  ? tl('تم حفظ خصم {0} {1}', [kCurrencyCode, formatIQD(_amount)])
+                  : tl('تم الحفظ')))
+          : (result.message ?? tl('فشل حفظ الخصم')),
       isError: !result.ok,
     );
     if (result.ok) Navigator.of(context).pop(true);
@@ -219,7 +220,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.tag300,
-        title: 'خصم سريع',
+        title: tl('خصم سريع'),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
         tint: AppColors.brandAccent,
@@ -227,8 +228,8 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
       ),
       footer: SheetFooterBar(
         label: _submitting
-            ? 'جارٍ الحفظ...'
-            : (_isRemoval ? 'حذف الخصم' : (_amount > 0 ? 'حفظ الخصم' : 'حفظ')),
+            ? tl('جارٍ الحفظ...')
+            : (_isRemoval ? tl('حذف الخصم') : (_amount > 0 ? tl('حفظ الخصم') : tl('حفظ'))),
         icon: _isRemoval ? LucideIcons.trash2300 : LucideIcons.tag300,
         color: accent,
         enabled: _canSubmit,
@@ -247,21 +248,21 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SheetSummaryBox(
-                  label: 'السعر الأصلي',
+                  label: tl('السعر الأصلي'),
                   value: '$kCurrencyCode ${formatIQD(_originalPrice.round())}',
                 ),
                 if (_currentDiscount > 0) ...[
                   const SizedBox(height: Sp.sm),
                   SheetSummaryBox(
-                    label: 'الخصم الحالي',
+                    label: tl('الخصم الحالي'),
                     value: '$kCurrencyCode ${formatIQD(_currentDiscount.round())}',
                     valueColor: AppColors.brandAccent,
                   ),
                 ],
                 const SizedBox(height: Sp.lg),
                 SheetSection(
-                  label: 'قيمة الخصم',
-                  hint: '0 = إلغاء الخصم',
+                  label: tl('قيمة الخصم'),
+                  hint: tl('0 = إلغاء الخصم'),
                   gap: 9,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -307,7 +308,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
                 ] else if (_originalPrice > 0) ...[
                   const SizedBox(height: Sp.lg),
                   SheetBrandResultCard(
-                    label: 'السعر بعد الخصم',
+                    label: tl('السعر بعد الخصم'),
                     strikethrough:
                         _amount > 0 ? formatIQD(_originalPrice.round()) : null,
                     value: '$kCurrencyCode ${formatIQD(finalPrice.round())}',
@@ -315,9 +316,9 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
                 ],
                 if (overshoot) ...[
                   const SizedBox(height: Sp.md),
-                  const SheetResultBanner(
+                  SheetResultBanner(
                     icon: LucideIcons.triangleAlert300,
-                    label: 'الخصم يساوي السعر أو يتجاوزه',
+                    label: tl('الخصم يساوي السعر أو يتجاوزه'),
                     value: 'السعر النهائي 0',
                     tone: AppTone.warning,
                   ),

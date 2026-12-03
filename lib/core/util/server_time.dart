@@ -52,6 +52,7 @@
 library;
 
 import 'format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// هل يحمل النصّ منطقةً زمنيّة صريحة؟ (`Z` أو `+03:00` أو `-05:00`)
 final _hasZone = RegExp(r'(Z|[+-]\d{2}:?\d{2})$');
@@ -137,12 +138,12 @@ String timeAgoAr(DateTime? at, {DateTime? now}) {
   if (at == null) return '';
   final n = now ?? DateTime.now();
   final d = n.difference(at);
-  if (d.isNegative || d.inMinutes < 1) return 'الآن';
+  if (d.isNegative || d.inMinutes < 1) return tl('الآن');
   // العدد بتمييزه العربيّ (format.dart arCount — ٤ نوفمبر: «منذ 4 ساعة» بلقطة «تنبيهات المشتركين» ⇒ «منذ 4 ساعات»)
-  if (d.inMinutes < 60) return 'منذ ${arMinutes(d.inMinutes)}';
-  if (d.inHours < 24) return 'منذ ${arHours(d.inHours)}';
-  if (d.inDays < 30) return 'منذ ${arDays(d.inDays)}';
+  if (d.inMinutes < 60) return tl('منذ {0}', [arMinutes(d.inMinutes)]);
+  if (d.inHours < 24) return tl('منذ {0}', [arHours(d.inHours)]);
+  if (d.inDays < 30) return tl('منذ {0}', [arDays(d.inDays)]);
   final months = d.inDays ~/ 30;
-  if (months < 12) return 'منذ ${arCount(months, one: 'شهر', two: 'شهرين', few: 'أشهر', many: 'شهراً')}';
-  return 'منذ ${arCount(d.inDays ~/ 365, one: 'سنة', two: 'سنتين', few: 'سنوات', many: 'سنة')}';
+  if (months < 12) return tl('منذ {0}', [arCount(months, one: tl('شهر'), two: tl('شهرين'), few: tl('أشهر'), many: tl('شهراً'))]);
+  return tl('منذ {0}', [arCount(d.inDays ~/ 365, one: tl('سنة'), two: tl('سنتين'), few: tl('سنوات'), many: tl('سنة'))]);
 }

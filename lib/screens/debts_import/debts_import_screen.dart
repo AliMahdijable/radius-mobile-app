@@ -25,6 +25,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «استيراد / تصدير الديون» بالتطبيق (٢٣ نوفمبر — المالك: «قسم استيراد وتصدير الديون اريد ينضاف مثل الويب للهاتف»): كالموقع
 /// pages/DebtsImport.tsx — التصدير (المدينون، كلّ المشتركين، قالب) بملفّ Excel نفسه، والاستيراد من Excel/CSV بالاستبدال أو الإضافة،
@@ -33,7 +34,7 @@ import '../reports/v2/report_kit.dart';
 class DebtsImportScreen extends StatefulWidget {
   const DebtsImportScreen({super.key});
 
-  static const title = 'استيراد / تصدير الديون';
+  static final title = tl('استيراد / تصدير الديون');
 
   /// للاختبار: ملفٌّ يُختار بلا نافذة الاختيار.
   @visibleForTesting
@@ -137,7 +138,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     setState(() {
       _loadingSubs = false;
       _subs = subs == null ? null : [for (final s in subs) _Sub(s)];
-      _subsError = subs == null ? (SubscribersApi.lastListError ?? 'تعذّر جلب قائمة المشتركين') : null;
+      _subsError = subs == null ? (SubscribersApi.lastListError ?? tl('تعذّر جلب قائمة المشتركين')) : null;
     });
     final dd = await DeletedDebtsApi.list();
     if (mounted) setState(() => _deletedEnabled = dd.page?.enabled == true);
@@ -168,11 +169,11 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
 
   /// الحالة نصّاً للملفّ (كالموقع statusText): معطَّل، منتهٍ (أيّامه سالبة أو انتهاؤه مضى)، وإلّا فعّال.
   static String _status(Subscriber s) {
-    if (!s.isEnabled) return 'معطّل';
+    if (!s.isEnabled) return tl('معطّل');
     final d = s.remainingDays;
-    if (d != null) return d < 0 ? 'منتهٍ' : 'فعّال';
+    if (d != null) return d < 0 ? tl('منتهٍ') : tl('فعّال');
     final t = DateTime.tryParse((s.expiration ?? '').replaceFirst(' ', 'T'));
-    if (t != null) return t.isBefore(DateTime.now()) ? 'منتهٍ' : 'فعّال';
+    if (t != null) return t.isBefore(DateTime.now()) ? tl('منتهٍ') : tl('فعّال');
     return '';
   }
 
@@ -195,7 +196,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     );
   }
 
-  static const _sheetHeaders = ['username', 'amount', 'الاسم', 'رقم الهاتف', 'الباقة', 'تاريخ النفاذ'];
+  static final _sheetHeaders = ['username', 'amount', tl('الاسم'), tl('رقم الهاتف'), tl('الباقة'), tl('تاريخ النفاذ')];
 
   List<_Sub> get _debtors => [
         for (final s in _subs ?? const <_Sub>[])
@@ -205,19 +206,19 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
   Future<void> _exportDebtors(BuildContext from) async {
     final origin = FileShare.originOf(from);
     final d = _debtors;
-    if (d.isEmpty) return _say('لا توجد ديون للتصدير');
+    if (d.isEmpty) return _say(tl('لا توجد ديون للتصدير'));
     try {
       await _share('debts-$_today.xlsx',
           writeXlsx(sheetName: 'Debts', headers: _sheetHeaders, rows: [for (final s in d) _sheetRow(s, s.debt)]), origin);
     } catch (_) {
-      _say('فشل تصدير ملف الديون', error: true);
+      _say(tl('فشل تصدير ملف الديون'), error: true);
     }
   }
 
   Future<void> _exportAll(BuildContext from) async {
     final origin = FileShare.originOf(from);
     final all = _subs ?? const <_Sub>[];
-    if (all.isEmpty) return _say('لا مشتركين للتصدير');
+    if (all.isEmpty) return _say(tl('لا مشتركين للتصدير'));
     try {
       // «أرقام تواصل إضافيّة» عمودان بعد «المدير» حين تكون مفتوحةً للحساب (كالموقع)
       final contacts = await DebtsImportApi.contactsAll();
@@ -238,13 +239,13 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
               ..._sheetHeaders,
               'الحالة',
               'المدير',
-              if (contacts != null) ...['واتساب ثانٍ', 'تلغرام'],
+              if (contacts != null) ...[tl('واتساب ثانٍ'), tl('تلغرام')],
             ],
             rows: rows),
         origin,
       );
     } catch (_) {
-      _say('فشل تصدير المشتركين', error: true);
+      _say(tl('فشل تصدير المشتركين'), error: true);
     }
   }
 
@@ -257,7 +258,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
               sheetName: 'Debts', headers: _sheetHeaders, rows: [for (final s in (_subs ?? const <_Sub>[]).take(3)) _sheetRow(s, '')]),
           origin);
     } catch (_) {
-      _say('فشل تنزيل القالب', error: true);
+      _say(tl('فشل تنزيل القالب'), error: true);
     }
   }
 
@@ -272,7 +273,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     ]);
     if (f == null) return null;
     if (await f.length() > 20 * 1024 * 1024) {
-      _say('الملفّ أكبر من المعقول (أكثر من ٢٠ ميغا)', error: true);
+      _say(tl('الملفّ أكبر من المعقول (أكثر من ٢٠ ميغا)'), error: true);
       return null;
     }
     return (name: f.name, bytes: await f.readAsBytes());
@@ -283,7 +284,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     final subs = _subs;
     if (subs == null) {
       return _say(
-          _subsError != null ? 'تعذّر جلب قائمة المشتركين — حدّث الصفحة ثمّ اختر الملفّ' : 'انتظر تحميل قائمة المشتركين ثمّ اختر الملفّ',
+          _subsError != null ? tl('تعذّر جلب قائمة المشتركين — حدّث الصفحة ثمّ اختر الملفّ') : tl('انتظر تحميل قائمة المشتركين ثمّ اختر الملفّ'),
           error: true);
     }
     final f = await _pickFile();
@@ -305,7 +306,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
         final hook = DebtsImportScreen.debugPdfReader;
         if (hook == null && !PdfDebtsReader.supported) {
           setState(() => _reading = false);
-          return _say('قراءة الـPDF على الهاتف — على الحاسبة ارفعه من الموقع، أو احفظه Excel', error: true);
+          return _say(tl('قراءة الـPDF على الهاتف — على الحاسبة ارفعه من الموقع، أو احفظه Excel'), error: true);
         }
         final res = hook != null
             ? await hook(bytes)
@@ -316,7 +317,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
         extracted = res.fileRows;
         if (extracted.isEmpty) {
           setState(() => _reading = false);
-          return _say('لم نجد جدول ديون في الـPDF — جرّب Excel', error: true);
+          return _say(tl('لم نجد جدول ديون في الـPDF — جرّب Excel'), error: true);
         }
         seqWarning = res.seqBroken;
       } else {
@@ -333,10 +334,10 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
         _shown = 100;
       });
       final c = _counts;
-      _say('${c[DebtMatchKind.username]! + c[DebtMatchKind.phone]!} مطابق'
-          '${c[DebtMatchKind.phone]! > 0 ? ' (منها ${c[DebtMatchKind.phone]} بالهاتف)' : ''}، '
-          '${c[DebtMatchKind.review]! + c[DebtMatchKind.ambiguous]!} للمراجعة، ${c[DebtMatchKind.notFound]} غير موجود، ${c[DebtMatchKind.invalid]} غير صالح'
-          '${seqWarning ? ' — ترقيم الـPDF غير متّصل: قارن عدد الصفوف بالملف قبل التطبيق' : ''}');
+      _say(tl('{0} مطابق'
+          '{1}، '
+          '{2} للمراجعة، {3} غير موجود، {4} غير صالح'
+          '{5}', [c[DebtMatchKind.username]! + c[DebtMatchKind.phone]!, c[DebtMatchKind.phone]! > 0 ? tl(' (منها {0} بالهاتف)', [c[DebtMatchKind.phone]]) : '', c[DebtMatchKind.review]! + c[DebtMatchKind.ambiguous]!, c[DebtMatchKind.notFound], c[DebtMatchKind.invalid], seqWarning ? tl(' — ترقيم الـPDF غير متّصل: قارن عدد الصفوف بالملف قبل التطبيق') : '']));
     } on _ReadStop catch (e) {
       if (mounted) setState(() => _reading = false);
       _say(e.message, error: true);
@@ -348,7 +349,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       _say(e.message, error: true);
     } catch (_) {
       if (mounted) setState(() => _reading = false);
-      _say('فشل قراءة الملف', error: true);
+      _say(tl('فشل قراءة الملف'), error: true);
     }
   }
 
@@ -361,13 +362,13 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
         table = readXlsxRows(bytes);
       case SheetKind.xls:
       case SheetKind.ods:
-        throw _ReadStop('هذه صيغة Excel قديمة (${kind == SheetKind.xls ? 'xls' : 'ods'}) — احفظ الملفّ xlsx أو CSV ثمّ ارفعه');
+        throw _ReadStop(tl('هذه صيغة Excel قديمة ({0}) — احفظ الملفّ xlsx أو CSV ثمّ ارفعه', [kind == SheetKind.xls ? 'xls' : 'ods']));
       case SheetKind.other:
         var text = utf8.decode(bytes, allowMalformed: true);
         if (text.startsWith('\uFEFF')) text = text.substring(1); // TextDecoder يحذف BOM كالموقع
         table = parseCsv(text);
     }
-    if (table.isEmpty) throw const _ReadStop('الملف فارغ');
+    if (table.isEmpty) throw _ReadStop(tl('الملف فارغ'));
     return debtRowsOfTable(table);
   }
 
@@ -395,14 +396,14 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           // بالهاتف ⇒ يوزر المشترك المطابَق (الخادم يطبّق باليوزر)
           (username: r.kind == DebtMatchKind.username ? r.row.username : (r.sub?.username ?? ''), amount: r.row.amount),
     ]..removeWhere((r) => r.username.isEmpty);
-    if (rows.isEmpty) return _say('لا توجد صفوف صالحة للاستيراد', error: true);
+    if (rows.isEmpty) return _say(tl('لا توجد صفوف صالحة للاستيراد'), error: true);
     final ok = await showConfirmSheet(
       context,
-      title: 'تأكيد ${formatIQD(rows.length)} عملية ${_mode == 'add' ? 'إضافة دين' : 'استبدال دين'}؟',
+      title: tl('تأكيد {0} عملية {1}؟', [formatIQD(rows.length), _mode == 'add' ? tl('إضافة دين') : tl('استبدال دين')]),
       message: _mode == 'add'
-          ? 'يُضاف مبلغ كلّ صفٍّ فوق دين مشتركه الحالي.'
-          : 'يُمسح دين كلّ مشتركٍ في الملفّ ويُكتب مبلغ الملفّ مكانه. المشتركون غير الموجودين في الملفّ لا يتأثّرون.',
-      confirmLabel: 'تطبيق ${formatIQD(rows.length)}',
+          ? tl('يُضاف مبلغ كلّ صفٍّ فوق دين مشتركه الحالي.')
+          : tl('يُمسح دين كلّ مشتركٍ في الملفّ ويُكتب مبلغ الملفّ مكانه. المشتركون غير الموجودين في الملفّ لا يتأثّرون.'),
+      confirmLabel: tl('تطبيق {0}', [formatIQD(rows.length)]),
       icon: LucideIcons.wallet300,
       tone: _mode == 'add' ? AppTone.brand : AppTone.danger,
     );
@@ -445,9 +446,9 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       if (res.unknown) {
         // انقطع الردّ: نتيجة الدفعة غير مؤكَّدة — لا تُعاد، والباقي لا يُرسل
         result.unknown.addAll(names);
-        stoppedMessage = 'انقطع الاتّصال أثناء دفعة — نتيجة صفوفها غير مؤكَّدة';
+        stoppedMessage = tl('انقطع الاتّصال أثناء دفعة — نتيجة صفوفها غير مؤكَّدة');
       } else {
-        stoppedMessage = res.message ?? 'لم يُطبَّق';
+        stoppedMessage = res.message ?? tl('لم يُطبَّق');
       }
       break;
     }
@@ -484,12 +485,12 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     final ok = await showConfirmSheet(
       context,
       title: again == null
-          ? 'إضافة ${formatIQD(send.length)} ديناً لديون المحذوفين؟'
-          : 'إضافة الـ${formatIQD(send.length)} المكرّرة مرّةً ثانية؟',
+          ? tl('إضافة {0} ديناً لديون المحذوفين؟', [formatIQD(send.length)])
+          : tl('إضافة الـ{0} المكرّرة مرّةً ثانية؟', [formatIQD(send.length)]),
       message: again == null
-          ? 'بمجموع $kCurrencyCode ${formatIQD(total)} — تبقى ديونهم لك وتسدّدها من «ديون المحذوفين».'
-          : 'ديونٌ أخرى بنفس الاسم والمبلغ أُضيفت قبل أقلّ من ٣٠ دقيقة.',
-      confirmLabel: 'أضفها',
+          ? tl('بمجموع {0} {1} — تبقى ديونهم لك وتسدّدها من «ديون المحذوفين».', [kCurrencyCode, formatIQD(total)])
+          : tl('ديونٌ أخرى بنفس الاسم والمبلغ أُضيفت قبل أقلّ من ٣٠ دقيقة.'),
+      confirmLabel: tl('أضفها'),
       icon: LucideIcons.userX300,
       tone: AppTone.danger,
     );
@@ -505,11 +506,11 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       if (r.result != null) _deletedResult = r.result;
     });
     final res = r.result;
-    if (res == null) return _say(r.message ?? 'تعذّرت الإضافة', error: true);
+    if (res == null) return _say(r.message ?? tl('تعذّرت الإضافة'), error: true);
     if (res.added > 0) {
-      _say('أُضيف ${formatIQD(res.added)} لديون المحذوفين — $kCurrencyCode ${formatIQD(res.debtAdded)}');
+      _say(tl('أُضيف {0} لديون المحذوفين — {1} {2}', [formatIQD(res.added), kCurrencyCode, formatIQD(res.debtAdded)]));
     } else {
-      _say('لم يُضف شيء — راجع التفاصيل', error: true);
+      _say(tl('لم يُضف شيء — راجع التفاصيل'), error: true);
     }
   }
 
@@ -522,7 +523,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       // أثناء التطبيق لا يُغلق القسم (الدفعات تكمل وتُعرض نتيجتها)
       canPop: !_busy,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _busy) _say('انتظر حتى تكتمل الدفعات');
+        if (!didPop && _busy) _say(tl('انتظر حتى تكتمل الدفعات'));
       },
       child: Scaffold(
         backgroundColor: AppColors.bg,
@@ -555,15 +556,15 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     if (big != null) {
       add(_note(
         LucideIcons.triangleAlert300,
-        'حسابك كبير (${formatIQD(big)} مشترك): الاستيراد والتصدير بالجملة غير متاحين بعد له — يحتاجان مطابقة كلّ المشتركين دفعةً واحدة، '
-        'ومطابقةٌ ناقصة على الديون لا تُجرَّب. المدينون وإجمالي ديونهم في صفحة المشتركين (تبويب «مديون»).',
+        tl('حسابك كبير ({0} مشترك): الاستيراد والتصدير بالجملة غير متاحين بعد له — يحتاجان مطابقة كلّ المشتركين دفعةً واحدة، '
+        'ومطابقةٌ ناقصة على الديون لا تُجرَّب. المدينون وإجمالي ديونهم في صفحة المشتركين (تبويب «مديون»).', [formatIQD(big)]),
         AppTone.warning,
       ));
       return out;
     }
     if (ProviderService.isEarthlink || ProviderService.isFiberx) {
       add(Text(
-        'الديون تُحفظ في دفتر MyServices — ${ProviderService.isEarthlink ? 'ايرث لنك' : 'فايبر اكس'} لا تحفظ ديوناً.',
+        tl('الديون تُحفظ في دفتر MyServices — {0} لا تحفظ ديوناً.', [ProviderService.isEarthlink ? tl('ايرث لنك') : tl('فايبر اكس')]),
         style: AppType.micro(color: AppColors.textMid),
       ));
     }
@@ -621,37 +622,37 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RpTitle(icon: LucideIcons.download300, title: 'تصدير', tone: RpTone.brand),
+          RpTitle(icon: LucideIcons.download300, title: tl('تصدير'), tone: RpTone.brand),
           const SizedBox(height: Sp.md),
           if (_loadingSubs)
             const Padding(padding: EdgeInsets.symmetric(vertical: Sp.md), child: Center(child: CircularProgressIndicator()))
           else if (subs == null)
-            Text(_subsError ?? 'تعذّر جلب قائمة المشتركين', style: AppType.micro(color: AppColors.error))
+            Text(_subsError ?? tl('تعذّر جلب قائمة المشتركين'), style: AppType.micro(color: AppColors.error))
           else ...[
             _actionButton(
               key: const ValueKey('dimp-export-debtors'),
               icon: LucideIcons.download300,
-              label: 'المدينون الحاليون (${formatIQD(debtors)})',
+              label: tl('المدينون الحاليون ({0})', [formatIQD(debtors)]),
               onTap: debtors == 0 ? null : _exportDebtors,
             ),
             const SizedBox(height: Sp.sm),
             _actionButton(
               key: const ValueKey('dimp-export-all'),
               icon: LucideIcons.users300,
-              label: 'كلّ المشتركين (${formatIQD(subs.length)})',
+              label: tl('كلّ المشتركين ({0})', [formatIQD(subs.length)]),
               onTap: subs.isEmpty ? null : _exportAll,
             ),
             const SizedBox(height: Sp.sm),
             _actionButton(
               key: const ValueKey('dimp-export-template'),
               icon: LucideIcons.fileSpreadsheet300,
-              label: 'قالب فارغ',
+              label: tl('قالب فارغ'),
               onTap: _exportTemplate,
             ),
           ],
           const SizedBox(height: Sp.sm),
           Text(
-            'ملفّ التصدير والقالب بالشكل نفسه (Excel)، فيُرفع ملفّ التصدير كما هو. الأعمدة المطلوبة: username (أو رقم الهاتف) وamount.',
+            tl('ملفّ التصدير والقالب بالشكل نفسه (Excel)، فيُرفع ملفّ التصدير كما هو. الأعمدة المطلوبة: username (أو رقم الهاتف) وamount.'),
             style: AppType.micro(color: AppColors.textMid),
           ),
         ],
@@ -697,15 +698,15 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RpTitle(icon: LucideIcons.upload300, title: 'استيراد', tone: RpTone.brand),
+          RpTitle(icon: LucideIcons.upload300, title: tl('استيراد'), tone: RpTone.brand),
           const SizedBox(height: Sp.md),
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _modeCard('set', 'استبدال (=) — الافتراضي', 'يمسح الدين القديم ويضع القيمة الجديدة'),
+                _modeCard('set', tl('استبدال (=) — الافتراضي'), tl('يمسح الدين القديم ويضع القيمة الجديدة')),
                 const SizedBox(width: Sp.sm),
-                _modeCard('add', 'إضافة (+)', 'المبلغ يُضاف لدين المشترك الحالي'),
+                _modeCard('add', tl('إضافة (+)'), tl('المبلغ يُضاف لدين المشترك الحالي')),
               ],
             ),
           ),
@@ -713,9 +714,9 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           _mode == 'set'
               ? _note(
                   LucideIcons.triangleAlert300,
-                  'وضع الاستبدال: الدين الحالي لكلّ مشتركٍ في الملفّ سيُمسح ويُستبدَل بالقيمة الجديدة. المشتركون غير الموجودين في الملفّ لن يتأثّروا.',
+                  tl('وضع الاستبدال: الدين الحالي لكلّ مشتركٍ في الملفّ سيُمسح ويُستبدَل بالقيمة الجديدة. المشتركون غير الموجودين في الملفّ لن يتأثّروا.'),
                   AppTone.danger)
-              : _note(LucideIcons.info300, 'وضع الإضافة: المبلغ في الملفّ سيُضاف فوق الدين الموجود حالياً (تراكم).', AppTone.brand),
+              : _note(LucideIcons.info300, tl('وضع الإضافة: المبلغ في الملفّ سيُضاف فوق الدين الموجود حالياً (تراكم).'), AppTone.brand),
           const SizedBox(height: Sp.md),
           FilledButton.icon(
             key: const ValueKey('dimp-pick'),
@@ -731,10 +732,10 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                 : const Icon(LucideIcons.upload300, size: 16),
             label: Text(
               _reading
-                  ? 'جارٍ قراءة الملفّ…'
+                  ? tl('جارٍ قراءة الملفّ…')
                   : _fileName.isEmpty
-                      ? 'اختر ملف Excel أو CSV أو PDF'
-                      : 'الملفّ: ${iso(_fileName)}',
+                      ? tl('اختر ملف Excel أو CSV أو PDF')
+                      : tl('الملفّ: {0}', [iso(_fileName)]),
               // سطران بأضيق شاشة بخطٍّ عريض بدل «…» — بالعرض المعتاد سطرٌ واحد كما كان
               maxLines: 2,
               textAlign: TextAlign.center,
@@ -746,7 +747,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           if (_pdf.active) Align(alignment: AlignmentDirectional.centerStart, child: _pdf.view()),
           const SizedBox(height: Sp.sm),
           Text(
-            'Excel (xlsx) أو CSV أو تقرير PDF (يُقرأ بأعمدته على جهازك) — صفٌّ بلا اسم مستخدم يُطابَق برقم الهاتف (رقمٌ لمشتركٍ واحد فقط، وما لا يُحسم لا يُطبَّق). راجع المعاينة قبل التطبيق.',
+            tl('Excel (xlsx) أو CSV أو تقرير PDF (يُقرأ بأعمدته على جهازك) — صفٌّ بلا اسم مستخدم يُطابَق برقم الهاتف (رقمٌ لمشتركٍ واحد فقط، وما لا يُحسم لا يُطبَّق). راجع المعاينة قبل التطبيق.'),
             style: AppType.micro(color: AppColors.textMid),
           ),
           if (_rows.isNotEmpty) ...[
@@ -758,21 +759,21 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 ToneChip(
-                  label: 'مطابق ${c[DebtMatchKind.username]! + c[DebtMatchKind.phone]!}'
-                      '${c[DebtMatchKind.phone]! > 0 ? ' (بالهاتف ${c[DebtMatchKind.phone]})' : ''}',
+                  label: tl('مطابق {0}'
+                      '{1}', [c[DebtMatchKind.username]! + c[DebtMatchKind.phone]!, c[DebtMatchKind.phone]! > 0 ? tl(' (بالهاتف {0})', [c[DebtMatchKind.phone]]) : '']),
                   icon: LucideIcons.circleCheck300,
                   tone: AppTone.success,
                   dense: true,
                 ),
                 if (c[DebtMatchKind.review]! + c[DebtMatchKind.ambiguous]! > 0)
                   ToneChip(
-                    label: 'للمراجعة ${c[DebtMatchKind.review]! + c[DebtMatchKind.ambiguous]!}',
+                    label: tl('للمراجعة {0}', [c[DebtMatchKind.review]! + c[DebtMatchKind.ambiguous]!]),
                     icon: LucideIcons.triangleAlert300,
                     tone: AppTone.warning,
                     dense: true,
                   ),
-                ToneChip(label: 'غير موجود ${c[DebtMatchKind.notFound]}', icon: LucideIcons.userX300, tone: AppTone.warning, dense: true),
-                ToneChip(label: 'غير صالح ${c[DebtMatchKind.invalid]}', icon: LucideIcons.circleX300, tone: AppTone.danger, dense: true),
+                ToneChip(label: tl('غير موجود {0}', [c[DebtMatchKind.notFound]]), icon: LucideIcons.userX300, tone: AppTone.warning, dense: true),
+                ToneChip(label: tl('غير صالح {0}', [c[DebtMatchKind.invalid]]), icon: LucideIcons.circleX300, tone: AppTone.danger, dense: true),
                 InkWell(
                   key: const ValueKey('dimp-clear'),
                   onTap: _busy
@@ -789,7 +790,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(LucideIcons.trash2300, size: 13, color: AppColors.textMid),
                       const SizedBox(width: 3),
-                      Text('مسح', style: AppType.micro(color: AppColors.textMid)),
+                      Text(tl('مسح'), style: AppType.micro(color: AppColors.textMid)),
                     ]),
                   ),
                 ),
@@ -816,10 +817,10 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('تطبيق «الاسم مختلف» أيضاً (${c[DebtMatchKind.review]})',
+                        Text(tl('تطبيق «الاسم مختلف» أيضاً ({0})', [c[DebtMatchKind.review]]),
                             style: AppType.bodyBold(color: AppTone.warning.onSoft)),
                         Text(
-                          'الرقم لمشتركٍ واحد لكنّ اسمه لا يشبه اسم الملف (رقمٌ انتقل لشخصٍ آخر؟) — راجعها في المعاينة؛ لا تُطبَّق إلّا بتفعيل هذا.',
+                          tl('الرقم لمشتركٍ واحد لكنّ اسمه لا يشبه اسم الملف (رقمٌ انتقل لشخصٍ آخر؟) — راجعها في المعاينة؛ لا تُطبَّق إلّا بتفعيل هذا.'),
                           style: AppType.micro(color: AppColors.textMid),
                         ),
                       ],
@@ -861,10 +862,10 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${formatIQD(missing.length)} غير موجود بالساس — بمجموع ${rpMoney(total)}',
+                    Text(tl('{0} غير موجود بالساس — بمجموع {1}', [formatIQD(missing.length), rpMoney(total)]),
                         style: AppType.bodyBold(color: AppColors.error)),
                     Text(
-                      'مشتركون حذفتهم الشركة؟ أضفهم لـ«ديون المشتركين المحذوفين» بالاسم والهاتف والمبلغ — تبقى ديونهم لك وتسدّدها من هناك.',
+                      tl('مشتركون حذفتهم الشركة؟ أضفهم لـ«ديون المشتركين المحذوفين» بالاسم والهاتف والمبلغ — تبقى ديونهم لك وتسدّدها من هناك.'),
                       style: AppType.micro(color: AppColors.textMid),
                     ),
                   ],
@@ -882,7 +883,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                 ),
                 child: _deletedBusy
                     ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Text('أضفها (${formatIQD(missing.length)})', style: AppType.labelBold(color: AppColors.error)),
+                    : Text(tl('أضفها ({0})', [formatIQD(missing.length)]), style: AppType.labelBold(color: AppColors.error)),
               ),
             ],
           ),
@@ -890,12 +891,12 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
             const SizedBox(height: Sp.sm),
             Text(
               [
-                'أُضيف ${formatIQD(res.added)}',
-                if (res.exists > 0) 'موجودون بالساس (لم يُضافوا) ${res.exists}',
-                if (res.repeatRows.isNotEmpty) 'أُضيفوا قبل أقلّ من ٣٠ دقيقة ${res.repeatRows.length}',
-                if (res.duplicate > 0) 'مكرّر بالملفّ ${res.duplicate}',
-                if (res.invalid > 0) 'غير صالح ${res.invalid}',
-                if (res.failed > 0) 'لم يُطبَّق ${res.failed}',
+                tl('أُضيف {0}', [formatIQD(res.added)]),
+                if (res.exists > 0) tl('موجودون بالساس (لم يُضافوا) {0}', [res.exists]),
+                if (res.repeatRows.isNotEmpty) tl('أُضيفوا قبل أقلّ من ٣٠ دقيقة {0}', [res.repeatRows.length]),
+                if (res.duplicate > 0) tl('مكرّر بالملفّ {0}', [res.duplicate]),
+                if (res.invalid > 0) tl('غير صالح {0}', [res.invalid]),
+                if (res.failed > 0) tl('لم يُطبَّق {0}', [res.failed]),
               ].join(' · '),
               style: AppType.micro(color: AppColors.textMid),
             ),
@@ -914,7 +915,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                           ];
                           if (again.isNotEmpty) _addDeleted(again: again);
                         },
-                  child: Text('أضف المكرّرة أيضاً', style: AppType.labelBold(color: AppColors.error)),
+                  child: Text(tl('أضف المكرّرة أيضاً'), style: AppType.labelBold(color: AppColors.error)),
                 ),
               ),
           ],
@@ -935,7 +936,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
             children: [
               const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
               const SizedBox(width: Sp.sm),
-              Expanded(child: Text('جارٍ تطبيق الديون…', maxLines: 2, style: AppType.bodyBold(color: AppColors.textHi))),
+              Expanded(child: Text(tl('جارٍ تطبيق الديون…'), maxLines: 2, style: AppType.bodyBold(color: AppColors.textHi))),
               Text('${formatIQD(p.done)} / ${formatIQD(p.total)}', style: AppType.bodyStrong(color: AppColors.brand)),
             ],
           ),
@@ -946,13 +947,13 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           ),
           if (p.current.isNotEmpty) ...[
             const SizedBox(height: Sp.sm),
-            Text('قيد المعالجة الآن (${p.current.length}): ${p.current.map(iso).join('، ')}',
+            Text(tl('قيد المعالجة الآن ({0}): {1}', [p.current.length, p.current.map(iso).join(tl('، '))]),
                 maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.brand)),
           ],
           if (p.lastApplied.isNotEmpty)
-            Text('آخر من طُبِّق: ${p.lastApplied.map(iso).join('، ')}',
+            Text(tl('آخر من طُبِّق: {0}', [p.lastApplied.map(iso).join(tl('، '))]),
                 maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.success)),
-          if (p.pending > 0) Text('في الانتظار: ${formatIQD(p.pending)} صفّ', style: AppType.micro(color: AppColors.textMid)),
+          if (p.pending > 0) Text(tl('في الانتظار: {0} صفّ', [formatIQD(p.pending)]), style: AppType.micro(color: AppColors.textMid)),
         ],
       ),
     );
@@ -970,9 +971,9 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
         children: [
           RpTitle(
             icon: LucideIcons.listOrdered300,
-            title: 'معاينة الصفوف',
+            title: tl('معاينة الصفوف'),
             tone: RpTone.neutral,
-            trailing: Text('${formatIQD(rows.length)} صفّ', style: AppType.pillBold(color: AppColors.textMid)),
+            trailing: Text(tl('{0} صفّ', [formatIQD(rows.length)]), style: AppType.pillBold(color: AppColors.textMid)),
           ),
           const SizedBox(height: Sp.md),
           FilledButton.icon(
@@ -985,7 +986,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
             ),
             icon: const Icon(LucideIcons.wallet300, size: 16),
-            label: Text('تطبيق (${formatIQD(n)}) — ${_mode == 'set' ? 'استبدال' : 'إضافة'}',
+            label: Text(tl('تطبيق ({0}) — {1}', [formatIQD(n), _mode == 'set' ? tl('استبدال') : tl('إضافة')]),
                 style: AppType.bodyBold(color: AppColors.onBrand)),
           ),
           const SizedBox(height: Sp.x6),
@@ -998,7 +999,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
               child: TextButton(
                 key: const ValueKey('dimp-more'),
                 onPressed: () => setState(() => _shown += 100),
-                child: Text('عرض المزيد (${formatIQD(rows.length - shown.length)})', style: AppType.bodyBold(color: AppColors.brand)),
+                child: Text(tl('عرض المزيد ({0})', [formatIQD(rows.length - shown.length)]), style: AppType.bodyBold(color: AppColors.brand)),
               ),
             ),
         ],
@@ -1037,13 +1038,13 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(user.isEmpty ? '—' : user, textDirection: TextDirection.ltr, style: AppType.bodyBold(color: AppColors.textHi)),
-                    if (byPhone && sub != null) const ToneChip(label: 'بالهاتف', tone: AppTone.brand, dense: true),
+                    if (byPhone && sub != null) ToneChip(label: tl('بالهاتف'), tone: AppTone.brand, dense: true),
                   ],
                 ),
                 if (name.isNotEmpty || r.kind == DebtMatchKind.notFound)
-                  Text(name.isNotEmpty ? name : 'غير موجود', style: AppType.micro(color: AppColors.textMid)),
+                  Text(name.isNotEmpty ? name : tl('غير موجود'), style: AppType.micro(color: AppColors.textMid)),
                 if (r.row.name.isNotEmpty && r.kind != DebtMatchKind.username)
-                  Text('في الملف: ${r.row.name}', style: AppType.micro(color: AppColors.textLow)),
+                  Text(tl('في الملف: {0}', [r.row.name]), style: AppType.micro(color: AppColors.textLow)),
                 if (r.m.note != null)
                   Text(r.m.note!, style: AppType.micro(color: r.kind == DebtMatchKind.invalid ? AppColors.error : AppColors.warning)),
               ],
@@ -1055,8 +1056,8 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
             children: [
               Text(amountOk ? formatIQD(r.row.amount) : '—',
                   textDirection: TextDirection.ltr, style: AppType.bodyStrong(color: AppColors.textHi)),
-              if (sub != null) Text('الحالي ${formatIQD(current)}', style: AppType.micro(color: AppColors.textLow)),
-              if (next != null) Text('بعده ${formatIQD(next)}', style: AppType.microBold(color: AppColors.error)),
+              if (sub != null) Text(tl('الحالي {0}', [formatIQD(current)]), style: AppType.micro(color: AppColors.textLow)),
+              if (next != null) Text(tl('بعده {0}', [formatIQD(next)]), style: AppType.microBold(color: AppColors.error)),
             ],
           ),
         ],
@@ -1088,21 +1089,21 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RpTitle(icon: LucideIcons.info300, title: 'نتيجة الاستيراد', tone: RpTone.brand),
+          RpTitle(icon: LucideIcons.info300, title: tl('نتيجة الاستيراد'), tone: RpTone.brand),
           const SizedBox(height: Sp.md),
           IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              stat('الإجمالي', r.total, AppColors.textHi, 'total'),
+              stat(tl('الإجمالي'), r.total, AppColors.textHi, 'total'),
               const SizedBox(width: Sp.x6),
-              stat('مُطبَّق', r.applied, AppColors.success, 'applied'),
+              stat(tl('مُطبَّق'), r.applied, AppColors.success, 'applied'),
             ]),
           ),
           const SizedBox(height: Sp.x6),
           IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              stat('غير موجود', r.notFound.length, AppColors.warning, 'notfound'),
+              stat(tl('غير موجود'), r.notFound.length, AppColors.warning, 'notfound'),
               const SizedBox(width: Sp.x6),
-              stat('لم يُطبَّق', r.failed.length, AppColors.error, 'failed'),
+              stat(tl('لم يُطبَّق'), r.failed.length, AppColors.error, 'failed'),
             ]),
           ),
           if (r.failed.isNotEmpty) ...[
@@ -1115,26 +1116,26 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           ],
           if (r.stopped != null) ...[
             const SizedBox(height: Sp.md),
-            _note(LucideIcons.octagonAlert300, 'توقّف: ${r.stopped}', AppTone.danger),
+            _note(LucideIcons.octagonAlert300, tl('توقّف: {0}', [r.stopped]), AppTone.danger),
           ],
           if (r.unknown.isNotEmpty) ...[
             const SizedBox(height: Sp.sm),
             _note(
               LucideIcons.circleHelp300,
-              'غير مؤكَّد (${formatIQD(r.unknown.length)}): ${r.unknown.map(iso).join('، ')} — قد يكون بعضها طُبِّق. راجع ديونهم قبل أن تعيد رفعها '
-              '(ما طُبِّق خلال ٣٠ دقيقة لا يُطبَّق ثانيةً).',
+              tl('غير مؤكَّد ({0}): {1} — قد يكون بعضها طُبِّق. راجع ديونهم قبل أن تعيد رفعها '
+              '(ما طُبِّق خلال ٣٠ دقيقة لا يُطبَّق ثانيةً).', [formatIQD(r.unknown.length), r.unknown.map(iso).join(tl('، '))]),
               AppTone.warning,
             ),
           ],
           if (_notSent > 0) ...[
             const SizedBox(height: Sp.sm),
-            Text('لم يُرسل ${formatIQD(_notSent)} صفّاً بعد التوقّف — أعد رفع الملفّ لها.', style: AppType.micro(color: AppColors.error)),
+            Text(tl('لم يُرسل {0} صفّاً بعد التوقّف — أعد رفع الملفّ لها.', [formatIQD(_notSent)]), style: AppType.micro(color: AppColors.error)),
           ],
           if (r.notFound.isNotEmpty)
-            _expand('مشتركون غير موجودين (${formatIQD(r.notFound.length)})',
-                [Text(r.notFound.map(iso).join('، '), style: AppType.micro(color: AppColors.textMid))]),
+            _expand(tl('مشتركون غير موجودين ({0})', [formatIQD(r.notFound.length)]),
+                [Text(r.notFound.map(iso).join(tl('، ')), style: AppType.micro(color: AppColors.textMid))]),
           if (r.failed.isNotEmpty)
-            _expand('صفوفٌ لم تُطبَّق (${formatIQD(r.failed.length)})', [
+            _expand(tl('صفوفٌ لم تُطبَّق ({0})', [formatIQD(r.failed.length)]), [
               for (final f in r.failed)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 3),

@@ -23,6 +23,7 @@ import 'national_task_sheet.dart';
 import 'national_tickets_screen.dart' show showNationalTicketSheet;
 import 'national_wallet_topup_sheet.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// أقسام البوّابة في صفحة مشترك الوطنيّ (١ نوفمبر — المالك: «اقسام البوابة البقية… تكملها»): محفظته، و«سجل الأخطاء» لاشتراكه،
 /// وتذاكره، ومهامّه، وجلساته السابقة — كما في صفحة المشترك بالبوّابة. كرتٌ واحد مطويّ: سطرٌ بخمس حبّات، والنقر يفتح القسم تحتها
@@ -36,11 +37,11 @@ enum NationalSheetSection { wallet, errors, tickets, tasks, sessions }
 
 extension on NationalSheetSection {
   String get label => switch (this) {
-        NationalSheetSection.wallet => 'المحفظة',
-        NationalSheetSection.errors => 'سجل الأخطاء',
-        NationalSheetSection.tickets => 'التذاكر',
-        NationalSheetSection.tasks => 'المهامّ',
-        NationalSheetSection.sessions => 'الجلسات',
+        NationalSheetSection.wallet => tl('المحفظة'),
+        NationalSheetSection.errors => tl('سجل الأخطاء'),
+        NationalSheetSection.tickets => tl('التذاكر'),
+        NationalSheetSection.tasks => tl('المهامّ'),
+        NationalSheetSection.sessions => tl('الجلسات'),
       };
 
   IconData get icon => switch (this) {
@@ -66,19 +67,19 @@ extension on NationalSheetSection {
       };
 
   String get empty => switch (this) {
-        NationalSheetSection.wallet => 'لا حركات في محفظة المشترك',
-        NationalSheetSection.errors => 'لا توجد أخطاء — الجلسة لا تحتوي على أخطاء',
-        NationalSheetSection.tickets => 'لا تذاكر لهذا المشترك',
-        NationalSheetSection.tasks => 'لا مهامّ لهذا المشترك',
-        NationalSheetSection.sessions => 'لا جلسات سابقة',
+        NationalSheetSection.wallet => tl('لا حركات في محفظة المشترك'),
+        NationalSheetSection.errors => tl('لا توجد أخطاء — الجلسة لا تحتوي على أخطاء'),
+        NationalSheetSection.tickets => tl('لا تذاكر لهذا المشترك'),
+        NationalSheetSection.tasks => tl('لا مهامّ لهذا المشترك'),
+        NationalSheetSection.sessions => tl('لا جلسات سابقة'),
       };
 
   String get unit => switch (this) {
-        NationalSheetSection.wallet => 'حركة',
-        NationalSheetSection.errors => 'خطأ',
-        NationalSheetSection.tickets => 'تذكرة',
-        NationalSheetSection.tasks => 'مهمّة',
-        NationalSheetSection.sessions => 'جلسة',
+        NationalSheetSection.wallet => tl('حركة'),
+        NationalSheetSection.errors => tl('خطأ'),
+        NationalSheetSection.tickets => tl('تذكرة'),
+        NationalSheetSection.tasks => tl('مهمّة'),
+        NationalSheetSection.sessions => tl('جلسة'),
       };
 }
 
@@ -261,7 +262,7 @@ class _NationalSubscriberExtrasState extends State<NationalSubscriberExtras> {
                       Icon(LucideIcons.landmark300, size: 18, color: AppColors.brandAccent),
                       const SizedBox(width: Sp.sm),
                       Expanded(
-                        child: Text('من بوّابة الوطني', style: AppType.cardTitle(), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        child: Text(tl('من بوّابة الوطني'), style: AppType.cardTitle(), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ],
                   ),
@@ -312,8 +313,8 @@ class _NationalSubscriberExtrasState extends State<NationalSubscriberExtras> {
     final p = _paged(s);
     if (p.rows.isEmpty) {
       if (p.error != null) return _ErrorRow(text: p.error!, onRetry: () => _retry(s));
-      if (p.pending) return const _BusyRow(text: 'جارٍ الجلب من بوّابة المشروع الوطني…');
-      if (p.loading || p.page == 0) return const _BusyRow(text: 'جارٍ التحميل…');
+      if (p.pending) return _BusyRow(text: tl('جارٍ الجلب من بوّابة المشروع الوطني…'));
+      if (p.loading || p.page == 0) return _BusyRow(text: tl('جارٍ التحميل…'));
       final empty = Padding(
         padding: const EdgeInsets.symmetric(vertical: Sp.md),
         child: Text(s.empty, textAlign: TextAlign.center, style: AppType.muted()),
@@ -377,11 +378,11 @@ class _NationalSubscriberExtrasState extends State<NationalSubscriberExtras> {
           Icon(b.locked ? LucideIcons.lock300 : LucideIcons.wallet300, size: 16, color: b.locked ? AppColors.textLow : AppColors.success),
           const SizedBox(width: Sp.sm),
           Expanded(
-            child: Text('رصيد محفظة المشترك', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textLabel)),
+            child: Text(tl('رصيد محفظة المشترك'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textLabel)),
           ),
           Text(
             // formatIQD يُسقط الإشارة — رصيدٌ سالب يُقال سالباً لا موجباً
-            b.locked ? 'لا صلاحيّة' : (v == null ? '—' : '${v < 0 ? '−' : ''}${formatIQD(v)}'),
+            b.locked ? tl('لا صلاحيّة') : (v == null ? '—' : '${v < 0 ? '−' : ''}${formatIQD(v)}'),
             textDirection: b.locked ? null : TextDirection.ltr,
             style: b.locked ? AppType.muted() : AppType.amount(color: AppColors.textHi).copyWith(fontSize: 15),
           ),
@@ -426,7 +427,7 @@ class _TopupChip extends StatelessWidget {
     final fg = locked ? AppColors.textLow : AppColors.brand;
     return Semantics(
       button: true,
-      label: locked ? 'تعبئة محفظة المشترك — مقفل' : 'تعبئة محفظة المشترك',
+      label: locked ? tl('تعبئة محفظة المشترك — مقفل') : tl('تعبئة محفظة المشترك'),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(R.chip),
@@ -436,7 +437,7 @@ class _TopupChip extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(locked ? LucideIcons.lock300 : LucideIcons.circlePlus300, size: 14, color: fg),
             const SizedBox(width: Sp.xs),
-            Text('تعبئة', style: AppType.label(color: fg)),
+            Text(tl('تعبئة'), style: AppType.label(color: fg)),
           ]),
         ),
       ),
@@ -460,7 +461,7 @@ class _SectionChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: locked ? '$label — مقفل' : label,
+      label: locked ? tl('{0} — مقفل', [label]) : label,
       excludeSemantics: true,
       child: Material(
         color: selected ? AppColors.brandSoftBg : (locked ? LockedStyle.box : AppColors.surface),
@@ -521,7 +522,7 @@ class _ErrorRow extends StatelessWidget {
           Icon(LucideIcons.circleAlert300, size: 16, color: AppColors.error),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
-          TextButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: const Text('إعادة')),
+          TextButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: Text(tl('إعادة'))),
         ],
       ),
     );
@@ -543,10 +544,10 @@ class _MoreRow extends StatelessWidget {
       padding: const EdgeInsets.only(top: Sp.xs),
       child: Row(
         children: [
-          if (total != null) Expanded(child: Text('$shown من $total $unit', style: AppType.micro(color: AppColors.textMid))) else const Spacer(),
+          if (total != null) Expanded(child: Text(tl('{0} من {1} {2}', [shown, total, unit]), style: AppType.micro(color: AppColors.textMid))) else const Spacer(),
           TextButton(
             onPressed: loading ? null : onTap,
-            child: loading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('المزيد'),
+            child: loading ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : Text(tl('المزيد')),
           ),
         ],
       ),
@@ -572,7 +573,7 @@ class _WalletLine extends StatelessWidget {
     final meta = [
       iso(nationalTime(r.at)),
       if ((r.planName ?? '').isNotEmpty) iso(r.planName!),
-      if ((r.ends ?? '').isNotEmpty) 'ينتهي ${iso(_day(r.ends))}',
+      if ((r.ends ?? '').isNotEmpty) tl('ينتهي {0}', [iso(_day(r.ends))]),
       if (method != '—') method,
       if (maker != null) maker,
     ].join(' · ');
@@ -635,7 +636,7 @@ class _ErrorLine extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  [iso(nationalTime(r.at)), if (other != null) 'اليوزر ${iso(other)}'].join(' · '),
+                  [iso(nationalTime(r.at)), if (other != null) tl('اليوزر {0}', [iso(other)])].join(' · '),
                   style: AppType.micro(color: AppColors.textMid),
                 ),
               ],
@@ -682,7 +683,7 @@ class _TicketLine extends StatelessWidget {
             ToneChip(label: st.label, tone: st.tone, dense: true),
             if (onTap != null) ...[
               const SizedBox(width: Sp.xs),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
             ],
           ],
         ),
@@ -713,8 +714,8 @@ class _TaskLine extends StatelessWidget {
             ),
             if (onTap != null) ...[
               const SizedBox(width: Sp.xs),
-              Text('التفاصيل', style: AppType.micro(color: AppColors.textMid)),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              Text(tl('التفاصيل'), style: AppType.micro(color: AppColors.textMid)),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
             ],
           ],
         ),
@@ -728,8 +729,8 @@ String nationalDuration(int? seconds) {
   if (seconds == null || seconds < 0) return '—';
   final h = seconds ~/ 3600;
   final m = (seconds % 3600) ~/ 60;
-  if (h == 0) return m == 0 ? 'أقلّ من دقيقة' : arMinutes(m);
-  return '$h:${m.toString().padLeft(2, '0')} ساعة';
+  if (h == 0) return m == 0 ? tl('أقلّ من دقيقة') : arMinutes(m);
+  return tl('{0}:{1} ساعة', [h, m.toString().padLeft(2, '0')]);
 }
 
 class _SessionLine extends StatelessWidget {
@@ -760,13 +761,13 @@ class _SessionLine extends StatelessWidget {
                     ),
                     if (r.live) ...[
                       const SizedBox(width: Sp.sm),
-                      const ToneChip(label: 'متصل الآن', tone: AppTone.success, dense: true),
+                      ToneChip(label: tl('متصل الآن'), tone: AppTone.success, dense: true),
                     ],
                   ],
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  ['المدّة ${nationalDuration(r.seconds)}', if (r.ip != null) iso(r.ip!)].join(' · '),
+                  [tl('المدّة {0}', [nationalDuration(r.seconds)]), if (r.ip != null) iso(r.ip!)].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.micro(color: AppColors.textMid),

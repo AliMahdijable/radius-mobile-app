@@ -7,6 +7,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حملات البثّ اليدويّ (٢٧ أكتوبر، المالك: «الوكيل من يرسل جدوله يدوي ماعنده صلاحيه يوقف او يستأنف او يحذف»).
 ///
@@ -40,7 +41,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
     setState(() {
       _loading = false;
       _campaigns = r.campaigns;
-      _error = r.ok ? null : (r.message ?? 'تعذّر جلب الحملات');
+      _error = r.ok ? null : (r.message ?? tl('تعذّر جلب الحملات'));
     });
   }
 
@@ -54,21 +55,21 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
     final r = await BroadcastApi.campaignAction(c.batchId, action);
     if (!mounted) return;
     setState(() => _busy.remove(c.batchId));
-    _toast(r.ok ? (r.message ?? 'تمّ $verb') : (r.message ?? 'تعذّر $verb'), isError: !r.ok);
+    _toast(r.ok ? (r.message ?? tl('تمّ {0}', [verb])) : (r.message ?? tl('تعذّر {0}', [verb])), isError: !r.ok);
     if (r.ok) await _load();
   }
 
   Future<bool?> _confirmDelete(BroadcastCampaign c) => showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('حذف الحملة'),
-          content: Text('يُلغى إرسال ${c.pending} رسالة معلّقة من هذه الحملة. المُرسَل سابقاً لا يتأثّر.'),
+          title: Text(tl('حذف الحملة')),
+          content: Text(tl('يُلغى إرسال {0} رسالة معلّقة من هذه الحملة. المُرسَل سابقاً لا يتأثّر.', [c.pending])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('تراجع')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('تراجع'))),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(backgroundColor: AppColors.error),
-              child: const Text('حذف'),
+              child: Text(tl('حذف')),
             ),
           ],
         ),
@@ -87,7 +88,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('حملات التبليغ')),
+      appBar: AppBar(title: Text(tl('حملات التبليغ'))),
       body: RefreshIndicator(
         onRefresh: _load,
         child: _loading
@@ -111,7 +112,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
           const SizedBox(height: Sp.md),
           Center(
             child: Text(
-              _error ?? 'لا حملات تبليغٍ حديثة',
+              _error ?? tl('لا حملات تبليغٍ حديثة'),
               style: AppType.body(color: AppColors.textMid),
               textAlign: TextAlign.center,
             ),
@@ -123,10 +124,10 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
     final busy = _busy.contains(c.batchId);
     final done = c.sent + c.failed + c.cancelled;
     final (String pill, AppTone tone) = c.paused
-        ? ('موقوفة', AppTone.warning)
+        ? (tl('موقوفة'), AppTone.warning)
         : (c.active || c.appActive)
-            ? ('ترسل الآن', AppTone.brand)
-            : ('انتهت', AppTone.neutral);
+            ? (tl('ترسل الآن'), AppTone.brand)
+            : (tl('انتهت'), AppTone.neutral);
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
       decoration: Look.decor(BoxDecoration(
@@ -141,7 +142,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              c.createdAt == null ? 'حملة' : _when(c.createdAt!),
+              c.createdAt == null ? tl('حملة') : _when(c.createdAt!),
               style: AppType.muted(color: AppColors.textMid),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -172,10 +173,10 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
         ]),
         const SizedBox(height: Sp.sm),
         Wrap(spacing: Sp.sm, runSpacing: 4, children: [
-          _stat('أُرسل', c.sent, AppColors.success),
-          _stat('معلّق', c.pending, AppColors.brand),
-          if (c.failed > 0) _stat('فشل', c.failed, AppColors.error),
-          if (c.cancelled > 0) _stat('أُلغي', c.cancelled, AppColors.textLow),
+          _stat(tl('أُرسل'), c.sent, AppColors.success),
+          _stat(tl('معلّق'), c.pending, AppColors.brand),
+          if (c.failed > 0) _stat(tl('فشل'), c.failed, AppColors.error),
+          if (c.cancelled > 0) _stat(tl('أُلغي'), c.cancelled, AppColors.textLow),
         ]),
         ],
         // قناة «التطبيق» (١٨ نوفمبر): حالة الإرسال بالتطبيق لهذه الحملة
@@ -184,11 +185,11 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
           const SizedBox(height: Sp.md),
           Row(children: [
             if (c.paused)
-              Expanded(child: _btn('استئناف', LucideIcons.play300, AppColors.brand, busy, () => _act(c, 'resume', 'الاستئناف')))
+              Expanded(child: _btn(tl('استئناف'), LucideIcons.play300, AppColors.brand, busy, () => _act(c, 'resume', tl('الاستئناف'))))
             else
-              Expanded(child: _btn('إيقاف', LucideIcons.pause300, AppColors.warning, busy, () => _act(c, 'pause', 'الإيقاف'))),
+              Expanded(child: _btn(tl('إيقاف'), LucideIcons.pause300, AppColors.warning, busy, () => _act(c, 'pause', tl('الإيقاف')))),
             const SizedBox(width: Sp.sm),
-            Expanded(child: _btn('حذف', LucideIcons.trash2300, AppColors.error, busy, () => _act(c, 'delete', 'الحذف'))),
+            Expanded(child: _btn(tl('حذف'), LucideIcons.trash2300, AppColors.error, busy, () => _act(c, 'delete', tl('الحذف')))),
           ]),
         ],
       ]),
@@ -204,7 +205,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
       Row(children: [
         const Icon(LucideIcons.smartphone300, size: 14, color: AppColors.channelApp),
         const SizedBox(width: 6),
-        Text('التطبيق', key: const ValueKey('campaign-app'), style: AppType.labelBold(color: AppColors.textHi)),
+        Text(tl('التطبيق'), key: const ValueKey('campaign-app'), style: AppType.labelBold(color: AppColors.textHi)),
         const SizedBox(width: Sp.sm),
         Expanded(
           child: ClipRRect(
@@ -222,14 +223,14 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
       ]),
       const SizedBox(height: Sp.sm),
       Wrap(spacing: Sp.sm, runSpacing: 4, children: [
-        _stat('وصل', a.sent, AppColors.success),
-        _stat('انفتح', a.opened, AppColors.channelApp),
-        if (a.pending > 0) _stat('ينتظر', a.pending, AppColors.brand),
-        if (a.noApp > 0) _stat('بلا تطبيق', a.noApp, AppColors.textLow),
-        if (a.quiet > 0) _stat('كاتم', a.quiet, AppColors.textLow),
-        if (a.notifOff > 0) _stat('إشعاراتهم متوقّفة', a.notifOff, AppColors.warning),
-        if (a.noDevice > 0) _stat('بلا جهاز', a.noDevice, AppColors.textLow),
-        if (a.failed > 0) _stat('فشل', a.failed, AppColors.error),
+        _stat(tl('وصل'), a.sent, AppColors.success),
+        _stat(tl('انفتح'), a.opened, AppColors.channelApp),
+        if (a.pending > 0) _stat(tl('ينتظر'), a.pending, AppColors.brand),
+        if (a.noApp > 0) _stat(tl('بلا تطبيق'), a.noApp, AppColors.textLow),
+        if (a.quiet > 0) _stat(tl('كاتم'), a.quiet, AppColors.textLow),
+        if (a.notifOff > 0) _stat(tl('إشعاراتهم متوقّفة'), a.notifOff, AppColors.warning),
+        if (a.noDevice > 0) _stat(tl('بلا جهاز'), a.noDevice, AppColors.textLow),
+        if (a.failed > 0) _stat(tl('فشل'), a.failed, AppColors.error),
       ]),
     ];
   }

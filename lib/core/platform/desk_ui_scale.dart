@@ -10,6 +10,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'app_platform.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حجم واجهة الحاسبة (المالك ٢٤ أكتوبر: «اكو حاسبات بيها شاشات صغار التطبيق يطلع بيها كلش جبير — لازم نسوي فد
 /// داله تحسس الابعاد وتصحح»).
@@ -75,7 +76,7 @@ class DeskUiScale {
   static void reset() => set(null);
 
   /// «85٪».
-  static String percent(double v) => '${(v * 100).round()}٪';
+  static String percent(double v) => tl('{0}٪', [(v * 100).round()]);
 }
 
 /// يلفّ التطبيق كلّه على الحاسبة (في `MaterialApp.builder`، فوق الـNavigator — النوافذ والقوائم والتلميحات معه):

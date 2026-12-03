@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../widgets/sheet_scaffold.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// 2026-08-26: نسخ نصّ للحافظة مع haptic خفيف + toast تأكيد.
 /// helper مشترك حتى لا نكرّر الـpattern في كل tile/card.
@@ -47,7 +48,7 @@ Future<bool> copyToClipboard(
   if (overlay != null && overlay.mounted) {
     showSheetSnackOn(
       overlay,
-      ok ? (message ?? 'تمّ نسخ $label') : 'تعذّر النسخ — أعد المحاولة',
+      ok ? (message ?? tl('تمّ نسخ {0}', [label])) : tl('تعذّر النسخ — أعد المحاولة'),
       isError: !ok,
       duration: duration,
       tag: _copyTag,

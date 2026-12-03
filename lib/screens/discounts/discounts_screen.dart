@@ -26,6 +26,7 @@ import '../../widgets/list_kit.dart';
 import '../reports/v2/report_kit.dart';
 import '../../services/employee_visibility.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة الخصومات — مطلب 2026-06-11 (تصميم جديد):
 ///   • الـscreen الأساسية = browse + apply: قيمة الخصم + بحث + جميع
@@ -251,7 +252,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
     if (_amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('أدخل قيمة الخصم'),
+          content: Text(tl('أدخل قيمة الخصم')),
           backgroundColor: AppColors.warning,
           behavior: SnackBarBehavior.floating,
         ),
@@ -261,7 +262,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
     if (_selected.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('اختر مشتركاً واحداً على الأقل'),
+          content: Text(tl('اختر مشتركاً واحداً على الأقل')),
           backgroundColor: AppColors.warning,
           behavior: SnackBarBehavior.floating,
         ),
@@ -276,9 +277,9 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
     if (!mounted) return;
     setState(() => _submitting = false);
     final summary = r.ok
-        ? 'جديد ${r.applied} · محدّث ${r.updated}'
-            '${r.failed > 0 ? ' · فشل ${r.failed}' : ''}'
-        : (r.message ?? 'فشل التطبيق');
+        ? tl('جديد {0} · محدّث {1}'
+            '{2}', [r.applied, r.updated, r.failed > 0 ? tl(' · فشل {0}', [r.failed]) : ''])
+        : (r.message ?? tl('فشل التطبيق'));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(summary),
@@ -315,24 +316,24 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: Text(
-          'حذف جميع الخصومات',
+          tl('حذف جميع الخصومات'),
           style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
         ),
         content: Text(
-          'سيتم حذف ${_existing.length} خصم بإجمالي '
-          '$kCurrencyCode ${formatIQD(_totalDiscount)}. لا يمكن التراجع.',
+          tl('سيتم حذف {0} خصم بإجمالي '
+          '{1} {2}. لا يمكن التراجع.', [_existing.length, kCurrencyCode, formatIQD(_totalDiscount)]),
           style:
               AppType.subtitle(color: AppColors.textMid).copyWith(height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('حذف الكل'),
+            child: Text(tl('حذف الكل')),
           ),
         ],
       ),
@@ -343,7 +344,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-            r.ok ? 'تم حذف ${r.deleted} خصم' : (r.message ?? 'تعذّر الحذف')),
+            r.ok ? tl('تم حذف {0} خصم', [r.deleted]) : (r.message ?? tl('تعذّر الحذف'))),
         backgroundColor: r.ok ? AppColors.brand : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
@@ -369,7 +370,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
-            'الخصومات',
+            tl('الخصومات'),
             style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
           ),
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -390,7 +391,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               actions: [
                 ListBarButton(
                   key: const ValueKey('discounts-apply'),
-                  label: _submitting ? 'جارٍ التطبيق...' : 'خصم',
+                  label: _submitting ? tl('جارٍ التطبيق...') : tl('خصم'),
                   icon: LucideIcons.percent300,
                   tone: ListTone.success,
                   busy: _submitting,
@@ -411,14 +412,14 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
         : null;
     final v = await showListAmountSheet(
       context,
-      title: 'خصم على $n مشترك',
-      subtitle: 'يُطرح من سعر باقة كلٍّ منهم عند كلّ تجديد',
+      title: tl('خصم على {0} مشترك', [n]),
+      subtitle: tl('يُطرح من سعر باقة كلٍّ منهم عند كلّ تجديد'),
       icon: LucideIcons.percent300,
-      fieldLabel: 'مبلغ الخصم',
-      confirmLabel: 'تطبيق {amount} على $n',
+      fieldLabel: tl('مبلغ الخصم'),
+      confirmLabel: tl('تطبيق {amount} على {0}', [n]),
       tone: ListTone.success,
       quickAdds: const [5000, 10000, 15000, 20000, 25000],
-      previewOf: base == null || base <= 0 ? null : (a) => 'السعر بعد الخصم: $kCurrencyCode ${formatIQD((base - a).clamp(0, base))}',
+      previewOf: base == null || base <= 0 ? null : (a) => tl('السعر بعد الخصم: {0} {1}', [kCurrencyCode, formatIQD((base - a).clamp(0, base))]),
     );
     if (v == null || v <= 0 || !mounted) return;
     _amount = v;
@@ -457,14 +458,14 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Expanded(
                         child: RpKpiCard(
-                          kpi: RpKpi(label: 'عليهم خصم', value: _existing.length, isCount: true, unit: 'مشترك', icon: LucideIcons.percent300, tone: RpTone.money),
+                          kpi: RpKpi(label: tl('عليهم خصم'), value: _existing.length, isCount: true, unit: tl('مشترك'), icon: LucideIcons.percent300, tone: RpTone.money),
                           compareWith: '',
                         ),
                       ),
                       const SizedBox(width: Sp.sm),
                       Expanded(
                         child: RpKpiCard(
-                          kpi: RpKpi(label: 'مجموع الخصومات', value: _totalDiscount.round(), icon: LucideIcons.wallet300, tone: RpTone.debt),
+                          kpi: RpKpi(label: tl('مجموع الخصومات'), value: _totalDiscount.round(), icon: LucideIcons.wallet300, tone: RpTone.debt),
                           compareWith: '',
                         ),
                       ),
@@ -473,8 +474,8 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                   const SizedBox(height: Sp.sm),
                   _ActionCard(
                     icon: LucideIcons.list300,
-                    label: 'الخصومات الحالية',
-                    sub: '${_existing.length} مطبّق',
+                    label: tl('الخصومات الحالية'),
+                    sub: tl('{0} مطبّق', [_existing.length]),
                     color: accent,
                     onTap: _openExistingDiscounts,
                     trailing: !_canManage
@@ -492,7 +493,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
                                 Icon(LucideIcons.trash2300, size: 15, color: _existing.isNotEmpty ? AppColors.error : AppColors.textHint),
                                 const SizedBox(width: Sp.xs),
-                                Text('حذف الكل',
+                                Text(tl('حذف الكل'),
                                     maxLines: 1,
                                     style: AppType.labelBold(color: _existing.isNotEmpty ? AppColors.error : AppColors.textHint)),
                               ]),
@@ -513,15 +514,15 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ListSearchField(controller: _searchCtrl, hint: 'ابحث بالاسم أو اليوزر أو الهاتف'),
+                      ListSearchField(controller: _searchCtrl, hint: tl('ابحث بالاسم أو اليوزر أو الهاتف')),
                       const SizedBox(height: Sp.sm),
                       SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: Row(children: [
-                          ListFilterChip(label: 'الكلّ', active: _deskFilter == 0, onTap: () => setState(() => _deskFilter = 0)),
+                          ListFilterChip(label: tl('الكلّ'), active: _deskFilter == 0, onTap: () => setState(() => _deskFilter = 0)),
                           const SizedBox(width: Sp.x6),
                           ListFilterChip(
-                            label: 'عليهم خصم',
+                            label: tl('عليهم خصم'),
                             icon: LucideIcons.percent300,
                             tone: ListTone.success,
                             count: discounted,
@@ -529,7 +530,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                             onTap: () => setState(() => _deskFilter = 1),
                           ),
                           const SizedBox(width: Sp.x6),
-                          ListFilterChip(label: 'بلا خصم', active: _deskFilter == 2, onTap: () => setState(() => _deskFilter = 2)),
+                          ListFilterChip(label: tl('بلا خصم'), active: _deskFilter == 2, onTap: () => setState(() => _deskFilter = 2)),
                         ]),
                       ),
                       const SizedBox(height: Sp.sm),
@@ -603,20 +604,20 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
 
   /// «الترتيب بالنقر» (المرحلة ٣ — المالك ٢٣ نوفمبر): الهاتف «رتّب حسب» والحاسبة عنوان العمود — الأنفع (الأسماء أ ← ي، الأرقام
   /// الأكبر)، ثمّ يقلب، ثمّ الترتيب الأصليّ؛ يُحفظ (list.v2.discounts.sort — كالموقع). «—» فارغٌ آخر القائمة.
-  static const _sortFields = [
-    OrderField('name', 'الاسم', OrderKind.text),
-    OrderField('username', 'المشترك', OrderKind.text),
-    OrderField('package', 'الباقة', OrderKind.text),
-    OrderField('price', 'سعر الباقة', OrderKind.number),
-    OrderField('discount', 'الخصم', OrderKind.number),
-    OrderField('sale', 'سعر البيع', OrderKind.number),
+  static final _sortFields = [
+    OrderField('name', tl('الاسم'), OrderKind.text),
+    OrderField('username', tl('المشترك'), OrderKind.text),
+    OrderField('package', tl('الباقة'), OrderKind.text),
+    OrderField('price', tl('سعر الباقة'), OrderKind.number),
+    OrderField('discount', tl('الخصم'), OrderKind.number),
+    OrderField('sale', tl('سعر البيع'), OrderKind.number),
   ];
 
   /// «للعرض وحده» (خصومات الشركة): الحقول التي يعرضها صفّها.
-  static const _viewSortFields = [
-    OrderField('name', 'الاسم', OrderKind.text),
-    OrderField('package', 'الباقة', OrderKind.text),
-    OrderField('discount', 'الخصم', OrderKind.number),
+  static final _viewSortFields = [
+    OrderField('name', tl('الاسم'), OrderKind.text),
+    OrderField('package', tl('الباقة'), OrderKind.text),
+    OrderField('discount', tl('الخصم'), OrderKind.number),
   ];
   OrderValue? _sort;
 
@@ -667,19 +668,19 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
     final money = AppType.label(color: AppColors.textBody).copyWith(fontSize: 13.5, fontWeight: FontWeight.w600);
     return DeskBulkPicker(
       searchController: _searchCtrl,
-      searchHint: 'ابحث عن مشترك بالاسم أو اليوزر أو الهاتف…',
+      searchHint: tl('ابحث عن مشترك بالاسم أو اليوزر أو الهاتف…'),
       filters: DeskSegmented<int>(
         values: const [0, 1, 2],
-        labelOf: (v) => const ['الكلّ', 'عليهم خصم', 'بلا خصم'][v],
+        labelOf: (v) => [tl('الكلّ'), tl('عليهم خصم'), tl('بلا خصم')][v],
         current: _deskFilter,
         onChanged: (v) => setState(() => _deskFilter = v),
       ),
-      columns: const [
-        DeskPickColumn('المشترك', flex: 3, sortKey: 'name'),
-        DeskPickColumn('الباقة', flex: 2, sortKey: 'package'),
-        DeskPickColumn('سعر الباقة', width: 120, align: AlignmentDirectional.centerEnd, sortKey: 'price'),
-        DeskPickColumn('الخصم', width: 110, align: AlignmentDirectional.center, sortKey: 'discount'),
-        DeskPickColumn('سعر البيع', width: 120, align: AlignmentDirectional.centerEnd, sortKey: 'sale'),
+      columns: [
+        DeskPickColumn(tl('المشترك'), flex: 3, sortKey: 'name'),
+        DeskPickColumn(tl('الباقة'), flex: 2, sortKey: 'package'),
+        DeskPickColumn(tl('سعر الباقة'), width: 120, align: AlignmentDirectional.centerEnd, sortKey: 'price'),
+        DeskPickColumn(tl('الخصم'), width: 110, align: AlignmentDirectional.center, sortKey: 'discount'),
+        DeskPickColumn(tl('سعر البيع'), width: 120, align: AlignmentDirectional.centerEnd, sortKey: 'sale'),
       ],
       sortValue: _sort,
       onSort: _pickSort,
@@ -731,8 +732,8 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
         }
       }),
       footer: _big && _bigSearch.total > filtered.length
-          ? '${_selected.length} محدد · ${rows.length} من ${_bigSearch.total}${_bigSearch.loadingMore ? ' · جارٍ تحميل المزيد…' : ''}'
-          : '${_selected.length} محدد · ${rows.length} نتيجة',
+          ? tl('{0} محدد · {1} من {2}{3}', [_selected.length, rows.length, _bigSearch.total, _bigSearch.loadingMore ? tl(' · جارٍ تحميل المزيد…') : ''])
+          : tl('{0} محدد · {1} نتيجة', [_selected.length, rows.length]),
       loading: _loading,
       empty: _emptyState(),
       onNearEnd: _big ? _bigMore : null,
@@ -741,7 +742,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
         children: [
           if (_canManage)
             DeskPanelCard(
-              title: 'تطبيق خصم',
+              title: tl('تطبيق خصم'),
               icon: LucideIcons.percent300,
               accent: accent,
               children: [
@@ -751,7 +752,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        _selected.isEmpty ? 'اختر مشتركين من الجدول' : '${_selected.length} مشترك محدّد',
+                        _selected.isEmpty ? tl('اختر مشتركين من الجدول') : tl('{0} مشترك محدّد', [_selected.length]),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.body(color: _selected.isEmpty ? AppColors.textMid : AppColors.textHi)
@@ -759,16 +760,16 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                       ),
                     ),
                     if (_selected.isNotEmpty)
-                      TextButton(onPressed: _clearSelection, child: const Text('مسح التحديد')),
+                      TextButton(onPressed: _clearSelection, child: Text(tl('مسح التحديد'))),
                   ],
                 ),
                 const SizedBox(height: Sp.sm),
                 DeskWideButton(
                   label: _submitting
-                      ? 'جارٍ التطبيق...'
+                      ? tl('جارٍ التطبيق...')
                       : (_amount > 0 && _selected.isNotEmpty
-                          ? 'تطبيق ${_fmt(_amount)} على ${_selected.length}'
-                          : 'تطبيق الخصم'),
+                          ? tl('تطبيق {0} على {1}', [_fmt(_amount), _selected.length])
+                          : tl('تطبيق الخصم')),
                   icon: LucideIcons.percent300,
                   color: accent,
                   busy: _submitting,
@@ -777,19 +778,19 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               ],
             ),
           DeskPanelCard(
-            title: 'الخصومات المطبّقة',
+            title: tl('الخصومات المطبّقة'),
             icon: LucideIcons.list300,
             accent: accent,
             children: [
               Row(
                 children: [
-                  Expanded(child: DeskStat(value: '${_existing.length}', label: 'مشترك عليه خصم')),
-                  Expanded(child: DeskStat(value: formatIQD(_totalDiscount), label: 'إجمالي الخصومات ($kCurrencyCode)')),
+                  Expanded(child: DeskStat(value: '${_existing.length}', label: tl('مشترك عليه خصم'))),
+                  Expanded(child: DeskStat(value: formatIQD(_totalDiscount), label: tl('إجمالي الخصومات ({0})', [kCurrencyCode]))),
                 ],
               ),
               const SizedBox(height: Sp.md),
               DeskWideButton(
-                label: 'عرض الخصومات الحالية',
+                label: tl('عرض الخصومات الحالية'),
                 icon: LucideIcons.list300,
                 color: accent,
                 outlined: true,
@@ -798,7 +799,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               if (_canManage) ...[
                 const SizedBox(height: Sp.sm),
                 DeskWideButton(
-                  label: 'حذف كلّ الخصومات',
+                  label: tl('حذف كلّ الخصومات'),
                   icon: LucideIcons.trash2300,
                   color: AppColors.error,
                   outlined: true,
@@ -846,7 +847,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
           if (rows.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Sp.xl),
-              child: Text('لا خصومات مطبّقة', textAlign: TextAlign.center, style: AppType.label(color: AppColors.textMid)),
+              child: Text(tl('لا خصومات مطبّقة'), textAlign: TextAlign.center, style: AppType.label(color: AppColors.textMid)),
             )
           else
             for (final d in rows)
@@ -915,14 +916,14 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${_existing.length} خصم نشط',
+                  tl('{0} خصم نشط', [_existing.length]),
                   style: AppType.title(color: AppColors.textHi)
                       .copyWith(fontSize: 17, letterSpacing: -0.3),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  'إجمالي $kCurrencyCode ${formatIQD(_totalDiscount)}',
+                  tl('إجمالي {0} {1}', [kCurrencyCode, formatIQD(_totalDiscount)]),
                   style: AppType.muted().copyWith(fontSize: 11),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -946,7 +947,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               keyboardType: TextInputType.number,
               style: AppType.input(color: AppColors.textHi),
               decoration: InputDecoration(
-                hintText: 'قيمة الخصم (مثلاً 5,000)',
+                hintText: tl('قيمة الخصم (مثلاً 5,000)'),
                 hintStyle: AppType.input(color: AppColors.textLow),
                 filled: true,
                 fillColor: AppColors.surface,
@@ -1006,14 +1007,14 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
         if (_canManage) ...[
           _miniBtn(
             icon: LucideIcons.listChecks300,
-            label: 'اختر المرئيين',
+            label: tl('اختر المرئيين'),
             onTap: filteredCount > 0 ? _selectAllVisible : null,
             color: accent,
           ),
           const SizedBox(width: 6),
           _miniBtn(
             icon: LucideIcons.eraser300,
-            label: 'مسح',
+            label: tl('مسح'),
             onTap: _selected.isEmpty ? null : _clearSelection,
             color: AppColors.textMid,
           ),
@@ -1023,8 +1024,8 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
           child: Text(
             // الكبير: المعروض من مجموع الساس (لا «١٠٠ نتيجة» كأنّها كلّ المشتركين)، والباقي بالتمرير أو البحث
             _big && _bigSearch.total > filteredCount
-                ? '${_selected.length} محدد · $filteredCount من ${_bigSearch.total}${_bigSearch.loadingMore ? ' · جارٍ تحميل المزيد…' : ''}'
-                : '${_selected.length} محدد · $filteredCount نتيجة',
+                ? tl('{0} محدد · {1} من {2}{3}', [_selected.length, filteredCount, _bigSearch.total, _bigSearch.loadingMore ? tl(' · جارٍ تحميل المزيد…') : ''])
+                : tl('{0} محدد · {1} نتيجة', [_selected.length, filteredCount]),
             style: AppType.muted().copyWith(fontSize: 11),
             textAlign: TextAlign.end,
             // سطران بأضيق شاشة بخطٍّ عريض بدل «…» — بالعرض المعتاد سطرٌ واحد
@@ -1085,7 +1086,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
             Icon(LucideIcons.users300, size: 36, color: AppColors.textLow),
             const SizedBox(height: 10),
             Text(
-              _query.isEmpty ? 'لا يوجد مشتركون' : 'لا توجد نتائج لـ "$_query"',
+              _query.isEmpty ? tl('لا يوجد مشتركون') : tl('لا توجد نتائج لـ "{0}"', [_query]),
               style: AppType.muted().copyWith(fontSize: 12.5),
               textAlign: TextAlign.center,
             ),
@@ -1148,7 +1149,7 @@ class _ActionCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(LucideIcons.chevronLeft300, size: 16, color: disabled ? AppColors.textLow : AppColors.textMid),
+                      Icon(tlChevronFwd, size: 16, color: disabled ? AppColors.textLow : AppColors.textMid),
                     ],
                   ),
                 ),

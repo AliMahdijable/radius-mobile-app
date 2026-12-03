@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «وضع التوزيع» للسكتر (٢٩ نوفمبر — المالك: «روئية اوسع للسكتر وضع ثاني غير الوضع الافتراضي يشوف منه الوكيل السكتر كنقطة توزيع
 /// والمتصلين كيف يمر الترفك عدهم ومعدل الاستجابه والاشاره وال ccq»).
@@ -333,7 +334,7 @@ class FlowText {
 
   /// «<1 ms» للصفر (استجابةٌ دون المللي ثانية)، «12 ms».
   static String latency(int? ms, {bool lost = false}) {
-    if (lost) return 'لا يردّ';
+    if (lost) return tl('لا يردّ');
     if (ms == null) return '—';
     return ms <= 0 ? '<1 ms' : '$ms ms';
   }
@@ -351,10 +352,10 @@ class FlowText {
     final d = sec ~/ 86400;
     final h = (sec % 86400) ~/ 3600;
     final m = (sec % 3600) ~/ 60;
-    if (d > 0) return h > 0 ? '$dي $hس' : '$dي';
-    if (h > 0) return m > 0 ? '$hس $mد' : '$hس';
-    if (m > 0) return '$mد';
-    return '$secث';
+    if (d > 0) return h > 0 ? tl('{0}ي {1}س', [d, h]) : tl('{0}ي', [d]);
+    if (h > 0) return m > 0 ? tl('{0}س {1}د', [h, m]) : tl('{0}س', [h]);
+    if (m > 0) return tl('{0}د', [m]);
+    return tl('{0}ث', [sec]);
   }
 }
 

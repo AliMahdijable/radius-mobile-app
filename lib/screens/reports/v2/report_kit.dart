@@ -17,6 +17,7 @@ import '../../../theme/typography.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../services/pdf_kit.dart';
 import '../../../core/widgets/money_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // «التقارير — الشكل الموحّد» (٢٢ نوفمبر — المالك: «التقارير بشكل عامة اريد تهتم بتصميمها من جديد كل انواع التقارير بوضع كل
 // الشركات من ناحيه الفلاتر وبوضع الشركه المنفرده»، ثمّ «صور وشرح تكدر تسوي حتى وراها نبلش؟»).
@@ -77,9 +78,9 @@ String rpCompact(num v) {
   final a = v.abs();
   if (a >= 1000000) {
     final m = a / 1000000;
-    return '${m == m.roundToDouble() ? m.toStringAsFixed(0) : m.toStringAsFixed(1)} مليون';
+    return tl('{0} مليون', [m == m.roundToDouble() ? m.toStringAsFixed(0) : m.toStringAsFixed(1)]);
   }
-  if (a >= 1000) return '${(a / 1000).round()} ألف';
+  if (a >= 1000) return tl('{0} ألف', [(a / 1000).round()]);
   return '${a.round()}';
 }
 
@@ -473,7 +474,7 @@ class RpPeriodBar extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('قارن', style: AppType.bodyBold(color: compareOn ? AppColors.brand : AppColors.textHi), maxLines: 1),
+                      Text(tl('قارن'), style: AppType.bodyBold(color: compareOn ? AppColors.brand : AppColors.textHi), maxLines: 1),
                       Text(compareWith, style: AppType.micro(color: AppColors.textMid), maxLines: 1),
                     ],
                   ),
@@ -552,13 +553,13 @@ class RpCompanyChips extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('الشركات · $picked من ${companies.length}', style: AppType.label(color: AppColors.textMid)),
+        Text(tl('الشركات · {0} من {1}', [picked, companies.length]), style: AppType.label(color: AppColors.textMid)),
         const SizedBox(height: Sp.x6),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _Tap(onTap: onAll, child: _chip(label: 'الكل', color: AppColors.brand, selected: allSelected, dot: false)),
+              _Tap(onTap: onAll, child: _chip(label: tl('الكل'), color: AppColors.brand, selected: allSelected, dot: false)),
               for (final c in companies) ...[
                 const SizedBox(width: Sp.sm),
                 _Tap(
@@ -637,7 +638,7 @@ class RpFilterBar extends StatelessWidget {
                 children: [
                   const Icon(LucideIcons.slidersHorizontal300, size: 15, color: AppColors.onBrand),
                   const SizedBox(width: Sp.x6),
-                  Text('الفلاتر', style: AppType.pillBold(color: AppColors.onBrand)),
+                  Text(tl('الفلاتر'), style: AppType.pillBold(color: AppColors.onBrand)),
                   if (chips.isNotEmpty) ...[
                     const SizedBox(width: Sp.x6),
                     Container(
@@ -679,7 +680,7 @@ class RpFilterBar extends StatelessWidget {
               onTap: onClear,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: Sp.sm, horizontal: Sp.xs),
-                child: Text('مسح الكلّ', style: AppType.pillBold(color: AppColors.error)),
+                child: Text(tl('مسح الكلّ'), style: AppType.pillBold(color: AppColors.error)),
               ),
             ),
           ],
@@ -774,7 +775,7 @@ class RpHeader extends StatelessWidget {
                       Icon(compareOn ? LucideIcons.squareCheck300 : LucideIcons.square300,
                           size: 15, color: compareOn ? AppColors.brand : AppColors.textLow),
                       const SizedBox(width: Sp.xs),
-                      Text('قارن', style: AppType.pillBold(color: compareOn ? AppColors.brand : AppColors.textHi), maxLines: 1),
+                      Text(tl('قارن'), style: AppType.pillBold(color: compareOn ? AppColors.brand : AppColors.textHi), maxLines: 1),
                     ],
                   ),
                 ),
@@ -794,7 +795,7 @@ class RpHeader extends StatelessWidget {
                         const Icon(LucideIcons.slidersHorizontal300, size: 15, color: AppColors.onBrand),
                         if (!narrow) ...[
                           const SizedBox(width: Sp.x6),
-                          Text('الفلاتر', style: AppType.pillBold(color: AppColors.onBrand)),
+                          Text(tl('الفلاتر'), style: AppType.pillBold(color: AppColors.onBrand)),
                         ],
                         if (chips.isNotEmpty) ...[
                           const SizedBox(width: Sp.x6),
@@ -879,11 +880,11 @@ class RpCompanyTable extends StatelessWidget {
         children: [
           RpTitle(
             icon: LucideIcons.building2300,
-            title: 'حسب الشركة',
+            title: tl('حسب الشركة'),
             // سطران عند الضيق (320) — لا يزاحم العنوان حتى يُقصّ؛ ومطويّاً لا شركات تُلمس فلا تلميح
             trailing: (fold?.open ?? true)
                 ? Flexible(
-                    child: Text('لمسة على شركة تحصر التقرير عليها',
+                    child: Text(tl('لمسة على شركة تحصر التقرير عليها'),
                         style: AppType.micro(color: AppColors.textLow), maxLines: 2, textAlign: TextAlign.end),
                   )
                 : null,
@@ -892,7 +893,7 @@ class RpCompanyTable extends StatelessWidget {
           if (fold?.open ?? true) ...[
           const SizedBox(height: Sp.md),
           _row(
-            name: onHead == null ? const SizedBox.shrink() : Align(alignment: AlignmentDirectional.centerStart, child: _head('الشركة', -1)),
+            name: onHead == null ? const SizedBox.shrink() : Align(alignment: AlignmentDirectional.centerStart, child: _head(tl('الشركة'), -1)),
             cells: [for (var i = 0; i < heads.length; i++) _head(heads[i], i)],
           ),
           const SizedBox(height: Sp.xs),
@@ -906,7 +907,7 @@ class RpCompanyTable extends StatelessWidget {
           ],
           Divider(height: Sp.lg, color: AppColors.dividerStrong),
           _row(
-            name: Text('المجموع', style: AppType.bodyBold(color: AppColors.textHi), maxLines: 1),
+            name: Text(tl('المجموع'), style: AppType.bodyBold(color: AppColors.textHi), maxLines: 1),
             cells: [
               for (var i = 0; i < total.length; i++)
                 RpFitText(total[i] == null ? '—' : rpNum(total[i]!),
@@ -946,7 +947,7 @@ class RpCompanyTable extends StatelessWidget {
     final label = Text(text, style: AppType.microBold(color: on ? AppColors.textHi : AppColors.textLow), maxLines: 1);
     if (onHead == null) return label;
     final kind = col == -1 ? OrderKind.text : OrderKind.number;
-    final tip = on ? '$text — ${orderDirText(kind, order!.dir)}' : 'رتّب حسب $text';
+    final tip = on ? '$text — ${orderDirText(kind, order!.dir)}' : tl('رتّب حسب {0}', [text]);
     return Semantics(
       button: true,
       selected: on,
@@ -1014,7 +1015,7 @@ class RpCompanyTable extends StatelessWidget {
                 children: [
                   SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand)),
                   const SizedBox(width: Sp.sm),
-                  Text('جارٍ قراءة أرقامها…', style: AppType.muted(color: AppColors.textMid), maxLines: 1),
+                  Text(tl('جارٍ قراءة أرقامها…'), style: AppType.muted(color: AppColors.textMid), maxLines: 1),
                 ],
               ),
             ),
@@ -1033,7 +1034,7 @@ class RpCompanyTable extends StatelessWidget {
                   Icon(LucideIcons.circleAlert300, size: 14, color: AppColors.error),
                   const SizedBox(width: Sp.xs),
                   // «تعذّرت» وحدها — السبب بنصّه كاملاً في «خارج المجموع» تحت الجدول (لا «…» على 320)
-                  Flexible(child: Text('تعذّرت', style: AppType.muted(color: AppColors.dangerOnSoft), maxLines: 1)),
+                  Flexible(child: Text(tl('تعذّرت'), style: AppType.muted(color: AppColors.dangerOnSoft), maxLines: 1)),
                   const SizedBox(width: Sp.sm),
                   _Tap(
                     onTap: onRetry == null ? null : () => onRetry!(l.company),
@@ -1049,7 +1050,7 @@ class RpCompanyTable extends StatelessWidget {
                         children: [
                           Icon(LucideIcons.rotateCw300, size: 12, color: AppColors.dangerOnSoft),
                           const SizedBox(width: Sp.xs),
-                          Text('أعد', style: AppType.microBold(color: AppColors.dangerOnSoft)),
+                          Text(tl('أعد'), style: AppType.microBold(color: AppColors.dangerOnSoft)),
                         ],
                       ),
                     ),
@@ -1218,7 +1219,7 @@ class RpHeroKpi extends StatelessWidget {
                   ),
                 ),
                 // «›» = لمسةٌ تفتح حركاته — لا سهم لبطاقةٍ لا تُفتح
-                if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+                if (onTap != null) Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
               ],
             ),
             const SizedBox(height: Sp.sm),
@@ -1312,7 +1313,7 @@ class RpKpiCard extends StatelessWidget {
                 const SizedBox(width: Sp.sm),
                 // ثلاثة أسطر حدّاً بأضيق شاشة بخطٍّ عريض («تنتهي مهلتهم خلال يوم») — بالعرض المعتاد سطرٌ أو اثنان كما كان
                 Expanded(child: Text(kpi.label, style: AppType.label(color: AppColors.textMid), maxLines: 3)),
-                if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+                if (onTap != null) Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
               ],
             ),
             const SizedBox(height: Sp.sm),
@@ -1668,7 +1669,7 @@ class RpBreakdownCard extends StatelessWidget {
                         color: i == selected ? AppColors.brand : AppColors.surfaceSunken,
                         borderRadius: BorderRadius.circular(R.pill),
                       ),
-                      child: Text(tabs[i],
+                      child: Text(tl(tabs[i]),
                           style: AppType.pillBold(color: i == selected ? AppColors.onBrand : AppColors.textMid), maxLines: 1),
                     ),
                   ),
@@ -1819,7 +1820,7 @@ class _RpSearchFieldState extends State<_RpSearchField> {
           decoration: InputDecoration(
             isCollapsed: true,
             border: InputBorder.none,
-            hintText: fits ? widget.hint : (shrinks ? null : 'بحث'),
+            hintText: fits ? widget.hint : (shrinks ? null : tl('بحث')),
             hint: fits || !shrinks ? null : FitLine(child: Text(widget.hint, style: hintStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
             hintStyle: hintStyle,
           ),
@@ -1870,7 +1871,7 @@ class RpSearchBox extends StatelessWidget {
                     wide: FitLine(
                       child: Text(hint, style: AppType.body(color: AppColors.textPlaceholder), maxLines: 1, overflow: TextOverflow.ellipsis),
                     ),
-                    narrow: Text('بحث', style: AppType.body(color: AppColors.textPlaceholder), maxLines: 1),
+                    narrow: Text(tl('بحث'), style: AppType.body(color: AppColors.textPlaceholder), maxLines: 1),
                   )
                 : _RpSearchField(initial: query, hint: hint, onChanged: onChanged!),
           ),
@@ -2005,7 +2006,7 @@ class RpRowsCard extends StatelessWidget {
           ),
           if (folded && query.trim().isNotEmpty) ...[
             const SizedBox(height: Sp.x6),
-            Text('البحث: «${query.trim()}»', style: AppType.micro(color: AppColors.warningOnSoft), maxLines: 2),
+            Text(tl('البحث: «{0}»', [query.trim()]), style: AppType.micro(color: AppColors.warningOnSoft), maxLines: 2),
           ],
           if (!folded) ...[
           const SizedBox(height: Sp.md),
@@ -2020,7 +2021,7 @@ class RpRowsCard extends StatelessWidget {
           ],
           if (days.isEmpty) ...[
             const SizedBox(height: Sp.lg),
-            Center(child: Text(empty ?? 'لا حركات بهذه الفترة', style: AppType.muted(color: AppColors.textMid))),
+            Center(child: Text(empty ?? tl('لا حركات بهذه الفترة'), style: AppType.muted(color: AppColors.textMid))),
             const SizedBox(height: Sp.sm),
           ],
           for (final d in days) ...[
@@ -2119,7 +2120,7 @@ class RpRowsSort {
 }
 
 /// حقل التاريخ لحركات التقارير — القائمة تصل الأحدث أوّلاً فتبقى كما هي، و«الأقدم أوّلاً» عكسها حرفاً.
-const rpDateField = OrderField('date', 'التاريخ', OrderKind.date, natural: OrderDir.desc);
+final rpDateField = OrderField('date', tl('التاريخ'), OrderKind.date, natural: OrderDir.desc);
 
 /// الترتيب الافتراضيّ لحركات التقارير.
 const rpDateDesc = OrderValue('date', OrderDir.desc);
@@ -2186,7 +2187,7 @@ class RpSortChips extends StatelessWidget {
   Widget _chip(OrderField f) {
     final v = value;
     final on = v != null && f.key == v.key;
-    final tip = on ? '${f.label} — ${orderDirText(f.kind, v.dir)}' : 'رتّب حسب ${f.label}';
+    final tip = on ? '${f.label} — ${orderDirText(f.kind, v.dir)}' : tl('رتّب حسب {0}', [f.label]);
     return Semantics(
       button: true,
       selected: on,
@@ -2263,7 +2264,7 @@ class RpExportBar extends StatelessWidget {
         const SizedBox(width: Sp.sm),
         b(LucideIcons.sheet300, 'Excel', AppColors.success, onExcel),
         const SizedBox(width: Sp.sm),
-        b(LucideIcons.messageCircle300, 'واتساب', AppColors.channelWhatsApp, onShare),
+        b(LucideIcons.messageCircle300, tl('واتساب'), AppColors.channelWhatsApp, onShare),
       ],
     );
   }
@@ -2271,8 +2272,8 @@ class RpExportBar extends StatelessWidget {
 
 /// «الدين بعدها: 15,000 د.ع» / «رصيد دائن: …» / «لا دين بعدها» — بلون حاله (كـReportLogTile).
 String rpBalanceText(num b) => b == 0
-    ? 'لا دين بعدها'
-    : (b < 0 ? 'الدين بعدها: $kCurrencyCode ${formatIQD(b.abs().round())}' : 'رصيد دائن: $kCurrencyCode ${formatIQD(b.round())}');
+    ? tl('لا دين بعدها')
+    : (b < 0 ? tl('الدين بعدها: {0} {1}', [kCurrencyCode, formatIQD(b.abs().round())]) : tl('رصيد دائن: {0} {1}', [kCurrencyCode, formatIQD(b.round())]));
 
 Widget _balanceLine(num b) {
   final color = b < 0 ? AppColors.error : (b > 0 ? AppColors.success : AppColors.textMid);

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../models/tower_layout.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رسم البرج — كلّه بتوكنات اللوحة (لا لون خام): الهيكل بألوان النصّ الهادئة، والحالة بـ[AppTone].
 ///
@@ -410,7 +411,7 @@ class TopViewPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5);
 
-    for (final (label, az) in const [('شمال', 0), ('شرق', 90), ('جنوب', 180), ('غرب', 270)]) {
+    for (final (label, az) in [(tl('شمال'), 0), (tl('شرق'), 90), (tl('جنوب'), 180), (tl('غرب'), 270)]) {
       final tp = TextPainter(
         text: TextSpan(text: label, style: AppType.micro(color: AppColors.textMid)),
         textDirection: textDirection,
@@ -650,7 +651,7 @@ class CompassDialPainter extends CustomPainter {
     for (var a = 0; a < 360; a += 30) {
       canvas.drawLine(TopViewPainter.polar(c, r - 10, a), TopViewPainter.polar(c, r - 2, a), tick);
     }
-    for (final (label, az) in const [('شمال', 0), ('شرق', 90), ('جنوب', 180), ('غرب', 270)]) {
+    for (final (label, az) in [(tl('شمال'), 0), (tl('شرق'), 90), (tl('جنوب'), 180), (tl('غرب'), 270)]) {
       final tp = TextPainter(
         text: TextSpan(text: label, style: AppType.microBold(color: AppColors.textMid)),
         textDirection: textDirection,

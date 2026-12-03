@@ -28,6 +28,7 @@ import 'report_kit.dart';
 import 'report_period.dart';
 import 'report_prefs.dart';
 import 'report_sheets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «ديون المدراء» على الشكل الموحّد (٢٢ نوفمبر — «اكمل كلشي»): الفترة («كل الفترات» أوّل مرّة كما كان) ← الشركات ← الفلاتر (النوع)
 /// ← «حسب الشركة» ← «إيرادات مستحصَلة» ← المتبقّي (SAS، أخرى، الإجمالي) والمدينون ← «قسّم حسب» المدير/النوع/اليوم ← الحركات يوماً
@@ -57,7 +58,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
   static const _id = 'manager_debts';
   static const _perm = 'reports.manager_debts';
   static const _page = 40;
-  static const _noSubAdmins = 'بلا مدراء فرعيّين';
+  static final _noSubAdmins = tl('بلا مدراء فرعيّين');
   static const _open = '·open';
 
   RpFilterValue? _f;
@@ -70,11 +71,11 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static const _rowFields = [
+  static final _rowFields = [
     rpDateField,
-    OrderField('amount', 'المبلغ', OrderKind.number),
-    OrderField('manager', 'المدير', OrderKind.text),
-    OrderField('type', 'النوع', OrderKind.text),
+    OrderField('amount', tl('المبلغ'), OrderKind.number),
+    OrderField('manager', tl('المدير'), OrderKind.text),
+    OrderField('type', tl('النوع'), OrderKind.text),
   ];
   OrderValue _rowSort = rpDateDesc;
 
@@ -166,7 +167,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
       // للمفتوحة صراحةً (لا لقسم «المدراء» ظاهرٍ لشركةٍ أخرى ببادئاته)
       final r = await CompanyRoute.runOpen(() => loadCompanyManagerDebts(from: from, to: to, earthlink: ProviderService.isEarthlink));
       if (!mounted || seq != _seq || _merged) return;
-      setState(() => _cos[_open] = _Co(null, data: r.data, reason: r.data == null ? (r.error ?? 'تعذّر جلب ديون المدراء الآن') : null));
+      setState(() => _cos[_open] = _Co(null, data: r.data, reason: r.data == null ? (r.error ?? tl('تعذّر جلب ديون المدراء الآن')) : null));
       return;
     }
     final cs = _picked;
@@ -186,13 +187,13 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
             return;
           }
           if (MergedMode.pagePermAny(c.key, const [_perm]) == false) {
-            setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess('ديون مدرائها')));
+            setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess(tl('ديون مدرائها'))));
             return;
           }
           final r = await CompanyRoute.run(
               c.key, () => loadCompanyManagerDebts(from: from, to: to, earthlink: c.provider == MergedProvider.earthlink));
           if (!mounted || seq != _seq) return;
-          setState(() => _cos[c.key] = _Co(c, data: r.data, reason: r.data == null ? (r.error ?? 'تعذّر جلب ديون مدرائها الآن') : null));
+          setState(() => _cos[c.key] = _Co(c, data: r.data, reason: r.data == null ? (r.error ?? tl('تعذّر جلب ديون مدرائها الآن')) : null));
         })(),
     ]);
   }
@@ -209,7 +210,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
           () => loadCompanyManagerDebts(
               from: _day(f.range.from), to: _day(f.range.to), earthlink: co.c!.provider == MergedProvider.earthlink));
       if (!mounted || seq != _seq) return; // تغيّرت الفلاتر أثناءها ⇒ قراءتها القديمة لا تدخل
-      setState(() => _cos[key] = _Co(co.c, data: r.data, reason: r.data == null ? (r.error ?? 'تعذّر جلب ديون مدرائها الآن') : null));
+      setState(() => _cos[key] = _Co(co.c, data: r.data, reason: r.data == null ? (r.error ?? tl('تعذّر جلب ديون مدرائها الآن')) : null));
     }());
   }
 
@@ -247,7 +248,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
   bool get _hasSas => _inc.any((co) => co.data!.sasDebt);
   bool get _someNoSas => _inc.any((co) => !co.data!.sasDebt);
   double get _sas => _inc.fold<double>(0, (a, co) => co.data!.sasDebt ? a + ManagerDebtsView.sasOf(co.data!.managers, _q) : a);
-  static const _noSasNote = 'ايرث لنك لا تعطي أرصدة التوابع';
+  static final _noSasNote = tl('ايرث لنك لا تعطي أرصدة التوابع');
   double get _custom => _inc.fold<double>(0, (a, co) => a + ManagerDebtsView.customOf(co.data!.summary, _q));
   int get _debtors => _inc.fold<int>(0, (a, co) => a + ManagerDebtsView.debtorsOf(co.data!.managers, co.data!.summary, _q));
 
@@ -258,22 +259,22 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
       for (final co in _cos.values)
         if (!co.loading && co.reason != null && co.reason != _noSubAdmins && co.c != null) '«${co.c!.name}»',
     ];
-    if (failed.isNotEmpty) out.add('merged.not_in_sum'.trm(args: [failed.join('، ')]));
+    if (failed.isNotEmpty) out.add('merged.not_in_sum'.trm(args: [failed.join(tl('، '))]));
     for (final co in _inc) {
       final n = ManagerDebtsView.unreadOf(co.data!.managers, _q);
       final name = co.c?.name;
       if (n > 0) {
-        final text = 'دين $n مدير لم يُقرأ من الساس — خارج «متبقّي SAS»';
+        final text = tl('دين {0} مدير لم يُقرأ من الساس — خارج «متبقّي SAS»', [n]);
         out.add(name == null ? text : '«$name»: $text');
       }
       final d = co.data!;
       final parts = <String>[
-        if (d.managersTotal > d.managers.length) 'أوّل ${d.managers.length} مدير من ${d.managersTotal}',
-        if (d.managers.length > kManagerMovementsCap) 'حركات أوّل $kManagerMovementsCap مديراً',
-        if (d.movementsFailed > 0) 'حركات ${d.movementsFailed} مدير لم تُقرأ',
-        if (d.movementsCapped > 0) 'حركات ${d.movementsCapped} مدير بلغت $kManagerMovementsLimit — أقدمها قد تنقص',
+        if (d.managersTotal > d.managers.length) tl('أوّل {0} مدير من {1}', [d.managers.length, d.managersTotal]),
+        if (d.managers.length > kManagerMovementsCap) tl('حركات أوّل {0} مديراً', [kManagerMovementsCap]),
+        if (d.movementsFailed > 0) tl('حركات {0} مدير لم تُقرأ', [d.movementsFailed]),
+        if (d.movementsCapped > 0) tl('حركات {0} مدير بلغت {1} — أقدمها قد تنقص', [d.movementsCapped, kManagerMovementsLimit]),
       ];
-      if (parts.isNotEmpty) out.add('${name == null ? '' : '«$name»: '}لم يُقرأ كاملاً: ${parts.join(' · ')}');
+      if (parts.isNotEmpty) out.add(tl('{0}لم يُقرأ كاملاً: {1}', [name == null ? '' : '«$name»: ', parts.join(' · ')]));
     }
     return out;
   }
@@ -298,7 +299,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
       builder: (ctx) => RpFilterSheet(
-        subtitle: 'ديون المدراء · ${f.range.name}',
+        subtitle: tl('ديون المدراء · {0}', [f.range.name]),
         initial: f,
         now: _now,
         people: const [],
@@ -328,7 +329,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
     final f = _f!;
     return [
       if (f.types.isNotEmpty)
-        RpChip('النوع: ${[for (final t in f.types) ManagerDebtsView.kindLabel(ManagerDebtsView.kindKeys[t] ?? MgrKind.other)].join('، ')}',
+        RpChip(tl('النوع: {0}', [[for (final t in f.types) ManagerDebtsView.kindLabel(ManagerDebtsView.kindKeys[t] ?? MgrKind.other)].join(tl('، '))]),
             onRemove: () => _apply(f.copyWith(types: const []))),
     ];
   }
@@ -389,7 +390,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
 
   Future<void> _export(String how, {bool Function(MgrEvent)? pick, String? drill}) async {
     if (_busy) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر حتى تكتمل الأرقام ثمّ صدّر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى تكتمل الأرقام ثمّ صدّر'))));
       return;
     }
     var events = _events();
@@ -407,38 +408,38 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
           e.amount == 0 ? '' : '${e.amount.abs().round()}',
           e.meta.debit ? '-' : '+',
           switch (e.movement.source) {
-            MovementSource.sas4 => 'الساس',
-            MovementSource.earthlink => 'ايرث لنك',
-            MovementSource.manual => 'يدوي',
+            MovementSource.sas4 => tl('الساس'),
+            MovementSource.earthlink => tl('ايرث لنك'),
+            MovementSource.manual => tl('يدوي'),
             null => '',
           },
           (e.movement.note ?? '').trim(),
         ],
     ];
     final columns = [
-      if (_merged) 'الشركة',
-      'المدير',
-      'اسم المستخدم',
-      'التاريخ',
-      'الحركة',
-      'المبلغ',
-      'الاتجاه',
-      'المصدر',
-      'الملاحظة',
+      if (_merged) tl('الشركة'),
+      tl('المدير'),
+      tl('اسم المستخدم'),
+      tl('التاريخ'),
+      tl('الحركة'),
+      tl('المبلغ'),
+      tl('الاتجاه'),
+      tl('المصدر'),
+      tl('الملاحظة'),
     ];
     final f = _f!;
     final details = [
-      if (_merged) 'الشركات: ${[for (final co in _inc) co.c?.name ?? ''].where((n) => n.isNotEmpty).join('، ')}',
+      if (_merged) tl('الشركات: {0}', [[for (final co in _inc) co.c?.name ?? ''].where((n) => n.isNotEmpty).join(tl('، '))]),
       for (final c in _chips()) c.label,
-      if (drill != null) 'الحركات: $drill',
-      if (_q.trim().isNotEmpty) 'المدير: «${_q.trim()}»',
+      if (drill != null) tl('الحركات: {0}', [drill]),
+      if (_q.trim().isNotEmpty) tl('المدير: «{0}»', [_q.trim()]),
       if (pick == null && _rowSort != rpDateDesc) orderLine(_rowFields, _rowSort) ?? '',
-      'إيرادات مستحصَلة: ${ManagerDebtsView.money(ManagerDebtsView.incomingOf(events))}'
-          '${(ManagerDebtsView.incomingSplit(events) ?? '').isEmpty ? '' : ' (${ManagerDebtsView.incomingSplit(events)})'}',
-      'المتبقّي: SAS ${_hasSas ? ManagerDebtsView.money(_sas) : '—'} · أخرى ${ManagerDebtsView.money(_custom)} · الإجمالي ${ManagerDebtsView.money(_sas + _custom)}',
-      if (_someNoSas) _hasSas ? 'SAS بلا ايرث لنك — $_noSasNote' : _noSasNote,
-      'عدد الحركات: ${rows.length}',
-      for (final w in _warnings) 'ناقص: $w',
+      tl('إيرادات مستحصَلة: {0}'
+          '{1}', [ManagerDebtsView.money(ManagerDebtsView.incomingOf(events)), (ManagerDebtsView.incomingSplit(events) ?? '').isEmpty ? '' : ' (${ManagerDebtsView.incomingSplit(events)})']),
+      tl('المتبقّي: SAS {0} · أخرى {1} · الإجمالي {2}', [_hasSas ? ManagerDebtsView.money(_sas) : '—', ManagerDebtsView.money(_custom), ManagerDebtsView.money(_sas + _custom)]),
+      if (_someNoSas) _hasSas ? tl('SAS بلا ايرث لنك — {0}', [_noSasNote]) : _noSasNote,
+      tl('عدد الحركات: {0}', [rows.length]),
+      for (final w in _warnings) tl('ناقص: {0}', [w]),
     ];
     final title = 'reports.manager_debts'.tr();
     final subtitle = '${f.range.name} · ${f.range.rangeText}';
@@ -478,14 +479,14 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
               query: q,
               total: shown.length,
               days: ManagerDebtsView.days(shown, companyOf: _merged ? _coOf : null, limit: 80),
-              more: shown.length > 80 ? 'الأولى 80 — كلّها بالتصدير' : null,
-              searchHint: 'ابحث باسم المدير أو يوزره',
+              more: shown.length > 80 ? tl('الأولى 80 — كلّها بالتصدير') : null,
+              searchHint: tl('ابحث باسم المدير أو يوزره'),
               onSearch: (x) => setLocal(() => q = x),
-              empty: s.isEmpty ? null : 'لا مدير يطابق «$s»',
+              empty: s.isEmpty ? null : tl('لا مدير يطابق «{0}»', [s]),
             ),
             onExport: () => _export('share',
                 pick: s.isEmpty ? (e) => e.incoming : (e) => e.incoming && ManagerDebtsView.filter([e], const [], s).isNotEmpty,
-                drill: s.isEmpty ? k.label : '${k.label} — بحث «$s»'),
+                drill: s.isEmpty ? k.label : tl('{0} — بحث «{1}»', [k.label, s])),
           );
         });
       },
@@ -506,7 +507,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
             backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
-            title: Text(_merged ? 'ديون المدراء · كل الشركات' : 'reports.manager_debts'.tr(),
+            title: Text(_merged ? tl('ديون المدراء · كل الشركات') : 'reports.manager_debts'.tr(),
                 style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
             iconTheme: IconThemeData(color: AppColors.textHi),
           ),
@@ -552,7 +553,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
           if (co.c != null && !co.loading && (co.reason == _noSubAdmins || co.data?.noSubAdmins == true)) '«${co.c!.name}»',
       ];
       if (none.isNotEmpty) {
-        parts.add(Text('بلا مدراء فرعيّين: ${none.join('، ')}', style: AppType.micro(color: AppColors.textLow)));
+        parts.add(Text(tl('بلا مدراء فرعيّين: {0}', [none.join(tl('، '))]), style: AppType.micro(color: AppColors.textLow)));
       }
     }
     if (_busy && _inc.isEmpty) {
@@ -562,10 +563,10 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
     if (_inc.isEmpty) {
       final single = _cos[_open];
       final reason = single != null
-          ? (single.data?.noSubAdmins == true ? _noSubAdmins : (single.reason ?? 'تعذّر جلب ديون المدراء الآن'))
+          ? (single.data?.noSubAdmins == true ? _noSubAdmins : (single.reason ?? tl('تعذّر جلب ديون المدراء الآن')))
           : (_cos.values.any((c) => c.reason != null && c.reason != _noSubAdmins)
-              ? 'تعذّر جلب ديون المدراء الآن'
-              : mergedWord('لا مدراء فرعيّين في شركاتك', 'لا مدراء فرعيّين في صفحاتك'));
+              ? tl('تعذّر جلب ديون المدراء الآن')
+              : mergedWord(tl('لا مدراء فرعيّين في شركاتك'), tl('لا مدراء فرعيّين في صفحاتك')));
       parts.add(RpCard(
         child: Column(children: [
           Icon(LucideIcons.userCog300, size: 28, color: AppColors.textLow),
@@ -581,15 +582,15 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
     }
     final events = _events();
     final incoming = ManagerDebtsView.incomingOf(events);
-    final hero = RpKpi(id: 'incoming', label: 'إيرادات مستحصَلة', value: incoming, icon: LucideIcons.trendingUp300, tone: RpTone.money);
+    final hero = RpKpi(id: 'incoming', label: tl('إيرادات مستحصَلة'), value: incoming, icon: LucideIcons.trendingUp300, tone: RpTone.money);
     parts.add(RpHeroKpi(
       kpi: hero,
       compareWith: '',
       spark: const [],
       // «كاش X • ماستر Y» أوّلاً حين فيها حوالة (٢٧ نوفمبر — الجدول المعتمد)
       note: [
-        if (ManagerDebtsView.incomingSplit(events) case final split?) 'منه $split',
-        _hasSas ? 'شحن نقدي + تسديد ديون (SAS + أخرى) — تتبع كلّ الفلاتر' : 'شحن نقدي + تسديد ديون أخرى — تتبع كلّ الفلاتر',
+        if (ManagerDebtsView.incomingSplit(events) case final split?) tl('منه {0}', [split]),
+        _hasSas ? tl('شحن نقدي + تسديد ديون (SAS + أخرى) — تتبع كلّ الفلاتر') : tl('شحن نقدي + تسديد ديون أخرى — تتبع كلّ الفلاتر'),
       ].join(' — '),
       notes: _warnings,
       onTap: () => _drillIncoming(hero, events),
@@ -598,17 +599,17 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
     parts.add(RpKpiGrid(compareWith: '', kpis: [
       RpKpi(
         id: 'sas',
-        label: 'متبقّي SAS',
+        label: tl('متبقّي SAS'),
         value: _sas,
         display: _hasSas ? null : '—',
-        hint: !_someNoSas ? null : (_hasSas ? 'بلا ايرث لنك — لا تعطي أرصدة التوابع' : _noSasNote),
+        hint: !_someNoSas ? null : (_hasSas ? tl('بلا ايرث لنك — لا تعطي أرصدة التوابع') : _noSasNote),
         icon: LucideIcons.server300,
         tone: RpTone.debt,
         upIsGood: false,
       ),
-      RpKpi(id: 'custom', label: 'متبقّي أخرى', value: _custom, icon: LucideIcons.receipt300, tone: RpTone.debt, upIsGood: false),
-      RpKpi(id: 'total', label: 'إجمالي المتبقّي', value: total, icon: LucideIcons.wallet300, tone: total > 0 ? RpTone.loss : RpTone.money, upIsGood: false),
-      RpKpi(id: 'debtors', label: 'المدينون', value: _debtors, unit: 'مدين', isCount: true, icon: LucideIcons.userCog300, tone: RpTone.info),
+      RpKpi(id: 'custom', label: tl('متبقّي أخرى'), value: _custom, icon: LucideIcons.receipt300, tone: RpTone.debt, upIsGood: false),
+      RpKpi(id: 'total', label: tl('إجمالي المتبقّي'), value: total, icon: LucideIcons.wallet300, tone: total > 0 ? RpTone.loss : RpTone.money, upIsGood: false),
+      RpKpi(id: 'debtors', label: tl('المدينون'), value: _debtors, unit: tl('مدين'), isCount: true, icon: LucideIcons.userCog300, tone: RpTone.info),
     ]));
     final shares = _breakdown(events);
     final cap = _tabAll ? shares.length : 6;
@@ -618,17 +619,17 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
       tabs: _tabs,
       selected: _tab.clamp(0, _tabs.length - 1),
       tone: age ? RpTone.debt : RpTone.money,
-      unit: age ? 'دين' : 'حركة',
-      empty: age ? 'لا ديون أخرى متبقّية' : 'لا حركات بهذه الفترة',
+      unit: age ? tl('دين') : tl('حركة'),
+      empty: age ? tl('لا ديون أخرى متبقّية') : tl('لا حركات بهذه الفترة'),
       shares: shares.take(cap).toList(),
       onTab: (i) => setState(() {
         _tab = i;
         _tabAll = false;
       }),
       note: age
-          ? 'المتبقّي من «ديون أخرى» حسب تاريخها — دين الساس بلا تاريخٍ فلا يدخل'
-          : 'المبلغ: ما استُحصل؛ والنسبة: من عدد الحركات',
-      more: shares.length > cap ? 'عرض الكلّ (${shares.length})' : null,
+          ? tl('المتبقّي من «ديون أخرى» حسب تاريخها — دين الساس بلا تاريخٍ فلا يدخل')
+          : tl('المبلغ: ما استُحصل؛ والنسبة: من عدد الحركات'),
+      more: shares.length > cap ? tl('عرض الكلّ ({0})', [shares.length]) : null,
       onMore: () => setState(() => _tabAll = true),
     ));
     final ordered = sortList(events, _rowSort, _rowFields, _rowValue);
@@ -641,15 +642,15 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
           ? ManagerDebtsView.days(ordered, companyOf: _merged ? _coOf : null, limit: _visible)
           : rpFlat(ordered, _visible, (e) => ManagerDebtsView.row(e, company: _merged ? _coOf(e) : null), _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
-      more: events.length > _visible ? 'عرض المزيد (${events.length - _visible})' : null,
+      more: events.length > _visible ? tl('عرض المزيد ({0})', [events.length - _visible]) : null,
       onMore: () => setState(() => _visible += _page),
       onSearch: (q) => setState(() {
         _q = q;
         _visible = _page;
       }),
-      searchHint: 'ابحث باسم المدير أو يوزره',
-      note: _q.trim().isEmpty ? null : 'البحث يحصر المدراء — والمتبقّي والمدينون أعلاه معهم',
-      empty: _q.trim().isEmpty ? 'لا حركات بهذه الفترة' : 'لا مدير يطابق «${_q.trim()}»',
+      searchHint: tl('ابحث باسم المدير أو يوزره'),
+      note: _q.trim().isEmpty ? null : tl('البحث يحصر المدراء — والمتبقّي والمدينون أعلاه معهم'),
+      empty: _q.trim().isEmpty ? tl('لا حركات بهذه الفترة') : tl('لا مدير يطابق «{0}»', [_q.trim()]),
     ));
     parts.add(RpExportBar(onPdf: () => _export('pdf'), onExcel: () => _export('excel'), onShare: () => _export('share')));
     return _gapped(parts);
@@ -667,7 +668,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
       if (c == null) continue;
       if (co.loading) {
         lines.add(RpCompanyLine(company: _rp(c), state: RpCompanyState.loading));
-        outside.add('${c.name} (تُقرأ)');
+        outside.add(tl('{0} (تُقرأ)', [c.name]));
       } else if (co.reason == _noSubAdmins || co.data?.noSubAdmins == true) {
         continue; // بلا مدراء فرعيّين — لا سطر ولا «تعذّرت»
       } else if (!co.included) {
@@ -684,14 +685,14 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
     final sasLines = [for (final l in inc) if (l.a != null) l];
     return RpCompanyTable(
       fold: _fold('companies'),
-      heads: const ['متبقّي SAS', 'متبقّي أخرى', 'الإجمالي'],
+      heads: [tl('متبقّي SAS'), tl('متبقّي أخرى'), tl('الإجمالي')],
       lines: lines,
       total: [
         sasLines.isEmpty && inc.isNotEmpty ? null : sasLines.fold<num>(0, (a, l) => a + (l.a ?? 0)),
         inc.fold<num>(0, (a, l) => a + (l.b ?? 0)),
         inc.fold<num>(0, (a, l) => a + (l.c ?? 0)),
       ],
-      outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+      outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) => _apply(_f!.copyWith(companies: {c.key})),
       onRetry: (c) => _retry(c.key),
     );

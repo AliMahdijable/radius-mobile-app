@@ -24,6 +24,7 @@ import '../../widgets/sas_captcha_sheet.dart';
 import '../account/my_devices_screen.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة "الصفحات" — التبديل السريع بين حسابات المدراء الفرعيّين
 /// (2026-08-26). طلب المستخدم:
@@ -133,7 +134,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
   Future<void> _switchTo(_AccountRow row, {bool confirmed = false}) async {
     // منع التبديل للحساب نفسه.
     if (row.username == _currentUsername) {
-      _snack('أنت الآن مسجّل دخول بهذا الحساب', error: true);
+      _snack(tl('أنت الآن مسجّل دخول بهذا الحساب'), error: true);
       return;
     }
     // تأكيد
@@ -142,22 +143,22 @@ class _AccountsScreenState extends State<AccountsScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
         title: Text(
-          'تبديل الحساب',
+          tl('تبديل الحساب'),
           style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700),
         ),
         content: Text(
-          'سيتمّ تسجيل دخول بحساب "${row.username}". الحساب الحاليّ يُحفظ في شاشة الدخول للعودة السريعة.',
+          tl('سيتمّ تسجيل دخول بحساب "{0}". الحساب الحاليّ يُحفظ في شاشة الدخول للعودة السريعة.', [row.username]),
           style: TextStyle(fontFamily: AppType.family, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text(tl('إلغاء'), style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('تبديل',
+            child: Text(tl('تبديل'),
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -172,7 +173,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       final pw = await CompanyRoute.runOpen(() => ManagersApi.fetchPassword(row.id));
       if (!mounted) return;
       if (pw.password == null) {
-        _snack(pw.message ?? 'تعذّر جلب كلمة المرور', error: true);
+        _snack(pw.message ?? tl('تعذّر جلب كلمة المرور'), error: true);
         return;
       }
       // Pro البند ٤ ③: نفس ساس الجلسة الحاليّة — بدونه يذهب للأصل.
@@ -300,7 +301,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           if (f.message.isNotEmpty) _snack(f.message, error: true); // فارغة = أُغلقت نافذة رمز الصورة
       }
     } catch (e) {
-      if (mounted) _snack('فشل التبديل: $e', error: true);
+      if (mounted) _snack(tl('فشل التبديل: {0}', [e]), error: true);
     } finally {
       if (mounted) setState(() => _switching.remove(row.id));
     }
@@ -395,7 +396,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           if (f.message.isNotEmpty) _snack(f.message, error: true); // فارغة = أُغلقت نافذة رمز الصورة
       }
     } catch (e) {
-      if (mounted) _snack('فشلت العودة: $e', error: true);
+      if (mounted) _snack(tl('فشلت العودة: {0}', [e]), error: true);
     } finally {
       if (mounted) setState(() => _returningToOriginal = false);
     }
@@ -454,7 +455,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
-            'الصفحات',
+            tl('الصفحات'),
             style: TextStyle(
               fontFamily: AppType.family,
               fontSize: 16, height: 1.3,
@@ -489,7 +490,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           Padding(
                             padding: const EdgeInsets.all(20),
                             child: Text(
-                              'لا يوجد مدراء تحت هذا الحساب — استعمل زر "العودة" أعلاه للرجوع للحساب الأصلي.',
+                              tl('لا يوجد مدراء تحت هذا الحساب — استعمل زر "العودة" أعلاه للرجوع للحساب الأصلي.'),
                               style: TextStyle(
                                 fontFamily: AppType.family,
                                 fontSize: 12.5,
@@ -537,7 +538,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'التبديل السريع',
+                  tl('التبديل السريع'),
                   style: TextStyle(
                     fontFamily: AppType.family,
                     fontSize: 15,
@@ -548,7 +549,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'اضغط "دخول" لتسجيل الدخول بحساب مدير آخر بلا كتابة كلمة المرور.',
+                  tl('اضغط "دخول" لتسجيل الدخول بحساب مدير آخر بلا كتابة كلمة المرور.'),
                   style: TextStyle(
                     fontFamily: AppType.family,
                     fontSize: 11,
@@ -619,7 +620,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'العودة للحساب الأصلي',
+                        tl('العودة للحساب الأصلي'),
                         style: TextStyle(
                           fontFamily: AppType.family,
                           fontSize: 14,
@@ -751,7 +752,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                               borderRadius: BorderRadius.circular(R.pill),
                             ),
                             child: Text(
-                              'أنت',
+                              tl('أنت'),
                               style: AppType.daysWordBold(color: AppColors.brand),
                             ),
                           ),
@@ -766,7 +767,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                               borderRadius: BorderRadius.circular(R.pill),
                             ),
                             child: Text(
-                              'معطّل',
+                              tl('معطّل'),
                               style: AppType.daysWordBold(color: AppColors.error),
                             ),
                           ),
@@ -797,7 +798,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                   child: Text(
-                    'الحالي',
+                    tl('الحالي'),
                     style: AppType.bodyBold(color: AppColors.textLow),
                   ),
                 )
@@ -817,7 +818,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           )
                         : const Icon(LucideIcons.logIn300, size: 14),
                     label: Text(
-                      'دخول',
+                      tl('دخول'),
                       style: TextStyle(
                         fontFamily: AppType.family,
                         fontSize: 12.5, height: 1.4,
@@ -848,7 +849,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           Icon(LucideIcons.userX300, size: 40, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text(
-            'لا يوجد مدراء فرعيّون',
+            tl('لا يوجد مدراء فرعيّون'),
             style: TextStyle(
               fontFamily: AppType.family,
               fontSize: 13, height: 1.35,
@@ -869,7 +870,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           Icon(LucideIcons.circleAlert300, size: 40, color: AppColors.error),
           const SizedBox(height: 10),
           Text(
-            _error ?? 'خطأ',
+            _error ?? tl('خطأ'),
             style: AppType.body(color: AppColors.textMid),
             textAlign: TextAlign.center,
           ),
@@ -877,7 +878,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           FilledButton.icon(
             onPressed: _load,
             icon: const Icon(LucideIcons.refreshCw300, size: 14),
-            label: Text('إعادة المحاولة',
+            label: Text(tl('إعادة المحاولة'),
                 style: TextStyle(fontFamily: AppType.family)),
           ),
         ],

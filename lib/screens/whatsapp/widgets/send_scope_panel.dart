@@ -6,6 +6,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Panel "نطاق الإرسال" — يطابق [client-v2/pages/WhatsApp.tsx:SendScopePanel].
 ///
@@ -66,7 +67,7 @@ class _SendScopePanelState extends State<SendScopePanel> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(r.message ?? 'فشل الحفظ'),
+          content: Text(r.message ?? tl('فشل الحفظ')),
           backgroundColor: AppColors.errorFill,
           behavior: SnackBarBehavior.floating,
         ),
@@ -101,13 +102,13 @@ class _SendScopePanelState extends State<SendScopePanel> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'نطاق الإرسال',
+                      tl('نطاق الإرسال'),
                       style: AppType.title(color: AppColors.textHi)
                           .copyWith(fontSize: 13),
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      'يشمل واتساب + تلغرام (نفس النطاق للقناتين)',
+                      tl('يشمل واتساب + تلغرام (نفس النطاق للقناتين)'),
                       style: AppType.muted().copyWith(fontSize: 9.5),
                     ),
                   ],
@@ -164,13 +165,13 @@ class _SendScopePanelState extends State<SendScopePanel> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'تغطية كل المدراء الفرعيين',
+                    tl('تغطية كل المدراء الفرعيين'),
                     style: AppType.label(color: AppColors.textHi)
                         .copyWith(fontSize: 12.5),
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    'يشمل أيّ مدير يُضاف لاحقاً',
+                    tl('يشمل أيّ مدير يُضاف لاحقاً'),
                     style: AppType.muted().copyWith(fontSize: 10.5),
                   ),
                 ],
@@ -188,12 +189,12 @@ class _SendScopePanelState extends State<SendScopePanel> {
             children: [
               Expanded(
                 child: Text(
-                  'المدراء المشمولون (${s.managedUsernames.length}/${s.subManagers.length})',
+                  tl('المدراء المشمولون ({0}/{1})', [s.managedUsernames.length, s.subManagers.length]),
                   style: AppType.muted().copyWith(fontSize: 10.5),
                 ),
               ),
               _tinyBtn(
-                label: 'الكل',
+                label: tl('الكل'),
                 icon: LucideIcons.checkCheck300,
                 onTap: _saving
                     ? null
@@ -206,7 +207,7 @@ class _SendScopePanelState extends State<SendScopePanel> {
               ),
               const SizedBox(width: 4),
               _tinyBtn(
-                label: 'مسح',
+                label: tl('مسح'),
                 icon: LucideIcons.x300,
                 onTap: (_saving || s.managedUsernames.isEmpty)
                     ? null
@@ -227,7 +228,7 @@ class _SendScopePanelState extends State<SendScopePanel> {
                 onChanged: (v) => setState(() => _searchQuery = v.trim()),
                 style: AppType.body(color: AppColors.textHi),
                 decoration: InputDecoration(
-                  hintText: 'بحث في المدراء…',
+                  hintText: tl('بحث في المدراء…'),
                   hintStyle: TextStyle(
                     fontFamily: AppType.family,
                     fontSize: 11.5, height: 1.35,
@@ -324,7 +325,7 @@ class _SendScopePanelState extends State<SendScopePanel> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Text(
-          'لا نتائج للبحث "$q"',
+          tl('لا نتائج للبحث "{0}"', [q]),
           style: AppType.muted().copyWith(fontSize: 11),
         ),
       );

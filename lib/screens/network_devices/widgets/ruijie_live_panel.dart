@@ -23,6 +23,7 @@ import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
 import 'desk_device_kit.dart';
 import '../../../core/widgets/copyable.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لوحة مراقبة حيّة لأجهزة Ruijie / Reyee (SNMP v2c فقط).
 ///
@@ -142,9 +143,9 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
       }
       if (community.isEmpty) {
         throw RuijieException(
-          'لم يتم إعداد SNMP community.\n'
+          tl('لم يتم إعداد SNMP community.\n'
           'عدّل الجهاز وأدخل الـcommunity (أنشئه من Reyee web UI: '
-          'Advanced → Basics → SNMP، ثمّ أنشئ Read Community).',
+          'Advanced → Basics → SNMP، ثمّ أنشئ Read Community).'),
         );
       }
 
@@ -283,7 +284,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             header: Row(children: [
               Icon(LucideIcons.radioTower300, size: 14, color: AppColors.brand),
               const SizedBox(width: 6),
-              Text('الوصلة اللاسلكيّة', style: AppType.bodyBold()),
+              Text(tl('الوصلة اللاسلكيّة'), style: AppType.bodyBold()),
               if (s.bridgeRole != null) ...[
                 const SizedBox(width: 6),
                 Text('(${s.bridgeRole})',
@@ -327,32 +328,32 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
       DeskPanelCard(children: [
         DeskLiveHeader(
           icon: LucideIcons.router300,
-          title: 'مراقبة حيّة · Ruijie (SNMP)',
+          title: tl('مراقبة حيّة · Ruijie (SNMP)'),
           monitoring: _monitoring,
           loading: _loading,
-          status: _monitoring ? 'مباشر · يتحدّث كلّ ${_refreshInterval.inSeconds} ثوانٍ' : 'المراقبة متوقّفة',
+          status: _monitoring ? tl('مباشر · يتحدّث كلّ {0} ثوانٍ', [_refreshInterval.inSeconds]) : tl('المراقبة متوقّفة'),
           onRefresh: _loading ? null : _fetch,
           onToggle: _monitoring ? _stopMonitoring : _startMonitoring,
         ),
         if (_error != null)
-          const DeskNotice(
+          DeskNotice(
               icon: LucideIcons.triangleAlert300,
-              text: 'آخر تحديث فشل — البيانات من آخر جولة ناجحة',
+              text: tl('آخر تحديث فشل — البيانات من آخر جولة ناجحة'),
               tone: AppTone.danger),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.router300, label: 'الاسم', value: s.sysName?.isNotEmpty == true ? s.sysName! : widget.device.name),
-          if (s.sysDescr?.isNotEmpty == true) (icon: LucideIcons.tag300, label: 'الطراز', value: s.sysDescr!.split('\n').first),
-          if (s.uptime != null) (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(s.uptime!)),
-          if (s.isBridge && s.bridgeRole != null) (icon: LucideIcons.radioTower300, label: 'الدور', value: s.bridgeRole!),
-          if (up != null) (icon: LucideIcons.cable300, label: wan ? 'منفذ الصعود' : 'أنشط منفذ', value: up.name),
+          (icon: LucideIcons.router300, label: tl('الاسم'), value: s.sysName?.isNotEmpty == true ? s.sysName! : widget.device.name),
+          if (s.sysDescr?.isNotEmpty == true) (icon: LucideIcons.tag300, label: tl('الطراز'), value: s.sysDescr!.split('\n').first),
+          if (s.uptime != null) (icon: LucideIcons.clock300, label: tl('يعمل منذ'), value: deskUptimeAr(s.uptime!)),
+          if (s.isBridge && s.bridgeRole != null) (icon: LucideIcons.radioTower300, label: tl('الدور'), value: s.bridgeRole!),
+          if (up != null) (icon: LucideIcons.cable300, label: wan ? tl('منفذ الصعود') : tl('أنشط منفذ'), value: up.name),
         ]),
         DeskTilesRow(tiles: [
-          DeskPercentTile(icon: LucideIcons.cpu300, label: 'المعالج', percent: s.cpuPercent),
-          DeskPercentTile(icon: LucideIcons.memoryStick300, label: 'الذاكرة', percent: s.memPercent),
+          DeskPercentTile(icon: LucideIcons.cpu300, label: tl('المعالج'), percent: s.cpuPercent),
+          DeskPercentTile(icon: LucideIcons.memoryStick300, label: tl('الذاكرة'), percent: s.memPercent),
           if (s.isBridge && l != null) ...[
             DeskMetricTile(
               icon: LucideIcons.signal300,
-              label: 'الإشارة',
+              label: tl('الإشارة'),
               color: l.signalDbm == null ? AppColors.textLow : _signalColor(l.signalDbm),
               value: DeskBigValue(l.signalDbm?.toString() ?? '—', 'dBm', color: _signalColor(l.signalDbm)),
               footer: deskSub(l.snrDb != null ? iso('SNR ${l.snrDb} dB') : '—',
@@ -360,32 +361,32 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             ),
             DeskMetricTile(
               icon: LucideIcons.ruler300,
-              label: 'المسافة',
+              label: tl('المسافة'),
               color: AppColors.brand,
               value: DeskBigValue(l.distanceM?.toString() ?? '—', 'm', color: AppColors.brand),
-              footer: deskSub(l.freqMhz != null ? 'التردّد ${iso('${l.freqMhz} MHz')}' : '—'),
+              footer: deskSub(l.freqMhz != null ? tl('التردّد {0}', [iso('${l.freqMhz} MHz')]) : '—'),
             ),
           ] else
             DeskMetricTile(
               icon: LucideIcons.ethernetPort300,
-              label: 'المنافذ',
+              label: tl('المنافذ'),
               color: portsUp > 0 ? AppColors.success : AppColors.textLow,
               value: DeskBigValue('$portsUp/${s.ifaces.length}', '', color: portsUp > 0 ? AppColors.success : null),
-              footer: deskSub('تعمل'),
+              footer: deskSub(tl('تعمل')),
             ),
           DeskRateTile(
             down: true,
             bps: r?.rxBps,
             source: up?.name,
             measuring: _traffic.isEmpty,
-            label: wan ? 'التحميل' : 'الوارد',
+            label: wan ? tl('التحميل') : tl('الوارد'),
           ),
           DeskRateTile(
             down: false,
             bps: r?.txBps,
             source: up?.name,
             measuring: _traffic.isEmpty,
-            label: wan ? 'الرفع' : 'الصادر',
+            label: wan ? tl('الرفع') : tl('الصادر'),
           ),
         ]),
         // على منفذ صعودٍ حقيقيّ: تنزيلٌ ورفع. وعلى غيره «وارد/صادر» — اتّجاه الإنترنت لا معنى له هناك.
@@ -393,10 +394,10 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
           samples: [for (final t in _traffic) (rx: t.rx, tx: t.tx)],
           capacity: _maxTraffic,
           interval: _refreshInterval,
-          title: wan ? 'حركة البيانات' : 'حِمل المنفذ',
-          subtitle: up == null ? null : (wan ? 'منفذ ${up.name}' : 'أنشط منفذ · ${up.name}'),
-          rxLabel: wan ? 'التحميل' : 'وارد',
-          txLabel: wan ? 'الرفع' : 'صادر',
+          title: wan ? tl('حركة البيانات') : tl('حِمل المنفذ'),
+          subtitle: up == null ? null : (wan ? tl('منفذ {0}', [up.name]) : tl('أنشط منفذ · {0}', [up.name])),
+          rxLabel: wan ? tl('التحميل') : tl('وارد'),
+          txLabel: wan ? tl('الرفع') : tl('صادر'),
         ),
       ]),
       const SizedBox(height: Sp.md),
@@ -406,7 +407,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             : ExpandableSection(
                 key: PageStorageKey('ruijie-${widget.device.id}-ifaces'),
                 initiallyExpanded: true,
-                header: DeskSectionHeader(icon: LucideIcons.network300, title: 'المنافذ', count: s.ifaces.length),
+                header: DeskSectionHeader(icon: LucideIcons.network300, title: tl('المنافذ'), count: s.ifaces.length),
                 content: RepaintBoundary(child: _deskIfaceTable(s.ifaces)),
               ),
         !s.isBridge
@@ -415,7 +416,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
                 key: PageStorageKey('ruijie-${widget.device.id}-bridge'),
                 initiallyExpanded: true,
                 header: DeskSectionHeader(
-                    icon: LucideIcons.radioTower300, title: 'الوصلة اللاسلكيّة', hint: s.bridgeRole),
+                    icon: LucideIcons.radioTower300, title: tl('الوصلة اللاسلكيّة'), hint: s.bridgeRole),
                 content: _deskBridgeFacts(s),
               ),
       ),
@@ -432,13 +433,13 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
       }
     }
     return DeskTable(
-      columns: const [('المنفذ', 4), ('السرعة', 2), ('وارد ↓', 3), ('صادر ↑', 3)],
+      columns: [(tl('المنفذ'), 4), (tl('السرعة'), 2), (tl('وارد ↓'), 3), (tl('صادر ↑'), 3)],
       rows: [
         for (final i in rows)
           [
             DeskNameCell(
               name: i.name,
-              sub: i.operUp ? 'يعمل' : 'متوقّف',
+              sub: i.operUp ? tl('يعمل') : tl('متوقّف'),
               tone: i.operUp ? AppTone.success : AppTone.neutral,
               dim: !i.operUp,
             ),
@@ -464,27 +465,27 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         DeskNotice(
           icon: LucideIcons.history300,
           text: age.inMinutes >= 5
-              ? 'الجهاز لم يُحدّث قياساته منذ ${_fmtAge(age)} — الأرقام قديمة'
-              : 'عمر القياس ${_fmtAge(age)}',
+              ? tl('الجهاز لم يُحدّث قياساته منذ {0} — الأرقام قديمة', [_fmtAge(age)])
+              : tl('عمر القياس {0}', [_fmtAge(age)]),
           tone: age.inMinutes >= 5 ? AppTone.warning : AppTone.neutral,
         ),
         const SizedBox(height: Sp.md),
       ],
       DeskFactsGrid(maxColumns: 2, facts: [
-        if (l.ssid != null) DeskFact('اسم الشبكة (SSID)', l.ssid!, ltr: true, copy: true),
-        if (l.band != null) DeskFact('النطاق', l.band!, ltr: true),
-        if (l.signalDbm != null) DeskFact('الإشارة', '${l.signalDbm} dBm', ltr: true, color: _signalColor(l.signalDbm)),
-        if (l.noiseDbm != null) DeskFact('الضجيج', '${l.noiseDbm} dBm', ltr: true),
+        if (l.ssid != null) DeskFact(tl('اسم الشبكة (SSID)'), l.ssid!, ltr: true, copy: true),
+        if (l.band != null) DeskFact(tl('النطاق'), l.band!, ltr: true),
+        if (l.signalDbm != null) DeskFact(tl('الإشارة'), '${l.signalDbm} dBm', ltr: true, color: _signalColor(l.signalDbm)),
+        if (l.noiseDbm != null) DeskFact(tl('الضجيج'), '${l.noiseDbm} dBm', ltr: true),
         if (l.snrDb != null) DeskFact('SNR', '${l.snrDb} dB', ltr: true, color: _snrColor(l.snrDb)),
         if (l.freqMhz != null)
-          DeskFact(l.channel == null ? 'التردّد' : 'التردّد (القناة ${l.channel})', '${l.freqMhz} MHz', ltr: true),
-        if (l.distanceM != null) DeskFact('المسافة', '${l.distanceM} m', ltr: true),
+          DeskFact(l.channel == null ? tl('التردّد') : tl('التردّد (القناة {0})', [l.channel]), '${l.freqMhz} MHz', ltr: true),
+        if (l.distanceM != null) DeskFact(tl('المسافة'), '${l.distanceM} m', ltr: true),
         if ((l.activeSeconds ?? 0) > 0)
-          DeskFact('الارتباط قائمٌ منذ', deskUptimeAr(Duration(seconds: l.activeSeconds!))),
+          DeskFact(tl('الارتباط قائمٌ منذ'), deskUptimeAr(Duration(seconds: l.activeSeconds!))),
         if (p != null && !p.isEmpty) ...[
-          if (p.model != null) DeskFact('طراز الطرف المقابل', p.model!, ltr: true, copy: true),
-          if (p.ip != null) DeskFact('عنوان الطرف المقابل', p.ip!, ltr: true, link: true),
-          if (p.serial != null) DeskFact('تسلسليّ الطرف المقابل', p.serial!, ltr: true, copy: true),
+          if (p.model != null) DeskFact(tl('طراز الطرف المقابل'), p.model!, ltr: true, copy: true),
+          if (p.ip != null) DeskFact(tl('عنوان الطرف المقابل'), p.ip!, ltr: true, link: true),
+          if (p.serial != null) DeskFact(tl('تسلسليّ الطرف المقابل'), p.serial!, ltr: true, copy: true),
         ],
       ]),
     ]);
@@ -543,7 +544,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         onPressed: _monitoring ? _stopMonitoring : _startMonitoring,
         icon:
             Icon(_monitoring ? LucideIcons.pause300 : LucideIcons.play300, size: 16),
-        tooltip: _monitoring ? 'إيقاف' : 'تشغيل',
+        tooltip: _monitoring ? tl('إيقاف') : tl('تشغيل'),
       ),
       IconButton(
         onPressed: _loading ? null : _fetch,
@@ -553,14 +554,14 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
                 height: 14,
                 child: CircularProgressIndicator(strokeWidth: 2))
             : const Icon(LucideIcons.refreshCw300, size: 16),
-        tooltip: 'تحديث',
+        tooltip: tl('تحديث'),
       ),
       const SizedBox(width: 4),
       Expanded(
         child: Text(
           _monitoring
-              ? 'مراقبة حيّة (SNMP) • تحديث كل ${_refreshInterval.inSeconds}s'
-              : 'المراقبة متوقّفة',
+              ? tl('مراقبة حيّة (SNMP) • تحديث كل {0}s', [_refreshInterval.inSeconds])
+              : tl('المراقبة متوقّفة'),
           style: TextStyle(fontSize: 10.5, height: 1.3, color: AppColors.textLow),
         ),
       ),
@@ -672,20 +673,20 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             children: [
               Text(
                 _uplinkName == null
-                    ? 'حركة البيانات'
+                    ? tl('حركة البيانات')
                     : (_uplinkIsWan
-                        ? 'حركة ${_uplinkName!}'
-                        : 'أنشط منفذ · ${_uplinkName!}'),
+                        ? tl('حركة {0}', [_uplinkName!])
+                        : tl('أنشط منفذ · {0}', [_uplinkName!])),
                 style: AppType.microBold(),
               ),
               Row(mainAxisSize: MainAxisSize.min, children: [
                 // على منفذ صعودٍ حقيقيّ: تحميلٌ ورفع. وعلى غيره — منفذ
                 // سويتشٍ مثلاً — «وارد» و«صادر» لأنّ اتّجاه الإنترنت لا
                 // معنى له هناك.
-                _chip(_uplinkIsWan ? '▼ تحميل' : '▼ وارد', _fmtBps(last.rx),
+                _chip(_uplinkIsWan ? tl('▼ تحميل') : tl('▼ وارد'), _fmtBps(last.rx),
                     AppColors.success),
                 const SizedBox(width: 6),
-                _chip(_uplinkIsWan ? '▲ رفع' : '▲ صادر', _fmtBps(last.tx),
+                _chip(_uplinkIsWan ? tl('▲ رفع') : tl('▲ صادر'), _fmtBps(last.tx),
                     AppColors.brand),
               ]),
             ],
@@ -764,11 +765,11 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
-              child: _tile('الإشارة', l.signalDbm?.toString(), 'dBm',
+              child: _tile(tl('الإشارة'), l.signalDbm?.toString(), 'dBm',
                   _signalColor(l.signalDbm), LucideIcons.signal300)),
           const SizedBox(width: 8),
           Expanded(
-              child: _tile('الضجيج', l.noiseDbm?.toString(), 'dBm',
+              child: _tile(tl('الضجيج'), l.noiseDbm?.toString(), 'dBm',
                   AppColors.textMid, LucideIcons.activity300)),
           const SizedBox(width: 8),
           Expanded(
@@ -784,18 +785,18 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
           // بالتردّد، ورقم القناة ترجمةٌ له تهمّ الإعداد لا التشخيص.
           Expanded(
               child: _tile(
-                  l.channel == null ? 'التردّد' : 'التردّد (ق ${l.channel})',
+                  l.channel == null ? tl('التردّد') : tl('التردّد (ق {0})', [l.channel]),
                   l.freqMhz?.toString(),
                   'MHz',
                   AppColors.brand,
                   LucideIcons.radio300)),
           const SizedBox(width: 8),
           Expanded(
-              child: _tile('المسافة', l.distanceM?.toString(), 'م',
+              child: _tile(tl('المسافة'), l.distanceM?.toString(), tl('م'),
                   AppColors.brand, LucideIcons.ruler300)),
           const SizedBox(width: 8),
           Expanded(
-              child: _tile('الارتباط', _linkAge(l.activeSeconds), '',
+              child: _tile(tl('الارتباط'), _linkAge(l.activeSeconds), '',
                   AppColors.textMid, LucideIcons.clock300,
                   arabicValue: true)),
         ]),
@@ -827,8 +828,8 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         Expanded(
           child: Text(
             bad
-                ? 'الجهاز لم يُحدّث قياساته منذ ${_fmtAge(age)} — الأرقام أدناه قديمة'
-                : 'عمر القياس ${_fmtAge(age)}',
+                ? tl('الجهاز لم يُحدّث قياساته منذ {0} — الأرقام أدناه قديمة', [_fmtAge(age)])
+                : tl('عمر القياس {0}', [_fmtAge(age)]),
             style: AppType.micro(color: c),
           ),
         ),
@@ -844,15 +845,15 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
   }
 
   static String _fmtAge(Duration d) => d.inMinutes < 1
-      ? '${d.inSeconds} ثانية'
-      : (d.inMinutes < 60 ? '${d.inMinutes} دقيقة' : '${d.inHours} ساعة');
+      ? tl('{0} ثانية', [d.inSeconds])
+      : (d.inMinutes < 60 ? tl('{0} دقيقة', [d.inMinutes]) : tl('{0} ساعة', [d.inHours]));
 
   static String? _linkAge(int? sec) {
     if (sec == null || sec <= 0) return null;
     final d = sec ~/ 86400, h = (sec % 86400) ~/ 3600;
-    if (d > 0) return '${d}ي ${h}س';
+    if (d > 0) return tl('{0}ي {1}س', [d, h]);
     final m = (sec % 3600) ~/ 60;
-    return h > 0 ? '${h}س ${m}د' : '${m}د';
+    return h > 0 ? tl('{0}س {1}د', [h, m]) : tl('{0}د', [m]);
   }
 
   Widget _ssidRow(RuijieWirelessLink l) => Row(children: [
@@ -922,15 +923,15 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         Row(children: [
           Icon(LucideIcons.arrowLeftRight300, size: 13, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('الطرف المقابل', style: AppType.bodyBold()),
+          Text(tl('الطرف المقابل'), style: AppType.bodyBold()),
           if (p.vendor != null) ...[
             const Spacer(),
             Text(p.vendor!, style: AppType.micro(color: AppColors.textLow)),
           ],
         ]),
-        line(LucideIcons.cpu300, 'الطراز', p.model),
-        line(LucideIcons.globe300, 'العنوان', p.ip),
-        line(LucideIcons.hash300, 'التسلسليّ', p.serial),
+        line(LucideIcons.cpu300, tl('الطراز'), p.model),
+        line(LucideIcons.globe300, tl('العنوان'), p.ip),
+        line(LucideIcons.hash300, tl('التسلسليّ'), p.serial),
       ]),
     );
   }
@@ -1108,7 +1109,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.error),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('آخر تحديث فشل — البيانات من آخر جولة ناجحة',
+          child: Text(tl('آخر تحديث فشل — البيانات من آخر جولة ناجحة'),
               style: AppType.muted(color: AppColors.error)),
         ),
       ]),
@@ -1126,7 +1127,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
       child: Column(children: [
         Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 32),
         const SizedBox(height: 8),
-        Text('تعذّرت مراقبة الجهاز',
+        Text(tl('تعذّرت مراقبة الجهاز'),
             style: AppType.rowLabelBold()),
         const SizedBox(height: 4),
         Text(_error ?? '',
@@ -1136,7 +1137,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         FilledButton.icon(
           onPressed: _fetch,
           icon: const Icon(LucideIcons.refreshCw300, size: 14),
-          label: const Text('إعادة المحاولة'),
+          label: Text(tl('إعادة المحاولة')),
         ),
       ]),
     );

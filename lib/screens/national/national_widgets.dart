@@ -14,6 +14,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// أدوات شاشات المشروع الوطنيّ (التذاكر، المهامّ والطلبات، الحركات الماليّة — ٣١ أكتوبر): بحثٌ بتأخيرٍ قصير، ورقة «الفلاتر»
 /// باختياراتٍ (الكلّ أوّلاً)، والفترة الجاهزة، وحالات التحميل/الانتظار/الخطأ/الفراغ، و«تحميل المزيد».
@@ -81,14 +82,14 @@ class _NationalSearchFieldState extends State<NationalSearchField> {
         style: AppType.input(color: AppColors.textHi),
         decoration: InputDecoration(
           counterText: '',
-          hintText: fits ? widget.hint : (shrinks ? null : 'بحث'),
+          hintText: fits ? widget.hint : (shrinks ? null : tl('بحث')),
           hint: fits || !shrinks ? null : FitLine(child: Text(widget.hint, style: hintStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
           hintStyle: hintStyle,
           prefixIcon: Icon(LucideIcons.search300, size: 18, color: AppColors.textMid),
           suffixIcon: _ctrl.text.isEmpty
               ? null
               : IconButton(
-                  tooltip: 'مسح',
+                  tooltip: tl('مسح'),
                   icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                   onPressed: () {
                     _ctrl.clear();
@@ -135,7 +136,7 @@ class NationalFilterButton extends StatelessWidget {
             children: [
               Icon(LucideIcons.slidersHorizontal300, size: 18, color: on ? AppColors.brand : AppColors.textMid),
               const SizedBox(width: 6),
-              Text('التصفية', style: AppType.label(color: on ? AppColors.brand : AppColors.textHi)),
+              Text(tl('التصفية'), style: AppType.label(color: on ? AppColors.brand : AppColors.textHi)),
               if (on) ...[
                 const SizedBox(width: 6),
                 Container(
@@ -183,11 +184,11 @@ class NationalFilterSection {
 }
 
 /// الفترات الجاهزة لفلترٍ اختياريّ: '' = بلا فترة.
-const List<NationalChoice> nationalPeriods = [
-  NationalChoice('today', 'اليوم'),
-  NationalChoice('7d', 'آخر ٧ أيّام'),
-  NationalChoice('30d', 'آخر ٣٠ يوماً'),
-  NationalChoice('month', 'هذا الشهر'),
+final List<NationalChoice> nationalPeriods = [
+  NationalChoice('today', tl('اليوم')),
+  NationalChoice('7d', tl('آخر ٧ أيّام')),
+  NationalChoice('30d', tl('آخر ٣٠ يوماً')),
+  NationalChoice('month', tl('هذا الشهر')),
 ];
 
 String _day(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -279,8 +280,8 @@ class _FiltersSheetState extends State<_FiltersSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.slidersHorizontal300,
-        title: 'التصفية',
-        subtitle: 'اختر ثمّ «تطبيق»',
+        title: tl('التصفية'),
+        subtitle: tl('اختر ثمّ «تطبيق»'),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
@@ -292,7 +293,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
             if (s.isText)
               _field(s)
             else if (s.options == null)
-              Text('جارٍ تحميل الخيارات…', style: AppType.muted())
+              Text(tl('جارٍ تحميل الخيارات…'), style: AppType.muted())
             else
               Wrap(
                 spacing: 6,
@@ -307,7 +308,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
         ],
       ),
       footer: SheetFooterBar(
-        label: 'تطبيق',
+        label: tl('تطبيق'),
         icon: LucideIcons.check300,
         onPressed: () => Navigator.of(context).pop(Map<String, String>.from(_v)),
       ),
@@ -380,7 +381,7 @@ class NationalStateBox extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onRetry,
               icon: const Icon(LucideIcons.refreshCw300, size: 16),
-              label: const Text('إعادة المحاولة'),
+              label: Text(tl('إعادة المحاولة')),
             ),
           ],
         ],
@@ -406,7 +407,7 @@ class NationalLoadMore extends StatelessWidget {
       child: Column(
         children: [
           if (total != null)
-            Text('$shown من $total $unit', style: AppType.muted()),
+            Text(tl('{0} من {1} {2}', [shown, total, unit]), style: AppType.muted()),
           const SizedBox(height: Sp.sm),
           SizedBox(
             height: 44,
@@ -414,7 +415,7 @@ class NationalLoadMore extends StatelessWidget {
               onPressed: loading ? null : onTap,
               child: loading
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('تحميل المزيد'),
+                  : Text(tl('تحميل المزيد')),
             ),
           ),
         ],
@@ -548,7 +549,7 @@ class NationalPaged<T> {
       if (_polls >= 15) {
         // نفدت الأسئلة (~٦٠ث) والصفحة ما زالت «جارٍ» ⇒ خطأٌ بـ«إعادة» لا انتظارٌ بلا نهاية
         pending = false;
-        error = 'لم تصل من بوّابة المشروع الوطني بعد — أعد المحاولة';
+        error = tl('لم تصل من بوّابة المشروع الوطني بعد — أعد المحاولة');
       }
     } else {
       pending = false;

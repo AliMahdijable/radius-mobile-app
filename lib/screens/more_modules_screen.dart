@@ -15,6 +15,7 @@ import 'reports/reports_hub_screen.dart' show reportSearchModules;
 import 'top_actions.dart';
 import '../widgets/list_kit.dart';
 import '../widgets/merged_company_strip.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «قوائم أخرى» — مطلب 2026-06-10: الـtab السفلي السابق "الضبط" انتقل لاسم "قوائم أخرى" ويعرض المديولات الإضافية؛ والإعدادات
 /// بزرّ الترس في [TabHeader].
@@ -323,7 +324,7 @@ class MoreRow extends StatelessWidget {
               ),
             ],
             const SizedBox(width: Sp.xs),
-            if (locked) const PermLockIcon() else Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+            if (locked) const PermLockIcon() else Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
           ],
         ),
       ),
@@ -499,7 +500,7 @@ class ModuleCard extends StatelessWidget {
               if (locked)
                 const PermLockIcon()
               else
-                Icon(LucideIcons.chevronLeft300,
+                Icon(tlChevronFwd,
                     color: AppColors.textLow, size: 18),
             ],
           ),

@@ -8,6 +8,7 @@ import '../api/subscribers_api.dart';
 import '../models/subscriber.dart';
 import 'devices_check.dart';
 import 'sector_flow.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 enum FlowPhase { connecting, live, failed }
 
@@ -421,7 +422,7 @@ class SectorFlowController extends ChangeNotifier {
 
   /// فصل متّصل. النتيجة للعرض؛ وعند النجاح تُتابَع عودته في اللقطات التالية ([kickOf]).
   Future<KickResult> kick(FlowPeer p) async {
-    const noLink = KickResult.fail('الاتّصال بالسكتر غير قائم الآن — انتظر التحديث ثمّ أعد المحاولة');
+    final noLink = KickResult.fail(tl('الاتّصال بالسكتر غير قائم الآن — انتظر التحديث ثمّ أعد المحاولة'));
     if (_session == null || _disposed) return noLink;
     int? uptimeBefore = p.read.uptimeSec;
     final r = await _serial(() async {
@@ -434,7 +435,7 @@ class SectorFlowController extends ChangeNotifier {
       var read = p.read;
       if (snap != null) {
         final cur = snap.peers.where((x) => x.mac == p.mac).firstOrNull;
-        if (cur == null) return const KickResult.fail('المتّصل لم يعد في جدول السكتر');
+        if (cur == null) return KickResult.fail(tl('المتّصل لم يعد في جدول السكتر'));
         read = cur.read;
         uptimeBefore = cur.read.uptimeSec;
       }

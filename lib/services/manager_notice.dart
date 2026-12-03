@@ -1,6 +1,7 @@
 import '../api/managers_api.dart';
 import '../api/whatsapp_api.dart';
 import '../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نتيجة محاولة إرسال إشعار للمدير. يُرجع كلا الاتجاهين منفصلاً
 /// عشان الـsnackbar يبيّن سبب فشل أيّهما إذا فشل.
@@ -124,7 +125,7 @@ class ManagerNoticeService {
     if (sendWhatsApp) {
       final phone = manager.mobile.trim();
       if (phone.isEmpty) {
-        whatsAppMessage = 'لا يوجد رقم هاتف للمدير';
+        whatsAppMessage = tl('لا يوجد رقم هاتف للمدير');
       } else {
         final r = await WhatsAppApi.sendMessage(
           to: phone,
@@ -143,7 +144,7 @@ class ManagerNoticeService {
     // المُرسِل. وقناةٌ فاشلة لا تُفشل الأخرى: كلٌّ تُبلَّغ على حدة.
     if (sendTelegram) {
       if (!manager.telegramLinked) {
-        telegramMessage = 'المدير لم يربط حسابه بتلغرام';
+        telegramMessage = tl('المدير لم يربط حسابه بتلغرام');
       } else {
         final r = await ManagersApi.sendTelegram(
           id: manager.id,
@@ -269,17 +270,17 @@ class ManagerNoticeService {
     final totalDebt =
         sasDebts + otherDebts > 0 ? sasDebts + otherDebts : currentDebt;
     final lines = <String>[
-      'عزيزي المدير $name، 👋',
+      tl('عزيزي المدير {0}، 👋', [name]),
       '',
-      '🧾 العملية: $label',
+      tl('🧾 العملية: {0}', [label]),
       // «IQD» بالرسائل (المالك ١ ديسمبر: «اي نعم») — الرمز قبل الرقم كالتطبيق كلّه
-      '💵 المبلغ: $kCurrencyCode ${_fmt(amount)}',
+      tl('💵 المبلغ: {0} {1}', [kCurrencyCode, _fmt(amount)]),
       '',
-      '💳 رصيدك الحالي: $kCurrencyCode ${_fmt(currentCredit)}',
-      if (previousDebt > 0) '↩️ الدين السابق: $kCurrencyCode ${_fmt(previousDebt)}',
-      if (totalDebt > 0) '📊 الدين الحالي: $kCurrencyCode ${_fmt(totalDebt)}',
+      tl('💳 رصيدك الحالي: {0} {1}', [kCurrencyCode, _fmt(currentCredit)]),
+      if (previousDebt > 0) tl('↩️ الدين السابق: {0} {1}', [kCurrencyCode, _fmt(previousDebt)]),
+      if (totalDebt > 0) tl('📊 الدين الحالي: {0} {1}', [kCurrencyCode, _fmt(totalDebt)]),
       if (fee.isNotEmpty) '➕ $fee — ${isLoan ? 'تُضاف على دينك' : 'مدفوعة نقداً مع الشحن'}',
-      if ((notes ?? '').trim().isNotEmpty) '📝 ملاحظة: ${notes!.trim()}',
+      if ((notes ?? '').trim().isNotEmpty) tl('📝 ملاحظة: {0}', [notes!.trim()]),
     ];
     return lines.join('\n');
   }
@@ -289,23 +290,23 @@ class ManagerNoticeService {
     switch (kind) {
       case 'cash_deposit':
       case 'deposit_cash':
-        return 'إيداع نقدي';
+        return tl('إيداع نقدي');
       case 'loan_deposit':
       case 'deposit_loan':
-        return 'إيداع دين';
+        return tl('إيداع دين');
       case 'withdraw':
-        return 'سحب رصيد';
+        return tl('سحب رصيد');
       case 'sas_pay_debt':
       case 'debt_payment':
-        return 'تسديد دين';
+        return tl('تسديد دين');
       case 'add_points':
-        return 'إضافة نقاط';
+        return tl('إضافة نقاط');
       case 'debt_created':
-        return 'إضافة دين';
+        return tl('إضافة دين');
       case 'info':
-        return 'معلومات الحساب';
+        return tl('معلومات الحساب');
       default:
-        return 'حركة رصيد';
+        return tl('حركة رصيد');
     }
   }
 
@@ -321,23 +322,23 @@ class ManagerNoticeService {
     switch (kind) {
       case 'cash_deposit':
       case 'deposit_cash':
-        return 'إضافة رصيد نقدي';
+        return tl('إضافة رصيد نقدي');
       case 'loan_deposit':
       case 'deposit_loan':
-        return 'إضافة رصيد آجل';
+        return tl('إضافة رصيد آجل');
       case 'withdraw':
-        return 'سحب رصيد من الحساب';
+        return tl('سحب رصيد من الحساب');
       case 'sas_pay_debt':
       case 'debt_payment':
-        return 'تسديد دين مدير';
+        return tl('تسديد دين مدير');
       case 'add_points':
-        return 'إضافة نقاط مكافأة';
+        return tl('إضافة نقاط مكافأة');
       case 'debt_created':
-        return 'تسجيل دين جديد';
+        return tl('تسجيل دين جديد');
       case 'info':
-        return 'استعلام عن الحساب';
+        return tl('استعلام عن الحساب');
       default:
-        return 'حركة على الحساب';
+        return tl('حركة على الحساب');
     }
   }
 

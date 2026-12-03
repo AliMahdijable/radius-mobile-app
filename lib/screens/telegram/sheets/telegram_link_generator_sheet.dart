@@ -14,6 +14,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// telegramLinkGeneratorSheet — يبحث المدير عن مشترك بالاسم، يولّد
 /// deep link، وينسخه/يرسله عبر واتساب. يستدعي:
@@ -156,7 +157,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
     setState(() {
       _generating = false;
       _generatedLink = res.link;
-      _err = res.link == null ? (res.message ?? 'فشل التوليد') : null;
+      _err = res.link == null ? (res.message ?? tl('فشل التوليد')) : null;
     });
   }
 
@@ -169,7 +170,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
     setState(() => _sending = false);
     if (res.ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('أُرسل الرابط لـ${_selected!.fullName} عبر واتساب ✅',
+        content: Text(tl('أُرسل الرابط لـ{0} عبر واتساب ✅', [_selected!.fullName]),
             style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.brand,
         behavior: SnackBarBehavior.floating,
@@ -178,7 +179,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
       Navigator.of(context).pop();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(res.message ?? 'فشل الإرسال',
+        content: Text(res.message ?? tl('فشل الإرسال'),
             style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
@@ -202,8 +203,8 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.link300,
-        title: 'ربط مشترك',
-        subtitle: 'ابحث عن المشترك ثم أرسل الرابط عبر واتساب',
+        title: tl('ربط مشترك'),
+        subtitle: tl('ابحث عن المشترك ثم أرسل الرابط عبر واتساب'),
         tint: AppColors.channelTelegram,
         tintBg: AppColors.channelTelegramSoftBg,
         onClose: () => Navigator.of(context).pop(),
@@ -221,7 +222,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
             padding: const EdgeInsets.fromLTRB(Sp.xl, 0, Sp.xl, Sp.md),
             child: SheetSearchField(
               controller: _searchCtrl,
-              hint: 'ابحث بالاسم أو اليوزر أو الهاتف',
+              hint: tl('ابحث بالاسم أو اليوزر أو الهاتف'),
               autofocus: true,
               onChanged: (_) {
                 // السلوك قبل الهجرة: الكتابة بعد اختيار مشترك تُلغي
@@ -254,7 +255,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('ابدأ الكتابة للبحث بين ${_big ? _bigTotal : _allSubs.length} مشترك',
+          child: Text(tl('ابدأ الكتابة للبحث بين {0} مشترك', [_big ? _bigTotal : _allSubs.length]),
               style: AppType.body(color: AppColors.textLow),
               textAlign: TextAlign.center),
         ),
@@ -265,7 +266,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
     }
     if (matches.isEmpty) {
       return Center(
-        child: Text('لا نتائج',
+        child: Text(tl('لا نتائج'),
             style: AppType.body(color: AppColors.textLow)),
       );
     }
@@ -310,7 +311,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                       ],
                     ),
                   ),
-                  Icon(LucideIcons.chevronLeft300,
+                  Icon(tlChevronFwd,
                       size: 18, color: AppColors.textLow),
                 ],
               ),
@@ -355,7 +356,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('المشترك',
+                Text(tl('المشترك'),
                     style: TextStyle(
                       fontFamily: AppType.family,
                       fontSize: 10.5, height: 1.3,
@@ -390,7 +391,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
               children: [
                 Row(
                   children: [
-                    Text('رابط الربط',
+                    Text(tl('رابط الربط'),
                         style: TextStyle(
                           fontFamily: AppType.family,
                           fontSize: 10.5, height: 1.3,
@@ -427,7 +428,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                                     ? AppColors.channelTelegram
                                     : AppColors.textMid),
                             const SizedBox(width: 4),
-                            Text(_showQr ? 'إخفاء QR' : 'عرض QR',
+                            Text(_showQr ? tl('إخفاء QR') : tl('عرض QR'),
                                 style: AppType.pillBold(color: _showQr
                                       ? AppColors.channelTelegram
                                       : AppColors.textMid)),
@@ -482,7 +483,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
-                          'اعرض الشاشة على المشترك — يفتحه بكاميرا هاتفه',
+                          tl('اعرض الشاشة على المشترك — يفتحه بكاميرا هاتفه'),
                           style: TextStyle(
                             fontFamily: AppType.family,
                             fontSize: 10.5, height: 1.3,
@@ -515,10 +516,10 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                 child: OutlinedButton.icon(
                   onPressed: () async {
                     await copyToClipboard(context, _generatedLink!,
-                        label: 'رابط الربط');
+                        label: tl('رابط الربط'));
                   },
                   icon: const Icon(LucideIcons.copy300, size: 16),
-                  label: Text('نسخ',
+                  label: Text(tl('نسخ'),
                       style: TextStyle(
                         fontFamily: AppType.family,
                         fontSize: 13, height: 1.35,
@@ -549,7 +550,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                           child: CircularProgressIndicator(
                               strokeWidth: 1.5, color: Colors.white))
                       : const Icon(LucideIcons.messageCircle300, size: 16),
-                  label: Text('أرسل عبر واتساب',
+                  label: Text(tl('أرسل عبر واتساب'),
                       style: TextStyle(
                         fontFamily: AppType.family,
                         fontSize: 13, height: 1.35,

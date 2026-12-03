@@ -8,6 +8,7 @@ import '../models/subscriber.dart';
 import 'employee_visibility.dart';
 import 'merged_mode.dart';
 import 'subscriber_contacts_index.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رقمٌ يُرسَل إليه يدويّاً: رقم المشترك («الرقم الأوّل») أو «الواتساب الثاني» من «أرقام تواصل إضافيّة».
 @immutable
@@ -20,7 +21,7 @@ class WaTarget {
   /// «الواتساب الثاني» لا رقمه بالشركة.
   final bool second;
 
-  String get label => second ? 'الرقم الثاني' : 'الرقم الأوّل';
+  String get label => second ? tl('الرقم الثاني') : tl('الرقم الأوّل');
 
   @override
   bool operator ==(Object other) => other is WaTarget && other.phone == phone && other.second == second;

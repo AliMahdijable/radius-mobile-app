@@ -10,6 +10,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'employee_ledger_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «سلفي وراتبي» — بطاقة الموظّف في الرئيسيّة («حركات الموظف»، ١٣ نوفمبر): سطرٌ واحد بما عليه أو له وراتبه، والنقر يفتح
 /// حسابه قراءةً فقط.
@@ -63,13 +64,13 @@ class _EmployeeLedgerCardState extends State<EmployeeLedgerCard> {
   /// سطر البطاقة: ما عليه أو له أوّلاً، وإلّا راتبه.
   static ({String text, Color color})? headline(LedgerAccount a) {
     final s = a.summary;
-    if (s.owesTotal > 0) return (text: 'عليك ${formatIQD(s.owesTotal)}', color: AppColors.error);
-    if (s.duePending > 0) return (text: 'لك ${formatIQD(s.duePending)}', color: AppColors.success);
-    if (s.duePending < 0) return (text: 'خصم ${formatIQD(-s.duePending)}', color: AppColors.error);
+    if (s.owesTotal > 0) return (text: tl('عليك {0}', [formatIQD(s.owesTotal)]), color: AppColors.error);
+    if (s.duePending > 0) return (text: tl('لك {0}', [formatIQD(s.duePending)]), color: AppColors.success);
+    if (s.duePending < 0) return (text: tl('خصم {0}', [formatIQD(-s.duePending)]), color: AppColors.error);
     final salary = s.salary.describe(formatIQD);
     if (salary != null) return (text: salary, color: AppColors.textMid);
     final there = s.salary.elsewhere;
-    if (there != null) return (text: 'راتبك ${there.where}', color: AppColors.textMid);
+    if (there != null) return (text: tl('راتبك {0}', [there.where]), color: AppColors.textMid);
     return null;
   }
 
@@ -101,7 +102,7 @@ class _EmployeeLedgerCardState extends State<EmployeeLedgerCard> {
               children: [
                 Icon(LucideIcons.banknote300, size: 16, color: AppColors.brand),
                 const SizedBox(width: Sp.sm),
-                Text('سلفي وراتبي', style: AppType.bodyBold(color: AppColors.textHi)),
+                Text(tl('سلفي وراتبي'), style: AppType.bodyBold(color: AppColors.textHi)),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: h == null
@@ -167,13 +168,13 @@ class _EmployeeMyLedgerScreenState extends State<EmployeeMyLedgerScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: Text('سلفي وراتبي', style: AppType.title(color: AppColors.textHi)),
+        title: Text(tl('سلفي وراتبي'), style: AppType.title(color: AppColors.textHi)),
       ),
       body: a == null
           ? Center(
               child: _loading
                   ? const CircularProgressIndicator()
-                  : Text('تعذّر تحميل حسابك الآن — حاول بعد قليل', style: AppType.body(color: AppColors.textMid)),
+                  : Text(tl('تعذّر تحميل حسابك الآن — حاول بعد قليل'), style: AppType.body(color: AppColors.textMid)),
             )
           : RefreshIndicator(
               onRefresh: _load,
@@ -183,7 +184,7 @@ class _EmployeeMyLedgerScreenState extends State<EmployeeMyLedgerScreen> {
                   EmployeeLedgerPanel(account: a, selfView: true),
                   const SizedBox(height: Sp.lg),
                   Text(
-                    'السلف والسحوبات تُستقطع من أوّل كشف راتب، والقرض بقسطه مع كلّ راتب. المدير يسجّل الحركات ويصرف الكشف.',
+                    tl('السلف والسحوبات تُستقطع من أوّل كشف راتب، والقرض بقسطه مع كلّ راتب. المدير يسجّل الحركات ويصرف الكشف.'),
                     style: AppType.micro(color: AppColors.textLow),
                   ),
                 ],

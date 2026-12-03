@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../api/receipt_settings_api.dart';
 import '../../../services/receipt_grid.dart';
 import '../../../services/receipt_layout.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نتيجة «حفظ» كما تعرضها الشاشة.
 @immutable
@@ -114,7 +115,7 @@ class ReceiptDesignController extends ChangeNotifier {
     final s = r.settings;
     if (s == null) {
       _loading = false;
-      _loadError = r.error ?? 'تعذّر جلب تصميم الوصل';
+      _loadError = r.error ?? tl('تعذّر جلب تصميم الوصل');
       _notify();
       return;
     }
@@ -180,7 +181,7 @@ class ReceiptDesignController extends ChangeNotifier {
       };
 
   Future<DesignerSaveOutcome> save() async {
-    if (_saving) return const DesignerSaveOutcome(ok: false, message: 'جارٍ الحفظ…');
+    if (_saving) return DesignerSaveOutcome(ok: false, message: tl('جارٍ الحفظ…'));
     _saving = true;
     _notify();
     final body = buildSaveBody();
@@ -209,7 +210,7 @@ class ReceiptDesignController extends ChangeNotifier {
     _notify();
     return DesignerSaveOutcome(
       ok: true,
-      message: lost.isEmpty ? 'حُفظ تصميم الوصل' : 'حُفظ — لكنّ الخادم لم يحفظ: ${lost.take(4).join('، ')}',
+      message: lost.isEmpty ? tl('حُفظ تصميم الوصل') : tl('حُفظ — لكنّ الخادم لم يحفظ: {0}', [lost.take(4).join(tl('، '))]),
       notSaved: lost,
     );
   }

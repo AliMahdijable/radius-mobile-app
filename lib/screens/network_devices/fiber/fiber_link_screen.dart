@@ -25,6 +25,7 @@ import 'fiber_sheets.dart';
 import 'fiber_widgets.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// بيانات الربط من الساس: الجلسات الحيّة (يوزر ← ماك) ودليل الحساب العاديّ — مشتركةٌ بين شاشات الألياف (٤٥ث). عامّة ليقرأها المنفذ (الاسم العربيّ).
 class FiberLinkData {
@@ -145,9 +146,9 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
       if (r.ok) _done.addAll(list.map((s) => s.key));
     });
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر الحفظ', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر الحفظ'), isError: true);
     } else if (list.length > 1) {
-      showSheetSnack(context, 'ثُبّت ربط ${FiberText.devices(list.length)}');
+      showSheetSnack(context, tl('ثُبّت ربط {0}', [FiberText.devices(list.length)]));
     }
   }
 
@@ -163,7 +164,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
     final byKey = {for (final o in _m.onus) o.key: o};
     final canEdit = fiberCanEdit();
     final wide = fiberWide(context);
-    final sub = '${FiberText.devices(total)} على ${_m.device.name}';
+    final sub = tl('{0} على {1}', [FiberText.devices(total), _m.device.name]);
     final summary = _summary(plan, total);
     final suggested = _suggested(plan, byKey, canEdit);
     final unlinked = _unlinked(plan, byKey, canEdit);
@@ -178,7 +179,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
           elevation: 0,
           leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const FitTitle('ربط الأجهزة بالمشتركين'),
+            FitTitle(tl('ربط الأجهزة بالمشتركين')),
             FitLine(child: Text(iso(sub), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]),
         ),
@@ -187,11 +188,11 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
         onRefresh: () => _load(force: true),
         children: [
           FiberStaleNotice(monitor: _m),
-          if (_loading) const FiberNotice(text: 'يقرأ جلسات المشتركين من الساس والأجهزة خلف كلّ ONU…', tone: AppTone.info),
+          if (_loading) FiberNotice(text: tl('يقرأ جلسات المشتركين من الساس والأجهزة خلف كلّ ONU…'), tone: AppTone.info),
           if (_m.error != null) FiberNotice(text: _m.error!, tone: AppTone.danger, onRetry: _m.refreshNow, icon: LucideIcons.wifiOff300),
           if (!_loading && FiberLinkData.sessions.isEmpty)
-            const FiberNotice(
-              text: 'ما وصلتنا جلسات المشتركين المتّصلين من الساس، فالربط بالماك متوقّف — يبقى الربط باسم الجهاز واليدويّ.',
+            FiberNotice(
+              text: tl('ما وصلتنا جلسات المشتركين المتّصلين من الساس، فالربط بالماك متوقّف — يبقى الربط باسم الجهاز واليدويّ.'),
               tone: AppTone.warning,
             ),
           if (wide)
@@ -230,11 +231,11 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           Text(iso('$linked'), style: TextStyle(fontFamily: AppType.family, fontSize: 28, fontWeight: FontWeight.w700, height: 1.2, color: AppColors.textHi)),
           const SizedBox(width: Sp.sm),
-          Expanded(child: Text('من ${FiberText.devices(total)} مربوط بمشترك', style: AppType.bodyStrong(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(tl('من {0} مربوط بمشترك', [FiberText.devices(total)]), style: AppType.bodyStrong(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis)),
         ]),
         const SizedBox(height: 10),
         Semantics(
-          label: '$linked مربوط، $sug مقترح، $none بلا ربط',
+          label: tl('{0} مربوط، {1} مقترح، {2} بلا ربط', [linked, sug, none]),
           excludeSemantics: true,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(R.check - 1),
@@ -254,14 +255,14 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
         ),
         const SizedBox(height: 10),
         Wrap(spacing: 14, runSpacing: 6, children: [
-          legend(AppColors.chartLine, 'مربوط $linked'),
-          legend(AppColors.info, 'مقترح $sug'),
-          legend(AppColors.borderStrong, 'بلا ربط $none'),
+          legend(AppColors.chartLine, tl('مربوط {0}', [linked])),
+          legend(AppColors.info, tl('مقترح {0}', [sug])),
+          legend(AppColors.borderStrong, tl('بلا ربط {0}', [none])),
         ]),
         const SizedBox(height: 10),
         Text(
-          iso('نقترح الربط بثلاث طرق: ماك الراوتر اللي خلف الـONU نفس ماك جلسة المشترك بالساس، أو اسم الجهاز على الأولت نفس يوزره، '
-              'أو ماك الـONU نفسها حين تتّصل هي بالنت. ولا يُحفظ شي إلّا لمّا تثبّته.'),
+          iso(tl('نقترح الربط بثلاث طرق: ماك الراوتر اللي خلف الـONU نفس ماك جلسة المشترك بالساس، أو اسم الجهاز على الأولت نفس يوزره، '
+              'أو ماك الـONU نفسها حين تتّصل هي بالنت. ولا يُحفظ شي إلّا لمّا تثبّته.')),
           style: AppType.body(color: AppColors.textMid),
         ),
       ]),
@@ -284,22 +285,22 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
     return FiberCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text('مقترح · ${open.length}', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(tl('مقترح · {0}', [open.length]), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
           if (sure.isNotEmpty)
             FilledButton.icon(
               onPressed: !canEdit || _saving ? null : () => _confirm(sure),
               icon: Icon(canEdit ? LucideIcons.checkCheck300 : LucideIcons.lock300, size: 16),
-              label: Text(canEdit ? 'ثبّت المؤكَّدة (${sure.length})' : 'لا صلاحيّة'),
+              label: Text(canEdit ? tl('ثبّت المؤكَّدة ({0})', [sure.length]) : tl('لا صلاحيّة')),
               style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
             )
           else if (all.any((s) => s.sure))
-            Text('ثُبّتت كلّ المؤكَّدة', style: AppType.bodyBold(color: AppTone.success.onSoft)),
+            Text(tl('ثُبّتت كلّ المؤكَّدة'), style: AppType.bodyBold(color: AppTone.success.onSoft)),
         ]),
         if (all.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Sp.md),
             child: Text(
-              _loading ? 'يحسب الاقتراحات…' : 'لا توجد اقتراحات الآن — كلّ جهازٍ بقي بلا ربط مكتوب سببه تحت.',
+              _loading ? tl('يحسب الاقتراحات…') : tl('لا توجد اقتراحات الآن — كلّ جهازٍ بقي بلا ربط مكتوب سببه تحت.'),
               style: AppType.body(color: AppColors.textMid),
             ),
           ),
@@ -310,7 +311,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
             child: OutlinedButton(
               onPressed: () => setState(() => _all = true),
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-              child: Text('و$more مقترحات غيرها'),
+              child: Text(tl('و{0} مقترحات غيرها', [more])),
             ),
           ),
       ]),
@@ -354,7 +355,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
             ),
           ),
           const SizedBox(width: 6),
-          FiberPill(done ? 'مربوط' : (s.sure ? 'مؤكَّد' : 'محتمل'), tone: tone),
+          FiberPill(done ? tl('مربوط') : (s.sure ? tl('مؤكَّد') : tl('محتمل')), tone: tone),
         ]),
         const SizedBox(height: 6),
         Row(children: [
@@ -369,7 +370,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
           if (!done) ...[
             const SizedBox(width: Sp.sm),
             Tooltip(
-              message: canEdit ? 'ثبّت ربط ${o?.display ?? fiberOnuKeyDisplay(s.key)} بـ${name ?? s.username}' : 'لا صلاحيّة',
+              message: canEdit ? tl('ثبّت ربط {0} بـ{1}', [o?.display ?? fiberOnuKeyDisplay(s.key), name ?? s.username]) : tl('لا صلاحيّة'),
               child: SizedBox(
                 width: 44,
                 height: 44,
@@ -386,7 +387,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
             ),
             const SizedBox(width: 6),
             Tooltip(
-              message: canEdit ? 'اختر مشتركاً غير ${name ?? s.username}' : 'لا صلاحيّة',
+              message: canEdit ? tl('اختر مشتركاً غير {0}', [name ?? s.username]) : tl('لا صلاحيّة'),
               child: SizedBox(
                 width: 44,
                 height: 44,
@@ -405,20 +406,20 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
 
   Widget _unlinked(FiberLinkPlan plan, Map<String, FiberOnuLive> byKey, bool canEdit) {
     const order = [FiberUnlinkedReason.noSession, FiberUnlinkedReason.offline, FiberUnlinkedReason.unknownDevices];
-    const titles = {
-      FiberUnlinkedReason.noSession: ('تعمل بس ماكو جلسة تطابقها', 'غالباً راوتر المشترك مطفأ، أو جهاز تجربة'),
-      FiberUnlinkedReason.offline: ('منقطعة الآن', 'ما نقدر نقرأ الأجهزة اللي خلفها وهي منقطعة'),
-      FiberUnlinkedReason.unknownDevices: ('الأجهزة اللي خلفها لم تُقرأ بعد', 'الأولت ما كشف جدولها — نعيد القراءة كلّ 5 دقائق'),
+    final titles = {
+      FiberUnlinkedReason.noSession: (tl('تعمل بس ماكو جلسة تطابقها'), tl('غالباً راوتر المشترك مطفأ، أو جهاز تجربة')),
+      FiberUnlinkedReason.offline: (tl('منقطعة الآن'), tl('ما نقدر نقرأ الأجهزة اللي خلفها وهي منقطعة')),
+      FiberUnlinkedReason.unknownDevices: (tl('الأجهزة اللي خلفها لم تُقرأ بعد'), tl('الأولت ما كشف جدولها — نعيد القراءة كلّ 5 دقائق')),
     };
     final n = plan.unlinkedCount;
     return FiberCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text('بلا ربط · $n', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(tl('بلا ربط · {0}', [n]), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
           OutlinedButton.icon(
             onPressed: !canEdit || _m.onus.isEmpty ? null : _manualAny,
             icon: Icon(canEdit ? LucideIcons.link300 : LucideIcons.lock300, size: 15),
-            label: Text(canEdit ? 'اربط يدويّاً' : 'لا صلاحيّة'),
+            label: Text(canEdit ? tl('اربط يدويّاً') : tl('لا صلاحيّة')),
             style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
           ),
         ]),
@@ -426,7 +427,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
           Padding(
             padding: const EdgeInsets.only(top: Sp.sm),
             child: Text(
-              plan.suggestions.isEmpty && plan.linkedCount > 0 ? 'كلّ الأجهزة مربوطة.' : 'كلّ جهازٍ إمّا مربوط أو له اقتراح.',
+              plan.suggestions.isEmpty && plan.linkedCount > 0 ? tl('كلّ الأجهزة مربوطة.') : tl('كلّ جهازٍ إمّا مربوط أو له اقتراح.'),
               style: AppType.body(color: AppColors.textMid),
             ),
           ),
@@ -484,7 +485,7 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'بعد الربط: صفحة كلّ مشترك تبيّن جهازه وضوءه، والعطل يعرف مَن تأثّر فيبلّغه بالواتساب.',
+              tl('بعد الربط: صفحة كلّ مشترك تبيّن جهازه وضوءه، والعطل يعرف مَن تأثّر فيبلّغه بالواتساب.'),
               style: AppType.body(color: AppColors.textBody),
             ),
           ),
@@ -531,14 +532,14 @@ class _OnuPickerState extends State<_OnuPicker> {
         .take(80)
         .toList();
     return DesignSheet(
-      header: SheetHeaderBar(icon: LucideIcons.router300, title: 'أيّ جهاز تربط؟', subtitle: FiberText.devices(widget.onus.length), onClose: () => Navigator.pop(context)),
+      header: SheetHeaderBar(icon: LucideIcons.router300, title: tl('أيّ جهاز تربط؟'), subtitle: FiberText.devices(widget.onus.length), onClose: () => Navigator.pop(context)),
       body: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         TextField(
           controller: _q,
           onChanged: (_) => setState(() {}),
           style: AppType.input(color: AppColors.textHi),
           decoration: InputDecoration(
-            hintText: 'رقمه مثل 3:7 أو اسمه على الأولت',
+            hintText: tl('رقمه مثل 3:7 أو اسمه على الأولت'),
             prefixIcon: const Icon(LucideIcons.search300, size: 18),
             filled: true,
             fillColor: AppColors.surfaceInput,
@@ -625,7 +626,7 @@ class _LinkPickerState extends State<_LinkPicker> {
     setState(() {
       _checking = false;
       _found = got[u.toLowerCase()];
-      if (_found == null) _error = 'لم نجد اليوزر «$u» بالساس';
+      if (_found == null) _error = tl('لم نجد اليوزر «{0}» بالساس', [u]);
     });
   }
 
@@ -636,9 +637,9 @@ class _LinkPickerState extends State<_LinkPicker> {
         final was = widget.monitor.onus.where((o) => o.key == other.key).firstOrNull?.display ?? fiberOnuKeyDisplay(other.key);
         final ok = await showConfirmSheet(
           context,
-          title: 'اليوزر مربوط بجهازٍ ثاني',
-          message: '«$username» مربوط الآن بـ$was. ننقله لـ${_onu.display} ونفكّه من هناك؟',
-          confirmLabel: 'انقله',
+          title: tl('اليوزر مربوط بجهازٍ ثاني'),
+          message: tl('«{0}» مربوط الآن بـ{1}. ننقله لـ{2} ونفكّه من هناك؟', [username, was, _onu.display]),
+          confirmLabel: tl('انقله'),
           icon: LucideIcons.link300,
           tone: AppTone.warning,
         );
@@ -650,7 +651,7 @@ class _LinkPickerState extends State<_LinkPicker> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر الحفظ', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر الحفظ'), isError: true);
       return;
     }
     Navigator.pop(context, true);
@@ -671,19 +672,19 @@ class _LinkPickerState extends State<_LinkPicker> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.link300,
-        title: 'اربط ${_onu.display} بمشترك',
-        subtitle: rec?.username == null ? (_onu.onu.name ?? fiberPonDisplay(_onu.pon)) : 'مربوط الآن بـ${rec!.username}',
+        title: tl('اربط {0} بمشترك', [_onu.display]),
+        subtitle: rec?.username == null ? (_onu.onu.name ?? fiberPonDisplay(_onu.pon)) : tl('مربوط الآن بـ{0}', [rec!.username]),
         onClose: () => Navigator.pop(context),
       ),
       body: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_loading) const LinearProgressIndicator(minHeight: 2),
         if (s != null) ...[
-          Text('مقترح', style: AppType.label(color: AppColors.textMid)),
+          Text(tl('مقترح'), style: AppType.label(color: AppColors.textMid)),
           const SizedBox(height: 4),
           _candidate(
             title: Sees.nameOf(FiberLinkData.nameOf(s.username), s.username),
             sub: [if (FiberLinkData.nameOf(s.username) != null && Sees.usernames) s.username, s.why].join(' · '),
-            pill: FiberPill(s.sure ? 'مؤكَّد' : 'محتمل', tone: s.sure ? AppTone.success : AppTone.warning),
+            pill: FiberPill(s.sure ? tl('مؤكَّد') : tl('محتمل'), tone: s.sure ? AppTone.success : AppTone.warning),
             onTap: () => _save(s.username, s.source),
           ),
           const SizedBox(height: Sp.md),
@@ -698,11 +699,11 @@ class _LinkPickerState extends State<_LinkPicker> {
           onSubmitted: big ? (_) => _check() : null,
           style: AppType.input(color: AppColors.textHi),
           decoration: InputDecoration(
-            hintText: big ? 'اكتب يوزر المشترك كما بالساس' : 'يوزر المشترك أو اسمه',
+            hintText: big ? tl('اكتب يوزر المشترك كما بالساس') : tl('يوزر المشترك أو اسمه'),
             prefixIcon: const Icon(LucideIcons.search300, size: 18),
             suffixIcon: big
                 ? IconButton(
-                    tooltip: 'افحص بالساس',
+                    tooltip: tl('افحص بالساس'),
                     onPressed: _checking ? null : _check,
                     icon: _checking
                         ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -738,14 +739,14 @@ class _LinkPickerState extends State<_LinkPicker> {
         else if (!big && q.length >= 2 && !_loading)
           Padding(
             padding: const EdgeInsets.only(top: Sp.sm),
-            child: Text('لم نجد مشتركاً بهذا الاسم أو اليوزر', style: AppType.body(color: AppColors.textMid)),
+            child: Text(tl('لم نجد مشتركاً بهذا الاسم أو اليوزر'), style: AppType.body(color: AppColors.textMid)),
           ),
         if (rec?.username != null) ...[
           const SizedBox(height: Sp.md),
           OutlinedButton.icon(
             onPressed: _saving ? null : () => _save(null, FiberLinkSource.manual),
             icon: const Icon(LucideIcons.unlink300, size: 16),
-            label: const Text('فكّ الربط'),
+            label: Text(tl('فكّ الربط')),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), foregroundColor: AppColors.error),
           ),
         ],

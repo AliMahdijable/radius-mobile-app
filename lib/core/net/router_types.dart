@@ -2,6 +2,7 @@
 // ماكو» لراوترات C50/C64): كلّ عائلةٍ (Tenda · TP-Link الكلاسيكيّ · Agile · CGI · MER) تُرجع الشكل نفسه، والكرت لا يعرف إلّا هذا.
 
 import '../../models/device_health.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لماذا تعذّرت العمليّة — جملةٌ واحدة في الكرت ([routerFailText]).
 enum RouterFail {
@@ -28,13 +29,13 @@ enum RouterFail {
 }
 
 String routerFailText(RouterFail f) => switch (f) {
-      RouterFail.rejected => 'الراوتر رفض كلمة المرور — صحّحها من «بيانات الدخول» أو إعداد المشترك',
-      RouterFail.busy => 'صفحة الراوتر مفتوحة بمكانٍ ثاني — أغلِقها وأعد المحاولة',
-      RouterFail.locked => 'الراوتر أقفل الدخول مؤقّتاً من كثرة المحاولات',
-      RouterFail.unreachable => 'الراوتر ما يجاوب',
-      RouterFail.failed => 'الراوتر ما قبل الأمر',
-      RouterFail.noPsk => 'الواي فاي بلا كلمة مرور شخصيّة (مفتوح أو Enterprise)',
-      RouterFail.unsupported => 'هذا النوع من الراوترات ما يدعمها بعد',
+      RouterFail.rejected => tl('الراوتر رفض كلمة المرور — صحّحها من «بيانات الدخول» أو إعداد المشترك'),
+      RouterFail.busy => tl('صفحة الراوتر مفتوحة بمكانٍ ثاني — أغلِقها وأعد المحاولة'),
+      RouterFail.locked => tl('الراوتر أقفل الدخول مؤقّتاً من كثرة المحاولات'),
+      RouterFail.unreachable => tl('الراوتر ما يجاوب'),
+      RouterFail.failed => tl('الراوتر ما قبل الأمر'),
+      RouterFail.noPsk => tl('الواي فاي بلا كلمة مرور شخصيّة (مفتوح أو Enterprise)'),
+      RouterFail.unsupported => tl('هذا النوع من الراوترات ما يدعمها بعد'),
     };
 
 class RouterResult<T> {
@@ -111,10 +112,10 @@ abstract class RouterLive {
 
 /// كلمة سرّ واي فاي مقبولة (WPA2/WPA3 الشخصيّ): ٨–٦٣ حرفاً من ASCII المطبوع — null = صالحة، وإلّا السبب.
 String? wifiPasswordProblem(String p) {
-  if (p.length < 8) return 'كلمة المرور ٨ أحرف على الأقل';
-  if (p.length > 63) return 'كلمة المرور ٦٣ حرفاً على الأكثر';
+  if (p.length < 8) return tl('كلمة المرور ٨ أحرف على الأقل');
+  if (p.length > 63) return tl('كلمة المرور ٦٣ حرفاً على الأكثر');
   for (final c in p.codeUnits) {
-    if (c < 0x20 || c > 0x7e) return 'أحرفٌ إنكليزيّة وأرقام ورموز فقط (لا عربي ولا إيموجي)';
+    if (c < 0x20 || c > 0x7e) return tl('أحرفٌ إنكليزيّة وأرقام ورموز فقط (لا عربي ولا إيموجي)');
   }
   return null;
 }

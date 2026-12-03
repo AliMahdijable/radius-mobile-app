@@ -5,6 +5,7 @@ import '../../../api/managers_api.dart';
 import '../../../theme/colors.dart';
 import '_manager_form.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// إنشاء مدير فرعي جديد. الـform موحّد بين add/edit في
 /// _manager_form.dart، يفرّق فقط الـsubmit + العنوان.
@@ -26,15 +27,15 @@ class _AddManagerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return ManagerFormSheet(
-      title: 'مدير جديد',
-      subtitle: 'إضافة مدير فرعي',
+      title: tl('مدير جديد'),
+      subtitle: tl('إضافة مدير فرعي'),
       icon: LucideIcons.userPlus300,
       accent: AppColors.brandAccent,
-      submitLabel: 'إنشاء',
+      submitLabel: tl('إنشاء'),
       requirePassword: true,
       onSubmit: (data) async {
         if (data.aclGroupId == null) {
-          return (ok: false, message: 'اختر مجموعة الصلاحيات');
+          return (ok: false, message: tl('اختر مجموعة الصلاحيات'));
         }
         final r = await ManagersApi.create(
           username: data.username,

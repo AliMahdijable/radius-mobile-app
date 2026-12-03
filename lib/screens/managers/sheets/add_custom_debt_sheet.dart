@@ -13,6 +13,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// إضافة دين خارجي على مدير فرعي. مطابق v1 add-debt sheet
 /// (managers_screen.dart:3007). الـbackend يقوم بإرسال إشعار
@@ -101,7 +102,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     if (!mounted) return;
     setState(() => _submitting = false);
     showSheetSnack(
-        context, r.ok ? 'تم تسجيل الدين' : (r.message ?? 'تعذّر التسجيل'),
+        context, r.ok ? tl('تم تسجيل الدين') : (r.message ?? tl('تعذّر التسجيل')),
         isError: (r.ok) ? false : true);
     if (r.ok) {
       SubscriberEvents.notifyChange();
@@ -120,7 +121,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.receipt300,
-        title: 'إضافة دين',
+        title: tl('إضافة دين'),
         subtitle: widget.manager.username,
         subtitleLtr: true,
         tint: AppColors.warningFill,
@@ -128,7 +129,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ الإضافة...' : 'إضافة الدين',
+        label: _submitting ? tl('جارٍ الإضافة...') : tl('إضافة الدين'),
         icon: LucideIcons.plus300,
         color: AppColors.warningFill,
         enabled: _amount > 0 && !_submitting,
@@ -140,7 +141,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.lg, Sp.xl, Sp.xxl),
         children: [
-          _label('المبلغ *'),
+          _label(tl('المبلغ *')),
           AmountShorthandBox(
               controller: _amountCtrl,
               child: TextField(
@@ -166,7 +167,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
             ],
           ),
           const SizedBox(height: Sp.md),
-          _label('التاريخ'),
+          _label(tl('التاريخ')),
           Look.shadowed(radius: R.sm, child: Material(
             color: AppColors.card,
             borderRadius: BorderRadius.circular(Look.radius(R.sm)),
@@ -212,12 +213,12 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
             ),
           )),
           const SizedBox(height: Sp.md),
-          _label('ملاحظة (اختياري)'),
+          _label(tl('ملاحظة (اختياري)')),
           TextField(
             controller: _noteCtrl,
             maxLines: 2,
             style: AppType.input(color: AppColors.textHi),
-            decoration: _dec(hint: 'سبب الدين…'),
+            decoration: _dec(hint: tl('سبب الدين…')),
           ),
         ],
       ),

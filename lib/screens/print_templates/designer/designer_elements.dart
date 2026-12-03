@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../services/receipt_layout.dart';
 import 'controls.dart';
 import 'designer_controller.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 enum DesignerElType { container, field, section, sale }
 
@@ -19,39 +20,39 @@ class DesignerElement {
 }
 
 /// أسماء العناصر كما يقرؤها الوكيل.
-const Map<String, String> designerElementNames = {
-  'logo': 'الشعار',
-  'shop_name': 'اسم المحلّ',
-  'shop_lines': 'العنوان والهاتف',
-  'shop_address': 'العنوان',
-  'shop_phone': 'هاتف المحلّ',
-  'title': 'عنوان الوصل',
-  'meta': 'الرقم والتاريخ',
-  'receipt_no': 'رقم الوصل',
-  'issued_at': 'التاريخ والوقت',
-  'subscriber': 'قسم المشترك',
-  'package': 'قسم الباقة',
-  'transaction': 'قسم المعاملة',
-  'subscriber_name': 'اسم المشترك',
-  'username': 'اسم المستخدم',
-  'phone': 'هاتف المشترك',
-  'package_name': 'اسم الباقة',
-  'package_price': 'سعر الباقة',
-  'expiry_date': 'تاريخ الانتهاء',
-  'days_remaining': 'الأيام المتبقّية',
-  'payment_type': 'طريقة الدفع',
-  'amount': 'المبلغ',
-  'cash_paid': 'المدفوع نقداً',
-  'balance_debt': 'الدين المتبقّي',
-  'balance_credit': 'الرصيد المتبقّي',
-  'qr': 'رمز QR',
-  'qr_caption': 'التعليق تحت الرمز',
-  'footer': 'الذيل',
-  'issuer': 'أصدره',
-  'footer_text': 'نصّ الذيل',
-  'sale_customer': 'الزبون',
-  'sale_items': 'المواد',
-  'sale_totals': 'المجموع وطريقة الدفع',
+final Map<String, String> designerElementNames = {
+  'logo': tl('الشعار'),
+  'shop_name': tl('اسم المحلّ'),
+  'shop_lines': tl('العنوان والهاتف'),
+  'shop_address': tl('العنوان'),
+  'shop_phone': tl('هاتف المحلّ'),
+  'title': tl('عنوان الوصل'),
+  'meta': tl('الرقم والتاريخ'),
+  'receipt_no': tl('رقم الوصل'),
+  'issued_at': tl('التاريخ والوقت'),
+  'subscriber': tl('قسم المشترك'),
+  'package': tl('قسم الباقة'),
+  'transaction': tl('قسم المعاملة'),
+  'subscriber_name': tl('اسم المشترك'),
+  'username': tl('اسم المستخدم'),
+  'phone': tl('هاتف المشترك'),
+  'package_name': tl('اسم الباقة'),
+  'package_price': tl('سعر الباقة'),
+  'expiry_date': tl('تاريخ الانتهاء'),
+  'days_remaining': tl('الأيام المتبقّية'),
+  'payment_type': tl('طريقة الدفع'),
+  'amount': tl('المبلغ'),
+  'cash_paid': tl('المدفوع نقداً'),
+  'balance_debt': tl('الدين المتبقّي'),
+  'balance_credit': tl('الرصيد المتبقّي'),
+  'qr': tl('رمز QR'),
+  'qr_caption': tl('التعليق تحت الرمز'),
+  'footer': tl('الذيل'),
+  'issuer': tl('أصدره'),
+  'footer_text': tl('نصّ الذيل'),
+  'sale_customer': tl('الزبون'),
+  'sale_items': tl('المواد'),
+  'sale_totals': tl('المجموع وطريقة الدفع'),
 };
 
 /// مفتاح v1 الذي يُظهر العنصر (حين لا يكون `fields[id].show`).
@@ -180,7 +181,7 @@ extension DesignerElements on ReceiptDesignController {
     final kinds = receiptFieldDefs[id]?.kinds ?? _blockKinds[id] ?? receiptKinds;
     final only = receiptOnly(styleOf(id)['only']);
     if (!kinds.contains(kind) || (only != null && !only.contains(kind))) {
-      return 'لا يظهر في ${designerKindPhrase[kind]}';
+      return tl('لا يظهر في {0}', [designerKindPhrase[kind]]);
     }
     return null;
   }
@@ -193,7 +194,7 @@ extension DesignerElements on ReceiptDesignController {
     if (pt is num) parts.add(pt == pt.truncateToDouble() ? '${pt.toInt()}' : '$pt');
     final def = receiptFieldDefs[id];
     final bold = s['bold'];
-    if (bold is bool && def != null && bold != def.bold) parts.add(bold ? 'عريض' : 'عاديّ');
+    if (bold is bool && def != null && bold != def.bold) parts.add(bold ? tl('عريض') : tl('عاديّ'));
     final align = s['align'];
     if (align is String && designerAlignLabels.containsKey(align)) parts.add(designerAlignLabels[align]!);
     final mode = s['row_mode'];
@@ -202,17 +203,17 @@ extension DesignerElements on ReceiptDesignController {
     }
     final gb = s['gap_before'];
     final ga = s['gap_after'];
-    if ((gb is num && gb > 0) || (ga is num && ga > 0)) parts.add('مسافة');
+    if ((gb is num && gb > 0) || (ga is num && ga > 0)) parts.add(tl('مسافة'));
     final sep = s['sep'];
-    if (sep is String && designerSepLabels.containsKey(sep)) parts.add(sep == 'none' ? 'بلا خطّ' : 'خطّ تحته');
+    if (sep is String && designerSepLabels.containsKey(sep)) parts.add(sep == 'none' ? tl('بلا خطّ') : tl('خطّ تحته'));
     final only = receiptOnly(s['only']);
-    if (only != null) parts.add('في: ${only.map((k) => designerKindChips[k]).join('، ')}');
+    if (only != null) parts.add(tl('في: {0}', [only.map((k) => designerKindChips[k]).join(tl('، '))]));
     final label = s['label'];
     if (label is String && def != null && def.mode != 'none') {
-      parts.add(label.trim().isEmpty ? 'بلا تسمية' : '«${label.trim()}»');
+      parts.add(label.trim().isEmpty ? tl('بلا تسمية') : '«${label.trim()}»');
     }
     if (receiptSectionCaps.containsKey(id)) {
-      if (s['show_title'] == false) parts.add('بلا عنوان');
+      if (s['show_title'] == false) parts.add(tl('بلا عنوان'));
       final t = s['title'];
       if (t is String && t.trim().isNotEmpty) parts.add('«${t.trim()}»');
     }

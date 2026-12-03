@@ -12,21 +12,21 @@ part of 'sales_screen.dart';
 @visibleForTesting
 PackageImagePicker? storeImagePickerForTest;
 
-const _kStoreOrderStatus = <String, ({String label, AppTone tone, RpTone icon})>{
-  'pending': (label: 'جديد', tone: AppTone.warning, icon: RpTone.debt),
-  'accepted': (label: 'مقبول', tone: AppTone.info, icon: RpTone.info),
-  'done': (label: 'تمّ', tone: AppTone.success, icon: RpTone.money),
-  'rejected': (label: 'مرفوض', tone: AppTone.danger, icon: RpTone.loss),
-  'cancelled': (label: 'ألغاه المشترك', tone: AppTone.brand, icon: RpTone.neutral),
-  'expired': (label: 'انتهى', tone: AppTone.brand, icon: RpTone.neutral),
+final _kStoreOrderStatus = <String, ({String label, AppTone tone, RpTone icon})>{
+  'pending': (label: tl('جديد'), tone: AppTone.warning, icon: RpTone.debt),
+  'accepted': (label: tl('مقبول'), tone: AppTone.info, icon: RpTone.info),
+  'done': (label: tl('تمّ'), tone: AppTone.success, icon: RpTone.money),
+  'rejected': (label: tl('مرفوض'), tone: AppTone.danger, icon: RpTone.loss),
+  'cancelled': (label: tl('ألغاه المشترك'), tone: AppTone.brand, icon: RpTone.neutral),
+  'expired': (label: tl('انتهى'), tone: AppTone.brand, icon: RpTone.neutral),
 };
 
 ({String label, AppTone tone}) _listingLabel(StoreItem it) => switch (storeListingState(it)) {
-      StoreListingState.notListed => (label: 'غير معروضة', tone: AppTone.brand),
-      StoreListingState.hidden => (label: 'مخفيّة', tone: AppTone.brand),
-      StoreListingState.inactive => (label: 'موقوفة بالمخزون', tone: AppTone.warning),
-      StoreListingState.soldOut => (label: 'معروضة — نفدت', tone: AppTone.warning),
-      StoreListingState.listed => (label: 'معروضة', tone: AppTone.success),
+      StoreListingState.notListed => (label: tl('غير معروضة'), tone: AppTone.brand),
+      StoreListingState.hidden => (label: tl('مخفيّة'), tone: AppTone.brand),
+      StoreListingState.inactive => (label: tl('موقوفة بالمخزون'), tone: AppTone.warning),
+      StoreListingState.soldOut => (label: tl('معروضة — نفدت'), tone: AppTone.warning),
+      StoreListingState.listed => (label: tl('معروضة'), tone: AppTone.success),
     };
 
 /// إطار بطاقةٍ كبطاقات القسم: سطح، حدّ، زوايا.
@@ -140,7 +140,7 @@ class _StoreTabState extends State<_StoreTab> {
     setState(() => _busy = null);
     showSheetSnack(
       context,
-      r.ok ? (kind == 'accept' ? 'قُبل الطلب — أُبلغ المشترك' : 'تمّ — أُبلغ المشترك') : (r.message ?? 'sales.not_saved'.tr()),
+      r.ok ? (kind == 'accept' ? tl('قُبل الطلب — أُبلغ المشترك') : tl('تمّ — أُبلغ المشترك')) : (r.message ?? 'sales.not_saved'.tr()),
       isError: !r.ok,
     );
     _changed();
@@ -154,7 +154,7 @@ class _StoreTabState extends State<_StoreTab> {
     setState(() => _busy = null);
     showSheetSnack(
       context,
-      r.ok ? (v ? '«${it.name}» معروضةٌ لمشتركيك' : '«${it.name}» مخفيّة') : (r.message ?? 'sales.not_saved'.tr()),
+      r.ok ? (v ? tl('«{0}» معروضةٌ لمشتركيك', [it.name]) : tl('«{0}» مخفيّة', [it.name])) : (r.message ?? 'sales.not_saved'.tr()),
       isError: !r.ok,
     );
     _changed();
@@ -183,7 +183,7 @@ class _StoreTabState extends State<_StoreTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!view.available) ...[
-          const _Banner(icon: LucideIcons.store300, text: '«متجر الوكيل» موقوفٌ لحسابك الآن — ما تراه للعرض فقط'),
+          _Banner(icon: LucideIcons.store300, text: tl('«متجر الوكيل» موقوفٌ لحسابك الآن — ما تراه للعرض فقط')),
           const SizedBox(height: Sp.md),
         ],
         _ordersCard(),
@@ -227,9 +227,9 @@ class _StoreTabState extends State<_StoreTab> {
         child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))),
       );
     } else if (orders == null) {
-      body = _StoreEmpty(text: _error ?? 'تعذّر جلب الطلبات', retry: () => unawaited(_load()));
+      body = _StoreEmpty(text: _error ?? tl('تعذّر جلب الطلبات'), retry: () => unawaited(_load()));
     } else if (orders.isEmpty) {
-      body = _StoreEmpty(text: _all ? 'لا طلبات خلال الشهرين الماضيين' : 'لا طلبات مفتوحة الآن');
+      body = _StoreEmpty(text: _all ? tl('لا طلبات خلال الشهرين الماضيين') : tl('لا طلبات مفتوحة الآن'));
     } else {
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,15 +258,15 @@ class _StoreTabState extends State<_StoreTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _cardHeader(
-            title: 'طلبات المشتركين',
+            title: tl('طلبات المشتركين'),
             sub: counts.open > 0
-                ? '${counts.pending} جديد · ${counts.accepted} مقبول بانتظار البيع'
-                : 'لا طلبات مفتوحة — كلّ طلبٍ يصلك إشعاراً',
+                ? tl('{0} جديد · {1} مقبول بانتظار البيع', [counts.pending, counts.accepted])
+                : tl('لا طلبات مفتوحة — كلّ طلبٍ يصلك إشعاراً'),
             trailing: Wrap(
               spacing: Sp.x6,
               children: [
-                SheetQuickChip(key: const ValueKey('store-orders-open'), label: 'المفتوحة', selected: !_all, onTap: () => _setAll(false)),
-                SheetQuickChip(key: const ValueKey('store-orders-all'), label: 'الكلّ', selected: _all, onTap: () => _setAll(true)),
+                SheetQuickChip(key: const ValueKey('store-orders-open'), label: tl('المفتوحة'), selected: !_all, onTap: () => _setAll(false)),
+                SheetQuickChip(key: const ValueKey('store-orders-all'), label: tl('الكلّ'), selected: _all, onTap: () => _setAll(true)),
               ],
             ),
           ),
@@ -287,12 +287,12 @@ class _StoreTabState extends State<_StoreTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _cardHeader(
-            title: 'موادّ المتجر',
-            sub: listed > 0 ? '$listed معروضة لمشتركيك' : 'اختر ما يظهر لمشتركيك في تطبيقهم وبوّابتهم — بصوره ووصفه وسعره',
+            title: tl('موادّ المتجر'),
+            sub: listed > 0 ? tl('{0} معروضة لمشتركيك', [listed]) : tl('اختر ما يظهر لمشتركيك في تطبيقهم وبوّابتهم — بصوره ووصفه وسعره'),
           ),
           Divider(height: 1, color: AppColors.border),
           if (view.items.isEmpty)
-            const _StoreEmpty(text: 'أضف موادّك أوّلاً من «الموادّ والمخزون»')
+            _StoreEmpty(text: tl('أضف موادّك أوّلاً من «الموادّ والمخزون»'))
           else
             for (int i = 0; i < view.items.length; i++) ...[
               if (i > 0) Divider(height: 1, color: AppColors.border, indent: Sp.md, endIndent: Sp.md),
@@ -362,19 +362,19 @@ class _StoreOrderTile extends StatelessWidget {
     if (!context.mounted) return;
     final b = r.bytes;
     if (b == null) {
-      showSheetSnack(context, r.gone ? 'لا صورة حوالة لهذا الطلب (تُحفظ ٦٠ يوماً)' : 'تعذّر جلب صورة الحوالة — حاول مرّة ثانية',
+      showSheetSnack(context, r.gone ? tl('لا صورة حوالة لهذا الطلب (تُحفظ ٦٠ يوماً)') : tl('تعذّر جلب صورة الحوالة — حاول مرّة ثانية'),
           isError: !r.gone);
       return;
     }
-    openTransferImageViewer(context, b, 'صورة الحوالة — ${o.who}');
+    openTransferImageViewer(context, b, tl('صورة الحوالة — {0}', [o.who]));
   }
 
   Future<void> _call(BuildContext context, String phone) async {
     try {
       final ok = await launchUrl(Uri(scheme: 'tel', path: phone.trim()));
-      if (!ok && context.mounted) showSheetSnack(context, 'تعذّر فتح الاتّصال', isError: true);
+      if (!ok && context.mounted) showSheetSnack(context, tl('تعذّر فتح الاتّصال'), isError: true);
     } catch (_) {
-      if (context.mounted) showSheetSnack(context, 'تعذّر فتح الاتّصال', isError: true);
+      if (context.mounted) showSheetSnack(context, tl('تعذّر فتح الاتّصال'), isError: true);
     }
   }
 
@@ -409,7 +409,7 @@ class _StoreOrderTile extends StatelessWidget {
                       spacing: Sp.x6,
                       runSpacing: 2,
                       children: [
-                        Text('العدد ${_qty(o.qty)}', style: meta),
+                        Text(tl('العدد {0}', [_qty(o.qty)]), style: meta),
                         Text('·', style: meta),
                         Text(_money(o.total), style: meta.copyWith(color: AppColors.textHi, fontWeight: FontWeight.w700)),
                         if (o.createdAt != null) ...[
@@ -485,7 +485,7 @@ class _StoreOrderTile extends StatelessWidget {
                           Icon(o.isTransfer ? LucideIcons.creditCard300 : LucideIcons.banknote300, size: 13, color: AppColors.textMid),
                           const SizedBox(width: 4),
                           Flexible(
-                            child: Text('الدفع: ${o.payLabel}',
+                            child: Text(tl('الدفع: {0}', [o.payLabel]),
                                 key: ValueKey('store-order-pay-${o.id}'),
                                 style: meta.copyWith(color: AppColors.textBody, fontWeight: FontWeight.w600)),
                           ),
@@ -503,7 +503,7 @@ class _StoreOrderTile extends StatelessWidget {
                               children: [
                                 Icon(LucideIcons.image300, size: 13, color: AppColors.brand),
                                 const SizedBox(width: 4),
-                                Text('صورة الحوالة', style: meta.copyWith(color: AppColors.brand, fontWeight: FontWeight.w700)),
+                                Text(tl('صورة الحوالة'), style: meta.copyWith(color: AppColors.brand, fontWeight: FontWeight.w700)),
                               ],
                             ),
                           ),
@@ -513,12 +513,12 @@ class _StoreOrderTile extends StatelessWidget {
                 ],
                 if (o.status == 'rejected' && (o.reason ?? '').isNotEmpty) ...[
                   const SizedBox(height: Sp.x6),
-                  Text('السبب: ${o.reason}', style: meta.copyWith(color: AppColors.error)),
+                  Text(tl('السبب: {0}', [o.reason]), style: meta.copyWith(color: AppColors.error)),
                 ],
                 if (o.status == 'done') ...[
                   const SizedBox(height: Sp.x6),
                   Text(
-                    [o.saleId != null ? 'بيع #${o.saleId}' : 'تمّ التسليم', if ((o.decidedBy ?? '').isNotEmpty) o.decidedBy!].join(' · '),
+                    [o.saleId != null ? tl('بيع #{0}', [o.saleId]) : tl('تمّ التسليم'), if ((o.decidedBy ?? '').isNotEmpty) o.decidedBy!].join(' · '),
                     style: meta,
                   ),
                 ],
@@ -535,7 +535,7 @@ class _StoreOrderTile extends StatelessWidget {
                         children: [
                           _ActionButton(
                             key: ValueKey('store-sell-${o.id}'),
-                            label: 'بيع',
+                            label: tl('بيع'),
                             icon: LucideIcons.shoppingCart300,
                             tone: AppTone.brand,
                             locked: !canSell,
@@ -546,7 +546,7 @@ class _StoreOrderTile extends StatelessWidget {
                           if (o.isPending)
                             _ActionButton(
                               key: ValueKey('store-accept-${o.id}'),
-                              label: 'قبول',
+                              label: tl('قبول'),
                               icon: LucideIcons.check300,
                               tone: AppTone.success,
                               locked: !canSell,
@@ -557,7 +557,7 @@ class _StoreOrderTile extends StatelessWidget {
                           if (o.isAccepted)
                             _ActionButton(
                               key: ValueKey('store-done-${o.id}'),
-                              label: 'تمّ التسليم',
+                              label: tl('تمّ التسليم'),
                               icon: LucideIcons.packageCheck300,
                               tone: AppTone.info,
                               locked: !canSell,
@@ -567,7 +567,7 @@ class _StoreOrderTile extends StatelessWidget {
                             ),
                           _ActionButton(
                             key: ValueKey('store-reject-${o.id}'),
-                            label: 'رفض',
+                            label: tl('رفض'),
                             icon: LucideIcons.x300,
                             tone: AppTone.danger,
                             locked: !canSell,
@@ -671,7 +671,7 @@ class _StoreItemRow extends StatelessWidget {
                   children: [
                     Text(_money(it.shownPrice), style: meta.copyWith(color: AppColors.textHi, fontWeight: FontWeight.w700)),
                     Text('·', style: meta),
-                    Text(it.qtyOnHand > 0 ? 'بالمخزون ${_qty(it.qtyOnHand)}' : 'نفد', style: meta),
+                    Text(it.qtyOnHand > 0 ? tl('بالمخزون {0}', [_qty(it.qtyOnHand)]) : tl('نفد'), style: meta),
                     _Chip(st.label, st.tone),
                   ],
                 ),
@@ -680,7 +680,7 @@ class _StoreItemRow extends StatelessWidget {
           ),
           const SizedBox(width: Sp.x6),
           Tooltip(
-            message: 'تعديل بالمتجر',
+            message: tl('تعديل بالمتجر'),
             child: InkWell(
               key: ValueKey('store-edit-${it.itemId}'),
               borderRadius: BorderRadius.circular(R.md),
@@ -747,7 +747,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
   /// رُفعت صورةٌ أو حُذفت (تُحفظ فوراً) ⇒ الصفحة تتحدّث ولو أُغلقت النافذة بلا «حفظ».
   bool _dirty = false;
 
-  bool get _meter => _cur.unit == 'متر';
+  bool get _meter => tlIs(_cur.unit, 'متر');
   int get _descLen => _desc.text.characters.length;
   bool get _descOk => _descLen <= widget.descMax;
   bool get _priceEmpty => _price.text.trim().isEmpty;
@@ -783,7 +783,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
       showSheetSnack(context, r.message ?? 'sales.not_saved'.tr(), isError: true);
       return;
     }
-    showSheetSnack(context, _visible ? 'حُفظ — يراها مشتركوك هكذا' : 'حُفظ — مخفيّة عن مشتركيك');
+    showSheetSnack(context, _visible ? tl('حُفظ — يراها مشتركوك هكذا') : tl('حُفظ — مخفيّة عن مشتركيك'));
     Navigator.of(context).pop(true);
   }
 
@@ -801,11 +801,11 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
           _dirty = true;
         });
       } else {
-        showSheetSnack(context, r.message ?? 'تعذّر رفع الصورة', isError: true);
+        showSheetSnack(context, r.message ?? tl('تعذّر رفع الصورة'), isError: true);
       }
     } on PackageImageError catch (e) {
       if (mounted) {
-        showSheetSnack(context, e.reason == 'too-big' ? 'الصورة كبيرة حتى بعد الضغط — اختر غيرها' : 'تعذّر قراءة الصورة — اختر غيرها',
+        showSheetSnack(context, e.reason == 'too-big' ? tl('الصورة كبيرة حتى بعد الضغط — اختر غيرها') : tl('تعذّر قراءة الصورة — اختر غيرها'),
             isError: true);
       }
     } finally {
@@ -825,7 +825,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
         _dirty = true;
       }
     });
-    if (!r.ok) showSheetSnack(context, r.message ?? 'تعذّر حذف الصورة', isError: true);
+    if (!r.ok) showSheetSnack(context, r.message ?? tl('تعذّر حذف الصورة'), isError: true);
   }
 
   @override
@@ -841,7 +841,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
       child: DesignSheet(
         header: SheetHeaderBar(
           icon: LucideIcons.store300,
-          title: 'المادّة بالمتجر',
+          title: tl('المادّة بالمتجر'),
           subtitle: it.name,
           subtitleMaxLines: 3,
           onClose: _close,
@@ -862,9 +862,9 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('اعرضها بالمتجر', style: AppType.label(color: AppColors.textHi)),
+                      Text(tl('اعرضها بالمتجر'), style: AppType.label(color: AppColors.textHi)),
                       Text(
-                        it.active ? 'يراها مشتركوك في «متجر وكيلي» بتطبيقهم وبوّابتهم' : 'موقوفة بالمخزون — فعّلها من «الموادّ والمخزون» لتُعرض',
+                        it.active ? tl('يراها مشتركوك في «متجر وكيلي» بتطبيقهم وبوّابتهم') : tl('موقوفة بالمخزون — فعّلها من «الموادّ والمخزون» لتُعرض'),
                         style: AppType.muted(color: it.active ? AppColors.textMid : AppTone.warning.onSoft).copyWith(fontSize: 11.5, height: 1.45),
                       ),
                     ],
@@ -881,8 +881,8 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
             ),
             const SizedBox(height: Sp.lg),
             SheetSection(
-              label: 'الصور',
-              footnote: '${_images.length} من ${widget.imagesMax} — تُضغط على هاتفك قبل الرفع',
+              label: tl('الصور'),
+              footnote: tl('{0} من {1} — تُضغط على هاتفك قبل الرفع', [_images.length, widget.imagesMax]),
               child: Wrap(
                 spacing: Sp.sm,
                 runSpacing: Sp.sm,
@@ -937,7 +937,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
                                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                                 : Icon(LucideIcons.imagePlus300, size: 20, color: AppColors.textMid),
                             const SizedBox(height: 4),
-                            Text('إضافة صورة', textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
+                            Text(tl('إضافة صورة'), textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
                           ],
                         ),
                       ),
@@ -947,7 +947,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
             ),
             const SizedBox(height: Sp.lg),
             SheetSection(
-              label: 'الوصف',
+              label: tl('الوصف'),
               footnote: '$_descLen / ${widget.descMax}',
               child: SheetBox(
                 icon: LucideIcons.fileText300,
@@ -964,7 +964,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
                     isDense: true,
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.zero,
-                    hintText: 'مثلاً: راوتر ثنائي النطاق، ضمان سنة، يغطّي بيتاً من طابقين',
+                    hintText: tl('مثلاً: راوتر ثنائي النطاق، ضمان سنة، يغطّي بيتاً من طابقين'),
                     hintMaxLines: 3,
                     hintStyle: AppType.input(color: AppColors.textPlaceholder),
                   ),
@@ -973,8 +973,8 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
             ),
             const SizedBox(height: Sp.lg),
             SheetSection(
-              label: 'سعر العرض',
-              footnote: 'فارغ = سعر البيع بالمخزون (${_money(it.salePrice)}). البيع نفسه بالسعر الذي تختاره عند «بيع».',
+              label: tl('سعر العرض'),
+              footnote: tl('فارغ = سعر البيع بالمخزون ({0}). البيع نفسه بالسعر الذي تختاره عند «بيع».', [_money(it.salePrice)]),
               child: KeyedSubtree(
                 key: const ValueKey('store-sheet-price'),
                 child: _MoneyField(
@@ -986,7 +986,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
             ),
             const SizedBox(height: Sp.lg),
             SheetSection(
-              label: 'كما يراها المشترك',
+              label: tl('كما يراها المشترك'),
               child: Container(
                 key: const ValueKey('store-sheet-preview'),
                 decoration: _storeCardBox(),
@@ -1021,7 +1021,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
                             ],
                           ),
                           const SizedBox(height: Sp.x6),
-                          _Chip(avail ? 'متوفّر' : 'نفد', avail ? AppTone.success : AppTone.brand),
+                          _Chip(avail ? tl('متوفّر') : tl('نفد'), avail ? AppTone.success : AppTone.brand),
                           if (_desc.text.trim().isNotEmpty) ...[
                             const SizedBox(height: Sp.x6),
                             Text(_desc.text.trim(), style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.55)),
@@ -1070,7 +1070,7 @@ class _StoreRejectSheetState extends State<_StoreRejectSheet> {
       showSheetSnack(context, r.message ?? 'sales.not_saved'.tr(), isError: true);
       return;
     }
-    showSheetSnack(context, 'رُفض الطلب — أُبلغ المشترك بالسبب');
+    showSheetSnack(context, tl('رُفض الطلب — أُبلغ المشترك بالسبب'));
     Navigator.of(context).pop(true);
   }
 
@@ -1083,21 +1083,21 @@ class _StoreRejectSheetState extends State<_StoreRejectSheet> {
         icon: LucideIcons.x300,
         tint: AppTone.danger.fill,
         tintBg: AppTone.danger.softBg,
-        title: 'رفض الطلب',
-        subtitle: '${o.name} — العدد ${_qty(o.qty)} — ${o.who}',
+        title: tl('رفض الطلب'),
+        subtitle: tl('{0} — العدد {1} — {2}', [o.name, _qty(o.qty), o.who]),
         subtitleMaxLines: 3,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: 'رفض وإبلاغ المشترك',
+        label: tl('رفض وإبلاغ المشترك'),
         icon: LucideIcons.x300,
         color: AppTone.danger.fill,
         busy: _busy,
         onPressed: _submit,
       ),
       body: SheetSection(
-        label: 'السبب (يصل المشترك)',
-        footnote: 'اختياريّ — حتى ١٦٠ حرفاً',
+        label: tl('السبب (يصل المشترك)'),
+        footnote: tl('اختياريّ — حتى ١٦٠ حرفاً'),
         child: SheetBox(
           icon: LucideIcons.messageSquare300,
           alignTop: true,
@@ -1113,7 +1113,7 @@ class _StoreRejectSheetState extends State<_StoreRejectSheet> {
               counterText: '',
               border: InputBorder.none,
               contentPadding: EdgeInsets.zero,
-              hintText: 'مثلاً: نفدت الكمّيّة هذا الأسبوع',
+              hintText: tl('مثلاً: نفدت الكمّيّة هذا الأسبوع'),
               hintStyle: AppType.input(color: AppColors.textPlaceholder),
             ),
           ),

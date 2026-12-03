@@ -28,6 +28,7 @@ import '../../widgets/list_kit.dart';
 import '../reports/v2/report_kit.dart';
 import '../../services/employee_visibility.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أسعار المشتركين» — على نمط شاشة الخصومات عمداً (طلب المستخدم: «أشبه
 /// بقسم الخصومات»): سعرٌ يُكتب، ومشتركون يُحدَّدون، وزرّ تطبيق. ومعها
@@ -514,13 +515,13 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
 
   /// «الترتيب بالنقر» (المرحلة ٣ — المالك ٢٣ نوفمبر): الهاتف «رتّب حسب» والحاسبة عنوان العمود — الأنفع، ثمّ يقلب، ثمّ الترتيب
   /// الأصليّ؛ يُحفظ (list.v2.subprices.sort — كالموقع). «—» فارغٌ آخر القائمة.
-  static const _sortFields = [
-    OrderField('name', 'الاسم', OrderKind.text),
-    OrderField('username', 'المشترك', OrderKind.text),
-    OrderField('package', 'الباقة', OrderKind.text),
-    OrderField('price', 'سعر الباقة', OrderKind.number),
-    OrderField('fixed', 'السعر الثابت', OrderKind.number),
-    OrderField('sale', 'سعر البيع', OrderKind.number),
+  static final _sortFields = [
+    OrderField('name', tl('الاسم'), OrderKind.text),
+    OrderField('username', tl('المشترك'), OrderKind.text),
+    OrderField('package', tl('الباقة'), OrderKind.text),
+    OrderField('price', tl('سعر الباقة'), OrderKind.number),
+    OrderField('fixed', tl('السعر الثابت'), OrderKind.number),
+    OrderField('sale', tl('سعر البيع'), OrderKind.number),
   ];
   OrderValue? _sort;
 
@@ -894,7 +895,7 @@ class _ActionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(LucideIcons.chevronLeft300, size: 16, color: disabled ? AppColors.textLow : AppColors.textMid),
+                Icon(tlChevronFwd, size: 16, color: disabled ? AppColors.textLow : AppColors.textMid),
               ],
             ),
           ),

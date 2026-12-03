@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أصوات الإشعارات» (٢٥ نوفمبر — اقتراح وكيل عبر المالك: «نفس فكرة الواتساب… نغمة خاصة لكل تنبيه حتى نميز كل تنبيه من صوته»).
 ///
@@ -47,135 +48,135 @@ class SoundCategory {
 }
 
 /// الفئات بترتيب العرض. الطلبات أوّلاً (شخصٌ ينتظر الوكيل)، ثمّ الأعطال، ثمّ المال والإدارة، ثمّ التذكيرات.
-const kSoundCategories = <SoundCategory>[
+final kSoundCategories = <SoundCategory>[
   SoundCategory(
     id: 'renew',
     family: SoundFamily.requests,
-    title: 'طلبات التجديد',
-    desc: 'مشترك يطلب تجديد اشتراكه من التطبيق',
+    title: tl('طلبات التجديد'),
+    desc: tl('مشترك يطلب تجديد اشتراكه من التطبيق'),
     icon: LucideIcons.refreshCw300,
-    phrase: 'طلب تجديد',
+    phrase: tl('طلب تجديد'),
     types: ['renew_request'],
     defaultTone: 'voice',
   ),
   SoundCategory(
     id: 'debt_pay',
     family: SoundFamily.requests,
-    title: 'طلبات تسديد الدين',
-    desc: 'مشترك يطلب يسدّد دينه',
+    title: tl('طلبات تسديد الدين'),
+    desc: tl('مشترك يطلب يسدّد دينه'),
     icon: LucideIcons.handCoins300,
-    phrase: 'تسديد دين',
+    phrase: tl('تسديد دين'),
     types: ['renew_request:debt'],
     defaultTone: 'voice',
   ),
   SoundCategory(
     id: 'balance',
     family: SoundFamily.requests,
-    title: 'طلبات الرصيد',
-    desc: 'مدير فرعي يطلب رصيد، وويّاه وصل التحويل',
+    title: tl('طلبات الرصيد'),
+    desc: tl('مدير فرعي يطلب رصيد، وويّاه وصل التحويل'),
     icon: LucideIcons.wallet300,
-    phrase: 'طلب رصيد',
+    phrase: tl('طلب رصيد'),
     types: ['balance_request'],
     defaultTone: 'voice',
   ),
   SoundCategory(
     id: 'ticket',
     family: SoundFamily.requests,
-    title: 'التذاكر',
-    desc: 'تذكرة أو استفسار جديد من مشترك',
+    title: tl('التذاكر'),
+    desc: tl('تذكرة أو استفسار جديد من مشترك'),
     icon: LucideIcons.ticket300,
-    phrase: 'تذكرة جديدة',
+    phrase: tl('تذكرة جديدة'),
     types: ['portal_ticket', 'watani_ticket'],
     defaultTone: 'voice',
   ),
   SoundCategory(
     id: 'store',
     family: SoundFamily.requests,
-    title: 'طلبات المتجر',
-    desc: 'مشترك يطلب مادّة من متجرك',
+    title: tl('طلبات المتجر'),
+    desc: tl('مشترك يطلب مادّة من متجرك'),
     icon: LucideIcons.shoppingBag300,
-    phrase: 'طلب من المتجر',
+    phrase: tl('طلب من المتجر'),
     types: ['store_order'],
     defaultTone: 'voice',
   ),
   SoundCategory(
     id: 'field',
     family: SoundFamily.requests,
-    title: 'مهامّ الفريق',
-    desc: 'الفنّي أنجز مهمّة أو تعذّرت عليه',
+    title: tl('مهامّ الفريق'),
+    desc: tl('الفنّي أنجز مهمّة أو تعذّرت عليه'),
     icon: LucideIcons.wrench300,
-    phrase: 'تحديث من الفريق',
+    phrase: tl('تحديث من الفريق'),
     types: ['field_task'],
     defaultTone: 'voice',
   ),
   SoundCategory(
     id: 'devices',
     family: SoundFamily.devices,
-    title: 'انطفاء أجهزتي ورجوعها',
-    desc: 'الأبراج والسكترات واللينكات والأولتات، والحرارة والفولتيّة',
+    title: tl('انطفاء أجهزتي ورجوعها'),
+    desc: tl('الأبراج والسكترات واللينكات والأولتات، والحرارة والفولتيّة'),
     icon: LucideIcons.router300,
-    phrase: 'تنبيه من أجهزتك',
+    phrase: tl('تنبيه من أجهزتك'),
     types: ['agent_alert', 'fiber_outage'],
     defaultTone: 'alert',
   ),
   SoundCategory(
     id: 'sub_devices',
     family: SoundFamily.devices,
-    title: 'أجهزة المشتركين',
-    desc: 'الكيبل والإشارة والـCCQ',
+    title: tl('أجهزة المشتركين'),
+    desc: tl('الكيبل والإشارة والـCCQ'),
     icon: LucideIcons.signal300,
-    phrase: 'تنبيه أجهزة المشتركين',
+    phrase: tl('تنبيه أجهزة المشتركين'),
     types: ['conn_alert_pending', 'conn_alert_sent'],
     defaultTone: 'soft',
   ),
   SoundCategory(
     id: 'money',
     family: SoundFamily.money,
-    title: 'تنبيهات المال',
-    desc: 'الرصيد، سقف الديون، المديونين، ديون المدراء',
+    title: tl('تنبيهات المال'),
+    desc: tl('الرصيد، سقف الديون، المديونين، ديون المدراء'),
     icon: LucideIcons.banknote300,
-    phrase: 'تنبيه مالي',
+    phrase: tl('تنبيه مالي'),
     types: ['agent_money', 'manager_debt'],
     defaultTone: 'rise',
   ),
   SoundCategory(
     id: 'employees',
     family: SoundFamily.money,
-    title: 'عمليّات الموظّفين',
-    desc: 'كلّ عمليّة يسوّيها موظّفينك',
+    title: tl('عمليّات الموظّفين'),
+    desc: tl('كلّ عمليّة يسوّيها موظّفينك'),
     icon: LucideIcons.userCog300,
-    phrase: 'عمليّة موظّف',
+    phrase: tl('عمليّة موظّف'),
     types: ['employee_ops'],
     defaultTone: 'tap',
   ),
   SoundCategory(
     id: 'expiry',
     family: SoundFamily.reminders,
-    title: 'الانتهاءات',
-    desc: 'قرب الانتهاء، وانتهى اليوم',
+    title: tl('الانتهاءات'),
+    desc: tl('قرب الانتهاء، وانتهى اليوم'),
     icon: LucideIcons.calendarClock300,
-    phrase: 'تذكير الانتهاءات',
+    phrase: tl('تذكير الانتهاءات'),
     types: ['near_expiry_digest', 'expired_today_digest'],
     defaultTone: 'phone',
   ),
   SoundCategory(
     id: 'system',
     family: SoundFamily.reminders,
-    title: 'النظام',
-    desc: 'انفصال الواتساب، جلسة الساس، والإعلانات',
+    title: tl('النظام'),
+    desc: tl('انفصال الواتساب، جلسة الساس، والإعلانات'),
     icon: LucideIcons.info300,
-    phrase: 'تنبيه النظام',
+    phrase: tl('تنبيه النظام'),
     types: ['whatsapp_session_failed', 'sas_session_dead', 'system_alert', 'owner_broadcast'],
     defaultTone: 'phone',
   ),
 ];
 
 /// عنوان كلّ عائلة بالشاشة.
-const kSoundFamilyTitles = <SoundFamily, String>{
-  SoundFamily.requests: 'الطلبات',
-  SoundFamily.devices: 'الأجهزة',
-  SoundFamily.money: 'المال والإدارة',
-  SoundFamily.reminders: 'التذكيرات والنظام',
+final kSoundFamilyTitles = <SoundFamily, String>{
+  SoundFamily.requests: tl('الطلبات'),
+  SoundFamily.devices: tl('الأجهزة'),
+  SoundFamily.money: tl('المال والإدارة'),
+  SoundFamily.reminders: tl('التذكيرات والنظام'),
 };
 
 enum ToneKind { voice, builtin, phone, device }
@@ -191,21 +192,21 @@ class NotifTone {
 }
 
 /// النغمات من صنعنا (لا منسوخة) — ملفّاتها `assets/sounds/<id>.*` وفي حزمة الآيفون `<id>.caf` وفي `res/raw` لأندرويد.
-const kTones = <NotifTone>[
-  NotifTone('voice', 'صوت ينطق النوع', ToneKind.voice, ''),
-  NotifTone('bell', 'جرس', ToneKind.builtin, 'رنّة جرس واضحة'),
-  NotifTone('chime', 'رنّة مزدوجة', ToneKind.builtin, 'نغمتين ورا بعض'),
-  NotifTone('alert', 'إنذار', ToneKind.builtin, 'ثلاث نبضات سريعة، للأعطال'),
-  NotifTone('urgent', 'عاجل', ToneKind.builtin, 'صافرة بنغمتين، أقوى من الإنذار'),
-  NotifTone('rise', 'صاعدة', ToneKind.builtin, 'ثلاث نغمات صاعدة'),
-  NotifTone('harp', 'قيثارة', ToneKind.builtin, 'أربع نغمات متتابعة'),
-  NotifTone('marimba', 'ماريمبا', ToneKind.builtin, 'لحن خشبي قصير'),
-  NotifTone('crystal', 'كريستال', ToneKind.builtin, 'نغمتين زجاجيّة عالية'),
-  NotifTone('bubble', 'فقّاعة', ToneKind.builtin, 'صعود سريع مرّتين'),
-  NotifTone('pulse', 'نبض', ToneKind.builtin, 'نبضتين ناعمة مثل دقّة القلب'),
-  NotifTone('tap', 'نقرة', ToneKind.builtin, 'خفيفة وقصيرة'),
-  NotifTone('soft', 'هادئة', ToneKind.builtin, 'نغمة ناعمة وحدة'),
-  NotifTone('phone', 'صوت الهاتف', ToneKind.phone, 'نغمة الإشعارات العاديّة بهاتفك'),
+final kTones = <NotifTone>[
+  NotifTone('voice', tl('صوت ينطق النوع'), ToneKind.voice, ''),
+  NotifTone('bell', tl('جرس'), ToneKind.builtin, tl('رنّة جرس واضحة')),
+  NotifTone('chime', tl('رنّة مزدوجة'), ToneKind.builtin, tl('نغمتين ورا بعض')),
+  NotifTone('alert', tl('إنذار'), ToneKind.builtin, tl('ثلاث نبضات سريعة، للأعطال')),
+  NotifTone('urgent', tl('عاجل'), ToneKind.builtin, tl('صافرة بنغمتين، أقوى من الإنذار')),
+  NotifTone('rise', tl('صاعدة'), ToneKind.builtin, tl('ثلاث نغمات صاعدة')),
+  NotifTone('harp', tl('قيثارة'), ToneKind.builtin, tl('أربع نغمات متتابعة')),
+  NotifTone('marimba', tl('ماريمبا'), ToneKind.builtin, tl('لحن خشبي قصير')),
+  NotifTone('crystal', tl('كريستال'), ToneKind.builtin, tl('نغمتين زجاجيّة عالية')),
+  NotifTone('bubble', tl('فقّاعة'), ToneKind.builtin, tl('صعود سريع مرّتين')),
+  NotifTone('pulse', tl('نبض'), ToneKind.builtin, tl('نبضتين ناعمة مثل دقّة القلب')),
+  NotifTone('tap', tl('نقرة'), ToneKind.builtin, tl('خفيفة وقصيرة')),
+  NotifTone('soft', tl('هادئة'), ToneKind.builtin, tl('نغمة ناعمة وحدة')),
+  NotifTone('phone', tl('صوت الهاتف'), ToneKind.phone, tl('نغمة الإشعارات العاديّة بهاتفك')),
 ];
 
 /// نوع إشعار الخادم ⇒ الفئة (مرآة server/notifSounds.js TYPE_CAT). «طلب تسديد دين» = renew_request بـkind=debt،
@@ -415,9 +416,9 @@ String keepTogether(String s) => s.replaceAll(' ', String.fromCharCode(0xA0));
 
 /// وصف النغمة الحاليّة بسطر الصفّ.
 String toneLine(SoundCategory c, NotifSoundPrefs p) {
-  if (!p.isOn(c)) return 'بلا صوت — يوصل الإشعار بصمت';
+  if (!p.isOn(c)) return tl('بلا صوت — يوصل الإشعار بصمت');
   final t = p.toneOf(c);
-  if (t == 'voice') return 'ينطق: «${keepTogether(c.phrase)}»';
-  if (t == 'device') return p.deviceTones[c.id]?.name ?? 'نغمة من جهازك';
+  if (t == 'voice') return tl('ينطق: «{0}»', [keepTogether(c.phrase)]);
+  if (t == 'device') return p.deviceTones[c.id]?.name ?? tl('نغمة من جهازك');
   return toneById(t).name;
 }

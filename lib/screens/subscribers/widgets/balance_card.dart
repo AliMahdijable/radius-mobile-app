@@ -15,6 +15,7 @@ import '../../../theme/typography.dart';
 import 'debt_age.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/widgets/money_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// بطاقة الرصيد — «كم له وكم عليه؟»، السؤال الذي يُسأل في كلّ زيارة.
 ///
@@ -107,20 +108,20 @@ class BalanceCard extends StatelessWidget {
         ? AppColors.border
         : (isDebt ? AppColors.dangerBorderCard : AppColors.successSoftBorder);
     final label = hidden
-        ? 'الدين والرصيد'
+        ? tl('الدين والرصيد')
         : isZero
-        ? 'الرصيد'
+        ? tl('الرصيد')
         : (isDebt
             ? 'subscribers.label_debt_on_sub'.tr()
             : 'subscribers.label_balance_credit'.tr());
     final amount = hidden
         ? kHiddenWord
-        : (isZero ? 'لا دين ولا رصيد' : '$kCurrencyCode ${formatIQD(sub.debtAbs.round())}');
+        : (isZero ? tl('لا دين ولا رصيد') : '$kCurrencyCode ${formatIQD(sub.debtAbs.round())}');
 
     final buttons = <_DebtButton>[
       if (onAddDebt != null || addDebtLocked)
         _DebtButton(
-          label: 'إضافة دين',
+          label: tl('إضافة دين'),
           icon: Icons.add_rounded,
           filled: false,
           color: AppColors.warning,
@@ -131,7 +132,7 @@ class BalanceCard extends StatelessWidget {
         ),
       if (onRemind != null || remindLocked)
         _DebtButton(
-          label: 'تذكير',
+          label: tl('تذكير'),
           icon: Icons.notifications_active_rounded,
           filled: false,
           color: AppColors.warning,
@@ -142,7 +143,7 @@ class BalanceCard extends StatelessWidget {
         ),
       if (onPay != null || payLocked)
         _DebtButton(
-          label: 'تسديد',
+          label: tl('تسديد'),
           icon: Icons.payments_rounded,
           filled: true,
           color: isDebt ? AppColors.errorFill : AppColors.successFill,
@@ -188,7 +189,7 @@ class BalanceCard extends StatelessWidget {
                 // واحد، فلا يُطلب من المدير أن يصيب الرقم بإصبعه.
                 child: Copyable(
                   label: label,
-                  noun: isDebt ? 'الدين' : 'الرصيد',
+                  noun: isDebt ? tl('الدين') : tl('الرصيد'),
                   value: amount,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

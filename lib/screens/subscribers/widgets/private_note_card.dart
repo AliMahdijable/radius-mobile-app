@@ -11,6 +11,7 @@ import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حال ملاحظة مشتركٍ واحد: تُجلب مرّة، وتُضاف/تُعدَّل/تُحذف بورقتها. تملكه شاشة المشترك فيبقى حيّاً حين تطوي القائمة الكرت
 /// خارج الشاشة، ويقرؤه «المزيد» («إضافة ملاحظة» أو «تعديل الملاحظة» — المالك ١ نوفمبر: «اضافة الملاحظة حولها بالمزيد»).
@@ -140,9 +141,9 @@ class _PrivateNoteCardState extends State<PrivateNoteCard> {
                 children: [
                   Icon(LucideIcons.notebookPen300, size: 16, color: AppColors.warningOnSoft),
                   const SizedBox(width: Sp.sm),
-                  Text('ملاحظة', style: AppType.label(color: AppColors.warningOnSoft)),
+                  Text(tl('ملاحظة'), style: AppType.label(color: AppColors.warningOnSoft)),
                   const Spacer(),
-                  Text('خاصّة بك — لا يراها المشترك', style: AppType.micro(color: AppColors.textMid)),
+                  Text(tl('خاصّة بك — لا يراها المشترك'), style: AppType.micro(color: AppColors.textMid)),
                 ],
               ),
             ),
@@ -159,7 +160,7 @@ class _PrivateNoteCardState extends State<PrivateNoteCard> {
                   Expanded(
                     child: Text(
                       [
-                        if (note.updatedAt != null) 'آخر تعديل ${_time(note.updatedAt!)}',
+                        if (note.updatedAt != null) tl('آخر تعديل {0}', [_time(note.updatedAt!)]),
                         if (note.updatedBy != null) note.updatedBy!,
                       ].join(' · '),
                       maxLines: 1,
@@ -170,7 +171,7 @@ class _PrivateNoteCardState extends State<PrivateNoteCard> {
                   TextButton.icon(
                     onPressed: locked ? null : () => _c.edit(context),
                     icon: Icon(locked ? LucideIcons.lock300 : LucideIcons.pencil300, size: 15),
-                    label: const Text('تعديل'),
+                    label: Text(tl('تعديل')),
                   ),
                 ],
               ),
@@ -220,10 +221,10 @@ class _PrivateNoteSheetState extends State<_PrivateNoteSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر حفظ الملاحظة', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر حفظ الملاحظة'), isError: true);
       return;
     }
-    showSheetSnack(context, text.trim().isEmpty ? 'حُذفت الملاحظة' : 'حُفظت الملاحظة');
+    showSheetSnack(context, text.trim().isEmpty ? tl('حُذفت الملاحظة') : tl('حُفظت الملاحظة'));
     Navigator.of(context).pop((note: r.note));
   }
 
@@ -235,7 +236,7 @@ class _PrivateNoteSheetState extends State<_PrivateNoteSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.notebookPen300,
-        title: 'ملاحظة',
+        title: tl('ملاحظة'),
         subtitle: name,
         tint: AppColors.warningOnSoft,
         tintBg: AppColors.warningSoftBg,
@@ -244,7 +245,7 @@ class _PrivateNoteSheetState extends State<_PrivateNoteSheet> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('خاصّة بك — تظهر في بطاقة المشترك فقط، ولا تُرسل له ولا تُكتب في الساس.', style: AppType.muted()),
+          Text(tl('خاصّة بك — تظهر في بطاقة المشترك فقط، ولا تُرسل له ولا تُكتب في الساس.'), style: AppType.muted()),
           const SizedBox(height: Sp.md),
           TextField(
             controller: _ctrl,
@@ -256,7 +257,7 @@ class _PrivateNoteSheetState extends State<_PrivateNoteSheet> {
             onChanged: (_) => setState(() {}),
             style: AppType.input(color: AppColors.textHi).copyWith(height: 1.5),
             decoration: InputDecoration(
-              hintText: 'مثلاً: يدفع آخر الشهر · الراوتر عند الجيران · اتّصل قبل الزيارة',
+              hintText: tl('مثلاً: يدفع آخر الشهر · الراوتر عند الجيران · اتّصل قبل الزيارة'),
               hintStyle: AppType.input(color: AppColors.textPlaceholder),
               filled: true,
               fillColor: AppColors.surfaceInput,
@@ -276,7 +277,7 @@ class _PrivateNoteSheetState extends State<_PrivateNoteSheet> {
         ],
       ),
       footer: SheetFooterBar(
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: !over && _changed && _ctrl.text.trim().isNotEmpty,

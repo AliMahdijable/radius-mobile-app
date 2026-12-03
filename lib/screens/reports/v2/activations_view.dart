@@ -10,6 +10,7 @@ import '../../../services/pay_kinds.dart';
 import 'report_kit.dart';
 import 'report_period.dart';
 import '../../../core/util/bidi.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // «التفعيلات» على الشكل الموحّد (٢٢ نوفمبر — المالك: «ادمج التفعيلات واليوميّة»): التقريران تقريرٌ واحد، و«اليوم» فترةٌ فيه.
 // كلّ رقمٍ من سطور الفترة كاملةً (ReportsApi.activitiesAll) بقاعدة التقرير الماليّ نفسها: «نقداً» = مبالغ التفعيل غير «غير نقدي»
@@ -30,8 +31,8 @@ class ActivationsView {
 
   static const types = ['SUBSCRIBER_ACTIVATE', 'SUBSCRIBER_EXTEND', 'SUBSCRIBER_ADD'];
 
-  static const noPackage = 'بلا باقة';
-  static const noPackageExtend = 'تمديد (بلا باقة)';
+  static final noPackage = tl('بلا باقة');
+  static final noPackageExtend = tl('تمديد (بلا باقة)');
 
   /// اسم الباقة كما في «قسّم حسب الباقة» وفلترها — action_data.package_name مشذّباً، وما بلا باقةٍ اسمٌ صريح يُختار أيضاً. القاعدة
   /// نفسها في فلتر الماليّ (الخادم يطابقها حرفاً: FinanceReportController PKG_NAME_SQL).
@@ -54,10 +55,10 @@ class ActivationsView {
   }
 
   static String kindLabel(ActKind k) => switch (k) {
-        ActKind.cash => 'تفعيل نقدي',
-        ActKind.debt => 'تفعيل بالدين',
-        ActKind.sas => 'تفعيل من الساس',
-        ActKind.extend => 'تمديد',
+        ActKind.cash => tl('تفعيل نقدي'),
+        ActKind.debt => tl('تفعيل بالدين'),
+        ActKind.sas => tl('تفعيل من الساس'),
+        ActKind.extend => tl('تمديد'),
       };
 
   /// أنواع ورقة الفلاتر (مفتاحٌ ثابت للحفظ).
@@ -166,18 +167,18 @@ class ActivationsView {
     return [
       RpKpi(
           id: ActKpiIds.activations,
-          label: 'التفعيلات',
+          label: tl('التفعيلات'),
           value: t.activations,
-          unit: 'تفعيل',
+          unit: tl('تفعيل'),
           isCount: true,
           icon: LucideIcons.zap300,
           tone: RpTone.brand,
           delta: d(t.activations, p?.activations)),
       RpKpi(
           id: ActKpiIds.extends_,
-          label: 'التمديدات',
+          label: tl('التمديدات'),
           value: t.extends_,
-          unit: 'تمديد',
+          unit: tl('تمديد'),
           isCount: true,
           icon: LucideIcons.repeat300,
           tone: RpTone.info,
@@ -185,7 +186,7 @@ class ActivationsView {
       if (t.known) ...[
         RpKpi(
             id: ActKpiIds.cash,
-            label: 'نقداً',
+            label: tl('نقداً'),
             value: t.cash,
             icon: LucideIcons.wallet300,
             tone: RpTone.money,
@@ -194,7 +195,7 @@ class ActivationsView {
             delta: p == null || !p.known ? null : rpDelta(t.cash, p.cash)),
         RpKpi(
             id: ActKpiIds.debt,
-            label: 'بالدين',
+            label: tl('بالدين'),
             value: t.debt,
             icon: LucideIcons.creditCard300,
             tone: RpTone.debt,
@@ -207,9 +208,9 @@ class ActivationsView {
   static List<RpKpi> counts(List<ActivityRow> rows) {
     final t = totals(rows);
     return [
-      RpKpi(label: 'نقداً', value: t.cashCount, icon: LucideIcons.wallet300, tone: RpTone.money, isCount: true),
-      RpKpi(label: 'بالدين', value: t.debtCount, icon: LucideIcons.creditCard300, tone: RpTone.debt, isCount: true),
-      RpKpi(label: 'من الساس', value: t.sasCount, icon: LucideIcons.refreshCw300, tone: RpTone.neutral, isCount: true),
+      RpKpi(label: tl('نقداً'), value: t.cashCount, icon: LucideIcons.wallet300, tone: RpTone.money, isCount: true),
+      RpKpi(label: tl('بالدين'), value: t.debtCount, icon: LucideIcons.creditCard300, tone: RpTone.debt, isCount: true),
+      RpKpi(label: tl('من الساس'), value: t.sasCount, icon: LucideIcons.refreshCw300, tone: RpTone.neutral, isCount: true),
     ];
   }
 
@@ -262,7 +263,7 @@ class ActivationsView {
       amount: k == ActKind.extend || k == ActKind.sas ? null : amount,
       time: t == null || _dateOnly(r.createdAt) ? '' : clock12Ar(t),
       company: company,
-      cost: withEmpCommission(k == ActKind.cash && r.partialUnpaid > 0 ? 'منها بالدين ${formatIQD(r.partialUnpaid)}' : null, commission),
+      cost: withEmpCommission(k == ActKind.cash && r.partialUnpaid > 0 ? tl('منها بالدين {0}', [formatIQD(r.partialUnpaid)]) : null, commission),
       balanceAfter: r.balanceAfter,
     );
   }
@@ -286,7 +287,7 @@ class ActivationsView {
       final shown = all.take(left).toList();
       left -= shown.length;
       out.add(RpDay(
-        date: k.isEmpty ? 'بلا تاريخ' : k,
+        date: k.isEmpty ? tl('بلا تاريخ') : k,
         count: all.length,
         sum: all.fold<num>(0, (a, r) => a + (moneyOf(r).cash ?? 0)),
         rows: [for (final r in shown) row(r, company: companyOf?.call(r), commission: commissionOf?.call(r), tw: twOf?.call(r))],

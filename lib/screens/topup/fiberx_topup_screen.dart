@@ -15,6 +15,7 @@ import '../desktop/desk_widgets.dart';
 import 'topup_widgets.dart';
 import '../../widgets/merged_section.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شحن محفظة فايبر اكس (زين كاش / كي كارد): رصيد + طريقة + مبلغ ← رابط دفعٍ
 /// يُفتح بمتصفّح الوكيل ← «تحقّقت» يتابع النتيجة بـtransactionId.
@@ -79,10 +80,10 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
   String? _amountError() {
     final m = _method;
     final a = _amount;
-    if (m == null) return 'اختر طريقة الشحن';
-    if (a == null || a <= 0) return 'اكتب مبلغاً صحيحاً';
-    if (m.minAmount != null && a < m.minAmount!) return 'أقلّ مبلغ $kCurrencyCode ${formatIQD(m.minAmount!)}';
-    if (m.maxAmount != null && a > m.maxAmount!) return 'أكبر مبلغ $kCurrencyCode ${formatIQD(m.maxAmount!)}';
+    if (m == null) return tl('اختر طريقة الشحن');
+    if (a == null || a <= 0) return tl('اكتب مبلغاً صحيحاً');
+    if (m.minAmount != null && a < m.minAmount!) return tl('أقلّ مبلغ {0} {1}', [kCurrencyCode, formatIQD(m.minAmount!)]);
+    if (m.maxAmount != null && a > m.maxAmount!) return tl('أكبر مبلغ {0} {1}', [kCurrencyCode, formatIQD(m.maxAmount!)]);
     return null;
   }
 
@@ -104,10 +105,10 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     if (r.code == 'RECENT_DUPLICATE') {
       final ok = await showConfirmSheet(
         context,
-        title: 'رابطٌ بالمبلغ نفسه',
-        message: r.message ?? 'أنشأت رابط دفعٍ بالمبلغ نفسه قبل قليل. أتريد رابطاً آخر؟',
-        confirmLabel: 'أنشئ رابطاً آخر',
-        cancelLabel: 'إلغاء',
+        title: tl('رابطٌ بالمبلغ نفسه'),
+        message: r.message ?? tl('أنشأت رابط دفعٍ بالمبلغ نفسه قبل قليل. أتريد رابطاً آخر؟'),
+        confirmLabel: tl('أنشئ رابطاً آخر'),
+        cancelLabel: tl('إلغاء'),
         icon: LucideIcons.triangleAlert300,
       );
       if (ok == true && mounted) await _pay(confirmRepeat: true);
@@ -117,7 +118,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     final start = r.start;
     if (start == null) {
       // notSure (لم نعرف هل أُنشئ) ⇒ ليست حمراء: لم يُدفع شيء، أعد لاحقاً.
-      showSheetSnack(context, r.message ?? 'تعذّر إنشاء رابط الدفع', isError: !r.notSure);
+      showSheetSnack(context, r.message ?? tl('تعذّر إنشاء رابط الدفع'), isError: !r.notSure);
       return;
     }
 
@@ -125,7 +126,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     final url = Uri.tryParse(start.paymentUrl);
     final opened = url == null ? false : await launchUrl(url, mode: LaunchMode.externalApplication).catchError((_) => false);
     if (!opened && mounted) {
-      showSheetSnack(context, 'تعذّر فتح المتصفّح — اضغط «افتح صفحة الدفع»', isError: true);
+      showSheetSnack(context, tl('تعذّر فتح المتصفّح — اضغط «افتح صفحة الدفع»'), isError: true);
     }
   }
 
@@ -136,7 +137,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     if (tx == null || tx.isEmpty) {
       // بلا رقم عمليّة: نحدّث الرصيد فقط وندع الوكيل يتأكّد منه.
       await _load();
-      if (mounted) showSheetSnack(context, 'حدّثنا الرصيد — تأكّد منه بالأعلى');
+      if (mounted) showSheetSnack(context, tl('حدّثنا الرصيد — تأكّد منه بالأعلى'));
       return;
     }
     setState(() => _checking = true);
@@ -146,14 +147,14 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     if (s.isSuccess) {
       setState(() => _pending = null);
       await _load();
-      if (mounted) showSheetSnack(context, 'تمّ الشحن — أُضيف لمحفظتك');
+      if (mounted) showSheetSnack(context, tl('تمّ الشحن — أُضيف لمحفظتك'));
     } else if (s.isFailed) {
       setState(() => _pending = null);
-      if (mounted) showSheetSnack(context, 'الدفعة لم تكتمل — لم يُخصم شيء', isError: true);
+      if (mounted) showSheetSnack(context, tl('الدفعة لم تكتمل — لم يُخصم شيء'), isError: true);
     } else {
       await _load();
       if (mounted) {
-        showSheetSnack(context, s.found ? 'الدفعة قيد المعالجة — تحقّق بعد لحظات' : 'لم نجد الدفعة بعد — أكمل الدفع ثمّ تحقّق');
+        showSheetSnack(context, s.found ? tl('الدفعة قيد المعالجة — تحقّق بعد لحظات') : tl('لم نجد الدفعة بعد — أكمل الدفع ثمّ تحقّق'));
       }
     }
   }
@@ -174,8 +175,8 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              FitTitle('شحن محفظة فايبر اكس', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-              FitLine(child: Text('زين كاش أو كي كارد — يُضاف لمحفظتك', maxLines: 1, style: AppType.muted().copyWith(fontSize: 11))),
+              FitTitle(tl('شحن محفظة فايبر اكس'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+              FitLine(child: Text(tl('زين كاش أو كي كارد — يُضاف لمحفظتك'), maxLines: 1, style: AppType.muted().copyWith(fontSize: 11))),
             ],
           ),
         ),
@@ -201,10 +202,10 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
       return [
         _balance(),
         const SizedBox(height: Sp.lg),
-        const TopupStateCard(
+        TopupStateCard(
           icon: LucideIcons.globe300,
-          title: 'الشحن من الموقع',
-          text: 'اشحن محفظة فايبر اكس من موقع الويب على المتصفّح.',
+          title: tl('الشحن من الموقع'),
+          text: tl('اشحن محفظة فايبر اكس من موقع الويب على المتصفّح.'),
         ),
       ];
     }
@@ -217,9 +218,9 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
       return [
         TopupStateCard(
           icon: LucideIcons.wifiOff300,
-          title: 'تعذّر الجلب',
-          text: _error ?? 'تعذّر الاتّصال بالخادم',
-          action: TextButton(onPressed: _load, child: const Text('إعادة')),
+          title: tl('تعذّر الجلب'),
+          text: _error ?? tl('تعذّر الاتّصال بالخادم'),
+          action: TextButton(onPressed: _load, child: Text(tl('إعادة'))),
         ),
       ];
     }
@@ -227,10 +228,10 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
       return [
         _balance(),
         const SizedBox(height: Sp.lg),
-        const TopupStateCard(
+        TopupStateCard(
           icon: LucideIcons.lock300,
-          title: 'غير مفعّل',
-          text: 'شحن المحفظة غير مفعّلٍ لحسابك بعد.',
+          title: tl('غير مفعّل'),
+          text: tl('شحن المحفظة غير مفعّلٍ لحسابك بعد.'),
         ),
       ];
     }
@@ -241,9 +242,9 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
       if (_pending != null)
         _pendingCard()
       else if (methods.isEmpty)
-        const TopupStateCard(icon: LucideIcons.ban300, title: 'لا طرق', text: 'ما في طرق شحنٍ متاحة الآن.')
+        TopupStateCard(icon: LucideIcons.ban300, title: tl('لا طرق'), text: tl('ما في طرق شحنٍ متاحة الآن.'))
       else ...[
-        TopupSection(title: 'طريقة الشحن', children: [
+        TopupSection(title: tl('طريقة الشحن'), children: [
           for (var i = 0; i < methods.length; i++) ...[
             if (i > 0) const SizedBox(height: Sp.sm),
             _methodTile(methods[i]),
@@ -265,8 +266,8 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
   Widget _methodTile(FxTopupMethod m) {
     final on = _method?.id == m.id;
     final limit = [
-      if (m.minAmount != null) 'من ${formatIQD(m.minAmount!)}',
-      if (m.maxAmount != null) 'إلى ${formatIQD(m.maxAmount!)}',
+      if (m.minAmount != null) tl('من {0}', [formatIQD(m.minAmount!)]),
+      if (m.maxAmount != null) tl('إلى {0}', [formatIQD(m.maxAmount!)]),
     ].join(' ');
     return Material(
       color: on ? AppColors.brandSoftBg : AppColors.surface,
@@ -310,7 +311,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
 
   Widget _amountSection() {
     final err = _touchedAmount ? _amountError() : null;
-    return TopupSection(title: 'المبلغ', children: [
+    return TopupSection(title: tl('المبلغ'), children: [
       TextField(
         controller: _amountCtrl,
         keyboardType: TextInputType.number,
@@ -338,7 +339,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
               backgroundColor: AppColors.brand, padding: const EdgeInsets.symmetric(vertical: Sp.md)),
           child: _busy
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
-              : const Text('شحن'),
+              : Text(tl('شحن')),
         ),
       ),
     ]);
@@ -348,8 +349,8 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     final p = _pending!;
     return TopupStateCard(
       icon: LucideIcons.externalLink300,
-      title: 'أكمل الدفع بالمتصفّح',
-      text: 'فتحنا صفحة دفع $kCurrencyCode ${formatIQD(p.amount)}. أكمل الدفع هناك ثمّ ارجع واضغط «تحقّقت».',
+      title: tl('أكمل الدفع بالمتصفّح'),
+      text: tl('فتحنا صفحة دفع {0} {1}. أكمل الدفع هناك ثمّ ارجع واضغط «تحقّقت».', [kCurrencyCode, formatIQD(p.amount)]),
       action: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -361,7 +362,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
                   backgroundColor: AppColors.brand, padding: const EdgeInsets.symmetric(vertical: Sp.md)),
               child: _checking
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
-                  : const Text('تحقّقت من الدفع'),
+                  : Text(tl('تحقّقت من الدفع')),
             ),
           ),
           const SizedBox(height: Sp.sm),
@@ -372,11 +373,11 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
                 await launchUrl(url, mode: LaunchMode.externalApplication).catchError((_) => false);
               }
             },
-            child: const Text('افتح صفحة الدفع ثانيةً'),
+            child: Text(tl('افتح صفحة الدفع ثانيةً')),
           ),
           TextButton(
             onPressed: () => setState(() => _pending = null),
-            child: Text('إلغاء', style: AppType.body(color: AppColors.textMid)),
+            child: Text(tl('إلغاء'), style: AppType.body(color: AppColors.textMid)),
           ),
         ],
       ),

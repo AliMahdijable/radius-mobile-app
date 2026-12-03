@@ -27,6 +27,7 @@ import 'widgets/scope_helper.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// سجل النشاط الكامل — كل العمليات في النظام، مع filter فترة + بحث +
 /// pagination + تصدير.
@@ -93,12 +94,12 @@ class _ActivityLogReportScreenState extends State<ActivityLogReportScreen> {
     final focus = MergedMode.focused;
     final lines = <String>[
       if (m.noteFor(focus?.key,
-              unsupportedText: 'لا حركاتٍ تُقرأ لنوعها من هنا',
-              missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join('، ')]))
+              unsupportedText: tl('لا حركاتٍ تُقرأ لنوعها من هنا'),
+              missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join(tl('، '))]))
           case final n?)
         n,
-      mergedWord('المصاريف لا تُخلط هنا — تظهر في سجلّ كلّ شركةٍ حين تفتحها وحدها',
-          'المصاريف لا تُخلط هنا — تظهر في سجلّ كلّ صفحةٍ حين تفتحها وحدها'),
+      mergedWord(tl('المصاريف لا تُخلط هنا — تظهر في سجلّ كلّ شركةٍ حين تفتحها وحدها'),
+          tl('المصاريف لا تُخلط هنا — تظهر في سجلّ كلّ صفحةٍ حين تفتحها وحدها')),
     ];
     return lines.join('\n');
   }
@@ -155,7 +156,7 @@ class _ActivityLogReportScreenState extends State<ActivityLogReportScreen> {
             ok: r.ok,
             rows: r.rows,
             error: r.error,
-            note: r.ok && r.rows.length >= _rowCap ? 'بلغت ${formatIQD(_rowCap)} حركة — قد تنقص' : null,
+            note: r.ok && r.rows.length >= _rowCap ? tl('بلغت {0} حركة — قد تنقص', [formatIQD(_rowCap)]) : null,
           );
         },
       );

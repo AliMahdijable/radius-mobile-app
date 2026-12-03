@@ -15,6 +15,7 @@ import '../desktop/desk_widgets.dart';
 import '../tickets/ticket_image.dart';
 import 'field_team_widgets.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// المهمّة كما في الموقع (TaskSheet): الحال والنوع والتذكرة، المراحل الأربع، الفنّي باتّصالٍ وواتساب والإسناد، المشترك باتّصالٍ
 /// وواتساب وخريطة، ملاحظةٌ تصل الفنّي، السجلّ الزمنيّ بصوره ومكان الفنّي، ثمّ إعادة الفتح أو الإلغاء بسببه. تُقرأ كلّ ٢٠ ثانية.
@@ -89,7 +90,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
     if (!mounted) return;
     setState(() => _busy = null);
     if (!r.ok) {
-      showSheetSnack(context, r.error ?? 'تعذّر الآن — أعد المحاولة', isError: true);
+      showSheetSnack(context, r.error ?? tl('تعذّر الآن — أعد المحاولة'), isError: true);
       unawaited(_load(quiet: true));
       return;
     }
@@ -112,17 +113,17 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
     final active = _staff.where((s) => s.isActive).toList();
     final picked = await showFieldPickSheet<int>(
       context,
-      title: t.isPaused ? 'استئنافها لـ…' : 'إعادة فتحها لـ…',
-      subtitle: 'لنفس الفنّي، أو اختر غيره — ويصله إشعارها',
+      title: t.isPaused ? tl('استئنافها لـ…') : tl('إعادة فتحها لـ…'),
+      subtitle: tl('لنفس الفنّي، أو اختر غيره — ويصله إشعارها'),
       icon: LucideIcons.userCheck300,
       selected: _reopenTo,
-      empty: 'لا أحد في الفريق بعد — أضفه من «الفريق»',
+      empty: tl('لا أحد في الفريق بعد — أضفه من «الفريق»'),
       options: [
         for (final s in active)
           FieldPickOption<int>(
             value: s.id,
             label: s.fullName,
-            sub: s.id == t.assignedStaffId ? 'صاحبها · ${s.roleLabel}' : s.roleLabel,
+            sub: s.id == t.assignedStaffId ? tl('صاحبها · {0}', [s.roleLabel]) : s.roleLabel,
             icon: LucideIcons.hardHat300,
           ),
       ],
@@ -150,7 +151,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
       pw = typed.password;
       user = typed.user;
     }
-    await _act('cred', () => FieldTeamApi.sendCredentials(t.id, pw!, username: user), 'أُرسل يوزر المشترك وكلمة مروره للفنّي');
+    await _act('cred', () => FieldTeamApi.sendCredentials(t.id, pw!, username: user), tl('أُرسل يوزر المشترك وكلمة مروره للفنّي'));
   }
 
   Future<void> _pickAssignee() async {
@@ -159,17 +160,17 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
     final active = _staff.where((s) => s.isActive).toList();
     final picked = await showFieldPickSheet<int>(
       context,
-      title: t.assignedStaffId != null ? 'إعادة الإسناد' : 'أسندها لـ…',
-      subtitle: 'يصل الفنّي إشعارها فوراً',
+      title: t.assignedStaffId != null ? tl('إعادة الإسناد') : tl('أسندها لـ…'),
+      subtitle: tl('يصل الفنّي إشعارها فوراً'),
       icon: LucideIcons.userCheck300,
       selected: _assignTo,
-      empty: 'لا أحد في الفريق بعد — أضفه من «الفريق»',
+      empty: tl('لا أحد في الفريق بعد — أضفه من «الفريق»'),
       options: [
         for (final s in active)
           FieldPickOption<int>(
             value: s.id,
             label: s.fullName,
-            sub: s.activeTasks > 0 ? '${s.roleLabel} · عنده ${s.activeTasks} جارية' : s.roleLabel,
+            sub: s.activeTasks > 0 ? tl('{0} · عنده {1} جارية', [s.roleLabel, s.activeTasks]) : s.roleLabel,
             icon: LucideIcons.hardHat300,
           ),
       ],
@@ -180,14 +181,14 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
   Future<void> _cancel() async {
     final reason = await showFieldSheet<String>(context, const _CancelSheet());
     if (reason == null || !mounted) return;
-    await _act('cancel', () => FieldTeamApi.cancel(widget.taskId, reason: reason), 'أُلغيت المهمّة');
+    await _act('cancel', () => FieldTeamApi.cancel(widget.taskId, reason: reason), tl('أُلغيت المهمّة'));
   }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final t = _task;
-    final title = t == null ? 'المهمّة' : 'مهمّة #${t.id}';
+    final title = t == null ? tl('المهمّة') : tl('مهمّة #{0}', [t.id]);
     return PopScope<bool>(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -203,7 +204,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
             scrolledUnderElevation: 0,
             iconTheme: IconThemeData(color: AppColors.textHi),
             leading: IconButton(
-              tooltip: 'رجوع',
+              tooltip: tl('رجوع'),
               icon: const BackButtonIcon(),
               onPressed: () => Navigator.of(context).pop(_changed),
             ),
@@ -223,8 +224,8 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                             key: const ValueKey('field-task-error'),
                             icon: LucideIcons.circleX300,
                             tone: AppTone.danger,
-                            title: 'تعذّر جلب المهمّة',
-                            sub: _error ?? 'اسحب للأسفل لإعادة المحاولة',
+                            title: tl('تعذّر جلب المهمّة'),
+                            sub: _error ?? tl('اسحب للأسفل لإعادة المحاولة'),
                           ),
                         ]
                       : _content(t),
@@ -249,7 +250,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
         FieldStatusPill(status: t.status, label: t.statusLabel),
         if ((t.typeName ?? '').isNotEmpty) FieldPill(label: t.typeName!, tone: AppTone.brand),
         if (t.fromTicket)
-          FieldPill(label: t.ticketId != null ? 'من تذكرة المشترك #${t.ticketId}' : 'من تذكرة المشترك', icon: LucideIcons.ticket300),
+          FieldPill(label: t.ticketId != null ? tl('من تذكرة المشترك #{0}', [t.ticketId]) : tl('من تذكرة المشترك'), icon: LucideIcons.ticket300),
       ]),
       const SizedBox(height: Sp.sm),
       Text(iso(t.title),
@@ -271,27 +272,27 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
           key: const ValueKey('field-task-failed'),
           icon: LucideIcons.circleX300,
           tone: AppTone.danger,
-          title: 'تعذّرت المهمّة',
-          text: [if ((t.failReason ?? '').isNotEmpty) t.failReason!, 'أعد إسنادها لنفس الفنّي أو لغيره من أدناه، أو ألغها.'].join('\n'),
+          title: tl('تعذّرت المهمّة'),
+          text: [if ((t.failReason ?? '').isNotEmpty) t.failReason!, tl('أعد إسنادها لنفس الفنّي أو لغيره من أدناه، أو ألغها.')].join('\n'),
         )
       else if (t.isPaused)
         FieldNote(
           key: const ValueKey('field-task-paused'),
           icon: LucideIcons.circlePause300,
           tone: AppTone.warning,
-          title: t.holdUntil != null ? 'أجّلها الفنّي إلى ${fieldAtText(t.holdUntil)}' : 'علّقها الفنّي',
-          text: [if ((t.holdReason ?? '').isNotEmpty) t.holdReason!, 'استأنفها لنفس الفنّي أو لغيره من «استئناف المهمّة» أدناه، أو ألغها.']
+          title: t.holdUntil != null ? tl('أجّلها الفنّي إلى {0}', [fieldAtText(t.holdUntil)]) : tl('علّقها الفنّي'),
+          text: [if ((t.holdReason ?? '').isNotEmpty) t.holdReason!, tl('استأنفها لنفس الفنّي أو لغيره من «استئناف المهمّة» أدناه، أو ألغها.')]
               .join('\n'),
         )
       else if (t.status == 'cancelled')
-        const FieldNote(icon: LucideIcons.ban300, tone: AppTone.neutral, title: 'أُلغيت المهمّة', text: '')
+        FieldNote(icon: LucideIcons.ban300, tone: AppTone.neutral, title: tl('أُلغيت المهمّة'), text: '')
       else
         FieldCard(
           child: Column(children: [
             _Stepper(status: t.status),
             if (t.status == 'new') ...[
               const SizedBox(height: Sp.md),
-              Text('بانتظار إسنادك — اختر الفنّي أدناه',
+              Text(tl('بانتظار إسنادك — اختر الفنّي أدناه'),
                   textAlign: TextAlign.center, style: AppType.label(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w700)),
             ],
           ]),
@@ -303,8 +304,8 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           FieldSectionHead(
             icon: LucideIcons.hardHat300,
-            title: 'الفنّي',
-            desc: t.assignedAt != null && (t.assignedStaffName ?? '').isNotEmpty ? 'أُسندت ${fieldAgo(t.assignedAt)}' : null,
+            title: tl('الفنّي'),
+            desc: t.assignedAt != null && (t.assignedStaffName ?? '').isNotEmpty ? tl('أُسندت {0}', [fieldAgo(t.assignedAt)]) : null,
           ),
           const SizedBox(height: Sp.md),
           if ((t.assignedStaffName ?? '').isNotEmpty)
@@ -324,7 +325,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 FieldIconButton(
                   key: const ValueKey('field-tech-call'),
                   icon: LucideIcons.phone300,
-                  tooltip: 'اتّصل بـ${tech!.fullName}',
+                  tooltip: tl('اتّصل بـ{0}', [tech!.fullName]),
                   onTap: () => unawaited(fieldCall(context, tech!.phone!)),
                 ),
                 const SizedBox(width: Sp.x6),
@@ -332,13 +333,13 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                   key: const ValueKey('field-tech-wa'),
                   icon: LucideIcons.messageCircle300,
                   tone: AppTone.success,
-                  tooltip: 'واتساب ${tech.fullName}',
+                  tooltip: tl('واتساب {0}', [tech.fullName]),
                   onTap: () => unawaited(fieldWhatsApp(context, tech!.phone)),
                 ),
               ],
             ])
           else
-            Text('لم تُسند لأحدٍ بعد', style: AppType.body(color: AppColors.textMid)),
+            Text(tl('لم تُسند لأحدٍ بعد'), style: AppType.body(color: AppColors.textMid)),
           if (t.actions.contains('assign') && const {'assigned', 'on_way', 'working'}.contains(t.status) && !_reopenOk) ...[
             const SizedBox(height: Sp.md),
             Divider(height: 1, color: AppColors.border),
@@ -348,7 +349,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
               child: FieldOutlineButton(
                 key: const ValueKey('field-assign-locked'),
                 icon: LucideIcons.lock300,
-                label: 'تغيير الفنّي',
+                label: tl('تغيير الفنّي'),
                 onTap: () => fieldLockedTap(context, kFieldNeedReopen),
               ),
             ),
@@ -360,7 +361,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
               key: const ValueKey('field-assign-pick'),
               icon: LucideIcons.userCheck300,
               text: _staff.where((s) => s.id == _assignTo).map((s) => s.fullName).firstOrNull,
-              placeholder: t.assignedStaffId != null ? 'إعادة الإسناد لـ…' : 'أسندها لـ…',
+              placeholder: t.assignedStaffId != null ? tl('إعادة الإسناد لـ…') : tl('أسندها لـ…'),
               onTap: _busy != null ? null : _pickAssignee,
             ),
             const SizedBox(height: Sp.sm),
@@ -369,11 +370,11 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
               child: FieldFilledButton(
                 key: const ValueKey('field-assign'),
                 icon: LucideIcons.userCheck300,
-                label: 'إسناد',
+                label: tl('إسناد'),
                 busy: _busy == 'assign',
                 onTap: _assignTo == null || _busy != null
                     ? null
-                    : () => unawaited(_act('assign', () => FieldTeamApi.assign(t.id, _assignTo!), 'أُسندت — وصل الفنّي إشعارها')),
+                    : () => unawaited(_act('assign', () => FieldTeamApi.assign(t.id, _assignTo!), tl('أُسندت — وصل الفنّي إشعارها'))),
               ),
             ),
           ],
@@ -389,8 +390,8 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
             FieldSectionHead(
               icon: t.isPaused ? LucideIcons.circlePlay300 : LucideIcons.rotateCcw300,
               tone: t.isPaused ? AppTone.warning : AppTone.brand,
-              title: t.isPaused ? 'استئناف المهمّة' : (t.status == 'failed' ? 'إعادة إسنادها' : 'إعادة فتح المهمّة'),
-              desc: 'لنفس الفنّي، أو اختر غيره — ويصله إشعارها',
+              title: t.isPaused ? tl('استئناف المهمّة') : (t.status == 'failed' ? tl('إعادة إسنادها') : tl('إعادة فتح المهمّة')),
+              desc: tl('لنفس الفنّي، أو اختر غيره — ويصله إشعارها'),
             ),
             const SizedBox(height: Sp.md),
             if (_reopenOk) ...[
@@ -399,8 +400,8 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 icon: LucideIcons.userCheck300,
                 text: _staff.where((s) => s.id == _reopenTo).map((s) => s.fullName).firstOrNull,
                 placeholder: (t.assignedStaffName ?? '').isNotEmpty && (tech?.isActive ?? false)
-                    ? 'لنفس الفنّي — ${t.assignedStaffName}'
-                    : 'بانتظار الإسناد (تختار لاحقاً)',
+                    ? tl('لنفس الفنّي — {0}', [t.assignedStaffName])
+                    : tl('بانتظار الإسناد (تختار لاحقاً)'),
                 onTap: _busy != null ? null : _pickReopenTo,
               ),
               const SizedBox(height: Sp.sm),
@@ -409,12 +410,12 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 child: FieldFilledButton(
                   key: const ValueKey('field-reopen'),
                   icon: t.isPaused ? LucideIcons.circlePlay300 : LucideIcons.rotateCcw300,
-                  label: t.isPaused ? 'استئناف' : 'إعادة فتح',
+                  label: t.isPaused ? tl('استئناف') : tl('إعادة فتح'),
                   busy: _busy == 'reopen',
                   onTap: _busy != null
                       ? null
                       : () => unawaited(_act('reopen', () => FieldTeamApi.reopen(t.id, staffId: _reopenTo),
-                          t.isPaused ? 'استُؤنفت المهمّة — وصل الفنّي إشعارها' : 'أُعيد فتحها')),
+                          t.isPaused ? tl('استُؤنفت المهمّة — وصل الفنّي إشعارها') : tl('أُعيد فتحها'))),
                 ),
               ),
             ] else
@@ -423,7 +424,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 child: FieldOutlineButton(
                   key: const ValueKey('field-reopen-locked'),
                   icon: LucideIcons.lock300,
-                  label: t.isPaused ? 'استئناف' : 'إعادة فتح',
+                  label: t.isPaused ? tl('استئناف') : tl('إعادة فتح'),
                   onTap: () => fieldLockedTap(context, kFieldNeedReopen),
                 ),
               ),
@@ -443,7 +444,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 const SizedBox(width: Sp.md),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('المشترك', style: AppType.micro(color: AppColors.textMid).copyWith(fontWeight: FontWeight.w600)),
+                    Text(tl('المشترك'), style: AppType.micro(color: AppColors.textMid).copyWith(fontWeight: FontWeight.w600)),
                     Text(iso(who), style: AppType.bodyBold(color: AppColors.textHi)),
                     if (Sees.usernames && (sub?.name ?? '').isNotEmpty && (sub?.username ?? '').isNotEmpty)
                       Text(iso(sub!.username!), style: AppType.micro(color: AppColors.textMid)),
@@ -453,7 +454,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 ),
               ])
             else
-              const FieldSectionHead(icon: LucideIcons.mapPin300, tone: AppTone.info, title: 'الموقع'),
+              FieldSectionHead(icon: LucideIcons.mapPin300, tone: AppTone.info, title: tl('الموقع')),
             if ((t.address ?? '').isNotEmpty) ...[
               const SizedBox(height: Sp.md),
               Container(
@@ -473,14 +474,14 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                   FieldQuickLink(
                     key: const ValueKey('field-sub-call'),
                     icon: LucideIcons.phone300,
-                    label: 'اتّصال',
+                    label: tl('اتّصال'),
                     tone: AppTone.brand,
                     onTap: () => unawaited(fieldCall(context, sub!.mainPhone!)),
                   ),
                   FieldQuickLink(
                     key: const ValueKey('field-sub-wa'),
                     icon: LucideIcons.messageCircle300,
-                    label: 'واتساب',
+                    label: tl('واتساب'),
                     tone: AppTone.success,
                     onTap: () => unawaited(fieldWhatsApp(context, sub!.mainPhone)),
                   ),
@@ -489,9 +490,9 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                   FieldQuickLink(
                     key: const ValueKey('field-sub-map'),
                     icon: LucideIcons.navigation300,
-                    label: 'الخريطة',
+                    label: tl('الخريطة'),
                     tone: AppTone.info,
-                    onTap: () => unawaited(fieldOpenUrl(context, maps, failText: 'تعذّر فتح الخريطة')),
+                    onTap: () => unawaited(fieldOpenUrl(context, maps, failText: tl('تعذّر فتح الخريطة'))),
                   ),
               ]),
             ],
@@ -504,7 +505,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(R.md)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Wrap(spacing: Sp.x6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                    Text('الرقم الثاني', style: AppType.micro(color: AppColors.textMid)),
+                    Text(tl('الرقم الثاني'), style: AppType.micro(color: AppColors.textMid)),
                     Text(iso(sub!.otherPhone!), style: AppType.bodyStrong(color: AppColors.textHi)),
                   ]),
                   const SizedBox(height: Sp.sm),
@@ -512,14 +513,14 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                     FieldQuickLink(
                       key: const ValueKey('field-sub-call2'),
                       icon: LucideIcons.phone300,
-                      label: 'اتّصال',
+                      label: tl('اتّصال'),
                       tone: AppTone.brand,
                       onTap: () => unawaited(fieldCall(context, sub.otherPhone!)),
                     ),
                     FieldQuickLink(
                       key: const ValueKey('field-sub-wa2'),
                       icon: LucideIcons.messageCircle300,
-                      label: 'واتساب',
+                      label: tl('واتساب'),
                       tone: AppTone.success,
                       onTap: () => unawaited(fieldWhatsApp(context, sub.otherPhone)),
                     ),
@@ -537,15 +538,15 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                   Icon(LucideIcons.keyRound300, size: 16, color: AppColors.success),
                   const SizedBox(width: Sp.x6),
                   Expanded(
-                    child: Text('أُرسل يوزره وكلمة مروره للفنّي',
+                    child: Text(tl('أُرسل يوزره وكلمة مروره للفنّي'),
                         maxLines: 3, style: AppType.label(color: AppColors.success).copyWith(fontWeight: FontWeight.w700)),
                   ),
                   TextButton(
                     key: const ValueKey('field-creds-drop'),
                     onPressed: _busy != null
                         ? null
-                        : () => unawaited(_act('cred', () => FieldTeamApi.dropCredentials(t.id), 'سُحبت بيانات الدخول من الفنّي')),
-                    child: Text('سحبها', style: AppType.label(color: AppColors.textMid)),
+                        : () => unawaited(_act('cred', () => FieldTeamApi.dropCredentials(t.id), tl('سُحبت بيانات الدخول من الفنّي'))),
+                    child: Text(tl('سحبها'), style: AppType.label(color: AppColors.textMid)),
                   ),
                 ])
               else
@@ -554,7 +555,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                   child: FieldOutlineButton(
                     key: const ValueKey('field-creds-send'),
                     icon: LucideIcons.keyRound300,
-                    label: 'أرسل يوزره وكلمة مروره للفنّي',
+                    label: tl('أرسل يوزره وكلمة مروره للفنّي'),
                     busy: _busy == 'cred',
                     onTap: _busy != null ? null : () => unawaited(_sendCreds()),
                   ),
@@ -568,18 +569,18 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
       const SizedBox(height: Sp.md),
       FieldCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const FieldSectionHead(
+          FieldSectionHead(
             icon: LucideIcons.messageSquareText300,
             tone: AppTone.info,
-            title: 'ملاحظة للفنّي',
-            desc: 'تصله بإشعارٍ إن كانت المهمّة عنده',
+            title: tl('ملاحظة للفنّي'),
+            desc: tl('تصله بإشعارٍ إن كانت المهمّة عنده'),
           ),
           const SizedBox(height: Sp.md),
           FieldTextBox(
             key: const ValueKey('field-note'),
             controller: _note,
             icon: LucideIcons.messageSquare300,
-            hint: 'مثلاً: المشترك ينتظرك بعد الساعة ٤',
+            hint: tl('مثلاً: المشترك ينتظرك بعد الساعة ٤'),
             minLines: 2,
             maxLines: 5,
             maxLength: 1000,
@@ -591,11 +592,11 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
             child: FieldFilledButton(
               key: const ValueKey('field-note-send'),
               icon: LucideIcons.send300,
-              label: 'إرسال',
+              label: tl('إرسال'),
               busy: _busy == 'note',
               onTap: _note.text.trim().isEmpty || _busy != null
                   ? null
-                  : () => unawaited(_act('note', () => FieldTeamApi.note(t.id, _note.text), 'أُضيفت الملاحظة')),
+                  : () => unawaited(_act('note', () => FieldTeamApi.note(t.id, _note.text), tl('أُضيفت الملاحظة'))),
             ),
           ),
         ]),
@@ -606,10 +607,10 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
       FieldCard(
         key: const ValueKey('field-task-log'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const FieldSectionHead(icon: LucideIcons.clock300, tone: AppTone.neutral, title: 'سجلّ المهمّة'),
+          FieldSectionHead(icon: LucideIcons.clock300, tone: AppTone.neutral, title: tl('سجلّ المهمّة')),
           const SizedBox(height: Sp.md),
           if (_events.isEmpty)
-            Text('لا شيء بعد', style: AppType.muted(color: AppColors.textMid))
+            Text(tl('لا شيء بعد'), style: AppType.muted(color: AppColors.textMid))
           else
             for (final (i, e) in _events.reversed.indexed) _EventRow(taskId: t.id, event: e, last: i == _events.length - 1),
         ]),
@@ -623,7 +624,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
             key: ValueKey(_reopenOk ? 'field-cancel' : 'field-cancel-locked'),
             icon: _reopenOk ? LucideIcons.circleX300 : LucideIcons.lock300,
             tone: AppTone.danger,
-            label: 'إلغاء المهمّة',
+            label: tl('إلغاء المهمّة'),
             busy: _busy == 'cancel',
             onTap: !_reopenOk ? () => fieldLockedTap(context, kFieldNeedReopen) : (_busy != null ? null : () => unawaited(_cancel())),
           ),
@@ -710,15 +711,15 @@ class _Stepper extends StatelessWidget {
 ({IconData icon, AppTone tone, String title}) _eventLook(FieldEvent e) {
   switch (e.kind) {
     case 'created':
-      return (icon: LucideIcons.plus300, tone: AppTone.neutral, title: 'أُنشئت');
+      return (icon: LucideIcons.plus300, tone: AppTone.neutral, title: tl('أُنشئت'));
     case 'assigned':
-      return (icon: LucideIcons.userCheck300, tone: AppTone.brand, title: 'أُسندت');
+      return (icon: LucideIcons.userCheck300, tone: AppTone.brand, title: tl('أُسندت'));
     case 'unassigned':
-      return (icon: LucideIcons.userX300, tone: AppTone.warning, title: 'أُلغي الإسناد');
+      return (icon: LucideIcons.userX300, tone: AppTone.warning, title: tl('أُلغي الإسناد'));
     case 'note':
-      return (icon: LucideIcons.messageSquareText300, tone: AppTone.info, title: 'ملاحظة');
+      return (icon: LucideIcons.messageSquareText300, tone: AppTone.info, title: tl('ملاحظة'));
   }
-  final label = e.statusLabel ?? 'تغيّرت الحال';
+  final label = e.statusLabel ?? tl('تغيّرت الحال');
   return switch (e.statusTo) {
     'done' => (icon: LucideIcons.circleCheck300, tone: AppTone.success, title: label),
     'failed' => (icon: LucideIcons.circleX300, tone: AppTone.danger, title: label),
@@ -760,7 +761,7 @@ class _EventRow extends StatelessWidget {
               ]),
               if (e.statusTo == 'paused' && e.holdUntil != null) ...[
                 const SizedBox(height: 2),
-                Text('إلى ${fieldAtText(e.holdUntil)}',
+                Text(tl('إلى {0}', [fieldAtText(e.holdUntil)]),
                     style: AppType.micro(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w700)),
               ],
               if ((e.note ?? '').isNotEmpty) ...[
@@ -780,13 +781,13 @@ class _EventRow extends StatelessWidget {
                 const SizedBox(height: Sp.x6),
                 InkWell(
                   borderRadius: BorderRadius.circular(R.sm),
-                  onTap: () => unawaited(fieldOpenUrl(context, at, failText: 'تعذّر فتح الخريطة')),
+                  onTap: () => unawaited(fieldOpenUrl(context, at, failText: tl('تعذّر فتح الخريطة'))),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(LucideIcons.mapPin300, size: 14, color: AppColors.brand),
                       const SizedBox(width: 4),
-                      Text('مكان الفنّي عندها', style: AppType.micro(color: AppColors.brand).copyWith(fontWeight: FontWeight.w700)),
+                      Text(tl('مكان الفنّي عندها'), style: AppType.micro(color: AppColors.brand).copyWith(fontWeight: FontWeight.w700)),
                     ]),
                   ),
                 ),
@@ -841,7 +842,7 @@ class _EventImageState extends State<_EventImage> {
     Theme.of(context); // theme-dep (dark-mode)
     final b = _bytes;
     if (_expired) {
-      return Text('الصورة لم تعد محفوظة', style: AppType.micro(color: AppColors.textMid));
+      return Text(tl('الصورة لم تعد محفوظة'), style: AppType.micro(color: AppColors.textMid));
     }
     if (b == null) {
       return InkWell(
@@ -857,13 +858,13 @@ class _EventImageState extends State<_EventImage> {
               : Column(mainAxisSize: MainAxisSize.min, children: [
                   Icon(LucideIcons.imageOff300, size: 20, color: AppColors.textLow),
                   const SizedBox(height: 4),
-                  Text('اضغط للإعادة', style: AppType.micro(color: AppColors.textMid)),
+                  Text(tl('اضغط للإعادة'), style: AppType.micro(color: AppColors.textMid)),
                 ]),
         ),
       );
     }
     return Semantics(
-      label: 'صورة من الفريق — اضغط للتكبير',
+      label: tl('صورة من الفريق — اضغط للتكبير'),
       button: true,
       child: GestureDetector(
         key: ValueKey('field-event-image-${widget.eventId}'),
@@ -908,31 +909,31 @@ class _CredSheetState extends State<_CredSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.keyRound300,
-        title: 'بيانات دخول المشترك',
-        subtitle: 'تصل الفنّي في المهمّة وحدها، وتُمحى حين تُنجز',
+        title: tl('بيانات دخول المشترك'),
+        subtitle: tl('تصل الفنّي في المهمّة وحدها، وتُمحى حين تُنجز'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('field-creds-confirm'),
-        label: 'إرسال للفنّي',
+        label: tl('إرسال للفنّي'),
         icon: LucideIcons.send300,
         onPressed: ready ? () => Navigator.of(context).pop((user: _user.text.trim(), password: _pw.text)) : null,
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SheetSection(
-          label: 'اليوزر',
+          label: tl('اليوزر'),
           child: FieldTextBox(
-              key: const ValueKey('field-creds-user'), controller: _user, icon: LucideIcons.atSign300, hint: 'يوزر المشترك', ltr: true),
+              key: const ValueKey('field-creds-user'), controller: _user, icon: LucideIcons.atSign300, hint: tl('يوزر المشترك'), ltr: true),
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'كلمة المرور',
+          label: tl('كلمة المرور'),
           child: FieldTextBox(
             key: const ValueKey('field-creds-pw'),
             controller: _pw,
             icon: LucideIcons.keyRound300,
-            hint: 'كلمة مرور المشترك',
+            hint: tl('كلمة مرور المشترك'),
             ltr: true,
             onChanged: (_) => setState(() {}),
           ),
@@ -967,25 +968,25 @@ class _CancelSheetState extends State<_CancelSheet> {
         icon: LucideIcons.circleX300,
         tint: AppTone.danger.fill,
         tintBg: AppTone.danger.softBg,
-        title: 'إلغاء المهمّة؟',
-        subtitle: 'يصل الفنّي إشعارٌ بإلغائها',
+        title: tl('إلغاء المهمّة؟'),
+        subtitle: tl('يصل الفنّي إشعارٌ بإلغائها'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('field-cancel-confirm'),
-        label: 'تأكيد الإلغاء',
+        label: tl('تأكيد الإلغاء'),
         icon: LucideIcons.circleX300,
         color: AppColors.errorFill,
         onPressed: () => Navigator.of(context).pop(_reason.text.trim()),
       ),
       body: SheetSection(
-        label: 'سبب الإلغاء',
-        footnote: 'اختياريّ — حتى ٣٠٠ حرف',
+        label: tl('سبب الإلغاء'),
+        footnote: tl('اختياريّ — حتى ٣٠٠ حرف'),
         child: FieldTextBox(
           key: const ValueKey('field-cancel-reason'),
           controller: _reason,
           icon: LucideIcons.messageSquare300,
-          hint: 'مثلاً: المشترك أصلح الخلل بنفسه',
+          hint: tl('مثلاً: المشترك أصلح الخلل بنفسه'),
           minLines: 2,
           maxLines: 4,
           maxLength: 300,

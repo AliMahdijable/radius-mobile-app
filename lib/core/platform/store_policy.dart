@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// سياسة المتجر — ما يُخفى في نسخة آيفون (App Store 3.1.1 / 3.1.3).
 ///
@@ -23,7 +24,7 @@ class StorePolicy {
   // الخادم نفسه يكتب رسائل فيها دعوةٌ للشراء («… أو رقّ باقتك»، «فعّل كوداً
   // للمتابعة»). على آيفون تُحذف الجملة الداعية وتبقى المعلومة.
 
-  static const _shadda = '[ًَِّ]*'; // شدّة/كسرة/تنوين/فتحة في أيّ ترتيب
+  static final _shadda = tl('[ًَِّ]*'); // شدّة/كسرة/تنوين/فتحة في أيّ ترتيب
 
   static final List<(RegExp, String)> _rules = [
     // «انتهى اشتراكك — فعّل كوداً للمتابعة» ← «انتهى اشتراكك»
@@ -37,7 +38,7 @@ class StorePolicy {
     // «في باقتك (3)» ← «(3)» — ذكر الباقة في سياق الحدّ
     (RegExp('\\s*في\\s*باقت(?:ك|كم)'), ''),
     // «باقتك تسمح بـ…» ← «حسابك يسمح بـ…»
-    (RegExp('باقت(?:ك|كم)\\s*تسمح'), 'حسابك يسمح'),
+    (RegExp('باقت(?:ك|كم)\\s*تسمح'), tl('حسابك يسمح')),
   ];
 
   /// جملةٌ ما تزال تدعو للشراء/الترقية/التفعيل بعد القواعد — تُحذف قطعتها
@@ -55,7 +56,7 @@ class StorePolicy {
     if (!hidePurchaseFlows || message.isEmpty) return message;
     final out = _scrub(message);
     // لا يبقى شيءٌ مفهوم ← رسالةٌ محايدة بدل فراغ.
-    return out.isEmpty ? 'تعذّر إتمام العمليّة' : out;
+    return out.isEmpty ? tl('تعذّر إتمام العمليّة') : out;
   }
 
   /// كـ[storeSafe] لسطرٍ **ضمن نصٍّ أطول** (عنوان جواب المساعد، خطوةٌ منه):

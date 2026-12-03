@@ -12,6 +12,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../services/merged_mode.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// telegramBindingsSheet — قائمة المشتركين المربوطين ببوت تلغرام.
 /// - بحث نصّي (اسم / يوزر / phone)
@@ -113,24 +114,24 @@ class _BindingsSheetState extends State<_BindingsSheet> {
 
   Future<void> _unbind(TelegramBinding b) async {
     final sub = _subsByIdx[b.sas4Idx];
-    final display = sub?.fullName ?? sub?.username ?? 'مشترك ${b.sas4Idx}';
+    final display = sub?.fullName ?? sub?.username ?? tl('مشترك {0}', [b.sas4Idx]);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('فكّ الربط',
+        title: Text(tl('فكّ الربط'),
             style: TextStyle(fontFamily: AppType.family, fontWeight: FontWeight.w700)),
-        content: Text('فكّ ربط "$display" من بوت تلغرام؟',
+        content: Text(tl('فكّ ربط "{0}" من بوت تلغرام؟', [display]),
             style: TextStyle(fontFamily: AppType.family, height: 1.5)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('إلغاء', style: TextStyle(fontFamily: AppType.family)),
+            child: Text(tl('إلغاء'), style: TextStyle(fontFamily: AppType.family)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('فكّ',
+            child: Text(tl('فكّ'),
                 style: TextStyle(
                     fontFamily: AppType.family, fontWeight: FontWeight.w700)),
           ),
@@ -143,7 +144,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
     if (done) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content:
-            Text('تمّ فكّ الربط', style: TextStyle(fontFamily: AppType.family)),
+            Text(tl('تمّ فكّ الربط'), style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.brand,
         behavior: SnackBarBehavior.floating,
       ));
@@ -152,7 +153,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content:
-            Text('فشل فكّ الربط', style: TextStyle(fontFamily: AppType.family)),
+            Text(tl('فشل فكّ الربط'), style: TextStyle(fontFamily: AppType.family)),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -182,8 +183,8 @@ class _BindingsSheetState extends State<_BindingsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.link2300,
-        title: 'المرتبطون',
-        subtitle: 'المشتركون المربوطون ببوت تلغرام',
+        title: tl('المرتبطون'),
+        subtitle: tl('المشتركون المربوطون ببوت تلغرام'),
         tint: AppColors.channelTelegram,
         tintBg: AppColors.channelTelegramSoftBg,
         onClose: () => Navigator.of(context).pop(),
@@ -215,7 +216,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
                       decoration: InputDecoration(
                         border: InputBorder.none,
                         isCollapsed: true,
-                        hintText: 'بحث بالاسم / اليوزر / الرقم',
+                        hintText: tl('بحث بالاسم / اليوزر / الرقم'),
                         hintStyle: AppType.body(color: AppColors.textLow),
                       ),
                     ),
@@ -246,7 +247,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
                             child: Padding(
                               padding: const EdgeInsets.all(24),
                               child: Text(
-                                'لا نتائج مطابقة للبحث',
+                                tl('لا نتائج مطابقة للبحث'),
                                 style: AppType.subtitle(),
                               ),
                             ),
@@ -264,7 +265,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
 
   Widget _bindingTile(TelegramBinding b) {
     final sub = _subsByIdx[b.sas4Idx];
-    final display = sub?.fullName ?? sub?.username ?? 'مشترك ${b.sas4Idx}';
+    final display = sub?.fullName ?? sub?.username ?? tl('مشترك {0}', [b.sas4Idx]);
     final tgHandle = b.tgUsername != null && b.tgUsername!.isNotEmpty
         ? '@${b.tgUsername}'
         : (b.tgFirstName ?? '');
@@ -325,7 +326,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
                               color: AppColors.dangerSoftBg,
                               borderRadius: BorderRadius.circular(R.pill),
                             ),
-                            child: Text('محظور',
+                            child: Text(tl('محظور'),
                                 style: AppType.daysWordBold(color: AppColors.error)),
                           ),
                         ],
@@ -355,7 +356,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
                 icon:
                     Icon(LucideIcons.unlink300, size: 15, color: AppColors.error),
                 onPressed: () => _unbind(b),
-                tooltip: 'فكّ الربط',
+                tooltip: tl('فكّ الربط'),
                 splashRadius: 18,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -374,10 +375,10 @@ class _BindingsSheetState extends State<_BindingsSheet> {
         children: [
           Icon(LucideIcons.userX300, size: 40, color: AppColors.textLow),
           const SizedBox(height: 10),
-          Text('لا يوجد مشتركون مربوطون بعد',
+          Text(tl('لا يوجد مشتركون مربوطون بعد'),
               style: AppType.bodyStrong(color: AppColors.textMid)),
           const SizedBox(height: 6),
-          Text('استعمل "ربط مشترك" أو "بث روابط جماعي"',
+          Text(tl('استعمل "ربط مشترك" أو "بث روابط جماعي"'),
               style: AppType.muted()),
         ],
       ),

@@ -5,6 +5,7 @@ import 'package:pdf/src/pdf/font/bidi_utils.dart' as pdf_bidi;
 import 'package:pdf/widgets.dart' as pw;
 
 import '../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رقمٌ في ملخّص ملفّ PDF (بطاقة): عنوانه وقيمته كما على الشاشة — لا يُحسب هنا شيء.
 @immutable
@@ -354,9 +355,9 @@ class PdfKit {
         child: pw.Row(children: [
           pw.Text(appName, style: st(size: 8, color: muted, bold: true), textDirection: pw.TextDirection.ltr),
           pw.Expanded(
-            child: pw.Center(child: rtl('صفحة ${ctx.pageNumber} من ${ctx.pagesCount}', st(size: 8, color: muted), align: pw.TextAlign.center)),
+            child: pw.Center(child: rtl(tl('صفحة {0} من {1}', [ctx.pageNumber, ctx.pagesCount]), st(size: 8, color: muted), align: pw.TextAlign.center)),
           ),
-          rtl('طبع ${stamp(printedAt)}', st(size: 8, color: muted)),
+          rtl(tl('طبع {0}', [stamp(printedAt)]), st(size: 8, color: muted)),
         ]),
       );
 }

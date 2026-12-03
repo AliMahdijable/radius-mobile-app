@@ -4,6 +4,7 @@ import '../api/connection_auto_api.dart';
 import 'auth_storage.dart';
 import 'connection_readings_uploader.dart';
 import 'device_warm_service.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «افحص الآن» في «تنبيهات المشتركين» (٤ نوفمبر — المالك: «زر فحص الان هذا فكرته من هو خارج شبكه او داخله يستدعي داله الفحص
 /// وينتظر لحد مايكمل الفحص ويعطي النتيجه وانتبه من تكرار النقر ع الزر»):
@@ -80,28 +81,28 @@ class ConnCheckNow {
 
   static Future<ConnCheckResult> _run() async {
     running.value = true;
-    progress.value = 'يتأكّد من شبكتك…';
+    progress.value = tl('يتأكّد من شبكتك…');
     ConnCheckResult res;
     String? admin;
     try {
       admin = await AuthStorage.readAdminId();
       final local = await DeviceWarmService.checkNow(
-        onProgress: (done, total) => progress.value = 'يفحص أجهزة مشتركيك من شبكتك… $done/$total',
+        onProgress: (done, total) => progress.value = tl('يفحص أجهزة مشتركيك من شبكتك… {0}/{1}', [done, total]),
       );
       if (local.onNet) {
-        progress.value = 'يرسل القراءات…';
+        progress.value = tl('يرسل القراءات…');
         final st = await ConnectionReadingsUploader.collectNow(local.subs);
         res = st == null
-            ? const ConnCheckResult(ok: false, via: 'local', message: 'فُحصت أجهزتك لكن تعذّر إرسال القراءات — حاول بعد قليل')
+            ? ConnCheckResult(ok: false, via: 'local', message: tl('فُحصت أجهزتك لكن تعذّر إرسال القراءات — حاول بعد قليل'))
             : ConnCheckResult(ok: true, via: 'local', message: localMessage(st), readable: st.usable, atMs: DateTime.now().millisecondsSinceEpoch);
       } else if (local.reason == 'no_devices') {
-        res = const ConnCheckResult(ok: false, via: 'none', message: 'شركتك لا تعطي عناوين أجهزة المشتركين — لا يُفحص منها');
+        res = ConnCheckResult(ok: false, via: 'none', message: tl('شركتك لا تعطي عناوين أجهزة المشتركين — لا يُفحص منها'));
       } else {
-        progress.value = 'خارج شبكتك — يفحص عبر VPN… (قد يأخذ دقيقة)';
+        progress.value = tl('خارج شبكتك — يفحص عبر VPN… (قد يأخذ دقيقة)');
         res = await ConnectionAutoApi.vpnCheckNow();
       }
     } catch (_) {
-      res = const ConnCheckResult(ok: false, via: 'none', message: 'تعذّر الفحص الآن — حاول بعد قليل');
+      res = ConnCheckResult(ok: false, via: 'none', message: tl('تعذّر الفحص الآن — حاول بعد قليل'));
     } finally {
       running.value = false;
       progress.value = null;
@@ -119,11 +120,11 @@ class ConnCheckNow {
   /// نصّ نتيجة الفحص من الشبكة: المقروء، ومن صار «تحت المراقبة»، ومن تأكّد، ومن حُلّ — أو «لا مشاكل جديدة».
   @visibleForTesting
   static String localMessage(({int sent, int usable, int watching, int confirmed, int resolved}) st) {
-    final parts = <String>['فُحص من شبكتك ✓ — قُرئ ${st.usable} جهازاً'];
-    if (st.watching > 0) parts.add('${st.watching} صار تحت المراقبة');
-    if (st.confirmed > 0) parts.add('${st.confirmed} تأكّدت مشكلته');
-    if (st.resolved > 0) parts.add('${st.resolved} حُلّت');
-    if (st.watching == 0 && st.confirmed == 0) parts.add('لا مشاكل جديدة');
+    final parts = <String>[tl('فُحص من شبكتك ✓ — قُرئ {0} جهازاً', [st.usable])];
+    if (st.watching > 0) parts.add(tl('{0} صار تحت المراقبة', [st.watching]));
+    if (st.confirmed > 0) parts.add(tl('{0} تأكّدت مشكلته', [st.confirmed]));
+    if (st.resolved > 0) parts.add(tl('{0} حُلّت', [st.resolved]));
+    if (st.watching == 0 && st.confirmed == 0) parts.add(tl('لا مشاكل جديدة'));
     return parts.join(' — ');
   }
 }

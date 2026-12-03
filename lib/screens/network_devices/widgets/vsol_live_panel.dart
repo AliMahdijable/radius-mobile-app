@@ -30,6 +30,7 @@ import '_grade.dart';
 import 'desk_device_kit.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/widgets/copyable.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لوحة مراقبة حيّة لـ**OLT** ‏(VSOL وBDCOM EPON) عبر SNMP.
 ///
@@ -270,7 +271,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       if (community.isEmpty) {
         setState(() {
           _loading = false;
-          _error = 'أدخل الـcommunity من إعدادات الجهاز';
+          _error = tl('أدخل الـcommunity من إعدادات الجهاز');
         });
         DeviceReadHealth.instance.failed(widget.device.id, _error!);
         return;
@@ -447,10 +448,10 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       });
     } catch (e) {
       if (!mounted || gen != _gen) return;
-      DeviceReadHealth.instance.failed(widget.device.id, 'تعذّرت القراءة: $e');
+      DeviceReadHealth.instance.failed(widget.device.id, tl('تعذّرت القراءة: {0}', [e]));
       setState(() {
         _loading = false;
-        _error = 'تعذّرت القراءة: $e';
+        _error = tl('تعذّرت القراءة: {0}', [e]);
       });
     }
   }
@@ -670,7 +671,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 strokeWidth: 2, color: AppColors.brand),
           ),
           const SizedBox(width: 10),
-          Text('جارٍ قراءة الـOLT…',
+          Text(tl('جارٍ قراءة الـOLT…'),
               style: AppType.body(color: AppColors.textMid)),
         ]),
       );
@@ -716,7 +717,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           Expanded(
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('مراقبة حيّة (OLT · SNMP)', style: AppType.bodyBold()),
+              Text(tl('مراقبة حيّة (OLT · SNMP)'), style: AppType.bodyBold()),
               const SizedBox(height: 2),
               // سطر الحال يصغر قليلاً حين يضيق عنه الرأس (هاتف 320 بخطٍّ مكبَّر — يتقاسم العرض مع زرَّي التحديث والإيقاف) بدل أن يفيض.
               FittedBox(
@@ -734,7 +735,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                   const SizedBox(width: 4),
                 ],
                 Text(
-                  _monitoring ? 'مباشر · كل ${_interval.inSeconds}s' : 'متوقّف',
+                  _monitoring ? tl('مباشر · كل {0}s', [_interval.inSeconds]) : tl('متوقّف'),
                   style: TextStyle(
                       fontSize: 10.5, height: 1.3, color: AppColors.textMid),
                 ),
@@ -744,7 +745,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                           fontSize: 10.5,
                           height: 1.3,
                           color: AppColors.textLow)),
-                  Text('آخر: ${_clock(_lastFetch!)}',
+                  Text(tl('آخر: {0}', [_clock(_lastFetch!)]),
                       style: TextStyle(
                           fontSize: 10.5,
                           height: 1.3,
@@ -757,7 +758,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           IconButton(
             icon: const Icon(LucideIcons.refreshCw300, size: 16),
             onPressed: _loading ? null : _refreshManually,
-            tooltip: 'تحديث الآن',
+            tooltip: tl('تحديث الآن'),
             color: AppColors.brand,
             visualDensity: VisualDensity.compact,
           ),
@@ -769,7 +770,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               _arm();
               if (_monitoring) _fetch();
             },
-            tooltip: _monitoring ? 'إيقاف' : 'استئناف',
+            tooltip: _monitoring ? tl('إيقاف') : tl('استئناف'),
             color: AppColors.textMid,
             visualDensity: VisualDensity.compact,
           ),
@@ -846,7 +847,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             Expanded(
                 child: _tile(
               LucideIcons.users300,
-              'المشتركون',
+              tl('المشتركون'),
               '${s.onusOnline}',
               '/${s.onusTotal}',
               s.onusOnline > 0 ? AppColors.success : AppColors.textLow,
@@ -855,7 +856,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             Expanded(
                 child: _tile(
               LucideIcons.splitSquareVertical300,
-              'منافذ PON',
+              tl('منافذ PON'),
               '${s.ponUp}',
               '/${s.ponPorts.length}',
               AppColors.brand,
@@ -866,7 +867,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               LucideIcons.arrowUpDown300,
               // ⚠️ من منافذ PON لا من جمع المشتركين: ما يمرّ على ONU
               // يمرّ على منفذه، فجمعهما يعدّ البايت مرّتين.
-              'مرور PON',
+              tl('مرور PON'),
               flow.value,
               // «(جزئيّ)» بحجم الوحدة بجانب الرقم لا بحجمه — بحجم الرقم كانت تقصّه بكلّ الهواتف («1.2 G…» حتى على 480).
               flow.note,
@@ -920,7 +921,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             Icon(LucideIcons.splitSquareVertical300,
                 size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
-            Text('منافذ PON (${s.ponUp}/${s.ponPorts.length})',
+            Text(tl('منافذ PON ({0}/{1})', [s.ponUp, s.ponPorts.length]),
                 style: AppType.bodyBold()),
           ]),
           content: RepaintBoundary(
@@ -935,7 +936,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         header: Row(children: [
           Icon(LucideIcons.users300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('المشتركون (${shown.length})', style: AppType.bodyBold()),
+          Text(tl('المشتركون ({0})', [shown.length]), style: AppType.bodyBold()),
         ]),
         content: RepaintBoundary(child: _onuContent(shown)),
       ),
@@ -947,8 +948,8 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             Icon(LucideIcons.network300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text(
-                'منافذ الصعود (${s.uplinks.where((u) => u.up).length}'
-                '/${s.uplinks.length})',
+                tl('منافذ الصعود ({0}'
+                '/{1})', [s.uplinks.where((u) => u.up).length, s.uplinks.length]),
                 style: AppType.bodyBold()),
           ]),
           content: DeskRows(children: [for (final u in s.uplinks) _upRow(u)]),
@@ -962,7 +963,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           header: Row(children: [
             Icon(LucideIcons.info300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
-            Text('مواصفات الطراز ${_profile.model ?? ''}', style: AppType.bodyBold()),
+            Text(tl('مواصفات الطراز {0}', [_profile.model ?? '']), style: AppType.bodyBold()),
           ]),
           content: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             for (final line in _profile.catalogSpecs!)
@@ -971,7 +972,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 child: Text('• $line', style: AppType.micro(color: AppColors.textMid)),
               ),
             const SizedBox(height: 2),
-            Text('من صفحة المصنّع — ليست قراءةً من الجهاز',
+            Text(tl('من صفحة المصنّع — ليست قراءةً من الجهاز'),
                 style: AppType.micro(color: AppColors.textLow)),
           ]),
         ),
@@ -998,65 +999,65 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         _header(padding: EdgeInsets.zero),
         if (_error != null) _errorBox(margin: EdgeInsets.zero),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.server300, label: 'الاسم', value: s.sysName?.isNotEmpty == true ? s.sysName! : widget.device.name),
-          (icon: LucideIcons.tag300, label: 'الطراز', value: _profile.model ?? widget.device.model ?? _profile.label),
+          (icon: LucideIcons.server300, label: tl('الاسم'), value: s.sysName?.isNotEmpty == true ? s.sysName! : widget.device.name),
+          (icon: LucideIcons.tag300, label: tl('الطراز'), value: _profile.model ?? widget.device.model ?? _profile.label),
           if (descr != null && descr.isNotEmpty)
-            (icon: LucideIcons.package300, label: 'النظام', value: descr.length > 48 ? '${descr.substring(0, 47)}…' : descr),
-          if (s.uptime != null) (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(s.uptime!)),
-          if (techs.isNotEmpty) (icon: LucideIcons.layers300, label: 'التقنية', value: techs.join(' · ')),
+            (icon: LucideIcons.package300, label: tl('النظام'), value: descr.length > 48 ? '${descr.substring(0, 47)}…' : descr),
+          if (s.uptime != null) (icon: LucideIcons.clock300, label: tl('يعمل منذ'), value: deskUptimeAr(s.uptime!)),
+          if (techs.isNotEmpty) (icon: LucideIcons.layers300, label: tl('التقنية'), value: techs.join(' · ')),
         ]),
         DeskTilesRow(tiles: [
           DeskMetricTile(
             icon: LucideIcons.users300,
-            label: 'المشتركون',
+            label: tl('المشتركون'),
             color: s.onusOnline > 0 ? AppColors.success : AppColors.textLow,
             value: DeskBigValue('${s.onusOnline}/${s.onusTotal}', '', color: s.onusOnline > 0 ? AppColors.success : null),
-            footer: deskSub(offline == 0 ? 'كلّهم متّصلون' : 'غير متّصل $offline',
+            footer: deskSub(offline == 0 ? tl('كلّهم متّصلون') : tl('غير متّصل {0}', [offline]),
                 color: offline > 0 ? AppColors.warningFill : null),
           ),
           DeskMetricTile(
             icon: LucideIcons.splitSquareVertical300,
-            label: 'منافذ PON',
+            label: tl('منافذ PON'),
             color: AppColors.brand,
             value: DeskBigValue('${s.ponUp}/${s.ponPorts.length}', '', color: AppColors.brand),
-            footer: deskSub(s.ponUp == s.ponPorts.length ? 'كلّها تعمل' : 'متوقّف ${s.ponPorts.length - s.ponUp}'),
+            footer: deskSub(s.ponUp == s.ponPorts.length ? tl('كلّها تعمل') : tl('متوقّف {0}', [s.ponPorts.length - s.ponUp])),
           ),
           DeskRateTile(
             down: true,
             bps: flow?.down,
-            label: 'تحميل المشتركين',
+            label: tl('تحميل المشتركين'),
             measuring: _rates.isEmpty,
-            note: flow == null ? null : (flow.partial ? 'جزئيّ — منفذٌ لم يُقرأ' : 'مجموع منافذ PON'),
+            note: flow == null ? null : (flow.partial ? tl('جزئيّ — منفذٌ لم يُقرأ') : tl('مجموع منافذ PON')),
           ),
           DeskRateTile(
             down: false,
             bps: flow?.up,
-            label: 'رفع المشتركين',
+            label: tl('رفع المشتركين'),
             measuring: _rates.isEmpty,
-            note: flow == null ? null : (flow.partial ? 'جزئيّ — منفذٌ لم يُقرأ' : 'مجموع منافذ PON'),
+            note: flow == null ? null : (flow.partial ? tl('جزئيّ — منفذٌ لم يُقرأ') : tl('مجموع منافذ PON')),
           ),
           if (ch != null && !ch.isEmpty) ...[
             DeskPercentTile(
               icon: LucideIcons.cpu300,
-              label: 'المعالج',
+              label: tl('المعالج'),
               percent: ch.cpuPct?.toDouble(),
-              sub: ch.ramBytes != null ? 'الذاكرة ${iso(deskBytesShort(ch.ramBytes!))}' : null,
+              sub: ch.ramBytes != null ? tl('الذاكرة {0}', [iso(deskBytesShort(ch.ramBytes!))]) : null,
             ),
-            DeskTempTile(celsius: ch.boxTempC, label: 'حرارة الجهاز'),
+            DeskTempTile(celsius: ch.boxTempC, label: tl('حرارة الجهاز')),
           ] else if (s.uplinks.isNotEmpty)
             DeskMetricTile(
               icon: LucideIcons.network300,
-              label: 'منافذ الصعود',
+              label: tl('منافذ الصعود'),
               color: AppColors.brand,
               value: DeskBigValue('${s.uplinks.where((u) => u.up).length}/${s.uplinks.length}', '', color: AppColors.brand),
-              footer: deskSub('تعمل'),
+              footer: deskSub(tl('تعمل')),
             ),
         ]),
         DeskTrafficCard(
           samples: [for (final h in _history) (rx: h.down, tx: h.up)],
           capacity: _maxHistory,
           interval: interval,
-          subtitle: 'مجموع منافذ PON',
+          subtitle: tl('مجموع منافذ PON'),
         ),
       ]),
       const SizedBox(height: Sp.md),
@@ -1068,9 +1069,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 initiallyExpanded: true,
                 header: DeskSectionHeader(
                     icon: LucideIcons.splitSquareVertical300,
-                    title: 'منافذ PON',
+                    title: tl('منافذ PON'),
                     count: s.ponPorts.length,
-                    hint: 'تعمل ${s.ponUp}'),
+                    hint: tl('تعمل {0}', [s.ponUp])),
                 content: RepaintBoundary(child: _deskPonTable(s.ponPorts)),
               ),
         s.uplinks.isEmpty
@@ -1078,7 +1079,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             : ExpandableSection(
                 key: PageStorageKey('vsol-${widget.device.id}-up'),
                 initiallyExpanded: true,
-                header: DeskSectionHeader(icon: LucideIcons.network300, title: 'منافذ الصعود', count: s.uplinks.length),
+                header: DeskSectionHeader(icon: LucideIcons.network300, title: tl('منافذ الصعود'), count: s.uplinks.length),
                 content: _deskUplinksTable(s.uplinks),
               ),
       ),
@@ -1088,9 +1089,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         initiallyExpanded: true,
         header: DeskSectionHeader(
           icon: LucideIcons.users300,
-          title: 'المشتركون',
+          title: tl('المشتركون'),
           count: s.onus.indexed.where((e) => _match(e.$2)).length,
-          hint: 'متّصلٌ الآن ${s.onusOnline}',
+          hint: tl('متّصلٌ الآن {0}', [s.onusOnline]),
         ),
         content: RepaintBoundary(child: _deskOnuContent(s)),
       ),
@@ -1100,7 +1101,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           key: PageStorageKey('vsol-${widget.device.id}-specs'),
           initiallyExpanded: false,
           header: DeskSectionHeader(
-              icon: LucideIcons.info300, title: 'مواصفات الطراز ${_profile.model ?? ''}', hint: 'من صفحة المصنّع'),
+              icon: LucideIcons.info300, title: tl('مواصفات الطراز {0}', [_profile.model ?? '']), hint: tl('من صفحة المصنّع')),
           content: DeskFactsGrid(facts: [
             for (final line in _profile.catalogSpecs!)
               Text('• $line', style: AppType.body(color: AppColors.textBody)),
@@ -1139,7 +1140,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       }
     }
     return DeskTable(
-      columns: const [('المنفذ', 3), ('المشتركون', 3), ('التحميل ↓', 3), ('الرفع ↑', 3)],
+      columns: [(tl('المنفذ'), 3), (tl('المشتركون'), 3), (tl('التحميل ↓'), 3), (tl('الرفع ↑'), 3)],
       rows: [
         for (final p in ports)
           () {
@@ -1147,7 +1148,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             return <Widget>[
               DeskNameCell(
                 name: p.label,
-                sub: p.up ? 'يعمل' : 'متوقّف',
+                sub: p.up ? tl('يعمل') : tl('متوقّف'),
                 tone: p.up ? AppTone.success : AppTone.neutral,
                 dim: !p.up,
               ),
@@ -1175,13 +1176,13 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   /// منافذ الصعود من زاوية الأولت: الوارد من الشبكة والصادر إليها — لا «تحميل/رفع» مشتركٍ هنا.
   Widget _deskUplinksTable(List<VsolUplink> rows) {
     return DeskTable(
-      columns: const [('المنفذ', 3), ('السرعة', 2), ('وارد', 3), ('صادر', 3)],
+      columns: [(tl('المنفذ'), 3), (tl('السرعة'), 2), (tl('وارد'), 3), (tl('صادر'), 3)],
       rows: [
         for (final u in rows)
           () {
             final t = _rates[u.name];
             return <Widget>[
-              DeskNameCell(name: u.name, sub: u.up ? 'يعمل' : 'متوقّف', tone: u.up ? AppTone.success : AppTone.neutral, dim: !u.up),
+              DeskNameCell(name: u.name, sub: u.up ? tl('يعمل') : tl('متوقّف'), tone: u.up ? AppTone.success : AppTone.neutral, dim: !u.up),
               u.up && u.speedMbps > 0
                   ? Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -1210,18 +1211,18 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     }
     final columns = <(String, int)>[
       ('#', 1),
-      ('الـONU', 5),
-      ('ماك الـONU / الرقم', 4),
-      if (optics) ('الضوء', 3),
+      (tl('الـONU'), 5),
+      (tl('ماك الـONU / الرقم'), 4),
+      if (optics) (tl('الضوء'), 3),
       // HSGQ بلا عدّاداتٍ للـONU: العمودان يُحذفان لا يُملآن «يُحسب…» إلى الأبد.
-      if (_profile.hasOnuCounters) ...[('التحميل ↓', 3), ('الرفع ↑', 3)],
-      if (learned) ('أجهزة خلفها', 2),
+      if (_profile.hasOnuCounters) ...[(tl('التحميل ↓'), 3), (tl('الرفع ↑'), 3)],
+      if (learned) (tl('أجهزة خلفها'), 2),
     ];
     final h = MediaQuery.sizeOf(context).height;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DeskPortFilterBar(
-        hint: 'ابحث بالاسم أو ONU أو MAC أو SN…',
-        chipLabel: 'المتّصلون فقط',
+        hint: tl('ابحث بالاسم أو ONU أو MAC أو SN…'),
+        chipLabel: tl('المتّصلون فقط'),
         connectedOnly: _onlineOnly,
         onQuery: (v) {
           if (_onuScroll.hasClients) _onuScroll.jumpTo(0);
@@ -1236,7 +1237,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       if (shown.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text('لا مشتركين مطابقين', style: AppType.body(color: AppColors.textLow)),
+          child: Text(tl('لا مشتركين مطابقين'), style: AppType.body(color: AppColors.textLow)),
         )
       else
         DeskVirtualTable(
@@ -1256,7 +1257,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 name: o.name?.isNotEmpty == true ? o.name! : o.label,
                 sub: isoJoin([
                   if (o.name?.isNotEmpty == true) o.label,
-                  o.online ? 'متّصل' : 'غير متّصل',
+                  o.online ? tl('متّصل') : tl('غير متّصل'),
                   if (o.vendor != null) o.vendor!,
                 ], ' · '),
                 tone: o.online ? AppTone.success : AppTone.neutral,
@@ -1264,9 +1265,9 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 copy: o.name?.isNotEmpty == true,
               ),
               if (o.mac != null)
-                DeskMonoCell(o.mac!, label: 'ماك الـONU')
+                DeskMonoCell(o.mac!, label: tl('ماك الـONU'))
               else if (o.serial != null)
-                DeskMonoCell(o.serial!, label: 'الرقم التسلسليّ')
+                DeskMonoCell(o.serial!, label: tl('الرقم التسلسليّ'))
               else
                 deskDash(),
               if (optics)
@@ -1302,14 +1303,14 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         onTap: () => showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: Text('أجهزة خلف ${o.name?.isNotEmpty == true ? o.name! : o.label}\u200F (${o.learnedMacs.length})',
+            title: Text(tl('أجهزة خلف {0}\u200F ({1})', [o.name?.isNotEmpty == true ? o.name! : o.label, o.learnedMacs.length]),
                 style: AppType.cardTitleBold()),
             content: SizedBox(
               width: 360,
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (o.learnedMacsReadAt != null)
                   Text(
-                      'ماكات أجهزة المشترك · آخر قراءة ${_clock(o.learnedMacsReadAt!)}${o.learnedMacsComplete ? '' : ' · ناقصة'}',
+                      tl('ماكات أجهزة المشترك · آخر قراءة {0}{1}', [_clock(o.learnedMacsReadAt!), o.learnedMacsComplete ? '' : tl(' · ناقصة')]),
                       style: AppType.muted(color: AppColors.textLow)),
                 const SizedBox(height: Sp.sm),
                 for (final mac in o.learnedMacs)
@@ -1319,7 +1320,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                   ),
               ]),
             ),
-            actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('إغلاق'))],
+            actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tl('إغلاق')))],
           ),
         ),
         child: DeskPill('${o.learnedMacs.length}', AppTone.brand),
@@ -1359,7 +1360,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(p.label, style: AppType.rowLabelBold()),
-              Text('${p.onuOnline}/${p.onuTotal} مشترك',
+              Text(tl('{0}/{1} مشترك', [p.onuOnline, p.onuTotal]),
                   style: AppType.micro(color: AppColors.textMid)),
             ]),
           ),
@@ -1378,7 +1379,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                   style: AppType.micro(),
                   decoration: InputDecoration(
                     isDense: true,
-                    hintText: 'ابحث بالاسم أو ONU أو MAC أو SN…',
+                    hintText: tl('ابحث بالاسم أو ONU أو MAC أو SN…'),
                     hintStyle: AppType.micro(color: AppColors.textLow),
                     prefixIcon: Icon(LucideIcons.search300,
                         size: 14, color: AppColors.textLow),
@@ -1397,7 +1398,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             ),
             const SizedBox(width: 8),
             FilterChip(
-              label: Text('المتّصلون', style: AppType.micro()),
+              label: Text(tl('المتّصلون'), style: AppType.micro()),
               selected: _onlineOnly,
               onSelected: (v) {
                 if (_onuScroll.hasClients) _onuScroll.jumpTo(0);
@@ -1410,7 +1411,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text('لا مشتركين مطابقين',
+              child: Text(tl('لا مشتركين مطابقين'),
                   style: AppType.micro(color: AppColors.textLow)),
             )
           else
@@ -1501,7 +1502,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 borderRadius: BorderRadius.circular(R.sm),
               ),
               child: Text('$number',
-                  semanticsLabel: 'المشترك $number',
+                  semanticsLabel: tl('المشترك {0}', [number]),
                   style: AppType.microBold(color: AppColors.brand)),
             ),
             const SizedBox(width: 8),
@@ -1516,7 +1517,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           if (o.name?.isNotEmpty == true)
                             Copyable(
-                              label: 'اسم الـONU',
+                              label: tl('اسم الـONU'),
                               value: o.name,
                               child: Text(o.name!, style: AppType.rowLabelBold()),
                             ),
@@ -1537,12 +1538,12 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                     // واحدٍ مختلط الاتّجاه كان يُقرأ «…01الـ MAC».
                     if (o.mac != null)
                       Row(children: [
-                        Text('ماك الـONU',
+                        Text(tl('ماك الـONU'),
                             style: AppType.micro(color: AppColors.textLow)),
                         const SizedBox(width: 6),
                         Flexible(
                           child: Copyable(
-                            label: 'ماك الـONU',
+                            label: tl('ماك الـONU'),
                             value: o.mac,
                             child: Directionality(
                               textDirection: TextDirection.ltr,
@@ -1556,14 +1557,14 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                       ])
                     else
                       Copyable(
-                        label: 'الرقم التسلسليّ',
+                        label: tl('الرقم التسلسليّ'),
                         value: o.serial,
                         child: Directionality(
                           textDirection: TextDirection.ltr,
                           child: Text(
                             o.serial != null
                                 ? 'SN ${o.serial}'
-                                : (o.online ? '—' : 'غير متّصل'),
+                                : (o.online ? '—' : tl('غير متّصل')),
                             textAlign: TextAlign.left,
                             style: AppType.micro(color: AppColors.textLow),
                           ),
@@ -1623,14 +1624,14 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         padding: const EdgeInsets.only(top: 6),
         child: Text(
           unsupported
-              ? 'أجهزة خلف الـONU: هذا الجهاز لا يكشف جدولها'
+              ? tl('أجهزة خلف الـONU: هذا الجهاز لا يكشف جدولها')
               : o.learnedMacsReadAt == null
                   ? (loading
-                      ? 'جارٍ قراءة أجهزة خلف الـONU…'
-                      : 'أجهزة خلف الـONU لم تُقرأ بعد')
+                      ? tl('جارٍ قراءة أجهزة خلف الـONU…')
+                      : tl('أجهزة خلف الـONU لم تُقرأ بعد'))
                   : (!o.learnedMacsComplete
-                      ? 'تعذّرت قراءة جدول الأجهزة كاملاً'
-                      : 'لا أجهزة متعلَّمة خلف الـONU الآن'),
+                      ? tl('تعذّرت قراءة جدول الأجهزة كاملاً')
+                      : tl('لا أجهزة متعلَّمة خلف الـONU الآن')),
           style: AppType.micro(color: AppColors.textLow),
         ),
       );
@@ -1647,11 +1648,11 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         collapsedIconColor: AppColors.textLow,
         // ⚠️ RLM ‏(U+200F) قبل القوس: بعد «ONU» اللاتينيّة يُرسم العدد في
         // الجهة الأخرى («الـ(2) ONU») لولاها.
-        title: Text('أجهزة خلف الـONU\u200F (${o.learnedMacs.length})',
+        title: Text(tl('أجهزة خلف الـONU\u200F ({0})', [o.learnedMacs.length]),
             style: AppType.micro(color: AppColors.textMid)),
         subtitle: Text(
-            'ماكات أجهزة المشترك · آخر قراءة ${_clock(o.learnedMacsReadAt!)}'
-            '${o.learnedMacsComplete ? '' : ' · ناقصة'}',
+            tl('ماكات أجهزة المشترك · آخر قراءة {0}'
+            '{1}', [_clock(o.learnedMacsReadAt!), o.learnedMacsComplete ? '' : tl(' · ناقصة')]),
             style: AppType.micro(color: AppColors.textLow)),
         children: [
           for (final mac in o.learnedMacs)
@@ -1775,10 +1776,10 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   static String _uptime(Duration d) {
     if (d.inDays > 0) {
       final h = d.inHours % 24;
-      return h > 0 ? '${d.inDays}ي $hس' : '${d.inDays} يوماً';
+      return h > 0 ? tl('{0}ي {1}س', [d.inDays, h]) : tl('{0} يوماً', [d.inDays]);
     }
-    if (d.inHours > 0) return '${d.inHours}س ${d.inMinutes % 60}د';
-    return '${d.inMinutes} دقيقة';
+    if (d.inHours > 0) return tl('{0}س {1}د', [d.inHours, d.inMinutes % 60]);
+    return tl('{0} دقيقة', [d.inMinutes]);
   }
 
   /// معدّلٌ بالبت في الثانية ← نصّ. و`null` تُكتب «—» لا صفراً:
@@ -1812,7 +1813,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       total += t.rxBps! + t.txBps!;
     }
     if (unknown == s.ponPorts.length) return (value: '—', note: '');
-    return (value: _rate(total), note: unknown == 0 ? '' : ' (جزئيّ)');
+    return (value: _rate(total), note: unknown == 0 ? '' : tl(' (جزئيّ)'));
   }
 
   /// سطرا الوارد والصادر — معدّلاً إن عرفناه، وإلّا «…» حتّى اللقطة
@@ -1848,12 +1849,12 @@ class _VsolLivePanelState extends State<VsolLivePanel>
       crossAxisAlignment: CrossAxisAlignment.end,
       children: uplink
           ? [
-              line('▼ وارد', t?.rxBps, AppColors.success),
-              line('▲ صادر', t?.txBps, AppColors.brand),
+              line(tl('▼ وارد'), t?.rxBps, AppColors.success),
+              line(tl('▲ صادر'), t?.txBps, AppColors.brand),
             ]
           : [
-              line('▼ تحميل', t?.txBps, AppColors.success),
-              line('▲ رفع', t?.rxBps, AppColors.brand),
+              line(tl('▼ تحميل'), t?.txBps, AppColors.success),
+              line(tl('▲ رفع'), t?.rxBps, AppColors.brand),
             ],
     );
   }

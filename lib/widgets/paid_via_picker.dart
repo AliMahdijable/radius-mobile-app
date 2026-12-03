@@ -6,6 +6,7 @@ import '../services/transfer_pay.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «استلمته» — كاش (الافتراضيّ) · زين كاش · ماستر · أخرى باسمها (٢٣ نوفمبر — «الحوالات»). شرائح صغيرة لا بلاطات (المالك:
 /// «لا تخليها شكل كبير… حتى تكون انسب»)، وتحتها سطرٌ واحد بما يحدث للمبلغ: الكاش يدخل الصندوق، والحوالة رصيد طريقتها حتى تسحبه.
@@ -30,10 +31,10 @@ class PaidViaPicker extends StatefulWidget {
 
   /// سطر الاستلام الافتراضيّ.
   static String defaultNote(PaidVia v) => v.isCash
-      ? 'يدخل الصندوق.'
+      ? tl('يدخل الصندوق.')
       : v.valid
-          ? 'يُحسب على رصيد «${v.label}» — لا يدخل الصندوق حتى تسحبه.'
-          : 'اكتب اسم الطريقة.';
+          ? tl('يُحسب على رصيد «{0}» — لا يدخل الصندوق حتى تسحبه.', [v.label])
+          : tl('اكتب اسم الطريقة.');
 
   @override
   State<PaidViaPicker> createState() => _PaidViaPickerState();
@@ -75,10 +76,10 @@ class _PaidViaPickerState extends State<PaidViaPicker> {
           spacing: 7,
           runSpacing: 7,
           children: [
-            chip('cash', 'كاش', LucideIcons.banknote300),
-            chip('zaincash', 'زين كاش', LucideIcons.smartphone300),
-            chip('master', 'ماستر', LucideIcons.landmark300),
-            chip('other', 'أخرى', LucideIcons.plus300),
+            chip('cash', tl('كاش'), LucideIcons.banknote300),
+            chip('zaincash', tl('زين كاش'), LucideIcons.smartphone300),
+            chip('master', tl('ماستر'), LucideIcons.landmark300),
+            chip('other', tl('أخرى'), LucideIcons.plus300),
           ],
         ),
         if (v.key == 'other') ...[
@@ -97,7 +98,7 @@ class _PaidViaPickerState extends State<PaidViaPicker> {
                 counterText: '',
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
-                hintText: 'اسم الطريقة (مثلاً: آسيا حوالة)',
+                hintText: tl('اسم الطريقة (مثلاً: آسيا حوالة)'),
                 hintStyle: AppType.input(color: AppColors.textPlaceholder),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// App-wide theme mode (system / light / dark) with persistence.
 ///
@@ -74,11 +75,11 @@ class ThemeService {
   static String labelFor(ThemeMode mode) {
     switch (mode) {
       case ThemeMode.light:
-        return 'فاتح';
+        return tl('فاتح');
       case ThemeMode.dark:
-        return 'داكن';
+        return tl('داكن');
       case ThemeMode.system:
-        return 'تلقائي';
+        return tl('تلقائي');
     }
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../models/fiber_network.dart';
 import 'fiber_onu.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 enum FiberLinkConfidence { sure, likely }
 
@@ -112,11 +113,11 @@ class FiberLinker {
       final nm = o.onu.name?.trim().toLowerCase();
       if (nm != null && nm.isNotEmpty) {
         if (names.containsKey(nm)) {
-          consider(nm, FiberLinkSource.name, FiberLinkConfidence.sure, 'اسم الجهاز على الأولت = يوزره');
+          consider(nm, FiberLinkSource.name, FiberLinkConfidence.sure, tl('اسم الجهاز على الأولت = يوزره'));
         } else {
           final tokens = nm.split(RegExp(r'[\s|,;/()\[\]]+')).where((t) => t.length >= 3 && names.containsKey(t)).toSet();
           if (tokens.length == 1) {
-            consider(tokens.first, FiberLinkSource.name, FiberLinkConfidence.likely, 'يوزره مكتوبٌ باسم الجهاز');
+            consider(tokens.first, FiberLinkSource.name, FiberLinkConfidence.likely, tl('يوزره مكتوبٌ باسم الجهاز'));
           }
         }
       }
@@ -129,14 +130,14 @@ class FiberLinker {
           users.addAll(userByMac[m] ?? const {});
         }
         if (users.length == 1) {
-          consider(users.first, FiberLinkSource.mac, FiberLinkConfidence.sure, 'نفس الماك بجلسته الحاليّة');
+          consider(users.first, FiberLinkSource.mac, FiberLinkConfidence.sure, tl('نفس الماك بجلسته الحاليّة'));
         }
         // ٣. ماك الـONU نفسها
         final own = _macInt(o.ident);
         if (own != null) {
           final exact = userByMac[o.ident!] ?? const <String>{};
           if (exact.length == 1) {
-            consider(exact.first, FiberLinkSource.onuMac, FiberLinkConfidence.sure, 'الجهاز نفسه يتّصل بيوزره');
+            consider(exact.first, FiberLinkSource.onuMac, FiberLinkConfidence.sure, tl('الجهاز نفسه يتّصل بيوزره'));
           } else if (exact.isEmpty) {
             final near = <String>{};
             for (var d = 1; d <= 3; d++) {
@@ -146,7 +147,7 @@ class FiberLinker {
               }
             }
             if (near.length == 1) {
-              consider(near.first, FiberLinkSource.onuMac, FiberLinkConfidence.likely, 'ماك منفذ الإنترنت بالجهاز يقارب ماكه');
+              consider(near.first, FiberLinkSource.onuMac, FiberLinkConfidence.likely, tl('ماك منفذ الإنترنت بالجهاز يقارب ماكه'));
             }
           }
         }

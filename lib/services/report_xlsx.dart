@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 
 import 'pdf_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ملفّ Excel حقيقيّ (xlsx) للتقارير — ٢٦ نوفمبر (المالك بعد تصميم الـPDF: «والاكسل هم رتبته بالتقارير؟»).
 ///
@@ -109,7 +110,7 @@ class ReportXlsx {
     r++;
     row(cellText(0, headText(title), sTitle), ht: 26);
     r++;
-    row(cellText(0, headText([if ((subtitle ?? '').trim().isNotEmpty) subtitle!.trim(), 'طبع ${PdfKit.stamp(at)}', PdfKit.appName].join('  ·  ')), sMuted));
+    row(cellText(0, headText([if ((subtitle ?? '').trim().isNotEmpty) subtitle!.trim(), tl('طبع {0}', [PdfKit.stamp(at)]), PdfKit.appName].join('  ·  ')), sMuted));
     for (final d in details) {
       if (d.trim().isEmpty) continue;
       r++;
@@ -178,12 +179,12 @@ class ReportXlsx {
     final last = r;
     if (rows.isEmpty) {
       r++;
-      row(cellText(0, 'لا بيانات بهذه الفلاتر', sMuted));
+      row(cellText(0, tl('لا بيانات بهذه الفلاتر'), sMuted));
     }
     r++;
     row('');
     r++;
-    row(cellText(0, 'عدد الصفوف: ${rows.length}', sFoot));
+    row(cellText(0, tl('عدد الصفوف: {0}', [rows.length]), sFoot));
 
     final lastCol = colName(n - 1);
     final filter = rows.isEmpty ? null : 'A$head:$lastCol$last';

@@ -19,6 +19,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'fiber_diagnosis_screen.dart';
 import 'fiber_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «جهاز الألياف» بصفحة المشترك المربوط: جهازه على الأولت وصندوقه، وحالته وضوؤه الآن، وزرّ التشخيص. غير المربوط بلا كرت.
 /// مطويٌّ: العنوان يحمل الحالة، أو تنبيه الضوء بقيمته حين يحتاج انتباهاً، والنقر يفتح الباقي.
@@ -155,14 +156,14 @@ class _FiberSubscriberCardState extends State<FiberSubscriberCard> {
     final box = rec.boxId == null ? null : layout.boxes[rec.boxId];
     final live = m?.onus.where((o) => o.key == rec.key || (rec.ident != null && o.ident == rec.ident)).firstOrNull;
     final (String pill, AppTone tone) = locked
-        ? ('لا صلاحيّة', AppTone.neutral)
+        ? (tl('لا صلاحيّة'), AppTone.neutral)
         : m == null
-            ? ('الأولت غير موجود', AppTone.neutral)
+            ? (tl('الأولت غير موجود'), AppTone.neutral)
             : live == null
-                ? (m.error != null ? 'ما نوصل للأولت' : 'يقرأ…', m.error != null ? AppTone.warning : AppTone.neutral)
+                ? (m.error != null ? tl('ما نوصل للأولت') : tl('يقرأ…'), m.error != null ? AppTone.warning : AppTone.neutral)
                 : live.online
-                    ? ('متّصل', AppTone.success)
-                    : (live.reason == null ? 'مفصول' : 'مفصول · ${fiberReasonLabel(live.reason!)}',
+                    ? (tl('متّصل'), AppTone.success)
+                    : (live.reason == null ? tl('مفصول') : tl('مفصول · {0}', [fiberReasonLabel(live.reason!)]),
                         live.reason == FiberDropReason.power ? AppTone.warning : AppTone.danger);
     final where = [
       live?.display ?? fiberOnuKeyDisplay(rec.key),
@@ -191,9 +192,9 @@ class _FiberSubscriberCardState extends State<FiberSubscriberCard> {
               child: Row(children: [
                 Icon(locked ? LucideIcons.lock300 : LucideIcons.cable300, size: 18, color: locked ? AppColors.textLow : AppColors.brandAccent),
                 const SizedBox(width: Sp.sm),
-                Expanded(child: Text('جهاز الألياف', style: AppType.cardTitle())),
+                Expanded(child: Text(tl('جهاز الألياف'), style: AppType.cardTitle())),
                 alert
-                    ? FiberPill('ضوء ${FiberBands.label(band)} ${iso(rx!.toStringAsFixed(1))}', tone: FiberBands.tone(rx))
+                    ? FiberPill(tl('ضوء {0} {1}', [FiberBands.label(band), iso(rx!.toStringAsFixed(1))]), tone: FiberBands.tone(rx))
                     : FiberPill(pill, tone: tone, dot: !locked && live != null),
                 const SizedBox(width: Sp.xs),
                 AnimatedRotation(
@@ -216,7 +217,7 @@ class _FiberSubscriberCardState extends State<FiberSubscriberCard> {
                       if (rx != null) ...[
                         const SizedBox(height: 6),
                         Row(children: [
-                          Text('الضوء', style: AppType.muted(color: AppColors.textMid)),
+                          Text(tl('الضوء'), style: AppType.muted(color: AppColors.textMid)),
                           const SizedBox(width: Sp.sm),
                           FiberRx(rx, unit: true, style: AppType.rowValue()),
                           const SizedBox(width: Sp.sm),
@@ -227,7 +228,7 @@ class _FiberSubscriberCardState extends State<FiberSubscriberCard> {
                       OutlinedButton.icon(
                         onPressed: locked || m == null ? null : () => openFiberDiagnosisFor(context, monitor: m, sub: widget.sub),
                         icon: Icon(locked ? LucideIcons.lock300 : LucideIcons.stethoscope300, size: 16),
-                        label: Text(locked ? 'لا صلاحيّة' : 'تشخيص الجهاز'),
+                        label: Text(locked ? tl('لا صلاحيّة') : tl('تشخيص الجهاز')),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                       ),
                     ]),

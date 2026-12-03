@@ -11,6 +11,7 @@ import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
 import 'national_more_widgets.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الإشعارات والإعلانات» — المشروع الوطنيّ (١ نوفمبر، جرس البوّابة نفسه): الإشعارات (غير المقروءة بعلامة) والإعلانات (المثبّتة
 /// أوّلاً) بنصٍّ عاديّ و«المزيد» للطويل، ورابط الإعلان يُفتح خارج التطبيق. **للقراءة وحدها: فتحها هنا لا يعلّمها مقروءةً في البوّابة**
@@ -75,7 +76,7 @@ class _NationalNotesScreenState extends State<NationalNotesScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('الإشعارات والإعلانات', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('الإشعارات والإعلانات'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
       ),
@@ -86,9 +87,9 @@ class _NationalNotesScreenState extends State<NationalNotesScreen> {
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
             children: [
               SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('الإشعارات'), icon: Icon(LucideIcons.bell300, size: 16)),
-                  ButtonSegment(value: true, label: Text('الإعلانات'), icon: Icon(LucideIcons.megaphone300, size: 16)),
+                segments: [
+                  ButtonSegment(value: false, label: Text(tl('الإشعارات')), icon: Icon(LucideIcons.bell300, size: 16)),
+                  ButtonSegment(value: true, label: Text(tl('الإعلانات')), icon: Icon(LucideIcons.megaphone300, size: 16)),
                 ],
                 selected: {_ann},
                 showSelectedIcon: false,
@@ -98,7 +99,7 @@ class _NationalNotesScreenState extends State<NationalNotesScreen> {
                 },
               ),
               const SizedBox(height: Sp.sm),
-              Text('من جرس بوّابة المشروع الوطني — قراءتها هنا لا تعلّمها مقروءةً هناك',
+              Text(tl('من جرس بوّابة المشروع الوطني — قراءتها هنا لا تعلّمها مقروءةً هناك'),
                   style: AppType.micro(color: AppColors.textMid)),
               const SizedBox(height: Sp.md),
               ..._body(),
@@ -114,11 +115,11 @@ class _NationalNotesScreenState extends State<NationalNotesScreen> {
     if (_p.rows.isEmpty) {
       if (locked != null) return [NationalLockedBox(title: locked.lockTitle, text: locked.error ?? '')];
       if (_p.error != null) return [NationalStateBox.error(text: _p.error!, onRetry: _reload)];
-      if (_p.pending) return [NationalStateBox.pending(text: _ann ? 'جارٍ جلب الإعلانات من البوّابة…' : 'جارٍ جلب الإشعارات من البوّابة…')];
+      if (_p.pending) return [NationalStateBox.pending(text: _ann ? tl('جارٍ جلب الإعلانات من البوّابة…') : tl('جارٍ جلب الإشعارات من البوّابة…'))];
       if (_p.loading || _p.page == 0) return const [NationalStateBox.loading()];
       return [
         NationalStateBox.empty(
-          text: _ann ? 'لا توجد إعلانات' : 'لا توجد إشعارات',
+          text: _ann ? tl('لا توجد إعلانات') : tl('لا توجد إشعارات'),
           icon: _ann ? LucideIcons.megaphone300 : LucideIcons.bell300,
         ),
       ];
@@ -129,7 +130,7 @@ class _NationalNotesScreenState extends State<NationalNotesScreen> {
         const SizedBox(height: Sp.sm),
       ],
       if (_p.hasMore)
-        NationalLoadMore(loading: _p.loading, onTap: _next, shown: _p.rows.length, total: _p.total, unit: _ann ? 'إعلان' : 'إشعار'),
+        NationalLoadMore(loading: _p.loading, onTap: _next, shown: _p.rows.length, total: _p.total, unit: _ann ? tl('إعلان') : tl('إشعار')),
     ];
   }
 }
@@ -150,7 +151,7 @@ class _NoteCardState extends State<_NoteCard> {
   Future<void> _open(String link) async {
     final u = Uri.tryParse(link);
     final ok = u != null && await launchUrl(u, mode: LaunchMode.externalApplication).catchError((_) => false);
-    if (!ok && mounted) showSheetSnack(context, 'تعذّر فتح الرابط', isError: true);
+    if (!ok && mounted) showSheetSnack(context, tl('تعذّر فتح الرابط'), isError: true);
   }
 
   @override
@@ -169,13 +170,13 @@ class _NoteCardState extends State<_NoteCard> {
             final chips = <Widget>[
               if (!widget.announcement && nationalNoteType(n.type) != null)
                 ToneChip(label: nationalNoteType(n.type)!, tone: AppTone.info, dense: true),
-              if (widget.announcement && n.pinned) const ToneChip(label: 'مثبّت', tone: AppTone.warning, icon: LucideIcons.pin300, dense: true),
-              if (unread) const ToneChip(label: 'غير مقروء', tone: AppTone.brand, dense: true),
+              if (widget.announcement && n.pinned) ToneChip(label: tl('مثبّت'), tone: AppTone.warning, icon: LucideIcons.pin300, dense: true),
+              if (unread) ToneChip(label: tl('غير مقروء'), tone: AppTone.brand, dense: true),
             ];
             final labels = [
               if (!widget.announcement && nationalNoteType(n.type) != null) nationalNoteType(n.type)!,
-              if (widget.announcement && n.pinned) 'مثبّت',
-              if (unread) 'غير مقروء',
+              if (widget.announcement && n.pinned) tl('مثبّت'),
+              if (unread) tl('غير مقروء'),
             ];
             double w(String t) {
               final tp = TextPainter(
@@ -192,7 +193,7 @@ class _NoteCardState extends State<_NoteCard> {
             final chipsW = labels.fold<double>(0, (a, l) => a + w(l) + 30 + Sp.sm);
             final beside = c.maxWidth - (unread ? 16 : 0) - chipsW >= 130;
             final title = Text(
-              n.title.isEmpty ? (widget.announcement ? 'إعلان' : 'إشعار') : n.title,
+              n.title.isEmpty ? (widget.announcement ? tl('إعلان') : tl('إشعار')) : n.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: AppType.cardTitle(color: AppColors.textHi),
@@ -251,7 +252,7 @@ class _NoteCardState extends State<_NoteCard> {
                           minimumSize: const Size(44, 36),
                         ),
                         onPressed: () => setState(() => _more = !_more),
-                        child: Text(_more ? 'أقلّ' : 'المزيد'),
+                        child: Text(_more ? tl('أقلّ') : tl('المزيد')),
                       ),
                     ),
                 ],
@@ -270,7 +271,7 @@ class _NoteCardState extends State<_NoteCard> {
                   ),
                   onPressed: () => _open(n.link!),
                   icon: const Icon(LucideIcons.externalLink300, size: 15),
-                  label: Text(widget.announcement ? 'اقرأ المقال كاملاً' : 'فتح الرابط', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text(widget.announcement ? tl('اقرأ المقال كاملاً') : tl('فتح الرابط'), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
             ],
           ),

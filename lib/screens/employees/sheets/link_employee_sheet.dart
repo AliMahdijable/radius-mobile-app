@@ -8,6 +8,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ٨ نوفمبر — «موظّفٌ بأكثر من صفحة» (المالك: «نفس الموظف نسنده لاكثر من صفحه… تمام ابدي بيها»): موظّفو صفحاتك الأخرى في
 /// «شركاتي» — اختر واحداً فيُضاف لهذه الصفحة [pageId] بصلاحيّاته الحاليّة (تغيّرها بعدها من «الموظفون»). يدخل باسمه نفسه ويتنقّل
@@ -70,13 +71,13 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = e.message.startsWith('account.') ? 'تعذّرت قراءة موظّفي صفحاتك الآن — حاول بعد قليل' : e.message;
+        _error = e.message.startsWith('account.') ? tl('تعذّرت قراءة موظّفي صفحاتك الآن — حاول بعد قليل') : e.message;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'تعذّرت قراءة موظّفي صفحاتك الآن — حاول بعد قليل';
+        _error = tl('تعذّرت قراءة موظّفي صفحاتك الآن — حاول بعد قليل');
       });
     }
   }
@@ -87,15 +88,15 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('إضافة $name لهذه الصفحة؟'),
+        title: Text(tl('إضافة {0} لهذه الصفحة؟', [name])),
         content: Text(
-          'يعمل في هذه الصفحة أيضاً، ويدخل باسم الدخول نفسه (${e.loginUsername}) ويتنقّل بين صفحاته من «صفحاتي».'
-          ' صلاحيّاته هنا تبدأ مثل صلاحيّاته في «$pageName» الآن — وتقدر تغيّرها من «الموظفون».'
-          '${e.pages.length < 2 ? '\n\nأوّل إضافةٍ لصفحةٍ أخرى تغيّر كلمة مروره (للأمان) — نعطيك الجديدة بعد الإضافة لتسلّمها له.' : ''}',
+          tl('يعمل في هذه الصفحة أيضاً، ويدخل باسم الدخول نفسه ({0}) ويتنقّل بين صفحاته من «صفحاتي».'
+          ' صلاحيّاته هنا تبدأ مثل صلاحيّاته في «{1}» الآن — وتقدر تغيّرها من «الموظفون».'
+          '{2}', [e.loginUsername, pageName, e.pages.length < 2 ? tl('\n\nأوّل إضافةٍ لصفحةٍ أخرى تغيّر كلمة مروره (للأمان) — نعطيك الجديدة بعد الإضافة لتسلّمها له.') : '']),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('إضافة')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tl('إلغاء'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tl('إضافة'))),
         ],
       ),
     );
@@ -120,7 +121,7 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
     HapticFeedback.heavyImpact();
     setState(() {
       _busy = null;
-      _error = r.message ?? 'تعذّرت الإضافة — حاول بعد قليل';
+      _error = r.message ?? tl('تعذّرت الإضافة — حاول بعد قليل');
     });
   }
 
@@ -134,14 +135,14 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
         return StatefulBuilder(
           builder: (ctx, setD) => AlertDialog(
             key: const ValueKey('link-employee-new-password'),
-            title: Text('أُضيف $name — كلمة مروره الجديدة'),
+            title: Text(tl('أُضيف {0} — كلمة مروره الجديدة', [name])),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'أوّل إضافةٍ لصفحةٍ أخرى تغيّر كلمة مروره للأمان (من كان يعرف القديمة لا يدخل صفحاتك). أعطه هذه — يدخل باسمه ($login)'
-                  ' ثمّ يتنقّل من «صفحاتي». تجدها لاحقاً في «عرض كلمة المرور» بصفحته الأصليّة.',
+                  tl('أوّل إضافةٍ لصفحةٍ أخرى تغيّر كلمة مروره للأمان (من كان يعرف القديمة لا يدخل صفحاتك). أعطه هذه — يدخل باسمه ({0})'
+                  ' ثمّ يتنقّل من «صفحاتي». تجدها لاحقاً في «عرض كلمة المرور» بصفحته الأصليّة.', [login]),
                   style: AppType.body(color: AppColors.textMid),
                 ),
                 const SizedBox(height: Sp.md),
@@ -164,7 +165,7 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
                           setD(() => copied = true);
                         },
                         icon: Icon(copied ? Icons.check_rounded : Icons.copy_rounded, size: 18),
-                        label: Text(copied ? 'نُسخت' : 'نسخ'),
+                        label: Text(copied ? tl('نُسخت') : tl('نسخ')),
                       ),
                     ],
                   ),
@@ -172,7 +173,7 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
               ],
             ),
             actions: [
-              FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('تمّ')),
+              FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tl('تمّ'))),
             ],
           ),
         );
@@ -186,8 +187,8 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: Icons.group_add_outlined,
-        title: 'موظف من صفحة أخرى',
-        subtitle: 'نفس الموظف يعمل بأكثر من صفحة — لكلّ صفحةٍ صلاحيّاتها',
+        title: tl('موظف من صفحة أخرى'),
+        subtitle: tl('نفس الموظف يعمل بأكثر من صفحة — لكلّ صفحةٍ صلاحيّاتها'),
         onClose: () => Navigator.of(context).maybePop(),
       ),
       body: Column(
@@ -216,7 +217,7 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
         const SizedBox(height: Sp.md),
       ]);
       if (data == null) {
-        out.add(Center(child: TextButton(onPressed: _load, child: const Text('إعادة المحاولة'))));
+        out.add(Center(child: TextButton(onPressed: _load, child: Text(tl('إعادة المحاولة')))));
         return out;
       }
     }
@@ -227,8 +228,8 @@ class _LinkEmployeeSheetState extends State<LinkEmployeeSheet> {
         padding: const EdgeInsets.symmetric(vertical: Sp.lg),
         child: Text(
           data.pages.length < 2
-              ? 'هذه الصفحة وحدها في «شركاتي» — أضف صفحةً أخرى أوّلاً'
-              : 'لا موظّفين في صفحاتك الأخرى يمكن إضافتهم هنا',
+              ? tl('هذه الصفحة وحدها في «شركاتي» — أضف صفحةً أخرى أوّلاً')
+              : tl('لا موظّفين في صفحاتك الأخرى يمكن إضافتهم هنا'),
           textAlign: TextAlign.center,
           style: AppType.body(color: AppColors.textMid),
         ),

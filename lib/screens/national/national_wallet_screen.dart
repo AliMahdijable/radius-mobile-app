@@ -19,6 +19,7 @@ import '../desktop/desk_widgets.dart';
 import '../reports/widgets/date_range_chip.dart';
 import 'national_labels.dart';
 import 'national_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «محفظتي» — المشروع الوطنيّ (watani، ١ نوفمبر — المالك: حركات التفعيل لا تظهر عندنا كما في البوّابة). كصفحة البوّابة نفسها
 /// (المحفظة ← «محفظتى»): رصيد المحفظة (أو «حدّ المحفظة» لعضو فريقٍ بحدّ) ورصيد العمولة، وحركات محفظتي **بنوعيها** (الرئيسيّة
@@ -171,7 +172,7 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
 
   void _setRange(DateRange r) {
     if (r.to.difference(r.from).inDays + 1 > _maxDays) {
-      showSheetSnack(context, 'الفترة حتى $_maxDays يوماً — اختر فترةً أقصر', isError: true);
+      showSheetSnack(context, tl('الفترة حتى {0} يوماً — اختر فترةً أقصر', [_maxDays]), isError: true);
       return;
     }
     setState(() => _transfers ? _transfersRange = r : _walletRange = r);
@@ -197,57 +198,57 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
     final v = await showNationalFilters(context, sections: [
       NationalFilterSection(
         key: 'type',
-        title: 'نوع الحركة',
+        title: tl('نوع الحركة'),
         value: _f['type'] ?? '',
         options: _lk?.transactionTypes?.map((x) => NationalChoice(x.id, nationalTxTypes[x.id] ?? x.name)).toList() ??
             nationalTxTypes.entries.take(8).map((e) => NationalChoice(e.key, e.value)).toList(),
       ),
       NationalFilterSection(
         key: 'wallet',
-        title: 'نوع المحفظة',
+        title: tl('نوع المحفظة'),
         value: _f['wallet'] ?? '',
-        options: const [NationalChoice('main', 'الرئيسي'), NationalChoice('commission', 'العمولة')],
+        options: [NationalChoice('main', tl('الرئيسي')), NationalChoice('commission', tl('العمولة'))],
       ),
       if (_transfers) ...[
         NationalFilterSection(
           key: 'owner',
-          title: 'مالك المحفظة',
+          title: tl('مالك المحفظة'),
           value: _f['owner'] ?? '',
-          options: const [NationalChoice('partner', 'الوكلاء'), NationalChoice('customer', 'المشتركين')],
+          options: [NationalChoice('partner', tl('الوكلاء')), NationalChoice('customer', tl('المشتركين'))],
         ),
         NationalFilterSection(
           key: 'method',
-          title: 'طريقة الدفع',
+          title: tl('طريقة الدفع'),
           value: _f['method'] ?? '',
-          options: const [
-            NationalChoice('wallet', 'محفظة'),
-            NationalChoice('card', 'بطاقة دفع'),
-            NationalChoice('balancecard', 'بطاقة رصيد'),
-            NationalChoice('cash', 'نقد'),
-            NationalChoice('fastpay', 'فاست باي'),
+          options: [
+            NationalChoice('wallet', tl('محفظة')),
+            NationalChoice('card', tl('بطاقة دفع')),
+            NationalChoice('balancecard', tl('بطاقة رصيد')),
+            NationalChoice('cash', tl('نقد')),
+            NationalChoice('fastpay', tl('فاست باي')),
           ],
         ),
       ],
       NationalFilterSection(
         key: 'change',
-        title: 'نوع التغيير',
+        title: tl('نوع التغيير'),
         value: _f['change'] ?? '',
-        options: const [NationalChoice('scheduled', 'مجدول'), NationalChoice('instant', 'فوري')],
+        options: [NationalChoice('scheduled', tl('مجدول')), NationalChoice('instant', tl('فوري'))],
       ),
       NationalFilterSection(
         key: 'sales',
-        title: 'نوع الدفع',
+        title: tl('نوع الدفع'),
         value: _f['sales'] ?? '',
-        options: const [NationalChoice('upfront', 'دفعة واحدة'), NationalChoice('installment', 'دفعات شهرية')],
+        options: [NationalChoice('upfront', tl('دفعة واحدة')), NationalChoice('installment', tl('دفعات شهرية'))],
       ),
       NationalFilterSection(
         key: 'by',
-        title: 'المنفّذ',
+        title: tl('المنفّذ'),
         value: _f['by'] ?? '',
-        options: const [NationalChoice('me', 'أنا وحدي')],
+        options: [NationalChoice('me', tl('أنا وحدي'))],
       ),
-      NationalFilterSection.text(key: 'tx', title: 'رقم المعاملة', value: _f['tx'] ?? '', hint: 'كما في البوّابة', digits: true),
-      NationalFilterSection.text(key: 'sub', title: 'رقم الاشتراك', value: _f['sub'] ?? '', hint: 'المعرّف في البوّابة', digits: true),
+      NationalFilterSection.text(key: 'tx', title: tl('رقم المعاملة'), value: _f['tx'] ?? '', hint: tl('كما في البوّابة'), digits: true),
+      NationalFilterSection.text(key: 'sub', title: tl('رقم الاشتراك'), value: _f['sub'] ?? '', hint: tl('المعرّف في البوّابة'), digits: true),
     ]);
     if (v == null || !mounted) return;
     setState(() => _f = {..._f, ...v});
@@ -265,7 +266,7 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
           backgroundColor: AppColors.appBar,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text('محفظتي', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('محفظتي'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
       ),
@@ -277,9 +278,9 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
             children: [
               if (_meta.cap('transfers')) ...[
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('محفظتي'), icon: Icon(LucideIcons.walletCards300, size: 16)),
-                    ButtonSegment(value: true, label: Text('التحويلات'), icon: Icon(LucideIcons.arrowLeftRight300, size: 16)),
+                  segments: [
+                    ButtonSegment(value: false, label: Text(tl('محفظتي')), icon: Icon(LucideIcons.walletCards300, size: 16)),
+                    ButtonSegment(value: true, label: Text(tl('التحويلات')), icon: Icon(LucideIcons.arrowLeftRight300, size: 16)),
                   ],
                   selected: {_transfers},
                   showSelectedIcon: false,
@@ -312,7 +313,7 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
                     Expanded(
                       child: NationalSearchField(
                         key: ValueKey('q$_qGen'),
-                        hint: 'رمز الاشتراك أو الاسم',
+                        hint: tl('رمز الاشتراك أو الاسم'),
                         initial: _q,
                         onChanged: (v) {
                           _q = v;
@@ -346,8 +347,8 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
       return [
         NationalStateBox.empty(
           text: _q.isEmpty && _active == 0 && _group.isEmpty
-              ? 'لا توجد حركات في هذه الفترة — جرّب فترةً أطول'
-              : 'لا حركات تطابق البحث أو التصفية في هذه الفترة',
+              ? tl('لا توجد حركات في هذه الفترة — جرّب فترةً أطول')
+              : tl('لا حركات تطابق البحث أو التصفية في هذه الفترة'),
           icon: LucideIcons.receipt300,
         ),
       ];
@@ -358,7 +359,7 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
         const SizedBox(height: Sp.sm),
       ],
       if (_p.hasMore)
-        NationalLoadMore(loading: _p.loading, onTap: _next, shown: _p.rows.length, total: _p.total, unit: 'حركة'),
+        NationalLoadMore(loading: _p.loading, onTap: _next, shown: _p.rows.length, total: _p.total, unit: tl('حركة')),
     ];
   }
 }
@@ -402,7 +403,7 @@ class _BalanceCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(limited ? 'حدّ المحفظة' : 'رصيد المحفظة', style: AppType.muted()),
+                    Text(limited ? tl('حدّ المحفظة') : tl('رصيد المحفظة'), style: AppType.muted()),
                     const SizedBox(height: 2),
                     Text(
                       _money(limited ? meta.limit : meta.balance),
@@ -418,7 +419,7 @@ class _BalanceCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('رصيد العمولة', style: AppType.muted()),
+                    Text(tl('رصيد العمولة'), style: AppType.muted()),
                     const SizedBox(height: 2),
                     Text(
                       _money(meta.commission),
@@ -432,7 +433,7 @@ class _BalanceCard extends StatelessWidget {
           ),
           const SizedBox(height: Sp.sm),
           Text(
-            transfers ? 'حركات التحويلات في الفترة: $count' : 'حركات محفظتي في الفترة: $count',
+            transfers ? tl('حركات التحويلات في الفترة: {0}', [count]) : tl('حركات محفظتي في الفترة: {0}', [count]),
             style: AppType.micro(color: AppColors.textMid),
           ),
         ],
@@ -450,7 +451,7 @@ class _GroupChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
-    final items = [(key: '', label: 'الكلّ'), ...nationalTxGroups];
+    final items = [(key: '', label: tl('الكلّ')), ...nationalTxGroups];
     return SizedBox(
       height: 34,
       child: ListView.separated(
@@ -493,7 +494,7 @@ class _AmbiguousBox extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.sm),
-          child: Text('أكثر من مشترك بهذا الاسم — اختر واحداً:', style: AppType.label(color: AppColors.textLabel)),
+          child: Text(tl('أكثر من مشترك بهذا الاسم — اختر واحداً:'), style: AppType.label(color: AppColors.textLabel)),
         ),
         NationalInfoGroup(
           children: [
@@ -565,11 +566,11 @@ class _WalletRowCard extends StatelessWidget {
     // كلّ مقطعٍ معزولٌ وحده (اسم الباقة والتاريخ لاتينيّان داخل سطرٍ عربيّ — بلاه يُقلب «2026-11-30» إلى «30-11-2026»)
     final plan = [
       if ((r.planName ?? '').isNotEmpty) iso(r.planName!),
-      if ((r.ends ?? '').isNotEmpty) 'ينتهي ${iso(day(r.ends))}',
-      if (r.discount != null && r.discount! > 0) 'خصم ${iso(formatIQD(r.discount!))}',
+      if ((r.ends ?? '').isNotEmpty) tl('ينتهي {0}', [iso(day(r.ends))]),
+      if (r.discount != null && r.discount! > 0) tl('خصم {0}', [iso(formatIQD(r.discount!))]),
     ];
     final transfer = r.transferFrom != null || r.transferTo != null
-        ? 'من ${r.transferFrom?.name ?? '—'} إلى ${r.transferTo?.name ?? '—'}'
+        ? tl('من {0} إلى {1}', [r.transferFrom?.name ?? '—', r.transferTo?.name ?? '—'])
         : null;
     // «المنفّذ»: أنت، أو اسم عضو «فريقي» حين يعرفه الخادم (by_name)، وإلّا «مستخدمٌ آخر لحسابك» — كمحفظة المشترك ([nationalMaker])
     final by = nationalMaker(r.by, r.byName);
@@ -619,7 +620,7 @@ class _WalletRowCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ToneChip(label: type, tone: _toneOf(r), dense: true),
-              if (r.isCommission) const ToneChip(label: 'العمولة', tone: AppTone.info, dense: true),
+              if (r.isCommission) ToneChip(label: tl('العمولة'), tone: AppTone.info, dense: true),
               if (r.changeType == 'Scheduled') ToneChip(label: nationalChangeType(r.changeType), tone: AppTone.warning, dense: true),
               if (transfers && r.owner.isNotEmpty) ToneChip(label: nationalWalletOwner(r.owner), dense: true),
               if (method != '—') Text(method, style: AppType.micro(color: AppColors.textMid)),

@@ -33,6 +33,7 @@ import '../../services/merged_text.dart';
 import '../../services/employee_visibility.dart';
 import '../../core/widgets/fit_line.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «ديون المشتركين المحذوفين» (٢٣ أكتوبر) — GET/POST /api/v2/deleted-debts
 /// (الخادم 5ab928a، الويب b412016). المالك: «مرات شركه تحذف يوزرات معينه احنه
@@ -184,11 +185,11 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       // مبلغٌ واحد: تأكيدٌ صريح قبل الحسم (مراجعة r8 — نقرةٌ واحدة كانت تحسم)؛ الإغلاق لا يحفظ شيئاً
       final go = await showConfirmSheet(
         context,
-        title: 'نفس الدين؟',
-        message: '«${t.name}»: ${_money(t.manualOrig ?? t.manualDebt)} مسجَّلٌ يدويّاً و${t.autoKey.startsWith('d') ? 'بسجلّ ديونك' : 'بالدفتر'} — '
-            'يُحصَّل مرّةً واحدة ويُشطب المكرّر (ليس نقداً).',
-        confirmLabel: 'نعم، نفس الدين',
-        cancelLabel: 'تراجع',
+        title: tl('نفس الدين؟'),
+        message: tl('«{0}»: {1} مسجَّلٌ يدويّاً و{2} — '
+            'يُحصَّل مرّةً واحدة ويُشطب المكرّر (ليس نقداً).', [t.name, _money(t.manualOrig ?? t.manualDebt), t.autoKey.startsWith('d') ? tl('بسجلّ ديونك') : tl('بالدفتر')]),
+        confirmLabel: tl('نعم، نفس الدين'),
+        cancelLabel: tl('تراجع'),
         icon: LucideIcons.scale300,
       );
       if (go != true || !mounted) return;
@@ -201,12 +202,12 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
     await _decideTwin(t, same: true, keep: keep ?? 'manual');
   }
 
-  String _ledgerWord(PendingTwin t) => t.autoKey.startsWith('d') ? 'سجلّ ديونك' : 'الدفتر';
+  String _ledgerWord(PendingTwin t) => t.autoKey.startsWith('d') ? tl('سجلّ ديونك') : tl('الدفتر');
 
   /// «أيّ المبلغين صحيح؟» ⇒ 'ledger' أو 'manual'، أو null إن أُغلقت بلا اختيار. [only] = الخيار الصحيح وحده (ردّ الخادم).
   Future<String?> _pickTwinAmount(PendingTwin t, {String? only}) {
-    final manual = 'المسجَّل يدويّاً ${_money(t.manualOrig ?? t.manualDebt)}';
-    final ledger = 'مبلغ ${_ledgerWord(t)} ${_money(t.autoDebt ?? 0)}';
+    final manual = tl('المسجَّل يدويّاً {0}', [_money(t.manualOrig ?? t.manualDebt)]);
+    final ledger = tl('مبلغ {0} {1}', [_ledgerWord(t), _money(t.autoDebt ?? 0)]);
     return showAppSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -215,18 +216,18 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       builder: (ctx) => DesignSheet(
         header: SheetHeaderBar(
           icon: LucideIcons.scale300,
-          title: 'أيّ المبلغين صحيح؟',
-          subtitle: '«${t.name}» — نفس الدين',
+          title: tl('أيّ المبلغين صحيح؟'),
+          subtitle: tl('«{0}» — نفس الدين', [t.name]),
           onClose: () => Navigator.of(ctx).pop(),
         ),
         body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(
             only == null
-                ? 'المسجَّل يدويّاً ${_money(t.manualOrig ?? t.manualDebt)} و${t.autoKey.startsWith('d') ? 'بسجلّ ديونك' : 'دين الدفتر'} ${_money(t.autoDebt ?? 0)} — '
-                    'يُحصَّل الصحيح مرّةً واحدة ويُشطب الآخر (ليس نقداً). الإغلاق لا يحفظ شيئاً.'
+                ? tl('المسجَّل يدويّاً {0} و{1} {2} — '
+                    'يُحصَّل الصحيح مرّةً واحدة ويُشطب الآخر (ليس نقداً). الإغلاق لا يحفظ شيئاً.', [_money(t.manualOrig ?? t.manualDebt), t.autoKey.startsWith('d') ? tl('بسجلّ ديونك') : tl('دين الدفتر'), _money(t.autoDebt ?? 0)])
                 : only == 'ledger'
-                    ? 'تحرّك دين ${_ledgerWord(t)} بعد الربط (تسديدٌ أو تفعيل) — يُحصَّل من ${_ledgerWord(t)} ويُشطب الصفّ اليدويّ. الإغلاق لا يحفظ شيئاً.'
-                    : 'لا دين على ${_ledgerWord(t)} الآن — يبقى التحصيل من صفّك اليدويّ. الإغلاق لا يحفظ شيئاً.',
+                    ? tl('تحرّك دين {0} بعد الربط (تسديدٌ أو تفعيل) — يُحصَّل من {1} ويُشطب الصفّ اليدويّ. الإغلاق لا يحفظ شيئاً.', [_ledgerWord(t), _ledgerWord(t)])
+                    : tl('لا دين على {0} الآن — يبقى التحصيل من صفّك اليدويّ. الإغلاق لا يحفظ شيئاً.', [_ledgerWord(t)]),
             style: AppType.rowValue(color: AppColors.textBody).copyWith(height: 1.6),
           ),
           const SizedBox(height: Sp.lg),
@@ -241,10 +242,10 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
   Future<void> _twinDistinct(PendingTwin t) async {
     final go = await showConfirmSheet(
       context,
-      title: 'دينان مختلفان؟',
-      message: 'يبقى الصفّ اليدويّ ودين الدفتر كلٌّ يُحصَّل وحده — لا يُعاد ربطهما.',
-      confirmLabel: 'نعم، دينان مختلفان',
-      cancelLabel: 'تراجع',
+      title: tl('دينان مختلفان؟'),
+      message: tl('يبقى الصفّ اليدويّ ودين الدفتر كلٌّ يُحصَّل وحده — لا يُعاد ربطهما.'),
+      confirmLabel: tl('نعم، دينان مختلفان'),
+      cancelLabel: tl('تراجع'),
       icon: LucideIcons.split300,
       tone: AppTone.warning,
     );
@@ -267,21 +268,21 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       final d = r.data;
       final wm = (d['written_off_manual'] as num?) ?? 0;
       final msg = !same
-          ? '«${t.name}»: دينان مختلفان — كلٌّ يُحصَّل وحده'
+          ? tl('«{0}»: دينان مختلفان — كلٌّ يُحصَّل وحده', [t.name])
           : d['resumed'] == true
-              ? '«${t.name}»: اكتمل القرار — ${d['keep'] == 'ledger' ? 'يُحصَّل من دفتر الشركة' : wm > 0 ? 'الدين مسدَّدٌ بدفتر الشركة وشُطب صفّك اليدويّ' : 'يُحصَّل من صفّك اليدويّ'}'
+              ? tl('«{0}»: اكتمل القرار — {1}', [t.name, d['keep'] == 'ledger' ? tl('يُحصَّل من دفتر الشركة') : wm > 0 ? tl('الدين مسدَّدٌ بدفتر الشركة وشُطب صفّك اليدويّ') : tl('يُحصَّل من صفّك اليدويّ')])
               : d['keep'] == 'ledger'
-                  ? '«${t.name}»: نفس الدين بمبلغ دفتر الشركة — شُطب الصفّ اليدويّ ويُحصَّل من الدفتر'
+                  ? tl('«{0}»: نفس الدين بمبلغ دفتر الشركة — شُطب الصفّ اليدويّ ويُحصَّل من الدفتر', [t.name])
                   : wm > 0
-                      ? '«${t.name}»: دينه مسدَّدٌ بدفتر الشركة — شُطب الصفّ اليدويّ'
+                      ? tl('«{0}»: دينه مسدَّدٌ بدفتر الشركة — شُطب الصفّ اليدويّ', [t.name])
                       : d['manual_kept'] == true
-                          ? '«${t.name}»: نفس الدين — لا دين على دفتر الشركة الآن، ويبقى التحصيل من صفّك اليدويّ'
-                          : '«${t.name}»: نفس الدين — صُفّر من دفتر الشركة، ويُحصَّل من صفّك اليدويّ';
+                          ? tl('«{0}»: نفس الدين — لا دين على دفتر الشركة الآن، ويبقى التحصيل من صفّك اليدويّ', [t.name])
+                          : tl('«{0}»: نفس الدين — صُفّر من دفتر الشركة، ويُحصَّل من صفّك اليدويّ', [t.name]);
       showSheetSnack(context, msg, duration: const Duration(seconds: 5));
       await _load();
       return;
     }
-    showSheetSnack(context, r.message ?? 'تعذّر حفظ القرار — أعد المحاولة', isError: true, duration: const Duration(seconds: 10), autoExplain: false);
+    showSheetSnack(context, r.message ?? tl('تعذّر حفظ القرار — أعد المحاولة'), isError: true, duration: const Duration(seconds: 10), autoExplain: false);
     // البطاقة قديمة (حُفظ جزءٌ، أو حُسم، أو تغيّر دين الدفتر، أو تعذّر التأكّد) ⇒ تُقرأ من جديد
     const refresh = {
       'TWIN_PARTIAL', 'TWIN_RESUME_SAME', 'TWIN_DECIDED', 'TWIN_AUTO_CHANGED', 'TWIN_UNVERIFIED', 'TWIN_KEEP_REQUIRED',
@@ -327,13 +328,13 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
 
   /// دينٌ في شركةٍ غير المفتوحة: تسديده وشطبه من داخلها.
   Future<void> _openOther(String key) async {
-    final name = MergedMode.companyOf(key)?.name ?? mergedWord('شركته', 'صفحته');
+    final name = MergedMode.companyOf(key)?.name ?? mergedWord(tl('شركته'), tl('صفحته'));
     final go = await showConfirmSheet(
       context,
-      title: 'هذا الدين في «$name»',
-      message: 'التسديد والشطب من داخل «$name» — افتحها لتديره',
-      confirmLabel: 'فتح «$name»',
-      cancelLabel: 'إلغاء',
+      title: tl('هذا الدين في «{0}»', [name]),
+      message: tl('التسديد والشطب من داخل «{0}» — افتحها لتديره', [name]),
+      confirmLabel: tl('فتح «{0}»', [name]),
+      cancelLabel: tl('إلغاء'),
       icon: LucideIcons.arrowLeftRight300,
     );
     if (go == true && mounted) await showCompanySwitchSheet(context);
@@ -413,7 +414,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       final co = tab == 'الشركة' ? _coOf(r.key) : (tab == 'المدير' && _mergedOn ? _coOf(r.key) : null);
       final name = switch (tab) {
         'الشركة' => co?.name ?? '—',
-        'المدير' => (r.row.managerUsername ?? '').trim().isEmpty ? 'بلا مدير' : r.row.managerUsername!.trim(),
+        'المدير' => (r.row.managerUsername ?? '').trim().isEmpty ? tl('بلا مدير') : r.row.managerUsername!.trim(),
         _ => _originLabel(r.row.origin),
       };
       final k = '${co?.key ?? ''}|$name';
@@ -462,7 +463,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
         for (final p in m.parts)
           if (_picked(p.company.key) && p.ok && p.rows!.isNotEmpty && !p.rows!.first.enabled) '«${p.company.name}»',
       ];
-      if (off.isNotEmpty) out.add(Text('غير مفعّلة: ${off.join('، ')}', style: AppType.micro(color: AppColors.textLow)));
+      if (off.isNotEmpty) out.add(Text(tl('غير مفعّلة: {0}', [off.join(tl('، '))]), style: AppType.micro(color: AppColors.textLow)));
     }
     if (_loading) {
       out.add(const Padding(padding: EdgeInsets.symmetric(vertical: 48), child: LookLoading(child: Center(child: CircularProgressIndicator()))));
@@ -496,20 +497,20 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       spark: const [],
       note: 'dd.info'.tr(),
       notes: [
-        if (failed.isNotEmpty) 'merged.not_in_sum'.trm(args: [failed.map((n) => '«$n»').join('، ')]),
-        if (truncated.isNotEmpty) '${truncNote(truncated)} — الأعمار والتقسيم منها',
+        if (failed.isNotEmpty) 'merged.not_in_sum'.trm(args: [failed.map((n) => '«$n»').join(tl('، '))]),
+        if (truncated.isNotEmpty) tl('{0} — الأعمار والتقسيم منها', [truncNote(truncated)]),
       ],
     ));
     out.add(RpKpiGrid(compareWith: '', kpis: [
-      RpKpi(id: 'count', label: 'dd.kpi_count'.tr(), value: count, isCount: true, unit: 'مدين', icon: LucideIcons.userX300, tone: RpTone.loss),
+      RpKpi(id: 'count', label: 'dd.kpi_count'.tr(), value: count, isCount: true, unit: tl('مدين'), icon: LucideIcons.userX300, tone: RpTone.loss),
       RpKpi(
         id: 'old',
-        label: 'أقدم من 3 أشهر',
+        label: tl('أقدم من 3 أشهر'),
         value: oldSum,
         icon: LucideIcons.hourglass300,
         tone: RpTone.debt,
         upIsGood: false,
-        hint: '${formatIQD(oldRows.length)} مدين${searching ? ' — من نتائج البحث' : ''}',
+        hint: tl('{0} مدين{1}', [formatIQD(oldRows.length), searching ? tl(' — من نتائج البحث') : '']),
       ),
     ]));
     // ── «قسّم حسب» ──
@@ -522,14 +523,14 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       tabs: tabs,
       selected: tabs.indexOf(tab),
       tone: RpTone.debt,
-      unit: 'مدين',
+      unit: tl('مدين'),
       shares: shares.take(cap).toList(),
       onTab: (i) => setState(() {
         _tab = i;
         _tabAll = false;
       }),
-      note: searching ? 'من نتائج البحث' : (tab == 'عمر الدين' ? 'من تاريخ تسجيل الدين عندنا' : null),
-      more: shares.length > cap ? 'عرض الكلّ (${shares.length})' : null,
+      note: searching ? tl('من نتائج البحث') : (tab == 'عمر الدين' ? tl('من تاريخ تسجيل الدين عندنا') : null),
+      more: shares.length > cap ? tl('عرض الكلّ ({0})', [shares.length]) : null,
       onMore: () => setState(() => _tabAll = true),
     ));
     // ── الدين المكرّر: قرار المفتوحة هنا، وغيرها من داخلها ──
@@ -567,7 +568,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
                 const SizedBox(width: Sp.x6),
                 Expanded(
                   child: Text(
-                    '«${e.c.name}»: ديونٌ مكرّرة تنتظر قرارك (${e.page.pendingTwins.length}) — القرار من داخلها',
+                    tl('«{0}»: ديونٌ مكرّرة تنتظر قرارك ({1}) — القرار من داخلها', [e.c.name, e.page.pendingTwins.length]),
                     style: AppType.label(color: AppColors.warningOnSoft).copyWith(fontSize: 12.5, height: 1.5),
                   ),
                 ),
@@ -644,7 +645,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
     final ok = [for (final l in lines) if (l.state == RpCompanyState.ok) l];
     return RpCompanyTable(
       fold: _fold('companies'),
-      heads: const ['المدينون', 'الديون', 'أقدم من 3 أشهر'],
+      heads: [tl('المدينون'), tl('الديون'), tl('أقدم من 3 أشهر')],
       tones: const [RpTone.loss, RpTone.debt, RpTone.loss],
       lines: lines,
       total: [
@@ -652,7 +653,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
         ok.fold<num>(0, (a, l) => a + (l.b ?? 0)),
         ok.any((l) => l.c == null) ? null : ok.fold<num>(0, (a, l) => a + (l.c ?? 0)),
       ],
-      outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+      outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) => setState(() {
         _companies = {c.key};
         _tabAll = false;
@@ -666,14 +667,14 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
     final merged = _mergedOn && _merged != null;
     final columns = [
       if (merged) 'merged.col_company'.trm(),
-      'الاسم',
-      'اسم المستخدم',
-      'الهاتف',
-      'المدير',
-      'المصدر',
-      'التاريخ',
-      'الدين',
-      'الملاحظة',
+      tl('الاسم'),
+      tl('اسم المستخدم'),
+      tl('الهاتف'),
+      tl('المدير'),
+      tl('المصدر'),
+      tl('التاريخ'),
+      tl('الدين'),
+      tl('الملاحظة'),
     ];
     final data = [
       for (final r in rows)
@@ -692,15 +693,15 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
     final search = _search.text.trim();
     final truncated = _truncatedNames(views);
     final details = [
-      if (merged) 'الشركات: ${[for (final v in views) MergedMode.companyOf(v.key ?? '')?.name ?? ''].where((n) => n.isNotEmpty).join('، ')}',
-      if (search.isNotEmpty) 'البحث: «$search»',
-      'المجموع: ${rpMoney(views.fold<double>(0, (a, v) => a + v.page.total))} · ${formatIQD(views.fold<int>(0, (a, v) => a + v.page.count))} مدين',
-      'عدد السطور: ${data.length}',
-      if (_failed.isNotEmpty) 'ناقص: ${'merged.not_in_sum'.trm(args: [_failed.map((n) => '«$n»').join('، ')])}',
-      if (truncated.isNotEmpty) 'ناقص: ${truncated.every((n) => n.isEmpty) ? '' : '${truncated.where((n) => n.isNotEmpty).map((n) => '«$n»').join('، ')}: '}${'dd.truncated'.tr()}',
+      if (merged) tl('الشركات: {0}', [[for (final v in views) MergedMode.companyOf(v.key ?? '')?.name ?? ''].where((n) => n.isNotEmpty).join(tl('، '))]),
+      if (search.isNotEmpty) tl('البحث: «{0}»', [search]),
+      tl('المجموع: {0} · {1} مدين', [rpMoney(views.fold<double>(0, (a, v) => a + v.page.total)), formatIQD(views.fold<int>(0, (a, v) => a + v.page.count))]),
+      tl('عدد السطور: {0}', [data.length]),
+      if (_failed.isNotEmpty) tl('ناقص: {0}', ['merged.not_in_sum'.trm(args: [_failed.map((n) => '«$n»').join(tl('، '))])]),
+      if (truncated.isNotEmpty) tl('ناقص: {0}{1}', [truncated.every((n) => n.isEmpty) ? '' : '${truncated.where((n) => n.isNotEmpty).map((n) => '«$n»').join('، ')}: ', 'dd.truncated'.tr()]),
     ];
     final title = 'reports.deleted_debts'.tr();
-    final subtitle = 'حتى ${iqDateOf(DeletedDebtsScreen.clock())}';
+    final subtitle = tl('حتى {0}', [iqDateOf(DeletedDebtsScreen.clock())]);
     const weights = [2.0, 1.3, 1.3, 1.2, 1.0, 1.0, 1.0, 2.0];
     final w = [if (merged) 1.2, ...weights];
     switch (how) {
@@ -786,11 +787,11 @@ class _TwinsCard extends StatelessWidget {
   final ValueChanged<PendingTwin> onSame;
   final ValueChanged<PendingTwin> onDistinct;
 
-  static const _status = {
-    'deleted': 'محذوفٌ من الساس',
-    'absent': 'غير موجود بقائمتك',
-    'pending_sas': 'لم يُدرَج بعد',
-    'present': 'موجودٌ الآن',
+  static final _status = {
+    'deleted': tl('محذوفٌ من الساس'),
+    'absent': tl('غير موجود بقائمتك'),
+    'pending_sas': tl('لم يُدرَج بعد'),
+    'present': tl('موجودٌ الآن'),
   };
 
   @override
@@ -810,12 +811,12 @@ class _TwinsCard extends StatelessWidget {
             Icon(LucideIcons.copy300, size: 16, color: AppColors.warningOnSoft),
             const SizedBox(width: Sp.x6),
             Expanded(
-              child: Text('ديونٌ مكرّرة تنتظر قرارك (${twins.length})',
+              child: Text(tl('ديونٌ مكرّرة تنتظر قرارك ({0})', [twins.length]),
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.warningOnSoft)),
             ),
           ]),
           const SizedBox(height: Sp.xs),
-          Text('دينٌ مسجَّلٌ يدويّاً ومتتبَّعٌ تلقائيّاً معاً — مقفلان حتى تقرّر، فلا يُحصَّل مرّتين.',
+          Text(tl('دينٌ مسجَّلٌ يدويّاً ومتتبَّعٌ تلقائيّاً معاً — مقفلان حتى تقرّر، فلا يُحصَّل مرّتين.'),
               style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5)),
           for (final t in twins) ...[
             const SizedBox(height: Sp.sm),
@@ -824,18 +825,18 @@ class _TwinsCard extends StatelessWidget {
             Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyStrong(color: AppColors.textHi)),
             const SizedBox(height: 2),
             Text(
-              'المسجَّل يدويّاً ${_money(t.manualOrig ?? t.manualDebt)} · ${t.autoKey.startsWith('d') ? 'بسجلّ ديونك' : 'دين الدفتر'} ${t.autoDebt == null ? '—' : _money(t.autoDebt!)}'
-              '${t.autoStatus != null && _status[t.autoStatus] != null ? ' · ${_status[t.autoStatus]}' : ''}',
+              tl('المسجَّل يدويّاً {0} · {1} {2}'
+              '{3}', [_money(t.manualOrig ?? t.manualDebt), t.autoKey.startsWith('d') ? tl('بسجلّ ديونك') : tl('دين الدفتر'), t.autoDebt == null ? '—' : _money(t.autoDebt!), t.autoStatus != null && _status[t.autoStatus] != null ? ' · ${_status[t.autoStatus]}' : '']),
               style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5),
             ),
             if (t.partialKeep != null) ...[
               const SizedBox(height: 2),
-              Text('بدأ قرار «نفس الدين» ولم يكتمل — «أكمل القرار» يُتمّه بلا حركةٍ جديدة',
+              Text(tl('بدأ قرار «نفس الدين» ولم يكتمل — «أكمل القرار» يُتمّه بلا حركةٍ جديدة'),
                   style: AppType.micro(color: AppColors.warningOnSoft)),
             ],
             const SizedBox(height: Sp.sm),
             if (!decide)
-              Text('القرار من الموقع حاليّاً (الديون المحذوفة) — يصل هنا بتحديث الخادم', style: AppType.micro(color: AppColors.warningOnSoft))
+              Text(tl('القرار من الموقع حاليّاً (الديون المحذوفة) — يصل هنا بتحديث الخادم'), style: AppType.micro(color: AppColors.warningOnSoft))
             else
               Row(children: [
                 Expanded(
@@ -843,7 +844,7 @@ class _TwinsCard extends StatelessWidget {
                     onPressed: busyKey != null ? null : () => onSame(t),
                     child: busyKey == t.manualKey
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(t.partialKeep != null ? 'أكمل القرار' : 'نفس الدين'),
+                        : Text(t.partialKeep != null ? tl('أكمل القرار') : tl('نفس الدين')),
                   ),
                 ),
                 if (t.partialKeep == null) ...[
@@ -851,7 +852,7 @@ class _TwinsCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed: busyKey != null ? null : () => onDistinct(t),
-                      child: const Text('دينان مختلفان'),
+                      child: Text(tl('دينان مختلفان')),
                     ),
                   ),
                 ],
@@ -1032,7 +1033,7 @@ class _DebtTile extends StatelessWidget {
       ok = false;
     }
     if (ok || !ctx.mounted) return;
-    showSheetSnack(ctx, 'لا يمكن فتح الرابط', isError: true);
+    showSheetSnack(ctx, tl('لا يمكن فتح الرابط'), isError: true);
   }
 }
 
@@ -1445,10 +1446,10 @@ class _PaySheetState extends State<_PaySheet> {
       if (r.code == 'RECENT_DUPLICATE' && !confirmRepeat) {
         final again = await _confirm(
           context,
-          title: 'تسديدٌ مكرّر؟',
-          body: r.message ?? 'سُجّل تسديدٌ بالمبلغ نفسه لهذا الدين قبل لحظات — أكّد إن كان تسديداً آخر',
+          title: tl('تسديدٌ مكرّر؟'),
+          body: r.message ?? tl('سُجّل تسديدٌ بالمبلغ نفسه لهذا الدين قبل لحظات — أكّد إن كان تسديداً آخر'),
           color: AppColors.success,
-          yes: 'سجّله',
+          yes: tl('سجّله'),
         );
         if (again && mounted) await _submit(confirmRepeat: true);
         return;
@@ -1687,7 +1688,7 @@ class _TwinAmountOption extends StatelessWidget {
               child: Text(label,
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
             ),
-            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
+            Icon(tlChevronFwd, size: 18, color: AppColors.textMid),
           ]),
         ),
       ),

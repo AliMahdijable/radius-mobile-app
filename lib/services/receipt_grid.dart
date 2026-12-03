@@ -1,4 +1,5 @@
 import 'receipt_layout.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تصميم الوصل» v4 «الشبكة» في التطبيق (٢ نوفمبر — المالك: «اريد شي احترافي بحيث الوكيل سحب وتحريك يصمم الوصل وخط سمه
 /// ولونه كل متغير وعنوانه» ثمّ «الطباعه… عممها ع الكل»). التصميم يُصنع في الموقع (`/print-templates/designer`) ويُحفظ في
@@ -31,10 +32,10 @@ const List<String> _moneyKinds = ['activation', 'extension', 'payment'];
 /// متغيّرات الشبكة: متغيّرات الوصل المعتادة + التاريخ والوقت، من أصل، المتبقّي، المبلغ كتابةً.
 final List<ReceiptVarDef> gridVariables = [
   ...receiptVariables,
-  const ReceiptVarDef('datetime', 'التاريخ والوقت', receiptKinds, 'receipt'),
-  const ReceiptVarDef('total_amount', 'من أصل (المبلغ الكلّي)', _moneyKinds, 'money'),
-  const ReceiptVarDef('remaining_amount', 'المتبقّي', _moneyKinds, 'money'),
-  const ReceiptVarDef('amount_words', 'المبلغ المستلم كتابةً', _moneyKinds, 'money'),
+  ReceiptVarDef('datetime', tl('التاريخ والوقت'), receiptKinds, 'receipt'),
+  ReceiptVarDef('total_amount', tl('من أصل (المبلغ الكلّي)'), _moneyKinds, 'money'),
+  ReceiptVarDef('remaining_amount', tl('المتبقّي'), _moneyKinds, 'money'),
+  ReceiptVarDef('amount_words', tl('المبلغ المستلم كتابةً'), _moneyKinds, 'money'),
 ];
 final Set<String> _gridVarIds = {for (final v in gridVariables) v.id};
 
@@ -225,17 +226,17 @@ class GridLayout {
 }
 
 // ── التفقيط: «فقط خمسة وثلاثون ألف دينار عراقي لا غير» ──
-const _ones = [
-  '', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', //
-  'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر',
+final _ones = [
+  '', tl('واحد'), tl('اثنان'), tl('ثلاثة'), tl('أربعة'), tl('خمسة'), tl('ستة'), tl('سبعة'), tl('ثمانية'), tl('تسعة'), tl('عشرة'), tl('أحد عشر'), tl('اثنا عشر'), //
+  tl('ثلاثة عشر'), tl('أربعة عشر'), tl('خمسة عشر'), tl('ستة عشر'), tl('سبعة عشر'), tl('ثمانية عشر'), tl('تسعة عشر'),
 ];
-const _tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
-const _hundreds = ['', 'مئة', 'مئتان', 'ثلاثمئة', 'أربعمئة', 'خمسمئة', 'ستمئة', 'سبعمئة', 'ثمانمئة', 'تسعمئة'];
-const _scales = [
+final _tens = ['', '', tl('عشرون'), tl('ثلاثون'), tl('أربعون'), tl('خمسون'), tl('ستون'), tl('سبعون'), tl('ثمانون'), tl('تسعون')];
+final _hundreds = ['', tl('مئة'), tl('مئتان'), tl('ثلاثمئة'), tl('أربعمئة'), tl('خمسمئة'), tl('ستمئة'), tl('سبعمئة'), tl('ثمانمئة'), tl('تسعمئة')];
+final _scales = [
   ['', '', '', ''],
-  ['ألف', 'ألفان', 'آلاف', 'ألف'],
-  ['مليون', 'مليونان', 'ملايين', 'مليون'],
-  ['مليار', 'ملياران', 'مليارات', 'مليار'],
+  [tl('ألف'), tl('ألفان'), tl('آلاف'), tl('ألف')],
+  [tl('مليون'), tl('مليونان'), tl('ملايين'), tl('مليون')],
+  [tl('مليار'), tl('ملياران'), tl('مليارات'), tl('مليار')],
 ];
 
 String _under1000(int n) {
@@ -249,10 +250,10 @@ String _under1000(int n) {
     } else {
       final t = r ~/ 10;
       final o = r % 10;
-      parts.add(o > 0 ? '${_ones[o]} و${_tens[t]}' : _tens[t]);
+      parts.add(o > 0 ? tl('{0} و{1}', [_ones[o], _tens[t]]) : _tens[t]);
     }
   }
-  return parts.join(' و');
+  return parts.join(tl(' و'));
 }
 
 String _groupWords(int n, int scale) {
@@ -267,7 +268,7 @@ String _groupWords(int n, int scale) {
 /// عددٌ صحيح ⇒ كلماتٌ عربيّة (حتى ٩٩٩ مليار): 35000 ⇒ «خمسة وثلاثون ألف».
 String numberWords(num value) {
   var n = value.abs().round();
-  if (n == 0) return 'صفر';
+  if (n == 0) return tl('صفر');
   final groups = <String>[];
   var scale = 0;
   while (n > 0 && scale < _scales.length) {
@@ -276,14 +277,14 @@ String numberWords(num value) {
     n ~/= 1000;
     scale += 1;
   }
-  return groups.join(' و');
+  return groups.join(tl(' و'));
 }
 
 /// المبلغ كتابةً بعملة الوصل: الدينار (أو بلا وحدة) ⇒ «دينار عراقي».
 String amountWords(num value, [String currency = receiptDefaultCurrency]) {
   final c = currency.trim();
-  final unit = c.isEmpty || RegExp(r'^(د\.?ع|دينار.*|IQD)$', caseSensitive: false).hasMatch(c) ? 'دينار عراقي' : c;
-  return 'فقط ${numberWords(value)} $unit لا غير';
+  final unit = c.isEmpty || RegExp(r'^(د\.?ع|دينار.*|IQD)$', caseSensitive: false).hasMatch(c) ? tl('دينار عراقي') : c;
+  return tl('فقط {0} {1} لا غير', [numberWords(value), unit]);
 }
 
 String _money(num n, String currency) {

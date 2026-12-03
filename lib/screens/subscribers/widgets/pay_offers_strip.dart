@@ -20,6 +20,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../sheets/activate_sheet.dart';
 import 'pay_offer_card.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «عرض الشهرين الخاص» (فايبر الجزيرة، ٢ ديسمبر) — شريطٌ أعلى قائمة المشتركين: «N طلبات «عرض الشهرين» بانتظار موافقتك» ⇒ قائمتها،
 /// و«موافقة» تفتح شيت التفعيل بالطلب (نقدي/دين/جزئي عندنا، والتأكيد من محفظة الوكيل بموقع الشحن). لا سؤال لغير صفحات فايبر
@@ -104,14 +105,14 @@ class _PayOffersStripState extends State<PayOffersStrip> {
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(
-                  n == 1 ? 'طلب «عرض الشهرين» بانتظار موافقتك' : '${iso('$n')} طلبات «عرض الشهرين» بانتظار موافقتك',
+                  n == 1 ? tl('طلب «عرض الشهرين» بانتظار موافقتك') : tl('{0} طلبات «عرض الشهرين» بانتظار موافقتك', [iso('$n')]),
                   style: AppType.bodyStrong(color: tone.onSoft),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               const SizedBox(width: Sp.sm),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: tone.fill),
+              Icon(tlChevronFwd, size: 16, color: tone.fill),
             ],
           ),
         ),
@@ -199,8 +200,8 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.gift300,
         // قصيرٌ يتّسع بأضيق شاشة وخطٍّ ١٫٢ — وكلّ صفٍّ يقول «عرض الشهرين الخاص — شهران»
-        title: 'طلبات العرض',
-        subtitle: 'من تطبيق المشترك — المبلغ يُخصم من محفظتك بموقع الشحن',
+        title: tl('طلبات العرض'),
+        subtitle: tl('من تطبيق المشترك — المبلغ يُخصم من محفظتك بموقع الشحن'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -213,12 +214,12 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
               child: Center(child: CircularProgressIndicator(color: AppColors.brandAccent, strokeWidth: 2.5)),
             )
           else if (items == null && _failed)
-            _note('تعذّرت قراءة الطلبات من موقع الشحن الآن', retry: true)
+            _note(tl('تعذّرت قراءة الطلبات من موقع الشحن الآن'), retry: true)
           else if (items == null || items.isEmpty)
-            _note('لا طلبات بانتظار موافقتك الآن')
+            _note(tl('لا طلبات بانتظار موافقتك الآن'))
           else ...[
             if (_failed) ...[
-              _note('تعذّر تحديث القائمة — المعروض آخر ما قُرئ', retry: true),
+              _note(tl('تعذّر تحديث القائمة — المعروض آخر ما قُرئ'), retry: true),
               const SizedBox(height: Sp.sm),
             ],
             for (final o in items) ...[
@@ -242,11 +243,11 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
       );
 
   Widget _row(PayOffer o) {
-    final name = o.name ?? (Sees.usernames ? o.username : 'مشترك');
+    final name = o.name ?? (Sees.usernames ? o.username : tl('مشترك'));
     final sub = <String>[
       if (Sees.usernames && o.name != null) iso(o.username),
       // التاريخ والساعة لا يفترقان على سطرين (مسافةٌ لا تنكسر)
-      if (o.expiresAt != null) 'المهلة حتى ${iso(o.expiresAt!.replaceAll(' ', '\u00a0'))}',
+      if (o.expiresAt != null) tl('المهلة حتى {0}', [iso(o.expiresAt!.replaceAll(' ', '\u00a0'))]),
     ];
     return Container(
       key: ValueKey('pay-offer-${o.id}'),
@@ -286,7 +287,7 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
               key: ValueKey('pay-offer-approve-${o.id}'),
               onPressed: o.idx == null ? null : () => _approve(o),
               icon: const Icon(LucideIcons.gift300, size: 18),
-              label: const Text('موافقة'),
+              label: Text(tl('موافقة')),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.brand,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Look.radius(R.button))),
@@ -296,7 +297,7 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
           if (o.idx == null)
             Padding(
               padding: const EdgeInsets.only(top: Sp.xs),
-              child: Text('تعذّر إيجاد المشترك في الساس الآن — أعد بعد قليل', style: AppType.muted(color: AppColors.textMid)),
+              child: Text(tl('تعذّر إيجاد المشترك في الساس الآن — أعد بعد قليل'), style: AppType.muted(color: AppColors.textMid)),
             ),
         ],
       ),

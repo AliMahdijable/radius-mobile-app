@@ -1,4 +1,5 @@
 import '../../../core/util/ar_date.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // فترات التقرير الموحّد (٢٢ نوفمبر — بند المقترح ٣ و٤): تسع فتراتٍ جاهزة + مخصّص، ولكلّ فترةٍ «ما قبلها» للمقارنة.
 // الأسبوع يبدأ السبت كأسبوع العراق (CLDR IQ: firstDay=sat) — ٢٣ نوفمبر، المالك بسجلّ النشاط: «اختار يوم يقره، سبوع ميقره» (كان يبدأ
@@ -96,54 +97,54 @@ class RpRange {
 
   /// اسمها بالعربيّ («هذا الشهر»).
   String get name => switch (preset) {
-        RpPreset.today => 'اليوم',
-        RpPreset.yesterday => 'أمس',
-        RpPreset.thisWeek => 'هذا الأسبوع',
-        RpPreset.lastWeek => 'الأسبوع الماضي',
-        RpPreset.thisMonth => 'هذا الشهر',
-        RpPreset.lastMonth => 'الشهر الماضي',
-        RpPreset.last30 => 'آخر 30 يوماً',
-        RpPreset.last90 => 'آخر 90 يوماً',
-        RpPreset.thisYear => 'هذه السنة',
-        RpPreset.all => 'كل الفترات',
-        RpPreset.custom => 'فترة مخصّصة',
+        RpPreset.today => tl('اليوم'),
+        RpPreset.yesterday => tl('أمس'),
+        RpPreset.thisWeek => tl('هذا الأسبوع'),
+        RpPreset.lastWeek => tl('الأسبوع الماضي'),
+        RpPreset.thisMonth => tl('هذا الشهر'),
+        RpPreset.lastMonth => tl('الشهر الماضي'),
+        RpPreset.last30 => tl('آخر 30 يوماً'),
+        RpPreset.last90 => tl('آخر 90 يوماً'),
+        RpPreset.thisYear => tl('هذه السنة'),
+        RpPreset.all => tl('كل الفترات'),
+        RpPreset.custom => tl('فترة مخصّصة'),
       };
 
   /// تاريخاها أرقاماً («2026/11/01 – 2026/11/22»؛ اليوم الواحد تاريخٌ واحد).
   String get rangeText {
-    if (preset == RpPreset.all) return 'كلّ ما سُجّل حتى ${iqDateOf(to)}';
+    if (preset == RpPreset.all) return tl('كلّ ما سُجّل حتى {0}', [iqDateOf(to)]);
     final a = iqDateOf(from), b = iqDateOf(to);
     return a == b ? a : '$a – $b';
   }
 
   /// سطر الفرق تحت الرقم («عن الشهر الماضي»).
   String get vsText => switch (preset) {
-        RpPreset.today => 'عن أمس',
-        RpPreset.yesterday => 'عن اليوم الذي قبله',
-        RpPreset.thisWeek => 'عن الأسبوع الماضي',
-        RpPreset.lastWeek => 'عن الأسبوع الذي قبله',
-        RpPreset.thisMonth => 'عن الشهر الماضي',
-        RpPreset.lastMonth => 'عن الشهر الذي قبله',
-        RpPreset.last30 => 'عن الـ30 يوماً قبلها',
-        RpPreset.last90 => 'عن الـ90 يوماً قبلها',
-        RpPreset.thisYear => 'عن السنة الماضية',
+        RpPreset.today => tl('عن أمس'),
+        RpPreset.yesterday => tl('عن اليوم الذي قبله'),
+        RpPreset.thisWeek => tl('عن الأسبوع الماضي'),
+        RpPreset.lastWeek => tl('عن الأسبوع الذي قبله'),
+        RpPreset.thisMonth => tl('عن الشهر الماضي'),
+        RpPreset.lastMonth => tl('عن الشهر الذي قبله'),
+        RpPreset.last30 => tl('عن الـ30 يوماً قبلها'),
+        RpPreset.last90 => tl('عن الـ90 يوماً قبلها'),
+        RpPreset.thisYear => tl('عن السنة الماضية'),
         RpPreset.all => '',
-        RpPreset.custom => 'عن الفترة السابقة',
+        RpPreset.custom => tl('عن الفترة السابقة'),
       };
 
   /// سطر مفتاح «قارن» («بالشهر الماضي»).
   String get compareText => switch (preset) {
-        RpPreset.today => 'بأمس',
-        RpPreset.yesterday => 'باليوم الذي قبله',
-        RpPreset.thisWeek => 'بالأسبوع الماضي',
-        RpPreset.lastWeek => 'بالأسبوع الذي قبله',
-        RpPreset.thisMonth => 'بالشهر الماضي',
-        RpPreset.lastMonth => 'بالشهر الذي قبله',
-        RpPreset.last30 => 'بالـ30 يوماً قبلها',
-        RpPreset.last90 => 'بالـ90 يوماً قبلها',
-        RpPreset.thisYear => 'بالسنة الماضية',
+        RpPreset.today => tl('بأمس'),
+        RpPreset.yesterday => tl('باليوم الذي قبله'),
+        RpPreset.thisWeek => tl('بالأسبوع الماضي'),
+        RpPreset.lastWeek => tl('بالأسبوع الذي قبله'),
+        RpPreset.thisMonth => tl('بالشهر الماضي'),
+        RpPreset.lastMonth => tl('بالشهر الذي قبله'),
+        RpPreset.last30 => tl('بالـ30 يوماً قبلها'),
+        RpPreset.last90 => tl('بالـ90 يوماً قبلها'),
+        RpPreset.thisYear => tl('بالسنة الماضية'),
         RpPreset.all => '',
-        RpPreset.custom => 'بالفترة السابقة',
+        RpPreset.custom => tl('بالفترة السابقة'),
       };
 
   /// للحفظ: الجاهزة باسمها (تُحسب من جديد كلّ فتح)، والمخصّصة بتاريخيها.

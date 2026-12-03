@@ -30,6 +30,7 @@ import 'report_prefs.dart';
 import 'report_sheets.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «توزيع الباقات والأرباح» على الشكل الموحّد (٢٢ نوفمبر — «اكمل كلشي»): الفترة (آخر 30 يوماً أوّل مرّة — كبطاقة الرئيسيّة) ←
 /// الشركات ← الفلاتر (الموظّف المنفِّذ لكلّ شركة) ← «حسب الشركة» ← «الإيراد» ← المشتركون والتفعيلات (ولصاحب الحساب الربحان) ←
@@ -65,7 +66,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
   // «توزيع الباقات» بمفتاحه منذ ٢٥ أكتوبر (كان «تقرير مالي») — الخادم يفرضه (54b6dba).
   static const _perm = 'reports.packages';
   static const _open = RpPrefs.openGroup;
-  static const _unsupported = 'لا تقرير باقاتٍ لنوعها';
+  static final _unsupported = tl('لا تقرير باقاتٍ لنوعها');
   static const _hintsKey = 'pkg_report_dismissed_hints';
   static const _cap = 8;
 
@@ -231,7 +232,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       return;
     }
     if (MergedMode.pagePermAny(c.key, const [_perm]) == false) {
-      setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess('تقرير باقاتها')));
+      setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess(tl('تقرير باقاتها'))));
       return;
     }
     final f = _f!;
@@ -298,7 +299,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     for (final p in _people[group]?.employees ?? const <RpPerson>[]) {
       if (p.id == id) return p.name;
     }
-    return 'موظّف';
+    return tl('موظّف');
   }
 
   String _groupName(String group) => group == _open ? '' : ' (${MergedMode.companyOf(group)?.name ?? ''})';
@@ -322,13 +323,13 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       [PkgTab.subscribers, PkgTab.moves, if (Sees.prices) PkgTab.revenue, if (t.owner && Sees.prices) PkgTab.profit];
 
   static String _tabLabel(PkgTab t) => switch (t) {
-        PkgTab.subscribers => 'المشتركون',
-        PkgTab.moves => 'الحركة',
-        PkgTab.revenue => 'الإيراد',
-        PkgTab.profit => 'الربح',
+        PkgTab.subscribers => tl('المشتركون'),
+        PkgTab.moves => tl('الحركة'),
+        PkgTab.revenue => tl('الإيراد'),
+        PkgTab.profit => tl('الربح'),
       };
 
-  String _notIn(List<String> names) => 'لا يشمل: ${names.join('، ')}';
+  String _notIn(List<String> names) => tl('لا يشمل: {0}', [names.join(tl('، '))]);
 
   // ═══════════════ الأفعال ═══════════════
 
@@ -345,7 +346,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
         _sheetRefresh = () => setSheet(() {});
         return RpFilterSheet(
-          subtitle: 'توزيع الباقات · ${f.range.name}',
+          subtitle: tl('توزيع الباقات · {0}', [f.range.name]),
           initial: f,
           now: _now,
           showCompare: false,
@@ -358,7 +359,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
                 key: k ?? _open,
                 company: k == null ? null : _rp(MergedMode.companyOf(k)!, selected: false),
                 employees: _people[k ?? _open]?.employees ?? const [],
-                error: _people.containsKey(k ?? _open) && _people[k ?? _open]!.employees == null ? 'تعذّر جلب موظّفيها' : null,
+                error: _people.containsKey(k ?? _open) && _people[k ?? _open]!.employees == null ? tl('تعذّر جلب موظّفيها') : null,
               ),
           ],
           types: const [],
@@ -389,20 +390,20 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     final cur = r.part.iqd ? kCurrencyCode : (r.part.currency ?? '');
     String money(num? v) => v == null ? '—' : '$cur ${rpNum(v)}';
     final cells = <(String, String, RpTone)>[
-      ('المشتركون الآن', PackageDistView.countText(row.subscribersTotal), RpTone.brand),
-      ('الفعّالون', PackageDistView.countText(row.subscribersActive), RpTone.money),
-      ('التفعيلات', formatIQD(row.activations), RpTone.info),
-      ('التمديدات', formatIQD(row.extensions), RpTone.info),
+      (tl('المشتركون الآن'), PackageDistView.countText(row.subscribersTotal), RpTone.brand),
+      (tl('الفعّالون'), PackageDistView.countText(row.subscribersActive), RpTone.money),
+      (tl('التفعيلات'), formatIQD(row.activations), RpTone.info),
+      (tl('التمديدات'), formatIQD(row.extensions), RpTone.info),
       // «ما يراه الموظّف»: السعر مخفيّ ⇒ لا سعر ولا إيراد ولا كلفة ولا ربح
       if (Sees.prices) ...[
-        ('سعر البيع', money(row.price), RpTone.neutral),
-        ('الإيراد', money(row.revenue), RpTone.money),
+        (tl('سعر البيع'), money(row.price), RpTone.neutral),
+        (tl('الإيراد'), money(row.revenue), RpTone.money),
       ],
       if (owner && Sees.prices) ...[
-        ('كلفة الباقة', money(row.unitCost), RpTone.neutral),
-        ('الكلفة', money(row.cost), RpTone.debt),
-        ('الربح المتحقّق', money(row.profitTotal), (row.profitTotal ?? 0) < 0 ? RpTone.loss : RpTone.brand),
-        ('الربح المقدَّر', money(row.profitEstimated), (row.profitEstimated ?? 0) < 0 ? RpTone.loss : RpTone.brand),
+        (tl('كلفة الباقة'), money(row.unitCost), RpTone.neutral),
+        (tl('الكلفة'), money(row.cost), RpTone.debt),
+        (tl('الربح المتحقّق'), money(row.profitTotal), (row.profitTotal ?? 0) < 0 ? RpTone.loss : RpTone.brand),
+        (tl('الربح المقدَّر'), money(row.profitEstimated), (row.profitEstimated ?? 0) < 0 ? RpTone.loss : RpTone.brand),
       ],
     ];
     final co = _coOf(r.part);
@@ -449,7 +450,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
             if (row.isAggregate) ...[
               const SizedBox(height: Sp.md),
               Text(
-                row.key == 'other' ? 'مجموع الباقات الصغيرة التي لم تُعرض وحدها' : 'حركاتٌ لم تُعرف باقتها',
+                row.key == 'other' ? tl('مجموع الباقات الصغيرة التي لم تُعرض وحدها') : tl('حركاتٌ لم تُعرف باقتها'),
                 style: AppType.micro(color: AppColors.textMid),
               ),
             ],
@@ -463,7 +464,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
 
   Future<void> _export(String how) async {
     if (_busy) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر حتى تكتمل الأرقام ثمّ صدّر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى تكتمل الأرقام ثمّ صدّر'))));
       return;
     }
     final parts = _parts;
@@ -506,13 +507,13 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     ];
     final f = _f!;
     final details = [
-      if (_merged) 'الشركات: ${[for (final p in parts) p.name ?? ''].where((x) => x.isNotEmpty).join('، ')}',
+      if (_merged) tl('الشركات: {0}', [[for (final p in parts) p.name ?? ''].where((x) => x.isNotEmpty).join(tl('، '))]),
       for (final c in _chips()) c.label,
-      'الترتيب: ${_tabLabel(tab)}',
-      if (Sees.prices) 'الإيراد: ${rpMoney(t.revenue)}${t.revenueOut.isEmpty ? '' : ' (${_notIn(t.revenueOut)})'}',
-      if (owner && Sees.prices && t.profit != null) 'الربح المتحقّق: $kCurrencyCode ${n(t.profit)}${t.profitOut.isEmpty ? '' : ' (${_notIn(t.profitOut)})'}',
-      'عدد الباقات: ${rows.length}',
-      for (final w in _warnings(parts)) 'ناقص: $w',
+      tl('الترتيب: {0}', [_tabLabel(tab)]),
+      if (Sees.prices) tl('الإيراد: {0}{1}', [rpMoney(t.revenue), t.revenueOut.isEmpty ? '' : ' (${_notIn(t.revenueOut)})']),
+      if (owner && Sees.prices && t.profit != null) tl('الربح المتحقّق: {0} {1}{2}', [kCurrencyCode, n(t.profit), t.profitOut.isEmpty ? '' : ' (${_notIn(t.profitOut)})']),
+      tl('عدد الباقات: {0}', [rows.length]),
+      for (final w in _warnings(parts)) tl('ناقص: {0}', [w]),
     ];
     final title = 'pkgdist.title'.tr();
     final subtitle = '${f.range.name} · ${f.range.rangeText}';
@@ -534,13 +535,13 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
   List<String> _warnings(List<PkgPart> parts, {bool screen = false}) {
     String pre(PkgPart p) => p.name == null ? '' : '«${p.name}»: ';
     return [
-      if (_failed.isNotEmpty) 'merged.not_in_sum'.trm(args: [_failed.map((n) => '«$n»').join('، ')]),
+      if (_failed.isNotEmpty) 'merged.not_in_sum'.trm(args: [_failed.map((n) => '«$n»').join(tl('، '))]),
       for (final p in parts)
         for (final part in p.report.unavailableParts) '${pre(p)}${packagePartText(part)}',
       for (final p in parts)
         if (p.report.subscribersPartial && !(screen && p.key == null)) '${pre(p)}${'pkgdist.partial'.tr()}',
       for (final p in parts)
-        if (!p.iqd) 'merged.not_in_sum'.trm(args: ['إيراد «${p.name}» وربحها (${p.currency ?? 'عملةٌ غير معروفة'})']),
+        if (!p.iqd) 'merged.not_in_sum'.trm(args: [tl('إيراد «{0}» وربحها ({1})', [p.name, p.currency ?? tl('عملةٌ غير معروفة')])]),
     ];
   }
 
@@ -560,7 +561,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
             backgroundColor: AppColors.appBar,
             elevation: 0,
             scrolledUnderElevation: 0,
-            title: Text(_merged ? 'توزيع الباقات · كل الشركات' : 'pkgdist.title'.tr(),
+            title: Text(_merged ? tl('توزيع الباقات · كل الشركات') : 'pkgdist.title'.tr(),
                 style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
             iconTheme: IconThemeData(color: AppColors.textHi),
           ),
@@ -681,7 +682,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
                           ? 'pkgdist.profit_after_cost'.tr(namedArgs: {'cost': rpMoney(single.totals.cost!)})
                           : 'pkgdist.cost_unavailable'.tr())
                   : (t.anyExempt
-                      ? mergedWord('كلّ شركةٍ بقاعدتها — المعفاة بلا كلفة', 'كلّ صفحةٍ بقاعدتها — المعفاة بلا كلفة')
+                      ? mergedWord(tl('كلّ شركةٍ بقاعدتها — المعفاة بلا كلفة'), tl('كلّ صفحةٍ بقاعدتها — المعفاة بلا كلفة'))
                       : (t.cost == null ? 'pkgdist.cost_unavailable'.tr() : 'pkgdist.profit_after_cost'.tr(namedArgs: {'cost': rpMoney(t.cost!)}))),
         ),
         RpKpi(
@@ -711,7 +712,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       selected: tabs.indexOf(tab),
       tone: tab == PkgTab.profit ? RpTone.brand : (tab == PkgTab.revenue ? RpTone.money : RpTone.info),
       countOnly: tab == PkgTab.subscribers || tab == PkgTab.moves,
-      unit: tab == PkgTab.subscribers ? 'مشترك' : 'حركة',
+      unit: tab == PkgTab.subscribers ? tl('مشترك') : tl('حركة'),
       shares: [for (final r in shown) PackageDistView.share(r, tab, total, company: _coOf(r.part))],
       onTab: (i) => setState(() {
         _tab = i;
@@ -719,12 +720,12 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       }),
       onShare: (i) => _openPackage(shown[i]),
       note: switch (tab) {
-        PkgTab.subscribers => 'للحساب كلّه الآن — لا تتأثّر بالفترة ولا بالموظّف',
-        PkgTab.revenue when _merged && parts.any((p) => !p.iqd) => 'بالدينار وحده',
-        PkgTab.profit => 'لصاحب الحساب: الإيراد − كلفة الباقات',
+        PkgTab.subscribers => tl('للحساب كلّه الآن — لا تتأثّر بالفترة ولا بالموظّف'),
+        PkgTab.revenue when _merged && parts.any((p) => !p.iqd) => tl('بالدينار وحده'),
+        PkgTab.profit => tl('لصاحب الحساب: الإيراد − كلفة الباقات'),
         _ => null,
       },
-      more: ordered.length > cap ? 'عرض الكلّ (${ordered.length})' : null,
+      more: ordered.length > cap ? tl('عرض الكلّ ({0})', [ordered.length]) : null,
       onMore: () => setState(() => _tabAll = true),
     ));
     out.add(RpExportBar(onPdf: () => _export('pdf'), onExcel: () => _export('excel'), onShare: () => _export('share')));
@@ -771,7 +772,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       if (c == null || co.unsupported) continue;
       if (co.loading) {
         lines.add(RpCompanyLine(company: _rp(c), state: RpCompanyState.loading));
-        outside.add('${c.name} (تُقرأ)');
+        outside.add(tl('{0} (تُقرأ)', [c.name]));
       } else if (!co.ok) {
         lines.add(RpCompanyLine(company: _rp(c, note: co.reason), state: RpCompanyState.failed));
         outside.add('${c.name} (${co.reason ?? 'تعذّرت'})');
@@ -789,11 +790,11 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     }
     return RpCompanyTable(
       fold: _fold('companies'),
-      heads: const ['التفعيلات', 'الإيراد', 'الربح'],
+      heads: [tl('التفعيلات'), tl('الإيراد'), tl('الربح')],
       tones: const [RpTone.info, RpTone.money, RpTone.brand],
       lines: lines,
       total: [t.activations, t.revenue, t.owner ? t.profit : null],
-      outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+      outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) => _apply(_f!.copyWith(companies: {c.key})),
       onRetry: (c) => _retry(c.key),
     );

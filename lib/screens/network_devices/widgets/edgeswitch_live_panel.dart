@@ -22,6 +22,7 @@ import '../../../core/platform/desktop_layout.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/format.dart';
 import 'desk_device_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لوحة مراقبة حيّة لسويتشات **Ubiquiti EdgeSwitch** — قراءة فقط.
 ///
@@ -125,7 +126,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
     if (d.ip.isEmpty || user.isEmpty) {
       setState(() {
         _loading = false;
-        _error = 'أدخل اسم مستخدم السويتش من إعدادات الجهاز';
+        _error = tl('أدخل اسم مستخدم السويتش من إعدادات الجهاز');
       });
       DeviceReadHealth.instance.failed(widget.device.id, _error!);
       return;
@@ -141,14 +142,14 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
     // الردّ الذي تجاوزه الزمن يُهمَل — وإلّا رسمنا لقطةً أقدم فوق أحدث.
     if (!mounted || gen != _generation) return;
     if (s == null) {
-      DeviceReadHealth.instance.failed(widget.device.id, 'تعذّر الاتّصال — تحقّق من العنوان وبيانات الدخول');
+      DeviceReadHealth.instance.failed(widget.device.id, tl('تعذّر الاتّصال — تحقّق من العنوان وبيانات الدخول'));
     } else {
       DeviceReadHealth.instance.ok(widget.device.id);
     }
     setState(() {
       _loading = false;
       if (s == null) {
-        _error = 'تعذّر الاتّصال — تحقّق من العنوان وبيانات الدخول';
+        _error = tl('تعذّر الاتّصال — تحقّق من العنوان وبيانات الدخول');
       } else {
         _error = null;
         _stats = s;
@@ -205,7 +206,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
                 strokeWidth: 2, color: AppColors.brand),
           ),
           const SizedBox(width: 10),
-          Text('جارٍ الاتصال بـEdgeSwitch…',
+          Text(tl('جارٍ الاتصال بـEdgeSwitch…'),
               style: AppType.body(color: AppColors.textMid)),
         ]),
       );
@@ -255,7 +256,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
         Expanded(
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مراقبة حيّة (EdgeSwitch)', style: AppType.bodyBold()),
+            Text(tl('مراقبة حيّة (EdgeSwitch)'), style: AppType.bodyBold()),
             const SizedBox(height: 2),
             // سطر الحال يصغر قليلاً حين يضيق عنه الرأس (هاتف 320 بخطٍّ مكبَّر — يتقاسم العرض مع زرَّي التحديث والإيقاف) بدل أن يفيض.
             FittedBox(
@@ -269,8 +270,8 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
               ],
               Text(
                 _monitoring
-                    ? 'مباشر · كل ${_refreshInterval.inSeconds}s'
-                    : 'متوقّف',
+                    ? tl('مباشر · كل {0}s', [_refreshInterval.inSeconds])
+                    : tl('متوقّف'),
                 style: TextStyle(
                     fontSize: 10.5, height: 1.3, color: AppColors.textMid),
               ),
@@ -278,7 +279,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
                 Text(' • ',
                     style: TextStyle(
                         fontSize: 10.5, height: 1.3, color: AppColors.textLow)),
-                Text('آخر: ${_clock(_lastFetch!)}',
+                Text(tl('آخر: {0}', [_clock(_lastFetch!)]),
                     style: TextStyle(
                         fontSize: 10.5, height: 1.3, color: AppColors.textLow)),
               ],
@@ -289,7 +290,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
         IconButton(
           icon: const Icon(LucideIcons.refreshCw300, size: 16),
           onPressed: _loading ? null : () => _fetch(manual: true),
-          tooltip: 'تحديث الآن',
+          tooltip: tl('تحديث الآن'),
           color: AppColors.brand,
           visualDensity: VisualDensity.compact,
         ),
@@ -301,7 +302,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
             _arm();
             if (_monitoring) _fetch();
           },
-          tooltip: _monitoring ? 'إيقاف المراقبة' : 'استئناف',
+          tooltip: _monitoring ? tl('إيقاف المراقبة') : tl('استئناف'),
           color: AppColors.textMid,
           visualDensity: VisualDensity.compact,
         ),
@@ -413,7 +414,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
               Expanded(
                   child: _valueCard(
                 icon: LucideIcons.ethernetPort300,
-                label: 'منافذ',
+                label: tl('منافذ'),
                 value: '${s.portsUp}',
                 unit: '/${s.portsTotal}',
                 color:
@@ -430,7 +431,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
               Expanded(
                   child: _valueCard(
                 icon: LucideIcons.thermometer300,
-                label: 'حرارة',
+                label: tl('حرارة'),
                 value: s.temperatureC == null
                     ? '—'
                     : s.temperatureC!.toStringAsFixed(0),
@@ -454,7 +455,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
               Expanded(
                   child: _valueCard(
                 icon: LucideIcons.arrowUpDown300,
-                label: 'حِمل المنافذ',
+                label: tl('حِمل المنافذ'),
                 value: _fmtRate(s.txRateTotal + s.rxRateTotal),
                 unit: '',
                 color: AppColors.brand,
@@ -605,58 +606,58 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
         _header(padding: EdgeInsets.zero),
         if (_error != null) _errorBox(margin: EdgeInsets.zero),
         DeskFactsBanner(facts: [
-          if (model != null && model.isNotEmpty) (icon: LucideIcons.server300, label: 'الطراز', value: model),
-          if (s.hostname?.isNotEmpty == true) (icon: LucideIcons.tag300, label: 'الاسم', value: s.hostname!),
-          if (s.firmware != null) (icon: LucideIcons.package300, label: 'البرنامج', value: 'v${s.firmware}'),
+          if (model != null && model.isNotEmpty) (icon: LucideIcons.server300, label: tl('الطراز'), value: model),
+          if (s.hostname?.isNotEmpty == true) (icon: LucideIcons.tag300, label: tl('الاسم'), value: s.hostname!),
+          if (s.firmware != null) (icon: LucideIcons.package300, label: tl('البرنامج'), value: 'v${s.firmware}'),
           if ((s.uptimeSeconds ?? 0) > 0)
-            (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(Duration(seconds: s.uptimeSeconds!))),
-          if (s.mac?.isNotEmpty == true) (icon: LucideIcons.fingerprint300, label: 'الماك', value: s.mac!),
+            (icon: LucideIcons.clock300, label: tl('يعمل منذ'), value: deskUptimeAr(Duration(seconds: s.uptimeSeconds!))),
+          if (s.mac?.isNotEmpty == true) (icon: LucideIcons.fingerprint300, label: tl('الماك'), value: s.mac!),
         ]),
         DeskTilesRow(tiles: [
-          DeskPercentTile(icon: LucideIcons.cpu300, label: 'المعالج', percent: s.cpuPercent?.toDouble()),
+          DeskPercentTile(icon: LucideIcons.cpu300, label: tl('المعالج'), percent: s.cpuPercent?.toDouble()),
           DeskPercentTile(
             icon: LucideIcons.memoryStick300,
-            label: 'الذاكرة',
+            label: tl('الذاكرة'),
             percent: s.ramPercent?.toDouble(),
-            sub: ramUsed == null ? null : '${iso(deskBytesShort(ramUsed))} من ${iso(deskBytesShort(s.ramTotalBytes!))}',
+            sub: ramUsed == null ? null : tl('{0} من {1}', [iso(deskBytesShort(ramUsed)), iso(deskBytesShort(s.ramTotalBytes!))]),
           ),
           DeskTempTile(celsius: s.temperatureC),
           DeskMetricTile(
             icon: LucideIcons.ethernetPort300,
-            label: 'المنافذ',
+            label: tl('المنافذ'),
             color: s.portsUp > 0 ? AppColors.success : AppColors.textLow,
             value: DeskBigValue('${s.portsUp}/${s.portsTotal}', '', color: s.portsUp > 0 ? AppColors.success : null),
             footer: deskSub(s.portsUp == 0
-                ? 'لا منفذ يعمل'
-                : 'تعمل ${arCount(s.portsUp, one: 'منفذٌ واحد', two: 'منفذان', few: 'منافذ', many: 'منفذاً')}'),
+                ? tl('لا منفذ يعمل')
+                : tl('تعمل {0}', [arCount(s.portsUp, one: tl('منفذٌ واحد'), two: tl('منفذان'), few: tl('منافذ'), many: tl('منفذاً'))])),
           ),
           DeskMetricTile(
             icon: LucideIcons.zap300,
-            label: 'طاقة PoE',
+            label: tl('طاقة PoE'),
             color: s.poePorts > 0 ? AppColors.warningFill : AppColors.textLow,
             // صفر واط ليس «لا يوجد»: السويتش قد يغذّي ولا يبلّغ — نفرّق بالعدد لا بالطاقة وحدها.
             value: DeskBigValue(s.poePorts == 0 ? '—' : s.poeTotalWatts.toStringAsFixed(1), 'W',
                 color: AppColors.warningFill),
             footer: deskSub(s.poePorts == 0
-                ? 'لا منفذ يغذّي'
-                : 'على ${arCount(s.poePorts, one: 'منفذٍ واحد', two: 'منفذين', few: 'منافذ', many: 'منفذاً')}'),
+                ? tl('لا منفذ يغذّي')
+                : tl('على {0}', [arCount(s.poePorts, one: tl('منفذٍ واحد'), two: tl('منفذين'), few: tl('منافذ'), many: tl('منفذاً'))])),
           ),
           DeskMetricTile(
             icon: LucideIcons.arrowUpDown300,
-            label: 'حِمل المنافذ',
+            label: tl('حِمل المنافذ'),
             color: AppColors.brand,
             value: DeskBigValue(loadV, loadU, color: AppColors.brand),
-            footer: deskSub('وارد ${iso(deskBpsFull(s.rxRateTotal))} · صادر ${iso(deskBpsFull(s.txRateTotal))}'),
+            footer: deskSub(tl('وارد {0} · صادر {1}', [iso(deskBpsFull(s.rxRateTotal)), iso(deskBpsFull(s.txRateTotal))])),
           ),
         ]),
         DeskTrafficCard(
           samples: [for (final h in _history) (rx: h.rx, tx: h.tx)],
           capacity: _maxHistory,
           interval: _refreshInterval,
-          title: 'حِمل المنافذ',
-          subtitle: 'مجموع المنافذ',
-          rxLabel: 'وارد',
-          txLabel: 'صادر',
+          title: tl('حِمل المنافذ'),
+          subtitle: tl('مجموع المنافذ'),
+          rxLabel: tl('وارد'),
+          txLabel: tl('صادر'),
         ),
       ]),
       if (all.isNotEmpty) ...[
@@ -665,7 +666,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
           key: PageStorageKey('es-${widget.device.id}-map'),
           initiallyExpanded: true,
           header: DeskSectionHeader(
-              icon: LucideIcons.layoutGrid300, title: 'خريطة المنافذ', count: all.length, hint: 'تعمل ${s.portsUp}'),
+              icon: LucideIcons.layoutGrid300, title: tl('خريطة المنافذ'), count: all.length, hint: tl('تعمل {0}', [s.portsUp])),
           content: RepaintBoundary(child: _portMap(all)),
         ),
       ],
@@ -673,7 +674,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
       ExpandableSection(
         key: PageStorageKey('es-${widget.device.id}-ports'),
         initiallyExpanded: true,
-        header: DeskSectionHeader(icon: LucideIcons.network300, title: 'المنافذ', count: shown.length),
+        header: DeskSectionHeader(icon: LucideIcons.network300, title: tl('المنافذ'), count: shown.length),
         content: RepaintBoundary(child: _deskPortsContent(shown)),
       ),
     ]);
@@ -689,7 +690,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
     final errs = shown.any((p) => (p.errors ?? 0) > 0);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       DeskPortFilterBar(
-        hint: 'ابحث برقم المنفذ أو وصفه…',
+        hint: tl('ابحث برقم المنفذ أو وصفه…'),
         connectedOnly: _connectedOnly,
         onQuery: (v) => setState(() => _query = v),
         onConnectedOnly: (v) => setState(() => _connectedOnly = v),
@@ -698,25 +699,25 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
       if (shown.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text('لا منافذ مطابقة', style: AppType.body(color: AppColors.textLow)),
+          child: Text(tl('لا منافذ مطابقة'), style: AppType.body(color: AppColors.textLow)),
         )
       else
         DeskTable(
           columns: [
-            ('المنفذ', 4),
-            ('السرعة', 2),
+            (tl('المنفذ'), 4),
+            (tl('السرعة'), 2),
             if (poe) ('PoE', 2),
-            ('وارد', 3),
-            ('صادر', 3),
-            ('المنقول', 3),
-            if (errs) ('الأخطاء', 2),
+            (tl('وارد'), 3),
+            (tl('صادر'), 3),
+            (tl('المنقول'), 3),
+            if (errs) (tl('الأخطاء'), 2),
           ],
           rows: [
             for (final p in shown)
               [
                 DeskNameCell(
                   name: p.name?.isNotEmpty == true ? '${p.shortLabel} · ${p.name}' : 'المنفذ ${p.shortLabel}',
-                  sub: !p.enabled ? 'مُعطَّل' : (p.plugged ? (p.description ?? 'موصول') : 'غير موصول'),
+                  sub: !p.enabled ? tl('مُعطَّل') : (p.plugged ? (p.description ?? tl('موصول')) : tl('غير موصول')),
                   tone: !p.enabled ? AppTone.danger : (p.plugged ? AppTone.success : AppTone.neutral),
                   dim: !p.up,
                 ),
@@ -775,11 +776,11 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
         // اتّجاهَ إنترنت. (بلاغ المستخدم ٢٠٢٦-٠٩-٢٨ على لوحة روجي،
         // والعلّة هنا نفسها.)
         Row(children: [
-          Text('حِمل المنافذ (المجموع)', style: AppType.microBold()),
+          Text(tl('حِمل المنافذ (المجموع)'), style: AppType.microBold()),
           const Spacer(),
-          _legendChip('صادر', _fmtRate(last.tx), AppColors.brand),
+          _legendChip(tl('صادر'), _fmtRate(last.tx), AppColors.brand),
           const SizedBox(width: 6),
-          _legendChip('وارد', _fmtRate(last.rx), AppColors.success),
+          _legendChip(tl('وارد'), _fmtRate(last.rx), AppColors.success),
         ]),
         const SizedBox(height: 6),
         SizedBox(
@@ -855,7 +856,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
           header: Row(children: [
             Icon(LucideIcons.layoutGrid300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
-            Text('خريطة المنافذ (${s.portsUp}/${all.length})',
+            Text(tl('خريطة المنافذ ({0}/{1})', [s.portsUp, all.length]),
                 style: AppType.bodyBold()),
           ]),
           content: RepaintBoundary(child: _portMap(all)),
@@ -868,7 +869,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
         header: Row(children: [
           Icon(LucideIcons.network300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
-          Text('تفاصيل المنافذ (${shown.length})', style: AppType.bodyBold()),
+          Text(tl('تفاصيل المنافذ ({0})', [shown.length]), style: AppType.bodyBold()),
         ]),
         content: RepaintBoundary(child: _portsContent(all, shown)),
       ),
@@ -892,11 +893,11 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
       ]),
       const SizedBox(height: 8),
       Row(children: [
-        _mapLegend(AppColors.success, 'يعمل'),
+        _mapLegend(AppColors.success, tl('يعمل')),
         const SizedBox(width: 10),
-        _mapLegend(AppColors.textLow, 'فارغ'),
+        _mapLegend(AppColors.textLow, tl('فارغ')),
         const SizedBox(width: 10),
-        _mapLegend(AppColors.error, 'مُعطَّل'),
+        _mapLegend(AppColors.error, tl('مُعطَّل')),
         const SizedBox(width: 10),
         _mapLegend(AppColors.warning, 'PoE'),
       ]),
@@ -955,7 +956,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
               style: AppType.micro(),
               decoration: InputDecoration(
                 isDense: true,
-                hintText: 'ابحث برقم المنفذ أو وصفه…',
+                hintText: tl('ابحث برقم المنفذ أو وصفه…'),
                 hintStyle: AppType.micro(color: AppColors.textLow),
                 prefixIcon:
                     Icon(LucideIcons.search300, size: 14, color: AppColors.textLow),
@@ -971,7 +972,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
         ),
         const SizedBox(width: 8),
         FilterChip(
-          label: Text('الموصولة فقط', style: AppType.micro()),
+          label: Text(tl('الموصولة فقط'), style: AppType.micro()),
           selected: _connectedOnly,
           onSelected: (v) => setState(() => _connectedOnly = v),
           visualDensity: VisualDensity.compact,
@@ -981,7 +982,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
       if (shown.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text('لا منافذ مطابقة',
+          child: Text(tl('لا منافذ مطابقة'),
               style: AppType.micro(color: AppColors.textLow)),
         )
       else
@@ -1014,7 +1015,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
             Text(
               p.name?.isNotEmpty == true
                   ? p.name!
-                  : (p.description ?? (on ? 'موصول' : 'غير موصول')),
+                  : (p.description ?? (on ? tl('موصول') : tl('غير موصول'))),
               style: AppType.micro(color: AppColors.textHi),
               overflow: TextOverflow.ellipsis,
             ),
@@ -1041,7 +1042,7 @@ class _EdgeSwitchLivePanelState extends State<EdgeSwitchLivePanel>
         ],
         // السرعة إلى اليسار كبقيّة الحقول — طلب المستخدم ٢٠٢٦-٠٩.
         Text(
-          !p.enabled ? 'مُعطَّل' : (p.speed == null ? '—' : _fmtSpeed(p.speed!)),
+          !p.enabled ? tl('مُعطَّل') : (p.speed == null ? '—' : _fmtSpeed(p.speed!)),
           style: AppType.microBold(
               color: !p.enabled
                   ? AppColors.error

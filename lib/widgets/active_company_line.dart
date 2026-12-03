@@ -6,6 +6,7 @@ import '../core/util/bidi.dart';
 import '../services/active_company.dart';
 import '../theme/colors.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «من خلال أيّ شركة أنا داخل؟» بسطرٍ واحد مدمج:
 /// `[🏢] ايرث لنك · موظّف لدى admin@najaf40`
@@ -49,7 +50,7 @@ class ActiveCompanyLine extends StatelessWidget {
   String get _whoPlain {
     if (!showWho) return '';
     final user = info.shownUsername;
-    if (info.isEmployee) return user.isEmpty ? 'موظّف' : 'موظّف لدى $user';
+    if (info.isEmployee) return user.isEmpty ? tl('موظّف') : tl('موظّف لدى {0}', [user]);
     final shown = omitUsername?.trim().toLowerCase() ?? '';
     return user.toLowerCase() == shown ? '' : user;
   }
@@ -149,17 +150,17 @@ class ActiveCompanyLine extends StatelessWidget {
     final who = whoPlain.isEmpty
         ? ''
         : employeeOf
-            ? 'موظّف لدى ${iso(user)}'
+            ? tl('موظّف لدى {0}', [iso(user)])
             : iso(whoPlain);
     final tail = trailing?.trim() ?? '';
     return Semantics(
       container: true,
       excludeSemantics: true,
       label: [
-        'الشركة المفتوحة: ${info.label}',
+        tl('الشركة المفتوحة: {0}', [info.label]),
         if (whoPlain.isNotEmpty) whoPlain,
         if (tail.isNotEmpty) tail,
-      ].join('، '),
+      ].join(tl('، ')),
       // يوزرٌ مبتور («…admin@n») لا يقول شيئاً، فإن ضاق السطر (خطٌّ مكبَّر،
       // شاشة ٣٢٠، أو ثلاث أيقونات بجانبه):
       //   ① تجاوزٌ طفيف: يصغر السطر قليلاً ولا يُبتر ([_maxShrink])؛
@@ -177,7 +178,7 @@ class ActiveCompanyLine extends StatelessWidget {
                 final shrink = _maxShrink(MediaQuery.textScalerOf(context));
                 for (final shown in [
                   who,
-                  if (employeeOf) 'لدى ${iso(user)}',
+                  if (employeeOf) tl('لدى {0}', [iso(user)]),
                 ]) {
                   final need = _width(context, shown, tail);
                   if (need <= c.maxWidth) return _line(shown, tail);

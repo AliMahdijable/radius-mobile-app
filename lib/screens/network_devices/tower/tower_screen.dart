@@ -33,6 +33,7 @@ import 'tower_logic.dart';
 import 'tower_paint.dart';
 import 'tower_place_screen.dart';
 import 'tower_reading.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 enum _Mode { side, top, list }
 
@@ -305,7 +306,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           DeviceReadHealth.instance.ok(d.id);
           _scheduleFlush();
         } catch (_) {
-          DeviceReadHealth.instance.failed(d.id, 'تعذّر الاتّصال');
+          DeviceReadHealth.instance.failed(d.id, tl('تعذّر الاتّصال'));
           if (!mounted) return;
           _failedSince[d.id] ??= DeviceReadHealth.clock();
           // مطفأ أم إعداداته؟ لا يُقال «يردّ» قبل أن يجيب فحص الوصول ([TowerLive]).
@@ -489,12 +490,12 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           actions: [
             if (widget.onAssign != null)
               IconButton(
-                tooltip: 'أجهزة هذا البرج',
+                tooltip: tl('أجهزة هذا البرج'),
                 icon: Icon(_canEdit ? LucideIcons.listChecks300 : LucideIcons.lock300, size: 20),
                 onPressed: widget.onAssign,
               ),
             IconButton(
-              tooltip: 'بناء البرج وترتيب الأجهزة',
+              tooltip: tl('بناء البرج وترتيب الأجهزة'),
               icon: const Icon(LucideIcons.slidersHorizontal300, size: 20),
               onPressed: _openBuilder,
             ),
@@ -519,7 +520,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                 Padding(
                   padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
                   child: Text(
-                    'القراءات من أجهزتك مباشرةً وتتحدّث كلّ ${_refreshEvery.inSeconds} ثانية.',
+                    tl('القراءات من أجهزتك مباشرةً وتتحدّث كلّ {0} ثانية.', [_refreshEvery.inSeconds]),
                     textAlign: TextAlign.center,
                     style: AppType.muted(color: AppColors.textMid),
                   ),
@@ -535,13 +536,13 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(LucideIcons.radioTower300, size: 40, color: AppColors.textLow),
             const SizedBox(height: Sp.md),
-            Text(widget.onAssign != null ? 'لا أجهزة على هذا البرج بعد' : 'لا أجهزة في هذه المنطقة بعد',
+            Text(widget.onAssign != null ? tl('لا أجهزة على هذا البرج بعد') : tl('لا أجهزة في هذه المنطقة بعد'),
                 style: AppType.cardTitle(color: AppColors.textHi)),
             const SizedBox(height: Sp.xs),
             Text(
                 widget.onAssign != null
-                    ? 'أسند لهذا البرج أجهزته — من أجهزتك المضافة، وتُنقل له بنقرة.'
-                    : 'أضف أجهزتك من قسم الأجهزة وتظهر على البرج تلقائيّاً.',
+                    ? tl('أسند لهذا البرج أجهزته — من أجهزتك المضافة، وتُنقل له بنقرة.')
+                    : tl('أضف أجهزتك من قسم الأجهزة وتظهر على البرج تلقائيّاً.'),
                 textAlign: TextAlign.center,
                 style: AppType.body(color: AppColors.textMid)),
             if (widget.onAssign != null) ...[
@@ -556,7 +557,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
                 ),
                 icon: Icon(_canEdit ? LucideIcons.listChecks300 : LucideIcons.lock300, size: 18),
-                label: Text('أسند أجهزة', style: AppType.buttonBold(color: AppColors.onBrand)),
+                label: Text(tl('أسند أجهزة'), style: AppType.buttonBold(color: AppColors.onBrand)),
               ),
             ],
           ]),
@@ -574,12 +575,12 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 7, height: 7, decoration: BoxDecoration(color: AppColors.success, shape: BoxShape.circle)),
             const SizedBox(width: 6),
-            Text('مباشر', style: AppType.pillBold(color: AppTone.success.onSoft)),
+            Text(tl('مباشر'), style: AppType.pillBold(color: AppTone.success.onSoft)),
           ]),
         ),
         const SizedBox(width: Sp.sm),
         Expanded(
-          child: Text('$total جهازاً · $online يردّ',
+          child: Text(tl('{0} جهازاً · {1} يردّ', [total, online]),
               style: AppType.body(color: AppColors.textMid), overflow: TextOverflow.ellipsis),
         ),
       ]),
@@ -625,11 +626,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
       child: Row(children: [
-        tile('يعبر اللنك', TowerText.bps(linkDown), links.isEmpty ? 'لا لنك' : '${links.length} لنك'),
+        tile(tl('يعبر اللنك'), TowerText.bps(linkDown), links.isEmpty ? tl('لا لنك') : tl('{0} لنك', [links.length])),
         const SizedBox(width: Sp.sm),
-        tile('المشتركون', subs == null ? '—' : '$subs', 'على $servers جهاز'),
+        tile(tl('المشتركون'), subs == null ? '—' : '$subs', tl('على {0} جهاز', [servers])),
         const SizedBox(width: Sp.sm),
-        tile('الأجهزة', '$online/${_devices.length}', online == _devices.length ? 'كلّها تردّ' : 'بعضها لا يردّ'),
+        tile(tl('الأجهزة'), '$online/${_devices.length}', online == _devices.length ? tl('كلّها تردّ') : tl('بعضها لا يردّ')),
       ]),
     );
   }
@@ -638,7 +639,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('يحتاج انتباهاً · ${_alerts.length}', style: AppType.bodyStrong(color: AppColors.textHi)),
+        Text(tl('يحتاج انتباهاً · {0}', [_alerts.length]), style: AppType.bodyStrong(color: AppColors.textHi)),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final a in _alerts.take(8))
@@ -702,11 +703,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.md)),
         child: Row(children: [
-          seg(_Mode.side, 'جانبي'),
+          seg(_Mode.side, tl('جانبي')),
           const SizedBox(width: 3),
-          seg(_Mode.top, 'من الأعلى'),
+          seg(_Mode.top, tl('من الأعلى')),
           const SizedBox(width: 3),
-          seg(_Mode.list, 'قائمة'),
+          seg(_Mode.list, tl('قائمة')),
         ]),
       ),
     );
@@ -761,7 +762,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
 
   String _badge(ArrangedDevice a) {
     final r = _readings[a.device.id];
-    if (_live(a.device) == TowerLive.down) return 'لا يردّ';
+    if (_live(a.device) == TowerLive.down) return tl('لا يردّ');
     if (r == null) return '…';
     if (a.role == TowerRole.link) return r.downBps == null ? '—' : TowerText.bps(r.downBps).replaceAll(' ', '');
     return r.clients == null ? '—' : '${r.clients}';
@@ -862,7 +863,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
         Positioned.fill(
           child: IgnorePointer(
             child: Semantics(
-              label: 'رسم البرج من الجانب وعليه ${onTower.length} جهازاً',
+              label: tl('رسم البرج من الجانب وعليه {0} جهازاً', [onTower.length]),
               child: CustomPaint(painter: SideTowerPainter(geo: geo, cabinetCount: cabinet.length)),
             ),
           ),
@@ -875,7 +876,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           start: 12,
           top: 10,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _pill('الواجهة: ${TowerText.dir(_view.round())} ${normDeg(_view)}°'),
+            _pill(tl('الواجهة: {0} {1}°', [TowerText.dir(_view.round()), normDeg(_view)])),
             if (_arranged.values.any((a) => a.onTower && !a.fixed)) ...[
               const SizedBox(height: 6),
               _approxChip(),
@@ -886,12 +887,12 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           left: 12,
           bottom: 12,
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            _pill('اسحب البرج لتدويره'),
+            _pill(tl('اسحب البرج لتدويره')),
             const SizedBox(height: 6),
             Row(children: [
-              _roundButton(LucideIcons.rotateCcw300, 'تدوير البرج لليسار', () => _rotateBy(45)),
+              _roundButton(LucideIcons.rotateCcw300, tl('تدوير البرج لليسار'), () => _rotateBy(45)),
               const SizedBox(width: 8),
-              _roundButton(LucideIcons.rotateCw300, 'تدوير البرج لليمين', () => _rotateBy(-45)),
+              _roundButton(LucideIcons.rotateCw300, tl('تدوير البرج لليمين'), () => _rotateBy(-45)),
             ]),
           ]),
         ),
@@ -920,7 +921,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
         child: Semantics(
           button: true,
           selected: selected,
-          label: '${a.device.name}، ${TowerText.role(a.role)}، ${_badge(a)}',
+          label: tl('{0}، {1}، {2}', [a.device.name, TowerText.role(a.role), _badge(a)]),
           child: GestureDetector(
             onTap: () => _select(a.device.id),
             child: Stack(clipBehavior: Clip.none, children: [
@@ -994,9 +995,9 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
             child: Row(children: [
               Icon(LucideIcons.server300, size: 16, color: AppColors.brand),
               const SizedBox(width: 6),
-              Text('الكابينة · ${list.length}', style: AppType.bodyStrong(color: AppColors.textHi)),
+              Text(tl('الكابينة · {0}', [list.length]), style: AppType.bodyStrong(color: AppColors.textHi)),
               const Spacer(),
-              Text('السويتشات والراوترات', style: AppType.micro(color: AppColors.textMid)),
+              Text(tl('السويتشات والراوترات'), style: AppType.micro(color: AppColors.textMid)),
             ]),
           ),
           for (final a in list) _cabinetRow(a),
@@ -1013,14 +1014,14 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     final olt = r?.olt;
     final facts = olt != null
         ? <String>[
-            'المشتركون ${olt.onusOnline}/${olt.onusTotal}',
+            tl('المشتركون {0}/{1}', [olt.onusOnline, olt.onusTotal]),
             'PON ${olt.ponUp}/${olt.pons.length}',
-            if (r?.cpu != null) 'المعالج ${r!.cpu}٪',
+            if (r?.cpu != null) tl('المعالج {0}٪', [r!.cpu]),
             if (r?.temperature != null) '${r!.temperature}°',
           ]
         : <String>[
             if (r?.busiestPort != null) '${r!.busiestPort!.name} ${TowerText.bps(r.downBps)}',
-            if (r?.portsTotal != null) 'منافذ ${r!.portsUp}/${r.portsTotal}',
+            if (r?.portsTotal != null) tl('منافذ {0}/{1}', [r!.portsUp, r.portsTotal]),
             if (r?.poeWatts != null) 'PoE ${r!.poeWatts!.toStringAsFixed(0)} W',
             if (r?.temperature != null) '${r!.temperature}°',
           ];
@@ -1042,11 +1043,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                     style: AppType.bodyStrong(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
                 Text(
                   switch (live) {
-                    TowerLive.down => 'لا يردّ',
-                    TowerLive.failing => 'تعذّر الاتّصال',
-                    TowerLive.settings => 'يردّ — تأكّد من إعدادات الجهاز',
+                    TowerLive.down => tl('لا يردّ'),
+                    TowerLive.failing => tl('تعذّر الاتّصال'),
+                    TowerLive.settings => tl('يردّ — تأكّد من إعدادات الجهاز'),
                     TowerLive.ok =>
-                      r == null ? 'يقرأ…' : (facts.isEmpty ? (a.device.model ?? TowerText.shape(a.shape)) : isoJoin(facts, ' · ')),
+                      r == null ? tl('يقرأ…') : (facts.isEmpty ? (a.device.model ?? TowerText.shape(a.shape)) : isoJoin(facts, ' · ')),
                   },
                   style: AppType.muted(
                     color: switch (live) {
@@ -1079,7 +1080,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
       child: Semantics(
         button: true,
         selected: selected,
-        label: '${a.device.name} في الكابينة',
+        label: tl('{0} في الكابينة', [a.device.name]),
         child: GestureDetector(
           onTap: () => _select(a.device.id),
           child: Container(
@@ -1104,11 +1105,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(color: AppColors.bgSolid, borderRadius: BorderRadius.circular(R.sm)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        row(AppTone.success, 'ممتاز'),
+        row(AppTone.success, tl('ممتاز')),
         const SizedBox(height: 3),
-        row(AppTone.warning, 'متوسّط'),
+        row(AppTone.warning, tl('متوسّط')),
         const SizedBox(height: 3),
-        row(AppTone.danger, 'ضعيف'),
+        row(AppTone.danger, tl('ضعيف')),
       ]),
     );
   }
@@ -1134,7 +1135,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(_canEdit ? LucideIcons.compass300 : LucideIcons.lock300, size: 14, color: AppTone.warning.onSoft),
               const SizedBox(width: 5),
-              Text('اتّجاهات تقريبيّة · ثبّتها', style: AppType.pillBold(color: AppTone.warning.onSoft)),
+              Text(tl('اتّجاهات تقريبيّة · ثبّتها'), style: AppType.pillBold(color: AppTone.warning.onSoft)),
             ]),
           ),
         ),
@@ -1198,7 +1199,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     return Stack(children: [
       Positioned.fill(
         child: Semantics(
-          label: 'اتّجاهات الأجهزة من الأعلى',
+          label: tl('اتّجاهات الأجهزة من الأعلى'),
           child: AnimatedBuilder(
             animation: _flow,
             builder: (_, __) => CustomPaint(
@@ -1229,7 +1230,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     final selected = a.device.id == _sel;
     final r = _readings[a.device.id];
     final num = RegExp(r'\d+').allMatches(a.device.name).map((m) => m.group(0)).lastOrNull;
-    final title = a.role == TowerRole.link ? 'لنك' : (num ?? a.device.name.characters.take(4).toString());
+    final title = a.role == TowerRole.link ? tl('لنك') : (num ?? a.device.name.characters.take(4).toString());
     final value = a.role == TowerRole.link ? (r?.downBps == null ? '—' : '${(r!.downBps! / 1e6).round()}') : (r?.clients?.toString() ?? '—');
     final alert = _alerts.where((x) => x.deviceId == a.device.id || x.otherId == a.device.id).firstOrNull;
     return Positioned(
@@ -1238,7 +1239,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
       child: Semantics(
         button: true,
         selected: selected,
-        label: '${a.device.name}، ${_badge(a)}',
+        label: tl('{0}، {1}', [a.device.name, _badge(a)]),
         child: GestureDetector(
           onTap: () => _select(a.device.id),
           child: Stack(clipBehavior: Clip.none, children: [
@@ -1348,11 +1349,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           children: [
-            Center(child: Text('رتّب حسب  ', style: AppType.muted(color: AppColors.textMid))),
-            sortChip(_Sort.clients, 'المشتركين'),
+            Center(child: Text(tl('رتّب حسب  '), style: AppType.muted(color: AppColors.textMid))),
+            sortChip(_Sort.clients, tl('المشتركين')),
             sortChip(_Sort.quality, 'CCQ'),
-            sortChip(_Sort.traffic, 'حركة البيانات'),
-            sortChip(_Sort.signal, 'الإشارة'),
+            sortChip(_Sort.traffic, tl('حركة البيانات')),
+            sortChip(_Sort.signal, tl('الإشارة')),
           ],
         ),
       ),
@@ -1361,11 +1362,11 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.border))),
         child: Row(children: [
-          Expanded(child: Text('الجهاز', style: head)),
-          SizedBox(width: 40, child: Text('مشترك', style: head, textAlign: TextAlign.center)),
+          Expanded(child: Text(tl('الجهاز'), style: head)),
+          SizedBox(width: 40, child: Text(tl('مشترك'), style: head, textAlign: TextAlign.center)),
           SizedBox(width: 44, child: Text('CCQ', style: head, textAlign: TextAlign.center)),
-          SizedBox(width: 62, child: Text('الحركة', style: head, textAlign: TextAlign.center)),
-          SizedBox(width: 46, child: Text('إشارة', style: head, textAlign: TextAlign.center)),
+          SizedBox(width: 62, child: Text(tl('الحركة'), style: head, textAlign: TextAlign.center)),
+          SizedBox(width: 46, child: Text(tl('إشارة'), style: head, textAlign: TextAlign.center)),
         ]),
       ),
       Expanded(
@@ -1409,7 +1410,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                     SizedBox(
                       width: 44,
                       child: Text(
-                        q == null ? '—' : '$q٪',
+                        q == null ? '—' : tl('{0}٪', [q]),
                         textAlign: TextAlign.center,
                         style: AppType.bodyBold(color: q == null ? AppColors.textMid : Grade.percentHigherBetter(q).fill),
                       ),
@@ -1451,15 +1452,15 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               : (r?.quality == null ? AppTone.neutral : Grade.percentHigherBetter(r!.quality))),
     };
     final healthText = switch (live) {
-      TowerLive.down => 'لا يردّ',
+      TowerLive.down => tl('لا يردّ'),
       // قراءته تفشل ولم يجب فحص الوصول بعد — لا «يردّ» قبل حكمه.
-      TowerLive.failing => 'تعذّر الاتّصال',
-      TowerLive.settings => 'تحقّق من الإعدادات',
+      TowerLive.failing => tl('تعذّر الاتّصال'),
+      TowerLive.settings => tl('تحقّق من الإعدادات'),
       TowerLive.ok => switch (tone) {
-          AppTone.success => 'ممتاز',
-          AppTone.warning => 'متوسّط',
-          AppTone.danger => 'ضعيف',
-          _ => r == null ? 'يقرأ…' : 'طبيعي',
+          AppTone.success => tl('ممتاز'),
+          AppTone.warning => tl('متوسّط'),
+          AppTone.danger => tl('ضعيف'),
+          _ => r == null ? tl('يقرأ…') : tl('طبيعي'),
         },
     };
     final where = a.azimuth == null
@@ -1471,58 +1472,58 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     switch (a.role) {
       case TowerRole.link:
         readings.addAll([
-          ('التحميل', TowerText.bps(r?.downBps)),
-          ('الرفع', TowerText.bps(r?.upBps)),
-          ('الإشارة', r?.signal == null ? '—' : '${r!.signal} dBm'),
-          ('CCQ', r?.quality == null ? '—' : '${r!.quality}٪'),
+          (tl('التحميل'), TowerText.bps(r?.downBps)),
+          (tl('الرفع'), TowerText.bps(r?.upBps)),
+          (tl('الإشارة'), r?.signal == null ? '—' : '${r!.signal} dBm'),
+          ('CCQ', r?.quality == null ? '—' : tl('{0}٪', [r!.quality])),
         ]);
       case TowerRole.sector:
       case TowerRole.ap:
         readings.addAll([
-          ('المشتركون', r?.clients?.toString() ?? '—'),
-          ('CCQ', r?.quality == null ? '—' : '${r!.quality}٪'),
-          ('الإشارة', r?.signal == null ? '—' : '${r!.signal} dBm'),
-          ('حركة البيانات', TowerText.bps(r?.downBps)),
+          (tl('المشتركون'), r?.clients?.toString() ?? '—'),
+          ('CCQ', r?.quality == null ? '—' : tl('{0}٪', [r!.quality])),
+          (tl('الإشارة'), r?.signal == null ? '—' : '${r!.signal} dBm'),
+          (tl('حركة البيانات'), TowerText.bps(r?.downBps)),
         ]);
       case TowerRole.cabinet when olt != null:
         // الأولت: مشتركو الفايبر ومنافذ PON — من لقطة البنية نفسها التي تملأ بطاقة الجدار.
         readings.addAll([
-          ('المشتركون', '${olt.onusOnline}/${olt.onusTotal}'),
-          ('منافذ PON', '${olt.ponUp}/${olt.pons.length}'),
-          ('المعالج', r?.cpu == null ? '—' : '${r!.cpu}٪'),
-          ('الحرارة', r?.temperature == null ? '—' : '${r!.temperature}°'),
+          (tl('المشتركون'), '${olt.onusOnline}/${olt.onusTotal}'),
+          (tl('منافذ PON'), '${olt.ponUp}/${olt.pons.length}'),
+          (tl('المعالج'), r?.cpu == null ? '—' : tl('{0}٪', [r!.cpu])),
+          (tl('الحرارة'), r?.temperature == null ? '—' : '${r!.temperature}°'),
         ]);
       case TowerRole.cabinet:
         readings.addAll([
-          ('المعالج', r?.cpu == null ? '—' : '${r!.cpu}٪'),
-          ('الحرارة', r?.temperature == null ? '—' : '${r!.temperature}°'),
-          ('أنشط منفذ', TowerText.bps(r?.downBps)),
-          ('يعمل منذ', TowerText.uptime(r?.uptime)),
+          (tl('المعالج'), r?.cpu == null ? '—' : tl('{0}٪', [r!.cpu])),
+          (tl('الحرارة'), r?.temperature == null ? '—' : '${r!.temperature}°'),
+          (tl('أنشط منفذ'), TowerText.bps(r?.downBps)),
+          (tl('يعمل منذ'), TowerText.uptime(r?.uptime)),
         ]);
     }
     if (olt != null) {
       final pct = olt.onlinePct;
       info.addAll([
-        ('المتّصلون', pct == null ? '—' : '${pct.round()}٪', pct == null ? null : Grade.percentHigherBetter(pct).fill),
-        ('منافذ الربط', olt.uplinksTotal == 0 ? '—' : '${olt.uplinksUp}/${olt.uplinksTotal}', null),
-        ('الذاكرة', olt.ramMb == null ? '—' : '${olt.ramMb} MB', null),
-        ('يعمل منذ', TowerText.uptime(r?.uptime), null),
+        (tl('المتّصلون'), pct == null ? '—' : tl('{0}٪', [pct.round()]), pct == null ? null : Grade.percentHigherBetter(pct).fill),
+        (tl('منافذ الربط'), olt.uplinksTotal == 0 ? '—' : '${olt.uplinksUp}/${olt.uplinksTotal}', null),
+        (tl('الذاكرة'), olt.ramMb == null ? '—' : '${olt.ramMb} MB', null),
+        (tl('يعمل منذ'), TowerText.uptime(r?.uptime), null),
       ]);
     } else if (a.role != TowerRole.cabinet) {
       info.addAll([
-        ('التردّد MHz', r?.frequency?.toString() ?? '—', null),
-        ('العرض MHz', r?.channelWidth?.toString() ?? '—', null),
-        ('المنفذ', r?.linkSpeed ?? '—', r?.linkSpeed == null ? null : Grade.linkSpeedText(r!.linkSpeed!).fill),
-        ('يعمل منذ', TowerText.uptime(r?.uptime), null),
+        (tl('التردّد MHz'), r?.frequency?.toString() ?? '—', null),
+        (tl('العرض MHz'), r?.channelWidth?.toString() ?? '—', null),
+        (tl('المنفذ'), r?.linkSpeed ?? '—', r?.linkSpeed == null ? null : Grade.linkSpeedText(r!.linkSpeed!).fill),
+        (tl('يعمل منذ'), TowerText.uptime(r?.uptime), null),
       ]);
     } else {
       // السويج والراوتر: المنافذ وأنشطها والطاقة (المالك ٢٧ أكتوبر: «السويجات ما يظهر بيها شي»).
       final bp = r?.busiestPort;
       info.addAll([
-        ('المنافذ العاملة', r?.portsTotal == null ? '—' : '${r!.portsUp}/${r.portsTotal}', null),
-        ('المنفذ الأنشط', bp == null ? '—' : bp.name, null),
-        ('استهلاك PoE', r?.poeWatts == null ? '—' : '${r!.poeWatts!.toStringAsFixed(1)} W', null),
-        ('الفولتيّة', r?.voltage == null ? '—' : '${r!.voltage!.toStringAsFixed(1)} V',
+        (tl('المنافذ العاملة'), r?.portsTotal == null ? '—' : '${r!.portsUp}/${r.portsTotal}', null),
+        (tl('المنفذ الأنشط'), bp == null ? '—' : bp.name, null),
+        (tl('استهلاك PoE'), r?.poeWatts == null ? '—' : '${r!.poeWatts!.toStringAsFixed(1)} W', null),
+        (tl('الفولتيّة'), r?.voltage == null ? '—' : '${r!.voltage!.toStringAsFixed(1)} V',
             r?.voltage == null ? null : Grade.voltage(r!.voltage).fill),
       ]);
     }
@@ -1605,7 +1606,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           ],
           if (a.nameSaysSectorButLink) ...[
             const SizedBox(height: Sp.sm),
-            Text('اسمه «سكتر» لكن عليه طرفٌ واحد، فرسمناه لنك. تقدر تغيّره من «مكان الجهاز».',
+            Text(tl('اسمه «سكتر» لكن عليه طرفٌ واحد، فرسمناه لنك. تقدر تغيّره من «مكان الجهاز».'),
                 style: AppType.muted(color: AppColors.textMid)),
           ],
           const SizedBox(height: Sp.md),
@@ -1616,23 +1617,23 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           ],
           if (olt != null && olt.pons.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            Text('منافذ PON (${olt.pons.length}) — المتّصلون من المسجَّلين', style: AppType.bodyStrong(color: AppColors.textHi)),
+            Text(tl('منافذ PON ({0}) — المتّصلون من المسجَّلين', [olt.pons.length]), style: AppType.bodyStrong(color: AppColors.textHi)),
             const SizedBox(height: 4),
             for (final p in olt.pons) _ponRow(p),
           ],
           if (a.role == TowerRole.sector || a.role == TowerRole.ap) ...[
             const SizedBox(height: Sp.md),
-            Text(weakest.isEmpty ? 'المشتركون المتّصلون' : 'المشتركون المتّصلون (${weakest.length}) — الأضعف إشارةً أوّلاً',
+            Text(weakest.isEmpty ? tl('المشتركون المتّصلون') : tl('المشتركون المتّصلون ({0}) — الأضعف إشارةً أوّلاً', [weakest.length]),
                 style: AppType.bodyStrong(color: AppColors.textHi)),
             const SizedBox(height: 4),
             if (weakest.isEmpty)
-              Text(r == null ? 'نقرأ الجهاز…' : 'لا مشتركين متّصلين الآن', style: AppType.muted(color: AppColors.textMid))
+              Text(r == null ? tl('نقرأ الجهاز…') : tl('لا مشتركين متّصلين الآن'), style: AppType.muted(color: AppColors.textMid))
             else ...[
               for (final p in shownPeers) _peerRow(p),
               if (weakest.length > _peersFold)
                 TextButton(
                   onPressed: () => setState(() => peersOpen ? _peersOpen.remove(d.id) : _peersOpen.add(d.id)),
-                  child: Text(peersOpen ? 'أقلّ' : 'عرض الكلّ (${weakest.length})'),
+                  child: Text(peersOpen ? tl('أقلّ') : tl('عرض الكلّ ({0})', [weakest.length])),
                 ),
             ],
           ],
@@ -1640,13 +1641,13 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           Row(children: [
             Expanded(
               child: _cardButton(
-                _canEdit ? 'عدّل مكانه' : 'عدّل مكانه',
+                _canEdit ? tl('عدّل مكانه') : tl('عدّل مكانه'),
                 icon: _canEdit ? LucideIcons.compass300 : LucideIcons.lock300,
                 onTap: () => _openPlace(d.id),
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(child: _cardButton('صفحة الجهاز', primary: true, onTap: () => _openDevice(d))),
+            Expanded(child: _cardButton(tl('صفحة الجهاز'), primary: true, onTap: () => _openDevice(d))),
           ]),
         ]),
       ),
@@ -1687,7 +1688,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
     final rx = (p.rxRate ?? 0) > 0 ? p.rxRate : null;
     final tx = (p.txRate ?? 0) > 0 ? p.txRate : null;
     final second = [
-      if (p.hasCcq) 'CCQ ${p.ccq}٪',
+      if (p.hasCcq) tl('CCQ {0}٪', [p.ccq]),
       if (rx != null || tx != null) '${rx != null ? '↓$rx' : ''}${rx != null && tx != null ? ' ' : ''}${tx != null ? '↑$tx' : ''} Mbps',
     ].join(' · ');
     return Container(
@@ -1730,7 +1731,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           ),
         ),
         const SizedBox(width: 10),
-        Text(iso(!p.up ? 'مطفأ' : (p.total == 0 ? '—' : '${p.online}/${p.total}')), style: AppType.bodyBold(color: color)),
+        Text(iso(!p.up ? tl('مطفأ') : (p.total == 0 ? '—' : '${p.online}/${p.total}')), style: AppType.bodyBold(color: color)),
       ]),
     );
   }

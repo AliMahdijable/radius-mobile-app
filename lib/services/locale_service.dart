@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// طبقة رقيقة فوق `easy_localization` — نُبقيها كنقطة اتفاق واحدة لكل
 /// المشروع حتى لا نستدعي `context.setLocale(...)` مبعثراً في كل شاشة،
@@ -52,7 +53,7 @@ class LocaleService {
         return 'English';
       case 'ar':
       default:
-        return 'العربية';
+        return tl('العربية');
     }
   }
 }

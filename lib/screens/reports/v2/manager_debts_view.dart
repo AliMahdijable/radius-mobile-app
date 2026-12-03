@@ -7,6 +7,7 @@ import '../../../core/util/ar_date.dart';
 import '../../../core/util/server_time.dart';
 import '../../../core/util/format.dart';
 import 'report_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // «ديون المدراء» على الشكل الموحّد (٢٢ نوفمبر — «اكمل كلشي»): المنطق منقولٌ حرفاً من AllManagersDebtsScreen — أنواع الحركة الثمانية،
 // «تسديد كامل» من الدين الآخر، و«إيرادات مستحصَلة» (شحن نقديّ + تسديد SAS + تسديد أخرى) تتبع كلّ الفلاتر، و«متبقّي SAS» من دين
@@ -57,13 +58,13 @@ class MgrEvent {
 
   /// النصّ واللون والاتّجاه كالشاشة السابقة حرفاً (debit = على المدير).
   ({String label, RpTone tone, bool debit}) get meta => switch (kind) {
-        MgrKind.debtCreated => (label: 'إضافة دين أخرى', tone: RpTone.loss, debit: true),
-        MgrKind.paymentCustom => (label: isFullPayment ? 'تسديد كامل — دين أخرى' : 'تسديد جزئي — دين أخرى', tone: RpTone.money, debit: false),
-        MgrKind.depositCash => (label: 'شحن نقدي', tone: RpTone.money, debit: false),
-        MgrKind.depositLoan => (label: loanInCustom ? 'شحن آجل — دين أخرى' : 'شحن آجل — دين SAS', tone: RpTone.debt, debit: true),
-        MgrKind.withdraw => (label: 'سحب رصيد', tone: RpTone.loss, debit: true),
-        MgrKind.paymentSas => (label: 'تسديد دين SAS', tone: RpTone.money, debit: false),
-        MgrKind.points => (label: 'نقاط مكافأة', tone: RpTone.info, debit: false),
+        MgrKind.debtCreated => (label: tl('إضافة دين أخرى'), tone: RpTone.loss, debit: true),
+        MgrKind.paymentCustom => (label: isFullPayment ? tl('تسديد كامل — دين أخرى') : tl('تسديد جزئي — دين أخرى'), tone: RpTone.money, debit: false),
+        MgrKind.depositCash => (label: tl('شحن نقدي'), tone: RpTone.money, debit: false),
+        MgrKind.depositLoan => (label: loanInCustom ? tl('شحن آجل — دين أخرى') : tl('شحن آجل — دين SAS'), tone: RpTone.debt, debit: true),
+        MgrKind.withdraw => (label: tl('سحب رصيد'), tone: RpTone.loss, debit: true),
+        MgrKind.paymentSas => (label: tl('تسديد دين SAS'), tone: RpTone.money, debit: false),
+        MgrKind.points => (label: tl('نقاط مكافأة'), tone: RpTone.info, debit: false),
         MgrKind.other => (label: movement.arabicLabel, tone: RpTone.neutral, debit: false),
       };
 
@@ -86,14 +87,14 @@ class ManagerDebtsView {
   };
 
   static String kindLabel(MgrKind k) => switch (k) {
-        MgrKind.depositCash => 'شحن نقدي',
-        MgrKind.depositLoan => 'شحن آجل',
-        MgrKind.debtCreated => 'إضافة دين',
-        MgrKind.paymentSas => 'تسديد SAS',
-        MgrKind.paymentCustom => 'تسديد أخرى',
-        MgrKind.withdraw => 'سحب',
-        MgrKind.points => 'نقاط',
-        MgrKind.other => 'أخرى',
+        MgrKind.depositCash => tl('شحن نقدي'),
+        MgrKind.depositLoan => tl('شحن آجل'),
+        MgrKind.debtCreated => tl('إضافة دين'),
+        MgrKind.paymentSas => tl('تسديد SAS'),
+        MgrKind.paymentCustom => tl('تسديد أخرى'),
+        MgrKind.withdraw => tl('سحب'),
+        MgrKind.points => tl('نقاط'),
+        MgrKind.other => tl('أخرى'),
       };
 
   /// حركات المدراء ⇒ أحداث الفترة (والتسديد الكامل من الديون الأخرى) — [from]/[to] null = كلّ الفترات.
@@ -153,11 +154,11 @@ class ManagerDebtsView {
     final by = <String, double>{};
     for (final e in events) {
       if (!e.incoming) continue;
-      final k = e.movement.viaLabel ?? 'كاش';
+      final k = e.movement.viaLabel ?? tl('كاش');
       by[k] = (by[k] ?? 0) + e.amount;
     }
-    if (!by.entries.any((x) => x.key != 'كاش' && x.value != 0)) return null;
-    const order = ['كاش', 'زين كاش', 'ماستر'];
+    if (!by.entries.any((x) => !tlIs(x.key, 'كاش') && x.value != 0)) return null;
+    final order = [tl('كاش'), tl('زين كاش'), tl('ماستر')];
     int rank(String k) => order.contains(k) ? order.indexOf(k) : order.length;
     final keys = by.keys.where((k) => by[k] != 0).toList()..sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : a.compareTo(b));
     return keys.map((k) => '$k ${money(by[k]!)}').join(' • ');

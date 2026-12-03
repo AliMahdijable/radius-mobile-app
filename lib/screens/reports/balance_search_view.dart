@@ -12,6 +12,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'balance_period_screen.dart';
 import 'balance_reports_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// البحث بكلّ الفترات (٢٨ نوفمبر — وكيلٌ عبر المالك: «ميزة البحث داخل كل الفترات مجتمعة… يكلي هذا اليوزر تابع ليا فترة وفلوسه ارباح ام
 /// رصيد»): حركات المشترك (يوزره أو اسمه العربيّ — الخادم يطابق الاثنين) تحت فتراتها، الأحدث أوّلاً — رأس كلّ فترةٍ عنوانها وحالها
@@ -68,7 +69,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
       final r = await BalanceReportsApi.search(widget.q, offset: acc.length, companyKey: widget.controller.companyKey);
       if (!mounted || gen != _gen) return;
       if (!r.ok) {
-        error = r.message ?? 'تعذّر البحث الآن';
+        error = r.message ?? tl('تعذّر البحث الآن');
         break;
       }
       final page = r.data!;
@@ -146,7 +147,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
                 _fill(fromStart: true);
               },
               icon: const Icon(LucideIcons.refreshCw300, size: 16),
-              label: const Text('أعد المحاولة'),
+              label: Text(tl('أعد المحاولة')),
             ),
           ],
         ),
@@ -172,7 +173,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (notice != null) notice,
-          _box(Text('لا حركة بهذا الاسم أو اليوزر في أيّ فترة',
+          _box(Text(tl('لا حركة بهذا الاسم أو اليوزر في أيّ فترة'),
               key: const ValueKey('bal-gsearch-empty'), textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid))),
         ],
       );
@@ -187,7 +188,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
         key: const ValueKey('bal-gsearch-more-retry'),
         onTap: () => _fill(fromStart: false),
         icon: LucideIcons.refreshCw300,
-        label: 'تعذّر تحميل المزيد — أعد المحاولة',
+        label: tl('تعذّر تحميل المزيد — أعد المحاولة'),
         color: AppTone.danger.onSoft,
       );
     } else if (hasMore) {
@@ -195,14 +196,14 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
           key: const ValueKey('bal-gsearch-more'),
           onTap: _more,
           icon: LucideIcons.chevronDown300,
-          label: 'عرض المزيد ($shown من $_total)',
+          label: tl('عرض المزيد ({0} من {1})', [shown, _total]),
           color: AppColors.brand);
     } else if (shown > BalanceReportsApi.firstShown) {
       footer = _foot(
         key: const ValueKey('bal-gsearch-less'),
         onTap: () => setState(() => _want = BalanceReportsApi.firstShown),
         icon: LucideIcons.chevronUp300,
-        label: 'عرض أقلّ',
+        label: tl('عرض أقلّ'),
         color: AppColors.textMid,
       );
     }
@@ -278,7 +279,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
               Icon(LucideIcons.users300, size: 15, color: AppColors.textLow),
               const SizedBox(width: Sp.x6),
               Expanded(
-                child: Text(shown.length == 1 ? 'مجموع المشترك بكلّ الفترات' : 'مجموع كلّ مشترك بكلّ الفترات',
+                child: Text(shown.length == 1 ? tl('مجموع المشترك بكلّ الفترات') : tl('مجموع كلّ مشترك بكلّ الفترات'),
                     key: const ValueKey('bal-gsearch-subs-title'), style: AppType.bodyBold(color: AppColors.textHi)),
               ),
             ],
@@ -308,9 +309,9 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
                   LayoutBuilder(
                     builder: (context, box) {
                       final cells = [
-                        cell('دخل بالمحصَّل', s.collected, AppTone.success, 'bal-sub-collected'),
-                        cell('صار ربح', s.profit, AppTone.brand, 'bal-sub-profit'),
-                        cell('باقي دين', s.debtOpen, s.debtOpen > 0 ? AppTone.danger : AppTone.neutral, 'bal-sub-debt'),
+                        cell(tl('دخل بالمحصَّل'), s.collected, AppTone.success, 'bal-sub-collected'),
+                        cell(tl('صار ربح'), s.profit, AppTone.brand, 'bal-sub-profit'),
+                        cell(tl('باقي دين'), s.debtOpen, s.debtOpen > 0 ? AppTone.danger : AppTone.neutral, 'bal-sub-debt'),
                       ];
                       final cols = box.maxWidth >= 330 ? 3 : (box.maxWidth >= 220 ? 2 : 1);
                       final w = (box.maxWidth - Sp.x6 * (cols - 1)) / cols;
@@ -323,9 +324,9 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
                       key: const ValueKey('bal-sub-extra'),
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (s.outside > 0) Text('خارج حساب الشحن: ${balanceIqd(s.outside)}', style: AppType.micro(color: AppColors.textMid)),
-                        if (s.twPending > 0) Text('بالحوالات — لم تُسحب بعد: ${balanceIqd(s.twPending)}', style: AppType.micro(color: AppColors.textMid)),
-                        if (s.oldOpen > 0) Text('دين باقٍ من خارج حساب الشحن: ${balanceIqd(s.oldOpen)}', style: AppType.micro(color: AppColors.textMid)),
+                        if (s.outside > 0) Text(tl('خارج حساب الشحن: {0}', [balanceIqd(s.outside)]), style: AppType.micro(color: AppColors.textMid)),
+                        if (s.twPending > 0) Text(tl('بالحوالات — لم تُسحب بعد: {0}', [balanceIqd(s.twPending)]), style: AppType.micro(color: AppColors.textMid)),
+                        if (s.oldOpen > 0) Text(tl('دين باقٍ من خارج حساب الشحن: {0}', [balanceIqd(s.oldOpen)]), style: AppType.micro(color: AppColors.textMid)),
                       ],
                     ),
                   ],
@@ -335,7 +336,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
           ],
           if (more > 0) ...[
             const SizedBox(height: Sp.sm),
-            Text('و${formatIQD(more)} مشتركاً آخر — اكتب الاسم أدقّ لمجموعٍ واحد',
+            Text(tl('و{0} مشتركاً آخر — اكتب الاسم أدقّ لمجموعٍ واحد', [formatIQD(more)]),
                 key: const ValueKey('bal-gsearch-subs-more'), style: AppType.micro(color: AppColors.textMid)),
           ],
         ],
@@ -362,8 +363,8 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Icon(LucideIcons.arrowLeftRight300, size: 14, color: AppColors.textLow),
-                Text('خارج حساب الشحن', style: AppType.bodyBold(color: AppColors.textHi)),
-                Text('${formatIQD(count)} حركة', style: AppType.micro(color: AppColors.textMid)),
+                Text(tl('خارج حساب الشحن'), style: AppType.bodyBold(color: AppColors.textHi)),
+                Text(tl('{0} حركة', [formatIQD(count)]), style: AppType.micro(color: AppColors.textMid)),
               ],
             ),
             const SizedBox(height: 2),
@@ -392,13 +393,13 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
                     Icon(LucideIcons.wallet300, size: 14, color: AppColors.textLow),
                     Text(balancePeriodTitle(p, nowMs: widget.nowMs), style: AppType.bodyBold(color: AppColors.textHi)),
                     ToneChip(label: p.state.label, tone: balanceStateTone(p.state), dense: true),
-                    Text('${formatIQD(count)} حركة', style: AppType.micro(color: AppColors.textMid)),
+                    Text(tl('{0} حركة', [formatIQD(count)]), style: AppType.micro(color: AppColors.textMid)),
                   ],
                 ),
               ),
               const SizedBox(width: Sp.x6),
-              Text('فتح الفترة', style: AppType.microBold(color: AppColors.brand)),
-              Icon(LucideIcons.chevronLeft300, size: 15, color: AppColors.brand),
+              Text(tl('فتح الفترة'), style: AppType.microBold(color: AppColors.brand)),
+              Icon(tlChevronFwd, size: 15, color: AppColors.brand),
             ],
           ),
         ),

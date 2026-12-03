@@ -8,6 +8,7 @@ import '../core/widgets/design_sheet.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حالة حقل باسورد الإيداع في نموذج عمليّة رصيد لايرث لنك: المحفوظ على الخادم
 /// (فلا يُكتب شيء) أو نصٌّ يُكتب، و«احفظه» لصاحب الحساب.
@@ -138,7 +139,7 @@ class _ElDepositPasswordFieldState extends State<ElDepositPasswordField> {
                   strokeWidth: 2, color: AppColors.textMid),
             ),
             const SizedBox(width: Sp.sm),
-            Text('كلمة مرور الإيداع…',
+            Text(tl('كلمة مرور الإيداع…'),
                 style: AppType.input(color: AppColors.textPlaceholder)),
           ],
         ),
@@ -158,7 +159,7 @@ class _ElDepositPasswordFieldState extends State<ElDepositPasswordField> {
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(
-                'كلمة مرور الإيداع محفوظة — لا حاجة لإدخالها',
+                tl('كلمة مرور الإيداع محفوظة — لا حاجة لإدخالها'),
                 style: AppType.label(color: AppColors.success)
                     .copyWith(fontWeight: FontWeight.w700),
                 maxLines: 2,
@@ -174,7 +175,7 @@ class _ElDepositPasswordFieldState extends State<ElDepositPasswordField> {
                   padding: const EdgeInsets.symmetric(horizontal: Sp.md),
                   minimumSize: const Size(48, 36),
                 ),
-                child: Text('تغيير',
+                child: Text(tl('تغيير'),
                     style: AppType.label(color: AppColors.brand)
                         .copyWith(fontWeight: FontWeight.w700)),
               ),
@@ -239,8 +240,8 @@ class _ElDepositPasswordFieldState extends State<ElDepositPasswordField> {
                           Flexible(
                             child: Text(
                               c.saved
-                                  ? 'احفظ الجديد بدل المحفوظ'
-                                  : 'احفظه فلا يُطلب مرّة أخرى',
+                                  ? tl('احفظ الجديد بدل المحفوظ')
+                                  : tl('احفظه فلا يُطلب مرّة أخرى'),
                               style: AppType.muted(color: AppColors.textMid),
                             ),
                           ),
@@ -256,7 +257,7 @@ class _ElDepositPasswordFieldState extends State<ElDepositPasswordField> {
                       foregroundColor: AppColors.brand,
                       visualDensity: VisualDensity.compact,
                     ),
-                    child: Text('استعمال المحفوظ',
+                    child: Text(tl('استعمال المحفوظ'),
                         style: AppType.muted(color: AppColors.brand)
                             .copyWith(fontWeight: FontWeight.w700)),
                   ),
@@ -264,7 +265,7 @@ class _ElDepositPasswordFieldState extends State<ElDepositPasswordField> {
             )
           else
             Text(
-              'يستطيع صاحب الحساب حفظه من الإعدادات فلا يُطلب منك.',
+              tl('يستطيع صاحب الحساب حفظه من الإعدادات فلا يُطلب منك.'),
               style: AppType.micro(color: AppColors.textMid),
             ),
         ],

@@ -14,6 +14,7 @@ import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/merged_section.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «خدماتنا» (١٦ نوفمبر ٢٠٢٦): تطبيقات الوكيل وصفحاته لمشتركيه — اسمٌ ورابطٌ وصورةٌ يضغطها التطبيق، يراها المشترك في «وكيلي»
 /// بتطبيق MyServices ويفتح الرابط بنقرة. الصفّ كلّه يفتح التعديل (والحذف داخله بتأكيد)، وسهما الترتيب بجانبه، وبطاقة «كما يراها
@@ -99,15 +100,15 @@ Future<ServiceImage?> pickServiceImage() async {
 /// فحص الحقول كالخادم (رسالةٌ عربيّة أو null) — الخادم يبقى الحَكَم.
 String? validateService(String name, String url) {
   final n = name.replaceAll(RegExp(r'\s+'), ' ').trim();
-  if (n.isEmpty) return 'اكتب اسم الخدمة';
-  if (n.runes.length > PortalServicesApi.nameMax) return 'الاسم طويل — حتى ${PortalServicesApi.nameMax} حرفاً';
+  if (n.isEmpty) return tl('اكتب اسم الخدمة');
+  if (n.runes.length > PortalServicesApi.nameMax) return tl('الاسم طويل — حتى {0} حرفاً', [PortalServicesApi.nameMax]);
   final raw = url.trim();
-  if (raw.isEmpty) return 'الصق رابط الخدمة أو التطبيق';
-  if (raw.contains(RegExp(r'\s'))) return 'الرابط فيه مسافات — الصقه كما هو';
+  if (raw.isEmpty) return tl('الصق رابط الخدمة أو التطبيق');
+  if (raw.contains(RegExp(r'\s'))) return tl('الرابط فيه مسافات — الصقه كما هو');
   final withScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(raw) ? raw : 'https://$raw';
   final u = Uri.tryParse(withScheme);
   if (u == null || (u.scheme != 'https' && u.scheme != 'http') || !u.host.contains('.')) {
-    return 'الرابط غير صالح — الصق رابط التطبيق أو الصفحة (يبدأ بـ https://)';
+    return tl('الرابط غير صالح — الصق رابط التطبيق أو الصفحة (يبدأ بـ https://)');
   }
   return null;
 }
@@ -190,7 +191,7 @@ class _ServicesTabState extends State<ServicesTab> {
         _items = was;
       }
     });
-    if (r.services == null) _snack(r.message ?? 'تعذّر حفظ الترتيب — حاول مرّة ثانية', error: true);
+    if (r.services == null) _snack(r.message ?? tl('تعذّر حفظ الترتيب — حاول مرّة ثانية'), error: true);
   }
 
   @override
@@ -216,16 +217,16 @@ class _ServicesTabState extends State<ServicesTab> {
           if (_state == ServicesLoad.failed || _state == ServicesLoad.denied)
             _Notice(
               icon: LucideIcons.wifiOff300,
-              text: _state == ServicesLoad.denied ? 'ليس لديك صلاحيّة لعرض الخدمات' : 'تعذّر جلب الخدمات الآن',
+              text: _state == ServicesLoad.denied ? tl('ليس لديك صلاحيّة لعرض الخدمات') : tl('تعذّر جلب الخدمات الآن'),
               onRetry: _state == ServicesLoad.failed ? _load : null,
             )
           else if (_state == ServicesLoad.unavailable)
-            const _Notice(icon: LucideIcons.clock300, text: 'الخدمات غير متاحة بعد — حاول لاحقاً')
+            _Notice(icon: LucideIcons.clock300, text: tl('الخدمات غير متاحة بعد — حاول لاحقاً'))
           else if (_items.isEmpty)
-            const _Notice(
+            _Notice(
               icon: LucideIcons.layoutGrid300,
-              title: 'ما أضفت خدمات بعد',
-              text: 'أضف تطبيقك أو صفحتك: اسمٌ ورابط وصورة — تنضغط الصورة تلقائيّاً',
+              title: tl('ما أضفت خدمات بعد'),
+              text: tl('أضف تطبيقك أو صفحتك: اسمٌ ورابط وصورة — تنضغط الصورة تلقائيّاً'),
             )
           else ...[
             for (final (i, s) in _items.indexed) ...[
@@ -274,10 +275,10 @@ class _Header extends StatelessWidget {
           const SizedBox(width: Sp.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('خدماتنا', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 15)),
+              Text(tl('خدماتنا'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 15)),
               const SizedBox(height: 2),
               Text(
-                'تطبيقاتك وصفحاتك — يراها مشتركوك في «وكيلي» بتطبيق MyServices ويفتحونها بنقرة',
+                tl('تطبيقاتك وصفحاتك — يراها مشتركوك في «وكيلي» بتطبيق MyServices ويفتحونها بنقرة'),
                 style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5),
               ),
             ]),
@@ -294,7 +295,7 @@ class _Header extends StatelessWidget {
             ),
             icon: const Icon(LucideIcons.plus300, size: 18),
             label: Text(
-              count >= limit ? 'وصلت الحدّ ($limit خدمة)' : 'إضافة خدمة  $count/$limit',
+              count >= limit ? tl('وصلت الحدّ ({0} خدمة)', [limit]) : tl('إضافة خدمة  {0}/{1}', [count, limit]),
               style: AppType.button(color: AppColors.onBrand),
             ),
           ),
@@ -330,7 +331,7 @@ class _Notice extends StatelessWidget {
         Text(text, textAlign: TextAlign.center, style: AppType.subtitle(color: AppColors.textMid)),
         if (onRetry != null) ...[
           const SizedBox(height: Sp.sm),
-          TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
+          TextButton(onPressed: onRetry, child: Text(tl('إعادة المحاولة'))),
         ],
       ]),
     );
@@ -415,13 +416,13 @@ class _ServiceRow extends StatelessWidget {
           if (onUp != null || onDown != null)
             Column(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
-                tooltip: 'تحريك للأعلى',
+                tooltip: tl('تحريك للأعلى'),
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(LucideIcons.arrowUp300, size: 18),
                 onPressed: onUp,
               ),
               IconButton(
-                tooltip: 'تحريك للأسفل',
+                tooltip: tl('تحريك للأسفل'),
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(LucideIcons.arrowDown300, size: 18),
                 onPressed: onDown,
@@ -449,7 +450,7 @@ class _Preview extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
-          child: Text('كما يراها مشتركوك', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 14)),
+          child: Text(tl('كما يراها مشتركوك'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 14)),
         ),
         const SizedBox(height: Sp.md),
         LayoutBuilder(builder: (context, c) {
@@ -561,8 +562,8 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
     setState(() {
       _busy = false;
       _err = r.denied
-          ? 'ليس لديك صلاحيّة لتغيير هذا الإعداد — اطلب صلاحيّة «تعديل إعدادات النظام» من مديرك'
-          : (r.message ?? 'تعذّر الحفظ — حاول مرّة ثانية');
+          ? tl('ليس لديك صلاحيّة لتغيير هذا الإعداد — اطلب صلاحيّة «تعديل إعدادات النظام» من مديرك')
+          : (r.message ?? tl('تعذّر الحفظ — حاول مرّة ثانية'));
     });
   }
 
@@ -572,13 +573,13 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف الخدمة؟'),
-        content: Text('«${s.name}» تنحذف عند كلّ مشتركيك.'),
+        title: Text(tl('حذف الخدمة؟')),
+        content: Text(tl('«{0}» تنحذف عند كلّ مشتركيك.', [s.name])),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('تراجع')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tl('تراجع'))),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text('حذف نهائياً', style: TextStyle(color: AppColors.error)),
+            child: Text(tl('حذف نهائياً'), style: TextStyle(color: AppColors.error)),
           ),
         ],
       ),
@@ -596,7 +597,7 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
     }
     setState(() {
       _busy = false;
-      _err = r.message ?? 'تعذّر الحذف — حاول مرّة ثانية';
+      _err = r.message ?? tl('تعذّر الحذف — حاول مرّة ثانية');
     });
   }
 
@@ -624,16 +625,16 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
     final s = widget.service;
     final showUrl = !_removeImage && _image == null ? s?.image : null;
     final hasImage = _image != null || showUrl != null;
-    final label = Text('اسم الخدمة', style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11));
+    final label = Text(tl('اسم الخدمة'), style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11));
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.layoutGrid300,
-        title: _isNew ? 'خدمة جديدة' : 'تعديل الخدمة',
-        subtitle: 'تظهر لمشتركيك بصورتها واسمها، وتفتح الرابط بنقرة',
+        title: _isNew ? tl('خدمة جديدة') : tl('تعديل الخدمة'),
+        subtitle: tl('تظهر لمشتركيك بصورتها واسمها، وتفتح الرابط بنقرة'),
         onClose: _busy ? () {} : () => Navigator.of(context).pop(false),
       ),
       footer: SheetFooterBar(
-        label: _isNew ? 'إضافة' : 'حفظ',
+        label: _isNew ? tl('إضافة') : tl('حفظ'),
         icon: _isNew ? LucideIcons.plus300 : LucideIcons.save300,
         busy: _busy,
         onPressed: _picking ? null : _save,
@@ -676,7 +677,7 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
                           icon: _picking
                               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(LucideIcons.imagePlus300, size: 16),
-                          label: Text(hasImage ? 'تغيير الصورة' : 'اختيار صورة'),
+                          label: Text(hasImage ? tl('تغيير الصورة') : tl('اختيار صورة')),
                         ),
                         if (hasImage)
                           TextButton.icon(
@@ -687,14 +688,14 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
                                       _removeImage = true;
                                     }),
                             icon: const Icon(LucideIcons.x300, size: 16),
-                            label: const Text('إزالة'),
+                            label: Text(tl('إزالة')),
                           ),
                       ]),
                       const SizedBox(height: 4),
                       Text(
                         _image != null
-                            ? 'بعد الضغط: ${(_image!.bytes.length / 1024).ceil()} ك.ب — مربّع $serviceIconSide بكسل'
-                            : 'تنضغط تلقائيّاً لمربّعٍ صغير (اختياريّة)',
+                            ? tl('بعد الضغط: {0} ك.ب — مربّع {1} بكسل', [(_image!.bytes.length / 1024).ceil(), serviceIconSide])
+                            : tl('تنضغط تلقائيّاً لمربّعٍ صغير (اختياريّة)'),
                         style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5),
                       ),
                     ]),
@@ -707,10 +708,10 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
                   controller: _name,
                   maxLength: PortalServicesApi.nameMax + 10,
                   style: AppType.subtitle(color: AppColors.textHi),
-                  decoration: _dec('مثلاً: تطبيق الأفلام').copyWith(counterText: ''),
+                  decoration: _dec(tl('مثلاً: تطبيق الأفلام')).copyWith(counterText: ''),
                 ),
                 const SizedBox(height: Sp.md),
-                Text('الرابط', style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11)),
+                Text(tl('الرابط'), style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11)),
                 const SizedBox(height: 4),
                 TextField(
                   controller: _url,
@@ -723,7 +724,7 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'رابط التطبيق في المتجر، أو صفحة، أو قناة — يفتح عند المشترك بنقرة',
+                  tl('رابط التطبيق في المتجر، أو صفحة، أو قناة — يفتح عند المشترك بنقرة'),
                   style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5),
                 ),
                 if (_err != null) ...[

@@ -23,6 +23,7 @@ import '../../reports/widgets/date_range_chip.dart';
 import '../../reports/widgets/scope_helper.dart';
 import 'pill_tabs.dart';
 import '../../../core/widgets/money_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «توزيع الباقات» في الرئيسيّة (#٥ — طلب المالك ٢٥ أكتوبر: «مختصر منهن بشكل كارتات بالداش بورد وبالتطبيق يتضمنن بنطاق
 /// العرض وصلاحيات الموظفين»).
@@ -283,7 +284,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
         padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
         visualDensity: VisualDensity.compact,
       ),
-      icon: const Icon(LucideIcons.chevronLeft300, size: 16),
+      icon: Icon(tlChevronFwd, size: 16),
       label: Text(
         'pkgdist.full_report'.tr(),
         style: AppType.label(color: AppColors.brand)

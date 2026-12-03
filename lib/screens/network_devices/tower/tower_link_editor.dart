@@ -21,6 +21,7 @@ import 'tower_logic.dart';
 import 'tower_paint.dart';
 import 'tower_reading.dart';
 import 'tower_topology_logic.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قراءة جهازٍ الآن (منافذه بحالها وما يعبرها) — لمنتقي منفذ الكيبل. null: تعذّرت.
 typedef TowerDeviceReader = Future<TowerReading?> Function(NetworkDevice device);
@@ -105,19 +106,19 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
       builder: (_) => _DevicePickerSheet(
-        title: main ? 'طرف البرج الرئيسي' : 'طرف البرج الفرعي',
+        title: main ? tl('طرف البرج الرئيسي') : tl('طرف البرج الفرعي'),
         subtitle: _fiber
-            ? (main ? 'السويتش الذي يخرج منه الكيبل' : 'السويتش الذي يصله الكيبل')
-            : (main ? 'الماستر — منه تخرج حركة البيانات' : 'السليف — إليه تصل حركة البيانات'),
+            ? (main ? tl('السويتش الذي يخرج منه الكيبل') : tl('السويتش الذي يصله الكيبل'))
+            : (main ? tl('الماستر — منه تخرج حركة البيانات') : tl('السليف — إليه تصل حركة البيانات')),
         devices: widget.devices,
         towerName: widget.towerName,
         current: main ? _a : _b,
         firstTower: main ? widget.fromTower : null,
         wiredFirst: _fiber,
         disabledWhy: (d) {
-          if (other != null && d.id == other.id) return 'الطرف الآخر';
-          if (other != null && _tower(d) == _tower(other)) return 'في برج الطرف الآخر';
-          if (!_fiber && !main && radioSubs.contains(d.id)) return 'مربوطٌ بلنكٍ آخر';
+          if (other != null && d.id == other.id) return tl('الطرف الآخر');
+          if (other != null && _tower(d) == _tower(other)) return tl('في برج الطرف الآخر');
+          if (!_fiber && !main && radioSubs.contains(d.id)) return tl('مربوطٌ بلنكٍ آخر');
           return null;
         },
       ),
@@ -176,7 +177,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
     if (!mounted) return;
     if (!r.ok || r.link == null) {
       setState(() => _saving = false);
-      showSheetSnack(context, r.message ?? 'تعذّر حفظ الربط', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر حفظ الربط'), isError: true);
       return;
     }
     Navigator.of(context).pop(r.link);
@@ -196,12 +197,12 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
       appBar: deskPageBar(
         context,
         mobile: AppBar(
-          title: const Text('ربط برجين'),
+          title: Text(tl('ربط برجين')),
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
-            tooltip: 'إغلاق',
+            tooltip: tl('إغلاق'),
             icon: const Icon(LucideIcons.x300, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
@@ -212,7 +213,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
         children: [
           if (widget.fiberReady) ...[
             SheetSegmented(
-              labels: const ['لنك لاسلكي', 'كيبل ضوئي'],
+              labels: [tl('لنك لاسلكي'), tl('كيبل ضوئي')],
               icons: const [LucideIcons.radioTower300, LucideIcons.cable300],
               selectedIndex: _fiber ? 1 : 0,
               onSelect: (i) => _setKind(i == 1 ? TowerLinkKind.fiber : TowerLinkKind.radio),
@@ -221,13 +222,13 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
           ],
           Text(
             _fiber
-                ? 'كيبل ضوئي (فايبر) مباشر بين سويتشين: اختر السويتش بكلّ برج ومنفذ الكيبل فيه — يظهر ما يعبر ذاك المنفذ بالضبط، وسرعته، وضوء الـSFP إن كان الجهاز يقرؤه.'
-                : 'اللنك يربط برجين: طرفه في البرج الرئيسي (الماستر) وطرفه في البرج الفرعي (السليف). حركة البيانات تُرسم سائرةً من الرئيسي للفرعي.',
+                ? tl('كيبل ضوئي (فايبر) مباشر بين سويتشين: اختر السويتش بكلّ برج ومنفذ الكيبل فيه — يظهر ما يعبر ذاك المنفذ بالضبط، وسرعته، وضوء الـSFP إن كان الجهاز يقرؤه.')
+                : tl('اللنك يربط برجين: طرفه في البرج الرئيسي (الماستر) وطرفه في البرج الفرعي (السليف). حركة البيانات تُرسم سائرةً من الرئيسي للفرعي.'),
             style: AppType.body(color: AppColors.textMid),
           ),
           if (suggestions.isNotEmpty) ...[
             const SizedBox(height: Sp.md),
-            Text('مقترحة — أجهزةٌ ترى بعضها', style: AppType.bodyStrong(color: AppColors.textHi)),
+            Text(tl('مقترحة — أجهزةٌ ترى بعضها'), style: AppType.bodyStrong(color: AppColors.textHi)),
             const SizedBox(height: 6),
             for (final s in suggestions.take(4))
               Padding(
@@ -262,7 +263,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                             ),
                           ]),
                         ),
-                        Text('اختر', style: AppType.bodyBold(color: AppColors.brand)),
+                        Text(tl('اختر'), style: AppType.bodyBold(color: AppColors.brand)),
                       ]),
                     ),
                   ),
@@ -273,8 +274,8 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
           _endCard(
             keyName: 'main',
             step: '1',
-            title: 'طرف البرج الرئيسي',
-            hint: _fiber ? 'السويتش الذي يخرج منه الكيبل' : 'الماستر — منه تخرج حركة البيانات',
+            title: tl('طرف البرج الرئيسي'),
+            hint: _fiber ? tl('السويتش الذي يخرج منه الكيبل') : tl('الماستر — منه تخرج حركة البيانات'),
             device: _a,
             port: _aPort,
             onTap: () => _pick(main: true),
@@ -285,7 +286,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(LucideIcons.arrowDown300, size: 18, color: AppColors.brand),
               const SizedBox(width: 6),
-              Text('حركة البيانات', style: AppType.muted(color: AppColors.textMid)),
+              Text(tl('حركة البيانات'), style: AppType.muted(color: AppColors.textMid)),
               if (_a != null && _b != null) ...[
                 const SizedBox(width: Sp.md),
                 TextButton.icon(
@@ -296,7 +297,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                   icon: const Icon(LucideIcons.arrowUpDown300, size: 15),
-                  label: Text('بدّل الطرفين', style: AppType.bodyStrong(color: AppColors.brand)),
+                  label: Text(tl('بدّل الطرفين'), style: AppType.bodyStrong(color: AppColors.brand)),
                 ),
               ],
             ]),
@@ -304,8 +305,8 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
           _endCard(
             keyName: 'sub',
             step: '2',
-            title: 'طرف البرج الفرعي',
-            hint: _fiber ? 'السويتش الذي يصله الكيبل' : 'السليف — إليه تصل حركة البيانات',
+            title: tl('طرف البرج الفرعي'),
+            hint: _fiber ? tl('السويتش الذي يصله الكيبل') : tl('السليف — إليه تصل حركة البيانات'),
             device: _b,
             port: _bPort,
             onTap: () => _pick(main: false),
@@ -314,13 +315,13 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
           if (_sameTower)
             Padding(
               padding: const EdgeInsets.only(top: Sp.sm),
-              child: Text(_fiber ? 'الجهازان في البرج نفسه — الكيبل يربط برجين.' : 'الجهازان في البرج نفسه — اللنك يربط برجين.',
+              child: Text(_fiber ? tl('الجهازان في البرج نفسه — الكيبل يربط برجين.') : tl('الجهازان في البرج نفسه — اللنك يربط برجين.'),
                   style: AppType.body(color: AppColors.error)),
             ),
           if (_fiber && _a != null && _b != null && _aPort == null && _bPort == null)
             Padding(
               padding: const EdgeInsets.only(top: Sp.sm),
-              child: Text('بلا منفذ يُحفظ الربط ويُرسم، وما يعبر الكيبل يظهر حين تحدّد منفذه (من تفاصيله).',
+              child: Text(tl('بلا منفذ يُحفظ الربط ويُرسم، وما يعبر الكيبل يظهر حين تحدّد منفذه (من تفاصيله).'),
                   style: AppType.muted(color: AppColors.textMid)),
             ),
         ],
@@ -343,7 +344,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
               icon: _saving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
                   : Icon(_fiber ? LucideIcons.cable300 : LucideIcons.link300, size: 18),
-              label: Text('احفظ الربط', style: AppType.buttonBold(color: _canSave || _saving ? AppColors.onBrand : AppColors.textLow)),
+              label: Text(tl('احفظ الربط'), style: AppType.buttonBold(color: _canSave || _saving ? AppColors.onBrand : AppColors.textLow)),
             ),
           ),
         ),
@@ -393,7 +394,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(title, style: AppType.muted(color: AppColors.textMid)),
-                      Text(d?.name ?? 'اختر الجهاز',
+                      Text(d?.name ?? tl('اختر الجهاز'),
                           style: AppType.cardTitleBold(color: d == null ? AppColors.brand : AppColors.textHi),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis),
@@ -405,7 +406,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                       ),
                     ]),
                   ),
-                  Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+                  Icon(tlChevronFwd, size: 18, color: AppColors.textLow),
                 ]),
               ),
             ),
@@ -426,17 +427,17 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                   child: Row(children: [
                     Icon(LucideIcons.cable300, size: 16, color: port == null ? AppColors.brand : AppColors.textMid),
                     const SizedBox(width: 8),
-                    Text('المنفذ', style: AppType.muted(color: AppColors.textMid)),
+                    Text(tl('المنفذ'), style: AppType.muted(color: AppColors.textMid)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        port == null ? 'اختر المنفذ' : iso(port),
+                        port == null ? tl('اختر المنفذ') : iso(port),
                         style: AppType.bodyBold(color: port == null ? AppColors.brand : AppColors.textHi),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+                    Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
                   ]),
                 ),
               ),
@@ -559,7 +560,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
     if (v.isEmpty || v.length > 64) return;
     // المكتوب كالمختار: منفذٌ عليه كيبلٌ آخر لا يُؤخذ
     if (widget.taken.contains(v.toLowerCase())) {
-      showSheetSnack(context, 'على هذا المنفذ كيبلٌ آخر — اختر منفذاً غيره', isError: true, autoExplain: false);
+      showSheetSnack(context, tl('على هذا المنفذ كيبلٌ آخر — اختر منفذاً غيره'), isError: true, autoExplain: false);
       return;
     }
     // باسمه كما يكتبه الجهاز إن كان بين منافذه المقروءة
@@ -593,7 +594,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
       scrollable: false,
       header: SheetHeaderBar(
         icon: LucideIcons.cable300,
-        title: 'منفذ الكيبل',
+        title: tl('منفذ الكيبل'),
         subtitle: '${widget.device.name} — ${widget.main ? 'طرف الرئيسي' : 'طرف الفرعي'}',
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -604,7 +605,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
               const SizedBox(width: 10),
-              Text('نقرأ منافذ الجهاز…', style: AppType.body(color: AppColors.textMid)),
+              Text(tl('نقرأ منافذ الجهاز…'), style: AppType.body(color: AppColors.textMid)),
             ]),
           )
         else if (ports.isEmpty)
@@ -612,8 +613,8 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
             padding: const EdgeInsets.only(bottom: Sp.sm),
             child: Text(
               _reading == null
-                  ? 'تعذّرت قراءة منافذ «${widget.device.name}» الآن — اكتب اسم المنفذ كما يسمّيه الجهاز، أو حدّده لاحقاً.'
-                  : 'هذا الجهاز لا يعرض منافذه — اكتب اسم المنفذ كما يسمّيه، أو حدّده لاحقاً.',
+                  ? tl('تعذّرت قراءة منافذ «{0}» الآن — اكتب اسم المنفذ كما يسمّيه الجهاز، أو حدّده لاحقاً.', [widget.device.name])
+                  : tl('هذا الجهاز لا يعرض منافذه — اكتب اسم المنفذ كما يسمّيه، أو حدّده لاحقاً.'),
               style: AppType.body(color: AppColors.textMid),
             ),
           )
@@ -635,7 +636,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
               onSubmitted: (_) => _useManual(),
               decoration: InputDecoration(
                 isDense: true,
-                hintText: 'أو اكتب اسمه: sfp1',
+                hintText: tl('أو اكتب اسمه: sfp1'),
                 hintTextDirection: TextDirection.rtl,
                 hintStyle: AppType.body(color: AppColors.textLow),
                 filled: true,
@@ -655,7 +656,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
               minimumSize: const Size(64, 44),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.sm)),
             ),
-            child: Text('استعمله', style: AppType.bodyBold(color: AppColors.brand)),
+            child: Text(tl('استعمله'), style: AppType.bodyBold(color: AppColors.brand)),
           ),
         ]),
         Align(
@@ -668,7 +669,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
               minimumSize: const Size(44, 40),
               padding: const EdgeInsets.symmetric(horizontal: 4),
             ),
-            child: Text(widget.current == null ? 'أحدّده لاحقاً' : 'بلا منفذ (أحدّده لاحقاً)', style: AppType.bodyStrong(color: AppColors.textMid)),
+            child: Text(widget.current == null ? tl('أحدّده لاحقاً') : tl('بلا منفذ (أحدّده لاحقاً)'), style: AppType.bodyStrong(color: AppColors.textMid)),
           ),
         ),
       ]),
@@ -681,7 +682,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
     final facts = [
       if (p.rxBps != null || p.txBps != null) '↓ ${TowerText.bps(p.rxBps)} ↑ ${TowerText.bps(p.txBps)}',
       if (p.sfpRx != null) TopoText.lightFact(p.sfpRx),
-      if (!p.up) 'متوقّف',
+      if (!p.up) tl('متوقّف'),
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -710,12 +711,12 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
                       Text(isoJoin(facts, ' · '),
                           style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (matches)
-                      Text('يطابق ما يعبر الطرف الآخر', style: AppType.microBold(color: AppColors.brand)),
+                      Text(tl('يطابق ما يعبر الطرف الآخر'), style: AppType.microBold(color: AppColors.brand)),
                   ]),
                 ),
                 const SizedBox(width: 8),
                 if (off)
-                  Text('عليه كيبلٌ آخر', style: AppType.micro(color: AppColors.textMid))
+                  Text(tl('عليه كيبلٌ آخر'), style: AppType.micro(color: AppColors.textMid))
                 else ...[
                   if (p.up && (p.linkSpeed ?? '').isNotEmpty)
                     Text(iso(TopoText.speed(p.linkSpeed)), style: AppType.bodyStrong(color: AppColors.textMid)),
@@ -816,7 +817,7 @@ class _DevicePickerSheetState extends State<_DevicePickerSheet> {
         if (widget.devices.length > 8) ...[
           SheetSearchField(
             controller: _search,
-            hint: 'ابحث بالاسم أو العنوان أو البرج',
+            hint: tl('ابحث بالاسم أو العنوان أو البرج'),
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
           ),
           const SizedBox(height: Sp.sm),
@@ -825,7 +826,7 @@ class _DevicePickerSheetState extends State<_DevicePickerSheet> {
           child: towers.isEmpty
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: Sp.xl),
-                  child: Text('لا جهاز بهذا البحث', textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
+                  child: Text(tl('لا جهاز بهذا البحث'), textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
                 )
               : ListView(shrinkWrap: true, children: [
                   for (final t in towers) ...[

@@ -9,6 +9,7 @@ import '../theme/colors.dart';
 import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «حسابي مع المدير» — بطاقة الموظّف في الرئيسيّة (٩ نوفمبر — «حدود الموظّف»).
 ///
@@ -75,7 +76,7 @@ class _EmployeeLimitsCardState extends State<EmployeeLimitsCard> {
             ? EmployeeLimitsPanel(
                 key: const ValueKey('emp-limits-open'),
                 status: s,
-                title: 'حسابي مع المدير',
+                title: tl('حسابي مع المدير'),
                 selfView: true,
                 onHeaderTap: toggle,
               )
@@ -116,7 +117,7 @@ class _CollapsedLimits extends StatelessWidget {
                   Icon(LucideIcons.walletCards300, size: 16, color: AppColors.brand),
                   const SizedBox(width: Sp.sm),
                   Expanded(
-                    child: Text('حسابي مع المدير', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
+                    child: Text(tl('حسابي مع المدير'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
                   ),
                   Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textLow),
                 ],
@@ -127,7 +128,7 @@ class _CollapsedLimits extends StatelessWidget {
                   Expanded(
                     child: _Num(
                       key: const ValueKey('emp-limits-num-cash'),
-                      label: 'نقد',
+                      label: tl('نقد'),
                       value: _pair(s.cashUsed, s.limits.cashCap),
                       color: _tone(s.cashUsed, s.limits.cashCap, s.cashBlocked),
                     ),
@@ -136,7 +137,7 @@ class _CollapsedLimits extends StatelessWidget {
                   Expanded(
                     child: _Num(
                       key: const ValueKey('emp-limits-num-debt'),
-                      label: 'ديون',
+                      label: tl('ديون'),
                       value: _pair(s.debtUsed, s.limits.debtCap),
                       color: _tone(s.debtUsed, s.limits.debtCap, s.debtBlocked),
                     ),
@@ -145,7 +146,7 @@ class _CollapsedLimits extends StatelessWidget {
                   Expanded(
                     child: _Num(
                       key: const ValueKey('emp-limits-num-profit'),
-                      label: 'ربح',
+                      label: tl('ربح'),
                       value: formatIQD(s.profit),
                       color: s.profit > 0 ? AppColors.success : AppColors.textHi,
                     ),
@@ -225,10 +226,10 @@ class EmployeeLimitsPanel extends StatelessWidget {
                 Icon(LucideIcons.walletCards300, size: 16, color: AppColors.brand),
                 const SizedBox(width: Sp.sm),
                 Expanded(
-                  child: Text(title ?? 'حساب الموظف', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
+                  child: Text(title ?? tl('حساب الموظف'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
                 ),
                 if (since != null)
-                  Text('منذ ${_dateAr(since)}', style: AppType.micro(color: AppColors.textLow)),
+                  Text(tl('منذ {0}', [_dateAr(since)]), style: AppType.micro(color: AppColors.textLow)),
                 if (onHeaderTap != null) ...[
                   const SizedBox(width: Sp.x6),
                   Icon(LucideIcons.chevronUp300, size: 18, color: AppColors.textLow),
@@ -239,7 +240,7 @@ class EmployeeLimitsPanel extends StatelessWidget {
           const SizedBox(height: Sp.md),
           _CapRow(
             key: const ValueKey('emp-limits-cash'),
-            label: 'الإيرادات النقديّة',
+            label: tl('الإيرادات النقديّة'),
             used: s.cashUsed,
             cap: s.limits.cashCap,
             blocked: s.cashBlocked,
@@ -247,7 +248,7 @@ class EmployeeLimitsPanel extends StatelessWidget {
           const SizedBox(height: Sp.sm),
           _CapRow(
             key: const ValueKey('emp-limits-debt'),
-            label: selfView ? 'ديونك المفتوحة عند المشتركين' : 'ديونه المفتوحة عند المشتركين',
+            label: selfView ? tl('ديونك المفتوحة عند المشتركين') : tl('ديونه المفتوحة عند المشتركين'),
             used: s.debtUsed,
             cap: s.limits.debtCap,
             blocked: s.debtBlocked,
@@ -255,21 +256,21 @@ class EmployeeLimitsPanel extends StatelessWidget {
           if (s.holdsCount > 0) ...[
             const SizedBox(height: Sp.x6),
             Text(
-              'منها غير مؤكَّد: ${s.holdsCount} ${s.holdsCount == 1 ? 'عمليّة' : 'عمليّات'}'
-              '${s.holdsCash > 0 ? ' · ${formatIQD(s.holdsCash)} نقداً' : ''}'
-              '${s.holdsDebt > 0 ? ' · ${formatIQD(s.holdsDebt)} ديناً' : ''}',
+              tl('منها غير مؤكَّد: {0} {1}'
+              '{2}'
+              '{3}', [s.holdsCount, s.holdsCount == 1 ? tl('عمليّة') : tl('عمليّات'), s.holdsCash > 0 ? tl(' · {0} نقداً', [formatIQD(s.holdsCash)]) : '', s.holdsDebt > 0 ? tl(' · {0} ديناً', [formatIQD(s.holdsDebt)]) : '']),
               style: AppType.micro(color: AppColors.warning),
             ),
           ],
           const SizedBox(height: Sp.md),
           Row(
             children: [
-              Expanded(child: _Stat(label: 'عمليّات كاملة', value: '${s.opsCount}')),
+              Expanded(child: _Stat(label: tl('عمليّات كاملة'), value: '${s.opsCount}')),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: _Stat(
                   key: const ValueKey('emp-limits-profit'),
-                  label: 'ربح الموظف',
+                  label: tl('ربح الموظف'),
                   value: '$kCurrencyCode ${formatIQD(s.profit)}',
                   accent: s.profit > 0,
                 ),
@@ -297,16 +298,16 @@ class EmployeeLimitsPanel extends StatelessWidget {
               child: Text(
                 selfView
                     ? (s.cashBlocked
-                        ? 'وصلت سقف الإيرادات النقديّة — سوِّ حسابك مع المدير ليُصفَّر'
-                        : 'ديونك المفتوحة بلغت السقف — لا بيع ولا تفعيل بالآجل ولا إضافة دين حتى يسدّد المشتركون')
-                    : (s.cashBlocked ? 'بلغ سقف الإيرادات النقديّة — يحتاج تسوية' : 'ديونه المفتوحة بلغت السقف — تنقص حين يسدّد المشتركون'),
+                        ? tl('وصلت سقف الإيرادات النقديّة — سوِّ حسابك مع المدير ليُصفَّر')
+                        : tl('ديونك المفتوحة بلغت السقف — لا بيع ولا تفعيل بالآجل ولا إضافة دين حتى يسدّد المشتركون'))
+                    : (s.cashBlocked ? tl('بلغ سقف الإيرادات النقديّة — يحتاج تسوية') : tl('ديونه المفتوحة بلغت السقف — تنقص حين يسدّد المشتركون')),
                 style: AppType.micro(color: AppColors.error).copyWith(fontWeight: FontWeight.w700),
               ),
             ),
           ],
           if (s.enforcementOff) ...[
             const SizedBox(height: Sp.sm),
-            Text('الحدود موقوفةٌ مؤقّتاً — العدّ مستمرّ', style: AppType.micro(color: AppColors.textLow)),
+            Text(tl('الحدود موقوفةٌ مؤقّتاً — العدّ مستمرّ'), style: AppType.micro(color: AppColors.textLow)),
           ],
         ],
       ),
@@ -339,7 +340,7 @@ class _CapRow extends StatelessWidget {
           children: [
             Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
             Text(
-              c == null ? '$kCurrencyCode ${formatIQD(used)} · بلا حدّ' : '$kCurrencyCode ${formatIQD(used)} / ${formatIQD(c)}',
+              c == null ? tl('{0} {1} · بلا حدّ', [kCurrencyCode, formatIQD(used)]) : '$kCurrencyCode ${formatIQD(used)} / ${formatIQD(c)}',
               textDirection: TextDirection.rtl,
               style: AppType.bodyBold(color: blocked ? AppColors.error : AppColors.textHi),
             ),

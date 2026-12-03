@@ -8,6 +8,7 @@ import '../services/update_gate.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تحديث جديد» يطفو (٢٥ نوفمبر — المالك: «زر يمثل وجود تحديث للتطبيق… يظهر بشكل لامع» ثمّ «رمز احلى وماتاخذ مساحه… انريده
 /// الزر يطفو بشكل حركي حتى يلفت الانتباه» و«لاتنسى لون الزر بالوضع الليلي»).
@@ -79,11 +80,11 @@ class _FloatingUpdateState extends State<_FloatingUpdate> with SingleTickerProvi
     final still = MediaQuery.maybeDisableAnimationsOf(context) == true;
     return Semantics(
       button: true,
-      label: 'تحديث جديد للتطبيق — افتح المتجر',
+      label: tl('تحديث جديد للتطبيق — افتح المتجر'),
       onTap: _open,
       excludeSemantics: true,
       child: Tooltip(
-        message: 'تحديث جديد — حدّث التطبيق من المتجر',
+        message: tl('تحديث جديد — حدّث التطبيق من المتجر'),
         excludeFromSemantics: true,
         child: AnimatedBuilder(
           animation: _c,
@@ -147,7 +148,7 @@ class _FloatingUpdateState extends State<_FloatingUpdate> with SingleTickerProvi
                           borderRadius: BorderRadius.circular(R.pill),
                           border: Border.all(color: AppColors.bgSolid, width: 1.5),
                         ),
-                        child: Text('جديد', style: AppType.micro(color: AppColors.onBrand).copyWith(fontWeight: FontWeight.w700, fontSize: 10.5, height: 1.2)),
+                        child: Text(tl('جديد'), style: AppType.micro(color: AppColors.onBrand).copyWith(fontWeight: FontWeight.w700, fontSize: 10.5, height: 1.2)),
                       ),
                     ),
                   ]),

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../api/alerts_page.dart';
 import '../theme/colors.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 export '../api/alerts_page.dart';
 
@@ -174,7 +175,7 @@ class AlertsMoreButton extends StatelessWidget {
       icon: busy
           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
           : Icon(failed ? LucideIcons.refreshCw300 : LucideIcons.chevronDown300, size: 18),
-      label: Text(failed ? 'تعذّر التحميل — أعد المحاولة' : 'تحميل المزيد', maxLines: 1, overflow: TextOverflow.ellipsis),
+      label: Text(failed ? tl('تعذّر التحميل — أعد المحاولة') : tl('تحميل المزيد'), maxLines: 1, overflow: TextOverflow.ellipsis),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(44),
         foregroundColor: failed ? AppColors.error : null,

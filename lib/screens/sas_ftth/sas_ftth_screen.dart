@@ -20,6 +20,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
 import '../topup/topup_pay_page.dart' show isFatalLoadError;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «المشروع الوطني» (١٩ نوفمبر — الوطني البصرة/الناصريّة): أقسام إضافة الساس نفسها — التذاكر، الطلبات، عروض الاشتراك، تفاصيل
 /// الاشتراك — كما يرسمها ساس الشركة، في WebView على غلاف الخادم (`/sas-ftth/f/<id>/wrap` — إطارٌ معزول؛ صفحات الإضافة ترفض الفتح
@@ -135,7 +136,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
       setState(() {
         tab.loading = false;
         tab.at = null;
-        tab.error = r.message ?? 'تعذّر فتح القسم — حاول مرّةً أخرى';
+        tab.error = r.message ?? tl('تعذّر فتح القسم — حاول مرّةً أخرى');
       });
       return;
     }
@@ -155,7 +156,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
       },
       onLoadError: () {
         final t = _tabs[key];
-        if (t != null && mounted) setState(() => t.error = 'تعذّر تحميل القسم — تحقّق من الاتّصال وحاول مرّةً أخرى');
+        if (t != null && mounted) setState(() => t.error = tl('تعذّر تحميل القسم — تحقّق من الاتّصال وحاول مرّةً أخرى'));
       },
     );
     return (widget.engineFactory ?? WebViewSasFtthEngine.new)(cb);
@@ -166,7 +167,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
     if (!mounted) return;
     final url = r.url == null ? null : sasFtthWrapUri(r.url!);
     if (url == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? 'تعذّر فتح القسم')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر فتح القسم'))));
       return;
     }
     await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -189,14 +190,14 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('المشروع الوطني', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-              Text('أقسام الوطني في ساس شركتك', style: AppType.muted().copyWith(fontSize: 11)),
+              Text(tl('المشروع الوطني'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+              Text(tl('أقسام الوطني في ساس شركتك'), style: AppType.muted().copyWith(fontSize: 11)),
             ],
           ),
           actions: [
             if (a != null && !_desktop)
               IconButton(
-                tooltip: 'تحديث',
+                tooltip: tl('تحديث'),
                 icon: const Icon(LucideIcons.refreshCw300, size: 20),
                 onPressed: (_tabs[a]?.loading ?? false) ? null : () => _open(a, force: true),
               ),
@@ -213,8 +214,8 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
     if (p == null) {
       return _Message(
         icon: LucideIcons.triangleAlert300,
-        title: 'تعذّرت قراءة الأقسام',
-        text: 'تحقّق من الاتّصال وحاول مرّةً أخرى',
+        title: tl('تعذّرت قراءة الأقسام'),
+        text: tl('تحقّق من الاتّصال وحاول مرّةً أخرى'),
         action: ('إعادة المحاولة', () {
           setState(() => _probing = true);
           unawaited(_loadSections());
@@ -222,10 +223,10 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
       );
     }
     if (!p.shown) {
-      return const _Message(
+      return _Message(
         icon: LucideIcons.landmark300,
-        title: 'لا أقسام للمشروع الوطني',
-        text: 'ساس هذه الشركة لا يحمل أقسام الوطني (التذاكر والطلبات والعروض وتفاصيل الاشتراك) لحسابك.',
+        title: tl('لا أقسام للمشروع الوطني'),
+        text: tl('ساس هذه الشركة لا يحمل أقسام الوطني (التذاكر والطلبات والعروض وتفاصيل الاشتراك) لحسابك.'),
       );
     }
     final a = _active ?? p.sections.first.key;
@@ -276,9 +277,9 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
                 color: AppColors.surface,
                 child: _Message(
                   icon: LucideIcons.triangleAlert300,
-                  title: 'تعذّر فتح القسم',
+                  title: tl('تعذّر فتح القسم'),
                   text: t!.error!,
-                  action: ('إعادة المحاولة', () => _open(a, force: true)),
+                  action: (tl('إعادة المحاولة'), () => _open(a, force: true)),
                 ),
               ),
             )
@@ -293,7 +294,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
                       children: [
                         const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
                         const SizedBox(width: Sp.sm),
-                        Text('جارٍ فتح القسم…', style: AppType.muted()),
+                        Text(tl('جارٍ فتح القسم…'), style: AppType.muted()),
                       ],
                     ),
                   ),
@@ -310,8 +311,8 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
     return _Message(
       icon: LucideIcons.externalLink300,
       title: title,
-      text: 'يُفتح القسم في المتصفّح كما تعرضه الشركة نفسها — رابطٌ لساعتين باسم حسابك.',
-      action: ('افتح في المتصفّح', () => _openInBrowser(a)),
+      text: tl('يُفتح القسم في المتصفّح كما تعرضه الشركة نفسها — رابطٌ لساعتين باسم حسابك.'),
+      action: (tl('افتح في المتصفّح'), () => _openInBrowser(a)),
     );
   }
 }
@@ -523,7 +524,7 @@ class WebViewSasFtthEngine implements SasFtthWebEngine {
         final f = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 85);
         return f == null ? const [] : [Uri.file(f.path).toString()];
       }
-      final groups = images ? const [XTypeGroup(label: 'صور', mimeTypes: ['image/*'])] : const <XTypeGroup>[];
+      final groups = images ? [XTypeGroup(label: tl('صور'), mimeTypes: ['image/*'])] : const <XTypeGroup>[];
       if (params.mode == FileSelectorMode.openMultiple) {
         final fs = await openFiles(acceptedTypeGroups: groups);
         return [for (final f in fs) Uri.file(f.path).toString()];

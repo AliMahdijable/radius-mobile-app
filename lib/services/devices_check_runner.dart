@@ -28,6 +28,7 @@ import 'device_stats_cache.dart';
 import 'device_sweep_coordinator.dart';
 import 'devices_check.dart';
 import 'vpn_now.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// لقطة الفحص السابق لكلّ جهاز (المنافذ وعدد المتّصلين) — للمقارنة: «منفذ كان شغّال وطفى»، «نزل من 1G إلى 100M»، «السكتر فرغ».
 /// معرّفات الأجهزة فريدةٌ عبر الحسابات (صفوف admin_devices) ⇒ مفتاحٌ واحد يكفي هاتفاً يدخله أكثر من مدير.
@@ -198,12 +199,12 @@ class DevicesCheckRunner extends ChangeNotifier {
       if (viaVpn) {
         // ٧ نوفمبر (المالك: «كانما الوكيل يفعل vpn خارجي»): الفحص نفسه — بنكه واتّصالاته وقراءاته عبر الـVPN (DeviceNet.vpn)؛
         // الطريق أوّلاً: لا VPN أو لم يتّصل ⇒ السبب بكلمةٍ لا «كلّها طافية»
-        line = 'يتّصل بالـVPN…';
+        line = tl('يتّصل بالـVPN…');
         notifyListeners();
         final route = await VpnNow.pipeRoute();
         if (gen != _gen) return;
         if (!route.ok) {
-          error = route.message ?? 'الـVPN ما اتّصل الآن — حاول بعد قليل';
+          error = route.message ?? tl('الـVPN ما اتّصل الآن — حاول بعد قليل');
           errorReason = route.reason;
           return;
         }
@@ -219,7 +220,7 @@ class DevicesCheckRunner extends ChangeNotifier {
           if (reports[d.id]?.memo case final m?) d.id: m,
       });
     } catch (e) {
-      error ??= 'تعذّر إكمال الفحص';
+      error ??= tl('تعذّر إكمال الفحص');
     } finally {
       if (gen == _gen) {
         running = false;
@@ -263,7 +264,7 @@ class DevicesCheckRunner extends ChangeNotifier {
   static ({Duration soft, Duration hard})? debugTimes;
 
   /// سطر من بلغ السقف: «بطيء — لم تكتمل قراءته خلال 90ث».
-  static String capText(Duration hard) => 'بطيء — لم تكتمل قراءته خلال ${hard.inSeconds}ث';
+  static String capText(Duration hard) => tl('بطيء — لم تكتمل قراءته خلال {0}ث', [hard.inSeconds]);
 
   Future<void> _local(
       List<NetworkDevice> list, CheckLimits limits, Map<int, CheckMemo> memos, Map<String, String> macs, int gen) async {
@@ -323,7 +324,7 @@ class DevicesCheckRunner extends ChangeNotifier {
 
     // ما يمنع القراءة (بلا بيانات دخول، علامةٌ بلا مقاييس، بروتوكولٌ لا يُقرأ) — «غير متّصل/خارج شبكتك» حسمهما البنك أعلاه
     final skip = DeviceVitals.skipReason(d);
-    final hard = skip == null || skip == DeviceVitals.offNetworkReason || skip == 'غير متّصل' ? null : skip;
+    final hard = skip == null || skip == DeviceVitals.offNetworkReason || tlIs(skip, 'غير متّصل') ? null : skip;
     if (hard != null) {
       // «الحال فقط» (٩ نوفمبر): قسمٌ وحده لا «لم يُقرأ» — لا يُقرأ أصلاً بإعداده، والسبب سطره. وحاله نفسه لم يُعرف (البنك ما ردّ)
       // ⇒ «لم يُقرأ» بسببيه — «الحال فقط» تعني حالاً معروفة (المراجعة)
@@ -334,7 +335,7 @@ class DevicesCheckRunner extends ChangeNotifier {
               alive: alive,
               ms: probe?.responseMs,
               loss: probe?.packetLoss,
-              unreadReason: alive == null ? '$hard — وحاله لم يُعرف' : hard,
+              unreadReason: alive == null ? tl('{0} — وحاله لم يُعرف', [hard]) : hard,
               statusOnly: alive != null,
               limits: limits,
               prev: prev),
@@ -398,7 +399,7 @@ class DevicesCheckRunner extends ChangeNotifier {
           prev: prev,
           macUsers: macs,
           // العمر بالسطر نفسه (المراجعة): يبقى ظاهراً ولو كانت شارة الحال «يقرأ…»، وفي النسخ
-          readNote: '${last.from} ${DevicesCheck.ago(last.at, DateTime.now())}؛ الجديدة: $reason',
+          readNote: tl('{0} {1}؛ الجديدة: {2}', [last.from, DevicesCheck.ago(last.at, DateTime.now()), reason]),
           pending: pending,
           staleAt: last.at,
           staleFrom: last.from,
@@ -415,7 +416,7 @@ class DevicesCheckRunner extends ChangeNotifier {
           limits: limits,
           prev: prev,
           macUsers: macs,
-          readNote: 'قراءةٌ جزئيّة — $reason',
+          readNote: tl('قراءةٌ جزئيّة — {0}', [reason]),
           pending: pending,
           readVia: viaOf(d, p.raw, piped: piped),
           readMs: sw.elapsedMilliseconds,
@@ -447,7 +448,7 @@ class DevicesCheckRunner extends ChangeNotifier {
 
     // ٢) بطيء: سطرٌ مؤقّت بما عُرف، والانتظار حتى السقف
     _slow.add(d.id);
-    reports[d.id] = short('بطيء — يكمل قراءته (تجاوز ${t.soft.inSeconds}ث)…', pending: true);
+    reports[d.id] = short(tl('بطيء — يكمل قراءته (تجاوز {0}ث)…', [t.soft.inSeconds]), pending: true);
     notifyListeners();
     final second = await _race(outcome, t.hard - t.soft);
     if (!live()) return;
@@ -481,7 +482,7 @@ class DevicesCheckRunner extends ChangeNotifier {
                 ? (d.protocol == 'telnet' ? 'Telnet' : 'SSH')
                 : null;
     if (!piped) return v;
-    return v == null ? 'عبر الـVPN' : '$v عبر الـVPN';
+    return v == null ? tl('عبر الـVPN') : tl('{0} عبر الـVPN', [v]);
   }
 
   // ── آخر قراءة (٩ نوفمبر) ──────────────────────────────────────────
@@ -493,7 +494,7 @@ class DevicesCheckRunner extends ChangeNotifier {
     const maxAge = Duration(minutes: 5);
     final shown = DeviceStatsCache.instance.vitalsOf(d.id, maxAge);
     final det = shown?.detail;
-    if (shown != null && det is DeviceDetail && _hasNumbers(det)) return (detail: det, raw: null, at: shown.at, from: 'آخر قراءة');
+    if (shown != null && det is DeviceDetail && _hasNumbers(det)) return (detail: det, raw: null, at: shown.at, from: tl('آخر قراءة'));
     // الخام الكاملة قد تحمل لحظةً جدّدتها قراءةٌ خفيفة ([DeviceStatsCache.rawOf]) — فالخفيفة وحدها (أرقامها بلحظتها)
     final raw = DeviceStatsCache.instance.rawOf(d.id, maxAge);
     if (raw != null && !raw.detailed) {
@@ -501,7 +502,7 @@ class DevicesCheckRunner extends ChangeNotifier {
       final p = r is MikrotikStats
           ? DeviceVitals.mikrotikResult(d, r, null, detailed: false)
           : (r is VsolOltStats ? oltProbeResult(r) : null);
-      if (p != null && _hasNumbers(p.detail)) return (detail: p.detail, raw: r, at: raw.at, from: 'آخر قراءة');
+      if (p != null && _hasNumbers(p.detail)) return (detail: p.detail, raw: r, at: raw.at, from: tl('آخر قراءة'));
     }
     if (viaVpn) {
       // لحظة قراءة الخادم (المراجعة — لا لحظة وصولها للتطبيق): من الجهاز إن أعطاها، وإلّا نهاية فحصه (`at_ms`) ناقص نافذة إعادة
@@ -527,7 +528,7 @@ class DevicesCheckRunner extends ChangeNotifier {
       final olt = '${v?['kind'] ?? ''}' == 'olt';
       if (v != null && at != null && (own != null || !olt) && DateTime.now().difference(at) <= maxAge) {
         final det = DeviceVitals.fromVpn(v, at: at).detail;
-        if (det != null && _hasNumbers(det)) return (detail: det, raw: null, at: at, from: 'آخر قراءة من فحص الخادم');
+        if (det != null && _hasNumbers(det)) return (detail: det, raw: null, at: at, from: tl('آخر قراءة من فحص الخادم'));
       }
     }
     return null;
@@ -555,21 +556,21 @@ class DevicesCheckRunner extends ChangeNotifier {
 
   // ── لماذا لم يُقرأ ────────────────────────────────────────────────
 
-  static const _service = 'يردّ، لكن خدمة الإدارة لا تجيب — تأكّد من المنفذ والبروتوكول';
-  static const _login = 'يردّ، لكن رُفض الدخول — تأكّد من اسم المستخدم والرمز';
-  static const _loginStale = 'رُفض الدخول ببيانات دخولٍ محفوظة (الخادم ما ردّ وقتها) — أعد الفحص بعد قليل';
-  static const _permission = 'يردّ، لكن مستخدمه بلا صلاحيّة قراءة — راجع صلاحيّاته على الجهاز';
-  static const _noCreds = 'بيانات دخوله ناقصة — أكملها من صفحة الجهاز';
-  static const _unsupported = 'علامته لا تُقرأ بالفحص';
+  static final _service = tl('يردّ، لكن خدمة الإدارة لا تجيب — تأكّد من المنفذ والبروتوكول');
+  static final _login = tl('يردّ، لكن رُفض الدخول — تأكّد من اسم المستخدم والرمز');
+  static final _loginStale = tl('رُفض الدخول ببيانات دخولٍ محفوظة (الخادم ما ردّ وقتها) — أعد الفحص بعد قليل');
+  static final _permission = tl('يردّ، لكن مستخدمه بلا صلاحيّة قراءة — راجع صلاحيّاته على الجهاز');
+  static final _noCreds = tl('بيانات دخوله ناقصة — أكملها من صفحة الجهاز');
+  static final _unsupported = tl('علامته لا تُقرأ بالفحص');
 
   /// سويتش EdgeSwitch: REST لم يتمّ (رُفض الدخول أو صفحته لا تجيب — لا يقول أيّهما) — كلوحته: الدخول والمنفذ. «السويج»
   /// كاسم دوره بالصفّ والتقرير المنسوخ والجواب الصوتيّ ([DevicesCheck.roleLabel]) — كلمةٌ واحدة للجهاز نفسه (المراجعة).
-  static const _edgeSwitchRest = 'يردّ، لكن صفحة السويتش ما فتحت — تأكّد من اسم المستخدم والرمز والمنفذ';
+  static final _edgeSwitchRest = tl('يردّ، لكن صفحة السويتش ما فتحت — تأكّد من اسم المستخدم والرمز والمنفذ');
 
   /// آخر قراءةٍ تنفع مع هذا السبب؟ لا مع ما يُصلَح بالإعداد (رفض الدخول، الصلاحيّة، النقص) — يُقال وحده بلا أرقامٍ قديمة تغطّيه.
   @visibleForTesting
   static bool lastReadingHelps(String reason) =>
-      !const {_login, _loginStale, _permission, _noCreds, _unsupported}.contains(reason);
+      !{_login, _loginStale, _permission, _noCreds, _unsupported}.contains(reason);
 
   /// لماذا لم تُقرأ معلومات جهازٍ يردّ — السبب الحقيقيّ بكلمة.
   ///
@@ -584,10 +585,10 @@ class DevicesCheckRunner extends ChangeNotifier {
     final low = s.toLowerCase();
     // ٢) ممرّ الـVPN وخادمنا (رسائل الخادم كما هي: «اتّصالاتٌ كثيرة الآن — لحظات»، «الـVPN ما اتّصل الآن…»)
     if (s.contains('اتّصالاتٌ كثيرة') || s.contains('اتّصالات كثيرة') || low.contains('pipe_busy')) {
-      return 'اتّصالات كثيرة عبر الـVPN الآن — أعد الفحص بعد قليل';
+      return tl('اتّصالات كثيرة عبر الـVPN الآن — أعد الفحص بعد قليل');
     }
     if (s.contains('الـVPN ما اتّصل') || s.contains('تعذّر الوصول للخادم') || s.contains('تعذّر فتح الممرّ')) {
-      return 'ممرّ الـVPN ما ردّ لحظتها — أعد الفحص بعد قليل';
+      return tl('ممرّ الـVPN ما ردّ لحظتها — أعد الفحص بعد قليل');
     }
     // ٣) رُفض الدخول فعلاً (ميكروتك code=auth، SSH، ويب يوبيكويتي، سسكو)
     if ((e is MikrotikBinaryException && e.code == 'auth') ||
@@ -604,7 +605,7 @@ class DevicesCheckRunner extends ChangeNotifier {
     }
     // ٥) بيانات دخوله من خادمنا: الطلب فشل (٥٠٣ عابرة…) أو ناقصة
     if (e is DioException || s.contains('فشل جلب المعلومات')) {
-      return 'تعذّر جلب بيانات دخوله من الخادم — أعد الفحص بعد قليل';
+      return tl('تعذّر جلب بيانات دخوله من الخادم — أعد الفحص بعد قليل');
     }
     if (s.contains('بيانات دخول ناقصة') ||
         s.contains('لم يتم إعداد بيانات الدخول') ||
@@ -621,7 +622,7 @@ class DevicesCheckRunner extends ChangeNotifier {
         s.contains('لا ردّ');
     // ٦) SNMP لم يجب: الـcommunity/المنفذ — إلّا إن أجاب البنكَ بالـcommunity نفسها (بطيءٌ إذن)
     if (inTime && (e is SnmpException || s.contains('SNMP'))) {
-      return serviceOk == true ? 'بطيء — ما كمّل جوابه بالوقت' : 'يردّ، لكن SNMP ما جاوب — تأكّد من الـcommunity والمنفذ';
+      return serviceOk == true ? tl('بطيء — ما كمّل جوابه بالوقت') : tl('يردّ، لكن SNMP ما جاوب — تأكّد من الـcommunity والمنفذ');
     }
     // ٧) منفذ الإدارة لا يُفتح (رفض، لا طريق، مهلة اتّصال)
     if (e is SocketException ||
@@ -636,8 +637,8 @@ class DevicesCheckRunner extends ChangeNotifier {
       return _service;
     }
     // ٨) مهلةٌ من داخل القارئ: بطيءٌ ما دامت خدمته أجابت البنك
-    if (inTime) return serviceOk == false ? _service : 'بطيء — ما كمّل جوابه بالوقت';
-    return serviceOk == false ? _service : 'يردّ، لكن لم تُقرأ معلوماته';
+    if (inTime) return serviceOk == false ? _service : tl('بطيء — ما كمّل جوابه بالوقت');
+    return serviceOk == false ? _service : tl('يردّ، لكن لم تُقرأ معلوماته');
   }
 }
 

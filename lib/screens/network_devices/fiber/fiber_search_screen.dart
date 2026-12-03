@@ -11,6 +11,7 @@ import '../../../theme/typography.dart';
 import 'fiber_diagnosis_screen.dart';
 import 'fiber_sheets.dart';
 import 'fiber_widgets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// بحثٌ في أجهزة الأولت: يوزر المشترك المربوط، اسم الجهاز، رقمه (3:7)، ماكه أو SN — فيفتح تشخيصه، أو يُرجع مفتاحه
 /// لمن طلب الاختيار ([pick] — وضع الفنّي).
@@ -90,14 +91,14 @@ class _FiberSearchScreenState extends State<FiberSearchScreen> {
           onChanged: (_) => setState(() {}),
           style: AppType.input(color: AppColors.textHi),
           decoration: InputDecoration(
-            hintText: 'يوزر، اسم، رقم الجهاز، ماك أو SN',
+            hintText: tl('يوزر، اسم، رقم الجهاز، ماك أو SN'),
             hintStyle: AppType.input(color: AppColors.textPlaceholder),
             border: InputBorder.none,
           ),
         ),
         actions: [
           if (q.isNotEmpty)
-            IconButton(tooltip: 'مسح', icon: const Icon(LucideIcons.x300, size: 20), onPressed: () => setState(_q.clear)),
+            IconButton(tooltip: tl('مسح'), icon: const Icon(LucideIcons.x300, size: 20), onPressed: () => setState(_q.clear)),
         ],
       ),
       body: FiberPage(
@@ -107,7 +108,7 @@ class _FiberSearchScreenState extends State<FiberSearchScreen> {
             Padding(
               padding: const EdgeInsets.all(Sp.xl),
               child: Text(
-                'اكتب يوزر المشترك أو اسم جهازه على الأولت، أو رقمه مثل 3:7، أو جزءاً من ماكه${widget.pick ? '.' : ' — ويفتح تشخيصه.'}',
+                tl('اكتب يوزر المشترك أو اسم جهازه على الأولت، أو رقمه مثل 3:7، أو جزءاً من ماكه{0}', [widget.pick ? '.' : tl(' — ويفتح تشخيصه.')]),
                 textAlign: TextAlign.center,
                 style: AppType.body(color: AppColors.textMid),
               ),
@@ -115,7 +116,7 @@ class _FiberSearchScreenState extends State<FiberSearchScreen> {
           else if (hits.isEmpty)
             Padding(
               padding: const EdgeInsets.all(Sp.xl),
-              child: Text('لم نجد جهازاً يطابق «${q.trim()}» على هذا الأولت.',
+              child: Text(tl('لم نجد جهازاً يطابق «{0}» على هذا الأولت.', [q.trim()]),
                   textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
             )
           else

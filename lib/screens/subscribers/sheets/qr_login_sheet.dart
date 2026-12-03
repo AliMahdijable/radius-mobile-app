@@ -24,6 +24,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../services/wa_targets.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// اسم تطبيق المشترك كما يراه على هاتفه في المتجرين: «MyServices» (كان «MySub»،
 /// وأبل طلبت ترك الاسم القديم) — كـ`SubscriberApp.name` في تبويب «رمز الوكيل».
@@ -31,17 +32,17 @@ const _portalApp = 'MyServices';
 
 /// زرّ الدخول بالرمز في شاشة دخول ذلك التطبيق (2.0.7) بنصّه حرفيّاً — كان
 /// «تسجيل الدخول بواسطة QR» في نسخته القديمة (باسم MySub).
-const _portalQrButton = 'الدخول برمز QR من وكيلك';
+final _portalQrButton = tl('الدخول برمز QR من وكيلك');
 
 /// نصّ المشاركة وتعليق الصورة المرسلة بواتساب — يرافق صورة الرمز.
 ///
 /// ١٩ نوفمبر (المالك: «رابط معرفة الاشتراك… نريد نلغيه بالتطبيق وبالويب»): لا رابط في أيّ نصّ — الرمز صورةٌ تُمسح من داخل
 /// تطبيق المشترك (كاميرا الهاتف تفتح صفحة تعليماتٍ وحدها). قبله (تدقيق البوّابة ٢٠٢٦-١٠-١٧ §2.3) كان الرابط «معلومات اشتراكك».
 String qrShareText({required String greet}) =>
-    'مرحباً $greet 👋\n\n'
-    'للدخول إلى تطبيق $_portalApp: افتح التطبيق واختر «$_portalQrButton»'
+    tl('مرحباً {0} 👋\n\n'
+    'للدخول إلى تطبيق {1}: افتح التطبيق واختر «{2}»'
     '، ثمّ امسح هذا الرمز أو ارفع صورته من المعرض.\n\n'
-    'الرمز صالح لمدة 30 يوم.';
+    'الرمز صالح لمدة 30 يوم.', [greet, _portalApp, _portalQrButton]);
 
 /// Bottom sheet لتوليد رمز QR دخول المشترك (30 يوم). المشترك يمسحه
 /// من **داخل** تطبيق MyServices فيسجّل دخول تلقائياً بلا كتابة username/password
@@ -252,7 +253,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
       // 2026-08-26: preview sheet مع chip auto/manual لهذه العمليّة أيضاً.
       final choice = await showManualWaPreviewSheet(
         context,
-        title: 'رمز QR دخول',
+        title: tl('رمز QR دخول'),
         phone: targets.first.phone,
         targets: targets,
         messagePreview: caption,
@@ -313,7 +314,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
           // رقمان ⇒ نصّ النتيجة لكليهما
           phones.length > 1 && result.message != null
               ? result.message!
-              : (chArabic != null ? '$okMsg · عبر $chArabic' : okMsg),
+              : (chArabic != null ? tl('{0} · عبر {1}', [okMsg, chArabic]) : okMsg),
           isError: false,
         );
       } else {

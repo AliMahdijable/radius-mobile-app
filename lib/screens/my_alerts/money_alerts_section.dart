@@ -13,6 +13,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// يحفظ جزءاً من الإعداد ⇒ نجح أم لا (الشاشة تقول السبب).
 typedef MoneyAlertsPatch = Future<bool> Function(Map<String, Object?> patch);
@@ -41,21 +42,21 @@ class MoneyAlertsSection extends StatelessWidget {
         _AlertCard(
           key: const ValueKey('ma-balance'),
           icon: LucideIcons.wallet300,
-          title: 'الرصيد',
-          hint: 'نبّهني لمّا ينزل رصيد صفحتي تحت مبلغ أحدّده',
+          title: tl('الرصيد'),
+          hint: tl('نبّهني لمّا ينزل رصيد صفحتي تحت مبلغ أحدّده'),
           enabled: b.enabled,
           busy: busy,
           onToggle: (v) => _toggle(context, v,
               kind: 'balance', field: 'threshold', current: b.threshold,
-              title: 'الحدّ الأدنى للرصيد', icon: LucideIcons.wallet300, quick: const [50000, 100000, 250000, 500000]),
+              title: tl('الحدّ الأدنى للرصيد'), icon: LucideIcons.wallet300, quick: const [50000, 100000, 250000, 500000]),
           rows: [
             _ValueRow(
               key: const ValueKey('ma-balance-threshold'),
-              label: 'الحدّ الأدنى',
+              label: tl('الحدّ الأدنى'),
               value: b.threshold == null ? 'حدّد المبلغ' : '$cur ${formatIQD(b.threshold!)}',
               onTap: () async {
                 final v = await showAmountSheet(context,
-                    title: 'الحدّ الأدنى للرصيد',
+                    title: tl('الحدّ الأدنى للرصيد'),
                     icon: LucideIcons.wallet300,
                     initial: b.threshold,
                     quick: const [50000, 100000, 250000, 500000]);
@@ -68,10 +69,10 @@ class MoneyAlertsSection extends StatelessWidget {
             ),
             _ValueRow(
               key: const ValueKey('ma-balance-repeat'),
-              label: 'التكرار',
+              label: tl('التكرار'),
               value: b.repeat.label,
               onTap: () async {
-                final r = await showRepeatSheet(context, initial: b.repeat, what: 'الرصيد تحت الحدّ');
+                final r = await showRepeatSheet(context, initial: b.repeat, what: tl('الرصيد تحت الحدّ'));
                 if (r != null) {
                   await onPatch({
                     'balance': {'repeat': r.toJson()}
@@ -83,7 +84,7 @@ class MoneyAlertsSection extends StatelessWidget {
           status: b.now == null
               ? _Status(balanceWhy(b), tone: AppTone.neutral, icon: b.pending ? LucideIcons.loader300 : LucideIcons.circleHelp300)
               : _Status(
-                  'رصيدك الآن $cur ${formatIQDSigned(b.now!)}${b.daysLeft == null ? '' : ' — يكفي تقريباً ${daysText(b.daysLeft!)}'}',
+                  tl('رصيدك الآن {0} {1}{2}', [cur, formatIQDSigned(b.now!), b.daysLeft == null ? '' : tl(' — يكفي تقريباً {0}', [daysText(b.daysLeft!)])]),
                   tone: low ? AppTone.warning : AppTone.neutral,
                   icon: low ? LucideIcons.triangleAlert300 : LucideIcons.info300,
                 ),
@@ -92,21 +93,21 @@ class MoneyAlertsSection extends StatelessWidget {
         _AlertCard(
           key: const ValueKey('ma-debtcap'),
           icon: LucideIcons.trendingUp300,
-          title: 'سقف الديون',
-          hint: 'نبّهني عند 80% من سقف أحدّده وعند تجاوزه',
+          title: tl('سقف الديون'),
+          hint: tl('نبّهني عند 80% من سقف أحدّده وعند تجاوزه'),
           enabled: c.enabled,
           busy: busy,
           onToggle: (v) => _toggle(context, v,
               kind: 'debt_cap', field: 'cap', current: c.cap,
-              title: 'سقف ديون المشتركين', icon: LucideIcons.trendingUp300, quick: const [1000000, 2000000, 5000000, 10000000]),
+              title: tl('سقف ديون المشتركين'), icon: LucideIcons.trendingUp300, quick: const [1000000, 2000000, 5000000, 10000000]),
           rows: [
             _ValueRow(
               key: const ValueKey('ma-debtcap-cap'),
-              label: 'السقف',
+              label: tl('السقف'),
               value: c.cap == null ? 'حدّد المبلغ' : '$cur ${formatIQD(c.cap!)}',
               onTap: () async {
                 final v = await showAmountSheet(context,
-                    title: 'سقف ديون المشتركين',
+                    title: tl('سقف ديون المشتركين'),
                     icon: LucideIcons.trendingUp300,
                     initial: c.cap,
                     quick: const [1000000, 2000000, 5000000, 10000000]);
@@ -119,10 +120,10 @@ class MoneyAlertsSection extends StatelessWidget {
             ),
             _ValueRow(
               key: const ValueKey('ma-debtcap-repeat'),
-              label: 'التكرار',
+              label: tl('التكرار'),
               value: c.repeat.label,
               onTap: () async {
-                final r = await showRepeatSheet(context, initial: c.repeat, what: 'الديون فوق السقف');
+                final r = await showRepeatSheet(context, initial: c.repeat, what: tl('الديون فوق السقف'));
                 if (r != null) {
                   await onPatch({
                     'debt_cap': {'repeat': r.toJson()}
@@ -135,7 +136,7 @@ class MoneyAlertsSection extends StatelessWidget {
           status: c.now == null
               ? _Status(debtsWhy(c.pending, c.reason), tone: AppTone.neutral, icon: c.pending ? LucideIcons.loader300 : LucideIcons.circleHelp300)
               : _Status(
-                  'ديون مشتركيك الآن $cur ${formatIQD(c.now!)}${pct == null ? '' : ' — $pct% من السقف'}',
+                  tl('ديون مشتركيك الآن {0} {1}{2}', [cur, formatIQD(c.now!), pct == null ? '' : tl(' — {0}% من السقف', [pct])]),
                   tone: pct != null && pct >= 80 ? AppTone.warning : AppTone.neutral,
                   icon: pct != null && pct >= 80 ? LucideIcons.triangleAlert300 : LucideIcons.info300,
                 ),
@@ -144,8 +145,8 @@ class MoneyAlertsSection extends StatelessWidget {
         _AlertCard(
           key: const ValueKey('ma-debtors'),
           icon: LucideIcons.listChecks300,
-          title: 'ملخّص المديونين',
-          hint: 'قائمة المديونين حسب عمر الدين أو المبلغ',
+          title: tl('ملخّص المديونين'),
+          hint: tl('قائمة المديونين حسب عمر الدين أو المبلغ'),
           enabled: d.enabled,
           busy: busy,
           onToggle: (v) => onPatch({
@@ -154,19 +155,19 @@ class MoneyAlertsSection extends StatelessWidget {
           rows: [
             _ValueRow(
               key: const ValueKey('ma-debtors-age'),
-              label: 'عمر الدين',
+              label: tl('عمر الدين'),
               value: d.minDays == null ? 'أي عمر' : 'أقدم من ${daysText(d.minDays!)}',
               onTap: () => _editFilter(context, d),
             ),
             _ValueRow(
               key: const ValueKey('ma-debtors-amount'),
-              label: 'المبلغ',
+              label: tl('المبلغ'),
               value: amountRangeText(d.minAmount, d.maxAmount, cur),
               onTap: () => _editFilter(context, d),
             ),
             _ValueRow(
               key: const ValueKey('ma-debtors-schedule'),
-              label: 'الموعد',
+              label: tl('الموعد'),
               value: d.schedule.label,
               onTap: () async {
                 final s = await showDigestSheet(context, initial: d.schedule);
@@ -180,13 +181,13 @@ class MoneyAlertsSection extends StatelessWidget {
           ],
           status: d.matchCount == null
               ? (d.pending || d.reason != null
-                  ? _Status(d.pending ? 'جارٍ عدّ من يطابق…' : debtsWhy(false, d.reason),
+                  ? _Status(d.pending ? tl('جارٍ عدّ من يطابق…') : debtsWhy(false, d.reason),
                       tone: AppTone.neutral, icon: d.pending ? LucideIcons.loader300 : LucideIcons.circleHelp300)
                   : null)
               : _Status(
                   d.matchCount == 0
-                      ? 'ماكو أحد يطابق الآن — ما يوصلك ملخّص فارغ'
-                      : 'يطابق الآن ${d.matchCount} مديون — $cur ${formatIQD(d.matchTotal ?? 0)}',
+                      ? tl('ماكو أحد يطابق الآن — ما يوصلك ملخّص فارغ')
+                      : tl('يطابق الآن {0} مديون — {1} {2}', [d.matchCount, cur, formatIQD(d.matchTotal ?? 0)]),
                   tone: AppTone.neutral,
                   icon: LucideIcons.users300,
                 ),
@@ -226,38 +227,38 @@ class MoneyAlertsSection extends StatelessWidget {
 
 /// لماذا لا رقم للرصيد الآن — جارٍ، أو سببٌ يفهمه الوكيل (لا «تعذّر» واحدة لكلّ شيء).
 String balanceWhy(BalanceAlert b) {
-  if (b.pending) return 'جارٍ قراءة رصيدك…';
+  if (b.pending) return tl('جارٍ قراءة رصيدك…');
   return switch (b.reason) {
-    'no_wallet' => 'هذه الشركة ما تعطي رصيد صفحة يُقرأ — تنبيه الرصيد غير متاح لها',
-    'no_session' => 'جلسة الشركة منتهية — ادخل شركتك من جديد حتى نقرأ رصيدك',
-    _ => 'تعذّرت قراءة رصيدك الآن',
+    'no_wallet' => tl('هذه الشركة ما تعطي رصيد صفحة يُقرأ — تنبيه الرصيد غير متاح لها'),
+    'no_session' => tl('جلسة الشركة منتهية — ادخل شركتك من جديد حتى نقرأ رصيدك'),
+    _ => tl('تعذّرت قراءة رصيدك الآن'),
   };
 }
 
 /// لماذا لا رقم للديون / للملخّص الآن.
 String debtsWhy(bool pending, String? reason) {
-  if (pending) return 'جارٍ حساب ديون مشتركيك…';
+  if (pending) return tl('جارٍ حساب ديون مشتركيك…');
   return switch (reason) {
-    'no_token' || 'no_session' => 'لا جلسة محفوظة لهذه الشركة — ادخل شركتك من جديد حتى نقرأ ديون مشتركيك',
-    'no_age' => 'هذه الشركة بلا أعمارٍ لديونها — حدّد الملخّص بالمبلغ',
-    'age_unavailable' => 'تعذّرت قراءة أعمار الديون الآن',
-    _ => 'تعذّر حساب ديون مشتركيك الآن',
+    'no_token' || 'no_session' => tl('لا جلسة محفوظة لهذه الشركة — ادخل شركتك من جديد حتى نقرأ ديون مشتركيك'),
+    'no_age' => tl('هذه الشركة بلا أعمارٍ لديونها — حدّد الملخّص بالمبلغ'),
+    'age_unavailable' => tl('تعذّرت قراءة أعمار الديون الآن'),
+    _ => tl('تعذّر حساب ديون مشتركيك الآن'),
   };
 }
 
 /// «يوم واحد» · «يومين» · «4 أيام» · «30 يوم».
 String daysText(int n) {
-  if (n == 1) return 'يوم واحد';
-  if (n == 2) return 'يومين';
+  if (n == 1) return tl('يوم واحد');
+  if (n == 2) return tl('يومين');
   return '$n ${n >= 3 && n <= 10 ? 'أيام' : 'يوم'}';
 }
 
 /// «أي مبلغ» · «أكبر من 25,000 د.ع» · «أقلّ من 100,000 د.ع» · «من 25,000 إلى 100,000 د.ع».
 String amountRangeText(num? min, num? max, String cur) {
-  if (min == null && max == null) return 'أي مبلغ';
-  if (max == null) return 'أكبر من $cur ${formatIQD(min!)}';
-  if (min == null) return 'أقلّ من $cur ${formatIQD(max)}';
-  return 'من ${formatIQD(min)} إلى $cur ${formatIQD(max)}';
+  if (min == null && max == null) return tl('أي مبلغ');
+  if (max == null) return tl('أكبر من {0} {1}', [cur, formatIQD(min!)]);
+  if (min == null) return tl('أقلّ من {0} {1}', [cur, formatIQD(max)]);
+  return tl('من {0} إلى {1} {2}', [formatIQD(min), cur, formatIQD(max)]);
 }
 
 // ═══════════════════════════ البطاقة ═══════════════════════════
@@ -496,7 +497,7 @@ class _RecentAlerts extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('آخر التنبيهات', style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, fontWeight: FontWeight.w700)),
+          Text(tl('آخر التنبيهات'), style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, fontWeight: FontWeight.w700)),
           for (final l in lines)
             Padding(
               padding: const EdgeInsets.only(top: Sp.sm),
@@ -539,8 +540,8 @@ String alertTimeText(DateTime at, {DateTime? now}) {
   final d0 = DateTime(n.year, n.month, n.day);
   final d = DateTime(at.year, at.month, at.day);
   final diff = d0.difference(d).inDays;
-  if (diff == 0) return 'اليوم $hm';
-  if (diff == 1) return 'أمس $hm';
+  if (diff == 0) return tl('اليوم {0}', [hm]);
+  if (diff == 1) return tl('أمس {0}', [hm]);
   return '${at.year}/${at.month.toString().padLeft(2, '0')}/${at.day.toString().padLeft(2, '0')}';
 }
 
@@ -564,7 +565,7 @@ String _hm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toSt
 class _GroupedDigits extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    const ar = '٠١٢٣٤٥٦٧٨٩';
+    final ar = tl('٠١٢٣٤٥٦٧٨٩');
     final raw = newValue.text
         .split('')
         .map((ch) {
@@ -606,7 +607,7 @@ Widget _shorthandHint(String text) {
         const SizedBox(width: Sp.xs),
         Flexible(
           child: Text(
-            'سيُحفظ $kCurrencyCode ${AmountShorthand.format(AmountShorthand.expand(raw))}',
+            tl('سيُحفظ {0} {1}', [kCurrencyCode, AmountShorthand.format(AmountShorthand.expand(raw))]),
             style: AppType.muted(color: AppColors.brandOnSoft),
           ),
         ),
@@ -660,11 +661,11 @@ class _AmountSheetState extends State<_AmountSheet> {
       header: SheetHeaderBar(
         icon: widget.icon,
         title: widget.title,
-        subtitle: 'المبلغ بالدينار',
+        subtitle: tl('المبلغ بالدينار'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         enabled: v != null && v > 0,
         onPressed: () => Navigator.of(context).pop(v),
@@ -732,20 +733,20 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final options = <(AlertRepeat, String, String)>[
-      (const AlertRepeat.once(), 'مرّة وحدة', 'يوصلك مرّة لمّا يصير، وما يرجع إلا إذا انحلّ ورجع صار'),
-      (const AlertRepeat.everyHours(2), 'كل ساعتين', 'ما دام ${widget.what}'),
-      (const AlertRepeat.everyHours(6), 'كل 6 ساعات', 'ما دام ${widget.what}'),
-      (AlertRepeat.daily(_at), 'كل يوم', 'مرّة باليوم بالساعة اللي تختارها، ما دام ${widget.what}'),
+      (const AlertRepeat.once(), tl('مرّة وحدة'), tl('يوصلك مرّة لمّا يصير، وما يرجع إلا إذا انحلّ ورجع صار')),
+      (const AlertRepeat.everyHours(2), tl('كل ساعتين'), tl('ما دام {0}', [widget.what])),
+      (const AlertRepeat.everyHours(6), tl('كل 6 ساعات'), tl('ما دام {0}', [widget.what])),
+      (AlertRepeat.daily(_at), tl('كل يوم'), tl('مرّة باليوم بالساعة اللي تختارها، ما دام {0}', [widget.what])),
     ];
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.repeat300,
-        title: 'التكرار',
-        subtitle: 'كل شكد يرجع يذكّرك',
+        title: tl('التكرار'),
+        subtitle: tl('كل شكد يرجع يذكّرك'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         onPressed: () => Navigator.of(context).pop(_v.mode == AlertRepeatMode.daily ? AlertRepeat.daily(_at) : _v),
       ),
@@ -770,7 +771,7 @@ class _RepeatSheetState extends State<_RepeatSheet> {
             ),
           const SizedBox(height: Sp.sm),
           Text(
-            'أقرب تكرار كل ساعتين، والتنبيه بأوقات السكون يتأجّل لنهايتها.',
+            tl('أقرب تكرار كل ساعتين، والتنبيه بأوقات السكون يتأجّل لنهايتها.'),
             style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5),
           ),
         ],
@@ -955,12 +956,12 @@ class _FilterSheetState extends State<_FilterSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.listFilter300,
-        title: 'أي مديونين؟',
-        subtitle: 'اترك الخانة فارغة إذا ما تريدها',
+        title: tl('أي مديونين؟'),
+        subtitle: tl('اترك الخانة فارغة إذا ما تريدها'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         enabled: !_bad,
         onPressed: () => Navigator.of(context).pop((minDays: _d, minAmount: _lo, maxAmount: _hi)),
@@ -969,26 +970,26 @@ class _FilterSheetState extends State<_FilterSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSection(
-            label: 'عمر الدين — أقدم من كم يوم',
-            child: _field(_days, 'أي عمر', money: false, key: const ValueKey('ma-filter-days')),
+            label: tl('عمر الدين — أقدم من كم يوم'),
+            child: _field(_days, tl('أي عمر'), money: false, key: const ValueKey('ma-filter-days')),
           ),
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'المبلغ (بالدينار)',
-            footnote: 'من وحدها = أكبر من · إلى وحدها = أقلّ من',
+            label: tl('المبلغ (بالدينار)'),
+            footnote: tl('من وحدها = أكبر من · إلى وحدها = أقلّ من'),
             // من أعلى: تلميح «سيُحفظ …» تحت خانةٍ واحدة لا يُنزل الأخرى عن صفّها
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _labeled('من', _field(_min, 'أي مبلغ', key: const ValueKey('ma-filter-min')))),
+                Expanded(child: _labeled(tl('من'), _field(_min, tl('أي مبلغ'), key: const ValueKey('ma-filter-min')))),
                 const SizedBox(width: Sp.sm),
-                Expanded(child: _labeled('إلى', _field(_max, 'بلا حدّ', key: const ValueKey('ma-filter-max')))),
+                Expanded(child: _labeled(tl('إلى'), _field(_max, tl('بلا حدّ'), key: const ValueKey('ma-filter-max')))),
               ],
             ),
           ),
           if (_bad) ...[
             const SizedBox(height: Sp.sm),
-            Text('«من» أكبر من «إلى» أو الأيام خارج 1–365', style: AppType.muted(color: AppColors.error).copyWith(fontSize: 12.5)),
+            Text(tl('«من» أكبر من «إلى» أو الأيام خارج 1–365'), style: AppType.muted(color: AppColors.error).copyWith(fontSize: 12.5)),
           ],
         ],
       ),
@@ -1026,12 +1027,12 @@ class _DigestSheetState extends State<_DigestSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.calendarClock300,
-        title: 'موعد الملخّص',
+        title: tl('موعد الملخّص'),
         subtitle: _v.label,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         onPressed: () => Navigator.of(context).pop(_v),
       ),
@@ -1039,14 +1040,14 @@ class _DigestSheetState extends State<_DigestSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSegmented(
-            labels: const ['كل يوم', 'كل أسبوع', 'كل كم يوم'],
+            labels: [tl('كل يوم'), tl('كل أسبوع'), tl('كل كم يوم')],
             selectedIndex: modes.indexOf(_v.mode),
             onSelect: (i) => setState(() => _v = _v.copyWith(mode: modes[i])),
           ),
           if (_v.mode == DigestMode.weekly) ...[
             const SizedBox(height: Sp.md),
             SheetSection(
-              label: 'اليوم',
+              label: tl('اليوم'),
               child: Wrap(
                 spacing: Sp.sm,
                 runSpacing: Sp.sm,
@@ -1064,7 +1065,7 @@ class _DigestSheetState extends State<_DigestSheet> {
           if (_v.mode == DigestMode.everyDays) ...[
             const SizedBox(height: Sp.md),
             SheetSection(
-              label: 'كل كم يوم',
+              label: tl('كل كم يوم'),
               child: Wrap(
                 spacing: Sp.sm,
                 runSpacing: Sp.sm,
@@ -1081,7 +1082,7 @@ class _DigestSheetState extends State<_DigestSheet> {
           ],
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'الساعة',
+            label: tl('الساعة'),
             child: Align(
               alignment: AlignmentDirectional.centerStart,
               child: _TimeChip(
@@ -1094,7 +1095,7 @@ class _DigestSheetState extends State<_DigestSheet> {
             ),
           ),
           const SizedBox(height: Sp.sm),
-          Text('إذا ماكو أحد يطابق بالموعد، ما يوصلك شي.',
+          Text(tl('إذا ماكو أحد يطابق بالموعد، ما يوصلك شي.'),
               style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5)),
         ],
       ),

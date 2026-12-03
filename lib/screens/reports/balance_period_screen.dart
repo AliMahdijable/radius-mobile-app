@@ -15,6 +15,7 @@ import '../../theme/typography.dart';
 import 'balance_reports_screen.dart';
 import 'v2/report_kit.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تفاصيل فترة من «تقارير الأرصدة»: خلاصتها سطراً سطراً حتى «صافي ربح الفترة»، ثمّ حركاتها — عشرةٌ ثمّ «عرض المزيد» — بفلاترها
 /// وبحثها. لكلّ تفعيل آجل حاله بكلمة (المالك: «كون أكو فد شي يبيّن إنّه كان دين وتحوّل إلى نقدي أو إلى دخل»): «كان دين وتسدّد»،
@@ -110,7 +111,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
       final r = await BalanceReportsApi.period(widget.periodId, filter: _filter, q: _q, offset: acc.length, companyKey: widget.controller.companyKey);
       if (!mounted || gen != _gen) return;
       if (!r.ok) {
-        error = r.message ?? 'تعذّر تحميل الحركات';
+        error = r.message ?? tl('تعذّر تحميل الحركات');
         break;
       }
       final page = r.data!;
@@ -220,7 +221,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        title: Text(p == null ? 'تفاصيل الفترة' : balancePeriodTitle(p), style: AppType.title(color: AppColors.textHi)),
+        title: Text(p == null ? tl('تفاصيل الفترة') : balancePeriodTitle(p), style: AppType.title(color: AppColors.textHi)),
         // «كل الشركات»: اسم شركة الفترة تحت العنوان (الشاشة مدفوعةٌ فوق القسم بلا شريطه)
         bottom: _companyLine(),
       ),
@@ -266,7 +267,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
           children: [
             RpTitle(
               icon: LucideIcons.calculator300,
-              title: 'خلاصة الفترة',
+              title: tl('خلاصة الفترة'),
               tone: balanceStateRpTone(p.state),
               trailing: ToneChip(key: const ValueKey('bal-state'), label: p.state.label, tone: balanceStateTone(p.state), dense: true),
             ),
@@ -278,28 +279,28 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
               style: AppType.micro(color: AppColors.textMid),
             ),
             const SizedBox(height: Sp.sm),
-            BalanceLine(key: const ValueKey('bal-sum-amount'), label: 'مبلغ الشحن', value: p.amountPending ? 'لم يُكتب بعد' : balanceIqd(p.amount), strong: true),
+            BalanceLine(key: const ValueKey('bal-sum-amount'), label: tl('مبلغ الشحن'), value: p.amountPending ? 'لم يُكتب بعد' : balanceIqd(p.amount), strong: true),
             // العدد بجانب المبيعات وحدها (كلّ تفعيلات الفترة). النقد والتسديد والديون بلا عدد: أعداد الخادم تشمل ما وقع بعد
             // الإغلاق (صار ربحاً لا «طبّلك») فلا تطابق مبالغها — والأعداد الدقيقة على شرائح الفلاتر تحتها.
-            BalanceLine(label: 'مبيعات الفترة (${p.nActivations} تفعيل)', value: balanceIqd(p.sales)),
-            BalanceLine(label: 'نقد التفعيلات', value: balanceIqd(p.cashNow), valueColor: AppTone.success.onSoft),
-            BalanceLine(label: 'تسديد ديون الفترة', value: balanceIqd(p.paidIn), valueColor: AppTone.success.onSoft),
+            BalanceLine(label: tl('مبيعات الفترة ({0} تفعيل)', [p.nActivations]), value: balanceIqd(p.sales)),
+            BalanceLine(label: tl('نقد التفعيلات'), value: balanceIqd(p.cashNow), valueColor: AppTone.success.onSoft),
+            BalanceLine(label: tl('تسديد ديون الفترة'), value: balanceIqd(p.paidIn), valueColor: AppTone.success.onSoft),
             if (mg != null && mg.cash > 0)
-              BalanceLine(key: const ValueKey('bal-sum-mgr-cash'), label: 'شحن المدراء الفرعيّين نقداً', value: balanceIqd(mg.cash), valueColor: AppTone.success.onSoft),
+              BalanceLine(key: const ValueKey('bal-sum-mgr-cash'), label: tl('شحن المدراء الفرعيّين نقداً'), value: balanceIqd(mg.cash), valueColor: AppTone.success.onSoft),
             // فوائد الشحن النقديّ (٢١ نوفمبر): مستلَمةٌ نقداً مع الشحن — داخلةٌ في «المحصَّل»
             if (mg != null && mg.feesCash > 0)
-              BalanceLine(key: const ValueKey('bal-sum-mgr-fees-cash'), label: 'فوائد الشحن النقدي', value: balanceIqd(mg.feesCash), valueColor: AppTone.success.onSoft),
+              BalanceLine(key: const ValueKey('bal-sum-mgr-fees-cash'), label: tl('فوائد الشحن النقدي'), value: balanceIqd(mg.feesCash), valueColor: AppTone.success.onSoft),
             if (mg != null && mg.paidIn > 0)
-              BalanceLine(key: const ValueKey('bal-sum-mgr-paid'), label: 'تسديد ديون المدراء', value: balanceIqd(mg.paidIn), valueColor: AppTone.success.onSoft),
+              BalanceLine(key: const ValueKey('bal-sum-mgr-paid'), label: tl('تسديد ديون المدراء'), value: balanceIqd(mg.paidIn), valueColor: AppTone.success.onSoft),
             if (mg != null && mg.withdrawn > 0)
-              BalanceLine(key: const ValueKey('bal-sum-mgr-withdrawn'), label: 'سحب رصيد من المدراء', value: balanceSigned(mg.withdrawn, sign: '−'), valueColor: AppTone.danger.onSoft),
+              BalanceLine(key: const ValueKey('bal-sum-mgr-withdrawn'), label: tl('سحب رصيد من المدراء'), value: balanceSigned(mg.withdrawn, sign: '−'), valueColor: AppTone.danger.onSoft),
             rule(),
-            BalanceLine(key: const ValueKey('bal-sum-collected'), label: 'المحصَّل', value: balanceIqd(p.collected), strong: true),
+            BalanceLine(key: const ValueKey('bal-sum-collected'), label: tl('المحصَّل'), value: balanceIqd(p.collected), strong: true),
             // «الحوالات» (٢٦ نوفمبر، كالموقع): ما ينتظر «سحب للصندوق» — خارج «المحصَّل»، ولكلّ طريقةٍ مبلغها
             if (p.transfersPending case final tp? when tp.sum > 0) ...[
               BalanceLine(
                 key: const ValueKey('bal-sum-tw-pending'),
-                label: 'بالحوالات — لم تُسحب (خارج المحصَّل)',
+                label: tl('بالحوالات — لم تُسحب (خارج المحصَّل)'),
                 value: balanceIqd(tp.sum),
                 valueColor: AppTone.warning.onSoft,
               ),
@@ -312,40 +313,40 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
                 ),
               ),
             ],
-            if (p.adjustmentsSum > 0) BalanceLine(label: 'تسويات الرصيد', value: balanceIqd(p.adjustmentsSum)),
+            if (p.adjustmentsSum > 0) BalanceLine(label: tl('تسويات الرصيد'), value: balanceIqd(p.adjustmentsSum)),
             // بلا مبلغ: المتبقّي والصافي لا يُعرفان قبل المبلغ («—» لا صفر ولا «مكتمل»)
             if (p.amountPending)
-              const BalanceLine(key: ValueKey('bal-sum-remaining'), label: 'المتبقّي من مبلغ الشحن', value: '—')
+              BalanceLine(key: ValueKey('bal-sum-remaining'), label: tl('المتبقّي من مبلغ الشحن'), value: '—')
             else
               BalanceLine(
                 key: const ValueKey('bal-sum-remaining'),
-                label: 'المتبقّي من مبلغ الشحن',
+                label: tl('المتبقّي من مبلغ الشحن'),
                 value: p.remaining > 0 ? balanceIqd(p.remaining) : 'مكتمل',
                 valueColor: p.remaining > 0 ? AppTone.danger.onSoft : AppTone.success.onSoft,
               ),
             rule(),
-            BalanceLine(label: 'ديون الفترة', value: balanceIqd(p.debtsCreated)),
+            BalanceLine(label: tl('ديون الفترة'), value: balanceIqd(p.debtsCreated)),
             BalanceLine(
-              label: mg != null && (mg.loans > 0 || mg.fees > 0) ? 'الباقي منها بذمّة المشتركين والمدراء' : 'الباقي منها بذمّة المشتركين',
+              label: mg != null && (mg.loans > 0 || mg.fees > 0) ? tl('الباقي منها بذمّة المشتركين والمدراء') : tl('الباقي منها بذمّة المشتركين'),
               value: balanceIqd(p.debtsOpen),
               valueColor: p.debtsOpen > 0 ? AppTone.danger.onSoft : null,
             ),
-            if (mg != null && mg.loans > 0) BalanceLine(key: const ValueKey('bal-sum-mgr-loans'), label: 'منها شحن آجل للمدراء', value: balanceIqd(mg.loans)),
+            if (mg != null && mg.loans > 0) BalanceLine(key: const ValueKey('bal-sum-mgr-loans'), label: tl('منها شحن آجل للمدراء'), value: balanceIqd(mg.loans)),
             // فوائد الشحن الآجل (٢٠ نوفمبر): ديونٌ في «ديون أخرى» فوق الشحنات، داخلةٌ في ديون الفترة وباقيها في «الباقي على المدراء»
-            if (mg != null && mg.fees > 0) BalanceLine(key: const ValueKey('bal-sum-mgr-fees'), label: 'منها فوائد الشحن الآجل', value: balanceIqd(mg.fees)),
+            if (mg != null && mg.fees > 0) BalanceLine(key: const ValueKey('bal-sum-mgr-fees'), label: tl('منها فوائد الشحن الآجل'), value: balanceIqd(mg.fees)),
             if (mg != null && (mg.loans > 0 || mg.fees > 0))
-              BalanceLine(key: const ValueKey('bal-sum-mgr-open'), label: 'الباقي على المدراء', value: balanceIqd(mg.open), valueColor: mg.open > 0 ? AppTone.danger.onSoft : null),
-            if (p.writtenOff > 0) BalanceLine(label: 'نقص منها بلا تسديد (تعديل دين)', value: balanceIqd(p.writtenOff)),
-            if (p.untracked > 0) BalanceLine(label: 'آجل لم يُسجَّل دينه على المشترك', value: balanceIqd(p.untracked)),
+              BalanceLine(key: const ValueKey('bal-sum-mgr-open'), label: tl('الباقي على المدراء'), value: balanceIqd(mg.open), valueColor: mg.open > 0 ? AppTone.danger.onSoft : null),
+            if (p.writtenOff > 0) BalanceLine(label: tl('نقص منها بلا تسديد (تعديل دين)'), value: balanceIqd(p.writtenOff)),
+            if (p.untracked > 0) BalanceLine(label: tl('آجل لم يُسجَّل دينه على المشترك'), value: balanceIqd(p.untracked)),
             if (closed || p.lateProfit > 0)
-              BalanceLine(key: const ValueKey('bal-sum-late'), label: 'دخل بعد الإغلاق (ربح)', value: balanceIqd(p.lateProfit), valueColor: AppTone.success.onSoft),
+              BalanceLine(key: const ValueKey('bal-sum-late'), label: tl('دخل بعد الإغلاق (ربح)'), value: balanceIqd(p.lateProfit), valueColor: AppTone.success.onSoft),
             rule(),
             if (p.amountPending)
-              const BalanceLine(key: ValueKey('bal-sum-net'), label: 'الصافي (يُحسب بعد كتابة مبلغ الشحن)', value: '—', strong: true)
+              BalanceLine(key: ValueKey('bal-sum-net'), label: tl('الصافي (يُحسب بعد كتابة مبلغ الشحن)'), value: '—', strong: true)
             else
               BalanceLine(
                 key: const ValueKey('bal-sum-net'),
-                label: p.net >= 0 ? 'صافي ربح الفترة' : 'الصافي (لم يعُد مبلغ الشحن بعد)',
+                label: p.net >= 0 ? tl('صافي ربح الفترة') : tl('الصافي (لم يعُد مبلغ الشحن بعد)'),
                 value: balanceSigned(p.net, sign: p.net < 0 ? '−' : ''),
                 strong: true,
                 valueColor: p.net >= 0 ? AppTone.success.onSoft : AppTone.danger.onSoft,
@@ -353,7 +354,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
             if (p.pocketOutstanding > 0)
               Padding(
                 padding: const EdgeInsets.only(top: Sp.xs),
-                child: Text('دفعت ${formatIQD(p.pocketOutstanding)} بـ«تسوية الرصيد» وبعدها ما رجعت — ترجع من ديون الفترة.', style: AppType.micro(color: AppColors.textMid)),
+                child: Text(tl('دفعت {0} بـ«تسوية الرصيد» وبعدها ما رجعت — ترجع من ديون الفترة.', [formatIQD(p.pocketOutstanding)]), style: AppType.micro(color: AppColors.textMid)),
               ),
           ],
         ),
@@ -371,9 +372,9 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
         children: [
           RpTitle(
             icon: LucideIcons.listOrdered300,
-            title: 'الحركات',
+            title: tl('الحركات'),
             tone: RpTone.neutral,
-            trailing: counted ? Text('${formatIQD(_total)} حركة', style: AppType.pillBold(color: AppColors.textMid)) : null,
+            trailing: counted ? Text(tl('{0} حركة', [formatIQD(_total)]), style: AppType.pillBold(color: AppColors.textMid)) : null,
           ),
           const SizedBox(height: Sp.md),
           SingleChildScrollView(
@@ -434,14 +435,14 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
                 _fill(fromStart: true);
               },
               icon: const Icon(LucideIcons.refreshCw300, size: 16),
-              label: const Text('أعد المحاولة'),
+              label: Text(tl('أعد المحاولة')),
             ),
           ],
         ),
       );
     }
     if (_loading && _items.isEmpty) return _box(const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)));
-    if (_items.isEmpty) return _box(Text(_q.isEmpty ? 'لا حركات هنا' : 'لا حركة بهذا الاسم أو اليوزر', key: const ValueKey('bal-moves-empty'), style: AppType.body(color: AppColors.textMid)));
+    if (_items.isEmpty) return _box(Text(_q.isEmpty ? tl('لا حركات هنا') : tl('لا حركة بهذا الاسم أو اليوزر'), key: const ValueKey('bal-moves-empty'), style: AppType.body(color: AppColors.textMid)));
     final shown = _want < _items.length ? _want : _items.length;
     final hasMore = shown < _items.length || _items.length < _total;
     Widget? footer;
@@ -452,17 +453,17 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
         key: const ValueKey('bal-moves-retry'),
         onTap: () => _fill(fromStart: false),
         icon: LucideIcons.refreshCw300,
-        label: 'تعذّر تحميل المزيد — أعد المحاولة',
+        label: tl('تعذّر تحميل المزيد — أعد المحاولة'),
         color: AppTone.danger.onSoft,
       );
     } else if (hasMore) {
-      footer = _foot(key: const ValueKey('bal-moves-more'), onTap: _more, icon: LucideIcons.chevronDown300, label: 'عرض المزيد ($shown من $_total)', color: AppColors.brand);
+      footer = _foot(key: const ValueKey('bal-moves-more'), onTap: _more, icon: LucideIcons.chevronDown300, label: tl('عرض المزيد ({0} من {1})', [shown, _total]), color: AppColors.brand);
     } else if (shown > BalanceReportsApi.firstShown) {
       footer = _foot(
         key: const ValueKey('bal-moves-less'),
         onTap: () => setState(() => _want = BalanceReportsApi.firstShown),
         icon: LucideIcons.chevronUp300,
-        label: 'عرض أقلّ',
+        label: tl('عرض أقلّ'),
         color: AppColors.textMid,
       );
     }
@@ -560,17 +561,17 @@ class BalanceMoveRow extends StatelessWidget {
         tags = [
           (text: m.pay.label, tone: tone),
           if (via != null) (text: via, tone: AppTone.brand),
-          if (m.afterClose) (text: 'بعد الإغلاق — ربح', tone: AppTone.brand),
+          if (m.afterClose) (text: tl('بعد الإغلاق — ربح'), tone: AppTone.brand),
         ];
         amount = balanceIqd(m.price);
         details = [
           m.package,
-          if (m.pay == BalancePay.partial) 'نقد ${formatIQD(m.cash)} · دين ${formatIQD(m.debt + m.untracked)}',
-          if (m.excess > 0) 'وزيادة ${formatIQD(m.excess)} سدّت ديناً أقدم',
+          if (m.pay == BalancePay.partial) tl('نقد {0} · دين {1}', [formatIQD(m.cash), formatIQD(m.debt + m.untracked)]),
+          if (m.excess > 0) tl('وزيادة {0} سدّت ديناً أقدم', [formatIQD(m.excess)]),
           // «الحوالات» (٢٦ نوفمبر، كالموقع): ما لم يُسحب من نقده، ومتى سُحب ما دخل منه «المحصَّل»
-          if (m.twPending > 0) 'حوالة لم تُسحب ${formatIQD(m.twPending)}',
-          if (m.twAtMs != null) 'سُحبت للصندوق ${balanceDay(m.twAtMs!, nowMs: nowMs)}',
-          if (m.by != null) 'نفّذها ${m.by}',
+          if (m.twPending > 0) tl('حوالة لم تُسحب {0}', [formatIQD(m.twPending)]),
+          if (m.twAtMs != null) tl('سُحبت للصندوق {0}', [balanceDay(m.twAtMs!, nowMs: nowMs)]),
+          if (m.by != null) tl('نفّذها {0}', [m.by]),
         ];
         final n = balanceDebtNote(m, nowMs: nowMs);
         status = n != null
@@ -580,7 +581,7 @@ class BalanceMoveRow extends StatelessWidget {
                 ? (text: balanceTwPendingStatus, tone: AppTone.warning)
                 // البحث: نقده في «المحصَّل» (وبعد الإغلاق تقوله شارته «بعد الإغلاق — ربح»)
                 : explain && m.cash > 0 && !m.afterClose
-                    ? (text: 'نقده أُضيف إلى «المحصَّل»', tone: AppTone.success)
+                    ? (text: tl('نقده أُضيف إلى «المحصَّل»'), tone: AppTone.success)
                     : null;
       case BalancePayMove():
         // «خارج حساب الشحن» (البحث بكلّ الفترات، ٢٨ نوفمبر): لا يدخل مبلغ أيّ شحن — حاله بكلمات اللوحة نفسها
@@ -590,16 +591,16 @@ class BalanceMoveRow extends StatelessWidget {
         title = m.username;
         final via = balanceViaText(m.via, m.viaName);
         tags = [
-          (text: outside == BalanceOutside.advance ? 'دفعة مقدَّمة' : 'تسديد دين', tone: tone),
+          (text: outside == BalanceOutside.advance ? tl('دفعة مقدَّمة') : tl('تسديد دين'), tone: tone),
           if (via != null) (text: via, tone: AppTone.brand),
         ];
         amount = balanceSigned(m.amount, sign: '+');
         amountColor = outside != null ? AppColors.textHi : AppTone.success.onSoft;
         details = [
-          if (m.advance && outside != BalanceOutside.advance) 'من دفعةٍ مقدَّمة',
-          if (m.twAtMs != null) 'سُحبت للصندوق ${balanceDay(m.twAtMs!, nowMs: nowMs)}',
-          if (outside != null && m.twPending) 'بحوالةٍ لم تُسحب بعد',
-          if (m.by != null) 'استلمها ${m.by}',
+          if (m.advance && outside != BalanceOutside.advance) tl('من دفعةٍ مقدَّمة'),
+          if (m.twAtMs != null) tl('سُحبت للصندوق {0}', [balanceDay(m.twAtMs!, nowMs: nowMs)]),
+          if (outside != null && m.twPending) tl('بحوالةٍ لم تُسحب بعد'),
+          if (m.by != null) tl('استلمها {0}', [m.by]),
         ];
         status = outside != null
             ? (text: outside.status, tone: AppTone.neutral)
@@ -607,8 +608,8 @@ class BalanceMoveRow extends StatelessWidget {
                 // «الحوالات» (٢٦ نوفمبر، كالموقع): بحوالةٍ لم تُسحب ⇒ خارج «المحصَّل» حتى السحب
                 ? (text: balanceTwPendingStatus, tone: AppTone.warning)
                 : m.afterClose
-                    ? (text: 'بعد الإغلاق — صار ربح', tone: AppTone.brand)
-                    : (text: 'أُضيف إلى «المحصَّل»', tone: AppTone.success);
+                    ? (text: tl('بعد الإغلاق — صار ربح'), tone: AppTone.brand)
+                    : (text: tl('أُضيف إلى «المحصَّل»'), tone: AppTone.success);
       case BalanceMgrMove():
         // شحنٌ نقديّ وتسديد دين وفائدة الشحن النقديّ: نقدٌ دخل (+). سحب: رصيدٌ رجع ونقدٌ رُدّ (−). شحنٌ آجل وفائدته: دينٌ بحاله كدين التفعيل.
         tone = m.op.debtLike ? AppTone.warning : (m.op == BalanceMgrOp.withdraw ? AppTone.danger : AppTone.success);
@@ -619,27 +620,27 @@ class BalanceMoveRow extends StatelessWidget {
           _ => LucideIcons.users300,
         };
         title = m.username;
-        tags = [(text: m.op.label, tone: tone), if (m.op.debtLike && m.afterClose) (text: 'بعد الإغلاق', tone: AppTone.brand)];
+        tags = [(text: m.op.label, tone: tone), if (m.op.debtLike && m.afterClose) (text: tl('بعد الإغلاق'), tone: AppTone.brand)];
         amount = m.op.debtLike
             ? balanceIqd(m.amount)
             : (m.op == BalanceMgrOp.withdraw ? balanceSigned(m.amount, sign: '−') : balanceSigned(m.amount, sign: '+'));
         amountColor = m.op.debtLike
             ? AppColors.textHi
             : (m.op == BalanceMgrOp.withdraw ? AppTone.danger.onSoft : AppTone.success.onSoft);
-        details = ['مدير فرعيّ', balanceMgrFeeDetail(m), if (m.by != null) 'نفّذها ${m.by}'];
+        details = [tl('مدير فرعيّ'), balanceMgrFeeDetail(m), if (m.by != null) tl('نفّذها {0}', [m.by])];
         note = m.note;
         if (m.op.debtLike) {
           final n = balanceMgrDebtNote(m, nowMs: nowMs);
           status = n == null ? null : (text: n.text, tone: balanceToneOf(n.tone));
         } else if (m.op == BalanceMgrOp.withdraw) {
-          status = (text: m.afterClose ? 'بعد الإغلاق — نقص من الربح' : 'خُصم من «المحصَّل»', tone: AppTone.danger);
+          status = (text: m.afterClose ? tl('بعد الإغلاق — نقص من الربح') : tl('خُصم من «المحصَّل»'), tone: AppTone.danger);
         } else {
-          status = m.afterClose ? (text: 'بعد الإغلاق — صار ربح', tone: AppTone.brand) : (text: 'أُضيف إلى «المحصَّل»', tone: AppTone.success);
+          status = m.afterClose ? (text: tl('بعد الإغلاق — صار ربح'), tone: AppTone.brand) : (text: tl('أُضيف إلى «المحصَّل»'), tone: AppTone.success);
         }
       case BalanceAdjustMove():
         tone = AppTone.brand;
         icon = LucideIcons.scale300;
-        title = 'تسوية الرصيد';
+        title = tl('تسوية الرصيد');
         tags = [(text: m.source.label, tone: AppTone.brand)];
         amount = balanceIqd(m.amount);
         details = const [];
@@ -766,7 +767,7 @@ class BalanceNameNotice extends StatelessWidget {
                       onTap: onRetry,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Text('أعد البحث', style: AppType.microBold(color: t.onSoft).copyWith(decoration: TextDecoration.underline)),
+                        child: Text(tl('أعد البحث'), style: AppType.microBold(color: t.onSoft).copyWith(decoration: TextDecoration.underline)),
                       ),
                     ),
                   ),

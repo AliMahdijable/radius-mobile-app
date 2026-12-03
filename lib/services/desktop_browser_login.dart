@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الدخول عبر المتصفّح» لنسخة ويندوز — نمط التطبيقات المكتبيّة (RFC 8252).
 ///
@@ -192,19 +193,19 @@ class DesktopBrowserLogin {
   static String _challengeOf(String verifier) =>
       base64Url.encode(sha256.convert(utf8.encode(verifier)).bytes).replaceAll('=', '');
 
-  static const _donePage = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  static final _donePage = tl('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
       '<title>MyServices Pro</title><style>body{font-family:system-ui,Segoe UI,Tahoma,sans-serif;'
       'background:#F4F5F2;color:#121614;display:flex;align-items:center;justify-content:center;'
       'height:100vh;margin:0}div{background:#fff;border-radius:20px;padding:32px 40px;'
       'box-shadow:0 2px 12px rgba(0,0,0,.06);text-align:center}h1{color:#103D2E;font-size:22px;'
       'margin:0 0 8px}p{margin:0;color:#4a524e}.en{direction:ltr;margin-top:6px;color:#6b736f}</style></head><body><div>'
       '<h1>تمّ تسجيل الدخول ✓</h1><p>ارجع إلى برنامج MyServices Pro — يمكنك إغلاق هذه الصفحة.</p>'
-      '<p class="en">Signed in ✓ — return to the MyServices Pro app. You can close this page.</p></div></body></html>';
+      '<p class="en">Signed in ✓ — return to the MyServices Pro app. You can close this page.</p></div></body></html>');
 
-  static const _badPage = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  static final _badPage = tl('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
       '<title>MyServices Pro</title></head><body style="font-family:system-ui,Segoe UI,Tahoma,sans-serif">'
       '<p>رابطٌ غير صالح — ابدأ الدخول من البرنامج مرّةً أخرى.</p>'
-      '<p dir="ltr">Invalid link — start signing in from the app again.</p></body></html>';
+      '<p dir="ltr">Invalid link — start signing in from the app again.</p></body></html>');
 }
 
 /// أوّل ما وصل: رمزٌ من 127.0.0.1 (يُبدَّل بالسرّ) أو توكنٌ من سؤال الخادم.

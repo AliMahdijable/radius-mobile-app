@@ -26,6 +26,7 @@ import '../../widgets/merged_section.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/employee_visibility.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أرشيف الوصولات» (١١ نوفمبر ٢٠٢٦ — المالك: «مرّات المدراء ينسون طباعته أو يفقدونه، بحيث يبحث على رقم الوصل أو اسم المشترك
 /// ويقدر يعيد طباعته»).
@@ -36,11 +37,11 @@ import '../../widgets/skeleton.dart';
 class ReceiptsArchiveScreen extends StatefulWidget {
   const ReceiptsArchiveScreen({super.key});
 
-  static const title = 'أرشيف الوصولات';
+  static final title = tl('أرشيف الوصولات');
 
   /// «كل الشركات»: وصولات الشركة المختارة في الشريط بمكانها — القائمة والإصدار والإعادة موجَّهة لها (الخادم:
   /// receipts-archive · receipt-issue/reprint).
-  static Widget mergedPage() => const MergedSection(
+  static Widget mergedPage() => MergedSection(
       prefixes: ['/api/printed-receipts'],
       perms: ['subscribers.view'],
       lockTitle: title,
@@ -51,19 +52,19 @@ class ReceiptsArchiveScreen extends StatefulWidget {
 }
 
 /// المدّة: أيّام، أو null لكلّ المدّة.
-const _spans = <(int?, String)>[
-  (7, 'آخر ٧ أيّام'),
-  (30, 'آخر ٣٠ يوماً'),
-  (90, 'آخر ٩٠ يوماً'),
-  (180, 'آخر ٦ أشهر'),
-  (null, 'كلّ المدّة'),
+final _spans = <(int?, String)>[
+  (7, tl('آخر ٧ أيّام')),
+  (30, tl('آخر ٣٠ يوماً')),
+  (90, tl('آخر ٩٠ يوماً')),
+  (180, tl('آخر ٦ أشهر')),
+  (null, tl('كلّ المدّة')),
 ];
 
-const _types = <(ArchiveOp?, String)>[
-  (null, 'كلّ الأنواع'),
-  (ArchiveOp.activate, 'تفعيل'),
-  (ArchiveOp.extend, 'تمديد'),
-  (ArchiveOp.payDebt, 'تسديد دين'),
+final _types = <(ArchiveOp?, String)>[
+  (null, tl('كلّ الأنواع')),
+  (ArchiveOp.activate, tl('تفعيل')),
+  (ArchiveOp.extend, tl('تمديد')),
+  (ArchiveOp.payDebt, tl('تسديد دين')),
 ];
 
 /// «2026-11-11 21:43» بتوقيت بغداد مهما كانت منطقة الجهاز (كالوصل نفسه).
@@ -192,7 +193,7 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
       _loading = false;
       final p = r.page;
       if (p == null) {
-        _error = r.error ?? 'تعذّر تحميل الوصولات الآن';
+        _error = r.error ?? tl('تعذّر تحميل الوصولات الآن');
         _items = const [];
         _next = null;
         return;
@@ -243,7 +244,7 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
       _items = [..._items, for (final i in p.items) if (!have.contains(i.key)) i];
       _next = p.next;
     });
-    if (r.page == null && mounted) showSheetSnack(context, r.error ?? 'تعذّر تحميل المزيد', isError: true);
+    if (r.page == null && mounted) showSheetSnack(context, r.error ?? tl('تعذّر تحميل المزيد'), isError: true);
   }
 
   void _onSearch(String _) {
@@ -285,7 +286,7 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
     final receipt = reply.receipt;
     if (receipt == null) {
       setState(() => _busyKey = null);
-      showSheetSnack(context, reply.message ?? 'تعذّرت الطباعة — أعد المحاولة', isError: true);
+      showSheetSnack(context, reply.message ?? tl('تعذّرت الطباعة — أعد المحاولة'), isError: true);
       return;
     }
     // الصفّ صار له وصل (أو زاد عدّ إعادته) — قبل الطباعة: الرقم حُجز في الخادم ولو أُلغيت نافذة الطباعة
@@ -327,12 +328,12 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
             children: [
-              ListSearchField(controller: _search, hint: 'رقم الوصل أو اسم المشترك', onChanged: _onSearch),
+              ListSearchField(controller: _search, hint: tl('رقم الوصل أو اسم المشترك'), onChanged: _onSearch),
               const SizedBox(height: Sp.sm),
               _filters(),
               if (_ownOnly) ...[
                 const SizedBox(height: Sp.sm),
-                Text('تظهر لك عمليّاتك وما طبعته أنت.', style: AppType.micro(color: AppColors.textMid)),
+                Text(tl('تظهر لك عمليّاتك وما طبعته أنت.'), style: AppType.micro(color: AppColors.textMid)),
               ],
               const SizedBox(height: Sp.md),
               ..._body(),
@@ -350,16 +351,16 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          ListFilterChip(label: 'الكلّ', active: _state == ArchiveState.all, onTap: () => _set(() => _state = ArchiveState.all)),
+          ListFilterChip(label: tl('الكلّ'), active: _state == ArchiveState.all, onTap: () => _set(() => _state = ArchiveState.all)),
           const SizedBox(width: Sp.xs),
           ListFilterChip(
-              label: 'لم تُطبع',
+              label: tl('لم تُطبع'),
               tone: ListTone.warning,
               active: _state == ArchiveState.unprinted,
               onTap: () => _set(() => _state = ArchiveState.unprinted)),
           const SizedBox(width: Sp.xs),
           ListFilterChip(
-              label: 'المطبوعة',
+              label: tl('المطبوعة'),
               tone: ListTone.success,
               active: _state == ArchiveState.printed,
               onTap: () => _set(() => _state = ArchiveState.printed)),
@@ -389,24 +390,24 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
       return const [Padding(padding: EdgeInsets.only(top: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator())))];
     }
     if (_error != null) {
-      return [ListEmptyNote(icon: LucideIcons.wifiOff300, title: _error!, hint: 'اسحب للأسفل لإعادة المحاولة')];
+      return [ListEmptyNote(icon: LucideIcons.wifiOff300, title: _error!, hint: tl('اسحب للأسفل لإعادة المحاولة'))];
     }
     if (!_available) {
-      return const [ListEmptyNote(icon: LucideIcons.receiptText300, title: '«أرشيف الوصولات» غير مفعّل لهذا الحساب بعد')];
+      return [ListEmptyNote(icon: LucideIcons.receiptText300, title: tl('«أرشيف الوصولات» غير مفعّل لهذا الحساب بعد'))];
     }
     if (_items.isEmpty) {
       if (_search.text.trim().isNotEmpty) {
-        return const [
-          ListEmptyNote(icon: LucideIcons.search300, title: 'لا نتيجة', hint: 'جرّب رقم الوصل أو يوزر المشترك أو اسمه، أو وسّع المدّة'),
+        return [
+          ListEmptyNote(icon: LucideIcons.search300, title: tl('لا نتيجة'), hint: tl('جرّب رقم الوصل أو يوزر المشترك أو اسمه، أو وسّع المدّة')),
         ];
       }
       return [
         _state == ArchiveState.unprinted
-            ? const ListEmptyNote(icon: LucideIcons.receiptText300, title: 'كلّ عمليّات هذه المدّة مطبوعة')
-            : const ListEmptyNote(
+            ? ListEmptyNote(icon: LucideIcons.receiptText300, title: tl('كلّ عمليّات هذه المدّة مطبوعة'))
+            : ListEmptyNote(
                 icon: LucideIcons.receiptText300,
-                title: 'لا عمليّات في هذه المدّة',
-                hint: 'كلّ تفعيلٍ أو تمديدٍ أو تسديد يظهر هنا — طُبع وصله أم لا'),
+                title: tl('لا عمليّات في هذه المدّة'),
+                hint: tl('كلّ تفعيلٍ أو تمديدٍ أو تسديد يظهر هنا — طُبع وصله أم لا')),
       ];
     }
     final shown = _loadingAll
@@ -419,11 +420,11 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
         const SizedBox(height: Sp.sm),
       ],
       if (_loadingAll) ...[
-        Text('جارٍ جلب كلّ وصولات المدّة للترتيب… (${formatIQD(_items.length)})',
+        Text(tl('جارٍ جلب كلّ وصولات المدّة للترتيب… ({0})', [formatIQD(_items.length)]),
             key: const ValueKey('receipts-sort-loading'), style: AppType.micro(color: AppColors.textMid)),
         const SizedBox(height: Sp.sm),
       ] else if (_sort != receiptSortDefault && _next != null && _items.length >= sortAllCap) ...[
-        Text('رُتّب أوّل ${formatIQD(sortAllCap)} وصل من المدّة — ضيّق المدّة أو ابحث لترتيب الباقي',
+        Text(tl('رُتّب أوّل {0} وصل من المدّة — ضيّق المدّة أو ابحث لترتيب الباقي', [formatIQD(sortAllCap)]),
             key: const ValueKey('receipts-sort-capped'), style: AppType.micro(color: AppColors.textMid)),
         const SizedBox(height: Sp.sm),
       ],
@@ -454,7 +455,7 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
         Center(
           child: OutlinedButton(
             onPressed: _more ? null : _loadMore,
-            child: Text(_more ? 'جارٍ التحميل…' : 'تحميل المزيد'),
+            child: Text(_more ? tl('جارٍ التحميل…') : tl('تحميل المزيد')),
           ),
         ),
       ],
@@ -531,10 +532,10 @@ class _Tag extends StatelessWidget {
 /// «No. 00012» (وعدد الإعادات) لما طُبع، و«لم يُطبع» لغيره.
 List<Widget> archiveReceiptTags(ArchiveItem it) => [
       if (!it.printed)
-        const _Tag('لم يُطبع', ListTone.warning)
+        _Tag(tl('لم يُطبع'), ListTone.warning)
       else ...[
         _Tag(it.receiptNo == null ? 'No. —' : 'No. ${it.receiptNo.toString().padLeft(5, '0')}', ListTone.success, ltr: true),
-        if (it.reprints > 0) _Tag('أُعيد ${it.reprints}', null),
+        if (it.reprints > 0) _Tag(tl('أُعيد {0}', [it.reprints]), null),
       ],
     ];
 
@@ -583,7 +584,7 @@ class ArchiveRowTile extends StatelessWidget {
                         child: Text(title,
                             maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.cardTitle(color: AppColors.textHi)),
                       ),
-                      if (it.voided) ...[const SizedBox(width: Sp.xs), const _Tag('ملغى', ListTone.danger)],
+                      if (it.voided) ...[const SizedBox(width: Sp.xs), _Tag(tl('ملغى'), ListTone.danger)],
                     ]),
                     const SizedBox(height: 2),
                     // سطران بأضيق شاشة بخطٍّ عريض («تفعيل · IQD 38,000 · FIBER…») — بالعرض المعتاد سطرٌ واحد
@@ -608,7 +609,7 @@ class ArchiveRowTile extends StatelessWidget {
                 child: busy
                     ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
                     : IconButton(
-                        tooltip: it.printed ? 'إعادة طباعة الوصل' : 'طباعة الوصل',
+                        tooltip: it.printed ? tl('إعادة طباعة الوصل') : tl('طباعة الوصل'),
                         onPressed: blocked ? null : onPrint,
                         icon: Icon(LucideIcons.printer300,
                             size: 20, color: blocked ? AppColors.textHint : (it.printed ? AppColors.textBody : AppColors.brand)),
@@ -648,50 +649,50 @@ class _ArchiveSheet extends StatelessWidget {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.receiptText300,
-        title: it.printed ? 'وصل ${it.type.label}' : '${it.type.label} — لم يُطبع وصله',
+        title: it.printed ? tl('وصل {0}', [it.type.label]) : tl('{0} — لم يُطبع وصله', [it.type.label]),
         subtitle: blocked != null
-            ? 'للعرض فقط.'
+            ? tl('للعرض فقط.')
             : it.printed
-                ? 'يُعاد بالرقم والتاريخ والمحتوى كما طُبع أوّل مرّة، وعليه «نسخة».'
-                : 'يُطبع الآن بتاريخ العمليّة، فيأخذ رقماً ويُحفظ في الأرشيف.',
+                ? tl('يُعاد بالرقم والتاريخ والمحتوى كما طُبع أوّل مرّة، وعليه «نسخة».')
+                : tl('يُطبع الآن بتاريخ العمليّة، فيأخذ رقماً ويُحفظ في الأرشيف.'),
         onClose: () => Navigator.of(context).pop(false),
       ),
       footer: SheetFooterBar(
-        label: it.printed ? 'إعادة طباعة' : 'طباعة الوصل',
+        label: it.printed ? tl('إعادة طباعة') : tl('طباعة الوصل'),
         icon: LucideIcons.printer300,
         enabled: blocked == null,
         onPressed: () => Navigator.of(context).pop(true),
-        leading: SheetSecondaryButton(label: 'إغلاق', onTap: () => Navigator.of(context).pop(false)),
+        leading: SheetSecondaryButton(label: tl('إغلاق'), onTap: () => Navigator.of(context).pop(false)),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetRowsGroup(rows: [
             // قيم الصفوف تُرسم LTR (للأرقام واليوزرات): النصّ العربيّ يُعزل فلا ينقلب ترتيبه
-            SheetRowData(label: 'المشترك', value: iso(name.isNotEmpty ? name : (Sees.usernames ? (it.username ?? '—') : kNoNameWord)), strong: true),
-            if (Sees.usernames && name.isNotEmpty && (it.username ?? '').isNotEmpty) SheetRowData(label: 'اسم المستخدم', value: it.username!),
-            if (Sees.phones && (it.phone ?? '').isNotEmpty) SheetRowData(label: 'الهاتف', value: it.phone!),
-            SheetRowData(label: 'تاريخ العمليّة', value: archiveStamp(it.at)),
-            if ((it.package ?? '').isNotEmpty) SheetRowData(label: 'الباقة', value: iso(it.package!)),
+            SheetRowData(label: tl('المشترك'), value: iso(name.isNotEmpty ? name : (Sees.usernames ? (it.username ?? '—') : kNoNameWord)), strong: true),
+            if (Sees.usernames && name.isNotEmpty && (it.username ?? '').isNotEmpty) SheetRowData(label: tl('اسم المستخدم'), value: it.username!),
+            if (Sees.phones && (it.phone ?? '').isNotEmpty) SheetRowData(label: tl('الهاتف'), value: it.phone!),
+            SheetRowData(label: tl('تاريخ العمليّة'), value: archiveStamp(it.at)),
+            if ((it.package ?? '').isNotEmpty) SheetRowData(label: tl('الباقة'), value: iso(it.package!)),
             if (it.amount != null)
-              SheetRowData(label: it.type == ArchiveOp.payDebt ? 'المبلغ المسدَّد' : 'المبلغ', value: iso(_iqd(it.amount!)), strong: true),
-            if (it.pay != null) SheetRowData(label: 'طريقة الدفع', value: iso(it.pay!.label)),
-            if (it.partialAmount != null) SheetRowData(label: 'المدفوع نقداً', value: iso(_iqd(it.partialAmount!))),
-            if (nb != null && nb != 0) SheetRowData(label: nb < 0 ? 'الدين بعدها' : 'الرصيد بعدها', value: iso(_iqd(nb.abs()))),
+              SheetRowData(label: it.type == ArchiveOp.payDebt ? tl('المبلغ المسدَّد') : tl('المبلغ'), value: iso(_iqd(it.amount!)), strong: true),
+            if (it.pay != null) SheetRowData(label: tl('طريقة الدفع'), value: iso(it.pay!.label)),
+            if (it.partialAmount != null) SheetRowData(label: tl('المدفوع نقداً'), value: iso(_iqd(it.partialAmount!))),
+            if (nb != null && nb != 0) SheetRowData(label: nb < 0 ? tl('الدين بعدها') : tl('الرصيد بعدها'), value: iso(_iqd(nb.abs()))),
             if ((it.byUsername ?? '').isNotEmpty)
-              SheetRowData(label: it.activityId != null ? 'نفّذها' : 'طبعه', value: it.byUsername!),
+              SheetRowData(label: it.activityId != null ? tl('نفّذها') : tl('طبعه'), value: it.byUsername!),
             SheetRowData(
-              label: 'الوصل',
+              label: tl('الوصل'),
               value: it.printed
                   ? isoJoin([
                       it.receiptNo == null ? 'No. —' : 'No. ${it.receiptNo.toString().padLeft(5, '0')}',
-                      if (it.reprints > 0) 'أُعيد ${it.reprints}',
+                      if (it.reprints > 0) tl('أُعيد {0}', [it.reprints]),
                     ], ' · ')
-                  : iso('لم يُطبع'),
+                  : iso(tl('لم يُطبع')),
               valueColor: it.printed ? AppColors.success : AppColors.warning,
             ),
             if (it.printed && it.printedAt != null)
-              SheetRowData(label: it.late ? 'صدر من الأرشيف' : 'طُبع', value: archiveStamp(it.printedAt!)),
+              SheetRowData(label: it.late ? tl('صدر من الأرشيف') : tl('طُبع'), value: archiveStamp(it.printedAt!)),
           ]),
           if (blocked != null) ...[
             const SizedBox(height: Sp.md),

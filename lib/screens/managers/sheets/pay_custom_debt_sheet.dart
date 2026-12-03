@@ -12,6 +12,7 @@ import '../../../services/subscriber_events.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/util/amount_input.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تسديد جزئي/كلي لدين خارجي + عرض الدفعات السابقة. مطابق v1
 /// _PayDebtUnifiedSheet (لمصدر custom debt).
@@ -120,7 +121,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     if (_submitting || _amount <= 0) return;
     if (_amount > _remaining) {
       showSheetSnack(
-          context, 'المبلغ يتجاوز المتبقي (${formatIQD(_remaining)})',
+          context, tl('المبلغ يتجاوز المتبقي ({0})', [formatIQD(_remaining)]),
           isError: true);
       return;
     }
@@ -133,7 +134,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     if (!mounted) return;
     setState(() => _submitting = false);
     showSheetSnack(
-        context, r.ok ? 'تم التسديد' : (r.errorMessage ?? 'تعذّر التسديد'),
+        context, r.ok ? tl('تم التسديد') : (r.errorMessage ?? tl('تعذّر التسديد')),
         isError: (r.ok) ? false : true);
     if (r.ok) {
       SubscriberEvents.notifyChange();
@@ -149,16 +150,16 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('حذف التسديد'),
-        content: Text('حذف تسديد $kCurrencyCode ${formatIQD(p.amountPaid)}؟'),
+        title: Text(tl('حذف التسديد')),
+        content: Text(tl('حذف تسديد {0} {1}؟', [kCurrencyCode, formatIQD(p.amountPaid)])),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('إلغاء')),
+              child: Text(tl('إلغاء'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('حذف'),
+            child: Text(tl('حذف')),
           ),
         ],
       ),
@@ -170,7 +171,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       _changed = true;
       _loadPayments();
     }
-    showSheetSnack(context, r.ok ? 'تم الحذف' : (r.message ?? 'تعذّر الحذف'),
+    showSheetSnack(context, r.ok ? tl('تم الحذف') : (r.message ?? tl('تعذّر الحذف')),
         isError: (r.ok) ? false : true);
   }
 
@@ -187,7 +188,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       child: DesignSheet(
         header: SheetHeaderBar(
           icon: LucideIcons.banknote300,
-          title: 'تسديد دين',
+          title: tl('تسديد دين'),
           subtitle: widget.manager.username,
           subtitleLtr: true,
           tint: AppColors.brandAccent,
@@ -196,8 +197,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
         ),
         footer: SheetFooterBar(
           label: _submitting
-              ? 'جارٍ التسديد...'
-              : (_amount > 0 ? 'تسديد ${formatIQD(_amount)}' : 'تسديد'),
+              ? tl('جارٍ التسديد...')
+              : (_amount > 0 ? tl('تسديد {0}', [formatIQD(_amount)]) : tl('تسديد')),
           icon: LucideIcons.check300,
           color: AppColors.brandAccent,
           enabled: _amount > 0 && !_submitting,
@@ -211,7 +212,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
           children: [
             _statBlock(accent),
             const SizedBox(height: Sp.md),
-            _label('مبلغ التسديد *'),
+            _label(tl('مبلغ التسديد *')),
             AmountShorthandBox(
                 controller: _amountCtrl,
                 child: TextField(
@@ -239,7 +240,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                               Border.all(color: accent.withValues(alpha: 0.3)),
                         ),
                         child: Text(
-                          'تسديد كامل المتبقي',
+                          tl('تسديد كامل المتبقي'),
                           style: AppType.bodyBold(color: accent),
                         ),
                       ),
@@ -249,15 +250,15 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
               ],
             ),
             const SizedBox(height: Sp.md),
-            _label('ملاحظة (اختياري)'),
+            _label(tl('ملاحظة (اختياري)')),
             TextField(
               controller: _noteCtrl,
               maxLines: 2,
               style: AppType.input(color: AppColors.textHi),
-              decoration: _dec(hint: 'وصف الدفعة…'),
+              decoration: _dec(hint: tl('وصف الدفعة…')),
             ),
             const SizedBox(height: Sp.lg),
-            _label('سجل الدفعات'),
+            _label(tl('سجل الدفعات')),
             _paymentsList(),
           ],
         ),
@@ -277,13 +278,13 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
         children: [
           Expanded(
               child:
-                  _statLine('الإجمالي', widget.debt.amount, AppColors.textHi)),
+                  _statLine(tl('الإجمالي'), widget.debt.amount, AppColors.textHi)),
           _statDivider(),
           Expanded(
               child: _statLine(
-                  'المسدّد', widget.debt.amount - _remaining, AppColors.brand)),
+                  tl('المسدّد'), widget.debt.amount - _remaining, AppColors.brand)),
           _statDivider(),
-          Expanded(child: _statLine('المتبقي', _remaining, AppColors.error)),
+          Expanded(child: _statLine(tl('المتبقي'), _remaining, AppColors.error)),
         ],
       ),
     );
@@ -322,7 +323,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Text(
-          'لا يوجد دفعات سابقة',
+          tl('لا يوجد دفعات سابقة'),
           style: AppType.muted().copyWith(fontSize: 11.5),
         ),
       );

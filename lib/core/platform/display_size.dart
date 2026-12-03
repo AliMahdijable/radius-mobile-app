@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'app_platform.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «حجم العرض» على الهاتف (المالك ٢٠ نوفمبر ٢٠٢٦، بلقطتَي إعدادات التطبيق وإعدادات الهاتف: «نحتاج فد شي نكبر بي خط للعالم مجاي
 /// تشوف»).
@@ -74,7 +75,7 @@ class DisplaySizePref {
   }
 
   /// «121٪».
-  static String percent(double v) => '${(v * 100).round()}٪';
+  static String percent(double v) => tl('{0}٪', [(v * 100).round()]);
 }
 
 /// يلفّ التطبيق كلّه على الهاتف (في `MaterialApp.builder`، فوق الـNavigator — النوافذ والقوائم والرسائل معه).

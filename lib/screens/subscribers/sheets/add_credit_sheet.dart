@@ -16,6 +16,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../widgets/merged_write_lock.dart';
 import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet لإضافة رصيدٍ دائنٍ للمشترك — **عكس «إضافة الدين»** (طلب المالك
 /// ٢٧ أكتوبر «اضافة مبلغ رصيد للمشترك … عكس الدين»). مرآةٌ لـ`showAddDebtSheet`
@@ -156,32 +157,32 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
     final amount = _amount.toDouble();
     final newBalance = _currentBalance + amount;
     final after = newBalance >= 0
-        ? 'الرصيد الجديد (دائن): $kCurrencyCode ${formatIQD(newBalance.round())}'
-        : 'الدين المتبقّي: $kCurrencyCode ${formatIQD(newBalance.abs().round())}';
+        ? tl('الرصيد الجديد (دائن): {0} {1}', [kCurrencyCode, formatIQD(newBalance.round())])
+        : tl('الدين المتبقّي: {0} {1}', [kCurrencyCode, formatIQD(newBalance.abs().round())]);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
-          'تأكيد إضافة الرصيد',
+          tl('تأكيد إضافة الرصيد'),
           style: AppType.label(color: AppColors.textHi)
               .copyWith(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         content: Text(
-          'سيتم إضافة $kCurrencyCode ${formatIQD(amount.round())} كرصيدٍ دائن إلى '
-          '"${widget.sub.fullName}" — ${_kind == 'comp' ? 'تعويض بلا نقد' : _viaOn && _paidVia.isTransfer ? 'استلمته ${_paidVia.label}' : 'استلمت المبلغ نقداً'}.\n$after',
+          tl('سيتم إضافة {0} {1} كرصيدٍ دائن إلى '
+          '"{2}" — {3}.\n{4}', [kCurrencyCode, formatIQD(amount.round()), widget.sub.fullName, _kind == 'comp' ? tl('تعويض بلا نقد') : _viaOn && _paidVia.isTransfer ? tl('استلمته {0}', [_paidVia.label]) : tl('استلمت المبلغ نقداً'), after]),
           style: AppType.subtitle(color: AppColors.textMid),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.successFill,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('تأكيد'),
+            child: Text(tl('تأكيد')),
           ),
         ],
       ),
@@ -213,11 +214,11 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
       context,
       result.ok
           ? (kind == 'comp'
-              ? 'تم إضافة الرصيد (تعويض)'
+              ? tl('تم إضافة الرصيد (تعويض)')
               : paidVia.isTransfer
-                  ? 'تم إضافة الرصيد (${paidVia.label})'
-                  : 'تم إضافة الرصيد (نقداً)')
-          : (result.message ?? 'فشل إضافة الرصيد'),
+                  ? tl('تم إضافة الرصيد ({0})', [paidVia.label])
+                  : tl('تم إضافة الرصيد (نقداً)'))
+          : (result.message ?? tl('فشل إضافة الرصيد')),
       isError: !result.ok,
     );
     if (result.ok) Navigator.of(context).pop(true);
@@ -230,7 +231,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.coins300,
-        title: 'إضافة رصيد',
+        title: tl('إضافة رصيد'),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
         tint: AppColors.successFill,
@@ -238,7 +239,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _submitting ? 'جارٍ الإضافة...' : 'إضافة رصيد',
+        label: _submitting ? tl('جارٍ الإضافة...') : tl('إضافة رصيد'),
         icon: LucideIcons.plus300,
         color: AppColors.successFill,
         enabled: _canSubmit,
@@ -251,7 +252,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
           _currentStatus(),
           const SizedBox(height: Sp.lg),
           SheetSection(
-            label: 'قيمة الرصيد المضاف',
+            label: tl('قيمة الرصيد المضاف'),
             gap: 9,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -286,7 +287,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
           ),
           const SizedBox(height: Sp.lg),
           SheetSection(
-            label: 'نوع الرصيد',
+            label: tl('نوع الرصيد'),
             gap: 9,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -294,7 +295,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
                 SheetChoiceTiles(
                   compact: true,
                   // «الحوالات»: «استلمت المبلغ» كاشاً أو حوالة (تحتها)؛ قبل أن يعرفها الخادم «استلمت نقداً» كما كانت
-                  labels: [_viaOn ? 'استلمت المبلغ' : 'استلمت نقداً', 'تعويض بلا نقد'],
+                  labels: [_viaOn ? tl('استلمت المبلغ') : tl('استلمت نقداً'), tl('تعويض بلا نقد')],
                   icons: const [LucideIcons.banknote300, LucideIcons.gift300],
                   selectedIndex: _kind == 'cash' ? 0 : _kind == 'comp' ? 1 : -1,
                   enabled: !_submitting,
@@ -313,11 +314,11 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
                   _kind == 'cash'
                       // «الحوالات»: أين يذهب المبلغ يقوله سطر «استلمته» فوق — هنا ما بعده وحده
                       ? (_viaOn
-                          ? 'يُحسب مستلَماً الآن، والتفعيل منه لاحقاً لا يُحسب مرّةً ثانية.'
-                          : 'يدخل الصندوق والنقد المُستلم الآن، والتفعيل منه لاحقاً لا يُحسب نقداً مرّةً ثانية.')
+                          ? tl('يُحسب مستلَماً الآن، والتفعيل منه لاحقاً لا يُحسب مرّةً ثانية.')
+                          : tl('يدخل الصندوق والنقد المُستلم الآن، والتفعيل منه لاحقاً لا يُحسب نقداً مرّةً ثانية.'))
                       : _kind == 'comp'
-                          ? 'لا نقد: لا يدخل الصندوق ولا النقد المُستلم.'
-                          : 'اختر: استلمت المبلغ من المشترك نقداً، أم هو تعويضٌ منك بلا نقد؟',
+                          ? tl('لا نقد: لا يدخل الصندوق ولا النقد المُستلم.')
+                          : tl('اختر: استلمت المبلغ من المشترك نقداً، أم هو تعويضٌ منك بلا نقد؟'),
                   style: AppType.muted(),
                 ),
               ],
@@ -335,7 +336,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
                 counterText: '',
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
-                hintText: 'سبب إضافة الرصيد (اختياري)',
+                hintText: tl('سبب إضافة الرصيد (اختياري)'),
                 hintStyle: AppType.input(color: AppColors.textPlaceholder),
               ),
             ),
@@ -344,7 +345,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
             const SizedBox(height: Sp.lg),
             SheetResultBanner(
               icon: LucideIcons.arrowLeft300,
-              label: newBalance >= 0 ? 'الرصيد بعد الإضافة (دائن)' : 'الدين بعد الإضافة',
+              label: newBalance >= 0 ? tl('الرصيد بعد الإضافة (دائن)') : tl('الدين بعد الإضافة'),
               value: '$kCurrencyCode ${formatIQD(newBalance.abs().round())}',
               tone: newBalance >= 0 ? AppTone.success : AppTone.warning,
             ),
@@ -371,20 +372,20 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
   Widget _currentStatus() {
     if (_currentDebt > 0) {
       return SheetSummaryBox(
-        label: 'الدين الحالي',
+        label: tl('الدين الحالي'),
         value: '$kCurrencyCode ${formatIQD(_currentDebt.round())}',
         valueColor: AppColors.error,
       );
     }
     if (_currentCredit > 0) {
       return SheetSummaryBox(
-        label: 'الرصيد الحالي (له)',
+        label: tl('الرصيد الحالي (له)'),
         value: '$kCurrencyCode ${formatIQD(_currentCredit.round())}',
         valueColor: AppColors.brandAccent,
       );
     }
     return SheetSummaryBox(
-      label: 'الرصيد الحالي',
+      label: tl('الرصيد الحالي'),
       value: 'لا يوجد',
       valueColor: AppColors.textMid,
     );

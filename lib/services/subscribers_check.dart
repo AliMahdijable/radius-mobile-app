@@ -12,6 +12,7 @@ import 'agent_net_presence.dart';
 import 'connection_alerts.dart';
 import 'merged_text.dart';
 import 'vpn_now.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مشكلة مشتركٍ في «الفحص العامّ»: نوعها وسطرها كما يُعرض.
 typedef SubsCheckProblem = ({ConnectionProblemKind kind, String label});
@@ -103,7 +104,7 @@ class SubsReading {
       rx: rx != null && rx < 0 ? rx : null,
       temp: r.temp,
       ms: r.src == 'ping' ? r.ms : null,
-      via: r.src == 'sector' ? 'السكتر' : (r.src == 'olt' ? 'الأولت' : null),
+      via: r.src == 'sector' ? tl('السكتر') : (r.src == 'olt' ? tl('الأولت') : null),
       at: at,
       vpn: true,
     );
@@ -192,7 +193,7 @@ enum SubsCheckCat {
   final String label;
 
   /// «لم يُفحص بعد» ما دام الفحص جارياً.
-  String labelFor({bool running = false}) => this == unchecked && running ? 'لم يُفحص بعد' : label;
+  String labelFor({bool running = false}) => this == unchecked && running ? tl('لم يُفحص بعد') : label;
 }
 
 /// موجة فحص الهاتف كما يقرؤها «الفحص العامّ» (١٠ نوفمبر): جاريةٌ أم انتهت، وكم فُحص من كم — تقدّمها هي
@@ -391,12 +392,12 @@ class SubscribersCheck {
   /// فحص الخادم لشركته اكتمل ولا قراءة له ⇒ «لم يُفحص» بهذا السبب، لا «جهازه ما ردّ» (١٠ نوفمبر، فحص المحاكي: ١٦ من ١٣٣ متّصلاً
   /// بلا قراءة سُمّوا «ما ردّ»): الخادم يسأل أجهزة يوبيكويتي وحدها ويؤجّل رافض كلمة السرّ والساقط وبلا إدارة (connVpn
   /// targetsState.plan) — ومن سأله وما ردّ تأتي قراءته `dead` («لا يستجيب»)، فغياب القراءة يعني أنّ جهازه لم يُسأل.
-  static const vpnUnreadNote = 'لم يُقرأ عبر VPN';
+  static final vpnUnreadNote = tl('لم يُقرأ عبر VPN');
 
   /// شركته طريقها VPN ولم يكتمل لها فحصٌ عبره (لم يجرِ، أو أُلغي) ⇒ «لم يُفحص» بهذا السبب: سببٌ واحد بكلماتٍ واحدة
   /// في صفّه والتقرير المنسوخ وجواب الأمر الصوتيّ، كبطاقة «الشركات» («لم تُفحص بعد عبر VPN») — المراجعة الثانية: كان
   /// «لم يصله الفحص»/«بانتظار الفحص» في صفّه و«لم يُفحص — لم يُفحص عبر VPN بعد» في الجواب.
-  static const vpnNotYetNote = 'لم يُفحص بعد عبر VPN';
+  static final vpnNotYetNote = tl('لم يُفحص بعد عبر VPN');
 
   /// قسم من لم يُقرأ.
   static SubsCheckCat catOf(SubsMissWhy why) => switch (why) {
@@ -408,15 +409,15 @@ class SubscribersCheck {
 
   /// سبب من لم يُقرأ بكلمات الوكيل — بجانب اسمه في الشاشة، وفي التقرير المنسوخ، وفي جواب الأمر الصوتيّ.
   static String missText(SubsMissing m, {bool running = false}) => switch (m.why) {
-        SubsMissWhy.dead => 'لا يستجيب',
-        SubsMissWhy.unmeasured => m.note ?? 'يردّ، لم تُقرأ مقاييسه',
-        SubsMissWhy.noReply => m.note ?? 'ما ردّ من شبكتك',
-        SubsMissWhy.noMetrics => 'جهازه بلا مقاييس',
-        SubsMissWhy.unchecked => m.note ?? (running ? 'بانتظار الفحص' : 'لم يصله الفحص'),
+        SubsMissWhy.dead => tl('لا يستجيب'),
+        SubsMissWhy.unmeasured => m.note ?? tl('يردّ، لم تُقرأ مقاييسه'),
+        SubsMissWhy.noReply => m.note ?? tl('ما ردّ من شبكتك'),
+        SubsMissWhy.noMetrics => tl('جهازه بلا مقاييس'),
+        SubsMissWhy.unchecked => m.note ?? (running ? tl('بانتظار الفحص') : tl('لم يصله الفحص')),
         SubsMissWhy.company => (m.note ?? '').contains('تحتاج VPN')
-            ? mergedWord('شركته تحتاج VPN', 'صفحته تحتاج VPN')
-            : mergedWord('لم تُفحص شركته', 'لم تُفحص صفحته'),
-        SubsMissWhy.offline => 'غير متّصل',
+            ? mergedWord(tl('شركته تحتاج VPN'), tl('صفحته تحتاج VPN'))
+            : mergedWord(tl('لم تُفحص شركته'), tl('لم تُفحص صفحته')),
+        SubsMissWhy.offline => tl('غير متّصل'),
       };
 
   /// الفحص عبر الـVPN كما يقرؤه الشريط.
@@ -443,9 +444,9 @@ class SubscribersCheck {
   }) {
     final w = wave;
     if (w != null && w.running) {
-      final head = merged ? 'يفحص من شبكتك…' : 'يفحص…';
+      final head = merged ? tl('يفحص من شبكتك…') : tl('يفحص…');
       if (w.total <= 0) return SubsCheckProgress(SubsRunState.running, head);
-      return SubsCheckProgress(SubsRunState.running, '$head ${formatIQD(w.done)} من ${formatIQD(w.total)}',
+      return SubsCheckProgress(SubsRunState.running, tl('{0} {1} من {2}', [head, formatIQD(w.done), formatIQD(w.total)]),
           value: (w.done / w.total).clamp(0.0, 1.0));
     }
     final v = vpn;
@@ -455,22 +456,22 @@ class SubscribersCheck {
         return SubsCheckProgress(
             SubsRunState.running,
             // العدد أوّلاً: اسمٌ طويل يُقصّ ولا يُقصّ العدد
-            'يفحص… ${formatIQD(v.done)} من ${formatIQD(v.total)}${named ? ' · «$vpnCompany» عبر VPN' : ''}',
+            tl('يفحص… {0} من {1}{2}', [formatIQD(v.done), formatIQD(v.total), named ? tl(' · «{0}» عبر VPN', [vpnCompany]) : '']),
             value: (v.done / v.total).clamp(0.0, 1.0));
       }
       // ما قبل الأجهزة وما بعدها (يتّصل، المتّصلون، السكترات، الأولت، يجمع النتيجة) — بكلمات شريط الـVPN نفسه
       return SubsCheckProgress(
-          SubsRunState.running, named ? 'يفحص «$vpnCompany» عبر VPN…' : (v.line ?? 'يتّصل بالـVPN…'),
+          SubsRunState.running, named ? tl('يفحص «{0}» عبر VPN…', [vpnCompany]) : (v.line ?? tl('يتّصل بالـVPN…')),
           value: v.value);
     }
     // فحص الخادم وحده تعذّر (لا موجة هاتفٍ معه) — سببه بكلماته
     if (v != null && v.failed && w == null) {
-      return SubsCheckProgress(SubsRunState.failed, v.line ?? 'تعذّر الفحص الآن — حاول بعد قليل');
+      return SubsCheckProgress(SubsRunState.failed, v.line ?? tl('تعذّر الفحص الآن — حاول بعد قليل'));
     }
     // وتُرك قبل أن يكمل (أُطفئ «وضع VPN») ⇒ يُقال — لا «انتهى الفحص» فحصٍ أقدم ولا «لم يُفحص بعد» (المراجعة F14/F22)
     if (v != null && v.stopped != null && w == null) return SubsCheckProgress(SubsRunState.stopped, v.stopped!);
-    if (at == null) return const SubsCheckProgress(SubsRunState.idle, 'لم يُفحص بعد');
-    return SubsCheckProgress(SubsRunState.finished, 'انتهى الفحص — ${formatIQD(subs)} مشترك', value: 1, at: at);
+    if (at == null) return SubsCheckProgress(SubsRunState.idle, tl('لم يُفحص بعد'));
+    return SubsCheckProgress(SubsRunState.finished, tl('انتهى الفحص — {0} مشترك', [formatIQD(subs)]), value: 1, at: at);
   }
 
   /// آخر سؤالٍ من الهاتف لأجهزة [subs] — ردّ أو ما ردّ، لا المقروء وحده: وقت «انتهى الفحص» حين لا تُعرف موجته (قائمةٌ
@@ -499,8 +500,8 @@ class SubscribersCheck {
     final running = progress.running;
     final at = progress.at;
     final out = <String>[
-      'الفحص العامّ للمشتركين${source == null ? '' : ' — $source'}',
-      running ? '${progress.text} — لم يكتمل' : (at == null ? progress.text : '${progress.text} · ${timeAgoAr(at)}'),
+      tl('الفحص العامّ للمشتركين{0}', [source == null ? '' : ' — $source']),
+      running ? tl('{0} — لم يكتمل', [progress.text]) : (at == null ? progress.text : '${progress.text} · ${timeAgoAr(at)}'),
       [
         for (final c in SubsCheckCat.values)
           if (c == SubsCheckCat.problems || c == SubsCheckCat.healthy || r.count(c) > 0)
@@ -603,7 +604,7 @@ class SubscribersCheck {
   }
 
   /// لا عنوان من الراديوس ولا نتيجة فحص ⇒ الموجة لم تسأل جهازه (المحفوظ يدويّاً يُفحص ويُقرأ باسمه).
-  static String? _noAddress(Subscriber s) => (s.ipAddress ?? '').trim().isEmpty ? 'بلا عنوان IP' : null;
+  static String? _noAddress(Subscriber s) => (s.ipAddress ?? '').trim().isEmpty ? tl('بلا عنوان IP') : null;
 
   /// قراءة الهاتف [p] تُعدّ للمشترك في هذا الفحص؟ المتّصل: بأيّ عمر كما كانت (الموجة تعيد القديم). وغير المتّصل
   /// الآن: إن كانت من هذا الفحص — طازجةً (دون [DeviceProbeApi.ttl])، أو طازجةً حين بدأت الموجة الجارية أو الأخيرة [w]:
@@ -636,10 +637,10 @@ class SubscribersCheck {
   }
 
   /// «مشترك بجهازين» (١٤ نوفمبر — مقترحٌ قبله المالك: «النانو هو جهاز المشترك والحكم منه؛ الراوتر معلومة»): سطر «عند المشترك».
-  static const routerOffNote = 'راوتر المشترك مطفأ';
+  static final routerOffNote = tl('راوتر المشترك مطفأ');
 
   /// اسم كيبل النانو حين للمشترك جهازٌ ثانٍ — رقم الإيثر باسم جهازه («كيبل النانو» لا «منفذ الراوتر»).
-  static const nanoCableWord = 'كيبل النانو';
+  static final nanoCableWord = tl('كيبل النانو');
 
   /// للاختبار: { له جهازٌ ثانٍ؟ وراوتره لا يردّ؟ } بدل الإعداد وذاكرة الفحص.
   @visibleForTesting
@@ -856,9 +857,9 @@ class SubscribersCheck {
 
   /// «يردّ، ما انقرت مقاييسه» — وبسببه من خادمٍ يعطيه (`err`).
   static String unmeasuredLabel(VpnSubReading r) => switch (r.err) {
-        'login_failed' => 'يردّ، ما انفتح برمزه المحفوظ',
-        'no_web' => 'يردّ، واجهة إدارته ما تفتح',
-        _ => 'يردّ، لم تُقرأ مقاييسه',
+        'login_failed' => tl('يردّ، ما انفتح برمزه المحفوظ'),
+        'no_web' => tl('يردّ، واجهة إدارته ما تفتح'),
+        _ => tl('يردّ، لم تُقرأ مقاييسه'),
       };
 
   /// قراءة الخادم ⇒ المشاكل بحدود المدير — كـ[ConnectionAlerts.detect] حرفاً (الصفر ليس قراءة).

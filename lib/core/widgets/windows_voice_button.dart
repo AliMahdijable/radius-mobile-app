@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/ai_consent.dart';
 import '../../services/voice/desktop_voice_session.dart';
 import '../../theme/colors.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Command dictation through our server: always on Windows; on phones only in the «تلقائي» language mode (the system
 /// recognizer hears one language per session — ours detects Arabic/English from the speech itself).
@@ -117,16 +118,16 @@ class _WindowsVoiceButtonState extends State<WindowsVoiceButton>
         final accepted = await showDialog<bool>(
             context: context,
             builder: (ctx) => AlertDialog(
-                  title: const Text('تحويل الصوت إلى نص'),
-                  content: const Text(
-                      'يُرسل صوتك إلى خادم MyServices لتحويله إلى نص، من دون حفظ التسجيل. يمكنك مراجعة النص، ولا تُنفّذ أي عملية تلقائياً.'),
+                  title: Text(tl('تحويل الصوت إلى نص')),
+                  content: Text(
+                      tl('يُرسل صوتك إلى خادم MyServices لتحويله إلى نص، من دون حفظ التسجيل. يمكنك مراجعة النص، ولا تُنفّذ أي عملية تلقائياً.')),
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('ليس الآن')),
+                        child: Text(tl('ليس الآن'))),
                     FilledButton(
                         onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('ابدأ'))
+                        child: Text(tl('ابدأ')))
                   ],
                 ));
         if (accepted != true || !mounted || !_foreground) return;
@@ -143,9 +144,9 @@ class _WindowsVoiceButtonState extends State<WindowsVoiceButton>
       if (mounted && _foreground) await _session.start();
     } catch (_) {
       if (mounted && _foreground) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content:
-                Text('تعذّر بدء الميكروفون — حاول مجدّداً أو اكتب الأمر')));
+                Text(tl('تعذّر بدء الميكروفون — حاول مجدّداً أو اكتب الأمر'))));
       }
     } finally {
       _asking = false;
@@ -167,13 +168,13 @@ class _WindowsVoiceButtonState extends State<WindowsVoiceButton>
     final listening = _session.phase == DesktopVoicePhase.listening;
     return Tooltip(
         message: busy
-            ? 'أحوّل الصوت إلى نص…'
+            ? tl('أحوّل الصوت إلى نص…')
             : listening
-                ? 'إنهاء التسجيل'
+                ? tl('إنهاء التسجيل')
                 : switch (widget.language) {
-                    'ar' => 'أمر صوتي بالعربي',
-                    'en' => 'أمر صوتي بالإنكليزي',
-                    _ => 'أمر صوتي — عربي أو إنكليزي',
+                    'ar' => tl('أمر صوتي بالعربي'),
+                    'en' => tl('أمر صوتي بالإنكليزي'),
+                    _ => tl('أمر صوتي — عربي أو إنكليزي'),
                   },
         child: InkResponse(
             onTap: busy ? null : _toggle,

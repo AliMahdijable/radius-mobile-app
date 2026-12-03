@@ -315,6 +315,8 @@ Future<void> pumpVisual(
   GlobalKey<NavigatorState>? navigatorKey,
   // يلفّ الـNavigator فوق حدّ الخطّ كما في main.dart (مثلاً DisplaySizeScope — «حجم العرض»).
   Widget Function(Widget child)? wrap,
+  // الترجمة (٣ ديسمبر): لقطات الوضع الإنجليزيّ — اللغة تبدأ بها، وtl() تتبعها.
+  Locale startLocale = const Locale('ar'),
 }) async {
   t.view.physicalSize = d.size * d.dpr;
   t.view.devicePixelRatio = d.dpr;
@@ -334,7 +336,7 @@ Future<void> pumpVisual(
     child: EasyLocalization(
       supportedLocales: const [Locale('ar'), Locale('en')],
       path: 'assets/translations',
-      startLocale: const Locale('ar'),
+      startLocale: startLocale,
       fallbackLocale: const Locale('ar'),
       saveLocale: false,
       assetLoader: const SimDiskLoader(),

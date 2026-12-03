@@ -34,6 +34,7 @@ import 'report_prefs.dart';
 import 'report_sheets.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «التفعيلات» على الشكل الموحّد (٢٢ نوفمبر — المالك: «ادمج التفعيلات واليوميّة وانطلق»): «التفعيلات» و«التفعيلات اليوميّة»
 /// تقريرٌ واحد، و«اليوم» فترةٌ فيه. من يملك «التفعيلات اليوميّة» وحدها يرى اليوم وحده كما كان.
@@ -95,11 +96,11 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static const _rowFields = [
+  static final _rowFields = [
     rpDateField,
-    OrderField('amount', 'المبلغ', OrderKind.number),
-    OrderField('name', 'الاسم', OrderKind.text),
-    OrderField('package', 'الباقة', OrderKind.text),
+    OrderField('amount', tl('المبلغ'), OrderKind.number),
+    OrderField('name', tl('الاسم'), OrderKind.text),
+    OrderField('package', tl('الباقة'), OrderKind.text),
   ];
   OrderValue _rowSort = rpDateDesc;
 
@@ -380,11 +381,11 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
   Future<void> _loadCo(MergedCompany c, int seq) async {
     final f = _f!;
     if (!_supports(c)) {
-      setState(() => _cos[c.key] = _Co(c, reason: 'لا تفعيلاتٍ تُقرأ لنوعها من هنا'));
+      setState(() => _cos[c.key] = _Co(c, reason: tl('لا تفعيلاتٍ تُقرأ لنوعها من هنا')));
       return;
     }
     if (MergedMode.pagePermAny(c.key, const ['reports.activations', 'reports.daily_activations']) == false) {
-      setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess('تفعيلاتها')));
+      setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess(tl('تفعيلاتها'))));
       return;
     }
     final ids = _actorIds(c.key) ?? [c.adminId];
@@ -529,7 +530,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
         _sheetRefresh = () => setSheet(() {});
         return RpFilterSheet(
-          subtitle: 'التفعيلات · ${f.range.name}',
+          subtitle: tl('التفعيلات · {0}', [f.range.name]),
           initial: f,
           now: _now,
           loadingPeople: keys.any((k) => !_people.containsKey(k ?? _open)),
@@ -542,7 +543,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
                 managers: _people[k ?? _open]?.managers ?? const [],
                 employees: _people[k ?? _open]?.employees ?? const [],
                 error: _people.containsKey(k ?? _open) && _people[k ?? _open]!.managers == null && _people[k ?? _open]!.employees == null
-                    ? 'تعذّر جلب مدرائها وموظّفيها'
+                    ? tl('تعذّر جلب مدرائها وموظّفيها')
                     : null,
               ),
           ],
@@ -557,7 +558,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     _sheetRefresh = null;
     if (v != null && mounted) {
       if (_todayOnly && v.range.preset != RpPreset.today) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('صلاحيّتك «التفعيلات اليوميّة» — اليوم وحده')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('صلاحيّتك «التفعيلات اليوميّة» — اليوم وحده'))));
       }
       _apply(v);
     }
@@ -580,15 +581,15 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
   // ═══════════════ التصدير ═══════════════
 
   List<String> get _columns => [
-        if (_merged) 'الشركة',
-        'اسم المشترك',
-        'اليوزر',
-        'النوع',
-        'الباقة',
-        'المبلغ',
-        'منه بالدين',
-        'التاريخ',
-        'المنفذ',
+        if (_merged) tl('الشركة'),
+        tl('اسم المشترك'),
+        tl('اليوزر'),
+        tl('النوع'),
+        tl('الباقة'),
+        tl('المبلغ'),
+        tl('منه بالدين'),
+        tl('التاريخ'),
+        tl('المنفذ'),
       ];
 
   List<double> get _weights => [if (_merged) 1.4, 2.2, 1.4, 1.2, 1.8, 1.2, 1.1, 1.4, 1.3];
@@ -663,14 +664,14 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
         if (!co.included) '${co.c.name} (${co.reason ?? 'تعذّرت'})',
     ];
     return [
-      if (_merged) 'الشركات: ${inc.join('، ')}',
-      if (_merged && out.isNotEmpty) 'خارج الملفّ: ${out.join('، ')}',
+      if (_merged) tl('الشركات: {0}', [inc.join(tl('، '))]),
+      if (_merged && out.isNotEmpty) tl('خارج الملفّ: {0}', [out.join(tl('، '))]),
       for (final c in _chips()) c.label,
-      if (drill != null) 'الحركات: $drill',
-      if (withSearch && q.isNotEmpty) 'بحث: «$q»',
+      if (drill != null) tl('الحركات: {0}', [drill]),
+      if (withSearch && q.isNotEmpty) tl('بحث: «{0}»', [q]),
       if (sorted) orderLine(_rowFields, _rowSort) ?? '',
-      'عدد الحركات: $count',
-      if (!complete) 'ناقص: الفترة أطول من أن تُجلب كلّها مرّةً واحدة — صدّرها على أجزاء',
+      tl('عدد الحركات: {0}', [count]),
+      if (!complete) tl('ناقص: الفترة أطول من أن تُجلب كلّها مرّةً واحدة — صدّرها على أجزاء'),
     ];
   }
 
@@ -681,7 +682,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     final v = _view();
     if (v == null) return;
     if (_busy) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر حتى تكتمل الأرقام ثمّ صدّر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى تكتمل الأرقام ثمّ صدّر'))));
       return;
     }
     var rows = v.rows;
@@ -717,7 +718,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     final rows = v.rows.where(pick).toList();
     final scope = [
       _f!.range.name,
-      if (_merged) [for (final co in _cos.values) if (co.included) co.c.name].join('، '),
+      if (_merged) [for (final co in _cos.values) if (co.included) co.c.name].join(tl('، ')),
     ].join(' · ');
     showModalBottomSheet<void>(
       context: context,
@@ -740,14 +741,14 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
               total: shown.length,
               days: ActivationsView.days(shown,
                   companyOf: _merged ? (r) => _coOf(r, v.co) : null, limit: 80, commissionOf: _commOf, twOf: _merged ? null : (r) => _tw?[r.id]),
-              more: shown.length > 80 ? 'الأولى 80 — كلّها بالتصدير' : null,
+              more: shown.length > 80 ? tl('الأولى 80 — كلّها بالتصدير') : null,
               onSearch: (x) => setLocal(() => q = x),
-              empty: s.isEmpty ? null : 'لا حركة تطابق «$s»',
+              empty: s.isEmpty ? null : tl('لا حركة تطابق «{0}»', [s]),
             ),
             onExport: () => _exportAll('share',
                 title: k.label,
                 pick: s.isEmpty ? pick : (r) => pick(r) && ActivationsView.search([r], s).isNotEmpty,
-                drill: s.isEmpty ? k.label : '${k.label} — بحث «$s»',
+                drill: s.isEmpty ? k.label : tl('{0} — بحث «{1}»', [k.label, s]),
                 withSearch: false),
           );
         });
@@ -762,7 +763,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     for (final p in list ?? const <RpPerson>[]) {
       if (p.id == id) return p.name;
     }
-    return manager ? 'مدير' : 'موظّف';
+    return manager ? tl('مدير') : tl('موظّف');
   }
 
   String _groupName(String group) => group == _open ? '' : ' (${MergedMode.companyOf(group)?.name ?? ''})';
@@ -773,9 +774,9 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     final owner = f.managerMode == RpManagerMode.owner;
     for (final e in f.managers.entries) {
       if (e.value.isEmpty) continue;
-      final names = [for (final id in e.value) _nameOf(e.key, id, manager: true)].join('، ');
+      final names = [for (final id in e.value) _nameOf(e.key, id, manager: true)].join(tl('، '));
       // «+ الفرعيّين» حين ضُمّوا فعلاً (الشجرة معروفة ولمن اختاره فرعيّون) — لا قبل أن يرسل الخادم parent_id
-      final subs = !owner && f.withSubs && (_actorIds(e.key)?.length ?? 0) > e.value.length ? ' + الفرعيّين' : '';
+      final subs = !owner && f.withSubs && (_actorIds(e.key)?.length ?? 0) > e.value.length ? tl(' + الفرعيّين') : '';
       out.add(RpChip('${owner ? 'مدير المشترك' : 'المدير'}: $names$subs${_groupName(e.key)}', onRemove: () {
         final m = {...f.managers}..remove(e.key);
         _apply(f.copyWith(managers: m));
@@ -783,7 +784,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     }
     for (final e in f.employees.entries) {
       if (e.value.isEmpty) continue;
-      final names = [for (final id in e.value) _nameOf(e.key, id, manager: false)].join('، ');
+      final names = [for (final id in e.value) _nameOf(e.key, id, manager: false)].join(tl('، '));
       out.add(RpChip('${e.value.length > 1 ? 'الموظّفون' : 'الموظّف'}: $names${_groupName(e.key)}', onRemove: () {
         final m = {...f.employees}..remove(e.key);
         _apply(f.copyWith(employees: m));
@@ -794,10 +795,10 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
         for (final e in ActivationsView.kindKeys.entries)
           if (f.types.contains(e.key)) ActivationsView.kindLabel(e.value),
       ];
-      out.add(RpChip('النوع: ${labels.join('، ')}', onRemove: () => _apply(f.copyWith(types: const []))));
+      out.add(RpChip(tl('النوع: {0}', [labels.join(tl('، '))]), onRemove: () => _apply(f.copyWith(types: const []))));
     }
     if (f.packages.isNotEmpty) {
-      out.add(RpChip('الباقة: ${[for (final k in f.packages) _packageLabel(k)].join('، ')}',
+      out.add(RpChip(tl('الباقة: {0}', [[for (final k in f.packages) _packageLabel(k)].join(tl('، '))]),
           onRemove: () => _apply(f.copyWith(packages: const {}))));
     }
     final pays = _pays;
@@ -820,14 +821,14 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
             v.rows,
             (r) => (r.packageName ?? '').isNotEmpty
                 ? r.packageName!
-                : (ActivationsView.kindOf(r) == ActKind.extend ? 'تمديد (بلا باقة)' : 'بلا باقة'),
+                : (ActivationsView.kindOf(r) == ActKind.extend ? tl('تمديد (بلا باقة)') : tl('بلا باقة')),
             companyOf: co);
       case 'المدير':
         return ActivationsView.shares(v.rows, (r) => (r.adminUsername ?? '—').trim(), companyOf: co);
       case 'الموظّف':
         return ActivationsView.shares(
             v.rows,
-            (r) => (r.actingEmployeeFullName ?? '').trim().isNotEmpty ? r.actingEmployeeFullName!.trim() : 'المدير نفسه',
+            (r) => (r.actingEmployeeFullName ?? '').trim().isNotEmpty ? r.actingEmployeeFullName!.trim() : tl('المدير نفسه'),
             companyOf: co);
       default:
         return ActivationsView.shares(v.rows, (r) {
@@ -852,7 +853,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
-              _merged ? 'التفعيلات · كل الشركات' : 'reports.activations'.tr(),
+              _merged ? tl('التفعيلات · كل الشركات') : 'reports.activations'.tr(),
               style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
             ),
             iconTheme: IconThemeData(color: AppColors.textHi),
@@ -889,7 +890,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
       ),
     ];
     if (_todayOnly) {
-      parts.add(Text('صلاحيّتك «التفعيلات اليوميّة» — تُعرض تفعيلات اليوم وحده',
+      parts.add(Text(tl('صلاحيّتك «التفعيلات اليوميّة» — تُعرض تفعيلات اليوم وحده'),
           style: AppType.micro(color: AppColors.textMid), maxLines: 2));
     }
     if (_merged) {
@@ -916,7 +917,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
       if (_merged && _cos.values.any((c) => c.loading)) {
         parts.add(Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.xl),
-          child: Center(child: Text('جارٍ قراءة تفعيلات الشركات…', style: AppType.muted(color: AppColors.textMid))),
+          child: Center(child: Text(tl('جارٍ قراءة تفعيلات الشركات…'), style: AppType.muted(color: AppColors.textMid))),
         ));
       }
       return _gapped(parts);
@@ -924,7 +925,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     final kpis = ActivationsView.kpis(v.rows, v.prev);
     parts.add(RpKpiGrid(kpis: kpis, compareWith: f.range.vsText, onTap: (k) => _drill(k, v)));
     if (kpis.length < 4) {
-      parts.add(Text('مبالغ التفعيل لا تصل من هذا الخادم بعد — الأعداد وحدها', style: AppType.micro(color: AppColors.textMid)));
+      parts.add(Text(tl('مبالغ التفعيل لا تصل من هذا الخادم بعد — الأعداد وحدها'), style: AppType.micro(color: AppColors.textMid)));
     }
     parts.add(RpCountsRow(items: ActivationsView.counts(v.rows)));
     // «يوماً بيوم» أُلغي من كلّ التقارير (المالك ٢٢ نوفمبر: «كراف يوماً بيوم من جميع التقارير حذفه»)
@@ -940,7 +941,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
         _tab = i;
         _tabAll = false;
       }),
-      more: shares.length > cap ? 'عرض الكلّ (${shares.length})' : null,
+      more: shares.length > cap ? tl('عرض الكلّ ({0})', [shares.length]) : null,
       onMore: () => setState(() => _tabAll = true),
     ));
     final rows = sortList(ActivationsView.search(v.rows, _q), _rowSort, _rowFields, _rowValue);
@@ -955,14 +956,14 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
           : rpFlat(rows, _visible,
               (r) => ActivationsView.row(r, company: _merged ? _coOf(r, v.co) : null, commission: _commOf(r), tw: _merged ? null : _tw?[r.id]), _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
-      more: rows.length > _visible ? 'عرض المزيد (${rows.length - _visible})' : null,
+      more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,
       onMore: () => setState(() => _visible += _page),
       onSearch: (q) => setState(() {
         _q = q;
         _visible = _page;
       }),
-      note: v.complete ? null : 'الفترة طويلة جدّاً — لم تُجلب كلّ حركاتها، فالأرقام قد تنقص',
-      empty: _q.trim().isEmpty ? 'لا تفعيلات بهذه الفترة' : 'لا حركة تطابق «${_q.trim()}»',
+      note: v.complete ? null : tl('الفترة طويلة جدّاً — لم تُجلب كلّ حركاتها، فالأرقام قد تنقص'),
+      empty: _q.trim().isEmpty ? tl('لا تفعيلات بهذه الفترة') : tl('لا حركة تطابق «{0}»', [_q.trim()]),
     ));
     parts.add(RpExportBar(
       onPdf: () => _exportAll('pdf'),
@@ -982,7 +983,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     for (final co in _cos.values) {
       if (co.loading) {
         lines.add(RpCompanyLine(company: _rp(co.c), state: RpCompanyState.loading));
-        outside.add('${co.c.name} (تُقرأ)');
+        outside.add(tl('{0} (تُقرأ)', [co.c.name]));
       } else if (!co.included) {
         lines.add(RpCompanyLine(company: _rp(co.c, note: co.reason), state: RpCompanyState.failed));
         outside.add('${co.c.name} (${co.reason ?? 'تعذّرت'})');
@@ -1002,7 +1003,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     ];
     return RpCompanyTable(
       fold: _fold('companies'),
-      heads: const ['نقداً', 'بالدين', 'الحركات'],
+      heads: [tl('نقداً'), tl('بالدين'), tl('الحركات')],
       lines: lines,
       // مالٌ مجهولٌ في شركةٍ داخلة ⇒ المجموع «—» لا جمع المعروف وحده
       total: [
@@ -1010,7 +1011,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
         inc.any((l) => l.b == null) ? null : inc.fold<num>(0, (a, l) => a + l.b!),
         inc.fold<num>(0, (a, l) => a + (l.c ?? 0)),
       ],
-      outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+      outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) => _apply(_f!.copyWith(companies: {c.key})),
       onRetry: (c) => _retry(c.key),
     );

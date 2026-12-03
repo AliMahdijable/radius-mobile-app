@@ -25,6 +25,7 @@ import 'widgets/scope_helper.dart';
 import '../desktop/desk_widgets.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// التفعيلات — تفعيلات + تمديدات في الفترة، ضمن scope المدير الحالي.
 /// نجلب الكل من backend ونفلتر client-side (مطابق web Activations.tsx).
@@ -103,14 +104,14 @@ class _ActivationsReportScreenState extends State<ActivationsReportScreen> {
     final focus = MergedMode.focused;
     final lines = <String>[
       if (m.noteFor(focus?.key,
-              unsupportedText: 'لا حركاتٍ تُقرأ لنوعها من هنا',
-              missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join('، ')]))
+              unsupportedText: tl('لا حركاتٍ تُقرأ لنوعها من هنا'),
+              missingText: 'merged.missing'.trm(args: [m.missing.map((c) => c.name).join(tl('، '))]))
           case final n?)
         n,
       if (focus == null)
         for (final p in m.parts)
           if (p.ok && p.company.currency != 'IQD')
-            'merged.not_in_sum'.trm(args: ['إيراد «${p.company.name}» (${p.company.currency ?? 'عملةٌ غير معروفة'})']),
+            'merged.not_in_sum'.trm(args: [tl('إيراد «{0}» ({1})', [p.company.name, p.company.currency ?? tl('عملةٌ غير معروفة')])]),
     ];
     return lines.isEmpty ? null : lines.join('\n');
   }
@@ -131,7 +132,7 @@ class _ActivationsReportScreenState extends State<ActivationsReportScreen> {
               value: '${rows.length} ${'reports.activations_count'.tr()}',
               sub: iqd
                   ? '${'dashboard.revenue'.tr()}: $kCurrencyCode ${formatIQD(cash)}'
-                  : '${'dashboard.revenue'.tr()}: ${formatIQD(cash)} ${p.company.currency ?? ''} — خارج المجموع',
+                  : tl('{0}: {1} {2} — خارج المجموع', ['dashboard.revenue'.tr(), formatIQD(cash), p.company.currency ?? '']),
               reason: null,
             );
           })()
@@ -140,7 +141,7 @@ class _ActivationsReportScreenState extends State<ActivationsReportScreen> {
             key: p.company.key,
             value: null,
             sub: null,
-            reason: p.unsupported ? 'لا حركاتٍ تُقرأ لنوعها من هنا' : (p.error ?? 'تعذّر جلب التقرير الآن'),
+            reason: p.unsupported ? tl('لا حركاتٍ تُقرأ لنوعها من هنا') : (p.error ?? tl('تعذّر جلب التقرير الآن')),
           ),
     ];
   }
@@ -178,7 +179,7 @@ class _ActivationsReportScreenState extends State<ActivationsReportScreen> {
             ok: r.ok,
             rows: r.rows.where(_isActivation).toList(),
             error: r.error,
-            note: r.ok && r.rows.length >= _rowCap ? 'بلغت ${formatIQD(_rowCap)} حركة — الأرقام قد تنقص' : null,
+            note: r.ok && r.rows.length >= _rowCap ? tl('بلغت {0} حركة — الأرقام قد تنقص', [formatIQD(_rowCap)]) : null,
           );
         },
       );

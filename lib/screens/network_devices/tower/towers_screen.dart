@@ -21,6 +21,7 @@ import 'tower_logic.dart';
 import 'tower_screen.dart';
 import 'tower_topology_logic.dart';
 import 'tower_topology_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أبراجي» — المالك ١١ نوفمبر: «واحد سوه ٤ مناطق كل منطقة بيها اجهزه خاصه بيها، بالمحصله النظرة ع البرج رح تصير ٤ ابراج
 /// القسم ينتقل بينهم» + «القسم الجديد الترابط».
@@ -132,7 +133,7 @@ class _TowersScreenState extends State<TowersScreen> {
     TowersScreen._last = id;
   }
 
-  String _name(int id) => id == 0 ? 'بلا منطقة' : (_regions.where((r) => r.id == id).firstOrNull?.name ?? 'برج');
+  String _name(int id) => id == 0 ? tl('بلا منطقة') : (_regions.where((r) => r.id == id).firstOrNull?.name ?? tl('برج'));
 
   Future<void> _assign(int regionId) async {
     if (!_canEdit) {
@@ -149,7 +150,7 @@ class _TowersScreenState extends State<TowersScreen> {
       ),
     ));
     if (moved == null || !mounted) return;
-    showSheetSnack(context, moved == 0 ? 'لا تغيير' : 'حُفظت أجهزة «${_name(regionId)}»');
+    showSheetSnack(context, moved == 0 ? tl('لا تغيير') : tl('حُفظت أجهزة «{0}»', [_name(regionId)]));
   }
 
   Future<void> _newTower() async {
@@ -157,7 +158,7 @@ class _TowersScreenState extends State<TowersScreen> {
       showNoPermission(context, action: true);
       return;
     }
-    final region = await showRegionForm(context, title: 'برج جديد');
+    final region = await showRegionForm(context, title: tl('برج جديد'));
     if (region == null || !mounted) return;
     setState(() {
       if (!_regions.any((r) => r.id == region.id)) _regions = [..._regions, region];
@@ -308,7 +309,7 @@ class _TowerSwitcherState extends State<TowerSwitcher> {
         padding: const EdgeInsets.only(top: 6, bottom: 10),
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SizedBox(width: Sp.md),
-          _chip(id: TowersScreen.topology, label: 'الترابط', icon: LucideIcons.network300, pinned: true),
+          _chip(id: TowersScreen.topology, label: tl('الترابط'), icon: LucideIcons.network300, pinned: true),
           Container(
             width: 1,
             margin: const EdgeInsetsDirectional.only(start: 8, top: 6, bottom: 6),
@@ -325,7 +326,7 @@ class _TowerSwitcherState extends State<TowerSwitcher> {
                   padding: const EdgeInsetsDirectional.only(start: 2),
                   child: Semantics(
                     button: true,
-                    label: 'برج جديد',
+                    label: tl('برج جديد'),
                     excludeSemantics: true,
                     child: Material(
                       key: const ValueKey('towers-new'),
@@ -342,7 +343,7 @@ class _TowerSwitcherState extends State<TowerSwitcher> {
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(widget.canEdit ? LucideIcons.plus300 : LucideIcons.lock300, size: 15, color: AppColors.brand),
                             const SizedBox(width: 4),
-                            Text('برج', style: AppType.bodyBold(color: AppColors.brand)),
+                            Text(tl('برج'), style: AppType.bodyBold(color: AppColors.brand)),
                           ]),
                         ),
                       ),
@@ -365,7 +366,7 @@ class _TowerSwitcherState extends State<TowerSwitcher> {
       child: Semantics(
         button: true,
         selected: on,
-        label: count == null ? label : 'برج $label — ${TopoText.devices(count)}',
+        label: count == null ? label : tl('برج {0} — {1}', [label, TopoText.devices(count)]),
         excludeSemantics: true,
         child: Material(
           key: ValueKey('towers-chip-$id'),

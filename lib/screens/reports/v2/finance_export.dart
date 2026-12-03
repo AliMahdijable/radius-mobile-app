@@ -1,5 +1,6 @@
 import '../../../api/reports_api.dart';
 import '../../../core/util/ar_date.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // تصدير التقرير الماليّ كاملاً (٢٢ نوفمبر — المالك: «من يختار فلاتر ومن يطبع أو ينقر زر إكسل أو PDF يطلع على حسب الفلاتر … وملف
 // الPDF جاي يظهر مرات مقصوص مو كامل»).
@@ -58,31 +59,31 @@ class FinanceExportLoader {
     var requests = 0;
     if (first.unavailableParts.contains('recent_logs')) {
       // الخادم قال إنّ سجلّ الفترة ناقص (لا سقفٌ يُقسَّم) — يُصدَّر ما وصل ويُسمّى
-      return FinanceFullLogs(logs: first.recentLogs, gaps: ['${_span(from, to)}: السجلّ لم يُقرأ كاملاً من الشركة'], requests: 0);
+      return FinanceFullLogs(logs: first.recentLogs, gaps: [tl('{0}: السجلّ لم يُقرأ كاملاً من الشركة', [_span(from, to)])], requests: 0);
     }
 
     Future<void> walk(DateTime a, DateTime b, FinanceReport? known) async {
       var r = known;
       if (r == null) {
         if (cancelled?.call() ?? false) {
-          gaps.add('${_span(a, b)}: أُلغي');
+          gaps.add(tl('{0}: أُلغي', [_span(a, b)]));
           return;
         }
         if (requests >= maxRequests) {
-          gaps.add('${_span(a, b)}: لم يُجلب (فترةٌ طويلة مزدحمة — صدّرها على أجزاء)');
+          gaps.add(tl('{0}: لم يُجلب (فترةٌ طويلة مزدحمة — صدّرها على أجزاء)', [_span(a, b)]));
           return;
         }
         requests++;
         onProgress?.call(requests);
         final res = await fetch(a, b);
         if (!res.ok || res.data == null) {
-          gaps.add('${_span(a, b)}: تعذّر جلبها${res.error == null ? '' : ' (${res.error})'}');
+          gaps.add(tl('{0}: تعذّر جلبها{1}', [_span(a, b), res.error == null ? '' : ' (${res.error})']));
           return;
         }
         r = res.data!;
         if (r.unavailableParts.contains('recent_logs')) {
           out.addAll(r.recentLogs);
-          gaps.add('${_span(a, b)}: السجلّ لم يُقرأ كاملاً من الشركة');
+          gaps.add(tl('{0}: السجلّ لم يُقرأ كاملاً من الشركة', [_span(a, b)]));
           return;
         }
       }
@@ -93,7 +94,7 @@ class FinanceExportLoader {
       final n = _days(a, b);
       if (n <= 1) {
         out.addAll(r.recentLogs);
-        gaps.add('${iqDateOf(a)}: آخر ${r.recentLogs.length} حركة منه فقط');
+        gaps.add(tl('{0}: آخر {1} حركة منه فقط', [iqDateOf(a), r.recentLogs.length]));
         return;
       }
       // الأحدث أوّلاً: النصف الثاني ثمّ الأوّل

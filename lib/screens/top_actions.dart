@@ -30,6 +30,7 @@ import 'voice/voice_command_sheet.dart';
 import 'notifications/inbox_screen.dart';
 import 'settings_screen.dart';
 import 'setup/section_help.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «التبديل» من رأس كلّ تبويب — **سطر الشركة تحت العنوان هو زرّه** (وفي الرئيسيّة: الاسم وسطره).
 ///
@@ -57,9 +58,9 @@ class HeaderSwitch {
 
   /// اسم الفعل — لقارئ الشاشة، ونصّ السطر حين لا تُعرف الشركة بعد.
   static String get label => employeePages
-      ? 'صفحاتي'
+      ? tl('صفحاتي')
       : employeeScopes
-      ? 'مدرائي'
+      ? tl('مدرائي')
       : companies
           ? 'company_switch.title'.tr()
           : 'accounts.title'.tr();
@@ -179,7 +180,7 @@ class TopActions extends StatelessWidget {
               TopActionChip(
                 key: const ValueKey('top-actions-voice'),
                 icon: LucideIcons.mic300,
-                label: 'أمر صوتي',
+                label: tl('أمر صوتي'),
                 iconColor: AppColors.brandAccent,
                 onTap: () => showVoiceCommandSheet(context),
               ),

@@ -13,6 +13,7 @@ import 'sheets/pay_custom_debt_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/widgets/money_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة "ديون أخرى" لمدير فرعي محدد. مطابق v1
 /// manager_debts_provider + manager_movements_screen. تعرض:
@@ -70,18 +71,18 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('حذف الدين'),
+        title: Text(tl('حذف الدين')),
         content: Text(
-          'حذف دين $kCurrencyCode ${formatIQD(d.amount)}؟ هذا الإجراء لا يمكن التراجع عنه.',
+          tl('حذف دين {0} {1}؟ هذا الإجراء لا يمكن التراجع عنه.', [kCurrencyCode, formatIQD(d.amount)]),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('إلغاء')),
+              child: Text(tl('إلغاء'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('حذف'),
+            child: Text(tl('حذف')),
           ),
         ],
       ),
@@ -91,7 +92,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(r.ok ? 'تم الحذف' : (r.message ?? 'تعذّر الحذف')),
+        content: Text(r.ok ? tl('تم الحذف') : (r.message ?? tl('تعذّر الحذف'))),
         backgroundColor: r.ok ? AppColors.brand : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
@@ -112,7 +113,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
-            'ديون ${widget.manager.username}',
+            tl('ديون {0}', [widget.manager.username]),
             style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
           ),
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -123,7 +124,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
         foregroundColor: AppColors.onBrand,
         onPressed: _openAdd,
         icon: const Icon(LucideIcons.plus300, size: 16),
-        label: const Text('دين جديد'),
+        label: Text(tl('دين جديد')),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -196,7 +197,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'الدين المتبقي',
+                      tl('الدين المتبقي'),
                       style: AppType.muted().copyWith(fontSize: 11),
                     ),
                     moneyText(
@@ -213,13 +214,13 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
           Row(
             children: [
               Expanded(
-                  child: _miniStat('الإجمالي', _totalOwed, AppColors.textHi)),
+                  child: _miniStat(tl('الإجمالي'), _totalOwed, AppColors.textHi)),
               const SizedBox(width: 8),
               Expanded(
-                  child: _miniStat('المسدّد', _totalPaid, AppColors.brand)),
+                  child: _miniStat(tl('المسدّد'), _totalPaid, AppColors.brand)),
               const SizedBox(width: 8),
               Expanded(
-                  child: _miniStat('عدد الديون', _debts.length, accent,
+                  child: _miniStat(tl('عدد الديون'), _debts.length, accent,
                       isCount: true)),
             ],
           ),
@@ -267,13 +268,13 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
           Icon(LucideIcons.receiptText300, size: 36, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text(
-            'لا توجد ديون مفتوحة',
+            tl('لا توجد ديون مفتوحة'),
             style:
                 AppType.muted(color: AppColors.textHi).copyWith(fontSize: 13),
           ),
           const SizedBox(height: 4),
           Text(
-            'اضغط "دين جديد" لإضافة دين',
+            tl('اضغط "دين جديد" لإضافة دين'),
             style: AppType.muted().copyWith(fontSize: 11),
           ),
         ],
@@ -357,13 +358,13 @@ class _DebtTile extends StatelessWidget {
                         border: Border.all(color: AppColors.brandSoftBorder),
                       ),
                       child: Text(
-                        'مسدَّد',
+                        tl('مسدَّد'),
                         style: AppType.microBold(color: AppColors.brand),
                       ),
                     )
                   else
                     Text(
-                      'تبقى ${formatIQD(debt.remainingAmount)}',
+                      tl('تبقى {0}', [formatIQD(debt.remainingAmount)]),
                       style: AppType.label(color: AppColors.error).copyWith(
                           fontSize: 12.5, fontWeight: FontWeight.w700),
                     ),

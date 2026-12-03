@@ -9,6 +9,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/widgets/fit_line.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «مشتركون الخدمة الترفيهية» (المحتوى) لوكيل فايبر اكس — قراءةٌ فقط، كتبويب بوّابتهم:
 /// أربع بطاقات أعداد (الإجمالي · نشطون · منتهون · على وشك الانتهاء) + بحثٌ محلّيّ + قائمة.
@@ -88,7 +89,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
             SliverFillRemaining(
               hasScrollBody: false,
               child: _message(
-                  _query.isNotEmpty ? 'لا نتائج للبحث' : 'لا مشتركين بالخدمة الترفيهية'),
+                  _query.isNotEmpty ? tl('لا نتائج للبحث') : tl('لا مشتركين بالخدمة الترفيهية')),
             )
           else
             SliverList.builder(
@@ -104,13 +105,13 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
   Widget _summary(FxEntSummary s) => Padding(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.sm),
         child: Row(children: [
-          _stat('الإجمالي', s.total, AppColors.brand, LucideIcons.users300),
+          _stat(tl('الإجمالي'), s.total, AppColors.brand, LucideIcons.users300),
           const SizedBox(width: Sp.sm),
-          _stat('نشطون', s.active, AppColors.success, LucideIcons.userCheck300),
+          _stat(tl('نشطون'), s.active, AppColors.success, LucideIcons.userCheck300),
           const SizedBox(width: Sp.sm),
-          _stat('منتهون', s.expired, AppColors.error, LucideIcons.userX300),
+          _stat(tl('منتهون'), s.expired, AppColors.error, LucideIcons.userX300),
           const SizedBox(width: Sp.sm),
-          _stat('على وشك', s.nearExpiry, AppColors.warning, LucideIcons.clock300),
+          _stat(tl('على وشك'), s.nearExpiry, AppColors.warning, LucideIcons.clock300),
         ]),
       );
 
@@ -145,7 +146,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
           controller: _searchCtrl,
           style: AppType.body(color: AppColors.textHi),
           decoration: InputDecoration(
-            hintText: 'ابحث عن مشترك',
+            hintText: tl('ابحث عن مشترك'),
             prefixIcon: const Icon(LucideIcons.search300, size: 18),
             filled: true,
             fillColor: AppColors.surfaceInput,
@@ -196,7 +197,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
             _meta(LucideIcons.calendar300, iso(r.expiry.split(' ').first)),
           if (r.remainingDays != null)
             _meta(LucideIcons.timer300,
-                iso(r.remainingDays! >= 0 ? '${r.remainingDays} يوم' : 'منتهٍ')),
+                iso(r.remainingDays! >= 0 ? tl('{0} يوم', [r.remainingDays]) : tl('منتهٍ'))),
           if (r.phone.isNotEmpty) _meta(LucideIcons.phone300, iso(r.phone)),
         ]),
       ]),
@@ -223,7 +224,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
               OutlinedButton.icon(
                 onPressed: _load,
                 icon: const Icon(LucideIcons.refreshCw300, size: 16),
-                label: const Text('إعادة المحاولة'),
+                label: Text(tl('إعادة المحاولة')),
               ),
             ],
           ]),

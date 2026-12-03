@@ -7,6 +7,7 @@ import '../../../core/widgets/design_sheet.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رقم واتساب مدير ايرث لنك التابع لإشعاره بعد الشحن (٢٠ نوفمبر — المالك: «اشعار الوكيل الفرعي بالتطبيق والواتساب»). يُستعمل حين لا
 /// جلسة واتساب له في البرو (رقم جلسته يغلب). الفارغ يحذفه. الخادم يطبّعه ويرفض الخاطئ.
@@ -53,7 +54,7 @@ class _ElWaPhoneSheetState extends State<_ElWaPhoneSheet> {
     }
     setState(() {
       _saving = false;
-      _error = r.message ?? 'تعذّر حفظ الرقم';
+      _error = r.message ?? tl('تعذّر حفظ الرقم');
     });
   }
 
@@ -64,14 +65,14 @@ class _ElWaPhoneSheetState extends State<_ElWaPhoneSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.messageCircle300,
-        title: had ? 'رقم واتساب المدير' : 'أضف رقم واتساب',
+        title: had ? tl('رقم واتساب المدير') : tl('أضف رقم واتساب'),
         subtitle: widget.manager.name,
         tint: AppColors.channelWhatsApp,
         tintBg: AppColors.channelWhatsAppSoftBg,
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _saving ? 'جارٍ الحفظ…' : (had && _ctrl.text.trim().isEmpty ? 'حذف الرقم' : 'حفظ'),
+        label: _saving ? tl('جارٍ الحفظ…') : (had && _ctrl.text.trim().isEmpty ? tl('حذف الرقم') : tl('حفظ')),
         icon: LucideIcons.check300,
         color: AppColors.brand,
         enabled: !_saving,
@@ -84,7 +85,7 @@ class _ElWaPhoneSheetState extends State<_ElWaPhoneSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('يصله عليه إشعار الشحن من واتسابك المربوط',
+            Text(tl('يصله عليه إشعار الشحن من واتسابك المربوط'),
                 style: AppType.muted().copyWith(fontSize: 12.5)),
             const SizedBox(height: Sp.md),
             TextField(

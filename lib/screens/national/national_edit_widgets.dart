@@ -9,6 +9,7 @@ import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قطعٌ مشتركة لنافذتي «تعديل معلومات الجهاز» و«تنصيب الجهاز» (المشروع الوطنيّ، ٢ نوفمبر): قسمٌ بعنوانه و«الحاليّ»، حقلٌ لاتينيّ
 /// (سيريال/ماك/اسم/رمز)، اختيارٌ من قائمة (FDT · الفات · نوع الجهاز) بنافذةٍ فيها بحث، وقيمةٌ سرّيّة مخفيّة بنقاطٍ مع إظهارٍ ونسخ.
@@ -71,7 +72,7 @@ class NationalNowValue extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      Text('الحاليّ ', style: AppType.micro(color: AppColors.textMid)),
+      Text(tl('الحاليّ '), style: AppType.micro(color: AppColors.textMid)),
       Flexible(
         child: Text(
           (value == null || value!.isEmpty) ? '—' : value!,
@@ -102,7 +103,7 @@ class _NationalSecretValueState extends State<NationalSecretValue> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
-    if (widget.hidden) return Text('محجوب — يحتاج «عرض كلمة مرور المشترك»', style: AppType.micro(color: AppColors.textMid));
+    if (widget.hidden) return Text(tl('محجوب — يحتاج «عرض كلمة مرور المشترك»'), style: AppType.micro(color: AppColors.textMid));
     final v = widget.value;
     if (v == null || v.isEmpty) return const NationalNowValue(null);
     return Row(mainAxisSize: MainAxisSize.min, children: [
@@ -112,17 +113,17 @@ class _NationalSecretValueState extends State<NationalSecretValue> {
             textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.labelBold(color: AppColors.textHi)),
       ),
       IconButton(
-        tooltip: _show ? 'إخفاء الرمز' : 'إظهار الرمز',
+        tooltip: _show ? tl('إخفاء الرمز') : tl('إظهار الرمز'),
         visualDensity: VisualDensity.compact,
         onPressed: () => setState(() => _show = !_show),
         icon: Icon(_show ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 18, color: AppColors.textMid),
       ),
       IconButton(
-        tooltip: 'نسخ الرمز',
+        tooltip: tl('نسخ الرمز'),
         visualDensity: VisualDensity.compact,
         onPressed: () async {
           await Clipboard.setData(ClipboardData(text: v));
-          if (context.mounted) showSheetSnack(context, 'نُسخ الرمز');
+          if (context.mounted) showSheetSnack(context, tl('نُسخ الرمز'));
         },
         icon: Icon(LucideIcons.copy300, size: 18, color: AppColors.textMid),
       ),
@@ -221,7 +222,7 @@ class _NationalLatinFieldState extends State<NationalLatinField> {
             ),
             if (widget.secret)
               IconButton(
-                tooltip: _show ? 'إخفاء' : 'إظهار',
+                tooltip: _show ? tl('إخفاء') : tl('إظهار'),
                 onPressed: () => setState(() => _show = !_show),
                 icon: Icon(_show ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 18, color: AppColors.textMid),
               ),
@@ -357,17 +358,17 @@ class _PickerSheetState extends State<_PickerSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.listChecks300,
         title: widget.title,
-        subtitle: widget.items.length > 10 ? '${widget.items.length} خيار — ابحث أو اختر' : 'اختر من القائمة',
+        subtitle: widget.items.length > 10 ? tl('{0} خيار — ابحث أو اختر', [widget.items.length]) : tl('اختر من القائمة'),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (widget.items.length > 10) ...[
-            SheetSearchField(controller: _q, hint: 'ابحث', onChanged: (_) => setState(() {})),
+            SheetSearchField(controller: _q, hint: tl('ابحث'), onChanged: (_) => setState(() {})),
             const SizedBox(height: Sp.sm),
           ],
-          if (shown.isEmpty) Padding(padding: const EdgeInsets.all(Sp.lg), child: Text('لا شيء بهذا البحث', style: AppType.muted())),
+          if (shown.isEmpty) Padding(padding: const EdgeInsets.all(Sp.lg), child: Text(tl('لا شيء بهذا البحث'), style: AppType.muted())),
           for (final x in shown)
             Material(
               color: Colors.transparent,
@@ -400,14 +401,14 @@ class _PickerSheetState extends State<_PickerSheet> {
 void nationalEditSnack(BuildContext context, NationalEditResult r, String what) {
   if (r.ok) {
     final m = switch (r.outcome) {
-      'applied' => 'تمّ $what',
-      'not_applied' => r.message ?? 'قبلت البوّابة الطلب ولم يتغيّر — جرّب من البوّابة نفسها',
-      'unknown' => r.message ?? 'قبلت البوّابة الطلب — تحقّق بعد قليل',
-      _ => r.message ?? 'قبلت البوّابة $what',
+      'applied' => tl('تمّ {0}', [what]),
+      'not_applied' => r.message ?? tl('قبلت البوّابة الطلب ولم يتغيّر — جرّب من البوّابة نفسها'),
+      'unknown' => r.message ?? tl('قبلت البوّابة الطلب — تحقّق بعد قليل'),
+      _ => r.message ?? tl('قبلت البوّابة {0}', [what]),
     };
     showSheetSnack(context, m, isError: r.outcome == 'not_applied', duration: Duration(seconds: r.outcome == 'applied' ? 3 : 8));
     return;
   }
-  showSheetSnack(context, r.unconfirmed ? (r.message ?? 'لم يتأكّد $what — تحقّق قبل الإعادة') : r.text,
+  showSheetSnack(context, r.unconfirmed ? (r.message ?? tl('لم يتأكّد {0} — تحقّق قبل الإعادة', [what])) : r.text,
       isError: !r.unconfirmed, duration: const Duration(seconds: 10), autoExplain: false);
 }

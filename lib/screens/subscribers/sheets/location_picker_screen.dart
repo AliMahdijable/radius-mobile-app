@@ -8,6 +8,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة اختيار موقع GPS للمشترك على خريطة تفاعليّة.
 /// نسخة مطابقة لآليّة drdounat/app/lib/widgets/location_picker.dart —
@@ -70,7 +71,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
 
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        _fail('خدمة الموقع مغلقة في الجهاز — شغّلها من الإعدادات.');
+        _fail(tl('خدمة الموقع مغلقة في الجهاز — شغّلها من الإعدادات.'));
         return;
       }
       var perm = await Geolocator.checkPermission();
@@ -78,11 +79,11 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
         perm = await Geolocator.requestPermission();
       }
       if (perm == LocationPermission.denied) {
-        _fail('لم يُسمح بالوصول للموقع — تقدر تحدّده يدوياً بتحريك الخريطة.');
+        _fail(tl('لم يُسمح بالوصول للموقع — تقدر تحدّده يدوياً بتحريك الخريطة.'));
         return;
       }
       if (perm == LocationPermission.deniedForever) {
-        _fail('الإذن مرفوض دائماً — فعّله من إعدادات الجهاز أو حدّد يدوياً.');
+        _fail(tl('الإذن مرفوض دائماً — فعّله من إعدادات الجهاز أو حدّد يدوياً.'));
         return;
       }
       final pos = await Geolocator.getCurrentPosition(
@@ -99,7 +100,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
       });
       _map.move(here, 17);
     } catch (_) {
-      _fail('تعذّر تحديد موقعك — حرّك الخريطة يدوياً للمكان الصحيح.');
+      _fail(tl('تعذّر تحديد موقعك — حرّك الخريطة يدوياً للمكان الصحيح.'));
     }
   }
 
@@ -118,13 +119,13 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.appBar,
         elevation: 0,
-        title: Text('اختر موقع المشترك',
+        title: Text(tl('اختر موقع المشترك'),
             style: AppType.buttonBold()),
         iconTheme: IconThemeData(color: AppColors.textHi),
         actions: [
           IconButton(
             icon: Icon(LucideIcons.check300, color: AppColors.success),
-            tooltip: 'تأكيد',
+            tooltip: tl('تأكيد'),
             onPressed: () => Navigator.of(context).pop(_center),
           ),
         ],
@@ -238,7 +239,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'حرّك الخريطة حتى يقع الدبّوس على بيت المشترك',
+                  tl('حرّك الخريطة حتى يقع الدبّوس على بيت المشترك'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppType.family,
@@ -255,7 +256,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
                     onPressed: () => Navigator.of(context).pop(_center),
                     icon: const Icon(LucideIcons.check300, size: 16),
                     label: Text(
-                      'تأكيد الموقع',
+                      tl('تأكيد الموقع'),
                       style: TextStyle(
                         fontFamily: AppType.family,
                         fontSize: 13.5, height: 1.35,

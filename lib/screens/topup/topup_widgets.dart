@@ -7,6 +7,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // ═════════════════════════ وصف النتيجة ═════════════════════════
 
@@ -60,21 +61,21 @@ TopupResultView describeTopupOutcome(
   String money(num v) => '$currency ${formatIQD(v)}';
   final serverText = _arabic(o.message) ? o.message!.trim() : null;
   final balanceLine =
-      o.balance == null ? null : 'رصيدك الآن ${money(o.balance!)}';
+      o.balance == null ? null : tl('رصيدك الآن {0}', [money(o.balance!)]);
   final ref = topupRef(o);
-  final refLine = ref == null ? null : 'رقم العمليّة: $ref';
+  final refLine = ref == null ? null : tl('رقم العمليّة: {0}', [ref]);
 
   if (o.offline) {
     final redirect = flow == SelfDepositFlow.redirect;
     return TopupResultView(
       tone: AppTone.warning,
       icon: LucideIcons.wifiOff300,
-      title: redirect ? 'لم يصل التأكيد بعد' : 'تعذّر التأكّد من النتيجة',
+      title: redirect ? tl('لم يصل التأكيد بعد') : tl('تعذّر التأكّد من النتيجة'),
       body: redirect
-          ? 'انقطع الاتصال بالخادم. الدفع محفوظٌ على هاتفك ويُعاد إرساله '
-              'تلقائيّاً — اضغط «تحقّق الآن» حين يعود الاتصال.'
-          : 'انقطع الاتصال قبل أن يصل الردّ، وقد تكون العمليّة تمّت — '
-              'راجع رصيدك قبل أن تعيد المحاولة.',
+          ? tl('انقطع الاتصال بالخادم. الدفع محفوظٌ على هاتفك ويُعاد إرساله '
+              'تلقائيّاً — اضغط «تحقّق الآن» حين يعود الاتصال.')
+          : tl('انقطع الاتصال قبل أن يصل الردّ، وقد تكون العمليّة تمّت — '
+              'راجع رصيدك قبل أن تعيد المحاولة.'),
       refLine: redirect ? refLine : null,
       checkable: redirect,
     );
@@ -90,15 +91,15 @@ TopupResultView describeTopupOutcome(
         body = 'أُضيف ${money(credited)} إلى رصيد صفحتك.';
       } else {
         body = switch (flow) {
-          SelfDepositFlow.pin => 'أُضيف رصيد الكارت إلى صفحتك.',
-          SelfDepositFlow.redirect => 'تمّ الدفع وأُضيف الرصيد إلى صفحتك.',
-          _ => 'أُضيف المبلغ إلى رصيد صفحتك.',
+          SelfDepositFlow.pin => tl('أُضيف رصيد الكارت إلى صفحتك.'),
+          SelfDepositFlow.redirect => tl('تمّ الدفع وأُضيف الرصيد إلى صفحتك.'),
+          _ => tl('أُضيف المبلغ إلى رصيد صفحتك.'),
         };
       }
       return TopupResultView(
         tone: AppTone.success,
         icon: LucideIcons.circleCheck300,
-        title: 'تمّت إضافة الرصيد',
+        title: tl('تمّت إضافة الرصيد'),
         body: body,
         balanceLine: balanceLine,
         refLine: flow == SelfDepositFlow.redirect ? refLine : null,
@@ -107,14 +108,14 @@ TopupResultView describeTopupOutcome(
       return TopupResultView(
         tone: AppTone.danger,
         icon: LucideIcons.circleX300,
-        title: 'لم تكتمل العمليّة',
+        title: tl('لم تكتمل العمليّة'),
         body: serverText ??
             switch (flow) {
               SelfDepositFlow.pin =>
-                'رمز الكارت غير صحيح أو مستعمل — تأكّد منه وأعد المحاولة.',
-              SelfDepositFlow.invoice => 'تعذّر إنشاء الفاتورة — أعد المحاولة.',
-              _ => 'لم يكتمل الدفع بزين كاش. إن خُصم المبلغ من محفظتك '
-                  'فراجع شركتك برقم العمليّة.',
+                tl('رمز الكارت غير صحيح أو مستعمل — تأكّد منه وأعد المحاولة.'),
+              SelfDepositFlow.invoice => tl('تعذّر إنشاء الفاتورة — أعد المحاولة.'),
+              _ => tl('لم يكتمل الدفع بزين كاش. إن خُصم المبلغ من محفظتك '
+                  'فراجع شركتك برقم العمليّة.'),
             },
         balanceLine: balanceLine,
         refLine: flow == SelfDepositFlow.redirect ? refLine : null,
@@ -125,10 +126,10 @@ TopupResultView describeTopupOutcome(
         return TopupResultView(
           tone: AppTone.warning,
           icon: LucideIcons.hourglass300,
-          title: 'لم يكتمل الدفع؟',
-          body: 'أغلقت صفحة الدفع قبل أن ترجع. إن لم تدفع فلم يُخصم شيء. '
+          title: tl('لم يكتمل الدفع؟'),
+          body: tl('أغلقت صفحة الدفع قبل أن ترجع. إن لم تدفع فلم يُخصم شيء. '
               'وإن دفعت فاضغط «تحقّق الآن» بعد دقائق، وإن لم يُضَف الرصيد '
-              'فراجع شركتك برقم العمليّة.',
+              'فراجع شركتك برقم العمليّة.'),
           refLine: refLine,
           checkable: true,
         );
@@ -136,11 +137,11 @@ TopupResultView describeTopupOutcome(
       return TopupResultView(
         tone: AppTone.warning,
         icon: LucideIcons.hourglass300,
-        title: 'قيد التحقّق',
+        title: tl('قيد التحقّق'),
         body: serverText ??
             (o.status == SelfDepositStatus.awaiting
-                ? 'ننتظر تأكيد زين كاش — يُضاف الرصيد عادةً خلال دقائق.'
-                : 'لم يصل تأكيد الدفع بعد — يُضاف الرصيد حين يتأكّد.'),
+                ? tl('ننتظر تأكيد زين كاش — يُضاف الرصيد عادةً خلال دقائق.')
+                : tl('لم يصل تأكيد الدفع بعد — يُضاف الرصيد حين يتأكّد.')),
         refLine: refLine,
         checkable: true,
       );
@@ -148,9 +149,9 @@ TopupResultView describeTopupOutcome(
       return TopupResultView(
         tone: AppTone.warning,
         icon: LucideIcons.triangleAlert300,
-        title: 'تعذّر التأكّد من النتيجة',
+        title: tl('تعذّر التأكّد من النتيجة'),
         body: serverText ??
-            'قد تكون العمليّة تمّت — راجع رصيدك قبل أن تعيد المحاولة.',
+            tl('قد تكون العمليّة تمّت — راجع رصيدك قبل أن تعيد المحاولة.'),
         balanceLine: balanceLine,
         refLine: flow == SelfDepositFlow.redirect ? refLine : null,
         // «تحقّق» يقرأ سجلّ الشركة (حركة زين كاش/كوشك) — الفاتورة لا سجلّ لها.
@@ -160,10 +161,10 @@ TopupResultView describeTopupOutcome(
       return TopupResultView(
         tone: AppTone.neutral,
         icon: LucideIcons.clock300,
-        title: 'انتهت مهلة العمليّة',
+        title: tl('انتهت مهلة العمليّة'),
         body: serverText ??
-            'لم يكتمل الدفع خلال المهلة. إن خُصم المبلغ من محفظتك فراجع '
-                'شركتك برقم العمليّة.',
+            tl('لم يكتمل الدفع خلال المهلة. إن خُصم المبلغ من محفظتك فراجع '
+                'شركتك برقم العمليّة.'),
         refLine: refLine,
         // ليست نهائيّة: «تحقّق» يراجع سجلّ الشركة (دفعٌ وصل بإشعار زين كاش).
         checkable: true,
@@ -172,10 +173,10 @@ TopupResultView describeTopupOutcome(
       return TopupResultView(
         tone: AppTone.info,
         icon: LucideIcons.receiptText300,
-        title: 'تمّ إنشاء الفاتورة',
+        title: tl('تمّ إنشاء الفاتورة'),
         body: serverText ??
-            'سدّدها في أقرب منفذ حسب التعليمات في الرسالة النصّيّة — '
-                'يُضاف الرصيد بعد التسديد.',
+            tl('سدّدها في أقرب منفذ حسب التعليمات في الرسالة النصّيّة — '
+                'يُضاف الرصيد بعد التسديد.'),
         refLine: refLine,
       );
   }
@@ -284,7 +285,7 @@ class TopupBalanceCard extends StatelessWidget {
           ),
           IconButton(
             onPressed: loading ? null : onRefresh,
-            tooltip: 'تحديث',
+            tooltip: tl('تحديث'),
             icon: const Icon(LucideIcons.refreshCw300,
                 color: AppColors.onBrandStrong, size: 18),
           ),
@@ -627,13 +628,13 @@ class TopupSection extends StatelessWidget {
 
 /// حال العمليّة بكلمة ونغمة — لصفّ السجلّ.
 (String, AppTone) topupStatusChip(SelfDepositOutcome o) => switch (o.status) {
-      SelfDepositStatus.success => ('تمّت', AppTone.success),
-      SelfDepositStatus.failed => ('لم تكتمل', AppTone.danger),
-      SelfDepositStatus.pending => ('قيد التحقّق', AppTone.warning),
-      SelfDepositStatus.awaiting => ('بانتظار التأكيد', AppTone.warning),
-      SelfDepositStatus.unverified => ('غير مؤكَّدة', AppTone.warning),
-      SelfDepositStatus.expired => ('انتهت المهلة', AppTone.neutral),
-      SelfDepositStatus.invoice => ('فاتورة', AppTone.info),
+      SelfDepositStatus.success => (tl('تمّت'), AppTone.success),
+      SelfDepositStatus.failed => (tl('لم تكتمل'), AppTone.danger),
+      SelfDepositStatus.pending => (tl('قيد التحقّق'), AppTone.warning),
+      SelfDepositStatus.awaiting => (tl('بانتظار التأكيد'), AppTone.warning),
+      SelfDepositStatus.unverified => (tl('غير مؤكَّدة'), AppTone.warning),
+      SelfDepositStatus.expired => (tl('انتهت المهلة'), AppTone.neutral),
+      SelfDepositStatus.invoice => (tl('فاتورة'), AppTone.info),
     };
 
 /// صفّ عمليّةٍ في «آخر العمليّات» — الوسيلة والمبلغ، ثمّ الحال (بلونها)
@@ -670,7 +671,7 @@ class TopupHistoryRow extends StatelessWidget {
     final ref = topupRef(o);
     final rest = [
       if (when != null) when,
-      if (ref != null && record.flow == SelfDepositFlow.redirect) 'رقم $ref',
+      if (ref != null && record.flow == SelfDepositFlow.redirect) tl('رقم {0}', [ref]),
     ].join(' · ');
     final (word, tone) = topupStatusChip(o);
     final row = Row(
@@ -736,7 +737,7 @@ class TopupHistoryRow extends StatelessWidget {
     if (onCheck == null) return row;
     return Semantics(
       button: true,
-      label: '$title — $word — تحقّق',
+      label: tl('{0} — {1} — تحقّق', [title, word]),
       excludeSemantics: true,
       child: InkWell(
         onTap: busy ? null : onCheck,

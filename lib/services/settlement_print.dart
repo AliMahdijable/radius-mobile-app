@@ -11,6 +11,7 @@ import 'pdf_kit.dart';
 import 'print_output.dart';
 import 'print_prefs.dart';
 import '../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// سند «تسوية الحساب» المطبوع — PDF مبنيّ مباشرةً بعناصر `pw` كالوصل
 /// (انظر [PrintService]: WebView يتعطّل على بعض الأجهزة). الورق من
@@ -39,7 +40,7 @@ class SettlementPrint {
           roll: (paper) async =>
               (await _build(s, PdfPageFormat.roll80, company: company, manager: manager, paper: paper)).save(),
         ),
-        title: s.isOpening ? 'سند فتح الحساب' : 'سند التسوية',
+        title: s.isOpening ? tl('سند فتح الحساب') : tl('سند التسوية'),
       );
     } catch (e) {
       if (kDebugMode) debugPrint('[SettlementPrint] failed: $e');
@@ -60,26 +61,26 @@ class SettlementPrint {
   @visibleForTesting
   static ({List<SettleLine> ins, List<SettleLine> outs}) flows(SettlementRecord s) {
     final ins = <SettleLine>[
-      SettleLine('تفعيلات نقديّة', s.cashActivations.count, s.cashActivations.sum),
-      SettleLine('تسديد ديون', s.debtPayments.count, s.debtPayments.sum),
-      if (s.salesCash.count > 0) SettleLine('بيع مواد', s.salesCash.count, s.salesCash.sum),
+      SettleLine(tl('تفعيلات نقديّة'), s.cashActivations.count, s.cashActivations.sum),
+      SettleLine(tl('تسديد ديون'), s.debtPayments.count, s.debtPayments.sum),
+      if (s.salesCash.count > 0) SettleLine(tl('بيع مواد'), s.salesCash.count, s.salesCash.sum),
     ];
-    final outs = <SettleLine>[SettleLine('مصاريف', s.expenses.count, s.expenses.sum)];
+    final outs = <SettleLine>[SettleLine(tl('مصاريف'), s.expenses.count, s.expenses.sum)];
     void signed(MoneyCount m, String inLabel, String outLabel) {
       if (m.count <= 0) return;
       m.sum < 0 ? outs.add(SettleLine(outLabel, m.count, -m.sum)) : ins.add(SettleLine(inLabel, m.count, m.sum));
     }
 
     // «سحب من الحوالات» (زين كاش/ماستر/أخرى ⇒ الصندوق) — وإلغاؤه أكبر ⇒ خارج
-    signed(s.transferWithdrawals, 'سحب من الحوالات', 'إلغاء سحب من الحوالات');
+    signed(s.transferWithdrawals, tl('سحب من الحوالات'), tl('إلغاء سحب من الحوالات'));
     // «كاش المدراء يدخل الصندوق»: صافي نقد المدراء الفرعيّين — دخل (شحنٌ نقديّ وتسديد) أو أُعيد (سحب رصيد)
-    signed(s.managerMoves, 'من المدراء الفرعيّين', 'أعيد للمدراء الفرعيّين');
+    signed(s.managerMoves, tl('من المدراء الفرعيّين'), tl('أعيد للمدراء الفرعيّين'));
     // «حركات الموظف»: صافيها على الصندوق — خرج (سلف وقروض) أو عاد (تسديد، استقطاع رواتب)
-    signed(s.employeeMoves, 'رجع من سلف الموظفين', 'سلف وقروض الموظفين');
+    signed(s.employeeMoves, tl('رجع من سلف الموظفين'), tl('سلف وقروض الموظفين'));
     if (s.goodsPurchases.count > 0) {
       s.goodsPurchases.sum >= 0
-          ? outs.add(SettleLine('شراء مواد', s.goodsPurchases.count, s.goodsPurchases.sum))
-          : ins.add(SettleLine('استرجاع من المورّد', s.goodsPurchases.count, -s.goodsPurchases.sum));
+          ? outs.add(SettleLine(tl('شراء مواد'), s.goodsPurchases.count, s.goodsPurchases.sum))
+          : ins.add(SettleLine(tl('استرجاع من المورّد'), s.goodsPurchases.count, -s.goodsPurchases.sum));
     }
     return (ins: ins, outs: outs);
   }
@@ -142,9 +143,9 @@ class SettlementPrint {
     final balanced = balancedOf(s);
     final employees = s.collectors.where((c) => !c.isManager).isNotEmpty;
     final chips = <String>[
-      if ((manager ?? '').isNotEmpty) 'المدير: $manager',
-      if ((s.actingEmployeeUsername ?? '').isNotEmpty) 'نفّذها: ${s.actingEmployeeUsername}',
-      if (!s.isOpening) 'عدد الحركات: ${s.moveCount}',
+      if ((manager ?? '').isNotEmpty) tl('المدير: {0}', [manager]),
+      if ((s.actingEmployeeUsername ?? '').isNotEmpty) tl('نفّذها: {0}', [s.actingEmployeeUsername]),
+      if (!s.isOpening) tl('عدد الحركات: {0}', [s.moveCount]),
     ];
     pw.TextStyle t(double size, {PdfColor color = PdfKit.ink, bool bold = false}) => PdfKit.st(size: size, color: color, bold: bold);
 
@@ -153,23 +154,23 @@ class SettlementPrint {
       children: [
         PdfKit.band(
           over: company,
-          title: s.isOpening ? 'بداية حساب الصندوق' : 'سند تسوية حساب',
-          subtitle: s.isOpening ? 'يبدأ من ${_when(s.cutAt)}' : 'من ${_when(s.periodStartAt)}  إلى  ${_when(s.cutAt)}',
-          side: [if (!s.isOpening && s.number != null) 'رقم السند ${s.number}', if (!s.isOpening) 'تسوية الصندوق'],
+          title: s.isOpening ? tl('بداية حساب الصندوق') : tl('سند تسوية حساب'),
+          subtitle: s.isOpening ? tl('يبدأ من {0}', [_when(s.cutAt)]) : tl('من {0}  إلى  {1}', [_when(s.periodStartAt), _when(s.cutAt)]),
+          side: [if (!s.isOpening && s.number != null) tl('رقم السند {0}', [s.number]), if (!s.isOpening) tl('تسوية الصندوق')],
         ),
         if (s.isVoided) ...[pw.SizedBox(height: 8), _voidBanner(s, size: 10.5)],
         if (chips.isNotEmpty) ...[pw.SizedBox(height: 9), PdfKit.chips(chips, size: 9.5)],
         pw.SizedBox(height: 12),
         if (s.isOpening)
-          PdfKit.statGrid([PdfStat('الرصيد الافتتاحيّ للصندوق', '$kCurrencyCode ${PdfKit.amount(s.openingBalance)}')], perRow: 1, valueSize: 18)
+          PdfKit.statGrid([PdfStat(tl('الرصيد الافتتاحيّ للصندوق'), '$kCurrencyCode ${PdfKit.amount(s.openingBalance)}')], perRow: 1, valueSize: 18)
         else ...[
           PdfKit.statGrid(
             [
-              PdfStat('المتوقّع في الصندوق', '$kCurrencyCode ${PdfKit.amount(s.expected)}'),
-              PdfStat('المستلَم فعلاً', '$kCurrencyCode ${PdfKit.amount(s.received)}', tone: PdfTone.good),
-              PdfStat('المُرحَّل للفترة التالية', '$kCurrencyCode ${PdfKit.amount(s.carried)}',
+              PdfStat(tl('المتوقّع في الصندوق'), '$kCurrencyCode ${PdfKit.amount(s.expected)}'),
+              PdfStat(tl('المستلَم فعلاً'), '$kCurrencyCode ${PdfKit.amount(s.received)}', tone: PdfTone.good),
+              PdfStat(tl('المُرحَّل للفترة التالية'), '$kCurrencyCode ${PdfKit.amount(s.carried)}',
                   tone: s.carried.round() == 0 ? PdfTone.plain : PdfTone.warn,
-                  hint: s.carried.round() == 0 ? null : 'يبقى بالصندوق ويبدأ به الحساب التالي'),
+                  hint: s.carried.round() == 0 ? null : tl('يبقى بالصندوق ويبدأ به الحساب التالي')),
             ],
             perRow: 3,
             valueSize: 16,
@@ -178,9 +179,9 @@ class SettlementPrint {
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Expanded(child: _flowBox('دخل الصندوق', f.ins, inSum, PdfKit.green)),
+              pw.Expanded(child: _flowBox(tl('دخل الصندوق'), f.ins, inSum, PdfKit.green)),
               pw.SizedBox(width: 10),
-              pw.Expanded(child: _flowBox('خرج من الصندوق', f.outs, outSum, PdfKit.red)),
+              pw.Expanded(child: _flowBox(tl('خرج من الصندوق'), f.outs, outSum, PdfKit.red)),
             ],
           ),
           pw.SizedBox(height: 10),
@@ -188,20 +189,20 @@ class SettlementPrint {
             _equation(s, inSum, outSum)
           else if (s.openingBalance != 0)
             pw.Row(children: [
-              PdfKit.rtl('رصيد مدوَّر من التسوية السابقة:', t(10, color: PdfKit.muted)),
+              PdfKit.rtl(tl('رصيد مدوَّر من التسوية السابقة:'), t(10, color: PdfKit.muted)),
               pw.SizedBox(width: 6),
               PdfKit.money(s.openingBalance, size: 10, bold: true),
             ]),
           if (employees) ...[
             pw.SizedBox(height: 14),
-            PdfKit.sectionTitle('حصّة المنفّذين'),
+            PdfKit.sectionTitle(tl('حصّة المنفّذين')),
             pw.SizedBox(height: 6),
             _collectorsTable(s),
           ],
           if (s.newDebts.sum > 0) ...[
             pw.SizedBox(height: 10),
             _infoBox(
-              'ديون جديدة على المشتركين خلال الفترة: $kCurrencyCode ${PdfKit.amount(s.newDebts.sum)} (${s.newDebts.count}) — لا تدخل الصندوق',
+              tl('ديون جديدة على المشتركين خلال الفترة: {0} {1} ({2}) — لا تدخل الصندوق', [kCurrencyCode, PdfKit.amount(s.newDebts.sum), s.newDebts.count]),
               PdfKit.amberTint,
               PdfKit.amber,
             ),
@@ -209,14 +210,14 @@ class SettlementPrint {
         ],
         if ((s.note ?? '').isNotEmpty) ...[
           pw.SizedBox(height: 10),
-          _infoBox('ملاحظة: ${s.note}', PdfKit.tintLight, PdfKit.ink),
+          _infoBox(tl('ملاحظة: {0}', [s.note]), PdfKit.tintLight, PdfKit.ink),
         ],
         if (!s.isOpening) ...[
           pw.SizedBox(height: 30),
           pw.Row(children: [
-            pw.Expanded(child: _signature('المسلِّم', 10)),
+            pw.Expanded(child: _signature(tl('المسلِّم'), 10)),
             pw.SizedBox(width: 40),
-            pw.Expanded(child: _signature('المستلِم', 10)),
+            pw.Expanded(child: _signature(tl('المستلِم'), 10)),
           ]),
         ],
         pw.Spacer(),
@@ -226,7 +227,7 @@ class SettlementPrint {
           child: pw.Row(children: [
             pw.Text(PdfKit.appName, style: t(8, color: PdfKit.muted, bold: true), textDirection: pw.TextDirection.ltr),
             pw.Spacer(),
-            PdfKit.rtl('طبع ${PdfKit.stamp(at)}', t(8, color: PdfKit.muted)),
+            PdfKit.rtl(tl('طبع {0}', [PdfKit.stamp(at)]), t(8, color: PdfKit.muted)),
           ]),
         ),
       ],
@@ -309,24 +310,24 @@ class SettlementPrint {
       child: pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.center,
         children: [
-          if (s.openingBalance != 0) ...[part('رصيد مدوَّر', s.openingBalance), op('+')],
-          part('دخل', inSum),
+          if (s.openingBalance != 0) ...[part(tl('رصيد مدوَّر'), s.openingBalance), op('+')],
+          part(tl('دخل'), inSum),
           op('−'),
-          part('خرج', outSum),
+          part(tl('خرج'), outSum),
           op('='),
-          part('المتوقّع في الصندوق', s.expected, strong: true),
+          part(tl('المتوقّع في الصندوق'), s.expected, strong: true),
         ],
       ),
     );
   }
 
-  static String _collectorName(SettleCollector c) => c.isManager ? 'المدير' : (c.name ?? c.username ?? '#${c.employeeId}');
+  static String _collectorName(SettleCollector c) => c.isManager ? tl('المدير') : (c.name ?? c.username ?? '#${c.employeeId}');
 
   static String _collectorCounts(SettleCollector c) => [
-        if (c.cashActivations.count > 0) 'تفعيلات ${c.cashActivations.count}',
-        if (c.debtPayments.count > 0) 'تسديد ${c.debtPayments.count}',
-        if (c.salesCash.count > 0) 'بيع ${c.salesCash.count}',
-        if (c.expenses.count > 0) 'مصاريف ${c.expenses.count}',
+        if (c.cashActivations.count > 0) tl('تفعيلات {0}', [c.cashActivations.count]),
+        if (c.debtPayments.count > 0) tl('تسديد {0}', [c.debtPayments.count]),
+        if (c.salesCash.count > 0) tl('بيع {0}', [c.salesCash.count]),
+        if (c.expenses.count > 0) tl('مصاريف {0}', [c.expenses.count]),
       ].join(' · ');
 
   static pw.Widget _collectorsTable(SettlementRecord s) => pw.Container(
@@ -376,9 +377,9 @@ class SettlementPrint {
         borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
       ),
       child: pw.Column(children: [
-        PdfKit.rtl('تسوية ملغاة${(s.voidReason ?? '').trim().isEmpty ? '' : ' — ${s.voidReason!.trim()}'}',
+        PdfKit.rtl(tl('تسوية ملغاة{0}', [(s.voidReason ?? '').trim().isEmpty ? '' : ' — ${s.voidReason!.trim()}']),
             PdfKit.st(size: size, bold: true, color: PdfKit.red), align: pw.TextAlign.center),
-        if (by.isNotEmpty) PdfKit.text('ألغاها $by', PdfKit.st(size: size - 2, color: PdfKit.red), align: pw.TextAlign.center),
+        if (by.isNotEmpty) PdfKit.text(tl('ألغاها {0}', [by]), PdfKit.st(size: size - 2, color: PdfKit.red), align: pw.TextAlign.center),
       ]),
     );
   }
@@ -420,7 +421,7 @@ class SettlementPrint {
         if ((company ?? '').trim().isNotEmpty) PdfKit.text(company!.trim(), t(sz: size + 1.5, bold: true), align: pw.TextAlign.center),
         pw.SizedBox(height: 2),
         PdfKit.rtl(
-          s.isOpening ? 'بداية حساب الصندوق' : 'سند تسوية حساب رقم ${s.number ?? ''}',
+          s.isOpening ? tl('بداية حساب الصندوق') : tl('سند تسوية حساب رقم {0}', [s.number ?? '']),
           t(sz: 12.5, bold: true),
           align: pw.TextAlign.center,
         ),
@@ -429,52 +430,52 @@ class SettlementPrint {
           pw.Container(
             padding: const pw.EdgeInsets.all(4),
             decoration: pw.BoxDecoration(border: pw.Border.all(width: 1.2)),
-            child: PdfKit.rtl('ملغاة${(s.voidReason ?? '').trim().isEmpty ? '' : ' — ${s.voidReason!.trim()}'}', t(bold: true),
+            child: PdfKit.rtl(tl('ملغاة{0}', [(s.voidReason ?? '').trim().isEmpty ? '' : ' — ${s.voidReason!.trim()}']), t(bold: true),
                 align: pw.TextAlign.center),
           ),
         ],
         rule(w: 1),
-        if ((manager ?? '').isNotEmpty) row('المدير', manager!),
-        if (!s.isOpening) row('من', _when(s.periodStartAt)),
-        row(s.isOpening ? 'يبدأ من' : 'إلى', _when(s.cutAt)),
-        if ((s.actingEmployeeUsername ?? '').isNotEmpty) row('نفّذها', s.actingEmployeeUsername!),
+        if ((manager ?? '').isNotEmpty) row(tl('المدير'), manager!),
+        if (!s.isOpening) row(tl('من'), _when(s.periodStartAt)),
+        row(s.isOpening ? tl('يبدأ من') : tl('إلى'), _when(s.cutAt)),
+        if ((s.actingEmployeeUsername ?? '').isNotEmpty) row(tl('نفّذها'), s.actingEmployeeUsername!),
         rule(),
         if (s.isOpening)
-          row('الرصيد الافتتاحيّ', '$kCurrencyCode ${PdfKit.amount(s.openingBalance)}', strong: true, sz: 11)
+          row(tl('الرصيد الافتتاحيّ'), '$kCurrencyCode ${PdfKit.amount(s.openingBalance)}', strong: true, sz: 11)
         else ...[
-          row('المتوقّع في الصندوق', '$kCurrencyCode ${PdfKit.amount(s.expected)}', strong: true, sz: 11),
-          row('المستلَم فعلاً', '$kCurrencyCode ${PdfKit.amount(s.received)}', strong: true, sz: 11),
-          row('المُرحَّل للفترة التالية', '$kCurrencyCode ${PdfKit.amount(s.carried)}'),
+          row(tl('المتوقّع في الصندوق'), '$kCurrencyCode ${PdfKit.amount(s.expected)}', strong: true, sz: 11),
+          row(tl('المستلَم فعلاً'), '$kCurrencyCode ${PdfKit.amount(s.received)}', strong: true, sz: 11),
+          row(tl('المُرحَّل للفترة التالية'), '$kCurrencyCode ${PdfKit.amount(s.carried)}'),
           rule(),
-          if (s.openingBalance != 0) row('رصيد مدوَّر', PdfKit.amount(s.openingBalance)),
-          head('دخل الصندوق', inSum),
+          if (s.openingBalance != 0) row(tl('رصيد مدوَّر'), PdfKit.amount(s.openingBalance)),
+          head(tl('دخل الصندوق'), inSum),
           for (final l in f.ins) row('  ${withCount(l)}', PdfKit.amount(l.amount)),
-          head('خرج من الصندوق', outSum),
+          head(tl('خرج من الصندوق'), outSum),
           for (final l in f.outs) row('  ${withCount(l)}', PdfKit.amount(l.amount)),
         ],
         if (!s.isOpening && employees) ...[
           rule(),
-          PdfKit.rtl('حصّة المنفّذين', t(bold: true)),
+          PdfKit.rtl(tl('حصّة المنفّذين'), t(bold: true)),
           for (final c in s.collectors) row(_collectorName(c), PdfKit.amount(c.net)),
         ],
         if (!s.isOpening && s.newDebts.sum > 0) ...[
           rule(),
-          PdfKit.rtl('ديون جديدة على المشتركين خلال الفترة (لا تدخل الصندوق): $kCurrencyCode ${PdfKit.amount(s.newDebts.sum)}', t(sz: size - 0.5)),
+          PdfKit.rtl(tl('ديون جديدة على المشتركين خلال الفترة (لا تدخل الصندوق): {0} {1}', [kCurrencyCode, PdfKit.amount(s.newDebts.sum)]), t(sz: size - 0.5)),
         ],
         if ((s.note ?? '').isNotEmpty) ...[
           pw.SizedBox(height: 4),
-          PdfKit.text('ملاحظة: ${s.note}', t()),
+          PdfKit.text(tl('ملاحظة: {0}', [s.note]), t()),
         ],
         if (!s.isOpening) ...[
           pw.SizedBox(height: 18),
           pw.Row(children: [
-            pw.Expanded(child: _signature('المسلِّم', size, color: PdfColors.black)),
+            pw.Expanded(child: _signature(tl('المسلِّم'), size, color: PdfColors.black)),
             pw.SizedBox(width: 12),
-            pw.Expanded(child: _signature('المستلِم', size, color: PdfColors.black)),
+            pw.Expanded(child: _signature(tl('المستلِم'), size, color: PdfColors.black)),
           ]),
         ],
         pw.SizedBox(height: 8),
-        PdfKit.rtl('طبع ${PdfKit.stamp(at)}', t(sz: size - 1), align: pw.TextAlign.center),
+        PdfKit.rtl(tl('طبع {0}', [PdfKit.stamp(at)]), t(sz: size - 1), align: pw.TextAlign.center),
       ],
     );
   }
@@ -485,7 +486,7 @@ class SettlementPrint {
           pw.SizedBox(height: 26),
           pw.Container(height: 0.8, color: color),
           pw.SizedBox(height: 2),
-          PdfKit.rtl('الاسم والتوقيع', PdfKit.st(size: size - 2, color: color == PdfKit.ink ? PdfKit.muted : color), align: pw.TextAlign.center),
+          PdfKit.rtl(tl('الاسم والتوقيع'), PdfKit.st(size: size - 2, color: color == PdfKit.ink ? PdfKit.muted : color), align: pw.TextAlign.center),
         ],
       );
 }

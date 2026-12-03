@@ -14,6 +14,7 @@ import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «سجلّ التعديلات» للمشترك (المالك ٢٠ نوفمبر، صورةٌ من نظامٍ آخر: «من يوزر يعدلون عليه معلومات… سويها»): كلّ تعديلٍ بما تغيّر
 /// «من … إلى …»، ومن عدّله (الموظّف باسمه، والمدير باسمه في السجلات إن وضعه) ومتى — كقسم الموقع في نافذة المشترك
@@ -96,7 +97,7 @@ class _SubscriberEditsSheetState extends State<SubscriberEditsSheet> {
       if (r.ok) {
         _rows = r.rows;
       } else {
-        _error = (r.message ?? '').trim().isEmpty ? 'تعذّرت قراءة سجلّ التعديلات' : r.message!.trim();
+        _error = (r.message ?? '').trim().isEmpty ? tl('تعذّرت قراءة سجلّ التعديلات') : r.message!.trim();
       }
     });
   }
@@ -111,7 +112,7 @@ class _SubscriberEditsSheetState extends State<SubscriberEditsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.fileDiff300,
-        title: 'سجلّ التعديلات',
+        title: tl('سجلّ التعديلات'),
         subtitle: MergedOps.withCompany(who, s.companyKey),
         // الاسم الطويل واسم الشركة في «كل الشركات» يلتفّان سطراً ثانياً لا يُقصّان
         subtitleMaxLines: 2,
@@ -143,7 +144,7 @@ class _SubscriberEditsSheetState extends State<SubscriberEditsSheet> {
             OutlinedButton.icon(
               onPressed: _load,
               icon: const Icon(LucideIcons.refreshCw300, size: 14),
-              label: const Text('إعادة المحاولة'),
+              label: Text(tl('إعادة المحاولة')),
             ),
           ],
         ),
@@ -159,7 +160,7 @@ class _SubscriberEditsSheetState extends State<SubscriberEditsSheet> {
             Icon(LucideIcons.inbox300, size: 36, color: AppColors.textLow),
             const SizedBox(height: Sp.sm),
             Text(
-              'لا تعديلات مسجّلة لهذا المشترك',
+              tl('لا تعديلات مسجّلة لهذا المشترك'),
               style: AppType.subtitle(color: AppColors.textMid),
               textAlign: TextAlign.center,
             ),
@@ -230,7 +231,7 @@ class _EditCard extends StatelessWidget {
               Expanded(
                 child: Text.rich(
                   TextSpan(children: [
-                    TextSpan(text: r.byEmployee ? 'الموظّف: ' : 'المدير: ', style: muted),
+                    TextSpan(text: r.byEmployee ? tl('الموظّف: ') : tl('المدير: '), style: muted),
                     TextSpan(text: iso(r.byName), style: strong.copyWith(fontSize: 12.5)),
                   ]),
                 ),
@@ -259,9 +260,9 @@ class _EditCard extends StatelessWidget {
     if (r.fields.isNotEmpty) {
       return [
         Text.rich(TextSpan(children: [
-          TextSpan(text: 'عُدّل: ', style: muted),
-          TextSpan(text: r.fields.join('، '), style: strong),
-          TextSpan(text: ' — سجلٌّ قديم بلا القيم', style: muted.copyWith(fontSize: 11.5)),
+          TextSpan(text: tl('عُدّل: '), style: muted),
+          TextSpan(text: r.fields.join(tl('، ')), style: strong),
+          TextSpan(text: tl(' — سجلٌّ قديم بلا القيم'), style: muted.copyWith(fontSize: 11.5)),
         ])),
       ];
     }
@@ -274,21 +275,21 @@ class _EditCard extends StatelessWidget {
 List<InlineSpan> entrySpans(EditEntry e, TextStyle muted, TextStyle strong) {
   if (e.secret && e.shown) return secretSpans(e, muted, strong, reveal: false);
   final out = <InlineSpan>[TextSpan(text: '${e.label}: ', style: muted)];
-  if (e.secret) return out..add(TextSpan(text: 'تغيّرت', style: strong));
-  if (e.hidden) return out..add(TextSpan(text: 'تغيّر — يظهر لمن عنده صلاحيّة الأجهزة', style: muted));
+  if (e.secret) return out..add(TextSpan(text: tl('تغيّرت'), style: strong));
+  if (e.hidden) return out..add(TextSpan(text: tl('تغيّر — يظهر لمن عنده صلاحيّة الأجهزة'), style: muted));
   if (e.text != null) return out..add(TextSpan(text: e.text, style: strong));
   final from = editValue(e.from);
   final to = editValue(e.to);
   if (from.isNotEmpty) {
     out
-      ..add(TextSpan(text: 'من ', style: muted))
+      ..add(TextSpan(text: tl('من '), style: muted))
       ..add(TextSpan(text: iso(from), style: strong))
-      ..add(TextSpan(text: ' إلى ', style: muted));
+      ..add(TextSpan(text: tl(' إلى '), style: muted));
   } else {
-    out.add(TextSpan(text: 'صار ', style: muted));
+    out.add(TextSpan(text: tl('صار '), style: muted));
   }
-  out.add(TextSpan(text: to.isNotEmpty ? iso(to) : 'فارغ', style: strong));
-  if (e.atExpiry) out.add(TextSpan(text: ' (عند انتهاء الاشتراك)', style: muted));
+  out.add(TextSpan(text: to.isNotEmpty ? iso(to) : tl('فارغ'), style: strong));
+  if (e.atExpiry) out.add(TextSpan(text: tl(' (عند انتهاء الاشتراك)'), style: muted));
   return out;
 }
 
@@ -300,17 +301,17 @@ const String secretMask = '••••';
 List<InlineSpan> secretSpans(EditEntry e, TextStyle muted, TextStyle strong, {required bool reveal}) {
   final masc = e.f == 'device_code';
   InlineSpan side(String v, bool unknown) {
-    if (unknown) return TextSpan(text: masc ? 'غير معروف' : 'غير معروفة', style: muted);
+    if (unknown) return TextSpan(text: masc ? tl('غير معروف') : tl('غير معروفة'), style: muted);
     if (!reveal) return TextSpan(text: secretMask, style: strong);
-    if (v.isEmpty) return TextSpan(text: masc ? 'فارغ' : 'فارغة', style: muted);
+    if (v.isEmpty) return TextSpan(text: masc ? tl('فارغ') : tl('فارغة'), style: muted);
     return TextSpan(text: iso(v), style: strong);
   }
 
   return [
     TextSpan(text: '${e.label}: ', style: muted),
-    TextSpan(text: 'من ', style: muted),
+    TextSpan(text: tl('من '), style: muted),
     side(e.from, e.fromUnknown),
-    TextSpan(text: ' إلى ', style: muted),
+    TextSpan(text: tl(' إلى '), style: muted),
     side(e.to, e.toUnknown),
   ];
 }
@@ -351,7 +352,7 @@ class _SecretLineState extends State<_SecretLine> {
               visualDensity: VisualDensity.compact,
             ),
             icon: Icon(_reveal ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 14),
-            label: Text(_reveal ? 'إخفاء' : 'إظهار', style: widget.muted.copyWith(color: AppColors.brand, fontWeight: FontWeight.w600)),
+            label: Text(_reveal ? tl('إخفاء') : tl('إظهار'), style: widget.muted.copyWith(color: AppColors.brand, fontWeight: FontWeight.w600)),
           ),
       ],
     );

@@ -28,6 +28,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/print_feedback.dart';
 import '../../../widgets/merged_write_lock.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Extend-subscription sheet — direct port of v1's _extendSubscription.
 ///   1. Fetch /api/v2/subscribers/:idx/extension-options. Spinner while
@@ -254,10 +255,10 @@ class _ExtendSheetState extends State<_ExtendSheet> {
     if (!result.ok && result.code == 'RECENT_DUPLICATE' && !_confirmRepeat) {
       final again = await showConfirmSheet(
         context,
-        title: 'تمديد مكرّر',
+        title: tl('تمديد مكرّر'),
         message: result.message ??
-            'مدّدت هذا المشترك قبل لحظات — أكّد الإعادة إن أردت تمديداً آخر',
-        confirmLabel: 'أكّد التمديد',
+            tl('مدّدت هذا المشترك قبل لحظات — أكّد الإعادة إن أردت تمديداً آخر'),
+        confirmLabel: tl('أكّد التمديد'),
       );
       if (again == true) {
         _confirmRepeat = true;
@@ -301,14 +302,14 @@ class _ExtendSheetState extends State<_ExtendSheet> {
         await handleWaPreviewAfterOp(
           context: context,
           preview: result.waPreview!,
-          opTitle: 'تأكيد التمديد',
+          opTitle: tl('تأكيد التمديد'),
           sub: widget.sub,
         );
         if (!mounted) return;
       } else {
         final reason = result.wa?.reason;
         if (reason == 'no_phone') {
-          showSheetSnack(context, 'لم يُبنَ preview: لا رقم هاتف للمشترك',
+          showSheetSnack(context, tl('لم يُبنَ preview: لا رقم هاتف للمشترك'),
               isError: true);
         }
         // تمديد يستعمل literalMessage — بلا قالب فما نحصل no_template.
@@ -331,7 +332,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
       footer: SheetFooterBar(
         label: _done
             ? (_printingReceipt ? 'sheets.done_printing'.tr() : 'common.done'.tr())
-            : (_submitting ? 'جارٍ التمديد...' : (_disabledReason ?? 'تمديد الآن')),
+            : (_submitting ? tl('جارٍ التمديد...') : (_disabledReason ?? tl('تمديد الآن'))),
         icon: LucideIcons.calendarPlus300,
         enabled: _canSubmit,
         busy: _submitting,
@@ -376,7 +377,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
     if (pkgs.isEmpty) {
       return [
         // «دايني»: السبب من الخادم (للمنتهي وحده، رقمٌ غير مؤكَّد، الموقع لا يُقرأ) — لا «لا باقات» يوحي بخللٍ في الساس
-        _stateBlock(LucideIcons.inbox300, (_loanMode ? _serverNote : null) ?? 'لا توجد باقات متاحة للتمديد'),
+        _stateBlock(LucideIcons.inbox300, (_loanMode ? _serverNote : null) ?? tl('لا توجد باقات متاحة للتمديد')),
       ];
     }
     const cur = kCurrencyCode;
@@ -386,7 +387,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
       SheetRowsGroup(
         rows: [
           SheetRowData(
-            label: 'الباقة الحالية',
+            label: tl('الباقة الحالية'),
             value: _currentProfileName.isEmpty ? '—' : _currentProfileName,
           ),
           if (!_isEarthlink && !_freeMode)
@@ -409,16 +410,16 @@ class _ExtendSheetState extends State<_ExtendSheet> {
       // الترتيب والاختيار الافتراضيّ (الأولى) كما هما. SAS4 بلا تغيير.
       if (_isEarthlink)
         SheetSection(
-          label: 'الباقة',
+          label: tl('الباقة'),
           child: _elPackageField(list),
         )
       else
         SheetSection(
           label: _loanMode
-              ? 'خدمة دايني (موقع الشحن)'
+              ? tl('خدمة دايني (موقع الشحن)')
               : _daysMode
                   ? 'sheets.extend_days_label'.tr()
-                  : 'اختر باقة التمديد',
+                  : tl('اختر باقة التمديد'),
           child: Container(
             decoration: Look.decor(BoxDecoration(
               color: AppColors.surface,
@@ -445,7 +446,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
       if (_selectedPkg != null) ...[
         const SizedBox(height: 14),
         SheetPlanCard(
-          planLabel: 'الباقة المختارة',
+          planLabel: tl('الباقة المختارة'),
           planName: (_selectedPkg!['name'] ?? '—').toString(),
           durationLabel:
               (_selectedDuration ?? '').isEmpty ? null : _selectedDuration,
@@ -453,7 +454,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
           amount: _freeMode
               ? 'sheets.extend_free'.tr()
               : _method == _Method.points
-                  ? '${formatIQD(_selectedPoints.round())} نقطة'
+                  ? tl('{0} نقطة', [formatIQD(_selectedPoints.round())])
                   // «ما يراه الموظّف» (٣٠ نوفمبر): السعر مخفيّ ⇒ «مخفي» — النقاط ليست سعراً فتبقى
                   : Sees.price('$cur ${formatIQD(_selectedPrice.round())}'),
         ),
@@ -461,7 +462,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
           const SizedBox(height: Sp.sm),
           Text(
             _loanMode
-                ? 'من موقع الشحن للمشترك المنتهي: كلّ مرّةٍ يومٌ يبدأ من الآن — بلا مبلغ'
+                ? tl('من موقع الشحن للمشترك المنتهي: كلّ مرّةٍ يومٌ يبدأ من الآن — بلا مبلغ')
                 : 'sheets.extend_days_note'.tr(namedArgs: {'name': _providerName}),
             style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.4),
           ),
@@ -475,10 +476,10 @@ class _ExtendSheetState extends State<_ExtendSheet> {
             child: SheetChoiceTiles(
               compact: true,
               labels: [
-                'الرصيد',
+                tl('الرصيد'),
                 _selectedPoints > 0
-                    ? 'النقاط (${formatIQD(_selectedPoints.round())})'
-                    : 'النقاط',
+                    ? tl('النقاط ({0})', [formatIQD(_selectedPoints.round())])
+                    : tl('النقاط'),
               ],
               icons: const [LucideIcons.wallet300, LucideIcons.star300],
               selectedIndex: _method == _Method.balance ? 0 : 1,
@@ -495,8 +496,8 @@ class _ExtendSheetState extends State<_ExtendSheet> {
             const SizedBox(height: Sp.sm),
             Text(
               _managerBalance < 0
-                  ? 'رصيدك في الساس بالسالب — يُرسَل التمديد والقرار للساس، وقد يرفضه'
-                  : 'رصيدك أقلّ من المبلغ المطلوب — يُرسَل التمديد والقرار للساس، وقد يرفضه',
+                  ? tl('رصيدك في الساس بالسالب — يُرسَل التمديد والقرار للساس، وقد يرفضه')
+                  : tl('رصيدك أقلّ من المبلغ المطلوب — يُرسَل التمديد والقرار للساس، وقد يرفضه'),
               key: const ValueKey('extend-balance-short'),
               style: AppType.muted(color: AppColors.warning).copyWith(fontSize: 12.5, height: 1.4),
             ),
@@ -526,7 +527,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
         if (locked) ...[
           const SizedBox(height: Sp.xs),
           Text(
-            widget.sub.packageChangeNote ?? 'تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ — هذا المشترك ما زال فعّالاً',
+            widget.sub.packageChangeNote ?? tl('تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ — هذا المشترك ما زال فعّالاً'),
             style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.4),
           ),
         ],
@@ -639,7 +640,7 @@ class _PackageRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(R.sm),
                 ),
                 child: Text(
-                  '${formatIQD(points)} نقطة',
+                  tl('{0} نقطة', [formatIQD(points)]),
                   style: AppType.pillLabel(color: AppColors.warningOnSoft)
                       .copyWith(letterSpacing: 0),
                 ),

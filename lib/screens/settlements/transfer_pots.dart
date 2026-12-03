@@ -13,6 +13,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
 import 'tw_cover_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «رصيد الحوالات» (٢٣ نوفمبر — المالك: «بعدها بالماستر مالته، الى ان المدير يسحبها يلا يعلم الحركة انه نزلت للكاش»): ما وصل
 /// حوالةً لكلّ طريقة (زين كاش، ماستر، وأخرى باسمها) — خارج الصندوق حتى «سحب للصندوق». لا عمولة (المالك: «هو يصفرها من يمه»).
@@ -82,8 +83,8 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
             const SizedBox(width: Sp.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('رصيد الحوالات', style: AppType.bodyBold(color: AppColors.textHi)),
-                Text('وصلتك حوالة — خارج الصندوق حتى تسحبها', style: AppType.micro(color: AppColors.textMid)),
+                Text(tl('رصيد الحوالات'), style: AppType.bodyBold(color: AppColors.textHi)),
+                Text(tl('وصلتك حوالة — خارج الصندوق حتى تسحبها'), style: AppType.micro(color: AppColors.textMid)),
               ]),
             ),
           ]),
@@ -91,7 +92,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
           if (pots.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: Sp.sm),
-              child: Text('لا حوالات بعد — حين تستلم مبلغاً بزين كاش أو ماستر يظهر رصيده هنا.',
+              child: Text(tl('لا حوالات بعد — حين تستلم مبلغاً بزين كاش أو ماستر يظهر رصيده هنا.'),
                   key: const ValueKey('transfer-pots-empty'), style: AppType.muted(color: AppColors.textMid)),
             ),
           for (final p in pots) ...[
@@ -108,7 +109,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
               decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.md)),
               child: Row(children: [
                 Expanded(
-                  child: Text('المجموع خارج الصندوق',
+                  child: Text(tl('المجموع خارج الصندوق'),
                       maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid)),
                 ),
                 Text('$cur ${formatIQD(d.total.round())}',
@@ -118,7 +119,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
           ],
           if (!d.canWithdraw && pots.any((p) => p.balance > 0)) ...[
             const SizedBox(height: Sp.x6),
-            Text('السحب للصندوق للمدير وحده.',
+            Text(tl('السحب للصندوق للمدير وحده.'),
                 key: const ValueKey('transfer-pots-owner-only'), style: AppType.micro(color: AppColors.textMid)),
           ],
           if (d.withdrawals.isNotEmpty) ...[
@@ -136,7 +137,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
                   Icon(LucideIcons.history300, size: 16, color: AppColors.textMid),
                   const SizedBox(width: Sp.x6),
                   Expanded(
-                    child: Text('آخر السحوبات ($withdrawals)', style: AppType.label(color: AppColors.textMid)),
+                    child: Text(tl('آخر السحوبات ({0})', [withdrawals]), style: AppType.label(color: AppColors.textMid)),
                   ),
                   Icon(_log ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 16, color: AppColors.textLow),
                 ]),
@@ -175,8 +176,8 @@ class _PotRow extends StatelessWidget {
           if (pot.withdrawn != 0)
             // «وصل» و«· سُحب» قطعتان لا تنكسران — النقطة تنزل مع ما بعدها على الشاشة الضيّقة
             Wrap(children: [
-              Text('وصل ${formatIQD(pot.received.round())} ', style: AppType.micro(color: AppColors.textLow)),
-              Text('· سُحب ${formatIQD(pot.withdrawn.round())}', style: AppType.micro(color: AppColors.textLow)),
+              Text(tl('وصل {0} ', [formatIQD(pot.received.round())]), style: AppType.micro(color: AppColors.textLow)),
+              Text(tl('· سُحب {0}', [formatIQD(pot.withdrawn.round())]), style: AppType.micro(color: AppColors.textLow)),
             ]),
         ]),
       ),
@@ -185,7 +186,7 @@ class _PotRow extends StatelessWidget {
           key: ValueKey('transfer-withdraw-${pot.key}'),
           onPressed: onWithdraw,
           icon: const Icon(LucideIcons.arrowDownToLine300, size: 16),
-          label: const Text('سحب للصندوق'),
+          label: Text(tl('سحب للصندوق')),
           style: OutlinedButton.styleFrom(
             visualDensity: VisualDensity.compact,
             padding: const EdgeInsets.symmetric(horizontal: Sp.md),
@@ -229,7 +230,7 @@ class _WithdrawalRow extends StatelessWidget {
         if (onVoid != null)
           IconButton(
             key: ValueKey('transfer-void-${w.id}'),
-            tooltip: 'إلغاء السحب',
+            tooltip: tl('إلغاء السحب'),
             onPressed: onVoid,
             visualDensity: VisualDensity.compact,
             icon: Icon(LucideIcons.undo2300, size: 18, color: AppColors.textMid),
@@ -300,16 +301,16 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
     const cur = kCurrencyCode;
     if (r.ok) {
       // الإشعار قبل الإغلاق (على الطبقة العليا) فيبقى بعده
-      showSheetSnack(context, r.duplicate ? 'هذا السحب مسجَّلٌ من قبل — لم يُسحب مرّتين' : 'سُحب $cur ${formatIQD(_amount.round())} من ${p.label} إلى الصندوق');
+      showSheetSnack(context, r.duplicate ? tl('هذا السحب مسجَّلٌ من قبل — لم يُسحب مرّتين') : tl('سُحب {0} {1} من {2} إلى الصندوق', [cur, formatIQD(_amount.round()), p.label]));
       Navigator.of(context).pop(true);
       return;
     }
     if (r.unknown) {
       // قد يكون نُفّذ: الشيت يبقى بمفتاحه نفسه فالإعادة لا تسحب مرّتين
-      showSheetSnack(context, 'لم نتأكّد من السحب — حدّث رصيد الحوالات وتأكّد، والإعادة من هنا لا تسحب مرّتين', isError: true);
+      showSheetSnack(context, tl('لم نتأكّد من السحب — حدّث رصيد الحوالات وتأكّد، والإعادة من هنا لا تسحب مرّتين'), isError: true);
       return;
     }
-    showSheetSnack(context, r.message ?? 'تعذّر السحب — لم يُنفَّذ شيء', isError: true);
+    showSheetSnack(context, r.message ?? tl('تعذّر السحب — لم يُنفَّذ شيء'), isError: true);
   }
 
   @override
@@ -323,15 +324,15 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.arrowDownToLine300,
-        title: 'سحب للصندوق',
-        subtitle: 'من رصيد ${p.label} — $cur ${formatIQD(p.balance.round())}',
+        title: tl('سحب للصندوق'),
+        subtitle: tl('من رصيد {0} — {1} {2}', [p.label, cur, formatIQD(p.balance.round())]),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSection(
-            label: 'المبلغ الذي سحبته نقداً',
+            label: tl('المبلغ الذي سحبته نقداً'),
             gap: 9,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SheetBox(
@@ -349,7 +350,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
               Wrap(spacing: 7, runSpacing: 7, children: [
                 SheetQuickChip(
                   key: const ValueKey('transfer-withdraw-full'),
-                  label: 'كامل الرصيد',
+                  label: tl('كامل الرصيد'),
                   icon: LucideIcons.checkCheck300,
                   suggested: true,
                   selected: _amount == full,
@@ -373,7 +374,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
                 counterText: '',
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.zero,
-                hintText: 'ملاحظة (اختياري)',
+                hintText: tl('ملاحظة (اختياري)'),
                 hintStyle: AppType.input(color: AppColors.textPlaceholder),
               ),
             ),
@@ -382,19 +383,19 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             const SizedBox(height: Sp.lg),
             SheetResultBanner(
               icon: over ? LucideIcons.triangleAlert300 : LucideIcons.arrowLeft300,
-              label: over ? 'أكثر من رصيد ${p.label}' : 'يبقى برصيد ${p.label}',
+              label: over ? tl('أكثر من رصيد {0}', [p.label]) : tl('يبقى برصيد {0}', [p.label]),
               value: over ? '$cur ${formatIQD(p.balance.round())} فقط' : '$cur ${formatIQD(left.round())}',
               tone: over ? AppTone.danger : AppTone.brand,
             ),
             const SizedBox(height: Sp.sm),
-            Text('يدخل الصندوق $cur ${formatIQD(_amount.round())} — ويظهر بـ«تسوية الحساب» سطر «سحب من ${p.label}».',
+            Text(tl('يدخل الصندوق {0} {1} — ويظهر بـ«تسوية الحساب» سطر «سحب من {2}».', [cur, formatIQD(_amount.round()), p.label]),
                 style: AppType.muted(color: AppColors.textMid)),
           ],
         ],
       ),
       footer: SheetFooterBar(
         key: const ValueKey('transfer-withdraw-confirm'),
-        label: _amount > 0 && !over ? 'سحب $cur ${formatIQD(_amount.round())} للصندوق' : 'سحب للصندوق',
+        label: _amount > 0 && !over ? tl('سحب {0} {1} للصندوق', [cur, formatIQD(_amount.round())]) : tl('سحب للصندوق'),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: _amount > 0 && !over && !_busy,
@@ -409,9 +410,9 @@ Future<bool?> showTransferVoidSheet(BuildContext context, TransferWithdrawalData
   const cur = kCurrencyCode;
   final ok = await showConfirmSheet(
     context,
-    title: 'إلغاء السحب',
-    message: 'يرجع $cur ${formatIQD(w.amount.abs().round())} لرصيد «${w.label}» ويخرج من الصندوق. لا يُلغى السحب إلّا مرّةً واحدة.',
-    confirmLabel: 'تأكيد الإلغاء',
+    title: tl('إلغاء السحب'),
+    message: tl('يرجع {0} {1} لرصيد «{2}» ويخرج من الصندوق. لا يُلغى السحب إلّا مرّةً واحدة.', [cur, formatIQD(w.amount.abs().round()), w.label]),
+    confirmLabel: tl('تأكيد الإلغاء'),
     icon: LucideIcons.undo2300,
     tone: AppTone.danger,
   );
@@ -419,11 +420,11 @@ Future<bool?> showTransferVoidSheet(BuildContext context, TransferWithdrawalData
   final r = await TransferPayApi.voidWithdrawal(w.id);
   if (!context.mounted) return r.ok;
   if (r.ok) {
-    showSheetSnack(context, r.duplicate ? 'هذا السحب ملغى من قبل' : 'أُلغي السحب — رجع $cur ${formatIQD(w.amount.abs().round())} لرصيد ${w.label}');
+    showSheetSnack(context, r.duplicate ? tl('هذا السحب ملغى من قبل') : tl('أُلغي السحب — رجع {0} {1} لرصيد {2}', [cur, formatIQD(w.amount.abs().round()), w.label]));
   } else if (r.unknown) {
-    showSheetSnack(context, 'لم نتأكّد من الإلغاء — حدّث رصيد الحوالات وتأكّد قبل أن تعيده', isError: true);
+    showSheetSnack(context, tl('لم نتأكّد من الإلغاء — حدّث رصيد الحوالات وتأكّد قبل أن تعيده'), isError: true);
   } else {
-    showSheetSnack(context, r.message ?? 'تعذّر الإلغاء — لم يُنفَّذ شيء', isError: true);
+    showSheetSnack(context, r.message ?? tl('تعذّر الإلغاء — لم يُنفَّذ شيء'), isError: true);
   }
   return r.ok || r.unknown;
 }

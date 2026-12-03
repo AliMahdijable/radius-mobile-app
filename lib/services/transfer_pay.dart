@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../api/transfer_pay_api.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الحوالات» (٢٣ نوفمبر — المالك: «نحتاج طريقة نعلم انه الفلوس هو استلمهن عن طريق الماستر كارد… مو اجت… مال الصندوق مباشرة»):
 /// طريقة استلام المبلغ في التفعيل النقديّ والتسديد وإضافة الرصيد — كاش (الافتراضيّ) أو حوالة بطريقتها. الكاش يدخل الصندوق وبيد
@@ -25,10 +26,10 @@ class PaidVia {
   bool get valid => key != 'other' || (name ?? '').trim().isNotEmpty;
 
   String get label => switch (key) {
-        'zaincash' => 'زين كاش',
-        'master' => 'ماستر',
-        'other' => (name ?? '').trim().isEmpty ? 'أخرى' : name!.trim(),
-        _ => 'كاش',
+        'zaincash' => tl('زين كاش'),
+        'master' => tl('ماستر'),
+        'other' => (name ?? '').trim().isEmpty ? tl('أخرى') : name!.trim(),
+        _ => tl('كاش'),
       };
 
   /// ما يُضاف لجسم الطلب — والكاش لا يُرسل شيئاً (خادمٌ أقدم وأحدث يعدّانه كاشاً كما كان).

@@ -19,6 +19,7 @@ import 'notif_sound_engine.dart';
 import 'notif_sounds.dart';
 import 'owner_broadcast_push.dart';
 import 'app_version.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// FCM lifecycle: تسجيل/إلغاء توكن + معالجة الرسائل.
 ///
@@ -92,7 +93,7 @@ class FcmService {
   /// افتراضيّة: تصل للشريط بلا نافذةٍ منبثقة (مقيس على 3.0.20+185 بالمحاكي: channel=fcm_fallback_notification_channel، importance=3).
   /// تُنشأ هنا مرّةً بأهميّةٍ عالية (والمستخدم يملك تعديلها بعد ذلك من إعدادات الهاتف).
   static const channelId = 'mysvcs_fcm';
-  static const _channelName = 'إشعارات الحساب';
+  static final _channelName = tl('إشعارات الحساب');
 
   /// أنواعٌ تحتاج صوتاً ونافذةً منبثقة ولو كان التطبيق مفتوحاً: كانت شريطاً صامتاً ٤ ثوانٍ بلا أثرٍ في شريط الإشعارات فيفوت الوكيل.
   /// و«طلب شراء من المتجر» (٢٣ نوفمبر): مشتركٌ ينتظر وكيله كطلب التجديد. و«الصيانة والمبيعات» (٢٣ نوفمبر): أنجز الفريق مهمّةً
@@ -110,10 +111,10 @@ class FcmService {
       await DeviceAlertsService.instance.init();
       await FlutterLocalNotificationsPlugin()
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-          ?.createNotificationChannel(const AndroidNotificationChannel(
+          ?.createNotificationChannel(AndroidNotificationChannel(
             channelId,
             _channelName,
-            description: 'تذاكر المشتركين وطلبات التجديد وتنبيهات الحساب',
+            description: tl('تذاكر المشتركين وطلبات التجديد وتنبيهات الحساب'),
             importance: Importance.high,
           ));
     } catch (e) {

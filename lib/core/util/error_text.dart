@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import '../platform/store_policy.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// يحوّل أيّ خطأ إلى جملة عربيّة قصيرة تصلح للعرض.
 ///
@@ -29,35 +30,35 @@ String humanError(Object? e, {String? fallback}) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return 'انتهت مهلة الاتصال — تحقّق من الشبكة وأعد المحاولة';
+        return tl('انتهت مهلة الاتصال — تحقّق من الشبكة وأعد المحاولة');
       case DioExceptionType.connectionError:
-        return 'تعذّر الوصول إلى الخادم — تحقّق من الإنترنت';
+        return tl('تعذّر الوصول إلى الخادم — تحقّق من الإنترنت');
       case DioExceptionType.badCertificate:
-        return 'شهادة أمان غير صالحة';
+        return tl('شهادة أمان غير صالحة');
       case DioExceptionType.cancel:
-        return 'أُلغي الطلب';
+        return tl('أُلغي الطلب');
       case DioExceptionType.badResponse:
         return _fromStatus(e.response?.statusCode, e.response?.data);
       case DioExceptionType.transformTimeout:
-        return 'الردّ أكبر ممّا يمكن معالجته — أعد المحاولة';
+        return tl('الردّ أكبر ممّا يمكن معالجته — أعد المحاولة');
       case DioExceptionType.unknown:
         // ⚠️ `unknown` بلا ردّ = عطل نقل غالباً (مقبس مقطوع، DNS).
         // Dio يضعه هنا حين لا يعرف، فنقرأ السبب لا النوع.
         final inner = e.error;
         if (inner is SocketException || inner is HttpException) {
-          return 'انقطع الاتصال بالخادم — أعد المحاولة';
+          return tl('انقطع الاتصال بالخادم — أعد المحاولة');
         }
         if (inner is TimeoutException) {
-          return 'انتهت مهلة الاتصال — تحقّق من الشبكة';
+          return tl('انتهت مهلة الاتصال — تحقّق من الشبكة');
         }
-        return fallback ?? 'تعذّر إتمام العمليّة';
+        return fallback ?? tl('تعذّر إتمام العمليّة');
     }
   }
-  if (e is TimeoutException) return 'انتهت المهلة — أعد المحاولة';
-  if (e is SocketException) return 'تعذّر الوصول إلى الخادم — تحقّق من الإنترنت';
-  if (e is HttpException) return 'انقطع الاتصال بالخادم — أعد المحاولة';
-  if (e is FormatException) return 'ردّ غير مفهوم من الخادم';
-  return fallback ?? 'تعذّر إتمام العمليّة';
+  if (e is TimeoutException) return tl('انتهت المهلة — أعد المحاولة');
+  if (e is SocketException) return tl('تعذّر الوصول إلى الخادم — تحقّق من الإنترنت');
+  if (e is HttpException) return tl('انقطع الاتصال بالخادم — أعد المحاولة');
+  if (e is FormatException) return tl('ردّ غير مفهوم من الخادم');
+  return fallback ?? tl('تعذّر إتمام العمليّة');
 }
 
 /// رسالة الخادم إن كانت عربيّةً مفهومة، وإلّا جملةٌ حسب رمز الحالة.
@@ -73,24 +74,24 @@ String _fromStatus(int? code, Object? body) {
   }
   switch (code) {
     case 400:
-      return 'طلب غير صالح';
+      return tl('طلب غير صالح');
     case 401:
-      return 'انتهت الجلسة — سجّل الدخول من جديد';
+      return tl('انتهت الجلسة — سجّل الدخول من جديد');
     case 403:
-      return 'لا تملك صلاحيّة هذه العمليّة';
+      return tl('لا تملك صلاحيّة هذه العمليّة');
     case 404:
-      return 'غير موجود';
+      return tl('غير موجود');
     case 409:
-      return 'تعارض — القيمة مستعملة سلفاً';
+      return tl('تعارض — القيمة مستعملة سلفاً');
     case 429:
-      return 'محاولات كثيرة — انتظر قليلاً';
+      return tl('محاولات كثيرة — انتظر قليلاً');
     case 502:
     case 503:
     case 504:
-      return 'الخادم لا يستجيب مؤقّتاً — أعد المحاولة';
+      return tl('الخادم لا يستجيب مؤقّتاً — أعد المحاولة');
     default:
-      if (code != null && code >= 500) return 'خطأ في الخادم';
-      return 'تعذّر إتمام العمليّة';
+      if (code != null && code >= 500) return tl('خطأ في الخادم');
+      return tl('تعذّر إتمام العمليّة');
   }
 }
 

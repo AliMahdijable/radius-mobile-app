@@ -25,6 +25,7 @@ import '../../../models/merged_company.dart';
 import '../../../services/merged_mode.dart';
 import '../widgets/first_discount_field.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «مشترك جديد» لجلسات ايرث لنك — يفتحه `showAddSubscriberSheet` بدل شيت
 /// SAS4 حين يكون معرّف المدير المحفوظ `earthlink:<idx>`، بلا سحبٍ للإغلاق.
@@ -556,7 +557,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
           title: 'sheets.el_add.title'.tr(),
           subtitle: widget.company == null
               ? 'sheets.el_add.subtitle'.tr()
-              : '${'sheets.el_add.subtitle'.tr()} — في «${widget.company!.name}»',
+              : tl('{0} — في «{1}»', ['sheets.el_add.subtitle'.tr(), widget.company!.name]),
           onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
         ),
         footer: SheetFooterBar(
@@ -939,12 +940,12 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
       // «ما يراه الموظّف»: السعر والخصم والكلفة أرقام سعر ⇒ لا صفوف حين يُخفى
       if (Sees.prices && fd > 0 && full != null) ...[
         SheetRowData(
-          label: 'السعر قبل الخصم',
+          label: tl('السعر قبل الخصم'),
           value: '$cur ${formatIQD(full.round())}',
           valueColor: AppColors.textMid,
         ),
         SheetRowData(
-          label: 'خصم أوّل تفعيل',
+          label: tl('خصم أوّل تفعيل'),
           value: '$cur -${formatIQD(fd)}',
           valueColor: AppColors.brandAccent,
         ),

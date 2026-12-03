@@ -20,6 +20,7 @@ import '../tw_cover_line.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/print_feedback.dart';
 import '../../subscribers/sheets/payment_void_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// سند التسوية: اللقطة، وحصص المنفّذين، والحركات، والطباعة، والإلغاء.
 /// يُرجع `true` حين أُلغي السجلّ (فتعيد الشاشة الحساب).
@@ -427,7 +428,7 @@ class _DetailSheetState extends State<_DetailSheet> {
                     ),
                   ),
                   Icon(
-                    _showMoves ? LucideIcons.chevronDown300 : LucideIcons.chevronLeft300,
+                    _showMoves ? LucideIcons.chevronDown300 : tlChevronFwd,
                     size: 16,
                     color: AppColors.textLow,
                   ),

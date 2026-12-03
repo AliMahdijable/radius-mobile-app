@@ -9,6 +9,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'v2/report_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تقارير الأرصدة» بـ«كل الشركات» و«الكل» في الشريط (٢٢ نوفمبر — بند المقترح: «فتراتها تبقى مثل ما هي. بـ«كل الشركات» يظهر جدول
 /// المحصَّل والمتبقّي والربح لكلّ شركة»): لكلّ شركةٍ فترتها الجارية (الأحدث) بأرقامها كما يحسبها الخادم — لا جمع فتراتٍ مختلفة
@@ -68,7 +69,7 @@ class _BalanceCompaniesCardState extends State<BalanceCompaniesCard> {
   Future<void> _one(MergedCompany c, int seq) async {
     final r = await BalanceReportsApi.overview(companyKey: c.key);
     if (!mounted || seq != _seq) return;
-    setState(() => _lines[c.key] = _Line(c, data: r.ok ? r.data : null, error: r.ok ? null : (r.message ?? 'تعذّر تحميل تقارير الأرصدة')));
+    setState(() => _lines[c.key] = _Line(c, data: r.ok ? r.data : null, error: r.ok ? null : (r.message ?? tl('تعذّر تحميل تقارير الأرصدة'))));
   }
 
   RpCompany _rp(MergedCompany c, {String? note}) => RpCompany(key: c.key, name: c.name, colorIndex: c.colorIndex, note: note);
@@ -84,7 +85,7 @@ class _BalanceCompaniesCardState extends State<BalanceCompaniesCard> {
     for (final l in _lines.values) {
       if (l.loading) {
         lines.add(RpCompanyLine(company: _rp(l.c), state: RpCompanyState.loading));
-        outside.add('${l.c.name} (تُقرأ)');
+        outside.add(tl('{0} (تُقرأ)', [l.c.name]));
         continue;
       }
       final d = l.data;
@@ -94,17 +95,17 @@ class _BalanceCompaniesCardState extends State<BalanceCompaniesCard> {
         continue;
       }
       if (!d.featureEnabled) {
-        quiet.add('«${l.c.name}» غير مفعّلة');
+        quiet.add(tl('«{0}» غير مفعّلة', [l.c.name]));
         continue;
       }
       if (d.periods.isEmpty) {
-        quiet.add('«${l.c.name}» بلا شحنٍ مسجَّل');
+        quiet.add(tl('«{0}» بلا شحنٍ مسجَّل', [l.c.name]));
         continue;
       }
       final p = d.periods.first;
       final iqd = l.c.currency == null || l.c.currency == 'IQD';
       if (!iqd) {
-        quiet.add('«${l.c.name}» بعملتها (${l.c.currency}) — خارج المجموع');
+        quiet.add(tl('«{0}» بعملتها ({1}) — خارج المجموع', [l.c.name, l.c.currency]));
       }
       lines.add(RpCompanyLine(
         company: _rp(l.c),
@@ -127,11 +128,11 @@ class _BalanceCompaniesCardState extends State<BalanceCompaniesCard> {
       children: [
         RpSortedCompanyTable(
           sortKey: 'balances',
-          heads: const ['المحصَّل', 'المتبقّي', 'ربحك'],
+          heads: [tl('المحصَّل'), tl('المتبقّي'), tl('ربحك')],
           tones: const [RpTone.money, RpTone.debt, RpTone.brand],
           lines: lines,
           total: [collected, unknownRemaining ? null : remaining, unknownProfit ? null : profit],
-          outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+          outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
           onTap: widget.onPick == null
               ? null
               : (c) {
@@ -148,8 +149,8 @@ class _BalanceCompaniesCardState extends State<BalanceCompaniesCard> {
         const SizedBox(height: Sp.x6),
         Text(
           [
-            'لكلّ شركةٍ فترتها الجارية — تواريخها تختلف بين الشركات',
-            if (unknownRemaining) 'شحنٌ بلا مبلغ ⇒ متبقّيه وربحه «—» حتى يُكتب',
+            tl('لكلّ شركةٍ فترتها الجارية — تواريخها تختلف بين الشركات'),
+            if (unknownRemaining) tl('شحنٌ بلا مبلغ ⇒ متبقّيه وربحه «—» حتى يُكتب'),
             ...quiet,
           ].join(' · '),
           style: AppType.micro(color: AppColors.textLow),

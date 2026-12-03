@@ -5,6 +5,7 @@ import '../../../services/subscribers_check.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// درجة المقياس: سليم · قريبٌ من الحدّ · مشكلة.
 enum _Lvl { ok, near, bad }
@@ -21,8 +22,8 @@ class SubsMetricStrip extends StatelessWidget {
   final ConnectionAlertThresholds limits;
 
   static String lanText(String lan) => switch (lan) {
-        'unplugged' => 'مفصول',
-        'on' => 'موصول',
+        'unplugged' => tl('مفصول'),
+        'on' => tl('موصول'),
         '1000' => '1G',
         _ => int.tryParse(lan) != null ? '${lan}M' : lan,
       };
@@ -38,15 +39,15 @@ class SubsMetricStrip extends StatelessWidget {
     final t = limits;
     _Lvl lvl(ConnectionProblemKind k, bool near) => bad.contains(k) ? _Lvl.bad : (near ? _Lvl.near : _Lvl.ok);
     final cells = <Widget>[
-      if (x.sig != null) _cell('الإشارة', '${x.sig} dBm', lvl(ConnectionProblemKind.signal, x.sig! - t.signalDbm <= 5)),
+      if (x.sig != null) _cell(tl('الإشارة'), '${x.sig} dBm', lvl(ConnectionProblemKind.signal, x.sig! - t.signalDbm <= 5)),
       if (x.ccq != null) _cell('CCQ', '${x.ccq}%', lvl(ConnectionProblemKind.ccq, x.ccq! - t.ccqPct <= 10)),
-      if (x.lan != null) _cell('الكيبل', lanText(x.lan!), lvl(ConnectionProblemKind.cable, false)),
+      if (x.lan != null) _cell(tl('الكيبل'), lanText(x.lan!), lvl(ConnectionProblemKind.cable, false)),
       if (x.rx != null)
-        _cell('الضوء', '${x.rx!.toStringAsFixed(1)} dBm', lvl(ConnectionProblemKind.fiberRx, x.rx! - t.fiberRxDbm <= 2)),
+        _cell(tl('الضوء'), '${x.rx!.toStringAsFixed(1)} dBm', lvl(ConnectionProblemKind.fiberRx, x.rx! - t.fiberRxDbm <= 2)),
       if (x.temp != null)
-        _cell('الحرارة', '${x.temp!.round()}°C', lvl(ConnectionProblemKind.fiberTemp, t.fiberTempC - x.temp! <= 5)),
+        _cell(tl('الحرارة'), '${x.temp!.round()}°C', lvl(ConnectionProblemKind.fiberTemp, t.fiberTempC - x.temp! <= 5)),
     ];
-    if (cells.isEmpty && x.ms != null) cells.add(_cell('الاستجابة', '${x.ms} ms', _Lvl.ok));
+    if (cells.isEmpty && x.ms != null) cells.add(_cell(tl('الاستجابة'), '${x.ms} ms', _Lvl.ok));
     if (cells.isEmpty) return const SizedBox.shrink();
     return Row(children: [
       for (var i = 0; i < cells.length; i++) ...[

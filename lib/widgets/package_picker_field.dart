@@ -11,6 +11,7 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../core/widgets/app_sheet.dart';
 import '../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حقل اختيار الباقة — حقلٌ واحد يفتح قائمةً، بدل صفوف اختيارٍ طويلة.
 ///
@@ -61,14 +62,14 @@ const int _searchThreshold = 6;
 String _priceLabel(num v) =>
     '$kCurrencyCode ${formatIQD(v.round())}';
 
-String _pointsLabel(num v) => '${formatIQD(v.round())} نقطة';
+String _pointsLabel(num v) => tl('{0} نقطة', [formatIQD(v.round())]);
 
 /// «١٨ باقة» بعدد المعدود العربيّ: باقة واحدة · باقتان · ٣–١٠ باقات · ١١+ باقة.
 String _countLabel(int n) {
-  if (n == 1) return 'باقة واحدة';
-  if (n == 2) return 'باقتان';
-  if (n >= 3 && n <= 10) return '$n باقات';
-  return '$n باقة';
+  if (n == 1) return tl('باقة واحدة');
+  if (n == 2) return tl('باقتان');
+  if (n >= 3 && n <= 10) return tl('{0} باقات', [n]);
+  return tl('{0} باقة', [n]);
 }
 
 /// ما يقرؤه قارئ الشاشة للباقة: الاسم، السعر، النقاط، «الحاليّة».
@@ -79,8 +80,8 @@ String _spokenValue(PackageOption o, {required bool current}) {
   if (price != null) parts.add(_priceLabel(price));
   final points = o.points ?? 0;
   if (points > 0) parts.add(_pointsLabel(points));
-  if (current) parts.add('الحاليّة');
-  return parts.join('، ');
+  if (current) parts.add(tl('الحاليّة'));
+  return parts.join(tl('، '));
 }
 
 /// يفتح ورقة الباقات ويعيد معرّف المختارة، أو `null` إن أُغلقت بلا اختيار.
@@ -208,9 +209,9 @@ class PackagePickerField extends StatelessWidget {
     final String spoken;
     final Widget value;
     if (loading) {
-      spoken = 'جارٍ تحميل الباقات';
+      spoken = tl('جارٍ تحميل الباقات');
       value = Text(
-        'جارٍ تحميل الباقات…',
+        tl('جارٍ تحميل الباقات…'),
         style: AppType.input(color: AppColors.textLow),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -253,7 +254,7 @@ class PackagePickerField extends StatelessWidget {
       enabled: live,
       label: label,
       value: spoken,
-      hint: live ? 'اضغط لاختيار باقة' : null,
+      hint: live ? tl('اضغط لاختيار باقة') : null,
       onTap: live ? () => _open(context) : null,
       excludeSemantics: true,
       child: Material(
@@ -358,7 +359,7 @@ class _CurrentChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return const ToneChip(label: 'الحاليّة', tone: AppTone.brand, dense: true);
+    return ToneChip(label: tl('الحاليّة'), tone: AppTone.brand, dense: true);
   }
 }
 
@@ -454,7 +455,7 @@ class _PackagePickerSheetState extends State<_PackagePickerSheet> {
                       size: 28, color: AppColors.textHint),
                   const SizedBox(height: Sp.sm),
                   Text(
-                    'لا توجد باقة بهذا الاسم',
+                    tl('لا توجد باقة بهذا الاسم'),
                     style: AppType.body(color: AppColors.textMid),
                     textAlign: TextAlign.center,
                   ),
@@ -508,7 +509,7 @@ class _PackagePickerSheetState extends State<_PackagePickerSheet> {
                       const EdgeInsets.fromLTRB(Sp.xl, Sp.md, Sp.xl, Sp.sm),
                   child: SheetSearchField(
                     controller: _search,
-                    hint: 'ابحث باسم الباقة…',
+                    hint: tl('ابحث باسم الباقة…'),
                     onChanged: (v) => setState(() => _query = v),
                   ),
                 ),

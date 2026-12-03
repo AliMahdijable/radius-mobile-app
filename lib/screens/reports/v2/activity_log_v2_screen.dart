@@ -36,6 +36,7 @@ import 'report_period.dart';
 import 'report_prefs.dart';
 import 'report_sheets.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «سجلّ الحركات» على الشكل الموحّد (٢٢ نوفمبر — «كمل بقية التقارير»): الفترة ← الشركات ← الفلاتر ← «حسب الشركة» ← الأعداد
 /// (ولمسها حركاتها) ← العدد يوماً بيوم ← «قسّم حسب» النوع/المدير/الموظّف/اليوم ← الحركات يوماً يوماً + بحث ← التصدير بالفلاتر حرفاً.
@@ -124,11 +125,11 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   int _visible = _page;
 
   /// «رتّب حسب» فوق الحركات (المالك ٢٣ نوفمبر) — القواعد كالموقع حرفاً (core/util/order_rules.dart)، والمفتاح نفسه.
-  static const _rowFields = [
+  static final _rowFields = [
     rpDateField,
-    OrderField('amount', 'المبلغ', OrderKind.number),
-    OrderField('name', 'الاسم', OrderKind.text),
-    OrderField('type', 'النوع', OrderKind.text),
+    OrderField('amount', tl('المبلغ'), OrderKind.number),
+    OrderField('name', tl('الاسم'), OrderKind.text),
+    OrderField('type', tl('النوع'), OrderKind.text),
   ];
   OrderValue _rowSort = rpDateDesc;
 
@@ -298,7 +299,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   /// ايرث لنك المفتوحة بفلتر موظّف (واحدٍ أو أكثر).
   bool get _elEmployeeFilter => !_merged && ProviderService.isEarthlink && _employeeIds(_open).isNotEmpty;
 
-  static const _elNote = 'ايرث لنك: الصرفيّات لا تُفرز بالموظّف — لا تُدمج تحت فلتر الموظّف';
+  static final _elNote = tl('ايرث لنك: الصرفيّات لا تُفرز بالموظّف — لا تُدمج تحت فلتر الموظّف');
 
   /// موظّفو الشركة المختارون — واحدٌ أو أكثر (lib/api/employee_filter.dart).
   List<int> _employeeIds(String group) => [
@@ -445,11 +446,11 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   Future<void> _loadCo(MergedCompany c, int seq) async {
     final f = _f!;
     if (c.provider == MergedProvider.ftth || c.provider == MergedProvider.fiberx) {
-      setState(() => _cos[c.key] = _Co(c, reason: 'لا حركاتٍ تُقرأ لنوعها من هنا'));
+      setState(() => _cos[c.key] = _Co(c, reason: tl('لا حركاتٍ تُقرأ لنوعها من هنا')));
       return;
     }
     if (MergedMode.pagePermAny(c.key, const [_perm]) == false) {
-      setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess('سجلّها')));
+      setState(() => _cos[c.key] = _Co(c, reason: MergedMode.noAccess(tl('سجلّها'))));
       return;
     }
     final ids = _actorIds(c.key) ?? [c.adminId];
@@ -522,7 +523,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
       builder: (ctx) => StatefulBuilder(builder: (ctx, setSheet) {
         _sheetRefresh = () => setSheet(() {});
         return RpFilterSheet(
-          subtitle: 'سجلّ الحركات · ${f.range.name}',
+          subtitle: tl('سجلّ الحركات · {0}', [f.range.name]),
           initial: f,
           now: _now,
           loadingPeople: keys.any((k) => !_people.containsKey(k ?? _open)),
@@ -535,7 +536,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
                 managers: _people[k ?? _open]?.managers ?? const [],
                 employees: _people[k ?? _open]?.employees ?? const [],
                 error: _people.containsKey(k ?? _open) && _people[k ?? _open]!.managers == null && _people[k ?? _open]!.employees == null
-                    ? 'تعذّر جلب مدرائها وموظّفيها'
+                    ? tl('تعذّر جلب مدرائها وموظّفيها')
                     : null,
               ),
           ],
@@ -597,7 +598,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   // ═══════════════ التصدير ═══════════════
 
   List<String> get _columns => [
-        if (_merged) 'الشركة',
+        if (_merged) tl('الشركة'),
         'reports.col_subscriber'.tr(),
         'reports.col_username'.tr(),
         'reports.col_amount'.tr(),
@@ -638,16 +639,16 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
         if (!co.included) '${co.c.name} (${co.reason ?? 'تعذّرت'})',
     ];
     return [
-      if (_merged) 'الشركات: ${inc.join('، ')}',
-      if (_merged && out.isNotEmpty) 'خارج الملفّ: ${out.join('، ')}',
-      if (_merged) 'الصرفيّات لا تُخلط هنا — تظهر في سجلّ كلّ شركةٍ حين تُفتح وحدها',
+      if (_merged) tl('الشركات: {0}', [inc.join(tl('، '))]),
+      if (_merged && out.isNotEmpty) tl('خارج الملفّ: {0}', [out.join(tl('، '))]),
+      if (_merged) tl('الصرفيّات لا تُخلط هنا — تظهر في سجلّ كلّ شركةٍ حين تُفتح وحدها'),
       if (_elEmployeeFilter) _elNote,
       for (final c in _chips()) c.label,
-      if (drill != null) 'الحركات: $drill',
-      if (withSearch && q.isNotEmpty) 'بحث: «$q»',
+      if (drill != null) tl('الحركات: {0}', [drill]),
+      if (withSearch && q.isNotEmpty) tl('بحث: «{0}»', [q]),
       if (sorted) orderLine(_rowFields, _rowSort) ?? '',
-      'عدد الحركات: $count',
-      if (!complete) 'ناقص: الفترة أطول من أن تُجلب كلّها مرّةً واحدة — صدّرها على أجزاء',
+      tl('عدد الحركات: {0}', [count]),
+      if (!complete) tl('ناقص: الفترة أطول من أن تُجلب كلّها مرّةً واحدة — صدّرها على أجزاء'),
     ];
   }
 
@@ -657,7 +658,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     final v = _view();
     if (v == null) return;
     if (_busy) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('انتظر حتى تكتمل الحركات ثمّ صدّر')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى تكتمل الحركات ثمّ صدّر'))));
       return;
     }
     var rows = v.rows;
@@ -693,7 +694,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     final rows = v.rows.where(pick).toList();
     final scope = [
       _f!.range.name,
-      if (_merged) [for (final co in _cos.values) if (co.included) co.c.name].join('، '),
+      if (_merged) [for (final co in _cos.values) if (co.included) co.c.name].join(tl('، ')),
     ].join(' · ');
     showModalBottomSheet<void>(
       context: context,
@@ -715,14 +716,14 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
               query: q,
               total: shown.length,
               days: ActivityLogView.days(shown, companyOf: _merged ? (r) => _coOf(r, v.co) : null, limit: 80, commissionOf: _commOf, twOf: _twOf),
-              more: shown.length > 80 ? 'الأولى 80 — كلّها بالتصدير' : null,
+              more: shown.length > 80 ? tl('الأولى 80 — كلّها بالتصدير') : null,
               onSearch: (x) => setLocal(() => q = x),
-              empty: s.isEmpty ? null : 'لا حركة تطابق «$s»',
+              empty: s.isEmpty ? null : tl('لا حركة تطابق «{0}»', [s]),
             ),
             onExport: () => _exportAll('share',
                 title: k.label,
                 pick: s.isEmpty ? pick : (r) => pick(r) && ActivityLogView.search([r], s).isNotEmpty,
-                drill: s.isEmpty ? k.label : '${k.label} — بحث «$s»',
+                drill: s.isEmpty ? k.label : tl('{0} — بحث «{1}»', [k.label, s]),
                 withSearch: false),
           );
         });
@@ -737,7 +738,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     for (final p in list ?? const <RpPerson>[]) {
       if (p.id == id) return p.name;
     }
-    return manager ? 'مدير' : 'موظّف';
+    return manager ? tl('مدير') : tl('موظّف');
   }
 
   String _groupName(String group) => group == _open ? '' : ' (${MergedMode.companyOf(group)?.name ?? ''})';
@@ -748,9 +749,9 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     final owner = f.managerMode == RpManagerMode.owner;
     for (final e in f.managers.entries) {
       if (e.value.isEmpty) continue;
-      final names = [for (final id in e.value) _nameOf(e.key, id, manager: true)].join('، ');
+      final names = [for (final id in e.value) _nameOf(e.key, id, manager: true)].join(tl('، '));
       // «+ الفرعيّين» حين ضُمّوا فعلاً (الشجرة معروفة ولمن اختاره فرعيّون) — لا قبل أن يرسل الخادم parent_id
-      final subs = !owner && f.withSubs && (_actorIds(e.key)?.length ?? 0) > e.value.length ? ' + الفرعيّين' : '';
+      final subs = !owner && f.withSubs && (_actorIds(e.key)?.length ?? 0) > e.value.length ? tl(' + الفرعيّين') : '';
       out.add(RpChip('${owner ? 'مدير المشترك' : 'المدير'}: $names$subs${_groupName(e.key)}', onRemove: () {
         final m = {...f.managers}..remove(e.key);
         _apply(f.copyWith(managers: m));
@@ -758,14 +759,14 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     }
     for (final e in f.employees.entries) {
       if (e.value.isEmpty) continue;
-      final names = [for (final id in e.value) _nameOf(e.key, id, manager: false)].join('، ');
+      final names = [for (final id in e.value) _nameOf(e.key, id, manager: false)].join(tl('، '));
       out.add(RpChip('${e.value.length > 1 ? 'الموظّفون' : 'الموظّف'}: $names${_groupName(e.key)}', onRemove: () {
         final m = {...f.employees}..remove(e.key);
         _apply(f.copyWith(employees: m));
       }));
     }
     if (f.types.isNotEmpty) {
-      out.add(RpChip('النوع: ${[for (final t in f.types) ActivityLogView.typeLabel(t)].join('، ')}',
+      out.add(RpChip(tl('النوع: {0}', [[for (final t in f.types) ActivityLogView.typeLabel(t)].join(tl('، '))]),
           onRemove: () => _apply(f.copyWith(types: const []))));
     }
     final pays = _pays;
@@ -790,7 +791,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
       case 'الموظّف':
         return ActivityLogView.shares(
             v.rows,
-            (r) => (r.actingEmployeeFullName ?? '').trim().isNotEmpty ? r.actingEmployeeFullName!.trim() : 'المدير نفسه',
+            (r) => (r.actingEmployeeFullName ?? '').trim().isNotEmpty ? r.actingEmployeeFullName!.trim() : tl('المدير نفسه'),
             companyOf: co);
       default:
         return ActivityLogView.shares(v.rows, (r) {
@@ -815,7 +816,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
             elevation: 0,
             scrolledUnderElevation: 0,
             title: Text(
-              _merged ? 'سجلّ الحركات · كل الشركات' : 'reports.activity_log'.tr(),
+              _merged ? tl('سجلّ الحركات · كل الشركات') : 'reports.activity_log'.tr(),
               style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
             ),
             iconTheme: IconThemeData(color: AppColors.textHi),
@@ -873,14 +874,14 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
       if (_merged && _cos.values.any((c) => c.loading)) {
         parts.add(Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.xl),
-          child: Center(child: Text('جارٍ قراءة سجلّات الشركات…', style: AppType.muted(color: AppColors.textMid))),
+          child: Center(child: Text(tl('جارٍ قراءة سجلّات الشركات…'), style: AppType.muted(color: AppColors.textMid))),
         ));
       }
       return _gapped(parts);
     }
     parts.add(RpKpiGrid(kpis: ActivityLogView.kpis(v.rows), compareWith: '', onTap: (k) => _drill(k, v)));
     if (_merged) {
-      parts.add(Text('الصرفيّات لا تُخلط هنا — تظهر في سجلّ كلّ شركةٍ حين تُفتح وحدها',
+      parts.add(Text(tl('الصرفيّات لا تُخلط هنا — تظهر في سجلّ كلّ شركةٍ حين تُفتح وحدها'),
           style: AppType.micro(color: AppColors.textMid), maxLines: 2));
     }
     if (_elEmployeeFilter) parts.add(Text(_elNote, style: AppType.micro(color: AppColors.textMid), maxLines: 2));
@@ -897,7 +898,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
         _tab = i;
         _tabAll = false;
       }),
-      more: shares.length > cap ? 'عرض الكلّ (${shares.length})' : null,
+      more: shares.length > cap ? tl('عرض الكلّ ({0})', [shares.length]) : null,
       onMore: () => setState(() => _tabAll = true),
     ));
     final rows = sortList(ActivityLogView.search(v.rows, _q), _rowSort, _rowFields, _rowValue);
@@ -910,14 +911,14 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
           ? ActivityLogView.days(rows, companyOf: _merged ? (r) => _coOf(r, v.co) : null, limit: _visible, commissionOf: _commOf, twOf: _twOf)
           : rpFlat(rows, _visible, (r) => ActivityLogView.row(r, company: _merged ? _coOf(r, v.co) : null, commission: _commOf(r), tw: _twOf(r)), _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
-      more: rows.length > _visible ? 'عرض المزيد (${rows.length - _visible})' : null,
+      more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,
       onMore: () => setState(() => _visible += _page),
       onSearch: (q) => setState(() {
         _q = q;
         _visible = _page;
       }),
-      note: v.complete ? null : 'الفترة طويلة جدّاً — لم تُجلب كلّ حركاتها، فالأعداد قد تنقص',
-      empty: _q.trim().isEmpty ? 'لا حركات بهذه الفترة' : 'لا حركة تطابق «${_q.trim()}»',
+      note: v.complete ? null : tl('الفترة طويلة جدّاً — لم تُجلب كلّ حركاتها، فالأعداد قد تنقص'),
+      empty: _q.trim().isEmpty ? tl('لا حركات بهذه الفترة') : tl('لا حركة تطابق «{0}»', [_q.trim()]),
     ));
     parts.add(RpExportBar(
       onPdf: () => _exportAll('pdf'),
@@ -937,7 +938,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     for (final co in _cos.values) {
       if (co.loading) {
         lines.add(RpCompanyLine(company: _rp(co.c), state: RpCompanyState.loading));
-        outside.add('${co.c.name} (تُقرأ)');
+        outside.add(tl('{0} (تُقرأ)', [co.c.name]));
       } else if (!co.included) {
         lines.add(RpCompanyLine(company: _rp(co.c, note: co.reason), state: RpCompanyState.failed));
         outside.add('${co.c.name} (${co.reason ?? 'تعذّرت'})');
@@ -953,14 +954,14 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     ];
     return RpCompanyTable(
       fold: _fold('companies'),
-      heads: const ['تفعيل وتمديد', 'تسديد وديون', 'الحركات'],
+      heads: [tl('تفعيل وتمديد'), tl('تسديد وديون'), tl('الحركات')],
       lines: lines,
       total: [
         inc.fold<num>(0, (a, l) => a + (l.a ?? 0)),
         inc.fold<num>(0, (a, l) => a + (l.b ?? 0)),
         inc.fold<num>(0, (a, l) => a + (l.c ?? 0)),
       ],
-      outside: outside.isEmpty ? null : 'خارج المجموع الآن: ${outside.join(' · ')}',
+      outside: outside.isEmpty ? null : tl('خارج المجموع الآن: {0}', [outside.join(' · ')]),
       onTap: (c) => _apply(_f!.copyWith(companies: {c.key})),
       onRetry: (c) => _retry(c.key),
     );

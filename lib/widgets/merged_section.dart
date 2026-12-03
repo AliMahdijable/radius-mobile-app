@@ -13,6 +13,7 @@ import '../theme/typography.dart';
 import 'merged_company_pick.dart';
 import 'merged_company_strip.dart';
 import '../services/merged_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ما يعرضه قسمٌ من «قوائم أخرى» الآن في «كل الشركات».
 class MergedSectionInfo {
@@ -500,7 +501,7 @@ class _OpenOnlyPageState extends State<_OpenOnlyPage> {
                       const SizedBox(height: Sp.md),
                       Text(
                         widget.denied
-                            ? MergedMode.noAccess(widget.title.isEmpty ? 'هذا القسم في «$name»' : '«${widget.title}» في «$name»')
+                            ? MergedMode.noAccess(widget.title.isEmpty ? tl('هذا القسم في «{0}»', [name]) : tl('«{0}» في «{1}»', [widget.title, name]))
                             : (widget.served ? 'merged.open_only_title' : 'merged.not_served_title').trm(args: [widget.title, name]),
                         textAlign: TextAlign.center,
                         style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 15, height: 1.5),
@@ -508,7 +509,7 @@ class _OpenOnlyPageState extends State<_OpenOnlyPage> {
                       const SizedBox(height: Sp.sm),
                       Text(
                         widget.denied
-                            ? 'صلاحيّاتك في كلّ صفحةٍ يحدّدها مديرها — بقيّة صفحاتك كما هي'
+                            ? tl('صلاحيّاتك في كلّ صفحةٍ يحدّدها مديرها — بقيّة صفحاتك كما هي')
                             : widget.served
                                 ? 'merged.open_only_body'.trm(args: [widget.reason])
                                 : widget.reason,

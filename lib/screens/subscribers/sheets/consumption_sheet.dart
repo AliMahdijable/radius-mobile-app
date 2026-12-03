@@ -14,6 +14,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/util/bytes_format.dart';
 import '../../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// استهلاك المشترك — يوميّ عبر أيّام الشهر، أو شهريّ عبر شهور السنة.
 ///
@@ -151,7 +152,7 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
     if (id == null || id.isEmpty) {
       setState(() {
         _loading = false;
-        _error = 'لا معرّف لهذا المشترك';
+        _error = tl('لا معرّف لهذا المشترك');
       });
       return;
     }
@@ -225,7 +226,7 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.activity300,
-        title: 'الاستهلاك',
+        title: tl('الاستهلاك'),
         subtitle: Sees.nameOf(widget.sub.fullName, widget.sub.username),
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -259,9 +260,9 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
               name: ProviderService.label,
             )
           else if (_report == null || _report!.isEmpty)
-            const _Notice(
+            _Notice(
               icon: LucideIcons.inbox300,
-              text: 'لا استهلاك مسجَّل في هذه المدّة',
+              text: tl('لا استهلاك مسجَّل في هذه المدّة'),
             )
           else ...[
             if (_focusBucket != null) ...[
@@ -306,20 +307,20 @@ class _KitTotals extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: _tile(current ? 'هذا الشهر' : 'الشهر', v(t?.month), AppColors.brand)),
+            Expanded(child: _tile(current ? tl('هذا الشهر') : tl('الشهر'), v(t?.month), AppColors.brand)),
             if (current) ...[
               const SizedBox(width: Sp.sm),
-              Expanded(child: _tile('اليوم', v(t?.today), AppColors.success)),
+              Expanded(child: _tile(tl('اليوم'), v(t?.today), AppColors.success)),
               if (t?.yesterday != null) ...[
                 const SizedBox(width: Sp.sm),
-                Expanded(child: _tile('أمس', v(t?.yesterday), AppColors.info)),
+                Expanded(child: _tile(tl('أمس'), v(t?.yesterday), AppColors.info)),
               ],
             ],
           ],
         ),
         const SizedBox(height: Sp.md),
         Text(
-          'التفصيل اليوميّ غير متاح عند $name — هذه مجاميعه',
+          tl('التفصيل اليوميّ غير متاح عند {0} — هذه مجاميعه', [name]),
           textAlign: TextAlign.center,
           style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.4),
         ),
@@ -360,7 +361,7 @@ class _TypeToggle extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Row(
       children: [
-        for (final e in const [('daily', 'يوميّ'), ('monthly', 'شهريّ')]) ...[
+        for (final e in [('daily', tl('يوميّ')), ('monthly', tl('شهريّ'))]) ...[
           if (e.$1 != 'daily') const SizedBox(width: Sp.sm),
           Expanded(
             child: InkWell(
@@ -420,7 +421,7 @@ class _PeriodBar extends StatelessWidget {
         IconButton(
           onPressed: onNext,
           icon: Icon(
-            LucideIcons.chevronLeft300,
+            tlChevronFwd,
             size: 18,
             // المعطَّل باهت: الحدّ الزمنيّ يُرى لا يُكتشف بالمحاولة.
             color: onNext == null ? AppColors.textLow : AppColors.textMid,
@@ -446,11 +447,11 @@ class _Totals extends StatelessWidget {
     final tx = f?.tx ?? report.buckets.fold<int>(0, (a, b) => a + b.tx);
     return Row(
       children: [
-        Expanded(child: _tile('الإجمالي', total, AppColors.brand)),
+        Expanded(child: _tile(tl('الإجمالي'), total, AppColors.brand)),
         const SizedBox(width: Sp.sm),
-        Expanded(child: _tile('التحميل', rx, AppColors.success)),
+        Expanded(child: _tile(tl('التحميل'), rx, AppColors.success)),
         const SizedBox(width: Sp.sm),
-        Expanded(child: _tile('الرفع', tx, AppColors.info)),
+        Expanded(child: _tile(tl('الرفع'), tx, AppColors.info)),
       ],
     );
   }
@@ -488,8 +489,8 @@ class _FocusLabel extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: 'شهر $month', style: AppType.bodyStrong(color: AppColors.textHi)),
-        if (canPick) TextSpan(text: '  ·  انقر على عمود شهرٍ لعرضه', style: AppType.micro(color: AppColors.textMid)),
+        TextSpan(text: tl('شهر {0}', [month]), style: AppType.bodyStrong(color: AppColors.textHi)),
+        if (canPick) TextSpan(text: tl('  ·  انقر على عمود شهرٍ لعرضه'), style: AppType.micro(color: AppColors.textMid)),
       ]),
       key: const ValueKey('cons-focus-label'),
       textAlign: TextAlign.center,
@@ -696,7 +697,7 @@ class _Bar extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected == true,
-      label: 'شهر $label',
+      label: tl('شهر {0}', [label]),
       child: InkWell(
         key: ValueKey('cons-bar-${bucket.index}'),
         onTap: tap,

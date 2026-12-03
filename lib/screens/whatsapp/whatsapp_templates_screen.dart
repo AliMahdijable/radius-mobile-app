@@ -13,45 +13,46 @@ import '../../core/widgets/app_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import 'widgets/message_weight_card.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Label عربي لكل متغير قالب — يظهر بـtooltip + كـsubtitle داخل
 /// الـchip في الـEditTemplateSheet. مطابق v1
 /// mobile-app/lib/models/template_model.dart:90-117.
-const Map<String, String> _kVariableLabels = {
+final Map<String, String> _kVariableLabels = {
   // Subscriber
-  '{firstname}': 'الاسم الأول',
-  '{subscriber_name}': 'اسم المشترك',
-  '{username}': 'اسم المستخدم',
+  '{firstname}': tl('الاسم الأول'),
+  '{subscriber_name}': tl('اسم المشترك'),
+  '{username}': tl('اسم المستخدم'),
   // وسيط البوّابة §10: الخادم يملؤه برمز وكيل المُرسِل في كلّ قالب — يدخل به
   // المشترك تطبيق MyServices مع يوزره (يُعرض في «بوابة المشترك»).
-  '{agent_code}': 'رمز الوكيل',
+  '{agent_code}': tl('رمز الوكيل'),
   // «كلمة سر المشترك» (١٠ نوفمبر): الخادم يقرؤها من الشركة لحظة الإرسال وتصل رقم المشترك وحده (لا تُخزَّن)؛
   // شركةٌ تمنع قراءتها ⇒ يُحذف سطرها من الرسالة. مع {username} و{agent_code} = بيانات دخوله لتطبيق MyServices.
-  '{password}': 'كلمة مرور المشترك',
-  '{phone}': 'رقم الهاتف',
+  '{password}': tl('كلمة مرور المشترك'),
+  '{phone}': tl('رقم الهاتف'),
   // اسمها في «بوابة المشترك» إن كتبه الحساب، وإلّا اسم الساس (الخادم: server/packageNames.js)؛ والأصل بـ{sas_package_name}
-  '{package_name}': 'اسم الباقة',
-  '{sas_package_name}': 'اسم الباقة في الساس',
-  '{package_price}': 'سعر الباقة',
-  '{days_remaining}': 'الأيام المتبقية',
-  '{expiry_date}': 'تاريخ الانتهاء',
-  '{debt_amount}': 'مبلغ الدين',
-  '{credit_amount}': 'الرصيد',
-  '{paid_amount}': 'المبلغ المدفوع',
-  '{payment_date}': 'تاريخ التسديد',
-  '{discount_amount}': 'قيمة الخصم',
-  '{discounted_price}': 'السعر بعد الخصم',
+  '{package_name}': tl('اسم الباقة'),
+  '{sas_package_name}': tl('اسم الباقة في الساس'),
+  '{package_price}': tl('سعر الباقة'),
+  '{days_remaining}': tl('الأيام المتبقية'),
+  '{expiry_date}': tl('تاريخ الانتهاء'),
+  '{debt_amount}': tl('مبلغ الدين'),
+  '{credit_amount}': tl('الرصيد'),
+  '{paid_amount}': tl('المبلغ المدفوع'),
+  '{payment_date}': tl('تاريخ التسديد'),
+  '{discount_amount}': tl('قيمة الخصم'),
+  '{discounted_price}': tl('السعر بعد الخصم'),
   // Manager
-  '{manager_name}': 'اسم المدير',
-  '{manager_username}': 'معرّف المدير',
-  '{amount}': 'المبلغ',
-  '{action_type}': 'نوع الحركة',
-  '{previous_credit}': 'الرصيد السابق',
-  '{current_credit}': 'الرصيد الحالي',
-  '{sas_debts}': 'ديون الساس',
-  '{other_debts}': 'ديون أخرى',
-  '{total_debts}': 'مجموع الديون',
-  '{movement_description}': 'وصف الحركة',
+  '{manager_name}': tl('اسم المدير'),
+  '{manager_username}': tl('معرّف المدير'),
+  '{amount}': tl('المبلغ'),
+  '{action_type}': tl('نوع الحركة'),
+  '{previous_credit}': tl('الرصيد السابق'),
+  '{current_credit}': tl('الرصيد الحالي'),
+  '{sas_debts}': tl('ديون الساس'),
+  '{other_debts}': tl('ديون أخرى'),
+  '{total_debts}': tl('مجموع الديون'),
+  '{movement_description}': tl('وصف الحركة'),
 };
 
 /// قائمة قوالب الواتساب القابلة للتحرير. كل قالب له:
@@ -110,58 +111,58 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
     '{movement_description}',
   ];
 
-  static const _knownTypes = <_TemplateDef>[
+  static final _knownTypes = <_TemplateDef>[
     _TemplateDef(
       type: 'welcome_message',
-      label: 'رسالة الترحيب',
+      label: tl('رسالة الترحيب'),
       icon: LucideIcons.handshake300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'activation_notice',
-      label: 'إشعار التفعيل',
+      label: tl('إشعار التفعيل'),
       icon: LucideIcons.zap300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'renewal',
-      label: 'إشعار التمديد',
+      label: tl('إشعار التمديد'),
       icon: LucideIcons.calendarPlus300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'payment_confirmation',
-      label: 'تأكيد التسديد',
+      label: tl('تأكيد التسديد'),
       icon: LucideIcons.banknote300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'debt_reminder',
-      label: 'تذكير الدين',
+      label: tl('تذكير الدين'),
       icon: LucideIcons.alertCircle300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'expiry_warning',
-      label: 'تذكير قرب الانتهاء',
+      label: tl('تذكير قرب الانتهاء'),
       icon: LucideIcons.clock300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'service_end',
-      label: 'إشعار الانتهاء',
+      label: tl('إشعار الانتهاء'),
       icon: LucideIcons.timerOff300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'subscriber_info',
-      label: 'معلومات المشترك',
+      label: tl('معلومات المشترك'),
       icon: LucideIcons.info300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'manager_agent',
-      label: 'إشعار مدير فرعي',
+      label: tl('إشعار مدير فرعي'),
       icon: LucideIcons.shield300,
       placeholders: _managerVariables,
     ),
@@ -210,19 +211,19 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('توليد ${missing.length} قالباً؟'),
+        title: Text(tl('توليد {0} قالباً؟', [missing.length])),
         content: Text(
-          'ستُنشأ القوالب الناقصة بنصوصٍ جاهزة صالحة للإرسال:\n\n'
-          '${missing.map((d) => '• ${d.label}').join('\n')}\n\n'
-          'القوالب الموجودة لن تتغيّر.',
+          tl('ستُنشأ القوالب الناقصة بنصوصٍ جاهزة صالحة للإرسال:\n\n'
+          '{0}\n\n'
+          'القوالب الموجودة لن تتغيّر.', [missing.map((d) => '• ${d.label}').join('\n')]),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(c).pop(false),
-              child: const Text('إلغاء')),
+              child: Text(tl('إلغاء'))),
           TextButton(
               onPressed: () => Navigator.of(c).pop(true),
-              child: const Text('توليد')),
+              child: Text(tl('توليد'))),
         ],
       ),
     );
@@ -249,8 +250,8 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(failed.isEmpty
-          ? 'تم توليد $done قالباً'
-          : 'تم $done · تعذّر: ${failed.join('، ')}'),
+          ? tl('تم توليد {0} قالباً', [done])
+          : tl('تم {0} · تعذّر: {1}', [done, failed.join(tl('، '))])),
       backgroundColor: failed.isEmpty ? AppColors.brand : AppColors.error,
       behavior: SnackBarBehavior.floating,
     ));
@@ -298,7 +299,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
-            'قوالب الواتساب',
+            tl('قوالب الواتساب'),
             style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
           ),
           iconTheme: IconThemeData(color: AppColors.textHi),
@@ -313,7 +314,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
                         width: 14, height: 14,
                         child: CircularProgressIndicator(strokeWidth: 1.8))
                     : const Icon(LucideIcons.sparkles300, size: 16),
-                label: Text('توليد ${_missingTypes(all).length}'),
+                label: Text(tl('توليد {0}', [_missingTypes(all).length])),
                 style: TextButton.styleFrom(foregroundColor: accent),
               ),
           ],
@@ -441,14 +442,14 @@ class _TemplateTile extends StatelessWidget {
                     ] else ...[
                       const SizedBox(height: 4),
                       Text(
-                        'لم يُضبط بعد — اضغط للتحرير',
+                        tl('لم يُضبط بعد — اضغط للتحرير'),
                         style: AppType.muted().copyWith(fontSize: 11),
                       ),
                     ],
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
             ],
           ),
         ),
@@ -460,13 +461,13 @@ class _TemplateTile extends StatelessWidget {
     String label;
     Color color;
     if (isActive) {
-      label = 'مفعّل';
+      label = tl('مفعّل');
       color = AppColors.channelWhatsApp;
     } else if (hasBody) {
-      label = 'معطّل';
+      label = tl('معطّل');
       color = AppColors.warning;
     } else {
-      label = 'فارغ';
+      label = tl('فارغ');
       color = AppColors.textLow;
     }
     return Container(
@@ -539,24 +540,24 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
     final options = [
       (
         value: 'auto',
-        label: 'تلقائي',
+        label: tl('تلقائي'),
         icon: LucideIcons.split300,
         color: AppColors.brand,
-        hint: 'يحترم ربط المشترك (تلغرام لو مربوط، وإلا واتساب)',
+        hint: tl('يحترم ربط المشترك (تلغرام لو مربوط، وإلا واتساب)'),
       ),
       (
         value: 'whatsapp',
-        label: 'واتساب فقط',
+        label: tl('واتساب فقط'),
         icon: LucideIcons.messageCircle300,
         color: AppColors.channelWhatsApp,
-        hint: 'يجبر الواتساب حتى للمربوطين بتلغرام',
+        hint: tl('يجبر الواتساب حتى للمربوطين بتلغرام'),
       ),
       (
         value: 'telegram',
-        label: 'تلغرام فقط',
+        label: tl('تلغرام فقط'),
         icon: LucideIcons.send300,
         color: AppColors.channelTelegram,
-        hint: 'يجبر تلغرام — يفشل للمشترك غير المربوط',
+        hint: tl('يجبر تلغرام — يفشل للمشترك غير المربوط'),
       ),
     ];
     return Container(
@@ -569,7 +570,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('قناة الإرسال', style: AppType.bodyBold()),
+          Text(tl('قناة الإرسال'), style: AppType.bodyBold()),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -677,8 +678,8 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              'نصٌّ مقترح جاهز — عدّله كما تشاء، ثمّ اضغط «حفظ» ليُعتمد. '
-              'لم يُحفظ بعد.',
+              tl('نصٌّ مقترح جاهز — عدّله كما تشاء، ثمّ اضغط «حفظ» ليُعتمد. '
+              'لم يُحفظ بعد.'),
               style: AppType.muted(color: AppTone.info.onSoft),
             ),
           ),
@@ -698,16 +699,16 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('استعادة النصّ المقترح؟'),
-          content: const Text('سيُستبدل النصّ الحاليّ بالنصّ الجاهز. '
-              'لن يُحفظ إلّا بعد ضغطك «حفظ».'),
+          title: Text(tl('استعادة النصّ المقترح؟')),
+          content: Text(tl('سيُستبدل النصّ الحاليّ بالنصّ الجاهز. '
+              'لن يُحفظ إلّا بعد ضغطك «حفظ».')),
           actions: [
             TextButton(
                 onPressed: () => Navigator.of(c).pop(false),
-                child: const Text('إلغاء')),
+                child: Text(tl('إلغاء'))),
             TextButton(
                 onPressed: () => Navigator.of(c).pop(true),
-                child: const Text('استعادة')),
+                child: Text(tl('استعادة'))),
           ],
         ),
       );
@@ -730,7 +731,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
     setState(() => _saving = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(r.ok ? 'تم الحفظ' : (r.message ?? 'تعذّر الحفظ')),
+        content: Text(r.ok ? tl('تم الحفظ') : (r.message ?? tl('تعذّر الحفظ'))),
         backgroundColor: r.ok ? AppColors.brand : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
@@ -745,16 +746,16 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        title: const Text('حذف القالب'),
-        content: Text('حذف قالب "${widget.def.label}"؟'),
+        title: Text(tl('حذف القالب')),
+        content: Text(tl('حذف قالب "{0}"؟', [widget.def.label])),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('إلغاء')),
+              child: Text(tl('إلغاء'))),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('حذف'),
+            child: Text(tl('حذف')),
           ),
         ],
       ),
@@ -766,7 +767,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
     setState(() => _saving = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(r.ok ? 'تم الحذف' : (r.message ?? 'تعذّر الحذف')),
+        content: Text(r.ok ? tl('تم الحذف') : (r.message ?? tl('تعذّر الحذف'))),
         backgroundColor: r.ok ? AppColors.brand : AppColors.error,
         behavior: SnackBarBehavior.floating,
       ),
@@ -787,13 +788,13 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
       header: SheetHeaderBar(
         icon: widget.def.icon,
         title: widget.def.label,
-        subtitle: 'قالب رسالة واتساب',
+        subtitle: tl('قالب رسالة واتساب'),
         tint: AppColors.channelWhatsApp,
         tintBg: AppColors.channelWhatsAppSoftBg,
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _saving ? 'جارٍ الحفظ...' : 'حفظ',
+        label: _saving ? tl('جارٍ الحفظ...') : tl('حفظ'),
         icon: LucideIcons.save300,
         busy: _saving,
         onPressed: _save,
@@ -838,15 +839,15 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             activeThumbColor: accent,
-            title: const Text(
-              'القالب مفعّل',
+            title: Text(
+              tl('القالب مفعّل'),
               style: TextStyle(
                   fontSize: 13, height: 1.35, fontWeight: FontWeight.w700),
             ),
             subtitle: Text(
               _isActive
-                  ? 'الـbackend سيستعمل هذا القالب لإرسال الإشعارات'
-                  : 'الـbackend سيتجاهل القالب حتى لو الـtoggle مفعّل',
+                  ? tl('الـbackend سيستعمل هذا القالب لإرسال الإشعارات')
+                  : tl('الـbackend سيتجاهل القالب حتى لو الـtoggle مفعّل'),
               style: AppType.muted().copyWith(fontSize: 11),
             ),
             value: _isActive,
@@ -862,7 +863,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
               child: Row(
                 children: [
                   Text(
-                    'إضافة متغير',
+                    tl('إضافة متغير'),
                     style: AppType.muted(color: AppColors.textMid)
                         .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
@@ -889,7 +890,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
             const SizedBox(height: Sp.md),
           ],
           Text(
-            'نص الرسالة',
+            tl('نص الرسالة'),
             style: AppType.muted(color: AppColors.textMid)
                 .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
           ),
@@ -900,7 +901,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
             minLines: 8,
             style: AppType.input(color: AppColors.textHi),
             decoration: InputDecoration(
-              hintText: 'مثلاً: مرحباً {name}، باقتك {package}…',
+              hintText: tl('مثلاً: مرحباً {name}، باقتك {package}…'),
               hintStyle: AppType.input(color: AppColors.textLow),
               filled: true,
               fillColor: AppColors.surface,

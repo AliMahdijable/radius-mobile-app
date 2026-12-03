@@ -18,6 +18,7 @@ import '../../../theme/typography.dart';
 import '../widgets/device_ip_link.dart';
 import '../widgets/_grade.dart';
 import '../../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 class DevicesCheckScreen extends StatefulWidget {
   const DevicesCheckScreen({super.key, required this.devices, required this.viaVpn, this.onOpenFull, this.runner});
@@ -128,7 +129,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
           context,
           DevicesCheck.reportText(rs,
               viaVpn: widget.viaVpn, progress: _run.running ? (done: _run.done, total: _run.total) : null),
-          label: 'تقرير الفحص');
+          label: tl('تقرير الفحص'));
       return;
     }
     // «كل الشركات»: تقرير كلّ شركةٍ تحت اسمها، وسطر من لم تُفحص ولماذا — والمختارة وحدها إن اختيرت
@@ -145,8 +146,8 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     }
     if (!mounted) return;
     // أثناء الفحص: ما لم يكتمل يُقال أوّلاً (من لم يبدأ لا يغيب بصمت)
-    if (_run.running) parts.insert(0, 'لم يكتمل الفحص: ${_run.done} من ${_run.total}');
-    await copyToClipboard(context, parts.join('\n\n'), label: 'تقرير الفحص');
+    if (_run.running) parts.insert(0, tl('لم يكتمل الفحص: {0} من {1}', [_run.done, _run.total]));
+    await copyToClipboard(context, parts.join('\n\n'), label: tl('تقرير الفحص'));
   }
 
   @override
@@ -155,12 +156,12 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         // العنوان يصغر ليتّسع بجانب الأزرار (أضيق شاشة ×١٫٢: «الفحص الشا…»)
-        title: FitLine(child: Text(widget.single ? widget.devices.first.name : 'الفحص الشامل', maxLines: 1, overflow: TextOverflow.ellipsis)),
+        title: FitLine(child: Text(widget.single ? widget.devices.first.name : tl('الفحص الشامل'), maxLines: 1, overflow: TextOverflow.ellipsis)),
         actions: [
           if (widget.onOpenFull != null)
             IconButton(
               key: const ValueKey('check-open-full'),
-              tooltip: 'الصفحة الكاملة (التعديل)',
+              tooltip: tl('الصفحة الكاملة (التعديل)'),
               onPressed: widget.onOpenFull,
               icon: const Icon(LucideIcons.settings2300, size: 20),
             ),
@@ -169,14 +170,14 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
             builder: (_, __) => Row(mainAxisSize: MainAxisSize.min, children: [
               IconButton(
                 key: const ValueKey('check-copy'),
-                tooltip: 'نسخ التقرير',
+                tooltip: tl('نسخ التقرير'),
                 // ٩ نوفمبر: يُنسخ ما اكتمل ولو بقي جهازٌ بطيء يُقرأ
                 onPressed: _run.reports.isEmpty ? null : _copyAll,
                 icon: const Icon(LucideIcons.copy300, size: 20),
               ),
               IconButton(
                 key: const ValueKey('check-again'),
-                tooltip: 'أعد الفحص',
+                tooltip: tl('أعد الفحص'),
                 onPressed: _run.running ? null : _run.run,
                 icon: const Icon(LucideIcons.refreshCw300, size: 20),
               ),
@@ -203,8 +204,8 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
                   rs.first.state != CheckState.down) ...[
                 const SizedBox(height: Sp.sm),
                 Text(
-                  'عبر الـVPN وصلنا الجهاز ويردّ، بس معلوماته الحيّة لم تُقرأ — للمايكروتك تحتاج خدمة API مفعّلة بالراوتر، ولليوبيكويتي '
-                  'يوزر وكلمة مرور الويب الصحيحين (من «الصفحة الكاملة» ⇐ التعديل).',
+                  tl('عبر الـVPN وصلنا الجهاز ويردّ، بس معلوماته الحيّة لم تُقرأ — للمايكروتك تحتاج خدمة API مفعّلة بالراوتر، ولليوبيكويتي '
+                  'يوزر وكلمة مرور الويب الصحيحين (من «الصفحة الكاملة» ⇐ التعديل).'),
                   key: const ValueKey('check-no-vitals'),
                   style: AppType.muted(color: AppColors.textMid),
                 ),
@@ -212,7 +213,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
               if (!_run.running && rs.isEmpty && _run.error == null)
                 Padding(
                   padding: const EdgeInsets.all(Sp.xl),
-                  child: Text('لا أجهزة للفحص', textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
+                  child: Text(tl('لا أجهزة للفحص'), textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
                 ),
             ],
           );
@@ -242,12 +243,12 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     final running = _run.running;
     final total = _run.total;
     final title = running
-        ? (widget.single ? 'يقرأ الجهاز…' : 'يفحص أجهزتك…')
+        ? (widget.single ? tl('يقرأ الجهاز…') : tl('يفحص أجهزتك…'))
         : _run.error != null
-            ? 'ما اكتمل الفحص'
+            ? tl('ما اكتمل الفحص')
             : widget.single
-                ? 'قُرئ الجهاز'
-                : 'فُحصت ${rs.length} ${rs.length == 1 ? 'جهاز' : 'أجهزة'}';
+                ? tl('قُرئ الجهاز')
+                : tl('فُحصت {0} {1}', [rs.length, rs.length == 1 ? tl('جهاز') : tl('أجهزة')]);
     return Container(
       key: const ValueKey('check-head'),
       padding: const EdgeInsets.all(Sp.md),
@@ -263,10 +264,10 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
               const SizedBox(height: 2),
               Text(
                 merged
-                    ? 'كل الشركات — كلّ شركةٍ بطريقها'
+                    ? tl('كل الشركات — كلّ شركةٍ بطريقها')
                     : vpn
-                        ? (widget.single ? 'عبر الـVPN — الخادم يقرؤه وأنت بعيد' : 'عبر الـVPN — الخادم يفحصها وأنت بعيد')
-                        : 'من شبكتك — الجهاز نفسه، ومشتركو السكترات، ومنافذ السويتشات',
+                        ? (widget.single ? tl('عبر الـVPN — الخادم يقرؤه وأنت بعيد') : tl('عبر الـVPN — الخادم يفحصها وأنت بعيد'))
+                        : tl('من شبكتك — الجهاز نفسه، ومشتركو السكترات، ومنافذ السويتشات'),
                 style: AppType.micro(color: AppColors.textMid),
               ),
             ]),
@@ -299,7 +300,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
               key: const ValueKey('check-rerun-unread'),
               onPressed: _run.rerunUnread,
               icon: const Icon(LucideIcons.refreshCw300, size: 16),
-              label: Text('أعد قراءة غير المقروء (${_run.unreadCount})'),
+              label: Text(tl('أعد قراءة غير المقروء ({0})', [_run.unreadCount])),
             ),
           ),
         ],
@@ -311,8 +312,8 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
   String _progress() {
     final slow = _run.slowPending.length;
     final left = _run.total - _run.done;
-    if (slow > 0 && left <= slow) return 'بانتظار $slow ${slow == 1 ? 'جهاز بطيء' : 'أجهزة بطيئة'}…';
-    return 'يفحص ${_run.done} من ${_run.total}…${slow > 0 ? ' · بطيء $slow' : ''}';
+    if (slow > 0 && left <= slow) return tl('بانتظار {0} {1}…', [slow, slow == 1 ? tl('جهاز بطيء') : tl('أجهزة بطيئة')]);
+    return tl('يفحص {0} من {1}…{2}', [_run.done, _run.total, slow > 0 ? tl(' · بطيء {0}', [slow]) : '']);
   }
 
   /// «كل الشركات»: سطرٌ لكلّ شركة — طريقها وعدد أجهزتها، أو لماذا لم تُفحص (بلا VPN تُسمّى، لا «طافية»). شركةٌ لها نتائج تُضغط
@@ -321,8 +322,8 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     final withResults = <String>{for (final r in rs) if (m.companyOf[r.device.id] != null) m.companyOf[r.device.id]!};
     final picked = _company == null ? null : m.states[_company]?.part.company;
     final hint = picked != null
-        ? '«${picked.name}» وحدها — اضغطها ثانيةً لعرض الكلّ'
-        : (withResults.length > 1 ? 'اضغط شركةً لعرض أجهزتها وحدها' : null);
+        ? tl('«{0}» وحدها — اضغطها ثانيةً لعرض الكلّ', [picked.name])
+        : (withResults.length > 1 ? tl('اضغط شركةً لعرض أجهزتها وحدها') : null);
     return Container(
       key: const ValueKey('check-companies'),
       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.sm),
@@ -354,15 +355,15 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     final n = s.part.devices.length;
     final count = '$n ${n == 1 ? 'جهاز' : 'أجهزة'}';
     final (IconData icon, AppTone tone, String text) = switch (s.status) {
-      MergedCheckStatus.waiting => (LucideIcons.hourglass300, AppTone.neutral, 'بانتظار دورها · $count'),
+      MergedCheckStatus.waiting => (LucideIcons.hourglass300, AppTone.neutral, tl('بانتظار دورها · {0}', [count])),
       MergedCheckStatus.running => (LucideIcons.loader300, AppTone.brand, '${s.viaVpn ? 'تُفحص عبر VPN الشركة' : 'تُفحص من شبكتك'}… · $count'),
       MergedCheckStatus.done => (
           LucideIcons.circleCheck300,
           AppTone.success,
           '${s.viaVpn ? 'عبر VPN الشركة' : 'من شبكتك'} · $count${s.defaultLimits ? ' · بالحدود الافتراضيّة (تعذّرت قراءة إعداداتها)' : ''}'
         ),
-      MergedCheckStatus.noVpn => (LucideIcons.shieldOff300, AppTone.warning, s.message ?? 'تحتاج VPN للفحص الشامل'),
-      MergedCheckStatus.failed => (LucideIcons.triangleAlert300, AppTone.danger, s.message ?? 'تعذّر الفحص'),
+      MergedCheckStatus.noVpn => (LucideIcons.shieldOff300, AppTone.warning, s.message ?? tl('تحتاج VPN للفحص الشامل')),
+      MergedCheckStatus.failed => (LucideIcons.triangleAlert300, AppTone.danger, s.message ?? tl('تعذّر الفحص')),
     };
     return Material(
       key: ValueKey('check-company-${c.key}'),
@@ -393,7 +394,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
             ),
             const SizedBox(width: Sp.sm),
             if (on) ...[
-              _pill('معروضة', AppTone.brand),
+              _pill(tl('معروضة'), AppTone.brand),
               const SizedBox(width: Sp.x6),
             ],
             Icon(icon, size: 18, color: s.status == MergedCheckStatus.waiting ? AppColors.textLow : tone.fill),
@@ -412,7 +413,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
         Icon(LucideIcons.triangleAlert300, size: 18, color: tone.fill),
         const SizedBox(width: Sp.sm),
         Expanded(child: Text(_run.error!, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: tone.onSoft))),
-        TextButton(onPressed: _run.run, child: const Text('أعد المحاولة')),
+        TextButton(onPressed: _run.run, child: Text(tl('أعد المحاولة'))),
       ]),
     );
   }
@@ -494,7 +495,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
         color: Colors.transparent,
         child: InkWell(
           // الضغط المطوّل ينسخ تقرير الجهاز؛ والفتح لكلّ قسمٍ بزرّه وحده
-          onLongPress: () => copyToClipboard(context, r.toText(), label: 'تقرير ${r.device.name}'),
+          onLongPress: () => copyToClipboard(context, r.toText(), label: tl('تقرير {0}', [r.device.name])),
           child: Padding(
             padding: const EdgeInsets.all(Sp.md),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -573,7 +574,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
           key: ValueKey('check-more-$key'),
           onPressed: () => _toggle(key),
           icon: Icon(open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 16),
-          label: Text(open ? 'إخفاء' : 'عرض $what ($hidden)'),
+          label: Text(open ? tl('إخفاء') : tl('عرض {0} ({1})', [what, hidden])),
         ),
       );
 
@@ -588,11 +589,11 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     final head = olt
         ? '${partial ? 'الضوء ${r.subs.length} من ${r.lightsWanted}' : 'المشتركون (ONU) ${r.subs.length}'}'
             '${r.subsBad > 0 ? ' — ${r.subsBad} ضوءهم ضعيف' : (partial ? ' — المقروء جيّد' : ' — ضوءهم كلّه جيّد')}'
-        : 'المشتركون ${r.subs.length}${r.subsBad > 0 ? ' — ${r.subsBad} فيهم مشكلة' : ' — كلّهم بخير'}';
+        : tl('المشتركون {0}{1}', [r.subs.length, r.subsBad > 0 ? tl(' — {0} فيهم مشكلة', [r.subsBad]) : tl(' — كلّهم بخير')]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _sectionHead(LucideIcons.users300, head),
       for (final s in shown) _subRow(s, r.device.id),
-      if (r.subs.length > shown.length || open) _more(key, open, r.subs.length - shown.length, 'كلّ المشتركين'),
+      if (r.subs.length > shown.length || open) _more(key, open, r.subs.length - shown.length, tl('كلّ المشتركين')),
     ]);
   }
 
@@ -607,7 +608,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     final sub = _run.subscriberOn(deviceId, user) ??
         (_run.isRemote(deviceId) ? null : await NotificationRouter.findSubscriber(user));
     if (sub == null) {
-      messenger?.showSnackBar(SnackBar(content: Text('تعذّر فتح «$user» الآن — ابحث عنه من «المشتركين»')));
+      messenger?.showSnackBar(SnackBar(content: Text(tl('تعذّر فتح «{0}» الآن — ابحث عنه من «المشتركين»', [user]))));
       return;
     }
     await nav.push(MaterialPageRoute<void>(builder: (_) => SubscriberDetailScreen(sub: sub)));
@@ -615,7 +616,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
 
   Future<void> _copyMac(CheckSub s) async {
     final m = s.mac;
-    await copyToClipboard(context, m == null ? s.title : DevicesCheck.fmtMac(m), label: m == null ? 'الاسم' : 'الماك');
+    await copyToClipboard(context, m == null ? s.title : DevicesCheck.fmtMac(m), label: m == null ? tl('الاسم') : tl('الماك'));
   }
 
   Widget _subRow(CheckSub s, int deviceId) {
@@ -684,7 +685,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
               ],
               if (s.ccq != null) ...[
                 const SizedBox(width: Sp.xs),
-                _pill('CCQ ${s.ccq}٪', s.lowCcq ? AppTone.warning : AppTone.success),
+                _pill(tl('CCQ {0}٪', [s.ccq]), s.lowCcq ? AppTone.warning : AppTone.success),
               ],
               if (s.rxRate != null || s.txRate != null) ...[
                 const SizedBox(width: Sp.xs),
@@ -723,12 +724,12 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     final open = _open.contains(key);
     final flagged = r.ports.where((p) => p.flagged).toList();
     final shown = open ? r.ports : flagged.take(4).toList();
-    final head = 'المنافذ ${r.portsUp ?? 0}/${r.portsTotal ?? r.ports.length} تعمل'
-        '${flagged.isEmpty ? '' : ' — ${flagged.length} فيها ملاحظات'}';
+    final head = tl('المنافذ {0}/{1} تعمل'
+        '{2}', [r.portsUp ?? 0, r.portsTotal ?? r.ports.length, flagged.isEmpty ? '' : tl(' — {0} فيها ملاحظات', [flagged.length])]);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _sectionHead(LucideIcons.cable300, head),
       for (final p in shown) _portRow(p),
-      if (r.ports.length > shown.length || open) _more(key, open, r.ports.length - shown.length, 'كلّ المنافذ'),
+      if (r.ports.length > shown.length || open) _more(key, open, r.ports.length - shown.length, tl('كلّ المنافذ')),
     ]);
   }
 
@@ -751,7 +752,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
             child: Text(p.name, style: AppType.label(color: AppColors.textHi)),
           ),
           const Spacer(),
-          Text(p.up ? (p.speed ?? 'يعمل') : 'متوقّف', style: AppType.micro(color: AppColors.textMid)),
+          Text(p.up ? (p.speed ?? tl('يعمل')) : tl('متوقّف'), style: AppType.micro(color: AppColors.textMid)),
         ]),
         for (final n in p.notes)
           Padding(

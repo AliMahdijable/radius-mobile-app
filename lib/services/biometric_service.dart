@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import '../core/platform/app_platform.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قفل التطبيق بالبصمة / Face ID. التفعيل اختياري — لو الجهاز ما
 /// عنده biometrics مسجلة، الـtoggle يبقى معطّلاً.
@@ -59,12 +60,12 @@ class BiometricService {
   /// لو فشل ما نفعّل (يمنع الـlockout بسبب bio ما يشتغل).
   static Future<({bool ok, String? reason})> enable() async {
     if (!await canAuthenticate()) {
-      return (ok: false, reason: 'البصمة غير متاحة على هذا الجهاز');
+      return (ok: false, reason: tl('البصمة غير متاحة على هذا الجهاز'));
     }
     final passed = await authenticate(
-      reason: 'تأكد البصمة قبل تفعيل القفل',
+      reason: tl('تأكد البصمة قبل تفعيل القفل'),
     );
-    if (!passed) return (ok: false, reason: 'لم يتم التحقق');
+    if (!passed) return (ok: false, reason: tl('لم يتم التحقق'));
     await _storage.write(key: _kEnabled, value: '1');
     return (ok: true, reason: null);
   }
@@ -76,7 +77,7 @@ class BiometricService {
   static Future<bool> guard() async {
     if (!await isEnabled()) return true; // معطّل = لا حاجة
     if (!await canAuthenticate()) return true; // مش متاح، لا نقفل
-    return authenticate(reason: 'افتح التطبيق بالبصمة');
+    return authenticate(reason: tl('افتح التطبيق بالبصمة'));
   }
 
   static Future<bool> authenticate({required String reason}) async {

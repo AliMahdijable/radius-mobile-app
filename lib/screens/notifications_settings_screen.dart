@@ -21,9 +21,10 @@ import 'my_alerts/money_alerts_section.dart';
 import 'my_alerts/notif_sounds_screen.dart';
 import 'network_devices/agent_alerts_screen.dart';
 import 'network_devices/device_alerts_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// اسم الشاشة وصفّها بالإعدادات (٢٠ نوفمبر): ما يصل الوكيلَ نفسه — المال والأجهزة والاشتراكات وأوقات السكون.
-const kMyAlertsTitle = 'إشعاراتي';
+final kMyAlertsTitle = tl('إشعاراتي');
 
 /// تنبيه «دين على مدير فرعي» لهذه الجلسة؟ شركات SAS4 نعم، وايرث لنك نعم منذ صار لها «المدراء» و«ديون أخرى» على حساباتها
 /// التابعة (المالك ٢٣ نوفمبر: «ايرث لنك ممابيها هاي الميزه… تاكد هاي ميزه موجوده لكل انواع الساسات» — الخادم يرسله لحسابها
@@ -39,9 +40,9 @@ bool showManagerDebtToggle() {
 bool showNationalTicketToggle() => ProviderService.isKit && ProviderService.parentIsZone;
 
 /// «عمليّات الموظّفين» — نصوص الموقع نفسها (MyAlerts.tsx، W25).
-const kEmployeeOpsLabel = 'عمليّات الموظّفين';
-const kEmployeeOpsHint = 'إشعارٌ بكلّ عمليّةٍ يجريها موظّفوك — تفعيل، تسديد، تعديل… — مجمّعاً بالدقيقة، ويحترم أوقات السكون';
-const kEmployeeOpsLocked = 'لصاحب الحساب وحده — يصله إشعارٌ بعمليّات الموظّفين';
+final kEmployeeOpsLabel = tl('عمليّات الموظّفين');
+final kEmployeeOpsHint = tl('إشعارٌ بكلّ عمليّةٍ يجريها موظّفوك — تفعيل، تسديد، تعديل… — مجمّعاً بالدقيقة، ويحترم أوقات السكون');
+final kEmployeeOpsLocked = tl('لصاحب الحساب وحده — يصله إشعارٌ بعمليّات الموظّفين');
 
 /// «إشعاراتي» — ما يصل الوكيلَ نفسه: «تنبيهات المال» (٢٠ نوفمبر، حين يقدّمها الخادم)، «تنبيهات الأجهزة»، toggles إشعارات FCM،
 /// وأوقات السكون (DND) التي تؤجّل كلّ ذلك. كل تغيير يُحفظ تلقائياً بـPUT مع snackbar.
@@ -257,23 +258,23 @@ class _NotificationsSettingsScreenState
               children: [
                 // «أصوات الإشعارات»: للهاتف وحده — الحاسبة بلا قنوات إشعار ولا FCM
                 if (!AppPlatform.isDesktop) ...[
-                  const _SectionLabel('الأصوات'),
+                  _SectionLabel(tl('الأصوات')),
                   _LinkRow(
                     key: const ValueKey('my-alerts-sounds'),
                     icon: LucideIcons.volume2300,
-                    label: 'أصوات الإشعارات',
-                    sub: 'نغمة لكل نوع، والطلبات تنطق نوعها بالصوت',
+                    label: tl('أصوات الإشعارات'),
+                    sub: tl('نغمة لكل نوع، والطلبات تنطق نوعها بالصوت'),
                     onTap: _openSounds,
                   ),
                   const SizedBox(height: Sp.md),
                 ],
                 if (_money != null) ...[
-                  const _SectionLabel('تنبيهات المال'),
+                  _SectionLabel(tl('تنبيهات المال')),
                   MoneyAlertsSection(data: _money!, onPatch: _patchMoney, busy: _moneyBusy),
                   const SizedBox(height: Sp.md),
                 ] else if (_moneyLoading && AgentNotifsApi.lastAvailable == true) ...[
                   // كان القسم هنا من قبل ⇒ مكانه بانتظار القراءة (لا يقفز المحتوى حين يصل)
-                  const _SectionLabel('تنبيهات المال'),
+                  _SectionLabel(tl('تنبيهات المال')),
                   const Padding(
                     key: ValueKey('ma-loading'),
                     padding: EdgeInsets.symmetric(vertical: Sp.lg),
@@ -281,12 +282,12 @@ class _NotificationsSettingsScreenState
                   ),
                   const SizedBox(height: Sp.md),
                 ],
-                const _SectionLabel('تنبيهات الأجهزة'),
+                _SectionLabel(tl('تنبيهات الأجهزة')),
                 _LinkRow(
                   key: const ValueKey('my-alerts-devices'),
                   icon: LucideIcons.router300,
-                  label: 'انطفاء أجهزتي ورجوعها',
-                  sub: 'الأبراج والسكترات والأولتات، والحرارة والفولتيّة',
+                  label: tl('انطفاء أجهزتي ورجوعها'),
+                  sub: tl('الأبراج والسكترات والأولتات، والحرارة والفولتيّة'),
                   onTap: _openDeviceAlerts,
                 ),
                 const SizedBox(height: Sp.md),
@@ -351,7 +352,7 @@ class _NotificationsSettingsScreenState
                       child: _LinkRow(
                         key: const ValueKey('notifs-employee-ops-pick'),
                         icon: LucideIcons.users300,
-                        label: 'من موظّفيك',
+                        label: tl('من موظّفيك'),
                         sub: employeeOpsPickText(p.employeeOpsIds, p.employeeOpsEmployees!),
                         onTap: _pickEmployees,
                       ),
@@ -490,7 +491,7 @@ class _LinkRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, color: AppColors.textLow, size: 18),
+              Icon(tlChevronFwd, color: AppColors.textLow, size: 18),
             ],
           ),
         ),

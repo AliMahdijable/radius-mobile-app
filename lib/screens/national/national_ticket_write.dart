@@ -13,6 +13,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'national_labels.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// الكتابة في بوّابة المشروع الوطنيّ من التطبيق (watani، المرحلة ٢ — ٣١ أكتوبر؛ المالك: «كيف ينشى طلب وكيف ينشى تذكره والعمليات
 /// عليها»): فتح تذكرة (لمشترك بزون اشتراكه، أو للزون)، والتعليق، وموعد الزيارة، وإلغاء الطلب — نسخة الموقع
@@ -27,7 +28,7 @@ bool get nationalWriteLocked => Perms.isEmployee && !Perms.has('subscribers.edit
 typedef NationalCreatedTicket = ({String id, String? displayId, String title, String status});
 
 String _failText(NationalWrite r) =>
-    [r.message ?? 'تعذّر التنفيذ — لم يتغيّر شيء', if (r.portalMessage != null) r.portalMessage!].join('\n');
+    [r.message ?? tl('تعذّر التنفيذ — لم يتغيّر شيء'), if (r.portalMessage != null) r.portalMessage!].join('\n');
 
 /// «غير مؤكَّد»: لا «فشل» ولا «أعد المحاولة» — النتيجة ربّما وصلت.
 class NationalUnconfirmedBox extends StatelessWidget {
@@ -171,7 +172,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
     if (r.ok) {
       final id = (r.data['id'] ?? '').toString();
       final shown = r.data['display_id']?.toString();
-      showSheetSnack(context, shown == null || shown.isEmpty ? 'فُتحت التذكرة' : 'فُتحت التذكرة $shown');
+      showSheetSnack(context, shown == null || shown.isEmpty ? tl('فُتحت التذكرة') : tl('فُتحت التذكرة {0}', [shown]));
       Navigator.of(context).pop<NationalCreatedTicket>(
         id.isEmpty
             ? null
@@ -191,10 +192,10 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
     if (_unconfirmed != null) {
       final go = await showConfirmSheet(
         context,
-        title: 'التذكرة لم تتأكّد',
-        message: 'إن أغلقت الآن فتحقّق من قائمة التذاكر قبل فتح غيرها.',
-        confirmLabel: 'إغلاق',
-        cancelLabel: 'البقاء',
+        title: tl('التذكرة لم تتأكّد'),
+        message: tl('إن أغلقت الآن فتحقّق من قائمة التذاكر قبل فتح غيرها.'),
+        confirmLabel: tl('إغلاق'),
+        cancelLabel: tl('البقاء'),
         icon: LucideIcons.triangleAlert300,
         tone: AppTone.warning,
       );
@@ -212,15 +213,15 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.headset300,
-        title: 'تذكرة جديدة',
-        subtitle: 'تُفتح باسم حسابك في بوّابة الوطني',
+        title: tl('تذكرة جديدة'),
+        subtitle: tl('تُفتح باسم حسابك في بوّابة الوطني'),
         onClose: _close,
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSegmented(
-            labels: const ['لمشترك', 'للزون'],
+            labels: [tl('لمشترك'), tl('للزون')],
             icons: const [LucideIcons.user300, LucideIcons.building2300],
             selectedIndex: _kind,
             onSelect: (i) {
@@ -231,10 +232,10 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
           const SizedBox(height: Sp.lg),
           if (_kind == 0) ..._targetPicker(frozen) else ..._zonePicker(zones, frozen),
           const SizedBox(height: Sp.lg),
-          Text('نوع التذكرة', style: AppType.label(color: AppColors.textLabel)),
+          Text(tl('نوع التذكرة'), style: AppType.label(color: AppColors.textLabel)),
           const SizedBox(height: Sp.sm),
           if (cats.isEmpty)
-            Text('الأنواع غير متاحة الآن — أعد فتح الصفحة', style: AppType.muted())
+            Text(tl('الأنواع غير متاحة الآن — أعد فتح الصفحة'), style: AppType.muted())
           else
             Wrap(
               spacing: 6,
@@ -242,22 +243,22 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
               children: [for (final c in cats) _chip(nationalTicketCategory(c.name), _category == c.id, frozen ? null : () => setState(() => _category = c.id))],
             ),
           const SizedBox(height: Sp.lg),
-          _labelWithCount('العنوان', _summary.text.trim().runes.length, NationalPortalApi.summaryMax),
+          _labelWithCount(tl('العنوان'), _summary.text.trim().runes.length, NationalPortalApi.summaryMax),
           const SizedBox(height: Sp.sm),
           SheetNoteField(
             controller: _summary,
-            hint: 'مثلاً: انقطاع الخدمة عن المشترك',
+            hint: tl('مثلاً: انقطاع الخدمة عن المشترك'),
             maxLength: NationalPortalApi.summaryMax,
             maxLines: 2,
             enabled: !frozen,
             icon: LucideIcons.type300,
           ),
           const SizedBox(height: Sp.lg),
-          _labelWithCount('وصف المشكلة', _details.text.trim().runes.length, NationalPortalApi.detailsMax),
+          _labelWithCount(tl('وصف المشكلة'), _details.text.trim().runes.length, NationalPortalApi.detailsMax),
           const SizedBox(height: Sp.sm),
           SheetNoteField(
             controller: _details,
-            hint: 'ما الذي حدث ومتى، وما جرّبته',
+            hint: tl('ما الذي حدث ومتى، وما جرّبته'),
             maxLength: NationalPortalApi.detailsMax,
             minLines: 4,
             maxLines: 8,
@@ -271,7 +272,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
         ],
       ),
       footer: SheetFooterBar(
-        label: _unconfirmed != null ? 'تحقّق' : 'فتح التذكرة',
+        label: _unconfirmed != null ? tl('تحقّق') : tl('فتح التذكرة'),
         icon: _unconfirmed != null ? LucideIcons.refreshCw300 : LucideIcons.plus300,
         busy: _busy,
         enabled: _ready,
@@ -285,7 +286,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
     if (t != null) {
       final zone = _targetZone;
       return [
-        Text('المشترك', style: AppType.label(color: AppColors.textLabel)),
+        Text(tl('المشترك'), style: AppType.label(color: AppColors.textLabel)),
         const SizedBox(height: Sp.sm),
         Container(
           padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
@@ -305,10 +306,10 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
                     Text(t.username, maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: AppType.micro(color: AppColors.textMid)),
                     const SizedBox(height: 2),
                     zone == null
-                        ? Text('زونه غير معروف — حدّث قائمة المشتركين', style: AppType.micro(color: AppColors.error))
+                        ? Text(tl('زونه غير معروف — حدّث قائمة المشتركين'), style: AppType.micro(color: AppColors.error))
                         : Row(
                             children: [
-                              Text('الزون: ', style: AppType.micro(color: AppColors.textMid)),
+                              Text(tl('الزون: '), style: AppType.micro(color: AppColors.textMid)),
                               Flexible(
                                 child: Text(t.zone ?? zone,
                                     maxLines: 1, overflow: TextOverflow.ellipsis, textDirection: TextDirection.ltr, style: AppType.micro(color: AppColors.textMid)),
@@ -319,7 +320,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
                 ),
               ),
               IconButton(
-                tooltip: 'تغيير المشترك',
+                tooltip: tl('تغيير المشترك'),
                 onPressed: frozen ? null : () => setState(() => _target = null),
                 icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
               ),
@@ -330,16 +331,16 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
     }
     final q = _search.text.trim();
     return [
-      Text('المشترك', style: AppType.label(color: AppColors.textLabel)),
+      Text(tl('المشترك'), style: AppType.label(color: AppColors.textLabel)),
       const SizedBox(height: Sp.sm),
-      SheetSearchField(controller: _search, hint: 'الاسم أو اليوزر أو الهاتف', onChanged: _onSearch),
+      SheetSearchField(controller: _search, hint: tl('الاسم أو اليوزر أو الهاتف'), onChanged: _onSearch),
       const SizedBox(height: Sp.sm),
       if (q.length >= 2 && _searching)
-        Text('جارٍ البحث…', style: AppType.muted())
+        Text(tl('جارٍ البحث…'), style: AppType.muted())
       else if (q.length >= 2 && _searchFailed)
-        Text('تعذّر البحث الآن — أعد المحاولة', style: AppType.muted())
+        Text(tl('تعذّر البحث الآن — أعد المحاولة'), style: AppType.muted())
       else if (q.length >= 2 && _hits.isEmpty)
-        Text('لا مشترك بهذا البحث', style: AppType.muted())
+        Text(tl('لا مشترك بهذا البحث'), style: AppType.muted())
       else
         for (final h in _hits)
           Material(
@@ -369,10 +370,10 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
   }
 
   List<Widget> _zonePicker(List<NationalLookupItem> zones, bool frozen) => [
-        Text('الزون', style: AppType.label(color: AppColors.textLabel)),
+        Text(tl('الزون'), style: AppType.label(color: AppColors.textLabel)),
         const SizedBox(height: Sp.sm),
         if (zones.isEmpty)
-          Text('قائمة الزونات غير متاحة الآن — أعد فتح الصفحة', style: AppType.muted())
+          Text(tl('قائمة الزونات غير متاحة الآن — أعد فتح الصفحة'), style: AppType.muted())
         else
           Wrap(
             spacing: 6,
@@ -455,7 +456,7 @@ class _NationalCommentBoxState extends State<NationalCommentBox> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
-      showSheetSnack(context, 'أُرسل التعليق');
+      showSheetSnack(context, tl('أُرسل التعليق'));
       _text.clear();
       setState(() => _unconfirmed = null);
       widget.onUnconfirmed?.call(null);
@@ -464,7 +465,7 @@ class _NationalCommentBoxState extends State<NationalCommentBox> {
     }
     if (r.unconfirmed) {
       // قبل إعادة الجلب: صاحب الصندوق يحفظه أوّلاً (يبقى ولو أُزيل الصندوق أثناءها)، وإلّا تحته هنا
-      final text = r.message ?? 'لم يتأكّد إرسال التعليق — حدّث التعليقات وتحقّق قبل إعادته';
+      final text = r.message ?? tl('لم يتأكّد إرسال التعليق — حدّث التعليقات وتحقّق قبل إعادته');
       final lifted = widget.onUnconfirmed;
       if (lifted != null) {
         lifted(text);
@@ -487,7 +488,7 @@ class _NationalCommentBoxState extends State<NationalCommentBox> {
       children: [
         SheetNoteField(
           controller: _text,
-          hint: locked ? 'التعليق — لا صلاحيّة' : 'اكتب تعليقاً للشركة…',
+          hint: locked ? tl('التعليق — لا صلاحيّة') : tl('اكتب تعليقاً للشركة…'),
           maxLength: NationalPortalApi.commentMax,
           minLines: 2,
           maxLines: 5,
@@ -502,7 +503,7 @@ class _NationalCommentBoxState extends State<NationalCommentBox> {
             FilledButton.icon(
               onPressed: locked ? () => showNoPermission(context, action: true) : (_busy || n == 0 ? null : _send),
               icon: Icon(locked ? LucideIcons.lock300 : LucideIcons.send300, size: 16),
-              label: Text(_busy ? 'جارٍ الإرسال…' : 'إرسال'),
+              label: Text(_busy ? tl('جارٍ الإرسال…') : tl('إرسال')),
               style: FilledButton.styleFrom(
                 backgroundColor: locked ? AppColors.surfaceDisabled : AppColors.brand,
                 foregroundColor: locked ? AppColors.textHint : AppColors.onBrand,
@@ -583,9 +584,9 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
       initialDate: _date ?? today,
       firstDate: today,
       lastDate: today.add(const Duration(days: 60)),
-      helpText: 'يوم الزيارة',
-      cancelText: 'إلغاء',
-      confirmText: 'تأكيد',
+      helpText: tl('يوم الزيارة'),
+      cancelText: tl('إلغاء'),
+      confirmText: tl('تأكيد'),
     );
     if (d != null && mounted) setState(() => _date = d);
   }
@@ -594,9 +595,9 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     final t = await showTimePicker(
       context: context,
       initialTime: _time,
-      helpText: 'ساعة الزيارة',
-      cancelText: 'إلغاء',
-      confirmText: 'تأكيد',
+      helpText: tl('ساعة الزيارة'),
+      cancelText: tl('إلغاء'),
+      confirmText: tl('تأكيد'),
       builder: (ctx, child) => MediaQuery(
         data: MediaQuery.of(ctx).copyWith(alwaysUse24HourFormat: true),
         child: child ?? const SizedBox.shrink(),
@@ -612,7 +613,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.ok) {
-      showSheetSnack(context, 'حُفظ موعد الزيارة');
+      showSheetSnack(context, tl('حُفظ موعد الزيارة'));
       Navigator.of(context).pop(true);
       return;
     }
@@ -629,8 +630,8 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.calendarClock300,
-        title: widget.current == null ? 'تحديد موعد الزيارة' : 'تغيير موعد الزيارة',
-        subtitle: 'بتوقيت بغداد',
+        title: widget.current == null ? tl('تحديد موعد الزيارة') : tl('تغيير موعد الزيارة'),
+        subtitle: tl('بتوقيت بغداد'),
         onClose: () => Navigator.of(context).pop(_unconfirmed != null),
       ),
       body: Column(
@@ -638,22 +639,22 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
         children: [
           Row(
             children: [
-              Expanded(child: _pickBox(LucideIcons.calendar300, 'اليوم', _date == null ? 'اختر اليوم' : _dateStr, _busy ? null : _pickDate)),
+              Expanded(child: _pickBox(LucideIcons.calendar300, tl('اليوم'), _date == null ? tl('اختر اليوم') : _dateStr, _busy ? null : _pickDate)),
               const SizedBox(width: Sp.sm),
-              Expanded(child: _pickBox(LucideIcons.clock300, 'الساعة', _timeStr, _busy ? null : _pickTime)),
+              Expanded(child: _pickBox(LucideIcons.clock300, tl('الساعة'), _timeStr, _busy ? null : _pickTime)),
             ],
           ),
           const SizedBox(height: Sp.sm),
           Text(
-            'بين ٩ صباحاً و١١ ليلاً — وتسمح البوّابة بثلاثة تعديلاتٍ في اليوم.',
+            tl('بين ٩ صباحاً و١١ ليلاً — وتسمح البوّابة بثلاثة تعديلاتٍ في اليوم.'),
             style: AppType.micro(color: _inHours ? AppColors.textMid : AppColors.error),
           ),
           const SizedBox(height: Sp.lg),
-          Text('السبب', style: AppType.label(color: AppColors.textLabel)),
+          Text(tl('السبب'), style: AppType.label(color: AppColors.textLabel)),
           const SizedBox(height: Sp.sm),
           SheetNoteField(
             controller: _reason,
-            hint: 'مثلاً: المشترك بالبيت عصراً',
+            hint: tl('مثلاً: المشترك بالبيت عصراً'),
             maxLength: NationalPortalApi.reasonMax,
             maxLines: 2,
             enabled: !_busy,
@@ -665,7 +666,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
         ],
       ),
       footer: SheetFooterBar(
-        label: 'حفظ الموعد',
+        label: tl('حفظ الموعد'),
         icon: LucideIcons.calendarCheck300,
         busy: _busy,
         enabled: _ready && _unconfirmed == null,
@@ -713,10 +714,10 @@ Future<bool> nationalCancelRequest(BuildContext context, {required String id, re
   }
   final go = await showConfirmSheet(
     context,
-    title: 'إلغاء الطلب',
-    message: 'إلغاء «$label» في بوّابة المشروع الوطني؟ لا رجوع بعد الإلغاء.',
-    confirmLabel: 'إلغاء الطلب',
-    cancelLabel: 'تراجع',
+    title: tl('إلغاء الطلب'),
+    message: tl('إلغاء «{0}» في بوّابة المشروع الوطني؟ لا رجوع بعد الإلغاء.', [label]),
+    confirmLabel: tl('إلغاء الطلب'),
+    cancelLabel: tl('تراجع'),
     icon: LucideIcons.circleX300,
     tone: AppTone.danger,
   );
@@ -724,11 +725,11 @@ Future<bool> nationalCancelRequest(BuildContext context, {required String id, re
   final r = await NationalPortalApi.cancelRequest(id, type);
   if (!context.mounted) return r.ok || r.unconfirmed;
   if (r.ok) {
-    showSheetSnack(context, 'أُلغي الطلب');
+    showSheetSnack(context, tl('أُلغي الطلب'));
     return true;
   }
   if (r.unconfirmed) {
-    showSheetSnack(context, r.message ?? 'لم يتأكّد الإلغاء — افتح الطلب لترى حالته', isError: true, autoExplain: false);
+    showSheetSnack(context, r.message ?? tl('لم يتأكّد الإلغاء — افتح الطلب لترى حالته'), isError: true, autoExplain: false);
     return true;
   }
   showSheetSnack(context, _failText(r), isError: true);

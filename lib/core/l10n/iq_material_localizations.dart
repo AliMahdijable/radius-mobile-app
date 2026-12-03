@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تقاويم Material (منتقي التاريخ ومنتقي الفترة) بأسماء الأشهر كما تُقال في العراق.
 ///
@@ -40,9 +41,9 @@ class IqMaterialLocalizationAr extends MaterialLocalizationAr {
         );
 
   /// كما في `rexp.m1..m12` (ar.json) — المصدر الذي يكتب به التطبيق تواريخه.
-  static const months = [
-    'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيّار', 'حزيران', //
-    'تمّوز', 'آب', 'أيلول', 'تشرين الأوّل', 'تشرين الثاني', 'كانون الأوّل',
+  static final months = [
+    tl('كانون الثاني'), tl('شباط'), tl('آذار'), tl('نيسان'), tl('أيّار'), tl('حزيران'), //
+    tl('تمّوز'), tl('آب'), tl('أيلول'), tl('تشرين الأوّل'), tl('تشرين الثاني'), tl('كانون الأوّل'),
   ];
 
   static final _weekday = intl.DateFormat.EEEE('ar');
@@ -59,8 +60,8 @@ class IqMaterialLocalizationAr extends MaterialLocalizationAr {
   String formatShortDate(DateTime date) => '${date.day} ${_m(date)} ${date.year}';
 
   @override
-  String formatMediumDate(DateTime date) => '${_weekday.format(date)}، ${date.day} ${_m(date)}';
+  String formatMediumDate(DateTime date) => tl('{0}، {1} {2}', [_weekday.format(date), date.day, _m(date)]);
 
   @override
-  String formatFullDate(DateTime date) => '${_weekday.format(date)}، ${date.day} ${_m(date)} ${date.year}';
+  String formatFullDate(DateTime date) => tl('{0}، {1} {2} {3}', [_weekday.format(date), date.day, _m(date), date.year]);
 }

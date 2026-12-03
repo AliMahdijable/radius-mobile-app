@@ -28,6 +28,7 @@ import '../../services/merged_text.dart';
 import '../../core/util/bytes_format.dart';
 import '../../services/employee_visibility.dart';
 import '../../services/subscriber_contacts_index.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Spotlight-style search overlay: TextField at the top, mic button on
 /// the trailing side for voice input, suggestion list below.
@@ -180,30 +181,30 @@ class _QuickSearchOverlayState extends State<QuickSearchOverlay> {
               err.errorMsg.contains('error_language_not_supported')) {
             _showSnack(_winSpeech
                 // ويندوز: التعرّف يحتاج صوتاً عربيّاً مثبّتاً في النظام (المالك ٢٥ أكتوبر: «الصوت ما يتعرّف على العربي»).
-                ? 'التعرّف على العربيّة يحتاج تثبيت صوتٍ عربيّ في ويندوز:\n'
+                ? tl('التعرّف على العربيّة يحتاج تثبيت صوتٍ عربيّ في ويندوز:\n'
                     'Settings → Time & language → Speech → Manage voices → Add → العربيّة،\n'
-                    'ثمّ أعد تشغيل البرنامج.'
-                : 'العربية غير مدعومة في المحرّك الحالي. الحلّ:\n'
+                    'ثمّ أعد تشغيل البرنامج.')
+                : tl('العربية غير مدعومة في المحرّك الحالي. الحلّ:\n'
                     'Settings → Apps → Default apps → Digital assistant → Google\n'
-                    'أو: Settings → General → Voice input → Google');
+                    'أو: Settings → General → Voice input → Google'));
           } else if (err.errorMsg.contains('error_client') ||
               err.errorMsg.contains('error_no_match') ||
               err.errorMsg.contains('error_speech_timeout')) {
-            _showSnack('لم يُلتقط أي كلام — حاول مجدّداً بصوت أعلى');
+            _showSnack(tl('لم يُلتقط أي كلام — حاول مجدّداً بصوت أعلى'));
           } else if (err.errorMsg.contains('error_network')) {
-            _showSnack('الميكروفون يحتاج اتصال إنترنت لهذا المحرّك');
+            _showSnack(tl('الميكروفون يحتاج اتصال إنترنت لهذا المحرّك'));
           } else if (err.errorMsg.contains('insufficient-permissions') ||
               err.errorMsg.contains('permission')) {
-            _showSnack('صلاحية الميكروفون مرفوضة — فعّلها من إعدادات النظام');
+            _showSnack(tl('صلاحية الميكروفون مرفوضة — فعّلها من إعدادات النظام'));
           } else if (err.errorMsg.contains('error_unknown') ||
               err.errorMsg.contains('300')) {
             // 2026-07-14: Tecno/Huawei/Xiaomi غالباً — المحرّك النشط
             // ليس Google. اقتراح مباشر لتغييره. وويندوز: صوتٌ عربيّ مفقود.
             _showSnack(_winSpeech
-                ? 'التعرّف على العربيّة يحتاج تثبيت صوتٍ عربيّ في ويندوز:\n'
-                    'Settings → Time & language → Speech → Manage voices → Add → العربيّة.'
-                : 'محرّك الصوت الحالي لا يعمل. غيّره من:\n'
-                    'Settings → Apps → Default apps → Digital assistant → Google');
+                ? tl('التعرّف على العربيّة يحتاج تثبيت صوتٍ عربيّ في ويندوز:\n'
+                    'Settings → Time & language → Speech → Manage voices → Add → العربيّة.')
+                : tl('محرّك الصوت الحالي لا يعمل. غيّره من:\n'
+                    'Settings → Apps → Default apps → Digital assistant → Google'));
           }
         },
       );
@@ -289,11 +290,11 @@ class _QuickSearchOverlayState extends State<QuickSearchOverlay> {
         if (!mounted) return;
         setState(() => _speechFailed = true);
         _showSnack(denied
-            ? 'صلاحية الميكروفون مرفوضة — فعّلها من إعدادات النظام'
+            ? tl('صلاحية الميكروفون مرفوضة — فعّلها من إعدادات النظام')
             : _winSpeech
-                ? 'التعرّف على الصوت غير متاح — ثبّت صوتاً عربيّاً في ويندوز:\n'
-                    'Settings → Time & language → Speech → Manage voices → Add → العربيّة، ثمّ أعد التشغيل.'
-                : 'التعرّف على الصوت غير متاح على هذا الجهاز');
+                ? tl('التعرّف على الصوت غير متاح — ثبّت صوتاً عربيّاً في ويندوز:\n'
+                    'Settings → Time & language → Speech → Manage voices → Add → العربيّة، ثمّ أعد التشغيل.')
+                : tl('التعرّف على الصوت غير متاح على هذا الجهاز'));
         return;
       }
     }
@@ -415,7 +416,7 @@ class _QuickSearchOverlayState extends State<QuickSearchOverlay> {
                           focusNode: _focus,
                           style: AppType.input(color: AppColors.textHi),
                           decoration: InputDecoration(
-                            hintText: 'ابحث بالاسم، الرقم، أو نطق صوتي...',
+                            hintText: tl('ابحث بالاسم، الرقم، أو نطق صوتي...'),
                             hintStyle: AppType.input(color: AppColors.textLow),
                             border: InputBorder.none,
                             enabledBorder: InputBorder.none,
@@ -466,7 +467,7 @@ class _QuickSearchOverlayState extends State<QuickSearchOverlay> {
                                 ),
                                 const SizedBox(width: Sp.sm),
                                 Text(
-                                  'الاستماع... تكلّم الآن',
+                                  tl('الاستماع... تكلّم الآن'),
                                   style:
                                       AppType.subtitle(color: AppColors.brand),
                                 ),
@@ -505,7 +506,7 @@ class _QuickSearchOverlayState extends State<QuickSearchOverlay> {
                                           _Results(
                                             query: _q,
                                             future: _subsFuture,
-                                            emptyText: big.isEmpty ? null : mergedWord('لا نتائج في قوائم الشركات الأخرى', 'لا نتائج في قوائم الصفحات الأخرى'),
+                                            emptyText: big.isEmpty ? null : mergedWord(tl('لا نتائج في قوائم الشركات الأخرى'), tl('لا نتائج في قوائم الصفحات الأخرى')),
                                           ),
                                         if (_q.trim().isNotEmpty)
                                           for (final p in big)
@@ -686,7 +687,7 @@ class _ResultsState extends State<_Results> {
             padding: const EdgeInsets.symmetric(vertical: Sp.huge),
             child: Center(
               child: Text(
-                'تعذّر جلب قائمة المشتركين',
+                tl('تعذّر جلب قائمة المشتركين'),
                 style: AppType.subtitle(color: AppColors.error),
               ),
             ),
@@ -705,7 +706,7 @@ class _ResultsState extends State<_Results> {
                   Icon(LucideIcons.searchX300, color: AppColors.textLow, size: 32),
                   const SizedBox(height: Sp.sm),
                   Text(
-                    widget.emptyText ?? 'لا يوجد مشترك يطابق "$trimmed"',
+                    widget.emptyText ?? tl('لا يوجد مشترك يطابق "{0}"', [trimmed]),
                     style: AppType.subtitle(color: AppColors.textMid),
                     textAlign: TextAlign.center,
                   ),
@@ -726,10 +727,10 @@ class _ResultsState extends State<_Results> {
                 // «ما يراه الموظّف»: أعداد المشتركين مخفيّة ⇒ لا مجموع (بحثٌ بحرفٍ عامّ يكشف العدد كلّه)
                 child: Text(
                   !Sees.counts
-                      ? (hasMore ? 'أول $_limit نتيجة' : 'النتائج')
+                      ? (hasMore ? tl('أول {0} نتيجة', [_limit]) : tl('النتائج'))
                       : hasMore
-                          ? 'أول $_limit من ${matches.length} نتيجة'
-                          : '${matches.length} نتيجة',
+                          ? tl('أول {0} من {1} نتيجة', [_limit, matches.length])
+                          : tl('{0} نتيجة', [matches.length]),
                   style: AppType.muted(color: AppColors.textLow)
                       .copyWith(fontSize: 10.5, letterSpacing: 0.4),
                 ),
@@ -746,7 +747,7 @@ class _ResultsState extends State<_Results> {
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Center(
                       child: Text(
-                        Sees.counts ? 'عرض ${matches.length - _limit} نتيجة أخرى' : 'عرض نتائج أخرى',
+                        Sees.counts ? tl('عرض {0} نتيجة أخرى', [matches.length - _limit]) : tl('عرض نتائج أخرى'),
                         style: AppType.bodyStrong(color: AppColors.brand),
                       ),
                     ),
@@ -947,7 +948,7 @@ class _BigResultsState extends State<_BigResults> {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: Sp.huge, horizontal: Sp.lg),
         child: Center(
-          child: Text('لا يوجد مشترك يطابق "$trimmed"',
+          child: Text(tl('لا يوجد مشترك يطابق "{0}"', [trimmed]),
               style: AppType.subtitle(color: AppColors.textMid), textAlign: TextAlign.center),
         ),
       );
@@ -962,8 +963,8 @@ class _BigResultsState extends State<_BigResults> {
             padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.sm, Sp.sm, 4),
             child: Text(
               !Sees.counts
-                  ? (p.total > p.rows.length ? 'أول ${p.rows.length} نتيجة' : 'النتائج')
-                  : p.total > p.rows.length ? 'أول ${p.rows.length} من ${p.total} نتيجة' : '${p.total} نتيجة',
+                  ? (p.total > p.rows.length ? tl('أول {0} نتيجة', [p.rows.length]) : tl('النتائج'))
+                  : p.total > p.rows.length ? tl('أول {0} من {1} نتيجة', [p.rows.length, p.total]) : tl('{0} نتيجة', [p.total]),
               style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 10.5, letterSpacing: 0.4),
             ),
           ),
@@ -983,7 +984,7 @@ class _BigResultsState extends State<_BigResults> {
                 child: Center(
                   child: _loading
                       ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
-                      : Text('عرض نتائج أخرى', style: AppType.bodyStrong(color: AppColors.brand)),
+                      : Text(tl('عرض نتائج أخرى'), style: AppType.bodyStrong(color: AppColors.brand)),
                 ),
               ),
             ),
@@ -1050,7 +1051,7 @@ class _MergedBigResultsState extends State<_MergedBigResults> {
     } catch (e) {
       if (!mounted || gen != _gen) return;
       setState(() {
-        _error = e is BigListException ? e.message : 'تعذّر البحث في «${widget.part.company.name}» الآن';
+        _error = e is BigListException ? e.message : tl('تعذّر البحث في «{0}» الآن', [widget.part.company.name]);
         _loading = false;
       });
     }
@@ -1063,13 +1064,13 @@ class _MergedBigResultsState extends State<_MergedBigResults> {
     final name = widget.part.company.name;
     final String head;
     if (_loading && rows == null) {
-      head = 'أبحث في «$name»…';
+      head = tl('أبحث في «{0}»…', [name]);
     } else if (_error != null) {
       head = _error!;
     } else if (rows == null || rows.isEmpty) {
-      head = 'لا نتائج في «$name»';
+      head = tl('لا نتائج في «{0}»', [name]);
     } else {
-      head = _total > rows.length ? '«$name»: أول ${rows.length} من $_total نتيجة' : '«$name»: ${rows.length} نتيجة';
+      head = _total > rows.length ? tl('«{0}»: أول {1} من {2} نتيجة', [name, rows.length, _total]) : tl('«{0}»: {1} نتيجة', [name, rows.length]);
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.sm, 0, Sp.sm, Sp.sm),
@@ -1103,7 +1104,7 @@ class _EmptyHints extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'ابحث بالاسم العربي، اسم المستخدم، أو رقم الهاتف',
+            tl('ابحث بالاسم العربي، اسم المستخدم، أو رقم الهاتف'),
             style: AppType.muted(color: AppColors.textLow)
                 .copyWith(fontSize: 11, letterSpacing: 0.4, height: 1.6),
           ),
@@ -1114,7 +1115,7 @@ class _EmptyHints extends StatelessWidget {
                   color: AppColors.brandSoftBorder, size: 16),
               const SizedBox(width: 6),
               Text(
-                'أو اضغط الميكروفون للبحث الصوتي',
+                tl('أو اضغط الميكروفون للبحث الصوتي'),
                 style: AppType.muted(color: AppColors.textMid).copyWith(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -1287,7 +1288,7 @@ class _ResultRow extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              'دين ${formatIQD(sub.debtAbs.round())}',
+                              tl('دين {0}', [formatIQD(sub.debtAbs.round())]),
                               style: AppType.muted(color: AppColors.error)
                                   .copyWith(
                                 fontSize: 9.5,
@@ -1373,7 +1374,7 @@ class _ResultRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, color: AppColors.textLow, size: 16),
+              Icon(tlChevronFwd, color: AppColors.textLow, size: 16),
             ],
           ),
         ),
@@ -1394,15 +1395,15 @@ class _ResultRow extends StatelessWidget {
   }
 
   static String _statusLabel(Subscriber s) {
-    if (s.isDisabled) return s.companyKey == null && ProviderService.togglesAsSuspend ? 'موقوف' : 'معطّل';
+    if (s.isDisabled) return s.companyKey == null && ProviderService.togglesAsSuspend ? tl('موقوف') : tl('معطّل');
     if (s.isOnline) {
-      if (s.isExpired) return 'متصل / منتهي';
-      if (s.isNearExpiry) return 'متصل / قارب';
-      return 'متصل';
+      if (s.isExpired) return tl('متصل / منتهي');
+      if (s.isNearExpiry) return tl('متصل / قارب');
+      return tl('متصل');
     }
-    if (s.isExpired) return 'منتهي';
-    if (s.isNearExpiry) return 'قارب الانتهاء';
-    return 'نشط';
+    if (s.isExpired) return tl('منتهي');
+    if (s.isNearExpiry) return tl('قارب الانتهاء');
+    return tl('نشط');
   }
 }
 
@@ -1412,12 +1413,12 @@ String _formatLastOnlineShort(String raw) {
   final t = DateTime.tryParse(raw) ?? DateTime.tryParse(raw.split(' ').first);
   if (t == null) return raw.split(' ').first;
   final diff = DateTime.now().difference(t);
-  if (diff.inMinutes < 1) return 'الآن';
-  if (diff.inMinutes < 60) return 'قبل ${diff.inMinutes} د';
-  if (diff.inHours < 24) return 'قبل ${diff.inHours} س';
-  if (diff.inDays < 30) return 'قبل ${diff.inDays} يوم';
-  if (diff.inDays < 365) return 'قبل ${(diff.inDays / 30).round()} شهر';
-  return 'قبل سنة+';
+  if (diff.inMinutes < 1) return tl('الآن');
+  if (diff.inMinutes < 60) return tl('قبل {0} د', [diff.inMinutes]);
+  if (diff.inHours < 24) return tl('قبل {0} س', [diff.inHours]);
+  if (diff.inDays < 30) return tl('قبل {0} يوم', [diff.inDays]);
+  if (diff.inDays < 365) return tl('قبل {0} شهر', [(diff.inDays / 30).round()]);
+  return tl('قبل سنة+');
 }
 
 String _fmtBytes(int bytes) {

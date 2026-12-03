@@ -13,6 +13,7 @@ import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «إلغاء تسديد» (١١ نوفمبر ٢٠٢٦ — المالك: «مهمّة لأنّ هسه سبّبت لي مشاكل») — نافذة التأكيد.
 ///
@@ -104,7 +105,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
     setState(() {
       _loading = false;
       _p = r.data;
-      _error = r.data == null ? (r.message ?? 'تعذّرت قراءة التسديد') : null;
+      _error = r.data == null ? (r.message ?? tl('تعذّرت قراءة التسديد')) : null;
       // معاينةٌ جديدة: اختيارٌ على مرشّحٍ لم يعد معروضاً لا يبقى
       final c = _choice;
       if (c != null && c != _restore && !(r.data?.candidates.any((x) => x.id == c) ?? false)) _choice = null;
@@ -130,8 +131,8 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
 
   String get _who {
     final p = _p;
-    if (p == null || p.collectorEmployeeId == null) return 'المدير';
-    return p.collectorUsername ?? 'الموظّف';
+    if (p == null || p.collectorEmployeeId == null) return tl('المدير');
+    return p.collectorUsername ?? tl('الموظّف');
   }
 
   bool get _showForm => !_loading && _error == null && _resolveId == null && (_p?.canVoid ?? false);
@@ -158,10 +159,10 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       showSheetSnack(
         context,
         r.duplicate
-            ? 'هذا التسديد ملغى سابقاً'
+            ? tl('هذا التسديد ملغى سابقاً')
             : choice == _restore
-                ? 'أُلغي التسديد — رجع الدين ${_iqd(_amount)} ونقص من الصندوق'
-                : 'أُلغي التسديد — نقص ${_iqd(_amount)} من الصندوق (دين المشترك كما هو)',
+                ? tl('أُلغي التسديد — رجع الدين {0} ونقص من الصندوق', [_iqd(_amount)])
+                : tl('أُلغي التسديد — نقص {0} من الصندوق (دين المشترك كما هو)', [_iqd(_amount)]),
       );
       Navigator.of(context).pop(true);
       return;
@@ -174,7 +175,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       });
       return;
     }
-    showSheetSnack(context, r.message ?? 'تعذّر إلغاء التسديد', isError: true);
+    showSheetSnack(context, r.message ?? tl('تعذّر إلغاء التسديد'), isError: true);
     // ما تغيّر تحتنا (سطرٌ لا يطابق، عمليّةٌ جارية) أو طلبٌ لا نعرف مصيره ⇒ الحال من الخادم قبل أيّ إعادة
     if (r.code == 'PAYMENT_MISMATCH' || r.code == 'IN_PROGRESS' || r.code == 'NETWORK') {
       _dirty = true;
@@ -190,7 +191,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.message ?? 'تعذّر الحسم', isError: true);
+      showSheetSnack(context, r.message ?? tl('تعذّر الحسم'), isError: true);
       return;
     }
     // «ما رجع» وحركة الإرجاع مكتوبةٌ في الدفتر: الخادم يُكمل الإلغاء ويقول «صُحّح» — لا نقول «التسديد كما كان».
@@ -199,10 +200,10 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
     showSheetSnack(
       context,
       r.corrected
-          ? 'الدين كان قد رجع فعلاً — سُجّل الإلغاء ونقص المبلغ من الصندوق'
+          ? tl('الدين كان قد رجع فعلاً — سُجّل الإلغاء ونقص المبلغ من الصندوق')
           : applied
-              ? 'سُجّل الإلغاء — نقص المبلغ من الصندوق'
-              : 'أُسقط الإلغاء — التسديد كما كان',
+              ? tl('سُجّل الإلغاء — نقص المبلغ من الصندوق')
+              : tl('أُسقط الإلغاء — التسديد كما كان'),
     );
     Navigator.of(context).pop(true);
   }
@@ -213,7 +214,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.undo2300,
-        title: 'إلغاء تسديد',
+        title: tl('إلغاء تسديد'),
         subtitle: isoJoin([Sees.usernames ? widget.subscriber : Sees.nameOf(widget.name, widget.subscriber), _iqd(widget.amount)], ' — '),
         tint: AppColors.error,
         tintBg: AppColors.dangerSoftBg,
@@ -221,13 +222,13 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       ),
       footer: _showForm
           ? SheetFooterBar(
-              label: _busy ? 'جارٍ الإلغاء...' : 'تأكيد الإلغاء',
+              label: _busy ? tl('جارٍ الإلغاء...') : tl('تأكيد الإلغاء'),
               icon: LucideIcons.undo2300,
               color: AppColors.errorFill,
               enabled: _effective != null,
               busy: _busy,
               onPressed: _confirm,
-              leading: SheetSecondaryButton(label: 'تراجع', onTap: _busy ? () {} : _close),
+              leading: SheetSecondaryButton(label: tl('تراجع'), onTap: _busy ? () {} : _close),
             )
           : null,
       body: _body(),
@@ -246,14 +247,14 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _note(_error ?? 'تعذّرت قراءة التسديد', AppTone.danger, LucideIcons.circleAlert300),
+          _note(_error ?? tl('تعذّرت قراءة التسديد'), AppTone.danger, LucideIcons.circleAlert300),
           const SizedBox(height: Sp.md),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton.icon(
               onPressed: _load,
               icon: const Icon(LucideIcons.refreshCw300, size: 14),
-              label: const Text('إعادة المحاولة'),
+              label: Text(tl('إعادة المحاولة')),
             ),
           ),
         ],
@@ -261,21 +262,21 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
     }
     if (_resolveId != null) return _resolveBody();
     if (!p.canVoid) {
-      return _note(p.blockedMessage ?? 'هذا التسديد لا يُلغى من هنا', AppTone.neutral, LucideIcons.info300);
+      return _note(p.blockedMessage ?? tl('هذا التسديد لا يُلغى من هنا'), AppTone.neutral, LucideIcons.info300);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SheetRowsGroup(rows: [
-          SheetRowData(label: 'المبلغ', value: _iqd(_amount), strong: true),
-          SheetRowData(label: 'استلمه', value: _who),
+          SheetRowData(label: tl('المبلغ'), value: _iqd(_amount), strong: true),
+          SheetRowData(label: tl('استلمه'), value: _who),
           // قيم الصفوف تُرسم LTR (للأرقام واليوزرات): التاريخ يُعزل RTL كبقيّة الصفوف («21:45 · 2026/11/01»: التاريخ يميناً)
-          SheetRowData(label: 'التاريخ', value: iso(_when(p.at))),
+          SheetRowData(label: tl('التاريخ'), value: iso(_when(p.at))),
         ]),
         const SizedBox(height: Sp.lg),
         if (_canLink)
           SheetSection(
-            label: 'ماذا صار بدين المشترك بعد هذا التسديد؟',
+            label: tl('ماذا صار بدين المشترك بعد هذا التسديد؟'),
             gap: 9,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -284,8 +285,8 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
                   selected: _choice == _restore,
                   enabled: !_busy,
                   icon: LucideIcons.undo2300,
-                  title: 'الدين بعده ما رجع',
-                  text: 'يرجع الدين ${_iqd(_amount)} على المشترك الآن، وينقص من الصندوق.',
+                  title: tl('الدين بعده ما رجع'),
+                  text: tl('يرجع الدين {0} على المشترك الآن، وينقص من الصندوق.', [_iqd(_amount)]),
                   onTap: () => setState(() => _choice = _restore),
                 ),
                 for (final c in p.candidates) ...[
@@ -294,12 +295,12 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
                     selected: _choice == c.id,
                     enabled: !_busy,
                     icon: LucideIcons.link2300,
-                    title: 'رجّعناه يدويّاً بإضافة دين',
-                    text: '${isoJoin([
-                          'إضافة دين ${_iqd(c.amount)} بتاريخ ${_when(c.at)}',
+                    title: tl('رجّعناه يدويّاً بإضافة دين'),
+                    text: tl('{0}. دين المشترك يبقى كما هو، وينقص المبلغ من الصندوق.', [isoJoin([
+                          tl('إضافة دين {0} بتاريخ {1}', [_iqd(c.amount), _when(c.at)]),
                           if ((c.by ?? '').isNotEmpty) c.by!,
                           if ((c.comment ?? '').isNotEmpty) c.comment!,
-                        ], ' — ')}. دين المشترك يبقى كما هو، وينقص المبلغ من الصندوق.',
+                        ], ' — ')]),
                     onTap: () => setState(() => _choice = c.id),
                   ),
                 ],
@@ -316,23 +317,23 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('يرجع الدين ${_iqd(_amount)} على المشترك.', style: _explain),
+                Text(tl('يرجع الدين {0} على المشترك.', [_iqd(_amount)]), style: _explain),
                 const SizedBox(height: Sp.x6),
-                Text('ينقص المبلغ من الصندوق — من حساب ${iso(_who)}.', style: _explain),
+                Text(tl('ينقص المبلغ من الصندوق — من حساب {0}.', [iso(_who)]), style: _explain),
               ],
             ),
           ),
         if (p.settlementNumber != null) ...[
           const SizedBox(height: Sp.sm),
           Text(
-            'هذا التسديد ضمن تسوية #${p.settlementNumber} — الإلغاء يُحسب في الحساب الحاليّ، والتسوية تبقى كما هي.',
+            tl('هذا التسديد ضمن تسوية #{0} — الإلغاء يُحسب في الحساب الحاليّ، والتسوية تبقى كما هي.', [p.settlementNumber]),
             style: AppType.muted().copyWith(height: 1.55),
           ),
         ],
         const SizedBox(height: Sp.lg),
         SheetNoteField(
           controller: _reason,
-          hint: 'السبب (اختياريّ)',
+          hint: tl('السبب (اختياريّ)'),
           maxLength: 200,
           enabled: !_busy,
         ),
@@ -348,20 +349,20 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _note(
-          'الساس لم يؤكّد إرجاع الدين. افتح المشترك وانظر إلى دينه: إذا زاد ${_iqd(_amount)} فالدين رجع، وإذا بقي كما هو فما رجع.',
+          tl('الساس لم يؤكّد إرجاع الدين. افتح المشترك وانظر إلى دينه: إذا زاد {0} فالدين رجع، وإذا بقي كما هو فما رجع.', [_iqd(_amount)]),
           AppTone.warning,
           LucideIcons.triangleAlert300,
         ),
         const SizedBox(height: Sp.lg),
         _WideButton(
-          label: 'الدين رجع — سجّل الإلغاء',
+          label: tl('الدين رجع — سجّل الإلغاء'),
           filled: true,
           busy: _busy,
           onTap: () => _resolve(true),
         ),
         const SizedBox(height: Sp.sm),
         _WideButton(
-          label: 'ما رجع — التسديد كما كان',
+          label: tl('ما رجع — التسديد كما كان'),
           filled: false,
           busy: _busy,
           onTap: () => _resolve(false),

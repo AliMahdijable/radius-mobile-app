@@ -13,6 +13,7 @@ import 'connection_alerts.dart';
 import 'device_warm_service.dart';
 import 'merged_mode.dart';
 import 'merged_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 export '../api/vpn_now_api.dart' show VpnNowKind, VpnSubReading, VpnDeviceResult, VpnNowResult;
 
@@ -72,7 +73,7 @@ class VpnNowJob extends ChangeNotifier {
 
   /// تأكّد الطريق جارٍ (الأجهزة) — والشريط على حاله («متّصل» لا دائرة كلّ دقيقة).
   bool _checking = false;
-  String get _what => kind == VpnNowKind.devices ? 'أجهزتك' : 'مشتركينك';
+  String get _what => kind == VpnNowKind.devices ? tl('أجهزتك') : tl('مشتركينك');
 
   /// [only] («كل الشركات»): هذه الشركات وحدها — «الفحص العامّ» يقرأ المفتوحة من شبكتك ويفحص غيرها عبر VPN شركتها.
   Future<void> run({List<VpnMergedCompany>? only}) async {
@@ -84,8 +85,8 @@ class VpnNowJob extends ChangeNotifier {
     final gen = ++_gen;
     startedAt = VpnNow.now();
     phase = VpnBarPhase.running;
-    line = 'يتّصل بالـVPN…';
-    sub = 'تقدر تطلع من الشاشة — الفحص يكمل';
+    line = tl('يتّصل بالـVPN…');
+    sub = tl('تقدر تطلع من الشاشة — الفحص يكمل');
     value = null;
     done = total = 0;
     result = null;
@@ -96,7 +97,7 @@ class VpnNowJob extends ChangeNotifier {
     if (gen != _gen) return;
     final id = st.id;
     if (id == null) {
-      _fail(st.error ?? 'تعذّر الفحص الآن — حاول بعد قليل');
+      _fail(st.error ?? tl('تعذّر الفحص الآن — حاول بعد قليل'));
       return;
     }
     final started = DateTime.now();
@@ -108,19 +109,19 @@ class VpnNowJob extends ChangeNotifier {
       if (gen != _gen) return;
       if (p == null) {
         if (++misses >= 6) {
-          _fail('انقطع الاتّصال بالخادم — أعد المحاولة');
+          _fail(tl('انقطع الاتّصال بالخادم — أعد المحاولة'));
           return;
         }
         continue;
       }
       misses = 0;
       if (p.done) {
-        _finish(p.result ?? const VpnNowResult(ok: false, message: 'تعذّر الفحص الآن — حاول بعد قليل'));
+        _finish(p.result ?? VpnNowResult(ok: false, message: tl('تعذّر الفحص الآن — حاول بعد قليل')));
         return;
       }
       _progress(p.progress);
       if (DateTime.now().difference(started) > VpnNow.maxWait) {
-        _fail('الفحص أطول من المعتاد — أعد بعد قليل');
+        _fail(tl('الفحص أطول من المعتاد — أعد بعد قليل'));
         return;
       }
     }
@@ -133,8 +134,8 @@ class VpnNowJob extends ChangeNotifier {
     final gen = ++_gen;
     startedAt = VpnNow.now();
     phase = VpnBarPhase.running;
-    line = 'يتّصل بالـVPN…';
-    sub = 'تقدر تطلع من الشاشة — الفحص يكمل';
+    line = tl('يتّصل بالـVPN…');
+    sub = tl('تقدر تطلع من الشاشة — الفحص يكمل');
     value = null;
     done = total = 0;
     result = null;
@@ -158,7 +159,7 @@ class VpnNowJob extends ChangeNotifier {
         notes.add(why);
         continue;
       }
-      final head = scope.length == 1 ? 'يفحص مشتركي «${c.name}»' : 'يفحص مشتركي «${c.name}» (${i + 1} من ${scope.length})';
+      final head = scope.length == 1 ? tl('يفحص مشتركي «{0}»', [c.name]) : tl('يفحص مشتركي «{0}» ({1} من {2})', [c.name, i + 1, scope.length]);
       line = '$head…';
       value = null;
       done = total = 0;
@@ -192,14 +193,14 @@ class VpnNowJob extends ChangeNotifier {
     queue = const [];
     done = total = 0;
     if (ok == 0) {
-      _fail(notes.isEmpty ? 'تعذّر الفحص الآن — حاول بعد قليل' : notes.join(' · '));
+      _fail(notes.isEmpty ? tl('تعذّر الفحص الآن — حاول بعد قليل') : notes.join(' · '));
       return;
     }
     phase = VpnBarPhase.done;
     line = ok == scope.length
-        ? (scope.length == 1 ? 'فُحص مشتركو «${scope.first.name}» عبر VPN ✓' : 'فُحصت ${scope.length} ${mergedWord('شركات', 'صفحات')} عبر VPN ✓')
-        : 'فُحصت $ok من ${scope.length} ${mergedWord('شركات', 'صفحات')} عبر VPN';
-    sub = [if (badKnown) (bad > 0 ? '$bad بمشكلة' : 'لا مشاكل'), ...notes].join(' · ');
+        ? (scope.length == 1 ? tl('فُحص مشتركو «{0}» عبر VPN ✓', [scope.first.name]) : tl('فُحصت {0} {1} عبر VPN ✓', [scope.length, mergedWord(tl('شركات'), tl('صفحات'))]))
+        : tl('فُحصت {0} من {1} {2} عبر VPN', [ok, scope.length, mergedWord(tl('شركات'), tl('صفحات'))]);
+    sub = [if (badKnown) (bad > 0 ? tl('{0} بمشكلة', [bad]) : tl('لا مشاكل')), ...notes].join(' · ');
     value = null;
     notifyListeners();
     VpnNow._doneInMode(kind);
@@ -208,9 +209,9 @@ class VpnNowJob extends ChangeNotifier {
   /// فحصٌ واحد لشركة النطاق الحاليّ (موجَّه) ⇒ نتيجته؛ لا يرمي. التقدّم على الشريط باسمها.
   Future<VpnNowResult> _sweepCompany(String head, int gen) async {
     final st = await VpnNowApi.start(kind);
-    if (gen != _gen) return const VpnNowResult(ok: false, message: 'أُلغي الفحص');
+    if (gen != _gen) return VpnNowResult(ok: false, message: tl('أُلغي الفحص'));
     final id = st.id;
-    if (id == null) return VpnNowResult(ok: false, message: st.error ?? 'تعذّر الفحص الآن — حاول بعد قليل');
+    if (id == null) return VpnNowResult(ok: false, message: st.error ?? tl('تعذّر الفحص الآن — حاول بعد قليل'));
     final started = DateTime.now();
     var misses = 0;
     while (gen == _gen) {
@@ -219,14 +220,14 @@ class VpnNowJob extends ChangeNotifier {
       final p = await VpnNowApi.poll(id);
       if (gen != _gen) break;
       if (p == null) {
-        if (++misses >= 6) return const VpnNowResult(ok: false, message: 'انقطع الاتّصال بالخادم — أعد المحاولة');
+        if (++misses >= 6) return VpnNowResult(ok: false, message: tl('انقطع الاتّصال بالخادم — أعد المحاولة'));
         continue;
       }
       misses = 0;
-      if (p.done) return p.result ?? const VpnNowResult(ok: false, message: 'تعذّر الفحص الآن — حاول بعد قليل');
+      if (p.done) return p.result ?? VpnNowResult(ok: false, message: tl('تعذّر الفحص الآن — حاول بعد قليل'));
       final pr = p.progress;
       if (pr != null && pr.phase == 'probing' && pr.total > 0) {
-        line = '$head… ${pr.done} من ${pr.total}';
+        line = tl('{0}… {1} من {2}', [head, pr.done, pr.total]);
         value = (pr.done / pr.total).clamp(0.0, 1.0);
         done = pr.done;
         total = pr.total;
@@ -237,10 +238,10 @@ class VpnNowJob extends ChangeNotifier {
         notifyListeners();
       }
       if (DateTime.now().difference(started) > VpnNow.maxWait) {
-        return const VpnNowResult(ok: false, message: 'الفحص أطول من المعتاد — أعد بعد قليل');
+        return VpnNowResult(ok: false, message: tl('الفحص أطول من المعتاد — أعد بعد قليل'));
       }
     }
-    return const VpnNowResult(ok: false, message: 'أُلغي الفحص');
+    return VpnNowResult(ok: false, message: tl('أُلغي الفحص'));
   }
 
   /// «وضع VPN» بقسم الأجهزة (٧ نوفمبر — المالك: «كانما الوكيل يفعل vpn خارجي»): لا فحص من الخادم — قرّاء القسم نفسها (الحال
@@ -259,8 +260,8 @@ class VpnNowJob extends ChangeNotifier {
   Future<void> _routeOnce(int gen) async {
     if (phase != VpnBarPhase.done) {
       phase = VpnBarPhase.running;
-      line = 'يتّصل بالـVPN…';
-      sub = 'أجهزتك كأنّك على شبكتك';
+      line = tl('يتّصل بالـVPN…');
+      sub = tl('أجهزتك كأنّك على شبكتك');
       value = null;
       result = null;
       reason = null;
@@ -269,13 +270,13 @@ class VpnNowJob extends ChangeNotifier {
     final r = await VpnNow.pipeRoute();
     if (gen != _gen) return;
     if (!r.ok) {
-      _fail(r.message ?? 'الـVPN ما اتّصل الآن — حاول بعد قليل', reason: r.reason);
+      _fail(r.message ?? tl('الـVPN ما اتّصل الآن — حاول بعد قليل'), reason: r.reason);
       return;
     }
     final again = phase == VpnBarPhase.done;
     phase = VpnBarPhase.done;
-    line = 'متّصل عبر الـVPN ✓';
-    sub = 'أجهزتك تُقرأ وتتحدّث عبره — كأنّك على شبكتك';
+    line = tl('متّصل عبر الـVPN ✓');
+    sub = tl('أجهزتك تُقرأ وتتحدّث عبره — كأنّك على شبكتك');
     value = null;
     reason = null;
     notifyListeners();
@@ -287,29 +288,29 @@ class VpnNowJob extends ChangeNotifier {
     done = total = 0;
     switch (pr.phase) {
       case 'online':
-        line = 'يجلب المتّصلين…';
+        line = tl('يجلب المتّصلين…');
         value = null;
       case 'sectors':
-        line = 'يقرأ السكترات…';
+        line = tl('يقرأ السكترات…');
         value = null;
       case 'olts':
-        line = 'يقرأ الأولت…';
+        line = tl('يقرأ الأولت…');
         value = null;
       case 'probing':
         if (pr.total > 0) {
-          line = 'يفحص $_what… ${pr.done} من ${pr.total}';
+          line = tl('يفحص {0}… {1} من {2}', [_what, pr.done, pr.total]);
           value = (pr.done / pr.total).clamp(0.0, 1.0);
           done = pr.done;
           total = pr.total;
         } else {
-          line = 'يفحص $_what…';
+          line = tl('يفحص {0}…', [_what]);
           value = null;
         }
       case 'finishing':
-        line = 'يجمع النتيجة…';
+        line = tl('يجمع النتيجة…');
         value = 1;
       default:
-        line = 'يتّصل بالـVPN…';
+        line = tl('يتّصل بالـVPN…');
         value = null;
     }
     notifyListeners();
@@ -527,12 +528,12 @@ class VpnNow {
     mode.value = false;
     _resetBars();
     // فحص المشتركين الجاري يُترك ⇒ «الفحص العامّ» المفتوح يقول «توقّف الفحص» لا «انتهى» فحصٍ أقدم (المراجعة F14/F22)
-    subscribers.cancel(why: auto ? 'توقّف الفحص — رجعت لشبكتك' : 'توقّف الفحص عبر VPN');
+    subscribers.cancel(why: auto ? tl('توقّف الفحص — رجعت لشبكتك') : tl('توقّف الفحص عبر VPN'));
     devices.cancel();
     // ممرّ التطبيق (٧ نوفمبر): اتّصالاته وغرفة نفقه الباقية (ملفّه/قالب شركته) تُغلق الآن لا بعد خمولها
     if (VpnPipe.used) VpnPipe.release();
     if (auto) {
-      notice.value = 'رجعت لشبكتك — الفحص صار مباشر من هاتفك';
+      notice.value = tl('رجعت لشبكتك — الفحص صار مباشر من هاتفك');
       _noticeTimer?.cancel();
       _noticeTimer = Timer(const Duration(seconds: 8), () {
         if (!mode.value) notice.value = null;
@@ -701,10 +702,10 @@ class VpnNow {
 
   /// لماذا لم تُفحص شركة — باسمها (لا «حسابك»: الرسالة تخصّ شركةً من شركاتك).
   static String mergedReason(VpnMergedCompany c, VpnNowResult r) => switch (r.reason) {
-        'no_vpn' => '«${c.name}» تحتاج VPN',
-        'na' => '«${c.name}»: مشتركوها على شبكة الشركة',
-        'tunnel_failed' => '«${c.name}»: نفق الـVPN لم يتّصل',
-        'off' || 'no_company' => '«${c.name}»: الفحص عبر VPN غير مفتوح لها',
+        'no_vpn' => tl('«{0}» تحتاج VPN', [c.name]),
+        'na' => tl('«{0}»: مشتركوها على شبكة الشركة', [c.name]),
+        'tunnel_failed' => tl('«{0}»: نفق الـVPN لم يتّصل', [c.name]),
+        'off' || 'no_company' => tl('«{0}»: الفحص عبر VPN غير مفتوح لها', [c.name]),
         _ => '«${c.name}»: ${r.message}',
       };
 

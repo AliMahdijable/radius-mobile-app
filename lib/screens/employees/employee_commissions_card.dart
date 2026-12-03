@@ -7,6 +7,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «عمولات الموظفين» (٢٦ نوفمبر — المالك: «شون رح يميز ٥ الالف رحت للموظف»): تحت مؤشّرات التقرير الماليّ — كبطاقة الموقع (e735fb0):
 /// المجموع، ولكلّ موظّفٍ عمليّاته الكاملة بالفترة وعمولته، و«صافي الربح بعد العمولات» لمن تُصرف عمولته بكشفه. بلا سطور شرح (المالك
@@ -32,7 +33,7 @@ class EmployeeCommissionsCard extends StatelessWidget {
         children: [
           RpTitle(
             icon: LucideIcons.handCoins300,
-            title: 'عمولات الموظفين (${empOpsText(c.ops)})',
+            title: tl('عمولات الموظفين ({0})', [empOpsText(c.ops)]),
             tone: RpTone.info,
             trailing: Text(
               '$kCurrencyCode ${formatIQD(c.amount)}',
@@ -54,7 +55,7 @@ class EmployeeCommissionsCard extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('صافي الربح بعد العمولات', maxLines: 2, style: AppType.bodyBold(color: AppColors.textHi)),
+                    child: Text(tl('صافي الربح بعد العمولات'), maxLines: 2, style: AppType.bodyBold(color: AppColors.textHi)),
                   ),
                   const SizedBox(width: Sp.sm),
                   Text(
@@ -81,7 +82,7 @@ class EmployeeCommissionsCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    r.active ? r.name : '${r.name} (موقوف)',
+                    r.active ? r.name : tl('{0} (موقوف)', [r.name]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.bodyBold(color: AppColors.textHi),

@@ -29,6 +29,7 @@ import '../../core/widgets/permission_locked.dart';
 import '../../services/merged_text.dart';
 import '../../services/merged_mode.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مديول "الصرفيات" — قائمة الصرفيات + فلتر نطاق التواريخ + كرت
 /// إجمالي + add/edit/delete. منقول لـv2 من ضمن "قوائم أخرى".
@@ -304,7 +305,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       kpi: RpKpi(id: 'total', label: 'exp.total_expenses'.tr(), value: _total, icon: LucideIcons.receiptText300, tone: RpTone.loss),
                       compareWith: '',
                       spark: const [],
-                      note: '${formatIQD(_rows.length)} عملية · ${_range.name}',
+                      note: tl('{0} عملية · {1}', [formatIQD(_rows.length), _range.name]),
                     ),
                   ],
                 ),
@@ -361,7 +362,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             icon: LucideIcons.listOrdered300,
             title: 'more.expenses'.tr(),
             tone: RpTone.neutral,
-            trailing: Text('${formatIQD(_rows.length)} مصروف', style: AppType.pillBold(color: AppColors.textMid)),
+            trailing: Text(tl('{0} مصروف', [formatIQD(_rows.length)]), style: AppType.pillBold(color: AppColors.textMid)),
           ),
           // لا مصاريف بالفترة: داخل البطاقة نفسها لا صندوقٌ كبير وحده (لقطة المالك ٢٣ نوفمبر)
           if (_rows.isEmpty) ...[
@@ -374,19 +375,19 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             const SizedBox(height: Sp.md),
           ] else ...[
           const SizedBox(height: Sp.md),
-          RpSearchBox(key: const ValueKey('exp-search'), query: _q, hint: 'ابحث بالبيان أو المنفّذ', onChanged: (v) => setState(() => _q = v)),
+          RpSearchBox(key: const ValueKey('exp-search'), query: _q, hint: tl('ابحث بالبيان أو المنفّذ'), onChanged: (v) => setState(() => _q = v)),
           ],
           if (_rows.isNotEmpty && shown.isEmpty) ...[
             const SizedBox(height: Sp.lg),
-            Center(child: Text('لا مصروف يطابق «$q»', style: AppType.muted(color: AppColors.textMid))),
+            Center(child: Text(tl('لا مصروف يطابق «{0}»', [q]), style: AppType.muted(color: AppColors.textMid))),
             const SizedBox(height: Sp.sm),
           ],
           for (final g in groups) ...[
             const SizedBox(height: Sp.md),
             RpDayHead(
               day: RpDay(date: iqDateLabel(g.day), count: g.rows.length, sum: g.rows.fold<num>(0, (a, r) => a + r.amount), rows: const []),
-              unit: 'مصروف',
-              sumLabel: 'المجموع',
+              unit: tl('مصروف'),
+              sumLabel: tl('المجموع'),
             ),
             for (var i = 0; i < g.rows.length; i++) ...[
               if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.divider),

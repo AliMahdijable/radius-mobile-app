@@ -14,6 +14,7 @@ import '../../../theme/typography.dart';
 import 'edit_discount_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// عرض الخصومات الحالية فقط (المشتركون الذين لديهم خصم). الـscreen
 /// الأساسية لقسم الخصومات صارت تطبيق + browse؛ هذه الـsheet تجاوب
@@ -138,24 +139,24 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('حذف الخصم',
+        title: Text(tl('حذف الخصم'),
             style:
                 AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         content: Text(
-          'إزالة خصم $kCurrencyCode ${formatIQD(d.discountAmount)} للمشترك '
-          '${d.subscriberUsername}؟',
+          tl('إزالة خصم {0} {1} للمشترك '
+          '{2}؟', [kCurrencyCode, formatIQD(d.discountAmount), d.subscriberUsername]),
           style:
               AppType.subtitle(color: AppColors.textMid).copyWith(height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('حذف'),
+            child: Text(tl('حذف')),
           ),
         ],
       ),
@@ -163,7 +164,7 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
     if (ok != true || !mounted) return;
     final r = await DiscountsApi.delete(d.id);
     if (!mounted) return;
-    showSheetSnack(context, r.ok ? 'تم الحذف' : (r.message ?? 'تعذّر الحذف'),
+    showSheetSnack(context, r.ok ? tl('تم الحذف') : (r.message ?? tl('تعذّر الحذف')),
         isError: (r.ok) ? false : true);
     if (r.ok) {
       _changed = true;
@@ -178,10 +179,10 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.tag300,
-        title: 'الخصومات القائمة',
+        title: tl('الخصومات القائمة'),
         // العدّ والإجمالي كانا في ترويسة الشيت قبل الهجرة (d5ee6f6)
         // فسقطا مع الترويسة القديمة. السطر الفرعي مكانهما الطبيعي.
-        subtitle: '${_rows.length} خصم · إجمالي $kCurrencyCode ${formatIQD(_total)}',
+        subtitle: tl('{0} خصم · إجمالي {1} {2}', [_rows.length, kCurrencyCode, formatIQD(_total)]),
         tint: AppColors.success,
         tintBg: AppColors.successSoftBg,
         onClose: () => Navigator.of(context).pop(_changed),
@@ -208,7 +209,7 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
                       controller: _searchCtrl,
                       style: AppType.input(color: AppColors.textHi),
                       decoration: InputDecoration(
-                        hintText: 'بحث في الخصومات…',
+                        hintText: tl('بحث في الخصومات…'),
                         hintStyle: AppType.input(color: AppColors.textLow),
                         border: InputBorder.none,
                         isCollapsed: true,
@@ -236,8 +237,8 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
                               const SizedBox(height: 10),
                               Text(
                                 _query.isEmpty
-                                    ? 'لا توجد خصومات مطبّقة بعد'
-                                    : 'لا توجد نتائج لـ "$_query"',
+                                    ? tl('لا توجد خصومات مطبّقة بعد')
+                                    : tl('لا توجد نتائج لـ "{0}"', [_query]),
                                 style: AppType.muted().copyWith(fontSize: 12.5),
                               ),
                             ],
@@ -381,7 +382,7 @@ class _Tile extends StatelessWidget {
                 icon:
                     Icon(LucideIcons.trash2300, color: AppColors.error, size: 16),
                 onPressed: onDelete,
-                tooltip: 'حذف',
+                tooltip: tl('حذف'),
                 splashRadius: 18,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),

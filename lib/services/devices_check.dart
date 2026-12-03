@@ -11,6 +11,7 @@ import '../api/mikrotik_api.dart';
 import '../api/olt_profile.dart';
 import '../models/network_device.dart';
 import '../screens/network_devices/device_vitals.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// خانات العدّ بالشرائح والنسخ: الحالات الطازجة، ثمّ ما زال يُقرأ، ثمّ ما عُرض من آخر قراءة.
 enum CheckBucket { down, warn, unread, ok, statusOnly, pending, stale }
@@ -240,7 +241,7 @@ class DeviceCheckReport {
   /// «قبل 3 د» — عمر [staleAt] (أو «حتى 30 د» لعمرٍ أقصى).
   String? get staleAge => staleAt == null
       ? null
-      : (staleUpTo ? 'حتى ${at.difference(staleAt!).inMinutes} د' : DevicesCheck.ago(staleAt!, at));
+      : (staleUpTo ? tl('حتى {0} د', [at.difference(staleAt!).inMinutes]) : DevicesCheck.ago(staleAt!, at));
 
   /// طريق القراءة (API · SSH · الويب · SNMP · Telnet، و«عبر الـVPN») وزمنها بالمللي — يُكتبان على السطر («SSH · 18ث»).
   final String? readVia;
@@ -250,7 +251,7 @@ class DeviceCheckReport {
   String? get readLine {
     final parts = <String>[
       if (readVia != null) readVia!,
-      if (readMs != null) '${readMs! < 10000 ? (readMs! / 1000).toStringAsFixed(1) : (readMs! / 1000).round()}ث',
+      if (readMs != null) tl('{0}ث', [readMs! < 10000 ? (readMs! / 1000).toStringAsFixed(1) : (readMs! / 1000).round()]),
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
@@ -265,7 +266,7 @@ class DeviceCheckReport {
   /// الحال كما تُعرض — ومن آخر قراءةٍ بعمرها («سليم · قبل 3 د»)، لا تُقدَّم طازجة.
   String get stateLabel {
     // المؤقّت (القراءة جارية) لا يُحكم بحاله المؤقّتة — «يقرأ…»، وما عُرض من آخر قراءةٍ بعمرها دائماً (المراجعة)
-    if (pending) return staleAt == null ? 'يقرأ…' : 'يقرأ… · آخر قراءة $staleAge';
+    if (pending) return staleAt == null ? tl('يقرأ…') : tl('يقرأ… · آخر قراءة {0}', [staleAge]);
     final s = DevicesCheck.stateName(state);
     return staleAt == null ? s : '$s · $staleAge';
   }
@@ -279,19 +280,19 @@ class DeviceCheckReport {
 
   /// الحيويّات كما تُعرض وتُنسخ: (العنوان، القيمة).
   List<({String k, String v})> get vitals => [
-        if (signal != null) (k: 'الإشارة', v: '$signal dBm'),
-        if (remoteSignal != null) (k: 'الطرف الثاني', v: '$remoteSignal dBm'),
-        if (linkCcq != null && linkCcq! > 0) (k: 'CCQ', v: '$linkCcq٪'),
-        if (cpu != null) (k: 'المعالج', v: '$cpu٪'),
-        if (mem != null) (k: 'الذاكرة', v: '$mem٪'),
-        if (temp != null) (k: 'الحرارة', v: '$temp°'),
-        if (volt != null) (k: 'الكهرباء', v: '${volt!.toStringAsFixed(1)}V'),
-        if (uptimeSec != null) (k: 'يعمل منذ', v: DeviceVitals.fmtUptime(uptimeSec!)),
-        if (ppp != null) (k: 'جلسات PPP', v: '$ppp'),
+        if (signal != null) (k: tl('الإشارة'), v: '$signal dBm'),
+        if (remoteSignal != null) (k: tl('الطرف الثاني'), v: '$remoteSignal dBm'),
+        if (linkCcq != null && linkCcq! > 0) (k: 'CCQ', v: tl('{0}٪', [linkCcq])),
+        if (cpu != null) (k: tl('المعالج'), v: tl('{0}٪', [cpu])),
+        if (mem != null) (k: tl('الذاكرة'), v: tl('{0}٪', [mem])),
+        if (temp != null) (k: tl('الحرارة'), v: '$temp°'),
+        if (volt != null) (k: tl('الكهرباء'), v: '${volt!.toStringAsFixed(1)}V'),
+        if (uptimeSec != null) (k: tl('يعمل منذ'), v: DeviceVitals.fmtUptime(uptimeSec!)),
+        if (ppp != null) (k: tl('جلسات PPP'), v: '$ppp'),
         if (poeWatts != null && poeWatts! > 0) (k: 'PoE', v: '${poeWatts!.toStringAsFixed(1)}W'),
-        if (portsTotal != null && portsTotal! > 0) (k: 'المنافذ', v: '${portsUp ?? 0}/$portsTotal'),
+        if (portsTotal != null && portsTotal! > 0) (k: tl('المنافذ'), v: '${portsUp ?? 0}/$portsTotal'),
         if (onusTotal != null) (k: 'ONU', v: '${onusOnline ?? 0}/$onusTotal'),
-        if (ms != null && state != CheckState.down) (k: 'الاستجابة', v: '$ms ms'),
+        if (ms != null && state != CheckState.down) (k: tl('الاستجابة'), v: '$ms ms'),
       ];
 
   /// تقرير الجهاز نصّاً (للنسخ/الإرسال لفنّي).
@@ -316,11 +317,11 @@ class DevicesCheck {
   DevicesCheck._();
 
   static String roleLabel(CheckRole r, NetworkDevice d) => switch (r) {
-        CheckRole.router => 'راوتر',
-        CheckRole.switcher => 'سويتش',
-        CheckRole.sector => 'سكتر',
-        CheckRole.link => 'وصلة',
-        CheckRole.olt => 'أولت',
+        CheckRole.router => tl('راوتر'),
+        CheckRole.switcher => tl('سويتش'),
+        CheckRole.sector => tl('سكتر'),
+        CheckRole.link => tl('وصلة'),
+        CheckRole.olt => tl('أولت'),
         CheckRole.other => NetworkDeviceLabels.typeLabel(d.type),
       };
 
@@ -395,17 +396,17 @@ class DevicesCheck {
   }
 
   static String stateName(CheckState s) => switch (s) {
-        CheckState.down => 'منقطع',
-        CheckState.warn => 'ملاحظات',
-        CheckState.unread => 'لم يُقرأ',
-        CheckState.ok => 'سليم',
-        CheckState.statusOnly => 'الحال فقط',
+        CheckState.down => tl('منقطع'),
+        CheckState.warn => tl('ملاحظات'),
+        CheckState.unread => tl('لم يُقرأ'),
+        CheckState.ok => tl('سليم'),
+        CheckState.statusOnly => tl('الحال فقط'),
       };
 
   /// «قبل لحظات» · «قبل 3 د» — عمر قراءةٍ سابقة.
   static String ago(DateTime then, DateTime now) {
     final m = now.difference(then).inMinutes;
-    return m < 1 ? 'قبل لحظات' : 'قبل $m د';
+    return m < 1 ? tl('قبل لحظات') : tl('قبل {0} د', [m]);
   }
 
   static String fmtMbps(int mbps) => mbps >= 1000 && mbps % 1000 == 0 ? '${mbps ~/ 1000}G' : (mbps >= 1000 ? '${mbps / 1000}G' : '${mbps}M');
@@ -415,16 +416,16 @@ class DevicesCheck {
         // ٨ نوفمبر: كلّ رقمٍ باسمه — tx (كيف يستقبلنا المشترك) أو rx (ما نستقبله منه) — فلا يُقرأ الـrx إشارةً للمشترك
         if (s.signal != null)
           '${s.rxOnly ? 'rx' : 'tx'} ${s.signal} dBm${s.rxSignal != null && s.rxSignal != s.signal ? ' (rx ${s.rxSignal})' : ''}',
-        if (s.ccq != null && s.ccq! > 0) 'CCQ ${s.ccq}٪',
+        if (s.ccq != null && s.ccq! > 0) tl('CCQ {0}٪', [s.ccq]),
         if (s.rxRate != null || s.txRate != null) '↓${s.rxRate ?? '—'} ↑${s.txRate ?? '—'} Mbps',
       ].join(' · ');
 
   static String _minutes(int sec) {
     final m = (sec / 60).floor();
-    return m < 1 ? 'لحظات' : '$m د';
+    return m < 1 ? tl('لحظات') : tl('{0} د', [m]);
   }
 
-  static String _days(double d) => d < 1.5 ? 'يوم' : '${d.round()} يوم';
+  static String _days(double d) => d < 1.5 ? tl('يوم') : tl('{0} يوم', [d.round()]);
 
   static CheckLevel? _worst(Iterable<CheckLevel> ls) {
     CheckLevel? w;
@@ -477,7 +478,7 @@ class DevicesCheck {
         state: CheckState.down,
         at: at,
         viaVpn: viaVpn,
-        findings: [CheckFinding(CheckLevel.bad, since == null ? 'لا يستجيب' : 'لا يستجيب $since')],
+        findings: [CheckFinding(CheckLevel.bad, since == null ? tl('لا يستجيب') : tl('لا يستجيب {0}', [since]))],
         memo: prev,
       );
     }
@@ -489,7 +490,7 @@ class DevicesCheck {
         at: at,
         viaVpn: viaVpn,
         ms: ms,
-        findings: [CheckFinding(CheckLevel.info, unreadReason ?? 'يردّ، لكن لم تُقرأ معلوماته')],
+        findings: [CheckFinding(CheckLevel.info, unreadReason ?? tl('يردّ، لكن لم تُقرأ معلوماته'))],
         memo: prev,
         pending: pending,
         readVia: readVia,
@@ -503,7 +504,7 @@ class DevicesCheck {
     ];
     // فقدان الحزم من بنك الفحص الشامل (ثلاث حزم) — الجهاز يردّ لكنّ الطريق إليه متقطّع
     if (loss != null && loss > 0) {
-      f.add(CheckFinding(loss >= 50 ? CheckLevel.bad : CheckLevel.warn, 'فقدان حزم ${loss.round()}٪ — الطريق إليه متقطّع'));
+      f.add(CheckFinding(loss >= 50 ? CheckLevel.bad : CheckLevel.warn, tl('فقدان حزم {0}٪ — الطريق إليه متقطّع', [loss.round()])));
     }
     // قراءةٌ سابقة: مدّة التشغيل حتى الآن = مدّتها يومها + عمرها (لا «اشتغل قبل 2 د» عن جهازٍ اشتغل قبل 6)
     final upThen = g.linkUptime ? null : g.uptimeSec;
@@ -511,31 +512,31 @@ class DevicesCheck {
     final upDays = up == null ? null : up / 86400;
 
     // ── الجهاز نفسه ──
-    if (g.cpu != null && g.cpu! >= limits.cpuMax) f.add(CheckFinding(CheckLevel.warn, 'المعالج ${g.cpu}٪ — عالي'));
-    if (g.mem != null && g.mem! >= limits.memMax) f.add(CheckFinding(CheckLevel.warn, 'الذاكرة ${g.mem}٪ — شبه ممتلئة'));
+    if (g.cpu != null && g.cpu! >= limits.cpuMax) f.add(CheckFinding(CheckLevel.warn, tl('المعالج {0}٪ — عالي', [g.cpu])));
+    if (g.mem != null && g.mem! >= limits.memMax) f.add(CheckFinding(CheckLevel.warn, tl('الذاكرة {0}٪ — شبه ممتلئة', [g.mem])));
     if (g.temp != null && g.temp! >= limits.tempMax) {
-      f.add(CheckFinding(g.temp! >= limits.tempMax + 10 ? CheckLevel.bad : CheckLevel.warn, 'الحرارة ${g.temp}° — عالية'));
+      f.add(CheckFinding(g.temp! >= limits.tempMax + 10 ? CheckLevel.bad : CheckLevel.warn, tl('الحرارة {0}° — عالية', [g.temp])));
     }
     final base = limits.voltBase[d.id];
     final below = limits.voltBelow[d.id];
     if (g.voltage != null && below != null && g.voltage! < below) {
       f.add(CheckFinding(CheckLevel.bad,
-          'الكهرباء ${g.voltage!.toStringAsFixed(1)}V — ${base == null ? 'تحت حدّها' : 'طبيعيّها ${base.toStringAsFixed(1)}V'}'));
+          tl('الكهرباء {0}V — {1}', [g.voltage!.toStringAsFixed(1), base == null ? tl('تحت حدّها') : tl('طبيعيّها {0}V', [base.toStringAsFixed(1)])])));
     }
     if (up != null && up < 15 * 60) {
-      f.add(CheckFinding(CheckLevel.warn, 'اشتغل قبل ${_minutes(up)} — انطفى أو أُعيد تشغيله'));
+      f.add(CheckFinding(CheckLevel.warn, tl('اشتغل قبل {0} — انطفى أو أُعيد تشغيله', [_minutes(up)])));
     }
     if (raw is MikrotikStats) {
       for (final fan in raw.fans) {
         // RPM صفر وحده ليس عطلاً (وضع auto يوقفها والجهاز بارد) — إلّا والحرارة عالية؛ حال fail صريح عطل.
         if (fan.isOk == false) {
-          f.add(CheckFinding(CheckLevel.bad, 'المروحة ${fan.name} متوقّفة'));
+          f.add(CheckFinding(CheckLevel.bad, tl('المروحة {0} متوقّفة', [fan.name])));
         } else if (fan.intValue == 0 && (g.temp ?? 0) >= 65) {
-          f.add(CheckFinding(CheckLevel.warn, 'المروحة ${fan.name} متوقّفة والحرارة ${g.temp}°'));
+          f.add(CheckFinding(CheckLevel.warn, tl('المروحة {0} متوقّفة والحرارة {1}°', [fan.name, g.temp])));
         }
       }
       for (final p in raw.psus) {
-        if (p.isOk == false) f.add(CheckFinding(CheckLevel.info, 'مزوّد الكهرباء ${p.name} لا يعمل — إن كان موصولاً فافحصه'));
+        if (p.isOk == false) f.add(CheckFinding(CheckLevel.info, tl('مزوّد الكهرباء {0} لا يعمل — إن كان موصولاً فافحصه', [p.name])));
       }
     }
 
@@ -560,7 +561,7 @@ class DevicesCheck {
     var linkJudged = false;
     if (role == CheckRole.link) {
       if (g.linkDown) {
-        f.add(const CheckFinding(CheckLevel.bad, 'الوصلة مقطوعة — لا إشارة'));
+        f.add(CheckFinding(CheckLevel.bad, tl('الوصلة مقطوعة — لا إشارة')));
         linkJudged = true;
       } else if (g.peersKnown &&
           !stale &&
@@ -571,16 +572,16 @@ class DevicesCheck {
         // وطرفٌ يقرأ إشارة وصلته هو (ميموزا PtP: قدرة استقباله، ولا جدول محطّاتٍ له) يُحكم بها أدناه (مراجعة 180).
         // ١٠ نوفمبر (قرار المالك «سويها الافضل حسب مقترحك»): جدوله قُرئ فارغاً ولا إشارة — وضعه مقروءاً كان أو لا ⇒ لا طرف
         // ثانٍ، صادقةٌ سقط الطرف أو راديونا؛ والراديو الطافي (ru:false) «الوصلة مقطوعة» أعلاه. لا «إشارة الوصلة ما انقرت».
-        f.add(const CheckFinding(CheckLevel.bad, 'الوصلة بلا طرفٍ ثانٍ'));
+        f.add(CheckFinding(CheckLevel.bad, tl('الوصلة بلا طرفٍ ثانٍ')));
         linkJudged = true;
       } else {
         final worst = [here, remote].whereType<int>().fold<int?>(null, (a, b) => a == null || b < a ? b : a);
         if (worst != null && worst <= limits.linkSignalMin) {
-          final far = worst == remote && remote != here ? ' (عند الطرف الثاني)' : '';
-          f.add(CheckFinding(CheckLevel.warn, 'إشارة الوصلة $worst dBm — ضعيفة$far'));
+          final far = worst == remote && remote != here ? tl(' (عند الطرف الثاني)') : '';
+          f.add(CheckFinding(CheckLevel.warn, tl('إشارة الوصلة {0} dBm — ضعيفة{1}', [worst, far])));
         }
         if (g.ccq != null && g.ccq! > 0 && g.ccq! < limits.linkCcqMin) {
-          f.add(CheckFinding(CheckLevel.warn, 'CCQ الوصلة ${g.ccq}٪ — منخفض'));
+          f.add(CheckFinding(CheckLevel.warn, tl('CCQ الوصلة {0}٪ — منخفض', [g.ccq])));
         }
       }
     }
@@ -619,26 +620,26 @@ class DevicesCheck {
       if (w > 0 || l > 0) {
         // الرقم بعد الكلمة لا قبلها: «1 CCQ» يُرسم «CCQ 1» في سطرٍ عربيّ (لقطة ٦ نوفمبر)
         f.add(CheckFinding(
-            CheckLevel.warn, '${[if (w > 0) 'إشارة ضعيفة: $w', if (l > 0) 'CCQ منخفض: $l'].join(' · ')} — من ${subs.length} مشترك'));
+            CheckLevel.warn, tl('{0} — من {1} مشترك', [[if (w > 0) tl('إشارة ضعيفة: {0}', [w]), if (l > 0) tl('CCQ منخفض: {0}', [l])].join(' · '), subs.length])));
       }
       if (g.linkDown && !stale) {
         // راديو نقطة الوصول مفعّلٌ ومقروءٌ ولا يعمل — لا «ما عليه أحد الآن» بحالٍ «سليم» (المراجعة الثانية)
         final was = prev?.peers ?? 0;
-        f.add(CheckFinding(CheckLevel.bad, 'الراديو لا يعمل${was > 0 ? ' — كانوا $was بالفحص السابق' : ''}'));
+        f.add(CheckFinding(CheckLevel.bad, tl('الراديو لا يعمل{0}', [was > 0 ? tl(' — كانوا {0} بالفحص السابق', [was]) : ''])));
       } else if (subsKnown && subs.isEmpty) {
         final was = prev?.peers ?? 0;
         f.add(was >= 3
-            ? CheckFinding(CheckLevel.warn, 'ما عليه أحد الآن — كانوا $was بالفحص السابق')
-            : const CheckFinding(CheckLevel.info, 'ما عليه أحد الآن'));
+            ? CheckFinding(CheckLevel.warn, tl('ما عليه أحد الآن — كانوا {0} بالفحص السابق', [was]))
+            : CheckFinding(CheckLevel.info, tl('ما عليه أحد الآن')));
         // خادمٌ لا يرسل `ru`: قائمته قُرئت فارغة وهل يعمل راديوه لم يُقرأ — راديو طافٍ يُقرأ كذلك ⇒ لا «سليم»
         // (مراجعة 180، الجولة ٢: لا «قائمة مشتركيه ما انقرت» وقد قُرئت)
         if (g.radioRunUnread) {
-          f.add(const CheckFinding(CheckLevel.info, 'حال الراديو لم يُقرأ'));
+          f.add(CheckFinding(CheckLevel.info, tl('حال الراديو لم يُقرأ')));
           radioRunGap = true;
         }
       } else if (!subsKnown) {
         // لا رقم ولا «لا أحد»: يُقال إنّها لم تُقرأ (والعدد السابق يبقى للمقارنة التالية)
-        f.add(const CheckFinding(CheckLevel.info, 'قائمة مشتركيه لم تُقرأ'));
+        f.add(CheckFinding(CheckLevel.info, tl('قائمة مشتركيه لم تُقرأ')));
       }
     }
 
@@ -647,10 +648,10 @@ class DevicesCheck {
     // وحدها) ⇒ بنيته لم تُقرأ: «لم يُقرأ» لا «أولت · سليم»، ولا «ONU 0/0» (المراجعة الثالثة). ملخّص الخادم (منافذه من
     // مشتركيه، وقراءته تمّت عنده) يُحكم به كما كان
     final oltGap = role == CheckRole.olt && !detail.onuLightsServer && g.pons.isEmpty && (g.onusTotal ?? 0) == 0;
-    if (oltGap) f.add(const CheckFinding(CheckLevel.info, 'منافذ PON لم تُقرأ'));
+    if (oltGap) f.add(CheckFinding(CheckLevel.info, tl('منافذ PON لم تُقرأ')));
     if (role == CheckRole.olt) {
       final downPons = [for (final p in g.pons) if (!p.up && p.total > 0) p.label];
-      if (downPons.isNotEmpty) f.add(CheckFinding(CheckLevel.warn, 'منفذ PON متوقّف: ${downPons.join('، ')}'));
+      if (downPons.isNotEmpty) f.add(CheckFinding(CheckLevel.warn, tl('منفذ PON متوقّف: {0}', [downPons.join(tl('، '))])));
       // ضوء كلّ ONU (المالك: «+ الاولتي… مفروض هم تظهرهن») — بحدّ «تنبيه المشترك» للفايبر. ٩ نوفمبر: الحكم من البنية، والضوء
       // جزئيٌّ إن لم يكتمل بمهلته — يُقال كم قُرئ، والضعيف يُعدّ من المقروء وحده (لا «ضوء ضعيف: 0» لما لم يُقرأ)
       final wanted = detail.onuLightsWanted;
@@ -669,12 +670,12 @@ class DevicesCheck {
           f.add(CheckFinding(
               CheckLevel.info,
               read == 0
-                  ? (srv ? 'ضوء المشتركين لم يقرأه الخادم' : 'ضوء المشتركين لم يُقرأ هالمرّة')
+                  ? (srv ? tl('ضوء المشتركين لم يقرأه الخادم') : tl('ضوء المشتركين لم يُقرأ هالمرّة'))
                   : cut
-                      ? 'الضوء: أضعف $read من $wanted — الباقي أقوى منها أو لم يقرأه الخادم'
-                      : 'الضوء: قُرئ $read من $wanted — ${srv ? 'الباقي لم يقرأه الخادم' : 'الباقي ما لحق'}'));
+                      ? tl('الضوء: أضعف {0} من {1} — الباقي أقوى منها أو لم يقرأه الخادم', [read, wanted])
+                      : tl('الضوء: قُرئ {0} من {1} — {2}', [read, wanted, srv ? tl('الباقي لم يقرأه الخادم') : tl('الباقي ما لحق')])));
         }
-        if (answered > read) f.add(CheckFinding(CheckLevel.info, 'بلا قراءة ضوء: ${answered - read}'));
+        if (answered > read) f.add(CheckFinding(CheckLevel.info, tl('بلا قراءة ضوء: {0}', [answered - read])));
       }
       if (detail.onuLights.isNotEmpty) {
         subsKnown = true;
@@ -696,10 +697,10 @@ class DevicesCheck {
           f.add(CheckFinding(
               CheckLevel.warn,
               !cut
-                  ? 'ضوء ضعيف: $w — من ${subs.length} مشترك'
+                  ? tl('ضوء ضعيف: {0} — من {1} مشترك', [w, subs.length])
                   : w == subs.length
-                      ? 'ضوء ضعيف: $w أو أكثر — أضعف ${subs.length} كلّها ضعيفة'
-                      : 'ضوء ضعيف: $w — من أضعف ${subs.length}'));
+                      ? tl('ضوء ضعيف: {0} أو أكثر — أضعف {1} كلّها ضعيفة', [w, subs.length])
+                      : tl('ضوء ضعيف: {0} — من أضعف {1}', [w, subs.length])));
         }
       }
     }
@@ -717,44 +718,44 @@ class DevicesCheck {
         final mb = mbpsOf(p.linkSpeed);
         final was = prev?.ports[p.name];
         if (!p.up) {
-          if (was?.up == true) notes.add((CheckLevel.warn, 'توقّف منذ آخر فحص'));
+          if (was?.up == true) notes.add((CheckLevel.warn, tl('توقّف منذ آخر فحص')));
         } else {
           if (mb != null && mb <= 10) {
-            notes.add((CheckLevel.warn, 'يعمل ${p.linkSpeed} — كيبل أو موصل'));
+            notes.add((CheckLevel.warn, tl('يعمل {0} — كيبل أو موصل', [p.linkSpeed])));
           } else if (mb != null && (was?.mbps ?? 0) >= 1000 && mb < was!.mbps!) {
-            notes.add((CheckLevel.warn, 'نزل من ${fmtMbps(was.mbps!)} إلى ${fmtMbps(mb)} — كيبل أو موصل'));
+            notes.add((CheckLevel.warn, tl('نزل من {0} إلى {1} — كيبل أو موصل', [fmtMbps(was.mbps!), fmtMbps(mb)])));
           }
-          if (p.halfDuplex) notes.add((CheckLevel.warn, 'half-duplex — كيبل أو إعداد'));
+          if (p.halfDuplex) notes.add((CheckLevel.warn, tl('half-duplex — كيبل أو إعداد')));
           final sfp = p.sfpRx;
           if (sfp != null && sfp < -25) {
-            notes.add((sfp < -30 ? CheckLevel.bad : CheckLevel.warn, 'ضوء الـSFP ${sfp.toStringAsFixed(1)} dBm — ضعيف'));
+            notes.add((sfp < -30 ? CheckLevel.bad : CheckLevel.warn, tl('ضوء الـSFP {0} dBm — ضعيف', [sfp.toStringAsFixed(1)])));
           }
         }
         final ld = p.linkDowns;
         if (ld != null) {
           final wasLd = was?.linkDowns;
           if (wasLd != null && ld >= wasLd) {
-            if (ld - wasLd >= 2) notes.add((CheckLevel.warn, 'انقطع ${ld - wasLd} مرّة من الفحص السابق'));
+            if (ld - wasLd >= 2) notes.add((CheckLevel.warn, tl('انقطع {0} مرّة من الفحص السابق', [ld - wasLd])));
           } else if (upDays != null && ld >= 5 && ld / math.max(upDays, 1) >= 2) {
-            notes.add((CheckLevel.warn, 'انقطع $ld مرّة خلال ${_days(upDays)} — كيبل مرتخٍ أو كهرباء الطرف الثاني'));
+            notes.add((CheckLevel.warn, tl('انقطع {0} مرّة خلال {1} — كيبل مرتخٍ أو كهرباء الطرف الثاني', [ld, _days(upDays)])));
           }
         }
         final er = p.errors;
         if (er != null) {
           final wasEr = was?.errors;
           if (wasEr != null && er >= wasEr) {
-            if (er - wasEr >= 20) notes.add((CheckLevel.warn, 'أخطاء +${er - wasEr} من الفحص السابق — كيبل تالف أو تشويش'));
+            if (er - wasEr >= 20) notes.add((CheckLevel.warn, tl('أخطاء +{0} من الفحص السابق — كيبل تالف أو تشويش', [er - wasEr])));
           } else if (upDays != null && er >= 100 && er / math.max(upDays, 1) >= 100) {
-            notes.add((CheckLevel.warn, 'أخطاء $er — كيبل تالف أو تشويش'));
+            notes.add((CheckLevel.warn, tl('أخطاء {0} — كيبل تالف أو تشويش', [er])));
           }
         }
         switch (p.poeStatus) {
           case 'short-circuit':
-            notes.add((CheckLevel.bad, 'PoE: قصر — الكيبل أو الجهاز'));
+            notes.add((CheckLevel.bad, tl('PoE: قصر — الكيبل أو الجهاز')));
           case 'overload':
-            notes.add((CheckLevel.bad, 'PoE: حمل زائد'));
+            notes.add((CheckLevel.bad, tl('PoE: حمل زائد')));
           case 'voltage-too-low':
-            notes.add((CheckLevel.bad, 'PoE: فولتيّة منخفضة'));
+            notes.add((CheckLevel.bad, tl('PoE: فولتيّة منخفضة')));
         }
         ports.add(CheckPort(
           name: p.name,
@@ -772,7 +773,7 @@ class DevicesCheck {
       final flagged = ports.where((p) => p.flagged).toList();
       if (flagged.isNotEmpty) {
         f.add(CheckFinding(_worst(flagged.map((p) => p.level!))!,
-            flagged.length == 1 ? 'المنفذ ${flagged.first.name}: ${flagged.first.notes.join('، ')}' : 'منافذ فيها ملاحظات: ${flagged.length}'));
+            flagged.length == 1 ? tl('المنفذ {0}: {1}', [flagged.first.name, flagged.first.notes.join(tl('، '))]) : tl('منافذ فيها ملاحظات: {0}', [flagged.length])));
       }
     }
 
@@ -782,14 +783,14 @@ class DevicesCheck {
     var radioGap = radioRunGap; // والسكتر حال راديوه لم يُقرأ (أعلاه) — «لم يُقرأ» لا «سليم»
     if (role == CheckRole.link) {
       if (!linkJudged && here == null && g.signalPct == null && remote == null && g.hasRadio != false) {
-        f.add(const CheckFinding(CheckLevel.info, 'إشارة الوصلة لم تُقرأ'));
+        f.add(CheckFinding(CheckLevel.info, tl('إشارة الوصلة لم تُقرأ')));
         radioGap = true;
       }
     } else if (g.radioUnread && role != CheckRole.sector && role != CheckRole.olt && role != CheckRole.switcher) {
       // السويج يُحكم بمنافذه — جدولٌ لم يُقرأ يقوله «المنافذ ما انقرت» أدناه، لا «وضعه اللاسلكيّ»
       // ١٠ نوفمبر (قرار المالك): قائمته قُرئت (reg_ok) ووضعه وحده مجهول ⇒ لا «ومشتركوه»
       f.add(CheckFinding(
-          CheckLevel.info, g.peersKnown ? 'وضعه اللاسلكيّ لم يُقرأ' : 'وضعه اللاسلكيّ ومشتركوه ما انقرأوا'));
+          CheckLevel.info, g.peersKnown ? tl('وضعه اللاسلكيّ لم يُقرأ') : tl('وضعه اللاسلكيّ ومشتركوه ما انقرأوا')));
       radioGap = true;
     }
     // جدول المنافذ لم يُقرأ (المراجعة الثانية): صريحاً من القارئ، أو سويج/راوتر كانت له منافذ وقراءته الجديدة بلا منفذٍ واحد —
@@ -799,7 +800,7 @@ class DevicesCheck {
             phys.isEmpty &&
             (role == CheckRole.switcher || role == CheckRole.router) &&
             (prev?.ports.isNotEmpty ?? false));
-    if (portsGap) f.add(const CheckFinding(CheckLevel.info, 'المنافذ لم تُقرأ'));
+    if (portsGap) f.add(CheckFinding(CheckLevel.info, tl('المنافذ لم تُقرأ')));
 
     // «سليم» للسكتر حكمٌ عليه وعلى مشتركيه — قائمتهم لم تُقرأ ⇒ «لم يُقرأ» بحيويّاته وسطرها، لا «سليم» (٩ نوفمبر)
     final state = f.any((x) => x.level != CheckLevel.info)
@@ -874,8 +875,8 @@ class DevicesCheck {
   /// التقرير كلّه نصّاً.
   /// اسم خانة العدّ كما تُعرض وتُنسخ.
   static String bucketName(CheckBucket b) => switch (b) {
-        CheckBucket.pending => 'يقرأ',
-        CheckBucket.stale => 'آخر قراءة',
+        CheckBucket.pending => tl('يقرأ'),
+        CheckBucket.stale => tl('آخر قراءة'),
         _ => stateName(CheckState.values.byName(b.name)),
       };
 
@@ -883,15 +884,15 @@ class DevicesCheck {
   static String reportText(List<DeviceCheckReport> rs, {required bool viaVpn, DateTime? at, ({int done, int total})? progress}) {
     final c = {for (final b in CheckBucket.values) b: rs.where((r) => r.bucket == b).length};
     String part(CheckBucket b) => '${bucketName(b)} ${c[b]}';
-    final head = 'الفحص الشامل — ${rs.length} جهاز${viaVpn ? ' (عبر الـVPN)' : ''}: '
-        '${[
+    final head = tl('الفحص الشامل — {0} جهاز{1}: '
+        '{2}'
+        '{3}', [rs.length, viaVpn ? tl(' (عبر الـVPN)') : '', [
       for (final b in [CheckBucket.down, CheckBucket.warn, CheckBucket.unread])
         if (c[b]! > 0) part(b),
       part(CheckBucket.ok),
       for (final b in [CheckBucket.statusOnly, CheckBucket.pending, CheckBucket.stale])
         if (c[b]! > 0) part(b),
-    ].join(' · ')}'
-        '${progress != null && progress.done < progress.total ? ' — لم يكتمل: ${progress.done} من ${progress.total}' : ''}';
+    ].join(' · '), progress != null && progress.done < progress.total ? tl(' — لم يكتمل: {0} من {1}', [progress.done, progress.total]) : '']);
     return [head, for (final r in sorted(rs)) r.toText()].join('\n\n');
   }
 }

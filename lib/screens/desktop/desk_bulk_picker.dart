@@ -6,6 +6,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// عمود في جدول [DeskBulkPicker]: عرضٌ ثابت أو حصّةٌ ممّا بقي.
 class DeskPickColumn {
@@ -146,7 +147,7 @@ class DeskBulkPicker extends StatelessWidget {
     return Semantics(
       button: true,
       selected: on,
-      label: on ? c.label : 'رتّب حسب ${c.label}',
+      label: on ? c.label : tl('رتّب حسب {0}', [c.label]),
       excludeSemantics: true,
       child: InkWell(
         key: headKey(key),

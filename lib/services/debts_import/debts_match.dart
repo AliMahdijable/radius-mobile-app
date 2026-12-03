@@ -1,4 +1,5 @@
 import 'nfkc_table.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // «استيراد / تصدير الديون» بالتطبيق (٢٣ نوفمبر — المالك: «قسم استيراد وتصدير الديون اريد ينضاف مثل الويب للهاتف»).
 //
@@ -211,7 +212,7 @@ class DebtMatchOut<S> {
 }
 
 /// كلماتٌ لا تكفي وحدها لتطابق اسمين.
-const _weak = {'عبد', 'ابو', 'ام', 'بن', 'ابن', 'ال', 'سيد', 'حجي', 'الحاج', 'حاج'};
+final _weak = {tl('عبد'), tl('ابو'), tl('ام'), tl('بن'), tl('ابن'), tl('ال'), tl('سيد'), tl('حجي'), tl('الحاج'), tl('حاج')};
 final _wordSplit = RegExp(r'[\s\-_.]+');
 final _arabicLetter = RegExp('[ء-ي]');
 
@@ -249,7 +250,7 @@ List<DebtMatchOut<S>> matchDebtRows<S extends DebtMatchSub>(List<DebtMatchInput>
     for (final r in rows)
       () {
         if (!r.amount.isFinite || r.amount < 1) {
-          return DebtMatchOut<S>(DebtMatchKind.invalid, note: r.amount == 0 ? 'بلا دين' : 'مبلغٌ غير صالح');
+          return DebtMatchOut<S>(DebtMatchKind.invalid, note: r.amount == 0 ? tl('بلا دين') : tl('مبلغٌ غير صالح'));
         }
         final u = r.username.trim();
         if (u.isNotEmpty) {
@@ -257,17 +258,17 @@ List<DebtMatchOut<S>> matchDebtRows<S extends DebtMatchSub>(List<DebtMatchInput>
           return sub != null ? DebtMatchOut<S>(DebtMatchKind.username, sub: sub) : DebtMatchOut<S>(DebtMatchKind.notFound);
         }
         final phone = normalizePhone(r.phone);
-        if (phone.isEmpty) return DebtMatchOut<S>(DebtMatchKind.invalid, note: 'بلا اسم مستخدم ولا هاتف');
+        if (phone.isEmpty) return DebtMatchOut<S>(DebtMatchKind.invalid, note: tl('بلا اسم مستخدم ولا هاتف'));
         final cands = byPhone[phone] ?? <S>[];
-        if (cands.isEmpty) return DebtMatchOut<S>(DebtMatchKind.notFound, note: 'الرقم غير مسجّل لأيّ مشترك');
+        if (cands.isEmpty) return DebtMatchOut<S>(DebtMatchKind.notFound, note: tl('الرقم غير مسجّل لأيّ مشترك'));
         var sub = cands.first;
         if (cands.length > 1) {
           final agree = [for (final s in cands) if (namesAgree(r.name, _subName(s)) == true) s];
-          if (agree.length != 1) return DebtMatchOut<S>(DebtMatchKind.ambiguous, note: 'الرقم نفسه لـ${cands.length} مشتركين');
+          if (agree.length != 1) return DebtMatchOut<S>(DebtMatchKind.ambiguous, note: tl('الرقم نفسه لـ{0} مشتركين', [cands.length]));
           sub = agree.first;
         }
         final same = namesAgree(r.name, _subName(sub));
-        if (same == false) return DebtMatchOut<S>(DebtMatchKind.review, sub: sub, note: 'الاسم مختلف — راجِع');
+        if (same == false) return DebtMatchOut<S>(DebtMatchKind.review, sub: sub, note: tl('الاسم مختلف — راجِع'));
         return DebtMatchOut<S>(DebtMatchKind.phone, sub: sub);
       }(),
   ];
@@ -281,7 +282,7 @@ List<DebtMatchOut<S>> matchDebtRows<S extends DebtMatchSub>(List<DebtMatchInput>
   return [
     for (final m in out)
       m.sub != null && (hits[m.sub as S] ?? 0) > 1 && m.kind != DebtMatchKind.username
-          ? DebtMatchOut<S>(DebtMatchKind.ambiguous, sub: m.sub, note: 'المشترك نفسه بأكثر من صفّ')
+          ? DebtMatchOut<S>(DebtMatchKind.ambiguous, sub: m.sub, note: tl('المشترك نفسه بأكثر من صفّ'))
           : m,
   ];
 }

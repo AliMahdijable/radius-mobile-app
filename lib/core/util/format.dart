@@ -2,6 +2,8 @@
 /// readability (per user feedback: ٥٤٠٬٠٠٠ harder than 540,000).
 library;
 
+import 'package:rad_mysvcs/core/i18n/tl.dart';
+
 final _grouper = RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))');
 
 /// 540000 → "540,000". Negative-safe (strips the sign — callers add it).
@@ -44,8 +46,8 @@ String formatDeltaPct(double ratio) {
 /// null-safe، empty-safe.
 String? normalizeDigits(String? input) {
   if (input == null || input.isEmpty) return input;
-  const arabicIndic = '٠١٢٣٤٥٦٧٨٩';
-  const extendedArabic = '۰۱۲۳۴۵۶۷۸۹'; // Persian/Urdu
+  final arabicIndic = tl('٠١٢٣٤٥٦٧٨٩');
+  final extendedArabic = tl('۰۱۲۳۴۵۶۷۸۹'); // Persian/Urdu
   final sb = StringBuffer();
   for (final code in input.runes) {
     // Arabic-Indic 0-9: U+0660 → U+0669
@@ -75,18 +77,18 @@ String arCount(int n, {required String one, required String two, required String
   return '$n $many';
 }
 
-String arMinutes(int n) => arCount(n, one: 'دقيقة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة');
-String arHours(int n) => arCount(n, one: 'ساعة', two: 'ساعتين', few: 'ساعات', many: 'ساعة');
-String arDays(int n) => arCount(n, one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوماً');
-String arWeeks(int n) => arCount(n, one: 'أسبوع', two: 'أسبوعين', few: 'أسابيع', many: 'أسبوعاً');
+String arMinutes(int n) => arCount(n, one: tl('دقيقة'), two: tl('دقيقتين'), few: tl('دقائق'), many: tl('دقيقة'));
+String arHours(int n) => arCount(n, one: tl('ساعة'), two: tl('ساعتين'), few: tl('ساعات'), many: tl('ساعة'));
+String arDays(int n) => arCount(n, one: tl('يوم'), two: tl('يومين'), few: tl('أيام'), many: tl('يوماً'));
+String arWeeks(int n) => arCount(n, one: tl('أسبوع'), two: tl('أسبوعين'), few: tl('أسابيع'), many: tl('أسبوعاً'));
 
 /// 3 → "قبل 3د", 67 → "قبل 1س", 1500 → "قبل يوم".
 String humanMinutesAgo(int minutes) {
-  if (minutes < 1) return 'الآن';
-  if (minutes < 60) return 'قبل $minutes د';
+  if (minutes < 1) return tl('الآن');
+  if (minutes < 60) return tl('قبل {0} د', [minutes]);
   final hours = minutes ~/ 60;
-  if (hours < 24) return 'قبل $hours س';
+  if (hours < 24) return tl('قبل {0} س', [hours]);
   final days = hours ~/ 24;
-  if (days == 1) return 'قبل يوم';
-  return 'قبل $days أيام';
+  if (days == 1) return tl('قبل يوم');
+  return tl('قبل {0} أيام', [days]);
 }

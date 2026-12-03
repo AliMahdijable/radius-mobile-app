@@ -6,6 +6,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import 'inbox_screen.dart';
 import '../../theme/spacing.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// أيقونة الإشعارات — تُوضع في AppBar لأي شاشة (Dashboard/MainShell).
 /// * أيقونة bell قياسية.
@@ -32,7 +33,7 @@ class NotificationBell extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             IconButton(
-              tooltip: 'الإشعارات',
+              tooltip: tl('الإشعارات'),
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(

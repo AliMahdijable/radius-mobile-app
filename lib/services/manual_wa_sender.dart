@@ -12,6 +12,7 @@ import '../widgets/manual_wa_chip.dart';
 import 'merged_mode.dart';
 import 'wa_targets.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// 2026-08-26: يفتح واتساب المدير الشخصي مع رسالة جاهزة عبر deep-link
 /// `wa.me/{phone}?text={message}`. المدير يضغط "إرسال" بيده فتصير
@@ -33,7 +34,7 @@ Future<bool> openManualWa({
 }) async {
   final digits = waPhone(phone);
   if (digits.isEmpty) {
-    _snack(context, 'رقم هاتف غير صالح');
+    _snack(context, tl('رقم هاتف غير صالح'));
     return false;
   }
   final encoded = Uri.encodeComponent(message);
@@ -53,7 +54,7 @@ Future<bool> openManualWa({
     return await launchUrl(webUri, mode: LaunchMode.externalApplication);
   } catch (_) {
     if (context != null && context.mounted) {
-      _snack(context, 'تعذّر فتح واتساب');
+      _snack(context, tl('تعذّر فتح واتساب'));
     }
     return false;
   }
@@ -72,20 +73,20 @@ Future<bool> openManualWaEach({
   if (!ok) return false;
   for (var i = 1; i < phones.length; i++) {
     if (!context.mounted) break;
-    final label = i < labels.length && labels[i].isNotEmpty ? labels[i] : 'الرقم الثاني';
-    final prev = i - 1 < labels.length && labels[i - 1].isNotEmpty ? labels[i - 1] : 'الرقم الأوّل';
+    final label = i < labels.length && labels[i].isNotEmpty ? labels[i] : tl('الرقم الثاني');
+    final prev = i - 1 < labels.length && labels[i - 1].isNotEmpty ? labels[i - 1] : tl('الرقم الأوّل');
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         key: const ValueKey('wa-next-number'),
         title: Text(label),
-        content: Text('بعد إرسالها لـ$prev من واتسابك، افتحه الآن على $label: ${iso(localPhone(phones[i]))}'),
+        content: Text(tl('بعد إرسالها لـ{0} من واتسابك، افتحه الآن على {1}: {2}', [prev, label, iso(localPhone(phones[i]))])),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إغلاق')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('إغلاق'))),
           FilledButton(
             key: const ValueKey('wa-next-open'),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('افتح واتسابي'),
+            child: Text(tl('افتح واتسابي')),
           ),
         ],
       ),
@@ -155,7 +156,7 @@ Future<bool> handleWaPreviewAfterOp({
       labels: labels,
     );
     if (!ok && context.mounted) {
-      showSheetSnack(context, 'تعذّر فتح واتساب', isError: true);
+      showSheetSnack(context, tl('تعذّر فتح واتساب'), isError: true);
     }
     return ok;
   }
@@ -175,7 +176,7 @@ Future<bool> handleWaPreviewAfterOp({
   if (!r.ok && context.mounted) {
     showSheetSnack(
       context,
-      r.message ?? 'فشل إرسال الواتساب',
+      r.message ?? tl('فشل إرسال الواتساب'),
       isError: true,
     );
   }
@@ -190,6 +191,6 @@ Future<String?> autoWaBlockedFor(Subscriber sub) async {
   final name = MergedMode.companyOf(key)?.name ?? '';
   final who = name.isEmpty ? '' : ' «$name»';
   return MergedMode.employeeSession
-      ? 'الإرسال التلقائيّ يخرج من واتساب صفحتك الحاليّة — لمشترك$who افتح واتسابك، أو أرسله من صفحته'
-      : 'الإرسال التلقائيّ يخرج من واتساب الشركة المفتوحة — لمشترك$who افتح واتسابك، أو أرسله من شركته';
+      ? tl('الإرسال التلقائيّ يخرج من واتساب صفحتك الحاليّة — لمشترك{0} افتح واتسابك، أو أرسله من صفحته', [who])
+      : tl('الإرسال التلقائيّ يخرج من واتساب الشركة المفتوحة — لمشترك{0} افتح واتسابك، أو أرسله من شركته', [who]);
 }

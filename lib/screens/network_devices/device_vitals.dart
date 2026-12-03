@@ -23,6 +23,7 @@ import '../../services/device_stats_cache.dart';
 import '../../services/fiber/fiber_monitor.dart';
 import '../../theme/colors.dart';
 import 'widgets/_grade.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// مقياس واحد في خانة من خانات البطاقة الثلاث.
 @immutable
@@ -446,17 +447,17 @@ class DeviceVitals {
     if (!VpnNow.devicesMode && AgentNetPresence.isOff) return offNetworkReason;
     // «غير متّصل» لا «معطّل»: الثانية تعني مُوقَفاً بقرار المدير،
     // وهذا جهازٌ لا يردّ فحسب. وبقيّة التطبيق تستعمل الأولى.
-    if (d.lastStatus == 'offline') return 'غير متّصل';
-    if (!d.hasCredentials) return 'بلا بيانات دخول';
+    if (d.lastStatus == 'offline') return tl('غير متّصل');
+    if (!d.hasCredentials) return tl('بلا بيانات دخول');
     final olt = _isOlt(d);
-    if (!supports(d.brand) && !olt) return 'لا مقاييس لهذه العلامة';
+    if (!supports(d.brand) && !olt) return tl('لا مقاييس لهذه العلامة');
     // كلوحاتها المفردة: الأولت وروجي بـSNMP، وسسكو بـSSH/Telnet.
-    if ((olt || d.brand == 'ruijie') && d.protocol != 'snmp') return 'اختر SNMP';
+    if ((olt || d.brand == 'ruijie') && d.protocol != 'snmp') return tl('اختر SNMP');
     if (d.brand == 'cisco' && !{'ssh', 'telnet'}.contains(d.protocol)) {
-      return 'اختر SSH أو Telnet';
+      return tl('اختر SSH أو Telnet');
     }
     // ميكروتك: API (ثمّ الويب وSSH تلقائيّاً) أو SSH أو SNMP — Telnet وحده لا يُقرأ.
-    if (d.brand == 'mikrotik' && d.protocol == 'telnet') return 'اختر API أو SSH أو SNMP';
+    if (d.brand == 'mikrotik' && d.protocol == 'telnet') return tl('اختر API أو SSH أو SNMP');
     return null;
   }
 
@@ -484,10 +485,10 @@ class DeviceVitals {
     final when = at ?? DateTime.now();
     Vital pct(String label, int? val, IconData icon) => val == null
         ? Vital.empty.withIcon(icon)
-        : Vital(label: label, value: '$val', unit: '٪', icon: icon, tone: Grade.percentLowerBetter(val));
+        : Vital(label: label, value: '$val', unit: tl('٪'), icon: icon, tone: Grade.percentLowerBetter(val));
     Vital temp(int? t) => t == null
         ? Vital.empty.withIcon(LucideIcons.thermometer300)
-        : Vital(label: 'الحرارة', value: '$t', unit: '°', icon: LucideIcons.thermometer300, tone: Grade.temperature(t));
+        : Vital(label: tl('الحرارة'), value: '$t', unit: '°', icon: LucideIcons.thermometer300, tone: Grade.temperature(t));
 
     if (kind == 'olt') {
       final total = n(v['total']) ?? 0;
@@ -501,14 +502,14 @@ class DeviceVitals {
       return VitalsState(
         vitals: [
           Vital(
-            label: 'المشتركون',
+            label: tl('المشتركون'),
             value: '$online',
             unit: '/$total',
             icon: LucideIcons.users300,
             tone: onPct == null ? AppTone.neutral : Grade.percentHigherBetter(onPct),
           ),
           Vital(
-            label: 'منافذ PON',
+            label: tl('منافذ PON'),
             value: '$ponUp',
             unit: '/${pons.length}',
             icon: LucideIcons.splitSquareVertical300,
@@ -633,18 +634,18 @@ class DeviceVitals {
                 Vital.empty.withIcon(LucideIcons.signal300)
               else
                 Vital(
-                  label: 'الإشارة',
+                  label: tl('الإشارة'),
                   value: '${glance.signal}',
                   unit: 'dBm',
                   icon: LucideIcons.signal300,
                   tone: Grade.signal(glance.signal),
                 ),
-              pct('المعالج', glance.cpu, LucideIcons.cpu300),
+              pct(tl('المعالج'), glance.cpu, LucideIcons.cpu300),
               temp(glance.temp),
             ]
           : [
-              pct('المعالج', glance.cpu, LucideIcons.cpu300),
-              pct('الذاكرة', glance.mem, LucideIcons.memoryStick300),
+              pct(tl('المعالج'), glance.cpu, LucideIcons.cpu300),
+              pct(tl('الذاكرة'), glance.mem, LucideIcons.memoryStick300),
               temp(glance.temp),
             ],
       detail: DeviceDetail(
@@ -653,11 +654,11 @@ class DeviceVitals {
         model: s(v['model']),
         ports: ports,
         peers: peers,
-        peersLabel: airos ? 'المحطّات' : 'العملاء اللاسلكيّون',
+        peersLabel: airos ? tl('المحطّات') : tl('العملاء اللاسلكيّون'),
         extras: [
-          if (glance.ppp != null) (k: 'جلسات PPP', v: '${glance.ppp}'),
-          if (glance.voltage != null) (k: 'الفولتيّة', v: '${glance.voltage!.toStringAsFixed(1)} V'),
-          (k: 'المصدر', v: 'عبر VPN'),
+          if (glance.ppp != null) (k: tl('جلسات PPP'), v: '${glance.ppp}'),
+          if (glance.voltage != null) (k: tl('الفولتيّة'), v: '${glance.voltage!.toStringAsFixed(1)} V'),
+          (k: tl('المصدر'), v: tl('عبر VPN')),
         ],
         glance: glance,
       ),
@@ -769,9 +770,9 @@ class DeviceVitals {
   static String fmtUptime(int seconds) {
     if (seconds <= 0) return '—';
     final d = Duration(seconds: seconds);
-    if (d.inDays >= 1) return '${d.inDays} يوماً';
-    if (d.inHours >= 1) return '${d.inHours} ساعة';
-    return '${d.inMinutes} دقيقة';
+    if (d.inDays >= 1) return tl('{0} يوماً', [d.inDays]);
+    if (d.inHours >= 1) return tl('{0} ساعة', [d.inHours]);
+    return tl('{0} دقيقة', [d.inMinutes]);
   }
 
   /// «٣٤٠ M» من بت/ثانية — للمرور.
@@ -935,9 +936,9 @@ class DeviceVitals {
         // SNMP على SwOS لا يحمل المعالج والذاكرة ⇒ شرطةٌ لا صفر.
         if (s.cpuKnown)
           Vital(
-            label: 'المعالج',
+            label: tl('المعالج'),
             value: '${s.cpuLoad}',
-            unit: '٪',
+            unit: tl('٪'),
             icon: LucideIcons.cpu300,
             tone: Grade.percentLowerBetter(s.cpuLoad),
           )
@@ -945,9 +946,9 @@ class DeviceVitals {
           Vital.empty.withIcon(LucideIcons.cpu300),
         if (s.memKnown)
           Vital(
-            label: 'الذاكرة',
+            label: tl('الذاكرة'),
             value: '${s.memUsedPercent}',
-            unit: '٪',
+            unit: tl('٪'),
             icon: LucideIcons.memoryStick300,
             tone: Grade.percentLowerBetter(s.memUsedPercent),
           )
@@ -958,7 +959,7 @@ class DeviceVitals {
         s.temperature == null
             ? Vital.empty.withIcon(LucideIcons.thermometer300)
             : Vital(
-                label: 'الحرارة',
+                label: tl('الحرارة'),
                 value: '${s.temperature}',
                 unit: '°',
                 icon: LucideIcons.thermometer300,
@@ -971,26 +972,26 @@ class DeviceVitals {
         model: s.boardName.isNotEmpty ? s.boardName : null,
         ports: ports,
         peers: peers,
-        peersLabel: s.w60gLinks.isNotEmpty && s.wirelessClients.isEmpty ? 'الطرف الآخر' : 'العملاء اللاسلكيّون',
+        peersLabel: s.w60gLinks.isNotEmpty && s.wirelessClients.isEmpty ? tl('الطرف الآخر') : tl('العملاء اللاسلكيّون'),
         link: [
           for (final l in s.w60gLinks) ...[
-            (k: 'وصلة ${l.iface}', v: l.connected ? 'متّصلة' : 'غير متّصلة'),
-            if (l.rssi != null) (k: 'الإشارة', v: '${l.rssi} dBm'),
-            if (l.signalPercent != null) (k: 'جودة الإشارة', v: '${l.signalPercent}%'),
-            if (l.phyRateMbps != null) (k: 'سرعة الربط', v: MikrotikW60gLink.rateText(l.phyRateMbps!)),
+            (k: tl('وصلة {0}', [l.iface]), v: l.connected ? tl('متّصلة') : tl('غير متّصلة')),
+            if (l.rssi != null) (k: tl('الإشارة'), v: '${l.rssi} dBm'),
+            if (l.signalPercent != null) (k: tl('جودة الإشارة'), v: '${l.signalPercent}%'),
+            if (l.phyRateMbps != null) (k: tl('سرعة الربط'), v: MikrotikW60gLink.rateText(l.phyRateMbps!)),
             if (l.mcs != null) (k: 'MCS', v: '${l.mcs}'),
-            if (l.distanceMeters != null) (k: 'المسافة', v: MikrotikW60gLink.distanceText(l.distanceMeters!)),
-            if (l.frequency != null) (k: 'التردّد', v: '${l.frequency} MHz'),
+            if (l.distanceMeters != null) (k: tl('المسافة'), v: MikrotikW60gLink.distanceText(l.distanceMeters!)),
+            if (l.frequency != null) (k: tl('التردّد'), v: '${l.frequency} MHz'),
           ],
         ],
         extras: [
           if (s.pppActiveCount > 0)
-            (k: 'جلسات PPP', v: '${s.pppActiveCount}'),
+            (k: tl('جلسات PPP'), v: '${s.pppActiveCount}'),
           if (s.voltage != null)
-            (k: 'الفولتيّة', v: '${s.voltage!.toStringAsFixed(1)} V'),
-          if (s.powerWatts != null) (k: 'استهلاك PoE', v: '${s.powerWatts!.toStringAsFixed(1)} W'),
-          if (s.currentAmps != null) (k: 'التيّار', v: '${s.currentAmps!.toStringAsFixed(1)} A'),
-          if (s.fans.isNotEmpty) (k: 'المراوح', v: '${s.fans.length}'),
+            (k: tl('الفولتيّة'), v: '${s.voltage!.toStringAsFixed(1)} V'),
+          if (s.powerWatts != null) (k: tl('استهلاك PoE'), v: '${s.powerWatts!.toStringAsFixed(1)} W'),
+          if (s.currentAmps != null) (k: tl('التيّار'), v: '${s.currentAmps!.toStringAsFixed(1)} A'),
+          if (s.fans.isNotEmpty) (k: tl('المراوح'), v: '${s.fans.length}'),
         ],
         glance: glance,
       ),
@@ -1012,7 +1013,7 @@ class DeviceVitals {
     ];
     if (sig.isEmpty) return Vital.empty.withIcon(LucideIcons.signal300);
     final avg = (sig.reduce((a, b) => a + b) / sig.length).round();
-    return Vital(label: 'الإشارة', value: '$avg', unit: 'dBm', icon: LucideIcons.signal300, tone: Grade.signal(avg));
+    return Vital(label: tl('الإشارة'), value: '$avg', unit: 'dBm', icon: LucideIcons.signal300, tone: Grade.signal(avg));
   }
 
   static Future<ProbeResult> _ubnt(
@@ -1076,7 +1077,7 @@ class DeviceVitals {
           Vital.empty.withIcon(LucideIcons.signal300)
         else
           Vital(
-            label: 'الإشارة',
+            label: tl('الإشارة'),
             value: '${w.signal}',
             unit: 'dBm',
             icon: LucideIcons.signal300,
@@ -1085,9 +1086,9 @@ class DeviceVitals {
         // المعالج من عدّاداته الحقيقيّة وحدها — لم يُقرأ ⇒ خانةٌ فارغة لا «0٪» (ولا متوسّط الحِمل كما كان).
         if (s.host.cpuload case final cpu?)
           Vital(
-            label: 'المعالج',
+            label: tl('المعالج'),
             value: '$cpu',
-            unit: '٪',
+            unit: tl('٪'),
             icon: LucideIcons.cpu300,
             tone: Grade.percentLowerBetter(cpu),
           )
@@ -1096,7 +1097,7 @@ class DeviceVitals {
         s.host.temperature == 0
             ? Vital.empty.withIcon(LucideIcons.thermometer300)
             : Vital(
-                label: 'الحرارة',
+                label: tl('الحرارة'),
                 value: '${s.host.temperature}',
                 unit: '°',
                 icon: LucideIcons.thermometer300,
@@ -1109,23 +1110,23 @@ class DeviceVitals {
         model: s.host.devmodel.isNotEmpty ? s.host.devmodel : null,
         ports: ports,
         peers: peers,
-        peersLabel: 'المحطّات',
+        peersLabel: tl('المحطّات'),
         link: [
-          if (w != null && w.ccq > 0) (k: 'الجودة CCQ', v: '${w.ccq}٪'),
+          if (w != null && w.ccq > 0) (k: tl('الجودة CCQ'), v: tl('{0}٪', [w.ccq])),
           if (w != null && w.hasNoise)
-            (k: 'أرضيّة الضجيج', v: '${w.noise} dBm'),
+            (k: tl('أرضيّة الضجيج'), v: '${w.noise} dBm'),
           if (w != null && w.explicitSnr > 0)
             (k: 'SNR', v: '${w.explicitSnr} dB'),
           if (w != null && (w.txRate > 0 || w.rxRate > 0))
-            (k: 'المعدّل', v: '${w.rxRate}/${w.txRate} Mbps'),
+            (k: tl('المعدّل'), v: '${w.rxRate}/${w.txRate} Mbps'),
           if (w != null && w.frequency > 0)
-            (k: 'التردّد', v: '${w.frequency} MHz'),
-          if (w != null && w.distance > 0) (k: 'المسافة', v: '${w.distance} م'),
+            (k: tl('التردّد'), v: '${w.frequency} MHz'),
+          if (w != null && w.distance > 0) (k: tl('المسافة'), v: tl('{0} م', [w.distance])),
         ],
         extras: [
-          if (w != null && w.essid.isNotEmpty) (k: 'الشبكة', v: w.essid),
-          if (w != null && w.mode.isNotEmpty) (k: 'الوضع', v: w.mode),
-          if (s.lanSpeed != null) (k: 'منفذ LAN', v: s.lanSpeed!),
+          if (w != null && w.essid.isNotEmpty) (k: tl('الشبكة'), v: w.essid),
+          if (w != null && w.mode.isNotEmpty) (k: tl('الوضع'), v: w.mode),
+          if (s.lanSpeed != null) (k: tl('منفذ LAN'), v: s.lanSpeed!),
           // airFiber X وWave: ما لا خانة له (تردّد الاستقبال، التعديل، القدرة، الاحتياطيّ…).
           ...s.extras,
         ],
@@ -1237,7 +1238,7 @@ class DeviceVitals {
         s.totalRxPowerDbm == null
             ? Vital.empty.withIcon(LucideIcons.signal300)
             : Vital(
-                label: 'الاستقبال',
+                label: tl('الاستقبال'),
                 value: s.totalRxPowerDbm!.toStringAsFixed(0),
                 unit: 'dBm',
                 icon: LucideIcons.signal300,
@@ -1247,7 +1248,7 @@ class DeviceVitals {
         s.phyRxRateMbps == null
             ? Vital.empty.withIcon(LucideIcons.gauge300)
             : Vital(
-                label: 'معدّل RX',
+                label: tl('معدّل RX'),
                 value: '${s.phyRxRateMbps}',
                 unit: 'M',
                 icon: LucideIcons.gauge300,
@@ -1256,7 +1257,7 @@ class DeviceVitals {
         s.temperatureC == null
             ? Vital.empty.withIcon(LucideIcons.thermometer300)
             : Vital(
-                label: 'الحرارة',
+                label: tl('الحرارة'),
                 value: s.temperatureC!.toStringAsFixed(0),
                 unit: '°',
                 icon: LucideIcons.thermometer300,
@@ -1284,24 +1285,24 @@ class DeviceVitals {
                 uptimeSec: c.uptimeSec,
               ),
         ],
-        peersLabel: 'المحطّات',
+        peersLabel: tl('المحطّات'),
         glance: glance,
         link: [
-          if (s.ssid?.isNotEmpty ?? false) (k: 'الوصلة', v: s.ssid!),
+          if (s.ssid?.isNotEmpty ?? false) (k: tl('الوصلة'), v: s.ssid!),
           if (s.channelWidthMhz != null)
-            (k: 'عرض القناة', v: '${s.channelWidthMhz} MHz'),
+            (k: tl('عرض القناة'), v: '${s.channelWidthMhz} MHz'),
           if (s.phyTxRateMbps != null)
-            (k: 'معدّل TX', v: '${s.phyTxRateMbps} Mbps'),
+            (k: tl('معدّل TX'), v: '${s.phyTxRateMbps} Mbps'),
           if (s.totalTxPowerDbm != null)
-            (k: 'قدرة الإرسال',
+            (k: tl('قدرة الإرسال'),
                 v: '${s.totalTxPowerDbm!.toStringAsFixed(0)} dBm'),
           if (s.perRxRatePct != null)
-            (k: 'أخطاء RX', v: '${s.perRxRatePct!.toStringAsFixed(1)}٪'),
+            (k: tl('أخطاء RX'), v: tl('{0}٪', [s.perRxRatePct!.toStringAsFixed(1)])),
           if (s.perTxRatePct != null)
-            (k: 'أخطاء TX', v: '${s.perTxRatePct!.toStringAsFixed(1)}٪'),
+            (k: tl('أخطاء TX'), v: tl('{0}٪', [s.perTxRatePct!.toStringAsFixed(1)])),
         ],
         extras: [
-          if (s.serialNumber != null) (k: 'التسلسل', v: s.serialNumber!),
+          if (s.serialNumber != null) (k: tl('التسلسل'), v: s.serialNumber!),
         ],
       ),
       counters: counters,
@@ -1398,14 +1399,14 @@ ProbeResult oltProbeResult(VsolOltStats s, {List<OnuLight> lights = const [], in
   return ProbeResult(
     vitals: [
       Vital(
-        label: 'المشتركون',
+        label: tl('المشتركون'),
         value: '${s.onusOnline}',
         unit: '/${s.onusTotal}',
         icon: LucideIcons.users300,
         tone: pct == null ? AppTone.neutral : Grade.percentHigherBetter(pct),
       ),
       Vital(
-        label: 'منافذ PON',
+        label: tl('منافذ PON'),
         value: '${s.ponUp}',
         unit: '/${s.ponPorts.length}',
         icon: LucideIcons.splitSquareVertical300,
@@ -1416,15 +1417,15 @@ ProbeResult oltProbeResult(VsolOltStats s, {List<OnuLight> lights = const [], in
       // BDCOM: المعالج. وVSOL بلا مجسّ معالجٍ في SNMP — مدّة التشغيل.
       if (cpu != null)
         Vital(
-          label: 'المعالج',
+          label: tl('المعالج'),
           value: '$cpu',
-          unit: '٪',
+          unit: tl('٪'),
           icon: LucideIcons.cpu300,
           tone: Grade.percentLowerBetter(cpu),
         )
       else if (s.uptime != null)
         Vital(
-          label: 'التشغيل',
+          label: tl('التشغيل'),
           value: DeviceVitals.fmtUptime(s.uptime!.inSeconds),
           icon: LucideIcons.clock300,
           tone: AppTone.neutral,
@@ -1443,10 +1444,10 @@ ProbeResult oltProbeResult(VsolOltStats s, {List<OnuLight> lights = const [], in
       ],
       extras: [
         for (final p in s.ponPorts) (k: p.label, v: '${p.onuOnline}/${p.onuTotal}'),
-        if (s.chassis?.boxTempC != null) (k: 'الحرارة', v: '${s.chassis!.boxTempC}°C'),
+        if (s.chassis?.boxTempC != null) (k: tl('الحرارة'), v: '${s.chassis!.boxTempC}°C'),
         // الإجماليّ وحده — لا نسبة استخدام (used/free غير متوفّرين).
         if (s.chassis?.ramBytes != null)
-          (k: 'الذاكرة', v: '${(s.chassis!.ramBytes! / (1024 * 1024)).round()} MB'),
+          (k: tl('الذاكرة'), v: '${(s.chassis!.ramBytes! / (1024 * 1024)).round()} MB'),
       ],
       // لقطةٌ بلا بنية (لم يُقرأ شيء) ⇒ لا أعداد — «—» لا «0/0».
       glance: s.isEmpty
@@ -1506,25 +1507,25 @@ Future<ProbeResult> _cisco(NetworkDevice d, Map<String, dynamic> creds, bool det
       s.cpuPercent == null
           ? Vital.empty.withIcon(LucideIcons.cpu300)
           : Vital(
-              label: 'المعالج',
+              label: tl('المعالج'),
               value: s.cpuPercent!.round().toString(),
-              unit: '٪',
+              unit: tl('٪'),
               icon: LucideIcons.cpu300,
               tone: Grade.percentLowerBetter(s.cpuPercent),
             ),
       mem == null
           ? Vital.empty.withIcon(LucideIcons.memoryStick300)
           : Vital(
-              label: 'الذاكرة',
+              label: tl('الذاكرة'),
               value: mem.round().toString(),
-              unit: '٪',
+              unit: tl('٪'),
               icon: LucideIcons.memoryStick300,
               tone: Grade.percentLowerBetter(mem),
             ),
       shownPorts.isEmpty
           ? Vital.empty.withIcon(LucideIcons.network300)
           : Vital(
-              label: 'المنافذ',
+              label: tl('المنافذ'),
               value: '${shownPorts.where((i) => i.up).length}',
               unit: '/${shownPorts.length}',
               icon: LucideIcons.network300,
@@ -1549,7 +1550,7 @@ Future<ProbeResult> _cisco(NetworkDevice d, Map<String, dynamic> creds, bool det
           ),
       ],
       extras: [
-        if (s.serial != null) (k: 'التسلسل', v: s.serial!),
+        if (s.serial != null) (k: tl('التسلسل'), v: s.serial!),
       ],
       glance: DeviceGlance(
           uptimeSec: s.uptime?.inSeconds,
@@ -1595,24 +1596,24 @@ Future<ProbeResult> _ruijie(NetworkDevice d, Map<String, dynamic> creds, Counter
       s.cpuPercent == null
           ? Vital.empty.withIcon(LucideIcons.cpu300)
           : Vital(
-              label: 'المعالج',
+              label: tl('المعالج'),
               value: s.cpuPercent!.round().toString(),
-              unit: '٪',
+              unit: tl('٪'),
               icon: LucideIcons.cpu300,
               tone: Grade.percentLowerBetter(s.cpuPercent),
             ),
       s.memPercent == null
           ? Vital.empty.withIcon(LucideIcons.memoryStick300)
           : Vital(
-              label: 'الذاكرة',
+              label: tl('الذاكرة'),
               value: s.memPercent!.round().toString(),
-              unit: '٪',
+              unit: tl('٪'),
               icon: LucideIcons.memoryStick300,
               tone: Grade.percentLowerBetter(s.memPercent),
             ),
       if (link != null && link.signalDbm != null)
         Vital(
-          label: 'الإشارة',
+          label: tl('الإشارة'),
           value: '${link.signalDbm}',
           unit: 'dBm',
           icon: LucideIcons.signal300,
@@ -1620,7 +1621,7 @@ Future<ProbeResult> _ruijie(NetworkDevice d, Map<String, dynamic> creds, Counter
         )
       else if (s.ifaces.isNotEmpty)
         Vital(
-          label: 'المنافذ',
+          label: tl('المنافذ'),
           value: '$up',
           unit: '/${s.ifaces.length}',
           icon: LucideIcons.network300,
@@ -1634,9 +1635,9 @@ Future<ProbeResult> _ruijie(NetworkDevice d, Map<String, dynamic> creds, Counter
       model: s.sysName,
       ports: ports,
       link: [
-        if (link?.ssid != null) (k: 'الوصلة', v: link!.ssid!),
+        if (link?.ssid != null) (k: tl('الوصلة'), v: link!.ssid!),
         if (link?.snrDb != null) (k: 'SNR', v: '${link!.snrDb} dB'),
-        if (link?.distanceM != null) (k: 'المسافة', v: '${link!.distanceM} m'),
+        if (link?.distanceM != null) (k: tl('المسافة'), v: '${link!.distanceM} m'),
       ],
       glance: DeviceGlance(
         uptimeSec: s.uptime?.inSeconds,
@@ -1744,23 +1745,23 @@ ProbeResult _edgeSwitchResult(EdgeSwitchStats s) {
       cpu == null
           ? Vital.empty.withIcon(LucideIcons.cpu300)
           : Vital(
-              label: 'المعالج',
+              label: tl('المعالج'),
               value: '$cpu',
-              unit: '٪',
+              unit: tl('٪'),
               icon: LucideIcons.cpu300,
               tone: Grade.percentLowerBetter(cpu)),
       mem == null
           ? Vital.empty.withIcon(LucideIcons.memoryStick300)
           : Vital(
-              label: 'الذاكرة',
+              label: tl('الذاكرة'),
               value: '$mem',
-              unit: '٪',
+              unit: tl('٪'),
               icon: LucideIcons.memoryStick300,
               tone: Grade.percentLowerBetter(mem)),
       s.ports.isEmpty
           ? Vital.empty.withIcon(LucideIcons.network300)
           : Vital(
-              label: 'المنافذ',
+              label: tl('المنافذ'),
               value: '${s.portsUp}',
               unit: '/${s.portsTotal}',
               icon: LucideIcons.network300,
@@ -1785,7 +1786,7 @@ ProbeResult _edgeSwitchResult(EdgeSwitchStats s) {
       ],
       extras: [
         if (poe > 0) (k: 'PoE', v: '${poe.toStringAsFixed(1)} W'),
-        if (temp != null) (k: 'الحرارة', v: '$temp°C'),
+        if (temp != null) (k: tl('الحرارة'), v: '$temp°C'),
       ],
       glance: DeviceGlance(
         uptimeSec: up != null && up > 0 ? up : null,

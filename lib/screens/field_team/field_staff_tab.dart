@@ -15,6 +15,7 @@ import '../../theme/typography.dart';
 import 'field_team_qr.dart';
 import 'field_team_widgets.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الفريق» (الموقع StaffTab): رمز رابط تطبيق الفريق، والأشخاص بحال كلٍّ منهم (نشِطٌ الآن · آخر ظهور · موقوف) ومهامّه الجارية،
 /// والإضافة (حسابٌ ميدانيّ مستقلّ يُحسب من حدّ الموظّفين، أو موظّفٌ موجود بحسابه نفسه)، والتعديل وكلمة المرور والحذف.
@@ -84,12 +85,12 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
     if (!mounted) return;
     setState(() => _toggling = null);
     if (!r.ok) {
-      showSheetSnack(context, r.error ?? 'تعذّر الحفظ', isError: true);
+      showSheetSnack(context, r.error ?? tl('تعذّر الحفظ'), isError: true);
       return;
     }
     showSheetSnack(
       context,
-      on ? 'فُعّل ${s.fullName}' : 'أُوقف ${s.fullName}${r.released > 0 ? ' — رجعت ${r.released} مهمّة بانتظار الإسناد' : ''}',
+      on ? tl('فُعّل {0}', [s.fullName]) : tl('أُوقف {0}{1}', [s.fullName, r.released > 0 ? tl(' — رجعت {0} مهمّة بانتظار الإسناد', [r.released]) : '']),
     );
     widget.onChanged();
   }
@@ -114,11 +115,11 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
   Future<void> _delete(FieldStaff s) async {
     final ok = await showConfirmSheet(
       context,
-      title: 'حذف ${s.fullName} من الفريق؟',
+      title: tl('حذف {0} من الفريق؟', [s.fullName]),
       message: s.isOwn
-          ? 'يُحذف حسابه الميدانيّ ويتحرّر مقعده، وتبقى مهامّه السابقة بسجلّها، وما كان جارياً يرجع بانتظار الإسناد. لا يمكن التراجع.'
-          : 'يخرج من الفريق وحده — حسابه كموظّف يبقى كما هو. لا يمكن التراجع.',
-      confirmLabel: 'حذف',
+          ? tl('يُحذف حسابه الميدانيّ ويتحرّر مقعده، وتبقى مهامّه السابقة بسجلّها، وما كان جارياً يرجع بانتظار الإسناد. لا يمكن التراجع.')
+          : tl('يخرج من الفريق وحده — حسابه كموظّف يبقى كما هو. لا يمكن التراجع.'),
+      confirmLabel: tl('حذف'),
       icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
@@ -126,10 +127,10 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
     final r = await FieldTeamApi.deleteStaff(s.id);
     if (!mounted) return;
     if (!r.ok) {
-      showSheetSnack(context, r.error ?? 'تعذّر الحذف', isError: true);
+      showSheetSnack(context, r.error ?? tl('تعذّر الحذف'), isError: true);
       return;
     }
-    showSheetSnack(context, 'حُذف ${s.fullName}${r.released > 0 ? ' — رجعت ${r.released} مهمّة بانتظار الإسناد' : ''}');
+    showSheetSnack(context, tl('حُذف {0}{1}', [s.fullName, r.released > 0 ? tl(' — رجعت {0} مهمّة بانتظار الإسناد', [r.released]) : '']));
     widget.onChanged();
   }
 
@@ -151,7 +152,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
             Expanded(
               child: Text.rich(
                 TextSpan(children: [
-                  TextSpan(text: 'الفريق', style: AppType.bodyBold(color: AppColors.textHi)),
+                  TextSpan(text: tl('الفريق'), style: AppType.bodyBold(color: AppColors.textHi)),
                   if (items.isNotEmpty) TextSpan(text: ' (${items.length})', style: AppType.body(color: AppColors.textMid)),
                 ]),
               ),
@@ -160,14 +161,14 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
               FieldFilledButton(
                 key: const ValueKey('field-staff-add'),
                 icon: LucideIcons.userPlus300,
-                label: 'إضافة للفريق',
+                label: tl('إضافة للفريق'),
                 onTap: () => unawaited(_add()),
               )
             else
               FieldOutlineButton(
                 key: const ValueKey('field-staff-add-locked'),
                 icon: LucideIcons.lock300,
-                label: 'إضافة للفريق',
+                label: tl('إضافة للفريق'),
                 onTap: () => fieldLockedTap(context, kFieldNeedAdmin),
               ),
           ]),
@@ -179,15 +180,15 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
               key: const ValueKey('field-staff-error'),
               icon: LucideIcons.circleX300,
               tone: AppTone.danger,
-              title: 'تعذّر جلب الفريق',
-              sub: _error ?? 'اسحب للأسفل لإعادة المحاولة',
+              title: tl('تعذّر جلب الفريق'),
+              sub: _error ?? tl('اسحب للأسفل لإعادة المحاولة'),
             )
           else if (items.isEmpty)
-            const FieldCenterState(
+            FieldCenterState(
               key: ValueKey('field-staff-empty'),
               icon: LucideIcons.users300,
-              title: 'لا أحد في الفريق بعد',
-              sub: 'أضف حساباً ميدانيّاً جديداً (يُحسب من حدّ الموظّفين في باقتك) أو أحد موظّفيك',
+              title: tl('لا أحد في الفريق بعد'),
+              sub: tl('أضف حساباً ميدانيّاً جديداً (يُحسب من حدّ الموظّفين في باقتك) أو أحد موظّفيك'),
             )
           else
             for (final s in items) ...[
@@ -222,11 +223,11 @@ class FieldTeamLinkCard extends StatelessWidget {
       child: LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 440;
         final info = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const FieldSectionHead(
+          FieldSectionHead(
             icon: LucideIcons.smartphone300,
-            title: 'تطبيق الفريق',
+            title: tl('تطبيق الفريق'),
             desc:
-                'يصوّر الفنّي الرمز بكاميرا هاتفه أو يفتح الرابط، ويدخل باسمه، ثمّ «إضافة إلى الشاشة الرئيسية» فيصير تطبيقاً تصله عليه المهامّ.',
+                tl('يصوّر الفنّي الرمز بكاميرا هاتفه أو يفتح الرابط، ويدخل باسمه، ثمّ «إضافة إلى الشاشة الرئيسية» فيصير تطبيقاً تصله عليه المهامّ.'),
           ),
           const SizedBox(height: Sp.md),
           Container(
@@ -244,15 +245,15 @@ class FieldTeamLinkCard extends StatelessWidget {
             FieldOutlineButton(
               key: const ValueKey('field-link-copy'),
               icon: LucideIcons.copy300,
-              label: 'نسخ الرابط',
-              onTap: () => unawaited(copyToClipboard(context, kFieldTeamAppUrl, message: 'نُسخ الرابط')),
+              label: tl('نسخ الرابط'),
+              onTap: () => unawaited(copyToClipboard(context, kFieldTeamAppUrl, message: tl('نُسخ الرابط'))),
             ),
             FieldOutlineButton(
               key: const ValueKey('field-link-wa'),
               icon: LucideIcons.messageCircle300,
               tone: AppTone.success,
-              label: 'أرسله بالواتساب',
-              onTap: () => unawaited(fieldWhatsApp(context, null, text: 'تطبيق فريق الصيانة والمبيعات: $kFieldTeamAppUrl')),
+              label: tl('أرسله بالواتساب'),
+              onTap: () => unawaited(fieldWhatsApp(context, null, text: tl('تطبيق فريق الصيانة والمبيعات: {0}', [kFieldTeamAppUrl]))),
             ),
           ]),
         ]);
@@ -301,12 +302,12 @@ class _StaffCard extends StatelessWidget {
     final s = staff;
     final live = s.liveAt(now);
     final seen = !s.isActive
-        ? 'موقوف'
+        ? tl('موقوف')
         : live
-            ? 'نشِطٌ الآن'
+            ? tl('نشِطٌ الآن')
             : s.lastSeenAt != null
                 ? fieldAgo(s.lastSeenAt)
-                : 'لم يدخل بعد';
+                : tl('لم يدخل بعد');
     return FieldCard(
       key: ValueKey('field-staff-${s.id}'),
       dim: !s.isActive,
@@ -336,19 +337,19 @@ class _StaffCard extends StatelessWidget {
         Row(children: [
           Expanded(
             child: _MiniStat(
-              label: 'مهامّ جارية',
+              label: tl('مهامّ جارية'),
               value: '${s.activeTasks}',
               color: s.activeTasks > 0 ? AppColors.info : AppColors.textHi,
             ),
           ),
           const SizedBox(width: Sp.sm),
-          Expanded(child: _MiniStat(label: 'آخر ظهور', value: seen, color: live ? AppColors.success : AppColors.textHi, small: true)),
+          Expanded(child: _MiniStat(label: tl('آخر ظهور'), value: seen, color: live ? AppColors.success : AppColors.textHi, small: true)),
         ]),
         if (s.doneToday > 0 || s.pausedTasks > 0) ...[
           const SizedBox(height: Sp.sm),
           Wrap(key: ValueKey('field-staff-today-${s.id}'), spacing: Sp.sm, runSpacing: 4, children: [
-            if (s.doneToday > 0) FieldPill(label: 'أنجز اليوم ${s.doneToday}', tone: AppTone.success),
-            if (s.pausedTasks > 0) FieldPill(label: 'معلّقة ${s.pausedTasks}', tone: AppTone.warning),
+            if (s.doneToday > 0) FieldPill(label: tl('أنجز اليوم {0}', [s.doneToday]), tone: AppTone.success),
+            if (s.pausedTasks > 0) FieldPill(label: tl('معلّقة {0}', [s.pausedTasks]), tone: AppTone.warning),
           ]),
         ],
         if ((s.username ?? '').isNotEmpty || (s.phone ?? '').isNotEmpty || (s.address ?? '').isNotEmpty) ...[
@@ -362,24 +363,24 @@ class _StaffCard extends StatelessWidget {
         Divider(height: 1, color: AppColors.border),
         const SizedBox(height: Sp.md),
         Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-          FieldOutlineButton(key: ValueKey('field-staff-moves-${s.id}'), icon: LucideIcons.activity300, label: 'حركاته', onTap: onMoves),
+          FieldOutlineButton(key: ValueKey('field-staff-moves-${s.id}'), icon: LucideIcons.activity300, label: tl('حركاته'), onTap: onMoves),
           if (canAdmin) ...[
-            FieldOutlineButton(key: ValueKey('field-staff-edit-${s.id}'), icon: LucideIcons.pencil300, label: 'تعديل', onTap: onEdit),
+            FieldOutlineButton(key: ValueKey('field-staff-edit-${s.id}'), icon: LucideIcons.pencil300, label: tl('تعديل'), onTap: onEdit),
             if (s.isOwn)
               FieldOutlineButton(
-                  key: ValueKey('field-staff-pw-${s.id}'), icon: LucideIcons.keyRound300, label: 'كلمة المرور', onTap: onPassword),
+                  key: ValueKey('field-staff-pw-${s.id}'), icon: LucideIcons.keyRound300, label: tl('كلمة المرور'), onTap: onPassword),
             FieldOutlineButton(
               key: ValueKey('field-staff-del-${s.id}'),
               icon: LucideIcons.trash2300,
               tone: AppTone.danger,
-              label: 'حذف',
+              label: tl('حذف'),
               onTap: onDelete,
             ),
           ] else
             FieldOutlineButton(
               key: ValueKey('field-staff-admin-locked-${s.id}'),
               icon: LucideIcons.lock300,
-              label: 'إدارة الحساب',
+              label: tl('إدارة الحساب'),
               onTap: () => fieldLockedTap(context, kFieldNeedAdmin),
             ),
         ]),
@@ -455,14 +456,14 @@ class FieldCredentialsView extends StatelessWidget {
       FieldNote(
         icon: LucideIcons.circleCheck300,
         tone: AppTone.success,
-        title: 'حساب $name جاهز',
-        text: 'أرسل له بيانات الدخول — كلمة المرور لا تظهر مرّةً ثانية.',
+        title: tl('حساب {0} جاهز', [name]),
+        text: tl('أرسل له بيانات الدخول — كلمة المرور لا تظهر مرّةً ثانية.'),
       ),
       const SizedBox(height: Sp.md),
       Container(
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.lg), border: Border.all(color: AppColors.border)),
         child: Column(children: [
-          for (final (i, row) in [('الرابط', kFieldTeamAppUrl), ('اسم الدخول', username), ('كلمة المرور', password)].indexed) ...[
+          for (final (i, row) in [(tl('الرابط'), kFieldTeamAppUrl), (tl('اسم الدخول'), username), (tl('كلمة المرور'), password)].indexed) ...[
             if (i > 0) Divider(height: 1, color: AppColors.border),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm + 2),
@@ -488,14 +489,14 @@ class FieldCredentialsView extends StatelessWidget {
         FieldOutlineButton(
           key: const ValueKey('field-cred-copy'),
           icon: LucideIcons.copy300,
-          label: 'نسخ البيانات',
-          onTap: () => unawaited(copyToClipboard(context, msg, message: 'نُسخت بيانات الدخول')),
+          label: tl('نسخ البيانات'),
+          onTap: () => unawaited(copyToClipboard(context, msg, message: tl('نُسخت بيانات الدخول'))),
         ),
         FieldOutlineButton(
           key: const ValueKey('field-cred-wa'),
           icon: LucideIcons.messageCircle300,
           tone: AppTone.success,
-          label: hasPhone ? 'أرسلها له بالواتساب' : 'أرسلها بالواتساب',
+          label: hasPhone ? tl('أرسلها له بالواتساب') : tl('أرسلها بالواتساب'),
           onTap: () => unawaited(fieldWhatsApp(context, phone, text: msg)),
         ),
       ]),
@@ -576,10 +577,10 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (!r.ok) {
-        showSheetSnack(context, r.error ?? 'تعذّر الحفظ', isError: true);
+        showSheetSnack(context, r.error ?? tl('تعذّر الحفظ'), isError: true);
         return;
       }
-      showSheetSnack(context, 'حُفظ');
+      showSheetSnack(context, tl('حُفظ'));
       Navigator.of(context).pop(true);
       return;
     }
@@ -591,7 +592,7 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
         showSheetSnack(context, r.error!, isError: true);
         return;
       }
-      showSheetSnack(context, 'أُضيف الموظّف للفريق — يدخل التطبيق باسمه وكلمة مروره نفسيهما');
+      showSheetSnack(context, tl('أُضيف الموظّف للفريق — يدخل التطبيق باسمه وكلمة مروره نفسيهما'));
       Navigator.of(context).pop(true);
       return;
     }
@@ -609,7 +610,7 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
       showSheetSnack(context, r.error!, isError: true);
       return;
     }
-    showSheetSnack(context, 'أُنشئ الحساب');
+    showSheetSnack(context, tl('أُنشئ الحساب'));
     setState(() => _created = (name: _fullName.text.trim(), username: _username.text.trim(), password: _password.text, phone: phone));
   }
 
@@ -619,11 +620,11 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
     final list = _employees ?? const <({int id, String username, String name})>[];
     final r = await showFieldPickSheet<int>(
       context,
-      title: 'الموظّف',
-      subtitle: 'الموظّفون الفعّالون غير المضافين بعد',
+      title: tl('الموظّف'),
+      subtitle: tl('الموظّفون الفعّالون غير المضافين بعد'),
       icon: LucideIcons.users300,
       selected: _empId,
-      empty: _employeesError ?? 'لا موظّف متاح',
+      empty: _employeesError ?? tl('لا موظّف متاح'),
       options: [
         for (final e in list) FieldPickOption<int>(value: e.id, label: e.name, sub: e.username, icon: LucideIcons.userRound300),
       ],
@@ -634,8 +635,8 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
   Future<void> _pickRole() async {
     final r = await showFieldPickSheet<String>(
       context,
-      title: 'نوع العمل',
-      subtitle: 'ما يُسند له من المهامّ',
+      title: tl('نوع العمل'),
+      subtitle: tl('ما يُسند له من المهامّ'),
       icon: LucideIcons.briefcase300,
       selected: _role,
       options: [for (final x in kFieldRoles) FieldPickOption<String>(value: x.key, label: x.label, icon: LucideIcons.hardHat300)],
@@ -653,11 +654,11 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
           icon: LucideIcons.userCheck300,
           tint: AppTone.success.fill,
           tintBg: AppTone.success.softBg,
-          title: 'أُضيف للفريق',
+          title: tl('أُضيف للفريق'),
           subtitle: created.name,
           onClose: () => Navigator.of(context).pop(true),
         ),
-        footer: SheetFooterBar(label: 'تمّ', icon: LucideIcons.check300, onPressed: () => Navigator.of(context).pop(true)),
+        footer: SheetFooterBar(label: tl('تمّ'), icon: LucideIcons.check300, onPressed: () => Navigator.of(context).pop(true)),
         body: FieldCredentialsView(name: created.name, username: created.username, password: created.password, phone: created.phone),
       );
     }
@@ -669,18 +670,18 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: _editing ? LucideIcons.pencil300 : LucideIcons.userPlus300,
-        title: _editing ? 'تعديل: ${e!.fullName}' : 'إضافة للفريق',
+        title: _editing ? tl('تعديل: {0}', [e!.fullName]) : tl('إضافة للفريق'),
         subtitle: _editing
             ? e!.roleLabel
             : _mode == 0
-                ? 'حسابٌ يدخل تطبيق الفريق وحده — يُحسب من حدّ الموظّفين في باقتك'
-                : 'موظّفٌ عندك يدخل تطبيق الفريق بحسابه نفسه — بلا مقعدٍ جديد',
+                ? tl('حسابٌ يدخل تطبيق الفريق وحده — يُحسب من حدّ الموظّفين في باقتك')
+                : tl('موظّفٌ عندك يدخل تطبيق الفريق بحسابه نفسه — بلا مقعدٍ جديد'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('field-staff-save'),
-        label: _editing ? 'حفظ' : 'إضافة',
+        label: _editing ? tl('حفظ') : tl('إضافة'),
         icon: _editing ? LucideIcons.check300 : LucideIcons.userPlus300,
         busy: _busy,
         enabled: _ok,
@@ -690,7 +691,7 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
         if (!_editing) ...[
           SheetSegmented(
             key: const ValueKey('field-staff-mode'),
-            labels: const ['حساب جديد', 'موظّف موجود'],
+            labels: [tl('حساب جديد'), tl('موظّف موجود')],
             icons: const [LucideIcons.userPlus300, LucideIcons.users300],
             selectedIndex: _mode,
             onSelect: (i) {
@@ -702,24 +703,24 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
         ],
         if (!_editing && _mode == 1)
           SheetSection(
-            label: 'الموظّف',
-            footnote: 'الموظّفون الفعّالون غير المضافين بعد',
+            label: tl('الموظّف'),
+            footnote: tl('الموظّفون الفعّالون غير المضافين بعد'),
             child: FieldPickerBox(
               key: const ValueKey('field-staff-employee'),
               icon: LucideIcons.userRound300,
               text: empName,
-              placeholder: _employees == null && _employeesError == null ? 'جارٍ التحميل…' : 'اختر موظّفاً',
+              placeholder: _employees == null && _employeesError == null ? tl('جارٍ التحميل…') : tl('اختر موظّفاً'),
               onTap: _busy ? null : _pickEmployee,
             ),
           )
         else
           SheetSection(
-            label: 'الاسم الكامل',
+            label: tl('الاسم الكامل'),
             child: FieldTextBox(
               key: const ValueKey('field-staff-name'),
               controller: _fullName,
               icon: LucideIcons.userRound300,
-              hint: 'مثلاً: أحمد علي',
+              hint: tl('مثلاً: أحمد علي'),
               maxLength: 190,
               onChanged: (_) => setState(() {}),
             ),
@@ -727,8 +728,8 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
         if (!_editing && _mode == 0) ...[
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'اسم الدخول',
-            footnote: 'إنكليزيّ: حروف وأرقام و . _ - @',
+            label: tl('اسم الدخول'),
+            footnote: tl('إنكليزيّ: حروف وأرقام و . _ - @'),
             child: FieldTextBox(
               key: const ValueKey('field-staff-username'),
               controller: _username,
@@ -742,8 +743,8 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
           ),
           const SizedBox(height: Sp.md),
           SheetSection(
-            label: 'كلمة المرور',
-            footnote: '6 أحرف على الأقلّ، أو اقترح واحدةً بالزرّ',
+            label: tl('كلمة المرور'),
+            footnote: tl('6 أحرف على الأقلّ، أو اقترح واحدةً بالزرّ'),
             child: FieldTextBox(
               key: const ValueKey('field-staff-password'),
               controller: _password,
@@ -758,18 +759,18 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
         ],
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'نوع العمل',
+          label: tl('نوع العمل'),
           child: FieldPickerBox(
             key: const ValueKey('field-staff-role'),
             icon: LucideIcons.briefcase300,
             text: fieldRoleLabel(_role),
-            placeholder: 'نوع العمل',
+            placeholder: tl('نوع العمل'),
             onTap: _busy ? null : _pickRole,
           ),
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'الهاتف',
+          label: tl('الهاتف'),
           child: FieldTextBox(
             key: const ValueKey('field-staff-phone'),
             controller: _phone,
@@ -782,12 +783,12 @@ class _FieldStaffSheetState extends State<FieldStaffSheet> {
         ),
         const SizedBox(height: Sp.md),
         SheetSection(
-          label: 'العنوان',
+          label: tl('العنوان'),
           child: FieldTextBox(
             key: const ValueKey('field-staff-address'),
             controller: _address,
             icon: LucideIcons.mapPin300,
-            hint: 'المنطقة أو الحيّ',
+            hint: tl('المنطقة أو الحيّ'),
             maxLength: 255,
           ),
         ),
@@ -805,7 +806,7 @@ class _SuggestButton extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Tooltip(
-      message: 'اقترح كلمة مرور',
+      message: tl('اقترح كلمة مرور'),
       child: InkWell(
         key: const ValueKey('field-suggest-password'),
         borderRadius: BorderRadius.circular(R.sm),
@@ -846,10 +847,10 @@ class _FieldPasswordSheetState extends State<FieldPasswordSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      showSheetSnack(context, r.error ?? 'تعذّر الحفظ', isError: true);
+      showSheetSnack(context, r.error ?? tl('تعذّر الحفظ'), isError: true);
       return;
     }
-    showSheetSnack(context, 'تغيّرت كلمة المرور — خرج من أجهزته، ويدخل بالجديدة');
+    showSheetSnack(context, tl('تغيّرت كلمة المرور — خرج من أجهزته، ويدخل بالجديدة'));
     setState(() => _saved = true);
   }
 
@@ -863,11 +864,11 @@ class _FieldPasswordSheetState extends State<FieldPasswordSheet> {
           icon: LucideIcons.keyRound300,
           tint: AppTone.success.fill,
           tintBg: AppTone.success.softBg,
-          title: 'كلمة مرور ${s.fullName}',
-          subtitle: 'تغيّرت — أرسلها له',
+          title: tl('كلمة مرور {0}', [s.fullName]),
+          subtitle: tl('تغيّرت — أرسلها له'),
           onClose: () => Navigator.of(context).pop(true),
         ),
-        footer: SheetFooterBar(label: 'تمّ', icon: LucideIcons.check300, onPressed: () => Navigator.of(context).pop(true)),
+        footer: SheetFooterBar(label: tl('تمّ'), icon: LucideIcons.check300, onPressed: () => Navigator.of(context).pop(true)),
         body: FieldCredentialsView(name: s.fullName, username: s.username!, password: _password.text, phone: s.phone),
       );
     }
@@ -875,21 +876,21 @@ class _FieldPasswordSheetState extends State<FieldPasswordSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.keyRound300,
-        title: 'كلمة مرور ${s.fullName}',
-        subtitle: 'يخرج من كلّ أجهزته ويدخل بالجديدة',
+        title: tl('كلمة مرور {0}', [s.fullName]),
+        subtitle: tl('يخرج من كلّ أجهزته ويدخل بالجديدة'),
         onClose: () => Navigator.of(context).pop(_saved),
       ),
       footer: SheetFooterBar(
         key: const ValueKey('field-password-save'),
-        label: 'حفظ',
+        label: tl('حفظ'),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: ok,
         onPressed: ok ? _save : null,
       ),
       body: SheetSection(
-        label: 'كلمة المرور الجديدة',
-        footnote: '6 أحرف على الأقلّ',
+        label: tl('كلمة المرور الجديدة'),
+        footnote: tl('6 أحرف على الأقلّ'),
         child: FieldTextBox(
           key: const ValueKey('field-password-new'),
           controller: _password,
@@ -928,7 +929,7 @@ class _MovePills extends StatelessWidget {
       for (final m in kFieldMoves)
         if ((counts[m] ?? 0) > 0) m
     ];
-    if (list.isEmpty) return Text('لا حركات في هذه الفترة', style: AppType.micro(color: AppColors.textMid));
+    if (list.isEmpty) return Text(tl('لا حركات في هذه الفترة'), style: AppType.micro(color: AppColors.textMid));
     return Wrap(spacing: Sp.x6, runSpacing: 4, children: [
       for (final m in list) FieldPill(label: '${kFieldMoveLabels[m]} ${counts[m]}', tone: _moveTone(m)),
     ]);
@@ -973,8 +974,8 @@ class _FieldTeamMovesCardState extends State<FieldTeamMovesCard> {
     return FieldCard(
       key: const ValueKey('field-team-moves'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const FieldSectionHead(
-            icon: LucideIcons.activity300, tone: AppTone.info, title: 'حركات الفريق', desc: 'ما فعله كلّ شخصٍ وعدده — اضغط اسمه لتفاصيله'),
+        FieldSectionHead(
+            icon: LucideIcons.activity300, tone: AppTone.info, title: tl('حركات الفريق'), desc: tl('ما فعله كلّ شخصٍ وعدده — اضغط اسمه لتفاصيله')),
         const SizedBox(height: Sp.md),
         SheetSegmented(
           key: const ValueKey('field-moves-period'),
@@ -989,9 +990,9 @@ class _FieldTeamMovesCardState extends State<FieldTeamMovesCard> {
         if (items == null && _error == null)
           const Padding(padding: EdgeInsets.all(Sp.md), child: Center(child: CircularProgressIndicator()))
         else if (items == null)
-          Text(_error ?? 'تعذّر جلب الحركات', style: AppType.muted(color: AppColors.textMid))
+          Text(_error ?? tl('تعذّر جلب الحركات'), style: AppType.muted(color: AppColors.textMid))
         else if (items.isEmpty)
-          Text('لا أحد في الفريق بعد', style: AppType.muted(color: AppColors.textMid))
+          Text(tl('لا أحد في الفريق بعد'), style: AppType.muted(color: AppColors.textMid))
         else
           for (final (i, r) in items.indexed) ...[
             if (i > 0) Divider(height: Sp.lg, color: AppColors.border),
@@ -1007,10 +1008,10 @@ class _FieldTeamMovesCardState extends State<FieldTeamMovesCard> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Wrap(spacing: Sp.x6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                        Text(iso(r.fullName.isEmpty ? 'محذوف' : r.fullName), style: AppType.bodyStrong(color: AppColors.textHi)),
-                        if (r.deleted) Text('(حُذف)', style: AppType.micro(color: AppColors.textMid)),
-                        if (!r.deleted && !r.isActive) Text('(موقوف)', style: AppType.micro(color: AppColors.textMid)),
-                        Text('${r.total} حركة', style: AppType.micro(color: AppColors.textMid)),
+                        Text(iso(r.fullName.isEmpty ? tl('محذوف') : r.fullName), style: AppType.bodyStrong(color: AppColors.textHi)),
+                        if (r.deleted) Text(tl('(حُذف)'), style: AppType.micro(color: AppColors.textMid)),
+                        if (!r.deleted && !r.isActive) Text(tl('(موقوف)'), style: AppType.micro(color: AppColors.textMid)),
+                        Text(tl('{0} حركة', [r.total]), style: AppType.micro(color: AppColors.textMid)),
                       ]),
                       const SizedBox(height: 4),
                       _MovePills(counts: r.counts),
@@ -1098,8 +1099,8 @@ class _FieldActivitySheetState extends State<FieldActivitySheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.activity300,
-        title: 'حركات ${widget.name}',
-        subtitle: 'ما استلمه وما فعله في كلّ مهمّة، بعدده ونوعه',
+        title: tl('حركات {0}', [widget.name]),
+        subtitle: tl('ما استلمه وما فعله في كلّ مهمّة، بعدده ونوعه'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).pop(),
       ),
@@ -1117,19 +1118,19 @@ class _FieldActivitySheetState extends State<FieldActivitySheet> {
         if (_loading)
           const Padding(padding: EdgeInsets.all(Sp.xl), child: Center(child: CircularProgressIndicator()))
         else if (_error != null || f == null)
-          Text(_error ?? 'تعذّر جلب الحركات', style: AppType.muted(color: AppColors.textMid))
+          Text(_error ?? tl('تعذّر جلب الحركات'), style: AppType.muted(color: AppColors.textMid))
         else ...[
           FieldCard(
             key: const ValueKey('field-activity-counts'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('بنوع الحركة (${f.total ?? 0})', style: AppType.bodyStrong(color: AppColors.textHi)),
+              Text(tl('بنوع الحركة ({0})', [f.total ?? 0]), style: AppType.bodyStrong(color: AppColors.textHi)),
               const SizedBox(height: Sp.sm),
               _MovePills(counts: f.counts ?? const {}),
               if ((f.byType ?? const []).isNotEmpty) ...[
                 const SizedBox(height: Sp.md),
                 Divider(height: 1, color: AppColors.border),
                 const SizedBox(height: Sp.md),
-                Text('بنوع المهمّة', style: AppType.bodyStrong(color: AppColors.textHi)),
+                Text(tl('بنوع المهمّة'), style: AppType.bodyStrong(color: AppColors.textHi)),
                 const SizedBox(height: Sp.sm),
                 for (final ty in f.byType!) ...[
                   Container(
@@ -1140,7 +1141,7 @@ class _FieldActivitySheetState extends State<FieldActivitySheet> {
                         Expanded(
                             child: Text(iso(ty.name),
                                 maxLines: 3, style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700))),
-                        Text('${ty.total} حركة', style: AppType.micro(color: AppColors.textMid)),
+                        Text(tl('{0} حركة', [ty.total]), style: AppType.micro(color: AppColors.textMid)),
                       ]),
                       const SizedBox(height: 4),
                       _MovePills(counts: ty.counts),
@@ -1155,10 +1156,10 @@ class _FieldActivitySheetState extends State<FieldActivitySheet> {
           FieldCard(
             key: const ValueKey('field-activity-list'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const FieldSectionHead(icon: LucideIcons.clock300, tone: AppTone.neutral, title: 'الحركات'),
+              FieldSectionHead(icon: LucideIcons.clock300, tone: AppTone.neutral, title: tl('الحركات')),
               const SizedBox(height: Sp.sm),
               if (_items.isEmpty)
-                Text('لا حركات في هذه الفترة', style: AppType.muted(color: AppColors.textMid))
+                Text(tl('لا حركات في هذه الفترة'), style: AppType.muted(color: AppColors.textMid))
               else
                 for (final (i, m) in _items.indexed) ...[
                   if (i > 0) Divider(height: Sp.lg, color: AppColors.border),
@@ -1172,13 +1173,13 @@ class _FieldActivitySheetState extends State<FieldActivitySheet> {
                           isoJoin([
                             if ((m.subscriberName ?? '').isNotEmpty) m.subscriberName!,
                             if ((m.typeName ?? '').isNotEmpty) m.typeName!,
-                            if ((m.by ?? '').isNotEmpty) 'بيد ${m.by}',
+                            if ((m.by ?? '').isNotEmpty) tl('بيد {0}', [m.by]),
                             fieldAgo(m.createdAt),
                           ], ' · '),
                           style: AppType.micro(color: AppColors.textMid),
                         ),
                         if (m.holdUntil != null)
-                          Text('إلى ${fieldAtText(m.holdUntil)}',
+                          Text(tl('إلى {0}', [fieldAtText(m.holdUntil)]),
                               style: AppType.micro(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w700)),
                         if ((m.note ?? '').isNotEmpty) ...[
                           const SizedBox(height: 4),
@@ -1195,7 +1196,7 @@ class _FieldActivitySheetState extends State<FieldActivitySheet> {
                     onPressed: _more ? null : _loadMore,
                     child: _more
                         ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text('عرض المزيد', style: AppType.label(color: AppColors.brand)),
+                        : Text(tl('عرض المزيد'), style: AppType.label(color: AppColors.brand)),
                   ),
                 ),
             ]),

@@ -8,6 +8,7 @@ import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// كشف كلمة السرّ — bottom sheet احترافي (2026-08-26).
 ///
@@ -100,7 +101,7 @@ class _RevealSheetState extends State<_RevealSheet>
     await Clipboard.setData(ClipboardData(text: widget.password));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('تمّ نسخ كلمة المرور للحافظة'),
+      content: Text(tl('تمّ نسخ كلمة المرور للحافظة')),
       backgroundColor: AppColors.brand,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 2),
@@ -234,7 +235,7 @@ class _RevealSheetState extends State<_RevealSheet>
                         onPressed: _copy,
                         icon: const Icon(LucideIcons.copy300, size: 16),
                         label: Text(
-                          'نسخ',
+                          tl('نسخ'),
                           style: TextStyle(
                             fontFamily: AppType.family,
                             fontSize: 13, height: 1.35,
@@ -262,7 +263,7 @@ class _RevealSheetState extends State<_RevealSheet>
                         onPressed: () => Navigator.of(context).pop(),
                         icon: const Icon(LucideIcons.check300, size: 16),
                         label: Text(
-                          'تم',
+                          tl('تم'),
                           style: TextStyle(
                             fontFamily: AppType.family,
                             fontSize: 13, height: 1.35,
@@ -288,7 +289,7 @@ class _RevealSheetState extends State<_RevealSheet>
                       size: 12, color: AppColors.textLow),
                   const SizedBox(width: 5),
                   Text(
-                    'كلمة المرور مخزَّنة بتشفير AES.',
+                    tl('كلمة المرور مخزَّنة بتشفير AES.'),
                     style: TextStyle(
                       fontSize: 10.5, height: 1.3,
                       color: AppColors.textLow,
@@ -337,7 +338,7 @@ class _PasswordDisplay extends StatelessWidget {
           Row(
             children: [
               Text(
-                'كلمة المرور',
+                tl('كلمة المرور'),
                 style: TextStyle(
                   fontSize: 10.5, height: 1.3,
                   fontWeight: FontWeight.w700,
@@ -355,7 +356,7 @@ class _PasswordDisplay extends StatelessWidget {
                     borderRadius: BorderRadius.circular(R.pill),
                   ),
                   child: Text(
-                    'يُخفى بعد ${remaining}s',
+                    tl('يُخفى بعد {0}s', [remaining]),
                     style: TextStyle(
                       fontSize: 10.5, height: 1.3,
                       fontWeight: FontWeight.w700,
@@ -401,7 +402,7 @@ class _PasswordDisplay extends StatelessWidget {
                   color: accent,
                 ),
                 onPressed: onReveal,
-                tooltip: visible ? 'إخفاء' : 'إظهار',
+                tooltip: visible ? tl('إخفاء') : tl('إظهار'),
                 splashRadius: 20,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 40, minHeight: 40),

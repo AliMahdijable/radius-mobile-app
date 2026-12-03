@@ -1,4 +1,5 @@
 import '../../theme/colors.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// رتب الضوء عند الـONU بالـdBm — مصدرٌ واحد للوحة الأولت وشاشات الألياف (التصميم المعتمد، المالك ٢٧ أكتوبر):
 ///
@@ -40,10 +41,10 @@ class FiberBands {
   }
 
   static String label(FiberBand b) => switch (b) {
-        FiberBand.strong => 'قويّ زيادة',
-        FiberBand.good => 'جيّد',
-        FiberBand.marginal => 'حدّي',
-        FiberBand.weak => 'ضعيف',
+        FiberBand.strong => tl('قويّ زيادة'),
+        FiberBand.good => tl('جيّد'),
+        FiberBand.marginal => tl('حدّي'),
+        FiberBand.weak => tl('ضعيف'),
       };
 
   /// يحتاج انتباهاً: حدّيٌّ أو ضعيف أو قويّ زيادة.

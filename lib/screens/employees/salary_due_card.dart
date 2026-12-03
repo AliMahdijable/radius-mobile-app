@@ -14,6 +14,7 @@ import '../../widgets/merged_section.dart';
 import '../reports/v2/report_kit.dart';
 import 'employee_ledger_widgets.dart';
 import 'employees_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «رواتب مستحقّة» (٢٦ نوفمبر — المالك: «سويهن ال ٣» على اقتراح: الراتب المستحقّ بـ«تسوية الحساب» و«تسوية مع الموظف» والتقرير
 /// الماليّ، ومعها إشعار يوم الراتب) — كبطاقة الموقع (0006b1a): من حلّ راتبه ولم يُصرف، ومبلغه، و«صرف» يفتح كشف راتبه نفسه.
@@ -49,7 +50,7 @@ class SalaryDueCard extends StatelessWidget {
         children: [
           RpTitle(
             icon: LucideIcons.banknote300,
-            title: 'رواتب مستحقّة (${due.count})',
+            title: tl('رواتب مستحقّة ({0})', [due.count]),
             tone: RpTone.debt,
             trailing: Text(
               '$kCurrencyCode ${formatIQD(due.amount)}',
@@ -81,7 +82,7 @@ class SalaryDueCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    r.active ? r.name : '${r.name} (موقوف)',
+                    r.active ? r.name : tl('{0} (موقوف)', [r.name]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.bodyBold(color: AppColors.textHi),
@@ -120,7 +121,7 @@ class SalaryDueCard extends StatelessWidget {
                       minimumSize: const Size(64, 34),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
                     ),
-                    child: const Text('صرف'),
+                    child: Text(tl('صرف')),
                   ),
                 ),
               ],

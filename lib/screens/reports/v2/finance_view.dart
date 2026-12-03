@@ -12,13 +12,14 @@ import 'report_kit.dart';
 import 'report_period.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/util/bidi.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // التقرير الماليّ على الشكل الموحّد (٢٢ نوفمبر): من أرقام الخادم ([FinanceKPIs] وسطوره) إلى بطاقات الشكل — حسابٌ صرف بلا شاشة.
 // القواعد نفسها حرفاً (الصافي، الربح بعد كلفة الباقات، تسديد الديون بلا المقدّم نقداً، الإضافة اليدويّة) — لا رقمٌ جديد هنا.
 
 /// ثوابت البطاقات (حركاتها عند اللمس: [FinanceView.drill]).
 /// خاتمة ملاحظة صرفيّة كشفٍ صُرف «من مالي الخاص» كما يكتبها الخادم (server/employeeLedger.js OWN_NOTE = ' — من مال المدير الخاص').
-const ownPayslipNoteSuffix = 'من مال المدير الخاص';
+final ownPayslipNoteSuffix = tl('من مال المدير الخاص');
 
 class FinanceKpiIds {
   static const hero = 'hero';
@@ -52,7 +53,7 @@ class FinanceView {
     final v = of(k);
     return RpKpi(
       id: FinanceKpiIds.hero,
-      label: withCost ? 'صافي الربح بعد كلفة الباقات' : 'الصافي',
+      label: withCost ? tl('صافي الربح بعد كلفة الباقات') : tl('الصافي'),
       value: v,
       icon: v < 0 ? LucideIcons.trendingDown300 : LucideIcons.trendingUp300,
       tone: v < 0 ? RpTone.loss : RpTone.brand,
@@ -65,7 +66,7 @@ class FinanceView {
     final cost = Sees.prices ? k.packageCost : null; // «ما يراه الموظّف»: الكلفة مخفيّة ⇒ صيغة الصافي
     if (cost == null || k.profitAfterCost == null) {
       // «الحوالات» (٢٦ نوفمبر — كالموقع): البطاقة صارت «المال المستلم» (بلا الحوالة لم تُسحب) والصافي كما هو ⇒ يسمّي ما فيه
-      return '${k.cashByVia != null ? 'نقد + حوالات' : 'الإيراد النقدي'} − المصاريف − إضافة الدين${k.hasGoods ? ' − كلفة المواد' : ''}';
+      return tl('{0} − المصاريف − إضافة الدين{1}', [k.cashByVia != null ? tl('نقد + حوالات') : tl('الإيراد النقدي'), k.hasGoods ? tl(' − كلفة المواد') : '']);
     }
     if (mergedRule) return 'merged.finance_profit_rule'.tr();
     final base = (!k.hasGoods
@@ -80,7 +81,7 @@ class FinanceView {
       'goods': '${k.goodsProfitSum < 0 ? '-' : ''}${formatIQD(k.goodsProfitSum)}',
       'loss': '${k.goodsLossSum < 0 ? '-' : ''}${formatIQD(k.goodsLossSum)}',
     });
-    return base + (k.creditCompSum > 0 ? ' − تعويضات ${formatIQD(k.creditCompSum)}' : '');
+    return base + (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : '');
   }
 
   /// تنبيهات الكلفة (ناقصة، تقديريّة، أو لا تُحسب تحت فلتر النوع) — كالشاشة الحاليّة.
@@ -112,32 +113,32 @@ class FinanceView {
         // سحبته للصندوق بالفترة؛ الحوالة لم تُسحب بسطرٍ تحته لا داخله. بلا فرقٍ عن السابقة (تلك بلا السحب).
         RpKpi(
           id: FinanceKpiIds.cash,
-          label: 'المال المستلم',
+          label: tl('المال المستلم'),
           value: inHand.inHand,
           icon: LucideIcons.wallet300,
           tone: RpTone.money,
           hint: [
-            'كاش ${sm(inHand.cash)}',
-            if (inHand.withdrawn != 0) 'سُحب من الحوالات ${sm(inHand.withdrawn)}',
-            if (inHand.pending != 0) 'بالحوالات لم تُسحب ${sm(inHand.pending)}',
+            tl('كاش {0}', [sm(inHand.cash)]),
+            if (inHand.withdrawn != 0) tl('سُحب من الحوالات {0}', [sm(inHand.withdrawn)]),
+            if (inHand.pending != 0) tl('بالحوالات لم تُسحب {0}', [sm(inHand.pending)]),
           ].join(' • '),
         )
       else
-        m(FinanceKpiIds.cash, 'الإيراد النقدي', (x) => x.totalCashRevenue, LucideIcons.wallet300, RpTone.money),
-      m(FinanceKpiIds.activateCash, 'تفعيل نقدي', (x) => x.activateCashSum, LucideIcons.zap300, RpTone.money),
+        m(FinanceKpiIds.cash, tl('الإيراد النقدي'), (x) => x.totalCashRevenue, LucideIcons.wallet300, RpTone.money),
+      m(FinanceKpiIds.activateCash, tl('تفعيل نقدي'), (x) => x.activateCashSum, LucideIcons.zap300, RpTone.money),
       // المقدّم نقداً داخلٌ في «تسديد الديون» عند الخادم — يُفصل عنه بسطره (١٧ نوفمبر).
-      m(FinanceKpiIds.debtPay, 'تسديد الديون', (x) => x.totalDebtPayments - x.creditCashSum, LucideIcons.banknote300, RpTone.money),
+      m(FinanceKpiIds.debtPay, tl('تسديد الديون'), (x) => x.totalDebtPayments - x.creditCashSum, LucideIcons.banknote300, RpTone.money),
       // «ما يراه الموظّف» (٢٣ نوفمبر): الديون الجديدة مخفيّةٌ عن الموظّف — «تسديد الديون» يبقى (نقدٌ مستلَم، بكلمة المالك)
       if (Sees.debts) ...[
-        m(FinanceKpiIds.activateNonCash, 'تفعيل بالدين', (x) => x.activateNonCashSum, LucideIcons.creditCard300, RpTone.debt,
+        m(FinanceKpiIds.activateNonCash, tl('تفعيل بالدين'), (x) => x.activateNonCashSum, LucideIcons.creditCard300, RpTone.debt,
             upIsGood: false),
         // اليدويّة وحدها — البيع على الدين ثمن مادّة لا منحة ([FinanceKPIs.manualDebtAddSum]).
-        m(FinanceKpiIds.debtAdd, 'إضافة دين', (x) => x.manualDebtAddSum, LucideIcons.plus300, RpTone.debt, upIsGood: false),
+        m(FinanceKpiIds.debtAdd, tl('إضافة دين'), (x) => x.manualDebtAddSum, LucideIcons.plus300, RpTone.debt, upIsGood: false),
       ],
-      m(FinanceKpiIds.expenses, 'المصاريف', (x) => x.expensesSum, LucideIcons.receipt300, RpTone.loss, upIsGood: false),
-      if (k.creditCashSum > 0) m(FinanceKpiIds.creditCash, 'رصيد مقدّم (نقداً)', (x) => x.creditCashSum, LucideIcons.coins300, RpTone.money),
+      m(FinanceKpiIds.expenses, tl('المصاريف'), (x) => x.expensesSum, LucideIcons.receipt300, RpTone.loss, upIsGood: false),
+      if (k.creditCashSum > 0) m(FinanceKpiIds.creditCash, tl('رصيد مقدّم (نقداً)'), (x) => x.creditCashSum, LucideIcons.coins300, RpTone.money),
       if (k.creditCompSum > 0)
-        m(FinanceKpiIds.creditComp, 'تعويضات بلا نقد', (x) => x.creditCompSum, LucideIcons.gift300, RpTone.neutral, upIsGood: false),
+        m(FinanceKpiIds.creditComp, tl('تعويضات بلا نقد'), (x) => x.creditCompSum, LucideIcons.gift300, RpTone.neutral, upIsGood: false),
       if (k.hasGoods) ...[
         m(FinanceKpiIds.goodsRevenue, 'reports.goods_revenue'.tr(), (x) => x.goodsRevenueSum, LucideIcons.shoppingCart300, RpTone.money),
         m(FinanceKpiIds.goodsProfit, 'reports.goods_profit'.tr(), (x) => x.goodsProfitSum, LucideIcons.trendingUp300,
@@ -151,21 +152,21 @@ class FinanceView {
             upIsGood: false),
       // «حركات الموظف» (١٣ نوفمبر) — للعرض: رواتبهم داخلةٌ أصلاً في المصاريف، والسلف ليست مصروفاً.
       if (k.hasEmployeeMoves && k.empSalariesSum > 0)
-        m(FinanceKpiIds.salaries, 'منها رواتب ومكافآت', (x) => x.empSalariesSum, LucideIcons.users300, RpTone.loss, upIsGood: false),
+        m(FinanceKpiIds.salaries, tl('منها رواتب ومكافآت'), (x) => x.empSalariesSum, LucideIcons.users300, RpTone.loss, upIsGood: false),
       // «من مالي الخاص» (٢٣ نوفمبر): منها ما دفعه المدير من ماله — مصروفٌ كغيره لم يخرج من الصندوق
       if (k.hasEmployeeMoves && k.empSalariesOwnSum > 0)
-        m(FinanceKpiIds.salariesOwn, 'دُفع من مال المدير', (x) => x.empSalariesOwnSum, LucideIcons.wallet300, RpTone.neutral, upIsGood: false),
+        m(FinanceKpiIds.salariesOwn, tl('دُفع من مال المدير'), (x) => x.empSalariesOwnSum, LucideIcons.wallet300, RpTone.neutral, upIsGood: false),
       if (k.showEmployeeReceivable)
-        m(FinanceKpiIds.empOutstanding, 'سلف وقروض الموظفين', (x) => x.empOutstanding, LucideIcons.handCoins300, RpTone.debt,
+        m(FinanceKpiIds.empOutstanding, tl('سلف وقروض الموظفين'), (x) => x.empOutstanding, LucideIcons.handCoins300, RpTone.debt,
             upIsGood: false),
     ];
   }
 
   /// الأعداد بصفٍّ واحد.
   static List<RpKpi> counts(FinanceKPIs k) => [
-        RpKpi(label: 'تفعيل', value: k.activationsCount, icon: LucideIcons.zap300, tone: RpTone.brand, isCount: true),
-        RpKpi(label: 'تمديد', value: k.extendCount, icon: LucideIcons.repeat300, tone: RpTone.info, isCount: true),
-        RpKpi(label: 'صرفيّة', value: k.expensesCount, icon: LucideIcons.receipt300, tone: RpTone.loss, isCount: true),
+        RpKpi(label: tl('تفعيل'), value: k.activationsCount, icon: LucideIcons.zap300, tone: RpTone.brand, isCount: true),
+        RpKpi(label: tl('تمديد'), value: k.extendCount, icon: LucideIcons.repeat300, tone: RpTone.info, isCount: true),
+        RpKpi(label: tl('صرفيّة'), value: k.expensesCount, icon: LucideIcons.receipt300, tone: RpTone.loss, isCount: true),
       ];
 
   /// حركات بطاقةٍ لُمست — ما يصنع رقمها من السطور المعروضة.
@@ -289,7 +290,7 @@ class FinanceView {
       final shown = all.take(left).toList();
       left -= shown.length;
       out.add(RpDay(
-        date: k.isEmpty ? 'بلا تاريخ' : k,
+        date: k.isEmpty ? tl('بلا تاريخ') : k,
         count: all.length,
         sum: all.fold<num>(0, (a, l) => a + FinanceLogs.cashOf(l)),
         rows: [for (final l in shown) row(l, company: companyOf?.call(l), showCost: showCost)],

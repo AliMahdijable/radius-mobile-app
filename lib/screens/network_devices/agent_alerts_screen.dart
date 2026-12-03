@@ -16,6 +16,7 @@ import '../desktop/desk_widgets.dart';
 import '../whatsapp/conn_vpn_screen.dart';
 import 'device_alerts_screen.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// إشعار «تنبيهات الوكيل» (data.type = agent_alert) ⇒ «تنبيهات أجهزتي».
 Future<bool> openAgentAlertPush(NavigatorState nav, Map<String, String> data) async {
@@ -120,7 +121,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     setState(() => _busy = key);
     final r = await AgentAlertsApi.saveVitals(next);
     if (!mounted) return;
-    if (!r.ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? 'تعذّر الحفظ')));
+    if (!r.ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر الحفظ'))));
     await _load(keepLog: true);
     if (mounted) setState(() => _busy = null);
   }
@@ -129,7 +130,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     setState(() => _busy = enabled != null ? 'enabled' : 'notify_up');
     final r = await AgentAlertsApi.save(enabled: enabled, notifyUp: notifyUp);
     if (!mounted) return;
-    if (!r.ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? 'تعذّر الحفظ')));
+    if (!r.ok) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر الحفظ'))));
     await _load(keepLog: true);
     if (mounted) setState(() => _busy = null);
   }
@@ -151,9 +152,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           iconTheme: IconThemeData(color: AppColors.textHi),
-          title: Text('تنبيهات أجهزتي', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          title: Text(tl('تنبيهات أجهزتي'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         ),
-        title: 'تنبيهات أجهزتي',
+        title: tl('تنبيهات أجهزتي'),
       ),
       body: _loading
           ? const LookLoading(child: Center(child: CircularProgressIndicator()))
@@ -171,25 +172,25 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     final st = _st;
     if (_failed || st == null) {
       return [
-        _center(LucideIcons.wifiOff300, 'تعذّر جلب الحال الآن', 'اسحب للأسفل لإعادة المحاولة'),
+        _center(LucideIcons.wifiOff300, tl('تعذّر جلب الحال الآن'), tl('اسحب للأسفل لإعادة المحاولة')),
       ];
     }
     if (!st.available) {
       return [
-        _center(LucideIcons.bellOff300, 'تنبيهات الأجهزة من الخادم غير مفعّلة لحسابك بعد',
-            'تنبيهات هاتفك (وقسم الأجهزة مفتوح) تبقى كما هي'),
+        _center(LucideIcons.bellOff300, tl('تنبيهات الأجهزة من الخادم غير مفعّلة لحسابك بعد'),
+            tl('تنبيهات هاتفك (وقسم الأجهزة مفتوح) تبقى كما هي')),
         const SizedBox(height: Sp.md),
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DeviceAlertsScreen())),
           icon: const Icon(LucideIcons.siren300, size: 18),
-          label: const Text('تنبيهات هاتفك'),
+          label: Text(tl('تنبيهات هاتفك')),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
       ];
     }
     if (!st.canUse) {
       return [
-        _center(LucideIcons.lock300, 'لا صلاحيّة', 'يفتحها لك المدير من صلاحيّاتك: «تنبيهات أجهزة الشبكة — القسم»'),
+        _center(LucideIcons.lock300, tl('لا صلاحيّة'), tl('يفتحها لك المدير من صلاحيّاتك: «تنبيهات أجهزة الشبكة — القسم»')),
       ];
     }
     return [
@@ -201,7 +202,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             Icon(LucideIcons.flaskConical300, size: 18, color: AppColors.warningOnSoft),
             const SizedBox(width: Sp.sm),
             Expanded(
-              child: Text('تجربة: يُسجَّل ما كان سيُقال لك هنا، ولا يصلك إشعارٌ بعد',
+              child: Text(tl('تجربة: يُسجَّل ما كان سيُقال لك هنا، ولا يصلك إشعارٌ بعد'),
                   style: AppType.body(color: AppColors.warningOnSoft)),
             ),
           ]),
@@ -211,17 +212,17 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       _stateCard(st),
       if (st.down.isNotEmpty) ...[
         const SizedBox(height: Sp.lg),
-        _section('منقطعة الآن'),
+        _section(tl('منقطعة الآن')),
         for (final d in _downMore.take(st.down)) _deviceRow(d, quiet: false),
         if (_downMore.hasMore(st.down)) _revealMore('aa-more-down', _downMore),
       ],
       // لم يقسها أحدٌ منذ مدّة: ليست «الآن» — تُقال بوقت آخر فحصها، وتُحسم أوّل ما يُفتح قسم الأجهزة على شبكته
       if (st.downStale.isNotEmpty) ...[
         const SizedBox(height: Sp.lg),
-        _section('كانت منقطعة عند آخر فحص'),
+        _section(tl('كانت منقطعة عند آخر فحص')),
         Padding(
           padding: const EdgeInsets.only(bottom: Sp.xs),
-          child: Text('لم تُفحص بعدها — افتح قسم الأجهزة وأنت على شبكتك لتُعرف حالها الآن',
+          child: Text(tl('لم تُفحص بعدها — افتح قسم الأجهزة وأنت على شبكتك لتُعرف حالها الآن'),
               style: AppType.micro(color: AppColors.textMid)),
         ),
         for (final d in _staleMore.take(st.downStale)) _deviceRow(d, quiet: false, stale: true),
@@ -229,7 +230,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       ],
       if (st.quiet.isNotEmpty) ...[
         const SizedBox(height: Sp.lg),
-        _section('تنقطع وتعود — تنبيهاتها مكتومة ساعة'),
+        _section(tl('تنقطع وتعود — تنبيهاتها مكتومة ساعة')),
         for (final d in _quietMore.take(st.quiet)) _deviceRow(d, quiet: true),
         if (_quietMore.hasMore(st.quiet)) _revealMore('aa-more-quiet', _quietMore),
       ],
@@ -242,13 +243,13 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       const SizedBox(height: Sp.lg),
       _howCard(st),
       const SizedBox(height: Sp.lg),
-      _section('السجلّ'),
+      _section(tl('السجلّ')),
       if (_log.items.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Sp.md),
           child: _log.failed
-              ? Text('تعذّر تحميل السجلّ — اسحب للأسفل لإعادة المحاولة', style: AppType.muted(color: AppColors.error))
-              : Text('لا شيء بعد — يظهر هنا كلّ ما انقطع أو عاد', style: AppType.muted(color: AppColors.textMid)),
+              ? Text(tl('تعذّر تحميل السجلّ — اسحب للأسفل لإعادة المحاولة'), style: AppType.muted(color: AppColors.error))
+              : Text(tl('لا شيء بعد — يظهر هنا كلّ ما انقطع أو عاد'), style: AppType.muted(color: AppColors.textMid)),
         )
       else ...[
         for (final e in _log.items) _eventRow(e),
@@ -266,27 +267,27 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     final bad = st.networkDown || st.down.isNotEmpty;
     final String head;
     if (!st.enabled) {
-      head = 'التنبيه مطفأ — لا يُقال لك شيء';
+      head = tl('التنبيه مطفأ — لا يُقال لك شيء');
     } else if (st.networkDown) {
-      head = 'شبكتك لا تستجيب';
+      head = tl('شبكتك لا تستجيب');
     } else if (st.down.isNotEmpty) {
       head = switch (st.down.length) {
-        1 => 'جهازٌ واحد منقطع الآن',
-        2 => 'جهازان منقطعان الآن',
-        final n when n <= 10 => '$n أجهزة منقطعة الآن',
-        final n => '$n جهازاً منقطعاً الآن',
+        1 => tl('جهازٌ واحد منقطع الآن'),
+        2 => tl('جهازان منقطعان الآن'),
+        final n when n <= 10 => tl('{0} أجهزة منقطعة الآن', [n]),
+        final n => tl('{0} جهازاً منقطعاً الآن', [n]),
       };
     } else if (st.monitored == 0) {
-      head = 'لم تُرَ أجهزتك بعد — افتح قسم الأجهزة وأنت على شبكتك';
+      head = tl('لم تُرَ أجهزتك بعد — افتح قسم الأجهزة وأنت على شبكتك');
     } else if (st.downStale.isNotEmpty) {
       // لا «كلّ أجهزتك تعمل» وبعضها لم يُعرف حاله منذ آخر فحص
-      head = 'لا شيء منقطع الآن ممّا فُحص — ${countDevices(st.downStale.length)} لم ${st.downStale.length == 1 ? 'يُفحص' : 'تُفحص'} منذ مدّة';
+      head = tl('لا شيء منقطع الآن ممّا فُحص — {0} لم {1} منذ مدّة', [countDevices(st.downStale.length), st.downStale.length == 1 ? tl('يُفحص') : tl('تُفحص')]);
     } else {
-      head = 'كلّ أجهزتك تعمل';
+      head = tl('كلّ أجهزتك تعمل');
     }
     final seen = <String>[
-      if (st.lastAppMs != null) 'من هاتفك ${timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastAppMs!))}',
-      if (st.lastVpnMs != null) 'من الخادم ${timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastVpnMs!))}',
+      if (st.lastAppMs != null) tl('من هاتفك {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastAppMs!))]),
+      if (st.lastVpnMs != null) tl('من الخادم {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastVpnMs!))]),
     ];
     return _box(
       color: !st.enabled ? null : (bad ? AppColors.dangerSoftBg : AppColors.successSoftBg),
@@ -304,9 +305,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             const SizedBox(height: 2),
             Text(
               [
-                if (st.monitored > 0) '${countDevices(st.monitored)} تحت المراقبة',
-                if (seen.isNotEmpty) 'آخر فحص ${seen.join(' · ')}',
-              ].join(' · ').ifEmpty('يُراقَب كلّ جهازٍ رُئي يعمل من هاتفك أو من الخادم'),
+                if (st.monitored > 0) tl('{0} تحت المراقبة', [countDevices(st.monitored)]),
+                if (seen.isNotEmpty) tl('آخر فحص {0}', [seen.join(' · ')]),
+              ].join(' · ').ifEmpty(tl('يُراقَب كلّ جهازٍ رُئي يعمل من هاتفك أو من الخادم')),
               style: AppType.micro(color: AppColors.textMid),
             ),
           ]),
@@ -317,12 +318,12 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   Widget _deviceRow(AgentAlertDevice d, {required bool quiet, bool stale = false}) {
     final when = quiet
-        ? (d.untilMs != null ? 'حتى ${_clock(d.untilMs!)}' : null)
+        ? (d.untilMs != null ? tl('حتى {0}', [_clock(d.untilMs!)]) : null)
         : stale
             ? (d.checkedMs != null
-                ? 'آخر فحص ${timeAgoAr(DateTime.fromMillisecondsSinceEpoch(d.checkedMs!))}'
-                : (d.sinceMs != null ? 'انقطع ${timeAgoAr(DateTime.fromMillisecondsSinceEpoch(d.sinceMs!))}' : null))
-            : (d.sinceMs != null ? 'منذ ${_dur(DateTime.now().millisecondsSinceEpoch - d.sinceMs!)}' : null);
+                ? tl('آخر فحص {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(d.checkedMs!))])
+                : (d.sinceMs != null ? tl('انقطع {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(d.sinceMs!))]) : null))
+            : (d.sinceMs != null ? tl('منذ {0}', [_dur(DateTime.now().millisecondsSinceEpoch - d.sinceMs!)]) : null);
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.xs),
       child: _box(
@@ -370,8 +371,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         row(
-          title: 'نبّهني حين ينقطع جهاز',
-          sub: 'يصلك حتى بساعات الهدوء — إشعارٌ واحد للبرج أو للشبكة كلّها لا لكلّ جهاز',
+          title: tl('نبّهني حين ينقطع جهاز'),
+          sub: tl('يصلك حتى بساعات الهدوء — إشعارٌ واحد للبرج أو للشبكة كلّها لا لكلّ جهاز'),
           value: st.enabled,
           key: 'enabled',
           onChanged: (v) => _set(enabled: v),
@@ -379,8 +380,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         if (st.enabled) ...[
           Divider(height: Sp.xl, color: AppColors.divider),
           row(
-            title: 'أخبرني حين يرجع',
-            sub: 'مع مدّة الانقطاع',
+            title: tl('أخبرني حين يرجع'),
+            sub: tl('مع مدّة الانقطاع'),
             value: st.notifyUp,
             key: 'notify_up',
             onChanged: (v) => _set(notifyUp: v),
@@ -390,8 +391,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         if (vit != null) ...[
           Divider(height: Sp.xl, color: AppColors.divider),
           row(
-            title: 'نبّهني بالقراءات الحسّاسة',
-            sub: 'المعالج والحرارة والإشارة وجودة الوصلة — حين تتجاوز حدودك',
+            title: tl('نبّهني بالقراءات الحسّاسة'),
+            sub: tl('المعالج والحرارة والإشارة وجودة الوصلة — حين تتجاوز حدودك'),
             value: vit.settings.enabled,
             key: 'v_enabled',
             canEdit: vit.canEdit,
@@ -400,8 +401,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           if (vit.settings.enabled) ...[
             Divider(height: Sp.xl, color: AppColors.divider),
             row(
-              title: 'نبّهني حين تنزل الكهرباء',
-              sub: 'نزولها عن طبيعيّ الجهاز ورجوعها — يصلك حتى بساعات الهدوء',
+              title: tl('نبّهني حين تنزل الكهرباء'),
+              sub: tl('نزولها عن طبيعيّ الجهاز ورجوعها — يصلك حتى بساعات الهدوء'),
               value: vit.settings.voltOn,
               key: 'v_volt',
               canEdit: vit.canEdit,
@@ -411,7 +412,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         ],
         if (!st.canEdit) ...[
           const SizedBox(height: Sp.sm),
-          Text('التعديل للمدير أو لمن يملك «إدارة الأجهزة»', style: AppType.micro(color: AppColors.textMid)),
+          Text(tl('التعديل للمدير أو لمن يملك «إدارة الأجهزة»'), style: AppType.micro(color: AppColors.textMid)),
         ],
       ]),
     );
@@ -424,17 +425,17 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         _foldHead(
           key: 'aa-how-head',
           icon: LucideIcons.info300,
-          title: 'كيف تُراقَب أجهزتك',
-          sub: r != null && r.on ? 'من هاتفك على شبكتك، والخادم عبر VPN وأنت بعيد' : 'من هاتفك وأنت على شبكتك',
+          title: tl('كيف تُراقَب أجهزتك'),
+          sub: r != null && r.on ? tl('من هاتفك على شبكتك، والخادم عبر VPN وأنت بعيد') : tl('من هاتفك وأنت على شبكتك'),
           open: _howOpen,
           onTap: () => setState(() => _howOpen = !_howOpen),
         ),
         if (_howOpen) ...[
           const SizedBox(height: Sp.xs),
-          _line(LucideIcons.smartphone300, 'من هاتفك وأنت على شبكتك وقسم الأجهزة مفتوح (كلّ 20 ثانية)'),
+          _line(LucideIcons.smartphone300, tl('من هاتفك وأنت على شبكتك وقسم الأجهزة مفتوح (كلّ 20 ثانية)')),
           _line(
             r != null && r.on ? LucideIcons.shieldCheck300 : LucideIcons.cloudOff300,
-            r?.text ?? 'الفحص عن بُعد غير مفتوح لحسابك بعد — تُراقَب من هاتفك وأنت على شبكتك',
+            r?.text ?? tl('الفحص عن بُعد غير مفتوح لحسابك بعد — تُراقَب من هاتفك وأنت على شبكتك'),
             color: r != null && r.on ? AppColors.success : null,
           ),
         ],
@@ -447,12 +448,12 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
                 if (mounted) _load(keepLog: true);
               },
               icon: const Icon(LucideIcons.shieldPlus300, size: 16),
-              label: const Text('ربط VPN'),
+              label: Text(tl('ربط VPN')),
             ),
           ),
         if (_howOpen) ...[
           const SizedBox(height: Sp.xs),
-          Text('«انقطع» بعد دقيقتين من عدم الاستجابة، و«عاد» حين يستجيب مرّتين — والجهاز الذي لم يُرَ يعمل قطّ لا يُنبَّه عنه',
+          Text(tl('«انقطع» بعد دقيقتين من عدم الاستجابة، و«عاد» حين يستجيب مرّتين — والجهاز الذي لم يُرَ يعمل قطّ لا يُنبَّه عنه'),
               style: AppType.micro(color: AppColors.textMid)),
         ],
       ]),
@@ -500,9 +501,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       _ => (LucideIcons.wifiOff300, AppColors.error),
     };
     final tag = switch (e.push) {
-      'dry' => 'تجربة',
-      'off' => 'بلا إشعار',
-      'failed' => 'لم يصل',
+      'dry' => tl('تجربة'),
+      'off' => tl('بلا إشعار'),
+      'failed' => tl('لم يصل'),
       _ => null,
     };
     // العنوان كما وصلك بلا رمزه الملوّن (الأيقونة تحمله)
@@ -543,16 +544,16 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   // ── «القراءات الحسّاسة» (المرحلة ٢) ─────────────────────────────
 
-  static const _vitalLabel = {'volt': 'الكهرباء', 'temp': 'الحرارة', 'cpu': 'المعالج', 'signal': 'الإشارة', 'ccq': 'جودة الوصلة'};
+  static final _vitalLabel = {'volt': tl('الكهرباء'), 'temp': tl('الحرارة'), 'cpu': tl('المعالج'), 'signal': tl('الإشارة'), 'ccq': tl('جودة الوصلة')};
 
   Widget _vitalsSection(AgentVitalsStatus v) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        Expanded(child: _section('القراءات الحسّاسة')),
+        Expanded(child: _section(tl('القراءات الحسّاسة'))),
         if (v.dryRun)
           Padding(
             padding: const EdgeInsetsDirectional.only(end: Sp.xs, bottom: Sp.sm),
-            child: Text('تجربة', style: AppType.micro(color: AppColors.warningOnSoft)),
+            child: Text(tl('تجربة'), style: AppType.micro(color: AppColors.warningOnSoft)),
           ),
         if (v.canEdit)
           Padding(
@@ -560,12 +561,12 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             child: TextButton.icon(
               onPressed: () => _editVitals(v.settings),
               icon: const Icon(LucideIcons.slidersHorizontal300, size: 16),
-              label: const Text('الحدود'),
+              label: Text(tl('الحدود')),
             ),
           ),
       ]),
       if (!v.settings.enabled)
-        _box(child: Text('القراءات الحسّاسة مطفأة — لا يُقال لك شيءٌ عنها', style: AppType.body(color: AppColors.textMid)))
+        _box(child: Text(tl('القراءات الحسّاسة مطفأة — لا يُقال لك شيءٌ عنها'), style: AppType.body(color: AppColors.textMid)))
       else if (v.alerts.isEmpty)
         _box(
           child: Row(children: [
@@ -573,11 +574,11 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(v.watched > 0 ? 'كلّها طبيعيّة' : 'لم تصل قراءات بعد', style: AppType.body(color: AppColors.textHi)),
+                Text(v.watched > 0 ? tl('كلّها طبيعيّة') : tl('لم تصل قراءات بعد'), style: AppType.body(color: AppColors.textHi)),
                 Text(
                   v.watched > 0
-                      ? 'المعالج والحرارة والكهرباء والإشارة — تُقرأ مع قسم الأجهزة'
-                      : 'تصل حين تفتح قسم الأجهزة وأنت على شبكتك (كلّ 10 دقائق)',
+                      ? tl('المعالج والحرارة والكهرباء والإشارة — تُقرأ مع قسم الأجهزة')
+                      : tl('تصل حين تفتح قسم الأجهزة وأنت على شبكتك (كلّ 10 دقائق)'),
                   style: AppType.micro(color: AppColors.textMid),
                 ),
               ]),
@@ -599,16 +600,16 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
   Widget _powerBox(AgentVitalsStatus v) {
     final low = v.power.where((p) => p.alert).length;
     final sub = !v.settings.voltOn
-        ? 'إشعارها مطفأ — القراءة مستمرّة'
+        ? tl('إشعارها مطفأ — القراءة مستمرّة')
         : v.power.isEmpty
-            ? 'تتعلّم فولتيّة أجهزتك الطبيعيّة'
-            : '${v.power.length} جهاز · ${low > 0 ? '$low تحت حدّه' : 'كلّها طبيعيّة'} · التنبيه إذا نزلت ${v.settings.voltDropPct}٪';
+            ? tl('تتعلّم فولتيّة أجهزتك الطبيعيّة')
+            : tl('{0} جهاز · {1} · التنبيه إذا نزلت {2}٪', [v.power.length, low > 0 ? tl('{0} تحت حدّه', [low]) : tl('كلّها طبيعيّة'), v.settings.voltDropPct]);
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _foldHead(
           key: 'aa-power-head',
           icon: LucideIcons.plugZap300,
-          title: 'الكهرباء',
+          title: tl('الكهرباء'),
           sub: sub,
           subColor: low > 0 && v.settings.voltOn ? AppColors.error : null,
           open: _powerOpen,
@@ -624,9 +625,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
                     style: AppType.body(color: p.alert ? AppColors.error : AppColors.textBody)),
               ),
               const SizedBox(width: Sp.sm),
-              Text('طبيعيّه ', style: AppType.micro(color: AppColors.textMid)),
+              Text(tl('طبيعيّه '), style: AppType.micro(color: AppColors.textMid)),
               Directionality(textDirection: TextDirection.ltr, child: Text(vitalValueText('volt', p.base), style: AppType.micro(color: AppColors.textHi))),
-              Text(' · التنبيه تحت ', style: AppType.micro(color: AppColors.textMid)),
+              Text(tl(' · التنبيه تحت '), style: AppType.micro(color: AppColors.textMid)),
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: Text(vitalValueText('volt', p.alertBelow), style: AppType.microBold(color: AppColors.textHi)),
@@ -643,8 +644,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             padding: const EdgeInsets.only(top: Sp.xs),
             child: Text(
               v.powerLearning == 1
-                  ? 'جهازٌ واحد يتعلّم فولتيّته الطبيعيّة (ساعتان من القراءات)'
-                  : '${v.powerLearning} أجهزة تتعلّم فولتيّتها الطبيعيّة (ساعتان من القراءات)',
+                  ? tl('جهازٌ واحد يتعلّم فولتيّته الطبيعيّة (ساعتان من القراءات)')
+                  : tl('{0} أجهزة تتعلّم فولتيّتها الطبيعيّة (ساعتان من القراءات)', [v.powerLearning]),
               style: AppType.micro(color: AppColors.textMid),
             ),
           ),
@@ -664,11 +665,11 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     final ref = a.base == null
         ? null
         : switch (a.metric) {
-            'volt' => 'طبيعيّه \u2066${vitalValueText('volt', a.base)}\u2069',
-            'signal' => 'معدّلها \u2066${vitalValueText('signal', a.base)}\u2069',
+            'volt' => tl('طبيعيّه \u2066{0}\u2069', [vitalValueText('volt', a.base)]),
+            'signal' => tl('معدّلها \u2066{0}\u2069', [vitalValueText('signal', a.base)]),
             _ => null,
           };
-    final since = a.sinceMs != null ? 'منذ ${_dur(DateTime.now().millisecondsSinceEpoch - a.sinceMs!)}' : null;
+    final since = a.sinceMs != null ? tl('منذ {0}', [_dur(DateTime.now().millisecondsSinceEpoch - a.sinceMs!)]) : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.xs),
       child: _box(
@@ -750,13 +751,13 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   static String _dur(int ms) {
     final m = (ms / 60000).round().clamp(1, 1 << 30);
-    if (m < 60) return '$m د';
+    if (m < 60) return tl('{0} د', [m]);
     final h = m ~/ 60;
     final r = m % 60;
-    if (h < 24) return r > 0 ? '$h س $r د' : '$h س';
+    if (h < 24) return r > 0 ? tl('{0} س {1} د', [h, r]) : tl('{0} س', [h]);
     final d = h ~/ 24;
     final rh = h % 24;
-    return rh > 0 ? '$d يوم $rh س' : '$d يوم';
+    return rh > 0 ? tl('{0} يوم {1} س', [d, rh]) : tl('{0} يوم', [d]);
   }
 
   static String _clock(int ms) {
@@ -768,10 +769,10 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 /// «جهازٌ واحد» · «جهازان» · «3 أجهزة» · «12 جهازاً»
 @visibleForTesting
 String countDevices(int n) => switch (n) {
-      1 => 'جهازٌ واحد',
-      2 => 'جهازان',
-      final n when n >= 3 && n <= 10 => '$n أجهزة',
-      _ => '$n جهازاً',
+      1 => tl('جهازٌ واحد'),
+      2 => tl('جهازان'),
+      final n when n >= 3 && n <= 10 => tl('{0} أجهزة', [n]),
+      _ => tl('{0} جهازاً', [n]),
     };
 
 extension on String {
@@ -795,9 +796,9 @@ String voltDropHint(int pct, List<AgentVitalPower> power) {
   String v(double x) => '\u2066${vitalValueText('volt', x)}\u2069'; // عزلٌ: رقمٌ لاتينيّ داخل جملةٍ عربيّة
   final p = power.isEmpty ? null : power.first;
   final base = p?.base ?? 24.0;
-  final who = p == null ? 'جهازٌ' : '«${_shortName(p.name)}»';
+  final who = p == null ? tl('جهازٌ') : '«${_shortName(p.name)}»';
   const nb = '\u00A0'; // «طبيعيّه 24.0V» و«التنبيه تحت 20.4V» لا يُكسران بين سطرين
-  return 'نزولها عن طبيعيّ الجهاز\nمثلاً: $who طبيعيّه$nb${v(base)}، التنبيه$nbتحت$nb${v(base * (1 - pct / 100))}';
+  return tl('نزولها عن طبيعيّ الجهاز\nمثلاً: {0} طبيعيّه{1}{2}، التنبيه{3}تحت{4}{5}', [who, nb, v(base), nb, nb, v(base * (1 - pct / 100))]);
 }
 
 /// اسمٌ طويل ⇒ أوّل ١٥ حرفاً مقطوعةً عند آخر كلمةٍ كاملة («سويج البرج…» لا «سويج البرج الرئ…»).
@@ -833,7 +834,7 @@ class _VitalsLimitsSheetState extends State<VitalsLimitsSheet> {
     if (r.ok) {
       Navigator.of(context).pop(true);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? 'تعذّر الحفظ')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r.message ?? tl('تعذّر الحفظ'))));
     }
   }
 
@@ -853,7 +854,7 @@ class _VitalsLimitsSheetState extends State<VitalsLimitsSheet> {
             Text(hint, style: AppType.micro(color: AppColors.textMid)),
           ]),
         ),
-        btn(LucideIcons.minus300, value - step, 'أقلّ'),
+        btn(LucideIcons.minus300, value - step, tl('أقلّ')),
         SizedBox(
           width: 64,
           child: Directionality(
@@ -861,7 +862,7 @@ class _VitalsLimitsSheetState extends State<VitalsLimitsSheet> {
             child: Text('$value$unit', textAlign: TextAlign.center, style: AppType.bodyStrong(color: AppColors.textHi)),
           ),
         ),
-        btn(LucideIcons.plus300, value + step, 'أكثر'),
+        btn(LucideIcons.plus300, value + step, tl('أكثر')),
       ]),
     );
   }
@@ -872,31 +873,31 @@ class _VitalsLimitsSheetState extends State<VitalsLimitsSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.slidersHorizontal300,
-        title: 'حدود القراءات الحسّاسة',
-        subtitle: 'متى نخبرك بكلّ قراءة',
+        title: tl('حدود القراءات الحسّاسة'),
+        subtitle: tl('متى نخبرك بكلّ قراءة'),
         onClose: () => Navigator.of(context).pop(false),
       ),
-      footer: SheetFooterBar(label: 'حفظ', icon: LucideIcons.check300, busy: _busy, onPressed: _save),
+      footer: SheetFooterBar(label: tl('حفظ'), icon: LucideIcons.check300, busy: _busy, onPressed: _save),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Expanded(child: Text('نبّهني بالقراءات الحسّاسة', style: AppType.body(color: AppColors.textHi))),
+          Expanded(child: Text(tl('نبّهني بالقراءات الحسّاسة'), style: AppType.body(color: AppColors.textHi))),
           Switch(value: _s.enabled, onChanged: _busy ? null : (v) => setState(() => _s = _s.copyWith(enabled: v))),
         ]),
         const SizedBox(height: Sp.sm),
-        _stepper(title: 'المعالج', hint: 'إذا بقي فوق هذا الحدّ', value: _s.cpuMax, unit: '%', min: 50, max: 100, step: 5,
+        _stepper(title: tl('المعالج'), hint: tl('إذا بقي فوق هذا الحدّ'), value: _s.cpuMax, unit: '%', min: 50, max: 100, step: 5,
             onChanged: (v) => _s = _s.copyWith(cpuMax: v)),
-        _stepper(title: 'الحرارة', hint: 'إذا بلغها الجهاز', value: _s.tempMax, unit: '°', min: 50, max: 110, step: 5,
+        _stepper(title: tl('الحرارة'), hint: tl('إذا بلغها الجهاز'), value: _s.tempMax, unit: '°', min: 50, max: 110, step: 5,
             onChanged: (v) => _s = _s.copyWith(tempMax: v)),
-        _stepper(title: 'الكهرباء', hint: voltDropHint(_s.voltDropPct, widget.power), value: _s.voltDropPct,
+        _stepper(title: tl('الكهرباء'), hint: voltDropHint(_s.voltDropPct, widget.power), value: _s.voltDropPct,
             unit: '%', min: 5, max: 50, step: 5, onChanged: (v) => _s = _s.copyWith(voltDropPct: v)),
-        _stepper(title: 'الإشارة', hint: 'أسوأ من معدّلها بهذا القدر', value: _s.signalDropDb, unit: ' dB', min: 3, max: 30, step: 1,
+        _stepper(title: tl('الإشارة'), hint: tl('أسوأ من معدّلها بهذا القدر'), value: _s.signalDropDb, unit: ' dB', min: 3, max: 30, step: 1,
             onChanged: (v) => _s = _s.copyWith(signalDropDb: v)),
-        _stepper(title: 'أضعف إشارة', hint: 'دونها تنبيهٌ ولو بلا معدّل', value: _s.signalMin, unit: '', min: -95, max: -40, step: 5,
+        _stepper(title: tl('أضعف إشارة'), hint: tl('دونها تنبيهٌ ولو بلا معدّل'), value: _s.signalMin, unit: '', min: -95, max: -40, step: 5,
             onChanged: (v) => _s = _s.copyWith(signalMin: v)),
-        _stepper(title: 'جودة الوصلة (CCQ)', hint: 'إذا نزلت دونها', value: _s.ccqMin, unit: '%', min: 10, max: 95, step: 5,
+        _stepper(title: tl('جودة الوصلة (CCQ)'), hint: tl('إذا نزلت دونها'), value: _s.ccqMin, unit: '%', min: 10, max: 95, step: 5,
             onChanged: (v) => _s = _s.copyWith(ccqMin: v)),
         const SizedBox(height: Sp.xs),
-        Text('الكهرباء تصلك حتى بساعات الهدوء (انقطاع)؛ الباقي يحترمها.', style: AppType.micro(color: AppColors.textMid)),
+        Text(tl('الكهرباء تصلك حتى بساعات الهدوء (انقطاع)؛ الباقي يحترمها.'), style: AppType.micro(color: AppColors.textMid)),
       ]),
     );
   }

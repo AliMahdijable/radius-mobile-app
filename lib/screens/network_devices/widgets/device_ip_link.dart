@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/copyable.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../theme/colors.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// عنوان الجهاز (IP) رابطاً: النقر يفتح واجهة إدارته بالمتصفح (`http://IP`) على كلّ المنصّات — أندرويد وآيفون وويندوز
 /// والماك — والضغط المطوّل (أو الزرّ الأيمن) ينسخه كما كان ([Copyable]).
@@ -57,7 +58,7 @@ class DeviceIpLink extends StatelessWidget {
     } catch (_) {
       ok = false;
     }
-    if (!ok && context.mounted) showSheetSnack(context, 'تعذّر فتح المتصفح على $ip', isError: true);
+    if (!ok && context.mounted) showSheetSnack(context, tl('تعذّر فتح المتصفح على {0}', [ip]), isError: true);
   }
 
   @override
@@ -83,9 +84,9 @@ class DeviceIpLink extends StatelessWidget {
       value: ip,
       child: Semantics(
         link: true,
-        label: 'افتح $ip بالمتصفح',
+        label: tl('افتح {0} بالمتصفح', [ip]),
         child: Tooltip(
-          message: 'فتح بالمتصفح',
+          message: tl('فتح بالمتصفح'),
           waitDuration: const Duration(milliseconds: 600),
           child: MouseRegion(
             cursor: SystemMouseCursors.click,

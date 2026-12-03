@@ -12,6 +12,7 @@ import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import '../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// 2026-08-26: Chip يعرض وضع إرسال الواتساب الحالي (تلقائي/يدوي).
 /// النقر عليه يبدّل الوضع لهذه العمليّة فقط (override محلّي).
@@ -74,7 +75,7 @@ class ManualWaChip extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                isManual ? 'وضع يدوي' : 'وضع تلقائي',
+                isManual ? tl('وضع يدوي') : tl('وضع تلقائي'),
                 style: TextStyle(
                   fontFamily: AppType.family,
                   fontSize: compact ? 11 : 11.5,
@@ -381,8 +382,8 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                             Text(
                               // الرقم بصيغته المحلّيّة ومعزولاً (لا يتفكّك بين العربيّ)، و«إلى الرقم الثاني:» إن كان هو وحده
                               widget.targets.length == 1 && widget.targets.first.second
-                                  ? 'إلى ${widget.targets.first.label}: ${iso(localPhone(phone))}'
-                                  : 'إلى: ${iso(localPhone(phone))}',
+                                  ? tl('إلى {0}: {1}', [widget.targets.first.label, iso(localPhone(phone))])
+                                  : tl('إلى: {0}', [iso(localPhone(phone))]),
                               key: const ValueKey('wa-preview-to'),
                               style: TextStyle(
                                 fontFamily: AppType.family,
@@ -451,7 +452,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: Text(
-                                'التعديل للإرسال من واتسابك وحده — التلقائيّ يرسل النصّ الأصليّ',
+                                tl('التعديل للإرسال من واتسابك وحده — التلقائيّ يرسل النصّ الأصليّ'),
                                 key: const ValueKey('wa-edit-auto-note'),
                                 style: AppType.muted(color: AppColors.warningOnSoft),
                               ),
@@ -462,8 +463,8 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
                               manualMode
-                                  ? 'يُفتح واتسابك على الرقم الأوّل، وحين ترجع يظهر زرّ الرقم الثاني'
-                                  : 'تُرسل الرسالة لكلّ رقمٍ من المختارين',
+                                  ? tl('يُفتح واتسابك على الرقم الأوّل، وحين ترجع يظهر زرّ الرقم الثاني')
+                                  : tl('تُرسل الرسالة لكلّ رقمٍ من المختارين'),
                               key: const ValueKey('wa-both-note'),
                               style: AppType.muted(),
                             ),
@@ -523,7 +524,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                               size: 15,
                             ),
                             label: Text(
-                              manualMode ? 'افتح واتسابي' : 'إرسال تلقائي',
+                              manualMode ? tl('افتح واتسابي') : tl('إرسال تلقائي'),
                               style: TextStyle(
                                 fontFamily: AppType.family,
                                 fontSize: 13.5, height: 1.35,
@@ -572,7 +573,7 @@ class _MessageEditor extends StatelessWidget {
           children: [
             Icon(LucideIcons.pencilLine300, size: 13, color: AppColors.textMid),
             const SizedBox(width: 6),
-            Expanded(child: Text('عدّل النصّ إن شئت — لهذه الرسالة وحدها', style: AppType.muted())),
+            Expanded(child: Text(tl('عدّل النصّ إن شئت — لهذه الرسالة وحدها'), style: AppType.muted())),
           ],
         ),
         const SizedBox(height: 6),
@@ -608,7 +609,7 @@ class _MessageEditor extends StatelessWidget {
               key: const ValueKey('wa-edit-reset'),
               onPressed: onReset,
               icon: const Icon(LucideIcons.rotateCcw300, size: 13),
-              label: const Text('النصّ الأصليّ'),
+              label: Text(tl('النصّ الأصليّ')),
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -635,7 +636,7 @@ class _TargetPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('أرسل إلى', style: AppType.label(color: AppColors.textMid)),
+        Text(tl('أرسل إلى'), style: AppType.label(color: AppColors.textMid)),
         const SizedBox(height: 6),
         for (var i = 0; i < targets.length; i++) ...[
           if (i > 0) const SizedBox(height: 6),
@@ -746,7 +747,7 @@ class _RiskBanner extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  who == null ? 'لم يسبق أن راسلك — الإرسال متاح' : '$who: لم يسبق أن راسلك — الإرسال متاح',
+                  who == null ? tl('لم يسبق أن راسلك — الإرسال متاح') : tl('{0}: لم يسبق أن راسلك — الإرسال متاح', [who]),
                   style: AppType.muted(),
                 ),
               ),
@@ -756,8 +757,8 @@ class _RiskBanner extends StatelessWidget {
 
       case WaRiskTier.confirm:
         final why0 = risk.dead
-            ? 'هذا الرقم لا يستقبل رسائلك — أُثبت ذلك بمحاولاتٍ سابقة.'
-            : 'أرسلتَ له ${risk.ignored} رسالة ولم يردّ مرّةً واحدة.';
+            ? tl('هذا الرقم لا يستقبل رسائلك — أُثبت ذلك بمحاولاتٍ سابقة.')
+            : tl('أرسلتَ له {0} رسالة ولم يردّ مرّةً واحدة.', [risk.ignored]);
         final why = who == null ? why0 : '$who: $why0';
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
@@ -777,14 +778,14 @@ class _RiskBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('إرسالٌ يعرّضك للحظر',
+                    Text(tl('إرسالٌ يعرّضك للحظر'),
                         style: AppType.bodyStrong(color: AppColors.error)),
                     const SizedBox(height: 2),
                     Text(why, style: AppType.muted()),
                     const SizedBox(height: 2),
                     Text(
-                      'هذا النمط — رسائل متكرّرة بلا ردّ — هو ما يُبلَّغ عنه '
-                      'فتُحظر جلستك. وبلاغٌ واحد يكفي.',
+                      tl('هذا النمط — رسائل متكرّرة بلا ردّ — هو ما يُبلَّغ عنه '
+                      'فتُحظر جلستك. وبلاغٌ واحد يكفي.'),
                       style: AppType.muted(color: AppColors.error),
                     ),
                   ],

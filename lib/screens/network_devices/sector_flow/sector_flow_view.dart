@@ -24,6 +24,7 @@ import '../../../theme/typography.dart';
 import '../../subscribers/subscriber_detail_screen.dart';
 import '../widgets/_grade.dart';
 import '../widgets/device_ip_link.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «وضع التوزيع» — السكتر كنقطة توزيع (٢٩ نوفمبر، المالك: «وضع ثاني غير الوضع الافتراضي يشوف منه الوكيل السكتر كنقطة توزيع
 /// والمتصلين كيف يمر الترفك عدهم ومعدل الاستجابه والاشاره وال ccq»).
@@ -89,7 +90,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
     if (_c.lastReadOk) {
       DeviceReadHealth.instance.ok(_d.id);
     } else {
-      DeviceReadHealth.instance.failed(_d.id, _c.error ?? 'تعذّرت قراءة السكتر');
+      DeviceReadHealth.instance.failed(_d.id, _c.error ?? tl('تعذّرت قراءة السكتر'));
     }
   }
 
@@ -158,7 +159,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
           const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           const SizedBox(width: Sp.md),
           Expanded(
-            child: Text('يقرأ متّصلي السكتر…', style: AppType.body(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
+            child: Text(tl('يقرأ متّصلي السكتر…'), style: AppType.body(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
         ]),
       );
@@ -169,7 +170,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
             Icon(LucideIcons.circleAlert300, size: 18, color: AppColors.error),
             const SizedBox(width: Sp.sm),
             Expanded(
-              child: Text(_c.error ?? 'تعذّرت قراءة السكتر',
+              child: Text(_c.error ?? tl('تعذّرت قراءة السكتر'),
                   key: const ValueKey('flow-error'), style: AppType.body(color: AppColors.textHi), maxLines: 4, overflow: TextOverflow.ellipsis),
             ),
           ]),
@@ -180,7 +181,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
               key: const ValueKey('flow-retry'),
               onPressed: _c.retry,
               icon: const Icon(LucideIcons.refreshCw300, size: 16),
-              label: const Text('إعادة المحاولة'),
+              label: Text(tl('إعادة المحاولة')),
             ),
           ),
         ]),
@@ -199,7 +200,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              _c.phase == FlowPhase.failed ? 'توقّف التحديث — ${_c.error ?? 'تعذّرت قراءة السكتر'}' : 'تعذّر آخر تحديث — المعروض آخر قراءةٍ سليمة',
+              _c.phase == FlowPhase.failed ? tl('توقّف التحديث — {0}', [_c.error ?? tl('تعذّرت قراءة السكتر')]) : tl('تعذّر آخر تحديث — المعروض آخر قراءةٍ سليمة'),
               style: AppType.muted(color: AppTone.warning.onSoft),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -224,7 +225,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
           Icon(LucideIcons.users300, size: 18, color: AppColors.textLow),
           const SizedBox(width: Sp.md),
           Expanded(
-            child: Text('لا متّصلين على هذا السكتر الآن',
+            child: Text(tl('لا متّصلين على هذا السكتر الآن'),
                 key: const ValueKey('flow-empty'), style: AppType.body(color: AppColors.textMid), maxLines: 2, overflow: TextOverflow.ellipsis),
           ),
         ]),
@@ -253,10 +254,10 @@ class _SectorFlowViewState extends State<SectorFlowView> {
           const SizedBox(width: Sp.md),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text('نقطة التوزيع', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(tl('نقطة التوزيع'), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 2),
               Text(
-                'المتّصلون: ${s.count}${_c.via == null ? '' : ' · عبر ${_c.via}'}',
+                tl('المتّصلون: {0}{1}', [s.count, _c.via == null ? '' : tl(' · عبر {0}', [_c.via])]),
                 key: const ValueKey('flow-count'),
                 style: AppType.muted(color: AppColors.textMid),
                 maxLines: 1,
@@ -268,22 +269,22 @@ class _SectorFlowViewState extends State<SectorFlowView> {
         const SizedBox(height: Sp.md),
         Row(children: [
           Expanded(
-            child: _totalTile('التحميل', FlowText.rate(s.totalDownBps, pending: pending), LucideIcons.arrowDown300, AppTone.success,
+            child: _totalTile(tl('التحميل'), FlowText.rate(s.totalDownBps, pending: pending), LucideIcons.arrowDown300, AppTone.success,
                 const ValueKey('flow-total-down')),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
-            child: _totalTile('الرفع', FlowText.rate(s.totalUpBps, pending: pending), LucideIcons.arrowUp300, AppTone.info,
+            child: _totalTile(tl('الرفع'), FlowText.rate(s.totalUpBps, pending: pending), LucideIcons.arrowUp300, AppTone.info,
                 const ValueKey('flow-total-up')),
           ),
         ]),
         if (s.count > 0) ...[
           const SizedBox(height: Sp.md),
           Wrap(spacing: Sp.x6, runSpacing: Sp.x6, children: [
-            if (s.avgSignal != null) _Pill('معدّل الإشارة', '${s.avgSignal} dBm', Grade.signal(s.avgSignal)),
-            if (s.worstSignal != null && s.count > 1) _Pill('أضعف إشارة', '${s.worstSignal} dBm', Grade.signal(s.worstSignal)),
+            if (s.avgSignal != null) _Pill(tl('معدّل الإشارة'), '${s.avgSignal} dBm', Grade.signal(s.avgSignal)),
+            if (s.worstSignal != null && s.count > 1) _Pill(tl('أضعف إشارة'), '${s.worstSignal} dBm', Grade.signal(s.worstSignal)),
             if (s.avgCcq != null) _Pill('CCQ', '${s.avgCcq}%', Grade.percentHigherBetter(s.avgCcq)),
-            if (s.avgLatencyMs != null) _Pill('الاستجابة', FlowText.latency(s.avgLatencyMs), _latencyTone(s.avgLatencyMs, false)),
+            if (s.avgLatencyMs != null) _Pill(tl('الاستجابة'), FlowText.latency(s.avgLatencyMs), _latencyTone(s.avgLatencyMs, false)),
           ]),
         ],
       ]),
@@ -311,7 +312,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
   // ───────────── الترتيب ─────────────
 
   Widget _sortBar() => Wrap(spacing: Sp.x6, runSpacing: Sp.x6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-        Text('رتّب حسب', style: AppType.muted(color: AppColors.textLow)),
+        Text(tl('رتّب حسب'), style: AppType.muted(color: AppColors.textLow)),
         for (final s in FlowSort.values) _sortChip(s),
       ]);
 
@@ -386,26 +387,26 @@ class _SectorFlowViewState extends State<SectorFlowView> {
       context: sheetCtx,
       builder: (ctx) => AlertDialog(
         icon: Icon(LucideIcons.unplug300, color: AppColors.warning, size: 30),
-        title: const Text('فصل المتّصل من السكتر'),
+        title: Text(tl('فصل المتّصل من السكتر')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('سيُفصل «${p.title}» من السكتر الآن${hint.isEmpty ? '' : '، و$hint'}.'),
+          Text(tl('سيُفصل «{0}» من السكتر الآن{1}.', [p.title, hint.isEmpty ? '' : tl('، و{0}', [hint])])),
           const SizedBox(height: Sp.sm),
           Text(p.mac, textDirection: TextDirection.ltr, style: AppType.muted(color: AppColors.textMid)),
           if (p.userApprox) ...[
             const SizedBox(height: Sp.sm),
-            Text('الاسم مطابقةٌ تقريبيّة بالماك — تأكّد من الماك قبل الفصل.', style: AppType.muted(color: AppTone.warning.onSoft)),
+            Text(tl('الاسم مطابقةٌ تقريبيّة بالماك — تأكّد من الماك قبل الفصل.'), style: AppType.muted(color: AppTone.warning.onSoft)),
           ],
           const SizedBox(height: Sp.sm),
-          Text('الفصل لا يمنع المشترك من إعادة الاتّصال.', style: AppType.muted(color: AppColors.textMid)),
+          Text(tl('الفصل لا يمنع المشترك من إعادة الاتّصال.'), style: AppType.muted(color: AppColors.textMid)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('إلغاء'))),
           FilledButton.icon(
             key: const ValueKey('flow-kick-confirm'),
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
             icon: const Icon(LucideIcons.unplug300, size: 16),
-            label: const Text('فصل'),
+            label: Text(tl('فصل')),
           ),
         ],
       ),
@@ -417,7 +418,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
     // فوق الورقة المفتوحة (طبقة الجذر) — رسالة الصفحة تحتها لا تُرى
     unawaited(showSheetSnack(
       context,
-      r.ok ? 'أُرسل أمر الفصل${hint.isEmpty ? '' : ' — $hint'}' : 'لم يُفصل: ${r.message ?? 'تعذّر تنفيذ الأمر'}',
+      r.ok ? tl('أُرسل أمر الفصل{0}', [hint.isEmpty ? '' : ' — $hint']) : tl('لم يُفصل: {0}', [r.message ?? tl('تعذّر تنفيذ الأمر')]),
       isError: !r.ok,
       duration: const Duration(seconds: 5),
       autoExplain: false,
@@ -531,11 +532,11 @@ class _PeerRow extends StatelessWidget {
                     ]),
                     const SizedBox(height: Sp.x6),
                     Wrap(spacing: Sp.x6, runSpacing: Sp.xs, children: [
-                      if (sig != null) _Pill('الإشارة', rxOnly == null ? '$sig dBm' : '$sig dBm · RX $rxOnly', Grade.signal(sig)),
+                      if (sig != null) _Pill(tl('الإشارة'), rxOnly == null ? '$sig dBm' : '$sig dBm · RX $rxOnly', Grade.signal(sig)),
                       if ((p.read.ccq ?? 0) > 0) _Pill('CCQ', '${p.read.ccq}%', Grade.percentHigherBetter(p.read.ccq)),
                       if (p.latencyMs != null || p.latencyLost)
-                        _Pill('الاستجابة', FlowText.latency(p.latencyMs, lost: p.latencyLost), _latencyTone(p.latencyMs, p.latencyLost)),
-                      if (p.userApprox) const _Pill('الاسم', 'ماك مشابه', AppTone.neutral),
+                        _Pill(tl('الاستجابة'), FlowText.latency(p.latencyMs, lost: p.latencyLost), _latencyTone(p.latencyMs, p.latencyLost)),
+                      if (p.userApprox) _Pill(tl('الاسم'), tl('ماك مشابه'), AppTone.neutral),
                       if (kick != null) _KickBadge(kick!),
                     ]),
                   ]),
@@ -562,7 +563,7 @@ class _KickBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.pill), border: Border.all(color: tone.softBorder)),
       child: Text(
-        back == null ? 'فُصل — بانتظار إعادة الاتّصال' : (back <= 1 ? 'أعاد الاتّصال فوراً' : 'أعاد الاتّصال بعد $back ث'),
+        back == null ? tl('فُصل — بانتظار إعادة الاتّصال') : (back <= 1 ? tl('أعاد الاتّصال فوراً') : tl('أعاد الاتّصال بعد {0} ث', [back])),
         style: AppType.microBold(color: tone.onSoft),
       ),
     );
@@ -627,21 +628,21 @@ class _PeerSheet extends StatelessWidget {
     final pending = !ratesReady || !p.rateKnown;
     // السطر الثاني للرأس: يوزر المشترك المطابق (والتقريبيّ يُقال)، وإلّا اسم الطرف عند السكتر إن لم يكن هو العنوان
     final String sub2 = p.user != null
-        ? (p.userApprox ? 'ماك مشابه · ${p.user}' : p.user!)
+        ? (p.userApprox ? tl('ماك مشابه · {0}', [p.user]) : p.user!)
         : ((r.name ?? '').trim().isNotEmpty && r.name!.trim() != p.title ? r.name!.trim() : '');
     final rows = <(String, String, bool)>[
-      ('الماك', p.mac, true),
-      ('التحميل', FlowText.rate(p.downBps, pending: pending), true),
-      ('الرفع', FlowText.rate(p.upBps, pending: pending), true),
-      if (p.share != null) ('نسبة الاستخدام', FlowText.percent(p.share), true),
-      if ((r.txSignal ?? 0) != 0) ('إشارة الإرسال (TX)', '${r.txSignal} dBm', true),
-      if ((r.signal ?? 0) != 0) ('إشارة الاستقبال (RX)', '${r.signal} dBm', true),
+      (tl('الماك'), p.mac, true),
+      (tl('التحميل'), FlowText.rate(p.downBps, pending: pending), true),
+      (tl('الرفع'), FlowText.rate(p.upBps, pending: pending), true),
+      if (p.share != null) (tl('نسبة الاستخدام'), FlowText.percent(p.share), true),
+      if ((r.txSignal ?? 0) != 0) (tl('إشارة الإرسال (TX)'), '${r.txSignal} dBm', true),
+      if ((r.signal ?? 0) != 0) (tl('إشارة الاستقبال (RX)'), '${r.signal} dBm', true),
       if ((r.ccq ?? 0) > 0) ('CCQ', '${r.ccq}%', true),
-      if (p.latencyMs != null || p.latencyLost) ('الاستجابة', FlowText.latency(p.latencyMs, lost: p.latencyLost), !p.latencyLost),
-      if (r.txRateMbps != null || r.rxRateMbps != null) ('سرعة الربط', '↓ ${r.txRateMbps ?? '—'} · ↑ ${r.rxRateMbps ?? '—'} Mbps', true),
-      if (r.airtimePct != null) ('زمن البثّ (Airtime)', '${r.airtimePct}%', true),
-      if (r.uptimeSec != null) ('متّصل منذ', FlowText.uptime(r.uptimeSec), false),
-      if (r.distanceM != null) ('المسافة', r.distanceM! >= 1000 ? '${(r.distanceM! / 1000).toStringAsFixed(1)} km' : '${r.distanceM} m', true),
+      if (p.latencyMs != null || p.latencyLost) (tl('الاستجابة'), FlowText.latency(p.latencyMs, lost: p.latencyLost), !p.latencyLost),
+      if (r.txRateMbps != null || r.rxRateMbps != null) (tl('سرعة الربط'), '↓ ${r.txRateMbps ?? '—'} · ↑ ${r.rxRateMbps ?? '—'} Mbps', true),
+      if (r.airtimePct != null) (tl('زمن البثّ (Airtime)'), '${r.airtimePct}%', true),
+      if (r.uptimeSec != null) (tl('متّصل منذ'), FlowText.uptime(r.uptimeSec), false),
+      if (r.distanceM != null) (tl('المسافة'), r.distanceM! >= 1000 ? '${(r.distanceM! / 1000).toStringAsFixed(1)} km' : '${r.distanceM} m', true),
     ];
     final s = session;
     return DesignSheet(
@@ -657,7 +658,7 @@ class _PeerSheet extends StatelessWidget {
         if (gone)
           Padding(
             padding: const EdgeInsets.only(bottom: Sp.md),
-            child: Text('غير متّصل بالسكتر الآن', key: const ValueKey('flow-sheet-gone'), style: AppType.body(color: AppTone.warning.onSoft)),
+            child: Text(tl('غير متّصل بالسكتر الآن'), key: const ValueKey('flow-sheet-gone'), style: AppType.body(color: AppTone.warning.onSoft)),
           ),
         if (kick != null) Padding(padding: const EdgeInsets.only(bottom: Sp.md), child: Align(alignment: AlignmentDirectional.centerStart, child: _KickBadge(kick!))),
         for (final (label, value, ltr) in rows)
@@ -684,14 +685,14 @@ class _PeerSheet extends StatelessWidget {
                           textAlign: TextAlign.end, style: AppType.rowValue(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
                 ),
               ),
-              if (label == 'الماك') ...[
+              if (tlIs(label, 'الماك')) ...[
                 const SizedBox(width: Sp.xs),
                 InkWell(
                   key: const ValueKey('flow-copy-mac'),
                   borderRadius: BorderRadius.circular(R.sm),
                   onTap: () async {
                     await Clipboard.setData(ClipboardData(text: p.mac));
-                    if (context.mounted) await showSheetSnack(context, 'نُسخ الماك');
+                    if (context.mounted) await showSheetSnack(context, tl('نُسخ الماك'));
                   },
                   child: Padding(padding: const EdgeInsets.all(Sp.xs), child: Icon(LucideIcons.copy300, size: 15, color: AppColors.textMid)),
                 ),
@@ -699,12 +700,12 @@ class _PeerSheet extends StatelessWidget {
             ]),
           ),
         // «IP النانو» كما يراه السكتر (الفولباك أو عنوان الإدارة) و«IP الجلسة» من الساس الآن — كلٌّ بنسخه، والنانو بفتحه بالمتصفح
-        _IpRow(id: 'nano', label: 'IP النانو', ip: r.ip, missing: 'لا يعرفه السكتر', openable: true),
+        _IpRow(id: 'nano', label: tl('IP النانو'), ip: r.ip, missing: tl('لا يعرفه السكتر'), openable: true),
         _IpRow(
           id: 'session',
-          label: 'IP الجلسة',
+          label: tl('IP الجلسة'),
           ip: s.ip,
-          missing: s.pending ? 'يقرأ…' : (s.failed ? 'تعذّرت قراءة الجلسة' : 'لا جلسة'),
+          missing: s.pending ? tl('يقرأ…') : (s.failed ? tl('تعذّرت قراءة الجلسة') : tl('لا جلسة')),
         ),
       ]),
       footer: Padding(
@@ -716,7 +717,7 @@ class _PeerSheet extends StatelessWidget {
                 key: const ValueKey('flow-open-subscriber'),
                 onPressed: onOpenSubscriber,
                 icon: const Icon(LucideIcons.user300, size: 16),
-                label: const FittedBox(fit: BoxFit.scaleDown, child: Text('افتح المشترك', maxLines: 1)),
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text(tl('افتح المشترك'), maxLines: 1)),
               ),
             ),
             const SizedBox(width: Sp.sm),
@@ -728,7 +729,7 @@ class _PeerSheet extends StatelessWidget {
               onPressed: gone || (kick?.waiting ?? false) ? null : onKick,
               style: OutlinedButton.styleFrom(foregroundColor: canKick ? AppColors.error : AppColors.textLow),
               icon: Icon(canKick ? LucideIcons.unplug300 : LucideIcons.lock300, size: 16),
-              label: const FittedBox(fit: BoxFit.scaleDown, child: Text('فصل من السكتر', maxLines: 1)),
+              label: FittedBox(fit: BoxFit.scaleDown, child: Text(tl('فصل من السكتر'), maxLines: 1)),
             ),
           ),
         ]),
@@ -795,9 +796,9 @@ class _IpRow extends StatelessWidget {
         ),
         if (v != null) ...[
           const SizedBox(width: Sp.xs),
-          icon('flow-copy-$id-ip', LucideIcons.copy300, 'نسخ', () async {
+          icon('flow-copy-$id-ip', LucideIcons.copy300, tl('نسخ'), () async {
             await Clipboard.setData(ClipboardData(text: v));
-            if (context.mounted) await showSheetSnack(context, 'نُسخ $label');
+            if (context.mounted) await showSheetSnack(context, tl('نُسخ {0}', [label]));
           }),
           if (openable)
             wide
@@ -807,10 +808,10 @@ class _IpRow extends StatelessWidget {
                       key: ValueKey('flow-open-$id-ip'),
                       onPressed: () => DeviceIpLink.open(context, v),
                       icon: const Icon(LucideIcons.externalLink300, size: 15),
-                      label: const Text('افتح بالمتصفح'),
+                      label: Text(tl('افتح بالمتصفح')),
                     ),
                   )
-                : icon('flow-open-$id-ip', LucideIcons.externalLink300, 'افتح بالمتصفح', () => DeviceIpLink.open(context, v)),
+                : icon('flow-open-$id-ip', LucideIcons.externalLink300, tl('افتح بالمتصفح'), () => DeviceIpLink.open(context, v)),
         ],
       ]),
     );

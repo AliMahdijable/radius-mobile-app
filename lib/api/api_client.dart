@@ -534,7 +534,7 @@ class _AuthInterceptor extends Interceptor {
   /// نصّ الرمز) قبل مسار التجديد؛ والتجديد مرفوضٌ للموظّف فيمسح
   /// [_refreshAndRetry] الجلسة ويُطلق [authExpiredSignal] كالمعتاد، ويعرض
   /// MainShell السبب لا «انتهت الجلسة».
-  static const _employeeEndedText = {
+  static final _employeeEndedText = {
     'SESSION_SUPERSEDED': EmployeeSession.supersededMessage,
     'EMPLOYEE_DISABLED': 'حساب الموظف معطّل — راجع المدير',
     'EMPLOYEE_SESSION_REVOKED': 'انتهت جلسة الموظف — سجّل الدخول من جديد',

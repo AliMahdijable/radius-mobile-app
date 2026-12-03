@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'debts_match.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// صفٌّ قرأه قارئ الموقع من الـPDF (`DebtPdfRow` في client-v2 lib/debts-pdf.ts).
 class PdfDebtRow {
@@ -95,12 +96,12 @@ class PdfReadError implements Exception {
     final e = '${error ?? ''}'.trim();
     final l = e.toLowerCase();
     if (l.contains('password')) {
-      return const PdfReadError('الملفّ محميّ بكلمة سرّ — احفظه بلا كلمة سرّ أو صدّره Excel');
+      return PdfReadError(tl('الملفّ محميّ بكلمة سرّ — احفظه بلا كلمة سرّ أو صدّره Excel'));
     }
     if (l.contains('invalid pdf') || l.contains('missing pdf')) {
-      return const PdfReadError('الملفّ ليس PDF سليماً — جرّب ملفّ Excel');
+      return PdfReadError(tl('الملفّ ليس PDF سليماً — جرّب ملفّ Excel'));
     }
-    return PdfReadError('تعذّرت قراءة الـPDF${e.isEmpty ? '' : ': $e'} — جرّب ملفّ Excel');
+    return PdfReadError(tl('تعذّرت قراءة الـPDF{0} — جرّب ملفّ Excel', [e.isEmpty ? '' : ': $e']));
   }
 }
 
@@ -189,12 +190,12 @@ class PdfDebtsReader {
           if (await pageReady()) return markReady();
           if (!ready.isCompleted) {
             ready.completeError(
-                const PdfReadError('قارئ الـPDF لا يعمل على هذا الجهاز — حدّث نظام الهاتف، أو ارفع الملفّ Excel، أو الـPDF من الموقع'));
+                PdfReadError(tl('قارئ الـPDF لا يعمل على هذا الجهاز — حدّث نظام الهاتف، أو ارفع الملفّ Excel، أو الـPDF من الموقع')));
           }
         },
         onWebResourceError: (e) {
           if (e.isForMainFrame != false && !ready.isCompleted) {
-            ready.completeError(const PdfReadError('تعذّر فتح قارئ الـPDF — تحقّق من الاتّصال وأعد'));
+            ready.completeError(PdfReadError(tl('تعذّر فتح قارئ الـPDF — تحقّق من الاتّصال وأعد')));
           }
         },
       ));
@@ -204,7 +205,7 @@ class PdfDebtsReader {
       try {
         await ready.future.timeout(loadTimeout);
       } on TimeoutException {
-        throw const PdfReadError('تعذّر فتح قارئ الـPDF — الاتّصال بطيء، أعد بعد قليل');
+        throw PdfReadError(tl('تعذّر فتح قارئ الـPDF — الاتّصال بطيء، أعد بعد قليل'));
       }
       final b64 = base64Encode(bytes);
       for (var i = 0; i < b64.length; i += _chunk) {
@@ -216,7 +217,7 @@ class PdfDebtsReader {
       try {
         msg = await done.future.timeout(readTimeout);
       } on TimeoutException {
-        throw const PdfReadError('قراءة الـPDF أخذت وقتاً طويلاً — جرّب ملفّ Excel');
+        throw PdfReadError(tl('قراءة الـPDF أخذت وقتاً طويلاً — جرّب ملفّ Excel'));
       }
       if (msg['ok'] != true || msg['result'] is! Map) {
         throw PdfReadError.fromReader(msg['error']);

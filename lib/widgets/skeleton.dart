@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/colors.dart';
 import '../theme/look.dart';
 import '../theme/spacing.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Skeleton placeholder بـshimmer animation ناعم — بديل لطيف لـ
 /// CircularProgressIndicator أثناء تحميل قوائم/كارتات.
@@ -253,7 +254,7 @@ class LookLoading extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!Look.styled) return child;
     return Semantics(
-      label: 'جارٍ التحميل',
+      label: tl('جارٍ التحميل'),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
         child: Column(

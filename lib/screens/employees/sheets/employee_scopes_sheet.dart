@@ -18,6 +18,7 @@ import '../../../theme/typography.dart';
 import '../../account/employee_login_screen.dart';
 import '../../main_shell.dart';
 import '../employee_scopes_all_screen.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ٢ ديسمبر — «تابع لأكثر من مدير فرعي» (المالك: «اكو امكانيه اخلي يرى اكثر من مدير فرعي؟» ثمّ «الي تشوف اصح سوي وابدي بي…
 /// والتطبيق من تكمل الويب وتنشر نكمله»): «مدرائي» لموظّفٍ قيّده مديره بأكثر من مديرٍ فرعيّ — كـ«المدير» أعلى صفحة الموقع. الحاليّ
@@ -54,7 +55,7 @@ Future<String?> switchEmployeeScope(BuildContext context, EmployeeScopeRef s, {W
         MaterialPageRoute(
           builder: (_) => done
               ? const MainShell()
-              : const EmployeeLoginScreen(message: 'تعذّر تحميل صلاحيّاتك على ذلك المدير — سجّل الدخول من جديد'),
+              : EmployeeLoginScreen(message: tl('تعذّر تحميل صلاحيّاتك على ذلك المدير — سجّل الدخول من جديد')),
         ),
         (_) => false,
       );
@@ -103,8 +104,8 @@ class _EmployeeScopesSheetState extends State<EmployeeScopesSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.userCheck300,
-        title: 'مدرائي',
-        subtitle: 'تعمل على مديرٍ واحد في كلّ مرّة — عمليّاتك برصيده',
+        title: tl('مدرائي'),
+        subtitle: tl('تعمل على مديرٍ واحد في كلّ مرّة — عمليّاتك برصيده'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).maybePop(),
       ),
@@ -130,8 +131,8 @@ class _EmployeeScopesSheetState extends State<EmployeeScopesSheet> {
               _ScopeRow(
                 key: const ValueKey('employee-scopes-all'),
                 icon: LucideIcons.layers300,
-                title: 'كل مدرائي',
-                subtitle: 'مشتركو مدرائك كلّهم معاً، وجنب كلّ مشتركٍ مديره',
+                title: tl('كل مدرائي'),
+                subtitle: tl('مشتركو مدرائك كلّهم معاً، وجنب كلّ مشتركٍ مديره'),
                 locked: _busy != null,
                 onTap: () {
                   final nav = Navigator.of(context, rootNavigator: true);
@@ -146,8 +147,8 @@ class _EmployeeScopesSheetState extends State<EmployeeScopesSheet> {
                   icon: s.current ? LucideIcons.circleCheck300 : LucideIcons.userRound300,
                   title: iso(s.name),
                   subtitle: [
-                    if (s.current) 'تعمل عليه الآن',
-                    if (s.primary) 'تدخل به',
+                    if (s.current) tl('تعمل عليه الآن'),
+                    if (s.primary) tl('تدخل به'),
                   ].join(' · '),
                   selected: s.current,
                   busy: _busy == s.id,

@@ -11,6 +11,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «آخر اتصال» في كارت المشترك **غير المتّصل**: متى اتّصل آخر مرّة، وآخر
 /// جهاز (MAC) اتّصل به — ما يقوله صفّ القائمة نفسه، هنا بالتاريخ كاملاً
@@ -80,7 +81,7 @@ class LastSeenCard extends StatelessWidget {
                 Icon(Icons.history_rounded,
                     size: 18, color: AppColors.brandAccent),
                 const SizedBox(width: Sp.sm),
-                Text('آخر اتصال', style: AppType.cardTitle()),
+                Text(tl('آخر اتصال'), style: AppType.cardTitle()),
                 if (mins != null && mins >= 0) ...[
                   const SizedBox(width: Sp.sm),
                   Expanded(
@@ -96,20 +97,20 @@ class LastSeenCard extends StatelessWidget {
             if (at != null)
               _Tile(
                 icon: Icons.event_rounded,
-                label: 'الوقت',
+                label: tl('الوقت'),
                 value: dateTimeText(at),
               ),
             if (at != null && mac != null) const SizedBox(height: 9),
             if (mac != null)
               _Tile(
                 icon: Icons.memory_rounded,
-                label: 'آخر جهاز (MAC)',
+                label: tl('آخر جهاز (MAC)'),
                 value: mac,
                 trailing: Icons.content_copy_rounded,
                 onTap: () async {
                   await Clipboard.setData(ClipboardData(text: mac));
                   if (!context.mounted) return;
-                  showSheetSnack(context, 'تم نسخ $mac',
+                  showSheetSnack(context, tl('تم نسخ {0}', [mac]),
                       duration: const Duration(seconds: 2));
                 },
               ),

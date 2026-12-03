@@ -32,6 +32,7 @@ import '../../api/renew_requests_api.dart';
 import '../../api/tickets_api.dart';
 import '../../core/util/bytes_format.dart';
 import '../../services/employee_visibility.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة inbox — تعرض 3 أقسام (نفس منطق v1 mobile-app):
 ///   1. **إشعارات التطبيق** — FCM inbox items (المستلمة).
@@ -770,7 +771,7 @@ class _SubscriberAlertRow extends StatelessWidget {
                       _InboxInfoChip(
                         icon: LucideIcons.history300,
                         text:
-                            'آخر اتصال: ${_formatLastOnlineInbox(sub.lastOnline!)}',
+                            tl('آخر اتصال: {0}', [_formatLastOnlineInbox(sub.lastOnline!)]),
                       ),
                     ],
                     // معلومات الجلسة الحيّة (تظهر فقط لو المشترك online).
@@ -808,7 +809,7 @@ class _SubscriberAlertRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
             ],
           ),
         ),
@@ -840,7 +841,7 @@ class _OnlineDot extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Text(
-            isOnline ? 'متصل' : 'غير متصل',
+            isOnline ? tl('متصل') : tl('غير متصل'),
             style: AppType.muted(color: color).copyWith(
               fontSize: 9.5,
               fontWeight: FontWeight.w700,
@@ -888,12 +889,12 @@ String _formatLastOnlineInbox(String raw) {
   final t = DateTime.tryParse(raw) ?? DateTime.tryParse(raw.split(' ').first);
   if (t == null) return raw.split(' ').first;
   final diff = DateTime.now().difference(t);
-  if (diff.inMinutes < 1) return 'الآن';
-  if (diff.inMinutes < 60) return 'قبل ${diff.inMinutes} د';
-  if (diff.inHours < 24) return 'قبل ${diff.inHours} س';
-  if (diff.inDays < 30) return 'قبل ${diff.inDays} يوم';
-  if (diff.inDays < 365) return 'قبل ${(diff.inDays / 30).round()} شهر';
-  return 'قبل سنة+';
+  if (diff.inMinutes < 1) return tl('الآن');
+  if (diff.inMinutes < 60) return tl('قبل {0} د', [diff.inMinutes]);
+  if (diff.inHours < 24) return tl('قبل {0} س', [diff.inHours]);
+  if (diff.inDays < 30) return tl('قبل {0} يوم', [diff.inDays]);
+  if (diff.inDays < 365) return tl('قبل {0} شهر', [(diff.inDays / 30).round()]);
+  return tl('قبل سنة+');
 }
 
 String _fmtBytesInbox(int bytes) {

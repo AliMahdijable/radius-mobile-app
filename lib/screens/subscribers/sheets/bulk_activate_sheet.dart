@@ -26,6 +26,7 @@ import '../../../core/util/amount_input.dart';
 import 'bulk_activate_guard.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bulk activate / renew sheet — direct port of v1's bulk_renew_sheet
 /// from mobile-app/lib/screens/subscribers/bulk_renew_sheet.dart with
@@ -856,7 +857,7 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
   }
 
   /// رسائلُ لا تقول سبباً — مكانها جملتنا بحسب نوع التوقّف.
-  static const _genericFailures = {'فشل التفعيل', 'تعذّر التفعيل'};
+  static final _genericFailures = {tl('فشل التفعيل'), tl('تعذّر التفعيل')};
 
   void _requestStop() {
     if (!_submitting || _stopRequested) return;
@@ -1092,7 +1093,7 @@ class _PreflightLine extends StatelessWidget {
     final warn = !bad
         ? null
         : fit > 0 && !Sees.prices
-            ? 'رصيدك لا يكفي الكلّ — يكفي $fit من ${pf.count}'
+            ? tl('رصيدك لا يكفي الكلّ — يكفي {0} من {1}', [fit, pf.count])
         : fit > 0
             ? 'sheets.bulk_balance_short'.tr(namedArgs: {
                 'fit': '$fit',

@@ -34,6 +34,7 @@ import 'designer/preview_pane.dart';
 import 'designer/texts_tab.dart';
 import 'issuer_names_sheet.dart';
 import '../../core/widgets/fit_line.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «تصميم الوصل» في التطبيق — مصمّمٌ كامل (spec §4.4)، كان عرضاً للقراءة. المالك يجرّب على الهاتف:
 /// المعاينة فوق (صورة الطباعة نفسها، ٤٢٪ من الشاشة)، وتحتها «العناصر» (كلّ ما في الوصل بترتيبه — النقر يفتح خصائصه في
@@ -113,7 +114,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
   /// موظّف شركةٍ لا تُمنح فيها صلاحيّة التصميم أصلاً.
   bool get _ownerOnly => !permShown(const ['print_templates.edit']);
   bool get _locked => _ownerOnly || !Perms.has('print_templates.edit');
-  String? get _lockMessage => _ownerOnly ? 'تصميم الوصل يغيّره صاحب الحساب' : null;
+  String? get _lockMessage => _ownerOnly ? tl('تصميم الوصل يغيّره صاحب الحساب') : null;
 
   /// رسالة القفل (سياق الشاشة فوق [DesignerLockScope]).
   void _deny() => showNoPermission(context, action: true, message: _lockMessage);
@@ -136,9 +137,9 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
     if (_c.willDropGrid) {
       final go = await showConfirmSheet(
         context,
-        title: 'الرجوع للتصميم المعتاد',
-        message: 'غيّرت خيارات التصميم المعتاد — الحفظ يرجع وصلك من مصمّم السحب والتحريك (الموقع) للتصميم المعتاد. متابعة؟',
-        confirmLabel: 'احفظ بالتصميم المعتاد',
+        title: tl('الرجوع للتصميم المعتاد'),
+        message: tl('غيّرت خيارات التصميم المعتاد — الحفظ يرجع وصلك من مصمّم السحب والتحريك (الموقع) للتصميم المعتاد. متابعة؟'),
+        confirmLabel: tl('احفظ بالتصميم المعتاد'),
         icon: LucideIcons.layoutGrid300,
         tone: AppTone.warning,
       );
@@ -149,7 +150,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
       final u = unknown.first;
       return showSheetSnack(
         context,
-        'متغيّرٌ غير معروف ${u.vars.map((v) => '{$v}').join('، ')} في ${u.path} — اختره من «إدراج متغيّر»',
+        tl('متغيّرٌ غير معروف {0} في {1} — اختره من «إدراج متغيّر»', [u.vars.map((v) => '{$v}').join(tl('، ')), u.path]),
         isError: true,
       );
     }
@@ -162,9 +163,9 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
     if (r.conflict) {
       final reload = await showConfirmSheet(
         context,
-        title: 'تغيّر التصميم',
+        title: tl('تغيّر التصميم'),
         message: r.message,
-        confirmLabel: 'تحديث (تضيع تعديلاتك)',
+        confirmLabel: tl('تحديث (تضيع تعديلاتك)'),
         icon: LucideIcons.refreshCw300,
         tone: AppTone.warning,
       );
@@ -178,10 +179,10 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
     if (_locked) return _deny();
     final ok = await showConfirmSheet(
       context,
-      title: 'إعادة للافتراضي',
-      message: 'يرجع الوصل لشكله الافتراضيّ — الأحجام والمحاذاة والترتيب والنصوص. اسم المحلّ وعنوانه وهاتفه والذيل كما هي، '
-          'ولا يُحفظ شيءٌ قبل «حفظ».',
-      confirmLabel: 'إعادة',
+      title: tl('إعادة للافتراضي'),
+      message: tl('يرجع الوصل لشكله الافتراضيّ — الأحجام والمحاذاة والترتيب والنصوص. اسم المحلّ وعنوانه وهاتفه والذيل كما هي، '
+          'ولا يُحفظ شيءٌ قبل «حفظ».'),
+      confirmLabel: tl('إعادة'),
       icon: LucideIcons.rotateCcw300,
       tone: AppTone.warning,
     );
@@ -219,8 +220,8 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
       builder: (ctx) => DesignSheet(
         header: SheetHeaderBar(
           icon: LucideIcons.layoutTemplate300,
-          title: 'قوالب جاهزة',
-          subtitle: 'الورق والحجم والكثافة — الحقول والنصوص كما هي',
+          title: tl('قوالب جاهزة'),
+          subtitle: tl('الورق والحجم والكثافة — الحقول والنصوص كما هي'),
           onClose: () => Navigator.of(ctx).pop(),
         ),
         body: Column(
@@ -258,9 +259,9 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
     if (!_c.dirty) return true;
     final ok = await showConfirmSheet(
       context,
-      title: 'تعديلاتٌ لم تُحفظ',
-      message: 'الخروج الآن يترك تعديلاتك بلا حفظ.',
-      confirmLabel: 'خروج بلا حفظ',
+      title: tl('تعديلاتٌ لم تُحفظ'),
+      message: tl('الخروج الآن يترك تعديلاتك بلا حفظ.'),
+      confirmLabel: tl('خروج بلا حفظ'),
       icon: LucideIcons.logOut300,
       tone: AppTone.warning,
     );
@@ -293,7 +294,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
   AppBar _appBar() {
     final merged = MergedMode.active.value ? ActiveCompany.current?.label : null;
     // القفل سطرٌ تحت العنوان (لا شريطٌ زائد): «عرضٌ فقط» أو «يغيّره صاحب الحساب».
-    final lockLine = _locked && !_c.loading ? (_lockMessage ?? 'عرضٌ فقط — لا صلاحيّة لتعديل التصميم') : null;
+    final lockLine = _locked && !_c.loading ? (_lockMessage ?? tl('عرضٌ فقط — لا صلاحيّة لتعديل التصميم')) : null;
     return AppBar(
       backgroundColor: AppColors.surface,
       elevation: 0,
@@ -301,7 +302,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          FitTitle('تصميم الوصل', style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
+          FitTitle(tl('تصميم الوصل'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           if (lockLine != null)
             GestureDetector(
               onTap: _deny,
@@ -317,17 +318,17 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
               ),
             )
           else if (!_c.loading && _c.isGrid)
-            Text('مصمَّمٌ بالسحب والتحريك من الموقع — يُطبع كما هو هناك',
+            Text(tl('مصمَّمٌ بالسحب والتحريك من الموقع — يُطبع كما هو هناك'),
                 style: AppType.muted(), maxLines: 1, overflow: TextOverflow.ellipsis)
           else if (merged != null && merged.isNotEmpty)
-            Text('لشركة $merged', style: AppType.muted(), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(tl('لشركة {0}', [merged]), style: AppType.muted(), maxLines: 1, overflow: TextOverflow.ellipsis),
         ],
       ),
       iconTheme: IconThemeData(color: AppColors.textHi),
       actions: [
         if (!_c.loading && _c.loadError == null) ...[
           IconButton(
-            tooltip: 'تراجع',
+            tooltip: tl('تراجع'),
             icon: Icon(LucideIcons.undo2300, size: 18, color: _c.canUndo && !_locked ? AppColors.textHi : AppColors.textHint),
             onPressed: _c.canUndo && !_locked ? _c.undo : null,
           ),
@@ -357,11 +358,11 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand),
                       )
-                    : Text('حفظ', style: AppType.bodyStrong(color: AppColors.onBrand)),
+                    : Text(tl('حفظ'), style: AppType.bodyStrong(color: AppColors.onBrand)),
               ),
             ),
           PopupMenuButton<String>(
-            tooltip: 'المزيد',
+            tooltip: tl('المزيد'),
             icon: Icon(LucideIcons.ellipsisVertical300, size: 18, color: AppColors.textHi),
             color: AppColors.surface,
             onSelected: (v) => switch (v) {
@@ -372,11 +373,11 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
               _ => null,
             },
             itemBuilder: (_) => [
-              _menuItem('templates', LucideIcons.layoutTemplate300, 'قوالب جاهزة'),
-              _menuItem('print', LucideIcons.printer300, 'اطبع تجربة'),
+              _menuItem('templates', LucideIcons.layoutTemplate300, tl('قوالب جاهزة')),
+              _menuItem('print', LucideIcons.printer300, tl('اطبع تجربة')),
               // «أصدره» باسمٍ عربيّ للمدير وموظّفيه (٢ نوفمبر — طلب المالك)
-              _menuItem('issuer', LucideIcons.signature300, 'اسم «أصدره» على الوصل'),
-              _menuItem('reset', LucideIcons.rotateCcw300, 'إعادة للافتراضي'),
+              _menuItem('issuer', LucideIcons.signature300, tl('اسم «أصدره» على الوصل')),
+              _menuItem('reset', LucideIcons.rotateCcw300, tl('إعادة للافتراضي')),
             ],
           ),
         ],
@@ -411,7 +412,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
               TextButton.icon(
                 onPressed: _c.load,
                 icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.brand),
-                label: Text('إعادة المحاولة', style: AppType.bodyStrong(color: AppColors.brand)),
+                label: Text(tl('إعادة المحاولة'), style: AppType.bodyStrong(color: AppColors.brand)),
               ),
             ],
           ),
@@ -492,7 +493,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
               style: AppType.bodyStrong(color: AppColors.textHi),
             ),
             trailing: IconButton(
-              tooltip: replacesList ? 'رجوع للعناصر' : 'إغلاق',
+              tooltip: replacesList ? tl('رجوع للعناصر') : tl('إغلاق'),
               icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
               onPressed: () => setState(() => _selected = null),
             ),

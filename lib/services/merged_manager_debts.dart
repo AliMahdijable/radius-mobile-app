@@ -4,16 +4,17 @@ import '../api/api_client.dart';
 import '../api/manager_debts_api.dart';
 import '../api/manager_movements_api.dart';
 import '../api/managers_api.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حركات أوّل هذا العدد من مدراء كلّ شركة (٢٢ نوفمبر: 60 ⇒ 300 — المالك: «الPDF مرات مقصوص مو كامل»؛ كان كلّ ما بعد الستّين
 /// يغيب عن التقرير وتصديره). ما زاد يُسمّى ([CompanyManagerDebts.managersTotal]).
 const int kManagerMovementsCap = 300;
 
 /// ايرث لنك على خادمٍ لا يعرف ديون حساباتها التابعة بعد (لا علامة `sas_debt`).
-const String kElManagerDebtsNotYet = 'ديون مدراء ايرث لنك لم تُفتح بعد';
+final String kElManagerDebtsNotYet = tl('ديون مدراء ايرث لنك لم تُفتح بعد');
 
 /// الخادم لم يقرأ الحسابات التابعة الآن (access `unavailable: true`).
-const String kSubAdminsUnavailable = 'تعذّر جلب الحسابات التابعة الآن';
+final String kSubAdminsUnavailable = tl('تعذّر جلب الحسابات التابعة الآن');
 
 /// حركات كلّ مدير: أقصى ما يعطيه الخادم (500 — `/api/admin/managers/:id/movements`)؛ مديرٌ بلغه قد تنقص أقدم حركاته فيُسمّى.
 const int kManagerMovementsLimit = 500;
@@ -165,7 +166,7 @@ Future<({Map<String, dynamic>? body, String? error})> _get(String path, [Map<Str
     final code = e.response?.statusCode ?? 0;
     final data = e.response?.data;
     final msg = code >= 400 && code < 500 && data is Map ? data['message']?.toString() : null;
-    return (body: null, error: msg ?? (code == 401 ? 'انتهت الجلسة' : null));
+    return (body: null, error: msg ?? (code == 401 ? tl('انتهت الجلسة') : null));
   } catch (_) {
     return (body: null, error: null);
   }

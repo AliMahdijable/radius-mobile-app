@@ -16,6 +16,7 @@ import '../../widgets/el_deposit_password_field.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../widgets/merged_section.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ايرث لنك — تحويل الرصيد + كشف الحساب (البند ٤، EarthLink وحدهم).
 ///
@@ -156,8 +157,8 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
     setState(() => _transferring = false);
     _snack(
       r.ok
-          ? (r.message ?? 'تمّ تحويل $kCurrencyCode ${formatIQD(_amount)} بنجاح')
-          : (r.message ?? 'تعذّر إتمام التحويل'),
+          ? (r.message ?? tl('تمّ تحويل {0} {1} بنجاح', [kCurrencyCode, formatIQD(_amount)]))
+          : (r.message ?? tl('تعذّر إتمام التحويل')),
       error: !r.ok,
     );
     if (r.ok) {
@@ -172,7 +173,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
 
   Future<void> _loadStatement({bool quiet = false}) async {
     if (!_stDeposit.ready) {
-      _snack('أدخل كلمة مرور الإيداع أوّلاً', error: true);
+      _snack(tl('أدخل كلمة مرور الإيداع أوّلاً'), error: true);
       return;
     }
     if (!quiet) {
@@ -233,10 +234,10 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(widget.statementOnly ? 'كشف الحساب' : 'تحويل الرصيد',
+                Text(widget.statementOnly ? tl('كشف الحساب') : tl('تحويل الرصيد'),
                     style: AppType.title(color: AppColors.textHi)
                         .copyWith(fontSize: 16)),
-                Text(widget.statementOnly ? 'حركات رصيد الإيداع' : 'تحويل بين الوكلاء + كشف الحساب',
+                Text(widget.statementOnly ? tl('حركات رصيد الإيداع') : tl('تحويل بين الوكلاء + كشف الحساب'),
                     style: AppType.muted().copyWith(fontSize: 11)),
               ],
             ),
@@ -291,7 +292,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('رصيد الإيداع الحاليّ',
+                Text(tl('رصيد الإيداع الحاليّ'),
                     style: AppType.label(color: AppColors.onBrandSecondary)),
                 const SizedBox(height: 4),
                 if (_balanceLoading)
@@ -324,7 +325,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
             onPressed: _balanceLoading ? null : _loadBalance,
             icon: const Icon(LucideIcons.refreshCw300,
                 color: AppColors.onBrandStrong, size: 18),
-            tooltip: 'تحديث',
+            tooltip: tl('تحديث'),
           ),
         ],
       ),
@@ -336,9 +337,9 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
   Widget _transferSection() {
     return _SectionCard(
       icon: LucideIcons.arrowRightLeft300,
-      title: 'تحويل رصيد',
+      title: tl('تحويل رصيد'),
       children: [
-        _label('المبلغ'),
+        _label(tl('المبلغ')),
         const SizedBox(height: Sp.sm),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
@@ -353,14 +354,14 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
           ),
         ),
         const SizedBox(height: Sp.xs),
-        Text('أدنى مبلغ للتحويل $kCurrencyCode ${formatIQD(_minTransfer)}',
+        Text(tl('أدنى مبلغ للتحويل {0} {1}', [kCurrencyCode, formatIQD(_minTransfer)]),
             style: AppType.muted(color: AppColors.textMid)),
         const SizedBox(height: Sp.md),
-        _label('الموزّع المستهدف'),
+        _label(tl('الموزّع المستهدف')),
         const SizedBox(height: Sp.sm),
         _targetField(),
         const SizedBox(height: Sp.md),
-        _label('كلمة مرور الإيداع'),
+        _label(tl('كلمة مرور الإيداع')),
         const SizedBox(height: Sp.sm),
         ElDepositPasswordField(
           controller: _txDeposit,
@@ -369,7 +370,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
         ),
         const SizedBox(height: Sp.lg),
         _primaryButton(
-          label: 'تحويل',
+          label: tl('تحويل'),
           icon: LucideIcons.arrowRightLeft300,
           loading: _transferring,
           onTap: _canTransfer ? _doTransfer : null,
@@ -380,9 +381,9 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
 
   Widget _targetField() {
     final label = _targetsLoading
-        ? 'جارٍ التحميل…'
+        ? tl('جارٍ التحميل…')
         : (_target?.affiliateName ??
-            (_targets.isEmpty ? 'لا وجهات متاحة' : 'اختر الموزّع'));
+            (_targets.isEmpty ? tl('لا وجهات متاحة') : tl('اختر الموزّع')));
     final hasValue = _target != null;
     return Material(
       color: AppColors.surfaceInput,
@@ -432,9 +433,9 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
   Widget _statementSection() {
     return _SectionCard(
       icon: LucideIcons.receiptText300,
-      title: 'كشف الحساب',
+      title: tl('كشف الحساب'),
       children: [
-        _label('كلمة مرور الإيداع'),
+        _label(tl('كلمة مرور الإيداع')),
         const SizedBox(height: Sp.sm),
         ElDepositPasswordField(
           controller: _stDeposit,
@@ -444,7 +445,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
         ),
         const SizedBox(height: Sp.md),
         _primaryButton(
-          label: 'عرض كشف الحساب',
+          label: tl('عرض كشف الحساب'),
           icon: LucideIcons.listChecks300,
           loading: _stLoading,
           onTap: _stLoading ? null : _loadStatement,
@@ -463,7 +464,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
     }
     final rows = _statement ?? const [];
     if (rows.isEmpty) {
-      return _note(LucideIcons.inbox300, 'لا توجد حركات في كشف الحساب');
+      return _note(LucideIcons.inbox300, tl('لا توجد حركات في كشف الحساب'));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -605,17 +606,17 @@ class _SectionCard extends StatelessWidget {
 /// والوصف العربيّ (حين يعرّبه الخادم) يمرّ كما هو، والفراغ يسقط لوصفٍ عامّ نظيف.
 String _statementDesc(ElStatementEntry entry) {
   final raw = entry.description?.trim() ?? '';
-  const known = {
-    'refill user': 'تعبئة مشترك',
-    'create user': 'إنشاء مشترك',
-    'deposit': 'إيداع رصيد',
-    'withdraw': 'سحب رصيد',
-    'withdrawal': 'سحب رصيد',
+  final known = {
+    'refill user': tl('تعبئة مشترك'),
+    'create user': tl('إنشاء مشترك'),
+    'deposit': tl('إيداع رصيد'),
+    'withdraw': tl('سحب رصيد'),
+    'withdrawal': tl('سحب رصيد'),
   };
   final mapped = known[raw.toLowerCase()];
   if (mapped != null) return mapped;
   if (raw.isNotEmpty) return raw;
-  return entry.isDeposit ? 'إيداع رصيد' : 'سحب رصيد';
+  return entry.isDeposit ? tl('إيداع رصيد') : tl('سحب رصيد');
 }
 
 /// صفّ حركةٍ في كشف الحساب — التاريخ والوصف والمشترك مع إيداع/سحب والرصيد.
@@ -660,7 +661,7 @@ class _StatementRow extends StatelessWidget {
                     style: AppType.rowValue(color: tone)
                         .copyWith(fontWeight: FontWeight.w700),
                   ),
-                  Text(isIn ? 'إيداع' : 'سحب',
+                  Text(isIn ? tl('إيداع') : tl('سحب'),
                       style: AppType.muted(color: tone)),
                 ],
               ),
@@ -691,7 +692,7 @@ class _StatementRow extends StatelessWidget {
               Icon(LucideIcons.wallet300, size: 12, color: AppColors.textLow),
               const SizedBox(width: 4),
               Expanded(
-                child: Text('الرصيد ${formatIQD(entry.balance)}',
+                child: Text(tl('الرصيد {0}', [formatIQD(entry.balance)]),
                     textDirection: TextDirection.rtl,
                     style: AppType.muted(color: AppColors.textMid),
                     maxLines: 1,
@@ -763,7 +764,7 @@ class _TargetPickerSheetState extends State<_TargetPickerSheet> {
                     ),
                   ),
                   const SizedBox(height: Sp.md),
-                  Text('اختر الموزّع',
+                  Text(tl('اختر الموزّع'),
                       textAlign: TextAlign.center,
                       style: AppType.sheetTitle(color: AppColors.textHi)),
                   if (widget.items.length > 6) ...[
@@ -772,7 +773,7 @@ class _TargetPickerSheetState extends State<_TargetPickerSheet> {
                       onChanged: (v) => setState(() => _q = v),
                       style: AppType.input(color: AppColors.textHi),
                       decoration: InputDecoration(
-                        hintText: 'بحث',
+                        hintText: tl('بحث'),
                         prefixIcon: Icon(LucideIcons.search300,
                             size: 18, color: AppColors.textLow),
                         filled: true,

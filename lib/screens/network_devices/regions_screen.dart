@@ -15,6 +15,7 @@ import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/platform/desktop_layout.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نموذج المنطقة (الاسم واللون) من خارج شاشة المناطق — «برج جديد» في «أبراجي» يفتحه نفسه ([title] عنوانه هناك).
 /// يُرجع المنطقة المحفوظة، أو null إن أُغلق.
@@ -86,21 +87,21 @@ class _RegionsScreenState extends State<RegionsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 32),
-        title: const Text('حذف المنطقة'),
+        title: Text(tl('حذف المنطقة')),
         content: Text(
           r.deviceCount > 0
-              ? 'سيتم حذف "${r.name}" — ${r.deviceCount} جهاز سيصبح "بدون منطقة" (لن يُحذف). متابعة؟'
-              : 'سيتم حذف "${r.name}". متابعة؟',
+              ? tl('سيتم حذف "{0}" — {1} جهاز سيصبح "بدون منطقة" (لن يُحذف). متابعة؟', [r.name, r.deviceCount])
+              : tl('سيتم حذف "{0}". متابعة؟', [r.name]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
-            child: const Text('حذف'),
+            child: Text(tl('حذف')),
           ),
         ],
       ),
@@ -113,8 +114,8 @@ class _RegionsScreenState extends State<RegionsScreen> {
       _mutated = true;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(unassigned > 0
-            ? 'حُذفت "${r.name}" — $unassigned جهاز صار بدون منطقة'
-            : 'حُذفت المنطقة "${r.name}"'),
+            ? tl('حُذفت "{0}" — {1} جهاز صار بدون منطقة', [r.name, unassigned])
+            : tl('حُذفت المنطقة "{0}"', [r.name])),
         backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
       ));
@@ -122,7 +123,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('فشل الحذف: $e'),
+        content: Text(tl('فشل الحذف: {0}', [e])),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -142,7 +143,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
         appBar: deskPageBar(
           context,
           mobile: AppBar(
-            title: const Text('مناطق الأجهزة'),
+            title: Text(tl('مناطق الأجهزة')),
             backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
@@ -215,10 +216,10 @@ class _RegionsScreenState extends State<RegionsScreen> {
         children: [
           Icon(LucideIcons.mapPin300, size: 48, color: AppColors.textLow),
           const SizedBox(height: 12),
-          Text('لا توجد مناطق بعد',
+          Text(tl('لا توجد مناطق بعد'),
               style: TextStyle(color: AppColors.textMid, fontSize: 14, height: 1.3)),
           const SizedBox(height: 6),
-          Text('اضغط + لإضافة أول منطقة',
+          Text(tl('اضغط + لإضافة أول منطقة'),
               style: AppType.body(color: AppColors.textLow)),
         ],
       ),
@@ -261,10 +262,10 @@ class _RegionsScreenState extends State<RegionsScreen> {
                     const SizedBox(height: 2),
                     Text(
                       r.deviceCount == 0
-                          ? 'لا يوجد أجهزة'
+                          ? tl('لا يوجد أجهزة')
                           : r.deviceCount == 1
-                              ? 'جهاز واحد'
-                              : arCount(r.deviceCount, one: 'جهاز', two: 'جهازان', few: 'أجهزة', many: 'جهازاً'),
+                              ? tl('جهاز واحد')
+                              : arCount(r.deviceCount, one: tl('جهاز'), two: tl('جهازان'), few: tl('أجهزة'), many: tl('جهازاً')),
                       style:
                           AppType.body(color: AppColors.textMid),
                     ),
@@ -275,13 +276,13 @@ class _RegionsScreenState extends State<RegionsScreen> {
                 icon: Icon(LucideIcons.pencil300,
                     size: 18, color: AppColors.textMid),
                 onPressed: () => _openForm(initial: r),
-                tooltip: 'تعديل',
+                tooltip: tl('تعديل'),
               ),
               IconButton(
                 icon:
                     Icon(LucideIcons.trash2300, size: 18, color: AppColors.error),
                 onPressed: () => _confirmDelete(r),
-                tooltip: 'حذف',
+                tooltip: tl('حذف'),
               ),
             ],
           ),
@@ -344,7 +345,7 @@ class _RegionFormSheetState extends State<_RegionFormSheet> {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: const Text('اسم المنطقة مطلوب'),
+        content: Text(tl('اسم المنطقة مطلوب')),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -363,7 +364,7 @@ class _RegionFormSheetState extends State<_RegionFormSheet> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('فشل: $e'),
+        content: Text(tl('فشل: {0}', [e])),
         backgroundColor: AppColors.errorFill,
         behavior: SnackBarBehavior.floating,
       ));
@@ -376,12 +377,12 @@ class _RegionFormSheetState extends State<_RegionFormSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.mapPin300,
-        title: widget.title ?? (isEdit ? 'تعديل منطقة' : 'إضافة منطقة'),
+        title: widget.title ?? (isEdit ? tl('تعديل منطقة') : tl('إضافة منطقة')),
         subtitle: '',
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: isEdit ? 'حفظ التعديلات' : 'إضافة',
+        label: isEdit ? tl('حفظ التعديلات') : tl('إضافة'),
         icon: LucideIcons.save300,
         busy: _saving,
         onPressed: _save,
@@ -397,8 +398,8 @@ class _RegionFormSheetState extends State<_RegionFormSheet> {
             textAlign: TextAlign.right,
             autofocus: !isEdit,
             decoration: InputDecoration(
-              labelText: 'اسم المنطقة',
-              hintText: 'مثال: كرخ، رصافة، الجادرية…',
+              labelText: tl('اسم المنطقة'),
+              hintText: tl('مثال: كرخ، رصافة، الجادرية…'),
               filled: true,
               fillColor: AppColors.surfaceInput,
               border: OutlineInputBorder(
@@ -408,7 +409,7 @@ class _RegionFormSheetState extends State<_RegionFormSheet> {
             ),
           ),
           const SizedBox(height: 14),
-          Text('اللون (اختياري)',
+          Text(tl('اللون (اختياري)'),
               style: AppType.bodyStrong(color: AppColors.textMid)),
           const SizedBox(height: 8),
           Wrap(

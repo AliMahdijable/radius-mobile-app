@@ -10,6 +10,7 @@ import '../../models/device_health.dart';
 import 'router_types.dart';
 import 'tplink_agile_service.dart' show AgileCrypto;
 import 'device_net.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// راوتر TP-Link المنزليّ القديم (واجهة `userRpm` — TL-WR741ND v4 بفيرموير 3.16.6، قِيس حيّاً ١١ نوفمبر على راوتر مشترك):
 ///
@@ -293,7 +294,7 @@ class TpClassicParse {
     final opt = '${p[3]}';
     final pskOpt = opt.length > 2 ? opt[2] : '';
     final label = switch (sec) {
-      0 => 'مفتوحة',
+      0 => tl('مفتوحة'),
       1 => 'WEP',
       2 => 'Enterprise',
       3 => switch (pskOpt) { '1' => 'WPA', '2' => 'WPA2', _ => 'WPA/WPA2' },

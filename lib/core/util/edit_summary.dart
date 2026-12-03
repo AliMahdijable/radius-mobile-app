@@ -4,32 +4,34 @@
 /// `diff` (القيم)، والأقدم `changes` (أسماء الحقول ⇒ «عُدّل: الباقة، رقم الهاتف»). null = لا تفاصيل.
 library;
 
-const _fields = <String, String>{
-  'username': 'اسم المستخدم',
-  'profile': 'الباقة',
-  'firstname': 'الاسم الأوّل',
-  'lastname': 'اسم العائلة',
-  'name': 'الاسم',
-  'phone': 'رقم الهاتف',
-  'expiration': 'تاريخ الانتهاء',
-  'parent': 'المدير',
-  'password': 'كلمة المرور',
-  'wa_phone2': 'الرقم الثاني (واتساب)',
-  'tg_contact': 'تلغرام',
-  'note': 'الملاحظة الخاصّة',
-  'device_type': 'نوع الجهاز',
-  'device_ip': 'عنوان الجهاز',
-  'device_user': 'اسم مستخدم الجهاز',
-  'device_pass': 'كلمة مرور الجهاز',
-  'device_note': 'ملاحظة الجهاز',
-  'second_address': 'عنوان الجهاز الثاني',
-  'second_user': 'اسم مستخدم الجهاز الثاني',
-  'second_pass': 'كلمة مرور الجهاز الثاني',
-  'location': 'الموقع',
+import 'package:rad_mysvcs/core/i18n/tl.dart';
+
+final _fields = <String, String>{
+  'username': tl('اسم المستخدم'),
+  'profile': tl('الباقة'),
+  'firstname': tl('الاسم الأوّل'),
+  'lastname': tl('اسم العائلة'),
+  'name': tl('الاسم'),
+  'phone': tl('رقم الهاتف'),
+  'expiration': tl('تاريخ الانتهاء'),
+  'parent': tl('المدير'),
+  'password': tl('كلمة المرور'),
+  'wa_phone2': tl('الرقم الثاني (واتساب)'),
+  'tg_contact': tl('تلغرام'),
+  'note': tl('الملاحظة الخاصّة'),
+  'device_type': tl('نوع الجهاز'),
+  'device_ip': tl('عنوان الجهاز'),
+  'device_user': tl('اسم مستخدم الجهاز'),
+  'device_pass': tl('كلمة مرور الجهاز'),
+  'device_note': tl('ملاحظة الجهاز'),
+  'second_address': tl('عنوان الجهاز الثاني'),
+  'second_user': tl('اسم مستخدم الجهاز الثاني'),
+  'second_pass': tl('كلمة مرور الجهاز الثاني'),
+  'location': tl('الموقع'),
 };
 const _secret = {'password', 'device_pass', 'second_pass'};
 const _device = {'device_type', 'device_ip', 'device_user', 'device_pass', 'device_note', 'second_address', 'second_user', 'second_pass'};
-const _noteWords = {'added': 'أُضيفت', 'edited': 'عُدّلت', 'removed': 'حُذفت'};
+final _noteWords = {'added': tl('أُضيفت'), 'edited': tl('عُدّلت'), 'removed': tl('حُذفت')};
 
 final _dateRe = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2})?)?$');
 final _arabic = RegExp(r'[\u0600-\u06FF]');
@@ -55,16 +57,16 @@ String? editSummaryOf(Map<String, dynamic> data) {
       final label = _fields[f];
       if (label == null) continue;
       if (_secret.contains(f) || raw['secret'] == true) {
-        parts.add('$label: تغيّرت');
+        parts.add(tl('{0}: تغيّرت', [label]));
       } else if (f == 'note') {
         parts.add('$label: ${_noteWords['${raw['change']}'] ?? 'عُدّلت'}');
       } else if (_device.contains(f)) {
-        parts.add('$label: تغيّر');
+        parts.add(tl('{0}: تغيّر', [label]));
       } else {
         final from = _value(raw['from']);
         final to = _value(raw['to']);
-        final when = raw['at_expiry'] == true ? ' (عند انتهاء الاشتراك)' : '';
-        parts.add(from.isEmpty ? '$label: صار ${to.isEmpty ? 'فارغ' : to}$when' : '$label: من $from إلى ${to.isEmpty ? 'فارغ' : to}$when');
+        final when = raw['at_expiry'] == true ? tl(' (عند انتهاء الاشتراك)') : '';
+        parts.add(from.isEmpty ? tl('{0}: صار {1}{2}', [label, to.isEmpty ? tl('فارغ') : to, when]) : tl('{0}: من {1} إلى {2}{3}', [label, from, to.isEmpty ? tl('فارغ') : to, when]));
       }
     }
     return parts.isEmpty ? null : parts.join(' · ');
@@ -79,7 +81,7 @@ String? editSummaryOf(Map<String, dynamic> data) {
     for (final c in changes) {
       final s = '${c ?? ''}';
       if (s.startsWith('profile_change_cancelled')) {
-        add('إلغاء تغيير الباقة المجدول');
+        add(tl('إلغاء تغيير الباقة المجدول'));
       } else if (RegExp(r'^profile\b').hasMatch(s)) {
         add(_fields['profile']!);
       } else if (RegExp(r'^username\b').hasMatch(s)) {
@@ -92,7 +94,7 @@ String? editSummaryOf(Map<String, dynamic> data) {
         add(_fields[s]!);
       }
     }
-    return out.isEmpty ? null : 'عُدّل: ${out.join('، ')}';
+    return out.isEmpty ? null : tl('عُدّل: {0}', [out.join(tl('، '))]);
   }
   return null;
 }

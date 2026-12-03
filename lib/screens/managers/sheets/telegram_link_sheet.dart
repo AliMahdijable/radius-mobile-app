@@ -13,6 +13,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// صفيحة ربط المدير الفرعيّ ببوت تلغرام الأب.
 ///
@@ -117,7 +118,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
       if (st.ok && st.bound) { _bound = true; _dirty = true; _poll?.cancel(); }
     });
     if (!(st.ok && st.bound)) {
-      showSheetSnack(context, 'لم يضغط START بعد', isError: true);
+      showSheetSnack(context, tl('لم يضغط START بعد'), isError: true);
     }
   }
 
@@ -135,18 +136,18 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
   }
 
   String get _invite {
-    final bot = _bot ?? 'البوت';
-    return 'مرحبا ${widget.manager.username} 👋\n\n'
+    final bot = _bot ?? tl('البوت');
+    return tl('مرحبا {0} 👋\n\n'
         'حتى توصلك إشعارات الشحن والسحب وتسديد الديون على حسابك '
         'مباشرةً عبر تلغرام، افتح الرابط التالي واضغط START:\n\n'
-        '${_link ?? ''}\n\n'
-        'خطوة لمرّة واحدة فقط — بعدها الإشعارات توصلك تلقائيّاً من بوت "$bot".';
+        '{1}\n\n'
+        'خطوة لمرّة واحدة فقط — بعدها الإشعارات توصلك تلقائيّاً من بوت "{2}".', [widget.manager.username, _link ?? '', bot]);
   }
 
   Future<void> _sendViaWhatsApp() async {
     final phone = widget.manager.mobile.trim();
     if (phone.isEmpty) {
-      showSheetSnack(context, 'لا يوجد رقم واتساب لهذا المدير', isError: true);
+      showSheetSnack(context, tl('لا يوجد رقم واتساب لهذا المدير'), isError: true);
       return;
     }
     setState(() => _busy = true);
@@ -159,7 +160,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
     setState(() => _busy = false);
     showSheetSnack(
       context,
-      r.ok ? 'أُرسل الرابط عبر واتساب' : (r.message ?? 'تعذّر الإرسال'),
+      r.ok ? tl('أُرسل الرابط عبر واتساب') : (r.message ?? tl('تعذّر الإرسال')),
       isError: !r.ok,
     );
   }
@@ -191,7 +192,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
     if (r.ok) _startPolling();
     showSheetSnack(
       context,
-      r.ok ? 'فُكّ الربط' : (r.message ?? 'تعذّر فكّ الربط'),
+      r.ok ? tl('فُكّ الربط') : (r.message ?? tl('تعذّر فكّ الربط')),
       isError: !r.ok,
     );
   }
@@ -202,7 +203,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.send300,
-        title: 'ربط تلغرام',
+        title: tl('ربط تلغرام'),
         subtitle: widget.manager.username,
         onClose: () => Navigator.of(context).pop(_dirty),
         tint: AppColors.channelTelegram,
@@ -237,8 +238,8 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
           _note(
             icon: LucideIcons.info300,
             tone: AppTone.info,
-            text: 'الربط يحتاج بوت تلغرام متّصلاً على حسابك أنت. '
-                'أعدّه من الإعدادات ← تلغرام، ثمّ عُد إلى هنا.',
+            text: tl('الربط يحتاج بوت تلغرام متّصلاً على حسابك أنت. '
+                'أعدّه من الإعدادات ← تلغرام، ثمّ عُد إلى هنا.'),
           ),
         ],
       ),
@@ -257,7 +258,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             _note(
               icon: LucideIcons.circleCheck300,
               tone: AppTone.success,
-              text: 'مرتبط ببوتك — الإشعارات تصله عبر "@${_bot ?? ''}".',
+              text: tl('مرتبط ببوتك — الإشعارات تصله عبر "@{0}".', [_bot ?? '']),
             )
           else if (ownBot)
             // ⚠️ حالةٌ مميَّزة لا مخفيّة: له بوته فالرسائل تصله اليوم،
@@ -266,8 +267,8 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             _note(
               icon: LucideIcons.info300,
               tone: AppTone.info,
-              text: 'هذا المدير له بوت تلغرام خاصّ به، والإشعارات تصله '
-                  'عبره. وإن ربطته ببوتك صارت تصله منك.',
+              text: tl('هذا المدير له بوت تلغرام خاصّ به، والإشعارات تصله '
+                  'عبره. وإن ربطته ببوتك صارت تصله منك.'),
             )
           else
             _waitingNote(),
@@ -279,7 +280,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
               Expanded(
                 child: _actionBtn(
                   icon: LucideIcons.messageCircle300,
-                  label: 'إرسال بواتساب',
+                  label: tl('إرسال بواتساب'),
                   color: AppColors.channelWhatsApp,
                   // ⚠️ معطّلٌ بسببٍ ظاهر لا مخفيّ: الإخفاء يجعل المدير
                   // يظنّ الميزة غير منشورة (حدث سلفاً).
@@ -291,12 +292,12 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
               Expanded(
                 child: _actionBtn(
                   icon: LucideIcons.copy300,
-                  label: 'نسخ',
+                  label: tl('نسخ'),
                   color: AppColors.brand,
                   onTap: () async {
                     HapticFeedback.selectionClick();
                     await Clipboard.setData(ClipboardData(text: _link ?? ''));
-                    if (mounted) showSheetSnack(context, 'نُسخ الرابط');
+                    if (mounted) showSheetSnack(context, tl('نُسخ الرابط'));
                   },
                 ),
               ),
@@ -304,7 +305,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
               Expanded(
                 child: _actionBtn(
                   icon: LucideIcons.share2300,
-                  label: 'مشاركة',
+                  label: tl('مشاركة'),
                   color: AppColors.channelTelegram,
                   onTap: _share,
                 ),
@@ -314,7 +315,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
           if (widget.manager.mobile.trim().isEmpty) ...[
             const SizedBox(height: Sp.sm),
             Text(
-              'لا رقم واتساب لهذا المدير — انسخ الرابط أو شاركه.',
+              tl('لا رقم واتساب لهذا المدير — انسخ الرابط أو شاركه.'),
               style: AppType.muted(color: AppColors.textLow),
             ),
           ],
@@ -327,7 +328,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
               child: TextButton.icon(
                 onPressed: _busy ? null : _checkNow,
                 icon: const Icon(LucideIcons.refreshCw300, size: 15),
-                label: const Text('تحقّق الآن'),
+                label: Text(tl('تحقّق الآن')),
                 style: TextButton.styleFrom(foregroundColor: AppColors.brand),
               ),
             ),
@@ -337,7 +338,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             TextButton.icon(
               onPressed: _busy ? null : _unlink,
               icon: const Icon(LucideIcons.link2Off300, size: 16),
-              label: const Text('فكّ الربط'),
+              label: Text(tl('فكّ الربط')),
               style: TextButton.styleFrom(foregroundColor: AppTone.danger.fill),
             ),
           ],
@@ -373,10 +374,10 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
           Expanded(
             child: Text(
               watching
-                  ? 'أرسل له الرابط. يفتحه ويضغط START مرّةً واحدة — '
-                      'وسنُبلّغك هنا فور ارتباطه.'
-                  : 'أرسل له الرابط. يفتحه ويضغط START مرّةً واحدة، '
-                      'ثمّ اضغط «تحقّق الآن».',
+                  ? tl('أرسل له الرابط. يفتحه ويضغط START مرّةً واحدة — '
+                      'وسنُبلّغك هنا فور ارتباطه.')
+                  : tl('أرسل له الرابط. يفتحه ويضغط START مرّةً واحدة، '
+                      'ثمّ اضغط «تحقّق الآن».'),
               style: AppType.muted(color: AppTone.info.onSoft),
             ),
           ),

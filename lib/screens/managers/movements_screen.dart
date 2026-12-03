@@ -13,6 +13,7 @@ import '../reports/widgets/report_export.dart';
 import '../../core/util/amount_input.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Unified manager movements timeline — مطابق v1
 /// mobile-app/lib/screens/managers/manager_movements_screen.dart.
@@ -60,7 +61,7 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: Text('تعديل ${m.arabicLabel}',
+        title: Text(tl('تعديل {0}', [m.arabicLabel]),
             style:
                 AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         // 🐛 بلاغ 2026-08-31: لوحة الأرقام بلا زرّ «تمّ» في النظامين،
@@ -79,17 +80,17 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
                     child: TextField(
                       controller: amountCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'المبلغ',
+                      decoration: InputDecoration(
+                        labelText: tl('المبلغ'),
                         helperText:
-                            'تعديل المبلغ يحدّث السجل فقط — لا يُعكَس على الساس',
+                            tl('تعديل المبلغ يحدّث السجل فقط — لا يُعكَس على الساس'),
                         helperMaxLines: 2,
                       ),
                     )),
                 const SizedBox(height: Sp.sm),
                 TextField(
                   controller: noteCtrl,
-                  decoration: const InputDecoration(labelText: 'الملاحظة'),
+                  decoration: InputDecoration(labelText: tl('الملاحظة')),
                   minLines: 1,
                   maxLines: 3,
                 ),
@@ -100,11 +101,11 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('حفظ'),
+            child: Text(tl('حفظ')),
           ),
         ],
       ),
@@ -120,7 +121,7 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(r.ok ? 'تم التعديل' : (r.message ?? 'تعذّر التعديل')),
+        content: Text(r.ok ? tl('تم التعديل') : (r.message ?? tl('تعذّر التعديل'))),
         backgroundColor: r.ok ? AppColors.brand : AppColors.error,
       ),
     );
@@ -132,21 +133,21 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
       context: context,
       builder: (dialogCtx) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('حذف من السجل'),
+        title: Text(tl('حذف من السجل')),
         content: Text(
-          'حذف ${m.arabicLabel} بقيمة $kCurrencyCode ${formatIQD(m.amount)}؟\n\n'
+          tl('حذف {0} بقيمة {1} {2}؟\n\n'
           'هذا يحذف القيد من سجل التطبيق فقط — لا يُعيد المبلغ على SAS4. '
-          'استعمل عملية معاكسة (إيداع/سحب) لتصحيح الرصيد الفعلي.',
+          'استعمل عملية معاكسة (إيداع/سحب) لتصحيح الرصيد الفعلي.', [m.arabicLabel, kCurrencyCode, formatIQD(m.amount)]),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(tl('إلغاء')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
             onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('حذف'),
+            child: Text(tl('حذف')),
           ),
         ],
       ),
@@ -157,7 +158,7 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
     if (r.ok) _load();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(r.ok ? 'تم الحذف' : (r.message ?? 'تعذّر الحذف')),
+        content: Text(r.ok ? tl('تم الحذف') : (r.message ?? tl('تعذّر الحذف'))),
         backgroundColor: r.ok ? AppColors.brand : AppColors.error,
       ),
     );
@@ -178,27 +179,27 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
           surfaceTintColor: Colors.transparent,
           iconTheme: IconThemeData(color: AppColors.textHi),
           title: Text(
-            'حركات ${widget.manager.username}',
+            tl('حركات {0}', [widget.manager.username]),
             style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
           ),
           actions: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: ReportExportBar(
-                title: 'حركات ${widget.manager.username}',
-                subtitle: 'إجمالي ${_rows.length} حركة',
+                title: tl('حركات {0}', [widget.manager.username]),
+                subtitle: tl('إجمالي {0} حركة', [_rows.length]),
                 fileNameBase: 'manager_movements_${widget.manager.username}',
                 details: [
-                  'المدير: ${widget.manager.username}',
-                  if (_rows.length >= kManagerMovementsLimit) 'ناقص: آخر $kManagerMovementsLimit حركة فقط (حدّ الخادم) — الأقدم ليست في الملفّ',
+                  tl('المدير: {0}', [widget.manager.username]),
+                  if (_rows.length >= kManagerMovementsLimit) tl('ناقص: آخر {0} حركة فقط (حدّ الخادم) — الأقدم ليست في الملفّ', [kManagerMovementsLimit]),
                 ],
-                columns: const [
-                  'التاريخ',
-                  'النوع',
-                  'المبلغ',
-                  'الاتجاه',
-                  'المصدر',
-                  'الملاحظة',
+                columns: [
+                  tl('التاريخ'),
+                  tl('النوع'),
+                  tl('المبلغ'),
+                  tl('الاتجاه'),
+                  tl('المصدر'),
+                  tl('الملاحظة'),
                 ],
                 rows: _rows
                     .map((m) => [
@@ -207,8 +208,8 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
                           formatIQD(m.amount),
                           m.signLabel.trim().isEmpty ? '' : m.signLabel.trim(),
                           m.source == MovementSource.sas4
-                              ? 'الساس'
-                              : (m.source != null ? 'يدوي' : ''),
+                              ? tl('الساس')
+                              : (m.source != null ? tl('يدوي') : ''),
                           (m.note ?? '').trim(),
                         ])
                     .toList(),
@@ -233,7 +234,7 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
                               size: 36, color: AppColors.textLow),
                           const SizedBox(height: 10),
                           Text(
-                            'لا توجد حركات بعد',
+                            tl('لا توجد حركات بعد'),
                             style: AppType.label(color: AppColors.textMid),
                           ),
                         ],
@@ -362,8 +363,8 @@ class _MovementCard extends StatelessWidget {
                       ),
                       child: Text(
                         movement.source == MovementSource.sas4
-                            ? 'الساس'
-                            : 'يدوي',
+                            ? tl('الساس')
+                            : tl('يدوي'),
                         style: AppType.muted(color: AppColors.textMid)
                             .copyWith(fontSize: 10.5),
                       ),
@@ -381,20 +382,20 @@ class _MovementCard extends StatelessWidget {
             },
             itemBuilder: (_) => [
               if (onEdit != null)
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: 'edit',
                   child: Row(children: [
                     Icon(LucideIcons.pencil300, size: 14),
                     SizedBox(width: 6),
-                    Text('تعديل'),
+                    Text(tl('تعديل')),
                   ]),
                 ),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: 'delete',
                 child: Row(children: [
                   Icon(LucideIcons.trash2300, size: 14),
                   SizedBox(width: 6),
-                  Text('حذف من السجل'),
+                  Text(tl('حذف من السجل')),
                 ]),
               ),
             ],

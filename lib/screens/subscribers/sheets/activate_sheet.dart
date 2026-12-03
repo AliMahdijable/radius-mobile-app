@@ -40,6 +40,7 @@ import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
 import '../../../services/employee_visibility.dart';
 import '../widgets/pay_offer_card.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet for activating a subscriber's package — direct port of
 /// v1's `_activateSubscriber` flow from
@@ -248,24 +249,24 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       case ActivatePrefillMethod.card:
         if (_isEarthlink) {
           _elMethod = _ElMethod.card;
-          applied.add('كارت');
+          applied.add(tl('كارت'));
         } else if (!_pkgSwitcher && _methods.card) {
           _method = _Method.card;
-          applied.add('كارت');
+          applied.add(tl('كارت'));
         } else {
-          skipped.add('الكارت غير متاح لهذا التفعيل');
+          skipped.add(tl('الكارت غير متاح لهذا التفعيل'));
         }
       case ActivatePrefillMethod.bankCard:
         if (_cardPayAvailable) {
           _payByCard = true;
           _payByCustWallet = false;
-          applied.add('بطاقة');
+          applied.add(tl('بطاقة'));
         } else {
-          skipped.add('الدفع بالبطاقة غير متاح لهذا التفعيل');
+          skipped.add(tl('الدفع بالبطاقة غير متاح لهذا التفعيل'));
         }
       case ActivatePrefillMethod.balance:
         // الرصيد هو المختار أصلاً — إلّا حين يكون الكارت الطريق الوحيد
-        if (!_pkgSwitcher && _methods.cardOnly) skipped.add('الرصيد غير متاح — التفعيل بالكارت وحده');
+        if (!_pkgSwitcher && _methods.cardOnly) skipped.add(tl('الرصيد غير متاح — التفعيل بالكارت وحده'));
       case null:
         break;
     }
@@ -276,7 +277,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         _voiceMonths = true;
         applied.add(_monthsLabel(m));
       } else {
-        skipped.add('${_monthsLabel(m)} — المدّة هنا دورة الباقة');
+        skipped.add(tl('{0} — المدّة هنا دورة الباقة', [_monthsLabel(m)]));
       }
     }
     switch (pf.pay) {
@@ -297,7 +298,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           // مدفوعٌ مسموعٌ أكبر من السعر كلّه — الأرجح سمعٌ خاطئ لا رصيدٌ مقصود: الجزئيّ مختار والمبلغ يكتبه بيده
           _pay = _PayType.partial;
           applied.add('sheets.pay_partial'.tr());
-          skipped.add('المدفوع المسموع ${formatIQD(paid)} أكبر من السعر — اكتبه بيدك');
+          skipped.add(tl('المدفوع المسموع {0} أكبر من السعر — اكتبه بيدك', [formatIQD(paid)]));
         } else {
           _pay = _PayType.partial;
           if (paid > 0) {
@@ -308,7 +309,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             _partialAmount = paid;
             applied.add('${'sheets.pay_partial'.tr()} ${formatIQD(paid)}');
           } else {
-            applied.add('${'sheets.pay_partial'.tr()} — اكتب المدفوع');
+            applied.add(tl('{0} — اكتب المدفوع', ['sheets.pay_partial'.tr()]));
           }
         }
       case null:
@@ -428,7 +429,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       _otpBusy = false;
       _otpSent = r.ok;
       _otpMsgError = !r.ok;
-      _otpMsg = r.message ?? (r.ok ? 'أُرسل الرمز لرقم المشترك' : 'تعذّر إرسال الرمز');
+      _otpMsg = r.message ?? (r.ok ? tl('أُرسل الرمز لرقم المشترك') : tl('تعذّر إرسال الرمز'));
     });
   }
 
@@ -446,7 +447,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     setState(() {
       _otpBusy = false;
       _otpMsgError = !r.ok;
-      _otpMsg = r.message ?? (r.ok ? 'تمّ تأكيد رقم المشترك' : 'تعذّر تأكيد الرمز');
+      _otpMsg = r.message ?? (r.ok ? tl('تمّ تأكيد رقم المشترك') : tl('تعذّر تأكيد الرمز'));
       if (!r.ok && r.code == 'PAY_OTP_EXPIRED') _otpSent = false; // انتهت المهلة ⇒ يُرسل من جديد
     });
     if (r.ok) {
@@ -574,7 +575,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   /// الوطنيّ (١٥ نوفمبر): `manager_balance` هنا «حدّ محفظة عضو الفريق» — ما يصرفه هذا المستخدم في البوّابة، لا رصيد الحساب الرئيسيّ
   /// (الخادم يضع العلَم) ⇒ السطر يُسمّى باسمه.
   bool get _managerBalanceIsLimit => _data?['manager_balance_is_limit'] == true;
-  String get _managerBalanceLabel => _managerBalanceIsLimit ? 'حدّ محفظتك' : 'dashboard.manager_balance'.tr();
+  String get _managerBalanceLabel => _managerBalanceIsLimit ? tl('حدّ محفظتك') : 'dashboard.manager_balance'.tr();
   num get _rewardPoints => _readNum('reward_points');
   String get _profileName =>
       (_data?['profile_name'] ?? widget.sub.profileName ?? '').toString();
@@ -674,7 +675,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     return (q['blocked']?.toString().trim().isNotEmpty ?? false) || q['sale_price_missing'] == true || price is! num || price <= 0;
   }
 
-  static String _monthsLabel(int m) => m == 1 ? 'شهر' : m == 2 ? 'شهران' : m <= 10 ? '$m أشهر' : '$m شهراً';
+  static String _monthsLabel(int m) => m == 1 ? tl('شهر') : m == 2 ? tl('شهران') : m <= 10 ? tl('{0} أشهر', [m]) : tl('{0} شهراً', [m]);
 
   Future<void> _fetchQuote() async {
     if (_kitMonths <= 1) return;
@@ -691,7 +692,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       _quoting = false;
       _quote = r.data;
       _quoteFor = r.data == null ? null : key;
-      _quoteErr = r.data == null ? (r.message ?? 'تعذّرت معاينة ${_monthsLabel(_kitMonths)} — اختر مدّةً أخرى') : null;
+      _quoteErr = r.data == null ? (r.message ?? tl('تعذّرت معاينة {0} — اختر مدّةً أخرى', [_monthsLabel(_kitMonths)])) : null;
     });
   }
 
@@ -792,9 +793,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // «عرض الشهرين»: الطلب نفسه يُؤكَّد بموقع الشحن — لا باقة يُختار لها ولا رمز تأكيد
     if (r['offer'] == true) return null;
     if (r['requires_otp'] == true) {
-      return 'موقع الشحن يطلب تأكيد رقم هاتف هذا المشترك بالواتساب قبل تفعيله.';
+      return tl('موقع الشحن يطلب تأكيد رقم هاتف هذا المشترك بالواتساب قبل تفعيله.');
     }
-    if (r['option'] == null) return 'باقة المشترك ليست بين باقات موقع الشحن — غيّر باقته ثمّ فعّل.';
+    if (r['option'] == null) return tl('باقة المشترك ليست بين باقات موقع الشحن — غيّر باقته ثمّ فعّل.');
     return null;
   }
 
@@ -811,7 +812,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
   String get _offerName {
     final n = _payOffer?['name']?.toString().trim() ?? '';
-    return n.isEmpty ? 'عرض الشهرين الخاص' : n;
+    return n.isEmpty ? tl('عرض الشهرين الخاص') : n;
   }
 
   int get _offerAmount => _payOffer?['amount'] is num ? (_payOffer!['amount'] as num).round() : 0;
@@ -829,9 +830,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   /// ما يمنع الموافقة الآن (اسم الزرّ) — null ⇒ لا مانع.
   String? get _offerBlock {
     if (!_offerMode) return null;
-    if (_payOffer == null) return 'تعذّرت قراءة الطلب';
-    if (_offerBalanceShort) return 'الرصيد لا يكفي';
-    if (!_offerPriceOk) return 'سعر البيع غير صالح';
+    if (_payOffer == null) return tl('تعذّرت قراءة الطلب');
+    if (_offerBalanceShort) return tl('الرصيد لا يكفي');
+    if (!_offerPriceOk) return tl('سعر البيع غير صالح');
     return null;
   }
 
@@ -840,24 +841,24 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     if (_cardOrder != null) return 'common.close'.tr();
     if (_done) return _printingReceipt ? 'sheets.done_printing'.tr() : 'common.done'.tr();
     if (_offerMode) {
-      if (_submitting) return 'جارٍ الموافقة…';
+      if (_submitting) return tl('جارٍ الموافقة…');
       if (_outcomeUnclear) return 'sheets.activate_check_first'.tr();
-      return _offerBlock ?? 'موافقة وتفعيل العرض';
+      return _offerBlock ?? tl('موافقة وتفعيل العرض');
     }
-    if (_submitting && _kitCard) return 'جارٍ إنشاء رابط الدفع…';
+    if (_submitting && _kitCard) return tl('جارٍ إنشاء رابط الدفع…');
     if (_submitting) return 'sheets.renewing'.tr();
-    if (_kitCard) return 'إنشاء رابط الدفع';
-    if (_kitCust) return 'تفعيل من محفظة المشترك';
+    if (_kitCard) return tl('إنشاء رابط الدفع');
+    if (_kitCust) return tl('تفعيل من محفظة المشترك');
     if (_outcomeUnclear) return 'sheets.activate_check_first'.tr();
     if (_pkgSwitcher) return 'sheets.renew_now'.tr(); // «تفعيل/تجديد الآن» (كارت ايرث لنك لا مخزون، وفايبر اكس من المحفظة)
-    if (_railOtp) return 'أكّد رقم المشترك أوّلاً';
-    if (_railStop != null) return 'غير متاح عبر موقع الشحن';
+    if (_railOtp) return tl('أكّد رقم المشترك أوّلاً');
+    if (_railStop != null) return tl('غير متاح عبر موقع الشحن');
     if (!_cardMode) return 'sheets.renew_now'.tr();
     if (_cardDenied) return 'cards.not_allowed_short'.tr();
-    if (_railPinBad) return 'رقم البطاقة ٨ خانات';
-    if (_typedPinBad) return 'رقم البطاقة غير صالح';
+    if (_railPinBad) return tl('رقم البطاقة ٨ خانات');
+    if (_typedPinBad) return tl('رقم البطاقة غير صالح');
     if (_cards.level == CardStockLevel.empty && !_railExternal && !_typedExternal) {
-      return _typedCard ? 'اكتب رقم البطاقة' : 'cards.no_card_short'.tr();
+      return _typedCard ? tl('اكتب رقم البطاقة') : 'cards.no_card_short'.tr();
     }
     return 'cards.renew_with_card'.tr();
   }
@@ -967,10 +968,10 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       if (!result.ok && result.code == 'RECENT_DUPLICATE' && !_confirmRepeat) {
         final again = await showConfirmSheet(
           context,
-          title: 'تفعيل مكرّر',
+          title: tl('تفعيل مكرّر'),
           message: result.message ??
-              'فعّلت هذا المشترك قبل لحظات — أكّد الإعادة إن أردت تفعيلاً آخر',
-          confirmLabel: 'أكّد التفعيل',
+              tl('فعّلت هذا المشترك قبل لحظات — أكّد الإعادة إن أردت تفعيلاً آخر'),
+          confirmLabel: tl('أكّد التفعيل'),
         );
         if (again == true) {
           _confirmRepeat = true;
@@ -1026,7 +1027,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         await handleWaPreviewAfterOp(
           context: context,
           preview: result.waPreview!,
-          opTitle: 'تأكيد التفعيل',
+          opTitle: tl('تأكيد التفعيل'),
           sub: widget.sub,
         );
         if (!mounted) return;
@@ -1098,7 +1099,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       sub: widget.sub,
       op: OpWaKind.activate,
       okText: _offerMode
-          ? 'تمّت الموافقة على «$_offerName» وتفعّل المشترك'
+          ? tl('تمّت الموافقة على «{0}» وتفعّل المشترك', [_offerName])
           : (useCard ? _cardOkText(result.card) : 'sheets.renew_ok'.tr()),
       okDuration: Duration(seconds: useCard || _offerMode ? 5 : 3),
       pressedAt: pressedAt,
@@ -1128,18 +1129,18 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         await handleWaPreviewAfterOp(
           context: context,
           preview: result.waPreview!,
-          opTitle: 'تأكيد التفعيل',
+          opTitle: tl('تأكيد التفعيل'),
           sub: widget.sub,
         );
         if (!mounted) return;
       } else {
         final reason = result.wa?.reason;
         if (reason == 'no_phone') {
-          showSheetSnack(context, 'لم يُبنَ preview: لا رقم هاتف للمشترك',
+          showSheetSnack(context, tl('لم يُبنَ preview: لا رقم هاتف للمشترك'),
               isError: true);
         } else if (reason == 'no_template') {
           showSheetSnack(context,
-              'لم يُبنَ preview: قالب "تفعيل" غير موجود — أضفه من إعدادات الواتساب',
+              tl('لم يُبنَ preview: قالب "تفعيل" غير موجود — أضفه من إعدادات الواتساب'),
               isError: true);
         }
       }
@@ -1153,7 +1154,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final v = _offerPriceNum;
     final low = _offerPriceOk && v < _offerAmount;
     return SheetSection(
-      label: 'سعر البيع للمشترك (للشهرين)',
+      label: tl('سعر البيع للمشترك (للشهرين)'),
       gap: 9,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1174,13 +1175,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           if (!_offerPriceOk)
             Padding(
               padding: const EdgeInsets.only(top: 7),
-              child: Text('اكتب سعر البيع (مثل 35,000)', key: const ValueKey('offer-price-bad'), style: AppType.muted(color: AppColors.error)),
+              child: Text(tl('اكتب سعر البيع (مثل 35,000)'), key: const ValueKey('offer-price-bad'), style: AppType.muted(color: AppColors.error)),
             )
           else if (low)
             Padding(
               padding: const EdgeInsets.only(top: 7),
               child: Text(
-                'أقلّ من سعر الشراء (${formatIQD(_offerAmount)} ${'common.currency'.tr()}) — تأكّد من الرقم',
+                tl('أقلّ من سعر الشراء ({0} {1}) — تأكّد من الرقم', [formatIQD(_offerAmount), 'common.currency'.tr()]),
                 key: const ValueKey('offer-price-low'),
                 style: AppType.muted(color: AppTone.warning.onSoft),
               ),
@@ -1225,7 +1226,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     return DesignSheet(
       header: SheetHeaderBar(
         icon: _offerMode ? LucideIcons.gift300 : LucideIcons.refreshCw300,
-        title: _offerMode ? 'موافقة على العرض' : 'dashboard.renew_sub'.tr(),
+        title: _offerMode ? tl('موافقة على العرض') : 'dashboard.renew_sub'.tr(),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
         onClose: _cardOrder != null ? _closeCard : () => Navigator.of(context).pop(),
@@ -1314,7 +1315,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           key: const ValueKey('activate-voice-note'),
           tone: AppTone.brand,
           icon: LucideIcons.mic300,
-          text: 'من الأمر الصوتي: ${_voiceApplied.join(' · ')} — راجِعها قبل التأكيد',
+          text: tl('من الأمر الصوتي: {0} — راجِعها قبل التأكيد', [_voiceApplied.join(' · ')]),
           maxLines: 3,
         ),
         const SizedBox(height: Sp.sm),
@@ -1324,7 +1325,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           key: const ValueKey('activate-voice-skipped'),
           tone: AppTone.warning,
           icon: LucideIcons.mic300,
-          text: 'لم يُطبَّق من الأمر الصوتي: ${_voiceSkipped.join('، ')}',
+          text: tl('لم يُطبَّق من الأمر الصوتي: {0}', [_voiceSkipped.join(tl('، '))]),
           maxLines: 3,
         ),
         const SizedBox(height: Sp.sm),
@@ -1363,7 +1364,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                         ? 'sheets.fx_pkg_cost'.tr()
                         : _isKit
                             ? 'sheets.kit_pkg_cost'.tr(namedArgs: {'name': _kitName})
-                            : 'كلفة الباقة المختارة',
+                            : tl('كلفة الباقة المختارة'),
                     value: '$cur ${formatIQD(_elSelectedPkgCost.round())}',
                     valueColor: AppColors.textMid,
                   ),
@@ -1387,7 +1388,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                   ),
                 if (Sees.prices && _firstDiscount > 0)
                   SheetRowData(
-                    label: 'خصم أوّل تفعيل',
+                    label: tl('خصم أوّل تفعيل'),
                     value: '$cur -${formatIQD(_firstDiscount.round())}',
                     valueColor: AppColors.brandAccent,
                   ),
@@ -1404,7 +1405,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                     strong: true,
                   )
                 else
-                  SheetRowData(label: 'الدين والرصيد', value: kHiddenWord, valueColor: AppColors.textMid, strong: true),
+                  SheetRowData(label: tl('الدين والرصيد'), value: kHiddenWord, valueColor: AppColors.textMid, strong: true),
                 if (Sees.balance)
                   SheetRowData(
                     label: _managerBalanceLabel,
@@ -1441,7 +1442,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             ),
           if (Sees.prices && _firstDiscount > 0)
             SheetRowData(
-              label: 'خصم أوّل تفعيل',
+              label: tl('خصم أوّل تفعيل'),
               value: '$cur -${formatIQD(_firstDiscount.round())}',
               valueColor: AppColors.brandAccent,
             ),
@@ -1457,7 +1458,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               strong: true,
             )
           else
-            SheetRowData(label: 'الدين والرصيد', value: kHiddenWord, valueColor: AppColors.textMid, strong: true),
+            SheetRowData(label: tl('الدين والرصيد'), value: kHiddenWord, valueColor: AppColors.textMid, strong: true),
           if (Sees.balance)
             SheetRowData(
               label: _managerBalanceLabel,
@@ -1512,17 +1513,17 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       ],
       if (_kitCust && !_custSaleAvail) ...[
         const SizedBox(height: 14),
-        const _CardNote(
+        _CardNote(
           tone: AppTone.brand,
           icon: LucideIcons.walletCards300,
-          text: 'يُدفع للشركة من محفظة المشترك نفسه — لا نقداً ولا ديناً عندك',
+          text: tl('يُدفع للشركة من محفظة المشترك نفسه — لا نقداً ولا ديناً عندك'),
           maxLines: 3,
         ),
       ] else ...[
       const SizedBox(height: 14),
       SheetSection(
         // «ثمن القسيمة» مع محفظة المشترك: «من رصيده» أو نقدي/دين/جزئي حين اشترى الوكيل القسيمة للمشترك
-        label: _kitCust ? 'ثمن القسيمة' : 'sheets.payment_method'.tr(),
+        label: _kitCust ? tl('ثمن القسيمة') : 'sheets.payment_method'.tr(),
         gap: Sp.sm,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1558,8 +1559,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               const SizedBox(height: Sp.xs),
               Text(
                 _custSale
-                    ? 'اشتريتَ القسيمة للمشترك — يُسجَّل البيع بسعرك كأيّ تفعيل، والكلفة ما خُصم من محفظته.'
-                    : 'يُدفع للشركة من محفظة المشترك نفسه — لا نقداً ولا ديناً عندك. اشتريتَ القسيمة له؟ اختر نقدي أو دين أو جزئي.',
+                    ? tl('اشتريتَ القسيمة للمشترك — يُسجَّل البيع بسعرك كأيّ تفعيل، والكلفة ما خُصم من محفظته.')
+                    : tl('يُدفع للشركة من محفظة المشترك نفسه — لا نقداً ولا ديناً عندك. اشتريتَ القسيمة له؟ اختر نقدي أو دين أو جزئي.'),
                 key: const ValueKey('cust-sale-note'),
                 style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.4),
               ),
@@ -1568,7 +1569,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               const SizedBox(height: Sp.md),
               SheetSection(
                 // «الحوالات»: المدفوع قد يكون حوالة ⇒ «المبلغ المدفوع» (وقبلها «… نقداً» كما كان)
-                label: _viaOn ? 'المبلغ المدفوع' : 'sheets.cash_paid_amount'.tr(),
+                label: _viaOn ? tl('المبلغ المدفوع') : 'sheets.cash_paid_amount'.tr(),
                 gap: 9,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1679,7 +1680,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             ),
           if (_cardMode && !_methods.canChoose && _typedCard) ...[
             Text(
-              'التفعيل بالبطاقة — اكتب رقمها تحت (حسابك لا يدعم الدفع من الرصيد).',
+              tl('التفعيل بالبطاقة — اكتب رقمها تحت (حسابك لا يدعم الدفع من الرصيد).'),
               key: const ValueKey('typed-card-only'),
               style: AppType.micro(color: AppColors.textMid),
             ),
@@ -1692,7 +1693,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           if (_typedCard && _cardMode) ...[
             const SizedBox(height: Sp.sm),
             Text(
-              (available ?? 0) > 0 ? 'رقم البطاقة (اتركه فارغاً ليُسحب كارت من مخزونك)' : 'رقم البطاقة',
+              (available ?? 0) > 0 ? tl('رقم البطاقة (اتركه فارغاً ليُسحب كارت من مخزونك)') : tl('رقم البطاقة'),
               style: AppType.micro(color: AppColors.textMid),
             ),
             const SizedBox(height: Sp.xs),
@@ -1713,7 +1714,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                   isDense: true,
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.zero,
-                  hintText: 'كما هو على البطاقة',
+                  hintText: tl('كما هو على البطاقة'),
                   hintStyle: AppType.input(color: AppColors.textPlaceholder),
                 ),
               ),
@@ -1740,7 +1741,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                   border: InputBorder.none,
                   counterText: '',
                   contentPadding: EdgeInsets.zero,
-                  hintText: 'رقم بطاقة خارجيّة (٨ خانات)',
+                  hintText: tl('رقم بطاقة خارجيّة (٨ خانات)'),
                   hintStyle: AppType.input(color: AppColors.textPlaceholder),
                 ),
               ),
@@ -1789,14 +1790,14 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _CardNote(
+        _CardNote(
           tone: AppTone.warning,
           icon: LucideIcons.messageCircle300,
-          text: 'موقع الشحن يطلب تأكيد رقم هاتف المشترك بالواتساب قبل تفعيله: يُرسل رمزٌ لرقمه، والمشترك يخبرك به.',
+          text: tl('موقع الشحن يطلب تأكيد رقم هاتف المشترك بالواتساب قبل تفعيله: يُرسل رمزٌ لرقمه، والمشترك يخبرك به.'),
           maxLines: 4,
         ),
         const SizedBox(height: Sp.sm),
-        field(key: const ValueKey('rail-otp-phone'), c: _otpPhoneCtrl, hint: 'رقم هاتف المشترك 07…', enabled: !busy && !_otpSent, max: 14),
+        field(key: const ValueKey('rail-otp-phone'), c: _otpPhoneCtrl, hint: tl('رقم هاتف المشترك 07…'), enabled: !busy && !_otpSent, max: 14),
         const SizedBox(height: Sp.sm),
         if (!_otpSent)
           FilledButton.icon(
@@ -1805,7 +1806,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             icon: _otpBusy
                 ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary))
                 : const Icon(LucideIcons.send300, size: 18),
-            label: const Text('أرسل الرمز'),
+            label: Text(tl('أرسل الرمز')),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.brandAccent,
               foregroundColor: AppColors.onBrand,
@@ -1813,7 +1814,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             ),
           )
         else ...[
-          field(key: const ValueKey('rail-otp-code'), c: _otpCodeCtrl, hint: 'الرمز الذي وصل المشترك', enabled: !busy, max: 8),
+          field(key: const ValueKey('rail-otp-code'), c: _otpCodeCtrl, hint: tl('الرمز الذي وصل المشترك'), enabled: !busy, max: 8),
           const SizedBox(height: Sp.sm),
           Row(
             children: [
@@ -1824,7 +1825,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                   icon: _otpBusy
                       ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary))
                       : const Icon(LucideIcons.check300, size: 18),
-                  label: const Text('تأكيد'),
+                  label: Text(tl('تأكيد')),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.brandAccent,
                     foregroundColor: AppColors.onBrand,
@@ -1836,7 +1837,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               TextButton(
                 key: const ValueKey('rail-otp-again'),
                 onPressed: busy ? null : () => setState(() { _otpSent = false; _otpMsg = null; }),
-                child: const Text('رقمٌ آخر'),
+                child: Text(tl('رقمٌ آخر')),
               ),
             ],
           ),
@@ -1894,7 +1895,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       children: [
         SheetChoiceTiles(
           compact: true,
-          labels: ['من رصيده', 'sheets.pay_cash'.tr()],
+          labels: [tl('من رصيده'), 'sheets.pay_cash'.tr()],
           icons: const [LucideIcons.walletCards300, LucideIcons.banknote300],
           selectedIndex: sel < 2 ? sel : -1,
           enabled: !_submitting,
@@ -1943,20 +1944,20 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     if (!cw.topup || idx == null) {
       showSheetSnack(
         context,
-        'رصيد محفظة المشترك لا يكفي${short != null && Sees.prices ? ' (ينقصه $cur ${formatIQD(short.round())})' : ''} — وشحن المحفظة غير متاحٍ لحسابك بعد',
+        tl('رصيد محفظة المشترك لا يكفي{0} — وشحن المحفظة غير متاحٍ لحسابك بعد', [short != null && Sees.prices ? tl(' (ينقصه {0} {1})', [cur, formatIQD(short.round())]) : '']),
         isError: true,
       );
       return;
     }
     final go = await showConfirmSheet(
       context,
-      title: 'رصيد محفظة المشترك لا يكفي',
+      title: tl('رصيد محفظة المشترك لا يكفي'),
       message: [
-        if (cw.balance != null) 'رصيده $cur ${formatIQD(cw.balance!.round())}',
-        if (cw.price != null && Sees.prices) 'يُخصم للتفعيل $cur ${formatIQD(cw.price!.round())}',
-        'شحن المحفظة الآن؟',
+        if (cw.balance != null) tl('رصيده {0} {1}', [cur, formatIQD(cw.balance!.round())]),
+        if (cw.price != null && Sees.prices) tl('يُخصم للتفعيل {0} {1}', [cur, formatIQD(cw.price!.round())]),
+        tl('شحن المحفظة الآن؟'),
       ].join('\n'),
-      confirmLabel: 'شحن المحفظة',
+      confirmLabel: tl('شحن المحفظة'),
       icon: LucideIcons.walletCards300,
     );
     if (go != true || !mounted) return;
@@ -1981,14 +1982,14 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final keys = <String>['mine', if (_cardPayAvailable) 'card', if (cw != null) 'cust'];
     final sel = _kitCust ? keys.indexOf('cust') : (_kitCard ? keys.indexOf('card') : 0);
     return SheetSection(
-      label: 'الدفع لـ$_kitName',
+      label: tl('الدفع لـ{0}', [_kitName]),
       gap: Sp.sm,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetChoiceTiles(
             compact: true,
-            labels: [for (final k in keys) switch (k) { 'card' => 'بطاقة', 'cust' => 'محفظة المشترك', _ => 'محفظتي' }],
+            labels: [for (final k in keys) switch (k) { 'card' => tl('بطاقة'), 'cust' => tl('محفظة المشترك'), _ => tl('محفظتي') }],
             icons: [
               for (final k in keys)
                 switch (k) { 'card' => LucideIcons.creditCard300, 'cust' => LucideIcons.walletCards300, _ => LucideIcons.wallet300 },
@@ -2002,9 +2003,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             Text(
               [
                 cw.balance != null
-                    ? 'رصيد محفظة المشترك $kCurrencyCode ${formatIQD(cw.balance!.round())}'
-                    : 'تعذّرت قراءة رصيد محفظة المشترك — يُتحقَّق منه عند التفعيل',
-                if (cw.enough == false) 'لا يكفي — اضغط «محفظة المشترك» لشحنها',
+                    ? tl('رصيد محفظة المشترك {0} {1}', [kCurrencyCode, formatIQD(cw.balance!.round())])
+                    : tl('تعذّرت قراءة رصيد محفظة المشترك — يُتحقَّق منه عند التفعيل'),
+                if (cw.enough == false) tl('لا يكفي — اضغط «محفظة المشترك» لشحنها'),
               ].join(' · '),
               style: AppType.muted(color: cw.enough == false ? AppColors.warningFill : AppColors.textMid)
                   .copyWith(fontSize: 12.5, height: 1.4),
@@ -2013,7 +2014,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           if (_kitCard) ...[
             const SizedBox(height: Sp.xs),
             Text(
-              'يُنشأ رابط دفعٍ تفتحه وتدفع منه بالبطاقة؛ يتفعّل المشترك ويُسجَّل الدين عندنا حين يكتمل الدفع.',
+              tl('يُنشأ رابط دفعٍ تفتحه وتدفع منه بالبطاقة؛ يتفعّل المشترك ويُسجَّل الدين عندنا حين يكتمل الدفع.'),
               style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.4),
             ),
           ],
@@ -2034,7 +2035,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final offers = q?['offers'] is List ? (q!['offers'] as List).whereType<Map>().toList() : const <Map>[];
     final disc = q?['offers_discount'];
     return SheetSection(
-      label: 'مدّة التفعيل',
+      label: tl('مدّة التفعيل'),
       gap: Sp.sm,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2064,24 +2065,24 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           ),
           if (m > 1) ...[
             if (_quoting && q == null)
-              line('جارٍ حساب كلفة ${_monthsLabel(m)} من $_kitName…')
+              line(tl('جارٍ حساب كلفة {0} من {1}…', [_monthsLabel(m), _kitName]))
             else if (q == null)
-              line(_quoteErr ?? 'تعذّرت معاينة ${_monthsLabel(m)} — اختر مدّةً أخرى', color: AppColors.error)
+              line(_quoteErr ?? tl('تعذّرت معاينة {0} — اختر مدّةً أخرى', [_monthsLabel(m)]), color: AppColors.error)
             else if ((q['blocked']?.toString().trim().isNotEmpty ?? false))
               line(q['blocked'].toString(), color: AppColors.warningOnSoft)
             else if (q['sale_price_missing'] == true)
-              line('لا سعر بيعٍ للمشترك لهذه الباقة — حدّده من «الباقات» أوّلاً', color: AppColors.warningOnSoft)
+              line(tl('لا سعر بيعٍ للمشترك لهذه الباقة — حدّده من «الباقات» أوّلاً'), color: AppColors.warningOnSoft)
             else ...[
               // «ما يراه الموظّف»: السعر مخفيّ ⇒ لا سعر ولا كلفة ولا عروض (أرقامها) — الانتهاء الجديد وحده
               if (Sees.prices) ...[
-                line('سعر المشترك لـ${_monthsLabel(m)}: $cur ${formatIQD(((q['price'] as num?) ?? 0).round())}'),
-                if (q['cost'] is num) line('الكلفة من رصيدك عند $_kitName: $cur ${formatIQD((q['cost'] as num).round())}'),
-                if (disc is num && disc > 0) line('خصم عروض الشركة: $cur ${formatIQD(disc.round())}', color: AppColors.success),
+                line(tl('سعر المشترك لـ{0}: {1} {2}', [_monthsLabel(m), cur, formatIQD(((q['price'] as num?) ?? 0).round())])),
+                if (q['cost'] is num) line(tl('الكلفة من رصيدك عند {0}: {1} {2}', [_kitName, cur, formatIQD((q['cost'] as num).round())])),
+                if (disc is num && disc > 0) line(tl('خصم عروض الشركة: {0} {1}', [cur, formatIQD(disc.round())]), color: AppColors.success),
                 for (final o in offers.take(2))
                   if ((o['description']?.toString().trim().isNotEmpty ?? false)) line('• ${o['description']}', color: AppColors.success),
               ],
               if (q['new_expiration'] != null && q['new_expiration'].toString().isNotEmpty)
-                line('ينتهي في: ${q['new_expiration']}'),
+                line(tl('ينتهي في: {0}', [q['new_expiration']])),
             ],
           ],
         ],
@@ -2108,7 +2109,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     if (!r.ok) {
       // طلبٌ مفتوح بلا رقمٍ يُتابَع (قيد الإنشاء، أو مدفوعٌ من خادمٍ أقدم): رسالة الخادم كما هي — حالٌ لا خطأ.
       final msg = r.noReply
-          ? 'انقطع الاتّصال قبل الردّ — أعد المحاولة: إن كان الرابط أُنشئ يعود نفسه (لا خصم بلا دفع)'
+          ? tl('انقطع الاتّصال قبل الردّ — أعد المحاولة: إن كان الرابط أُنشئ يعود نفسه (لا خصم بلا دفع)')
           : (r.message ?? _failureText(r.code, null));
       showSheetSnack(context, msg, isError: !r.open, duration: Duration(seconds: r.open ? 6 : 3));
       return;
@@ -2153,7 +2154,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     } catch (_) {
       ok = false;
     }
-    if (!ok && mounted) showSheetSnack(context, 'تعذّر فتح صفحة الدفع — اضغط «افتح صفحة الدفع»', isError: true);
+    if (!ok && mounted) showSheetSnack(context, tl('تعذّر فتح صفحة الدفع — اضغط «افتح صفحة الدفع»'), isError: true);
   }
 
   void _startCardPoll() {
@@ -2204,7 +2205,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final unsure = !(_cardOrder?.debtSure ?? true);
     final rootOverlay = Overlay.maybeOf(context, rootOverlay: true);
     if (rootOverlay != null && !unsure) {
-      unawaited(showSheetSnackOn(rootOverlay, 'تمّ الدفع بالبطاقة وتفعّل المشترك — سُجّل عندنا', isError: false));
+      unawaited(showSheetSnackOn(rootOverlay, tl('تمّ الدفع بالبطاقة وتفعّل المشترك — سُجّل عندنا'), isError: false));
     }
     if (_printReceiptChecked) {
       // شروط الطلب نفسه حين يقولها الخادم (طلبٌ مفتوحٌ سابق قد يختلف عن اختيار الشيت الآن)
@@ -2229,7 +2230,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     if (_cardManual) {
       final preview = _cardOrder?.waPreview;
       if (preview != null) {
-        await handleWaPreviewAfterOp(context: context, preview: preview, opTitle: 'تأكيد التفعيل', sub: widget.sub);
+        await handleWaPreviewAfterOp(context: context, preview: preview, opTitle: tl('تأكيد التفعيل'), sub: widget.sub);
         if (!mounted) return;
       } else if (rootOverlay != null) {
         unawaited(showSheetSnackOn(rootOverlay, _cardNoPreviewText, isError: true, duration: const Duration(seconds: 8)));
@@ -2239,9 +2240,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     Navigator.of(context).pop(true);
   }
 
-  static const _cardNoPreviewText = 'تفعّل المشترك — رسالة التفعيل لم تجهز للإرسال اليدويّ، أرسلها من «إرسال رسالة» بكرت المشترك';
+  static final _cardNoPreviewText = tl('تفعّل المشترك — رسالة التفعيل لم تجهز للإرسال اليدويّ، أرسلها من «إرسال رسالة» بكرت المشترك');
 
-  static const _cardDebtLostText = 'تمّ الدفع بالبطاقة وتفعّل المشترك، لكن لم يُسجَّل الدين في دفترنا — سجّله يدويّاً';
+  static final _cardDebtLostText = tl('تمّ الدفع بالبطاقة وتفعّل المشترك، لكن لم يُسجَّل الدين في دفترنا — سجّله يدويّاً');
 
   /// لوحة طلب الدفع: الحالة كما يقولها الخادم، وما يُدفع، ورقم الطلب، و«افتح صفحة الدفع» ما دام الرابط قائماً. وما يقوله الخادم عن
   /// الدين عندنا (`debt_state`) يُقال كما هو — لا «سُجّل» لدينٍ لم يُكتب ولا «لم يُسجَّل» لدينٍ ربّما كُتب، ولا «سجّله يدويّاً» لتفعيلٍ
@@ -2257,17 +2258,17 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final ended = declined || st == 'failed' || st == 'expired';
     final (text, tone, icon) = switch (st) {
       // ٨ نوفمبر: «فشل» البنك لا يُوثَق به (الطلب ١٥ رجع فاشلاً وخُصم وتفعّل بعد ٥ دقائق) — لا «لم يُخصم شيء» فيدفع الوكيل مرّتين.
-      'link' when declined => ('البنك لم يؤكّد الدفع — قد يكون خُصم؛ ننتظر ونفعّل تلقائيّاً. لا تدفع مرّةً ثانية قبل ١٠ دقائق',
+      'link' when declined => (tl('البنك لم يؤكّد الدفع — قد يكون خُصم؛ ننتظر ونفعّل تلقائيّاً. لا تدفع مرّةً ثانية قبل ١٠ دقائق'),
           AppColors.warning, LucideIcons.triangleAlert300),
-      'link' || 'creating' => ('بانتظار الدفع بالبطاقة…', AppColors.textMid, LucideIcons.loader300),
-      'paid' || 'applying' => ('تمّ الدفع — جارٍ تفعيل المشترك…', AppColors.brandAccent, LucideIcons.loader300),
-      'applied' => ('تمّ التفعيل ✓', AppColors.brandAccent, LucideIcons.circleCheck300),
-      'failed' => ('لم يكتمل الدفع — لم يظهر خصمٌ خلال ساعة؛ افحص كشف بطاقتك قبل أيّ إعادة', AppColors.error, LucideIcons.triangleAlert300),
-      'expired' when o.noReturn => ('انتهى رابط الدفع ولم يصلنا رجوعٌ من صفحة الدفع', AppColors.warning, LucideIcons.triangleAlert300),
-      'expired' => ('انتهى رابط الدفع بلا دفع', AppColors.error, LucideIcons.triangleAlert300),
-      _ when o.paidSeen => ('وصلنا أنّ الدفع تمّ ولم يظهر التفعيل — افحص المشترك في $_kitName قبل أيّ إعادة', AppColors.warning,
+      'link' || 'creating' => (tl('بانتظار الدفع بالبطاقة…'), AppColors.textMid, LucideIcons.loader300),
+      'paid' || 'applying' => (tl('تمّ الدفع — جارٍ تفعيل المشترك…'), AppColors.brandAccent, LucideIcons.loader300),
+      'applied' => (tl('تمّ التفعيل ✓'), AppColors.brandAccent, LucideIcons.circleCheck300),
+      'failed' => (tl('لم يكتمل الدفع — لم يظهر خصمٌ خلال ساعة؛ افحص كشف بطاقتك قبل أيّ إعادة'), AppColors.error, LucideIcons.triangleAlert300),
+      'expired' when o.noReturn => (tl('انتهى رابط الدفع ولم يصلنا رجوعٌ من صفحة الدفع'), AppColors.warning, LucideIcons.triangleAlert300),
+      'expired' => (tl('انتهى رابط الدفع بلا دفع'), AppColors.error, LucideIcons.triangleAlert300),
+      _ when o.paidSeen => (tl('وصلنا أنّ الدفع تمّ ولم يظهر التفعيل — افحص المشترك في {0} قبل أيّ إعادة', [_kitName]), AppColors.warning,
           LucideIcons.triangleAlert300),
-      _ => ('تعذّر التأكّد من النتيجة — افحص المشترك في $_kitName قبل أيّ إعادة', AppColors.warning, LucideIcons.triangleAlert300),
+      _ => (tl('تعذّر التأكّد من النتيجة — افحص المشترك في {0} قبل أيّ إعادة', [_kitName]), AppColors.warning, LucideIcons.triangleAlert300),
     };
     final payType = switch (o.paymentType) {
       'cash' => 'sheets.pay_cash'.tr(),
@@ -2278,22 +2279,22 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // حال الدين عندنا بعد الحسم — من الخادم وحده. «سجّله يدويّاً» لدينٍ لم يُكتب يقيناً، أو لخادمٍ أقدم لا يقول حاله (النصّ القديم)؛
     // وتفعيلٌ آخر في سجلّنا منذ الطلب (other-recorded) وحالٌ لا يعرفها التطبيق: راجع قبل أيّ تسجيل — لا تسجيلٌ مكرّر.
     final debtNote = switch (st) {
-      'applied' when o.debtWriteFailed => (AppTone.danger, 'لم يُسجَّل الدين في دفترنا — سجّله يدويّاً من «إضافة دين»'),
+      'applied' when o.debtWriteFailed => (AppTone.danger, tl('لم يُسجَّل الدين في دفترنا — سجّله يدويّاً من «إضافة دين»')),
       _ when o.debt == KitCardDebt.otherRecorded && !KitCardApi.live.contains(st) =>
-        (AppTone.warning, 'في سجلّنا تفعيلٌ آخر لهذا المشترك منذ الطلب — لا تسجّل ديناً يدويّاً قبل مراجعة حركاته وديونه'),
+        (AppTone.warning, tl('في سجلّنا تفعيلٌ آخر لهذا المشترك منذ الطلب — لا تسجّل ديناً يدويّاً قبل مراجعة حركاته وديونه')),
       'applied' || 'unknown' when o.debt == KitCardDebt.maybe =>
-        (AppTone.warning, 'ربّما سُجّل الدين عندنا — افحص كشف المشترك قبل أن تسجّله يدويّاً (لا تسجّله مرّتين)'),
+        (AppTone.warning, tl('ربّما سُجّل الدين عندنا — افحص كشف المشترك قبل أن تسجّله يدويّاً (لا تسجّله مرّتين)')),
       'applied' || 'unknown' when o.debt == KitCardDebt.unknown =>
-        (AppTone.warning, 'ربّما سُجّل الدين — راجع ديون المشترك قبل أيّ تسجيلٍ يدويّ'),
-      'unknown' => (AppTone.warning, 'لم يُسجَّل دينٌ لهذا الطلب — إن تفعّل المشترك بهذا الدفع وليس تفعيله في كشفه فسجّله يدويّاً'),
+        (AppTone.warning, tl('ربّما سُجّل الدين — راجع ديون المشترك قبل أيّ تسجيلٍ يدويّ')),
+      'unknown' => (AppTone.warning, tl('لم يُسجَّل دينٌ لهذا الطلب — إن تفعّل المشترك بهذا الدفع وليس تفعيله في كشفه فسجّله يدويّاً')),
       _ => null,
     };
     final footNote = switch (st) {
       _ when declined => '',
       _ when KitCardApi.live.contains(st) && (st == 'paid' || st == 'applying') =>
-        'لا تدفع مرّةً ثانية — يمكنك إغلاق النافذة، يُسجَّل التفعيل والدين عندنا تلقائيّاً حين يتفعّل.',
-      _ when KitCardApi.live.contains(st) => 'يمكنك إغلاق النافذة — يُسجَّل التفعيل والدين عندنا تلقائيّاً حين يكتمل الدفع.',
-      'applied' when o.debtSure => 'سُجّل عندنا.',
+        tl('لا تدفع مرّةً ثانية — يمكنك إغلاق النافذة، يُسجَّل التفعيل والدين عندنا تلقائيّاً حين يتفعّل.'),
+      _ when KitCardApi.live.contains(st) => tl('يمكنك إغلاق النافذة — يُسجَّل التفعيل والدين عندنا تلقائيّاً حين يكتمل الدفع.'),
+      'applied' when o.debtSure => tl('سُجّل عندنا.'),
       _ => '',
     };
     return [
@@ -2314,24 +2315,24 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       const SizedBox(height: 14),
       SheetRowsGroup(rows: [
         SheetRowData(
-          label: 'يُدفع بالبطاقة لـ$_kitName',
+          label: tl('يُدفع بالبطاقة لـ{0}', [_kitName]),
           // «ما يراه الموظّف»: كلفة الباقة مخفيّة ⇒ «مخفي» (صفحة الدفع نفسها تعرض ما يُدفع)
           value: o.cost != null ? Sees.price('$cur ${formatIQD(o.cost!.round())}') : '—',
           strong: true,
         ),
         if (o.price != null && Sees.prices)
-          SheetRowData(label: 'سعر المشترك', value: '$cur ${formatIQD(o.price!.round())}'),
-        if (payType != null) SheetRowData(label: 'يُسجَّل عندنا', value: payType),
+          SheetRowData(label: tl('سعر المشترك'), value: '$cur ${formatIQD(o.price!.round())}'),
+        if (payType != null) SheetRowData(label: tl('يُسجَّل عندنا'), value: payType),
         if (st == 'applied' && (o.newExpiration ?? '').isNotEmpty)
-          SheetRowData(label: 'ينتهي الاشتراك', value: iso(o.newExpiration!.length > 10 ? o.newExpiration!.substring(0, 10) : o.newExpiration!)),
-        SheetRowData(label: 'رقم الطلب', value: iso(o.order)),
+          SheetRowData(label: tl('ينتهي الاشتراك'), value: iso(o.newExpiration!.length > 10 ? o.newExpiration!.substring(0, 10) : o.newExpiration!)),
+        SheetRowData(label: tl('رقم الطلب'), value: iso(o.order)),
       ]),
       if (waiting && o.url != null) ...[
         const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: _openPayPage,
           icon: const Icon(LucideIcons.externalLink300, size: 18),
-          label: const Text('افتح صفحة الدفع'),
+          label: Text(tl('افتح صفحة الدفع')),
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.brandAccent,
             foregroundColor: AppColors.onBrand,
@@ -2348,8 +2349,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         _CardNote(
           tone: AppTone.warning,
           icon: LucideIcons.triangleAlert300,
-          text: 'إن كنت دفعت من صفحة الدفع فلا تدفع مرّةً ثانية — افحص المشترك في $_kitName أوّلاً'
-              '${ended ? '، ثمّ «محاولة جديدة» إن لم يتفعّل' : ''}.',
+          text: tl('إن كنت دفعت من صفحة الدفع فلا تدفع مرّةً ثانية — افحص المشترك في {0} أوّلاً'
+              '{1}.', [_kitName, ended ? tl('، ثمّ «محاولة جديدة» إن لم يتفعّل') : '']),
           maxLines: 4,
         ),
       ],
@@ -2358,7 +2359,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         OutlinedButton.icon(
           onPressed: _newCardAttempt,
           icon: const Icon(LucideIcons.rotateCcw300, size: 18),
-          label: Text('محاولة جديدة', style: AppType.button(color: AppColors.brand)),
+          label: Text(tl('محاولة جديدة'), style: AppType.button(color: AppColors.brand)),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
             side: BorderSide(color: AppColors.brandSoftBorder),
@@ -2412,7 +2413,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   Future<void> _submitFiberx(String idx, String paymentType) async {
     final change = !_elIsCurrentPkg;
     if (_monthsBlocked) {
-      showSheetSnack(context, 'انتظر معاينة الأشهر من $_kitName — أو اختر شهراً واحداً', isError: true);
+      showSheetSnack(context, tl('انتظر معاينة الأشهر من {0} — أو اختر شهراً واحداً', [_kitName]), isError: true);
       return;
     }
     final months = _isKit ? _kitMonths : 1;
@@ -2451,9 +2452,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     if (!result.ok && result.code == 'RECENT_DUPLICATE' && !_confirmRepeat) {
       final again = await showConfirmSheet(
         context,
-        title: 'تفعيل مكرّر',
-        message: result.message ?? 'فعّلت هذا المشترك قبل لحظات — أكّد الإعادة إن أردت تفعيلاً آخر',
-        confirmLabel: 'أكّد التفعيل',
+        title: tl('تفعيل مكرّر'),
+        message: result.message ?? tl('فعّلت هذا المشترك قبل لحظات — أكّد الإعادة إن أردت تفعيلاً آخر'),
+        confirmLabel: tl('أكّد التفعيل'),
       );
       if (again == true) {
         _confirmRepeat = true;
@@ -2484,7 +2485,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       await _load();
       if (!mounted) return;
       setState(() => _custAgent = false);
-      showSheetSnack(context, result.message ?? 'تسجيل ثمن القسيمة غير مفعّلٍ لحسابك — اختر «من رصيده» (لم يُفعَّل شيء)', isError: true);
+      showSheetSnack(context, result.message ?? tl('تسجيل ثمن القسيمة غير مفعّلٍ لحسابك — اختر «من رصيده» (لم يُفعَّل شيء)'), isError: true);
       return;
     }
     if (!result.ok && result.code == 'CUST_WALLET_INSUFFICIENT') {
@@ -2492,7 +2493,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       final cw = _custWallet;
       if (!mounted) return;
       if (cw != null) return _offerCustTopup(cw);
-      showSheetSnack(context, result.message ?? 'رصيد محفظة المشترك لا يكفي — لم يُفعَّل شيء', isError: true);
+      showSheetSnack(context, result.message ?? tl('رصيد محفظة المشترك لا يكفي — لم يُفعَّل شيء'), isError: true);
       return;
     }
     if (!result.ok) {
@@ -2520,7 +2521,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           ),
         if (months > 1 && (doneMonths ?? 1) != months)
           (
-            text: 'تفعّل المشترك لـ${_monthsLabel(doneMonths ?? 1)} لا لـ${_monthsLabel(months)} — راجع المشترك',
+            text: tl('تفعّل المشترك لـ{0} لا لـ{1} — راجع المشترك', [_monthsLabel(doneMonths ?? 1), _monthsLabel(months)]),
             duration: const Duration(seconds: 12),
           ),
       ],
@@ -2543,7 +2544,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       await handleWaPreviewAfterOp(
         context: context,
         preview: result.waPreview!,
-        opTitle: 'تأكيد التفعيل',
+        opTitle: tl('تأكيد التفعيل'),
         sub: widget.sub,
       );
       if (!mounted) return;
@@ -2558,7 +2559,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final pkgs = _elPackages;
     final locked = _elPackageLocked;
     return SheetSection(
-      label: 'الباقة',
+      label: tl('الباقة'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -2608,20 +2609,20 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
   String get _elPackageNote =>
       (_data?['package_change_note'] ?? widget.sub.packageChangeNote)?.toString() ??
-      'تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ — هذا المشترك ما زال فعّالاً';
+      tl('تتغيّر الباقة للمنتهي أو لمن بقي له يومٌ فأقلّ — هذا المشترك ما زال فعّالاً');
 
   /// طريقة الدفع لايرث لنك: رصيد أونلاين (باسورد الإيداع) | كارت (رقم + Pin).
   Widget _elMethodSection() {
     final isDeposit = _elMethod == _ElMethod.deposit;
     return SheetSection(
-      label: 'طريقة الدفع لايرث لنك',
+      label: tl('طريقة الدفع لايرث لنك'),
       gap: Sp.sm,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetChoiceTiles(
             compact: true,
-            labels: const ['رصيد أونلاين', 'كارت'],
+            labels: [tl('رصيد أونلاين'), tl('كارت')],
             icons: const [LucideIcons.wallet300, LucideIcons.creditCard300],
             selectedIndex: isDeposit ? 0 : 1,
             enabled: !_submitting,
@@ -2648,7 +2649,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                         isDense: true,
                         border: InputBorder.none,
                         contentPadding: EdgeInsets.zero,
-                        hintText: 'رقم الكارت',
+                        hintText: tl('رقم الكارت'),
                         hintStyle:
                             AppType.input(color: AppColors.textPlaceholder),
                       ),
@@ -2689,14 +2690,14 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       return _CardNote(
         tone: _railPinBad ? AppTone.danger : AppTone.brand,
         icon: LucideIcons.ticket300,
-        text: _railPinBad ? 'رقم البطاقة الخارجيّة ٨ خانات (أرقام أو حروف إنكليزيّة)' : 'يُفعَّل بالبطاقة الخارجيّة التي كتبتها',
+        text: _railPinBad ? tl('رقم البطاقة الخارجيّة ٨ خانات (أرقام أو حروف إنكليزيّة)') : tl('يُفعَّل بالبطاقة الخارجيّة التي كتبتها'),
       );
     }
     if (_typedExternal) {
       return _CardNote(
         tone: _typedPinBad ? AppTone.danger : AppTone.brand,
         icon: LucideIcons.ticket300,
-        text: _typedPinBad ? 'رقم البطاقة أرقامٌ أو حروفٌ إنكليزيّة — ٤ خانات فأكثر' : 'يُفعَّل بالبطاقة التي كتبت رقمها',
+        text: _typedPinBad ? tl('رقم البطاقة أرقامٌ أو حروفٌ إنكليزيّة — ٤ خانات فأكثر') : tl('يُفعَّل بالبطاقة التي كتبت رقمها'),
       );
     }
     if (_cardDenied) {
@@ -2717,17 +2718,17 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           }),
         ),
       // شركات الكارتات بلا مخزون: الرقم يُكتب تحت — لا «ليس لديك كارت»
-      CardStockLevel.empty when _typedCard => const _CardNote(
+      CardStockLevel.empty when _typedCard => _CardNote(
           tone: AppTone.brand,
           icon: LucideIcons.ticket300,
-          text: 'اكتب رقم البطاقة بالحقل تحته — كما في صفحة الشركة',
+          text: tl('اكتب رقم البطاقة بالحقل تحته — كما في صفحة الشركة'),
         ),
       CardStockLevel.empty => _CardNote(
           tone: AppTone.warning,
           icon: LucideIcons.triangleAlert300,
           // على طريق موقع الشحن: البديل بطاقةٌ خارجيّة يكتب رقمها في الحقل تحته
           text: _rail != null
-              ? 'ليست لديك بطاقة بموقع الشحن لهذه الباقة — اكتب رقم بطاقة خارجيّة بالحقل تحته'
+              ? tl('ليست لديك بطاقة بموقع الشحن لهذه الباقة — اكتب رقم بطاقة خارجيّة بالحقل تحته')
               : 'cards.none_for'.tr(namedArgs: {'profile': profile}),
           maxLines: _rail != null ? 3 : 2,
         ),

@@ -5,6 +5,7 @@ import '../../../api/managers_api.dart';
 import '_manager_form.dart';
 import '../../../theme/colors.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تعديل مدير قائم. كلمة السر اختيارية (تترك فاضية = لا تغيير).
 Future<bool?> showEditManagerSheet(BuildContext context, Manager m) {
@@ -26,11 +27,11 @@ class _EditManagerSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return ManagerFormSheet(
-      title: 'تعديل مدير',
+      title: tl('تعديل مدير'),
       subtitle: manager.username,
       icon: LucideIcons.userCog300,
       accent: AppColors.brandAccent,
-      submitLabel: 'حفظ',
+      submitLabel: tl('حفظ'),
       requirePassword: false,
       initial: ManagerFormInitial(
         username: manager.username,

@@ -8,6 +8,7 @@ import '../../services/employee_visibility.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «لمن السحب» (٢٩ نوفمبر — المالك على سطر «ماستر — سحب من الحوالات» بالتسوية: «لا بالتقارير ولا بالتسويه يكول ولا الفتره الزمنيه
 /// مال منو… مايعرف هاي الي سحبهن للصندوق مال اي يوزر»): سطرٌ تحت السحب — «حوالة قصي صادق · 27/11» أو «3 حوالات · من 25/11 إلى
@@ -87,7 +88,7 @@ class TwCoverList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Sp.x6),
             // «و3 حوالات غيرها» · «وحوالتان غيرها» · «و11 حوالة غيرها» — العدد بصيغته (لا «و3 حوالة»)
-            child: Text('و${twCountText(c.more)} غيرها', key: const ValueKey('tw-cover-more'), style: AppType.micro(color: AppColors.textMid)),
+            child: Text(tl('و{0} غيرها', [twCountText(c.more)]), key: const ValueKey('tw-cover-more'), style: AppType.micro(color: AppColors.textMid)),
           ),
       ]),
     );
@@ -146,7 +147,7 @@ class _ItemRow extends StatelessWidget {
           ]))
             : Text(it.who != null ? '\u2066${it.who}\u2069' : twCoverOpLabel(it.op),
                 style: AppType.micro(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600));
-    final part = it.partial ? ' · جزءٌ\u00A0من\u00A0${formatIQD(it.amount.round())}' : '';
+    final part = it.partial ? tl(' · جزءٌ\u00A0من\u00A0{0}', [formatIQD(it.amount.round())]) : '';
     return Padding(
       key: ValueKey('tw-cover-item-${it.id ?? 's${it.saleId}'}'),
       padding: const EdgeInsets.symmetric(vertical: Sp.x6),

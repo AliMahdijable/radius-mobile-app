@@ -26,6 +26,7 @@ import '../desktop/desk_widgets.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../services/merged_text.dart';
 import '../../widgets/skeleton.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// تقرير موحّد للحركات المالية على المدراء الفرعيين — timeline.
 ///
@@ -109,7 +110,7 @@ class _MgrEvent {
     // debt_created — أحمر (سالب على المدير، يزيد دينه)
     if (movement.rowType == 'debt_created') {
       return (
-        label: 'إضافة دين أخرى',
+        label: tl('إضافة دين أخرى'),
         icon: LucideIcons.receipt300,
         color: AppColors.error,
         debit: true,
@@ -119,7 +120,7 @@ class _MgrEvent {
     if (movement.rowType == 'debt_payment') {
       return (
         label:
-            isFullPayment ? 'تسديد كامل — دين أخرى' : 'تسديد جزئي — دين أخرى',
+            isFullPayment ? tl('تسديد كامل — دين أخرى') : tl('تسديد جزئي — دين أخرى'),
         icon: LucideIcons.banknote300,
         color: AppColors.success,
         debit: false,
@@ -128,35 +129,35 @@ class _MgrEvent {
     switch (movement.subKind) {
       case 'deposit_cash':
         return (
-          label: 'شحن نقدي',
+          label: tl('شحن نقدي'),
           icon: LucideIcons.plus300,
           color: AppColors.success,
           debit: false,
         );
       case 'deposit_loan':
         return (
-          label: 'شحن آجل — دين SAS',
+          label: tl('شحن آجل — دين SAS'),
           icon: LucideIcons.plus300,
           color: AppColors.warning,
           debit: true,
         );
       case 'withdraw':
         return (
-          label: 'سحب رصيد',
+          label: tl('سحب رصيد'),
           icon: LucideIcons.circleMinus300,
           color: AppColors.error,
           debit: true,
         );
       case 'sas_pay_debt':
         return (
-          label: 'تسديد دين SAS',
+          label: tl('تسديد دين SAS'),
           icon: LucideIcons.banknote300,
           color: AppColors.success,
           debit: false,
         );
       case 'points':
         return (
-          label: 'نقاط مكافأة',
+          label: tl('نقاط مكافأة'),
           icon: LucideIcons.star300,
           color: AppColors.brandAccent,
           debit: false,
@@ -175,7 +176,7 @@ class _MgrEvent {
 /// ما يُعرض لشركة: الوضع العاديّ = المفتوحة (key null)، و«كل الشركات» = كلّ شركةٍ قُرئت بمدرائها.
 typedef _View = ({String? key, List<Manager> managers, ManagerDebtsSummary? summary, List<_MgrEvent> events});
 
-const _noSubAdmins = 'بلا مدراء فرعيّين';
+final _noSubAdmins = tl('بلا مدراء فرعيّين');
 
 class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
   List<Manager> _managers = const [];
@@ -273,11 +274,11 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
   String? _companyNote(CompanyManagerDebts d) {
     final parts = <String>[
       if (d.managersTotal > d.managers.length)
-        'أوّل ${d.managers.length} مدير من ${d.managersTotal}',
+        tl('أوّل {0} مدير من {1}', [d.managers.length, d.managersTotal]),
       if (d.managers.length > kManagerMovementsCap)
-        'حركات أوّل $kManagerMovementsCap مديراً',
-      if (d.movementsFailed > 0) 'حركات ${d.movementsFailed} مدير لم تُقرأ',
-      if (d.movementsCapped > 0) 'حركات ${d.movementsCapped} مدير بلغت $kManagerMovementsLimit — أقدمها قد تنقص',
+        tl('حركات أوّل {0} مديراً', [kManagerMovementsCap]),
+      if (d.movementsFailed > 0) tl('حركات {0} مدير لم تُقرأ', [d.movementsFailed]),
+      if (d.movementsCapped > 0) tl('حركات {0} مدير بلغت {1} — أقدمها قد تنقص', [d.movementsCapped, kManagerMovementsLimit]),
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }
@@ -329,7 +330,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
       _merged = null;
       _mergedData = const {};
       _single = d;
-      _singleError = d == null ? (r.error ?? 'تعذّر جلب ديون المدراء الآن') : null;
+      _singleError = d == null ? (r.error ?? tl('تعذّر جلب ديون المدراء الآن')) : null;
       _managers = d?.managers ?? const [];
       _events = d == null ? const [] : _eventsOf(d.movements, d.debts);
       _summary = d?.summary;
@@ -339,27 +340,27 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
 
   /// رأس الملفّ (المالك ٢٢ نوفمبر: «يطلع على حسب الفلاتر»): الفترة، النوع، بحث المدير، الشركات، وما لم يُقرأ كاملاً.
   List<String> _exportDetails(int count) {
-    const labels = {
-      _TypeFilter.depositCash: 'شحن نقدي',
-      _TypeFilter.depositLoan: 'شحن آجل',
-      _TypeFilter.debtCreated: 'إضافة دين',
-      _TypeFilter.paymentSas: 'تسديد SAS',
-      _TypeFilter.paymentCustom: 'تسديد أخرى',
-      _TypeFilter.withdraw: 'سحب',
-      _TypeFilter.points: 'نقاط',
+    final labels = {
+      _TypeFilter.depositCash: tl('شحن نقدي'),
+      _TypeFilter.depositLoan: tl('شحن آجل'),
+      _TypeFilter.debtCreated: tl('إضافة دين'),
+      _TypeFilter.paymentSas: tl('تسديد SAS'),
+      _TypeFilter.paymentCustom: tl('تسديد أخرى'),
+      _TypeFilter.withdraw: tl('سحب'),
+      _TypeFilter.points: tl('نقاط'),
     };
     final m = _mergedOn ? _merged : null;
     return [
       if (m != null)
-        'الشركات: ${[for (final v in _views) if (v.key != null) MergedMode.companyOf(v.key!)?.name ?? ''].where((n) => n.isNotEmpty).join('، ')}',
-      if (_typeFilter != _TypeFilter.all) 'النوع: ${labels[_typeFilter]}',
-      if (_managerFilter.trim().isNotEmpty) 'المدير: «${_managerFilter.trim()}»',
-      'عدد الحركات: $count',
-      for (final w in _summaryWarnings) 'ناقص: $w',
+        tl('الشركات: {0}', [[for (final v in _views) if (v.key != null) MergedMode.companyOf(v.key!)?.name ?? ''].where((n) => n.isNotEmpty).join(tl('، '))]),
+      if (_typeFilter != _TypeFilter.all) tl('النوع: {0}', [labels[_typeFilter]]),
+      if (_managerFilter.trim().isNotEmpty) tl('المدير: «{0}»', [_managerFilter.trim()]),
+      tl('عدد الحركات: {0}', [count]),
+      for (final w in _summaryWarnings) tl('ناقص: {0}', [w]),
       if (m != null)
         for (final v in _views)
           if (v.key != null && _dataOf(v.key!) != null && _companyNote(_dataOf(v.key!)!) != null)
-            'ناقص («${MergedMode.companyOf(v.key!)?.name ?? ''}»): ${_companyNote(_dataOf(v.key!)!)}',
+            tl('ناقص («{0}»): {1}', [MergedMode.companyOf(v.key!)?.name ?? '', _companyNote(_dataOf(v.key!)!)]),
     ];
   }
 
@@ -457,18 +458,18 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
           if (!p.ok && !p.unsupported) '«${p.company.name}»',
       ];
       if (failed.isNotEmpty) {
-        out.add('merged.not_in_sum'.trm(args: [failed.join('، ')]));
+        out.add('merged.not_in_sum'.trm(args: [failed.join(tl('، '))]));
       }
     }
     // الشركة المفتوحة: ما لم يُقرأ كاملاً منها (مدراء بعد السقف، حركاتٌ تعذّرت أو بلغت سقف الخادم) — باسمه
     if (!_mergedOn && _single != null) {
-      if (_companyNote(_single!) case final n?) out.add('لم يُقرأ كاملاً: $n');
+      if (_companyNote(_single!) case final n?) out.add(tl('لم يُقرأ كاملاً: {0}', [n]));
     }
     for (final v in _views) {
       final n = _filteredOf(v).where((x) => x.debtUnavailable).length;
       if (n == 0) continue;
       final name = v.key == null ? null : MergedMode.companyOf(v.key!)?.name;
-      final text = 'دين $n مدير لم يُقرأ من الساس — خارج «متبقّي SAS»';
+      final text = tl('دين {0} مدير لم يُقرأ من الساس — خارج «متبقّي SAS»', [n]);
       out.add(name == null ? text : '«$name»: $text');
     }
     return out;
@@ -526,7 +527,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
         MergedMode.focused?.key,
         unsupportedText: _noSubAdmins,
         missingText: 'merged.missing'
-            .trm(args: [m.missing.map((c) => c.name).join('، ')]),
+            .trm(args: [m.missing.map((c) => c.name).join(tl('، '))]),
         nameUnsupported: false,
       );
 
@@ -538,7 +539,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
               key: p.company.key,
               value: null,
               sub: null,
-              reason: p.error ?? 'تعذّر جلب ديون مدرائها الآن',
+              reason: p.error ?? tl('تعذّر جلب ديون مدرائها الآن'),
             )
           else if (p.ok && _dataOf(p.company.key)?.noSubAdmins == false)
             (() {
@@ -549,9 +550,9 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                 key: p.company.key,
                 value: '$kCurrencyCode ${formatIQD((_sasOf(v) + _customOf(v)).round())}',
                 sub: [
-                  '${_debtorsOf(v).length} مدين',
-                  '${_filterEvents(v.events).length} حركة',
-                  if (unread > 0) 'دين $unread لم يُقرأ',
+                  tl('{0} مدين', [_debtorsOf(v).length]),
+                  tl('{0} حركة', [_filterEvents(v.events).length]),
+                  if (unread > 0) tl('دين {0} لم يُقرأ', [unread]),
                 ].join(' · '),
                 reason: null,
               );
@@ -571,8 +572,8 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
       }
       return '«${p.company.name}»: ${p.error ?? 'تعذّر جلب ديون مدرائها الآن'}';
     }
-    if (m.parts.any((p) => !p.ok && !p.unsupported)) return 'تعذّر جلب ديون المدراء الآن';
-    return mergedWord('لا مدراء فرعيّين في شركاتك', 'لا مدراء فرعيّين في صفحاتك');
+    if (m.parts.any((p) => !p.ok && !p.unsupported)) return tl('تعذّر جلب ديون المدراء الآن');
+    return mergedWord(tl('لا مدراء فرعيّين في شركاتك'), tl('لا مدراء فرعيّين في صفحاتك'));
   }
 
   // ─── actions ───────────────────────────────
@@ -635,19 +636,19 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                 title: 'reports.manager_debts'.tr(),
                 subtitle: _dateFrom != null && _dateTo != null
                     ? DateRange.rangeText(_dateFrom!, _dateTo!)
-                    : 'كل الفترات',
+                    : tl('كل الفترات'),
                 fileNameBase: 'manager_debts_timeline',
                 details: _exportDetails(visible.length),
                 columns: [
                   if (_mergedOn) 'merged.col_company'.trm(),
-                  'المدير',
-                  'اسم المستخدم',
-                  'التاريخ',
-                  'الحركة',
-                  'المبلغ',
-                  'الاتجاه',
-                  'المصدر',
-                  'الملاحظة',
+                  tl('المدير'),
+                  tl('اسم المستخدم'),
+                  tl('التاريخ'),
+                  tl('الحركة'),
+                  tl('المبلغ'),
+                  tl('الاتجاه'),
+                  tl('المصدر'),
+                  tl('الملاحظة'),
                 ],
                 rows: visible
                     .map((e) => [
@@ -662,8 +663,8 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                           formatIQD(e.amount.abs().round()),
                           e.meta.debit ? '-' : '+',
                           e.movement.source == MovementSource.sas4
-                              ? 'الساس'
-                              : (e.movement.source != null ? 'يدوي' : ''),
+                              ? tl('الساس')
+                              : (e.movement.source != null ? tl('يدوي') : ''),
                           (e.movement.note ?? '').trim(),
                         ])
                     .toList(),
@@ -738,7 +739,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                                 size: 13, color: AppColors.textMid),
                             const SizedBox(width: 5),
                             Text(
-                              '${visible.length} حركة',
+                              tl('{0} حركة', [visible.length]),
                               style: AppType.muted().copyWith(fontSize: 11),
                             ),
                           ],
@@ -799,7 +800,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
               Icon(LucideIcons.wallet300, size: 14, color: AppColors.brand),
               const SizedBox(width: 6),
               Text(
-                'الملخّص',
+                tl('الملخّص'),
                 style: AppType.title(color: AppColors.textHi)
                     .copyWith(fontSize: 13),
               ),
@@ -808,20 +809,20 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
               // الحركات المرئية + المدينين المطابقين.
               Icon(LucideIcons.activity300, size: 11, color: AppColors.textLow),
               const SizedBox(width: 3),
-              Text('$visibleCount حركة',
+              Text(tl('{0} حركة', [visibleCount]),
                   style: AppType.muted().copyWith(fontSize: 10.5)),
               const SizedBox(width: 8),
               Icon(LucideIcons.userCog300, size: 11, color: AppColors.textLow),
               const SizedBox(width: 3),
-              Text('$_debtorsCount مدين',
+              Text(tl('{0} مدين', [_debtorsCount]),
                   style: AppType.muted().copyWith(fontSize: 10.5)),
             ],
           ),
           const SizedBox(height: 10),
           // الصفّ الأوّل: إيرادات مستحصَلة (تتفاعل مع كل الفلاتر) — أهم رقم.
           _heroTile(
-            label: 'إيرادات مستحصَلة',
-            hint: 'شحن نقدي + تسديد ديون (SAS + أخرى)',
+            label: tl('إيرادات مستحصَلة'),
+            hint: tl('شحن نقدي + تسديد ديون (SAS + أخرى)'),
             value: _totalIncoming,
             color: AppColors.success,
             icon: LucideIcons.trendingUp300,
@@ -831,19 +832,19 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
           Row(
             children: [
               _statTile(
-                label: 'متبقّي SAS',
+                label: tl('متبقّي SAS'),
                 value: _totalSasDebt,
                 color: AppColors.brandAccent,
               ),
               const SizedBox(width: 6),
               _statTile(
-                label: 'متبقّي أخرى',
+                label: tl('متبقّي أخرى'),
                 value: _totalCustomRemaining,
                 color: AppColors.brandAccent,
               ),
               const SizedBox(width: 6),
               _statTile(
-                label: 'إجمالي المتبقّي',
+                label: tl('إجمالي المتبقّي'),
                 value: _grandRemaining,
                 color:
                     _grandRemaining > 0 ? AppColors.error : AppColors.success,
@@ -1034,7 +1035,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
         controller: _managerSearchCtrl,
         onChanged: (v) => setState(() => _managerFilter = v),
         decoration: InputDecoration(
-          hintText: 'ابحث باسم المدير…',
+          hintText: tl('ابحث باسم المدير…'),
           hintStyle: AppType.muted().copyWith(fontSize: 12.5),
           prefixIcon:
               Icon(LucideIcons.search300, size: 15, color: AppColors.textMid),
@@ -1075,14 +1076,14 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
     // 2026-07-14: فلاتر مفصّلة — شحن نقدي/آجل منفصلان، تسديد SAS/أخرى
     // منفصلان. المستخدم يقدر يفصّل الحركات بدقّة.
     final filters = <(_TypeFilter, String, Color)>[
-      (_TypeFilter.all, 'الكل', AppColors.textMid),
-      (_TypeFilter.depositCash, 'شحن نقدي', AppColors.success),
-      (_TypeFilter.depositLoan, 'شحن آجل', AppColors.warning),
-      (_TypeFilter.debtCreated, 'إضافة دين', AppColors.errorFill),
-      (_TypeFilter.paymentSas, 'تسديد SAS', AppColors.brandAccent),
-      (_TypeFilter.paymentCustom, 'تسديد أخرى', AppColors.brandAccent),
-      (_TypeFilter.withdraw, 'سحب', AppColors.warning),
-      (_TypeFilter.points, 'نقاط', AppColors.brandAccent),
+      (_TypeFilter.all, tl('الكل'), AppColors.textMid),
+      (_TypeFilter.depositCash, tl('شحن نقدي'), AppColors.success),
+      (_TypeFilter.depositLoan, tl('شحن آجل'), AppColors.warning),
+      (_TypeFilter.debtCreated, tl('إضافة دين'), AppColors.errorFill),
+      (_TypeFilter.paymentSas, tl('تسديد SAS'), AppColors.brandAccent),
+      (_TypeFilter.paymentCustom, tl('تسديد أخرى'), AppColors.brandAccent),
+      (_TypeFilter.withdraw, tl('سحب'), AppColors.warning),
+      (_TypeFilter.points, tl('نقاط'), AppColors.brandAccent),
     ];
     return SizedBox(
       height: 44,
@@ -1146,7 +1147,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
               label: Text(
                 hasRange
                     ? DateRange.rangeText(_dateFrom!, _dateTo!)
-                    : 'كل الفترات',
+                    : tl('كل الفترات'),
                 style: AppType.button(color: AppColors.textHi)
                     .copyWith(fontSize: 12.5),
               ),
@@ -1160,7 +1161,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
           if (hasRange) ...[
             const SizedBox(width: 6),
             IconButton(
-              tooltip: 'مسح',
+              tooltip: tl('مسح'),
               onPressed: _clearDateRange,
               icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
               style: IconButton.styleFrom(
@@ -1191,8 +1192,8 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
             Text(
               reason ??
                   (hasAnyFilter
-                      ? 'لا توجد حركات للفلاتر المحدّدة'
-                      : 'لا توجد حركات على المدراء'),
+                      ? tl('لا توجد حركات للفلاتر المحدّدة')
+                      : tl('لا توجد حركات على المدراء')),
               style: AppType.subtitle(color: AppColors.textMid),
               textAlign: TextAlign.center,
             ),
@@ -1353,8 +1354,8 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                           ),
                           child: Text(
                             e.movement.source == MovementSource.sas4
-                                ? 'الساس'
-                                : 'يدوي',
+                                ? tl('الساس')
+                                : tl('يدوي'),
                             style: AppType.muted().copyWith(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w600,
