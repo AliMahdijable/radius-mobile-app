@@ -537,7 +537,7 @@ void main() {
       SelfDepositState.debugSet(SelfDepositOptions.fromJson({'enabled': true}));
       await pumpSim(t, v, home: (_) => const MoreModulesScreen());
       expect(card, findsOneWidget);
-      await t.scrollUntilVisible(find.text('شحن رصيد الصفحة'), 200);
+      await t.scrollUntilVisible(find.text('شحن رصيد الصفحة'), 200, scrollable: find.byType(Scrollable).first);
       await t.tap(find.text('شحن رصيد الصفحة'));
       await t.pumpAndSettle();
       expect(find.text('طريقة الشحن'), findsOneWidget);
@@ -546,7 +546,7 @@ void main() {
 
     Future<void> lockedCard(WidgetTester t, String reason) async {
       await pumpSim(t, v, home: (_) => const MoreModulesScreen());
-      await t.scrollUntilVisible(find.text('شحن رصيد الصفحة'), 200);
+      await t.scrollUntilVisible(find.text('شحن رصيد الصفحة'), 200, scrollable: find.byType(Scrollable).first);
       final tile = find.ancestor(
           of: find.byIcon(LucideIcons.banknoteArrowUp300),
           matching: find.byType(InkWell));
@@ -601,7 +601,7 @@ void main() {
       SelfDepositState.debugSet(SelfDepositOptions.fromJson(
           {'enabled': true, 'paused': true, 'supported': false, 'reason': 'paused'}));
       await pumpSim(t, v, home: (_) => const MoreModulesScreen());
-      await t.scrollUntilVisible(find.text('شحن رصيد الصفحة'), 200);
+      await t.scrollUntilVisible(find.text('شحن رصيد الصفحة'), 200, scrollable: find.byType(Scrollable).first);
       expect(find.text('متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم'), findsOneWidget);
       final tile = find.ancestor(
           of: find.byIcon(LucideIcons.banknoteArrowUp300),

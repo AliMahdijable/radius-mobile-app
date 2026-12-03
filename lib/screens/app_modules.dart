@@ -80,6 +80,7 @@ class AppModule {
     this.locked = false,
     this.unavailable,
     this.badge,
+    this.status,
   });
 
   final String id;
@@ -101,6 +102,10 @@ class AppModule {
 
   /// عددٌ ينتظر صاحبه (غير المقروءة في «التذاكر») — رقمٌ صغير بجانب السهم. null/0 ⇒ لا شيء.
   final int? badge;
+
+  /// حالٌ حيٌّ بلا رقم يُعرض تحت الاسم بصفوف «قوائم أخرى» (٣ ديسمبر — الصفّ لا يعرض إلّا الحيّ؛ الأرقام تُلتقط من [subtitle]
+  /// وحدها): «متوقّف مؤقّتاً» للشحن، واسم المدير لطلب الرصيد. null ⇒ ما بـ[subtitle] من رقمٍ إن وُجد.
+  final String? status;
 
   bool get isLocked => locked || unavailable != null;
 }
@@ -391,6 +396,7 @@ List<AppModule> buildAppModules() {
         tone: AppTone.brand,
         title: 'طلب رصيد من مديرك',
         subtitle: 'مديرك ${BalanceReqState.me.value.parent?.title ?? ''} — اطلب رصيداً وأرسل صورة الحوالة',
+        status: BalanceReqState.me.value.parent?.title == null ? null : 'مديرك ${BalanceReqState.me.value.parent!.title}',
         page: () => const MergedSection.openOnly(
             title: 'طلب رصيد من مديرك', reason: 'طلب الرصيد للصفحة المفتوحة وحدها — افتحها من «شركاتي»', child: SubBalanceRequestScreen()),
       ),
@@ -408,6 +414,9 @@ List<AppModule> buildAppModules() {
             : SelfDepositState.gate.value!.block == SelfDepositBlock.paused
                 ? 'متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم'
                 : 'زين كاش أو كارت تعبئة — يُضاف لرصيد صفحتك بالساس',
+        status: !ProviderService.isFiberx && SelfDepositState.gate.value!.block == SelfDepositBlock.paused
+            ? 'متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم'
+            : null,
         // «كل الشركات» (٨ نوفمبر): للمفتوحة وحدها — الشحن مالٌ يُضاف لرصيد صفحتها (لا يُوجَّه)
         page: () => MergedSection.openOnly(
             title: 'شحن رصيد الصفحة',

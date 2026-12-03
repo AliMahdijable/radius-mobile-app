@@ -1684,7 +1684,7 @@ class _Row extends StatelessWidget {
               label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: AppType.label(color: locked ? LockedStyle.title : AppColors.textHi).copyWith(fontSize: 14.5, fontWeight: FontWeight.w600),
+              style: AppType.label(color: locked ? LockedStyle.title : AppColors.textHi).copyWith(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
           if (!locked && trailing != null) ...[

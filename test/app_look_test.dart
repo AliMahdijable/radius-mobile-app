@@ -176,6 +176,8 @@ void main() {
       await openSettings(t);
       final row = find.byKey(const ValueKey('settings-font'));
       await t.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(row);
+      await t.pumpAndSettle();
       expect(find.descendant(of: row, matching: find.text('آي بي إم بلكس')), findsOneWidget);
       await t.tap(row);
       await settle(t, seconds: 1);
@@ -245,6 +247,8 @@ void main() {
       await openSettings(t);
       final row = find.byKey(const ValueKey('settings-style'));
       await t.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+      await t.ensureVisible(row);
+      await t.pumpAndSettle();
       expect(find.descendant(of: row, matching: find.text('أساسي')), findsOneWidget);
       await t.tap(row);
       await settle(t, seconds: 1);

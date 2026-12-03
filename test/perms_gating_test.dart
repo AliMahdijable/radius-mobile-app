@@ -188,7 +188,8 @@ void main() {
   // العدّ بالنوع: البطاقتان خاصّتان بملفّيهما، فتُعرفان باسم نوعهما.
   Finder byTypeName(String name) =>
       find.byWidgetPredicate((w) => w.runtimeType.toString() == name);
-  final moduleCards = byTypeName('ModuleCard');
+  // ٣ ديسمبر («التصميم الاحترافي»): القسم صفٌّ (MoreRow) بلوحة مجموعته — وصفّه المكرَّر بـ«بانتظارك» لا يُعدّ
+  final moduleCards = find.byWidgetPredicate((w) => w is MoreRow && !w.attention);
 
   /// بطاقة «واتساب وتلغرام» في «قوائم أخرى» (٢٠ نوفمبر): التبليغات وحالة الرسائل وتلغرام بنودٌ داخل «التواصل».
   Finder commsTile() => find.ancestor(of: find.byIcon(LucideIcons.messagesSquare300), matching: moduleCards);
@@ -273,9 +274,8 @@ void main() {
       expect(tile, findsOneWidget);
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsOneWidget);
-      // بلا عدد المخزون — رقمٌ لا يملك أن يراه.
-      expect(find.descendant(of: tile, matching: find.text('cards.module_hint')),
-          findsOneWidget);
+      // بلا عدد المخزون — رقمٌ لا يملك أن يراه (٣ ديسمبر: الصفّ لا يعرض الوصف الثابت، ولا رقم بالمقفل).
+      expect(find.descendant(of: tile, matching: find.textContaining(RegExp(r'[0-9٠-٩]'))), findsNothing);
     });
 
     testWidgets('🚨 موظّف ايرث لنك: «المدراء» مقفلٌ بمكانه (مفتاحاه يُمنحان منذ ٢٠ نوفمبر) ولا موظّفون',
@@ -419,9 +419,8 @@ void main() {
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsNothing);
       expect(find.text('portal.unavailable_company'), findsNothing);
-      expect(
-          find.descendant(of: tile, matching: find.text('portal.subtitle_more')),
-          findsOneWidget);
+      // ٣ ديسمبر («التصميم الاحترافي»): الصفّ اسمٌ وحاله الحيّ — الوصف الثابت يجده البحث لا الصفّ.
+      expect(find.descendant(of: tile, matching: find.text('portal.subtitle_more')), findsNothing);
       await t.tap(tile);
       await t.pump();
       expect(pushed, hasLength(1), reason: 'تُفتح «بوابة المشترك»');
@@ -439,8 +438,8 @@ void main() {
           of: find.byIcon(LucideIcons.smartphone300), matching: moduleCards);
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsNothing);
-      expect(find.descendant(of: tile, matching: find.text('portal.subtitle_more')),
-          findsOneWidget);
+      // ٣ ديسمبر («التصميم الاحترافي»): الصفّ اسمٌ وحاله الحيّ — الوصف الثابت يجده البحث لا الصفّ.
+      expect(find.descendant(of: tile, matching: find.text('portal.subtitle_more')), findsNothing);
       expect(find.text('portal.unavailable_company'), findsNothing);
       await t.tap(tile);
       await t.pump();

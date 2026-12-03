@@ -580,7 +580,8 @@ void main() {
       await pumpVisual(t, phone, home: (_) => const ReportsHubScreen());
       await settle(t, seconds: 2);
       expect(find.text('ديون المشتركين المحذوفين'), findsOneWidget);
-      expect(find.text('3 مشترك — IQD 75,000'), findsOneWidget);
+      // ٣ ديسمبر: صفّ الهاتف يُبقي «IQD» ومبلغه بسطرٍ واحد (مسافةٌ لا تنكسر)
+      expect(find.text('3 مشترك — IQD\u00A075,000'), findsOneWidget);
       await t.tap(find.text('ديون المشتركين المحذوفين'));
       await settle(t, seconds: 2);
       expect(find.text('مدينون محذوفون'), findsOneWidget);

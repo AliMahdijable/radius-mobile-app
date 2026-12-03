@@ -238,7 +238,7 @@ class MoreRow extends StatelessWidget {
     final m = module;
     final locked = m.isLocked;
     final n = locked ? 0 : modulePending(m);
-    final live = moduleLiveLine(m.subtitle);
+    final live = m.status ?? moduleLiveLine(m.subtitle);
     final sub = locked
         ? m.unavailable
         : subtitle ?? (attention ? modulePendingWords(m) : live ?? (n > 0 ? 'more.pending_count'.tr(args: ['$n']) : null));
@@ -271,7 +271,7 @@ class MoreRow extends StatelessWidget {
                   Text(
                     m.title,
                     style: AppType.label(color: locked ? LockedStyle.title : AppColors.textHi)
-                        .copyWith(fontSize: 14.5, fontWeight: FontWeight.w600),
+                        .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                   if (sub != null) ...[
                     const SizedBox(height: 1),
@@ -294,7 +294,7 @@ class MoreRow extends StatelessWidget {
                 alignment: Alignment.center,
                 child: Text(
                   n > 99 ? '99+' : '$n',
-                  style: AppType.muted(color: AppColors.onBrand).copyWith(fontSize: 12, height: 1, fontWeight: FontWeight.w700),
+                  style: AppType.muted(color: AppColors.onBrand).copyWith(fontSize: 12.5, height: 1, fontWeight: FontWeight.w700),
                 ),
               ),
             ],

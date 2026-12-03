@@ -708,7 +708,7 @@ class _ReportCard extends StatelessWidget {
                       child: Text(
                         title,
                         style: AppType.label(color: locked ? LockedStyle.title : AppColors.textHi)
-                            .copyWith(fontSize: 14.5, fontWeight: FontWeight.w600),
+                            .copyWith(fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                     ),
                     if (merged && MergedMode.active.value) ...[

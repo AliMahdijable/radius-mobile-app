@@ -212,7 +212,10 @@ void main() {
       TicketsState.debugSet(TicketsAccess.fromJson(_summary(unread: 1)), bell: const TicketsBell(outside: 2));
       await pumpSim(t, const SimVariant(390, dark: false), home: (_) => const MoreModulesScreen());
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('التذاكر', skipOffstage: false), findsOneWidget);
+      // ٣ ديسمبر («التصميم الاحترافي»): بـ«بانتظارك» (العدد شارةٌ حمراء) وبمجموعته (السطر الحيّ كاملاً)
+      expect(find.text('التذاكر', skipOffstage: false), findsNWidgets(2));
+      expect(find.descendant(of: find.byKey(const ValueKey('more-tickets'), skipOffstage: false), matching: find.text('التذاكر', skipOffstage: false)),
+          findsOneWidget);
       expect(find.text('4 تذاكر بانتظارك', skipOffstage: false), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('module-badge'), skipOffstage: false), matching: find.text('4', skipOffstage: false)),
           findsOneWidget);
