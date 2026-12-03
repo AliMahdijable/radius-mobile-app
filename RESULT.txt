@@ -1,0 +1,3 @@
+sha=46077ddc48b7f3fab7e7884dbc1393dec024ae34
+status=success
+run=https://github.com/AliMahdijable/radius-mobile-app/actions/runs/47109038767
