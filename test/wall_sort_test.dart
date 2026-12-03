@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_sort.dart';
+import 'support/lib_source.dart';
 
 /// ترتيب «نظرة عامّة».
 void main() {
@@ -123,8 +124,7 @@ void main() {
   group('البنية', () {
     late String devices;
     setUpAll(() {
-      devices = File('lib/screens/network_devices/network_devices_screen.dart')
-          .readAsStringSync();
+      devices = libSource('lib/screens/network_devices/network_devices_screen.dart');
     });
 
     // («نظرة عامّة» أُلغيت ٣١ أكتوبر وصار عرضها «بطاقات كبيرة» داخل القائمة — بترتيب القائمة ومرشّحاتها نفسها، فلا ترتيب

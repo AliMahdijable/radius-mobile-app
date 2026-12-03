@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'support/lib_source.dart';
 
 /// المرور الفعليّ لميموزا — بلاغ ٢٠٢٦-٠٩-٠٢: «ترفك لحد هسه ماكو».
 ///
@@ -10,9 +11,8 @@ void main() {
   late String panel;
 
   setUpAll(() {
-    api = File('lib/api/mimosa_api.dart').readAsStringSync();
-    panel = File('lib/screens/network_devices/widgets/mimosa_live_panel.dart')
-        .readAsStringSync();
+    api = libSource('lib/api/mimosa_api.dart');
+    panel = libSource('lib/screens/network_devices/widgets/mimosa_live_panel.dart');
   });
 
   group('المصدر', () {
@@ -85,8 +85,7 @@ void main() {
   group('العرض يطابق ميكروتك', () {
     late String mt;
     setUpAll(() {
-      mt = File('lib/screens/network_devices/widgets/mikrotik_live_panel.dart')
-          .readAsStringSync();
+      mt = libSource('lib/screens/network_devices/widgets/mikrotik_live_panel.dart');
     });
 
     test('🚨 التسمية من مفردات اللوحات لا مخترَعة', () {
@@ -192,7 +191,7 @@ void main() {
 
   group('لا انتظار ثلاثين ثانية', () {
     late String api;
-    setUpAll(() => api = File('lib/api/mimosa_api.dart').readAsStringSync());
+    setUpAll(() => api = libSource('lib/api/mimosa_api.dart'));
 
     test('🚨 عيّنة ثانية سريعة بعد أوّل جلب', () {
       // بلاغ ٢٠٢٦-٠٩-٠٢: «الترفك الوحيد يتأخّر — كلّ البيانات تظهر

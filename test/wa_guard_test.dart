@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/wa_contact_risk.dart';
+import 'support/lib_source.dart';
 
 /// حارس واتساب — طلب المستخدم ٢٠٢٦-٠٩-٠٢: تنبيهٌ قبل مراسلة من لم
 /// يسبق أن راسلك، لأنّ ذلك يعرّض الجلسة للحظر.
@@ -43,7 +44,7 @@ void main() {
   group('اللافتة متناسبة', () {
     late String src;
     setUpAll(() =>
-        src = File('lib/widgets/manual_wa_chip.dart').readAsStringSync());
+        src = libSource('lib/widgets/manual_wa_chip.dart'));
 
     test('🚨 الآمن لا يرى شيئاً', () {
       expect(src.contains('case WaRiskTier.safe:\n        return const SizedBox.shrink();'),

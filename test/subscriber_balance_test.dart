@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'support/lib_source.dart';
 
 /// كارت الرصيد وكارت النانو — بلاغا ٢٠٢٦-٠٩-٠٢.
 /// ⚠️ **درسٌ من ٢٠٢٦-٠٩-٠٣**: هذه الاختبارات مرّت كلّها بينما البطاقة
@@ -14,10 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   late String src, card;
   setUpAll(() {
-    src = File('lib/screens/subscribers/subscriber_detail_screen.dart')
-        .readAsStringSync();
-    card = File('lib/screens/subscribers/widgets/balance_card.dart')
-        .readAsStringSync();
+    src = libSource('lib/screens/subscribers/subscriber_detail_screen.dart');
+    card = libSource('lib/screens/subscribers/widgets/balance_card.dart');
   });
 
   group('الرصيد ثلاث حالات لا اثنتان', () {

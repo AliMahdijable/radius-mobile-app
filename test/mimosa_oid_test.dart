@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'support/lib_source.dart';
 
 /// خريطة OIDs ميموزا.
 ///
@@ -9,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// الشبكيّة واحدةً واحدة — ٢٠٢٦-٠٩-٠٢.
 void main() {
   late String src;
-  setUpAll(() => src = File('lib/api/mimosa_api.dart').readAsStringSync());
+  setUpAll(() => src = libSource('lib/api/mimosa_api.dart'));
 
   /// ما رآه الجهاز الحيّ ↔ ما عرضته لوحته.
   ///
@@ -91,8 +92,7 @@ void main() {
   group('سلوك التحديث', () {
     late String panel;
     setUpAll(() {
-      panel = File('lib/screens/network_devices/widgets/mimosa_live_panel.dart')
-          .readAsStringSync();
+      panel = libSource('lib/screens/network_devices/widgets/mimosa_live_panel.dart');
     });
 
     test('🚨 الجزئيّة لأوّل تحميل وحده', () {
@@ -105,9 +105,8 @@ void main() {
 
     test('اللوحات الثلاث متّفقة', () {
       for (final f in ['mikrotik', 'ubnt']) {
-        final other = File(
-                'lib/screens/network_devices/widgets/${f}_live_panel.dart')
-            .readAsStringSync();
+        final other = libSource(
+                'lib/screens/network_devices/widgets/${f}_live_panel.dart');
         expect(other.contains('isFirstLoad'), isTrue,
             reason: '$f فقدت الحارس');
       }
@@ -152,8 +151,7 @@ void main() {
   group('مدّة الوصلة', () {
     late String panel;
     setUpAll(() {
-      panel = File('lib/screens/network_devices/widgets/mimosa_live_panel.dart')
-          .readAsStringSync();
+      panel = libSource('lib/screens/network_devices/widgets/mimosa_live_panel.dart');
     });
 
     test('🚨 الـOID موجود ومستعلَم عنه', () {

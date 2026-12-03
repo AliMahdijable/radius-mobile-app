@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/services/deep_probe_scheduler.dart';
+import 'support/lib_source.dart';
 
 /// المرحلة ٢ — شعاع الجلب العميق.
 void main() {
@@ -160,9 +161,9 @@ void main() {
     late String live;
     late String card;
     setUpAll(() {
-      list = File('lib/screens/network_devices/network_devices_screen.dart').readAsStringSync();
-      live = File('lib/screens/network_devices/device_live_card.dart').readAsStringSync();
-      card = File('lib/screens/network_devices/widgets/device_big_card.dart').readAsStringSync();
+      list = libSource('lib/screens/network_devices/network_devices_screen.dart');
+      live = libSource('lib/screens/network_devices/device_live_card.dart');
+      card = libSource('lib/screens/network_devices/widgets/device_big_card.dart');
     });
 
     test('البطاقة ابن مباشر للقائمة', () {
@@ -185,7 +186,7 @@ void main() {
 
     test('لا جلسة ولا خانات للمعطّل', () {
       expect(card.contains('if (down)\n                  _DownLine('), isTrue, reason: 'المعطّل سطر «آخر ظهور» وحده');
-      final vitals = File('lib/screens/network_devices/device_vitals.dart').readAsStringSync();
+      final vitals = libSource('lib/screens/network_devices/device_vitals.dart');
       expect(vitals.contains("if (d.lastStatus == 'offline') return 'غير متّصل';"), isTrue,
           reason: 'والجلسة نفسها ممتنعة له');
     });
@@ -284,7 +285,7 @@ void main() {
   group('عرض البطاقة الكبيرة', () {
     late String card;
     setUpAll(() {
-      card = File('lib/screens/network_devices/widgets/device_big_card.dart').readAsStringSync();
+      card = libSource('lib/screens/network_devices/widgets/device_big_card.dart');
     });
 
     test('البطاقة لا تفتح جلسة — ترسم ما وصل', () {
@@ -310,10 +311,8 @@ void main() {
     late String vitals;
     late String card;
     setUpAll(() {
-      vitals = File('lib/screens/network_devices/device_vitals.dart')
-          .readAsStringSync();
-      card = File('lib/screens/network_devices/widgets/device_big_card.dart')
-          .readAsStringSync();
+      vitals = libSource('lib/screens/network_devices/device_vitals.dart');
+      card = libSource('lib/screens/network_devices/widgets/device_big_card.dart');
     });
 
     test('PeerLink يحمل الحقل', () {
@@ -405,8 +404,8 @@ void main() {
     late String card;
     late String list;
     setUpAll(() {
-      card = File('lib/screens/network_devices/widgets/device_big_card.dart').readAsStringSync();
-      list = File('lib/screens/network_devices/network_devices_screen.dart').readAsStringSync();
+      card = libSource('lib/screens/network_devices/widgets/device_big_card.dart');
+      list = libSource('lib/screens/network_devices/network_devices_screen.dart');
     });
 
     test('اتّجاه صريح للرقم ووحدته', () {
@@ -446,8 +445,7 @@ void main() {
     });
 
     test('المهلة مطبَّقة على التشغيل لا على الإدراج', () {
-      final src = File('lib/services/deep_probe_scheduler.dart')
-          .readAsStringSync();
+      final src = libSource('lib/services/deep_probe_scheduler.dart');
       expect(src.contains('.timeout(jobTimeout)'), isTrue);
       final i = src.indexOf('.timeout(jobTimeout)');
       final j = src.indexOf('whenComplete', i);
@@ -499,8 +497,7 @@ void main() {
     });
 
     test('البطاقة تطلب الأولويّة حين لا قيمة عندها', () {
-      final wall = File('lib/screens/network_devices/device_live_card.dart')
-          .readAsStringSync();
+      final wall = libSource('lib/screens/network_devices/device_live_card.dart');
       expect(wall.contains('first: urgent || st.vitals == null'), isTrue);
       // والطازج يُحترم حتّى مع الاستعجال — لا جلسة لجهازٍ قُرئ قبل ثوانٍ. يتخطّاه [force] وحده: الطريق تغيّر («وضع VPN»
       // شُغّل/أُطفئ — ٧ نوفمبر) فما قيل قبله («خارج شبكتك») لم يعد صادقاً.
@@ -531,11 +528,9 @@ void main() {
     late String wall;
     late String mtk;
     setUpAll(() {
-      vitals = File('lib/screens/network_devices/device_vitals.dart')
-          .readAsStringSync();
-      wall = File('lib/screens/network_devices/device_live_card.dart')
-          .readAsStringSync();
-      mtk = File('lib/api/mikrotik_api.dart').readAsStringSync();
+      vitals = libSource('lib/screens/network_devices/device_vitals.dart');
+      wall = libSource('lib/screens/network_devices/device_live_card.dart');
+      mtk = libSource('lib/api/mikrotik_api.dart');
     });
 
     test('🚨 وضعٌ خفيف يقف عند الطبقة الأولى', () {
@@ -555,7 +550,7 @@ void main() {
       expect(vitals.contains('vitalsOnly: !detailed'), isTrue);
       expect(wall.contains('detailed: true,'), isTrue);
       expect(wall.contains('.putRaw(widget.device.id, r.raw!, detailed: true);'), isTrue);
-      final warm = File('lib/services/device_warmup.dart').readAsStringSync();
+      final warm = libSource('lib/services/device_warmup.dart');
       expect(warm.contains('DeviceVitals.fetch(d);'), isTrue, reason: 'التسخين خفيف — لا يزاحم المرئيّ بجلسةٍ كاملة');
     });
 
@@ -573,7 +568,7 @@ void main() {
   group('التسخين لا يزاحم المرئيّ', () {
     late String warm;
     setUpAll(() =>
-        warm = File('lib/services/device_warmup.dart').readAsStringSync());
+        warm = libSource('lib/services/device_warmup.dart'));
 
     test('🚨 ينتظر اكتمال جلسته قبل التالية', () {
       // كانت تُطلَق كلّ ٣ث وجلسة ميكروتك ١٥ث — فتتراكم خمسُ مهامّ على

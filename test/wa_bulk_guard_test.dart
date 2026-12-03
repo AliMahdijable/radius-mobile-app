@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/server_source.dart';
+import 'support/lib_source.dart';
 
 /// حارس الحظر الجماعيّ — ٢٠٢٦-٠٩-٠٣.
 ///
@@ -17,9 +18,9 @@ import 'support/server_source.dart';
 void main() {
   late String api, screen;
   setUpAll(() {
-    api = File('lib/api/wa_contact_risk.dart').readAsStringSync();
+    api = libSource('lib/api/wa_contact_risk.dart');
     screen =
-        File('lib/screens/broadcast/broadcast_screen.dart').readAsStringSync();
+        libSource('lib/screens/broadcast/broadcast_screen.dart');
   });
 
   // جهة الخادم تُطابَق بمصدر Pro نفسه (على الخادم، أو PRO_SERVER_ROOT) — وحيث لا مصدر تُتخطّى بسببٍ مكتوب.
@@ -27,8 +28,8 @@ void main() {
   group('جهة الخادم', () {
     late String server, db;
     setUpAll(() {
-      server = File('$root/server.js').readAsStringSync();
-      db = File('$root/database/db.js').readAsStringSync();
+      server = libSource('$root/server.js');
+      db = libSource('$root/database/db.js');
     });
 
     test('🚨 الاستبعاد الافتراضيّ في الخادم لا في العميل وحده', () {
@@ -96,7 +97,7 @@ void main() {
   test('العدّ يُقرأ من summary لا من الجذر', () {
     // كان يُقرأ من الجذر فيرجع null دائماً، فيعرض التطبيق عدد
     // المستهدَفين بدل ما دخل الطابور فعلاً.
-    final b = File('lib/api/broadcast_api.dart').readAsStringSync();
+    final b = libSource('lib/api/broadcast_api.dart');
     expect(b.contains("sum['queued']"), isTrue);
     expect(b.contains("sum['excludedHighRisk']"), isTrue);
   });

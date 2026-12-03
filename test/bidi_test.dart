@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/core/util/bidi.dart';
+import 'support/lib_source.dart';
 
 /// عزل ثنائيّ الاتّجاه — حالات حقيقيّة من لقطتَي ٢٠٢٦-٠٩-٠١.
 void main() {
@@ -47,8 +48,7 @@ void main() {
     // «نظرة عامّة» أُلغيت (٣١ أكتوبر) وصار عرضها «بطاقات كبيرة» — المواضع نفسها على البطاقة الجديدة.
     late String card;
     setUpAll(() {
-      card = File('lib/screens/network_devices/widgets/device_big_card.dart')
-          .readAsStringSync();
+      card = libSource('lib/screens/network_devices/widgets/device_big_card.dart');
     });
 
     // كلّ سطر هنا عطلٌ رآه المستخدم بعينه في لقطة.

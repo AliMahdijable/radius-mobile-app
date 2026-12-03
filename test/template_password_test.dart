@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/broadcast_api.dart';
 import 'package:rad_mysvcs/api/whatsapp_api.dart';
+import 'support/lib_source.dart';
 
 /// «كلمة سر المشترك» `{password}` في قوالب الرسائل (١٠ نوفمبر ٢٠٢٦ — الخادم add724a).
 ///
@@ -41,7 +42,7 @@ void main() {
   test('الشريحة معروضة في محرّر القوالب والتبليغات', () {
     expect(WhatsAppApi.kPasswordVariable, '{password}');
     expect(BroadcastVariables.all.any((v) => v.token == '{password}'), isTrue);
-    final editor = File('lib/screens/whatsapp/whatsapp_templates_screen.dart').readAsStringSync();
+    final editor = libSource('lib/screens/whatsapp/whatsapp_templates_screen.dart');
     expect(editor.contains("'{password}': 'كلمة مرور المشترك'"), isTrue);
     final vars = RegExp(r'static const _subscriberVariables = <String>\[(.*?)\];', dotAll: true).firstMatch(editor)!.group(1)!;
     expect(vars.contains("'{password}'"), isTrue);
@@ -49,7 +50,7 @@ void main() {
   });
 
   test('التلقائيّ يرسل المتغيّر للخادم (لا الكلمة)، واليدويّ والمعاينة بالكلمة', () {
-    final api = File('lib/api/whatsapp_api.dart').readAsStringSync();
+    final api = libSource('lib/api/whatsapp_api.dart');
     // sendTemplateWithPreview: المعاينة واليدويّ من rendered (fillPassword)، والتلقائيّ من base
     // (٣٠ نوفمبر عصراً) الكلمة تُقرأ مرّةً: المعاينة واليدويّ بها، ونسخة التطبيق من نصٍّ معدَّل بلا سطرها (withoutPassword)
     expect(api.contains('final pw = await passwordOf(base, sub);'), isTrue);
@@ -61,7 +62,7 @@ void main() {
             .hasMatch(api),
         isTrue);
     expect(api.contains('withoutPassword(choice.message!, pw)'), isTrue);
-    final flow = File('lib/screens/subscribers/connection_alert_flow.dart').readAsStringSync();
+    final flow = libSource('lib/screens/subscribers/connection_alert_flow.dart');
     expect(flow.contains('final message = await WhatsAppApi.fillPassword(base, sub);'), isTrue);
     expect(RegExp(r"message: base,\s*intent: 'connection_alert'").hasMatch(flow), isTrue);
   });

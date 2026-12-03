@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/desk_device_kit.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
+import 'support/lib_source.dart';
 
 /// نقر الآيبي يفتح صفحة الجهاز (١٨ نوفمبر — المالك: «الآيبي بصفحات المشتركين بنسخة الحاسوب (مايكروسوفت) النقر يسوي نسخ — خلّه
 /// يفتح صفحة الويب مثل كارت المشترك، ونفسه بقسم الأجهزة وأقسام الفحص الشامل للمشتركين والأجهزة»). [DeviceIpLink] في كلّ موضع:
@@ -47,7 +48,7 @@ void main() {
   });
 
   test('المواضع: جدول المشتركين والفحص الشامل ولوحات الأجهزة تعرض العنوان رابطاً لا نسخاً بالنقر', () {
-    String src(String p) => File(p).readAsStringSync();
+    String src(String p) => libSource(p);
 
     final table = src('lib/screens/subscribers/widgets/subscriber_table_row.dart');
     expect(table, contains('if (ip.isNotEmpty) DeviceIpLink(ip, style: _monoStyle(sub.isOnline)),'));
