@@ -224,7 +224,7 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.activity,
+        icon: LucideIcons.activity300,
         title: 'الاستهلاك',
         subtitle: Sees.nameOf(widget.sub.fullName, widget.sub.username),
         onClose: () => Navigator.of(context).pop(),
@@ -251,7 +251,7 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
               child: Center(child: CircularProgressIndicator()),
             )
           else if (_error != null)
-            _Notice(icon: LucideIcons.triangleAlert, text: _error!)
+            _Notice(icon: LucideIcons.triangleAlert300, text: _error!)
           else if (_totalsOnly)
             _KitTotals(
               totals: _totals,
@@ -260,7 +260,7 @@ class _ConsumptionSheetState extends State<_ConsumptionSheet> {
             )
           else if (_report == null || _report!.isEmpty)
             const _Notice(
-              icon: LucideIcons.inbox,
+              icon: LucideIcons.inbox300,
               text: 'لا استهلاك مسجَّل في هذه المدّة',
             )
           else ...[
@@ -408,7 +408,7 @@ class _PeriodBar extends StatelessWidget {
       children: [
         IconButton(
           onPressed: onPrev,
-          icon: Icon(LucideIcons.chevronRight, size: 18, color: AppColors.textMid),
+          icon: Icon(LucideIcons.chevronRight300, size: 18, color: AppColors.textMid),
         ),
         Expanded(
           child: Text(
@@ -420,7 +420,7 @@ class _PeriodBar extends StatelessWidget {
         IconButton(
           onPressed: onNext,
           icon: Icon(
-            LucideIcons.chevronLeft,
+            LucideIcons.chevronLeft300,
             size: 18,
             // المعطَّل باهت: الحدّ الزمنيّ يُرى لا يُكتشف بالمحاولة.
             color: onNext == null ? AppColors.textLow : AppColors.textMid,

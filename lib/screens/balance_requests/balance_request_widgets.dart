@@ -24,22 +24,22 @@ String balanceReqIqdSigned(num v) => v.round() < 0 ? '$kCurrencyCode \u2066${for
 
 /// حال الطلب: [forParent] = كما يراه الأعلى («بانتظارك»)، وإلّا كما يراه صاحبه («بانتظار مديرك»).
 ({String label, AppTone tone, IconData icon}) balanceReqStatus(BalanceRequest r, {bool forParent = false}) => switch (r.status) {
-      'pending' => (label: forParent ? 'بانتظارك' : 'بانتظار مديرك', tone: AppTone.warning, icon: LucideIcons.hourglass),
-      'processing' => (label: r.unverified ? 'قيد التأكّد' : 'قيد الشحن', tone: AppTone.info, icon: LucideIcons.loader),
-      'done' => (label: 'شُحن', tone: AppTone.success, icon: LucideIcons.circleCheck),
-      'rejected' => (label: 'مرفوض', tone: AppTone.danger, icon: LucideIcons.circleX),
-      'cancelled' => (label: 'أُلغي', tone: AppTone.neutral, icon: LucideIcons.ban),
-      'expired' => (label: 'انتهى بلا ردّ', tone: AppTone.neutral, icon: LucideIcons.clock),
-      _ => (label: r.status, tone: AppTone.neutral, icon: LucideIcons.circle),
+      'pending' => (label: forParent ? 'بانتظارك' : 'بانتظار مديرك', tone: AppTone.warning, icon: LucideIcons.hourglass300),
+      'processing' => (label: r.unverified ? 'قيد التأكّد' : 'قيد الشحن', tone: AppTone.info, icon: LucideIcons.loader300),
+      'done' => (label: 'شُحن', tone: AppTone.success, icon: LucideIcons.circleCheck300),
+      'rejected' => (label: 'مرفوض', tone: AppTone.danger, icon: LucideIcons.circleX300),
+      'cancelled' => (label: 'أُلغي', tone: AppTone.neutral, icon: LucideIcons.ban300),
+      'expired' => (label: 'انتهى بلا ردّ', tone: AppTone.neutral, icon: LucideIcons.clock300),
+      _ => (label: r.status, tone: AppTone.neutral, icon: LucideIcons.circle300),
     };
 
 IconData balanceReqMethodIcon(String method) => switch (method) {
-      'zaincash' => LucideIcons.smartphone,
-      'master' => LucideIcons.creditCard,
-      'other' => LucideIcons.landmark,
-      'cash' => LucideIcons.banknote,
-      'loan' => LucideIcons.hourglass,
-      _ => LucideIcons.wallet,
+      'zaincash' => LucideIcons.smartphone300,
+      'master' => LucideIcons.creditCard300,
+      'other' => LucideIcons.landmark300,
+      'cash' => LucideIcons.banknote300,
+      'loan' => LucideIcons.hourglass300,
+      _ => LucideIcons.wallet300,
     };
 
 AppTone balanceReqMethodTone(String method) => switch (method) {

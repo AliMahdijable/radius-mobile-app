@@ -100,7 +100,7 @@ class _PayOffersStripState extends State<PayOffersStrip> {
           padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.sm),
           child: Row(
             children: [
-              Icon(LucideIcons.gift, size: 14, color: tone.fill),
+              Icon(LucideIcons.gift300, size: 14, color: tone.fill),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(
@@ -111,7 +111,7 @@ class _PayOffersStripState extends State<PayOffersStrip> {
                 ),
               ),
               const SizedBox(width: Sp.sm),
-              Icon(LucideIcons.chevronLeft, size: 16, color: tone.fill),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: tone.fill),
             ],
           ),
         ),
@@ -197,7 +197,7 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
     final items = _items;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.gift,
+        icon: LucideIcons.gift300,
         // قصيرٌ يتّسع بأضيق شاشة وخطٍّ ١٫٢ — وكلّ صفٍّ يقول «عرض الشهرين الخاص — شهران»
         title: 'طلبات العرض',
         subtitle: 'من تطبيق المشترك — المبلغ يُخصم من محفظتك بموقع الشحن',
@@ -285,7 +285,7 @@ class _PayOffersSheetState extends State<_PayOffersSheet> {
             child: FilledButton.icon(
               key: ValueKey('pay-offer-approve-${o.id}'),
               onPressed: o.idx == null ? null : () => _approve(o),
-              icon: const Icon(LucideIcons.gift, size: 18),
+              icon: const Icon(LucideIcons.gift300, size: 18),
               label: const Text('موافقة'),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.brand,

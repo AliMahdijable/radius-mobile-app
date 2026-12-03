@@ -44,7 +44,7 @@ class SubscriberColumnsButton extends StatelessWidget {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
                 textStyle: AppType.label().copyWith(fontSize: 14, fontWeight: FontWeight.w600),
               ),
-              icon: const Icon(LucideIcons.columns3, size: 17),
+              icon: const Icon(LucideIcons.columns3300, size: 17),
               label: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -159,7 +159,7 @@ class SubscriberColumnsEditor extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.sm, Sp.sm, 0),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.moveHorizontal, size: 14, color: AppColors.textMid),
+                    Icon(LucideIcons.moveHorizontal300, size: 14, color: AppColors.textMid),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -177,13 +177,13 @@ class SubscriberColumnsEditor extends StatelessWidget {
                     onPressed: () => SubscriberColumnPrefs.set([
                       for (final e in layout) (e.$1, true),
                     ]),
-                    icon: const Icon(LucideIcons.eye, size: 16),
+                    icon: const Icon(LucideIcons.eye300, size: 16),
                     label: Text('desktop.show_all'.tr()),
                   ),
                   const Spacer(),
                   TextButton.icon(
                     onPressed: SubscriberColumnPrefs.isDefault ? null : SubscriberColumnPrefs.reset,
-                    icon: const Icon(LucideIcons.rotateCcw, size: 16),
+                    icon: const Icon(LucideIcons.rotateCcw300, size: 16),
                     label: Text('desktop.columns_reset'.tr()),
                   ),
                 ],
@@ -240,7 +240,7 @@ class _ColumnRowState extends State<_ColumnRow> {
                 child: SizedBox(
                   width: 32,
                   height: widget.height,
-                  child: Icon(LucideIcons.gripVertical, size: 16, color: AppColors.textLow),
+                  child: Icon(LucideIcons.gripVertical300, size: 16, color: AppColors.textLow),
                 ),
               ),
             ),

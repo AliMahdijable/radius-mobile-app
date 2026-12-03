@@ -142,7 +142,7 @@ class _SettleSheetState extends State<_SettleSheet> {
     final p = _preview;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         title: 'settle.sheet_title'.tr(),
         subtitle: [
           if ((widget.companyName ?? '').trim().isNotEmpty) '«${widget.companyName!.trim()}»',
@@ -156,7 +156,7 @@ class _SettleSheetState extends State<_SettleSheet> {
         label: p == null
             ? 'settle.confirm_plain'.tr()
             : 'settle.confirm'.tr(namedArgs: {'amt': formatIQD(_received)}),
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         enabled: p != null && !_loading,
         busy: _submitting,
         onPressed: _submit,
@@ -281,7 +281,7 @@ class _SettleSheetState extends State<_SettleSheet> {
                   // بأيقونة: الشريحة بلا أيقونة تفرض LTR (مصمَّمة للأرقام).
                   SheetQuickChip(
                     label: 'settle.full_amount'.tr(),
-                    icon: LucideIcons.checkCheck,
+                    icon: LucideIcons.checkCheck300,
                     selected: _received == _full,
                     onTap: () => _setReceived(_full),
                   ),
@@ -310,7 +310,7 @@ class _SettleSheetState extends State<_SettleSheet> {
     final carried = p.expected - _received;
     if (carried.abs() < 0.005) {
       return SheetResultBanner(
-        icon: LucideIcons.circleCheck,
+        icon: LucideIcons.circleCheck300,
         label: 'settle.diff_zero'.tr(),
         value: '0',
         tone: AppTone.success,
@@ -318,7 +318,7 @@ class _SettleSheetState extends State<_SettleSheet> {
     }
     if (carried > 0) {
       return SheetResultBanner(
-        icon: LucideIcons.info,
+        icon: LucideIcons.info300,
         label: 'settle.diff_left'.tr(),
         value: settleMoney(carried),
         tone: AppTone.warning,
@@ -326,14 +326,14 @@ class _SettleSheetState extends State<_SettleSheet> {
     }
     if (p.expected < 0 && _received == 0) {
       return SheetResultBanner(
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         label: 'settle.diff_deficit'.tr(),
         value: settleMoney(carried),
         tone: AppTone.danger,
       );
     }
     return SheetResultBanner(
-      icon: LucideIcons.info,
+      icon: LucideIcons.info300,
       label: 'settle.diff_over'.tr(),
       value: settleMoney(carried),
       tone: AppTone.info,

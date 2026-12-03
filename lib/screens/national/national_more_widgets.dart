@@ -27,7 +27,7 @@ class NationalLockedBox extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.icon)),
-            child: Icon(LucideIcons.lock, size: 24, color: AppColors.textLow),
+            child: Icon(LucideIcons.lock300, size: 24, color: AppColors.textLow),
           ),
           const SizedBox(height: Sp.md),
           Text(title, textAlign: TextAlign.center, style: AppType.label(color: AppColors.textHi)),

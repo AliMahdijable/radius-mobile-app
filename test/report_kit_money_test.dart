@@ -17,9 +17,9 @@ void main() {
   });
 
   test('بطاقة الرقم تحمل الإشارة', () {
-    const k = RpKpi(label: 'الصافي', value: -12500, icon: LucideIcons.trendingDown, tone: RpTone.loss);
+    const k = RpKpi(label: 'الصافي', value: -12500, icon: LucideIcons.trendingDown300, tone: RpTone.loss);
     expect(k.text, 'IQD $fsi−12,500$pdi');
-    const c = RpKpi(label: 'تفعيل', value: 12, icon: LucideIcons.zap, tone: RpTone.info, isCount: true, unit: 'تفعيل');
+    const c = RpKpi(label: 'تفعيل', value: 12, icon: LucideIcons.zap300, tone: RpTone.info, isCount: true, unit: 'تفعيل');
     expect(c.text, '12 تفعيل');
   });
 

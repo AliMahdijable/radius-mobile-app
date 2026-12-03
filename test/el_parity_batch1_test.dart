@@ -168,7 +168,7 @@ void main() {
       final server = await openList(t, s1Owner);
       expect(renewPill(), findsOneWidget, reason: 'بمكانه لا مخفيّ');
       expect(
-          find.descendant(of: renewPill(), matching: find.byIcon(LucideIcons.lock)),
+          find.descendant(of: renewPill(), matching: find.byIcon(LucideIcons.lock300)),
           findsOneWidget);
 
       await t.tap(renewPill());
@@ -194,7 +194,7 @@ void main() {
         ),
       );
       expect(
-          find.descendant(of: renewPill(), matching: find.byIcon(LucideIcons.lock)),
+          find.descendant(of: renewPill(), matching: find.byIcon(LucideIcons.lock300)),
           findsOneWidget);
       await t.tap(renewPill());
       await t.pump();
@@ -207,11 +207,11 @@ void main() {
       await openList(t, s1bSasOwner);
       expect(renewPill(), findsOneWidget);
       expect(
-          find.descendant(of: renewPill(), matching: find.byIcon(LucideIcons.lock)),
+          find.descendant(of: renewPill(), matching: find.byIcon(LucideIcons.lock300)),
           findsNothing);
       expect(
           find.descendant(
-              of: renewPill(), matching: find.byIcon(LucideIcons.calendarPlus)),
+              of: renewPill(), matching: find.byIcon(LucideIcons.calendarPlus300)),
           findsOneWidget);
       await _drain(t);
     });

@@ -218,7 +218,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
         _amount > 0 && _originalPrice > 0 && _amount >= _originalPrice;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.tag,
+        icon: LucideIcons.tag300,
         title: 'خصم سريع',
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
@@ -229,7 +229,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
         label: _submitting
             ? 'جارٍ الحفظ...'
             : (_isRemoval ? 'حذف الخصم' : (_amount > 0 ? 'حفظ الخصم' : 'حفظ')),
-        icon: _isRemoval ? LucideIcons.trash2 : LucideIcons.tag,
+        icon: _isRemoval ? LucideIcons.trash2300 : LucideIcons.tag300,
         color: accent,
         enabled: _canSubmit,
         busy: _submitting,
@@ -298,7 +298,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
                 if (_fixedPrice != null) ...[
                   const SizedBox(height: Sp.lg),
                   SheetResultBanner(
-                    icon: LucideIcons.banknote,
+                    icon: LucideIcons.banknote300,
                     label: 'sp.fixed_overrides_discount'
                         .tr(args: [formatIQD(_fixedPrice!.round())]),
                     value: 'sp.discount_kept'.tr(),
@@ -316,7 +316,7 @@ class _QuickDiscountSheetState extends State<_QuickDiscountSheet> {
                 if (overshoot) ...[
                   const SizedBox(height: Sp.md),
                   const SheetResultBanner(
-                    icon: LucideIcons.triangleAlert,
+                    icon: LucideIcons.triangleAlert300,
                     label: 'الخصم يساوي السعر أو يتجاوزه',
                     value: 'السعر النهائي 0',
                     tone: AppTone.warning,

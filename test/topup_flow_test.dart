@@ -428,7 +428,7 @@ void main() {
     expect(find.text('طريقة الشحن'), findsNothing);
     expect(find.text('رصيد صفحتك'), findsNothing);
     // صفّ السجلّ كلّه زرّ «تحقّق» (أيقونة التحديث) — «انتهت المهلة» تُراجَع.
-    final checkBtn = find.byIcon(LucideIcons.refreshCw);
+    final checkBtn = find.byIcon(LucideIcons.refreshCw300);
     expect(checkBtn, findsOneWidget, reason: '«انتهت المهلة» تُراجَع بـ«تحقّق»');
     await t.tap(checkBtn);
     await t.pumpAndSettle();
@@ -548,7 +548,7 @@ void main() {
       await pumpSim(t, v, home: (_) => const MoreModulesScreen());
       await t.scrollUntilVisible(find.text('شحن رصيد الصفحة'), 200);
       final tile = find.ancestor(
-          of: find.byIcon(LucideIcons.banknoteArrowUp),
+          of: find.byIcon(LucideIcons.banknoteArrowUp300),
           matching: find.byType(InkWell));
       expect(find.descendant(of: tile.first, matching: find.byType(PermLockIcon)),
           findsOneWidget);
@@ -604,7 +604,7 @@ void main() {
       await t.scrollUntilVisible(find.text('شحن رصيد الصفحة'), 200);
       expect(find.text('متوقّف مؤقّتاً — تابِع عمليّاتك التي لم تُحسم'), findsOneWidget);
       final tile = find.ancestor(
-          of: find.byIcon(LucideIcons.banknoteArrowUp),
+          of: find.byIcon(LucideIcons.banknoteArrowUp300),
           matching: find.byType(InkWell));
       expect(find.descendant(of: tile.first, matching: find.byType(PermLockIcon)), findsNothing);
       await simDrain(t);

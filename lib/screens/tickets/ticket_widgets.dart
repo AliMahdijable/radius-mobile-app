@@ -25,13 +25,13 @@ import 'tickets_screen.dart';
 String ticketsSectionTitle() => ProviderService.isKit && ProviderService.parentIsZone ? 'تذاكر المشتركين' : 'التذاكر';
 
 ({String label, Color fg, Color bg, IconData icon}) ticketStatusMeta(String status) => switch (status) {
-      'open' => (label: 'بانتظارك', fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg, icon: LucideIcons.hourglass),
-      'answered' => (label: 'تمّ الردّ', fg: AppColors.info, bg: AppColors.infoSoftBg, icon: LucideIcons.messageSquareText),
-      'in_progress' => (label: 'قيد المعالجة', fg: AppColors.brand, bg: AppColors.brandSoftBg, icon: LucideIcons.wrench),
-      'resolved' => (label: 'تمّ الحلّ', fg: AppColors.success, bg: AppColors.successSoftBg, icon: LucideIcons.circleCheck),
-      'closed' => (label: 'مغلقة', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.archive),
-      'cancelled' => (label: 'ألغاها المشترك', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.x),
-      _ => (label: status, fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.ticket),
+      'open' => (label: 'بانتظارك', fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg, icon: LucideIcons.hourglass300),
+      'answered' => (label: 'تمّ الردّ', fg: AppColors.info, bg: AppColors.infoSoftBg, icon: LucideIcons.messageSquareText300),
+      'in_progress' => (label: 'قيد المعالجة', fg: AppColors.brand, bg: AppColors.brandSoftBg, icon: LucideIcons.wrench300),
+      'resolved' => (label: 'تمّ الحلّ', fg: AppColors.success, bg: AppColors.successSoftBg, icon: LucideIcons.circleCheck300),
+      'closed' => (label: 'مغلقة', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.archive300),
+      'cancelled' => (label: 'ألغاها المشترك', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.x300),
+      _ => (label: status, fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.ticket300),
     };
 
 /// سطر الحدث في المحادثة («قيد المعالجة» …).
@@ -74,7 +74,7 @@ class TicketStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = moved
-        ? (label: 'انتقل المشترك', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.arrowRightLeft)
+        ? (label: 'انتقل المشترك', fg: AppColors.textMid, bg: AppColors.surfaceSunken, icon: LucideIcons.arrowRightLeft300)
         : ticketStatusMeta(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 3),
@@ -127,7 +127,7 @@ class TicketTile extends StatelessWidget {
                 key: ValueKey('ticket-task-${t.id}'),
                 padding: const EdgeInsets.only(top: 2),
                 child: Row(children: [
-                  Icon(LucideIcons.hardHat, size: 12, color: AppColors.brand),
+                  Icon(LucideIcons.hardHat300, size: 12, color: AppColors.brand),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text('مهمّة · ${task!.statusLabel}',
@@ -185,7 +185,7 @@ class TicketTile extends StatelessWidget {
               ]),
             ),
             const SizedBox(width: Sp.xs),
-            Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
           ]),
         ),
       ),
@@ -234,7 +234,7 @@ class TicketInboxSection extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: Sp.sm),
               child: Row(children: [
-                Icon(LucideIcons.ticket, size: 18, color: AppColors.info),
+                Icon(LucideIcons.ticket300, size: 18, color: AppColors.info),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Row(children: [

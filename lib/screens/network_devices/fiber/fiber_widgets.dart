@@ -326,7 +326,7 @@ class FiberNotice extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
           decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: tone.softBorder)),
           child: Row(children: [
-            Icon(icon ?? LucideIcons.info, size: 18, color: tone.onSoft),
+            Icon(icon ?? LucideIcons.info300, size: 18, color: tone.onSoft),
             const SizedBox(width: Sp.sm),
             Expanded(child: Text(iso(text), style: AppType.body(color: tone.onSoft), maxLines: 4, overflow: TextOverflow.ellipsis)),
             if (onRetry != null)
@@ -366,7 +366,7 @@ class FiberStaleNotice extends StatelessWidget {
     return FiberNotice(
       text: 'قراءة محفوظة من ${FiberText.when(at)} — نقرأ الأولت الآن…',
       tone: AppTone.info,
-      icon: LucideIcons.history,
+      icon: LucideIcons.history300,
     );
   }
 }

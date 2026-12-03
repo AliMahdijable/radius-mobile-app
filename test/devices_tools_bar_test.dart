@@ -49,11 +49,11 @@ void main() {
     keys: {'devices.view': true},
   );
 
-  final siren = find.byIcon(LucideIcons.siren);
-  final view = find.byIcon(LucideIcons.list);
-  final refresh = find.byIcon(LucideIcons.refreshCw);
-  final more = find.byIcon(LucideIcons.ellipsisVertical);
-  final add = find.byIcon(LucideIcons.plus);
+  final siren = find.byIcon(LucideIcons.siren300);
+  final view = find.byIcon(LucideIcons.list300);
+  final refresh = find.byIcon(LucideIcons.refreshCw300);
+  final more = find.byIcon(LucideIcons.ellipsisVertical300);
+  final add = find.byIcon(LucideIcons.plus300);
 
   Future<void> settle(WidgetTester t, {int seconds = 2}) async {
     for (var i = 0; i < seconds * 10; i++) {
@@ -160,7 +160,7 @@ void main() {
     final listItem = find.byKey(const ValueKey('devices-view-list'));
     final bigItem = find.byKey(const ValueKey('devices-view-big'));
     bool checked(Finder item) =>
-        find.descendant(of: item, matching: find.byIcon(LucideIcons.check)).evaluate().isNotEmpty;
+        find.descendant(of: item, matching: find.byIcon(LucideIcons.check300)).evaluate().isNotEmpty;
     await t.tap(more);
     await t.pumpAndSettle();
     expect(find.text('عرض قائمة'), findsOneWidget);

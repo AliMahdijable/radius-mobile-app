@@ -247,7 +247,7 @@ class _PickerSheetState extends State<_PickerSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userSearch,
+        icon: LucideIcons.userSearch300,
         title: widget.title,
         subtitle: (widget.debtorsOnly ? 'اختر مشتركاً عليه دين' : 'اختر مشتركاً') +
             (!_merged
@@ -264,7 +264,7 @@ class _PickerSheetState extends State<_PickerSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.md, Sp.xl, Sp.md),
             child: SheetBox(
-              icon: LucideIcons.search,
+              icon: LucideIcons.search300,
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 4),
               child: TextField(
                 controller: _searchCtrl,
@@ -278,7 +278,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
-                          icon: const Icon(LucideIcons.x, size: 16),
+                          icon: const Icon(LucideIcons.x300, size: 16),
                           color: AppColors.textMid,
                           visualDensity: VisualDensity.compact,
                           onPressed: () => _searchCtrl.clear(),
@@ -310,7 +310,7 @@ class _PickerSheetState extends State<_PickerSheet> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(_bigError == null ? LucideIcons.search : LucideIcons.circleAlert,
+              Icon(_bigError == null ? LucideIcons.search300 : LucideIcons.circleAlert300,
                   size: 32, color: _bigError == null ? AppColors.textLow : AppColors.error),
               const SizedBox(height: Sp.sm),
               Text(
@@ -322,7 +322,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 const SizedBox(height: Sp.sm),
                 OutlinedButton.icon(
                   onPressed: _bigSearch,
-                  icon: const Icon(LucideIcons.refreshCw, size: 14),
+                  icon: const Icon(LucideIcons.refreshCw300, size: 14),
                   label: const Text('إعادة المحاولة'),
                 ),
               ],
@@ -336,7 +336,7 @@ class _PickerSheetState extends State<_PickerSheet> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(LucideIcons.circleAlert, color: AppColors.error, size: 32),
+            Icon(LucideIcons.circleAlert300, color: AppColors.error, size: 32),
             const SizedBox(height: Sp.sm),
             Text(
               'تعذّر جلب المشتركين',
@@ -348,7 +348,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 setState(() => _loading = true);
                 _load();
               },
-              icon: const Icon(LucideIcons.refreshCw, size: 14),
+              icon: const Icon(LucideIcons.refreshCw300, size: 14),
               label: const Text('إعادة المحاولة'),
             ),
           ],
@@ -376,7 +376,7 @@ class _PickerSheetState extends State<_PickerSheet> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.searchX, size: 36, color: AppColors.textLow),
+              Icon(LucideIcons.searchX300, size: 36, color: AppColors.textLow),
               const SizedBox(height: Sp.sm),
               Text(
                 widget.debtorsOnly && _query.trim().isEmpty
@@ -446,7 +446,7 @@ class _Row extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Icon(
-                  sub.isOnline ? LucideIcons.wifi : LucideIcons.wifiOff,
+                  sub.isOnline ? LucideIcons.wifi300 : LucideIcons.wifiOff300,
                   color: statusColor,
                   size: 14,
                 ),
@@ -539,7 +539,7 @@ class _Row extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ],
           ),
         ),

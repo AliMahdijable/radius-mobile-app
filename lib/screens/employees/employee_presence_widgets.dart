@@ -103,7 +103,7 @@ class _EmployeesPresenceSheetState extends State<EmployeesPresenceSheet> {
       });
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.activity,
+        icon: LucideIcons.activity300,
         title: 'نشاط الموظفين',
         subtitle: '${_list.onlineCount} متّصل الآن من ${_list.total}',
         onClose: () => Navigator.of(context).pop(),
@@ -277,7 +277,7 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
               ),
               if (r.platformLabel != null) ...[
                 const SizedBox(width: Sp.sm),
-                Icon(LucideIcons.monitorSmartphone, size: 13, color: AppColors.textMid),
+                Icon(LucideIcons.monitorSmartphone300, size: 13, color: AppColors.textMid),
                 const SizedBox(width: Sp.xs),
                 Text(
                   r.appBuild == null ? r.platformLabel! : '${r.platformLabel} · ${r.appBuild}',
@@ -318,7 +318,7 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
         const SizedBox(height: Sp.sm),
         Row(
           children: [
-            Icon(LucideIcons.clock, size: 13, color: AppColors.textLow),
+            Icon(LucideIcons.clock300, size: 13, color: AppColors.textLow),
             const SizedBox(width: Sp.x6),
             Expanded(
               child: Text(
@@ -410,7 +410,7 @@ class _EmployeeActivitySheetState extends State<EmployeeActivitySheet> {
     final d = _d;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.activity,
+        icon: LucideIcons.activity300,
         title: 'نشاط الموظف',
         subtitle: widget.name,
         onClose: () => Navigator.of(context).pop(),

@@ -98,7 +98,7 @@ class _ToneSheetState extends State<ToneSheet> {
         title: t.name,
         sub: t.kind == ToneKind.voice ? '«${keepTogether(c.phrase)}» — تعرف شنو وصلك بدون ما تشوف الموبايل' : t.hint,
         badge: t.kind == ToneKind.voice && isRequest ? 'مقترح' : null,
-        icon: t.kind == ToneKind.voice ? LucideIcons.audioLines : (t.kind == ToneKind.phone ? LucideIcons.smartphone : LucideIcons.music),
+        icon: t.kind == ToneKind.voice ? LucideIcons.audioLines300 : (t.kind == ToneKind.phone ? LucideIcons.smartphone300 : LucideIcons.music300),
         selected: _tone == t.id,
         playing: _playing == t.id,
         onTap: () => setState(() => _tone = t.id),
@@ -127,7 +127,7 @@ class _ToneSheetState extends State<ToneSheet> {
       ),
       footer: SheetFooterBar(
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         above: _TestButton(
           key: const ValueKey('tone-test'),
           busy: _testing,
@@ -148,7 +148,7 @@ class _ToneSheetState extends State<ToneSheet> {
               key: const ValueKey('tone-device'),
               title: _device == null ? 'من جهازك…' : _device!.name,
               sub: _device == null ? 'اختار أي نغمة من نغمات هاتفك' : 'من نغمات هاتفك — اضغط القلم حتى تغيّرها',
-              icon: LucideIcons.folderOpen,
+              icon: LucideIcons.folderOpen300,
               selected: _tone == 'device',
               playing: _playing == 'device',
               onTap: _device == null ? _pickDevice : () => setState(() => _tone = 'device'),
@@ -214,7 +214,7 @@ class _TestButton extends StatelessWidget {
                 if (busy)
                   SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
                 else
-                  Icon(LucideIcons.bellRing, size: 16, color: AppColors.brand),
+                  Icon(LucideIcons.bellRing300, size: 16, color: AppColors.brand),
                 const SizedBox(width: Sp.sm),
                 Flexible(
                   child: Text(
@@ -275,7 +275,7 @@ class _ToneRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
+                Icon(selected ? LucideIcons.circleCheck300 : LucideIcons.circle300,
                     size: 18, color: selected ? AppColors.brand : AppColors.textHint),
                 const SizedBox(width: Sp.sm),
                 Expanded(
@@ -310,7 +310,7 @@ class _ToneRow extends StatelessWidget {
                   IconButton(
                     tooltip: 'غيّر',
                     onPressed: trailingEdit,
-                    icon: Icon(LucideIcons.pencil, size: 16, color: AppColors.textMid),
+                    icon: Icon(LucideIcons.pencil300, size: 16, color: AppColors.textMid),
                   ),
                 if (onPlay != null) _PlayButton(playing: playing, onTap: onPlay!),
               ],
@@ -350,7 +350,7 @@ class _PlayButton extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: Icon(
-                playing ? LucideIcons.volume2 : LucideIcons.play,
+                playing ? LucideIcons.volume2300 : LucideIcons.play300,
                 size: 15,
                 color: playing ? AppColors.onBrand : AppColors.textHi,
               ),

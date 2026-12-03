@@ -29,7 +29,7 @@ void main() {
   ];
 
   RpRow row(String title, num? amount) =>
-      RpRow(icon: LucideIcons.zap, tone: RpTone.money, title: title, detail: 'تفعيل نقدي', amount: amount, time: '9:55 صباحاً');
+      RpRow(icon: LucideIcons.zap300, tone: RpTone.money, title: title, detail: 'تفعيل نقدي', amount: amount, time: '9:55 صباحاً');
 
   for (final scale in [1.0, 1.2]) {
     testWidgets('سطر «رتّب حسب» على 320 ×$scale: كلّ الرقائق كاملةً داخل الشاشة، والنقرة تصل', (t) async {
@@ -54,7 +54,7 @@ void main() {
       }
       await t.tap(find.byKey(RpSortChips.chipKey('name')));
       expect(picked, ['name']);
-      expect(find.byIcon(LucideIcons.arrowDown), findsOneWidget, reason: 'السهم على المرتَّب وحده');
+      expect(find.byIcon(LucideIcons.arrowDown300), findsOneWidget, reason: 'السهم على المرتَّب وحده');
       expect(find.text('2026/11/21'), findsOneWidget, reason: 'تاريخ السطر عليه');
       expect(find.byType(RpDayHead), findsNothing, reason: 'لا رأس يوم بالقائمة الواحدة');
     });
@@ -154,7 +154,7 @@ void main() {
     await t.pumpWidget(picker(value: const OrderValue('discount', OrderDir.desc), onSort: picked.add));
     expect(find.byKey(DeskBulkPicker.headKey('name')), findsOneWidget);
     expect(find.byKey(DeskBulkPicker.headKey('discount')), findsOneWidget);
-    expect(find.byIcon(LucideIcons.arrowDown), findsOneWidget, reason: 'السهم على المرتَّب به وحده');
+    expect(find.byIcon(LucideIcons.arrowDown300), findsOneWidget, reason: 'السهم على المرتَّب به وحده');
     await t.tap(find.byKey(DeskBulkPicker.headKey('name')));
     expect(picked, ['name']);
     await t.pumpWidget(picker());

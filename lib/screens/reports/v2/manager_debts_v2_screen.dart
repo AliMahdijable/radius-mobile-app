@@ -568,12 +568,12 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
               : mergedWord('لا مدراء فرعيّين في شركاتك', 'لا مدراء فرعيّين في صفحاتك'));
       parts.add(RpCard(
         child: Column(children: [
-          Icon(LucideIcons.userCog, size: 28, color: AppColors.textLow),
+          Icon(LucideIcons.userCog300, size: 28, color: AppColors.textLow),
           const SizedBox(height: Sp.sm),
           Text(reason, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
           if (reason != _noSubAdmins) ...[
             const SizedBox(height: Sp.md),
-            OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw, size: 16), label: Text('common.retry'.tr())),
+            OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw300, size: 16), label: Text('common.retry'.tr())),
           ],
         ]),
       ));
@@ -581,7 +581,7 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
     }
     final events = _events();
     final incoming = ManagerDebtsView.incomingOf(events);
-    final hero = RpKpi(id: 'incoming', label: 'إيرادات مستحصَلة', value: incoming, icon: LucideIcons.trendingUp, tone: RpTone.money);
+    final hero = RpKpi(id: 'incoming', label: 'إيرادات مستحصَلة', value: incoming, icon: LucideIcons.trendingUp300, tone: RpTone.money);
     parts.add(RpHeroKpi(
       kpi: hero,
       compareWith: '',
@@ -602,13 +602,13 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
         value: _sas,
         display: _hasSas ? null : '—',
         hint: !_someNoSas ? null : (_hasSas ? 'بلا ايرث لنك — لا تعطي أرصدة التوابع' : _noSasNote),
-        icon: LucideIcons.server,
+        icon: LucideIcons.server300,
         tone: RpTone.debt,
         upIsGood: false,
       ),
-      RpKpi(id: 'custom', label: 'متبقّي أخرى', value: _custom, icon: LucideIcons.receipt, tone: RpTone.debt, upIsGood: false),
-      RpKpi(id: 'total', label: 'إجمالي المتبقّي', value: total, icon: LucideIcons.wallet, tone: total > 0 ? RpTone.loss : RpTone.money, upIsGood: false),
-      RpKpi(id: 'debtors', label: 'المدينون', value: _debtors, unit: 'مدين', isCount: true, icon: LucideIcons.userCog, tone: RpTone.info),
+      RpKpi(id: 'custom', label: 'متبقّي أخرى', value: _custom, icon: LucideIcons.receipt300, tone: RpTone.debt, upIsGood: false),
+      RpKpi(id: 'total', label: 'إجمالي المتبقّي', value: total, icon: LucideIcons.wallet300, tone: total > 0 ? RpTone.loss : RpTone.money, upIsGood: false),
+      RpKpi(id: 'debtors', label: 'المدينون', value: _debtors, unit: 'مدين', isCount: true, icon: LucideIcons.userCog300, tone: RpTone.info),
     ]));
     final shares = _breakdown(events);
     final cap = _tabAll ? shares.length : 6;

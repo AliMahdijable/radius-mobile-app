@@ -74,7 +74,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
       title: 'مسح كلمة المرور المحفوظة',
       message: 'ستُطلب كلمة مرور الإيداع في كلّ عمليّة رصيد بعد المسح.',
       confirmLabel: 'مسح',
-      icon: LucideIcons.trash2,
+      icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
     if (ok != true || !mounted) return;
@@ -95,7 +95,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
         final showInput = st != null && (!saved || _editing);
         return DesignSheet(
           header: SheetHeaderBar(
-            icon: LucideIcons.keyRound,
+            icon: LucideIcons.keyRound300,
             title: 'كلمة مرور الإيداع',
             subtitle: 'ايرث لنك — يُحفظ مشفّراً',
             onClose: () => Navigator.of(context).maybePop(),
@@ -182,7 +182,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
                         onPressed: _busy
                             ? null
                             : () => setState(() => _editing = true),
-                        icon: Icon(LucideIcons.pencil,
+                        icon: Icon(LucideIcons.pencil300,
                             size: 16, color: AppColors.brand),
                         label: Text('تغيير',
                             style: AppType.button(color: AppColors.brand)),
@@ -198,7 +198,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _busy ? null : _remove,
-                        icon: Icon(LucideIcons.trash2,
+                        icon: Icon(LucideIcons.trash2300,
                             size: 16, color: AppColors.dangerOnSoft),
                         label: Text('مسح',
                             style:
@@ -219,7 +219,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
           footer: showInput
               ? SheetFooterBar(
                   label: saved ? 'حفظ الجديد' : 'حفظ',
-                  icon: LucideIcons.check,
+                  icon: LucideIcons.check300,
                   busy: _busy,
                   enabled: _ctrl.text.trim().isNotEmpty,
                   onPressed: _save,
@@ -240,7 +240,7 @@ class _DepositPasswordSheetState extends State<_DepositPasswordSheet> {
         ),
         child: Row(
           children: [
-            Icon(saved ? LucideIcons.circleCheck : LucideIcons.circleDashed,
+            Icon(saved ? LucideIcons.circleCheck300 : LucideIcons.circleDashed300,
                 size: 18,
                 color: saved ? AppColors.success : AppColors.textMid),
             const SizedBox(width: Sp.sm),

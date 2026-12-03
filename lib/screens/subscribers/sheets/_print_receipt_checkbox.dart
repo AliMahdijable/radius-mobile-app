@@ -39,7 +39,7 @@ class PrintReceiptCheckbox extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                LucideIcons.printer,
+                LucideIcons.printer300,
                 size: 16,
                 color: value ? AppColors.brand : AppColors.textMid,
               ),

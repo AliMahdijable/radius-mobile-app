@@ -93,7 +93,7 @@ class _SendScopePanelState extends State<SendScopePanel> {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.users, size: 14, color: AppColors.brand),
+              Icon(LucideIcons.users300, size: 14, color: AppColors.brand),
               const SizedBox(width: 6),
               Expanded(
                 child: Column(
@@ -194,7 +194,7 @@ class _SendScopePanelState extends State<SendScopePanel> {
               ),
               _tinyBtn(
                 label: 'الكل',
-                icon: LucideIcons.checkCheck,
+                icon: LucideIcons.checkCheck300,
                 onTap: _saving
                     ? null
                     : () => _save(
@@ -207,7 +207,7 @@ class _SendScopePanelState extends State<SendScopePanel> {
               const SizedBox(width: 4),
               _tinyBtn(
                 label: 'مسح',
-                icon: LucideIcons.x,
+                icon: LucideIcons.x300,
                 onTap: (_saving || s.managedUsernames.isEmpty)
                     ? null
                     : () => _save(
@@ -236,14 +236,14 @@ class _SendScopePanelState extends State<SendScopePanel> {
                   isDense: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  prefixIcon: Icon(LucideIcons.search,
+                  prefixIcon: Icon(LucideIcons.search300,
                       size: 14, color: AppColors.textMid),
                   prefixIconConstraints:
                       const BoxConstraints(minWidth: 30, minHeight: 20),
                   suffixIcon: _searchQuery.isEmpty
                       ? null
                       : IconButton(
-                          icon: Icon(LucideIcons.x,
+                          icon: Icon(LucideIcons.x300,
                               size: 12, color: AppColors.textMid),
                           padding: EdgeInsets.zero,
                           constraints:
@@ -379,7 +379,7 @@ class _SendScopePanelState extends State<SendScopePanel> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                checked ? LucideIcons.squareCheck : LucideIcons.square,
+                checked ? LucideIcons.squareCheck300 : LucideIcons.square300,
                 size: 13,
                 color: checked ? AppColors.brand : AppColors.textLow,
               ),

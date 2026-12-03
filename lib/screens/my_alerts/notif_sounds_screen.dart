@@ -158,7 +158,7 @@ class _NotifSoundsScreenState extends State<NotifSoundsScreen> {
                   child: TextButton.icon(
                     key: const ValueKey('sounds-reset'),
                     onPressed: () => _set(NotifSoundPrefs.defaults),
-                    icon: Icon(LucideIcons.rotateCcw, size: 15, color: AppColors.textMid),
+                    icon: Icon(LucideIcons.rotateCcw300, size: 15, color: AppColors.textMid),
                     label: Text('رجّع الأصوات الافتراضيّة',
                         style: AppType.label(color: AppColors.textMid).copyWith(fontWeight: FontWeight.w600)),
                   ),
@@ -257,7 +257,7 @@ class _CategoryRow extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
                           child: Icon(
-                            !on ? LucideIcons.volumeX : (voice ? LucideIcons.audioLines : LucideIcons.volume2),
+                            !on ? LucideIcons.volumeX300 : (voice ? LucideIcons.audioLines300 : LucideIcons.volume2300),
                             size: 13,
                             color: !on ? AppColors.textLow : (voice ? AppColors.brand : AppColors.textMid),
                           ),
@@ -327,7 +327,7 @@ class _PhoneCheck extends StatelessWidget {
                   borderRadius: BorderRadius.circular(R.sm),
                 ),
                 alignment: Alignment.center,
-                child: Icon(allGood ? LucideIcons.shieldCheck : LucideIcons.shieldAlert,
+                child: Icon(allGood ? LucideIcons.shieldCheck300 : LucideIcons.shieldAlert300,
                     size: 16, color: allGood ? AppColors.success : AppColors.warning),
               ),
               const SizedBox(width: Sp.md),
@@ -356,7 +356,7 @@ class _PhoneCheck extends StatelessWidget {
                   const SizedBox(width: 9),
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Icon(ok ? LucideIcons.circleCheck : LucideIcons.circleAlert,
+                    child: Icon(ok ? LucideIcons.circleCheck300 : LucideIcons.circleAlert300,
                         size: 16, color: ok ? AppColors.success : AppColors.warning),
                   ),
                   const SizedBox(width: Sp.sm),
@@ -417,7 +417,7 @@ class _LoudCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(R.sm),
             ),
             alignment: Alignment.center,
-            child: Icon(LucideIcons.bellRing, size: 16, color: value ? AppColors.brand : AppColors.textLow),
+            child: Icon(LucideIcons.bellRing300, size: 16, color: value ? AppColors.brand : AppColors.textLow),
           ),
           const SizedBox(width: Sp.md),
           Expanded(
@@ -458,7 +458,7 @@ class _IosNote extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.info, size: 16, color: AppColors.info),
+          Icon(LucideIcons.info300, size: 16, color: AppColors.info),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(

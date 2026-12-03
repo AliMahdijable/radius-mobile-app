@@ -145,7 +145,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
                 setState(() => _loading = true);
                 _fill(fromStart: true);
               },
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              icon: const Icon(LucideIcons.refreshCw300, size: 16),
               label: const Text('أعد المحاولة'),
             ),
           ],
@@ -186,7 +186,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
       footer = _foot(
         key: const ValueKey('bal-gsearch-more-retry'),
         onTap: () => _fill(fromStart: false),
-        icon: LucideIcons.refreshCw,
+        icon: LucideIcons.refreshCw300,
         label: 'تعذّر تحميل المزيد — أعد المحاولة',
         color: AppTone.danger.onSoft,
       );
@@ -194,14 +194,14 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
       footer = _foot(
           key: const ValueKey('bal-gsearch-more'),
           onTap: _more,
-          icon: LucideIcons.chevronDown,
+          icon: LucideIcons.chevronDown300,
           label: 'عرض المزيد ($shown من $_total)',
           color: AppColors.brand);
     } else if (shown > BalanceReportsApi.firstShown) {
       footer = _foot(
         key: const ValueKey('bal-gsearch-less'),
         onTap: () => setState(() => _want = BalanceReportsApi.firstShown),
-        icon: LucideIcons.chevronUp,
+        icon: LucideIcons.chevronUp300,
         label: 'عرض أقلّ',
         color: AppColors.textMid,
       );
@@ -275,7 +275,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.users, size: 15, color: AppColors.textLow),
+              Icon(LucideIcons.users300, size: 15, color: AppColors.textLow),
               const SizedBox(width: Sp.x6),
               Expanded(
                 child: Text(shown.length == 1 ? 'مجموع المشترك بكلّ الفترات' : 'مجموع كلّ مشترك بكلّ الفترات',
@@ -361,7 +361,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
               runSpacing: 2,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Icon(LucideIcons.arrowLeftRight, size: 14, color: AppColors.textLow),
+                Icon(LucideIcons.arrowLeftRight300, size: 14, color: AppColors.textLow),
                 Text('خارج حساب الشحن', style: AppType.bodyBold(color: AppColors.textHi)),
                 Text('${formatIQD(count)} حركة', style: AppType.micro(color: AppColors.textMid)),
               ],
@@ -389,7 +389,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
                   runSpacing: 2,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(LucideIcons.wallet, size: 14, color: AppColors.textLow),
+                    Icon(LucideIcons.wallet300, size: 14, color: AppColors.textLow),
                     Text(balancePeriodTitle(p, nowMs: widget.nowMs), style: AppType.bodyBold(color: AppColors.textHi)),
                     ToneChip(label: p.state.label, tone: balanceStateTone(p.state), dense: true),
                     Text('${formatIQD(count)} حركة', style: AppType.micro(color: AppColors.textMid)),
@@ -398,7 +398,7 @@ class _BalanceSearchViewState extends State<BalanceSearchView> {
               ),
               const SizedBox(width: Sp.x6),
               Text('فتح الفترة', style: AppType.microBold(color: AppColors.brand)),
-              Icon(LucideIcons.chevronLeft, size: 15, color: AppColors.brand),
+              Icon(LucideIcons.chevronLeft300, size: 15, color: AppColors.brand),
             ],
           ),
         ),

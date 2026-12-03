@@ -952,7 +952,7 @@ void main() {
       await open(t);
       final title = t.getCenter(find.text('subscribers.detail_title'.tr()));
       expect(title.dx, moreOrLessEquals(390 / 2, epsilon: 0.5));
-      expect(find.byIcon(LucideIcons.copy), findsOneWidget);
+      expect(find.byIcon(LucideIcons.copy300), findsOneWidget);
       await close(t);
     });
   });

@@ -728,6 +728,6 @@ void main() {
       matching: find.byType(PermLockIcon),
     );
     expect(lockIcons, findsWidgets);
-    expect(find.byIcon(LucideIcons.power), findsOneWidget);
+    expect(find.byIcon(LucideIcons.power300), findsOneWidget);
   });
 }

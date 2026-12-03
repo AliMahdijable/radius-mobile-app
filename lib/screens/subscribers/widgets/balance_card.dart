@@ -410,7 +410,7 @@ class _DebtButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(locked ? LucideIcons.lock : icon, size: _iconSize, color: fg),
+              Icon(locked ? LucideIcons.lock300 : icon, size: _iconSize, color: fg),
               const SizedBox(width: _iconGap),
               // لا «…»: الكلمة بحجمها متى اتّسعت (وهو الحال دائماً بقياس [_DebtButtonRows])، وتصغر قليلاً إن ضاق الزرّ عنها.
               Flexible(

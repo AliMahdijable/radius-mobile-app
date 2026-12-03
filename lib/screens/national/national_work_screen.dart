@@ -205,7 +205,7 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
               onPressed: _openOnboard,
               backgroundColor: onboardLocked ? AppColors.surfaceSunken : AppColors.brand,
               foregroundColor: onboardLocked ? AppColors.textLow : AppColors.onBrand,
-              icon: Icon(onboardLocked ? LucideIcons.lock : LucideIcons.userPlus, size: 18),
+              icon: Icon(onboardLocked ? LucideIcons.lock300 : LucideIcons.userPlus300, size: 18),
               label: const Text('إضافة مشترك'),
             )
           : null,
@@ -217,8 +217,8 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
             children: [
               SegmentedButton<int>(
                 segments: const [
-                  ButtonSegment(value: 0, label: Text('الطلبات'), icon: Icon(LucideIcons.fileText, size: 16)),
-                  ButtonSegment(value: 1, label: Text('المهامّ'), icon: Icon(LucideIcons.listChecks, size: 16)),
+                  ButtonSegment(value: 0, label: Text('الطلبات'), icon: Icon(LucideIcons.fileText300, size: 16)),
+                  ButtonSegment(value: 1, label: Text('المهامّ'), icon: Icon(LucideIcons.listChecks300, size: 16)),
                 ],
                 selected: {_tab},
                 showSelectedIcon: false,
@@ -255,7 +255,7 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
                     label: Text(_counts?.actionRequired != null ? 'بانتظار إجرائي (${_counts!.actionRequired})' : 'بانتظار إجرائي'),
                     selected: _action,
                     showCheckmark: false,
-                    avatar: Icon(LucideIcons.bellRing, size: 15, color: _action ? AppColors.warningOnSoft : AppColors.textMid),
+                    avatar: Icon(LucideIcons.bellRing300, size: 15, color: _action ? AppColors.warningOnSoft : AppColors.textMid),
                     selectedColor: AppColors.warningSoftBg,
                     side: BorderSide(color: _action ? AppColors.warningSoftBorder : AppColors.border),
                     labelStyle: AppType.label(color: _action ? AppColors.warningOnSoft : AppColors.textHi),
@@ -324,7 +324,7 @@ class _NationalWorkScreenState extends State<NationalWorkScreen> {
       return [
         NationalStateBox.empty(
           text: filtered ? 'لا نتائج تطابق البحث' : (_tab == 0 ? 'لا توجد طلبات' : 'لا توجد مهامّ'),
-          icon: _tab == 0 ? LucideIcons.fileText : LucideIcons.listChecks,
+          icon: _tab == 0 ? LucideIcons.fileText300 : LucideIcons.listChecks300,
         ),
       ];
     }
@@ -411,9 +411,9 @@ class _RequestCard extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _meta(LucideIcons.clock, 'أُنشئ ${nationalTime(r.createdAt)}'),
-                  if (r.closedAt != null) _meta(LucideIcons.calendarCheck, 'أُغلق ${nationalTime(r.closedAt)}'),
-                  if (r.zone?.name.isNotEmpty == true) _meta(LucideIcons.mapPin, r.zone!.name, ltr: true),
+                  _meta(LucideIcons.clock300, 'أُنشئ ${nationalTime(r.createdAt)}'),
+                  if (r.closedAt != null) _meta(LucideIcons.calendarCheck300, 'أُغلق ${nationalTime(r.closedAt)}'),
+                  if (r.zone?.name.isNotEmpty == true) _meta(LucideIcons.mapPin300, r.zone!.name, ltr: true),
                 ],
               ),
             ],
@@ -460,8 +460,8 @@ class _TaskCard extends StatelessWidget {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _meta(LucideIcons.calendarClock, 'الاستحقاق ${nationalTime(t.dueAt)}'),
-                  if (t.zone?.name.isNotEmpty == true) _meta(LucideIcons.mapPin, t.zone!.name, ltr: true),
+                  _meta(LucideIcons.calendarClock300, 'الاستحقاق ${nationalTime(t.dueAt)}'),
+                  if (t.zone?.name.isNotEmpty == true) _meta(LucideIcons.mapPin300, t.zone!.name, ltr: true),
                 ],
               ),
             ],
@@ -533,7 +533,7 @@ class _RequestSheetState extends State<_RequestSheet> {
     final st = nationalRequestStatus(d?.status.isNotEmpty == true ? d!.status : row.status);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.fileText,
+        icon: LucideIcons.fileText300,
         title: nationalRequestType(row.type),
         subtitle: row.customer?.name ?? '—',
         onClose: () => Navigator.of(context).pop(),
@@ -562,13 +562,13 @@ class _RequestSheetState extends State<_RequestSheet> {
                     ),
                     const SizedBox(height: Sp.md),
                     NationalInfoGroup(children: [
-                      if (row.username != null) NationalInfoRow(icon: LucideIcons.user, label: 'اليوزر', value: row.username!, ltr: true),
-                      if (row.zone?.name.isNotEmpty == true) NationalInfoRow(icon: LucideIcons.mapPin, label: 'الزون', value: row.zone!.name, ltr: true),
-                      if (d?.plan != null) NationalInfoRow(icon: LucideIcons.package, label: 'الباقة', value: d!.plan!, ltr: true),
-                      if (d?.address != null) NationalInfoRow(icon: LucideIcons.mapPin, label: 'العنوان', value: d!.address!),
-                      NationalInfoRow(icon: LucideIcons.calendarClock, label: 'أُنشئ', value: nationalTime(d?.createdAt ?? row.createdAt), ltr: true),
+                      if (row.username != null) NationalInfoRow(icon: LucideIcons.user300, label: 'اليوزر', value: row.username!, ltr: true),
+                      if (row.zone?.name.isNotEmpty == true) NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: row.zone!.name, ltr: true),
+                      if (d?.plan != null) NationalInfoRow(icon: LucideIcons.package300, label: 'الباقة', value: d!.plan!, ltr: true),
+                      if (d?.address != null) NationalInfoRow(icon: LucideIcons.mapPin300, label: 'العنوان', value: d!.address!),
+                      NationalInfoRow(icon: LucideIcons.calendarClock300, label: 'أُنشئ', value: nationalTime(d?.createdAt ?? row.createdAt), ltr: true),
                       if ((d?.closedAt ?? row.closedAt) != null)
-                        NationalInfoRow(icon: LucideIcons.calendarCheck, label: 'أُغلق', value: nationalTime(d?.closedAt ?? row.closedAt), ltr: true),
+                        NationalInfoRow(icon: LucideIcons.calendarCheck300, label: 'أُغلق', value: nationalTime(d?.closedAt ?? row.closedAt), ltr: true),
                     ]),
                     if (d != null && d.tasks.isNotEmpty) ...[
                       const SizedBox(height: Sp.lg),
@@ -588,14 +588,14 @@ class _RequestSheetState extends State<_RequestSheet> {
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                               child: Row(
                                 children: [
-                                  Icon(LucideIcons.clipboardList, size: 16, color: AppColors.textMid),
+                                  Icon(LucideIcons.clipboardList300, size: 16, color: AppColors.textMid),
                                   const SizedBox(width: Sp.sm),
                                   Expanded(child: Text(nationalTaskTitle(t.title), style: AppType.body(color: AppColors.textHi))),
                                   if (t.status.isNotEmpty)
                                     ToneChip(label: nationalTaskStatus(t.status).label, tone: nationalTaskStatus(t.status).tone, dense: true),
                                   if (widget.comments && t.id != null) ...[
                                     const SizedBox(width: 4),
-                                    Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textMid),
+                                    Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textMid),
                                   ],
                                 ],
                               ),
@@ -621,7 +621,7 @@ class _RequestSheetState extends State<_RequestSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Icon(
-                                  l.ok == false ? LucideIcons.circleX : LucideIcons.circleCheck,
+                                  l.ok == false ? LucideIcons.circleX300 : LucideIcons.circleCheck300,
                                   size: 16,
                                   color: l.ok == false ? AppColors.error : AppColors.success,
                                 ),
@@ -644,7 +644,7 @@ class _RequestSheetState extends State<_RequestSheet> {
                       const SizedBox(height: Sp.xl),
                       OutlinedButton.icon(
                         onPressed: _cancelling ? null : _cancel,
-                        icon: Icon(nationalWriteLocked ? LucideIcons.lock : LucideIcons.circleX, size: 18),
+                        icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : LucideIcons.circleX300, size: 18),
                         label: Text(_cancelling ? 'جارٍ الإلغاء…' : 'إلغاء الطلب'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: nationalWriteLocked ? AppColors.textHint : AppColors.error,

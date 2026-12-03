@@ -72,7 +72,7 @@ class ReportPermissionGate extends StatelessWidget {
                         color: AppColors.dangerSoftBg,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(LucideIcons.lock,
+                      child: Icon(LucideIcons.lock300,
                           size: 28, color: AppColors.error),
                     ),
                     const SizedBox(height: Sp.md),
@@ -93,7 +93,7 @@ class ReportPermissionGate extends StatelessWidget {
                     const SizedBox(height: Sp.lg),
                     ElevatedButton.icon(
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(LucideIcons.chevronRight, size: 16),
+                      icon: const Icon(LucideIcons.chevronRight300, size: 16),
                       label: Text('common.back'.tr()),
                     ),
                   ],

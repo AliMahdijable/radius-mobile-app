@@ -411,7 +411,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             if (ledgerOn && _rows.isNotEmpty)
               IconButton(
                 key: const ValueKey('employees-ledger-move'),
-                icon: Icon(LucideIcons.banknote, color: AppColors.textHi),
+                icon: Icon(LucideIcons.banknote300, color: AppColors.textHi),
                 tooltip: 'حركة موظف',
                 onPressed: _quickMove,
               ),
@@ -427,7 +427,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         actions: [
           if (ledgerOn && _rows.isNotEmpty)
             IconButton(
-              icon: Icon(LucideIcons.banknote, color: AppColors.textHi),
+              icon: Icon(LucideIcons.banknote300, color: AppColors.textHi),
               tooltip: 'حركة موظف',
               onPressed: _quickMove,
             ),
@@ -441,7 +441,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         primary: (_catalog == null || !canManage)
             ? null
             : DeskPrimaryButton(
-                icon: LucideIcons.userPlus,
+                icon: LucideIcons.userPlus300,
                 label: 'موظف جديد',
                 onTap: () => _openEditor(),
               ),
@@ -454,7 +454,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               backgroundColor: accent,
               foregroundColor: AppColors.onBrand,
               onPressed: () => _openEditor(),
-              icon: const Icon(LucideIcons.userPlus, size: 16),
+              icon: const Icon(LucideIcons.userPlus300, size: 16),
               label: const Text('موظف جديد'),
             ),
       body: MergedSectionBody(child: SafeArea(
@@ -559,7 +559,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final w = elWorkplace(ActiveCompany.current);
     return Row(
       children: [
-        Icon(LucideIcons.building2, size: 12, color: AppColors.textLow),
+        Icon(LucideIcons.building2300, size: 12, color: AppColors.textLow),
         const SizedBox(width: Sp.x6),
         Expanded(
           child: Text(
@@ -686,7 +686,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.circleAlert, size: 36, color: AppColors.error),
+              Icon(LucideIcons.circleAlert300, size: 36, color: AppColors.error),
               const SizedBox(height: 10),
               Text(msg,
                   style: AppType.label(color: AppColors.textMid),
@@ -694,7 +694,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 14),
+                icon: const Icon(LucideIcons.refreshCw300, size: 14),
                 label: const Text('إعادة المحاولة'),
               ),
             ],
@@ -714,7 +714,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.userX, size: 36, color: AppColors.textLow),
+              Icon(LucideIcons.userX300, size: 36, color: AppColors.textLow),
               const SizedBox(height: 10),
               Text(
                 isEl ? 'لا يوجد موظفون بعد.' : 'لا يوجد موظفون.',
@@ -961,7 +961,7 @@ class _EmployeeTile extends StatelessWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.shield, size: 10, color: AppColors.brand),
+                              Icon(LucideIcons.shield300, size: 10, color: AppColors.brand),
                               const SizedBox(width: 3),
                               Text(permsText, style: AppType.pillBold(color: AppColors.brand)),
                             ],
@@ -981,7 +981,7 @@ class _EmployeeTile extends StatelessWidget {
                         ),
                         Text('  ·  ',
                             style: AppType.muted()),
-                        Icon(LucideIcons.shield,
+                        Icon(LucideIcons.shield300,
                             size: 10, color: AppColors.brand),
                         const SizedBox(width: 3),
                         Text(
@@ -1048,7 +1048,7 @@ class _EmployeeTile extends StatelessWidget {
                           children: [
                             Padding(
                               padding: const EdgeInsets.only(top: 2),
-                              child: Icon(LucideIcons.userCheck, size: 10, color: AppColors.brandAccent),
+                              child: Icon(LucideIcons.userCheck300, size: 10, color: AppColors.brandAccent),
                             ),
                             const SizedBox(width: 4),
                             Flexible(
@@ -1064,7 +1064,7 @@ class _EmployeeTile extends StatelessWidget {
                       else
                       Row(
                         children: [
-                          Icon(LucideIcons.userCheck,
+                          Icon(LucideIcons.userCheck300,
                               size: 10, color: AppColors.brandAccent),
                           const SizedBox(width: 4),
                           Flexible(
@@ -1091,7 +1091,7 @@ class _EmployeeTile extends StatelessWidget {
               IconButton(
                   style: tightButtons,
                 icon:
-                    Icon(LucideIcons.copy, color: AppColors.textMid, size: 15),
+                    Icon(LucideIcons.copy300, color: AppColors.textMid, size: 15),
                 onPressed: () => copyToClipboard(context, emp.linked?.loginUsername ?? emp.username,
                     label: 'اسم المستخدم'),
                 tooltip: 'نسخ اسم المستخدم',
@@ -1106,7 +1106,7 @@ class _EmployeeTile extends StatelessWidget {
                   icon: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Icon(LucideIcons.handCoins, color: AppColors.brand, size: 16),
+                      Icon(LucideIcons.handCoins300, color: AppColors.brand, size: 16),
                       if (ledgerDot != null)
                         PositionedDirectional(
                           top: -3,
@@ -1133,7 +1133,7 @@ class _EmployeeTile extends StatelessWidget {
               if (onShowPassword != null)
                 IconButton(
                   style: tightButtons,
-                  icon: Icon(LucideIcons.keyRound,
+                  icon: Icon(LucideIcons.keyRound300,
                       color: AppColors.brandAccent, size: 16),
                   onPressed: onShowPassword,
                   tooltip: 'إظهار كلمة المرور',
@@ -1145,7 +1145,7 @@ class _EmployeeTile extends StatelessWidget {
               if (onDelete != null)
                 IconButton(
                   style: tightButtons,
-                  icon: Icon(LucideIcons.trash2,
+                  icon: Icon(LucideIcons.trash2300,
                       color: AppColors.error, size: 15),
                   onPressed: onDelete,
                   tooltip: 'حذف',

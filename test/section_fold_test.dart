@@ -19,11 +19,11 @@ void main() {
             body: FoldableSection(
               id: id,
               title: 'الجهاز الثاني',
-              icon: LucideIcons.router,
+              icon: LucideIcons.router300,
               builder: (fold) {
                 onBuilt();
                 return Column(children: [
-                  FoldTitle(icon: LucideIcons.router, title: 'الجهاز الثاني', onFold: fold),
+                  FoldTitle(icon: LucideIcons.router300, title: 'الجهاز الثاني', onFold: fold),
                   const Text('جسم الكرت'),
                 ]);
               },

@@ -243,7 +243,7 @@ void main() {
       expect(find.text('من ملف'), findsOneWidget);
       expect(find.text('07701234567'), findsOneWidget);
       expect(find.text('باقة 35 — شهر 9'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.lock), findsNothing);
+      expect(find.byIcon(LucideIcons.lock300), findsNothing);
       await shoot(t, s1bSasOwner, 'deleted_debts', phone, server.inner as VisualServer);
 
       await t.enterText(find.byType(TextField).first, '٠٧٨٠٩');
@@ -277,7 +277,7 @@ void main() {
     testWidgets('موظّفٌ بالعرض وحده: التسديد والشطب والإضافة مقفلةٌ بمكانها، والنقر لا يفتح شيئاً', (t) async {
       final server = await open(t, _elViewer);
       // زرّان لكلّ صفٍّ من الثلاثة + زرّ الإضافة.
-      expect(find.byIcon(LucideIcons.lock), findsNWidgets(7));
+      expect(find.byIcon(LucideIcons.lock300), findsNWidgets(7));
       await t.tap(find.text('تسديد').first);
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('المبلغ المستلَم'), findsNothing);

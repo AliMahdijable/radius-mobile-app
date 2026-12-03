@@ -75,16 +75,16 @@ class _PaidViaPickerState extends State<PaidViaPicker> {
           spacing: 7,
           runSpacing: 7,
           children: [
-            chip('cash', 'كاش', LucideIcons.banknote),
-            chip('zaincash', 'زين كاش', LucideIcons.smartphone),
-            chip('master', 'ماستر', LucideIcons.landmark),
-            chip('other', 'أخرى', LucideIcons.plus),
+            chip('cash', 'كاش', LucideIcons.banknote300),
+            chip('zaincash', 'زين كاش', LucideIcons.smartphone300),
+            chip('master', 'ماستر', LucideIcons.landmark300),
+            chip('other', 'أخرى', LucideIcons.plus300),
           ],
         ),
         if (v.key == 'other') ...[
           const SizedBox(height: Sp.sm),
           SheetBox(
-            icon: LucideIcons.pencil,
+            icon: LucideIcons.pencil300,
             child: TextField(
               key: const ValueKey('paid-via-other-name'),
               controller: _other,
@@ -115,7 +115,7 @@ class _PaidViaPickerState extends State<PaidViaPicker> {
                         for (final n in recent.take(4))
                           SheetQuickChip(
                             label: n,
-                            icon: LucideIcons.history,
+                            icon: LucideIcons.history300,
                             selected: v.name?.trim() == n,
                             enabled: widget.enabled,
                             onTap: () {

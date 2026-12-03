@@ -204,7 +204,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                   color: a.enabled ? AppColors.successSoftBg : AppColors.surfaceSunken,
                   borderRadius: BorderRadius.circular(R.icon),
                 ),
-                child: Icon(LucideIcons.refreshCcw, size: 20, color: a.enabled ? AppColors.success : AppColors.textMid),
+                child: Icon(LucideIcons.refreshCcw300, size: 20, color: a.enabled ? AppColors.success : AppColors.textMid),
               ),
               const SizedBox(width: Sp.md),
               Expanded(
@@ -238,7 +238,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                     color: a.enabled && a.debtEnabled ? AppColors.warningSoftBg : AppColors.surfaceSunken,
                     borderRadius: BorderRadius.circular(R.icon),
                   ),
-                  child: Icon(LucideIcons.wallet, size: 20, color: a.enabled && a.debtEnabled ? AppColors.warningOnSoft : AppColors.textMid),
+                  child: Icon(LucideIcons.wallet300, size: 20, color: a.enabled && a.debtEnabled ? AppColors.warningOnSoft : AppColors.textMid),
                 ),
                 const SizedBox(width: Sp.md),
                 Expanded(
@@ -295,13 +295,13 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                   child: FilledButton.icon(
                     key: const ValueKey('renew-settings-save'),
                     onPressed: edit && _dirty ? () => _save() : null,
-                    icon: const Icon(LucideIcons.check, size: 18),
+                    icon: const Icon(LucideIcons.check300, size: 18),
                     label: const Text('حفظ'),
                   ),
                 )
               else
                 Row(children: [
-                  Icon(LucideIcons.lock, size: 14, color: AppColors.textLow),
+                  Icon(LucideIcons.lock300, size: 14, color: AppColors.textLow),
                   const SizedBox(width: Sp.xs),
                   Expanded(
                     child: Text(
@@ -322,7 +322,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                 padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
                 child: Row(children: [
                   Expanded(child: Text('افتح «طلبات التفعيل»', style: AppType.bodyBold(color: AppColors.brand))),
-                  Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.brand),
+                  Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.brand),
                 ]),
               ),
             ),

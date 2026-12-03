@@ -345,7 +345,7 @@ void main() {
       // أخطر خطأ محتمل هنا: تمريره على percentLowerBetter (سلّم المعالج
       // والذاكرة) يقلب الحكم فتُصبَغ وصلةٌ بجودة ٩٦٪ حمراء، وتبدو
       // المنهارة سليمة.
-      expect(card.contains("'الجودة CCQ', LucideIcons.activity, '\$ccq', '%', Grade.percentHigherBetter(ccq)"), isTrue);
+      expect(card.contains("'الجودة CCQ', LucideIcons.activity300, '\$ccq', '%', Grade.percentHigherBetter(ccq)"), isTrue);
       expect(card.contains('percentLowerBetter(ccq)'), isFalse);
     });
 
@@ -353,7 +353,7 @@ void main() {
       // اللنك: الجودة خانةٌ بجانب الإشارة؛ والسكتر باختصار (المالك ٣١ أكتوبر): اسم المتّصل وإشارته وحدهما.
       final i = card.indexOf('List<_TileData> _linkTiles(');
       final body = card.substring(i, card.indexOf('/// الخانة الثالثة للسويتش', i));
-      expect(body.indexOf('quality,'), greaterThan(body.indexOf("'الإشارة', LucideIcons.signal")),
+      expect(body.indexOf('quality,'), greaterThan(body.indexOf("'الإشارة', LucideIcons.signal300")),
           reason: 'الإشارة وحدها تكذب — الجودة خانتها تليها');
       final cell = card.substring(card.indexOf('class _PeerCell'), card.indexOf('/// أرقام الوصلة كما يراها الجهاز'));
       expect(cell.contains('Text(iso(p.name)'), isTrue);

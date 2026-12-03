@@ -215,15 +215,15 @@ class _ServicesTabState extends State<ServicesTab> {
           const SizedBox(height: Sp.md),
           if (_state == ServicesLoad.failed || _state == ServicesLoad.denied)
             _Notice(
-              icon: LucideIcons.wifiOff,
+              icon: LucideIcons.wifiOff300,
               text: _state == ServicesLoad.denied ? 'ليس لديك صلاحيّة لعرض الخدمات' : 'تعذّر جلب الخدمات الآن',
               onRetry: _state == ServicesLoad.failed ? _load : null,
             )
           else if (_state == ServicesLoad.unavailable)
-            const _Notice(icon: LucideIcons.clock, text: 'الخدمات غير متاحة بعد — حاول لاحقاً')
+            const _Notice(icon: LucideIcons.clock300, text: 'الخدمات غير متاحة بعد — حاول لاحقاً')
           else if (_items.isEmpty)
             const _Notice(
-              icon: LucideIcons.layoutGrid,
+              icon: LucideIcons.layoutGrid300,
               title: 'ما أضفت خدمات بعد',
               text: 'أضف تطبيقك أو صفحتك: اسمٌ ورابط وصورة — تنضغط الصورة تلقائيّاً',
             )
@@ -269,7 +269,7 @@ class _Header extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.sm)),
-            child: Icon(LucideIcons.layoutGrid, color: AppColors.brand, size: 20),
+            child: Icon(LucideIcons.layoutGrid300, color: AppColors.brand, size: 20),
           ),
           const SizedBox(width: Sp.md),
           Expanded(
@@ -292,7 +292,7 @@ class _Header extends StatelessWidget {
               minimumSize: const Size.fromHeight(44),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.sm)),
             ),
-            icon: const Icon(LucideIcons.plus, size: 18),
+            icon: const Icon(LucideIcons.plus300, size: 18),
             label: Text(
               count >= limit ? 'وصلت الحدّ ($limit خدمة)' : 'إضافة خدمة  $count/$limit',
               style: AppType.button(color: AppColors.onBrand),
@@ -407,7 +407,7 @@ class _ServiceRow extends StatelessWidget {
                           style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5)),
                     ]),
                   ),
-                  if (onEdit != null) Icon(LucideIcons.pencil, size: 16, color: AppColors.textMid),
+                  if (onEdit != null) Icon(LucideIcons.pencil300, size: 16, color: AppColors.textMid),
                 ]),
               ),
             ),
@@ -417,13 +417,13 @@ class _ServiceRow extends StatelessWidget {
               IconButton(
                 tooltip: 'تحريك للأعلى',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(LucideIcons.arrowUp, size: 18),
+                icon: const Icon(LucideIcons.arrowUp300, size: 18),
                 onPressed: onUp,
               ),
               IconButton(
                 tooltip: 'تحريك للأسفل',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(LucideIcons.arrowDown, size: 18),
+                icon: const Icon(LucideIcons.arrowDown300, size: 18),
                 onPressed: onDown,
               ),
             ]),
@@ -627,19 +627,19 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
     final label = Text('اسم الخدمة', style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11));
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.layoutGrid,
+        icon: LucideIcons.layoutGrid300,
         title: _isNew ? 'خدمة جديدة' : 'تعديل الخدمة',
         subtitle: 'تظهر لمشتركيك بصورتها واسمها، وتفتح الرابط بنقرة',
         onClose: _busy ? () {} : () => Navigator.of(context).pop(false),
       ),
       footer: SheetFooterBar(
         label: _isNew ? 'إضافة' : 'حفظ',
-        icon: _isNew ? LucideIcons.plus : LucideIcons.save,
+        icon: _isNew ? LucideIcons.plus300 : LucideIcons.save300,
         busy: _busy,
         onPressed: _picking ? null : _save,
         leading: _isNew
             ? null
-            : SheetFooterIconButton(icon: LucideIcons.trash2, color: AppColors.error, onTap: _busy ? null : _delete),
+            : SheetFooterIconButton(icon: LucideIcons.trash2300, color: AppColors.error, onTap: _busy ? null : _delete),
       ),
       body: Column(
         mainAxisSize: MainAxisSize.min,
@@ -665,7 +665,7 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
                             borderRadius: BorderRadius.circular(R.lg),
                             border: Border.all(color: AppColors.textMid.withValues(alpha: 0.35)),
                           ),
-                          child: Icon(LucideIcons.imagePlus, color: AppColors.textMid),
+                          child: Icon(LucideIcons.imagePlus300, color: AppColors.textMid),
                         ),
                   const SizedBox(width: Sp.md),
                   Expanded(
@@ -675,7 +675,7 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
                           onPressed: _busy || _picking ? null : _pick,
                           icon: _picking
                               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(LucideIcons.imagePlus, size: 16),
+                              : const Icon(LucideIcons.imagePlus300, size: 16),
                           label: Text(hasImage ? 'تغيير الصورة' : 'اختيار صورة'),
                         ),
                         if (hasImage)
@@ -686,7 +686,7 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
                                       _image = null;
                                       _removeImage = true;
                                     }),
-                            icon: const Icon(LucideIcons.x, size: 16),
+                            icon: const Icon(LucideIcons.x300, size: 16),
                             label: const Text('إزالة'),
                           ),
                       ]),

@@ -99,7 +99,7 @@ class _EmployeeLedgerCardState extends State<EmployeeLedgerCard> {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.banknote, size: 16, color: AppColors.brand),
+                Icon(LucideIcons.banknote300, size: 16, color: AppColors.brand),
                 const SizedBox(width: Sp.sm),
                 Text('سلفي وراتبي', style: AppType.bodyBold(color: AppColors.textHi)),
                 const SizedBox(width: Sp.sm),

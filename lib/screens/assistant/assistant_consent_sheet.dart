@@ -36,7 +36,7 @@ class AssistantConsentSheet extends StatelessWidget {
     final nav = Navigator.of(context);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.shieldCheck,
+        icon: LucideIcons.shieldCheck300,
         title: 'ai.title'.tr(),
         subtitle: 'ai.consent_title'.tr(),
         onClose: () => nav.pop(false),
@@ -51,18 +51,18 @@ class AssistantConsentSheet extends StatelessWidget {
                 .copyWith(height: 1.6),
           ),
           const SizedBox(height: Sp.md),
-          _Point(icon: LucideIcons.send, text: 'ai.consent_sends'.tr()),
-          _Point(icon: LucideIcons.eyeOff, text: 'ai.consent_names'.tr()),
+          _Point(icon: LucideIcons.send300, text: 'ai.consent_sends'.tr()),
+          _Point(icon: LucideIcons.eyeOff300, text: 'ai.consent_names'.tr()),
           _Point(
-              icon: LucideIcons.triangleAlert, text: 'ai.consent_may_err'.tr()),
-          _Point(icon: LucideIcons.history, text: 'ai.consent_keep'.tr()),
+              icon: LucideIcons.triangleAlert300, text: 'ai.consent_may_err'.tr()),
+          _Point(icon: LucideIcons.history300, text: 'ai.consent_keep'.tr()),
           _Point(
-              icon: LucideIcons.scanSearch, text: 'ai.consent_review'.tr()),
+              icon: LucideIcons.scanSearch300, text: 'ai.consent_review'.tr()),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               onPressed: () => openPrivacyPolicy(context),
-              icon: const Icon(LucideIcons.fileText, size: 16),
+              icon: const Icon(LucideIcons.fileText300, size: 16),
               label: Text('account.privacy_policy'.tr()),
             ),
           ),
@@ -70,7 +70,7 @@ class AssistantConsentSheet extends StatelessWidget {
       ),
       footer: SheetFooterBar(
         label: 'ai.consent_accept'.tr(),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: () => nav.pop(true),
         leading: SheetSecondaryButton(
           label: 'ai.consent_decline'.tr(),

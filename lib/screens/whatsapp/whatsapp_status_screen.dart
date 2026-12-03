@@ -627,7 +627,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
       final after = s.remoteLogoutAfterPairSec;
       notices.add(_safetyNotice(
         color: AppColors.error,
-        icon: LucideIcons.unlink,
+        icon: LucideIcons.unlink300,
         title: 'wa.remote_logout_title'.tr(),
         // انفصل بعد دقائق من الربط ⇒ الأرجح تقييدٌ من واتساب: لا تُعِد الربط الآن.
         body: after != null && after >= 0 && after <= 900
@@ -644,7 +644,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
       final rawStatus = (s.sessionStatus ?? '').trim();
       notices.add(_safetyNotice(
         color: AppColors.warning,
-        icon: LucideIcons.qrCode,
+        icon: LucideIcons.qrCode300,
         title: 'wa.needs_pairing_title'.tr(),
         body: rawStatus.isEmpty
             ? 'wa.needs_pairing_body'.tr()
@@ -658,7 +658,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
       final endsAt = _formatUnixTime(s.restrictionEndsAt);
       notices.add(_safetyNotice(
         color: AppColors.error,
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         title: 'wa.reachout_title'.tr(),
         body: endsAt == null
             ? 'wa.reachout_body'.tr()
@@ -691,7 +691,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
           : null;
       notices.add(_safetyNotice(
         color: capped ? AppColors.error : AppColors.warning,
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         title:
             capped ? 'wa.capping_title'.tr() : 'wa.capping_warning_title'.tr(),
         body: [quotaText, guidance].where((part) => part.isNotEmpty).join(' '),
@@ -828,7 +828,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                   borderRadius: BorderRadius.circular(R.md),
                 ),
                 alignment: Alignment.center,
-                child: Icon(LucideIcons.send, color: color, size: 20),
+                child: Icon(LucideIcons.send300, color: color, size: 20),
               ),
               Positioned(
                 right: -1,
@@ -948,7 +948,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
             children: [
               Expanded(
                 child: _modeChip(
-                  icon: LucideIcons.qrCode,
+                  icon: LucideIcons.qrCode300,
                   label: 'wa.mode_qr'.tr(),
                   active: _authMode == _AuthMode.qr,
                   accent: accent,
@@ -958,7 +958,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
               const SizedBox(width: 6),
               Expanded(
                 child: _modeChip(
-                  icon: LucideIcons.smartphone,
+                  icon: LucideIcons.smartphone300,
                   label: 'wa.mode_code'.tr(),
                   active: _authMode == _AuthMode.code,
                   accent: accent,
@@ -980,7 +980,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                 hintText: '9647701234567',
                 hintStyle: AppType.muted(),
                 prefixIcon:
-                    Icon(LucideIcons.phone, size: 16, color: AppColors.textLow),
+                    Icon(LucideIcons.phone300, size: 16, color: AppColors.textLow),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(R.md),
                   borderSide: BorderSide(color: AppColors.border),
@@ -1142,7 +1142,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
           ? 'wa.connecting'
           : (_qrData != null ? 'wa.waiting_scan' : 'wa.connect_btn');
       return _btn(
-        icon: _busy ? LucideIcons.loader : LucideIcons.qrCode,
+        icon: _busy ? LucideIcons.loader300 : LucideIcons.qrCode300,
         label: labelKey.tr(),
         color: accent,
         onTap: _busy ? null : _connect,
@@ -1156,7 +1156,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
           children: [
             Expanded(
               child: _btn(
-                icon: LucideIcons.powerOff,
+                icon: LucideIcons.powerOff300,
                 label: 'wa.disconnect_short'.tr(),
                 color: AppColors.error,
                 onTap: _busy ? null : _disconnect,
@@ -1165,7 +1165,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
             const SizedBox(width: 8),
             Expanded(
               child: _btn(
-                icon: LucideIcons.refreshCw,
+                icon: LucideIcons.refreshCw300,
                 label: 'wa.full_reset_btn'.tr(),
                 color: AppColors.warning,
                 onTap: _busy ? null : _softReset,
@@ -1177,7 +1177,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
         SizedBox(
           width: double.infinity,
           child: _btn(
-            icon: LucideIcons.unlink,
+            icon: LucideIcons.unlink300,
             label: 'wa.unlink_btn'.tr(),
             color: AppColors.textMid,
             onTap: _busy ? null : _unlink,
@@ -1240,7 +1240,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
         children: [
           Row(
             children: [
-              Icon(LucideIcons.settings, color: accent, size: 16),
+              Icon(LucideIcons.settings300, color: accent, size: 16),
               const SizedBox(width: 6),
               Text(
                 'wa.auto_notifs'.tr(),
@@ -1377,7 +1377,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                         borderRadius: BorderRadius.circular(R.chip),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(LucideIcons.shieldCheck,
+                      child: Icon(LucideIcons.shieldCheck300,
                           color: purple, size: 20),
                     ),
                     const SizedBox(width: 12),
@@ -1455,7 +1455,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                   borderRadius: BorderRadius.circular(R.md),
                 ),
                 alignment: Alignment.center,
-                child: Icon(LucideIcons.messageSquareText,
+                child: Icon(LucideIcons.messageSquareText300,
                     color: accent, size: 16),
               ),
               const SizedBox(width: 10),
@@ -1475,7 +1475,7 @@ class _WhatsAppStatusScreenState extends State<WhatsAppStatusScreen>
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ],
           ),
         ),

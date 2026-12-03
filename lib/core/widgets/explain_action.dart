@@ -66,7 +66,7 @@ class ExplainPill extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(LucideIcons.sparkles,
+                      const Icon(LucideIcons.sparkles300,
                           size: 14, color: AppColors.onBrand),
                       const SizedBox(width: Sp.xs),
                       Text(

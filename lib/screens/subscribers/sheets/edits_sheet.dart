@@ -110,7 +110,7 @@ class _SubscriberEditsSheetState extends State<SubscriberEditsSheet> {
         : Sees.nameOf(s.fullName, s.username);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.fileDiff,
+        icon: LucideIcons.fileDiff300,
         title: 'سجلّ التعديلات',
         subtitle: MergedOps.withCompany(who, s.companyKey),
         // الاسم الطويل واسم الشركة في «كل الشركات» يلتفّان سطراً ثانياً لا يُقصّان
@@ -136,13 +136,13 @@ class _SubscriberEditsSheetState extends State<SubscriberEditsSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.circleAlert, size: 32, color: AppColors.error),
+            Icon(LucideIcons.circleAlert300, size: 32, color: AppColors.error),
             const SizedBox(height: Sp.sm),
             Text(_error!, style: AppType.subtitle(color: AppColors.error), textAlign: TextAlign.center),
             const SizedBox(height: Sp.md),
             OutlinedButton.icon(
               onPressed: _load,
-              icon: const Icon(LucideIcons.refreshCw, size: 14),
+              icon: const Icon(LucideIcons.refreshCw300, size: 14),
               label: const Text('إعادة المحاولة'),
             ),
           ],
@@ -156,7 +156,7 @@ class _SubscriberEditsSheetState extends State<SubscriberEditsSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.inbox, size: 36, color: AppColors.textLow),
+            Icon(LucideIcons.inbox300, size: 36, color: AppColors.textLow),
             const SizedBox(height: Sp.sm),
             Text(
               'لا تعديلات مسجّلة لهذا المشترك',
@@ -221,7 +221,7 @@ class _EditCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Icon(
-                  r.byEmployee ? LucideIcons.userRound : LucideIcons.userCog,
+                  r.byEmployee ? LucideIcons.userRound300 : LucideIcons.userCog300,
                   size: 14,
                   color: AppColors.textLow,
                 ),
@@ -350,7 +350,7 @@ class _SecretLineState extends State<_SecretLine> {
               padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
               visualDensity: VisualDensity.compact,
             ),
-            icon: Icon(_reveal ? LucideIcons.eyeOff : LucideIcons.eye, size: 14),
+            icon: Icon(_reveal ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 14),
             label: Text(_reveal ? 'إخفاء' : 'إظهار', style: widget.muted.copyWith(color: AppColors.brand, fontWeight: FontWeight.w600)),
           ),
       ],

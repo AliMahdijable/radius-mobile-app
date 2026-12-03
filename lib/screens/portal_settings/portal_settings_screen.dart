@@ -175,7 +175,7 @@ class _TabNotice extends StatelessWidget {
             )),
             child: Column(
               children: [
-                Icon(failed ? LucideIcons.circleAlert : LucideIcons.info,
+                Icon(failed ? LucideIcons.circleAlert300 : LucideIcons.info300,
                     size: 32, color: AppColors.textLow),
                 const SizedBox(height: Sp.md),
                 Text(
@@ -346,7 +346,7 @@ class _InfoTabState extends State<_InfoTab> {
             ),
             const SizedBox(height: Sp.lg),
 
-            _sectionLabel('portal.info_basic'.tr(), LucideIcons.info),
+            _sectionLabel('portal.info_basic'.tr(), LucideIcons.info300),
             const SizedBox(height: Sp.sm),
             _labeledField(
               label: 'portal.display_name'.tr(),
@@ -379,7 +379,7 @@ class _InfoTabState extends State<_InfoTab> {
             ),
 
             const SizedBox(height: Sp.lg),
-            _sectionLabel('portal.info_contact'.tr(), LucideIcons.phone),
+            _sectionLabel('portal.info_contact'.tr(), LucideIcons.phone300),
             const SizedBox(height: Sp.sm),
             _labeledField(
               label: 'portal.support_phone'.tr(),
@@ -511,7 +511,7 @@ class _PreviewCard extends StatelessWidget {
                 )),
                 clipBehavior: Clip.antiAlias,
                 child: image ??
-                    Icon(broken ? LucideIcons.imageOff : LucideIcons.image,
+                    Icon(broken ? LucideIcons.imageOff300 : LucideIcons.image300,
                         size: 20,
                         color: broken ? AppColors.error : AppColors.textMid),
               ),
@@ -578,7 +578,7 @@ class _PackageImagePreview extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: image ??
-                    Icon(broken ? LucideIcons.imageOff : LucideIcons.image,
+                    Icon(broken ? LucideIcons.imageOff300 : LucideIcons.image300,
                         size: 18,
                         color: broken ? AppColors.error : AppColors.textLow),
               ),
@@ -737,7 +737,7 @@ class _PackagesTabState extends State<_PackagesTab> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(LucideIcons.package,
+                    Icon(LucideIcons.package300,
                         size: 48,
                         color: AppColors.textMid.withValues(alpha: 0.5)),
                     const SizedBox(height: Sp.md),
@@ -807,9 +807,9 @@ class _PackageRow extends StatelessWidget {
                         // صورةٌ لا تُحمَّل (صفحة مشاركة · رابطٌ ميّت) تُرى
                         // من القائمة نفسها لا بعد فتح الباقة.
                         errorBuilder: (_, __, ___) =>
-                            Icon(LucideIcons.imageOff, color: AppColors.error),
+                            Icon(LucideIcons.imageOff300, color: AppColors.error),
                       )
-                    : Icon(LucideIcons.package, color: AppColors.brand),
+                    : Icon(LucideIcons.package300, color: AppColors.brand),
               ),
               const SizedBox(width: Sp.md),
               Expanded(
@@ -884,7 +884,7 @@ class _PackageRow extends StatelessWidget {
               ),
               IconButton(
                 icon: Icon(
-                  pkg.isHidden ? LucideIcons.eyeOff : LucideIcons.eye,
+                  pkg.isHidden ? LucideIcons.eyeOff300 : LucideIcons.eye300,
                   size: 18,
                   color: pkg.isHidden ? AppColors.error : AppColors.brand,
                 ),
@@ -893,7 +893,7 @@ class _PackageRow extends StatelessWidget {
                     : 'portal.hide_from_subs'.tr(),
                 onPressed: onToggleHidden,
               ),
-              if (onEdit != null) Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textMid),
+              if (onEdit != null) Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
             ],
           ),
         ),
@@ -1069,18 +1069,18 @@ class _PackageEditorSheetState extends State<_PackageEditorSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.package,
+        icon: LucideIcons.package300,
         title: widget.pkg.sasName,
         subtitle: "${'portal.original_price'.tr()}: $kCurrencyCode ${widget.pkg.price}",
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'common.save'.tr(),
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         busy: _saving,
         onPressed: _save,
         leading: SheetFooterIconButton(
-          icon: LucideIcons.rotateCcw,
+          icon: LucideIcons.rotateCcw300,
           color: AppColors.error,
           onTap: _saving ? null : _reset,
         ),
@@ -1150,7 +1150,7 @@ class _PackageEditorSheetState extends State<_PackageEditorSheet> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(LucideIcons.minus, size: 16),
+                        icon: const Icon(LucideIcons.minus300, size: 16),
                         onPressed: () => setState(
                             () => _order = (_order - 10).clamp(0, 999)),
                       ),
@@ -1161,7 +1161,7 @@ class _PackageEditorSheetState extends State<_PackageEditorSheet> {
                             style: AppType.title(color: AppColors.textHi)),
                       ),
                       IconButton(
-                        icon: const Icon(LucideIcons.plus, size: 16),
+                        icon: const Icon(LucideIcons.plus300, size: 16),
                         onPressed: () => setState(
                             () => _order = (_order + 10).clamp(0, 999)),
                       ),
@@ -1247,7 +1247,7 @@ class _PackageImageSection extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.md),
                 child: Row(
                   children: [
-                    picking ? _spinner(22) : Icon(LucideIcons.imageUp, size: 22, color: AppColors.brand),
+                    picking ? _spinner(22) : Icon(LucideIcons.imageUp300, size: 22, color: AppColors.brand),
                     const SizedBox(width: Sp.md),
                     Expanded(
                       child: Column(
@@ -1281,7 +1281,7 @@ class _PackageImageSection extends StatelessWidget {
                         key: const ValueKey('pkg-image-uploaded'),
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) =>
-                            Center(child: Icon(LucideIcons.imageOff, color: AppColors.error)),
+                            Center(child: Icon(LucideIcons.imageOff300, color: AppColors.error)),
                       ),
               ),
             ),
@@ -1305,7 +1305,7 @@ class _PackageImageSection extends StatelessWidget {
                   key: const ValueKey('pkg-image-change'),
                   onPressed: locked ? null : onPick,
                   style: _compact,
-                  icon: picking ? _spinner(16) : Icon(LucideIcons.imageUp, size: 16, color: AppColors.brand),
+                  icon: picking ? _spinner(16) : Icon(LucideIcons.imageUp300, size: 16, color: AppColors.brand),
                   label: Text('portal.pkg_image_change'.tr(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1318,7 +1318,7 @@ class _PackageImageSection extends StatelessWidget {
                   key: const ValueKey('pkg-image-remove'),
                   onPressed: locked ? null : onRemove,
                   style: _compact,
-                  icon: Icon(LucideIcons.trash2, size: 16, color: AppColors.error),
+                  icon: Icon(LucideIcons.trash2300, size: 16, color: AppColors.error),
                   label: Text('portal.pkg_image_remove'.tr(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

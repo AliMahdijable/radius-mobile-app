@@ -206,7 +206,7 @@ mixin _ElLoad<W extends StatefulWidget, T> on State<W> {
         const SizedBox(height: Sp.sm),
         Text(reason, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
         const SizedBox(height: Sp.md),
-        OutlinedButton.icon(onPressed: load, icon: const Icon(LucideIcons.refreshCw, size: 16), label: Text('common.retry'.tr())),
+        OutlinedButton.icon(onPressed: load, icon: const Icon(LucideIcons.refreshCw300, size: 16), label: Text('common.retry'.tr())),
       ]),
     );
   }
@@ -359,7 +359,7 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
   }
 
   RpRow _rowOf(({String? key, ElTestUsageRow row}) r) => RpRow(
-        icon: LucideIcons.flaskConical,
+        icon: LucideIcons.flaskConical300,
         tone: RpTone.info,
         title: r.row.name,
         // «ما يراه الموظّف»: يوزر المشترك مخفيّ ⇒ بلا تفصيل
@@ -425,12 +425,12 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
     final parts = <Widget>[
       if (merged) ...[chips(), table(const ['المشتركون'], (co) => [co.rows!.length])],
     ];
-    final none = blank(LucideIcons.flaskConical);
+    final none = blank(LucideIcons.flaskConical300);
     if (none != null) return page(title, [...parts, none]);
     final all = [for (final co in okCos) ...co.rows!];
     final rows = _rows;
     parts.add(RpHeroKpi(
-      kpi: RpKpi(id: 'count', label: 'el.test_usage_count'.tr(), value: all.length, isCount: true, unit: 'مشترك', icon: LucideIcons.flaskConical, tone: RpTone.info),
+      kpi: RpKpi(id: 'count', label: 'el.test_usage_count'.tr(), value: all.length, isCount: true, unit: 'مشترك', icon: LucideIcons.flaskConical300, tone: RpTone.info),
       compareWith: '',
       spark: const [],
       note: 'el.test_usage_hint'.tr(),
@@ -537,13 +537,13 @@ class _ElByPackageV2State extends State<ElByPackageV2Screen> with _ElLoad<ElByPa
         table(const ['المشتركون', 'الباقات'], (co) => [co.rows!.fold<int>(0, (a, p) => a + p.count), co.rows!.length]),
       ],
     ];
-    final none = blank(LucideIcons.package);
+    final none = blank(LucideIcons.package300);
     if (none != null) return page(title, [...parts, none]);
     final rows = _combined;
     final total = rows.fold<int>(0, (a, r) => a + r.count);
     final several = merged && okCos.length > 1;
     parts.add(RpHeroKpi(
-      kpi: RpKpi(id: 'total', label: 'el.by_package_total'.tr(), value: total, isCount: true, unit: 'مشترك', icon: LucideIcons.users, tone: RpTone.brand),
+      kpi: RpKpi(id: 'total', label: 'el.by_package_total'.tr(), value: total, isCount: true, unit: 'مشترك', icon: LucideIcons.users300, tone: RpTone.brand),
       compareWith: '',
       spark: const [],
       note: '${'el.by_package_count'.tr()}: ${formatIQD(rows.length)}',
@@ -552,7 +552,7 @@ class _ElByPackageV2State extends State<ElByPackageV2Screen> with _ElLoad<ElByPa
     final cap = _all ? rows.length : _cap;
     parts.add(RpBreakdownCard(
       title: 'الباقات',
-      icon: LucideIcons.package,
+      icon: LucideIcons.package300,
       tabs: const ['المشتركون'],
       selected: 0,
       tone: RpTone.brand,

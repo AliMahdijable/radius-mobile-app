@@ -194,7 +194,7 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
     final hasFixed = _currentFixed != null;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         title: 'sp.sheet_title'.tr(),
         // «كل الشركات»: شركته مع اسمه (بلا مفتاح ⇒ المفتوحة)
         subtitle: MergedOps.withCompany(widget.name, widget.companyKey),
@@ -205,14 +205,14 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
           ? null
           : SheetFooterBar(
               label: _submitting ? 'sp.saving'.tr() : 'sp.save'.tr(),
-              icon: LucideIcons.check,
+              icon: LucideIcons.check300,
               color: AppColors.brandAccent,
               enabled: _canSave,
               busy: _submitting,
               onPressed: _save,
               leading: hasFixed && !_loading
                   ? SheetFooterIconButton(
-                      icon: LucideIcons.trash2,
+                      icon: LucideIcons.trash2300,
                       color: AppColors.error,
                       onTap: _submitting ? null : _remove,
                     )
@@ -230,7 +230,7 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: Sp.xl),
                   child: SheetResultBanner(
-                    icon: LucideIcons.wifiOff,
+                    icon: LucideIcons.wifiOff300,
                     label: 'sp.load_failed'.tr(),
                     value: '',
                     tone: AppTone.danger,
@@ -264,7 +264,7 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
                     if (_needsRepricing) ...[
                       const SizedBox(height: Sp.md),
                       SheetResultBanner(
-                        icon: LucideIcons.package,
+                        icon: LucideIcons.package300,
                         label: 'sp.repricing_title'.tr(),
                         value: 'sp.repricing_body'.tr(),
                         tone: AppTone.info,
@@ -291,7 +291,7 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
                     if (_belowCost) ...[
                       const SizedBox(height: Sp.md),
                       SheetResultBanner(
-                        icon: LucideIcons.triangleAlert,
+                        icon: LucideIcons.triangleAlert300,
                         label: 'sp.below_cost'.tr(),
                         value: 'sp.below_cost_by'
                             .tr(args: [_iqd(_managerCost - _amount)]),
@@ -301,7 +301,7 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
                     if (_discount > 0) ...[
                       const SizedBox(height: Sp.md),
                       SheetResultBanner(
-                        icon: LucideIcons.tag,
+                        icon: LucideIcons.tag300,
                         label: 'sp.discount_cancelled'
                             .tr(args: [_iqd(_discount)]),
                         value: 'sp.discount_kept'.tr(),

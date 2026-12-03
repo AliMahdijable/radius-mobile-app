@@ -412,17 +412,17 @@ class _DesktopShellState extends State<DesktopShell> {
       padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.xs, Sp.sm, Sp.md),
       children: [
         _groupTitle('nav.home'.tr()),
-        _item('tab:0', LucideIcons.layoutDashboard, 'desktop.title_dashboard'.tr()),
+        _item('tab:0', LucideIcons.layoutDashboard300, 'desktop.title_dashboard'.tr()),
         _groupTitle('desktop.group_manage'.tr()),
-        _item('tab:1', LucideIcons.users, 'nav.subscribers'.tr(),
+        _item('tab:1', LucideIcons.users300, 'nav.subscribers'.tr(),
             badge: attention > 0 ? attention : null),
-        _item('tab:2', LucideIcons.router, 'nav.devices'.tr()),
+        _item('tab:2', LucideIcons.router300, 'nav.devices'.tr()),
         ...group(AppModuleGroup.manage),
         if (finance.isNotEmpty) ...[_groupTitle('desktop.group_finance'.tr()), ...finance],
         if (comms.isNotEmpty) ...[_groupTitle('desktop.group_comms'.tr()), ...comms],
         _groupTitle('desktop.group_customize'.tr()),
         ...group(AppModuleGroup.customize),
-        _item('settings', LucideIcons.settings, 'settings.title'.tr()),
+        _item('settings', LucideIcons.settings300, 'settings.title'.tr()),
         if (earthlink.isNotEmpty) ...[_groupTitle('desktop.group_earthlink'.tr()), ...earthlink],
       ],
     );
@@ -473,7 +473,7 @@ class _DesktopShellState extends State<DesktopShell> {
         child: Row(
           mainAxisAlignment: _collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
           children: [
-            Icon(_collapsed ? LucideIcons.chevronsLeft : LucideIcons.chevronsRight,
+            Icon(_collapsed ? LucideIcons.chevronsLeft300 : LucideIcons.chevronsRight300,
                 size: 16, color: AppColors.textLow),
             if (!_collapsed) ...[
               const SizedBox(width: Sp.sm),
@@ -518,7 +518,7 @@ class _DesktopShellState extends State<DesktopShell> {
                             if (info != null)
                               Row(
                                 children: [
-                                  Icon(LucideIcons.building2,
+                                  Icon(LucideIcons.building2300,
                                       size: 13, color: AppColors.brandAccent),
                                   const SizedBox(width: 4),
                                   Flexible(
@@ -535,7 +535,7 @@ class _DesktopShellState extends State<DesktopShell> {
                           ],
                         ),
                       ),
-                      Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textLow),
+                      Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textLow),
                     ],
                   ),
           ),
@@ -657,7 +657,7 @@ class _CompanyCardState extends State<_CompanyCard> {
                     color: AppColors.brandSoftBg,
                     borderRadius: BorderRadius.circular(R.sm),
                   ),
-                  child: Icon(LucideIcons.building2, size: 17, color: AppColors.brandAccent),
+                  child: Icon(LucideIcons.building2300, size: 17, color: AppColors.brandAccent),
                 ),
                 const SizedBox(width: Sp.sm),
                 Flexible(
@@ -684,7 +684,7 @@ class _CompanyCardState extends State<_CompanyCard> {
                 ),
                 if (tap != null) ...[
                   const SizedBox(width: Sp.sm),
-                  Icon(LucideIcons.chevronsUpDown, size: 16, color: AppColors.textMid),
+                  Icon(LucideIcons.chevronsUpDown300, size: 16, color: AppColors.textMid),
                 ],
               ],
             ),
@@ -737,7 +737,7 @@ class _ThemeToggle extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final dark = AppColors.isDark;
     return _IconSquare(
-      icon: dark ? LucideIcons.sun : LucideIcons.moon,
+      icon: dark ? LucideIcons.sun300 : LucideIcons.moon300,
       tooltip: (dark ? 'desktop.light_mode' : 'desktop.dark_mode').tr(),
       onTap: () => ThemeService.setMode(dark ? ThemeMode.light : ThemeMode.dark),
     );
@@ -844,7 +844,7 @@ class _SideItemState extends State<_SideItem> {
                     .copyWith(fontWeight: FontWeight.w700),
               ),
             ),
-          if (locked) Icon(LucideIcons.lock, size: 14, color: LockedStyle.glyph),
+          if (locked) Icon(LucideIcons.lock300, size: 14, color: LockedStyle.glyph),
         ],
       ],
     );
@@ -905,7 +905,7 @@ class _SearchBox extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.search, size: 17, color: AppColors.textMid),
+                Icon(LucideIcons.search300, size: 17, color: AppColors.textMid),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Text(

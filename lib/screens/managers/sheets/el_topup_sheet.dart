@@ -238,7 +238,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
     final after = bal == null ? null : bal - _amount;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.arrowUpToLine,
+        icon: LucideIcons.arrowUpToLine300,
         title: 'شحن رصيد',
         subtitle: widget.manager.name,
         tint: AppColors.brand,
@@ -251,7 +251,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
             : _uncertain
                 ? 'تحقّق من الشحن'
                 : (_amount >= ElManagersApi.minTopup ? 'شحن $kCurrencyCode ${formatIQD(_amount)}' : 'شحن'),
-        icon: _uncertain ? LucideIcons.searchCheck : LucideIcons.arrowUpToLine,
+        icon: _uncertain ? LucideIcons.searchCheck300 : LucideIcons.arrowUpToLine300,
         color: AppColors.brand,
         enabled: _canSubmit,
         busy: _submitting,
@@ -278,7 +278,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.wallet, size: 16, color: AppColors.textMid),
+                Icon(LucideIcons.wallet300, size: 16, color: AppColors.textMid),
                 const SizedBox(width: 8),
                 Text('رصيد إيداعك ', style: AppType.muted().copyWith(fontSize: 12.5)),
                 Text(bal == null ? '—' : '$kCurrencyCode ${formatIQDSigned(bal)}',
@@ -414,7 +414,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(LucideIcons.triangleAlert, size: 16, color: AppColors.warning),
+            Icon(LucideIcons.triangleAlert300, size: 16, color: AppColors.warning),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -462,7 +462,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               controlAffinity: ListTileControlAffinity.leading,
               value: m.hasApp && _notifyApp,
               onChanged: m.hasApp && !_locked ? (v) => setState(() => _notifyApp = v ?? false) : null,
-              title: _notifyTitle(LucideIcons.bell, AppColors.brandAccent,
+              title: _notifyTitle(LucideIcons.bell300, AppColors.brandAccent,
                   m.hasApp ? 'إشعار بتطبيقه' : 'إشعار بالتطبيق — لا يستعمل التطبيق بحسابه'),
             ),
             CheckboxListTile.adaptive(
@@ -471,7 +471,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               controlAffinity: ListTileControlAffinity.leading,
               value: hasWa && _notifyWa,
               onChanged: hasWa && !_locked ? (v) => setState(() => _notifyWa = v ?? false) : null,
-              title: _notifyTitle(LucideIcons.send, AppColors.channelWhatsApp,
+              title: _notifyTitle(LucideIcons.send300, AppColors.channelWhatsApp,
                   hasWa ? 'رسالة واتساب — ${m.waPhone}' : 'رسالة واتساب — لا رقم له (أضفه من بطاقته)'),
             ),
           ],
@@ -509,7 +509,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           child: Row(
             children: [
-              Icon(debt ? LucideIcons.handCoins : LucideIcons.banknote, size: 15, color: active ? color : AppColors.textMid),
+              Icon(debt ? LucideIcons.handCoins300 : LucideIcons.banknote300, size: 15, color: active ? color : AppColors.textMid),
               const SizedBox(width: 7),
               Expanded(
                 child: Column(

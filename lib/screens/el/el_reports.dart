@@ -122,7 +122,7 @@ class _ElTestUsageScreenState extends State<ElTestUsageScreen> {
       error: _error,
       hasData: items != null,
       isEmpty: items != null && items.isEmpty,
-      emptyIcon: LucideIcons.flaskConical,
+      emptyIcon: LucideIcons.flaskConical300,
       emptyText: 'el.test_usage_empty'.tr(),
       onRefresh: _load,
       header: m == null ? null : _ElMerged.strip(m),
@@ -132,13 +132,13 @@ class _ElTestUsageScreenState extends State<ElTestUsageScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _ElSummaryCard(
-                  icon: LucideIcons.flaskConical,
+                  icon: LucideIcons.flaskConical300,
                   label: 'el.test_usage_count'.tr(),
                   value: formatIQD(items.length),
                 ),
                 const SizedBox(height: Sp.lg),
                 _ElListCard(
-                  icon: LucideIcons.users,
+                  icon: LucideIcons.users300,
                   title: 'el.test_usage_title'.tr(),
                   countLabel: _subsCount(items.length),
                   children: [
@@ -288,7 +288,7 @@ class _ElAuditScreenState extends State<ElAuditScreen> {
       error: _error,
       hasData: items != null,
       isEmpty: items != null && items.isEmpty,
-      emptyIcon: LucideIcons.history,
+      emptyIcon: LucideIcons.history300,
       emptyText: 'el.audit_empty'.tr(),
       onRefresh: _load,
       header: SheetSegmented(
@@ -299,7 +299,7 @@ class _ElAuditScreenState extends State<ElAuditScreen> {
       content: items == null
           ? const SizedBox.shrink()
           : _ElListCard(
-              icon: LucideIcons.history,
+              icon: LucideIcons.history300,
               title: 'el.audit_title'.tr(),
               countLabel: formatIQD(items.length),
               children: [
@@ -336,7 +336,7 @@ class _AuditRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(LucideIcons.dot, size: 16, color: AppColors.brand),
+            child: Icon(LucideIcons.dot300, size: 16, color: AppColors.brand),
           ),
           const SizedBox(width: Sp.xs),
           Expanded(
@@ -478,7 +478,7 @@ class _ElByPackageScreenState extends State<ElByPackageScreen> {
       error: _error,
       hasData: items != null,
       isEmpty: items != null && items.isEmpty,
-      emptyIcon: LucideIcons.package,
+      emptyIcon: LucideIcons.package300,
       emptyText: 'el.by_package_empty'.tr(),
       onRefresh: _load,
       header: m == null ? null : _ElMerged.strip(m),
@@ -488,7 +488,7 @@ class _ElByPackageScreenState extends State<ElByPackageScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _ElSummaryCard(
-                  icon: LucideIcons.users,
+                  icon: LucideIcons.users300,
                   label: 'el.by_package_total'.tr(),
                   value: formatIQD(total),
                   trailingLabel: 'el.by_package_count'.tr(),
@@ -496,7 +496,7 @@ class _ElByPackageScreenState extends State<ElByPackageScreen> {
                 ),
                 const SizedBox(height: Sp.lg),
                 _ElListCard(
-                  icon: LucideIcons.package,
+                  icon: LucideIcons.package300,
                   title: 'el.by_package_title'.tr(),
                   countLabel: formatIQD(items.length),
                   children: [
@@ -670,7 +670,7 @@ class _ElReadScaffold extends StatelessWidget {
                 IconButton(
                   onPressed: () => onRefresh(),
                   tooltip: 'el.refresh'.tr(),
-                  icon: Icon(LucideIcons.refreshCw,
+                  icon: Icon(LucideIcons.refreshCw300,
                       size: 18, color: AppColors.textMid),
                 ),
             ],
@@ -736,7 +736,7 @@ Widget _errorState(
   bool loading,
 ) {
   return _stateBox(
-    icon: LucideIcons.triangleAlert,
+    icon: LucideIcons.triangleAlert300,
     tone: AppTone.danger,
     title: message,
     message: 'el.error_hint'.tr(),
@@ -759,7 +759,7 @@ Widget _errorState(
                 : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(LucideIcons.refreshCw,
+                      const Icon(LucideIcons.refreshCw300,
                           size: 18, color: AppColors.onBrand),
                       const SizedBox(width: Sp.sm),
                       Text('common.retry'.tr(),
@@ -861,7 +861,7 @@ class _ElSummaryCard extends StatelessWidget {
               ),
               Expanded(
                 child: _stat(
-                  icon: LucideIcons.layers,
+                  icon: LucideIcons.layers300,
                   label: trailingLabel!,
                   value: trailingValue!,
                 ),

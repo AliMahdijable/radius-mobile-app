@@ -163,7 +163,7 @@ class DeviceFilterChip extends StatelessWidget {
               ],
               if (removable) ...[
                 const SizedBox(width: Sp.x6),
-                Icon(LucideIcons.x, size: 13, color: glyph),
+                Icon(LucideIcons.x300, size: 13, color: glyph),
               ],
             ],
           ),
@@ -269,7 +269,7 @@ class _DevicesFilterStripState extends State<DevicesFilterStrip> {
     final chips = <Widget>[
       DeviceFilterChip(
         key: const ValueKey('devices-filters'),
-        icon: LucideIcons.slidersHorizontal,
+        icon: LucideIcons.slidersHorizontal300,
         label: 'تصفية',
         soft: !f.isEmpty,
         badge: f.count,
@@ -457,14 +457,14 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
     final orphans = x.region(DevicesFacets.noRegion);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.slidersHorizontal,
+        icon: LucideIcons.slidersHorizontal300,
         title: 'التصفية',
         subtitle: _f.isEmpty && n == x.total ? 'كلّ الأجهزة · ${x.total}' : 'يعرض $n من ${x.total}',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: n == 0 ? 'لا نتائج — غيّر التصفية' : 'عرض ${arCount(n, one: 'جهاز واحد', two: 'جهازين', few: 'أجهزة', many: 'جهازاً')}',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: () => Navigator.of(context).pop(),
         leading: _ResetButton(enabled: !_f.isEmpty, onTap: () => _set(DevicesFilter.none)),
       ),
@@ -477,7 +477,7 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
             label: 'الحالة',
             children: [
               DeviceFilterChip(
-                icon: LucideIcons.layers,
+                icon: LucideIcons.layers300,
                 label: 'الكلّ',
                 count: _sum(x.byStatus),
                 countColor: AppColors.textHi,
@@ -507,7 +507,7 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
             label: 'النوع',
             children: [
               DeviceFilterChip(
-                icon: LucideIcons.layoutGrid,
+                icon: LucideIcons.layoutGrid300,
                 label: 'كلّ الأنواع',
                 count: _sum(x.byType),
                 countColor: AppColors.textHi,
@@ -545,7 +545,7 @@ class _DevicesFilterSheetState extends State<DevicesFilterSheet> {
                   ]
                 : [
                     DeviceFilterChip(
-                      icon: LucideIcons.mapPin,
+                      icon: LucideIcons.mapPin300,
                       label: 'كلّ المناطق',
                       count: _sum(x.byRegion),
                       countColor: AppColors.textHi,
@@ -627,7 +627,7 @@ class _LinkButton extends StatelessWidget {
           children: [
             Text(label, maxLines: 1, style: AppType.link().copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(width: Sp.xxs),
-            Icon(LucideIcons.chevronLeft, size: 14, color: AppColors.brandAccent),
+            Icon(LucideIcons.chevronLeft300, size: 14, color: AppColors.brandAccent),
           ],
         ),
       ),

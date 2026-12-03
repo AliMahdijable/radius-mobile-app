@@ -406,7 +406,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
     return Column(children: [
       DeskPanelCard(children: [
         DeskLiveHeader(
-          icon: LucideIcons.radioTower,
+          icon: LucideIcons.radioTower300,
           title: 'مراقبة حيّة · Mimosa (SNMP)',
           monitoring: _monitoring,
           loading: _loading,
@@ -416,33 +416,33 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           onRefresh: _loading ? null : _fetch,
           onToggle: _monitoring ? _stopMonitoring : _startMonitoring,
         ),
-        if (_error != null) DeskNotice(icon: LucideIcons.triangleAlert, text: _error!, tone: AppTone.danger),
+        if (_error != null) DeskNotice(icon: LucideIcons.triangleAlert300, text: _error!, tone: AppTone.danger),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.radioTower, label: 'الاسم', value: s.deviceName ?? s.sysName ?? ''),
-          if (widget.device.model?.isNotEmpty == true) (icon: LucideIcons.tag, label: 'الطراز', value: widget.device.model!),
-          if (s.firmwareVersion != null) (icon: LucideIcons.package, label: 'البرنامج', value: s.firmwareVersion!),
+          (icon: LucideIcons.radioTower300, label: 'الاسم', value: s.deviceName ?? s.sysName ?? ''),
+          if (widget.device.model?.isNotEmpty == true) (icon: LucideIcons.tag300, label: 'الطراز', value: widget.device.model!),
+          if (s.firmwareVersion != null) (icon: LucideIcons.package300, label: 'البرنامج', value: s.firmwareVersion!),
           if (s.linkUptimeSec != null && s.linkUptimeSec! > 0)
-            (icon: LucideIcons.clock, label: 'الوصلة قائمةٌ منذ', value: deskUptimeAr(Duration(seconds: s.linkUptimeSec!))),
-          if (s.wirelessMode != null) (icon: LucideIcons.arrowLeftRight, label: 'الوضع', value: _modeLabel(s.wirelessMode!)),
-          if (s.channelWidthMhz != null) (icon: LucideIcons.satellite, label: 'عرض القناة', value: iso('${s.channelWidthMhz} MHz')),
+            (icon: LucideIcons.clock300, label: 'الوصلة قائمةٌ منذ', value: deskUptimeAr(Duration(seconds: s.linkUptimeSec!))),
+          if (s.wirelessMode != null) (icon: LucideIcons.arrowLeftRight300, label: 'الوضع', value: _modeLabel(s.wirelessMode!)),
+          if (s.channelWidthMhz != null) (icon: LucideIcons.satellite300, label: 'عرض القناة', value: iso('${s.channelWidthMhz} MHz')),
         ]),
         DeskTilesRow(tiles: [
           DeskMetricTile(
-            icon: LucideIcons.arrowDown,
+            icon: LucideIcons.arrowDown300,
             label: 'قدرة الاستقبال',
             color: rx != null ? Grade.signal(rx).fill : AppColors.textLow,
             value: DeskBigValue(rx != null ? db(rx) : '—', 'dBm', color: rx != null ? Grade.signal(rx).fill : null),
             footer: deskSub(s.totalTxPowerDbm != null ? 'الإرسال ${iso('${db(s.totalTxPowerDbm!)} dBm')}' : '—'),
           ),
           DeskMetricTile(
-            icon: LucideIcons.activity,
+            icon: LucideIcons.activity300,
             label: 'SNR',
             color: snr != null ? Grade.snr(snr).fill : AppColors.textLow,
             value: DeskBigValue(snr != null ? db(snr, digits: 0) : '—', 'dB', color: snr != null ? Grade.snr(snr).fill : null),
             footer: deskSub(snr != null ? 'أفضل سلسلة' : 'لا يقرؤه هذا الجهاز'),
           ),
           DeskMetricTile(
-            icon: LucideIcons.gauge,
+            icon: LucideIcons.gauge300,
             label: 'هامش الإشارة',
             color: margin == null ? AppColors.textLow : marginTone.fill,
             value: DeskBigValue(margin == null ? '—' : (margin >= 0 ? '+${db(margin)}' : db(margin)), 'dB',
@@ -450,14 +450,14 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             footer: deskSub(s.targetRxPowerDbm != null ? 'المستهدف ${iso('${db(s.targetRxPowerDbm!)} dBm')}' : 'لا قيمة مستهدفة'),
           ),
           DeskMetricTile(
-            icon: LucideIcons.chartLine,
+            icon: LucideIcons.chartLine300,
             label: 'سعة الوصلة (PHY)',
             color: AppColors.chartLine,
             value: DeskBigValue(s.phyRxRateMbps?.toString() ?? '—', 'Mbps', color: AppColors.chartLine),
             footer: deskSub(s.phyTxRateMbps != null ? 'استقبال · الإرسال ${iso('${s.phyTxRateMbps} Mbps')}' : 'استقبال'),
           ),
           DeskMetricTile(
-            icon: LucideIcons.circleAlert,
+            icon: LucideIcons.circleAlert300,
             label: 'أخطاء الحزم',
             color: Grade.errorRate(math.max(s.perRxRatePct ?? 0, s.perTxRatePct ?? 0)).fill,
             value: DeskBigValue(
@@ -486,7 +486,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           key: PageStorageKey('mimosa-${widget.device.id}-clients'),
           initiallyExpanded: true,
           header: DeskSectionHeader(
-            icon: LucideIcons.users,
+            icon: LucideIcons.users300,
             title: 'العملاء المتّصلون',
             count: _clients.length,
             hint: 'متّصلٌ الآن ${_clients.where((c) => c.online).length}',
@@ -501,13 +501,13 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             : ExpandableSection(
                 key: PageStorageKey('mimosa-${widget.device.id}-chains'),
                 initiallyExpanded: true,
-                header: DeskSectionHeader(icon: LucideIcons.signal, title: 'السلاسل', count: s.chains.length),
+                header: DeskSectionHeader(icon: LucideIcons.signal300, title: 'السلاسل', count: s.chains.length),
                 content: _deskChainsTable(s.chains),
               ),
         ExpandableSection(
           key: PageStorageKey('mimosa-${widget.device.id}-info'),
           initiallyExpanded: true,
-          header: const DeskSectionHeader(icon: LucideIcons.info, title: 'معلومات الجهاز'),
+          header: const DeskSectionHeader(icon: LucideIcons.info300, title: 'معلومات الجهاز'),
           content: _deskInfoFacts(s),
         ),
       ),
@@ -656,12 +656,12 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       const Spacer(),
       IconButton(
         onPressed: _loading ? null : _fetch,
-        icon: Icon(LucideIcons.refreshCw, size: 16, color: AppColors.textMid),
+        icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.textMid),
         tooltip: 'تحديث الآن',
       ),
       IconButton(
         onPressed: _monitoring ? _stopMonitoring : _startMonitoring,
-        icon: Icon(_monitoring ? LucideIcons.pause : LucideIcons.play,
+        icon: Icon(_monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16, color: AppColors.textMid),
         tooltip: _monitoring ? 'إيقاف' : 'بدء',
       ),
@@ -726,7 +726,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           ),
           if (s.temperatureC != null)
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(LucideIcons.thermometer,
+              Icon(LucideIcons.thermometer300,
                   size: 12, color: _tempColor(s.temperatureC!)),
               const SizedBox(width: 2),
               Text('${s.temperatureC!.toStringAsFixed(1)}°C',
@@ -739,7 +739,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
                 child: _heroMetric(
-              icon: LucideIcons.arrowDown,
+              icon: LucideIcons.arrowDown300,
               label: 'RX Power',
               value: rx != null ? rx.toStringAsFixed(1) : '—',
               unit: rx != null ? 'dBm' : '',
@@ -748,7 +748,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             _heroDivider(),
             Expanded(
                 child: _heroMetric(
-              icon: LucideIcons.arrowUp,
+              icon: LucideIcons.arrowUp300,
               label: 'TX Power',
               value: tx != null ? tx.toStringAsFixed(1) : '—',
               unit: tx != null ? 'dBm' : '',
@@ -757,7 +757,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             _heroDivider(),
             Expanded(
                 child: _heroMetric(
-              icon: LucideIcons.activity,
+              icon: LucideIcons.activity300,
               label: 'SNR',
               value: snr != null ? snr.toStringAsFixed(0) : '—',
               unit: snr != null ? 'dB' : '',
@@ -814,7 +814,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.gauge, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.gauge300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('هامش الإشارة', style: AppType.bodyBold()),
         ]),
@@ -825,7 +825,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
                   AppColors.textHi)),
           Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Icon(LucideIcons.arrowRight,
+              child: Icon(LucideIcons.arrowRight300,
                   size: 12, color: AppColors.textLow)),
           Expanded(
               child: _marginTile('المتوقّع', target.toStringAsFixed(1), 'dBm',
@@ -876,7 +876,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       key: PageStorageKey('mimosa-${widget.device.id}-chains'),
       initiallyExpanded: true,
       header: Row(children: [
-        Icon(LucideIcons.signal, size: 14, color: AppColors.warning),
+        Icon(LucideIcons.signal300, size: 14, color: AppColors.warning),
         const SizedBox(width: 6),
         Text('Chains (${s.chains.length})', style: AppType.bodyBold()),
       ]),
@@ -939,7 +939,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       key: PageStorageKey('mimosa-${widget.device.id}-clients'),
       initiallyExpanded: true,
       header: Row(children: [
-        Icon(LucideIcons.users, size: 14, color: AppColors.brandAccent),
+        Icon(LucideIcons.users300, size: 14, color: AppColors.brandAccent),
         const SizedBox(width: 6),
         Text('العملاء المتصلون (${_clients.length})',
             style: AppType.bodyBold()),
@@ -1011,13 +1011,13 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             // MAC + IP row (لو الاسم غير الـIP)
             if (c.name?.trim().isNotEmpty == true && c.ip != null) ...[
               Row(children: [
-                Icon(LucideIcons.globe, size: 10, color: AppColors.textLow),
+                Icon(LucideIcons.globe300, size: 10, color: AppColors.textLow),
                 const SizedBox(width: 3),
                 // النقر يفتح صفحة العميل بالمتصفح، والزرّ الأيمن/الضغط المطوّل ينسخ (١٨ نوفمبر)
                 DeviceIpLink(c.ip!,
                     style: TextStyle(fontSize: 10.5, height: 1.3, color: AppColors.textMid)),
                 const SizedBox(width: 8),
-                Icon(LucideIcons.wifi, size: 10, color: AppColors.textLow),
+                Icon(LucideIcons.wifi300, size: 10, color: AppColors.textLow),
                 const SizedBox(width: 3),
                 Expanded(
                     child: Copyable(
@@ -1038,23 +1038,23 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
             // Metrics: SNR / TX rate / RX rate / distance / uptime
             Wrap(spacing: 8, runSpacing: 4, children: [
               if (c.snrDb != null)
-                _clientMetric(LucideIcons.activity, '${c.snrDb} dB',
+                _clientMetric(LucideIcons.activity300, '${c.snrDb} dB',
                     _snrColor(c.snrDb!.toDouble())),
               if (c.txRateMbps != null)
-                _clientMetric(LucideIcons.arrowUp, '${c.txRateMbps} Mbps',
+                _clientMetric(LucideIcons.arrowUp300, '${c.txRateMbps} Mbps',
                     AppColors.brandAccent),
               if (c.rxRateMbps != null)
-                _clientMetric(LucideIcons.arrowDown, '${c.rxRateMbps} Mbps',
+                _clientMetric(LucideIcons.arrowDown300, '${c.rxRateMbps} Mbps',
                     AppColors.success),
               if (c.distanceMeters != null)
                 _clientMetric(
-                    LucideIcons.ruler,
+                    LucideIcons.ruler300,
                     c.distanceMeters! >= 1000
                         ? '${(c.distanceMeters! / 1000).toStringAsFixed(1)} km'
                         : '${c.distanceMeters} m',
                     AppColors.textMid),
               if (c.uptimeSec != null && c.uptimeSec! > 0)
-                _clientMetric(LucideIcons.clock, _formatUptime(c.uptimeSec!),
+                _clientMetric(LucideIcons.clock300, _formatUptime(c.uptimeSec!),
                     AppColors.textMid),
             ]),
           ],
@@ -1116,7 +1116,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.chartLine, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.chartLine300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('حركة البيانات', style: AppType.pillBold(color: AppColors.textHi)),
           const Spacer(),
@@ -1263,7 +1263,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.chartLine, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.chartLine300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('سعة الوصلة (PHY)', style: AppType.bodyBold()),
         ]),
@@ -1275,7 +1275,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         Row(children: [
           Expanded(
               child: _valueCard(
-            icon: LucideIcons.arrowDown,
+            icon: LucideIcons.arrowDown300,
             label: 'RX Rate',
             value: s.phyRxRateMbps?.toString() ?? '—',
             unit: 'Mbps',
@@ -1284,7 +1284,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           const SizedBox(width: 8),
           Expanded(
               child: _valueCard(
-            icon: LucideIcons.arrowUp,
+            icon: LucideIcons.arrowUp300,
             label: 'TX Rate',
             value: s.phyTxRateMbps?.toString() ?? '—',
             unit: 'Mbps',
@@ -1295,7 +1295,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         Row(children: [
           Expanded(
               child: _valueCard(
-            icon: LucideIcons.circleAlert,
+            icon: LucideIcons.circleAlert300,
             label: 'RX Errors',
             value: s.perRxRatePct != null
                 ? s.perRxRatePct!.toStringAsFixed(1)
@@ -1306,7 +1306,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
           const SizedBox(width: 8),
           Expanded(
               child: _valueCard(
-            icon: LucideIcons.circleAlert,
+            icon: LucideIcons.circleAlert300,
             label: 'TX Errors',
             value: s.perTxRatePct != null
                 ? s.perTxRatePct!.toStringAsFixed(1)
@@ -1326,7 +1326,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.cpu, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.cpu300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('النظام', style: AppType.bodyBold()),
         ]),
@@ -1370,7 +1370,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.mapPin, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.mapPin300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('GPS', style: AppType.bodyBold()),
           const Spacer(),
@@ -1399,7 +1399,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
                     behavior: SnackBarBehavior.floating));
               }
             },
-            icon: Icon(LucideIcons.externalLink,
+            icon: Icon(LucideIcons.externalLink300,
                 size: 16, color: AppColors.brand),
             tooltip: 'نسخ رابط Google Maps',
           ),
@@ -1417,7 +1417,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
       key: PageStorageKey('mimosa-${widget.device.id}-info'),
       initiallyExpanded: false,
       header: Row(children: [
-        Icon(LucideIcons.info, size: 14, color: AppColors.textMid),
+        Icon(LucideIcons.info300, size: 14, color: AppColors.textMid),
         const SizedBox(width: 6),
         Text('معلومات الجهاز', style: AppType.bodyBold()),
       ]),
@@ -1511,7 +1511,7 @@ class _MimosaLivePanelState extends State<MimosaLivePanel> {
         border: Border.all(color: AppColors.dangerSoftBorder),
       ),
       child: Row(children: [
-        Icon(LucideIcons.circleAlert, size: 20, color: AppColors.error),
+        Icon(LucideIcons.circleAlert300, size: 20, color: AppColors.error),
         const SizedBox(width: 8),
         Expanded(
             child: Text(_error ?? 'خطأ',

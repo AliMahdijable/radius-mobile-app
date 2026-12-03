@@ -125,16 +125,16 @@ class _DeviceChipMicroState extends State<DeviceChipMicro> {
       spacing: 6,
       runSpacing: 4,
       children: [
-        _kindBadge('ONT', AppColors.brandAccent, LucideIcons.signalHigh),
+        _kindBadge('ONT', AppColors.brandAccent, LucideIcons.signalHigh300),
         _stat(
-          icon: LucideIcons.signal,
+          icon: LucideIcons.signal300,
           label: 'RX',
           value: '${o.rxPower} dBm',
           color: rxColor,
           danger: !o.rxOk,
         ),
         _stat(
-          icon: LucideIcons.thermometer,
+          icon: LucideIcons.thermometer300,
           label: 'حرارة',
           value: '${o.temperature}°C',
           color: tempColor,
@@ -152,10 +152,10 @@ class _DeviceChipMicroState extends State<DeviceChipMicro> {
       spacing: 6,
       runSpacing: 4,
       children: [
-        _kindBadge('UBNT', AppColors.success, LucideIcons.wifi),
+        _kindBadge('UBNT', AppColors.success, LucideIcons.wifi300),
         if (u.signalDbm != null)
           _stat(
-            icon: LucideIcons.signal,
+            icon: LucideIcons.signal300,
             label: 'إشارة',
             value: '${u.signalDbm} dBm',
             color: signalColor,
@@ -163,7 +163,7 @@ class _DeviceChipMicroState extends State<DeviceChipMicro> {
           ),
         if (u.ccqPercent != null)
           _stat(
-            icon: LucideIcons.gauge,
+            icon: LucideIcons.gauge300,
             label: 'CCQ',
             value: '${u.ccqPercent}%',
             color: _healthColor(u.ccqHealth),
@@ -171,7 +171,7 @@ class _DeviceChipMicroState extends State<DeviceChipMicro> {
           ),
         if (u.lanSpeedShort != null)
           _stat(
-            icon: LucideIcons.cable,
+            icon: LucideIcons.cable300,
             label: 'LAN',
             value: u.lanSpeedShort!,
             color: _healthColor(u.lanHealth),
@@ -237,7 +237,7 @@ class _DeviceChipMicroState extends State<DeviceChipMicro> {
         if (danger) ...[
           const SizedBox(width: 3),
           Icon(
-            LucideIcons.triangleAlert,
+            LucideIcons.triangleAlert300,
             size: 10,
             color: AppColors.error,
           ),
@@ -287,7 +287,7 @@ class _DeviceChipMicroState extends State<DeviceChipMicro> {
                     color: AppColors.brandAccent,
                   ),
                 )
-              : Icon(LucideIcons.refreshCw, size: 14, color: AppColors.textMid),
+              : Icon(LucideIcons.refreshCw300, size: 14, color: AppColors.textMid),
         ),
       ),
     );

@@ -46,7 +46,7 @@ void main() {
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     expect(find.text('شحن رصيد الصفحة', skipOffstage: false), findsNothing);
-    expect(find.byIcon(LucideIcons.banknoteArrowUp, skipOffstage: false), findsNothing);
+    expect(find.byIcon(LucideIcons.banknoteArrowUp300, skipOffstage: false), findsNothing);
     expect(find.textContaining('زين كاش', skipOffstage: false), findsNothing);
     expect(find.textContaining('متوقّف مؤقّتاً', skipOffstage: false), findsNothing);
     expect(SelfDepositState.visible, isFalse);

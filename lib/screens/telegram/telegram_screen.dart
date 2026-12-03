@@ -191,7 +191,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
     if (section?.viewOnly ?? false) {
       return [
         _compactHeader(
-          icon: LucideIcons.send,
+          icon: LucideIcons.send300,
           title: 'البوت غير مربوط لـ«${section!.company!.name}»',
           subtitle: mergedWord('يُربط من صفحتها — بدّل الشركة إليها', 'يُربط من صفحتها — انتقل إليها من «صفحاتي»'),
           color: _tgBlue,
@@ -225,7 +225,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.circleAlert, size: 16, color: AppColors.error),
+                Icon(LucideIcons.circleAlert300, size: 16, color: AppColors.error),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -250,7 +250,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
     final viewOnly = section?.viewOnly ?? false;
     return [
       _compactHeader(
-        icon: LucideIcons.circleCheck,
+        icon: LucideIcons.circleCheck300,
         title: 'متّصل بـ@${s.botUsername ?? '?'}',
         subtitle: s.botFirstName ?? 'بوت التلغرام يعمل',
         color: AppColors.success,
@@ -354,7 +354,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
 
   Widget _actionsGrid({bool viewOnly = false, String? companyKey}) {
     final bindings = _TgAction(
-      icon: LucideIcons.users,
+      icon: LucideIcons.users300,
       color: AppColors.success,
       title: 'المرتبطون',
       subtitle: 'قائمة المشتركين المربوطين + بحث',
@@ -365,14 +365,14 @@ class _TelegramScreenState extends State<TelegramScreen> {
       // ⚠️ الأولى عمداً: بلا ربط قناة المدير لا يصل ردّ أيّ مشترك.
       // الميزة كلّها معلَّقة على فتح هذا الرابط مرّة واحدة.
       _TgAction(
-        icon: LucideIcons.inbox,
+        icon: LucideIcons.inbox300,
         color: _tgBlue,
         title: 'استقبال ردود المشتركين',
         subtitle: 'اربط حسابك بالبوت لتصلك ردودهم وترد عليهم',
         onTap: _openAdminLink,
       ),
       _TgAction(
-        icon: LucideIcons.link,
+        icon: LucideIcons.link300,
         color: _tgBlue,
         title: 'ربط مشترك',
         subtitle: 'أنشئ رابط ربط وأرسله عبر واتساب',
@@ -380,7 +380,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
             adminId: _adminId!, onDone: _load),
       ),
       _TgAction(
-        icon: LucideIcons.megaphone,
+        icon: LucideIcons.megaphone300,
         color: AppColors.warning,
         title: 'بث روابط جماعي',
         subtitle: 'أرسل رابط الربط لكل مشترك عبر واتساب',
@@ -389,7 +389,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
       ),
       bindings,
       _TgAction(
-        icon: LucideIcons.messageCircle,
+        icon: LucideIcons.messageCircle300,
         color: AppColors.brandAccent,
         title: 'إرسال عام',
         subtitle: 'ابعث رسالة لكل المرتبطين',
@@ -457,7 +457,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
             ],
           ),
         ),
@@ -473,7 +473,7 @@ class _TelegramScreenState extends State<TelegramScreen> {
         height: 46,
         child: OutlinedButton.icon(
           onPressed: _disconnect,
-          icon: Icon(LucideIcons.powerOff, size: 16, color: AppColors.error),
+          icon: Icon(LucideIcons.powerOff300, size: 16, color: AppColors.error),
           label: Text(
             'فصل البوت',
             style: TextStyle(
@@ -827,7 +827,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
                   ),
                 ),
                 IconButton(
-                  icon: Icon(LucideIcons.clipboardPaste,
+                  icon: Icon(LucideIcons.clipboardPaste300,
                       size: 18, color: widget.tgBlue),
                   onPressed: _pasteFromClipboard,
                   tooltip: 'لصق من الحافظة',
@@ -855,7 +855,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
                       height: 14,
                       child: CircularProgressIndicator(
                           strokeWidth: 1.5, color: AppColors.onBrand))
-                  : const Icon(LucideIcons.link, size: 16),
+                  : const Icon(LucideIcons.link300, size: 16),
               label: Text('ربط البوت',
                   style: TextStyle(
                     fontFamily: AppType.family,
@@ -873,7 +873,7 @@ class _TokenEntryCardState extends State<_TokenEntryCard> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.shieldCheck, size: 12, color: AppColors.textLow),
+              Icon(LucideIcons.shieldCheck300, size: 12, color: AppColors.textLow),
               const SizedBox(width: 5),
               Text('رمز البوت يُحفظ مشفَّراً — لا يظهر مجدَّداً.',
                   style: TextStyle(

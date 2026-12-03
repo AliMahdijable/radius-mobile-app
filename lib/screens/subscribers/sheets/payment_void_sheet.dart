@@ -212,7 +212,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.undo2,
+        icon: LucideIcons.undo2300,
         title: 'إلغاء تسديد',
         subtitle: isoJoin([Sees.usernames ? widget.subscriber : Sees.nameOf(widget.name, widget.subscriber), _iqd(widget.amount)], ' — '),
         tint: AppColors.error,
@@ -222,7 +222,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       footer: _showForm
           ? SheetFooterBar(
               label: _busy ? 'جارٍ الإلغاء...' : 'تأكيد الإلغاء',
-              icon: LucideIcons.undo2,
+              icon: LucideIcons.undo2300,
               color: AppColors.errorFill,
               enabled: _effective != null,
               busy: _busy,
@@ -246,13 +246,13 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _note(_error ?? 'تعذّرت قراءة التسديد', AppTone.danger, LucideIcons.circleAlert),
+          _note(_error ?? 'تعذّرت قراءة التسديد', AppTone.danger, LucideIcons.circleAlert300),
           const SizedBox(height: Sp.md),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton.icon(
               onPressed: _load,
-              icon: const Icon(LucideIcons.refreshCw, size: 14),
+              icon: const Icon(LucideIcons.refreshCw300, size: 14),
               label: const Text('إعادة المحاولة'),
             ),
           ),
@@ -261,7 +261,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
     }
     if (_resolveId != null) return _resolveBody();
     if (!p.canVoid) {
-      return _note(p.blockedMessage ?? 'هذا التسديد لا يُلغى من هنا', AppTone.neutral, LucideIcons.info);
+      return _note(p.blockedMessage ?? 'هذا التسديد لا يُلغى من هنا', AppTone.neutral, LucideIcons.info300);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -283,7 +283,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
                 _ChoiceCard(
                   selected: _choice == _restore,
                   enabled: !_busy,
-                  icon: LucideIcons.undo2,
+                  icon: LucideIcons.undo2300,
                   title: 'الدين بعده ما رجع',
                   text: 'يرجع الدين ${_iqd(_amount)} على المشترك الآن، وينقص من الصندوق.',
                   onTap: () => setState(() => _choice = _restore),
@@ -293,7 +293,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
                   _ChoiceCard(
                     selected: _choice == c.id,
                     enabled: !_busy,
-                    icon: LucideIcons.link2,
+                    icon: LucideIcons.link2300,
                     title: 'رجّعناه يدويّاً بإضافة دين',
                     text: '${isoJoin([
                           'إضافة دين ${_iqd(c.amount)} بتاريخ ${_when(c.at)}',
@@ -350,7 +350,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
         _note(
           'الساس لم يؤكّد إرجاع الدين. افتح المشترك وانظر إلى دينه: إذا زاد ${_iqd(_amount)} فالدين رجع، وإذا بقي كما هو فما رجع.',
           AppTone.warning,
-          LucideIcons.triangleAlert,
+          LucideIcons.triangleAlert300,
         ),
         const SizedBox(height: Sp.lg),
         _WideButton(

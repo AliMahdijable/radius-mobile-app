@@ -381,7 +381,7 @@ class MergedDebtNote extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Icon(LucideIcons.info, size: fontSize, color: AppColors.warning),
+          child: Icon(LucideIcons.info300, size: fontSize, color: AppColors.warning),
         ),
         const SizedBox(width: 4),
         Expanded(

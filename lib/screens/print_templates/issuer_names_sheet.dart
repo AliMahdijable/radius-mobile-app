@@ -115,14 +115,14 @@ class _IssuerNamesSheetState extends State<IssuerNamesSheet> {
     final d = _data;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.signature,
+        icon: LucideIcons.signature300,
         title: 'اسم «أصدره» على الوصل',
         subtitle: 'يُطبع بالعربيّ بدل اليوزر — لك ولموظّفيك',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: d == null
           ? null
-          : SheetFooterBar(label: 'حفظ', icon: LucideIcons.check, busy: _saving, onPressed: _save),
+          : SheetFooterBar(label: 'حفظ', icon: LucideIcons.check300, busy: _saving, onPressed: _save),
       body: d == null
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: Sp.xl),

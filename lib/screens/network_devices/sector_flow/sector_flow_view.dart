@@ -166,7 +166,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
   Widget _failed() => _box(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(LucideIcons.circleAlert, size: 18, color: AppColors.error),
+            Icon(LucideIcons.circleAlert300, size: 18, color: AppColors.error),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(_c.error ?? 'تعذّرت قراءة السكتر',
@@ -179,7 +179,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
             child: OutlinedButton.icon(
               key: const ValueKey('flow-retry'),
               onPressed: _c.retry,
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              icon: const Icon(LucideIcons.refreshCw300, size: 16),
               label: const Text('إعادة المحاولة'),
             ),
           ),
@@ -195,7 +195,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
           border: Border.all(color: AppTone.warning.softBorder),
         ),
         child: Row(children: [
-          Icon(LucideIcons.triangleAlert, size: 15, color: AppTone.warning.onSoft),
+          Icon(LucideIcons.triangleAlert300, size: 15, color: AppTone.warning.onSoft),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
@@ -212,7 +212,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
               onTap: _c.retry,
               child: Padding(
                 padding: const EdgeInsets.all(Sp.xs),
-                child: Icon(LucideIcons.refreshCw, size: 16, color: AppTone.warning.onSoft),
+                child: Icon(LucideIcons.refreshCw300, size: 16, color: AppTone.warning.onSoft),
               ),
             ),
           ],
@@ -221,7 +221,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
 
   Widget _empty() => _box(
         child: Row(children: [
-          Icon(LucideIcons.users, size: 18, color: AppColors.textLow),
+          Icon(LucideIcons.users300, size: 18, color: AppColors.textLow),
           const SizedBox(width: Sp.md),
           Expanded(
             child: Text('لا متّصلين على هذا السكتر الآن',
@@ -248,7 +248,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
             width: H.iconBox,
             height: H.iconBox,
             decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.icon)),
-            child: Icon(LucideIcons.radioTower, size: 20, color: AppColors.brand),
+            child: Icon(LucideIcons.radioTower300, size: 20, color: AppColors.brand),
           ),
           const SizedBox(width: Sp.md),
           Expanded(
@@ -268,12 +268,12 @@ class _SectorFlowViewState extends State<SectorFlowView> {
         const SizedBox(height: Sp.md),
         Row(children: [
           Expanded(
-            child: _totalTile('التحميل', FlowText.rate(s.totalDownBps, pending: pending), LucideIcons.arrowDown, AppTone.success,
+            child: _totalTile('التحميل', FlowText.rate(s.totalDownBps, pending: pending), LucideIcons.arrowDown300, AppTone.success,
                 const ValueKey('flow-total-down')),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
-            child: _totalTile('الرفع', FlowText.rate(s.totalUpBps, pending: pending), LucideIcons.arrowUp, AppTone.info,
+            child: _totalTile('الرفع', FlowText.rate(s.totalUpBps, pending: pending), LucideIcons.arrowUp300, AppTone.info,
                 const ValueKey('flow-total-up')),
           ),
         ]),
@@ -385,7 +385,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
     final ok = await showDialog<bool>(
       context: sheetCtx,
       builder: (ctx) => AlertDialog(
-        icon: Icon(LucideIcons.unplug, color: AppColors.warning, size: 30),
+        icon: Icon(LucideIcons.unplug300, color: AppColors.warning, size: 30),
         title: const Text('فصل المتّصل من السكتر'),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('سيُفصل «${p.title}» من السكتر الآن${hint.isEmpty ? '' : '، و$hint'}.'),
@@ -404,7 +404,7 @@ class _SectorFlowViewState extends State<SectorFlowView> {
             key: const ValueKey('flow-kick-confirm'),
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
-            icon: const Icon(LucideIcons.unplug, size: 16),
+            icon: const Icon(LucideIcons.unplug300, size: 16),
             label: const Text('فصل'),
           ),
         ],
@@ -511,7 +511,7 @@ class _PeerRow extends StatelessWidget {
                         child: Text(p.title, style: AppType.bodyBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
                       ),
                       const SizedBox(width: Sp.sm),
-                      Icon(LucideIcons.arrowDown, size: 11, color: AppTone.success.fill),
+                      Icon(LucideIcons.arrowDown300, size: 11, color: AppTone.success.fill),
                       const SizedBox(width: 2),
                       Text(FlowText.rate(p.downBps, pending: pending),
                           textDirection: TextDirection.ltr, style: AppType.bodyBold(color: AppColors.textHi), maxLines: 1),
@@ -524,7 +524,7 @@ class _PeerRow extends StatelessWidget {
                         Text(FlowText.percent(p.share), textDirection: TextDirection.ltr, style: AppType.microBold(color: AppColors.textMid)),
                         const SizedBox(width: Sp.sm),
                       ],
-                      Icon(LucideIcons.arrowUp, size: 10, color: AppTone.info.fill),
+                      Icon(LucideIcons.arrowUp300, size: 10, color: AppTone.info.fill),
                       const SizedBox(width: 2),
                       Text(FlowText.rate(p.upBps, pending: pending),
                           textDirection: TextDirection.ltr, style: AppType.micro(color: AppColors.textMid), maxLines: 1),
@@ -646,7 +646,7 @@ class _PeerSheet extends StatelessWidget {
     final s = session;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.wifi,
+        icon: LucideIcons.wifi300,
         title: p.title,
         titleMaxLines: 2,
         subtitle: sub2,
@@ -693,7 +693,7 @@ class _PeerSheet extends StatelessWidget {
                     await Clipboard.setData(ClipboardData(text: p.mac));
                     if (context.mounted) await showSheetSnack(context, 'نُسخ الماك');
                   },
-                  child: Padding(padding: const EdgeInsets.all(Sp.xs), child: Icon(LucideIcons.copy, size: 15, color: AppColors.textMid)),
+                  child: Padding(padding: const EdgeInsets.all(Sp.xs), child: Icon(LucideIcons.copy300, size: 15, color: AppColors.textMid)),
                 ),
               ],
             ]),
@@ -715,7 +715,7 @@ class _PeerSheet extends StatelessWidget {
               child: FilledButton.icon(
                 key: const ValueKey('flow-open-subscriber'),
                 onPressed: onOpenSubscriber,
-                icon: const Icon(LucideIcons.user, size: 16),
+                icon: const Icon(LucideIcons.user300, size: 16),
                 label: const FittedBox(fit: BoxFit.scaleDown, child: Text('افتح المشترك', maxLines: 1)),
               ),
             ),
@@ -727,7 +727,7 @@ class _PeerSheet extends StatelessWidget {
               // المتّصل الغائب لا يُفصل؛ وبلا صلاحيّة الزرّ بمكانه مقفلاً (النقر يقول السبب)
               onPressed: gone || (kick?.waiting ?? false) ? null : onKick,
               style: OutlinedButton.styleFrom(foregroundColor: canKick ? AppColors.error : AppColors.textLow),
-              icon: Icon(canKick ? LucideIcons.unplug : LucideIcons.lock, size: 16),
+              icon: Icon(canKick ? LucideIcons.unplug300 : LucideIcons.lock300, size: 16),
               label: const FittedBox(fit: BoxFit.scaleDown, child: Text('فصل من السكتر', maxLines: 1)),
             ),
           ),
@@ -795,7 +795,7 @@ class _IpRow extends StatelessWidget {
         ),
         if (v != null) ...[
           const SizedBox(width: Sp.xs),
-          icon('flow-copy-$id-ip', LucideIcons.copy, 'نسخ', () async {
+          icon('flow-copy-$id-ip', LucideIcons.copy300, 'نسخ', () async {
             await Clipboard.setData(ClipboardData(text: v));
             if (context.mounted) await showSheetSnack(context, 'نُسخ $label');
           }),
@@ -806,11 +806,11 @@ class _IpRow extends StatelessWidget {
                     child: TextButton.icon(
                       key: ValueKey('flow-open-$id-ip'),
                       onPressed: () => DeviceIpLink.open(context, v),
-                      icon: const Icon(LucideIcons.externalLink, size: 15),
+                      icon: const Icon(LucideIcons.externalLink300, size: 15),
                       label: const Text('افتح بالمتصفح'),
                     ),
                   )
-                : icon('flow-open-$id-ip', LucideIcons.externalLink, 'افتح بالمتصفح', () => DeviceIpLink.open(context, v)),
+                : icon('flow-open-$id-ip', LucideIcons.externalLink300, 'افتح بالمتصفح', () => DeviceIpLink.open(context, v)),
         ],
       ]),
     );

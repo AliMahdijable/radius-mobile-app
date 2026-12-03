@@ -271,7 +271,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.circleAlert, size: 36, color: AppColors.error),
+              Icon(LucideIcons.circleAlert300, size: 36, color: AppColors.error),
               const SizedBox(height: Sp.sm),
               Text(
                 _error!,
@@ -281,7 +281,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
               const SizedBox(height: Sp.md),
               OutlinedButton.icon(
                 onPressed: _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 14),
+                icon: const Icon(LucideIcons.refreshCw300, size: 14),
                 label: const Text('إعادة المحاولة'),
               ),
             ],
@@ -297,7 +297,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.inbox, size: 40, color: AppColors.textLow),
+              Icon(LucideIcons.inbox300, size: 40, color: AppColors.textLow),
               const SizedBox(height: Sp.sm),
               Text(
                 _typeFilter == 'all'
@@ -408,7 +408,7 @@ class _Header extends StatelessWidget {
               color: AppColors.brandSoftBg,
               borderRadius: BorderRadius.circular(R.sm),
             ),
-            child: Icon(LucideIcons.history, color: AppColors.brand, size: 18),
+            child: Icon(LucideIcons.history300, color: AppColors.brand, size: 18),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -449,13 +449,13 @@ class _Header extends StatelessWidget {
                       color: AppColors.brand,
                     ),
                   )
-                : const Icon(LucideIcons.refreshCw, size: 18),
+                : const Icon(LucideIcons.refreshCw300, size: 18),
             color: AppColors.textMid,
             visualDensity: VisualDensity.compact,
             onPressed: onRefresh,
           ),
           IconButton(
-            icon: const Icon(LucideIcons.x, size: 20),
+            icon: const Icon(LucideIcons.x300, size: 20),
             color: AppColors.textMid,
             visualDensity: VisualDensity.compact,
             onPressed: onClose,
@@ -768,10 +768,10 @@ class _MovementTile extends StatelessWidget {
                     children: [
                       Icon(
                         balanceAfter < 0
-                            ? LucideIcons.trendingDown
+                            ? LucideIcons.trendingDown300
                             : (balanceAfter > 0
-                                ? LucideIcons.trendingUp
-                                : LucideIcons.check),
+                                ? LucideIcons.trendingUp300
+                                : LucideIcons.check300),
                         size: 11,
                         color: balanceAfter < 0
                             ? AppColors.error
@@ -811,7 +811,7 @@ class _MovementTile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(LucideIcons.user,
+                      Icon(LucideIcons.user300,
                           size: 10, color: AppColors.textLow),
                       const SizedBox(width: 4),
                       Text(
@@ -860,44 +860,44 @@ class _MovementTile extends StatelessWidget {
     bool isSale = false,
   }) {
     // «إلغاء إضافة دين/رصيد» (١٧ نوفمبر): السطر المقابل باسمه (الخادم يعلّمه op_void).
-    if (opVoidKind != null) return (LucideIcons.undo2, AppColors.error, opVoidLabel(opVoidKind));
+    if (opVoidKind != null) return (LucideIcons.undo2300, AppColors.error, opVoidLabel(opVoidKind));
     // «شراء» (١٨ نوفمبر): بيع موادّ على دين المشترك — باسمه لا «إضافة دين».
-    if (isSale && type == 'BALANCE_ADD') return (LucideIcons.shoppingCart, AppColors.warning, 'شراء');
+    if (isSale && type == 'BALANCE_ADD') return (LucideIcons.shoppingCart300, AppColors.warning, 'شراء');
     // «إلغاء تسديد»: تسديدٌ بمبلغٍ سالب (أو معلَّمٌ من دفتر ايرث لنك) — رجع دينه.
-    if (isVoid) return (LucideIcons.undo2, AppColors.error, 'إلغاء تسديد');
+    if (isVoid) return (LucideIcons.undo2300, AppColors.error, 'إلغاء تسديد');
     // سطر تسوية الربط (الدين كان أُعيد يدويّاً بإضافة دين — محاسبةٌ بلا أثرٍ على دين المشترك): باسمه كما في التقارير،
     // لا «إنقاص دين» أخضر كأنّ دينه نقص.
     if (type == 'BALANCE_ADD' && desc.trimLeft().startsWith('تسوية إلغاء تسديد')) {
-      return (LucideIcons.undo2, AppColors.textMid, 'تسوية إلغاء تسديد');
+      return (LucideIcons.undo2300, AppColors.textMid, 'تسوية إلغاء تسديد');
     }
     // «إضافة رصيد» (١٧ نوفمبر): باسمها — والتعويض بلا نقد محايد.
     if ((type == 'BALANCE_ADD' || type == 'DEBT_PAY') && desc.trimLeft().startsWith('إضافة رصيد')) {
       return desc.contains('(تعويض)')
-          ? (LucideIcons.coins, AppColors.brandAccent, 'إضافة رصيد (تعويض)')
-          : (LucideIcons.coins, AppColors.success, 'إضافة رصيد');
+          ? (LucideIcons.coins300, AppColors.brandAccent, 'إضافة رصيد (تعويض)')
+          : (LucideIcons.coins300, AppColors.success, 'إضافة رصيد');
     }
     // «إضافة دين» بمبلغٍ سالب تُنقص الدين (إلغاء بيعٍ على الدين).
-    if (type == 'BALANCE_ADD' && negative) return (LucideIcons.minus, AppColors.success, 'إنقاص دين');
+    if (type == 'BALANCE_ADD' && negative) return (LucideIcons.minus300, AppColors.success, 'إنقاص دين');
     switch (type) {
       case 'SUBSCRIBER_ACTIVATE':
         // Cash vs non-cash differs in the description text only.
         final isNonCash = desc.contains('غير نقدي');
         return (
-          LucideIcons.zap,
+          LucideIcons.zap300,
           AppColors.brand,
           isNonCash ? 'تفعيل أجل' : 'تفعيل'
         );
       case 'SUBSCRIBER_EXTEND':
-        return (LucideIcons.repeat, AppColors.brandAccent, 'تمديد');
+        return (LucideIcons.repeat300, AppColors.brandAccent, 'تمديد');
       case 'BALANCE_DEDUCT':
       case 'DEBT_PAY':
-        return (LucideIcons.banknote, AppColors.success, 'تسديد دين');
+        return (LucideIcons.banknote300, AppColors.success, 'تسديد دين');
       case 'BALANCE_ADD':
-        return (LucideIcons.plus, AppColors.warning, 'إضافة دين');
+        return (LucideIcons.plus300, AppColors.warning, 'إضافة دين');
       case 'PAYMENT_ADD':
-        return (LucideIcons.wallet, AppColors.brand, 'إيراد');
+        return (LucideIcons.wallet300, AppColors.brand, 'إيراد');
       default:
-        return (LucideIcons.receipt, AppColors.textMid, type);
+        return (LucideIcons.receipt300, AppColors.textMid, type);
     }
   }
 

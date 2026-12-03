@@ -175,7 +175,7 @@ void main() {
       // الحذف
       await t.tap(find.text('قناة التلغرام').first);
       await t.pumpAndSettle();
-      await t.tap(find.byIcon(LucideIcons.trash2));
+      await t.tap(find.byIcon(LucideIcons.trash2300));
       await t.pumpAndSettle();
       expect(find.text('حذف الخدمة؟'), findsOneWidget);
       await t.tap(find.text('حذف نهائياً'));

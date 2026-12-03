@@ -97,30 +97,30 @@ class _FilterChipsBarState extends State<FilterChipsBar> {
   /// الفلتر مطبَّق على البطاقات لكن الـchip المُظلَّل غير مرئي. مطابق
   /// لموضعه في الويب — علاقة دلاليّة مع "منتهي".
   static final _defs = <_ChipDef>[
-    _ChipDef(SubscriberFilter.all, 'subscribers.filter_all', LucideIcons.users,
+    _ChipDef(SubscriberFilter.all, 'subscribers.filter_all', LucideIcons.users300,
         AppColors.brand),
     _ChipDef(SubscriberFilter.active, 'subscribers.filter_active',
-        LucideIcons.circleCheck, AppColors.success),
+        LucideIcons.circleCheck300, AppColors.success),
     _ChipDef(SubscriberFilter.online, 'subscribers.filter_online',
-        LucideIcons.wifi, AppColors.brandAccent),
+        LucideIcons.wifi300, AppColors.brandAccent),
     _ChipDef(SubscriberFilter.offline, 'subscribers.filter_offline',
-        LucideIcons.wifiOff, AppColors.textMid),
+        LucideIcons.wifiOff300, AppColors.textMid),
     _ChipDef(SubscriberFilter.disabled, 'subscribers.filter_disabled',
-        LucideIcons.ban, AppColors.textLabel),
+        LucideIcons.ban300, AppColors.textLabel),
     _ChipDef(SubscriberFilter.expired, 'subscribers.filter_expired',
-        LucideIcons.timerOff, AppColors.error),
+        LucideIcons.timerOff300, AppColors.error),
     // "بدون نت" — متصل + منتهي. لون بنفسجي يطابق status_online_expired
     // في الويب حتى الإدمن يربط الـchip بالحالة اللونية للصف.
     _ChipDef(SubscriberFilter.onlineNoPlan, 'subscribers.filter_online_no_plan',
-        LucideIcons.wifiOff, AppColors.brandAccent),
+        LucideIcons.wifiOff300, AppColors.brandAccent),
     _ChipDef(SubscriberFilter.debtors, 'subscribers.filter_debtors',
-        LucideIcons.creditCard, AppColors.warning),
+        LucideIcons.creditCard300, AppColors.warning),
     _ChipDef(SubscriberFilter.nearExpiry, 'subscribers.filter_near_expiry',
-        LucideIcons.triangleAlert, AppColors.warning),
+        LucideIcons.triangleAlert300, AppColors.warning),
     // «مهمَل» — حسابٌ لم يُفعَّل قطّ (بطاقة فارغة من الخادم). رمادي
     // خافت لأنّه حسابٌ خامل لا حالةَ له (لا متّصل ولا منتهٍ ولا مدين).
     _ChipDef(SubscriberFilter.neglected, 'subscribers.filter_neglected',
-        LucideIcons.ban, AppColors.textMid),
+        LucideIcons.ban300, AppColors.textMid),
   ];
 
   /// «ما يراه الموظّف» (٢٣ نوفمبر): «مديون» يكشف من عليه دين ⇒ لا رقاقة لمن أُخفيت عنه الديون (والخادم يرفض الطلب أصلاً).

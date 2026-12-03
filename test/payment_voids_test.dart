@@ -622,8 +622,8 @@ void main() {
         s.ownOnly = true;
       });
       expect(find.byType(PaymentVoidRowButton), findsNWidgets(2));
-      expect(find.descendant(of: find.byType(PaymentVoidRowButton), matching: find.byIcon(LucideIcons.lock)), findsNWidgets(2));
-      expect(find.descendant(of: find.byType(PaymentVoidRowButton), matching: find.byIcon(LucideIcons.undo2)), findsNothing);
+      expect(find.descendant(of: find.byType(PaymentVoidRowButton), matching: find.byIcon(LucideIcons.lock300)), findsNWidgets(2));
+      expect(find.descendant(of: find.byType(PaymentVoidRowButton), matching: find.byIcon(LucideIcons.undo2300)), findsNothing);
       await shoot(t, _elEmployee, 'pay_void_settlements_locked', phone, server.inner as VisualServer);
       await t.tap(find.byType(PaymentVoidRowButton).first);
       await t.pump(const Duration(milliseconds: 300));
@@ -811,7 +811,7 @@ void main() {
         s.canVoid = false;
         s.ownOnly = true;
       });
-      expect(find.descendant(of: find.byType(PaymentVoidRowButton), matching: find.byIcon(LucideIcons.lock)), findsNWidgets(2));
+      expect(find.descendant(of: find.byType(PaymentVoidRowButton), matching: find.byIcon(LucideIcons.lock300)), findsNWidgets(2));
       await shoot(t, _elEmployee, 'pay_void_movements_locked', phone, server.inner as VisualServer);
       await t.tap(find.byType(PaymentVoidRowButton).first);
       await t.pump(const Duration(milliseconds: 300));

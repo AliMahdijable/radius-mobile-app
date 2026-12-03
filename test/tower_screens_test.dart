@@ -126,7 +126,7 @@ void main() {
     await t.pump();
     expect(find.text('الأجهزة على البرج · 4'), findsOneWidget);
 
-    await t.tap(find.byIcon(LucideIcons.arrowRight));
+    await t.tap(find.byIcon(LucideIcons.arrowRight300));
     await t.pumpAndSettle();
     final r = await result() as TowerBuilderResult;
     expect(r.settings.heightM, 120);

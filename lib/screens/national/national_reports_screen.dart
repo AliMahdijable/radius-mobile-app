@@ -129,7 +129,7 @@ class _NationalReportsScreenState extends State<NationalReportsScreen> {
             children: [
               _ReportCard(
                 title: 'المشتركون حسب الزون',
-                icon: LucideIcons.users,
+                icon: LucideIcons.users300,
                 part: _zones,
                 noPerm: !_allowed(NationalPerms.zonesReport),
                 onRetry: () => _load(_zones, NationalMoreApi.zonesReport),
@@ -152,7 +152,7 @@ class _NationalReportsScreenState extends State<NationalReportsScreen> {
               const SizedBox(height: Sp.md),
               _ReportCard(
                 title: 'تقرير الجلسات',
-                icon: LucideIcons.activity,
+                icon: LucideIcons.activity300,
                 part: _sessions,
                 noPerm: !_allowed(NationalPerms.sessionsReport),
                 onRetry: () => _load(_sessions, NationalMoreApi.sessionsReport),
@@ -232,7 +232,7 @@ class _ReportCard extends StatelessWidget {
           Text(part.error!, style: AppType.body(color: AppColors.textMid)),
           TextButton.icon(
             onPressed: onRetry,
-            icon: const Icon(LucideIcons.refreshCw, size: 15),
+            icon: const Icon(LucideIcons.refreshCw300, size: 15),
             label: const Text('إعادة المحاولة'),
           ),
         ],
@@ -306,7 +306,7 @@ class _ReportCard extends StatelessWidget {
   Widget _lockLine(String text) => Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.lock, size: 16, color: AppColors.textLow),
+          Icon(LucideIcons.lock300, size: 16, color: AppColors.textLow),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(text, style: AppType.body(color: AppColors.textMid))),
         ],

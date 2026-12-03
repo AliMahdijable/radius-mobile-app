@@ -195,7 +195,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
     // text field + send button stay visible when the keyboard opens.
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         title: 'إرسال المعلومات',
         subtitle: widget.manager.username,
         subtitleLtr: true,
@@ -205,7 +205,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
       ),
       footer: SheetFooterBar(
         label: _submitting ? 'جارٍ الإرسال...' : 'إرسال',
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         color: tint,
         enabled: canSend && !_submitting,
         busy: _submitting,
@@ -234,7 +234,7 @@ class _SendInfoSheetState extends State<_SendInfoSheet> {
               ),
               child: Row(
                 children: [
-                  Icon(LucideIcons.triangleAlert,
+                  Icon(LucideIcons.triangleAlert300,
                       size: 14, color: AppColors.error),
                   const SizedBox(width: 6),
                   Expanded(
@@ -309,7 +309,7 @@ class _ChannelPicker extends StatelessWidget {
             Expanded(
               child: _ChannelTile(
                 label: 'واتساب',
-                icon: LucideIcons.messageCircle,
+                icon: LucideIcons.messageCircle300,
                 color: AppColors.channelWhatsApp,
                 softBg: AppColors.channelWhatsAppSoftBg,
                 selected: value == _Channel.whatsapp,
@@ -321,7 +321,7 @@ class _ChannelPicker extends StatelessWidget {
             Expanded(
               child: _ChannelTile(
                 label: 'تلغرام',
-                icon: LucideIcons.send,
+                icon: LucideIcons.send300,
                 color: AppColors.channelTelegram,
                 softBg: AppColors.channelTelegramSoftBg,
                 selected: value == _Channel.telegram,
@@ -335,7 +335,7 @@ class _ChannelPicker extends StatelessWidget {
           const SizedBox(height: Sp.sm),
           Row(
             children: [
-              Icon(LucideIcons.info, size: 13, color: AppColors.textMid),
+              Icon(LucideIcons.info300, size: 13, color: AppColors.textMid),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

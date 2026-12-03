@@ -753,7 +753,7 @@ class _EditSheetState extends State<_EditSheet> {
           'ولإبقاء اشتراكه حتى نهايته اختر «عند انتهاء الاشتراك».',
       confirmLabel: 'غيّرها الآن',
       cancelLabel: 'تراجع',
-      icon: LucideIcons.triangleAlert,
+      icon: LucideIcons.triangleAlert300,
       tone: AppTone.warning,
     );
     return ok == true;
@@ -916,7 +916,7 @@ class _EditSheetState extends State<_EditSheet> {
           '${iso(_scheduledName)}.',
       confirmLabel: 'إلغاء الجدولة',
       cancelLabel: 'تراجع',
-      icon: LucideIcons.calendarX,
+      icon: LucideIcons.calendarX300,
       tone: AppTone.warning,
     );
     if (ok != true || !mounted) return;
@@ -949,7 +949,7 @@ class _EditSheetState extends State<_EditSheet> {
         return (
           text: _scheduleDateEditNote,
           tone: AppTone.warning,
-          icon: LucideIcons.triangleAlert,
+          icon: LucideIcons.triangleAlert300,
         );
       }
       return (
@@ -957,7 +957,7 @@ class _EditSheetState extends State<_EditSheet> {
             '${name == null ? '' : ' إلى ${iso(name)}'} عند انتهائه'
             '${ends.isEmpty ? '' : ' (${iso(ends)})'}',
         tone: AppTone.info,
-        icon: LucideIcons.calendarClock,
+        icon: LucideIcons.calendarClock300,
       );
     }
     if (_showExpiration && _expirationEdited) {
@@ -965,7 +965,7 @@ class _EditSheetState extends State<_EditSheet> {
         text: 'تتغيّر الباقة الآن، ويصير تاريخ الانتهاء '
             '${iso(_day(_expiration))}',
         tone: AppTone.info,
-        icon: LucideIcons.calendarCheck,
+        icon: LucideIcons.calendarCheck300,
       );
     }
     if (_pc.immediateKeepsDate == true) {
@@ -973,14 +973,14 @@ class _EditSheetState extends State<_EditSheet> {
         text: 'تتغيّر الباقة الآن، ويبقى تاريخ الانتهاء كما هو'
             '${ends.isEmpty ? '' : ' (${iso(ends)})'}',
         tone: AppTone.info,
-        icon: LucideIcons.calendarCheck,
+        icon: LucideIcons.calendarCheck300,
       );
     }
     return (
       text: 'سيُعتبر المشترك منتهياً: تغيير الباقة الآن يلغي اشتراكه الحاليّ'
           '$_endsTail، ويحتاج تفعيلاً جديداً',
       tone: AppTone.warning,
-      icon: LucideIcons.triangleAlert,
+      icon: LucideIcons.triangleAlert300,
     );
   }
 
@@ -992,7 +992,7 @@ class _EditSheetState extends State<_EditSheet> {
     // حشوة لوحة المفاتيح صارت داخل DesignSheet.
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.pencil,
+        icon: LucideIcons.pencil300,
         title: 'تعديل المشترك',
         subtitle: Sees.nameOf(widget.sub.fullName, widget.sub.username),
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
@@ -1001,7 +1001,7 @@ class _EditSheetState extends State<_EditSheet> {
         label: _saving
             ? 'جارٍ الحفظ...'
             : (_hasChanges ? 'حفظ التغييرات' : 'لا توجد تغييرات'),
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         enabled: !_saving && _hasChanges,
         busy: _saving,
         onPressed: _submit,
@@ -1021,7 +1021,7 @@ class _EditSheetState extends State<_EditSheet> {
                 border: Border.all(color: AppTone.brand.softBorder),
               ),
               child: Row(children: [
-                Icon(LucideIcons.mic, size: 16, color: AppTone.brand.fill),
+                Icon(LucideIcons.mic300, size: 16, color: AppTone.brand.fill),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Text(widget.voiceNote!,
@@ -1038,7 +1038,7 @@ class _EditSheetState extends State<_EditSheet> {
               controller: _username,
               hint: 'username@admin',
               enabled: !_saving,
-              icon: LucideIcons.user,
+              icon: LucideIcons.user300,
             ),
             const SizedBox(height: Sp.md),
           ],
@@ -1050,11 +1050,11 @@ class _EditSheetState extends State<_EditSheet> {
             controller: _password,
             hint: '••••••••',
             enabled: !_saving,
-            icon: LucideIcons.lock,
+            icon: LucideIcons.lock300,
             obscure: !_showPassword,
             suffix: IconButton(
               icon: Icon(
-                _showPassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                _showPassword ? LucideIcons.eyeOff300 : LucideIcons.eye300,
                 size: 16,
               ),
               color: AppColors.textMid,
@@ -1079,11 +1079,11 @@ class _EditSheetState extends State<_EditSheet> {
               controller: _accountPassword,
               hint: '••••••••',
               enabled: !_saving,
-              icon: LucideIcons.keyRound,
+              icon: LucideIcons.keyRound300,
               obscure: !_showAccountPassword,
               suffix: IconButton(
                 icon: Icon(
-                  _showAccountPassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                  _showAccountPassword ? LucideIcons.eyeOff300 : LucideIcons.eye300,
                   size: 16,
                 ),
                 color: AppColors.textMid,
@@ -1112,7 +1112,7 @@ class _EditSheetState extends State<_EditSheet> {
                       controller: _firstname,
                       hint: 'الاسم',
                       enabled: !_saving,
-                      icon: LucideIcons.user,
+                      icon: LucideIcons.user300,
                     ),
                   ],
                 ),
@@ -1127,7 +1127,7 @@ class _EditSheetState extends State<_EditSheet> {
                       controller: _lastname,
                       hint: 'الكنية',
                       enabled: !_saving,
-                      icon: LucideIcons.user,
+                      icon: LucideIcons.user300,
                     ),
                   ],
                 ),
@@ -1142,10 +1142,10 @@ class _EditSheetState extends State<_EditSheet> {
             controller: _phone,
             hint: '07XX XXX XXXX',
             enabled: !_saving,
-            icon: LucideIcons.phone,
+            icon: LucideIcons.phone300,
             keyboardType: TextInputType.phone,
             suffix: !ContactPicker.supported ? null : IconButton(
-              icon: const Icon(LucideIcons.contact, size: 18),
+              icon: const Icon(LucideIcons.contact300, size: 18),
               color: AppColors.brand,
               visualDensity: VisualDensity.compact,
               tooltip: 'اختر من دليل الأسماء',
@@ -1206,7 +1206,7 @@ class _EditSheetState extends State<_EditSheet> {
               const SizedBox(height: Sp.sm),
               if (!_detailsLoaded)
                 const _PackageNote(
-                  icon: LucideIcons.loaderCircle,
+                  icon: LucideIcons.loaderCircle300,
                   tone: AppTone.neutral,
                   busy: true,
                   text: 'لحظةً — يُقرأ حال اشتراك المشترك قبل تغيير الباقة',
@@ -1231,14 +1231,14 @@ class _EditSheetState extends State<_EditSheet> {
             if (_changeLocked) ...[
               const SizedBox(height: Sp.sm),
               const _PackageNote(
-                icon: LucideIcons.lock,
+                icon: LucideIcons.lock300,
                 tone: AppTone.neutral,
                 text: 'صلاحيّتك في الساس لا تسمح بتغيير باقة المشترك',
               ),
             ] else if (_activeLocked) ...[
               const SizedBox(height: Sp.sm),
               _PackageNote(
-                icon: LucideIcons.lock,
+                icon: LucideIcons.lock300,
                 tone: AppTone.neutral,
                 text: 'المشترك فعّال، وصلاحيّتك في الساس لا تسمح بتغيير '
                     'باقته قبل انتهاء اشتراكه$_endsTail',
@@ -1273,7 +1273,7 @@ class _EditSheetState extends State<_EditSheet> {
                 !_packageLocked) ...[
               const SizedBox(height: Sp.sm),
               const _PackageNote(
-                icon: LucideIcons.info,
+                icon: LucideIcons.info300,
                 tone: AppTone.neutral,
                 text: 'المشترك غير فعّال — تتغيّر الباقة حالاً',
               ),
@@ -1282,7 +1282,7 @@ class _EditSheetState extends State<_EditSheet> {
             if (_scheduled != null && _changesPackage && !_packageLocked) ...[
               const SizedBox(height: Sp.sm),
               _PackageNote(
-                icon: LucideIcons.info,
+                icon: LucideIcons.info300,
                 tone: AppTone.neutral,
                 text: 'سيُلغى التغيير المجدول إلى ${iso(_scheduledName)}، '
                     'ويسري اختيارك الجديد',
@@ -1360,7 +1360,7 @@ class _AffiliatePicker extends StatelessWidget {
           value: items.contains(selected) ? selected : null,
           hint: Text('اختر المدير', style: AppType.input(color: AppColors.textLow)),
           isExpanded: true,
-          icon: Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textMid),
+          icon: Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textMid),
           onChanged: enabled
               ? (v) {
                   if (v != null) onSelect(v);
@@ -1525,7 +1525,7 @@ class _PackagePicker extends StatelessWidget {
             style: AppType.input(color: AppColors.textLow),
           ),
           isExpanded: true,
-          icon: Icon(locked ? LucideIcons.lock : LucideIcons.chevronDown,
+          icon: Icon(locked ? LucideIcons.lock300 : LucideIcons.chevronDown300,
               size: locked ? 14 : 16, color: AppColors.textMid),
           onChanged: enabled
               ? (v) {
@@ -1645,7 +1645,7 @@ class _ExpirationPicker extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.calendar, size: 16, color: AppColors.textMid),
+              Icon(LucideIcons.calendar300, size: 16, color: AppColors.textMid),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1655,7 +1655,7 @@ class _ExpirationPicker extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(LucideIcons.chevronDown, size: 14, color: AppColors.textLow),
+              Icon(LucideIcons.chevronDown300, size: 14, color: AppColors.textLow),
             ],
           ),
         ),
@@ -1731,7 +1731,7 @@ class _ManagerPicker extends StatelessWidget {
           ),
           isExpanded: true,
           icon:
-              Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textMid),
+              Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textMid),
           onChanged: enabled
               ? (v) {
                   if (v != null) onSelect(v);
@@ -1879,9 +1879,9 @@ class _TimingChoice extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           option(PackageChangeTiming.schedule, 'عند انتهاء الاشتراك',
-              LucideIcons.calendarClock),
+              LucideIcons.calendarClock300),
           const SizedBox(width: Sp.sm),
-          option(PackageChangeTiming.immediate, 'حالاً', LucideIcons.zap),
+          option(PackageChangeTiming.immediate, 'حالاً', LucideIcons.zap300),
         ],
       ),
     );
@@ -1973,7 +1973,7 @@ class _PackageStateRetry extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: Icon(LucideIcons.triangleAlert,
+                child: Icon(LucideIcons.triangleAlert300,
                     size: 15, color: tone.onSoft),
               ),
               const SizedBox(width: Sp.sm),
@@ -1997,7 +1997,7 @@ class _PackageStateRetry extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 textStyle: AppType.bodyStrong(),
               ),
-              icon: const Icon(LucideIcons.refreshCw, size: 15),
+              icon: const Icon(LucideIcons.refreshCw300, size: 15),
               label: const Text('أعد المحاولة'),
             ),
           ),
@@ -2047,7 +2047,7 @@ class _ScheduledChangeBanner extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: Icon(LucideIcons.calendarClock,
+                child: Icon(LucideIcons.calendarClock300,
                     size: 16, color: tone.onSoft),
               ),
               const SizedBox(width: Sp.sm),
@@ -2083,7 +2083,7 @@ class _ScheduledChangeBanner extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       textStyle: AppType.bodyStrong(),
                     ),
-                    icon: const Icon(LucideIcons.x, size: 15),
+                    icon: const Icon(LucideIcons.x300, size: 15),
                     label: const Text('إلغاء الجدولة'),
                   ),
           ),

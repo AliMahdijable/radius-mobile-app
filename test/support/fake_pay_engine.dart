@@ -75,7 +75,7 @@ class _FakePayView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.smartphone, size: 40, color: AppColors.textLow),
+              Icon(LucideIcons.smartphone300, size: 40, color: AppColors.textLow),
               const SizedBox(height: Sp.md),
               Text('صفحة الدفع',
                   style: AppType.cardTitleBold(color: AppColors.textMid)),

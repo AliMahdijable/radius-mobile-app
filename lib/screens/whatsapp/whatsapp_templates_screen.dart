@@ -114,55 +114,55 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
     _TemplateDef(
       type: 'welcome_message',
       label: 'رسالة الترحيب',
-      icon: LucideIcons.handshake,
+      icon: LucideIcons.handshake300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'activation_notice',
       label: 'إشعار التفعيل',
-      icon: LucideIcons.zap,
+      icon: LucideIcons.zap300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'renewal',
       label: 'إشعار التمديد',
-      icon: LucideIcons.calendarPlus,
+      icon: LucideIcons.calendarPlus300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'payment_confirmation',
       label: 'تأكيد التسديد',
-      icon: LucideIcons.banknote,
+      icon: LucideIcons.banknote300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'debt_reminder',
       label: 'تذكير الدين',
-      icon: LucideIcons.alertCircle,
+      icon: LucideIcons.alertCircle300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'expiry_warning',
       label: 'تذكير قرب الانتهاء',
-      icon: LucideIcons.clock,
+      icon: LucideIcons.clock300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'service_end',
       label: 'إشعار الانتهاء',
-      icon: LucideIcons.timerOff,
+      icon: LucideIcons.timerOff300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'subscriber_info',
       label: 'معلومات المشترك',
-      icon: LucideIcons.info,
+      icon: LucideIcons.info300,
       placeholders: _subscriberVariables,
     ),
     _TemplateDef(
       type: 'manager_agent',
       label: 'إشعار مدير فرعي',
-      icon: LucideIcons.shield,
+      icon: LucideIcons.shield300,
       placeholders: _managerVariables,
     ),
   ];
@@ -284,7 +284,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
         .map((t) => _TemplateDef(
               type: t.templateType,
               label: t.templateType,
-              icon: LucideIcons.messageSquare,
+              icon: LucideIcons.messageSquare300,
               placeholders: const [],
             ))
         .toList();
@@ -312,7 +312,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
                     ? const SizedBox(
                         width: 14, height: 14,
                         child: CircularProgressIndicator(strokeWidth: 1.8))
-                    : const Icon(LucideIcons.sparkles, size: 16),
+                    : const Icon(LucideIcons.sparkles300, size: 16),
                 label: Text('توليد ${_missingTypes(all).length}'),
                 style: TextButton.styleFrom(foregroundColor: accent),
               ),
@@ -448,7 +448,7 @@ class _TemplateTile extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ],
           ),
         ),
@@ -540,21 +540,21 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
       (
         value: 'auto',
         label: 'تلقائي',
-        icon: LucideIcons.split,
+        icon: LucideIcons.split300,
         color: AppColors.brand,
         hint: 'يحترم ربط المشترك (تلغرام لو مربوط، وإلا واتساب)',
       ),
       (
         value: 'whatsapp',
         label: 'واتساب فقط',
-        icon: LucideIcons.messageCircle,
+        icon: LucideIcons.messageCircle300,
         color: AppColors.channelWhatsApp,
         hint: 'يجبر الواتساب حتى للمربوطين بتلغرام',
       ),
       (
         value: 'telegram',
         label: 'تلغرام فقط',
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         color: AppColors.channelTelegram,
         hint: 'يجبر تلغرام — يفشل للمشترك غير المربوط',
       ),
@@ -673,7 +673,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.sparkles, size: 15, color: AppTone.info.fill),
+          Icon(LucideIcons.sparkles300, size: 15, color: AppTone.info.fill),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
@@ -794,7 +794,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
       ),
       footer: SheetFooterBar(
         label: _saving ? 'جارٍ الحفظ...' : 'حفظ',
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         busy: _saving,
         onPressed: _save,
         // زرّ الحذف سقط سهواً عند نقل المحرّر إلى القوقعة الموحّدة
@@ -808,7 +808,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
           children: [
             if (widget.existing != null)
               SheetFooterIconButton(
-                icon: LucideIcons.trash2,
+                icon: LucideIcons.trash2300,
                 color: AppColors.error,
                 onTap: _saving ? null : _delete,
               ),
@@ -817,7 +817,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
               const SizedBox(width: Sp.sm),
             if (TemplateDefaults.has(widget.def.type))
               SheetFooterIconButton(
-                icon: LucideIcons.sparkles,
+                icon: LucideIcons.sparkles300,
                 color: AppColors.brandAccent,
                 onTap: _saving ? null : _restoreDefault,
               ),
@@ -867,7 +867,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
                         .copyWith(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(width: 6),
-                  Icon(LucideIcons.arrowLeftRight,
+                  Icon(LucideIcons.arrowLeftRight300,
                       size: 11, color: AppColors.textLow),
                 ],
               ),

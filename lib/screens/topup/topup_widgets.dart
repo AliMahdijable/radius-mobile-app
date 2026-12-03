@@ -68,7 +68,7 @@ TopupResultView describeTopupOutcome(
     final redirect = flow == SelfDepositFlow.redirect;
     return TopupResultView(
       tone: AppTone.warning,
-      icon: LucideIcons.wifiOff,
+      icon: LucideIcons.wifiOff300,
       title: redirect ? 'لم يصل التأكيد بعد' : 'تعذّر التأكّد من النتيجة',
       body: redirect
           ? 'انقطع الاتصال بالخادم. الدفع محفوظٌ على هاتفك ويُعاد إرساله '
@@ -97,7 +97,7 @@ TopupResultView describeTopupOutcome(
       }
       return TopupResultView(
         tone: AppTone.success,
-        icon: LucideIcons.circleCheck,
+        icon: LucideIcons.circleCheck300,
         title: 'تمّت إضافة الرصيد',
         body: body,
         balanceLine: balanceLine,
@@ -106,7 +106,7 @@ TopupResultView describeTopupOutcome(
     case SelfDepositStatus.failed:
       return TopupResultView(
         tone: AppTone.danger,
-        icon: LucideIcons.circleX,
+        icon: LucideIcons.circleX300,
         title: 'لم تكتمل العمليّة',
         body: serverText ??
             switch (flow) {
@@ -124,7 +124,7 @@ TopupResultView describeTopupOutcome(
       if (closedEarly && o.status == SelfDepositStatus.pending) {
         return TopupResultView(
           tone: AppTone.warning,
-          icon: LucideIcons.hourglass,
+          icon: LucideIcons.hourglass300,
           title: 'لم يكتمل الدفع؟',
           body: 'أغلقت صفحة الدفع قبل أن ترجع. إن لم تدفع فلم يُخصم شيء. '
               'وإن دفعت فاضغط «تحقّق الآن» بعد دقائق، وإن لم يُضَف الرصيد '
@@ -135,7 +135,7 @@ TopupResultView describeTopupOutcome(
       }
       return TopupResultView(
         tone: AppTone.warning,
-        icon: LucideIcons.hourglass,
+        icon: LucideIcons.hourglass300,
         title: 'قيد التحقّق',
         body: serverText ??
             (o.status == SelfDepositStatus.awaiting
@@ -147,7 +147,7 @@ TopupResultView describeTopupOutcome(
     case SelfDepositStatus.unverified:
       return TopupResultView(
         tone: AppTone.warning,
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         title: 'تعذّر التأكّد من النتيجة',
         body: serverText ??
             'قد تكون العمليّة تمّت — راجع رصيدك قبل أن تعيد المحاولة.',
@@ -159,7 +159,7 @@ TopupResultView describeTopupOutcome(
     case SelfDepositStatus.expired:
       return TopupResultView(
         tone: AppTone.neutral,
-        icon: LucideIcons.clock,
+        icon: LucideIcons.clock300,
         title: 'انتهت مهلة العمليّة',
         body: serverText ??
             'لم يكتمل الدفع خلال المهلة. إن خُصم المبلغ من محفظتك فراجع '
@@ -171,7 +171,7 @@ TopupResultView describeTopupOutcome(
     case SelfDepositStatus.invoice:
       return TopupResultView(
         tone: AppTone.info,
-        icon: LucideIcons.receiptText,
+        icon: LucideIcons.receiptText300,
         title: 'تمّ إنشاء الفاتورة',
         body: serverText ??
             'سدّدها في أقرب منفذ حسب التعليمات في الرسالة النصّيّة — '
@@ -224,7 +224,7 @@ class TopupBalanceCard extends StatelessWidget {
               color: AppColors.onBrandFill2,
               borderRadius: BorderRadius.circular(R.icon),
             ),
-            child: const Icon(LucideIcons.wallet,
+            child: const Icon(LucideIcons.wallet300,
                 color: AppColors.onBrand, size: 22),
           ),
           const SizedBox(width: Sp.md),
@@ -285,7 +285,7 @@ class TopupBalanceCard extends StatelessWidget {
           IconButton(
             onPressed: loading ? null : onRefresh,
             tooltip: 'تحديث',
-            icon: const Icon(LucideIcons.refreshCw,
+            icon: const Icon(LucideIcons.refreshCw300,
                 color: AppColors.onBrandStrong, size: 18),
           ),
         ],
@@ -297,11 +297,11 @@ class TopupBalanceCard extends StatelessWidget {
 // ═════════════════════════ الوسائل ═════════════════════════
 
 IconData topupMethodIcon(SelfDepositMethod m) => switch (m.internalName) {
-      'zaincash' || 'zaincashv2' => LucideIcons.smartphone,
-      'voucher' => LucideIcons.ticket,
-      'kushok' || 'qi' => LucideIcons.creditCard,
-      'tasdid' => LucideIcons.receiptText,
-      _ => LucideIcons.externalLink,
+      'zaincash' || 'zaincashv2' => LucideIcons.smartphone300,
+      'voucher' => LucideIcons.ticket300,
+      'kushok' || 'qi' => LucideIcons.creditCard300,
+      'tasdid' => LucideIcons.receiptText300,
+      _ => LucideIcons.externalLink300,
     };
 
 /// صفّ وسيلة دفع — المختارة بحدٍّ أخضر ونقطة، وما يعمل من لوحة الشركة
@@ -391,7 +391,7 @@ class TopupMethodTile extends StatelessWidget {
                 ),
                 const SizedBox(width: Sp.sm),
                 if (panel)
-                  Icon(LucideIcons.externalLink,
+                  Icon(LucideIcons.externalLink300,
                       size: 16, color: AppColors.textLow)
                 else
                   _Radio(on: on),
@@ -495,7 +495,7 @@ class TopupNoticeCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(R.pill),
                   child: Padding(
                     padding: const EdgeInsets.all(Sp.xxs),
-                    child: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+                    child: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                   ),
                 ),
             ],
@@ -523,7 +523,7 @@ class TopupNoticeCard extends StatelessWidget {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: t.fill),
                         )
-                      : Icon(LucideIcons.refreshCw, size: 15, color: t.fill),
+                      : Icon(LucideIcons.refreshCw300, size: 15, color: t.fill),
                   label: Text(actionLabel!,
                       style: AppType.bodyStrong(color: t.onSoft)),
                 ),
@@ -684,10 +684,10 @@ class TopupHistoryRow extends StatelessWidget {
           ),
           child: Icon(
             switch (record.flow) {
-              SelfDepositFlow.redirect => LucideIcons.smartphone,
-              SelfDepositFlow.pin => LucideIcons.ticket,
-              SelfDepositFlow.invoice => LucideIcons.receiptText,
-              SelfDepositFlow.panel => LucideIcons.externalLink,
+              SelfDepositFlow.redirect => LucideIcons.smartphone300,
+              SelfDepositFlow.pin => LucideIcons.ticket300,
+              SelfDepositFlow.invoice => LucideIcons.receiptText300,
+              SelfDepositFlow.panel => LucideIcons.externalLink300,
             },
             size: 16,
             color: tone.fill,
@@ -729,7 +729,7 @@ class TopupHistoryRow extends StatelessWidget {
                   strokeWidth: 2, color: AppColors.brandAccent),
             )
           else
-            Icon(LucideIcons.refreshCw, size: 16, color: tone.fill),
+            Icon(LucideIcons.refreshCw300, size: 16, color: tone.fill),
         ],
       ],
     );

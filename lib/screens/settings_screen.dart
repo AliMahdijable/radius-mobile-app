@@ -41,6 +41,8 @@ import 'print_templates/print_templates_screen.dart';
 import '../api/message_exclusions_api.dart';
 import '../services/merged_mode.dart';
 import 'view_scope_screen.dart';
+import 'more_modules_screen.dart' show MorePanel;
+import '../widgets/list_kit.dart';
 import '../core/widgets/app_sheet.dart';
 import 'desktop/desk_widgets.dart';
 import '../core/platform/desktop_layout.dart';
@@ -61,6 +63,8 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   String _name = '';
+  final _search = TextEditingController();
+  String _q = '';
 
   @override
   void initState() {
@@ -87,6 +91,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     PermissionsService.changes.removeListener(_onPermsChanged);
+    _search.dispose();
     super.dispose();
   }
 
@@ -233,328 +238,334 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const AccountSettingsCard(),
               const SizedBox(height: Sp.lg),
             ],
-            // «جهّز حسابك» (٢٩ نوفمبر): خطوات الإعداد (ولو أخفى كارتها) — لمدير الصفحة حين تُفتح له؛ ومعها «شرح الأقسام» حين يُفتح
-            if (!EmployeeSession.isActive)
-              ValueListenableBuilder<SetupGuideData?>(
-                valueListenable: SetupGuideState.data,
-                builder: (context, d, _) => ValueListenableBuilder<bool>(
-                  valueListenable: SectionHelpState.enabled,
-                  builder: (context, help, _) => d == null && !help
-                      ? const SizedBox.shrink()
-                      : Padding(
-                          padding: const EdgeInsets.only(bottom: Sp.lg),
-                          child: _Row(
-                            key: const ValueKey('settings-help-center'),
-                            icon: LucideIcons.lifeBuoy,
-                            label: help ? 'جهّز حسابك وشرح الأقسام' : 'جهّز حسابك',
-                            trailing: d == null ? null : (d.left == 0 ? 'اكتمل' : '${d.done} من ${d.total}'),
-                            onTap: () => help ? showHelpCenterSheet(context) : showSetupGuideSheet(context),
+            // ٣ ديسمبر («التصميم الاحترافي»): بحثٌ بالإعدادات، وثمانية عناوين (خمسةٌ منها بصفٍّ واحد) صارت ستّ لوحاتٍ بصفوف —
+            // أيقونة كلّ صفٍّ من المجموعة نفسها (Lucide الأرفع) بلونها الهادئ، والقيمة الحاليّة بطرف الصفّ.
+            ListSearchField(
+              key: const ValueKey('settings-search'),
+              controller: _search,
+              hint: 'settings.search_hint'.tr(),
+              onChanged: (v) => setState(() => _q = v),
+            ),
+            const SizedBox(height: Sp.xs),
+            _SettingsQuery(
+              query: _q.trim(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // ١ حسابي: «جهّز حسابك» (٢٩ نوفمبر)، «اسمك في السجلات» (٢٠ نوفمبر)، «نطاق العرض» (settings.edit)
+                  ValueListenableBuilder<SetupGuideData?>(
+                    valueListenable: SetupGuideState.data,
+                    builder: (context, d, _) => ValueListenableBuilder<bool>(
+                      valueListenable: SectionHelpState.enabled,
+                      builder: (context, help, _) => _panel(const ValueKey('settings-panel-account'), 'settings.group_account'.tr(), [
+                        if (!EmployeeSession.isActive && (d != null || help))
+                          (
+                            help ? 'جهّز حسابك وشرح الأقسام' : 'جهّز حسابك',
+                            _Row(
+                              key: const ValueKey('settings-help-center'),
+                              icon: LucideIcons.lifeBuoy300,
+                              tone: AppTone.success,
+                              label: help ? 'جهّز حسابك وشرح الأقسام' : 'جهّز حسابك',
+                              trailing: d == null ? null : (d.left == 0 ? 'اكتمل' : '${d.done} من ${d.total}'),
+                              onTap: () => help ? showHelpCenterSheet(context) : showSetupGuideSheet(context),
+                            ),
+                          ),
+                        // حين ينفّذ صاحب الصفحة بنفسه تظهر العمليّة بهذا الاسم بدل يوزر الصفحة؛ الموظّف يراه مقفلاً. FTTH القديم بلا.
+                        if (!ProviderService.isFtth)
+                          (
+                            EmployeeSession.isActive ? 'اسم المدير في السجلات' : 'اسمك في السجلات',
+                            _Row(
+                              key: const ValueKey('settings-log-name'),
+                              icon: LucideIcons.userPen300,
+                              tone: AppTone.info,
+                              label: EmployeeSession.isActive ? 'اسم المدير في السجلات' : 'اسمك في السجلات',
+                              locked: EmployeeSession.isActive,
+                              onTap: () => showManagerAliasSheet(context),
+                            ),
+                          ),
+                        // «نطاق العرض» — تفضيل عرضٍ يغيّر ما يراه كلّ موظّفي الحساب، فيُقفل بـsettings.edit كنظائره.
+                        if (permShown(const ['settings.edit']))
+                          (
+                            'نطاق العرض',
+                            _Row(
+                              icon: LucideIcons.eyeOff300,
+                              tone: AppTone.neutral,
+                              label: 'نطاق العرض',
+                              locked: !Perms.has('settings.edit'),
+                              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ViewScopeScreen())),
+                            ),
+                          ),
+                      ]),
+                    ),
+                  ),
+                  // ٢ «التواصل والإشعارات» (٢٠ نوفمبر): صفّ «التواصل» ([buildCommsEntries]) و«إشعاراتي» (settings.edit — مخفيٌّ لموظّف ايرث لنك)
+                  ListenableBuilder(
+                    listenable: commsListenable(),
+                    builder: (context, _) {
+                      final comms = buildCommsEntries();
+                      return _panel(const ValueKey('settings-comms'), 'التواصل والإشعارات', [
+                        if (comms.isNotEmpty)
+                          (
+                            kCommsCardTitle,
+                            _Row(
+                              key: const ValueKey('settings-comms-row'),
+                              icon: LucideIcons.messagesSquare300,
+                              tone: AppTone.whatsapp,
+                              label: kCommsCardTitle,
+                              trailing: 'القوالب · الجدولة',
+                              locked: comms.every((e) => e.module.isLocked),
+                              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CommsScreen())),
+                            ),
+                          ),
+                        if (permShown(const ['settings.edit']))
+                          (
+                            kMyAlertsTitle,
+                            _Row(
+                              key: const ValueKey('settings-my-alerts'),
+                              icon: LucideIcons.bell300,
+                              tone: AppTone.warning,
+                              label: kMyAlertsTitle,
+                              trailing: 'المال · الأجهزة',
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const NotificationsSettingsScreen()),
+                              ),
+                            ),
+                          ),
+                      ]);
+                    },
+                  ),
+                  // ٣ البيانات والأجهزة: نسخة Google Drive (٢٣ نوفمبر — لكلّ شركةٍ على حدة)، اعتمادات الأجهزة (settings.edit)، وكلمة مرور
+                  // إيداع ايرث لنك (صاحب الحساب وحده — ١٦ أكتوبر)
+                  ValueListenableBuilder<GdbMe?>(
+                    valueListenable: GdriveBackupApi.me,
+                    builder: (context, me, _) => ValueListenableBuilder<ElDepositStatus?>(
+                      valueListenable: ElDepositPassword.status,
+                      builder: (context, st, _) => _panel(const ValueKey('settings-panel-data'), 'settings.group_data'.tr(), [
+                        if (me != null && me.featureEnabled && !MergedMode.active.value)
+                          (
+                            'نسخة إكسل في Google Drive',
+                            KeyedSubtree(
+                              key: const ValueKey('settings-drive-backup'),
+                              child: _Row(
+                                key: const ValueKey('settings-drive-backup-row'),
+                                icon: LucideIcons.hardDriveUpload300,
+                                tone: AppTone.info,
+                                label: 'نسخة إكسل في Google Drive',
+                                trailing: me.configured ? 'تلقائيّاً' : 'قيد التجهيز',
+                                locked: EmployeeSession.isActive,
+                                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DriveBackupScreen())),
+                              ),
+                            ),
+                          ),
+                        if (permShown(const ['settings.edit']))
+                          (
+                            'settings.device_creds'.tr(),
+                            _Row(
+                              icon: LucideIcons.router300,
+                              tone: AppTone.brand,
+                              label: 'settings.device_creds'.tr(),
+                              locked: !Perms.has('settings.edit'),
+                              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DeviceDefaultsScreen())),
+                            ),
+                          ),
+                        if (_elOwner)
+                          (
+                            'كلمة مرور الإيداع',
+                            _Row(
+                              icon: LucideIcons.keyRound300,
+                              tone: AppTone.anomaly,
+                              label: 'كلمة مرور الإيداع',
+                              trailing: st == null ? null : (st.saved ? 'محفوظ' : 'غير محفوظ'),
+                              onTap: () => showElDepositPasswordSheet(context),
+                            ),
+                          ),
+                      ]),
+                    ),
+                  ),
+                  // ٤ الطباعة: نوع الطابعة (A4 / POS)، «طابعة الوصولات» بالهاتف (٩ نوفمبر)، «الطباعة المباشرة» (الحاسبة)، و«تصميم الوصل»
+                  // (١ نوفمبر — المعاينة للكلّ والتعديل بـprint_templates.edit)
+                  ListenableBuilder(
+                    listenable: Listenable.merge([PrintPrefs.notifier, ReceiptPrinterPrefs.changes, PrintPrefs.printer]),
+                    builder: (context, _) {
+                      final choice = PrintPrefs.notifier.value;
+                      final p = PrintPrefs.printer.value;
+                      return _panel(const ValueKey('settings-panel-print'), 'settings.printing'.tr(), [
+                        (
+                          'settings.default_printer'.tr(),
+                          _Row(
+                            icon: LucideIcons.printer300,
+                            tone: AppTone.neutral,
+                            label: 'settings.default_printer'.tr(),
+                            trailing: choice == PrintFormatChoice.a4 ? 'A4' : 'POS 80mm',
+                            onTap: () => _openPrinterFormatPicker(context),
                           ),
                         ),
-                ),
-              ),
-            // «اسمك في السجلات» (المالك ٢٠ نوفمبر: «اسم مستعار للمدير بدل admin@»): حين ينفّذ صاحب الصفحة بنفسه تظهر العمليّة بهذا
-            // الاسم بدل يوزر الصفحة. لصاحب الصفحة؛ الموظّف يراه بمكانه مقفلاً (يضعه المدير، والموظّف يظهر باسمه). FTTH القديم بلا:
-            // بوّابته لا تمرّر المسار (كالموقع حين تتعذّر قراءته).
-            if (!ProviderService.isFtth) ...[
-              _Row(
-                key: const ValueKey('settings-log-name'),
-                icon: LucideIcons.userPen,
-                label: EmployeeSession.isActive ? 'اسم المدير في السجلات' : 'اسمك في السجلات',
-                locked: EmployeeSession.isActive,
-                onTap: () => showManagerAliasSheet(context),
-              ),
-              const SizedBox(height: Sp.lg),
-            ],
-            // مطلب 2026-06-10: شاشة الإعدادات تضم أقسام: واتساب +
-            // قوالبه، طباعة + قوالبها، المظهر، البصمة، الصلاحيات،
-            // الإشعارات، السكون. حالياً كل واحد stub يفتح snack
-            // 'قيد التطوير' حتى نبني كل قسم على حدة.
-            // «التواصل والإشعارات» (٢٠ نوفمبر — المالك: «ننقل اله كل من تلي والواتساب والقوالب والضبط»): قسم الواتساب وصفوفه
-            // الخمسة صارت بنوداً في «التواصل» (حالة الواتساب، القوالب، الجدولة، «تنبيه المشترك»، «المستثنون من الرسائل») بأقفالها
-            // نفسها ([buildCommsEntries]) — وهنا صفّه، و«إشعاراتي» (ما يصل الوكيلَ نفسه) تحته.
-            ListenableBuilder(
-              listenable: commsListenable(),
-              builder: (context, _) {
-                final comms = buildCommsEntries();
-                final notifs = permShown(const ['settings.edit']);
-                if (comms.isEmpty && !notifs) return const SizedBox.shrink();
-                return Column(
-                  key: const ValueKey('settings-comms'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _SectionLabel('التواصل والإشعارات'),
-                    if (comms.isNotEmpty)
-                      _Row(
-                        key: const ValueKey('settings-comms-row'),
-                        icon: LucideIcons.messagesSquare,
-                        label: kCommsCardTitle,
-                        trailing: 'القوالب · الجدولة',
-                        locked: comms.every((e) => e.module.isLocked),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const CommsScreen()),
+                        if (ReceiptPrinterPrefs.supported)
+                          (
+                            'settings.receipt_printer'.tr(),
+                            _Row(
+                              icon: LucideIcons.bluetooth300,
+                              tone: AppTone.telegram,
+                              label: 'settings.receipt_printer'.tr(),
+                              trailing: _receiptPrinterTrailing(),
+                              onTap: () => showReceiptPrinterSheet(context),
+                            ),
+                          ),
+                        if (PrintPrefs.directSupported)
+                          (
+                            'printer.direct_title'.tr(),
+                            _Row(
+                              icon: LucideIcons.zap300,
+                              tone: AppTone.warning,
+                              label: 'printer.direct_title'.tr(),
+                              trailing: p == null ? 'printer.ask'.tr() : (p.name.length > 26 ? '${p.name.substring(0, 25)}…' : p.name),
+                              onTap: () => showDirectPrinterSheet(context),
+                            ),
+                          ),
+                        (
+                          'settings.print_templates'.tr(),
+                          _Row(
+                            icon: LucideIcons.receiptText300,
+                            tone: AppTone.brand,
+                            label: 'settings.print_templates'.tr(),
+                            // مفتاحٌ لا يُمنح لموظّف ايرث لنك/فايبر اكس/المُضافة ⇒ بلا قفلٍ هنا (وعدٌ كاذب) — الشاشة تقول «يغيّره صاحب الحساب».
+                            lockHint: permShown(const ['print_templates.edit']) && !Perms.has('print_templates.edit'),
+                            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PrintTemplatesScreen())),
+                          ),
                         ),
-                      ),
-                    // موظّف ايرث لنك: الخادم يرفض حفظ التفضيلات بلا settings.edit، وهو مفتاحٌ لا يُمنح لدوره — فالصفّ مخفيّ له
-                    // ([permShown])، بدل «لا تملك صلاحية» حمراء عند كلّ مفتاح. المالك وموظّف الساس كما كانا.
-                    if (notifs) ...[
-                      if (comms.isNotEmpty) const SizedBox(height: Sp.xs),
-                      _Row(
-                        key: const ValueKey('settings-my-alerts'),
-                        icon: Icons.notifications_none_rounded,
-                        label: kMyAlertsTitle,
-                        trailing: 'المال · الأجهزة',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const NotificationsSettingsScreen()),
+                      ]);
+                    },
+                  ),
+                  // ٥ المظهر واللغة: حجم الواجهة (الحاسبة)، المظهر، «نمط التصميم» و«الخطّ» (تصميم V4)، «حجم العرض» (الهاتف)، واللغة
+                  ListenableBuilder(
+                    listenable: Listenable.merge([
+                      ThemeService.notifier,
+                      AppLookPref.style,
+                      AppLookPref.font,
+                      DisplaySizePref.choice,
+                      DeskUiScale.choice,
+                    ]),
+                    builder: (context, _) {
+                      final mode = ThemeService.notifier.value;
+                      final scale = DeskUiScale.choice.value;
+                      return _panel(const ValueKey('settings-panel-look'), 'settings.group_look'.tr(), [
+                        if (AppPlatform.isDesktop)
+                          (
+                            'desktop.ui_scale'.tr(),
+                            _Row(
+                              icon: LucideIcons.zoomIn300,
+                              tone: AppTone.neutral,
+                              label: 'desktop.ui_scale'.tr(),
+                              trailing: scale == null
+                                  ? 'desktop.ui_scale_auto'.tr(args: [DeskUiScale.percent(DeskUiScale.auto)])
+                                  : DeskUiScale.percent(scale),
+                              onTap: () => showDeskUiScaleDialog(context),
+                            ),
+                          ),
+                        (
+                          'settings.theme'.tr(),
+                          _Row(
+                            icon: mode == ThemeMode.dark
+                                ? LucideIcons.moon300
+                                : mode == ThemeMode.light
+                                    ? LucideIcons.sun300
+                                    : LucideIcons.sunMoon300,
+                            tone: AppTone.anomaly,
+                            label: 'settings.theme'.tr(),
+                            trailing: _themeLabel(mode),
+                            onTap: () => _openThemePicker(context),
+                          ),
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: Sp.md),
-                  ],
-                );
-              },
-            ),
-            // «النسخ الاحتياطيّ إلى Google Drive» (٢٣ نوفمبر — المالك: «خليها اسهل»): بندٌ واحد يفتح الشاشة حين تكون الميزة مفتوحةً
-            // لصفحتك ([GdriveBackupApi.me])؛ الموظّف يراه بمكانه مقفلاً (الخادم للمدير وحده). لكلّ شركةٍ على حدة.
-            ValueListenableBuilder<GdbMe?>(
-              valueListenable: GdriveBackupApi.me,
-              builder: (context, me, _) {
-                if (me == null || !me.featureEnabled || MergedMode.active.value) return const SizedBox.shrink();
-                return Column(
-                  key: const ValueKey('settings-drive-backup'),
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _SectionLabel('النسخ الاحتياطيّ'),
-                    _Row(
-                      key: const ValueKey('settings-drive-backup-row'),
-                      icon: LucideIcons.hardDriveUpload,
-                      label: 'نسخة إكسل في Google Drive',
-                      trailing: me.configured ? 'تلقائيّاً' : 'قيد التجهيز',
-                      locked: EmployeeSession.isActive,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => const DriveBackupScreen()),
+                        (
+                          'settings.style'.tr(),
+                          _Row(
+                            key: const ValueKey('settings-style'),
+                            icon: LucideIcons.palette300,
+                            tone: AppTone.danger,
+                            label: 'settings.style'.tr(),
+                            trailing: _styleLabel(AppLookPref.style.value),
+                            onTap: () => _openStylePicker(context),
+                          ),
+                        ),
+                        (
+                          'settings.font'.tr(),
+                          _Row(
+                            key: const ValueKey('settings-font'),
+                            icon: LucideIcons.type300,
+                            tone: AppTone.info,
+                            label: 'settings.font'.tr(),
+                            trailing: _fontLabel(AppLookPref.font.value),
+                            onTap: () => _openFontPicker(context),
+                          ),
+                        ),
+                        if (!AppPlatform.isDesktop)
+                          (
+                            'settings.display_size'.tr(),
+                            _Row(
+                              key: const ValueKey('settings-display-size'),
+                              icon: LucideIcons.aArrowUp300,
+                              tone: AppTone.success,
+                              label: 'settings.display_size'.tr(),
+                              trailing: _displaySizeLabel(DisplaySizePref.choice.value),
+                              onTap: () => _openDisplaySizePicker(context),
+                            ),
+                          ),
+                        (
+                          'settings.language'.tr(),
+                          _Row(
+                            icon: LucideIcons.languages300,
+                            tone: AppTone.telegram,
+                            label: 'settings.language'.tr(),
+                            trailing: LocaleService.labelFor(context.locale),
+                            onTap: () => _openLanguagePicker(context),
+                          ),
+                        ),
+                      ]);
+                    },
+                  ),
+                  // ٦ التطبيق: صلاحيات الهاتف، الإصدار (بلا buildNumber)، والدعم والخصوصيّة لكلّ مستخدم (App Store 1.5 و5.1.1(i))
+                  _panel(const ValueKey('settings-panel-app'), 'settings.group_app'.tr(), [
+                    (
+                      'settings.permissions'.tr(),
+                      _Row(
+                        icon: LucideIcons.shieldCheck300,
+                        tone: AppTone.brand,
+                        label: 'settings.permissions'.tr(),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AppPermissionsScreen())),
                       ),
                     ),
-                    const SizedBox(height: Sp.md),
-                  ],
-                );
-              },
-            ),
-            // ايرث لنك: باسورد الإيداع محفوظاً مشفّراً — فلا يُطلب في كلّ تفعيل
-            // (طلب المستخدم ١٦ أكتوبر). صاحب الحساب وحده؛ موظّفوه يفعّلون به
-            // دون أن يروه.
-            if (_elOwner) ...[
-              const _SectionLabel('ايرث لنك'),
-              ValueListenableBuilder<ElDepositStatus?>(
-                valueListenable: ElDepositPassword.status,
-                builder: (_, st, __) => _Row(
-                  icon: Icons.key_outlined,
-                  label: 'كلمة مرور الإيداع',
-                  trailing:
-                      st == null ? null : (st.saved ? 'محفوظ' : 'غير محفوظ'),
-                  onTap: () => showElDepositPasswordSheet(context),
-                ),
-              ),
-              const SizedBox(height: Sp.md),
-            ],
-            // «نطاق العرض» — تفضيل عرضٍ لا تحكّم وصول، لكنّه يغيّر ما
-            // يراه كلّ موظّفي الحساب، فيُقفل بـsettings.edit كنظائره.
-            if (permShown(const ['settings.edit'])) ...[
-              const _SectionLabel('العرض'),
-              _Row(
-                icon: Icons.visibility_off_outlined,
-                label: 'نطاق العرض',
-                locked: !Perms.has('settings.edit'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const ViewScopeScreen(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: Sp.md),
-            ],
-            // الحاسبة: حجم الواجهة على هذا الجهاز (تلقائيّ بحسب الشاشة، أو Ctrl + / − / 0).
-            if (AppPlatform.isDesktop) ...[
-              _SectionLabel('desktop.settings_section'.tr()),
-              ValueListenableBuilder<double?>(
-                valueListenable: DeskUiScale.choice,
-                builder: (_, c, __) => _Row(
-                  icon: Icons.zoom_in_outlined,
-                  label: 'desktop.ui_scale'.tr(),
-                  trailing: c == null
-                      ? 'desktop.ui_scale_auto'.tr(args: [DeskUiScale.percent(DeskUiScale.auto)])
-                      : DeskUiScale.percent(c),
-                  onTap: () => showDeskUiScaleDialog(context),
-                ),
-              ),
-              const SizedBox(height: Sp.md),
-            ],
-            // اعتمادات الأجهزة = إعدادات حسّاسة، نقفلها بـsettings.edit.
-            if (permShown(const ['settings.edit'])) ...[
-              _SectionLabel('settings.devices'.tr()),
-              _Row(
-                icon: Icons.router_outlined,
-                label: 'settings.device_creds'.tr(),
-                locked: !Perms.has('settings.edit'),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const DeviceDefaultsScreen(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: Sp.md),
-            ],
-            _SectionLabel('settings.printing'.tr()),
-            // 2026-07-13: بدل الـstub، صار يفتح picker لنوع الطابعة
-            // (A4 / POS 80mm). الاختيار محفوظ ويُستعمل لأزرار "طباعة
-            // الوصل" بعد التفعيل/التسديد.
-            ValueListenableBuilder<PrintFormatChoice>(
-              valueListenable: PrintPrefs.notifier,
-              builder: (_, choice, __) => _Row(
-                icon: Icons.print_outlined,
-                label: 'settings.default_printer'.tr(),
-                trailing: choice == PrintFormatChoice.a4 ? 'A4' : 'POS 80mm',
-                onTap: () => _openPrinterFormatPicker(context),
+                    (
+                      'settings.version'.tr(),
+                      _Row(
+                        icon: LucideIcons.info300,
+                        tone: AppTone.neutral,
+                        label: 'settings.version'.tr(),
+                        trailing: AppVersion.shortVersion,
+                      ),
+                    ),
+                    (
+                      'settings.help_support'.tr(),
+                      _Row(
+                        icon: LucideIcons.headset300,
+                        tone: AppTone.success,
+                        label: 'settings.help_support'.tr(),
+                        onTap: () => openSupportPage(context),
+                      ),
+                    ),
+                    (
+                      'settings.privacy_policy'.tr(),
+                      _Row(
+                        icon: LucideIcons.fileLock300,
+                        tone: AppTone.neutral,
+                        label: 'settings.privacy_policy'.tr(),
+                        onTap: () => openPrivacyPolicy(context),
+                      ),
+                    ),
+                  ]),
+                ],
               ),
             ),
-            // «طابعة الوصولات» بالهاتف (٩ نوفمبر): نافذة الطباعة (الافتراضيّ، كما كانت) أو طابعة كاشير بلوتوث أو طابعة
-            // الجهاز المدمجة (SUNMI) — بعرض الورق ٥٨/٨٠ و«طباعة تجريبيّة». الحاسبة لا تراه: «الطباعة المباشرة» هناك.
-            if (ReceiptPrinterPrefs.supported) ...[
-              const SizedBox(height: Sp.xs),
-              AnimatedBuilder(
-                animation: ReceiptPrinterPrefs.changes,
-                builder: (_, __) => _Row(
-                  icon: Icons.bluetooth_outlined,
-                  label: 'settings.receipt_printer'.tr(),
-                  trailing: _receiptPrinterTrailing(),
-                  onTap: () => showReceiptPrinterSheet(context),
-                ),
-              ),
-            ],
-            // «الطباعة المباشرة» (الحاسبة): طابعة الوصولات بلا نافذة طباعة — أندرويد لا يسمح بها.
-            if (PrintPrefs.directSupported) ...[
-              const SizedBox(height: Sp.xs),
-              ValueListenableBuilder<SavedPrinter?>(
-                valueListenable: PrintPrefs.printer,
-                builder: (_, p, __) => _Row(
-                  icon: Icons.bolt_outlined,
-                  label: 'printer.direct_title'.tr(),
-                  trailing: p == null
-                      ? 'printer.ask'.tr()
-                      : (p.name.length > 26 ? '${p.name.substring(0, 25)}…' : p.name),
-                  onTap: () => showDirectPrinterSheet(context),
-                ),
-              ),
-            ],
-            // قوالب الطباعة (الوصولات) — لكلّ الشركات. كانت مخفيّةً لايرث لنك
-            // (١٤ أكتوبر) لأنّ بوّابة الخادم ابتلعت `/api/print-templates`؛
-            // المعالج قاعدتنا وحدها فمُرِّر (تدقيق ١٨ أكتوبر، الدفعة ①).
-            const SizedBox(height: Sp.xs),
-            // «تصميم الوصل» (١ نوفمبر): يُفتح للجميع — المعاينة للكلّ، والتعديل بـprint_templates.edit (قفلٌ لا إخفاء).
-            _Row(
-              icon: Icons.receipt_long_outlined,
-              label: 'settings.print_templates'.tr(),
-              // مفتاحٌ لا يُمنح لموظّف ايرث لنك/فايبر اكس/المُضافة ⇒ بلا قفلٍ هنا (وعدٌ كاذب) — الشاشة تقول «يغيّره صاحب الحساب».
-              lockHint: permShown(const ['print_templates.edit']) && !Perms.has('print_templates.edit'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const PrintTemplatesScreen(),
-                ),
-              ),
-            ),
-            const SizedBox(height: Sp.md),
-            _SectionLabel('settings.app'.tr()),
-            ValueListenableBuilder<ThemeMode>(
-              valueListenable: ThemeService.notifier,
-              builder: (_, mode, __) => _Row(
-                icon: mode == ThemeMode.dark
-                    ? Icons.dark_mode_rounded
-                    : mode == ThemeMode.light
-                        ? Icons.light_mode_rounded
-                        : Icons.brightness_auto_rounded,
-                label: 'settings.theme'.tr(),
-                trailing: _themeLabel(mode),
-                onTap: () => _openThemePicker(context),
-              ),
-            ),
-            // «نمط التصميم» و«الخطّ» (تصميم V4 — المالك ٣٠ نوفمبر: «يقدر يغير الخط مال التطبيق … يقدر يغير نمط تصميم التطبيق»).
-            // شكلٌ وحده: لا عمليّة ولا رقم يتغيّر. الهاتف والحاسبة معاً، ويُحفظ على هذا الجهاز.
-            const SizedBox(height: Sp.xs),
-            ValueListenableBuilder<AppStyle>(
-              valueListenable: AppLookPref.style,
-              builder: (_, style, __) => _Row(
-                key: const ValueKey('settings-style'),
-                icon: Icons.palette_rounded,
-                label: 'settings.style'.tr(),
-                trailing: _styleLabel(style),
-                onTap: () => _openStylePicker(context),
-              ),
-            ),
-            const SizedBox(height: Sp.xs),
-            ValueListenableBuilder<AppFont>(
-              valueListenable: AppLookPref.font,
-              builder: (_, font, __) => _Row(
-                key: const ValueKey('settings-font'),
-                icon: Icons.font_download_rounded,
-                label: 'settings.font'.tr(),
-                trailing: _fontLabel(font),
-                onTap: () => _openFontPicker(context),
-              ),
-            ),
-            // «حجم العرض» (المالك ٢٠ نوفمبر: «نكبر بي خط للعالم مجاي تشوف») — الهاتف وحده؛ الحاسبة لها «حجم الواجهة» أعلاه.
-            if (!AppPlatform.isDesktop) ...[
-              const SizedBox(height: Sp.xs),
-              ValueListenableBuilder<DisplaySize>(
-                valueListenable: DisplaySizePref.choice,
-                builder: (_, size, __) => _Row(
-                  key: const ValueKey('settings-display-size'),
-                  icon: Icons.format_size_rounded,
-                  label: 'settings.display_size'.tr(),
-                  trailing: _displaySizeLabel(size),
-                  onTap: () => _openDisplaySizePicker(context),
-                ),
-              ),
-            ],
-            const SizedBox(height: Sp.xs),
-            // مطلب 2026-07-12: صف اللغة يفتح picker (عربي / English).
-            _Row(
-              icon: Icons.language_rounded,
-              label: 'settings.language'.tr(),
-              trailing: LocaleService.labelFor(context.locale),
-              onTap: () => _openLanguagePicker(context),
-            ),
-            const SizedBox(height: Sp.xs),
-            _Row(
-              icon: Icons.lock_outline_rounded,
-              label: 'settings.permissions'.tr(),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const AppPermissionsScreen(),
-                ),
-              ),
-            ),
-            const SizedBox(height: Sp.md),
-            _SectionLabel('settings.about'.tr()),
-            _Row(
-              icon: Icons.info_outline_rounded,
-              label: 'settings.version'.tr(),
-              // بلا buildNumber (نُخفيه — طلب المستخدم). الـshortVersion = 'v2.0.1'
-              trailing: AppVersion.shortVersion,
-            ),
-            // الدعم والخصوصيّة لكلّ مستخدمٍ (مالكاً أو موظّفاً) — App Store 1.5 و5.1.1(i).
-            const SizedBox(height: Sp.xs),
-            _Row(
-              icon: Icons.support_agent_rounded,
-              label: 'settings.help_support'.tr(),
-              onTap: () => openSupportPage(context),
-            ),
-            const SizedBox(height: Sp.xs),
-            _Row(
-              icon: Icons.privacy_tip_outlined,
-              label: 'settings.privacy_policy'.tr(),
-              onTap: () => openPrivacyPolicy(context),
-            ),
-            const SizedBox(height: Sp.md),
+            const SizedBox(height: Sp.sm),
             // 2026-08-26: مسح الحسابات المحفوظة على شاشة الدخول (chips).
             // منفصل عن Logout — Logout ينظّف الجلسة ويُبقي الحسابات المحفوظة.
             SizedBox(
@@ -1569,8 +1580,12 @@ class _Row extends StatelessWidget {
     this.onTap,
     this.locked = false,
     this.lockHint = false,
+    this.tone = AppTone.brand,
   });
   final IconData icon;
+
+  /// لون أيقونته الهادئ (مربّعٌ فاتح ورمزٌ بلونه) داخل لوحات الإعدادات — ٣ ديسمبر.
+  final AppTone tone;
   final String label;
   final String? trailing;
 
@@ -1589,6 +1604,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    if (_SetPanelScope.inPanel(context)) return _panelRow(context);
     if (locked) return _buildLocked(context);
     final card = Container(
       decoration: Look.decor(BoxDecoration(
@@ -1646,6 +1662,61 @@ class _Row extends StatelessWidget {
     );
   }
 
+  /// صفٌّ داخل لوحة إعدادات (٣ ديسمبر — «التصميم الاحترافي»): أيقونته بلونه الهادئ، اسمه (سطران لا «…»)، والقيمة الحاليّة بطرفه؛
+  /// المقفل خافتٌ بقفلٍ مكان السهم ونقره رسالة القفل.
+  Widget _panelRow(BuildContext context) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 11),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: locked ? LockedStyle.box : tone.softBg,
+              borderRadius: BorderRadius.circular(R.sm),
+            ),
+            child: Icon(icon, size: 18, color: locked ? LockedStyle.glyph : tone.fill),
+          ),
+          const SizedBox(width: Sp.md),
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.label(color: locked ? LockedStyle.title : AppColors.textHi).copyWith(fontSize: 14.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (!locked && trailing != null) ...[
+            const SizedBox(width: Sp.sm),
+            Flexible(
+              child: Text(trailing!, textAlign: TextAlign.end, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
+            ),
+          ],
+          if (lockHint) ...[
+            const SizedBox(width: 6),
+            const PermLockIcon(size: 14),
+          ],
+          const SizedBox(width: Sp.xs),
+          if (locked)
+            const SizedBox(width: 20, child: Center(child: PermLockIcon()))
+          else if (onTap != null)
+            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+        ],
+      ),
+    );
+    if (locked) {
+      return Semantics(
+        button: true,
+        label: 'locked.a11y'.tr(args: [label]),
+        excludeSemantics: true,
+        child: InkWell(onTap: () => showNoPermission(context), child: row),
+      );
+    }
+    if (onTap == null) return row;
+    return InkWell(onTap: onTap, child: row);
+  }
+
   /// الصفّ المقفل — الإطار والحشوة والمقاس كالحيّ، والألوان من
   /// [LockedStyle]، و[PermLockIcon] مكان السهم.
   Widget _buildLocked(BuildContext context) {
@@ -1695,4 +1766,65 @@ class _Row extends StatelessWidget {
       ),
     );
   }
+}
+
+/// لوحة إعدادات أو لا شيء: لوحةٌ بلا صفوف لا تُرسم (ولا يبقى مفتاحها — اختباراتٌ تسأل عن غيابه).
+Widget _panel(Key key, String title, List<(String, Widget)> items) =>
+    items.isEmpty ? const SizedBox.shrink() : _SetPanel(key: key, title: title, items: items);
+
+/// لوحة إعدادات (٣ ديسمبر): عنوانها فوقها وصفوفها بفواصل داخل كرتٍ واحد ([MorePanel] — شكل «قوائم أخرى»)؛ يُخفى منها ما لا
+/// يطابق البحث، وتُخفى كلّها إن لم يبقَ صفّ.
+class _SetPanel extends StatelessWidget {
+  const _SetPanel({super.key, required this.title, required this.items});
+  final String title;
+
+  /// (اسم الصفّ للبحث، الصفّ).
+  final List<(String, Widget)> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _SettingsQuery.of(context);
+    final shown = [for (final (label, row) in items) if (q.isEmpty || _settingsMatch(label, q)) row];
+    if (shown.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionLabel(title),
+        _SetPanelScope(child: MorePanel(rows: shown)),
+        const SizedBox(height: Sp.md),
+      ],
+    );
+  }
+}
+
+/// كلمة البحث بالإعدادات لمن تحتها.
+class _SettingsQuery extends InheritedWidget {
+  const _SettingsQuery({required this.query, required super.child});
+  final String query;
+
+  static String of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_SettingsQuery>()?.query ?? '';
+
+  @override
+  bool updateShouldNotify(_SettingsQuery oldWidget) => oldWidget.query != query;
+}
+
+/// علامة «داخل لوحة إعدادات» لـ[_Row] — يرسم نفسه صفّاً لا بطاقة.
+class _SetPanelScope extends InheritedWidget {
+  const _SetPanelScope({required super.child});
+
+  static bool inPanel(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_SetPanelScope>() != null;
+
+  @override
+  bool updateShouldNotify(_SetPanelScope oldWidget) => false;
+}
+
+/// البحث بالاسم بلا فرقٍ بين أ/إ/آ/ا ولا ة/ه ولا ى/ي، ولا حالة الحروف اللاتينيّة.
+bool _settingsMatch(String label, String q) {
+  String n(String s) => s
+      .toLowerCase()
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي')
+      .replaceAll(RegExp(r'[\u064B-\u0652\u0640]'), '');
+  return n(label).contains(n(q));
 }

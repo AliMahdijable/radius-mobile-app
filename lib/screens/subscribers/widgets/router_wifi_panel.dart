@@ -138,7 +138,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
       final now = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: Icon(LucideIcons.power, color: AppColors.warning, size: 30),
+          icon: Icon(LucideIcons.power300, color: AppColors.warning, size: 30),
           title: const Text('انحفظت — تطبّق بعد إعادة التشغيل'),
           content: const Text('الراوتر حفظ كلمة المرور الجديدة ويطبّقها بعد إعادة تشغيله.\nينقطع إنترنت المشترك دقيقة إلى دقيقتين.'),
           actions: [
@@ -146,7 +146,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
             FilledButton.icon(
               onPressed: () => Navigator.pop(ctx, true),
               style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
-              icon: const Icon(LucideIcons.power, size: 16),
+              icon: const Icon(LucideIcons.power300, size: 16),
               label: const Text('إعادة تشغيل الآن'),
             ),
           ],
@@ -184,15 +184,15 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
         padding: const EdgeInsets.symmetric(vertical: Sp.sm),
         child: Row(
           children: [
-            Icon(LucideIcons.wifi, size: 16, color: AppColors.brandAccent),
+            Icon(LucideIcons.wifi300, size: 16, color: AppColors.brandAccent),
             const SizedBox(width: Sp.sm),
             Expanded(child: Text('كلمة مرور الواي فاي', style: AppType.bodyStrong(color: AppColors.textHi))),
             if (_busy)
               SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brandAccent))
             else if (!_allowed)
-              Icon(LucideIcons.lock, size: 15, color: AppColors.textHint)
+              Icon(LucideIcons.lock300, size: 15, color: AppColors.textHint)
             else
-              Icon(_open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18, color: AppColors.textHint),
+              Icon(_open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 18, color: AppColors.textHint),
           ],
         ),
       ),
@@ -215,7 +215,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
             padding: const EdgeInsets.only(top: Sp.xs, bottom: Sp.sm),
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _change,
-              icon: const Icon(LucideIcons.keyRound, size: 16),
+              icon: const Icon(LucideIcons.keyRound300, size: 16),
               label: const Text('تغيير كلمة المرور'),
             ),
           ),
@@ -279,13 +279,13 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
                   visualDensity: VisualDensity.compact,
                   tooltip: shown ? 'إخفاء' : 'إظهار',
                   onPressed: () => setState(() => shown ? _shown.remove(i) : _shown.add(i)),
-                  icon: Icon(shown ? LucideIcons.eyeOff : LucideIcons.eye, size: 18, color: AppColors.brandAccent),
+                  icon: Icon(shown ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 18, color: AppColors.brandAccent),
                 ),
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   tooltip: 'نسخ',
                   onPressed: () => copyToClipboard(context, pass, label: 'كلمة مرور الواي فاي'),
-                  icon: Icon(LucideIcons.copy, size: 17, color: AppColors.brandAccent),
+                  icon: Icon(LucideIcons.copy300, size: 17, color: AppColors.brandAccent),
                 ),
               ],
             ),
@@ -328,7 +328,7 @@ class _ChangeWifiDialogState extends State<_ChangeWifiDialog> {
   Widget build(BuildContext context) {
     final names = widget.networks.where((w) => w.enabled && w.canChange).map((w) => w.band.isEmpty ? w.ssid : '${w.ssid} (${w.band})').join('، ');
     return AlertDialog(
-      icon: Icon(LucideIcons.keyRound, color: AppColors.warning, size: 30),
+      icon: Icon(LucideIcons.keyRound300, color: AppColors.warning, size: 30),
       title: const Text('تغيير كلمة مرور الواي فاي'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -347,7 +347,7 @@ class _ChangeWifiDialogState extends State<_ChangeWifiDialog> {
               errorText: _err,
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscure = !_obscure),
-                icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff, size: 18),
+                icon: Icon(_obscure ? LucideIcons.eye300 : LucideIcons.eyeOff300, size: 18),
               ),
             ),
             onChanged: (_) {

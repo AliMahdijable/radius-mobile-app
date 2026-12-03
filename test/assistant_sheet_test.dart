@@ -169,7 +169,7 @@ void main() {
     await ask(t, 'شلون أفعّل مشترك؟');
     expect(
         find.text('ليست لديك صلاحيّة المساعد — اطلبها من مديرك'), findsWidgets);
-    expect(find.byIcon(LucideIcons.lock), findsWidgets);
+    expect(find.byIcon(LucideIcons.lock300), findsWidgets);
     expect(find.byType(EditableText), findsNothing);
     expect(find.text('أعد المحاولة'), findsNothing);
   });

@@ -281,7 +281,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             key: PageStorageKey('ruijie-${widget.device.id}-bridge'),
             initiallyExpanded: true,
             header: Row(children: [
-              Icon(LucideIcons.radioTower, size: 14, color: AppColors.brand),
+              Icon(LucideIcons.radioTower300, size: 14, color: AppColors.brand),
               const SizedBox(width: 6),
               Text('الوصلة اللاسلكيّة', style: AppType.bodyBold()),
               if (s.bridgeRole != null) ...[
@@ -299,7 +299,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             key: PageStorageKey('ruijie-${widget.device.id}-ifaces'),
             initiallyExpanded: true,
             header: Row(children: [
-              Icon(LucideIcons.network, size: 14, color: AppColors.brand),
+              Icon(LucideIcons.network300, size: 14, color: AppColors.brand),
               const SizedBox(width: 6),
               Text('Interfaces (${s.ifaces.length})',
                   style: AppType.bodyBold()),
@@ -326,7 +326,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
     return Column(children: [
       DeskPanelCard(children: [
         DeskLiveHeader(
-          icon: LucideIcons.router,
+          icon: LucideIcons.router300,
           title: 'مراقبة حيّة · Ruijie (SNMP)',
           monitoring: _monitoring,
           loading: _loading,
@@ -336,22 +336,22 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         ),
         if (_error != null)
           const DeskNotice(
-              icon: LucideIcons.triangleAlert,
+              icon: LucideIcons.triangleAlert300,
               text: 'آخر تحديث فشل — البيانات من آخر جولة ناجحة',
               tone: AppTone.danger),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.router, label: 'الاسم', value: s.sysName?.isNotEmpty == true ? s.sysName! : widget.device.name),
-          if (s.sysDescr?.isNotEmpty == true) (icon: LucideIcons.tag, label: 'الطراز', value: s.sysDescr!.split('\n').first),
-          if (s.uptime != null) (icon: LucideIcons.clock, label: 'يعمل منذ', value: deskUptimeAr(s.uptime!)),
-          if (s.isBridge && s.bridgeRole != null) (icon: LucideIcons.radioTower, label: 'الدور', value: s.bridgeRole!),
-          if (up != null) (icon: LucideIcons.cable, label: wan ? 'منفذ الصعود' : 'أنشط منفذ', value: up.name),
+          (icon: LucideIcons.router300, label: 'الاسم', value: s.sysName?.isNotEmpty == true ? s.sysName! : widget.device.name),
+          if (s.sysDescr?.isNotEmpty == true) (icon: LucideIcons.tag300, label: 'الطراز', value: s.sysDescr!.split('\n').first),
+          if (s.uptime != null) (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(s.uptime!)),
+          if (s.isBridge && s.bridgeRole != null) (icon: LucideIcons.radioTower300, label: 'الدور', value: s.bridgeRole!),
+          if (up != null) (icon: LucideIcons.cable300, label: wan ? 'منفذ الصعود' : 'أنشط منفذ', value: up.name),
         ]),
         DeskTilesRow(tiles: [
-          DeskPercentTile(icon: LucideIcons.cpu, label: 'المعالج', percent: s.cpuPercent),
-          DeskPercentTile(icon: LucideIcons.memoryStick, label: 'الذاكرة', percent: s.memPercent),
+          DeskPercentTile(icon: LucideIcons.cpu300, label: 'المعالج', percent: s.cpuPercent),
+          DeskPercentTile(icon: LucideIcons.memoryStick300, label: 'الذاكرة', percent: s.memPercent),
           if (s.isBridge && l != null) ...[
             DeskMetricTile(
-              icon: LucideIcons.signal,
+              icon: LucideIcons.signal300,
               label: 'الإشارة',
               color: l.signalDbm == null ? AppColors.textLow : _signalColor(l.signalDbm),
               value: DeskBigValue(l.signalDbm?.toString() ?? '—', 'dBm', color: _signalColor(l.signalDbm)),
@@ -359,7 +359,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
                   color: l.snrDb != null ? _snrColor(l.snrDb) : null),
             ),
             DeskMetricTile(
-              icon: LucideIcons.ruler,
+              icon: LucideIcons.ruler300,
               label: 'المسافة',
               color: AppColors.brand,
               value: DeskBigValue(l.distanceM?.toString() ?? '—', 'm', color: AppColors.brand),
@@ -367,7 +367,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             ),
           ] else
             DeskMetricTile(
-              icon: LucideIcons.ethernetPort,
+              icon: LucideIcons.ethernetPort300,
               label: 'المنافذ',
               color: portsUp > 0 ? AppColors.success : AppColors.textLow,
               value: DeskBigValue('$portsUp/${s.ifaces.length}', '', color: portsUp > 0 ? AppColors.success : null),
@@ -406,7 +406,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             : ExpandableSection(
                 key: PageStorageKey('ruijie-${widget.device.id}-ifaces'),
                 initiallyExpanded: true,
-                header: DeskSectionHeader(icon: LucideIcons.network, title: 'المنافذ', count: s.ifaces.length),
+                header: DeskSectionHeader(icon: LucideIcons.network300, title: 'المنافذ', count: s.ifaces.length),
                 content: RepaintBoundary(child: _deskIfaceTable(s.ifaces)),
               ),
         !s.isBridge
@@ -415,7 +415,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
                 key: PageStorageKey('ruijie-${widget.device.id}-bridge'),
                 initiallyExpanded: true,
                 header: DeskSectionHeader(
-                    icon: LucideIcons.radioTower, title: 'الوصلة اللاسلكيّة', hint: s.bridgeRole),
+                    icon: LucideIcons.radioTower300, title: 'الوصلة اللاسلكيّة', hint: s.bridgeRole),
                 content: _deskBridgeFacts(s),
               ),
       ),
@@ -462,7 +462,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (age != null) ...[
         DeskNotice(
-          icon: LucideIcons.history,
+          icon: LucideIcons.history300,
           text: age.inMinutes >= 5
               ? 'الجهاز لم يُحدّث قياساته منذ ${_fmtAge(age)} — الأرقام قديمة'
               : 'عمر القياس ${_fmtAge(age)}',
@@ -502,7 +502,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
           shape: BoxShape.circle,
           border: Border.all(color: AppColors.brandSoftBorder, width: 1.5),
         ),
-        child: Icon(LucideIcons.router, color: AppColors.brandAccent, size: 20),
+        child: Icon(LucideIcons.router300, color: AppColors.brandAccent, size: 20),
       ),
       const SizedBox(width: 12),
       Expanded(
@@ -528,7 +528,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             border: Border.all(color: AppColors.border),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.clock, size: 10, color: AppColors.textMid),
+            Icon(LucideIcons.clock300, size: 10, color: AppColors.textMid),
             const SizedBox(width: 4),
             Text(_formatUptime(s.uptime!),
                 style: TextStyle(fontSize: 10.5, height: 1.3, color: AppColors.textMid)),
@@ -542,7 +542,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
       IconButton(
         onPressed: _monitoring ? _stopMonitoring : _startMonitoring,
         icon:
-            Icon(_monitoring ? LucideIcons.pause : LucideIcons.play, size: 16),
+            Icon(_monitoring ? LucideIcons.pause300 : LucideIcons.play300, size: 16),
         tooltip: _monitoring ? 'إيقاف' : 'تشغيل',
       ),
       IconButton(
@@ -552,7 +552,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
                 width: 14,
                 height: 14,
                 child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(LucideIcons.refreshCw, size: 16),
+            : const Icon(LucideIcons.refreshCw300, size: 16),
         tooltip: 'تحديث',
       ),
       const SizedBox(width: 4),
@@ -575,7 +575,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         value: s.cpuPercent,
         unit: '%',
         color: _percentColor(s.cpuPercent),
-        icon: LucideIcons.cpu,
+        icon: LucideIcons.cpu300,
       )),
       const SizedBox(width: Sp.sm),
       Expanded(
@@ -584,7 +584,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         value: s.memPercent,
         unit: '%',
         color: _percentColor(s.memPercent),
-        icon: LucideIcons.memoryStick,
+        icon: LucideIcons.memoryStick300,
       )),
     ]);
   }
@@ -765,15 +765,15 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Expanded(
               child: _tile('الإشارة', l.signalDbm?.toString(), 'dBm',
-                  _signalColor(l.signalDbm), LucideIcons.signal)),
+                  _signalColor(l.signalDbm), LucideIcons.signal300)),
           const SizedBox(width: 8),
           Expanded(
               child: _tile('الضجيج', l.noiseDbm?.toString(), 'dBm',
-                  AppColors.textMid, LucideIcons.activity)),
+                  AppColors.textMid, LucideIcons.activity300)),
           const SizedBox(width: 8),
           Expanded(
               child: _tile('SNR', l.snrDb?.toString(), 'dB',
-                  _snrColor(l.snrDb), LucideIcons.chartNoAxesColumn)),
+                  _snrColor(l.snrDb), LucideIcons.chartNoAxesColumn300)),
         ]),
       ),
       const SizedBox(height: 8),
@@ -788,15 +788,15 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
                   l.freqMhz?.toString(),
                   'MHz',
                   AppColors.brand,
-                  LucideIcons.radio)),
+                  LucideIcons.radio300)),
           const SizedBox(width: 8),
           Expanded(
               child: _tile('المسافة', l.distanceM?.toString(), 'م',
-                  AppColors.brand, LucideIcons.ruler)),
+                  AppColors.brand, LucideIcons.ruler300)),
           const SizedBox(width: 8),
           Expanded(
               child: _tile('الارتباط', _linkAge(l.activeSeconds), '',
-                  AppColors.textMid, LucideIcons.clock,
+                  AppColors.textMid, LucideIcons.clock300,
                   arabicValue: true)),
         ]),
       ),
@@ -822,7 +822,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         borderRadius: BorderRadius.circular(R.sm),
       ),
       child: Row(children: [
-        Icon(LucideIcons.history, size: 12, color: c),
+        Icon(LucideIcons.history300, size: 12, color: c),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
@@ -856,7 +856,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
   }
 
   Widget _ssidRow(RuijieWirelessLink l) => Row(children: [
-        Icon(LucideIcons.wifi, size: 13, color: AppColors.brand),
+        Icon(LucideIcons.wifi300, size: 13, color: AppColors.brand),
         const SizedBox(width: 6),
         Expanded(
           child: Text(l.ssid!,
@@ -920,7 +920,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.arrowLeftRight, size: 13, color: AppColors.brand),
+          Icon(LucideIcons.arrowLeftRight300, size: 13, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('الطرف المقابل', style: AppType.bodyBold()),
           if (p.vendor != null) ...[
@@ -928,9 +928,9 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
             Text(p.vendor!, style: AppType.micro(color: AppColors.textLow)),
           ],
         ]),
-        line(LucideIcons.cpu, 'الطراز', p.model),
-        line(LucideIcons.globe, 'العنوان', p.ip),
-        line(LucideIcons.hash, 'التسلسليّ', p.serial),
+        line(LucideIcons.cpu300, 'الطراز', p.model),
+        line(LucideIcons.globe300, 'العنوان', p.ip),
+        line(LucideIcons.hash300, 'التسلسليّ', p.serial),
       ]),
     );
   }
@@ -1105,7 +1105,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         border: Border.all(color: AppColors.dangerSoftBorder),
       ),
       child: Row(children: [
-        Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.error),
+        Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.error),
         const SizedBox(width: 6),
         Expanded(
           child: Text('آخر تحديث فشل — البيانات من آخر جولة ناجحة',
@@ -1124,7 +1124,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         border: Border.all(color: AppColors.dangerSoftBorder),
       )),
       child: Column(children: [
-        Icon(LucideIcons.triangleAlert, color: AppColors.error, size: 32),
+        Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 32),
         const SizedBox(height: 8),
         Text('تعذّرت مراقبة الجهاز',
             style: AppType.rowLabelBold()),
@@ -1135,7 +1135,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: _fetch,
-          icon: const Icon(LucideIcons.refreshCw, size: 14),
+          icon: const Icon(LucideIcons.refreshCw300, size: 14),
           label: const Text('إعادة المحاولة'),
         ),
       ]),

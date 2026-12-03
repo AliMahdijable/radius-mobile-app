@@ -192,7 +192,7 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(color: AppColors.successSoftBg, borderRadius: BorderRadius.circular(R.icon)),
-            child: Icon(LucideIcons.banknote, color: AppColors.success, size: 20),
+            child: Icon(LucideIcons.banknote300, color: AppColors.success, size: 20),
           ),
           const SizedBox(width: Sp.md),
           Expanded(
@@ -215,7 +215,7 @@ class _NationalMoneyScreenState extends State<NationalMoneyScreen> {
       if (_p.error != null) return [NationalStateBox.error(text: _p.error!, onRetry: _reload)];
       if (_p.pending) return const [NationalStateBox.pending()];
       if (_p.loading || _p.page == 0) return const [NationalStateBox.loading()];
-      return [const NationalStateBox.empty(text: 'لا توجد حركات في هذه الفترة', icon: LucideIcons.receipt)];
+      return [const NationalStateBox.empty(text: 'لا توجد حركات في هذه الفترة', icon: LucideIcons.receipt300)];
     }
     return [
       for (final r in _p.rows) ...[

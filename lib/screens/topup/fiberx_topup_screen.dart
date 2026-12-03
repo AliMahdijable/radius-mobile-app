@@ -108,7 +108,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
         message: r.message ?? 'أنشأت رابط دفعٍ بالمبلغ نفسه قبل قليل. أتريد رابطاً آخر؟',
         confirmLabel: 'أنشئ رابطاً آخر',
         cancelLabel: 'إلغاء',
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
       );
       if (ok == true && mounted) await _pay(confirmRepeat: true);
       return;
@@ -202,7 +202,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
         _balance(),
         const SizedBox(height: Sp.lg),
         const TopupStateCard(
-          icon: LucideIcons.globe,
+          icon: LucideIcons.globe300,
           title: 'الشحن من الموقع',
           text: 'اشحن محفظة فايبر اكس من موقع الويب على المتصفّح.',
         ),
@@ -216,7 +216,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
     if (_opts == null) {
       return [
         TopupStateCard(
-          icon: LucideIcons.wifiOff,
+          icon: LucideIcons.wifiOff300,
           title: 'تعذّر الجلب',
           text: _error ?? 'تعذّر الاتّصال بالخادم',
           action: TextButton(onPressed: _load, child: const Text('إعادة')),
@@ -228,7 +228,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
         _balance(),
         const SizedBox(height: Sp.lg),
         const TopupStateCard(
-          icon: LucideIcons.lock,
+          icon: LucideIcons.lock300,
           title: 'غير مفعّل',
           text: 'شحن المحفظة غير مفعّلٍ لحسابك بعد.',
         ),
@@ -241,7 +241,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
       if (_pending != null)
         _pendingCard()
       else if (methods.isEmpty)
-        const TopupStateCard(icon: LucideIcons.ban, title: 'لا طرق', text: 'ما في طرق شحنٍ متاحة الآن.')
+        const TopupStateCard(icon: LucideIcons.ban300, title: 'لا طرق', text: 'ما في طرق شحنٍ متاحة الآن.')
       else ...[
         TopupSection(title: 'طريقة الشحن', children: [
           for (var i = 0; i < methods.length; i++) ...[
@@ -282,7 +282,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
           ),
           child: Row(
             children: [
-              Icon(m.isZainCash ? LucideIcons.smartphone : LucideIcons.creditCard,
+              Icon(m.isZainCash ? LucideIcons.smartphone300 : LucideIcons.creditCard300,
                   size: 20, color: on ? AppColors.brand : AppColors.textMid),
               const SizedBox(width: Sp.md),
               Expanded(
@@ -300,7 +300,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
                   ],
                 ),
               ),
-              if (on) Icon(LucideIcons.check, size: 18, color: AppColors.brand),
+              if (on) Icon(LucideIcons.check300, size: 18, color: AppColors.brand),
             ],
           ),
         ),
@@ -347,7 +347,7 @@ class _FiberxTopupScreenState extends State<FiberxTopupScreen> {
   Widget _pendingCard() {
     final p = _pending!;
     return TopupStateCard(
-      icon: LucideIcons.externalLink,
+      icon: LucideIcons.externalLink300,
       title: 'أكمل الدفع بالمتصفّح',
       text: 'فتحنا صفحة دفع $kCurrencyCode ${formatIQD(p.amount)}. أكمل الدفع هناك ثمّ ارجع واضغط «تحقّقت».',
       action: Column(

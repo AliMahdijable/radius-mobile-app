@@ -139,7 +139,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
         title: 'الرجوع للتصميم المعتاد',
         message: 'غيّرت خيارات التصميم المعتاد — الحفظ يرجع وصلك من مصمّم السحب والتحريك (الموقع) للتصميم المعتاد. متابعة؟',
         confirmLabel: 'احفظ بالتصميم المعتاد',
-        icon: LucideIcons.layoutGrid,
+        icon: LucideIcons.layoutGrid300,
         tone: AppTone.warning,
       );
       if (go != true || !mounted) return;
@@ -165,7 +165,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
         title: 'تغيّر التصميم',
         message: r.message,
         confirmLabel: 'تحديث (تضيع تعديلاتك)',
-        icon: LucideIcons.refreshCw,
+        icon: LucideIcons.refreshCw300,
         tone: AppTone.warning,
       );
       if (reload == true && mounted) await _c.load();
@@ -182,7 +182,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
       message: 'يرجع الوصل لشكله الافتراضيّ — الأحجام والمحاذاة والترتيب والنصوص. اسم المحلّ وعنوانه وهاتفه والذيل كما هي، '
           'ولا يُحفظ شيءٌ قبل «حفظ».',
       confirmLabel: 'إعادة',
-      icon: LucideIcons.rotateCcw,
+      icon: LucideIcons.rotateCcw300,
       tone: AppTone.warning,
     );
     if (ok == true) _c.resetToDefault();
@@ -218,7 +218,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
       barrierColor: AppColors.scrim,
       builder: (ctx) => DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.layoutTemplate,
+          icon: LucideIcons.layoutTemplate300,
           title: 'قوالب جاهزة',
           subtitle: 'الورق والحجم والكثافة — الحقول والنصوص كما هي',
           onClose: () => Navigator.of(ctx).pop(),
@@ -261,7 +261,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
       title: 'تعديلاتٌ لم تُحفظ',
       message: 'الخروج الآن يترك تعديلاتك بلا حفظ.',
       confirmLabel: 'خروج بلا حفظ',
-      icon: LucideIcons.logOut,
+      icon: LucideIcons.logOut300,
       tone: AppTone.warning,
     );
     return ok == true;
@@ -328,7 +328,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
         if (!_c.loading && _c.loadError == null) ...[
           IconButton(
             tooltip: 'تراجع',
-            icon: Icon(LucideIcons.undo2, size: 18, color: _c.canUndo && !_locked ? AppColors.textHi : AppColors.textHint),
+            icon: Icon(LucideIcons.undo2300, size: 18, color: _c.canUndo && !_locked ? AppColors.textHi : AppColors.textHint),
             onPressed: _c.canUndo && !_locked ? _c.undo : null,
           ),
           if (_locked)
@@ -336,7 +336,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
               child: InkWell(
                 onTap: _deny,
-                child: PermLockBadge(child: Icon(LucideIcons.save, size: 18, color: AppColors.textLow)),
+                child: PermLockBadge(child: Icon(LucideIcons.save300, size: 18, color: AppColors.textLow)),
               ),
             )
           else if (_c.dirty || _c.saving)
@@ -362,7 +362,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
             ),
           PopupMenuButton<String>(
             tooltip: 'المزيد',
-            icon: Icon(LucideIcons.ellipsisVertical, size: 18, color: AppColors.textHi),
+            icon: Icon(LucideIcons.ellipsisVertical300, size: 18, color: AppColors.textHi),
             color: AppColors.surface,
             onSelected: (v) => switch (v) {
               'reset' => _reset(),
@@ -372,11 +372,11 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
               _ => null,
             },
             itemBuilder: (_) => [
-              _menuItem('templates', LucideIcons.layoutTemplate, 'قوالب جاهزة'),
-              _menuItem('print', LucideIcons.printer, 'اطبع تجربة'),
+              _menuItem('templates', LucideIcons.layoutTemplate300, 'قوالب جاهزة'),
+              _menuItem('print', LucideIcons.printer300, 'اطبع تجربة'),
               // «أصدره» باسمٍ عربيّ للمدير وموظّفيه (٢ نوفمبر — طلب المالك)
-              _menuItem('issuer', LucideIcons.signature, 'اسم «أصدره» على الوصل'),
-              _menuItem('reset', LucideIcons.rotateCcw, 'إعادة للافتراضي'),
+              _menuItem('issuer', LucideIcons.signature300, 'اسم «أصدره» على الوصل'),
+              _menuItem('reset', LucideIcons.rotateCcw300, 'إعادة للافتراضي'),
             ],
           ),
         ],
@@ -404,13 +404,13 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.cloudOff, size: 28, color: AppColors.textLow),
+              Icon(LucideIcons.cloudOff300, size: 28, color: AppColors.textLow),
               const SizedBox(height: Sp.sm),
               Text(_c.loadError!, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
               const SizedBox(height: Sp.md),
               TextButton.icon(
                 onPressed: _c.load,
-                icon: Icon(LucideIcons.refreshCw, size: 16, color: AppColors.brand),
+                icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.brand),
                 label: Text('إعادة المحاولة', style: AppType.bodyStrong(color: AppColors.brand)),
               ),
             ],
@@ -493,7 +493,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
             ),
             trailing: IconButton(
               tooltip: replacesList ? 'رجوع للعناصر' : 'إغلاق',
-              icon: Icon(LucideIcons.x, size: 18, color: AppColors.textMid),
+              icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
               onPressed: () => setState(() => _selected = null),
             ),
           ),

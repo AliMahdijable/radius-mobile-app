@@ -153,17 +153,17 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
-          leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
+          leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           actions: [
             if (phone != null && phone.isNotEmpty) ...[
               IconButton(
                 tooltip: 'اتصل',
-                icon: const Icon(LucideIcons.phone, size: 20),
+                icon: const Icon(LucideIcons.phone300, size: 20),
                 onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone)),
               ),
               IconButton(
                 tooltip: 'واتساب',
-                icon: const Icon(LucideIcons.messageCircle, size: 20, color: AppColors.channelWhatsApp),
+                icon: const Icon(LucideIcons.messageCircle300, size: 20, color: AppColors.channelWhatsApp),
                 onPressed: () => openManualWa(phone: phone, message: '', context: context),
               ),
             ],
@@ -182,7 +182,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
               padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
               child: Text(iso(subtitle), style: AppType.body(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-          if (_m.error != null) FiberNotice(text: _m.error!, tone: AppTone.danger, onRetry: _m.refreshNow, icon: LucideIcons.wifiOff),
+          if (_m.error != null) FiberNotice(text: _m.error!, tone: AppTone.danger, onRetry: _m.refreshNow, icon: LucideIcons.wifiOff300),
           if (_subLoading && sub == null) const FiberNotice(text: 'يقرأ حساب المشترك من الساس…', tone: AppTone.info),
           _verdict(d, onu, sub, boxId),
           _chain(d),
@@ -196,7 +196,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
                   await showFiberLinkPicker(context, monitor: _m, onu: onu);
                   await _loadSub();
                 },
-                icon: const Icon(LucideIcons.link, size: 16),
+                icon: const Icon(LucideIcons.link300, size: 16),
                 label: const Text('اربط هذا الجهاز بمشترك'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               ),
@@ -214,15 +214,15 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
       };
 
   IconData _icon(FiberVerdictKind k) => switch (k) {
-        FiberVerdictKind.power => LucideIcons.plug,
-        FiberVerdictKind.fiberHome || FiberVerdictKind.outage => LucideIcons.scissors,
-        FiberVerdictKind.onuDown => LucideIcons.unplug,
-        FiberVerdictKind.subscription => LucideIcons.clock,
-        FiberVerdictKind.weakLight => LucideIcons.sunDim,
-        FiberVerdictKind.router => LucideIcons.router,
-        FiberVerdictKind.allGood => LucideIcons.circleCheck,
-        FiberVerdictKind.noOnu => LucideIcons.link2Off,
-        FiberVerdictKind.onuOnly => LucideIcons.cable,
+        FiberVerdictKind.power => LucideIcons.plug300,
+        FiberVerdictKind.fiberHome || FiberVerdictKind.outage => LucideIcons.scissors300,
+        FiberVerdictKind.onuDown => LucideIcons.unplug300,
+        FiberVerdictKind.subscription => LucideIcons.clock300,
+        FiberVerdictKind.weakLight => LucideIcons.sunDim300,
+        FiberVerdictKind.router => LucideIcons.router300,
+        FiberVerdictKind.allGood => LucideIcons.circleCheck300,
+        FiberVerdictKind.noOnu => LucideIcons.link2Off300,
+        FiberVerdictKind.onuOnly => LucideIcons.cable300,
       };
 
   Widget _verdict(FiberDiagnosis d, FiberOnuLive? onu, Subscriber? sub, int? boxId) {
@@ -235,34 +235,34 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
     switch (d.kind) {
       case FiberVerdictKind.router:
         if (hasPhone) {
-          actions.add(('أرسل له خطوات إعادة التشغيل', LucideIcons.messageCircle, () => wa(
+          actions.add(('أرسل له خطوات إعادة التشغيل', LucideIcons.messageCircle300, () => wa(
               'مشتركنا العزيز، الخطّ عندك سليم. رجاءً أطفئ الراوتر دقيقة ثمّ شغّله، وإذا ما رجع النت تأكّد من سلك الراوتر وابلغنا.')));
         }
-        actions.add(('افتح وضع الفنّي', LucideIcons.wrench, tech));
+        actions.add(('افتح وضع الفنّي', LucideIcons.wrench300, tech));
       case FiberVerdictKind.fiberHome:
       case FiberVerdictKind.onuDown:
-        actions.add(('وضع الفنّي', LucideIcons.wrench, tech));
-        if (hasPhone) actions.add(('طمئِن المشترك', LucideIcons.messageCircle, () => wa('مشتركنا العزيز، شفنا الخلل بخطّك والفنّي راح يتواصل وياك قريباً.')));
+        actions.add(('وضع الفنّي', LucideIcons.wrench300, tech));
+        if (hasPhone) actions.add(('طمئِن المشترك', LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، شفنا الخلل بخطّك والفنّي راح يتواصل وياك قريباً.')));
       case FiberVerdictKind.power:
-        if (hasPhone) actions.add(('طمئِنه بالواتساب', LucideIcons.messageCircle, () => wa('مشتركنا العزيز، جهاز الإنترنت عندك مطفأ لانقطاع الكهرباء. يرجع النت وحده لمّا ترجع الكهرباء.')));
+        if (hasPhone) actions.add(('طمئِنه بالواتساب', LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، جهاز الإنترنت عندك مطفأ لانقطاع الكهرباء. يرجع النت وحده لمّا ترجع الكهرباء.')));
       case FiberVerdictKind.outage:
         final e = _m.outages.where((x) => onu != null && x.onuKeys.contains(onu.key)).firstOrNull;
         if (e != null) {
-          actions.add(('افتح العطل', LucideIcons.scissors,
+          actions.add(('افتح العطل', LucideIcons.scissors300,
               () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey)))));
         }
-        if (hasPhone) actions.add(('طمئِن المشترك', LucideIcons.messageCircle, () => wa('مشتركنا العزيز، صار عطل بخطّ الألياف بمنطقتكم والفنّي يعمل عليه.')));
+        if (hasPhone) actions.add(('طمئِن المشترك', LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، صار عطل بخطّ الألياف بمنطقتكم والفنّي يعمل عليه.')));
       case FiberVerdictKind.subscription:
         if (sub != null) {
-          actions.add(('افتح صفحة المشترك', LucideIcons.userRound,
+          actions.add(('افتح صفحة المشترك', LucideIcons.userRound300,
               () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub)))));
         }
-        if (hasPhone) actions.add(('أرسل له تذكيراً', LucideIcons.messageCircle, () => wa('مشتركنا العزيز، اشتراكك منتهي. جدّده حتى يرجع النت.')));
+        if (hasPhone) actions.add(('أرسل له تذكيراً', LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، اشتراكك منتهي. جدّده حتى يرجع النت.')));
       case FiberVerdictKind.weakLight:
-        actions.add(('افتح وضع الفنّي', LucideIcons.wrench, tech));
+        actions.add(('افتح وضع الفنّي', LucideIcons.wrench300, tech));
       case FiberVerdictKind.allGood:
       case FiberVerdictKind.onuOnly:
-        if (onu != null) actions.add(('وضع الفنّي', LucideIcons.wrench, tech));
+        if (onu != null) actions.add(('وضع الفنّي', LucideIcons.wrench300, tech));
       case FiberVerdictKind.noOnu:
         break;
     }
@@ -334,10 +334,10 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
 
   Widget _step(FiberDiagStep s, {required bool last}) {
     final (AppTone tone, IconData icon, String word) = switch (s.state) {
-      FiberStepState.ok => (AppTone.success, LucideIcons.check, 'سليم'),
-      FiberStepState.bad => (AppTone.danger, LucideIcons.x, 'فيه مشكلة'),
-      FiberStepState.warn => (AppTone.warning, LucideIcons.triangleAlert, 'انتبه'),
-      FiberStepState.skip => (AppTone.neutral, LucideIcons.minus, 'ما ينفحص الآن'),
+      FiberStepState.ok => (AppTone.success, LucideIcons.check300, 'سليم'),
+      FiberStepState.bad => (AppTone.danger, LucideIcons.x300, 'فيه مشكلة'),
+      FiberStepState.warn => (AppTone.warning, LucideIcons.triangleAlert300, 'انتبه'),
+      FiberStepState.skip => (AppTone.neutral, LucideIcons.minus300, 'ما ينفحص الآن'),
     };
     return Semantics(
       label: '${s.title}، $word، ${s.detail}',

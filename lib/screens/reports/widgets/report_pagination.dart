@@ -79,7 +79,7 @@ class ReportLoadMore extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(LucideIcons.chevronDown,
+                Icon(LucideIcons.chevronDown300,
                     size: 15, color: AppColors.brandAccent),
                 const SizedBox(width: 7),
                 Text('تحميل المزيد',

@@ -121,7 +121,7 @@ class _ExpandableSectionState extends State<ExpandableSection>
               RotationTransition(
                 turns: _iconTurns,
                 child: Icon(
-                  LucideIcons.chevronDown,
+                  LucideIcons.chevronDown300,
                   size: 18,
                   color: AppColors.textMid,
                 ),

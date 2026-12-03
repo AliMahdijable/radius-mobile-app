@@ -18,9 +18,9 @@ import 'tw_cover_line.dart';
 /// حوالةً لكلّ طريقة (زين كاش، ماستر، وأخرى باسمها) — خارج الصندوق حتى «سحب للصندوق». لا عمولة (المالك: «هو يصفرها من يمه»).
 /// البيانات من GET /api/v2/transfer-pots ([TransferPayApi.pots])؛ السحب وإلغاؤه للمدير وحده ([TransferPotsData.canWithdraw]).
 IconData transferViaIcon(String via) => switch (via) {
-      'zaincash' => LucideIcons.smartphone,
-      'master' => LucideIcons.landmark,
-      _ => LucideIcons.arrowLeftRight,
+      'zaincash' => LucideIcons.smartphone300,
+      'master' => LucideIcons.landmark300,
+      _ => LucideIcons.arrowLeftRight300,
     };
 
 /// بطاقة «رصيد الحوالات» — سطرٌ لكلّ طريقة بباقيها وزرّ «سحب للصندوق»، ومجموعها، و«آخر السحوبات» بإلغائها.
@@ -78,7 +78,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            const RpIconBox(icon: LucideIcons.arrowLeftRight, tone: RpTone.info, size: 36),
+            const RpIconBox(icon: LucideIcons.arrowLeftRight300, tone: RpTone.info, size: 36),
             const SizedBox(width: Sp.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -133,12 +133,12 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: Sp.sm),
                 child: Row(children: [
-                  Icon(LucideIcons.history, size: 16, color: AppColors.textMid),
+                  Icon(LucideIcons.history300, size: 16, color: AppColors.textMid),
                   const SizedBox(width: Sp.x6),
                   Expanded(
                     child: Text('آخر السحوبات ($withdrawals)', style: AppType.label(color: AppColors.textMid)),
                   ),
-                  Icon(_log ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: AppColors.textLow),
+                  Icon(_log ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 16, color: AppColors.textLow),
                 ]),
               ),
             ),
@@ -184,7 +184,7 @@ class _PotRow extends StatelessWidget {
         OutlinedButton.icon(
           key: ValueKey('transfer-withdraw-${pot.key}'),
           onPressed: onWithdraw,
-          icon: const Icon(LucideIcons.arrowDownToLine, size: 16),
+          icon: const Icon(LucideIcons.arrowDownToLine300, size: 16),
           label: const Text('سحب للصندوق'),
           style: OutlinedButton.styleFrom(
             visualDensity: VisualDensity.compact,
@@ -232,7 +232,7 @@ class _WithdrawalRow extends StatelessWidget {
             tooltip: 'إلغاء السحب',
             onPressed: onVoid,
             visualDensity: VisualDensity.compact,
-            icon: Icon(LucideIcons.undo2, size: 18, color: AppColors.textMid),
+            icon: Icon(LucideIcons.undo2300, size: 18, color: AppColors.textMid),
           ),
       ]);
     return Padding(
@@ -322,7 +322,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
     final full = p.balance.floor();
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.arrowDownToLine,
+        icon: LucideIcons.arrowDownToLine300,
         title: 'سحب للصندوق',
         subtitle: 'من رصيد ${p.label} — $cur ${formatIQD(p.balance.round())}',
         onClose: () => Navigator.of(context).pop(),
@@ -350,7 +350,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
                 SheetQuickChip(
                   key: const ValueKey('transfer-withdraw-full'),
                   label: 'كامل الرصيد',
-                  icon: LucideIcons.checkCheck,
+                  icon: LucideIcons.checkCheck300,
                   suggested: true,
                   selected: _amount == full,
                   onTap: () => _setAmount(full),
@@ -362,7 +362,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
           ),
           const SizedBox(height: Sp.lg),
           SheetBox(
-            icon: LucideIcons.fileText,
+            icon: LucideIcons.fileText300,
             child: TextField(
               key: const ValueKey('transfer-withdraw-note'),
               controller: _noteCtrl,
@@ -381,7 +381,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
           if (_amount > 0) ...[
             const SizedBox(height: Sp.lg),
             SheetResultBanner(
-              icon: over ? LucideIcons.triangleAlert : LucideIcons.arrowLeft,
+              icon: over ? LucideIcons.triangleAlert300 : LucideIcons.arrowLeft300,
               label: over ? 'أكثر من رصيد ${p.label}' : 'يبقى برصيد ${p.label}',
               value: over ? '$cur ${formatIQD(p.balance.round())} فقط' : '$cur ${formatIQD(left.round())}',
               tone: over ? AppTone.danger : AppTone.brand,
@@ -395,7 +395,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('transfer-withdraw-confirm'),
         label: _amount > 0 && !over ? 'سحب $cur ${formatIQD(_amount.round())} للصندوق' : 'سحب للصندوق',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: _amount > 0 && !over && !_busy,
         onPressed: _submit,
@@ -412,7 +412,7 @@ Future<bool?> showTransferVoidSheet(BuildContext context, TransferWithdrawalData
     title: 'إلغاء السحب',
     message: 'يرجع $cur ${formatIQD(w.amount.abs().round())} لرصيد «${w.label}» ويخرج من الصندوق. لا يُلغى السحب إلّا مرّةً واحدة.',
     confirmLabel: 'تأكيد الإلغاء',
-    icon: LucideIcons.undo2,
+    icon: LucideIcons.undo2300,
     tone: AppTone.danger,
   );
   if (ok != true || !context.mounted) return false;

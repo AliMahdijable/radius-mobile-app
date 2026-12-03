@@ -282,7 +282,7 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
                     ? Text('هذا الاسم مستخدمٌ في البوّابة — اختر غيره', style: AppType.micro(color: AppColors.error))
                     : _taken == false
                         ? Row(children: [
-                            Icon(LucideIcons.circleCheck, size: 14, color: AppColors.success),
+                            Icon(LucideIcons.circleCheck300, size: 14, color: AppColors.success),
                             const SizedBox(width: 4),
                             Text('الاسم متاح', style: AppType.micro(color: AppColors.success)),
                           ])
@@ -317,7 +317,7 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
         Wrap(spacing: 10, runSpacing: 4, children: [
           for (final c in m.policy.checks(_pw.text, u))
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(c.ok ? LucideIcons.circleCheck : LucideIcons.circle, size: 13, color: c.ok ? AppColors.success : AppColors.textHint),
+              Icon(c.ok ? LucideIcons.circleCheck300 : LucideIcons.circle300, size: 13, color: c.ok ? AppColors.success : AppColors.textHint),
               const SizedBox(width: 3),
               Text(c.label, style: AppType.micro(color: c.ok ? AppColors.success : AppColors.textMid)),
             ]),
@@ -329,7 +329,7 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
         Text('الوظائف غير متاحة الآن — أعد فتح النافذة', style: AppType.muted())
       else
         Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final x in m.roles) _chip(x.label, _roleId == x.id, frozen ? null : () => setState(() => _roleId = x.id), icon: x.monetary ? LucideIcons.banknote : null),
+          for (final x in m.roles) _chip(x.label, _roleId == x.id, frozen ? null : () => setState(() => _roleId = x.id), icon: x.monetary ? LucideIcons.banknote300 : null),
         ]),
       if (role?.description != null) ...[
         const SizedBox(height: 6),
@@ -345,7 +345,7 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
       else ...[
         if (!_add)
           SheetSwitchRow(
-            icon: LucideIcons.mapPin,
+            icon: LucideIcons.mapPin300,
             label: 'تعديل الزونات',
             footnote: 'اختر زوناته من جديد — بلا تشغيلٍ تبقى كما هي',
             value: _editZones,
@@ -424,7 +424,7 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
       canPop: !_busy,
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: _add ? LucideIcons.userPlus : LucideIcons.userPen,
+          icon: _add ? LucideIcons.userPlus300 : LucideIcons.userPen300,
           title: _add ? 'إضافة عضو للفريق' : 'تعديل $who',
           subtitle: _add ? 'يُنشأ في بوّابة المشروع الوطني باسم حسابك' : 'اكتب ما تريد تغييره فقط — الفارغ يبقى كما هو',
           onClose: _close,
@@ -434,7 +434,7 @@ class _NationalTeamSheetState extends State<NationalTeamSheet> {
             ? null
             : SheetFooterBar(
                 label: _unconfirmed != null ? 'إغلاق والتحقّق لاحقاً' : (_add ? 'إضافة العضو' : 'حفظ التعديل'),
-                icon: _unconfirmed != null ? LucideIcons.x : (_add ? LucideIcons.userPlus : LucideIcons.save),
+                icon: _unconfirmed != null ? LucideIcons.x300 : (_add ? LucideIcons.userPlus300 : LucideIcons.save300),
                 busy: _busy,
                 enabled: _unconfirmed != null || _ready,
                 onPressed: _unconfirmed != null ? _close : _submit,

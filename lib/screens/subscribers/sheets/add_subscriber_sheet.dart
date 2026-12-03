@@ -306,14 +306,14 @@ class _AddSheetState extends State<_AddSheet> {
     // حشوة لوحة المفاتيح صارت داخل DesignSheet.
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userPlus,
+        icon: LucideIcons.userPlus300,
         title: 'مشترك جديد',
         subtitle: widget.company == null ? 'أدخل بيانات المشترك' : 'أدخل بيانات المشترك — في «${widget.company!.name}»',
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _saving ? 'جارٍ الحفظ...' : 'إضافة المشترك',
-        icon: LucideIcons.userPlus,
+        icon: LucideIcons.userPlus300,
         enabled: !_saving,
         busy: _saving,
         onPressed: _submit,
@@ -328,7 +328,7 @@ class _AddSheetState extends State<_AddSheet> {
             controller: _username,
             hint: 'مثال: ahmed@rezz',
             enabled: !_saving,
-            icon: LucideIcons.user,
+            icon: LucideIcons.user300,
           ),
           const SizedBox(height: Sp.md),
           const _Lbl('كلمة المرور *'),
@@ -336,7 +336,7 @@ class _AddSheetState extends State<_AddSheet> {
             controller: _password,
             hint: '••••••••',
             enabled: !_saving,
-            icon: LucideIcons.lock,
+            icon: LucideIcons.lock300,
             obscure: true,
           ),
           const SizedBox(height: Sp.md),
@@ -351,7 +351,7 @@ class _AddSheetState extends State<_AddSheet> {
                       controller: _firstname,
                       hint: 'الاسم',
                       enabled: !_saving,
-                      icon: LucideIcons.user,
+                      icon: LucideIcons.user300,
                     ),
                   ],
                 ),
@@ -366,7 +366,7 @@ class _AddSheetState extends State<_AddSheet> {
                       controller: _lastname,
                       hint: 'الكنية',
                       enabled: !_saving,
-                      icon: LucideIcons.user,
+                      icon: LucideIcons.user300,
                     ),
                   ],
                 ),
@@ -379,10 +379,10 @@ class _AddSheetState extends State<_AddSheet> {
             controller: _phone,
             hint: '07XX XXX XXXX',
             enabled: !_saving,
-            icon: LucideIcons.phone,
+            icon: LucideIcons.phone300,
             keyboardType: TextInputType.phone,
             suffix: !ContactPicker.supported ? null : IconButton(
-              icon: const Icon(LucideIcons.contact, size: 18),
+              icon: const Icon(LucideIcons.contact300, size: 18),
               color: AppColors.brand,
               visualDensity: VisualDensity.compact,
               tooltip: 'اختر من دليل الأسماء',
@@ -452,7 +452,7 @@ class _AddSheetState extends State<_AddSheet> {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.info, size: 14, color: AppColors.brand),
+                Icon(LucideIcons.info300, size: 14, color: AppColors.brand),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
@@ -606,7 +606,7 @@ class _PackagePicker extends StatelessWidget {
           ),
           isExpanded: true,
           icon:
-              Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textMid),
+              Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textMid),
           onChanged: enabled
               ? (v) {
                   if (v != null) onSelect(v);
@@ -718,7 +718,7 @@ class _ExpirationPicker extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.calendar, size: 16, color: AppColors.textMid),
+              Icon(LucideIcons.calendar300, size: 16, color: AppColors.textMid),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -728,7 +728,7 @@ class _ExpirationPicker extends StatelessWidget {
                   ),
                 ),
               ),
-              Icon(LucideIcons.chevronDown, size: 14, color: AppColors.textLow),
+              Icon(LucideIcons.chevronDown300, size: 14, color: AppColors.textLow),
             ],
           ),
         ),
@@ -801,7 +801,7 @@ class _ManagerPicker extends StatelessWidget {
           ),
           isExpanded: true,
           icon:
-              Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textMid),
+              Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textMid),
           onChanged: enabled
               ? (v) {
                   if (v != null) onSelect(v);

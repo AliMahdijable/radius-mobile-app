@@ -501,7 +501,7 @@ class _TopupScreenState extends State<TopupScreen> {
       context,
       title: 'من لوحة الشركة',
       subtitle: m.label,
-      icon: LucideIcons.externalLink,
+      icon: LucideIcons.externalLink300,
       message: '${m.label} تعمل من لوحة الشركة على المتصفّح وحده. ادخل '
           'بحساب صفحتك هناك ثمّ افتح «ايداع مالي».',
       confirmLabel: 'افتح لوحة الشركة',
@@ -574,7 +574,7 @@ class _TopupScreenState extends State<TopupScreen> {
       if (_loading) return const [_LoadingBody()];
       return [
         TopupStateCard(
-          icon: LucideIcons.circleAlert,
+          icon: LucideIcons.circleAlert300,
           title: 'تعذّر التحميل',
           text: _loadError ?? 'تعذّر جلب وسائل الدفع',
           action: TextButton(onPressed: _load, child: const Text('إعادة المحاولة')),
@@ -607,7 +607,7 @@ class _TopupScreenState extends State<TopupScreen> {
         blocked
       else if (o.supported == null && o.methods.isEmpty)
         TopupStateCard(
-          icon: LucideIcons.circleAlert,
+          icon: LucideIcons.circleAlert300,
           title: 'تعذّر قراءة وسائل الدفع',
           text: 'الساس لم يردّ على قائمة وسائل الدفع — أعد المحاولة بعد قليل.',
           action:
@@ -684,21 +684,21 @@ class _TopupScreenState extends State<TopupScreen> {
       case SelfDepositBlock.disabled:
         return const TopupStateCard(
           locked: true,
-          icon: LucideIcons.lock,
+          icon: LucideIcons.lock300,
           title: 'الشحن غير مفعّل لحسابك',
           text: 'هذه الميزة لم تُفتح لحسابك بعد.',
         );
       case SelfDepositBlock.ownerOnly:
         return const TopupStateCard(
           locked: true,
-          icon: LucideIcons.lock,
+          icon: LucideIcons.lock300,
           title: 'لصاحب الحساب وحده',
           text: 'شحن رصيد الصفحة يقوم به صاحب الحساب — لا يُمنح للموظّفين.',
         );
       case SelfDepositBlock.provider:
         return TopupStateCard(
           locked: true,
-          icon: LucideIcons.lock,
+          icon: LucideIcons.lock300,
           title: topupProviderUnavailable(),
           text: ProviderService.isEarthlink
               ? 'ايرث لنك لا توفّر شحن الرصيد بزين كاش أو بالكارت من التطبيق.'
@@ -707,7 +707,7 @@ class _TopupScreenState extends State<TopupScreen> {
       case SelfDepositBlock.noPermission:
         return const TopupStateCard(
           locked: true,
-          icon: LucideIcons.lock,
+          icon: LucideIcons.lock300,
           title: 'صفحتك بلا صلاحيّة «ايداع مالي»',
           text: 'صلاحيّة الإيداع المالي غير مفعّلة لصفحتك في الساس — '
               'اطلبها من مديرك.',
@@ -715,14 +715,14 @@ class _TopupScreenState extends State<TopupScreen> {
       case SelfDepositBlock.noGateways:
         return const TopupStateCard(
           locked: true,
-          icon: LucideIcons.walletCards,
+          icon: LucideIcons.walletCards300,
           title: 'لا توجد وسائل دفعٍ إلكترونيّ',
           text: 'شركتك لم تفعّل زين كاش ولا كارتات التعبئة في الساس بعد — '
               'حين تفعّلها تظهر هنا.',
         );
       case SelfDepositBlock.paused:
         return TopupStateCard(
-          icon: LucideIcons.clock,
+          icon: LucideIcons.clock300,
           title: 'الشحن متوقّفٌ مؤقّتاً',
           text: (o.message ?? '').trim().isNotEmpty
               ? o.message!.trim()
@@ -824,7 +824,7 @@ class _TopupScreenState extends State<TopupScreen> {
         ],
         if (m.needsPin) ...[
           SheetBox(
-            icon: LucideIcons.keyRound,
+            icon: LucideIcons.keyRound300,
             padding: const EdgeInsetsDirectional.fromSTEB(15, 4, 4, 4)
                 .resolve(Directionality.of(context)),
             child: Row(
@@ -861,13 +861,13 @@ class _TopupScreenState extends State<TopupScreen> {
                 IconButton(
                   onPressed: _busy ? null : _pastePin,
                   tooltip: 'لصق',
-                  icon: Icon(LucideIcons.clipboardPaste,
+                  icon: Icon(LucideIcons.clipboardPaste300,
                       size: 18, color: AppColors.textMid),
                 ),
                 IconButton(
                   onPressed: () => setState(() => _pinHidden = !_pinHidden),
                   tooltip: _pinHidden ? 'إظهار' : 'إخفاء',
-                  icon: Icon(_pinHidden ? LucideIcons.eye : LucideIcons.eyeOff,
+                  icon: Icon(_pinHidden ? LucideIcons.eye300 : LucideIcons.eyeOff300,
                       size: 18, color: AppColors.textMid),
                 ),
               ],
@@ -886,7 +886,7 @@ class _TopupScreenState extends State<TopupScreen> {
           SheetSection(
             label: 'اسم الدافع',
             child: SheetBox(
-              icon: LucideIcons.user,
+              icon: LucideIcons.user300,
               child: TextField(
                 controller: _nameCtrl,
                 enabled: !_busy,
@@ -906,7 +906,7 @@ class _TopupScreenState extends State<TopupScreen> {
             label: 'رقم الهاتف',
             footnote: 'تصله تعليمات التسديد برسالةٍ نصّيّة',
             child: SheetBox(
-              icon: LucideIcons.phone,
+              icon: LucideIcons.phone300,
               child: TextField(
                 controller: _phoneCtrl,
                 enabled: !_busy,

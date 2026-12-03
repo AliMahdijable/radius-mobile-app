@@ -21,7 +21,7 @@ import '../app_modules.dart';
 import '../broadcast/broadcast_screen.dart';
 import '../desktop/desk_widgets.dart';
 import '../message_logs/message_logs_screen.dart';
-import '../more_modules_screen.dart' show ModuleCard, ModuleGroupLabel;
+import '../more_modules_screen.dart' show ModuleGroupLabel, MorePanel, MoreRow;
 import '../telegram/telegram_screen.dart';
 import '../whatsapp/connection_alerts_screen.dart';
 import '../whatsapp/message_exclusions_screen.dart';
@@ -79,7 +79,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'broadcast',
           group: AppModuleGroup.comms,
           locked: !Perms.has('whatsapp.broadcast'),
-          icon: LucideIcons.megaphone,
+          icon: LucideIcons.megaphone300,
           tone: AppTone.brand,
           title: 'more.broadcast'.tr(),
           subtitle: 'رسالة لكل المشتركين أو لفئة منهم — واتساب وتلغرام والتطبيق',
@@ -98,7 +98,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'wa_schedules',
           group: AppModuleGroup.comms,
           locked: !Perms.has('whatsapp.templates'),
-          icon: LucideIcons.calendarClock,
+          icon: LucideIcons.calendarClock300,
           tone: AppTone.brand,
           title: 'settings.whatsapp_schedules'.tr(),
           subtitle: 'تذكير الانتهاء والديون تلقائياً بالأيام والساعات اللي تحددها',
@@ -112,7 +112,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'wa_templates',
           group: AppModuleGroup.comms,
           locked: !Perms.has('whatsapp.templates'),
-          icon: LucideIcons.messageSquareText,
+          icon: LucideIcons.messageSquareText300,
           tone: AppTone.brand,
           title: 'settings.whatsapp_templates'.tr(),
           subtitle: 'نصوص التفعيل والتسديد والتذكير والانتهاء',
@@ -126,7 +126,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'message_logs',
           group: AppModuleGroup.comms,
           locked: !Perms.hasAny(logKeys),
-          icon: LucideIcons.history,
+          icon: LucideIcons.history300,
           tone: AppTone.brand,
           title: 'more.message_logs'.tr(),
           subtitle: 'كل رسالة: وصلت، تنتظر، أو فشلت — مع إعادة المحاولة',
@@ -140,7 +140,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'wa_status',
           group: AppModuleGroup.comms,
           locked: !Perms.has('whatsapp.connect'),
-          icon: LucideIcons.messageCircle,
+          icon: LucideIcons.messageCircle300,
           tone: AppTone.whatsapp,
           brandGlyph: AppColors.channelWhatsApp,
           title: 'واتساب',
@@ -155,7 +155,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'telegram',
           group: AppModuleGroup.comms,
           locked: !Perms.hasAny(tgGate),
-          icon: LucideIcons.send,
+          icon: LucideIcons.send300,
           tone: AppTone.telegram,
           brandGlyph: AppColors.channelTelegram,
           title: 'تلغرام',
@@ -171,7 +171,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'msg_exclusions',
           group: AppModuleGroup.comms,
           locked: !mx.any((v) => v.snap.enabled && v.snap.canManage),
-          icon: LucideIcons.bellOff,
+          icon: LucideIcons.bellOff300,
           tone: AppTone.neutral,
           title: 'المستثنون من الرسائل',
           subtitle: 'مشتركون ما توصلهم رسائل النظام',
@@ -186,7 +186,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'conn_alerts',
           group: AppModuleGroup.comms,
           locked: !Perms.has('whatsapp.templates'),
-          icon: LucideIcons.bellRing,
+          icon: LucideIcons.bellRing300,
           tone: AppTone.neutral,
           title: 'conn_alerts.title'.tr(),
           subtitle: 'رسالة للمشترك لمّا جهازه يضعف أو ينقطع',
@@ -233,6 +233,19 @@ class _CommsScreenState extends State<CommsScreen> {
     }
   }
 
+  /// حال القناة الحيّ وحده (null ⇒ لا سطر ثانٍ؛ الوصف الثابت لصفحتها).
+  String? _liveOf(AppModule m) {
+    final s = _subtitleOf(m);
+    return s == m.subtitle ? null : s;
+  }
+
+  /// لون حال الواتساب: متّصل أخضر، غير مربوط أحمر؛ غيرها رماديّ.
+  Color? _liveColorOf(AppModule m) {
+    final wa = _wa;
+    if (m.id != 'wa_status' || wa == null) return null;
+    return wa.connected ? AppColors.success : AppColors.error;
+  }
+
   /// الوصف الحيّ لبطاقات القنوات — أو الوصف الثابت.
   String _subtitleOf(AppModule m) {
     final wa = _wa;
@@ -271,28 +284,28 @@ class _CommsScreenState extends State<CommsScreen> {
         listenable: commsListenable(),
         builder: (context, _) {
           final entries = buildCommsEntries();
+          // ٣ ديسمبر («التصميم الاحترافي»): خمسة عناوين لثماني بطاقات ⇒ لوحتان بصفوف كـ«قوائم أخرى» — «الرسائل» (الإرسال والقوالب
+          // والمتابعة) و«القنوات والضبط»؛ حال القناة الحيّ تحت اسمها (متّصل/غير مربوط بلونه)، والوصف الثابت يبقى لصفحتها.
+          bool msgs(CommsSection s) => s == CommsSection.send || s == CommsSection.templates || s == CommsSection.follow;
+          final panels = <(String, String, List<CommsEntry>)>[
+            ('messages', 'الرسائل', [for (final e in entries) if (msgs(e.section)) e]),
+            ('channels', 'القنوات والضبط', [for (final e in entries) if (!msgs(e.section)) e]),
+          ];
           final children = <Widget>[];
-          for (final s in CommsSection.values) {
-            final inSection = entries.where((e) => e.section == s).toList();
-            if (inSection.isEmpty) continue;
-            children.add(ModuleGroupLabel(s.label, key: ValueKey('comms-section-${s.name}')));
-            for (var i = 0; i < inSection.length; i++) {
-              final e = inSection[i];
-              final m = e.module;
-              if (i > 0) children.add(const SizedBox(height: Sp.sm));
-              children.add(ModuleCard(
-                key: ValueKey('comms-${m.id}'),
-                locked: m.locked,
-                unavailable: m.unavailable,
-                icon: m.icon,
-                tone: m.tone,
-                brandGlyph: m.brandGlyph,
-                title: m.title,
-                subtitle: _subtitleOf(m),
-                trailing: e.trailing,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => m.page())),
-              ));
-            }
+          for (final (key, title, list) in panels) {
+            if (list.isEmpty) continue;
+            children.add(ModuleGroupLabel(title, key: ValueKey('comms-section-$key')));
+            children.add(MorePanel(rows: [
+              for (final e in list)
+                MoreRow(
+                  key: ValueKey('comms-${e.module.id}'),
+                  module: e.module,
+                  subtitle: _liveOf(e.module),
+                  subtitleColor: _liveColorOf(e.module),
+                  trailing: e.trailing,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => e.module.page())),
+                ),
+            ]));
           }
           return Align(
             alignment: Alignment.topCenter,

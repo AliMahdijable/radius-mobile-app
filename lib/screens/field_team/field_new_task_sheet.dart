@@ -169,11 +169,11 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       context,
       title: 'النوع',
       subtitle: 'أنواع المهامّ ومن تُسند له تلقائيّاً — من «الأنواع»',
-      icon: LucideIcons.clipboardList,
+      icon: LucideIcons.clipboardList300,
       selected: _typeId,
       options: [
-        const FieldPickOption<int>(value: null, label: 'بلا نوع', icon: LucideIcons.minus),
-        for (final t in _types) FieldPickOption<int>(value: t.id, label: t.name, icon: LucideIcons.clipboardList),
+        const FieldPickOption<int>(value: null, label: 'بلا نوع', icon: LucideIcons.minus300),
+        for (final t in _types) FieldPickOption<int>(value: t.id, label: t.name, icon: LucideIcons.clipboardList300),
       ],
     );
     if (r != null && mounted) setState(() => _typeId = r.value);
@@ -184,16 +184,16 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       context,
       title: 'إسناد إلى',
       subtitle: 'يصل الفنّي إشعارها فوراً — أو اتركها بانتظار إسنادك',
-      icon: LucideIcons.userCheck,
+      icon: LucideIcons.userCheck300,
       selected: _staffId,
       options: [
-        const FieldPickOption<int>(value: null, label: 'لاحقاً (بانتظار الإسناد)', icon: LucideIcons.hourglass),
+        const FieldPickOption<int>(value: null, label: 'لاحقاً (بانتظار الإسناد)', icon: LucideIcons.hourglass300),
         for (final s in _staff)
           FieldPickOption<int>(
             value: s.id,
             label: s.fullName,
             sub: s.activeTasks > 0 ? '${s.roleLabel} · عنده ${s.activeTasks} جارية' : s.roleLabel,
-            icon: LucideIcons.hardHat,
+            icon: LucideIcons.hardHat300,
           ),
       ],
     );
@@ -213,7 +213,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
     }
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.clipboardPlus,
+        icon: LucideIcons.clipboardPlus300,
         title: 'مهمّة جديدة',
         subtitle: 'صيانة، تركيب، أو زيارة مشترك — تُسند لشخصٍ الآن أو لاحقاً',
         subtitleMaxLines: 2,
@@ -222,7 +222,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('field-new-submit'),
         label: 'إنشاء',
-        icon: LucideIcons.plus,
+        icon: LucideIcons.plus300,
         busy: _busy,
         enabled: _ready,
         onPressed: _ready ? _submit : null,
@@ -233,7 +233,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           child: FieldTextBox(
             key: const ValueKey('field-new-title'),
             controller: _title,
-            icon: LucideIcons.clipboardList,
+            icon: LucideIcons.clipboardList300,
             hint: 'مثلاً: النت مقطوع — بدّل الكونكتر',
             maxLength: 160,
             onChanged: (_) => setState(() {}),
@@ -244,7 +244,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           label: 'النوع',
           child: FieldPickerBox(
             key: const ValueKey('field-new-type'),
-            icon: LucideIcons.tag,
+            icon: LucideIcons.tag300,
             text: typeName,
             placeholder: _types.isEmpty ? 'بلا نوع — أضف الأنواع من «الأنواع»' : 'بلا نوع',
             onTap: _busy ? null : _pickType,
@@ -255,7 +255,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           label: 'إسناد إلى',
           child: FieldPickerBox(
             key: const ValueKey('field-new-staff'),
-            icon: LucideIcons.userCheck,
+            icon: LucideIcons.userCheck300,
             text: staffName,
             placeholder: 'لاحقاً (بانتظار الإسناد)',
             onTap: _busy ? null : _pickStaff,
@@ -269,7 +269,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           child: FieldTextBox(
             key: const ValueKey('field-new-address'),
             controller: _address,
-            icon: LucideIcons.mapPin,
+            icon: LucideIcons.mapPin300,
             hint: 'الحيّ، الشارع، أقرب دالّة',
             maxLength: 255,
           ),
@@ -280,7 +280,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           child: FieldTextBox(
             key: const ValueKey('field-new-details'),
             controller: _details,
-            icon: LucideIcons.fileText,
+            icon: LucideIcons.fileText300,
             hint: 'ما يحتاج الفنّي أن يعرفه قبل أن يصل',
             minLines: 3,
             maxLines: 6,
@@ -301,7 +301,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(LucideIcons.userRound, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.userRound300, size: 16, color: AppColors.brand),
           const SizedBox(width: Sp.x6),
           Text('المشترك', style: AppType.labelBold(color: AppColors.textHi)),
         ]),
@@ -355,7 +355,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
         Wrap(key: const ValueKey('field-new-picked-extras'), spacing: Sp.md, runSpacing: 4, children: [
           if (p.location != null)
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(LucideIcons.mapPin, size: 14, color: AppColors.success),
+              Icon(LucideIcons.mapPin300, size: 14, color: AppColors.success),
               const SizedBox(width: 4),
               Text('موقعه المحفوظ يصل الفنّي', style: AppType.micro(color: AppColors.success).copyWith(fontWeight: FontWeight.w700)),
             ]),
@@ -371,7 +371,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
               border: Border.all(color: AppColors.border),
             )),
             child: Row(children: [
-              Icon(LucideIcons.keyRound, size: 18, color: AppColors.brand),
+              Icon(LucideIcons.keyRound300, size: 18, color: AppColors.brand),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -392,7 +392,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
             child: FieldTextBox(
               key: const ValueKey('field-new-picked-phone'),
               controller: _pickedPhone,
-              icon: LucideIcons.phone,
+              icon: LucideIcons.phone300,
               hint: '07XX XXX XXXX',
               ltr: true,
               keyboardType: TextInputType.phone,
@@ -407,7 +407,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
       FieldTextBox(
         key: const ValueKey('field-new-search'),
         controller: _term,
-        icon: LucideIcons.search,
+        icon: LucideIcons.search300,
         hint: 'الاسم، اسم الدخول، أو الهاتف',
         onChanged: _onTerm,
       ),
@@ -465,7 +465,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           child: FieldTextBox(
             key: const ValueKey('field-new-sub-name'),
             controller: _subName,
-            icon: LucideIcons.userRound,
+            icon: LucideIcons.userRound300,
             hint: 'اسم المشترك أو الزبون',
             maxLength: 190,
           ),
@@ -476,7 +476,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           child: FieldTextBox(
             key: const ValueKey('field-new-sub-phone'),
             controller: _subPhone,
-            icon: LucideIcons.phone,
+            icon: LucideIcons.phone300,
             hint: '07XX XXX XXXX',
             ltr: true,
             keyboardType: TextInputType.phone,
@@ -489,7 +489,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           child: FieldTextBox(
             key: const ValueKey('field-new-sub-phone2'),
             controller: _subPhone2,
-            icon: LucideIcons.phone,
+            icon: LucideIcons.phone300,
             hint: '07XX XXX XXXX',
             ltr: true,
             keyboardType: TextInputType.phone,
@@ -502,7 +502,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
           child: FieldTextBox(
             key: const ValueKey('field-new-sub-user'),
             controller: _subUser,
-            icon: LucideIcons.atSign,
+            icon: LucideIcons.atSign300,
             hint: 'user@sas',
             ltr: true,
             maxLength: 190,

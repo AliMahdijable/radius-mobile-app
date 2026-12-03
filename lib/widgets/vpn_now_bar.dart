@@ -156,16 +156,16 @@ class _VpnNowBarState extends State<VpnNowBar> {
   // ───────────────────── الحالات ─────────────────────
 
   Widget _offer() => Row(children: [
-        _circle(LucideIcons.wifiOff, AppColors.warningOnSoft, AppColors.warningSoftBg),
+        _circle(LucideIcons.wifiOff300, AppColors.warningOnSoft, AppColors.warningSoftBg),
         const SizedBox(width: Sp.sm),
         Expanded(child: _texts('أنت خارج شبكتك', 'افحص $_what عبر الـVPN — يرجع مباشر وحده لمّا ترجع')),
-        _primary('تشغيل VPN', LucideIcons.shieldCheck, () => VpnNow.enterMode(from: widget.kind)),
+        _primary('تشغيل VPN', LucideIcons.shieldCheck300, () => VpnNow.enterMode(from: widget.kind)),
         _close(() => VpnNow.dismiss(widget.kind)),
       ]);
 
   /// الحارس رأى شبكة الوكيل فأطفأ الوضع.
   Widget _back(String note) => Row(children: [
-        _circle(LucideIcons.wifi, AppColors.successFill, AppColors.successSoftBg),
+        _circle(LucideIcons.wifi300, AppColors.successFill, AppColors.successSoftBg),
         const SizedBox(width: Sp.sm),
         Expanded(child: _texts('رجعت لشبكتك', note.contains('—') ? note.split('—').last.trim() : note)),
         _close(VpnNow.dismissNotice),
@@ -175,7 +175,7 @@ class _VpnNowBarState extends State<VpnNowBar> {
   Widget _modeDone(VpnNowJob job) {
     final sub = [if ((job.sub ?? '').isNotEmpty) job.sub!, if (widget.kind == VpnNowKind.subscribers) _every].join(' · ');
     return Row(key: const ValueKey('vpn-now-mode-done'), children: [
-      _circle(LucideIcons.shieldCheck, AppColors.brandOnSoft, AppColors.brandSoftBg),
+      _circle(LucideIcons.shieldCheck300, AppColors.brandOnSoft, AppColors.brandSoftBg),
       const SizedBox(width: Sp.sm),
       Expanded(child: _texts(job.line ?? 'الفحص عبر VPN', sub)),
       if (widget.onShowProblems != null && widget.kind == VpnNowKind.subscribers && (job.sub ?? '').contains('بمشكلة'))
@@ -188,14 +188,14 @@ class _VpnNowBarState extends State<VpnNowBar> {
 
   Widget _stop() => Padding(
         padding: const EdgeInsetsDirectional.only(end: Sp.xs),
-        child: _secondary('إيقاف', LucideIcons.shieldOff, VpnNow.exitMode),
+        child: _secondary('إيقاف', LucideIcons.shieldOff300, VpnNow.exitMode),
       );
 
   Widget _link() => Row(children: [
-        _circle(LucideIcons.shieldOff, AppColors.textMid, AppColors.surfaceSunken),
+        _circle(LucideIcons.shieldOff300, AppColors.textMid, AppColors.surfaceSunken),
         const SizedBox(width: Sp.sm),
         Expanded(child: _texts('أنت خارج شبكتك', 'اربط VPN مرّة وحدة حتى تفحص من بعيد')),
-        _primary('ربط VPN', LucideIcons.shieldPlus, widget.onOpenVpn),
+        _primary('ربط VPN', LucideIcons.shieldPlus300, widget.onOpenVpn),
         _close(() => VpnNow.dismiss(widget.kind)),
       ]);
 
@@ -228,7 +228,7 @@ class _VpnNowBarState extends State<VpnNowBar> {
       );
 
   Widget _done(VpnNowJob job) => Row(children: [
-        _circle(LucideIcons.check, AppColors.successFill, AppColors.successSoftBg),
+        _circle(LucideIcons.check300, AppColors.successFill, AppColors.successSoftBg),
         const SizedBox(width: Sp.sm),
         Expanded(child: _texts(job.line ?? '', job.sub, subColor: AppColors.warningOnSoft)),
         if (widget.onShowProblems != null && widget.kind == VpnNowKind.subscribers && (job.sub ?? '').contains('بمشكلة'))
@@ -243,7 +243,7 @@ class _VpnNowBarState extends State<VpnNowBar> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(children: [
-          _circle(LucideIcons.shieldAlert, AppColors.dangerOnSoft, AppColors.surface),
+          _circle(LucideIcons.shieldAlert300, AppColors.dangerOnSoft, AppColors.surface),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(job.line ?? 'تعذّر الفحص', style: AppType.bodyStrong(color: AppColors.dangerOnSoft), maxLines: 3),
@@ -253,8 +253,8 @@ class _VpnNowBarState extends State<VpnNowBar> {
         const SizedBox(height: Sp.sm),
         Wrap(alignment: WrapAlignment.end, spacing: Sp.xs, runSpacing: Sp.xs, children: [
           if (vpnPage) _secondary('صفحة VPN', null, widget.onOpenVpn),
-          _secondary('أعد', LucideIcons.refreshCw, () => _job.run()),
-          if (stop) _secondary('إيقاف', LucideIcons.shieldOff, VpnNow.exitMode),
+          _secondary('أعد', LucideIcons.refreshCw300, () => _job.run()),
+          if (stop) _secondary('إيقاف', LucideIcons.shieldOff300, VpnNow.exitMode),
         ]),
       ],
     );
@@ -313,7 +313,7 @@ class _VpnNowBarState extends State<VpnNowBar> {
   Widget _close(VoidCallback onTap) => IconButton(
         tooltip: 'إخفاء',
         onPressed: onTap,
-        icon: Icon(LucideIcons.x, size: 18, color: AppColors.textLow),
+        icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textLow),
         visualDensity: VisualDensity.compact,
       );
 
@@ -375,7 +375,7 @@ class VpnTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _VpnPill(
         text: 'VPN',
-        icon: LucideIcons.shieldCheck,
+        icon: LucideIcons.shieldCheck300,
         fg: AppColors.brandOnSoft,
         bg: AppColors.brandSoftBg,
         border: AppColors.brandSoftBorder,

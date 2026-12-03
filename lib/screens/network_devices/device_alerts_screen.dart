@@ -52,7 +52,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
             if (alerts.isNotEmpty)
               IconButton(
                 onPressed: _confirmClear,
-                icon: Icon(LucideIcons.trash2, color: AppColors.error),
+                icon: Icon(LucideIcons.trash2300, color: AppColors.error),
                 tooltip: 'حذف الكلّ',
               ),
           ],
@@ -74,7 +74,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
               color: AppColors.brandSoftBg,
               shape: BoxShape.circle,
             ),
-            child: Icon(LucideIcons.bellOff, size: 32, color: AppColors.brand),
+            child: Icon(LucideIcons.bellOff300, size: 32, color: AppColors.brand),
           ),
           const SizedBox(height: Sp.md),
           Text('لا توجد تنبيهات',
@@ -121,7 +121,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: IconButton(
-                    icon: Icon(LucideIcons.trash2, size: 16, color: AppColors.error),
+                    icon: Icon(LucideIcons.trash2300, size: 16, color: AppColors.error),
                     tooltip: 'حذف',
                     onPressed: () async {
                       await DeviceAlertsService.instance.dismiss(a.id);
@@ -140,7 +140,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
   Widget _alertRow(DeviceAlert a) {
     final isOffline = a.kind == DeviceAlertKind.offline;
     final color = isOffline ? AppColors.error : AppColors.success;
-    final icon = isOffline ? LucideIcons.wifiOff : LucideIcons.wifi;
+    final icon = isOffline ? LucideIcons.wifiOff300 : LucideIcons.wifi300;
     final label = isOffline ? 'فصل عن الشبكة' : 'عاد للاتصال';
     return Dismissible(
       key: ValueKey(a.id),
@@ -153,7 +153,7 @@ class _DeviceAlertsScreenState extends State<DeviceAlertsScreen> {
           color: AppColors.dangerSoftBg,
           borderRadius: BorderRadius.circular(R.md),
         ),
-        child: Icon(LucideIcons.trash2, color: AppColors.error),
+        child: Icon(LucideIcons.trash2300, color: AppColors.error),
       ),
       direction: DismissDirection.endToStart,
       onDismissed: (_) async {

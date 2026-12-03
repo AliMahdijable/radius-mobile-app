@@ -177,7 +177,7 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            const ListIconBox(icon: LucideIcons.funnel, tone: ListTone.warning, size: 30),
+            const ListIconBox(icon: LucideIcons.funnel300, tone: ListTone.warning, size: 30),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -271,7 +271,7 @@ class _DebtFilterPanelState extends State<DebtFilterPanel> {
                   style: AppType.micro(color: AppColors.textMid)),
             ],
           ] else
-            _note(LucideIcons.info, cap.ageNote ?? 'عمر الدين غير متاحٍ لهذه الشركة — حدّد بالمبلغ'),
+            _note(LucideIcons.info300, cap.ageNote ?? 'عمر الدين غير متاحٍ لهذه الشركة — حدّد بالمبلغ'),
           const SizedBox(height: Sp.md),
           Text('مبلغ الدين', style: AppType.labelBold(color: AppColors.textBody)),
           const SizedBox(height: Sp.sm),

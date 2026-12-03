@@ -66,7 +66,7 @@ class _PickerSheetState extends State<_PickerSheet> {
 
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.image,
+        icon: LucideIcons.image300,
         title: 'اختيار صورة الجهاز',
         subtitle: (widget.currentModel?.trim().isNotEmpty ?? false)
             ? 'الطراز الحالي: ${widget.currentModel}'

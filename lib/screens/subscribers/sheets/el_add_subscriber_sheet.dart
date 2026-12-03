@@ -552,7 +552,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
       canPop: !_submitting,
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.userPlus,
+          icon: LucideIcons.userPlus300,
           title: 'sheets.el_add.title'.tr(),
           subtitle: widget.company == null
               ? 'sheets.el_add.subtitle'.tr()
@@ -561,7 +561,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         ),
         footer: SheetFooterBar(
           label: _footerLabel,
-          icon: LucideIcons.userPlus,
+          icon: LucideIcons.userPlus300,
           enabled: _canSubmit,
           busy: _submitting,
           onPressed: _submit,
@@ -586,7 +586,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
       child: SingleChildScrollView(
         child: _Note(
           tone: AppTone.warning,
-          icon: LucideIcons.triangleAlert,
+          icon: LucideIcons.triangleAlert300,
           text: _outcomeNote ?? 'sheets.el_add.unclear'.tr(),
           maxLines: null,
         ),
@@ -612,7 +612,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
           padding: const EdgeInsets.symmetric(vertical: Sp.huge),
           child: Column(
             children: [
-              Icon(LucideIcons.triangleAlert, color: AppColors.error, size: 32),
+              Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 32),
               const SizedBox(height: Sp.sm),
               Text(_loadError!,
                   style: AppType.rowValue(color: AppColors.error),
@@ -628,7 +628,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
       return [
         _Note(
           tone: AppTone.danger,
-          icon: LucideIcons.ban,
+          icon: LucideIcons.ban300,
           text: 'sheets.el_add.no_methods'.tr(),
         ),
       ];
@@ -649,7 +649,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
               child: _textBox(
                 ctrl: _firstname,
                 hint: 'sheets.el_add.firstname_hint'.tr(),
-                icon: LucideIcons.user,
+                icon: LucideIcons.user300,
               ),
             ),
           ),
@@ -671,7 +671,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         child: _textBox(
           ctrl: _phone,
           hint: 'sheets.el_add.phone_hint'.tr(),
-          icon: LucideIcons.phone,
+          icon: LucideIcons.phone300,
           keyboard: TextInputType.phone,
           trailing: ContactPicker.supported ? _contactButton() : null,
         ),
@@ -700,12 +700,12 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         child: _textBox(
           ctrl: _password,
           hint: '••••••••',
-          icon: LucideIcons.lock,
+          icon: LucideIcons.lock300,
           ltr: true,
           obscure: !_showPassword,
           plain: true,
           trailing: _iconBtn(
-            icon: _showPassword ? LucideIcons.eyeOff : LucideIcons.eye,
+            icon: _showPassword ? LucideIcons.eyeOff300 : LucideIcons.eye300,
             tooltip: _showPassword
                 ? 'sheets.el_add.hide_password'.tr()
                 : 'sheets.el_add.show_password'.tr(),
@@ -781,7 +781,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         if (_pkgKnown && price != null && Sees.prices) ...[
           const SizedBox(height: 14),
           SheetResultBanner(
-            icon: LucideIcons.arrowLeft,
+            icon: LucideIcons.arrowLeft300,
             label: _balanceAfter < 0
                 ? 'sheets.el_add.debt_after'.tr()
                 : 'sheets.el_add.credit_after'.tr(),
@@ -820,9 +820,9 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
             icons: [
               for (final m in methods)
                 switch (m) {
-                  _Method.deposit => LucideIcons.wallet,
-                  _Method.card => LucideIcons.creditCard,
-                  _Method.test => LucideIcons.hourglass,
+                  _Method.deposit => LucideIcons.wallet300,
+                  _Method.card => LucideIcons.creditCard300,
+                  _Method.test => LucideIcons.hourglass300,
                 },
             ],
             selectedIndex: methods.indexOf(_method),
@@ -833,7 +833,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
             const SizedBox(height: Sp.sm),
             _Note(
               tone: AppTone.info,
-              icon: LucideIcons.hourglass,
+              icon: LucideIcons.hourglass300,
               text: 'sheets.el_add.test_note'
                   .tr(namedArgs: {'n': '${o.testCount}'}),
             ),
@@ -890,34 +890,34 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
       case _Check.idle:
         return _Note(
           tone: AppTone.neutral,
-          icon: LucideIcons.ticket,
+          icon: LucideIcons.ticket300,
           text: 'sheets.el_add.card_enter'.tr(),
         );
       case _Check.checking:
         return _Note(
           tone: AppTone.neutral,
-          icon: LucideIcons.ticket,
+          icon: LucideIcons.ticket300,
           text: 'sheets.el_add.card_checking'.tr(),
           busy: true,
         );
       case _Check.ok:
         return _Note(
           tone: AppTone.brand,
-          icon: LucideIcons.circleCheck,
+          icon: LucideIcons.circleCheck300,
           text: 'sheets.el_add.card_package'
               .tr(namedArgs: {'name': _pkgName}),
         );
       case _Check.bad:
         return _Note(
           tone: AppTone.danger,
-          icon: LucideIcons.circleX,
+          icon: LucideIcons.circleX300,
           text: _cardError ?? 'sheets.el_add.card_invalid'.tr(),
         );
       case _Check.failed:
         // نصّ الخادم أولى (كـRATE_LIMITED «انتظر دقيقة»)؛ وبلاه نصّنا.
         return _Note(
           tone: AppTone.warning,
-          icon: LucideIcons.triangleAlert,
+          icon: LucideIcons.triangleAlert300,
           text: _cardError ?? 'sheets.el_add.card_read_failed'.tr(),
           onRetry: _submitting ? null : _readCard,
         );
@@ -972,7 +972,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         const SizedBox(height: Sp.sm),
         _Note(
           tone: AppTone.warning,
-          icon: LucideIcons.triangleAlert,
+          icon: LucideIcons.triangleAlert300,
           text: 'sheets.el_add.low_balance'.tr(),
         ),
       ],
@@ -995,9 +995,9 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
               'sheets.pay_partial'.tr(),
             ],
             icons: const [
-              LucideIcons.banknote,
-              LucideIcons.creditCard,
-              LucideIcons.chartPie,
+              LucideIcons.banknote300,
+              LucideIcons.creditCard300,
+              LucideIcons.chartPie300,
             ],
             selectedIndex: switch (_pay) {
               _PayType.cash => 0,
@@ -1154,7 +1154,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
 
   Widget _contactButton() {
     return IconButton(
-      icon: const Icon(LucideIcons.contact, size: 18),
+      icon: const Icon(LucideIcons.contact300, size: 18),
       color: AppColors.brand,
       tooltip: 'sheets.el_add.pick_contact'.tr(),
       visualDensity: VisualDensity.compact,
@@ -1186,7 +1186,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         child: LayoutBuilder(
           builder: (context, c) => Row(
             children: [
-              Icon(LucideIcons.atSign, size: 18, color: AppColors.textHint),
+              Icon(LucideIcons.atSign300, size: 18, color: AppColors.textHint),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: TextField(
@@ -1284,7 +1284,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
           value: o.affiliates.any((a) => a.index == value) ? value : o.affiliates.first.index,
           isExpanded: true,
           isDense: true,
-          icon: Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textHint),
+          icon: Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textHint),
           style: AppType.input(),
           dropdownColor: AppColors.surface,
           onChanged: !enabled || o.affiliates.length < 2
@@ -1317,9 +1317,9 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
               strokeWidth: 2, color: AppColors.textHint),
         ),
       _Check.ok =>
-        Icon(LucideIcons.circleCheck, size: 16, color: AppColors.success),
-      _Check.bad => Icon(LucideIcons.circleX, size: 16, color: AppColors.error),
-      _ => Icon(LucideIcons.circleAlert, size: 16, color: AppColors.textHint),
+        Icon(LucideIcons.circleCheck300, size: 16, color: AppColors.success),
+      _Check.bad => Icon(LucideIcons.circleX300, size: 16, color: AppColors.error),
+      _ => Icon(LucideIcons.circleAlert300, size: 16, color: AppColors.textHint),
     };
   }
 
@@ -1412,7 +1412,7 @@ class _Note extends StatelessWidget {
                   child: busy
                       ? CircularProgressIndicator(
                           strokeWidth: 2, color: tone.fill)
-                      : Icon(LucideIcons.refreshCw, size: 16, color: tone.fill),
+                      : Icon(LucideIcons.refreshCw300, size: 16, color: tone.fill),
                 ),
               ],
             ],
@@ -1454,7 +1454,7 @@ Future<void> _showOverlaySnack(
       final (Color fill, IconData icon) = switch (tone) {
         _SnackTone.success => (AppColors.successFill, Icons.check_circle_outline),
         _SnackTone.error => (AppColors.errorFill, Icons.error_outline),
-        _SnackTone.warning => (AppColors.warningFill, LucideIcons.triangleAlert),
+        _SnackTone.warning => (AppColors.warningFill, LucideIcons.triangleAlert300),
       };
       return Positioned(
         left: 16,

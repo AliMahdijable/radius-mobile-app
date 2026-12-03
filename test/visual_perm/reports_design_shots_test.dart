@@ -55,40 +55,40 @@ List<RpTrendPoint> _trend({double scale = 1}) {
 
 /// «كل الشركات» = سوبرنت + ايرث لنك (التي وصلت) — نفس مجموع جدول «حسب الشركة».
 List<RpKpi> _kpis({required bool merged}) => [
-      RpKpi(label: 'الواصل نقداً', value: merged ? 19850000 : 11450000, icon: LucideIcons.wallet, tone: RpTone.money, delta: merged ? 0.11 : 0.12),
-      RpKpi(label: 'المبيعات (تفعيل وتمديد)', value: merged ? 25500000 : 14700000, icon: LucideIcons.shoppingCart, tone: RpTone.brand, delta: merged ? 0.07 : 0.08),
-      RpKpi(label: 'الدين الجديد', value: merged ? 5400000 : 3250000, icon: LucideIcons.creditCard, tone: RpTone.debt, delta: merged ? -0.02 : -0.04, upIsGood: false),
-      RpKpi(label: 'تسديد الديون', value: merged ? 3640000 : 2100000, icon: LucideIcons.banknote, tone: RpTone.money, delta: merged ? 0.18 : 0.15),
-      RpKpi(label: 'الصرفيّات', value: merged ? 1990000 : 1150000, icon: LucideIcons.receipt, tone: RpTone.loss, delta: merged ? 0.05 : 0.03, upIsGood: false),
-      RpKpi(label: 'إضافة دين يدوي', value: merged ? 780000 : 450000, icon: LucideIcons.plus, tone: RpTone.debt, delta: merged ? -0.12 : -0.2, upIsGood: false),
+      RpKpi(label: 'الواصل نقداً', value: merged ? 19850000 : 11450000, icon: LucideIcons.wallet300, tone: RpTone.money, delta: merged ? 0.11 : 0.12),
+      RpKpi(label: 'المبيعات (تفعيل وتمديد)', value: merged ? 25500000 : 14700000, icon: LucideIcons.shoppingCart300, tone: RpTone.brand, delta: merged ? 0.07 : 0.08),
+      RpKpi(label: 'الدين الجديد', value: merged ? 5400000 : 3250000, icon: LucideIcons.creditCard300, tone: RpTone.debt, delta: merged ? -0.02 : -0.04, upIsGood: false),
+      RpKpi(label: 'تسديد الديون', value: merged ? 3640000 : 2100000, icon: LucideIcons.banknote300, tone: RpTone.money, delta: merged ? 0.18 : 0.15),
+      RpKpi(label: 'الصرفيّات', value: merged ? 1990000 : 1150000, icon: LucideIcons.receipt300, tone: RpTone.loss, delta: merged ? 0.05 : 0.03, upIsGood: false),
+      RpKpi(label: 'إضافة دين يدوي', value: merged ? 780000 : 450000, icon: LucideIcons.plus300, tone: RpTone.debt, delta: merged ? -0.12 : -0.2, upIsGood: false),
     ];
 
 RpKpi _profit({required bool merged}) => RpKpi(
       label: 'صافي الربح',
       value: merged ? 7960000 : 4820000,
-      icon: LucideIcons.trendingUp,
+      icon: LucideIcons.trendingUp300,
       tone: RpTone.brand,
       delta: merged ? 0.09 : 0.10,
     );
 
 List<RpKpi> _counts({required bool merged}) => [
-      RpKpi(label: 'تفعيل', value: merged ? 311 : 182, icon: LucideIcons.zap, tone: RpTone.brand, isCount: true),
-      RpKpi(label: 'تمديد', value: merged ? 109 : 64, icon: LucideIcons.repeat, tone: RpTone.info, isCount: true),
-      RpKpi(label: 'صرفيّة', value: merged ? 39 : 23, icon: LucideIcons.receipt, tone: RpTone.loss, isCount: true),
+      RpKpi(label: 'تفعيل', value: merged ? 311 : 182, icon: LucideIcons.zap300, tone: RpTone.brand, isCount: true),
+      RpKpi(label: 'تمديد', value: merged ? 109 : 64, icon: LucideIcons.repeat300, tone: RpTone.info, isCount: true),
+      RpKpi(label: 'صرفيّة', value: merged ? 39 : 23, icon: LucideIcons.receipt300, tone: RpTone.loss, isCount: true),
     ];
 
 List<RpDay> _days({required bool merged}) {
   RpCompany? c(RpCompany x) => merged ? x : null;
   return [
     RpDay(date: '2026/11/22', count: merged ? 26 : 14, sum: merged ? 2190000 : 1250000, rows: [
-      RpRow(icon: LucideIcons.zap, tone: RpTone.money, title: 'محمد عبد الله', detail: 'تفعيل نقدي · FTTH 50 ميغا · علي حسن', amount: 35000, time: '18:05', company: c(_sup)),
-      RpRow(icon: LucideIcons.banknote, tone: RpTone.money, title: 'سارة علي', detail: 'تسديد دين · زينب (موظّفة)', amount: 20000, time: '17:40', company: c(_earth)),
-      RpRow(icon: LucideIcons.creditCard, tone: RpTone.debt, title: 'حسن كاظم', detail: 'تفعيل بالدين · Gaming 100 · مصطفى كريم', amount: 45000, time: '16:12', company: c(_sup)),
-      RpRow(icon: LucideIcons.receipt, tone: RpTone.loss, title: 'إيجار البرج', detail: 'صرفيّة · علي حسن', amount: 150000, time: '12:00', negative: true, company: c(_earth)),
+      RpRow(icon: LucideIcons.zap300, tone: RpTone.money, title: 'محمد عبد الله', detail: 'تفعيل نقدي · FTTH 50 ميغا · علي حسن', amount: 35000, time: '18:05', company: c(_sup)),
+      RpRow(icon: LucideIcons.banknote300, tone: RpTone.money, title: 'سارة علي', detail: 'تسديد دين · زينب (موظّفة)', amount: 20000, time: '17:40', company: c(_earth)),
+      RpRow(icon: LucideIcons.creditCard300, tone: RpTone.debt, title: 'حسن كاظم', detail: 'تفعيل بالدين · Gaming 100 · مصطفى كريم', amount: 45000, time: '16:12', company: c(_sup)),
+      RpRow(icon: LucideIcons.receipt300, tone: RpTone.loss, title: 'إيجار البرج', detail: 'صرفيّة · علي حسن', amount: 150000, time: '12:00', negative: true, company: c(_earth)),
     ]),
     RpDay(date: '2026/11/21', count: merged ? 37 : 22, sum: merged ? 3060000 : 1780000, rows: [
-      RpRow(icon: LucideIcons.repeat, tone: RpTone.brand, title: 'زهراء محمود', detail: 'تمديد شهر · D-Active 75 · حسين (موظّف)', amount: 25000, time: '21:30', company: c(_sup)),
-      RpRow(icon: LucideIcons.zap, tone: RpTone.money, title: 'علي جبار', detail: 'تفعيل نقدي · FTTH 50 ميغا · حيدر جاسم', amount: 35000, time: '20:15', company: c(_earth)),
+      RpRow(icon: LucideIcons.repeat300, tone: RpTone.brand, title: 'زهراء محمود', detail: 'تمديد شهر · D-Active 75 · حسين (موظّف)', amount: 25000, time: '21:30', company: c(_sup)),
+      RpRow(icon: LucideIcons.zap300, tone: RpTone.money, title: 'علي جبار', detail: 'تفعيل نقدي · FTTH 50 ميغا · حيدر جاسم', amount: 35000, time: '20:15', company: c(_earth)),
     ]),
   ];
 }
@@ -127,7 +127,7 @@ Widget _pageNow(String title, List<Widget> parts) => Scaffold(
         scrolledUnderElevation: 0,
         title: Text(title, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
         iconTheme: IconThemeData(color: AppColors.textHi),
-        leading: const Icon(LucideIcons.arrowRight),
+        leading: const Icon(LucideIcons.arrowRight300),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
@@ -177,10 +177,10 @@ Widget _activations() => _page('التفعيلات والتمديدات', [
       const RpPeriodBar(period: _period, compareOn: true, compareWith: _cmp),
       const RpFilterBar(chips: [RpChip('الباقة: FTTH 50 ميغا'), RpChip('الموظّف: زينب')]),
       const RpKpiGrid(compareWith: _vs, kpis: [
-        RpKpi(label: 'التفعيلات', value: 182, unit: 'تفعيل', isCount: true, icon: LucideIcons.zap, tone: RpTone.brand, delta: 0.06),
-        RpKpi(label: 'التمديدات', value: 64, unit: 'تمديد', isCount: true, icon: LucideIcons.repeat, tone: RpTone.info, delta: 0.12),
-        RpKpi(label: 'نقداً', value: 9350000, icon: LucideIcons.wallet, tone: RpTone.money, delta: 0.09),
-        RpKpi(label: 'بالدين', value: 3250000, icon: LucideIcons.creditCard, tone: RpTone.debt, delta: -0.04, upIsGood: false),
+        RpKpi(label: 'التفعيلات', value: 182, unit: 'تفعيل', isCount: true, icon: LucideIcons.zap300, tone: RpTone.brand, delta: 0.06),
+        RpKpi(label: 'التمديدات', value: 64, unit: 'تمديد', isCount: true, icon: LucideIcons.repeat300, tone: RpTone.info, delta: 0.12),
+        RpKpi(label: 'نقداً', value: 9350000, icon: LucideIcons.wallet300, tone: RpTone.money, delta: 0.09),
+        RpKpi(label: 'بالدين', value: 3250000, icon: LucideIcons.creditCard300, tone: RpTone.debt, delta: -0.04, upIsGood: false),
       ]),
       RpTrendCard(
         title: 'العدد يوماً بيوم',
@@ -198,11 +198,11 @@ Widget _activations() => _page('التفعيلات والتمديدات', [
       ]),
       const RpRowsCard(total: 246, more: 'عرض المزيد (242)', days: [
         RpDay(date: '2026/11/22', count: 11, sum: 410000, rows: [
-          RpRow(icon: LucideIcons.zap, tone: RpTone.money, title: 'محمد عبد الله', detail: 'تفعيل نقدي · FTTH 50 ميغا · زينب', amount: 35000, time: '18:05'),
-          RpRow(icon: LucideIcons.creditCard, tone: RpTone.debt, title: 'حسن كاظم', detail: 'تفعيل بالدين · FTTH 50 ميغا · زينب', amount: 35000, time: '16:12'),
+          RpRow(icon: LucideIcons.zap300, tone: RpTone.money, title: 'محمد عبد الله', detail: 'تفعيل نقدي · FTTH 50 ميغا · زينب', amount: 35000, time: '18:05'),
+          RpRow(icon: LucideIcons.creditCard300, tone: RpTone.debt, title: 'حسن كاظم', detail: 'تفعيل بالدين · FTTH 50 ميغا · زينب', amount: 35000, time: '16:12'),
         ]),
         RpDay(date: '2026/11/21', count: 9, sum: 315000, rows: [
-          RpRow(icon: LucideIcons.repeat, tone: RpTone.brand, title: 'زهراء محمود', detail: 'تمديد شهر · FTTH 50 ميغا · زينب', amount: 35000, time: '21:30'),
+          RpRow(icon: LucideIcons.repeat300, tone: RpTone.brand, title: 'زهراء محمود', detail: 'تمديد شهر · FTTH 50 ميغا · زينب', amount: 35000, time: '21:30'),
         ]),
       ]),
       const RpExportBar(),
@@ -276,11 +276,11 @@ RpDrillSheet _drill() => RpDrillSheet(
       chips: const [RpChip('المدير: علي (سوبرنت)، حيدر (ايرث لنك)')],
       rows: const RpRowsCard(total: 41, more: 'عرض المزيد (37)', days: [
         RpDay(date: '2026/11/22', count: 3, sum: 125000, rows: [
-          RpRow(icon: LucideIcons.creditCard, tone: RpTone.debt, title: 'حسن كاظم', detail: 'تفعيل بالدين · Gaming 100 · علي حسن', amount: 45000, time: '16:12', company: _sup),
-          RpRow(icon: LucideIcons.creditCard, tone: RpTone.debt, title: 'نور الهدى', detail: 'تفعيل بالدين · FTTH 50 ميغا · حيدر جاسم', amount: 35000, time: '13:40', company: _earth),
+          RpRow(icon: LucideIcons.creditCard300, tone: RpTone.debt, title: 'حسن كاظم', detail: 'تفعيل بالدين · Gaming 100 · علي حسن', amount: 45000, time: '16:12', company: _sup),
+          RpRow(icon: LucideIcons.creditCard300, tone: RpTone.debt, title: 'نور الهدى', detail: 'تفعيل بالدين · FTTH 50 ميغا · حيدر جاسم', amount: 35000, time: '13:40', company: _earth),
         ]),
         RpDay(date: '2026/11/21', count: 2, sum: 80000, rows: [
-          RpRow(icon: LucideIcons.plus, tone: RpTone.debt, title: 'كرار هادي', detail: 'إضافة دين يدوي · علي حسن', amount: 45000, time: '19:02', company: _sup),
+          RpRow(icon: LucideIcons.plus300, tone: RpTone.debt, title: 'كرار هادي', detail: 'إضافة دين يدوي · علي حسن', amount: 45000, time: '19:02', company: _sup),
         ]),
       ]),
     );

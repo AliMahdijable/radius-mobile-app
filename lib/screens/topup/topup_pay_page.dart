@@ -395,7 +395,7 @@ class _TopupPayPageState extends State<TopupPayPage> {
           'قد يتأخّر الرصيد حتى يُتحقَّق منه.\nوإن لم تدفع فلن يُخصم شيء.',
       confirmLabel: 'إغلاق',
       cancelLabel: 'متابعة الدفع',
-      icon: LucideIcons.triangleAlert,
+      icon: LucideIcons.triangleAlert300,
       tone: AppTone.warning,
     );
     if (sure != true || _done || !mounted) return;
@@ -435,7 +435,7 @@ class _TopupPayPageState extends State<TopupPayPage> {
           leading: IconButton(
             onPressed: _askClose,
             tooltip: 'إغلاق',
-            icon: Icon(LucideIcons.x, color: AppColors.textHi, size: 22),
+            icon: Icon(LucideIcons.x300, color: AppColors.textHi, size: 22),
           ),
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,7 +453,7 @@ class _TopupPayPageState extends State<TopupPayPage> {
               // زين كاش نفسها قبل أن يكتب رقم محفظته.
               Row(
                 children: [
-                  Icon(LucideIcons.lock, size: 11, color: AppColors.success),
+                  Icon(LucideIcons.lock300, size: 11, color: AppColors.success),
                   const SizedBox(width: Sp.xs),
                   Flexible(
                     child: Text(
@@ -528,7 +528,7 @@ class _SafetyNote extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.sm),
           child: Row(
             children: [
-              Icon(LucideIcons.info, size: 14, color: AppColors.textMid),
+              Icon(LucideIcons.info300, size: 14, color: AppColors.textMid),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(
@@ -578,7 +578,7 @@ class _LoadFailed extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.wifiOff, size: 36, color: AppColors.textLow),
+              Icon(LucideIcons.wifiOff300, size: 36, color: AppColors.textLow),
               const SizedBox(height: Sp.md),
               Text('تعذّر تحميل صفحة الدفع',
                   textAlign: TextAlign.center,
@@ -590,7 +590,7 @@ class _LoadFailed extends StatelessWidget {
               const SizedBox(height: Sp.lg),
               FilledButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                icon: const Icon(LucideIcons.refreshCw300, size: 16),
                 label: const Text('إعادة المحاولة'),
               ),
             ],

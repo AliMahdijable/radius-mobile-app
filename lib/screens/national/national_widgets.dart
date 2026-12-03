@@ -84,12 +84,12 @@ class _NationalSearchFieldState extends State<NationalSearchField> {
           hintText: fits ? widget.hint : (shrinks ? null : 'بحث'),
           hint: fits || !shrinks ? null : FitLine(child: Text(widget.hint, style: hintStyle, maxLines: 1, overflow: TextOverflow.ellipsis)),
           hintStyle: hintStyle,
-          prefixIcon: Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
+          prefixIcon: Icon(LucideIcons.search300, size: 18, color: AppColors.textMid),
           suffixIcon: _ctrl.text.isEmpty
               ? null
               : IconButton(
                   tooltip: 'مسح',
-                  icon: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                   onPressed: () {
                     _ctrl.clear();
                     setState(() {});
@@ -133,7 +133,7 @@ class NationalFilterButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.slidersHorizontal, size: 18, color: on ? AppColors.brand : AppColors.textMid),
+              Icon(LucideIcons.slidersHorizontal300, size: 18, color: on ? AppColors.brand : AppColors.textMid),
               const SizedBox(width: 6),
               Text('التصفية', style: AppType.label(color: on ? AppColors.brand : AppColors.textHi)),
               if (on) ...[
@@ -278,7 +278,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
     Theme.of(context); // theme-dep
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.slidersHorizontal,
+        icon: LucideIcons.slidersHorizontal300,
         title: 'التصفية',
         subtitle: 'اختر ثمّ «تطبيق»',
         onClose: () => Navigator.of(context).pop(),
@@ -308,7 +308,7 @@ class _FiltersSheetState extends State<_FiltersSheet> {
       ),
       footer: SheetFooterBar(
         label: 'تطبيق',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: () => Navigator.of(context).pop(Map<String, String>.from(_v)),
       ),
     );
@@ -337,11 +337,11 @@ class NationalStateBox extends StatelessWidget {
         onRetry = null,
         busy = true;
   const NationalStateBox.pending({super.key, this.text = 'جارٍ الجلب من بوّابة المشروع الوطني…'})
-      : icon = LucideIcons.hourglass,
+      : icon = LucideIcons.hourglass300,
         onRetry = null,
         busy = true;
   const NationalStateBox.error({super.key, required this.text, required this.onRetry})
-      : icon = LucideIcons.circleAlert,
+      : icon = LucideIcons.circleAlert300,
         busy = false;
   const NationalStateBox.empty({super.key, required this.text, required IconData this.icon})
       : onRetry = null,
@@ -379,7 +379,7 @@ class NationalStateBox extends StatelessWidget {
             const SizedBox(height: Sp.md),
             OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              icon: const Icon(LucideIcons.refreshCw300, size: 16),
               label: const Text('إعادة المحاولة'),
             ),
           ],

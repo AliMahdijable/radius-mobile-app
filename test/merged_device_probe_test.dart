@@ -268,7 +268,7 @@ void main() {
     expect(srv.open.where((o) => o.uri.path == '/api/subscribers/u2/device'), isEmpty,
         reason: 'لا شيء من الشركة المفتوحة');
     srv.routed.clear();
-    await t.tap(find.byIcon(LucideIcons.settings));
+    await t.tap(find.byIcon(LucideIcons.settings300));
     await settle(t, seconds: 1);
     expect(find.textContaining('يعمل من الشركة وحدها'), findsNothing, reason: 'لم يعد «للشركة وحدها»');
     expect(find.byType(DeviceConfigSheet), findsOneWidget);

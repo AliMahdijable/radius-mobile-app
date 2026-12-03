@@ -174,13 +174,13 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
                   const SizedBox(height: Sp.md),
                   if (_failed)
                     _Notice(
-                      icon: LucideIcons.triangleAlert,
+                      icon: LucideIcons.triangleAlert300,
                       text: 'تعذّر جلب قائمة المدراء — اسحب للتحديث',
                       tone: AppColors.errorFill,
                     )
                   else if (list.isEmpty)
                     _Notice(
-                      icon: LucideIcons.users,
+                      icon: LucideIcons.users300,
                       text: 'لا يوجد مدراء فرعيّون تحت حسابك',
                       tone: AppColors.textLow,
                     )
@@ -196,7 +196,7 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
                   if (_sections.isNotEmpty) ...[
                     const SizedBox(height: Sp.lg),
                     const _GroupLabel(
-                      icon: LucideIcons.layoutDashboard,
+                      icon: LucideIcons.layoutDashboard300,
                       title: 'ما يظهر في الرئيسيّة',
                       // إخفاء القسم يُسقط نداءه كذلك — فالفائدة سرعة
                       // إقلاع لا ترتيب شاشة فقط. يستحقّ أن يُقال.
@@ -235,7 +235,7 @@ class _Explainer extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.eyeOff, size: 16, color: AppColors.textMid),
+          Icon(LucideIcons.eyeOff300, size: 16, color: AppColors.textMid),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Column(
@@ -332,7 +332,7 @@ class _ManagerCard extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: Icon(
-                    on ? LucideIcons.eyeOff : LucideIcons.userCog,
+                    on ? LucideIcons.eyeOff300 : LucideIcons.userCog300,
                     size: 15,
                     color: on ? AppColors.warning : AppColors.textLow,
                   ),
@@ -363,13 +363,13 @@ class _ManagerCard extends StatelessWidget {
           ),
           Divider(height: 1, color: AppColors.border),
           _MiniToggle(
-            icon: LucideIcons.users,
+            icon: LucideIcons.users300,
             label: 'إخفاء مشتركيه',
             value: manager.hideSubscribers,
             onChanged: busy ? null : onSubscribers,
           ),
           _MiniToggle(
-            icon: LucideIcons.wallet,
+            icon: LucideIcons.wallet300,
             label: 'إخفاء ديونه',
             value: manager.hideDebts,
             onChanged: busy ? null : onDebts,
@@ -477,7 +477,7 @@ class _SectionRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            section.hidden ? LucideIcons.eyeOff : LucideIcons.eye,
+            section.hidden ? LucideIcons.eyeOff300 : LucideIcons.eye300,
             size: 15,
             color: section.hidden ? AppColors.warning : AppColors.textLow,
           ),

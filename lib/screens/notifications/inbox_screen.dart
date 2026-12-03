@@ -400,7 +400,7 @@ class _InboxScreenState extends State<InboxScreen> {
                 if (unread == 0) return const SizedBox.shrink();
                 return TextButton.icon(
                   onPressed: () => InboxService.markAllRead(),
-                  icon: Icon(LucideIcons.checkCheck,
+                  icon: Icon(LucideIcons.checkCheck300,
                       size: 16, color: AppColors.brand),
                   label: Text(
                     'notifications.mark_all_read'.tr(),
@@ -445,7 +445,7 @@ class _InboxScreenState extends State<InboxScreen> {
                       title: 'notifications.app_notifications'.tr(),
                       count: items.length,
                       color: AppColors.brand,
-                      icon: LucideIcons.bell,
+                      icon: LucideIcons.bell300,
                     ),
                     ..._buildGroups(items),
                     const SizedBox(height: Sp.md),
@@ -455,14 +455,14 @@ class _InboxScreenState extends State<InboxScreen> {
                       title: 'notifications.expired_today'.tr(),
                       count: _big || _mergedTotals ? _expiredTotal : _expiredToday.length,
                       color: AppColors.error,
-                      icon: LucideIcons.circleAlert,
+                      icon: LucideIcons.circleAlert300,
                     ),
                     for (final s in _expiredToday) ...[
                       _SubscriberAlertRow(
                         sub: s,
                         detail: 'notifications.sub_expired_today'.tr(),
                         color: AppColors.error,
-                        icon: LucideIcons.timerOff,
+                        icon: LucideIcons.timerOff300,
                         onTap: () => _openSubscriber(s),
                       ),
                       const SizedBox(height: 4),
@@ -475,14 +475,14 @@ class _InboxScreenState extends State<InboxScreen> {
                       title: 'notifications.near_expiry_section'.tr(),
                       count: _big || _mergedTotals ? _nearTotal : _nearExpiry.length,
                       color: AppColors.warning,
-                      icon: LucideIcons.triangleAlert,
+                      icon: LucideIcons.triangleAlert300,
                     ),
                     for (final s in _nearExpiry) ...[
                       _SubscriberAlertRow(
                         sub: s,
                         detail: _formatRemaining(s.parsedExpiration),
                         color: AppColors.warning,
-                        icon: LucideIcons.clock,
+                        icon: LucideIcons.clock300,
                         onTap: () => _openSubscriber(s),
                       ),
                       const SizedBox(height: 4),
@@ -538,7 +538,7 @@ class _InboxScreenState extends State<InboxScreen> {
               color: AppColors.dangerSoftBg,
               borderRadius: BorderRadius.circular(R.md),
             ),
-            child: Icon(LucideIcons.trash2, size: 18, color: AppColors.error),
+            child: Icon(LucideIcons.trash2300, size: 18, color: AppColors.error),
           ),
           child: _NotificationRow(
             n: n,
@@ -556,7 +556,7 @@ class _InboxScreenState extends State<InboxScreen> {
         child: Center(
           child: Column(
             children: [
-              Icon(LucideIcons.bellOff, size: 40, color: AppColors.textLow),
+              Icon(LucideIcons.bellOff300, size: 40, color: AppColors.textLow),
               const SizedBox(height: 12),
               Text('notifications.empty_title'.tr(),
                   style: AppType.label(color: AppColors.textMid)),
@@ -768,7 +768,7 @@ class _SubscriberAlertRow extends StatelessWidget {
                         (sub.lastOnline?.isNotEmpty ?? false)) ...[
                       const SizedBox(height: 4),
                       _InboxInfoChip(
-                        icon: LucideIcons.history,
+                        icon: LucideIcons.history300,
                         text:
                             'آخر اتصال: ${_formatLastOnlineInbox(sub.lastOnline!)}',
                       ),
@@ -788,18 +788,18 @@ class _SubscriberAlertRow extends StatelessWidget {
                           if ((sub.downloadBytes ?? 0) > 0 ||
                               (sub.uploadBytes ?? 0) > 0)
                             _InboxInfoChip(
-                              icon: LucideIcons.arrowDownUp,
+                              icon: LucideIcons.arrowDownUp300,
                               text:
                                   '${_fmtBytesInbox(sub.downloadBytes ?? 0)} ↓ / ${_fmtBytesInbox(sub.uploadBytes ?? 0)} ↑',
                             ),
                           if (sub.ipAddress?.isNotEmpty ?? false)
                             _InboxInfoChip(
-                              icon: LucideIcons.globe,
+                              icon: LucideIcons.globe300,
                               text: sub.ipAddress!,
                             ),
                           if (sub.deviceVendor?.isNotEmpty ?? false)
                             _InboxInfoChip(
-                              icon: LucideIcons.router,
+                              icon: LucideIcons.router300,
                               text: sub.deviceVendor!,
                             ),
                         ],
@@ -808,7 +808,7 @@ class _SubscriberAlertRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ],
           ),
         ),
@@ -1005,37 +1005,37 @@ class _NotificationRow extends StatelessWidget {
     switch (k) {
       case NotificationKind.nearExpiryDigest:
         return _KindMeta(
-          icon: LucideIcons.alarmClock,
+          icon: LucideIcons.alarmClock300,
           color: AppColors.warning,
           fallbackTitle: 'notifications.digest_near_expiry'.tr(),
         );
       case NotificationKind.expiredTodayDigest:
         return _KindMeta(
-          icon: LucideIcons.circleAlert,
+          icon: LucideIcons.circleAlert300,
           color: AppColors.error,
           fallbackTitle: 'notifications.digest_expired_today'.tr(),
         );
       case NotificationKind.managerDebt:
         return _KindMeta(
-          icon: LucideIcons.creditCard,
+          icon: LucideIcons.creditCard300,
           color: AppColors.error,
           fallbackTitle: 'notifications.mgr_debt'.tr(),
         );
       case NotificationKind.managerBalance:
         return _KindMeta(
-          icon: LucideIcons.banknote,
+          icon: LucideIcons.banknote300,
           color: AppColors.success,
           fallbackTitle: 'notifications.mgr_balance_update'.tr(),
         );
       case NotificationKind.nationalTicket:
         return _KindMeta(
-          icon: LucideIcons.headset,
+          icon: LucideIcons.headset300,
           color: AppColors.info,
           fallbackTitle: 'notifications.national_ticket'.tr(),
         );
       case NotificationKind.other:
         return _KindMeta(
-          icon: LucideIcons.bell,
+          icon: LucideIcons.bell300,
           color: AppColors.brand,
           fallbackTitle: 'notifications.other'.tr(),
         );

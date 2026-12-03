@@ -123,7 +123,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
         iconTheme: IconThemeData(color: AppColors.textHi),
         actions: [
           IconButton(
-            icon: Icon(LucideIcons.check, color: AppColors.success),
+            icon: Icon(LucideIcons.check300, color: AppColors.success),
             tooltip: 'تأكيد',
             onPressed: () => Navigator.of(context).pop(_center),
           ),
@@ -185,7 +185,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
                             height: 20,
                             child: CircularProgressIndicator(
                                 strokeWidth: 2.2, color: AppColors.success))
-                        : const Icon(LucideIcons.locateFixed),
+                        : const Icon(LucideIcons.locateFixed300),
                   ),
                 ),
                 if (_error != null)
@@ -203,7 +203,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(LucideIcons.triangleAlert,
+                          Icon(LucideIcons.triangleAlert300,
                               size: 15, color: AppColors.error),
                           const SizedBox(width: 8),
                           Expanded(
@@ -253,7 +253,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
                   height: 46,
                   child: FilledButton.icon(
                     onPressed: () => Navigator.of(context).pop(_center),
-                    icon: const Icon(LucideIcons.check, size: 16),
+                    icon: const Icon(LucideIcons.check300, size: 16),
                     label: Text(
                       'تأكيد الموقع',
                       style: TextStyle(
@@ -285,7 +285,7 @@ class _Pin extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(LucideIcons.mapPin, size: 44, color: AppColors.success),
+        Icon(LucideIcons.mapPin300, size: 44, color: AppColors.success),
         const SizedBox(
           width: 10,
           height: 4,

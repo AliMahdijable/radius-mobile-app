@@ -202,7 +202,7 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
     final ready = !_loading && _error == null && _targets.isNotEmpty && _range.length > 0;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         title: 'cards.transfer_title'.tr(),
         subtitle: isoJoin([
           iso(s.series),
@@ -216,7 +216,7 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
               label: _confirming && n != null
                   ? 'cards.transfer_confirm'.tr(namedArgs: {'cards': cardsCount(context, n)})
                   : 'cards.transfer_submit'.tr(),
-              icon: _confirming ? LucideIcons.circleCheck : LucideIcons.send,
+              icon: _confirming ? LucideIcons.circleCheck300 : LucideIcons.send300,
               color: _confirming ? AppTone.warning.fill : null,
               enabled: _valid,
               busy: _busy,
@@ -239,14 +239,14 @@ class _CardTransferSheetState extends State<CardTransferSheet> {
     final err = _error;
     if (err != null) {
       return _note(
-        LucideIcons.circleAlert,
+        LucideIcons.circleAlert300,
         err,
         tone: AppTone.danger,
         action: TextButton(onPressed: _load, child: Text('common.retry'.tr())),
       );
     }
-    if (_range.length < 1) return _note(LucideIcons.inbox, 'cards.transfer_empty'.tr());
-    if (_targets.isEmpty) return _note(LucideIcons.users, 'cards.transfer_no_targets'.tr());
+    if (_range.length < 1) return _note(LucideIcons.inbox300, 'cards.transfer_empty'.tr());
+    if (_targets.isEmpty) return _note(LucideIcons.users300, 'cards.transfer_no_targets'.tr());
 
     final target = _target;
     final n = _moving;

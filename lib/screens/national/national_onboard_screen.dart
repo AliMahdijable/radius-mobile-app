@@ -350,7 +350,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
           message: r.message ?? 'أُرسل طلبٌ لصاحب هذه البطاقة قبل قليل',
           confirmLabel: 'أرسله',
           cancelLabel: 'تراجع',
-          icon: LucideIcons.copy,
+          icon: LucideIcons.copy300,
           tone: AppTone.warning,
         );
         if (go == true && mounted) await _submit(confirmRepeat: true);
@@ -443,7 +443,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
       suffix: IconButton(
         tooltip: 'من التقويم',
         visualDensity: VisualDensity.compact,
-        icon: Icon(LucideIcons.calendar, size: 18, color: AppColors.textMid),
+        icon: Icon(LucideIcons.calendar300, size: 18, color: AppColors.textMid),
         onPressed: _busy
             ? null
             : () async {
@@ -501,7 +501,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
                       if (p.state == _Up.busy)
                         const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                       else
-                        Icon(p.state == _Up.done ? LucideIcons.check : LucideIcons.camera, size: 15, color: p.state == _Up.done ? AppColors.success : AppColors.textMid),
+                        Icon(p.state == _Up.done ? LucideIcons.check300 : LucideIcons.camera300, size: 15, color: p.state == _Up.done ? AppColors.success : AppColors.textMid),
                       const SizedBox(width: Sp.xs),
                       Flexible(child: FitLine(alignment: Alignment.center, child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textHi)))),
                     ]),
@@ -570,7 +570,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
       Row(children: [
         TextButton.icon(
           onPressed: _busy ? null : _clearSignature,
-          icon: const Icon(LucideIcons.eraser, size: 15),
+          icon: const Icon(LucideIcons.eraser300, size: 15),
           label: const Text('مسح التوقيع'),
         ),
         const SizedBox(width: Sp.sm),
@@ -613,7 +613,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
           ),
         OutlinedButton.icon(
           onPressed: _idChecking || _busy || ['idNumber', 'familyNumber', 'idPlace', 'idIssued', 'birthday'].any(e.containsKey) ? null : _checkId,
-          icon: _idChecking ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.shieldCheck, size: 16),
+          icon: _idChecking ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.shieldCheck300, size: 16),
           label: const Text('فحص البطاقة'),
         ),
         if (_idCheck != null)
@@ -648,7 +648,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
                   }
                   if (p != null && mounted) setState(() => _gps = p);
                 },
-          icon: Icon(_gps == null ? LucideIcons.mapPin : LucideIcons.mapPinCheck, size: 16),
+          icon: Icon(_gps == null ? LucideIcons.mapPin300 : LucideIcons.mapPinCheck300, size: 16),
           label: Text(_gps == null ? 'حدّد على الخريطة' : '${_gps!.lat.toStringAsFixed(6)}, ${_gps!.lng.toStringAsFixed(6)}', textDirection: TextDirection.ltr),
         ),
         if (_show(e, 'gps') != null) Text(_show(e, 'gps')!, style: AppType.micro(color: AppColors.error)),
@@ -686,7 +686,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
           padding: const EdgeInsets.all(Sp.md),
           decoration: BoxDecoration(color: AppColors.successSoftBg, borderRadius: BorderRadius.circular(R.md)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(LucideIcons.circleCheck, size: 18, color: AppColors.success),
+            Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text('أُرسل الطلب لبوّابة المشروع الوطني ويظهر في «الطلبات». وصل رمزٌ لهاتف المشترك ${_done?.to ?? ''}.',
@@ -716,7 +716,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
           const SizedBox(height: Sp.sm),
           FilledButton.icon(
             onPressed: _otpBusy || !RegExp(r'^\d{4,8}$').hasMatch(onboardLatin(_t('otp'))) ? null : _checkOtp,
-            icon: _otpBusy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.shieldCheck, size: 16),
+            icon: _otpBusy ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.shieldCheck300, size: 16),
             label: const Text('تأكيد الرمز'),
           ),
           if (_otpRes != null)
@@ -759,7 +759,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
             iconTheme: IconThemeData(color: AppColors.textHi),
             leading: IconButton(
               tooltip: 'رجوع',
-              icon: const Icon(LucideIcons.arrowRight),
+              icon: const Icon(LucideIcons.arrowRight300),
               onPressed: _busy ? null : () => Navigator.of(context).pop(_done != null),
             ),
           ),
@@ -782,7 +782,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
                   padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.md),
                   child: FilledButton.icon(
                     onPressed: _busy || _photos.values.any((p) => p.state == _Up.busy) ? null : () => _submit(),
-                    icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.userPlus, size: 18),
+                    icon: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(LucideIcons.userPlus300, size: 18),
                     label: const Text('إرسال الطلب'),
                   ),
                 ),

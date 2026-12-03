@@ -78,7 +78,7 @@ class _SubBalanceRequestScreenState extends State<SubBalanceRequestScreen> {
       message: 'طلب ${balanceReqIqd(r.amount)} — يُحذف من قائمة مديرك',
       confirmLabel: 'إلغاء الطلب',
       tone: AppTone.danger,
-      icon: LucideIcons.x,
+      icon: LucideIcons.x300,
     );
     if (yes != true || !mounted) return;
     final res = await BalanceRequestsApi.cancel(r.id);
@@ -137,13 +137,13 @@ class _SubBalanceRequestScreenState extends State<SubBalanceRequestScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
                   ),
                   onPressed: me.canRequest && open.isEmpty ? () => _request(me) : null,
-                  icon: Icon(LucideIcons.handCoins, size: 20, color: me.canRequest && open.isEmpty ? AppColors.onBrand : AppColors.textLow),
+                  icon: Icon(LucideIcons.handCoins300, size: 20, color: me.canRequest && open.isEmpty ? AppColors.onBrand : AppColors.textLow),
                   label: Text(open.isEmpty ? 'طلب رصيد' : 'عندك طلب بانتظار مديرك',
                       style: AppType.button(color: me.canRequest && open.isEmpty ? AppColors.onBrand : AppColors.textLow)),
                 ),
                 if (!me.canRequest) ...[
                   const SizedBox(height: Sp.sm),
-                  const BalanceReqHint(icon: LucideIcons.lock, text: 'طلب الرصيد لمدير الصفحة وحده'),
+                  const BalanceReqHint(icon: LucideIcons.lock300, text: 'طلب الرصيد لمدير الصفحة وحده'),
                 ],
                 const SizedBox(height: Sp.lg),
                 const _SectionLabel('مديرك'),
@@ -154,7 +154,7 @@ class _SubBalanceRequestScreenState extends State<SubBalanceRequestScreen> {
                   _PayCard(pay: me.pay, owner: parent.title),
                   const SizedBox(height: Sp.sm),
                   const BalanceReqHint(
-                    icon: LucideIcons.info,
+                    icon: LucideIcons.info300,
                     text: 'حوّل وأرسل صورة الحوالة مع الطلب — أو اطلب «كاش» وسلّمه باليد، أو «آجل» يصير ديناً عليك',
                   ),
                 ],
@@ -214,7 +214,7 @@ class _Hero extends StatelessWidget {
       decoration: BoxDecoration(color: AppColors.brandSurface, borderRadius: BorderRadius.circular(R.card)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(LucideIcons.wallet, size: 18, color: AppColors.onBrandSecondary),
+          const Icon(LucideIcons.wallet300, size: 18, color: AppColors.onBrandSecondary),
           const SizedBox(width: Sp.sm),
           Text('رصيدك بالساس', style: AppType.label(color: AppColors.onBrandSecondary)),
         ]),
@@ -229,10 +229,10 @@ class _Hero extends StatelessWidget {
         Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
           if (last != null)
             _HeroChip(
-              icon: LucideIcons.history,
+              icon: LucideIcons.history300,
               text: 'آخر شحن ${balanceReqWhen(last)}${me.lastDepositLoan ? ' (آجل)' : ''}',
             ),
-          if (me.pending > 0) const _HeroChip(icon: LucideIcons.hourglass, text: 'طلبٌ بانتظار مديرك'),
+          if (me.pending > 0) const _HeroChip(icon: LucideIcons.hourglass300, text: 'طلبٌ بانتظار مديرك'),
         ]),
       ]),
     );
@@ -289,7 +289,7 @@ class _ParentCard extends StatelessWidget {
         if (wa != null)
           _RoundAction(
             key: const ValueKey('balreq-parent-wa'),
-            icon: LucideIcons.messageCircle,
+            icon: LucideIcons.messageCircle300,
             label: 'واتساب',
             tone: AppTone.whatsapp,
             onTap: () => _open(context, Uri.parse('https://wa.me/${waPhone(wa)}')),
@@ -298,7 +298,7 @@ class _ParentCard extends StatelessWidget {
           const SizedBox(width: Sp.sm),
           _RoundAction(
             key: const ValueKey('balreq-parent-call'),
-            icon: LucideIcons.phone,
+            icon: LucideIcons.phone300,
             label: 'اتصال',
             tone: AppTone.brand,
             onTap: () => _open(context, Uri(scheme: 'tel', path: tel.replaceAll(RegExp(r'[^0-9+]'), ''))),
@@ -341,9 +341,9 @@ class _PayCard extends StatelessWidget {
     // «باركود الدفع» (٢٥ نوفمبر): كلّ طريقةٍ برقمها أو باركودها أو كليهما كما اختار مديرك
     final rows = <Widget>[
       if (pay.zaincash != null || pay.zaincashQr != null)
-        _PayWay(id: 'balreq-pay-zaincash', icon: LucideIcons.smartphone, title: 'زين كاش', value: pay.zaincash, qr: pay.zaincashQr, owner: owner),
+        _PayWay(id: 'balreq-pay-zaincash', icon: LucideIcons.smartphone300, title: 'زين كاش', value: pay.zaincash, qr: pay.zaincashQr, owner: owner),
       if (pay.master != null || pay.masterQr != null)
-        _PayWay(id: 'balreq-pay-master', icon: LucideIcons.creditCard, title: 'ماستر كارد', value: pay.master, qr: pay.masterQr, owner: owner),
+        _PayWay(id: 'balreq-pay-master', icon: LucideIcons.creditCard300, title: 'ماستر كارد', value: pay.master, qr: pay.masterQr, owner: owner),
     ];
     return BalanceReqCard(
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.sm),
@@ -356,7 +356,7 @@ class _PayCard extends StatelessWidget {
           Divider(height: 1, color: AppColors.border),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: Sp.sm),
-            child: BalanceReqHint(icon: LucideIcons.stickyNote, text: pay.note!),
+            child: BalanceReqHint(icon: LucideIcons.stickyNote300, text: pay.note!),
           ),
         ],
       ]),
@@ -447,7 +447,7 @@ class _PayRow extends StatelessWidget {
               ]),
             ),
             const SizedBox(width: Sp.sm),
-            Icon(LucideIcons.copy, size: 16, color: AppColors.textLow),
+            Icon(LucideIcons.copy300, size: 16, color: AppColors.textLow),
           ]),
         ),
       );
@@ -479,7 +479,7 @@ class _MyRequestCard extends StatelessWidget {
               const SizedBox(height: Sp.xs),
               Wrap(spacing: Sp.sm, runSpacing: Sp.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 BalanceReqMethodChip(r),
-                if (r.hasImage) const ToneChip(label: 'بوصل', icon: LucideIcons.image, dense: true),
+                if (r.hasImage) const ToneChip(label: 'بوصل', icon: LucideIcons.image300, dense: true),
                 Text(balanceReqWhen(r.createdAt), style: AppType.muted()),
               ]),
             ]),
@@ -490,14 +490,14 @@ class _MyRequestCard extends StatelessWidget {
             const SizedBox(width: Sp.xs),
             Padding(
               padding: const EdgeInsets.only(top: 3),
-              child: Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              child: Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ),
           ],
         ]),
         if (d != null) ...[
           const SizedBox(height: Sp.md),
           BalanceReqHint(
-            icon: LucideIcons.circleCheck,
+            icon: LucideIcons.circleCheck300,
             tone: AppTone.success,
             text: [
               '${parent.title} شحن ${balanceReqIqd(d.amount ?? r.amount)}',
@@ -511,11 +511,11 @@ class _MyRequestCard extends StatelessWidget {
         // سطرٌ هادئ إن كتبه، وكاملاً بالتفاصيل
         if (r.status == 'rejected' && r.rejectReason != null) ...[
           const SizedBox(height: Sp.sm),
-          BalanceReqHint(key: ValueKey('balreq-reason-${r.id}'), icon: LucideIcons.messageSquareText, text: 'السبب: ${r.rejectReason}'),
+          BalanceReqHint(key: ValueKey('balreq-reason-${r.id}'), icon: LucideIcons.messageSquareText300, text: 'السبب: ${r.rejectReason}'),
         ],
         if (r.note != null) ...[
           const SizedBox(height: Sp.sm),
-          BalanceReqHint(icon: LucideIcons.stickyNote, text: r.note!),
+          BalanceReqHint(icon: LucideIcons.stickyNote300, text: r.note!),
         ],
         if (onCancel != null) ...[
           const SizedBox(height: Sp.sm),
@@ -524,7 +524,7 @@ class _MyRequestCard extends StatelessWidget {
             child: TextButton.icon(
               key: ValueKey('balreq-cancel-${r.id}'),
               onPressed: onCancel,
-              icon: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+              icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
               label: Text('إلغاء الطلب', style: AppType.label(color: AppColors.textMid)),
             ),
           ),
@@ -595,7 +595,7 @@ class _MyDetailsSheet extends StatelessWidget {
     };
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         title: 'طلب ${balanceReqIqd(r.amount)}',
         subtitle: '${r.methodLabel.isEmpty ? r.payMethod : r.methodLabel} · ${s.label}',
         onClose: () => Navigator.of(context).pop(),
@@ -787,7 +787,7 @@ class _RequestSheetState extends State<_RequestSheet> {
     final parent = widget.me.parent!;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         title: 'طلب رصيد',
         subtitle: 'من ${parent.title} — يوصله إشعار فوراً',
         onClose: () => Navigator.of(context).pop(),
@@ -826,16 +826,16 @@ class _RequestSheetState extends State<_RequestSheet> {
             Text('حوّلت له', style: AppType.muted()),
             const SizedBox(height: Sp.xs),
             Wrap(spacing: 7, runSpacing: 7, children: [
-              _methodChip('zaincash', 'زين كاش', LucideIcons.smartphone),
-              _methodChip('master', 'ماستر كارد', LucideIcons.creditCard),
-              _methodChip('other', 'أخرى', LucideIcons.landmark),
+              _methodChip('zaincash', 'زين كاش', LucideIcons.smartphone300),
+              _methodChip('master', 'ماستر كارد', LucideIcons.creditCard300),
+              _methodChip('other', 'أخرى', LucideIcons.landmark300),
             ]),
             const SizedBox(height: Sp.sm),
             Text('بلا حوالة', style: AppType.muted()),
             const SizedBox(height: Sp.xs),
             Wrap(spacing: 7, runSpacing: 7, children: [
-              _methodChip('cash', 'كاش باليد', LucideIcons.banknote),
-              _methodChip('loan', 'آجل — دين عليّ', LucideIcons.hourglass),
+              _methodChip('cash', 'كاش باليد', LucideIcons.banknote300),
+              _methodChip('loan', 'آجل — دين عليّ', LucideIcons.hourglass300),
             ]),
             if (_method == 'other') ...[
               const SizedBox(height: Sp.sm),
@@ -846,7 +846,7 @@ class _RequestSheetState extends State<_RequestSheet> {
                 maxLength: 40,
                 maxLines: 1,
                 enabled: !_sending,
-                icon: LucideIcons.landmark,
+                icon: LucideIcons.landmark300,
               ),
             ],
           ]),
@@ -874,7 +874,7 @@ class _RequestSheetState extends State<_RequestSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('balreq-send'),
         label: _amount >= 1000 ? 'إرسال الطلب — ${balanceReqIqd(_amount)}' : 'إرسال الطلب',
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         busy: _sending,
         onPressed: _send,
       ),
@@ -903,12 +903,12 @@ class _ImagePickBox extends StatelessWidget {
           border: Border.all(color: AppColors.border),
         ),
         child: img == null
-            ? Icon(LucideIcons.imagePlus, color: AppColors.textLow)
+            ? Icon(LucideIcons.imagePlus300, color: AppColors.textLow)
             : Image.memory(
                 img,
                 key: const ValueKey('balreq-image-preview'),
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Icon(LucideIcons.imageOff, color: AppColors.textLow),
+                errorBuilder: (_, __, ___) => Icon(LucideIcons.imageOff300, color: AppColors.textLow),
               ),
       ),
       const SizedBox(width: Sp.md),
@@ -921,7 +921,7 @@ class _ImagePickBox extends StatelessWidget {
             onPressed: enabled && !busy ? onPick : null,
             icon: busy
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : Icon(LucideIcons.camera, size: 18, color: AppColors.textHi),
+                : Icon(LucideIcons.camera300, size: 18, color: AppColors.textHi),
             label: Text(img == null ? 'أرفق الصورة' : 'تغيير الصورة', style: AppType.button(color: AppColors.textHi)),
           ),
         ]),

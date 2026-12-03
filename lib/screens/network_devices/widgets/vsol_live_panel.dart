@@ -710,7 +710,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
               color: AppColors.brandSoftBg,
               borderRadius: BorderRadius.circular(R.sm),
             ),
-            child: Icon(LucideIcons.activity, size: 16, color: AppColors.brand),
+            child: Icon(LucideIcons.activity300, size: 16, color: AppColors.brand),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -755,14 +755,14 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             ]),
           ),
           IconButton(
-            icon: const Icon(LucideIcons.refreshCw, size: 16),
+            icon: const Icon(LucideIcons.refreshCw300, size: 16),
             onPressed: _loading ? null : _refreshManually,
             tooltip: 'تحديث الآن',
             color: AppColors.brand,
             visualDensity: VisualDensity.compact,
           ),
           IconButton(
-            icon: Icon(_monitoring ? LucideIcons.pause : LucideIcons.play,
+            icon: Icon(_monitoring ? LucideIcons.pause300 : LucideIcons.play300,
                 size: 16),
             onPressed: () {
               setState(() => _monitoring = !_monitoring);
@@ -785,7 +785,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           border: Border.all(color: AppColors.dangerSoftBorder),
         ),
         child: Row(children: [
-          Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.error),
+          Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.error),
           const SizedBox(width: 8),
           Expanded(
             child: Text(_error!, style: AppType.micro(color: AppColors.error)),
@@ -801,7 +801,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           borderRadius: BorderRadius.circular(R.sm),
         ),
         child: Row(children: [
-          Icon(LucideIcons.server, size: 18, color: AppColors.brand),
+          Icon(LucideIcons.server300, size: 18, color: AppColors.brand),
           const SizedBox(width: 8),
           Expanded(
             child:
@@ -828,7 +828,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 borderRadius: BorderRadius.circular(R.sm),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(LucideIcons.clock, size: 9, color: AppColors.brand),
+                Icon(LucideIcons.clock300, size: 9, color: AppColors.brand),
                 const SizedBox(width: 3),
                 Text(_uptime(s.uptime!),
                     style: AppType.microBold(color: AppColors.brand)),
@@ -845,7 +845,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Expanded(
                 child: _tile(
-              LucideIcons.users,
+              LucideIcons.users300,
               'المشتركون',
               '${s.onusOnline}',
               '/${s.onusTotal}',
@@ -854,7 +854,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             const SizedBox(width: 8),
             Expanded(
                 child: _tile(
-              LucideIcons.splitSquareVertical,
+              LucideIcons.splitSquareVertical300,
               'منافذ PON',
               '${s.ponUp}',
               '/${s.ponPorts.length}',
@@ -863,7 +863,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             const SizedBox(width: 8),
             Expanded(
                 child: _tile(
-              LucideIcons.arrowUpDown,
+              LucideIcons.arrowUpDown300,
               // ⚠️ من منافذ PON لا من جمع المشتركين: ما يمرّ على ONU
               // يمرّ على منفذه، فجمعهما يعدّ البايت مرّتين.
               'مرور PON',
@@ -899,10 +899,10 @@ class _VsolLivePanelState extends State<VsolLivePanel>
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.md, 8, Sp.md, 0),
       child: Wrap(spacing: 6, runSpacing: 6, children: [
-        if (c.cpuPct != null) chip(LucideIcons.cpu, 'CPU ${c.cpuPct}%'),
-        if (c.boxTempC != null) chip(LucideIcons.thermometer, '${c.boxTempC}°C'),
+        if (c.cpuPct != null) chip(LucideIcons.cpu300, 'CPU ${c.cpuPct}%'),
+        if (c.boxTempC != null) chip(LucideIcons.thermometer300, '${c.boxTempC}°C'),
         if (c.ramBytes != null)
-          chip(LucideIcons.memoryStick, 'RAM ${(c.ramBytes! / (1024 * 1024)).round()} MB'),
+          chip(LucideIcons.memoryStick300, 'RAM ${(c.ramBytes! / (1024 * 1024)).round()} MB'),
       ]),
     );
   }
@@ -917,7 +917,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           key: PageStorageKey('vsol-${widget.device.id}-pon'),
           initiallyExpanded: true,
           header: Row(children: [
-            Icon(LucideIcons.splitSquareVertical,
+            Icon(LucideIcons.splitSquareVertical300,
                 size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text('منافذ PON (${s.ponUp}/${s.ponPorts.length})',
@@ -933,7 +933,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         key: PageStorageKey('vsol-${widget.device.id}-onu'),
         initiallyExpanded: true,
         header: Row(children: [
-          Icon(LucideIcons.users, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.users300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('المشتركون (${shown.length})', style: AppType.bodyBold()),
         ]),
@@ -944,7 +944,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         ExpandableSection(
           key: PageStorageKey('vsol-${widget.device.id}-up'),
           header: Row(children: [
-            Icon(LucideIcons.network, size: 14, color: AppColors.brand),
+            Icon(LucideIcons.network300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text(
                 'منافذ الصعود (${s.uplinks.where((u) => u.up).length}'
@@ -960,7 +960,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         ExpandableSection(
           key: PageStorageKey('vsol-${widget.device.id}-specs'),
           header: Row(children: [
-            Icon(LucideIcons.info, size: 14, color: AppColors.brand),
+            Icon(LucideIcons.info300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text('مواصفات الطراز ${_profile.model ?? ''}', style: AppType.bodyBold()),
           ]),
@@ -998,16 +998,16 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         _header(padding: EdgeInsets.zero),
         if (_error != null) _errorBox(margin: EdgeInsets.zero),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.server, label: 'الاسم', value: s.sysName?.isNotEmpty == true ? s.sysName! : widget.device.name),
-          (icon: LucideIcons.tag, label: 'الطراز', value: _profile.model ?? widget.device.model ?? _profile.label),
+          (icon: LucideIcons.server300, label: 'الاسم', value: s.sysName?.isNotEmpty == true ? s.sysName! : widget.device.name),
+          (icon: LucideIcons.tag300, label: 'الطراز', value: _profile.model ?? widget.device.model ?? _profile.label),
           if (descr != null && descr.isNotEmpty)
-            (icon: LucideIcons.package, label: 'النظام', value: descr.length > 48 ? '${descr.substring(0, 47)}…' : descr),
-          if (s.uptime != null) (icon: LucideIcons.clock, label: 'يعمل منذ', value: deskUptimeAr(s.uptime!)),
-          if (techs.isNotEmpty) (icon: LucideIcons.layers, label: 'التقنية', value: techs.join(' · ')),
+            (icon: LucideIcons.package300, label: 'النظام', value: descr.length > 48 ? '${descr.substring(0, 47)}…' : descr),
+          if (s.uptime != null) (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(s.uptime!)),
+          if (techs.isNotEmpty) (icon: LucideIcons.layers300, label: 'التقنية', value: techs.join(' · ')),
         ]),
         DeskTilesRow(tiles: [
           DeskMetricTile(
-            icon: LucideIcons.users,
+            icon: LucideIcons.users300,
             label: 'المشتركون',
             color: s.onusOnline > 0 ? AppColors.success : AppColors.textLow,
             value: DeskBigValue('${s.onusOnline}/${s.onusTotal}', '', color: s.onusOnline > 0 ? AppColors.success : null),
@@ -1015,7 +1015,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 color: offline > 0 ? AppColors.warningFill : null),
           ),
           DeskMetricTile(
-            icon: LucideIcons.splitSquareVertical,
+            icon: LucideIcons.splitSquareVertical300,
             label: 'منافذ PON',
             color: AppColors.brand,
             value: DeskBigValue('${s.ponUp}/${s.ponPorts.length}', '', color: AppColors.brand),
@@ -1037,7 +1037,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           ),
           if (ch != null && !ch.isEmpty) ...[
             DeskPercentTile(
-              icon: LucideIcons.cpu,
+              icon: LucideIcons.cpu300,
               label: 'المعالج',
               percent: ch.cpuPct?.toDouble(),
               sub: ch.ramBytes != null ? 'الذاكرة ${iso(deskBytesShort(ch.ramBytes!))}' : null,
@@ -1045,7 +1045,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             DeskTempTile(celsius: ch.boxTempC, label: 'حرارة الجهاز'),
           ] else if (s.uplinks.isNotEmpty)
             DeskMetricTile(
-              icon: LucideIcons.network,
+              icon: LucideIcons.network300,
               label: 'منافذ الصعود',
               color: AppColors.brand,
               value: DeskBigValue('${s.uplinks.where((u) => u.up).length}/${s.uplinks.length}', '', color: AppColors.brand),
@@ -1067,7 +1067,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                 key: PageStorageKey('vsol-${widget.device.id}-pon'),
                 initiallyExpanded: true,
                 header: DeskSectionHeader(
-                    icon: LucideIcons.splitSquareVertical,
+                    icon: LucideIcons.splitSquareVertical300,
                     title: 'منافذ PON',
                     count: s.ponPorts.length,
                     hint: 'تعمل ${s.ponUp}'),
@@ -1078,7 +1078,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
             : ExpandableSection(
                 key: PageStorageKey('vsol-${widget.device.id}-up'),
                 initiallyExpanded: true,
-                header: DeskSectionHeader(icon: LucideIcons.network, title: 'منافذ الصعود', count: s.uplinks.length),
+                header: DeskSectionHeader(icon: LucideIcons.network300, title: 'منافذ الصعود', count: s.uplinks.length),
                 content: _deskUplinksTable(s.uplinks),
               ),
       ),
@@ -1087,7 +1087,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
         key: PageStorageKey('vsol-${widget.device.id}-onu'),
         initiallyExpanded: true,
         header: DeskSectionHeader(
-          icon: LucideIcons.users,
+          icon: LucideIcons.users300,
           title: 'المشتركون',
           count: s.onus.indexed.where((e) => _match(e.$2)).length,
           hint: 'متّصلٌ الآن ${s.onusOnline}',
@@ -1100,7 +1100,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
           key: PageStorageKey('vsol-${widget.device.id}-specs'),
           initiallyExpanded: false,
           header: DeskSectionHeader(
-              icon: LucideIcons.info, title: 'مواصفات الطراز ${_profile.model ?? ''}', hint: 'من صفحة المصنّع'),
+              icon: LucideIcons.info300, title: 'مواصفات الطراز ${_profile.model ?? ''}', hint: 'من صفحة المصنّع'),
           content: DeskFactsGrid(facts: [
             for (final line in _profile.catalogSpecs!)
               Text('• $line', style: AppType.body(color: AppColors.textBody)),
@@ -1380,7 +1380,7 @@ class _VsolLivePanelState extends State<VsolLivePanel>
                     isDense: true,
                     hintText: 'ابحث بالاسم أو ONU أو MAC أو SN…',
                     hintStyle: AppType.micro(color: AppColors.textLow),
-                    prefixIcon: Icon(LucideIcons.search,
+                    prefixIcon: Icon(LucideIcons.search300,
                         size: 14, color: AppColors.textLow),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                     border: OutlineInputBorder(

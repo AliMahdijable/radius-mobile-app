@@ -243,7 +243,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
                 top: false,
                 child: SheetFooterBar(
                   label: 'common.save'.tr(),
-                  icon: LucideIcons.check,
+                  icon: LucideIcons.check300,
                   busy: _saving,
                   enabled: _dirty,
                   onPressed: _save,
@@ -285,7 +285,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
                 const SizedBox(height: Sp.sm),
                 _card(children: [
                   _slider(
-                    icon: LucideIcons.signal,
+                    icon: LucideIcons.signal300,
                     label: 'conn_alerts.signal'.tr(),
                     rule: 'conn_alerts.rule_weaker'.tr(),
                     valueText: iso('${_t.signalDbm} dBm'),
@@ -299,7 +299,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
                   ),
                   _divider(),
                   _slider(
-                    icon: LucideIcons.gauge,
+                    icon: LucideIcons.gauge300,
                     label: 'conn_alerts.ccq'.tr(),
                     rule: 'conn_alerts.rule_at_most'.tr(),
                     valueText: iso('${_t.ccqPct}%'),
@@ -313,7 +313,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
                   ),
                   _divider(),
                   _slider(
-                    icon: LucideIcons.signalHigh,
+                    icon: LucideIcons.signalHigh300,
                     label: 'conn_alerts.fiber_rx'.tr(),
                     rule: 'conn_alerts.rule_weaker'.tr(),
                     valueText: iso('${_fmt(_t.fiberRxDbm)} dBm'),
@@ -330,7 +330,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
                   ),
                   _divider(),
                   _slider(
-                    icon: LucideIcons.thermometer,
+                    icon: LucideIcons.thermometer300,
                     label: 'conn_alerts.fiber_temp'.tr(),
                     rule: 'conn_alerts.rule_above'.tr(),
                     valueText: iso('${_t.fiberTempC}°C'),
@@ -353,7 +353,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
                     if (_canEdit)
                       TextButton.icon(
                         onPressed: _restoreDefaults,
-                        icon: const Icon(LucideIcons.rotateCcw, size: 14),
+                        icon: const Icon(LucideIcons.rotateCcw300, size: 14),
                         label: Text('conn_alerts.restore_defaults'.tr(),
                             style: AppType.label(color: AppColors.brand)),
                         style: TextButton.styleFrom(
@@ -413,7 +413,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.bellRing, size: 18, color: AppColors.brand),
+          Icon(LucideIcons.bellRing300, size: 18, color: AppColors.brand),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
@@ -509,7 +509,7 @@ class _ConnectionAlertsScreenState extends State<ConnectionAlertsScreen> {
       padding: const EdgeInsets.symmetric(vertical: Sp.sm),
       child: Row(
         children: [
-          Icon(LucideIcons.cable, size: 15, color: AppColors.textMid),
+          Icon(LucideIcons.cable300, size: 15, color: AppColors.textMid),
           const SizedBox(width: Sp.x6),
           Expanded(
             child: Text(

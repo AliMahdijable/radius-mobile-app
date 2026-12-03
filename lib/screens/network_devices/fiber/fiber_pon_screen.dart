@@ -156,7 +156,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
-          leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
+          leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           actions: [
             if (outages.any((e) => e.kind != FiberEventKind.power))
               const Padding(
@@ -165,12 +165,12 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
               ),
             IconButton(
               tooltip: 'مخطّط الشبكة',
-              icon: const Icon(LucideIcons.gitFork, size: 20),
+              icon: const Icon(LucideIcons.gitFork300, size: 20),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => FiberMapScreen(olts: [_m.device], initialOltId: _m.oltId, focusPon: _pon))),
             ),
             if (_canEdit)
-              IconButton(tooltip: 'أضف صندوقاً أو موزّعاً', icon: const Icon(LucideIcons.plus, size: 20), onPressed: () => _addBox()),
+              IconButton(tooltip: 'أضف صندوقاً أو موزّعاً', icon: const Icon(LucideIcons.plus300, size: 20), onPressed: () => _addBox()),
           ],
         ),
       ),
@@ -227,7 +227,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
               padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
               child: OutlinedButton.icon(
                 onPressed: () => _addBox(),
-                icon: const Icon(LucideIcons.plus, size: 16),
+                icon: const Icon(LucideIcons.plus300, size: 16),
                 label: const Text('أضف صندوقاً أو موزّعاً'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               ),
@@ -244,7 +244,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           style: AppType.body(color: AppColors.textHi),
           decoration: InputDecoration(
             hintText: 'ابحث: اسم · يوزر · ماك',
-            prefixIcon: const Icon(LucideIcons.search, size: 18),
+            prefixIcon: const Icon(LucideIcons.search300, size: 18),
             isDense: true,
             filled: true,
             fillColor: AppColors.surfaceInput,
@@ -325,7 +325,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: AppColors.onBrandFill2, borderRadius: BorderRadius.circular(R.sm)),
-            child: const Icon(LucideIcons.server, size: 18, color: AppColors.onBrand),
+            child: const Icon(LucideIcons.server300, size: 18, color: AppColors.onBrand),
           ),
           const SizedBox(width: Sp.md),
           Expanded(
@@ -392,7 +392,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
       dashed: true,
       onTap: () => setState(() => _revealRoots = true),
       child: Row(children: [
-        const FiberIconBox(LucideIcons.package, tone: AppTone.neutral, size: 32),
+        const FiberIconBox(LucideIcons.package300, tone: AppTone.neutral, size: 32),
         const SizedBox(width: Sp.sm),
         Expanded(
           child: Text(iso('${FiberText.boxes(hidden.length)} على المنفذ مباشرةً · $online/${under.length} متّصل'),
@@ -419,7 +419,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           dashed: true,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const FiberIconBox(LucideIcons.lightbulb, tone: AppTone.info),
+              const FiberIconBox(LucideIcons.lightbulb300, tone: AppTone.info),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text('رتّب صناديق هذا المنفذ', style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -467,7 +467,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
       }),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          FiberIconBox(splitter ? LucideIcons.network : LucideIcons.package, tone: bad ? AppTone.danger : AppTone.brand, size: 32),
+          FiberIconBox(splitter ? LucideIcons.network300 : LucideIcons.package300, tone: bad ? AppTone.danger : AppTone.brand, size: 32),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -475,7 +475,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
               Text(iso('${b.name} · 1:${b.ratio}'), style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
               if (b.location != null || b.hasGps)
                 Row(children: [
-                  Icon(LucideIcons.mapPin, size: 12, color: AppColors.textMid),
+                  Icon(LucideIcons.mapPin300, size: 12, color: AppColors.textMid),
                   const SizedBox(width: 3),
                   Flexible(
                     child: Text(b.location ?? 'موقع على الخريطة',
@@ -492,14 +492,14 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
             IconButton(
               tooltip: 'تعديل',
               visualDensity: VisualDensity.compact,
-              icon: Icon(LucideIcons.pencil, size: 16, color: AppColors.textMid),
+              icon: Icon(LucideIcons.pencil300, size: 16, color: AppColors.textMid),
               onPressed: () => showFiberBoxSheet(context, oltId: _m.oltId, pon: _pon, initial: b, tree: tree),
             ),
         ]),
         if (hiddenKids.isNotEmpty) ...[
           const SizedBox(height: Sp.sm),
           Row(children: [
-            Icon(LucideIcons.eyeOff, size: 14, color: AppColors.textLow),
+            Icon(LucideIcons.eyeOff300, size: 14, color: AppColors.textLow),
             const SizedBox(width: Sp.xs),
             Expanded(
               child: Text(
@@ -528,7 +528,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                 child: Row(children: [
-                  Icon(LucideIcons.scissors, size: 15, color: AppTone.danger.onSoft),
+                  Icon(LucideIcons.scissors300, size: 15, color: AppTone.danger.onSoft),
                   const SizedBox(width: Sp.sm),
                   Expanded(
                     child: Text(
@@ -542,7 +542,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Icon(LucideIcons.chevronLeft, size: 16, color: AppTone.danger.onSoft),
+                  Icon(LucideIcons.chevronLeft300, size: 16, color: AppTone.danger.onSoft),
                 ]),
               ),
             ),
@@ -562,7 +562,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textLow),
+            Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textLow),
           ]),
         ],
         if (open) ...[
@@ -584,7 +584,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                 Expanded(
                   child: TextButton.icon(
                     onPressed: () => showFiberAssignSheet(context, oltId: _m.oltId, pon: _pon, onus: tree.all, boxId: b.id),
-                    icon: const Icon(LucideIcons.packagePlus, size: 16),
+                    icon: const Icon(LucideIcons.packagePlus300, size: 16),
                     label: const Text('أسند أجهزة'),
                   ),
                 ),
@@ -592,14 +592,14 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
                 child: TextButton.icon(
                   // كلّ فرعٍ يأخذ مخرجاً: الموزّع الممتلئ لا يأخذ صندوقاً جديداً (يبقى الزرّ بسببه).
                   onPressed: tree.canHang(b.id) ? () => _addBox(parent: b.id) : null,
-                  icon: const Icon(LucideIcons.plus, size: 16),
+                  icon: const Icon(LucideIcons.plus300, size: 16),
                   label: Text(tree.canHang(b.id) ? 'صندوق تحته' : iso('ممتلئ ${tree.usedPorts(b.id)}/${b.ratio}')),
                 ),
               ),
               if (b.hasGps)
                 IconButton(
                   tooltip: 'افتح المكان بالخرائط',
-                  icon: Icon(LucideIcons.map, size: 18, color: AppColors.brandLight),
+                  icon: Icon(LucideIcons.map300, size: 18, color: AppColors.brandLight),
                   onPressed: () => launchUrl(
                     Uri.parse('https://www.google.com/maps/search/?api=1&query=${b.lat},${b.lng}'),
                     mode: LaunchMode.externalApplication,
@@ -635,7 +635,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
         dashed: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const FiberIconBox(LucideIcons.lightbulb, tone: AppTone.info, size: 32),
+            const FiberIconBox(LucideIcons.lightbulb300, tone: AppTone.info, size: 32),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text('${FiberText.devices(tree.unassigned.length)} بلا صندوق',
@@ -684,7 +684,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           if (!_canEdit) ...[
             const SizedBox(height: Sp.xs),
             Row(children: [
-              Icon(LucideIcons.lock, size: 14, color: AppColors.textLow),
+              Icon(LucideIcons.lock300, size: 14, color: AppColors.textLow),
               const SizedBox(width: Sp.xs),
               Expanded(child: Text('ترتيب الصناديق بصلاحيّة إدارة الأجهزة', style: AppType.muted(color: AppColors.textLow), maxLines: 1)),
             ]),

@@ -233,7 +233,7 @@ class _BoxSheetState extends State<_BoxSheet> {
       title: 'حذف ${b.name}؟',
       message: 'أجهزته تصير بلا صندوق، وما تحته يرتفع لما فوقه. المشتركون المربوطون يبقون مربوطين.',
       confirmLabel: 'حذف',
-      icon: LucideIcons.trash2,
+      icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
     if (ok != true || !mounted) return;
@@ -254,29 +254,29 @@ class _BoxSheetState extends State<_BoxSheet> {
     final splitter = _kind == FiberNodeKind.splitter;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: splitter ? LucideIcons.network : LucideIcons.package,
+        icon: splitter ? LucideIcons.network300 : LucideIcons.package300,
         title: edit ? 'تعديل ${widget.initial!.name}' : (splitter ? 'إضافة موزّع' : 'إضافة صندوق'),
         subtitle: '${fiberPonDisplay(widget.pon)} — الأولت لا يعرف الصناديق، ترتيبها منك',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: edit ? 'حفظ' : 'إضافة',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         onPressed: _save,
         leading: edit
             ? IconButton(
                 tooltip: 'حذف',
                 onPressed: _busy ? null : _delete,
-                icon: Icon(LucideIcons.trash2, color: AppColors.error),
+                icon: Icon(LucideIcons.trash2300, color: AppColors.error),
               )
             : null,
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         SegmentedButton<FiberNodeKind>(
           segments: const [
-            ButtonSegment(value: FiberNodeKind.box, label: Text('صندوق'), icon: Icon(LucideIcons.package, size: 16)),
-            ButtonSegment(value: FiberNodeKind.splitter, label: Text('موزّع'), icon: Icon(LucideIcons.network, size: 16)),
+            ButtonSegment(value: FiberNodeKind.box, label: Text('صندوق'), icon: Icon(LucideIcons.package300, size: 16)),
+            ButtonSegment(value: FiberNodeKind.splitter, label: Text('موزّع'), icon: Icon(LucideIcons.network300, size: 16)),
           ],
           selected: {_kind},
           onSelectionChanged: (s) => setState(() => _kind = s.first),
@@ -340,7 +340,7 @@ class _BoxSheetState extends State<_BoxSheet> {
         const SizedBox(height: Sp.sm),
         // الموقع على الخريطة — ثلاث طرق (كتعديل موقع المشترك): كتابة/لصق إحداثيّات، اختيار من الخريطة، أو موقعي الآن.
         Row(children: [
-          Icon(LucideIcons.mapPin, size: 16, color: _lat == null ? AppColors.textLow : AppColors.brandLight),
+          Icon(LucideIcons.mapPin300, size: 16, color: _lat == null ? AppColors.textLow : AppColors.brandLight),
           const SizedBox(width: Sp.xs),
           Expanded(
             child: Text(
@@ -363,7 +363,7 @@ class _BoxSheetState extends State<_BoxSheet> {
             errorText: _coordsError,
             suffixIcon: IconButton(
               onPressed: _pasteCoords,
-              icon: const Icon(LucideIcons.clipboardPaste, size: 18),
+              icon: const Icon(LucideIcons.clipboardPaste300, size: 18),
               tooltip: 'لصق',
             ),
           ),
@@ -373,7 +373,7 @@ class _BoxSheetState extends State<_BoxSheet> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _pickOnMap,
-              icon: const Icon(LucideIcons.map, size: 16),
+              icon: const Icon(LucideIcons.map300, size: 16),
               label: const Text('اختر من الخريطة'),
             ),
           ),
@@ -383,7 +383,7 @@ class _BoxSheetState extends State<_BoxSheet> {
               onPressed: _locating ? null : _locate,
               icon: _locating
                   ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
-                  : const Icon(LucideIcons.locateFixed, size: 16),
+                  : const Icon(LucideIcons.locateFixed300, size: 16),
               label: const Text('موقعي الآن'),
             ),
           ),
@@ -452,14 +452,14 @@ class _AssignSheetState extends State<_AssignSheet> {
     final over = fit != null && !fit.ok;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.packagePlus,
+        icon: LucideIcons.packagePlus300,
         title: target == null ? 'إسناد أجهزة لصندوق' : 'أجهزة ${target.name}',
         subtitle: '${fiberPonDisplay(widget.pon)} · ${FiberText.devices(_picked.length)} مختارة',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _box == null ? 'اختر صندوقاً' : (over ? 'الصندوق ما يتّسع' : 'إسناد ${FiberText.devices(_picked.length)}'),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: _box != null && _picked.isNotEmpty && !over,
         onPressed: () async {
@@ -572,13 +572,13 @@ Future<FiberOnuAction?> showFiberOnuSheet(BuildContext context, {required int ol
             child: ListTile(
               leading: Icon(icon, color: locked ? AppColors.textLow : AppColors.brandLight),
               title: Text(label, style: AppType.bodyStrong(color: locked ? AppColors.textLow : AppColors.textHi)),
-              trailing: locked ? Icon(LucideIcons.lock, size: 16, color: AppColors.textLow) : null,
+              trailing: locked ? Icon(LucideIcons.lock300, size: 16, color: AppColors.textLow) : null,
               onTap: locked ? null : () => Navigator.of(ctx).pop(a),
             ),
           );
       return DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.router,
+          icon: LucideIcons.router300,
           title: _onuTitle(layout, oltId, onu),
           subtitle: '${onu.display} · ${fiberPonDisplay(onu.pon)}',
           onClose: () => Navigator.of(ctx).pop(),
@@ -596,10 +596,10 @@ Future<FiberOnuAction?> showFiberOnuSheet(BuildContext context, {required int ol
               ]),
             ),
           const SizedBox(height: Sp.sm),
-          action(FiberOnuAction.diagnose, LucideIcons.stethoscope, 'تشخيص'),
-          action(FiberOnuAction.tech, LucideIcons.wrench, 'وضع الفنّي — ضوءٌ حيّ'),
-          action(FiberOnuAction.move, LucideIcons.packagePlus, box == null ? 'أسنده لصندوق' : 'انقله لصندوقٍ آخر', locked: !canEdit),
-          action(FiberOnuAction.link, LucideIcons.link, rec?.username == null ? 'اربطه بمشترك' : 'غيّر المشترك المربوط', locked: !canEdit),
+          action(FiberOnuAction.diagnose, LucideIcons.stethoscope300, 'تشخيص'),
+          action(FiberOnuAction.tech, LucideIcons.wrench300, 'وضع الفنّي — ضوءٌ حيّ'),
+          action(FiberOnuAction.move, LucideIcons.packagePlus300, box == null ? 'أسنده لصندوق' : 'انقله لصندوقٍ آخر', locked: !canEdit),
+          action(FiberOnuAction.link, LucideIcons.link300, rec?.username == null ? 'اربطه بمشترك' : 'غيّر المشترك المربوط', locked: !canEdit),
         ]),
       );
     });
@@ -652,7 +652,7 @@ class FiberOnuRow extends StatelessWidget {
           trailing ??
               (onu.online || onu.rx != null
                   ? FiberRx(onu.rx, style: AppType.rowValue())
-                  : Icon(onu.reason == FiberDropReason.power ? LucideIcons.plugZap : LucideIcons.unplug,
+                  : Icon(onu.reason == FiberDropReason.power ? LucideIcons.plugZap300 : LucideIcons.unplug300,
                       size: 16, color: fiberOnuDot(onu))),
         ]),
       ),

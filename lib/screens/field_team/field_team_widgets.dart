@@ -568,7 +568,7 @@ class _PickRow<T> extends StatelessWidget {
                   if ((o.sub ?? '').isNotEmpty) Text(iso(o.sub!), style: AppType.micro(color: AppColors.textMid)),
                 ]),
               ),
-              if (on) Icon(LucideIcons.check, size: 18, color: AppColors.brand),
+              if (on) Icon(LucideIcons.check300, size: 18, color: AppColors.brand),
             ]),
           ),
         ),
@@ -602,7 +602,7 @@ class FieldPickerBox extends StatelessWidget {
               style: AppType.input(color: has ? AppColors.textHi : AppColors.textPlaceholder),
             ),
           ),
-          Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textLow),
+          Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textLow),
         ]),
       ),
     );

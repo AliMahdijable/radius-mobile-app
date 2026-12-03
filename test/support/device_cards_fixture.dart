@@ -64,9 +64,9 @@ class DeviceCardsFixture {
     return VitalsState(
       at: now.subtract(const Duration(seconds: 6)),
       vitals: const [
-        Vital(label: '—', value: '—', tone: AppTone.neutral, icon: LucideIcons.signal),
-        Vital(label: 'المعالج', value: '23', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu),
-        Vital(label: 'الحرارة', value: '52', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer),
+        Vital(label: '—', value: '—', tone: AppTone.neutral, icon: LucideIcons.signal300),
+        Vital(label: 'المعالج', value: '23', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu300),
+        Vital(label: 'الحرارة', value: '52', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer300),
       ],
       detail: DeviceDetail(
         uptime: '12 يوماً',
@@ -100,9 +100,9 @@ class DeviceCardsFixture {
   VitalsState _link() => VitalsState(
         at: now.subtract(const Duration(seconds: 4)),
         vitals: const [
-          Vital(label: 'الاستقبال', value: '-52', unit: 'dBm', tone: AppTone.success, icon: LucideIcons.signal),
-          Vital(label: 'معدّل RX', value: '520', unit: 'M', tone: AppTone.success, icon: LucideIcons.gauge),
-          Vital(label: 'الحرارة', value: '47', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer),
+          Vital(label: 'الاستقبال', value: '-52', unit: 'dBm', tone: AppTone.success, icon: LucideIcons.signal300),
+          Vital(label: 'معدّل RX', value: '520', unit: 'M', tone: AppTone.success, icon: LucideIcons.gauge300),
+          Vital(label: 'الحرارة', value: '47', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer300),
         ],
         detail: const DeviceDetail(
           model: 'B5c',
@@ -126,9 +126,9 @@ class DeviceCardsFixture {
   VitalsState _link60() => VitalsState(
         at: now.subtract(const Duration(seconds: 9)),
         vitals: const [
-          Vital(label: 'المعالج', value: '11', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu),
-          Vital(label: 'الذاكرة', value: '34', unit: '٪', tone: AppTone.success, icon: LucideIcons.memoryStick),
-          Vital(label: 'الحرارة', value: '58', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer),
+          Vital(label: 'المعالج', value: '11', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu300),
+          Vital(label: 'الذاكرة', value: '34', unit: '٪', tone: AppTone.success, icon: LucideIcons.memoryStick300),
+          Vital(label: 'الحرارة', value: '58', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer300),
         ],
         detail: const DeviceDetail(
           ports: [
@@ -156,9 +156,9 @@ class DeviceCardsFixture {
   VitalsState _switch() => VitalsState(
         at: now.subtract(const Duration(seconds: 3)),
         vitals: const [
-          Vital(label: 'المعالج', value: '7', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu),
-          Vital(label: 'الذاكرة', value: '41', unit: '٪', tone: AppTone.success, icon: LucideIcons.memoryStick),
-          Vital(label: 'الحرارة', value: '42', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer),
+          Vital(label: 'المعالج', value: '7', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu300),
+          Vital(label: 'الذاكرة', value: '41', unit: '٪', tone: AppTone.success, icon: LucideIcons.memoryStick300),
+          Vital(label: 'الحرارة', value: '42', unit: '°', tone: AppTone.success, icon: LucideIcons.thermometer300),
         ],
         detail: DeviceDetail(
           ports: [
@@ -181,9 +181,9 @@ class DeviceCardsFixture {
   VitalsState _olt() => VitalsState(
         at: now.subtract(const Duration(seconds: 8)),
         vitals: const [
-          Vital(label: 'المشتركون', value: '231', unit: '/248', tone: AppTone.success, icon: LucideIcons.users),
-          Vital(label: 'منافذ PON', value: '3', unit: '/4', tone: AppTone.warning, icon: LucideIcons.splitSquareVertical),
-          Vital(label: 'المعالج', value: '18', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu),
+          Vital(label: 'المشتركون', value: '231', unit: '/248', tone: AppTone.success, icon: LucideIcons.users300),
+          Vital(label: 'منافذ PON', value: '3', unit: '/4', tone: AppTone.warning, icon: LucideIcons.splitSquareVertical300),
+          Vital(label: 'المعالج', value: '18', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu300),
         ],
         detail: const DeviceDetail(
           model: 'BDCOM P3600-04',
@@ -213,9 +213,9 @@ class DeviceCardsFixture {
   VitalsState _router() => VitalsState(
         at: now.subtract(const Duration(seconds: 5)),
         vitals: const [
-          Vital(label: 'المعالج', value: '38', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu),
-          Vital(label: 'الذاكرة', value: '71', unit: '٪', tone: AppTone.warning, icon: LucideIcons.memoryStick),
-          Vital(label: 'الحرارة', value: '61', unit: '°', tone: AppTone.warning, icon: LucideIcons.thermometer),
+          Vital(label: 'المعالج', value: '38', unit: '٪', tone: AppTone.success, icon: LucideIcons.cpu300),
+          Vital(label: 'الذاكرة', value: '71', unit: '٪', tone: AppTone.warning, icon: LucideIcons.memoryStick300),
+          Vital(label: 'الحرارة', value: '61', unit: '°', tone: AppTone.warning, icon: LucideIcons.thermometer300),
         ],
         detail: const DeviceDetail(
           ports: [

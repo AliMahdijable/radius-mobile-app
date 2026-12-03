@@ -142,7 +142,7 @@ void main() {
       await t.enterText(field(1), _pageLink);
       await settle(t);
       expect(inPreview(find.text(_notImage)), findsOneWidget);
-      expect(inPreview(find.byIcon(LucideIcons.imageOff)), findsOneWidget);
+      expect(inPreview(find.byIcon(LucideIcons.imageOff300)), findsOneWidget);
 
       await t.enterText(field(1), _imageLink);
       await settle(t);

@@ -131,7 +131,7 @@ class _FloatingUpdateState extends State<_FloatingUpdate> with SingleTickerProvi
                           ),
                           Transform.rotate(
                             angle: still ? 0 : 0.07 * wave,
-                            child: const Icon(LucideIcons.rocket, size: 26, color: AppColors.onBrand),
+                            child: const Icon(LucideIcons.rocket300, size: 26, color: AppColors.onBrand),
                           ),
                         ]),
                       ),

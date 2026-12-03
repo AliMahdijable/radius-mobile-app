@@ -102,7 +102,7 @@ void main() {
 
     await t.tap(find.text('تعديل'));
     await t.pumpAndSettle();
-    await t.tap(find.byIcon(LucideIcons.trash2));
+    await t.tap(find.byIcon(LucideIcons.trash2300));
     await t.pumpAndSettle();
     expect(server.calls('DELETE', _path), hasLength(1));
     expect(find.text('اتّصل قبل الزيارة'), findsNothing);

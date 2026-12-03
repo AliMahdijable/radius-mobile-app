@@ -359,7 +359,7 @@ class _Row extends StatelessWidget {
               if (busy)
                 SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
               else
-                Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+                Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
             ],
           ),
         ),

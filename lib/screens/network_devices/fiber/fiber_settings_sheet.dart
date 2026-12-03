@@ -132,14 +132,14 @@ class _SettingsSheetState extends State<_SettingsSheet> {
     final canEdit = fiberCanEdit();
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.settings2,
+        icon: LucideIcons.settings2300,
         title: 'إعدادات شبكة الألياف',
         subtitle: iso(widget.oltName),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: canEdit ? 'حفظ' : 'لا صلاحيّة',
-        icon: canEdit ? LucideIcons.check : LucideIcons.lock,
+        icon: canEdit ? LucideIcons.check300 : LucideIcons.lock300,
         busy: _busy,
         enabled: canEdit,
         onPressed: canEdit ? _save : null,
@@ -156,7 +156,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           const SizedBox(height: Sp.xs),
           Text('يصله موقع العطل بالواتساب ويتّصل بيه من شاشة العطل.', style: AppType.muted(color: AppColors.textMid)),
           const SizedBox(height: Sp.sm),
-          TextField(controller: _techName, decoration: _field('اسم الفنّي', hint: 'مثال: أبو علي', prefix: const Icon(LucideIcons.user, size: 18))),
+          TextField(controller: _techName, decoration: _field('اسم الفنّي', hint: 'مثال: أبو علي', prefix: const Icon(LucideIcons.user300, size: 18))),
           const SizedBox(height: Sp.sm),
           TextField(
             controller: _techPhone,
@@ -164,7 +164,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+\s\-]'))],
             textDirection: TextDirection.ltr,
             textAlign: TextAlign.end,
-            decoration: _field('رقم الفنّي', hint: '07701234567', prefix: const Icon(LucideIcons.phone, size: 18)),
+            decoration: _field('رقم الفنّي', hint: '07701234567', prefix: const Icon(LucideIcons.phone300, size: 18)),
           ),
           _title('التنبيهات'),
           _switch(
@@ -190,7 +190,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             IconButton.outlined(
               tooltip: 'أقلّ',
               onPressed: _minOnus > FiberOltSettings.minOnusFloor ? () => setState(() => _minOnus--) : null,
-              icon: const Icon(LucideIcons.minus, size: 16),
+              icon: const Icon(LucideIcons.minus300, size: 16),
             ),
             SizedBox(
               width: 40,
@@ -199,7 +199,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             IconButton.outlined(
               tooltip: 'أكثر',
               onPressed: _minOnus < FiberOltSettings.minOnusCeil ? () => setState(() => _minOnus++) : null,
-              icon: const Icon(LucideIcons.plus, size: 16),
+              icon: const Icon(LucideIcons.plus300, size: 16),
             ),
           ]),
           _title('رسائل المشتركين'),
@@ -213,7 +213,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 _msgOutage.text = FiberOltSettings.defaultOutageMessage;
                 _msgBack.text = FiberOltSettings.defaultBackMessage;
               }),
-              icon: const Icon(LucideIcons.rotateCcw, size: 15),
+              icon: const Icon(LucideIcons.rotateCcw300, size: 15),
               label: const Text('رجّع النصّ الأصليّ'),
             ),
           ),

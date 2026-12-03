@@ -30,12 +30,12 @@ class WaMessageKind {
 /// مثل رسالة تفعيل، رسالة تذكير دين، رسالة تمديد، رسالة انتهاء… الواتساب ينفصل فيريد… يدز له يدوي»): كلّ رسالةٍ بقالب الوكيل نفسه وأسمائه
 /// في «قوالب الواتساب»، ومعلومات المشترك الحاليّة.
 const kWaMessageKinds = <WaMessageKind>[
-  WaMessageKind('subscriber_info', 'معلومات المشترك', LucideIcons.info),
-  WaMessageKind('activation_notice', 'إشعار التفعيل', LucideIcons.zap),
-  WaMessageKind('renewal', 'إشعار التمديد', LucideIcons.calendarPlus, intent: 'extension_notice'),
-  WaMessageKind('debt_reminder', 'تذكير الدين', LucideIcons.bellRing),
-  WaMessageKind('expiry_warning', 'تذكير قرب الانتهاء', LucideIcons.alarmClock),
-  WaMessageKind('service_end', 'إشعار الانتهاء', LucideIcons.calendarX),
+  WaMessageKind('subscriber_info', 'معلومات المشترك', LucideIcons.info300),
+  WaMessageKind('activation_notice', 'إشعار التفعيل', LucideIcons.zap300),
+  WaMessageKind('renewal', 'إشعار التمديد', LucideIcons.calendarPlus300, intent: 'extension_notice'),
+  WaMessageKind('debt_reminder', 'تذكير الدين', LucideIcons.bellRing300),
+  WaMessageKind('expiry_warning', 'تذكير قرب الانتهاء', LucideIcons.alarmClock300),
+  WaMessageKind('service_end', 'إشعار الانتهاء', LucideIcons.calendarX300),
 ];
 
 /// قائمة الرسائل لـ[sub] — المختارة تعود (ثمّ ورقة المعاينة: من واتسابك أو من واتساب الصفحة، و«أرسل إلى»)، أو null.
@@ -93,7 +93,7 @@ class _WaMessagePickerState extends State<_WaMessagePicker> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.messageSquareText,
+        icon: LucideIcons.messageSquareText300,
         title: 'إرسال رسالة واتساب',
         subtitle: 'اختر الرسالة — تظهر معاينتها قبل الإرسال',
         subtitleMaxLines: 2,
@@ -174,7 +174,7 @@ class _KindRow extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!off) Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textMid),
+              if (!off) Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textMid),
             ],
           ),
         ),

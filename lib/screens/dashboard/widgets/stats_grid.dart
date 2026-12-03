@@ -87,14 +87,14 @@ class StatsGrid extends StatelessWidget {
     final balance = balanceLocked
         ? LockedCard(
             title: 'dashboard.balance'.tr(),
-            icon: LucideIcons.wallet,
+            icon: LucideIcons.wallet300,
             footer: const _CardsBadgeLine(),
           )
         : _BalancePointsCard(wallet: wallet);
     final split = debtSplit != null && !debtLocked;
     final debt = debtLocked
         ? LockedCard(
-            title: 'dashboard.debtors'.tr(), icon: LucideIcons.creditCard)
+            title: 'dashboard.debtors'.tr(), icon: LucideIcons.creditCard300)
         : split
             ? _MergedDebtCard(debts: debtSplit!, onTap: onOpenDebtors)
             : _DebtCard(debtors: debtors, onTap: onOpenDebtors);
@@ -113,7 +113,7 @@ class StatsGrid extends StatelessWidget {
         children: [
           if (tiles)
             _ShellCard(
-              icon: LucideIcons.wallet,
+              icon: LucideIcons.wallet300,
               iconAccent: AppColors.brand,
               title: '${'dashboard.balance'.tr()} — ${mergedWord('لكلّ شركة', 'لكلّ صفحة')}',
               body: MergedBalanceTiles(lines: walletLines!),
@@ -152,7 +152,7 @@ class _BalancePointsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return _ShellCard(
-      icon: LucideIcons.wallet,
+      icon: LucideIcons.wallet300,
       iconAccent: _accent,
       title: 'dashboard.balance'.tr(),
       body: wallet == null
@@ -170,7 +170,7 @@ class _BalancePointsCard extends StatelessWidget {
                 const SizedBox(height: 7),
                 Row(
                   children: [
-                    Icon(LucideIcons.star, color: AppColors.warning, size: 12),
+                    Icon(LucideIcons.star300, color: AppColors.warning, size: 12),
                     const SizedBox(width: 4),
                     Flexible(
                       child: Text(
@@ -226,7 +226,7 @@ class _CardsLine extends StatelessWidget {
     final out = n == 0;
     return Row(
       children: [
-        Icon(LucideIcons.ticket,
+        Icon(LucideIcons.ticket300,
             color: out ? AppColors.warning : AppColors.brandAccent, size: 12),
         const SizedBox(width: 4),
         Flexible(
@@ -256,7 +256,7 @@ class _DebtCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return _ShellCard(
-      icon: LucideIcons.creditCard,
+      icon: LucideIcons.creditCard300,
       iconAccent: _accent,
       title: 'dashboard.debtors'.tr(),
       onTap: onTap,
@@ -284,7 +284,7 @@ class _DebtCard extends StatelessWidget {
                 const SizedBox(height: 7),
                 Row(
                   children: [
-                    Icon(LucideIcons.users, color: AppColors.textMid, size: 12),
+                    Icon(LucideIcons.users300, color: AppColors.textMid, size: 12),
                     const SizedBox(width: 4),
                     // الكارت التوأم (`_BalancePointsCard`) يلفّ نصّه
                     // بـ`Flexible` وهذا لا — فيفيض حيث يقصّ الآخر.
@@ -322,7 +322,7 @@ class _MergedDebtCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return _ShellCard(
-      icon: LucideIcons.creditCard,
+      icon: LucideIcons.creditCard300,
       iconAccent: _accent,
       title: '${'dashboard.debtors'.tr()} — ${mergedWord('لكلّ شركة', 'لكلّ صفحة')}',
       onTap: onTap,
@@ -337,7 +337,7 @@ class _MergedDebtCard extends StatelessWidget {
             const SizedBox(height: 7),
             Row(
               children: [
-                Icon(LucideIcons.users, color: AppColors.textMid, size: 12),
+                Icon(LucideIcons.users300, color: AppColors.textMid, size: 12),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(

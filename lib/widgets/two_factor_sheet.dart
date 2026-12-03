@@ -289,7 +289,7 @@ class _TwoFactorSheetState extends State<TwoFactorSheet>
                     color: AppColors.brandSoftBg,
                     borderRadius: BorderRadius.circular(R.lg),
                   ),
-                  child: Icon(LucideIcons.shieldCheck,
+                  child: Icon(LucideIcons.shieldCheck300,
                       color: AppColors.brand, size: 26),
                 ),
               ),

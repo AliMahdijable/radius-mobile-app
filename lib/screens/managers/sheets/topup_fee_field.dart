@@ -54,7 +54,7 @@ class TopupFeeField extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.percent, size: 14, color: AppColors.textMid),
+              Icon(LucideIcons.percent300, size: 14, color: AppColors.textMid),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

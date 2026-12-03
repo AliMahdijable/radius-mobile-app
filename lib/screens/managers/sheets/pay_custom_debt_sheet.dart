@@ -186,7 +186,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       },
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.banknote,
+          icon: LucideIcons.banknote300,
           title: 'تسديد دين',
           subtitle: widget.manager.username,
           subtitleLtr: true,
@@ -198,7 +198,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
           label: _submitting
               ? 'جارٍ التسديد...'
               : (_amount > 0 ? 'تسديد ${formatIQD(_amount)}' : 'تسديد'),
-          icon: LucideIcons.check,
+          icon: LucideIcons.check300,
           color: AppColors.brandAccent,
           enabled: _amount > 0 && !_submitting,
           busy: _submitting,
@@ -338,7 +338,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.circleCheck, size: 13, color: AppColors.brand),
+                Icon(LucideIcons.circleCheck300, size: 13, color: AppColors.brand),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Column(
@@ -369,7 +369,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                   child: Padding(
                     padding: const EdgeInsets.all(4),
                     child:
-                        Icon(LucideIcons.x, size: 13, color: AppColors.error),
+                        Icon(LucideIcons.x300, size: 13, color: AppColors.error),
                   ),
                 ),
               ],

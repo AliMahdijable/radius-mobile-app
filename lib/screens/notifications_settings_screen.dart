@@ -260,7 +260,7 @@ class _NotificationsSettingsScreenState
                   const _SectionLabel('الأصوات'),
                   _LinkRow(
                     key: const ValueKey('my-alerts-sounds'),
-                    icon: LucideIcons.volume2,
+                    icon: LucideIcons.volume2300,
                     label: 'أصوات الإشعارات',
                     sub: 'نغمة لكل نوع، والطلبات تنطق نوعها بالصوت',
                     onTap: _openSounds,
@@ -284,7 +284,7 @@ class _NotificationsSettingsScreenState
                 const _SectionLabel('تنبيهات الأجهزة'),
                 _LinkRow(
                   key: const ValueKey('my-alerts-devices'),
-                  icon: LucideIcons.router,
+                  icon: LucideIcons.router300,
                   label: 'انطفاء أجهزتي ورجوعها',
                   sub: 'الأبراج والسكترات والأولتات، والحرارة والفولتيّة',
                   onTap: _openDeviceAlerts,
@@ -292,7 +292,7 @@ class _NotificationsSettingsScreenState
                 const SizedBox(height: Sp.md),
                 _SectionLabel('notifs.types_section'.tr()),
                 _Toggle(
-                  icon: LucideIcons.clock,
+                  icon: LucideIcons.clock300,
                   label: 'notifs.near_expiry_label'.tr(),
                   sub: 'notifs.near_expiry_hint'.tr(),
                   value: p.pushNearExpiry,
@@ -300,7 +300,7 @@ class _NotificationsSettingsScreenState
                       _patch((x) => x.copyWith(pushNearExpiry: v)),
                 ),
                 _Toggle(
-                  icon: LucideIcons.calendarX,
+                  icon: LucideIcons.calendarX300,
                   label: 'notifs.expired_today_label'.tr(),
                   sub: 'notifs.expired_today_hint'.tr(),
                   value: p.pushExpiredToday,
@@ -312,7 +312,7 @@ class _NotificationsSettingsScreenState
                 // يدعمه المزوّد يُخفى). قيمته المحفوظة تبقى كما هي في الحفظ.
                 if (showManagerDebtToggle())
                   _Toggle(
-                    icon: LucideIcons.creditCard,
+                    icon: LucideIcons.creditCard300,
                     label: 'notifs.mgr_debt_label'.tr(),
                     sub: 'notifs.mgr_debt_hint'.tr(),
                     value: p.pushManagerDebt,
@@ -322,7 +322,7 @@ class _NotificationsSettingsScreenState
                 // «تذاكر المشروع الوطني» (١ نوفمبر): للوطنيّ على providerKit وحده — غيره لا تصله هذه التنبيهات.
                 if (showNationalTicketToggle())
                   _Toggle(
-                    icon: LucideIcons.headset,
+                    icon: LucideIcons.headset300,
                     label: 'notifs.national_ticket_label'.tr(),
                     sub: 'notifs.national_ticket_hint'.tr(),
                     value: p.pushWataniTicket,
@@ -334,7 +334,7 @@ class _NotificationsSettingsScreenState
                 if (p.employeeOpsAvailable)
                   _Toggle(
                     key: const ValueKey('notifs-employee-ops'),
-                    icon: LucideIcons.userCog,
+                    icon: LucideIcons.userCog300,
                     label: kEmployeeOpsLabel,
                     sub: p.employeeOpsCanEdit ? kEmployeeOpsHint : kEmployeeOpsLocked,
                     value: p.pushEmployeeOps,
@@ -350,7 +350,7 @@ class _NotificationsSettingsScreenState
                       opacity: p.pushEmployeeOps ? 1 : 0.6,
                       child: _LinkRow(
                         key: const ValueKey('notifs-employee-ops-pick'),
-                        icon: LucideIcons.users,
+                        icon: LucideIcons.users300,
                         label: 'من موظّفيك',
                         sub: employeeOpsPickText(p.employeeOpsIds, p.employeeOpsEmployees!),
                         onTap: _pickEmployees,
@@ -360,7 +360,7 @@ class _NotificationsSettingsScreenState
                 const SizedBox(height: Sp.md),
                 _SectionLabel('notifs.dnd_section'.tr()),
                 _Toggle(
-                  icon: LucideIcons.moon,
+                  icon: LucideIcons.moon300,
                   label: 'notifs.mute_window_label'.tr(),
                   sub: p.quietHoursEnabled
                       ? 'notifs.mute_range'.tr(namedArgs: {
@@ -490,7 +490,7 @@ class _LinkRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, color: AppColors.textLow, size: 18),
+              Icon(LucideIcons.chevronLeft300, color: AppColors.textLow, size: 18),
             ],
           ),
         ),
@@ -570,7 +570,7 @@ class _Toggle extends StatelessWidget {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Icon(LucideIcons.lock, size: 11, color: AppColors.textLow),
+                        child: Icon(LucideIcons.lock300, size: 11, color: AppColors.textLow),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
@@ -631,7 +631,7 @@ class _TimePickerTile extends StatelessWidget {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  Icon(LucideIcons.clock, size: 14, color: AppColors.brand),
+                  Icon(LucideIcons.clock300, size: 14, color: AppColors.brand),
                   const SizedBox(width: 6),
                   Text(
                     value,

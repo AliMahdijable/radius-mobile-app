@@ -25,7 +25,7 @@ void main() {
                         c,
                         mobile: AppBar(
                           title: const Text('جهاز'),
-                          leading: IconButton(icon: const Icon(LucideIcons.arrowRight), onPressed: () => Navigator.pop(c, true)),
+                          leading: IconButton(icon: const Icon(LucideIcons.arrowRight300), onPressed: () => Navigator.pop(c, true)),
                         ),
                       ),
                       body: const SizedBox(),
@@ -43,7 +43,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('جهاز'), findsOneWidget, reason: 'رأس الحاسبة');
     expect(find.byType(AppBar), findsNothing, reason: 'رأس الحاسبة لا شريط الهاتف');
-    await t.tap(find.byIcon(LucideIcons.arrowRight).first);
+    await t.tap(find.byIcon(LucideIcons.arrowRight300).first);
     await t.pumpAndSettle();
     expect(result, isTrue);
   });

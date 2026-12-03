@@ -278,7 +278,7 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
                         FilledButton.icon(
                           key: const ValueKey('emp-settle-open'),
                           onPressed: _settle,
-                          icon: const Icon(LucideIcons.handCoins, size: 18),
+                          icon: const Icon(LucideIcons.handCoins300, size: 18),
                           label: const Text('تسوية مع الموظف'),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.brand,
@@ -361,18 +361,18 @@ class _LimitsSummary extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _line(LucideIcons.handCoins, EmpTone.debt, 'سقف الديون', _v(limits.debtCap)),
+                _line(LucideIcons.handCoins300, EmpTone.debt, 'سقف الديون', _v(limits.debtCap)),
                 const SizedBox(height: Sp.x6),
-                _line(LucideIcons.banknote, EmpTone.cash, 'سقف الإيرادات النقديّة', _v(limits.cashCap)),
+                _line(LucideIcons.banknote300, EmpTone.cash, 'سقف الإيرادات النقديّة', _v(limits.cashCap)),
                 const SizedBox(height: Sp.x6),
-                _line(LucideIcons.coins, EmpTone.profit, 'ربح الموظف لكلّ عمليّة', _v(limits.profitPerOp, none: 'لا ربح')),
+                _line(LucideIcons.coins300, EmpTone.profit, 'ربح الموظف لكلّ عمليّة', _v(limits.profitPerOp, none: 'لا ربح')),
               ],
             ),
           ),
           TextButton.icon(
             key: const ValueKey('emp-limits-edit'),
             onPressed: onEdit,
-            icon: const Icon(LucideIcons.pencil, size: 15),
+            icon: const Icon(LucideIcons.pencil300, size: 15),
             label: const Text('تعديل'),
           ),
         ],
@@ -470,7 +470,7 @@ class EmployeeLimitsFields extends StatelessWidget {
           label: 'سقف الديون',
           hint: 'بلا حدّ',
           help: 'ديونه المفتوحة عند المشتركين. بعده: لا بيع ولا تفعيل بالآجل ولا إضافة دين. تنقص حين يسدّدون، والتسوية لا تصفّرها.',
-          icon: LucideIcons.handCoins,
+          icon: LucideIcons.handCoins300,
           tone: EmpTone.debt,
           allowExact: true,
           onValue: (_) => onChanged(),
@@ -482,7 +482,7 @@ class EmployeeLimitsFields extends StatelessWidget {
           label: 'سقف الإيرادات النقديّة',
           hint: 'بلا حدّ',
           help: 'النقد الذي بيده. بعده: لا تفعيل نقديّ ولا بيع نقداً ولا استلام دين حتى تسوّي حسابه.',
-          icon: LucideIcons.banknote,
+          icon: LucideIcons.banknote300,
           tone: EmpTone.cash,
           allowExact: true,
           onValue: (_) => onChanged(),
@@ -494,7 +494,7 @@ class EmployeeLimitsFields extends StatelessWidget {
           label: 'ربح الموظف لكلّ عمليّة',
           hint: 'لا ربح',
           help: 'عن كلّ عمليّةٍ كاملة: تفعيل نقديّ كامل، بيع نقداً، أو تسديد يصفّر الدين.',
-          icon: LucideIcons.coins,
+          icon: LucideIcons.coins300,
           tone: EmpTone.profit,
           allowExact: true,
           onValue: (_) => onChanged(),
@@ -555,14 +555,14 @@ class _LimitsSheetState extends State<_LimitsSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.gauge,
+        icon: LucideIcons.gauge300,
         title: 'حدود الموظف',
         subtitle: widget.name,
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _saving ? 'جارٍ الحفظ...' : 'حفظ',
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         busy: _saving,
         onPressed: _save,
       ),
@@ -724,7 +724,7 @@ class _EmployeeSettleSheetState extends State<EmployeeSettleSheet> {
     MoneyCount b(String k) => p?.breakdown[k] ?? const MoneyCount(0, 0);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         title: 'تسوية مع الموظف',
         subtitle: widget.name,
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
@@ -733,7 +733,7 @@ class _EmployeeSettleSheetState extends State<EmployeeSettleSheet> {
           ? null
           : SheetFooterBar(
               label: _submitting ? 'جارٍ التسوية...' : 'تأكيد التسوية — تصفير النقد',
-              icon: LucideIcons.check,
+              icon: LucideIcons.check300,
               busy: _submitting,
               onPressed: _confirm,
             ),

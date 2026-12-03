@@ -69,7 +69,7 @@ class DesktopOverview extends StatelessWidget {
     final cards = <Widget>[
       if (showSubscribers) ...[
         _KpiCard(
-          icon: LucideIcons.users,
+          icon: LucideIcons.users300,
           accent: AppColors.brand,
           soft: AppColors.brandSoftBg,
           label: 'dashboard.total_subscribers'.tr(),
@@ -80,7 +80,7 @@ class DesktopOverview extends StatelessWidget {
           onTap: () => onOpen?.call(SubscriberFilter.all),
         ),
         _KpiCard(
-          icon: LucideIcons.wifi,
+          icon: LucideIcons.wifi300,
           accent: AppColors.info,
           soft: AppColors.infoSoftBg,
           label: 'dashboard.online'.tr(),
@@ -95,7 +95,7 @@ class DesktopOverview extends StatelessWidget {
       ],
       if (showWallet) ...[
         _KpiCard(
-          icon: LucideIcons.wallet,
+          icon: LucideIcons.wallet300,
           accent: AppColors.warning,
           soft: AppColors.warningSoftBg,
           label: 'dashboard.balance'.tr(),
@@ -118,7 +118,7 @@ class DesktopOverview extends StatelessWidget {
         // «—» لا «٠»)، ثمّ من خارجه بسطر وسطرٌ لكلّ شركة — كخانات الهاتف. النقر كما كان.
         if (split != null)
           _KpiCard(
-            icon: LucideIcons.creditCard,
+            icon: LucideIcons.creditCard300,
             accent: AppColors.error,
             soft: AppColors.dangerSoftBg,
             label: 'dashboard.debtors'.tr(),
@@ -145,7 +145,7 @@ class DesktopOverview extends StatelessWidget {
           )
         else
           _KpiCard(
-            icon: LucideIcons.creditCard,
+            icon: LucideIcons.creditCard300,
             accent: AppColors.error,
             soft: AppColors.dangerSoftBg,
             label: 'dashboard.debtors'.tr(),
@@ -262,7 +262,7 @@ class _KpiCard extends StatelessWidget {
                     color: locked ? LockedStyle.box : soft,
                     borderRadius: BorderRadius.circular(R.md),
                   ),
-                  child: Icon(locked ? LucideIcons.lock : icon, size: 20, color: tone),
+                  child: Icon(locked ? LucideIcons.lock300 : icon, size: 20, color: tone),
                 ),
                 const SizedBox(width: Sp.md),
                 // التسمية تأخذ ما بقي كلّه (ونقطة «حيّ» بجانبها)، والسهم في الطرف.
@@ -290,8 +290,8 @@ class _KpiCard extends StatelessWidget {
                       padding: const EdgeInsetsDirectional.only(start: Sp.xs),
                       child: Icon(
                         Directionality.of(context) == TextDirection.rtl
-                            ? LucideIcons.chevronLeft
-                            : LucideIcons.chevronRight,
+                            ? LucideIcons.chevronLeft300
+                            : LucideIcons.chevronRight300,
                         size: 18,
                         color: accent,
                       ),

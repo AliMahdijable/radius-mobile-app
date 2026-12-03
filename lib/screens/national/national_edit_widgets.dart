@@ -115,7 +115,7 @@ class _NationalSecretValueState extends State<NationalSecretValue> {
         tooltip: _show ? 'إخفاء الرمز' : 'إظهار الرمز',
         visualDensity: VisualDensity.compact,
         onPressed: () => setState(() => _show = !_show),
-        icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 18, color: AppColors.textMid),
+        icon: Icon(_show ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 18, color: AppColors.textMid),
       ),
       IconButton(
         tooltip: 'نسخ الرمز',
@@ -124,7 +124,7 @@ class _NationalSecretValueState extends State<NationalSecretValue> {
           await Clipboard.setData(ClipboardData(text: v));
           if (context.mounted) showSheetSnack(context, 'نُسخ الرمز');
         },
-        icon: Icon(LucideIcons.copy, size: 18, color: AppColors.textMid),
+        icon: Icon(LucideIcons.copy300, size: 18, color: AppColors.textMid),
       ),
     ]);
   }
@@ -223,7 +223,7 @@ class _NationalLatinFieldState extends State<NationalLatinField> {
               IconButton(
                 tooltip: _show ? 'إخفاء' : 'إظهار',
                 onPressed: () => setState(() => _show = !_show),
-                icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 18, color: AppColors.textMid),
+                icon: Icon(_show ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 18, color: AppColors.textMid),
               ),
           ]),
         ),
@@ -296,7 +296,7 @@ class NationalPickField extends StatelessWidget {
                     style: AppType.input(color: sel == null ? AppColors.textPlaceholder : AppColors.textHi),
                   ),
                 ),
-                Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textMid),
+                Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textMid),
               ]),
             ),
           ),
@@ -355,7 +355,7 @@ class _PickerSheetState extends State<_PickerSheet> {
     final shown = q.isEmpty ? widget.items : widget.items.where((x) => x.name.toLowerCase().contains(q)).toList();
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.listChecks,
+        icon: LucideIcons.listChecks300,
         title: widget.title,
         subtitle: widget.items.length > 10 ? '${widget.items.length} خيار — ابحث أو اختر' : 'اختر من القائمة',
         onClose: () => Navigator.of(context).pop(),
@@ -385,7 +385,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                         style: AppType.body(color: x.id == widget.selectedId ? AppColors.brand : AppColors.textHi),
                       ),
                     ),
-                    if (x.id == widget.selectedId) Icon(LucideIcons.check, size: 18, color: AppColors.brand),
+                    if (x.id == widget.selectedId) Icon(LucideIcons.check300, size: 18, color: AppColors.brand),
                   ]),
                 ),
               ),

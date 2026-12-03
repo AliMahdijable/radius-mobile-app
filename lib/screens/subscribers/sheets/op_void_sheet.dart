@@ -215,7 +215,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.undo2,
+        icon: LucideIcons.undo2300,
         title: _title,
         subtitle: isoJoin([Sees.usernames ? widget.subscriber : Sees.nameOf(widget.name, widget.subscriber), _iqd(widget.amount)], ' — '),
         tint: AppColors.error,
@@ -225,7 +225,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       footer: _showForm
           ? SheetFooterBar(
               label: _busy ? 'جارٍ الإلغاء...' : 'تأكيد الإلغاء',
-              icon: LucideIcons.undo2,
+              icon: LucideIcons.undo2300,
               color: AppColors.errorFill,
               enabled: true,
               busy: _busy,
@@ -249,13 +249,13 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _note(_error ?? 'تعذّرت قراءة الحركة', AppTone.danger, LucideIcons.circleAlert),
+          _note(_error ?? 'تعذّرت قراءة الحركة', AppTone.danger, LucideIcons.circleAlert300),
           const SizedBox(height: Sp.md),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: OutlinedButton.icon(
               onPressed: _load,
-              icon: const Icon(LucideIcons.refreshCw, size: 14),
+              icon: const Icon(LucideIcons.refreshCw300, size: 14),
               label: const Text('إعادة المحاولة'),
             ),
           ),
@@ -264,7 +264,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
     }
     if (_resolveId != null) return _resolveBody();
     if (!p.canVoid) {
-      return _note(p.blockedMessage ?? 'هذه الحركة لا تُلغى من هنا', AppTone.neutral, LucideIcons.info);
+      return _note(p.blockedMessage ?? 'هذه الحركة لا تُلغى من هنا', AppTone.neutral, LucideIcons.info300);
     }
     final cash = _kind == OpKind.addCredit && _ck == 'cash';
     final now = widget.currentBalance;
@@ -329,7 +329,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
           'الساس لم يؤكّد تعديل رصيد المشترك. افتح المشترك وانظر إلى رصيده: إذا تغيّر ${_iqd(_amount)} '
           '${_kind == OpKind.addDebt ? '(نقص دينه)' : '(نقص رصيده)'} فالرصيد تعدّل، وإذا بقي كما هو فما تعدّل.',
           AppTone.warning,
-          LucideIcons.triangleAlert,
+          LucideIcons.triangleAlert300,
         ),
         const SizedBox(height: Sp.lg),
         _WideButton(label: 'تعدّل الرصيد — سجّل الإلغاء', filled: true, busy: _busy, onTap: () => _resolve(true)),
@@ -385,7 +385,7 @@ class _BalanceLine extends StatelessWidget {
         children: [
           Text('رصيد المشترك:', style: AppType.muted()),
           Text(opBalanceText(now), style: AppType.rowValue(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
-          Icon(LucideIcons.arrowLeft, size: 14, color: AppColors.textLow),
+          Icon(LucideIcons.arrowLeft300, size: 14, color: AppColors.textLow),
           Text(opBalanceText(after), style: AppType.rowValue(color: afterColor).copyWith(fontWeight: FontWeight.w700)),
         ],
       ),

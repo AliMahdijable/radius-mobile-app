@@ -535,14 +535,14 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             .length;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: _isEdit ? LucideIcons.userCog : LucideIcons.userPlus,
+        icon: _isEdit ? LucideIcons.userCog300 : LucideIcons.userPlus300,
         title: _isEdit ? 'تعديل موظف' : 'موظف جديد',
         subtitle: '',
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _saving ? 'جارٍ الحفظ...' : 'حفظ',
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         color: AppColors.brandAccent,
         busy: _saving,
         onPressed: _save,
@@ -566,7 +566,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(LucideIcons.circleAlert,
+                  Icon(LucideIcons.circleAlert300,
                       size: 14, color: AppColors.error),
                   const SizedBox(width: 6),
                   Expanded(
@@ -581,7 +581,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                     child: Padding(
                       padding: const EdgeInsets.all(2),
                       child:
-                          Icon(LucideIcons.x, size: 14, color: AppColors.error),
+                          Icon(LucideIcons.x300, size: 14, color: AppColors.error),
                     ),
                   ),
                 ],
@@ -596,7 +596,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               animation: _tab,
               builder: (_, __) => SheetSegmented(
                 labels: ['المعلومات', 'الصلاحيات ($activeCount)'],
-                icons: const [LucideIcons.userCog, LucideIcons.shieldCheck],
+                icons: const [LucideIcons.userCog300, LucideIcons.shieldCheck300],
                 selectedIndex: _tab.index,
                 onSelect: (i) => _tab.animateTo(i),
               ),
@@ -630,7 +630,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           hint:
               _isEdit ? _userCtrl.text : 'اسم المستخدم — يستعمله الموظف للدخول',
           fitHint: !_isEdit,
-          icon: LucideIcons.atSign,
+          icon: LucideIcons.atSign300,
           enabled: !_isEdit, // username غير قابل للتعديل بعد الإنشاء
           focusNode: _el ? _userFocus : null,
           // ايرث لنك: اسم دخولٍ لا كلمة — التصحيح التلقائيّ يبدّل الكلمة قبل
@@ -662,20 +662,20 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               : _el
                   ? 'كلمة المرور (6 أحرف على الأقل)'
                   : 'كلمة المرور (4 أحرف على الأقل)',
-          icon: LucideIcons.key,
+          icon: LucideIcons.key300,
           obscure: true,
         ),
         const SizedBox(height: Sp.md),
         _field(
           ctrl: _fullNameCtrl,
           hint: 'الاسم الكامل',
-          icon: LucideIcons.user,
+          icon: LucideIcons.user300,
         ),
         const SizedBox(height: Sp.md),
         _field(
           ctrl: _phoneCtrl,
           hint: 'الهاتف',
-          icon: LucideIcons.phone,
+          icon: LucideIcons.phone300,
           keyboard: TextInputType.phone,
           formatters: [FilteringTextInputFormatter.digitsOnly],
         ),
@@ -713,7 +713,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         if (_limitsShown) ...[
           const SizedBox(height: Sp.lg),
           EmpFormSection(
-            icon: LucideIcons.shieldCheck,
+            icon: LucideIcons.shieldCheck300,
             tone: EmpTone.profit,
             title: 'حدود الموظف',
             titleKey: const ValueKey('emp-limits-section'),
@@ -731,7 +731,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         if (_salary.shown) ...[
           const SizedBox(height: Sp.md),
           EmpFormSection(
-            icon: LucideIcons.calendarClock,
+            icon: LucideIcons.calendarClock300,
             tone: EmpTone.time,
             title: 'راتب الموظف',
             titleKey: const ValueKey('emp-salary-section'),
@@ -774,7 +774,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(LucideIcons.building2, size: 15, color: fg),
+                child: Icon(LucideIcons.building2300, size: 15, color: fg),
               ),
               const SizedBox(width: Sp.sm),
               Expanded(
@@ -845,13 +845,13 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                 onTap: () => _applyPreset(p),
               ),
             _ActionChip(
-              icon: LucideIcons.checkCheck,
+              icon: LucideIcons.checkCheck300,
               label: 'تفعيل الكل',
               onTap: () => _setAll(true),
               color: AppColors.brand,
             ),
             _ActionChip(
-              icon: LucideIcons.eraser,
+              icon: LucideIcons.eraser300,
               label: 'إلغاء الكل',
               onTap: () => _setAll(false),
               color: AppColors.error,
@@ -901,15 +901,15 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               _ElPresetChip(
                 label: p.label,
                 icon: switch (p.id) {
-                  'general' => LucideIcons.briefcase,
-                  'collect' => LucideIcons.handCoins,
-                  _ => LucideIcons.eye,
+                  'general' => LucideIcons.briefcase300,
+                  'collect' => LucideIcons.handCoins300,
+                  _ => LucideIcons.eye300,
                 },
                 selected: p.id == current?.id,
                 onTap: () => _applyElPreset(p),
               ),
             _ActionChip(
-              icon: LucideIcons.eraser,
+              icon: LucideIcons.eraser300,
               label: 'إلغاء الكل',
               onTap: () => _setAll(false),
               color: AppColors.error,
@@ -951,7 +951,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(LucideIcons.lock, size: 14, color: AppColors.textMid),
+            child: Icon(LucideIcons.lock300, size: 14, color: AppColors.textMid),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -972,7 +972,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
       padding: const EdgeInsets.only(bottom: 4, top: 4),
       child: Row(
         children: [
-          Icon(LucideIcons.folder, size: 12, color: AppColors.textMid),
+          Icon(LucideIcons.folder300, size: 12, color: AppColors.textMid),
           const SizedBox(width: 4),
           Text(
             label,
@@ -1047,7 +1047,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         fallbackOwner: _storedOwnerUsername);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userCheck,
+        icon: LucideIcons.userCheck300,
         title: 'تمّ إنشاء الموظف',
         subtitle: c.name,
         tint: AppColors.success,
@@ -1056,7 +1056,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
       ),
       footer: SheetFooterBar(
         label: 'تم',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         color: AppColors.brandAccent,
         onPressed: () => Navigator.of(context).pop(true),
       ),
@@ -1090,7 +1090,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                 'اسم المستخدم: ${c.username}\nكلمة المرور: ${c.password}',
                 'بيانات الدخول',
               ),
-              icon: const Icon(LucideIcons.copy, size: 16),
+              icon: const Icon(LucideIcons.copy300, size: 16),
               label: Text(
                 'نسخ اسم المستخدم وكلمة المرور',
                 style: AppType.rowLabelBold(color: AppColors.brandAccent),
@@ -1120,7 +1120,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Icon(LucideIcons.logIn,
+                  child: Icon(LucideIcons.logIn300,
                       size: 15, color: AppTone.info.fill),
                 ),
                 const SizedBox(width: Sp.sm),
@@ -1137,7 +1137,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           const SizedBox(height: Sp.md),
           Row(
             children: [
-              Icon(LucideIcons.building2, size: 13, color: AppColors.textLow),
+              Icon(LucideIcons.building2300, size: 13, color: AppColors.textLow),
               const SizedBox(width: Sp.x6),
               Expanded(
                 child: Text(
@@ -1179,7 +1179,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             ),
           ),
           IconButton(
-            icon: Icon(LucideIcons.copy,
+            icon: Icon(LucideIcons.copy300,
                 size: 16, color: AppColors.brandAccent),
             onPressed: () => _copyText(value, label),
             tooltip: 'نسخ $label',
@@ -1210,7 +1210,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
       return _fieldContainer(
         child: Row(
           children: [
-            Icon(LucideIcons.userCheck, size: 16, color: AppColors.textMid),
+            Icon(LucideIcons.userCheck300, size: 16, color: AppColors.textMid),
             const SizedBox(width: 10),
             const SizedBox(
               width: 12,
@@ -1248,14 +1248,14 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
         _fieldContainer(
           child: Row(
             children: [
-              Icon(LucideIcons.userCheck, size: 16, color: AppColors.textMid),
+              Icon(LucideIcons.userCheck300, size: 16, color: AppColors.textMid),
               const SizedBox(width: 10),
               Expanded(
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String?>(
                     value: selected,
                     isExpanded: true,
-                    icon: Icon(LucideIcons.chevronDown,
+                    icon: Icon(LucideIcons.chevronDown300,
                         size: 16, color: AppColors.textMid),
                     hint: Text(
                       'مقيَّد بمدير فرعي (بلا قيد)',
@@ -1361,7 +1361,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           if (rest.isNotEmpty)
             ActionChip(
               key: const ValueKey('scope-extra-add'),
-              avatar: Icon(LucideIcons.plus, size: 14, color: AppColors.brand),
+              avatar: Icon(LucideIcons.plus300, size: 14, color: AppColors.brand),
               label: Text('مدير آخر', style: AppType.label(color: AppColors.brand)),
               onPressed: () => _pickExtraScopes(rest),
             ),
@@ -1498,7 +1498,7 @@ class _PresetChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.sparkles,
+              Icon(LucideIcons.sparkles300,
                   size: 11, color: AppColors.brandAccent),
               const SizedBox(width: 4),
               Text(
@@ -1548,7 +1548,7 @@ class _ElPresetChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(selected ? LucideIcons.check : icon, size: 11, color: fg),
+              Icon(selected ? LucideIcons.check300 : icon, size: 11, color: fg),
               const SizedBox(width: 4),
               Text(label, style: AppType.pillBold(color: fg)),
             ],
@@ -1626,7 +1626,7 @@ class _ScopeMultiPickState extends State<_ScopeMultiPick> {
         : [for (final o in widget.options) if (o.label.toLowerCase().contains(needle)) o];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userCheck,
+        icon: LucideIcons.userCheck300,
         title: 'مدراء آخرون',
         subtitle: 'يبدّل بينهم من «مدرائي» ويشوف مشتركيهم معاً',
         subtitleMaxLines: 2,

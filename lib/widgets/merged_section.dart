@@ -496,7 +496,7 @@ class _OpenOnlyPageState extends State<_OpenOnlyPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(LucideIcons.lock, size: 26, color: AppColors.textMid),
+                      Icon(LucideIcons.lock300, size: 26, color: AppColors.textMid),
                       const SizedBox(height: Sp.md),
                       Text(
                         widget.denied
@@ -522,7 +522,7 @@ class _OpenOnlyPageState extends State<_OpenOnlyPage> {
                           onPressed: _busy ? null : _switch,
                           icon: _busy
                               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                              : const Icon(LucideIcons.arrowLeftRight, size: 18),
+                              : const Icon(LucideIcons.arrowLeftRight300, size: 18),
                           label: Text('merged.open_only_switch'.trm(args: [name])),
                         ),
                       ],
@@ -641,7 +641,7 @@ class MergedSectionBar extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Icon(warn ? LucideIcons.eye : LucideIcons.layers,
+                    child: Icon(warn ? LucideIcons.eye300 : LucideIcons.layers300,
                         size: 15, color: warn ? AppTone.warning.onSoft : AppColors.textMid),
                   ),
                   const SizedBox(width: Sp.sm),

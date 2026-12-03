@@ -119,11 +119,11 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
 
   List<Widget> _body() {
     final a = _access;
-    if (a == null) return [_center(LucideIcons.wifiOff, 'تعذّر جلب الطلبات الآن', 'اسحب للأسفل لإعادة المحاولة')];
-    if (!a.available) return [_center(LucideIcons.inbox, '«طلبات التفعيل» غير مفعّلة لحسابك بعد', '')];
+    if (a == null) return [_center(LucideIcons.wifiOff300, 'تعذّر جلب الطلبات الآن', 'اسحب للأسفل لإعادة المحاولة')];
+    if (!a.available) return [_center(LucideIcons.inbox300, '«طلبات التفعيل» غير مفعّلة لحسابك بعد', '')];
     if (!a.canUse) {
       return [
-        _center(LucideIcons.lock, 'لا صلاحيّة',
+        _center(LucideIcons.lock300, 'لا صلاحيّة',
             a.scoped ? 'القسم يشمل كلّ مشتركي الحساب — لا يُفتح لموظّفٍ مقيَّد بمديرٍ فرعيّ' : 'يفتحها لك المدير من صلاحيّاتك: «طلبات التفعيل من تطبيق المشترك — القسم»'),
       ];
     }
@@ -151,9 +151,9 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
         const SizedBox(height: Sp.md),
       ],
       Row(children: [
-        Expanded(child: _stat(LucideIcons.hourglass, 'بانتظارك', _pending, AppColors.warningOnSoft, AppColors.warningSoftBg)),
+        Expanded(child: _stat(LucideIcons.hourglass300, 'بانتظارك', _pending, AppColors.warningOnSoft, AppColors.warningSoftBg)),
         const SizedBox(width: Sp.sm),
-        Expanded(child: _stat(LucideIcons.clock, 'مقبول', _accepted, AppColors.info, AppColors.infoSoftBg)),
+        Expanded(child: _stat(LucideIcons.clock300, 'مقبول', _accepted, AppColors.info, AppColors.infoSoftBg)),
       ]),
       const SizedBox(height: Sp.md),
       SegmentedButton<bool>(
@@ -167,9 +167,9 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
       ),
       const SizedBox(height: Sp.md),
       if (_failed)
-        _center(LucideIcons.wifiOff, 'تعذّر جلب الطلبات الآن', 'اسحب للأسفل لإعادة المحاولة')
+        _center(LucideIcons.wifiOff300, 'تعذّر جلب الطلبات الآن', 'اسحب للأسفل لإعادة المحاولة')
       else if (_items.isEmpty)
-        _center(LucideIcons.inbox, _all ? 'لا طلبات خلال ٣٠ يوماً' : 'لا طلبات مفتوحة الآن',
+        _center(LucideIcons.inbox300, _all ? 'لا طلبات خلال ٣٠ يوماً' : 'لا طلبات مفتوحة الآن',
             'حين يطلب مشترك تجديد اشتراكه من تطبيقه يظهر هنا مع صورة التحويل')
       else ...[
         if (_items.length > 1) ...[

@@ -568,7 +568,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('store-visible-1')), warnIfMissed: false);
       await settle(t, seconds: 1);
       expect(server.calls.where((c) => c.$1 != 'GET'), isEmpty);
-      expect(find.byIcon(LucideIcons.lock), findsWidgets, reason: 'القفل بمكان كلّ فعل');
+      expect(find.byIcon(LucideIcons.lock300), findsWidgets, reason: 'القفل بمكان كلّ فعل');
       await settle(t, seconds: 5);
       expect(t.takeException(), isNull);
     });

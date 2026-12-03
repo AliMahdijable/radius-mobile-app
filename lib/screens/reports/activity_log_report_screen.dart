@@ -348,7 +348,7 @@ class _ActivityLogReportScreenState extends State<ActivityLogReportScreen> {
                       decoration: InputDecoration(
                         hintText: 'reports.search_hint'.tr(),
                         hintStyle: AppType.input(color: AppColors.textLow),
-                        prefixIcon: Icon(LucideIcons.search,
+                        prefixIcon: Icon(LucideIcons.search300,
                             size: 18, color: AppColors.textMid),
                         filled: true,
                         fillColor: AppColors.surfaceInput,
@@ -474,7 +474,7 @@ balanceAfter: r.balanceAfter,
           Center(
             child: Column(
               children: [
-                Icon(LucideIcons.fileText, size: 36, color: AppColors.textLow),
+                Icon(LucideIcons.fileText300, size: 36, color: AppColors.textLow),
                 const SizedBox(height: 10),
                 Text('reports.no_activities_period'.tr(),
                     style: AppType.label(color: AppColors.textMid)),
@@ -490,7 +490,7 @@ balanceAfter: r.balanceAfter,
           Center(
             child: Column(
               children: [
-                Icon(LucideIcons.triangleAlert,
+                Icon(LucideIcons.triangleAlert300,
                     size: 32, color: AppColors.error),
                 const SizedBox(height: 8),
                 Text(_error!,
@@ -498,7 +498,7 @@ balanceAfter: r.balanceAfter,
                 const SizedBox(height: Sp.md),
                 ElevatedButton.icon(
                   onPressed: _load,
-                  icon: const Icon(LucideIcons.refreshCw, size: 16),
+                  icon: const Icon(LucideIcons.refreshCw300, size: 16),
                   label: Text('common.retry'.tr()),
                 ),
               ],

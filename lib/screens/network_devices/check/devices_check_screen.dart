@@ -109,12 +109,12 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
       };
 
   static IconData _roleIcon(CheckRole r) => switch (r) {
-        CheckRole.router => LucideIcons.router,
-        CheckRole.switcher => LucideIcons.network,
-        CheckRole.sector => LucideIcons.radioTower,
-        CheckRole.link => LucideIcons.radio,
-        CheckRole.olt => LucideIcons.splitSquareVertical,
-        CheckRole.other => LucideIcons.server,
+        CheckRole.router => LucideIcons.router300,
+        CheckRole.switcher => LucideIcons.network300,
+        CheckRole.sector => LucideIcons.radioTower300,
+        CheckRole.link => LucideIcons.radio300,
+        CheckRole.olt => LucideIcons.splitSquareVertical300,
+        CheckRole.other => LucideIcons.server300,
       };
 
   List<DeviceCheckReport> get _reports => DevicesCheck.sorted(_run.reports.values);
@@ -162,7 +162,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
               key: const ValueKey('check-open-full'),
               tooltip: 'الصفحة الكاملة (التعديل)',
               onPressed: widget.onOpenFull,
-              icon: const Icon(LucideIcons.settings2, size: 20),
+              icon: const Icon(LucideIcons.settings2300, size: 20),
             ),
           ListenableBuilder(
             listenable: _run,
@@ -172,13 +172,13 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
                 tooltip: 'نسخ التقرير',
                 // ٩ نوفمبر: يُنسخ ما اكتمل ولو بقي جهازٌ بطيء يُقرأ
                 onPressed: _run.reports.isEmpty ? null : _copyAll,
-                icon: const Icon(LucideIcons.copy, size: 20),
+                icon: const Icon(LucideIcons.copy300, size: 20),
               ),
               IconButton(
                 key: const ValueKey('check-again'),
                 tooltip: 'أعد الفحص',
                 onPressed: _run.running ? null : _run.run,
-                icon: const Icon(LucideIcons.refreshCw, size: 20),
+                icon: const Icon(LucideIcons.refreshCw300, size: 20),
               ),
             ]),
           ),
@@ -254,7 +254,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
       decoration: _cardDeco(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          _iconBox(merged ? LucideIcons.layers : (vpn ? LucideIcons.shieldCheck : LucideIcons.wifi),
+          _iconBox(merged ? LucideIcons.layers300 : (vpn ? LucideIcons.shieldCheck300 : LucideIcons.wifi300),
               vpn || merged ? AppTone.brand : AppTone.success),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -298,7 +298,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
             child: TextButton.icon(
               key: const ValueKey('check-rerun-unread'),
               onPressed: _run.rerunUnread,
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              icon: const Icon(LucideIcons.refreshCw300, size: 16),
               label: Text('أعد قراءة غير المقروء (${_run.unreadCount})'),
             ),
           ),
@@ -333,7 +333,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.xs, Sp.sm, 0),
             child: Row(children: [
-              Icon(picked != null ? LucideIcons.filter : LucideIcons.mousePointerClick, size: 13, color: AppColors.textLow),
+              Icon(picked != null ? LucideIcons.filter300 : LucideIcons.mousePointerClick300, size: 13, color: AppColors.textLow),
               const SizedBox(width: Sp.x6),
               Expanded(
                 child: Text(hint,
@@ -354,15 +354,15 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     final n = s.part.devices.length;
     final count = '$n ${n == 1 ? 'جهاز' : 'أجهزة'}';
     final (IconData icon, AppTone tone, String text) = switch (s.status) {
-      MergedCheckStatus.waiting => (LucideIcons.hourglass, AppTone.neutral, 'بانتظار دورها · $count'),
-      MergedCheckStatus.running => (LucideIcons.loader, AppTone.brand, '${s.viaVpn ? 'تُفحص عبر VPN الشركة' : 'تُفحص من شبكتك'}… · $count'),
+      MergedCheckStatus.waiting => (LucideIcons.hourglass300, AppTone.neutral, 'بانتظار دورها · $count'),
+      MergedCheckStatus.running => (LucideIcons.loader300, AppTone.brand, '${s.viaVpn ? 'تُفحص عبر VPN الشركة' : 'تُفحص من شبكتك'}… · $count'),
       MergedCheckStatus.done => (
-          LucideIcons.circleCheck,
+          LucideIcons.circleCheck300,
           AppTone.success,
           '${s.viaVpn ? 'عبر VPN الشركة' : 'من شبكتك'} · $count${s.defaultLimits ? ' · بالحدود الافتراضيّة (تعذّرت قراءة إعداداتها)' : ''}'
         ),
-      MergedCheckStatus.noVpn => (LucideIcons.shieldOff, AppTone.warning, s.message ?? 'تحتاج VPN للفحص الشامل'),
-      MergedCheckStatus.failed => (LucideIcons.triangleAlert, AppTone.danger, s.message ?? 'تعذّر الفحص'),
+      MergedCheckStatus.noVpn => (LucideIcons.shieldOff300, AppTone.warning, s.message ?? 'تحتاج VPN للفحص الشامل'),
+      MergedCheckStatus.failed => (LucideIcons.triangleAlert300, AppTone.danger, s.message ?? 'تعذّر الفحص'),
     };
     return Material(
       key: ValueKey('check-company-${c.key}'),
@@ -409,7 +409,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
       padding: const EdgeInsets.all(Sp.md),
       decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.md), border: Border.all(color: tone.softBorder)),
       child: Row(children: [
-        Icon(LucideIcons.triangleAlert, size: 18, color: tone.fill),
+        Icon(LucideIcons.triangleAlert300, size: 18, color: tone.fill),
         const SizedBox(width: Sp.sm),
         Expanded(child: Text(_run.error!, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: tone.onSoft))),
         TextButton(onPressed: _run.run, child: const Text('أعد المحاولة')),
@@ -572,7 +572,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
         child: TextButton.icon(
           key: ValueKey('check-more-$key'),
           onPressed: () => _toggle(key),
-          icon: Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16),
+          icon: Icon(open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 16),
           label: Text(open ? 'إخفاء' : 'عرض $what ($hidden)'),
         ),
       );
@@ -590,7 +590,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
             '${r.subsBad > 0 ? ' — ${r.subsBad} ضوءهم ضعيف' : (partial ? ' — المقروء جيّد' : ' — ضوءهم كلّه جيّد')}'
         : 'المشتركون ${r.subs.length}${r.subsBad > 0 ? ' — ${r.subsBad} فيهم مشكلة' : ' — كلّهم بخير'}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _sectionHead(LucideIcons.users, head),
+      _sectionHead(LucideIcons.users300, head),
       for (final s in shown) _subRow(s, r.device.id),
       if (r.subs.length > shown.length || open) _more(key, open, r.subs.length - shown.length, 'كلّ المشتركين'),
     ]);
@@ -642,7 +642,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Row(children: [
                     if (s.user != null) ...[
-                      Icon(LucideIcons.userCheck, size: 13, color: s.approx ? AppColors.warning : AppColors.success),
+                      Icon(LucideIcons.userCheck300, size: 13, color: s.approx ? AppColors.warning : AppColors.success),
                       const SizedBox(width: 3),
                     ],
                     // اسم المشترك كاملاً يصغر ليتّسع (أضيق شاشة بخطٍّ عريض: «omar.w…»)
@@ -697,12 +697,12 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
                       textDirection: TextDirection.ltr,
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         if (s.rxRate != null) ...[
-                          Icon(LucideIcons.arrowDown, size: 10, color: AppColors.chartLine),
+                          Icon(LucideIcons.arrowDown300, size: 10, color: AppColors.chartLine),
                           Text('${s.rxRate}', style: AppType.microBold(color: AppColors.textHi)),
                         ],
                         if (s.rxRate != null && s.txRate != null) const SizedBox(width: 4),
                         if (s.txRate != null) ...[
-                          Icon(LucideIcons.arrowUp, size: 10, color: AppColors.info),
+                          Icon(LucideIcons.arrowUp300, size: 10, color: AppColors.info),
                           Text('${s.txRate}', style: AppType.microBold(color: AppColors.textHi)),
                         ],
                         Text(' Mbps', style: AppType.micro(color: AppColors.textLow)),
@@ -726,7 +726,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     final head = 'المنافذ ${r.portsUp ?? 0}/${r.portsTotal ?? r.ports.length} تعمل'
         '${flagged.isEmpty ? '' : ' — ${flagged.length} فيها ملاحظات'}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _sectionHead(LucideIcons.cable, head),
+      _sectionHead(LucideIcons.cable300, head),
       for (final p in shown) _portRow(p),
       if (r.ports.length > shown.length || open) _more(key, open, r.ports.length - shown.length, 'كلّ المنافذ'),
     ]);

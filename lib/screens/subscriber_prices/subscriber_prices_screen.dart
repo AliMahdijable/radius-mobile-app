@@ -305,7 +305,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                 ListBarButton(
                   key: const ValueKey('prices-remove'),
                   label: 'sp.bar_remove'.tr(),
-                  icon: LucideIcons.trash2,
+                  icon: LucideIcons.trash2300,
                   tone: ListTone.danger,
                   filled: false,
                   onPressed: _selectedWithPrice == 0 || _submitting ? null : _removeSelected,
@@ -313,7 +313,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                 ListBarButton(
                   key: const ValueKey('prices-apply'),
                   label: _submitting ? 'sp.applying'.tr() : 'sp.bar_set'.tr(),
-                  icon: LucideIcons.banknote,
+                  icon: LucideIcons.banknote300,
                   busy: _submitting,
                   onPressed: _openApplySheet,
                 ),
@@ -330,7 +330,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
       context,
       title: 'sp.sheet_bulk_title'.tr(args: ['$n']),
       subtitle: 'sp.sheet_bulk_sub'.tr(),
-      icon: LucideIcons.banknote,
+      icon: LucideIcons.banknote300,
       fieldLabel: 'sp.fixed_price'.tr(),
       confirmLabel: 'sp.apply_n'.tr(args: ['{amount}', '$n']),
       quickSets: const [25000, 30000, 35000, 45000, 50000],
@@ -377,7 +377,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                             label: 'sp.fixed_count_label'.tr(),
                             value: _prices.length,
                             isCount: true,
-                            icon: LucideIcons.banknote,
+                            icon: LucideIcons.banknote300,
                             tone: RpTone.money,
                           ),
                           compareWith: '',
@@ -391,7 +391,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                             value: reprice,
                             isCount: true,
                             display: _big ? '—' : null,
-                            icon: LucideIcons.triangleAlert,
+                            icon: LucideIcons.triangleAlert300,
                             tone: RpTone.debt,
                           ),
                           compareWith: '',
@@ -405,7 +405,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                   ],
                   const SizedBox(height: Sp.sm),
                   _ActionCard(
-                    icon: LucideIcons.list,
+                    icon: LucideIcons.list300,
                     label: 'sp.current_prices'.tr(),
                     sub: 'sp.current_count'.tr(args: ['${_prices.length}']),
                     color: accent,
@@ -434,7 +434,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                           const SizedBox(width: Sp.x6),
                           ListFilterChip(
                             label: 'sp.filter_fixed'.tr(),
-                            icon: LucideIcons.banknote,
+                            icon: LucideIcons.banknote300,
                             tone: ListTone.success,
                             count: _prices.length,
                             active: _deskFilter == 1,
@@ -613,7 +613,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
           s.needsRepricing
               ? Tooltip(
                   message: 'sp.needs_repricing_short'.tr(),
-                  child: Icon(LucideIcons.triangleAlert, size: 16, color: AppColors.warning),
+                  child: Icon(LucideIcons.triangleAlert300, size: 16, color: AppColors.warning),
                 )
               : fixed != null
                   ? Container(
@@ -647,7 +647,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
           if (_canManage)
             DeskPanelCard(
               title: 'sp.apply'.tr(),
-              icon: LucideIcons.banknote,
+              icon: LucideIcons.banknote300,
               accent: accent,
               children: [
                 _amountField(),
@@ -678,7 +678,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                       : (_amount > 0 && _selected.isNotEmpty
                           ? 'sp.apply_n'.tr(args: [formatIQD(_amount), '${_selected.length}'])
                           : 'sp.apply'.tr()),
-                  icon: LucideIcons.banknote,
+                  icon: LucideIcons.banknote300,
                   color: accent,
                   busy: _submitting,
                   onPressed: _amount > 0 && _selected.isNotEmpty ? _apply : null,
@@ -686,7 +686,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
                 const SizedBox(height: Sp.sm),
                 DeskWideButton(
                   label: 'sp.remove_price'.tr(),
-                  icon: LucideIcons.trash2,
+                  icon: LucideIcons.trash2300,
                   color: AppColors.error,
                   outlined: true,
                   onPressed: _selectedWithPrice == 0 || _submitting ? null : _removeSelected,
@@ -695,7 +695,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
             ),
           DeskPanelCard(
             title: 'sp.current_prices'.tr(),
-            icon: LucideIcons.list,
+            icon: LucideIcons.list300,
             accent: accent,
             children: [
               DeskStat(
@@ -705,7 +705,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
               const SizedBox(height: Sp.md),
               DeskWideButton(
                 label: 'sp.current_prices'.tr(),
-                icon: LucideIcons.list,
+                icon: LucideIcons.list300,
                 color: accent,
                 outlined: true,
                 onPressed: _prices.isEmpty ? null : _openExisting,
@@ -731,7 +731,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
           hintStyle: AppType.input(color: AppColors.textLow),
           filled: true,
           fillColor: AppColors.surface,
-          prefixIcon: Icon(LucideIcons.banknote, size: 16, color: AppColors.textMid),
+          prefixIcon: Icon(LucideIcons.banknote300, size: 16, color: AppColors.textMid),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(R.sm),
             borderSide: BorderSide(color: AppColors.borderSoft),
@@ -754,7 +754,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
       children: [
         if (_canManage) ...[
           _miniBtn(
-            icon: LucideIcons.listChecks,
+            icon: LucideIcons.listChecks300,
             label: 'sp.select_visible'.tr(),
             onTap: filteredCount > 0
                 ? () => setState(() {
@@ -767,7 +767,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
           ),
           const SizedBox(width: 6),
           _miniBtn(
-            icon: LucideIcons.eraser,
+            icon: LucideIcons.eraser300,
             label: 'sp.clear'.tr(),
             onTap: _selected.isEmpty ? null : () => setState(_selected.clear),
             color: AppColors.textMid,
@@ -836,7 +836,7 @@ class _SubscriberPricesScreenState extends State<SubscriberPricesScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.users, size: 36, color: AppColors.textLow),
+            Icon(LucideIcons.users300, size: 36, color: AppColors.textLow),
             const SizedBox(height: 10),
             Text(
               _query.isEmpty
@@ -894,7 +894,7 @@ class _ActionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(LucideIcons.chevronLeft, size: 16, color: disabled ? AppColors.textLow : AppColors.textMid),
+                Icon(LucideIcons.chevronLeft300, size: 16, color: disabled ? AppColors.textLow : AppColors.textMid),
               ],
             ),
           ),
@@ -970,7 +970,7 @@ class _ExistingPricesSheetState extends State<_ExistingPricesSheet> {
                     ),
                   ),
                   IconButton(
-                    icon: Icon(LucideIcons.x, size: 20, color: AppColors.textMid),
+                    icon: Icon(LucideIcons.x300, size: 20, color: AppColors.textMid),
                     onPressed: () => Navigator.of(context).pop(_changed),
                   ),
                 ],

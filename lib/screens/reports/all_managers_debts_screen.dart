@@ -110,7 +110,7 @@ class _MgrEvent {
     if (movement.rowType == 'debt_created') {
       return (
         label: 'إضافة دين أخرى',
-        icon: LucideIcons.receipt,
+        icon: LucideIcons.receipt300,
         color: AppColors.error,
         debit: true,
       );
@@ -120,7 +120,7 @@ class _MgrEvent {
       return (
         label:
             isFullPayment ? 'تسديد كامل — دين أخرى' : 'تسديد جزئي — دين أخرى',
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         color: AppColors.success,
         debit: false,
       );
@@ -129,42 +129,42 @@ class _MgrEvent {
       case 'deposit_cash':
         return (
           label: 'شحن نقدي',
-          icon: LucideIcons.plus,
+          icon: LucideIcons.plus300,
           color: AppColors.success,
           debit: false,
         );
       case 'deposit_loan':
         return (
           label: 'شحن آجل — دين SAS',
-          icon: LucideIcons.plus,
+          icon: LucideIcons.plus300,
           color: AppColors.warning,
           debit: true,
         );
       case 'withdraw':
         return (
           label: 'سحب رصيد',
-          icon: LucideIcons.circleMinus,
+          icon: LucideIcons.circleMinus300,
           color: AppColors.error,
           debit: true,
         );
       case 'sas_pay_debt':
         return (
           label: 'تسديد دين SAS',
-          icon: LucideIcons.banknote,
+          icon: LucideIcons.banknote300,
           color: AppColors.success,
           debit: false,
         );
       case 'points':
         return (
           label: 'نقاط مكافأة',
-          icon: LucideIcons.star,
+          icon: LucideIcons.star300,
           color: AppColors.brandAccent,
           debit: false,
         );
       default:
         return (
           label: movement.arabicLabel,
-          icon: LucideIcons.activity,
+          icon: LucideIcons.activity300,
           color: AppColors.textMid,
           debit: false,
         );
@@ -676,7 +676,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
             IconButton(
               tooltip: 'common.refresh'.tr(),
               icon:
-                  Icon(LucideIcons.refreshCw, size: 18, color: AppColors.textMid),
+                  Icon(LucideIcons.refreshCw300, size: 18, color: AppColors.textMid),
               onPressed: _loading ? null : _load,
             ),
           ],
@@ -734,7 +734,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                         padding: const EdgeInsets.fromLTRB(Sp.lg, 6, Sp.lg, 4),
                         child: Row(
                           children: [
-                            Icon(LucideIcons.activity,
+                            Icon(LucideIcons.activity300,
                                 size: 13, color: AppColors.textMid),
                             const SizedBox(width: 5),
                             Text(
@@ -796,7 +796,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.wallet, size: 14, color: AppColors.brand),
+              Icon(LucideIcons.wallet300, size: 14, color: AppColors.brand),
               const SizedBox(width: 6),
               Text(
                 'الملخّص',
@@ -806,12 +806,12 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
               const Spacer(),
               // 2026-07-14: الأرقام أعلى تفاعلية مع الفلاتر — نُظهر
               // الحركات المرئية + المدينين المطابقين.
-              Icon(LucideIcons.activity, size: 11, color: AppColors.textLow),
+              Icon(LucideIcons.activity300, size: 11, color: AppColors.textLow),
               const SizedBox(width: 3),
               Text('$visibleCount حركة',
                   style: AppType.muted().copyWith(fontSize: 10.5)),
               const SizedBox(width: 8),
-              Icon(LucideIcons.userCog, size: 11, color: AppColors.textLow),
+              Icon(LucideIcons.userCog300, size: 11, color: AppColors.textLow),
               const SizedBox(width: 3),
               Text('$_debtorsCount مدين',
                   style: AppType.muted().copyWith(fontSize: 10.5)),
@@ -824,7 +824,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
             hint: 'شحن نقدي + تسديد ديون (SAS + أخرى)',
             value: _totalIncoming,
             color: AppColors.success,
-            icon: LucideIcons.trendingUp,
+            icon: LucideIcons.trendingUp300,
           ),
           const SizedBox(height: 8),
           // الصفّ الثاني: تفصيل المتبقّي (SAS + أخرى) + إجمالي.
@@ -859,7 +859,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 1),
-                  child: Icon(LucideIcons.triangleAlert,
+                  child: Icon(LucideIcons.triangleAlert300,
                       size: 12, color: AppColors.warning),
                 ),
                 const SizedBox(width: 5),
@@ -1037,11 +1037,11 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
           hintText: 'ابحث باسم المدير…',
           hintStyle: AppType.muted().copyWith(fontSize: 12.5),
           prefixIcon:
-              Icon(LucideIcons.search, size: 15, color: AppColors.textMid),
+              Icon(LucideIcons.search300, size: 15, color: AppColors.textMid),
           suffixIcon: _managerSearchCtrl.text.isEmpty
               ? null
               : IconButton(
-                  icon: Icon(LucideIcons.x, size: 14, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.x300, size: 14, color: AppColors.textMid),
                   onPressed: () {
                     _managerSearchCtrl.clear();
                     setState(() => _managerFilter = '');
@@ -1141,7 +1141,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: _pickDateRange,
-              icon: Icon(LucideIcons.calendar,
+              icon: Icon(LucideIcons.calendar300,
                   size: 14, color: AppColors.textMid),
               label: Text(
                 hasRange
@@ -1162,7 +1162,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
             IconButton(
               tooltip: 'مسح',
               onPressed: _clearDateRange,
-              icon: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+              icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
               style: IconButton.styleFrom(
                 backgroundColor: AppColors.surfaceInput,
                 minimumSize: const Size(34, 34),
@@ -1186,7 +1186,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.receipt, size: 56, color: AppColors.textLow),
+            Icon(LucideIcons.receipt300, size: 56, color: AppColors.textLow),
             const SizedBox(height: 12),
             Text(
               reason ??
@@ -1200,7 +1200,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
               const SizedBox(height: Sp.md),
               OutlinedButton.icon(
                 onPressed: _loading ? null : _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                icon: const Icon(LucideIcons.refreshCw300, size: 16),
                 label: Text('common.refresh'.tr()),
               ),
             ],
@@ -1274,7 +1274,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Icon(LucideIcons.userCog,
+                      Icon(LucideIcons.userCog300,
                           size: 11,
                           color: AppColors.isDark
                               ? AppColors.brandLight
@@ -1334,7 +1334,7 @@ class _AllManagersDebtsScreenState extends State<AllManagersDebtsScreen> {
                   const SizedBox(height: 3),
                   Row(
                     children: [
-                      Icon(LucideIcons.clock,
+                      Icon(LucideIcons.clock300,
                           size: 10, color: AppColors.textLow),
                       const SizedBox(width: 3),
                       Text(

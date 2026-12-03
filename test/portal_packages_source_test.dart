@@ -104,7 +104,7 @@ void main() {
           findsOneWidget);
       if (provider != null) expect(find.textContaining('SAS'), findsNothing);
       // زرّ الاستعادة في تذييل الشيت ← حوار التأكيد.
-      await t.tap(find.byIcon(LucideIcons.rotateCcw));
+      await t.tap(find.byIcon(LucideIcons.rotateCcw300));
       await t.pumpAndSettle();
       expect(
           find.text(

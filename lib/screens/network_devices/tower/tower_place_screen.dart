@@ -195,7 +195,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           ListTile(
-            leading: const Icon(LucideIcons.sparkles),
+            leading: const Icon(LucideIcons.sparkles300),
             title: const Text('من الطراز (تلقائيّ)'),
             onTap: () => Navigator.pop(ctx, 'auto'),
           ),
@@ -233,7 +233,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(LucideIcons.arrowRight, size: 20),
+              icon: const Icon(LucideIcons.arrowRight300, size: 20),
               onPressed: () => Navigator.of(context).pop(Map<int, TowerPlacement>.of(_edits)),
             ),
             title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -259,7 +259,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _order.length < 2 ? null : _skip,
-                      icon: const Icon(LucideIcons.skipForward, size: 18),
+                      icon: const Icon(LucideIcons.skipForward300, size: 18),
                       label: const Text('الجهاز التالي'),
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                     ),
@@ -363,7 +363,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
         padding: const EdgeInsets.all(Sp.md),
         decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.md)),
         child: Row(children: [
-          Icon(LucideIcons.server, size: 18, color: AppColors.textMid),
+          Icon(LucideIcons.server300, size: 18, color: AppColors.textMid),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text('«${a.device.name}» في الكابينة — لا يحتاج اتّجاهاً.',
@@ -429,7 +429,7 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
         const SizedBox(height: Sp.sm),
         FilledButton.icon(
           onPressed: h == null ? null : _pin,
-          icon: const Icon(LucideIcons.locateFixed, size: 18),
+          icon: const Icon(LucideIcons.locateFixed300, size: 18),
           label: const Text('ثبّت الاتّجاه هنا'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
         ),

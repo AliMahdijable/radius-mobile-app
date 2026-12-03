@@ -122,11 +122,11 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
 
   /// (النوع، اسم الشريحة، عنوان المجموعة، الأيقونة)
   static const _kinds = [
-    (ConnectionProblemKind.cable, 'الكيبل', 'الكيبل مفصول أو 10 ميغا', LucideIcons.cable),
-    (ConnectionProblemKind.signal, 'الإشارة', 'إشارة ضعيفة', LucideIcons.signal),
-    (ConnectionProblemKind.ccq, 'CCQ', 'CCQ منخفض', LucideIcons.activity),
-    (ConnectionProblemKind.fiberRx, 'ضوء الفايبر', 'ضوء الفايبر ضعيف', LucideIcons.sun),
-    (ConnectionProblemKind.fiberTemp, 'حرارة الفايبر', 'حرارة الفايبر عالية', LucideIcons.thermometer),
+    (ConnectionProblemKind.cable, 'الكيبل', 'الكيبل مفصول أو 10 ميغا', LucideIcons.cable300),
+    (ConnectionProblemKind.signal, 'الإشارة', 'إشارة ضعيفة', LucideIcons.signal300),
+    (ConnectionProblemKind.ccq, 'CCQ', 'CCQ منخفض', LucideIcons.activity300),
+    (ConnectionProblemKind.fiberRx, 'ضوء الفايبر', 'ضوء الفايبر ضعيف', LucideIcons.sun300),
+    (ConnectionProblemKind.fiberTemp, 'حرارة الفايبر', 'حرارة الفايبر عالية', LucideIcons.thermometer300),
   ];
 
   static ({ConnectionProblemKind kind, String chip, String group, IconData icon}) _kindOf(ConnectionProblemKind k) {
@@ -334,7 +334,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
               key: const ValueKey('subs-check-force'),
               tooltip: 'إعادة فحص الكلّ (أبطأ)',
               onPressed: _busy ? null : widget.onForceAll,
-              icon: Icon(LucideIcons.radar, size: 20, color: AppColors.textMid),
+              icon: Icon(LucideIcons.radar300, size: 20, color: AppColors.textMid),
             ),
           IconButton(
             key: const ValueKey('subs-check-refresh'),
@@ -343,7 +343,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
             icon: _busy
                 ? SizedBox(
                     width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
-                : Icon(LucideIcons.refreshCw, size: 19, color: AppColors.textMid),
+                : Icon(LucideIcons.refreshCw300, size: 19, color: AppColors.textMid),
           ),
         ],
       ),
@@ -388,14 +388,14 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
   /// سطرٌ فوق القائمة يقول ما القسم ولماذا.
   (IconData, String)? _captionOf(SubsCheckCat c) => switch (c) {
         SubsCheckCat.problems => null,
-        SubsCheckCat.healthy => (LucideIcons.arrowDownWideNarrow, 'الأقرب إلى حدّ المشكلة أوّلاً'),
+        SubsCheckCat.healthy => (LucideIcons.arrowDownWideNarrow300, 'الأقرب إلى حدّ المشكلة أوّلاً'),
         // «مشترك بجهازين» (١٤ نوفمبر): النانو يحكم، والراوتر معلومة
-        SubsCheckCat.atSubscriber => (LucideIcons.router, 'نانوهم سليم وراوترهم لا يردّ — عند المشترك، ليس عطل شبكة'),
-        SubsCheckCat.noReply => (LucideIcons.info, 'متّصلون وأجهزتهم ما ردّت — السبب بجانب كلّ مشترك'),
-        SubsCheckCat.offline => (LucideIcons.info, 'غير متّصلين الآن — ليس عطلاً بأجهزتهم'),
-        SubsCheckCat.noMetrics => (LucideIcons.info, 'أجهزتهم تردّ بلا مقاييس — ليست نانو ولا وحدةً ضوئيّة'),
+        SubsCheckCat.atSubscriber => (LucideIcons.router300, 'نانوهم سليم وراوترهم لا يردّ — عند المشترك، ليس عطل شبكة'),
+        SubsCheckCat.noReply => (LucideIcons.info300, 'متّصلون وأجهزتهم ما ردّت — السبب بجانب كلّ مشترك'),
+        SubsCheckCat.offline => (LucideIcons.info300, 'غير متّصلين الآن — ليس عطلاً بأجهزتهم'),
+        SubsCheckCat.noMetrics => (LucideIcons.info300, 'أجهزتهم تردّ بلا مقاييس — ليست نانو ولا وحدةً ضوئيّة'),
         SubsCheckCat.unchecked => (
-            _busy ? LucideIcons.hourglass : LucideIcons.info,
+            _busy ? LucideIcons.hourglass300 : LucideIcons.info300,
             _busy ? 'لم يبلغهم الفحص بعد — يكمل الآن' : 'لم يصلهم الفحص — السبب بجانب كلّ مشترك'
           ),
       };
@@ -439,13 +439,13 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
   /// الأقسام الثانويّة — رماديّة: من لا يُقرأ جهازه أصلاً، وليس عطلاً يُتابَع.
   List<(SubsCheckCat, AppTone, IconData)> get _minor => [
         // «عند المشترك» (١٤ نوفمبر): راوتر المشترك مطفي ونانوه سليم — ليس عطل شبكة
-        (SubsCheckCat.atSubscriber, AppTone.neutral, LucideIcons.router),
-        (SubsCheckCat.offline, AppTone.neutral, LucideIcons.wifiOff),
-        (SubsCheckCat.noMetrics, AppTone.neutral, LucideIcons.gauge),
+        (SubsCheckCat.atSubscriber, AppTone.neutral, LucideIcons.router300),
+        (SubsCheckCat.offline, AppTone.neutral, LucideIcons.wifiOff300),
+        (SubsCheckCat.noMetrics, AppTone.neutral, LucideIcons.gauge300),
         (
           SubsCheckCat.unchecked,
           _busy ? AppTone.brand : AppTone.neutral,
-          _busy ? LucideIcons.hourglass : LucideIcons.circleDashed
+          _busy ? LucideIcons.hourglass300 : LucideIcons.circleDashed300
         ),
       ];
 
@@ -477,8 +477,8 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
             decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.md)),
             child: Icon(
               none
-                  ? (_busy ? LucideIcons.radar : LucideIcons.info)
-                  : (bad == 0 ? LucideIcons.shieldCheck : LucideIcons.triangleAlert),
+                  ? (_busy ? LucideIcons.radar300 : LucideIcons.info300)
+                  : (bad == 0 ? LucideIcons.shieldCheck300 : LucideIcons.triangleAlert300),
               size: 22,
               color: tone.fill,
             ),
@@ -502,19 +502,19 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
             tooltip: 'نسخ التقرير',
             visualDensity: VisualDensity.compact,
             onPressed: r.total == 0 ? null : () => _copy(r, p, lines),
-            icon: Icon(LucideIcons.copy, size: 18, color: AppColors.textMid),
+            icon: Icon(LucideIcons.copy300, size: 18, color: AppColors.textMid),
           ),
         ]),
         const SizedBox(height: Sp.md),
         _progressRow(p),
         const SizedBox(height: Sp.md),
         Row(children: [
-          Expanded(child: _segTile(SubsCheckCat.problems, bad, AppTone.danger, LucideIcons.triangleAlert)),
+          Expanded(child: _segTile(SubsCheckCat.problems, bad, AppTone.danger, LucideIcons.triangleAlert300)),
           const SizedBox(width: Sp.sm),
-          Expanded(child: _segTile(SubsCheckCat.healthy, r.healthy.length, AppTone.success, LucideIcons.circleCheck)),
+          Expanded(child: _segTile(SubsCheckCat.healthy, r.healthy.length, AppTone.success, LucideIcons.circleCheck300)),
           const SizedBox(width: Sp.sm),
           Expanded(
-              child: _segTile(SubsCheckCat.noReply, r.count(SubsCheckCat.noReply), AppTone.warning, LucideIcons.serverOff)),
+              child: _segTile(SubsCheckCat.noReply, r.count(SubsCheckCat.noReply), AppTone.warning, LucideIcons.serverOff300)),
         ]),
         if (minor.isNotEmpty) ...[
           const SizedBox(height: Sp.sm),
@@ -528,10 +528,10 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
   Widget _progressRow(SubsCheckProgress p) {
     final (AppTone tone, IconData? icon) = switch (p.state) {
       SubsRunState.running => (AppTone.brand, null),
-      SubsRunState.finished => (AppTone.success, LucideIcons.circleCheck),
-      SubsRunState.failed => (AppTone.warning, LucideIcons.triangleAlert),
-      SubsRunState.stopped => (AppTone.warning, LucideIcons.circlePause),
-      SubsRunState.idle => (AppTone.neutral, LucideIcons.circleDashed),
+      SubsRunState.finished => (AppTone.success, LucideIcons.circleCheck300),
+      SubsRunState.failed => (AppTone.warning, LucideIcons.triangleAlert300),
+      SubsRunState.stopped => (AppTone.warning, LucideIcons.circlePause300),
+      SubsRunState.idle => (AppTone.neutral, LucideIcons.circleDashed300),
     };
     final halted = p.state == SubsRunState.failed || p.state == SubsRunState.stopped;
     final v = p.value;
@@ -722,7 +722,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.xs, Sp.sm, 2),
             child: Row(children: [
-              Icon(picked != null ? LucideIcons.filter : LucideIcons.mousePointerClick,
+              Icon(picked != null ? LucideIcons.filter300 : LucideIcons.mousePointerClick300,
                   size: 13, color: AppColors.textLow),
               const SizedBox(width: Sp.x6),
               Expanded(
@@ -760,40 +760,40 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     final localAt = viaVpn == 0 ? _wave?.endedAt : at;
     final (IconData icon, AppTone tone, String text) = local
         ? (probing
-            ? (LucideIcons.loader, AppTone.brand, 'يُقرأ من شبكتك… · $counts')
+            ? (LucideIcons.loader300, AppTone.brand, 'يُقرأ من شبكتك… · $counts')
             : here
-                ? (LucideIcons.loader, AppTone.brand, 'يُكمَّل عبر VPN الشركة… · $counts')
+                ? (LucideIcons.loader300, AppTone.brand, 'يُكمَّل عبر VPN الشركة… · $counts')
                 : (
-                    LucideIcons.circleCheck,
+                    LucideIcons.circleCheck300,
                     AppTone.success,
                     '$localWay${localAt == null ? '' : ' · ${timeAgoAr(localAt)}'} · $counts'
                   ))
         : here
-            ? (LucideIcons.loader, AppTone.brand, 'يُفحص عبر VPN الشركة…$prior · $counts')
+            ? (LucideIcons.loader300, AppTone.brand, 'يُفحص عبر VPN الشركة…$prior · $counts')
             // ما قبل الحاليّة فُحص في هذا الفحص نفسه — لا «بانتظار دورها»
             : job.waits(c.key)
-                ? (LucideIcons.hourglass, AppTone.neutral, 'بانتظار دورها عبر VPN$prior · $counts')
+                ? (LucideIcons.hourglass300, AppTone.neutral, 'بانتظار دورها عبر VPN$prior · $counts')
                 // شركةٌ غير المفتوحة قُرئ بعض مشتركيها من شبكتك (أجهزتهم يصلها موبايلك) — يُقال ذلك قبل حال الـVPN
                 : read > viaVpn && (note != null || at == null)
                     ? (
-                        LucideIcons.circleCheck,
+                        LucideIcons.circleCheck300,
                         AppTone.success,
                         '${viaVpn > 0 ? 'من شبكتك وعبر VPN الشركة' : 'من شبكتك'} · $counts'
                             '${note != null ? ' · ${note.contains('تحتاج VPN') ? 'بلا VPN للباقي' : 'تعذّر VPN للباقي'}' : ''}'
                       )
                     : note != null
                         ? (
-                            note.contains('تحتاج VPN') ? LucideIcons.shieldOff : LucideIcons.triangleAlert,
+                            note.contains('تحتاج VPN') ? LucideIcons.shieldOff300 : LucideIcons.triangleAlert300,
                             AppTone.warning,
                             note
                           )
                         : at != null
                             ? (
-                                LucideIcons.circleCheck,
+                                LucideIcons.circleCheck300,
                                 AppTone.success,
                                 '${read > viaVpn ? 'من شبكتك وعبر VPN الشركة' : 'عبر VPN الشركة'} · ${timeAgoAr(at)} · $counts'
                               )
-                            : (LucideIcons.circleDashed, AppTone.neutral, 'لم تُفحص بعد عبر VPN · $counts');
+                            : (LucideIcons.circleDashed300, AppTone.neutral, 'لم تُفحص بعد عبر VPN · $counts');
     // وقت ما يقوله السطر — يُختم به الشريط حين تُختار الشركة (المراجعة F15)
     final lineAt = local ? (probing || here ? null : localAt) : (here || job.waits(c.key) || note != null ? null : at);
     return (co: c, bad: bad, icon: icon, tone: tone, text: text, at: lineAt, phone: read - viaVpn);
@@ -1000,7 +1000,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
                       CompanyTag(companyKey: s.companyKey!, fontSize: 11),
                     ],
                     const SizedBox(width: Sp.xs),
-                    Icon(LucideIcons.chevronLeft, size: 17, color: AppColors.textLow),
+                    Icon(LucideIcons.chevronLeft300, size: 17, color: AppColors.textLow),
                   ]),
                   const SizedBox(height: 2),
                   Text(meta.join(' · '),
@@ -1011,7 +1011,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
                   if (row.note != null) ...[
                     const SizedBox(height: Sp.xs),
                     Row(children: [
-                      Icon(LucideIcons.router, size: 14, color: AppColors.textMid),
+                      Icon(LucideIcons.router300, size: 14, color: AppColors.textMid),
                       const SizedBox(width: Sp.x6),
                       Flexible(
                         child: Text(row.note!,
@@ -1117,11 +1117,11 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
   Widget _empty(SubsCheckReport r, SubsCheckProgress p) {
     if (r.read == 0 && (_seg == SubsCheckCat.problems || _seg == SubsCheckCat.healthy)) {
       if (_busy) {
-        return _notice(LucideIcons.radar,
+        return _notice(LucideIcons.radar300,
             widget.viaVpn ? 'يفحص الخادم المشتركين عبر الـVPN…' : 'يُقرأ المشتركون الآن من هاتفك…');
       }
       if (_awaits(r, p)) {
-        return _notice(LucideIcons.info,
+        return _notice(LucideIcons.info300,
             widget.viaVpn ? 'لا قراءات عبر الـVPN بعد — اضغط «تحديث» ليفحص الخادم' : 'لم يُفحص بعد — اضغط «تحديث»');
       }
       // انتهى (أو تعذّر) بلا قراءة — لا «يُفحص الآن» (المراجعة F6: «قُرئ 0 من 80» والشريط «انتهى الفحص»): ما حدث
@@ -1136,18 +1136,18 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
         SubsRunState.failed || SubsRunState.stopped => 'لم يكتمل الفحص',
         _ => 'لا قراءات',
       };
-      return _notice(LucideIcons.info, parts.isEmpty ? head : '$head\n${parts.join(' · ')}');
+      return _notice(LucideIcons.info300, parts.isEmpty ? head : '$head\n${parts.join(' · ')}');
     }
     return switch (_seg) {
       SubsCheckCat.problems =>
-        _notice(LucideIcons.circleCheck, 'لا مشاكل ✓ — كلّ المقروئين ضمن حدود «تنبيه المشترك»', good: true),
-      SubsCheckCat.healthy => _notice(LucideIcons.triangleAlert, 'لا أحد سليم — كلّ المقروئين بمشكلة'),
-      SubsCheckCat.atSubscriber => _notice(LucideIcons.circleCheck, 'لا يوجد راوتر مطفأ ✓', good: true),
+        _notice(LucideIcons.circleCheck300, 'لا مشاكل ✓ — كلّ المقروئين ضمن حدود «تنبيه المشترك»', good: true),
+      SubsCheckCat.healthy => _notice(LucideIcons.triangleAlert300, 'لا أحد سليم — كلّ المقروئين بمشكلة'),
+      SubsCheckCat.atSubscriber => _notice(LucideIcons.circleCheck300, 'لا يوجد راوتر مطفأ ✓', good: true),
       SubsCheckCat.noReply =>
-        _busy ? _notice(LucideIcons.radar, 'لا أحد حتى الآن — الفحص يكمل') : _noReplyEmpty(r),
+        _busy ? _notice(LucideIcons.radar300, 'لا أحد حتى الآن — الفحص يكمل') : _noReplyEmpty(r),
       SubsCheckCat.offline => _offlineEmpty(r),
-      SubsCheckCat.noMetrics => _notice(LucideIcons.circleCheck, 'لا جهاز بلا مقاييس ✓', good: true),
-      SubsCheckCat.unchecked => _notice(LucideIcons.circleCheck, 'وصل الفحص الجميع ✓', good: true),
+      SubsCheckCat.noMetrics => _notice(LucideIcons.circleCheck300, 'لا جهاز بلا مقاييس ✓', good: true),
+      SubsCheckCat.unchecked => _notice(LucideIcons.circleCheck300, 'وصل الفحص الجميع ✓', good: true),
     };
   }
 
@@ -1159,20 +1159,20 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
         if (r.count(c) > 0) '«${c.label}» ${formatIQD(r.count(c))}',
     ];
     if (unread.isNotEmpty) {
-      return _notice(LucideIcons.info, 'لا أحد جهازه ما ردّ\nمتّصلون بلا قراءة: ${unread.join(' · ')}');
+      return _notice(LucideIcons.info300, 'لا أحد جهازه ما ردّ\nمتّصلون بلا قراءة: ${unread.join(' · ')}');
     }
     return [...r.rows, ...r.healthy].any((x) => x.sub.isOnline)
-        ? _notice(LucideIcons.circleCheck, 'كلّ المتّصلين قُرئت أجهزتهم ✓', good: true)
-        : _notice(LucideIcons.info, 'لا أحد جهازه ما ردّ');
+        ? _notice(LucideIcons.circleCheck300, 'كلّ المتّصلين قُرئت أجهزتهم ✓', good: true)
+        : _notice(LucideIcons.info300, 'لا أحد جهازه ما ردّ');
   }
 
   /// «غير متّصل الآن» فارغاً: «الكلّ متّصل» حين لا غير متّصلٍ في المعروض أصلاً — من له قراءةٌ سابقة يُعدّ بقسمها
   /// (المراجعة F13).
   Widget _offlineEmpty(SubsCheckReport r) {
     final read = [...r.rows, ...r.healthy].where((x) => !x.sub.isOnline).length;
-    if (read == 0) return _notice(LucideIcons.circleCheck, 'الكلّ متّصل الآن ✓', good: true);
+    if (read == 0) return _notice(LucideIcons.circleCheck300, 'الكلّ متّصل الآن ✓', good: true);
     final where = '«${SubsCheckCat.healthy.label}» أو «${SubsCheckCat.problems.label}»';
-    return _notice(LucideIcons.info, 'لا أحد هنا — ${formatIQD(read)} غير متّصل الآن بقراءةٍ سابقة في $where');
+    return _notice(LucideIcons.info300, 'لا أحد هنا — ${formatIQD(read)} غير متّصل الآن بقراءةٍ سابقة في $where');
   }
 
   static String _num(double v) => v == v.roundToDouble() ? '${v.round()}' : '$v';

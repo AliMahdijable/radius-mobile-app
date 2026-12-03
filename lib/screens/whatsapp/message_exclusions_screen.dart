@@ -207,7 +207,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
                         decoration: InputDecoration(
                           hintText: merged ? 'بحث بالاسم أو اليوزر أو الرقم أو الشركة' : 'بحث بالاسم أو اليوزر أو الرقم',
                           hintStyle: AppType.input(color: AppColors.textPlaceholder),
-                          prefixIcon: Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
+                          prefixIcon: Icon(LucideIcons.search300, size: 18, color: AppColors.textMid),
                           isDense: true,
                           filled: true,
                           fillColor: AppColors.surfaceInput,
@@ -274,7 +274,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 3),
-            child: Icon(LucideIcons.bellOff, size: 16, color: AppColors.textLabel),
+            child: Icon(LucideIcons.bellOff300, size: 16, color: AppColors.textLabel),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -327,7 +327,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
               tooltip: 'تعديل',
               visualDensity: VisualDensity.compact,
               onPressed: _removing != null ? null : () => _edit(row),
-              icon: Icon(LucideIcons.pencil, size: 17, color: AppColors.brandAccent),
+              icon: Icon(LucideIcons.pencil300, size: 17, color: AppColors.brandAccent),
             ),
             IconButton(
               key: ValueKey('mx-allow-$id'),
@@ -336,7 +336,7 @@ class _MessageExclusionsScreenState extends State<MessageExclusionsScreen> {
               onPressed: _removing != null ? null : () => _allow(row),
               icon: _removing == id
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(LucideIcons.bellRing, size: 17, color: AppColors.success),
+                  : Icon(LucideIcons.bellRing300, size: 17, color: AppColors.success),
             ),
           ],
         ],

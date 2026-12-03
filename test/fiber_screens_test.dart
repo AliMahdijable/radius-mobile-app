@@ -288,7 +288,7 @@ void main() {
   testWidgets('المنفذ: البحث يصفّي الأجهزة، والاسم العربيّ يظهر مع اليوزر', (t) async {
     FiberLinkScreen.debugSeed(directory: {'sub1': fiberTestSub('sub1', first: 'علي', last: 'حسن')});
     await pumpScreen(t, FiberPonScreen(monitor: FiberMonitor.of(fiberTestDevice()), pon: 'EPON0/3'));
-    final box = find.widgetWithIcon(TextField, LucideIcons.search);
+    final box = find.widgetWithIcon(TextField, LucideIcons.search300);
     expect(box, findsOneWidget, reason: 'زرّ/حقل البحث حاضر');
     // بحثٌ بالاسم العربيّ ⇒ نتائج مسطّحة، والاسم عنواناً واليوزر معه.
     await t.enterText(box, 'علي');
@@ -423,7 +423,7 @@ void main() {
     final m = FiberMonitor.of(fiberTestDevice());
     await pumpScreen(t, FiberTechScreen(monitor: m));
     expect(find.textContaining('اختر الجهاز'), findsWidgets);
-    await t.tap(find.byIcon(LucideIcons.unplug));
+    await t.tap(find.byIcon(LucideIcons.unplug300));
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
     expect(find.text('التقط بالفصل'), findsOneWidget);
@@ -446,7 +446,7 @@ void main() {
   testWidgets('«التقط بالفصل»: جهازان بنفس اللحظة ⇒ يختار الفنّي من بينهما', (t) async {
     final m = FiberMonitor.of(fiberTestDevice());
     await pumpScreen(t, FiberTechScreen(monitor: m));
-    await t.tap(find.byIcon(LucideIcons.unplug));
+    await t.tap(find.byIcon(LucideIcons.unplug300));
     await t.pump(const Duration(milliseconds: 50));
     olt.unplug(302);
     olt.unplug(303);

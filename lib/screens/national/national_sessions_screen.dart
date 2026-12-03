@@ -134,8 +134,8 @@ class _NationalSessionsScreenState extends State<NationalSessionsScreen> {
             children: [
               SegmentedButton<bool>(
                 segments: const [
-                  ButtonSegment(value: true, label: Text('متّصل الآن'), icon: Icon(LucideIcons.wifi, size: 16)),
-                  ButtonSegment(value: false, label: Text('غير متّصل'), icon: Icon(LucideIcons.wifiOff, size: 16)),
+                  ButtonSegment(value: true, label: Text('متّصل الآن'), icon: Icon(LucideIcons.wifi300, size: 16)),
+                  ButtonSegment(value: false, label: Text('غير متّصل'), icon: Icon(LucideIcons.wifiOff300, size: 16)),
                 ],
                 selected: {_online},
                 showSelectedIcon: false,
@@ -204,7 +204,7 @@ class _NationalSessionsScreenState extends State<NationalSessionsScreen> {
       return [
         NationalStateBox.empty(
           text: filtered ? 'لا جلسات تطابق البحث' : (_online ? 'لا أحد متّصلٌ الآن' : 'لا يوجد غير متّصلين'),
-          icon: _online ? LucideIcons.wifi : LucideIcons.wifiOff,
+          icon: _online ? LucideIcons.wifi300 : LucideIcons.wifiOff300,
         ),
       ];
     }
@@ -232,7 +232,7 @@ class _NationalSessionsScreenState extends State<NationalSessionsScreen> {
 Widget _statusChip(NationalSession s, bool online) => s.expired == true
     ? const ToneChip(label: 'منتهي', tone: AppTone.warning, dense: true)
     : online
-        ? const ToneChip(label: 'متّصل', tone: AppTone.success, icon: LucideIcons.wifi, dense: true)
+        ? const ToneChip(label: 'متّصل', tone: AppTone.success, icon: LucideIcons.wifi300, dense: true)
         : const ToneChip(label: 'غير متّصل', tone: AppTone.neutral, dense: true);
 
 class _SessionCard extends StatelessWidget {
@@ -281,11 +281,11 @@ class _SessionCard extends StatelessWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              if (s.zone != null) nationalMeta(LucideIcons.mapPin, s.zone!, ltr: true),
-              if (online && s.durationSec != null) nationalMeta(LucideIcons.clock, nationalDuration(s.durationSec)),
+              if (s.zone != null) nationalMeta(LucideIcons.mapPin300, s.zone!, ltr: true),
+              if (online && s.durationSec != null) nationalMeta(LucideIcons.clock300, nationalDuration(s.durationSec)),
               // التحميل وحده بالبطاقة (سطرٌ واحد بعرض ٣٢٠)؛ الرفع والآيبي والماك في التفاصيل
-              if (online && s.download != null) nationalMeta(LucideIcons.arrowDown, nationalBytes(s.download), ltr: true),
-              if (!online && s.plan != null) nationalMeta(LucideIcons.package, s.plan!, ltr: true),
+              if (online && s.download != null) nationalMeta(LucideIcons.arrowDown300, nationalBytes(s.download), ltr: true),
+              if (!online && s.plan != null) nationalMeta(LucideIcons.package300, s.plan!, ltr: true),
             ],
           ),
         ],
@@ -307,7 +307,7 @@ class _SessionSheet extends StatelessWidget {
     String v(String? x) => x == null || x.isEmpty ? '—' : x;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: online ? LucideIcons.wifi : LucideIcons.wifiOff,
+        icon: online ? LucideIcons.wifi300 : LucideIcons.wifiOff300,
         title: s.customer?.name.isNotEmpty == true ? s.customer!.name : 'تفاصيل الجلسة',
         subtitle: online ? 'متّصل الآن' : 'غير متّصل',
         onClose: () => Navigator.of(context).pop(),
@@ -318,15 +318,15 @@ class _SessionSheet extends StatelessWidget {
           Align(alignment: AlignmentDirectional.centerStart, child: _statusChip(s, online)),
           const SizedBox(height: Sp.md),
           NationalInfoGroup(children: [
-            NationalInfoRow(icon: LucideIcons.router, label: 'اسم الجهاز', value: v(s.username), ltr: true),
-            NationalInfoRow(icon: LucideIcons.mapPin, label: 'الزون', value: v(s.zone), ltr: true),
-            NationalInfoRow(icon: LucideIcons.package, label: 'الاشتراك', value: v(s.plan), ltr: true),
-            NationalInfoRow(icon: LucideIcons.calendarClock, label: 'بداية الجلسة', value: s.startedAt == null ? '—' : iso(nationalTime(s.startedAt))),
-            NationalInfoRow(icon: LucideIcons.clock, label: 'مدّة الجلسة', value: nationalDuration(s.durationSec)),
-            NationalInfoRow(icon: LucideIcons.network, label: 'IP', value: v(s.ip), ltr: true),
-            NationalInfoRow(icon: LucideIcons.cpu, label: 'MAC', value: v(s.mac), ltr: true),
-            NationalInfoRow(icon: LucideIcons.arrowDown, label: 'التحميل', value: nationalBytes(s.download), ltr: true),
-            NationalInfoRow(icon: LucideIcons.arrowUp, label: 'الرفع', value: nationalBytes(s.upload), ltr: true),
+            NationalInfoRow(icon: LucideIcons.router300, label: 'اسم الجهاز', value: v(s.username), ltr: true),
+            NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: v(s.zone), ltr: true),
+            NationalInfoRow(icon: LucideIcons.package300, label: 'الاشتراك', value: v(s.plan), ltr: true),
+            NationalInfoRow(icon: LucideIcons.calendarClock300, label: 'بداية الجلسة', value: s.startedAt == null ? '—' : iso(nationalTime(s.startedAt))),
+            NationalInfoRow(icon: LucideIcons.clock300, label: 'مدّة الجلسة', value: nationalDuration(s.durationSec)),
+            NationalInfoRow(icon: LucideIcons.network300, label: 'IP', value: v(s.ip), ltr: true),
+            NationalInfoRow(icon: LucideIcons.cpu300, label: 'MAC', value: v(s.mac), ltr: true),
+            NationalInfoRow(icon: LucideIcons.arrowDown300, label: 'التحميل', value: nationalBytes(s.download), ltr: true),
+            NationalInfoRow(icon: LucideIcons.arrowUp300, label: 'الرفع', value: nationalBytes(s.upload), ltr: true),
           ]),
           if (!online) ...[
             const SizedBox(height: Sp.sm),

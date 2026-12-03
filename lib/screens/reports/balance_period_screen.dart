@@ -265,7 +265,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             RpTitle(
-              icon: LucideIcons.calculator,
+              icon: LucideIcons.calculator300,
               title: 'خلاصة الفترة',
               tone: balanceStateRpTone(p.state),
               trailing: ToneChip(key: const ValueKey('bal-state'), label: p.state.label, tone: balanceStateTone(p.state), dense: true),
@@ -370,7 +370,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered300,
             title: 'الحركات',
             tone: RpTone.neutral,
             trailing: counted ? Text('${formatIQD(_total)} حركة', style: AppType.pillBold(color: AppColors.textMid)) : null,
@@ -433,7 +433,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
                 setState(() => _loading = true);
                 _fill(fromStart: true);
               },
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              icon: const Icon(LucideIcons.refreshCw300, size: 16),
               label: const Text('أعد المحاولة'),
             ),
           ],
@@ -451,17 +451,17 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
       footer = _foot(
         key: const ValueKey('bal-moves-retry'),
         onTap: () => _fill(fromStart: false),
-        icon: LucideIcons.refreshCw,
+        icon: LucideIcons.refreshCw300,
         label: 'تعذّر تحميل المزيد — أعد المحاولة',
         color: AppTone.danger.onSoft,
       );
     } else if (hasMore) {
-      footer = _foot(key: const ValueKey('bal-moves-more'), onTap: _more, icon: LucideIcons.chevronDown, label: 'عرض المزيد ($shown من $_total)', color: AppColors.brand);
+      footer = _foot(key: const ValueKey('bal-moves-more'), onTap: _more, icon: LucideIcons.chevronDown300, label: 'عرض المزيد ($shown من $_total)', color: AppColors.brand);
     } else if (shown > BalanceReportsApi.firstShown) {
       footer = _foot(
         key: const ValueKey('bal-moves-less'),
         onTap: () => setState(() => _want = BalanceReportsApi.firstShown),
-        icon: LucideIcons.chevronUp,
+        icon: LucideIcons.chevronUp300,
         label: 'عرض أقلّ',
         color: AppColors.textMid,
       );
@@ -554,7 +554,7 @@ class BalanceMoveRow extends StatelessWidget {
     switch (m) {
       case BalanceActMove():
         tone = switch (m.pay) { BalancePay.cash => AppTone.success, BalancePay.credit => AppTone.warning, BalancePay.partial => AppTone.brand };
-        icon = switch (m.pay) { BalancePay.cash => LucideIcons.banknote, BalancePay.credit => LucideIcons.clock, BalancePay.partial => LucideIcons.chartPie };
+        icon = switch (m.pay) { BalancePay.cash => LucideIcons.banknote300, BalancePay.credit => LucideIcons.clock300, BalancePay.partial => LucideIcons.chartPie300 };
         title = m.username;
         final via = balanceViaText(m.via, m.viaName);
         tags = [
@@ -586,7 +586,7 @@ class BalanceMoveRow extends StatelessWidget {
         // «خارج حساب الشحن» (البحث بكلّ الفترات، ٢٨ نوفمبر): لا يدخل مبلغ أيّ شحن — حاله بكلمات اللوحة نفسها
         final outside = m.outside;
         tone = outside != null ? AppTone.neutral : AppTone.success;
-        icon = LucideIcons.handCoins;
+        icon = LucideIcons.handCoins300;
         title = m.username;
         final via = balanceViaText(m.via, m.viaName);
         tags = [
@@ -613,10 +613,10 @@ class BalanceMoveRow extends StatelessWidget {
         // شحنٌ نقديّ وتسديد دين وفائدة الشحن النقديّ: نقدٌ دخل (+). سحب: رصيدٌ رجع ونقدٌ رُدّ (−). شحنٌ آجل وفائدته: دينٌ بحاله كدين التفعيل.
         tone = m.op.debtLike ? AppTone.warning : (m.op == BalanceMgrOp.withdraw ? AppTone.danger : AppTone.success);
         icon = switch (m.op) {
-          BalanceMgrOp.pay => LucideIcons.handCoins,
-          BalanceMgrOp.withdraw => LucideIcons.undo2,
-          BalanceMgrOp.fee || BalanceMgrOp.feeCash => LucideIcons.percent,
-          _ => LucideIcons.users,
+          BalanceMgrOp.pay => LucideIcons.handCoins300,
+          BalanceMgrOp.withdraw => LucideIcons.undo2300,
+          BalanceMgrOp.fee || BalanceMgrOp.feeCash => LucideIcons.percent300,
+          _ => LucideIcons.users300,
         };
         title = m.username;
         tags = [(text: m.op.label, tone: tone), if (m.op.debtLike && m.afterClose) (text: 'بعد الإغلاق', tone: AppTone.brand)];
@@ -638,7 +638,7 @@ class BalanceMoveRow extends StatelessWidget {
         }
       case BalanceAdjustMove():
         tone = AppTone.brand;
-        icon = LucideIcons.scale;
+        icon = LucideIcons.scale300;
         title = 'تسوية الرصيد';
         tags = [(text: m.source.label, tone: AppTone.brand)];
         amount = balanceIqd(m.amount);
@@ -751,7 +751,7 @@ class BalanceNameNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.triangleAlert, size: 14, color: t.onSoft)),
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.triangleAlert300, size: 14, color: t.onSoft)),
           const SizedBox(width: Sp.x6),
           Expanded(
             child: Column(

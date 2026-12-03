@@ -148,10 +148,10 @@ class OpMessageLine extends StatelessWidget {
       ));
     }
     final icon = switch (i.status) {
-      'failed' => (LucideIcons.messageSquareX, AppColors.error),
-      'skipped' => (LucideIcons.messageSquareOff, AppColors.textLow),
-      'pending' => (LucideIcons.messageSquareDot, AppColors.warning),
-      _ => (LucideIcons.messageSquareText, AppColors.success),
+      'failed' => (LucideIcons.messageSquareX300, AppColors.error),
+      'skipped' => (LucideIcons.messageSquareOff300, AppColors.textLow),
+      'pending' => (LucideIcons.messageSquareDot300, AppColors.warning),
+      _ => (LucideIcons.messageSquareText300, AppColors.success),
     };
     return Row(
       key: const ValueKey('op-msg-line'),

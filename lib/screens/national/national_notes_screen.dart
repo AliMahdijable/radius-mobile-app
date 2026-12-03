@@ -87,8 +87,8 @@ class _NationalNotesScreenState extends State<NationalNotesScreen> {
             children: [
               SegmentedButton<bool>(
                 segments: const [
-                  ButtonSegment(value: false, label: Text('الإشعارات'), icon: Icon(LucideIcons.bell, size: 16)),
-                  ButtonSegment(value: true, label: Text('الإعلانات'), icon: Icon(LucideIcons.megaphone, size: 16)),
+                  ButtonSegment(value: false, label: Text('الإشعارات'), icon: Icon(LucideIcons.bell300, size: 16)),
+                  ButtonSegment(value: true, label: Text('الإعلانات'), icon: Icon(LucideIcons.megaphone300, size: 16)),
                 ],
                 selected: {_ann},
                 showSelectedIcon: false,
@@ -119,7 +119,7 @@ class _NationalNotesScreenState extends State<NationalNotesScreen> {
       return [
         NationalStateBox.empty(
           text: _ann ? 'لا توجد إعلانات' : 'لا توجد إشعارات',
-          icon: _ann ? LucideIcons.megaphone : LucideIcons.bell,
+          icon: _ann ? LucideIcons.megaphone300 : LucideIcons.bell300,
         ),
       ];
     }
@@ -169,7 +169,7 @@ class _NoteCardState extends State<_NoteCard> {
             final chips = <Widget>[
               if (!widget.announcement && nationalNoteType(n.type) != null)
                 ToneChip(label: nationalNoteType(n.type)!, tone: AppTone.info, dense: true),
-              if (widget.announcement && n.pinned) const ToneChip(label: 'مثبّت', tone: AppTone.warning, icon: LucideIcons.pin, dense: true),
+              if (widget.announcement && n.pinned) const ToneChip(label: 'مثبّت', tone: AppTone.warning, icon: LucideIcons.pin300, dense: true),
               if (unread) const ToneChip(label: 'غير مقروء', tone: AppTone.brand, dense: true),
             ];
             final labels = [
@@ -261,7 +261,7 @@ class _NoteCardState extends State<_NoteCard> {
           const SizedBox(height: 6),
           Row(
             children: [
-              Expanded(child: nationalMeta(LucideIcons.clock, nationalTime(n.at), ltr: true)),
+              Expanded(child: nationalMeta(LucideIcons.clock300, nationalTime(n.at), ltr: true)),
               if (n.link != null)
                 TextButton.icon(
                   style: TextButton.styleFrom(
@@ -269,7 +269,7 @@ class _NoteCardState extends State<_NoteCard> {
                     minimumSize: const Size(44, 36),
                   ),
                   onPressed: () => _open(n.link!),
-                  icon: const Icon(LucideIcons.externalLink, size: 15),
+                  icon: const Icon(LucideIcons.externalLink300, size: 15),
                   label: Text(widget.announcement ? 'اقرأ المقال كاملاً' : 'فتح الرابط', maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
             ],

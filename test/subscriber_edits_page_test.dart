@@ -65,7 +65,7 @@ void main() {
   }
 
   Future<void> more(WidgetTester t) async {
-    await t.tap(find.byIcon(LucideIcons.ellipsis).first);
+    await t.tap(find.byIcon(LucideIcons.ellipsis300).first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
   }

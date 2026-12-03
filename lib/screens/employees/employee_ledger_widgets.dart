@@ -213,7 +213,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
                         child: OutlinedButton.icon(
                           key: const ValueKey('emp-ledger-move'),
                           onPressed: onMove,
-                          icon: const Icon(LucideIcons.plus, size: 16),
+                          icon: const Icon(LucideIcons.plus300, size: 16),
                           label: const Text('حركة جديدة', maxLines: 1, overflow: TextOverflow.ellipsis),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.brand,
@@ -230,7 +230,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
                         child: FilledButton.icon(
                           key: const ValueKey('emp-ledger-slip'),
                           onPressed: onPayslip,
-                          icon: const Icon(LucideIcons.receiptText, size: 16),
+                          icon: const Icon(LucideIcons.receiptText300, size: 16),
                           label: const Text('كشف الراتب', maxLines: 1, overflow: TextOverflow.ellipsis),
                           style: FilledButton.styleFrom(
                             backgroundColor: AppColors.brand,
@@ -256,7 +256,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
             total: a.loans.length,
             idOf: (l) => l.id,
             row: (l) => _LedgerRow(
-              icon: LucideIcons.landmark,
+              icon: LucideIcons.landmark300,
               tone: AppTone.warning,
               title: 'قرض ${formatIQD(l.principal)}',
               details: ['القسط ${formatIQD(l.installment)} مع كلّ راتب'],
@@ -311,7 +311,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
             capNote: (n) => 'هذه أحدث $n كشف — الأقدم منها عند مديرك.',
             row: (p) => _LedgerRow(
               key: ValueKey('emp-ledger-slip-${p.id}'),
-              icon: LucideIcons.receiptText,
+              icon: LucideIcons.receiptText300,
               tone: AppTone.brand,
               title: 'كشف ${p.number}${p.periodLabels.isEmpty ? '' : ' — ${p.periodLabels.join('، ')}'}',
               tag: p.paid ? null : 'ملغى',
@@ -374,13 +374,13 @@ const int kLedgerListPage = 30;
 
 /// أيقونة نوع الحركة.
 IconData ledgerKindIcon(String kind) => switch (LedgerKind.of(kind)) {
-      LedgerKind.advance => LucideIcons.banknote,
-      LedgerKind.loan => LucideIcons.landmark,
-      LedgerKind.withdraw => LucideIcons.wallet,
-      LedgerKind.bonus => LucideIcons.gift,
-      LedgerKind.deduction => LucideIcons.scissors,
-      LedgerKind.repayment => LucideIcons.handCoins,
-      null => LucideIcons.coins,
+      LedgerKind.advance => LucideIcons.banknote300,
+      LedgerKind.loan => LucideIcons.landmark300,
+      LedgerKind.withdraw => LucideIcons.wallet300,
+      LedgerKind.bonus => LucideIcons.gift300,
+      LedgerKind.deduction => LucideIcons.scissors300,
+      LedgerKind.repayment => LucideIcons.handCoins300,
+      null => LucideIcons.coins300,
     };
 
 /// قائمةٌ في اللوحة (قروض · حركات · كشوف) — كرتٌ واحد بصفوفٍ يفصلها خطّ، لا صندوقٌ لكلّ سطر.
@@ -525,7 +525,7 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
             ? _foot(
                 key: ValueKey('emp-ledger-${widget.name}-retry'),
                 onTap: _fetch,
-                icon: LucideIcons.refreshCw,
+                icon: LucideIcons.refreshCw300,
                 label: 'تعذّر تحميل المزيد — أعد المحاولة',
                 color: AppTone.danger.onSoft,
               )
@@ -533,7 +533,7 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
                 ? _foot(
                     key: ValueKey('emp-ledger-${widget.name}-more'),
                     onTap: _more,
-                    icon: LucideIcons.chevronDown,
+                    icon: LucideIcons.chevronDown300,
                     label: 'عرض المزيد',
                     color: AppColors.brandAccent,
                   )
@@ -541,7 +541,7 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
                     ? _foot(
                         key: ValueKey('emp-ledger-${widget.name}-less'),
                         onTap: _less,
-                        icon: LucideIcons.chevronUp,
+                        icon: LucideIcons.chevronUp300,
                         label: 'عرض أقلّ',
                         color: AppColors.textMid,
                       )
@@ -773,7 +773,7 @@ class _LedgerRow extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.undo2, size: 13, color: AppColors.textMid),
+                              Icon(LucideIcons.undo2300, size: 13, color: AppColors.textMid),
                               const SizedBox(width: Sp.xs),
                               Text('إلغاء', style: AppType.bodyStrong(color: AppColors.textMid)),
                             ],
@@ -999,7 +999,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
     const kinds = LedgerKind.values;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         title: 'حركة موظف',
         subtitle: widget.name,
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
@@ -1007,7 +1007,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('emp-move-save'),
         label: _busy ? 'جارٍ التسجيل...' : (problem ?? 'تسجيل ${_kind.label} — ${_iqd(a)}'),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: problem == null,
         onPressed: _submit,
@@ -1540,7 +1540,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
     final pv = _pv;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.receiptText,
+        icon: LucideIcons.receiptText300,
         title: 'كشف الراتب',
         subtitle: widget.name,
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
@@ -1551,7 +1551,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
               ? SheetFooterBar(
                   key: const ValueKey('emp-payslip-confirm'),
                   label: _busy ? 'جارٍ الصرف...' : 'تأكيد الصرف',
-                  icon: LucideIcons.check,
+                  icon: LucideIcons.check300,
                   busy: _busy,
                   enabled: pv.canPay && !_loading && (pv.net <= 0 || _paySrc != null),
                   onPressed: _pay,
@@ -1568,7 +1568,7 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
                       : pv.canPay
                           ? 'صرف — يستلم ${_iqd(pv.net)}'
                           : 'لا شيء يُصرف الآن',
-                  icon: LucideIcons.check,
+                  icon: LucideIcons.check300,
                   busy: _busy,
                   enabled: pv.canPay && !_loading,
                   // مصادر من الخادم ⇒ «من أين تدفع الراتب؟» أوّلاً؛ خادمٌ أقدم ⇒ الصرف مباشرةً بالاختيار القديم
@@ -1693,7 +1693,7 @@ class _EmployeePickSheetState extends State<EmployeePickSheet> {
     final rows = _rows?.where((e) => e.employeeId != widget.excludeId).toList();
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.users,
+        icon: LucideIcons.users300,
         title: widget.title,
         subtitle: 'اختر الموظف',
         onClose: () => Navigator.of(context).pop(),
@@ -1863,7 +1863,7 @@ class EmployeeSalaryFields extends StatelessWidget {
           label: form.weekly ? 'الراتب الأسبوعيّ' : 'الراتب الشهريّ',
           hint: 'بلا راتب',
           help: 'اتركه فارغاً = بلا راتب.',
-          icon: LucideIcons.banknote,
+          icon: LucideIcons.banknote300,
           tone: EmpTone.cash,
           onValue: (_) => onChanged(),
         ),
@@ -1899,7 +1899,7 @@ class EmployeeSalaryFields extends StatelessWidget {
                     key: const ValueKey('emp-salary-day'),
                     value: form.payDay,
                     isExpanded: true,
-                    icon: Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textMid),
+                    icon: Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textMid),
                     dropdownColor: AppColors.surface,
                     items: [
                       for (final d in days)
@@ -1943,7 +1943,7 @@ class EmployeeSalaryFields extends StatelessWidget {
         }),
         const SizedBox(height: Sp.md),
         const EmpFormNote(
-          icon: LucideIcons.info,
+          icon: LucideIcons.info300,
           text: 'الكشف = الراتب + المكافآت − السلف − قسط القرض − الخصومات، وتضغط «صرف» فينزل في المصاريف.',
         ),
       ],

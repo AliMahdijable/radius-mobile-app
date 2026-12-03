@@ -220,7 +220,7 @@ void main() {
 
   testWidgets('«+» قائمة الإضافات: جهاز، اكتشاف أجهزة الشبكة، المناطق — و«إضافة جهاز» تفتح النموذج', (t) async {
     await open(t);
-    await t.tap(find.byIcon(LucideIcons.plus));
+    await t.tap(find.byIcon(LucideIcons.plus300));
     await settle(t, ms: 600);
     for (final s in ['إضافة جهاز', 'اكتشاف أجهزة الشبكة', 'إدارة المناطق']) {
       expect(find.text(s), findsOneWidget, reason: s);
@@ -243,7 +243,7 @@ void main() {
 
   testWidgets('موظّفٌ بالعرض وحده: الشريط والورقة كما هما، بلا «+» ولا «إدارة المناطق»', (t) async {
     await open(t, s: viewer);
-    expect(find.byIcon(LucideIcons.plus), findsNothing);
+    expect(find.byIcon(LucideIcons.plus300), findsNothing);
     expect(key('devices-strip'), findsOneWidget);
     await openSheet(t);
     expect(inSheet('المنطقة'), findsOneWidget);
@@ -295,7 +295,7 @@ void main() {
     await settle(t, ms: 800);
     expect(find.byType(DeskSheetDialog), findsNothing);
     expect(chipIn(t, key('devices-strip'), 'تصفية').badge, 1);
-    await t.tap(find.byIcon(LucideIcons.plus));
+    await t.tap(find.byIcon(LucideIcons.plus300));
     await settle(t, ms: 600);
     expect(find.text('اكتشاف أجهزة الشبكة'), findsOneWidget);
     await finish(t);

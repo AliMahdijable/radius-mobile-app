@@ -165,12 +165,12 @@ class ListSearchField extends StatelessWidget {
             // التلميح كاملاً يصغر ليتّسع (أضيق شاشة بخطٍّ عريض: «ابحث بالاسم أو اليوزر أو…») — بالعرض المعتاد كما هو
             hint: FitLine(child: Text(hint, maxLines: 1, style: AppType.input(color: AppColors.textPlaceholder))),
             hintStyle: AppType.input(color: AppColors.textPlaceholder),
-            prefixIcon: Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
+            prefixIcon: Icon(LucideIcons.search300, size: 18, color: AppColors.textMid),
             suffixIcon: v.text.isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'مسح البحث',
-                    icon: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+                    icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                     onPressed: () {
                       controller.clear();
                       onChanged?.call('');
@@ -268,7 +268,7 @@ class ListSelectDot extends StatelessWidget {
         color: selected ? AppColors.brand : AppColors.surface,
         border: Border.all(color: selected ? AppColors.brand : AppColors.borderStrong, width: 2),
       ),
-      child: selected ? const Icon(LucideIcons.check, size: 14, color: AppColors.onBrand) : null,
+      child: selected ? const Icon(LucideIcons.check300, size: 14, color: AppColors.onBrand) : null,
     );
   }
 }
@@ -403,7 +403,7 @@ class ListSelectionBar extends StatelessWidget {
               IconButton(
                 tooltip: 'مسح التحديد',
                 onPressed: onClear,
-                icon: Icon(LucideIcons.x, size: 18, color: AppColors.textMid),
+                icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
               ),
               Expanded(
                 child: Text.rich(

@@ -283,7 +283,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
               color: AppColors.onBrandFill2,
               borderRadius: BorderRadius.circular(R.icon),
             ),
-            child: const Icon(LucideIcons.wallet,
+            child: const Icon(LucideIcons.wallet300,
                 color: AppColors.onBrand, size: 22),
           ),
           const SizedBox(width: Sp.md),
@@ -322,7 +322,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
           ),
           IconButton(
             onPressed: _balanceLoading ? null : _loadBalance,
-            icon: const Icon(LucideIcons.refreshCw,
+            icon: const Icon(LucideIcons.refreshCw300,
                 color: AppColors.onBrandStrong, size: 18),
             tooltip: 'تحديث',
           ),
@@ -335,7 +335,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
 
   Widget _transferSection() {
     return _SectionCard(
-      icon: LucideIcons.arrowRightLeft,
+      icon: LucideIcons.arrowRightLeft300,
       title: 'تحويل رصيد',
       children: [
         _label('المبلغ'),
@@ -370,7 +370,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
         const SizedBox(height: Sp.lg),
         _primaryButton(
           label: 'تحويل',
-          icon: LucideIcons.arrowRightLeft,
+          icon: LucideIcons.arrowRightLeft300,
           loading: _transferring,
           onTap: _canTransfer ? _doTransfer : null,
         ),
@@ -399,7 +399,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.user,
+              Icon(LucideIcons.user300,
                   size: 18,
                   color: hasValue ? AppColors.brandAccent : AppColors.textLow),
               const SizedBox(width: Sp.sm),
@@ -418,7 +418,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2))
               else
-                Icon(LucideIcons.chevronDown,
+                Icon(LucideIcons.chevronDown300,
                     size: 18, color: AppColors.textMid),
             ],
           ),
@@ -431,7 +431,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
 
   Widget _statementSection() {
     return _SectionCard(
-      icon: LucideIcons.receiptText,
+      icon: LucideIcons.receiptText300,
       title: 'كشف الحساب',
       children: [
         _label('كلمة مرور الإيداع'),
@@ -445,7 +445,7 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
         const SizedBox(height: Sp.md),
         _primaryButton(
           label: 'عرض كشف الحساب',
-          icon: LucideIcons.listChecks,
+          icon: LucideIcons.listChecks300,
           loading: _stLoading,
           onTap: _stLoading ? null : _loadStatement,
         ),
@@ -459,11 +459,11 @@ class _ElTransferScreenState extends State<ElTransferScreen> {
 
   Widget _statementResult() {
     if (_stError != null) {
-      return _note(LucideIcons.triangleAlert, _stError!, tone: AppTone.danger);
+      return _note(LucideIcons.triangleAlert300, _stError!, tone: AppTone.danger);
     }
     final rows = _statement ?? const [];
     if (rows.isEmpty) {
-      return _note(LucideIcons.inbox, 'لا توجد حركات في كشف الحساب');
+      return _note(LucideIcons.inbox300, 'لا توجد حركات في كشف الحساب');
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -672,7 +672,7 @@ class _StatementRow extends StatelessWidget {
           if (entry.party != null) ...[
             Row(
               children: [
-                Icon(LucideIcons.user, size: 12, color: AppColors.textLow),
+                Icon(LucideIcons.user300, size: 12, color: AppColors.textLow),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(entry.party!,
@@ -688,7 +688,7 @@ class _StatementRow extends StatelessWidget {
           // والتاريخ ثابتٌ في الطرف، فلا فيضان مهما كبر الرقم.
           Row(
             children: [
-              Icon(LucideIcons.wallet, size: 12, color: AppColors.textLow),
+              Icon(LucideIcons.wallet300, size: 12, color: AppColors.textLow),
               const SizedBox(width: 4),
               Expanded(
                 child: Text('الرصيد ${formatIQD(entry.balance)}',
@@ -773,7 +773,7 @@ class _TargetPickerSheetState extends State<_TargetPickerSheet> {
                       style: AppType.input(color: AppColors.textHi),
                       decoration: InputDecoration(
                         hintText: 'بحث',
-                        prefixIcon: Icon(LucideIcons.search,
+                        prefixIcon: Icon(LucideIcons.search300,
                             size: 18, color: AppColors.textLow),
                         filled: true,
                         fillColor: AppColors.surfaceInput,
@@ -818,7 +818,7 @@ class _TargetPickerSheetState extends State<_TargetPickerSheet> {
                               ),
                               child: Row(
                                 children: [
-                                  Icon(LucideIcons.user,
+                                  Icon(LucideIcons.user300,
                                       size: 20, color: AppColors.brand),
                                   const SizedBox(width: Sp.md),
                                   Expanded(
@@ -829,7 +829,7 @@ class _TargetPickerSheetState extends State<_TargetPickerSheet> {
                                         overflow: TextOverflow.ellipsis),
                                   ),
                                   if (selected)
-                                    Icon(LucideIcons.circleCheck,
+                                    Icon(LucideIcons.circleCheck300,
                                         size: 20, color: AppColors.brand),
                                 ],
                               ),

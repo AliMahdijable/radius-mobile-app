@@ -347,7 +347,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
-        icon: Icon(LucideIcons.trash2, color: AppColors.error, size: 32),
+        icon: Icon(LucideIcons.trash2300, color: AppColors.error, size: 32),
         title: const Text('حذف الجهاز'),
         content: Text(
             'سيُحذف "${_d.name}" نهائياً.\nهذا الإجراء لا يمكن التراجع عنه.'),
@@ -359,7 +359,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
           FilledButton.icon(
             onPressed: () => Navigator.pop(dialogCtx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.errorFill),
-            icon: const Icon(LucideIcons.trash2, size: 16),
+            icon: const Icon(LucideIcons.trash2300, size: 16),
             label: const Text('حذف نهائي'),
           ),
         ],
@@ -408,7 +408,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(LucideIcons.power, color: AppColors.warning, size: 32),
+        icon: Icon(LucideIcons.power300, color: AppColors.warning, size: 32),
         title: const Text('إعادة تشغيل الجهاز'),
         content: Text(
           'سيُعاد تشغيل "${_d.name}" الآن.\n'
@@ -422,7 +422,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
           FilledButton.icon(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
-            icon: const Icon(LucideIcons.power, size: 16),
+            icon: const Icon(LucideIcons.power300, size: 16),
             label: const Text('إعادة تشغيل'),
           ),
         ],
@@ -476,7 +476,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Row(children: [
-          const Icon(LucideIcons.check, color: AppColors.onBrand, size: 18),
+          const Icon(LucideIcons.check300, color: AppColors.onBrand, size: 18),
           const SizedBox(width: 8),
           Expanded(
               child: Text(
@@ -497,7 +497,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                   : e.toString();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Row(children: [
-          const Icon(LucideIcons.circleAlert,
+          const Icon(LucideIcons.circleAlert300,
               color: AppColors.onBrand, size: 18),
           const SizedBox(width: 8),
           Expanded(child: Text('فشل reboot: $msg')),
@@ -512,11 +512,11 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
   }
 
   IconData _protocolIcon(String p) => switch (p) {
-        'api' => LucideIcons.globe,
-        'ssh' => LucideIcons.terminal,
-        'telnet' => LucideIcons.monitor,
-        'snmp' => LucideIcons.activity,
-        _ => LucideIcons.plug,
+        'api' => LucideIcons.globe300,
+        'ssh' => LucideIcons.terminal300,
+        'telnet' => LucideIcons.monitor300,
+        'snmp' => LucideIcons.activity300,
+        _ => LucideIcons.plug300,
       };
 
   /// اختيار صورة الجهاز يدويّاً.
@@ -583,14 +583,14 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(LucideIcons.arrowRight),
+            icon: const Icon(LucideIcons.arrowRight300),
             onPressed: () => Navigator.pop(context, _changed),
           ),
           actions: [
             // شبكة الألياف لهذا الأولت: صناديقه ومشتركوه وأعطاله.
             if (_isVsolOlt(_d) && Perms.has('devices.monitor'))
               IconButton(
-                icon: const Icon(LucideIcons.cable, size: 18),
+                icon: const Icon(LucideIcons.cable300, size: 18),
                 tooltip: 'شبكة الألياف',
                 onPressed: () => openFiberHome(context, [_d], oltId: _d.id),
               ),
@@ -602,17 +602,17 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : Icon(LucideIcons.power, size: 18, color: AppColors.warning),
+                    : Icon(LucideIcons.power300, size: 18, color: AppColors.warning),
                 tooltip: 'إعادة تشغيل الجهاز',
                 onPressed: _rebooting ? null : _confirmAndReboot,
               ),
             if (Perms.has('devices.manage')) ...[
               IconButton(
-                  icon: const Icon(LucideIcons.pencil, size: 18),
+                  icon: const Icon(LucideIcons.pencil300, size: 18),
                   onPressed: _edit),
               IconButton(
                   icon:
-                      Icon(LucideIcons.trash2, size: 18, color: AppColors.error),
+                      Icon(LucideIcons.trash2300, size: 18, color: AppColors.error),
                   onPressed: _delete),
             ],
           ],
@@ -895,7 +895,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               const SizedBox(height: 2),
               // IP
               Row(children: [
-                Icon(LucideIcons.globe, size: 12, color: AppColors.textLow),
+                Icon(LucideIcons.globe300, size: 12, color: AppColors.textLow),
                 const SizedBox(width: 4),
                 // النقر يفتح واجهة الجهاز بالمتصفح، والمطوّل ينسخ (المالك ٣٠ أكتوبر).
                 DeviceIpLink(_d.ip, style: AppType.bodyStrong()),
@@ -907,7 +907,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                   final color =
                       _parseRegionColorHex(_region!.color) ?? AppColors.brand;
                   return Row(children: [
-                    Icon(LucideIcons.mapPin, size: 12, color: color),
+                    Icon(LucideIcons.mapPin300, size: 12, color: color),
                     const SizedBox(width: 4),
                     // مرنة: اسم منطقةٍ طويل يلتفّ داخل حبّته بدل أن يفيض خارج البطاقة
                     Flexible(
@@ -935,7 +935,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: Icon(LucideIcons.building2,
+                    child: Icon(LucideIcons.building2300,
                         size: 12, color: AppColors.textLow),
                   ),
                   const SizedBox(width: 4),
@@ -976,7 +976,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                           ),
                           if (_d.hasCredentials) ...[
                             const SizedBox(width: 4),
-                            Icon(LucideIcons.keyRound,
+                            Icon(LucideIcons.keyRound300,
                                 size: 9, color: AppColors.success),
                           ],
                         ]),
@@ -1020,7 +1020,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                         child: CircularProgressIndicator(
                             strokeWidth: 1.5, color: AppColors.brand))
                     : Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(LucideIcons.zap, size: 11, color: AppColors.brand),
+                        Icon(LucideIcons.zap300, size: 11, color: AppColors.brand),
                         const SizedBox(width: 3),
                         Text('ping',
                             style: AppType.microBold(color: AppColors.brand)),
@@ -1044,11 +1044,11 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     final min = times.isEmpty ? null : times.reduce(math.min);
     final max = times.isEmpty ? null : times.reduce(math.max);
     final facts = <(IconData, String, String)>[
-      (LucideIcons.globe, 'العنوان', _d.ip),
-      (LucideIcons.tag, 'النوع', NetworkDeviceLabels.typeLabel(_d.type)),
-      if (_d.model != null && _d.model!.isNotEmpty) (LucideIcons.box, 'الطراز', _d.model!),
-      if (_region != null) (LucideIcons.mapPin, 'المنطقة', _region!.name),
-      if (_d.location != null && _d.location!.isNotEmpty) (LucideIcons.building2, 'الموقع', _d.location!),
+      (LucideIcons.globe300, 'العنوان', _d.ip),
+      (LucideIcons.tag300, 'النوع', NetworkDeviceLabels.typeLabel(_d.type)),
+      if (_d.model != null && _d.model!.isNotEmpty) (LucideIcons.box300, 'الطراز', _d.model!),
+      if (_region != null) (LucideIcons.mapPin300, 'المنطقة', _region!.name),
+      if (_d.location != null && _d.location!.isNotEmpty) (LucideIcons.building2300, 'الموقع', _d.location!),
       if (_d.protocol != null)
         (
           _protocolIcon(_d.protocol!),
@@ -1093,7 +1093,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                             shape: BoxShape.circle,
                             border: Border.all(color: AppColors.border),
                           ),
-                          child: Icon(LucideIcons.zoomIn, size: 14, color: AppColors.textMid),
+                          child: Icon(LucideIcons.zoomIn300, size: 14, color: AppColors.textMid),
                         ),
                       ),
                     ]),
@@ -1214,7 +1214,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                               width: 14,
                               height: 14,
                               child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
-                          : Icon(LucideIcons.zap, size: 16, color: AppColors.brand),
+                          : Icon(LucideIcons.zap300, size: 16, color: AppColors.brand),
                       label: Text('فحص الآن (ping)', style: AppType.bodyBold(color: AppColors.brand)),
                       style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.border)),
                     ),
@@ -1274,7 +1274,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                 ),
                 IconButton(
                   tooltip: MaterialLocalizations.of(ctx).closeButtonTooltip,
-                  icon: Icon(LucideIcons.x, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.x300, color: AppColors.textMid),
                   onPressed: () => Navigator.of(ctx).pop(false),
                 ),
               ]),
@@ -1294,7 +1294,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                   alignment: AlignmentDirectional.centerEnd,
                   child: OutlinedButton.icon(
                     onPressed: () => Navigator.of(ctx).pop(true),
-                    icon: Icon(LucideIcons.images, size: 16, color: AppColors.brand),
+                    icon: Icon(LucideIcons.images300, size: 16, color: AppColors.brand),
                     label: Text('تغيير الصورة', style: AppType.bodyBold(color: AppColors.brand)),
                   ),
                 ),
@@ -1396,7 +1396,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
     return Row(key: const ValueKey('device-ping-stats'), children: [
       Expanded(
           child: _statCard(
-        icon: LucideIcons.zap,
+        icon: LucideIcons.zap300,
         label: 'المتوسّط',
         value: avg == null ? '—' : '$avg',
         unit: avg == null ? '' : 'ms',
@@ -1405,7 +1405,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       const SizedBox(width: 8),
       Expanded(
           child: _statCard(
-        icon: LucideIcons.chartLine,
+        icon: LucideIcons.chartLine300,
         label: 'الأدنى/الأقصى',
         value: (min == null || max == null) ? '—' : '$min/$max',
         unit: '',
@@ -1414,7 +1414,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       const SizedBox(width: 8),
       Expanded(
           child: _statCard(
-        icon: LucideIcons.packageX,
+        icon: LucideIcons.packageX300,
         label: 'فقدان الحزم',
         value: _lastPacketLoss == null ? '—' : '${_lastPacketLoss!.toInt()}',
         unit: _lastPacketLoss == null ? '' : '%',
@@ -1505,7 +1505,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.stickyNote, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.stickyNote300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('ملاحظات',
               style: AppType.bodyBold()),
@@ -1617,7 +1617,7 @@ extension _UbntHint on _NetworkDeviceDetailsScreenState {
             color: AppColors.brandSoftBg,
             borderRadius: BorderRadius.circular(R.sm),
           ),
-          child: Icon(LucideIcons.radioTower,
+          child: Icon(LucideIcons.radioTower300,
               color: AppColors.brandAccent, size: 20),
         ),
         const SizedBox(width: 12),
@@ -1633,7 +1633,7 @@ extension _UbntHint on _NetworkDeviceDetailsScreenState {
           ]),
         ),
         IconButton(
-          icon: Icon(LucideIcons.pencil, size: 18, color: AppColors.brand),
+          icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.brand),
           onPressed: _edit,
         ),
       ]),
@@ -1658,7 +1658,7 @@ extension _UbntHint on _NetworkDeviceDetailsScreenState {
             color: AppColors.textLow.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(R.sm),
           ),
-          child: Icon(LucideIcons.lock, color: AppColors.textMid, size: 20),
+          child: Icon(LucideIcons.lock300, color: AppColors.textMid, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1699,7 +1699,7 @@ extension _MikrotikHint on _NetworkDeviceDetailsScreenState {
             color: AppColors.brandSoftBg,
             borderRadius: BorderRadius.circular(R.sm),
           ),
-          child: Icon(LucideIcons.zap, color: AppColors.info, size: 20),
+          child: Icon(LucideIcons.zap300, color: AppColors.info, size: 20),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1714,7 +1714,7 @@ extension _MikrotikHint on _NetworkDeviceDetailsScreenState {
           ]),
         ),
         IconButton(
-          icon: Icon(LucideIcons.pencil, size: 18, color: AppColors.brand),
+          icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.brand),
           onPressed: _edit,
           tooltip: 'تعديل',
         ),
@@ -1767,7 +1767,7 @@ extension _MimosaHint on _NetworkDeviceDetailsScreenState {
           ]),
         ),
         IconButton(
-          icon: Icon(LucideIcons.pencil, size: 18, color: AppColors.brand),
+          icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.brand),
           onPressed: _edit,
         ),
       ]),
@@ -1808,7 +1808,7 @@ extension _RuijieHint on _NetworkDeviceDetailsScreenState {
             color: AppColors.brandSoftBg,
             borderRadius: BorderRadius.circular(R.sm),
           ),
-          child: Icon(LucideIcons.server, color: AppColors.brandAccent),
+          child: Icon(LucideIcons.server300, color: AppColors.brandAccent),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1822,7 +1822,7 @@ extension _RuijieHint on _NetworkDeviceDetailsScreenState {
           ]),
         ),
         IconButton(
-          icon: Icon(LucideIcons.pencil, size: 18, color: AppColors.brand),
+          icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.brand),
           onPressed: _edit,
         ),
       ]),
@@ -1872,7 +1872,7 @@ extension _RuijieHint on _NetworkDeviceDetailsScreenState {
           ]),
         ),
         IconButton(
-          icon: Icon(LucideIcons.pencil, size: 18, color: AppColors.brand),
+          icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.brand),
           onPressed: _edit,
         ),
       ]),
@@ -1905,7 +1905,7 @@ extension _CiscoHint on _NetworkDeviceDetailsScreenState {
           border: Border.all(color: AppColors.brandSoftBorder),
         ),
         child: Row(children: [
-          Icon(LucideIcons.network, color: AppColors.brand, size: 24),
+          Icon(LucideIcons.network300, color: AppColors.brand, size: 24),
           const SizedBox(width: 12),
           Expanded(
             child:
@@ -1922,7 +1922,7 @@ extension _CiscoHint on _NetworkDeviceDetailsScreenState {
           ),
           if (Perms.has('devices.manage'))
             IconButton(
-              icon: Icon(LucideIcons.pencil, size: 18, color: AppColors.brand),
+              icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.brand),
               onPressed: _edit,
               tooltip: 'إعداد الاتصال',
             ),

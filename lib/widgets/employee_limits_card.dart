@@ -113,12 +113,12 @@ class _CollapsedLimits extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(LucideIcons.walletCards, size: 16, color: AppColors.brand),
+                  Icon(LucideIcons.walletCards300, size: 16, color: AppColors.brand),
                   const SizedBox(width: Sp.sm),
                   Expanded(
                     child: Text('حسابي مع المدير', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
                   ),
-                  Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textLow),
+                  Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textLow),
                 ],
               ),
               const SizedBox(height: Sp.sm),
@@ -222,7 +222,7 @@ class EmployeeLimitsPanel extends StatelessWidget {
             onTap: onHeaderTap,
             child: Row(
               children: [
-                Icon(LucideIcons.walletCards, size: 16, color: AppColors.brand),
+                Icon(LucideIcons.walletCards300, size: 16, color: AppColors.brand),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Text(title ?? 'حساب الموظف', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
@@ -231,7 +231,7 @@ class EmployeeLimitsPanel extends StatelessWidget {
                   Text('منذ ${_dateAr(since)}', style: AppType.micro(color: AppColors.textLow)),
                 if (onHeaderTap != null) ...[
                   const SizedBox(width: Sp.x6),
-                  Icon(LucideIcons.chevronUp, size: 18, color: AppColors.textLow),
+                  Icon(LucideIcons.chevronUp300, size: 18, color: AppColors.textLow),
                 ],
               ],
             ),

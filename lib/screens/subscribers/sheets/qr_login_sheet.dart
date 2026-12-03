@@ -335,7 +335,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.qrCode,
+        icon: LucideIcons.qrCode300,
         title: 'qr_login.title'.tr(),
         subtitle: Sees.nameOf(widget.sub.fullName, widget.sub.username),
         onClose: () => Navigator.of(context).pop(),
@@ -372,7 +372,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(LucideIcons.triangleAlert,
+                Icon(LucideIcons.triangleAlert300,
                     size: 40, color: AppColors.error),
                 const SizedBox(height: Sp.md),
                 Text(
@@ -384,7 +384,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
                 const SizedBox(height: Sp.md),
                 OutlinedButton.icon(
                   onPressed: _generate,
-                  icon: const Icon(LucideIcons.refreshCw, size: 14),
+                  icon: const Icon(LucideIcons.refreshCw300, size: 14),
                   label: Text('common.retry'.tr()),
                 ),
               ],
@@ -461,7 +461,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(_expired ? LucideIcons.clock : LucideIcons.infinity, size: 12, color: AppColors.brand),
+              Icon(_expired ? LucideIcons.clock300 : LucideIcons.infinity300, size: 12, color: AppColors.brand),
               const SizedBox(width: 6),
               Text(
                 _expiresLabel(),
@@ -489,7 +489,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
               child: _outlineAction(
                 key: const ValueKey('qr-save'),
                 busy: _saving,
-                icon: LucideIcons.download,
+                icon: LucideIcons.download300,
                 label: 'qr_login.save'.tr(),
                 onPressed: _saveQr,
               ),
@@ -499,7 +499,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
               child: _outlineAction(
                 key: const ValueKey('qr-share'),
                 busy: _sharing,
-                icon: LucideIcons.share2,
+                icon: LucideIcons.share2300,
                 label: 'qr_login.share'.tr(),
                 onPressed: _shareQr,
               ),
@@ -521,7 +521,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
                       valueColor: AlwaysStoppedAnimation(Colors.white),
                     ),
                   )
-                : const Icon(LucideIcons.messageCircle, size: 14),
+                : const Icon(LucideIcons.messageCircle300, size: 14),
             label: Text(
               'qr_login.send_wa'.tr(),
               style: AppType.button(color: Colors.white)

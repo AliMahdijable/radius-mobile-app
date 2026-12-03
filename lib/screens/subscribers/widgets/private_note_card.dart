@@ -138,7 +138,7 @@ class _PrivateNoteCardState extends State<PrivateNoteCard> {
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
               child: Row(
                 children: [
-                  Icon(LucideIcons.notebookPen, size: 16, color: AppColors.warningOnSoft),
+                  Icon(LucideIcons.notebookPen300, size: 16, color: AppColors.warningOnSoft),
                   const SizedBox(width: Sp.sm),
                   Text('ملاحظة', style: AppType.label(color: AppColors.warningOnSoft)),
                   const Spacer(),
@@ -169,7 +169,7 @@ class _PrivateNoteCardState extends State<PrivateNoteCard> {
                   ),
                   TextButton.icon(
                     onPressed: locked ? null : () => _c.edit(context),
-                    icon: Icon(locked ? LucideIcons.lock : LucideIcons.pencil, size: 15),
+                    icon: Icon(locked ? LucideIcons.lock300 : LucideIcons.pencil300, size: 15),
                     label: const Text('تعديل'),
                   ),
                 ],
@@ -234,7 +234,7 @@ class _PrivateNoteSheetState extends State<_PrivateNoteSheet> {
     final over = _len > PrivateNotesApi.maxChars;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.notebookPen,
+        icon: LucideIcons.notebookPen300,
         title: 'ملاحظة',
         subtitle: name,
         tint: AppColors.warningOnSoft,
@@ -277,14 +277,14 @@ class _PrivateNoteSheetState extends State<_PrivateNoteSheet> {
       ),
       footer: SheetFooterBar(
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: !over && _changed && _ctrl.text.trim().isNotEmpty,
         onPressed: () => _save(_ctrl.text.trim()),
         leading: widget.initial == null
             ? null
             : SheetFooterIconButton(
-                icon: LucideIcons.trash2,
+                icon: LucideIcons.trash2300,
                 color: AppColors.error,
                 onTap: _busy ? null : () => _save(''),
               ),

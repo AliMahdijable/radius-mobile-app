@@ -213,7 +213,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   _intro(),
                   const SizedBox(height: Sp.lg),
                   _section(
-                    icon: LucideIcons.cable,
+                    icon: LucideIcons.cable300,
                     // ZTE أيضاً منذ MH80 والنكست (HS8546V6) — لا هواوي وحده.
                     title: 'ONT — Huawei / ZTE',
                     subtitle: 'devices.ont_default_hint'.tr(),
@@ -227,7 +227,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   ),
                   const SizedBox(height: Sp.md),
                   _section(
-                    icon: LucideIcons.wifi,
+                    icon: LucideIcons.wifi300,
                     title: 'Ubiquiti (UBNT)',
                     subtitle: 'devices.ubnt_default_hint'.tr(),
                     userController: _ubntUser,
@@ -242,7 +242,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   const SizedBox(height: Sp.md),
                   _section(
                     key: const ValueKey('creds-tplink'),
-                    icon: LucideIcons.radioTower,
+                    icon: LucideIcons.radioTower300,
                     title: 'TP-Link — يوزر + كلمة مرور (CPE / راوتر قديم)',
                     subtitle: 'devices.tplink_default_hint'.tr(),
                     userController: _tplinkUser,
@@ -266,7 +266,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   // ميكروتك عند المشترك (١٦ نوفمبر — المالك: «نانوات نوع مايكروتك… ونضيفلها اعتمادات… وكذلك راوترات مايكروتك»).
                   _section(
                     key: const ValueKey('creds-mikrotik'),
-                    icon: LucideIcons.router,
+                    icon: LucideIcons.router300,
                     title: 'MikroTik — نانو وراوتر (يوزر + كلمة مرور)',
                     subtitle: 'devices.mikrotik_default_hint'.tr(),
                     userController: _mikrotikUser,
@@ -292,7 +292,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                                 color: AppColors.onBrand,
                               ),
                             )
-                          : const Icon(LucideIcons.save, size: 16),
+                          : const Icon(LucideIcons.save300, size: 16),
                       label: Text('devices.save_creds'.tr()),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.brand,
@@ -320,7 +320,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(LucideIcons.info, size: 16, color: AppColors.brandAccent),
+            Icon(LucideIcons.info300, size: 16, color: AppColors.brandAccent),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(
@@ -414,7 +414,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   IconButton(
                     tooltip: 'devices.remove_cred'.tr(),
                     visualDensity: VisualDensity.compact,
-                    icon: Icon(LucideIcons.trash2, size: 15, color: AppColors.error),
+                    icon: Icon(LucideIcons.trash2300, size: 15, color: AppColors.error),
                     onPressed: () => onRemove(i),
                   ),
                 ],
@@ -438,7 +438,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   onPressed: onAdd,
-                  icon: const Icon(LucideIcons.plus, size: 15),
+                  icon: const Icon(LucideIcons.plus300, size: 15),
                   label: Text('devices.add_cred'.tr()),
                 ),
               ),
@@ -474,7 +474,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                     color: AppColors.brandSoftBg,
                     borderRadius: BorderRadius.circular(R.md),
                   ),
-                  child: Icon(LucideIcons.router, size: 14, color: AppColors.brand),
+                  child: Icon(LucideIcons.router300, size: 14, color: AppColors.brand),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -514,7 +514,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                   IconButton(
                     tooltip: 'devices.remove_cred'.tr(),
                     visualDensity: VisualDensity.compact,
-                    icon: Icon(LucideIcons.trash2, size: 15, color: AppColors.error),
+                    icon: Icon(LucideIcons.trash2300, size: 15, color: AppColors.error),
                     onPressed: () => _removePwdExtra(i),
                   ),
                 ],
@@ -532,7 +532,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton.icon(
                   onPressed: _addPwdExtra,
-                  icon: const Icon(LucideIcons.plus, size: 15),
+                  icon: const Icon(LucideIcons.plus300, size: 15),
                   label: Text('devices.add_cred'.tr()),
                 ),
               ),
@@ -543,7 +543,7 @@ class _DeviceDefaultsScreenState extends State<DeviceDefaultsScreen> {
 
   Widget _eye(bool obscure, VoidCallback onToggle) => IconButton(
         icon: Icon(
-          obscure ? LucideIcons.eye : LucideIcons.eyeOff,
+          obscure ? LucideIcons.eye300 : LucideIcons.eyeOff300,
           size: 16,
           color: AppColors.textMid,
         ),

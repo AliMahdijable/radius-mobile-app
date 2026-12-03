@@ -402,7 +402,7 @@ void main() {
       expect(find.text('UBNT'), findsOneWidget, reason: 'قراءته هو لا قراءة الخادم');
       expect(find.byKey(const ValueKey('device-card-vpn')), findsNothing);
       expect(find.text('لا يستجيب'), findsNothing);
-      expect(find.byIcon(LucideIcons.power), findsOneWidget, reason: 'زرّ إعادة التشغيل');
+      expect(find.byIcon(LucideIcons.power300), findsOneWidget, reason: 'زرّ إعادة التشغيل');
 
       // الترفك: جلسة SSH النانو تُفتح عبر الممرّ (هنا يرفضها الممرّ الوهميّ — المهمّ طريقها)
       for (var i = 0; i < 40 && !pipes.opened.contains('10.66.7.9:22'); i++) {
@@ -412,7 +412,7 @@ void main() {
 
       // إعادة التشغيل: أمر SSH عبر الممرّ
       final before = pipes.opened.where((o) => o == '10.66.7.9:22').length;
-      await t.tap(find.byIcon(LucideIcons.power));
+      await t.tap(find.byIcon(LucideIcons.power300));
       await t.pump(const Duration(milliseconds: 400));
       await t.tap(find.text('إعادة تشغيل'));
       for (var i = 0; i < 20; i++) {

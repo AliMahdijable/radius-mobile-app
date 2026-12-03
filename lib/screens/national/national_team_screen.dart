@@ -75,7 +75,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
       message: 'لا يدخل بوّابة المشروع الوطني بعدها، ولا رجوع بعد الحذف.',
       confirmLabel: 'حذف',
       cancelLabel: 'تراجع',
-      icon: LucideIcons.trash2,
+      icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
     if (go != true || !mounted) return;
@@ -179,7 +179,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
                 padding: const EdgeInsetsDirectional.only(end: Sp.sm),
                 child: TextButton.icon(
                   onPressed: _addMember,
-                  icon: const Icon(LucideIcons.userPlus, size: 18),
+                  icon: const Icon(LucideIcons.userPlus300, size: 18),
                   label: const Text('إضافة عضو'),
                 ),
               ),
@@ -229,7 +229,7 @@ class _NationalTeamScreenState extends State<NationalTeamScreen> {
       return [
         NationalStateBox.empty(
           text: _q.isNotEmpty ? 'لا يوجد عضوٌ يطابق البحث' : 'لا يوجد أعضاء في فريقك',
-          icon: LucideIcons.usersRound,
+          icon: LucideIcons.usersRound300,
         ),
       ];
     }
@@ -295,13 +295,13 @@ class _MemberCard extends StatelessWidget {
               if (onEdit != null || onDelete != null)
                 PopupMenuButton<String>(
                   tooltip: 'إدارة العضو',
-                  icon: Icon(LucideIcons.ellipsisVertical, size: 18, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.ellipsisVertical300, size: 18, color: AppColors.textMid),
                   onSelected: (v) => v == 'edit' ? onEdit?.call() : onDelete?.call(),
                   itemBuilder: (_) => [
                     if (onEdit != null)
-                      const PopupMenuItem(value: 'edit', child: Row(children: [Icon(LucideIcons.userPen, size: 16), SizedBox(width: 8), Text('تعديل')])),
+                      const PopupMenuItem(value: 'edit', child: Row(children: [Icon(LucideIcons.userPen300, size: 16), SizedBox(width: 8), Text('تعديل')])),
                     if (onDelete != null)
-                      const PopupMenuItem(value: 'delete', child: Row(children: [Icon(LucideIcons.trash2, size: 16), SizedBox(width: 8), Text('حذف')])),
+                      const PopupMenuItem(value: 'delete', child: Row(children: [Icon(LucideIcons.trash2300, size: 16), SizedBox(width: 8), Text('حذف')])),
                   ],
                 ),
             ],
@@ -311,8 +311,8 @@ class _MemberCard extends StatelessWidget {
             spacing: 12,
             runSpacing: 4,
             children: [
-              nationalMeta(LucideIcons.wallet, wallet),
-              nationalMeta(LucideIcons.logIn, m.lastLogin == null ? 'آخر دخول: —' : 'آخر دخول ${iso(nationalTime(m.lastLogin))}'),
+              nationalMeta(LucideIcons.wallet300, wallet),
+              nationalMeta(LucideIcons.logIn300, m.lastLogin == null ? 'آخر دخول: —' : 'آخر دخول ${iso(nationalTime(m.lastLogin))}'),
             ],
           ),
         ],

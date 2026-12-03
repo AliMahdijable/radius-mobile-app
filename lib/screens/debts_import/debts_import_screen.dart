@@ -403,7 +403,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           ? 'يُضاف مبلغ كلّ صفٍّ فوق دين مشتركه الحالي.'
           : 'يُمسح دين كلّ مشتركٍ في الملفّ ويُكتب مبلغ الملفّ مكانه. المشتركون غير الموجودين في الملفّ لا يتأثّرون.',
       confirmLabel: 'تطبيق ${formatIQD(rows.length)}',
-      icon: LucideIcons.wallet,
+      icon: LucideIcons.wallet300,
       tone: _mode == 'add' ? AppTone.brand : AppTone.danger,
     );
     if (ok != true || !mounted) return;
@@ -490,7 +490,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           ? 'بمجموع $kCurrencyCode ${formatIQD(total)} — تبقى ديونهم لك وتسدّدها من «ديون المحذوفين».'
           : 'ديونٌ أخرى بنفس الاسم والمبلغ أُضيفت قبل أقلّ من ٣٠ دقيقة.',
       confirmLabel: 'أضفها',
-      icon: LucideIcons.userX,
+      icon: LucideIcons.userX300,
       tone: AppTone.danger,
     );
     if (ok != true || !mounted) return;
@@ -554,7 +554,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     final big = _bigTotal;
     if (big != null) {
       add(_note(
-        LucideIcons.triangleAlert,
+        LucideIcons.triangleAlert300,
         'حسابك كبير (${formatIQD(big)} مشترك): الاستيراد والتصدير بالجملة غير متاحين بعد له — يحتاجان مطابقة كلّ المشتركين دفعةً واحدة، '
         'ومطابقةٌ ناقصة على الديون لا تُجرَّب. المدينون وإجمالي ديونهم في صفحة المشتركين (تبويب «مديون»).',
         AppTone.warning,
@@ -621,7 +621,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RpTitle(icon: LucideIcons.download, title: 'تصدير', tone: RpTone.brand),
+          const RpTitle(icon: LucideIcons.download300, title: 'تصدير', tone: RpTone.brand),
           const SizedBox(height: Sp.md),
           if (_loadingSubs)
             const Padding(padding: EdgeInsets.symmetric(vertical: Sp.md), child: Center(child: CircularProgressIndicator()))
@@ -630,21 +630,21 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           else ...[
             _actionButton(
               key: const ValueKey('dimp-export-debtors'),
-              icon: LucideIcons.download,
+              icon: LucideIcons.download300,
               label: 'المدينون الحاليون (${formatIQD(debtors)})',
               onTap: debtors == 0 ? null : _exportDebtors,
             ),
             const SizedBox(height: Sp.sm),
             _actionButton(
               key: const ValueKey('dimp-export-all'),
-              icon: LucideIcons.users,
+              icon: LucideIcons.users300,
               label: 'كلّ المشتركين (${formatIQD(subs.length)})',
               onTap: subs.isEmpty ? null : _exportAll,
             ),
             const SizedBox(height: Sp.sm),
             _actionButton(
               key: const ValueKey('dimp-export-template'),
-              icon: LucideIcons.fileSpreadsheet,
+              icon: LucideIcons.fileSpreadsheet300,
               label: 'قالب فارغ',
               onTap: _exportTemplate,
             ),
@@ -697,7 +697,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RpTitle(icon: LucideIcons.upload, title: 'استيراد', tone: RpTone.brand),
+          const RpTitle(icon: LucideIcons.upload300, title: 'استيراد', tone: RpTone.brand),
           const SizedBox(height: Sp.md),
           IntrinsicHeight(
             child: Row(
@@ -712,10 +712,10 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
           const SizedBox(height: Sp.sm),
           _mode == 'set'
               ? _note(
-                  LucideIcons.triangleAlert,
+                  LucideIcons.triangleAlert300,
                   'وضع الاستبدال: الدين الحالي لكلّ مشتركٍ في الملفّ سيُمسح ويُستبدَل بالقيمة الجديدة. المشتركون غير الموجودين في الملفّ لن يتأثّروا.',
                   AppTone.danger)
-              : _note(LucideIcons.info, 'وضع الإضافة: المبلغ في الملفّ سيُضاف فوق الدين الموجود حالياً (تراكم).', AppTone.brand),
+              : _note(LucideIcons.info300, 'وضع الإضافة: المبلغ في الملفّ سيُضاف فوق الدين الموجود حالياً (تراكم).', AppTone.brand),
           const SizedBox(height: Sp.md),
           FilledButton.icon(
             key: const ValueKey('dimp-pick'),
@@ -728,7 +728,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
             ),
             icon: _reading
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(LucideIcons.upload, size: 16),
+                : const Icon(LucideIcons.upload300, size: 16),
             label: Text(
               _reading
                   ? 'جارٍ قراءة الملفّ…'
@@ -760,19 +760,19 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                 ToneChip(
                   label: 'مطابق ${c[DebtMatchKind.username]! + c[DebtMatchKind.phone]!}'
                       '${c[DebtMatchKind.phone]! > 0 ? ' (بالهاتف ${c[DebtMatchKind.phone]})' : ''}',
-                  icon: LucideIcons.circleCheck,
+                  icon: LucideIcons.circleCheck300,
                   tone: AppTone.success,
                   dense: true,
                 ),
                 if (c[DebtMatchKind.review]! + c[DebtMatchKind.ambiguous]! > 0)
                   ToneChip(
                     label: 'للمراجعة ${c[DebtMatchKind.review]! + c[DebtMatchKind.ambiguous]!}',
-                    icon: LucideIcons.triangleAlert,
+                    icon: LucideIcons.triangleAlert300,
                     tone: AppTone.warning,
                     dense: true,
                   ),
-                ToneChip(label: 'غير موجود ${c[DebtMatchKind.notFound]}', icon: LucideIcons.userX, tone: AppTone.warning, dense: true),
-                ToneChip(label: 'غير صالح ${c[DebtMatchKind.invalid]}', icon: LucideIcons.circleX, tone: AppTone.danger, dense: true),
+                ToneChip(label: 'غير موجود ${c[DebtMatchKind.notFound]}', icon: LucideIcons.userX300, tone: AppTone.warning, dense: true),
+                ToneChip(label: 'غير صالح ${c[DebtMatchKind.invalid]}', icon: LucideIcons.circleX300, tone: AppTone.danger, dense: true),
                 InkWell(
                   key: const ValueKey('dimp-clear'),
                   onTap: _busy
@@ -787,7 +787,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Sp.xs, vertical: 2),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(LucideIcons.trash2, size: 13, color: AppColors.textMid),
+                      Icon(LucideIcons.trash2300, size: 13, color: AppColors.textMid),
                       const SizedBox(width: 3),
                       Text('مسح', style: AppType.micro(color: AppColors.textMid)),
                     ]),
@@ -969,7 +969,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered300,
             title: 'معاينة الصفوف',
             tone: RpTone.neutral,
             trailing: Text('${formatIQD(rows.length)} صفّ', style: AppType.pillBold(color: AppColors.textMid)),
@@ -984,7 +984,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
               minimumSize: const Size.fromHeight(44),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
             ),
-            icon: const Icon(LucideIcons.wallet, size: 16),
+            icon: const Icon(LucideIcons.wallet300, size: 16),
             label: Text('تطبيق (${formatIQD(n)}) — ${_mode == 'set' ? 'استبدال' : 'إضافة'}',
                 style: AppType.bodyBold(color: AppColors.onBrand)),
           ),
@@ -1014,10 +1014,10 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     final next = applied ? (_mode == 'add' ? current + r.row.amount : r.row.amount) : null;
     final user = r.kind == DebtMatchKind.username ? r.row.username : (sub?.username ?? r.row.username);
     final (icon, tone) = applied
-        ? (LucideIcons.circleCheck, RpTone.money)
+        ? (LucideIcons.circleCheck300, RpTone.money)
         : r.kind == DebtMatchKind.invalid
-            ? (LucideIcons.circleX, RpTone.loss)
-            : (LucideIcons.triangleAlert, RpTone.debt);
+            ? (LucideIcons.circleX300, RpTone.loss)
+            : (LucideIcons.triangleAlert300, RpTone.debt);
     final name = sub?.fullName ?? '';
     final amountOk = r.row.amount.isFinite && r.row.amount > 0;
     return Padding(
@@ -1088,7 +1088,7 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const RpTitle(icon: LucideIcons.info, title: 'نتيجة الاستيراد', tone: RpTone.brand),
+          const RpTitle(icon: LucideIcons.info300, title: 'نتيجة الاستيراد', tone: RpTone.brand),
           const SizedBox(height: Sp.md),
           IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1110,17 +1110,17 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
             // السبب ظاهرٌ هنا لا مطويٌّ وحده تحت (٣٠ نوفمبر: «تم تطبيق 0 دين» والسبب مطويّ ⇒ وكيلٌ أعاد الملفّ مرّاتٍ و«إضافة»)
             KeyedSubtree(
               key: const ValueKey('dimp-res-reasons'),
-              child: _note(LucideIcons.circleAlert, debtImportReasonsText(r), r.applied == 0 ? AppTone.danger : AppTone.warning),
+              child: _note(LucideIcons.circleAlert300, debtImportReasonsText(r), r.applied == 0 ? AppTone.danger : AppTone.warning),
             ),
           ],
           if (r.stopped != null) ...[
             const SizedBox(height: Sp.md),
-            _note(LucideIcons.octagonAlert, 'توقّف: ${r.stopped}', AppTone.danger),
+            _note(LucideIcons.octagonAlert300, 'توقّف: ${r.stopped}', AppTone.danger),
           ],
           if (r.unknown.isNotEmpty) ...[
             const SizedBox(height: Sp.sm),
             _note(
-              LucideIcons.circleHelp,
+              LucideIcons.circleHelp300,
               'غير مؤكَّد (${formatIQD(r.unknown.length)}): ${r.unknown.map(iso).join('، ')} — قد يكون بعضها طُبِّق. راجع ديونهم قبل أن تعيد رفعها '
               '(ما طُبِّق خلال ٣٠ دقيقة لا يُطبَّق ثانيةً).',
               AppTone.warning,

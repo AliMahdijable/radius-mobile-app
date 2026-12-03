@@ -109,6 +109,11 @@ Future<void> _loadIconFonts() async {
     ..addFont(bytes('packages/lucide_icons_flutter/assets/lucide.ttf',
         'third_party/lucide_icons_flutter/assets/lucide.ttf'));
   await lucide.load();
+  // السماكة الأرفع (٣ ديسمبر — «التصميم الاحترافي»: كلّ LucideIcons بـ300): التطبيق يحمّل خطّها من الحزمة، والاختبار هنا
+  final lucide300 = FontLoader('packages/lucide_icons_flutter/Lucide300')
+    ..addFont(bytes('packages/lucide_icons_flutter/assets/build_font/LucideVariable-w300.ttf',
+        'third_party/lucide_icons_flutter/assets/build_font/LucideVariable-w300.ttf'));
+  await lucide300.load();
   try {
     final material = FontLoader('MaterialIcons')
       ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));

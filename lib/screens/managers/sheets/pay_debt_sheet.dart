@@ -334,7 +334,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     // submit button stay visible when the keyboard opens.
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         title: 'تسديد دين',
         subtitle: widget.manager.username,
         subtitleLtr: true,
@@ -343,7 +343,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       ),
       footer: SheetFooterBar(
         label: _submitting ? 'جارٍ التسديد...' : 'تسديد',
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         color: AppColors.brandAccent,
         enabled: _canSubmit,
         busy: _submitting,
@@ -698,7 +698,7 @@ class _NotifyToggles extends StatelessWidget {
                           .copyWith(fontSize: 11),
                     )
                   : null,
-              secondary: const Icon(LucideIcons.messageCircle, size: 18),
+              secondary: const Icon(LucideIcons.messageCircle300, size: 18),
               contentPadding: EdgeInsets.zero,
             ),
             Divider(height: 1, color: AppColors.border),
@@ -711,7 +711,7 @@ class _NotifyToggles extends StatelessWidget {
                 style: AppType.label(color: AppColors.textHi)
                     .copyWith(fontWeight: FontWeight.w700),
               ),
-              secondary: const Icon(LucideIcons.bell, size: 18),
+              secondary: const Icon(LucideIcons.bell300, size: 18),
               contentPadding: EdgeInsets.zero,
             ),
             // ⚠️ معطّلٌ لا مخفيّ — كصفّ واتساب فوقه حين لا يوجد رقم.
@@ -733,7 +733,7 @@ class _NotifyToggles extends StatelessWidget {
                           .copyWith(fontSize: 11),
                     )
                   : null,
-              secondary: const Icon(LucideIcons.send,
+              secondary: const Icon(LucideIcons.send300,
                   size: 18, color: AppColors.channelTelegram),
               contentPadding: EdgeInsets.zero,
             ),

@@ -45,7 +45,7 @@ class FoldableSection extends StatelessWidget {
                   Expanded(
                     child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.cardTitle()),
                   ),
-                  Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textMid),
+                  Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textMid),
                 ],
               ),
             ),
@@ -77,7 +77,7 @@ class FoldTitle extends StatelessWidget {
         ),
         if (onFold != null) ...[
           const SizedBox(width: Sp.xxs),
-          Icon(LucideIcons.chevronUp, size: 16, color: AppColors.textMid),
+          Icon(LucideIcons.chevronUp300, size: 16, color: AppColors.textMid),
         ],
       ],
     );

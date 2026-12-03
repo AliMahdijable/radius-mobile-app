@@ -42,7 +42,7 @@ class TwCoverToggle extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Icon(LucideIcons.users, size: 13, color: color),
+              child: Icon(LucideIcons.users300, size: 13, color: color),
             ),
             const SizedBox(width: Sp.xs),
             Flexible(
@@ -52,7 +52,7 @@ class TwCoverToggle extends StatelessWidget {
               const SizedBox(width: Sp.xxs),
               Padding(
                 padding: const EdgeInsets.only(top: 1),
-                child: Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 14, color: color),
+                child: Icon(open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 14, color: color),
               ),
             ],
           ]),

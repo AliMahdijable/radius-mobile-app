@@ -114,7 +114,7 @@ class CollectorsList extends StatelessWidget {
               child: Row(
                 children: [
                   if (bare) ...[
-                    RpIconBox(icon: collectors[i].isManager ? LucideIcons.userCog : LucideIcons.user, tone: collectors[i].net < 0 ? RpTone.loss : RpTone.info, size: 32),
+                    RpIconBox(icon: collectors[i].isManager ? LucideIcons.userCog300 : LucideIcons.user300, tone: collectors[i].net < 0 ? RpTone.loss : RpTone.info, size: 32),
                     const SizedBox(width: Sp.md),
                   ],
                   Expanded(
@@ -206,23 +206,23 @@ class MovementTile extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final tone = m.isIn ? AppTone.success : AppTone.danger;
     final icon = switch (m.kind) {
-      'cash_activation' => LucideIcons.zap,
-      'expense' => LucideIcons.receipt,
-      'sale' => LucideIcons.shoppingCart,
-      'sale_void' => LucideIcons.undo2,
-      'purchase' => LucideIcons.packagePlus,
-      'purchase_void' => LucideIcons.undo2,
-      'supplier_refund_void' => LucideIcons.undo2,
-      'debt_payment_void' => LucideIcons.undo2,
-      'credit_cash' => LucideIcons.coins,
-      'credit_cash_void' => LucideIcons.undo2,
-      'emp_advance' || 'emp_withdraw' || 'emp_loan' || 'emp_repayment' || 'emp_payslip_recover' => LucideIcons.users,
-      'emp_advance_void' || 'emp_withdraw_void' || 'emp_loan_void' || 'emp_repayment_void' => LucideIcons.undo2,
+      'cash_activation' => LucideIcons.zap300,
+      'expense' => LucideIcons.receipt300,
+      'sale' => LucideIcons.shoppingCart300,
+      'sale_void' => LucideIcons.undo2300,
+      'purchase' => LucideIcons.packagePlus300,
+      'purchase_void' => LucideIcons.undo2300,
+      'supplier_refund_void' => LucideIcons.undo2300,
+      'debt_payment_void' => LucideIcons.undo2300,
+      'credit_cash' => LucideIcons.coins300,
+      'credit_cash_void' => LucideIcons.undo2300,
+      'emp_advance' || 'emp_withdraw' || 'emp_loan' || 'emp_repayment' || 'emp_payslip_recover' => LucideIcons.users300,
+      'emp_advance_void' || 'emp_withdraw_void' || 'emp_loan_void' || 'emp_repayment_void' => LucideIcons.undo2300,
       // «سحب للصندوق» من رصيد الحوالات (٢٣ نوفمبر): داخل، وإلغاؤه خارج
-      'transfer_withdraw' => LucideIcons.arrowLeftRight,
-      'transfer_withdraw_void' => LucideIcons.undo2,
-      'manager_deposit' || 'manager_debt_pay' || 'manager_withdraw' => LucideIcons.userCog,
-      _ => LucideIcons.handCoins,
+      'transfer_withdraw' => LucideIcons.arrowLeftRight300,
+      'transfer_withdraw_void' => LucideIcons.undo2300,
+      'manager_deposit' || 'manager_debt_pay' || 'manager_withdraw' => LucideIcons.userCog300,
+      _ => LucideIcons.handCoins300,
     };
     final kindLabel = switch (m.kind) {
       'cash_activation' => 'settle.kind_cash_activation'.tr(),
@@ -482,7 +482,7 @@ class OpeningTile extends StatelessWidget {
               color: AppTone.neutral.softBg,
               borderRadius: BorderRadius.circular(R.sm),
             ),
-            child: Icon(LucideIcons.history, size: 16, color: AppTone.neutral.fill),
+            child: Icon(LucideIcons.history300, size: 16, color: AppTone.neutral.fill),
           ),
           const SizedBox(width: Sp.md),
           Expanded(

@@ -124,13 +124,13 @@ Future<bool?> askTicketImageSource(BuildContext context) async {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             key: const ValueKey('ticket-image-camera'),
-            leading: Icon(LucideIcons.camera, color: AppColors.brand),
+            leading: Icon(LucideIcons.camera300, color: AppColors.brand),
             title: Text('الكاميرا', style: AppType.body(color: AppColors.textHi)),
             onTap: () => Navigator.pop(ctx, true),
           ),
           ListTile(
             key: const ValueKey('ticket-image-gallery'),
-            leading: Icon(LucideIcons.image, color: AppColors.brand),
+            leading: Icon(LucideIcons.image300, color: AppColors.brand),
             title: Text('المعرض', style: AppType.body(color: AppColors.textHi)),
             onTap: () => Navigator.pop(ctx, false),
           ),
@@ -169,7 +169,7 @@ class TicketAttachPreview extends StatelessWidget {
           tooltip: 'إزالة الصورة',
           visualDensity: VisualDensity.compact,
           onPressed: onRemove,
-          icon: Icon(LucideIcons.x, size: 18, color: AppColors.textMid),
+          icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
         ),
       ]),
     );
@@ -235,7 +235,7 @@ class _TicketImageThumbState extends State<TicketImageThumb> {
     final key = ValueKey('ticket-img-${widget.messageId}');
     final ratio = widget.image.aspect;
     if (_expired) {
-      return _note(key, LucideIcons.imageOff, 'حُذفت الصورة — التذاكر وصورها تُحذف بعد ٣ أشهر من فتحها');
+      return _note(key, LucideIcons.imageOff300, 'حُذفت الصورة — التذاكر وصورها تُحذف بعد ٣ أشهر من فتحها');
     }
     final b = _bytes;
     if (b == null) {
@@ -247,7 +247,7 @@ class _TicketImageThumbState extends State<TicketImageThumb> {
           child: _box(
               ratio,
               Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(LucideIcons.imageOff, size: 22, color: AppColors.textLow),
+                Icon(LucideIcons.imageOff300, size: 22, color: AppColors.textLow),
                 const SizedBox(height: 4),
                 Text('تعذّر تحميل الصورة — اضغط للإعادة', textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
               ])),
@@ -313,7 +313,7 @@ class TicketImageViewer extends StatelessWidget {
                 key: const ValueKey('ticket-viewer-close'),
                 tooltip: 'إغلاق',
                 onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(LucideIcons.x, color: AppColors.onBrand),
+                icon: const Icon(LucideIcons.x300, color: AppColors.onBrand),
               ),
             ]),
           ),

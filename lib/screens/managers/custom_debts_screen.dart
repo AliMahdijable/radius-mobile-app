@@ -122,7 +122,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
         backgroundColor: accent,
         foregroundColor: AppColors.onBrand,
         onPressed: _openAdd,
-        icon: const Icon(LucideIcons.plus, size: 16),
+        icon: const Icon(LucideIcons.plus300, size: 16),
         label: const Text('دين جديد'),
       ),
       body: SafeArea(
@@ -188,7 +188,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
                   color: accent.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(R.md),
                 ),
-                child: Icon(LucideIcons.receipt, color: accent, size: 18),
+                child: Icon(LucideIcons.receipt300, color: accent, size: 18),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -264,7 +264,7 @@ class _ManagerCustomDebtsScreenState extends State<ManagerCustomDebtsScreen> {
       )),
       child: Column(
         children: [
-          Icon(LucideIcons.receiptText, size: 36, color: AppColors.textLow),
+          Icon(LucideIcons.receiptText300, size: 36, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text(
             'لا توجد ديون مفتوحة',
@@ -325,7 +325,7 @@ class _DebtTile extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      closed ? LucideIcons.circleCheck : LucideIcons.receipt,
+                      closed ? LucideIcons.circleCheck300 : LucideIcons.receipt300,
                       size: 16,
                       color: closed ? AppColors.brand : AppColors.brandAccent,
                     ),
@@ -379,7 +379,7 @@ class _DebtTile extends StatelessWidget {
                         color: AppColors.dangerSoftBg,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(LucideIcons.trash2,
+                      child: Icon(LucideIcons.trash2300,
                           size: 13, color: AppColors.error),
                     ),
                   ),

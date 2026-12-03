@@ -254,7 +254,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
               key: const ValueKey('bal-gsearch-clear'),
               tooltip: 'مسح البحث',
               onPressed: _clearGlobalSearch,
-              icon: Icon(LucideIcons.x, size: 18, color: AppColors.textLow),
+              icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textLow),
             ),
         ],
       );
@@ -290,7 +290,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
         final wait = data?.waitingAmount != null;
         final newKey = ValueKey(wait ? 'bal-amount-btn' : 'bal-new');
         final newLabel = wait ? 'كتابة مبلغ الشحن' : 'شحن جديد';
-        final newIcon = wait ? LucideIcons.pencil : LucideIcons.plus;
+        final newIcon = wait ? LucideIcons.pencil300 : LucideIcons.plus300;
         return Scaffold(
           backgroundColor: AppColors.bg,
           appBar: AppBar(
@@ -368,7 +368,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
       if (_c.loading) return _framed(const LookLoading(child: Center(child: CircularProgressIndicator())));
       return _framed(_Message(
         key: const ValueKey('bal-error'),
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         tone: AppTone.danger,
         title: 'تعذّر تحميل تقارير الأرصدة',
         body: _c.error ?? 'حاول بعد قليل',
@@ -381,12 +381,12 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
       ));
     }
     if (!data.featureEnabled) {
-      return _framed(const _Message(key: ValueKey('bal-off'), icon: LucideIcons.walletCards, tone: AppTone.neutral, title: 'تقارير الأرصدة غير مفعّلة لحسابك بعد', body: 'راسل الدعم لتفعيلها.'));
+      return _framed(const _Message(key: ValueKey('bal-off'), icon: LucideIcons.walletCards300, tone: AppTone.neutral, title: 'تقارير الأرصدة غير مفعّلة لحسابك بعد', body: 'راسل الدعم لتفعيلها.'));
     }
     if (data.periods.isEmpty) {
       return _framed(_Message(
         key: const ValueKey('bal-empty'),
-        icon: LucideIcons.walletCards,
+        icon: LucideIcons.walletCards300,
         tone: AppTone.brand,
         title: 'سجّل أوّل شحن للرصيد',
         body: _c.canWrite
@@ -453,7 +453,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
                 children: [
                   if (outside.isNotEmpty) ...[
                     RpTitle(
-                      icon: LucideIcons.arrowLeftRight,
+                      icon: LucideIcons.arrowLeftRight300,
                       title: 'خارج حساب الشحن',
                       tone: RpTone.info,
                       trailing: Text(rpNum(outside.fold<num>(0, (s, o) => s + o.value)), style: AppType.pillBold(color: AppColors.textMid)),
@@ -473,7 +473,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.triangleAlert, size: 13, color: AppTone.warning.onSoft)),
+                          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.triangleAlert300, size: 13, color: AppTone.warning.onSoft)),
                           const SizedBox(width: Sp.x6),
                           Expanded(child: Text(n, key: const ValueKey('bal-quality'), style: AppType.micro(color: AppTone.warning.onSoft))),
                         ],
@@ -500,7 +500,7 @@ class _BalanceReportsScreenState extends State<BalanceReportsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.history,
+            icon: LucideIcons.history300,
             title: 'الفترات السابقة',
             tone: RpTone.neutral,
             trailing: Text('${older.length}', style: AppType.pillBold(color: AppColors.textMid)),
@@ -552,7 +552,7 @@ class _Message extends StatelessWidget {
               FilledButton.icon(
                 key: actionKey,
                 onPressed: onAction,
-                icon: Icon(onAction == null ? LucideIcons.loader : LucideIcons.plus, size: 16),
+                icon: Icon(onAction == null ? LucideIcons.loader300 : LucideIcons.plus300, size: 16),
                 label: Text(action!),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.brand,
@@ -661,7 +661,7 @@ class BalanceStats extends StatelessWidget {
     final kpis = [
       RpKpi(
         id: 'collected',
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         tone: RpTone.money,
         label: 'المحصَّل',
         // بإشارته: السحب من المدراء قد يجعله سالباً (rpMoney لا يُسقط «−» كـformatIQD)
@@ -678,11 +678,11 @@ class BalanceStats extends StatelessWidget {
       ),
       // بلا مبلغ شحن بعد: المحصَّل والديون حقيقيّان؛ المتبقّي والربح لا يُعرفان قبل المبلغ («—» لا صفر)
       p.amountPending
-          ? const RpKpi(id: 'remaining', icon: LucideIcons.scale, tone: RpTone.neutral, label: 'المتبقّي', value: 0, display: '—', hints: ['يظهر بعد كتابة مبلغ الشحن'])
+          ? const RpKpi(id: 'remaining', icon: LucideIcons.scale300, tone: RpTone.neutral, label: 'المتبقّي', value: 0, display: '—', hints: ['يظهر بعد كتابة مبلغ الشحن'])
           : p.remaining > 0
               ? RpKpi(
                   id: 'remaining',
-                  icon: LucideIcons.scale,
+                  icon: LucideIcons.scale300,
                   tone: RpTone.debt,
                   label: 'المتبقّي',
                   value: p.remaining,
@@ -690,7 +690,7 @@ class BalanceStats extends StatelessWidget {
                 )
               : RpKpi(
                   id: 'remaining',
-                  icon: LucideIcons.circleCheck,
+                  icon: LucideIcons.circleCheck300,
                   tone: RpTone.money,
                   label: 'المتبقّي',
                   value: 0,
@@ -699,15 +699,15 @@ class BalanceStats extends StatelessWidget {
                 ),
       RpKpi(
         id: 'debts',
-        icon: LucideIcons.clock,
+        icon: LucideIcons.clock300,
         tone: p.debtsOpen > 0 ? RpTone.debt : RpTone.money,
         label: 'ديون الفترة',
         value: p.debtsOpen,
         hints: ['باقية من أصل ${formatIQD(p.debtsCreated)}', if (mg != null && mg.open > 0) 'منها على المدراء ${formatIQD(mg.open)}'],
       ),
       p.amountPending
-          ? const RpKpi(id: 'profit', icon: LucideIcons.trendingUp, tone: RpTone.neutral, label: 'ربحك', value: 0, display: '—', hints: ['يُحسب بعد كتابة مبلغ الشحن'])
-          : RpKpi(id: 'profit', icon: LucideIcons.trendingUp, tone: RpTone.brand, label: 'ربحك', value: p.profit, hints: [if (profitSub != null) profitSub]),
+          ? const RpKpi(id: 'profit', icon: LucideIcons.trendingUp300, tone: RpTone.neutral, label: 'ربحك', value: 0, display: '—', hints: ['يُحسب بعد كتابة مبلغ الشحن'])
+          : RpKpi(id: 'profit', icon: LucideIcons.trendingUp300, tone: RpTone.brand, label: 'ربحك', value: p.profit, hints: [if (profitSub != null) profitSub]),
     ];
     return RpKpiGrid(
       kpis: kpis,
@@ -736,7 +736,7 @@ class BalanceBannerBox extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(kind == BalanceBannerKind.done ? LucideIcons.circleCheck : LucideIcons.triangleAlert, size: 16, color: tone.onSoft),
+            child: Icon(kind == BalanceBannerKind.done ? LucideIcons.circleCheck300 : LucideIcons.triangleAlert300, size: 16, color: tone.onSoft),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(text, style: AppType.bodyBold(color: tone.onSoft))),
@@ -795,7 +795,7 @@ class BalanceAdjustmentsList extends StatelessWidget {
                       key: ValueKey('bal-unadjust-${a.id}'),
                       tooltip: 'حذف التسوية',
                       visualDensity: VisualDensity.compact,
-                      icon: Icon(LucideIcons.trash2, size: 16, color: AppColors.textMid),
+                      icon: Icon(LucideIcons.trash2300, size: 16, color: AppColors.textMid),
                       onPressed: () => confirmBalanceUnadjust(context, controller, period, a),
                     )
                   else
@@ -839,7 +839,7 @@ class BalanceActions extends StatelessWidget {
               final o = await showBalanceTopupSheet(context, period: p, amountOnly: true, companyKey: controller.companyKey);
               if (o != null) controller.apply(o);
             },
-            icon: const Icon(LucideIcons.pencil, size: 18),
+            icon: const Icon(LucideIcons.pencil300, size: 18),
             label: const Text('كتابة مبلغ الشحن'),
             style: primary,
           ),
@@ -847,7 +847,7 @@ class BalanceActions extends StatelessWidget {
           FilledButton.icon(
             key: ValueKey('bal-close-${p.id}'),
             onPressed: () => confirmBalanceClose(context, controller, p),
-            icon: const Icon(LucideIcons.circleCheck, size: 18),
+            icon: const Icon(LucideIcons.circleCheck300, size: 18),
             label: const Text('إغلاق الفترة'),
             style: primary,
           ),
@@ -858,7 +858,7 @@ class BalanceActions extends StatelessWidget {
               final o = await showBalanceAdjustSheet(context, p, companyKey: controller.companyKey);
               if (o != null) controller.apply(o);
             },
-            icon: const Icon(LucideIcons.scale, size: 18),
+            icon: const Icon(LucideIcons.scale300, size: 18),
             label: const Text('تسوية الرصيد'),
             style: primary,
           ),
@@ -867,7 +867,7 @@ class BalanceActions extends StatelessWidget {
           OutlinedButton.icon(
             key: ValueKey('bal-detail-${p.id}'),
             onPressed: onDetail,
-            icon: const Icon(LucideIcons.listTree, size: 18),
+            icon: const Icon(LucideIcons.listTree300, size: 18),
             label: const Text('الحركات والتفاصيل'),
             style: OutlinedButton.styleFrom(foregroundColor: AppColors.textHi, minimumSize: const Size.fromHeight(50), shape: shape, side: BorderSide(color: AppColors.borderStrong)),
           ),
@@ -877,7 +877,7 @@ class BalanceActions extends StatelessWidget {
           TextButton.icon(
             key: ValueKey('bal-reopen-${p.id}'),
             onPressed: () => confirmBalanceReopen(context, controller, p),
-            icon: const Icon(LucideIcons.undo2, size: 16),
+            icon: const Icon(LucideIcons.undo2300, size: 16),
             label: const Text('إلغاء الإغلاق'),
             style: TextButton.styleFrom(foregroundColor: AppColors.textMid),
           ),
@@ -890,7 +890,7 @@ class BalanceActions extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.lock, size: 14, color: AppColors.textMid)),
+                Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.lock300, size: 14, color: AppColors.textMid)),
                 const SizedBox(width: Sp.x6),
                 Expanded(child: Text('إغلاق هذه الفترة نهائيّ — في الفترة التي بعدها حركات', style: AppType.micro(color: AppColors.textMid))),
               ],
@@ -931,7 +931,7 @@ class BalancePeriodHero extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RpIconBox(icon: LucideIcons.walletCards, tone: tone, size: 36),
+              RpIconBox(icon: LucideIcons.walletCards300, tone: tone, size: 36),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(
@@ -957,7 +957,7 @@ class BalancePeriodHero extends StatelessWidget {
                   key: ValueKey('bal-edit-${p.id}'),
                   tooltip: pending ? 'كتابة مبلغ الشحن' : 'تعديل الشحن',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(LucideIcons.pencil, size: 17, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.pencil300, size: 17, color: AppColors.textMid),
                   onPressed: () async {
                     final o = await showBalanceTopupSheet(context, period: p, amountOnly: pending, pinned: pinned, companyKey: controller.companyKey);
                     if (o != null) controller.apply(o);
@@ -968,7 +968,7 @@ class BalancePeriodHero extends StatelessWidget {
                     key: ValueKey('bal-delete-${p.id}'),
                     tooltip: 'حذف الشحن',
                     visualDensity: VisualDensity.compact,
-                    icon: Icon(LucideIcons.trash2, size: 17, color: AppColors.textMid),
+                    icon: Icon(LucideIcons.trash2300, size: 17, color: AppColors.textMid),
                     onPressed: () => confirmBalanceDelete(context, controller, p),
                   ),
               ],
@@ -1103,7 +1103,7 @@ class _PeriodCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      RpIconBox(icon: p.isClosed ? LucideIcons.lock : LucideIcons.walletCards, tone: tone),
+                      RpIconBox(icon: p.isClosed ? LucideIcons.lock300 : LucideIcons.walletCards300, tone: tone),
                       const SizedBox(width: Sp.sm),
                       Expanded(
                         flex: 3,
@@ -1199,7 +1199,7 @@ Future<void> confirmBalanceClose(BuildContext context, BalanceReportsController 
     message: 'تغلق الفترة بمبلغها ${balanceIqd(p.amount)}؟\nبعد الإغلاق، كلّ ما يتسدّد من ديونها (${balanceIqd(p.debtsOpen)} باقية) ينحسب ربح.'
         '${opensNext ? '\nتُفتح بعدها فترة جديدة بلا مبلغ شحن، وكلّ تفعيلٍ بعد الإغلاق يُحسب عليها. إلغاء الإغلاق ممكن حتى أوّل حركة في الفترة الجديدة.' : ''}',
     confirmLabel: 'إغلاق الفترة',
-    icon: LucideIcons.circleCheck,
+    icon: LucideIcons.circleCheck300,
   );
   if (ok != true || !context.mounted) return;
   await _runWrite(context, c, () => BalanceReportsApi.closePeriod(p.id, companyKey: c.companyKey),
@@ -1218,7 +1218,7 @@ Future<void> confirmBalanceReopen(BuildContext context, BalanceReportsController
         ? 'إعادة فتح الفترة؟\nالفترة الجديدة التي فُتحت بعدها — بلا مبلغ ولا حركات — تُحذف، وترجع هذه آخر فترة.'
         : 'إعادة فتح الفترة؟\nما دخل بعد إغلاقها سيُحسب ضمن «المحصَّل» لا ضمن الربح.',
     confirmLabel: 'إلغاء الإغلاق',
-    icon: LucideIcons.undo2,
+    icon: LucideIcons.undo2300,
   );
   if (ok != true || !context.mounted) return;
   await _runWrite(context, c, () => BalanceReportsApi.reopenPeriod(p.id, companyKey: c.companyKey),
@@ -1232,7 +1232,7 @@ Future<void> confirmBalanceDelete(BuildContext context, BalanceReportsController
     subtitle: '${balancePeriodTitle(p)} — ${balanceIqd(p.amount)}',
     message: 'تنحذف من هذا التقرير هي وتسوياتها.\nحركات المشتركين وديونهم ما تتغيّر.',
     confirmLabel: 'حذف',
-    icon: LucideIcons.trash2,
+    icon: LucideIcons.trash2300,
     tone: AppTone.danger,
   );
   if (ok != true || !context.mounted) return;
@@ -1246,7 +1246,7 @@ Future<void> confirmBalanceUnadjust(BuildContext context, BalanceReportsControll
     subtitle: '${a.source.label} — ${balanceIqd(a.amount)}',
     message: 'يزيد المتبقّي بقدرها.',
     confirmLabel: 'حذف التسوية',
-    icon: LucideIcons.trash2,
+    icon: LucideIcons.trash2300,
     tone: AppTone.danger,
   );
   if (ok != true || !context.mounted) return;
@@ -1375,7 +1375,7 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
     final time = '${_at.hour.toString().padLeft(2, '0')}:${_at.minute.toString().padLeft(2, '0')}';
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.walletCards,
+        icon: LucideIcons.walletCards300,
         title: amountOnly ? 'مبلغ الشحن لهذه الفترة' : edit ? 'تعديل الشحن' : 'شحن رصيد جديد',
         // «كل الشركات»: الشركة أوّل الرأس (لا تُقصّ بعد وصفٍ طويل) — خارجها الوصف كما كان
         subtitle: MergedMode.rowCompanyName(widget.companyKey) == null
@@ -1387,7 +1387,7 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('bal-topup-save'),
         label: _busy ? 'جارٍ الحفظ...' : (problem ?? (amountOnly ? 'حفظ المبلغ — ${balanceIqd(_amount)}' : edit ? 'حفظ التعديل' : 'تسجيل الشحن — ${balanceIqd(_amount)}')),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: problem == null,
         onPressed: _submit,
@@ -1416,12 +1416,12 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
                 children: [
                   Expanded(
                     flex: 3,
-                    child: _PickBox(key: const ValueKey('bal-topup-date'), icon: LucideIcons.calendarDays, text: balanceDay(_ms, nowMs: _now), onTap: _busy ? null : _pickDate),
+                    child: _PickBox(key: const ValueKey('bal-topup-date'), icon: LucideIcons.calendarDays300, text: balanceDay(_ms, nowMs: _now), onTap: _busy ? null : _pickDate),
                   ),
                   const SizedBox(width: Sp.sm),
                   Expanded(
                     flex: 2,
-                    child: _PickBox(key: const ValueKey('bal-topup-time'), icon: LucideIcons.clock, text: time, ltr: true, onTap: _busy ? null : _pickTime),
+                    child: _PickBox(key: const ValueKey('bal-topup-time'), icon: LucideIcons.clock300, text: time, ltr: true, onTap: _busy ? null : _pickTime),
                   ),
                 ],
               ),
@@ -1552,7 +1552,7 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
     const sources = BalanceSource.values;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.scale,
+        icon: LucideIcons.scale300,
         title: 'تسوية الرصيد',
         subtitle: MergedOps.withCompany(balancePeriodTitle(p), widget.companyKey),
         subtitleMaxLines: 2,
@@ -1561,7 +1561,7 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('bal-adjust-save'),
         label: _busy ? 'جارٍ التسجيل...' : (problem ?? 'تسجيل التسوية — ${balanceIqd(_amount)}'),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: problem == null,
         onPressed: _submit,

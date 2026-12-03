@@ -99,7 +99,7 @@ void main() {
       expect(i, greaterThan(0), reason: 'لم يُعثر على كتلة «آخر ظهور»');
       final block = card.substring(i, card.indexOf('// ═══', i));
       expect(block.contains('BoxDecoration'), isFalse, reason: 'عاد الصندوق');
-      expect(block.contains('LucideIcons.clock'), isTrue);
+      expect(block.contains('LucideIcons.clock300'), isTrue);
       expect(block.contains('آخر ظهور'), isTrue);
     });
 

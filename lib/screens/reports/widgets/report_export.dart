@@ -85,7 +85,7 @@ class _ReportExportBarState extends State<ReportExportBar> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _IconBtn(
-          icon: LucideIcons.fileSpreadsheet,
+          icon: LucideIcons.fileSpreadsheet300,
           tooltip: 'تصدير Excel',
           color: const Color(0xFF14B8A6),
           enabled: _hasData,
@@ -93,7 +93,7 @@ class _ReportExportBarState extends State<ReportExportBar> {
         ),
         const SizedBox(width: 6),
         _IconBtn(
-          icon: LucideIcons.printer,
+          icon: LucideIcons.printer300,
           tooltip: 'طباعة PDF',
           color: const Color(0xFF3B82F6),
           enabled: _hasData,

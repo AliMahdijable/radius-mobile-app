@@ -149,7 +149,7 @@ void main() {
     await t.ensureVisible(chip);
     await t.tap(chip);
     await settle(t, seconds: 1);
-    expect(find.byIcon(LucideIcons.arrowUp), findsNothing, reason: 'الثالثة: لا مرتَّبٌ به (الأصل)');
+    expect(find.byIcon(LucideIcons.arrowUp300), findsNothing, reason: 'الثالثة: لا مرتَّبٌ به (الأصل)');
     expect(t.takeException(), isNull);
     await close(t);
   });

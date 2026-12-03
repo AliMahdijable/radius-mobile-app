@@ -969,13 +969,13 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   Widget _errorPanel() => RpCard(
         child: Column(
           children: [
-            Icon(LucideIcons.triangleAlert, size: 28, color: AppColors.error),
+            Icon(LucideIcons.triangleAlert300, size: 28, color: AppColors.error),
             const SizedBox(height: Sp.sm),
             Text(_error ?? 'common.load_failed'.tr(), textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
             const SizedBox(height: Sp.md),
             OutlinedButton.icon(
               onPressed: _load,
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              icon: const Icon(LucideIcons.refreshCw300, size: 16),
               label: Text('common.retry'.tr()),
             ),
           ],

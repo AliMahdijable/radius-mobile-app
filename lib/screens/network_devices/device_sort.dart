@@ -17,12 +17,12 @@ import '../../core/widgets/app_sheet.dart';
 /// مختلفين لنفس الأجهزة في شاشتين متجاورتين.
 enum DeviceSortField {
   /// غير المتّصل أوّلاً ثمّ الأبطأ.
-  health('الحالة', LucideIcons.activity),
+  health('الحالة', LucideIcons.activity300),
 
-  name('الاسم', LucideIcons.arrowDownAZ),
+  name('الاسم', LucideIcons.arrowDownAZ300),
 
   /// يجمع أجهزة الشبكة الفرعيّة الواحدة متجاورةً.
-  ip('العنوان', LucideIcons.network);
+  ip('العنوان', LucideIcons.network300);
 
   const DeviceSortField(this.label, this.icon);
   final String label;
@@ -151,7 +151,7 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.arrowDownUp,
+        icon: LucideIcons.arrowDownUp300,
         title: 'ترتيب الأجهزة',
         subtitle: widget.subtitle,
         onClose: () => Navigator.pop(context),
@@ -174,7 +174,7 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
           const SizedBox(height: Sp.sm),
           SheetChoiceTiles(
             labels: ['sort.asc'.tr(), 'sort.desc'.tr()],
-            icons: const [LucideIcons.arrowUp, LucideIcons.arrowDown],
+            icons: const [LucideIcons.arrowUp300, LucideIcons.arrowDown300],
             selectedIndex: _dir == SortDir.asc ? 0 : 1,
             onSelect: (i) =>
                 setState(() => _dir = i == 0 ? SortDir.asc : SortDir.desc),
@@ -185,7 +185,7 @@ class _DeviceSortSheetState extends State<_DeviceSortSheet> {
       ),
       footer: SheetFooterBar(
         label: 'تطبيق',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: () => Navigator.pop(context, (field: _field, dir: _dir)),
       ),
     );

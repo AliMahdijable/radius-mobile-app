@@ -139,7 +139,7 @@ void main() {
       expect(tile(t, 'الإجمالي'), fmtBytes(server.monthTotal(pick)));
       expect(tile(t, 'التحميل'), fmtBytes(server.monthTotal(pick) * 9 ~/ 10));
       // السنة الماضية: آخر شهرٍ فيه استهلاك (١١ — كانون الأوّل فارغ في المزيّف)
-      await t.tap(find.widgetWithIcon(IconButton, LucideIcons.chevronRight)); // السابق (يمين بالعربيّ)
+      await t.tap(find.widgetWithIcon(IconButton, LucideIcons.chevronRight300)); // السابق (يمين بالعربيّ)
       await t.pumpAndSettle();
       expect(server.lastYear, now.year - 1);
       expect(t.widget<Text>(find.byKey(const ValueKey('cons-focus-label'))).textSpan!.toPlainText(), startsWith('شهر 11'));

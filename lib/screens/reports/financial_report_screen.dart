@@ -370,13 +370,13 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       child: Center(
         child: Column(
           children: [
-            Icon(LucideIcons.triangleAlert, size: 32, color: AppColors.error),
+            Icon(LucideIcons.triangleAlert300, size: 32, color: AppColors.error),
             const SizedBox(height: 8),
             Text(_error!, style: AppType.subtitle(color: AppColors.textMid)),
             const SizedBox(height: Sp.md),
             ElevatedButton.icon(
               onPressed: _load,
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              icon: const Icon(LucideIcons.refreshCw300, size: 16),
               label: Text('common.retry'.tr()),
             ),
           ],
@@ -421,7 +421,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   color: brand.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(R.sm),
                 ),
-                child: Icon(LucideIcons.wallet, size: 14, color: brand),
+                child: Icon(LucideIcons.wallet300, size: 14, color: brand),
               ),
               const SizedBox(width: 8),
               Text('reports.total_cash_revenue'.tr(),
@@ -448,7 +448,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
             children: [
               Expanded(
                 child: _heroMini(
-                  icon: LucideIcons.receipt,
+                  icon: LucideIcons.receipt300,
                   label: 'reports.expenses'.tr(),
                   value: _minus(k.expensesSum),
                   color: AppColors.error,
@@ -457,7 +457,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: _heroMini(
-                  icon: LucideIcons.plus,
+                  icon: LucideIcons.plus300,
                   label: 'actions.debt_add'.tr(),
                   // اليدويّة وحدها — البيع على الدين ثمن مادّة لا منحة ([FinanceKPIs.manualDebtAddSum]).
                   value: _minus(k.manualDebtAddSum),
@@ -474,7 +474,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
               children: [
                 Expanded(
                   child: _heroMini(
-                    icon: LucideIcons.shoppingCart,
+                    icon: LucideIcons.shoppingCart300,
                     label: 'reports.goods_cash'.tr(),
                     value: '${k.goodsCashSum < 0 ? '-' : ''}${formatIQD(k.goodsCashSum)}',
                     color: AppColors.success,
@@ -483,7 +483,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _heroMini(
-                    icon: LucideIcons.package,
+                    icon: LucideIcons.package300,
                     label: 'reports.goods_cost'.tr(),
                     value: _minus(k.goodsCostSum),
                     color: AppColors.error,
@@ -495,7 +495,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
             if (k.goodsLossCount > 0) ...[
               const SizedBox(height: Sp.sm),
               _heroMini(
-                icon: LucideIcons.packageX,
+                icon: LucideIcons.packageX300,
                 label: 'reports.goods_loss'.tr(),
                 value: '${k.goodsLossSum > 0 ? '-' : '+'}${formatIQD(k.goodsLossSum.abs())}',
                 color: k.goodsLossSum > 0 ? AppColors.error : AppColors.success,
@@ -506,8 +506,8 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           // صف الصافي — يعرض netCash بشكل بارز مع رمزه ولونه.
           _heroMini(
             icon: k.netCash < 0
-                ? LucideIcons.trendingDown
-                : LucideIcons.trendingUp,
+                ? LucideIcons.trendingDown300
+                : LucideIcons.trendingUp300,
             label: 'reports.kpi_net'.tr(),
             value: k.netCash < 0
                 ? '-${formatIQD(k.netCash)}'
@@ -521,7 +521,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
             // ما دفعه الوكيل للساس/ايرث لنك عن تفعيلات الفترة وتمديداتها.
             // صفرٌ معروف «0» لا «-0».
             _heroMini(
-              icon: LucideIcons.package,
+              icon: LucideIcons.package300,
               label: 'reports.package_cost'.tr(),
               value: cost.sum > 0 ? '-${formatIQD(cost.sum)}' : formatIQD(0),
               color: AppColors.error,
@@ -530,8 +530,8 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
             // صافي الربح بعد كلفة الباقات = المبيعات − المصاريف − الكلفة.
             _heroMini(
               icon: profit < 0
-                  ? LucideIcons.trendingDown
-                  : LucideIcons.trendingUp,
+                  ? LucideIcons.trendingDown300
+                  : LucideIcons.trendingUp300,
               label: 'reports.kpi_net_after_cost'.tr(),
               value: profit < 0 ? '-${formatIQD(profit)}' : formatIQD(profit),
               color: profit < 0 ? AppColors.error : brand,
@@ -591,7 +591,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           Padding(
             padding: const EdgeInsetsDirectional.only(top: 1),
             child: Icon(
-              warn ? LucideIcons.info : LucideIcons.calculator,
+              warn ? LucideIcons.info300 : LucideIcons.calculator300,
               size: 13,
               color: warn ? AppColors.warning : AppColors.textMid,
             ),
@@ -721,60 +721,60 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
     final debtPayTotal = k.totalDebtPayments;
     final items = <_KpiItem>[
       _KpiItem('actions.activate_cash'.tr(), formatIQD(k.activateCashSum),
-          AppColors.success, LucideIcons.zap),
+          AppColors.success, LucideIcons.zap300),
       // المقدّم نقداً داخلٌ في «تسديد الديون» عند الخادم — يُفصل عنه بسطره (١٧ نوفمبر).
       _KpiItem('actions.debt_pay'.tr(), formatIQD(debtPayTotal - k.creditCashSum),
-          AppColors.success, LucideIcons.banknote),
+          AppColors.success, LucideIcons.banknote300),
       if (k.creditCashSum > 0)
         _KpiItem('رصيد مقدّم (نقداً)', formatIQD(k.creditCashSum),
-            AppColors.success, LucideIcons.coins),
+            AppColors.success, LucideIcons.coins300),
       if (k.creditCompSum > 0)
         _KpiItem('تعويضات بلا نقد', formatIQD(k.creditCompSum),
-            AppColors.textMid, LucideIcons.gift,
+            AppColors.textMid, LucideIcons.gift300,
             isCount: true),
       _KpiItem(
           'actions.activate_non_cash'.tr(),
           formatIQD(k.activateNonCashSum),
           AppColors.error,
-          LucideIcons.creditCard,
+          LucideIcons.creditCard300,
           isDebit: true),
       _KpiItem('actions.debt_add'.tr(), formatIQD(k.manualDebtAddSum),
-          AppColors.error, LucideIcons.plus,
+          AppColors.error, LucideIcons.plus300,
           isDebit: true),
       // بيع المواد — حين توجد بالفترة وحدها.
       if (k.hasGoods) ...[
         _KpiItem('reports.goods_revenue'.tr(), formatIQD(k.goodsRevenueSum),
-            AppColors.success, LucideIcons.shoppingCart),
+            AppColors.success, LucideIcons.shoppingCart300),
         _KpiItem('reports.goods_profit'.tr(), formatIQD(k.goodsProfitSum),
-            AppColors.success, LucideIcons.trendingUp,
+            AppColors.success, LucideIcons.trendingUp300,
             isDebit: k.goodsProfitSum < 0),
         if (k.goodsLossCount > 0)
           _KpiItem('reports.goods_loss'.tr(), formatIQD(k.goodsLossSum.abs()),
-              AppColors.error, LucideIcons.packageX,
+              AppColors.error, LucideIcons.packageX300,
               isDebit: k.goodsLossSum > 0),
       ],
       _KpiItem('# تفعيلات', '${k.activationsCount}', AppColors.brandAccent,
-          LucideIcons.userCheck,
+          LucideIcons.userCheck300,
           isCount: true),
       _KpiItem('# تمديدات', '${k.extendCount}', AppColors.success,
-          LucideIcons.repeat,
+          LucideIcons.repeat300,
           isCount: true),
       _KpiItem('# مصاريف', '${k.expensesCount}', AppColors.error,
-          LucideIcons.receipt,
+          LucideIcons.receipt300,
           isCount: true),
       // «حركات الموظف» (١٣ نوفمبر) — للعرض، حين للحساب حركات: رواتبهم داخلةٌ أصلاً في المصاريف أعلاه، والسلف والقروض
       // ليست مصروفاً (تُستقطع من رواتبهم) فتُعرض رصيداً قائماً لا خصماً من الصافي.
       if (k.hasEmployeeMoves && k.empSalariesSum > 0)
         _KpiItem('منها رواتب ومكافآت', formatIQD(k.empSalariesSum),
-            AppColors.error, LucideIcons.users,
+            AppColors.error, LucideIcons.users300,
             isDebit: true),
       // «من مالي الخاص» (٢٣ نوفمبر): منها ما دفعه المدير من ماله — لم يخرج من الصندوق
       if (k.hasEmployeeMoves && k.empSalariesOwnSum > 0)
         _KpiItem('دُفع من مال المدير', formatIQD(k.empSalariesOwnSum),
-            AppColors.textMid, LucideIcons.wallet),
+            AppColors.textMid, LucideIcons.wallet300),
       if (k.showEmployeeReceivable)
         _KpiItem('سلف وقروض الموظفين', formatIQD(k.empOutstanding),
-            AppColors.warning, LucideIcons.handCoins,
+            AppColors.warning, LucideIcons.handCoins300,
             isCount: true),
     ];
     return Wrap(
@@ -856,7 +856,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         child: Center(
           child: Column(
             children: [
-              Icon(LucideIcons.fileText, size: 32, color: AppColors.textLow),
+              Icon(LucideIcons.fileText300, size: 32, color: AppColors.textLow),
               const SizedBox(height: 8),
               Text('reports.no_financial_movements'.tr(),
                   style: AppType.muted().copyWith(fontSize: 12.5)),
@@ -900,7 +900,7 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           padding: const EdgeInsets.only(bottom: 6, right: 4),
           child: Row(
             children: [
-              Icon(LucideIcons.history, size: 14, color: AppColors.textMid),
+              Icon(LucideIcons.history300, size: 14, color: AppColors.textMid),
               const SizedBox(width: 6),
               Text('آخر الحركات',
                   style: AppType.label(color: AppColors.textHi)

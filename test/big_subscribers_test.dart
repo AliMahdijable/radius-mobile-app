@@ -584,7 +584,7 @@ void main() {
       await open(t);
       final btn = find.byIcon(Icons.tune_rounded).evaluate().isNotEmpty
           ? find.byIcon(Icons.tune_rounded)
-          : find.byIcon(LucideIcons.slidersHorizontal);
+          : find.byIcon(LucideIcons.slidersHorizontal300);
       await t.tap(btn.first);
       await settle(t);
       expect(find.text('الباقة'), findsOneWidget);

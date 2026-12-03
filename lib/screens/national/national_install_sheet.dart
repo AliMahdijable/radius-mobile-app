@@ -244,7 +244,7 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
       ].join('\n'),
       confirmLabel: 'تأكيد وإرسال',
       cancelLabel: 'رجوع',
-      icon: LucideIcons.wrench,
+      icon: LucideIcons.wrench300,
     );
     if (go != true || !mounted) return;
     setState(() {
@@ -297,7 +297,7 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
         message: 'ما كتبته يُمسح ولا يُرسل شيء.',
         confirmLabel: 'إغلاق',
         cancelLabel: 'البقاء',
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         tone: AppTone.warning,
       );
       if (go != true || !mounted) return;
@@ -310,8 +310,8 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
   Widget _label(String t) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(t, style: AppType.label(color: AppColors.textLabel)));
 
   Widget _infoBox(NationalInstallInfo i) => NationalInfoGroup(children: [
-        NationalInfoRow(icon: LucideIcons.user, label: 'المشترك', value: i.customer ?? widget.customer ?? '—'),
-        NationalInfoRow(icon: LucideIcons.mapPin, label: 'الزون', value: i.zone ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.user300, label: 'المشترك', value: i.customer ?? widget.customer ?? '—'),
+        NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: i.zone ?? '—', ltr: true),
       ]);
 
   Widget _doneView(NationalInstallInfo i) {
@@ -324,23 +324,23 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(color: AppColors.successSoftBg, borderRadius: BorderRadius.circular(R.md)),
         child: Row(children: [
-          Icon(LucideIcons.circleCheck, size: 18, color: AppColors.success),
+          Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text('المهمّة مكتملة — هذا ما سُجّل بالتركيب', style: AppType.label(color: AppColors.success))),
         ]),
       ),
       const SizedBox(height: Sp.md),
       NationalInfoGroup(children: [
-        NationalInfoRow(icon: LucideIcons.user, label: 'اسم مستخدم الجهاز', value: s.username ?? '—', ltr: true),
-        NationalInfoRow(icon: LucideIcons.cpu, label: 'الرقم التسلسليّ', value: s.serial ?? '—', ltr: true),
-        NationalInfoRow(icon: LucideIcons.cable, label: 'نوع الجهاز', value: s.vendor?.name ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.user300, label: 'اسم مستخدم الجهاز', value: s.username ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.cpu300, label: 'الرقم التسلسليّ', value: s.serial ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.cable300, label: 'نوع الجهاز', value: s.vendor?.name ?? '—', ltr: true),
         NationalInfoRow(
-          icon: LucideIcons.network,
+          icon: LucideIcons.network300,
           label: 'FDT ← الفات',
           value: [if (s.fdt != null) s.fdt!.name, if (s.fat != null) s.fat!.name].join(' ← ').ifEmpty('—'),
           ltr: true,
         ),
-        NationalInfoRow(icon: LucideIcons.hash, label: 'رقم توريد النقطة (HTWC)', value: s.pointSupply ?? '—', ltr: true),
+        NationalInfoRow(icon: LucideIcons.hash300, label: 'رقم توريد النقطة (HTWC)', value: s.pointSupply ?? '—', ltr: true),
       ]),
       const SizedBox(height: Sp.md),
       Row(children: [
@@ -362,7 +362,7 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
             ? Text('يُفحص الاسم…', style: AppType.micro(color: AppColors.textMid))
             : _check?.valid == true
                 ? Row(children: [
-                    Icon(LucideIcons.circleCheck, size: 14, color: AppColors.success),
+                    Icon(LucideIcons.circleCheck300, size: 14, color: AppColors.success),
                     const SizedBox(width: 4),
                     Text('الاسم متاح', style: AppType.micro(color: AppColors.success)),
                   ])
@@ -513,7 +513,7 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
       canPop: !_busy,
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.wrench,
+          icon: LucideIcons.wrench300,
           title: done ? 'معلومات التركيب' : 'تركيب الجهاز',
           subtitle: '«اعداد مشترك» — يُسجَّل في بوّابة المشروع الوطني',
           onClose: _close,
@@ -523,7 +523,7 @@ class _NationalInstallSheetState extends State<NationalInstallSheet> {
             ? null
             : SheetFooterBar(
                 label: _unconfirmed != null ? 'إغلاق والتحقّق لاحقاً' : 'تأشير كمكتمل',
-                icon: _unconfirmed != null ? LucideIcons.x : LucideIcons.circleCheck,
+                icon: _unconfirmed != null ? LucideIcons.x300 : LucideIcons.circleCheck300,
                 busy: _busy,
                 onPressed: _unconfirmed != null ? _close : _submit,
               ),

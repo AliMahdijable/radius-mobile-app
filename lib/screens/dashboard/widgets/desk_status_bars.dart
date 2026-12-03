@@ -25,18 +25,18 @@ class DeskStatusBars extends StatelessWidget {
     final s = stats;
     final total = s.total;
     final rows = <(IconData, Color, String, int, SubscriberFilter)>[
-      (LucideIcons.wifi, AppColors.info, 'subscribers.filter_online'.tr(), s.online, SubscriberFilter.online),
-      (LucideIcons.wifiOff, AppColors.warning, 'subscribers.filter_offline'.tr(), s.offline, SubscriberFilter.offline),
-      (LucideIcons.timerOff, AppColors.error, 'subscribers.filter_expired'.tr(), s.expired, SubscriberFilter.expired),
+      (LucideIcons.wifi300, AppColors.info, 'subscribers.filter_online'.tr(), s.online, SubscriberFilter.online),
+      (LucideIcons.wifiOff300, AppColors.warning, 'subscribers.filter_offline'.tr(), s.offline, SubscriberFilter.offline),
+      (LucideIcons.timerOff300, AppColors.error, 'subscribers.filter_expired'.tr(), s.expired, SubscriberFilter.expired),
       (
-        LucideIcons.ban,
+        LucideIcons.ban300,
         AppColors.textLabel,
         (ProviderService.togglesAsSuspend ? 'subscribers.filter_suspended' : 'subscribers.filter_disabled').tr(),
         s.disabled,
         SubscriberFilter.disabled,
       ),
       if (s.onlineNoPlan > 0)
-        (LucideIcons.triangleAlert, AppColors.anomaly, 'subscribers.filter_online_no_plan'.tr(), s.onlineNoPlan,
+        (LucideIcons.triangleAlert300, AppColors.anomaly, 'subscribers.filter_online_no_plan'.tr(), s.onlineNoPlan,
             SubscriberFilter.onlineNoPlan),
     ];
     return Container(

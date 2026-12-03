@@ -71,7 +71,7 @@ class _SecondDeviceSlotState extends State<SecondDeviceSlot> {
       child: FoldableSection(
         id: 'dev2',
         title: 'الجهاز الثاني',
-        icon: LucideIcons.router,
+        icon: LucideIcons.router300,
         builder: (fold) => DeviceProbeCard(
           key: ValueKey('second-device-${widget.company ?? ''}-${widget.username}-$_rev'),
           ip: widget.ip,

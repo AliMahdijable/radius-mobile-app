@@ -169,9 +169,9 @@ class _AppPermissionsScreenState extends State<AppPermissionsScreen>
 
   IconData get _bioIcon {
     if (_bioTypes.contains(BiometricType.face)) {
-      return LucideIcons.scanFace;
+      return LucideIcons.scanFace300;
     }
-    return LucideIcons.fingerprint;
+    return LucideIcons.fingerprint300;
   }
 
   @override
@@ -198,7 +198,7 @@ class _AppPermissionsScreenState extends State<AppPermissionsScreen>
               children: [
                 _SectionLabel('notifications.title'.tr()),
                 _BioCard(
-                  icon: LucideIcons.bell,
+                  icon: LucideIcons.bell300,
                   label: 'perms.system_notifs'.tr(),
                   sub: _notifAuthorized
                       ? 'perms.notifs_on_hint'.tr()
@@ -246,7 +246,7 @@ class _AppPermissionsScreenState extends State<AppPermissionsScreen>
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(LucideIcons.triangleAlert,
+                        Icon(LucideIcons.triangleAlert300,
                             size: 14, color: AppColors.warning),
                         const SizedBox(width: 8),
                         Expanded(

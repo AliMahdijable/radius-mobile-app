@@ -140,7 +140,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
-          leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
+          leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           actions: [
             Padding(
               padding: const EdgeInsetsDirectional.only(end: Sp.md),
@@ -156,7 +156,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
         maxWidth: wide ? 1180 : 820,
         children: [
           if (live == null && ended == null && _m.error != null)
-            const FiberNotice(text: 'ما نقدر نقرأ الأولت من هنا الآن — نعرض ما سجّله الخادم.', tone: AppTone.info, icon: LucideIcons.cloud),
+            const FiberNotice(text: 'ما نقدر نقرأ الأولت من هنا الآن — نعرض ما سجّله الخادم.', tone: AppTone.info, icon: LucideIcons.cloud300),
           // الحاسبة: السطر نفسه في رأس الصفحة.
           if (!DesktopScope.of(context))
             Padding(
@@ -242,7 +242,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
         padding: const EdgeInsets.all(Sp.lg),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            FiberIconBox(power ? LucideIcons.plug : LucideIcons.scissors, tone: tone, size: 44),
+            FiberIconBox(power ? LucideIcons.plug300 : LucideIcons.scissors300, tone: tone, size: 44),
             const SizedBox(width: Sp.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -278,7 +278,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
               final sendLabel = settings.techPhone == null ? 'حدّد فنّي المنطقة' : 'أرسل الموقع للفنّي';
               final send = FilledButton.icon(
                 onPressed: () => _sendToTech(box),
-                icon: const Icon(LucideIcons.mapPin, size: 16),
+                icon: const Icon(LucideIcons.mapPin300, size: 16),
                 label: Text(sendLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
                 // حشوةٌ أضيق من الافتراضيّة: الزرّان جنباً لجنب على ٣٦٠ بلا قصّ النصّ.
                 style: FilledButton.styleFrom(
@@ -290,7 +290,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
               if (settings.techPhone == null) return Row(children: [Expanded(child: send)]);
               final call = OutlinedButton.icon(
                 onPressed: () => launchUrl(Uri(scheme: 'tel', path: settings.techPhone)),
-                icon: const Icon(LucideIcons.phone, size: 16),
+                icon: const Icon(LucideIcons.phone300, size: 16),
                 label: const Text('اتصل بالفنّي', maxLines: 1, overflow: TextOverflow.ellipsis),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), padding: const EdgeInsets.symmetric(horizontal: Sp.md)),
               );
@@ -341,10 +341,10 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
   Widget _path(FiberEventScope scope, int? boxId, FiberPonTree tree, String pon) {
     final nodes = <({String name, String sub, bool ok, IconData icon})>[];
     if (scope == FiberEventScope.pon) {
-      nodes.add((name: 'الأولت', sub: 'يجيب', ok: true, icon: LucideIcons.server));
-      nodes.add((name: fiberPonDisplay(pon), sub: 'كلّه مفصول', ok: false, icon: LucideIcons.x));
+      nodes.add((name: 'الأولت', sub: 'يجيب', ok: true, icon: LucideIcons.server300));
+      nodes.add((name: fiberPonDisplay(pon), sub: 'كلّه مفصول', ok: false, icon: LucideIcons.x300));
     } else {
-      nodes.add((name: fiberPonDisplay(pon), sub: 'يعمل', ok: true, icon: LucideIcons.check));
+      nodes.add((name: fiberPonDisplay(pon), sub: 'يعمل', ok: true, icon: LucideIcons.check300));
       final path = boxId == null ? const <FiberBox>[] : tree.pathTo(boxId);
       for (var i = 0; i < path.length; i++) {
         final b = path[i];
@@ -354,7 +354,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
           name: b.name,
           sub: last ? '${under.where((o) => o.online).length}/${under.length} متّصل' : (b.location ?? 'يعمل'),
           ok: !last,
-          icon: last ? LucideIcons.x : LucideIcons.check,
+          icon: last ? LucideIcons.x300 : LucideIcons.check300,
         ));
       }
     }
@@ -381,7 +381,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
                       child: i == cutBefore
                           ? Row(children: [
                               Expanded(child: Container(height: 2, color: AppColors.errorFill)),
-                              Icon(LucideIcons.scissors, size: 16, color: AppColors.error),
+                              Icon(LucideIcons.scissors300, size: 16, color: AppColors.error),
                               Expanded(child: Container(height: 2, color: AppColors.errorFill)),
                             ])
                           : Container(height: 2, color: AppColors.successFill),
@@ -430,7 +430,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const FiberIconBox(LucideIcons.messageCircle, tone: AppTone.whatsapp, size: 32),
+            const FiberIconBox(LucideIcons.messageCircle300, tone: AppTone.whatsapp, size: 32),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(ended ? 'بلّغهم إنّه رجع' : 'بلّغ المتأثرين بالواتساب',
@@ -438,7 +438,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
             ),
             IconButton(
               tooltip: 'تعديل الرسالة',
-              icon: Icon(LucideIcons.pencil, size: 17, color: AppColors.textMid),
+              icon: Icon(LucideIcons.pencil300, size: 17, color: AppColors.textMid),
               onPressed: () => _editMessage(message),
             ),
           ]),
@@ -488,7 +488,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
               onPressed: !canSend || _sending || targets.isEmpty ? null : () => _send(rec, targets, message),
               icon: _sending
                   ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
-                  : Icon(canSend ? LucideIcons.send : LucideIcons.lock, size: 16),
+                  : Icon(canSend ? LucideIcons.send300 : LucideIcons.lock300, size: 16),
               label: Text(canSend ? 'أرسل لـ${FiberText.subscribers(targets.length)}' : 'الإرسال بصلاحيّة الرسائل الجماعيّة'),
               style: FilledButton.styleFrom(backgroundColor: AppColors.brand, minimumSize: const Size.fromHeight(48)),
             ),
@@ -697,7 +697,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
           ? null
           : IconButton(
               tooltip: 'اتصل بـ${s!.fullName.trim().isEmpty ? s.username : s.fullName}',
-              icon: Icon(LucideIcons.phone, size: 17, color: AppColors.brandLight),
+              icon: Icon(LucideIcons.phone300, size: 17, color: AppColors.brandLight),
               onPressed: () => launchUrl(Uri(scheme: 'tel', path: phone.trim())),
             ),
     );

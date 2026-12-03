@@ -92,9 +92,9 @@ enum DevicesView {
       };
 
   IconData iconFor({required bool desk}) => switch (this) {
-        DevicesView.list => desk ? LucideIcons.layoutGrid : LucideIcons.list,
-        DevicesView.big => LucideIcons.galleryVerticalEnd,
-        DevicesView.table => LucideIcons.table2,
+        DevicesView.list => desk ? LucideIcons.layoutGrid300 : LucideIcons.list300,
+        DevicesView.big => LucideIcons.galleryVerticalEnd300,
+        DevicesView.table => LucideIcons.table2300,
       };
 
   static DevicesView? parse(String? raw) {
@@ -1049,7 +1049,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
               FilledButton.icon(
                 key: const ValueKey('merged-device-open-company'),
                 onPressed: () => Navigator.pop(ctx, true),
-                icon: const Icon(LucideIcons.arrowLeftRight, size: 18),
+                icon: const Icon(LucideIcons.arrowLeftRight300, size: 18),
                 label: Text(mergedWord('فتح «${c?.name ?? 'شركته'}»', 'انتقل إلى «${c?.name ?? 'صفحته'}»')),
               ),
             ],
@@ -1252,7 +1252,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                 overflow: TextOverflow.ellipsis,
                 style: on ? AppType.bodyBold(color: AppColors.brand) : null),
           ),
-          if (on) Icon(LucideIcons.check, size: 16, color: AppColors.brand),
+          if (on) Icon(LucideIcons.check300, size: 16, color: AppColors.brand),
         ],
       ),
     );
@@ -1466,7 +1466,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
         foregroundColor: AppColors.onBrand,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(LucideIcons.x, size: 20),
+          icon: const Icon(LucideIcons.x300, size: 20),
           onPressed: _exitSelection,
           tooltip: 'إلغاء التحديد',
         ),
@@ -1474,7 +1474,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
             style: const TextStyle(fontSize: 16, height: 1.3, fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.checkCheck, size: 20),
+            icon: const Icon(LucideIcons.checkCheck300, size: 20),
             onPressed: _selectAllFiltered,
             tooltip: 'تحديد الكل',
           ),
@@ -1490,7 +1490,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     ),
                   )
                 : IconButton(
-                    icon: const Icon(LucideIcons.trash2, size: 20),
+                    icon: const Icon(LucideIcons.trash2300, size: 20),
                     onPressed: _bulkDelete,
                     tooltip: 'حذف المُحدَّد',
                   ),
@@ -1567,7 +1567,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(LucideIcons.triangleAlert, color: AppColors.error, size: 32),
+        icon: Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 32),
         title: Text('حذف $count جهاز'),
         content: Text(
           'سيتم حذف $count جهاز بشكل نهائي. لا يمكن التراجع. متابعة؟',
@@ -1733,7 +1733,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
       tooltip: on ? 'إيقاف الفحص عبر VPN' : 'الفحص عبر VPN',
       filled: on,
       onTap: () => on ? VpnNow.exitMode() : VpnNow.enterMode(from: VpnNowKind.devices),
-      child: Icon(on ? LucideIcons.shieldCheck : LucideIcons.shield, size: 20, color: on ? AppColors.onBrand : AppColors.textBody),
+      child: Icon(on ? LucideIcons.shieldCheck300 : LucideIcons.shield300, size: 20, color: on ? AppColors.onBrand : AppColors.textBody),
     );
   }
 
@@ -1778,7 +1778,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   onLongPress: _testAlert,
                   badge: count,
                   child: Icon(
-                    LucideIcons.siren,
+                    LucideIcons.siren300,
                     size: 20,
                     color: count > 0 ? AppColors.error : AppColors.textBody,
                   ),
@@ -1800,7 +1800,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                         key: const ValueKey('devices-deep-check'),
                         tooltip: 'فحص شامل',
                         onTap: _openDeepCheck,
-                        child: Icon(LucideIcons.radar, size: 20, color: AppColors.textBody),
+                        child: Icon(LucideIcons.radar300, size: 20, color: AppColors.textBody),
                       )
                     : const SizedBox.shrink()
               else
@@ -1808,7 +1808,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   tooltip: 'تحديث فوري',
                   busy: _probing,
                   onTap: _refresh,
-                  child: Icon(LucideIcons.refreshCw, size: 20, color: AppColors.textBody),
+                  child: Icon(LucideIcons.refreshCw300, size: 20, color: AppColors.textBody),
                 ),
               SizedBox(width: gap),
             ],
@@ -1842,9 +1842,9 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   }
                 },
                 itemBuilder: (_) => [
-                  if (slim && _all.isNotEmpty) _menuItem('deep', LucideIcons.radar, 'فحص شامل'),
+                  if (slim && _all.isNotEmpty) _menuItem('deep', LucideIcons.radar300, 'فحص شامل'),
                   if (slim || _all.isNotEmpty)
-                    _menuItem('refresh', LucideIcons.refreshCw,
+                    _menuItem('refresh', LucideIcons.refreshCw300,
                       _probing ? 'يُحدّث الآن…' : (VpnNow.devicesMode ? 'تحديث (عبر VPN)' : 'تحديث فوري')),
                   // «نوع العرض» مجموعةً بعلامةٍ على المختار (لا «جدول» على الهاتف).
                   if (slim) ...[
@@ -1853,11 +1853,11 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                       if (v != DevicesView.table) _viewMenuItem(v),
                     const PopupMenuDivider(),
                   ],
-                  if (_mine.isNotEmpty) _menuItem('tower', LucideIcons.radioTower, 'عرض البرج'),
-                  _menuItem('fiber', Perms.has('devices.monitor') ? LucideIcons.cable : LucideIcons.lock, 'شبكة الألياف'),
+                  if (_mine.isNotEmpty) _menuItem('tower', LucideIcons.radioTower300, 'عرض البرج'),
+                  _menuItem('fiber', Perms.has('devices.monitor') ? LucideIcons.cable300 : LucideIcons.lock300, 'شبكة الألياف'),
                   // «ربط VPN» لصاحب الحساب وحده (أسرار شبكته — الخادم يرفض الموظّف) ولمن فُتح له؛ الدرع بعلامةٍ حين يكون مربوطاً
                   if (_vpnAvailable && !PermissionsService.isEmployee)
-                    _menuItem('vpn', _vpnLinked ? LucideIcons.shieldCheck : LucideIcons.shieldPlus, 'ربط VPN'),
+                    _menuItem('vpn', _vpnLinked ? LucideIcons.shieldCheck300 : LucideIcons.shieldPlus300, 'ربط VPN'),
                   // الترتيب الحاليّ في التسمية — القائمة المطويّة تُخفي
                   // الأيقونة التي كانت تدلّ عليه.
                   _menuItem(
@@ -1867,12 +1867,12 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   // يُشغَّل تلقائيّاً لأنّه يفتح جلسة مصادَقة على كلّ
                   // جهاز، وذلك قرار المستخدم لا سلوك خفيّ.
                   if (_mine.any(DetectedModel.needsDetection))
-                    _menuItem('detect', LucideIcons.scanSearch,
+                    _menuItem('detect', LucideIcons.scanSearch300,
                         'كشف طُرُز الأجهزة'),
                 ],
                 child: content,
               ),
-              child: Icon(LucideIcons.ellipsisVertical,
+              child: Icon(LucideIcons.ellipsisVertical300,
                   size: 20, color: AppColors.textBody),
             ),
             // «+» — الإضافات كلّها في قائمة، لمن يملك الإدارة وحده (كما كان زرّ الإضافة). «كل الشركات»: للشركة المفتوحة وحدها
@@ -1897,13 +1897,13 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     }
                   },
                   itemBuilder: (_) => [
-                    _menuItem('device', LucideIcons.circlePlus, _merged ? 'إضافة جهاز · ${_openName()}' : 'إضافة جهاز'),
-                    _menuItem('scan', LucideIcons.radar, 'اكتشاف أجهزة الشبكة'),
-                    _menuItem('regions', LucideIcons.mapPinPlus, 'إدارة المناطق'),
+                    _menuItem('device', LucideIcons.circlePlus300, _merged ? 'إضافة جهاز · ${_openName()}' : 'إضافة جهاز'),
+                    _menuItem('scan', LucideIcons.radar300, 'اكتشاف أجهزة الشبكة'),
+                    _menuItem('regions', LucideIcons.mapPinPlus300, 'إدارة المناطق'),
                   ],
                   child: content,
                 ),
-                child: const Icon(LucideIcons.plus,
+                child: const Icon(LucideIcons.plus300,
                     size: 18, color: AppColors.onBrand),
               ),
             ],
@@ -1955,11 +1955,11 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
           ),
           hintStyle: hintStyle,
           prefixIcon:
-              Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
+              Icon(LucideIcons.search300, size: 18, color: AppColors.textMid),
           suffixIcon: _search.isEmpty
               ? null
               : IconButton(
-                  icon: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() => _search = '');
@@ -2031,7 +2031,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                           overflow: TextOverflow.ellipsis,
                           style: v == cur ? AppType.bodyBold(color: AppColors.brand) : null),
                     ),
-                    if (v == cur) Icon(LucideIcons.check, size: 16, color: AppColors.brand),
+                    if (v == cur) Icon(LucideIcons.check300, size: 16, color: AppColors.brand),
                   ],
                 ),
               ),
@@ -2382,7 +2382,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     if (_selectionMode)
                       SizedBox(
                         width: 32,
-                        child: Icon(selected ? LucideIcons.checkSquare : LucideIcons.square,
+                        child: Icon(selected ? LucideIcons.checkSquare300 : LucideIcons.square300,
                             size: 18, color: selected ? AppColors.brand : AppColors.textLow),
                       ),
                     col(
@@ -2466,7 +2466,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                           textDirection: TextDirection.ltr, style: cell.copyWith(color: AppColors.textMid)),
                     ),
                     const Spacer(),
-                    Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+                    Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
                   ],
                 ),
               ),
@@ -2518,7 +2518,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
               Row(
                 children: [
                   if (_selectionMode) ...[
-                    Icon(selected ? LucideIcons.checkSquare : LucideIcons.square,
+                    Icon(selected ? LucideIcons.checkSquare300 : LucideIcons.square300,
                         size: 20, color: selected ? AppColors.brand : AppColors.textLow),
                     const SizedBox(width: Sp.sm),
                   ],
@@ -2554,7 +2554,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
               const SizedBox(height: Sp.sm),
               Row(
                 children: [
-                  Icon(LucideIcons.globe, size: 13, color: AppColors.textLow),
+                  Icon(LucideIcons.globe300, size: 13, color: AppColors.textLow),
                   const SizedBox(width: 4),
                   DeviceIpLink(d.ip, style: sub),
                   const SizedBox(width: Sp.md),
@@ -2564,7 +2564,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   else if (region != null)
                     Flexible(child: region)
                   else if ((d.location ?? '').isNotEmpty) ...[
-                    Icon(LucideIcons.building2, size: 13, color: AppColors.textLow),
+                    Icon(LucideIcons.building2300, size: 13, color: AppColors.textLow),
                     const SizedBox(width: 4),
                     Expanded(child: Text(d.location!, maxLines: 1, overflow: TextOverflow.ellipsis, style: sub)),
                   ],
@@ -2623,7 +2623,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
               // في selection mode: checkbox قبل الأيقونة
               if (_selectionMode) ...[
                 Icon(
-                  selected ? LucideIcons.checkSquare : LucideIcons.square,
+                  selected ? LucideIcons.checkSquare300 : LucideIcons.square300,
                   size: 20,
                   color: selected ? AppColors.brand : AppColors.textLow,
                 ),
@@ -2679,7 +2679,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     // المعتاد سطرٌ واحد كما كان.
                     Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 3, children: [
                       Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(LucideIcons.globe,
+                        Icon(LucideIcons.globe300,
                             size: 11, color: AppColors.textLow),
                         const SizedBox(width: 3),
                         Flexible(
@@ -2729,7 +2729,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                         final color =
                             _parseRegionColor(region.color) ?? AppColors.brand;
                         return Row(children: [
-                          Icon(LucideIcons.mapPin, size: 10, color: color),
+                          Icon(LucideIcons.mapPin300, size: 10, color: color),
                           const SizedBox(width: 3),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -2751,7 +2751,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     if (d.location != null && d.location!.isNotEmpty) ...[
                       const SizedBox(height: 3),
                       Row(children: [
-                        Icon(LucideIcons.building2,
+                        Icon(LucideIcons.building2300,
                             size: 10, color: AppColors.textLow),
                         const SizedBox(width: 3),
                         Expanded(
@@ -2784,7 +2784,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                       style: AppType.microBold(color: statusCol),
                     ),
                   const SizedBox(height: 4),
-                  Icon(LucideIcons.chevronLeft,
+                  Icon(LucideIcons.chevronLeft300,
                       size: 16, color: AppColors.textLow),
                 ],
               ),
@@ -2924,7 +2924,7 @@ class _OffNetworkBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.wifiOff, size: 18, color: AppTone.warning.fill),
+          Icon(LucideIcons.wifiOff300, size: 18, color: AppTone.warning.fill),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
@@ -2954,7 +2954,7 @@ class _EmptyDevices extends StatelessWidget {
           children: [
             // V4: علامةٌ بهويّة النمط ([LookEmptyMark])؛ «أساسي» كما كان.
             if (Look.styled)
-              LookEmptyMark(icon: hasActiveFilter ? LucideIcons.filterX : LucideIcons.router)
+              LookEmptyMark(icon: hasActiveFilter ? LucideIcons.filterX300 : LucideIcons.router300)
             else
               Container(
                 width: 96,
@@ -2964,7 +2964,7 @@ class _EmptyDevices extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                    hasActiveFilter ? LucideIcons.filterX : LucideIcons.router,
+                    hasActiveFilter ? LucideIcons.filterX300 : LucideIcons.router300,
                     size: 40,
                     color: AppColors.brand),
               ),
@@ -2986,7 +2986,7 @@ class _EmptyDevices extends StatelessWidget {
               const SizedBox(height: Sp.md),
               TextButton.icon(
                 onPressed: onClearFilter,
-                icon: Icon(LucideIcons.x, size: 14, color: AppColors.brand),
+                icon: Icon(LucideIcons.x300, size: 14, color: AppColors.brand),
                 label: Text('مسح التصفية',
                     style: TextStyle(color: AppColors.brand)),
               ),

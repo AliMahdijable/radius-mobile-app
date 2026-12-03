@@ -66,10 +66,10 @@ class _BrandPanel extends StatelessWidget {
     const fg = AppColors.onBrand;
     const fgMuted = AppColors.onBrandSecondary;
     final features = <(IconData, String, String)>[
-      (LucideIcons.users, 'desktop.auth_f1_title'.tr(), 'desktop.auth_f1_body'.tr()),
-      (LucideIcons.router, 'desktop.auth_f2_title'.tr(), 'desktop.auth_f2_body'.tr()),
-      (LucideIcons.chartLine, 'desktop.auth_f3_title'.tr(), 'desktop.auth_f3_body'.tr()),
-      (LucideIcons.messageCircle, 'desktop.auth_f4_title'.tr(), 'desktop.auth_f4_body'.tr()),
+      (LucideIcons.users300, 'desktop.auth_f1_title'.tr(), 'desktop.auth_f1_body'.tr()),
+      (LucideIcons.router300, 'desktop.auth_f2_title'.tr(), 'desktop.auth_f2_body'.tr()),
+      (LucideIcons.chartLine300, 'desktop.auth_f3_title'.tr(), 'desktop.auth_f3_body'.tr()),
+      (LucideIcons.messageCircle300, 'desktop.auth_f4_title'.tr(), 'desktop.auth_f4_body'.tr()),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -155,7 +155,7 @@ class _BrandPanel extends StatelessWidget {
               const Spacer(),
               Row(
                 children: [
-                  const Icon(LucideIcons.refreshCcw, size: 14, color: fgMuted),
+                  const Icon(LucideIcons.refreshCcw300, size: 14, color: fgMuted),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(

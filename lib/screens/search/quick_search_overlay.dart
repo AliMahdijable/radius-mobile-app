@@ -702,7 +702,7 @@ class _ResultsState extends State<_Results> {
             child: Center(
               child: Column(
                 children: [
-                  Icon(LucideIcons.searchX, color: AppColors.textLow, size: 32),
+                  Icon(LucideIcons.searchX300, color: AppColors.textLow, size: 32),
                   const SizedBox(height: Sp.sm),
                   Text(
                     widget.emptyText ?? 'لا يوجد مشترك يطابق "$trimmed"',
@@ -1175,7 +1175,7 @@ class _ResultRow extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: Icon(
-                      sub.isOnline ? LucideIcons.wifi : LucideIcons.wifiOff,
+                      sub.isOnline ? LucideIcons.wifi300 : LucideIcons.wifiOff300,
                       color: statusColor,
                       size: 16,
                     ),
@@ -1302,7 +1302,7 @@ class _ResultRow extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          Icon(LucideIcons.phone,
+                          Icon(LucideIcons.phone300,
                               size: 10, color: AppColors.textLow),
                           const SizedBox(width: 4),
                           Text(
@@ -1322,7 +1322,7 @@ class _ResultRow extends StatelessWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          Icon(LucideIcons.history,
+                          Icon(LucideIcons.history300,
                               size: 10, color: AppColors.textLow),
                           const SizedBox(width: 4),
                           Text(
@@ -1353,18 +1353,18 @@ class _ResultRow extends StatelessWidget {
                           if ((sub.downloadBytes ?? 0) > 0 ||
                               (sub.uploadBytes ?? 0) > 0)
                             _InfoChip(
-                              icon: LucideIcons.arrowDownUp,
+                              icon: LucideIcons.arrowDownUp300,
                               text:
                                   '${_fmtBytes(sub.downloadBytes ?? 0)} ↓ / ${_fmtBytes(sub.uploadBytes ?? 0)} ↑',
                             ),
                           if (sub.ipAddress?.isNotEmpty ?? false)
                             _InfoChip(
-                              icon: LucideIcons.globe,
+                              icon: LucideIcons.globe300,
                               text: sub.ipAddress!,
                             ),
                           if (sub.deviceVendor?.isNotEmpty ?? false)
                             _InfoChip(
-                              icon: LucideIcons.router,
+                              icon: LucideIcons.router300,
                               text: sub.deviceVendor!,
                             ),
                         ],
@@ -1373,7 +1373,7 @@ class _ResultRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, color: AppColors.textLow, size: 16),
+              Icon(LucideIcons.chevronLeft300, color: AppColors.textLow, size: 16),
             ],
           ),
         ),

@@ -391,7 +391,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                 ListBarButton(
                   key: const ValueKey('discounts-apply'),
                   label: _submitting ? 'جارٍ التطبيق...' : 'خصم',
-                  icon: LucideIcons.percent,
+                  icon: LucideIcons.percent300,
                   tone: ListTone.success,
                   busy: _submitting,
                   onPressed: _openApplySheet,
@@ -413,7 +413,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
       context,
       title: 'خصم على $n مشترك',
       subtitle: 'يُطرح من سعر باقة كلٍّ منهم عند كلّ تجديد',
-      icon: LucideIcons.percent,
+      icon: LucideIcons.percent300,
       fieldLabel: 'مبلغ الخصم',
       confirmLabel: 'تطبيق {amount} على $n',
       tone: ListTone.success,
@@ -457,14 +457,14 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                     child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Expanded(
                         child: RpKpiCard(
-                          kpi: RpKpi(label: 'عليهم خصم', value: _existing.length, isCount: true, unit: 'مشترك', icon: LucideIcons.percent, tone: RpTone.money),
+                          kpi: RpKpi(label: 'عليهم خصم', value: _existing.length, isCount: true, unit: 'مشترك', icon: LucideIcons.percent300, tone: RpTone.money),
                           compareWith: '',
                         ),
                       ),
                       const SizedBox(width: Sp.sm),
                       Expanded(
                         child: RpKpiCard(
-                          kpi: RpKpi(label: 'مجموع الخصومات', value: _totalDiscount.round(), icon: LucideIcons.wallet, tone: RpTone.debt),
+                          kpi: RpKpi(label: 'مجموع الخصومات', value: _totalDiscount.round(), icon: LucideIcons.wallet300, tone: RpTone.debt),
                           compareWith: '',
                         ),
                       ),
@@ -472,7 +472,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                   ),
                   const SizedBox(height: Sp.sm),
                   _ActionCard(
-                    icon: LucideIcons.list,
+                    icon: LucideIcons.list300,
                     label: 'الخصومات الحالية',
                     sub: '${_existing.length} مطبّق',
                     color: accent,
@@ -490,7 +490,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                                 borderRadius: BorderRadius.circular(R.md),
                               ),
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Icon(LucideIcons.trash2, size: 15, color: _existing.isNotEmpty ? AppColors.error : AppColors.textHint),
+                                Icon(LucideIcons.trash2300, size: 15, color: _existing.isNotEmpty ? AppColors.error : AppColors.textHint),
                                 const SizedBox(width: Sp.xs),
                                 Text('حذف الكل',
                                     maxLines: 1,
@@ -522,7 +522,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                           const SizedBox(width: Sp.x6),
                           ListFilterChip(
                             label: 'عليهم خصم',
-                            icon: LucideIcons.percent,
+                            icon: LucideIcons.percent300,
                             tone: ListTone.success,
                             count: discounted,
                             active: _deskFilter == 1,
@@ -742,7 +742,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
           if (_canManage)
             DeskPanelCard(
               title: 'تطبيق خصم',
-              icon: LucideIcons.percent,
+              icon: LucideIcons.percent300,
               accent: accent,
               children: [
                 _amountField(accent),
@@ -769,7 +769,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                       : (_amount > 0 && _selected.isNotEmpty
                           ? 'تطبيق ${_fmt(_amount)} على ${_selected.length}'
                           : 'تطبيق الخصم'),
-                  icon: LucideIcons.percent,
+                  icon: LucideIcons.percent300,
                   color: accent,
                   busy: _submitting,
                   onPressed: _amount > 0 && _selected.isNotEmpty ? _submit : null,
@@ -778,7 +778,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
             ),
           DeskPanelCard(
             title: 'الخصومات المطبّقة',
-            icon: LucideIcons.list,
+            icon: LucideIcons.list300,
             accent: accent,
             children: [
               Row(
@@ -790,7 +790,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               const SizedBox(height: Sp.md),
               DeskWideButton(
                 label: 'عرض الخصومات الحالية',
-                icon: LucideIcons.list,
+                icon: LucideIcons.list300,
                 color: accent,
                 outlined: true,
                 onPressed: _openExistingDiscounts,
@@ -799,7 +799,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                 const SizedBox(height: Sp.sm),
                 DeskWideButton(
                   label: 'حذف كلّ الخصومات',
-                  icon: LucideIcons.trash2,
+                  icon: LucideIcons.trash2300,
                   color: AppColors.error,
                   outlined: true,
                   onPressed: _existing.isNotEmpty ? _confirmDeleteAll : null,
@@ -907,7 +907,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               color: accent.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(R.md),
             ),
-            child: Icon(LucideIcons.percent, color: accent, size: 18),
+            child: Icon(LucideIcons.percent300, color: accent, size: 18),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -950,7 +950,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
                 hintStyle: AppType.input(color: AppColors.textLow),
                 filled: true,
                 fillColor: AppColors.surface,
-                prefixIcon: const Icon(LucideIcons.percent, size: 16),
+                prefixIcon: const Icon(LucideIcons.percent300, size: 16),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(R.sm),
                   borderSide: BorderSide(color: AppColors.borderSoft),
@@ -1005,14 +1005,14 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
       children: [
         if (_canManage) ...[
           _miniBtn(
-            icon: LucideIcons.listChecks,
+            icon: LucideIcons.listChecks300,
             label: 'اختر المرئيين',
             onTap: filteredCount > 0 ? _selectAllVisible : null,
             color: accent,
           ),
           const SizedBox(width: 6),
           _miniBtn(
-            icon: LucideIcons.eraser,
+            icon: LucideIcons.eraser300,
             label: 'مسح',
             onTap: _selected.isEmpty ? null : _clearSelection,
             color: AppColors.textMid,
@@ -1082,7 +1082,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.users, size: 36, color: AppColors.textLow),
+            Icon(LucideIcons.users300, size: 36, color: AppColors.textLow),
             const SizedBox(height: 10),
             Text(
               _query.isEmpty ? 'لا يوجد مشتركون' : 'لا توجد نتائج لـ "$_query"',
@@ -1148,7 +1148,7 @@ class _ActionCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(LucideIcons.chevronLeft, size: 16, color: disabled ? AppColors.textLow : AppColors.textMid),
+                      Icon(LucideIcons.chevronLeft300, size: 16, color: disabled ? AppColors.textLow : AppColors.textMid),
                     ],
                   ),
                 ),

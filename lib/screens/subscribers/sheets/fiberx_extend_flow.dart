@@ -19,7 +19,7 @@ Future<void> showFiberxExtendFlow(BuildContext context, Subscriber sub) async {
     message:
         'سيُرسل فايبر اكس للمشترك رسالة واتساب ليمدّد اشتراكه من تطبيقهم. متابعة؟',
     confirmLabel: 'أرسل رسالة التمديد',
-    icon: LucideIcons.messageCircle,
+    icon: LucideIcons.messageCircle300,
   );
   if (go != true || !context.mounted) return;
   var r = await SubscribersApi.fiberxExtendNotice(idx: idx);
@@ -31,7 +31,7 @@ Future<void> showFiberxExtendFlow(BuildContext context, Subscriber sub) async {
       message:
           '${r.message ?? 'أُرسلت رسالة التمديد لهذا المشترك قبل قليل'}\n\nإرسالها ثانيةً؟',
       confirmLabel: 'أرسلها ثانيةً',
-      icon: LucideIcons.messageCircle,
+      icon: LucideIcons.messageCircle300,
       tone: AppTone.warning,
     );
     if (again != true || !context.mounted) return;

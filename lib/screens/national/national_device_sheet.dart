@@ -202,7 +202,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
     }
   }
 
-  Widget _saveButton(String key, String label, {required bool enabled, required VoidCallback onPressed, IconData icon = LucideIcons.save}) {
+  Widget _saveButton(String key, String label, {required bool enabled, required VoidCallback onPressed, IconData icon = LucideIcons.save300}) {
     final busy = _busy == key;
     return SizedBox(
       height: 46,
@@ -244,7 +244,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
     return [
       NationalEditSection(
         first: first,
-        icon: LucideIcons.network,
+        icon: LucideIcons.network300,
         title: 'الفات',
         now: n == null ? null : NationalNowValue(n.path),
         child: n == null
@@ -284,7 +284,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
       return [
         NationalEditSection(
           first: first,
-          icon: LucideIcons.cpu,
+          icon: LucideIcons.cpu300,
           title: 'الجهاز',
           child: _state(err: _devErr, lock: _devLock, retry: _reload, loading: 'جارٍ قراءة معلومات الجهاز من البوّابة…'),
         ),
@@ -305,7 +305,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
     return [
       NationalEditSection(
         first: first,
-        icon: LucideIcons.cpu,
+        icon: LucideIcons.cpu300,
         title: 'الرقم التسلسليّ',
         now: NationalNowValue(d.serial),
         child: d.locked
@@ -327,7 +327,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
               ]),
       ),
       NationalEditSection(
-        icon: LucideIcons.router,
+        icon: LucideIcons.router300,
         title: 'الماك',
         now: NationalNowValue(d.mac),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -346,14 +346,14 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
           ),
           const SizedBox(height: Sp.md),
           Row(children: [
-            Expanded(child: _saveButton('mac', 'قفل الماك', icon: LucideIcons.lock, enabled: macOk, onPressed: () => _saveDevice('mac', mac, 'قفل الماك'))),
+            Expanded(child: _saveButton('mac', 'قفل الماك', icon: LucideIcons.lock300, enabled: macOk, onPressed: () => _saveDevice('mac', mac, 'قفل الماك'))),
             if (d.lockedMac != null) ...[
               const SizedBox(width: Sp.sm),
               SizedBox(
                 height: 46,
                 child: OutlinedButton.icon(
                   onPressed: frozen ? null : () => _saveDevice('mac', '', 'فكّ قفل الماك'),
-                  icon: const Icon(LucideIcons.lockOpen, size: 17),
+                  icon: const Icon(LucideIcons.lockOpen300, size: 17),
                   label: const Text('فكّ القفل'),
                 ),
               ),
@@ -362,7 +362,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
         ]),
       ),
       NationalEditSection(
-        icon: LucideIcons.keyRound,
+        icon: LucideIcons.keyRound300,
         title: 'الرمز',
         now: NationalSecretValue(value: d.password, hidden: d.passwordHidden),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -386,7 +386,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
         ]),
       ),
       NationalEditSection(
-        icon: LucideIcons.cable,
+        icon: LucideIcons.cable300,
         title: 'نوع الجهاز',
         now: NationalNowValue(d.vendor?.name),
         child: d.locked
@@ -420,7 +420,7 @@ class _NationalDeviceSheetState extends State<NationalDeviceSheet> {
       onPopInvokedWithResult: (didPop, _) {},
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: widget.devOn ? LucideIcons.cpu : LucideIcons.network,
+          icon: widget.devOn ? LucideIcons.cpu300 : LucideIcons.network300,
           title: title,
           subtitle: widget.name ?? 'يُحفظ في بوّابة المشروع الوطني',
           onClose: () {

@@ -426,7 +426,7 @@ balanceAfter: r.balanceAfter,
         children: [
           Expanded(
             child: _stat(
-              icon: LucideIcons.zap,
+              icon: LucideIcons.zap300,
               label: 'reports.total'.tr(),
               value: '${_visibleRows.length}',
               color: AppColors.success,
@@ -435,7 +435,7 @@ balanceAfter: r.balanceAfter,
           Container(width: 1, height: 32, color: AppColors.border),
           Expanded(
             child: _stat(
-              icon: LucideIcons.userCheck,
+              icon: LucideIcons.userCheck300,
               label: 'reports.activations_count'.tr(),
               value: '$_activateCount',
               color: AppColors.success,
@@ -444,7 +444,7 @@ balanceAfter: r.balanceAfter,
           Container(width: 1, height: 32, color: AppColors.border),
           Expanded(
             child: _stat(
-              icon: LucideIcons.repeat,
+              icon: LucideIcons.repeat300,
               label: 'reports.extensions_count'.tr(),
               value: '$_extendCount',
               color: AppColors.success,
@@ -453,7 +453,7 @@ balanceAfter: r.balanceAfter,
           Container(width: 1, height: 32, color: AppColors.border),
           Expanded(
             child: _stat(
-              icon: LucideIcons.dollarSign,
+              icon: LucideIcons.dollarSign300,
               label: 'dashboard.revenue'.tr(),
               value: formatIQD(_totalCash),
               color: AppColors.brand,
@@ -499,7 +499,7 @@ balanceAfter: r.balanceAfter,
         child: Center(
           child: Column(
             children: [
-              Icon(LucideIcons.zap, size: 36, color: AppColors.textLow),
+              Icon(LucideIcons.zap300, size: 36, color: AppColors.textLow),
               const SizedBox(height: 10),
               Text('reports.no_activations_extensions'.tr(),
                   style: AppType.label(color: AppColors.textMid)),
@@ -513,13 +513,13 @@ balanceAfter: r.balanceAfter,
         child: Center(
           child: Column(
             children: [
-              Icon(LucideIcons.triangleAlert, size: 32, color: AppColors.error),
+              Icon(LucideIcons.triangleAlert300, size: 32, color: AppColors.error),
               const SizedBox(height: 8),
               Text(_error!, style: AppType.subtitle(color: AppColors.textMid)),
               const SizedBox(height: Sp.md),
               ElevatedButton.icon(
                 onPressed: _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                icon: const Icon(LucideIcons.refreshCw300, size: 16),
                 label: Text('common.retry'.tr()),
               ),
             ],

@@ -410,7 +410,7 @@ class _HeroRevenueCardState extends State<HeroRevenueCard> {
               else if (_periodFailed)
                 Row(
                   children: [
-                    Icon(LucideIcons.triangleAlert,
+                    Icon(LucideIcons.triangleAlert300,
                         color: AppColors.error, size: 16),
                     const SizedBox(width: 6),
                     Text(

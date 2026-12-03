@@ -219,7 +219,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
     const kinds = [null, DeviceKind.ont, DeviceKind.ubiquiti];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.router,
+        icon: LucideIcons.router300,
         title: 'إعدادات جهاز المشترك',
         subtitle: widget.username,
         subtitleLtr: true,
@@ -227,12 +227,12 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
       ),
       footer: SheetFooterBar(
         label: _saving ? 'جارٍ الحفظ...' : 'حفظ وفحص الجهاز',
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         busy: _saving,
         enabled: !_loading && !_loadFailed,
         onPressed: _save,
         leading: SheetFooterIconButton(
-          icon: LucideIcons.trash2,
+          icon: LucideIcons.trash2300,
           color: AppColors.error,
           onTap: _saving || _loading || _loadFailed ? null : _reset,
         ),
@@ -275,14 +275,14 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                     child: Column(
                       children: [
                         _credRow(
-                          icon: LucideIcons.user,
+                          icon: LucideIcons.user300,
                           label: 'اسم المستخدم',
                           controller: _user,
                           hint: credHint,
                         ),
                         Divider(height: 1, color: AppColors.divider),
                         _credRow(
-                          icon: LucideIcons.lock,
+                          icon: LucideIcons.lock300,
                           label: 'كلمة المرور',
                           controller: _pass,
                           hint: credHint,
@@ -291,7 +291,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                             onTap: () => setState(() => _obscure = !_obscure),
                             borderRadius: BorderRadius.circular(R.pill),
                             child: Icon(
-                              _obscure ? LucideIcons.eye : LucideIcons.eyeOff,
+                              _obscure ? LucideIcons.eye300 : LucideIcons.eyeOff300,
                               size: 18,
                               color: AppColors.brandAccent,
                             ),
@@ -338,14 +338,14 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                         child: Column(
                           children: [
                             _credRow(
-                              icon: LucideIcons.user,
+                              icon: LucideIcons.user300,
                               label: 'اسم المستخدم',
                               controller: _user2,
                               hint: credHint,
                             ),
                             Divider(height: 1, color: AppColors.divider),
                             _credRow(
-                              icon: LucideIcons.lock,
+                              icon: LucideIcons.lock300,
                               label: 'كلمة المرور',
                               controller: _pass2,
                               hint: credHint,
@@ -354,7 +354,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                                 onTap: () => setState(() => _obscure2 = !_obscure2),
                                 borderRadius: BorderRadius.circular(R.pill),
                                 child: Icon(
-                                  _obscure2 ? LucideIcons.eye : LucideIcons.eyeOff,
+                                  _obscure2 ? LucideIcons.eye300 : LucideIcons.eyeOff300,
                                   size: 18,
                                   color: AppColors.brandAccent,
                                 ),
@@ -370,7 +370,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
                 SheetSection(
                   label: 'ملاحظات',
                   child: SheetBox(
-                    icon: LucideIcons.fileText,
+                    icon: LucideIcons.fileText300,
                     alignTop: true,
                     child: TextField(
                       controller: _notes,
@@ -409,7 +409,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(denied ? LucideIcons.lock : LucideIcons.wifiOff, size: 28, color: AppColors.textHint),
+            Icon(denied ? LucideIcons.lock300 : LucideIcons.wifiOff300, size: 28, color: AppColors.textHint),
             const SizedBox(height: Sp.sm),
             Text(
               denied ? noPermissionText : loadFailedText,
@@ -427,7 +427,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
             OutlinedButton.icon(
               key: const ValueKey('device-config-retry'),
               onPressed: _retryLoad,
-              icon: const Icon(LucideIcons.refreshCw, size: 16),
+              icon: const Icon(LucideIcons.refreshCw300, size: 16),
               label: const Text('إعادة المحاولة'),
             ),
           ],
@@ -442,7 +442,7 @@ class _DeviceConfigSheetState extends State<DeviceConfigSheet> {
       children: [
         Expanded(
           child: SheetBox(
-            icon: LucideIcons.network,
+            icon: LucideIcons.network300,
             child: TextField(
               controller: ip,
               keyboardType: ipKeyboard,

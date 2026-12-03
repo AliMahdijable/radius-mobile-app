@@ -106,8 +106,8 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
 
   List<Widget> _body() {
     final l = _list;
-    if (l == null) return [_center(LucideIcons.wifiOff, 'تعذّرت قراءة اليوزرات الفري', 'اسحب للأسفل لإعادة المحاولة')];
-    if (!l.enabled) return [_center(LucideIcons.gift, '«اليوزرات الفري» غير مفعّلة لحسابك بعد', l.reason ?? '')];
+    if (l == null) return [_center(LucideIcons.wifiOff300, 'تعذّرت قراءة اليوزرات الفري', 'اسحب للأسفل لإعادة المحاولة')];
+    if (!l.enabled) return [_center(LucideIcons.gift300, '«اليوزرات الفري» غير مفعّلة لحسابك بعد', l.reason ?? '')];
     final s = l.summary ?? const FreeSummary();
     final items = [for (final it in l.items) if (_view == null || it.state == _view) it];
     final canManage = Perms.has('free.manage');
@@ -118,18 +118,18 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       // البطاقتان بالسطر بارتفاعٍ واحد (تسميةٌ تلتفّ لا تُطيل جارتها وحدها)
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _stat(LucideIcons.gift, 'شغّال', s.active, AppColors.success, AppColors.successSoftBg, FreeState.active)),
+          Expanded(child: _stat(LucideIcons.gift300, 'شغّال', s.active, AppColors.success, AppColors.successSoftBg, FreeState.active)),
           const SizedBox(width: Sp.sm),
           Expanded(
-              child: _stat(LucideIcons.hourglass, 'ينتهي خلال يوم', s.endingSoon, AppColors.warningOnSoft, AppColors.warningSoftBg, FreeState.active)),
+              child: _stat(LucideIcons.hourglass300, 'ينتهي خلال يوم', s.endingSoon, AppColors.warningOnSoft, AppColors.warningSoftBg, FreeState.active)),
         ]),
       ),
       const SizedBox(height: Sp.sm),
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _stat(LucideIcons.power, 'منتهٍ — مطفأ', s.expired, AppColors.dangerOnSoft, AppColors.dangerSoftBg, FreeState.expired)),
+          Expanded(child: _stat(LucideIcons.power300, 'منتهٍ — مطفأ', s.expired, AppColors.dangerOnSoft, AppColors.dangerSoftBg, FreeState.expired)),
           const SizedBox(width: Sp.sm),
-          Expanded(child: _stat(LucideIcons.clock, 'بانتظار البيع', s.pending, AppColors.info, AppColors.infoSoftBg, FreeState.pending)),
+          Expanded(child: _stat(LucideIcons.clock300, 'بانتظار البيع', s.pending, AppColors.info, AppColors.infoSoftBg, FreeState.pending)),
         ]),
       ),
       if (s.sales30 > 0) ...[
@@ -145,7 +145,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       FilledButton.icon(
         key: const ValueKey('free-assign'),
         onPressed: canManage ? _assign : null,
-        icon: Icon(canManage ? LucideIcons.userPlus : LucideIcons.lock, size: 18),
+        icon: Icon(canManage ? LucideIcons.userPlus300 : LucideIcons.lock300, size: 18),
         label: const Text('تخصيص يوزر'),
       ),
       const SizedBox(height: Sp.md),
@@ -158,7 +158,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       ]),
       const SizedBox(height: Sp.md),
       if (items.isEmpty)
-        _center(LucideIcons.gift, _view == null ? 'لا يوزرات فري مخصَّصة بعد' : 'لا شيء بهذه الحالة',
+        _center(LucideIcons.gift300, _view == null ? 'لا يوزرات فري مخصَّصة بعد' : 'لا شيء بهذه الحالة',
             'خصّص يوزراً فري أعطته الشركة لمشترك بسعره الشهريّ — يُطفأ تلقائيّاً بنفس الساعة حين تنتهي مدّته')
       else
         for (final it in items) ...[_itemCard(l, it), const SizedBox(height: Sp.sm)],
@@ -229,7 +229,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         SubscriberActionTiles(actions: [
           SubAction(
             key: ValueKey('free-btn-sell-${it.id}'),
-            icon: LucideIcons.badgeDollarSign,
+            icon: LucideIcons.badgeDollarSign300,
             label: it.state == FreeState.pending ? 'بيع' : 'تجديد',
             filled: true,
             locked: !canSell,
@@ -237,13 +237,13 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           ),
           SubAction(
             key: ValueKey('free-btn-hist-${it.id}'),
-            icon: LucideIcons.history,
+            icon: LucideIcons.history300,
             label: 'السجلّ',
             onTap: busy ? null : () => _history(it),
           ),
           SubAction(
             key: ValueKey('free-btn-stmt-${it.id}'),
-            icon: LucideIcons.fileText,
+            icon: LucideIcons.fileText300,
             label: 'الكشف',
             locked: !canStatement,
             onTap: busy ? null : () => _statement(it),
@@ -271,7 +271,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           border: Border.all(color: AppColors.dangerSoftBorder),
         ),
         child: Row(children: [
-          Icon(LucideIcons.circleAlert, size: 18, color: AppColors.dangerOnSoft),
+          Icon(LucideIcons.circleAlert300, size: 18, color: AppColors.dangerOnSoft),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -291,7 +291,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
             style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: Sp.md)),
             icon: busy
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
-                : Icon(canPay ? LucideIcons.handCoins : LucideIcons.lock, size: 16),
+                : Icon(canPay ? LucideIcons.handCoins300 : LucideIcons.lock300, size: 16),
             label: const Text('تسديد'),
           ),
         ]),
@@ -307,14 +307,14 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         if (!it.debtKnown)
           SubAction(
             key: ValueKey('free-btn-pay-${it.id}'),
-            icon: LucideIcons.handCoins,
+            icon: LucideIcons.handCoins300,
             label: 'تسديد',
             locked: !canPay,
             onTap: () => _debt(it, pay: true),
           ),
         SubAction(
           key: ValueKey('free-btn-debt-${it.id}'),
-          icon: LucideIcons.circlePlus,
+          icon: LucideIcons.circlePlus300,
           label: 'إضافة دين',
           locked: !canAddDebt,
           onTap: () => _debt(it, pay: false),
@@ -323,7 +323,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       SubActionGroup('اليوزر', [
         SubAction(
           key: ValueKey('free-btn-edit-${it.id}'),
-          icon: LucideIcons.pencil,
+          icon: LucideIcons.pencil300,
           label: 'تعديل الاسم والهاتف والسعر',
           locked: !canManage,
           onTap: () => _edit(it),
@@ -331,13 +331,13 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
         if (l.test && it.state == FreeState.active && canManage)
           SubAction(
             key: ValueKey('free-btn-test-${it.id}'),
-            icon: LucideIcons.timer,
+            icon: LucideIcons.timer300,
             label: 'مدّة فحص',
             onTap: () => _shorten(it),
           ),
         SubAction(
           key: ValueKey('free-btn-release-${it.id}'),
-          icon: LucideIcons.logOut,
+          icon: LucideIcons.logOut300,
           label: 'ترك اليوزر',
           color: AppColors.error,
           locked: !canManage,
@@ -676,7 +676,7 @@ class _FormSheetState extends State<_FormSheet> {
     Theme.of(context);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.gift,
+        icon: LucideIcons.gift300,
         title: widget.title,
         subtitle: widget.subtitle,
         subtitleLtr: true,
@@ -684,7 +684,7 @@ class _FormSheetState extends State<_FormSheet> {
       ),
       footer: SheetFooterBar(
         label: _busy ? 'جارٍ…' : widget.submitLabel,
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: !_busy && _priceValue > 0,
         busy: _busy,
         onPressed: () => _go(),
@@ -779,14 +779,14 @@ class _SellSheetState extends State<_SellSheet> {
     final it = widget.item;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.badgeDollarSign,
+        icon: LucideIcons.badgeDollarSign300,
         title: '${it.state == FreeState.pending ? 'بيع' : 'تجديد'} — ${it.title}',
         subtitle: '${iso(it.username)} · ${iso('$kCurrencyCode ${formatIQD(it.price)}')} شهريّاً',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _busy ? 'جارٍ البيع…' : 'بيع $kCurrencyCode ${formatIQD(_total)}',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: !_busy && _partialOk && _unknown == null,
         busy: _busy,
         onPressed: () => _go(),
@@ -900,7 +900,7 @@ class _HistorySheetState extends State<_HistorySheet> {
     final h = _h;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.history,
+        icon: LucideIcons.history300,
         title: 'السجلّ — ${widget.item.title}',
         subtitle: 'المبيعات والإطفاء والرسائل',
         onClose: () => Navigator.of(context).pop(),

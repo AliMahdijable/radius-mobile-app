@@ -28,3 +28,8 @@ flutter:
     - family: Lucide
       fonts:
         - asset: assets/lucide.ttf
+    # ٣ ديسمبر («التصميم الاحترافي»): التطبيق كلّه على السماكة 300 (`LucideIcons.x300`) — عائلةٌ واحدة أُعيدت، وتُشذَّب
+    # بالبناء لأنّ أيقوناتها تُحلّ عبر IconData (ما لا يُستعمل منها لا يدخل الحزمة).
+    - family: Lucide300
+      fonts:
+        - asset: assets/build_font/LucideVariable-w300.ttf

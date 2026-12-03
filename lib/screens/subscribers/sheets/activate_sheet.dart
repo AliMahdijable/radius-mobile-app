@@ -1224,7 +1224,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // حشوة لوحة المفاتيح صارت داخل DesignSheet.
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: _offerMode ? LucideIcons.gift : LucideIcons.refreshCw,
+        icon: _offerMode ? LucideIcons.gift300 : LucideIcons.refreshCw300,
         title: _offerMode ? 'موافقة على العرض' : 'dashboard.renew_sub'.tr(),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
@@ -1233,8 +1233,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       footer: SheetFooterBar(
         label: _footerLabel,
         icon: _cardOrder != null
-            ? LucideIcons.x
-            : (_kitCard ? LucideIcons.creditCard : (_offerMode ? LucideIcons.gift : LucideIcons.refreshCw)),
+            ? LucideIcons.x300
+            : (_kitCard ? LucideIcons.creditCard300 : (_offerMode ? LucideIcons.gift300 : LucideIcons.refreshCw300)),
         enabled: _canSubmit,
         busy: _submitting,
         onPressed: _submit,
@@ -1274,7 +1274,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           padding: const EdgeInsets.symmetric(vertical: Sp.huge),
           child: Column(
             children: [
-              Icon(LucideIcons.triangleAlert, color: AppColors.error, size: 32),
+              Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 32),
               const SizedBox(height: Sp.sm),
               Text(_loadError!,
                   style: AppType.rowValue(color: AppColors.error),
@@ -1313,7 +1313,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         _CardNote(
           key: const ValueKey('activate-voice-note'),
           tone: AppTone.brand,
-          icon: LucideIcons.mic,
+          icon: LucideIcons.mic300,
           text: 'من الأمر الصوتي: ${_voiceApplied.join(' · ')} — راجِعها قبل التأكيد',
           maxLines: 3,
         ),
@@ -1323,7 +1323,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         _CardNote(
           key: const ValueKey('activate-voice-skipped'),
           tone: AppTone.warning,
-          icon: LucideIcons.mic,
+          icon: LucideIcons.mic300,
           text: 'لم يُطبَّق من الأمر الصوتي: ${_voiceSkipped.join('، ')}',
           maxLines: 3,
         ),
@@ -1477,7 +1477,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       // موقوفاً حتى تضغط «تشغيل»» — البوّابة نفسها لا ترفع التعليق بالشراء. تنبيهٌ وحده، لا يمسّ المال.
       if (_providerNotice != null) ...[
         const SizedBox(height: 14),
-        _CardNote(tone: AppTone.warning, icon: LucideIcons.pause, text: _providerNotice!, maxLines: 4),
+        _CardNote(tone: AppTone.warning, icon: LucideIcons.pause300, text: _providerNotice!, maxLines: 4),
       ],
       if (_isEarthlink) ...[
         const SizedBox(height: 14),
@@ -1514,7 +1514,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         const SizedBox(height: 14),
         const _CardNote(
           tone: AppTone.brand,
-          icon: LucideIcons.walletCards,
+          icon: LucideIcons.walletCards300,
           text: 'يُدفع للشركة من محفظة المشترك نفسه — لا نقداً ولا ديناً عندك',
           maxLines: 3,
         ),
@@ -1538,9 +1538,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                 'sheets.pay_partial'.tr(),
               ],
               icons: const [
-                LucideIcons.banknote,
-                LucideIcons.creditCard,
-                LucideIcons.chartPie,
+                LucideIcons.banknote300,
+                LucideIcons.creditCard300,
+                LucideIcons.chartPie300,
               ],
               selectedIndex: switch (_pay) {
                 _PayType.cash => 0,
@@ -1628,7 +1628,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       if (Sees.debts && Sees.prices) ...[
         const SizedBox(height: 14),
         SheetResultBanner(
-          icon: LucideIcons.arrowLeft,
+          icon: LucideIcons.arrowLeft300,
           label: after < 0
               ? 'sheets.debt_after_activation'.tr()
               : 'sheets.credit_after_activation'.tr(),
@@ -1671,7 +1671,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                     ? 'cards.method_card'.tr()
                     : 'cards.method_card_n'.tr(namedArgs: {'n': '$available'}),
               ],
-              icons: const [LucideIcons.wallet, LucideIcons.ticket],
+              icons: const [LucideIcons.wallet300, LucideIcons.ticket300],
               selectedIndex: _cardMode ? 1 : 0,
               enabled: !_submitting,
               onSelect: (i) => setState(
@@ -1751,7 +1751,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             _otpBlock(),
           ] else if (_railStop != null) ...[
             const SizedBox(height: Sp.sm),
-            _CardNote(tone: AppTone.danger, icon: LucideIcons.triangleAlert, text: _railStop!, maxLines: 4),
+            _CardNote(tone: AppTone.danger, icon: LucideIcons.triangleAlert300, text: _railStop!, maxLines: 4),
           ],
         ],
       ),
@@ -1791,7 +1791,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       children: [
         const _CardNote(
           tone: AppTone.warning,
-          icon: LucideIcons.messageCircle,
+          icon: LucideIcons.messageCircle300,
           text: 'موقع الشحن يطلب تأكيد رقم هاتف المشترك بالواتساب قبل تفعيله: يُرسل رمزٌ لرقمه، والمشترك يخبرك به.',
           maxLines: 4,
         ),
@@ -1804,7 +1804,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             onPressed: busy || _otpPhoneCtrl.text.trim().isEmpty ? null : _otpSend,
             icon: _otpBusy
                 ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary))
-                : const Icon(LucideIcons.send, size: 18),
+                : const Icon(LucideIcons.send300, size: 18),
             label: const Text('أرسل الرمز'),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.brandAccent,
@@ -1823,7 +1823,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                   onPressed: busy || _otpCodeCtrl.text.trim().isEmpty ? null : _otpConfirm,
                   icon: _otpBusy
                       ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: cs.onPrimary))
-                      : const Icon(LucideIcons.check, size: 18),
+                      : const Icon(LucideIcons.check300, size: 18),
                   label: const Text('تأكيد'),
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.brandAccent,
@@ -1845,7 +1845,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           const SizedBox(height: Sp.sm),
           _CardNote(
             tone: _otpMsgError ? AppTone.danger : AppTone.success,
-            icon: _otpMsgError ? LucideIcons.triangleAlert : LucideIcons.circleCheck,
+            icon: _otpMsgError ? LucideIcons.triangleAlert300 : LucideIcons.circleCheck300,
             text: _otpMsg!,
             maxLines: 4,
           ),
@@ -1895,7 +1895,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         SheetChoiceTiles(
           compact: true,
           labels: ['من رصيده', 'sheets.pay_cash'.tr()],
-          icons: const [LucideIcons.walletCards, LucideIcons.banknote],
+          icons: const [LucideIcons.walletCards300, LucideIcons.banknote300],
           selectedIndex: sel < 2 ? sel : -1,
           enabled: !_submitting,
           onSelect: pick,
@@ -1904,7 +1904,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         SheetChoiceTiles(
           compact: true,
           labels: ['sheets.pay_debt'.tr(), 'sheets.pay_partial'.tr()],
-          icons: const [LucideIcons.creditCard, LucideIcons.chartPie],
+          icons: const [LucideIcons.creditCard300, LucideIcons.chartPie300],
           selectedIndex: sel >= 2 ? sel - 2 : -1,
           enabled: !_submitting,
           onSelect: (i) => pick(i + 2),
@@ -1957,7 +1957,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         'شحن المحفظة الآن؟',
       ].join('\n'),
       confirmLabel: 'شحن المحفظة',
-      icon: LucideIcons.walletCards,
+      icon: LucideIcons.walletCards300,
     );
     if (go != true || !mounted) return;
     // شركة صفّ المشترك (١٥ نوفمبر): النافذة لشركته هو في «كل الشركات» — كانت تسأل الصفحة المفتوحة فتقول «غير موجود»
@@ -1991,7 +1991,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             labels: [for (final k in keys) switch (k) { 'card' => 'بطاقة', 'cust' => 'محفظة المشترك', _ => 'محفظتي' }],
             icons: [
               for (final k in keys)
-                switch (k) { 'card' => LucideIcons.creditCard, 'cust' => LucideIcons.walletCards, _ => LucideIcons.wallet },
+                switch (k) { 'card' => LucideIcons.creditCard300, 'cust' => LucideIcons.walletCards300, _ => LucideIcons.wallet300 },
             ],
             selectedIndex: sel < 0 ? 0 : sel,
             enabled: !_submitting,
@@ -2258,16 +2258,16 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final (text, tone, icon) = switch (st) {
       // ٨ نوفمبر: «فشل» البنك لا يُوثَق به (الطلب ١٥ رجع فاشلاً وخُصم وتفعّل بعد ٥ دقائق) — لا «لم يُخصم شيء» فيدفع الوكيل مرّتين.
       'link' when declined => ('البنك لم يؤكّد الدفع — قد يكون خُصم؛ ننتظر ونفعّل تلقائيّاً. لا تدفع مرّةً ثانية قبل ١٠ دقائق',
-          AppColors.warning, LucideIcons.triangleAlert),
-      'link' || 'creating' => ('بانتظار الدفع بالبطاقة…', AppColors.textMid, LucideIcons.loader),
-      'paid' || 'applying' => ('تمّ الدفع — جارٍ تفعيل المشترك…', AppColors.brandAccent, LucideIcons.loader),
-      'applied' => ('تمّ التفعيل ✓', AppColors.brandAccent, LucideIcons.circleCheck),
-      'failed' => ('لم يكتمل الدفع — لم يظهر خصمٌ خلال ساعة؛ افحص كشف بطاقتك قبل أيّ إعادة', AppColors.error, LucideIcons.triangleAlert),
-      'expired' when o.noReturn => ('انتهى رابط الدفع ولم يصلنا رجوعٌ من صفحة الدفع', AppColors.warning, LucideIcons.triangleAlert),
-      'expired' => ('انتهى رابط الدفع بلا دفع', AppColors.error, LucideIcons.triangleAlert),
+          AppColors.warning, LucideIcons.triangleAlert300),
+      'link' || 'creating' => ('بانتظار الدفع بالبطاقة…', AppColors.textMid, LucideIcons.loader300),
+      'paid' || 'applying' => ('تمّ الدفع — جارٍ تفعيل المشترك…', AppColors.brandAccent, LucideIcons.loader300),
+      'applied' => ('تمّ التفعيل ✓', AppColors.brandAccent, LucideIcons.circleCheck300),
+      'failed' => ('لم يكتمل الدفع — لم يظهر خصمٌ خلال ساعة؛ افحص كشف بطاقتك قبل أيّ إعادة', AppColors.error, LucideIcons.triangleAlert300),
+      'expired' when o.noReturn => ('انتهى رابط الدفع ولم يصلنا رجوعٌ من صفحة الدفع', AppColors.warning, LucideIcons.triangleAlert300),
+      'expired' => ('انتهى رابط الدفع بلا دفع', AppColors.error, LucideIcons.triangleAlert300),
       _ when o.paidSeen => ('وصلنا أنّ الدفع تمّ ولم يظهر التفعيل — افحص المشترك في $_kitName قبل أيّ إعادة', AppColors.warning,
-          LucideIcons.triangleAlert),
-      _ => ('تعذّر التأكّد من النتيجة — افحص المشترك في $_kitName قبل أيّ إعادة', AppColors.warning, LucideIcons.triangleAlert),
+          LucideIcons.triangleAlert300),
+      _ => ('تعذّر التأكّد من النتيجة — افحص المشترك في $_kitName قبل أيّ إعادة', AppColors.warning, LucideIcons.triangleAlert300),
     };
     final payType = switch (o.paymentType) {
       'cash' => 'sheets.pay_cash'.tr(),
@@ -2309,7 +2309,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       // طلبٌ مفتوحٌ سابق: جملة الخادم عنه («مدفوعٌ ينتظر التفعيل — لا تدفع مرّةً ثانية»، «أكمل الدفع من رابطه…») — لا بعد رفض البطاقة
       if ((o.note ?? '').isNotEmpty && KitCardApi.live.contains(st) && !declined) ...[
         const SizedBox(height: Sp.md),
-        _CardNote(tone: AppTone.info, icon: LucideIcons.info, text: o.note!, maxLines: 4),
+        _CardNote(tone: AppTone.info, icon: LucideIcons.info300, text: o.note!, maxLines: 4),
       ],
       const SizedBox(height: 14),
       SheetRowsGroup(rows: [
@@ -2330,7 +2330,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: _openPayPage,
-          icon: const Icon(LucideIcons.externalLink, size: 18),
+          icon: const Icon(LucideIcons.externalLink300, size: 18),
           label: const Text('افتح صفحة الدفع'),
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.brandAccent,
@@ -2341,13 +2341,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       ],
       if (debtNote != null) ...[
         const SizedBox(height: Sp.md),
-        _CardNote(tone: debtNote.$1, icon: LucideIcons.triangleAlert, text: debtNote.$2, maxLines: 4),
+        _CardNote(tone: debtNote.$1, icon: LucideIcons.triangleAlert300, text: debtNote.$2, maxLines: 4),
       ],
       if (o.noReturn && !KitCardApi.live.contains(st) && st != 'applied') ...[
         const SizedBox(height: Sp.md),
         _CardNote(
           tone: AppTone.warning,
-          icon: LucideIcons.triangleAlert,
+          icon: LucideIcons.triangleAlert300,
           text: 'إن كنت دفعت من صفحة الدفع فلا تدفع مرّةً ثانية — افحص المشترك في $_kitName أوّلاً'
               '${ended ? '، ثمّ «محاولة جديدة» إن لم يتفعّل' : ''}.',
           maxLines: 4,
@@ -2357,7 +2357,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         const SizedBox(height: Sp.md),
         OutlinedButton.icon(
           onPressed: _newCardAttempt,
-          icon: const Icon(LucideIcons.rotateCcw, size: 18),
+          icon: const Icon(LucideIcons.rotateCcw300, size: 18),
           label: Text('محاولة جديدة', style: AppType.button(color: AppColors.brand)),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
@@ -2384,7 +2384,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         children: [
           SheetChoiceTiles(
             labels: ['sheets.fx_timing_now'.tr(), 'sheets.fx_timing_expiry'.tr()],
-            icons: const [LucideIcons.zap, LucideIcons.calendarClock],
+            icons: const [LucideIcons.zap300, LucideIcons.calendarClock300],
             selectedIndex: switch (_fxTiming) {
               _FxTiming.now => 0,
               _FxTiming.expiry => 1,
@@ -2588,7 +2588,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           ] else if (_isKit && !_elIsCurrentPkg && (_data?['package_change_note']?.toString().trim().isNotEmpty ?? false)) ...[
             // «تبديل الباقة» لمشتركٍ فعّال (الوطنيّ): الشركة تقرّر بداية مدّة الباقة الأخرى — تنبيهٌ قبل التأكيد كالموقع
             const SizedBox(height: Sp.xs),
-            _CardNote(tone: AppTone.warning, icon: LucideIcons.triangleAlert, text: _data!['package_change_note'].toString(), maxLines: 4),
+            _CardNote(tone: AppTone.warning, icon: LucideIcons.triangleAlert300, text: _data!['package_change_note'].toString(), maxLines: 4),
           ],
         ],
       ),
@@ -2622,7 +2622,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           SheetChoiceTiles(
             compact: true,
             labels: const ['رصيد أونلاين', 'كارت'],
-            icons: const [LucideIcons.wallet, LucideIcons.creditCard],
+            icons: const [LucideIcons.wallet300, LucideIcons.creditCard300],
             selectedIndex: isDeposit ? 0 : 1,
             enabled: !_submitting,
             onSelect: (i) => setState(
@@ -2688,21 +2688,21 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     if (_railExternal) {
       return _CardNote(
         tone: _railPinBad ? AppTone.danger : AppTone.brand,
-        icon: LucideIcons.ticket,
+        icon: LucideIcons.ticket300,
         text: _railPinBad ? 'رقم البطاقة الخارجيّة ٨ خانات (أرقام أو حروف إنكليزيّة)' : 'يُفعَّل بالبطاقة الخارجيّة التي كتبتها',
       );
     }
     if (_typedExternal) {
       return _CardNote(
         tone: _typedPinBad ? AppTone.danger : AppTone.brand,
-        icon: LucideIcons.ticket,
+        icon: LucideIcons.ticket300,
         text: _typedPinBad ? 'رقم البطاقة أرقامٌ أو حروفٌ إنكليزيّة — ٤ خانات فأكثر' : 'يُفعَّل بالبطاقة التي كتبت رقمها',
       );
     }
     if (_cardDenied) {
       return _CardNote(
         tone: AppTone.danger,
-        icon: LucideIcons.ban,
+        icon: LucideIcons.ban300,
         text: 'cards.err_not_allowed'.tr(),
       );
     }
@@ -2710,7 +2710,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     return switch (_cards.level) {
       CardStockLevel.available => _CardNote(
           tone: AppTone.brand,
-          icon: LucideIcons.ticket,
+          icon: LucideIcons.ticket300,
           text: 'cards.auto_pick'.tr(namedArgs: {
             'n': iso('${_cards.available}'),
             'profile': profile,
@@ -2719,12 +2719,12 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       // شركات الكارتات بلا مخزون: الرقم يُكتب تحت — لا «ليس لديك كارت»
       CardStockLevel.empty when _typedCard => const _CardNote(
           tone: AppTone.brand,
-          icon: LucideIcons.ticket,
+          icon: LucideIcons.ticket300,
           text: 'اكتب رقم البطاقة بالحقل تحته — كما في صفحة الشركة',
         ),
       CardStockLevel.empty => _CardNote(
           tone: AppTone.warning,
-          icon: LucideIcons.triangleAlert,
+          icon: LucideIcons.triangleAlert300,
           // على طريق موقع الشحن: البديل بطاقةٌ خارجيّة يكتب رقمها في الحقل تحته
           text: _rail != null
               ? 'ليست لديك بطاقة بموقع الشحن لهذه الباقة — اكتب رقم بطاقة خارجيّة بالحقل تحته'
@@ -2734,7 +2734,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       // ليس صفراً: التفعيل مسموح، والخادم يعيد القراءة داخل التفعيل نفسه.
       CardStockLevel.unknown => _CardNote(
           tone: AppTone.neutral,
-          icon: LucideIcons.info,
+          icon: LucideIcons.info300,
           text: 'cards.read_failed'.tr(),
           onRetry: _submitting ? null : _refreshCards,
           busy: _refreshingCards,
@@ -2867,7 +2867,7 @@ class _CardNote extends StatelessWidget {
                   child: busy
                       ? CircularProgressIndicator(
                           strokeWidth: 2, color: tone.fill)
-                      : Icon(LucideIcons.refreshCw, size: 16, color: tone.fill),
+                      : Icon(LucideIcons.refreshCw300, size: 16, color: tone.fill),
                 ),
               ],
             ],

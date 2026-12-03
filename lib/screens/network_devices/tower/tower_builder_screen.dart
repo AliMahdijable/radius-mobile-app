@@ -201,7 +201,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
             backgroundColor: AppColors.appBar,
             foregroundColor: AppColors.textHi,
             elevation: 0,
-            leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: _finish),
+            leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: _finish),
           ),
         ),
         body: ListView(
@@ -241,7 +241,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         padding: const EdgeInsets.all(Sp.sm),
         decoration: BoxDecoration(color: AppTone.warning.softBg, borderRadius: BorderRadius.circular(R.md)),
         child: Row(children: [
-          Icon(LucideIcons.cloudOff, size: 16, color: AppTone.warning.onSoft),
+          Icon(LucideIcons.cloudOff300, size: 16, color: AppTone.warning.onSoft),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text('الحفظ غير متاح الآن — ما تغيّره يظهر على هذا الهاتف ولا يُحفظ.',
@@ -280,9 +280,9 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.md)),
       child: Row(children: [
-        seg(false, 'تلقائيّ', LucideIcons.sparkles),
+        seg(false, 'تلقائيّ', LucideIcons.sparkles300),
         const SizedBox(width: 3),
-        seg(true, 'يدويّ', LucideIcons.hand),
+        seg(true, 'يدويّ', LucideIcons.hand300),
       ]),
     );
   }
@@ -301,7 +301,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
               height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.chip)),
-              child: Icon(LucideIcons.wandSparkles, size: 22, color: AppColors.brand),
+              child: Icon(LucideIcons.wandSparkles300, size: 22, color: AppColors.brand),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -315,7 +315,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           const SizedBox(height: Sp.md),
           FilledButton.icon(
             onPressed: running ? null : _runArrange,
-            icon: Icon(done ? LucideIcons.rotateCcw : LucideIcons.sparkles, size: 18),
+            icon: Icon(done ? LucideIcons.rotateCcw300 : LucideIcons.sparkles300, size: 18),
             label: Text(running ? 'يرتّب…' : (done ? 'رتّبها من جديد' : 'رتّبها لي')),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
@@ -337,10 +337,10 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
               width: 20,
               height: 20,
               child: i < _step
-                  ? Icon(LucideIcons.circleCheck, size: 18, color: AppColors.success)
+                  ? Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success)
                   : i == _step
                       ? const Padding(padding: EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2))
-                      : Icon(LucideIcons.circle, size: 16, color: AppColors.textLow),
+                      : Icon(LucideIcons.circle300, size: 16, color: AppColors.textLow),
             ),
             const SizedBox(width: Sp.sm),
             Expanded(
@@ -370,10 +370,10 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('كيف يرتّبها؟', style: AppType.bodyStrong(color: AppColors.textHi)),
         const SizedBox(height: 4),
-        row(LucideIcons.shapes, 'الشكل', 'من الطراز: BaseBox سكتر، PowerBeam صحن، SXT لوحة، CCR راوتر'),
-        row(LucideIcons.users, 'الدور', 'من الوضع اللاسلكيّ وعدد المتّصلين: مشتركون كثيرون = سكتر، طرفٌ واحد = لنك'),
-        row(LucideIcons.layers, 'المستوى', 'اللنكات في القمّة، والسكترات على حلقتين متناوبتين، والراوتر والسويتشات في الكابينة'),
-        row(LucideIcons.compass, 'الاتّجاه',
+        row(LucideIcons.shapes300, 'الشكل', 'من الطراز: BaseBox سكتر، PowerBeam صحن، SXT لوحة، CCR راوتر'),
+        row(LucideIcons.users300, 'الدور', 'من الوضع اللاسلكيّ وعدد المتّصلين: مشتركون كثيرون = سكتر، طرفٌ واحد = لنك'),
+        row(LucideIcons.layers300, 'المستوى', 'اللنكات في القمّة، والسكترات على حلقتين متناوبتين، والراوتر والسويتشات في الكابينة'),
+        row(LucideIcons.compass300, 'الاتّجاه',
             'من اسم الجهاز إن ذكره (شمال، 120°…)، وإلّا يُوزَّع ويظهر «تقريبيّاً» حتى تثبّته بالبوصلة'),
       ]),
     );
@@ -403,7 +403,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
     return _card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(LucideIcons.circleCheck, size: 18, color: AppColors.success),
+          Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success),
           const SizedBox(width: 6),
           Text('النتيجة · جاهز للعرض', style: AppType.bodyStrong(color: AppColors.textHi)),
         ]),
@@ -421,7 +421,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         for (final n in notes) ...[
           const SizedBox(height: 6),
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(LucideIcons.info, size: 14, color: AppColors.info),
+            Icon(LucideIcons.info300, size: 14, color: AppColors.info),
             const SizedBox(width: 6),
             Expanded(child: Text(iso(n), style: AppType.body(color: AppColors.textBody))),
           ]),
@@ -430,7 +430,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
         if (approx > 0)
           FilledButton.icon(
             onPressed: _saving ? null : () => _accept(tour: true),
-            icon: const Icon(LucideIcons.compass, size: 18),
+            icon: const Icon(LucideIcons.compass300, size: 18),
             label: const Text('ثبّت الاتّجاهات بجولة بوصلة'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
@@ -516,9 +516,9 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
   Widget _typeTile(TowerType t) {
     final on = _settings.type == t;
     final icon = switch (t) {
-      TowerType.lattice => LucideIcons.radioTower,
-      TowerType.pole => LucideIcons.antenna,
-      TowerType.roof => LucideIcons.building2,
+      TowerType.lattice => LucideIcons.radioTower300,
+      TowerType.pole => LucideIcons.antenna300,
+      TowerType.roof => LucideIcons.building2300,
     };
     return Semantics(
       button: true,
@@ -576,12 +576,12 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
           Text(hint, style: AppType.muted(color: AppColors.textMid)),
         ]),
       ),
-      btn(LucideIcons.minus, onMinus, 'نقّص $title'),
+      btn(LucideIcons.minus300, onMinus, 'نقّص $title'),
       SizedBox(
         width: 64,
         child: Text(value, textAlign: TextAlign.center, style: AppType.bodyStrong(color: AppColors.textHi)),
       ),
-      btn(LucideIcons.plus, onPlus, 'زِد $title'),
+      btn(LucideIcons.plus300, onPlus, 'زِد $title'),
     ]);
   }
 
@@ -616,7 +616,7 @@ class _TowerBuilderScreenState extends State<TowerBuilderScreen> {
                 style: AppType.pillBold(color: tone.onSoft)),
           ),
           const SizedBox(width: 4),
-          Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+          Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
         ]),
       ),
     );

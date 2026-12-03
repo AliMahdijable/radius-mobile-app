@@ -65,7 +65,7 @@ class PayOfferSheetCard extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(LucideIcons.gift, size: 16, color: tone.fill),
+                child: Icon(LucideIcons.gift300, size: 16, color: tone.fill),
               ),
               const SizedBox(width: Sp.sm),
               Expanded(
@@ -91,7 +91,7 @@ class PayOfferSheetCard extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.error),
+                    child: Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.error),
                   ),
                   const SizedBox(width: Sp.sm),
                   Expanded(

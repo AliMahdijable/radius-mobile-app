@@ -172,6 +172,11 @@
     "check_company": "الشركة المختارة «{}» — تأكّد أنّ الحساب لها"
   },
   "settings": {
+    "search_hint": "ابحث بالإعدادات",
+    "group_account": "حسابي",
+    "group_data": "البيانات والأجهزة",
+    "group_look": "المظهر واللغة",
+    "group_app": "التطبيق",
     "title": "الإعدادات",
     "app": "التطبيق",
     "account": "الحساب",
@@ -709,6 +714,7 @@
     "ago_minutes_n": "منذ {n} د"
   },
   "reports": {
+    "group_act_activity": "التفعيلات والنشاط",
     "group_money": "المال والديون",
     "group_activations": "التفعيلات",
     "group_activity": "الجلسات والنشاط",
@@ -876,6 +882,17 @@
     "usage_missing": "{} بلا قراءة استهلاك — في آخر القائمة"
   },
   "more": {
+    "attention": "بانتظارك",
+    "search_hint": "ابحث عن قسم",
+    "no_results": "ماكو قسم بهالاسم",
+    "pending_count": "{} بانتظارك",
+    "group_money": "المال والتقارير",
+    "group_subs": "المشتركون والخدمات",
+    "group_prices": "الأسعار والباقات",
+    "group_team": "الفريق والحسابات",
+    "group_comms": "التواصل والبوّابة",
+    "group_national": "المشروع الوطني",
+    "group_other": "أخرى",
     "title": "قوائم أخرى",
     "subtitle": "الأقسام الإضافية للنظام",
     "reports_hint": "التقارير المالية، التفعيلات، الجلسات وسجل النشاط",

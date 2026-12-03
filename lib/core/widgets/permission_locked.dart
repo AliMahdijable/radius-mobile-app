@@ -148,7 +148,7 @@ class _LockedToast {
               const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
           child: Row(
             children: [
-              const Icon(LucideIcons.lock, color: AppColors.onBrand, size: 18),
+              const Icon(LucideIcons.lock300, color: AppColors.onBrand, size: 18),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Text(
@@ -175,7 +175,7 @@ class PermLockIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return Icon(
-      LucideIcons.lock,
+      LucideIcons.lock300,
       size: size,
       color: color ?? LockedStyle.glyph,
       semanticLabel: 'locked.badge'.tr(),

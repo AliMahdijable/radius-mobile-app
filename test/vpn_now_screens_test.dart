@@ -175,11 +175,11 @@ void main() {
     AgentNetPresence.debugSet(NetPresence.on);
     await openSubscribers(t);
     expect(subsVpn, findsOneWidget, reason: 'لا يختفي بتخمين «على شبكتك»');
-    expect(find.descendant(of: subsVpn, matching: find.byIcon(LucideIcons.shield)), findsOneWidget, reason: 'مطفأ ⇒ درعٌ بإطار');
+    expect(find.descendant(of: subsVpn, matching: find.byIcon(LucideIcons.shield300)), findsOneWidget, reason: 'مطفأ ⇒ درعٌ بإطار');
     await t.tap(subsVpn);
     await settleFor(t, seconds: 1);
     expect(VpnNow.mode.value, isTrue, reason: 'ضغطةٌ صريحة وهو «على شبكته» ⇒ الوضع يشتغل');
-    expect(find.descendant(of: subsVpn, matching: find.byIcon(LucideIcons.shieldCheck)), findsOneWidget);
+    expect(find.descendant(of: subsVpn, matching: find.byIcon(LucideIcons.shieldCheck300)), findsOneWidget);
     await t.tap(find.byIcon(Icons.radar_rounded));
     await settleFor(t, seconds: 1);
     expect(t.widget<SubscribersCheckScreen>(find.byType(SubscribersCheckScreen)).viaVpn, isTrue, reason: 'الفحص العامّ بالوضع عبر الـVPN');
@@ -288,7 +288,7 @@ void main() {
     await settleFor(t, seconds: 1);
     final deep = find.text('فحص شامل');
     expect(deep, findsOneWidget);
-    expect(find.byIcon(LucideIcons.refreshCw), findsOneWidget, reason: '«تحديث» معه (نصّه «يُحدّث الآن…» أثناء الجولة)');
+    expect(find.byIcon(LucideIcons.refreshCw300), findsOneWidget, reason: '«تحديث» معه (نصّه «يُحدّث الآن…» أثناء الجولة)');
     await t.tap(deep);
     await settleFor(t, seconds: 2);
     final screen = t.widget<DevicesCheckScreen>(find.byType(DevicesCheckScreen));
@@ -344,7 +344,7 @@ void main() {
     await openDevices(t);
     await openMore(t);
     expect(vpnItem, findsOneWidget, reason: 'مكانٌ ثابت لا يحتاج «خارج شبكتك»');
-    expect(find.byIcon(LucideIcons.shieldPlus), findsOneWidget, reason: 'غير مربوط ⇒ درعٌ بـ«+»');
+    expect(find.byIcon(LucideIcons.shieldPlus300), findsOneWidget, reason: 'غير مربوط ⇒ درعٌ بـ«+»');
     final before = asks;
     await t.tap(vpnItem);
     await settleFor(t, seconds: 1);
@@ -362,7 +362,7 @@ void main() {
     await openDevices(t);
     await openMore(t);
     expect(vpnItem, findsOneWidget);
-    expect(find.byIcon(LucideIcons.shieldCheck), findsOneWidget);
+    expect(find.byIcon(LucideIcons.shieldCheck300), findsOneWidget);
     await close(t);
   });
 

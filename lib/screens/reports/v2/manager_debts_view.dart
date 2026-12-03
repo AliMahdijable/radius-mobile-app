@@ -205,12 +205,12 @@ class ManagerDebtsView {
     final t = e.date.toLocal();
     return RpRow(
       icon: switch (e.kind) {
-        MgrKind.debtCreated => LucideIcons.receipt,
-        MgrKind.paymentCustom || MgrKind.paymentSas => LucideIcons.banknote,
-        MgrKind.depositCash || MgrKind.depositLoan => LucideIcons.plus,
-        MgrKind.withdraw => LucideIcons.circleMinus,
-        MgrKind.points => LucideIcons.star,
-        MgrKind.other => LucideIcons.activity,
+        MgrKind.debtCreated => LucideIcons.receipt300,
+        MgrKind.paymentCustom || MgrKind.paymentSas => LucideIcons.banknote300,
+        MgrKind.depositCash || MgrKind.depositLoan => LucideIcons.plus300,
+        MgrKind.withdraw => LucideIcons.circleMinus300,
+        MgrKind.points => LucideIcons.star300,
+        MgrKind.other => LucideIcons.activity300,
       },
       tone: meta.tone,
       title: e.managerName,

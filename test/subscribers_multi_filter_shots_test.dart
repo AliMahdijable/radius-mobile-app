@@ -178,7 +178,7 @@ void main() {
         ),
       );
       await settle(t, seconds: 2);
-      await t.tap(find.byIcon(LucideIcons.userCog));
+      await t.tap(find.byIcon(LucideIcons.userCog300));
       await settle(t, seconds: 1);
       await t.tap(find.text('admin@aem').last);
       await settle(t, seconds: 1);

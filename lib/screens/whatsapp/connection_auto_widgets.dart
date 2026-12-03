@@ -45,7 +45,7 @@ Widget _dryBanner() => _box(
       color: AppColors.warningSoftBg,
       border: AppColors.warningSoftBorder,
       child: Row(children: [
-        Icon(LucideIcons.flaskConical, size: 16, color: AppColors.warningOnSoft),
+        Icon(LucideIcons.flaskConical300, size: 16, color: AppColors.warningOnSoft),
         const SizedBox(width: Sp.sm),
         Expanded(
           child: Text('وضع المحاكاة: كلّ شيءٍ يعمل كما هو، لكن لا تصل أيّ رسالة للمشترك — «أُرسل» هنا تجربة.',
@@ -153,7 +153,7 @@ class _ConnAutoCardState extends State<ConnAutoCard> {
             if (on) ...[
               _div(),
               _Stepper(
-                icon: LucideIcons.repeat,
+                icon: LucideIcons.repeat300,
                 label: 'ذكّر المشترك كلّ',
                 unit: _s.remindDays == 1 ? 'يوم' : 'أيّام',
                 value: _s.remindDays,
@@ -162,7 +162,7 @@ class _ConnAutoCardState extends State<ConnAutoCard> {
                 onChanged: edit ? (v) => setState(() => _s = _s.copyWith(remindDays: v)) : null,
               ),
               _Stepper(
-                icon: LucideIcons.listOrdered,
+                icon: LucideIcons.listOrdered300,
                 label: 'أقصى رسائل للمشكلة نفسها',
                 unit: 'رسائل',
                 value: _s.maxSends,
@@ -171,7 +171,7 @@ class _ConnAutoCardState extends State<ConnAutoCard> {
                 onChanged: edit ? (v) => setState(() => _s = _s.copyWith(maxSends: v)) : null,
               ),
               _Stepper(
-                icon: LucideIcons.timer,
+                icon: LucideIcons.timer300,
                 label: 'تأكّد من المشكلة بعد',
                 unit: 'دقيقة',
                 value: _s.confirmMin,
@@ -181,7 +181,7 @@ class _ConnAutoCardState extends State<ConnAutoCard> {
                 onChanged: edit ? (v) => setState(() => _s = _s.copyWith(confirmMin: v)) : null,
               ),
               _Stepper(
-                icon: LucideIcons.gauge,
+                icon: LucideIcons.gauge300,
                 label: 'سقف الرسائل باليوم',
                 unit: 'رسالة',
                 value: _s.dailyCap,
@@ -191,7 +191,7 @@ class _ConnAutoCardState extends State<ConnAutoCard> {
                 onChanged: edit ? (v) => setState(() => _s = _s.copyWith(dailyCap: v)) : null,
               ),
               _Stepper(
-                icon: LucideIcons.sunrise,
+                icon: LucideIcons.sunrise300,
                 label: 'يبدأ الإرسال الساعة',
                 unit: '',
                 value: _s.hourFrom,
@@ -201,7 +201,7 @@ class _ConnAutoCardState extends State<ConnAutoCard> {
                 onChanged: edit ? (v) => setState(() => _s = _s.copyWith(hourFrom: v)) : null,
               ),
               _Stepper(
-                icon: LucideIcons.sunset,
+                icon: LucideIcons.sunset300,
                 label: 'وينتهي الساعة',
                 unit: '',
                 value: _s.hourTo,
@@ -232,7 +232,7 @@ class _ConnAutoCardState extends State<ConnAutoCard> {
             ],
             if (widget.canEdit && _dirty) ...[
               const SizedBox(height: Sp.sm),
-              SheetFooterBar(label: 'حفظ الإرسال التلقائيّ', icon: LucideIcons.check, busy: _saving, onPressed: _save),
+              SheetFooterBar(label: 'حفظ الإرسال التلقائيّ', icon: LucideIcons.check300, busy: _saving, onPressed: _save),
             ],
           ]),
         ),
@@ -247,7 +247,7 @@ class _ConnAutoCardState extends State<ConnAutoCard> {
           locked: !PermissionsService.canLinkVpn,
           label: 'ربط VPN',
           child: _NavTile(
-            icon: LucideIcons.shieldCheck,
+            icon: LucideIcons.shieldCheck300,
             title: 'ربط VPN',
             subtitle: 'فعّل «الاتصال العكسي» ليقيس النظام وأنت خارج شبكتك — بدونه الفحص من هاتفك على شبكتك فقط',
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnVpnScreen())),
@@ -355,12 +355,12 @@ class _Stepper extends StatelessWidget {
         Icon(icon, size: 15, color: AppColors.textMid),
         const SizedBox(width: Sp.x6),
         Expanded(child: Text(label, style: AppType.body(color: AppColors.textHi), maxLines: 2)),
-        btn(LucideIcons.minus, _prev, 'إنقاص'),
+        btn(LucideIcons.minus300, _prev, 'إنقاص'),
         ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 74),
           child: Text(txt, textAlign: TextAlign.center, style: AppType.bodyStrong(color: AppColors.brand)),
         ),
-        btn(LucideIcons.plus, _next, 'زيادة'),
+        btn(LucideIcons.plus300, _next, 'زيادة'),
       ]),
     );
   }
@@ -388,7 +388,7 @@ class _QueueTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(Sp.md),
           child: Row(children: [
-            Icon(LucideIcons.inbox, size: 18, color: AppColors.brand),
+            Icon(LucideIcons.inbox300, size: 18, color: AppColors.brand),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -405,7 +405,7 @@ class _QueueTile extends StatelessWidget {
                 child: Text('$pending', style: AppType.labelBold(color: AppColors.onBrand)),
               ),
             const SizedBox(width: Sp.xs),
-            Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textMid),
+            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
           ]),
         ),
       ),
@@ -439,7 +439,7 @@ class _NavTile extends StatelessWidget {
                   Text(subtitle, style: AppType.micro(color: AppColors.textMid)),
                 ]),
               ),
-              Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textMid),
+              Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
             ]),
           ),
         ),
@@ -559,7 +559,7 @@ class _CheckNowButton extends StatelessWidget {
           style: TextButton.styleFrom(foregroundColor: AppColors.brand, minimumSize: const Size(44, 44)),
           icon: busy
               ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textMid))
-              : const Icon(LucideIcons.refreshCw, size: 16),
+              : const Icon(LucideIcons.refreshCw300, size: 16),
           label: Text(busy ? 'يفحص…' : 'افحص الآن', style: AppType.bodyBold(color: busy ? AppColors.textMid : AppColors.brand)),
         ),
       );
@@ -587,7 +587,7 @@ class _CheckNowStatus extends StatelessWidget {
                   if (busy)
                     SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textMid))
                   else
-                    Icon(ok ? LucideIcons.circleCheck : LucideIcons.circleAlert, size: 16, color: AppColors.textMid),
+                    Icon(ok ? LucideIcons.circleCheck300 : LucideIcons.circleAlert300, size: 16, color: AppColors.textMid),
                   const SizedBox(width: Sp.sm),
                   Expanded(
                     child: Text(busy ? prog : last!.message,
@@ -704,7 +704,7 @@ class _CaseListState extends State<_CaseList> with AutomaticKeepAliveClientMixin
               key: ValueKey('ca-send-all-${widget.state}'),
               style: FilledButton.styleFrom(backgroundColor: AppColors.brand, foregroundColor: AppColors.onBrand, minimumSize: const Size.fromHeight(46)),
               onPressed: _busy.isEmpty ? () => _act('approve', const [], all: true) : null,
-              icon: const Icon(LucideIcons.sendHorizontal, size: 18),
+              icon: const Icon(LucideIcons.sendHorizontal300, size: 18),
               // العدد من الخادم (كلّ ما ينتظر) لا من الصفحة المعروضة وحدها
               label: Text('أرسل للكلّ ($sendAll)'),
             ),
@@ -714,7 +714,7 @@ class _CaseListState extends State<_CaseList> with AutomaticKeepAliveClientMixin
             Padding(
               padding: const EdgeInsets.only(top: Sp.huge),
               child: Column(children: [
-                Icon(LucideIcons.circleCheck, size: 36, color: AppColors.successDot),
+                Icon(LucideIcons.circleCheck300, size: 36, color: AppColors.successDot),
                 const SizedBox(height: Sp.sm),
                 Text(_emptyText, textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textMid)),
               ]),
@@ -790,7 +790,7 @@ class _CaseCard extends StatelessWidget {
           Expanded(child: Text(c.title, style: AppType.bodyStrong(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis)),
           if (c.muted)
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(LucideIcons.bellOff, size: 14, color: AppColors.textMid),
+              Icon(LucideIcons.bellOff300, size: 14, color: AppColors.textMid),
               const SizedBox(width: 4),
               Text('لا يُرسل له', style: AppType.micro(color: AppColors.textMid)),
             ]),
@@ -832,13 +832,13 @@ class _CaseCard extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(children: [
             if (c.state == 'pending' && !c.muted) ...[
-              act('approve', 'أرسل', LucideIcons.send, primary: true),
-              act('skip', 'تجاهل', LucideIcons.clock),
+              act('approve', 'أرسل', LucideIcons.send300, primary: true),
+              act('skip', 'تجاهل', LucideIcons.clock300),
             ],
-            if (c.state == 'watching' && !c.muted) act('send_now', 'أرسل الآن', LucideIcons.send, primary: true),
-            if (['sent', 'skipped'].contains(c.state) && !c.muted) act('requeue', 'ذكّره الآن', LucideIcons.repeat),
-            if (!c.muted && c.state != 'watching') act('mute', 'لا ترسل له', LucideIcons.bellOff, color: AppColors.error),
-            if (c.muted) act('unmute', 'اسمح بالإرسال له', LucideIcons.bell),
+            if (c.state == 'watching' && !c.muted) act('send_now', 'أرسل الآن', LucideIcons.send300, primary: true),
+            if (['sent', 'skipped'].contains(c.state) && !c.muted) act('requeue', 'ذكّره الآن', LucideIcons.repeat300),
+            if (!c.muted && c.state != 'watching') act('mute', 'لا ترسل له', LucideIcons.bellOff300, color: AppColors.error),
+            if (c.muted) act('unmute', 'اسمح بالإرسال له', LucideIcons.bell300),
             if (c.state == 'queued') Text('يُرسل ضمن ساعات الإرسال', style: AppType.micro(color: AppColors.textMid)),
 
           ]),

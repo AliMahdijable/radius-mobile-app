@@ -50,23 +50,23 @@ enum SortDirection { asc, desc }
 
 // النصوص هنا مفاتيح ترجمة — تُترجم عند الاستخدام.
 const _fieldDefs = <(SortField, String, IconData)>[
-  (SortField.username, 'sort.username', LucideIcons.user),
-  (SortField.firstname, 'sort.firstname', LucideIcons.badgeCheck),
-  (SortField.profileName, 'sort.package', LucideIcons.package),
-  (SortField.phone, 'sort.phone', LucideIcons.phone),
-  (SortField.expiration, 'sort.expiration', LucideIcons.calendar),
-  (SortField.remainingDays, 'sort.remaining_days', LucideIcons.clock),
-  (SortField.sessionTime, 'sort.session_time', LucideIcons.timer),
-  (SortField.notes, 'sort.debts', LucideIcons.wallet),
-  (SortField.debtAge, 'sort.debt_age', LucideIcons.clock3),
-  (SortField.parentUsername, 'sort.parent', LucideIcons.userCog),
-  (SortField.dailyTraffic, 'sort.daily_traffic', LucideIcons.activity),
-  (SortField.monthlyTraffic, 'sort.monthly_traffic', LucideIcons.calendarRange),
-  (SortField.deviceRx, 'sort.device_rx', LucideIcons.zap),
-  (SortField.deviceTemp, 'sort.device_temp', LucideIcons.thermometer),
-  (SortField.deviceSignal, 'sort.device_signal', LucideIcons.wifi),
-  (SortField.deviceCcq, 'sort.device_ccq', LucideIcons.gauge),
-  (SortField.deviceLan, 'sort.device_lan', LucideIcons.cable),
+  (SortField.username, 'sort.username', LucideIcons.user300),
+  (SortField.firstname, 'sort.firstname', LucideIcons.badgeCheck300),
+  (SortField.profileName, 'sort.package', LucideIcons.package300),
+  (SortField.phone, 'sort.phone', LucideIcons.phone300),
+  (SortField.expiration, 'sort.expiration', LucideIcons.calendar300),
+  (SortField.remainingDays, 'sort.remaining_days', LucideIcons.clock300),
+  (SortField.sessionTime, 'sort.session_time', LucideIcons.timer300),
+  (SortField.notes, 'sort.debts', LucideIcons.wallet300),
+  (SortField.debtAge, 'sort.debt_age', LucideIcons.clock3300),
+  (SortField.parentUsername, 'sort.parent', LucideIcons.userCog300),
+  (SortField.dailyTraffic, 'sort.daily_traffic', LucideIcons.activity300),
+  (SortField.monthlyTraffic, 'sort.monthly_traffic', LucideIcons.calendarRange300),
+  (SortField.deviceRx, 'sort.device_rx', LucideIcons.zap300),
+  (SortField.deviceTemp, 'sort.device_temp', LucideIcons.thermometer300),
+  (SortField.deviceSignal, 'sort.device_signal', LucideIcons.wifi300),
+  (SortField.deviceCcq, 'sort.device_ccq', LucideIcons.gauge300),
+  (SortField.deviceLan, 'sort.device_lan', LucideIcons.cable300),
 ];
 
 /// «ما يراه الموظّف» (٢٣ نوفمبر): لا ترتيب بصنفٍ أخفاه المدير عن الموظّف — كالموقع («ولا ترتيب بالدين»).
@@ -127,14 +127,14 @@ class _SortSheetState extends State<_SortSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.arrowDownUp,
+        icon: LucideIcons.arrowDownUp300,
         title: 'sort.title'.tr(),
         subtitle: '',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'common.apply'.tr(),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: () =>
             Navigator.of(context).pop((field: _field, direction: _direction)),
       ),
@@ -149,7 +149,7 @@ class _SortSheetState extends State<_SortSheet> {
               Expanded(
                 child: _DirBtn(
                   label: 'sort.asc'.tr(),
-                  icon: LucideIcons.arrowUp,
+                  icon: LucideIcons.arrowUp300,
                   selected: _direction == SortDirection.asc,
                   onTap: () => setState(() => _direction = SortDirection.asc),
                 ),
@@ -158,7 +158,7 @@ class _SortSheetState extends State<_SortSheet> {
               Expanded(
                 child: _DirBtn(
                   label: 'sort.desc'.tr(),
-                  icon: LucideIcons.arrowDown,
+                  icon: LucideIcons.arrowDown300,
                   selected: _direction == SortDirection.desc,
                   onTap: () => setState(() => _direction = SortDirection.desc),
                 ),
@@ -305,7 +305,7 @@ class _UsageToggle extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(LucideIcons.chartColumn,
+            Icon(LucideIcons.chartColumn300,
                 size: 16, color: on ? AppColors.brand : AppColors.textMid),
             const SizedBox(width: Sp.sm),
             Expanded(

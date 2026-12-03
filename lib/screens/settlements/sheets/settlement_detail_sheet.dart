@@ -226,20 +226,20 @@ class _DetailSheetState extends State<_DetailSheet> {
             : 'settle.voucher_title'.tr(namedArgs: {'n': '${s.number}'}));
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: s?.isOpening == true ? LucideIcons.play : LucideIcons.receiptText,
+        icon: s?.isOpening == true ? LucideIcons.play300 : LucideIcons.receiptText300,
         title: title,
         subtitle: s == null ? '' : settleWhen(s.cutAt, weekday: true),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'settle.print'.tr(),
-        icon: LucideIcons.printer,
+        icon: LucideIcons.printer300,
         busy: _printing,
         enabled: s != null && !_voiding,
         onPressed: _print,
         leading: _canVoidThis
             ? SheetFooterIconButton(
-                icon: LucideIcons.rotateCcw,
+                icon: LucideIcons.rotateCcw300,
                 color: AppColors.error,
                 onTap: _voiding ? null : _void,
               )
@@ -388,7 +388,7 @@ class _DetailSheetState extends State<_DetailSheet> {
         if ((s.note ?? '').isNotEmpty) ...[
           const SizedBox(height: Sp.lg),
           SheetBox(
-            icon: LucideIcons.fileText,
+            icon: LucideIcons.fileText300,
             alignTop: true,
             child: Text(s.note!, style: AppType.input()),
           ),
@@ -427,7 +427,7 @@ class _DetailSheetState extends State<_DetailSheet> {
                     ),
                   ),
                   Icon(
-                    _showMoves ? LucideIcons.chevronDown : LucideIcons.chevronLeft,
+                    _showMoves ? LucideIcons.chevronDown300 : LucideIcons.chevronLeft300,
                     size: 16,
                     color: AppColors.textLow,
                   ),
@@ -533,7 +533,7 @@ class _VoidReasonSheetState extends State<_VoidReasonSheet> {
     final ok = _ctrl.text.trim().length >= 3;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.rotateCcw,
+        icon: LucideIcons.rotateCcw300,
         title: widget.opening
             ? 'settle.void_opening_title'.tr()
             : 'settle.void_title'.tr(),
@@ -544,7 +544,7 @@ class _VoidReasonSheetState extends State<_VoidReasonSheet> {
       ),
       footer: SheetFooterBar(
         label: 'settle.void_confirm'.tr(),
-        icon: LucideIcons.rotateCcw,
+        icon: LucideIcons.rotateCcw300,
         color: AppColors.errorFill,
         enabled: ok,
         onPressed: () => Navigator.of(context).pop(_ctrl.text.trim()),

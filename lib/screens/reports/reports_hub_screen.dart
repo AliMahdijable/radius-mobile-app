@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+
 import '../../api/balance_reports_api.dart';
 import '../../api/debt_cutoff_api.dart';
 import '../../api/deleted_debts_api.dart';
@@ -23,6 +24,7 @@ import 'debt_cutoff_screen.dart';
 import 'deleted_debts_screen.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../desktop/desk_widgets.dart';
+import '../more_modules_screen.dart' show MorePanel;
 import '../../core/platform/desktop_layout.dart';
 import 'v2/activations_report_v2_screen.dart';
 import 'v2/activity_log_v2_screen.dart';
@@ -134,7 +136,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           if (permShown(const ['reports.financial']))
             _ReportCard(
               locked: !Perms.has('reports.financial'),
-              icon: LucideIcons.wallet,
+              icon: LucideIcons.wallet300,
               color: AppColors.success,
               merged: true,
               title: 'reports.financial'.tr(),
@@ -150,7 +152,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             _ReportCard(
               locked: !Perms.has('reports.packages'),
               // ليست أيقونة «حسب الباقة» (تقرير ايرث لنك) — بطاقتان متجاورتان لموزّعها لا تتشابهان.
-              icon: LucideIcons.chartPie,
+              icon: LucideIcons.chartPie300,
               color: AppColors.success,
               merged: true,
               title: 'reports.packages'.tr(),
@@ -170,7 +172,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             _ReportCard(
               key: const ValueKey('report-balances'),
               locked: !MergedMode.active.value && (_balance?.isEmployee ?? false) && !(_balance?.canView ?? false),
-              icon: LucideIcons.walletCards,
+              icon: LucideIcons.walletCards300,
               color: AppColors.success,
               merged: true,
               title: 'تقارير الأرصدة',
@@ -183,7 +185,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           if (_dc?.featureEnabled == true && !MergedMode.active.value)
             _ReportCard(
               key: const ValueKey('report-debt-cutoff'),
-              icon: LucideIcons.powerOff,
+              icon: LucideIcons.powerOff300,
               color: AppColors.error,
               title: DebtCutoffScreen.title,
               subtitle: 'يطفي المدين إذا ما سدّد خلال مهلته — بموافقتك',
@@ -196,7 +198,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               (!providerHidesAction('reports.manager_debts') || _mergedSas))
             _ReportCard(
               locked: !Perms.has('reports.manager_debts') && !_mergedSas,
-              icon: LucideIcons.users,
+              icon: LucideIcons.users300,
               color: AppColors.warning,
               merged: true,
               title: 'reports.manager_debts'.tr(),
@@ -210,7 +212,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           if (_deletedDebts != null || _mergedDd)
             _ReportCard(
               merged: true,
-              icon: LucideIcons.userX,
+              icon: LucideIcons.userX300,
               color: AppColors.error,
               title: 'reports.deleted_debts'.tr(),
               subtitle: MergedMode.active.value || _deletedDebts == null
@@ -233,7 +235,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           if (permShown(const ['reports.activations']) || dailyShown)
             _ReportCard(
               locked: !Perms.has('reports.activations') && !dailyHas,
-              icon: LucideIcons.zap,
+              icon: LucideIcons.zap300,
               color: AppColors.brand,
               merged: true,
               title: 'reports.activations'.tr(),
@@ -247,7 +249,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           if (permShown(const ['reports.sessions']) && !providerHidesAction('reports.sessions'))
             _ReportCard(
               locked: !Perms.has('reports.sessions'),
-              icon: LucideIcons.activity,
+              icon: LucideIcons.activity300,
               color: AppColors.info,
               merged: true,
               title: 'reports.sessions'.tr(),
@@ -259,7 +261,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           if (permShown(const ['reports.activity_log']))
             _ReportCard(
               locked: !Perms.has('reports.activity_log'),
-              icon: LucideIcons.history,
+              icon: LucideIcons.history300,
               color: AppColors.anomaly,
               merged: true,
               title: 'reports.activity_log'.tr(),
@@ -282,7 +284,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             _ReportCard(
               merged: true,
               locked: !Perms.has('reports.activations'),
-              icon: LucideIcons.flaskConical,
+              icon: LucideIcons.flaskConical300,
               color: AppColors.info,
               title: 'el.test_usage_title'.tr(),
               subtitle: 'el.test_usage_hint'.tr(),
@@ -294,7 +296,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
             _ReportCard(
               merged: true,
               locked: !Perms.has('reports.activations'),
-              icon: LucideIcons.package,
+              icon: LucideIcons.package300,
               color: AppColors.brand,
               title: 'el.by_package_title'.tr(),
               subtitle: 'el.by_package_hint'.tr(),
@@ -308,6 +310,16 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
           (label: 'reports.group_money'.tr(), color: AppColors.success, tiles: money),
           (label: 'reports.group_activations'.tr(), color: AppColors.brand, tiles: activations),
           (label: 'reports.group_activity'.tr(), color: AppColors.info, tiles: activity),
+          (label: 'reports.group_earthlink'.tr(), color: AppColors.anomaly, tiles: earthlink),
+        ].where((g) => g.tiles.isNotEmpty).toList();
+        final phoneGroups = <ReportGroup>[
+          (label: 'reports.group_money'.tr(), color: AppColors.success, tiles: money),
+          if (activations.isNotEmpty && activity.isNotEmpty)
+            (label: 'reports.group_act_activity'.tr(), color: AppColors.brand, tiles: [...activations, ...activity])
+          else ...[
+            (label: 'reports.group_activations'.tr(), color: AppColors.brand, tiles: activations),
+            (label: 'reports.group_activity'.tr(), color: AppColors.info, tiles: activity),
+          ],
           (label: 'reports.group_earthlink'.tr(), color: AppColors.anomaly, tiles: earthlink),
         ].where((g) => g.tiles.isNotEmpty).toList();
         final desk = DesktopScope.of(context);
@@ -348,14 +360,13 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
                   // بطاقاتٍ وبجانبه عمودان بواحدةٍ واثنتين وفراغٌ تحتهما — صورة المالك ٢٩ نوفمبر).
                   ReportGroupsDesk(groups: groups)
                 else
-                  for (var g = 0; g < groups.length; g++) ...[
+                  // ٣ ديسمبر («التصميم الاحترافي»): كلّ عائلةٍ لوحةٌ بصفوف كـ«قوائم أخرى» ([_ReportPanel])، و«التفعيلات» مع «الجلسات
+                  // والنشاط» لوحةٌ واحدة حين تجتمعان (لوحةٌ ببطاقةٍ وحيدة فارغةٌ بالعين).
+                  for (var g = 0; g < phoneGroups.length; g++) ...[
                     if (g > 0) const SizedBox(height: Sp.lg),
-                    _GroupLabel(text: groups[g].label, color: groups[g].color),
+                    _GroupLabel(text: phoneGroups[g].label, color: phoneGroups[g].color),
                     const SizedBox(height: Sp.sm),
-                    for (var i = 0; i < groups[g].tiles.length; i++) ...[
-                      if (i > 0) const SizedBox(height: Sp.sm),
-                      groups[g].tiles[i],
-                    ],
+                    _ReportPanel(tiles: phoneGroups[g].tiles),
                   ],
               ],
             ),
@@ -371,7 +382,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
       child: Center(
         child: Column(
           children: [
-            Icon(LucideIcons.lock, size: 36, color: AppColors.textLow),
+            Icon(LucideIcons.lock300, size: 36, color: AppColors.textLow),
             const SizedBox(height: 10),
             Text(
               'reports.empty_perms'.tr(),
@@ -602,7 +613,7 @@ class _ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final card = DesktopScope.of(context) ? _desk(context) : _phone(context);
+    final card = DesktopScope.of(context) ? _desk(context) : (_ReportPanelScope.inPanel(context) ? _row(context) : _phone(context));
     if (!locked) return card;
     return Semantics(
       button: true,
@@ -660,7 +671,7 @@ class _ReportCard extends StatelessWidget {
                               color: live ? _soft : AppColors.surfaceSunken,
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(LucideIcons.chevronLeft,
+                            child: Icon(LucideIcons.chevronLeft300,
                                 size: 18, color: live ? color : AppColors.textMid),
                           ),
                       ],
@@ -672,6 +683,51 @@ class _ReportCard extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// صفٌّ داخل لوحة العائلة (٣ ديسمبر — «التصميم الاحترافي»): أيقونته بلونه الهادئ، اسمه، وسطر حالٍ حيّ إن كان شرحه رقماً
+  /// («3 مشترك — IQD 105,000» للديون المحذوفة) — والوصف الثابت لصفحته.
+  Widget _row(BuildContext context) {
+    final live = !locked && RegExp(r'[0-9٠-٩]').hasMatch(subtitle) ? subtitle.replaceAll('IQD ', 'IQD\u00A0') : null;
+    return InkWell(
+      onTap: () => _open(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 11),
+        child: Row(
+          children: [
+            _iconBox(34),
+            const SizedBox(width: Sp.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: AppType.label(color: locked ? LockedStyle.title : AppColors.textHi)
+                            .copyWith(fontSize: 14.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    if (merged && MergedMode.active.value) ...[
+                      const SizedBox(width: 6),
+                      Icon(Icons.layers_rounded, key: const ValueKey('report-merged-mark'), size: 14, color: AppColors.brand),
+                    ],
+                  ]),
+                  if (live != null) ...[
+                    const SizedBox(height: 1),
+                    Text(live, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: Sp.xs),
+            if (locked) const PermLockIcon() else Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
+          ],
+        ),
+      ),
     );
   }
 
@@ -707,7 +763,7 @@ class _ReportCard extends StatelessWidget {
                         if (locked)
                           const PermLockIcon()
                         else
-                          Icon(LucideIcons.chevronLeft, color: color, size: 18),
+                          Icon(LucideIcons.chevronLeft300, color: color, size: 18),
                       ],
                     ),
                   ),
@@ -719,4 +775,23 @@ class _ReportCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// لوحة عائلة تقارير على الهاتف: بطاقاتها صفوفٌ بفواصل داخل كرتٍ واحد ([MorePanel] — شكل «قوائم أخرى» نفسه).
+class _ReportPanel extends StatelessWidget {
+  const _ReportPanel({required this.tiles});
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) => _ReportPanelScope(child: MorePanel(rows: tiles));
+}
+
+/// علامة «داخل لوحة العائلة» لـ[_ReportCard] — يرسم نفسه صفّاً لا بطاقة.
+class _ReportPanelScope extends InheritedWidget {
+  const _ReportPanelScope({required super.child});
+
+  static bool inPanel(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_ReportPanelScope>() != null;
+
+  @override
+  bool updateShouldNotify(_ReportPanelScope oldWidget) => false;
 }

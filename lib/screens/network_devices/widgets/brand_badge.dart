@@ -240,13 +240,13 @@ class TypeIcon extends StatelessWidget {
 
   static IconData iconFor(String type) {
     return switch (type) {
-      'link' => LucideIcons.satellite,
-      'switch' => LucideIcons.network,
-      'sector' => LucideIcons.radioTower,
-      'router' => LucideIcons.router,
-      'ap' => LucideIcons.wifi,
-      'camera' => LucideIcons.video,
-      _ => LucideIcons.circuitBoard,
+      'link' => LucideIcons.satellite300,
+      'switch' => LucideIcons.network300,
+      'sector' => LucideIcons.radioTower300,
+      'router' => LucideIcons.router300,
+      'ap' => LucideIcons.wifi300,
+      'camera' => LucideIcons.video300,
+      _ => LucideIcons.circuitBoard300,
     };
   }
 

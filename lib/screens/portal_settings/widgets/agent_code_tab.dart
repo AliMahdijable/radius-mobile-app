@@ -269,7 +269,7 @@ class _AgentCodeTabState extends State<AgentCodeTab> {
       title: 'portal.agent_rotate_title'.tr(),
       message: 'portal.agent_rotate_body'.tr(),
       confirmLabel: 'portal.agent_rotate_confirm'.tr(),
-      icon: LucideIcons.refreshCw,
+      icon: LucideIcons.refreshCw300,
     );
     if (!ok || !mounted) return;
     setState(() => _rotating = true);
@@ -295,7 +295,7 @@ class _AgentCodeTabState extends State<AgentCodeTab> {
         title: 'portal.switch_off_title'.tr(),
         message: 'portal.switch_off_body'.tr(),
         confirmLabel: 'portal.switch_off_confirm'.tr(),
-        icon: LucideIcons.powerOff,
+        icon: LucideIcons.powerOff300,
       );
       if (!ok || !mounted) return;
     }
@@ -461,7 +461,7 @@ class _AgentCodeTabState extends State<AgentCodeTab> {
             const SizedBox(height: Sp.xl),
             _SectionLabel(
               text: 'portal.sections_title'.tr(),
-              icon: LucideIcons.eye,
+              icon: LucideIcons.eye300,
             ),
             const SizedBox(height: Sp.sm),
             // «إظهار الآيبي» و«إظهار مدّة الاتصال» تحت «حالة الاتصال» وما دامت ظاهرة (مخفيّةً لا معنى لتفاصيلها)
@@ -490,13 +490,13 @@ class _AgentCodeTabState extends State<AgentCodeTab> {
             // (الخادم ٤٠٣). وصلاحيّةٌ سُحبت بعد الفتح (٤٠٣) تُقفل مثلها.
             LockedCard(
               title: 'portal.logins_title'.tr(),
-              icon: LucideIcons.history,
+              icon: LucideIcons.history300,
               block: true,
             )
           else ...[
             _SectionLabel(
               text: 'portal.logins_title'.tr(),
-              icon: LucideIcons.history,
+              icon: LucideIcons.history300,
             ),
             const SizedBox(height: Sp.sm),
             _LoginsCard(
@@ -574,17 +574,17 @@ class _AgentCodeCard extends StatelessWidget {
             )
           else if (a == null)
             _notice(
-              icon: LucideIcons.wifiOff,
+              icon: LucideIcons.wifiOff300,
               text: 'portal.agent_load_failed'.tr(),
               action: _OnBrandButton(
-                icon: LucideIcons.refreshCw,
+                icon: LucideIcons.refreshCw300,
                 label: 'common.retry'.tr(),
                 onTap: onRetry,
               ),
             )
           else if (code == null)
             _notice(
-              icon: LucideIcons.info,
+              icon: LucideIcons.info300,
               text: 'portal.agent_unavailable'.tr(),
             )
           else ...[
@@ -601,7 +601,7 @@ class _AgentCodeCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _OnBrandButton(
-                    icon: LucideIcons.copy,
+                    icon: LucideIcons.copy300,
                     label: 'portal.agent_copy'.tr(),
                     onTap: onCopy,
                   ),
@@ -610,7 +610,7 @@ class _AgentCodeCard extends StatelessWidget {
                 Expanded(
                   child: Builder(
                     builder: (from) => _OnBrandButton(
-                      icon: LucideIcons.share2,
+                      icon: LucideIcons.share2300,
                       label: 'portal.agent_share'.tr(),
                       filled: true,
                       onTap: onShare == null ? null : () => onShare!(from),
@@ -644,7 +644,7 @@ class _AgentCodeCard extends StatelessWidget {
                 color: AppColors.onBrandFill2,
                 borderRadius: BorderRadius.circular(R.icon),
               ),
-              child: const Icon(LucideIcons.keyRound,
+              child: const Icon(LucideIcons.keyRound300,
                   color: AppColors.onBrand, size: 20),
             ),
             const SizedBox(width: Sp.md),
@@ -681,7 +681,7 @@ class _AgentCodeCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.triangleAlert,
+          const Icon(LucideIcons.triangleAlert300,
               size: 15, color: AppColors.onBrandDanger),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -753,7 +753,7 @@ class _AgentCodeCard extends StatelessWidget {
                 color: AppColors.onBrandSecondary,
               ),
             )
-          : const Icon(LucideIcons.refreshCw, size: 15),
+          : const Icon(LucideIcons.refreshCw300, size: 15),
       label: Text('portal.agent_rotate'.tr()),
     );
   }
@@ -921,7 +921,7 @@ class _VariableHint extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 3),
-            child: Icon(LucideIcons.messageCircle,
+            child: Icon(LucideIcons.messageCircle300,
                 size: 15, color: AppColors.channelWhatsApp),
           ),
           const SizedBox(width: Sp.sm),
@@ -955,7 +955,7 @@ class _VariableHint extends StatelessWidget {
                                   AppType.bodyStrong(color: AppColors.textHi),
                             ),
                             const SizedBox(width: Sp.xs),
-                            Icon(LucideIcons.copy,
+                            Icon(LucideIcons.copy300,
                                 size: 12, color: AppColors.textLow),
                           ],
                         ),
@@ -1002,7 +1002,7 @@ class _PortalSwitchRow extends StatelessWidget {
     return PortalSwitchTile(
       title: 'portal.switch_title'.tr(),
       hint: (value ? 'portal.switch_on_hint' : 'portal.switch_off_hint').tr(),
-      icon: value ? LucideIcons.power : LucideIcons.powerOff,
+      icon: value ? LucideIcons.power300 : LucideIcons.powerOff300,
       tone: value ? AppTone.success : AppTone.warning,
       stateLabel: (value ? 'portal.state_on' : 'portal.state_off').tr(),
       value: value,
@@ -1033,37 +1033,37 @@ class _SectionSwitchRow extends StatelessWidget {
     PortalSection.connection: (
       title: 'portal.section_connection',
       hint: 'portal.section_connection_on',
-      icon: LucideIcons.wifi,
+      icon: LucideIcons.wifi300,
     ),
     PortalSection.connIp: (
       title: 'portal.section_conn_ip',
       hint: 'portal.section_conn_ip_on',
-      icon: LucideIcons.globe,
+      icon: LucideIcons.globe300,
     ),
     PortalSection.connDuration: (
       title: 'portal.section_conn_duration',
       hint: 'portal.section_conn_duration_on',
-      icon: LucideIcons.timer,
+      icon: LucideIcons.timer300,
     ),
     PortalSection.usage: (
       title: 'portal.section_usage',
       hint: 'portal.section_usage_on',
-      icon: LucideIcons.activity,
+      icon: LucideIcons.activity300,
     ),
     PortalSection.finance: (
       title: 'portal.section_finance',
       hint: 'portal.section_finance_on',
-      icon: LucideIcons.receipt,
+      icon: LucideIcons.receipt300,
     ),
     PortalSection.wifi: (
       title: 'portal.section_wifi',
       hint: 'portal.section_wifi_on',
-      icon: LucideIcons.router,
+      icon: LucideIcons.router300,
     ),
     PortalSection.password: (
       title: 'portal.section_password',
       hint: 'portal.section_password_on',
-      icon: LucideIcons.keyRound,
+      icon: LucideIcons.keyRound300,
     ),
   };
 
@@ -1090,7 +1090,7 @@ class _SectionSwitchRow extends StatelessWidget {
     final tile = PortalSwitchTile(
       title: copy.title.tr(),
       hint: (value ? copy.hint : 'portal.section_off_hint').tr(),
-      icon: value ? copy.icon : LucideIcons.eyeOff,
+      icon: value ? copy.icon : LucideIcons.eyeOff300,
       tone: value ? AppTone.success : AppTone.neutral,
       stateLabel:
           (value ? 'portal.section_shown' : 'portal.section_hidden').tr(),
@@ -1150,7 +1150,7 @@ class _LoginsCard extends StatelessWidget {
       );
     } else if (list == null) {
       body = _state(
-        icon: LucideIcons.circleAlert,
+        icon: LucideIcons.circleAlert300,
         title: 'portal.logins_failed'.tr(),
         action: TextButton(
           onPressed: onRetry,
@@ -1159,7 +1159,7 @@ class _LoginsCard extends StatelessWidget {
       );
     } else if (list.isEmpty) {
       body = _state(
-        icon: LucideIcons.userRound,
+        icon: LucideIcons.userRound300,
         title: 'portal.logins_empty'.tr(),
         hint: 'portal.logins_empty_hint'.tr(),
       );
@@ -1261,8 +1261,8 @@ class _LoginRow extends StatelessWidget {
             ),
             child: Icon(
               row.via == PortalLoginVia.qr
-                  ? LucideIcons.qrCode
-                  : LucideIcons.keyRound,
+                  ? LucideIcons.qrCode300
+                  : LucideIcons.keyRound300,
               size: 15,
               color: tone.fill,
             ),

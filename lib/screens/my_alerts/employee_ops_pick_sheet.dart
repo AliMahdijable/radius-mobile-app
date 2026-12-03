@@ -65,7 +65,7 @@ class _PickSheetState extends State<_PickSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.users,
+        icon: LucideIcons.users300,
         title: 'من موظّفيك',
         subtitle: 'عمليّات من تصلك إشعاراً',
         onClose: () => Navigator.of(context).pop(),
@@ -73,7 +73,7 @@ class _PickSheetState extends State<_PickSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('emp-ops-pick-save'),
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: _ready,
         onPressed: _ready ? () => Navigator.of(context).pop((ids: _all ? null : ([..._picked]..sort()))) : null,
       ),
@@ -145,7 +145,7 @@ class _Option extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
+                Icon(selected ? LucideIcons.circleCheck300 : LucideIcons.circle300,
                     size: 18, color: selected ? AppColors.brand : AppColors.textHint),
                 const SizedBox(width: Sp.sm),
                 Expanded(
@@ -194,7 +194,7 @@ class _EmployeeRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(checked ? LucideIcons.squareCheck : LucideIcons.square,
+                Icon(checked ? LucideIcons.squareCheck300 : LucideIcons.square300,
                     size: 18, color: checked ? AppColors.brand : AppColors.textHint),
                 const SizedBox(width: Sp.sm),
                 Expanded(

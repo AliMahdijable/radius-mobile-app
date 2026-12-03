@@ -157,16 +157,16 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
             Align(alignment: AlignmentDirectional.centerStart, child: ToneChip(label: st.label, tone: st.tone)),
           const SizedBox(height: Sp.md),
           NationalInfoGroup(children: [
-            NationalInfoRow(icon: LucideIcons.user, label: 'المشترك', value: customer ?? '—'),
+            NationalInfoRow(icon: LucideIcons.user300, label: 'المشترك', value: customer ?? '—'),
             if ((d.zone ?? row.zone)?.name.isNotEmpty == true)
-              NationalInfoRow(icon: LucideIcons.mapPin, label: 'الزون', value: (d.zone ?? row.zone)!.name, ltr: true),
-            if (d.address != null) NationalInfoRow(icon: LucideIcons.house, label: 'العنوان', value: d.address!),
-            NationalInfoRow(icon: LucideIcons.clock, label: 'أُنشئت', value: nationalTime(d.createdAt), ltr: true),
-            if (d.modifiedAt != null) NationalInfoRow(icon: LucideIcons.refreshCw, label: 'آخر تحديث', value: nationalTime(d.modifiedAt), ltr: true),
-            if (d.closedAt != null) NationalInfoRow(icon: LucideIcons.calendarCheck, label: 'أُغلقت', value: nationalTime(d.closedAt), ltr: true),
+              NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: (d.zone ?? row.zone)!.name, ltr: true),
+            if (d.address != null) NationalInfoRow(icon: LucideIcons.house300, label: 'العنوان', value: d.address!),
+            NationalInfoRow(icon: LucideIcons.clock300, label: 'أُنشئت', value: nationalTime(d.createdAt), ltr: true),
+            if (d.modifiedAt != null) NationalInfoRow(icon: LucideIcons.refreshCw300, label: 'آخر تحديث', value: nationalTime(d.modifiedAt), ltr: true),
+            if (d.closedAt != null) NationalInfoRow(icon: LucideIcons.calendarCheck300, label: 'أُغلقت', value: nationalTime(d.closedAt), ltr: true),
             if (d.ticket != null)
               NationalInfoRow(
-                icon: LucideIcons.headset,
+                icon: LucideIcons.headset300,
                 label: 'تذكرة مرتبطة',
                 value: d.ticket!.name.isNotEmpty ? d.ticket!.name : (d.ticket!.id ?? '—'),
                 ltr: true,
@@ -180,7 +180,7 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
                   ? FilledButton.icon(
                       key: const ValueKey('national-install-open'),
                       onPressed: () => _openInstall(d),
-                      icon: Icon(nationalWriteLocked ? LucideIcons.lock : LucideIcons.wrench, size: 18),
+                      icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : LucideIcons.wrench300, size: 18),
                       label: Text('تركيب الجهاز', style: AppType.label(color: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand)),
                       style: FilledButton.styleFrom(
                         backgroundColor: nationalWriteLocked ? AppColors.surfaceDisabled : AppColors.brand,
@@ -190,7 +190,7 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
                   : OutlinedButton.icon(
                       key: const ValueKey('national-install-done'),
                       onPressed: () => _openInstall(d),
-                      icon: const Icon(LucideIcons.wrench, size: 18),
+                      icon: const Icon(LucideIcons.wrench300, size: 18),
                       label: const Text('معلومات التركيب'),
                     ),
             ),
@@ -246,7 +246,7 @@ class _NationalTaskSheetState extends State<NationalTaskSheet> {
     }
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.clipboardList,
+        icon: LucideIcons.clipboardList300,
         title: title,
         subtitle: customer ?? 'مهمّة',
         onClose: () => Navigator.of(context).pop(),
@@ -267,10 +267,10 @@ class _ReloadErrorRow extends StatelessWidget {
     Theme.of(context); // theme-dep
     return Row(
       children: [
-        Icon(LucideIcons.circleAlert, size: 16, color: AppColors.error),
+        Icon(LucideIcons.circleAlert300, size: 16, color: AppColors.error),
         const SizedBox(width: Sp.sm),
         Expanded(child: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
-        TextButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw, size: 15), label: const Text('إعادة')),
+        TextButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: const Text('إعادة')),
       ],
     );
   }
@@ -344,7 +344,7 @@ class NationalPortalLockBox extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.lock, size: 16, color: AppColors.textLow)),
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.lock300, size: 16, color: AppColors.textLow)),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Column(
@@ -440,7 +440,7 @@ class _NationalRequestCommentsState extends State<NationalRequestComments> {
       list = Row(
         children: [
           Expanded(child: Text(p.error!, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.muted())),
-          TextButton.icon(onPressed: _reload, icon: const Icon(LucideIcons.refreshCw, size: 15), label: const Text('إعادة')),
+          TextButton.icon(onPressed: _reload, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: const Text('إعادة')),
         ],
       );
     } else if (p.rows.isEmpty && (p.pending || p.loading || p.page == 0)) {

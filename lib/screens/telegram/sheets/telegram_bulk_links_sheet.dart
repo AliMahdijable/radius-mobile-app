@@ -109,7 +109,7 @@ class _BulkSheetState extends State<_BulkSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.megaphone,
+        icon: LucideIcons.megaphone300,
         title: 'بث روابط جماعي',
         subtitle: 'إرسال روابط الربط لكل مَن لم يرتبط بعد',
         tint: AppColors.warningFill,
@@ -147,7 +147,7 @@ class _BulkSheetState extends State<_BulkSheet> {
                         height: 14,
                         child: CircularProgressIndicator(
                             strokeWidth: 1.5, color: AppColors.onBrand))
-                    : const Icon(LucideIcons.send, size: 16),
+                    : const Icon(LucideIcons.send300, size: 16),
                 label: Text('أرسل لـ${_preview!.eligible} مشترك',
                     style: TextStyle(
                       fontFamily: AppType.family,

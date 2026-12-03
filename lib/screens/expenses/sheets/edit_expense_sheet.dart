@@ -132,14 +132,14 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
     final dateLabel = iqDateOf(_date);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.pencil,
+        icon: LucideIcons.pencil300,
         title: 'تعديل المصروف',
         subtitle: (widget.companyName ?? '').trim().isEmpty ? '' : 'في «${widget.companyName!.trim()}»',
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _submitting ? 'جارٍ التعديل...' : 'حفظ التعديل',
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         enabled: !_submitting && _amount > 0,
         busy: _submitting,
         onPressed: _submit,
@@ -204,7 +204,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.calendar,
+                    Icon(LucideIcons.calendar300,
                         size: 16, color: AppColors.textMid),
                     const SizedBox(width: 8),
                     Expanded(
@@ -213,7 +213,7 @@ class _EditExpenseSheetState extends State<_EditExpenseSheet> {
                         style: AppType.input(color: AppColors.textHi),
                       ),
                     ),
-                    Icon(LucideIcons.chevronDown,
+                    Icon(LucideIcons.chevronDown300,
                         size: 14, color: AppColors.textLow),
                   ],
                 ),

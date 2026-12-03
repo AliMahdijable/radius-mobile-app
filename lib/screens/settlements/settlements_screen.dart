@@ -412,7 +412,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
               onPressed: _load,
               tooltip: 'common.refresh'.tr(),
               icon:
-                  Icon(LucideIcons.refreshCw, size: 18, color: AppColors.textMid),
+                  Icon(LucideIcons.refreshCw300, size: 18, color: AppColors.textMid),
             ),
           ],
         ),
@@ -450,7 +450,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
         label: _startMode == 2
             ? 'settle.start_button_now'.tr()
             : 'settle.start_button_date'.tr(),
-        icon: LucideIcons.play,
+        icon: LucideIcons.play300,
         busy: _starting,
         onPressed: _start,
       );
@@ -458,7 +458,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
       final any = cur.moveCount > 0 || cur.openingBalance != 0;
       bar = SheetFooterBar(
         label: any ? 'settle.settle_now'.tr() : 'settle.nothing_to_settle'.tr(),
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         enabled: any,
         onPressed: _openSettle,
       );
@@ -488,7 +488,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
         padding: pad,
         children: [
           _StateCard(
-            icon: notInstalled ? LucideIcons.wallet : LucideIcons.circleAlert,
+            icon: notInstalled ? LucideIcons.wallet300 : LucideIcons.circleAlert300,
             text: notInstalled
                 ? 'settle.not_installed'.tr()
                 : (_error ?? 'common.load_failed'.tr()),
@@ -509,7 +509,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
             _startCard(cur)
           else
             _StateCard(
-                icon: LucideIcons.wallet, text: 'settle.no_start_perm'.tr()),
+                icon: LucideIcons.wallet300, text: 'settle.no_start_perm'.tr()),
         ],
       );
     }
@@ -555,7 +555,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 RpTitle(
-                  icon: LucideIcons.users,
+                  icon: LucideIcons.users300,
                   title: 'settle.collectors_title'.tr(),
                   tone: RpTone.info,
                   trailing: Text('${cur.collectors.length}', style: AppType.pillBold(color: AppColors.textMid)),
@@ -601,7 +601,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered300,
             title: 'settle.movements_title'.tr(),
             tone: RpTone.neutral,
             trailing: Text('${formatIQD(cur.moveCount)} حركة', style: AppType.pillBold(color: AppColors.textMid)),
@@ -688,7 +688,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.archive,
+            icon: LucideIcons.archive300,
             title: 'settle.history_title'.tr(),
             tone: RpTone.brand,
             trailing: _historyTotal > 0 ? Text('$_historyTotal', style: AppType.pillBold(color: AppColors.textMid)) : null,
@@ -767,7 +767,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
                   color: AppTone.brand.softBg,
                   borderRadius: BorderRadius.circular(R.icon),
                 ),
-                child: Icon(LucideIcons.wallet,
+                child: Icon(LucideIcons.wallet300,
                     size: 20, color: AppTone.brand.fill),
               ),
               const SizedBox(width: Sp.md),
@@ -823,7 +823,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
                         ? 'settle.start_date'.tr()
                         : 'settle.start_date_value'
                             .tr(namedArgs: {'date': _ymd(_startDate!)}),
-                    icon: LucideIcons.calendar,
+                    icon: LucideIcons.calendar300,
                     selected: _startMode == 3,
                     onTap: () async {
                       setState(() => _startMode = 3);
@@ -1037,13 +1037,13 @@ class _BoxCard extends StatelessWidget {
           if (negative)
             _Note(
               tone: AppTone.danger,
-              icon: LucideIcons.triangleAlert,
+              icon: LucideIcons.triangleAlert300,
               text: 'settle.negative_warning'.tr(),
             ),
           if (cur.newDebts.sum > 0)
             _Note(
               tone: AppTone.neutral,
-              icon: LucideIcons.info,
+              icon: LucideIcons.info300,
               text: 'settle.new_debts_info'.tr(namedArgs: {
                 'amt': settleMoney(cur.newDebts.sum),
                 'n': '${cur.newDebts.count}',
@@ -1051,7 +1051,7 @@ class _BoxCard extends StatelessWidget {
             ),
           Row(
             children: [
-              RpIconBox(icon: LucideIcons.wallet, tone: tone, size: 36),
+              RpIconBox(icon: LucideIcons.wallet300, tone: tone, size: 36),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(
@@ -1093,29 +1093,29 @@ class _BoxKpis extends StatelessWidget {
           id: 'opening',
           label: (head == null || head.isOpening) ? 'settle.opening_balance'.tr() : 'settle.carried_balance'.tr(),
           value: cur.openingBalance,
-          icon: LucideIcons.history,
+          icon: LucideIcons.history300,
           tone: RpTone.neutral,
         ),
-      RpKpi(id: 'cash', label: 'settle.cash_activations'.tr(), value: cur.cashActivations.sum, icon: LucideIcons.zap, tone: RpTone.money, hint: n(cur.cashActivations.count)),
-      RpKpi(id: 'payments', label: 'settle.debt_payments'.tr(), value: cur.debtPayments.sum, icon: LucideIcons.handCoins, tone: RpTone.money, hint: n(cur.debtPayments.count)),
+      RpKpi(id: 'cash', label: 'settle.cash_activations'.tr(), value: cur.cashActivations.sum, icon: LucideIcons.zap300, tone: RpTone.money, hint: n(cur.cashActivations.count)),
+      RpKpi(id: 'payments', label: 'settle.debt_payments'.tr(), value: cur.debtPayments.sum, icon: LucideIcons.handCoins300, tone: RpTone.money, hint: n(cur.debtPayments.count)),
       // بيع المواد نقداً (قسم «المبيعات») — حين يوجد بالفترة؛ صافيه سالبٌ (إلغاءاتٌ أكثر) ⇒ أحمر بإشارته
       if (cur.salesCash.count > 0)
         RpKpi(
           id: 'sales',
           label: 'settle.sales_cash'.tr(),
           value: cur.salesCash.sum,
-          icon: LucideIcons.shoppingCart,
+          icon: LucideIcons.shoppingCart300,
           tone: cur.salesCash.sum < 0 ? RpTone.loss : RpTone.money,
           hint: n(cur.salesCash.count),
         ),
-      RpKpi(id: 'expenses', label: 'settle.expenses'.tr(), value: cur.expenses.sum, icon: LucideIcons.receipt, tone: RpTone.loss, hint: n(cur.expenses.count)),
+      RpKpi(id: 'expenses', label: 'settle.expenses'.tr(), value: cur.expenses.sum, icon: LucideIcons.receipt300, tone: RpTone.loss, hint: n(cur.expenses.count)),
       // شراء المخزون «من الصندوق» خارجٌ كالمصاريف، وما رجّعه المورّد داخل
       if (cur.goodsPurchases.count > 0)
         RpKpi(
           id: 'goods',
           label: goods.label,
           value: cur.goodsPurchases.sum.abs(),
-          icon: LucideIcons.packagePlus,
+          icon: LucideIcons.packagePlus300,
           tone: goods.out ? RpTone.loss : RpTone.money,
           hint: n(cur.goodsPurchases.count),
         ),
@@ -1125,7 +1125,7 @@ class _BoxKpis extends StatelessWidget {
           id: 'employees',
           label: emp.label,
           value: cur.employeeMoves.sum.abs(),
-          icon: LucideIcons.users,
+          icon: LucideIcons.users300,
           tone: emp.out ? RpTone.loss : RpTone.money,
           hint: n(cur.employeeMoves.count),
         ),
@@ -1135,7 +1135,7 @@ class _BoxKpis extends StatelessWidget {
           id: 'transfers',
           label: tw.label,
           value: cur.transferWithdrawals.sum.abs(),
-          icon: LucideIcons.arrowLeftRight,
+          icon: LucideIcons.arrowLeftRight300,
           tone: tw.out ? RpTone.loss : RpTone.money,
           hint: n(cur.transferWithdrawals.count),
         ),
@@ -1145,7 +1145,7 @@ class _BoxKpis extends StatelessWidget {
           id: 'managers',
           label: mgr.label,
           value: cur.managerMoves.sum.abs(),
-          icon: LucideIcons.userCog,
+          icon: LucideIcons.userCog300,
           tone: mgr.out ? RpTone.loss : RpTone.money,
           hint: n(cur.managerMoves.count),
         ),
@@ -1256,7 +1256,7 @@ class _HistoryTile extends StatelessWidget {
                   ),
                   child: Center(
                     child: r.isOpening
-                        ? Icon(LucideIcons.play, size: 16, color: tone.fill)
+                        ? Icon(LucideIcons.play300, size: 16, color: tone.fill)
                         : Text(
                             '#${r.number}',
                             textDirection: TextDirection.ltr,
@@ -1322,7 +1322,7 @@ class _HistoryTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(width: Sp.xs),
-                Icon(LucideIcons.chevronLeft,
+                Icon(LucideIcons.chevronLeft300,
                     size: 16, color: AppColors.textLow),
               ],
             ),

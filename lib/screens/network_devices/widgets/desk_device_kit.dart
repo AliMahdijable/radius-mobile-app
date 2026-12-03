@@ -192,7 +192,7 @@ class DeskTempTile extends StatelessWidget {
     final tone = Grade.temperature(t);
     final known = text != null;
     return DeskMetricTile(
-      icon: LucideIcons.thermometer,
+      icon: LucideIcons.thermometer300,
       label: label,
       color: known ? tone.fill : AppColors.textLow,
       value: DeskBigValue(text ?? '—', '°C', color: tone.fill),
@@ -227,7 +227,7 @@ class DeskRateTile extends StatelessWidget {
     final color = down ? AppColors.chartLine : AppColors.info;
     final v = bps;
     return DeskMetricTile(
-      icon: down ? LucideIcons.arrowDown : LucideIcons.arrowUp,
+      icon: down ? LucideIcons.arrowDown300 : LucideIcons.arrowUp300,
       label: label ?? (down ? 'أعلى تحميل' : 'أعلى رفع'),
       color: color,
       value: v == null
@@ -519,12 +519,12 @@ class DeskLiveHeader extends StatelessWidget {
       ),
       IconButton(
         onPressed: onRefresh,
-        icon: Icon(LucideIcons.refreshCw, size: 16, color: AppColors.brandAccent),
+        icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.brandAccent),
         tooltip: 'تحديث الآن',
       ),
       IconButton(
         onPressed: onToggle,
-        icon: Icon(monitoring ? LucideIcons.pause : LucideIcons.play,
+        icon: Icon(monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16, color: monitoring ? AppColors.error : AppColors.success),
         tooltip: monitoring ? 'إيقاف المراقبة' : 'بدء المراقبة',
       ),
@@ -742,7 +742,7 @@ class DeskPortFilterBar extends StatelessWidget {
             isDense: true,
             hintText: hint,
             hintStyle: AppType.body(color: AppColors.textLow),
-            prefixIcon: Icon(LucideIcons.search, size: 16, color: AppColors.textLow),
+            prefixIcon: Icon(LucideIcons.search300, size: 16, color: AppColors.textLow),
             contentPadding: const EdgeInsets.symmetric(horizontal: 10),
             filled: true,
             fillColor: AppColors.surfaceSunken,
@@ -867,11 +867,11 @@ class DeskRatePair extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(children: [
-      Icon(LucideIcons.arrowDown, size: 12, color: AppColors.chartLine),
+      Icon(LucideIcons.arrowDown300, size: 12, color: AppColors.chartLine),
       const SizedBox(width: 2),
       Text('$rx', style: AppType.rowValue(color: AppColors.textHi)),
       const SizedBox(width: 8),
-      Icon(LucideIcons.arrowUp, size: 12, color: AppColors.info),
+      Icon(LucideIcons.arrowUp300, size: 12, color: AppColors.info),
       const SizedBox(width: 2),
       Text('$tx', style: AppType.rowValue(color: AppColors.textHi)),
       const SizedBox(width: 4),
@@ -1041,7 +1041,7 @@ class DeskTrafficCard extends StatelessWidget {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.chartLine, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.chartLine300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Flexible(
             child: Text.rich(

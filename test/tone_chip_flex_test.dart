@@ -25,7 +25,7 @@ void main() {
         child: ToneChip(
             label: long,
             tone: AppTone.brand,
-            icon: LucideIcons.messageCircleQuestion),
+            icon: LucideIcons.messageCircleQuestion300),
       ),
     )));
     expect(t.takeException(), isNull);

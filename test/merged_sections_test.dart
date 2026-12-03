@@ -555,7 +555,7 @@ void main() {
     expect(srv.asked.where((a) => a.startsWith('GET /api/telegram/bindings/') && a.endsWith(_kEl)), isNotEmpty);
     expect(find.textContaining('مشترك ايرث'), findsWidgets, reason: 'اسم مشترك ايرث لنك نفسه');
     expect(find.textContaining('سوبرنت خطأ'), findsNothing, reason: 'لا اسم مشترك المفتوحة بنفس الرقم');
-    expect(find.byIcon(LucideIcons.unlink), findsNothing);
+    expect(find.byIcon(LucideIcons.unlink300), findsNothing);
     await down(t);
   });
 }

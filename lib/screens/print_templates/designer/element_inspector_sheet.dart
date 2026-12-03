@@ -47,13 +47,13 @@ Future<void> showElementInspector(
     );
 
 IconData _iconOf(String id) => switch (id) {
-      'logo' => LucideIcons.image,
-      'qr' || 'qr_caption' => LucideIcons.qrCode,
-      'shop_name' || 'title' => LucideIcons.heading,
-      'meta' || 'receipt_no' || 'issued_at' => LucideIcons.hash,
-      'footer' || 'footer_text' || 'issuer' => LucideIcons.alignJustify,
-      _ when receiptSectionCaps.containsKey(id) => LucideIcons.rows3,
-      _ => LucideIcons.type,
+      'logo' => LucideIcons.image300,
+      'qr' || 'qr_caption' => LucideIcons.qrCode300,
+      'shop_name' || 'title' => LucideIcons.heading300,
+      'meta' || 'receipt_no' || 'issued_at' => LucideIcons.hash300,
+      'footer' || 'footer_text' || 'issuer' => LucideIcons.alignJustify300,
+      _ when receiptSectionCaps.containsKey(id) => LucideIcons.rows3300,
+      _ => LucideIcons.type300,
     };
 
 /// أعمدة الصفّ التي تحمل نصّ العنصر (تُطبع كما كُتبت — بلا متغيّرات).
@@ -327,11 +327,11 @@ class ElementInspector extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: _MoveButton(icon: LucideIcons.arrowUp, label: 'للأعلى', onTap: () => c.move(id, -1)),
+              child: _MoveButton(icon: LucideIcons.arrowUp300, label: 'للأعلى', onTap: () => c.move(id, -1)),
             ),
             const SizedBox(width: Sp.sm),
             Expanded(
-              child: _MoveButton(icon: LucideIcons.arrowDown, label: 'للأسفل', onTap: () => c.move(id, 1)),
+              child: _MoveButton(icon: LucideIcons.arrowDown300, label: 'للأسفل', onTap: () => c.move(id, 1)),
             ),
           ],
         ),
@@ -392,7 +392,7 @@ class _Warning extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.warningOnSoft),
+          Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.warningOnSoft),
           const SizedBox(width: Sp.x6),
           Expanded(
             child: Text(text, style: AppType.bodyStrong(color: AppColors.warningOnSoft), maxLines: 2, overflow: TextOverflow.ellipsis),

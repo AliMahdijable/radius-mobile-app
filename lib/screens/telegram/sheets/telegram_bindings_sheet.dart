@@ -181,7 +181,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
     Theme.of(context);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.link2,
+        icon: LucideIcons.link2300,
         title: 'المرتبطون',
         subtitle: 'المشتركون المربوطون ببوت تلغرام',
         tint: AppColors.channelTelegram,
@@ -205,7 +205,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
               ),
               child: Row(
                 children: [
-                  Icon(LucideIcons.search, size: 16, color: AppColors.textMid),
+                  Icon(LucideIcons.search300, size: 16, color: AppColors.textMid),
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
@@ -222,7 +222,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
                   ),
                   if (_searchCtrl.text.isNotEmpty)
                     IconButton(
-                      icon: Icon(LucideIcons.x,
+                      icon: Icon(LucideIcons.x300,
                           size: 14, color: AppColors.textMid),
                       onPressed: () {
                         _searchCtrl.clear();
@@ -299,7 +299,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
                   borderRadius: BorderRadius.circular(R.button),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(LucideIcons.send,
+                child: const Icon(LucideIcons.send300,
                     size: 15, color: AppColors.channelTelegram),
               ),
               const SizedBox(width: 10),
@@ -353,7 +353,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
               if (!widget.readOnly)
               IconButton(
                 icon:
-                    Icon(LucideIcons.unlink, size: 15, color: AppColors.error),
+                    Icon(LucideIcons.unlink300, size: 15, color: AppColors.error),
                 onPressed: () => _unbind(b),
                 tooltip: 'فكّ الربط',
                 splashRadius: 18,
@@ -372,7 +372,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.userX, size: 40, color: AppColors.textLow),
+          Icon(LucideIcons.userX300, size: 40, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text('لا يوجد مشتركون مربوطون بعد',
               style: AppType.bodyStrong(color: AppColors.textMid)),

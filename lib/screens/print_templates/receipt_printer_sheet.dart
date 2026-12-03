@@ -171,7 +171,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
         final mode = ReceiptPrinterPrefs.mode.value;
         return DesignSheet(
           header: SheetHeaderBar(
-            icon: LucideIcons.printer,
+            icon: LucideIcons.printer300,
             title: 'receipt_printer.title'.tr(),
             subtitle: 'receipt_printer.subtitle'.tr(),
             onClose: () => Navigator.of(context).pop(),
@@ -181,7 +181,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
               : SheetFooterBar(
                   key: const ValueKey('receipt-printer-test'),
                   label: 'receipt_printer.test'.tr(),
-                  icon: LucideIcons.receipt,
+                  icon: LucideIcons.receipt300,
                   busy: _testing,
                   enabled: ReceiptPrinterPrefs.enabled,
                   onPressed: _test,
@@ -195,7 +195,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
                   children: [
                     _Tile(
                       key: const ValueKey('receipt-mode-system'),
-                      icon: LucideIcons.appWindow,
+                      icon: LucideIcons.appWindow300,
                       title: 'receipt_printer.mode_system'.tr(),
                       subtitle: 'receipt_printer.mode_system_desc'.tr(),
                       selected: mode == ReceiptPrinterMode.system,
@@ -204,7 +204,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
                     const SizedBox(height: Sp.xs),
                     _Tile(
                       key: const ValueKey('receipt-mode-bluetooth'),
-                      icon: LucideIcons.bluetooth,
+                      icon: LucideIcons.bluetooth300,
                       title: 'receipt_printer.mode_bluetooth'.tr(),
                       subtitle: ReceiptPrinterPrefs.isIos
                           ? 'receipt_printer.mode_bluetooth_desc_ios'.tr()
@@ -264,7 +264,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
     final selected = mode == ReceiptPrinterMode.builtin;
     return _Tile(
       key: const ValueKey('receipt-mode-builtin'),
-      icon: LucideIcons.tabletSmartphone,
+      icon: LucideIcons.tabletSmartphone300,
       title: 'receipt_printer.mode_builtin'.tr(),
       subtitle: absent
           ? 'receipt_printer.issue_builtin_missing'.tr()
@@ -289,7 +289,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
       children.add(_Banner(
         key: const ValueKey('receipt-printer-issue'),
         tone: AppTone.warning,
-        icon: issue == PrintIssue.btOff ? LucideIcons.bluetoothOff : LucideIcons.circleAlert,
+        icon: issue == PrintIssue.btOff ? LucideIcons.bluetoothOff300 : LucideIcons.circleAlert300,
         text: receiptPrinterIssueText(issue, saved?.name ?? ''),
         action: switch (issue) {
           PrintIssue.permissionBlocked => 'receipt_printer.open_settings'.tr(),
@@ -305,7 +305,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
     if (saved != null && !devices.any((d) => d.id == saved.id)) {
       children.add(_Tile(
         key: ValueKey('receipt-device-${saved.id}'),
-        icon: LucideIcons.printer,
+        icon: LucideIcons.printer300,
         title: saved.name,
         subtitle: 'receipt_printer.saved_device'.tr(),
         selected: true,
@@ -316,7 +316,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
       if (children.isNotEmpty) children.add(const SizedBox(height: Sp.xs));
       children.add(_Tile(
         key: ValueKey('receipt-device-${d.id}'),
-        icon: d.printer ? LucideIcons.printer : LucideIcons.bluetooth,
+        icon: d.printer ? LucideIcons.printer300 : LucideIcons.bluetooth300,
         title: d.name.isEmpty ? d.id : d.name,
         subtitle: d.leOnly
             ? 'receipt_printer.le_only'.tr()
@@ -330,7 +330,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
       children.add(_Banner(
         key: const ValueKey('receipt-printer-empty'),
         tone: AppTone.info,
-        icon: LucideIcons.info,
+        icon: LucideIcons.info300,
         text: ios ? 'receipt_printer.none_found_ios'.tr() : 'receipt_printer.none_paired'.tr(),
         action: ios ? null : 'receipt_printer.bt_settings'.tr(),
         onAction: () => _fixIssue(PrintIssue.btOff),
@@ -342,7 +342,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
       child: TextButton.icon(
         key: const ValueKey('receipt-printer-refresh'),
         onPressed: _searching ? null : _discover,
-        icon: Icon(ios ? LucideIcons.bluetoothSearching : LucideIcons.refreshCw, size: 16, color: AppColors.brand),
+        icon: Icon(ios ? LucideIcons.bluetoothSearching300 : LucideIcons.refreshCw300, size: 16, color: AppColors.brand),
         label: Text(
           ios ? 'receipt_printer.search'.tr() : 'receipt_printer.refresh'.tr(),
           style: AppType.bodyStrong(color: AppColors.brand),
@@ -361,7 +361,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
       child = _Banner(
         key: const ValueKey('receipt-builtin-missing'),
         tone: AppTone.warning,
-        icon: LucideIcons.circleAlert,
+        icon: LucideIcons.circleAlert300,
         text: '${'receipt_printer.issue_builtin_missing'.tr()}\n${'receipt_printer.builtin_other_hint'.tr()}',
         action: 'receipt_printer.recheck'.tr(),
         onAction: _checkBuiltin,
@@ -372,7 +372,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
       child = _Banner(
         key: const ValueKey('receipt-builtin-state'),
         tone: issue == null ? AppTone.success : AppTone.warning,
-        icon: issue == null ? LucideIcons.circleCheck : LucideIcons.circleAlert,
+        icon: issue == null ? LucideIcons.circleCheck300 : LucideIcons.circleAlert300,
         text: issue == null
             ? (info.paperMm > 0
                 ? 'receipt_printer.builtin_ready_paper'.tr(args: [name, '${info.paperMm}'])
@@ -413,7 +413,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
       return _Banner(
         key: const ValueKey('receipt-printer-result'),
         tone: confirmed ? AppTone.success : AppTone.info,
-        icon: confirmed ? LucideIcons.circleCheck : LucideIcons.send,
+        icon: confirmed ? LucideIcons.circleCheck300 : LucideIcons.send300,
         text: confirmed ? 'receipt_printer.test_confirmed'.tr() : 'receipt_printer.test_sent'.tr(),
       );
     }
@@ -421,7 +421,7 @@ class _ReceiptPrinterSheetState extends State<ReceiptPrinterSheet> {
     return _Banner(
       key: const ValueKey('receipt-printer-result'),
       tone: r.uncertain ? AppTone.warning : AppTone.danger,
-      icon: r.uncertain ? LucideIcons.triangleAlert : LucideIcons.circleAlert,
+      icon: r.uncertain ? LucideIcons.triangleAlert300 : LucideIcons.circleAlert300,
       text: r.uncertain
           ? '${'receipt_printer.uncertain_title'.tr()} — ${receiptPrinterIssueText(issue, r.printer ?? '')}'
           : receiptPrinterIssueText(issue, r.printer ?? ''),

@@ -172,6 +172,11 @@
     "check_company": "Selected company “{}” — make sure the account belongs to it"
   },
   "settings": {
+    "search_hint": "Search settings",
+    "group_account": "My account",
+    "group_data": "Data & devices",
+    "group_look": "Appearance & language",
+    "group_app": "App",
     "title": "Settings",
     "app": "App",
     "account": "Account",
@@ -709,6 +714,7 @@
     "ago_minutes_n": "{n} min ago"
   },
   "reports": {
+    "group_act_activity": "Activations & activity",
     "group_money": "Money & debts",
     "group_activations": "Activations",
     "group_activity": "Sessions & activity",
@@ -876,6 +882,17 @@
     "usage_missing": "{} without a usage reading — at the end of the list"
   },
   "more": {
+    "attention": "Waiting for you",
+    "search_hint": "Search sections",
+    "no_results": "No section matches",
+    "pending_count": "{} waiting",
+    "group_money": "Money & reports",
+    "group_subs": "Subscribers & services",
+    "group_prices": "Prices & packages",
+    "group_team": "Team & accounts",
+    "group_comms": "Messages & portal",
+    "group_national": "National project",
+    "group_other": "Other",
     "title": "More",
     "subtitle": "Additional modules",
     "reports_hint": "Financial, activations, sessions & activity log",

@@ -202,17 +202,17 @@ void main() {
 
     testWidgets('اختيار شركةٍ أخرى يعرض أجهزتها وحدها و«+» يختفي (الإضافة للمفتوحة وحدها)', (t) async {
       await open(t);
-      expect(find.byIcon(LucideIcons.plus), findsOneWidget);
+      expect(find.byIcon(LucideIcons.plus300), findsOneWidget);
       MergedMode.focus.value = _kB;
       await settle(t, seconds: 1);
       expect(find.text('راوتر الجزيرة'), findsOneWidget);
       expect(find.text('راوتر المركز'), findsNothing);
-      expect(find.byIcon(LucideIcons.plus), findsNothing);
+      expect(find.byIcon(LucideIcons.plus300), findsNothing);
       MergedMode.focus.value = _kA;
       await settle(t, seconds: 1);
       expect(find.text('راوتر المركز'), findsOneWidget);
       expect(find.text('راوتر الجزيرة'), findsNothing);
-      expect(find.byIcon(LucideIcons.plus), findsOneWidget);
+      expect(find.byIcon(LucideIcons.plus300), findsOneWidget);
       await close(t);
     });
 

@@ -229,7 +229,7 @@ class DesignerStepper extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Row(
       children: [
-        _StepButton(icon: LucideIcons.minus, onTap: onMinus),
+        _StepButton(icon: LucideIcons.minus300, onTap: onMinus),
         Expanded(
           child: Text(
             text,
@@ -239,7 +239,7 @@ class DesignerStepper extends StatelessWidget {
             style: AppType.input(),
           ),
         ),
-        _StepButton(icon: LucideIcons.plus, onTap: onPlus),
+        _StepButton(icon: LucideIcons.plus300, onTap: onPlus),
         if (trailing != null) ...[const SizedBox(width: Sp.sm), trailing!],
       ],
     );

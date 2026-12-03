@@ -20,26 +20,26 @@ import '../../../core/widgets/app_sheet.dart';
 /// 2026-07-13: `labelKey` بدل `label` — النص يُترجم عند العرض عبر
 /// `.tr()` (easy_localization) حتى يتبدّل مع اللغة.
 enum ManagerAction {
-  edit('managers.action_edit', LucideIcons.pencil),
-  deposit('managers.action_deposit', LucideIcons.plus),
-  withdraw('managers.action_withdraw', LucideIcons.circleMinus),
-  payDebt('managers.action_pay_debt', LucideIcons.banknote),
-  addPoints('managers.action_add_points', LucideIcons.star),
-  otherDebts('managers.action_other_debts', LucideIcons.receipt),
-  movements('managers.action_movements', LucideIcons.activity),
-  sendInfo('managers.action_send_info', LucideIcons.smartphone),
+  edit('managers.action_edit', LucideIcons.pencil300),
+  deposit('managers.action_deposit', LucideIcons.plus300),
+  withdraw('managers.action_withdraw', LucideIcons.circleMinus300),
+  payDebt('managers.action_pay_debt', LucideIcons.banknote300),
+  addPoints('managers.action_add_points', LucideIcons.star300),
+  otherDebts('managers.action_other_debts', LucideIcons.receipt300),
+  movements('managers.action_movements', LucideIcons.activity300),
+  sendInfo('managers.action_send_info', LucideIcons.smartphone300),
   // 2026-09-13: ربط المدير الفرعيّ ببوت تلغرام الأب.
   // ⚠️ عمليّةٌ مستقلّة لا خيارٌ داخل «إرسال معلومات»: الربط يسبق أيّ
   // إرسال، وإخفاؤه داخل صفيحة إرسالٍ يعني ألّا يجده من لم يُرسل بعد.
-  linkTelegram('managers.action_link_telegram', LucideIcons.send),
+  linkTelegram('managers.action_link_telegram', LucideIcons.send300),
   // 2026-08-26: إظهار كلمة السرّ الحاليّة (طلب المستخدم).
   // مصدرها whatsapp_sessions.admin_password_encrypted — الأدمن الفرعي
   // يجب يسجّل دخول مرّة أولاً حتى تُخزَّن.
-  showPassword('managers.action_show_password', LucideIcons.keyRound),
+  showPassword('managers.action_show_password', LucideIcons.keyRound300),
   // 2026-08-26: نسخ اسم المستخدم — مفيد للـcross-reference بين النظام
   // والأنظمة الأخرى (تذاكر دعم، سجلّات، إلخ).
-  copyUsername('managers.action_copy_username', LucideIcons.copy),
-  delete('managers.action_delete', LucideIcons.trash2);
+  copyUsername('managers.action_copy_username', LucideIcons.copy300),
+  delete('managers.action_delete', LucideIcons.trash2300);
 
   const ManagerAction(this.labelKey, this.icon);
   final String labelKey;
@@ -145,7 +145,7 @@ class _ActionsSheet extends StatelessWidget {
     ];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userCog,
+        icon: LucideIcons.userCog300,
         title: manager.username,
         subtitle: 'managers.operations'.tr(),
         onClose: () => Navigator.of(context).pop(),
@@ -162,20 +162,20 @@ class _ActionsSheet extends StatelessWidget {
               runSpacing: 6,
               children: [
                 _summaryChip(
-                  LucideIcons.wallet,
+                  LucideIcons.wallet300,
                   'managers.chip_balance'.tr(
                       namedArgs: {'amount': formatIQD(manager.balance)}),
                   AppTone.brand,
                 ),
                 if (hasDebt)
                   _summaryChip(
-                    LucideIcons.alertTriangle,
+                    LucideIcons.alertTriangle300,
                     'managers.chip_debt'
                         .tr(namedArgs: {'amount': formatIQD(totalDebt)}),
                     AppTone.warning,
                   ),
                 _summaryChip(
-                  LucideIcons.users,
+                  LucideIcons.users300,
                   'managers.chip_subs'
                       .tr(namedArgs: {'n': '${manager.usersCount}'}),
                   AppTone.brand,

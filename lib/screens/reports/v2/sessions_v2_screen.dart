@@ -270,7 +270,7 @@ class _SessionsV2State extends State<SessionsV2Screen> {
       if ((s.userManager ?? '').isNotEmpty) s.userManager!,
     ].join(' · ');
     return RpRow(
-      icon: s.isOnline ? LucideIcons.wifi : LucideIcons.wifiOff,
+      icon: s.isOnline ? LucideIcons.wifi300 : LucideIcons.wifiOff300,
       tone: s.isOnline ? RpTone.money : RpTone.neutral,
       // «العربي ومن ثم اليوزر»: الاسم عنواناً، واليوزر بسطره تحته ثمّ سطر الشبكة — على 320 ×1.2 كان اليوزر الطويل ينكسر مع IP
       // في سطرٍ واحد ويُقصّ ما بعده؛ بلا اسمٍ السطر كما كان
@@ -503,11 +503,11 @@ class _SessionsV2State extends State<SessionsV2Screen> {
     if (!_merged && _rows == null) {
       parts.add(RpCard(
         child: Column(children: [
-          Icon(LucideIcons.triangleAlert, size: 28, color: AppColors.error),
+          Icon(LucideIcons.triangleAlert300, size: 28, color: AppColors.error),
           const SizedBox(height: Sp.sm),
           Text(_error ?? 'common.load_failed'.tr(), textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
           const SizedBox(height: Sp.md),
-          OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw, size: 16), label: Text('common.retry'.tr())),
+          OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw300, size: 16), label: Text('common.retry'.tr())),
         ]),
       ));
       return _gapped(parts);
@@ -526,10 +526,10 @@ class _SessionsV2State extends State<SessionsV2Screen> {
     final down = v.rows.fold<num>(0, (a, s) => a + s.bytesIn);
     final up = v.rows.fold<num>(0, (a, s) => a + s.bytesOut);
     parts.add(RpKpiGrid(compareWith: '', kpis: [
-      RpKpi(label: _online ? 'المتّصلون' : 'الجلسات', value: v.rows.length, isCount: true, icon: LucideIcons.wifi, tone: RpTone.brand),
-      RpKpi(label: 'المشتركون', value: users.length, isCount: true, icon: LucideIcons.users, tone: RpTone.info),
-      RpKpi(label: 'التحميل', value: down, display: bytes(down), icon: LucideIcons.download, tone: RpTone.money),
-      RpKpi(label: 'الرفع', value: up, display: bytes(up), icon: LucideIcons.upload, tone: RpTone.neutral),
+      RpKpi(label: _online ? 'المتّصلون' : 'الجلسات', value: v.rows.length, isCount: true, icon: LucideIcons.wifi300, tone: RpTone.brand),
+      RpKpi(label: 'المشتركون', value: users.length, isCount: true, icon: LucideIcons.users300, tone: RpTone.info),
+      RpKpi(label: 'التحميل', value: down, display: bytes(down), icon: LucideIcons.download300, tone: RpTone.money),
+      RpKpi(label: 'الرفع', value: up, display: bytes(up), icon: LucideIcons.upload300, tone: RpTone.neutral),
     ]));
     if (!_online && _note != null) {
       parts.add(Text(_note!, style: AppType.micro(color: AppColors.textMid), maxLines: 3));
@@ -598,7 +598,7 @@ class _SessionsV2State extends State<SessionsV2Screen> {
             decoration: InputDecoration(
               isDense: true,
               hintText: _field == 'ip' ? 'ابحث بالـIP' : (_field == 'mac' ? 'ابحث بالـMAC' : 'ابحث باليوزر'),
-              prefixIcon: const Icon(LucideIcons.search, size: 18),
+              prefixIcon: const Icon(LucideIcons.search300, size: 18),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md)),
             ),
           ),

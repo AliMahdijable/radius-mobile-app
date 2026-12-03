@@ -224,7 +224,7 @@ Widget _settlementMock(void Function(TransferPotData) onWithdraw) => Builder(bui
         body: ListView(padding: const EdgeInsets.all(Sp.lg), children: [
           RpCard(
             child: Row(children: [
-              const RpIconBox(icon: LucideIcons.wallet, tone: RpTone.money, size: 36),
+              const RpIconBox(icon: LucideIcons.wallet300, tone: RpTone.money, size: 36),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

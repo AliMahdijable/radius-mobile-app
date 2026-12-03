@@ -95,7 +95,7 @@ class _DirectPrinterSheetState extends State<DirectPrinterSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _PrinterTile(
-                          icon: LucideIcons.appWindow,
+                          icon: LucideIcons.appWindow300,
                           label: 'printer.ask'.tr(),
                           subtitle: 'printer.ask_desc'.tr(),
                           selected: current == null,
@@ -123,7 +123,7 @@ class _DirectPrinterSheetState extends State<DirectPrinterSheet> {
                           for (final p in printers) ...[
                             const SizedBox(height: Sp.xs),
                             _PrinterTile(
-                              icon: LucideIcons.printer,
+                              icon: LucideIcons.printer300,
                               label: p.name,
                               subtitle: [
                                 if (p.isDefault) 'printer.default_tag'.tr(),
@@ -143,7 +143,7 @@ class _DirectPrinterSheetState extends State<DirectPrinterSheet> {
                   onPressed: _testing ? null : _test,
                   icon: _testing
                       ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(LucideIcons.receipt, size: 16),
+                      : const Icon(LucideIcons.receipt300, size: 16),
                   label: Text('printer.test'.tr()),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.brand,

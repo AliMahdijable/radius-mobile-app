@@ -110,7 +110,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
     final ready = !_loading && _loadError == null;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userPen,
+        icon: LucideIcons.userPen300,
         title: 'اسمك في السجلات',
         // قصيرٌ يسعه سطرٌ على ٣٢٠ بخطّ ١٫٢ (كان يُقصّ) — الشرح في الجسم
         subtitle: 'بدل يوزر الصفحة',
@@ -119,7 +119,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
       body: _body(),
       footer: SheetFooterBar(
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: ready && _changed,
         onPressed: () => _save(_ctrl.text),
@@ -147,7 +147,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
             const SizedBox(height: Sp.md),
             OutlinedButton.icon(
               onPressed: _load,
-              icon: const Icon(LucideIcons.refreshCw, size: 14),
+              icon: const Icon(LucideIcons.refreshCw300, size: 14),
               label: const Text('إعادة المحاولة'),
             ),
           ],
@@ -211,7 +211,7 @@ class _ManagerAliasSheetState extends State<ManagerAliasSheet> {
             child: TextButton.icon(
               key: const ValueKey('alias-clear'),
               onPressed: _busy ? null : () => _save(''),
-              icon: Icon(LucideIcons.eraser, size: 16, color: AppColors.textMid),
+              icon: Icon(LucideIcons.eraser300, size: 16, color: AppColors.textMid),
               label: Text('مسح الاسم — ارجع ليوزر الصفحة', style: AppType.label(color: AppColors.textMid)),
             ),
           ),

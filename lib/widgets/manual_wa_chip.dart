@@ -68,7 +68,7 @@ class ManualWaChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                isManual ? LucideIcons.smartphone : LucideIcons.zap,
+                isManual ? LucideIcons.smartphone300 : LucideIcons.zap300,
                 size: compact ? 12 : 13,
                 color: color,
               ),
@@ -91,7 +91,7 @@ class ManualWaChip extends StatelessWidget {
                   color: color.withValues(alpha: 0.25),
                 ),
                 const SizedBox(width: 6),
-                Icon(LucideIcons.arrowRightLeft, size: 11, color: color),
+                Icon(LucideIcons.arrowRightLeft300, size: 11, color: color),
               ],
             ],
           ),
@@ -367,7 +367,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                         borderRadius: BorderRadius.circular(R.chip),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(LucideIcons.messageCircle, color: accent, size: 20),
+                      child: Icon(LucideIcons.messageCircle300, color: accent, size: 20),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -396,7 +396,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(LucideIcons.x, size: 20, color: AppColors.textMid),
+                      icon: Icon(LucideIcons.x300, size: 20, color: AppColors.textMid),
                       onPressed: () => Navigator.of(context).pop(),
                       splashRadius: 20,
                     ),
@@ -478,7 +478,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                             children: [
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
-                                child: Icon(LucideIcons.info, size: 14, color: AppColors.textMid),
+                                child: Icon(LucideIcons.info300, size: 14, color: AppColors.textMid),
                               ),
                               const SizedBox(width: 6),
                               Expanded(
@@ -519,7 +519,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                                       ),
                                     ),
                             icon: Icon(
-                              manualMode ? LucideIcons.smartphone : LucideIcons.send,
+                              manualMode ? LucideIcons.smartphone300 : LucideIcons.send300,
                               size: 15,
                             ),
                             label: Text(
@@ -570,7 +570,7 @@ class _MessageEditor extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(LucideIcons.pencilLine, size: 13, color: AppColors.textMid),
+            Icon(LucideIcons.pencilLine300, size: 13, color: AppColors.textMid),
             const SizedBox(width: 6),
             Expanded(child: Text('عدّل النصّ إن شئت — لهذه الرسالة وحدها', style: AppType.muted())),
           ],
@@ -607,7 +607,7 @@ class _MessageEditor extends StatelessWidget {
             child: TextButton.icon(
               key: const ValueKey('wa-edit-reset'),
               onPressed: onReset,
-              icon: const Icon(LucideIcons.rotateCcw, size: 13),
+              icon: const Icon(LucideIcons.rotateCcw300, size: 13),
               label: const Text('النصّ الأصليّ'),
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
@@ -678,7 +678,7 @@ class _TargetRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(selected ? LucideIcons.squareCheck : LucideIcons.square, size: 16, color: fg),
+                Icon(selected ? LucideIcons.squareCheck300 : LucideIcons.square300, size: 16, color: fg),
                 const SizedBox(width: 8),
                 // الاسم بسطره كاملاً، والرقم يأخذ ما بقي: يصغر ولا يُقصّ (الأجنبيّ الطويل على ٣٢٠ × ١٫٢)
                 Text(
@@ -742,7 +742,7 @@ class _RiskBanner extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 10),
           child: Row(
             children: [
-              Icon(LucideIcons.info, size: 13, color: AppColors.textMid),
+              Icon(LucideIcons.info300, size: 13, color: AppColors.textMid),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -770,7 +770,7 @@ class _RiskBanner extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(LucideIcons.triangleAlert,
+              Icon(LucideIcons.triangleAlert300,
                   size: 16, color: AppColors.error),
               const SizedBox(width: 8),
               Expanded(

@@ -99,14 +99,14 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
     final d = widget.discount;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.tag,
+        icon: LucideIcons.tag300,
         title: 'تعديل الخصم',
         subtitle: '',
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _submitting ? 'جارٍ التعديل...' : 'حفظ التعديل',
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         enabled: !_submitting && _amount >= 0,
         busy: _submitting,
         onPressed: _submit,
@@ -135,7 +135,7 @@ class _EditDiscountSheetState extends State<_EditDiscountSheet> {
               // التسمية داخله. مرنٌ واحدٌ لا اثنان يقتسمان.
               child: Row(
                 children: [
-                  Icon(LucideIcons.tag, size: 13, color: AppColors.textMid),
+                  Icon(LucideIcons.tag300, size: 13, color: AppColors.textMid),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Row(

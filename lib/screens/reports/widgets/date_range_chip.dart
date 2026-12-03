@@ -200,7 +200,7 @@ class DateRangeChipBar extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.calendarDays, size: 15, color: AppColors.brand),
+              Icon(LucideIcons.calendarDays300, size: 15, color: AppColors.brand),
               const SizedBox(width: 8),
               // تواريخ (أرقام): تصغر حين تضيق ولا تُقصّ بـ«…» (قاعدة المالك: الرقم يصغر ولا يُقصّ) — وحيث تتّسع فكما كانت.
               Expanded(
@@ -217,7 +217,7 @@ class DateRangeChipBar extends StatelessWidget {
               const SizedBox(width: 6),
               Text('reports.range_pick'.tr(), style: AppType.labelBold(color: AppColors.brand)),
               const SizedBox(width: 2),
-              Icon(LucideIcons.chevronDown, size: 13, color: AppColors.brand),
+              Icon(LucideIcons.chevronDown300, size: 13, color: AppColors.brand),
             ],
           ),
         ),

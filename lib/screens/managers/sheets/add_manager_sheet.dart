@@ -28,7 +28,7 @@ class _AddManagerSheet extends StatelessWidget {
     return ManagerFormSheet(
       title: 'مدير جديد',
       subtitle: 'إضافة مدير فرعي',
-      icon: LucideIcons.userPlus,
+      icon: LucideIcons.userPlus300,
       accent: AppColors.brandAccent,
       submitLabel: 'إنشاء',
       requirePassword: true,

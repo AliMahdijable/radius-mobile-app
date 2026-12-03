@@ -136,7 +136,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     final dateLabel = iqDateOf(_date);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.receipt,
+        icon: LucideIcons.receipt300,
         title: 'مصروف جديد',
         subtitle: _companyLine(widget.companyName),
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
@@ -147,7 +147,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
             : (_amount > 0
                 ? 'تسجيل $kCurrencyCode ${formatIQD(_amount)}'
                 : 'تسجيل المصروف'),
-        icon: LucideIcons.receipt,
+        icon: LucideIcons.receipt300,
         enabled: !_submitting && _amount > 0,
         busy: _submitting,
         onPressed: _submit,
@@ -203,7 +203,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.calendar,
+                    Icon(LucideIcons.calendar300,
                         size: 16, color: AppColors.textMid),
                     const SizedBox(width: 8),
                     Expanded(
@@ -212,7 +212,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                         style: AppType.input(color: AppColors.textHi),
                       ),
                     ),
-                    Icon(LucideIcons.chevronDown,
+                    Icon(LucideIcons.chevronDown300,
                         size: 14, color: AppColors.textLow),
                   ],
                 ),
@@ -230,7 +230,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               hintStyle: AppType.input(color: AppColors.textLow),
               prefixIcon: Padding(
                 padding: const EdgeInsets.only(left: 8, right: 4, bottom: 16),
-                child: Icon(LucideIcons.fileText,
+                child: Icon(LucideIcons.fileText300,
                     size: 16, color: AppColors.textMid),
               ),
               prefixIconConstraints:
@@ -328,7 +328,7 @@ class _AmountField extends StatelessWidget {
                   suffixText: kCurrencyCode,
                   suffixIcon: controller.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(LucideIcons.x, size: 16),
+                          icon: const Icon(LucideIcons.x300, size: 16),
                           onPressed: onClear,
                           visualDensity: VisualDensity.compact,
                         )

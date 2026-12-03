@@ -381,14 +381,14 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
     if (d == null) {
       return [
         _Notice(
-            icon: LucideIcons.triangleAlert,
+            icon: LucideIcons.triangleAlert300,
             color: AppColors.error,
             text: _error ?? 'pkgdist.fetch_failed'.tr()),
         const SizedBox(height: Sp.sm),
         Center(
           child: OutlinedButton.icon(
             onPressed: _load,
-            icon: const Icon(LucideIcons.refreshCw, size: 16),
+            icon: const Icon(LucideIcons.refreshCw300, size: 16),
             label: Text('pkgdist.retry'.tr()),
           ),
         ),
@@ -397,7 +397,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
     final t = d.totals;
     final kpis = <Widget>[
       _Kpi(
-        icon: LucideIcons.users,
+        icon: LucideIcons.users300,
         color: AppColors.brand,
         label: 'pkgdist.subscribers_now'.tr(),
         value: _count(t.subscribersTotal),
@@ -407,14 +407,14 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
                 .tr(namedArgs: {'n': _count(t.subscribersActive)}),
       ),
       _Kpi(
-        icon: LucideIcons.zap,
+        icon: LucideIcons.zap300,
         color: AppColors.info,
         label: 'pkgdist.activations'.tr(),
         value: _count(t.activations),
         hint: 'pkgdist.extensions_n'.tr(namedArgs: {'n': _count(t.extensions)}),
       ),
       _Kpi(
-        icon: LucideIcons.coins,
+        icon: LucideIcons.coins300,
         color: AppColors.anomaly,
         label: 'pkgdist.revenue'.tr(),
         value: _money(t.revenue),
@@ -422,7 +422,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
       ),
       if (d.owner)
         _Kpi(
-          icon: LucideIcons.trendingUp,
+          icon: LucideIcons.trendingUp300,
           color: AppColors.success,
           label: 'pkgdist.profit_total'.tr(),
           value: _signed(t.profitTotal),
@@ -436,7 +436,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
         ),
       if (d.owner)
         _Kpi(
-          icon: LucideIcons.sparkles,
+          icon: LucideIcons.sparkles300,
           color: AppColors.warning,
           label: 'pkgdist.profit_est'.tr(),
           value: _signed(t.profitEstimated),
@@ -468,7 +468,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
       for (final p in d.unavailableParts) ...[
         const SizedBox(height: Sp.sm),
         _Notice(
-            icon: LucideIcons.triangleAlert,
+            icon: LucideIcons.triangleAlert300,
             color: AppColors.warning,
             text: packagePartText(p)),
       ],
@@ -482,7 +482,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
           !_dismissed.contains('cost_partial')) ...[
         const SizedBox(height: Sp.sm),
         _Notice(
-          icon: LucideIcons.info,
+          icon: LucideIcons.info300,
           color: AppColors.info,
           text: 'pkgdist.cost_partial'.tr(namedArgs: {
             'known': _count(t.costKnownRows),
@@ -494,7 +494,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
       if (d.owner && t.estimateMissingPackages > 0 && !_dismissed.contains('estimate_missing')) ...[
         const SizedBox(height: Sp.sm),
         _Notice(
-          icon: LucideIcons.info,
+          icon: LucideIcons.info300,
           color: AppColors.info,
           text: 'pkgdist.estimate_missing'
               .tr(namedArgs: {'n': '${t.estimateMissingPackages}'}),
@@ -504,7 +504,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
       if (d.subscribersPartial && !_dismissed.contains('partial')) ...[
         const SizedBox(height: Sp.sm),
         _Notice(
-          icon: LucideIcons.info,
+          icon: LucideIcons.info300,
           color: AppColors.info,
           text: 'pkgdist.partial'.tr(),
           onDismiss: () => _dismiss('partial'),
@@ -513,7 +513,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
       const SizedBox(height: Sp.md),
       if (d.rows.isEmpty)
         _Notice(
-            icon: LucideIcons.package,
+            icon: LucideIcons.package300,
             color: AppColors.textLow,
             text: 'pkgdist.empty_period'.tr())
       else ...[
@@ -540,7 +540,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(LucideIcons.info, size: 14, color: AppColors.textLow),
+            child: Icon(LucideIcons.info300, size: 14, color: AppColors.textLow),
           ),
           const SizedBox(width: 6),
           Expanded(
@@ -599,12 +599,12 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
     final ok = _mergedOk;
     if (ok.isEmpty) {
       return [
-        _Notice(icon: LucideIcons.triangleAlert, color: AppColors.error, text: 'pkgdist.fetch_failed'.tr()),
+        _Notice(icon: LucideIcons.triangleAlert300, color: AppColors.error, text: 'pkgdist.fetch_failed'.tr()),
         const SizedBox(height: Sp.sm),
         Center(
           child: OutlinedButton.icon(
             onPressed: _load,
-            icon: const Icon(LucideIcons.refreshCw, size: 16),
+            icon: const Icon(LucideIcons.refreshCw300, size: 16),
             label: Text('pkgdist.retry'.tr()),
           ),
         ),
@@ -629,7 +629,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
     String notIn(List<String> names) => 'لا يشمل: ${names.join('، ')}';
     final kpis = <Widget>[
       _Kpi(
-        icon: LucideIcons.users,
+        icon: LucideIcons.users300,
         color: AppColors.brand,
         label: 'pkgdist.subscribers_now'.tr(),
         value: _count(sumOf((r) => r.totals.subscribersTotal)),
@@ -638,7 +638,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
             : 'pkgdist.active_n'.tr(namedArgs: {'n': _count(sumOf((r) => r.totals.subscribersActive))}),
       ),
       _Kpi(
-        icon: LucideIcons.zap,
+        icon: LucideIcons.zap300,
         color: AppColors.info,
         label: 'pkgdist.activations'.tr(),
         value: _count(sumOf((r) => r.totals.activations)),
@@ -647,7 +647,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
             : 'pkgdist.extensions_n'.tr(namedArgs: {'n': _count(sumOf((r) => r.totals.extensions))}),
       ),
       _Kpi(
-        icon: LucideIcons.coins,
+        icon: LucideIcons.coins300,
         color: AppColors.anomaly,
         label: 'pkgdist.revenue'.tr(),
         value: _money(revenue),
@@ -655,7 +655,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
       ),
       if (owner)
         _Kpi(
-          icon: LucideIcons.trendingUp,
+          icon: LucideIcons.trendingUp300,
           color: AppColors.success,
           label: 'pkgdist.profit_total'.tr(),
           value: _signed(profit),
@@ -668,7 +668,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
         ),
       if (owner)
         _Kpi(
-          icon: LucideIcons.sparkles,
+          icon: LucideIcons.sparkles300,
           color: AppColors.warning,
           label: 'pkgdist.profit_est'.tr(),
           value: _signed(est),
@@ -729,18 +729,18 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
       for (final e in ok)
         for (final part in e.r.unavailableParts) ...[
           const SizedBox(height: Sp.sm),
-          _Notice(icon: LucideIcons.triangleAlert, color: AppColors.warning, text: '«${e.c.name}»: ${packagePartText(part)}'),
+          _Notice(icon: LucideIcons.triangleAlert300, color: AppColors.warning, text: '«${e.c.name}»: ${packagePartText(part)}'),
         ],
       for (final e in ok)
         if (e.r.subscribersPartial) ...[
           const SizedBox(height: Sp.sm),
-          _Notice(icon: LucideIcons.info, color: AppColors.info, text: '«${e.c.name}»: ${'pkgdist.partial'.tr()}'),
+          _Notice(icon: LucideIcons.info300, color: AppColors.info, text: '«${e.c.name}»: ${'pkgdist.partial'.tr()}'),
         ],
       const SizedBox(height: Sp.md),
       MergedBreakdownCard(rows: breakdown),
       const SizedBox(height: Sp.md),
       if (rows.isEmpty)
-        _Notice(icon: LucideIcons.package, color: AppColors.textLow, text: 'pkgdist.empty_period'.tr())
+        _Notice(icon: LucideIcons.package300, color: AppColors.textLow, text: 'pkgdist.empty_period'.tr())
       else ...[
         Align(
           alignment: AlignmentDirectional.centerEnd,
@@ -765,7 +765,7 @@ class _PackageDistributionScreenState extends State<PackageDistributionScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(LucideIcons.info, size: 14, color: AppColors.textLow),
+            child: Icon(LucideIcons.info300, size: 14, color: AppColors.textLow),
           ),
           const SizedBox(width: 6),
           Expanded(child: Text('pkgdist.footnote'.tr(), style: AppType.micro(color: AppColors.textLow))),
@@ -998,7 +998,7 @@ class _PackageCard extends StatelessWidget {
                         AnimatedRotation(
                           turns: expanded ? 0.5 : 0,
                           duration: const Duration(milliseconds: 180),
-                          child: Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textMid),
+                          child: Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textMid),
                         ),
                       ],
                     ),
@@ -1118,7 +1118,7 @@ class _Notice extends StatelessWidget {
                 message: 'pkgdist.dismiss'.tr(),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(start: Sp.sm, top: 1, bottom: 1),
-                  child: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+                  child: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                 ),
               ),
             ),

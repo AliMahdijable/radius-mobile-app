@@ -70,7 +70,7 @@ class DeviceCheckText {
         title: unreachableTitle(icmpTried: c.icmpTried),
         detail: unreachableHint,
         tone: AppTone.danger,
-        icon: LucideIcons.wifiOff,
+        icon: LucideIcons.wifiOff300,
       );
     }
     final svcDown = _serviceDown(d, c);
@@ -80,7 +80,7 @@ class DeviceCheckText {
         title: reachableTitle(via: c.via, port: c.port),
         detail: dataErrorHint,
         tone: AppTone.warning,
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
       );
     }
     return DeviceCheckNote(
@@ -90,7 +90,7 @@ class DeviceCheckText {
           : reachableTitle(via: c.via, port: c.port),
       detail: svcDown ? '${checkSettings(d)} — ${service(d)} لا يردّ' : checkSettings(d),
       tone: AppTone.warning,
-      icon: LucideIcons.triangleAlert,
+      icon: LucideIcons.triangleAlert300,
     );
   }
 

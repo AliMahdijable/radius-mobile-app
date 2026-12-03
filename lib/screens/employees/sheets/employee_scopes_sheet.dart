@@ -102,7 +102,7 @@ class _EmployeeScopesSheetState extends State<EmployeeScopesSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userCheck,
+        icon: LucideIcons.userCheck300,
         title: 'مدرائي',
         subtitle: 'تعمل على مديرٍ واحد في كلّ مرّة — عمليّاتك برصيده',
         subtitleMaxLines: 2,
@@ -129,7 +129,7 @@ class _EmployeeScopesSheetState extends State<EmployeeScopesSheet> {
               ],
               _ScopeRow(
                 key: const ValueKey('employee-scopes-all'),
-                icon: LucideIcons.layers,
+                icon: LucideIcons.layers300,
                 title: 'كل مدرائي',
                 subtitle: 'مشتركو مدرائك كلّهم معاً، وجنب كلّ مشتركٍ مديره',
                 locked: _busy != null,
@@ -143,7 +143,7 @@ class _EmployeeScopesSheetState extends State<EmployeeScopesSheet> {
               for (final s in scopes) ...[
                 _ScopeRow(
                   key: ValueKey('employee-scope-${s.id}'),
-                  icon: s.current ? LucideIcons.circleCheck : LucideIcons.userRound,
+                  icon: s.current ? LucideIcons.circleCheck300 : LucideIcons.userRound300,
                   title: iso(s.name),
                   subtitle: [
                     if (s.current) 'تعمل عليه الآن',

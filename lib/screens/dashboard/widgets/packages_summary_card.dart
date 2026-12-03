@@ -229,7 +229,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
     // ٤٠٣: صلاحيّةٌ سُحبت بعد آخر تحديث — مقفلةٌ بمكانها كبقيّة الأقسام، لا «تعذّر».
     if (_denied) {
       return LockedCard(
-          title: 'pkgdist.card_title'.tr(), icon: LucideIcons.package);
+          title: 'pkgdist.card_title'.tr(), icon: LucideIcons.package300);
     }
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -283,7 +283,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
         padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
         visualDensity: VisualDensity.compact,
       ),
-      icon: const Icon(LucideIcons.chevronLeft, size: 16),
+      icon: const Icon(LucideIcons.chevronLeft300, size: 16),
       label: Text(
         'pkgdist.full_report'.tr(),
         style: AppType.label(color: AppColors.brand)
@@ -302,7 +302,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
             color: AppColors.brand.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(R.sm),
           ),
-          child: Icon(LucideIcons.package, size: 16, color: AppColors.brand),
+          child: Icon(LucideIcons.package300, size: 16, color: AppColors.brand),
         ),
         const SizedBox(width: Sp.sm),
         // `Expanded` لا نصّ عارٍ: يُقصّ العنوان ولا يُخرج «التقرير الكامل» عن الحافّة (كبطاقة الإيرادات).
@@ -346,7 +346,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
   List<Widget> _body() {
     if (_needsFocus) {
       return [
-        _note(LucideIcons.info, 'pkgdist.pick_company'.tr(), AppColors.textLow)
+        _note(LucideIcons.info300, 'pkgdist.pick_company'.tr(), AppColors.textLow)
       ];
     }
     if (_loading) {
@@ -371,7 +371,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
           onTap: _load,
           borderRadius: BorderRadius.circular(R.sm),
           child: _note(
-              LucideIcons.triangleAlert,
+              LucideIcons.triangleAlert300,
               '${_error ?? 'pkgdist.fetch_failed'.tr()} — ${'pkgdist.retry'.tr()}',
               AppColors.error),
         ),
@@ -389,7 +389,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
         children: [
           Expanded(
             child: _Stat(
-              icon: LucideIcons.users,
+              icon: LucideIcons.users300,
               color: AppColors.brand,
               label: 'pkgdist.active'.tr(),
               value: t.subscribersActive == null
@@ -404,7 +404,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
           Container(width: 1, height: 40, color: AppColors.border),
           Expanded(
             child: _Stat(
-              icon: LucideIcons.zap,
+              icon: LucideIcons.zap300,
               color: AppColors.success,
               label: 'pkgdist.activations'.tr(),
               value: formatIQD(t.activations),
@@ -416,7 +416,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
             Container(width: 1, height: 40, color: AppColors.border),
             Expanded(
               child: _Stat(
-                icon: LucideIcons.package,
+                icon: LucideIcons.package300,
                 color: AppColors.warning,
                 label: 'pkgdist.packages'.tr(),
                 value: formatIQD(t.packages),
@@ -443,7 +443,7 @@ class _PackagesSummaryCardState extends State<PackagesSummaryCard> {
       ],
       const SizedBox(height: Sp.sm),
       if (top.isEmpty)
-        _note(LucideIcons.package, 'pkgdist.empty'.tr(), AppColors.textLow)
+        _note(LucideIcons.package300, 'pkgdist.empty'.tr(), AppColors.textLow)
       else
         for (final r in top)
           _TopRow(
@@ -575,7 +575,7 @@ class _ProfitReveal extends StatelessWidget {
                 const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
             child: Row(
               children: [
-                Icon(LucideIcons.eye, size: 16, color: AppColors.warning),
+                Icon(LucideIcons.eye300, size: 16, color: AppColors.warning),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Column(
@@ -630,14 +630,14 @@ class _ProfitsBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _ProfitLine(
-            icon: LucideIcons.check,
+            icon: LucideIcons.check300,
             label: 'pkgdist.profit_total'.tr(),
             hint: 'pkgdist.profit_total_hint'.tr(namedArgs: {'period': period}),
             value: total,
           ),
           Divider(height: 1, thickness: 1, color: AppColors.warningSoftBorder),
           _ProfitLine(
-            icon: LucideIcons.sparkles,
+            icon: LucideIcons.sparkles300,
             label: 'pkgdist.profit_est'.tr(),
             hint: 'pkgdist.profit_est_hint'.tr(),
             value: estimated,
@@ -655,7 +655,7 @@ class _ProfitsBlock extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(LucideIcons.eyeOff, size: 13, color: AppColors.textLow),
+                      Icon(LucideIcons.eyeOff300, size: 13, color: AppColors.textLow),
                       const SizedBox(width: 4),
                       Text('pkgdist.hide'.tr(),
                           style: AppType.micro(color: AppColors.textMid)),

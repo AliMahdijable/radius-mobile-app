@@ -334,8 +334,8 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                     children: [
                       Icon(
                         balance < 0
-                            ? LucideIcons.trendingDown
-                            : LucideIcons.trendingUp,
+                            ? LucideIcons.trendingDown300
+                            : LucideIcons.trendingUp300,
                         size: 15,
                         color: AppColors.onBrand,
                       ),
@@ -437,7 +437,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
         child: Center(
           child: Column(
             children: [
-              Icon(LucideIcons.fileText, size: 36, color: AppColors.textLow),
+              Icon(LucideIcons.fileText300, size: 36, color: AppColors.textLow),
               const SizedBox(height: 10),
               Text('reports.no_movements_period'.tr(),
                   style: AppType.label(color: AppColors.textMid)),
@@ -451,13 +451,13 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
         child: Center(
           child: Column(
             children: [
-              Icon(LucideIcons.triangleAlert, size: 32, color: AppColors.error),
+              Icon(LucideIcons.triangleAlert300, size: 32, color: AppColors.error),
               const SizedBox(height: 8),
               Text(_error!, style: AppType.subtitle(color: AppColors.textMid)),
               const SizedBox(height: Sp.md),
               ElevatedButton.icon(
                 onPressed: _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                icon: const Icon(LucideIcons.refreshCw300, size: 16),
                 label: Text('common.retry'.tr()),
               ),
             ],

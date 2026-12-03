@@ -235,7 +235,7 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
               children: [
                 Row(
                   children: [
-                    Icon(LucideIcons.filter, size: 14, color: AppColors.brand),
+                    Icon(LucideIcons.filter300, size: 14, color: AppColors.brand),
                     const SizedBox(width: 6),
                     Text('filters.title'.tr(),
                         style: AppType.label(color: AppColors.textHi).copyWith(
@@ -249,7 +249,7 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.x,
+                              Icon(LucideIcons.x300,
                                   size: 12, color: AppColors.error),
                               const SizedBox(width: 3),
                               Text('common.clear'.tr(),
@@ -299,7 +299,7 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Icon(LucideIcons.info,
+                        child: Icon(LucideIcons.info300,
                             size: 13, color: AppColors.textLow),
                       ),
                       const SizedBox(width: 6),
@@ -360,7 +360,7 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
                   child: Row(
                     children: [
-                      Icon(LucideIcons.filter,
+                      Icon(LucideIcons.filter300,
                           size: 15, color: AppColors.brand),
                       const SizedBox(width: 6),
                       Text('filters.action_types_title'.tr(),
@@ -592,7 +592,7 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
         child: Row(
           children: [
             Icon(
-              selected ? LucideIcons.circleCheck : LucideIcons.circle,
+              selected ? LucideIcons.circleCheck300 : LucideIcons.circle300,
               size: 16,
               color: selected ? AppColors.brand : AppColors.textLow,
             ),
@@ -693,7 +693,7 @@ class _ReportFiltersPanelState extends State<ReportFiltersPanel> {
                 ),
               ),
             ),
-            Icon(LucideIcons.chevronDown, size: 13, color: AppColors.textLow),
+            Icon(LucideIcons.chevronDown300, size: 13, color: AppColors.textLow),
           ],
         ),
       ),

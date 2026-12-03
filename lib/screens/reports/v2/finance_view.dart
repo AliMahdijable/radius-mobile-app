@@ -54,7 +54,7 @@ class FinanceView {
       id: FinanceKpiIds.hero,
       label: withCost ? 'صافي الربح بعد كلفة الباقات' : 'الصافي',
       value: v,
-      icon: v < 0 ? LucideIcons.trendingDown : LucideIcons.trendingUp,
+      icon: v < 0 ? LucideIcons.trendingDown300 : LucideIcons.trendingUp300,
       tone: v < 0 ? RpTone.loss : RpTone.brand,
       delta: prev == null ? null : rpDelta(v, of(prev)),
     );
@@ -114,7 +114,7 @@ class FinanceView {
           id: FinanceKpiIds.cash,
           label: 'المال المستلم',
           value: inHand.inHand,
-          icon: LucideIcons.wallet,
+          icon: LucideIcons.wallet300,
           tone: RpTone.money,
           hint: [
             'كاش ${sm(inHand.cash)}',
@@ -123,49 +123,49 @@ class FinanceView {
           ].join(' • '),
         )
       else
-        m(FinanceKpiIds.cash, 'الإيراد النقدي', (x) => x.totalCashRevenue, LucideIcons.wallet, RpTone.money),
-      m(FinanceKpiIds.activateCash, 'تفعيل نقدي', (x) => x.activateCashSum, LucideIcons.zap, RpTone.money),
+        m(FinanceKpiIds.cash, 'الإيراد النقدي', (x) => x.totalCashRevenue, LucideIcons.wallet300, RpTone.money),
+      m(FinanceKpiIds.activateCash, 'تفعيل نقدي', (x) => x.activateCashSum, LucideIcons.zap300, RpTone.money),
       // المقدّم نقداً داخلٌ في «تسديد الديون» عند الخادم — يُفصل عنه بسطره (١٧ نوفمبر).
-      m(FinanceKpiIds.debtPay, 'تسديد الديون', (x) => x.totalDebtPayments - x.creditCashSum, LucideIcons.banknote, RpTone.money),
+      m(FinanceKpiIds.debtPay, 'تسديد الديون', (x) => x.totalDebtPayments - x.creditCashSum, LucideIcons.banknote300, RpTone.money),
       // «ما يراه الموظّف» (٢٣ نوفمبر): الديون الجديدة مخفيّةٌ عن الموظّف — «تسديد الديون» يبقى (نقدٌ مستلَم، بكلمة المالك)
       if (Sees.debts) ...[
-        m(FinanceKpiIds.activateNonCash, 'تفعيل بالدين', (x) => x.activateNonCashSum, LucideIcons.creditCard, RpTone.debt,
+        m(FinanceKpiIds.activateNonCash, 'تفعيل بالدين', (x) => x.activateNonCashSum, LucideIcons.creditCard300, RpTone.debt,
             upIsGood: false),
         // اليدويّة وحدها — البيع على الدين ثمن مادّة لا منحة ([FinanceKPIs.manualDebtAddSum]).
-        m(FinanceKpiIds.debtAdd, 'إضافة دين', (x) => x.manualDebtAddSum, LucideIcons.plus, RpTone.debt, upIsGood: false),
+        m(FinanceKpiIds.debtAdd, 'إضافة دين', (x) => x.manualDebtAddSum, LucideIcons.plus300, RpTone.debt, upIsGood: false),
       ],
-      m(FinanceKpiIds.expenses, 'المصاريف', (x) => x.expensesSum, LucideIcons.receipt, RpTone.loss, upIsGood: false),
-      if (k.creditCashSum > 0) m(FinanceKpiIds.creditCash, 'رصيد مقدّم (نقداً)', (x) => x.creditCashSum, LucideIcons.coins, RpTone.money),
+      m(FinanceKpiIds.expenses, 'المصاريف', (x) => x.expensesSum, LucideIcons.receipt300, RpTone.loss, upIsGood: false),
+      if (k.creditCashSum > 0) m(FinanceKpiIds.creditCash, 'رصيد مقدّم (نقداً)', (x) => x.creditCashSum, LucideIcons.coins300, RpTone.money),
       if (k.creditCompSum > 0)
-        m(FinanceKpiIds.creditComp, 'تعويضات بلا نقد', (x) => x.creditCompSum, LucideIcons.gift, RpTone.neutral, upIsGood: false),
+        m(FinanceKpiIds.creditComp, 'تعويضات بلا نقد', (x) => x.creditCompSum, LucideIcons.gift300, RpTone.neutral, upIsGood: false),
       if (k.hasGoods) ...[
-        m(FinanceKpiIds.goodsRevenue, 'reports.goods_revenue'.tr(), (x) => x.goodsRevenueSum, LucideIcons.shoppingCart, RpTone.money),
-        m(FinanceKpiIds.goodsProfit, 'reports.goods_profit'.tr(), (x) => x.goodsProfitSum, LucideIcons.trendingUp,
+        m(FinanceKpiIds.goodsRevenue, 'reports.goods_revenue'.tr(), (x) => x.goodsRevenueSum, LucideIcons.shoppingCart300, RpTone.money),
+        m(FinanceKpiIds.goodsProfit, 'reports.goods_profit'.tr(), (x) => x.goodsProfitSum, LucideIcons.trendingUp300,
             k.goodsProfitSum < 0 ? RpTone.loss : RpTone.money),
         if (k.goodsLossCount > 0)
-          m(FinanceKpiIds.goodsLoss, 'reports.goods_loss'.tr(), (x) => x.goodsLossSum.abs(), LucideIcons.packageX, RpTone.loss,
+          m(FinanceKpiIds.goodsLoss, 'reports.goods_loss'.tr(), (x) => x.goodsLossSum.abs(), LucideIcons.packageX300, RpTone.loss,
               upIsGood: false),
       ],
       if (cost != null && Sees.prices) // «ما يراه الموظّف»: كلفة الباقات مخفيّة
-        m(FinanceKpiIds.packageCost, 'reports.package_cost'.tr(), (x) => x.packageCost?.sum ?? 0, LucideIcons.package, RpTone.loss,
+        m(FinanceKpiIds.packageCost, 'reports.package_cost'.tr(), (x) => x.packageCost?.sum ?? 0, LucideIcons.package300, RpTone.loss,
             upIsGood: false),
       // «حركات الموظف» (١٣ نوفمبر) — للعرض: رواتبهم داخلةٌ أصلاً في المصاريف، والسلف ليست مصروفاً.
       if (k.hasEmployeeMoves && k.empSalariesSum > 0)
-        m(FinanceKpiIds.salaries, 'منها رواتب ومكافآت', (x) => x.empSalariesSum, LucideIcons.users, RpTone.loss, upIsGood: false),
+        m(FinanceKpiIds.salaries, 'منها رواتب ومكافآت', (x) => x.empSalariesSum, LucideIcons.users300, RpTone.loss, upIsGood: false),
       // «من مالي الخاص» (٢٣ نوفمبر): منها ما دفعه المدير من ماله — مصروفٌ كغيره لم يخرج من الصندوق
       if (k.hasEmployeeMoves && k.empSalariesOwnSum > 0)
-        m(FinanceKpiIds.salariesOwn, 'دُفع من مال المدير', (x) => x.empSalariesOwnSum, LucideIcons.wallet, RpTone.neutral, upIsGood: false),
+        m(FinanceKpiIds.salariesOwn, 'دُفع من مال المدير', (x) => x.empSalariesOwnSum, LucideIcons.wallet300, RpTone.neutral, upIsGood: false),
       if (k.showEmployeeReceivable)
-        m(FinanceKpiIds.empOutstanding, 'سلف وقروض الموظفين', (x) => x.empOutstanding, LucideIcons.handCoins, RpTone.debt,
+        m(FinanceKpiIds.empOutstanding, 'سلف وقروض الموظفين', (x) => x.empOutstanding, LucideIcons.handCoins300, RpTone.debt,
             upIsGood: false),
     ];
   }
 
   /// الأعداد بصفٍّ واحد.
   static List<RpKpi> counts(FinanceKPIs k) => [
-        RpKpi(label: 'تفعيل', value: k.activationsCount, icon: LucideIcons.zap, tone: RpTone.brand, isCount: true),
-        RpKpi(label: 'تمديد', value: k.extendCount, icon: LucideIcons.repeat, tone: RpTone.info, isCount: true),
-        RpKpi(label: 'صرفيّة', value: k.expensesCount, icon: LucideIcons.receipt, tone: RpTone.loss, isCount: true),
+        RpKpi(label: 'تفعيل', value: k.activationsCount, icon: LucideIcons.zap300, tone: RpTone.brand, isCount: true),
+        RpKpi(label: 'تمديد', value: k.extendCount, icon: LucideIcons.repeat300, tone: RpTone.info, isCount: true),
+        RpKpi(label: 'صرفيّة', value: k.expensesCount, icon: LucideIcons.receipt300, tone: RpTone.loss, isCount: true),
       ];
 
   /// حركات بطاقةٍ لُمست — ما يصنع رقمها من السطور المعروضة.
@@ -217,29 +217,29 @@ class FinanceView {
     late final RpTone tone;
     var negative = false;
     if (at == 'SUBSCRIBER_ACTIVATE' || (at == 'SUBSCRIBER_ADD' && desc.contains('تفعيل'))) {
-      icon = isNonCash ? LucideIcons.creditCard : LucideIcons.zap;
+      icon = isNonCash ? LucideIcons.creditCard300 : LucideIcons.zap300;
       tone = isNonCash ? RpTone.debt : RpTone.money;
     } else if (at == 'SUBSCRIBER_EXTEND') {
-      icon = LucideIcons.repeat;
+      icon = LucideIcons.repeat300;
       tone = isNonCash ? RpTone.debt : RpTone.brand;
     } else if (at == 'DEBT_PAY' || at == 'BALANCE_DEDUCT' || at == 'PAYMENT_ADD') {
-      icon = LucideIcons.banknote;
+      icon = LucideIcons.banknote300;
       tone = RpTone.money;
     } else if (at == 'BALANCE_ADD' && l.isCredit) {
-      icon = l.creditKind == 'comp' ? LucideIcons.gift : LucideIcons.coins;
+      icon = l.creditKind == 'comp' ? LucideIcons.gift300 : LucideIcons.coins300;
       tone = l.creditKind == 'cash' ? RpTone.money : RpTone.neutral;
     } else if (at == 'BALANCE_ADD') {
-      icon = LucideIcons.plus;
+      icon = LucideIcons.plus300;
       tone = RpTone.debt;
     } else if (at == 'ADMIN_EXPENSE' || at == 'EXPENSE_ADD') {
-      icon = LucideIcons.receipt;
+      icon = LucideIcons.receipt300;
       tone = RpTone.loss;
       negative = true;
     } else if (l.isSale) {
-      icon = LucideIcons.shoppingCart;
+      icon = LucideIcons.shoppingCart300;
       tone = RpTone.money;
     } else {
-      icon = LucideIcons.activity;
+      icon = LucideIcons.activity300;
       tone = RpTone.neutral;
     }
     final label = arabicActionLabel(l.actionType, desc);

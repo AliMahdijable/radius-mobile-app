@@ -201,7 +201,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
             IconButton(
               tooltip: 'تحديث',
               icon:
-                  Icon(LucideIcons.refreshCw, size: 18, color: AppColors.textMid),
+                  Icon(LucideIcons.refreshCw300, size: 18, color: AppColors.textMid),
               onPressed: _loading ? null : () => _load(refresh: true),
             ),
           ],
@@ -268,11 +268,11 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
           ),
           hintStyle: AppType.muted().copyWith(fontSize: 12.5),
           prefixIcon:
-              Icon(LucideIcons.search, size: 15, color: AppColors.textMid),
+              Icon(LucideIcons.search300, size: 15, color: AppColors.textMid),
           suffixIcon: _searchCtrl.text.isEmpty
               ? null
               : IconButton(
-                  icon: Icon(LucideIcons.x, size: 14, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.x300, size: 14, color: AppColors.textMid),
                   onPressed: () {
                     _searchCtrl.clear();
                     _onSearchChanged('');
@@ -450,7 +450,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
         Center(
           child: Column(
             children: [
-              Icon(LucideIcons.inbox, size: 56, color: AppColors.textLow),
+              Icon(LucideIcons.inbox300, size: 56, color: AppColors.textLow),
               const SizedBox(height: 12),
               Text('لا توجد رسائل مطابقة',
                   style: AppType.subtitle(color: AppColors.textMid)),
@@ -568,7 +568,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(LucideIcons.triangleAlert,
+                    Icon(LucideIcons.triangleAlert300,
                         size: 11, color: AppColors.error),
                     const SizedBox(width: 4),
                     Expanded(
@@ -586,7 +586,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  Icon(LucideIcons.clock, size: 10, color: AppColors.textLow),
+                  Icon(LucideIcons.clock300, size: 10, color: AppColors.textLow),
                   const SizedBox(width: 3),
                   Text(
                     _formatTime(m.createdAt),
@@ -594,7 +594,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
                   ),
                   if ((m.messageType ?? '').isNotEmpty) ...[
                     const SizedBox(width: 8),
-                    Icon(LucideIcons.tag, size: 10, color: AppColors.textLow),
+                    Icon(LucideIcons.tag300, size: 10, color: AppColors.textLow),
                     const SizedBox(width: 3),
                     // ⚠️ مرنٌ لأنّ طوله غير مضمون: `_typeLabel` تُرجع
                     // القيمة **الخام** لكلّ نوعٍ لا تعرفه — و
@@ -613,7 +613,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
                   const Spacer(),
                   _channelBadge(m),
                   const SizedBox(width: 4),
-                  Icon(LucideIcons.chevronLeft,
+                  Icon(LucideIcons.chevronLeft300,
                       size: 14, color: AppColors.textLow),
                 ],
               ),
@@ -636,17 +636,17 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
   (Color, IconData, String) _statusVisual(MessageLog m) {
     switch (m.status) {
       case 'sent':
-        return (AppColors.success, LucideIcons.check, 'أُرسلت');
+        return (AppColors.success, LucideIcons.check300, 'أُرسلت');
       case 'pending':
-        return (AppColors.warning, LucideIcons.clock, 'انتظار');
+        return (AppColors.warning, LucideIcons.clock300, 'انتظار');
       case 'processing':
-        return (AppColors.brandAccent, LucideIcons.loader, 'يُرسل الآن');
+        return (AppColors.brandAccent, LucideIcons.loader300, 'يُرسل الآن');
       case 'failed':
-        return (AppColors.error, LucideIcons.x, 'فشل');
+        return (AppColors.error, LucideIcons.x300, 'فشل');
       case 'cancelled':
-        return (AppColors.textLow, LucideIcons.ban, 'مُلغى');
+        return (AppColors.textLow, LucideIcons.ban300, 'مُلغى');
       default:
-        return (AppColors.textLow, LucideIcons.circleHelp, m.status);
+        return (AppColors.textLow, LucideIcons.circleHelp300, m.status);
     }
   }
 
@@ -716,7 +716,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
     }
     final isTg = ch == 'telegram';
     final color = isTg ? AppColors.channelTelegram : AppColors.channelWhatsApp;
-    final icon = isTg ? LucideIcons.send : LucideIcons.messageCircle;
+    final icon = isTg ? LucideIcons.send300 : LucideIcons.messageCircle300;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(
@@ -739,7 +739,7 @@ class _MessageDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.messageSquare,
+        icon: LucideIcons.messageSquare300,
         title: 'تفاصيل الرسالة',
         subtitle: '',
         onClose: () => Navigator.of(context).pop(),
@@ -773,7 +773,7 @@ class _MessageDetailSheet extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(LucideIcons.triangleAlert,
+                  Icon(LucideIcons.triangleAlert300,
                       size: 14, color: AppColors.error),
                   const SizedBox(width: 8),
                   Expanded(
@@ -825,7 +825,7 @@ class _MessageDetailSheet extends StatelessWidget {
                       ),
                     );
                   },
-                  icon: const Icon(LucideIcons.copy, size: 14),
+                  icon: const Icon(LucideIcons.copy300, size: 14),
                   label: const Text('نسخ النصّ'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textMid,
@@ -841,7 +841,7 @@ class _MessageDetailSheet extends StatelessWidget {
                       Navigator.of(context).pop();
                       await onRetry!(message);
                     },
-                    icon: const Icon(LucideIcons.rotateCw, size: 14),
+                    icon: const Icon(LucideIcons.rotateCw300, size: 14),
                     label: const Text('إعادة المحاولة'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.warning,

@@ -45,7 +45,7 @@ class PaperTab extends StatelessWidget {
       children: [
         DesignerCard(
           title: 'قوالب جاهزة',
-          icon: LucideIcons.layoutTemplate,
+          icon: LucideIcons.layoutTemplate300,
           children: [
             DesignerField(
               label: 'تغيّر الورق والحجم والكثافة وحدها — الحقول والنصوص كما هي',
@@ -74,7 +74,7 @@ class PaperTab extends StatelessWidget {
         ),
         DesignerCard(
           title: 'الورق والحجم',
-          icon: LucideIcons.scroll,
+          icon: LucideIcons.scroll300,
           children: [
             DesignerField(
               label: 'حجم الوصل',
@@ -139,7 +139,7 @@ class PaperTab extends StatelessWidget {
         ),
         DesignerCard(
           title: qrAvailable ? 'الشعار ورمز QR' : 'الشعار',
-          icon: LucideIcons.image,
+          icon: LucideIcons.image300,
           children: [
             Row(
               children: [
@@ -199,7 +199,7 @@ class PaperTab extends StatelessWidget {
         ),
         DesignerCard(
           title: 'الشكل',
-          icon: LucideIcons.paintbrush,
+          icon: LucideIcons.paintbrush300,
           children: [
             DesignerField(label: 'العملة', child: _CurrencyPicker(controller: c)),
             DesignerSwitchRow(
@@ -228,7 +228,7 @@ class PaperTab extends StatelessWidget {
         ),
         DesignerCard(
           title: 'الطباعة',
-          icon: LucideIcons.printer,
+          icon: LucideIcons.printer300,
           children: [
             DesignerSwitchRow(
               label: 'طباعة الوصل تلقائياً',

@@ -529,7 +529,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               borderRadius: BorderRadius.circular(R.sm),
             ),
             alignment: Alignment.center,
-            child: Icon(LucideIcons.repeat2, size: 18, color: AppColors.brand),
+            child: Icon(LucideIcons.repeat2300, size: 18, color: AppColors.brand),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -608,7 +608,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   ),
                   alignment: Alignment.center,
                   child: const Icon(
-                    LucideIcons.arrowLeftToLine,
+                    LucideIcons.arrowLeftToLine300,
                     color: AppColors.onBrand,
                     size: 22,
                   ),
@@ -665,7 +665,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     ),
                     alignment: Alignment.center,
                     child: const Icon(
-                      LucideIcons.arrowRight,
+                      LucideIcons.arrowRight300,
                       color: AppColors.onBrand,
                       size: 18,
                     ),
@@ -713,7 +713,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   borderRadius: BorderRadius.circular(R.card),
                 ),
                 alignment: Alignment.center,
-                child: Icon(LucideIcons.shield,
+                child: Icon(LucideIcons.shield300,
                     size: 16, color: AppColors.brandAccent),
               ),
               const SizedBox(width: 10),
@@ -815,7 +815,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                               color: AppColors.onBrand,
                             ),
                           )
-                        : const Icon(LucideIcons.logIn, size: 14),
+                        : const Icon(LucideIcons.logIn300, size: 14),
                     label: Text(
                       'دخول',
                       style: TextStyle(
@@ -845,7 +845,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.userX, size: 40, color: AppColors.textLow),
+          Icon(LucideIcons.userX300, size: 40, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text(
             'لا يوجد مدراء فرعيّون',
@@ -866,7 +866,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.circleAlert, size: 40, color: AppColors.error),
+          Icon(LucideIcons.circleAlert300, size: 40, color: AppColors.error),
           const SizedBox(height: 10),
           Text(
             _error ?? 'خطأ',
@@ -876,7 +876,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _load,
-            icon: const Icon(LucideIcons.refreshCw, size: 14),
+            icon: const Icon(LucideIcons.refreshCw300, size: 14),
             label: Text('إعادة المحاولة',
                 style: TextStyle(fontFamily: AppType.family)),
           ),

@@ -83,7 +83,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
-          leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
+          leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
         ),
       ),
       body: FiberPage(
@@ -119,7 +119,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
             const FiberNotice(
               text: 'تاريخ الضوء يتجمّع من الآن — «نزل فجأة» و«ضعيف بس ثابت» يحتاجان أيّاماً من القراءات.',
               tone: AppTone.info,
-              icon: LucideIcons.history,
+              icon: LucideIcons.history300,
             ),
           _weakList(onus),
         ],
@@ -254,7 +254,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
         tone: AppTone.warning,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const FiberIconBox(LucideIcons.package, tone: AppTone.warning),
+            const FiberIconBox(LucideIcons.package300, tone: AppTone.warning),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(iso('${box.name}: ${b.drops.length == b.boxOnusWithData ? 'أجهزته كلّها' : FiberText.devices(b.drops.length)} نزلت سوا'),
@@ -317,7 +317,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
         if (o != null)
           IconButton(
             tooltip: 'افحصه بوضع الفنّي',
-            icon: Icon(LucideIcons.wrench, size: 17, color: AppColors.brandLight),
+            icon: Icon(LucideIcons.wrench300, size: 17, color: AppColors.brandLight),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => FiberTechScreen(monitor: _m, onuKey: o.key))),
           ),
       ]),

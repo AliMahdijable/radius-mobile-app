@@ -229,7 +229,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
     final newBalance = _currentBalance + _amount.toDouble();
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.coins,
+        icon: LucideIcons.coins300,
         title: 'إضافة رصيد',
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
@@ -239,7 +239,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
       ),
       footer: SheetFooterBar(
         label: _submitting ? 'جارٍ الإضافة...' : 'إضافة رصيد',
-        icon: LucideIcons.plus,
+        icon: LucideIcons.plus300,
         color: AppColors.successFill,
         enabled: _canSubmit,
         busy: _submitting,
@@ -295,7 +295,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
                   compact: true,
                   // «الحوالات»: «استلمت المبلغ» كاشاً أو حوالة (تحتها)؛ قبل أن يعرفها الخادم «استلمت نقداً» كما كانت
                   labels: [_viaOn ? 'استلمت المبلغ' : 'استلمت نقداً', 'تعويض بلا نقد'],
-                  icons: const [LucideIcons.banknote, LucideIcons.gift],
+                  icons: const [LucideIcons.banknote300, LucideIcons.gift300],
                   selectedIndex: _kind == 'cash' ? 0 : _kind == 'comp' ? 1 : -1,
                   enabled: !_submitting,
                   onSelect: (i) => setState(() => _kind = i == 0 ? 'cash' : 'comp'),
@@ -325,7 +325,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
           ),
           const SizedBox(height: Sp.lg),
           SheetBox(
-            icon: LucideIcons.fileText,
+            icon: LucideIcons.fileText300,
             child: TextField(
               controller: _commentCtrl,
               style: AppType.input(),
@@ -343,7 +343,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
           if (_amount > 0) ...[
             const SizedBox(height: Sp.lg),
             SheetResultBanner(
-              icon: LucideIcons.arrowLeft,
+              icon: LucideIcons.arrowLeft300,
               label: newBalance >= 0 ? 'الرصيد بعد الإضافة (دائن)' : 'الدين بعد الإضافة',
               value: '$kCurrencyCode ${formatIQD(newBalance.abs().round())}',
               tone: newBalance >= 0 ? AppTone.success : AppTone.warning,

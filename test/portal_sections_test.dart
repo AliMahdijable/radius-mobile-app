@@ -288,8 +288,8 @@ void main() {
       expect(
           find.descendant(of: tile(_usage), matching: find.text(_hiddenHint)),
           findsOneWidget);
-      expect(find.byIcon(LucideIcons.wifi), findsOneWidget);
-      expect(find.byIcon(LucideIcons.eyeOff), findsOneWidget);
+      expect(find.byIcon(LucideIcons.wifi300), findsOneWidget);
+      expect(find.byIcon(LucideIcons.eyeOff300), findsOneWidget);
       // الترتيب: مفتاح البوّابة ← الاتصال ← الاستهلاك ← السجلّ.
       double y(String s) => t.getTopLeft(find.text(s)).dy;
       expect(y(_portal), lessThan(y(_title)));
@@ -671,7 +671,7 @@ void main() {
       expect(find.byType(Switch), findsNWidgets(4), reason: 'البوّابة + الأقسام الثلاثة');
       expect(valueOf(t, finance), isTrue);
       expect(find.text(financeHint), findsOneWidget);
-      expect(find.byIcon(LucideIcons.receipt), findsOneWidget);
+      expect(find.byIcon(LucideIcons.receipt300), findsOneWidget);
       double y(String s) => t.getTopLeft(find.text(s)).dy;
       expect(y(_usage), lessThan(y(finance)));
       expect(y(finance), lessThan(y('آخر دخول المشتركين')));
@@ -784,7 +784,7 @@ void main() {
       expect(find.byType(Switch), findsNWidgets(5), reason: 'البوّابة + الأقسام الأربعة');
       expect(valueOf(t, wifi), isFalse);
       expect(find.descendant(of: tile(wifi), matching: find.text(_hiddenHint)), findsOneWidget);
-      expect(find.byIcon(LucideIcons.router), findsNothing, reason: 'المخفيّ بعينٍ مغمضة رماديّة كبقيّة الأقسام');
+      expect(find.byIcon(LucideIcons.router300), findsNothing, reason: 'المخفيّ بعينٍ مغمضة رماديّة كبقيّة الأقسام');
       double y(String s) => t.getTopLeft(find.text(s)).dy;
       expect(y('الحركات الماليّة'), lessThan(y(wifi)));
       expect(y(wifi), lessThan(y('آخر دخول المشتركين')));
@@ -797,7 +797,7 @@ void main() {
       expect(stored['wifi'], isTrue);
       expect(valueOf(t, wifi), isTrue);
       expect(find.text(wifiHint), findsOneWidget);
-      expect(find.byIcon(LucideIcons.router), findsOneWidget, reason: 'أيقونة القسم وهو ظاهر');
+      expect(find.byIcon(LucideIcons.router300), findsOneWidget, reason: 'أيقونة القسم وهو ظاهر');
       expect(valueOf(t, 'الحركات الماليّة'), isTrue);
 
       await t.tap(switchOf(wifi));

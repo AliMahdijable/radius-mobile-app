@@ -202,7 +202,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
           elevation: 0,
           leading: IconButton(
             tooltip: 'إغلاق',
-            icon: const Icon(LucideIcons.x, size: 20),
+            icon: const Icon(LucideIcons.x300, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
         ),
@@ -213,7 +213,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
           if (widget.fiberReady) ...[
             SheetSegmented(
               labels: const ['لنك لاسلكي', 'كيبل ضوئي'],
-              icons: const [LucideIcons.radioTower, LucideIcons.cable],
+              icons: const [LucideIcons.radioTower300, LucideIcons.cable300],
               selectedIndex: _fiber ? 1 : 0,
               onSelect: (i) => _setKind(i == 1 ? TowerLinkKind.fiber : TowerLinkKind.radio),
             ),
@@ -248,7 +248,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                         border: Border.all(color: AppColors.border),
                       ),
                       child: Row(children: [
-                        Icon(LucideIcons.sparkles, size: 16, color: AppColors.brand),
+                        Icon(LucideIcons.sparkles300, size: 16, color: AppColors.brand),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -283,7 +283,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
           SizedBox(
             height: 44,
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(LucideIcons.arrowDown, size: 18, color: AppColors.brand),
+              Icon(LucideIcons.arrowDown300, size: 18, color: AppColors.brand),
               const SizedBox(width: 6),
               Text('حركة البيانات', style: AppType.muted(color: AppColors.textMid)),
               if (_a != null && _b != null) ...[
@@ -295,7 +295,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                     minimumSize: const Size(44, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
-                  icon: const Icon(LucideIcons.arrowUpDown, size: 15),
+                  icon: const Icon(LucideIcons.arrowUpDown300, size: 15),
                   label: Text('بدّل الطرفين', style: AppType.bodyStrong(color: AppColors.brand)),
                 ),
               ],
@@ -342,7 +342,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
               ),
               icon: _saving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
-                  : Icon(_fiber ? LucideIcons.cable : LucideIcons.link, size: 18),
+                  : Icon(_fiber ? LucideIcons.cable300 : LucideIcons.link300, size: 18),
               label: Text('احفظ الربط', style: AppType.buttonBold(color: _canSave || _saving ? AppColors.onBrand : AppColors.textLow)),
             ),
           ),
@@ -405,7 +405,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                       ),
                     ]),
                   ),
-                  Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+                  Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
                 ]),
               ),
             ),
@@ -424,7 +424,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 11),
                   child: Row(children: [
-                    Icon(LucideIcons.cable, size: 16, color: port == null ? AppColors.brand : AppColors.textMid),
+                    Icon(LucideIcons.cable300, size: 16, color: port == null ? AppColors.brand : AppColors.textMid),
                     const SizedBox(width: 8),
                     Text('المنفذ', style: AppType.muted(color: AppColors.textMid)),
                     const SizedBox(width: 8),
@@ -436,7 +436,7 @@ class _TowerLinkEditorScreenState extends State<TowerLinkEditorScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+                    Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
                   ]),
                 ),
               ),
@@ -592,7 +592,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
     return DesignSheet(
       scrollable: false,
       header: SheetHeaderBar(
-        icon: LucideIcons.cable,
+        icon: LucideIcons.cable300,
         title: 'منفذ الكيبل',
         subtitle: '${widget.device.name} — ${widget.main ? 'طرف الرئيسي' : 'طرف الفرعي'}',
         onClose: () => Navigator.of(context).pop(),
@@ -721,7 +721,7 @@ class _PortPickerSheetState extends State<_PortPickerSheet> {
                     Text(iso(TopoText.speed(p.linkSpeed)), style: AppType.bodyStrong(color: AppColors.textMid)),
                   if (on) ...[
                     const SizedBox(width: 6),
-                    Icon(LucideIcons.check, size: 18, color: AppColors.brand),
+                    Icon(LucideIcons.check300, size: 18, color: AppColors.brand),
                   ],
                 ],
               ]),
@@ -807,7 +807,7 @@ class _DevicePickerSheetState extends State<_DevicePickerSheet> {
     return DesignSheet(
       scrollable: false,
       header: SheetHeaderBar(
-        icon: widget.wiredFirst ? LucideIcons.cable : LucideIcons.link,
+        icon: widget.wiredFirst ? LucideIcons.cable300 : LucideIcons.link300,
         title: widget.title,
         subtitle: widget.subtitle,
         onClose: () => Navigator.of(context).pop(),
@@ -877,7 +877,7 @@ class _DevicePickerSheetState extends State<_DevicePickerSheet> {
                 if (off)
                   Text(why, style: AppType.micro(color: AppColors.textMid))
                 else if (on)
-                  Icon(LucideIcons.check, size: 18, color: AppColors.brand),
+                  Icon(LucideIcons.check300, size: 18, color: AppColors.brand),
               ]),
             ),
           ),

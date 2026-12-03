@@ -71,7 +71,7 @@ void main() {
                     children: [
                       const LockedCard(
                         title: 'المشتركون',
-                        icon: LucideIcons.users,
+                        icon: LucideIcons.users300,
                         block: true,
                         height: 285,
                         radius: R.card,
@@ -85,12 +85,12 @@ void main() {
                             Expanded(
                                 child: LockedCard(
                                     title: 'الرصيد',
-                                    icon: LucideIcons.wallet)),
+                                    icon: LucideIcons.wallet300)),
                             SizedBox(width: Sp.md),
                             Expanded(
                                 child: LockedCard(
                                     title: 'المدينون',
-                                    icon: LucideIcons.creditCard)),
+                                    icon: LucideIcons.creditCard300)),
                           ],
                         ),
                       ),
@@ -99,12 +99,12 @@ void main() {
                       const SizedBox(height: Sp.md),
                       const LockedCard(
                           title: 'آخر النشاطات',
-                          icon: LucideIcons.activity,
+                          icon: LucideIcons.activity300,
                           block: true),
                       const SizedBox(height: Sp.md),
                       Row(children: [
                         PermLockBadge(
-                          child: Icon(LucideIcons.calendarPlus,
+                          child: Icon(LucideIcons.calendarPlus300,
                               size: 22, color: AppColors.textHint),
                         ),
                         const SizedBox(width: Sp.xl),

@@ -178,7 +178,7 @@ class TopActions extends StatelessWidget {
             if (voice) ...[
               TopActionChip(
                 key: const ValueKey('top-actions-voice'),
-                icon: LucideIcons.mic,
+                icon: LucideIcons.mic300,
                 label: 'أمر صوتي',
                 iconColor: AppColors.brandAccent,
                 onTap: () => showVoiceCommandSheet(context),
@@ -188,7 +188,7 @@ class TopActions extends StatelessWidget {
             if (assistantSquare) ...[
               TopActionChip(
                 key: const ValueKey('top-actions-assistant'),
-                icon: LucideIcons.sparkles,
+                icon: LucideIcons.sparkles300,
                 label: 'ai.title'.tr(),
                 iconColor: AppColors.brandAccent,
                 locked: AiAssistantState.askLocked,

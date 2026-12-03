@@ -228,14 +228,14 @@ void main() {
       final st = await pump(t);
       expect(find.text('كل المدراء'), findsOneWidget);
 
-      await open(t, LucideIcons.userCog);
+      await open(t, LucideIcons.userCog300);
       await tapItem(t, 'm1');
       expect(st.mgr, {'m1'});
       expect(find.text('m2'), findsOneWidget, reason: 'القائمة باقية مفتوحة');
       await tapItem(t, 'm3');
       expect(st.mgr, {'m1', 'm3'});
       expect(find.text('m1 +1'), findsOneWidget, reason: 'عنوان القائمة خلفها');
-      expect(find.byIcon(LucideIcons.squareCheck), findsNWidgets(2));
+      expect(find.byIcon(LucideIcons.squareCheck300), findsNWidgets(2));
 
       await tapItem(t, 'm1');
       expect(st.mgr, {'m3'});
@@ -251,7 +251,7 @@ void main() {
       ]);
 
       // الباقات بالسلوك نفسه
-      await open(t, LucideIcons.package);
+      await open(t, LucideIcons.package300);
       await tapItem(t, 'P1');
       await tapItem(t, 'P2');
       expect(st.pkg, {'P1', 'P2'});
@@ -260,13 +260,13 @@ void main() {
 
     testWidgets('الحساب الكبير (single): البند يستبدل ما قبله ويُغلق كما كان', (t) async {
       final st = await pump(t, single: true);
-      await open(t, LucideIcons.userCog);
-      expect(find.byIcon(LucideIcons.square), findsNothing, reason: 'لا مربّعات اختيار في وضع الواحد');
+      await open(t, LucideIcons.userCog300);
+      expect(find.byIcon(LucideIcons.square300), findsNothing, reason: 'لا مربّعات اختيار في وضع الواحد');
       await tapItem(t, 'm2');
       expect(st.mgr, {'m2'});
       expect(find.text('m3'), findsNothing, reason: 'يُغلق');
 
-      await open(t, LucideIcons.userCog);
+      await open(t, LucideIcons.userCog300);
       await tapItem(t, 'm3');
       expect(st.mgr, {'m3'});
       expect(t.takeException(), isNull);

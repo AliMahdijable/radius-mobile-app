@@ -193,7 +193,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     final newBalance = _currentBalance - _amount.toDouble();
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.creditCard,
+        icon: LucideIcons.creditCard300,
         title: 'إضافة دين',
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
@@ -203,7 +203,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
       ),
       footer: SheetFooterBar(
         label: _submitting ? 'جارٍ الإضافة...' : 'إضافة دين',
-        icon: LucideIcons.plus,
+        icon: LucideIcons.plus300,
         color: AppColors.warningFill,
         enabled: _canSubmit,
         busy: _submitting,
@@ -251,7 +251,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
           ),
           const SizedBox(height: Sp.lg),
           SheetBox(
-            icon: LucideIcons.fileText,
+            icon: LucideIcons.fileText300,
             child: TextField(
               controller: _commentCtrl,
               style: AppType.input(),
@@ -269,7 +269,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
           if (_amount > 0) ...[
             const SizedBox(height: Sp.lg),
             SheetResultBanner(
-              icon: LucideIcons.arrowLeft,
+              icon: LucideIcons.arrowLeft300,
               label: 'الدين بعد الإضافة',
               value: '$kCurrencyCode ${formatIQD(newBalance.abs().round())}',
               tone: AppTone.warning,

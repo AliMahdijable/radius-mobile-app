@@ -281,7 +281,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
               border: Border.all(color: AppColors.brandSoftBorder),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(LucideIcons.check, size: 13, color: AppColors.brandOnSoft),
+              Icon(LucideIcons.check300, size: 13, color: AppColors.brandOnSoft),
               const SizedBox(width: 3),
               Text(t, style: AppType.micro(color: AppColors.brandOnSoft).copyWith(fontWeight: FontWeight.w700)),
             ]),
@@ -294,7 +294,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
         color: st.remoteScan || st.viaMain ? AppColors.successSoftBg : null,
         border: st.remoteScan || st.viaMain ? AppColors.successSoftBorder : null,
         child: Row(children: [
-          Icon(st.remoteScan || st.viaMain ? LucideIcons.shieldCheck : LucideIcons.smartphone, size: 18,
+          Icon(st.remoteScan || st.viaMain ? LucideIcons.shieldCheck300 : LucideIcons.smartphone300, size: 18,
               color: st.remoteScan || st.viaMain ? AppColors.success : AppColors.textMid),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -320,7 +320,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           onPressed: _busy == null ? _pick : null,
           icon: _busy == 'analyze'
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(LucideIcons.upload, size: 18),
+              : const Icon(LucideIcons.upload300, size: 18),
           label: const Text('أضف ملفّك (اختياريّ)'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
@@ -353,7 +353,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
         if (st.profileSaved && _analysis == null)
           _box(
             child: Row(children: [
-              Icon(LucideIcons.fileLock, size: 18, color: AppColors.brand),
+              Icon(LucideIcons.fileLock300, size: 18, color: AppColors.brand),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(
@@ -366,17 +366,17 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
                 IconButton(
                   tooltip: 'تعديل اليوزر وكلمة المرور',
                   onPressed: _busy == null ? () => _editCredentials(st) : null,
-                  icon: Icon(LucideIcons.pencil, size: 18, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.textMid),
                 ),
               TextButton.icon(
                 onPressed: _busy == null ? _pick : null,
-                icon: const Icon(LucideIcons.upload, size: 16),
+                icon: const Icon(LucideIcons.upload300, size: 16),
                 label: const Text('استبدال'),
               ),
               IconButton(
                 tooltip: 'حذف',
                 onPressed: _busy == null ? _remove : null,
-                icon: Icon(LucideIcons.trash2, size: 18, color: AppColors.dangerOnSoft),
+                icon: Icon(LucideIcons.trash2300, size: 18, color: AppColors.dangerOnSoft),
               ),
             ]),
           )
@@ -385,7 +385,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             onPressed: _busy == null ? _pick : null,
             icon: _busy == 'analyze'
                 ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(LucideIcons.upload, size: 18),
+                : const Icon(LucideIcons.upload300, size: 18),
             label: Text(st.autoLinked
                 ? 'ارفع ملفّك بيوزرك (اختياريّ)'
                 : st.viaMain
@@ -401,7 +401,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           onPressed: _busy == null ? _runTest : null,
           icon: _busy == 'test'
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(LucideIcons.refreshCw, size: 18),
+              : const Icon(LucideIcons.refreshCw300, size: 18),
           label: Text(_busy == 'test' ? 'يفحص… (قد يأخذ دقيقة)' : 'فحص الاتصال'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
@@ -478,7 +478,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           const SizedBox(height: Sp.md),
           Row(children: [
             Expanded(
-              child: SheetFooterBar(label: 'احفظ', icon: LucideIcons.check, busy: _busy == 'save', enabled: _canSave, onPressed: _save),
+              child: SheetFooterBar(label: 'احفظ', icon: LucideIcons.check300, busy: _busy == 'save', enabled: _canSave, onPressed: _save),
             ),
           ]),
           Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _cancel, child: const Text('إلغاء'))),

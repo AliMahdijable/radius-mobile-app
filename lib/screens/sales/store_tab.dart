@@ -183,7 +183,7 @@ class _StoreTabState extends State<_StoreTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!view.available) ...[
-          const _Banner(icon: LucideIcons.store, text: '«متجر الوكيل» موقوفٌ لحسابك الآن — ما تراه للعرض فقط'),
+          const _Banner(icon: LucideIcons.store300, text: '«متجر الوكيل» موقوفٌ لحسابك الآن — ما تراه للعرض فقط'),
           const SizedBox(height: Sp.md),
         ],
         _ordersCard(),
@@ -328,7 +328,7 @@ class _StoreEmpty extends StatelessWidget {
           if (retry != null)
             TextButton.icon(
               onPressed: retry,
-              icon: const Icon(LucideIcons.refreshCw, size: 15),
+              icon: const Icon(LucideIcons.refreshCw300, size: 15),
               label: Text('common.retry'.tr()),
             ),
         ],
@@ -396,7 +396,7 @@ class _StoreOrderTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RpIconBox(icon: LucideIcons.shoppingBag, tone: st.icon, size: 36),
+              RpIconBox(icon: LucideIcons.shoppingBag300, tone: st.icon, size: 36),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(
@@ -439,7 +439,7 @@ class _StoreOrderTile extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(LucideIcons.user, size: 13, color: AppColors.textMid),
+                        Icon(LucideIcons.user300, size: 13, color: AppColors.textMid),
                         const SizedBox(width: 4),
                         Flexible(child: Text(iso(o.who), style: AppType.body(color: AppColors.textBody).copyWith(fontSize: 13))),
                       ],
@@ -455,7 +455,7 @@ class _StoreOrderTile extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.phone, size: 13, color: AppColors.brand),
+                              Icon(LucideIcons.phone300, size: 13, color: AppColors.brand),
                               const SizedBox(width: 4),
                               Text(iso(phone), style: meta.copyWith(color: AppColors.brand, fontWeight: FontWeight.w700)),
                             ],
@@ -482,7 +482,7 @@ class _StoreOrderTile extends StatelessWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(o.isTransfer ? LucideIcons.creditCard : LucideIcons.banknote, size: 13, color: AppColors.textMid),
+                          Icon(o.isTransfer ? LucideIcons.creditCard300 : LucideIcons.banknote300, size: 13, color: AppColors.textMid),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text('الدفع: ${o.payLabel}',
@@ -501,7 +501,7 @@ class _StoreOrderTile extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(LucideIcons.image, size: 13, color: AppColors.brand),
+                                Icon(LucideIcons.image300, size: 13, color: AppColors.brand),
                                 const SizedBox(width: 4),
                                 Text('صورة الحوالة', style: meta.copyWith(color: AppColors.brand, fontWeight: FontWeight.w700)),
                               ],
@@ -536,7 +536,7 @@ class _StoreOrderTile extends StatelessWidget {
                           _ActionButton(
                             key: ValueKey('store-sell-${o.id}'),
                             label: 'بيع',
-                            icon: LucideIcons.shoppingCart,
+                            icon: LucideIcons.shoppingCart300,
                             tone: AppTone.brand,
                             locked: !canSell,
                             lockMessage: lockMessage,
@@ -547,7 +547,7 @@ class _StoreOrderTile extends StatelessWidget {
                             _ActionButton(
                               key: ValueKey('store-accept-${o.id}'),
                               label: 'قبول',
-                              icon: LucideIcons.check,
+                              icon: LucideIcons.check300,
                               tone: AppTone.success,
                               locked: !canSell,
                               lockMessage: lockMessage,
@@ -558,7 +558,7 @@ class _StoreOrderTile extends StatelessWidget {
                             _ActionButton(
                               key: ValueKey('store-done-${o.id}'),
                               label: 'تمّ التسليم',
-                              icon: LucideIcons.packageCheck,
+                              icon: LucideIcons.packageCheck300,
                               tone: AppTone.info,
                               locked: !canSell,
                               lockMessage: lockMessage,
@@ -568,7 +568,7 @@ class _StoreOrderTile extends StatelessWidget {
                           _ActionButton(
                             key: ValueKey('store-reject-${o.id}'),
                             label: 'رفض',
-                            icon: LucideIcons.x,
+                            icon: LucideIcons.x300,
                             tone: AppTone.danger,
                             locked: !canSell,
                             lockMessage: lockMessage,
@@ -604,7 +604,7 @@ class _StoreThumb extends StatelessWidget {
     final ph = Container(
       color: AppColors.surfaceSunken,
       alignment: Alignment.center,
-      child: Icon(LucideIcons.package, size: iconSize, color: AppColors.textLow),
+      child: Icon(LucideIcons.package300, size: iconSize, color: AppColors.textLow),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -689,7 +689,7 @@ class _StoreItemRow extends StatelessWidget {
                 width: 40,
                 height: 40,
                 child: Icon(
-                  canItems ? LucideIcons.pencil : LucideIcons.lock,
+                  canItems ? LucideIcons.pencil300 : LucideIcons.lock300,
                   size: 17,
                   color: canItems ? AppColors.textBody : LockedStyle.glyph,
                 ),
@@ -840,7 +840,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
       },
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.store,
+          icon: LucideIcons.store300,
           title: 'المادّة بالمتجر',
           subtitle: it.name,
           subtitleMaxLines: 3,
@@ -848,7 +848,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
         ),
         footer: SheetFooterBar(
           label: 'sales.save'.tr(),
-          icon: LucideIcons.check,
+          icon: LucideIcons.check300,
           enabled: _busy == null && _descOk && _priceOk,
           busy: _busy == 'save',
           onPressed: _save,
@@ -910,7 +910,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
                                         padding: EdgeInsets.all(8),
                                         child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand),
                                       )
-                                    : const Icon(LucideIcons.trash2, size: 15, color: AppColors.onBrand),
+                                    : const Icon(LucideIcons.trash2300, size: 15, color: AppColors.onBrand),
                               ),
                             ),
                           ),
@@ -935,7 +935,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
                           children: [
                             _busy == 'img'
                                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                                : Icon(LucideIcons.imagePlus, size: 20, color: AppColors.textMid),
+                                : Icon(LucideIcons.imagePlus300, size: 20, color: AppColors.textMid),
                             const SizedBox(height: 4),
                             Text('إضافة صورة', textAlign: TextAlign.center, style: AppType.micro(color: AppColors.textMid)),
                           ],
@@ -950,7 +950,7 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
               label: 'الوصف',
               footnote: '$_descLen / ${widget.descMax}',
               child: SheetBox(
-                icon: LucideIcons.fileText,
+                icon: LucideIcons.fileText300,
                 alignTop: true,
                 borderColor: _descOk ? null : AppColors.error,
                 child: TextField(
@@ -1080,7 +1080,7 @@ class _StoreRejectSheetState extends State<_StoreRejectSheet> {
     final o = widget.order;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.x,
+        icon: LucideIcons.x300,
         tint: AppTone.danger.fill,
         tintBg: AppTone.danger.softBg,
         title: 'رفض الطلب',
@@ -1090,7 +1090,7 @@ class _StoreRejectSheetState extends State<_StoreRejectSheet> {
       ),
       footer: SheetFooterBar(
         label: 'رفض وإبلاغ المشترك',
-        icon: LucideIcons.x,
+        icon: LucideIcons.x300,
         color: AppTone.danger.fill,
         busy: _busy,
         onPressed: _submit,
@@ -1099,7 +1099,7 @@ class _StoreRejectSheetState extends State<_StoreRejectSheet> {
         label: 'السبب (يصل المشترك)',
         footnote: 'اختياريّ — حتى ١٦٠ حرفاً',
         child: SheetBox(
-          icon: LucideIcons.messageSquare,
+          icon: LucideIcons.messageSquare300,
           alignTop: true,
           child: TextField(
             key: const ValueKey('store-reject-reason'),

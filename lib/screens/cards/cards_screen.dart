@@ -209,7 +209,7 @@ class _CardsScreenState extends State<CardsScreen> {
                         color: AppColors.textMid,
                       ),
                     )
-                  : Icon(LucideIcons.refreshCw,
+                  : Icon(LucideIcons.refreshCw300,
                       size: 18, color: AppColors.textMid),
             ),
           ],
@@ -244,7 +244,7 @@ class _CardsScreenState extends State<CardsScreen> {
         padding: pad,
         children: [
           _StateCard(
-            icon: LucideIcons.circleAlert,
+            icon: LucideIcons.circleAlert300,
             text: _error ?? 'common.load_failed'.tr(),
             action: TextButton(
               onPressed: _refresh,
@@ -260,7 +260,7 @@ class _CardsScreenState extends State<CardsScreen> {
         padding: pad,
         children: [
           _StateCard(
-            icon: LucideIcons.ticket,
+            icon: LucideIcons.ticket300,
             title: 'cards.none_title'.tr(),
             // ايرث لنك لا تعرض المخزون لهذا الحساب: سببها لا «الساس».
             text: s.unsupportedMessage ?? 'cards.none_hint'.tr(),
@@ -382,7 +382,7 @@ class _CardsScreenState extends State<CardsScreen> {
             padding: EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, bottom),
             sliver: SliverToBoxAdapter(
               child: _StateCard(
-                icon: LucideIcons.searchX,
+                icon: LucideIcons.searchX300,
                 title: 'cards.no_match_title'.tr(),
                 text: (_summary?.seriesArePackages ?? false)
                     ? 'cards.package_no_match'.tr()
@@ -464,7 +464,7 @@ class _TotalCard extends StatelessWidget {
               color: tone.softBg,
               borderRadius: BorderRadius.circular(R.icon),
             ),
-            child: Icon(LucideIcons.tickets, size: 20, color: tone.fill),
+            child: Icon(LucideIcons.tickets300, size: 20, color: tone.fill),
           ),
           const SizedBox(width: Sp.md),
           Expanded(
@@ -664,7 +664,7 @@ class _SeriesTile extends StatelessWidget {
                     color: tone.softBg,
                     borderRadius: BorderRadius.circular(R.icon),
                   ),
-                  child: Icon(LucideIcons.ticket, size: 18, color: tone.fill),
+                  child: Icon(LucideIcons.ticket300, size: 18, color: tone.fill),
                 ),
                 const SizedBox(width: Sp.md),
                 Expanded(
@@ -700,7 +700,7 @@ class _SeriesTile extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Sp.xs),
-                Icon(LucideIcons.chevronLeft,
+                Icon(LucideIcons.chevronLeft300,
                     size: 16, color: AppColors.textLow),
               ],
             ),
@@ -766,11 +766,11 @@ class _SeriesSearch extends StatelessWidget {
         hintText: (byPackage ? 'cards.package_search' : 'cards.series_search')
             .tr(),
         hintStyle: AppType.input(color: AppColors.textLow),
-        prefixIcon: Icon(LucideIcons.search, size: 18, color: AppColors.textLow),
+        prefixIcon: Icon(LucideIcons.search300, size: 18, color: AppColors.textLow),
         suffixIcon: controller.text.isEmpty
             ? null
             : IconButton(
-                icon: Icon(LucideIcons.x, size: 18, color: AppColors.textMid),
+                icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
                 onPressed: () {
                   controller.clear();
                   onChanged('');
@@ -803,12 +803,12 @@ class _SeriesPager extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          _PagerButton(icon: LucideIcons.chevronRight, label: 'cards.prev'.tr(), onTap: onPrev),
+          _PagerButton(icon: LucideIcons.chevronRight300, label: 'cards.prev'.tr(), onTap: onPrev),
           Text(
             'cards.page_of'.tr(namedArgs: {'n': iso('${page + 1}'), 'total': iso('$pageCount')}),
             style: AppType.muted(color: AppColors.textMid),
           ),
-          _PagerButton(icon: LucideIcons.chevronLeft, label: 'cards.next'.tr(), onTap: onNext, trailing: true),
+          _PagerButton(icon: LucideIcons.chevronLeft300, label: 'cards.next'.tr(), onTap: onNext, trailing: true),
         ],
       ),
     );
@@ -870,7 +870,7 @@ class _PartialNote extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(LucideIcons.info, size: 15, color: tone.fill),
+            child: Icon(LucideIcons.info300, size: 15, color: tone.fill),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -956,7 +956,7 @@ class _PurchaseButton extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.shoppingCart, size: 18, color: tone.fill),
+              Icon(LucideIcons.shoppingCart300, size: 18, color: tone.fill),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -968,7 +968,7 @@ class _PurchaseButton extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Directionality.of(context) == TextDirection.rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
+              Icon(Directionality.of(context) == TextDirection.rtl ? LucideIcons.chevronLeft300 : LucideIcons.chevronRight300,
                   size: 16, color: tone.fill),
             ],
           ),

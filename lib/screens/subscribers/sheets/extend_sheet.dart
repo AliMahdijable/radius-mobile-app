@@ -322,7 +322,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.calendarPlus,
+        icon: LucideIcons.calendarPlus300,
         title: 'sheets.extend_subscriber'.tr(),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
@@ -332,7 +332,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
         label: _done
             ? (_printingReceipt ? 'sheets.done_printing'.tr() : 'common.done'.tr())
             : (_submitting ? 'جارٍ التمديد...' : (_disabledReason ?? 'تمديد الآن')),
-        icon: LucideIcons.calendarPlus,
+        icon: LucideIcons.calendarPlus300,
         enabled: _canSubmit,
         busy: _submitting,
         onPressed: _submit,
@@ -368,7 +368,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
     }
     if (_loadError != null) {
       return [
-        _stateBlock(LucideIcons.triangleAlert, _loadError!,
+        _stateBlock(LucideIcons.triangleAlert300, _loadError!,
             color: AppColors.error, onRetry: _load)
       ];
     }
@@ -376,7 +376,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
     if (pkgs.isEmpty) {
       return [
         // «دايني»: السبب من الخادم (للمنتهي وحده، رقمٌ غير مؤكَّد، الموقع لا يُقرأ) — لا «لا باقات» يوحي بخللٍ في الساس
-        _stateBlock(LucideIcons.inbox, (_loanMode ? _serverNote : null) ?? 'لا توجد باقات متاحة للتمديد'),
+        _stateBlock(LucideIcons.inbox300, (_loanMode ? _serverNote : null) ?? 'لا توجد باقات متاحة للتمديد'),
       ];
     }
     const cur = kCurrencyCode;
@@ -480,7 +480,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
                     ? 'النقاط (${formatIQD(_selectedPoints.round())})'
                     : 'النقاط',
               ],
-              icons: const [LucideIcons.wallet, LucideIcons.star],
+              icons: const [LucideIcons.wallet300, LucideIcons.star300],
               selectedIndex: _method == _Method.balance ? 0 : 1,
               enabled: !_submitting,
               onSelect: (i) {
@@ -613,7 +613,7 @@ class _PackageRow extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              selected ? LucideIcons.circleCheck : LucideIcons.circle,
+              selected ? LucideIcons.circleCheck300 : LucideIcons.circle300,
               color: selected ? AppColors.brand : AppColors.textHint,
               size: 18,
             ),

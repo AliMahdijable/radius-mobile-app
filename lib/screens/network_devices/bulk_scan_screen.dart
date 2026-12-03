@@ -205,7 +205,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: Icon(LucideIcons.triangleAlert,
+          icon: Icon(LucideIcons.triangleAlert300,
               color: AppColors.warning, size: 32),
           title: Text('إضافة $count جهاز'),
           content: Text(
@@ -355,7 +355,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(LucideIcons.arrowRight, size: 20),
+              icon: const Icon(LucideIcons.arrowRight300, size: 20),
               onPressed: () => Navigator.pop(context, _mutated > 0),
             ),
           ),
@@ -422,7 +422,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                     width: 14,
                     height: 14,
                     child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
-                : const Icon(LucideIcons.radar, size: 16),
+                : const Icon(LucideIcons.radar300, size: 16),
             label: Text(_scanning ? 'يمسح…' : 'ابدأ'),
           ),
         ]),
@@ -435,7 +435,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             textDirection: TextDirection.ltr,
             keyboardType: TextInputType.text,
             style: fieldStyle,
-            decoration: deco('الشبكة أو النطاق', '10.70.241.0/24', icon: LucideIcons.network),
+            decoration: deco('الشبكة أو النطاق', '10.70.241.0/24', icon: LucideIcons.network300),
             onSubmitted: (_) => _scanning ? null : _startScan(),
           )
         else
@@ -489,7 +489,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             labelText: 'بادئة الاسم عند الإضافة',
             hintText: 'مثال: "جهاز" → جهاز 5، جهاز 10…',
             prefixIcon:
-                Icon(LucideIcons.tag, size: 16, color: AppColors.textMid),
+                Icon(LucideIcons.tag300, size: 16, color: AppColors.textMid),
             filled: true,
             fillColor: AppColors.surfaceInput,
             border: OutlineInputBorder(
@@ -534,7 +534,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
   Widget _empty() {
     return Center(
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(LucideIcons.radar, size: 56, color: AppColors.textLow),
+        Icon(LucideIcons.radar300, size: 56, color: AppColors.textLow),
         const SizedBox(height: 12),
         Text(
           _scanning
@@ -584,7 +584,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
               if (alreadyExists)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Icon(LucideIcons.circleCheck,
+                  child: Icon(LucideIcons.circleCheck300,
                       size: 18, color: AppColors.success),
                 )
               else
@@ -686,13 +686,13 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       };
 
   IconData _brandIcon(String b) => switch (b) {
-        'mikrotik' => LucideIcons.router,
-        'ubnt' => LucideIcons.satellite,
-        'mimosa' => LucideIcons.radioTower,
-        'ruijie' => LucideIcons.wifi,
-        'vsol' => LucideIcons.server,
-        'bdcom' => LucideIcons.server,
-        _ => LucideIcons.circuitBoard,
+        'mikrotik' => LucideIcons.router300,
+        'ubnt' => LucideIcons.satellite300,
+        'mimosa' => LucideIcons.radioTower300,
+        'ruijie' => LucideIcons.wifi300,
+        'vsol' => LucideIcons.server300,
+        'bdcom' => LucideIcons.server300,
+        _ => LucideIcons.circuitBoard300,
       };
 
   Widget _bottomBar() {
@@ -727,7 +727,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                         });
                       },
                 icon: Icon(
-                    allSelected ? LucideIcons.square : LucideIcons.checkSquare,
+                    allSelected ? LucideIcons.square300 : LucideIcons.checkSquare300,
                     size: 16,
                     color: AppColors.brand),
                 label: Text(allSelected ? 'إلغاء' : 'تحديد الكل',
@@ -760,7 +760,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                       height: 14,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: AppColors.onBrand))
-                  : const Icon(LucideIcons.plus, size: 14),
+                  : const Icon(LucideIcons.plus300, size: 14),
               label: Text(
                   _adding ? 'يُضيف $_added…' : 'أضف ${_selected.length}',
                   style: const TextStyle(fontSize: 13, height: 1.45)),
@@ -854,14 +854,14 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.plus,
+        icon: LucideIcons.plus300,
         title: 'إضافة ${widget.count} جهاز',
         subtitle: 'اضبط الاسم والمنطقة وبيانات الدخول قبل الإضافة',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'تأكيد إضافة ${widget.count} جهاز',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: _submit,
       ),
       body: Column(
@@ -879,7 +879,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
               labelText: 'بادئة الاسم',
               hintText: 'مثال: "جهاز" → جهاز 5، جهاز 88',
               prefixIcon:
-                  Icon(LucideIcons.tag, size: 16, color: AppColors.textMid),
+                  Icon(LucideIcons.tag300, size: 16, color: AppColors.textMid),
               filled: true,
               fillColor: AppColors.surfaceInput,
               border: OutlineInputBorder(
@@ -900,7 +900,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
             decoration: InputDecoration(
               labelText: 'المنطقة',
               prefixIcon:
-                  Icon(LucideIcons.mapPin, size: 16, color: AppColors.textMid),
+                  Icon(LucideIcons.mapPin300, size: 16, color: AppColors.textMid),
               filled: true,
               fillColor: AppColors.surfaceInput,
               border: OutlineInputBorder(
@@ -921,7 +921,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
                 DropdownMenuItem<int?>(
                   value: r.id,
                   child: Row(children: [
-                    Icon(LucideIcons.mapPin,
+                    Icon(LucideIcons.mapPin300,
                         size: 12,
                         color: _parseRegionColor(r.color) ?? AppColors.brand),
                     const SizedBox(width: 6),
@@ -944,8 +944,8 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
               child: Row(children: [
                 Icon(
                     _showAdvanced
-                        ? LucideIcons.chevronDown
-                        : LucideIcons.chevronLeft,
+                        ? LucideIcons.chevronDown300
+                        : LucideIcons.chevronLeft300,
                     size: 16,
                     color: AppColors.brand),
                 const SizedBox(width: 4),
@@ -995,7 +995,7 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
                   isDense: true,
                   suffixIcon: IconButton(
                     icon: Icon(
-                        _obscurePass ? LucideIcons.eye : LucideIcons.eyeOff,
+                        _obscurePass ? LucideIcons.eye300 : LucideIcons.eyeOff300,
                         size: 16),
                     onPressed: () =>
                         setState(() => _obscurePass = !_obscurePass),

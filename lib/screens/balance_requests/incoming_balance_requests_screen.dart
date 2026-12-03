@@ -249,31 +249,31 @@ class _IncomingCard extends StatelessWidget {
         const SizedBox(height: Sp.sm),
         Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
           BalanceReqMethodChip(r),
-          if (r.hasImage) const ToneChip(label: 'بوصل', icon: LucideIcons.image, dense: true),
+          if (r.hasImage) const ToneChip(label: 'بوصل', icon: LucideIcons.image300, dense: true),
         ]),
         if (aiLine != null) ...[
           const SizedBox(height: Sp.sm),
           BalanceReqHint(
-            icon: LucideIcons.scanText,
+            icon: LucideIcons.scanText300,
             tone: aiLine.level == 'ok' ? AppTone.success : aiLine.level == 'warn' ? AppTone.warning : AppTone.info,
             text: 'قراءة الوصل: ${iqdText(aiLine.text)}', // نصّ الخادم «500,000 د.ع» ⇒ بعملة التطبيق
           ),
         ] else if (ai != null && ai.status == 'pending') ...[
           const SizedBox(height: Sp.sm),
-          const BalanceReqHint(icon: LucideIcons.scanText, text: 'قراءة الوصل… لحظات'),
+          const BalanceReqHint(icon: LucideIcons.scanText300, text: 'قراءة الوصل… لحظات'),
         ],
         if (r.isPending && r.payMethod == 'cash') ...[
           const SizedBox(height: Sp.sm),
-          const BalanceReqHint(icon: LucideIcons.banknote, tone: AppTone.warning, text: 'يسلّمك كاش — اشحن بعد ما تستلم'),
+          const BalanceReqHint(icon: LucideIcons.banknote300, tone: AppTone.warning, text: 'يسلّمك كاش — اشحن بعد ما تستلم'),
         ],
         if (r.isPending && r.payMethod == 'loan') ...[
           const SizedBox(height: Sp.sm),
-          const BalanceReqHint(icon: LucideIcons.info, tone: AppTone.info, text: 'آجل — ينشحن ويصير ديناً عليه'),
+          const BalanceReqHint(icon: LucideIcons.info300, tone: AppTone.info, text: 'آجل — ينشحن ويصير ديناً عليه'),
         ],
         if (r.isProcessing) ...[
           const SizedBox(height: Sp.sm),
           BalanceReqHint(
-            icon: LucideIcons.triangleAlert,
+            icon: LucideIcons.triangleAlert300,
             tone: AppTone.warning,
             text: r.unverified
                 ? 'لم يتأكّد الشحن — راجع رصيده بالساس ثمّ اختر'
@@ -283,7 +283,7 @@ class _IncomingCard extends StatelessWidget {
         if (r.status == 'done' && r.done != null) ...[
           const SizedBox(height: Sp.sm),
           BalanceReqHint(
-            icon: LucideIcons.circleCheck,
+            icon: LucideIcons.circleCheck300,
             tone: AppTone.success,
             text: [
               'شُحن ${balanceReqIqd(r.done!.amount ?? r.amount)}',
@@ -294,7 +294,7 @@ class _IncomingCard extends StatelessWidget {
         ],
         if (r.status == 'rejected' && r.rejectReason != null) ...[
           const SizedBox(height: Sp.sm),
-          BalanceReqHint(icon: LucideIcons.messageSquareText, tone: AppTone.danger, text: 'سبب الرفض: ${r.rejectReason}'),
+          BalanceReqHint(icon: LucideIcons.messageSquareText300, tone: AppTone.danger, text: 'سبب الرفض: ${r.rejectReason}'),
         ],
         if (onAccept != null || onReject != null) ...[
           const SizedBox(height: Sp.md),
@@ -305,7 +305,7 @@ class _IncomingCard extends StatelessWidget {
                   key: ValueKey('balreq-accept-${r.id}'),
                   style: FilledButton.styleFrom(backgroundColor: AppColors.brand, minimumSize: const Size.fromHeight(46)),
                   onPressed: onAccept,
-                  icon: const Icon(LucideIcons.circleCheck, size: 18, color: AppColors.onBrand),
+                  icon: const Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.onBrand),
                   label: Text('قبول وشحن', style: AppType.button(color: AppColors.onBrand)),
                 ),
               ),
@@ -420,7 +420,7 @@ class _RejectSheetState extends State<_RejectSheet> {
     final r = widget.request;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.circleX,
+        icon: LucideIcons.circleX300,
         title: 'رفض الطلب',
         subtitle: '${r.sub?.title ?? ''} · ${balanceReqIqd(r.amount)}',
         tint: AppTone.danger.fill,
@@ -441,7 +441,7 @@ class _RejectSheetState extends State<_RejectSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('balreq-reject-confirm'),
         label: 'رفض الطلب',
-        icon: LucideIcons.circleX,
+        icon: LucideIcons.circleX300,
         color: AppColors.error,
         onPressed: () => Navigator.of(context).pop(_ctrl.text.trim()),
       ),
@@ -458,7 +458,7 @@ Future<bool> resolveBalanceRequest(BuildContext context, BalanceRequest r, {requ
         ? 'راجعت رصيده بالساس ووصل ${balanceReqIqd(r.attempt?.amount ?? r.amount)} — يُختم الطلب «شُحن» ويصله إشعار'
         : 'راجعت رصيده بالساس ولم يصل شيء — يعود الطلب «بانتظارك» وتشحنه من جديد',
     confirmLabel: charged ? 'نعم، تمّ الشحن' : 'نعم، لم يُشحن',
-    icon: charged ? LucideIcons.circleCheck : LucideIcons.rotateCcw,
+    icon: charged ? LucideIcons.circleCheck300 : LucideIcons.rotateCcw300,
   );
   if (yes != true || !context.mounted) return false;
   final res = await BalanceRequestsApi.resolve(r.id, charged: charged);
@@ -501,7 +501,7 @@ class _DetailsSheetState extends State<_DetailsSheet> {
     final ai = r.ai;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         title: 'طلب رصيد — ${r.sub?.title ?? ''}',
         subtitle: 'أرسله ${balanceReqWhen(r.createdAt)}${r.hasImage ? ' · بوصل' : ''}',
         onClose: () => Navigator.of(context).pop(),
@@ -570,13 +570,13 @@ class _DetailsSheetState extends State<_DetailsSheet> {
           ? SheetFooterBar(
               key: const ValueKey('balreq-detail-accept'),
               label: 'قبول وشحن — ${balanceReqIqd(r.amount)}',
-              icon: LucideIcons.circleCheck,
+              icon: LucideIcons.circleCheck300,
               onPressed: () async {
                 if (await acceptBalanceRequest(context, r) && context.mounted) Navigator.of(context).pop(true);
               },
               leading: SheetFooterIconButton(
                 key: const ValueKey('balreq-detail-reject'),
-                icon: LucideIcons.x,
+                icon: LucideIcons.x300,
                 color: AppColors.error,
                 onTap: () async {
                   if (await rejectBalanceRequest(context, r) && context.mounted) Navigator.of(context).pop(true);

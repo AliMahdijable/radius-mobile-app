@@ -60,14 +60,14 @@ class ArchiveBar extends StatelessWidget {
         padding: padding ?? EdgeInsets.zero,
         child: Row(
           children: [
-            Icon(LucideIcons.archive, size: 13, color: AppColors.textLow),
+            Icon(LucideIcons.archive300, size: 13, color: AppColors.textLow),
             const SizedBox(width: Sp.xs),
             // ⚠️ `maxLines` + `ellipsis` إلزاميّان بجانب أيقونةٍ ثابتة (حارسا text_crush_test و flex_text_guard_test) — سطران يكفيان النصّ القصير
             Expanded(child: Text(line, style: AppType.micro(color: AppColors.textLow), maxLines: 2, overflow: TextOverflow.ellipsis)),
             const SizedBox(width: Sp.sm),
             ToneChip(
               label: 'archive.tab_all'.tr(),
-              icon: includeArchived ? LucideIcons.squareCheck : LucideIcons.square,
+              icon: includeArchived ? LucideIcons.squareCheck300 : LucideIcons.square300,
               tone: includeArchived ? AppTone.brand : AppTone.neutral,
               dense: true,
               onTap: () => onChanged(!includeArchived),
@@ -101,7 +101,7 @@ class ArchiveBar extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(LucideIcons.archive, size: 14, color: AppColors.textLow),
+                Icon(LucideIcons.archive300, size: 14, color: AppColors.textLow),
                 const SizedBox(width: Sp.xs),
                 // ⚠️ `maxLines` + `ellipsis` إلزاميّان: الأيقونة جارٌ
                 // ثابت، وبلاهما يُسحق النصّ صامتاً إلى عرضٍ صفر
@@ -147,7 +147,7 @@ class ArchiveBar extends StatelessWidget {
                   ToneChip(
                   label: 'archive.open_settlements'.tr(),
                   tone: AppTone.neutral,
-                  icon: LucideIcons.arrowLeft,
+                  icon: LucideIcons.arrowLeft300,
                   dense: true,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(

@@ -154,7 +154,7 @@ class _ElDepositPasswordFieldState extends State<ElDepositPasswordField> {
         ),
         child: Row(
           children: [
-            Icon(LucideIcons.circleCheck, size: 18, color: AppColors.success),
+            Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(

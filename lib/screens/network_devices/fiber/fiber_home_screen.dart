@@ -147,7 +147,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(LucideIcons.arrowRight, size: 20),
+            icon: const Icon(LucideIcons.arrowRight300, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
           actions: [
@@ -155,12 +155,12 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
               tooltip: 'تحديث الآن',
               icon: _m.busy
                   ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
-                  : const Icon(LucideIcons.refreshCw, size: 20),
+                  : const Icon(LucideIcons.refreshCw300, size: 20),
               onPressed: _m.busy ? null : _m.refreshNow,
             ),
             IconButton(
               tooltip: 'إعدادات الألياف',
-              icon: const Icon(LucideIcons.settings2, size: 20),
+              icon: const Icon(LucideIcons.settings2300, size: 20),
               onPressed: () => showFiberSettingsSheet(context, oltId: _olt.id, oltName: _olt.name),
             ),
             const SizedBox(width: 4),
@@ -172,9 +172,9 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         children: [
           _oltLine(),
           FiberStaleNotice(monitor: _m),
-          if (_m.error != null) FiberNotice(text: _m.error!, tone: AppTone.danger, onRetry: _m.refreshNow, icon: LucideIcons.wifiOff),
+          if (_m.error != null) FiberNotice(text: _m.error!, tone: AppTone.danger, onRetry: _m.refreshNow, icon: LucideIcons.wifiOff300),
           if (!FiberStore.serverReady)
-            const FiberNotice(text: 'الحفظ على هذا الجهاز فقط الآن — يتزامن مع الخادم حين يتوفّر.', icon: LucideIcons.cloudOff),
+            const FiberNotice(text: 'الحفظ على هذا الجهاز فقط الآن — يتزامن مع الخادم حين يتوفّر.', icon: LucideIcons.cloudOff300),
           if (_m.stats == null && _m.error == null) _loading(),
           if (_m.stats != null) ...[
             _search(),
@@ -182,14 +182,14 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
             for (final e in _m.outages) _outageCard(e, layout, trees[e.pon]),
             if (powerOff.isNotEmpty)
               _noteCard(
-                icon: LucideIcons.plug,
+                icon: LucideIcons.plug300,
                 tone: AppTone.warning,
                 title: '${FiberText.devices(powerOff.length)} مطفأة من كهرباء البيت',
                 body: 'بعثت إشارة انطفاء${_ponsOf(powerOff)}، ما تحتاج فنّياً.',
               ),
             if (lightLost.isNotEmpty)
               _noteCard(
-                icon: LucideIcons.unplug,
+                icon: LucideIcons.unplug300,
                 tone: AppTone.danger,
                 title: '${FiberText.devices(lightLost.length)} انقطع عنها الضوء',
                 body: 'كلّ واحدٍ بمكانه${_ponsOf(lightLost)} — سلك البيت أو وصلة الصندوق.',
@@ -224,7 +224,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         if (widget.olts.length > 1)
           for (final d in widget.olts)
             ChoiceChip(
-              avatar: _oltCut(d) ? Icon(LucideIcons.circleAlert, size: 15, color: AppColors.error) : null,
+              avatar: _oltCut(d) ? Icon(LucideIcons.circleAlert300, size: 15, color: AppColors.error) : null,
               label: Text(iso(_oltChip(d)), maxLines: 1, overflow: TextOverflow.ellipsis),
               selected: d.id == _olt.id,
               onSelected: (_) => _switch(d),
@@ -278,7 +278,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Sp.md),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(R.md)), border: Border.all(color: AppColors.borderSoft)),
               child: Row(children: [
-                Icon(LucideIcons.search, size: 18, color: AppColors.textHint),
+                Icon(LucideIcons.search300, size: 18, color: AppColors.textHint),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: FitLine(child: Text('ابحث بالاسم أو الماك أو رقم الجهاز',
@@ -357,7 +357,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
         onTap: open,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            FiberIconBox(power ? LucideIcons.plug : LucideIcons.scissors, tone: tone, size: 40),
+            FiberIconBox(power ? LucideIcons.plug300 : LucideIcons.scissors300, tone: tone, size: 40),
             const SizedBox(width: Sp.md),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -381,7 +381,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
               );
               final notify = OutlinedButton.icon(
                 onPressed: () => _push(FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey, focusNotify: true)),
-                icon: Icon(LucideIcons.messageCircle, size: 16, color: AppColors.brandLight),
+                icon: Icon(LucideIcons.messageCircle300, size: 16, color: AppColors.brandLight),
                 label: Text('بلّغهم بالواتساب', style: AppType.bodyStrong(color: AppColors.brandLight), maxLines: 1, overflow: TextOverflow.ellipsis),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), side: BorderSide(color: AppColors.brandSoftBorder)),
               );
@@ -412,7 +412,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
                 Text(iso(body), style: AppType.muted(color: AppColors.textMid), maxLines: 3, overflow: TextOverflow.ellipsis),
               ]),
             ),
-            if (onTap != null) Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+            if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
           ]),
         ),
       );
@@ -574,15 +574,15 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
     }
 
     final items = [
-      toolOf(LucideIcons.sun, 'صحّة الضوء', attention == 0 ? 'الكلّ جيّد' : '${FiberText.devices(attention)} تحتاج انتباهاً',
+      toolOf(LucideIcons.sun300, 'صحّة الضوء', attention == 0 ? 'الكلّ جيّد' : '${FiberText.devices(attention)} تحتاج انتباهاً',
           () => _push(FiberLightScreen(monitor: _m))),
-      toolOf(LucideIcons.wrench, 'وضع الفنّي', 'ضوءٌ حيّ بالموقع', () => _push(FiberTechScreen(monitor: _m))),
-      toolOf(LucideIcons.link, 'ربط المشتركين', unlinked == 0 ? 'كلّها مربوطة' : '${FiberText.devices(unlinked)} بلا ربط',
+      toolOf(LucideIcons.wrench300, 'وضع الفنّي', 'ضوءٌ حيّ بالموقع', () => _push(FiberTechScreen(monitor: _m))),
+      toolOf(LucideIcons.link300, 'ربط المشتركين', unlinked == 0 ? 'كلّها مربوطة' : '${FiberText.devices(unlinked)} بلا ربط',
           () => _push(FiberLinkScreen(monitor: _m))),
-      toolOf(LucideIcons.package, 'الصناديق', '${FiberText.ports(freePorts)} فارغة',
+      toolOf(LucideIcons.package300, 'الصناديق', '${FiberText.ports(freePorts)} فارغة',
           firstPon == null ? () {} : () => _push(FiberPonScreen(monitor: _m, pon: firstPon))),
       // المالك ٢٨ أكتوبر: «رسم خريطة بمسارات الضوئي ٢d… يوضح سيرفر الترفك والربط».
-      toolOf(LucideIcons.gitFork, 'مخطّط الشبكة', widget.olts.length > 1 ? 'كلّ الأولتات بخريطةٍ واحدة' : 'الخادم ⇐ المنافذ ⇐ الصناديق',
+      toolOf(LucideIcons.gitFork300, 'مخطّط الشبكة', widget.olts.length > 1 ? 'كلّ الأولتات بخريطةٍ واحدة' : 'الخادم ⇐ المنافذ ⇐ الصناديق',
           () => _push(FiberMapScreen(olts: widget.olts, initialOltId: widget.olts.length > 1 ? null : _olt.id))),
     ];
     return Padding(

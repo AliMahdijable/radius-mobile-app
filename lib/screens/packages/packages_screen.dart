@@ -333,7 +333,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
                               color: AppColors.onBrand,
                             ),
                           )
-                        : const Icon(LucideIcons.save, size: 16),
+                        : const Icon(LucideIcons.save300, size: 16),
                     label: Text(
                       _saving
                           ? 'notifs.saving'.tr()
@@ -362,7 +362,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
             children: [
               // قسم المدير الفرعي — section بعنوان (مطابق screenshot v1 web)
               _sectionHeader(
-                icon: LucideIcons.users,
+                icon: LucideIcons.users300,
                 title: 'pkg.sub_manager'.tr(),
                 accent: accent,
               ),
@@ -382,7 +382,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
               // يحتاج بانر تنبيه فوقي.
               // قسم الباقات
               _sectionHeader(
-                icon: LucideIcons.package,
+                icon: LucideIcons.package300,
                 title: 'الباقات والأسعار',
                 accent: accent,
               ),
@@ -500,7 +500,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.bookOpen, size: 14, color: AppColors.textMid),
+              Icon(LucideIcons.bookOpen300, size: 14, color: AppColors.textMid),
               const SizedBox(width: 6),
               Text(
                 'شرح الحقول:',
@@ -585,7 +585,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
                           const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.sm),
                       child: Row(
                         children: [
-                          Icon(LucideIcons.userCog,
+                          Icon(LucideIcons.userCog300,
                               size: 16, color: AppColors.textMid),
                           const SizedBox(width: 6),
                           Text(
@@ -599,13 +599,13 @@ class _PackagesScreenState extends State<PackagesScreen> {
                     // صفّ «تسعيري الخاص» باسم المدير نفسه — كان يعرض اسم
                     // المختار، فيظهر الفرعيّ المختار مرّتين ولا صفّ لصاحب الحساب.
                     ListTile(
-                      leading: Icon(LucideIcons.user, color: accent),
+                      leading: Icon(LucideIcons.user300, color: accent),
                       title: Text(_myDisplayName == '…'
                           ? 'تسعيري الخاص'
                           : _myDisplayName),
                       onTap: () => Navigator.of(dialogCtx).pop(-1),
                       trailing: _selectedManagerId == null
-                          ? Icon(LucideIcons.check, color: accent)
+                          ? Icon(LucideIcons.check300, color: accent)
                           : null,
                     ),
                     const Divider(height: 1),
@@ -617,11 +617,11 @@ class _PackagesScreenState extends State<PackagesScreen> {
                           final m = managers[i];
                           final selected = _selectedManagerId == m.id;
                           return ListTile(
-                            leading: const Icon(LucideIcons.userCog),
+                            leading: const Icon(LucideIcons.userCog300),
                             title: Text(m.displayName),
                             onTap: () => Navigator.of(dialogCtx).pop(m.id),
                             trailing: selected
-                                ? Icon(LucideIcons.check, color: accent)
+                                ? Icon(LucideIcons.check300, color: accent)
                                 : null,
                           );
                         },
@@ -660,7 +660,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
           )),
           child: Row(
             children: [
-              Icon(LucideIcons.userCog, size: 14, color: accent),
+              Icon(LucideIcons.userCog300, size: 14, color: accent),
               const SizedBox(width: 7),
               Text(
                 'مدير: ',
@@ -675,7 +675,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Icon(LucideIcons.chevronDown, size: 14, color: AppColors.textMid),
+              Icon(LucideIcons.chevronDown300, size: 14, color: AppColors.textMid),
             ],
           ),
         ),
@@ -693,7 +693,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
       )),
       child: Column(
         children: [
-          Icon(LucideIcons.packageX, size: 36, color: AppColors.textLow),
+          Icon(LucideIcons.packageX300, size: 36, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text(
             'لا توجد باقات متاحة',
@@ -754,7 +754,7 @@ class _PackageTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(R.md),
                 ),
                 alignment: Alignment.center,
-                child: Icon(LucideIcons.wifi, size: 16, color: AppColors.brand),
+                child: Icon(LucideIcons.wifi300, size: 16, color: AppColors.brand),
               ),
             ],
           ),

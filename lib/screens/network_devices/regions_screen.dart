@@ -85,7 +85,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(LucideIcons.triangleAlert, color: AppColors.error, size: 32),
+        icon: Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 32),
         title: const Text('حذف المنطقة'),
         content: Text(
           r.deviceCount > 0
@@ -147,7 +147,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
             foregroundColor: AppColors.textHi,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(LucideIcons.arrowRight, size: 20),
+              icon: const Icon(LucideIcons.arrowRight300, size: 20),
               onPressed: () => Navigator.pop(context, _mutated),
             ),
             actions: [
@@ -162,7 +162,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
                     child: const SizedBox(
                       width: 36,
                       height: 36,
-                      child: Icon(LucideIcons.plus,
+                      child: Icon(LucideIcons.plus300,
                           size: 18, color: AppColors.onBrand),
                     ),
                   ),
@@ -213,7 +213,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(LucideIcons.mapPin, size: 48, color: AppColors.textLow),
+          Icon(LucideIcons.mapPin300, size: 48, color: AppColors.textLow),
           const SizedBox(height: 12),
           Text('لا توجد مناطق بعد',
               style: TextStyle(color: AppColors.textMid, fontSize: 14, height: 1.3)),
@@ -249,7 +249,7 @@ class _RegionsScreenState extends State<RegionsScreen> {
                   shape: BoxShape.circle,
                   border: Border.all(color: color, width: 2),
                 ),
-                child: Icon(LucideIcons.mapPin, color: color, size: 20),
+                child: Icon(LucideIcons.mapPin300, color: color, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -272,14 +272,14 @@ class _RegionsScreenState extends State<RegionsScreen> {
                 ),
               ),
               IconButton(
-                icon: Icon(LucideIcons.pencil,
+                icon: Icon(LucideIcons.pencil300,
                     size: 18, color: AppColors.textMid),
                 onPressed: () => _openForm(initial: r),
                 tooltip: 'تعديل',
               ),
               IconButton(
                 icon:
-                    Icon(LucideIcons.trash2, size: 18, color: AppColors.error),
+                    Icon(LucideIcons.trash2300, size: 18, color: AppColors.error),
                 onPressed: () => _confirmDelete(r),
                 tooltip: 'حذف',
               ),
@@ -375,14 +375,14 @@ class _RegionFormSheetState extends State<_RegionFormSheet> {
     final isEdit = widget.initial != null;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.mapPin,
+        icon: LucideIcons.mapPin300,
         title: widget.title ?? (isEdit ? 'تعديل منطقة' : 'إضافة منطقة'),
         subtitle: '',
         onClose: _saving ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: isEdit ? 'حفظ التعديلات' : 'إضافة',
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         busy: _saving,
         onPressed: _save,
       ),
@@ -441,9 +441,9 @@ class _RegionFormSheetState extends State<_RegionFormSheet> {
           ),
         ),
         child: color == null
-            ? Icon(LucideIcons.slash, size: 16, color: AppColors.textMid)
+            ? Icon(LucideIcons.slash300, size: 16, color: AppColors.textMid)
             : (active
-                ? const Icon(LucideIcons.check,
+                ? const Icon(LucideIcons.check300,
                     size: 16, color: AppColors.onBrand)
                 : null),
       ),

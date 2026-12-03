@@ -63,7 +63,7 @@ class _ElWaPhoneSheetState extends State<_ElWaPhoneSheet> {
     final had = widget.manager.waPhone != null;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.messageCircle,
+        icon: LucideIcons.messageCircle300,
         title: had ? 'رقم واتساب المدير' : 'أضف رقم واتساب',
         subtitle: widget.manager.name,
         tint: AppColors.channelWhatsApp,
@@ -72,7 +72,7 @@ class _ElWaPhoneSheetState extends State<_ElWaPhoneSheet> {
       ),
       footer: SheetFooterBar(
         label: _saving ? 'جارٍ الحفظ…' : (had && _ctrl.text.trim().isEmpty ? 'حذف الرقم' : 'حفظ'),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         color: AppColors.brand,
         enabled: !_saving,
         busy: _saving,

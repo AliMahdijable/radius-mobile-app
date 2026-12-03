@@ -221,7 +221,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         title: 'إرسال عام عبر تلغرام',
         subtitle: 'رسالة لكل المشتركين المربوطين بالبوت',
         tint: AppColors.channelTelegram,
@@ -293,7 +293,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
               ),
               child: Row(
                 children: [
-                  Icon(LucideIcons.circleCheck,
+                  Icon(LucideIcons.circleCheck300,
                       size: 16, color: AppColors.success),
                   const SizedBox(width: 8),
                   Expanded(
@@ -333,7 +333,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                             width: 14,
                             height: 14,
                             child: CircularProgressIndicator(strokeWidth: 1.5))
-                        : const Icon(LucideIcons.search, size: 16),
+                        : const Icon(LucideIcons.search300, size: 16),
                     label: Text('فحص مسبق',
                         style: TextStyle(
                           fontFamily: AppType.family,
@@ -369,7 +369,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
                             height: 14,
                             child: CircularProgressIndicator(
                                 strokeWidth: 1.5, color: AppColors.onBrand))
-                        : const Icon(LucideIcons.send, size: 16),
+                        : const Icon(LucideIcons.send300, size: 16),
                     label: Text(_filterOn && (_dfPreview?.count ?? 0) > 0 ? 'إرسال إلى ${_dfPreview!.count}' : 'إرسال',
                         style: TextStyle(
                           fontFamily: AppType.family,
@@ -413,7 +413,7 @@ class _TgFilteredConfirm extends StatelessWidget {
     ];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         title: 'تأكيد الإرسال عبر تلغرام',
         subtitle: 'المربوطون المدينون — بالتحديد',
         tint: AppColors.channelTelegram,
@@ -434,7 +434,7 @@ class _TgFilteredConfirm extends StatelessWidget {
               border: Border.all(color: AppColors.border),
             ),
             child: Row(children: [
-              const ListIconBox(icon: LucideIcons.send, tone: ListTone.info, size: 40),
+              const ListIconBox(icon: LucideIcons.send300, tone: ListTone.info, size: 40),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -499,7 +499,7 @@ class _TgFilteredConfirm extends StatelessWidget {
             key: const ValueKey('tg-confirm-send'),
             style: FilledButton.styleFrom(backgroundColor: AppColors.brandAccent),
             onPressed: () => Navigator.of(context).pop(true),
-            icon: const Icon(LucideIcons.send, size: 16),
+            icon: const Icon(LucideIcons.send300, size: 16),
             label: Text('إرسال إلى ${pv.count}', style: AppType.button(color: AppColors.onBrand)),
           ),
         ),

@@ -286,7 +286,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
     final anyTree = groups.any((g) => g.managers.any((m) => m.parentId != null));
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.slidersHorizontal,
+        icon: LucideIcons.slidersHorizontal300,
         title: 'الفلاتر',
         subtitle: widget.subtitle,
         onClose: () => Navigator.of(context).maybePop(),
@@ -434,7 +434,7 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
       ),
       footer: SheetFooterBar(
         label: 'عرض النتائج',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: _done,
         leading: SizedBox(
           height: H.button,
@@ -589,11 +589,11 @@ class _RpFilterSheetState extends State<RpFilterSheet> {
                     borderRadius: BorderRadius.circular(R.check),
                     border: Border.all(color: on ? AppColors.brand : AppColors.borderStrong, width: BW.selected),
                   )),
-                  child: on ? const Icon(LucideIcons.check, size: 14, color: AppColors.onBrand) : null,
+                  child: on ? const Icon(LucideIcons.check300, size: 14, color: AppColors.onBrand) : null,
                 ),
                 const SizedBox(width: Sp.md),
                 if (depth > 0) ...[
-                  Icon(LucideIcons.cornerDownLeft, size: 14, color: AppColors.textLow),
+                  Icon(LucideIcons.cornerDownLeft300, size: 14, color: AppColors.textLow),
                   const SizedBox(width: Sp.xs),
                 ],
                 Expanded(
@@ -638,7 +638,7 @@ class _CompanyPick extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (selected)
-                Icon(LucideIcons.check, size: 14, color: c)
+                Icon(LucideIcons.check300, size: 14, color: c)
               else
                 Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
               const SizedBox(width: Sp.x6),
@@ -709,7 +709,7 @@ class RpDrillSheet extends StatelessWidget {
           rows,
         ],
       ),
-      footer: SheetFooterBar(label: 'تصدير هذه الحركات', icon: LucideIcons.share2, onPressed: onExport),
+      footer: SheetFooterBar(label: 'تصدير هذه الحركات', icon: LucideIcons.share2300, onPressed: onExport),
     );
   }
 }

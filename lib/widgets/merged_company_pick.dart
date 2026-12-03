@@ -99,7 +99,7 @@ class _PickSheet extends StatelessWidget {
     final hasOpen = companies.any((c) => c.adminId == openAdmin);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.building2,
+        icon: LucideIcons.building2300,
         title: mergedWord('في أيّ شركة؟', 'في أيّ صفحة؟'),
         subtitle: action,
         onClose: () => Navigator.of(context).pop(),
@@ -182,7 +182,7 @@ class _Row extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Sp.sm),
-                Icon(open || otherHint != null ? LucideIcons.chevronLeft : LucideIcons.arrowLeftRight,
+                Icon(open || otherHint != null ? LucideIcons.chevronLeft300 : LucideIcons.arrowLeftRight300,
                     size: 16, color: open ? AppColors.brand : AppColors.textMid),
               ],
             ),

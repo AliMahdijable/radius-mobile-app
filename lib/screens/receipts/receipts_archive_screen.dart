@@ -72,10 +72,10 @@ String archiveStamp(DateTime at) => intl.DateFormat('yyyy-MM-dd HH:mm', 'en_US')
 String _iqd(num n) => '$kCurrencyCode ${formatIQD(n)}';
 
 IconData _iconOf(ArchiveOp t) => switch (t) {
-      ArchiveOp.activate => LucideIcons.zap,
-      ArchiveOp.extend => LucideIcons.calendarPlus,
-      ArchiveOp.payDebt => LucideIcons.banknote,
-      ArchiveOp.addDebt => LucideIcons.arrowDownToLine,
+      ArchiveOp.activate => LucideIcons.zap300,
+      ArchiveOp.extend => LucideIcons.calendarPlus300,
+      ArchiveOp.payDebt => LucideIcons.banknote300,
+      ArchiveOp.addDebt => LucideIcons.arrowDownToLine300,
     };
 
 ListTone _toneOf(ArchiveOp t) => switch (t) {
@@ -389,22 +389,22 @@ class _ReceiptsArchiveScreenState extends State<ReceiptsArchiveScreen> {
       return const [Padding(padding: EdgeInsets.only(top: Sp.huge), child: LookLoading(child: Center(child: CircularProgressIndicator())))];
     }
     if (_error != null) {
-      return [ListEmptyNote(icon: LucideIcons.wifiOff, title: _error!, hint: 'اسحب للأسفل لإعادة المحاولة')];
+      return [ListEmptyNote(icon: LucideIcons.wifiOff300, title: _error!, hint: 'اسحب للأسفل لإعادة المحاولة')];
     }
     if (!_available) {
-      return const [ListEmptyNote(icon: LucideIcons.receiptText, title: '«أرشيف الوصولات» غير مفعّل لهذا الحساب بعد')];
+      return const [ListEmptyNote(icon: LucideIcons.receiptText300, title: '«أرشيف الوصولات» غير مفعّل لهذا الحساب بعد')];
     }
     if (_items.isEmpty) {
       if (_search.text.trim().isNotEmpty) {
         return const [
-          ListEmptyNote(icon: LucideIcons.search, title: 'لا نتيجة', hint: 'جرّب رقم الوصل أو يوزر المشترك أو اسمه، أو وسّع المدّة'),
+          ListEmptyNote(icon: LucideIcons.search300, title: 'لا نتيجة', hint: 'جرّب رقم الوصل أو يوزر المشترك أو اسمه، أو وسّع المدّة'),
         ];
       }
       return [
         _state == ArchiveState.unprinted
-            ? const ListEmptyNote(icon: LucideIcons.receiptText, title: 'كلّ عمليّات هذه المدّة مطبوعة')
+            ? const ListEmptyNote(icon: LucideIcons.receiptText300, title: 'كلّ عمليّات هذه المدّة مطبوعة')
             : const ListEmptyNote(
-                icon: LucideIcons.receiptText,
+                icon: LucideIcons.receiptText300,
                 title: 'لا عمليّات في هذه المدّة',
                 hint: 'كلّ تفعيلٍ أو تمديدٍ أو تسديد يظهر هنا — طُبع وصله أم لا'),
       ];
@@ -496,7 +496,7 @@ class _MenuChip<T> extends StatelessWidget {
           children: [
             Text(label, style: AppType.labelBold(color: fg)),
             const SizedBox(width: Sp.xs),
-            Icon(LucideIcons.chevronDown, size: 14, color: fg),
+            Icon(LucideIcons.chevronDown300, size: 14, color: fg),
           ],
         ),
       ),
@@ -610,7 +610,7 @@ class ArchiveRowTile extends StatelessWidget {
                     : IconButton(
                         tooltip: it.printed ? 'إعادة طباعة الوصل' : 'طباعة الوصل',
                         onPressed: blocked ? null : onPrint,
-                        icon: Icon(LucideIcons.printer,
+                        icon: Icon(LucideIcons.printer300,
                             size: 20, color: blocked ? AppColors.textHint : (it.printed ? AppColors.textBody : AppColors.brand)),
                       ),
               ),
@@ -647,7 +647,7 @@ class _ArchiveSheet extends StatelessWidget {
     final nb = it.newBalance;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.receiptText,
+        icon: LucideIcons.receiptText300,
         title: it.printed ? 'وصل ${it.type.label}' : '${it.type.label} — لم يُطبع وصله',
         subtitle: blocked != null
             ? 'للعرض فقط.'
@@ -658,7 +658,7 @@ class _ArchiveSheet extends StatelessWidget {
       ),
       footer: SheetFooterBar(
         label: it.printed ? 'إعادة طباعة' : 'طباعة الوصل',
-        icon: LucideIcons.printer,
+        icon: LucideIcons.printer300,
         enabled: blocked == null,
         onPressed: () => Navigator.of(context).pop(true),
         leading: SheetSecondaryButton(label: 'إغلاق', onTap: () => Navigator.of(context).pop(false)),

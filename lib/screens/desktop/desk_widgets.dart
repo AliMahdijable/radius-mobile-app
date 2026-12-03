@@ -166,7 +166,7 @@ class _DeskFreshnessState extends State<DeskFreshness> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(stale ? LucideIcons.clockAlert : LucideIcons.clock, size: 14, color: fg),
+            Icon(stale ? LucideIcons.clockAlert300 : LucideIcons.clock300, size: 14, color: fg),
             const SizedBox(width: 6),
             Text(
               text,
@@ -286,7 +286,7 @@ PreferredSizeWidget deskPageBar(
         children: [
           if (canPop) ...[
             DeskIconButton(
-              icon: rtl ? LucideIcons.arrowRight : LucideIcons.arrowLeft,
+              icon: rtl ? LucideIcons.arrowRight300 : LucideIcons.arrowLeft300,
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               onTap: back,
             ),
@@ -354,7 +354,7 @@ class DeskPrimaryButton extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
           textStyle: AppType.label().copyWith(fontWeight: FontWeight.w700, fontSize: 14),
         ),
-        icon: Icon(locked ? LucideIcons.lock : icon, size: 18),
+        icon: Icon(locked ? LucideIcons.lock300 : icon, size: 18),
         label: Text(label),
       ),
     );

@@ -248,7 +248,7 @@ class SubscriberPrimaryAction extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (locked)
-                  Icon(LucideIcons.lock, size: 20, color: AppColors.textHint)
+                  Icon(LucideIcons.lock300, size: 20, color: AppColors.textHint)
                 else if (busy)
                   const SizedBox(
                     width: 20,

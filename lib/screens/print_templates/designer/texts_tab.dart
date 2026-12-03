@@ -41,7 +41,7 @@ class TextsTab extends StatelessWidget {
         DesignerGate(
           child: OutlinedButton.icon(
             onPressed: texts.length >= max ? null : c.addText,
-            icon: Icon(LucideIcons.plus, size: 16, color: texts.length >= max ? AppColors.textHint : AppColors.brand),
+            icon: Icon(LucideIcons.plus300, size: 16, color: texts.length >= max ? AppColors.textHint : AppColors.brand),
             label: Text(
               texts.length >= max ? 'الحدّ ستّة نصوص' : 'إضافة نصّ',
               style: AppType.bodyStrong(color: texts.length >= max ? AppColors.textHint : AppColors.brand),
@@ -85,7 +85,7 @@ class _TextCard extends StatelessWidget {
     num gap(String k) => t[k] is num ? t[k] as num : 0;
     return DesignerCard(
       title: 'نصّ ${i + 1}',
-      icon: LucideIcons.textCursor,
+      icon: LucideIcons.textCursor300,
       children: [
         DesignerField(
           label: 'النصّ',
@@ -93,7 +93,7 @@ class _TextCard extends StatelessWidget {
             onTap: () => c.removeText(i),
             child: Padding(
               padding: const EdgeInsets.all(Sp.xxs),
-              child: Icon(LucideIcons.trash2, size: 16, color: AppColors.error),
+              child: Icon(LucideIcons.trash2300, size: 16, color: AppColors.error),
             ),
           ),
           child: TemplatedInput(

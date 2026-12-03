@@ -161,7 +161,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                 IconButton(
                   onPressed: _load,
                   tooltip: 'تحديث',
-                  icon: Icon(LucideIcons.refreshCw,
+                  icon: Icon(LucideIcons.refreshCw300,
                       size: 18, color: AppColors.textMid),
                 ),
             ],
@@ -230,7 +230,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                 Expanded(
                   flex: 2,
                   child: _stat(
-                    icon: LucideIcons.tickets,
+                    icon: LucideIcons.tickets300,
                     label: 'الكارتات المطلوبة',
                     value: formatIQD(totalNeeded),
                   ),
@@ -243,7 +243,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                 Expanded(
                   flex: 3,
                   child: _stat(
-                    icon: LucideIcons.wallet,
+                    icon: LucideIcons.wallet300,
                     label: byCardPrice
                         ? 'الرصيد المطلوب (بسعر الكارت)'
                         : 'الرصيد المطلوب (بكلفة الشركة)',
@@ -341,7 +341,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                   color: AppColors.brandSoftBg,
                   borderRadius: BorderRadius.circular(R.icon),
                 ),
-                child: Icon(LucideIcons.tickets,
+                child: Icon(LucideIcons.tickets300,
                     size: 18, color: AppColors.brand),
               ),
               const SizedBox(width: Sp.md),
@@ -386,7 +386,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
 
   Widget _emptyState() {
     return _stateBox(
-      icon: LucideIcons.packageCheck,
+      icon: LucideIcons.packageCheck300,
       tone: AppTone.brand,
       title: 'لا توجد كارتات مطلوبة لهذه المدّة',
     );
@@ -396,7 +396,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
   /// تصير العنوان، والسطر تحته تلميح الإجراء (لا تكرار للعنوان).
   Widget _errorState(String message) {
     return _stateBox(
-      icon: LucideIcons.triangleAlert,
+      icon: LucideIcons.triangleAlert300,
       tone: AppTone.danger,
       title: message,
       message: 'تحقّق من الاتصال ثم أعد المحاولة.',
@@ -419,7 +419,7 @@ class _ElRequiredCardsScreenState extends State<ElRequiredCardsScreen> {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(LucideIcons.refreshCw,
+                        const Icon(LucideIcons.refreshCw300,
                             size: 18, color: AppColors.onBrand),
                         const SizedBox(width: Sp.sm),
                         Text('إعادة المحاولة',

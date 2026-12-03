@@ -617,7 +617,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     return [
       _actionCard(
         key: const ValueKey('voice-section'),
-        icon: off ? LucideIcons.lock : LucideIcons.layoutGrid,
+        icon: off ? LucideIcons.lock300 : LucideIcons.layoutGrid300,
         title: sec.title,
         lines: [
           if (sec.unavailable != null)
@@ -689,7 +689,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.mic,
+        icon: LucideIcons.mic300,
         title: 'أمر صوتي',
         // قصيرٌ ليُقرأ كاملاً على ٣٢٠ («…بعد تأ…» كان يُبتر).
         subtitle: 'احچي أو اكتب — وتأكّد قبل التنفيذ',
@@ -733,7 +733,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         color: locked ? LockedStyle.box : AppColors.brandSoftBg,
         borderRadius: BorderRadius.circular(R.icon),
       ),
-      child: Icon(LucideIcons.sparkles, size: 18, color: locked ? LockedStyle.glyph : AppColors.brandAccent),
+      child: Icon(LucideIcons.sparkles300, size: 18, color: locked ? LockedStyle.glyph : AppColors.brandAccent),
     );
     if (locked) box = PermLockBadge(child: box);
     return Semantics(
@@ -771,7 +771,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
             ]),
           ),
         ),
@@ -887,7 +887,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           key: const ValueKey('voice-go'),
           tooltip: 'نفّذ',
           onPressed: () => _run(_ctrl.text),
-          icon: Icon(LucideIcons.cornerDownLeft, size: 18, color: AppColors.textMid),
+          icon: Icon(LucideIcons.cornerDownLeft300, size: 18, color: AppColors.textMid),
         ),
         Container(
           width: 44,
@@ -934,7 +934,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         return [
           _actionCard(
             key: const ValueKey('voice-check-all'),
-            icon: LucideIcons.radar,
+            icon: LucideIcons.radar300,
             title: 'فحص شامل لكلّ أجهزتك',
             lines: const ['تقريرٌ لكلّ جهاز — والسكتر بمشتركيه'],
             button: 'ابدأ الفحص',
@@ -945,7 +945,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         return [
           _actionCard(
             key: const ValueKey('voice-add-sub'),
-            icon: LucideIcons.userPlus,
+            icon: LucideIcons.userPlus300,
             title: 'dashboard.add_subscriber'.tr(),
             lines: const ['تُفتح شاشة إضافة المشترك — تملؤها وتحفظ بنفسك'],
             button: 'افتح',
@@ -959,7 +959,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         return [
           _actionCard(
             key: const ValueKey('voice-list'),
-            icon: LucideIcons.users,
+            icon: LucideIcons.users300,
             title: _filterNames[f]!,
             lines: const ['قائمة المشتركين بهذه التصفية'],
             button: 'افتح القائمة',
@@ -1043,7 +1043,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(LucideIcons.userRoundSearch, size: 18, color: tone.fill),
+          Icon(LucideIcons.userRoundSearch300, size: 18, color: tone.fill),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(name,
@@ -1147,7 +1147,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(LucideIcons.router, size: 18, color: tone.fill),
+          Icon(LucideIcons.router300, size: 18, color: tone.fill),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(d.name,
@@ -1425,34 +1425,34 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       }
     }
     final (String button, IconData icon) = switch (intent.action) {
-      VoiceAction.activate => ('فعّل', LucideIcons.refreshCw),
-      VoiceAction.disable => ('طفّي', LucideIcons.ban),
-      VoiceAction.enable => ('شغّل', LucideIcons.circleCheck),
-      VoiceAction.debt => ('افتح المشترك', LucideIcons.wallet),
-      VoiceAction.payDebt => ('سدّد الدين', LucideIcons.banknote),
-      VoiceAction.addDebt => ('أضف الدين', LucideIcons.plus),
-      VoiceAction.addCredit => ('أضف الرصيد', LucideIcons.badgeDollarSign),
-      VoiceAction.discount => ('الخصم', LucideIcons.tag),
-      VoiceAction.debtReminder => ('ذكّره بالدين', LucideIcons.bellRing),
-      VoiceAction.expiryWarning => ('نبّهه بالانتهاء', LucideIcons.clockAlert),
-      VoiceAction.sendInfo => ('أرسل المعلومات', LucideIcons.info),
-      VoiceAction.printReceipt => ('اطبع الوصل', LucideIcons.printer),
-      VoiceAction.qr => ('رمز QR', LucideIcons.qrCode),
-      VoiceAction.statement => ('كشف الحساب', LucideIcons.fileText),
-      VoiceAction.movements => ('سجل الحركات', LucideIcons.history),
-      VoiceAction.call => ('اتّصل', LucideIcons.phone),
-      VoiceAction.whatsapp => ('واتساب', LucideIcons.messageCircle),
-      VoiceAction.extend => ('مدّد', LucideIcons.calendarPlus),
-      VoiceAction.changePackage => ('غيّر الباقة', LucideIcons.package),
-      VoiceAction.edit => ('عدّل', LucideIcons.pencil),
-      VoiceAction.disconnect => ('افصل', LucideIcons.power),
-      VoiceAction.usage => ('الاستهلاك', LucideIcons.chartLine),
-      VoiceAction.location => ('الموقع', LucideIcons.mapPin),
-      VoiceAction.sessions => ('سجلّ الجلسات', LucideIcons.wifi),
-      VoiceAction.price => ('السعر الثابت', LucideIcons.banknote),
-      VoiceAction.sell => ('بيع مادّة', LucideIcons.shoppingCart),
-      VoiceAction.note => ('الملاحظة', LucideIcons.notebookPen),
-      _ => ('افتح المشترك', LucideIcons.userRound),
+      VoiceAction.activate => ('فعّل', LucideIcons.refreshCw300),
+      VoiceAction.disable => ('طفّي', LucideIcons.ban300),
+      VoiceAction.enable => ('شغّل', LucideIcons.circleCheck300),
+      VoiceAction.debt => ('افتح المشترك', LucideIcons.wallet300),
+      VoiceAction.payDebt => ('سدّد الدين', LucideIcons.banknote300),
+      VoiceAction.addDebt => ('أضف الدين', LucideIcons.plus300),
+      VoiceAction.addCredit => ('أضف الرصيد', LucideIcons.badgeDollarSign300),
+      VoiceAction.discount => ('الخصم', LucideIcons.tag300),
+      VoiceAction.debtReminder => ('ذكّره بالدين', LucideIcons.bellRing300),
+      VoiceAction.expiryWarning => ('نبّهه بالانتهاء', LucideIcons.clockAlert300),
+      VoiceAction.sendInfo => ('أرسل المعلومات', LucideIcons.info300),
+      VoiceAction.printReceipt => ('اطبع الوصل', LucideIcons.printer300),
+      VoiceAction.qr => ('رمز QR', LucideIcons.qrCode300),
+      VoiceAction.statement => ('كشف الحساب', LucideIcons.fileText300),
+      VoiceAction.movements => ('سجل الحركات', LucideIcons.history300),
+      VoiceAction.call => ('اتّصل', LucideIcons.phone300),
+      VoiceAction.whatsapp => ('واتساب', LucideIcons.messageCircle300),
+      VoiceAction.extend => ('مدّد', LucideIcons.calendarPlus300),
+      VoiceAction.changePackage => ('غيّر الباقة', LucideIcons.package300),
+      VoiceAction.edit => ('عدّل', LucideIcons.pencil300),
+      VoiceAction.disconnect => ('افصل', LucideIcons.power300),
+      VoiceAction.usage => ('الاستهلاك', LucideIcons.chartLine300),
+      VoiceAction.location => ('الموقع', LucideIcons.mapPin300),
+      VoiceAction.sessions => ('سجلّ الجلسات', LucideIcons.wifi300),
+      VoiceAction.price => ('السعر الثابت', LucideIcons.banknote300),
+      VoiceAction.sell => ('بيع مادّة', LucideIcons.shoppingCart300),
+      VoiceAction.note => ('الملاحظة', LucideIcons.notebookPen300),
+      _ => ('افتح المشترك', LucideIcons.userRound300),
     };
     return _actionCard(
       key: const ValueKey('voice-sub-card'),
@@ -1555,7 +1555,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid)),
                 ]),
               ),
-              Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
             ]),
           ),
         ),

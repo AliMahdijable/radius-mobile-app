@@ -107,7 +107,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
   Widget _empty() => ListView(
         children: [
           const SizedBox(height: 120),
-          Icon(LucideIcons.megaphone, size: 40, color: AppColors.textLow),
+          Icon(LucideIcons.megaphone300, size: 40, color: AppColors.textLow),
           const SizedBox(height: Sp.md),
           Center(
             child: Text(
@@ -136,7 +136,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(c.appOnly ? LucideIcons.smartphone : (c.telegram > 0 && c.telegram >= c.total ? LucideIcons.send : LucideIcons.messageCircle),
+          Icon(c.appOnly ? LucideIcons.smartphone300 : (c.telegram > 0 && c.telegram >= c.total ? LucideIcons.send300 : LucideIcons.messageCircle300),
               size: 16, color: AppColors.brandAccent),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -184,11 +184,11 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
           const SizedBox(height: Sp.md),
           Row(children: [
             if (c.paused)
-              Expanded(child: _btn('استئناف', LucideIcons.play, AppColors.brand, busy, () => _act(c, 'resume', 'الاستئناف')))
+              Expanded(child: _btn('استئناف', LucideIcons.play300, AppColors.brand, busy, () => _act(c, 'resume', 'الاستئناف')))
             else
-              Expanded(child: _btn('إيقاف', LucideIcons.pause, AppColors.warning, busy, () => _act(c, 'pause', 'الإيقاف'))),
+              Expanded(child: _btn('إيقاف', LucideIcons.pause300, AppColors.warning, busy, () => _act(c, 'pause', 'الإيقاف'))),
             const SizedBox(width: Sp.sm),
-            Expanded(child: _btn('حذف', LucideIcons.trash2, AppColors.error, busy, () => _act(c, 'delete', 'الحذف'))),
+            Expanded(child: _btn('حذف', LucideIcons.trash2300, AppColors.error, busy, () => _act(c, 'delete', 'الحذف'))),
           ]),
         ],
       ]),
@@ -202,7 +202,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
     return [
       SizedBox(height: topGap ? Sp.md : 0),
       Row(children: [
-        const Icon(LucideIcons.smartphone, size: 14, color: AppColors.channelApp),
+        const Icon(LucideIcons.smartphone300, size: 14, color: AppColors.channelApp),
         const SizedBox(width: 6),
         Text('التطبيق', key: const ValueKey('campaign-app'), style: AppType.labelBold(color: AppColors.textHi)),
         const SizedBox(width: Sp.sm),

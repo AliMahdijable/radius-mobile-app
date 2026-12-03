@@ -125,7 +125,7 @@ class _SeriesCardsSheetState extends State<_SeriesCardsSheet> {
     final s = _series;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.ticket,
+        icon: LucideIcons.ticket300,
         // ايرث لنك: «السلسلة» باقة — عنوانها اسم الباقة لا رمزها الداخليّ.
         title: isPackageSeries(s)
             ? 'cards.package_n'.tr(namedArgs: {'name': seriesProfile(s)})
@@ -167,7 +167,7 @@ class _SeriesCardsSheetState extends State<_SeriesCardsSheet> {
                     child: OutlinedButton.icon(
                       key: const ValueKey('series-transfer'),
                       onPressed: () => Navigator.of(context).pop(true),
-                      icon: const Icon(LucideIcons.send, size: 16),
+                      icon: const Icon(LucideIcons.send300, size: 16),
                       label: Text('cards.transfer_open'.tr()),
                     ),
                   ),
@@ -193,7 +193,7 @@ class _SeriesCardsSheetState extends State<_SeriesCardsSheet> {
     final err = _error;
     if (err != null) {
       return _Message(
-        icon: LucideIcons.circleAlert,
+        icon: LucideIcons.circleAlert300,
         text: err,
         tone: AppTone.danger,
         action: TextButton(
@@ -204,7 +204,7 @@ class _SeriesCardsSheetState extends State<_SeriesCardsSheet> {
     }
     if (_cards.isEmpty) {
       return _Message(
-        icon: LucideIcons.inbox,
+        icon: LucideIcons.inbox300,
         text: (isPackageSeries(_series)
                 ? 'cards.package_empty'
                 : 'cards.series_empty')
@@ -254,7 +254,7 @@ class _SeriesCardsSheetState extends State<_SeriesCardsSheet> {
             TextButton.icon(
               onPressed: _loadMore,
               icon: Icon(
-                more == null ? LucideIcons.chevronDown : LucideIcons.refreshCw,
+                more == null ? LucideIcons.chevronDown300 : LucideIcons.refreshCw300,
                 size: 16,
               ),
               label: Text(
@@ -293,7 +293,7 @@ class _CardRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(R.md),
             ),
             child: Icon(
-              c.used ? LucideIcons.ticketCheck : LucideIcons.ticket,
+              c.used ? LucideIcons.ticketCheck300 : LucideIcons.ticket300,
               size: 16,
               color: tone.fill,
             ),

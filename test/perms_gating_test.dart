@@ -191,7 +191,7 @@ void main() {
   final moduleCards = byTypeName('ModuleCard');
 
   /// بطاقة «واتساب وتلغرام» في «قوائم أخرى» (٢٠ نوفمبر): التبليغات وحالة الرسائل وتلغرام بنودٌ داخل «التواصل».
-  Finder commsTile() => find.ancestor(of: find.byIcon(LucideIcons.messagesSquare), matching: moduleCards);
+  Finder commsTile() => find.ancestor(of: find.byIcon(LucideIcons.messagesSquare300), matching: moduleCards);
 
   /// بنود «التواصل» بأقفالها: id ⇒ مقفل؟
   Map<String, bool> commsLocks() => {for (final e in buildCommsEntries()) e.module.id: e.module.isLocked};
@@ -269,7 +269,7 @@ void main() {
       CardsState.badge.value = const CardsBadge(enabled: true, remaining: 4);
       await showScreen(t, const MoreModulesScreen());
       final tile = find.ancestor(
-          of: find.byIcon(LucideIcons.tickets), matching: moduleCards);
+          of: find.byIcon(LucideIcons.tickets300), matching: moduleCards);
       expect(tile, findsOneWidget);
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsOneWidget);
@@ -284,19 +284,19 @@ void main() {
       PermissionsService.debugSet(isEmployee: true);
       await showScreen(t, const MoreModulesScreen());
       // «المدراء» لايرث لنك (el_managers.view/topup — لا managers.* التي كانت تفتح شاشة الساس): بمكانه مقفلاً
-      final managers = find.ancestor(of: find.byIcon(LucideIcons.userCog), matching: moduleCards);
+      final managers = find.ancestor(of: find.byIcon(LucideIcons.userCog300), matching: moduleCards);
       expect(managers, findsOneWidget);
       expect(find.descendant(of: managers, matching: find.byType(PermLockIcon)), findsOneWidget);
-      expect(find.byIcon(LucideIcons.users), findsNothing); // الموظّفون
+      expect(find.byIcon(LucideIcons.users300), findsNothing); // الموظّفون
       // وتحويل الرصيد لصاحب الحساب، والتبليغات (البثّ لا يُمنح له).
-      expect(find.byIcon(LucideIcons.arrowRightLeft), findsNothing);
+      expect(find.byIcon(LucideIcons.arrowRightLeft300), findsNothing);
       expect(commsLocks().containsKey('broadcast'), isFalse);
       // وتلغرام لصاحب الحساب كالويب (لا مفتاح صريح له — الدفعة ① ١٨ أكتوبر)، ولا قسم الواتساب (مفتاحاه لا يُمنحان).
       expect(commsLocks().keys, isNot(contains('telegram')));
       expect(commsLocks().keys, isNot(contains('wa_templates')));
       // و«بوابة المشترك» مفتوحةٌ له (رمز الوكيل — وسيط البوّابة ١٨ أكتوبر)…
       final portal = find.ancestor(
-          of: find.byIcon(LucideIcons.smartphone), matching: moduleCards);
+          of: find.byIcon(LucideIcons.smartphone300), matching: moduleCards);
       expect(portal, findsOneWidget);
       expect(find.descendant(of: portal, matching: find.byType(PermLockIcon)),
           findsNothing);
@@ -329,7 +329,7 @@ void main() {
       PermissionsService.debugSet(isEmployee: true);
       await showScreen(t, const CommsScreen());
       final tile = find.ancestor(
-          of: find.byIcon(LucideIcons.send), matching: moduleCards);
+          of: find.byIcon(LucideIcons.send300), matching: moduleCards);
       expect(tile, findsOneWidget);
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsOneWidget);
@@ -348,7 +348,7 @@ void main() {
       _offline();
       await showScreen(t, const CommsScreen());
       final tile =
-          find.ancestor(of: find.byIcon(LucideIcons.megaphone), matching: moduleCards);
+          find.ancestor(of: find.byIcon(LucideIcons.megaphone300), matching: moduleCards);
       expect(tile, findsOneWidget, reason: 'لا مخفيّة');
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsNothing, reason: 'مفتوحة — لا قفل');
@@ -367,7 +367,7 @@ void main() {
       _offline();
       await showScreen(t, const CommsScreen());
       final tile =
-          find.ancestor(of: find.byIcon(LucideIcons.megaphone), matching: moduleCards);
+          find.ancestor(of: find.byIcon(LucideIcons.megaphone300), matching: moduleCards);
       expect(tile, findsOneWidget);
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsOneWidget);
@@ -384,7 +384,7 @@ void main() {
       PermissionsService.debugSet(isEmployee: false);
       final pushed = await showScreen(t, const MoreModulesScreen());
       final tile = find.ancestor(
-          of: find.byIcon(LucideIcons.smartphone), matching: moduleCards);
+          of: find.byIcon(LucideIcons.smartphone300), matching: moduleCards);
       expect(tile, findsOneWidget, reason: 'بمكانها لا مخفيّة');
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsOneWidget);
@@ -414,7 +414,7 @@ void main() {
       PermissionsService.debugSet(isEmployee: false);
       final pushed = await showScreen(t, const MoreModulesScreen());
       final tile = find.ancestor(
-          of: find.byIcon(LucideIcons.smartphone), matching: moduleCards);
+          of: find.byIcon(LucideIcons.smartphone300), matching: moduleCards);
       expect(tile, findsOneWidget);
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsNothing);
@@ -436,7 +436,7 @@ void main() {
       PermissionsService.debugSet(isEmployee: true);
       final pushed = await showScreen(t, const MoreModulesScreen());
       final tile = find.ancestor(
-          of: find.byIcon(LucideIcons.smartphone), matching: moduleCards);
+          of: find.byIcon(LucideIcons.smartphone300), matching: moduleCards);
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsNothing);
       expect(find.descendant(of: tile, matching: find.text('portal.subtitle_more')),
@@ -499,14 +499,14 @@ void main() {
       // 6 تقارير عامّة («توزيع الباقات» #٥ بمفتاح الماليّ؛ «التفعيلات» و«اليوميّة» بطاقةٌ واحدة منذ ٢٢ نوفمبر؛ و«ديون المدراء» تخدم
       // ايرث لنك منذ ٢٣ نوفمبر — مقفلةٌ بمكانها بلا مفتاحها، كانت مخفيّة) + 2 لايرث لنك («سجلّ ايرث لنك» أُلغي ٣ نوفمبر 929c76eb).
       expect(reportCards, findsNWidgets(8));
-      expect(lockedCard(LucideIcons.flaskConical), isTrue); // التجريبي
-      expect(lockedCard(LucideIcons.package), isTrue); // حسب الباقة
-      expect(lockedCard(LucideIcons.chartPie), isTrue); // توزيع الباقات (reports.financial)
-      expect(lockedCard(LucideIcons.users), isTrue); // ديون المدراء (reports.manager_debts)
+      expect(lockedCard(LucideIcons.flaskConical300), isTrue); // التجريبي
+      expect(lockedCard(LucideIcons.package300), isTrue); // حسب الباقة
+      expect(lockedCard(LucideIcons.chartPie300), isTrue); // توزيع الباقات (reports.financial)
+      expect(lockedCard(LucideIcons.users300), isTrue); // ديون المدراء (reports.manager_debts)
       // السجلّ العامّ مفتوحٌ بـactivity_log.
       expect(find.byType(PermLockIcon), findsNWidgets(7));
       await t.tap(find.ancestor(
-          of: find.byIcon(LucideIcons.flaskConical), matching: reportCards));
+          of: find.byIcon(LucideIcons.flaskConical300), matching: reportCards));
       await t.pump();
       expect(pushed, isEmpty);
       await t.pump(const Duration(seconds: 3));

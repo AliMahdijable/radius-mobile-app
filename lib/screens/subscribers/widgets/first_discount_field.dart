@@ -59,7 +59,7 @@ class FirstDiscountField extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.sm)),
-                child: Icon(LucideIcons.tag, size: 15, color: AppColors.brand),
+                child: Icon(LucideIcons.tag300, size: 15, color: AppColors.brand),
               ),
               const SizedBox(width: Sp.sm),
               Expanded(
@@ -78,7 +78,7 @@ class FirstDiscountField extends StatelessWidget {
                         ),
                         if (locked) ...[
                           const SizedBox(width: 4),
-                          Icon(LucideIcons.lock, size: 13, color: AppColors.textMid),
+                          Icon(LucideIcons.lock300, size: 13, color: AppColors.textMid),
                         ],
                       ],
                     ),

@@ -40,14 +40,14 @@ class MoneyAlertsSection extends StatelessWidget {
       children: [
         _AlertCard(
           key: const ValueKey('ma-balance'),
-          icon: LucideIcons.wallet,
+          icon: LucideIcons.wallet300,
           title: 'الرصيد',
           hint: 'نبّهني لمّا ينزل رصيد صفحتي تحت مبلغ أحدّده',
           enabled: b.enabled,
           busy: busy,
           onToggle: (v) => _toggle(context, v,
               kind: 'balance', field: 'threshold', current: b.threshold,
-              title: 'الحدّ الأدنى للرصيد', icon: LucideIcons.wallet, quick: const [50000, 100000, 250000, 500000]),
+              title: 'الحدّ الأدنى للرصيد', icon: LucideIcons.wallet300, quick: const [50000, 100000, 250000, 500000]),
           rows: [
             _ValueRow(
               key: const ValueKey('ma-balance-threshold'),
@@ -56,7 +56,7 @@ class MoneyAlertsSection extends StatelessWidget {
               onTap: () async {
                 final v = await showAmountSheet(context,
                     title: 'الحدّ الأدنى للرصيد',
-                    icon: LucideIcons.wallet,
+                    icon: LucideIcons.wallet300,
                     initial: b.threshold,
                     quick: const [50000, 100000, 250000, 500000]);
                 if (v != null) {
@@ -81,24 +81,24 @@ class MoneyAlertsSection extends StatelessWidget {
             ),
           ],
           status: b.now == null
-              ? _Status(balanceWhy(b), tone: AppTone.neutral, icon: b.pending ? LucideIcons.loader : LucideIcons.circleHelp)
+              ? _Status(balanceWhy(b), tone: AppTone.neutral, icon: b.pending ? LucideIcons.loader300 : LucideIcons.circleHelp300)
               : _Status(
                   'رصيدك الآن $cur ${formatIQDSigned(b.now!)}${b.daysLeft == null ? '' : ' — يكفي تقريباً ${daysText(b.daysLeft!)}'}',
                   tone: low ? AppTone.warning : AppTone.neutral,
-                  icon: low ? LucideIcons.triangleAlert : LucideIcons.info,
+                  icon: low ? LucideIcons.triangleAlert300 : LucideIcons.info300,
                 ),
         ),
         const SizedBox(height: Sp.sm),
         _AlertCard(
           key: const ValueKey('ma-debtcap'),
-          icon: LucideIcons.trendingUp,
+          icon: LucideIcons.trendingUp300,
           title: 'سقف الديون',
           hint: 'نبّهني عند 80% من سقف أحدّده وعند تجاوزه',
           enabled: c.enabled,
           busy: busy,
           onToggle: (v) => _toggle(context, v,
               kind: 'debt_cap', field: 'cap', current: c.cap,
-              title: 'سقف ديون المشتركين', icon: LucideIcons.trendingUp, quick: const [1000000, 2000000, 5000000, 10000000]),
+              title: 'سقف ديون المشتركين', icon: LucideIcons.trendingUp300, quick: const [1000000, 2000000, 5000000, 10000000]),
           rows: [
             _ValueRow(
               key: const ValueKey('ma-debtcap-cap'),
@@ -107,7 +107,7 @@ class MoneyAlertsSection extends StatelessWidget {
               onTap: () async {
                 final v = await showAmountSheet(context,
                     title: 'سقف ديون المشتركين',
-                    icon: LucideIcons.trendingUp,
+                    icon: LucideIcons.trendingUp300,
                     initial: c.cap,
                     quick: const [1000000, 2000000, 5000000, 10000000]);
                 if (v != null) {
@@ -133,17 +133,17 @@ class MoneyAlertsSection extends StatelessWidget {
           ],
           extra: pct == null ? null : _CapMeter(percent: pct),
           status: c.now == null
-              ? _Status(debtsWhy(c.pending, c.reason), tone: AppTone.neutral, icon: c.pending ? LucideIcons.loader : LucideIcons.circleHelp)
+              ? _Status(debtsWhy(c.pending, c.reason), tone: AppTone.neutral, icon: c.pending ? LucideIcons.loader300 : LucideIcons.circleHelp300)
               : _Status(
                   'ديون مشتركيك الآن $cur ${formatIQD(c.now!)}${pct == null ? '' : ' — $pct% من السقف'}',
                   tone: pct != null && pct >= 80 ? AppTone.warning : AppTone.neutral,
-                  icon: pct != null && pct >= 80 ? LucideIcons.triangleAlert : LucideIcons.info,
+                  icon: pct != null && pct >= 80 ? LucideIcons.triangleAlert300 : LucideIcons.info300,
                 ),
         ),
         const SizedBox(height: Sp.sm),
         _AlertCard(
           key: const ValueKey('ma-debtors'),
-          icon: LucideIcons.listChecks,
+          icon: LucideIcons.listChecks300,
           title: 'ملخّص المديونين',
           hint: 'قائمة المديونين حسب عمر الدين أو المبلغ',
           enabled: d.enabled,
@@ -181,14 +181,14 @@ class MoneyAlertsSection extends StatelessWidget {
           status: d.matchCount == null
               ? (d.pending || d.reason != null
                   ? _Status(d.pending ? 'جارٍ عدّ من يطابق…' : debtsWhy(false, d.reason),
-                      tone: AppTone.neutral, icon: d.pending ? LucideIcons.loader : LucideIcons.circleHelp)
+                      tone: AppTone.neutral, icon: d.pending ? LucideIcons.loader300 : LucideIcons.circleHelp300)
                   : null)
               : _Status(
                   d.matchCount == 0
                       ? 'ماكو أحد يطابق الآن — ما يوصلك ملخّص فارغ'
                       : 'يطابق الآن ${d.matchCount} مديون — $cur ${formatIQD(d.matchTotal ?? 0)}',
                   tone: AppTone.neutral,
-                  icon: LucideIcons.users,
+                  icon: LucideIcons.users300,
                 ),
         ),
         if (data.recent.isNotEmpty) ...[
@@ -389,7 +389,7 @@ class _ValueRow extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: Sp.xs),
-                      Icon(LucideIcons.chevronDown, size: 14, color: AppColors.textLow),
+                      Icon(LucideIcons.chevronDown300, size: 14, color: AppColors.textLow),
                     ],
                   ),
                 ),
@@ -505,9 +505,9 @@ class _RecentAlerts extends StatelessWidget {
                 children: [
                   Icon(
                     switch (l.kind) {
-                      'balance' => LucideIcons.wallet,
-                      'debt_cap' => LucideIcons.trendingUp,
-                      _ => LucideIcons.listChecks,
+                      'balance' => LucideIcons.wallet300,
+                      'debt_cap' => LucideIcons.trendingUp300,
+                      _ => LucideIcons.listChecks300,
                     },
                     size: 15,
                     color: AppColors.textMid,
@@ -665,7 +665,7 @@ class _AmountSheetState extends State<_AmountSheet> {
       ),
       footer: SheetFooterBar(
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: v != null && v > 0,
         onPressed: () => Navigator.of(context).pop(v),
       ),
@@ -739,14 +739,14 @@ class _RepeatSheetState extends State<_RepeatSheet> {
     ];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.repeat,
+        icon: LucideIcons.repeat300,
         title: 'التكرار',
         subtitle: 'كل شكد يرجع يذكّرك',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: () => Navigator.of(context).pop(_v.mode == AlertRepeatMode.daily ? AlertRepeat.daily(_at) : _v),
       ),
       body: Column(
@@ -806,7 +806,7 @@ class _Choice extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(selected ? LucideIcons.circleCheck : LucideIcons.circle,
+                Icon(selected ? LucideIcons.circleCheck300 : LucideIcons.circle300,
                     size: 18, color: selected ? AppColors.brand : AppColors.textHint),
                 const SizedBox(width: Sp.sm),
                 Expanded(
@@ -848,7 +848,7 @@ class _TimeChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.clock, size: 14, color: AppColors.brand),
+              Icon(LucideIcons.clock300, size: 14, color: AppColors.brand),
               const SizedBox(width: Sp.xs),
               Text(value,
                   textDirection: ui.TextDirection.ltr, style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
@@ -954,14 +954,14 @@ class _FilterSheetState extends State<_FilterSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.listFilter,
+        icon: LucideIcons.listFilter300,
         title: 'أي مديونين؟',
         subtitle: 'اترك الخانة فارغة إذا ما تريدها',
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: !_bad,
         onPressed: () => Navigator.of(context).pop((minDays: _d, minAmount: _lo, maxAmount: _hi)),
       ),
@@ -1025,14 +1025,14 @@ class _DigestSheetState extends State<_DigestSheet> {
     const modes = [DigestMode.daily, DigestMode.weekly, DigestMode.everyDays];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.calendarClock,
+        icon: LucideIcons.calendarClock300,
         title: 'موعد الملخّص',
         subtitle: _v.label,
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         onPressed: () => Navigator.of(context).pop(_v),
       ),
       body: Column(

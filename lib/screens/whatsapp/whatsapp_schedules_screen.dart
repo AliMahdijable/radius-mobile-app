@@ -536,7 +536,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
         ),
         child: Row(
           children: [
-            Icon(LucideIcons.clock, size: 18, color: AppColors.textMid),
+            Icon(LucideIcons.clock300, size: 18, color: AppColors.textMid),
             const SizedBox(width: 10),
             Text('wa_schedules.execution_time'.tr(),
                 style: AppType.label(color: AppColors.textMid)
@@ -636,7 +636,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _cardHeader(
-            icon: LucideIcons.circleAlert,
+            icon: LucideIcons.circleAlert300,
             color: color,
             title: 'wa_schedules.expiry_title'.tr(),
             subtitle: 'wa_schedules.expiry_subtitle'.tr(),
@@ -716,7 +716,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _cardHeader(
-            icon: LucideIcons.wallet,
+            icon: LucideIcons.wallet300,
             color: color,
             title: 'wa_schedules.debt_title'.tr(),
             subtitle: 'wa_schedules.debt_subtitle'.tr(),
@@ -816,7 +816,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
             border: Border.all(color: AppColors.dangerSoftBorder),
           ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(LucideIcons.circleAlert, size: 14, color: AppColors.dangerOnSoft),
+            Icon(LucideIcons.circleAlert300, size: 14, color: AppColors.dangerOnSoft),
             const SizedBox(width: 6),
             Expanded(
               child: Text('التحديد المحفوظ غير مقروء — تذكير الديون متوقّف حتى تحفظ من جديد.',
@@ -847,7 +847,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
           child: TextButton.icon(
             key: const ValueKey('sched-df-list'),
             onPressed: () => showScheduleDebtMatchesSheet(context, filter: _debtFilter, preview: pv),
-            icon: Icon(LucideIcons.listChecks, size: 16, color: AppColors.brand),
+            icon: Icon(LucideIcons.listChecks300, size: 16, color: AppColors.brand),
             label: Text('عرض من يطابق الآن', style: AppType.labelBold(color: AppColors.brand)),
           ),
         )
@@ -993,7 +993,7 @@ class _DebtMatchesSheet extends StatelessWidget {
     final pv = preview;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.funnel,
+        icon: LucideIcons.funnel300,
         title: 'من يطابق التحديد الآن',
         subtitle: filter.describe(),
         onClose: () => Navigator.of(context).pop(),

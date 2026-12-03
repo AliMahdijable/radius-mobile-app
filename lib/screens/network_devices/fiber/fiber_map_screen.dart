@@ -195,18 +195,18 @@ class _FiberMapScreenState extends State<FiberMapScreen> {
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
-          leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
+          leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           actions: [
             IconButton(
               tooltip: 'ملاءمة الشاشة',
-              icon: const Icon(LucideIcons.maximize2, size: 20),
+              icon: const Icon(LucideIcons.maximize2300, size: 20),
               onPressed: _viewport == null ? null : () => setState(() => _fit(model, _viewport!)),
             ),
             IconButton(
               tooltip: 'تحديث الآن',
               icon: busy
                   ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.brand))
-                  : const Icon(LucideIcons.refreshCw, size: 20),
+                  : const Icon(LucideIcons.refreshCw300, size: 20),
               onPressed: busy
                   ? null
                   : () {
@@ -276,16 +276,16 @@ class _FiberMapScreenState extends State<FiberMapScreen> {
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.sm),
         child: Row(children: [
           if (widget.olts.length > 1) ...[
-            chip('كلّ الأولتات', _oltId == null, () => _scope(null), icon: LucideIcons.layers),
-            for (final d in widget.olts) chip(d.name, _oltId == d.id, () => _scope(d.id), icon: LucideIcons.server),
+            chip('كلّ الأولتات', _oltId == null, () => _scope(null), icon: LucideIcons.layers300),
+            for (final d in widget.olts) chip(d.name, _oltId == d.id, () => _scope(d.id), icon: LucideIcons.server300),
             Container(width: 1, height: 24, color: AppColors.border, margin: const EdgeInsetsDirectional.only(end: Sp.sm)),
           ],
           if (_pon != null && _oltId != null) chip('${fiberPonDisplay(_pon!)} وحده', true, () => setState(() {
                 _pon = null;
                 _fittedFor = null;
-              }), icon: LucideIcons.x),
-          chip('الصناديق', _showBoxes, () => _toggle(_prefBoxes, !_showBoxes), icon: LucideIcons.package),
-          chip('بلا صندوق', _showLoose, () => _toggle(_prefLoose, !_showLoose), icon: LucideIcons.circleDashed),
+              }), icon: LucideIcons.x300),
+          chip('الصناديق', _showBoxes, () => _toggle(_prefBoxes, !_showBoxes), icon: LucideIcons.package300),
+          chip('بلا صندوق', _showLoose, () => _toggle(_prefLoose, !_showLoose), icon: LucideIcons.circleDashed300),
         ]),
       ),
     );

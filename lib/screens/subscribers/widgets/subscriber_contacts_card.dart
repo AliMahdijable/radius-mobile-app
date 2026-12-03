@@ -217,7 +217,7 @@ class _ContactsSheetState extends State<_ContactsSheet> {
                   ? null
                   : IconButton(
                       key: ValueKey('sub-contacts-$field-pick'),
-                      icon: const Icon(LucideIcons.contact, size: 18),
+                      icon: const Icon(LucideIcons.contact300, size: 18),
                       color: AppColors.brand,
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
@@ -240,7 +240,7 @@ class _ContactsSheetState extends State<_ContactsSheet> {
     final name = widget.sub.fullName.trim().isNotEmpty ? widget.sub.fullName : widget.sub.username;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userPlus,
+        icon: LucideIcons.userPlus300,
         title: 'أرقام تواصل إضافيّة',
         subtitle: name,
         onClose: () => Navigator.of(context).pop(),
@@ -251,14 +251,14 @@ class _ContactsSheetState extends State<_ContactsSheet> {
           Text('على خادمنا لا الساس. حين لا يصل رقم المشترك: هذا الرقم، ثمّ تلغرامه (بحسابك لمن ربط «حسابي» في تلغرام).',
               style: AppType.muted()),
           const SizedBox(height: Sp.md),
-          _field('رقم واتساب ثانٍ', _wa, '07801234567', 'wa_phone2', icon: LucideIcons.phone, type: TextInputType.phone),
+          _field('رقم واتساب ثانٍ', _wa, '07801234567', 'wa_phone2', icon: LucideIcons.phone300, type: TextInputType.phone),
           const SizedBox(height: Sp.md),
-          _field('تلغرام — المعرّف أو الرقم', _tg, '${iso('@name')} أو 07…', 'tg_contact', icon: LucideIcons.send, type: TextInputType.text),
+          _field('تلغرام — المعرّف أو الرقم', _tg, '${iso('@name')} أو 07…', 'tg_contact', icon: LucideIcons.send300, type: TextInputType.text),
         ],
       ),
       footer: SheetFooterBar(
         label: 'حفظ',
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: _changed,
         onPressed: _save,

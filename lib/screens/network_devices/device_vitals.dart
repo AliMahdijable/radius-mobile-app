@@ -54,7 +54,7 @@ class Vital {
       label: '—',
       value: '—',
       tone: AppTone.neutral,
-      icon: LucideIcons.minus);
+      icon: LucideIcons.minus300);
 }
 
 /// حالة مقاييس جهاز واحد.
@@ -486,8 +486,8 @@ class DeviceVitals {
         ? Vital.empty.withIcon(icon)
         : Vital(label: label, value: '$val', unit: '٪', icon: icon, tone: Grade.percentLowerBetter(val));
     Vital temp(int? t) => t == null
-        ? Vital.empty.withIcon(LucideIcons.thermometer)
-        : Vital(label: 'الحرارة', value: '$t', unit: '°', icon: LucideIcons.thermometer, tone: Grade.temperature(t));
+        ? Vital.empty.withIcon(LucideIcons.thermometer300)
+        : Vital(label: 'الحرارة', value: '$t', unit: '°', icon: LucideIcons.thermometer300, tone: Grade.temperature(t));
 
     if (kind == 'olt') {
       final total = n(v['total']) ?? 0;
@@ -504,17 +504,17 @@ class DeviceVitals {
             label: 'المشتركون',
             value: '$online',
             unit: '/$total',
-            icon: LucideIcons.users,
+            icon: LucideIcons.users300,
             tone: onPct == null ? AppTone.neutral : Grade.percentHigherBetter(onPct),
           ),
           Vital(
             label: 'منافذ PON',
             value: '$ponUp',
             unit: '/${pons.length}',
-            icon: LucideIcons.splitSquareVertical,
+            icon: LucideIcons.splitSquareVertical300,
             tone: pons.isEmpty ? AppTone.neutral : Grade.percentHigherBetter(ponUp * 100 / pons.length),
           ),
-          Vital.empty.withIcon(LucideIcons.cpu),
+          Vital.empty.withIcon(LucideIcons.cpu300),
         ],
         detail: DeviceDetail(
           extras: [for (final p in pons) (k: p.label, v: '${p.online}/${p.total}')],
@@ -630,21 +630,21 @@ class DeviceVitals {
               if (isAp == true)
                 apSignalVital(peers)
               else if (glance.signal == null)
-                Vital.empty.withIcon(LucideIcons.signal)
+                Vital.empty.withIcon(LucideIcons.signal300)
               else
                 Vital(
                   label: 'الإشارة',
                   value: '${glance.signal}',
                   unit: 'dBm',
-                  icon: LucideIcons.signal,
+                  icon: LucideIcons.signal300,
                   tone: Grade.signal(glance.signal),
                 ),
-              pct('المعالج', glance.cpu, LucideIcons.cpu),
+              pct('المعالج', glance.cpu, LucideIcons.cpu300),
               temp(glance.temp),
             ]
           : [
-              pct('المعالج', glance.cpu, LucideIcons.cpu),
-              pct('الذاكرة', glance.mem, LucideIcons.memoryStick),
+              pct('المعالج', glance.cpu, LucideIcons.cpu300),
+              pct('الذاكرة', glance.mem, LucideIcons.memoryStick300),
               temp(glance.temp),
             ],
       detail: DeviceDetail(
@@ -938,30 +938,30 @@ class DeviceVitals {
             label: 'المعالج',
             value: '${s.cpuLoad}',
             unit: '٪',
-            icon: LucideIcons.cpu,
+            icon: LucideIcons.cpu300,
             tone: Grade.percentLowerBetter(s.cpuLoad),
           )
         else
-          Vital.empty.withIcon(LucideIcons.cpu),
+          Vital.empty.withIcon(LucideIcons.cpu300),
         if (s.memKnown)
           Vital(
             label: 'الذاكرة',
             value: '${s.memUsedPercent}',
             unit: '٪',
-            icon: LucideIcons.memoryStick,
+            icon: LucideIcons.memoryStick300,
             tone: Grade.percentLowerBetter(s.memUsedPercent),
           )
         else
-          Vital.empty.withIcon(LucideIcons.memoryStick),
+          Vital.empty.withIcon(LucideIcons.memoryStick300),
         // الحرارة غير متوفّرة على كلّ الطُرُز (CCR2116 بلا مجسّ مثلاً).
         // نُظهر شرطةً لا صفراً — الصفر رقمٌ يكذب.
         s.temperature == null
-            ? Vital.empty.withIcon(LucideIcons.thermometer)
+            ? Vital.empty.withIcon(LucideIcons.thermometer300)
             : Vital(
                 label: 'الحرارة',
                 value: '${s.temperature}',
                 unit: '°',
-                icon: LucideIcons.thermometer,
+                icon: LucideIcons.thermometer300,
                 tone: Grade.temperature(s.temperature),
               ),
       ],
@@ -1010,9 +1010,9 @@ class DeviceVitals {
       for (final p in peers)
         if (p.agentSignal case final s? when s < 0) s,
     ];
-    if (sig.isEmpty) return Vital.empty.withIcon(LucideIcons.signal);
+    if (sig.isEmpty) return Vital.empty.withIcon(LucideIcons.signal300);
     final avg = (sig.reduce((a, b) => a + b) / sig.length).round();
-    return Vital(label: 'الإشارة', value: '$avg', unit: 'dBm', icon: LucideIcons.signal, tone: Grade.signal(avg));
+    return Vital(label: 'الإشارة', value: '$avg', unit: 'dBm', icon: LucideIcons.signal300, tone: Grade.signal(avg));
   }
 
   static Future<ProbeResult> _ubnt(
@@ -1073,13 +1073,13 @@ class DeviceVitals {
         if (apMode)
           apSignalVital(peers)
         else if (w == null || w.signal == 0)
-          Vital.empty.withIcon(LucideIcons.signal)
+          Vital.empty.withIcon(LucideIcons.signal300)
         else
           Vital(
             label: 'الإشارة',
             value: '${w.signal}',
             unit: 'dBm',
-            icon: LucideIcons.signal,
+            icon: LucideIcons.signal300,
             tone: Grade.signal(w.signal),
           ),
         // المعالج من عدّاداته الحقيقيّة وحدها — لم يُقرأ ⇒ خانةٌ فارغة لا «0٪» (ولا متوسّط الحِمل كما كان).
@@ -1088,18 +1088,18 @@ class DeviceVitals {
             label: 'المعالج',
             value: '$cpu',
             unit: '٪',
-            icon: LucideIcons.cpu,
+            icon: LucideIcons.cpu300,
             tone: Grade.percentLowerBetter(cpu),
           )
         else
-          Vital.empty.withIcon(LucideIcons.cpu),
+          Vital.empty.withIcon(LucideIcons.cpu300),
         s.host.temperature == 0
-            ? Vital.empty.withIcon(LucideIcons.thermometer)
+            ? Vital.empty.withIcon(LucideIcons.thermometer300)
             : Vital(
                 label: 'الحرارة',
                 value: '${s.host.temperature}',
                 unit: '°',
-                icon: LucideIcons.thermometer,
+                icon: LucideIcons.thermometer300,
                 tone: Grade.temperature(s.host.temperature),
               ),
       ],
@@ -1235,31 +1235,31 @@ class DeviceVitals {
     return ProbeResult(
       vitals: [
         s.totalRxPowerDbm == null
-            ? Vital.empty.withIcon(LucideIcons.signal)
+            ? Vital.empty.withIcon(LucideIcons.signal300)
             : Vital(
                 label: 'الاستقبال',
                 value: s.totalRxPowerDbm!.toStringAsFixed(0),
                 unit: 'dBm',
-                icon: LucideIcons.signal,
+                icon: LucideIcons.signal300,
                 // إشارةٌ لاسلكيّة: سلّم الإشارة لا سلّم الضوء (‎-54 dBm وصلةٌ سليمة لا حمراء) — كلوحة ميموزا.
                 tone: Grade.signal(s.totalRxPowerDbm),
               ),
         s.phyRxRateMbps == null
-            ? Vital.empty.withIcon(LucideIcons.gauge)
+            ? Vital.empty.withIcon(LucideIcons.gauge300)
             : Vital(
                 label: 'معدّل RX',
                 value: '${s.phyRxRateMbps}',
                 unit: 'M',
-                icon: LucideIcons.gauge,
+                icon: LucideIcons.gauge300,
                 tone: Grade.speedMbps(s.phyRxRateMbps),
               ),
         s.temperatureC == null
-            ? Vital.empty.withIcon(LucideIcons.thermometer)
+            ? Vital.empty.withIcon(LucideIcons.thermometer300)
             : Vital(
                 label: 'الحرارة',
                 value: s.temperatureC!.toStringAsFixed(0),
                 unit: '°',
-                icon: LucideIcons.thermometer,
+                icon: LucideIcons.thermometer300,
                 tone: Grade.temperature(s.temperatureC),
               ),
       ],
@@ -1401,14 +1401,14 @@ ProbeResult oltProbeResult(VsolOltStats s, {List<OnuLight> lights = const [], in
         label: 'المشتركون',
         value: '${s.onusOnline}',
         unit: '/${s.onusTotal}',
-        icon: LucideIcons.users,
+        icon: LucideIcons.users300,
         tone: pct == null ? AppTone.neutral : Grade.percentHigherBetter(pct),
       ),
       Vital(
         label: 'منافذ PON',
         value: '${s.ponUp}',
         unit: '/${s.ponPorts.length}',
-        icon: LucideIcons.splitSquareVertical,
+        icon: LucideIcons.splitSquareVertical300,
         tone: s.ponPorts.isEmpty
             ? AppTone.neutral
             : Grade.percentHigherBetter(s.ponUp * 100 / s.ponPorts.length),
@@ -1419,18 +1419,18 @@ ProbeResult oltProbeResult(VsolOltStats s, {List<OnuLight> lights = const [], in
           label: 'المعالج',
           value: '$cpu',
           unit: '٪',
-          icon: LucideIcons.cpu,
+          icon: LucideIcons.cpu300,
           tone: Grade.percentLowerBetter(cpu),
         )
       else if (s.uptime != null)
         Vital(
           label: 'التشغيل',
           value: DeviceVitals.fmtUptime(s.uptime!.inSeconds),
-          icon: LucideIcons.clock,
+          icon: LucideIcons.clock300,
           tone: AppTone.neutral,
         )
       else
-        Vital.empty.withIcon(LucideIcons.cpu),
+        Vital.empty.withIcon(LucideIcons.cpu300),
     ],
     detail: DeviceDetail(
       onuLights: lights,
@@ -1504,30 +1504,30 @@ Future<ProbeResult> _cisco(NetworkDevice d, Map<String, dynamic> creds, bool det
   return ProbeResult(
     vitals: [
       s.cpuPercent == null
-          ? Vital.empty.withIcon(LucideIcons.cpu)
+          ? Vital.empty.withIcon(LucideIcons.cpu300)
           : Vital(
               label: 'المعالج',
               value: s.cpuPercent!.round().toString(),
               unit: '٪',
-              icon: LucideIcons.cpu,
+              icon: LucideIcons.cpu300,
               tone: Grade.percentLowerBetter(s.cpuPercent),
             ),
       mem == null
-          ? Vital.empty.withIcon(LucideIcons.memoryStick)
+          ? Vital.empty.withIcon(LucideIcons.memoryStick300)
           : Vital(
               label: 'الذاكرة',
               value: mem.round().toString(),
               unit: '٪',
-              icon: LucideIcons.memoryStick,
+              icon: LucideIcons.memoryStick300,
               tone: Grade.percentLowerBetter(mem),
             ),
       shownPorts.isEmpty
-          ? Vital.empty.withIcon(LucideIcons.network)
+          ? Vital.empty.withIcon(LucideIcons.network300)
           : Vital(
               label: 'المنافذ',
               value: '${shownPorts.where((i) => i.up).length}',
               unit: '/${shownPorts.length}',
-              icon: LucideIcons.network,
+              icon: LucideIcons.network300,
               tone: AppTone.neutral,
             ),
     ],
@@ -1593,21 +1593,21 @@ Future<ProbeResult> _ruijie(NetworkDevice d, Map<String, dynamic> creds, Counter
   return ProbeResult(
     vitals: [
       s.cpuPercent == null
-          ? Vital.empty.withIcon(LucideIcons.cpu)
+          ? Vital.empty.withIcon(LucideIcons.cpu300)
           : Vital(
               label: 'المعالج',
               value: s.cpuPercent!.round().toString(),
               unit: '٪',
-              icon: LucideIcons.cpu,
+              icon: LucideIcons.cpu300,
               tone: Grade.percentLowerBetter(s.cpuPercent),
             ),
       s.memPercent == null
-          ? Vital.empty.withIcon(LucideIcons.memoryStick)
+          ? Vital.empty.withIcon(LucideIcons.memoryStick300)
           : Vital(
               label: 'الذاكرة',
               value: s.memPercent!.round().toString(),
               unit: '٪',
-              icon: LucideIcons.memoryStick,
+              icon: LucideIcons.memoryStick300,
               tone: Grade.percentLowerBetter(s.memPercent),
             ),
       if (link != null && link.signalDbm != null)
@@ -1615,7 +1615,7 @@ Future<ProbeResult> _ruijie(NetworkDevice d, Map<String, dynamic> creds, Counter
           label: 'الإشارة',
           value: '${link.signalDbm}',
           unit: 'dBm',
-          icon: LucideIcons.signal,
+          icon: LucideIcons.signal300,
           tone: Grade.signal(link.signalDbm),
         )
       else if (s.ifaces.isNotEmpty)
@@ -1623,11 +1623,11 @@ Future<ProbeResult> _ruijie(NetworkDevice d, Map<String, dynamic> creds, Counter
           label: 'المنافذ',
           value: '$up',
           unit: '/${s.ifaces.length}',
-          icon: LucideIcons.network,
+          icon: LucideIcons.network300,
           tone: AppTone.neutral,
         )
       else
-        Vital.empty.withIcon(LucideIcons.network),
+        Vital.empty.withIcon(LucideIcons.network300),
     ],
     detail: DeviceDetail(
       uptime: s.uptime == null ? null : DeviceVitals.fmtUptime(s.uptime!.inSeconds),
@@ -1742,28 +1742,28 @@ ProbeResult _edgeSwitchResult(EdgeSwitchStats s) {
   return ProbeResult(
     vitals: [
       cpu == null
-          ? Vital.empty.withIcon(LucideIcons.cpu)
+          ? Vital.empty.withIcon(LucideIcons.cpu300)
           : Vital(
               label: 'المعالج',
               value: '$cpu',
               unit: '٪',
-              icon: LucideIcons.cpu,
+              icon: LucideIcons.cpu300,
               tone: Grade.percentLowerBetter(cpu)),
       mem == null
-          ? Vital.empty.withIcon(LucideIcons.memoryStick)
+          ? Vital.empty.withIcon(LucideIcons.memoryStick300)
           : Vital(
               label: 'الذاكرة',
               value: '$mem',
               unit: '٪',
-              icon: LucideIcons.memoryStick,
+              icon: LucideIcons.memoryStick300,
               tone: Grade.percentLowerBetter(mem)),
       s.ports.isEmpty
-          ? Vital.empty.withIcon(LucideIcons.network)
+          ? Vital.empty.withIcon(LucideIcons.network300)
           : Vital(
               label: 'المنافذ',
               value: '${s.portsUp}',
               unit: '/${s.portsTotal}',
-              icon: LucideIcons.network,
+              icon: LucideIcons.network300,
               tone: AppTone.neutral),
     ],
     detail: DeviceDetail(

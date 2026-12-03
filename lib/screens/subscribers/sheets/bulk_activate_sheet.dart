@@ -180,9 +180,9 @@ extension _PayMethodX on _PayMethod {
         _PayMethod.partial => 'sheets.pay_partial'.tr(),
       };
   IconData get icon => switch (this) {
-        _PayMethod.debt => LucideIcons.creditCard,
-        _PayMethod.cash => LucideIcons.banknote,
-        _PayMethod.partial => LucideIcons.walletCards,
+        _PayMethod.debt => LucideIcons.creditCard300,
+        _PayMethod.cash => LucideIcons.banknote300,
+        _PayMethod.partial => LucideIcons.walletCards300,
       };
   Color get color => switch (this) {
         _PayMethod.debt => AppColors.error,
@@ -913,7 +913,7 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
       canPop: !_submitting,
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.calendarPlus,
+          icon: LucideIcons.calendarPlus300,
           title: 'sheets.bulk_renew_title'.tr(),
           subtitle: subtitle,
           // من يبقى محدّداً يُحسب من حال الصفوف ([_BulkOutcome]) لا من قيمة الإغلاق.
@@ -922,13 +922,13 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
         footer: blocked != null
             ? SheetFooterBar(
                 label: 'common.close'.tr(),
-                icon: LucideIcons.x,
+                icon: LucideIcons.x300,
                 color: AppColors.textMid,
                 onPressed: () => Navigator.of(context).pop(),
               )
             : SheetFooterBar(
                 label: _footerLabel,
-                icon: LucideIcons.calendarPlus,
+                icon: LucideIcons.calendarPlus300,
                 enabled: _canSubmit,
                 busy: _submitting,
                 onPressed: _confirmAndSubmit,
@@ -944,7 +944,7 @@ class _BulkActivateSheetState extends State<_BulkActivateSheet> {
                         excludeSemantics: true,
                         child: SheetFooterIconButton(
                           key: const ValueKey('bulk-stop'),
-                          icon: LucideIcons.circleStop,
+                          icon: LucideIcons.circleStop300,
                           color: AppColors.error,
                           onTap: _stopRequested ? null : _requestStop,
                         ),
@@ -1116,7 +1116,7 @@ class _PreflightLine extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(bad ? LucideIcons.triangleAlert : LucideIcons.wallet,
+            child: Icon(bad ? LucideIcons.triangleAlert300 : LucideIcons.wallet300,
                 size: 14, color: color),
           ),
           const SizedBox(width: 6),
@@ -1175,7 +1175,7 @@ class _DeferredNote extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(LucideIcons.info, size: 14, color: AppColors.textMid),
+            child: Icon(LucideIcons.info300, size: 14, color: AppColors.textMid),
           ),
           const SizedBox(width: 6),
           Expanded(
@@ -1234,10 +1234,10 @@ class _RunReportBanner extends StatelessWidget {
               padding: const EdgeInsets.only(top: 1),
               child: Icon(
                 hasUnclear
-                    ? LucideIcons.circleHelp
+                    ? LucideIcons.circleHelp300
                     : stopped
-                        ? LucideIcons.octagonX
-                        : LucideIcons.listChecks,
+                        ? LucideIcons.octagonX300
+                        : LucideIcons.listChecks300,
                 size: 15,
                 color: tone.$3,
               ),
@@ -1530,8 +1530,8 @@ class _RenewRowCard extends StatelessWidget {
               children: [
                 Icon(
                   row.currentBalance < 0
-                      ? LucideIcons.creditCard
-                      : LucideIcons.wallet,
+                      ? LucideIcons.creditCard300
+                      : LucideIcons.wallet300,
                   size: 11,
                   color: row.currentBalance < 0
                       ? AppColors.error
@@ -1602,8 +1602,8 @@ class _RenewRowCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 1),
                   child: Icon(
                       row.status == BulkRowStatus.skipped
-                          ? LucideIcons.info
-                          : LucideIcons.triangleAlert,
+                          ? LucideIcons.info300
+                          : LucideIcons.triangleAlert300,
                       size: 12,
                       color: _errColor(row.status)),
                 ),
@@ -1660,22 +1660,22 @@ class _RowStatusIcon extends StatelessWidget {
     }
     final (icon, color, label) = switch (status) {
       BulkRowStatus.done => (
-          LucideIcons.circleCheck,
+          LucideIcons.circleCheck300,
           AppColors.brand,
           'sheets.bulk_state_done'.tr()
         ),
       BulkRowStatus.failed => (
-          LucideIcons.circleX,
+          LucideIcons.circleX300,
           AppColors.error,
           'sheets.bulk_state_failed'.tr()
         ),
       BulkRowStatus.unclear => (
-          LucideIcons.circleHelp,
+          LucideIcons.circleHelp300,
           AppColors.warning,
           'sheets.bulk_state_unclear'.tr()
         ),
       _ => (
-          LucideIcons.circleMinus,
+          LucideIcons.circleMinus300,
           AppColors.textLow,
           'sheets.bulk_state_skipped'.tr()
         ),
@@ -1708,7 +1708,7 @@ class _FailedRowCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(stopped ? LucideIcons.circleMinus : LucideIcons.triangleAlert,
+          Icon(stopped ? LucideIcons.circleMinus300 : LucideIcons.triangleAlert300,
               color: stopped ? AppColors.textLow : AppColors.error, size: 14),
           const SizedBox(width: 6),
           Expanded(
@@ -1897,7 +1897,7 @@ class _PartialField extends StatelessWidget {
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(LucideIcons.info, size: 11, color: AppColors.success),
+                Icon(LucideIcons.info300, size: 11, color: AppColors.success),
                 const SizedBox(width: 4),
                 Expanded(
                   child: Text(
@@ -1987,7 +1987,7 @@ class _AfterRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.arrowRight, color: color, size: 12),
+          Icon(LucideIcons.arrowRight300, color: color, size: 12),
           const SizedBox(width: 4),
           Text(
             'sheets.after_renewal'.tr(),

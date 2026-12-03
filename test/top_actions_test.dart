@@ -120,7 +120,7 @@ void main() {
       await setUpActor(s1bSasOwner, aiStatusOff);
       await pumpHeader(t);
       expect(assistant, findsNothing);
-      expect(find.byIcon(LucideIcons.sparkles), findsNothing);
+      expect(find.byIcon(LucideIcons.sparkles300), findsNothing);
       expect(bell, findsOneWidget);
       expect(gear, findsOneWidget);
       expect(server.statusCalls, 1, reason: 'الاستماع يسأل مرّة');
@@ -144,7 +144,7 @@ void main() {
       expect(assistant, findsOneWidget);
       expect(
           find.descendant(
-              of: assistant, matching: find.byIcon(LucideIcons.sparkles)),
+              of: assistant, matching: find.byIcon(LucideIcons.sparkles300)),
           findsOneWidget);
       expect(find.byType(PermLockIcon), findsNothing, reason: 'لا قفل للمالك');
       // من اليمين: المساعد ← الجرس ← الترس، متجاورةً بفراغٍ واحد.
@@ -169,7 +169,7 @@ void main() {
       expect(find.descendant(of: assistant, matching: find.byType(PermLockIcon)),
           findsOneWidget);
       final before = server.requests.length;
-      await t.tap(find.byIcon(LucideIcons.sparkles));
+      await t.tap(find.byIcon(LucideIcons.sparkles300));
       await t.pump();
       expect(find.byType(AssistantConsentSheet), findsNothing);
       expect(find.byType(AssistantSheet), findsNothing);
@@ -295,7 +295,7 @@ void main() {
       await setUpActor(s1bSasOwner, aiStatusOn);
       SharedPreferences.setMockInitialValues({});
       await pumpHeader(t);
-      await t.tap(find.byIcon(LucideIcons.sparkles));
+      await t.tap(find.byIcon(LucideIcons.sparkles300));
       await t.pumpAndSettle();
       expect(find.byType(AssistantConsentSheet), findsOneWidget);
       expect(find.byType(AssistantSheet), findsNothing);
@@ -311,7 +311,7 @@ void main() {
       await setUpActor(s1bSasOwner, aiStatusOn);
       SharedPreferences.setMockInitialValues({});
       await pumpHeader(t);
-      await t.tap(find.byIcon(LucideIcons.sparkles));
+      await t.tap(find.byIcon(LucideIcons.sparkles300));
       await t.pumpAndSettle();
       await t.tap(find.text('مو هسه'));
       await t.pumpAndSettle();
@@ -324,7 +324,7 @@ void main() {
       await setUpActor(s1bSasOwner, aiStatusOn);
       AiConsent.debugAccepted = true;
       await pumpHeader(t);
-      await t.tap(find.byIcon(LucideIcons.sparkles));
+      await t.tap(find.byIcon(LucideIcons.sparkles300));
       await t.pumpAndSettle();
       expect(find.byType(AssistantConsentSheet), findsNothing);
       expect(find.byType(AssistantSheet), findsOneWidget);

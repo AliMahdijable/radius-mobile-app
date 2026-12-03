@@ -74,7 +74,7 @@ class _FakeLauncher extends UrlLauncherPlatform with MockPlatformInterfaceMixin 
 List<int> _checked(WidgetTester t) => [
       for (final i in [0, 1])
         if (find
-            .descendant(of: find.byKey(ValueKey('wa-target-$i')), matching: find.byIcon(LucideIcons.squareCheck))
+            .descendant(of: find.byKey(ValueKey('wa-target-$i')), matching: find.byIcon(LucideIcons.squareCheck300))
             .evaluate()
             .isNotEmpty)
           i,
@@ -308,7 +308,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text(_danger), findsOneWidget);
       expect(server.calls('POST', _risk), hasLength(2), reason: 'سؤالٌ لكلّ رقمٍ مرّةً واحدة');
-      await t.tap(find.byIcon(LucideIcons.x));
+      await t.tap(find.byIcon(LucideIcons.x300));
       await t.pumpAndSettle();
       await simDrain(t);
     });

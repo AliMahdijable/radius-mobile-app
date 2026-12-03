@@ -116,7 +116,7 @@ class PhoneOutput {
       barrierColor: AppColors.scrim,
       builder: (ctx) => DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.share2,
+          icon: LucideIcons.share2300,
           title: title,
           subtitle: 'الصورة تُقرأ على الهاتف وتُرسل بواتساب مباشرةً',
           onClose: () => Navigator.of(ctx).pop(),
@@ -127,7 +127,7 @@ class PhoneOutput {
             if (printer != null) ...[
               _ChoiceTile(
                 key: const ValueKey('output-receipt-printer'),
-                icon: printer.mode == ReceiptPrinterMode.builtin ? LucideIcons.tabletSmartphone : LucideIcons.bluetooth,
+                icon: printer.mode == ReceiptPrinterMode.builtin ? LucideIcons.tabletSmartphone300 : LucideIcons.bluetooth300,
                 title: printer.mode == ReceiptPrinterMode.builtin
                     ? 'receipt_printer.print_on_builtin'.tr()
                     : 'receipt_printer.print_on'.tr(args: [printer.name]),
@@ -141,7 +141,7 @@ class PhoneOutput {
             ],
             _ChoiceTile(
               key: const ValueKey('output-image'),
-              icon: LucideIcons.image,
+              icon: LucideIcons.image300,
               title: 'صورة',
               hint: 'للمشاركة — واتساب وتلغرام وغيرهما',
               primary: printer == null,
@@ -150,7 +150,7 @@ class PhoneOutput {
             const SizedBox(height: Sp.sm),
             _ChoiceTile(
               key: const ValueKey('output-print'),
-              icon: LucideIcons.printer,
+              icon: LucideIcons.printer300,
               title: 'طباعة أو PDF',
               hint: 'نافذة الطباعة كما كانت',
               onTap: () => Navigator.of(ctx).pop(OutputChoice.print),
@@ -260,7 +260,7 @@ class _ChoiceTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
           ]),
         ),
       ),

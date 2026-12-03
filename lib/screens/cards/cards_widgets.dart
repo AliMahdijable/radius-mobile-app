@@ -104,14 +104,14 @@ class SeriesChips extends StatelessWidget {
           ToneChip(
             label: 'cards.expired'.tr(),
             tone: AppTone.danger,
-            icon: LucideIcons.calendarX,
+            icon: LucideIcons.calendarX300,
             dense: true,
           ),
         if (s.suspended)
           ToneChip(
             label: 'cards.suspended'.tr(),
             tone: AppTone.warning,
-            icon: LucideIcons.circlePause,
+            icon: LucideIcons.circlePause300,
             dense: true,
           ),
       ],

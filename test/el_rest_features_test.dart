@@ -420,7 +420,7 @@ void main() {
     }
 
     Finder orderCard() => find.ancestor(
-        of: find.byIcon(LucideIcons.shoppingCart),
+        of: find.byIcon(LucideIcons.shoppingCart300),
         matching: byTypeName('_ModuleCard'));
 
     testWidgets('مالك ايرث لنك: لا بطاقة «طلب الكارتات» — و«كشف الحساب» باقٍ (التحويل صار من «المدراء»)', (t) async {
@@ -469,7 +469,7 @@ void main() {
       await pumpSim(t, v, home: (_) => const ElRequiredCardsScreen());
       expect(find.text('Economy'), findsOneWidget);
       expect(find.text('اطلب هذه الكارتات من ايرث لنك'), findsNothing);
-      expect(find.byIcon(LucideIcons.shoppingCart), findsNothing);
+      expect(find.byIcon(LucideIcons.shoppingCart300), findsNothing);
       expect(server.requests.where((r) => r.path.contains('/el/card-order')),
           isEmpty);
       AppColors.setDarkMode(false);

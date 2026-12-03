@@ -97,7 +97,7 @@ class _RecurringExpensesSectionState extends State<RecurringExpensesSection> {
       title: 'rexp.skip_q_title'.tr(namedArgs: {'name': r.name ?? ''}),
       message: 'rexp.skip_q_body'.tr(namedArgs: {'p': recurringPeriodLabel(r.period)}),
       confirmLabel: 'rexp.skip_btn'.tr(),
-      icon: LucideIcons.skipForward,
+      icon: LucideIcons.skipForward300,
       tone: AppTone.warning,
     );
     if (ok != true || !mounted) return;
@@ -111,7 +111,7 @@ class _RecurringExpensesSectionState extends State<RecurringExpensesSection> {
       title: 'rexp.delete_q_title'.tr(namedArgs: {'name': t.name}),
       message: 'rexp.delete_q_body'.tr(),
       confirmLabel: 'common.delete'.tr(),
-      icon: LucideIcons.trash2,
+      icon: LucideIcons.trash2300,
       tone: AppTone.danger,
     );
     if (ok != true || !mounted) return;
@@ -157,7 +157,7 @@ class _RecurringExpensesSectionState extends State<RecurringExpensesSection> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             RpTitle(
-              icon: LucideIcons.repeat,
+              icon: LucideIcons.repeat300,
               title: 'rexp.title'.tr(),
               tone: RpTone.loss,
               trailing: page.templates.isEmpty
@@ -236,7 +236,7 @@ class _RecurringExpensesSectionState extends State<RecurringExpensesSection> {
                     padding: const EdgeInsets.symmetric(horizontal: Sp.md),
                     minimumSize: const Size(0, 36),
                   ),
-                  icon: const Icon(LucideIcons.plus, size: 15),
+                  icon: const Icon(LucideIcons.plus300, size: 15),
                   label: Text('rexp.add'.tr(), style: AppType.labelBold(color: enabled && !busy ? AppColors.brand : AppColors.textLow)),
                 ),
               ),
@@ -261,7 +261,7 @@ class _RecurringExpensesSectionState extends State<RecurringExpensesSection> {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.bellRing, size: 14, color: AppTone.warning.onSoft),
+              Icon(LucideIcons.bellRing300, size: 14, color: AppTone.warning.onSoft),
               const SizedBox(width: Sp.xs),
               Expanded(
                 child: Text(
@@ -346,7 +346,7 @@ class _PendingTile extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: enabled ? onConfirm : null,
                   style: FilledButton.styleFrom(backgroundColor: AppColors.brand, foregroundColor: AppColors.onBrand, minimumSize: const Size(0, 34)),
-                  icon: const Icon(LucideIcons.circleCheck, size: 15),
+                  icon: const Icon(LucideIcons.circleCheck300, size: 15),
                   label: Text('rexp.confirm_btn'.tr(), style: AppType.labelBold(color: AppColors.onBrand)),
                 ),
               ),
@@ -357,7 +357,7 @@ class _PendingTile extends StatelessWidget {
                   style: OutlinedButton.styleFrom(minimumSize: const Size(0, 34)),
                   icon: busySkip
                       ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(LucideIcons.skipForward, size: 15),
+                      : const Icon(LucideIcons.skipForward300, size: 15),
                   label: Text('rexp.skip_btn'.tr(), style: AppType.labelBold(color: AppColors.textBody)),
                 ),
               ),
@@ -405,7 +405,7 @@ class _TemplateTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RpIconBox(icon: LucideIcons.repeat, tone: t.isActive ? RpTone.loss : RpTone.neutral, size: 36),
+              RpIconBox(icon: LucideIcons.repeat300, tone: t.isActive ? RpTone.loss : RpTone.neutral, size: 36),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(
@@ -456,7 +456,7 @@ class _TemplateTile extends StatelessWidget {
                         enabled: enabled,
                         tooltip: 'common.more'.tr(),
                         padding: EdgeInsets.zero,
-                        icon: Icon(LucideIcons.ellipsisVertical, size: 17, color: enabled ? AppColors.textBody : AppColors.textLow),
+                        icon: Icon(LucideIcons.ellipsisVertical300, size: 17, color: enabled ? AppColors.textBody : AppColors.textLow),
                         onSelected: (v) => switch (v) {
                           'pay' => onPayNow(),
                           'toggle' => onToggle(),
@@ -464,11 +464,11 @@ class _TemplateTile extends StatelessWidget {
                           _ => onDelete(),
                         },
                         itemBuilder: (_) => [
-                          if (!t.isEnded) _item('pay', LucideIcons.handCoins, 'rexp.pay_now'.tr()),
+                          if (!t.isEnded) _item('pay', LucideIcons.handCoins300, 'rexp.pay_now'.tr()),
                           if (!t.isEnded)
-                            _item('toggle', t.isActive ? LucideIcons.pause : LucideIcons.play, (t.isActive ? 'rexp.pause' : 'rexp.resume').tr()),
-                          _item('edit', LucideIcons.pencil, 'rexp.edit'.tr()),
-                          _item('delete', LucideIcons.trash2, 'common.delete'.tr(), color: AppColors.error),
+                            _item('toggle', t.isActive ? LucideIcons.pause300 : LucideIcons.play300, (t.isActive ? 'rexp.pause' : 'rexp.resume').tr()),
+                          _item('edit', LucideIcons.pencil300, 'rexp.edit'.tr()),
+                          _item('delete', LucideIcons.trash2300, 'common.delete'.tr(), color: AppColors.error),
                         ],
                       ),
               ),
@@ -520,7 +520,7 @@ class _PickRow extends StatelessWidget {
                 style: AppType.input(color: enabled ? AppColors.textHi : AppColors.textLow),
               ),
             ),
-            if (enabled) Icon(LucideIcons.chevronDown, size: 15, color: AppColors.textLow),
+            if (enabled) Icon(LucideIcons.chevronDown300, size: 15, color: AppColors.textLow),
           ],
         ),
       ),
@@ -533,7 +533,7 @@ Future<T?> _pick<T>(BuildContext context, String title, List<(T, String)> option
     context,
     DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.listChecks,
+        icon: LucideIcons.listChecks300,
         title: title,
         subtitle: '',
         onClose: () => Navigator.of(context).pop(),
@@ -546,7 +546,7 @@ Future<T?> _pick<T>(BuildContext context, String title, List<(T, String)> option
             ListTile(
               dense: true,
               title: Text(label, style: AppType.input(color: AppColors.textHi)),
-              trailing: v == selected ? Icon(LucideIcons.check, size: 16, color: AppColors.brand) : null,
+              trailing: v == selected ? Icon(LucideIcons.check300, size: 16, color: AppColors.brand) : null,
               onTap: () => Navigator.of(context).pop(v),
             ),
         ],
@@ -603,7 +603,7 @@ class _ModeCard extends StatelessWidget {
               ),
               if (selected) ...[
                 const SizedBox(width: Sp.sm),
-                Icon(LucideIcons.circleCheck, size: 18, color: tone.fill),
+                Icon(LucideIcons.circleCheck300, size: 18, color: tone.fill),
               ],
             ],
           ),
@@ -726,14 +726,14 @@ class _TemplateSheetState extends State<_TemplateSheet> {
     final endBase = _isEdit ? widget.template!.startPeriod : _start;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.repeat,
+        icon: LucideIcons.repeat300,
         title: _isEdit ? 'rexp.sheet_edit_n'.tr(namedArgs: {'name': widget.template!.name}) : 'rexp.sheet_new'.tr(),
         subtitle: 'rexp.sheet_sub'.tr(),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _mode == null ? 'rexp.pick_mode'.tr() : (_isEdit ? 'rexp.save_edit' : 'rexp.save').tr(),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: _ok,
         busy: _busy,
         onPressed: _submit,
@@ -744,7 +744,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
           SheetSection(
             label: '${'rexp.f_name'.tr()} *',
             child: SheetBox(
-              icon: LucideIcons.tag,
+              icon: LucideIcons.tag300,
               child: TextField(
                 controller: _name,
                 maxLength: 120,
@@ -774,7 +774,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
                 child: SheetSection(
                   label: 'rexp.f_day'.tr(),
                   child: _PickRow(
-                    icon: LucideIcons.calendarDays,
+                    icon: LucideIcons.calendarDays300,
                     value: recurringDayLabel(_day),
                     onTap: () async {
                       final v = await _pick<int>(context, 'rexp.f_day'.tr(),
@@ -789,7 +789,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
                 child: SheetSection(
                   label: 'rexp.f_every'.tr(),
                   child: _PickRow(
-                    icon: LucideIcons.repeat,
+                    icon: LucideIcons.repeat300,
                     value: recurringEveryLabel(_every),
                     onTap: () async {
                       final v = await _pick<int>(context, 'rexp.f_every'.tr(),
@@ -806,7 +806,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
             label: 'rexp.f_start'.tr(),
             footnote: _isEdit ? 'rexp.f_start_locked'.tr() : null,
             child: _PickRow(
-              icon: LucideIcons.calendarClock,
+              icon: LucideIcons.calendarClock300,
               enabled: !_isEdit,
               value: _startLabel(_start),
               onTap: () async {
@@ -821,7 +821,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
             label: 'rexp.f_end'.tr(),
             footnote: 'rexp.f_end_hint'.tr(),
             child: _PickRow(
-              icon: LucideIcons.flagTriangleRight,
+              icon: LucideIcons.flagTriangleRight300,
               value: _end == null ? 'rexp.end_none'.tr() : recurringPeriodLabel(_end),
               onTap: () async {
                 final v = await _pick<String>(context, 'rexp.f_end'.tr(), [
@@ -840,7 +840,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               children: [
                 _ModeCard(
                   selected: _mode == 'auto',
-                  icon: LucideIcons.zap,
+                  icon: LucideIcons.zap300,
                   title: 'rexp.mode_auto_title'.tr(),
                   subtitle: 'rexp.mode_auto_sub'.tr(),
                   onTap: () => setState(() => _mode = 'auto'),
@@ -848,7 +848,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
                 const SizedBox(height: Sp.sm),
                 _ModeCard(
                   selected: _mode == 'confirm',
-                  icon: LucideIcons.bellRing,
+                  icon: LucideIcons.bellRing300,
                   title: 'rexp.mode_confirm_title'.tr(),
                   subtitle: 'rexp.mode_confirm_sub'.tr(),
                   onTap: () => setState(() => _mode = 'confirm'),
@@ -874,7 +874,7 @@ class _TemplateSheetState extends State<_TemplateSheet> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(LucideIcons.calendarClock, size: 16, color: dueNow ? AppTone.warning.onSoft : AppColors.brand),
+                  Icon(LucideIcons.calendarClock300, size: 16, color: dueNow ? AppTone.warning.onSoft : AppColors.brand),
                   const SizedBox(width: Sp.sm),
                   Expanded(
                     child: Column(
@@ -963,7 +963,7 @@ class _ConfirmRunSheetState extends State<_ConfirmRunSheet> {
     final run = widget.run;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.bellRing,
+        icon: LucideIcons.bellRing300,
         tint: AppTone.warning.fill,
         tintBg: AppTone.warning.softBg,
         title: run.name ?? '',
@@ -972,7 +972,7 @@ class _ConfirmRunSheetState extends State<_ConfirmRunSheet> {
       ),
       footer: SheetFooterBar(
         label: 'rexp.confirm_btn_n'.tr(namedArgs: {'a': _value > 0 ? _money(_value) : ''}).trim(),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: !_busy && _value > 0,
         busy: _busy,
         onPressed: _submit,
@@ -1035,14 +1035,14 @@ class _PayNowSheetState extends State<_PayNowSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         title: 'rexp.paynow_title_n'.tr(namedArgs: {'name': widget.template.name}),
         subtitle: 'rexp.paynow_sub_n'.tr(namedArgs: {'d': recurringDateLabel(widget.today)}),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: 'rexp.paynow_btn_n'.tr(namedArgs: {'a': _value > 0 ? _money(_value) : ''}).trim(),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: !_busy && _value > 0,
         busy: _busy,
         onPressed: _submit,

@@ -1941,7 +1941,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     if (online.isEmpty) return;
     final confirm = await showConfirmSheet(
       context,
-      icon: LucideIcons.power,
+      icon: LucideIcons.power300,
       tone: AppTone.danger,
       title: 'subscribers.disconnect_users'.tr(),
       message: 'subscribers.disconnect_users_body'
@@ -2102,9 +2102,9 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     final res = await showConfirmSheet(
       context,
       icon: switch (action) {
-        _BulkAction.delete => LucideIcons.trash2,
-        _BulkAction.disable => LucideIcons.ban,
-        _BulkAction.enable => LucideIcons.circleCheck,
+        _BulkAction.delete => LucideIcons.trash2300,
+        _BulkAction.disable => LucideIcons.ban300,
+        _BulkAction.enable => LucideIcons.circleCheck300,
       },
       tone: destructive ? AppTone.danger : AppTone.brand,
       title: 'subscribers.confirm_bulk_action'
@@ -3074,7 +3074,7 @@ class _ListHeader extends StatelessWidget {
             if (onVpn != null) ...[
               _HeaderIconButton(
                 key: const ValueKey('subs-vpn-mode'),
-                icon: vpnOn ? LucideIcons.shieldCheck : LucideIcons.shield,
+                icon: vpnOn ? LucideIcons.shieldCheck300 : LucideIcons.shield300,
                 active: vpnOn,
                 onTap: onVpn!,
                 tooltip: vpnOn ? 'إيقاف الفحص عبر VPN' : 'الفحص عبر VPN',
@@ -3236,7 +3236,7 @@ class _UsageSortNote extends StatelessWidget {
             SizedBox(width: 12, height: 12, child: CircularProgressIndicator(strokeWidth: 1.6, color: AppColors.brandAccent)),
             const SizedBox(width: Sp.sm),
           ] else ...[
-            Icon(LucideIcons.info, size: 13, color: AppColors.textLow),
+            Icon(LucideIcons.info300, size: 13, color: AppColors.textLow),
             const SizedBox(width: Sp.sm),
           ],
           Expanded(
@@ -3541,7 +3541,7 @@ class _SelectionHeader extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            icon: const Icon(LucideIcons.x, size: 18),
+            icon: const Icon(LucideIcons.x300, size: 18),
             color: AppColors.brand,
             visualDensity: VisualDensity.compact,
             onPressed: onExit,
@@ -3674,7 +3674,7 @@ class _BulkActionBar extends StatelessWidget {
       primaryChildren.add(Expanded(
         flex: 2,
         child: _PrimaryPill(
-          icon: LucideIcons.calendarPlus,
+          icon: LucideIcons.calendarPlus300,
           label: '${'subscribers.bulk_renew'.tr()} ($selectedCount)',
           color: AppColors.brand,
           locked: !canRenew,
@@ -3692,7 +3692,7 @@ class _BulkActionBar extends StatelessWidget {
       }
       primaryChildren.add(Expanded(
         child: _PrimaryPill(
-          icon: LucideIcons.banknote,
+          icon: LucideIcons.banknote300,
           label: '${'subscribers.pay_debt'.tr()} ($debtorCount)',
           color: AppColors.success,
           locked: !canPayDebt,
@@ -3706,7 +3706,7 @@ class _BulkActionBar extends StatelessWidget {
       }
       primaryChildren.add(Expanded(
         child: _PrimaryPill(
-          icon: LucideIcons.power,
+          icon: LucideIcons.power300,
           label: '${'subscribers.disconnect_online'.tr()} ($onlineCount)',
           color: AppColors.error,
           locked: !canToggle,
@@ -3738,7 +3738,7 @@ class _BulkActionBar extends StatelessWidget {
                   if (showToggle) ...[
                     Expanded(
                       child: _SecondaryBtn(
-                        icon: LucideIcons.ban,
+                        icon: LucideIcons.ban300,
                         label: enabledCount > 0
                             ? '${'subscribers.disable'.tr()} ($enabledCount)'
                             : 'subscribers.disable'.tr(),
@@ -3751,7 +3751,7 @@ class _BulkActionBar extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: _SecondaryBtn(
-                        icon: LucideIcons.circleCheck,
+                        icon: LucideIcons.circleCheck300,
                         label: disabledCount > 0
                             ? '${'subscribers.enable'.tr()} ($disabledCount)'
                             : 'subscribers.enable'.tr(),
@@ -3766,7 +3766,7 @@ class _BulkActionBar extends StatelessWidget {
                   if (showDelete)
                     Expanded(
                       child: _SecondaryBtn(
-                        icon: LucideIcons.trash2,
+                        icon: LucideIcons.trash2300,
                         label: 'subscribers.bulk_delete'.tr(),
                         color: AppColors.error,
                         locked: !canDelete,
@@ -3777,7 +3777,7 @@ class _BulkActionBar extends StatelessWidget {
                     if (showToggle || showDelete) const SizedBox(width: 6) else const Spacer(),
                     _SecondaryIconBtn(
                       key: const ValueKey('subs-bulk-messages'),
-                      icon: LucideIcons.bellOff,
+                      icon: LucideIcons.bellOff300,
                       label: 'إيقاف الرسائل',
                       color: AppColors.textLabel,
                       locked: !canMessages,
@@ -3843,7 +3843,7 @@ class _PrimaryPill extends StatelessWidget {
                 if (unavailable != null) onUnavailableTap?.call();
               }
             : onTap,
-        icon: Icon(locked ? LucideIcons.lock : icon, size: 14),
+        icon: Icon(locked ? LucideIcons.lock300 : icon, size: 14),
         label: Text(
           label,
           overflow: TextOverflow.ellipsis,
@@ -3910,7 +3910,7 @@ class _SecondaryBtn extends StatelessWidget {
             ),
           ),
           onPressed: () => showNoPermission(context, action: true),
-          icon: const Icon(LucideIcons.lock, size: 13),
+          icon: const Icon(LucideIcons.lock300, size: 13),
           label: Text(label,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -3978,7 +3978,7 @@ class _SecondaryIconBtn extends StatelessWidget {
             ),
           ),
           onPressed: locked ? () => showNoPermission(context, action: true) : onTap,
-          child: Icon(locked ? LucideIcons.lock : icon, size: 15),
+          child: Icon(locked ? LucideIcons.lock300 : icon, size: 15),
         ),
       ),
     );
@@ -4027,7 +4027,7 @@ class _EmptyState extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           // V4: علامةٌ بهويّة النمط ([LookEmptyMark])؛ «أساسي» كما كان.
-          if (Look.styled) const LookEmptyMark(icon: LucideIcons.inbox) else Icon(LucideIcons.inbox, size: 40, color: AppColors.textLow),
+          if (Look.styled) const LookEmptyMark(icon: LucideIcons.inbox300) else Icon(LucideIcons.inbox300, size: 40, color: AppColors.textLow),
           SizedBox(height: Look.styled ? Sp.md : Sp.sm),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sp.xl),
@@ -4052,7 +4052,7 @@ class _EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.serverOff, size: 40, color: AppColors.warning),
+            Icon(LucideIcons.serverOff300, size: 40, color: AppColors.warning),
             const SizedBox(height: Sp.sm),
             Text(
               'تعذّر جلب المشتركين من خادم الشركة',
@@ -4126,7 +4126,7 @@ class _DebtSummaryCard extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              LucideIcons.wallet,
+              LucideIcons.wallet300,
               size: 13,
               color: AppColors.warning,
             ),
@@ -4192,11 +4192,11 @@ class _DebtAgeFilterButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.clock3, size: 12, color: on ? AppColors.onBrand : AppColors.warningOnSoft),
+            Icon(LucideIcons.clock3300, size: 12, color: on ? AppColors.onBrand : AppColors.warningOnSoft),
             const SizedBox(width: 4),
             Text(on ? '+$value يوماً' : 'عمر الدين',
                 style: AppType.pillBold(color: on ? AppColors.onBrand : AppColors.warningOnSoft)),
-            Icon(LucideIcons.chevronDown, size: 12, color: on ? AppColors.onBrand : AppColors.warningOnSoft),
+            Icon(LucideIcons.chevronDown300, size: 12, color: on ? AppColors.onBrand : AppColors.warningOnSoft),
           ],
         ),
       ),
@@ -4271,7 +4271,7 @@ class _LoadMoreButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(LucideIcons.chevronDown,
+                Icon(LucideIcons.chevronDown300,
                     size: 15, color: AppColors.brandAccent),
                 const SizedBox(width: 7),
                 Text(
@@ -4449,7 +4449,7 @@ class _CompactSearchBar extends StatelessWidget {
             if (onFilter != null) ...[
               const SizedBox(width: 8),
               _HeaderIconButton(
-                icon: LucideIcons.slidersHorizontal,
+                icon: LucideIcons.slidersHorizontal300,
                 active: filterActive,
                 onTap: onFilter!,
               ),
@@ -4486,7 +4486,7 @@ class _OfflineBanner extends StatelessWidget {
       color: AppTone.warning.softBg,
       child: Row(
         children: [
-          Icon(LucideIcons.history, size: 14, color: AppTone.warning.fill),
+          Icon(LucideIcons.history300, size: 14, color: AppTone.warning.fill),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
@@ -4524,7 +4524,7 @@ class _SubscribersLocked extends StatelessWidget {
               const SizedBox(height: Sp.lg),
               LockedCard(
                 title: 'nav.subscribers'.tr(),
-                icon: LucideIcons.users,
+                icon: LucideIcons.users300,
                 block: true,
                 radius: R.card,
                 padding: const EdgeInsets.all(Sp.xl),
@@ -4604,7 +4604,7 @@ class _DetailPanePlaceholder extends StatelessWidget {
                   color: AppColors.surfaceSunken,
                   borderRadius: BorderRadius.circular(R.lg),
                 ),
-                child: Icon(LucideIcons.userSearch, size: 26, color: AppColors.textLow),
+                child: Icon(LucideIcons.userSearch300, size: 26, color: AppColors.textLow),
               ),
               const SizedBox(height: Sp.md),
               Text(

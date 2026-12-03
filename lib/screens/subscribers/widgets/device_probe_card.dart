@@ -1162,7 +1162,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        icon: Icon(LucideIcons.power, color: AppColors.warning, size: 32),
+        icon: Icon(LucideIcons.power300, color: AppColors.warning, size: 32),
         title: const Text('إعادة تشغيل الجهاز'),
         content: Text('سيُعاد تشغيل "$name" الآن.\n'
             'ينقطع اتّصال المشترك دقيقة إلى دقيقتين.'),
@@ -1174,7 +1174,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           FilledButton.icon(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: AppColors.warning),
-            icon: const Icon(LucideIcons.power, size: 16),
+            icon: const Icon(LucideIcons.power300, size: 16),
             label: const Text('إعادة تشغيل'),
           ),
         ],
@@ -1429,7 +1429,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(LucideIcons.fileText,
+                    const Icon(LucideIcons.fileText300,
                         size: 13, color: AppColors.warningFill),
                     const SizedBox(width: Sp.x6),
                     Expanded(
@@ -1467,7 +1467,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
               // النقر على العنوان يطوي القسم حين يُعطى [onFold] (١٤ نوفمبر — «الاقسام خليهن توكل»)
               Flexible(
                 child: FoldTitle(
-                  icon: LucideIcons.router,
+                  icon: LucideIcons.router300,
                   title: widget.slot == 2 ? 'الجهاز الثاني' : 'معلومات الجهاز',
                   onFold: widget.onFold,
                 ),
@@ -1493,7 +1493,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
         // إعادة تشغيل الجهاز — للنانو وحده اليوم (انظر `_canReboot`).
         if (_canReboot()) ...[
           _HeaderIcon(
-            icon: LucideIcons.power,
+            icon: LucideIcons.power300,
             busy: _rebooting,
             color: AppColors.error,
             onTap: _rebooting ? null : () => _net(_confirmReboot),
@@ -1501,12 +1501,12 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           const SizedBox(width: Sp.sm),
         ],
         _HeaderIcon(
-          icon: LucideIcons.settings,
+          icon: LucideIcons.settings300,
           onTap: _openConfig,
         ),
         const SizedBox(width: Sp.sm),
         _HeaderIcon(
-          icon: LucideIcons.refreshCw,
+          icon: LucideIcons.refreshCw300,
           busy: _loading,
           onTap: _loading ? null : () => _run(force: true),
         ),
@@ -1819,14 +1819,14 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     AppTone toneSig(int v) => v >= -65 ? AppTone.success : (v >= -75 ? AppTone.warning : AppTone.danger);
     AppTone toneCcq(int v) => v >= 75 ? AppTone.success : (v >= 50 ? AppTone.warning : AppTone.danger);
     final tiles = <Widget>[
-      if (r.sig != null) MetricTile(label: 'الإشارة', value: '${r.sig} dBm', tone: toneSig(r.sig!), icon: LucideIcons.signal),
-      if (r.ccq != null) MetricTile(label: 'CCQ', value: '${r.ccq}%', tone: toneCcq(r.ccq!), icon: LucideIcons.activity),
+      if (r.sig != null) MetricTile(label: 'الإشارة', value: '${r.sig} dBm', tone: toneSig(r.sig!), icon: LucideIcons.signal300),
+      if (r.ccq != null) MetricTile(label: 'CCQ', value: '${r.ccq}%', tone: toneCcq(r.ccq!), icon: LucideIcons.activity300),
       if (r.lan != null)
         MetricTile(
           label: 'الكيبل',
           value: r.lan == 'unplugged' ? 'غير مربوط' : (r.lan == '10' ? '10M' : (r.lan == 'ok' ? 'سليم' : '${r.lan}M')),
           tone: r.lan == 'unplugged' ? AppTone.danger : (r.lan == '10' ? AppTone.warning : AppTone.success),
-          icon: LucideIcons.cable,
+          icon: LucideIcons.cable300,
           valueLtr: r.lan != 'unplugged' && r.lan != 'ok',
         ),
       if (r.rx != null)
@@ -1834,16 +1834,16 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           label: 'الضوء',
           value: '${r.rx!.toStringAsFixed(1)} dBm',
           tone: r.rx! >= -25 ? AppTone.success : (r.rx! >= -27 ? AppTone.warning : AppTone.danger),
-          icon: LucideIcons.zap,
+          icon: LucideIcons.zap300,
         ),
       if (r.temp != null)
         MetricTile(
           label: 'الحرارة',
           value: '${r.temp!.round()}°C',
           tone: r.temp! < 60 ? AppTone.success : (r.temp! < 70 ? AppTone.warning : AppTone.danger),
-          icon: LucideIcons.thermometer,
+          icon: LucideIcons.thermometer300,
         ),
-      if (r.src == 'ping') MetricTile(label: 'فحص الاتّصال', value: r.ms != null ? '${r.ms} ms' : 'يستجيب', tone: AppTone.success, icon: LucideIcons.radar),
+      if (r.src == 'ping') MetricTile(label: 'فحص الاتّصال', value: r.ms != null ? '${r.ms} ms' : 'يستجيب', tone: AppTone.success, icon: LucideIcons.radar300),
     ];
     return Column(
       key: const ValueKey('device-card-vpn'),
@@ -1893,7 +1893,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.plugZap, size: 20, color: AppColors.textHint),
+          Icon(LucideIcons.plugZap300, size: 20, color: AppColors.textHint),
           const SizedBox(width: Sp.md),
           Expanded(
             child: Column(
@@ -1924,7 +1924,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           children: [
             Expanded(
               child: _MetricTile(
-                icon: LucideIcons.arrowDownUp,
+                icon: LucideIcons.arrowDownUp300,
                 field: _ontRxTx(o),
                 color: (o.rxOk && o.txOk) ? AppColors.brandAccent : AppColors.error,
                 fit: true,
@@ -1942,7 +1942,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           children: [
             Expanded(
               child: _MetricTile(
-                icon: LucideIcons.zap,
+                icon: LucideIcons.zap300,
                 field: _ontVoltage(o),
                 color: o.voltageOk ? AppColors.textHi : AppColors.warningFill,
               ),
@@ -1950,7 +1950,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
             const SizedBox(width: Sp.sm),
             Expanded(
               child: _MetricTile(
-                icon: LucideIcons.thermometer,
+                icon: LucideIcons.thermometer300,
                 field: _ontTemp(o),
                 color: o.tempOk ? AppColors.textHi : AppColors.warningFill,
               ),
@@ -2391,7 +2391,7 @@ class _CopyIcon extends StatelessWidget {
       onTap: () => copyToClipboard(context, value, label: label),
       child: Padding(
         padding: const EdgeInsets.all(2),
-        child: Icon(LucideIcons.copy, size: 13, color: AppColors.textLabel),
+        child: Icon(LucideIcons.copy300, size: 13, color: AppColors.textLabel),
       ),
     );
   }

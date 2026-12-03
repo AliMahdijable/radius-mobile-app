@@ -48,7 +48,7 @@ class SalaryDueCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.banknote,
+            icon: LucideIcons.banknote300,
             title: 'رواتب مستحقّة (${due.count})',
             tone: RpTone.debt,
             trailing: Text(

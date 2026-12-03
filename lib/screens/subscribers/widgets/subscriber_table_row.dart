@@ -185,7 +185,7 @@ class SubscriberTableHeader extends StatelessWidget {
           if (active) ...[
             const SizedBox(width: 4),
             Icon(
-              descending ? LucideIcons.arrowDown : LucideIcons.arrowUp,
+              descending ? LucideIcons.arrowDown300 : LucideIcons.arrowUp300,
               size: 13,
               color: AppColors.textHi,
             ),
@@ -481,14 +481,14 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
           if (widget.hasTelegram) const SizedBox(width: 5),
           Tooltip(
             message: 'مستثنى من الرسائل',
-            child: Icon(LucideIcons.bellOff, key: const ValueKey('mx-muted'), size: 13, color: AppColors.textLabel),
+            child: Icon(LucideIcons.bellOff300, key: const ValueKey('mx-muted'), size: 13, color: AppColors.textLabel),
           ),
         ],
         if ((widget.hasTelegram || widget.messagesMuted) && onlineExpired) const SizedBox(width: 5),
         if (onlineExpired)
           Tooltip(
             message: 'subscribers.filter_online_no_plan'.tr(),
-            child: Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.anomaly),
+            child: Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.anomaly),
           ),
       ],
     );
@@ -630,7 +630,7 @@ class _RowActions extends StatelessWidget {
         child: IgnorePointer(
           ignoring: !hover,
           child: _MiniAction(
-            icon: locked ? LucideIcons.lock : icon,
+            icon: locked ? LucideIcons.lock300 : icon,
             color: locked ? LockedStyle.glyph : AppColors.brandAccent,
             tooltip: tip,
             onTap: locked ? () => showNoPermission(context) : () => run(),
@@ -642,10 +642,10 @@ class _RowActions extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        quick(LucideIcons.zap, 'desktop.act_renew'.tr(), 'subscribers.activate',
+        quick(LucideIcons.zap300, 'desktop.act_renew'.tr(), 'subscribers.activate',
             () => showActivateSheet(context, sub)),
         const SizedBox(width: 4),
-        quick(LucideIcons.calendarPlus, 'subscribers.op_extend'.tr(), 'subscribers.extend',
+        quick(LucideIcons.calendarPlus300, 'subscribers.op_extend'.tr(), 'subscribers.extend',
             () => showExtendSheet(context, sub)),
         const SizedBox(width: 4),
         // «طباعة وصل» بنقرة (المالك ٢٤ أكتوبر: «زر طباعة مباشر ماكو») — بلا صلاحيّة كالموقع.
@@ -655,7 +655,7 @@ class _RowActions extends StatelessWidget {
           child: IgnorePointer(
             ignoring: !hover,
             child: _MiniAction(
-              icon: LucideIcons.printer,
+              icon: LucideIcons.printer300,
               color: AppColors.brandAccent,
               tooltip: 'printer.receipt'.tr(),
               onTap: () => printSubscriberReceipt(context, sub),
@@ -665,7 +665,7 @@ class _RowActions extends StatelessWidget {
         const SizedBox(width: 4),
         Builder(
           builder: (btn) => _MiniAction(
-            icon: LucideIcons.ellipsis,
+            icon: LucideIcons.ellipsis300,
             color: AppColors.textHi,
             tooltip: 'desktop.more_actions'.tr(),
             onTap: () {
@@ -698,27 +698,27 @@ Future<void> showSubscriberRowMenu(
 }) async {
   final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
   final items = <_MenuEntry?>[
-    _gate('subscribers.activate', LucideIcons.zap, 'desktop.act_renew'.tr(),
+    _gate('subscribers.activate', LucideIcons.zap300, 'desktop.act_renew'.tr(),
         () => showActivateSheet(context, s), company: s.companyKey),
-    _gate('subscribers.extend', LucideIcons.calendarPlus, 'subscribers.op_extend'.tr(),
+    _gate('subscribers.extend', LucideIcons.calendarPlus300, 'subscribers.op_extend'.tr(),
         () => showExtendSheet(context, s), company: s.companyKey),
-    _gate('subscribers.edit', LucideIcons.pencil, 'subscribers.op_edit'.tr(),
+    _gate('subscribers.edit', LucideIcons.pencil300, 'subscribers.op_edit'.tr(),
         () => showEditSubscriberSheet(context, s), company: s.companyKey),
     null,
     // «ما يراه الموظّف»: الدين مخفيّ (يصل فارغاً) والتسديد باقٍ (المالك: «اي يسدّد»)
     if (s.hasDebt || !Sees.debts)
-      _gate('subscribers.pay_debt', LucideIcons.banknote, 'subscribers.op_pay_debt'.tr(),
+      _gate('subscribers.pay_debt', LucideIcons.banknote300, 'subscribers.op_pay_debt'.tr(),
           () => showPayDebtSheet(context, s), company: s.companyKey),
-    _gate('subscribers.add_debt', LucideIcons.plus, 'subscribers.op_add_debt'.tr(),
+    _gate('subscribers.add_debt', LucideIcons.plus300, 'subscribers.op_add_debt'.tr(),
         () => showAddDebtSheet(context, s), company: s.companyKey),
-    _gate('subscribers.add_credit', LucideIcons.coins, 'إضافة رصيد',
+    _gate('subscribers.add_credit', LucideIcons.coins300, 'إضافة رصيد',
         () => showAddCreditSheet(context, s), company: s.companyKey),
-    _priceGate('discounts.manage', LucideIcons.tag, 'subscribers.op_quick_discount'.tr(),
+    _priceGate('discounts.manage', LucideIcons.tag300, 'subscribers.op_quick_discount'.tr(),
         () => showQuickDiscountSheet(context, s), company: s.companyKey),
     if (s.idx != null)
       _priceGate(
           'subscriber_prices.manage',
-          LucideIcons.badgeDollarSign,
+          LucideIcons.badgeDollarSign300,
           'sp.op_fixed_price'.tr(),
           () => showSubscriberPriceSheet(
                 context,
@@ -727,25 +727,25 @@ Future<void> showSubscriberRowMenu(
                 companyKey: s.companyKey,
               ), company: s.companyKey),
     null,
-    _MenuEntry(LucideIcons.chartLine, 'subscribers.op_consumption'.tr(),
+    _MenuEntry(LucideIcons.chartLine300, 'subscribers.op_consumption'.tr(),
         () => showConsumptionSheet(context, s)),
-    _gate('subscribers.view_activity', LucideIcons.history, 'subscribers.op_movements'.tr(),
+    _gate('subscribers.view_activity', LucideIcons.history300, 'subscribers.op_movements'.tr(),
         () => showMovementsSheet(context, s), company: s.companyKey),
     // «سجلّ التعديلات» (٢٠ نوفمبر) — كصفحة المشترك.
     if (subscriberEditsAvailable(s))
-      _MenuEntry(LucideIcons.fileDiff, 'سجلّ التعديلات', () => showSubscriberEditsSheet(context, s)),
-    _MenuEntry(LucideIcons.printer, 'printer.receipt'.tr(), () async {
+      _MenuEntry(LucideIcons.fileDiff300, 'سجلّ التعديلات', () => showSubscriberEditsSheet(context, s)),
+    _MenuEntry(LucideIcons.printer300, 'printer.receipt'.tr(), () async {
       await printSubscriberReceipt(context, s);
       return null;
     }),
     if (Sees.usernames)
-      _MenuEntry(LucideIcons.copy, 'desktop.copy_username'.tr(), () async {
+      _MenuEntry(LucideIcons.copy300, 'desktop.copy_username'.tr(), () async {
         await Clipboard.setData(ClipboardData(text: s.username));
         if (context.mounted) showSheetSnack(context, 'desktop.copied'.tr());
         return null;
       }),
     null,
-    _MenuEntry(LucideIcons.panelLeftOpen, 'desktop.all_actions'.tr(), () async => onOpenDetails()),
+    _MenuEntry(LucideIcons.panelLeftOpen300, 'desktop.all_actions'.tr(), () async => onOpenDetails()),
   ].where((e) => e != const _Hidden()).toList();
 
   // فواصل لا تتكرّر ولا تبدأ القائمة.
@@ -765,7 +765,7 @@ Future<void> showSubscriberRowMenu(
       height: 40,
       child: Row(
         children: [
-          Icon(e.locked ? LucideIcons.lock : e.icon,
+          Icon(e.locked ? LucideIcons.lock300 : e.icon,
               size: 17, color: e.locked ? LockedStyle.glyph : AppColors.textMid),
           const SizedBox(width: Sp.md),
           Expanded(
@@ -811,7 +811,7 @@ class _MenuEntry {
 }
 
 class _Hidden extends _MenuEntry {
-  const _Hidden() : super(LucideIcons.x, '', _noop);
+  const _Hidden() : super(LucideIcons.x300, '', _noop);
   static Future<Object?> _noop() async => null;
 }
 
@@ -874,7 +874,7 @@ class _PackageCell extends StatelessWidget {
                 const SizedBox(width: 3),
                 Tooltip(
                   message: 'sp.op_fixed_price'.tr(),
-                  child: Icon(LucideIcons.lock, size: 11, color: AppColors.brandOnSoft),
+                  child: Icon(LucideIcons.lock300, size: 11, color: AppColors.brandOnSoft),
                 ),
               ],
             ],
@@ -1078,7 +1078,7 @@ class _DaysCell extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (expired) ...[
-                Icon(LucideIcons.triangleAlert, size: 12, color: d.color),
+                Icon(LucideIcons.triangleAlert300, size: 12, color: d.color),
                 const SizedBox(width: 3),
               ],
               Text(
@@ -1175,14 +1175,14 @@ class _PhoneCell extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             _MiniAction(
-              icon: LucideIcons.messageCircle,
+              icon: LucideIcons.messageCircle300,
               color: AppColors.success,
               tooltip: 'subscribers.op_whatsapp'.tr(),
               onTap: () => launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication),
             ),
             const SizedBox(width: 4),
             _MiniAction(
-              icon: LucideIcons.phone,
+              icon: LucideIcons.phone300,
               color: AppColors.info,
               tooltip: 'subscribers.call'.tr(),
               onTap: () => launchUrl(Uri.parse('tel:$local'), mode: LaunchMode.externalApplication),
@@ -1339,7 +1339,7 @@ class _CheckBox extends StatelessWidget {
               borderRadius: BorderRadius.circular(R.check),
               border: Border.all(color: value ? AppColors.brand : AppColors.borderStrong, width: 1.5),
             )),
-            child: value ? const Icon(LucideIcons.check, size: 14, color: AppColors.onBrand) : null,
+            child: value ? const Icon(LucideIcons.check300, size: 14, color: AppColors.onBrand) : null,
           ),
         ),
       ),

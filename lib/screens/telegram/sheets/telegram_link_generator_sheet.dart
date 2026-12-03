@@ -201,7 +201,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
     Theme.of(context);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.link,
+        icon: LucideIcons.link300,
         title: 'ربط مشترك',
         subtitle: 'ابحث عن المشترك ثم أرسل الرابط عبر واتساب',
         tint: AppColors.channelTelegram,
@@ -310,7 +310,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                       ],
                     ),
                   ),
-                  Icon(LucideIcons.chevronLeft,
+                  Icon(LucideIcons.chevronLeft300,
                       size: 18, color: AppColors.textLow),
                 ],
               ),
@@ -331,7 +331,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.circleAlert, size: 40, color: AppColors.error),
+            Icon(LucideIcons.circleAlert300, size: 40, color: AppColors.error),
             const SizedBox(height: 10),
             Text(_err!,
                 style: AppType.body(color: AppColors.textMid),
@@ -421,7 +421,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(LucideIcons.qrCode,
+                            Icon(LucideIcons.qrCode300,
                                 size: 12,
                                 color: _showQr
                                     ? AppColors.channelTelegram
@@ -477,7 +477,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(LucideIcons.info,
+                      Icon(LucideIcons.info300,
                           size: 12, color: AppColors.textMid),
                       const SizedBox(width: 5),
                       Flexible(
@@ -517,7 +517,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                     await copyToClipboard(context, _generatedLink!,
                         label: 'رابط الربط');
                   },
-                  icon: const Icon(LucideIcons.copy, size: 16),
+                  icon: const Icon(LucideIcons.copy300, size: 16),
                   label: Text('نسخ',
                       style: TextStyle(
                         fontFamily: AppType.family,
@@ -548,7 +548,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                           height: 14,
                           child: CircularProgressIndicator(
                               strokeWidth: 1.5, color: Colors.white))
-                      : const Icon(LucideIcons.messageCircle, size: 16),
+                      : const Icon(LucideIcons.messageCircle300, size: 16),
                   label: Text('أرسل عبر واتساب',
                       style: TextStyle(
                         fontFamily: AppType.family,

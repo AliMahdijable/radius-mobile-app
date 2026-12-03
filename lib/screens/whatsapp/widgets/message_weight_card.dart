@@ -90,7 +90,7 @@ class _MessageWeightCardState extends State<MessageWeightCard> {
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(_locked ? LucideIcons.lock : LucideIcons.bold, size: 18, color: _locked ? AppColors.textLow : AppColors.channelWhatsApp),
+          Icon(_locked ? LucideIcons.lock300 : LucideIcons.bold300, size: 18, color: _locked ? AppColors.textLow : AppColors.channelWhatsApp),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text('سُمك خطّ الرسائل', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi))),
           if (_saving) const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),

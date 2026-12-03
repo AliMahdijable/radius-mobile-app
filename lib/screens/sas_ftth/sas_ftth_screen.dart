@@ -197,7 +197,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
             if (a != null && !_desktop)
               IconButton(
                 tooltip: 'تحديث',
-                icon: const Icon(LucideIcons.refreshCw, size: 20),
+                icon: const Icon(LucideIcons.refreshCw300, size: 20),
                 onPressed: (_tabs[a]?.loading ?? false) ? null : () => _open(a, force: true),
               ),
           ],
@@ -212,7 +212,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
     if (_probing && p == null) return const Center(child: CircularProgressIndicator());
     if (p == null) {
       return _Message(
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         title: 'تعذّرت قراءة الأقسام',
         text: 'تحقّق من الاتّصال وحاول مرّةً أخرى',
         action: ('إعادة المحاولة', () {
@@ -223,7 +223,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
     }
     if (!p.shown) {
       return const _Message(
-        icon: LucideIcons.landmark,
+        icon: LucideIcons.landmark300,
         title: 'لا أقسام للمشروع الوطني',
         text: 'ساس هذه الشركة لا يحمل أقسام الوطني (التذاكر والطلبات والعروض وتفاصيل الاشتراك) لحسابك.',
       );
@@ -275,7 +275,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
               child: ColoredBox(
                 color: AppColors.surface,
                 child: _Message(
-                  icon: LucideIcons.triangleAlert,
+                  icon: LucideIcons.triangleAlert300,
                   title: 'تعذّر فتح القسم',
                   text: t!.error!,
                   action: ('إعادة المحاولة', () => _open(a, force: true)),
@@ -308,7 +308,7 @@ class _SasFtthScreenState extends State<SasFtthScreen> {
   Widget _desktopBody(SasFtthProbe p, String a) {
     final title = p.sections.firstWhere((s) => s.key == a, orElse: () => p.sections.first).title;
     return _Message(
-      icon: LucideIcons.externalLink,
+      icon: LucideIcons.externalLink300,
       title: title,
       text: 'يُفتح القسم في المتصفّح كما تعرضه الشركة نفسها — رابطٌ لساعتين باسم حسابك.',
       action: ('افتح في المتصفّح', () => _openInBrowser(a)),
@@ -325,11 +325,11 @@ class SasFtthTabs extends StatelessWidget {
   final ValueChanged<String> onSelect;
 
   static IconData iconOf(String key) => switch (key) {
-        'tickets' => LucideIcons.ticket,
-        'requests' => LucideIcons.clipboardList,
-        'offers' => LucideIcons.tags,
-        'subscription_details' => LucideIcons.info,
-        _ => LucideIcons.landmark,
+        'tickets' => LucideIcons.ticket300,
+        'requests' => LucideIcons.clipboardList300,
+        'offers' => LucideIcons.tags300,
+        'subscription_details' => LucideIcons.info300,
+        _ => LucideIcons.landmark300,
       };
 
   @override
@@ -431,7 +431,7 @@ class _Message extends StatelessWidget {
               const SizedBox(height: Sp.lg),
               OutlinedButton.icon(
                 onPressed: action!.$2,
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                icon: const Icon(LucideIcons.refreshCw300, size: 16),
                 label: Text(action!.$1),
               ),
             ],

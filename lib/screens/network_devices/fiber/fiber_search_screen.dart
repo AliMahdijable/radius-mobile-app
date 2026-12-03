@@ -83,7 +83,7 @@ class _FiberSearchScreenState extends State<FiberSearchScreen> {
         backgroundColor: AppColors.appBar,
         foregroundColor: AppColors.textHi,
         elevation: 0,
-        leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
+        leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
         title: TextField(
           controller: _q,
           autofocus: true,
@@ -97,7 +97,7 @@ class _FiberSearchScreenState extends State<FiberSearchScreen> {
         ),
         actions: [
           if (q.isNotEmpty)
-            IconButton(tooltip: 'مسح', icon: const Icon(LucideIcons.x, size: 20), onPressed: () => setState(_q.clear)),
+            IconButton(tooltip: 'مسح', icon: const Icon(LucideIcons.x300, size: 20), onPressed: () => setState(_q.clear)),
         ],
       ),
       body: FiberPage(

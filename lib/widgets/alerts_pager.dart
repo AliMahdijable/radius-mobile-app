@@ -173,7 +173,7 @@ class AlertsMoreButton extends StatelessWidget {
       onPressed: busy ? null : onTap,
       icon: busy
           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-          : Icon(failed ? LucideIcons.refreshCw : LucideIcons.chevronDown, size: 18),
+          : Icon(failed ? LucideIcons.refreshCw300 : LucideIcons.chevronDown300, size: 18),
       label: Text(failed ? 'تعذّر التحميل — أعد المحاولة' : 'تحميل المزيد', maxLines: 1, overflow: TextOverflow.ellipsis),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(44),

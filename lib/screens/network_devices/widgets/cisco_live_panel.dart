@@ -302,7 +302,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
             color: AppColors.brandSoftBg,
             borderRadius: BorderRadius.circular(R.sm),
           ),
-          child: Icon(LucideIcons.activity, size: 16, color: AppColors.brand),
+          child: Icon(LucideIcons.activity300, size: 16, color: AppColors.brand),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -341,7 +341,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
           ]),
         ),
         IconButton(
-          icon: const Icon(LucideIcons.refreshCw, size: 16),
+          icon: const Icon(LucideIcons.refreshCw300, size: 16),
           onPressed: _loading ? null : () => _fetch(manual: true),
           tooltip: 'تحديث الآن',
           color: AppColors.brand,
@@ -349,7 +349,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
         ),
         IconButton(
           icon: Icon(
-            _monitoring ? LucideIcons.pause : LucideIcons.play,
+            _monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16,
             color: _monitoring ? AppColors.error : AppColors.success,
           ),
@@ -378,7 +378,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
         border: Border.all(color: AppColors.dangerSoftBorder),
       ),
       child: Row(children: [
-        Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.error),
+        Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.error),
         const SizedBox(width: 8),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -437,7 +437,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
               borderRadius: BorderRadius.circular(R.sm),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(LucideIcons.clock, size: 9, color: AppColors.brand),
+              Icon(LucideIcons.clock300, size: 9, color: AppColors.brand),
               const SizedBox(width: 3),
               Text(_formatUptime(s.uptime!),
                   style: AppType.microBold(color: AppColors.brand)),
@@ -460,21 +460,21 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
             children: [
               Expanded(
                   child: _percentCard(
-                icon: LucideIcons.cpu,
+                icon: LucideIcons.cpu300,
                 label: 'CPU',
                 percent: s.cpuPercent,
               )),
               const SizedBox(width: 8),
               Expanded(
                   child: _percentCard(
-                icon: LucideIcons.memoryStick,
+                icon: LucideIcons.memoryStick300,
                 label: 'RAM',
                 percent: s.memPercent,
               )),
               const SizedBox(width: 8),
               Expanded(
                   child: _valueCard(
-                icon: LucideIcons.ethernetPort,
+                icon: LucideIcons.ethernetPort300,
                 label: 'منافذ',
                 value: '${s.portsUp}',
                 unit: '/${s.portsTotal}',
@@ -490,7 +490,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
             children: [
               Expanded(
                   child: _valueCard(
-                icon: LucideIcons.clock,
+                icon: LucideIcons.clock300,
                 label: 'تشغيل',
                 value: s.uptime == null ? '—' : _formatUptime(s.uptime!),
                 unit: '',
@@ -655,7 +655,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
         children: [
           Row(children: [
             Icon(
-              label.contains('↓') ? LucideIcons.arrowDown : LucideIcons.arrowUp,
+              label.contains('↓') ? LucideIcons.arrowDown300 : LucideIcons.arrowUp300,
               size: 12,
               color: color,
             ),
@@ -711,22 +711,22 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
         _header(padding: EdgeInsets.zero),
         if (_error != null) _errorBox(margin: EdgeInsets.zero),
         DeskFactsBanner(facts: [
-          if (model != null && model.isNotEmpty) (icon: LucideIcons.server, label: 'الطراز', value: model),
-          if (s.hostname?.isNotEmpty == true) (icon: LucideIcons.tag, label: 'الاسم', value: s.hostname!),
-          if (s.iosVersion != null) (icon: LucideIcons.package, label: 'IOS', value: s.iosVersion!),
-          if (s.uptime != null) (icon: LucideIcons.clock, label: 'يعمل منذ', value: deskUptimeAr(s.uptime!)),
-          if (s.serial?.isNotEmpty == true) (icon: LucideIcons.fingerprint, label: 'الرقم التسلسليّ', value: s.serial!),
+          if (model != null && model.isNotEmpty) (icon: LucideIcons.server300, label: 'الطراز', value: model),
+          if (s.hostname?.isNotEmpty == true) (icon: LucideIcons.tag300, label: 'الاسم', value: s.hostname!),
+          if (s.iosVersion != null) (icon: LucideIcons.package300, label: 'IOS', value: s.iosVersion!),
+          if (s.uptime != null) (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(s.uptime!)),
+          if (s.serial?.isNotEmpty == true) (icon: LucideIcons.fingerprint300, label: 'الرقم التسلسليّ', value: s.serial!),
         ]),
         DeskTilesRow(tiles: [
-          DeskPercentTile(icon: LucideIcons.cpu, label: 'المعالج', percent: s.cpuPercent),
+          DeskPercentTile(icon: LucideIcons.cpu300, label: 'المعالج', percent: s.cpuPercent),
           DeskPercentTile(
-            icon: LucideIcons.memoryStick,
+            icon: LucideIcons.memoryStick300,
             label: 'الذاكرة',
             percent: s.memPercent,
             sub: mem == null ? null : '${iso(deskBytesShort(mem.usedBytes))} من ${iso(deskBytesShort(mem.totalBytes))}',
           ),
           DeskMetricTile(
-            icon: LucideIcons.ethernetPort,
+            icon: LucideIcons.ethernetPort300,
             label: 'المنافذ',
             color: s.portsUp > 0 ? AppColors.success : AppColors.textLow,
             value: DeskBigValue('${s.portsUp}/${s.portsTotal}', '', color: s.portsUp > 0 ? AppColors.success : null),
@@ -735,7 +735,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
                 : 'يتّصل ${arCount(s.portsUp, one: 'منفذٌ واحد', two: 'منفذان', few: 'منافذ', many: 'منفذاً')}'),
           ),
           DeskMetricTile(
-            icon: LucideIcons.triangleAlert,
+            icon: LucideIcons.triangleAlert300,
             label: 'أخطاء المنافذ',
             color: errTotal > 0 ? AppColors.warningFill : AppColors.success,
             value: DeskBigValue('$errTotal', '', color: errTotal > 0 ? AppColors.warningFill : AppColors.success),
@@ -764,7 +764,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
           key: PageStorageKey('cisco-${widget.device.id}-map'),
           initiallyExpanded: true,
           header: DeskSectionHeader(
-              icon: LucideIcons.layoutGrid, title: 'خريطة المنافذ', count: all.length, hint: 'يتّصل ${s.portsUp}'),
+              icon: LucideIcons.layoutGrid300, title: 'خريطة المنافذ', count: all.length, hint: 'يتّصل ${s.portsUp}'),
           content: RepaintBoundary(child: _portMap(all)),
         ),
       ],
@@ -772,7 +772,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
       ExpandableSection(
         key: PageStorageKey('cisco-${widget.device.id}-ports'),
         initiallyExpanded: true,
-        header: DeskSectionHeader(icon: LucideIcons.network, title: 'المنافذ', count: shown.length),
+        header: DeskSectionHeader(icon: LucideIcons.network300, title: 'المنافذ', count: shown.length),
         content: RepaintBoundary(child: _deskPortsContent(all, shown)),
       ),
     ]);
@@ -873,7 +873,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.chartLine, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.chartLine300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
           // مرنٌ لأنّ النصّ غير المرن يُقاس بلا حدٍّ أعلى فيفيض الصفّ.
           Flexible(
@@ -1003,7 +1003,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
           key: PageStorageKey('cisco-${widget.device.id}-map'),
           initiallyExpanded: true,
           header: Row(children: [
-            Icon(LucideIcons.layoutGrid, size: 14, color: AppColors.brand),
+            Icon(LucideIcons.layoutGrid300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text('خريطة المنافذ (${s.portsUp}/${all.length})',
                 style: AppType.bodyBold()),
@@ -1016,7 +1016,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
         key: PageStorageKey('cisco-${widget.device.id}-ports'),
         initiallyExpanded: true,
         header: Row(children: [
-          Icon(LucideIcons.network, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.network300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('تفاصيل المنافذ (${shown.length})', style: AppType.bodyBold()),
         ]),
@@ -1103,7 +1103,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
                 hintText: 'ابحث بالمنفذ أو VLAN',
                 hintStyle: AppType.micro(color: AppColors.textLow),
                 prefixIcon:
-                    Icon(LucideIcons.search, size: 14, color: AppColors.textLow),
+                    Icon(LucideIcons.search300, size: 14, color: AppColors.textLow),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 8),
                 filled: true,
@@ -1154,7 +1154,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
               Border.all(color: on ? AppColors.success : AppColors.border),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(on ? LucideIcons.check : LucideIcons.filter,
+          Icon(on ? LucideIcons.check300 : LucideIcons.filter300,
               size: 12, color: on ? AppColors.success : AppColors.textMid),
           const SizedBox(width: 4),
           Text('المتّصلة',
@@ -1173,10 +1173,10 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
     final rx = _rxOf(p);
     final tx = _txOf(p);
     final statusIcon = !p.adminUp
-        ? LucideIcons.circleOff
+        ? LucideIcons.circleOff300
         : p.up
-            ? LucideIcons.arrowUp
-            : LucideIcons.arrowDown;
+            ? LucideIcons.arrowUp300
+            : LucideIcons.arrowDown300;
     final errors = (p.inErrors ?? 0) + (p.outErrors ?? 0);
 
     return Container(
@@ -1219,12 +1219,12 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
           ],
           const Spacer(),
           if (rx != null || tx != null) ...[
-            Icon(LucideIcons.arrowDown, size: 9, color: AppColors.success),
+            Icon(LucideIcons.arrowDown300, size: 9, color: AppColors.success),
             const SizedBox(width: 2),
             Text(_formatBps(rx ?? 0),
                 style: AppType.microBold(color: AppColors.textHi)),
             const SizedBox(width: 8),
-            Icon(LucideIcons.arrowUp, size: 9, color: AppColors.brandAccent),
+            Icon(LucideIcons.arrowUp300, size: 9, color: AppColors.brandAccent),
             const SizedBox(width: 2),
             Text(_formatBps(tx ?? 0),
                 style: AppType.microBold(color: AppColors.textHi)),
@@ -1248,7 +1248,7 @@ class _CiscoLivePanelState extends State<CiscoLivePanel>
           ],
           const Spacer(),
           if (errors > 0) ...[
-            Icon(LucideIcons.triangleAlert, size: 9, color: AppColors.warning),
+            Icon(LucideIcons.triangleAlert300, size: 9, color: AppColors.warning),
             const SizedBox(width: 3),
             Text('$errors',
                 style: AppType.microBold(color: AppColors.warning)),

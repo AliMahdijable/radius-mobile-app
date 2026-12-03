@@ -858,7 +858,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                       Text(subtitle, style: AppType.micro(color: AppColors.textMid)),
                     ]),
                   ),
-                  Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textMid),
+                  Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
                 ]),
               ),
             ),
@@ -867,9 +867,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     return ListView(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.lg, Sp.lg, Sp.huge),
       children: [
-        tile(LucideIcons.listChecks, 'حملات التبليغ', 'كلّ بثٍّ أُرسل بأعداده وحاله', _openCampaigns,
+        tile(LucideIcons.listChecks300, 'حملات التبليغ', 'كلّ بثٍّ أُرسل بأعداده وحاله', _openCampaigns,
             const ValueKey('broadcast-view-campaigns')),
-        tile(LucideIcons.history, 'حالة الرسائل', 'ما أُرسل وما فشل وما ينتظر', _openLogs,
+        tile(LucideIcons.history300, 'حالة الرسائل', 'ما أُرسل وما فشل وما ينتظر', _openLogs,
             const ValueKey('broadcast-view-logs')),
       ],
     );
@@ -1038,7 +1038,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           title: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.bell, size: 16, color: AppColors.brand),
+              Icon(LucideIcons.bell300, size: 16, color: AppColors.brand),
               const SizedBox(width: 6),
               Text(
                 'التبليغات',
@@ -1161,7 +1161,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
 
   Widget _buildChannelCard() {
     return _sectionCard(
-      icon: LucideIcons.split,
+      icon: LucideIcons.split300,
       title: 'قناة الإرسال',
       child: DeliveryChannelsPicker(
         value: _choice,
@@ -1188,7 +1188,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.info, size: 14, color: AppColors.warning),
+          Icon(LucideIcons.info300, size: 14, color: AppColors.warning),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1239,11 +1239,11 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           )),
         );
     return Row(children: [
-      tile(LucideIcons.history, 'حالة الإرسال', ListTone.info, _openLogs, key: const ValueKey('broadcast-tool-logs')),
+      tile(LucideIcons.history300, 'حالة الإرسال', ListTone.info, _openLogs, key: const ValueKey('broadcast-tool-logs')),
       const SizedBox(width: Sp.sm),
-      tile(LucideIcons.listChecks, 'الحملات', ListTone.brand, _openCampaigns, key: const ValueKey('broadcast-tool-campaigns')),
+      tile(LucideIcons.listChecks300, 'الحملات', ListTone.brand, _openCampaigns, key: const ValueKey('broadcast-tool-campaigns')),
       const SizedBox(width: Sp.sm),
-      tile(LucideIcons.rotateCw, 'إعادة الفاشلة', ListTone.warning, _retrying ? null : _retryFailed,
+      tile(LucideIcons.rotateCw300, 'إعادة الفاشلة', ListTone.warning, _retrying ? null : _retryFailed,
           busy: _retrying, key: const ValueKey('broadcast-tool-retry')),
     ]);
   }
@@ -1251,7 +1251,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   Widget _buildFilterCard() {
     final counts = _counts;
     return _sectionCard(
-      icon: LucideIcons.users,
+      icon: LucideIcons.users300,
       title: 'لمن ترسل؟',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1264,14 +1264,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               Expanded(
                 child: SizedBox(
                   height: 64,
-                  child: _filterChip(_Filter.all, 'كل المشتركين', LucideIcons.users, counts[_Filter.all] ?? 0, ListTone.brand),
+                  child: _filterChip(_Filter.all, 'كل المشتركين', LucideIcons.users300, counts[_Filter.all] ?? 0, ListTone.brand),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: SizedBox(
                   height: 64,
-                  child: _filterChip(_Filter.active, 'الفعّالون', LucideIcons.userCheck, counts[_Filter.active] ?? 0,
+                  child: _filterChip(_Filter.active, 'الفعّالون', LucideIcons.userCheck300, counts[_Filter.active] ?? 0,
                       ListTone.success),
                 ),
               ),
@@ -1283,19 +1283,19 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
-                  child: _filterChip(_Filter.debtors, 'المدينون', LucideIcons.wallet, counts[_Filter.debtors] ?? 0,
+                  child: _filterChip(_Filter.debtors, 'المدينون', LucideIcons.wallet300, counts[_Filter.debtors] ?? 0,
                       ListTone.warning,
                       compact: true),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _filterChip(_Filter.expired, 'منتهي الصلاحية', LucideIcons.clock, counts[_Filter.expired] ?? 0,
+                  child: _filterChip(_Filter.expired, 'منتهي الصلاحية', LucideIcons.clock300, counts[_Filter.expired] ?? 0,
                       ListTone.danger,
                       compact: true),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _filterChip(_Filter.expiring, 'قرب الانتهاء (3 أيام)', LucideIcons.triangleAlert,
+                  child: _filterChip(_Filter.expiring, 'قرب الانتهاء (3 أيام)', LucideIcons.triangleAlert300,
                       counts[_Filter.expiring] ?? 0, ListTone.info,
                       compact: true),
                 ),
@@ -1304,7 +1304,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           ),
           if (_filter == _Filter.debtors && _big && _dfCap != null && !_dfCap!.bigAsync) ...[
             const SizedBox(height: Sp.sm),
-            _note(LucideIcons.funnel, 'تحديد المدينين بعمر الدين ومبلغه غير متاحٍ للحسابات الكبيرة — أرسل للمدينين كلّهم أو اختر بالبحث.'),
+            _note(LucideIcons.funnel300, 'تحديد المدينين بعمر الدين ومبلغه غير متاحٍ للحسابات الكبيرة — أرسل للمدينين كلّهم أو اختر بالبحث.'),
           ],
           if (_filter == _Filter.debtors && _dfAvailable) ...[
             const SizedBox(height: Sp.md),
@@ -1320,7 +1320,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               ),
               child: Row(
                 children: [
-                  Icon(LucideIcons.triangleAlert, size: 12, color: AppColors.warning),
+                  Icon(LucideIcons.triangleAlert300, size: 12, color: AppColors.warning),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -1461,7 +1461,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     final mgrs = _subManagers ?? const <String>[];
     final allSelected = _managerFilter.isEmpty;
     return _sectionCard(
-      icon: LucideIcons.userCog,
+      icon: LucideIcons.userCog300,
       title: allSelected
           ? 'الفلترة حسب المدير (الكل)'
           : 'الفلترة حسب المدير (${_managerFilter.length}/${mgrs.length})',
@@ -1474,7 +1474,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                   _selected.clear();
                 });
               },
-              icon: Icon(LucideIcons.x, size: 12, color: AppColors.textMid),
+              icon: Icon(LucideIcons.x300, size: 12, color: AppColors.textMid),
               label: Text(
                 'مسح',
                 style: AppType.button(color: AppColors.textMid)
@@ -1543,7 +1543,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                checked ? LucideIcons.squareCheck : LucideIcons.square,
+                checked ? LucideIcons.squareCheck300 : LucideIcons.square300,
                 size: 12,
                 color: checked ? AppColors.brand : AppColors.textLow,
               ),
@@ -1569,14 +1569,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             ? 'الفئة كلّها'
             : 'الكلّ (${_candidates.length})';
     return _sectionCard(
-      icon: LucideIcons.layers,
+      icon: LucideIcons.layers300,
       title: 'نطاق الإرسال',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SheetSegmented(
             labels: [allLabel, _selected.isEmpty ? 'أختار بنفسي' : 'أختار بنفسي (${_selected.length})'],
-            icons: const [LucideIcons.layers, LucideIcons.userCheck],
+            icons: const [LucideIcons.layers300, LucideIcons.userCheck300],
             selectedIndex: _scope == _Scope.all ? 0 : 1,
             onSelect: (i) => setState(() => _scope = i == 0 ? _Scope.all : _Scope.specific),
           ),
@@ -1600,14 +1600,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     final allSelected = visible.isNotEmpty &&
         visible.every((s) => _selected.contains(s.username));
     return _sectionCard(
-      icon: LucideIcons.userCheck,
+      icon: LucideIcons.userCheck300,
       title: _big
           ? 'اختيار المشتركين (${_selected.length} مختار)'
           : 'اختيار المشتركين (${_selected.length}/${_candidates.length})',
       trailing: TextButton.icon(
         onPressed: _toggleSelectAllVisible,
         icon: Icon(
-          allSelected ? LucideIcons.square : LucideIcons.squareCheck,
+          allSelected ? LucideIcons.square300 : LucideIcons.squareCheck300,
           size: 14,
           color: AppColors.brand,
         ),
@@ -1633,7 +1633,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
               hintText: 'ابحث بالاسم أو الهاتف…',
               hintStyle: AppType.muted().copyWith(fontSize: 12.5),
               prefixIcon:
-                  Icon(LucideIcons.search, size: 14, color: AppColors.textMid),
+                  Icon(LucideIcons.search300, size: 14, color: AppColors.textMid),
               filled: true,
               fillColor: AppColors.surfaceInput,
               contentPadding:
@@ -1695,7 +1695,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         .toList();
     final allSelected = rows.isNotEmpty && rows.every((r) => _selected.contains(r.username));
     return _sectionCard(
-      icon: LucideIcons.userCheck,
+      icon: LucideIcons.userCheck300,
       title: 'اختيار المدينين (${_pickedFromPreview.length}/${_dfPreview?.audience ?? 0})',
       trailing: TextButton(
         onPressed: rows.isEmpty
@@ -1765,7 +1765,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         child: Row(
           children: [
             Icon(
-              isSel ? LucideIcons.squareCheck : LucideIcons.square,
+              isSel ? LucideIcons.squareCheck300 : LucideIcons.square300,
               size: 16,
               color: isSel ? AppColors.brand : AppColors.textLow,
             ),
@@ -1828,7 +1828,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
 
   Widget _buildMessageCard() {
     return _sectionCard(
-      icon: LucideIcons.messageSquare,
+      icon: LucideIcons.messageSquare300,
       title: 'الرسالة',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1857,7 +1857,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(LucideIcons.plus,
+                          Icon(LucideIcons.plus300,
                               size: 11, color: AppColors.brand),
                           const SizedBox(width: 3),
                           Text(
@@ -1942,7 +1942,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
         alignment: AlignmentDirectional.centerStart,
         child: OutlinedButton.icon(
           onPressed: _sending ? null : _pickImage,
-          icon: Icon(LucideIcons.image, size: 16, color: AppColors.brand),
+          icon: Icon(LucideIcons.image300, size: 16, color: AppColors.brand),
           label: Text(
             'إرفاق صورة (اختياري)',
             style:
@@ -2004,7 +2004,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           ),
           IconButton(
             tooltip: 'حذف الصورة',
-            icon: Icon(LucideIcons.x, size: 18, color: AppColors.textMid),
+            icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
             onPressed: _sending ? null : _removeImage,
           ),
         ],
@@ -2055,14 +2055,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             if (desk) ...[
               IconButton(
                 tooltip: 'حملات التبليغ',
-                icon: Icon(LucideIcons.listChecks, size: 18, color: AppColors.brand),
+                icon: Icon(LucideIcons.listChecks300, size: 18, color: AppColors.brand),
                 onPressed: _openCampaigns,
                 style: IconButton.styleFrom(backgroundColor: AppColors.brandSoftBg),
               ),
               const SizedBox(width: 6),
               IconButton(
                 tooltip: 'حالة الإرسال',
-                icon: Icon(LucideIcons.history, size: 18, color: AppColors.brand),
+                icon: Icon(LucideIcons.history300, size: 18, color: AppColors.brand),
                 onPressed: _openLogs,
                 style: IconButton.styleFrom(backgroundColor: AppColors.brandSoftBg),
               ),
@@ -2071,7 +2071,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                 tooltip: 'إعادة الفاشلة',
                 icon: _retrying
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : Icon(LucideIcons.rotateCw, size: 18, color: AppColors.warning),
+                    : Icon(LucideIcons.rotateCw300, size: 18, color: AppColors.warning),
                 onPressed: _retrying ? null : _retryFailed,
                 style: IconButton.styleFrom(backgroundColor: AppColors.warningSoftBg),
               ),
@@ -2090,7 +2090,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                         valueColor: AlwaysStoppedAnimation(AppColors.onBrand),
                       ),
                     )
-                  : const Icon(LucideIcons.send, size: 16),
+                  : const Icon(LucideIcons.send300, size: 16),
               label: Text(
                 _checkingRisk
                     ? 'يفحص الأرقام...'
@@ -2203,7 +2203,7 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
     ];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         title: 'تأكيد الإرسال',
         subtitle: 'المدينون — بالتحديد',
         onClose: () => Navigator.of(context).pop(),
@@ -2222,7 +2222,7 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
               border: Border.all(color: AppColors.brandSoftBorder),
             ),
             child: Row(children: [
-              const ListIconBox(icon: LucideIcons.send, tone: ListTone.brand, size: 40),
+              const ListIconBox(icon: LucideIcons.send300, tone: ListTone.brand, size: 40),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2266,7 +2266,7 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Padding(padding: const EdgeInsets.only(top: 6), child: Icon(LucideIcons.dot, size: 12, color: AppColors.textMid)),
+                  Padding(padding: const EdgeInsets.only(top: 6), child: Icon(LucideIcons.dot300, size: 12, color: AppColors.textMid)),
                   const SizedBox(width: 4),
                   Expanded(child: Text(n, maxLines: 3, style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.5))),
                 ]),
@@ -2305,7 +2305,7 @@ class _FilteredConfirmSheetState extends State<_FilteredConfirmSheet> {
       ),
       footer: SheetFooterBar(
         label: 'إرسال إلى $willSend',
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         enabled: willSend > 0,
         onPressed: () => Navigator.of(context).pop(_include),
       ),

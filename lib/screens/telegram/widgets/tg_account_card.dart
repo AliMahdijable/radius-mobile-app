@@ -153,7 +153,7 @@ class _TgAccountCardState extends State<TgAccountCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
-              const Icon(LucideIcons.send, size: 17, color: _tgBlue),
+              const Icon(LucideIcons.send300, size: 17, color: _tgBlue),
               const SizedBox(width: Sp.sm),
               Expanded(child: Text('طريقة الإرسال بتلغرام', style: AppType.label(color: AppColors.textHi))),
               if (_busy) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -164,7 +164,7 @@ class _TgAccountCardState extends State<TgAccountCard> {
             _methodTile(
               key: const ValueKey('tg-method-bot'),
               selected: botMode,
-              icon: LucideIcons.bot,
+              icon: LucideIcons.bot300,
               title: 'البوت',
               hint: 'يصل لمن ضغط رابط بوتك من مشتركيك.',
               status: bot == null
@@ -178,7 +178,7 @@ class _TgAccountCardState extends State<TgAccountCard> {
                       child: TextButton.icon(
                         key: const ValueKey('tg-use-bot'),
                         onPressed: _busy ? null : () => _setMode('bot'),
-                        icon: const Icon(LucideIcons.circleCheck, size: 15),
+                        icon: const Icon(LucideIcons.circleCheck300, size: 15),
                         label: const Text('استعمل البوت'),
                       ),
                     )
@@ -189,7 +189,7 @@ class _TgAccountCardState extends State<TgAccountCard> {
             _methodTile(
               key: const ValueKey('tg-method-account'),
               selected: !botMode,
-              icon: LucideIcons.smartphone,
+              icon: LucideIcons.smartphone300,
               title: 'حسابي — برقم هاتفي',
               hint: 'يصل من حسابك لكلّ مشتركٍ رقمه على تلغرام، ومن ليس عليه تصله بالواتساب.',
               status: accountOk
@@ -207,12 +207,12 @@ class _TgAccountCardState extends State<TgAccountCard> {
                           TextButton.icon(
                             key: const ValueKey('tg-use-account'),
                             onPressed: _busy ? null : () => _setMode('account'),
-                            icon: const Icon(LucideIcons.circleCheck, size: 15),
+                            icon: const Icon(LucideIcons.circleCheck300, size: 15),
                             label: const Text('استعمل حسابي'),
                           ),
                         TextButton.icon(
                           onPressed: _busy ? null : _logout,
-                          icon: const Icon(LucideIcons.unlink, size: 15),
+                          icon: const Icon(LucideIcons.unlink300, size: 15),
                           label: const Text('فصل'),
                         ),
                       ]),
@@ -223,7 +223,7 @@ class _TgAccountCardState extends State<TgAccountCard> {
                         key: const ValueKey('tg-account-link'),
                         style: FilledButton.styleFrom(backgroundColor: _tgBlue),
                         onPressed: _busy || !s.serviceUp || notConfigured ? null : _link,
-                        icon: const Icon(LucideIcons.link, size: 16),
+                        icon: const Icon(LucideIcons.link300, size: 16),
                         label: const Text('ربط حسابي'),
                       ),
                     ),
@@ -283,10 +283,10 @@ class _TgAccountCardState extends State<TgAccountCard> {
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     Text('المستعمَلة', style: AppType.micro(color: _tgBlue)),
                     const SizedBox(width: 4),
-                    const Icon(LucideIcons.circleCheck, size: 17, color: _tgBlue),
+                    const Icon(LucideIcons.circleCheck300, size: 17, color: _tgBlue),
                   ])
                 else
-                  Icon(LucideIcons.circle, size: 17, color: AppColors.textLow),
+                  Icon(LucideIcons.circle300, size: 17, color: AppColors.textLow),
               ]),
               const SizedBox(height: 4),
               Text(hint, style: AppType.micro(color: AppColors.textMid)),
@@ -533,7 +533,7 @@ class _TgLinkSheetState extends State<TgLinkSheet> {
     final passwordStage = _stage == _Stage.password;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         title: 'ربط حسابك على تلغرام',
         subtitle: 'ترسل رسائل تلغرام من حسابك بدل البوت',
         onClose: () => Navigator.of(context).pop(false),
@@ -610,7 +610,7 @@ class _TgLinkSheetState extends State<TgLinkSheet> {
           ? null
           : SheetFooterBar(
               label: passwordStage || _stage == _Stage.code ? 'دخول' : 'أرسل الرمز',
-              icon: LucideIcons.check,
+              icon: LucideIcons.check300,
               busy: _busy,
               enabled: !_busy,
               onPressed: passwordStage

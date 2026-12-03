@@ -203,12 +203,12 @@ class _TicketsScreenState extends State<TicketsScreen> {
 
   List<Widget> _body() {
     final a = _access;
-    if (a == null) return [_center(LucideIcons.wifiOff, 'تعذّر جلب التذاكر الآن', 'اسحب للأسفل لإعادة المحاولة')];
-    if (!a.available) return [_center(LucideIcons.ticket, 'قسم ${ticketsSectionTitle()} غير متاحٍ لهذا الحساب', '')];
+    if (a == null) return [_center(LucideIcons.wifiOff300, 'تعذّر جلب التذاكر الآن', 'اسحب للأسفل لإعادة المحاولة')];
+    if (!a.available) return [_center(LucideIcons.ticket300, 'قسم ${ticketsSectionTitle()} غير متاحٍ لهذا الحساب', '')];
     if (!a.canView) {
       return [
         _center(
-          LucideIcons.lock,
+          LucideIcons.lock300,
           'لا صلاحيّة',
           a.scoped
               ? 'التذاكر من كلّ مشتركي الحساب — لا تُفتح لموظّفٍ مقيَّد بمديرٍ فرعيّ'
@@ -219,7 +219,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
     }
     return [
       if (_viewOnly) ...[
-        _note(LucideIcons.eye, 'للعرض هنا — الردّ وتغيير الحالة من صفحة الشركة نفسها'),
+        _note(LucideIcons.eye300, 'للعرض هنا — الردّ وتغيير الحالة من صفحة الشركة نفسها'),
         const SizedBox(height: Sp.md),
       ],
       SingleChildScrollView(
@@ -239,9 +239,9 @@ class _TicketsScreenState extends State<TicketsScreen> {
       ),
       const SizedBox(height: Sp.md),
       if (_failed)
-        _center(LucideIcons.wifiOff, 'تعذّر جلب التذاكر الآن', 'اسحب للأسفل لإعادة المحاولة')
+        _center(LucideIcons.wifiOff300, 'تعذّر جلب التذاكر الآن', 'اسحب للأسفل لإعادة المحاولة')
       else if (_items.isEmpty)
-        _center(LucideIcons.ticket, _emptyTitle(), 'حين يكتب مشتركٌ تذكرةً من تطبيقه تظهر هنا ويصلك إشعار')
+        _center(LucideIcons.ticket300, _emptyTitle(), 'حين يكتب مشتركٌ تذكرةً من تطبيقه تظهر هنا ويصلك إشعار')
       else ...[
         if (_items.length > 1) ...[
           RpSortChips(key: const ValueKey('tickets-sort'), fields: ticketSort, value: _sort, onPick: _pickSort),

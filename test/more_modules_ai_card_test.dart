@@ -75,10 +75,10 @@ void main() {
       expect(find.text('كيف أسوّي؟', skipOffstage: false), findsNothing,
           reason: 'لا بطاقة «كيف أسوّي؟» بين البطاقات');
       // المساعد وحده زرّ الأعلى (TopActions في رأس التبويب) — لا أيقونة مساعدٍ خارجه.
-      final all = find.byIcon(LucideIcons.sparkles, skipOffstage: false);
+      final all = find.byIcon(LucideIcons.sparkles300, skipOffstage: false);
       final top = find.descendant(
           of: find.byType(TopActions, skipOffstage: false),
-          matching: find.byIcon(LucideIcons.sparkles, skipOffstage: false));
+          matching: find.byIcon(LucideIcons.sparkles300, skipOffstage: false));
       expect(all.evaluate().length, top.evaluate().length,
           reason: 'لا مساعد خارج زرّ الأعلى');
       expect(server.calls('GET', statusPath).length, lessThanOrEqualTo(1),

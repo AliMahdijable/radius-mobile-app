@@ -63,9 +63,9 @@ Future<bool?> showBalanceOpSheet(
 }
 
 enum _BalanceOp {
-  deposit('شحن', LucideIcons.arrowUpToLine),
-  withdraw('سحب', LucideIcons.arrowDownToLine),
-  addPoints('نقاط', LucideIcons.star);
+  deposit('شحن', LucideIcons.arrowUpToLine300),
+  withdraw('سحب', LucideIcons.arrowDownToLine300),
+  addPoints('نقاط', LucideIcons.star300);
 
   const _BalanceOp(this.label, this.icon);
   final String label;
@@ -473,7 +473,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
             ),
             child: Row(
               children: [
-                Icon(LucideIcons.wallet, size: 16, color: AppColors.textMid),
+                Icon(LucideIcons.wallet300, size: 16, color: AppColors.textMid),
                 const SizedBox(width: 8),
                 Text(
                   'الرصيد الحالي ',
@@ -508,7 +508,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
               padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
               decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.md)),
               child: Row(children: [
-                Icon(LucideIcons.handCoins, size: 16, color: AppColors.brandOnSoft),
+                Icon(LucideIcons.handCoins300, size: 16, color: AppColors.brandOnSoft),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Text(
@@ -538,7 +538,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
               child: Row(
                 children: [
                   Icon(
-                    _isLoan ? LucideIcons.handCoins : LucideIcons.banknote,
+                    _isLoan ? LucideIcons.handCoins300 : LucideIcons.banknote300,
                     size: 14,
                     color: _isLoan ? AppColors.warning : AppColors.textMid,
                   ),
@@ -696,7 +696,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   : null,
               title: Row(
                 children: [
-                  const Icon(LucideIcons.send,
+                  const Icon(LucideIcons.send300,
                       size: 14, color: AppColors.channelWhatsApp),
                   const SizedBox(width: 6),
                   Expanded(
@@ -725,7 +725,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
               }),
               title: Row(
                 children: [
-                  Icon(LucideIcons.bell,
+                  Icon(LucideIcons.bell300,
                       size: 14, color: AppColors.brandAccent),
                   const SizedBox(width: 6),
                   const Expanded(
@@ -764,7 +764,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   : null,
               title: Row(
                 children: [
-                  Icon(LucideIcons.send,
+                  Icon(LucideIcons.send300,
                       size: 14, color: AppColors.channelTelegram),
                   const SizedBox(width: 6),
                   Expanded(

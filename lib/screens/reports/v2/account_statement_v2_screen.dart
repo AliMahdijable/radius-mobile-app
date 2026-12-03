@@ -250,11 +250,11 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
     final desc = (r.description ?? '').trim();
     final label = arabicActionLabel(r.actionType ?? '', desc);
     final (icon, tone) = switch (at) {
-      'SUBSCRIBER_ACTIVATE' || 'SUBSCRIBER_ADD' => desc.contains('غير نقدي') ? (LucideIcons.creditCard, RpTone.debt) : (LucideIcons.zap, RpTone.money),
-      'SUBSCRIBER_EXTEND' => (LucideIcons.repeat, RpTone.info),
-      'DEBT_PAY' || 'BALANCE_DEDUCT' || 'PAYMENT_ADD' => (LucideIcons.banknote, RpTone.money),
-      'BALANCE_ADD' => (LucideIcons.plus, RpTone.debt),
-      _ => (LucideIcons.activity, RpTone.neutral),
+      'SUBSCRIBER_ACTIVATE' || 'SUBSCRIBER_ADD' => desc.contains('غير نقدي') ? (LucideIcons.creditCard300, RpTone.debt) : (LucideIcons.zap300, RpTone.money),
+      'SUBSCRIBER_EXTEND' => (LucideIcons.repeat300, RpTone.info),
+      'DEBT_PAY' || 'BALANCE_DEDUCT' || 'PAYMENT_ADD' => (LucideIcons.banknote300, RpTone.money),
+      'BALANCE_ADD' => (LucideIcons.plus300, RpTone.debt),
+      _ => (LucideIcons.activity300, RpTone.neutral),
     };
     final t = _time(r);
     return RpRow(
@@ -320,7 +320,7 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
     return RpKpi(
       label: b < 0 ? 'reports.owes_manager'.tr() : 'reports.has_credit'.tr(),
       value: b.abs(),
-      icon: b < 0 ? LucideIcons.trendingDown : LucideIcons.trendingUp,
+      icon: b < 0 ? LucideIcons.trendingDown300 : LucideIcons.trendingUp300,
       tone: b < 0 ? RpTone.loss : RpTone.money,
     );
   }
@@ -328,10 +328,10 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
   List<RpKpi> _gridKpis(StatementResponse d) {
     final s = d.summary;
     return [
-      RpKpi(label: 'reports.paid'.tr(), value: s.totalPayments, icon: LucideIcons.banknote, tone: RpTone.money),
-      RpKpi(label: 'subscribers.debt_short'.tr(), value: s.totalDebt, icon: LucideIcons.creditCard, tone: RpTone.debt, upIsGood: false),
-      RpKpi(label: 'reports.activations_count'.tr(), value: s.totalActivations, icon: LucideIcons.zap, tone: RpTone.brand, isCount: true),
-      RpKpi(label: 'reports.movements_count'.tr(), value: s.totalTransactions, icon: LucideIcons.history, tone: RpTone.info, isCount: true),
+      RpKpi(label: 'reports.paid'.tr(), value: s.totalPayments, icon: LucideIcons.banknote300, tone: RpTone.money),
+      RpKpi(label: 'subscribers.debt_short'.tr(), value: s.totalDebt, icon: LucideIcons.creditCard300, tone: RpTone.debt, upIsGood: false),
+      RpKpi(label: 'reports.activations_count'.tr(), value: s.totalActivations, icon: LucideIcons.zap300, tone: RpTone.brand, isCount: true),
+      RpKpi(label: 'reports.movements_count'.tr(), value: s.totalTransactions, icon: LucideIcons.history300, tone: RpTone.info, isCount: true),
     ];
   }
 
@@ -463,11 +463,11 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
       parts.add(RpCard(
         child: Column(
           children: [
-            Icon(LucideIcons.triangleAlert, size: 28, color: AppColors.error),
+            Icon(LucideIcons.triangleAlert300, size: 28, color: AppColors.error),
             const SizedBox(height: Sp.sm),
             Text(_error ?? 'common.load_failed'.tr(), textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
             const SizedBox(height: Sp.md),
-            OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw, size: 16), label: Text('common.retry'.tr())),
+            OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw300, size: 16), label: Text('common.retry'.tr())),
           ],
         ),
       ));

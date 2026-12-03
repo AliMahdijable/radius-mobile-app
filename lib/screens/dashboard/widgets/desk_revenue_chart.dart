@@ -116,7 +116,7 @@ class _DeskRevenueChartState extends State<DeskRevenueChart> {
               IconButton(
                 tooltip: 'desktop.refresh'.tr(),
                 onPressed: _load,
-                icon: Icon(LucideIcons.refreshCw, size: 17, color: AppColors.textMid),
+                icon: Icon(LucideIcons.refreshCw300, size: 17, color: AppColors.textMid),
               ),
             ],
           ),

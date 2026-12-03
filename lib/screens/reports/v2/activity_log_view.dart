@@ -72,10 +72,10 @@ class ActivityLogView {
       if (expenseTypes.contains(t)) exp++;
     }
     return [
-      RpKpi(id: LogKpiIds.all, label: 'الحركات', value: rows.length, unit: 'حركة', isCount: true, icon: LucideIcons.history, tone: RpTone.brand),
-      RpKpi(id: LogKpiIds.subs, label: 'تفعيل وتمديد', value: subs, isCount: true, icon: LucideIcons.zap, tone: RpTone.money),
-      RpKpi(id: LogKpiIds.debts, label: 'تسديد وديون', value: debts, isCount: true, icon: LucideIcons.banknote, tone: RpTone.debt),
-      RpKpi(id: LogKpiIds.expenses, label: 'صرفيّات', value: exp, isCount: true, icon: LucideIcons.receipt, tone: RpTone.loss),
+      RpKpi(id: LogKpiIds.all, label: 'الحركات', value: rows.length, unit: 'حركة', isCount: true, icon: LucideIcons.history300, tone: RpTone.brand),
+      RpKpi(id: LogKpiIds.subs, label: 'تفعيل وتمديد', value: subs, isCount: true, icon: LucideIcons.zap300, tone: RpTone.money),
+      RpKpi(id: LogKpiIds.debts, label: 'تسديد وديون', value: debts, isCount: true, icon: LucideIcons.banknote300, tone: RpTone.debt),
+      RpKpi(id: LogKpiIds.expenses, label: 'صرفيّات', value: exp, isCount: true, icon: LucideIcons.receipt300, tone: RpTone.loss),
     ];
   }
 
@@ -109,13 +109,13 @@ class ActivityLogView {
     final desc = (r.actionDescription ?? '').trim();
     final label = arabicActionLabel(r.actionType, desc);
     final (icon, tone) = switch (t) {
-      'SUBSCRIBER_ACTIVATE' || 'SUBSCRIBER_ADD' => desc.contains('غير نقدي') ? (LucideIcons.creditCard, RpTone.debt) : (LucideIcons.zap, RpTone.money),
-      'SUBSCRIBER_EXTEND' => (LucideIcons.repeat, RpTone.info),
-      'DEBT_PAY' || 'BALANCE_DEDUCT' || 'PAYMENT_ADD' => (LucideIcons.banknote, RpTone.money),
-      'BALANCE_ADD' => (LucideIcons.plus, RpTone.debt),
-      'ADMIN_EXPENSE' || 'EXPENSE_ADD' => (LucideIcons.receipt, RpTone.loss),
-      'SUBSCRIBER_DELETE' || 'MANAGER_DELETE' || 'DISCOUNT_REMOVE' => (LucideIcons.trash2, RpTone.loss),
-      _ => (LucideIcons.pencil, RpTone.neutral),
+      'SUBSCRIBER_ACTIVATE' || 'SUBSCRIBER_ADD' => desc.contains('غير نقدي') ? (LucideIcons.creditCard300, RpTone.debt) : (LucideIcons.zap300, RpTone.money),
+      'SUBSCRIBER_EXTEND' => (LucideIcons.repeat300, RpTone.info),
+      'DEBT_PAY' || 'BALANCE_DEDUCT' || 'PAYMENT_ADD' => (LucideIcons.banknote300, RpTone.money),
+      'BALANCE_ADD' => (LucideIcons.plus300, RpTone.debt),
+      'ADMIN_EXPENSE' || 'EXPENSE_ADD' => (LucideIcons.receipt300, RpTone.loss),
+      'SUBSCRIBER_DELETE' || 'MANAGER_DELETE' || 'DISCOUNT_REMOVE' => (LucideIcons.trash2300, RpTone.loss),
+      _ => (LucideIcons.pencil300, RpTone.neutral),
     };
     final tm = timeOf(r);
     // التعديل بما تغيّر «من … إلى …» (المالك ٢٢ نوفمبر) — لا «تعديل المشترك — phone»

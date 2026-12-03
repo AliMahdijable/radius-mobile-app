@@ -274,14 +274,14 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: widget.existing == null ? LucideIcons.plus : LucideIcons.pencil,
+        icon: widget.existing == null ? LucideIcons.plus300 : LucideIcons.pencil300,
         title: widget.existing == null ? 'إضافة جهاز جديد' : 'تعديل الجهاز',
         subtitle: '',
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _checking ? 'يفحص الاتصال…' : (widget.existing == null ? 'إضافة الجهاز' : 'حفظ التعديلات'),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _submitting,
         onPressed: _submit,
       ),
@@ -297,7 +297,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
             const SizedBox(height: 8),
             _textField(_nameCtrl, 'اسم الجهاز *',
                 hint: 'مثلاً: راوتر الطابق الثاني',
-                icon: LucideIcons.tag,
+                icon: LucideIcons.tag300,
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'مطلوب' : null),
             const SizedBox(height: 10),
@@ -324,11 +324,11 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
               _ubntModelPicker()
             else
               _textField(_modelCtrl, 'الطراز',
-                  hint: 'مثلاً: RB4011، PBE-5AC، A5c', icon: LucideIcons.info),
+                  hint: 'مثلاً: RB4011، PBE-5AC، A5c', icon: LucideIcons.info300),
             const SizedBox(height: 10),
             _textField(_locationCtrl, 'الموقع (اختياري)',
                 hint: 'مثلاً: البرج الشمالي - قطاع 3',
-                icon: LucideIcons.mapPin),
+                icon: LucideIcons.mapPin300),
             const SizedBox(height: 10),
             _regionDropdown(),
 
@@ -337,7 +337,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
             const SizedBox(height: 8),
             _textField(_ipCtrl, 'عنوان IP *',
                 hint: '192.168.1.1',
-                icon: LucideIcons.globe,
+                icon: LucideIcons.globe300,
                 // 2026-08-25: numberWithOptions(decimal:true) يُظهر نقطة
                 // على iOS numeric keypad — TextInputType.number لا يُظهرها
                 // (يظهر فقط 0-9 كأنّه رقم تلفون). ٩ نوفمبر: الفاصل «٫/،» بلغة
@@ -352,7 +352,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
             }),
             const SizedBox(height: 10),
             _textField(_macCtrl, 'MAC (اختياري)',
-                hint: 'AA:BB:CC:DD:EE:FF', icon: LucideIcons.fingerprint),
+                hint: 'AA:BB:CC:DD:EE:FF', icon: LucideIcons.fingerprint300),
 
             const SizedBox(height: Sp.xl),
             _sectionTitle('بروتوكول الإدارة (اختياري — للمرحلة القادمة)'),
@@ -365,7 +365,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
                 border: Border.all(color: AppColors.brandSoftBorder),
               ),
               child: Row(children: [
-                Icon(LucideIcons.info, size: 14, color: AppColors.info),
+                Icon(LucideIcons.info300, size: 14, color: AppColors.info),
                 const SizedBox(width: 6),
                 Expanded(
                     child: Text(
@@ -408,11 +408,11 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
       spacing: 8,
       runSpacing: 8,
       children: [
-        _protoOption(null, 'ICMP فقط (افتراضي)', LucideIcons.zap),
-        _protoOption('api', 'API', LucideIcons.globe),
-        _protoOption('ssh', 'SSH', LucideIcons.terminal),
-        _protoOption('telnet', 'Telnet', LucideIcons.monitor),
-        _protoOption('snmp', 'SNMP', LucideIcons.activity),
+        _protoOption(null, 'ICMP فقط (افتراضي)', LucideIcons.zap300),
+        _protoOption('api', 'API', LucideIcons.globe300),
+        _protoOption('ssh', 'SSH', LucideIcons.terminal300),
+        _protoOption('telnet', 'Telnet', LucideIcons.monitor300),
+        _protoOption('snmp', 'SNMP', LucideIcons.activity300),
       ],
     );
   }
@@ -452,7 +452,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.keyRound, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.keyRound300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
           Text(
             'بيانات الاتصال (${NetworkDeviceLabels.protocolLabel(_protocol!)})',
@@ -461,7 +461,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         ]),
         const SizedBox(height: 10),
         _textField(_apiPortCtrl, 'المنفذ',
-            icon: LucideIcons.plug,
+            icon: LucideIcons.plug300,
             keyboardType: TextInputType.number,
             formatters: [FilteringTextInputFormatter.digitsOnly]),
         if (_protocol == 'api') ...[
@@ -496,16 +496,16 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
 
   List<Widget> _userPassFields() => [
         _textField(_userCtrl, 'اسم المستخدم (اختياري لبعض UBNT)',
-            hint: 'admin أو ubnt', icon: LucideIcons.user),
+            hint: 'admin أو ubnt', icon: LucideIcons.user300),
         const SizedBox(height: 10),
         TextFormField(
           controller: _passCtrl,
           obscureText: _obscurePassword,
           decoration:
-              _inputDecoration('كلمة المرور', icon: LucideIcons.lock).copyWith(
+              _inputDecoration('كلمة المرور', icon: LucideIcons.lock300).copyWith(
             suffixIcon: IconButton(
               icon: Icon(
-                  _obscurePassword ? LucideIcons.eye : LucideIcons.eyeOff,
+                  _obscurePassword ? LucideIcons.eye300 : LucideIcons.eyeOff300,
                   size: 18),
               onPressed: () =>
                   setState(() => _obscurePassword = !_obscurePassword),
@@ -543,7 +543,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         ],
         const SizedBox(height: 10),
         _textField(_communityCtrl, 'Community string',
-            hint: 'public', icon: LucideIcons.key),
+            hint: 'public', icon: LucideIcons.key300),
         if (_brand == 'hsgq') ..._hsgqWebFields(),
       ];
 
@@ -552,7 +552,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
   List<Widget> _hsgqWebFields() => [
         const SizedBox(height: 14),
         Row(children: [
-          Icon(LucideIcons.globe, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.globe300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('دخول صفحة الأولت (اختياريّ)', style: AppType.pillBold(color: AppColors.textHi)),
         ]),
@@ -562,14 +562,14 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
           style: AppType.micro(color: AppColors.textMid),
         ),
         const SizedBox(height: 10),
-        _textField(_webUserCtrl, 'اسم مستخدم الصفحة', hint: 'root', icon: LucideIcons.user),
+        _textField(_webUserCtrl, 'اسم مستخدم الصفحة', hint: 'root', icon: LucideIcons.user300),
         const SizedBox(height: 10),
         TextFormField(
           controller: _webPassCtrl,
           obscureText: _obscureWebPassword,
-          decoration: _inputDecoration('كلمة مرور الصفحة', icon: LucideIcons.lock).copyWith(
+          decoration: _inputDecoration('كلمة مرور الصفحة', icon: LucideIcons.lock300).copyWith(
             suffixIcon: IconButton(
-              icon: Icon(_obscureWebPassword ? LucideIcons.eye : LucideIcons.eyeOff, size: 18),
+              icon: Icon(_obscureWebPassword ? LucideIcons.eye300 : LucideIcons.eyeOff300, size: 18),
               onPressed: () => setState(() => _obscureWebPassword = !_obscureWebPassword),
             ),
           ),
@@ -693,7 +693,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         // حقل نصّي حرّ للـmodels غير المدرجة
         const SizedBox(height: 8),
         _textField(_modelCtrl, 'أو اكتب الطراز يدوياً',
-            hint: 'مثلاً: PBE-5AC-500، NBE-5AC-Gen2', icon: LucideIcons.info),
+            hint: 'مثلاً: PBE-5AC-500، NBE-5AC-Gen2', icon: LucideIcons.info300),
       ],
     );
   }
@@ -728,7 +728,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
                 color: AppColors.brandSoftBg,
                 shape: BoxShape.circle,
               ),
-              child: Icon(LucideIcons.mapPinPlus,
+              child: Icon(LucideIcons.mapPinPlus300,
                   size: 18, color: AppColors.brand),
             ),
             const SizedBox(width: 10),
@@ -744,7 +744,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
                 ],
               ),
             ),
-            Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.brand),
+            Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.brand),
           ]),
         ),
       );
@@ -755,7 +755,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
       DropdownMenuItem<int?>(
         value: null,
         child: Row(children: [
-          Icon(LucideIcons.slash, size: 14, color: AppColors.textLow),
+          Icon(LucideIcons.slash300, size: 14, color: AppColors.textLow),
           const SizedBox(width: 6),
           Text('بدون منطقة',
               style: AppType.subtitle()),
@@ -765,7 +765,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         DropdownMenuItem<int?>(
           value: r.id,
           child: Row(children: [
-            Icon(LucideIcons.mapPin,
+            Icon(LucideIcons.mapPin300,
                 size: 14, color: _parseRegionColor(r.color) ?? AppColors.brand),
             const SizedBox(width: 6),
             Expanded(child: Text(r.name, overflow: TextOverflow.ellipsis)),
@@ -784,7 +784,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         value: _regionId,
         child: Row(children: [
           Icon(
-            _regionsLoaded ? LucideIcons.triangleAlert : LucideIcons.loader,
+            _regionsLoaded ? LucideIcons.triangleAlert300 : LucideIcons.loader300,
             size: 14,
             color: _regionsLoaded ? AppColors.warning : AppColors.textLow,
           ),
@@ -813,7 +813,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
             child: TextButton.icon(
               onPressed: _openRegionsAndReload,
               icon:
-                  Icon(LucideIcons.settings2, size: 14, color: AppColors.brand),
+                  Icon(LucideIcons.settings2300, size: 14, color: AppColors.brand),
               label: Text('إدارة المناطق',
                   style: TextStyle(color: AppColors.brand, fontSize: 12.5, height: 1.4)),
               style: TextButton.styleFrom(

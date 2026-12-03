@@ -201,7 +201,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send,
+        icon: LucideIcons.send300,
         title: 'ربط تلغرام',
         subtitle: widget.manager.username,
         onClose: () => Navigator.of(context).pop(_dirty),
@@ -227,7 +227,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _note(
-            icon: LucideIcons.triangleAlert,
+            icon: LucideIcons.triangleAlert300,
             tone: AppTone.warning,
             // ⚠️ نعرض رسالة الخادم حرفيّاً: هو وحده يعرف السبب («بوتك
             // غير متّصل» مثلاً)، وتعميمُنا فوقها يُخفي الحلّ.
@@ -235,7 +235,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
           ),
           const SizedBox(height: Sp.md),
           _note(
-            icon: LucideIcons.info,
+            icon: LucideIcons.info300,
             tone: AppTone.info,
             text: 'الربط يحتاج بوت تلغرام متّصلاً على حسابك أنت. '
                 'أعدّه من الإعدادات ← تلغرام، ثمّ عُد إلى هنا.',
@@ -255,7 +255,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
         children: [
           if (_bound)
             _note(
-              icon: LucideIcons.circleCheck,
+              icon: LucideIcons.circleCheck300,
               tone: AppTone.success,
               text: 'مرتبط ببوتك — الإشعارات تصله عبر "@${_bot ?? ''}".',
             )
@@ -264,7 +264,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             // لكنّها تصله من بوتٍ لا تملكه أنت. والربط ببوتك يجعلها
             // تمرّ منك — وهو ما يفضّله الخادم عند وجود الاثنين.
             _note(
-              icon: LucideIcons.info,
+              icon: LucideIcons.info300,
               tone: AppTone.info,
               text: 'هذا المدير له بوت تلغرام خاصّ به، والإشعارات تصله '
                   'عبره. وإن ربطته ببوتك صارت تصله منك.',
@@ -278,7 +278,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             children: [
               Expanded(
                 child: _actionBtn(
-                  icon: LucideIcons.messageCircle,
+                  icon: LucideIcons.messageCircle300,
                   label: 'إرسال بواتساب',
                   color: AppColors.channelWhatsApp,
                   // ⚠️ معطّلٌ بسببٍ ظاهر لا مخفيّ: الإخفاء يجعل المدير
@@ -290,7 +290,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: _actionBtn(
-                  icon: LucideIcons.copy,
+                  icon: LucideIcons.copy300,
                   label: 'نسخ',
                   color: AppColors.brand,
                   onTap: () async {
@@ -303,7 +303,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: _actionBtn(
-                  icon: LucideIcons.share2,
+                  icon: LucideIcons.share2300,
                   label: 'مشاركة',
                   color: AppColors.channelTelegram,
                   onTap: _share,
@@ -326,7 +326,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             Center(
               child: TextButton.icon(
                 onPressed: _busy ? null : _checkNow,
-                icon: const Icon(LucideIcons.refreshCw, size: 15),
+                icon: const Icon(LucideIcons.refreshCw300, size: 15),
                 label: const Text('تحقّق الآن'),
                 style: TextButton.styleFrom(foregroundColor: AppColors.brand),
               ),
@@ -336,7 +336,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             const SizedBox(height: Sp.md),
             TextButton.icon(
               onPressed: _busy ? null : _unlink,
-              icon: const Icon(LucideIcons.link2Off, size: 16),
+              icon: const Icon(LucideIcons.link2Off300, size: 16),
               label: const Text('فكّ الربط'),
               style: TextButton.styleFrom(foregroundColor: AppTone.danger.fill),
             ),
@@ -367,7 +367,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             child: watching
                 ? CircularProgressIndicator(
                     strokeWidth: 1.8, color: AppTone.info.fill)
-                : Icon(LucideIcons.send, size: 16, color: AppTone.info.fill),
+                : Icon(LucideIcons.send300, size: 16, color: AppTone.info.fill),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(

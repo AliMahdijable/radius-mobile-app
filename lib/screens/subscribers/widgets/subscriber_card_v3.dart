@@ -231,7 +231,7 @@ class SubscriberCardV3 extends StatelessWidget {
                   ],
                   if (messagesMuted) ...[
                     const SizedBox(width: 6),
-                    Icon(LucideIcons.bellOff,
+                    Icon(LucideIcons.bellOff300,
                         key: const ValueKey('mx-muted'),
                         size: 13,
                         color: AppColors.textLabel,
@@ -1508,7 +1508,7 @@ class RouterChip extends StatelessWidget {
           border: Border.all(color: AppColors.borderSoft),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(LucideIcons.router, size: 12.5, color: c),
+          Icon(LucideIcons.router300, size: 12.5, color: c),
           const SizedBox(width: 4),
           for (var i = 0; i < parts.length; i++) ...[
             if (i > 0) ...[

@@ -358,7 +358,7 @@ class _DailyActivationsReportScreenState
         children: [
           Expanded(
             child: _kpi(
-              icon: LucideIcons.zap,
+              icon: LucideIcons.zap300,
               label: 'reports.total_activations'.tr(),
               value: '$_totalCount',
               color: AppColors.success,
@@ -367,7 +367,7 @@ class _DailyActivationsReportScreenState
           Container(width: 1, height: 32, color: AppColors.border),
           Expanded(
             child: _kpi(
-              icon: LucideIcons.banknote,
+              icon: LucideIcons.banknote300,
               label: 'إجمالي النقدي',
               value: formatIQD(_totalCash),
               color: AppColors.brand,
@@ -426,13 +426,13 @@ class _DailyActivationsReportScreenState
               children: [
                 Row(
                   children: [
-                    Icon(LucideIcons.zap, size: 12, color: AppColors.success),
+                    Icon(LucideIcons.zap300, size: 12, color: AppColors.success),
                     const SizedBox(width: 4),
                     Text('${r.count} نقدي',
                         style: AppType.label(color: AppColors.textHi).copyWith(
                             fontSize: 11, fontWeight: FontWeight.w700)),
                     const SizedBox(width: 10),
-                    Icon(LucideIcons.creditCard,
+                    Icon(LucideIcons.creditCard300,
                         size: 12, color: AppColors.warning),
                     const SizedBox(width: 4),
                     Text('${r.nonCashCount} غير نقدي',
@@ -495,12 +495,12 @@ class _DailyActivationsReportScreenState
                   children: [
                     Row(
                       children: [
-                        Icon(LucideIcons.zap, size: 12, color: AppColors.success),
+                        Icon(LucideIcons.zap300, size: 12, color: AppColors.success),
                         const SizedBox(width: 4),
                         Text('${r.count} نقدي',
                             style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
                         const SizedBox(width: 10),
-                        Icon(LucideIcons.creditCard, size: 12, color: AppColors.warning),
+                        Icon(LucideIcons.creditCard300, size: 12, color: AppColors.warning),
                         const SizedBox(width: 4),
                         Text('${r.nonCashCount} غير نقدي',
                             style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 11, fontWeight: FontWeight.w700)),
@@ -515,7 +515,7 @@ class _DailyActivationsReportScreenState
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ],
           ),
         ),
@@ -540,7 +540,7 @@ class _DailyActivationsReportScreenState
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(LucideIcons.calendarCheck, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.calendarCheck300, size: 14, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('اليوم — ${_fmtToday()}',
               style: AppType.label(color: AppColors.textHi)
@@ -634,7 +634,7 @@ class _DailyActivationsReportScreenState
         child: Center(
           child: Column(
             children: [
-              Icon(LucideIcons.calendar, size: 36, color: AppColors.textLow),
+              Icon(LucideIcons.calendar300, size: 36, color: AppColors.textLow),
               const SizedBox(height: 10),
               Text('لا توجد تفعيلات في هذه الفترة',
                   style: AppType.label(color: AppColors.textMid)),
@@ -648,13 +648,13 @@ class _DailyActivationsReportScreenState
         child: Center(
           child: Column(
             children: [
-              Icon(LucideIcons.triangleAlert, size: 32, color: AppColors.error),
+              Icon(LucideIcons.triangleAlert300, size: 32, color: AppColors.error),
               const SizedBox(height: 8),
               Text(_error!, style: AppType.subtitle(color: AppColors.textMid)),
               const SizedBox(height: Sp.md),
               ElevatedButton.icon(
                 onPressed: _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                icon: const Icon(LucideIcons.refreshCw300, size: 16),
                 label: const Text('إعادة المحاولة'),
               ),
             ],

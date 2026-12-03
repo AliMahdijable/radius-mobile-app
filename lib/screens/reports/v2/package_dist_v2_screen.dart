@@ -414,7 +414,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
       barrierColor: AppColors.scrim,
       builder: (ctx) => DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.package,
+          icon: LucideIcons.package300,
           title: row.name,
           subtitle: [if (co != null) co.name, _f!.range.name].join(' · '),
           onClose: () => Navigator.of(ctx).maybePop(),
@@ -622,11 +622,11 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
           (_cos.values.every((c) => c.unsupported) ? _unsupported : 'pkgdist.fetch_failed'.tr());
       out.add(RpCard(
         child: Column(children: [
-          Icon(LucideIcons.package, size: 28, color: AppColors.textLow),
+          Icon(LucideIcons.package300, size: 28, color: AppColors.textLow),
           const SizedBox(height: Sp.sm),
           Text(reason, textAlign: TextAlign.center, style: AppType.body(color: AppColors.textMid)),
           const SizedBox(height: Sp.md),
-          OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw, size: 16), label: Text('pkgdist.retry'.tr())),
+          OutlinedButton.icon(onPressed: _load, icon: const Icon(LucideIcons.refreshCw300, size: 16), label: Text('pkgdist.retry'.tr())),
         ]),
       ));
       return out;
@@ -634,7 +634,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     // ── الإيراد ── («ما يراه الموظّف»: مجموع أسعار ⇒ لا بطاقة حين يُخفى السعر)
     if (Sees.prices) {
       out.add(RpHeroKpi(
-        kpi: RpKpi(id: 'revenue', label: 'pkgdist.revenue'.tr(), value: t.revenue, icon: LucideIcons.coins, tone: RpTone.money),
+        kpi: RpKpi(id: 'revenue', label: 'pkgdist.revenue'.tr(), value: t.revenue, icon: LucideIcons.coins300, tone: RpTone.money),
         compareWith: '',
         spark: const [],
         note: t.revenueOut.isEmpty ? 'pkgdist.revenue_hint'.tr() : _notIn(t.revenueOut),
@@ -649,7 +649,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
         label: 'pkgdist.subscribers_now'.tr(),
         value: t.subscribers ?? 0,
         display: PackageDistView.countText(t.subscribers),
-        icon: LucideIcons.users,
+        icon: LucideIcons.users300,
         tone: RpTone.brand,
         hint: t.subsOut.isNotEmpty
             ? _notIn(t.subsOut)
@@ -660,7 +660,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
         label: 'pkgdist.activations'.tr(),
         value: t.activations,
         isCount: true,
-        icon: LucideIcons.zap,
+        icon: LucideIcons.zap300,
         tone: RpTone.info,
         hint: t.movesOut.isNotEmpty ? _notIn(t.movesOut) : 'pkgdist.extensions_n'.tr(namedArgs: {'n': formatIQD(t.extensions)}),
       ),
@@ -670,7 +670,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
           label: 'pkgdist.profit_total'.tr(),
           value: t.profit ?? 0,
           display: t.profit == null ? '—' : null,
-          icon: (t.profit ?? 0) < 0 ? LucideIcons.trendingDown : LucideIcons.trendingUp,
+          icon: (t.profit ?? 0) < 0 ? LucideIcons.trendingDown300 : LucideIcons.trendingUp300,
           tone: (t.profit ?? 0) < 0 ? RpTone.loss : RpTone.brand,
           hint: t.profitOut.isNotEmpty
               ? _notIn(t.profitOut)
@@ -689,7 +689,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
           label: 'pkgdist.profit_est'.tr(),
           value: t.estimated ?? 0,
           display: t.estimated == null ? '—' : null,
-          icon: LucideIcons.sparkles,
+          icon: LucideIcons.sparkles300,
           tone: (t.estimated ?? 0) < 0 ? RpTone.loss : RpTone.debt,
           hint: t.estOut.isNotEmpty ? _notIn(t.estOut) : 'pkgdist.profit_est_hint'.tr(),
         ),
@@ -706,7 +706,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     out.add(RpBreakdownCard(
       fold: _fold('breakdown'),
       title: 'pkgdist.packages'.tr(),
-      icon: LucideIcons.package,
+      icon: LucideIcons.package300,
       tabs: [for (final x in tabs) _tabLabel(x)],
       selected: tabs.indexOf(tab),
       tone: tab == PkgTab.profit ? RpTone.brand : (tab == PkgTab.revenue ? RpTone.money : RpTone.info),
@@ -731,7 +731,7 @@ class _PackageDistV2State extends State<PackageDistV2Screen> {
     out.add(Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.info, size: 14, color: AppColors.textLow)),
+        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.info300, size: 14, color: AppColors.textLow)),
         const SizedBox(width: Sp.x6),
         Expanded(child: Text('pkgdist.footnote'.tr(), style: AppType.micro(color: AppColors.textLow))),
       ],
@@ -818,7 +818,7 @@ class _Hint extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(padding: const EdgeInsets.only(top: 1), child: Icon(LucideIcons.info, size: 15, color: RpTone.info.fg)),
+          Padding(padding: const EdgeInsets.only(top: 1), child: Icon(LucideIcons.info300, size: 15, color: RpTone.info.fg)),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(text, style: AppType.micro(color: AppColors.textHi))),
           InkWell(
@@ -828,7 +828,7 @@ class _Hint extends StatelessWidget {
               message: 'pkgdist.dismiss'.tr(),
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(start: Sp.sm, top: 1, bottom: 1),
-                child: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+                child: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
               ),
             ),
           ),

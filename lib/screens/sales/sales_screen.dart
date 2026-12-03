@@ -346,28 +346,28 @@ class _SalesScreenState extends State<SalesScreen> {
       const SizedBox(height: Sp.md),
       ..._kpiRows([
         _Kpi(
-          icon: LucideIcons.shoppingCart,
+          icon: LucideIcons.shoppingCart300,
           label: 'sales.kpi_revenue'.tr(),
           value: _money(sum((t) => t.revenue)),
           sub: 'sales.count_n'.tr(namedArgs: {'n': '$count'}),
           tone: AppTone.brand,
         ),
         _Kpi(
-          icon: LucideIcons.trendingUp,
+          icon: LucideIcons.trendingUp300,
           label: 'sales.kpi_profit'.tr(),
           value: _signedMoney(profit),
           sub: 'sales.cost_n'.tr(namedArgs: {'amount': _money(sum((t) => t.cost))}),
           tone: profit < 0 ? AppTone.danger : AppTone.success,
         ),
         _Kpi(
-          icon: LucideIcons.wallet,
+          icon: LucideIcons.wallet300,
           label: 'sales.kpi_cash'.tr(),
           value: _money(sum((t) => t.cash)),
           sub: 'sales.kpi_cash_hint'.tr(),
           tone: AppTone.info,
         ),
         _Kpi(
-          icon: LucideIcons.handCoins,
+          icon: LucideIcons.handCoins300,
           label: 'sales.kpi_debt'.tr(),
           value: _money(sum((t) => t.debt)),
           sub: 'sales.kpi_debt_hint'.tr(),
@@ -377,7 +377,7 @@ class _SalesScreenState extends State<SalesScreen> {
       if (failed.isNotEmpty) ...[
         const SizedBox(height: Sp.md),
         _Banner(
-          icon: LucideIcons.triangleAlert,
+          icon: LucideIcons.triangleAlert300,
           text: 'sales.merged_failed'.tr(args: [failed.map((n) => '«$n»').join('، ')]),
         ),
       ],
@@ -385,7 +385,7 @@ class _SalesScreenState extends State<SalesScreen> {
       if ((_openAdmin ?? '').isNotEmpty && !parts.any((p) => p.open)) ...[
         const SizedBox(height: Sp.md),
         _Banner(
-          icon: LucideIcons.info,
+          icon: LucideIcons.info300,
           text: 'sales.merged_open_outside'.trm(args: [MergedMode.currentPageName ?? ActiveCompany.current?.label ?? '—']),
         ),
       ],
@@ -606,7 +606,7 @@ class _SalesScreenState extends State<SalesScreen> {
     if (!_showStore) {
       return SheetSegmented(
         labels: ['sales.tab_sales'.tr(), 'sales.tab_items'.tr()],
-        icons: const [LucideIcons.shoppingCart, LucideIcons.boxes],
+        icons: const [LucideIcons.shoppingCart300, LucideIcons.boxes300],
         selectedIndex: _shownTab,
         onSelect: (i) => setState(() => _tab = i),
       );
@@ -616,7 +616,7 @@ class _SalesScreenState extends State<SalesScreen> {
     return SheetSegmented(
       key: const ValueKey('sales-tabs-store'),
       labels: ['sales.tab_sales'.tr(), desk ? 'sales.tab_items'.tr() : 'المخزون', open > 0 ? 'المتجر ($open)' : 'المتجر'],
-      icons: desk ? const [LucideIcons.shoppingCart, LucideIcons.boxes, LucideIcons.store] : null,
+      icons: desk ? const [LucideIcons.shoppingCart300, LucideIcons.boxes300, LucideIcons.store300] : null,
       selectedIndex: _shownTab,
       onSelect: (i) => setState(() => _tab = i),
     );
@@ -691,7 +691,7 @@ class _SalesScreenState extends State<SalesScreen> {
                   const MergedCompanyStrip(),
                   const SizedBox(height: Sp.md),
                   if (_readOnlyCompany != null) ...[
-                    _Banner(icon: LucideIcons.eye, text: _lockText(_readOnlyCompany!)),
+                    _Banner(icon: LucideIcons.eye300, text: _lockText(_readOnlyCompany!)),
                     const SizedBox(height: Sp.md),
                   ] else if (_routedCompany != null) ...[
                     // الخطوة ٢: البيع والمخزون لها من هنا — اسمها ظاهرٌ فوق الأزرار فلا يُباع لشركةٍ وهو يظنّها غيرها.
@@ -748,7 +748,7 @@ class _SalesScreenState extends State<SalesScreen> {
     final ro = _readOnlyCompany;
     if (ro != null) {
       return DeskPrimaryButton(
-        icon: _tab == 1 ? LucideIcons.plus : LucideIcons.shoppingCart,
+        icon: _tab == 1 ? LucideIcons.plus300 : LucideIcons.shoppingCart300,
         label: (_tab == 1 ? 'sales.new_item' : 'sales.new').tr(),
         locked: true,
         onTap: () => showNoPermission(context, action: true, message: _lockText(ro)),
@@ -757,7 +757,7 @@ class _SalesScreenState extends State<SalesScreen> {
     if (_tab == 1) {
       final can = Perms.has('sales.items');
       return DeskPrimaryButton(
-        icon: LucideIcons.plus,
+        icon: LucideIcons.plus300,
         label: 'sales.new_item'.tr(),
         locked: !can,
         onTap: can
@@ -768,7 +768,7 @@ class _SalesScreenState extends State<SalesScreen> {
     final can = Perms.has('sales.sell');
     final items = _items?.active ?? const <SaleItem>[];
     return DeskPrimaryButton(
-      icon: LucideIcons.shoppingCart,
+      icon: LucideIcons.shoppingCart300,
       label: 'sales.new'.tr(),
       locked: !can,
       onTap: !can
@@ -818,7 +818,7 @@ class _SalesScreenState extends State<SalesScreen> {
         backgroundColor: LockedStyle.box,
         foregroundColor: LockedStyle.glyph,
         onPressed: () => showNoPermission(context, action: true, message: _lockText(ro)),
-        icon: const Icon(LucideIcons.lock, size: 16),
+        icon: const Icon(LucideIcons.lock300, size: 16),
         label: Text((_tab == 1 ? 'sales.new_item' : 'sales.new').tr()),
       );
     }
@@ -831,7 +831,7 @@ class _SalesScreenState extends State<SalesScreen> {
         onPressed: can
             ? () => _after(_showSheet(context, _ItemSheet(companyKey: _co)))
             : () => showNoPermission(context, action: true),
-        icon: Icon(can ? LucideIcons.plus : LucideIcons.lock, size: 16),
+        icon: Icon(can ? LucideIcons.plus300 : LucideIcons.lock300, size: 16),
         label: Text('sales.new_item'.tr()),
       );
     }
@@ -846,7 +846,7 @@ class _SalesScreenState extends State<SalesScreen> {
           : items.isEmpty
               ? () => showSheetSnack(context, 'sales.add_item_first'.tr())
               : () => _after(_showSheet(context, _NewSaleSheet(items: items, company: _routedCompany?.name, companyKey: _co))),
-      icon: Icon(can ? LucideIcons.shoppingCart : LucideIcons.lock, size: 16),
+      icon: Icon(can ? LucideIcons.shoppingCart300 : LucideIcons.lock300, size: 16),
       label: Text('sales.new'.tr()),
     );
   }
@@ -863,11 +863,11 @@ class _SalesScreenState extends State<SalesScreen> {
     if (_items == null && _sales == null) {
       return [
         _Notice(
-          icon: LucideIcons.shoppingCart,
+          icon: LucideIcons.shoppingCart300,
           text: _salesError ?? _itemsError ?? 'sales.load_failed'.tr(),
           action: TextButton.icon(
             onPressed: _refresh,
-            icon: const Icon(LucideIcons.refreshCw, size: 16),
+            icon: const Icon(LucideIcons.refreshCw300, size: 16),
             label: Text('common.retry'.tr()),
           ),
         ),
@@ -876,14 +876,14 @@ class _SalesScreenState extends State<SalesScreen> {
     if (!_enabled && !_hasData) {
       return [
         _Notice(
-          icon: LucideIcons.shoppingCart,
+          icon: LucideIcons.shoppingCart300,
           text: (_readOnlyCompany != null ? 'sales.merged_off' : 'sales.off').tr(),
         ),
       ];
     }
     return [
       if (!_enabled) ...[
-        _Banner(icon: LucideIcons.info, text: 'sales.paused'.tr()),
+        _Banner(icon: LucideIcons.info300, text: 'sales.paused'.tr()),
         const SizedBox(height: Sp.md),
       ],
       _segments(),
@@ -909,25 +909,25 @@ class _SalesScreenState extends State<SalesScreen> {
       RpHeader(period: RpPeriod(name: _range.name, range: _range.rangeText), onPeriod: _pickRange),
       const SizedBox(height: Sp.md),
       if (page == null)
-        _Notice(icon: LucideIcons.shoppingCart, text: _salesError ?? 'sales.load_failed'.tr())
+        _Notice(icon: LucideIcons.shoppingCart300, text: _salesError ?? 'sales.load_failed'.tr())
       else ...[
         ..._kpiRows([
           _Kpi(
-            icon: LucideIcons.shoppingCart,
+            icon: LucideIcons.shoppingCart300,
             label: 'sales.kpi_revenue'.tr(),
             value: _money(t.revenue),
             sub: 'sales.count_n'.tr(namedArgs: {'n': '${t.count}'}),
             tone: AppTone.brand,
           ),
           _Kpi(
-            icon: LucideIcons.trendingUp,
+            icon: LucideIcons.trendingUp300,
             label: 'sales.kpi_profit'.tr(),
             value: _signedMoney(t.profit),
             sub: 'sales.cost_n'.tr(namedArgs: {'amount': _money(t.cost)}),
             tone: t.profit < 0 ? AppTone.danger : AppTone.success,
           ),
           _Kpi(
-            icon: LucideIcons.wallet,
+            icon: LucideIcons.wallet300,
             label: 'sales.kpi_cash'.tr(),
             value: _money(t.cash),
             sub: t.transfers > 0 ? 'sales.kpi_cash_tw'.tr(namedArgs: {'amount': _money(t.transfers)}) : 'sales.kpi_cash_hint'.tr(),
@@ -936,7 +936,7 @@ class _SalesScreenState extends State<SalesScreen> {
           // «بيع بالدين» = ما بيع على الدين بالفترة (لا يتغيّر بالتسديد)، وتحته ما بقي منه على المشتركين الآن — كان
           // «على الدين 40,000» يبقى بعد التسديد فيُربك (المالك ٢٣ أكتوبر: «٤٠ مافهمت هاي»).
           _Kpi(
-            icon: LucideIcons.handCoins,
+            icon: LucideIcons.handCoins300,
             label: 'sales.kpi_debt'.tr(),
             value: _money(t.debt),
             sub: _debtSub(t.debt),
@@ -946,7 +946,7 @@ class _SalesScreenState extends State<SalesScreen> {
         if (page.unresolved > 0) ...[
           const SizedBox(height: Sp.md),
           _Banner(
-            icon: LucideIcons.triangleAlert,
+            icon: LucideIcons.triangleAlert300,
             text: page.unresolved == 1
                 ? 'sales.unresolved'.tr()
                 : 'sales.unresolved_n'.tr(namedArgs: {'n': '${page.unresolved}'}),
@@ -1006,7 +1006,7 @@ class _SalesScreenState extends State<SalesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered300,
             title: 'البيوع',
             tone: RpTone.neutral,
             trailing: Text('${formatIQD(sales.length)} بيع', style: AppType.pillBold(color: AppColors.textMid)),
@@ -1062,7 +1062,7 @@ class _SalesScreenState extends State<SalesScreen> {
   List<Widget> _itemsTab() {
     final page = _items;
     if (page == null) {
-      return [_Notice(icon: LucideIcons.boxes, text: _itemsError ?? 'sales.load_failed'.tr())];
+      return [_Notice(icon: LucideIcons.boxes300, text: _itemsError ?? 'sales.load_failed'.tr())];
     }
     final ro = _readOnlyCompany;
     final canItems = Perms.has('sales.items') && _enabled && ro == null;
@@ -1080,7 +1080,7 @@ class _SalesScreenState extends State<SalesScreen> {
         children: [
           Expanded(
             child: _Kpi(
-              icon: LucideIcons.boxes,
+              icon: LucideIcons.boxes300,
               label: 'sales.kpi_stock_value'.tr(),
               value: _money(page.stockValue),
               sub: 'sales.kpi_stock_value_hint'.tr(),
@@ -1090,7 +1090,7 @@ class _SalesScreenState extends State<SalesScreen> {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: _Kpi(
-              icon: LucideIcons.triangleAlert,
+              icon: LucideIcons.triangleAlert300,
               label: 'sales.kpi_out'.tr(),
               value: '${page.outOfStock}',
               sub: 'sales.kpi_items_n'.tr(namedArgs: {'n': '${page.count}'}),
@@ -1103,7 +1103,7 @@ class _SalesScreenState extends State<SalesScreen> {
       if (page.defectiveItems > 0) ...[
         const SizedBox(height: Sp.sm),
         _Banner(
-          icon: LucideIcons.wrench,
+          icon: LucideIcons.wrench300,
           text: 'sales.defective_banner_n'.tr(namedArgs: {'n': '${page.defectiveItems}', 'amount': _money(page.defectiveValue)}),
         ),
       ],
@@ -1139,9 +1139,9 @@ class _SalesScreenState extends State<SalesScreen> {
       ),
       const SizedBox(height: Sp.sm),
       if (page.items.isEmpty)
-        _Notice(icon: LucideIcons.boxes, text: 'sales.items_empty'.tr())
+        _Notice(icon: LucideIcons.boxes300, text: 'sales.items_empty'.tr())
       else if (shown.isEmpty)
-        _Notice(icon: LucideIcons.search, text: 'sales.no_results'.tr())
+        _Notice(icon: LucideIcons.search300, text: 'sales.no_results'.tr())
       else ...[
         if (shown.length > 1) ...[
           RpSortChips(
@@ -1510,7 +1510,7 @@ class _CompanySalesCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: Sp.sm),
-                  Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+                  Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
                 ],
               ),
               const SizedBox(height: Sp.sm),
@@ -1583,7 +1583,7 @@ class _ActionButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(locked ? LucideIcons.lock : icon, size: dense ? 14 : 15, color: fg),
+                Icon(locked ? LucideIcons.lock300 : icon, size: dense ? 14 : 15, color: fg),
                 const SizedBox(width: Sp.x6),
                 Text(
                   label,
@@ -1664,11 +1664,11 @@ class _SaleTile extends StatelessWidget {
 
   /// مربّع السطر بحال البيع: نقدٌ أخضر، دينٌ كهرمانيّ، مُلغى رماديّ، ما لم يُحسم تحذير.
   static IconData _icon(Sale s, SaleDebtStatus? debt) {
-    if (s.isVoid) return LucideIcons.undo2;
-    if (s.isFailed) return LucideIcons.x;
-    if (!s.isDone) return LucideIcons.triangleAlert;
-    if (s.isDebt) return debt != null && debt.isPaid ? LucideIcons.circleCheck : LucideIcons.handCoins;
-    return LucideIcons.wallet;
+    if (s.isVoid) return LucideIcons.undo2300;
+    if (s.isFailed) return LucideIcons.x300;
+    if (!s.isDone) return LucideIcons.triangleAlert300;
+    if (s.isDebt) return debt != null && debt.isPaid ? LucideIcons.circleCheck300 : LucideIcons.handCoins300;
+    return LucideIcons.wallet300;
   }
 
   static RpTone _tone(Sale s, AppTone t) {
@@ -1819,7 +1819,7 @@ class _SaleTile extends StatelessWidget {
                       child: SizedBox(
                         width: 34,
                         height: 34,
-                        child: Icon(LucideIcons.printer, size: 16, color: AppColors.textBody),
+                        child: Icon(LucideIcons.printer300, size: 16, color: AppColors.textBody),
                       ),
                     ),
                   ),
@@ -1827,7 +1827,7 @@ class _SaleTile extends StatelessWidget {
                   const SizedBox(width: Sp.xs),
                   _ActionButton(
                     label: 'sales.void'.tr(),
-                    icon: LucideIcons.undo2,
+                    icon: LucideIcons.undo2300,
                     tone: AppTone.danger,
                     locked: !canVoid,
                     lockMessage: lockMessage,
@@ -1839,7 +1839,7 @@ class _SaleTile extends StatelessWidget {
                   const SizedBox(width: Sp.xs),
                   _ActionButton(
                     label: 'sales.resolve'.tr(),
-                    icon: LucideIcons.triangleAlert,
+                    icon: LucideIcons.triangleAlert300,
                     tone: AppTone.warning,
                     // حسم إلغاءٍ «غير مؤكَّد» بصلاحيّة الإلغاء، وحسم بيعٍ بصلاحيّة البيع.
                     locked: sale.resolvesVoid ? !canVoid : !canResolve,
@@ -1965,7 +1965,7 @@ class _ItemTile extends StatelessWidget {
               children: [
                 Expanded(
                   child: _TileButton(
-                    icon: LucideIcons.packagePlus,
+                    icon: LucideIcons.packagePlus300,
                     label: 'sales.stock_btn'.tr(),
                     tooltip: 'sales.stock'.tr(),
                     locked: locked,
@@ -1976,7 +1976,7 @@ class _ItemTile extends StatelessWidget {
                 const SizedBox(width: Sp.x6),
                 Expanded(
                   child: _TileButton(
-                    icon: LucideIcons.pencil,
+                    icon: LucideIcons.pencil300,
                     label: 'sales.edit'.tr(),
                     tooltip: 'sales.edit'.tr(),
                     locked: locked,
@@ -1987,7 +1987,7 @@ class _ItemTile extends StatelessWidget {
                 const SizedBox(width: Sp.x6),
                 Expanded(
                   child: _TileButton(
-                    icon: LucideIcons.history,
+                    icon: LucideIcons.history300,
                     label: 'sales.moves'.tr(),
                     tooltip: 'sales.moves'.tr(),
                     locked: false,
@@ -2083,7 +2083,7 @@ class _TileButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(locked ? LucideIcons.lock : icon, size: 15, color: fg),
+                Icon(locked ? LucideIcons.lock300 : icon, size: 15, color: fg),
                 const SizedBox(width: Sp.xs),
                 Flexible(
                   child: Text(
@@ -2125,7 +2125,7 @@ class _DefectiveChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(locked ? LucideIcons.lock : LucideIcons.wrench, size: 12, color: tone.onSoft),
+              Icon(locked ? LucideIcons.lock300 : LucideIcons.wrench300, size: 12, color: tone.onSoft),
               const SizedBox(width: Sp.xxs),
               Text(
                 'sales.defective_chip_n'.tr(namedArgs: {'qty': saleQtyText(item.qtyDefective, item.unit)}),
@@ -2200,7 +2200,7 @@ class _MoneyField extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return SheetBox(
-      icon: LucideIcons.banknote,
+      icon: LucideIcons.banknote300,
       child: AmountTextField(
         controller: controller,
         currency: kCurrencyCode,
@@ -2616,7 +2616,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
     }
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.shoppingCart,
+        icon: LucideIcons.shoppingCart300,
         title: 'sales.sell_title'.tr(),
         subtitle: widget.company == null ? 'sales.sell_subtitle'.tr() : 'sales.sell_for'.tr(args: [widget.company!]),
         onClose: () {
@@ -2625,7 +2625,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       ),
       footer: SheetFooterBar(
         label: label.trim(),
-        icon: LucideIcons.shoppingCart,
+        icon: LucideIcons.shoppingCart300,
         color: _debt ? AppColors.warningFill : null,
         enabled: _ready,
         busy: _busy,
@@ -2667,11 +2667,11 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
                 ),
                 const SizedBox(height: Sp.sm),
                 if (!_subscriber) ...[
-                  _SheetText(controller: _walkName, icon: LucideIcons.user, hint: 'sales.f_name_opt'.tr(), enabled: !_locked),
+                  _SheetText(controller: _walkName, icon: LucideIcons.user300, hint: 'sales.f_name_opt'.tr(), enabled: !_locked),
                   const SizedBox(height: Sp.sm),
                   _SheetText(
                     controller: _walkPhone,
-                    icon: LucideIcons.phone,
+                    icon: LucideIcons.phone300,
                     hint: 'sales.f_phone_opt'.tr(),
                     maxLength: 20,
                     keyboardType: TextInputType.phone,
@@ -2697,7 +2697,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
                         : null,
             child: LayoutBuilder(builder: (context, c) {
               final labels = ['sales.pay_cash'.tr(), 'sales.pay_debt'.tr()];
-              final icons = [LucideIcons.wallet, _canDebt ? LucideIcons.handCoins : LucideIcons.lock];
+              final icons = [LucideIcons.wallet300, _canDebt ? LucideIcons.handCoins300 : LucideIcons.lock300];
               final sel = _debt ? 1 : 0;
               void pick(int i) {
                 if (_locked) return;
@@ -2752,13 +2752,13 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
             ),
           ],
           const SizedBox(height: Sp.lg),
-          _SheetText(controller: _note, icon: LucideIcons.fileText, hint: 'sales.f_note_opt'.tr(), maxLength: 200, enabled: !_locked),
+          _SheetText(controller: _note, icon: LucideIcons.fileText300, hint: 'sales.f_note_opt'.tr(), maxLength: 200, enabled: !_locked),
           const SizedBox(height: Sp.sm),
           // «إصدار فاتورة» — اختياريّ ويُحفظ على الجهاز؛ مفعَّلاً تُطبع الفاتورة بعد البيع بتصميم وصل النظام.
           ValueListenableBuilder<bool>(
             valueListenable: PrintPrefs.saleInvoice,
             builder: (_, on, __) => SheetSwitchRow(
-              icon: LucideIcons.printer,
+              icon: LucideIcons.printer300,
               label: 'sales.issue_invoice'.tr(),
               footnote: 'sales.issue_invoice_note'.tr(),
               value: on,
@@ -2776,13 +2776,13 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
           if (_confirmDebt && _picked != null) ...[
             const SizedBox(height: Sp.md),
             _Banner(
-              icon: LucideIcons.triangleAlert,
+              icon: LucideIcons.triangleAlert300,
               text: 'sales.confirm_debt'.tr(namedArgs: {'amount': _money(total), 'user': iso(_picked!.username)}),
             ),
           ],
           if (_ambiguous != null) ...[
             const SizedBox(height: Sp.md),
-            _Banner(icon: LucideIcons.triangleAlert, text: _ambiguous!),
+            _Banner(icon: LucideIcons.triangleAlert300, text: _ambiguous!),
           ],
         ],
       ),
@@ -2819,7 +2819,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
               if (!_locked)
                 IconButton(
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+                  icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                   onPressed: () => setState(() {
                     _lines.remove(l);
                     l.dispose();
@@ -2832,7 +2832,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
           LayoutBuilder(builder: (context, c) {
             final qty = _SheetText(
               controller: l.qty,
-              icon: LucideIcons.hash,
+              icon: LucideIcons.hash300,
               hint: saleUnitLabel(l.item.unit),
               maxLength: 12,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -2907,7 +2907,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(LucideIcons.plus, size: 16, color: AppColors.brand),
+              Icon(LucideIcons.plus300, size: 16, color: AppColors.brand),
               const SizedBox(width: Sp.x6),
               Text(
                 (more ? 'sales.pick_more' : 'sales.pick_item').tr(),
@@ -2922,7 +2922,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
 
   Widget _pickedBox(_Hit h) {
     return SheetBox(
-      icon: LucideIcons.user,
+      icon: LucideIcons.user300,
       child: Row(
         children: [
           Expanded(
@@ -2972,7 +2972,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
           const SizedBox(height: Sp.xs),
           for (final h in _hits)
             _PickRow(
-              icon: LucideIcons.user,
+              icon: LucideIcons.user300,
               title: iso(Sees.nameOf(h.name, h.username)),
               subtitle: Sees.usernames ? h.username : '',
               subtitleLtr: true,
@@ -3082,7 +3082,7 @@ class _ItemPickSheetState extends State<_ItemPickSheet> {
         : widget.items.where((i) => i.name.toLowerCase().contains(s) || (i.code ?? '').toLowerCase().contains(s)).toList();
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.boxes,
+        icon: LucideIcons.boxes300,
         title: 'sales.pick_item_title'.tr(),
         subtitle: 'sales.pick_item_sub'.tr(),
         onClose: () => Navigator.of(context).pop(),
@@ -3094,14 +3094,14 @@ class _ItemPickSheetState extends State<_ItemPickSheet> {
           const SizedBox(height: Sp.sm),
           for (final it in shown)
             _PickRow(
-              icon: LucideIcons.package,
+              icon: LucideIcons.package300,
               title: iso(it.name),
               subtitle: '${_money(it.salePrice)} · ${it.outOfStock ? 'sales.kpi_out'.tr() : saleQtyText(it.qty, it.unit)}',
               subtitleColor: it.outOfStock ? AppColors.error : null,
               enabled: !it.outOfStock,
               onTap: () => Navigator.of(context).pop(it),
             ),
-          if (shown.isEmpty) _Notice(icon: LucideIcons.search, text: 'sales.no_results'.tr()),
+          if (shown.isEmpty) _Notice(icon: LucideIcons.search300, text: 'sales.no_results'.tr()),
         ],
       ),
     );
@@ -3203,7 +3203,7 @@ class _VoidSheetState extends State<_VoidSheet> {
     if (_pvError != null) {
       return Row(
         children: [
-          Expanded(child: _Banner(icon: LucideIcons.triangleAlert, text: _pvError!)),
+          Expanded(child: _Banner(icon: LucideIcons.triangleAlert300, text: _pvError!)),
           const SizedBox(width: Sp.sm),
           TextButton(onPressed: _loadPreview, child: Text('sales.void_retry'.tr())),
         ],
@@ -3255,7 +3255,7 @@ class _VoidSheetState extends State<_VoidSheet> {
           const SizedBox(height: Sp.sm),
           _ChoiceCard(
             selected: _refund == 'credit',
-            icon: LucideIcons.handCoins,
+            icon: LucideIcons.handCoins300,
             title: 'sales.void_credit'.tr(),
             subtitle: 'sales.void_credit_sub'.tr(namedArgs: {'amount': _money(pv.total), 'after': _balanceText(pv.afterCredit)}),
             onTap: () => setState(() => _refund = 'credit'),
@@ -3263,7 +3263,7 @@ class _VoidSheetState extends State<_VoidSheet> {
           const SizedBox(height: Sp.sm),
           _ChoiceCard(
             selected: _refund == 'cash',
-            icon: LucideIcons.wallet,
+            icon: LucideIcons.wallet300,
             title: 'sales.void_cash'.tr(namedArgs: {'amount': _money(pv.paid)}),
             subtitle: 'sales.void_cash_sub'.tr(namedArgs: {'amount': _money(remain), 'after': _balanceText(pv.afterCash)}),
             onTap: () => setState(() => _refund = 'cash'),
@@ -3295,7 +3295,7 @@ class _VoidSheetState extends State<_VoidSheet> {
             : 'sales.void_btn_debt'.tr();
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.undo2,
+        icon: LucideIcons.undo2300,
         title: 'sales.void_title'.tr(namedArgs: {'id': '${s.id}'}),
         subtitle: '${_linesText(s.lines)} — ${_money(s.total)}${s.isDebt ? ' ${'sales.on_debt'.tr()}' : ''}',
         tint: AppColors.error,
@@ -3304,7 +3304,7 @@ class _VoidSheetState extends State<_VoidSheet> {
       ),
       footer: SheetFooterBar(
         label: label,
-        icon: LucideIcons.undo2,
+        icon: LucideIcons.undo2300,
         color: AppColors.error,
         enabled: canSubmit,
         busy: _busy,
@@ -3325,7 +3325,7 @@ class _VoidSheetState extends State<_VoidSheet> {
             label: '${'sales.f_void_reason'.tr()} *',
             child: _SheetText(
               controller: _reason,
-              icon: LucideIcons.fileText,
+              icon: LucideIcons.fileText300,
               hint: 'sales.void_hint'.tr(),
               maxLength: 200,
               onChanged: (_) => setState(() {}),
@@ -3356,7 +3356,7 @@ class _PaidFromChoice extends StatelessWidget {
         children: [
           _ChoiceCard(
             selected: value == 'box',
-            icon: LucideIcons.wallet,
+            icon: LucideIcons.wallet300,
             title: 'sales.paid_box'.tr(),
             subtitle: a != null && a > 0
                 ? 'sales.paid_box_sub_n'.tr(namedArgs: {'amount': _money(a)})
@@ -3366,7 +3366,7 @@ class _PaidFromChoice extends StatelessWidget {
           const SizedBox(height: Sp.sm),
           _ChoiceCard(
             selected: value == 'outside',
-            icon: LucideIcons.boxes,
+            icon: LucideIcons.boxes300,
             title: 'sales.paid_outside'.tr(),
             subtitle: 'sales.paid_outside_sub'.tr(),
             onTap: () => onChanged('outside'),
@@ -3438,7 +3438,7 @@ class _ChoiceCard extends StatelessWidget {
               ),
               if (selected) ...[
                 const SizedBox(width: Sp.sm),
-                Icon(LucideIcons.circleCheck, size: 18, color: tone.fill),
+                Icon(LucideIcons.circleCheck300, size: 18, color: tone.fill),
               ],
             ],
           ),
@@ -3508,7 +3508,7 @@ class _ResolveSheetState extends State<_ResolveSheet> {
     final no = isVoid ? 'sales.resolve_void_no' : 'sales.resolve_no';
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         title: (isVoid ? 'sales.resolve_void_title' : 'sales.resolve_title').tr(namedArgs: {'id': '${s.id}'}),
         subtitle: '${_linesText(s.lines)} — ${_money(s.total)}',
         tint: AppColors.warningFill,
@@ -3517,7 +3517,7 @@ class _ResolveSheetState extends State<_ResolveSheet> {
       ),
       footer: SheetFooterBar(
         label: _armed == true ? '${yes}_confirm'.tr() : yes.tr(),
-        icon: LucideIcons.circleCheck,
+        icon: LucideIcons.circleCheck300,
         color: AppColors.successFill,
         busy: _busy && _armed == true,
         enabled: !_busy,
@@ -3528,7 +3528,7 @@ class _ResolveSheetState extends State<_ResolveSheet> {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: _busy ? null : () => _submit(false),
-              icon: Icon(LucideIcons.circleX, size: 16, color: AppColors.error),
+              icon: Icon(LucideIcons.circleX300, size: 16, color: AppColors.error),
               label: Text(
                 _armed == false ? '${no}_confirm'.tr() : no.tr(),
                 style: AppType.label(color: AppColors.error).copyWith(fontSize: 13.5, fontWeight: FontWeight.w700),
@@ -3551,7 +3551,7 @@ class _ResolveSheetState extends State<_ResolveSheet> {
           ),
           if (_armed != null) ...[
             const SizedBox(height: Sp.md),
-            _Banner(icon: LucideIcons.info, text: 'sales.resolve_confirm'.tr()),
+            _Banner(icon: LucideIcons.info300, text: 'sales.resolve_confirm'.tr()),
           ],
         ],
       ),
@@ -3653,14 +3653,14 @@ class _ItemSheetState extends State<_ItemSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.package,
+        icon: LucideIcons.package300,
         title: _isNew ? 'sales.item_new'.tr() : 'sales.item_edit_n'.tr(namedArgs: {'name': widget.item!.name}),
         subtitle: (_isNew ? 'sales.item_new_sub' : 'sales.item_edit_sub').tr(),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: (_isNew ? 'sales.add_item_btn' : 'sales.save').tr(),
-        icon: _isNew ? LucideIcons.plus : LucideIcons.check,
+        icon: _isNew ? LucideIcons.plus300 : LucideIcons.check300,
         enabled: _ok,
         busy: _busy,
         onPressed: _submit,
@@ -3672,7 +3672,7 @@ class _ItemSheetState extends State<_ItemSheet> {
             label: '${'sales.f_item_name'.tr()} *',
             child: _SheetText(
               controller: _name,
-              icon: LucideIcons.package,
+              icon: LucideIcons.package300,
               hint: 'sales.item_name_hint'.tr(),
               onChanged: (_) => setState(() {}),
             ),
@@ -3711,7 +3711,7 @@ class _ItemSheetState extends State<_ItemSheet> {
                     flex: 2,
                     child: _SheetText(
                       controller: _qty,
-                      icon: LucideIcons.hash,
+                      icon: LucideIcons.hash300,
                       hint: 'sales.f_qty'.tr(),
                       maxLength: 12,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -3739,12 +3739,12 @@ class _ItemSheetState extends State<_ItemSheet> {
           const SizedBox(height: Sp.lg),
           SheetSection(
             label: 'sales.f_code'.tr(),
-            child: _SheetText(controller: _code, icon: LucideIcons.scanBarcode, maxLength: 64, ltr: true),
+            child: _SheetText(controller: _code, icon: LucideIcons.scanBarcode300, maxLength: 64, ltr: true),
           ),
           const SizedBox(height: Sp.lg),
           SheetSection(
             label: 'sales.f_note'.tr(),
-            child: _SheetText(controller: _note, icon: LucideIcons.fileText, maxLength: 200),
+            child: _SheetText(controller: _note, icon: LucideIcons.fileText300, maxLength: 200),
           ),
           if (!_isNew) ...[
             const SizedBox(height: Sp.lg),
@@ -3905,7 +3905,7 @@ class _StockSheetState extends State<_StockSheet> {
         : '${(_count ? 'sales.f_reason' : _outKind == 'defect' ? 'sales.f_defect' : 'sales.f_damage_reason').tr()} *';
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: _buy ? LucideIcons.packagePlus : (_out ? LucideIcons.packageX : LucideIcons.clipboardCheck),
+        icon: _buy ? LucideIcons.packagePlus300 : (_out ? LucideIcons.packageX300 : LucideIcons.clipboardCheck300),
         title: it.name,
         subtitle: [
           'sales.stock_sub'.tr(namedArgs: {'qty': saleQtyText(it.qty, it.unit), 'amount': _money(it.costAvg)}),
@@ -3924,7 +3924,7 @@ class _StockSheetState extends State<_StockSheet> {
                         _ => 'sales.out_pick_btn',
                       })
             .tr(),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: _ok,
         busy: _busy,
         onPressed: _submit,
@@ -3949,7 +3949,7 @@ class _StockSheetState extends State<_StockSheet> {
                 children: [
                   _ChoiceCard(
                     selected: _outKind == 'damage',
-                    icon: LucideIcons.packageX,
+                    icon: LucideIcons.packageX300,
                     title: 'sales.damage_title'.tr(),
                     subtitle: 'sales.damage_sub'.tr(),
                     onTap: () => _setOut('damage'),
@@ -3957,7 +3957,7 @@ class _StockSheetState extends State<_StockSheet> {
                   const SizedBox(height: Sp.sm),
                   _ChoiceCard(
                     selected: _outKind == 'defect',
-                    icon: LucideIcons.wrench,
+                    icon: LucideIcons.wrench300,
                     title: 'sales.defect_title'.tr(),
                     subtitle: 'sales.defect_sub'.tr(),
                     onTap: () => _setOut('defect'),
@@ -3982,7 +3982,7 @@ class _StockSheetState extends State<_StockSheet> {
             label: '${'sales.f_qty'.tr()} (${saleUnitLabel(it.unit)}) *',
             child: _SheetText(
               controller: _qty,
-              icon: LucideIcons.hash,
+              icon: LucideIcons.hash300,
               maxLength: 12,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               ltr: true,
@@ -4003,7 +4003,7 @@ class _StockSheetState extends State<_StockSheet> {
             label: noteLabel,
             child: _SheetText(
               controller: _note,
-              icon: LucideIcons.fileText,
+              icon: LucideIcons.fileText300,
               maxLength: 200,
               onChanged: (_) => setState(() {}),
             ),
@@ -4067,7 +4067,7 @@ class _RefundToChoice extends StatelessWidget {
         children: [
           _ChoiceCard(
             selected: value == 'box',
-            icon: LucideIcons.wallet,
+            icon: LucideIcons.wallet300,
             title: 'sales.refund_box'.tr(),
             subtitle: 'sales.refund_box_sub_n'.tr(namedArgs: {'amount': _money(amount)}),
             onTap: () => onChanged('box'),
@@ -4075,7 +4075,7 @@ class _RefundToChoice extends StatelessWidget {
           const SizedBox(height: Sp.sm),
           _ChoiceCard(
             selected: value == 'outside',
-            icon: LucideIcons.boxes,
+            icon: LucideIcons.boxes300,
             title: 'sales.refund_outside'.tr(),
             subtitle: 'sales.refund_outside_sub'.tr(),
             onTap: () => onChanged('outside'),
@@ -4211,7 +4211,7 @@ class _DefectSheetState extends State<_DefectSheet> {
     final avg = _newAvg;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.wrench,
+        icon: LucideIcons.wrench300,
         title: 'sales.defect_sheet_title_n'.tr(namedArgs: {'name': it.name}),
         subtitle: 'sales.defect_sheet_sub'.tr(
           namedArgs: {'qty': saleQtyText(it.qtyDefective, it.unit), 'amount': _money(it.defectiveValue)},
@@ -4226,7 +4226,7 @@ class _DefectSheetState extends State<_DefectSheet> {
           _ => 'sales.defect_pick_btn',
         }
             .tr(),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         enabled: _ok,
         busy: _busy,
         onPressed: _submit,
@@ -4241,7 +4241,7 @@ class _DefectSheetState extends State<_DefectSheet> {
               children: [
                 _ChoiceCard(
                   selected: a == 'repair',
-                  icon: LucideIcons.wrench,
+                  icon: LucideIcons.wrench300,
                   title: 'sales.repair_title'.tr(),
                   subtitle: 'sales.repair_sub'.tr(),
                   onTap: () => _pick('repair'),
@@ -4249,7 +4249,7 @@ class _DefectSheetState extends State<_DefectSheet> {
                 const SizedBox(height: Sp.sm),
                 _ChoiceCard(
                   selected: a == 'defect_writeoff',
-                  icon: LucideIcons.trash2,
+                  icon: LucideIcons.trash2300,
                   title: 'sales.writeoff_title'.tr(),
                   subtitle: 'sales.writeoff_sub'.tr(),
                   onTap: () => _pick('defect_writeoff'),
@@ -4257,7 +4257,7 @@ class _DefectSheetState extends State<_DefectSheet> {
                 const SizedBox(height: Sp.sm),
                 _ChoiceCard(
                   selected: a == 'supplier_return',
-                  icon: LucideIcons.truck,
+                  icon: LucideIcons.truck300,
                   title: 'sales.return_title'.tr(),
                   subtitle: 'sales.return_sub'.tr(),
                   onTap: () => _pick('supplier_return'),
@@ -4270,7 +4270,7 @@ class _DefectSheetState extends State<_DefectSheet> {
             label: '${'sales.f_qty'.tr()} (${saleUnitLabel(it.unit)}) *',
             child: _SheetText(
               controller: _qtyCtl,
-              icon: LucideIcons.hash,
+              icon: LucideIcons.hash300,
               maxLength: 12,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               ltr: true,
@@ -4297,7 +4297,7 @@ class _DefectSheetState extends State<_DefectSheet> {
             label: a == 'defect_writeoff' ? '${'sales.f_reason'.tr()} *' : 'sales.f_note_opt'.tr(),
             child: _SheetText(
               controller: _note,
-              icon: LucideIcons.fileText,
+              icon: LucideIcons.fileText300,
               maxLength: 200,
               onChanged: (_) => setState(() {}),
             ),
@@ -4482,7 +4482,7 @@ class _MovesSheetState extends State<_MovesSheet> {
       canPop: !_busy,
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.history,
+          icon: LucideIcons.history300,
           title: 'sales.moves_title_n'.tr(namedArgs: {'name': it.name}),
           subtitle: [
             'sales.available_n'.tr(namedArgs: {'qty': saleQtyText(it.qty, it.unit)}),
@@ -4494,7 +4494,7 @@ class _MovesSheetState extends State<_MovesSheet> {
             ? null
             : SheetFooterBar(
                 label: (v.kind == 'purchase' ? 'sales.purchase_void_btn' : 'sales.move_void_btn').tr(),
-                icon: LucideIcons.undo2,
+                icon: LucideIcons.undo2300,
                 color: AppColors.error,
                 enabled: _reason.text.trim().length >= 2 && !_busy,
                 busy: _busy,
@@ -4511,7 +4511,7 @@ class _MovesSheetState extends State<_MovesSheet> {
                       const SizedBox(height: Sp.sm),
                       _SheetText(
                         controller: _reason,
-                        icon: LucideIcons.fileText,
+                        icon: LucideIcons.fileText300,
                         hint: (v.kind == 'purchase' ? 'sales.purchase_void_hint' : 'sales.move_void_hint').tr(),
                         maxLength: 200,
                         onChanged: (_) => setState(() {}),
@@ -4535,13 +4535,13 @@ class _MovesSheetState extends State<_MovesSheet> {
               ),
         body: rows == null
             ? (_error != null
-                ? _Notice(icon: LucideIcons.history, text: _error!)
+                ? _Notice(icon: LucideIcons.history300, text: _error!)
                 : const Padding(
                     padding: EdgeInsets.symmetric(vertical: Sp.huge),
                     child: Center(child: CircularProgressIndicator()),
                   ))
             : rows.isEmpty
-                ? _Notice(icon: LucideIcons.history, text: 'sales.no_moves'.tr())
+                ? _Notice(icon: LucideIcons.history300, text: 'sales.no_moves'.tr())
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -4617,7 +4617,7 @@ class _MovesSheetState extends State<_MovesSheet> {
                                         padding: const EdgeInsets.only(top: Sp.xxs),
                                         child: TextButton.icon(
                                           onPressed: () => setState(() => _voiding = m),
-                                          icon: Icon(LucideIcons.undo2, size: 14, color: AppColors.error),
+                                          icon: Icon(LucideIcons.undo2300, size: 14, color: AppColors.error),
                                           label: Text(
                                             (m.kind == 'purchase' ? 'sales.purchase_void_btn' : 'sales.move_void_btn').tr(),
                                             style: AppType.label(color: AppColors.error).copyWith(fontSize: 12.5),

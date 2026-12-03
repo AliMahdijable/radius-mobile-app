@@ -191,7 +191,7 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
       ),
       footer: SheetFooterBar(
         label: _submitting ? 'جارٍ الحفظ...' : widget.submitLabel,
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         enabled: _canSubmit,
         busy: _submitting,
         onPressed: _doSubmit,
@@ -213,7 +213,7 @@ class _ManagerFormSheetState extends State<ManagerFormSheet> {
             obscure: _obscurePass,
             suffix: IconButton(
               icon: Icon(
-                _obscurePass ? LucideIcons.eye : LucideIcons.eyeOff,
+                _obscurePass ? LucideIcons.eye300 : LucideIcons.eyeOff300,
                 size: 16,
                 color: AppColors.textMid,
               ),

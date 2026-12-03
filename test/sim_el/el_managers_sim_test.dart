@@ -123,7 +123,7 @@ void main() {
     expect(find.text('شحن رصيد'), findsNWidgets(2));
     expect(find.text('ديون أخرى'), findsWidgets);
     expect(find.text('أضف رقم واتساب'), findsOneWidget, reason: 'kufa7 بلا رقم');
-    expect(find.byIcon(LucideIcons.lock), findsNothing, reason: 'صاحب الحساب لا قفل له');
+    expect(find.byIcon(LucideIcons.lock300), findsNothing, reason: 'صاحب الحساب لا قفل له');
     expect(server.unhandled, isEmpty);
   });
 
@@ -269,7 +269,7 @@ void main() {
   testWidgets('موظّفٌ بالعرض وحده: «شحن رصيد» و«ديون أخرى» مقفلان بمكانهما، والنقر لا يفتح شيئاً', (t) async {
     PermissionsService.debugSet(isEmployee: true, permissions: const {'el_managers.view': true});
     await open(t);
-    expect(find.byIcon(LucideIcons.lock), findsWidgets);
+    expect(find.byIcon(LucideIcons.lock300), findsWidgets);
     await t.tap(find.text('شحن رصيد').first);
     await t.pumpAndSettle();
     expect(amountField(), findsNothing);

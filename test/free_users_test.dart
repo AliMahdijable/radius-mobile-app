@@ -301,7 +301,7 @@ void main() {
       expect(lockIn('sell-1'), findsOneWidget, reason: 'البيع مقفلٌ بمكانه');
       expect(lockIn('stmt-1'), findsOneWidget, reason: 'كشف الحساب مقفل');
       expect(lockIn('hist-1'), findsNothing, reason: 'السجلّ عرضٌ');
-      expect(find.descendant(of: find.byKey(const ValueKey('free-btn-pay-1')), matching: find.byIcon(LucideIcons.lock)), findsOneWidget,
+      expect(find.descendant(of: find.byKey(const ValueKey('free-btn-pay-1')), matching: find.byIcon(LucideIcons.lock300)), findsOneWidget,
           reason: '«تسديد» ببلوك الدين بقفل');
       final before = server.requests.length;
       await t.tap(find.byKey(const ValueKey('free-btn-sell-1')));

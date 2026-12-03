@@ -92,7 +92,7 @@ class PaymentVoidRowButton extends StatelessWidget {
           width: size,
           height: size,
           child: Icon(
-            locked ? LucideIcons.lock : LucideIcons.undo2,
+            locked ? LucideIcons.lock300 : LucideIcons.undo2300,
             size: locked ? 13 : 16,
             color: locked
                 ? LockedStyle.glyph

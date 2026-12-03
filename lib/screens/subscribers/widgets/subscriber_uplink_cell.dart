@@ -38,7 +38,7 @@ class SubscriberUplinkCell extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                sector ? LucideIcons.radioTower : LucideIcons.cable,
+                sector ? LucideIcons.radioTower300 : LucideIcons.cable300,
                 size: 14,
                 color: online ? (sector ? AppColors.info : AppColors.brandAccent) : AppColors.textLow,
               ),

@@ -383,7 +383,7 @@ class RpTitle extends StatelessWidget {
           AnimatedRotation(
             turns: fold!.open ? 0.5 : 0,
             duration: const Duration(milliseconds: 180),
-            child: Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textMid),
+            child: Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textMid),
           ),
         ],
       ],
@@ -436,7 +436,7 @@ class RpPeriodBar extends StatelessWidget {
               onTap: onPeriod,
               child: Row(
                 children: [
-                  Icon(LucideIcons.calendarDays, size: 18, color: AppColors.brand),
+                  Icon(LucideIcons.calendarDays300, size: 18, color: AppColors.brand),
                   const SizedBox(width: Sp.sm),
                   Expanded(
                     child: Column(
@@ -452,7 +452,7 @@ class RpPeriodBar extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textLow),
+                  Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textLow),
                 ],
               ),
             ),
@@ -466,7 +466,7 @@ class RpPeriodBar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(compareOn ? LucideIcons.squareCheck : LucideIcons.square,
+                  Icon(compareOn ? LucideIcons.squareCheck300 : LucideIcons.square300,
                       size: 16, color: compareOn ? AppColors.brand : AppColors.textLow),
                   const SizedBox(width: Sp.x6),
                   Column(
@@ -587,7 +587,7 @@ class RpCompanyChips extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (selected)
-            Icon(LucideIcons.check, size: 14, color: color)
+            Icon(LucideIcons.check300, size: 14, color: color)
           else if (dot)
             Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
           if (selected || dot) const SizedBox(width: Sp.x6),
@@ -635,7 +635,7 @@ class RpFilterBar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(LucideIcons.slidersHorizontal, size: 15, color: AppColors.onBrand),
+                  const Icon(LucideIcons.slidersHorizontal300, size: 15, color: AppColors.onBrand),
                   const SizedBox(width: Sp.x6),
                   Text('الفلاتر', style: AppType.pillBold(color: AppColors.onBrand)),
                   if (chips.isNotEmpty) ...[
@@ -667,7 +667,7 @@ class RpFilterBar extends StatelessWidget {
                   children: [
                     Text(c.label, style: AppType.pillLabel(color: AppColors.brandOnSoft), maxLines: 1),
                     const SizedBox(width: Sp.x6),
-                    Icon(LucideIcons.x, size: 14, color: AppColors.brandOnSoft),
+                    Icon(LucideIcons.x300, size: 14, color: AppColors.brandOnSoft),
                   ],
                 ),
               ),
@@ -740,7 +740,7 @@ class RpHeader extends StatelessWidget {
                   padding: pad,
                   child: Row(
                     children: [
-                      Icon(LucideIcons.calendarDays, size: 16, color: AppColors.brand),
+                      Icon(LucideIcons.calendarDays300, size: 16, color: AppColors.brand),
                       const SizedBox(width: Sp.x6),
                       Expanded(
                         child: Column(
@@ -756,7 +756,7 @@ class RpHeader extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Icon(LucideIcons.chevronDown, size: 14, color: AppColors.textLow),
+                      Icon(LucideIcons.chevronDown300, size: 14, color: AppColors.textLow),
                     ],
                   ),
                 ),
@@ -771,7 +771,7 @@ class RpHeader extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(compareOn ? LucideIcons.squareCheck : LucideIcons.square,
+                      Icon(compareOn ? LucideIcons.squareCheck300 : LucideIcons.square300,
                           size: 15, color: compareOn ? AppColors.brand : AppColors.textLow),
                       const SizedBox(width: Sp.xs),
                       Text('قارن', style: AppType.pillBold(color: compareOn ? AppColors.brand : AppColors.textHi), maxLines: 1),
@@ -791,7 +791,7 @@ class RpHeader extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(LucideIcons.slidersHorizontal, size: 15, color: AppColors.onBrand),
+                        const Icon(LucideIcons.slidersHorizontal300, size: 15, color: AppColors.onBrand),
                         if (!narrow) ...[
                           const SizedBox(width: Sp.x6),
                           Text('الفلاتر', style: AppType.pillBold(color: AppColors.onBrand)),
@@ -878,7 +878,7 @@ class RpCompanyTable extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.building2,
+            icon: LucideIcons.building2300,
             title: 'حسب الشركة',
             // سطران عند الضيق (320) — لا يزاحم العنوان حتى يُقصّ؛ ومطويّاً لا شركات تُلمس فلا تلميح
             trailing: (fold?.open ?? true)
@@ -924,7 +924,7 @@ class RpCompanyTable extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(LucideIcons.info, size: 14, color: AppColors.warningOnSoft),
+                  Icon(LucideIcons.info300, size: 14, color: AppColors.warningOnSoft),
                   const SizedBox(width: Sp.x6),
                   // كاملاً مهما طال — هنا سبب كلّ شركةٍ متعذّرة بنصّه (خانتها في الجدول «تعذّرت» وحدها)
                   Expanded(child: Text(outside!, style: AppType.micro(color: AppColors.warningOnSoft))),
@@ -964,7 +964,7 @@ class RpCompanyTable extends StatelessWidget {
               Flexible(child: label),
               if (on) ...[
                 const SizedBox(width: Sp.xxs),
-                Icon(order!.dir == OrderDir.asc ? LucideIcons.arrowUp : LucideIcons.arrowDown, size: 12, color: AppColors.textHi),
+                Icon(order!.dir == OrderDir.asc ? LucideIcons.arrowUp300 : LucideIcons.arrowDown300, size: 12, color: AppColors.textHi),
               ],
             ],
           ),
@@ -1030,7 +1030,7 @@ class RpCompanyTable extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Icon(LucideIcons.circleAlert, size: 14, color: AppColors.error),
+                  Icon(LucideIcons.circleAlert300, size: 14, color: AppColors.error),
                   const SizedBox(width: Sp.xs),
                   // «تعذّرت» وحدها — السبب بنصّه كاملاً في «خارج المجموع» تحت الجدول (لا «…» على 320)
                   Flexible(child: Text('تعذّرت', style: AppType.muted(color: AppColors.dangerOnSoft), maxLines: 1)),
@@ -1047,7 +1047,7 @@ class RpCompanyTable extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(LucideIcons.rotateCw, size: 12, color: AppColors.dangerOnSoft),
+                          Icon(LucideIcons.rotateCw300, size: 12, color: AppColors.dangerOnSoft),
                           const SizedBox(width: Sp.xs),
                           Text('أعد', style: AppType.microBold(color: AppColors.dangerOnSoft)),
                         ],
@@ -1161,7 +1161,7 @@ class RpDelta extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(flat ? LucideIcons.equal : (up ? LucideIcons.arrowUp : LucideIcons.arrowDown), size: 13, color: color),
+          Icon(flat ? LucideIcons.equal300 : (up ? LucideIcons.arrowUp300 : LucideIcons.arrowDown300), size: 13, color: color),
           const SizedBox(width: Sp.xxs),
           Directionality(textDirection: TextDirection.ltr, child: Text('$pct%', style: AppType.microBold(color: color))),
           const SizedBox(width: Sp.xs),
@@ -1218,7 +1218,7 @@ class RpHeroKpi extends StatelessWidget {
                   ),
                 ),
                 // «›» = لمسةٌ تفتح حركاته — لا سهم لبطاقةٍ لا تُفتح
-                if (onTap != null) Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+                if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
               ],
             ),
             const SizedBox(height: Sp.sm),
@@ -1236,7 +1236,7 @@ class RpHeroKpi extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(LucideIcons.info, size: 13, color: AppColors.warning),
+                  Icon(LucideIcons.info300, size: 13, color: AppColors.warning),
                   const SizedBox(width: Sp.xs),
                   Expanded(child: Text(n, style: AppType.micro(color: AppColors.textMid), maxLines: 3)),
                 ],
@@ -1312,7 +1312,7 @@ class RpKpiCard extends StatelessWidget {
                 const SizedBox(width: Sp.sm),
                 // ثلاثة أسطر حدّاً بأضيق شاشة بخطٍّ عريض («تنتهي مهلتهم خلال يوم») — بالعرض المعتاد سطرٌ أو اثنان كما كان
                 Expanded(child: Text(kpi.label, style: AppType.label(color: AppColors.textMid), maxLines: 3)),
-                if (onTap != null) Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+                if (onTap != null) Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
               ],
             ),
             const SizedBox(height: Sp.sm),
@@ -1490,7 +1490,7 @@ class RpTrendCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.chartSpline,
+            icon: LucideIcons.chartSpline300,
             title: title,
             tone: RpTone.info,
             trailing: Row(
@@ -1606,7 +1606,7 @@ class RpBreakdownCard extends StatelessWidget {
     this.unit = 'حركة',
     this.countOnly = false,
     this.title = 'قسّم حسب',
-    this.icon = LucideIcons.chartPie,
+    this.icon = LucideIcons.chartPie300,
     this.onShare,
     this.empty = 'لا حركات بهذه الفترة',
     this.fold});
@@ -1860,7 +1860,7 @@ class RpSearchBox extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.search, size: 17, color: AppColors.textLow),
+          Icon(LucideIcons.search300, size: 17, color: AppColors.textLow),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: onChanged == null
@@ -1914,7 +1914,7 @@ class RpDayHead extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(LucideIcons.calendar, size: 14, color: AppColors.textMid),
+                    Icon(LucideIcons.calendar300, size: 14, color: AppColors.textMid),
                     const SizedBox(width: Sp.x6),
                     Directionality(textDirection: TextDirection.ltr, child: Text(d.date, style: AppType.bodyBold(color: AppColors.textHi))),
                   ],
@@ -1997,7 +1997,7 @@ class RpRowsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered300,
             title: title,
             tone: RpTone.neutral,
             trailing: Text('${formatIQD(total)} $unit', style: AppType.pillBold(color: AppColors.textMid)),
@@ -2154,7 +2154,7 @@ class RpSortChips extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(LucideIcons.arrowDownUp, size: 14, color: AppColors.textMid),
+          Icon(LucideIcons.arrowDownUp300, size: 14, color: AppColors.textMid),
           const SizedBox(width: Sp.xs),
           Text(label, style: AppType.microBold(color: AppColors.textMid)),
         ],
@@ -2212,7 +2212,7 @@ class RpSortChips extends StatelessWidget {
                 Text(f.label, style: AppType.microBold(color: on ? AppColors.brand : AppColors.textMid), maxLines: 1),
                 if (on) ...[
                   const SizedBox(width: Sp.xxs),
-                  Icon(v.dir == OrderDir.asc ? LucideIcons.arrowUp : LucideIcons.arrowDown, size: 14, color: AppColors.brand),
+                  Icon(v.dir == OrderDir.asc ? LucideIcons.arrowUp300 : LucideIcons.arrowDown300, size: 14, color: AppColors.brand),
                 ],
               ],
             ),
@@ -2259,11 +2259,11 @@ class RpExportBar extends StatelessWidget {
         );
     return Row(
       children: [
-        b(LucideIcons.fileText, 'PDF', AppColors.error, onPdf),
+        b(LucideIcons.fileText300, 'PDF', AppColors.error, onPdf),
         const SizedBox(width: Sp.sm),
-        b(LucideIcons.sheet, 'Excel', AppColors.success, onExcel),
+        b(LucideIcons.sheet300, 'Excel', AppColors.success, onExcel),
         const SizedBox(width: Sp.sm),
-        b(LucideIcons.messageCircle, 'واتساب', AppColors.channelWhatsApp, onShare),
+        b(LucideIcons.messageCircle300, 'واتساب', AppColors.channelWhatsApp, onShare),
       ],
     );
   }
@@ -2280,7 +2280,7 @@ Widget _balanceLine(num b) {
     padding: const EdgeInsets.only(top: 2),
     child: Row(
       children: [
-        Icon(b < 0 ? LucideIcons.trendingDown : (b > 0 ? LucideIcons.trendingUp : LucideIcons.check), size: 11, color: color),
+        Icon(b < 0 ? LucideIcons.trendingDown300 : (b > 0 ? LucideIcons.trendingUp300 : LucideIcons.check300), size: 11, color: color),
         const SizedBox(width: Sp.xs),
         Flexible(
             child: Text(rpBalanceText(b), style: AppType.microBold(color: color), maxLines: 2, overflow: TextOverflow.ellipsis)),

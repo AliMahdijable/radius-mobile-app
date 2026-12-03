@@ -370,7 +370,7 @@ void main() {
     }
 
     Future<void> gear() async {
-      await t.tap(find.byIcon(LucideIcons.settings));
+      await t.tap(find.byIcon(LucideIcons.settings300));
       await settle(2);
       expect(find.byType(DeviceConfigSheet), findsOneWidget);
     }

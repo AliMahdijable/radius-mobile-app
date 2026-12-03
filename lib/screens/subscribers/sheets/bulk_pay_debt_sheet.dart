@@ -266,7 +266,7 @@ class _BulkPayDebtSheetState extends State<_BulkPayDebtSheet> {
     final s = _summary;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         title: 'sheets.bulk_pay_debt_title'.tr(),
         subtitle: '${_rows.length} مشترك',
         tint: AppColors.brandAccent,
@@ -281,7 +281,7 @@ class _BulkPayDebtSheetState extends State<_BulkPayDebtSheet> {
                 'amt':
                     '$kCurrencyCode ${formatIQD(s.totalCash.round())}'
               }),
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         color: AppColors.brandAccent,
         enabled: _canSubmit,
         busy: _submitting,
@@ -477,7 +477,7 @@ class _PayRowCard extends StatelessWidget {
               if (row.ok != null) ...[
                 const SizedBox(width: 6),
                 Icon(
-                  row.ok! ? LucideIcons.circleCheck : LucideIcons.circleX,
+                  row.ok! ? LucideIcons.circleCheck300 : LucideIcons.circleX300,
                   color: row.ok! ? AppColors.success : AppColors.error,
                   size: 18,
                 ),
@@ -544,7 +544,7 @@ class _PayRowCard extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    row.payAll ? LucideIcons.squareCheck : LucideIcons.square,
+                    row.payAll ? LucideIcons.squareCheck300 : LucideIcons.square300,
                     color: row.payAll ? accent : AppColors.textMid,
                     size: 16,
                   ),
@@ -571,7 +571,7 @@ class _PayRowCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                Icon(LucideIcons.triangleAlert,
+                Icon(LucideIcons.triangleAlert300,
                     size: 12, color: AppColors.error),
                 const SizedBox(width: 4),
                 Expanded(
@@ -628,7 +628,7 @@ class _RowPreview extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            isCredit ? LucideIcons.circleCheck : LucideIcons.timer,
+            isCredit ? LucideIcons.circleCheck300 : LucideIcons.timer300,
             size: 12,
             color: color,
           ),

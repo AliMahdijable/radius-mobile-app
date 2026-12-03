@@ -31,7 +31,7 @@ class EmployeeCommissionsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.handCoins,
+            icon: LucideIcons.handCoins300,
             title: 'عمولات الموظفين (${empOpsText(c.ops)})',
             tone: RpTone.info,
             trailing: Text(

@@ -119,7 +119,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     // submit button stay visible when the keyboard opens.
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.receipt,
+        icon: LucideIcons.receipt300,
         title: 'إضافة دين',
         subtitle: widget.manager.username,
         subtitleLtr: true,
@@ -129,7 +129,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
       ),
       footer: SheetFooterBar(
         label: _submitting ? 'جارٍ الإضافة...' : 'إضافة الدين',
-        icon: LucideIcons.plus,
+        icon: LucideIcons.plus300,
         color: AppColors.warningFill,
         enabled: _amount > 0 && !_submitting,
         busy: _submitting,
@@ -195,7 +195,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.calendar,
+                    Icon(LucideIcons.calendar300,
                         size: 16, color: AppColors.textMid),
                     const SizedBox(width: 8),
                     Expanded(
@@ -204,7 +204,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                         style: AppType.input(color: AppColors.textHi),
                       ),
                     ),
-                    Icon(LucideIcons.chevronDown,
+                    Icon(LucideIcons.chevronDown300,
                         size: 14, color: AppColors.textLow),
                   ],
                 ),

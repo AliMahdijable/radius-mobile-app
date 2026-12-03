@@ -28,7 +28,7 @@ class _EditManagerSheet extends StatelessWidget {
     return ManagerFormSheet(
       title: 'تعديل مدير',
       subtitle: manager.username,
-      icon: LucideIcons.userCog,
+      icon: LucideIcons.userCog300,
       accent: AppColors.brandAccent,
       submitLabel: 'حفظ',
       requirePassword: false,

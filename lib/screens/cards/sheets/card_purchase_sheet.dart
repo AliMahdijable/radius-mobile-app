@@ -248,7 +248,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
       canPop: !_busy,
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.shoppingCart,
+          icon: LucideIcons.shoppingCart300,
           // كلمة التطبيق «كارتات» لا عنوان الساس («شراء كروت») — اسمٌ واحد للقسم كلّه.
           title: 'cards.purchase_title'.tr(),
           subtitle: 'cards.purchase_subtitle'.tr(),
@@ -260,7 +260,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
               : _confirming && total != null
                   ? 'cards.purchase_confirm'.tr(namedArgs: {'total': cardsMoney(total)})
                   : 'cards.purchase_submit'.tr(),
-          icon: _confirming || _repeatPrompt ? LucideIcons.circleCheck : LucideIcons.shoppingCart,
+          icon: _confirming || _repeatPrompt ? LucideIcons.circleCheck300 : LucideIcons.shoppingCart300,
           color: _confirming || _repeatPrompt ? AppTone.warning.fill : null,
           enabled: _valid,
           busy: _busy,
@@ -293,7 +293,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
         _label('cards.purchase_qty'.tr()),
         Row(
           children: [
-            _stepButton(LucideIcons.minus, (qty ?? 1) > 1 ? () => _setQty((qty ?? 1) - 1) : null),
+            _stepButton(LucideIcons.minus300, (qty ?? 1) > 1 ? () => _setQty((qty ?? 1) - 1) : null),
             const SizedBox(width: 6),
             Expanded(
               child: TextField(
@@ -307,7 +307,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
               ),
             ),
             const SizedBox(width: 6),
-            _stepButton(LucideIcons.plus, (qty ?? 0) < _options.maxQty ? () => _setQty((qty ?? 0) + 1) : null),
+            _stepButton(LucideIcons.plus300, (qty ?? 0) < _options.maxQty ? () => _setQty((qty ?? 0) + 1) : null),
           ],
         ),
         if (_overQty) ...[
@@ -326,7 +326,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
         for (final p in _pending) ...[
           const SizedBox(height: Sp.sm),
           _notice(
-            LucideIcons.circleHelp,
+            LucideIcons.circleHelp300,
             'cards.purchase_unconfirmed'.tr(namedArgs: {
               'cards': cardsCount(context, p.qty),
               'price': cardsMoney(p.value),
@@ -349,7 +349,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
     final known = balance != null;
     return Row(
       children: [
-        Icon(LucideIcons.wallet, size: 16, color: known ? AppColors.textMid : AppTone.warning.fill),
+        Icon(LucideIcons.wallet300, size: 16, color: known ? AppColors.textMid : AppTone.warning.fill),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
@@ -490,7 +490,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
               ] else
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 6),
-                  child: Icon(arrived ? LucideIcons.circleCheck : LucideIcons.circleX, size: 14, color: tone.fill),
+                  child: Icon(arrived ? LucideIcons.circleCheck300 : LucideIcons.circleX300, size: 14, color: tone.fill),
                 ),
               Expanded(
                 child: Text(
@@ -521,7 +521,7 @@ class _CardPurchaseSheetState extends State<CardPurchaseSheet> {
               tooltip: 'common.refresh'.tr(),
               visualDensity: VisualDensity.compact,
               onPressed: _historyLoading ? null : () => _loadHistory(),
-              icon: Icon(LucideIcons.refreshCw, size: 15, color: AppColors.textMid),
+              icon: Icon(LucideIcons.refreshCw300, size: 15, color: AppColors.textMid),
             ),
           ],
         ),

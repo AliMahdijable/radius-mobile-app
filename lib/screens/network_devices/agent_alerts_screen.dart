@@ -171,17 +171,17 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     final st = _st;
     if (_failed || st == null) {
       return [
-        _center(LucideIcons.wifiOff, 'تعذّر جلب الحال الآن', 'اسحب للأسفل لإعادة المحاولة'),
+        _center(LucideIcons.wifiOff300, 'تعذّر جلب الحال الآن', 'اسحب للأسفل لإعادة المحاولة'),
       ];
     }
     if (!st.available) {
       return [
-        _center(LucideIcons.bellOff, 'تنبيهات الأجهزة من الخادم غير مفعّلة لحسابك بعد',
+        _center(LucideIcons.bellOff300, 'تنبيهات الأجهزة من الخادم غير مفعّلة لحسابك بعد',
             'تنبيهات هاتفك (وقسم الأجهزة مفتوح) تبقى كما هي'),
         const SizedBox(height: Sp.md),
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DeviceAlertsScreen())),
-          icon: const Icon(LucideIcons.siren, size: 18),
+          icon: const Icon(LucideIcons.siren300, size: 18),
           label: const Text('تنبيهات هاتفك'),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
@@ -189,7 +189,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     }
     if (!st.canUse) {
       return [
-        _center(LucideIcons.lock, 'لا صلاحيّة', 'يفتحها لك المدير من صلاحيّاتك: «تنبيهات أجهزة الشبكة — القسم»'),
+        _center(LucideIcons.lock300, 'لا صلاحيّة', 'يفتحها لك المدير من صلاحيّاتك: «تنبيهات أجهزة الشبكة — القسم»'),
       ];
     }
     return [
@@ -198,7 +198,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           color: AppColors.warningSoftBg,
           border: AppColors.warningSoftBorder,
           child: Row(children: [
-            Icon(LucideIcons.flaskConical, size: 18, color: AppColors.warningOnSoft),
+            Icon(LucideIcons.flaskConical300, size: 18, color: AppColors.warningOnSoft),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text('تجربة: يُسجَّل ما كان سيُقال لك هنا، ولا يصلك إشعارٌ بعد',
@@ -293,7 +293,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       border: !st.enabled ? null : (bad ? AppColors.dangerSoftBorder : AppColors.successSoftBorder),
       child: Row(children: [
         Icon(
-          !st.enabled ? LucideIcons.bellOff : (bad ? LucideIcons.triangleAlert : LucideIcons.shieldCheck),
+          !st.enabled ? LucideIcons.bellOff300 : (bad ? LucideIcons.triangleAlert300 : LucideIcons.shieldCheck300),
           size: 22,
           color: !st.enabled ? AppColors.textMid : (bad ? AppColors.dangerOnSoft : AppColors.success),
         ),
@@ -327,7 +327,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       padding: const EdgeInsets.only(bottom: Sp.xs),
       child: _box(
         child: Row(children: [
-          Icon(quiet ? LucideIcons.activity : (stale ? LucideIcons.circleHelp : LucideIcons.wifiOff),
+          Icon(quiet ? LucideIcons.activity300 : (stale ? LucideIcons.circleHelp300 : LucideIcons.wifiOff300),
               size: 18, color: quiet ? AppColors.warning : (stale ? AppColors.textMid : AppColors.error)),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -423,7 +423,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _foldHead(
           key: 'aa-how-head',
-          icon: LucideIcons.info,
+          icon: LucideIcons.info300,
           title: 'كيف تُراقَب أجهزتك',
           sub: r != null && r.on ? 'من هاتفك على شبكتك، والخادم عبر VPN وأنت بعيد' : 'من هاتفك وأنت على شبكتك',
           open: _howOpen,
@@ -431,9 +431,9 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         ),
         if (_howOpen) ...[
           const SizedBox(height: Sp.xs),
-          _line(LucideIcons.smartphone, 'من هاتفك وأنت على شبكتك وقسم الأجهزة مفتوح (كلّ 20 ثانية)'),
+          _line(LucideIcons.smartphone300, 'من هاتفك وأنت على شبكتك وقسم الأجهزة مفتوح (كلّ 20 ثانية)'),
           _line(
-            r != null && r.on ? LucideIcons.shieldCheck : LucideIcons.cloudOff,
+            r != null && r.on ? LucideIcons.shieldCheck300 : LucideIcons.cloudOff300,
             r?.text ?? 'الفحص عن بُعد غير مفتوح لحسابك بعد — تُراقَب من هاتفك وأنت على شبكتك',
             color: r != null && r.on ? AppColors.success : null,
           ),
@@ -446,7 +446,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
                 await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ConnVpnScreen()));
                 if (mounted) _load(keepLog: true);
               },
-              icon: const Icon(LucideIcons.shieldPlus, size: 16),
+              icon: const Icon(LucideIcons.shieldPlus300, size: 16),
               label: const Text('ربط VPN'),
             ),
           ),
@@ -476,28 +476,28 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             Text(sub, style: AppType.micro(color: subColor ?? AppColors.textMid)),
           ]),
         ),
-        Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18, color: AppColors.textMid),
+        Icon(open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 18, color: AppColors.textMid),
       ]),
     );
   }
 
   Widget _eventRow(AgentAlertEvent e) {
     final (IconData icon, Color color) = switch (e.kind) {
-      'network_down' => (LucideIcons.globe, AppColors.error),
-      'network_up' => (LucideIcons.globe, AppColors.success),
-      'tower_down' => (LucideIcons.radioTower, AppColors.error),
-      'tower_up' => (LucideIcons.radioTower, AppColors.success),
-      'flap' => (LucideIcons.activity, AppColors.warning),
-      'blip' => (LucideIcons.zap, AppColors.textMid),
-      'up' => (LucideIcons.wifi, AppColors.success),
-      'vital_power' => (LucideIcons.batteryWarning, AppColors.error),
-      'vital_power_ok' => (LucideIcons.plugZap, AppColors.success),
-      'vital_temp' => (LucideIcons.thermometer, AppColors.warning),
-      'vital_cpu' => (LucideIcons.cpu, AppColors.warning),
-      'vital_signal' || 'vital_ccq' => (LucideIcons.signalLow, AppColors.warning),
-      'vital_ok' => (LucideIcons.circleCheck, AppColors.success),
-      'vital_rebase' => (LucideIcons.refreshCw, AppColors.textMid),
-      _ => (LucideIcons.wifiOff, AppColors.error),
+      'network_down' => (LucideIcons.globe300, AppColors.error),
+      'network_up' => (LucideIcons.globe300, AppColors.success),
+      'tower_down' => (LucideIcons.radioTower300, AppColors.error),
+      'tower_up' => (LucideIcons.radioTower300, AppColors.success),
+      'flap' => (LucideIcons.activity300, AppColors.warning),
+      'blip' => (LucideIcons.zap300, AppColors.textMid),
+      'up' => (LucideIcons.wifi300, AppColors.success),
+      'vital_power' => (LucideIcons.batteryWarning300, AppColors.error),
+      'vital_power_ok' => (LucideIcons.plugZap300, AppColors.success),
+      'vital_temp' => (LucideIcons.thermometer300, AppColors.warning),
+      'vital_cpu' => (LucideIcons.cpu300, AppColors.warning),
+      'vital_signal' || 'vital_ccq' => (LucideIcons.signalLow300, AppColors.warning),
+      'vital_ok' => (LucideIcons.circleCheck300, AppColors.success),
+      'vital_rebase' => (LucideIcons.refreshCw300, AppColors.textMid),
+      _ => (LucideIcons.wifiOff300, AppColors.error),
     };
     final tag = switch (e.push) {
       'dry' => 'تجربة',
@@ -559,7 +559,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
             padding: const EdgeInsets.only(bottom: Sp.sm),
             child: TextButton.icon(
               onPressed: () => _editVitals(v.settings),
-              icon: const Icon(LucideIcons.slidersHorizontal, size: 16),
+              icon: const Icon(LucideIcons.slidersHorizontal300, size: 16),
               label: const Text('الحدود'),
             ),
           ),
@@ -569,7 +569,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       else if (v.alerts.isEmpty)
         _box(
           child: Row(children: [
-            Icon(LucideIcons.gauge, size: 18, color: AppColors.success),
+            Icon(LucideIcons.gauge300, size: 18, color: AppColors.success),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -607,7 +607,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _foldHead(
           key: 'aa-power-head',
-          icon: LucideIcons.plugZap,
+          icon: LucideIcons.plugZap300,
           title: 'الكهرباء',
           sub: sub,
           subColor: low > 0 && v.settings.voltOn ? AppColors.error : null,
@@ -654,10 +654,10 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
 
   Widget _vitalRow(AgentVitalAlert a) {
     final icon = switch (a.metric) {
-      'volt' => LucideIcons.batteryWarning,
-      'temp' => LucideIcons.thermometer,
-      'cpu' => LucideIcons.cpu,
-      _ => LucideIcons.signalLow,
+      'volt' => LucideIcons.batteryWarning300,
+      'temp' => LucideIcons.thermometer300,
+      'cpu' => LucideIcons.cpu300,
+      _ => LucideIcons.signalLow300,
     };
     final color = a.metric == 'volt' ? AppColors.error : AppColors.warning;
     // القيمة الآن وتحتها طبيعيّ الجهاز — لا سهم: «24.0V ← 19.9V» كان يُقرأ صعوداً من 19.9 إلى 24.0 (٤ نوفمبر)
@@ -853,7 +853,7 @@ class _VitalsLimitsSheetState extends State<VitalsLimitsSheet> {
             Text(hint, style: AppType.micro(color: AppColors.textMid)),
           ]),
         ),
-        btn(LucideIcons.minus, value - step, 'أقلّ'),
+        btn(LucideIcons.minus300, value - step, 'أقلّ'),
         SizedBox(
           width: 64,
           child: Directionality(
@@ -861,7 +861,7 @@ class _VitalsLimitsSheetState extends State<VitalsLimitsSheet> {
             child: Text('$value$unit', textAlign: TextAlign.center, style: AppType.bodyStrong(color: AppColors.textHi)),
           ),
         ),
-        btn(LucideIcons.plus, value + step, 'أكثر'),
+        btn(LucideIcons.plus300, value + step, 'أكثر'),
       ]),
     );
   }
@@ -871,12 +871,12 @@ class _VitalsLimitsSheetState extends State<VitalsLimitsSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.slidersHorizontal,
+        icon: LucideIcons.slidersHorizontal300,
         title: 'حدود القراءات الحسّاسة',
         subtitle: 'متى نخبرك بكلّ قراءة',
         onClose: () => Navigator.of(context).pop(false),
       ),
-      footer: SheetFooterBar(label: 'حفظ', icon: LucideIcons.check, busy: _busy, onPressed: _save),
+      footer: SheetFooterBar(label: 'حفظ', icon: LucideIcons.check300, busy: _busy, onPressed: _save),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(child: Text('نبّهني بالقراءات الحسّاسة', style: AppType.body(color: AppColors.textHi))),

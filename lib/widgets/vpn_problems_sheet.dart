@@ -100,7 +100,7 @@ Future<void> showVpnProblemsSheet(
             Padding(
               padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.lg, Sp.lg, Sp.sm),
               child: Row(children: [
-                Icon(LucideIcons.triangleAlert, size: 18, color: AppColors.warningOnSoft),
+                Icon(LucideIcons.triangleAlert300, size: 18, color: AppColors.warningOnSoft),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Text(rows.isEmpty ? 'لا مشاكل بآخر فحص' : '${rows.length} بمشكلة بآخر فحص${where == null ? '' : ': $where'}',
@@ -185,7 +185,7 @@ Future<void> showVpnProblemsSheet(
                   Navigator.of(ctx).pop();
                   onSection();
                 },
-                icon: const Icon(LucideIcons.bellRing, size: 16),
+                icon: const Icon(LucideIcons.bellRing300, size: 16),
                 label: const Text('تنبيهات المشتركين'),
               ),
             ),

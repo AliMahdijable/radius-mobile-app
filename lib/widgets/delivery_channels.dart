@@ -21,9 +21,9 @@ extension DeliveryChannelX on DeliveryChannel {
       };
 
   IconData get icon => switch (this) {
-        DeliveryChannel.whatsapp => LucideIcons.messageCircle,
-        DeliveryChannel.telegram => LucideIcons.send,
-        DeliveryChannel.app => LucideIcons.smartphone,
+        DeliveryChannel.whatsapp => LucideIcons.messageCircle300,
+        DeliveryChannel.telegram => LucideIcons.send300,
+        DeliveryChannel.app => LucideIcons.smartphone300,
       };
 
   Color get color => switch (this) {
@@ -150,7 +150,7 @@ class DeliveryChannelsPicker extends StatelessWidget {
               Expanded(
                 child: _Tile(
                   key: const ValueKey('channel-auto'),
-                  icon: LucideIcons.split,
+                  icon: LucideIcons.split300,
                   color: AppColors.brand,
                   label: 'تلقائي',
                   selected: value.auto,
@@ -226,10 +226,10 @@ class _Tile extends StatelessWidget {
     final on = selected && !locked;
     final fg = locked ? AppColors.textLow : (on ? color : AppColors.textMid);
     final mark = locked
-        ? LucideIcons.lock
+        ? LucideIcons.lock300
         : radio
-            ? (on ? LucideIcons.circleCheck : LucideIcons.circle)
-            : (on ? LucideIcons.squareCheck : LucideIcons.square);
+            ? (on ? LucideIcons.circleCheck300 : LucideIcons.circle300)
+            : (on ? LucideIcons.squareCheck300 : LucideIcons.square300);
     final sub = locked ? '${lock!.sent}/${lock!.total}' : (count != null ? '$count' : null);
     return Material(
       color: on ? color.withValues(alpha: 0.12) : AppColors.surfaceInput,

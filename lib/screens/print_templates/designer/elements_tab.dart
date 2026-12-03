@@ -72,7 +72,7 @@ class _QrNote extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: Sp.xs),
       child: Row(
         children: [
-          Icon(LucideIcons.qrCode, size: 14, color: AppColors.textLow),
+          Icon(LucideIcons.qrCode300, size: 14, color: AppColors.textLow),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
@@ -163,7 +163,7 @@ class _ElementRow extends StatelessWidget {
                 else
                   Padding(
                     padding: const EdgeInsets.all(Sp.md),
-                    child: Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+                    child: Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
                   ),
               ],
             ),

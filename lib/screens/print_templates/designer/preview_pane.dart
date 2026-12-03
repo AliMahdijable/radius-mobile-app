@@ -284,7 +284,7 @@ class _NoRaster extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.receipt, size: 28, color: AppColors.textLow),
+            Icon(LucideIcons.receipt300, size: 28, color: AppColors.textLow),
             const SizedBox(height: Sp.sm),
             Text(
               message ?? 'المعاينة غير متاحة على هذا الجهاز',
@@ -294,7 +294,7 @@ class _NoRaster extends StatelessWidget {
             const SizedBox(height: Sp.sm),
             TextButton.icon(
               onPressed: onPrint,
-              icon: Icon(LucideIcons.printer, size: 16, color: AppColors.brand),
+              icon: Icon(LucideIcons.printer300, size: 16, color: AppColors.brand),
               label: Text('اطبع تجربة', style: AppType.bodyStrong(color: AppColors.brand)),
             ),
           ],

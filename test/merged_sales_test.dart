@@ -201,7 +201,7 @@ void main() {
     // زرّ البيع مقفلٌ بسببه — لا شيت ولا طلب
     final fab = find.byType(FloatingActionButton);
     expect(fab, findsOneWidget);
-    expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.lock)), findsOneWidget);
+    expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.lock300)), findsOneWidget);
     await t.tap(fab);
     await t.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('«ايرث لنك» للعرض هنا'), findsNWidgets(2), reason: 'الشريط + رسالة القفل');
@@ -241,7 +241,7 @@ void main() {
     expect(find.textContaining('للعرض هنا'), findsNothing);
     final fab = find.byType(FloatingActionButton);
     expect(fab, findsOneWidget);
-    expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.shoppingCart)), findsOneWidget);
+    expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.shoppingCart300)), findsOneWidget);
     expect(find.text('IQD 90,000'), findsWidgets);
 
     // «الكل» من الشريط يعيد الملخّص
@@ -264,8 +264,8 @@ void main() {
     expect(find.textContaining('للعرض هنا'), findsNothing);
     expect(find.textContaining('البيع والمخزون هنا لشركة «ايرث لنك»'), findsOneWidget);
     final fab = find.byType(FloatingActionButton);
-    expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.shoppingCart)), findsOneWidget, reason: 'البيع مفتوح');
-    expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.lock)), findsNothing);
+    expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.shoppingCart300)), findsOneWidget, reason: 'البيع مفتوح');
+    expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.lock300)), findsNothing);
     await down(t);
   });
 

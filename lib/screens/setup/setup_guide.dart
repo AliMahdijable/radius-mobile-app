@@ -147,49 +147,49 @@ const Map<SetupStepId, SetupStepInfo> kSetupSteps = {
   SetupStepId.channel: SetupStepInfo(
     'قناة رسائل المشتركين',
     'حتى يوصل المشترك تنبيه الانتهاء والدين والوصل — واتساب أو تلغرام، وحدة تكفي',
-    LucideIcons.messagesSquare,
+    LucideIcons.messagesSquare300,
     AppTone.success,
     'اربط',
   ),
   SetupStepId.autoMessages: SetupStepInfo(
     'الرسائل التلقائيّة',
     'تنبيه قرب الانتهاء وتذكير الدين يطلعن وحدهن كل يوم',
-    LucideIcons.bellRing,
+    LucideIcons.bellRing300,
     AppTone.warning,
     'فعّلها',
   ),
   SetupStepId.prices: SetupStepInfo(
     'أسعار البيع للباقات',
     'حتى تطلع أرباحك صحيحة بالتقارير ويعرف موظّفك السعر',
-    LucideIcons.tag,
+    LucideIcons.tag300,
     AppTone.brand,
     'حدّد الأسعار',
   ),
   SetupStepId.agentCode: SetupStepInfo(
     'رمز الوكيل لتطبيق المشترك',
     'مشتركينك يدخلون تطبيق MyServices ويشوفون اشتراكهم ويسدّدون ديونهم',
-    LucideIcons.qrCode,
+    LucideIcons.qrCode300,
     AppTone.info,
     'اعرض الرمز',
   ),
   SetupStepId.devices: SetupStepInfo(
     'أجهزة الشبكة',
     'أضف المايكروتك والأبراج حتى يوصلك إشعار إذا انقطع جهاز',
-    LucideIcons.router,
+    LucideIcons.router300,
     AppTone.brand,
     'أضف جهاز',
   ),
   SetupStepId.employees: SetupStepInfo(
     'الموظّفين',
     'كل موظّف بحسابه وصلاحيّاته، وعمليّاته تنحسب عليه',
-    LucideIcons.users,
+    LucideIcons.users300,
     AppTone.info,
     'أضف موظّف',
   ),
   SetupStepId.expenses: SetupStepInfo(
     'المصاريف',
     'سجّل مصاريفك حتى يطلع صافي ربحك صحيح',
-    LucideIcons.wallet,
+    LucideIcons.wallet300,
     AppTone.danger,
     'سجّل مصروف',
   ),
@@ -245,7 +245,7 @@ class _Card extends StatelessWidget {
         children: [
           Row(
             children: [
-              const _IconBox(icon: LucideIcons.listChecks, tone: AppTone.brand, size: 36),
+              const _IconBox(icon: LucideIcons.listChecks300, tone: AppTone.brand, size: 36),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(
@@ -298,7 +298,7 @@ class _Card extends StatelessWidget {
               _LinkButton(
                 key: const ValueKey('setup-all'),
                 label: 'كلّ الخطوات',
-                icon: LucideIcons.list,
+                icon: LucideIcons.list300,
                 color: AppColors.brand,
                 bold: true,
                 onTap: () => showSetupGuideSheet(context),
@@ -471,7 +471,7 @@ class SetupGuideSummary extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const _IconBox(icon: LucideIcons.listChecks, tone: AppTone.brand, size: 34),
+                    const _IconBox(icon: LucideIcons.listChecks300, tone: AppTone.brand, size: 34),
                     const SizedBox(width: Sp.md),
                     Expanded(
                       child: Column(
@@ -492,7 +492,7 @@ class SetupGuideSummary extends StatelessWidget {
                     _LinkButton(
                       key: const ValueKey('setup-summary-all'),
                       label: 'كلّ الخطوات',
-                      icon: LucideIcons.list,
+                      icon: LucideIcons.list300,
                       color: AppColors.brand,
                       bold: true,
                       onTap: () => showSetupGuideSheet(context),
@@ -541,7 +541,7 @@ class SetupGuideSheet extends StatelessWidget {
         final data = d ?? const SetupGuideData([]);
         return DesignSheet(
           header: SheetHeaderBar(
-            icon: LucideIcons.listChecks,
+            icon: LucideIcons.listChecks300,
             title: 'جهّز حسابك',
             subtitle: setupProgressLine(data),
             onClose: () => Navigator.of(context).pop(),
@@ -568,7 +568,7 @@ class SetupGuideSheet extends StatelessWidget {
                       ? _LinkButton(
                           key: const ValueKey('setup-show'),
                           label: 'أظهر الكارت بالرئيسية',
-                          icon: LucideIcons.eye,
+                          icon: LucideIcons.eye300,
                           color: AppColors.brand,
                           bold: true,
                           onTap: () => SetupGuideState.setHidden(false),
@@ -576,7 +576,7 @@ class SetupGuideSheet extends StatelessWidget {
                       : _LinkButton(
                           key: const ValueKey('setup-hide'),
                           label: 'أخفِ الكارت من الرئيسيّة',
-                          icon: LucideIcons.eyeOff,
+                          icon: LucideIcons.eyeOff300,
                           color: AppColors.textMid,
                           onTap: () {
                             final root = Navigator.of(context);
@@ -639,7 +639,7 @@ class _StepRow extends StatelessWidget {
                     ),
                     if (done) ...[
                       const SizedBox(width: Sp.sm),
-                      const ToneChip(label: 'تمّت', tone: AppTone.success, icon: LucideIcons.check, dense: true),
+                      const ToneChip(label: 'تمّت', tone: AppTone.success, icon: LucideIcons.check300, dense: true),
                     ],
                     if (skipped) ...[
                       const SizedBox(width: Sp.sm),
@@ -663,14 +663,14 @@ class _StepRow extends StatelessWidget {
                         _SmallButton(
                           key: const ValueKey('setup-channel-whatsapp'),
                           label: 'واتساب',
-                          icon: LucideIcons.messageCircle,
+                          icon: LucideIcons.messageCircle300,
                           tone: AppTone.whatsapp,
                           onTap: () => openSetupStep(context, SetupStepId.channel),
                         ),
                         _SmallButton(
                           key: const ValueKey('setup-channel-telegram'),
                           label: 'تلغرام',
-                          icon: LucideIcons.send,
+                          icon: LucideIcons.send300,
                           tone: AppTone.telegram,
                           onTap: () => openSetupStep(context, SetupStepId.channel, telegram: true),
                         ),
@@ -698,7 +698,7 @@ class _StepRow extends StatelessWidget {
                     child: _LinkButton(
                       key: ValueKey('setup-undo-${step.id.name}'),
                       label: 'رجّعها',
-                      icon: LucideIcons.undo2,
+                      icon: LucideIcons.undo2300,
                       color: AppColors.brand,
                       bold: true,
                       onTap: () => _setSkip(context, step.id, false),
@@ -734,7 +734,7 @@ class _StepMark extends StatelessWidget {
         borderRadius: BorderRadius.circular(R.md),
         border: Border.all(color: done ? AppColors.successSoftBorder : AppColors.border),
       )),
-      child: Icon(done ? LucideIcons.check : LucideIcons.skipForward, size: 18, color: done ? AppColors.success : AppColors.textLow),
+      child: Icon(done ? LucideIcons.check300 : LucideIcons.skipForward300, size: 18, color: done ? AppColors.success : AppColors.textLow),
     );
   }
 }

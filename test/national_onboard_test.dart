@@ -314,7 +314,7 @@ void main() {
       await _settle(t);
       final fab = find.widgetWithText(FloatingActionButton, 'إضافة مشترك');
       expect(fab, findsOneWidget);
-      expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.userPlus)), findsOneWidget);
+      expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.userPlus300)), findsOneWidget);
       await t.tap(fab);
       await _settle(t);
       expect(find.text('إرسال الطلب'), findsOneWidget);
@@ -333,7 +333,7 @@ void main() {
       await _settle(t);
       final fab = find.widgetWithText(FloatingActionButton, 'إضافة مشترك');
       expect(fab, findsOneWidget);
-      expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.lock)), findsOneWidget);
+      expect(find.descendant(of: fab, matching: find.byIcon(LucideIcons.lock300)), findsOneWidget);
       await t.tap(fab);
       await _settle(t);
       expect(find.text('إرسال الطلب'), findsNothing);

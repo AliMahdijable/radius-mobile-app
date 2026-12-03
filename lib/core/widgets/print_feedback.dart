@@ -220,7 +220,7 @@ class _ReceiptPrinterProblemSheetState extends State<_ReceiptPrinterProblemSheet
     final uncertain = _r.uncertain;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: uncertain ? LucideIcons.triangleAlert : LucideIcons.printer,
+        icon: uncertain ? LucideIcons.triangleAlert300 : LucideIcons.printer300,
         title: uncertain ? 'receipt_printer.uncertain_title'.tr() : 'receipt_printer.failed_title'.tr(),
         subtitle: '',
         tint: tone.fill,
@@ -232,7 +232,7 @@ class _ReceiptPrinterProblemSheetState extends State<_ReceiptPrinterProblemSheet
         label: _blocked
             ? 'receipt_printer.open_settings'.tr()
             : (uncertain ? 'receipt_printer.reprint'.tr() : 'receipt_printer.try_again'.tr()),
-        icon: _blocked ? LucideIcons.settings : LucideIcons.printer,
+        icon: _blocked ? LucideIcons.settings300 : LucideIcons.printer300,
         color: tone.fill,
         busy: _busy,
         onPressed: _act,

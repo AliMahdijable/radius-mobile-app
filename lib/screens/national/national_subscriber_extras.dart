@@ -44,11 +44,11 @@ extension on NationalSheetSection {
       };
 
   IconData get icon => switch (this) {
-        NationalSheetSection.wallet => LucideIcons.wallet,
-        NationalSheetSection.errors => LucideIcons.circleAlert,
-        NationalSheetSection.tickets => LucideIcons.headset,
-        NationalSheetSection.tasks => LucideIcons.listChecks,
-        NationalSheetSection.sessions => LucideIcons.history,
+        NationalSheetSection.wallet => LucideIcons.wallet300,
+        NationalSheetSection.errors => LucideIcons.circleAlert300,
+        NationalSheetSection.tickets => LucideIcons.headset300,
+        NationalSheetSection.tasks => LucideIcons.listChecks300,
+        NationalSheetSection.sessions => LucideIcons.history300,
       };
 
   /// مفاتيح الموظّف (أيٌّ منها — من كتالوجه القائم، كما يفحصها الخادم §9؛ لا مفتاح جديد).
@@ -258,7 +258,7 @@ class _NationalSubscriberExtrasState extends State<NationalSubscriberExtras> {
                 children: [
                   Row(
                     children: [
-                      Icon(LucideIcons.landmark, size: 18, color: AppColors.brandAccent),
+                      Icon(LucideIcons.landmark300, size: 18, color: AppColors.brandAccent),
                       const SizedBox(width: Sp.sm),
                       Expanded(
                         child: Text('من بوّابة الوطني', style: AppType.cardTitle(), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -374,7 +374,7 @@ class _NationalSubscriberExtrasState extends State<NationalSubscriberExtras> {
       padding: const EdgeInsets.symmetric(vertical: Sp.sm),
       child: Row(
         children: [
-          Icon(b.locked ? LucideIcons.lock : LucideIcons.wallet, size: 16, color: b.locked ? AppColors.textLow : AppColors.success),
+          Icon(b.locked ? LucideIcons.lock300 : LucideIcons.wallet300, size: 16, color: b.locked ? AppColors.textLow : AppColors.success),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text('رصيد محفظة المشترك', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textLabel)),
@@ -434,7 +434,7 @@ class _TopupChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(R.chip), border: Border.all(color: AppColors.border)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(locked ? LucideIcons.lock : LucideIcons.circlePlus, size: 14, color: fg),
+            Icon(locked ? LucideIcons.lock300 : LucideIcons.circlePlus300, size: 14, color: fg),
             const SizedBox(width: Sp.xs),
             Text('تعبئة', style: AppType.label(color: fg)),
           ]),
@@ -473,7 +473,7 @@ class _SectionChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(locked ? LucideIcons.lock : icon, size: 14, color: locked ? LockedStyle.glyph : fg),
+                Icon(locked ? LucideIcons.lock300 : icon, size: 14, color: locked ? LockedStyle.glyph : fg),
                 const SizedBox(width: 5),
                 Text(label, style: AppType.label(color: fg)),
               ],
@@ -518,10 +518,10 @@ class _ErrorRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: Sp.sm),
       child: Row(
         children: [
-          Icon(LucideIcons.circleAlert, size: 16, color: AppColors.error),
+          Icon(LucideIcons.circleAlert300, size: 16, color: AppColors.error),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
-          TextButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw, size: 15), label: const Text('إعادة')),
+          TextButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.refreshCw300, size: 15), label: const Text('إعادة')),
         ],
       ),
     );
@@ -620,7 +620,7 @@ class _ErrorLine extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(LucideIcons.circleAlert, size: 15, color: AppColors.warning),
+            child: Icon(LucideIcons.circleAlert300, size: 15, color: AppColors.warning),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -682,7 +682,7 @@ class _TicketLine extends StatelessWidget {
             ToneChip(label: st.label, tone: st.tone, dense: true),
             if (onTap != null) ...[
               const SizedBox(width: Sp.xs),
-              Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ],
           ],
         ),
@@ -706,7 +706,7 @@ class _TaskLine extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: Sp.sm + 2),
         child: Row(
           children: [
-            Icon(LucideIcons.clipboardList, size: 16, color: AppColors.textMid),
+            Icon(LucideIcons.clipboardList300, size: 16, color: AppColors.textMid),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(nationalTaskTitle(t.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.label(color: AppColors.textHi)),
@@ -714,7 +714,7 @@ class _TaskLine extends StatelessWidget {
             if (onTap != null) ...[
               const SizedBox(width: Sp.xs),
               Text('التفاصيل', style: AppType.micro(color: AppColors.textMid)),
-              Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ],
           ],
         ),

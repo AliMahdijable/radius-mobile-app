@@ -47,7 +47,7 @@ class NationalUnconfirmedBox extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(LucideIcons.triangleAlert, size: 18, color: AppColors.warningOnSoft),
+          Icon(LucideIcons.triangleAlert300, size: 18, color: AppColors.warningOnSoft),
           const SizedBox(width: Sp.sm),
           Expanded(child: Text(text, style: AppType.body(color: AppColors.warningOnSoft).copyWith(height: 1.5))),
         ],
@@ -195,7 +195,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
         message: 'إن أغلقت الآن فتحقّق من قائمة التذاكر قبل فتح غيرها.',
         confirmLabel: 'إغلاق',
         cancelLabel: 'البقاء',
-        icon: LucideIcons.triangleAlert,
+        icon: LucideIcons.triangleAlert300,
         tone: AppTone.warning,
       );
       if (go != true || !mounted) return;
@@ -211,7 +211,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
     final zones = widget.lookups.zones ?? const <NationalLookupItem>[];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.headset,
+        icon: LucideIcons.headset300,
         title: 'تذكرة جديدة',
         subtitle: 'تُفتح باسم حسابك في بوّابة الوطني',
         onClose: _close,
@@ -221,7 +221,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
         children: [
           SheetSegmented(
             labels: const ['لمشترك', 'للزون'],
-            icons: const [LucideIcons.user, LucideIcons.building2],
+            icons: const [LucideIcons.user300, LucideIcons.building2300],
             selectedIndex: _kind,
             onSelect: (i) {
               if (frozen) return;
@@ -250,7 +250,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
             maxLength: NationalPortalApi.summaryMax,
             maxLines: 2,
             enabled: !frozen,
-            icon: LucideIcons.type,
+            icon: LucideIcons.type300,
           ),
           const SizedBox(height: Sp.lg),
           _labelWithCount('وصف المشكلة', _details.text.trim().runes.length, NationalPortalApi.detailsMax),
@@ -262,7 +262,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
             minLines: 4,
             maxLines: 8,
             enabled: !frozen,
-            icon: LucideIcons.alignRight,
+            icon: LucideIcons.alignRight300,
           ),
           if (_unconfirmed != null) ...[
             const SizedBox(height: Sp.lg),
@@ -272,7 +272,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
       ),
       footer: SheetFooterBar(
         label: _unconfirmed != null ? 'تحقّق' : 'فتح التذكرة',
-        icon: _unconfirmed != null ? LucideIcons.refreshCw : LucideIcons.plus,
+        icon: _unconfirmed != null ? LucideIcons.refreshCw300 : LucideIcons.plus300,
         busy: _busy,
         enabled: _ready,
         onPressed: _submit,
@@ -321,7 +321,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
               IconButton(
                 tooltip: 'تغيير المشترك',
                 onPressed: frozen ? null : () => setState(() => _target = null),
-                icon: Icon(LucideIcons.x, size: 18, color: AppColors.textMid),
+                icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textMid),
               ),
             ],
           ),
@@ -355,7 +355,7 @@ class _NationalNewTicketSheetState extends State<NationalNewTicketSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.user, size: 16, color: AppColors.textMid),
+                    Icon(LucideIcons.user300, size: 16, color: AppColors.textMid),
                     const SizedBox(width: Sp.sm),
                     Expanded(child: Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi))),
                     const SizedBox(width: Sp.sm),
@@ -492,7 +492,7 @@ class _NationalCommentBoxState extends State<NationalCommentBox> {
           minLines: 2,
           maxLines: 5,
           enabled: !_busy && !locked,
-          icon: LucideIcons.messageSquare,
+          icon: LucideIcons.messageSquare300,
         ),
         const SizedBox(height: Sp.sm),
         Row(
@@ -501,7 +501,7 @@ class _NationalCommentBoxState extends State<NationalCommentBox> {
             const Spacer(),
             FilledButton.icon(
               onPressed: locked ? () => showNoPermission(context, action: true) : (_busy || n == 0 ? null : _send),
-              icon: Icon(locked ? LucideIcons.lock : LucideIcons.send, size: 16),
+              icon: Icon(locked ? LucideIcons.lock300 : LucideIcons.send300, size: 16),
               label: Text(_busy ? 'جارٍ الإرسال…' : 'إرسال'),
               style: FilledButton.styleFrom(
                 backgroundColor: locked ? AppColors.surfaceDisabled : AppColors.brand,
@@ -628,7 +628,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     Theme.of(context); // theme-dep
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.calendarClock,
+        icon: LucideIcons.calendarClock300,
         title: widget.current == null ? 'تحديد موعد الزيارة' : 'تغيير موعد الزيارة',
         subtitle: 'بتوقيت بغداد',
         onClose: () => Navigator.of(context).pop(_unconfirmed != null),
@@ -638,9 +638,9 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
         children: [
           Row(
             children: [
-              Expanded(child: _pickBox(LucideIcons.calendar, 'اليوم', _date == null ? 'اختر اليوم' : _dateStr, _busy ? null : _pickDate)),
+              Expanded(child: _pickBox(LucideIcons.calendar300, 'اليوم', _date == null ? 'اختر اليوم' : _dateStr, _busy ? null : _pickDate)),
               const SizedBox(width: Sp.sm),
-              Expanded(child: _pickBox(LucideIcons.clock, 'الساعة', _timeStr, _busy ? null : _pickTime)),
+              Expanded(child: _pickBox(LucideIcons.clock300, 'الساعة', _timeStr, _busy ? null : _pickTime)),
             ],
           ),
           const SizedBox(height: Sp.sm),
@@ -666,7 +666,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
       ),
       footer: SheetFooterBar(
         label: 'حفظ الموعد',
-        icon: LucideIcons.calendarCheck,
+        icon: LucideIcons.calendarCheck300,
         busy: _busy,
         enabled: _ready && _unconfirmed == null,
         onPressed: _save,
@@ -717,7 +717,7 @@ Future<bool> nationalCancelRequest(BuildContext context, {required String id, re
     message: 'إلغاء «$label» في بوّابة المشروع الوطني؟ لا رجوع بعد الإلغاء.',
     confirmLabel: 'إلغاء الطلب',
     cancelLabel: 'تراجع',
-    icon: LucideIcons.circleX,
+    icon: LucideIcons.circleX300,
     tone: AppTone.danger,
   );
   if (go != true || !context.mounted) return false;

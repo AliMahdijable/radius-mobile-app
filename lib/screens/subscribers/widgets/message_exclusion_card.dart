@@ -73,7 +73,7 @@ class MessageExclusionCard extends StatelessWidget {
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Icon(LucideIcons.bellOff, size: 16, color: AppColors.warningOnSoft),
+                        child: Icon(LucideIcons.bellOff300, size: 16, color: AppColors.warningOnSoft),
                       ),
                       const SizedBox(width: Sp.sm),
                       Expanded(
@@ -111,7 +111,7 @@ class MessageExclusionCard extends StatelessWidget {
                       ),
                       TextButton.icon(
                         onPressed: canEdit ? onEdit : null,
-                        icon: Icon(canEdit ? LucideIcons.pencil : LucideIcons.lock, size: 15),
+                        icon: Icon(canEdit ? LucideIcons.pencil300 : LucideIcons.lock300, size: 15),
                         label: const Text('تعديل'),
                       ),
                     ],
@@ -355,7 +355,7 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
     final canAllow = existing || widget.alreadyExcluded > 0;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.bellOff,
+        icon: LucideIcons.bellOff300,
         title: existing ? 'الرسائل الموقوفة' : 'إيقاف الرسائل',
         subtitle: widget.subtitle,
         tint: AppColors.warningOnSoft,
@@ -434,7 +434,7 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
                 key: const ValueKey('mx-allow'),
                 onPressed: _busy ? null : _allow,
                 style: TextButton.styleFrom(foregroundColor: AppColors.success),
-                icon: const Icon(LucideIcons.bellRing, size: 16),
+                icon: const Icon(LucideIcons.bellRing300, size: 16),
                 label: Text(_bulk ? 'السماح بالرسائل لمن أُوقفت عنه منهم' : 'السماح بالرسائل — تعود تصله'),
               ),
             ),
@@ -443,7 +443,7 @@ class _ExclusionSheetState extends State<_ExclusionSheet> {
       ),
       footer: SheetFooterBar(
         label: existing ? 'حفظ' : (_bulk ? 'إيقاف الرسائل عنهم' : 'إيقاف الرسائل'),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: _valid && _changed,
         onPressed: _save,

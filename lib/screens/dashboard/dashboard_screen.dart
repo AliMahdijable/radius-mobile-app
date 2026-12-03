@@ -940,7 +940,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   )
                 : LockedCard(
                     title: 'nav.subscribers'.tr(),
-                    icon: LucideIcons.users,
+                    icon: LucideIcons.users300,
                     block: true,
                     // ارتفاع البطاقة الحيّة (هيكلها المقيس).
                     height: 285,
@@ -989,7 +989,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ? null
         : (_canPackages
                 ? const PackagesSummaryCard()
-                : LockedCard(title: 'pkgdist.card_title'.tr(), icon: LucideIcons.package))
+                : LockedCard(title: 'pkgdist.card_title'.tr(), icon: LucideIcons.package300))
             .animate()
             .fadeIn(
               delay: const Duration(milliseconds: 200),
@@ -1103,7 +1103,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       if (!_elEmployee) const SubscriptionChip(),
                       if (_freshAt != null) DeskFreshness(at: _freshAt!),
                       DeskIconButton(
-                        icon: LucideIcons.refreshCw,
+                        icon: LucideIcons.refreshCw300,
                         tooltip: 'desktop.refresh'.tr(),
                         onTap: () => Future.wait(
                             [_loadIdentity(), _refreshLive(fresh: true)]),
@@ -1368,7 +1368,7 @@ class _ActivitiesError extends StatelessWidget {
       )),
       child: Column(
         children: [
-          Icon(LucideIcons.triangleAlert, color: AppColors.error, size: 28),
+          Icon(LucideIcons.triangleAlert300, color: AppColors.error, size: 28),
           const SizedBox(height: Sp.sm),
           Text('dashboard.recent_fetch_failed'.tr(),
               style: AppType.label(color: AppColors.error)
@@ -1399,7 +1399,7 @@ class _NoActivitiesYet extends StatelessWidget {
       )),
       child: Column(
         children: [
-          Icon(LucideIcons.inbox, color: AppColors.textLow, size: 32),
+          Icon(LucideIcons.inbox300, color: AppColors.textLow, size: 32),
           const SizedBox(height: Sp.sm),
           Text('dashboard.no_activity_today'.tr(),
               style: AppType.label(color: AppColors.textMid)
@@ -1870,7 +1870,7 @@ class _AllHidden extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: Sp.mega),
       child: Column(
         children: [
-          Icon(LucideIcons.eyeOff, size: 32, color: AppColors.textLow),
+          Icon(LucideIcons.eyeOff300, size: 32, color: AppColors.textLow),
           const SizedBox(height: Sp.sm),
           Text(
             'كلّ أقسام الرئيسيّة مخفيّة',
@@ -1912,7 +1912,7 @@ class _MergedWaSheet extends StatelessWidget {
     final hasOpen = wa.rows.any((r) => openAdmin != null && openAdmin!.isNotEmpty && r.company.adminId == openAdmin);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.messageCircle,
+        icon: LucideIcons.messageCircle300,
         title: 'dashboard.wa_sheet_title'.tr(),
         subtitle: 'dashboard.wa_merged'.tr(args: ['${wa.connected}', '${wa.total}']),
         onClose: () => Navigator.of(context).pop(),
@@ -1920,7 +1920,7 @@ class _MergedWaSheet extends StatelessWidget {
       footer: canOpen && hasOpen
           ? SheetFooterBar(
               label: 'dashboard.wa_open_mine'.trm(),
-              icon: LucideIcons.messageCircle,
+              icon: LucideIcons.messageCircle300,
               enabled: true,
               busy: false,
               onPressed: () => Navigator.of(context).pop(true),

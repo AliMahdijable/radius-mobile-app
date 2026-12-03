@@ -115,7 +115,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
       message: 'اخترت أجهزةً ولم تحفظ. تخرج وتُترك كما كانت؟',
       confirmLabel: 'اخرج بلا حفظ',
       cancelLabel: 'ابقَ',
-      icon: LucideIcons.triangleAlert,
+      icon: LucideIcons.triangleAlert300,
       tone: AppTone.warning,
     );
     return leave == true;
@@ -164,7 +164,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
             elevation: 0,
             leading: IconButton(
               tooltip: 'إغلاق',
-              icon: const Icon(LucideIcons.x, size: 20),
+              icon: const Icon(LucideIcons.x300, size: 20),
               onPressed: () => Navigator.maybePop(context),
             ),
           ),
@@ -309,7 +309,7 @@ class _TowerAssignScreenState extends State<TowerAssignScreen> {
                     borderRadius: BorderRadius.circular(R.check),
                     border: Border.all(color: on ? AppColors.brand : AppColors.textLow, width: 1.5),
                   ), animated: true),
-                  child: on ? const Icon(LucideIcons.check, size: 15, color: AppColors.onBrand) : null,
+                  child: on ? const Icon(LucideIcons.check300, size: 15, color: AppColors.onBrand) : null,
                 ),
                 const SizedBox(width: 10),
                 SizedBox(

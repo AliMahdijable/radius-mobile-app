@@ -229,7 +229,7 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(LucideIcons.activity,
+                          Icon(LucideIcons.activity300,
                               size: 36, color: AppColors.textLow),
                           const SizedBox(height: 10),
                           Text(
@@ -269,24 +269,24 @@ class _MovementCard extends StatelessWidget {
 
   ({IconData icon, Color color}) get _style {
     if (movement.rowType == 'debt_created') {
-      return (icon: LucideIcons.receipt, color: AppColors.brandAccent);
+      return (icon: LucideIcons.receipt300, color: AppColors.brandAccent);
     }
     if (movement.rowType == 'debt_payment') {
-      return (icon: LucideIcons.banknote, color: AppColors.brandAccent);
+      return (icon: LucideIcons.banknote300, color: AppColors.brandAccent);
     }
     switch (movement.subKind) {
       case 'deposit_cash':
-        return (icon: LucideIcons.plus, color: AppColors.success);
+        return (icon: LucideIcons.plus300, color: AppColors.success);
       case 'deposit_loan':
-        return (icon: LucideIcons.plus, color: AppColors.warning);
+        return (icon: LucideIcons.plus300, color: AppColors.warning);
       case 'withdraw':
-        return (icon: LucideIcons.circleMinus, color: AppColors.error);
+        return (icon: LucideIcons.circleMinus300, color: AppColors.error);
       case 'points':
-        return (icon: LucideIcons.star, color: AppColors.brandAccent);
+        return (icon: LucideIcons.star300, color: AppColors.brandAccent);
       case 'sas_pay_debt':
-        return (icon: LucideIcons.banknote, color: AppColors.warning);
+        return (icon: LucideIcons.banknote300, color: AppColors.warning);
       default:
-        return (icon: LucideIcons.activity, color: AppColors.textMid);
+        return (icon: LucideIcons.activity300, color: AppColors.textMid);
     }
   }
 
@@ -373,7 +373,7 @@ class _MovementCard extends StatelessWidget {
             ),
           ),
           PopupMenuButton<String>(
-            icon: Icon(LucideIcons.ellipsisVertical,
+            icon: Icon(LucideIcons.ellipsisVertical300,
                 size: 16, color: AppColors.textMid),
             onSelected: (v) {
               if (v == 'edit' && onEdit != null) onEdit!();
@@ -384,7 +384,7 @@ class _MovementCard extends StatelessWidget {
                 const PopupMenuItem(
                   value: 'edit',
                   child: Row(children: [
-                    Icon(LucideIcons.pencil, size: 14),
+                    Icon(LucideIcons.pencil300, size: 14),
                     SizedBox(width: 6),
                     Text('تعديل'),
                   ]),
@@ -392,7 +392,7 @@ class _MovementCard extends StatelessWidget {
               const PopupMenuItem(
                 value: 'delete',
                 child: Row(children: [
-                  Icon(LucideIcons.trash2, size: 14),
+                  Icon(LucideIcons.trash2300, size: 14),
                   SizedBox(width: 6),
                   Text('حذف من السجل'),
                 ]),

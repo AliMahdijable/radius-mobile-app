@@ -252,7 +252,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
         primary: DeskPrimaryButton(
-          icon: LucideIcons.plus,
+          icon: LucideIcons.plus300,
           label: 'common.add'.tr(),
           onTap: _openAdd,
         ),
@@ -263,7 +263,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               backgroundColor: accent,
               foregroundColor: AppColors.onBrand,
               onPressed: _openAdd,
-              icon: const Icon(LucideIcons.plus, size: 16),
+              icon: const Icon(LucideIcons.plus300, size: 16),
               label: Text('common.add'.tr()),
             ),
       body: SafeArea(
@@ -301,7 +301,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     const SizedBox(height: Sp.md),
                     RpHeroKpi(
                       key: const ValueKey('exp-total'),
-                      kpi: RpKpi(id: 'total', label: 'exp.total_expenses'.tr(), value: _total, icon: LucideIcons.receiptText, tone: RpTone.loss),
+                      kpi: RpKpi(id: 'total', label: 'exp.total_expenses'.tr(), value: _total, icon: LucideIcons.receiptText300, tone: RpTone.loss),
                       compareWith: '',
                       spark: const [],
                       note: '${formatIQD(_rows.length)} عملية · ${_range.name}',
@@ -358,7 +358,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered300,
             title: 'more.expenses'.tr(),
             tone: RpTone.neutral,
             trailing: Text('${formatIQD(_rows.length)} مصروف', style: AppType.pillBold(color: AppColors.textMid)),
@@ -366,7 +366,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           // لا مصاريف بالفترة: داخل البطاقة نفسها لا صندوقٌ كبير وحده (لقطة المالك ٢٣ نوفمبر)
           if (_rows.isEmpty) ...[
             const SizedBox(height: Sp.lg),
-            Icon(LucideIcons.receiptText, size: 30, color: AppColors.textLow),
+            Icon(LucideIcons.receiptText300, size: 30, color: AppColors.textLow),
             const SizedBox(height: Sp.sm),
             Text('exp.empty_range'.tr(), textAlign: TextAlign.center, style: AppType.bodyBold(color: AppColors.textHi)),
             const SizedBox(height: Sp.xxs),
@@ -439,7 +439,7 @@ class _ExpenseTile extends StatelessWidget {
           child: Row(
             children: [
               RpIconBox(
-                icon: row.isPayslip ? LucideIcons.users : (row.isRecurring ? LucideIcons.repeat : LucideIcons.receiptText),
+                icon: row.isPayslip ? LucideIcons.users300 : (row.isRecurring ? LucideIcons.repeat300 : LucideIcons.receiptText300),
                 tone: RpTone.loss,
                 size: 36,
               ),
@@ -469,7 +469,7 @@ class _ExpenseTile extends StatelessWidget {
                         // «من مالي الخاص» (٢٣ نوفمبر): «· من مال المدير» — لا يُحسب على الصندوق
                         label: '${(row.payslipEmployee ?? '').isEmpty ? 'exp.payslip_chip'.tr(namedArgs: {'n': '${row.payslipNumber}'}) : '${'exp.payslip_chip'.tr(namedArgs: {'n': '${row.payslipNumber}'})} · ${row.payslipEmployee}'}'
                             '${row.payslipOwn ? ' · من مال المدير' : ''}',
-                        icon: LucideIcons.users,
+                        icon: LucideIcons.users300,
                         tone: AppTone.brand,
                       ),
                     ],
@@ -479,7 +479,7 @@ class _ExpenseTile extends StatelessWidget {
                         // «ثابتة · 2026/10» — الشهر بالشارة لا بلاحقة الملاحظة.
                         label:
                             (row.recurringPeriod ?? '').isEmpty ? 'rexp.badge'.tr() : '${'rexp.badge'.tr()} · ${iqPeriodLabel(row.recurringPeriod)}',
-                        icon: LucideIcons.repeat,
+                        icon: LucideIcons.repeat300,
                         tone: AppTone.info,
                       ),
                     ],
@@ -503,7 +503,7 @@ class _ExpenseTile extends StatelessWidget {
                   padding: const EdgeInsetsDirectional.only(start: Sp.x6),
                   child: ToneChip(
                     label: 'exp.locked_chip'.tr(namedArgs: {'n': '${row.settlementNumber}'}),
-                    icon: LucideIcons.lock,
+                    icon: LucideIcons.lock300,
                     dense: true,
                   ),
                 )
@@ -511,11 +511,11 @@ class _ExpenseTile extends StatelessWidget {
                 // صرفيّة كشف راتب: لا حذف من هنا (قفلٌ بمكان الزرّ)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(start: Sp.x6, end: Sp.xs),
-                  child: Icon(LucideIcons.lock, size: 14, color: AppColors.textLow),
+                  child: Icon(LucideIcons.lock300, size: 14, color: AppColors.textLow),
                 )
               else
                 IconButton(
-                  icon: Icon(LucideIcons.trash2, size: 15, color: AppColors.error),
+                  icon: Icon(LucideIcons.trash2300, size: 15, color: AppColors.error),
                   onPressed: onDelete,
                   tooltip: 'common.delete'.tr(),
                   splashRadius: 18,

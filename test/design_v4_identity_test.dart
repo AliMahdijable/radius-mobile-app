@@ -121,7 +121,7 @@ class _IdentityBoard extends StatelessWidget {
             _section('الحالة الفارغة'),
             _card(
               child: const ListEmptyNote(
-                icon: LucideIcons.inbox,
+                icon: LucideIcons.inbox300,
                 title: 'لا يوجد مشترك في هذا الفلتر',
                 hint: 'غيّر الفلتر أو ابحث باسمٍ آخر',
               ),

@@ -278,8 +278,8 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
               if (_meta.cap('transfers')) ...[
                 SegmentedButton<bool>(
                   segments: const [
-                    ButtonSegment(value: false, label: Text('محفظتي'), icon: Icon(LucideIcons.walletCards, size: 16)),
-                    ButtonSegment(value: true, label: Text('التحويلات'), icon: Icon(LucideIcons.arrowLeftRight, size: 16)),
+                    ButtonSegment(value: false, label: Text('محفظتي'), icon: Icon(LucideIcons.walletCards300, size: 16)),
+                    ButtonSegment(value: true, label: Text('التحويلات'), icon: Icon(LucideIcons.arrowLeftRight300, size: 16)),
                   ],
                   selected: {_transfers},
                   showSelectedIcon: false,
@@ -348,7 +348,7 @@ class _NationalWalletScreenState extends State<NationalWalletScreen> {
           text: _q.isEmpty && _active == 0 && _group.isEmpty
               ? 'لا توجد حركات في هذه الفترة — جرّب فترةً أطول'
               : 'لا حركات تطابق البحث أو التصفية في هذه الفترة',
-          icon: LucideIcons.receipt,
+          icon: LucideIcons.receipt300,
         ),
       ];
     }
@@ -395,7 +395,7 @@ class _BalanceCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(color: AppColors.successSoftBg, borderRadius: BorderRadius.circular(R.icon)),
-                child: Icon(LucideIcons.wallet, color: AppColors.success, size: 20),
+                child: Icon(LucideIcons.wallet300, color: AppColors.success, size: 20),
               ),
               const SizedBox(width: Sp.md),
               Expanded(
@@ -504,7 +504,7 @@ class _AmbiguousBox extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                   child: Row(
                     children: [
-                      Icon(LucideIcons.user, size: 16, color: AppColors.textMid),
+                      Icon(LucideIcons.user300, size: 16, color: AppColors.textMid),
                       const SizedBox(width: Sp.sm),
                       Expanded(
                         child: Text(

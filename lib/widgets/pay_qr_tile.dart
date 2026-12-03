@@ -57,7 +57,7 @@ class PayQrTile extends StatelessWidget {
               ConstrainedBox(constraints: const BoxConstraints(maxHeight: 220), child: _image(context)),
               const SizedBox(height: Sp.sm),
               Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(LucideIcons.maximize2, size: 14, color: _link),
+                const Icon(LucideIcons.maximize2300, size: 14, color: _link),
                 const SizedBox(width: Sp.xs),
                 Flexible(child: Text('اضغط للتكبير — اعرضه بالصيرفة', style: AppType.micro(color: _link).copyWith(fontWeight: FontWeight.w700))),
               ]),

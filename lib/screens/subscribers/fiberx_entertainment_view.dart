@@ -104,13 +104,13 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
   Widget _summary(FxEntSummary s) => Padding(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.sm),
         child: Row(children: [
-          _stat('الإجمالي', s.total, AppColors.brand, LucideIcons.users),
+          _stat('الإجمالي', s.total, AppColors.brand, LucideIcons.users300),
           const SizedBox(width: Sp.sm),
-          _stat('نشطون', s.active, AppColors.success, LucideIcons.userCheck),
+          _stat('نشطون', s.active, AppColors.success, LucideIcons.userCheck300),
           const SizedBox(width: Sp.sm),
-          _stat('منتهون', s.expired, AppColors.error, LucideIcons.userX),
+          _stat('منتهون', s.expired, AppColors.error, LucideIcons.userX300),
           const SizedBox(width: Sp.sm),
-          _stat('على وشك', s.nearExpiry, AppColors.warning, LucideIcons.clock),
+          _stat('على وشك', s.nearExpiry, AppColors.warning, LucideIcons.clock300),
         ]),
       );
 
@@ -146,7 +146,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
           style: AppType.body(color: AppColors.textHi),
           decoration: InputDecoration(
             hintText: 'ابحث عن مشترك',
-            prefixIcon: const Icon(LucideIcons.search, size: 18),
+            prefixIcon: const Icon(LucideIcons.search300, size: 18),
             filled: true,
             fillColor: AppColors.surfaceInput,
             border: OutlineInputBorder(
@@ -191,13 +191,13 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
         ],
         const SizedBox(height: Sp.sm),
         Wrap(spacing: Sp.md, runSpacing: Sp.xs, children: [
-          if (r.package.isNotEmpty) _meta(LucideIcons.package, r.package),
+          if (r.package.isNotEmpty) _meta(LucideIcons.package300, r.package),
           if (r.expiry.isNotEmpty)
-            _meta(LucideIcons.calendar, iso(r.expiry.split(' ').first)),
+            _meta(LucideIcons.calendar300, iso(r.expiry.split(' ').first)),
           if (r.remainingDays != null)
-            _meta(LucideIcons.timer,
+            _meta(LucideIcons.timer300,
                 iso(r.remainingDays! >= 0 ? '${r.remainingDays} يوم' : 'منتهٍ')),
-          if (r.phone.isNotEmpty) _meta(LucideIcons.phone, iso(r.phone)),
+          if (r.phone.isNotEmpty) _meta(LucideIcons.phone300, iso(r.phone)),
         ]),
       ]),
     );
@@ -213,7 +213,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
         child: Padding(
           padding: const EdgeInsets.all(Sp.lg),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(isError ? LucideIcons.triangleAlert : LucideIcons.tv,
+            Icon(isError ? LucideIcons.triangleAlert300 : LucideIcons.tv300,
                 size: 32, color: isError ? AppColors.error : AppColors.textLow),
             const SizedBox(height: Sp.sm),
             Text(text,
@@ -222,7 +222,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
               const SizedBox(height: Sp.md),
               OutlinedButton.icon(
                 onPressed: _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                icon: const Icon(LucideIcons.refreshCw300, size: 16),
                 label: const Text('إعادة المحاولة'),
               ),
             ],

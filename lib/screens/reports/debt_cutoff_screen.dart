@@ -189,7 +189,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
           subtitle: who.title,
           message: 'إيقاف ${who.title} الآن؟ يرجع يشتغل حين يسدّد.',
           confirmLabel: 'إيقاف',
-          icon: LucideIcons.powerOff,
+          icon: LucideIcons.powerOff300,
           tone: AppTone.warning,
         );
         if (ok != true || !mounted) return;
@@ -210,7 +210,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
           title: 'إيقاف الكلّ',
           message: 'إيقاف $n مشترك الآن؟ يرجعون يشتغلون حين يسدّدون.',
           confirmLabel: 'إيقاف الكلّ ($n)',
-          icon: LucideIcons.powerOff,
+          icon: LucideIcons.powerOff300,
           tone: AppTone.warning,
         );
         if (ok != true || !mounted) return;
@@ -300,13 +300,13 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                       key: const ValueKey('dc-settings-open'),
                       tooltip: 'الإعدادات',
                       onPressed: _openSettings,
-                      icon: Icon(_canManage ? LucideIcons.settings2 : LucideIcons.lock, size: 18),
+                      icon: Icon(_canManage ? LucideIcons.settings2300 : LucideIcons.lock300, size: 18),
                       color: _canManage ? AppColors.brand : LockedStyle.title,
                     )
                   : TextButton.icon(
                       key: const ValueKey('dc-settings-open'),
                       onPressed: _openSettings,
-                      icon: Icon(_canManage ? LucideIcons.settings2 : LucideIcons.lock, size: 16),
+                      icon: Icon(_canManage ? LucideIcons.settings2300 : LucideIcons.lock300, size: 16),
                       label: const Text('الإعدادات'),
                       style: TextButton.styleFrom(foregroundColor: _canManage ? AppColors.brand : LockedStyle.title),
                     ),
@@ -340,7 +340,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
     if (_error != null && _page == null) {
       return _Notice(
         key: const ValueKey('dc-error'),
-        icon: LucideIcons.cloudAlert,
+        icon: LucideIcons.cloudAlert300,
         text: _error!,
         tone: AppColors.error,
         action: TextButton(key: const ValueKey('dc-retry'), onPressed: _load, child: const Text('أعد المحاولة')),
@@ -348,7 +348,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
     }
     final me = _me;
     if (me == null || !me.featureEnabled || _page == null) {
-      return const _Notice(key: ValueKey('dc-off'), icon: LucideIcons.powerOff, text: '«إيقاف المدينين» غير مفعّلة لحسابك بعد');
+      return const _Notice(key: ValueKey('dc-off'), icon: LucideIcons.powerOff300, text: '«إيقاف المدينين» غير مفعّلة لحسابك بعد');
     }
     final p = _page!;
     final s = p.settings;
@@ -379,7 +379,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                 label: 'مستحقّون للإيقاف',
                 value: c.due,
                 display: c.due > 0 ? '${c.due} مشترك · ${rpMoney(c.dueSum)}' : '${c.due} مشترك',
-                icon: LucideIcons.userX,
+                icon: LucideIcons.userX300,
                 tone: c.due > 0 ? RpTone.loss : RpTone.neutral,
                 isCount: true,
               ),
@@ -392,15 +392,15 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               keyPrefix: 'dc-kpi-',
               compareWith: '',
               kpis: [
-                RpKpi(id: 'disabled', label: 'موقوفون بسبب الدين', value: c.disabled, icon: LucideIcons.powerOff, tone: RpTone.neutral, isCount: true),
-                RpKpi(id: 'warn', label: 'تنتهي مهلتهم خلال يوم', value: c.warn, icon: LucideIcons.bellRing, tone: RpTone.debt, isCount: true),
-                RpKpi(id: 'watch', label: 'ضمن المهلة', value: c.watch, icon: LucideIcons.timer, tone: RpTone.info, isCount: true),
+                RpKpi(id: 'disabled', label: 'موقوفون بسبب الدين', value: c.disabled, icon: LucideIcons.powerOff300, tone: RpTone.neutral, isCount: true),
+                RpKpi(id: 'warn', label: 'تنتهي مهلتهم خلال يوم', value: c.warn, icon: LucideIcons.bellRing300, tone: RpTone.debt, isCount: true),
+                RpKpi(id: 'watch', label: 'ضمن المهلة', value: c.watch, icon: LucideIcons.timer300, tone: RpTone.info, isCount: true),
                 if (c.mismatch > 0)
                   RpKpi(
                     id: 'mismatch',
                     label: 'راجع حسابهم',
                     value: c.mismatch,
-                    icon: LucideIcons.triangleAlert,
+                    icon: LucideIcons.triangleAlert300,
                     tone: RpTone.debt,
                     isCount: true,
                     hint: 'لا يطفى أحدٌ منهم',
@@ -416,7 +416,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   RpTitle(
-                    icon: LucideIcons.userX,
+                    icon: LucideIcons.userX300,
                     title: _off ? 'موقوفون بسببها' : 'المشتركون',
                     tone: RpTone.neutral,
                     trailing: Text(
@@ -449,7 +449,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                     _ActButton(
                       key: const ValueKey('dc-disable-all'),
                       label: 'إيقاف الكلّ (${c.due})',
-                      icon: LucideIcons.powerOff,
+                      icon: LucideIcons.powerOff300,
                       kind: _ActKind.danger,
                       locked: !_canToggle,
                       busy: _busy,
@@ -542,7 +542,7 @@ class _StartCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            Icon(LucideIcons.shieldCheck, size: 18, color: AppColors.brand),
+            Icon(LucideIcons.shieldCheck300, size: 18, color: AppColors.brand),
             const SizedBox(width: Sp.sm),
             Expanded(child: Text('الميزة مطفأة', style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700))),
           ]),
@@ -564,7 +564,7 @@ class _StartCard extends StatelessWidget {
           _ActButton(
             key: const ValueKey('dc-start-open'),
             label: 'الإعدادات والتشغيل',
-            icon: LucideIcons.power,
+            icon: LucideIcons.power300,
             kind: _ActKind.brand,
             locked: !canManage,
             onPressed: onOpen,
@@ -632,7 +632,7 @@ class _ActButton extends StatelessWidget {
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button));
     const pad = EdgeInsets.symmetric(horizontal: Sp.sm);
     final tap = locked ? () => showNoPermission(context, action: true) : (busy ? null : onPressed);
-    final ic = Icon(locked ? LucideIcons.lock : icon, size: 16);
+    final ic = Icon(locked ? LucideIcons.lock300 : icon, size: 16);
     final text = Text(label, maxLines: 2, textAlign: TextAlign.center);
     if (locked || kind == _ActKind.outline) {
       return OutlinedButton.icon(
@@ -695,7 +695,7 @@ class _DcItemCard extends StatelessWidget {
     final exemptBtn = TextButton.icon(
       key: ValueKey('dc-exempt-${it.sub}'),
       onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : () => onExempt(!it.exempt)),
-      icon: Icon(!canToggle ? LucideIcons.lock : (it.exempt ? LucideIcons.undo2 : LucideIcons.shieldCheck), size: 15),
+      icon: Icon(!canToggle ? LucideIcons.lock300 : (it.exempt ? LucideIcons.undo2300 : LucideIcons.shieldCheck300), size: 15),
       label: Text(it.exempt ? 'رجّعه ضمن الإيقاف' : 'لا يطفى أبداً'),
       style: TextButton.styleFrom(foregroundColor: !canToggle ? LockedStyle.title : AppColors.textMid),
     );
@@ -759,7 +759,7 @@ class _DcItemCard extends StatelessWidget {
                 child: _ActButton(
                   key: ValueKey('dc-disable-${it.sub}'),
                   label: 'إيقاف',
-                  icon: LucideIcons.powerOff,
+                  icon: LucideIcons.powerOff300,
                   kind: _ActKind.danger,
                   locked: !canToggle,
                   busy: busy,
@@ -771,7 +771,7 @@ class _DcItemCard extends StatelessWidget {
                 child: _ActButton(
                   key: ValueKey('dc-postpone-${it.sub}'),
                   label: 'أجّل ${dcDaysLabel(3)}',
-                  icon: LucideIcons.pauseCircle,
+                  icon: LucideIcons.pauseCircle300,
                   kind: _ActKind.outline,
                   locked: !canToggle,
                   busy: busy,
@@ -785,7 +785,7 @@ class _DcItemCard extends StatelessWidget {
             _ActButton(
               key: ValueKey('dc-enable-${it.sub}'),
               label: 'شغّله الآن',
-              icon: LucideIcons.power,
+              icon: LucideIcons.power300,
               kind: _ActKind.success,
               locked: !canToggle,
               busy: busy,
@@ -968,7 +968,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
       title: 'أطفئ الميزة',
       message: 'ما ينطفي أحدٌ جديد ولا يوصل تحذير. اللي انطفوا بسببها يرجعون حين يسدّدون، أو شغّلهم بيدك من القائمة.',
       confirmLabel: 'أطفئ الميزة',
-      icon: LucideIcons.powerOff,
+      icon: LucideIcons.powerOff300,
       tone: AppTone.warning,
     );
     if (ok == true && mounted) await _save({'enabled': false});
@@ -1085,7 +1085,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
     final d = _draft;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.settings2,
+        icon: LucideIcons.settings2300,
         title: 'إعدادات «إيقاف المدينين»',
         subtitle: 'كلّها اختياريّة — اختر ما يدخل ومتى',
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
@@ -1093,7 +1093,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
       footer: SheetFooterBar(
         key: const ValueKey('dc-save'),
         label: _busy ? 'جارٍ الحفظ...' : (_invalid ? 'صحّح عدد الأيّام' : (widget.current.enabled ? 'حفظ' : 'شغّل «إيقاف المدينين»')),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         busy: _busy,
         enabled: !_invalid,
         onPressed: () => _save(_draft.toBody()),
@@ -1101,7 +1101,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
             ? TextButton.icon(
                 key: const ValueKey('dc-turn-off'),
                 onPressed: _busy ? null : _turnOff,
-                icon: const Icon(LucideIcons.powerOff, size: 16),
+                icon: const Icon(LucideIcons.powerOff300, size: 16),
                 label: const Text('أطفئ الميزة'),
                 style: TextButton.styleFrom(foregroundColor: AppColors.error),
               )

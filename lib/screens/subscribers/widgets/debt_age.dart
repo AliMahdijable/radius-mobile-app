@@ -140,7 +140,7 @@ class DebtAgePill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(age.legacy ? LucideIcons.history : LucideIcons.clock3, size: dense ? 11 : 12.5, color: fg),
+            Icon(age.legacy ? LucideIcons.history300 : LucideIcons.clock3300, size: dense ? 11 : 12.5, color: fg),
             SizedBox(width: dense ? 3 : 4),
             if (fit)
               Text(age.pillText(), maxLines: 1, style: _textStyle(fg, dense))

@@ -43,7 +43,7 @@ class NotificationBell extends StatelessWidget {
                 );
               },
               icon: Icon(
-                LucideIcons.bell,
+                LucideIcons.bell300,
                 color: color ?? AppColors.textHi,
               ),
             ),

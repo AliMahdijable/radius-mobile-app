@@ -154,7 +154,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       RpTitle(
-                        icon: LucideIcons.listOrdered,
+                        icon: LucideIcons.listOrdered300,
                         title: 'حساباتك التابعة',
                         tone: RpTone.neutral,
                         trailing: Text('${formatIQD(rows.length)} مدير', style: AppType.pillBold(color: AppColors.textMid)),
@@ -223,7 +223,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
                 label: 'رصيد إيداعك',
                 value: bal ?? 0,
                 display: bal == null ? '—' : null,
-                icon: LucideIcons.wallet,
+                icon: LucideIcons.wallet300,
                 tone: (bal ?? 0) < 0 ? RpTone.loss : RpTone.money,
               ),
               compareWith: '',
@@ -237,7 +237,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
                 label: 'المدراء',
                 value: _rows.length,
                 display: arCount(_rows.length, one: 'مدير واحد', two: 'مديران', few: 'مدراء', many: 'مديراً'),
-                icon: LucideIcons.users,
+                icon: LucideIcons.users300,
                 tone: RpTone.info,
                 hint: debt > 0 ? 'ديون أخرى عليهم ${rpMoney(debt)}' : null,
               ),
@@ -253,7 +253,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.info, size: 13, color: AppColors.textMid)),
+        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.info300, size: 13, color: AppColors.textMid)),
         const SizedBox(width: 6),
         Expanded(
           child: Text('ايرث لنك تسمح بشحن رصيدهم وحده — لا سحب ولا نقاط ولا تعديل معلومات', style: AppType.micro(color: AppColors.textMid)),
@@ -268,7 +268,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
       padding: const EdgeInsets.all(Sp.xl),
       child: Column(
         children: [
-          Icon(LucideIcons.userCog, size: 36, color: AppColors.textLow),
+          Icon(LucideIcons.userCog300, size: 36, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text('قسم «المدراء» لم يُفتح لحسابك بعد',
               textAlign: TextAlign.center, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 14)),
@@ -284,7 +284,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
                 side: BorderSide(color: AppColors.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
               ),
-              icon: Icon(LucideIcons.arrowRightLeft, size: 16, color: AppColors.brandAccent),
+              icon: Icon(LucideIcons.arrowRightLeft300, size: 16, color: AppColors.brandAccent),
               label: const Text('تحويل الرصيد', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
           ],
@@ -298,7 +298,7 @@ class _ElManagersScreenState extends State<ElManagersScreen> {
       padding: const EdgeInsets.symmetric(vertical: Sp.xl),
       child: Column(
         children: [
-          Icon(LucideIcons.userX, size: 36, color: AppColors.textLow),
+          Icon(LucideIcons.userX300, size: 36, color: AppColors.textLow),
           const SizedBox(height: 10),
           Text(_error ?? (_query.isEmpty ? 'لا حسابات تابعة لك في ايرث لنك' : 'لا نتائج لـ«$_query»'),
               textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textHi).copyWith(fontSize: 13)),
@@ -341,7 +341,7 @@ class _ElManagerTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const RpIconBox(icon: LucideIcons.shield, tone: RpTone.brand, size: 36),
+              const RpIconBox(icon: LucideIcons.shield300, tone: RpTone.brand, size: 36),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(
@@ -362,7 +362,7 @@ class _ElManagerTile extends StatelessWidget {
                     // واتساب الإشعار: رقم جلسته (لا يُعدَّل) أو المحفوظ (يُعدَّل)، وبلا رقم «أضف رقم واتساب»
                     if (m.waPhone != null)
                       _chip(
-                        icon: LucideIcons.messageCircle,
+                        icon: LucideIcons.messageCircle300,
                         label: 'واتساب',
                         value: m.waPhone!,
                         color: AppColors.channelWhatsApp,
@@ -371,7 +371,7 @@ class _ElManagerTile extends StatelessWidget {
                       )
                     else if (!topupLocked)
                       _chip(
-                        icon: LucideIcons.plus,
+                        icon: LucideIcons.plus300,
                         label: 'أضف رقم واتساب',
                         value: '',
                         color: AppColors.textMid,
@@ -396,7 +396,7 @@ class _ElManagerTile extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
                   ),
-                  icon: topupLocked ? const PermLockIcon(size: 15) : const Icon(LucideIcons.arrowUpToLine, size: 15),
+                  icon: topupLocked ? const PermLockIcon(size: 15) : const Icon(LucideIcons.arrowUpToLine300, size: 15),
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text('شحن رصيد', maxLines: 1, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.35)),
@@ -414,7 +414,7 @@ class _ElManagerTile extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
                   ),
-                  icon: debtsLocked ? const PermLockIcon(size: 15) : Icon(LucideIcons.receipt, size: 15, color: AppColors.warning),
+                  icon: debtsLocked ? const PermLockIcon(size: 15) : Icon(LucideIcons.receipt300, size: 15, color: AppColors.warning),
                   label: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text('ديون أخرى',
@@ -455,7 +455,7 @@ class _ElManagerTile extends StatelessWidget {
           ],
           if (onTap != null) ...[
             const SizedBox(width: 4),
-            Icon(LucideIcons.pencil, size: 10, color: color),
+            Icon(LucideIcons.pencil300, size: 10, color: color),
           ],
         ],
       ),

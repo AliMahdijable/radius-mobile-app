@@ -45,8 +45,8 @@ enum DeviceRole {
   final String label;
 
   IconData get icon => switch (this) {
-        DeviceRole.olt => LucideIcons.cable,
-        DeviceRole.other => LucideIcons.circuitBoard,
+        DeviceRole.olt => LucideIcons.cable300,
+        DeviceRole.other => LucideIcons.circuitBoard300,
         _ => TypeIcon.iconFor(key),
       };
 
@@ -288,7 +288,7 @@ class _Header extends StatelessWidget {
     final voltParts = volt == null
         ? const <Widget>[]
         : <Widget>[
-            Icon(LucideIcons.zap, size: 12, color: Grade.voltage(voltage).fill),
+            Icon(LucideIcons.zap300, size: 12, color: Grade.voltage(voltage).fill),
             const SizedBox(width: 2),
             Text(volt, key: const ValueKey('big-card-voltage'), style: AppType.pillBold(color: Grade.voltage(voltage).fill)),
           ];
@@ -364,7 +364,7 @@ class _DownLine extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.md),
       child: Row(
         children: [
-          Icon(LucideIcons.clock, size: 13, color: fill),
+          Icon(LucideIcons.clock300, size: 13, color: fill),
           const SizedBox(width: Sp.xs),
           Expanded(
             child: Text(
@@ -401,8 +401,8 @@ class _Body extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.xs),
         child: err != null
             ? (settings
-                ? _Notice(icon: LucideIcons.triangleAlert, text: DeviceCheckText.settingsLine(device), tone: AppTone.warning)
-                : _Notice(icon: err == 'بلا بيانات دخول' ? LucideIcons.keyRound : LucideIcons.info, text: _noticeText(err)))
+                ? _Notice(icon: LucideIcons.triangleAlert300, text: DeviceCheckText.settingsLine(device), tone: AppTone.warning)
+                : _Notice(icon: err == 'بلا بيانات دخول' ? LucideIcons.keyRound300 : LucideIcons.info300, text: _noticeText(err)))
             : _Tiles(tiles: [for (final t in _pendingTiles(role)) t]),
       );
     }
@@ -440,29 +440,29 @@ class _Body extends StatelessWidget {
 
   List<_TileData> _pendingTiles(DeviceRole role) => switch (role) {
         DeviceRole.sector => const [
-            _TileData.pending('المتّصلون', LucideIcons.users),
-            _TileData.pending('متوسّط الإشارة', LucideIcons.signal),
-            _TileData.pending('أضعف إشارة', LucideIcons.signalLow),
+            _TileData.pending('المتّصلون', LucideIcons.users300),
+            _TileData.pending('متوسّط الإشارة', LucideIcons.signal300),
+            _TileData.pending('أضعف إشارة', LucideIcons.signalLow300),
           ],
         DeviceRole.link => const [
-            _TileData.pending('الإشارة', LucideIcons.signal),
-            _TileData.pending('الجودة', LucideIcons.activity),
-            _TileData.pending('سرعة الربط', LucideIcons.gauge),
+            _TileData.pending('الإشارة', LucideIcons.signal300),
+            _TileData.pending('الجودة', LucideIcons.activity300),
+            _TileData.pending('سرعة الربط', LucideIcons.gauge300),
           ],
         DeviceRole.switchRole => const [
-            _TileData.pending('المنافذ', LucideIcons.network),
-            _TileData.pending('الأعلى حِملاً', LucideIcons.arrowDownUp),
-            _TileData.pending('المعالج', LucideIcons.cpu),
+            _TileData.pending('المنافذ', LucideIcons.network300),
+            _TileData.pending('الأعلى حِملاً', LucideIcons.arrowDownUp300),
+            _TileData.pending('المعالج', LucideIcons.cpu300),
           ],
         DeviceRole.olt => const [
-            _TileData.pending('المشتركون', LucideIcons.users),
-            _TileData.pending('منافذ PON', LucideIcons.splitSquareVertical),
-            _TileData.pending('المعالج', LucideIcons.cpu),
+            _TileData.pending('المشتركون', LucideIcons.users300),
+            _TileData.pending('منافذ PON', LucideIcons.splitSquareVertical300),
+            _TileData.pending('المعالج', LucideIcons.cpu300),
           ],
         _ => const [
-            _TileData.pending('المعالج', LucideIcons.cpu),
-            _TileData.pending('الذاكرة', LucideIcons.memoryStick),
-            _TileData.pending('الحرارة', LucideIcons.thermometer),
+            _TileData.pending('المعالج', LucideIcons.cpu300),
+            _TileData.pending('الذاكرة', LucideIcons.memoryStick300),
+            _TileData.pending('الحرارة', LucideIcons.thermometer300),
           ],
       };
 
@@ -478,15 +478,15 @@ class _Body extends StatelessWidget {
         final known = g.peersKnown || peers.isNotEmpty;
         return [
           known
-              ? _TileData('المتّصلون', LucideIcons.users, '${peers.length}', null,
+              ? _TileData('المتّصلون', LucideIcons.users300, '${peers.length}', null,
                   peers.isEmpty ? AppTone.warning : AppTone.brand)
-              : const _TileData.pending('المتّصلون', LucideIcons.users),
+              : const _TileData.pending('المتّصلون', LucideIcons.users300),
           avg == null
-              ? _TileData.empty('متوسّط الإشارة', LucideIcons.signal, measuring: !known)
-              : _TileData('متوسّط الإشارة', LucideIcons.signal, '$avg', 'dBm', Grade.signal(avg)),
+              ? _TileData.empty('متوسّط الإشارة', LucideIcons.signal300, measuring: !known)
+              : _TileData('متوسّط الإشارة', LucideIcons.signal300, '$avg', 'dBm', Grade.signal(avg)),
           worst == null
-              ? _TileData.empty('أضعف إشارة', LucideIcons.signalLow, measuring: !known)
-              : _TileData('أضعف إشارة', LucideIcons.signalLow, '$worst', 'dBm', Grade.signal(worst)),
+              ? _TileData.empty('أضعف إشارة', LucideIcons.signalLow300, measuring: !known)
+              : _TileData('أضعف إشارة', LucideIcons.signalLow300, '$worst', 'dBm', Grade.signal(worst)),
         ];
       case DeviceRole.link:
         return _linkTiles(g, peers);
@@ -496,11 +496,11 @@ class _Body extends StatelessWidget {
         final busiest = _busiest(ports);
         return [
           ports.isEmpty
-              ? const _TileData.empty('المنافذ', LucideIcons.network)
-              : _TileData('المنافذ', LucideIcons.network, '$up', '/${ports.length}', AppTone.brand),
+              ? const _TileData.empty('المنافذ', LucideIcons.network300)
+              : _TileData('المنافذ', LucideIcons.network300, '$up', '/${ports.length}', AppTone.brand),
           busiest == null
-              ? _TileData.empty('الأعلى حِملاً', LucideIcons.arrowDownUp, measuring: ports.any((p) => p.up))
-              : _TileData('الأعلى حِملاً', LucideIcons.arrowDownUp, _bpsValue(busiest.total), _bpsUnit(busiest.total),
+              ? _TileData.empty('الأعلى حِملاً', LucideIcons.arrowDownUp300, measuring: ports.any((p) => p.up))
+              : _TileData('الأعلى حِملاً', LucideIcons.arrowDownUp300, _bpsValue(busiest.total), _bpsUnit(busiest.total),
                   AppTone.info, foot: busiest.port.name),
           _thirdTile(g, vitals),
         ];
@@ -529,22 +529,22 @@ class _Body extends StatelessWidget {
     final rate = rx ?? tx;
     final _TileData quality;
     if (ccq != null && ccq > 0) {
-      quality = _TileData('الجودة CCQ', LucideIcons.activity, '$ccq', '%', Grade.percentHigherBetter(ccq));
+      quality = _TileData('الجودة CCQ', LucideIcons.activity300, '$ccq', '%', Grade.percentHigherBetter(ccq));
     } else if (g.snr != null) {
-      quality = _TileData('SNR', LucideIcons.activity, '${g.snr}', 'dB', Grade.snr(g.snr));
+      quality = _TileData('SNR', LucideIcons.activity300, '${g.snr}', 'dB', Grade.snr(g.snr));
     } else if (g.signalPct != null) {
-      quality = _TileData('جودة الإشارة', LucideIcons.activity, '${g.signalPct}', '%', Grade.percentHigherBetter(g.signalPct));
+      quality = _TileData('جودة الإشارة', LucideIcons.activity300, '${g.signalPct}', '%', Grade.percentHigherBetter(g.signalPct));
     } else {
-      quality = const _TileData.empty('الجودة', LucideIcons.activity);
+      quality = const _TileData.empty('الجودة', LucideIcons.activity300);
     }
     return [
       signal == null || signal == 0
-          ? const _TileData.empty('الإشارة', LucideIcons.signal)
-          : _TileData('الإشارة', LucideIcons.signal, '$signal', 'dBm', Grade.signal(signal), foot: rxFoot),
+          ? const _TileData.empty('الإشارة', LucideIcons.signal300)
+          : _TileData('الإشارة', LucideIcons.signal300, '$signal', 'dBm', Grade.signal(signal), foot: rxFoot),
       quality,
       rate == null
-          ? const _TileData.empty('سرعة الربط', LucideIcons.gauge)
-          : _TileData('سرعة الربط', LucideIcons.gauge, '$rate', 'Mbps', Grade.speedMbps(rate),
+          ? const _TileData.empty('سرعة الربط', LucideIcons.gauge300)
+          : _TileData('سرعة الربط', LucideIcons.gauge300, '$rate', 'Mbps', Grade.speedMbps(rate),
               foot: (rx != null && tx != null) ? 'إرسال $tx' : null),
     ];
   }
@@ -552,11 +552,11 @@ class _Body extends StatelessWidget {
   /// الخانة الثالثة للسويتش: استهلاك PoE حين يقرؤه (netPower)، وإلّا الحرارة، وإلّا المعالج.
   _TileData _thirdTile(DeviceGlance g, List<Vital> vitals) {
     if (g.poeWatts != null) {
-      return _TileData('استهلاك PoE', LucideIcons.plug, g.poeWatts!.toStringAsFixed(1), 'W', AppTone.info);
+      return _TileData('استهلاك PoE', LucideIcons.plug300, g.poeWatts!.toStringAsFixed(1), 'W', AppTone.info);
     }
-    if (g.temp != null) return _TileData('الحرارة', LucideIcons.thermometer, '${g.temp}', '°', Grade.temperature(g.temp));
-    if (g.cpu != null) return _TileData('المعالج', LucideIcons.cpu, '${g.cpu}', '%', Grade.percentLowerBetter(g.cpu));
-    return vitals.isNotEmpty ? _TileData.fromVital(vitals.first) : const _TileData.empty('المعالج', LucideIcons.cpu);
+    if (g.temp != null) return _TileData('الحرارة', LucideIcons.thermometer300, '${g.temp}', '°', Grade.temperature(g.temp));
+    if (g.cpu != null) return _TileData('المعالج', LucideIcons.cpu300, '${g.cpu}', '%', Grade.percentLowerBetter(g.cpu));
+    return vitals.isNotEmpty ? _TileData.fromVital(vitals.first) : const _TileData.empty('المعالج', LucideIcons.cpu300);
   }
 
   // ── قسم التفاصيل لكلّ دور ────────────────────────────────────────
@@ -580,9 +580,9 @@ class _Body extends StatelessWidget {
       case DeviceRole.router:
       case DeviceRole.other:
         final facts = <_Fact>[
-          if (g.ppp != null) _Fact('جلسات PPP', '${g.ppp}', LucideIcons.users),
+          if (g.ppp != null) _Fact('جلسات PPP', '${g.ppp}', LucideIcons.users300),
           // الفولتيّة في رأس البطاقة لكلّ دور (٨ نوفمبر) — لا تُكرَّر هنا
-          if (g.poeWatts != null) _Fact('PoE', '${g.poeWatts!.toStringAsFixed(1)} W', LucideIcons.plug),
+          if (g.poeWatts != null) _Fact('PoE', '${g.poeWatts!.toStringAsFixed(1)} W', LucideIcons.plug300),
         ];
         final hasPorts = ports.any((p) => p.up);
         if (facts.isEmpty && !hasPorts && peers.isEmpty) return null;
@@ -766,7 +766,7 @@ class _PeersSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (peers.isEmpty) {
-      return const _Notice(icon: LucideIcons.userX, text: 'لا متّصلين الآن');
+      return const _Notice(icon: LucideIcons.userX300, text: 'لا متّصلين الآن');
     }
     final sorted = [...peers]..sort((a, b) => (a.agentSignal ?? 0).compareTo(b.agentSignal ?? 0));
     final shown = sorted.take(rows * 2).toList();
@@ -872,12 +872,12 @@ class _PeerQuality extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (rx != null) ...[
-                    Icon(LucideIcons.arrowDown, size: 9, color: AppColors.chartLine),
+                    Icon(LucideIcons.arrowDown300, size: 9, color: AppColors.chartLine),
                     Text(' $rx', style: AppType.daysWordBold(color: AppColors.textHi)),
                   ],
                   if (rx != null && tx != null) const SizedBox(width: 5),
                   if (tx != null) ...[
-                    Icon(LucideIcons.arrowUp, size: 9, color: AppColors.info),
+                    Icon(LucideIcons.arrowUp300, size: 9, color: AppColors.info),
                     Text(' $tx', style: AppType.daysWordBold(color: AppColors.textHi)),
                   ],
                   if (rx != null || tx != null) Text(' Mbps', style: AppType.daysWord(color: AppColors.textLow)),
@@ -906,13 +906,13 @@ class _LinkFacts extends StatelessWidget {
   Widget build(BuildContext context) {
     final peer = peers.length == 1 ? peers.first : null;
     final facts = <_Fact>[
-      if (g.snr != null && !(g.ccq == null && (peer?.ccq ?? 0) <= 0)) _Fact('SNR', '${g.snr} dB', LucideIcons.activity, Grade.snr(g.snr)),
-      if (g.noise != null) _Fact('الضجيج', '${g.noise} dBm', LucideIcons.audioWaveform),
-      if (g.freqMhz != null) _Fact('التردّد', '${g.freqMhz} MHz', LucideIcons.radio),
-      if (g.widthMhz != null) _Fact('عرض القناة', '${g.widthMhz} MHz', LucideIcons.moveHorizontal),
-      if (g.distanceM != null) _Fact('المسافة', _distance(g.distanceM!), LucideIcons.ruler),
-      if (peer != null) _Fact('الطرف الآخر', peer.name, LucideIcons.link2),
-      if (g.ssid != null) _Fact('الشبكة', g.ssid!, LucideIcons.wifi),
+      if (g.snr != null && !(g.ccq == null && (peer?.ccq ?? 0) <= 0)) _Fact('SNR', '${g.snr} dB', LucideIcons.activity300, Grade.snr(g.snr)),
+      if (g.noise != null) _Fact('الضجيج', '${g.noise} dBm', LucideIcons.audioWaveform300),
+      if (g.freqMhz != null) _Fact('التردّد', '${g.freqMhz} MHz', LucideIcons.radio300),
+      if (g.widthMhz != null) _Fact('عرض القناة', '${g.widthMhz} MHz', LucideIcons.moveHorizontal300),
+      if (g.distanceM != null) _Fact('المسافة', _distance(g.distanceM!), LucideIcons.ruler300),
+      if (peer != null) _Fact('الطرف الآخر', peer.name, LucideIcons.link2300),
+      if (g.ssid != null) _Fact('الشبكة', g.ssid!, LucideIcons.wifi300),
     ];
     if (facts.isEmpty) return const SizedBox.shrink();
     return _FactsWrap(facts: facts);
@@ -1304,10 +1304,10 @@ class _Footer extends StatelessWidget {
       child: Row(
         children: [
           if (busiest != null) ...[
-            Icon(LucideIcons.arrowDown, size: 12, color: AppColors.chartLine),
+            Icon(LucideIcons.arrowDown300, size: 12, color: AppColors.chartLine),
             Text(iso(_bpsShort(busiest.port.rxBps)), style: AppType.microBold(color: AppColors.chartLine)),
             const SizedBox(width: Sp.x6),
-            Icon(LucideIcons.arrowUp, size: 12, color: AppColors.info),
+            Icon(LucideIcons.arrowUp300, size: 12, color: AppColors.info),
             Text(iso(_bpsShort(busiest.port.txBps)), style: AppType.microBold(color: AppColors.info)),
             const SizedBox(width: Sp.sm),
           ],

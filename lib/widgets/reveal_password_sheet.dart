@@ -205,7 +205,7 @@ class _RevealSheetState extends State<_RevealSheet>
                   ),
                   IconButton(
                     icon:
-                        Icon(LucideIcons.x, size: 20, color: AppColors.textMid),
+                        Icon(LucideIcons.x300, size: 20, color: AppColors.textMid),
                     onPressed: () => Navigator.of(context).pop(),
                     splashRadius: 20,
                     padding: EdgeInsets.zero,
@@ -232,7 +232,7 @@ class _RevealSheetState extends State<_RevealSheet>
                       height: 46,
                       child: OutlinedButton.icon(
                         onPressed: _copy,
-                        icon: const Icon(LucideIcons.copy, size: 16),
+                        icon: const Icon(LucideIcons.copy300, size: 16),
                         label: Text(
                           'نسخ',
                           style: TextStyle(
@@ -260,7 +260,7 @@ class _RevealSheetState extends State<_RevealSheet>
                       height: 46,
                       child: FilledButton.icon(
                         onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(LucideIcons.check, size: 16),
+                        icon: const Icon(LucideIcons.check300, size: 16),
                         label: Text(
                           'تم',
                           style: TextStyle(
@@ -284,7 +284,7 @@ class _RevealSheetState extends State<_RevealSheet>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(LucideIcons.shieldCheck,
+                  Icon(LucideIcons.shieldCheck300,
                       size: 12, color: AppColors.textLow),
                   const SizedBox(width: 5),
                   Text(
@@ -396,7 +396,7 @@ class _PasswordDisplay extends StatelessWidget {
               ),
               IconButton(
                 icon: Icon(
-                  visible ? LucideIcons.eyeOff : LucideIcons.eye,
+                  visible ? LucideIcons.eyeOff300 : LucideIcons.eye300,
                   size: 18,
                   color: accent,
                 ),

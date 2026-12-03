@@ -212,7 +212,7 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
       message: 'تتوقّف النسخ التلقائيّة، والملفّات الموجودة في درايفك تبقى كما هي. تستطيع الربط من جديد متى شئت.',
       confirmLabel: 'إلغاء الربط',
       cancelLabel: 'تراجع',
-      icon: LucideIcons.unlink,
+      icon: LucideIcons.unlink300,
       tone: AppTone.danger,
     );
     if (yes != true || !mounted) return;
@@ -246,19 +246,19 @@ class _DriveBackupScreenState extends State<DriveBackupScreen> with WidgetsBindi
     final st = _st;
     if (st == null) {
       if (_errorCode == 'MANAGER_ONLY') {
-        return [const _InfoCard(icon: LucideIcons.lock, text: 'لمدير الصفحة — يربط درايفه ويحدّد موعد النسخ')];
+        return [const _InfoCard(icon: LucideIcons.lock300, text: 'لمدير الصفحة — يربط درايفه ويحدّد موعد النسخ')];
       }
       if (_errorCode == 'FEATURE_OFF') {
-        return [const _InfoCard(icon: LucideIcons.info, text: 'النسخ الاحتياطيّ غير مفعّل لصفحتك بعد')];
+        return [const _InfoCard(icon: LucideIcons.info300, text: 'النسخ الاحتياطيّ غير مفعّل لصفحتك بعد')];
       }
       return [
-        _InfoCard(icon: LucideIcons.triangleAlert, text: _error ?? 'تعذّرت قراءة حال النسخ الآن'),
+        _InfoCard(icon: LucideIcons.triangleAlert300, text: _error ?? 'تعذّرت قراءة حال النسخ الآن'),
         const SizedBox(height: Sp.md),
         OutlinedButton(onPressed: () => unawaited(_load()), child: const Text('أعد المحاولة')),
       ];
     }
     if (!st.configured) {
-      return [const _InfoCard(icon: LucideIcons.clock, text: 'الخدمة قيد التجهيز من جهتنا — تظهر هنا قريباً.')];
+      return [const _InfoCard(icon: LucideIcons.clock300, text: 'الخدمة قيد التجهيز من جهتنا — تظهر هنا قريباً.')];
     }
     if (!st.linked) {
       return [
@@ -332,7 +332,7 @@ class _ConnectCard extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.md)),
-            child: Icon(LucideIcons.hardDriveUpload, color: AppColors.brand, size: 22),
+            child: Icon(LucideIcons.hardDriveUpload300, color: AppColors.brand, size: 22),
           ),
           const SizedBox(width: Sp.md),
           Expanded(
@@ -374,13 +374,13 @@ class _ConnectCard extends StatelessWidget {
               onPressed: busy ? null : onConnect,
               icon: busy
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(LucideIcons.hardDriveUpload, size: 18),
+                  : const Icon(LucideIcons.hardDriveUpload300, size: 18),
               label: const Text('ربط Google Drive'),
             ),
           ),
         const SizedBox(height: Sp.md),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(LucideIcons.shieldCheck, size: 14, color: AppColors.textLow),
+          Icon(LucideIcons.shieldCheck300, size: 14, color: AppColors.textLow),
           const SizedBox(width: Sp.xs),
           Expanded(
             child: Text('نكتب ملفّات النسخ وحدها في درايفك، ولا نرى أيّ ملفٍّ آخر فيه.',
@@ -448,7 +448,7 @@ class _StatusCard extends StatelessWidget {
             padding: const EdgeInsets.all(Sp.md),
             decoration: BoxDecoration(color: AppColors.dangerSoftBg, borderRadius: BorderRadius.circular(R.md)),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(LucideIcons.triangleAlert, size: 18, color: AppColors.error),
+              Icon(LucideIcons.triangleAlert300, size: 18, color: AppColors.error),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(link.brokenMessage ?? 'انقطع ربط Google Drive', style: AppType.body(color: AppColors.dangerOnSoft)),
@@ -469,7 +469,7 @@ class _StatusCard extends StatelessWidget {
             ),
         ] else
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(LucideIcons.circleCheck, size: 18, color: AppColors.success),
+            Icon(LucideIcons.circleCheck300, size: 18, color: AppColors.success),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -506,7 +506,7 @@ class _StatusCard extends StatelessWidget {
             OutlinedButton.icon(
               key: const ValueKey('gdb-folder'),
               onPressed: onOpenFolder,
-              icon: const Icon(LucideIcons.folderOpen, size: 18),
+              icon: const Icon(LucideIcons.folderOpen300, size: 18),
               label: const Text('فتح المجلّد في Drive'),
             ),
           if (!link.broken)
@@ -542,7 +542,7 @@ class _ScheduleCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
             child: Row(children: [
-              Icon(LucideIcons.calendarClock, size: 20, color: AppColors.brand),
+              Icon(LucideIcons.calendarClock300, size: 20, color: AppColors.brand),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -573,7 +573,7 @@ class _ScheduleCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
             child: Row(children: [
-              Icon(LucideIcons.unlink, size: 18, color: AppColors.error),
+              Icon(LucideIcons.unlink300, size: 18, color: AppColors.error),
               const SizedBox(width: Sp.md),
               Expanded(child: Text('إلغاء ربط Google Drive', style: AppType.label(color: AppColors.error))),
             ]),
@@ -661,7 +661,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
     final freq = _s.frequency;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.calendarClock,
+        icon: LucideIcons.calendarClock300,
         title: 'موعد النسخ',
         subtitle: 'بتوقيت بغداد',
         onClose: () => Navigator.of(context).pop(),

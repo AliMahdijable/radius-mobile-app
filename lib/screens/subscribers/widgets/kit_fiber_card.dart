@@ -323,14 +323,14 @@ class _KitFiberCardState extends State<KitFiberCard> {
       final side = width('نسخ الإحداثيّات') + chrome <= half && width('إرسال الموقع') + chrome <= half;
       final copy = OutlinedButton.icon(
         onPressed: () => _copyCoords(d),
-        icon: const Icon(LucideIcons.copy, size: 16),
+        icon: const Icon(LucideIcons.copy300, size: 16),
         label: const Text('نسخ الإحداثيّات', maxLines: 1, softWrap: false),
         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
       );
       final share = Builder(
         builder: (btn) => OutlinedButton.icon(
           onPressed: () => _share(btn, d),
-          icon: const Icon(LucideIcons.share2, size: 16),
+          icon: const Icon(LucideIcons.share2300, size: 16),
           label: const Text('إرسال الموقع', maxLines: 1, softWrap: false),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
         ),
@@ -380,7 +380,7 @@ class _KitFiberCardState extends State<KitFiberCard> {
             child: Padding(
               padding: const EdgeInsets.all(Sp.lg),
               child: Row(children: [
-                Icon(LucideIcons.cable, size: 18, color: AppColors.brandAccent),
+                Icon(LucideIcons.cable300, size: 18, color: AppColors.brandAccent),
                 const SizedBox(width: Sp.sm),
                 Expanded(child: Text('الليف والموقع', style: AppType.cardTitle(), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 // الحبّة تصغر حين يضيق السطر (٣٢٠ بخطّ ١٫٢) — FiberPill المشتركة لا تقصّ نصّها بنفسها فكانت تفيض
@@ -390,7 +390,7 @@ class _KitFiberCardState extends State<KitFiberCard> {
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
                   duration: const Duration(milliseconds: 180),
-                  child: Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textLow),
+                  child: Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textLow),
                 ),
               ]),
             ),
@@ -403,25 +403,25 @@ class _KitFiberCardState extends State<KitFiberCard> {
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.lg),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      if (d.down) _row(LucideIcons.signal, 'الإشارة', 'لا ضوء — الجهاز مفصول'),
+                      if (d.down) _row(LucideIcons.signal300, 'الإشارة', 'لا ضوء — الجهاز مفصول'),
                       if (d.noOptics && d.ontError != null)
-                        _row(LucideIcons.cpu, 'الجهاز',
+                        _row(LucideIcons.cpu300, 'الجهاز',
                             d.ontError == 'busy' ? 'البوّابة مشغولة — أعد فتح البطاقة بعد قليل' : 'تعذّرت قراءة الجهاز من المشروع'),
-                      if (d.plan != null) _row(LucideIcons.package, 'الباقة', d.plan!),
-                      if (d.path.isNotEmpty) _row(LucideIcons.cable, 'المسار', d.path, ltr: true),
-                      if (d.serial != null) _row(LucideIcons.cpu, 'جهاز الـONT', d.serial!, token: true),
-                      if (d.vendor != null) _row(LucideIcons.router, 'نوع الجهاز', d.vendor!),
-                      if (d.mac != null) _row(LucideIcons.network, 'الماك', d.mac!, token: true),
-                      if (d.lockedMac != null) _row(LucideIcons.lock, 'الماك المقفول', d.lockedMac!, token: true),
-                      if (d.ip != null) _row(LucideIcons.globe, 'الآيبي', d.ip!, token: true),
-                      if (d.zone != null) _row(LucideIcons.mapPin, 'المنطقة', d.zone!),
-                      if (d.place.isNotEmpty) _row(LucideIcons.mapPin, 'العنوان', d.place),
-                      if (rx != null && d.opticsAt != null) _row(LucideIcons.clock, 'وقت القياس', d.opticsAt!, ltr: true),
+                      if (d.plan != null) _row(LucideIcons.package300, 'الباقة', d.plan!),
+                      if (d.path.isNotEmpty) _row(LucideIcons.cable300, 'المسار', d.path, ltr: true),
+                      if (d.serial != null) _row(LucideIcons.cpu300, 'جهاز الـONT', d.serial!, token: true),
+                      if (d.vendor != null) _row(LucideIcons.router300, 'نوع الجهاز', d.vendor!),
+                      if (d.mac != null) _row(LucideIcons.network300, 'الماك', d.mac!, token: true),
+                      if (d.lockedMac != null) _row(LucideIcons.lock300, 'الماك المقفول', d.lockedMac!, token: true),
+                      if (d.ip != null) _row(LucideIcons.globe300, 'الآيبي', d.ip!, token: true),
+                      if (d.zone != null) _row(LucideIcons.mapPin300, 'المنطقة', d.zone!),
+                      if (d.place.isNotEmpty) _row(LucideIcons.mapPin300, 'العنوان', d.place),
+                      if (rx != null && d.opticsAt != null) _row(LucideIcons.clock300, 'وقت القياس', d.opticsAt!, ltr: true),
                       if (d.hasMap) ...[
                         const SizedBox(height: Sp.md),
                         OutlinedButton.icon(
                           onPressed: () => _map(d),
-                          icon: const Icon(LucideIcons.navigation, size: 16),
+                          icon: const Icon(LucideIcons.navigation300, size: 16),
                           label: const Text('افتح الموقع على الخريطة'),
                           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                         ),
@@ -438,7 +438,7 @@ class _KitFiberCardState extends State<KitFiberCard> {
               padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, Sp.lg),
               child: OutlinedButton.icon(
                 onPressed: _openEdit,
-                icon: Icon(nationalWriteLocked ? LucideIcons.lock : (_beta!.deviceEdit ? LucideIcons.cpu : LucideIcons.network), size: 16),
+                icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : (_beta!.deviceEdit ? LucideIcons.cpu300 : LucideIcons.network300), size: 16),
                 label: Text(_beta!.deviceEdit ? 'تعديل معلومات الجهاز' : 'تغيير الفات'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               ),

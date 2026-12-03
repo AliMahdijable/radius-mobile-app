@@ -67,7 +67,7 @@ void main() {
   Future<void> saveEconomyAs(WidgetTester t, String value) async {
     await t.enterText(find.byType(TextField).first, value);
     await t.pumpAndSettle();
-    await t.tap(find.byIcon(LucideIcons.save));
+    await t.tap(find.byIcon(LucideIcons.save300));
     await t.pumpAndSettle();
   }
 
@@ -139,11 +139,11 @@ void main() {
     expect(sheet, findsOneWidget);
     // صفّ «تسعيري الخاص» باسم صاحب الحساب، معلَّماً.
     final self = find.ancestor(
-        of: find.byIcon(LucideIcons.user), matching: find.byType(ListTile));
+        of: find.byIcon(LucideIcons.user300), matching: find.byType(ListTile));
     expect(
         find.descendant(of: self, matching: find.text('admin@hhnn')),
         findsOneWidget);
-    expect(find.descendant(of: self, matching: find.byIcon(LucideIcons.check)),
+    expect(find.descendant(of: self, matching: find.byIcon(LucideIcons.check300)),
         findsOneWidget);
     await t.tap(find.descendant(of: sheet, matching: find.text('sub1')));
     await t.pumpAndSettle();

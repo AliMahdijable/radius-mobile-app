@@ -334,13 +334,13 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         _header(),
         if (_error != null) _errorBox(),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.radioTower, label: 'الطراز', value: h.devmodel),
-          (icon: LucideIcons.package, label: 'airOS', value: h.fwversion),
-          if (h.uptime > 0) (icon: LucideIcons.clock, label: 'يعمل منذ', value: deskUptimeAr(Duration(seconds: h.uptime))),
-          if (w != null) (icon: LucideIcons.arrowLeftRight, label: 'الوضع', value: _modeLabel(w.mode)),
+          (icon: LucideIcons.radioTower300, label: 'الطراز', value: h.devmodel),
+          (icon: LucideIcons.package300, label: 'airOS', value: h.fwversion),
+          if (h.uptime > 0) (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(Duration(seconds: h.uptime))),
+          if (w != null) (icon: LucideIcons.arrowLeftRight300, label: 'الوضع', value: _modeLabel(w.mode)),
           if (w != null && w.frequency > 0)
             (
-              icon: LucideIcons.satellite,
+              icon: LucideIcons.satellite300,
               label: 'التردّد',
               value: iso(isoJoin(['${w.frequency} MHz', if (w.chanbw > 0) '${w.chanbw} MHz'], ' · ')),
             ),
@@ -362,10 +362,10 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
     final w = s.wireless;
     final down = _deskTopRate(rx: true), up = _deskTopRate(rx: false);
     return [
-      DeskPercentTile(icon: LucideIcons.cpu, label: 'المعالج', percent: h.cpuload?.toDouble(), sub: _cpuSub(h.cpuload)),
+      DeskPercentTile(icon: LucideIcons.cpu300, label: 'المعالج', percent: h.cpuload?.toDouble(), sub: _cpuSub(h.cpuload)),
       if (s.memUsedPercent case final mem?)
         DeskPercentTile(
-          icon: LucideIcons.memoryStick,
+          icon: LucideIcons.memoryStick300,
           label: 'الذاكرة',
           percent: mem,
           sub: (s.memUsedMb != null && s.memTotalMb != null) ? '${iso('${s.memUsedMb} MB')} من ${iso('${s.memTotalMb} MB')}' : null,
@@ -386,7 +386,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
   }
 
   Widget _deskSignalTile(int dbm, {int? rx, int? snr}) => DeskMetricTile(
-        icon: LucideIcons.signal,
+        icon: LucideIcons.signal300,
         label: 'الإشارة',
         color: Grade.signal(dbm).fill,
         value: DeskBigValue('$dbm', 'dBm', color: Grade.signal(dbm).fill),
@@ -401,7 +401,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
     final list = _stickyStations;
     final weakest = list.isEmpty ? null : list.map((c) => c.agentSignal).reduce(math.min);
     return DeskMetricTile(
-      icon: LucideIcons.users,
+      icon: LucideIcons.users300,
       label: 'العملاء',
       color: AppColors.brand,
       value: DeskBigValue('${list.length}', ''),
@@ -433,7 +433,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
             key: PageStorageKey('ubnt-$id-stations'),
             initiallyExpanded: true,
             header: DeskSectionHeader(
-              icon: LucideIcons.users,
+              icon: LucideIcons.users300,
               title: s.isAp ? 'العملاء المتّصلون' : 'الطرف الآخر',
               count: s.isAp ? _stickyStations.length : null,
             ),
@@ -444,7 +444,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         : ExpandableSection(
             key: PageStorageKey('ubnt-$id-interfaces'),
             initiallyExpanded: true,
-            header: DeskSectionHeader(icon: LucideIcons.network, title: 'الواجهات', count: ifaces.length),
+            header: DeskSectionHeader(icon: LucideIcons.network300, title: 'الواجهات', count: ifaces.length),
             content: RepaintBoundary(child: _deskInterfacesTable(ifaces)),
           );
     final wifi = w == null
@@ -452,7 +452,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         : ExpandableSection(
             key: PageStorageKey('ubnt-$id-wireless'),
             initiallyExpanded: true,
-            header: const DeskSectionHeader(icon: LucideIcons.wifi, title: 'اللاسلكيّ'),
+            header: const DeskSectionHeader(icon: LucideIcons.wifi300, title: 'اللاسلكيّ'),
             content: _deskWirelessFacts(w, s.extras, s.isAp),
           );
     // نقطة الوصول: العملاء أوّلاً بعرض الصفحة؛ الوصلة: الطرف الآخر بعد الواجهات واللاسلكيّ.
@@ -588,7 +588,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
     final color = isAp
         ? AppColors.brandAccent // بنفسجي — AP يخدم عملاء
         : AppColors.info; // فيروزي — لينك PtP
-    final icon = isAp ? LucideIcons.radioTower : LucideIcons.arrowLeftRight;
+    final icon = isAp ? LucideIcons.radioTower300 : LucideIcons.arrowLeftRight300;
     final title =
         isAp ? 'نقطة وصول (Access Point)' : 'لينك نقطة-إلى-نقطة (PtP)';
     final subtitle =
@@ -665,7 +665,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
               key: PageStorageKey('ubnt-$deviceId-wireless'),
               initiallyExpanded: !isAp, // AP: مطويّ افتراضياً (المهمّ العملاء)
               header: Row(children: [
-                Icon(LucideIcons.wifi, size: 14, color: AppColors.brandAccent),
+                Icon(LucideIcons.wifi300, size: 14, color: AppColors.brandAccent),
                 const SizedBox(width: 6),
                 Text('تفاصيل Wireless',
                     style: AppType.bodyBold()),
@@ -683,7 +683,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
               key: PageStorageKey('ubnt-$deviceId-stations'),
               initiallyExpanded: isAp, // AP: مفتوح افتراضياً
               header: Row(children: [
-                Icon(LucideIcons.users, size: 14, color: AppColors.brandAccent),
+                Icon(LucideIcons.users300, size: 14, color: AppColors.brandAccent),
                 const SizedBox(width: 6),
                 Text(
                   isAp
@@ -712,7 +712,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
               key: PageStorageKey('ubnt-$deviceId-interfaces'),
               initiallyExpanded: false, // دائماً مطويّ — معلومات ثانويّة
               header: Row(children: [
-                Icon(LucideIcons.network,
+                Icon(LucideIcons.network300,
                     size: 14, color: AppColors.brandAccent),
                 const SizedBox(width: 6),
                 Text('Interfaces (${s.interfaces.where(_isDataIface).length})',
@@ -770,7 +770,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
           color: AppColors.brandSoftBg,
           borderRadius: BorderRadius.circular(R.sm),
         ),
-        child: Icon(LucideIcons.radioTower,
+        child: Icon(LucideIcons.radioTower300,
             size: 16, color: AppColors.brandAccent),
       ),
       const SizedBox(width: 10),
@@ -805,13 +805,13 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         ]),
       ),
       IconButton(
-        icon: const Icon(LucideIcons.refreshCw, size: 16),
+        icon: const Icon(LucideIcons.refreshCw300, size: 16),
         onPressed: _loading ? null : _fetch,
         color: AppColors.brandAccent,
         visualDensity: VisualDensity.compact,
       ),
       IconButton(
-        icon: Icon(_monitoring ? LucideIcons.pause : LucideIcons.play,
+        icon: Icon(_monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16, color: _monitoring ? AppColors.error : AppColors.success),
         onPressed: _monitoring ? _stopMonitoring : _startMonitoring,
         visualDensity: VisualDensity.compact,
@@ -828,7 +828,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         border: Border.all(color: AppColors.dangerSoftBorder),
       ),
       child: Row(children: [
-        Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.error),
+        Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.error),
         const SizedBox(width: 8),
         Expanded(
             child: Text(_error!,
@@ -847,7 +847,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         borderRadius: BorderRadius.circular(R.sm),
       ),
       child: Row(children: [
-        Icon(LucideIcons.radioTower, size: 14, color: AppColors.brandAccent),
+        Icon(LucideIcons.radioTower300, size: 14, color: AppColors.brandAccent),
         const SizedBox(width: 6),
         Expanded(
           child: Text(
@@ -866,7 +866,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
             borderRadius: BorderRadius.circular(R.sm),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.clock, size: 9, color: AppColors.brandAccent),
+            Icon(LucideIcons.clock300, size: 9, color: AppColors.brandAccent),
             const SizedBox(width: 3),
             Text(_formatUptime(h.uptime),
                 style: AppType.microBold(color: AppColors.brandAccent)),
@@ -887,7 +887,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         children: [
           Expanded(
               child: _percentCard(
-            icon: LucideIcons.cpu,
+            icon: LucideIcons.cpu300,
             label: 'CPU',
             percent: h.cpuload?.toDouble(),
             pending: _partial,
@@ -895,7 +895,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
           const SizedBox(width: 8),
           Expanded(
               child: _valueCard(
-            icon: LucideIcons.thermometer,
+            icon: LucideIcons.thermometer300,
             label: 'حرارة',
             value: h.temperature > 0 ? '${h.temperature}' : '—',
             unit: h.temperature > 0 ? '°C' : '',
@@ -904,7 +904,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
           const SizedBox(width: 8),
           Expanded(
               child: _valueCard(
-            icon: LucideIcons.clock,
+            icon: LucideIcons.clock300,
             label: 'Uptime',
             value: h.uptime > 0 ? _formatUptime(h.uptime) : '—',
             unit: '', // نضم كل النصّ في value بحجم موحّد
@@ -1167,24 +1167,24 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
         ),
         child: Column(children: [
           _detailRow(
-              LucideIcons.wifi, 'ESSID', w.essid.isEmpty ? '—' : w.essid),
-          _detailRow(LucideIcons.radioTower, 'الوضع', _modeLabel(w.mode)),
+              LucideIcons.wifi300, 'ESSID', w.essid.isEmpty ? '—' : w.essid),
+          _detailRow(LucideIcons.radioTower300, 'الوضع', _modeLabel(w.mode)),
           Row(children: [
             Expanded(
-              child: _detailRow(LucideIcons.arrowDown, 'RX', '${w.rxRate}',
+              child: _detailRow(LucideIcons.arrowDown300, 'RX', '${w.rxRate}',
                   suffix: 'Mbps', color: AppColors.success),
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: _detailRow(LucideIcons.arrowUp, 'TX', '${w.txRate}',
+              child: _detailRow(LucideIcons.arrowUp300, 'TX', '${w.txRate}',
                   suffix: 'Mbps', color: AppColors.brandAccent),
             ),
           ]),
-          _detailRow(LucideIcons.satellite, 'التردد',
+          _detailRow(LucideIcons.satellite300, 'التردد',
               '${w.frequency} MHz${w.chanbw > 0 ? " (${w.chanbw}MHz)" : ""}${w.channel > 0 ? " • ch ${w.channel}" : ""}'),
           if (w.distance > 0)
             _detailRow(
-                LucideIcons.mapPin,
+                LucideIcons.mapPin300,
                 'المسافة',
                 w.distance >= 1000
                     ? '${(w.distance / 1000).toStringAsFixed(1)}km'
@@ -1200,7 +1200,7 @@ class _UbntLivePanelState extends State<UbntLivePanel> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(LucideIcons.info, size: 12, color: AppColors.textLow),
+        Icon(LucideIcons.info300, size: 12, color: AppColors.textLow),
         const SizedBox(width: 6),
         Text(label, style: AppType.micro(color: AppColors.textMid)),
         const SizedBox(width: Sp.sm),
@@ -1246,7 +1246,7 @@ Widget _interfaceRow(UbntInterface iface) {
         borderRadius: BorderRadius.circular(R.sm),
       ),
       child: Row(children: [
-        Icon(up ? LucideIcons.arrowUp : LucideIcons.arrowDown,
+        Icon(up ? LucideIcons.arrowUp300 : LucideIcons.arrowDown300,
             size: 12, color: color),
         const SizedBox(width: 6),
         Text(iface.ifname,
@@ -1268,12 +1268,12 @@ Widget _interfaceRow(UbntInterface iface) {
         ],
         const Spacer(),
         if (rate != null) ...[
-          Icon(LucideIcons.arrowDown, size: 9, color: AppColors.success),
+          Icon(LucideIcons.arrowDown300, size: 9, color: AppColors.success),
           const SizedBox(width: 2),
           Text(_formatBps(rate.rxBps),
               style: AppType.microBold(color: AppColors.textHi)),
           const SizedBox(width: 8),
-          Icon(LucideIcons.arrowUp, size: 9, color: AppColors.brandAccent),
+          Icon(LucideIcons.arrowUp300, size: 9, color: AppColors.brandAccent),
           const SizedBox(width: 2),
           Text(_formatBps(rate.txBps),
               style: AppType.microBold(color: AppColors.textHi)),
@@ -1587,7 +1587,7 @@ class _TrafficGraphCardState extends State<_TrafficGraphCard>
     return widget.cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.chartLine, size: 14, color: AppColors.brandAccent),
+          Icon(LucideIcons.chartLine300, size: 14, color: AppColors.brandAccent),
           const SizedBox(width: 6),
           // ⚠️ مرنٌ لأنّ الصفّ بلا مرنٍ يفيض ولا يُقصّ: النصّ غير المرن
           // يُقاس بلا حدٍّ أعلى، فـ`maxLines` و`ellipsis` عليه لا تعملان

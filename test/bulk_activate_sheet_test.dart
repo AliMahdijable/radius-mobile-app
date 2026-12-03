@@ -274,7 +274,7 @@ void main() {
       expect(renewPill(), findsOneWidget, reason: 'بمكانه لا مخفيّ');
       expect(
           find.descendant(
-              of: renewPill(), matching: find.byIcon(LucideIcons.lock)),
+              of: renewPill(), matching: find.byIcon(LucideIcons.lock300)),
           findsOneWidget);
 
       await t.tap(renewPill());
@@ -334,7 +334,7 @@ void main() {
       expect(server.capabilityCalls, hasLength(2), reason: 'سؤالٌ طازج');
       expect(
           find.descendant(
-              of: renewPill(), matching: find.byIcon(LucideIcons.lock)),
+              of: renewPill(), matching: find.byIcon(LucideIcons.lock300)),
           findsNothing,
           reason: 'انفتح الزرّ بالحكم الجديد');
       await _drain(t);
@@ -346,11 +346,11 @@ void main() {
       expect(renewPill(), findsOneWidget);
       expect(
           find.descendant(
-              of: renewPill(), matching: find.byIcon(LucideIcons.lock)),
+              of: renewPill(), matching: find.byIcon(LucideIcons.lock300)),
           findsNothing);
       expect(
           find.descendant(
-              of: renewPill(), matching: find.byIcon(LucideIcons.calendarPlus)),
+              of: renewPill(), matching: find.byIcon(LucideIcons.calendarPlus300)),
           findsOneWidget);
       await _drain(t);
     });

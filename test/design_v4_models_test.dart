@@ -1069,8 +1069,8 @@ void main() {
               appBar: AppBar(title: const Text('حالات الشاشات'), backgroundColor: AppColors.appBar, foregroundColor: AppColors.textHi, elevation: 0),
               body: ListView(children: [
                 title('لا يوجد بيانات'),
-                const ListEmptyNote(icon: LucideIcons.receiptText, title: 'لا وصولات بهذه المدّة', hint: 'وسّع المدّة أو ابحث برقم الوصل'),
-                const NationalStateBox.empty(text: 'لا تذاكر مفتوحة الآن', icon: LucideIcons.ticket),
+                const ListEmptyNote(icon: LucideIcons.receiptText300, title: 'لا وصولات بهذه المدّة', hint: 'وسّع المدّة أو ابحث برقم الوصل'),
+                const NationalStateBox.empty(text: 'لا تذاكر مفتوحة الآن', icon: LucideIcons.ticket300),
                 // التحميل الأوّل بهيكل القائمة (LookLoading — كلّ قوائم التطبيق وتقاريره): «أساسي» الدوّارة كما كانت
                 title('جارٍ التحميل — هيكل القائمة'),
                 const LookLoading(rows: 3, child: Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))),

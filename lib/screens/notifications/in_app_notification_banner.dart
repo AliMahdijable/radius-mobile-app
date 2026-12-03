@@ -187,7 +187,7 @@ class _BannerCardState extends State<_BannerCard>
                           radius: 18,
                           child: Padding(
                             padding: const EdgeInsets.all(4),
-                            child: Icon(LucideIcons.x,
+                            child: Icon(LucideIcons.x300,
                                 size: 14, color: AppColors.textMid),
                           ),
                         ),
@@ -206,19 +206,19 @@ class _BannerCardState extends State<_BannerCard>
   static _M _metaFor(NotificationKind k) {
     switch (k) {
       case NotificationKind.nearExpiryDigest:
-        return _M(LucideIcons.alarmClock, AppColors.warning,
+        return _M(LucideIcons.alarmClock300, AppColors.warning,
             'اقتراب انتهاء اشتراكات');
       case NotificationKind.expiredTodayDigest:
         return _M(
-            LucideIcons.circleAlert, AppColors.error, 'اشتراكات منتهية اليوم');
+            LucideIcons.circleAlert300, AppColors.error, 'اشتراكات منتهية اليوم');
       case NotificationKind.managerDebt:
-        return _M(LucideIcons.creditCard, AppColors.error, 'دين مدير فرعي');
+        return _M(LucideIcons.creditCard300, AppColors.error, 'دين مدير فرعي');
       case NotificationKind.managerBalance:
-        return _M(LucideIcons.banknote, AppColors.success, 'تحديث رصيد مدير');
+        return _M(LucideIcons.banknote300, AppColors.success, 'تحديث رصيد مدير');
       case NotificationKind.nationalTicket:
-        return _M(LucideIcons.headset, AppColors.info, 'تذكرة من المشروع الوطني');
+        return _M(LucideIcons.headset300, AppColors.info, 'تذكرة من المشروع الوطني');
       case NotificationKind.other:
-        return _M(LucideIcons.bell, AppColors.brand, 'إشعار');
+        return _M(LucideIcons.bell300, AppColors.brand, 'إشعار');
     }
   }
 }

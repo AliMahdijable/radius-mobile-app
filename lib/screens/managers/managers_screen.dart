@@ -368,7 +368,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
         ),
         primary: canAdd
             ? DeskPrimaryButton(
-                icon: LucideIcons.userPlus,
+                icon: LucideIcons.userPlus300,
                 label: 'mgr.new'.tr(),
                 onTap: _openAdd,
               )
@@ -379,7 +379,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
               backgroundColor: accent,
               foregroundColor: AppColors.onBrand,
               onPressed: _openAdd,
-              icon: const Icon(LucideIcons.userPlus, size: 16),
+              icon: const Icon(LucideIcons.userPlus300, size: 16),
               label: Text('mgr.new'.tr()),
             )
           : null,
@@ -425,7 +425,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
               kpi: RpKpi(
                 label: 'إجمالي الأرصدة',
                 value: _totalBalance,
-                icon: LucideIcons.wallet,
+                icon: LucideIcons.wallet300,
                 tone: _totalBalance < 0 ? RpTone.loss : RpTone.money,
               ),
               compareWith: '',
@@ -440,7 +440,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
                 value: _total,
                 isCount: true,
                 unit: 'مدير',
-                icon: LucideIcons.users,
+                icon: LucideIcons.users300,
                 tone: RpTone.info,
                 hint: off > 0 ? '${_rows.length - off} ${'mgr.active'.tr()} · $off معطّل' : null,
               ),
@@ -460,7 +460,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           RpTitle(
-            icon: LucideIcons.listOrdered,
+            icon: LucideIcons.listOrdered300,
             title: 'mgr.title'.tr(),
             tone: RpTone.neutral,
             trailing: Text('${formatIQD(filtered.length)} مدير', style: AppType.pillBold(color: AppColors.textMid)),
@@ -481,7 +481,7 @@ class _ManagersScreenState extends State<ManagersScreen> {
           ] else if (_loadError != null && _rows.isEmpty) ...[
             // ساس الشركة لم يُجب: رسالة الخادم لا «لا يوجد مدراء» — القائمة لم تُقرأ، لا أنّها فارغة.
             const SizedBox(height: Sp.lg),
-            Icon(LucideIcons.cloudAlert, size: 30, color: AppColors.textLow),
+            Icon(LucideIcons.cloudAlert300, size: 30, color: AppColors.textLow),
             const SizedBox(height: Sp.sm),
             Text(
               _loadError!,
@@ -494,14 +494,14 @@ class _ManagersScreenState extends State<ManagersScreen> {
               child: TextButton.icon(
                 key: const ValueKey('mgr-load-retry'),
                 onPressed: _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 14),
+                icon: const Icon(LucideIcons.refreshCw300, size: 14),
                 label: const Text('إعادة المحاولة'),
               ),
             ),
             const SizedBox(height: Sp.sm),
           ] else if (filtered.isEmpty) ...[
             const SizedBox(height: Sp.lg),
-            Icon(LucideIcons.userX, size: 30, color: AppColors.textLow),
+            Icon(LucideIcons.userX300, size: 30, color: AppColors.textLow),
             const SizedBox(height: Sp.sm),
             Text(
               _query.isEmpty ? 'mgr.empty_none'.tr() : 'subscribers.no_search_results'.tr(namedArgs: {'q': _query}),
@@ -581,7 +581,7 @@ class _ManagerTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RpIconBox(icon: m.isActive ? LucideIcons.shield : LucideIcons.shieldOff, tone: m.isActive ? RpTone.brand : RpTone.loss, size: 36),
+              RpIconBox(icon: m.isActive ? LucideIcons.shield300 : LucideIcons.shieldOff300, tone: m.isActive ? RpTone.brand : RpTone.loss, size: 36),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Column(
@@ -644,12 +644,12 @@ class _BalanceRequestsBanner extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
             child: Row(children: [
-              Icon(LucideIcons.handCoins, color: AppColors.warningOnSoft),
+              Icon(LucideIcons.handCoins300, color: AppColors.warningOnSoft),
               const SizedBox(width: Sp.md),
               Expanded(
                 child: Text('طلبات الرصيد — $count بانتظارك', style: AppType.bodyStrong(color: AppColors.warningOnSoft)),
               ),
-              Icon(LucideIcons.chevronLeft, color: AppColors.warningOnSoft),
+              Icon(LucideIcons.chevronLeft300, color: AppColors.warningOnSoft),
             ]),
           ),
         ),

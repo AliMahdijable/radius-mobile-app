@@ -308,7 +308,7 @@ class _TowerSwitcherState extends State<TowerSwitcher> {
         padding: const EdgeInsets.only(top: 6, bottom: 10),
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SizedBox(width: Sp.md),
-          _chip(id: TowersScreen.topology, label: 'الترابط', icon: LucideIcons.network, pinned: true),
+          _chip(id: TowersScreen.topology, label: 'الترابط', icon: LucideIcons.network300, pinned: true),
           Container(
             width: 1,
             margin: const EdgeInsetsDirectional.only(start: 8, top: 6, bottom: 6),
@@ -340,7 +340,7 @@ class _TowerSwitcherState extends State<TowerSwitcher> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 11),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(widget.canEdit ? LucideIcons.plus : LucideIcons.lock, size: 15, color: AppColors.brand),
+                            Icon(widget.canEdit ? LucideIcons.plus300 : LucideIcons.lock300, size: 15, color: AppColors.brand),
                             const SizedBox(width: 4),
                             Text('برج', style: AppType.bodyBold(color: AppColors.brand)),
                           ]),

@@ -119,7 +119,7 @@ class _HelpVideoScreenState extends State<HelpVideoScreen> {
                     child: IconButton(
                       key: const ValueKey('help-video-close'),
                       tooltip: 'إغلاق',
-                      icon: const Icon(LucideIcons.x, color: Colors.white),
+                      icon: const Icon(LucideIcons.x300, color: Colors.white),
                       onPressed: () => Navigator.of(context).maybePop(),
                     ),
                   ),
@@ -154,7 +154,7 @@ class _Failed extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(LucideIcons.wifiOff, size: 32, color: Colors.white70),
+            const Icon(LucideIcons.wifiOff300, size: 32, color: Colors.white70),
             const SizedBox(height: Sp.md),
             Text('تعذّر تشغيل الفيديو هنا', textAlign: TextAlign.center, style: AppType.bodyBold(color: Colors.white)),
             const SizedBox(height: Sp.lg),
@@ -162,7 +162,7 @@ class _Failed extends StatelessWidget {
               key: const ValueKey('help-video-outside'),
               style: FilledButton.styleFrom(backgroundColor: AppColors.brand, foregroundColor: AppColors.onBrand),
               onPressed: onOpen,
-              icon: const Icon(LucideIcons.externalLink, size: 18),
+              icon: const Icon(LucideIcons.externalLink300, size: 18),
               label: const Text('افتحه بالمتصفّح'),
             ),
           ],

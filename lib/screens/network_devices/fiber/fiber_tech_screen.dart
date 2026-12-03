@@ -328,7 +328,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           backgroundColor: AppColors.appBar,
           foregroundColor: AppColors.textHi,
           elevation: 0,
-          leading: IconButton(icon: const Icon(LucideIcons.arrowRight, size: 20), onPressed: () => Navigator.pop(context)),
+          leading: IconButton(icon: const Icon(LucideIcons.arrowRight300, size: 20), onPressed: () => Navigator.pop(context)),
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const FitTitle('وضع الفنّي'),
             FitLine(child: Text(iso(sub), style: AppType.muted(color: AppColors.textMid), maxLines: 1, overflow: TextOverflow.ellipsis)),
@@ -344,7 +344,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
             const FiberNotice(text: 'هذا الجهاز ما عاد يظهر على الأولت — اختر غيره.', tone: AppTone.warning),
           if (o == null && _key == null) _empty(),
           if (o != null && _fails >= 3)
-            FiberNotice(text: 'الأولت ما يجاوب على القراءة — نعيد كلّ ثانيتين.', tone: AppTone.danger, icon: LucideIcons.wifiOff, onRetry: _poll),
+            FiberNotice(text: 'الأولت ما يجاوب على القراءة — نعيد كلّ ثانيتين.', tone: AppTone.danger, icon: LucideIcons.wifiOff300, onRetry: _poll),
           if (o != null)
             if (wide)
               Padding(
@@ -434,7 +434,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(Look.radius(R.md)), border: Border.all(color: AppColors.borderStrong)),
                   child: Row(children: [
-                    Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
+                    Icon(LucideIcons.search300, size: 18, color: AppColors.textMid),
                     const SizedBox(width: 10),
                     Expanded(
                       // التلميح كاملاً يصغر ليتّسع (أضيق شاشة ×١٫٢)
@@ -465,7 +465,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
                   foregroundColor: AppColors.onBrand,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
                 ),
-                icon: const Icon(LucideIcons.unplug, size: 20),
+                icon: const Icon(LucideIcons.unplug300, size: 20),
               ),
             ),
           ),
@@ -501,7 +501,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
         child: FiberCard(
           padding: const EdgeInsets.all(Sp.xl),
           child: Column(children: [
-            const FiberIconBox(LucideIcons.wrench, size: 48),
+            const FiberIconBox(LucideIcons.wrench300, size: 48),
             const SizedBox(height: Sp.md),
             Text('ضوءٌ حيّ لجهازٍ واحد', style: AppType.cardTitleBold(color: AppColors.textHi)),
             const SizedBox(height: Sp.xs),
@@ -601,7 +601,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
           cell('قبل · ${FiberText.clock(b.at)}', b.rx, after: false),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
-            child: Icon(LucideIcons.arrowLeft, size: 22, color: AppColors.textMid),
+            child: Icon(LucideIcons.arrowLeft300, size: 22, color: AppColors.textMid),
           ),
           cell('الآن', v, after: true),
         ]),
@@ -735,7 +735,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(color: _beep ? AppColors.brand : AppTone.brand.softBg, borderRadius: BorderRadius.circular(R.sm)),
-                      child: Icon(_beep ? LucideIcons.volume2 : LucideIcons.volumeX, size: 19, color: _beep ? AppColors.onBrand : AppColors.brandOnSoft),
+                      child: Icon(_beep ? LucideIcons.volume2300 : LucideIcons.volumeX300, size: 19, color: _beep ? AppColors.onBrand : AppColors.brandOnSoft),
                     ),
                     const SizedBox(width: Sp.md),
                     Expanded(
@@ -757,7 +757,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
         ],
         FilledButton.icon(
           onPressed: _before == null && _now == null ? null : () => _share(o),
-          icon: Icon(DesktopScope.of(context) ? LucideIcons.copy : LucideIcons.messageCircle, size: 17),
+          icon: Icon(DesktopScope.of(context) ? LucideIcons.copy300 : LucideIcons.messageCircle300, size: 17),
           label: Text(DesktopScope.of(context) ? 'انسخ القراءة: قبل وبعد' : 'شارك القراءة: قبل وبعد'),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
@@ -834,7 +834,7 @@ class _CatchSheetState extends State<_CatchSheet> {
     final m = widget.monitor;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.unplug,
+        icon: LucideIcons.unplug300,
         title: 'التقط بالفصل',
         subtitle: _watched == null ? 'يقرأ حالة أجهزة الأولت…' : 'نراقب ${FiberText.devices(_watched!)} على ${m.device.name}',
         onClose: () => Navigator.of(context).pop(),
@@ -872,7 +872,7 @@ class _CatchSheetState extends State<_CatchSheet> {
           const SizedBox(height: Sp.md),
           FilledButton.icon(
             onPressed: _run,
-            icon: const Icon(LucideIcons.rotateCcw, size: 16),
+            icon: const Icon(LucideIcons.rotateCcw300, size: 16),
             label: const Text('أعد المحاولة'),
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(46)),
           ),
@@ -888,7 +888,7 @@ class _CatchSheetState extends State<_CatchSheet> {
                 onu: o,
                 sub: '${o.display} · ${f.nowOnline ? 'رجع' : 'انفصل'}',
                 onTap: () => Navigator.of(context).pop(o.key),
-                trailing: Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textMid),
+                trailing: Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
               )
             else
               Material(

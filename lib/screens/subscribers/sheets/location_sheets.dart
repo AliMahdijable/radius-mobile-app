@@ -108,7 +108,7 @@ class _ChooserSheet extends StatelessWidget {
     final coord = '${lat.toStringAsFixed(6)},${lng.toStringAsFixed(6)}';
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.mapPin,
+        icon: LucideIcons.mapPin300,
         title: 'موقع المشترك',
         subtitle: coord,
         subtitleLtr: true,
@@ -119,7 +119,7 @@ class _ChooserSheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _actionRow(
-            icon: LucideIcons.map,
+            icon: LucideIcons.map300,
             label: 'فتح في Google Maps',
             color: const Color(0xFF4285F4),
             onTap: () =>
@@ -127,7 +127,7 @@ class _ChooserSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _actionRow(
-            icon: LucideIcons.navigation,
+            icon: LucideIcons.navigation300,
             label: 'فتح في Waze',
             color: const Color(0xFF33CCFF),
             onTap: () =>
@@ -135,7 +135,7 @@ class _ChooserSheet extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           _actionRow(
-            icon: LucideIcons.copy,
+            icon: LucideIcons.copy300,
             label: 'نسخ الإحداثيّات',
             color: AppColors.textMid,
             onTap: () => _copy(context),
@@ -143,7 +143,7 @@ class _ChooserSheet extends StatelessWidget {
           if (allowEdit) ...[
             const SizedBox(height: 8),
             _actionRow(
-              icon: LucideIcons.pencil,
+              icon: LucideIcons.pencil300,
               label: 'تعديل الموقع',
               color: AppColors.warning,
               onTap: () async {
@@ -184,7 +184,7 @@ class _ChooserSheet extends StatelessWidget {
                       color: AppColors.textHi,
                     )),
               ),
-              Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
             ],
           ),
         ),
@@ -383,20 +383,20 @@ class _EditSheetState extends State<_EditSheet> {
     final canSave = hasParsed && !_saving;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.mapPin,
+        icon: LucideIcons.mapPin300,
         title: widget.sub.hasLocation ? 'تعديل الموقع' : 'إضافة موقع',
         subtitle: Sees.nameOf(widget.sub.fullName, widget.sub.username),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
         label: _saving ? 'جارٍ الحفظ...' : 'حفظ',
-        icon: LucideIcons.save,
+        icon: LucideIcons.save300,
         enabled: canSave,
         busy: _saving,
         onPressed: _save,
         leading: widget.sub.hasLocation
             ? SheetFooterIconButton(
-                icon: LucideIcons.trash2,
+                icon: LucideIcons.trash2300,
                 color: AppColors.error,
                 onTap: _saving ? null : _clear,
               )
@@ -420,7 +420,7 @@ class _EditSheetState extends State<_EditSheet> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(LucideIcons.triangleAlert,
+                  Icon(LucideIcons.triangleAlert300,
                       size: 14, color: AppColors.error),
                   const SizedBox(width: 8),
                   Expanded(
@@ -447,7 +447,7 @@ class _EditSheetState extends State<_EditSheet> {
               height: 46,
               child: FilledButton.icon(
                 onPressed: _saving ? null : _pickOnMap,
-                icon: const Icon(LucideIcons.map, size: 16),
+                icon: const Icon(LucideIcons.map300, size: 16),
                 label: Text(
                   'اختر من الخريطة (موقعك الحالي)',
                   style: TextStyle(
@@ -520,7 +520,7 @@ class _EditSheetState extends State<_EditSheet> {
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: Icon(LucideIcons.clipboardPaste,
+                icon: Icon(LucideIcons.clipboardPaste300,
                     size: 18, color: AppColors.brand),
                 onPressed: _pasteFromClipboard,
                 tooltip: 'لصق',
@@ -553,7 +553,7 @@ class _EditSheetState extends State<_EditSheet> {
               ),
               child: Row(
                 children: [
-                  Icon(LucideIcons.circleCheck,
+                  Icon(LucideIcons.circleCheck300,
                       size: 14, color: AppColors.success),
                   const SizedBox(width: 8),
                   Expanded(

@@ -58,7 +58,7 @@ class HelpSectionInfo {
 const Map<HelpSection, HelpSectionInfo> kHelpSections = {
   HelpSection.home: HelpSectionInfo(
     title: 'الرئيسية',
-    icon: LucideIcons.house,
+    icon: LucideIcons.house300,
     tone: AppTone.brand,
     video: 'الرئيسية بدقيقة: شنو يعني كل رقم ووين تدوس',
     aiScreen: 'dashboard',
@@ -74,7 +74,7 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
   ),
   HelpSection.subscribers: HelpSectionInfo(
     title: 'المشتركون',
-    icon: LucideIcons.users,
+    icon: LucideIcons.users300,
     tone: AppTone.info,
     video: 'التجديد والتسديد والتذكير — من صفحة المشترك',
     aiScreen: 'subscribers',
@@ -90,7 +90,7 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
   ),
   HelpSection.devices: HelpSectionInfo(
     title: 'الأجهزة',
-    icon: LucideIcons.router,
+    icon: LucideIcons.router300,
     tone: AppTone.brand,
     video: 'أضف أجهزتك وخلّي الإشعار يوصلك إذا انقطع جهاز',
     faq: [
@@ -105,7 +105,7 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
   ),
   HelpSection.comms: HelpSectionInfo(
     title: 'واتساب وتلغرام',
-    icon: LucideIcons.messagesSquare,
+    icon: LucideIcons.messagesSquare300,
     tone: AppTone.success,
     video: 'اربط قناتك وفعّل الرسائل التلقائية بدقيقة',
     faq: [
@@ -119,7 +119,7 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
   ),
   HelpSection.reports: HelpSectionInfo(
     title: 'التقارير',
-    icon: LucideIcons.chartColumn,
+    icon: LucideIcons.chartColumn300,
     tone: AppTone.warning,
     video: 'اعرف ربحك الحقيقي من التقارير المالية',
     faq: [
@@ -133,7 +133,7 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
   ),
   HelpSection.employees: HelpSectionInfo(
     title: 'الموظفون',
-    icon: LucideIcons.userCog,
+    icon: LucideIcons.userCog300,
     tone: AppTone.info,
     video: 'أضف موظّفك وحدّد شنو يشوف ويسوّي',
     faq: [
@@ -147,7 +147,7 @@ const Map<HelpSection, HelpSectionInfo> kHelpSections = {
   ),
   HelpSection.settings: HelpSectionInfo(
     title: 'الإعدادات',
-    icon: LucideIcons.settings,
+    icon: LucideIcons.settings300,
     tone: AppTone.neutral,
     video: 'الطباعة والمظهر وبيانات أجهزة المشتركين',
     faq: [
@@ -301,7 +301,7 @@ class SectionHelpButton extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.brandSoftBorder),
                         ),
-                        child: Icon(LucideIcons.circleQuestionMark, size: 16, color: AppColors.brand),
+                        child: Icon(LucideIcons.circleQuestionMark300, size: 16, color: AppColors.brand),
                       ),
                       if (fresh)
                         PositionedDirectional(
@@ -485,7 +485,7 @@ class _VideoCard extends StatelessWidget {
                   width: 58,
                   height: 58,
                   decoration: const BoxDecoration(color: AppColors.onBrand, shape: BoxShape.circle),
-                  child: const Icon(LucideIcons.play, size: 26, color: AppColors.brandSurface),
+                  child: const Icon(LucideIcons.play300, size: 26, color: AppColors.brandSurface),
                 ),
               ),
               PositionedDirectional(
@@ -562,7 +562,7 @@ class _FaqItem extends StatelessWidget {
                 children: [
                   Expanded(child: Text(qa.q, style: AppType.bodyBold(color: AppColors.textHi))),
                   const SizedBox(width: Sp.sm),
-                  Icon(open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 18, color: AppColors.textLow),
+                  Icon(open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 18, color: AppColors.textLow),
                 ],
               ),
               if (open) ...[
@@ -613,7 +613,7 @@ class _AskBox extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.sparkles, size: 20, color: AppColors.brand),
+          Icon(LucideIcons.sparkles300, size: 20, color: AppColors.brand),
           const SizedBox(width: Sp.md),
           Expanded(child: Text('ما لقيت جوابك؟', maxLines: 2, style: AppType.bodyBold(color: AppColors.textHi))),
           const SizedBox(width: Sp.sm),
@@ -645,7 +645,7 @@ class HelpCenterSheet extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.lifeBuoy,
+        icon: LucideIcons.lifeBuoy300,
         title: 'جهّز حسابك وشرح الأقسام',
         subtitle: 'خطوات الإعداد، وفيديو وأسئلة لكل قسم',
         onClose: () => Navigator.of(context).pop(),
@@ -721,7 +721,7 @@ class _SectionRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+              Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
             ],
           ),
         ),

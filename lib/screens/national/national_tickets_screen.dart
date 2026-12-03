@@ -181,7 +181,7 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
               onPressed: _newTicket,
               backgroundColor: nationalWriteLocked ? AppColors.surfaceDisabled : AppColors.brand,
               foregroundColor: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand,
-              icon: Icon(nationalWriteLocked ? LucideIcons.lock : LucideIcons.plus, size: 18),
+              icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : LucideIcons.plus300, size: 18),
               label: Text('تذكرة جديدة', style: AppType.label(color: nationalWriteLocked ? AppColors.textHint : AppColors.onBrand)),
             )
           : null,
@@ -243,7 +243,7 @@ class _NationalTicketsScreenState extends State<NationalTicketsScreen> {
       return [
         NationalStateBox.empty(
           text: _q.isNotEmpty || _active > 0 ? 'لا تذاكر تطابق البحث' : 'لا توجد تذاكر',
-          icon: LucideIcons.headset,
+          icon: LucideIcons.headset300,
         ),
       ];
     }
@@ -335,10 +335,10 @@ class _TicketCard extends StatelessWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  _meta(t.infra ? LucideIcons.building2 : LucideIcons.user, who),
-                  if (t.zone?.name.isNotEmpty == true) _meta(LucideIcons.mapPin, t.zone!.name, ltr: true),
-                  if (t.comments > 0) _meta(LucideIcons.messageSquare, '${t.comments}'),
-                  _meta(LucideIcons.clock, nationalTime(t.createdAt), ltr: true),
+                  _meta(t.infra ? LucideIcons.building2300 : LucideIcons.user300, who),
+                  if (t.zone?.name.isNotEmpty == true) _meta(LucideIcons.mapPin300, t.zone!.name, ltr: true),
+                  if (t.comments > 0) _meta(LucideIcons.messageSquare300, '${t.comments}'),
+                  _meta(LucideIcons.clock300, nationalTime(t.createdAt), ltr: true),
                 ],
               ),
             ],
@@ -408,7 +408,7 @@ class _TicketSheetState extends State<_TicketSheet> {
     final st = nationalTicketStatus(d?.status ?? widget.row.status);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.headset,
+        icon: LucideIcons.headset300,
         title: d?.title.isNotEmpty == true ? d!.title : (widget.row.title.isEmpty ? 'تذكرة' : widget.row.title),
         subtitle: widget.row.displayId,
         subtitleLtr: true,
@@ -427,18 +427,18 @@ class _TicketSheetState extends State<_TicketSheet> {
                     Align(alignment: AlignmentDirectional.centerStart, child: ToneChip(label: st.label, tone: st.tone)),
                     const SizedBox(height: Sp.md),
                     NationalInfoGroup(children: [
-                      NationalInfoRow(icon: LucideIcons.user, label: 'المشترك', value: d.infra ? 'بنية تحتيّة' : (d.customer?.name ?? '—')),
-                      if (d.zone?.name.isNotEmpty == true) NationalInfoRow(icon: LucideIcons.mapPin, label: 'الزون', value: d.zone!.name, ltr: true),
+                      NationalInfoRow(icon: LucideIcons.user300, label: 'المشترك', value: d.infra ? 'بنية تحتيّة' : (d.customer?.name ?? '—')),
+                      if (d.zone?.name.isNotEmpty == true) NationalInfoRow(icon: LucideIcons.mapPin300, label: 'الزون', value: d.zone!.name, ltr: true),
                       if ((d.category ?? d.issue) != null)
                         NationalInfoRow(
-                          icon: LucideIcons.tag,
+                          icon: LucideIcons.tag300,
                           label: 'التصنيف',
                           value: [if (d.category != null) nationalTicketCategory(d.category!), d.issue].whereType<String>().join(' · '),
                         ),
-                      NationalInfoRow(icon: LucideIcons.calendarClock, label: 'فُتحت', value: nationalTime(d.createdAt), ltr: true),
-                      if (d.closedAt != null) NationalInfoRow(icon: LucideIcons.calendarCheck, label: 'أُغلقت', value: nationalTime(d.closedAt), ltr: true),
+                      NationalInfoRow(icon: LucideIcons.calendarClock300, label: 'فُتحت', value: nationalTime(d.createdAt), ltr: true),
+                      if (d.closedAt != null) NationalInfoRow(icon: LucideIcons.calendarCheck300, label: 'أُغلقت', value: nationalTime(d.closedAt), ltr: true),
                       if (d.scheduleDate != null)
-                        NationalInfoRow(icon: LucideIcons.calendarClock, label: 'موعد الزيارة', value: nationalTime(d.scheduleDate), ltr: true),
+                        NationalInfoRow(icon: LucideIcons.calendarClock300, label: 'موعد الزيارة', value: nationalTime(d.scheduleDate), ltr: true),
                     ]),
                     if (d.canSchedule) ...[
                       const SizedBox(height: Sp.sm),
@@ -449,7 +449,7 @@ class _TicketSheetState extends State<_TicketSheet> {
                             final saved = await showNationalSchedule(context, ticketId: widget.row.id!, current: d.scheduleDate);
                             if (saved == true && mounted) _load();
                           },
-                          icon: Icon(nationalWriteLocked ? LucideIcons.lock : LucideIcons.calendarClock, size: 16),
+                          icon: Icon(nationalWriteLocked ? LucideIcons.lock300 : LucideIcons.calendarClock300, size: 16),
                           label: Text(d.scheduleDate == null ? 'تحديد موعد الزيارة' : 'تغيير موعد الزيارة'),
                         ),
                       ),

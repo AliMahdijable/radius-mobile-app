@@ -303,7 +303,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
         title: 'تحويله إلى لنك لاسلكي',
         message: 'يُمسح منفذ الكيبل المحدَّد عند الطرفين. إن رجعت للكيبل تختاره من جديد.',
         confirmLabel: 'حوّله',
-        icon: LucideIcons.radioTower,
+        icon: LucideIcons.radioTower300,
       );
       if (sure != true || !mounted) return;
     }
@@ -370,7 +370,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
       title: 'حذف الربط',
       message: 'يُحذف ربط «$a» بـ«$b» من الرسم. الجهازان وأبراجهما لا يتغيّران.',
       confirmLabel: 'احذف الربط',
-      icon: LucideIcons.unlink,
+      icon: LucideIcons.unlink300,
       tone: AppTone.danger,
     );
     if (sure != true || !mounted) return false;
@@ -448,7 +448,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
       barrierColor: AppColors.scrim,
       builder: (ctx) => DesignSheet(
         header: SheetHeaderBar(
-          icon: e.fiber ? LucideIcons.cable : LucideIcons.link,
+          icon: e.fiber ? LucideIcons.cable300 : LucideIcons.link300,
           title: '${_towerName(e.from)} ← ${_towerName(e.to)}',
           subtitle: TopoText.linkCounts(
             radio: e.links.where((l) => !l.isFiber).length,
@@ -478,7 +478,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(LucideIcons.arrowRight, size: 20),
+            icon: const Icon(LucideIcons.arrowRight300, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
           actions: [
@@ -486,7 +486,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
             if (_towers().length >= 2)
               IconButton(
                 tooltip: 'ربط برجين — لنك أو كيبل',
-                icon: Icon(_canEdit ? LucideIcons.link : LucideIcons.lock, size: 20),
+                icon: Icon(_canEdit ? LucideIcons.link300 : LucideIcons.lock300, size: 20),
                 onPressed: _loading ? null : _openEditor,
               ),
             const SizedBox(width: 4),
@@ -530,7 +530,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
           if (!_loadedOk)
             _notice(
               AppTone.warning,
-              LucideIcons.cloudOff,
+              LucideIcons.cloudOff300,
               'تعذّر جلب الترابط من الخادم — الأبراج تظهر بلا لنكاتها.',
               action: 'أعد المحاولة',
               onAction: () {
@@ -539,11 +539,11 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
               },
             )
           else if (!_layouts.linksReady)
-            _notice(AppTone.neutral, LucideIcons.info, 'الربط بين الأبراج غير متاح الآن.')
+            _notice(AppTone.neutral, LucideIcons.info300, 'الربط بين الأبراج غير متاح الآن.')
           else if (_probe.offNetwork && topo.hasLinks)
             _notice(
               AppTone.neutral,
-              LucideIcons.wifiOff,
+              LucideIcons.wifiOff300,
               'أنت خارج شبكة أجهزتك — حركة البيانات تظهر حين تتّصل بها أو تفعّل «وضع VPN».',
             ),
           if (towers.length < 2 && !topo.hasLinks) ...[
@@ -726,7 +726,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
       padding: const EdgeInsets.symmetric(horizontal: Sp.lg),
       child: Row(children: [
         tile('يوزّع الرئيسي', TowerText.bps(out), outFoot,
-            valueIcon: out == null ? null : LucideIcons.arrowDown, footIcon: bothWays && !partial ? LucideIcons.arrowUp : null),
+            valueIcon: out == null ? null : LucideIcons.arrowDown300, footIcon: bothWays && !partial ? LucideIcons.arrowUp300 : null),
         const SizedBox(width: Sp.sm),
         tile(_anyFiber(topo) ? 'الوصلات' : 'اللنكات', '$working/${all.length}', linksFoot,
             footColor: down > 0 || (weak > 0 && working == all.length) ? AppColors.error : null),
@@ -974,8 +974,8 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                   // «×2» بجانب السطرين معاً: الرقمان مجموع وصلتين بين البرجين
                   ? Row(mainAxisSize: MainAxisSize.min, children: [
                       Column(mainAxisSize: MainAxisSize.min, children: [
-                        way(LucideIcons.arrowDown, f.toSubBps, main: true),
-                        way(LucideIcons.arrowUp, f.toMainBps, main: false),
+                        way(LucideIcons.arrowDown300, f.toSubBps, main: true),
+                        way(LucideIcons.arrowUp300, f.toMainBps, main: false),
                       ]),
                       ...count,
                     ])
@@ -1010,7 +1010,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
         ]);
     Widget item(Color c, String label, {bool cross = false}) => Row(mainAxisSize: MainAxisSize.min, children: [
           cross
-              ? Icon(LucideIcons.x, size: 11, color: c)
+              ? Icon(LucideIcons.x300, size: 11, color: c)
               : Container(width: 8, height: 8, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
           const SizedBox(width: 4),
           Text(label, style: AppType.micro(color: AppColors.textMid)),
@@ -1030,12 +1030,12 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
         // الجهتان في سطر والحال في سطر — كلّ سطرٍ متوازن، لا عنصر يتيم يلتفّ وحده
         Wrap(alignment: WrapAlignment.center, spacing: 14, runSpacing: 4, children: [
           Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.arrowDown, size: 11, color: AppColors.textMid),
+            Icon(LucideIcons.arrowDown300, size: 11, color: AppColors.textMid),
             const SizedBox(width: 3),
             Text('التحميل للفرعي', style: AppType.micro(color: AppColors.textMid)),
           ]),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.arrowUp, size: 11, color: AppColors.textMid),
+            Icon(LucideIcons.arrowUp300, size: 11, color: AppColors.textMid),
             const SizedBox(width: 3),
             Text('الرفع للرئيسي', style: AppType.micro(color: AppColors.textMid)),
           ]),
@@ -1073,7 +1073,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
               height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(_canEdit ? LucideIcons.plus : LucideIcons.lock, size: 15, color: AppColors.onBrand),
+                Icon(_canEdit ? LucideIcons.plus300 : LucideIcons.lock300, size: 15, color: AppColors.onBrand),
                 const SizedBox(width: 5),
                 Text('ربط برجين', style: AppType.bodyBold(color: AppColors.onBrand)),
               ]),
@@ -1141,12 +1141,12 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                 const SizedBox(width: 8),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(LucideIcons.arrowDown, size: 12, color: AppColors.textMid),
+                    Icon(LucideIcons.arrowDown300, size: 12, color: AppColors.textMid),
                     const SizedBox(width: 2),
                     Text(iso(TowerText.bps(f.toSubBps)), style: AppType.bodyBold(color: AppColors.textHi)),
                   ]),
                   Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(LucideIcons.arrowUp, size: 12, color: AppColors.textLow),
+                    Icon(LucideIcons.arrowUp300, size: 12, color: AppColors.textLow),
                     const SizedBox(width: 2),
                     Text(iso(TowerText.bps(f.toMainBps)), style: AppType.muted(color: AppColors.textMid)),
                   ]),
@@ -1211,7 +1211,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                   border: Border.all(color: AppColors.border),
                 )),
                 child: Row(children: [
-                  Icon(LucideIcons.sparkles, size: 16, color: AppColors.brand),
+                  Icon(LucideIcons.sparkles300, size: 16, color: AppColors.brand),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1262,7 +1262,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                   border: Border.all(color: AppColors.border),
                 )),
                 child: Row(children: [
-                  Icon(LucideIcons.unlink, size: 16, color: AppColors.textMid),
+                  Icon(LucideIcons.unlink300, size: 16, color: AppColors.textMid),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -1274,7 +1274,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                   ),
                   IconButton(
                     tooltip: 'احذف الربط',
-                    icon: Icon(_canEdit ? LucideIcons.trash2 : LucideIcons.lock, size: 18, color: AppColors.error),
+                    icon: Icon(_canEdit ? LucideIcons.trash2300 : LucideIcons.lock300, size: 18, color: AppColors.error),
                     onPressed: _busy.contains(l.id) ? null : () => _delete(l),
                   ),
                 ]),
@@ -1295,13 +1295,13 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               child: Row(children: [
-                Icon(LucideIcons.mapPinOff, size: 14, color: AppColors.textMid),
+                Icon(LucideIcons.mapPinOff300, size: 14, color: AppColors.textMid),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text('${TopoText.devices(_orphans)} بلا منطقة — أسندها لأبراجها من «أجهزة البرج».',
                       style: AppType.muted(color: AppColors.textMid)),
                 ),
-                Icon(LucideIcons.chevronLeft, size: 16, color: AppColors.textLow),
+                Icon(LucideIcons.chevronLeft300, size: 16, color: AppColors.textLow),
               ]),
             ),
           ),
@@ -1365,7 +1365,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
                 minimumSize: const Size(160, 46),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
               ),
-              icon: Icon(_canEdit ? LucideIcons.plus : LucideIcons.lock, size: 18),
+              icon: Icon(_canEdit ? LucideIcons.plus300 : LucideIcons.lock300, size: 18),
               label: Text('برج جديد', style: AppType.buttonBold(color: AppColors.onBrand)),
             ),
           ],
@@ -1483,7 +1483,7 @@ class _LinkSheet extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: AppColors.brandSoftBg, borderRadius: BorderRadius.circular(R.chip)),
                     child: d == null
-                        ? Icon(LucideIcons.circleAlert, size: 18, color: AppColors.textMid)
+                        ? Icon(LucideIcons.circleAlert300, size: 18, color: AppColors.textMid)
                         : DeviceGlyph(shape: TowerShapes.detect(d).shape, size: 24, color: AppColors.brand),
                   ),
                   const SizedBox(width: 10),
@@ -1498,7 +1498,7 @@ class _LinkSheet extends StatelessWidget {
                         Text(note, style: AppType.muted(color: down ? AppColors.error : AppTone.warning.onSoft), maxLines: 2),
                     ]),
                   ),
-                  if (d != null) Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textLow),
+                  if (d != null) Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textLow),
                 ]),
               ),
             ),
@@ -1513,7 +1513,7 @@ class _LinkSheet extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     child: Row(children: [
-                      Icon(LucideIcons.cable, size: 15, color: portName == null ? AppColors.brand : AppColors.textMid),
+                      Icon(LucideIcons.cable300, size: 15, color: portName == null ? AppColors.brand : AppColors.textMid),
                       const SizedBox(width: 8),
                       Text('المنفذ', style: AppType.muted(color: AppColors.textMid)),
                       const SizedBox(width: 8),
@@ -1530,7 +1530,7 @@ class _LinkSheet extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Icon(canEdit ? LucideIcons.pencil : LucideIcons.lock, size: 14, color: AppColors.textLow),
+                      Icon(canEdit ? LucideIcons.pencil300 : LucideIcons.lock300, size: 14, color: AppColors.textLow),
                     ]),
                   ),
                 ),
@@ -1543,7 +1543,7 @@ class _LinkSheet extends StatelessWidget {
 
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: fiber ? LucideIcons.cable : LucideIcons.link,
+        icon: fiber ? LucideIcons.cable300 : LucideIcons.link300,
         title: '$aTower ← $bTower',
         subtitle: fiber ? 'كيبل ضوئي · ${TopoText.stateOf(flow)}' : TopoText.stateOf(flow),
         tint: tone == AppTone.neutral ? null : tone.onSoft,
@@ -1552,9 +1552,9 @@ class _LinkSheet extends StatelessWidget {
       ),
       body: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          cell('التحميل', TowerText.bps(flow.toSubBps), icon: LucideIcons.arrowDown),
+          cell('التحميل', TowerText.bps(flow.toSubBps), icon: LucideIcons.arrowDown300),
           const SizedBox(width: 6),
-          cell('الرفع', TowerText.bps(flow.toMainBps), icon: LucideIcons.arrowUp),
+          cell('الرفع', TowerText.bps(flow.toMainBps), icon: LucideIcons.arrowUp300),
           const SizedBox(width: 6),
           if (fiber) ...[
             cell('سرعة المنفذ', TopoText.speed(flow.linkSpeed)),
@@ -1587,7 +1587,7 @@ class _LinkSheet extends StatelessWidget {
                 minimumSize: const Size(44, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
               ),
-              icon: Icon(canEdit ? (fiber ? LucideIcons.radioTower : LucideIcons.cable) : LucideIcons.lock, size: 15),
+              icon: Icon(canEdit ? (fiber ? LucideIcons.radioTower300 : LucideIcons.cable300) : LucideIcons.lock300, size: 15),
               label: Text(fiber ? 'حوّله إلى لنك لاسلكي' : 'حوّله إلى كيبل ضوئي',
                   style: AppType.bodyStrong(color: AppColors.brand)),
             ),
@@ -1595,7 +1595,7 @@ class _LinkSheet extends StatelessWidget {
       ]),
       footer: SheetFooterBar(
         label: 'اقلب الاتّجاه',
-        icon: canEdit ? LucideIcons.arrowUpDown : LucideIcons.lock,
+        icon: canEdit ? LucideIcons.arrowUpDown300 : LucideIcons.lock300,
         busy: busy,
         onPressed: onFlip,
         leading: SheetSecondaryButton(label: 'احذف الربط', onTap: onDelete),

@@ -285,7 +285,7 @@ void main() {
     expect(find.descendant(of: pickRow(), matching: find.text('موظّفان')), findsOneWidget);
     await openPick(t);
     // المختاران معلَّمان من قبل
-    expect(find.descendant(of: find.byKey(const ValueKey('emp-ops-pick-7')), matching: find.byIcon(LucideIcons.squareCheck)), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('emp-ops-pick-7')), matching: find.byIcon(LucideIcons.squareCheck300)), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('emp-ops-pick-all')));
     await t.pump();
     await t.tap(find.text('حفظ'));

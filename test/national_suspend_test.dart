@@ -147,7 +147,7 @@ void main() {
       });
       await openDetail(t);
       expect(find.text('تعليق'), findsOneWidget);
-      expect(find.byIcon(LucideIcons.pause), findsOneWidget);
+      expect(find.byIcon(LucideIcons.pause300), findsOneWidget);
       expect(find.text('فصل'), findsNothing, reason: 'لا فصل للمقاول في البوّابة');
       expect(find.text('تعطيل'), findsNothing);
       await t.tap(find.text('تعليق'));

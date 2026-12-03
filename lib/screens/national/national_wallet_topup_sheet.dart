@@ -205,7 +205,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (i.targetName != null || i.targetPhone != null) ...[
         Row(children: [
-          Icon(LucideIcons.userCheck, size: 16, color: AppColors.textMid),
+          Icon(LucideIcons.userCheck300, size: 16, color: AppColors.textMid),
           const SizedBox(width: Sp.x6),
           Expanded(
             child: Text(
@@ -244,7 +244,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
         child: SheetChoiceTiles(
           compact: true,
           labels: const ['نقداً', 'دين', 'جزئيّ'],
-          icons: const [LucideIcons.banknote, LucideIcons.creditCard, LucideIcons.chartPie],
+          icons: const [LucideIcons.banknote300, LucideIcons.creditCard300, LucideIcons.chartPie300],
           selectedIndex: _pay,
           enabled: !_busy,
           onSelect: (v) => setState(() => _pay = v),
@@ -350,7 +350,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
         const SizedBox(height: Sp.md),
         SheetSegmented(
           labels: const ['من محفظتي', 'بكارت'],
-          icons: const [LucideIcons.arrowLeftRight, LucideIcons.creditCard],
+          icons: const [LucideIcons.arrowLeftRight300, LucideIcons.creditCard300],
           selectedIndex: _method,
           onSelect: (v) {
             if (_busy) return;
@@ -381,7 +381,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
       canPop: !_busy,
       child: DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.wallet,
+          icon: LucideIcons.wallet300,
           title: 'تعبئة محفظة المشترك',
           subtitle: co != null ? 'في «$co»' : 'من محفظتك في بوّابة الوطني أو بكارت الشركة',
           subtitleMaxLines: 3,
@@ -394,7 +394,7 @@ class _NationalWalletTopupSheetState extends State<NationalWalletTopupSheet> {
                 label: _method == 1
                     ? 'عبّئ بالكارت'
                     : (_repeat != null ? 'نعم، تحويلٌ آخر' : (_amt > 0 && _amtErr(i) == null ? 'حوّل ${formatIQD(_amt)}' : 'حوّل')),
-                icon: _method == 1 ? LucideIcons.creditCard : LucideIcons.arrowLeftRight,
+                icon: _method == 1 ? LucideIcons.creditCard300 : LucideIcons.arrowLeftRight300,
                 busy: _busy,
                 enabled: _repeat != null ? !_busy : _canSend(i),
                 onPressed: () => _submit(confirm: _repeat != null),

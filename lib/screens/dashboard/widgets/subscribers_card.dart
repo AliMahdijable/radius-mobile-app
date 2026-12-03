@@ -80,7 +80,7 @@ class SubscribersCard extends StatelessWidget {
                   children: [
                     _RingStatRow(
                       tone: AppTone.brand,
-                      icon: LucideIcons.circleCheck,
+                      icon: LucideIcons.circleCheck300,
                       label: 'dashboard.active'.tr(),
                       value: s.active,
                       onTap: onOpen == null
@@ -90,7 +90,7 @@ class SubscribersCard extends StatelessWidget {
                     const SizedBox(height: 7),
                     _RingStatRow(
                       tone: AppTone.success,
-                      icon: LucideIcons.wifi,
+                      icon: LucideIcons.wifi300,
                       label: 'dashboard.online'.tr(),
                       value: s.online,
                       onTap: onOpen == null
@@ -100,7 +100,7 @@ class SubscribersCard extends StatelessWidget {
                     const SizedBox(height: 7),
                     _RingStatRow(
                       tone: AppTone.neutral,
-                      icon: LucideIcons.wifiOff,
+                      icon: LucideIcons.wifiOff300,
                       label: 'dashboard.offline'.tr(),
                       value: s.offline,
                       onTap: onOpen == null
@@ -110,7 +110,7 @@ class SubscribersCard extends StatelessWidget {
                     const SizedBox(height: 7),
                     _RingStatRow(
                       tone: AppTone.danger,
-                      icon: LucideIcons.timerOff,
+                      icon: LucideIcons.timerOff300,
                       label: 'dashboard.expired'.tr(),
                       value: s.expired,
                       onTap: onOpen == null
@@ -120,7 +120,7 @@ class SubscribersCard extends StatelessWidget {
                     const SizedBox(height: 7),
                     _RingStatRow(
                       tone: AppTone.warning,
-                      icon: LucideIcons.triangleAlert,
+                      icon: LucideIcons.triangleAlert300,
                       label: 'dashboard.near_expiry'.tr(),
                       value: s.nearExpiry,
                       onTap: onOpen == null
@@ -134,7 +134,7 @@ class SubscribersCard extends StatelessWidget {
                       // لا `wifiOff`: هؤلاء **متصلون** فعلاً — وهذا
                       // بالضبط ما يجعل الحالة شاذّة.
                       tone: AppTone.anomaly,
-                      icon: LucideIcons.wifi,
+                      icon: LucideIcons.wifi300,
                       label: 'dashboard.online_no_plan'.tr(),
                       value: s.onlineNoPlan,
                       onTap: onOpen == null
@@ -366,7 +366,7 @@ class _RingStatRow extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Icon(
-            LucideIcons.chevronLeft,
+            LucideIcons.chevronLeft300,
             size: 16,
             color: AppColors.textLow,
           ),

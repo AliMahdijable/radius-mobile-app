@@ -189,7 +189,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
             'يُحصَّل مرّةً واحدة ويُشطب المكرّر (ليس نقداً).',
         confirmLabel: 'نعم، نفس الدين',
         cancelLabel: 'تراجع',
-        icon: LucideIcons.scale,
+        icon: LucideIcons.scale300,
       );
       if (go != true || !mounted) return;
     }
@@ -214,7 +214,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       barrierColor: AppColors.scrim,
       builder: (ctx) => DesignSheet(
         header: SheetHeaderBar(
-          icon: LucideIcons.scale,
+          icon: LucideIcons.scale300,
           title: 'أيّ المبلغين صحيح؟',
           subtitle: '«${t.name}» — نفس الدين',
           onClose: () => Navigator.of(ctx).pop(),
@@ -230,9 +230,9 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
             style: AppType.rowValue(color: AppColors.textBody).copyWith(height: 1.6),
           ),
           const SizedBox(height: Sp.lg),
-          if (only != 'manual') _TwinAmountOption(label: ledger, icon: LucideIcons.bookOpen, onTap: () => Navigator.of(ctx).pop('ledger')),
+          if (only != 'manual') _TwinAmountOption(label: ledger, icon: LucideIcons.bookOpen300, onTap: () => Navigator.of(ctx).pop('ledger')),
           if (only == null) const SizedBox(height: Sp.sm),
-          if (only != 'ledger') _TwinAmountOption(label: manual, icon: LucideIcons.pencil, onTap: () => Navigator.of(ctx).pop('manual')),
+          if (only != 'ledger') _TwinAmountOption(label: manual, icon: LucideIcons.pencil300, onTap: () => Navigator.of(ctx).pop('manual')),
         ]),
       ),
     );
@@ -245,7 +245,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       message: 'يبقى الصفّ اليدويّ ودين الدفتر كلٌّ يُحصَّل وحده — لا يُعاد ربطهما.',
       confirmLabel: 'نعم، دينان مختلفان',
       cancelLabel: 'تراجع',
-      icon: LucideIcons.split,
+      icon: LucideIcons.split300,
       tone: AppTone.warning,
     );
     if (go != true || !mounted) return;
@@ -334,7 +334,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       message: 'التسديد والشطب من داخل «$name» — افتحها لتديره',
       confirmLabel: 'فتح «$name»',
       cancelLabel: 'إلغاء',
-      icon: LucideIcons.arrowLeftRight,
+      icon: LucideIcons.arrowLeftRight300,
     );
     if (go == true && mounted) await showCompanySwitchSheet(context);
   }
@@ -433,11 +433,11 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       ];
 
   Widget _retryNotice(String text) => _Notice(
-        icon: LucideIcons.userX,
+        icon: LucideIcons.userX300,
         text: text,
         action: TextButton.icon(
           onPressed: _load,
-          icon: const Icon(LucideIcons.refreshCw, size: 16),
+          icon: const Icon(LucideIcons.refreshCw300, size: 16),
           label: Text('common.retry'.tr()),
         ),
       );
@@ -471,10 +471,10 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
     final views = _views;
     if (views.isEmpty) {
       if (m == null) {
-        out.add(_page == null ? _retryNotice(_error ?? 'dd.load_failed'.tr()) : _Notice(icon: LucideIcons.userX, text: 'dd.off'.tr()));
+        out.add(_page == null ? _retryNotice(_error ?? 'dd.load_failed'.tr()) : _Notice(icon: LucideIcons.userX300, text: 'dd.off'.tr()));
       } else {
         // لا أصفار لما لم يُقرأ: الكلّ تعذّر، أو غير مفعّل
-        out.add(m.parts.any((x) => x.ok) ? _Notice(icon: LucideIcons.userX, text: 'dd.off'.tr()) : _retryNotice(_error ?? 'dd.load_failed'.tr()));
+        out.add(m.parts.any((x) => x.ok) ? _Notice(icon: LucideIcons.userX300, text: 'dd.off'.tr()) : _retryNotice(_error ?? 'dd.load_failed'.tr()));
       }
       return _gapped(out);
     }
@@ -491,7 +491,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
         ? 'dd.truncated'.tr()
         : '${names.where((n) => n.isNotEmpty).map((n) => '«$n»').join('، ')}: ${'dd.truncated'.tr()}';
     out.add(RpHeroKpi(
-      kpi: RpKpi(id: 'total', label: 'dd.kpi_total'.tr(), value: total, icon: LucideIcons.handCoins, tone: RpTone.debt, upIsGood: false),
+      kpi: RpKpi(id: 'total', label: 'dd.kpi_total'.tr(), value: total, icon: LucideIcons.handCoins300, tone: RpTone.debt, upIsGood: false),
       compareWith: '',
       spark: const [],
       note: 'dd.info'.tr(),
@@ -501,12 +501,12 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       ],
     ));
     out.add(RpKpiGrid(compareWith: '', kpis: [
-      RpKpi(id: 'count', label: 'dd.kpi_count'.tr(), value: count, isCount: true, unit: 'مدين', icon: LucideIcons.userX, tone: RpTone.loss),
+      RpKpi(id: 'count', label: 'dd.kpi_count'.tr(), value: count, isCount: true, unit: 'مدين', icon: LucideIcons.userX300, tone: RpTone.loss),
       RpKpi(
         id: 'old',
         label: 'أقدم من 3 أشهر',
         value: oldSum,
-        icon: LucideIcons.hourglass,
+        icon: LucideIcons.hourglass300,
         tone: RpTone.debt,
         upIsGood: false,
         hint: '${formatIQD(oldRows.length)} مدين${searching ? ' — من نتائج البحث' : ''}',
@@ -563,7 +563,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(Sp.md),
               child: Row(children: [
-                Icon(LucideIcons.copy, size: 16, color: AppColors.warningOnSoft),
+                Icon(LucideIcons.copy300, size: 16, color: AppColors.warningOnSoft),
                 const SizedBox(width: Sp.x6),
                 Expanded(
                   child: Text(
@@ -584,9 +584,9 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       out.add(SheetSearchField(controller: _search, hint: 'dd.search_hint'.tr(), onChanged: (_) => setState(() {})));
     }
     if (!anyRows) {
-      out.add(_Notice(icon: LucideIcons.userX, text: 'dd.empty'.tr()));
+      out.add(_Notice(icon: LucideIcons.userX300, text: 'dd.empty'.tr()));
     } else if (allRows.isEmpty) {
-      out.add(_Notice(icon: LucideIcons.search, text: 'dd.no_results'.tr()));
+      out.add(_Notice(icon: LucideIcons.search300, text: 'dd.no_results'.tr()));
     } else {
       final tagged = m != null && views.length > 1;
       out.add(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -755,7 +755,7 @@ class _DeletedDebtsScreenState extends State<DeletedDebtsScreen> {
       onPressed: can
           ? () => _afterSheet(_showAddSheet(context))
           : () => showNoPermission(context, action: true),
-      icon: Icon(can ? LucideIcons.plus : LucideIcons.lock, size: 16),
+      icon: Icon(can ? LucideIcons.plus300 : LucideIcons.lock300, size: 16),
       label: Text(company == null ? 'dd.add'.tr() : '${'dd.add'.tr()} · $company'),
     );
   }
@@ -807,7 +807,7 @@ class _TwinsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(children: [
-            Icon(LucideIcons.copy, size: 16, color: AppColors.warningOnSoft),
+            Icon(LucideIcons.copy300, size: 16, color: AppColors.warningOnSoft),
             const SizedBox(width: Sp.x6),
             Expanded(
               child: Text('ديونٌ مكرّرة تنتظر قرارك (${twins.length})',
@@ -914,18 +914,18 @@ class _DebtTile extends StatelessWidget {
     final at = row.at;
     final meta = <Widget>[
       if (row.username != null && Sees.usernames)
-        _MetaText(row.username!, icon: LucideIcons.atSign, ltr: true),
+        _MetaText(row.username!, icon: LucideIcons.atSign300, ltr: true),
       if (row.managerUsername != null)
         _MetaText('dd.manager'.tr(args: [row.managerUsername!]),
-            icon: LucideIcons.user),
+            icon: LucideIcons.user300),
       if (phone != null)
         InkWell(
           onTap: () => _call(context, phone),
           borderRadius: BorderRadius.circular(R.sm),
-          child: _MetaText(phone, icon: LucideIcons.phone, ltr: true),
+          child: _MetaText(phone, icon: LucideIcons.phone300, ltr: true),
         ),
       if (at != null)
-        _MetaText(iqDateOf(at), icon: LucideIcons.calendar),
+        _MetaText(iqDateOf(at), icon: LucideIcons.calendar300),
     ];
     final auto = row.isAuto;
     return Container(
@@ -999,7 +999,7 @@ class _DebtTile extends StatelessWidget {
               Expanded(
                 child: _ActionButton(
                   label: 'dd.pay'.tr(),
-                  icon: LucideIcons.handCoins,
+                  icon: LucideIcons.handCoins300,
                   tone: AppTone.success,
                   locked: !Perms.has('deleted_debts.pay'),
                   onTap: onPay,
@@ -1009,7 +1009,7 @@ class _DebtTile extends StatelessWidget {
               Expanded(
                 child: _ActionButton(
                   label: 'dd.write_off'.tr(),
-                  icon: LucideIcons.eraser,
+                  icon: LucideIcons.eraser300,
                   tone: AppTone.danger,
                   locked: !Perms.has('deleted_debts.write_off'),
                   onTap: onWriteOff,
@@ -1092,7 +1092,7 @@ class _ActionButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(locked ? LucideIcons.lock : icon, size: 15, color: fg),
+              Icon(locked ? LucideIcons.lock300 : icon, size: 15, color: fg),
               const SizedBox(width: Sp.x6),
               Text(
                 label,
@@ -1285,7 +1285,7 @@ class _AddSheetState extends State<_AddSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.userX,
+        icon: LucideIcons.userX300,
         title: 'dd.add_title'.tr(),
         subtitle: 'dd.add_subtitle'.tr(),
         tint: AppColors.warningFill,
@@ -1294,7 +1294,7 @@ class _AddSheetState extends State<_AddSheet> {
       ),
       footer: SheetFooterBar(
         label: _busy ? 'dd.adding'.tr() : 'dd.add'.tr(),
-        icon: LucideIcons.plus,
+        icon: LucideIcons.plus300,
         color: AppColors.warningFill,
         enabled: _canSubmit,
         busy: _busy,
@@ -1307,7 +1307,7 @@ class _AddSheetState extends State<_AddSheet> {
             label: '${'dd.f_name'.tr()} *',
             child: _SheetText(
               controller: _name,
-              icon: LucideIcons.user,
+              icon: LucideIcons.user300,
               onChanged: (_) => setState(() {}),
             ),
           ),
@@ -1334,7 +1334,7 @@ class _AddSheetState extends State<_AddSheet> {
             hint: 'dd.optional'.tr(),
             child: _SheetText(
               controller: _phone,
-              icon: LucideIcons.phone,
+              icon: LucideIcons.phone300,
               hint: '07XXXXXXXXX',
               maxLength: 20,
               keyboardType: TextInputType.phone,
@@ -1350,7 +1350,7 @@ class _AddSheetState extends State<_AddSheet> {
                 ProviderService.isEarthlink ? null : 'dd.username_foot'.tr(),
             child: _SheetText(
               controller: _username,
-              icon: LucideIcons.atSign,
+              icon: LucideIcons.atSign300,
               maxLength: 64,
               ltr: true,
             ),
@@ -1361,7 +1361,7 @@ class _AddSheetState extends State<_AddSheet> {
             hint: 'dd.optional'.tr(),
             child: _SheetText(
               controller: _note,
-              icon: LucideIcons.fileText,
+              icon: LucideIcons.fileText300,
               hint: 'dd.note_hint'.tr(),
               maxLength: 200,
             ),
@@ -1479,7 +1479,7 @@ class _PaySheetState extends State<_PaySheet> {
     final problem = _problem;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.handCoins,
+        icon: LucideIcons.handCoins300,
         title: 'dd.pay_title'.tr(args: [widget.row.name]),
         subtitle: 'dd.pay_subtitle'.tr(),
         tint: AppColors.success,
@@ -1488,7 +1488,7 @@ class _PaySheetState extends State<_PaySheet> {
       ),
       footer: SheetFooterBar(
         label: _busy ? 'dd.paying'.tr() : 'dd.pay'.tr(),
-        icon: LucideIcons.check,
+        icon: LucideIcons.check300,
         color: AppColors.success,
         enabled: !_busy && _amountOk,
         busy: _busy,
@@ -1541,14 +1541,14 @@ class _PaySheetState extends State<_PaySheet> {
           const SizedBox(height: Sp.lg),
           _SheetText(
             controller: _comment,
-            icon: LucideIcons.fileText,
+            icon: LucideIcons.fileText300,
             hint: 'dd.f_comment'.tr(),
             maxLength: 200,
           ),
           if (_amountOk) ...[
             const SizedBox(height: Sp.lg),
             SheetResultBanner(
-              icon: LucideIcons.arrowLeft,
+              icon: LucideIcons.arrowLeft300,
               label: 'dd.remaining_after'.tr(),
               value: _money(_debt - _amount),
               tone: _full ? AppTone.success : AppTone.warning,
@@ -1610,7 +1610,7 @@ class _WriteOffSheetState extends State<_WriteOffSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.eraser,
+        icon: LucideIcons.eraser300,
         title: 'dd.wo_title'.tr(args: [widget.row.name]),
         subtitle: 'dd.wo_subtitle'.tr(args: [_money(widget.row.debt)]),
         tint: AppColors.errorFill,
@@ -1619,7 +1619,7 @@ class _WriteOffSheetState extends State<_WriteOffSheet> {
       ),
       footer: SheetFooterBar(
         label: _busy ? 'dd.writing_off'.tr() : 'dd.wo_btn'.tr(),
-        icon: LucideIcons.eraser,
+        icon: LucideIcons.eraser300,
         color: AppColors.errorFill,
         enabled: _canSubmit,
         busy: _busy,
@@ -1629,7 +1629,7 @@ class _WriteOffSheetState extends State<_WriteOffSheet> {
         label: '${'dd.f_reason'.tr()} *',
         child: _SheetText(
           controller: _reason,
-          icon: LucideIcons.fileText,
+          icon: LucideIcons.fileText300,
           hint: 'dd.reason_hint'.tr(),
           maxLength: 200,
           maxLines: 3,
@@ -1687,7 +1687,7 @@ class _TwinAmountOption extends StatelessWidget {
               child: Text(label,
                   maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
             ),
-            Icon(LucideIcons.chevronLeft, size: 18, color: AppColors.textMid),
+            Icon(LucideIcons.chevronLeft300, size: 18, color: AppColors.textMid),
           ]),
         ),
       ),

@@ -321,7 +321,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     final hasDebt = _currentDebt > 0 || debtHidden;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         title: 'تسديد دين',
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
@@ -332,7 +332,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
         label: _done
             ? (_printingReceipt ? 'sheets.done_printing'.tr() : 'common.done'.tr())
             : (_submitting ? 'جارٍ التسديد...' : 'تسديد الآن'),
-        icon: LucideIcons.banknote,
+        icon: LucideIcons.banknote300,
         color: AppColors.brandAccent,
         enabled: _canSubmit,
         busy: _submitting,
@@ -395,7 +395,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                           if (!debtHidden)
                           SheetQuickChip(
                             label: 'كامل الدين',
-                            icon: LucideIcons.checkCheck,
+                            icon: LucideIcons.checkCheck300,
                             suggested: true,
                             selected: _payAll,
                             onTap: _togglePayAll,
@@ -420,7 +420,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                 ),
                 const SizedBox(height: Sp.lg),
                 SheetBox(
-                  icon: LucideIcons.fileText,
+                  icon: LucideIcons.fileText300,
                   child: TextField(
                     controller: _notesCtrl,
                     style: AppType.input(),
@@ -441,7 +441,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                   // القيمة قد تنقلب إلى رصيد دائن حين يتجاوز المسدَّد
                   // الدين — البانر يبدّل التسمية بدل عرض سالب.
                   SheetResultBanner(
-                    icon: LucideIcons.arrowLeft,
+                    icon: LucideIcons.arrowLeft300,
                     label: livePreview >= 0
                         ? 'الرصيد للمشترك بعد التسديد'
                         : 'الدين المتبقي',
@@ -472,7 +472,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       padding: const EdgeInsets.symmetric(vertical: Sp.huge),
       child: Column(
         children: [
-          Icon(LucideIcons.circleCheck, size: 34, color: AppColors.textHint),
+          Icon(LucideIcons.circleCheck300, size: 34, color: AppColors.textHint),
           const SizedBox(height: Sp.md),
           Text('لا يوجد دين على هذا المشترك',
               style: AppType.rowValue(color: AppColors.textMid)),

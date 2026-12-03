@@ -170,7 +170,7 @@ class ActivationsView {
           value: t.activations,
           unit: 'تفعيل',
           isCount: true,
-          icon: LucideIcons.zap,
+          icon: LucideIcons.zap300,
           tone: RpTone.brand,
           delta: d(t.activations, p?.activations)),
       RpKpi(
@@ -179,7 +179,7 @@ class ActivationsView {
           value: t.extends_,
           unit: 'تمديد',
           isCount: true,
-          icon: LucideIcons.repeat,
+          icon: LucideIcons.repeat300,
           tone: RpTone.info,
           delta: d(t.extends_, p?.extends_)),
       if (t.known) ...[
@@ -187,7 +187,7 @@ class ActivationsView {
             id: ActKpiIds.cash,
             label: 'نقداً',
             value: t.cash,
-            icon: LucideIcons.wallet,
+            icon: LucideIcons.wallet300,
             tone: RpTone.money,
             // «كاش X • زين كاش Y …» حين بالفترة حوالة (٢٦ نوفمبر)
             hint: cashSplit(rows),
@@ -196,7 +196,7 @@ class ActivationsView {
             id: ActKpiIds.debt,
             label: 'بالدين',
             value: t.debt,
-            icon: LucideIcons.creditCard,
+            icon: LucideIcons.creditCard300,
             tone: RpTone.debt,
             upIsGood: false,
             delta: p == null || !p.known ? null : rpDelta(t.debt, p.debt)),
@@ -207,9 +207,9 @@ class ActivationsView {
   static List<RpKpi> counts(List<ActivityRow> rows) {
     final t = totals(rows);
     return [
-      RpKpi(label: 'نقداً', value: t.cashCount, icon: LucideIcons.wallet, tone: RpTone.money, isCount: true),
-      RpKpi(label: 'بالدين', value: t.debtCount, icon: LucideIcons.creditCard, tone: RpTone.debt, isCount: true),
-      RpKpi(label: 'من الساس', value: t.sasCount, icon: LucideIcons.refreshCw, tone: RpTone.neutral, isCount: true),
+      RpKpi(label: 'نقداً', value: t.cashCount, icon: LucideIcons.wallet300, tone: RpTone.money, isCount: true),
+      RpKpi(label: 'بالدين', value: t.debtCount, icon: LucideIcons.creditCard300, tone: RpTone.debt, isCount: true),
+      RpKpi(label: 'من الساس', value: t.sasCount, icon: LucideIcons.refreshCw300, tone: RpTone.neutral, isCount: true),
     ];
   }
 
@@ -245,10 +245,10 @@ class ActivationsView {
     ].join(' · ');
     return RpRow(
       icon: switch (k) {
-        ActKind.cash => LucideIcons.zap,
-        ActKind.debt => LucideIcons.creditCard,
-        ActKind.sas => LucideIcons.refreshCw,
-        ActKind.extend => LucideIcons.repeat,
+        ActKind.cash => LucideIcons.zap300,
+        ActKind.debt => LucideIcons.creditCard300,
+        ActKind.sas => LucideIcons.refreshCw300,
+        ActKind.extend => LucideIcons.repeat300,
       },
       tone: switch (k) {
         ActKind.cash => RpTone.money,

@@ -208,7 +208,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
         title: 'إغلاق التذكرة؟',
         message: 'لن يستطيع المشترك الردّ عليها بعد الإغلاق — وتستطيع إعادة فتحها متى احتجت.',
         confirmLabel: 'أغلق',
-        icon: LucideIcons.archive,
+        icon: LucideIcons.archive300,
       );
       if (yes != true || !mounted) return;
     }
@@ -268,11 +268,11 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
   Widget _body() {
     final t = _ticket;
     if (_gone) {
-      return _center(LucideIcons.ticket, 'التذكرة غير متاحة', _goneMessage ?? 'لم تعد لهذا الحساب أو لا تملك صلاحيّتها');
+      return _center(LucideIcons.ticket300, 'التذكرة غير متاحة', _goneMessage ?? 'لم تعد لهذا الحساب أو لا تملك صلاحيّتها');
     }
     if (t == null) {
       if (_loading) return const Center(child: CircularProgressIndicator());
-      return _center(LucideIcons.wifiOff, 'تعذّر جلب التذكرة الآن', 'حاول مرّة ثانية');
+      return _center(LucideIcons.wifiOff300, 'تعذّر جلب التذكرة الآن', 'حاول مرّة ثانية');
     }
     return Column(children: [
       _header(t),
@@ -328,7 +328,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
             TextButton.icon(
               key: const ValueKey('ticket-open-subscriber'),
               onPressed: _openSubscriber,
-              icon: Icon(LucideIcons.userRound, size: 16, color: AppColors.brand),
+              icon: Icon(LucideIcons.userRound300, size: 16, color: AppColors.brand),
               label: const Text('المشترك'),
             ),
         ]),
@@ -358,10 +358,10 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
   }
 
   IconData _actionIcon(String a) => switch (a) {
-        'in_progress' => LucideIcons.wrench,
-        'resolved' => LucideIcons.circleCheck,
-        'closed' => LucideIcons.archive,
-        _ => LucideIcons.rotateCcw,
+        'in_progress' => LucideIcons.wrench300,
+        'resolved' => LucideIcons.circleCheck300,
+        'closed' => LucideIcons.archive300,
+        _ => LucideIcons.rotateCcw300,
       };
 
   Widget _footer(Ticket t) {
@@ -407,7 +407,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
               onPressed: _sending || _preparing ? null : _pickImage,
               icon: _preparing
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(LucideIcons.imagePlus, color: AppColors.textMid),
+                  : Icon(LucideIcons.imagePlus300, color: AppColors.textMid),
             ),
             Expanded(
               child: TextField(

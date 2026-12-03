@@ -651,7 +651,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                       FoldableSection(
                         id: 'dev1',
                         title: 'معلومات الجهاز',
-                        icon: LucideIcons.router,
+                        icon: LucideIcons.router300,
                         builder: (fold) => DeviceProbeCard(
                           key: _deviceCardKey,
                           ip: sub.ipAddress ?? '',
@@ -680,7 +680,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                     if (permShown(const ['subscribers.activate']) && !_providerHides('subscribers.activate')) ...[
                       const SizedBox(height: Sp.md),
                       SubscriberPrimaryAction(
-                        icon: LucideIcons.refreshCw,
+                        icon: LucideIcons.refreshCw300,
                         label: 'subscribers.renew_subscription'.tr(),
                         busy: _isBusy,
                         locked: _locked('subscribers.activate') || _pageLock != null,
@@ -1383,7 +1383,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       // فايبر اكس: «تمديد» رسالة واتساب منهم للمشترك ليمدّد من تطبيقهم (لا مال) — بمفتاحه `fiberx.extend` (مع التفعيل).
       if (sessionIsFiberx && sub.companyKey == null && _shows('fiberx.extend'))
         SubAction(
-          icon: LucideIcons.calendarPlus,
+          icon: LucideIcons.calendarPlus300,
           label: 'subscribers.op_extend'.tr(),
           locked: _locked('fiberx.extend'),
           onTap: (_isBusy || _locked('fiberx.extend'))
@@ -1392,7 +1392,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         ),
       if (_shows('subscribers.extend'))
         SubAction(
-          icon: LucideIcons.calendarPlus,
+          icon: LucideIcons.calendarPlus300,
           label: 'subscribers.op_extend'.tr(),
           locked: _locked('subscribers.extend'),
           unavailable: _pageLock,
@@ -1402,7 +1402,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         ),
       if (_shows('subscribers.edit'))
         SubAction(
-          icon: LucideIcons.pencil,
+          icon: LucideIcons.pencil300,
           label: 'subscribers.op_edit'.tr(),
           locked: _locked('subscribers.edit'),
           unavailable: _pageLock,
@@ -1414,8 +1414,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       if (_shows('subscribers.toggle'))
         SubAction(
           icon: _suspendVocab
-              ? (sub.isDisabled ? LucideIcons.play : LucideIcons.pause)
-              : (sub.isDisabled ? LucideIcons.circleCheck : LucideIcons.ban),
+              ? (sub.isDisabled ? LucideIcons.play300 : LucideIcons.pause300)
+              : (sub.isDisabled ? LucideIcons.circleCheck300 : LucideIcons.ban300),
           label: _suspendVocab
               ? (sub.isDisabled ? 'subscribers.resume'.tr() : 'subscribers.suspend'.tr())
               : sub.isDisabled
@@ -1443,7 +1443,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           sub.idx != null &&
           !(sub.companyKey == null && subscriberDisconnectHidden()))
         SubAction(
-          icon: LucideIcons.power,
+          icon: LucideIcons.power300,
           // «فصل» لا «فصل المستخدم»: البلاطات تتقاسم العرض، وخمسٌ منها
           // على شاشة ٣٢٠ تترك ~٥١ نقطة فتُقصّ الطويلة إلى «فصل الم…».
           // والأيقونة وحوار التأكيد يحملان بقيّة المعنى.
@@ -1462,7 +1462,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       // أسفل كارت الجهاز.)
       if (_connectionProblems().isNotEmpty)
         SubAction(
-          icon: LucideIcons.bellRing,
+          icon: LucideIcons.bellRing300,
           // قصيرة: البلاطات قد تصير ستّاً، وعلى شاشة ٣٢٠ يبقى للتسمية
           // نحو ثلاثين نقطة.
           label: 'conn_alerts.tile'.tr(),
@@ -1471,7 +1471,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           onTap: _isBusy ? null : _alertConnection,
         ),
       SubAction(
-        icon: LucideIcons.ellipsis,
+        icon: LucideIcons.ellipsis300,
         label: 'subscribers.more_actions'.tr(),
         color: AppColors.textMid,
         onTap: () => showMoreActionsSheet(
@@ -1525,7 +1525,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       SubActionGroup('subscribers.group_money'.tr(), [
         if (_shows('subscribers.add_debt'))
           SubAction(
-            icon: LucideIcons.plus,
+            icon: LucideIcons.plus300,
             label: 'subscribers.op_add_debt'.tr(),
             color: AppColors.warningFill,
             locked: _locked('subscribers.add_debt'),
@@ -1537,7 +1537,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // عكس «إضافة الدين» — إضافة رصيدٍ دائن للمشترك (المالك ٢٧ أكتوبر).
         if (_shows('subscribers.add_credit'))
           SubAction(
-            icon: LucideIcons.coins,
+            icon: LucideIcons.coins300,
             label: 'إضافة رصيد',
             color: AppColors.successFill,
             locked: _locked('subscribers.add_credit'),
@@ -1554,7 +1554,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // المقفل بلا `meta`: المبلغ والسعر بياناتٌ مبوّبة بالمفتاح نفسه.
         if (sub.hasDebt && _shows('subscribers.pay_debt'))
           SubAction(
-            icon: LucideIcons.banknote,
+            icon: LucideIcons.banknote300,
             label: 'subscribers.op_pay_debt'.tr(),
             color: AppColors.brandAccent,
             locked: _locked('subscribers.pay_debt'),
@@ -1571,7 +1571,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // موجَّهٌ لشركته (موادّها ودين المشترك عليها) خلف sales_routed — مطفأ لشركته ⇒ يُقال السبب عند الضغط.
         if (SalesState.visible && sub.idx != null && _shows('sales.sell'))
           SubAction(
-            icon: LucideIcons.shoppingCart,
+            icon: LucideIcons.shoppingCart300,
             label: 'sales.sell_to_sub'.tr(),
             color: AppColors.brandAccent,
             locked: _locked('sales.sell') || SalesState.gate.value!.scoped,
@@ -1589,7 +1589,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           ),
         if (_shows('discounts.manage'))
           SubAction(
-            icon: LucideIcons.tag,
+            icon: LucideIcons.tag300,
             label: 'subscribers.op_quick_discount'.tr(),
             locked: _priceLocked('discounts.manage'),
             unavailable: _pageLock,
@@ -1600,7 +1600,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // «أسعار المشتركين» — بجانب الخصم لأنّه أخوه: الثابت يلغي الخصم.
         if (_shows('subscriber_prices.manage') && sub.idx != null)
           SubAction(
-            icon: LucideIcons.banknote,
+            icon: LucideIcons.banknote300,
             label: 'sp.op_fixed_price'.tr(),
             locked: _priceLocked('subscriber_prices.manage'),
             unavailable: _pageLock,
@@ -1629,7 +1629,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // (٣٠ نوفمبر: «اريدها للكل مفتوح لكل الشركات»)؛ الموظّف بلا subscribers.edit يراه بمكانه مقفلاً.
         if (_subContacts.enabled)
           SubAction(
-            icon: LucideIcons.userPlus,
+            icon: LucideIcons.userPlus300,
             label: (_subContacts.contact?.isEmpty ?? true) ? 'إضافة واتساب ثانٍ أو تلغرام' : 'تعديل الأرقام الإضافيّة',
             locked: !canEditSubscriberContacts(sub.companyKey),
             unavailable: _pageLock,
@@ -1640,7 +1640,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // صلاحيّتها) يراه بمكانه مقفلاً. «كل الشركات» (١٥ نوفمبر): بقائمة شركة الصفّ وصلاحيّته فيها.
         if (MessageExclusionsState.enabledFor(sub.companyKey))
           SubAction(
-            icon: LucideIcons.bellOff,
+            icon: LucideIcons.bellOff300,
             label: MessageExclusionsState.ofRow(sub.companyKey, sub.username) == null ? 'إيقاف الرسائل' : 'تعديل الرسائل الموقوفة',
             locked: !MessageExclusionsState.canManageFor(sub.companyKey),
             unavailable: _pageLock,
@@ -1648,7 +1648,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           ),
         if (sub.hasDebt && _shows('subscribers.send_whatsapp'))
           SubAction(
-            icon: LucideIcons.bellRing,
+            icon: LucideIcons.bellRing300,
             label: 'subscribers.op_debt_reminder'.tr(),
             color: AppColors.warningFill,
             busy: _sendingTemplate == 'debt_reminder',
@@ -1660,7 +1660,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           ),
         if (sub.isNearExpiry && _shows('subscribers.send_whatsapp'))
           SubAction(
-            icon: LucideIcons.alarmClock,
+            icon: LucideIcons.alarmClock300,
             label: 'subscribers.op_expiry_warning'.tr(),
             color: AppColors.warningFill,
             busy: _sendingTemplate == 'expiry_warning',
@@ -1676,7 +1676,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         if (_shows('subscribers.send_whatsapp'))
           SubAction(
             key: const ValueKey('sub-send-wa-message'),
-            icon: LucideIcons.messageSquareText,
+            icon: LucideIcons.messageSquareText300,
             label: 'subscribers.op_send_wa_message'.tr(),
             busy: _pickerSending,
             locked: _locked('subscribers.send_whatsapp'),
@@ -1690,13 +1690,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // ما يُعرض له أصلاً (كلمة السرّ بمفتاحها وحين تظهر). وهو نفسه زرّ
         // النسخ في رأس الشاشة؛ هنا باسمه لمن لا يعرف الأيقونة.
         SubAction(
-          icon: LucideIcons.copy,
+          icon: LucideIcons.copy300,
           label: 'copy.all'.tr(),
           onTap: _copyAll,
         ),
         // «طباعة وصل» باسمه هنا أيضاً لمن لا يعرف أيقونة الرأس — كقائمة الموقع.
         SubAction(
-          icon: LucideIcons.printer,
+          icon: LucideIcons.printer300,
           label: 'printer.receipt'.tr(),
           busy: _printingReceipt,
           onTap: _printingReceipt ? null : _printReceipt,
@@ -1705,7 +1705,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // بلا ([hasPortalQrCard]). «كل الشركات»: شركاتها كلّها لها بوّابة (والخادم يوجّه الرمز لشركة المشترك).
         if (_shows('subscribers.send_whatsapp') && (MergedOps.isEarthlink(sub) != null || ProviderService.hasPortalQrCard))
           SubAction(
-            icon: LucideIcons.qrCode,
+            icon: LucideIcons.qrCode300,
             label: 'subscribers.op_qr_login'.tr(),
             locked: _locked('subscribers.send_whatsapp'),
             unavailable: _pageLock,
@@ -1715,14 +1715,14 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           ),
         if (phone.isNotEmpty)
           SubAction(
-            icon: LucideIcons.phone,
+            icon: LucideIcons.phone300,
             label: 'subscribers.call'.tr(),
             meta: localPhone(phone),
             onTap: () => _launchUri(Uri.parse('tel:${localPhone(phone)}')),
           ),
         if (phone.isNotEmpty)
           SubAction(
-            icon: LucideIcons.messageCircle,
+            icon: LucideIcons.messageCircle300,
             label: 'subscribers.op_whatsapp'.tr(),
             color: AppColors.success,
             onTap: () =>
@@ -1734,7 +1734,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // قبل جلبها (أو إن تعذّر) معطّلة: حفظٌ على ملاحظةٍ لم تُقرأ قد يمحوها.
         if (sub.idx != null && _shows('subscribers.private_note'))
           SubAction(
-            icon: LucideIcons.notebookPen,
+            icon: LucideIcons.notebookPen300,
             label: _privateNote.note != null ? 'تعديل الملاحظة' : 'إضافة ملاحظة',
             locked: _locked('subscribers.private_note'),
             unavailable: _pageLock,
@@ -1754,13 +1754,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // بل هو أنفع للمنقطع: من يشكو انقطاعاً تُسأل عن استهلاكه
         // أمس، ومن يُخفيه الشرطُ عنك هو بالضبط من تحتاج بياناته.
         SubAction(
-          icon: LucideIcons.chartLine,
+          icon: LucideIcons.chartLine300,
           label: 'subscribers.op_consumption'.tr(),
           onTap: () => showConsumptionSheet(context, sub),
         ),
         if (_shows('subscribers.view_activity'))
           SubAction(
-            icon: LucideIcons.history,
+            icon: LucideIcons.history300,
             label: 'subscribers.op_movements'.tr(),
             locked: _locked('subscribers.view_activity'),
             onTap: _locked('subscribers.view_activity')
@@ -1771,7 +1771,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // (لا قفل). بلا FTTH القديم، ولا فايبر اكس في «كل الشركات» ([subscriberEditsAvailable]).
         if (subscriberEditsAvailable(sub))
           SubAction(
-            icon: LucideIcons.fileDiff,
+            icon: LucideIcons.fileDiff300,
             label: 'سجلّ التعديلات',
             onTap: () => showSubscriberEditsSheet(context, sub),
           ),
@@ -1779,7 +1779,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // SAS4 من UserSessions، وايرث لنك سجلّ هذا المشترك (usersession/user).
         if (_shows('reports.sessions'))
           SubAction(
-            icon: LucideIcons.wifi,
+            icon: LucideIcons.wifi300,
             label: 'subscribers.op_sessions'.tr(),
             locked: _locked('reports.sessions'),
             onTap: _locked('reports.sessions')
@@ -1793,7 +1793,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           ),
         if (_shows('reports.account_statement'))
           SubAction(
-            icon: LucideIcons.fileText,
+            icon: LucideIcons.fileText300,
             label: 'subscribers.account_statement'.tr(),
             locked: _locked('reports.account_statement'),
             onTap: _locked('reports.account_statement')
@@ -1823,7 +1823,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             _has('subscribers.edit_location') ||
             _locked('subscribers.edit_location'))
           SubAction(
-            icon: LucideIcons.mapPin,
+            icon: LucideIcons.mapPin300,
             label: sub.hasLocation
                 ? 'subscribers.op_location'.tr()
                 : 'subscribers.op_location_add'.tr(),
@@ -1849,7 +1849,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         // لا يُمنحه (`permShown`).
         if (!deleteHidden && _shows('subscribers.delete'))
           SubAction(
-            icon: LucideIcons.trash2,
+            icon: LucideIcons.trash2300,
             label: 'common.delete'.tr(),
             color: _locked('subscribers.delete') ? null : AppColors.error,
             busy: _deleting,
@@ -2410,7 +2410,7 @@ class _SimpleAppBar extends StatelessWidget {
       color: AppColors.bg,
       child: Row(
         children: [
-          _button(icon: LucideIcons.arrowRight, size: 20, onTap: onClose),
+          _button(icon: LucideIcons.arrowRight300, size: 20, onTap: onClose),
           // يقابل زرّ الطباعة يساراً فيبقى العنوان في الوسط.
           const SizedBox(width: H.iconBtn + Sp.sm),
           Expanded(
@@ -2433,14 +2433,14 @@ class _SimpleAppBar extends StatelessWidget {
             ),
           ),
           _button(
-            icon: printing ? LucideIcons.loaderCircle : LucideIcons.printer,
+            icon: printing ? LucideIcons.loaderCircle300 : LucideIcons.printer300,
             size: 18,
             onTap: printing ? () {} : onPrint,
             tooltip: 'printer.receipt'.tr(),
           ),
           const SizedBox(width: Sp.sm),
           _button(
-            icon: LucideIcons.copy,
+            icon: LucideIcons.copy300,
             size: 18,
             onTap: onCopyAll,
             tooltip: 'copy.all'.tr(),
@@ -2815,7 +2815,7 @@ class _SubscriberHero extends StatelessWidget {
             children: [
               const Padding(
                 padding: EdgeInsets.only(top: 2),
-                child: Icon(LucideIcons.cloudAlert, size: 14, color: AppColors.onBrandSecondary),
+                child: Icon(LucideIcons.cloudAlert300, size: 14, color: AppColors.onBrandSecondary),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -2926,7 +2926,7 @@ class _SubscriberHero extends StatelessWidget {
             if (pass == null && passwordError != null)
               _OnBrandIcon(
                 key: const ValueKey('hero-password-retry'),
-                icon: LucideIcons.refreshCw,
+                icon: LucideIcons.refreshCw300,
                 size: 16,
                 onTap: onRetryPassword ?? () {},
               )
@@ -3240,13 +3240,13 @@ class _SubscriberHero extends StatelessWidget {
     return _contactPill(
       lead: phone
           ? _OnBrandIcon(icon: Icons.call_rounded, size: 17, onTap: () => _call(context, tg))
-          : const Icon(LucideIcons.atSign, size: 16, color: AppColors.onBrandSecondary),
+          : const Icon(LucideIcons.atSign300, size: 16, color: AppColors.onBrandSecondary),
       caption: 'تلغرام',
       value: tg,
       field: _tgField(tg),
       onTapValue: open,
       onCopy: () => copyToClipboard(context, phone ? localPhone(tg) : tg, label: phone ? 'الرقم' : 'المعرّف'),
-      trail: _OnBrandIcon(icon: LucideIcons.send, size: 16, color: AppColors.channelTelegram, onTap: open),
+      trail: _OnBrandIcon(icon: LucideIcons.send300, size: 16, color: AppColors.channelTelegram, onTap: open),
     );
   }
 

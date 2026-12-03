@@ -244,7 +244,7 @@ class PackagePickerField extends StatelessWidget {
             child: CircularProgressIndicator(
                 strokeWidth: 2, color: AppColors.brand),
           )
-        : Icon(LucideIcons.chevronDown,
+        : Icon(LucideIcons.chevronDown300,
             size: 18, color: live ? AppColors.textMid : AppColors.textHint);
 
     return Semantics(
@@ -274,7 +274,7 @@ class PackagePickerField extends StatelessWidget {
                 children: [
                   if (!empty) ...[
                     Icon(
-                      LucideIcons.package,
+                      LucideIcons.package300,
                       size: compact ? 16 : 18,
                       color: sel != null
                           ? AppColors.brandAccent
@@ -450,7 +450,7 @@ class _PackagePickerSheetState extends State<_PackagePickerSheet> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(LucideIcons.searchX,
+                  Icon(LucideIcons.searchX300,
                       size: 28, color: AppColors.textHint),
                   const SizedBox(height: Sp.sm),
                   Text(
@@ -490,7 +490,7 @@ class _PackagePickerSheetState extends State<_PackagePickerSheet> {
 
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.package,
+        icon: LucideIcons.package300,
         title: widget.title,
         subtitle: _countLabel(all.length),
         onClose: () => Navigator.of(context).pop(),
@@ -568,7 +568,7 @@ class _PackageRow extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    selected ? LucideIcons.circleCheck : LucideIcons.circle,
+                    selected ? LucideIcons.circleCheck300 : LucideIcons.circle300,
                     size: 20,
                     color: selected ? AppColors.brand : AppColors.textHint,
                   ),

@@ -89,7 +89,7 @@ class _PayQrFieldState extends State<PayQrField> {
     final d = PayQrTile.debugImage;
     if (d != null) return KeyedSubtree(key: ValueKey('pay-qr-preview-${widget.method}'), child: d(v.url!));
     return Image.network(v.url!, fit: BoxFit.contain, key: ValueKey('pay-qr-preview-${widget.method}'),
-        errorBuilder: (_, __, ___) => Icon(LucideIcons.imageOff, size: 22, color: AppColors.textLow));
+        errorBuilder: (_, __, ___) => Icon(LucideIcons.imageOff300, size: 22, color: AppColors.textLow));
   }
 
   @override
@@ -99,7 +99,7 @@ class _PayQrFieldState extends State<PayQrField> {
     final m = widget.method;
     final on = widget.enabled && !_busy;
     final hint = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.qrCode, size: 13, color: AppColors.textLow)),
+      Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.qrCode300, size: 13, color: AppColors.textLow)),
       const SizedBox(width: Sp.xs),
       Expanded(child: Text(widget.hint, style: AppType.micro(color: AppColors.textLow))),
     ]);
@@ -110,7 +110,7 @@ class _PayQrFieldState extends State<PayQrField> {
           onPressed: on ? _pick : null,
           icon: _busy
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(LucideIcons.imagePlus, size: 16),
+              : const Icon(LucideIcons.imagePlus300, size: 16),
           label: const Text('رفع صورة الباركود'),
         ),
         const SizedBox(height: Sp.xs),

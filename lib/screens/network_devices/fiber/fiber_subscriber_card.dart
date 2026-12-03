@@ -189,7 +189,7 @@ class _FiberSubscriberCardState extends State<FiberSubscriberCard> {
             child: Padding(
               padding: const EdgeInsets.all(Sp.lg),
               child: Row(children: [
-                Icon(locked ? LucideIcons.lock : LucideIcons.cable, size: 18, color: locked ? AppColors.textLow : AppColors.brandAccent),
+                Icon(locked ? LucideIcons.lock300 : LucideIcons.cable300, size: 18, color: locked ? AppColors.textLow : AppColors.brandAccent),
                 const SizedBox(width: Sp.sm),
                 Expanded(child: Text('جهاز الألياف', style: AppType.cardTitle())),
                 alert
@@ -199,7 +199,7 @@ class _FiberSubscriberCardState extends State<FiberSubscriberCard> {
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
                   duration: const Duration(milliseconds: 180),
-                  child: Icon(LucideIcons.chevronDown, size: 18, color: AppColors.textLow),
+                  child: Icon(LucideIcons.chevronDown300, size: 18, color: AppColors.textLow),
                 ),
               ]),
             ),
@@ -226,7 +226,7 @@ class _FiberSubscriberCardState extends State<FiberSubscriberCard> {
                       const SizedBox(height: Sp.md),
                       OutlinedButton.icon(
                         onPressed: locked || m == null ? null : () => openFiberDiagnosisFor(context, monitor: m, sub: widget.sub),
-                        icon: Icon(locked ? LucideIcons.lock : LucideIcons.stethoscope, size: 16),
+                        icon: Icon(locked ? LucideIcons.lock300 : LucideIcons.stethoscope300, size: 16),
                         label: Text(locked ? 'لا صلاحيّة' : 'تشخيص الجهاز'),
                         style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
                       ),

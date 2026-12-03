@@ -177,7 +177,7 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
     final filtered = _filtered;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.tag,
+        icon: LucideIcons.tag300,
         title: 'الخصومات القائمة',
         // العدّ والإجمالي كانا في ترويسة الشيت قبل الهجرة (d5ee6f6)
         // فسقطا مع الترويسة القديمة. السطر الفرعي مكانهما الطبيعي.
@@ -201,7 +201,7 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
               padding: const EdgeInsets.symmetric(horizontal: Sp.md),
               child: Row(
                 children: [
-                  Icon(LucideIcons.search, size: 16, color: AppColors.textMid),
+                  Icon(LucideIcons.search300, size: 16, color: AppColors.textMid),
                   const SizedBox(width: Sp.sm),
                   Expanded(
                     child: TextField(
@@ -231,7 +231,7 @@ class _ExistingDiscountsSheetState extends State<_ExistingDiscountsSheet> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(LucideIcons.percent,
+                              Icon(LucideIcons.percent300,
                                   size: 32, color: AppColors.textLow),
                               const SizedBox(height: 10),
                               Text(
@@ -307,7 +307,7 @@ class _Tile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(Look.radius(R.md)),
                 ),
                 alignment: Alignment.center,
-                child: Icon(LucideIcons.percent,
+                child: Icon(LucideIcons.percent300,
                     color: AppColors.success, size: 16),
               ),
               const SizedBox(width: Sp.md),
@@ -379,7 +379,7 @@ class _Tile extends StatelessWidget {
               const SizedBox(width: 6),
               IconButton(
                 icon:
-                    Icon(LucideIcons.trash2, color: AppColors.error, size: 16),
+                    Icon(LucideIcons.trash2300, color: AppColors.error, size: 16),
                 onPressed: onDelete,
                 tooltip: 'حذف',
                 splashRadius: 18,

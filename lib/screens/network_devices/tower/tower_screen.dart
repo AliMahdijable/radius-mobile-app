@@ -483,19 +483,19 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           foregroundColor: AppColors.textHi,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(LucideIcons.arrowRight, size: 20),
+            icon: const Icon(LucideIcons.arrowRight300, size: 20),
             onPressed: () => Navigator.pop(context),
           ),
           actions: [
             if (widget.onAssign != null)
               IconButton(
                 tooltip: 'أجهزة هذا البرج',
-                icon: Icon(_canEdit ? LucideIcons.listChecks : LucideIcons.lock, size: 20),
+                icon: Icon(_canEdit ? LucideIcons.listChecks300 : LucideIcons.lock300, size: 20),
                 onPressed: widget.onAssign,
               ),
             IconButton(
               tooltip: 'بناء البرج وترتيب الأجهزة',
-              icon: const Icon(LucideIcons.slidersHorizontal, size: 20),
+              icon: const Icon(LucideIcons.slidersHorizontal300, size: 20),
               onPressed: _openBuilder,
             ),
             const SizedBox(width: 4),
@@ -533,7 +533,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
         child: Padding(
           padding: const EdgeInsets.all(Sp.xxl),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.radioTower, size: 40, color: AppColors.textLow),
+            Icon(LucideIcons.radioTower300, size: 40, color: AppColors.textLow),
             const SizedBox(height: Sp.md),
             Text(widget.onAssign != null ? 'لا أجهزة على هذا البرج بعد' : 'لا أجهزة في هذه المنطقة بعد',
                 style: AppType.cardTitle(color: AppColors.textHi)),
@@ -555,7 +555,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
                   minimumSize: const Size(180, 46),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
                 ),
-                icon: Icon(_canEdit ? LucideIcons.listChecks : LucideIcons.lock, size: 18),
+                icon: Icon(_canEdit ? LucideIcons.listChecks300 : LucideIcons.lock300, size: 18),
                 label: Text('أسند أجهزة', style: AppType.buttonBold(color: AppColors.onBrand)),
               ),
             ],
@@ -889,9 +889,9 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
             _pill('اسحب البرج لتدويره'),
             const SizedBox(height: 6),
             Row(children: [
-              _roundButton(LucideIcons.rotateCcw, 'تدوير البرج لليسار', () => _rotateBy(45)),
+              _roundButton(LucideIcons.rotateCcw300, 'تدوير البرج لليسار', () => _rotateBy(45)),
               const SizedBox(width: 8),
-              _roundButton(LucideIcons.rotateCw, 'تدوير البرج لليمين', () => _rotateBy(-45)),
+              _roundButton(LucideIcons.rotateCw300, 'تدوير البرج لليمين', () => _rotateBy(-45)),
             ]),
           ]),
         ),
@@ -992,7 +992,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.xs),
             child: Row(children: [
-              Icon(LucideIcons.server, size: 16, color: AppColors.brand),
+              Icon(LucideIcons.server300, size: 16, color: AppColors.brand),
               const SizedBox(width: 6),
               Text('الكابينة · ${list.length}', style: AppType.bodyStrong(color: AppColors.textHi)),
               const Spacer(),
@@ -1132,7 +1132,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               border: Border.all(color: AppColors.warning),
             )),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(_canEdit ? LucideIcons.compass : LucideIcons.lock, size: 14, color: AppTone.warning.onSoft),
+              Icon(_canEdit ? LucideIcons.compass300 : LucideIcons.lock300, size: 14, color: AppTone.warning.onSoft),
               const SizedBox(width: 5),
               Text('اتّجاهات تقريبيّة · ثبّتها', style: AppType.pillBold(color: AppTone.warning.onSoft)),
             ]),
@@ -1597,7 +1597,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
               decoration: BoxDecoration(color: alert.tone.softBg, borderRadius: BorderRadius.circular(R.sm)),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(LucideIcons.triangleAlert, size: 16, color: alert.tone.onSoft),
+                Icon(LucideIcons.triangleAlert300, size: 16, color: alert.tone.onSoft),
                 const SizedBox(width: 8),
                 Expanded(child: Text(iso(alert.detail), style: AppType.bodyStrong(color: alert.tone.onSoft))),
               ]),
@@ -1641,7 +1641,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
             Expanded(
               child: _cardButton(
                 _canEdit ? 'عدّل مكانه' : 'عدّل مكانه',
-                icon: _canEdit ? LucideIcons.compass : LucideIcons.lock,
+                icon: _canEdit ? LucideIcons.compass300 : LucideIcons.lock300,
                 onTap: () => _openPlace(d.id),
               ),
             ),

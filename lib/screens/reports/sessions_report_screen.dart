@@ -270,12 +270,12 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                         ButtonSegment(
                           value: true,
                           label: Text('reports.online_now'.tr()),
-                          icon: const Icon(LucideIcons.wifi, size: 14),
+                          icon: const Icon(LucideIcons.wifi300, size: 14),
                         ),
                         ButtonSegment(
                           value: false,
                           label: Text('common.all'.tr()),
-                          icon: const Icon(LucideIcons.history, size: 14),
+                          icon: const Icon(LucideIcons.history300, size: 14),
                         ),
                       ],
                       selected: {_onlineOnly},
@@ -314,12 +314,12 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                               ),
                               hintStyle:
                                   AppType.input(color: AppColors.textLow),
-                              prefixIcon: Icon(LucideIcons.search,
+                              prefixIcon: Icon(LucideIcons.search300,
                                   size: 18, color: AppColors.textMid),
                               suffixIcon: _searchValue.isEmpty
                                   ? null
                                   : IconButton(
-                                      icon: Icon(LucideIcons.x,
+                                      icon: Icon(LucideIcons.x300,
                                           size: 16, color: AppColors.textMid),
                                       onPressed: () {
                                         _searchCtrl.clear();
@@ -387,7 +387,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                     const SizedBox(height: Sp.sm),
                     Row(
                       children: [
-                        Icon(LucideIcons.activity,
+                        Icon(LucideIcons.activity300,
                             size: 14, color: AppColors.textMid),
                         const SizedBox(width: 6),
                         Text(
@@ -490,7 +490,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
               color: dot.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(R.sm),
             ),
-            child: Icon(online ? LucideIcons.wifi : LucideIcons.wifiOff,
+            child: Icon(online ? LucideIcons.wifi300 : LucideIcons.wifiOff300,
                 size: 16, color: dot),
           ),
           const SizedBox(width: Sp.md),
@@ -515,7 +515,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                 Row(
                   children: [
                     if (s.ipAddress != null && s.ipAddress!.isNotEmpty) ...[
-                      Icon(LucideIcons.wifi,
+                      Icon(LucideIcons.wifi300,
                           size: 10, color: AppColors.textLow),
                       const SizedBox(width: 3),
                       Copyable(
@@ -527,7 +527,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                       const SizedBox(width: 8),
                     ],
                     if (s.userManager != null && s.userManager!.isNotEmpty) ...[
-                      Icon(LucideIcons.shield,
+                      Icon(LucideIcons.shield300,
                           size: 10, color: AppColors.textLow),
                       const SizedBox(width: 3),
                       Flexible(
@@ -542,7 +542,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      Icon(LucideIcons.smartphone,
+                      Icon(LucideIcons.smartphone300,
                           size: 10, color: AppColors.textLow),
                       const SizedBox(width: 3),
                       Copyable(
@@ -562,7 +562,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      Icon(LucideIcons.clock,
+                      Icon(LucideIcons.clock300,
                           size: 10, color: AppColors.textLow),
                       const SizedBox(width: 3),
                       Flexible(
@@ -586,14 +586,14 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      Icon(LucideIcons.arrowDown,
+                      Icon(LucideIcons.arrowDown300,
                           size: 10, color: AppColors.brand),
                       const SizedBox(width: 3),
                       Text(_humanBytes(s.bytesIn),
                           style: AppType.muted().copyWith(
                               fontSize: 10.5, color: AppColors.brand)),
                       const SizedBox(width: 10),
-                      Icon(LucideIcons.arrowUp,
+                      Icon(LucideIcons.arrowUp300,
                           size: 10, color: AppColors.warning),
                       const SizedBox(width: 3),
                       Text(_humanBytes(s.bytesOut),
@@ -618,7 +618,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
           Center(
             child: Column(
               children: [
-                Icon(LucideIcons.wifiOff, size: 36, color: AppColors.textLow),
+                Icon(LucideIcons.wifiOff300, size: 36, color: AppColors.textLow),
                 const SizedBox(height: 10),
                 Text(
                     _onlineOnly
@@ -637,7 +637,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
           Center(
             child: Column(
               children: [
-                Icon(LucideIcons.triangleAlert,
+                Icon(LucideIcons.triangleAlert300,
                     size: 32, color: AppColors.error),
                 const SizedBox(height: 8),
                 Text(_error!,
@@ -645,7 +645,7 @@ class _SessionsReportScreenState extends State<SessionsReportScreen> {
                 const SizedBox(height: Sp.md),
                 ElevatedButton.icon(
                   onPressed: _load,
-                  icon: const Icon(LucideIcons.refreshCw, size: 16),
+                  icon: const Icon(LucideIcons.refreshCw300, size: 16),
                   label: Text('common.retry'.tr()),
                 ),
               ],
@@ -706,7 +706,7 @@ class _HistoryNote extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 1),
-            child: Icon(LucideIcons.info, size: 15, color: tone.fill),
+            child: Icon(LucideIcons.info300, size: 15, color: tone.fill),
           ),
           const SizedBox(width: Sp.sm),
           Expanded(
@@ -730,9 +730,9 @@ class _SearchFieldPicker extends StatelessWidget {
 
   // ملاحظة: اسم الحقل هنا مفتاح ترجمة، نستدعي .tr() عند العرض في itemBuilder.
   static const _fields = [
-    ('username', 'reports.field_name', LucideIcons.user),
-    ('ip', 'IP', LucideIcons.globe),
-    ('mac', 'MAC', LucideIcons.wifi),
+    ('username', 'reports.field_name', LucideIcons.user300),
+    ('ip', 'IP', LucideIcons.globe300),
+    ('mac', 'MAC', LucideIcons.wifi300),
   ];
 
   @override
@@ -767,15 +767,15 @@ class _SearchFieldPicker extends StatelessWidget {
           children: [
             Icon(
               current == 'username'
-                  ? LucideIcons.user
+                  ? LucideIcons.user300
                   : current == 'ip'
-                      ? LucideIcons.globe
-                      : LucideIcons.wifi,
+                      ? LucideIcons.globe300
+                      : LucideIcons.wifi300,
               size: 15,
               color: AppColors.textMid,
             ),
             const SizedBox(width: 4),
-            Icon(LucideIcons.chevronDown, size: 12, color: AppColors.textLow),
+            Icon(LucideIcons.chevronDown300, size: 12, color: AppColors.textLow),
           ],
         ),
       ),

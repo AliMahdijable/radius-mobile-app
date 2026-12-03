@@ -88,14 +88,14 @@ class SubscribersDesktopHeader extends StatelessWidget {
           subtitle: subtitle,
           actions: [
             DeskIconButton(
-              icon: LucideIcons.refreshCw,
+              icon: LucideIcons.refreshCw300,
               tooltip: 'desktop.refresh'.tr(),
               busy: refreshing,
               onTap: refreshing ? null : onRefresh,
             ),
             if (onAdd != null)
               DeskPrimaryButton(
-                icon: LucideIcons.userPlus,
+                icon: LucideIcons.userPlus300,
                 label: addLabel ?? 'desktop.new_subscriber'.tr(),
                 locked: addLocked,
                 onTap: onAdd!,
@@ -113,7 +113,7 @@ class SubscribersDesktopHeader extends StatelessWidget {
               fit(
                 190,
                 _MultiDropdown(
-                  icon: LucideIcons.userCog,
+                  icon: LucideIcons.userCog300,
                   allLabel: 'desktop.all_managers'.tr(),
                   selected: manager,
                   items: managers,
@@ -125,7 +125,7 @@ class SubscribersDesktopHeader extends StatelessWidget {
               fit(
                 190,
                 _MultiDropdown(
-                  icon: LucideIcons.package,
+                  icon: LucideIcons.package300,
                   allLabel: 'desktop.all_packages'.tr(),
                   selected: package,
                   items: packages,
@@ -136,7 +136,7 @@ class SubscribersDesktopHeader extends StatelessWidget {
             fit(
               200,
               _Dropdown<SortField>(
-                icon: LucideIcons.arrowUpDown,
+                icon: LucideIcons.arrowUpDown300,
                 label: sortFieldLabel(sortField),
                 active: false,
                 value: sortField,
@@ -145,12 +145,12 @@ class SubscribersDesktopHeader extends StatelessWidget {
               ),
             ),
             DeskIconButton(
-              icon: descending ? LucideIcons.arrowDown : LucideIcons.arrowUp,
+              icon: descending ? LucideIcons.arrowDown300 : LucideIcons.arrowUp300,
               tooltip: (descending ? 'desktop.sort_desc' : 'desktop.sort_asc').tr(),
               onTap: onToggleDirection,
             ),
             DeskIconButton(
-              icon: LucideIcons.radar,
+              icon: LucideIcons.radar300,
               tooltip: 'desktop.scan_devices'.tr(),
               busy: probing,
               onTap: onScanDevices,
@@ -210,12 +210,12 @@ class _SearchField extends StatelessWidget {
             fillColor: AppColors.surface,
             hintText: 'desktop.search_subscribers'.tr(),
             hintStyle: AppType.body(color: AppColors.textLow).copyWith(fontSize: 14),
-            prefixIcon: Icon(LucideIcons.search, size: 18, color: AppColors.textMid),
+            prefixIcon: Icon(LucideIcons.search300, size: 18, color: AppColors.textMid),
             suffixIcon: v.text.isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'common.clear'.tr(),
-                    icon: Icon(LucideIcons.x, size: 16, color: AppColors.textMid),
+                    icon: Icon(LucideIcons.x300, size: 16, color: AppColors.textMid),
                     onPressed: controller.clear,
                   ),
             contentPadding: const EdgeInsets.symmetric(horizontal: Sp.md),
@@ -276,7 +276,7 @@ class _Dropdown<T> extends StatelessWidget {
                   SizedBox(
                     width: 22,
                     child: items[i].$1 == value
-                        ? Icon(LucideIcons.check, size: 16, color: AppColors.brandAccent)
+                        ? Icon(LucideIcons.check300, size: 16, color: AppColors.brandAccent)
                         : null,
                   ),
                   Expanded(
@@ -313,7 +313,7 @@ class _Dropdown<T> extends StatelessWidget {
                   style: AppType.body(color: fg).copyWith(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
-              Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textMid),
+              Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textMid),
             ],
           ),
         ),
@@ -407,7 +407,7 @@ class _MultiDropdown extends StatelessWidget {
                   style: AppType.body(color: fg).copyWith(fontSize: 14, fontWeight: FontWeight.w600),
                 ),
               ),
-              Icon(LucideIcons.chevronDown, size: 16, color: AppColors.textMid),
+              Icon(LucideIcons.chevronDown300, size: 16, color: AppColors.textMid),
             ],
           ),
         ),
@@ -463,9 +463,9 @@ class _CheckEntryState extends State<_CheckEntry> {
                 SizedBox(
                   width: 22,
                   child: widget.box
-                      ? Icon(on ? LucideIcons.squareCheck : LucideIcons.square,
+                      ? Icon(on ? LucideIcons.squareCheck300 : LucideIcons.square300,
                           size: 16, color: on ? AppColors.brandAccent : AppColors.textMid)
-                      : (on ? Icon(LucideIcons.check, size: 16, color: AppColors.brandAccent) : null),
+                      : (on ? Icon(LucideIcons.check300, size: 16, color: AppColors.brandAccent) : null),
                 ),
                 Expanded(
                   child: Text(
@@ -519,11 +519,11 @@ class _FiberRow extends StatelessWidget {
         );
     return Row(
       children: [
-        drop(LucideIcons.mapPin, 'كل المناطق', o.zones, v.zone, v.withZone),
+        drop(LucideIcons.mapPin300, 'كل المناطق', o.zones, v.zone, v.withZone),
         const SizedBox(width: Sp.sm),
-        drop(LucideIcons.network, 'كل FDT', o.fdts, v.fdt, v.withFdt),
+        drop(LucideIcons.network300, 'كل FDT', o.fdts, v.fdt, v.withFdt),
         const SizedBox(width: Sp.sm),
-        drop(LucideIcons.box, 'كل FAT', o.fats, v.fat, v.withFat),
+        drop(LucideIcons.box300, 'كل FAT', o.fats, v.fat, v.withFat),
       ],
     );
   }

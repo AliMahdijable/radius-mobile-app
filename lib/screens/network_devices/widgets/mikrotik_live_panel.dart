@@ -394,7 +394,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           key: PageStorageKey('mikrotik-${widget.device.id}-bridge'),
           initiallyExpanded: true,
           header: Row(children: [
-            Icon(LucideIcons.layers, size: 14, color: AppColors.brand),
+            Icon(LucideIcons.layers300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text('Bridges (${bridges.length})', style: AppType.bodyBold()),
           ]),
@@ -408,7 +408,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           key: PageStorageKey('mikrotik-${widget.device.id}-eth'),
           initiallyExpanded: true,
           header: Row(children: [
-            Icon(LucideIcons.network, size: 14, color: AppColors.brand),
+            Icon(LucideIcons.network300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text('Ethernet Interfaces (${ethers.length})',
                 style: AppType.bodyBold()),
@@ -423,7 +423,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           key: PageStorageKey('mikrotik-${widget.device.id}-wifi'),
           initiallyExpanded: true,
           header: Row(children: [
-            Icon(LucideIcons.wifi, size: 14, color: AppColors.brand),
+            Icon(LucideIcons.wifi300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text('Wireless (${s.wirelessInterfaces.length})',
                 style: AppType.bodyBold()),
@@ -443,7 +443,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           key: PageStorageKey('mikrotik-${widget.device.id}-clients'),
           initiallyExpanded: true,
           header: Row(children: [
-            Icon(LucideIcons.users, size: 14, color: AppColors.brand),
+            Icon(LucideIcons.users300, size: 14, color: AppColors.brand),
             const SizedBox(width: 6),
             Text('العملاء المتّصلون (${_stickyClients.length})',
                 style: AppType.bodyBold()),
@@ -527,7 +527,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       child: Column(
         children: [
-          Icon(LucideIcons.userX,
+          Icon(LucideIcons.userX300,
               size: 22, color: AppColors.textLow.withValues(alpha: 0.6)),
           const SizedBox(height: 6),
           Text('لا يوجد عملاء متصلون حالياً',
@@ -572,7 +572,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             color: AppColors.brandSoftBg,
             borderRadius: BorderRadius.circular(R.sm),
           ),
-          child: Icon(LucideIcons.activity, size: desk ? 20 : 16, color: AppColors.brand),
+          child: Icon(LucideIcons.activity300, size: desk ? 20 : 16, color: AppColors.brand),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -614,7 +614,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           ]),
         ),
         IconButton(
-          icon: const Icon(LucideIcons.refreshCw, size: 16),
+          icon: const Icon(LucideIcons.refreshCw300, size: 16),
           onPressed: _loading ? null : _fetch,
           tooltip: 'تحديث الآن',
           color: AppColors.brand,
@@ -622,7 +622,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         ),
         IconButton(
           icon: Icon(
-            _monitoring ? LucideIcons.pause : LucideIcons.play,
+            _monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16,
             color: _monitoring ? AppColors.error : AppColors.success,
           ),
@@ -657,7 +657,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         border: Border.all(color: AppColors.dangerSoftBorder),
       ),
       child: Row(children: [
-        Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.error),
+        Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.error),
         const SizedBox(width: 8),
         Expanded(
             child: Text(_error!,
@@ -680,7 +680,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         borderRadius: BorderRadius.circular(R.sm),
       ),
       child: Row(children: [
-        Icon(LucideIcons.router, size: 14, color: AppColors.brand),
+        Icon(LucideIcons.router300, size: 14, color: AppColors.brand),
         const SizedBox(width: 6),
         // الطراز والنسخة كاملين — يصغران ليتّسعا بأضيق شاشة («RB921GS-5HPacD • 6.4…») بدل البتر
         Expanded(
@@ -704,7 +704,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             borderRadius: BorderRadius.circular(R.sm),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.clock, size: 9, color: AppColors.brand),
+            Icon(LucideIcons.clock300, size: 9, color: AppColors.brand),
             const SizedBox(width: 3),
             Text(_formatUptime(s.uptime),
                 style: AppType.microBold(color: AppColors.brand)),
@@ -745,17 +745,17 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
               // SNMP على SwOS لا يحمل المعالج والذاكرة ⇒ «—» لا «0٪».
               Expanded(
                   child: s.cpuKnown
-                      ? _percentCard(icon: LucideIcons.cpu, label: 'CPU', percent: s.cpuLoad.toDouble())
-                      : _valueCard(icon: LucideIcons.cpu, label: 'CPU', value: '—', unit: '', color: AppColors.textLow)),
+                      ? _percentCard(icon: LucideIcons.cpu300, label: 'CPU', percent: s.cpuLoad.toDouble())
+                      : _valueCard(icon: LucideIcons.cpu300, label: 'CPU', value: '—', unit: '', color: AppColors.textLow)),
               const SizedBox(width: 8),
               Expanded(
                   child: s.memKnown
-                      ? _percentCard(icon: LucideIcons.memoryStick, label: 'RAM', percent: s.memUsedPercent.toDouble())
-                      : _valueCard(icon: LucideIcons.memoryStick, label: 'RAM', value: '—', unit: '', color: AppColors.textLow)),
+                      ? _percentCard(icon: LucideIcons.memoryStick300, label: 'RAM', percent: s.memUsedPercent.toDouble())
+                      : _valueCard(icon: LucideIcons.memoryStick300, label: 'RAM', value: '—', unit: '', color: AppColors.textLow)),
               const SizedBox(width: 8),
               Expanded(
                   child: _valueCard(
-                icon: LucideIcons.thermometer,
+                icon: LucideIcons.thermometer300,
                 label: 'حرارة',
                 value: s.temperature != null ? '${s.temperature}' : '—',
                 unit: s.temperature != null ? '°C' : '',
@@ -805,7 +805,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     // #1 Voltage
     if (s.voltage != null) {
       return _valueCard(
-        icon: LucideIcons.plug,
+        icon: LucideIcons.plug300,
         label: 'فولتيّة',
         value: s.voltage!.toStringAsFixed(1),
         unit: 'V',
@@ -824,7 +824,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
               ? AppColors.warning
               : AppColors.error;
       return _valueCard(
-        icon: LucideIcons.batteryCharging,
+        icon: LucideIcons.batteryCharging300,
         label: 'PSU',
         value: '$okCount/$total',
         unit: allOk ? 'OK' : 'FAIL',
@@ -837,7 +837,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           s.fans.map((f) => f.intValue ?? 0).fold<int>(0, (a, b) => a + b) ~/
               s.fans.length;
       return _valueCard(
-        icon: LucideIcons.fan,
+        icon: LucideIcons.fan300,
         label: '${s.fans.length} مروحة',
         value: '${(avgRpm / 100).round() / 10}K', // 4185 → 4.2K
         unit: 'RPM',
@@ -846,7 +846,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     }
     // #4 غير متوفّر
     return _valueCard(
-      icon: LucideIcons.plug,
+      icon: LucideIcons.plug300,
       label: 'فولتيّة',
       value: '—',
       unit: '',
@@ -987,7 +987,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
           // Header row 1: icon + "أعلى" فقط (بدون اسم — يأخذ سطره الخاصّ)
           // العنوان يصغر قليلاً حين تضيق البلاطة (ثلث 320، أو خطٌّ مكبَّر) بدل أن يفيض عنها.
           Row(children: [
-            Icon(down ? LucideIcons.arrowDown : LucideIcons.arrowUp, size: 12, color: color),
+            Icon(down ? LucideIcons.arrowDown300 : LucideIcons.arrowUp300, size: 12, color: color),
             const SizedBox(width: 4),
             Flexible(
               child: FittedBox(
@@ -1154,7 +1154,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.chartLine, size: desk ? 16 : 14, color: AppColors.brand),
+          Icon(LucideIcons.chartLine300, size: desk ? 16 : 14, color: AppColors.brand),
           const SizedBox(width: 6),
           // الكراف يعرض trajectory أعلى interface (يتطابق مع كروت «أعلى تحميل / رفع» اللي فوق)
           // ⚠️ مرنٌ لأنّ الصفّ بلا مرنٍ يفيض ولا يُقصّ: النصّ غير المرن
@@ -1281,10 +1281,10 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     return DeskFactsBanner(
       margin: const EdgeInsets.fromLTRB(Sp.md, 0, Sp.md, Sp.md),
       facts: [
-        (icon: LucideIcons.router, label: 'الطراز', value: s.boardName),
-        (icon: LucideIcons.package, label: 'RouterOS', value: s.version.split(' ').first),
-        (icon: LucideIcons.clock, label: 'يعمل منذ', value: _uptimeAr(s.uptime)),
-        if (s.pppActiveCount > 0) (icon: LucideIcons.users, label: 'جلسات PPP', value: '${s.pppActiveCount}'),
+        (icon: LucideIcons.router300, label: 'الطراز', value: s.boardName),
+        (icon: LucideIcons.package300, label: 'RouterOS', value: s.version.split(' ').first),
+        (icon: LucideIcons.clock300, label: 'يعمل منذ', value: _uptimeAr(s.uptime)),
+        if (s.pppActiveCount > 0) (icon: LucideIcons.users300, label: 'جلسات PPP', value: '${s.pppActiveCount}'),
       ],
     );
   }
@@ -1297,7 +1297,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       padding: const EdgeInsets.symmetric(horizontal: Sp.md),
       child: DeskTilesRow(tiles: [
         DeskPercentTile(
-          icon: LucideIcons.cpu,
+          icon: LucideIcons.cpu300,
           label: 'المعالج',
           percent: s.cpuKnown ? s.cpuLoad.toDouble() : null,
           sub: s.cpuFrequencyMhz > 0
@@ -1308,7 +1308,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
               : null,
         ),
         DeskPercentTile(
-          icon: LucideIcons.memoryStick,
+          icon: LucideIcons.memoryStick300,
           label: 'الذاكرة',
           percent: s.memKnown ? s.memUsedPercent.toDouble() : null,
           sub: s.memTotalBytes > 0
@@ -1334,7 +1334,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       ];
       final word = deskGradeWord(tone, ok: 'طبيعيّة', warn: 'خارج المعتاد', bad: 'غير طبيعيّة');
       return DeskMetricTile(
-        icon: LucideIcons.plug,
+        icon: LucideIcons.plug300,
         label: 'الفولتيّة',
         color: tone.fill,
         value: DeskBigValue(s.voltage!.toStringAsFixed(1), 'V', color: tone.fill),
@@ -1346,7 +1346,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       final total = s.psus.length;
       final tone = ok == total ? AppTone.success : (ok > 0 ? AppTone.warning : AppTone.danger);
       return DeskMetricTile(
-        icon: LucideIcons.batteryCharging,
+        icon: LucideIcons.batteryCharging300,
         label: 'مزوّدات الطاقة',
         color: tone.fill,
         value: DeskBigValue('$ok/$total', '', color: tone.fill),
@@ -1356,7 +1356,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
     if (s.fans.isNotEmpty) {
       final avg = s.fans.map((f) => f.intValue ?? 0).fold<int>(0, (a, b) => a + b) ~/ s.fans.length;
       return DeskMetricTile(
-        icon: LucideIcons.fan,
+        icon: LucideIcons.fan300,
         label: 'المراوح',
         color: AppColors.info,
         value: DeskBigValue('$avg', 'RPM'),
@@ -1364,7 +1364,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       );
     }
     return DeskMetricTile(
-      icon: LucideIcons.plug,
+      icon: LucideIcons.plug300,
       label: 'الفولتيّة',
       color: AppColors.textLow,
       value: const DeskBigValue('—', ''),
@@ -1384,7 +1384,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
             key: PageStorageKey('mikrotik-${widget.device.id}-ifaces'),
             initiallyExpanded: true,
             header: DeskSectionHeader(
-                icon: LucideIcons.network,
+                icon: LucideIcons.network300,
                 title: 'الواجهات',
                 count: bridges.length + ethers.length,
                 hint: bridges.isEmpty ? null : 'البريدجات أوّلاً — الأعلى حركةً'),
@@ -1395,7 +1395,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         : ExpandableSection(
             key: PageStorageKey('mikrotik-${widget.device.id}-wifi'),
             initiallyExpanded: true,
-            header: DeskSectionHeader(icon: LucideIcons.wifi, title: 'اللاسلكيّ', count: s.wirelessInterfaces.length),
+            header: DeskSectionHeader(icon: LucideIcons.wifi300, title: 'اللاسلكيّ', count: s.wirelessInterfaces.length),
             content: Column(children: [
               for (final (k, w) in s.wirelessInterfaces.indexed) ...[
                 if (k > 0) const SizedBox(height: Sp.sm),
@@ -1422,7 +1422,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         ExpandableSection(
           key: PageStorageKey('mikrotik-${widget.device.id}-clients'),
           initiallyExpanded: true,
-          header: DeskSectionHeader(icon: LucideIcons.users, title: 'العملاء المتّصلون', count: _stickyClients.length),
+          header: DeskSectionHeader(icon: LucideIcons.users300, title: 'العملاء المتّصلون', count: _stickyClients.length),
           content: RepaintBoundary(
             child: _stickyClients.isEmpty ? _emptyClientsHint() : _deskClientsTable(_stickyClients),
           ),
@@ -1554,7 +1554,7 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(w.isAp ? LucideIcons.radioTower : LucideIcons.satellite, size: 18, color: tone.fill),
+          Icon(w.isAp ? LucideIcons.radioTower300 : LucideIcons.satellite300, size: 18, color: tone.fill),
           const SizedBox(width: 8),
           Text(w.name, style: AppType.cardTitleBold()),
           const SizedBox(width: 8),
@@ -1639,11 +1639,11 @@ class _MikrotikLivePanelState extends State<MikrotikLivePanel> {
         else
           deskDash(),
       Row(children: [
-        Icon(LucideIcons.arrowDown, size: 12, color: AppColors.chartLine),
+        Icon(LucideIcons.arrowDown300, size: 12, color: AppColors.chartLine),
         const SizedBox(width: 2),
         Text('${c.rxRate}', style: AppType.rowValue(color: AppColors.textHi)),
         const SizedBox(width: 8),
-        Icon(LucideIcons.arrowUp, size: 12, color: AppColors.info),
+        Icon(LucideIcons.arrowUp300, size: 12, color: AppColors.info),
         const SizedBox(width: 2),
         Text('${c.txRate}', style: AppType.rowValue(color: AppColors.textHi)),
         const SizedBox(width: 4),
@@ -1668,8 +1668,8 @@ Widget _interfaceRow(
         ? AppColors.textLow
         : (iface.running ? AppColors.success : AppColors.error);
     final statusIcon = iface.disabled
-        ? LucideIcons.circleOff
-        : (iface.running ? LucideIcons.arrowUp : LucideIcons.arrowDown);
+        ? LucideIcons.circleOff300
+        : (iface.running ? LucideIcons.arrowUp300 : LucideIcons.arrowDown300);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
@@ -1735,12 +1735,12 @@ Widget _interfaceRow(
           ] else
             const Spacer(),
           if (rate != null) ...[
-            Icon(LucideIcons.arrowDown, size: 9, color: AppColors.success),
+            Icon(LucideIcons.arrowDown300, size: 9, color: AppColors.success),
             const SizedBox(width: 2),
             Text(_formatBps(rate.rxBps),
                 style: AppType.microBold(color: AppColors.textHi)),
             const SizedBox(width: 8),
-            Icon(LucideIcons.arrowUp, size: 9, color: AppColors.info),
+            Icon(LucideIcons.arrowUp300, size: 9, color: AppColors.info),
             const SizedBox(width: 2),
             Text(_formatBps(rate.txBps),
                 style: AppType.microBold(color: AppColors.textHi)),
@@ -1799,7 +1799,7 @@ Widget _wirelessCard(MikrotikWireless w, MikrotikW60gLink? link) {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(w.isAp ? LucideIcons.radioTower : LucideIcons.satellite,
+          Icon(w.isAp ? LucideIcons.radioTower300 : LucideIcons.satellite300,
               size: 14, color: color),
           const SizedBox(width: 6),
           Text(w.name,
@@ -1816,29 +1816,29 @@ Widget _wirelessCard(MikrotikWireless w, MikrotikW60gLink? link) {
           ),
         ]),
         const SizedBox(height: 6),
-        if (w.ssid.isNotEmpty) _wlRow(LucideIcons.wifi, 'SSID', w.ssid),
-        if (w.band.isNotEmpty) _wlRow(LucideIcons.radio, 'Band', w.band),
+        if (w.ssid.isNotEmpty) _wlRow(LucideIcons.wifi300, 'SSID', w.ssid),
+        if (w.band.isNotEmpty) _wlRow(LucideIcons.radio300, 'Band', w.band),
         // كلّ مقطعٍ معزول: كان يظهر «MHz • 20MHz 5535» و«dBm 24» (صورة المالك ٢٥ أكتوبر).
         if (w.frequency > 0)
-          _wlRow(LucideIcons.satellite, 'التردد',
+          _wlRow(LucideIcons.satellite300, 'التردد',
               isoJoin(['${w.frequency} MHz', if (w.channelWidth > 0) '${w.channelWidth} MHz'], ' • ')),
         if (w.txPower > 0)
-          _wlRow(LucideIcons.zap, 'TX Power', iso('${w.txPower} dBm')),
+          _wlRow(LucideIcons.zap300, 'TX Power', iso('${w.txPower} dBm')),
         if (link != null) ...[
-          _wlRow(LucideIcons.link, 'الوصلة', link.connected ? 'متّصلة' : 'غير متّصلة',
+          _wlRow(LucideIcons.link300, 'الوصلة', link.connected ? 'متّصلة' : 'غير متّصلة',
               color: (link.connected ? AppTone.success : AppTone.danger).fill),
           if (link.rssi case final v?)
-            _wlRow(LucideIcons.signal, 'الإشارة', iso('$v dBm'), color: Grade.signal(v).fill),
+            _wlRow(LucideIcons.signal300, 'الإشارة', iso('$v dBm'), color: Grade.signal(v).fill),
           if (link.signalPercent case final v?)
-            _wlRow(LucideIcons.gauge, 'جودة الإشارة', iso('$v%'), color: Grade.percentHigherBetter(v).fill),
-          if (link.phyRateMbps case final v?) _wlRow(LucideIcons.activity, 'سرعة الربط', iso(MikrotikW60gLink.rateText(v))),
-          if (link.mcs case final v?) _wlRow(LucideIcons.layers, 'MCS', iso('$v')),
-          if (link.distanceMeters case final v?) _wlRow(LucideIcons.ruler, 'المسافة', iso(MikrotikW60gLink.distanceText(v))),
-          if (link.sectorText case final v?) _wlRow(LucideIcons.compass, 'القطاع', iso(v)),
+            _wlRow(LucideIcons.gauge300, 'جودة الإشارة', iso('$v%'), color: Grade.percentHigherBetter(v).fill),
+          if (link.phyRateMbps case final v?) _wlRow(LucideIcons.activity300, 'سرعة الربط', iso(MikrotikW60gLink.rateText(v))),
+          if (link.mcs case final v?) _wlRow(LucideIcons.layers300, 'MCS', iso('$v')),
+          if (link.distanceMeters case final v?) _wlRow(LucideIcons.ruler300, 'المسافة', iso(MikrotikW60gLink.distanceText(v))),
+          if (link.sectorText case final v?) _wlRow(LucideIcons.compass300, 'القطاع', iso(v)),
           if (link.packetErrorRate case final v?)
-            _wlRow(LucideIcons.triangleAlert, 'أخطاء الإرسال', iso('$v%'), color: Grade.errorRate(v).fill),
-          if (link.remoteMac case final v?) _wlRow(LucideIcons.link2, 'الطرف الآخر', iso(v)),
-          if (link.stations > 0) _wlRow(LucideIcons.users, 'المحطّات المتّصلة', '${link.stations}'),
+            _wlRow(LucideIcons.triangleAlert300, 'أخطاء الإرسال', iso('$v%'), color: Grade.errorRate(v).fill),
+          if (link.remoteMac case final v?) _wlRow(LucideIcons.link2300, 'الطرف الآخر', iso(v)),
+          if (link.stations > 0) _wlRow(LucideIcons.users300, 'المحطّات المتّصلة', '${link.stations}'),
         ],
       ]),
     );
@@ -1966,11 +1966,11 @@ Widget _clientRow(MikrotikWirelessClient c) {
           ]),
           const SizedBox(height: 2),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.arrowDown, size: 8, color: AppColors.success),
+            Icon(LucideIcons.arrowDown300, size: 8, color: AppColors.success),
             Text(' ${c.rxRate}',
                 style: AppType.daysWordBold(color: AppColors.textHi)),
             const SizedBox(width: 6),
-            Icon(LucideIcons.arrowUp, size: 8, color: AppColors.info),
+            Icon(LucideIcons.arrowUp300, size: 8, color: AppColors.info),
             Text(' ${c.txRate}',
                 style: AppType.daysWordBold(color: AppColors.textHi)),
             Text(' Mbps',

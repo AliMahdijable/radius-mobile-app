@@ -252,7 +252,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
         final asking = _mode == _Mode.ask;
         return DesignSheet(
           header: SheetHeaderBar(
-            icon: LucideIcons.sparkles,
+            icon: LucideIcons.sparkles300,
             title: 'ai.title'.tr(),
             // «كل الشركات» (٨ نوفمبر — الفحص العامّ): المساعد يقرأ الشركة المفتوحة وحدها — يُقال بدل الشعار
             subtitle: MergedMode.active.value
@@ -327,7 +327,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
     if (!(status?.canAsk ?? false) || _blocked != null) return null;
     return SheetFooterBar(
       label: 'ai.ask_more'.tr(),
-      icon: LucideIcons.messageCircleQuestion,
+      icon: LucideIcons.messageCircleQuestion300,
       onPressed: _explainBusy ? null : () => _switchToAsk(),
       enabled: !_explainBusy,
     );
@@ -463,7 +463,7 @@ class _ErrorCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 1),
             child:
-                Icon(LucideIcons.circleAlert, size: 18, color: AppColors.error),
+                Icon(LucideIcons.circleAlert300, size: 18, color: AppColors.error),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -502,7 +502,7 @@ class _AnswerCard extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(LucideIcons.sparkles,
+                child: Icon(LucideIcons.sparkles300,
                     size: 16, color: AppColors.brandAccent),
               ),
               const SizedBox(width: Sp.sm),
@@ -540,7 +540,7 @@ class _AnswerCard extends StatelessWidget {
                   ToneChip(
                     label: r,
                     tone: AppTone.brand,
-                    icon: LucideIcons.messageCircleQuestion,
+                    icon: LucideIcons.messageCircleQuestion300,
                     onTap: () => onRelated!(r),
                   ),
               ],
@@ -623,21 +623,21 @@ class _AnswerActions extends StatelessWidget {
           children: [
             if (s?.telegram case final tg?)
               _PillButton(
-                icon: LucideIcons.send,
+                icon: LucideIcons.send300,
                 label: 'ai.support_telegram'.tr(),
                 tone: AppTone.telegram,
                 onTap: () => onLaunch(tg),
               ),
             if (s?.whatsapp case final wa?)
               _PillButton(
-                icon: LucideIcons.messageCircle,
+                icon: LucideIcons.messageCircle300,
                 label: 'ai.support_whatsapp'.tr(),
                 tone: AppTone.whatsapp,
                 onTap: () => onLaunch(wa),
               ),
             if (withCopy)
               _PillButton(
-                icon: LucideIcons.copy,
+                icon: LucideIcons.copy300,
                 label: 'ai.copy'.tr(),
                 tone: AppTone.neutral,
                 onTap: () => copyToClipboard(context, answer.plainText,
@@ -697,7 +697,7 @@ class _FeedbackState extends State<_Feedback> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(LucideIcons.circleCheck, size: 16, color: AppColors.success),
+              Icon(LucideIcons.circleCheck300, size: 16, color: AppColors.success),
               const SizedBox(width: Sp.x6),
               Flexible(
                 child: Text('ai.feedback_thanks'.tr(),
@@ -713,13 +713,13 @@ class _FeedbackState extends State<_Feedback> {
       runSpacing: Sp.sm,
       children: [
         _PillButton(
-          icon: LucideIcons.thumbsUp,
+          icon: LucideIcons.thumbsUp300,
           label: 'ai.helpful'.tr(),
           tone: AppTone.neutral,
           onTap: _sending ? null : () => _send(true),
         ),
         _PillButton(
-          icon: LucideIcons.flag,
+          icon: LucideIcons.flag300,
           label: 'ai.report'.tr(),
           semanticLabel: 'ai.report_a11y'.tr(),
           tone: AppTone.neutral,
@@ -800,10 +800,10 @@ class _FailureCard extends StatelessWidget {
         ? AppTone.warning
         : (locked || failure.isOff ? AppTone.neutral : AppTone.danger);
     final icon = locked
-        ? LucideIcons.lock
+        ? LucideIcons.lock300
         : failure.quotaExhausted
-            ? LucideIcons.hourglass
-            : LucideIcons.circleAlert;
+            ? LucideIcons.hourglass300
+            : LucideIcons.circleAlert300;
     // آيفون: لا دعوة ترقية أبداً، والخادم يرسلها `null` هناك وللموظّف أصلاً.
     final hint = failure.quotaExhausted && !StorePolicy.hidePurchaseFlows
         ? upgradeHint
@@ -846,7 +846,7 @@ class _FailureCard extends StatelessWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(LucideIcons.rotateCw, size: 16),
+                icon: const Icon(LucideIcons.rotateCw300, size: 16),
                 label: Text('ai.retry'.tr()),
               ),
             ),
@@ -936,13 +936,13 @@ class _EmptyState extends StatelessWidget {
         Center(
           // V4: علامةٌ بهويّة النمط ([LookEmptyMark])؛ «أساسي» كما كان.
           child: Look.styled
-              ? const LookEmptyMark(icon: LucideIcons.sparkles)
+              ? const LookEmptyMark(icon: LucideIcons.sparkles300)
               : Container(
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
                       color: AppColors.brandSoftBg, shape: BoxShape.circle),
-                  child: Icon(LucideIcons.sparkles,
+                  child: Icon(LucideIcons.sparkles300,
                       size: 26, color: AppColors.brandAccent),
                 ),
         ),
@@ -994,7 +994,7 @@ class _SuggestionTile extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(LucideIcons.messageCircleQuestion,
+              Icon(LucideIcons.messageCircleQuestion300,
                   size: 16, color: AppColors.brandAccent),
               const SizedBox(width: Sp.sm),
               Expanded(
@@ -1062,7 +1062,7 @@ class _InputBoxState extends State<_InputBox> {
         ),
         child: Row(
           children: [
-            Icon(LucideIcons.lock, size: 15, color: AppColors.textLow),
+            Icon(LucideIcons.lock300, size: 15, color: AppColors.textLow),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(
@@ -1164,7 +1164,7 @@ class _FootNote extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Icon(LucideIcons.info, size: 13, color: AppColors.textLow),
+          child: Icon(LucideIcons.info300, size: 13, color: AppColors.textLow),
         ),
         const SizedBox(width: Sp.xs),
         Expanded(

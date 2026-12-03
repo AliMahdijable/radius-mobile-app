@@ -107,7 +107,7 @@ class _SettleSearchFieldState extends State<SettleSearchField> {
       ),
       child: Row(
         children: [
-          Icon(LucideIcons.search, size: 17, color: AppColors.textLow),
+          Icon(LucideIcons.search300, size: 17, color: AppColors.textLow),
           const SizedBox(width: Sp.sm),
           Expanded(
             child: LayoutBuilder(
@@ -132,7 +132,7 @@ class _SettleSearchFieldState extends State<SettleSearchField> {
               tooltip: 'مسح البحث',
               visualDensity: VisualDensity.compact,
               onPressed: _clear,
-              icon: Icon(LucideIcons.x, size: 18, color: AppColors.textLow),
+              icon: Icon(LucideIcons.x300, size: 18, color: AppColors.textLow),
             )
           else
             const SizedBox(width: Sp.sm),
@@ -251,7 +251,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
               OutlinedButton.icon(
                 key: const ValueKey('settle-search-retry'),
                 onPressed: _load,
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
+                icon: const Icon(LucideIcons.refreshCw300, size: 16),
                 label: const Text('أعد المحاولة'),
               ),
             ],
@@ -378,7 +378,7 @@ class _NameNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.triangleAlert, size: 14, color: t.onSoft)),
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.triangleAlert300, size: 14, color: t.onSoft)),
           const SizedBox(width: Sp.x6),
           Expanded(
             child: Column(
@@ -438,9 +438,9 @@ class _GroupHead extends StatelessWidget {
           decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.sm)),
           child: Center(
             child: isCur
-                ? Icon(LucideIcons.wallet, size: 15, color: tone.fill)
+                ? Icon(LucideIcons.wallet300, size: 15, color: tone.fill)
                 : g?.kind == 'opening'
-                    ? Icon(LucideIcons.play, size: 15, color: tone.fill)
+                    ? Icon(LucideIcons.play300, size: 15, color: tone.fill)
                     : Text('#${g?.number ?? ''}', textDirection: TextDirection.ltr, style: AppType.microBold(color: tone.onSoft)),
           ),
         ),
@@ -461,7 +461,7 @@ class _GroupHead extends StatelessWidget {
         if (!isCur && onOpen != null) ...[
           const SizedBox(width: Sp.xs),
           Text('فتح', style: AppType.microBold(color: AppColors.brand)),
-          Icon(LucideIcons.chevronLeft, size: 14, color: AppColors.brand),
+          Icon(LucideIcons.chevronLeft300, size: 14, color: AppColors.brand),
         ],
       ],
     );

@@ -20,7 +20,7 @@ Future<String?> showVarPicker(BuildContext context, {required String kind}) => s
       builder: (ctx) => DesignSheet(
         maxHeightFactor: 0.7,
         header: SheetHeaderBar(
-          icon: LucideIcons.braces,
+          icon: LucideIcons.braces300,
           title: 'إدراج متغيّر',
           subtitle: 'يُملأ من بيانات كلّ وصل',
           onClose: () => Navigator.of(ctx).pop(),
@@ -188,7 +188,7 @@ class _TemplatedInputState extends State<TemplatedInput> {
             suffixIcon: widget.vars
                 ? IconButton(
                     tooltip: 'إدراج متغيّر',
-                    icon: Icon(LucideIcons.braces, size: 16, color: AppColors.brand),
+                    icon: Icon(LucideIcons.braces300, size: 16, color: AppColors.brand),
                     onPressed: _insert,
                   )
                 : null,

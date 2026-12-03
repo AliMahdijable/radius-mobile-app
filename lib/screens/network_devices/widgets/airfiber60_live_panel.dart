@@ -219,19 +219,19 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         _deskHeader(),
         if (_error != null)
           const DeskNotice(
-              icon: LucideIcons.triangleAlert,
+              icon: LucideIcons.triangleAlert300,
               text: 'آخر تحديث فشل — البيانات معروضة من آخر جولة ناجحة',
               tone: AppTone.danger),
         DeskFactsBanner(facts: [
-          (icon: LucideIcons.radioTower, label: 'الطراز', value: s.host.devmodel),
-          (icon: LucideIcons.package, label: 'البرنامج', value: fw.isNotEmpty ? fw : s.host.fwversion),
+          (icon: LucideIcons.radioTower300, label: 'الطراز', value: s.host.devmodel),
+          (icon: LucideIcons.package300, label: 'البرنامج', value: fw.isNotEmpty ? fw : s.host.fwversion),
           if (s.host.uptime > 0)
-            (icon: LucideIcons.clock, label: 'يعمل منذ', value: deskUptimeAr(Duration(seconds: s.host.uptime))),
-          if (peer != null) (icon: LucideIcons.arrowLeftRight, label: 'الطرف الآخر', value: peer.hostname ?? peer.mac),
-          if (s.lanSpeed != null) (icon: LucideIcons.cable, label: 'الإيثرنت', value: s.lanSpeed!),
+            (icon: LucideIcons.clock300, label: 'يعمل منذ', value: deskUptimeAr(Duration(seconds: s.host.uptime))),
+          if (peer != null) (icon: LucideIcons.arrowLeftRight300, label: 'الطرف الآخر', value: peer.hostname ?? peer.mac),
+          if (s.lanSpeed != null) (icon: LucideIcons.cable300, label: 'الإيثرنت', value: s.lanSpeed!),
         ]),
         if (peer == null)
-          const DeskNotice(icon: LucideIcons.unlink, text: 'الوصلة غير قائمة — لا طرفٌ آخر متّصل الآن', tone: AppTone.warning)
+          const DeskNotice(icon: LucideIcons.unlink300, text: 'الوصلة غير قائمة — لا طرفٌ آخر متّصل الآن', tone: AppTone.warning)
         else
           DeskTilesRow(tiles: _deskLinkTiles(peer)),
         DeskTilesRow(tiles: _deskDeviceTiles(s, peer)),
@@ -249,13 +249,13 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             : ExpandableSection(
                 key: PageStorageKey('af60-${widget.device.id}-eth'),
                 initiallyExpanded: true,
-                header: DeskSectionHeader(icon: LucideIcons.cable, title: 'الإيثرنت', count: eths.length),
+                header: DeskSectionHeader(icon: LucideIcons.cable300, title: 'الإيثرنت', count: eths.length),
                 content: _deskEthTable(eths),
               ),
         ExpandableSection(
           key: PageStorageKey('af60-${widget.device.id}-info'),
           initiallyExpanded: true,
-          header: const DeskSectionHeader(icon: LucideIcons.info, title: 'معلومات الجهاز'),
+          header: const DeskSectionHeader(icon: LucideIcons.info300, title: 'معلومات الجهاز'),
           content: _deskInfoFacts(s, peer),
         ),
       ),
@@ -265,7 +265,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
   Widget _deskHeader() {
     final fresh = _lastFetch != null ? DateTime.now().difference(_lastFetch!).inSeconds : null;
     return DeskLiveHeader(
-      icon: LucideIcons.radioTower,
+      icon: LucideIcons.radioTower300,
       title: 'مراقبة حيّة · airFiber 60',
       monitoring: _monitoring,
       loading: _loading,
@@ -292,21 +292,21 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     final ulUtil = ulExpect > 0 && ulNow > 0 ? (ulNow / ulExpect * 100).clamp(0, 100) : null;
     return [
       DeskMetricTile(
-        icon: LucideIcons.signal,
+        icon: LucideIcons.signal300,
         label: 'الإشارة (RSSI)',
         color: sigTone.fill,
         value: DeskBigValue('${peer.signal}', 'dBm', color: sigTone.fill),
         footer: deskSub(_signalLabel(peer.signal), color: sigTone.fill),
       ),
       DeskMetricTile(
-        icon: LucideIcons.activity,
+        icon: LucideIcons.activity300,
         label: 'SNR',
         color: snr != null ? Grade.snr(snr).fill : AppColors.textLow,
         value: DeskBigValue(snr != null ? '$snr' : '—', 'dB', color: snr != null ? Grade.snr(snr).fill : null),
         footer: deskSub(snr != null ? _snrLabel(snr) : 'لا يقرؤه هذا الجهاز'),
       ),
       DeskMetricTile(
-        icon: LucideIcons.gauge,
+        icon: LucideIcons.gauge300,
         label: 'هامش الإشارة',
         color: margin == null ? AppColors.textLow : marginTone.fill,
         value: DeskBigValue(margin == null ? '—' : (margin >= 0 ? '+$margin' : '$margin'), 'dB',
@@ -314,21 +314,21 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         footer: deskSub(peer.dlSignalExpect != null ? 'المتوقّع ${iso('${peer.dlSignalExpect} dBm')}' : 'لا قيمة متوقّعة'),
       ),
       DeskMetricTile(
-        icon: LucideIcons.arrowDown,
+        icon: LucideIcons.arrowDown300,
         label: 'سعة التحميل',
         color: AppColors.chartLine,
         value: DeskBigValue(dl ?? '—', 'Mbps', color: AppColors.chartLine),
         footer: deskSub(util != null ? 'استغلال ${iso('${util.round()}%')} من المتوقّع' : 'سقف الوصلة'),
       ),
       DeskMetricTile(
-        icon: LucideIcons.arrowUp,
+        icon: LucideIcons.arrowUp300,
         label: 'سعة الرفع',
         color: AppColors.info,
         value: DeskBigValue(ul ?? '—', 'Mbps', color: AppColors.info),
         footer: deskSub(ulUtil != null ? 'استغلال ${iso('${ulUtil.round()}%')} من المتوقّع' : 'سقف الوصلة'),
       ),
       DeskMetricTile(
-        icon: LucideIcons.mapPin,
+        icon: LucideIcons.mapPin300,
         label: 'المسافة',
         color: AppColors.brandAccent,
         value: DeskBigValue(
@@ -357,9 +357,9 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     final down = top(rx: true), up = top(rx: false);
     return [
       DeskPercentTile(
-          icon: LucideIcons.cpu, label: 'المعالج', percent: s.host.cpuload?.toDouble(), sub: _cpuSub(s.host.cpuload)),
+          icon: LucideIcons.cpu300, label: 'المعالج', percent: s.host.cpuload?.toDouble(), sub: _cpuSub(s.host.cpuload)),
       DeskPercentTile(
-        icon: LucideIcons.memoryStick,
+        icon: LucideIcons.memoryStick300,
         label: 'الذاكرة',
         percent: s.memUsedPercent,
         sub: (s.memUsedMb != null && s.memTotalMb != null) ? '${iso('${s.memUsedMb} MB')} من ${iso('${s.memTotalMb} MB')}' : null,
@@ -368,7 +368,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       DeskRateTile(down: true, bps: down?.bps, source: down?.name, measuring: _rates.isEmpty, label: 'تحميل الإيثرنت'),
       DeskRateTile(down: false, bps: up?.bps, source: up?.name, measuring: _rates.isEmpty, label: 'رفع الإيثرنت'),
       DeskMetricTile(
-        icon: LucideIcons.layers,
+        icon: LucideIcons.layers300,
         label: 'MCS',
         color: AppColors.brand,
         value: DeskBigValue(peer?.rxMcs?.toString() ?? '—', ''),
@@ -459,7 +459,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             border: Border.all(color: AppColors.dangerSoftBorder),
           ),
           child: Row(children: [
-            Icon(LucideIcons.triangleAlert, size: 14, color: AppColors.error),
+            Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.error),
             const SizedBox(width: 8),
             Expanded(
                 child: Text(
@@ -538,12 +538,12 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       const Spacer(),
       IconButton(
         onPressed: _loading ? null : _fetch,
-        icon: Icon(LucideIcons.refreshCw, size: 16, color: AppColors.textMid),
+        icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.textMid),
         tooltip: 'تحديث الآن',
       ),
       IconButton(
         onPressed: _monitoring ? _stopMonitoring : _startMonitoring,
-        icon: Icon(_monitoring ? LucideIcons.pause : LucideIcons.play,
+        icon: Icon(_monitoring ? LucideIcons.pause300 : LucideIcons.play300,
             size: 16, color: AppColors.textMid),
         tooltip: _monitoring ? 'إيقاف المراقبة' : 'بدء المراقبة',
       ),
@@ -620,7 +620,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             children: [
               Expanded(
                   child: _heroMetric(
-                icon: LucideIcons.signal,
+                icon: LucideIcons.signal300,
                 label: 'RSSI',
                 value: '${peer.signal}',
                 unit: 'dBm',
@@ -629,7 +629,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
               _heroDivider(),
               Expanded(
                   child: _heroMetric(
-                icon: LucideIcons.activity,
+                icon: LucideIcons.activity300,
                 label: 'SNR',
                 value: snr != null ? '$snr' : '—',
                 unit: snr != null ? 'dB' : '',
@@ -638,7 +638,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
               _heroDivider(),
               Expanded(
                   child: _heroMetric(
-                icon: LucideIcons.arrowDown,
+                icon: LucideIcons.arrowDown300,
                 label: 'RX MCS',
                 value: peer.rxMcs?.toString() ?? '—',
                 unit: '',
@@ -647,7 +647,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
               _heroDivider(),
               Expanded(
                   child: _heroMetric(
-                icon: LucideIcons.arrowUp,
+                icon: LucideIcons.arrowUp300,
                 label: 'TX MCS',
                 value: peer.txMcs?.toString() ?? '—',
                 unit: '',
@@ -800,7 +800,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.gauge, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.gauge300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('هامش الإشارة والسعة', style: AppType.bodyBold()),
         ]),
@@ -908,7 +908,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.radioTower, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.radioTower300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('أداء اللنك', style: AppType.bodyBold()),
         ]),
@@ -918,7 +918,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
           child: Row(children: [
             Expanded(
                 child: _valueCard(
-              icon: LucideIcons.arrowDown,
+              icon: LucideIcons.arrowDown300,
               label: 'سعة التحميل',
               value: dlMbps ?? '—',
               unit: 'Mbps',
@@ -927,7 +927,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             const SizedBox(width: 8),
             Expanded(
                 child: _valueCard(
-              icon: LucideIcons.arrowUp,
+              icon: LucideIcons.arrowUp300,
               label: 'سعة الرفع',
               value: ulMbps ?? '—',
               unit: 'Mbps',
@@ -941,7 +941,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
           child: Row(children: [
             Expanded(
                 child: _valueCard(
-              icon: LucideIcons.mapPin,
+              icon: LucideIcons.mapPin300,
               label: 'المسافة',
               value: distanceKm ?? '—',
               unit: 'km',
@@ -950,7 +950,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             const SizedBox(width: 8),
             Expanded(
                 child: _valueCard(
-              icon: LucideIcons.clock,
+              icon: LucideIcons.clock300,
               label: 'مدّة اللنك',
               value: linkUptime ?? '—',
               unit: '',
@@ -959,7 +959,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
             const SizedBox(width: 8),
             Expanded(
                 child: _valueCard(
-              icon: LucideIcons.compass,
+              icon: LucideIcons.compass300,
               label: 'Sector',
               value: peer.rxSector != null && peer.txSector != null
                   ? '${peer.rxSector}/${peer.txSector}'
@@ -983,13 +983,13 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.cpu, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.cpu300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('النظام', style: AppType.bodyBold()),
           const Spacer(),
           if (s.host.temperature != 0)
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(LucideIcons.thermometer,
+              Icon(LucideIcons.thermometer300,
                   size: 12, color: _tempColor(s.host.temperature)),
               const SizedBox(width: 2),
               Text('${s.host.temperature}°C',
@@ -1001,7 +1001,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         const SizedBox(height: 12),
         // CPU
         _percentRow(
-          icon: LucideIcons.cpu,
+          icon: LucideIcons.cpu300,
           label: 'CPU',
           percent: cpuPercent,
           // لم تُقرأ ⇒ «—» (أو «يُقاس…» حتى تصل القراءة الكاملة) — لا «0%».
@@ -1011,7 +1011,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         // RAM
         if (s.memTotalMb != null && s.memUsedMb != null)
           _percentRow(
-            icon: LucideIcons.memoryStick,
+            icon: LucideIcons.memoryStick300,
             label: 'RAM',
             percent: memPercent,
             detail: '${s.memUsedMb} / ${s.memTotalMb} MB',
@@ -1019,7 +1019,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         const SizedBox(height: 8),
         // Uptime
         Row(children: [
-          Icon(LucideIcons.timer, size: 14, color: AppColors.textMid),
+          Icon(LucideIcons.timer300, size: 14, color: AppColors.textMid),
           const SizedBox(width: 6),
           Text('Uptime', style: AppType.pillBold(color: AppColors.textMid)),
           const Spacer(),
@@ -1078,7 +1078,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.cable, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.cable300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('Ethernet', style: AppType.bodyBold()),
           const Spacer(),
@@ -1130,12 +1130,12 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         const Spacer(),
         if (rate != null)
           Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(LucideIcons.arrowDown, size: 10, color: AppColors.success),
+            Icon(LucideIcons.arrowDown300, size: 10, color: AppColors.success),
             Text(' ${_formatBps(rate.rxBps)}',
                 textDirection: TextDirection.ltr,
                 style: AppType.microBold(color: AppColors.textHi)),
             const SizedBox(width: 8),
-            Icon(LucideIcons.arrowUp, size: 10, color: AppColors.brandAccent),
+            Icon(LucideIcons.arrowUp300, size: 10, color: AppColors.brandAccent),
             Text(' ${_formatBps(rate.txBps)}',
                 textDirection: TextDirection.ltr,
                 style: AppType.microBold(color: AppColors.textHi)),
@@ -1155,7 +1155,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
     return _cardWrapper(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(LucideIcons.mapPin, size: 16, color: AppColors.brand),
+          Icon(LucideIcons.mapPin300, size: 16, color: AppColors.brand),
           const SizedBox(width: 6),
           Text('الموقع', style: AppType.bodyBold()),
         ]),
@@ -1183,7 +1183,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
                     behavior: SnackBarBehavior.floating));
               }
             },
-            icon: Icon(LucideIcons.copy, size: 16, color: AppColors.textMid),
+            icon: Icon(LucideIcons.copy300, size: 16, color: AppColors.textMid),
             tooltip: 'نسخ',
           ),
           IconButton(
@@ -1196,7 +1196,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
                     behavior: SnackBarBehavior.floating));
               }
             },
-            icon: Icon(LucideIcons.externalLink,
+            icon: Icon(LucideIcons.externalLink300,
                 size: 16, color: AppColors.brand),
             tooltip: 'نسخ رابط Google Maps',
           ),
@@ -1218,7 +1218,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
       key: PageStorageKey('af60-${widget.device.id}-info'),
       initiallyExpanded: true,
       header: Row(children: [
-        Icon(LucideIcons.info, size: 16, color: AppColors.brand),
+        Icon(LucideIcons.info300, size: 16, color: AppColors.brand),
         const SizedBox(width: 6),
         Text('معلومات الجهاز', style: AppType.bodyBold()),
       ]),
@@ -1343,7 +1343,7 @@ class _AirFiber60LivePanelState extends State<AirFiber60LivePanel> {
         border: Border.all(color: AppColors.dangerSoftBorder),
       ),
       child: Row(children: [
-        Icon(LucideIcons.circleAlert, size: 20, color: AppColors.error),
+        Icon(LucideIcons.circleAlert300, size: 20, color: AppColors.error),
         const SizedBox(width: 8),
         Expanded(
             child: Text(_error ?? 'خطأ',
@@ -1422,7 +1422,7 @@ class _MarginArrow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Icon(LucideIcons.arrowRight, size: 12, color: AppColors.textLow),
+      child: Icon(LucideIcons.arrowRight300, size: 12, color: AppColors.textLow),
     );
   }
 }
