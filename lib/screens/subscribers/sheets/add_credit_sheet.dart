@@ -161,7 +161,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
       // «الحوالات»: «أخرى» بلا اسم لا تُرسل
       (_kind != 'cash' || !_viaOn || _paidVia.valid) &&
       // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
-      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays) == null);
+      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays, closed: OpDate.cap.value.closed) == null);
 
   Future<void> _confirmAndSubmit() async {
     final amount = _amount.toDouble();

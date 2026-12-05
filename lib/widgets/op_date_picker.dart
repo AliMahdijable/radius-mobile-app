@@ -51,11 +51,18 @@ class _OpDatePickerState extends State<OpDatePicker> {
     var initial = DateTime(cur.year, cur.month, cur.day);
     if (initial.isBefore(firstDay)) initial = firstDay;
     if (initial.isAfter(lastDay)) initial = lastDay;
+    // «فترة الرصيد المغلقة»: يومٌ مقفلٌ كلّه لا يُختار (اليوم نفسه لا يُقفل كلّه — الإغلاق مضى وما بعده مفتوح)
+    final closed = widget.cap.closed;
+    bool selectable(DateTime d) => !OpDate.dayFullyClosed(closed, d);
+    while (!selectable(initial) && initial.isBefore(lastDay)) {
+      initial = initial.add(const Duration(days: 1));
+    }
     final d = await showDatePicker(
       context: context,
       initialDate: initial,
       firstDate: firstDay,
       lastDate: lastDay,
+      selectableDayPredicate: selectable(initial) ? selectable : null,
       helpText: tl('يوم العمليّة'),
     );
     if (d == null || !mounted) return;
@@ -119,7 +126,10 @@ class _OpDatePickerState extends State<OpDatePicker> {
     final now = DateTime.now();
     final v = widget.value;
     final at = v.atOf(now);
-    final problem = OpDate.problemOf(v, cap.maxDays, now: now);
+    final problem = OpDate.problemOf(v, cap.maxDays, now: now, closed: cap.closed);
+    // «فترة الرصيد المغلقة» (المالك ٥ ديسمبر — «سوي ١»): يُقال قبل التأكيد، ومعه ما يفعله
+    final hit = problem == OpDateProblem.closed && at != null ? OpDate.closedAt(cap.closed, at) : null;
+    final lastClosed = cap.closed.isEmpty ? null : cap.closed.reduce((a, b) => b.to.isAfter(a.to) ? b : a);
     final oldDebt = widget.kind == OpDateKind.debt && problem == null && at != null && now.toUtc().difference(at) >= const Duration(days: 2);
     Widget chip(OpDateMode m, String label, IconData icon) => SheetQuickChip(
           key: ValueKey('op-date-${m.name}'),
@@ -136,6 +146,12 @@ class _OpDatePickerState extends State<OpDatePicker> {
       noteColor = AppColors.dangerOnSoft;
     } else if (problem == OpDateProblem.tooOld) {
       note = tl('أقدم تاريخٍ مسموح {0} يوماً للخلف.', ['${cap.maxDays}']);
+      noteColor = AppColors.dangerOnSoft;
+    } else if (problem == OpDateProblem.closed && hit != null) {
+      note = widget.kind == OpDateKind.pay
+          ? tl('فترة الرصيد مغلقة حتى {0} — سجّلها بتاريخٍ بعدها (تسديد دينها يُحسب ربحاً بعد الإغلاق) أو افتح الفترة من «تقارير الأرصدة».',
+              [OpDate.momentLabel(hit.to)])
+          : tl('فترة الرصيد مغلقة حتى {0} — سجّلها بتاريخٍ بعدها أو افتح الفترة من «تقارير الأرصدة».', [OpDate.momentLabel(hit.to)]);
       noteColor = AppColors.dangerOnSoft;
     } else if (at == null) {
       note = tl('تُسجَّل الآن.');
@@ -179,6 +195,14 @@ class _OpDatePickerState extends State<OpDatePicker> {
                 ],
               ),
             ),
+          ),
+        ],
+        if (v.mode == OpDateMode.pick && lastClosed != null && problem != OpDateProblem.closed) ...[
+          const SizedBox(height: Sp.x6),
+          Text(
+            tl('فترة رصيدٍ مغلقة حتى {0} — ما قبلها لا يُسجَّل فيه.', [OpDate.momentLabel(lastClosed.to)]),
+            key: const ValueKey('op-date-closed-hint'),
+            style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 12.5),
           ),
         ],
         const SizedBox(height: Sp.x6),

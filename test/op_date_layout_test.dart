@@ -24,6 +24,10 @@ void main() {
   const locked = OpDateCap(enabled: true, can: false, maxDays: 0);
   final old = OpDateChoice.pick(DateTime.now().toUtc().subtract(const Duration(days: 3)));
   final tooOld = OpDateChoice.pick(DateTime.now().toUtc().subtract(const Duration(days: 40)));
+  final closedCap = OpDateCap(enabled: true, can: true, maxDays: 31, closed: [
+    OpClosedRange(DateTime.now().toUtc().subtract(const Duration(days: 8)), DateTime.now().toUtc().subtract(const Duration(hours: 10))),
+  ]);
+  final inOpen = OpDateChoice.pick(DateTime.now().toUtc().subtract(const Duration(hours: 2)));
 
   for (final w in [320.0, 360.0, 480.0]) {
     testWidgets('بعرض $w × 1.2: كلّ الحالات بلا قصّ', (t) async {
@@ -34,6 +38,9 @@ void main() {
         (can, old, OpDateKind.debt),
         (can, old, OpDateKind.sale),
         (can, tooOld, OpDateKind.credit),
+        (closedCap, OpDateChoice.yesterday, OpDateKind.pay),
+        (closedCap, OpDateChoice.yesterday, OpDateKind.sale),
+        (closedCap, inOpen, OpDateKind.pay),
       ];
       for (final (cap, v, k) in cases) {
         await pumpAt(t, w, OpDatePicker(cap: cap, value: v, kind: k, onChanged: (_) {}));

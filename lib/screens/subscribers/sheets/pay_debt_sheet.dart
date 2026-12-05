@@ -227,7 +227,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     // «الحوالات»: «أخرى» بلا اسم لا تُرسل
     if (_viaOn && !_paidVia.valid) return false;
     // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
-    if (_opOn && OpDate.problemOf(_opDate, OpDate.cap.value.maxDays) != null) return false;
+    if (_opOn && OpDate.problemOf(_opDate, OpDate.cap.value.maxDays, closed: OpDate.cap.value.closed) != null) return false;
     return _effectiveAmount > 0;
   }
 

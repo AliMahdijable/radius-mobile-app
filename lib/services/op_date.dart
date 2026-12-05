@@ -7,9 +7,25 @@ import '../core/util/server_time.dart';
 /// «تاريخ العمليّة» (٥ ديسمبر ٢٠٢٦): تسديد/دين/رصيد/بيع بتاريخٍ سابق. الخادم (server/opDate.js) يقرّر ويرفض قبل أيّ كتابة
 /// (المفتاح op_date للصفحة، صلاحيّة الموظّف subscribers.backdate، المدير ٣١ يوماً والموظّف ٧، فترة الرصيد المغلقة)؛ هنا القدرة
 /// (GET /api/v2/op-date) والاختيار وop_at. اليوم والساعة بتوقيت بغداد دائماً (UTC+3 بلا توقيتٍ صيفيّ) — لا منطقة الهاتف.
+/// جزءٌ مقفل من فترة رصيدٍ مغلقة: [from، to) — من بدايتها حتى لحظة إغلاقها (ما بعده مسموح: ربحٌ بعد الإغلاق). UTC.
+@immutable
+class OpClosedRange {
+  const OpClosedRange(this.from, this.to);
+  final DateTime from;
+  final DateTime to;
+
+  bool contains(DateTime at) => !at.isBefore(from) && at.isBefore(to);
+
+  @override
+  bool operator ==(Object other) => other is OpClosedRange && other.from == from && other.to == to;
+
+  @override
+  int get hashCode => Object.hash(from, to);
+}
+
 @immutable
 class OpDateCap {
-  const OpDateCap({required this.enabled, required this.can, required this.maxDays});
+  const OpDateCap({required this.enabled, required this.can, required this.maxDays, this.closed = const []});
 
   /// مفعّلٌ للصفحة ⇒ يظهر الحقل (مقفلاً للموظّف بلا صلاحيّة).
   final bool enabled;
@@ -20,6 +36,9 @@ class OpDateCap {
   /// أقصى أيّامٍ للخلف (المدير ٣١، الموظّف ٧).
   final int maxDays;
 
+  /// الأجزاء المقفلة من فترات الرصيد داخل المدى (الخادم يرفض ما يقع فيها — هنا يُقال قبل التأكيد ولا يُختار يومٌ مقفلٌ كلّه).
+  final List<OpClosedRange> closed;
+
   static const off = OpDateCap(enabled: false, can: false, maxDays: 0);
 
   /// ردّ الخادم ⇒ القدرة؛ أيّ شكلٍ آخر = مطفأ (الحقل لا يظهر والعمليّة «الآن» كما كانت).
@@ -28,15 +47,30 @@ class OpDateCap {
     final raw = body['maxDays'];
     final n = raw is num ? raw.floor() : int.tryParse('${raw ?? ''}') ?? 0;
     final can = body['can'] == true && n > 0;
-    return OpDateCap(enabled: true, can: can, maxDays: can ? (n > 31 ? 31 : n) : 0);
+    final closed = <OpClosedRange>[];
+    final rawClosed = body['closed'];
+    if (can && rawClosed is List) {
+      for (final r in rawClosed) {
+        if (r is! Map) continue;
+        final from = r['from'] is String ? DateTime.tryParse(r['from'] as String) : null;
+        final to = r['to'] is String ? DateTime.tryParse(r['to'] as String) : null;
+        if (from != null && to != null && to.isAfter(from)) closed.add(OpClosedRange(from.toUtc(), to.toUtc()));
+      }
+      closed.sort((a, b) => a.from.compareTo(b.from));
+    }
+    return OpDateCap(enabled: true, can: can, maxDays: can ? (n > 31 ? 31 : n) : 0, closed: List.unmodifiable(closed));
   }
 
   @override
   bool operator ==(Object other) =>
-      other is OpDateCap && other.enabled == enabled && other.can == can && other.maxDays == maxDays;
+      other is OpDateCap &&
+      other.enabled == enabled &&
+      other.can == can &&
+      other.maxDays == maxDays &&
+      listEquals(other.closed, closed);
 
   @override
-  int get hashCode => Object.hash(enabled, can, maxDays);
+  int get hashCode => Object.hash(enabled, can, maxDays, Object.hashAll(closed));
 }
 
 enum OpDateMode { now, yesterday, pick }
@@ -69,7 +103,7 @@ class OpDateChoice {
   int get hashCode => Object.hash(mode, picked);
 }
 
-enum OpDateProblem { future, tooOld }
+enum OpDateProblem { future, tooOld, closed }
 
 abstract final class OpDate {
   static final ValueNotifier<OpDateCap> cap = ValueNotifier<OpDateCap>(OpDateCap.off);
@@ -136,13 +170,34 @@ abstract final class OpDate {
   }
 
   /// ما يمنع التأكيد قبل الخادم (الخادم يحكم أخيراً).
-  static OpDateProblem? problemOf(OpDateChoice c, int maxDays, {DateTime? now}) {
+  static OpDateProblem? problemOf(OpDateChoice c, int maxDays, {DateTime? now, List<OpClosedRange> closed = const []}) {
     final n = (now ?? DateTime.now()).toUtc();
     final at = c.atOf(n);
     if (at == null) return null;
     if (at.isAfter(n.add(const Duration(minutes: 1)))) return OpDateProblem.future;
     if (n.difference(at) > Duration(milliseconds: maxDays * _dayMs) - oldMargin) return OpDateProblem.tooOld;
+    if (closedAt(closed, at) != null) return OpDateProblem.closed;
     return null;
+  }
+
+  /// جاهزٌ للإرسال؟ — بلا قدرةٍ = «الآن» دائماً (لا op_at).
+  static bool ready(OpDateCap cap, OpDateChoice c, {DateTime? now}) =>
+      !cap.can || problemOf(c, cap.maxDays, now: now, closed: cap.closed) == null;
+
+  /// الجزء المقفل الذي تقع فيه اللحظة (أحدثها بدايةً) أو null — بقاعدة الخادم نفسها [from، to).
+  static OpClosedRange? closedAt(List<OpClosedRange> closed, DateTime at) {
+    OpClosedRange? hit;
+    for (final r in closed) {
+      if (r.contains(at.toUtc())) hit = r;
+    }
+    return hit;
+  }
+
+  /// يومٌ ببغداد (حقول year/month/day) مقفلٌ كلّه؟ — لا يُختار بالتقويم (المقفل جزئيّاً يُختار، والساعة تُفحص بعده).
+  static bool dayFullyClosed(List<OpClosedRange> closed, DateTime baghdadDay) {
+    final start = fromBaghdadWall(baghdadDay.year, baghdadDay.month, baghdadDay.day, 0, 0);
+    final end = start.add(const Duration(days: 1));
+    return closed.any((r) => !r.from.isAfter(start) && !r.to.isBefore(end));
   }
 
   /// أقدم لحظةٍ يُعرض اختيارها.
@@ -165,6 +220,9 @@ abstract final class OpDate {
     final b = baghdadWall(instant);
     return '${_weekdays[b.weekday - 1]} ${dayLabel(instant)}، ${clock12Ar(b)}';
   }
+
+  /// «2026/12/03، 4:10 مساءً» ببغداد — لحظة (إغلاق فترة) بلا اسم اليوم.
+  static String momentLabel(DateTime instant) => '${dayLabel(instant)}، ${clock12Ar(baghdadWall(instant))}';
 
   /// لاحقة رسالة النجاح: « · بتاريخ 2026/12/02» أو '' (الآن).
   static String doneSuffix(String? opAt) {

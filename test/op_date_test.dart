@@ -34,6 +34,25 @@ void main() {
           const OpDateCap(enabled: true, can: true, maxDays: 7));
       expect(OpDateCap.fromJson({'enabled': true, 'can': true, 'maxDays': 400}).maxDays, 31);
     });
+
+    test('الأجزاء المقفلة: ISO ⇒ لحظات UTC مرتّبة، والتالف/المقلوب يُترك، وبلا قدرةٍ لا شيء', () {
+      final c = OpDateCap.fromJson({
+        'enabled': true, 'can': true, 'maxDays': 31,
+        'closed': [
+          {'from': '2026-12-01T09:00:00.000Z', 'to': '2026-12-03T13:10:00.000Z'},
+          {'from': '2026-11-10T09:00:00.000Z', 'to': '2026-11-20T09:00:00.000Z'},
+          {'from': 'x', 'to': '2026-11-20T09:00:00.000Z'},
+          {'from': '2026-11-25T09:00:00.000Z', 'to': '2026-11-25T09:00:00.000Z'},
+          5,
+        ],
+      });
+      expect(c.closed, [
+        OpClosedRange(DateTime.utc(2026, 11, 10, 9), DateTime.utc(2026, 11, 20, 9)),
+        OpClosedRange(DateTime.utc(2026, 12, 1, 9), DateTime.utc(2026, 12, 3, 13, 10)),
+      ]);
+      expect(OpDateCap.fromJson({'enabled': true, 'can': false, 'maxDays': 0, 'closed': [{'from': '2026-12-01T09:00:00Z', 'to': '2026-12-02T09:00:00Z'}]}).closed,
+          isEmpty);
+    });
   });
 
   group('op_at', () {
@@ -68,6 +87,36 @@ void main() {
       expect(OpDate.problemOf(OpDateChoice.pick(OpDate.fromBaghdadWall(2026, 11, 28, 16, 20)), 7, now: now), isNull);
       expect(OpDate.problemOf(OpDateChoice.pick(OpDate.earliest(7, now: now)), 7, now: now), isNull, reason: 'أقدم ما يُعرض مقبول');
       expect(OpDate.problemOf(OpDateChoice.pick(OpDate.fromBaghdadWall(2026, 11, 10, 12, 0)), 31, now: now), isNull, reason: 'المدير ٣١');
+    });
+  });
+
+  group('فترة الرصيد المغلقة (المالك «سوي ١»)', () {
+    // مقفل [قبل ٦ أيّام، قبل يومين) — بقاعدة الخادم: ما بعد الإغلاق مسموح (ربحٌ بعد الإغلاق كالتسجيل الآن)
+    final closed = [OpClosedRange(now.subtract(const Duration(days: 6)), now.subtract(const Duration(days: 2)))];
+    OpDateChoice at(Duration ago) => OpDateChoice.pick(now.subtract(ago));
+
+    test('داخلها مرفوض قبل التأكيد، ولحظة الإغلاق وما بعدها مسموحة، وبدايتها مقفلة', () {
+      expect(OpDate.problemOf(at(const Duration(days: 3)), 31, now: now, closed: closed), OpDateProblem.closed);
+      expect(OpDate.problemOf(at(const Duration(days: 6)), 31, now: now, closed: closed), OpDateProblem.closed);
+      expect(OpDate.problemOf(OpDateChoice.pick(closed.first.to), 31, now: now, closed: closed), isNull);
+      expect(OpDate.problemOf(OpDateChoice.yesterday, 31, now: now, closed: closed), isNull);
+      expect(OpDate.problemOf(OpDateChoice.yesterday, 31, now: now,
+          closed: [OpClosedRange(now.subtract(const Duration(days: 3)), now.subtract(const Duration(hours: 12)))]), OpDateProblem.closed);
+    });
+
+    test('الجاهزيّة: «الآن» دائماً، وبلا قدرةٍ لا op_at أصلاً', () {
+      final cap = OpDateCap(enabled: true, can: true, maxDays: 31, closed: closed);
+      expect(OpDate.ready(cap, at(const Duration(days: 3)), now: now), isFalse);
+      expect(OpDate.ready(cap, OpDateChoice.now, now: now), isTrue);
+      expect(OpDate.ready(OpDateCap(enabled: true, can: false, maxDays: 0, closed: closed), at(const Duration(days: 3)), now: now), isTrue);
+    });
+
+    test('التقويم: يومٌ مقفلٌ كلّه لا يُختار، والمقفل جزئيّاً يُختار', () {
+      final c = [OpClosedRange(OpDate.fromBaghdadWall(2026, 12, 1, 9, 0), OpDate.fromBaghdadWall(2026, 12, 3, 16, 10))];
+      expect(OpDate.dayFullyClosed(c, DateTime(2026, 12, 2)), isTrue);
+      expect(OpDate.dayFullyClosed(c, DateTime(2026, 12, 1)), isFalse, reason: 'بدأت ٩ص — صباحه مفتوح');
+      expect(OpDate.dayFullyClosed(c, DateTime(2026, 12, 3)), isFalse, reason: 'أُغلقت ٤:١٠م — مساؤه مفتوح');
+      expect(OpDate.momentLabel(OpDate.fromBaghdadWall(2026, 12, 3, 16, 10)), '2026/12/03، 4:10 مساءً');
     });
   });
 
@@ -182,6 +231,23 @@ void main() {
       await t.pumpWidget(host(cap, old, OpDateKind.debt, (_) {}));
       expect(find.byKey(const ValueKey('op-date-debt-warn')), findsOneWidget);
       expect(find.byKey(const ValueKey('op-date-moment')), findsOneWidget, reason: 'اليوم المختار ظاهرٌ ويُغيَّر');
+    });
+
+    testWidgets('فترةٌ مغلقة ⇒ سطرها وما يفعله (التسديد يذكر الربح بعد الإغلاق)، والتلميح حين يُختار يومٌ خارجها', (t) async {
+      final n = DateTime.now().toUtc();
+      final cap = OpDateCap(enabled: true, can: true, maxDays: 31,
+          closed: [OpClosedRange(n.subtract(const Duration(days: 8)), n.subtract(const Duration(hours: 10)))]);
+      await t.pumpWidget(host(cap, OpDateChoice.yesterday, OpDateKind.pay, (_) {}));
+      expect(find.textContaining('فترة الرصيد مغلقة حتى'), findsOneWidget);
+      expect(find.textContaining('تسديد دينها يُحسب ربحاً بعد الإغلاق'), findsOneWidget);
+      await t.pumpWidget(host(cap, OpDateChoice.yesterday, OpDateKind.debt, (_) {}));
+      expect(find.textContaining('فترة الرصيد مغلقة حتى'), findsOneWidget);
+      expect(find.textContaining('ربحاً بعد الإغلاق'), findsNothing, reason: 'الدين الجديد ليس ربحاً');
+      expect(find.byKey(const ValueKey('op-date-debt-warn')), findsNothing);
+      final open = OpDateChoice.pick(n.subtract(const Duration(hours: 2)));
+      await t.pumpWidget(host(cap, open, OpDateKind.pay, (_) {}));
+      expect(find.byKey(const ValueKey('op-date-closed-hint')), findsOneWidget);
+      expect(find.textContaining('تُسجَّل بتاريخ'), findsOneWidget);
     });
 
     testWidgets('أقدم من الحدّ ⇒ سطرٌ أحمر بالحدّ', (t) async {

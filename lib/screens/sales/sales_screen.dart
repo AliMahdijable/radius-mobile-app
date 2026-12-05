@@ -2480,7 +2480,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       (!_debt || (_subscriber && _picked != null && _canDebt)) &&
       (!_twOn || _debt || _paidVia.valid) &&
       // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
-      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays) == null);
+      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays, closed: OpDate.cap.value.closed) == null);
 
   void _addItem(SaleItem it) {
     if (_lines.any((l) => l.item.id == it.id)) return;

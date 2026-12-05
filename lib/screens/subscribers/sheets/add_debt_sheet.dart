@@ -143,7 +143,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
       widget.sub.idx != null &&
       _amount > 0 &&
       // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
-      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays) == null);
+      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays, closed: OpDate.cap.value.closed) == null);
 
   Future<void> _confirmAndSubmit() async {
     final amount = _amount.toDouble();
