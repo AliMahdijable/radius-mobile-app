@@ -16,6 +16,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'settle_widgets.dart';
+import 'settle_moves_export.dart';
 import 'settle_search_view.dart';
 import 'transfer_pots.dart';
 import 'tw_cover_line.dart';
@@ -612,6 +613,11 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
             const SizedBox(height: Sp.x6),
             Text(tl('البحث: «{0}»', [q]), style: AppType.micro(color: AppColors.warningOnSoft), maxLines: 2),
           ],
+          // «سحب حركات التسوية» (٦ ديسمبر): حركات الفترة كاملةً بملفّ التقارير (PDF · Excel · واتساب) قبل التسوية — كلّها لا المعروض
+          if (open && cur.moveCount > 0) ...[
+            const SizedBox(height: Sp.md),
+            SettleMovesExportBar(key: const ValueKey('settle-export'), current: cur, companyKey: _companyKey),
+          ],
           if (open) ...[
             const SizedBox(height: Sp.md),
             SettleSearchField(
@@ -1083,74 +1089,19 @@ class _BoxKpis extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final head = cur.head;
-    String n(int c) => tl('{0} حركة', [formatIQD(c)]);
-    final goods = goodsBoxLine(cur.goodsPurchases);
-    final emp = employeeBoxLine(cur.employeeMoves);
-    final tw = transferBoxLine(cur.transferWithdrawals);
-    final mgr = managerBoxLine(cur.managerMoves);
-    final kpis = [
-      if (cur.openingBalance != 0)
-        RpKpi(
-          id: 'opening',
-          label: (head == null || head.isOpening) ? 'settle.opening_balance'.tr() : 'settle.carried_balance'.tr(),
-          value: cur.openingBalance,
-          icon: LucideIcons.history300,
-          tone: RpTone.neutral,
-        ),
-      RpKpi(id: 'cash', label: 'settle.cash_activations'.tr(), value: cur.cashActivations.sum, icon: LucideIcons.zap300, tone: RpTone.money, hint: n(cur.cashActivations.count)),
-      RpKpi(id: 'payments', label: 'settle.debt_payments'.tr(), value: cur.debtPayments.sum, icon: LucideIcons.handCoins300, tone: RpTone.money, hint: n(cur.debtPayments.count)),
-      // بيع المواد نقداً (قسم «المبيعات») — حين يوجد بالفترة؛ صافيه سالبٌ (إلغاءاتٌ أكثر) ⇒ أحمر بإشارته
-      if (cur.salesCash.count > 0)
-        RpKpi(
-          id: 'sales',
-          label: 'settle.sales_cash'.tr(),
-          value: cur.salesCash.sum,
-          icon: LucideIcons.shoppingCart300,
-          tone: cur.salesCash.sum < 0 ? RpTone.loss : RpTone.money,
-          hint: n(cur.salesCash.count),
-        ),
-      RpKpi(id: 'expenses', label: 'settle.expenses'.tr(), value: cur.expenses.sum, icon: LucideIcons.receipt300, tone: RpTone.loss, hint: n(cur.expenses.count)),
-      // شراء المخزون «من الصندوق» خارجٌ كالمصاريف، وما رجّعه المورّد داخل
-      if (cur.goodsPurchases.count > 0)
-        RpKpi(
-          id: 'goods',
-          label: goods.label,
-          value: cur.goodsPurchases.sum.abs(),
-          icon: LucideIcons.packagePlus300,
-          tone: goods.out ? RpTone.loss : RpTone.money,
-          hint: n(cur.goodsPurchases.count),
-        ),
-      // «حركات الموظف» (١٣ نوفمبر): سلفٌ وقروضٌ خرجت ناقص ما عاد
-      if (cur.employeeMoves.count > 0)
-        RpKpi(
-          id: 'employees',
-          label: emp.label,
-          value: cur.employeeMoves.sum.abs(),
-          icon: LucideIcons.users300,
-          tone: emp.out ? RpTone.loss : RpTone.money,
-          hint: n(cur.employeeMoves.count),
-        ),
-      // «سحب من الحوالات» (٢٣ نوفمبر): ما سحبه المدير من رصيد زين كاش/ماستر/أخرى إلى الصندوق
-      if (cur.transferWithdrawals.count > 0)
-        RpKpi(
-          id: 'transfers',
-          label: tw.label,
-          value: cur.transferWithdrawals.sum.abs(),
-          icon: LucideIcons.arrowLeftRight300,
-          tone: tw.out ? RpTone.loss : RpTone.money,
-          hint: n(cur.transferWithdrawals.count),
-        ),
-      // «كاش المدراء يدخل الصندوق» (٢٣ نوفمبر): شحنٌ نقديّ وتسديد دين المدراء الفرعيّين ناقص ما أُعيد لهم
-      if (cur.managerMoves.count > 0)
-        RpKpi(
-          id: 'managers',
-          label: mgr.label,
-          value: cur.managerMoves.sum.abs(),
-          icon: LucideIcons.userCog300,
-          tone: mgr.out ? RpTone.loss : RpTone.money,
-          hint: n(cur.managerMoves.count),
-        ),
-    ];
+    // البطاقات نفسها برأس ملفّ الحركات (settle_moves_export.dart) — دالّةٌ مشتركة فلا يفترقان
+    final kpis = settleBoxKpis(
+      opening: cur.openingBalance,
+      openingIsStart: head == null || head.isOpening,
+      cash: cur.cashActivations,
+      payments: cur.debtPayments,
+      sales: cur.salesCash,
+      expenses: cur.expenses,
+      goods: cur.goodsPurchases,
+      employees: cur.employeeMoves,
+      transfers: cur.transferWithdrawals,
+      managers: cur.managerMoves,
+    );
     return RpKpiGrid(kpis: kpis, compareWith: '', keyPrefix: 'settle-kpi-');
   }
 }

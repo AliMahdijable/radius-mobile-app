@@ -174,6 +174,180 @@ class CollectorsList extends StatelessWidget {
   }
 }
 
+// ── نصوص سطر الحركة — للشاشة ([MovementTile]) ولملفّ الحركات (PDF/Excel — settle_moves_export.dart) معاً، فلا يفترقان ──
+
+/// نوع الحركة بالعربيّ.
+String settleKindLabel(String kind) => switch (kind) {
+      'cash_activation' => 'settle.kind_cash_activation'.tr(),
+      'expense' => 'settle.kind_expense'.tr(),
+      'sale' => 'settle.kind_sale'.tr(),
+      'sale_void' => 'settle.kind_sale_void'.tr(),
+      'purchase' => 'settle.kind_purchase'.tr(),
+      'purchase_void' => 'settle.kind_purchase_void'.tr(),
+      'supplier_refund' => 'settle.kind_supplier_refund'.tr(),
+      'supplier_refund_void' => 'settle.kind_supplier_refund_void'.tr(),
+      'debt_payment_void' => 'settle.kind_debt_payment_void'.tr(),
+      // «إضافة رصيد» مقدّماً نقداً (١٧ نوفمبر): نقدٌ داخلٌ بيد من استلمه — بلا زرّ إلغاء (الخادم لا يرسل رقم سطر تسديد).
+      'credit_cash' => 'settle.kind_credit_cash'.tr(),
+      // «إلغاء إضافة رصيد» نقداً (١٧ نوفمبر — server/opVoids.js): خارجٌ من حصّة من استلم الأصل.
+      'credit_cash_void' => 'settle.kind_credit_cash_void'.tr(),
+      'emp_advance' => 'settle.kind_emp_advance'.tr(),
+      'emp_withdraw' => 'settle.kind_emp_withdraw'.tr(),
+      'emp_loan' => 'settle.kind_emp_loan'.tr(),
+      'emp_repayment' => 'settle.kind_emp_repayment'.tr(),
+      'emp_advance_void' => 'settle.kind_emp_advance_void'.tr(),
+      'emp_withdraw_void' => 'settle.kind_emp_withdraw_void'.tr(),
+      'emp_loan_void' => 'settle.kind_emp_loan_void'.tr(),
+      'emp_repayment_void' => 'settle.kind_emp_repayment_void'.tr(),
+      'emp_payslip_recover' => 'settle.kind_emp_payslip_recover'.tr(),
+      'transfer_withdraw' => tl('سحب من الحوالات'),
+      'transfer_withdraw_void' => tl('إلغاء سحب من الحوالات'),
+      // «كاش المدراء يدخل الصندوق» (٢٣ نوفمبر): نقد المدير الفرعيّ — العنوان اسمه
+      'manager_deposit' => tl('شحن رصيد مدير فرعيّ'),
+      'manager_debt_pay' => tl('تسديد دين مدير فرعيّ'),
+      'manager_withdraw' => tl('سحب رصيد مدير فرعيّ'),
+      _ => 'settle.kind_debt_payment'.tr(),
+    };
+
+/// «العربي ومن ثم اليوزر» (المالك ٢٣ نوفمبر): للتفعيل والتسديد وإضافة الرصيد وبيع المواد ليوزر — الاسم العربيّ عنواناً واليوزر بعده؛
+/// بلا اسمٍ معروف (خادمٌ أقدم، أو لم يصل خلال مهلته) اليوزر عنوانٌ كما كان.
+bool settleMoveNamed(BoxMovement m) =>
+    (m.subscriberName ?? '').trim().isNotEmpty &&
+    (m.subscriber ?? '').trim().isNotEmpty &&
+    (m.source == 'activity' || m.source == 'sale');
+
+/// عنوان سطر الحركة. [isolate]: ما يخلط العربيّ باللاتينيّ معزولٌ للشاشة — وملفّ PDF/Excel بلا عزل (خليّته باتّجاه نصّها).
+String settleMoveTitle(BoxMovement m, {bool isolate = true}) {
+  String i(String s) => isolate ? iso(s) : s;
+  final kindLabel = settleKindLabel(m.kind);
+  // بيع المواد: العنوان الزبون (أو «زبون»)، وما بيع يُقرأ من الوصف بسطر التفاصيل.
+  // شراء المخزون من الصندوق: العنوان المادّة وكمّيّتها (الوصف بلا بادئته).
+  final isSale = m.source == 'sale';
+  final isPurchase = m.source == 'purchase';
+  final buyTitle = isPurchase
+      ? (m.description ?? '').replaceFirst(RegExp(r'^(?:إلغاء شراء|شراء مواد|استرجاع من المورّد|إلغاء استرجاع):\s*'), '').trim()
+      : '';
+  // حركة موظف: العنوان الموظّف وما قيل فيها (الوصف بلا بادئة نوعه — النوع بسطر التفاصيل).
+  final isEmployee = m.source == 'employee';
+  final empTitle = isEmployee ? (m.description ?? '').replaceFirst(RegExp(r'^[^:]{1,60}:\s*'), '').trim() : '';
+  // «سحب للصندوق» من رصيد الحوالات: العنوان الطريقة وملاحظتها («زين كاش — …») والنوع بسطر التفاصيل — لا مشترك له (كالموقع).
+  final isTransfer = m.source == 'transfer';
+  final transferTitle = isTransfer
+      ? (m.description ?? '').replaceFirst(RegExp(r'^(?:إلغاء )?سحب من '), '').replaceFirst(RegExp(r' للصندوق(?= — |$)'), '').trim()
+      : '';
+  return m.kind == 'expense'
+      ? (m.description ?? 'settle.kind_expense'.tr())
+      : isEmployee
+          ? (empTitle.isEmpty ? kindLabel : i(empTitle))
+          : isTransfer
+              ? (transferTitle.isEmpty ? kindLabel : i(transferTitle))
+              : isPurchase
+                  ? (buyTitle.isEmpty ? kindLabel : i(buyTitle))
+                  : settleMoveNamed(m)
+                      ? (m.subscriberName ?? '').trim()
+                      : isSale
+                          ? (m.subscriber == null ? 'sales.walkin'.tr() : (Sees.usernames ? m.subscriber! : kNoNameWord))
+                          : m.source == 'manager'
+                              ? (m.manager ?? kindLabel)
+                              // «ما يراه الموظّف»: يوزر المشترك مخفيّ ⇒ «بلا اسم»
+                              : (Sees.usernames ? (m.subscriber ?? '—') : kNoNameWord);
+}
+
+/// المنفّذ كما بسطر التفاصيل: سطر الإلغاء منسوبٌ لمن استلم التسديد (من حصّته يخرج المبلغ) — «من حصّة فلان» فلا يُقرأ «فلان ألغى».
+String settleMoveWho(BoxMovement m) {
+  final who = m.employeeId == null ? 'settle.manager'.tr() : (m.employeeName ?? m.employeeUsername ?? 'settle.employee'.tr());
+  return m.kind == 'debt_payment_void' || m.kind == 'credit_cash_void' ? 'settle.pay_void_from_share'.tr(namedArgs: {'who': who}) : who;
+}
+
+/// ما بيع (وصف البيع بلا بادئة «بيع:»/«إلغاء بيع:») — أو فارغ.
+String settleSaleItems(BoxMovement m) =>
+    m.source == 'sale' && (m.description ?? '').isNotEmpty ? m.description!.replaceFirst(RegExp(r'^(?:إلغاء بيع|بيع):\s*'), '') : '';
+
+/// تفصيل الصندوق ببطاقات التقارير الموحّدة — كلّ بندٍ بلونه (الداخل أخضر والخارج أحمر) وعدده تحته؛ يُعرض البند حين يوجد في الفترة
+/// (المبيعات وشراء المواد وحركات الموظفين والحوالات والمدراء). شاشة الصندوق ورأس ملفّ الحركات معاً. [openingIsStart]: الرصيد رصيدٌ
+/// افتتاحيّ (لا مدوَّرٌ من تسوية).
+List<RpKpi> settleBoxKpis({
+  required num opening,
+  required bool openingIsStart,
+  required MoneyCount cash,
+  required MoneyCount payments,
+  required MoneyCount sales,
+  required MoneyCount expenses,
+  required MoneyCount goods,
+  required MoneyCount employees,
+  required MoneyCount transfers,
+  required MoneyCount managers,
+}) {
+  String n(int c) => tl('{0} حركة', [formatIQD(c)]);
+  final goodsL = goodsBoxLine(goods);
+  final emp = employeeBoxLine(employees);
+  final tw = transferBoxLine(transfers);
+  final mgr = managerBoxLine(managers);
+  return [
+    if (opening != 0)
+      RpKpi(
+        id: 'opening',
+        label: openingIsStart ? 'settle.opening_balance'.tr() : 'settle.carried_balance'.tr(),
+        value: opening,
+        icon: LucideIcons.history300,
+        tone: RpTone.neutral,
+      ),
+    RpKpi(id: 'cash', label: 'settle.cash_activations'.tr(), value: cash.sum, icon: LucideIcons.zap300, tone: RpTone.money, hint: n(cash.count)),
+    RpKpi(id: 'payments', label: 'settle.debt_payments'.tr(), value: payments.sum, icon: LucideIcons.handCoins300, tone: RpTone.money, hint: n(payments.count)),
+    // بيع المواد نقداً (قسم «المبيعات») — حين يوجد بالفترة؛ صافيه سالبٌ (إلغاءاتٌ أكثر) ⇒ أحمر بإشارته
+    if (sales.count > 0)
+      RpKpi(
+        id: 'sales',
+        label: 'settle.sales_cash'.tr(),
+        value: sales.sum,
+        icon: LucideIcons.shoppingCart300,
+        tone: sales.sum < 0 ? RpTone.loss : RpTone.money,
+        hint: n(sales.count),
+      ),
+    RpKpi(id: 'expenses', label: 'settle.expenses'.tr(), value: expenses.sum, icon: LucideIcons.receipt300, tone: RpTone.loss, hint: n(expenses.count)),
+    // شراء المخزون «من الصندوق» خارجٌ كالمصاريف، وما رجّعه المورّد داخل
+    if (goods.count > 0)
+      RpKpi(
+        id: 'goods',
+        label: goodsL.label,
+        value: goods.sum.abs(),
+        icon: LucideIcons.packagePlus300,
+        tone: goodsL.out ? RpTone.loss : RpTone.money,
+        hint: n(goods.count),
+      ),
+    // «حركات الموظف» (١٣ نوفمبر): سلفٌ وقروضٌ خرجت ناقص ما عاد
+    if (employees.count > 0)
+      RpKpi(
+        id: 'employees',
+        label: emp.label,
+        value: employees.sum.abs(),
+        icon: LucideIcons.users300,
+        tone: emp.out ? RpTone.loss : RpTone.money,
+        hint: n(employees.count),
+      ),
+    // «سحب من الحوالات» (٢٣ نوفمبر): ما سحبه المدير من رصيد زين كاش/ماستر/أخرى إلى الصندوق
+    if (transfers.count > 0)
+      RpKpi(
+        id: 'transfers',
+        label: tw.label,
+        value: transfers.sum.abs(),
+        icon: LucideIcons.arrowLeftRight300,
+        tone: tw.out ? RpTone.loss : RpTone.money,
+        hint: n(transfers.count),
+      ),
+    // «كاش المدراء يدخل الصندوق» (٢٣ نوفمبر): شحنٌ نقديّ وتسديد دين المدراء الفرعيّين ناقص ما أُعيد لهم
+    if (managers.count > 0)
+      RpKpi(
+        id: 'managers',
+        label: mgr.label,
+        value: managers.sum.abs(),
+        icon: LucideIcons.userCog300,
+        tone: mgr.out ? RpTone.loss : RpTone.money,
+        hint: n(managers.count),
+      ),
+  ];
+}
+
 /// حركةٌ في الصندوق: نقدٌ داخل أخضر، وصرفيةٌ خارجة حمراء.
 ///
 /// «إلغاء تسديد» (١١ نوفمبر): حركة التسديد تحمل زرّ إلغائها ([voidAction] · [onVoid]) وشارة حالها ([voided] — «ملغى» بمبلغٍ
@@ -225,77 +399,11 @@ class MovementTile extends StatelessWidget {
       'manager_deposit' || 'manager_debt_pay' || 'manager_withdraw' => LucideIcons.userCog300,
       _ => LucideIcons.handCoins300,
     };
-    final kindLabel = switch (m.kind) {
-      'cash_activation' => 'settle.kind_cash_activation'.tr(),
-      'expense' => 'settle.kind_expense'.tr(),
-      'sale' => 'settle.kind_sale'.tr(),
-      'sale_void' => 'settle.kind_sale_void'.tr(),
-      'purchase' => 'settle.kind_purchase'.tr(),
-      'purchase_void' => 'settle.kind_purchase_void'.tr(),
-      'supplier_refund' => 'settle.kind_supplier_refund'.tr(),
-      'supplier_refund_void' => 'settle.kind_supplier_refund_void'.tr(),
-      'debt_payment_void' => 'settle.kind_debt_payment_void'.tr(),
-      // «إضافة رصيد» مقدّماً نقداً (١٧ نوفمبر): نقدٌ داخلٌ بيد من استلمه — بلا زرّ إلغاء (الخادم لا يرسل رقم سطر تسديد).
-      'credit_cash' => 'settle.kind_credit_cash'.tr(),
-      // «إلغاء إضافة رصيد» نقداً (١٧ نوفمبر — server/opVoids.js): خارجٌ من حصّة من استلم الأصل.
-      'credit_cash_void' => 'settle.kind_credit_cash_void'.tr(),
-      'emp_advance' => 'settle.kind_emp_advance'.tr(),
-      'emp_withdraw' => 'settle.kind_emp_withdraw'.tr(),
-      'emp_loan' => 'settle.kind_emp_loan'.tr(),
-      'emp_repayment' => 'settle.kind_emp_repayment'.tr(),
-      'emp_advance_void' => 'settle.kind_emp_advance_void'.tr(),
-      'emp_withdraw_void' => 'settle.kind_emp_withdraw_void'.tr(),
-      'emp_loan_void' => 'settle.kind_emp_loan_void'.tr(),
-      'emp_repayment_void' => 'settle.kind_emp_repayment_void'.tr(),
-      'emp_payslip_recover' => 'settle.kind_emp_payslip_recover'.tr(),
-      'transfer_withdraw' => tl('سحب من الحوالات'),
-      'transfer_withdraw_void' => tl('إلغاء سحب من الحوالات'),
-      // «كاش المدراء يدخل الصندوق» (٢٣ نوفمبر): نقد المدير الفرعيّ — العنوان اسمه
-      'manager_deposit' => tl('شحن رصيد مدير فرعيّ'),
-      'manager_debt_pay' => tl('تسديد دين مدير فرعيّ'),
-      'manager_withdraw' => tl('سحب رصيد مدير فرعيّ'),
-      _ => 'settle.kind_debt_payment'.tr(),
-    };
-    // بيع المواد: العنوان الزبون (أو «زبون»)، وما بيع يُقرأ من الوصف بسطر التفاصيل.
-    // شراء المخزون من الصندوق: العنوان المادّة وكمّيّتها (الوصف بلا بادئته).
+    final kindLabel = settleKindLabel(m.kind);
     final isSale = m.source == 'sale';
-    final isPurchase = m.source == 'purchase';
-    final buyTitle = isPurchase
-        ? (m.description ?? '').replaceFirst(RegExp(r'^(?:إلغاء شراء|شراء مواد|استرجاع من المورّد|إلغاء استرجاع):\s*'), '').trim()
-        : '';
-    // حركة موظف: العنوان الموظّف وما قيل فيها (الوصف بلا بادئة نوعه — النوع بسطر التفاصيل).
-    final isEmployee = m.source == 'employee';
-    final empTitle = isEmployee
-        ? (m.description ?? '').replaceFirst(RegExp(r'^[^:]{1,60}:\s*'), '').trim()
-        : '';
-    // «العربي ومن ثم اليوزر» (المالك ٢٣ نوفمبر): الاسم العربيّ عنواناً واليوزر بعد النوع بسطر التفاصيل — للتفعيل والتسديد وإضافة
-    // الرصيد وبيع المواد ليوزر؛ بلا اسمٍ معروف (خادمٌ أقدم، أو لم يصل خلال مهلته) اليوزر عنوانٌ كما كان.
-    // «سحب للصندوق» من رصيد الحوالات: العنوان الطريقة وملاحظتها («زين كاش — …») والنوع بسطر التفاصيل — لا مشترك له (كالموقع).
-    final isTransfer = m.source == 'transfer';
-    final transferTitle = isTransfer
-        ? (m.description ?? '').replaceFirst(RegExp(r'^(?:إلغاء )?سحب من '), '').replaceFirst(RegExp(r' للصندوق(?= — |$)'), '').trim()
-        : '';
-    final subName = (m.subscriberName ?? '').trim();
-    final named = subName.isNotEmpty && (m.subscriber ?? '').trim().isNotEmpty && (m.source == 'activity' || isSale);
-    final title = m.kind == 'expense'
-        ? (m.description ?? 'settle.kind_expense'.tr())
-        : isEmployee
-            ? (empTitle.isEmpty ? kindLabel : iso(empTitle))
-        : isTransfer
-            ? (transferTitle.isEmpty ? kindLabel : iso(transferTitle))
-        : isPurchase
-            ? (buyTitle.isEmpty ? kindLabel : iso(buyTitle))
-            : named
-                ? subName
-                : isSale
-                    ? (m.subscriber == null ? 'sales.walkin'.tr() : (Sees.usernames ? m.subscriber! : kNoNameWord))
-                    : m.source == 'manager'
-                        ? (m.manager ?? kindLabel)
-                        // «ما يراه الموظّف»: يوزر المشترك مخفيّ ⇒ «بلا اسم»
-                        : (Sees.usernames ? (m.subscriber ?? '—') : kNoNameWord);
-    final who = m.employeeId == null
-        ? 'settle.manager'.tr()
-        : (m.employeeName ?? m.employeeUsername ?? 'settle.employee'.tr());
+    // «العربي ومن ثم اليوزر» (المالك ٢٣ نوفمبر): العنوان والنوع والمنفّذ من الدوالّ المشتركة مع ملفّ الحركات ([settleMoveTitle]).
+    final named = settleMoveNamed(m);
+    final title = settleMoveTitle(m);
     final written = m.expenseDate ?? '';
     final v = voided;
     final voidedDone = v != null && v.isDone;
@@ -305,10 +413,9 @@ class MovementTile extends StatelessWidget {
         if (named && Sees.usernames) m.subscriber!.trim(),
         if ((m.packageName ?? '').isNotEmpty) m.packageName!,
         // ما بيع (الوصف بلا بادئة «بيع:»/«إلغاء بيع:»).
-        if (isSale && (m.description ?? '').isNotEmpty)
-          m.description!.replaceFirst(RegExp(r'^(?:إلغاء بيع|بيع):\s*'), ''),
+        if (isSale && (m.description ?? '').isNotEmpty) settleSaleItems(m),
         // سطر الإلغاء منسوبٌ لمن استلم التسديد (من حصّته يخرج المبلغ) — «من حصّة فلان» فلا يُقرأ «فلان ألغى»
-        m.kind == 'debt_payment_void' || m.kind == 'credit_cash_void' ? 'settle.pay_void_from_share'.tr(namedArgs: {'who': who}) : who,
+        settleMoveWho(m),
         if (!grouped) settleWhen(m.createdAt),
       ], ' · '),
       style: grouped ? AppType.micro(color: AppColors.textMid) : AppType.muted(),

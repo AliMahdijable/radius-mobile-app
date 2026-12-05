@@ -762,12 +762,15 @@ class SettlementsApi {
   }
 
   /// GET /api/v2/settlements/movements?settlement=current|<id>
+  ///
+  /// [offset] (٦ ديسمبر — «سحب حركات التسوية»): صفحاتٌ من ٥٠٠ (سقف الخادم) حتى `has_more: false` — يُرسل حين يزيد على صفر وحده،
+  /// فطلب الشاشة كما كان حرفاً.
   static Future<({List<BoxMovement> items, bool hasMore, String? message})>
-      movements({String settlement = 'current', int limit = 100}) async {
+      movements({String settlement = 'current', int limit = 100, int offset = 0}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/settlements/movements',
-        queryParameters: {'settlement': settlement, 'limit': limit},
+        queryParameters: {'settlement': settlement, 'limit': limit, if (offset > 0) 'offset': offset},
       );
       final body = r.data ?? const {};
       // ⚠️ **الرفض يصل ردّاً لا رميةً** — `validateStatus: s < 500`.

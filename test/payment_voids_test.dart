@@ -591,6 +591,9 @@ void main() {
     testWidgets('الداكن: القائمة بعد الإلغاء، ونافذة تسديدٍ بلا اختيار — بلا استثناء', (t) async {
       final server = await open(t, s1bSasOwner, d: phoneDark, prep: (s) => s._applyVoid(770745, mode: 'link'));
       await shoot(t, s1bSasOwner, 'pay_void_settlements_after', phoneDark, server.inner as VisualServer);
+      // الحركات تحت بطاقات الصندوق وشريط «الحركات كاملةً بملفّ» (٦ ديسمبر) — تُمرَّر إليها أوّلاً كالفاتح
+      await t.ensureVisible(find.byType(PaymentVoidRowButton).first);
+      await t.pump();
       await t.tap(find.byType(PaymentVoidRowButton).first);
       await settle(t, seconds: 1);
       expect(find.text('يرجع الدين IQD 35,000 على المشترك.'), findsOneWidget);

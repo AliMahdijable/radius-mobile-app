@@ -15,6 +15,7 @@ import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../settle_widgets.dart';
+import '../settle_moves_export.dart';
 import '../settle_search_view.dart';
 import '../tw_cover_line.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -436,6 +437,13 @@ class _DetailSheetState extends State<_DetailSheet> {
               ),
             ),
           ),
+          // «سحب حركات التسوية» (٦ ديسمبر — المالك: «نريد سحب مو بس ملخص حتى الحركات»): كلّ حركات هذه التسوية بملفّ التقارير
+          // (PDF · Excel · واتساب) — ظاهرٌ بلا فتح القائمة، والملفّ يجلبها كلّها لا المعروض (٢٠٠).
+          if (s.moveCount > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+              child: SettleMovesExportBar(key: const ValueKey('settle-dexport'), record: s, companyKey: widget.companyKey),
+            ),
           if (_showMoves) ...[
             Divider(height: 1, color: AppColors.divider),
             Padding(
