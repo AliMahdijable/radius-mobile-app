@@ -1782,6 +1782,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                     Flexible(
                       child: ListView.separated(
                         shrinkWrap: true,
+                        // بلا هامش الشاشة السفليّ (يُضاف للقائمة تلقائيّاً) — كان فراغاً تحت آخر مدين داخل الصندوق
+                        padding: EdgeInsets.zero,
                         itemCount: visible.length,
                         separatorBuilder: (_, __) =>
                             Divider(height: 1, color: AppColors.border),
@@ -1858,6 +1860,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                     Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
+                  padding: EdgeInsets.zero,
                   itemCount: rows.length,
                   separatorBuilder: (_, __) => Divider(height: 1, color: AppColors.border),
                   itemBuilder: (_, i) {
