@@ -13,6 +13,7 @@ import '../../core/widgets/app_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import 'widgets/message_weight_card.dart';
 import '../../widgets/skeleton.dart';
+import '../../widgets/delivery_channels.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Label عربي لكل متغير قالب — يظهر بـtooltip + كـsubtitle داخل
@@ -541,21 +542,22 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
       (
         value: 'auto',
         label: tl('تلقائي'),
-        icon: LucideIcons.split300,
+        // رموز القنوات (٦ ديسمبر — «ب»): «تلقائي» بترتيب الأولويّة، والشعاران الأصليّان برسمٍ رفيع
+        glyph: (Color c) => Icon(LucideIcons.listOrdered300, size: 14, color: c),
         color: AppColors.brand,
         hint: tl('يحترم ربط المشترك (تلغرام لو مربوط، وإلا واتساب)'),
       ),
       (
         value: 'whatsapp',
         label: tl('واتساب فقط'),
-        icon: LucideIcons.messageCircle300,
+        glyph: (Color c) => DeliveryChannel.whatsapp.glyph(size: 14, color: c),
         color: AppColors.channelWhatsApp,
         hint: tl('يجبر الواتساب حتى للمربوطين بتلغرام'),
       ),
       (
         value: 'telegram',
         label: tl('تلغرام فقط'),
-        icon: LucideIcons.send300,
+        glyph: (Color c) => DeliveryChannel.telegram.glyph(size: 14, color: c),
         color: AppColors.channelTelegram,
         hint: tl('يجبر تلغرام — يفشل للمشترك غير المربوط'),
       ),
@@ -579,7 +581,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
                 Expanded(
                   child: _channelChip(
                     label: options[i].label,
-                    icon: options[i].icon,
+                    glyph: options[i].glyph,
                     color: options[i].color,
                     selected: _defaultChannel == options[i].value,
                     onTap: () =>
@@ -607,7 +609,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
 
   Widget _channelChip({
     required String label,
-    required IconData icon,
+    required Widget Function(Color color) glyph,
     required Color color,
     required bool selected,
     required VoidCallback onTap,
@@ -630,7 +632,7 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 13, color: selected ? color : AppColors.textMid),
+            glyph(selected ? color : AppColors.textMid),
             const SizedBox(width: 4),
             // ⚠️ يتقلّص ولا يُقصّ: ثلاث حبّاتٍ في صفٍّ واحد لا تترك
             // للتسمية إلّا ٤٧ نقطة عند ٣٢٠، و«واتساب فقط» تحتاج ٥٧٫٣.

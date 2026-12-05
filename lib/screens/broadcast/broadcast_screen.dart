@@ -1253,7 +1253,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
 
   Widget _buildChannelCard() {
     return _sectionCard(
-      icon: LucideIcons.split300,
+      icon: LucideIcons.radioTower300,
       title: tl('قناة الإرسال'),
       child: DeliveryChannelsPicker(
         value: _choice,
