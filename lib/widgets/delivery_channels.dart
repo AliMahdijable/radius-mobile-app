@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'brand_glyphs.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// قنوات إرسال الرسائل للمشترك (١٨ نوفمبر ٢٠٢٦ — المالك: «يكدر يختار اكثر من نوع او نوعين او نوع او ثلاث او تلقائي»، و«تلقائي
@@ -21,10 +22,13 @@ extension DeliveryChannelX on DeliveryChannel {
         DeliveryChannel.app => tl('التطبيق'),
       };
 
-  IconData get icon => switch (this) {
-        DeliveryChannel.whatsapp => LucideIcons.messageCircle300,
-        DeliveryChannel.telegram => LucideIcons.send300,
-        DeliveryChannel.app => LucideIcons.smartphone300,
+  /// رمز القناة (٦ ديسمبر — المالك اختار «ب»: «التي تنصح بها»): شعارا واتساب وتلغرام الأصليّان برسمٍ رفيع يأخذ اللون كأيّ أيقونة،
+  /// وجرس إشعارٍ للتطبيق (القناة = إشعارٌ بتطبيق المشترك). اللون يقرّره المستدعي: رماديٌّ للمعروض، ولون القناة للمختار.
+  Widget glyph({double size = 20, required Color color}) => switch (this) {
+        DeliveryChannel.whatsapp => BrandGlyph(BrandGlyphKind.whatsapp, size: size, color: color, semanticLabel: label),
+        DeliveryChannel.telegram =>
+          BrandGlyph(BrandGlyphKind.telegramPlane, size: size * 0.95, color: color, semanticLabel: label),
+        DeliveryChannel.app => Icon(LucideIcons.bellRing300, size: size, color: color, semanticLabel: label),
       };
 
   Color get color => switch (this) {
@@ -151,7 +155,8 @@ class DeliveryChannelsPicker extends StatelessWidget {
               Expanded(
                 child: _Tile(
                   key: const ValueKey('channel-auto'),
-                  icon: LucideIcons.split300,
+                  // «تلقائي» = ترتيب الأولويّة (واتساب ثمّ تلغرام ثمّ التطبيق) — بدل التفرّع، والنجوم رفضها المالك
+                  icon: (col) => Icon(LucideIcons.listOrdered300, size: 20, color: col, semanticLabel: tl('تلقائي')),
                   color: AppColors.brand,
                   label: tl('تلقائي'),
                   selected: value.auto,
@@ -164,7 +169,7 @@ class DeliveryChannelsPicker extends StatelessWidget {
                 Expanded(
                   child: _Tile(
                     key: ValueKey('channel-${c.name}'),
-                    icon: c.icon,
+                    icon: (col) => c.glyph(color: col),
                     color: c.color,
                     label: c.label,
                     selected: value.has(c),
@@ -212,7 +217,8 @@ class _Tile extends StatelessWidget {
     this.lock,
   });
 
-  final IconData icon;
+  /// الرمز بلونه: رماديٌّ ما لم يُختر، ولون القناة مختاراً (الهادئ — «ب»)، وباهتٌ للمقفولة.
+  final Widget Function(Color color) icon;
   final Color color;
   final String label;
   final bool selected;
@@ -248,7 +254,7 @@ class _Tile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Icon(icon, size: 15, color: locked ? AppColors.textLow : color),
+                icon(locked ? AppColors.textLow : (on ? color : AppColors.textMid)),
                 const Spacer(),
                 Icon(mark, size: 14, color: on ? color : AppColors.textLow),
               ]),
