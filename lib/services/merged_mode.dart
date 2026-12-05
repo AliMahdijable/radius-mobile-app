@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/account_api.dart';
+import '../api/auth_api.dart';
 import '../api/api_client.dart';
 import '../api/big_subscribers_api.dart';
 import '../api/company_route.dart';
@@ -389,6 +390,60 @@ class MergedMode {
     CompanyRefs.reset();
     MergedSubscribers.reset();
     ConnectionAlertSettings.resetCompanies();
+    MergedDateField.reset();
+  }
+}
+
+/// «كل الشركات» (٥ ديسمبر ٢٠٢٦ — المالك: «خليه يتبع صلاحية الشركة مو الشركة المفتوحة»): حقل «تاريخ الانتهاء» في «تعديل
+/// المشترك» بصلاحيّة حسابك في شركة المشترك لا المفتوحة. سؤالٌ واحد لكلّ شركة (`GET /api/auth/me` موجَّهاً) يُحفظ ١٠ دقائق للجلسة
+/// (يُمسح مع [MergedMode.reset])؛ تعذّره لا يُحفظ ⇒ null فيبقى حكم المفتوحة كما كان.
+class MergedDateField {
+  static const ttl = Duration(minutes: 10);
+  static final _cache = <String, ({bool value, DateTime at})>{};
+  static final _inFlight = <String, Future<bool?>>{};
+  static int _generation = 0;
+
+  /// للاختبار: بديل السؤال الموجَّه.
+  @visibleForTesting
+  static Future<bool?> Function(String key)? debugFetch;
+
+  /// null ⇒ احكم بالمفتوحة: خارج الوضع، صفٌّ بلا مفتاح أو للمفتوحة، جلسة موظّف (كتابته لغير صفحته الحاليّة مرفوضةٌ أصلاً)،
+  /// أو تعذّر السؤال.
+  static Future<bool?> forRow(Subscriber s) async {
+    if (!MergedMode.active.value) return null;
+    final key = s.companyKey;
+    if (key == null || key.isEmpty || MergedMode.employeeSession) return null;
+    if (await MergedMode.isOpenKey(key)) return null;
+    return of(key);
+  }
+
+  static Future<bool?> of(String key) {
+    final hit = _cache[key];
+    if (hit != null && DateTime.now().difference(hit.at) < ttl) return Future<bool?>.value(hit.value);
+    final pending = _inFlight[key];
+    if (pending != null) return pending;
+    final gen = _generation;
+    final fut = _fetch(key).then<bool?>((v) {
+      if (gen == _generation && v != null) _cache[key] = (value: v, at: DateTime.now());
+      return v;
+    }, onError: (Object _) => null);
+    _inFlight[key] = fut;
+    fut.whenComplete(() {
+      if (identical(_inFlight[key], fut)) _inFlight.remove(key);
+    });
+    return fut;
+  }
+
+  static Future<bool?> _fetch(String key) {
+    final f = debugFetch;
+    if (f != null) return f(key);
+    return CompanyRoute.run<bool?>(key, () => AuthApi.fetchDateField());
+  }
+
+  static void reset() {
+    _generation++;
+    _cache.clear();
+    _inFlight.clear();
   }
 }
 

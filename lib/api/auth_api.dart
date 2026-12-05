@@ -690,6 +690,37 @@ class AuthApi {
     }
   }
 
+  /// «كل الشركات» (٥ ديسمبر ٢٠٢٦ — المالك: «خليه يتبع صلاحية الشركة مو الشركة المفتوحة»): هل يظهر حقل «تاريخ الانتهاء» لحسابك
+  /// في شركة المشترك؟ يُستدعى داخل `CompanyRoute.run(key, …)` فيصل `GET /api/auth/me` موجَّهاً لتلك الشركة (المعترض يضع مفتاحها
+  /// وتوكن الحساب، ولا يلصق توكن المفتوحة). null = لا نعرف (تعذّر/موظّف) ⇒ المستدعي يبقى على حكم المفتوحة.
+  static Future<bool?> fetchDateField() async {
+    try {
+      final res = await ApiClient.dio.get<Map<String, dynamic>>('/api/auth/me');
+      final body = res.data ?? const {};
+      if ((res.statusCode ?? 0) >= 400 || body['success'] == false) return null;
+      final user = body['user'];
+      return user is Map ? dateFieldFromMe(user) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// قاعدة الحقل من ردّ `/api/auth/me` (صرفٌ للاختبار): الخادم الأحدث يقولها صريحةً (`canEditExpiration` — قاعدة الدخول نفسها مع
+  /// تعديله لبقيّة الساسات: من يملك تعديل التاريخ بساسه)؛ والأقدم ⇒ قاعدة الدخول من الردّ: المدير الرئيسيّ، أو
+  /// `prm_managers_create` / `prm_profiles_create` (ايرث لنك والمضافة: قائمةٌ فارغة ⇒ لا، كدخولها). الموظّف ⇒ null (قاعدته صلاحيّاته).
+  static bool? dateFieldFromMe(Map user) {
+    final explicit = user['canEditExpiration'];
+    if (explicit is bool) return explicit;
+    if (user['isEmployee'] == true || user['role']?.toString() == 'employee') return null;
+    if (user['isSuperAdmin'] == true || user['is_super_admin'] == true || user['role']?.toString() == 'super_admin') {
+      return true;
+    }
+    final perms = user['permissions'];
+    if (perms is! List) return null;
+    final set = perms.map((e) => e.toString()).toSet();
+    return set.contains('prm_managers_create') || set.contains('prm_profiles_create');
+  }
+
   /// POST /api/auth/refresh-token with {adminId}. The backend regenerates
   /// the SAS4 session using the parent admin's stored password (this is
   /// the same flow v1's SessionRefreshService uses). For regular admins,

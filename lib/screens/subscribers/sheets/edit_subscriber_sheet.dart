@@ -438,11 +438,16 @@ class _EditSheetState extends State<_EditSheet> {
     if (!mounted) return;
     // ايرث لنك: لا قائمة مدراء تُجلب لمنتقٍ لا يُعرض ([_showParent]).
     final loadManagers = canManagers && !_isEarthlink;
+    // «كل الشركات» (٥ ديسمبر — المالك: «خليه يتبع صلاحية الشركة مو الشركة المفتوحة»): مشتركُ شركةٍ غير المفتوحة ⇒ الحقل
+    // بصلاحيّة حسابك فيها ([_resolveDateField]) — لا يظهر قبل جوابها (لا يظهر ثمّ يختفي)؛ صفّ المفتوحة وخارج الوضع كما كان.
+    final otherCompany = await _rowOfOtherCompany();
+    if (!mounted) return;
     setState(() {
       _canPickParent = canManagers;
-      _canEditExpiration = canManagers || canPackages;
+      _canEditExpiration = otherCompany ? false : (canManagers || canPackages);
       _loadingManagers = loadManagers;
     });
+    if (otherCompany) unawaited(_resolveDateField(canManagers || canPackages));
     if (loadManagers) {
       final list = await MergedOps.run(widget.sub, () => SubscribersApi.loadManagers());
       if (!mounted) return;
@@ -451,6 +456,20 @@ class _EditSheetState extends State<_EditSheet> {
         _loadingManagers = false;
       });
     }
+  }
+
+  /// صفٌّ لشركةٍ غير المفتوحة في «كل الشركات» (ومالكٌ لا موظّف) ⇒ حقل التاريخ يُحسم بشركته.
+  Future<bool> _rowOfOtherCompany() async {
+    final key = widget.sub.companyKey;
+    if (!MergedMode.active.value || key == null || key.isEmpty || MergedMode.employeeSession) return false;
+    return !(await MergedMode.isOpenKey(key));
+  }
+
+  /// صلاحيّة حسابك في شركة المشترك ([MergedDateField]) — تعذّر السؤال ⇒ حكم المفتوحة كما كان ([openRule]).
+  Future<void> _resolveDateField(bool openRule) async {
+    final v = await MergedDateField.forRow(widget.sub);
+    if (!mounted) return;
+    setState(() => _canEditExpiration = v ?? openRule);
   }
 
   Future<void> _loadPackages() async {
