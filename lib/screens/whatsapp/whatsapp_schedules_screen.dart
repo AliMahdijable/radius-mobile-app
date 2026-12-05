@@ -124,8 +124,13 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
     _queueDebtPreview(now: true);
   }
 
-  static DebtFilter _filterOf(Map<String, int> m) =>
-      DebtFilter(minAgeDays: m['minAgeDays'], minAmount: m['minAmount'], maxAmount: m['maxAmount']);
+  static DebtFilter _filterOf(Map<String, int> m) => DebtFilter(
+        minAgeDays: m['minAgeDays'],
+        minAmount: m['minAmount'],
+        maxAmount: m['maxAmount'],
+        paidWithinDays: m['paidWithinDays'],
+        paidMinPct: m['paidWithinDays'] != null ? m['paidMinPct'] : null,
+      );
 
   bool get _debtFilterDirty => _debtCap != null && (_debtFilterInvalid || _debtFilter != _debtFilterSaved);
 

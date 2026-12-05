@@ -113,7 +113,7 @@ class WhatsAppSchedule {
     );
   }
 
-  static const _debtFilterKeys = ['minAgeDays', 'minAmount', 'maxAmount'];
+  static const _debtFilterKeys = ['minAgeDays', 'minAmount', 'maxAmount', 'paidWithinDays', 'paidMinPct']; // + «سدّد خلال» (٥ ديسمبر)
 
   /// كائن الخادم ⇒ أرقامٌ صحيحة غير سالبة للمفاتيح المعروفة وحدها — غير ذلك يُهمَل (لا تحديد يُختلق).
   static Map<String, int> _parseDebtFilter(dynamic raw) {

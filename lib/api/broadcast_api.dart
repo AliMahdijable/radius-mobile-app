@@ -8,6 +8,7 @@ import '../widgets/delivery_channels.dart';
 import 'api_client.dart';
 import 'company_route.dart';
 import '../core/util/format.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// نوع رسالة (intent) — مطابق للـweb + backend.
 enum MessageIntent {
@@ -699,35 +700,62 @@ class BroadcastCampaign {
 /// يحسبه الخادم وحده من دفتر حركات الدين؛ التطبيق يرسل الحدود ويعرض ما يردّه.
 @immutable
 class DebtFilter {
-  const DebtFilter({this.minAgeDays, this.minAmount, this.maxAmount});
+  const DebtFilter({this.minAgeDays, this.minAmount, this.maxAmount, this.paidWithinDays, this.paidMinPct});
   final int? minAgeDays;
   final int? minAmount;
   final int? maxAmount;
 
+  /// «استثنِ من سدّد خلال N يوم» (٥ ديسمبر — المالك: «يكدر يفلتر الي سددو وبقى عليهم دين … النظام يسثنيهم») — null = لا.
+  final int? paidWithinDays;
+
+  /// «بشرط سدّد على الأقلّ» نسبةً من دينه (مع المدّة وحدها) — null = أيّ مبلغ.
+  final int? paidMinPct;
+
   static const none = DebtFilter();
 
-  bool get active => minAgeDays != null || minAmount != null || maxAmount != null;
+  bool get active => minAgeDays != null || minAmount != null || maxAmount != null || paidWithinDays != null;
 
-  DebtFilter copyWith({int? Function()? minAgeDays, int? Function()? minAmount, int? Function()? maxAmount}) => DebtFilter(
+  DebtFilter copyWith({
+    int? Function()? minAgeDays,
+    int? Function()? minAmount,
+    int? Function()? maxAmount,
+    int? Function()? paidWithinDays,
+    int? Function()? paidMinPct,
+  }) =>
+      DebtFilter(
         minAgeDays: minAgeDays != null ? minAgeDays() : this.minAgeDays,
         minAmount: minAmount != null ? minAmount() : this.minAmount,
         maxAmount: maxAmount != null ? maxAmount() : this.maxAmount,
+        paidWithinDays: paidWithinDays != null ? paidWithinDays() : this.paidWithinDays,
+        paidMinPct: paidMinPct != null ? paidMinPct() : this.paidMinPct,
       );
 
-  /// جسم الطلب: أرقامٌ وحدها، والغائب لا يُرسَل.
+  /// جسم الطلب: أرقامٌ وحدها، والغائب لا يُرسَل — والنسبة مع المدّة وحدها.
   Map<String, int> toJson() => {
         if (minAgeDays != null) 'minAgeDays': minAgeDays!,
         if (minAmount != null) 'minAmount': minAmount!,
         if (maxAmount != null) 'maxAmount': maxAmount!,
+        if (paidWithinDays != null) 'paidWithinDays': paidWithinDays!,
+        if (paidWithinDays != null && paidMinPct != null) 'paidMinPct': paidMinPct!,
       };
 
   /// خطأٌ يُرى قبل الإرسال (الخادم يردّه 422 أيضاً) — null حين سليم.
-  String? problem({int maxAgeDays = 3650}) {
+  String? problem({int maxAgeDays = 3650, int maxPaidDays = 60}) {
     final d = minAgeDays;
     if (d != null && (d < 1 || d > maxAgeDays)) return 'عمر الدين بين 1 و$maxAgeDays يوماً';
     if (maxAmount != null && maxAmount! <= 0) return 'الحدّ الأعلى أكبر من صفر';
     if (minAmount != null && maxAmount != null && minAmount! > maxAmount!) return 'الحدّ الأدنى أكبر من الأعلى';
+    final pd = paidWithinDays;
+    if (pd != null && (pd < 1 || pd > maxPaidDays)) return tl('«سدّد خلال» بين 1 و{0} يوماً', [maxPaidDays]);
+    final pp = paidMinPct;
+    if (pd != null && pp != null && (pp < 1 || pp > 100)) return tl('نسبة التسديد بين 1 و100');
     return null;
+  }
+
+  /// «سدّد اليوم» · «سدّد خلال آخر 3 أيام» · «سدّد 50% من دينه فأكثر خلال آخر أسبوع» — كالخادم (broadcastDebtFilter.describe).
+  static String paidPhrase(int days, int? pct) {
+    final span = days == 1 ? tl('اليوم') : tl('خلال آخر {0}', [arDaysCount(days)]);
+    return pct != null ? tl('سدّد {0}% من دينه فأكثر {1}', [pct, span]) : tl('سدّد {0}', [span]);
   }
 
   /// الجملة التي يقرؤها الوكيل: «أقدم دين 30 يوماً فأكثر · من IQD 50,000 إلى 100,000».
@@ -742,15 +770,21 @@ class DebtFilter {
     } else if (maxAmount != null) {
       parts.add('حتى $kCurrencyCode ${f(maxAmount!)}');
     }
+    if (paidWithinDays != null) parts.add(tl('بلا من {0}', [paidPhrase(paidWithinDays!, paidMinPct)]));
     return parts.join(' · ');
   }
 
   @override
   bool operator ==(Object other) =>
-      other is DebtFilter && other.minAgeDays == minAgeDays && other.minAmount == minAmount && other.maxAmount == maxAmount;
+      other is DebtFilter &&
+      other.minAgeDays == minAgeDays &&
+      other.minAmount == minAmount &&
+      other.maxAmount == maxAmount &&
+      other.paidWithinDays == paidWithinDays &&
+      other.paidMinPct == paidMinPct;
 
   @override
-  int get hashCode => Object.hash(minAgeDays, minAmount, maxAmount);
+  int get hashCode => Object.hash(minAgeDays, minAmount, maxAmount, paidWithinDays, paidMinPct);
 }
 
 /// «يوم» · «يومين» · «5 أيام» · «30 يوماً» — كالويب والخادم.
@@ -783,8 +817,18 @@ class DebtFilterCapability {
     this.maxAgeDays = 3650,
     this.telegram = false,
     this.bigAsync = false,
+    this.paid = false,
+    this.paidPresets = const [1, 2, 3, 7, 14],
+    this.paidPctPresets = const [25, 50],
+    this.maxPaidDays = 60,
   });
   final bool age;
+
+  /// «استثنِ من سدّد خلال» (٥ ديسمبر — الخادم version 4): من الدفتر نفسه الذي يعطي العمر.
+  final bool paid;
+  final List<int> paidPresets;
+  final List<int> paidPctPresets;
+  final int maxPaidDays;
   final String? ageNote;
   final List<int> presets;
   final int maxAgeDays;
@@ -804,6 +848,14 @@ class DebtFilterCapability {
       maxAgeDays: _toInt(j['maxAgeDays']) > 0 ? _toInt(j['maxAgeDays']) : 3650,
       telegram: j['telegram'] == true,
       bigAsync: j['bigPreview'] == 'async',
+      paid: j['paid'] == true,
+      paidPresets: j['paidPresets'] is List && (j['paidPresets'] as List).isNotEmpty
+          ? [for (final p in j['paidPresets'] as List) if (_toInt(p) > 0) _toInt(p)]
+          : const [1, 2, 3, 7, 14],
+      paidPctPresets: j['paidPctPresets'] is List && (j['paidPctPresets'] as List).isNotEmpty
+          ? [for (final p in j['paidPctPresets'] as List) if (_toInt(p) > 0) _toInt(p)]
+          : const [25, 50],
+      maxPaidDays: _toInt(j['maxPaidDays']) > 0 ? _toInt(j['maxPaidDays']) : 60,
     );
   }
 }
@@ -855,6 +907,39 @@ double debtSumOf(Iterable<num> debts) {
   return s;
 }
 
+/// من استُثني لأنّه سدّد في المدّة («عرض المستثنين» — الخادم ٥ ديسمبر): ما سدّده ونسبته من دينه، والباقي، وأحدث دفعة.
+@immutable
+class PaidOutRow {
+  const PaidOutRow({required this.username, this.name, required this.debt, required this.paid, required this.pct, this.at});
+  final String username;
+  final String? name;
+
+  /// دينه الباقي
+  final num debt;
+  final num paid;
+  final int pct;
+  final DateTime? at;
+
+  static List<PaidOutRow> listOf(Object? raw) {
+    if (raw is! List) return const [];
+    final out = <PaidOutRow>[];
+    for (final r in raw) {
+      if (r is! Map) continue;
+      final name = r['name']?.toString().trim();
+      num n(Object? v) => v is num ? v : num.tryParse('$v') ?? 0;
+      out.add(PaidOutRow(
+        username: (r['username'] ?? '').toString(),
+        name: name == null || name.isEmpty ? null : name,
+        debt: n(r['debt']),
+        paid: n(r['paid']),
+        pct: _toInt(r['pct']),
+        at: r['at'] is String ? DateTime.tryParse(r['at'] as String) : null,
+      ));
+    }
+    return out;
+  }
+}
+
 @immutable
 class BroadcastPreviewRow {
   const BroadcastPreviewRow({required this.username, this.name, required this.debt, this.days, this.legacy = false});
@@ -893,6 +978,10 @@ class BroadcastPreview {
     this.totalBound = 0,
     this.excludedByList = 0,
     this.debtSum,
+    this.paidOut = 0,
+    this.paidUnknown = 0,
+    this.paidList = const [],
+    this.paidListTruncated = false,
   });
 
   /// الحساب الكبير: الخادم ما زال يحسب (202) — تُعاد المعاينة بعد ثوانٍ.
@@ -915,7 +1004,11 @@ class BroadcastPreview {
         blocked = 0,
         totalBound = 0,
         excludedByList = 0,
-        debtSum = null;
+        debtSum = null,
+        paidOut = 0,
+        paidUnknown = 0,
+        paidList = const [],
+        paidListTruncated = false;
 
   final bool pending;
   final String? pendingMessage;
@@ -943,6 +1036,12 @@ class BroadcastPreview {
 
   /// مجموع ديون المشمولين كلّهم لا المعروضين وحدهم (debt_sum — الخادم ٥ ديسمبر)؛ null من خادمٍ أقدم.
   final double? debtSum;
+
+  /// «استثنِ من سدّد خلال» (٥ ديسمبر): كم خرج، ومن لا مفتاح له بالدفتر (يُذكَّر كما كان)، وقائمة المستثنين (الأحدث دفعاً أوّلاً).
+  final int paidOut;
+  final int paidUnknown;
+  final List<PaidOutRow> paidList;
+  final bool paidListTruncated;
 
   static BroadcastPreview fromJson(Map<String, dynamic> j) {
     final df = j['debtFilter'] is Map ? Map<String, dynamic>.from(j['debtFilter'] as Map) : const <String, dynamic>{};
@@ -979,6 +1078,10 @@ class BroadcastPreview {
       blocked: _toInt(j['blocked']),
       totalBound: _toInt(j['totalBound']),
       debtSum: j['debt_sum'] is num ? (j['debt_sum'] as num).toDouble() : null,
+      paidOut: _toInt(df['paidOut']),
+      paidUnknown: _toInt(df['paidUnknown']),
+      paidList: PaidOutRow.listOf(df['paidList']),
+      paidListTruncated: df['paidListTruncated'] == true,
     );
   }
 
