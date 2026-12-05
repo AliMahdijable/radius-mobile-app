@@ -303,6 +303,7 @@ class BroadcastApi {
     required MessageIntent intent,
     DebtFilter? debtFilter,
     List<String>? targetUsernames,
+    BroadcastDebtSort? sort,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -311,6 +312,7 @@ class BroadcastApi {
         'dryRun': true,
         if (debtFilter != null && debtFilter.active) 'debtFilter': debtFilter.toJson(),
         if (targetUsernames != null && targetUsernames.isNotEmpty) 'targetUsernames': targetUsernames,
+        if (sort != null) 'sort': sort.wire,
       };
       final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/whatsapp/broadcast', data: body);
       final data = r.data ?? const {};
@@ -338,6 +340,7 @@ class BroadcastApi {
     required String adminId,
     required DebtFilter debtFilter,
     String message = '',
+    BroadcastDebtSort? sort,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/telegram/broadcast', data: {
@@ -345,6 +348,7 @@ class BroadcastApi {
         if (message.trim().isNotEmpty) 'message': message.trim(),
         'dryRun': true,
         'debtFilter': debtFilter.toJson(),
+        if (sort != null) 'sort': sort.wire,
       });
       final data = r.data ?? const {};
       if (r.statusCode != 200 || data['success'] == false || data['dryRun'] != true) {
@@ -804,6 +808,53 @@ class DebtFilterCapability {
   }
 }
 
+/// ترتيب قائمة المدينين بالتبليغات (٤ ديسمبر — المالك: «من يختار بس المدينون، نريد امكانية نظهر الديون ونرتبهن من اعلى دين لانصى
+/// دين»). الخادم يرتّب معاينة «تحديد المدينين» به قبل القصّ عند ٥٠٠ (sort في dryRun)، والشاشة ترتّب القائمة المحلّيّة بالقاعدة نفسها.
+enum BroadcastDebtSort {
+  amountDesc('amount_desc'),
+  amountAsc('amount_asc'),
+  age('age');
+
+  const BroadcastDebtSort(this.wire);
+  final String wire;
+}
+
+/// نسخةٌ مرتّبة من صفوف المعاينة — قاعدة الخادم (whatsapp/broadcastDebtFilter.previewRows) حرفاً: بالمبلغ (الأعلى/الأقلّ)، أو بالعمر
+/// («دين قديم» ثمّ الأقدم ثمّ الأعلى)، والتعادل باليوزر.
+List<BroadcastPreviewRow> sortBroadcastRows(List<BroadcastPreviewRow> rows, BroadcastDebtSort sort) {
+  int byUser(BroadcastPreviewRow a, BroadcastPreviewRow b) => a.username.compareTo(b.username);
+  int rank(BroadcastPreviewRow r) => r.legacy ? 1000000000 : (r.days ?? -1);
+  final out = List<BroadcastPreviewRow>.of(rows);
+  switch (sort) {
+    case BroadcastDebtSort.amountAsc:
+      out.sort((a, b) {
+        final c = a.debt.compareTo(b.debt);
+        return c != 0 ? c : byUser(a, b);
+      });
+    case BroadcastDebtSort.age:
+      out.sort((a, b) {
+        var c = rank(b).compareTo(rank(a));
+        if (c == 0) c = b.debt.compareTo(a.debt);
+        return c != 0 ? c : byUser(a, b);
+      });
+    case BroadcastDebtSort.amountDesc:
+      out.sort((a, b) {
+        final c = b.debt.compareTo(a.debt);
+        return c != 0 ? c : byUser(a, b);
+      });
+  }
+  return out;
+}
+
+/// مجموع الديون الموجبة.
+double debtSumOf(Iterable<num> debts) {
+  var s = 0.0;
+  for (final d in debts) {
+    if (d > 0) s += d;
+  }
+  return s;
+}
+
 @immutable
 class BroadcastPreviewRow {
   const BroadcastPreviewRow({required this.username, this.name, required this.debt, this.days, this.legacy = false});
@@ -841,6 +892,7 @@ class BroadcastPreview {
     this.blocked = 0,
     this.totalBound = 0,
     this.excludedByList = 0,
+    this.debtSum,
   });
 
   /// الحساب الكبير: الخادم ما زال يحسب (202) — تُعاد المعاينة بعد ثوانٍ.
@@ -862,7 +914,8 @@ class BroadcastPreview {
         notDebtor = 0,
         blocked = 0,
         totalBound = 0,
-        excludedByList = 0;
+        excludedByList = 0,
+        debtSum = null;
 
   final bool pending;
   final String? pendingMessage;
@@ -887,6 +940,9 @@ class BroadcastPreview {
   final int unknownAge;
   final int legacy;
   final bool ageUnsupported;
+
+  /// مجموع ديون المشمولين كلّهم لا المعروضين وحدهم (debt_sum — الخادم ٥ ديسمبر)؛ null من خادمٍ أقدم.
+  final double? debtSum;
 
   static BroadcastPreview fromJson(Map<String, dynamic> j) {
     final df = j['debtFilter'] is Map ? Map<String, dynamic>.from(j['debtFilter'] as Map) : const <String, dynamic>{};
@@ -922,6 +978,7 @@ class BroadcastPreview {
       notDebtor: _toInt(df['notDebtor']),
       blocked: _toInt(j['blocked']),
       totalBound: _toInt(j['totalBound']),
+      debtSum: j['debt_sum'] is num ? (j['debt_sum'] as num).toDouble() : null,
     );
   }
 

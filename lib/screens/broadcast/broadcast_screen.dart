@@ -26,6 +26,8 @@ import '../../widgets/delivery_channels.dart';
 import '../../widgets/list_kit.dart';
 import '../../widgets/debt_filter_panel.dart';
 import '../../core/util/amount_input.dart';
+import '../../core/util/order_rules.dart';
+import '../reports/v2/report_kit.dart' show RpSortChips;
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/employee_visibility.dart';
@@ -172,6 +174,10 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   int _dfSeq = 0;
   Timer? _dfDebounce;
 
+  /// ترتيب «المدينون» (٤ ديسمبر — المالك: «نظهر الديون ونرتبهن من اعلى دين لانصى دين»): الأعلى ديناً أوّلاً افتراضاً. الرأس داخل
+  /// صندوق القائمة نفسه برقائق «رتّب حسب» (المالك: «اريد يظهر بداخل البوكس … وليس منفصل» ثمّ «زر الفلتره صممه اجمل»).
+  BroadcastDebtSort _debtSort = BroadcastDebtSort.amountDesc;
+
   /// أسئلة «نحسب…» المعادة لهذا التحديد — تقف عند [_kPendingPolls] (~٣ دقائق كانتظار الإرسال) بسببها وزرّ «إعادة»، لا إلى ما لا نهاية.
   int _dfPolls = 0;
 
@@ -317,7 +323,20 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     }).toList();
   }
 
+  /// الظاهرون بعد البحث — و«المدينون» مرتّبون بالدين (الأعلى أوّلاً افتراضاً).
   List<Subscriber> get _visibleCandidates {
+    final list = _searchedCandidates;
+    if (_filter != _Filter.debtors) return list;
+    final asc = _effSort == BroadcastDebtSort.amountAsc;
+    final out = List<Subscriber>.of(list);
+    out.sort((a, b) {
+      final c = asc ? _debtOf(a).compareTo(_debtOf(b)) : _debtOf(b).compareTo(_debtOf(a));
+      return c != 0 ? c : a.username.compareTo(b.username);
+    });
+    return out;
+  }
+
+  List<Subscriber> get _searchedCandidates {
     if (_big) return _candidates; // الساس بحث
     final q = _search.text.trim().toLowerCase();
     if (q.isEmpty) return _candidates;
@@ -342,6 +361,18 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   /// التحديد مفعّلٌ الآن (فئة المدينين، خادمٌ يدعمه لهذا الحساب، وحدٌّ واحدٌ على الأقلّ).
   bool get _debtFilterOn => _filter == _Filter.debtors && _dfAvailable && _df.active;
 
+  /// «عمر الدين» حين يعرف الخادم عمر الدين (بالتحديد وحده) — وإلّا «الدين».
+  bool get _sortAge => _debtFilterOn && (_dfCap?.age ?? false);
+  BroadcastDebtSort get _effSort => _debtSort == BroadcastDebtSort.age && !_sortAge ? BroadcastDebtSort.amountDesc : _debtSort;
+
+  /// دين المشترك في القائمة: حقل الخادم debt، وإلّا رصيد الملاحظات السالب (سوبرنت) — قاعدة فئة «المدينون» نفسها.
+  static double _debtOf(Subscriber s) {
+    final d = s.debt ?? 0;
+    if (d > 0) return d;
+    final n = double.tryParse((s.notes ?? '0').replaceAll(',', ''));
+    return n != null && n < 0 ? -n : 0;
+  }
+
   /// فلتر المدير الفرعيّ لا يعرفه الخادم: معه تُرسَل أسماء الفئة بعد الفلتر صراحةً (كان «عام» يرسل للفئة كلّها مهما اختير المدير).
   List<String>? get _managerScopedUsernames =>
       _managerFilter.isEmpty || _big ? null : _candidates.map((s) => s.username).toList();
@@ -350,6 +381,64 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   List<String> get _pickedFromPreview {
     final rows = {for (final r in _dfPreview?.rows ?? const <BroadcastPreviewRow>[]) r.username};
     return _selected.where(rows.contains).toList();
+  }
+
+  /// «الدين»: من غيره ⇒ الأعلى أوّلاً، وعليه ⇒ يقلب. «عمر الدين» باتّجاهٍ واحد (الأقدم أوّلاً — كما يرتّبه الخادم قبل القصّ).
+  /// معاينةٌ مقصوصة (أكثر من ٥٠٠) تُعاد فيرتّب الخادم قبل القصّ؛ وإلّا يكفي ترتيب المعروض هنا.
+  void _pickDebtSort(String key) {
+    setState(() {
+      _debtSort = key == 'age'
+          ? BroadcastDebtSort.age
+          : (_effSort == BroadcastDebtSort.amountDesc ? BroadcastDebtSort.amountAsc : BroadcastDebtSort.amountDesc);
+    });
+    if (_debtFilterOn && (_dfPreview?.truncated ?? false)) _schedulePreview();
+  }
+
+  /// رأس صندوق «المدينون»: العدد والمجموع (والمختارون) أرقاماً بارزة، وتحتها «رتّب حسب» برقائق التقارير نفسها (RpSortChips) — كالموقع.
+  Widget _debtHeader({required int count, required double total, double? selectedTotal}) {
+    Widget stat(String n, String label, Color c, {double size = 15}) => Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Text(n, style: AppType.title(color: c).copyWith(fontSize: size, fontWeight: FontWeight.w800), textDirection: TextDirection.ltr),
+            const SizedBox(width: 4),
+            Text(label, style: AppType.micro(color: AppColors.textMid)),
+          ],
+        );
+    String amt(double v) {
+      final s = AmountShorthand.format(v.round());
+      return s.isEmpty ? '0' : s;
+    }
+
+    final fields = <OrderField>[
+      OrderField('debt', tl('الدين'), OrderKind.number),
+      if (_sortAge) OrderField('age', tl('عمر الدين'), OrderKind.number),
+    ];
+    final value = _effSort == BroadcastDebtSort.age
+        ? const OrderValue('age', OrderDir.desc)
+        : OrderValue('debt', _effSort == BroadcastDebtSort.amountAsc ? OrderDir.asc : OrderDir.desc);
+    return Padding(
+      key: const ValueKey('broadcast-debt-header'),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 14,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            children: [
+              stat('$count', tl('مدين'), AppColors.textHi),
+              stat(amt(total), tl('مجموع ديونهم'), AppColors.warningOnSoft),
+              if (selectedTotal != null) stat(amt(selectedTotal), tl('للمختارين'), AppColors.brand, size: 13.5),
+            ],
+          ),
+          const SizedBox(height: 6),
+          RpSortChips(key: const ValueKey('broadcast-debt-sort'), fields: fields, value: value, onPick: _pickDebtSort),
+        ],
+      ),
+    );
   }
 
   void _setDebtFilter(DebtFilter f) {
@@ -400,6 +489,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       intent: MessageIntent.debtors,
       debtFilter: _df,
       targetUsernames: _managerScopedUsernames,
+      sort: _effSort,
     );
     if (!mounted || seq != _dfSeq) return;
     // الحساب الكبير: الخادم يحسب في الخلفيّة — السؤال نفسه بعد ٤ ثوانٍ (يُجاب من ذاكرته بلا ساس) ما لم يتغيّر التحديد، وما دامت
@@ -649,12 +739,13 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       intent: MessageIntent.debtors,
       debtFilter: _df,
       targetUsernames: specific ? picked : _managerScopedUsernames,
+      sort: _effSort,
     );
     // الكبير: معاينةٌ قديمة تُحسب من جديد في الخلفيّة — ننتظرها (حتى ٣ دقائق) قبل ورقة التأكيد
     for (var i = 0; i < _kPendingPolls && mounted && pv.preview?.pending == true; i++) {
       await Future<void>.delayed(_kPendingEvery);
       if (!mounted) return;
-      pv = await BroadcastApi.preview(intent: MessageIntent.debtors, debtFilter: _df, targetUsernames: specific ? picked : _managerScopedUsernames);
+      pv = await BroadcastApi.preview(intent: MessageIntent.debtors, debtFilter: _df, targetUsernames: specific ? picked : _managerScopedUsernames, sort: _effSort);
     }
     if (!mounted) return;
     setState(() => _checkingRisk = false);
@@ -1667,19 +1758,37 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             )
           else
             Container(
-              constraints: const BoxConstraints(maxHeight: 320),
+              constraints: BoxConstraints(maxHeight: _filter == _Filter.debtors && !_big ? 420 : 320),
               decoration: BoxDecoration(
                 border: Border.all(color: AppColors.border),
                 borderRadius: BorderRadius.circular(R.sm),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(R.sm),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: visible.length,
-                  separatorBuilder: (_, __) =>
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // الحساب الكبير بلا تحديد: القائمة نتائج بحثٍ وحدها فلا عدد ولا مجموع لها (كالموقع)
+                    if (_filter == _Filter.debtors && !_big) ...[
+                      _debtHeader(
+                        count: _candidates.length,
+                        total: debtSumOf(_candidates.map(_debtOf)),
+                        selectedTotal: _selected.isEmpty
+                            ? null
+                            : debtSumOf(_candidates.where((s) => _selected.contains(s.username)).map(_debtOf)),
+                      ),
                       Divider(height: 1, color: AppColors.border),
-                  itemBuilder: (_, i) => _candidateTile(visible[i]),
+                    ],
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: visible.length,
+                        separatorBuilder: (_, __) =>
+                            Divider(height: 1, color: AppColors.border),
+                        itemBuilder: (_, i) => _candidateTile(visible[i]),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1691,9 +1800,11 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
   /// الاختيار بالتحديد: من قائمة المعاينة نفسها (الخادم حسب عمر أقدم دينٍ لم يُسدَّد) — الاسم والدين والعمر أو «دين قديم».
   Widget _buildFilteredSelectionCard() {
     final q = _search.text.trim().toLowerCase();
-    final rows = (_dfPreview?.rows ?? const <BroadcastPreviewRow>[])
-        .where((r) => q.isEmpty || r.username.toLowerCase().contains(q) || (r.name ?? '').toLowerCase().contains(q))
-        .toList();
+    final rows = sortBroadcastRows(
+        (_dfPreview?.rows ?? const <BroadcastPreviewRow>[])
+            .where((r) => q.isEmpty || r.username.toLowerCase().contains(q) || (r.name ?? '').toLowerCase().contains(q))
+            .toList(),
+        _effSort);
     final allSelected = rows.isNotEmpty && rows.every((r) => _selected.contains(r.username));
     return _sectionCard(
       icon: LucideIcons.userCheck300,
@@ -1727,10 +1838,24 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
             )
           else
             Container(
-              constraints: const BoxConstraints(maxHeight: 360),
+              constraints: const BoxConstraints(maxHeight: 460),
               decoration: BoxDecoration(border: Border.all(color: AppColors.border), borderRadius: BorderRadius.circular(R.md)),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(R.md),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _debtHeader(
+                      count: _dfPreview?.audience ?? rows.length,
+                      total: _dfPreview?.debtSum ?? debtSumOf((_dfPreview?.rows ?? const <BroadcastPreviewRow>[]).map((r) => r.debt)),
+                      selectedTotal: _pickedFromPreview.isEmpty
+                          ? null
+                          : debtSumOf((_dfPreview?.rows ?? const <BroadcastPreviewRow>[])
+                              .where((r) => _selected.contains(r.username))
+                              .map((r) => r.debt)),
+                    ),
+                    Divider(height: 1, color: AppColors.border),
+                    Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: rows.length,
@@ -1748,6 +1873,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                       trailing: _previewDebtCell(r),
                     );
                   },
+                ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1821,6 +1949,13 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
                 ],
               ),
             ),
+            if (_filter == _Filter.debtors) ...[
+              const SizedBox(width: 8),
+              ListAmountCell(
+                amount: AmountShorthand.format(_debtOf(s).round()).isEmpty ? '0' : AmountShorthand.format(_debtOf(s).round()),
+                amountColor: AppColors.warningOnSoft,
+              ),
+            ],
           ],
         ),
       ),

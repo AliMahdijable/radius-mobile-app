@@ -93,7 +93,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
   }
 
   Future<void> _runFilterPreview(int seq) async {
-    final r = await bc.BroadcastApi.telegramPreview(adminId: widget.adminId, debtFilter: _df);
+    final r = await bc.BroadcastApi.telegramPreview(adminId: widget.adminId, debtFilter: _df, sort: bc.BroadcastDebtSort.amountDesc);
     if (!mounted || seq != _dfSeq) return;
     setState(() {
       _dfBusy = false;
@@ -110,7 +110,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
       return;
     }
     setState(() => _checking = true);
-    final pv = await bc.BroadcastApi.telegramPreview(adminId: widget.adminId, debtFilter: _df, message: msg);
+    final pv = await bc.BroadcastApi.telegramPreview(adminId: widget.adminId, debtFilter: _df, message: msg, sort: bc.BroadcastDebtSort.amountDesc);
     if (!mounted) return;
     setState(() => _checking = false);
     final preview = pv.preview;

@@ -9,6 +9,7 @@ import 'package:rad_mysvcs/api/big_subscribers_api.dart';
 import 'package:rad_mysvcs/api/broadcast_api.dart';
 import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/screens/broadcast/broadcast_screen.dart';
+import 'package:rad_mysvcs/screens/reports/v2/report_kit.dart' show RpSortChips;
 import 'package:rad_mysvcs/screens/discounts/discounts_screen.dart';
 import 'package:rad_mysvcs/screens/subscriber_prices/subscriber_prices_screen.dart';
 
@@ -330,6 +331,106 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 6));
       await visualTearDown();
+    });
+  });
+
+  group('المدينون — الدين ظاهر ومرتّب داخل الصندوق (٤ ديسمبر)', () {
+    test('الترتيب كالخادم: الأعلى/الأقلّ، والعمر («دين قديم» ثمّ الأقدم)، والمجموع، وdebt_sum من الردّ', () {
+      final pv = BroadcastPreview.fromJson({
+        'count': 3, 'audience': 3, 'excludedHighRisk': 0, 'deduped': 0, 'audienceKey': 'k' * 32, 'truncated': false,
+        'rows': _BcServer.previewRows, 'debt_sum': 188000,
+      });
+      expect(pv.debtSum, 188000);
+      expect(BroadcastPreview.fromJson(const {'rows': []}).debtSum, isNull, reason: 'خادمٌ أقدم');
+      String names(List<BroadcastPreviewRow> r) => r.map((x) => x.username).join(',');
+      expect(names(sortBroadcastRows(pv.rows, BroadcastDebtSort.amountDesc)), 'ahmed.k@najaf,hussein77@najaf,haider.s@najaf');
+      expect(names(sortBroadcastRows(pv.rows, BroadcastDebtSort.amountAsc)), 'haider.s@najaf,hussein77@najaf,ahmed.k@najaf');
+      const mixed = [
+        BroadcastPreviewRow(username: 'b', debt: 10, days: 5),
+        BroadcastPreviewRow(username: 'a', debt: 90, days: 40),
+        BroadcastPreviewRow(username: 'c', debt: 5, legacy: true),
+        BroadcastPreviewRow(username: 'd', debt: 50),
+      ];
+      expect(names(sortBroadcastRows(mixed, BroadcastDebtSort.age)), 'c,a,b,d', reason: '«دين قديم» ثمّ الأقدم ثمّ المجهول آخراً');
+      expect(names(sortBroadcastRows(mixed, BroadcastDebtSort.amountDesc)), 'a,d,b,c');
+      expect(names(mixed), 'b,a,c,d', reason: 'نسخةٌ لا تمسّ الأصل');
+      expect(debtSumOf([75000, 61000, 52000, 0, -5]), 188000);
+      expect(BroadcastDebtSort.values.map((s) => s.wire).toList(), ['amount_desc', 'amount_asc', 'age'], reason: 'قيم الخادم حرفاً');
+    });
+
+    Map<String, Object?> sub(String u, String name, num debt) => {
+          'idx': '${u.hashCode.abs() % 9000}', 'username': u, 'firstname': name, 'lastname': '', 'phone': '07701234${u.length}${u.length}',
+          'profile_name': 'Economy', 'profile_id': 7, 'expiration': '2030-01-01 10:00:00', 'remaining_days': 400, 'online_status': 0,
+          'enabled': 1, 'debt': debt, 'hasDebt': debt > 0,
+        };
+
+    Future<_BcServer> up2(WidgetTester t, {bool capable = false, List<Map<String, Object?>>? rows}) async {
+      final inner = await visualSetUp(s1bSasOwner);
+      final srv = _BcServer(inner, capable: capable, rows: rows);
+      ApiClient.dio.httpClientAdapter = srv;
+      BigSubscribersApi.reset();
+      SubscribersApi.clearAllCaches();
+      await pumpVisual(t, _p390, home: (_) => const BroadcastScreen());
+      await settle(t, seconds: 2);
+      return srv;
+    }
+
+    Future<void> down2(WidgetTester t) async {
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 1));
+      await visualTearDown();
+      BigSubscribersApi.reset();
+    }
+
+    testWidgets('بلا تحديد: الرأس داخل الصندوق (العدد والمجموع)، الأعلى ديناً أوّلاً، «الدين» يقلب، ومجموع المختارين', (t) async {
+      await up2(t, rows: [sub('s1@x', 'سجاد', 15000), sub('k1@x', 'كرار', 1200000), sub('m1@x', 'مصطفى', 250000), sub('n1@x', 'نور', 0)]);
+      await t.tap(find.text('المدينون'));
+      await settle(t);
+      await t.tap(find.text('أختار بنفسي'));
+      await settle(t);
+      expect(find.byKey(const ValueKey('broadcast-debt-header')), findsOneWidget);
+      expect(find.text('1,465,000'), findsOneWidget, reason: 'مجموع ديونهم');
+      expect(find.text('مجموع ديونهم'), findsOneWidget);
+      double y(String name) => t.getTopLeft(find.text(name)).dy;
+      expect(y('كرار') < y('مصطفى') && y('مصطفى') < y('سجاد'), isTrue, reason: 'الأعلى ديناً أوّلاً');
+      expect(find.text('نور'), findsNothing, reason: 'غير المدين خارج الفئة');
+      expect(find.text('250,000'), findsOneWidget, reason: 'الدين بجانب المدين');
+      await t.tap(find.byKey(RpSortChips.chipKey('debt')));
+      await settle(t);
+      expect(y('سجاد') < y('مصطفى') && y('مصطفى') < y('كرار'), isTrue, reason: 'نقرة «الدين» ⇒ الأقلّ أوّلاً');
+      expect(find.byKey(RpSortChips.chipKey('age')), findsNothing, reason: 'العمر بالتحديد وحده');
+      await t.tap(find.text('كرار'));
+      await t.tap(find.text('سجاد'));
+      await settle(t);
+      expect(find.text('للمختارين'), findsOneWidget);
+      expect(find.text('1,215,000'), findsOneWidget, reason: 'مجموع ديون المختارين');
+      await down2(t);
+    });
+
+    testWidgets('بالتحديد: المعاينة ترسل الترتيب (الأعلى افتراضاً)، والرأس داخل صندوقها، و«عمر الدين» ثمّ «الدين» مرّتين ⇒ الأقلّ', (t) async {
+      final srv = await up2(t, capable: true);
+      await t.tap(find.text('المدينون'));
+      await settle(t);
+      await t.tap(find.text('50 إلى 100 ألف'));
+      await settle(t, seconds: 2);
+      final previews = srv.bodiesOf('/api/whatsapp/broadcast').where((b) => b['dryRun'] == true).toList();
+      expect(previews, isNotEmpty);
+      expect(previews.last['sort'], 'amount_desc');
+      await t.tap(find.text('أختار بنفسي'));
+      await settle(t);
+      expect(find.byKey(const ValueKey('broadcast-debt-header')), findsOneWidget);
+      expect(find.text('188,000'), findsOneWidget, reason: 'المجموع من الصفوف حين لا يرسله الخادم');
+      expect(find.byKey(RpSortChips.chipKey('age')), findsOneWidget, reason: 'عمر الدين معروف بالتحديد');
+      double y(String name) => t.getTopLeft(find.text(name)).dy;
+      expect(y('أحمد كامل') < y('حسين عبد الأمير') && y('حسين عبد الأمير') < y('حيدر سالم'), isTrue);
+      await t.tap(find.byKey(RpSortChips.chipKey('age')));
+      await settle(t);
+      await t.tap(find.byKey(RpSortChips.chipKey('debt')));
+      await settle(t);
+      await t.tap(find.byKey(RpSortChips.chipKey('debt')));
+      await settle(t);
+      expect(y('حيدر سالم') < y('حسين عبد الأمير') && y('حسين عبد الأمير') < y('أحمد كامل'), isTrue, reason: 'الأقلّ أوّلاً');
+      await down2(t);
     });
   });
 }
