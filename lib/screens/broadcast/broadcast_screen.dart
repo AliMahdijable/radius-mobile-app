@@ -401,7 +401,7 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
           crossAxisAlignment: CrossAxisAlignment.baseline,
           textBaseline: TextBaseline.alphabetic,
           children: [
-            Text(n, style: AppType.title(color: c).copyWith(fontSize: size, fontWeight: FontWeight.w800), textDirection: TextDirection.ltr),
+            Text(n, style: AppType.title(color: c).copyWith(fontSize: size, fontWeight: FontWeight.w700), textDirection: TextDirection.ltr),
             const SizedBox(width: 4),
             Text(label, style: AppType.micro(color: AppColors.textMid)),
           ],
