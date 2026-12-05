@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/debt_cutoff_api.dart';
+import '../../api/debt_cutoff_rules_api.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/permission_locked.dart';
@@ -15,6 +16,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/delivery_channels.dart';
+import 'debt_cutoff_rules_screen.dart';
 import 'v2/report_kit.dart';
 import '../../core/widgets/fit_line.dart';
 import '../../widgets/skeleton.dart';
@@ -59,6 +61,9 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
 
   /// آخر ردٍّ للقائمة — الإعدادات والعدّادات منه.
   DcList? _page;
+
+  /// قواعد «الإيقاف المجدول» لبطاقتها (null = لم تُقرأ أو تعذّرت — البطاقة تبقى وتفتح الشاشة).
+  DcRules? _rules;
   final List<DcItem> _items = [];
   DcStatus? _filter = DcStatus.due;
   bool _loading = true;
@@ -120,6 +125,21 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         ..clear()
         ..addAll(r.data!.items);
     });
+    if (r.ok) _loadRules(gen);
+  }
+
+  /// بطاقة «الإيقاف المجدول»: قراءةٌ خفيفة بعد القائمة — فشلها لا يُظهر خطأً (البطاقة تفتح الشاشة وهي تقرأ من جديد).
+  Future<void> _loadRules(int gen) async {
+    final r = await DebtCutoffRulesApi.list();
+    if (!mounted || gen != _gen) return;
+    setState(() => _rules = r.ok ? r.data : null);
+  }
+
+  Future<void> _openRules() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => DebtCutoffRulesScreen(canManage: _canManage, masterEnabled: !_off),
+    ));
+    if (mounted) _load();
   }
 
   Future<void> _more() async {
@@ -361,9 +381,12 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         key: const ValueKey('dc-page'),
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.huge),
         children: [
-          if (_off)
-            _StartCard(canManage: _canManage, held: c.disabled, onOpen: _openSettings)
-          else ...[
+          if (_off) ...[
+            _StartCard(canManage: _canManage, held: c.disabled, onOpen: _openSettings),
+            // القواعد تُجهَّز والميزة مطفأة (لا تشتغل حتى تُشغَّل — شاشتها تقول ذلك)
+            const SizedBox(height: Sp.sm),
+            _RulesCard(rules: _rules, onOpen: _openRules),
+          ] else ...[
             RpCard(
               key: const ValueKey('dc-settings-line'),
               padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
@@ -408,6 +431,8 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                   ),
               ],
             ),
+            const SizedBox(height: Sp.sm),
+            _RulesCard(rules: _rules, onOpen: _openRules),
           ],
           if (showList) ...[
             const SizedBox(height: Sp.sm),
@@ -576,6 +601,59 @@ class _StartCard extends StatelessWidget {
   }
 }
 
+/// «الإيقاف المجدول»: سطرٌ بعدد القواعد الشغّالة وأقرب موعد — ضغطةٌ تفتح الشاشة (القراءة للكلّ، الإضافة والتعديل بالإعدادات).
+class _RulesCard extends StatelessWidget {
+  const _RulesCard({required this.rules, required this.onOpen});
+  final DcRules? rules;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final r = rules;
+    final String line;
+    if (r == null) {
+      line = tl('قواعد توقف المدينين في مواعيد تختارها');
+    } else if (r.rules.isEmpty) {
+      line = tl('لا توجد قواعد — أضف قاعدةً تحدّد موعدها ومن تشمل');
+    } else if (r.active == 0) {
+      line = tl('عدد القواعد: {0} — لا موعد مجدول الآن', [r.rules.length]);
+    } else {
+      line = tl('القواعد العاملة: {0} · أقرب تشغيل: {1}', [r.active, dcWhen(r.nextAtMs)]);
+    }
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.lg), side: BorderSide(color: AppColors.border)),
+      child: InkWell(
+        key: const ValueKey('dc-rules-open'),
+        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.lg)),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(Sp.md),
+          child: Row(
+            children: [
+              Icon(LucideIcons.calendarClock300, size: 18, color: AppColors.brand),
+              const SizedBox(width: Sp.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(tl('الإيقاف المجدول'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: Sp.xxs),
+                    Text(line, key: const ValueKey('dc-rules-line'), style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Sp.sm),
+              Icon(tlChevronFwd, size: 18, color: AppColors.textMid),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _FilterPill extends StatelessWidget {
   const _FilterPill({super.key, required this.label, required this.count, required this.selected, required this.onTap});
   final String label;
@@ -728,6 +806,13 @@ class _DcItemCard extends StatelessWidget {
                     ),
                     ToneChip(key: ValueKey('dc-status-${it.sub}'), label: dcStatusLabel[s]!, tone: _toneOf(s), dense: true),
                     if (it.exempt) ToneChip(label: tl('لا يطفى أبداً'), tone: AppTone.success, dense: true),
+                    if (it.ruleId != null)
+                      ToneChip(
+                        key: ValueKey('dc-rule-${it.sub}'),
+                        label: (it.ruleName ?? '').isEmpty ? tl('بقاعدةٍ مجدولة') : tl('بقاعدة «{0}»', [it.ruleName]),
+                        tone: AppTone.info,
+                        dense: true,
+                      ),
                   ],
                 ),
               ),

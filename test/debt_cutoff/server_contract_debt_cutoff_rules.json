@@ -1,0 +1,793 @@
+{
+ "rules_empty": {
+  "success": true,
+  "data": {
+   "rules": [],
+   "max": 20,
+   "hour_from": 10,
+   "hour_to": 19,
+   "warn_hours": [
+    3,
+    6,
+    12,
+    24,
+    48
+   ],
+   "cats": [
+    "activation",
+    "sale",
+    "manual",
+    "old"
+   ]
+  }
+ },
+ "preview_act": {
+  "success": true,
+  "data": {
+   "matched": 4,
+   "amount": 185000,
+   "excluded": {
+    "exempt": 1,
+    "mismatch": 1,
+    "disabled": 0,
+    "postponed": 1
+   },
+   "sample": [
+    {
+     "sub": "r5",
+     "username": "r5",
+     "idx": "5",
+     "amount": 80000,
+     "oldest": "2026-11-17T09:00:00.000Z",
+     "cats": [
+      "activation"
+     ],
+     "name": "حيدر كريم"
+    },
+    {
+     "sub": "bad",
+     "username": "bad",
+     "idx": "666",
+     "amount": 35000,
+     "oldest": "2026-12-04T09:00:00.000Z",
+     "cats": [
+      "activation"
+     ]
+    },
+    {
+     "sub": "r1",
+     "username": "r1",
+     "idx": "1",
+     "amount": 35000,
+     "oldest": "2026-10-28T09:00:00.000Z",
+     "cats": [
+      "activation"
+     ],
+     "name": "علي حسين"
+    },
+    {
+     "sub": "r2",
+     "username": "r2",
+     "idx": "2",
+     "amount": 35000,
+     "oldest": "2026-12-02T09:00:00.000Z",
+     "cats": [
+      "activation"
+     ]
+    }
+   ],
+   "next_runs": [
+    "2026-12-08T07:00:00.000Z",
+    "2026-12-09T07:00:00.000Z",
+    "2026-12-10T07:00:00.000Z"
+   ],
+   "warn_at": null,
+   "time_problem": null,
+   "master_enabled": true
+  }
+ },
+ "preview_time_problem": {
+  "success": true,
+  "data": {
+   "matched": 4,
+   "amount": 185000,
+   "excluded": {
+    "exempt": 1,
+    "mismatch": 1,
+    "disabled": 0,
+    "postponed": 1
+   },
+   "sample": [
+    {
+     "sub": "r5",
+     "username": "r5",
+     "idx": "5",
+     "amount": 80000,
+     "oldest": "2026-11-17T09:00:00.000Z",
+     "cats": [
+      "activation"
+     ],
+     "name": "حيدر كريم"
+    },
+    {
+     "sub": "bad",
+     "username": "bad",
+     "idx": "666",
+     "amount": 35000,
+     "oldest": "2026-12-04T09:00:00.000Z",
+     "cats": [
+      "activation"
+     ]
+    },
+    {
+     "sub": "r1",
+     "username": "r1",
+     "idx": "1",
+     "amount": 35000,
+     "oldest": "2026-10-28T09:00:00.000Z",
+     "cats": [
+      "activation"
+     ],
+     "name": "علي حسين"
+    },
+    {
+     "sub": "r2",
+     "username": "r2",
+     "idx": "2",
+     "amount": 35000,
+     "oldest": "2026-12-02T09:00:00.000Z",
+     "cats": [
+      "activation"
+     ]
+    }
+   ],
+   "next_runs": [],
+   "warn_at": null,
+   "time_problem": "موعد القاعدة أقرب من وقت رسالة التحذير — اختر موعداً أبعد أو تحذيراً أقصر",
+   "master_enabled": true
+  }
+ },
+ "preview_422": {
+  "success": false,
+  "code": "BAD_RULE",
+  "message": "ساعة التشغيل بين 10:00 و19:00"
+ },
+ "rule_created": {
+  "success": true,
+  "data": {
+   "id": 1,
+   "name": "التفعيل فوق ٣٠ ألف",
+   "enabled": true,
+   "mode": "ask",
+   "warn_hours": null,
+   "schedule": {
+    "kind": "daily",
+    "hour": 10
+   },
+   "scope": {
+    "cats": [
+     "activation"
+    ],
+    "min": 30000,
+    "max": null,
+    "min_age_days": null
+   },
+   "next_at": "2026-12-08T07:00:00.000Z",
+   "warn_at": null,
+   "done": false,
+   "last_run_at": null,
+   "last_result": null,
+   "runs": []
+  }
+ },
+ "rules_after_run": {
+  "success": true,
+  "data": {
+   "rules": [
+    {
+     "id": 1,
+     "name": "التفعيل فوق ٣٠ ألف",
+     "enabled": true,
+     "mode": "ask",
+     "warn_hours": null,
+     "schedule": {
+      "kind": "daily",
+      "hour": 10
+     },
+     "scope": {
+      "cats": [
+       "activation"
+      ],
+      "min": 30000,
+      "max": null,
+      "min_age_days": null
+     },
+     "next_at": "2026-12-09T07:00:00.000Z",
+     "warn_at": null,
+     "done": false,
+     "last_run_at": "2026-12-08T07:05:00.000Z",
+     "last_result": {
+      "at": "2026-12-08T07:05:00.000Z",
+      "kind": "run",
+      "mode": "ask",
+      "amount": 185000,
+      "failed": 0,
+      "matched": 4,
+      "disabled": 0,
+      "planned_at": "2026-12-08T07:00:00.000Z"
+     },
+     "runs": [
+      {
+       "id": 1,
+       "rule_id": 1,
+       "kind": "run",
+       "planned_at": "2026-12-08T07:00:00.000Z",
+       "at": "2026-12-05T17:30:41.000Z",
+       "matched": 4,
+       "amount": 185000,
+       "disabled": 0,
+       "failed": 0,
+       "detail": {
+        "mode": "ask",
+        "subs": [
+         "bad",
+         "r1",
+         "r2",
+         "r5"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "max": 20,
+   "hour_from": 10,
+   "hour_to": 19,
+   "warn_hours": [
+    3,
+    6,
+    12,
+    24,
+    48
+   ],
+   "cats": [
+    "activation",
+    "sale",
+    "manual",
+    "old"
+   ]
+  }
+ },
+ "list_rule_due": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": true,
+    "mode": "ask",
+    "kinds": {
+     "activation": null,
+     "sale": null,
+     "manual": null,
+     "old": null
+    },
+    "reenable": "full",
+    "warn": true,
+    "channels": "auto",
+    "scope": "new",
+    "applies_from": "2026-12-07T09:00:00.000Z"
+   },
+   "counts": {
+    "indebt": 9,
+    "watch": 0,
+    "warn": 0,
+    "due": 4,
+    "disabled": 0,
+    "exempt": 1,
+    "mismatch": 1,
+    "due_sum": 185000
+   },
+   "items": [
+    {
+     "sub": "r5",
+     "username": "r5",
+     "idx": "5",
+     "status": "due",
+     "due_total": 80000,
+     "balance": -80000,
+     "due": [
+      {
+       "id": 5,
+       "cat": "activation",
+       "at": "2026-11-17T09:00:00.000Z",
+       "amount": 80000,
+       "left": 80000,
+       "deadline": "2026-12-08T07:05:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": {
+      "id": 1,
+      "name": "التفعيل فوق ٣٠ ألف"
+     },
+     "name": "حيدر كريم"
+    },
+    {
+     "sub": "bad",
+     "username": "bad",
+     "idx": "666",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 11,
+       "cat": "activation",
+       "at": "2026-12-04T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-12-08T07:05:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": {
+      "id": 1,
+      "name": "التفعيل فوق ٣٠ ألف"
+     }
+    },
+    {
+     "sub": "r1",
+     "username": "r1",
+     "idx": "1",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 1,
+       "cat": "activation",
+       "at": "2026-10-28T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-12-08T07:05:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": {
+      "id": 1,
+      "name": "التفعيل فوق ٣٠ ألف"
+     },
+     "name": "علي حسين"
+    },
+    {
+     "sub": "r2",
+     "username": "r2",
+     "idx": "2",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 2,
+       "cat": "activation",
+       "at": "2026-12-02T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-12-08T07:05:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": {
+      "id": 1,
+      "name": "التفعيل فوق ٣٠ ألف"
+     }
+    }
+   ],
+   "total": 4,
+   "offset": 0,
+   "has_more": false
+  }
+ },
+ "rules_full": {
+  "success": true,
+  "data": {
+   "rules": [
+    {
+     "id": 1,
+     "name": "التفعيل فوق ٣٠ ألف",
+     "enabled": true,
+     "mode": "ask",
+     "warn_hours": null,
+     "schedule": {
+      "kind": "daily",
+      "hour": 10
+     },
+     "scope": {
+      "cats": [
+       "activation"
+      ],
+      "min": 30000,
+      "max": null,
+      "min_age_days": null
+     },
+     "next_at": "2026-12-11T07:00:00.000Z",
+     "warn_at": null,
+     "done": false,
+     "last_run_at": "2026-12-10T09:05:00.000Z",
+     "last_result": {
+      "at": "2026-12-10T09:05:00.000Z",
+      "kind": "run",
+      "mode": "ask",
+      "amount": 115000,
+      "failed": 0,
+      "matched": 2,
+      "disabled": 0,
+      "planned_at": "2026-12-10T07:00:00.000Z"
+     },
+     "runs": [
+      {
+       "id": 5,
+       "rule_id": 1,
+       "kind": "run",
+       "planned_at": "2026-12-10T07:00:00.000Z",
+       "at": "2026-12-05T17:30:42.000Z",
+       "matched": 2,
+       "amount": 115000,
+       "disabled": 0,
+       "failed": 0,
+       "detail": {
+        "mode": "ask",
+        "subs": [
+         "bad",
+         "r5"
+        ]
+       }
+      },
+      {
+       "id": 3,
+       "rule_id": 1,
+       "kind": "run",
+       "planned_at": "2026-12-09T07:00:00.000Z",
+       "at": "2026-12-05T17:30:42.000Z",
+       "matched": 2,
+       "amount": 115000,
+       "disabled": 0,
+       "failed": 0,
+       "detail": {
+        "mode": "ask",
+        "subs": [
+         "bad",
+         "r5"
+        ]
+       }
+      },
+      {
+       "id": 1,
+       "rule_id": 1,
+       "kind": "run",
+       "planned_at": "2026-12-08T07:00:00.000Z",
+       "at": "2026-12-05T17:30:41.000Z",
+       "matched": 4,
+       "amount": 185000,
+       "disabled": 0,
+       "failed": 0,
+       "detail": {
+        "mode": "ask",
+        "subs": [
+         "bad",
+         "r1",
+         "r2",
+         "r5"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "البيع والأخرى",
+     "enabled": true,
+     "mode": "auto",
+     "warn_hours": 24,
+     "schedule": {
+      "kind": "weekdays",
+      "days": [
+       3
+      ],
+      "hour": 11
+     },
+     "scope": {
+      "cats": [
+       "sale",
+       "manual"
+      ],
+      "min": 10000,
+      "max": null,
+      "min_age_days": null
+     },
+     "next_at": "2026-12-16T08:00:00.000Z",
+     "warn_at": "2026-12-15T08:00:00.000Z",
+     "done": false,
+     "last_run_at": "2026-12-09T08:05:00.000Z",
+     "last_result": {
+      "at": "2026-12-09T08:05:00.000Z",
+      "kind": "run",
+      "mode": "auto",
+      "amount": 35000,
+      "failed": 0,
+      "matched": 2,
+      "disabled": 2,
+      "planned_at": "2026-12-09T08:00:00.000Z"
+     },
+     "runs": [
+      {
+       "id": 4,
+       "rule_id": 2,
+       "kind": "run",
+       "planned_at": "2026-12-09T08:00:00.000Z",
+       "at": "2026-12-05T17:30:42.000Z",
+       "matched": 2,
+       "amount": 35000,
+       "disabled": 2,
+       "failed": 0,
+       "detail": {
+        "mode": "auto",
+        "subs": [
+         "r3",
+         "r4"
+        ]
+       }
+      },
+      {
+       "id": 2,
+       "rule_id": 2,
+       "kind": "warn",
+       "planned_at": "2026-12-09T08:00:00.000Z",
+       "at": "2026-12-05T17:30:42.000Z",
+       "matched": 2,
+       "amount": 35000,
+       "disabled": 0,
+       "failed": 0,
+       "detail": {
+        "sent": 2
+       }
+      }
+     ]
+    },
+    {
+     "id": 3,
+     "name": "مرّة",
+     "enabled": true,
+     "mode": "auto",
+     "warn_hours": null,
+     "schedule": {
+      "kind": "once",
+      "date": "2026-12-10",
+      "hour": 12
+     },
+     "scope": {
+      "cats": [
+       "activation"
+      ],
+      "min": 30000,
+      "max": null,
+      "min_age_days": null
+     },
+     "next_at": null,
+     "warn_at": null,
+     "done": true,
+     "last_run_at": "2026-12-10T09:05:00.000Z",
+     "last_result": {
+      "at": "2026-12-10T09:05:00.000Z",
+      "kind": "run",
+      "mode": "auto",
+      "amount": 115000,
+      "failed": 1,
+      "matched": 2,
+      "disabled": 1,
+      "planned_at": "2026-12-10T09:00:00.000Z"
+     },
+     "runs": [
+      {
+       "id": 6,
+       "rule_id": 3,
+       "kind": "run",
+       "planned_at": "2026-12-10T09:00:00.000Z",
+       "at": "2026-12-05T17:30:42.000Z",
+       "matched": 2,
+       "amount": 115000,
+       "disabled": 1,
+       "failed": 1,
+       "detail": {
+        "mode": "auto",
+        "subs": [
+         "bad",
+         "r5"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": 4,
+     "name": "مسائيّة",
+     "enabled": true,
+     "mode": "ask",
+     "warn_hours": null,
+     "schedule": {
+      "kind": "daily",
+      "hour": 19
+     },
+     "scope": {
+      "cats": [
+       "old"
+      ],
+      "min": null,
+      "max": null,
+      "min_age_days": null
+     },
+     "next_at": "2026-12-11T16:00:00.000Z",
+     "warn_at": null,
+     "done": false,
+     "last_run_at": "2026-12-10T19:30:00.000Z",
+     "last_result": {
+      "at": "2026-12-10T19:30:00.000Z",
+      "kind": "missed",
+      "planned_at": "2026-12-10T16:00:00.000Z"
+     },
+     "runs": [
+      {
+       "id": 7,
+       "rule_id": 4,
+       "kind": "missed",
+       "planned_at": "2026-12-10T16:00:00.000Z",
+       "at": "2026-12-05T17:30:42.000Z",
+       "matched": 0,
+       "amount": 0,
+       "disabled": 0,
+       "failed": 0,
+       "detail": null
+      }
+     ]
+    }
+   ],
+   "max": 20,
+   "hour_from": 10,
+   "hour_to": 19,
+   "warn_hours": [
+    3,
+    6,
+    12,
+    24,
+    48
+   ],
+   "cats": [
+    "activation",
+    "sale",
+    "manual",
+    "old"
+   ]
+  }
+ },
+ "list_rule_all": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": true,
+    "mode": "ask",
+    "kinds": {
+     "activation": null,
+     "sale": null,
+     "manual": null,
+     "old": null
+    },
+    "reenable": "full",
+    "warn": true,
+    "channels": "auto",
+    "scope": "new",
+    "applies_from": "2026-12-07T09:00:00.000Z"
+   },
+   "counts": {
+    "indebt": 6,
+    "watch": 0,
+    "warn": 0,
+    "due": 1,
+    "disabled": 2,
+    "exempt": 1,
+    "mismatch": 1,
+    "due_sum": 35000
+   },
+   "items": [
+    {
+     "sub": "bad",
+     "username": "bad",
+     "idx": "666",
+     "status": "due",
+     "due_total": 35000,
+     "balance": -35000,
+     "due": [
+      {
+       "id": 11,
+       "cat": "activation",
+       "at": "2026-12-04T09:00:00.000Z",
+       "amount": 35000,
+       "left": 35000,
+       "deadline": "2026-12-08T07:05:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": "2026-12-10T09:05:00.000Z",
+     "disabled_by": "auto",
+     "last_error": "الشركة رفضت",
+     "rule": {
+      "id": 3,
+      "name": "مرّة"
+     }
+    },
+    {
+     "sub": "r4",
+     "username": "r4",
+     "idx": "4",
+     "status": "disabled",
+     "due_total": 0,
+     "balance": -15000,
+     "due": [],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": "2026-12-09T08:05:00.000Z",
+     "disabled_by": "auto",
+     "last_error": null,
+     "rule": {
+      "id": 2,
+      "name": "البيع والأخرى"
+     }
+    },
+    {
+     "sub": "r5",
+     "username": "r5",
+     "idx": "5",
+     "status": "disabled",
+     "due_total": 0,
+     "balance": -80000,
+     "due": [],
+     "next_at": null,
+     "exempt": false,
+     "postponed_until": null,
+     "disabled_at": "2026-12-10T09:05:00.000Z",
+     "disabled_by": "auto",
+     "last_error": null,
+     "rule": {
+      "id": 3,
+      "name": "مرّة"
+     },
+     "name": "حيدر كريم"
+    }
+   ],
+   "total": 3,
+   "offset": 0,
+   "has_more": false
+  }
+ }
+}

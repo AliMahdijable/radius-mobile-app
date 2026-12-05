@@ -34,7 +34,7 @@ void main() {
       const countKeys = {'indebt', 'watch', 'warn', 'due', 'disabled', 'exempt', 'mismatch', 'due_sum'};
       const itemKeys = {
         'sub', 'username', 'name', 'idx', 'status', 'due_total', 'balance', 'due', 'next_at', 'exempt', 'postponed_until', 'disabled_at',
-        'disabled_by', 'last_error',
+        'disabled_by', 'last_error', 'rule',
       };
       const debtKeys = {'id', 'cat', 'at', 'amount', 'left', 'deadline'};
       const settingKeys = {'enabled', 'mode', 'kinds', 'reenable', 'warn', 'channels', 'scope', 'applies_from'};

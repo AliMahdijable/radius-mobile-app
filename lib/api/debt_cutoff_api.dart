@@ -266,6 +266,8 @@ class DcItem {
     this.disabledAtMs,
     this.disabledBy,
     this.lastError,
+    this.ruleId,
+    this.ruleName,
   });
 
   /// مفتاحه عند الخادم (اليوزر لايرث لنك والمضافة، ورقمه للساس).
@@ -288,6 +290,10 @@ class DcItem {
   final String? disabledBy;
   final String? lastError;
 
+  /// «جدولة الإيقاف» (٥ ديسمبر): مستحقٌّ/موقوفٌ بقاعدةٍ مجدولة — رقمها واسمها (الاسم قد يكون فارغاً).
+  final int? ruleId;
+  final String? ruleName;
+
   static DcItem? fromJson(Object? v) {
     if (v is! Map) return null;
     final sub = _str(v['sub']);
@@ -308,6 +314,8 @@ class DcItem {
       disabledAtMs: _ms(v['disabled_at']),
       disabledBy: _str(v['disabled_by']),
       lastError: _str(v['last_error']),
+      ruleId: v['rule'] is Map ? int.tryParse('${(v['rule'] as Map)['id'] ?? ''}') : null,
+      ruleName: v['rule'] is Map ? _str((v['rule'] as Map)['name']) : null,
     );
   }
 }

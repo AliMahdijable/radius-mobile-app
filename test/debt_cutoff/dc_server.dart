@@ -7,8 +7,11 @@ import 'package:dio/dio.dart';
 /// عدّادات القائمة؛ «كلّ الديون» ⇒ ردّها المسجَّل)، والأفعال تُسجَّل وتُردّ بشكل الخادم.
 class DcFakeServer implements HttpClientAdapter {
   /// [shiftDays]: تُزاح كلّ أوقات العقد (للّقطات: «يوم 10» = اليوم) — الاختبارات بلا إزاحة (تواريخها مكتوبة).
-  DcFakeServer(Map<String, dynamic> contract, {int shiftDays = 0})
+  ///
+  /// [rules]: عقد «الإيقاف المجدول» (`server_contract_debt_cutoff_rules.json`) — بدونه تردّ مسارات القواعد 404 كخادمٍ قديم.
+  DcFakeServer(Map<String, dynamic> contract, {int shiftDays = 0, Map<String, dynamic>? rules})
       : c = shiftDays == 0 ? contract : _shift(contract, Duration(days: shiftDays)) as Map<String, dynamic>,
+        rc = rules == null || shiftDays == 0 ? rules : _shift(rules, Duration(days: shiftDays)) as Map<String, dynamic>,
         me = (contract['me'] as Map).cast<String, dynamic>();
 
   static final _iso = RegExp(r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$');
@@ -20,7 +23,22 @@ class DcFakeServer implements HttpClientAdapter {
   }
 
   final Map<String, dynamic> c;
+  final Map<String, dynamic>? rc;
   Map<String, dynamic> me;
+
+  /// القواعد: الردّ المسجَّل للقائمة والمعاينة، وتعذّر القائمة، وما وصل (create · update N · delete N).
+  String rulesKey = 'rules_full';
+  String rulePreviewKey = 'preview_act';
+  bool failRules = false;
+  final rulePreviews = <Map<String, dynamic>>[];
+  final ruleActs = <(String, Map<String, dynamic>)>[];
+  static final _ruleId = RegExp(r'^/api/v2/debt-cutoff/rules/(\d+)$');
+
+  Map<String, dynamic> _ruleOf(int id) {
+    final all = ((rc![rulesKey] as Map)['data'] as Map)['rules'] as List;
+    final hit = all.cast<Map>().where((r) => r['id'] == id);
+    return Map<String, dynamic>.from(hit.isEmpty ? (rc!['rule_created'] as Map)['data'] as Map : hit.first);
+  }
   String listKey = 'list_day10';
   bool failList = false;
   final lists = <Map<String, dynamic>>[];
@@ -107,9 +125,40 @@ class DcFakeServer implements HttpClientAdapter {
       case '/api/v2/debt-cutoff/exempt':
         acts.add(('exempt', b));
         body = {'success': true, 'data': {'sub': b['sub'], 'exempt': b['on'] != false}};
+      case '/api/v2/debt-cutoff/rules' when rc != null:
+        if (o.method == 'POST') {
+          ruleActs.add(('create', b));
+          body = rc!['rule_created'];
+        } else if (failRules) {
+          status = 409;
+          body = {'success': false, 'code': 'DEBT_CUTOFF_ERROR', 'message': 'تعذّر تنفيذ الطلب — أعد المحاولة'};
+        } else {
+          body = rc![rulesKey];
+        }
+      case '/api/v2/debt-cutoff/rules/preview' when rc != null:
+        rulePreviews.add(b);
+        final h = (b['schedule'] as Map?)?['hour'];
+        if (h is int && (h < 10 || h > 19)) {
+          status = 422;
+          body = rc!['preview_422'];
+        } else {
+          body = rc![rulePreviewKey];
+        }
       default:
-        status = 404;
-        body = {'success': false, 'message': 'غير موجود'};
+        final m = rc == null ? null : _ruleId.firstMatch(o.path);
+        if (m != null && (o.method == 'PUT' || o.method == 'DELETE')) {
+          final id = int.parse(m[1]!);
+          if (o.method == 'DELETE') {
+            ruleActs.add(('delete $id', b));
+            body = {'success': true, 'data': {'deleted': true, 'id': id, 'dropped': 1}};
+          } else {
+            ruleActs.add(('update $id', b));
+            body = {'success': true, 'data': {..._ruleOf(id), ...b, 'id': id}};
+          }
+        } else {
+          status = 404;
+          body = {'success': false, 'message': 'غير موجود'};
+        }
     }
     return ResponseBody.fromString(jsonEncode(body), status, headers: {
       Headers.contentTypeHeader: [Headers.jsonContentType],
