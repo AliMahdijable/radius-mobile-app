@@ -128,6 +128,8 @@ class ActivityLogView {
       head,
       if (user != null) user,
       if (actorOf(r).isNotEmpty) actorOf(r),
+      // «تاريخ العمليّة»: متى سُجّل فعلاً وبيد من
+      if (r.backdatedNote != null) r.backdatedNote!,
     ].join(' · ');
     return RpRow(
       icon: icon,

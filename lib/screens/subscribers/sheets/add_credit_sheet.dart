@@ -16,6 +16,8 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../widgets/merged_write_lock.dart';
 import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
+import '../../../services/op_date.dart';
+import '../../../widgets/op_date_picker.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet لإضافة رصيدٍ دائنٍ للمشترك — **عكس «إضافة الدين»** (طلب المالك
@@ -68,6 +70,10 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
 
   bool get _viaOn => TransferPay.available.value && _onOpenCompany;
 
+  /// «تاريخ العمليّة» (٥ ديسمبر) — كالتسديد.
+  OpDateChoice _opDate = OpDateChoice.now;
+  bool get _opOn => OpDate.cap.value.can && _onOpenCompany;
+
   void _onTransferSetting() {
     if (mounted) setState(() {});
   }
@@ -91,6 +97,8 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
     // «الحوالات»: إعداد الصفحة (مرّةً كلّ دقيقة) — وصوله يعيد البناء؛ وهل الصفّ للشركة المفتوحة
     TransferPay.available.addListener(_onTransferSetting);
     TransferPay.refresh();
+    // «تاريخ العمليّة»: قدرة الصفحة (مرّةً كلّ دقيقة) — الحقل يُبنى بمستمعه
+    OpDate.refresh();
     if (widget.sub.companyKey != null) {
       MergedMode.isOpenKey(widget.sub.companyKey).then((v) {
         if (mounted && v != _onOpenCompany) setState(() => _onOpenCompany = v);
@@ -151,7 +159,9 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
       _amount > 0 &&
       _kind != null &&
       // «الحوالات»: «أخرى» بلا اسم لا تُرسل
-      (_kind != 'cash' || !_viaOn || _paidVia.valid);
+      (_kind != 'cash' || !_viaOn || _paidVia.valid) &&
+      // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
+      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays) == null);
 
   Future<void> _confirmAndSubmit() async {
     final amount = _amount.toDouble();
@@ -199,6 +209,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
     if (kind == null) return;
     // «الحوالات»: لقطةٌ قبل الانتظار — مع «استلمت المبلغ» وحده، والكاش (أو الميزة مطفأة) لا يُرسل شيئاً
     final paidVia = kind == 'cash' && _viaOn ? _paidVia : PaidVia.cash;
+    final opAt = _opOn ? OpDate.opAtOf(_opDate) : null;
     final result = await MergedOps.write(widget.sub, () => SubscribersApi.addCredit(
       idx: idx,
       amount: _amount.toDouble(),
@@ -206,6 +217,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
       comment:
           _commentCtrl.text.trim().isEmpty ? null : _commentCtrl.text.trim(),
       paidVia: paidVia,
+      opAt: opAt,
     ));
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -217,7 +229,8 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
               ? tl('تم إضافة الرصيد (تعويض)')
               : paidVia.isTransfer
                   ? tl('تم إضافة الرصيد ({0})', [paidVia.label])
-                  : tl('تم إضافة الرصيد (نقداً)'))
+                  : tl('تم إضافة الرصيد (نقداً)')) +
+              OpDate.doneSuffix(opAt)
           : (result.message ?? tl('فشل إضافة الرصيد')),
       isError: !result.ok,
     );
@@ -340,6 +353,21 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
                 hintStyle: AppType.input(color: AppColors.textPlaceholder),
               ),
             ),
+          ),
+          ValueListenableBuilder<OpDateCap>(
+            valueListenable: OpDate.cap,
+            builder: (context, cap, _) => !cap.enabled || !_onOpenCompany
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(top: Sp.lg),
+                    child: OpDatePicker(
+                      cap: cap,
+                      value: _opDate,
+                      kind: OpDateKind.credit,
+                      enabled: !_submitting,
+                      onChanged: (v) => setState(() => _opDate = v),
+                    ),
+                  ),
           ),
           if (_amount > 0) ...[
             const SizedBox(height: Sp.lg),

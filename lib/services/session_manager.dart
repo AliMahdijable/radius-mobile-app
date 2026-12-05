@@ -62,6 +62,7 @@ import 'vpn_now.dart';
 import 'voice/voice_resolver.dart';
 import 'agent_net_presence.dart';
 import 'transfer_pay.dart';
+import 'op_date.dart';
 import 'subscriber_contacts_index.dart';
 
 /// Central place that wipes every in-memory + persistent cache tied to
@@ -170,6 +171,7 @@ class SessionManager {
     _guardSync('MergedMode.reset', () => MergedMode.reset());
     // «الحوالات» (٢٣ نوفمبر): إعداد الصفحة وأسماء «أخرى» والاختيارات المسبقة لا تعبر لجلسةٍ أخرى.
     _guardSync('TransferPay.reset', () => TransferPay.reset());
+    _guardSync('OpDate.reset', () => OpDate.reset());
     // شبكة الألياف: مراقبات الأولتات تتوقّف (لا يُقرأ أولت سابقه ولا يُبلَّغ عن عطله)، وتخطيطه يفرغ من الذاكرة.
     _guardSync('FiberWatch.halt', FiberWatch.halt);
     _guardSync('FiberMonitor.resetAll', () => FiberMonitor.resetAll());

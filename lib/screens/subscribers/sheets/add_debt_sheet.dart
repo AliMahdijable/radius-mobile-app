@@ -14,6 +14,8 @@ import '../../../core/widgets/design_sheet.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../widgets/merged_write_lock.dart';
+import '../../../services/op_date.dart';
+import '../../../widgets/op_date_picker.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet for adding to a subscriber's debt — port of v1's
@@ -61,6 +63,11 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
   bool _submitting = false;
   bool _suppressFormat = false;
 
+  /// «تاريخ العمليّة» (٥ ديسمبر) — كالتسديد: للشركة المفتوحة وحدها (صفُّ شركةٍ أخرى في «كل الشركات» بلا حقل).
+  OpDateChoice _opDate = OpDateChoice.now;
+  late bool _onOpenCompany = widget.sub.companyKey == null;
+  bool get _opOn => OpDate.cap.value.can && _onOpenCompany;
+
   late final double _currentBalance = widget.sub.balanceAmount;
   late final double _currentDebt =
       _currentBalance < 0 ? _currentBalance.abs() : 0.0;
@@ -77,6 +84,12 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
       _amountCtrl.text = _formatThousands(init);
     }
     _amountCtrl.addListener(_onAmountChanged);
+    OpDate.refresh();
+    if (widget.sub.companyKey != null) {
+      MergedMode.isOpenKey(widget.sub.companyKey).then((v) {
+        if (mounted && v != _onOpenCompany) setState(() => _onOpenCompany = v);
+      });
+    }
   }
 
   @override
@@ -125,11 +138,18 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     return buf.toString();
   }
 
-  bool get _canSubmit => !_submitting && widget.sub.idx != null && _amount > 0;
+  bool get _canSubmit =>
+      !_submitting &&
+      widget.sub.idx != null &&
+      _amount > 0 &&
+      // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
+      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays) == null);
 
   Future<void> _confirmAndSubmit() async {
     final amount = _amount.toDouble();
     final newDebt = (_currentBalance - amount).abs();
+    // «تاريخ العمليّة»: المؤرَّخ يقول يومه قبل التأكيد
+    final opAtNow = _opOn ? _opDate.atOf(DateTime.now()) : null;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -141,7 +161,8 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
         content: Text(
           tl('سيتم إضافة {0} {1} كدين على '
           '"{2}".\n'
-          'الدين الجديد: {3} {4}', [kCurrencyCode, formatIQD(amount.round()), widget.sub.fullName, kCurrencyCode, formatIQD(newDebt.round())]),
+          'الدين الجديد: {3} {4}', [kCurrencyCode, formatIQD(amount.round()), widget.sub.fullName, kCurrencyCode, formatIQD(newDebt.round())]) +
+              (opAtNow == null ? '' : '\n${tl('بتاريخ {0}', [OpDate.dayLabel(opAtNow)])}'),
           style: AppType.subtitle(color: AppColors.textMid),
         ),
         actions: [
@@ -167,11 +188,13 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     final idx = widget.sub.idx;
     if (idx == null) return;
     setState(() => _submitting = true);
+    final opAt = _opOn ? OpDate.opAtOf(_opDate) : null;
     final result = await MergedOps.write(widget.sub, () => SubscribersApi.addDebt(
       idx: idx,
       amount: _amount.toDouble(),
       comment:
           _commentCtrl.text.trim().isEmpty ? null : _commentCtrl.text.trim(),
+      opAt: opAt,
     ));
     if (!mounted) return;
     setState(() => _submitting = false);
@@ -179,7 +202,7 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
     showSheetSnack(
       context,
       result.ok
-          ? tl('تم إضافة الدين بنجاح')
+          ? tl('تم إضافة الدين بنجاح') + OpDate.doneSuffix(opAt)
           : (result.message ?? tl('فشل إضافة الدين')),
       isError: !result.ok,
     );
@@ -266,6 +289,21 @@ class _AddDebtSheetState extends State<_AddDebtSheet> {
                 hintStyle: AppType.input(color: AppColors.textPlaceholder),
               ),
             ),
+          ),
+          ValueListenableBuilder<OpDateCap>(
+            valueListenable: OpDate.cap,
+            builder: (context, cap, _) => !cap.enabled || !_onOpenCompany
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(top: Sp.lg),
+                    child: OpDatePicker(
+                      cap: cap,
+                      value: _opDate,
+                      kind: OpDateKind.debt,
+                      enabled: !_submitting,
+                      onChanged: (v) => setState(() => _opDate = v),
+                    ),
+                  ),
           ),
           if (_amount > 0) ...[
             const SizedBox(height: Sp.lg),

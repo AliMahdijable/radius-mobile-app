@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import '../core/util/bidi.dart';
 import '../core/util/edit_summary.dart';
 import '../services/pay_kinds.dart';
+import '../services/op_date.dart';
 import 'api_client.dart';
 import 'archive_info.dart';
 import 'transfer_pay_api.dart' show CashByViaData, FinanceTwData;
@@ -708,7 +709,12 @@ class ActivityRow {
     this.partialUnpaid = 0,
     this.editSummary,
     this.payKind,
+    this.backdatedNote,
   });
+
+  /// «تاريخ العمليّة» (٥ ديسمبر): سطرٌ مؤرَّخ ⇒ «مؤرَّخة · سُجّلت … بيد …» (متى أُدخل فعلاً ومن أدخله — الوقت المعروض = تاريخ
+  /// العمليّة)؛ null لغيره.
+  final String? backdatedNote;
 
   /// مبلغ الحركة بقاعدة التقرير الماليّ نفسها (الخادم `money_amount` = moneySql.amount — ٢٢ نوفمبر، da6fec4): المُزامَن من الساس
   /// صفر، ثمّ action_data، ثمّ رقم «IQD» في الوصف. `null` = خادمٌ لا يرسله (مبلغٌ مجهول — لا صفر).
@@ -784,6 +790,7 @@ class ActivityRow {
       partialUnpaid: partialUnpaidOf(_data(j), j['action_description']?.toString() ?? ''),
       editSummary: editSummaryOf(_data(j)),
       payKind: PayKinds.of(j['pay_kind']),
+      backdatedNote: OpDate.backdatedNote(_data(j)),
     );
   }
 

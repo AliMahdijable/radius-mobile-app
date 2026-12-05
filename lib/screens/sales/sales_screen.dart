@@ -34,6 +34,8 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../widgets/paid_via_picker.dart';
+import '../../services/op_date.dart';
+import '../../widgets/op_date_picker.dart';
 import '../desktop/desk_widgets.dart';
 import '../reports/v2/report_kit.dart';
 import '../reports/v2/report_period.dart';
@@ -2406,6 +2408,11 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
   /// الإرسال» بالمرجع نفسه (لا يتكرّر البيع ولا الدين).
   String? _ambiguous;
 
+  /// «تاريخ العمليّة» (٥ ديسمبر): البيع ونقده ومخزونه — ودينه إن كان على الدين — بتاريخٍ سابق حين يفتحه الخادم للصفحة.
+  /// للشركة المفتوحة وحدها (بيعٌ موجَّه لشركةٍ أخرى بلا حقل). الشيت يُفتح لكلّ بيع ⇒ «الآن» من جديد.
+  OpDateChoice _opDate = OpDateChoice.now;
+  bool get _opOn => OpDate.cap.value.can && widget.companyKey == null;
+
   bool get _canDebt => Perms.has('subscribers.add_debt');
   bool get _locked => _busy || _ambiguous != null;
 
@@ -2421,6 +2428,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
     }
     // طلب المتجر للصفحة المفتوحة وحدها (_storeAllowed) ⇒ الفحص لها
     if (widget.initialPaidVia != null && widget.companyKey == null) unawaited(_loadTw());
+    if (widget.companyKey == null) unawaited(OpDate.refresh());
   }
 
   /// هل يقبل الخادم البيع بحوالة لهذه الصفحة؟ تعذّر القراءة ⇒ لا شيء (كاشٌ كما كان، بلا ملاحظةٍ لا نعرف صحّتها).
@@ -2470,7 +2478,9 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       _total > 0 &&
       (!_subscriber || _picked != null) &&
       (!_debt || (_subscriber && _picked != null && _canDebt)) &&
-      (!_twOn || _debt || _paidVia.valid);
+      (!_twOn || _debt || _paidVia.valid) &&
+      // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
+      (!_opOn || OpDate.problemOf(_opDate, OpDate.cap.value.maxDays) == null);
 
   void _addItem(SaleItem it) {
     if (_lines.any((l) => l.item.id == it.id)) return;
@@ -2513,6 +2523,8 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
     }
     setState(() => _busy = true);
     final picked = _picked;
+    // «الآن» لا يُرسل شيئاً. إعادة الإرسال بالمرجع نفسه تُرجع البيع المحفوظ بتاريخه.
+    final opAt = _opOn ? OpDate.opAtOf(_opDate) : null;
     final r = await SalesApi.sell(
       clientRef: _ref,
       payment: _debt ? 'debt' : 'cash',
@@ -2535,6 +2547,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       note: _note.text.trim(),
       companyKey: widget.companyKey,
       paidVia: _twOn && !_debt ? _paidVia : null,
+      opAt: opAt,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -2568,7 +2581,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
           if (host.mounted) showPrintResult(host, p);
         }));
       }
-      showSheetSnack(context, msg);
+      showSheetSnack(context, r.duplicate ? msg : msg + OpDate.doneSuffix(opAt));
       widget.onSold?.call(s);
       Navigator.of(context).pop(true);
       return;
@@ -2754,6 +2767,23 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
           ],
           const SizedBox(height: Sp.lg),
           _SheetText(controller: _note, icon: LucideIcons.fileText300, hint: 'sales.f_note_opt'.tr(), maxLength: 200, enabled: !_locked),
+          if (widget.companyKey == null)
+            ValueListenableBuilder<OpDateCap>(
+              valueListenable: OpDate.cap,
+              builder: (context, cap, _) => !cap.enabled
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: const EdgeInsets.only(top: Sp.lg),
+                      child: OpDatePicker(
+                        key: const ValueKey('sale-op-date'),
+                        cap: cap,
+                        value: _opDate,
+                        kind: _debt ? OpDateKind.debt : OpDateKind.sale,
+                        enabled: !_locked,
+                        onChanged: (v) => setState(() => _opDate = v),
+                      ),
+                    ),
+            ),
           const SizedBox(height: Sp.sm),
           // «إصدار فاتورة» — اختياريّ ويُحفظ على الجهاز؛ مفعَّلاً تُطبع الفاتورة بعد البيع بتصميم وصل النظام.
           ValueListenableBuilder<bool>(

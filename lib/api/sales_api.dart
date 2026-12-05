@@ -820,6 +820,9 @@ class SalesApi {
     String? note,
     required String? companyKey,
     PaidVia? paidVia,
+
+    /// «تاريخ العمليّة» (٥ ديسمبر): ISO بالثواني — null = الآن (لا يُرسل شيء). إعادة الإرسال بالمرجع نفسه تُرجع البيع المحفوظ.
+    String? opAt,
   }) async {
     // «كل الشركات» — الخطوة ٢: البيع لمشتركٍ في شركةٍ موجَّهة يطلب مرجع نافذته (الخادم يربط البيع بالمشترك الذي قُرئ من الشركة
     // نفسها — companyRoutingAllow sales-sell) ⇒ قراءة المشترك منها أوّلاً: يسكّ الخادم المرجع ويحفظه CompanyRefs ثمّ يُرفق بالبيع.
@@ -845,6 +848,7 @@ class SalesApi {
           if (note != null && note.isNotEmpty) 'note': note,
           // «بيعٌ بحوالة»: الكاش لا يُرسل شيئاً (كما كان حرفاً)، والحوالة طريقتها (+ اسم «أخرى»)
           if (paidVia != null && payment == 'cash') ...paidVia.toBody(),
+          if (opAt != null) 'op_at': opAt,
         },
       );
       return _saleFrom(_map(r.data));

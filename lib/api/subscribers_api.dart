@@ -1548,6 +1548,9 @@ class SubscribersApi {
 
     /// «الحوالات» (٢٣ نوفمبر): «استلمته» — الكاش لا يُرسل شيئاً (كما كان حرفاً)، والحوالة paid_via (+ اسم «أخرى»).
     PaidVia paidVia = PaidVia.cash,
+
+    /// «تاريخ العمليّة» (٥ ديسمبر): ISO بالثواني ([OpDate.opAtOf]) — null = الآن (لا يُرسل شيء، كما كان حرفاً).
+    String? opAt,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -1559,6 +1562,7 @@ class SubscribersApi {
           if (comment != null && comment.isNotEmpty) 'comment': comment,
           if (skipAutoWa) 'skipAutoWa': true,
           ...paidVia.toBody(),
+          if (opAt != null) 'op_at': opAt,
         },
       );
       final body = r.data ?? const {};
@@ -1623,6 +1627,9 @@ class SubscribersApi {
     required String idx,
     required double amount,
     String? comment,
+
+    /// «تاريخ العمليّة» — كالتسديد.
+    String? opAt,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -1630,6 +1637,7 @@ class SubscribersApi {
         data: {
           'amount': amount,
           if (comment != null && comment.isNotEmpty) 'comment': comment,
+          if (opAt != null) 'op_at': opAt,
         },
       );
       final body = r.data ?? const {};
@@ -1659,6 +1667,9 @@ class SubscribersApi {
 
     /// «الحوالات» (٢٣ نوفمبر): «استلمته» تحت «استلمت المبلغ» وحده — التعويض بلا مالٍ فلا طريقة له (الخادم يرفضهما معاً).
     PaidVia paidVia = PaidVia.cash,
+
+    /// «تاريخ العمليّة» — كالتسديد.
+    String? opAt,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -1668,6 +1679,7 @@ class SubscribersApi {
           'credit_kind': creditKind,
           if (comment != null && comment.isNotEmpty) 'comment': comment,
           if (creditKind == 'cash') ...paidVia.toBody(),
+          if (opAt != null) 'op_at': opAt,
         },
       );
       final body = r.data ?? const {};

@@ -25,6 +25,8 @@ import '../../../core/widgets/print_feedback.dart';
 import '../../../widgets/merged_write_lock.dart';
 import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
+import '../../../services/op_date.dart';
+import '../../../widgets/op_date_picker.dart';
 import '../../../services/employee_visibility.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -93,6 +95,10 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
 
   bool get _viaOn => TransferPay.available.value && _onOpenCompany;
 
+  /// «تاريخ العمليّة» (٥ ديسمبر): «الآن» افتراضيّاً؛ «أمس» أو يومٌ آخر حين يفتحه الخادم للصفحة (والموظّف بصلاحيّته) — للشركة المفتوحة.
+  OpDateChoice _opDate = OpDateChoice.now;
+  bool get _opOn => OpDate.cap.value.can && _onOpenCompany;
+
   final _amountCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   // 2026-07-13: checkbox داخل المودل — الافتراضي false
@@ -127,6 +133,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     _loadAutoPrint();
     // «الحوالات»: إعداد الصفحة (مرّةً كلّ دقيقة) وهل الصفّ للشركة المفتوحة
     unawaited(TransferPay.refresh());
+    unawaited(OpDate.refresh());
     if (widget.sub.companyKey != null) {
       MergedMode.isOpenKey(widget.sub.companyKey).then((v) {
         if (mounted && v != _onOpenCompany) setState(() => _onOpenCompany = v);
@@ -219,6 +226,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     if (_currentDebt <= 0) return false;
     // «الحوالات»: «أخرى» بلا اسم لا تُرسل
     if (_viaOn && !_paidVia.valid) return false;
+    // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
+    if (_opOn && OpDate.problemOf(_opDate, OpDate.cap.value.maxDays) != null) return false;
     return _effectiveAmount > 0;
   }
 
@@ -236,6 +245,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     final manualMode = ManualWaPrefs.enabled.value;
     // «الحوالات»: لقطةٌ قبل الانتظار — الكاش (أو الميزة مطفأة) لا يُرسل شيئاً
     final paidVia = _viaOn ? _paidVia : PaidVia.cash;
+    // «تاريخ العمليّة»: «الآن» لا يُرسل شيئاً
+    final opAt = _opOn ? OpDate.opAtOf(_opDate) : null;
     final result = await MergedOps.write(widget.sub, () => SubscribersApi.payDebt(
       idx: idx,
       // ⚠️ حين يكون «كامل الدين» مفعّلاً نرسل **العلَم لا الرقم**:
@@ -246,6 +257,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       comment: _notesCtrl.text.trim().isEmpty ? null : _notesCtrl.text.trim(),
       skipAutoWa: manualMode,
       paidVia: paidVia,
+      opAt: opAt,
     ));
     if (!mounted) return;
     setState(() {
@@ -264,7 +276,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       context,
       sub: widget.sub,
       op: OpWaKind.pay,
-      okText: tl('تم التسديد بنجاح'),
+      okText: tl('تم التسديد بنجاح') + OpDate.doneSuffix(opAt),
       pressedAt: pressedAt,
       wa: result.wa,
       manual: manualMode,
@@ -416,6 +428,21 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                             value: _paidVia,
                             enabled: !_submitting && !_done,
                             onChanged: (v) => setState(() => _paidVia = v),
+                          ),
+                        ),
+                ),
+                ValueListenableBuilder<OpDateCap>(
+                  valueListenable: OpDate.cap,
+                  builder: (context, cap, _) => !cap.enabled || !_onOpenCompany
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: Sp.lg),
+                          child: OpDatePicker(
+                            cap: cap,
+                            value: _opDate,
+                            kind: OpDateKind.pay,
+                            enabled: !_submitting && !_done,
+                            onChanged: (v) => setState(() => _opDate = v),
                           ),
                         ),
                 ),
