@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/network_devices_api.dart';
 import '../../core/platform/app_platform.dart';
@@ -1442,7 +1443,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       VoiceAction.statement => ('كشف الحساب', LucideIcons.fileText300),
       VoiceAction.movements => ('سجل الحركات', LucideIcons.history300),
       VoiceAction.call => ('اتّصل', LucideIcons.phone300),
-      VoiceAction.whatsapp => ('واتساب', LucideIcons.messageCircle300),
+      VoiceAction.whatsapp => ('واتساب', ChannelIcons.whatsapp),
       VoiceAction.extend => ('مدّد', LucideIcons.calendarPlus300),
       VoiceAction.changePackage => ('غيّر الباقة', LucideIcons.package300),
       VoiceAction.edit => ('عدّل', LucideIcons.pencil300),

@@ -3,6 +3,19 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+/// الشعاران نفسهما كأيقونات خطّ (assets/fonts/channel_glyphs.ttf — يُبنى بـ~/release_work/channel_icons_1206/build_channel_font.py من
+/// مسارَي هذا الملفّ) لكلّ مكانٍ يأخذ IconData (رأس نافذة، زرّ، شريحة…): يتلوّنان ويُصغَّران كأيّ LucideIcons، ولا ينقلبان بالعربيّة.
+abstract final class ChannelIcons {
+  static const String _family = 'ChannelGlyphs';
+  static const IconData whatsapp = IconData(0xE001, fontFamily: _family);
+
+  /// الطائرة وحدها (وزن أيقونات التطبيق الرفيعة).
+  static const IconData telegram = IconData(0xE002, fontFamily: _family);
+
+  /// الشعار كاملاً (دائرة مملوءة وطائرة مفرّغة).
+  static const IconData telegramFull = IconData(0xE003, fontFamily: _family);
+}
+
 /// شعارا واتساب وتلغرام مرسومان من مسارهما (Simple Icons — CC0) بلا حزمةٍ ولا صورة: يتبعان اللون والحجم كأيّ أيقونة.
 enum BrandGlyphKind {
   /// الحلقة وسمّاعة الهاتف — رفيعةٌ بطبعها (سُمك الحلقة ≈ ١٫٧ من ٢٤).

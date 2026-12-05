@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/ai_api.dart';
@@ -623,14 +624,14 @@ class _AnswerActions extends StatelessWidget {
           children: [
             if (s?.telegram case final tg?)
               _PillButton(
-                icon: LucideIcons.send300,
+                icon: ChannelIcons.telegram,
                 label: 'ai.support_telegram'.tr(),
                 tone: AppTone.telegram,
                 onTap: () => onLaunch(tg),
               ),
             if (s?.whatsapp case final wa?)
               _PillButton(
-                icon: LucideIcons.messageCircle300,
+                icon: ChannelIcons.whatsapp,
                 label: 'ai.support_whatsapp'.tr(),
                 tone: AppTone.whatsapp,
                 onTap: () => onLaunch(wa),

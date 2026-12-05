@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/field_team_api.dart';
 import '../../core/util/bidi.dart';
@@ -331,7 +332,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 const SizedBox(width: Sp.x6),
                 FieldIconButton(
                   key: const ValueKey('field-tech-wa'),
-                  icon: LucideIcons.messageCircle300,
+                  icon: ChannelIcons.whatsapp,
                   tone: AppTone.success,
                   tooltip: tl('واتساب {0}', [tech.fullName]),
                   onTap: () => unawaited(fieldWhatsApp(context, tech!.phone)),
@@ -480,7 +481,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                   ),
                   FieldQuickLink(
                     key: const ValueKey('field-sub-wa'),
-                    icon: LucideIcons.messageCircle300,
+                    icon: ChannelIcons.whatsapp,
                     label: tl('واتساب'),
                     tone: AppTone.success,
                     onTap: () => unawaited(fieldWhatsApp(context, sub!.mainPhone)),
@@ -519,7 +520,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                     ),
                     FieldQuickLink(
                       key: const ValueKey('field-sub-wa2'),
-                      icon: LucideIcons.messageCircle300,
+                      icon: ChannelIcons.whatsapp,
                       label: tl('واتساب'),
                       tone: AppTone.success,
                       onTap: () => unawaited(fieldWhatsApp(context, sub.otherPhone)),

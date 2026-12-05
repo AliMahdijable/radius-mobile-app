@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/subscriber_contacts_api.dart';
 import '../../../core/util/bidi.dart';
@@ -254,7 +255,7 @@ class _ContactsSheetState extends State<_ContactsSheet> {
           const SizedBox(height: Sp.md),
           _field(tl('رقم واتساب ثانٍ'), _wa, '07801234567', 'wa_phone2', icon: LucideIcons.phone300, type: TextInputType.phone),
           const SizedBox(height: Sp.md),
-          _field(tl('تلغرام — المعرّف أو الرقم'), _tg, tl('{0} أو 07…', [iso('@name')]), 'tg_contact', icon: LucideIcons.send300, type: TextInputType.text),
+          _field(tl('تلغرام — المعرّف أو الرقم'), _tg, tl('{0} أو 07…', [iso('@name')]), 'tg_contact', icon: ChannelIcons.telegram, type: TextInputType.text),
         ],
       ),
       footer: SheetFooterBar(

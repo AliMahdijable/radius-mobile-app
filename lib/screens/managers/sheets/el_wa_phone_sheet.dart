@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/el_managers_api.dart';
 import '../../../core/widgets/app_sheet.dart';
@@ -64,7 +65,7 @@ class _ElWaPhoneSheetState extends State<_ElWaPhoneSheet> {
     final had = widget.manager.waPhone != null;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.messageCircle300,
+        icon: ChannelIcons.whatsapp,
         title: had ? tl('رقم واتساب المدير') : tl('أضف رقم واتساب'),
         subtitle: widget.manager.name,
         tint: AppColors.channelWhatsApp,

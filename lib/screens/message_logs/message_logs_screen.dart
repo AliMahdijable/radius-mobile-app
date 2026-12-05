@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/broadcast_api.dart';
 import '../../core/widgets/design_sheet.dart';
@@ -717,7 +718,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
     }
     final isTg = ch == 'telegram';
     final color = isTg ? AppColors.channelTelegram : AppColors.channelWhatsApp;
-    final icon = isTg ? LucideIcons.send300 : LucideIcons.messageCircle300;
+    final icon = isTg ? ChannelIcons.telegram : ChannelIcons.whatsapp;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
       decoration: BoxDecoration(

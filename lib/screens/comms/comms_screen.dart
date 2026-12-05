@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/broadcast_api.dart';
 import '../../api/company_route.dart';
@@ -141,7 +142,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'wa_status',
           group: AppModuleGroup.comms,
           locked: !Perms.has('whatsapp.connect'),
-          icon: LucideIcons.messageCircle300,
+          icon: ChannelIcons.whatsapp,
           tone: AppTone.whatsapp,
           brandGlyph: AppColors.channelWhatsApp,
           title: tl('واتساب'),
@@ -156,7 +157,7 @@ List<CommsEntry> buildCommsEntries() {
           id: 'telegram',
           group: AppModuleGroup.comms,
           locked: !Perms.hasAny(tgGate),
-          icon: LucideIcons.send300,
+          icon: ChannelIcons.telegram,
           tone: AppTone.telegram,
           brandGlyph: AppColors.channelTelegram,
           title: tl('تلغرام'),

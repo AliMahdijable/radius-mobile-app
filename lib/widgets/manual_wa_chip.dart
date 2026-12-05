@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../services/manual_wa_prefs.dart';
 import '../services/wa_targets.dart';
@@ -368,7 +369,7 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
                         borderRadius: BorderRadius.circular(R.chip),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(LucideIcons.messageCircle300, color: accent, size: 20),
+                      child: Icon(ChannelIcons.whatsapp, color: accent, size: 20),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

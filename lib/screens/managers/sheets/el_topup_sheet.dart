@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/el_managers_api.dart';
 import '../../../api/topup_fee_api.dart';
@@ -472,7 +473,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
               controlAffinity: ListTileControlAffinity.leading,
               value: hasWa && _notifyWa,
               onChanged: hasWa && !_locked ? (v) => setState(() => _notifyWa = v ?? false) : null,
-              title: _notifyTitle(LucideIcons.send300, AppColors.channelWhatsApp,
+              title: _notifyTitle(ChannelIcons.whatsapp, AppColors.channelWhatsApp,
                   hasWa ? tl('رسالة واتساب — {0}', [m.waPhone]) : tl('رسالة واتساب — لا رقم له (أضفه من بطاقته)')),
             ),
           ],

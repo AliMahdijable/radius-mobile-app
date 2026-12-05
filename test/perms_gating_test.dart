@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/archive_info.dart';
 import 'package:rad_mysvcs/api/cards_api.dart';
@@ -328,8 +329,9 @@ void main() {
       _offline();
       PermissionsService.debugSet(isEmployee: true);
       await showScreen(t, const CommsScreen());
+      // شعار تلغرام (٦ ديسمبر — رموز القنوات «ب») بدل طائرة الورق العامّة
       final tile = find.ancestor(
-          of: find.byIcon(LucideIcons.send300), matching: moduleCards);
+          of: find.byIcon(ChannelIcons.telegram), matching: moduleCards);
       expect(tile, findsOneWidget);
       expect(find.descendant(of: tile, matching: find.byType(PermLockIcon)),
           findsOneWidget);

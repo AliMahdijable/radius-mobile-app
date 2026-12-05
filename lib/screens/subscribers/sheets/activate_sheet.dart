@@ -6,6 +6,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../api/cards_api.dart';
@@ -1792,7 +1793,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       children: [
         _CardNote(
           tone: AppTone.warning,
-          icon: LucideIcons.messageCircle300,
+          icon: ChannelIcons.whatsapp,
           text: tl('موقع الشحن يطلب تأكيد رقم هاتف المشترك بالواتساب قبل تفعيله: يُرسل رمزٌ لرقمه، والمشترك يخبرك به.'),
           maxLines: 4,
         ),

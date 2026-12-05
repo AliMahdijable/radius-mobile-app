@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/util/bidi.dart';
@@ -164,7 +165,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
               ),
               IconButton(
                 tooltip: tl('واتساب'),
-                icon: const Icon(LucideIcons.messageCircle300, size: 20, color: AppColors.channelWhatsApp),
+                icon: const Icon(ChannelIcons.whatsapp, size: 20, color: AppColors.channelWhatsApp),
                 onPressed: () => openManualWa(phone: phone, message: '', context: context),
               ),
             ],
@@ -243,9 +244,9 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
       case FiberVerdictKind.fiberHome:
       case FiberVerdictKind.onuDown:
         actions.add((tl('وضع الفنّي'), LucideIcons.wrench300, tech));
-        if (hasPhone) actions.add((tl('طمئِن المشترك'), LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، شفنا الخلل بخطّك والفنّي راح يتواصل وياك قريباً.')));
+        if (hasPhone) actions.add((tl('طمئِن المشترك'), ChannelIcons.whatsapp, () => wa('مشتركنا العزيز، شفنا الخلل بخطّك والفنّي راح يتواصل وياك قريباً.')));
       case FiberVerdictKind.power:
-        if (hasPhone) actions.add((tl('طمئِنه بالواتساب'), LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، جهاز الإنترنت عندك مطفأ لانقطاع الكهرباء. يرجع النت وحده لمّا ترجع الكهرباء.')));
+        if (hasPhone) actions.add((tl('طمئِنه بالواتساب'), ChannelIcons.whatsapp, () => wa('مشتركنا العزيز، جهاز الإنترنت عندك مطفأ لانقطاع الكهرباء. يرجع النت وحده لمّا ترجع الكهرباء.')));
       case FiberVerdictKind.outage:
         final e = _m.outages.where((x) => onu != null && x.onuKeys.contains(onu.key)).firstOrNull;
         if (e != null) {

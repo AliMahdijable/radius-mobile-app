@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/util/format.dart';
@@ -1176,7 +1177,7 @@ class _PhoneCell extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             _MiniAction(
-              icon: LucideIcons.messageCircle300,
+              icon: ChannelIcons.whatsapp,
               color: AppColors.success,
               tooltip: 'subscribers.op_whatsapp'.tr(),
               onTap: () => launchUrl(Uri.parse('https://wa.me/$digits'), mode: LaunchMode.externalApplication),

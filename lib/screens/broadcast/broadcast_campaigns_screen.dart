@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/broadcast_api.dart';
 import '../../theme/colors.dart';
@@ -137,7 +138,7 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
       )),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          Icon(c.appOnly ? LucideIcons.smartphone300 : (c.telegram > 0 && c.telegram >= c.total ? LucideIcons.send300 : LucideIcons.messageCircle300),
+          Icon(c.appOnly ? LucideIcons.bellRing300 : (c.telegram > 0 && c.telegram >= c.total ? ChannelIcons.telegram : ChannelIcons.whatsapp),
               size: 16, color: AppColors.brandAccent),
           const SizedBox(width: Sp.sm),
           Expanded(

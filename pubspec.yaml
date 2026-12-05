@@ -296,3 +296,8 @@ flutter:
           weight: 600
         - asset: assets/fonts/Alexandria-700.ttf
           weight: 700
+    # شعارا القنوات (٦ ديسمبر — رموز «قناة الإرسال» «ب»): واتساب U+E001 وتلغرام U+E002/E003 — خطّ أيقوناتٍ من مسارَي Simple Icons
+    # (CC0)، يُبنى بـ~/release_work/channel_icons_1206/build_channel_font.py. يُستعمل عبر ChannelIcons (lib/widgets/brand_glyphs.dart).
+    - family: ChannelGlyphs
+      fonts:
+        - asset: assets/fonts/channel_glyphs.ttf

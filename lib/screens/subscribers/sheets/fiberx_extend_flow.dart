@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/subscribers_api.dart';
 import '../../../core/widgets/design_sheet.dart';
@@ -20,7 +20,7 @@ Future<void> showFiberxExtendFlow(BuildContext context, Subscriber sub) async {
     message:
         tl('سيُرسل فايبر اكس للمشترك رسالة واتساب ليمدّد اشتراكه من تطبيقهم. متابعة؟'),
     confirmLabel: tl('أرسل رسالة التمديد'),
-    icon: LucideIcons.messageCircle300,
+    icon: ChannelIcons.whatsapp,
   );
   if (go != true || !context.mounted) return;
   var r = await SubscribersApi.fiberxExtendNotice(idx: idx);
@@ -32,7 +32,7 @@ Future<void> showFiberxExtendFlow(BuildContext context, Subscriber sub) async {
       message:
           tl('{0}\n\nإرسالها ثانيةً؟', [r.message ?? tl('أُرسلت رسالة التمديد لهذا المشترك قبل قليل')]),
       confirmLabel: tl('أرسلها ثانيةً'),
-      icon: LucideIcons.messageCircle300,
+      icon: ChannelIcons.whatsapp,
       tone: AppTone.warning,
     );
     if (again != true || !context.mounted) return;

@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/balance_requests_api.dart';
@@ -290,7 +291,7 @@ class _ParentCard extends StatelessWidget {
         if (wa != null)
           _RoundAction(
             key: const ValueKey('balreq-parent-wa'),
-            icon: LucideIcons.messageCircle300,
+            icon: ChannelIcons.whatsapp,
             label: tl('واتساب'),
             tone: AppTone.whatsapp,
             onTap: () => _open(context, Uri.parse('https://wa.me/${waPhone(wa)}')),

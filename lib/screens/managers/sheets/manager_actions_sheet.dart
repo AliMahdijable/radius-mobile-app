@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/managers_api.dart';
 import '../../../core/util/format.dart';
@@ -31,7 +32,7 @@ enum ManagerAction {
   // 2026-09-13: ربط المدير الفرعيّ ببوت تلغرام الأب.
   // ⚠️ عمليّةٌ مستقلّة لا خيارٌ داخل «إرسال معلومات»: الربط يسبق أيّ
   // إرسال، وإخفاؤه داخل صفيحة إرسالٍ يعني ألّا يجده من لم يُرسل بعد.
-  linkTelegram('managers.action_link_telegram', LucideIcons.send300),
+  linkTelegram('managers.action_link_telegram', ChannelIcons.telegram),
   // 2026-08-26: إظهار كلمة السرّ الحاليّة (طلب المستخدم).
   // مصدرها whatsapp_sessions.admin_password_encrypted — الأدمن الفرعي
   // يجب يسجّل دخول مرّة أولاً حتى تُخزَّن.

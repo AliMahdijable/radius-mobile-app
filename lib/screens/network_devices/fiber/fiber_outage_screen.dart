@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../api/broadcast_api.dart';
@@ -431,7 +432,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            const FiberIconBox(LucideIcons.messageCircle300, tone: AppTone.whatsapp, size: 32),
+            const FiberIconBox(ChannelIcons.whatsapp, tone: AppTone.whatsapp, size: 32),
             const SizedBox(width: Sp.sm),
             Expanded(
               child: Text(ended ? tl('بلّغهم إنّه رجع') : tl('بلّغ المتأثرين بالواتساب'),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/manager_debts_api.dart';
 import '../../../api/managers_api.dart';
@@ -734,7 +735,7 @@ class _NotifyToggles extends StatelessWidget {
                           .copyWith(fontSize: 11),
                     )
                   : null,
-              secondary: const Icon(LucideIcons.send300,
+              secondary: const Icon(ChannelIcons.telegram,
                   size: 18, color: AppColors.channelTelegram),
               contentPadding: EdgeInsets.zero,
             ),

@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../core/platform/app_platform.dart';
 import '../../core/util/ar_date.dart';
@@ -1913,7 +1914,7 @@ class _MergedWaSheet extends StatelessWidget {
     final hasOpen = wa.rows.any((r) => openAdmin != null && openAdmin!.isNotEmpty && r.company.adminId == openAdmin);
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.messageCircle300,
+        icon: ChannelIcons.whatsapp,
         title: 'dashboard.wa_sheet_title'.tr(),
         subtitle: 'dashboard.wa_merged'.tr(args: ['${wa.connected}', '${wa.total}']),
         onClose: () => Navigator.of(context).pop(),
@@ -1921,7 +1922,7 @@ class _MergedWaSheet extends StatelessWidget {
       footer: canOpen && hasOpen
           ? SheetFooterBar(
               label: 'dashboard.wa_open_mine'.trm(),
-              icon: LucideIcons.messageCircle300,
+              icon: ChannelIcons.whatsapp,
               enabled: true,
               busy: false,
               onPressed: () => Navigator.of(context).pop(true),

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../renew/renew_settings_card.dart';
@@ -922,7 +923,7 @@ class _VariableHint extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 3),
-            child: Icon(LucideIcons.messageCircle300,
+            child: Icon(ChannelIcons.whatsapp,
                 size: 15, color: AppColors.channelWhatsApp),
           ),
           const SizedBox(width: Sp.sm),

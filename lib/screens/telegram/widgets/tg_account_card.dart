@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/tg_account_api.dart';
 import '../../../core/util/bidi.dart';
@@ -154,7 +155,7 @@ class _TgAccountCardState extends State<TgAccountCard> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(children: [
-              const Icon(LucideIcons.send300, size: 17, color: _tgBlue),
+              const Icon(ChannelIcons.telegram, size: 17, color: _tgBlue),
               const SizedBox(width: Sp.sm),
               Expanded(child: Text(tl('طريقة الإرسال بتلغرام'), style: AppType.label(color: AppColors.textHi))),
               if (_busy) const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -534,7 +535,7 @@ class _TgLinkSheetState extends State<TgLinkSheet> {
     final passwordStage = _stage == _Stage.password;
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send300,
+        icon: ChannelIcons.telegram,
         title: tl('ربط حسابك على تلغرام'),
         subtitle: tl('ترسل رسائل تلغرام من حسابك بدل البوت'),
         onClose: () => Navigator.of(context).pop(false),

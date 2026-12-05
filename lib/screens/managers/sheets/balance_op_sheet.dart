@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/manager_debts_api.dart';
 import '../../../api/managers_api.dart';
@@ -697,7 +698,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   : null,
               title: Row(
                 children: [
-                  const Icon(LucideIcons.send300,
+                  const Icon(ChannelIcons.whatsapp,
                       size: 14, color: AppColors.channelWhatsApp),
                   const SizedBox(width: 6),
                   Expanded(
@@ -765,7 +766,7 @@ class _BalanceOpSheetState extends State<_BalanceOpSheet> {
                   : null,
               title: Row(
                 children: [
-                  Icon(LucideIcons.send300,
+                  Icon(ChannelIcons.telegram,
                       size: 14, color: AppColors.channelTelegram),
                   const SizedBox(width: 6),
                   Expanded(

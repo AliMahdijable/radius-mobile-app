@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
@@ -522,7 +523,7 @@ class _QrLoginSheetState extends State<_QrLoginSheet> {
                       valueColor: AlwaysStoppedAnimation(Colors.white),
                     ),
                   )
-                : const Icon(LucideIcons.messageCircle300, size: 14),
+                : const Icon(ChannelIcons.whatsapp, size: 14),
             label: Text(
               'qr_login.send_wa'.tr(),
               style: AppType.button(color: Colors.white)

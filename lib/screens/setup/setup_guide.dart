@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/setup_guide_api.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -664,14 +665,14 @@ class _StepRow extends StatelessWidget {
                         _SmallButton(
                           key: const ValueKey('setup-channel-whatsapp'),
                           label: tl('واتساب'),
-                          icon: LucideIcons.messageCircle300,
+                          icon: ChannelIcons.whatsapp,
                           tone: AppTone.whatsapp,
                           onTap: () => openSetupStep(context, SetupStepId.channel),
                         ),
                         _SmallButton(
                           key: const ValueKey('setup-channel-telegram'),
                           label: tl('تلغرام'),
-                          icon: LucideIcons.send300,
+                          icon: ChannelIcons.telegram,
                           tone: AppTone.telegram,
                           onTap: () => openSetupStep(context, SetupStepId.channel, telegram: true),
                         ),

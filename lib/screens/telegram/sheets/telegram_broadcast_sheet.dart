@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/broadcast_api.dart' as bc;
 import '../../../api/telegram_api.dart';
@@ -222,7 +223,7 @@ class _BroadcastSheetState extends State<_BroadcastSheet> {
   Widget build(BuildContext context) {
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send300,
+        icon: ChannelIcons.telegram,
         title: tl('إرسال عام عبر تلغرام'),
         subtitle: tl('رسالة لكل المشتركين المربوطين بالبوت'),
         tint: AppColors.channelTelegram,
@@ -414,7 +415,7 @@ class _TgFilteredConfirm extends StatelessWidget {
     ];
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send300,
+        icon: ChannelIcons.telegram,
         title: tl('تأكيد الإرسال عبر تلغرام'),
         subtitle: tl('المربوطون المدينون — بالتحديد'),
         tint: AppColors.channelTelegram,

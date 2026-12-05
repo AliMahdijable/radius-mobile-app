@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/big_subscribers_api.dart';
 import '../../../api/subscribers_api.dart';
@@ -300,7 +301,7 @@ class _BindingsSheetState extends State<_BindingsSheet> {
                   borderRadius: BorderRadius.circular(R.button),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(LucideIcons.send300,
+                child: const Icon(ChannelIcons.telegram,
                     size: 15, color: AppColors.channelTelegram),
               ),
               const SizedBox(width: 10),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/manager_debts_api.dart';
 import '../../../api/managers_api.dart';
@@ -310,7 +311,7 @@ class _ChannelPicker extends StatelessWidget {
             Expanded(
               child: _ChannelTile(
                 label: tl('واتساب'),
-                icon: LucideIcons.messageCircle300,
+                icon: ChannelIcons.whatsapp,
                 color: AppColors.channelWhatsApp,
                 softBg: AppColors.channelWhatsAppSoftBg,
                 selected: value == _Channel.whatsapp,
@@ -322,7 +323,7 @@ class _ChannelPicker extends StatelessWidget {
             Expanded(
               child: _ChannelTile(
                 label: tl('تلغرام'),
-                icon: LucideIcons.send300,
+                icon: ChannelIcons.telegram,
                 color: AppColors.channelTelegram,
                 softBg: AppColors.channelTelegramSoftBg,
                 selected: value == _Channel.telegram,

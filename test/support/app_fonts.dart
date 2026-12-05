@@ -22,6 +22,9 @@ Future<void> loadAppFonts() async {
     );
   }
   await loader.load();
+  // شعارا القنوات (ChannelIcons — ٦ ديسمبر): خطّ أيقونات التطبيق نفسه — بلاه يُرسمان مربّعين باللقطات
+  final glyphs = FontLoader('ChannelGlyphs')..addFont(rootBundle.load('assets/fonts/channel_glyphs.ttf'));
+  await glyphs.load();
 }
 
 /// خطوط «الخطّ» الخمسة الأخرى (تصميم V4، ٣٠ نوفمبر) فوق خطّ التطبيق — لاختبارات التبديل ولقطاته وحدها؛ بقيّة الاختبارات لا تحتاجها

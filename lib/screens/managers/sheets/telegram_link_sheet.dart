@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../api/managers_api.dart';
@@ -202,7 +203,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
     Theme.of(context); // theme-dep (dark-mode)
     return DesignSheet(
       header: SheetHeaderBar(
-        icon: LucideIcons.send300,
+        icon: ChannelIcons.telegram,
         title: tl('ربط تلغرام'),
         subtitle: widget.manager.username,
         onClose: () => Navigator.of(context).pop(_dirty),
@@ -279,7 +280,7 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
             children: [
               Expanded(
                 child: _actionBtn(
-                  icon: LucideIcons.messageCircle300,
+                  icon: ChannelIcons.whatsapp,
                   label: tl('إرسال بواتساب'),
                   color: AppColors.channelWhatsApp,
                   // ⚠️ معطّلٌ بسببٍ ظاهر لا مخفيّ: الإخفاء يجعل المدير

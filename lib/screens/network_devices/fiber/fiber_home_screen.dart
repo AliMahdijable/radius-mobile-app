@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/vsol_olt_api.dart';
 import '../../../core/platform/desktop_layout.dart';
@@ -382,7 +383,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
               );
               final notify = OutlinedButton.icon(
                 onPressed: () => _push(FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey, focusNotify: true)),
-                icon: Icon(LucideIcons.messageCircle300, size: 16, color: AppColors.brandLight),
+                icon: Icon(ChannelIcons.whatsapp, size: 16, color: AppColors.brandLight),
                 label: Text(tl('بلّغهم بالواتساب'), style: AppType.bodyStrong(color: AppColors.brandLight), maxLines: 1, overflow: TextOverflow.ellipsis),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44), side: BorderSide(color: AppColors.brandSoftBorder)),
               );

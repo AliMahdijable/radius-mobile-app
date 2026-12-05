@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../api/payment_voids_api.dart';
 import '../../../core/util/ar_date.dart';
@@ -547,13 +548,13 @@ _ActionMeta _actionMeta(String at, String desc, {num amount = 0}) {
       return _ActionMeta(tl('إزالة خصم'), LucideIcons.tag300, AppColors.warning);
     case 'WHATSAPP_SEND_MESSAGE':
       return _ActionMeta(
-          tl('إرسال واتساب'), LucideIcons.messageCircle300, AppColors.channelWhatsApp);
+          tl('إرسال واتساب'), ChannelIcons.whatsapp, AppColors.channelWhatsApp);
     case 'WHATSAPP_CONNECT':
       return _ActionMeta(
-          tl('اتصال واتساب'), LucideIcons.smartphone300, AppColors.channelWhatsApp);
+          tl('اتصال واتساب'), ChannelIcons.whatsapp, AppColors.channelWhatsApp);
     case 'WHATSAPP_DISCONNECT':
       return _ActionMeta(
-          tl('فصل واتساب'), LucideIcons.smartphone300, AppColors.warning);
+          tl('فصل واتساب'), ChannelIcons.whatsapp, AppColors.warning);
     case 'WHATSAPP_TEMPLATE_SAVE':
       return _ActionMeta(
           tl('حفظ قالب WA'), LucideIcons.fileText300, AppColors.channelWhatsApp);

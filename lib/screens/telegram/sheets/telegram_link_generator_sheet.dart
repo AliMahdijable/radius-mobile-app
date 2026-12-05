@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../api/big_subscribers_api.dart';
@@ -549,7 +550,7 @@ class _GeneratorSheetState extends State<_GeneratorSheet> {
                           height: 14,
                           child: CircularProgressIndicator(
                               strokeWidth: 1.5, color: Colors.white))
-                      : const Icon(LucideIcons.messageCircle300, size: 16),
+                      : const Icon(ChannelIcons.whatsapp, size: 16),
                   label: Text(tl('أرسل عبر واتساب'),
                       style: TextStyle(
                         fontFamily: AppType.family,

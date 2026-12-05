@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/device_probe_api.dart';
@@ -1723,7 +1724,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           ),
         if (phone.isNotEmpty)
           SubAction(
-            icon: LucideIcons.messageCircle300,
+            icon: ChannelIcons.whatsapp,
             label: 'subscribers.op_whatsapp'.tr(),
             color: AppColors.success,
             onTap: () =>
@@ -3247,7 +3248,7 @@ class _SubscriberHero extends StatelessWidget {
       field: _tgField(tg),
       onTapValue: open,
       onCopy: () => copyToClipboard(context, phone ? localPhone(tg) : tg, label: phone ? tl('الرقم') : tl('المعرّف')),
-      trail: _OnBrandIcon(icon: LucideIcons.send300, size: 16, color: AppColors.channelTelegram, onTap: open),
+      trail: _OnBrandIcon(icon: ChannelIcons.telegram, size: 16, color: AppColors.channelTelegram, onTap: open),
     );
   }
 

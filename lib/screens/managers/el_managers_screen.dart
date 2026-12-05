@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/el_managers_api.dart';
 import '../../api/managers_api.dart';
@@ -363,7 +364,7 @@ class _ElManagerTile extends StatelessWidget {
                     // واتساب الإشعار: رقم جلسته (لا يُعدَّل) أو المحفوظ (يُعدَّل)، وبلا رقم «أضف رقم واتساب»
                     if (m.waPhone != null)
                       _chip(
-                        icon: LucideIcons.messageCircle300,
+                        icon: ChannelIcons.whatsapp,
                         label: tl('واتساب'),
                         value: m.waPhone!,
                         color: AppColors.channelWhatsApp,

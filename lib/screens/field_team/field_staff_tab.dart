@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/field_team_api.dart';
 import '../../core/util/bidi.dart';
@@ -250,7 +251,7 @@ class FieldTeamLinkCard extends StatelessWidget {
             ),
             FieldOutlineButton(
               key: const ValueKey('field-link-wa'),
-              icon: LucideIcons.messageCircle300,
+              icon: ChannelIcons.whatsapp,
               tone: AppTone.success,
               label: tl('أرسله بالواتساب'),
               onTap: () => unawaited(fieldWhatsApp(context, null, text: tl('تطبيق فريق الصيانة والمبيعات: {0}', [kFieldTeamAppUrl]))),
@@ -494,7 +495,7 @@ class FieldCredentialsView extends StatelessWidget {
         ),
         FieldOutlineButton(
           key: const ValueKey('field-cred-wa'),
-          icon: LucideIcons.messageCircle300,
+          icon: ChannelIcons.whatsapp,
           tone: AppTone.success,
           label: hasPhone ? tl('أرسلها له بالواتساب') : tl('أرسلها بالواتساب'),
           onTap: () => unawaited(fieldWhatsApp(context, phone, text: msg)),

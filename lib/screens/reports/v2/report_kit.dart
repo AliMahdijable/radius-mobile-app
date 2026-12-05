@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../../core/util/bidi.dart';
 import '../../../core/util/fit_hint.dart';
@@ -2264,7 +2265,7 @@ class RpExportBar extends StatelessWidget {
         const SizedBox(width: Sp.sm),
         b(LucideIcons.sheet300, 'Excel', AppColors.success, onExcel),
         const SizedBox(width: Sp.sm),
-        b(LucideIcons.messageCircle300, tl('واتساب'), AppColors.channelWhatsApp, onShare),
+        b(ChannelIcons.whatsapp, tl('واتساب'), AppColors.channelWhatsApp, onShare),
       ],
     );
   }
