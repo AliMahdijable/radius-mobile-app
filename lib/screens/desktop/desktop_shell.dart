@@ -25,6 +25,7 @@ import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
 import '../account/company_switch_sheet.dart';
 import '../app_modules.dart';
+import '../more_modules_screen.dart' show moreSections, modulePending;
 import '../search/quick_search_overlay.dart';
 import '../settings_screen.dart';
 import '../top_actions.dart';
@@ -73,34 +74,9 @@ class _DesktopShellState extends State<DesktopShell> {
   static const double _maxDevicesContent = 1680;
   static const double _devicesZoom = 1.2;
 
-  static const _moduleOrder = [
-    // المشروع الوطنيّ أوّلاً بترتيب الهاتف — بلاها تُفرز كلّها «‎-1» وترتيبها بينها غير ثابت.
-    'national_work',
-    'national_tickets',
-    'national_sessions',
-    'national_team',
-    'national_wallet',
-    'national_money',
-    'national_reports',
-    'national_notes',
-    'managers',
-    'employees',
-    'packages',
-    'discounts',
-    'subscriber_prices',
-    'cards',
-    'reports',
-    'expenses',
-    'settlements',
-    'topup',
-    'sales',
-    // «التواصل» (٢٠ نوفمبر): التبليغات وحالة الرسائل وتلغرام وقسم الواتساب بالإعدادات — بندٌ واحد.
-    'comms',
-    'tickets',
-    'portal',
-    'el_transfer',
-    'el_required_cards',
-  ];
+  // ترتيب الأقسام ومجموعاتها من «قوائم أخرى» نفسها ([moreSections] — ٦ ديسمبر، المالك: «قوائم نسخة الحاسوب الجانبيّة هم رتبها
+  // تصميم»): المال والتقارير · المشتركون والخدمات · الأسعار والباقات · الفريق والحسابات · التواصل والبوّابة (+ الوطنيّ وايرث لنك) —
+  // الهاتف والحاسبة بترتيبٍ واحد، وقسمٌ جديد بلا مجموعة يقع في «أخرى» فلا يضيع.
 
   late String _section = _tabId(widget.currentTab);
   final Map<String, GlobalKey<NavigatorState>> _navKeys = {};
@@ -338,6 +314,11 @@ class _DesktopShellState extends State<DesktopShell> {
                 builder: (context, _) => _nav(),
               ),
             ),
+            Divider(height: 1, thickness: 1, color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.xs, Sp.sm, 0),
+              child: _item('settings', LucideIcons.settings300, 'settings.title'.tr(), tone: AppTone.neutral),
+            ),
             _collapseButton(),
             Divider(height: 1, thickness: 1, color: AppColors.border),
             _userCard(),
@@ -392,49 +373,44 @@ class _DesktopShellState extends State<DesktopShell> {
   }
 
   Widget _nav() {
-    final modules = buildAppModules()
-      ..sort((a, b) => _moduleOrder.indexOf(a.id).compareTo(_moduleOrder.indexOf(b.id)));
-    List<Widget> group(AppModuleGroup g) => [
-          for (final m in modules.where((m) => m.group == g))
+    final modules = buildAppModules();
+    final attention = AlertsService.count.value;
+    return ListView(
+      key: const ValueKey('desk-sidebar'),
+      padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.sm, Sp.sm, Sp.md),
+      children: [
+        // الأساس بلا عنوان: الرئيسيّة والمشتركون والأجهزة — ثمّ الأقسام بمجموعات «قوائم أخرى»
+        _item('tab:0', LucideIcons.layoutDashboard300, 'desktop.title_dashboard'.tr(), tone: AppTone.brand),
+        _item('tab:1', LucideIcons.users300, 'nav.subscribers'.tr(),
+            tone: AppTone.info, badge: attention > 0 ? attention : null),
+        _item('tab:2', LucideIcons.router300, 'nav.devices'.tr(), tone: AppTone.success),
+        for (final sec in moreSections(modules)) ...[
+          _groupTitle(sec.title, key: ValueKey('desk-group-${sec.key}')),
+          for (final m in sec.modules)
             _item('mod:${m.id}', m.icon, m.title,
+                tone: m.tone,
+                glyph: m.brandGlyph,
                 subtitle: m.subtitle,
                 root: m.page,
                 locked: m.locked,
                 unavailable: m.unavailable,
-                badge: (m.badge ?? 0) > 0 ? m.badge : null),
-        ];
-    final finance = group(AppModuleGroup.finance);
-    final comms = group(AppModuleGroup.comms);
-    final earthlink = group(AppModuleGroup.earthlink);
-    final attention = AlertsService.count.value;
-    return ListView(
-      key: const ValueKey('desk-sidebar'),
-      padding: const EdgeInsets.fromLTRB(Sp.sm, Sp.xs, Sp.sm, Sp.md),
-      children: [
-        _groupTitle('nav.home'.tr()),
-        _item('tab:0', LucideIcons.layoutDashboard300, 'desktop.title_dashboard'.tr()),
-        _groupTitle('desktop.group_manage'.tr()),
-        _item('tab:1', LucideIcons.users300, 'nav.subscribers'.tr(),
-            badge: attention > 0 ? attention : null),
-        _item('tab:2', LucideIcons.router300, 'nav.devices'.tr()),
-        ...group(AppModuleGroup.manage),
-        if (finance.isNotEmpty) ...[_groupTitle('desktop.group_finance'.tr()), ...finance],
-        if (comms.isNotEmpty) ...[_groupTitle('desktop.group_comms'.tr()), ...comms],
-        _groupTitle('desktop.group_customize'.tr()),
-        ...group(AppModuleGroup.customize),
-        _item('settings', LucideIcons.settings300, 'settings.title'.tr()),
-        if (earthlink.isNotEmpty) ...[_groupTitle('desktop.group_earthlink'.tr()), ...earthlink],
+                // العدد لما ينتظرك وحده (الشارة، أو «N بانتظارك» من حاله) — كـ«بانتظارك» بقوائم أخرى
+                badge: m.isLocked || modulePending(m) <= 0 ? null : modulePending(m)),
+        ],
       ],
     );
   }
 
-  Widget _groupTitle(String text) {
-    if (_collapsed) return const SizedBox(height: Sp.md);
+  Widget _groupTitle(String text, {Key? key}) {
+    if (_collapsed) return SizedBox(key: key, height: Sp.lg);
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(Sp.md, Sp.lg, Sp.md, Sp.xs),
+      key: key,
+      padding: const EdgeInsetsDirectional.fromSTEB(Sp.md, Sp.xl, Sp.md, Sp.xs),
       child: Text(
         text,
-        style: AppType.micro(color: AppColors.textLow).copyWith(fontWeight: FontWeight.w600),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppType.body(color: AppColors.textLow),
       ),
     );
   }
@@ -443,6 +419,8 @@ class _DesktopShellState extends State<DesktopShell> {
     String id,
     IconData icon,
     String title, {
+    required AppTone tone,
+    Color? glyph,
     String? subtitle,
     Widget Function()? root,
     bool locked = false,
@@ -450,7 +428,10 @@ class _DesktopShellState extends State<DesktopShell> {
     int? badge,
   }) {
     return _SideItem(
+      key: ValueKey('desk-item-$id'),
       icon: icon,
+      tone: tone,
+      glyph: glyph,
       title: title,
       collapsed: _collapsed,
       selected: id == _section,
@@ -777,18 +758,28 @@ class _IconSquare extends StatelessWidget {
   }
 }
 
+/// بند القائمة الجانبيّة (٦ ديسمبر — بلغة «قوائم أخرى»): أيقونة القسم بلونه الهادئ (مربّعٌ فاتح ورمزٌ بلونه، بالسماكة الأرفع)، والاسم
+/// بالحبر؛ المختار حبّةٌ رماديّة محايدة والاسم أثقل قليلاً — القائمة تتراجع واللون على الأيقونة وحدها؛ والعدد الأحمر لما ينتظرك وحده.
+/// المطويّة: المربّع وحده بتلميحٍ باسمه، والعدد نقطةٌ حمراء على زاويته.
 class _SideItem extends StatefulWidget {
   const _SideItem({
+    super.key,
     required this.icon,
+    required this.tone,
     required this.title,
     required this.collapsed,
     required this.selected,
     required this.locked,
     required this.onTap,
+    this.glyph,
     this.badge,
   });
 
   final IconData icon;
+  final AppTone tone;
+
+  /// لون علامةٍ لطرفٍ ثالث (واتساب…) بدل لون القسم — على خلفيّةٍ محايدة كـ«قوائم أخرى».
+  final Color? glyph;
   final String title;
   final bool collapsed;
   final bool selected;
@@ -806,52 +797,71 @@ class _SideItemState extends State<_SideItem> {
     Theme.of(context); // theme-dep (dark-mode)
     final selected = widget.selected;
     final locked = widget.locked;
-    // المختار: حبّةٌ رماديّة محايدة والتسمية بالحبر، ولون التطبيق على الأيقونة وحدها — اللون على البيانات
-    // لا على الإطار (إعادة تصميم الحاسبة ٢٤ أكتوبر؛ كانت تعبئةً خضراء بشريطٍ جانبيّ).
     final fg = locked ? LockedStyle.title : AppColors.textHi;
-    final iconColor = selected
-        ? AppColors.brand
-        : locked
-            ? LockedStyle.glyph
-            : AppColors.textMid;
-    final row = Row(
-      mainAxisAlignment: widget.collapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
-      children: [
-        Icon(widget.icon, size: 20, color: iconColor),
-        if (!widget.collapsed) ...[
-          const SizedBox(width: Sp.md),
+    final square = Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: locked ? LockedStyle.box : (widget.glyph == null ? widget.tone.softBg : AppColors.surfaceSunken),
+        borderRadius: BorderRadius.circular(R.sm),
+      ),
+      child: Icon(widget.icon, size: 16, color: locked ? LockedStyle.glyph : widget.glyph ?? widget.tone.fill),
+    );
+    final n = widget.badge;
+    final count = n == null
+        ? null
+        : Container(
+            key: const ValueKey('desk-item-badge'),
+            constraints: const BoxConstraints(minWidth: 22, minHeight: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(color: AppColors.errorFill, borderRadius: BorderRadius.circular(R.pill)),
+            alignment: Alignment.center,
+            child: Text(n > 99 ? '99+' : '$n', style: AppType.microBold(color: AppColors.onBrand)),
+          );
+    final Widget row;
+    if (widget.collapsed) {
+      row = Center(
+        child: Stack(clipBehavior: Clip.none, children: [
+          square,
+          if (n != null)
+            PositionedDirectional(
+              top: -3,
+              end: -3,
+              child: Container(
+                key: const ValueKey('desk-item-dot'),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: AppColors.errorFill,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.appBar, width: 1.5),
+                ),
+              ),
+            ),
+        ]),
+      );
+    } else {
+      row = Row(
+        children: [
+          square,
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               widget.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: AppType.label(color: fg).copyWith(
-                fontSize: 15,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              ),
+              style: AppType.cardTitle(color: fg).copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w500),
             ),
           ),
-          if (widget.badge != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-              decoration: BoxDecoration(
-                color: AppColors.warningSoftBg,
-                borderRadius: BorderRadius.circular(R.pill),
-              ),
-              child: Text(
-                '${widget.badge}',
-                style: AppType.micro(color: AppColors.warningOnSoft)
-                    .copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-          if (locked) Icon(LucideIcons.lock300, size: 14, color: LockedStyle.glyph),
+          if (count != null) ...[const SizedBox(width: Sp.sm), count],
+          if (locked) ...[const SizedBox(width: Sp.xs), Icon(LucideIcons.lock300, size: 14, color: LockedStyle.glyph)],
         ],
-      ],
-    );
+      );
+    }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 1),
       child: Tooltip(
-        message: widget.collapsed ? widget.title : '',
+        message: widget.collapsed ? (n == null ? widget.title : '${widget.title} · $n') : '',
         // يصله Tab ثمّ Enter كالنقر، بإطار تركيزٍ مع الكيبورد وحده.
         child: DeskPressable(
           onTap: widget.onTap,
@@ -859,8 +869,8 @@ class _SideItemState extends State<_SideItem> {
           selected: selected,
           builder: (context, hover) => AnimatedContainer(
             duration: const Duration(milliseconds: 120),
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: Sp.md),
+            height: 40,
+            padding: EdgeInsets.symmetric(horizontal: widget.collapsed ? 0 : Sp.sm),
             decoration: Look.glass
                 ? Look.navItem(selected: selected, hover: hover, radius: R.md)
                 : BoxDecoration(
