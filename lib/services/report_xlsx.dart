@@ -19,6 +19,11 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// ([slot]). كانت ورقةً من اليمين (rightToLeft) والعمود الأوّل في A: يحترمها Excel، لكنّ معاينة الآيفون (الملفّات، واتساب، البريد) تتجاهلها
 /// فترسم A يساراً ويقع الاسم آخر الأعمدة. الآن الترتيب نفسه في كلّ برنامج: الاسم يميناً كالـPDF والموقع، والنصّ العربيّ محاذىً يميناً،
 /// وسطور الرأس مدموجةٌ بعرض الجدول.
+///
+/// ٧ ديسمبر — «تصميم اجمل مثل الـpdf مرتبه كلش»: شريط العنوان بلون الهويّة (العنوان أبيض عريض، والفترة ووقت الطباعة تحته بلونٍ
+/// فاتح) كرأس الـPDF، الفلاتر شريطٌ فاتح (و«ناقص» بلون التنبيه)، البطاقات منفصلةٌ بحدودٍ بيضاء، الورقة بلا خطوط شبكة (الجدول وحده
+/// بحدوده)، النصّ الطويل يلتفّ داخل خليّته وارتفاع الصفّ منه ([lines]) — لا نصّ يُقصّ — وحاشيةٌ يمنى لكلّ خليّة، وفواصل رفيعة بين
+/// الأقسام. القيم والأعمدة كما هي حرفاً — التصميم وحده.
 class ReportXlsx {
   ReportXlsx._();
 
@@ -27,7 +32,7 @@ class ReportXlsx {
   // أنماط الخلايا — فهارس cellXfs في [_stylesXml] بالترتيب نفسه.
   static const sTitle = 1, sMuted = 2, sWarn = 3, sHead = 4, sText = 5, sTextZ = 6, sMoney = 7, sMoneyZ = 8, sMoneyDec = 9,
       sMoneyDecZ = 10, sCount = 11, sCountZ = 12, sSumLabel = 13, sSumPlain = 14, sSumGood = 15, sSumBad = 16, sSumWarn = 17, sFoot = 18,
-      sTextLtr = 19, sTextLtrZ = 20;
+      sTextLtr = 19, sTextLtrZ = 20, sBandSub = 21, sChip = 22;
 
   static final _int = RegExp(r'^-?\d+$');
   static final _num = RegExp(r'^-?\d+(\.\d+)?$');
@@ -85,6 +90,15 @@ class ReportXlsx {
   /// موضع العمود المنطقيّ [c] في الورقة (من [n] عموداً): الأوّل في آخر عمود — أقصى اليمين في كلّ برنامج، كـ[ReportPdf.drawOrder].
   static int slot(int c, int n) => n - 1 - c;
 
+  /// كم سطراً يأخذ النصّ [s] حين يلتفّ في عمودٍ عرضه [width] (بوحدة عرض الحرف) — تقديرٌ يميل للزيادة (فاصل الكلمات يترك فراغاً
+  /// آخر السطر) فلا يُقصّ سطر. ارتفاع صفّ الجدول منه.
+  static int lines(String s, double width) {
+    final room = (width - 3).floor();
+    final cap = room < 6 ? 6 : room;
+    final n = _len(s);
+    return n <= cap ? 1 : (n + cap - 1) ~/ cap;
+  }
+
   static Uint8List build({
     required String title,
     String? subtitle,
@@ -100,7 +114,6 @@ class ReportXlsx {
     final n = columns.isEmpty ? 1 : columns.length;
     final isMoney = [for (var i = 0; i < columns.length; i++) money != null && i < money.length && money[i]];
     final isCount = [for (var i = 0; i < columns.length; i++) !isMoney[i] && countColumn(rows, i)];
-    final out = StringBuffer();
     final widths = List<double>.filled(n, 8);
     void fit(int c, int chars, {double cap = 50}) {
       if (c >= widths.length) return;
@@ -111,9 +124,10 @@ class ReportXlsx {
     var r = 0;
     String cellText(int c, String v, int s) => '<c r="${colName(c)}$r" s="$s" t="inlineStr"><is><t xml:space="preserve">${_esc(v)}</t></is></c>';
     String cellNum(int c, num v, int s) => '<c r="${colName(c)}$r" s="$s"><v>$v</v></c>';
-    void row(String cells, {double? ht}) {
-      out.write('<row r="$r"${ht == null ? '' : ' ht="$ht" customHeight="1"'}>$cells</row>');
-    }
+    // الصفوف تُجمع ثمّ تُكتب بعد أن يستقرّ عرض الأعمدة: ارتفاع صفّ الجدول من أطول نصٍّ فيه يلتفّ بعرض عموده ([wrap] = (العمود
+    // المنطقيّ، النصّ)) — كالـPDF، لا نصّ يُقصّ.
+    final rowsOut = <({int r, String cells, double? ht, List<(int, String)>? wrap})>[];
+    void row(String cells, {double? ht, List<(int, String)>? wrap}) => rowsOut.add((r: r, cells: cells, ht: ht, wrap: wrap));
 
     // سطورٌ نصّها بعرض الجدول كلّه، محاذىً يميناً (خليّة A أوّل المدموج): العنوان والفترة والفلاتر و«لا بيانات» والعدد. [need] أعرضها
     // بوحدة عرض العمود — الجدول لا يضيق عنه (أدناه).
@@ -126,25 +140,28 @@ class ReportXlsx {
       row(cellText(0, text, style), ht: ht);
     }
 
-    // ── الرأس: العنوان، ثمّ الفترة ووقت الطباعة، ثمّ الفلاتر سطراً سطراً
+    // ── شريط الرأس بلون الهويّة (كالـPDF): العنوان، ثمّ الفترة ووقت الطباعة؛ ثمّ الفلاتر شريطاً فاتحاً سطراً سطراً
     r++;
-    span(headText(title), sTitle, k: 1.6, ht: 26);
+    span(headText(title), sTitle, k: 1.6, ht: 32);
     r++;
-    span(headText([if ((subtitle ?? '').trim().isNotEmpty) subtitle!.trim(), tl('طبع {0}', [PdfKit.stamp(at)]), PdfKit.appName].join('  ·  ')), sMuted);
+    // بلا «MyServices Pro» هنا (كشريط الـPDF؛ الاسم بتذييل الطباعة): كلمةٌ لاتينيّة آخر سطرٍ عربيّ تقلب ترتيبه بمعاينة الآيفون
+    span(headText([if ((subtitle ?? '').trim().isNotEmpty) subtitle!.trim(), tl('طبع {0}', [PdfKit.stamp(at)])].join('  ·  ')), sBandSub, ht: 20);
+    r++;
+    row('', ht: 6);
     for (final d in details) {
       if (d.trim().isEmpty) continue;
       r++;
-      span(headText(d.trim()), RegExp(r'^(ناقص|خارج)').hasMatch(d.trim()) ? sWarn : sMuted);
+      span(headText(d.trim()), RegExp(r'^(ناقص|خارج)').hasMatch(d.trim()) ? sWarn : sChip, ht: 20);
     }
-    // ── بطاقات الشاشة: صفّ العناوين ثمّ صفّ القيم، [n] بطاقةً في الصفّ
+    // ── بطاقات الشاشة: صفّ العناوين ثمّ صفّ القيم، [n] بطاقةً في الصفّ، بينها حدودٌ بيضاء
     if (summary.isNotEmpty) {
       r++;
-      row('');
+      row('', ht: 8);
       for (var i = 0; i < summary.length; i += n) {
         final chunk = summary.sublist(i, i + n > summary.length ? summary.length : i + n);
         r++;
         // البطاقة الأولى أقصى اليمين، والخلايا تُكتب بترتيب أعمدتها (Excel يرفض صفّاً بخلايا غير مرتّبة)
-        row([for (var j = chunk.length - 1; j >= 0; j--) cellText(slot(j, n), headText(chunk[j].label), sSumLabel)].join(), ht: 20);
+        row([for (var j = chunk.length - 1; j >= 0; j--) cellText(slot(j, n), headText(chunk[j].label), sSumLabel)].join(), ht: 22);
         r++;
         row([
           for (var j = chunk.length - 1; j >= 0; j--)
@@ -157,7 +174,7 @@ class ReportXlsx {
                   PdfTone.warn => sSumWarn,
                   PdfTone.plain => sSumPlain,
                 }),
-        ].join(), ht: 24);
+        ].join(), ht: 28);
         for (var j = 0; j < chunk.length; j++) {
           fit(j, _len(chunk[j].label), cap: 30);
           fit(j, _len(chunk[j].value) + 2, cap: 30);
@@ -165,7 +182,7 @@ class ReportXlsx {
       }
     }
     r++;
-    row('');
+    row('', ht: 10);
     // ── الجدول: الرأس بلون الهويّة، ثمّ الصفوف بتناوب
     r++;
     final head = r;
@@ -176,6 +193,7 @@ class ReportXlsx {
     for (var i = 0; i < rows.length; i++) {
       final z = i.isOdd;
       final cells = StringBuffer();
+      final wrap = <(int, String)>[];
       r++;
       for (var c = columns.length - 1; c >= 0; c--) {
         final raw = c < rows[i].length ? rows[i][c] : '';
@@ -192,20 +210,21 @@ class ReportXlsx {
           // بلا حرفٍ عربيّ (تاريخ، يوزر، هاتف) ⇒ قراءةٌ من اليسار: «2026-11-26 09:00» لا ينقلب في الورقة اليمنى
           final ltr = !PdfKit.isArabic(raw);
           cells.write(cellText(slot(c, n), raw.trim(), ltr ? (z ? sTextLtrZ : sTextLtr) : (z ? sTextZ : sText)));
+          wrap.add((c, raw.trim()));
           if (i < 1000) fit(c, _len(raw.trim()));
         }
       }
-      row(cells.toString());
+      row(cells.toString(), wrap: wrap);
     }
     final last = r;
     if (rows.isEmpty) {
       r++;
-      span(tl('لا بيانات بهذه الفلاتر'), sMuted);
+      span(tl('لا بيانات بهذه الفلاتر'), sMuted, ht: 22);
     }
     r++;
-    row('');
+    row('', ht: 6);
     r++;
-    span(tl('عدد الصفوف: {0}', [rows.length]), sFoot);
+    span(tl('عدد الصفوف: {0}', [rows.length]), sFoot, ht: 18);
     // السطور المدموجة محاذاةٌ يميناً: جدولٌ أضيق من أطولها يقصّ أوّلها يساراً (Excel يقصّ المدموج، ومعاينة الآيفون عند حافّة الورقة)
     // ⇒ يتّسع الجدول لها، والفرق على الأعمدة بنسبها.
     final total = widths.fold<double>(0, (a, b) => a + b);
@@ -213,6 +232,21 @@ class ReportXlsx {
       for (var c = 0; c < n; c++) {
         widths[c] = (widths[c] * need / total).clamp(8, 255).toDouble();
       }
+    }
+    // الصفوف بعرضها الأخير: صفّ الجدول بارتفاع أطول نصٍّ ملتفٍّ فيه (سطرٌ واحد ⇒ 20)
+    final out = StringBuffer();
+    for (final x in rowsOut) {
+      var ht = x.ht;
+      final wrap = x.wrap;
+      if (wrap != null) {
+        var most = 1;
+        for (final (c, s) in wrap) {
+          final l = lines(s, widths[c]);
+          if (l > most) most = l;
+        }
+        ht = most > 1 ? 15.0 * most + 5 : 20;
+      }
+      out.write('<row r="${x.r}"${ht == null ? '' : ' ht="$ht" customHeight="1"'}>${x.cells}</row>');
     }
 
     final lastCol = colName(n - 1);
@@ -226,8 +260,9 @@ class ReportXlsx {
       ..write('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>')
       ..write('<dimension ref="A1:$lastCol$r"/>')
       // ورقةٌ من اليسار والأعمدة بترتيبها المرئيّ ([slot]) — المؤشّر على أوّل خليّةٍ في عمود الاسم
-      ..write('<sheetViews><sheetView workbookViewId="0"><selection activeCell="$lastCol${head + 1}" sqref="$lastCol${head + 1}"/></sheetView></sheetViews>')
-      ..write('<sheetFormatPr defaultRowHeight="18"/>')
+      // بلا خطوط شبكة: الصفحة بيضاء والجدول وحده بحدوده، كالـPDF
+      ..write('<sheetViews><sheetView showGridLines="0" workbookViewId="0"><selection activeCell="$lastCol${head + 1}" sqref="$lastCol${head + 1}"/></sheetView></sheetViews>')
+      ..write('<sheetFormatPr defaultRowHeight="20"/>')
       ..write('<cols>${[for (var p = 0; p < n; p++) '<col min="${p + 1}" max="${p + 1}" width="${widths[slot(p, n)].toStringAsFixed(1)}" customWidth="1"/>'].join()}</cols>')
       ..write('<sheetData>$out</sheetData>')
       ..write(filter == null ? '' : '<autoFilter ref="$filter"/>')
@@ -293,49 +328,54 @@ class ReportXlsx {
   static String _font(double sz, String rgb, {bool b = false}) =>
       '<font>${b ? '<b/>' : ''}<sz val="$sz"/><color rgb="$rgb"/><name val="Arial"/><family val="2"/></font>';
   static String _fill(String rgb) => '<fill><patternFill patternType="solid"><fgColor rgb="$rgb"/><bgColor indexed="64"/></patternFill></fill>';
-  static String _border(String rgb) => '<border><left style="thin"><color rgb="$rgb"/></left><right style="thin"><color rgb="$rgb"/></right>'
-      '<top style="thin"><color rgb="$rgb"/></top><bottom style="thin"><color rgb="$rgb"/></bottom><diagonal/></border>';
+  static String _border(String rgb, {String style = 'thin'}) =>
+      '<border><left style="$style"><color rgb="$rgb"/></left><right style="$style"><color rgb="$rgb"/></right>'
+      '<top style="$style"><color rgb="$rgb"/></top><bottom style="$style"><color rgb="$rgb"/></bottom><diagonal/></border>';
   static String _xf(int numFmt, int font, int fill, int border, {String align = ''}) =>
       '<xf numFmtId="$numFmt" fontId="$font" fillId="$fill" borderId="$border" xfId="0"'
       '${numFmt > 0 ? ' applyNumberFormat="1"' : ''}${font > 0 ? ' applyFont="1"' : ''}${fill > 0 ? ' applyFill="1"' : ''}'
       '${border > 0 ? ' applyBorder="1"' : ''}${align.isEmpty ? '/>' : ' applyAlignment="1"><alignment $align/></xf>'}';
 
-  /// الخطوط: 0 عاديّ، 1 العنوان، 2 باهت، 3 رأس الجدول، 4 عنوان البطاقة، 5–8 قيمة البطاقة (عاديّ/جيّد/سيّئ/تنبيه)، 9 «ناقص».
-  /// التعبئة: 2 الهويّة، 3 التناوب، 4 أخضر، 5 أحمر، 6 تنبيه. الحدود: 1 فاتح، 2 الهويّة.
+  /// الخطوط: 0 عاديّ، 1 العنوان (أبيض على الهويّة)، 2 باهت، 3 رأس الجدول، 4 عنوان البطاقة، 5–8 قيمة البطاقة (عاديّ/جيّد/سيّئ/تنبيه)،
+  /// 9 «ناقص»، 10 الفترة على الشريط. التعبئة: 2 الهويّة، 3 التناوب، 4 أخضر، 5 أحمر، 6 تنبيه، 7 الفلاتر. الحدود: 1 فاتح، 2 الهويّة،
+  /// 3 أبيض عريض (فاصل البطاقات). المحاذاة يميناً بحاشية (indent) والنصّ يلتفّ — ورقةٌ من اليسار تحاذي النصّ يساراً بلاها.
   static final _stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
       '<numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0;[Red]-#,##0"/><numFmt numFmtId="165" formatCode="#,##0.00;[Red]-#,##0.00"/></numFmts>'
-      '<fonts count="10">'
-      '${_font(11, 'FF15201A')}${_font(15, 'FF103D2E', b: true)}${_font(10, 'FF5A6861')}${_font(11, 'FFFFFFFF', b: true)}'
-      '${_font(10, 'FF5A6861', b: true)}${_font(12, 'FF15201A', b: true)}${_font(12, 'FF12704A', b: true)}${_font(12, 'FFB42318', b: true)}'
-      '${_font(12, 'FF8A5300', b: true)}${_font(10, 'FF8A5300', b: true)}'
+      '<fonts count="11">'
+      '${_font(11, 'FF15201A')}${_font(16, 'FFFFFFFF', b: true)}${_font(10, 'FF5A6861')}${_font(11, 'FFFFFFFF', b: true)}'
+      '${_font(10, 'FF5A6861', b: true)}${_font(13, 'FF15201A', b: true)}${_font(13, 'FF12704A', b: true)}${_font(13, 'FFB42318', b: true)}'
+      '${_font(13, 'FF8A5300', b: true)}${_font(10, 'FF8A5300', b: true)}${_font(10.5, 'FFCFE6DA')}'
       '</fonts>'
-      '<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
-      '${_fill('FF103D2E')}${_fill('FFF4F8F6')}${_fill('FFE5F3EB')}${_fill('FFFDECEA')}${_fill('FFFFF4DE')}</fills>'
-      '<borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>${_border('FFD3DDD7')}${_border('FF103D2E')}</borders>'
+      '<fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+      '${_fill('FF103D2E')}${_fill('FFF4F8F6')}${_fill('FFE5F3EB')}${_fill('FFFDECEA')}${_fill('FFFFF4DE')}${_fill('FFF0F4F2')}</fills>'
+      '<borders count="4"><border><left/><right/><top/><bottom/><diagonal/></border>${_border('FFD3DDD7')}${_border('FF103D2E')}'
+      '${_border('FFFFFFFF', style: 'medium')}</borders>'
       '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-      '<cellXfs count="21">'
+      '<cellXfs count="23">'
       '${_xf(0, 0, 0, 0)}' // 0
-      '${_xf(0, 1, 0, 0, align: 'horizontal="right" vertical="center"')}' // 1 العنوان
-      '${_xf(0, 2, 0, 0, align: 'horizontal="right" vertical="center"')}' // 2 باهت
-      '${_xf(0, 9, 6, 0, align: 'horizontal="right" vertical="center"')}' // 3 «ناقص»
+      '${_xf(0, 1, 2, 0, align: 'horizontal="right" vertical="center" indent="1"')}' // 1 العنوان — أبيض على شريط الهويّة
+      '${_xf(0, 2, 0, 0, align: 'horizontal="right" vertical="center" indent="1"')}' // 2 باهت («لا بيانات»)
+      '${_xf(0, 9, 6, 0, align: 'horizontal="right" vertical="center" indent="1"')}' // 3 «ناقص»
       '${_xf(0, 3, 2, 2, align: 'horizontal="center" vertical="center" wrapText="1"')}' // 4 رأس الجدول
-      '${_xf(0, 0, 0, 1, align: 'horizontal="right" vertical="center"')}' // 5 نصّ (عربيّ — محاذىً يميناً كالـPDF)
-      '${_xf(0, 0, 3, 1, align: 'horizontal="right" vertical="center"')}' // 6 نصّ متناوب
-      '${_xf(164, 0, 0, 1, align: 'vertical="center"')}' // 7 مال
-      '${_xf(164, 0, 3, 1, align: 'vertical="center"')}' // 8 مال متناوب
-      '${_xf(165, 0, 0, 1, align: 'vertical="center"')}' // 9 مال بكسور
-      '${_xf(165, 0, 3, 1, align: 'vertical="center"')}' // 10 مال بكسور متناوب
-      '${_xf(3, 0, 0, 1, align: 'vertical="center"')}' // 11 عدد
-      '${_xf(3, 0, 3, 1, align: 'vertical="center"')}' // 12 عدد متناوب
-      '${_xf(0, 4, 3, 1, align: 'horizontal="center" vertical="center" wrapText="1"')}' // 13 عنوان البطاقة
-      '${_xf(0, 5, 3, 1, align: 'horizontal="center" vertical="center"')}' // 14 قيمة عاديّة
-      '${_xf(0, 6, 4, 1, align: 'horizontal="center" vertical="center"')}' // 15 جيّدة
-      '${_xf(0, 7, 5, 1, align: 'horizontal="center" vertical="center"')}' // 16 سيّئة
-      '${_xf(0, 8, 6, 1, align: 'horizontal="center" vertical="center"')}' // 17 تنبيه
-      '${_xf(0, 2, 0, 0, align: 'horizontal="right"')}' // 18 التذييل
-      '${_xf(0, 0, 0, 1, align: 'horizontal="right" vertical="center" readingOrder="1"')}' // 19 نصٌّ لاتينيّ (من اليسار)
-      '${_xf(0, 0, 3, 1, align: 'horizontal="right" vertical="center" readingOrder="1"')}' // 20 نصٌّ لاتينيّ متناوب
+      '${_xf(0, 0, 0, 1, align: 'horizontal="right" vertical="center" wrapText="1" indent="1"')}' // 5 نصّ (عربيّ — يميناً، يلتفّ)
+      '${_xf(0, 0, 3, 1, align: 'horizontal="right" vertical="center" wrapText="1" indent="1"')}' // 6 نصّ متناوب
+      '${_xf(164, 0, 0, 1, align: 'horizontal="right" vertical="center" indent="1"')}' // 7 مال
+      '${_xf(164, 0, 3, 1, align: 'horizontal="right" vertical="center" indent="1"')}' // 8 مال متناوب
+      '${_xf(165, 0, 0, 1, align: 'horizontal="right" vertical="center" indent="1"')}' // 9 مال بكسور
+      '${_xf(165, 0, 3, 1, align: 'horizontal="right" vertical="center" indent="1"')}' // 10 مال بكسور متناوب
+      '${_xf(3, 0, 0, 1, align: 'horizontal="right" vertical="center" indent="1"')}' // 11 عدد
+      '${_xf(3, 0, 3, 1, align: 'horizontal="right" vertical="center" indent="1"')}' // 12 عدد متناوب
+      '${_xf(0, 4, 3, 3, align: 'horizontal="center" vertical="center" wrapText="1"')}' // 13 عنوان البطاقة
+      '${_xf(0, 5, 3, 3, align: 'horizontal="center" vertical="center"')}' // 14 قيمة عاديّة
+      '${_xf(0, 6, 4, 3, align: 'horizontal="center" vertical="center"')}' // 15 جيّدة
+      '${_xf(0, 7, 5, 3, align: 'horizontal="center" vertical="center"')}' // 16 سيّئة
+      '${_xf(0, 8, 6, 3, align: 'horizontal="center" vertical="center"')}' // 17 تنبيه
+      '${_xf(0, 2, 0, 0, align: 'horizontal="right" vertical="center" indent="1"')}' // 18 التذييل
+      '${_xf(0, 0, 0, 1, align: 'horizontal="right" vertical="center" readingOrder="1" wrapText="1" indent="1"')}' // 19 نصٌّ لاتينيّ (من اليسار)
+      '${_xf(0, 0, 3, 1, align: 'horizontal="right" vertical="center" readingOrder="1" wrapText="1" indent="1"')}' // 20 نصٌّ لاتينيّ متناوب
+      '${_xf(0, 10, 2, 0, align: 'horizontal="right" vertical="center" indent="1"')}' // 21 الفترة ووقت الطباعة على الشريط
+      '${_xf(0, 2, 7, 0, align: 'horizontal="right" vertical="center" indent="1"')}' // 22 الفلاتر — شريطٌ فاتح
       '</cellXfs>'
       '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
       '</styleSheet>';

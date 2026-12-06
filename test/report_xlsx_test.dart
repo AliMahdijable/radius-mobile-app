@@ -64,10 +64,12 @@ void main() {
     expect(names['_xlnm.Print_Titles'], "'التقرير'!\$$n:\$$n", reason: 'رأس الجدول يتكرّر بالطباعة');
     expect(names['_xlnm._FilterDatabase'], "'التقرير'!\$A\$$n:\$G\$${n + 3}");
     final styles = p['xl/styles.xml']!;
-    expect(styles.findAllElements('cellXfs').single.findElements('xf').length, 21);
-    expect(int.parse(styles.findAllElements('cellXfs').single.getAttribute('count')!), 21);
+    expect(styles.findAllElements('cellXfs').single.findElements('xf').length, 23);
+    expect(int.parse(styles.findAllElements('cellXfs').single.getAttribute('count')!), 23);
     expect(styles.findAllElements('fonts').single.findElements('font').length, int.parse(styles.findAllElements('fonts').single.getAttribute('count')!));
     expect(styles.findAllElements('fills').single.findElements('fill').length, int.parse(styles.findAllElements('fills').single.getAttribute('count')!));
+    expect(styles.findAllElements('borders').single.findElements('border').length,
+        int.parse(styles.findAllElements('borders').single.getAttribute('count')!));
   });
 
   test('٢ المال أرقامٌ حقيقيّة بنمط الفواصل (السالب أحمر)، والهاتف نصٌّ بصفره، والعدّ أرقام', () {
@@ -103,8 +105,10 @@ void main() {
     expect(style(c['A1']!), ReportXlsx.sTitle);
     expect(text(c['A2']!), contains('هذا الشهر · 2026/11/01 – 2026/11/26'));
     expect(text(c['A2']!), contains('طبع 2026/11/26 05:09'), reason: 'بالشرطة المائلة — W2 يقلب «2026-11-26» بعد حرفٍ عربيّ');
-    expect(text(c['A3']!), 'الموظف: الكلّ');
-    expect(style(c['A4']!), ReportXlsx.sWarn);
+    // الصفّ 3 فاصلٌ رفيع تحت شريط الرأس (٧ ديسمبر) ⇒ الفلاتر من الصفّ 4
+    expect(c.containsKey('A3'), isFalse);
+    expect(text(c['A4']!), 'الموظف: الكلّ');
+    expect(style(c['A5']!), ReportXlsx.sWarn);
     final label = c.entries.firstWhere((e) => text(e.value) == 'الإيراد النقدي');
     expect(style(label.value), ReportXlsx.sSumLabel);
     expect(label.key[0], 'G', reason: 'البطاقة الأولى أقصى اليمين كالـPDF');
@@ -150,6 +154,74 @@ void main() {
     expect(ReportXlsx.countColumn(const [[''], ['']], 0), isFalse);
   });
 
+  // ٧ ديسمبر — «تصميم اجمل مثل الـpdf مرتبه كلش»
+  test('١٠ التصميم كالـPDF: شريط الهويّة، الفلاتر شريطٌ فاتح، البطاقات بحدودٍ بيضاء، بلا شبكة، والنصّ الطويل يلتفّ بارتفاعه', () {
+    const long = 'تفعيل باقة الذهبيّة 75 ميغا للمشترك مع تمديد ثلاثة أيّام بسبب انقطاع البرج وتعويض الأيّام كلّها';
+    final p = build(
+      data: [
+        ['علي', 'sub1@x', '07701234567', '45000', '', '2026-11-26 09:00', '12'],
+        ['زينب', 'sub2@x', '', '1000', '', long, '7'],
+      ],
+      summary: const [PdfStat('الإيراد النقدي', '2,920,000 د.ع', tone: PdfTone.good), PdfStat('الحركات', '46')],
+    );
+    final sheet = p['xl/worksheets/sheet1.xml']!;
+    final c = cells(sheet);
+    expect(sheet.findAllElements('sheetView').single.getAttribute('showGridLines'), '0', reason: 'صفحةٌ بيضاء والجدول وحده بحدوده');
+    final st = p['xl/styles.xml']!;
+    final xfs = st.findAllElements('cellXfs').single.findElements('xf').toList();
+    final fonts = st.findAllElements('fonts').single.findElements('font').toList();
+    final fills = st.findAllElements('fills').single.findElements('fill').toList();
+    final borders = st.findAllElements('borders').single.findElements('border').toList();
+    int attr(XmlElement e, String a) => int.parse(e.getAttribute(a)!);
+    String? fillRgb(int s) => fills[attr(xfs[s], 'fillId')].findAllElements('fgColor').firstOrNull?.getAttribute('rgb');
+    String? fontRgb(int s) => fonts[attr(xfs[s], 'fontId')].getElement('color')?.getAttribute('rgb');
+    // الشريط: العنوان أبيض عريض والفترة فاتحة، كلاهما على لون الهويّة
+    expect(style(c['A1']!), ReportXlsx.sTitle);
+    expect(fillRgb(ReportXlsx.sTitle), 'FF103D2E');
+    expect(fontRgb(ReportXlsx.sTitle), 'FFFFFFFF');
+    expect(fonts[attr(xfs[ReportXlsx.sTitle], 'fontId')].getElement('b'), isNotNull);
+    expect(style(c['A2']!), ReportXlsx.sBandSub);
+    expect(fillRgb(ReportXlsx.sBandSub), 'FF103D2E');
+    expect(text(c['A2']!), contains('طبع 2026/11/26 05:09'));
+    expect(text(c['A2']!), isNot(contains('MyServices')), reason: 'كلمةٌ لاتينيّة آخر السطر تقلب ترتيبه بمعاينة الآيفون — الاسم بالتذييل');
+    // الفلاتر شريطٌ فاتح و«ناقص» بلون التنبيه — بعد سطرٍ فاصل
+    final chip = c.entries.firstWhere((e) => text(e.value) == 'الموظف: الكلّ');
+    expect(style(chip.value), ReportXlsx.sChip);
+    expect(fillRgb(ReportXlsx.sChip), 'FFF0F4F2');
+    expect(style(c.entries.firstWhere((e) => (text(e.value) ?? '').startsWith('ناقص')).value), ReportXlsx.sWarn);
+    // البطاقات بحدودٍ بيضاء عريضة (فاصلٌ كبطاقات الـPDF)
+    for (final s in [ReportXlsx.sSumLabel, ReportXlsx.sSumGood, ReportXlsx.sSumPlain]) {
+      final b = borders[attr(xfs[s], 'borderId')];
+      expect(b.getElement('left')!.getAttribute('style'), 'medium');
+      expect(b.getElement('left')!.getElement('color')!.getAttribute('rgb'), 'FFFFFFFF');
+    }
+    // النصّ يلتفّ يميناً بحاشية، والأرقام يميناً بحاشية
+    for (final s in [ReportXlsx.sText, ReportXlsx.sTextZ, ReportXlsx.sTextLtr]) {
+      final a = xfs[s].getElement('alignment')!;
+      expect([a.getAttribute('horizontal'), a.getAttribute('wrapText'), a.getAttribute('indent')], ['right', '1', '1'], reason: 'النمط $s');
+    }
+    expect(xfs[ReportXlsx.sMoney].getElement('alignment')!.getAttribute('indent'), '1');
+    // ارتفاع صفّ الجدول: سطرٌ واحد 20، والوصف الطويل بعدد سطوره بعرض عموده
+    final rowsEl = {for (final r in sheet.findAllElements('row')) int.parse(r.getAttribute('r')!): r};
+    final n = int.parse(c.entries.firstWhere((e) => text(e.value) == 'اسم المشترك').key.substring(1));
+    expect(rowsEl[n + 1]!.getAttribute('ht'), '20.0');
+    final widths = {for (final col in sheet.findAllElements('col')) int.parse(col.getAttribute('min')!): double.parse(col.getAttribute('width')!)};
+    final wDate = widths[ReportXlsx.slot(5, cols.length) + 1]!;
+    final lines = ReportXlsx.lines(long, wDate);
+    expect(lines, greaterThan(1), reason: 'نصٌّ بطول ${long.length} في عمودٍ عرضه $wDate');
+    expect(double.parse(rowsEl[n + 2]!.getAttribute('ht')!), 15.0 * lines + 5);
+    expect(rowsEl[n + 2]!.getAttribute('customHeight'), '1');
+  });
+
+  test('١١ سطور النصّ الملتفّ: تقديرٌ يزيد ولا ينقص', () {
+    expect(ReportXlsx.lines('x' * 10, 50), 1);
+    expect(ReportXlsx.lines('x' * 47, 50), 1);
+    expect(ReportXlsx.lines('x' * 48, 50), 2);
+    expect(ReportXlsx.lines('x' * 100, 50), 3);
+    expect(ReportXlsx.lines('abcdefg', 5), 2, reason: 'أضيق عمودٍ يتّسع لستّة أحرفٍ على الأقلّ');
+    expect(ReportXlsx.lines('', 10), 1);
+  });
+
   test('٨ الاسم أوّلاً يميناً: الرأس والصفوف معكوسةٌ مرئيّاً، والخلايا مرتّبة، وسطور الرأس مدموجةٌ يميناً', () {
     final p = build(summary: const [PdfStat('الإيراد النقدي', '2,920,000 د.ع', tone: PdfTone.good), PdfStat('الحركات', '46')]);
     final sheet = p['xl/worksheets/sheet1.xml']!;
@@ -166,7 +238,7 @@ void main() {
       expect(nums.toSet().length, nums.length);
     }
     final merges = [for (final m in sheet.findAllElements('mergeCell')) m.getAttribute('ref')];
-    expect(merges, containsAll(['A1:G1', 'A2:G2', 'A3:G3', 'A4:G4']), reason: 'العنوان والفترة والفلاتر بعرض الجدول');
+    expect(merges, containsAll(['A1:G1', 'A2:G2', 'A4:G4', 'A5:G5']), reason: 'العنوان والفترة والفلاتر بعرض الجدول (الصفّ 3 فاصل)');
     final mc = sheet.findAllElements('mergeCells').single;
     expect(int.parse(mc.getAttribute('count')!), mc.findElements('mergeCell').length);
     final foot = cells(sheet).entries.firstWhere((e) => (text(e.value) ?? '').startsWith('عدد الصفوف'));
@@ -197,7 +269,7 @@ void main() {
     final sheet = p['xl/worksheets/sheet1.xml']!;
     final total = sheet.findAllElements('col').fold<double>(0, (a, c) => a + double.parse(c.getAttribute('width')!));
     expect(total, greaterThanOrEqualTo(long.runes.length.toDouble()), reason: 'مجموع العرض ≥ طول السطر');
-    expect([for (final m in sheet.findAllElements('mergeCell')) m.getAttribute('ref')], contains('A3:B3'));
+    expect([for (final m in sheet.findAllElements('mergeCell')) m.getAttribute('ref')], contains('A4:B4'));
     final one = parts(ReportXlsx.build(title: 'عنوانٌ طويلٌ لتقريرٍ بعمودٍ واحد', columns: const ['الباقة'], rows: const [
       ['x'],
     ]))['xl/worksheets/sheet1.xml']!;
