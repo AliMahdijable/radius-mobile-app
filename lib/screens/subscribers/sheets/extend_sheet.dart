@@ -187,6 +187,21 @@ class _ExtendSheetState extends State<_ExtendSheet> {
   }
 
   num get _selectedPrice => _read(_selectedPkg, 'price');
+
+  /// «المتبقي من رصيدك» بعد التمديد (٦ ديسمبر — كالموقع 8c8a328e): بالرصيد = رصيد المدير − سعر الباقة المختارة (سعر القائمة — قد
+  /// يفوق سعرك الفعليّ عند الساس ⇒ «تقريباً»)؛ بالنقاط (وايرث لنك: نقطةٌ لكلّ ٢٤ ساعة) = النقاط − المطلوبة. يكشف رصيد الصفحة (وبالرصيد
+  /// السعر) ⇒ لمن يراهما وحده («ما يراه الموظّف»). المدّة بلا كلفة و«دايني» ⇒ بلا سطر. عرضٌ فقط: لا منع بالرصيد (الساس يحكم).
+  ({String label, String value, bool negative})? get _walletAfter {
+    if (_data == null || _selectedPkg == null || _freeMode || !Sees.balance) return null;
+    if (_isEarthlink || _method == _Method.points) {
+      if (_selectedPoints <= 0) return null;
+      final left = (_pointsBalance - _selectedPoints).round();
+      return (label: tl('النقاط المتبقية'), value: tl('{0} نقطة', [formatIQDSigned(left)]), negative: left < 0);
+    }
+    if (!Sees.prices || _selectedPrice <= 0) return null;
+    final left = (_managerBalance - _selectedPrice).round();
+    return (label: tl('المتبقي من رصيدك تقريباً'), value: '$kCurrencyCode ${formatIQDSigned(left)}', negative: left < 0);
+  }
   num get _selectedPoints => _read(_selectedPkg, 'reward_points_required');
   String? get _selectedDuration => _selectedPkg?['duration']?.toString();
 
@@ -502,6 +517,17 @@ class _ExtendSheetState extends State<_ExtendSheet> {
               style: AppType.muted(color: AppColors.warning).copyWith(fontSize: 12.5, height: 1.4),
             ),
           ],
+        ],
+        // «المتبقي من رصيدك» — رصيدك أنت (أو نقاطك) بعد التمديد ([_walletAfter])؛ محايدٌ، والسالب بالأحمر
+        if (_walletAfter case final w?) ...[
+          const SizedBox(height: 14),
+          SheetResultBanner(
+            key: const ValueKey('wallet-after'),
+            icon: LucideIcons.wallet300,
+            label: w.label,
+            value: w.value,
+            tone: w.negative ? AppTone.danger : AppTone.neutral,
+          ),
         ],
       ],
     ];

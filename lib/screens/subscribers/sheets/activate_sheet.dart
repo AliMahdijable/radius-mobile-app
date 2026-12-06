@@ -758,6 +758,35 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
   bool get _cardMode => _method == _Method.card;
 
+  /// «المتبقي من رصيدك» (٦ ديسمبر — المالك: «اي سويه بالتطبيق هم… حتى نضيفها للتحديث الجاي»، كالموقع 8c8a328e): رصيدك أنت بعد هذا
+  /// التفعيل = رصيدك − ما يخصمه المزوّد منه (لا من المشترك). ساس فور: رصيد المدير − المبلغ المطلوب (`manager_cost` = required_amount من
+  /// الساس، «سعر الشراء»؛ وطريق موقع الشحن: الخادم يضع رصيد الموقع ومبلغه فيهما) — بالرصيد لا بالكارت؛ «عرض الشهرين»: محفظة موقع الشحن
+  /// − مبلغ العرض؛ ايرث لنك بالإيداع: الإيداع − كلفة المختارة؛ فايبر اكس: المحفظة − كلفة المختارة (ما تُخصم به فعلاً). المُضافة ⇒ بلا
+  /// سطر (لا نعرف ما يُخصم بدقّة). يكشف الرصيد والكلفة ⇒ لمن يراهما وحده («ما يراه الموظّف»). عرضٌ فقط: لا منع بالرصيد (الساس يحكم).
+  ({String label, num value})? get _walletAfter {
+    if (_data == null || !Sees.balance || !Sees.prices) return null;
+    if (_offerMode) {
+      final r = _data?['pay_rail'];
+      final pb = r is Map ? r['balance'] : null;
+      if (_payOffer == null || pb is! num || _offerAmount <= 0) return null;
+      return (label: tl('المتبقي من محفظتك'), value: pb - _offerAmount);
+    }
+    if (_data?['manager_balance'] == null) return null;
+    final bal = _managerBalance;
+    if (_isEarthlink) {
+      final c = _readNumOf(_elSelectedPkg, 'cost');
+      return _elMethod == _ElMethod.deposit && c > 0 ? (label: tl('المتبقي من رصيدك'), value: bal - c) : null;
+    }
+    if (_isFiberx) {
+      final c = _readNumOf(_elSelectedPkg, 'cost');
+      return c > 0 ? (label: tl('المتبقي من محفظتك'), value: bal - c) : null;
+    }
+    if (_isKit || _cardMode) return null;
+    final c = _managerCost;
+    if (c <= 0) return null;
+    return (label: _rail != null ? tl('المتبقي من محفظتك') : tl('المتبقي من رصيدك'), value: bal - c);
+  }
+
   /// اسم الباقة في جمل الكارت — ما قرأه الخادم مع المخزون أوّلاً، ثمّ باقة
   /// المشترك.
   String get _cardProfileName {
@@ -1299,6 +1328,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final price = _displayPrice;
     const cur = kCurrencyCode;
     final after = _balanceAfter;
+    final wallet = _walletAfter;
     final planName = _pkgSwitcher
         ? (_elSelectedPkg?['name']?.toString() ??
             (_profileName.isEmpty ? '—' : _profileName))
@@ -1644,6 +1674,17 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               : 'sheets.credit_after_activation'.tr(),
           value: '$cur ${formatIQD(after.abs().round())}',
           tone: after < 0 ? AppTone.danger : AppTone.brand,
+        ),
+      ],
+      // «المتبقي من رصيدك» — رصيدك أنت بعد التفعيل ([_walletAfter])؛ محايدٌ، والسالب بالأحمر (رصيدٌ بالآجل)
+      if (wallet != null) ...[
+        const SizedBox(height: Sp.sm),
+        SheetResultBanner(
+          key: const ValueKey('wallet-after'),
+          icon: LucideIcons.wallet300,
+          label: wallet.label,
+          value: '$cur ${formatIQDSigned(wallet.value.round())}',
+          tone: wallet.value.round() < 0 ? AppTone.danger : AppTone.neutral,
         ),
       ],
       ],
