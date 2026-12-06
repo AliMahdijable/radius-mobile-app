@@ -865,7 +865,11 @@ class DebtFilterCapability {
 enum BroadcastDebtSort {
   amountDesc('amount_desc'),
   amountAsc('amount_asc'),
-  age('age');
+  age('age'),
+
+  /// «عمر الدين» معكوساً (٦ ديسمبر — المالك: «النقرة الثانية ما تعكس»): الأحدث ديناً أوّلاً؛ «دين قديم» بعد كلّ عمرٍ معروف والمجهول آخرها.
+  /// الخادم (c55f78e9) يرتّب به قبل القصّ؛ خادمٌ أقدم يجهله فيرتّب «الأقدم» ويُعاد هنا ترتيب المعروض.
+  ageNew('age_new');
 
   const BroadcastDebtSort(this.wire);
   final String wire;
@@ -876,6 +880,7 @@ enum BroadcastDebtSort {
 List<BroadcastPreviewRow> sortBroadcastRows(List<BroadcastPreviewRow> rows, BroadcastDebtSort sort) {
   int byUser(BroadcastPreviewRow a, BroadcastPreviewRow b) => a.username.compareTo(b.username);
   int rank(BroadcastPreviewRow r) => r.legacy ? 1000000000 : (r.days ?? -1);
+  int rankNew(BroadcastPreviewRow r) => r.legacy ? 1000000000 : (r.days ?? 2000000000);
   final out = List<BroadcastPreviewRow>.of(rows);
   switch (sort) {
     case BroadcastDebtSort.amountAsc:
@@ -886,6 +891,12 @@ List<BroadcastPreviewRow> sortBroadcastRows(List<BroadcastPreviewRow> rows, Broa
     case BroadcastDebtSort.age:
       out.sort((a, b) {
         var c = rank(b).compareTo(rank(a));
+        if (c == 0) c = b.debt.compareTo(a.debt);
+        return c != 0 ? c : byUser(a, b);
+      });
+    case BroadcastDebtSort.ageNew:
+      out.sort((a, b) {
+        var c = rankNew(a).compareTo(rankNew(b));
         if (c == 0) c = b.debt.compareTo(a.debt);
         return c != 0 ? c : byUser(a, b);
       });

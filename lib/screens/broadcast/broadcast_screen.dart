@@ -363,7 +363,13 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
 
   /// «عمر الدين» حين يعرف الخادم عمر الدين (بالتحديد وحده) — وإلّا «الدين».
   bool get _sortAge => _debtFilterOn && (_dfCap?.age ?? false);
-  BroadcastDebtSort get _effSort => _debtSort == BroadcastDebtSort.age && !_sortAge ? BroadcastDebtSort.amountDesc : _debtSort;
+  BroadcastDebtSort get _effSort => (_debtSort == BroadcastDebtSort.age || _debtSort == BroadcastDebtSort.ageNew) && !_sortAge
+      ? BroadcastDebtSort.amountDesc
+      : _debtSort;
+
+  /// للاختبار: الترتيب الساري (عمر الدين يعكس بالنقرة الثانية).
+  @visibleForTesting
+  BroadcastDebtSort get debugEffSort => _effSort;
 
   /// دين المشترك في القائمة: حقل الخادم debt، وإلّا رصيد الملاحظات السالب (سوبرنت) — قاعدة فئة «المدينون» نفسها.
   static double _debtOf(Subscriber s) {
@@ -383,12 +389,13 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     return _selected.where(rows.contains).toList();
   }
 
-  /// «الدين»: من غيره ⇒ الأعلى أوّلاً، وعليه ⇒ يقلب. «عمر الدين» باتّجاهٍ واحد (الأقدم أوّلاً — كما يرتّبه الخادم قبل القصّ).
+  /// كلٌّ من الحقلين: من غيره ⇒ اتّجاهه الأوّل (الأعلى ديناً / الأقدم)، وعليه ⇒ يقلب — «عمر الدين» كان باتّجاهٍ واحد (المالك ٦ ديسمبر:
+  /// «النقرة الثانية ما تعكس»)؛ الخادم يرتّب بالاثنين قبل القصّ.
   /// معاينةٌ مقصوصة (أكثر من ٥٠٠) تُعاد فيرتّب الخادم قبل القصّ؛ وإلّا يكفي ترتيب المعروض هنا.
   void _pickDebtSort(String key) {
     setState(() {
       _debtSort = key == 'age'
-          ? BroadcastDebtSort.age
+          ? (_effSort == BroadcastDebtSort.age ? BroadcastDebtSort.ageNew : BroadcastDebtSort.age)
           : (_effSort == BroadcastDebtSort.amountDesc ? BroadcastDebtSort.amountAsc : BroadcastDebtSort.amountDesc);
     });
     if (_debtFilterOn && (_dfPreview?.truncated ?? false)) _schedulePreview();
@@ -415,8 +422,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
       OrderField('debt', tl('الدين'), OrderKind.number),
       if (_sortAge) OrderField('age', tl('عمر الدين'), OrderKind.number),
     ];
-    final value = _effSort == BroadcastDebtSort.age
-        ? const OrderValue('age', OrderDir.desc)
+    final value = _effSort == BroadcastDebtSort.age || _effSort == BroadcastDebtSort.ageNew
+        ? OrderValue('age', _effSort == BroadcastDebtSort.ageNew ? OrderDir.asc : OrderDir.desc)
         : OrderValue('debt', _effSort == BroadcastDebtSort.amountAsc ? OrderDir.asc : OrderDir.desc);
     return Padding(
       key: const ValueKey('broadcast-debt-header'),

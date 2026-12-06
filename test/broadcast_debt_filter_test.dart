@@ -352,10 +352,12 @@ void main() {
         BroadcastPreviewRow(username: 'd', debt: 50),
       ];
       expect(names(sortBroadcastRows(mixed, BroadcastDebtSort.age)), 'c,a,b,d', reason: '«دين قديم» ثمّ الأقدم ثمّ المجهول آخراً');
+      expect(names(sortBroadcastRows(mixed, BroadcastDebtSort.ageNew)), 'b,a,c,d',
+          reason: '«عمر الدين» معكوساً: الأحدث ثمّ «دين قديم» ثمّ المجهول آخراً (المالك: «النقرة الثانية ما تعكس»)');
       expect(names(sortBroadcastRows(mixed, BroadcastDebtSort.amountDesc)), 'a,d,b,c');
       expect(names(mixed), 'b,a,c,d', reason: 'نسخةٌ لا تمسّ الأصل');
       expect(debtSumOf([75000, 61000, 52000, 0, -5]), 188000);
-      expect(BroadcastDebtSort.values.map((s) => s.wire).toList(), ['amount_desc', 'amount_asc', 'age'], reason: 'قيم الخادم حرفاً');
+      expect(BroadcastDebtSort.values.map((s) => s.wire).toList(), ['amount_desc', 'amount_asc', 'age', 'age_new'], reason: 'قيم الخادم حرفاً');
     });
 
     Map<String, Object?> sub(String u, String name, num debt) => {
@@ -425,6 +427,14 @@ void main() {
       expect(y('أحمد كامل') < y('حسين عبد الأمير') && y('حسين عبد الأمير') < y('حيدر سالم'), isTrue);
       await t.tap(find.byKey(RpSortChips.chipKey('age')));
       await settle(t);
+      // النقرة الثانية على «عمر الدين» تعكسه (الأحدث أوّلاً) ويُسأل الخادم به حين تُعاد المعاينة
+      await t.tap(find.byKey(RpSortChips.chipKey('age')));
+      await settle(t);
+      final st = t.state<State>(find.byType(BroadcastScreen));
+      expect((st as dynamic).debugEffSort, BroadcastDebtSort.ageNew, reason: 'النقرة الثانية تعكس');
+      await t.tap(find.byKey(RpSortChips.chipKey('age')));
+      await settle(t);
+      expect((st as dynamic).debugEffSort, BroadcastDebtSort.age, reason: 'والثالثة ترجعه');
       await t.tap(find.byKey(RpSortChips.chipKey('debt')));
       await settle(t);
       await t.tap(find.byKey(RpSortChips.chipKey('debt')));
