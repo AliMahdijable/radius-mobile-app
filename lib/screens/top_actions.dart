@@ -45,8 +45,8 @@ class HeaderSwitch {
   static bool get companies => LinkedCompanies.switcherVisible;
 
   /// «الصفحات» (المدراء الفرعيّون داخل الشركة المفتوحة). ⚠️ `managers.edit` لا `managers.view`: التبديل يستعمل كلمة سرّ المدير
-  /// الفرعيّ — فهو أقوى من رؤيتها ولا يقلّ عنها حرساً.
-  static bool get pages => Perms.has('managers.edit');
+  /// الفرعيّ — فهو أقوى من رؤيتها ولا يقلّ عنها حرساً. ولصاحب حساب ايرث لنك حساباته التابعة (٦ ديسمبر — [AccountsScreen.allowed]).
+  static bool get pages => AccountsScreen.allowed;
 
   /// ٨ نوفمبر — «موظّفٌ بأكثر من صفحة»: «صفحاتي» لموظّفٍ يعمل في صفحتين فأكثر ([PermissionsService.employeePages]).
   static bool get employeePages => PermissionsService.employeePages.length >= 2;

@@ -305,26 +305,39 @@ class ManagersApi {
   ///
   /// - null: تعذّر (لم يسجّل دخول / خطأ صلاحيّة / شبكة). الـUI يعرض
   ///   رسالة السيرفر لو موجودة.
-  static Future<({String? password, String? message})> fetchPassword(
+  ///
+  /// ايرث لنك (٦ ديسمبر — «الصفحات» لحساباتك التابعة): الردّ يحمل أيضاً [username] **يوزر الدخول** (admin@<اسم الحساب التابع>
+  /// غالباً — لا اسم الحساب الذي تعرضه القائمة)، وحين لم يفتح صاحبه التطبيق: [code] `NO_STORED_PASSWORD` بلا كلمة ومعه اليوزر
+  /// المقترح ([username]) — فتطلب «الصفحات» كلمة سرّه مرّةً. الساس: [username] و[code] null كما كان.
+  static Future<({String? password, String? message, String? username, String? code})> fetchPassword(
       int id) async {
+    ({String? password, String? message, String? username, String? code}) parse(Map body, {String? fallback}) {
+      final data = body['data'];
+      final user = data is Map ? data['username']?.toString().trim() : null;
+      final code = body['code']?.toString();
+      if (body['success'] == true && data is Map) {
+        final p = data['password']?.toString();
+        return (password: p, message: null, username: (user ?? '').isEmpty ? null : user, code: null);
+      }
+      return (
+        password: null,
+        message: body['message']?.toString() ?? fallback,
+        username: (user ?? '').isEmpty ? null : user,
+        code: (code ?? '').isEmpty ? null : code,
+      );
+    }
+
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/v2/managers/$id/password',
       );
-      final body = r.data ?? const {};
-      if (body['success'] != true) {
-        return (password: null, message: body['message']?.toString());
-      }
-      final data = body['data'] as Map?;
-      final p = data?['password']?.toString();
-      return (password: p, message: null);
+      return parse(r.data ?? const {});
     } on DioException catch (e) {
-      final msg = e.response?.data is Map
-          ? (e.response?.data as Map)['message']?.toString()
-          : null;
-      return (password: null, message: msg ?? 'تعذّر جلب كلمة المرور');
+      final d = e.response?.data;
+      if (d is Map) return parse(d, fallback: 'تعذّر جلب كلمة المرور');
+      return (password: null, message: 'تعذّر جلب كلمة المرور', username: null, code: null);
     } catch (_) {
-      return (password: null, message: 'تعذّر جلب كلمة المرور');
+      return (password: null, message: 'تعذّر جلب كلمة المرور', username: null, code: null);
     }
   }
 

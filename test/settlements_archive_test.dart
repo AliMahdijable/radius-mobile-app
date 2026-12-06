@@ -203,22 +203,27 @@ void main() {
     // **رؤية** كلمة السرّ محكومةٌ بـ`managers.edit`. فكان الأضعف حرساً
     // هو الأقوى أثراً — والخادم لا يمنعه: الدخول شرعيٌّ بكلمة سرٍّ صحيحة.
     // ٢٢ أكتوبر: المدخل انتقل من الرئيسيّة إلى أزرار الأعلى المشتركة (كلّ التبويبات).
+    // ٦ ديسمبر («الصفحات» لايرث لنك): الحارس صار [AccountsScreen.allowed] — managers.edit (الساس)، أو صاحب حساب ايرث لنك لا
+    // موظّفه (حساباته التابعة؛ والخادم يحرسها ADMIN_ONLY). المدخل والشاشة يقرآنه كلاهما — فلا يختلفان.
+    String allowedExpr() {
+      final acc = File('lib/screens/accounts/accounts_screen.dart').readAsStringSync();
+      return RegExp(r'static bool get allowed =>([^;]+);').firstMatch(acc)?.group(1) ?? '';
+    }
+
     test('مدخل اللوحة يفحص managers.edit لا managers.view', () {
       final dash = File('lib/screens/top_actions.dart').readAsStringSync();
-      final i = dash.indexOf('AccountsScreen()');
-      expect(i, greaterThan(0));
-      final before = dash.substring(0, i);
-      final edit = before.lastIndexOf("Perms.has('managers.edit')");
-      final view = before.lastIndexOf("Perms.has('managers.view')");
-      expect(edit, greaterThan(0), reason: 'حارس التبديل غائب');
-      expect(edit, greaterThan(view),
-          reason: 'أقرب حارسٍ للتبديل ما زال managers.view');
+      expect(dash.indexOf('AccountsScreen()'), greaterThan(0));
+      expect(dash.contains('static bool get pages => AccountsScreen.allowed;'), isTrue, reason: 'المدخل بحارس الشاشة نفسه');
+      final g = allowedExpr();
+      expect(g, contains("Perms.has('managers.edit')"), reason: 'حارس التبديل غائب');
+      expect(g, isNot(contains('managers.view')), reason: 'managers.view أضعف من التبديل');
+      expect(g, contains('ProviderService.isEarthlink && !Perms.isEmployee'), reason: 'ايرث لنك لصاحب الحساب وحده، لا موظّفه');
     });
 
     test('والشاشة نفسها تفحص كذلك — لا المدخل وحده', () {
       final acc =
           File('lib/screens/accounts/accounts_screen.dart').readAsStringSync();
-      expect(acc.contains("!Perms.has('managers.edit')"), isTrue,
+      expect(acc.contains('if (!AccountsScreen.allowed) {'), isTrue,
           reason: 'مدخلٌ يُضاف غداً لا يعرف أن يفحص');
     });
   });

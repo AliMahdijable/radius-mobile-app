@@ -11,6 +11,7 @@ import '../../services/auth_storage.dart';
 import '../../services/company_creds_store.dart';
 import '../../services/fcm_service.dart';
 import '../../services/permissions_service.dart';
+import '../../services/provider_service.dart';
 import '../../services/saved_profiles_store.dart';
 import '../../services/session_manager.dart';
 import '../../theme/colors.dart';
@@ -23,6 +24,7 @@ import '../../widgets/merged_section.dart';
 import '../../widgets/sas_captcha_sheet.dart';
 import '../account/my_devices_screen.dart';
 import '../desktop/desk_widgets.dart';
+import 'typed_login_sheet.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -49,6 +51,11 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// حرساً هو الأقوى أثراً.
 class AccountsScreen extends StatefulWidget {
   const AccountsScreen({super.key});
+
+  /// من يملك «الصفحات»: `managers.edit` (الساس)، أو **صاحب حساب ايرث لنك** (لا موظّفه) — حساباته التابعة صفحاته (٦ ديسمبر —
+  /// المالك: «ايرث لنك يقدر يتنقل بين المدراء اللي جوا»). قدرات ايرث لنك المعياريّة `managers.*` كلّها false (لا مدراء ساس هناك)،
+  /// فكان صاحب الحساب بلا سهم تنقّل. والخادم يحرس الشيء نفسه (موظّف ايرث لنك ⇒ OWNER_ONLY).
+  static bool get allowed => Perms.has('managers.edit') || (ProviderService.isEarthlink && !Perms.isEmployee);
 
   @override
   State<AccountsScreen> createState() => _AccountsScreenState();
@@ -172,9 +179,24 @@ class _AccountsScreenState extends State<AccountsScreen> {
       // 1) اجلب كلمة السر للفرعي
       final pw = await CompanyRoute.runOpen(() => ManagersApi.fetchPassword(row.id));
       if (!mounted) return;
-      if (pw.password == null) {
-        _snack(pw.message ?? tl('تعذّر جلب كلمة المرور'), error: true);
-        return;
+      // ايرث لنك (٦ ديسمبر): يوزر الدخول من الخادم (admin@<اسم الحساب التابع> غالباً) لا اسم الحساب بالقائمة. ولم يفتح صاحبه
+      // التطبيق (NO_STORED_PASSWORD) ⇒ يكتب المالك كلمة سرّه مرّةً — والدخول نفسه يخزّنها، فالمرّة القادمة بلا كلمة. الساس كما كان.
+      var loginUser = pw.username ?? row.username;
+      var loginPw = pw.password;
+      var typed = false;
+      if (loginPw == null) {
+        if (pw.code != 'NO_STORED_PASSWORD') {
+          _snack(pw.message ?? tl('تعذّر جلب كلمة المرور'), error: true);
+          return;
+        }
+        final t = await showTypedLoginSheet(context,
+            name: row.username,
+            username: loginUser,
+            note: tl('لم يفتح صاحب هذا الحساب التطبيق بعد — اكتب كلمة سرّه مرّةً واحدة.'));
+        if (t == null || !mounted) return;
+        loginUser = t.username;
+        loginPw = t.password;
+        typed = true;
       }
       // Pro البند ٤ ③: نفس ساس الجلسة الحاليّة — بدونه يذهب للأصل.
       final sasUrl = await AuthStorage.readSasUrl();
@@ -210,13 +232,25 @@ class _AccountsScreenState extends State<AccountsScreen> {
       }
       if (!mounted) return;
       // 3) اسجّل دخول بالحساب الجديد
-      final res = await SasCaptchaLogin.login(
+      var res = await SasCaptchaLogin.login(
         context,
-        username: row.username,
-        password: pw.password!,
+        username: loginUser,
+        password: loginPw,
         sasUrl: sasUrl,
       );
       if (!mounted) return;
+      // ايرث لنك: الكلمة المخزّنة رُفضت (غيّرها صاحبها لدى ايرث لنك) ⇒ تُطلب الحاليّة مرّةً بدل «فشل» بلا مخرج.
+      if (res is LoginFailure && res.rejected && !typed && pw.username != null) {
+        final t = await showTypedLoginSheet(context,
+            name: row.username,
+            username: loginUser,
+            note: tl('كلمة السرّ المحفوظة لهذا الحساب لم تعد صحيحة — اكتب كلمة سرّه الحاليّة.'));
+        if (t == null || !mounted) return;
+        loginUser = t.username;
+        loginPw = t.password;
+        res = await SasCaptchaLogin.login(context, username: loginUser, password: loginPw, sasUrl: sasUrl);
+        if (!mounted) return;
+      }
       switch (res) {
         case LoginSuccess(
             :final token,
@@ -232,6 +266,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
           ):
           // الشركة قبل المسح — المدير الفرعيّ في الساس نفسه فيرث اسمها.
           final prevCompany = ActiveCompany.current;
+          // مزوّد الجلسة (ايرث لنك؟) قبل المسح — الحساب التابع/الأصل من الشركة نفسها (٦ ديسمبر).
+          final wasEl = ProviderService.isEarthlink;
           // 3) امسح الجلسة الحاليّة (بدون مسح الملفّات المحفوظة).
           await SessionManager.clearAllSessionData(
             unregisterFcm: false,
@@ -255,7 +291,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           await ActiveCompany.saveFromLogin(
             sasUrl: sasUrl ?? '',
             adminId: adminId,
-            loginUsername: row.username,
+            loginUsername: loginUser,
             adminUsername: adminUsername,
             isEmployee: isEmployee,
             previous: prevCompany,
@@ -264,8 +300,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
           //    لاحقاً)، والحساب السابق موجود سلفاً لأنّه سجّل دخول من
           //    نفس هذا الجهاز.
           await SavedProfilesStore.upsert(
-            username: row.username,
-            plainPassword: pw.password!,
+            username: loginUser,
+            plainPassword: loginPw,
             displayName: displayName.isNotEmpty ? displayName : row.username,
           );
           // 6) جدّد الصلاحيّات ثم افتح MainShell جديد
@@ -282,6 +318,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
             );
             if (!mounted) return;
           }
+          // المسح أعلاه يمحو المزوّد، و«الصفحات» لم تكن تعيده (كان مسار الساس وحده: المزوّد فارغ أصلاً) ⇒ الحساب التابع لايرث لنك
+          // يُبنى بشاشات الساس. يُضبط فوراً (لا لحظة بشاشات الساس)، ثمّ يُؤكَّد من `/api/auth/me` كالدخول العاديّ (SasLoginFlow).
+          if (wasEl) await ProviderService.setProvider('earthlink');
+          // ignore: unawaited_futures
+          ProviderService.refreshFromBackend();
           // ignore: unawaited_futures
           FcmService.initAfterLogin();
           if (!mounted) return;
@@ -337,6 +378,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
             :final canonicalPermissions,
           ):
           final prevCompany = ActiveCompany.current;
+          // مزوّد الجلسة (ايرث لنك؟) قبل المسح — الحساب التابع/الأصل من الشركة نفسها (٦ ديسمبر).
+          final wasEl = ProviderService.isEarthlink;
           await SessionManager.clearAllSessionData(
             unregisterFcm: false,
             clearAuth: false,
@@ -378,6 +421,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
             );
             if (!mounted) return;
           }
+          // المسح أعلاه يمحو المزوّد، و«الصفحات» لم تكن تعيده (كان مسار الساس وحده: المزوّد فارغ أصلاً) ⇒ الحساب التابع لايرث لنك
+          // يُبنى بشاشات الساس. يُضبط فوراً (لا لحظة بشاشات الساس)، ثمّ يُؤكَّد من `/api/auth/me` كالدخول العاديّ (SasLoginFlow).
+          if (wasEl) await ProviderService.setProvider('earthlink');
+          // ignore: unawaited_futures
+          ProviderService.refreshFromBackend();
           // ignore: unawaited_futures
           FcmService.initAfterLogin();
           if (!mounted) return;
@@ -422,7 +470,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     Theme.of(context); // theme-dep
     // ⚠️ حارسٌ ثانٍ في الشاشة لا في مدخلها وحده: مدخلٌ يُضاف غداً
     // (إشعارٌ أو رابطٌ عميق) لا يعرف أن يفحص.
-    if (!Perms.has('managers.edit')) {
+    if (!AccountsScreen.allowed) {
       return Scaffold(
         backgroundColor: AppColors.bg,
         appBar: deskPageBar(
