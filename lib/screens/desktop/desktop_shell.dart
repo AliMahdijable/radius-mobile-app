@@ -808,15 +808,22 @@ class _SideItemState extends State<_SideItem> {
       child: Icon(widget.icon, size: 16, color: locked ? LockedStyle.glyph : widget.glyph ?? widget.tone.fill),
     );
     final n = widget.badge;
+    // حبّةٌ بارتفاعٍ ثابت (٢٠) — صفّ البند ارتفاعه ثابت (٤٠)، وحاويةٌ بمحاذاةٍ بلا حدٍّ أعلى تتمدّد لارتفاع الصفّ كلّه (كان «2»
+    // عموداً أحمر بطول البند — المالك ٦ ديسمبر: «صاير بالطول حسن تصميمه»). رقمٌ واحد ⇒ دائرة، وأكثر ⇒ حبّةٌ تتّسع له.
     final count = n == null
         ? null
         : Container(
             key: const ValueKey('desk-item-badge'),
-            constraints: const BoxConstraints(minWidth: 22, minHeight: 20),
+            height: 20,
+            constraints: const BoxConstraints(minWidth: 20),
             padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(color: AppColors.errorFill, borderRadius: BorderRadius.circular(R.pill)),
             alignment: Alignment.center,
-            child: Text(n > 99 ? '99+' : '$n', style: AppType.microBold(color: AppColors.onBrand)),
+            child: Text(
+              n > 99 ? '99+' : '$n',
+              textDirection: TextDirection.ltr,
+              style: AppType.pillBold(color: AppColors.onBrand).copyWith(height: 1),
+            ),
           );
     final Widget row;
     if (widget.collapsed) {

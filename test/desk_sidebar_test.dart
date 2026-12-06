@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/core/platform/app_platform.dart';
 import 'package:rad_mysvcs/screens/main_shell.dart';
+import 'package:rad_mysvcs/services/alerts_service.dart';
 
 import 'visual_perm/visual_perm_harness.dart';
 
@@ -96,6 +97,24 @@ void main() {
       await close(t);
     });
   }
+
+  // المالك (٦ ديسمبر، صورة الماك): «الموشر هذا رقم ثنين صاير بالطول حسن تصميمه» — العدّاد كان يتمدّد لارتفاع البند كلّه (٤٠)
+  testWidgets('العدّاد حبّةٌ صغيرة (≤ ٢٠) لا عمودٌ بطول البند — بالفاتح والداكن', (t) async {
+    for (final d in const [_desk, _deskDark]) {
+      await open(t, s1bSasOwner, d);
+      AlertsService.count.value = 2;
+      await t.pump();
+      await _settleReal(t, rounds: 2);
+      final b = find.byKey(const ValueKey('desk-item-badge'));
+      expect(b, findsWidgets);
+      final size = t.getSize(b.first);
+      await _shot(t, '5_badge', d);
+      expect(size.height, lessThanOrEqualTo(20.5), reason: 'ارتفاع العدّاد $size');
+      expect(size.width, lessThanOrEqualTo(28), reason: 'عرض «2» $size');
+      AlertsService.count.value = 0;
+      await close(t);
+    }
+  });
 
   testWidgets('مالك ساس: المطويّة — المربّعات وحدها بتلميح، والتوسيع يعيد الأسماء', (t) async {
     await open(t, s1bSasOwner, _desk);
