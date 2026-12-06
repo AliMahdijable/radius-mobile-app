@@ -704,7 +704,8 @@ Future<void> showSubscriberRowMenu(
         () => showActivateSheet(context, s), company: s.companyKey),
     _gate('subscribers.extend', LucideIcons.calendarPlus300, 'subscribers.op_extend'.tr(),
         () => showExtendSheet(context, s), company: s.companyKey),
-    _gate('subscribers.edit', LucideIcons.pencil300, 'subscribers.op_edit'.tr(),
+    // الوطنيّ: «تعديل» = تغيير الباقة وحدها بمفتاح التفعيل ([editActionKey])
+    _gate(editActionKey(s), LucideIcons.pencil300, 'subscribers.op_edit'.tr(),
         () => showEditSubscriberSheet(context, s), company: s.companyKey),
     null,
     // «ما يراه الموظّف»: الدين مخفيّ (يصل فارغاً) والتسديد باقٍ (المالك: «اي يسدّد»)

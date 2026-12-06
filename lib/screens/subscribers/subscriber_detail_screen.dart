@@ -816,6 +816,9 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// الشركات» من شركةٍ أخرى بكلماته العامّة).
   bool get _suspendVocab => sub.companyKey == null && ProviderService.togglesAsSuspend;
 
+  /// مفتاح «تعديل»: الوطنيّ = التفعيل (نافذته تغيير الباقة وحدها — ٦ ديسمبر)، وغيره `subscribers.edit` كما كان.
+  String get _editKey => editActionKey(sub);
+
   /// «الأمر الصوتيّ»: زرّ العمليّة نفسه بشروطه — ما لا يظهر/مقفلٌ/الحال المطلوبة قائمة ⇒ سطرٌ يقول لماذا، ولا نافذة.
   Future<void> _runAutoAction(SubscriberAutoAction a) async {
     switch (a) {
@@ -849,8 +852,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       case SubscriberAutoAction.edit:
       case SubscriberAutoAction.changePackage:
         final pkg = a == SubscriberAutoAction.changePackage;
-        if (_shows('subscribers.edit')) {
-          if (_locked('subscribers.edit')) {
+        if (_shows(_editKey)) {
+          if (_locked(_editKey)) {
             showSheetSnack(context, tl('ليست لديك صلاحيّة التعديل — اطلبها من مديرك'), isError: true);
             return;
           }
@@ -1402,13 +1405,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
               ? null
               : () => showExtendSheet(context, sub),
         ),
-      if (_shows('subscribers.edit'))
+      if (_shows(_editKey))
         SubAction(
           icon: LucideIcons.pencil300,
           label: 'subscribers.op_edit'.tr(),
-          locked: _locked('subscribers.edit'),
+          locked: _locked(_editKey),
           unavailable: _pageLock,
-          onTap: (_isBusy || _locked('subscribers.edit'))
+          onTap: (_isBusy || _locked(_editKey))
               ? null
               : () => showEditSubscriberSheet(context, sub),
         ),

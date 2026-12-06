@@ -70,7 +70,8 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// [offerId] («عرض الشهرين الخاص»، فايبر الجزيرة — ٢ ديسمبر): الشيت نافذة موافقةٍ على طلب المشترك المعلّق بموقع الشحن —
 /// activation-data بالطلب (`pay_offer`: المبلغ كلفةً وسعراً افتراضيّاً، المهلة، كفاية المحفظة)، سعر البيع يكتبه الوكيل، ونقدي/دين/جزئي
 /// عندنا كأيّ تفعيل؛ والتأكيد من محفظته بموقع الشحن مرّةً على الخادم (لا كارت، لا جماعيّ).
-Future<bool?> showActivateSheet(BuildContext context, Subscriber sub, {ActivatePrefill? prefill, String? offerId}) {
+Future<bool?> showActivateSheet(BuildContext context, Subscriber sub,
+    {ActivatePrefill? prefill, String? offerId, String? presetPackageId}) {
   if (mergedWriteBlocked(context, sub)) return Future.value(false);
   return showAppSheet<bool>(
     context: context,
@@ -78,7 +79,7 @@ Future<bool?> showActivateSheet(BuildContext context, Subscriber sub, {ActivateP
     barrierColor: AppColors.scrim,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _ActivateSheet(sub: sub, prefill: prefill, offerId: offerId),
+    builder: (_) => _ActivateSheet(sub: sub, prefill: prefill, offerId: offerId, presetPackageId: presetPackageId),
   );
 }
 
@@ -106,9 +107,13 @@ class ActivatePrefill {
 }
 
 class _ActivateSheet extends StatefulWidget {
-  const _ActivateSheet({required this.sub, this.prefill, this.offerId});
+  const _ActivateSheet({required this.sub, this.prefill, this.offerId, this.presetPackageId});
   final Subscriber sub;
   final ActivatePrefill? prefill;
+
+  /// الوطنيّ «حالاً» من «تعديل» (٦ ديسمبر): الباقة التي اختارها هناك تُختار هنا — إن كانت في قائمة الشركة وتغيير الباقة مسموح؛
+  /// وإلّا الحاليّة كما كان (والتنبيه القاطع `package_change_note` تحت المبدّل).
+  final String? presetPackageId;
 
   /// «عرض الشهرين الخاص»: رقم طلب المشترك في موقع الشحن ⇒ الشيت نافذة موافقةٍ عليه ([showActivateSheet]).
   final String? offerId;
@@ -502,7 +507,10 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               .map((e) => e['id']?.toString())
               .toList();
           // الفعّال لا تتغيّر باقته (الخادم يرفض) — الاختيار يُثبَّت على الحاليّة ولو غابت عن القائمة.
-          if (pid != null && pid.isNotEmpty && (pkgIds.contains(pid) || _elPackageLocked)) {
+          final preset = widget.presetPackageId;
+          if (preset != null && preset.isNotEmpty && !_elPackageLocked && pkgIds.contains(preset)) {
+            _selectedPackageId = preset;
+          } else if (pid != null && pid.isNotEmpty && (pkgIds.contains(pid) || _elPackageLocked)) {
             _selectedPackageId = pid;
           } else if (pkgIds.isNotEmpty) {
             _selectedPackageId = pkgIds.first ?? '';

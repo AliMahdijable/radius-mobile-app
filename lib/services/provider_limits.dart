@@ -127,6 +127,19 @@ bool get sessionHasNoSubscriberDevices => ProviderService.parentIsZone;
 bool companyHasNoSubscriberDevices(MergedCompany c) =>
     c.provider == MergedProvider.ftth || c.code.toLowerCase().startsWith('watani');
 
+/// مشترك **المشروع الوطنيّ** على providerKit (`watani`): جلسته، أو صفّ شركته في «كل الشركات» (رمزها يبدأ بـ`watani` — كحكم
+/// الأجهزة أعلاه؛ الوطنيّ القديم `ftth` خارجها: قراءةٌ وحدها). «تعديل» عنده تغيير الباقة وحدها بمفتاح التفعيل (٦ ديسمبر).
+bool isNationalSubscriber(Subscriber sub) {
+  final key = sub.companyKey;
+  if (key == null) return ProviderService.togglesAsSuspend;
+  final c = MergedMode.companyOf(key);
+  return c != null && c.provider != MergedProvider.ftth && c.code.toLowerCase().startsWith('watani');
+}
+
+/// مفتاح «تعديل» للمشترك: الوطنيّ = `subscribers.activate` (نافذته تغيير الباقة وحدها — «حالاً» تفعيلٌ و«عند الانتهاء» بيعٌ يوم يبدأ،
+/// والخادم يحكم plan-schedule بالتفعيل)؛ ومفتاح موظّفه `subscribers.edit` لكتابات البوّابة (التعليق والتذاكر). غيره كما كان.
+String editActionKey(Subscriber sub) => isNationalSubscriber(sub) ? 'subscribers.activate' : 'subscribers.edit';
+
 /// [sub] من شركةٍ لا أجهزة مشتركين لها: صفٌّ مربوطٌ بشركته في «كل الشركات» ⇒ شركته (المجهولة ⇒ كما كان)، وإلّا الجلسة.
 bool subscriberDevicesHidden(Subscriber sub) {
   final key = sub.companyKey;

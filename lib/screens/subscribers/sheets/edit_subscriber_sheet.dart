@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -8,12 +9,15 @@ import '../../../api/earthlink_api.dart';
 import '../../../api/subscribers_api.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/contact_picker.dart';
+import '../../../core/util/amount_input.dart';
+import '../../../models/national_plan_change.dart';
 import '../../../models/package_change.dart';
 import '../../../models/subscriber.dart';
 import '../../../services/merged_mode.dart';
 import '../../../services/active_company.dart';
 import '../../../services/auth_storage.dart';
 import '../../../services/permissions_service.dart';
+import '../../../services/provider_limits.dart';
 import '../../../services/provider_service.dart';
 import '../../../services/subscriber_events.dart';
 import '../../../core/widgets/design_sheet.dart';
@@ -28,6 +32,9 @@ import '../../../widgets/merged_write_lock.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/util/format.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'activate_sheet.dart';
+
+part 'edit_subscriber_national.dart';
 
 /// متى تتغيّر باقة مشتركٍ **فعّال** في SAS4 — خيار الساس نفسه (`user/changeProfile`
 /// بـ`change_type`)، بقرار المالك ١٨ أكتوبر. غير الفعّال «حالاً» وحدها كالساس.
@@ -126,21 +133,32 @@ Future<bool?> showEditSubscriberSheet(
   BuildContext context,
   Subscriber sub, {
   String? voiceNote,
-}) {
-  if (mergedWriteBlocked(context, sub)) return Future.value(false);
-  return showAppSheet<bool>(
+}) async {
+  if (mergedWriteBlocked(context, sub)) return false;
+  // المشروع الوطنيّ «حالاً» (٦ ديسمبر): النافذة تُغلق بالباقة المختارة، و«تفعيل» يُفتح عليها من سياق المستدعي (لا سياق النافذة
+  // المغلقة) — التنبيه القاطع والدفع هناك كأيّ تفعيل.
+  int? activateWith;
+  final r = await showAppSheet<bool>(
     context: context,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _EditSheet(sub: sub, voiceNote: voiceNote),
+    builder: (_) => _EditSheet(sub: sub, voiceNote: voiceNote, onActivateWith: (pid) => activateWith = pid),
   );
+  final pid = activateWith;
+  if (pid != null && context.mounted) {
+    return showActivateSheet(context, sub, presetPackageId: pid.toString());
+  }
+  return r;
 }
 
 class _EditSheet extends StatefulWidget {
-  const _EditSheet({required this.sub, this.voiceNote});
+  const _EditSheet({required this.sub, this.voiceNote, this.onActivateWith});
   final Subscriber sub;
+
+  /// الوطنيّ «حالاً»: الباقة المختارة لـ«تفعيل» بعد أن تُغلق النافذة ([showEditSubscriberSheet]).
+  final ValueChanged<int>? onActivateWith;
 
   /// «الأمر الصوتي ٢» (١٠ نوفمبر): ما قيل («غيّر باقة علي الى فايبر ٥٠») سطراً أعلى الشاشة — تذكيرٌ وحده؛ الباقة يختارها الوكيل
   /// بيده من حقلها (أسماء الباقات لا تُخمَّن من النطق).
@@ -283,6 +301,14 @@ class _EditSheetState extends State<_EditSheet> {
   String? _elTarget;
 
   bool get _showAffiliate => _canTransfer && (_elTargets?.isNotEmpty ?? false);
+
+  // ── المشروع الوطنيّ: «تعديل» = تغيير الباقة وحدها (٦ ديسمبر — edit_subscriber_national.dart) ──
+
+  /// مشترك المشروع الوطنيّ (جلسته أو صفّ شركته في «كل الشركات») — النافذة حقل الباقة وقسمه، بلا بقيّة الحقول ولا «حفظ».
+  late final bool _national = isNationalSubscriber(widget.sub);
+
+  /// حال «تغيير الباقة» من `/profile-change` (الباقة الآن، المجدول، `paid_change`) — null قبل وصوله أو بعد تعذّره.
+  NationalPlanState? _nps;
   bool get _affiliateChanged => _showAffiliate && _elTarget != null && _elTarget != _elCurrent;
 
   @override
@@ -313,6 +339,11 @@ class _EditSheetState extends State<_EditSheet> {
       _expiration = DateTime.tryParse(exp.replaceFirst(' ', 'T'));
     }
     _loadedExpiration = _expiration ?? widget.sub.parsedExpiration;
+    if (_national) {
+      // الوطنيّ: لا كلمة مرور ولا مدراء ولا تاريخ — حال تغيير الباقة وحده
+      unawaited(_loadNational());
+      return;
+    }
     _loadDetails(); // pre-fill password + parent_id from SAS4
     _resolveSuperAdmin();
     if (_canTransfer) unawaited(_loadTransferTargets());
@@ -430,6 +461,92 @@ class _EditSheetState extends State<_EditSheet> {
       _detailsLoaded = true;
       _detailsFailed = data == null;
     });
+  }
+
+  /// حال الوطنيّ من `/profile-change` — التحميل الأوّل، و«أعد المحاولة»، وبعد نتيجةٍ لم تتأكّد. الحقل معطّلٌ أثناءها («لحظةً…»).
+  Future<void> _loadNational() async {
+    final idx = widget.sub.idx;
+    if (idx == null || !mounted) return;
+    setState(() {
+      _detailsLoaded = false;
+      _detailsFailed = false;
+    });
+    final data = await MergedOps.run(widget.sub, () => SubscribersApi.fetchProfileChange(idx));
+    if (!mounted) return;
+    setState(() {
+      if (data != null) {
+        final st = NationalPlanState.fromProfileChange(data);
+        _nps = st;
+        if (st.profileId != null) _originalProfileId = st.profileId;
+        final exp = DateTime.tryParse(st.expiration.replaceFirst(' ', 'T'));
+        if (exp != null) _loadedExpiration = exp;
+      }
+      // اختيارٌ سبق الحال (أو صار مقفلاً بمجدول) يعود للباقة الآن
+      if (!_pkgPicked || _nationalLockNote != null) {
+        _profileId = _originalProfileId;
+        _pkgPicked = false;
+      }
+      _detailsLoaded = true;
+      _detailsFailed = data == null;
+    });
+  }
+
+  /// سبب قفل حقل الباقة للوطنيّ (null = مفتوح): الخادم بلا `paid_change` (تعذّرت قراءته عنده — «تفعيل» يغيّرها «حالاً» كما كان)،
+  /// أو مجدولٌ ينتظر (البوّابة ترفض جدولة غيره — يُلغى أوّلاً).
+  String? get _nationalLockNote {
+    final st = _nps;
+    if (st == null) return null;
+    final paid = st.paid;
+    if (paid == null) return tl('تغيير الباقة من هنا غير متاحٍ الآن — «تفعيل» يغيّرها «حالاً»');
+    if (paid.pending != null) return tl('لهذا المشترك تغيير باقةٍ مجدول — ألغِه أوّلاً لتختار غيره');
+    return null;
+  }
+
+  /// الباقة المختارة للوطنيّ (غير الحاليّة، والحقل مفتوح) — null = لا تغيير.
+  int? get _nationalPick {
+    final pid = _profileId;
+    if (!_national || !_pkgPicked || _nps?.paid == null || _nationalLockNote != null) return null;
+    if (pid == null || pid == _originalProfileId) return null;
+    return pid;
+  }
+
+  String _nationalPendingName(NationalPendingPlan p) =>
+      p.profileName.isNotEmpty ? p.profileName : (_packageName(p.profileId) ?? tl('باقة أخرى'));
+
+  /// يلغي المجدول (بتأكيد) — عند البوّابة ثمّ دفتر الجدولات عندنا (الخادم). بلا مال. تعذّرٌ ⇒ رسالته والحال يُقرأ من جديد.
+  Future<void> _cancelNational() async {
+    final idx = widget.sub.idx;
+    final p = _nps?.paid?.pending;
+    if (p == null || idx == null || _cancellingScheduled) return;
+    final ok = await showConfirmSheet(
+      context,
+      title: tl('إلغاء تغيير الباقة المجدول'),
+      message: tl('تبقى باقته الحاليّة بعد انتهاء اشتراكه، ولا تتغيّر إلى '
+          '{0}.', [iso(_nationalPendingName(p))]),
+      confirmLabel: tl('إلغاء الجدولة'),
+      cancelLabel: tl('تراجع'),
+      icon: LucideIcons.calendarX300,
+      tone: AppTone.warning,
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _cancellingScheduled = true);
+    final r = await MergedOps.write(widget.sub, () => SubscribersApi.cancelProfileChange(idx));
+    if (!mounted) return;
+    setState(() {
+      _cancellingScheduled = false;
+      if (r.ok) _nps = _nps?.withPending(null);
+    });
+    if (r.ok) SubscriberEvents.notifyChange();
+    unawaited(showSheetSnack(
+      context,
+      !r.ok
+          ? (r.message ?? tl('تعذّر إلغاء تغيير الباقة المجدول'))
+          : (r.cancelled == false
+              ? tl('لا يوجد تغيير باقة مجدول لهذا المشترك')
+              : tl('أُلغي تغيير الباقة المجدول')),
+      isError: !r.ok,
+    ));
+    if (!r.ok) unawaited(_loadNational());
   }
 
   Future<void> _resolveSuperAdmin() async {
@@ -1004,9 +1121,122 @@ class _EditSheetState extends State<_EditSheet> {
     );
   }
 
+  /// نافذة «تعديل» للوطنيّ: سطر «الباقة وحدها»، حقل الباقة، المجدول بسطر ماله وزرّ إلغائه، وقسم «حالاً / عند الانتهاء» حين
+  /// يختار باقةً أخرى. لا «حفظ» — التنفيذ من القسم نفسه.
+  Widget _buildNational(BuildContext context) {
+    final st = _nps;
+    final paid = st?.paid;
+    final pending = paid?.pending;
+    final lock = _nationalLockNote;
+    final pick = _nationalPick;
+    final waiting = !_detailsLoaded || _detailsFailed;
+    return DesignSheet(
+      header: SheetHeaderBar(
+        icon: LucideIcons.pencil300,
+        title: tl('تعديل المشترك'),
+        subtitle: Sees.nameOf(widget.sub.fullName, widget.sub.username),
+        onClose: () => Navigator.of(context).pop(),
+      ),
+      scrollable: false,
+      bodyPadding: EdgeInsets.zero,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(Sp.xl, Sp.lg, Sp.xl, Sp.xxl),
+        children: [
+          _PackageNote(
+            key: const ValueKey('national-only-package'),
+            icon: LucideIcons.info300,
+            tone: AppTone.neutral,
+            text: tl('المشروع الوطني: تتغيّر من هنا الباقة وحدها — بقيّة بيانات المشترك لا تُعدَّل عبر البوّابة.'),
+          ),
+          const SizedBox(height: Sp.md),
+          _FieldLabel(label: tl('الباقة')),
+          _PackagePicker(
+            packages: _packages,
+            loading: _loadingPackages,
+            selectedId: _profileId,
+            enabled: !waiting && lock == null && !_cancellingScheduled,
+            locked: lock != null,
+            onSelect: (id) => setState(() {
+              _profileId = id;
+              _pkgPicked = true;
+            }),
+          ),
+          if (!_detailsLoaded) ...[
+            const SizedBox(height: Sp.sm),
+            _PackageNote(
+              icon: LucideIcons.loaderCircle300,
+              tone: AppTone.neutral,
+              busy: true,
+              text: tl('لحظةً — يُقرأ حال اشتراك المشترك قبل تغيير الباقة'),
+            ),
+          ] else if (_detailsFailed) ...[
+            const SizedBox(height: Sp.sm),
+            _PackageStateRetry(
+              text: tl('تعذّر قراءة حال اشتراك المشترك، فتغيير الباقة متوقّفٌ الآن'),
+              enabled: true,
+              onRetry: () => unawaited(_loadNational()),
+            ),
+          ],
+          if (pending != null) ...[
+            const SizedBox(height: Sp.sm),
+            _ScheduledChangeBanner(
+              packageName: _nationalPendingName(pending),
+              dueDay: pending.startsAt,
+              busy: _cancellingScheduled,
+              enabled: true,
+              onCancel: () => unawaited(_cancelNational()),
+            ),
+            const SizedBox(height: Sp.xs),
+            Text(
+              nationalPendingNote(pending),
+              key: const ValueKey('national-pending-note'),
+              style: AppType.muted(color: AppColors.textMid),
+            ),
+          ],
+          if (lock != null) ...[
+            const SizedBox(height: Sp.sm),
+            _PackageNote(icon: LucideIcons.lock300, tone: AppTone.neutral, text: lock),
+          ],
+          if (paid != null && paid.pendingUnreadable && pending == null) ...[
+            const SizedBox(height: Sp.sm),
+            Text(
+              tl('تعذّرت قراءة التغيير المجدول من البوّابة الآن — إن كان له تغييرٌ مجدول فالبوّابة ترفض جدولة غيره.'),
+              style: AppType.muted(color: AppColors.textMid),
+            ),
+          ],
+          if (paid != null && pick != null)
+            _NationalPlanSection(
+              key: ValueKey('national-section-$pick'),
+              sub: widget.sub,
+              paid: paid,
+              pickedId: pick,
+              pickedName: _packageName(pick) ?? '',
+              onActivateWith: (pid) {
+                widget.onActivateWith?.call(pid);
+                Navigator.of(context).pop();
+              },
+              onScheduled: (p) => setState(() {
+                _nps = _nps?.withPending(p);
+                _profileId = _originalProfileId;
+                _pkgPicked = false;
+              }),
+              onStale: () {
+                setState(() {
+                  _profileId = _originalProfileId;
+                  _pkgPicked = false;
+                });
+                unawaited(_loadNational());
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    if (_national) return _buildNational(context);
     final timingHint = _offersTiming ? _timingHint : null;
     final nowOnlyHint = _nowOnly ? _timingHint : null;
     // حشوة لوحة المفاتيح صارت داخل DesignSheet.
@@ -1911,6 +2141,7 @@ class _TimingChoice extends StatelessWidget {
 /// سطر توضيحٍ بنغمة (تنبيه/معلومة/قفل) تحت حقل الباقة. [busy] = دائرة انتظارٍ مكان الأيقونة.
 class _PackageNote extends StatelessWidget {
   const _PackageNote({
+    super.key,
     required this.icon,
     required this.tone,
     required this.text,

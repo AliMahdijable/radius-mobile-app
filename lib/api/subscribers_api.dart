@@ -1513,6 +1513,115 @@ class SubscribersApi {
     }
   }
 
+  // ═══════════ المشروع الوطنيّ: «تغيير الباقة» من «تعديل» (٦ ديسمبر — الخادم 294d6ff2) ═══════════
+
+  /// GET /api/v2/subscribers/:idx/profile-change — حال تغيير الباقة الآن (الباقة، الفعّال، المجدول). للوطنيّ يحمل
+  /// `paid_change` («حالاً» عبر «تفعيل»، و«عند الانتهاء» المدفوع يوم يبدأ). null = تعذّر (المهلة 20 ث — البوّابة بطيئة أحياناً).
+  static Future<Map<String, dynamic>?> fetchProfileChange(String idx) async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(
+        '/api/v2/subscribers/$idx/profile-change',
+        options: Options(receiveTimeout: const Duration(seconds: 20)),
+      );
+      final body = r.data ?? const {};
+      final d = body['data'];
+      return body['success'] == true && d is Map ? d.cast<String, dynamic>() : null;
+    } on DioException catch (e) {
+      _log('v2/subscribers/$idx/profile-change', e);
+      return null;
+    } catch (e) {
+      _log('v2/subscribers/$idx/profile-change', e);
+      return null;
+    }
+  }
+
+  /// GET /api/v2/subscribers/:idx/plan-schedule?profile_id= — معاينة «عند الانتهاء»: الموعدان، سعر البيع، الكلفة يوم
+  /// تبدأ، ورصيد المحفظة. لا يكتب شيئاً. [message] = نصّ الخادم حين يرفض (مجدولٌ آخر، لا سعر بيع…).
+  static Future<({Map<String, dynamic>? data, String? message, String? code})> fetchPlanScheduleQuote(
+      String idx, String profileId) async {
+    const fallback = 'تعذّر قراءة السعر وموعد البدء الآن';
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(
+        '/api/v2/subscribers/$idx/plan-schedule',
+        queryParameters: {'profile_id': profileId},
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
+      );
+      final body = r.data ?? const {};
+      final d = body['data'];
+      if (body['success'] == true && d is Map) return (data: d.cast<String, dynamic>(), message: null, code: null);
+      return (data: null, message: body['message']?.toString() ?? fallback, code: body['code']?.toString());
+    } on DioException catch (e) {
+      _log('v2/subscribers/$idx/plan-schedule (GET)', e);
+      final body = e.response?.data;
+      return (
+        data: null,
+        message: (body is Map ? body['message']?.toString() : null) ?? fallback,
+        code: body is Map ? body['code']?.toString() : null,
+      );
+    } catch (e) {
+      _log('v2/subscribers/$idx/plan-schedule (GET)', e);
+      return (data: null, message: fallback, code: null);
+    }
+  }
+
+  /// POST /api/v2/subscribers/:idx/plan-schedule — يجدول «عند الانتهاء» عند البوّابة. لا مال الآن: البيع/الدين والكلفة يوم
+  /// يبدأ. نتيجةٌ لم تتأكّد (مهلةٌ بعد الإرسال، أو `OUTCOME_UNKNOWN` من الخادم) ⇒ [code] = `OUTCOME_UNKNOWN` — لا «فشل» ولا
+  /// إعادة: يُقرأ الحال من جديد.
+  static Future<({bool ok, String? message, String? code, Map<String, dynamic>? data})> schedulePlanChange({
+    required String idx,
+    required String profileId,
+    required String paymentType,
+    int? partialAmount,
+  }) async {
+    const fallback = 'تعذّر جدولة تغيير الباقة';
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/api/v2/subscribers/$idx/plan-schedule',
+        data: {
+          'profile_id': int.tryParse(profileId) ?? profileId,
+          'paymentType': paymentType,
+          if (paymentType == 'partial-cash' && partialAmount != null) 'partialAmount': partialAmount,
+        },
+        options: Options(receiveTimeout: const Duration(seconds: 90)),
+      );
+      final body = r.data ?? const {};
+      final d = body['data'];
+      return (
+        ok: body['success'] == true,
+        message: body['message']?.toString() ?? (body['success'] == true ? null : fallback),
+        code: body['code']?.toString(),
+        data: d is Map ? d.cast<String, dynamic>() : null,
+      );
+    } on DioException catch (e) {
+      _log('v2/subscribers/$idx/plan-schedule (POST)', e);
+      final body = e.response?.data;
+      // أُرسل ولم يصل ردّه (مهلة الردّ/الإرسال، أو انقطاعٌ بعد الإرسال) ⇒ مجهول. تعذّر الاتصال أصلاً (connectionError /
+      // connectionTimeout) لم يُرسل شيئاً ⇒ فشلٌ صريح.
+      final lost = e.response == null &&
+          (e.type == DioExceptionType.receiveTimeout ||
+              e.type == DioExceptionType.sendTimeout ||
+              e.type == DioExceptionType.unknown);
+      if (lost) {
+        // الطلب قد وصل والجدولة قد سُجّلت — لا يُقال «فشل»
+        return (
+          ok: false,
+          message: 'لم يتأكّد إن جُدول التغيير — افتح «تعديل» المشترك بعد دقيقة قبل أيّ إعادة (لا دين الآن)',
+          code: 'OUTCOME_UNKNOWN',
+          data: null,
+        );
+      }
+      return (
+        ok: false,
+        message: (body is Map ? body['message']?.toString() : null) ?? fallback,
+        code: body is Map ? body['code']?.toString() : null,
+        data: null,
+      );
+    } catch (e) {
+      _log('v2/subscribers/$idx/plan-schedule (POST)', e);
+      return (ok: false, message: fallback, code: null, data: null);
+    }
+  }
+
   /// POST /api/v2/subscribers/:idx/pay-debt — apply a payment against
   /// the subscriber's debt. `comment` is optional and appears in the
   /// activity log + receipt. Mirrors v1's payDebt provider.
