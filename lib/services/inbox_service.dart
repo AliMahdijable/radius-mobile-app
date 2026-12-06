@@ -101,6 +101,39 @@ class InboxService {
     }
   }
 
+  /// حالة الجرس من الخادم (٦ ديسمبر — [BellSync]: «تعليم الكلّ كمقروء» و«مسح الكلّ» من الموقع أو جهازٍ آخر) بساعة هذا الجهاز:
+  /// ما وصل حتى [clearBefore] يُحذف، وحتى [readBefore] يُعلَّم مقروءاً — لإشعارات الصفحة [adminId] وما بلا وسم صفحة
+  /// (إشعارات الصفحات الأخرى — «إشعارات كلّ شركاتي» — لحالة صفحاتها).
+  static Future<void> applyCutoffs({required String adminId, DateTime? readBefore, DateTime? clearBefore}) async {
+    if (readBefore == null && clearBefore == null) return;
+    await init();
+    final list = _cache!;
+    bool mine(AppNotification n) {
+      final c = (n.data['company_admin_id'] ?? '').trim();
+      return c.isEmpty || c == adminId;
+    }
+
+    var changed = false;
+    if (clearBefore != null) {
+      final before = list.length;
+      list.removeWhere((n) => mine(n) && !n.receivedAt.isAfter(clearBefore));
+      changed = list.length != before;
+    }
+    if (readBefore != null) {
+      for (int i = 0; i < list.length; i++) {
+        final n = list[i];
+        if (!n.isRead && mine(n) && !n.receivedAt.isAfter(readBefore)) {
+          list[i] = n.copyWith(readAt: readBefore);
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      await _persist();
+      changes.value = changes.value + 1;
+    }
+  }
+
   /// حذف إشعار واحد.
   static Future<void> remove(String id) async {
     await init();

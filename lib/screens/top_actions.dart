@@ -12,6 +12,7 @@ import '../core/widgets/permission_locked.dart';
 import '../services/active_company.dart';
 import '../services/ai_assistant_state.dart';
 import '../services/alerts_service.dart';
+import '../services/bell_sync.dart';
 import '../services/app_resumed_signal.dart';
 import '../services/inbox_service.dart';
 import '../services/linked_companies.dart';
@@ -220,7 +221,9 @@ class TopActions extends StatelessWidget {
 
 /// الجرس — والشارة كما كانت في الرئيسيّة: الإشعارات غير المقروءة + المشتركون
 /// في خطر (قربوا الانتهاء + انتهوا اليوم)، رقمٌ واحد لكلّ ما يحتاج انتباهاً.
-/// `AlertsService.count` يتحدّث من قائمة المشتركين ومن شاشة الإشعارات.
+/// `AlertsService.fresh` يتحدّث من قائمة المشتركين ومن شاشة الإشعارات.
+/// + «تعليم الكلّ كمقروء» و«مسح الكلّ» (٦ ديسمبر — متزامنان مع الموقع وأجهزتك، [BellSync]): المشتركون يُعدّون من دخل القائمتين
+///   بعد آخر قراءة وحده ([AlertsService.fresh])؛ الحالة تُقرأ مع ظهور الجرس والعودة للتطبيق.
 /// + «طلبات التجديد» بانتظارك (٤ نوفمبر — المالك: «في حال اكو طلب يظهر بالجرس»): الاستماع نفسه يقرؤها، والعودة للتطبيق كذلك.
 /// + «تذاكر المشتركين» (٩ نوفمبر — قرار المالك، كجرس الويب): كلّ تذكرةٍ تنتظرك مرّةً واحدة — غير مقروءة أو «بانتظارك» — حتى تُعالَج
 ///   كطلبات التجديد ([TicketsState.bellBadge] — قاعدتها سطرٌ واحد [kTicketsBadgeRule])، لمن يرى القسم وحده؛ الاستماع يقرؤها للشركة
@@ -239,6 +242,7 @@ class _NotificationsChipState extends State<_NotificationsChip> {
   void initState() {
     super.initState();
     AppResumedSignal.tick.addListener(_onResume);
+    unawaited(BellSync.sync());
   }
 
   @override
@@ -250,6 +254,7 @@ class _NotificationsChipState extends State<_NotificationsChip> {
   void _onResume() {
     unawaited(RenewRequestsState.onResume());
     unawaited(TicketsState.onResume());
+    unawaited(BellSync.sync());
   }
 
   @override
@@ -257,7 +262,8 @@ class _NotificationsChipState extends State<_NotificationsChip> {
     return ValueListenableBuilder<int>(
       valueListenable: InboxService.changes,
       builder: (context, _, __) => ValueListenableBuilder<int>(
-        valueListenable: AlertsService.count,
+        // من دخل قائمتي المشتركين بعد آخر «تعليم الكلّ كمقروء» (٦ ديسمبر)
+        valueListenable: AlertsService.fresh,
         builder: (context, alerts, __) => ValueListenableBuilder<RenewSnapshot?>(
           valueListenable: RenewRequestsState.gate,
           builder: (context, _, __) => ListenableBuilder(

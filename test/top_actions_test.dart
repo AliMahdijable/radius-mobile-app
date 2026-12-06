@@ -338,7 +338,8 @@ void main() {
         (t) async {
       await setUpActor(s1bSasOwner, aiStatusOff);
       await pumpHeader(t);
-      AlertsService.count.value = 2;
+      // المشتركون في خطر الذين دخلوا القائمتين بعد آخر «تعليم الكلّ كمقروء» (٦ ديسمبر — رقم الجرس [AlertsService.fresh])
+      AlertsService.fresh.value = 2;
       await t.runAsync(() => InboxService.add(AppNotification(
             id: 'n1',
             kind: NotificationKind.other,

@@ -12,6 +12,7 @@ import '../../api/subscribers_api.dart';
 import '../../models/app_notification.dart';
 import '../../models/subscriber.dart';
 import '../../services/alerts_service.dart';
+import '../../services/bell_sync.dart';
 import '../../services/inbox_service.dart';
 import '../../services/merged_mode.dart';
 import '../../widgets/company_tag.dart';
@@ -80,6 +81,8 @@ class _InboxScreenState extends State<InboxScreen> {
   void initState() {
     super.initState();
     _loadLists();
+    // حالة الجرس (٦ ديسمبر): قراءةٌ أو مسحٌ من الموقع أو جهازٍ آخر يظهر هنا عند الفتح
+    unawaited(BellSync.sync(force: true));
   }
 
   // ٨ نوفمبر (المالك: «الاشعارات زر… الي يظهر المنتهي وقريب الانتهاء يتاخر بشكل مو طبيعي»): كان الجرس ينتظر القائمة الكاملة
@@ -394,22 +397,7 @@ class _InboxScreenState extends State<InboxScreen> {
                   ),
                 ),
               ),
-            ValueListenableBuilder<int>(
-              valueListenable: InboxService.changes,
-              builder: (context, _, __) {
-                final unread = InboxService.unreadCount;
-                if (unread == 0) return const SizedBox.shrink();
-                return TextButton.icon(
-                  onPressed: () => InboxService.markAllRead(),
-                  icon: Icon(LucideIcons.checkCheck300,
-                      size: 16, color: AppColors.brand),
-                  label: Text(
-                    'notifications.mark_all_read'.tr(),
-                    style: AppType.bodyBold(color: AppColors.brand),
-                  ),
-                );
-              },
-            ),
+            // «تعليم الكلّ كمقروء» و«مسح الكلّ» بأعلى القائمة ([_BellActions]) — للهاتف والحاسبة معاً
           ],
         ),
       ),
@@ -419,11 +407,13 @@ class _InboxScreenState extends State<InboxScreen> {
             _loadLists(),
             RenewRequestsState.ensureFresh(force: true),
             TicketsState.ensureFresh(force: true),
+            BellSync.sync(force: true),
           ]),
           color: AppColors.brand,
           // الصندوق + حال القسمين بالأعلى (طلبات التجديد، تذاكر المشتركين) — فلا يُقال «لا إشعارات» وأحدهما وصل بعد البناء
           child: ListenableBuilder(
-            listenable: Listenable.merge([InboxService.changes, RenewRequestsState.gate, TicketsState.gate, TicketsState.bell]),
+            listenable: Listenable.merge(
+                [InboxService.changes, RenewRequestsState.gate, TicketsState.gate, TicketsState.bell, AlertsService.fresh]),
             builder: (context, _) {
               final items = InboxService.all;
               final hasApp = items.isNotEmpty;
@@ -437,6 +427,12 @@ class _InboxScreenState extends State<InboxScreen> {
                 padding:
                     const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
                 children: [
+                  // «تعليم الكلّ كمقروء» و«مسح الكلّ» (٦ ديسمبر) — حين يوجد ما يُقرأ أو يُمسح
+                  if (InboxService.unreadCount > 0 || AlertsService.fresh.value > 0 || hasApp)
+                    _BellActions(
+                      canRead: InboxService.unreadCount > 0 || AlertsService.fresh.value > 0,
+                      canClear: hasApp,
+                    ),
                   // «طلبات التجديد» بالأعلى — حين يوجد طلبٌ مفتوح وحده
                   const RenewInboxSection(),
                   // «تذاكر المشتركين» بعدها — حين ينتظرك شيءٌ منها وحده، ولمن يرى القسم (٩ نوفمبر)
@@ -620,6 +616,107 @@ String _formatRemaining(DateTime? exp) {
   }
   if (minutes > 0) return '$remaining $minutes $minU';
   return 'notifications.expires_now'.tr();
+}
+
+/// «تعليم الكلّ كمقروء» و«مسح الكلّ» (٦ ديسمبر ٢٠٢٦ — المالك: «اضافة زر مسح جميع الاشعارات وتعليم كمقروء في التطبيق والويب»)،
+/// متزامنان مع الموقع وأجهزتك ([BellSync]). القراءة تصفّر الإشعارات وتنبيهات المشتركين الحاليّة (القائمتان تبقيان ظاهرتين وأيّ
+/// جديدٍ بعدها يرفع الرقم)، والمسح يحذف الإشعارات ويقرأ الكلّ بعد تأكيد. طلبات التجديد والتذاكر تبقى معدودةً حتى تُعالَج.
+class _BellActions extends StatefulWidget {
+  const _BellActions({required this.canRead, required this.canClear});
+
+  final bool canRead;
+  final bool canClear;
+
+  @override
+  State<_BellActions> createState() => _BellActionsState();
+}
+
+class _BellActionsState extends State<_BellActions> {
+  bool _busy = false;
+
+  Future<void> _run(Future<bool> Function() press) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final synced = await press();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!synced) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+        content: Text(tl('تمّ على هذا الجهاز، وتُكمَل المزامنة مع الموقع وأجهزتك الأخرى تلقائيّاً')),
+      ));
+    }
+  }
+
+  Future<void> _confirmClear() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tl('مسح كلّ الإشعارات؟')),
+        content: Text(tl('تُحذف الإشعارات من هنا ومن الموقع وأجهزتك الأخرى. تبقى قوائم المشتركين وطلبات التجديد والتذاكر.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('إلغاء'))),
+          TextButton(
+            key: const ValueKey('bell-clear-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: Text(tl('مسح الكلّ')),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await _run(BellSync.clearAll);
+  }
+
+  Widget _button({
+    required Key key,
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback? onPressed,
+  }) =>
+      TextButton.icon(
+        key: key,
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 4),
+          minimumSize: const Size(0, 36),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: Icon(icon, size: 16, color: onPressed == null ? AppColors.textLow : color),
+        label: Text(
+          label,
+          style: AppType.bodyBold(color: onPressed == null ? AppColors.textLow : color),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Sp.sm),
+      child: Wrap(
+        alignment: WrapAlignment.end,
+        spacing: Sp.xs,
+        runSpacing: 2,
+        children: [
+          _button(
+            key: const ValueKey('bell-mark-all-read'),
+            icon: LucideIcons.checkCheck300,
+            label: tl('تعليم الكلّ كمقروء'),
+            color: AppColors.brand,
+            onPressed: _busy || !widget.canRead ? null : () => _run(BellSync.markAllRead),
+          ),
+          _button(
+            key: const ValueKey('bell-clear-all'),
+            icon: LucideIcons.trash2300,
+            label: tl('مسح الكلّ'),
+            color: AppColors.error,
+            onPressed: _busy || !widget.canClear ? null : _confirmClear,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _SectionHeader extends StatelessWidget {

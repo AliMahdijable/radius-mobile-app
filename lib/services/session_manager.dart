@@ -35,6 +35,7 @@ import 'account_service.dart';
 import 'active_company.dart';
 import 'ai_assistant_state.dart';
 import 'alerts_service.dart';
+import 'bell_sync.dart';
 import 'auth_storage.dart';
 import 'badge_service.dart';
 import 'dashboard_cache.dart';
@@ -105,6 +106,8 @@ class SessionManager {
     // «ما تغيّر شي»: أجسام القوائم المحفوظة في الذاكرة لا تبقى للمدير التالي
     _guardSync('EtagCache.clear', () => EtagCache.clear());
     _guardSync('AlertsService.reset', () => AlertsService.reset());
+    // «تعليم الكلّ كمقروء/مسح الكلّ» (٦ ديسمبر): حالة جرس الصفحة السابقة وضغطتها المعلّقة لا تعبر.
+    _guardSync('BellSync.reset', () => BellSync.reset());
     // §١٢: عدّاد الكارتات المتبقّية — لا يرى المدير التالي مخزون سابقه.
     _guardSync('CardsState.reset', () => CardsState.reset());
     // 2026-08-28 (Google 2027 audit CRITICAL): WhatsApp templates cache
