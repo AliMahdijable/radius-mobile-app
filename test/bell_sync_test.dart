@@ -25,8 +25,7 @@ import 'visual_perm/visual_perm_harness.dart';
 
 /// خادم الجرس في الذاكرة: GREATEST كالخادم الحقيقيّ، وساعته = ساعة الجهاز + [skew].
 class _BellServer {
-  _BellServer({this.skew = Duration.zero});
-  Duration skew;
+  Duration skew = Duration.zero;
   int read = 0, cleared = 0;
   bool down = false;
   final calls = <String>[];
