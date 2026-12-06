@@ -12,15 +12,20 @@ part of 'edit_subscriber_sheet.dart';
 /// سطرٌ تحت «مجدول»: ما يُسجَّل يوم يبدأ — من عندنا (بنوع الدفع) أو من البوّابة مباشرةً (لا مال عندنا).
 String nationalPendingNote(NationalPendingPlan p) {
   final lead = p.unconfirmed ? tl('لم تؤكّده البوّابة بعد — ') : '';
-  if (!p.ours) return '$lead${tl('جُدول من البوّابة مباشرةً — لا يُسجَّل عندنا بيعٌ ولا دينٌ يوم يبدأ.')}';
-  final what = switch (p.payType) {
-    NationalPayType.cash => tl('بيعٌ نقديّ'),
-    NationalPayType.partial => tl('بيعٌ بدفعٍ جزئيّ'),
-    _ => tl('دين'),
-  };
-  final price = p.price;
-  final amount = price != null && price > 0 ? tl(' بـ{0}', [withCurrency(formatIQD(price))]) : '';
-  return '$lead${tl('يوم يبدأ يُسجَّل {0}{1} وتُخصم الكلفة من محفظتك.', [what, amount])}';
+  final String body;
+  if (!p.ours) {
+    body = tl('جُدول من البوّابة مباشرةً — لا يُسجَّل عندنا بيعٌ ولا دينٌ يوم يبدأ.');
+  } else {
+    final what = switch (p.payType) {
+      NationalPayType.cash => tl('بيعٌ نقديّ'),
+      NationalPayType.partial => tl('بيعٌ بدفعٍ جزئيّ'),
+      _ => tl('دين'),
+    };
+    final price = p.price;
+    final amount = price != null && price > 0 ? tl(' بـ{0}', [withCurrency(formatIQD(price))]) : '';
+    body = tl('يوم يبدأ يُسجَّل {0}{1} وتُخصم الكلفة من محفظتك.', [what, amount]);
+  }
+  return '$lead$body';
 }
 
 class _NationalPlanSection extends StatefulWidget {

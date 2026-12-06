@@ -130,6 +130,9 @@ const expectedSubscriberWriters = {
   // «تأكيد رقم المشترك بالواتساب» (فايبر الجزيرة، ١٤ نوفمبر): POST /api/v2/subscribers/:idx/pay-otp/{send,confirm} — لا مال، لكنّه
   // يرسل رسالةً لرقم مشتركٍ بعينه ⇒ بغلاف شركة الصفّ كالتفعيل
   'SubscribersApi.payOtp',
+  // «تغيير الباقة عند الانتهاء» للوطنيّ (٦ ديسمبر): POST /api/v2/subscribers/:idx/plan-schedule — جدولةٌ تُدفع يوم تبدأ ⇒ بغلاف
+  // شركة الصفّ (companyRoutingAllow kit-plan-schedule بمرجع المشترك)
+  'SubscribersApi.schedulePlanChange',
   // «المستثنون من الرسائل» في «كل الشركات» (١٥ نوفمبر): PUT/DELETE /api/v2/subscribers/:idx/message-exclusion — جدولنا وحده (لا مال)،
   // لكنّه يوقف رسائل مشتركٍ بعينه في شركته ⇒ بغلاف شركة الصفّ ومرجع نافذته كالملاحظة الخاصّة
   'MessageExclusionsApi.saveAt', 'MessageExclusionsApi.removeAt',
@@ -156,7 +159,9 @@ const reviewedWriterPrefixes = <String, List<String>>{
   'lib/screens/subscribers/sheets/add_debt_sheet.dart SubscribersApi.addDebt': ['MergedOps.write(widget.sub,'],
   'lib/screens/subscribers/sheets/add_subscriber_sheet.dart SubscribersApi.createSubscriber': ['_co('],
   'lib/screens/subscribers/sheets/edit_subscriber_sheet.dart EarthlinkApi.setAccountPassword': ['MergedOps.write(widget.sub,'],
-  'lib/screens/subscribers/sheets/edit_subscriber_sheet.dart SubscribersApi.cancelProfileChange': ['MergedOps.write(widget.sub,'],
+  // + إلغاء الوطنيّ (_cancelNational، ٦ ديسمبر) بالغلاف نفسه
+  'lib/screens/subscribers/sheets/edit_subscriber_sheet.dart SubscribersApi.cancelProfileChange': ['MergedOps.write(widget.sub,', 'MergedOps.write(widget.sub,'],
+  'lib/screens/subscribers/sheets/edit_subscriber_national.dart SubscribersApi.schedulePlanChange': ['MergedOps.write(widget.sub,'],
   'lib/screens/subscribers/sheets/edit_subscriber_sheet.dart SubscribersApi.transferSubscriber': ['MergedOps.run(widget.sub,'],
   'lib/screens/subscribers/sheets/edit_subscriber_sheet.dart SubscribersApi.updateSubscriber': ['MergedOps.write(widget.sub,'],
   'lib/screens/subscribers/sheets/el_add_subscriber_sheet.dart EarthlinkApi.createSubscriber': ['_co('],
