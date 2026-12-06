@@ -12,6 +12,8 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
+import '../../services/employee_visibility.dart';
+import 'transfer_list_sheet.dart';
 import 'tw_cover_line.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -179,6 +181,25 @@ class _PotRow extends StatelessWidget {
               Text(tl('وصل {0} ', [formatIQD(pot.received.round())]), style: AppType.micro(color: AppColors.textLow)),
               Text(tl('· سُحب {0}', [formatIQD(pot.withdrawn.round())]), style: AppType.micro(color: AppColors.textLow)),
             ]),
+          // «حوالات الطريقة» (٦ ديسمبر — «منو اللي يحوّل… بس مجموع كلّي طالع»): الطريقة ⇒ حوالاتها بأسمائها وحالها وتصديرها
+          InkWell(
+            key: ValueKey('transfer-pot-list-${pot.key}'),
+            onTap: () => showTransferListSheet(context, TwPotScope(key: pot.key, label: pot.label, via: pot.via)),
+            borderRadius: BorderRadius.circular(R.sm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(LucideIcons.users300, size: 13, color: AppColors.info),
+                const SizedBox(width: Sp.xs),
+                Flexible(
+                  child: Text(tl('عرض الحوالات ومن حوّلها'),
+                      style: AppType.micro(color: AppColors.info).copyWith(fontWeight: FontWeight.w600)),
+                ),
+                const SizedBox(width: Sp.xxs),
+                Icon(tlChevronFwd, size: 13, color: AppColors.info),
+              ]),
+            ),
+          ),
         ]),
       ),
       if (onWithdraw != null)
@@ -240,7 +261,7 @@ class _WithdrawalRow extends StatelessWidget {
       key: ValueKey('transfer-withdrawal-${w.id}'),
       padding: const EdgeInsets.symmetric(vertical: Sp.x6),
       // «لمن السحب»: السطر تحت التاريخ، والقائمة تحت الصفّ كلّه بعرضه
-      child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row),
+      child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row, wid: w.id),
     );
   }
 }
@@ -390,6 +411,10 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
             const SizedBox(height: Sp.sm),
             Text(tl('يدخل الصندوق {0} {1} — ويظهر بـ«تسوية الحساب» سطر «سحب من {2}».', [cur, formatIQD(_amount.round()), p.label]),
                 style: AppType.muted(color: AppColors.textMid)),
+            if (!over) ...[
+              const SizedBox(height: Sp.md),
+              _WithdrawCovers(pot: p, amount: _amount),
+            ],
           ],
         ],
       ),
@@ -401,6 +426,96 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
         enabled: _amount > 0 && !over && !_busy,
         onPressed: _submit,
       ),
+    );
+  }
+}
+
+/// «يغطّي هذا السحب» (٦ ديسمبر — «حوالات الطريقة»): حوالات من سيأكلها السحب قبل أن يُسجَّل — الأقدم أوّلاً كما يقابلها الخادم بعده
+/// (FIFO لكلّ طريقة، «لمن السحب» نفسها). تعذّر القراءة ⇒ لا قسم (السحب نفسه لا يتوقّف عليه). كالموقع WithdrawCovers.
+class _WithdrawCovers extends StatefulWidget {
+  const _WithdrawCovers({required this.pot, required this.amount});
+  final TransferPotData pot;
+  final num amount;
+
+  @override
+  State<_WithdrawCovers> createState() => _WithdrawCoversState();
+}
+
+class _WithdrawCoversState extends State<_WithdrawCovers> {
+  List<TwListItem>? _pending;
+  bool _all = false;
+
+  @override
+  void initState() {
+    super.initState();
+    twListFetch(key: widget.pot.key).then((d) {
+      if (!mounted || d == null) return;
+      setState(() => _pending = twListPick(d.items, TwListTab.pending));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pend = _pending;
+    if (pend == null || widget.amount <= 0) return const SizedBox.shrink();
+    const cur = kCurrencyCode;
+    final take = <({TwListItem it, num x})>[];
+    var left = widget.amount;
+    for (final it in pend) {
+      if (left <= 0.5) break;
+      final x = it.pending < left ? it.pending : left;
+      take.add((it: it, x: x));
+      left -= x;
+    }
+    if (take.isEmpty) return const SizedBox.shrink();
+    final shown = _all ? take : take.take(3).toList();
+    final usernames = Sees.usernames;
+    return Container(
+      key: const ValueKey('transfer-withdraw-covers'),
+      padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(R.md),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Icon(LucideIcons.users300, size: 15, color: AppColors.textMid),
+          const SizedBox(width: Sp.x6),
+          Expanded(
+            child: Text(tl('يغطّي هذا السحب — {0}', [twCountText(take.length)]), style: AppType.label(color: AppColors.textHi)),
+          ),
+        ]),
+        for (var i = 0; i < shown.length; i++) ...[
+          if (i > 0) Divider(height: 1, thickness: 0.5, color: AppColors.divider),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: shown[i].it.nameFor(usernames: usernames), style: AppType.micro(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
+                  TextSpan(text: ' · \u2066${twDayTime(shown[i].it.atMs)}\u2069', style: AppType.micro(color: AppColors.textMid)),
+                  if (shown[i].x + 0.5 < shown[i].it.amount)
+                    TextSpan(
+                        text: tl(' · جزءٌ\u00A0من\u00A0{0}', [formatIQD(shown[i].it.amount.round())]), style: AppType.micro(color: AppColors.textMid)),
+                ])),
+              ),
+              const SizedBox(width: Sp.sm),
+              Text('$cur ${formatIQD(shown[i].x.round())}', maxLines: 1, style: AppType.micro(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ],
+        if (take.length > 3)
+          InkWell(
+            key: const ValueKey('transfer-withdraw-covers-all'),
+            onTap: () => setState(() => _all = !_all),
+            child: Padding(
+              padding: const EdgeInsets.only(top: Sp.xxs),
+              child: Text(_all ? tl('عرض أقلّ') : tl('و{0} غيرها — عرض الكلّ', [twCountText(take.length - 3)]),
+                  style: AppType.micro(color: AppColors.info).copyWith(fontWeight: FontWeight.w600)),
+            ),
+          ),
+      ]),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../../services/employee_visibility.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'transfer_list_sheet.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «لمن السحب» (٢٩ نوفمبر — المالك على سطر «ماستر — سحب من الحوالات» بالتسوية: «لا بالتقارير ولا بالتسويه يكول ولا الفتره الزمنيه
@@ -63,11 +64,13 @@ class TwCoverToggle extends StatelessWidget {
   }
 }
 
-/// قائمة الحوالات التي غطّاها السحب — تحت الصفّ كلّه بعرضه.
+/// قائمة الحوالات التي غطّاها السحب — تحت الصفّ كلّه بعرضه. [wid] رقم السحب ⇒ «عرض الكلّ وتصديرها» (٦ ديسمبر — «حوالات الطريقة»):
+/// نافذة الحوالات التي غطّاها كلّها (لا أوّل ١٠٠) بـPDF · Excel · واتساب.
 class TwCoverList extends StatelessWidget {
-  const TwCoverList({super.key, required this.cover});
+  const TwCoverList({super.key, required this.cover, this.wid});
 
   final TwCover cover;
+  final int? wid;
 
   @override
   Widget build(BuildContext context) {
@@ -90,6 +93,23 @@ class TwCoverList extends StatelessWidget {
             // «و3 حوالات غيرها» · «وحوالتان غيرها» · «و11 حوالة غيرها» — العدد بصيغته (لا «و3 حوالة»)
             child: Text(tl('و{0} غيرها', [twCountText(c.more)]), key: const ValueKey('tw-cover-more'), style: AppType.micro(color: AppColors.textMid)),
           ),
+        if (wid != null)
+          InkWell(
+            key: const ValueKey('tw-cover-export'),
+            onTap: () => showTransferListSheet(context, TwWithdrawalScope(wid!)),
+            borderRadius: BorderRadius.circular(R.sm),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Sp.x6),
+              child: Row(children: [
+                Icon(LucideIcons.arrowDownToLine300, size: 13, color: AppColors.info),
+                const SizedBox(width: Sp.xs),
+                Flexible(
+                  child: Text(tl('عرض الكلّ وتصديرها — PDF · Excel · واتساب'),
+                      style: AppType.micro(color: AppColors.info).copyWith(fontWeight: FontWeight.w600)),
+                ),
+              ]),
+            ),
+          ),
       ]),
     );
   }
@@ -97,9 +117,12 @@ class TwCoverList extends StatelessWidget {
 
 /// يحمل حال الفتح: [builder] يبني الصفّ ويضع السطر ([TwCoverToggle]) بعمود نصّه، والقائمة تحته بعرضه.
 class TwCoverHost extends StatefulWidget {
-  const TwCoverHost({super.key, required this.cover, required this.builder});
+  const TwCoverHost({super.key, required this.cover, required this.builder, this.wid});
 
   final TwCover cover;
+
+  /// رقم السحب ⇒ «عرض الكلّ وتصديرها» تحت القائمة.
+  final int? wid;
   final Widget Function(Widget? coverToggle) builder;
 
   @override
@@ -114,19 +137,20 @@ class _TwCoverHostState extends State<TwCoverHost> {
     final toggle = TwCoverToggle(cover: widget.cover, open: _open, onToggle: () => setState(() => _open = !_open));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       widget.builder(widget.cover.parts.lead.isEmpty ? null : toggle),
-      if (_open) TwCoverList(cover: widget.cover),
+      if (_open) TwCoverList(cover: widget.cover, wid: widget.wid),
     ]);
   }
 }
 
 /// السطر وقائمته معاً — حيث عمود النصّ بعرض الصفّ (سحوبات الفترة بالتقرير الماليّ).
 class TwCoverLine extends StatelessWidget {
-  const TwCoverLine({super.key, required this.cover});
+  const TwCoverLine({super.key, required this.cover, this.wid});
 
   final TwCover cover;
+  final int? wid;
 
   @override
-  Widget build(BuildContext context) => TwCoverHost(cover: cover, builder: (t) => t ?? const SizedBox.shrink());
+  Widget build(BuildContext context) => TwCoverHost(cover: cover, wid: wid, builder: (t) => t ?? const SizedBox.shrink());
 }
 
 class _ItemRow extends StatelessWidget {

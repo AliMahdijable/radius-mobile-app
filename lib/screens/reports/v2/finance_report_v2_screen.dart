@@ -1390,8 +1390,22 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     final potsOn = !_merged && _pots != null && !_pots!.hidden && _pots!.total != 0;
     // «لمن السحب» (٢٩ نوفمبر): فترةٌ فيها سحبٌ بلا حوالةٍ جديدة ⇒ البطاقة بسطر السحب وحده
     if (!_merged && (v.kpis.cashByVia != null || (v.kpis.tw?.withdrawn ?? 0) != 0)) {
+      // «حوالات الطريقة» (٦ ديسمبر): قائمة الطريقة تطابق رقمها حين يصف الرقمُ الصفحةَ كلّها — بلا فلتر نوعٍ ولا باقةٍ ولا طريقةٍ ولا
+      // موظّفٍ ولا مدير (القائمة لا تعرف تلك الفلاتر)
+      final viaDrill = f.types.isEmpty &&
+          f.packages.isEmpty &&
+          _pays == null &&
+          (f.employees[_open]?.isEmpty ?? true) &&
+          (f.managers[_open]?.isEmpty ?? true);
       parts.add(CashByViaCard(
-          byVia: v.kpis.cashByVia, total: v.kpis.totalCashRevenue, tw: v.kpis.tw, showPending: !potsOn, from: f.range.from, to: f.range.to));
+          byVia: v.kpis.cashByVia,
+          total: v.kpis.totalCashRevenue,
+          tw: v.kpis.tw,
+          showPending: !potsOn,
+          from: f.range.from,
+          to: f.range.to,
+          drill: viaDrill,
+          hideArchived: !_withArchive));
     }
     // «رصيد الحوالات» بأزرار «سحب للصندوق» (٢٦ نوفمبر) — بطاقة «تسوية الحساب» نفسها
     if (potsOn) {

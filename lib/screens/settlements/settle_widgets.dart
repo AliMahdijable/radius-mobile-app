@@ -485,7 +485,7 @@ class MovementTile extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: Sp.sm),
         // «لمن السحب»: السطر بعمود النصّ، والقائمة تحت الصفّ كلّه بعرضه
-        child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row),
+        child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row, wid: twWithdrawIdOf(m)),
       );
     }
     Widget row(Widget? coverToggle) => Row(
@@ -564,7 +564,7 @@ class MovementTile extends StatelessWidget {
         border: Border(bottom: BorderSide(color: AppColors.divider, width: 0.5)),
       ),
       // «لمن السحب»: السطر بعمود النصّ، والقائمة تحت الصفّ كلّه بعرضه
-      child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row),
+      child: cover == null ? row(null) : TwCoverHost(cover: cover!, builder: row, wid: twWithdrawIdOf(m)),
     );
   }
 }

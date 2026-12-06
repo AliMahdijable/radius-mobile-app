@@ -8,6 +8,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../../settlements/transfer_list_sheet.dart';
 import '../../settlements/transfer_pots.dart' show transferViaIcon;
 import '../../settlements/tw_cover_line.dart';
 import 'report_kit.dart';
@@ -19,7 +20,17 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// «لمن السحب» (٢٩ نوفمبر): فترةٌ فيها سحبٌ بلا حوالةٍ جديدة (وصلت قبلها وسُحبت فيها — «اليوم» يوم السحب) ⇒ [byVia] null والبطاقة
 /// بسطر «سُحب من الحوالات بالفترة · لمن؟» وحده — وإلّا بقي السحب بلا جواب «مال منو» في التقرير.
 class CashByViaCard extends StatefulWidget {
-  const CashByViaCard({super.key, required this.byVia, required this.total, this.tw, this.showPending = true, this.from, this.to});
+  const CashByViaCard({
+    super.key,
+    required this.byVia,
+    required this.total,
+    this.tw,
+    this.showPending = true,
+    this.from,
+    this.to,
+    this.drill,
+    this.hideArchived = false,
+  });
 
   /// null: لا حوالة وصلت بالفترة — البطاقة لسحوباتها وحدها (لا تقسيم ولا مجموع).
   final CashByViaData? byVia;
@@ -36,6 +47,13 @@ class CashByViaCard extends StatefulWidget {
   /// فترة التقرير (أيّامٌ تقويميّة بتوقيت بغداد) — بها يفتح «سُحب من الحوالات بالفترة» سحوباتها وما غطّاه كلٌّ منها («لمن السحب»).
   final DateTime? from;
   final DateTime? to;
+
+  /// «حوالات الطريقة» (٦ ديسمبر): الطريقة تفتح حوالات الفترة — حين يصف رقمُها الصفحةَ كلّها (بلا فلتر موظّفٍ ولا نوعٍ ولا مدير).
+  /// false (فلاتر) ⇒ تلميح «امسح الفلاتر»؛ null ⇒ لا شيء.
+  final bool? drill;
+
+  /// التقرير بلا «مع الأرشيف» ⇒ قائمته مثله بلا ما دخل تسويةً فعّالة.
+  final bool hideArchived;
 
   @override
   State<CashByViaCard> createState() => _CashByViaCardState();
@@ -179,7 +197,8 @@ class _CashByViaCardState extends State<CashByViaCard> {
     Theme.of(context); // theme-dep (dark-mode)
     const cur = kCurrencyCode;
     final byVia = widget.byVia;
-    final rows = byVia == null ? const <({String via, String label, num sum, int? count})>[] : byVia.rows(widget.total);
+    final rows = byVia == null ? const <({String key, String via, String label, num sum, int? count})>[] : byVia.rows(widget.total);
+    final canDrill = widget.drill == true && widget.from != null && widget.to != null && Perms.has('settlements.view');
     final tw = widget.tw;
     final potsTotal = tw != null ? tw.pendingNow : _potsTotal;
     String sm(num v) => '${v < 0 ? '-' : ''}${formatIQD(v.round())}';
@@ -210,8 +229,43 @@ class _CashByViaCardState extends State<CashByViaCard> {
           RpTitle(icon: LucideIcons.wallet300, title: byVia == null ? tl('السحب من الحوالات') : tl('المستلم حسب الطريقة'), tone: RpTone.money),
           const SizedBox(height: Sp.sm),
           for (final r in rows)
-            line(r.via == 'cash' ? LucideIcons.banknote300 : transferViaIcon(r.via), r.label, '$cur ${formatIQD(r.sum.round())}',
-                hint: r.count == null ? null : '(${r.count})'),
+            if (canDrill && r.via != 'cash')
+              // «حوالات الطريقة» (٦ ديسمبر): الحوالة تفتح أسماء من حوّلها بالفترة (الكاش كما هو)
+              InkWell(
+                key: ValueKey('finance-via-open-${r.key}'),
+                onTap: () => showTransferListSheet(
+                  context,
+                  TwPeriodScope(
+                    key: r.key,
+                    label: r.label,
+                    via: r.via,
+                    from: widget.from!,
+                    to: widget.to!,
+                    expect: r.sum,
+                    hideArchived: widget.hideArchived,
+                  ),
+                ),
+                borderRadius: BorderRadius.circular(R.sm),
+                child: Row(children: [
+                  Expanded(
+                    child: line(transferViaIcon(r.via), r.label, '$cur ${formatIQD(r.sum.round())}', hint: r.count == null ? null : '(${r.count})'),
+                  ),
+                  const SizedBox(width: Sp.xxs),
+                  Icon(tlChevronFwd, size: 15, color: AppColors.textLow),
+                ]),
+              )
+            else
+              line(r.via == 'cash' ? LucideIcons.banknote300 : transferViaIcon(r.via), r.label, '$cur ${formatIQD(r.sum.round())}',
+                  hint: r.count == null ? null : '(${r.count})'),
+          if (byVia != null && byVia.transfers.isNotEmpty && (canDrill || widget.drill == false))
+            Padding(
+              key: const ValueKey('finance-via-hint'),
+              padding: const EdgeInsets.only(top: Sp.xxs),
+              child: Text(
+                canDrill ? tl('اضغط الطريقة لترى من حوّل — وتصدّرها PDF أو Excel أو واتساب.') : tl('أسماء الحوالات تظهر بلا فلاتر — امسح الفلاتر لعرضها.'),
+                style: AppType.micro(color: AppColors.textMid),
+              ),
+            ),
           if (byVia != null) ...[
             Divider(height: Sp.lg, color: AppColors.border),
             line(LucideIcons.sigma300, tl('المجموع (نفسه — الربح لا يتغيّر)'), '$cur ${formatIQD(widget.total.round())}', strong: true),
@@ -304,7 +358,7 @@ class _PeriodWithdrawal extends StatelessWidget {
                 decorationColor: AppColors.textLow,
               )),
         ]),
-        if (cover != null) TwCoverLine(cover: cover!),
+        if (cover != null) TwCoverLine(cover: cover!, wid: w.id),
       ]),
     );
   }

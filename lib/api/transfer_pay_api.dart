@@ -320,9 +320,9 @@ class CashByViaData {
   }
 
   /// سطور العرض: الكاش = المجموع المعروض ([total] — بطاقة «الإيراد النقدي» نفسها) ناقص الحوالات، فيبقى المجموع هو نفسه.
-  List<({String via, String label, num sum, int? count})> rows(num total) => [
-        (via: 'cash', label: 'كاش', sum: total - transfersSum, count: null),
-        for (final t in transfers) (via: t.via, label: t.label, sum: t.sum, count: t.count),
+  List<({String key, String via, String label, num sum, int? count})> rows(num total) => [
+        (key: 'cash', via: 'cash', label: 'كاش', sum: total - transfersSum, count: null),
+        for (final t in transfers) (key: t.key, via: t.via, label: t.label, sum: t.sum, count: t.count),
       ];
 
   /// سطر التصدير: «منه: كاش X · زين كاش Y · …».
@@ -547,4 +547,226 @@ class FinanceTwData {
   final cash = total - (byVia?.transfersSum ?? 0);
   final withdrawn = tw?.withdrawn ?? 0;
   return (cash: cash, withdrawn: withdrawn, inHand: cash + withdrawn, pending: tw?.pendingNow ?? 0);
+}
+
+// ═══════════════ «حوالات الطريقة» (٦ ديسمبر) ═══════════════
+// وكيلٌ على بطاقة «رصيد الحوالات» (ماستر 35,000 · وصل 140,000) ونقلها المالك: «الحركات ما جا نعرفها … منو اللي يحوّل، لا بالتسوية ولا
+// بالتقارير، بس مجموع كلّي طالع» ثمّ «دقق بهل شي بكل مكان يظهر بي … عرض المشترك وتحميلهم كاكسل و pdf وواتساب». الخادم
+// (GET /api/v2/transfer-pots/list، `783b15ed`+`e9fe52af`) يعطي الحوالات وراء كلّ رقم بمقابلة «لمن السحب» نفسها (FIFO لكلّ طريقة) ⇒
+// مجموع «لم تُسحب» = رصيد الطريقة. كالموقع (lib/transfer-pay.ts useTwList/twListPick/twListSums) حرفاً.
+
+/// «لم تُسحب» (رصيد الطريقة الآن) · «الكلّ» (ما وصل) · «سُحبت» (ما سُحب منه شيء).
+enum TwListTab { pending, all, withdrawn }
+
+/// حال الحوالة: إلغاءٌ بمبلغٍ سالب · سُحب بعضها · لم تُسحب · سُحبت.
+enum TwItemState { negative, partial, pending, withdrawn }
+
+/// «المستلم حسب الطريقة» بالتقرير الماليّ يستثني سطور المدراء الفرعيّين ⇒ قائمته بلاها، فيطابق مجموعها رقمه حرفاً.
+const List<String> kTwFinanceOps = ['activate', 'pay', 'credit', 'income', 'sale'];
+
+/// حوالةٌ وراء رقم: صاحبها ([who] اليوزر أو اسم المدير الفرعيّ، و[name] اسمه العربيّ أو اسم زبون البيع)، العمليّة، المبلغ (سالبٌ لإلغاء
+/// مقدّمٍ أو بيع)، ما بقي منها برصيد الطريقة ([pending]) وما سُحب ([withdrawn]) ووقت آخر سحبٍ أكل منها، ومن سجّلها؛ و[x] ما سُحب منها
+/// بالسحب المطلوب (قائمة سحبٍ وحدها). [id] null لبيع مواد ([saleId] رقمه).
+class TwListItem {
+  const TwListItem({
+    this.id,
+    this.saleId,
+    required this.atMs,
+    this.op,
+    this.who,
+    this.name,
+    this.emp,
+    this.empName,
+    required this.key,
+    required this.via,
+    required this.label,
+    required this.amount,
+    required this.pending,
+    required this.withdrawn,
+    this.lastWdMs,
+    this.x,
+  });
+
+  final int? id;
+  final int? saleId;
+  final int atMs;
+  final String? op;
+  final String? who;
+  final String? name;
+  final String? emp;
+  final String? empName;
+  final String key;
+  final String via;
+  final String label;
+  final num amount;
+  final num pending;
+  final num withdrawn;
+  final int? lastWdMs;
+  final num? x;
+
+  static TwListItem? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final at = _num(raw['at_ms']).toInt();
+    if (at <= 0) return null;
+    String? s(Object? v) => (v?.toString() ?? '').trim().isEmpty ? null : v.toString().trim();
+    final id = _num(raw['id']).toInt();
+    final sid = _num(raw['sale_id']).toInt();
+    final wd = _num(raw['last_wd_ms']).toInt();
+    final xv = raw['x'];
+    return TwListItem(
+      id: id > 0 ? id : null,
+      saleId: sid > 0 ? sid : null,
+      atMs: at,
+      op: s(raw['op']),
+      who: s(raw['who']),
+      name: s(raw['name']),
+      emp: s(raw['emp']),
+      empName: s(raw['emp_name']),
+      key: s(raw['key']) ?? '',
+      via: s(raw['via']) ?? '',
+      label: s(raw['label']) ?? 'حوالة',
+      amount: _num(raw['amount']),
+      pending: max(0, _num(raw['pending'])),
+      withdrawn: max(0, _num(raw['withdrawn'])),
+      lastWdMs: wd > 0 ? wd : null,
+      x: xv == null || num.tryParse(xv.toString()) == null ? null : _num(xv),
+    );
+  }
+
+  /// حوالةٌ من عمليّة مشترك (لا مدير فرعيّ ولا بيع مواد) — يوزرها يتبع «ما يراه الموظّف».
+  bool get isSubscriberOp => op == 'activate' || op == 'pay' || op == 'credit' || op == 'income';
+
+  /// سطرٌ له يوزر مشترك: عمليّة مشترك، أو بيعٌ لزبونٍ مشترك.
+  bool get hasUser => isSubscriberOp || op == 'sale';
+
+  /// ما سُحب منها بالسحب المطلوب جزءٌ منها.
+  bool get partialX => x != null && x! + 0.5 < amount;
+
+  /// صاحب الحوالة (كالموقع twItemName): المشترك باسمه العربيّ (وإلّا يوزره)، والمدير الفرعيّ باسمه، وزبون البيع باسمه (وإلّا «زبون
+  /// المحلّ»). [usernames] false («ما يراه الموظّف»: اليوزر مخفيّ) ⇒ الاسم أو «بلا اسم» — لا يوزر.
+  String nameFor({bool usernames = true}) {
+    final n = (name ?? '').trim();
+    if (isSubscriberOp) {
+      if (usernames) return n.isNotEmpty ? n : (who ?? 'بلا اسم');
+      return n.isEmpty || n.toLowerCase() == (who ?? '').trim().toLowerCase() ? 'بلا اسم' : n;
+    }
+    if (op == 'sale') return n.isNotEmpty ? n : (usernames && who != null ? who! : 'زبون المحلّ');
+    return n.isNotEmpty ? n : (who ?? twCoverOpLabel(op));
+  }
+
+  /// اليوزر بعد الاسم — حين يُرى وكان غير الاسم نفسه.
+  String? userFor({bool usernames = true}) {
+    if (!usernames || !hasUser || who == null) return null;
+    return who == nameFor(usernames: true) ? null : who;
+  }
+
+  TwItemState get state {
+    if (amount < 0) return TwItemState.negative;
+    if (pending > 0.5 && withdrawn > 0.5) return TwItemState.partial;
+    if (pending > 0.5) return TwItemState.pending;
+    return TwItemState.withdrawn;
+  }
+}
+
+/// ردّ القائمة: السطور (الأقدم أوّلاً)، وما سُحب بلا حوالة، وهل السحب قائم ([found] — قائمة سحب)، وتعذّر الأسماء ([namesOk] false
+/// ⇒ يظهر اليوزر)، ورصيد كلّ طريقةٍ الآن ([pots] — للمطابقة).
+class TwListData {
+  const TwListData({required this.items, required this.unmatched, required this.found, required this.namesOk, required this.pots});
+
+  final List<TwListItem> items;
+  final num unmatched;
+  final bool found;
+  final bool namesOk;
+  final List<TransferPotData> pots;
+
+  static TwListData? fromJson(Object? raw) {
+    if (raw is! Map || raw['items'] is! List) return null;
+    return TwListData(
+      items: [
+        for (final x in raw['items'] as List)
+          if (TwListItem.fromJson(x) case final v?) v,
+      ],
+      unmatched: _num(raw['unmatched']),
+      found: raw['found'] != false,
+      namesOk: raw['names_ok'] != false,
+      pots: [
+        for (final p in (raw['pots'] is List ? raw['pots'] as List : const []))
+          if (TransferPotData.fromJson(p) case final v?) v,
+      ],
+    );
+  }
+}
+
+typedef TwListSums = ({int count, num amount, num pending, num withdrawn, num x});
+
+TwListSums twListSums(Iterable<TwListItem> items) {
+  num r2(num n) => (n * 100).round() / 100;
+  var count = 0;
+  num amount = 0, pending = 0, withdrawn = 0, x = 0;
+  for (final it in items) {
+    count++;
+    amount += it.amount;
+    pending += it.pending;
+    withdrawn += it.withdrawn;
+    x += it.x ?? 0;
+  }
+  return (count: count, amount: r2(amount), pending: r2(pending), withdrawn: r2(withdrawn), x: r2(x));
+}
+
+/// سطور الشريحة (كالموقع twListPick): «لم تُسحب» ما بقي منه شيء، «سُحبت» ما سُحب منه شيء، و«الكلّ» كلّها.
+List<TwListItem> twListPick(List<TwListItem> items, TwListTab tab) => switch (tab) {
+      TwListTab.pending => [for (final it in items) if (it.pending > 0.5) it],
+      TwListTab.withdrawn => [for (final it in items) if (it.withdrawn > 0.5) it],
+      TwListTab.all => [...items],
+    };
+
+/// بحثٌ بالاسم أو اليوزر (حين يُرى) أو الموظّف أو العمليّة أو المبلغ — الأرقام العربيّة كالإنجليزيّة.
+List<TwListItem> twListSearch(List<TwListItem> items, String q, {bool usernames = true}) {
+  String norm(String s) => s
+      .replaceAllMapped(RegExp('[٠-٩]'), (m) => '${'٠١٢٣٤٥٦٧٨٩'.indexOf(m[0]!)}')
+      .toLowerCase()
+      .trim();
+  final w = norm(q);
+  if (w.isEmpty) return [...items];
+  return [
+    for (final it in items)
+      if ([
+        it.name,
+        if (usernames || !it.isSubscriberOp) it.who,
+        it.empName,
+        it.emp,
+        twCoverOpLabel(it.op),
+        it.amount.round().toString(),
+      ].whereType<String>().map(norm).join(' ').contains(w))
+        it,
+  ];
+}
+
+/// «2026/12/05 10:05» بتوقيت بغداد — للملفّ.
+String twStamp(int ms) {
+  final d = _bag(ms);
+  String p(int n) => n.toString().padLeft(2, '0');
+  return '${d.year}/${p(d.month)}/${p(d.day)} ${p(d.hour)}:${p(d.minute)}';
+}
+
+/// الحوالات وراء رقم (صلاحيّة «تسوية الحساب»، الشركة المفتوحة وحدها). null حين تعذّر (لا صلاحيّة، خادمٌ أقدم، انقطاع) ⇒ «تعذّرت» لا
+/// «لا حوالات». [from]/[to] أيّام بغداد YYYY-MM-DD؛ [hideArchived] ⇒ ما دخل تسويةً فعّالة خارجها (التقرير الماليّ بلا «مع الأرشيف»).
+Future<TwListData?> twListFetch({String? key, String? from, String? to, List<String>? ops, int? wid, bool hideArchived = false}) async {
+  final q = <String, Object>{
+    if (wid != null) 'wid': wid,
+    if (wid == null && key != null && key.isNotEmpty) 'key': key,
+    if (wid == null && from != null) 'from': from,
+    if (wid == null && to != null) 'to': to,
+    if (wid == null && ops != null && ops.isNotEmpty) 'ops': ops.join(','),
+    if (wid == null && hideArchived) 'archived': 'exclude',
+  };
+  try {
+    final r = await CompanyRoute.runOpen(() => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots/list', queryParameters: q));
+    final b = r.data;
+    if (b == null || b['success'] != true) return null;
+    return TwListData.fromJson(b['data']);
+  } catch (e) {
+    if (kDebugMode) debugPrint('[transfer-pay] list: $e');
+    return null;
+  }
 }
