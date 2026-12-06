@@ -389,6 +389,82 @@ class ReportPdf {
   /// نصٌّ عربيّ بلا عيب المسافات في مكتبة pdf — انظر [PdfKit.rtl].
   static pw.Widget rtl(String s, pw.TextStyle style, {pw.TextAlign align = pw.TextAlign.right}) => PdfKit.rtl(s, style, align: align);
 
+  /// ترتيب رسم الأعمدة من اليسار إلى اليمين: العمود الأوّل («الاسم أو البند»، «اسم المشترك»…) على أقصى اليمين.
+  ///
+  /// ٧ ديسمبر (المالك مع صورة «حركات التسوية» على الآيفون: «الـpdf والواتساب والاكسل وحّد الكل مثل الويب ان يكون البند او الاسم
+  /// هو الاول حقل … وحّد جميع التقارير والتسويات»): كان العمود[0] على أقصى اليسار (مطلب 2026-07-12 «كـExcel» حين كان Excel ملفّ
+  /// CSV يُفتح من اليسار)، فيقع الاسم آخر الأعمدة لقارئ العربيّة — والموقع (HTML باتّجاه RTL) وExcel ([ReportXlsx]) يبدآن به يميناً.
+  static List<int> drawOrder(int n) => [for (var i = n - 1; i >= 0; i--) i];
+
+  /// جدول التقرير: الأعمدة بترتيب [drawOrder] (الأوّل أقصى اليمين) وأوزانها معها، والنصّ داخل كلّ خليّةٍ باتّجاهه هو، رأسه بلون
+  /// الهويّة يتكرّر بكلّ صفحة، والسطور متناوبة، والسالب بعمود المال أحمر.
+  static pw.Widget table({
+    required List<String> columns,
+    required List<List<String>> rows,
+    List<double>? columnWeights,
+  }) {
+    final money = [for (final c in columns) moneyColumn(c)];
+    final dense = columns.length >= 8;
+    final size = dense ? 8.6 : 9.6;
+    final cellStyle = PdfKit.st(size: size, lineSpacing: 1.4);
+    final negStyle = PdfKit.st(size: size, color: PdfKit.red, lineSpacing: 1.4);
+    final headerStyle = PdfKit.st(size: dense ? 8.8 : 9.8, color: PdfColors.white, bold: true);
+    const side = pw.BorderSide(color: PdfKit.rule, width: 0.6);
+    const inner = pw.BorderSide(color: PdfKit.rule, width: 0.45);
+    final order = drawOrder(columns.length);
+
+    pw.Widget cell(List<String> row, int i) {
+      final v = cellText(i < row.length ? row[i] : '', money: money[i]);
+      final neg = money[i] && (v.startsWith('-') || v.startsWith('−'));
+      return pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+        alignment: pw.Alignment.centerRight,
+        child: v.isEmpty ? pw.SizedBox() : PdfKit.text(v, neg ? negStyle : cellStyle),
+      );
+    }
+
+    // يُرسم من اليسار بترتيب [order] داخل اتّجاهٍ LTR (لا نعتمد على عكس مكتبة pdf لأعمدة جدولها)، وكلّ خليّةٍ باتّجاه نصّها: العربيّ
+    // يُشكَّل ويُرتَّب مرّةً ([PdfKit.text]) — اتّجاه RTL للخليّة نفسها كان يفصل الحروف ويقلبها (٨ نوفمبر).
+    return pw.Directionality(
+      textDirection: pw.TextDirection.ltr,
+      child: pw.Table(
+        border: const pw.TableBorder(
+          left: side,
+          right: side,
+          top: side,
+          bottom: side,
+          horizontalInside: inner,
+          verticalInside: inner,
+        ),
+        defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
+        columnWidths: {
+          for (var k = 0; k < order.length; k++)
+            k: pw.FlexColumnWidth(columnWeights != null && order[k] < columnWeights.length ? columnWeights[order[k]] : 1.0),
+        },
+        children: [
+          // رأس الجدول يتكرّر أعلى كلّ صفحة
+          pw.TableRow(
+            repeat: true,
+            decoration: const pw.BoxDecoration(color: PdfKit.brand),
+            children: [
+              for (final i in order)
+                pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                  alignment: pw.Alignment.center,
+                  child: PdfKit.text(columns[i], headerStyle, align: pw.TextAlign.center),
+                ),
+            ],
+          ),
+          for (var r = 0; r < rows.length; r++)
+            pw.TableRow(
+              decoration: r.isOdd ? const pw.BoxDecoration(color: PdfKit.tintLight) : null,
+              children: [for (final i in order) cell(rows[r], i)],
+            ),
+        ],
+      ),
+    );
+  }
+
   static Future<pw.Document> build({
     required String title,
     String? subtitle,
@@ -404,24 +480,6 @@ class ReportPdf {
     final at = printedAt ?? DateTime.now();
     final format = formatFor(columns.length);
     final wide = format.width > format.height;
-    final money = [for (final c in columns) moneyColumn(c)];
-    final dense = columns.length >= 8;
-    final size = dense ? 8.6 : 9.6;
-    final cellStyle = PdfKit.st(size: size, lineSpacing: 1.4);
-    final negStyle = PdfKit.st(size: size, color: PdfKit.red, lineSpacing: 1.4);
-    final headerStyle = PdfKit.st(size: dense ? 8.8 : 9.8, color: PdfColors.white, bold: true);
-    const side = pw.BorderSide(color: PdfKit.rule, width: 0.6);
-    const inner = pw.BorderSide(color: PdfKit.rule, width: 0.45);
-
-    pw.Widget cell(List<String> row, int i) {
-      final v = cellText(i < row.length ? row[i] : '', money: money[i]);
-      final neg = money[i] && (v.startsWith('-') || v.startsWith('−'));
-      return pw.Container(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-        alignment: pw.Alignment.centerRight,
-        child: v.isEmpty ? pw.SizedBox() : PdfKit.text(v, neg ? negStyle : cellStyle),
-      );
-    }
 
     final doc = pw.Document(theme: theme);
     doc.addPage(
@@ -453,45 +511,8 @@ class ReportPdf {
               child: pw.Center(child: PdfKit.rtl(tl('لا بيانات بهذه الفلاتر'), PdfKit.st(size: 11, color: PdfKit.muted))),
             )
           else
-            // ترتيب الأعمدة كـExcel (مطلب 2026-07-12): العمود[0] على أقصى اليسار — والنصّ داخل كلّ خليّةٍ باتّجاهه هو.
-            pw.Directionality(
-              textDirection: pw.TextDirection.ltr,
-              child: pw.Table(
-                border: const pw.TableBorder(
-                  left: side,
-                  right: side,
-                  top: side,
-                  bottom: side,
-                  horizontalInside: inner,
-                  verticalInside: inner,
-                ),
-                defaultVerticalAlignment: pw.TableCellVerticalAlignment.middle,
-                columnWidths: {
-                  for (int i = 0; i < columns.length; i++)
-                    i: pw.FlexColumnWidth(columnWeights != null && i < columnWeights.length ? columnWeights[i] : 1.0),
-                },
-                children: [
-                  // رأس الجدول يتكرّر أعلى كلّ صفحة
-                  pw.TableRow(
-                    repeat: true,
-                    decoration: const pw.BoxDecoration(color: PdfKit.brand),
-                    children: [
-                      for (final c in columns)
-                        pw.Container(
-                          padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                          alignment: pw.Alignment.center,
-                          child: PdfKit.text(c, headerStyle, align: pw.TextAlign.center),
-                        ),
-                    ],
-                  ),
-                  for (var r = 0; r < rows.length; r++)
-                    pw.TableRow(
-                      decoration: r.isOdd ? const pw.BoxDecoration(color: PdfKit.tintLight) : null,
-                      children: [for (var i = 0; i < columns.length; i++) cell(rows[r], i)],
-                    ),
-                ],
-              ),
-            ),
+            // العمود الأوّل على أقصى اليمين كالموقع وExcel — [drawOrder].
+            table(columns: columns, rows: rows, columnWeights: columnWeights),
           pw.SizedBox(height: 6),
           pw.Row(children: [
             PdfKit.rtl(tl('عدد الصفوف: {0}', [rows.length]), PdfKit.st(size: 9, color: PdfKit.muted)),

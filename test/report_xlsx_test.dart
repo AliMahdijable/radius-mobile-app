@@ -6,8 +6,11 @@ import 'package:rad_mysvcs/services/pdf_kit.dart';
 import 'package:rad_mysvcs/services/report_xlsx.dart';
 import 'package:xml/xml.dart';
 
-/// ملفّ Excel للتقارير (٢٦ نوفمبر — المالك: «والاكسل هم رتبته بالتقارير؟»): xlsx حقيقيّ بدل CSV — من اليمين لليسار، رأسٌ ملوّن
-/// بفلترة، المال أرقامٌ بفواصل والسالب أحمر، الهاتف نصّاً بصفره، والعدّ أرقام، وبطاقات الشاشة فوق الجدول. المحتوى لا يتغيّر.
+/// ملفّ Excel للتقارير (٢٦ نوفمبر — المالك: «والاكسل هم رتبته بالتقارير؟»): xlsx حقيقيّ بدل CSV — رأسٌ ملوّن بفلترة، المال أرقامٌ
+/// بفواصل والسالب أحمر، الهاتف نصّاً بصفره، والعدّ أرقام، وبطاقات الشاشة فوق الجدول. المحتوى لا يتغيّر.
+///
+/// ٧ ديسمبر («وحّد الكل مثل الويب ان يكون البند او الاسم هو الاول حقل»): الأعمدة بترتيبها المرئيّ في ورقةٍ من اليسار — العمود الأوّل
+/// في آخر عمود (أقصى اليمين) — فمعاينة الآيفون التي تتجاهل «من اليمين لليسار» تبدأ بالاسم يميناً كـExcel والـPDF والموقع.
 void main() {
   Map<String, XmlDocument> parts(List<int> bytes) {
     final a = ZipDecoder().decodeBytes(bytes);
@@ -21,8 +24,11 @@ void main() {
   String? text(XmlElement c) => c.getAttribute('t') == 'inlineStr' ? c.findAllElements('t').first.innerText : null;
   String? num(XmlElement c) => c.getAttribute('t') == null ? c.getElement('v')?.innerText : null;
   int style(XmlElement c) => int.parse(c.getAttribute('s')!);
+  int colNum(String ref) => RegExp(r'^[A-Z]+').firstMatch(ref)![0]!.codeUnits.fold(0, (a, ch) => a * 26 + ch - 64);
 
   final cols = ['اسم المشترك', 'اليوزر', 'الهاتف', 'المبلغ', 'كلفة الباقة', 'التاريخ', 'المشتركون'];
+  // حرف العمود المنطقيّ [c] في الورقة — الأوّل في آخرها (G)
+  String at(int c, [int n = 7]) => ReportXlsx.colName(ReportXlsx.slot(c, n));
   final rows = [
     ['علي', 'sub1@x', '07701234567', '45000.0', '30,000', '2026-11-26 09:00', '12'],
     ['زينب', '11031', '07809999999', '-125000', '', '2026-11-25 10:00', '7'],
@@ -40,13 +46,15 @@ void main() {
         printedAt: DateTime(2026, 11, 26, 5, 9),
       ));
 
-  test('١ ملفّ xlsx صالح: الأجزاء كلّها XML سليم، والورقة من اليمين لليسار بفلترةٍ وطباعة', () {
+  test('١ ملفّ xlsx صالح: الأجزاء كلّها XML سليم، والورقة بفلترةٍ وطباعة', () {
     final p = build();
     expect(p.keys, containsAll(['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', 'xl/styles.xml',
         'xl/worksheets/sheet1.xml', 'docProps/core.xml', 'docProps/app.xml']));
     final sheet = p['xl/worksheets/sheet1.xml']!;
-    expect(sheet.findAllElements('sheetView').single.getAttribute('rightToLeft'), '1');
-    final head = cells(sheet).entries.firstWhere((e) => text(e.value) == 'اسم المشترك').key; // A{n}
+    expect(sheet.findAllElements('sheetView').single.getAttribute('rightToLeft'), isNull,
+        reason: 'ورقةٌ من اليسار والأعمدة بترتيبها المرئيّ — معاينة الآيفون تتجاهل rightToLeft');
+    final head = cells(sheet).entries.firstWhere((e) => text(e.value) == 'اسم المشترك').key; // G{n}
+    expect(head[0], 'G', reason: 'العمود الأوّل في آخر عمود — أقصى اليمين');
     final n = int.parse(head.substring(1));
     expect(sheet.findAllElements('autoFilter').single.getAttribute('ref'), 'A$n:G${n + 3}');
     expect(sheet.findAllElements('pageSetup').single.getAttribute('orientation'), 'landscape', reason: 'سبعة أعمدة ⇒ أفقيّ');
@@ -65,22 +73,23 @@ void main() {
   test('٢ المال أرقامٌ حقيقيّة بنمط الفواصل (السالب أحمر)، والهاتف نصٌّ بصفره، والعدّ أرقام', () {
     final c = cells(build()['xl/worksheets/sheet1.xml']!);
     final n = int.parse(c.entries.firstWhere((e) => text(e.value) == 'اسم المشترك').key.substring(1));
-    expect(num(c['D${n + 1}']!), '45000', reason: '«45000.0» ⇒ رقم');
-    expect(style(c['D${n + 1}']!), ReportXlsx.sMoney);
-    expect(num(c['E${n + 1}']!), '30000', reason: '«30,000» ⇒ رقم');
-    expect(num(c['D${n + 2}']!), '-125000');
-    expect(style(c['D${n + 2}']!), ReportXlsx.sMoneyZ, reason: 'الصفّ الثاني متناوب');
-    expect(c.containsKey('E${n + 2}'), isFalse, reason: 'الفارغ بلا خليّة');
-    expect(text(c['D${n + 3}']!), '—', reason: 'غير الرقم في عمود المال يبقى نصّاً');
-    expect(text(c['C${n + 1}']!), '07701234567', reason: 'الهاتف نصٌّ — لا يفقد صفره');
-    expect(text(c['B${n + 2}']!), '11031', reason: 'عمود اليوزر فيه نصوص ⇒ نصٌّ كلّه');
-    expect(num(c['G${n + 1}']!), '12');
-    expect(style(c['G${n + 1}']!), ReportXlsx.sCount);
-    expect(num(c['G${n + 3}']!), '0');
-    expect(text(c['F${n + 1}']!), '2026-11-26 09:00', reason: 'التاريخ كما هو');
-    expect(style(c['F${n + 1}']!), ReportXlsx.sTextLtr, reason: 'بلا حرفٍ عربيّ ⇒ يُقرأ من اليسار فلا ينقلب الوقت والتاريخ');
-    expect(style(c['A${n + 1}']!), ReportXlsx.sText, reason: 'العربيّ باتّجاه سياقه');
-    expect(style(c['A$n']!), ReportXlsx.sHead);
+    expect(num(c['${at(3)}${n + 1}']!), '45000', reason: '«45000.0» ⇒ رقم');
+    expect(style(c['${at(3)}${n + 1}']!), ReportXlsx.sMoney);
+    expect(num(c['${at(4)}${n + 1}']!), '30000', reason: '«30,000» ⇒ رقم');
+    expect(num(c['${at(3)}${n + 2}']!), '-125000');
+    expect(style(c['${at(3)}${n + 2}']!), ReportXlsx.sMoneyZ, reason: 'الصفّ الثاني متناوب');
+    expect(c.containsKey('${at(4)}${n + 2}'), isFalse, reason: 'الفارغ بلا خليّة');
+    expect(text(c['${at(3)}${n + 3}']!), '—', reason: 'غير الرقم في عمود المال يبقى نصّاً');
+    expect(text(c['${at(2)}${n + 1}']!), '07701234567', reason: 'الهاتف نصٌّ — لا يفقد صفره');
+    expect(text(c['${at(1)}${n + 2}']!), '11031', reason: 'عمود اليوزر فيه نصوص ⇒ نصٌّ كلّه');
+    expect(num(c['${at(6)}${n + 1}']!), '12');
+    expect(style(c['${at(6)}${n + 1}']!), ReportXlsx.sCount);
+    expect(num(c['${at(6)}${n + 3}']!), '0');
+    expect(text(c['${at(5)}${n + 1}']!), '2026-11-26 09:00', reason: 'التاريخ كما هو');
+    expect(style(c['${at(5)}${n + 1}']!), ReportXlsx.sTextLtr, reason: 'بلا حرفٍ عربيّ ⇒ يُقرأ من اليسار فلا ينقلب الوقت والتاريخ');
+    expect(text(c['${at(0)}${n + 1}']!), 'علي');
+    expect(style(c['${at(0)}${n + 1}']!), ReportXlsx.sText, reason: 'العربيّ باتّجاه سياقه');
+    expect(style(c['${at(0)}$n']!), ReportXlsx.sHead);
   });
 
   test('٣ الرأس: العنوان والفترة والفلاتر، و«ناقص» بلون التنبيه، وبطاقات الشاشة بنبرتها', () {
@@ -98,12 +107,13 @@ void main() {
     expect(style(c['A4']!), ReportXlsx.sWarn);
     final label = c.entries.firstWhere((e) => text(e.value) == 'الإيراد النقدي');
     expect(style(label.value), ReportXlsx.sSumLabel);
+    expect(label.key[0], 'G', reason: 'البطاقة الأولى أقصى اليمين كالـPDF');
     final row = int.parse(label.key.substring(1));
-    expect(text(c['A${row + 1}']!), '2,920,000 د.ع');
-    expect(style(c['A${row + 1}']!), ReportXlsx.sSumGood);
-    expect(style(c['B${row + 1}']!), ReportXlsx.sSumBad);
-    expect(style(c['C${row + 1}']!), ReportXlsx.sSumWarn);
-    expect(style(c['D${row + 1}']!), ReportXlsx.sSumPlain);
+    expect(text(c['${at(0)}${row + 1}']!), '2,920,000 د.ع');
+    expect(style(c['${at(0)}${row + 1}']!), ReportXlsx.sSumGood);
+    expect(style(c['${at(1)}${row + 1}']!), ReportXlsx.sSumBad);
+    expect(style(c['${at(2)}${row + 1}']!), ReportXlsx.sSumWarn);
+    expect(style(c['${at(3)}${row + 1}']!), ReportXlsx.sSumPlain);
   });
 
   test('٤ النصّ آمن: محارف العزل والتحكّم تُحذف، و< & " تُهرَّب وتعود كما هي', () {
@@ -112,9 +122,9 @@ void main() {
       ['<b>&"x"', 'u', '', '$fsi${String.fromCharCode(0x2212)}5,000$pdi', '', 'd$bell', '1'],
     ])['xl/worksheets/sheet1.xml']!);
     final n = int.parse(c.entries.firstWhere((e) => text(e.value) == 'اسم المشترك').key.substring(1));
-    expect(text(c['A${n + 1}']!), '<b>&"x"');
-    expect(num(c['D${n + 1}']!), '-5000', reason: 'السالب المعزول من الشاشة رقمٌ سالب');
-    expect(text(c['F${n + 1}']!), 'd');
+    expect(text(c['${at(0)}${n + 1}']!), '<b>&"x"');
+    expect(num(c['${at(3)}${n + 1}']!), '-5000', reason: 'السالب المعزول من الشاشة رقمٌ سالب');
+    expect(text(c['${at(5)}${n + 1}']!), 'd');
   });
 
   test('٥ تقريرٌ بلا صفوف: لا فلترة، وسطرٌ يقول ذلك؛ وخمسة أعمدة ⇒ طوليّ', () {
@@ -138,5 +148,60 @@ void main() {
     expect(ReportXlsx.moneyValue(''), isNull);
     expect(ReportXlsx.countColumn(const [['07701'], ['12']], 0), isFalse, reason: 'صفرٌ أوّل ⇒ نصّ');
     expect(ReportXlsx.countColumn(const [[''], ['']], 0), isFalse);
+  });
+
+  test('٨ الاسم أوّلاً يميناً: الرأس والصفوف معكوسةٌ مرئيّاً، والخلايا مرتّبة، وسطور الرأس مدموجةٌ يميناً', () {
+    final p = build(summary: const [PdfStat('الإيراد النقدي', '2,920,000 د.ع', tone: PdfTone.good), PdfStat('الحركات', '46')]);
+    final sheet = p['xl/worksheets/sheet1.xml']!;
+    final rowsEl = sheet.findAllElements('row').toList();
+    final headRow = rowsEl.firstWhere((r) => r.findElements('c').any((c) => text(c) == 'اسم المشترك'));
+    expect([for (final c in headRow.findElements('c')) text(c)], cols.reversed.toList(), reason: 'من اليسار: المشتركون … اسم المشترك');
+    expect([for (final c in headRow.findElements('c')) c.getAttribute('r')![0]], ['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+    final first = rowsEl[rowsEl.indexOf(headRow) + 1];
+    expect(text(first.findElements('c').last), 'علي', reason: 'اسم المشترك آخر خليّةٍ في صفّه (أقصى اليمين)');
+    // Excel يرفض صفّاً خلاياه غير مرتّبة — كلّ صفٍّ بأعمدةٍ صاعدة
+    for (final r in rowsEl) {
+      final nums = [for (final c in r.findElements('c')) colNum(c.getAttribute('r')!)];
+      expect(nums, [...nums]..sort(), reason: 'الصفّ ${r.getAttribute('r')}');
+      expect(nums.toSet().length, nums.length);
+    }
+    final merges = [for (final m in sheet.findAllElements('mergeCell')) m.getAttribute('ref')];
+    expect(merges, containsAll(['A1:G1', 'A2:G2', 'A3:G3', 'A4:G4']), reason: 'العنوان والفترة والفلاتر بعرض الجدول');
+    final mc = sheet.findAllElements('mergeCells').single;
+    expect(int.parse(mc.getAttribute('count')!), mc.findElements('mergeCell').length);
+    final foot = cells(sheet).entries.firstWhere((e) => (text(e.value) ?? '').startsWith('عدد الصفوف'));
+    expect(merges, contains('A${foot.key.substring(1)}:G${foot.key.substring(1)}'));
+    final styles = p['xl/styles.xml']!.findAllElements('cellXfs').single.findElements('xf').toList();
+    String? h(int s) => styles[s].getElement('alignment')?.getAttribute('horizontal');
+    for (final s in [ReportXlsx.sTitle, ReportXlsx.sMuted, ReportXlsx.sWarn, ReportXlsx.sFoot, ReportXlsx.sText, ReportXlsx.sTextZ]) {
+      expect(h(s), 'right', reason: 'ورقةٌ من اليسار تحاذي النصّ يساراً — النمط $s يميناً صراحةً');
+    }
+    final n = int.parse(headRow.getAttribute('r')!);
+    expect(sheet.findAllElements('selection').single.getAttribute('activeCell'), 'G${n + 1}', reason: 'المؤشّر على أوّل اسم');
+    // العرض يتبع عموده: عمود التاريخ (منطقيّاً 5 ⇒ B) أعرض من عمود اليوزر (1 ⇒ F)
+    final widths = {for (final c in sheet.findAllElements('col')) int.parse(c.getAttribute('min')!): double.parse(c.getAttribute('width')!)};
+    expect(widths[colNum(at(5))]!, greaterThan(widths[colNum(at(1))]!));
+  });
+
+  test('٩ جدولٌ ضيّق يتّسع لأطول سطرٍ في رأسه — لا يُقصّ أوّل السطر يساراً', () {
+    final long = 'الشركات: ${List.filled(12, 'شركة الاختبار').join('، ')}';
+    final p = parts(ReportXlsx.build(
+      title: 'الباقات',
+      details: [long],
+      columns: const ['الباقة', 'العدد'],
+      rows: const [
+        ['ذهبيّة', '3'],
+      ],
+      printedAt: DateTime(2026, 12, 7),
+    ));
+    final sheet = p['xl/worksheets/sheet1.xml']!;
+    final total = sheet.findAllElements('col').fold<double>(0, (a, c) => a + double.parse(c.getAttribute('width')!));
+    expect(total, greaterThanOrEqualTo(long.runes.length.toDouble()), reason: 'مجموع العرض ≥ طول السطر');
+    expect([for (final m in sheet.findAllElements('mergeCell')) m.getAttribute('ref')], contains('A3:B3'));
+    final one = parts(ReportXlsx.build(title: 'عنوانٌ طويلٌ لتقريرٍ بعمودٍ واحد', columns: const ['الباقة'], rows: const [
+      ['x'],
+    ]))['xl/worksheets/sheet1.xml']!;
+    expect(one.findAllElements('mergeCells'), isEmpty, reason: 'عمودٌ واحد ⇒ لا دمج');
+    expect(double.parse(one.findAllElements('col').single.getAttribute('width')!), greaterThan(30), reason: 'ويتّسع للعنوان');
   });
 }

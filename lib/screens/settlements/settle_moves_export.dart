@@ -78,7 +78,7 @@ class SettleMovesExport {
     }
   }
 
-  /// أعمدة التقرير الماليّ بترتيبها (العمود الأوّل أقصى اليسار كـExcel — مطلب 2026-07-12).
+  /// أعمدة التقرير الماليّ بترتيبها — الأوّل («الاسم أو البند») أقصى اليمين في PDF وExcel كالموقع ([ReportPdf.drawOrder]، ٧ ديسمبر).
   static List<String> get columns => [
         tl('الاسم أو البند'),
         'reports.col_username'.tr(),
