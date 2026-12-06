@@ -107,7 +107,7 @@ void _employee(Set<String> hidden) => PermissionsService.debugSet(
 }
 
 /// بلا محارف العزل (LRI/PDI) — للمقارنة.
-String _plain(String s) => s.replaceAll(RegExp('[⁦-⁩]'), '');
+String _plain(String s) => s.replaceAll(RegExp('[\u2066-\u2069]'), '');
 
 void main() {
   late SimServer server;
