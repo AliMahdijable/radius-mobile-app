@@ -80,7 +80,11 @@ void main() {
     expect(num(c['${at(4)}${n + 1}']!), '30000', reason: '«30,000» ⇒ رقم');
     expect(num(c['${at(3)}${n + 2}']!), '-125000');
     expect(style(c['${at(3)}${n + 2}']!), ReportXlsx.sMoneyZ, reason: 'الصفّ الثاني متناوب');
-    expect(c.containsKey('${at(4)}${n + 2}'), isFalse, reason: 'الفارغ بلا خليّة');
+    // الفارغ خليّةٌ بلا قيمة بنمط صفّها (حدودٌ وتناوب) — لا ثقب أبيض وسط الجدول والورقة بلا شبكة (٧ ديسمبر)
+    final empty = c['${at(4)}${n + 2}']!;
+    expect([empty.getAttribute('t'), empty.getElement('v'), empty.findAllElements('t').isEmpty], [null, null, true]);
+    expect(style(empty), ReportXlsx.sTextZ, reason: 'الصفّ الثاني متناوب');
+    expect(style(c['${at(2)}${n + 3}']!), ReportXlsx.sText, reason: 'هاتفٌ فارغ بالصفّ الثالث ⇒ نمط الصفّ الفرديّ');
     expect(text(c['${at(3)}${n + 3}']!), '—', reason: 'غير الرقم في عمود المال يبقى نصّاً');
     expect(text(c['${at(2)}${n + 1}']!), '07701234567', reason: 'الهاتف نصٌّ — لا يفقد صفره');
     expect(text(c['${at(1)}${n + 2}']!), '11031', reason: 'عمود اليوزر فيه نصوص ⇒ نصٌّ كلّه');

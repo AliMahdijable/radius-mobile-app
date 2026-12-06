@@ -197,7 +197,11 @@ class ReportXlsx {
       r++;
       for (var c = columns.length - 1; c >= 0; c--) {
         final raw = c < rows[i].length ? rows[i][c] : '';
-        if (PdfKit.plain(raw).trim().isEmpty) continue;
+        if (PdfKit.plain(raw).trim().isEmpty) {
+          // خليّةٌ فارغة بنمط صفّها (حدودٌ وتناوب) — بلا خطوط الشبكة كانت ثقباً أبيض وسط الجدول (f8، ٧ ديسمبر)
+          cells.write('<c r="${colName(slot(c, n))}$r" s="${z ? sTextZ : sText}"/>');
+          continue;
+        }
         final m = isMoney[c] ? moneyValue(raw) : null;
         if (m != null) {
           final dec = m is double;
