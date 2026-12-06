@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/api/employees_api.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/employees/sheets/employee_editor_sheet.dart';
@@ -218,13 +219,29 @@ void main() {
       await simOpen(t);
     }
 
-    testWidgets('«تعديل» مخفيٌّ لموظّف الوطنيّ ولو مُنح subscribers.edit (للتعليق في البوّابة) — وحيٌّ لموظّف شركةٍ مُضافة أخرى', (t) async {
+    // ٦ ديسمبر: «تعديل» الوطنيّ = تغيير الباقة وحدها (النافذة حقل الباقة وقسمه) بمفتاح التفعيل — subscribers.edit عند موظّفه للتعليق في
+    // البوّابة لا يفتحه. بلا التفعيل ⇒ بمكانه مقفلاً (أقسام الموظّف مقفلة لا مخفيّة)، وبه ⇒ حيّ. كان مخفيّاً لموظّف الوطنيّ كلّه.
+    Finder editLocked() => find.descendant(
+        of: find.ancestor(of: find.text('تعديل'), matching: find.byType(Row)).first,
+        matching: find.byIcon(LucideIcons.lock300));
+
+    testWidgets('«تعديل» الوطنيّ بمفتاح التفعيل: مقفلٌ لموظّفٍ مُنح subscribers.edit وحده (للتعليق في البوّابة)، وحيٌّ بالتفعيل — وغير الوطنيّ كما كان', (t) async {
       PermissionsService.debugSet(isEmployee: true, permissions: const {'subscribers.view': true, 'subscribers.edit': true});
       await openMenu(t);
       expect(find.text('سجل الحركات'), findsOneWidget, reason: 'القائمة مفتوحة');
-      expect(find.text('تعديل'), findsNothing);
+      expect(find.text('تعديل'), findsOneWidget, reason: 'بمكانه');
+      expect(editLocked(), findsOneWidget, reason: 'مقفلٌ — subscribers.edit لا يفتح تغيير الباقة');
       await t.tapAt(const Offset(5, 5));
       await t.pumpAndSettle();
+
+      PermissionsService.debugSet(isEmployee: true, permissions: const {'subscribers.view': true, 'subscribers.activate': true});
+      await openMenu(t);
+      expect(find.text('تعديل'), findsOneWidget);
+      expect(editLocked(), findsNothing, reason: 'حيٌّ بالتفعيل');
+      await t.tapAt(const Offset(5, 5));
+      await t.pumpAndSettle();
+
+      PermissionsService.debugSet(isEmployee: true, permissions: const {'subscribers.view': true, 'subscribers.edit': true});
 
       ProviderService.debugSet('nabd', label: 'نبض');
       await openMenu(t);
