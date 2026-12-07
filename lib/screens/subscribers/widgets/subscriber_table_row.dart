@@ -931,7 +931,7 @@ class _IpSignalCell extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (ip.isNotEmpty) DeviceIpLink(ip, style: _monoStyle(sub.isOnline)),
+            if (ip.isNotEmpty) DeviceIpLink(ip, inApp: false, style: _monoStyle(sub.isOnline)),
             if (probed) ...[
               if (ip.isNotEmpty) const SizedBox(height: 3),
               SubscriberNetworkMetrics(sub: sub, wrap: true),

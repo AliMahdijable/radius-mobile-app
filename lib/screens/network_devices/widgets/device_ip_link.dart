@@ -4,12 +4,15 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/copyable.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../theme/colors.dart';
+import '../device_web_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
-/// عنوان الجهاز (IP) رابطاً: النقر يفتح واجهة إدارته بالمتصفح (`http://IP`) على كلّ المنصّات — أندرويد وآيفون وويندوز
-/// والماك — والضغط المطوّل (أو الزرّ الأيمن) ينسخه كما كان ([Copyable]).
+/// عنوان الجهاز (IP) رابطاً: النقر يفتح واجهة إدارته (`http://IP`) — داخل التطبيق ([DeviceWebScreen]) على أندرويد والآيفون
+/// والماك، وبالمتصفح على ويندوز — والضغط المطوّل (أو الزرّ الأيمن) ينسخه كما كان ([Copyable]).
 ///
-/// المالك ٣٠ أكتوبر: «بقسم الاجهزه ضيفلنا ميزه النقر على الايبي الجهاز يفتح كوكل يعني يفتح الرابط بالمتصفح في جميع المنصات».
+/// المالك ٣٠ أكتوبر: «بقسم الاجهزه ضيفلنا ميزه النقر على الايبي الجهاز يفتح كوكل يعني يفتح الرابط بالمتصفح في جميع المنصات»؛
+/// ثمّ ٧ ديسمبر: «بقسم الاجهزه نكدر نخلي النقر ع الجهاز ايبيه يفتح صفحه بداخل التطبيق» ⇒ [inApp] (قسم الأجهزة)، وخارجه
+/// (عنوان المشترك بجدول المشتركين) المتصفح كما كان.
 /// `http` لا `https`: واجهات الأجهزة (مايكروتك، يوبيكويتي، الأولتات…) تجيب على 80 أو تحوّل بنفسها إلى https.
 /// داخل بطاقةٍ تفتح الجهاز بالنقر: النقر على العنوان نفسه يفتح المتصفح، وخارجه يفتح الجهاز كما كان.
 class DeviceIpLink extends StatelessWidget {
@@ -20,6 +23,8 @@ class DeviceIpLink extends StatelessWidget {
     this.style,
     this.maxLines = 1,
     this.overflow = TextOverflow.ellipsis,
+    this.title,
+    this.inApp = true,
   });
 
   final String ip;
@@ -29,6 +34,12 @@ class DeviceIpLink extends StatelessWidget {
   final TextStyle? style;
   final int maxLines;
   final TextOverflow overflow;
+
+  /// اسم الجهاز لشريط صفحته داخل التطبيق (غيابه ⇒ العنوان نفسه).
+  final String? title;
+
+  /// true (قسم الأجهزة): صفحةٌ داخل التطبيق حيث أمكن ([DeviceWebScreen.supported])؛ false: المتصفح الخارجيّ.
+  final bool inApp;
 
   /// رابط الجهاز: `http://IP`؛ IPv6 بين قوسين؛ «host:port» كما هو؛ رابطٌ بمخطّطه (http/https) يُترك؛ فارغٌ أو بمسافات ⇒ null.
   static Uri? urlFor(String raw) {
@@ -61,6 +72,17 @@ class DeviceIpLink extends StatelessWidget {
     if (!ok && context.mounted) showSheetSnack(context, tl('تعذّر فتح المتصفح على {0}', [ip]), isError: true);
   }
 
+  /// يفتح واجهة الجهاز داخل التطبيق ([DeviceWebScreen]) — فوق كلّ شيء (المسار الجذريّ: لا تكبير الحاسبة ولا شريطها حول
+  /// صفحة الويب)؛ منصّةٌ بلا WebView (ويندوز) ⇒ المتصفح ([open]).
+  static Future<void> openInside(BuildContext context, String ip, {String? title}) async {
+    final url = urlFor(ip);
+    if (url == null) return;
+    if (!DeviceWebScreen.supported) return open(context, ip);
+    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+      builder: (_) => DeviceWebScreen(url: url, ip: ip.trim(), title: title),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final url = urlFor(ip);
@@ -79,20 +101,21 @@ class DeviceIpLink extends StatelessWidget {
             ),
     );
     if (url == null) return label;
+    final inside = inApp && DeviceWebScreen.supported;
     return Copyable(
       label: 'IP',
       value: ip,
       child: Semantics(
         link: true,
-        label: tl('افتح {0} بالمتصفح', [ip]),
+        label: inside ? tl('افتح صفحة {0}', [ip]) : tl('افتح {0} بالمتصفح', [ip]),
         child: Tooltip(
-          message: tl('فتح بالمتصفح'),
+          message: inside ? tl('فتح صفحة الجهاز') : tl('فتح بالمتصفح'),
           waitDuration: const Duration(milliseconds: 600),
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => open(context, ip),
+              onTap: () => inApp ? openInside(context, ip, title: title) : open(context, ip),
               child: label,
             ),
           ),

@@ -38,5 +38,11 @@
 	<string>تحديد موقع المشترك على الخريطة.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>مراقبة أجهزة شبكتك (الأولتيات، المايكروتك، اللاسلكي).</string>
+	<!-- صفحة الجهاز داخل التطبيق (٧ ديسمبر): واجهات الأجهزة http://IP في WKWebView. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

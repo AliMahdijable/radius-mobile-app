@@ -50,13 +50,14 @@ void main() {
     String src(String p) => libSource(p);
 
     final table = src('lib/screens/subscribers/widgets/subscriber_table_row.dart');
-    expect(table, contains('if (ip.isNotEmpty) DeviceIpLink(ip, style: _monoStyle(sub.isOnline)),'));
+    // خارج قسم الأجهزة يبقى المتصفح (٧ ديسمبر: الصفحة الداخليّة طُلبت لقسم الأجهزة وحده).
+    expect(table, contains('if (ip.isNotEmpty) DeviceIpLink(ip, inApp: false, style: _monoStyle(sub.isOnline)),'));
     expect(table, isNot(contains('_copyableValue(context, ip,')), reason: 'IP الجلسة لا يُنسخ بالنقر');
     expect(table, contains('_copyableValue(context, mac,'), reason: 'الماك يبقى نسخاً بالنقر كما كان');
 
     final check = src('lib/screens/network_devices/check/devices_check_screen.dart');
     // V4 (١ ديسمبر): السطر Wrap فالعنوان كاملٌ لا يُقصّ — ما زال رابطاً
-    expect(check, contains('      DeviceIpLink(ip, style: style),'));
+    expect(check, contains('      DeviceIpLink(ip, title: r.device.name, style: style),'));
     expect(check, contains('_subLine(r),'));
 
     final ubnt = src('lib/screens/network_devices/widgets/ubnt_live_panel.dart');

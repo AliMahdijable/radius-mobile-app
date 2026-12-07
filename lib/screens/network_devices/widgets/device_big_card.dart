@@ -284,8 +284,8 @@ class _Header extends StatelessWidget {
     final volt = voltage != null && voltage! > 0 ? iso('${voltage!.toStringAsFixed(1)}V') : null;
     final roleText = Text(role.label, style: AppType.pillBold(color: AppColors.textMid));
     final dot = Text(' · ', style: AppType.muted());
-    // العنوان رابطٌ يفتح الجهاز بالمتصفّح (المالك ٣٠ أكتوبر)، والمطوّل ينسخه.
-    final ip = Flexible(child: DeviceIpLink(device.ip, style: AppType.muted()));
+    // العنوان رابطٌ يفتح صفحة الجهاز داخل التطبيق (المالك ٣٠ أكتوبر، ٧ ديسمبر)، والمطوّل ينسخه.
+    final ip = Flexible(child: DeviceIpLink(device.ip, title: device.name, style: AppType.muted()));
     final voltParts = volt == null
         ? const <Widget>[]
         : <Widget>[

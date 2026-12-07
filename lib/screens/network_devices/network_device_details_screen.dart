@@ -898,8 +898,8 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
               Row(children: [
                 Icon(LucideIcons.globe300, size: 12, color: AppColors.textLow),
                 const SizedBox(width: 4),
-                // النقر يفتح واجهة الجهاز بالمتصفح، والمطوّل ينسخ (المالك ٣٠ أكتوبر).
-                DeviceIpLink(_d.ip, style: AppType.bodyStrong()),
+                // النقر يفتح صفحة الجهاز داخل التطبيق (ويندوز: المتصفح)، والمطوّل ينسخ (المالك ٣٠ أكتوبر، ٧ ديسمبر).
+                DeviceIpLink(_d.ip, title: _d.name, style: AppType.bodyStrong()),
               ]),
               // Region (لو مُسند لواحدة) — 2026-08-18
               if (_region != null) ...[
@@ -1150,7 +1150,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                                   // الزرّ الأيمن (أو الضغط المطوّل) ينسخ القيمة — المالك ٢٤ أكتوبر؛ والعنوان رابطٌ يفتح الجهاز
                                   // بالمتصفح (٣٠ أكتوبر).
                                   if (tlIs(f.$2, 'العنوان'))
-                                    DeviceIpLink(f.$3, style: AppType.bodyBold())
+                                    DeviceIpLink(f.$3, title: _d.name, style: AppType.bodyBold())
                                   else
                                     Copyable(
                                       label: f.$2,

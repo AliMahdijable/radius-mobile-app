@@ -479,7 +479,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     // العنوان (IP) لا يُقصّ: ما بعده ينزل لسطرٍ ثانٍ حين لا يتّسع الصفّ (أضيق شاشة ×١٫٢: «10.9.0…»)؛ بالعرض المعتاد سطرٌ واحد
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (role.isNotEmpty) Text('$role · ', style: style),
-      DeviceIpLink(ip, style: style),
+      DeviceIpLink(ip, title: r.device.name, style: style),
       if (read.isNotEmpty) Text(' · $read', maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
     ]);
   }

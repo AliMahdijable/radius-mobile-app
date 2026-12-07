@@ -111,6 +111,10 @@
 		<true/>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
+		<!-- صفحة الجهاز داخل التطبيق (٧ ديسمبر): واجهات الأجهزة http://IP في WKWebView — وجود NSAllowsLocalNetworking يُسقط
+		     NSAllowsArbitraryLoads منذ iOS 10، والمحلّيّ لا يشمل كلّ عنوان IP بيقين. -->
+		<key>NSAllowsArbitraryLoadsInWebContent</key>
+		<true/>
 	</dict>
 	<!-- Pro البند ٤: عودة نافذة دخول Google (REVERSED_CLIENT_ID) -->
 	<key>CFBundleURLTypes</key>
