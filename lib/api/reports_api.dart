@@ -185,6 +185,7 @@ class FinanceKPIs {
     this.empOutstanding = 0,
     this.creditCashSum = 0,
     this.creditCompSum = 0,
+    this.payDiscountSum = 0,
     this.cashByVia,
     this.tw,
   });
@@ -202,6 +203,10 @@ class FinanceKPIs {
 
   /// «إضافة رصيد» تعويضاً بلا نقد: لا تدخل النقد؛ وتُطرح من [profitAfterCost] (التفعيل منها لاحقاً بيعٌ لم يُقبض).
   final num creditCompSum;
+
+  /// «تسديد بخصم» (٧ ديسمبر): خصومات التسديد بالفترة — يرسلها الخادم لمن يطلبها (pay_discount=1) وحين توجد وحدها؛ وإلّا يضمّها
+  /// إلى [creditCompSum]. ليست نقداً، وتُطرح من [profitAfterCost] (البيع بالدين عُدّ كاملاً والخصم جزءٌ منه لن يُقبض).
+  final num payDiscountSum;
 
   /// «حركات الموظف» (١٣ نوفمبر): الخادم أرسل قسمها (لهذا النطاق حركات) — وإلّا الشاشة كما كانت حرفاً. كلّها **للعرض**:
   /// السلف والقروض ليست مصروفاً ولا تدخل الصافي هنا؛ المصروف راتبهم، وهو داخلٌ أصلاً في [expensesSum].
@@ -316,7 +321,7 @@ class FinanceKPIs {
       profitAfterCostOverride ??
       (packageCost == null
           ? null
-          : salesSum - expensesSum - packageCost!.sum + goodsProfitSum - goodsLossSum - creditCompSum);
+          : salesSum - expensesSum - packageCost!.sum + goodsProfitSum - goodsLossSum - creditCompSum - payDiscountSum);
 
   /// «كل الشركات»: مجموع صافي كلّ شركةٍ بقاعدتها (من بلا كلفةٍ — سوبرنت — صافيه
   /// النقديّ) — لا صيغةٌ واحدة على المجموع (قاعدة الويب sumFigures). null خارجه.
@@ -359,6 +364,7 @@ class FinanceKPIs {
       // «إضافة رصيد» (١٧ نوفمبر): يرسلها الخادم حين يوجد رصيدٌ بالفترة وحدها — وإلّا أصفار ⇒ الشاشة كما كانت.
       creditCashSum: _n(j['credit_cash_sum']),
       creditCompSum: _n(j['credit_comp_sum']),
+      payDiscountSum: _n(j['pay_discount_sum']),
       cashByVia: CashByViaData.fromJson(j['cash_by_via']),
       tw: FinanceTwData.fromJson(j['tw']),
     );
@@ -1115,6 +1121,8 @@ class ReportsApi {
         ...employeeQuery([if (employeeId != null) employeeId, ...?employeeIds]),
         // «حركات الموظف»: سطورها (سلفة، قرض، سحب…) ضمن «آخر الحركات» — الخادم لا يرسلها لمن لم يطلبها
         'emp_moves': '1',
+        // «تسديد بخصم» (٧ ديسمبر): خصومات التسديد حقلٌ منفصل (بلاه يضمّها الخادم إلى التعويض)
+        'pay_discount': '1',
       };
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/reports/finance',

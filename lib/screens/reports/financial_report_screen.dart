@@ -556,7 +556,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
                   'loss': k.goodsLossSum < 0 ? iso('-${formatIQD(k.goodsLossSum)}') : formatIQD(k.goodsLossSum),
                 }) +
                     // «إضافة رصيد» تعويضاً (١٧ نوفمبر): يُطرح من الصافي بعد الكلفة — بحدّه في الصيغة.
-                    (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : ''),
+                    (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : '') +
+                    // «تسديد بخصم» (٧ ديسمبر): خصومات التسديد تُطرح بعد الكلفة كالتعويض — بحدّها في الصيغة.
+                    (k.payDiscountSum > 0 ? tl(' − خصومات التسديد {0}', [formatIQD(k.payDiscountSum)]) : ''),
                 warn: false,
               ),
             if (cost.missingRows > 0)
@@ -732,6 +734,10 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
       if (k.creditCompSum > 0)
         _KpiItem(tl('تعويضات بلا نقد'), formatIQD(k.creditCompSum),
             AppColors.textMid, LucideIcons.gift300,
+            isCount: true),
+      if (k.payDiscountSum > 0)
+        _KpiItem(tl('خصومات التسديد'), formatIQD(k.payDiscountSum),
+            AppColors.textMid, LucideIcons.tag300,
             isCount: true),
       _KpiItem(
           'actions.activate_non_cash'.tr(),

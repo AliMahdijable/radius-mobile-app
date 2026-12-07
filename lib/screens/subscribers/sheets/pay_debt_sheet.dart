@@ -28,6 +28,8 @@ import '../../../widgets/paid_via_picker.dart';
 import '../../../services/op_date.dart';
 import '../../../widgets/op_date_picker.dart';
 import '../../../services/employee_visibility.dart';
+import '../../../services/pay_discount.dart';
+import '../../../widgets/pay_discount_box.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet for paying down a subscriber's debt — port of v1's
@@ -99,6 +101,21 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
   OpDateChoice _opDate = OpDateChoice.now;
   bool get _opOn => OpDate.cap.value.can && _onOpenCompany;
 
+  /// «تسديد بخصم» (٧ ديسمبر): بلا خصم افتراضيّاً؛ «خصم الباقي» أو مبلغٌ — للشركة المفتوحة حين يفتحه الخادم لها (والموظّف بصلاحيّته
+  /// وسقفه). «كامل الدين» بلا خصم.
+  PayDiscountMode _pdMode = PayDiscountMode.none;
+  final _pdCtrl = TextEditingController();
+  int _pdDigits = 0;
+  PayDiscountMode get _pdModeNow =>
+      _payAll || !_onOpenCompany || !PayDiscount.cap.value.enabled ? PayDiscountMode.none : _pdMode;
+  PayDiscountPlan get _pdPlan => PayDiscount.plan(
+        mode: _pdModeNow,
+        digits: _pdDigits,
+        amount: _effectiveAmount,
+        debt: Sees.debts ? _currentDebt : null,
+        cap: PayDiscount.cap.value,
+      );
+
   final _amountCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
   // 2026-07-13: checkbox داخل المودل — الافتراضي false
@@ -134,6 +151,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     // «الحوالات»: إعداد الصفحة (مرّةً كلّ دقيقة) وهل الصفّ للشركة المفتوحة
     unawaited(TransferPay.refresh());
     unawaited(OpDate.refresh());
+    unawaited(PayDiscount.refresh());
     if (widget.sub.companyKey != null) {
       MergedMode.isOpenKey(widget.sub.companyKey).then((v) {
         if (mounted && v != _onOpenCompany) setState(() => _onOpenCompany = v);
@@ -154,6 +172,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
   void dispose() {
     _amountCtrl.dispose();
     _notesCtrl.dispose();
+    _pdCtrl.dispose();
     super.dispose();
   }
 
@@ -228,6 +247,8 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     if (_viaOn && !_paidVia.valid) return false;
     // «تاريخ العمليّة»: مستقبلٌ أو أقدم من الحدّ لا يُرسل
     if (_opOn && OpDate.problemOf(_opDate, OpDate.cap.value.maxDays, closed: OpDate.cap.value.closed) != null) return false;
+    // «تسديد بخصم»: خصمٌ لا يصحّ (تجاوز الدين، السقف، مضاعفات 250) لا يُرسل
+    if (_pdPlan.error != null) return false;
     return _effectiveAmount > 0;
   }
 
@@ -247,6 +268,9 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     final paidVia = _viaOn ? _paidVia : PaidVia.cash;
     // «تاريخ العمليّة»: «الآن» لا يُرسل شيئاً
     final opAt = _opOn ? OpDate.opAtOf(_opDate) : null;
+    // «تسديد بخصم»: لقطةٌ قبل الانتظار — بلا خصمٍ لا يُرسل شيء (الطلب كما كان)
+    final pdBody = PayDiscount.body(_pdModeNow, _pdDigits, PayDiscount.cap.value);
+    final pdShown = pdBody.isEmpty ? 0.0 : _pdPlan.discount;
     final result = await MergedOps.write(widget.sub, () => SubscribersApi.payDebt(
       idx: idx,
       // ⚠️ حين يكون «كامل الدين» مفعّلاً نرسل **العلَم لا الرقم**:
@@ -258,6 +282,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       skipAutoWa: manualMode,
       paidVia: paidVia,
       opAt: opAt,
+      discount: pdBody,
     ));
     if (!mounted) return;
     setState(() {
@@ -276,7 +301,9 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
       context,
       sub: widget.sub,
       op: OpWaKind.pay,
-      okText: tl('تم التسديد بنجاح') + OpDate.doneSuffix(opAt),
+      okText: tl('تم التسديد بنجاح') +
+          (pdShown > 0 ? tl(' · خصم {0}', ['$kCurrencyCode ${formatIQD(pdShown.round())}']) : '') +
+          OpDate.doneSuffix(opAt),
       pressedAt: pressedAt,
       wa: result.wa,
       manual: manualMode,
@@ -325,7 +352,9 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final livePreview = _currentBalance + _effectiveAmount;
+    final pdPlan = _pdPlan;
+    // «تسديد بخصم»: «بعد التسديد» بالمستلم والخصم معاً (خصمٌ لا يصحّ لا يُحسب)
+    final livePreview = _currentBalance + _effectiveAmount + (pdPlan.error == null ? pdPlan.discount : 0);
     // سلّم المبالغ يُقصّ عند الدين — عرض شريحة 50,000 لدين 20,000
     // يدفع المدير لتجاوز المبلغ ثمّ تصحيحه.
     // «ما يراه الموظّف»: الدين مخفيّ (لا يصل) ⇒ يكتب ما استلمه والسلّم كاملاً، بلا «كامل الدين» ولا «المتبقّي» — المالك: «اي يسدّد»
@@ -417,6 +446,26 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                       ),
                     ],
                   ),
+                ),
+                ValueListenableBuilder<PayDiscountCap>(
+                  valueListenable: PayDiscount.cap,
+                  builder: (context, cap, _) => !cap.enabled || !_onOpenCompany
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(top: Sp.lg),
+                          child: PayDiscountBox(
+                            cap: cap,
+                            mode: _pdModeNow,
+                            controller: _pdCtrl,
+                            discount: pdPlan.discount,
+                            error: pdPlan.error,
+                            debtKnown: !debtHidden,
+                            payAll: _payAll,
+                            enabled: !_submitting && !_done,
+                            onMode: (m) => setState(() => _pdMode = m),
+                            onDigits: (v) => setState(() => _pdDigits = v),
+                          ),
+                        ),
                 ),
                 ValueListenableBuilder<bool>(
                   valueListenable: TransferPay.available,

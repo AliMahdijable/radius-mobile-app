@@ -1660,6 +1660,9 @@ class SubscribersApi {
 
     /// «تاريخ العمليّة» (٥ ديسمبر): ISO بالثواني ([OpDate.opAtOf]) — null = الآن (لا يُرسل شيء، كما كان حرفاً).
     String? opAt,
+
+    /// «تسديد بخصم» (٧ ديسمبر): [PayDiscount.body] — `discount` أو `discountRest`؛ فارغٌ = بلا خصم (الطلب كما كان حرفاً).
+    Map<String, Object> discount = const {},
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -1672,6 +1675,7 @@ class SubscribersApi {
           if (skipAutoWa) 'skipAutoWa': true,
           ...paidVia.toBody(),
           if (opAt != null) 'op_at': opAt,
+          ...discount,
         },
       );
       final body = r.data ?? const {};

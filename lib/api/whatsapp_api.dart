@@ -1684,7 +1684,7 @@ class WhatsAppApi {
   }
 
   /// متغيّراتٌ تخصّ العمليّة نفسها — لا تُعرف حين يُرسل الوكيل الرسالة من الكارت بعدها (رسالة التفعيل أو التمديد من «إرسال رسالة واتساب»).
-  static const _opOnlyVariables = ['{paid_amount}', '{payment_date}', '{activation_date}', '{amount}'];
+  static const _opOnlyVariables = ['{paid_amount}', '{payment_date}', '{activation_date}', '{amount}', '{pay_discount}', '{debt_before}'];
 
   /// سطرٌ يحمل متغيّراً يخصّ العمليّة (المبلغ المدفوع، تاريخ التسديد أو التفعيل، مبلغ الحركة) يُحذف كلّه (المالك ٣٠ نوفمبر بالمقترح:
   /// «ينحذف السطر بدل ما يطلع صفر») — قاعدة [dropPriceLines] نفسها: الأسطر الفارغة تُطوى، ولو لم يبقَ غيره يبقى النصّ. دالّةٌ نقيّة.

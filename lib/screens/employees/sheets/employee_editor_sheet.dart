@@ -19,6 +19,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../employee_account_screen.dart' show EmployeeLimitsFields;
+import '../../../widgets/pay_discount_cap_fields.dart';
 import '../employee_ledger_widgets.dart' show EmployeeSalaryFields, EmployeeSalaryForm;
 import '../employee_form_kit.dart';
 import '../../../core/util/fit_hint.dart';
@@ -219,6 +220,15 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     if (mounted && shown) setState(() {});
   }
 
+  // ── «تسديد بخصم» (٧ ديسمبر): سقف خصم الموظّف — المدير وحده وحين الميزة مفتوحة لصفحته؛ يُحفظ بعد الراتب
+  //    (PUT /api/v2/employees/:id/pay-discount-cap)؛ لم تُقرأ قيمه ⇒ لا حقول ولا حفظ. ──
+  final _pdCap = PayDiscountCapForm();
+
+  Future<void> _loadPdCap() async {
+    final shown = await _pdCap.load(widget.employee?.id, isManager: !PermissionsService.isEmployee);
+    if (mounted && shown) setState(() {});
+  }
+
   /// يحفظ الحدود إن تغيّرت — null نجاح/لا تغيير، وإلّا رسالة الخادم.
   Future<String?> _saveLimits(int? employeeId) async {
     if (!_limitsShown || employeeId == null) return null;
@@ -319,6 +329,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     listen(_phoneCtrl);
     _loadLimits();
     _loadSalary();
+    _loadPdCap();
   }
 
   @override
@@ -331,6 +342,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     _userFocus.dispose();
     _debtCapCtrl.dispose();
     _salary.dispose();
+    _pdCap.dispose();
     _cashCapCtrl.dispose();
     _profitCtrl.dispose();
     super.dispose();
@@ -477,9 +489,11 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
     // الحدود ثمّ الراتب بعد حفظ الموظف (المدير وحده) — فشلهما لا يلغي حفظه: يُقال صراحةً.
     final limitsOnlyError = ok ? await _saveLimits(savedId) : null;
     final salaryError = ok ? await _salary.save(savedId) : null;
+    final pdCapError = ok ? await _pdCap.save(savedId) : null;
     final limitsError = [
       if (limitsOnlyError != null) tl('الحدود: {0}', [limitsOnlyError]),
       if (salaryError != null) tl('الراتب: {0}', [salaryError]),
+      if (pdCapError != null) tl('سقف الخصم: {0}', [pdCapError]),
     ].join(' · ');
     if (!mounted) return;
     setState(() => _saving = false);
@@ -739,6 +753,20 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
             subtitle: tl('ثابت أو عمولة أو الاثنان — تصرفه أنت'),
             child: EmployeeSalaryFields(
               form: _salary,
+              onChanged: () => setState(() => _error = null),
+            ),
+          ),
+        ],
+        if (_pdCap.shown) ...[
+          const SizedBox(height: Sp.md),
+          EmpFormSection(
+            icon: LucideIcons.tag300,
+            tone: EmpTone.debt,
+            title: tl('سقف الخصم على التسديد'),
+            titleKey: const ValueKey('emp-paydisc-section'),
+            subtitle: tl('أقصى خصمٍ بالعمليّة ونسبته من الدين'),
+            child: PayDiscountCapFields(
+              form: _pdCap,
               onChanged: () => setState(() => _error = null),
             ),
           ),

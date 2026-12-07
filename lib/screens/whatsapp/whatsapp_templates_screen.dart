@@ -42,7 +42,11 @@ final Map<String, String> _kVariableLabels = {
   '{credit_amount}': tl('الرصيد'),
   '{paid_amount}': tl('المبلغ المدفوع'),
   '{payment_date}': tl('تاريخ التسديد'),
-  '{discount_amount}': tl('قيمة الخصم'),
+  // «تسديد بخصم» (٧ ديسمبر): خصم هذه العمليّة والدين قبلها — بلا خصمٍ يُحذف سطره من الرسالة (الخادم)
+  '{pay_discount}': tl('خصم التسديد'),
+  '{debt_before}': tl('الدين قبل التسديد'),
+  // «الخصم الثابت» على الباقة — غير «خصم التسديد» أعلاه
+  '{discount_amount}': tl('الخصم الثابت على الباقة'),
   '{discounted_price}': tl('السعر بعد الخصم'),
   // Manager
   '{manager_name}': tl('اسم المدير'),
@@ -105,6 +109,8 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
     '{credit_amount}',
     '{paid_amount}',
     '{payment_date}',
+    '{pay_discount}',
+    '{debt_before}',
     '{discount_amount}',
     '{discounted_price}',
     // «معلومات الوكيل» (٧ ديسمبر) — بترتيب الموقع: الكتل الثلاث ثمّ أجزاؤها
