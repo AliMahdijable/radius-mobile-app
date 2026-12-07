@@ -7,6 +7,7 @@ import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../renew/renew_settings_card.dart';
+import '../portal_device_issues_screen.dart';
 import '../../../api/portal_settings_api.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/server_time.dart';
@@ -486,6 +487,8 @@ class _AgentCodeTabState extends State<AgentCodeTab> {
           ],
           // «طلب التجديد من التطبيق» (٤ نوفمبر): حين يُفتح المفتاح العامّ لحسابه وحده
           const RenewSettingsCard(),
+          // «أجهزة مشتركيك بتطبيق المشترك» (٧ ديسمبر): من لا يقرأ «جهازي» جهازه، ولماذا، و«إعدادات الجهاز» — لا لشركةٍ للعرض بـ«كل الشركات»
+          if (!ro) const PortalDeviceIssuesCard(),
           const SizedBox(height: Sp.xl),
           if (!_canSeeLogins || _loginsDenied)
             // بلا `subscribers.view`: إطارٌ هادئ بقفل (عنوانه فيه) — ولا طلب

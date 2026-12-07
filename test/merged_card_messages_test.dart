@@ -337,10 +337,21 @@ void main() {
         }
       }
       final builds = sites.where((x) => !x.contains('DeviceConfigSheet({super.key')).toList();
-      expect(builds.length, 1, reason: builds.join('\n'));
-      expect(builds.single, startsWith('lib/screens/subscribers/widgets/device_probe_card.dart:'));
-      expect(builds.single, contains('companyKey: widget.company,'));
-      expect(builds.single, contains('subscriberIdx: widget.subscriberIdx,'));
+      // (٧ ديسمبر) موضعٌ ثانٍ وحده: «أجهزة مشتركيك بتطبيق المشترك» بـ«بوّابة المشترك» — لشركة الجلسة المفتوحة (لا companyKey: القائمة
+      // نفسها منها، والبطاقة لا تظهر لشركةٍ للعرض) ورقم المشترك من صفّه، وبعد قفل الكتابة نفسه.
+      expect(builds.length, 2, reason: builds.join('\n'));
+      final fromCard = builds.where((b) => b.startsWith('lib/screens/subscribers/widgets/device_probe_card.dart:')).toList();
+      expect(fromCard.length, 1, reason: builds.join('\n'));
+      expect(fromCard.single, contains('companyKey: widget.company,'));
+      expect(fromCard.single, contains('subscriberIdx: widget.subscriberIdx,'));
+      final fromIssues = builds.where((b) => b.startsWith('lib/screens/portal_settings/portal_device_issues_screen.dart:')).toList();
+      expect(fromIssues.length, 1, reason: builds.join('\n'));
+      expect(fromIssues.single, contains('subscriberIdx: i.idx,'));
+      final issues = File('lib/screens/portal_settings/portal_device_issues_screen.dart').readAsStringSync();
+      final fix = issues.substring(issues.indexOf('Future<void> _fix(DeviceIssue i) async {'), issues.indexOf('DeviceConfigSheet(\n              username: u,'));
+      expect(fix, contains('final locked = MergedOps.writeLockAt(null);'), reason: 'صفحة موظّفٍ مقفلة ⇒ لا ورقة');
+      final tab = File('lib/screens/portal_settings/widgets/agent_code_tab.dart').readAsStringSync();
+      expect(tab, contains('if (!ro) const PortalDeviceIssuesCard(),'), reason: 'لا قائمة لشركةٍ للعرض بـ«كل الشركات»');
       final card = File('lib/screens/subscribers/widgets/device_probe_card.dart').readAsStringSync();
       final open = card.substring(card.indexOf('Future<void> _openConfig() async {'), card.indexOf('DeviceConfigSheet(\n        username: widget.username,'));
       expect(open, contains('final locked = MergedOps.writeLockAt(widget.company);'), reason: 'صفحة موظّفٍ مقفلة ⇒ لا ورقة');
