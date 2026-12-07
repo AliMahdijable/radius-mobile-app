@@ -191,7 +191,7 @@ void main() {
       expect(find.byType(DeviceWebScreen), findsNothing);
     });
 
-    testWidgets('خارج قسم الأجهزة (inApp: false) ⇒ المتصفح ولو أمكنت الصفحة', (t) async {
+    testWidgets('inApp: false ⇒ المتصفح ولو أمكنت الصفحة', (t) async {
       await pumpLink(t, const DeviceIpLink('10.1.2.3', inApp: false));
       expect(find.byTooltip('فتح بالمتصفح'), findsOneWidget);
       await t.tap(find.text('10.1.2.3'));

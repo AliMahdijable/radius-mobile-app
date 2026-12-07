@@ -50,8 +50,12 @@ void main() {
     String src(String p) => libSource(p);
 
     final table = src('lib/screens/subscribers/widgets/subscriber_table_row.dart');
-    // خارج قسم الأجهزة يبقى المتصفح (٧ ديسمبر: الصفحة الداخليّة طُلبت لقسم الأجهزة وحده).
-    expect(table, contains('if (ip.isNotEmpty) DeviceIpLink(ip, inApp: false, style: _monoStyle(sub.isOnline)),'));
+    // ٧ ديسمبر: «اي خليه داخل التطبيق هم بجدول المشتركين والكارت» — صفحةٌ داخل التطبيق باسم المشترك.
+    expect(table, contains('if (ip.isNotEmpty) DeviceIpLink(ip, title: sub.fullName, style: _monoStyle(sub.isOnline)),'));
+    final card = src('lib/screens/subscribers/subscriber_detail_screen.dart');
+    expect(card, contains('onTap: () => DeviceIpLink.openInside(context, ip, title: sub.fullName),'));
+    expect(card, contains('onTap: () => DeviceIpLink.openInside(context, pinned, title: sub.fullName),'));
+    expect(card, isNot(contains("launchUrl(Uri.parse('http://")), reason: 'كارت المشترك لا يفتح الجهاز بالمتصفح مباشرةً');
     expect(table, isNot(contains('_copyableValue(context, ip,')), reason: 'IP الجلسة لا يُنسخ بالنقر');
     expect(table, contains('_copyableValue(context, mac,'), reason: 'الماك يبقى نسخاً بالنقر كما كان');
 

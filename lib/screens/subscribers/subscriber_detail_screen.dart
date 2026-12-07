@@ -33,6 +33,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../network_devices/widgets/device_ip_link.dart';
 import '../reports/v2/account_statement_v2_screen.dart';
 import '../reports/v2/sessions_v2_screen.dart';
 import 'sheets/activate_sheet.dart';
@@ -2182,7 +2183,7 @@ class _LiveSessionCard extends StatelessWidget {
           // العنوانان صفّان كاملان لا نصفان: النصف على شاشة ٣٢٠ يترك
           // ٩٥ نقطة للنصّ و«192.168.100.254» يحتاج ١١٤ — فيُقصّ رقم
           // المضيف، وهو المميِّز الوحيد بين جهازٍ وآخر.
-          ..._ipRow(hasSession: hasSession, ip: ip, pinned: pinned),
+          ..._ipRow(context, hasSession: hasSession, ip: ip, pinned: pinned),
         ],
       ),
     );
@@ -2195,21 +2196,22 @@ class _LiveSessionCard extends StatelessWidget {
   /// ~١١٥ نقطة و«192.168.100.254» يحتاج ~١١٤ — على الحافّة تماماً.
   /// والقصّ هنا يأكل رقم المضيف وهو المميِّز الوحيد بين جهازٍ وآخر،
   /// فالتصغير اليسير أهون من عنوانٍ ناقص.
-  List<Widget> _ipRow({
+  List<Widget> _ipRow(
+    BuildContext context, {
     required bool hasSession,
     required String ip,
     required String pinned,
   }) {
     final tiles = <Widget>[
-      // النقر يفتح الجهاز، والضغط المطوّل ينسخ العنوان — لا يتزاحمان.
+      // النقر يفتح صفحة الجهاز داخل التطبيق (ويندوز: المتصفح — [DeviceIpLink.openInside])، والضغط المطوّل ينسخ العنوان —
+      // لا يتزاحمان. المالك ٧ ديسمبر: «اي خليه داخل التطبيق هم بجدول المشتركين والكارت».
       if (hasSession && ip.isNotEmpty)
         _SunkenTile(
           icon: Icons.open_in_new_rounded,
           field: _sessionIpField(ip),
           color: AppColors.textHi,
           shrinkValue: true,
-          onTap: () => launchUrl(Uri.parse('http://$ip'),
-              mode: LaunchMode.externalApplication),
+          onTap: () => DeviceIpLink.openInside(context, ip, title: sub.fullName),
         ),
       if (pinned.isNotEmpty)
         _SunkenTile(
@@ -2217,8 +2219,7 @@ class _LiveSessionCard extends StatelessWidget {
           field: _pinnedIpField(pinned),
           color: AppColors.info,
           shrinkValue: true,
-          onTap: () => launchUrl(Uri.parse('http://$pinned'),
-              mode: LaunchMode.externalApplication),
+          onTap: () => DeviceIpLink.openInside(context, pinned, title: sub.fullName),
         ),
     ];
     if (tiles.isEmpty) return const [];
