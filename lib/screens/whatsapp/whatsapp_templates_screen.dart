@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../api/whatsapp_api.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../services/connection_alerts.dart';
+import 'template_agent_blocks.dart';
 import 'template_defaults.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
@@ -54,6 +55,16 @@ final Map<String, String> _kVariableLabels = {
   '{other_debts}': tl('ديون أخرى'),
   '{total_debts}': tl('مجموع الديون'),
   '{movement_description}': tl('وصف الحركة'),
+  // «معلومات الوكيل» (٧ ديسمبر، الخادم e60f0fa3): يملؤها الخادم لحظة الإرسال من «بوابة المشترك» — فارغٌ ⇒ يُحذف سطره.
+  '{portal_info}': tl('بوّابة المشترك'),
+  '{pay_methods}': tl('طرق الدفع'),
+  '{contact}': tl('معلومات التواصل'),
+  '{portal_link}': tl('رابط البوّابة'),
+  '{pay_zaincash}': tl('رقم زين كاش'),
+  '{pay_master}': tl('رقم الماستر'),
+  '{support_phone}': tl('هاتف التواصل'),
+  '{whatsapp_number}': tl('واتساب التواصل'),
+  '{telegram}': tl('تلغرام التواصل'),
 };
 
 /// قائمة قوالب الواتساب القابلة للتحرير. كل قالب له:
@@ -96,6 +107,16 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
     '{payment_date}',
     '{discount_amount}',
     '{discounted_price}',
+    // «معلومات الوكيل» (٧ ديسمبر) — بترتيب الموقع: الكتل الثلاث ثمّ أجزاؤها
+    '{portal_info}',
+    '{pay_methods}',
+    '{contact}',
+    '{portal_link}',
+    '{pay_zaincash}',
+    '{pay_master}',
+    '{support_phone}',
+    '{whatsapp_number}',
+    '{telegram}',
   ];
 
   /// متغيرات قالب المدير الفرعي (manager_agent).
@@ -201,34 +222,39 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
       .where((d) => _templateOf(d.type) == null && TemplateDefaults.has(d.type))
       .toList();
 
+  /// اسم القالب بالعربيّة من نوعه (لسطر «تُضاف لـ: …» وبطاقات المعاينة).
+  String? _labelOf(String type) {
+    for (final d in _knownTypes) {
+      if (d.type == type) return d.label;
+    }
+    return null;
+  }
+
   /// يُنشئ كلّ قالبٍ ناقصٍ بنصّه الجاهز.
   ///
   /// ⚠️ **لا يمسّ القوالب القائمة إطلاقاً** — لا تحديث ولا استبدال.
   /// فمن أمضى وقتاً في صياغة قالبه لا يجوز أن تمحوه ضغطةٌ واحدة،
   /// والاستبدال متاحٌ فرديّاً داخل المحرّر بتأكيدٍ صريح.
+  ///
+  /// «إنشاء القوالب» (٧ ديسمبر — المالك: «النظام يسال هل مفعل بوابه المشترك وطرق الدفع والتواصل ان وجد اي شي منها يضمنها ضمن
+  /// القوالب»): بدل سؤال «توليد N؟» نافذةٌ تعرض ما عند الحساب ويختار الوكيل ما يُضاف لآخر القوالب الجديدة — متغيّراتٌ يملؤها الخادم
+  /// لحظة الإرسال ([TemplateAgentBlocks]). خادمٌ أقدم/تعذّر ⇒ تُنشأ بنصوصها الجاهزة وحدها كما كانت.
   Future<void> _generateMissing(List<_TemplateDef> all) async {
     final missing = _missingTypes(all);
     if (missing.isEmpty) return;
-    final ok = await showDialog<bool>(
+    final include = await showAppSheet<Map<String, bool>>(
+      barrierColor: AppColors.scrim,
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(tl('توليد {0} قالباً؟', [missing.length])),
-        content: Text(
-          tl('ستُنشأ القوالب الناقصة بنصوصٍ جاهزة صالحة للإرسال:\n\n'
-          '{0}\n\n'
-          'القوالب الموجودة لن تتغيّر.', [missing.map((d) => '• ${d.label}').join('\n')]),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.of(c).pop(false),
-              child: Text(tl('إلغاء'))),
-          TextButton(
-              onPressed: () => Navigator.of(c).pop(true),
-              child: Text(tl('توليد'))),
-        ],
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _AgentInfoSheet(
+        seedLabels: [for (final d in missing) d.label],
+        labelOf: _labelOf,
       ),
     );
-    if (ok != true) return;
+    if (include == null || !mounted) return;
+    final withInfo = include.values.any((v) => v);
     setState(() => _bulkBusy = true);
     var done = 0;
     final failed = <String>[];
@@ -238,7 +264,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
       final r = await WhatsAppApi.saveTemplate(
         templateType: d.type,
         templateName: d.label,
-        messageContent: body,
+        messageContent: TemplateAgentBlocks.withBlocks(d.type, body, include),
         isActive: true,
       );
       // ⚠️ نُحصي الفشل بالاسم لا بالعدد: «فشل ٢» لا يقول أيّهما
@@ -251,12 +277,30 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(failed.isEmpty
-          ? tl('تم توليد {0} قالباً', [done])
+          ? (withInfo ? tl('تم توليد {0} قالباً بمعلوماتك', [done]) : tl('تم توليد {0} قالباً', [done]))
           : tl('تم {0} · تعذّر: {1}', [done, failed.join(tl('، '))])),
       backgroundColor: failed.isEmpty ? AppColors.brand : AppColors.error,
       behavior: SnackBarBehavior.floating,
     ));
   }
+
+  /// «أضف معلوماتي للقوالب» (٧ ديسمبر — المالك: «وضمنه الزر الاضافي»): للقوالب الموجودة — الخادم يُلحق المتغيّرات المختارة بعد
+  /// معاينة كلّ رسالة؛ حفظٌ ⇒ القائمة من جديد.
+  Future<void> _openAddInfo() async {
+    final saved = await showAppSheet<bool>(
+      barrierColor: AppColors.scrim,
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _AgentInfoSheet(labelOf: _labelOf),
+    );
+    if (saved == true) _load();
+  }
+
+  /// قالب مشتركٍ واحدٌ على الأقلّ ⇒ لزرّ الإضافة ما يعمل عليه.
+  bool get _hasSubscriberTemplates =>
+      _templates.any((t) => TemplateAgentBlocks.subscriberTypes.contains(t.templateType));
 
   Future<void> _openEdit(_TemplateDef def) async {
     final existing = _templateOf(def.type);
@@ -330,6 +374,11 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
             children: [
               // «سُمك خطّ الرسائل» (٢ نوفمبر): العريض في واتساب وتلغرام بدرجة الحساب — تختفي مع خادمٍ أقدم
               const MessageWeightCard(),
+              // «أضف معلوماتي للقوالب» (٧ ديسمبر): البوّابة وطرق الدفع والتواصل بآخر القوالب الموجودة
+              if (!_loading && _hasSubscriberTemplates) ...[
+                _AddInfoTile(onTap: _openAddInfo),
+                const SizedBox(height: 8),
+              ],
               if (_loading)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 32),
@@ -960,6 +1009,474 @@ class _EditTemplateSheetState extends State<_EditTemplateSheet> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// زرّ «أضف معلوماتي للقوالب» بأعلى القائمة (٧ ديسمبر) — بشكل بطاقات القوالب نفسها.
+class _AddInfoTile extends StatelessWidget {
+  const _AddInfoTile({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    const accent = AppColors.channelWhatsApp;
+    return Look.shadowed(radius: R.lg, child: Material(
+      key: const ValueKey('tpl-add-info'),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(Look.radius(R.lg)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Look.radius(R.lg)),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(R.md),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(LucideIcons.listPlus300, size: 16, color: accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tl('أضف معلوماتي للقوالب'),
+                      style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 13),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      tl('البوّابة وطرق الدفع والتواصل بآخر رسائلك — وتتحدّث وحدها لو غيّرتها'),
+                      style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11, height: 1.4),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(tlChevronFwd, size: 16, color: AppColors.textLow),
+            ],
+          ),
+        ),
+      ),
+    ));
+  }
+}
+
+/// نافذة «معلومات الوكيل» بوضعيها (٧ ديسمبر):
+///  • [seedLabels] غير null ⇒ «إنشاء القوالب»: ما عند الحساب بمفتاحٍ لكلّ كتلة (المتاح مختارٌ افتراضاً) ⇒ تُرجع الاختيار (∧ المتاح)
+///    والشاشة تولّد به. تعذّر قراءة المعلومات ⇒ تُرجع لا شيء مختاراً (التوليد كما كان).
+///  • null ⇒ «أضف معلوماتي للقوالب»: الاختيار ⇒ «معاينة» (الخادم) ⇒ «أضفها لـN قالب» ⇒ true بعد الحفظ.
+class _AgentInfoSheet extends StatefulWidget {
+  const _AgentInfoSheet({this.seedLabels, required this.labelOf});
+  final List<String>? seedLabels;
+  final String? Function(String type) labelOf;
+
+  @override
+  State<_AgentInfoSheet> createState() => _AgentInfoSheetState();
+}
+
+class _AgentInfoSheetState extends State<_AgentInfoSheet> {
+  TemplateAgentInfo? _info;
+  bool _loading = true;
+  Map<String, bool>? _picked;
+  List<TemplateInfoChange>? _changes;
+  bool _busy = false;
+
+  bool get _seed => widget.seedLabels != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInfo();
+  }
+
+  Future<void> _loadInfo() async {
+    final info = await WhatsAppApi.templateAgentInfo();
+    if (!mounted) return;
+    setState(() {
+      _info = info;
+      _loading = false;
+    });
+  }
+
+  /// الاختيار الفعليّ: ما اختاره الوكيل (أو المتاح افتراضاً) ∧ المتاح.
+  Map<String, bool> get _include => {
+        for (final k in TemplateAgentInfo.keys)
+          k: (_info?.has(k) ?? false) && (_picked?[k] ?? true),
+      };
+
+  bool get _anyPicked => _include.values.any((v) => v);
+
+  void _toggle(String key, bool on) => setState(() => _picked = {..._include, key: on});
+
+  Future<void> _preview() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final r = await WhatsAppApi.templatesAddInfo(include: _include);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (r.ok) _changes = r.changes;
+    });
+    if (!r.ok) _snack(r.message ?? tl('تعذّرت المعاينة'), ok: false);
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final r = await WhatsAppApi.templatesAddInfo(include: _include, apply: true);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!r.ok) {
+      _snack(r.message ?? tl('تعذّر الحفظ'), ok: false);
+      return;
+    }
+    _snack(r.saved > 0 ? tl('أُضيفت معلوماتك لـ{0} قالب', [r.saved]) : tl('قوالبك فيها هاي المعلومات من قبل'), ok: true);
+    Navigator.of(context).pop(true);
+  }
+
+  void _snack(String text, {required bool ok}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(text),
+      backgroundColor: ok ? AppColors.brand : AppColors.error,
+      behavior: SnackBarBehavior.floating,
+    ));
+  }
+
+  static const _rows = <({String key, IconData icon})>[
+    (key: 'portal', icon: LucideIcons.smartphone300),
+    (key: 'pay', icon: LucideIcons.creditCard300),
+    (key: 'contact', icon: LucideIcons.phone300),
+  ];
+
+  String _rowTitle(String key) => switch (key) {
+        'portal' => tl('بوّابة المشترك'),
+        'pay' => tl('طرق الدفع'),
+        _ => tl('التواصل'),
+      };
+
+  /// سبب غياب الكتلة ومكان ضبطها (أسماء الصفحة والتبويب كما بالتطبيق).
+  String _rowEmpty(String key) => switch (key) {
+        'portal' => tl('البوّابة مطفأة أو ما عندك رمز بعد — تُفعَّل من «بوابة المشترك» ← «رمز الوكيل»'),
+        'pay' => tl('ما مضبوط رقم زين كاش أو ماستر — من «بوابة المشترك» ← «طلب التجديد من التطبيق»'),
+        _ => tl('ما مضبوطة معلومات تواصل — من «بوابة المشترك» ← «معلومات الشركة»'),
+      };
+
+  String _targets(String key) =>
+      TemplateAgentBlocks.targetsOf(key).map((t) => widget.labelOf(t) ?? t).join(tl('، '));
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final n = widget.seedLabels?.length ?? 0;
+    final changes = _changes;
+    return DesignSheet(
+      header: SheetHeaderBar(
+        icon: _seed ? LucideIcons.sparkles300 : LucideIcons.listPlus300,
+        title: _seed ? tl('إنشاء القوالب') : tl('أضف معلوماتي للقوالب'),
+        subtitle: _seed
+            ? tl('{0} قالب ناقص — الموجودة لن تتغيّر', [n])
+            : tl('بآخر قوالبك الحاليّة — تتحدّث وحدها لو غيّرتها بعدين'),
+        subtitleMaxLines: 2,
+        tint: AppColors.channelWhatsApp,
+        tintBg: AppColors.channelWhatsAppSoftBg,
+        onClose: _busy ? () {} : () => Navigator.of(context).pop(),
+      ),
+      footer: _footer(n, changes),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: changes != null ? _changesBody(changes) : _pickBody(),
+      ),
+    );
+  }
+
+  Widget _footer(int n, List<TemplateInfoChange>? changes) {
+    final back = SheetFooterIconButton(
+      key: const ValueKey('tpl-info-back'),
+      icon: AppLang.code == 'en' ? LucideIcons.arrowLeft300 : LucideIcons.arrowRight300,
+      color: AppColors.textMid,
+      onTap: _busy ? null : () => setState(() => _changes = null),
+    );
+    if (_seed) {
+      return SheetFooterBar(
+        key: const ValueKey('tpl-info-seed'),
+        label: _anyPicked ? tl('توليد {0} قالباً بمعلوماتك', [n]) : tl('توليد {0} قالباً', [n]),
+        icon: LucideIcons.sparkles300,
+        enabled: !_loading,
+        onPressed: () => Navigator.of(context).pop(_include),
+      );
+    }
+    if (changes == null) {
+      return SheetFooterBar(
+        key: const ValueKey('tpl-info-preview'),
+        label: tl('معاينة'),
+        icon: LucideIcons.eye300,
+        busy: _busy,
+        enabled: !_loading && _anyPicked,
+        onPressed: _preview,
+      );
+    }
+    if (changes.isEmpty) {
+      return SheetFooterBar(
+        key: const ValueKey('tpl-info-done'),
+        label: tl('تمام'),
+        icon: LucideIcons.check300,
+        leading: back,
+        onPressed: () => Navigator.of(context).pop(false),
+      );
+    }
+    return SheetFooterBar(
+      key: const ValueKey('tpl-info-save'),
+      label: tl('أضفها لـ{0} قالب', [changes.length]),
+      icon: LucideIcons.listPlus300,
+      busy: _busy,
+      leading: back,
+      onPressed: _save,
+    );
+  }
+
+  List<Widget> _pickBody() {
+    final info = _info;
+    final intro = _seed
+        ? (info?.any ?? false)
+            ? tl('لقينا عندك هاي المعلومات — نضيفها للقوالب الجديدة؟ نصّها يتحدّث وحده لو غيّرتها بعدين.')
+            : null
+        : tl('اختر ما يُضاف بآخر قوالبك، ثمّ «معاينة» لترى كلّ رسالة قبل الحفظ.');
+    return [
+      if (intro != null) ...[
+        Text(intro, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5)),
+        const SizedBox(height: Sp.md),
+      ],
+      if (_loading)
+        for (var i = 0; i < 3; i++) ...[
+          const SkeletonBox(height: 64, borderRadius: R.md),
+          const SizedBox(height: 8),
+        ]
+      else if (info == null)
+        Text(
+          _seed
+              ? tl('تعذّرت قراءة معلوماتك — تُنشأ القوالب بنصوصها الجاهزة وحدها.')
+              : tl('تعذّرت قراءة معلوماتك — جرّب بعد قليل.'),
+          key: const ValueKey('tpl-info-failed'),
+          style: AppType.muted(color: _seed ? AppColors.textMid : AppColors.error).copyWith(fontSize: 11.5),
+        )
+      else
+        for (final r in _rows) ...[
+          _InfoBlockCard(
+            key: ValueKey('tpl-info-${r.key}'),
+            icon: r.icon,
+            title: _rowTitle(r.key),
+            available: info.has(r.key),
+            on: _include[r.key] == true,
+            text: info.textOf(r.key),
+            targets: _targets(r.key),
+            empty: _rowEmpty(r.key),
+            onChanged: _busy ? null : (v) => _toggle(r.key, v),
+          ),
+          const SizedBox(height: 8),
+        ],
+      if (_seed && widget.seedLabels!.isNotEmpty) ...[
+        const SizedBox(height: Sp.xs),
+        Text(
+          tl('ستُنشأ: {0}', [widget.seedLabels!.join(tl('، '))]),
+          style: AppType.muted().copyWith(fontSize: 11, height: 1.5),
+        ),
+      ],
+    ];
+  }
+
+  List<Widget> _changesBody(List<TemplateInfoChange> changes) {
+    if (changes.isEmpty) {
+      return [
+        Container(
+          key: const ValueKey('tpl-info-nochange'),
+          padding: const EdgeInsets.all(Sp.md),
+          decoration: Look.decor(BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(R.md),
+            border: Border.all(color: AppColors.border, width: 0.5),
+          )),
+          child: Text(
+            tl('قوالبك فيها هاي المعلومات من قبل — ما أكو شي يُضاف.'),
+            style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5),
+          ),
+        ),
+      ];
+    }
+    return [
+      Text(
+        tl('هكذا تصل رسائلك بعد الإضافة (بمشتركٍ تجريبيّ):'),
+        style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5),
+      ),
+      const SizedBox(height: Sp.sm),
+      for (final c in changes) ...[
+        _ChangeCard(
+          key: ValueKey('tpl-info-change-${c.type}'),
+          title: widget.labelOf(c.type) ?? c.name,
+          active: c.active,
+          preview: c.preview,
+        ),
+        const SizedBox(height: 8),
+      ],
+    ];
+  }
+}
+
+/// كتلةٌ واحدة في النافذة: أيقونة + اسم + مفتاح، ونصّها كما يصل وأين يُضاف — أو سبب غيابها ومكان ضبطها.
+class _InfoBlockCard extends StatelessWidget {
+  const _InfoBlockCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.available,
+    required this.on,
+    required this.text,
+    required this.targets,
+    required this.empty,
+    required this.onChanged,
+  });
+  final IconData icon;
+  final String title;
+  final bool available;
+  final bool on;
+  final String text;
+  final String targets;
+  final String empty;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final tint = available ? AppColors.channelWhatsApp : AppColors.textLow;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: Look.decor(BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(R.md),
+        border: Border.all(color: AppColors.border, width: 0.5),
+      )),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(R.md),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 16, color: tint),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.title(color: available ? AppColors.textHi : AppColors.textMid).copyWith(fontSize: 13),
+                ),
+              ),
+              Switch.adaptive(
+                value: available && on,
+                onChanged: available ? onChanged : null,
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (available) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceInput,
+                borderRadius: BorderRadius.circular(R.sm),
+              ),
+              child: Text(
+                text,
+                style: AppType.muted(color: AppColors.textBody).copyWith(fontSize: 11.5, height: 1.55),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              tl('تُضاف لـ: {0}', [targets]),
+              style: AppType.muted().copyWith(fontSize: 10.5, height: 1.5),
+            ),
+          ] else
+            Text(
+              empty,
+              style: AppType.muted().copyWith(fontSize: 11, height: 1.5),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// قالبٌ بعد الإضافة (المعاينة): اسمه، «معطّل» إن كان مطفأً، ونصّه كما سيصل.
+class _ChangeCard extends StatelessWidget {
+  const _ChangeCard({super.key, required this.title, required this.active, required this.preview});
+  final String title;
+  final bool active;
+  final String preview;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: Look.decor(BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(R.md),
+        border: Border.all(color: AppColors.border, width: 0.5),
+      )),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(title, style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 13)),
+              if (!active)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.warning.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(R.sm),
+                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+                  ),
+                  child: Text(tl('معطّل'), style: AppType.daysWordBold(color: AppColors.warning)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceInput,
+              borderRadius: BorderRadius.circular(R.sm),
+            ),
+            child: Text(
+              preview,
+              style: AppType.muted(color: AppColors.textBody).copyWith(fontSize: 12.5, height: 1.6),
+            ),
+          ),
+        ],
       ),
     );
   }

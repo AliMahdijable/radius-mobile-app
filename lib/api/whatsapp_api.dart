@@ -101,6 +101,58 @@ class WhatsTemplate {
   final String defaultChannel;
 }
 
+/// «معلومات الوكيل» للقوالب (`GET /api/v2/whatsapp/templates/agent-info`، ٧ ديسمبر): أيّ كتلةٍ متاحة ونصّها كما يصل المشترك.
+/// المفاتيح: `portal` (بوّابةٌ مفتوحة برمز الوكيل) · `pay` (زين كاش/ماستر) · `contact` (هاتف/واتساب/تلغرام…).
+class TemplateAgentInfo {
+  const TemplateAgentInfo({required this.available, required this.texts, this.qrOnly = false});
+
+  static const keys = <String>['portal', 'pay', 'contact'];
+
+  final Map<String, bool> available;
+
+  /// نصّ الكتلة كما يصل (بقيم الحساب) — فارغ لغير المتاح.
+  final Map<String, String> texts;
+
+  /// فايبر اكس والكِت: الدخول برمز QR بلا رابط.
+  final bool qrOnly;
+
+  bool has(String key) => available[key] == true;
+  bool get any => keys.any(has);
+  String textOf(String key) => texts[key] ?? '';
+
+  /// ردّ الخادم (`data`) ⇒ النموذج؛ شكلٌ غير متوقّع ⇒ لا شيء متاح (لا يرمي).
+  static TemplateAgentInfo fromJson(Object? data) {
+    final d = _waMap(data) ?? const <String, dynamic>{};
+    final av = _waMap(d['available']) ?? const <String, dynamic>{};
+    final available = <String, bool>{};
+    final texts = <String, String>{};
+    for (final k in keys) {
+      available[k] = _waBool(av[k]) == true;
+      final t = _waMap(d[k])?['text'];
+      texts[k] = available[k]! && t != null ? t.toString().trim() : '';
+    }
+    return TemplateAgentInfo(
+      available: available,
+      texts: texts,
+      qrOnly: _waBool(_waMap(d['portal'])?['qr_only']) == true,
+    );
+  }
+}
+
+/// قالبٌ تتغيّر رسالته بـ«أضف معلوماتي للقوالب»: نوعه واسمه وحاله، ونصّه بعد الإضافة بعيّنة مشتركٍ وبمعلومات الحساب.
+class TemplateInfoChange {
+  const TemplateInfoChange({
+    required this.type,
+    required this.name,
+    required this.active,
+    required this.preview,
+  });
+  final String type;
+  final String name;
+  final bool active;
+  final String preview;
+}
+
 Map<String, dynamic>? _waMap(dynamic value) {
   if (value is! Map) return null;
   return value.map((key, item) => MapEntry(key.toString(), item));
@@ -903,6 +955,83 @@ class WhatsAppApi {
     } catch (e) {
       _log('whatsapp/template DELETE', e);
       return (ok: false, message: 'تعذّر الحذف');
+    }
+  }
+
+  /// GET /api/v2/whatsapp/templates/agent-info — «معلومات الوكيل» للقوالب (٧ ديسمبر، الخادم e60f0fa3): ما عند الحساب (بوّابةٌ
+  /// مفتوحة برمز، رقم زين كاش/ماستر، وسيلة تواصل) ونصّ كلّ كتلةٍ كما يصل المشترك. null ⇒ خادمٌ أقدم أو تعذّر — التوليد يجري
+  /// بنصوصه الجاهزة وحدها كما كان.
+  static Future<TemplateAgentInfo?> templateAgentInfo() async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(
+        '/api/v2/whatsapp/templates/agent-info',
+      );
+      final body = r.data ?? const {};
+      if (body['success'] != true) return null;
+      return TemplateAgentInfo.fromJson(body['data']);
+    } catch (e) {
+      _log('whatsapp/templates/agent-info', e);
+      return null;
+    }
+  }
+
+  /// POST /api/v2/whatsapp/templates/add-info — «أضف معلوماتي للقوالب» (٧ ديسمبر): [apply] false ⇒ معاينةٌ بلا حفظ (كلّ قالبٍ
+  /// يتغيّر بنصّه بعد الإضافة بعيّنةٍ وبمعلومات الحساب)، true ⇒ يُحفظ المتغيّر وحده في آخر كلّ قالبٍ له (حاله وقناته كما هما).
+  /// الخادم يقاطع [include] بالمتاح؛ وتكراره لا يضيف شيئاً.
+  static Future<({bool ok, String? message, List<TemplateInfoChange> changes, int saved})> templatesAddInfo({
+    required Map<String, bool> include,
+    bool apply = false,
+  }) async {
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/api/v2/whatsapp/templates/add-info',
+        data: {'include': include, if (apply) 'apply': true},
+      );
+      final body = r.data ?? const {};
+      if (body['success'] != true) {
+        return (
+          ok: false,
+          message: body['message']?.toString() ?? 'تعذّرت المعاينة',
+          changes: const <TemplateInfoChange>[],
+          saved: 0,
+        );
+      }
+      final data = _waMap(body['data']) ?? const <String, dynamic>{};
+      final changes = <TemplateInfoChange>[];
+      for (final row in (data['changes'] as List?) ?? const []) {
+        final m = _waMap(row);
+        final type = m?['type']?.toString() ?? '';
+        if (m == null || type.isEmpty) continue;
+        changes.add(TemplateInfoChange(
+          type: type,
+          name: m['name']?.toString() ?? type,
+          active: _waBool(m['active']) ?? true,
+          preview: m['preview']?.toString() ?? '',
+        ));
+      }
+      final saved = data['saved'];
+      return (
+        ok: true,
+        message: null,
+        changes: changes,
+        saved: saved is num ? saved.toInt() : int.tryParse('${saved ?? ''}') ?? 0,
+      );
+    } on DioException catch (e) {
+      _log('whatsapp/templates/add-info', e);
+      return (
+        ok: false,
+        message: humanError(e, fallback: apply ? 'تعذّر الحفظ' : 'تعذّرت المعاينة'),
+        changes: const <TemplateInfoChange>[],
+        saved: 0,
+      );
+    } catch (e) {
+      _log('whatsapp/templates/add-info', e);
+      return (
+        ok: false,
+        message: apply ? 'تعذّر الحفظ' : 'تعذّرت المعاينة',
+        changes: const <TemplateInfoChange>[],
+        saved: 0,
+      );
     }
   }
 

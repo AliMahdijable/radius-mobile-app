@@ -1,0 +1,447 @@
+{
+ "source": "server.js routes (vm) + whatsapp/templateHelper + server/templateAgentInfo — 2026-12-07",
+ "agentInfoFull": {
+  "success": true,
+  "data": {
+   "available": {
+    "portal": true,
+    "pay": true,
+    "contact": true
+   },
+   "portal": {
+    "enabled": true,
+    "code": "123456",
+    "qr_only": false,
+    "text": "📱 تابع اشتراكك وجدّده من تطبيق MyServices — رمز الوكيل: 123456\nhttps://pro.mysvcs.net/mysub/?code=123456"
+   },
+   "pay": {
+    "zaincash": "07701234567",
+    "master": "1234 5678",
+    "note": "الدفع قبل يوم 5",
+    "text": "💳 طرق الدفع:\nزين كاش: 07701234567\nماستر كارد: 1234 5678\nالدفع قبل يوم 5"
+   },
+   "contact": {
+    "phone": "07801112233",
+    "whatsapp": "9647801112233",
+    "telegram": "https://t.me/agent_x",
+    "facebook": null,
+    "instagram": null,
+    "text": "📞 للتواصل:\nهاتف: 07801112233\nواتساب: wa.me/9647801112233\nتلغرام: https://t.me/agent_x"
+   },
+   "tokens": {
+    "pay": "{pay_methods}",
+    "portal": "{portal_info}",
+    "contact": "{contact}"
+   },
+   "targets": {
+    "pay": [
+     {
+      "type": "debt_reminder",
+      "name": "تذكير بالديون"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     }
+    ],
+    "portal": [
+     {
+      "type": "activation_notice",
+      "name": "إشعار بالتفعيل"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     }
+    ],
+    "contact": [
+     {
+      "type": "debt_reminder",
+      "name": "تذكير بالديون"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     },
+     {
+      "type": "activation_notice",
+      "name": "إشعار بالتفعيل"
+     },
+     {
+      "type": "payment_confirmation",
+      "name": "تأكيد الدفع"
+     },
+     {
+      "type": "renewal",
+      "name": "تجديد الاشتراك"
+     },
+     {
+      "type": "service_end",
+      "name": "إشعار انتهاء الخدمة"
+     },
+     {
+      "type": "welcome_message",
+      "name": "رسالة ترحيب"
+     },
+     {
+      "type": "subscriber_info",
+      "name": "معلومات المشترك"
+     }
+    ]
+   }
+  }
+ },
+ "agentInfoNone": {
+  "success": true,
+  "data": {
+   "available": {
+    "portal": false,
+    "pay": false,
+    "contact": false
+   },
+   "portal": {
+    "enabled": true,
+    "code": null,
+    "qr_only": false,
+    "text": null
+   },
+   "pay": {
+    "zaincash": null,
+    "master": null,
+    "note": null,
+    "text": null
+   },
+   "contact": {
+    "phone": null,
+    "whatsapp": null,
+    "telegram": null,
+    "facebook": null,
+    "instagram": null,
+    "text": null
+   },
+   "tokens": {
+    "pay": "{pay_methods}",
+    "portal": "{portal_info}",
+    "contact": "{contact}"
+   },
+   "targets": {
+    "pay": [
+     {
+      "type": "debt_reminder",
+      "name": "تذكير بالديون"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     }
+    ],
+    "portal": [
+     {
+      "type": "activation_notice",
+      "name": "إشعار بالتفعيل"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     }
+    ],
+    "contact": [
+     {
+      "type": "debt_reminder",
+      "name": "تذكير بالديون"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     },
+     {
+      "type": "activation_notice",
+      "name": "إشعار بالتفعيل"
+     },
+     {
+      "type": "payment_confirmation",
+      "name": "تأكيد الدفع"
+     },
+     {
+      "type": "renewal",
+      "name": "تجديد الاشتراك"
+     },
+     {
+      "type": "service_end",
+      "name": "إشعار انتهاء الخدمة"
+     },
+     {
+      "type": "welcome_message",
+      "name": "رسالة ترحيب"
+     },
+     {
+      "type": "subscriber_info",
+      "name": "معلومات المشترك"
+     }
+    ]
+   }
+  }
+ },
+ "agentInfoQr": {
+  "success": true,
+  "data": {
+   "available": {
+    "portal": true,
+    "pay": true,
+    "contact": true
+   },
+   "portal": {
+    "enabled": true,
+    "code": "123456",
+    "qr_only": true,
+    "text": "📱 تطبيق MyServices للمشتركين — ادخل برمز QR الذي يرسله لك وكيلك (رمز الوكيل: 123456)"
+   },
+   "pay": {
+    "zaincash": "07701234567",
+    "master": "1234 5678",
+    "note": "الدفع قبل يوم 5",
+    "text": "💳 طرق الدفع:\nزين كاش: 07701234567\nماستر كارد: 1234 5678\nالدفع قبل يوم 5"
+   },
+   "contact": {
+    "phone": "07801112233",
+    "whatsapp": "9647801112233",
+    "telegram": "https://t.me/agent_x",
+    "facebook": null,
+    "instagram": null,
+    "text": "📞 للتواصل:\nهاتف: 07801112233\nواتساب: wa.me/9647801112233\nتلغرام: https://t.me/agent_x"
+   },
+   "tokens": {
+    "pay": "{pay_methods}",
+    "portal": "{portal_info}",
+    "contact": "{contact}"
+   },
+   "targets": {
+    "pay": [
+     {
+      "type": "debt_reminder",
+      "name": "تذكير بالديون"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     }
+    ],
+    "portal": [
+     {
+      "type": "activation_notice",
+      "name": "إشعار بالتفعيل"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     }
+    ],
+    "contact": [
+     {
+      "type": "debt_reminder",
+      "name": "تذكير بالديون"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     },
+     {
+      "type": "activation_notice",
+      "name": "إشعار بالتفعيل"
+     },
+     {
+      "type": "payment_confirmation",
+      "name": "تأكيد الدفع"
+     },
+     {
+      "type": "renewal",
+      "name": "تجديد الاشتراك"
+     },
+     {
+      "type": "service_end",
+      "name": "إشعار انتهاء الخدمة"
+     },
+     {
+      "type": "welcome_message",
+      "name": "رسالة ترحيب"
+     },
+     {
+      "type": "subscriber_info",
+      "name": "معلومات المشترك"
+     }
+    ]
+   }
+  }
+ },
+ "agentInfoPayOnly": {
+  "success": true,
+  "data": {
+   "available": {
+    "portal": false,
+    "pay": true,
+    "contact": false
+   },
+   "portal": {
+    "enabled": false,
+    "code": null,
+    "qr_only": false,
+    "text": null
+   },
+   "pay": {
+    "zaincash": "07701234567",
+    "master": null,
+    "note": null,
+    "text": "💳 طرق الدفع:\nزين كاش: 07701234567"
+   },
+   "contact": {
+    "phone": null,
+    "whatsapp": null,
+    "telegram": null,
+    "facebook": null,
+    "instagram": null,
+    "text": null
+   },
+   "tokens": {
+    "pay": "{pay_methods}",
+    "portal": "{portal_info}",
+    "contact": "{contact}"
+   },
+   "targets": {
+    "pay": [
+     {
+      "type": "debt_reminder",
+      "name": "تذكير بالديون"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     }
+    ],
+    "portal": [
+     {
+      "type": "activation_notice",
+      "name": "إشعار بالتفعيل"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     }
+    ],
+    "contact": [
+     {
+      "type": "debt_reminder",
+      "name": "تذكير بالديون"
+     },
+     {
+      "type": "expiry_warning",
+      "name": "تنبيه قرب انتهاء الخدمة"
+     },
+     {
+      "type": "activation_notice",
+      "name": "إشعار بالتفعيل"
+     },
+     {
+      "type": "payment_confirmation",
+      "name": "تأكيد الدفع"
+     },
+     {
+      "type": "renewal",
+      "name": "تجديد الاشتراك"
+     },
+     {
+      "type": "service_end",
+      "name": "إشعار انتهاء الخدمة"
+     },
+     {
+      "type": "welcome_message",
+      "name": "رسالة ترحيب"
+     },
+     {
+      "type": "subscriber_info",
+      "name": "معلومات المشترك"
+     }
+    ]
+   }
+  }
+ },
+ "addInfoPreview": {
+  "success": true,
+  "data": {
+   "included": {
+    "pay": true,
+    "portal": true,
+    "contact": true
+   },
+   "changes": [
+    {
+     "type": "debt_reminder",
+     "name": "ديوني",
+     "active": false,
+     "before": "ادفع دينك {debt_amount}",
+     "after": "ادفع دينك {debt_amount}\n\n{pay_methods}\n\n{contact}",
+     "preview": "ادفع دينك 10,000\n\n💳 طرق الدفع:\nزين كاش: 07701234567\nماستر كارد: 1234 5678\nالدفع قبل يوم 5\n\n📞 للتواصل:\nهاتف: 07801112233\nواتساب: wa.me/9647801112233\nتلغرام: https://t.me/agent_x"
+    },
+    {
+     "type": "expiry_warning",
+     "name": "تنبيهي",
+     "active": true,
+     "before": "ينتهي اشتراكك {expiry_date}",
+     "after": "ينتهي اشتراكك {expiry_date}\n\n{pay_methods}\n\n{portal_info}\n\n{contact}",
+     "preview": "ينتهي اشتراكك 2026/12/12\n\n💳 طرق الدفع:\nزين كاش: 07701234567\nماستر كارد: 1234 5678\nالدفع قبل يوم 5\n\n📱 تابع اشتراكك وجدّده من تطبيق MyServices — رمز الوكيل: 123456\nhttps://pro.mysvcs.net/mysub/?code=123456\n\n📞 للتواصل:\nهاتف: 07801112233\nواتساب: wa.me/9647801112233\nتلغرام: https://t.me/agent_x"
+    }
+   ],
+   "applied": false,
+   "saved": 0
+  }
+ },
+ "addInfoApply": {
+  "success": true,
+  "data": {
+   "included": {
+    "pay": true,
+    "portal": true,
+    "contact": true
+   },
+   "changes": [
+    {
+     "type": "debt_reminder",
+     "name": "ديوني",
+     "active": false,
+     "before": "ادفع دينك {debt_amount}",
+     "after": "ادفع دينك {debt_amount}\n\n{pay_methods}\n\n{contact}",
+     "preview": "ادفع دينك 10,000\n\n💳 طرق الدفع:\nزين كاش: 07701234567\nماستر كارد: 1234 5678\nالدفع قبل يوم 5\n\n📞 للتواصل:\nهاتف: 07801112233\nواتساب: wa.me/9647801112233\nتلغرام: https://t.me/agent_x"
+    },
+    {
+     "type": "expiry_warning",
+     "name": "تنبيهي",
+     "active": true,
+     "before": "ينتهي اشتراكك {expiry_date}",
+     "after": "ينتهي اشتراكك {expiry_date}\n\n{pay_methods}\n\n{portal_info}\n\n{contact}",
+     "preview": "ينتهي اشتراكك 2026/12/12\n\n💳 طرق الدفع:\nزين كاش: 07701234567\nماستر كارد: 1234 5678\nالدفع قبل يوم 5\n\n📱 تابع اشتراكك وجدّده من تطبيق MyServices — رمز الوكيل: 123456\nhttps://pro.mysvcs.net/mysub/?code=123456\n\n📞 للتواصل:\nهاتف: 07801112233\nواتساب: wa.me/9647801112233\nتلغرام: https://t.me/agent_x"
+    }
+   ],
+   "applied": true,
+   "saved": 2
+  }
+ },
+ "addInfoAgain": {
+  "success": true,
+  "data": {
+   "included": {
+    "pay": true,
+    "portal": true,
+    "contact": true
+   },
+   "changes": [],
+   "applied": false,
+   "saved": 0
+  }
+ },
+ "addInfo409": {
+  "status": 409,
+  "body": {
+   "success": false,
+   "message": "تعذّرت قراءة قوالبك — جرّب بعد قليل"
+  }
+ }
+}
