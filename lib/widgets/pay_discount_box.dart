@@ -116,7 +116,10 @@ class PayDiscountBox extends StatelessWidget {
           const SizedBox(height: Sp.x6),
           Row(
             children: [
-              Expanded(child: Text(tl('الخصم'), style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 13))),
+              Expanded(
+                child: Text(tl('الخصم'),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 13)),
+              ),
               Text('$kCurrencyCode ${formatIQD(discount.round())}',
                   key: const ValueKey('pay-discount-rest-value'), style: AppType.rowValue()),
             ],
