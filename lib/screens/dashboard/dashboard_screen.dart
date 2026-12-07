@@ -60,6 +60,7 @@ import '../../services/merged_text.dart';
 import '../../widgets/employee_limits_card.dart';
 import '../setup/section_help.dart';
 import '../setup/setup_guide.dart';
+import '../stories/feature_stories.dart';
 import '../employees/employee_my_ledger_screen.dart' show EmployeeLedgerCard;
 import '../reports/v2/activity_log_v2_screen.dart';
 import '../reports/v2/finance_report_v2_screen.dart';
@@ -241,6 +242,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// عشر دقائق ([SectionHelpState.load]).
   void _loadSectionHelp() => unawaited(SectionHelpState.load());
 
+  /// «قصص الميزات» (٧ ديسمبر — server/featureStories.js): دوائر بعد الرصيد والمدينين يكتبها المالك من لوحته — للمدير وموظّفه
+  /// (الخادم يحكم بجمهورها)، مرّةً لكلّ خمس دقائق. «كل الشركات» ⇒ لا قصص.
+  void _loadStories({bool fresh = false}) {
+    if (MergedMode.active.value) {
+      FeatureStoriesState.clear();
+      return;
+    }
+    unawaited(FeatureStoriesState.load(fresh: fresh));
+  }
+
   /// ⚠️ لا `_refreshLive` هنا: `initState` يستدعيه بعدها مباشرةً،
   /// وإضافته كانت تُنتج جولتَي جلب لكلّ فتح (بلاغ 2026-09-01: أربع
   /// موجات نداءات متتالية في السجلّ).
@@ -305,6 +316,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
       _loadSetupGuide();
       _loadSectionHelp();
+      _loadStories();
     });
     // Re-fetch dashboard KPIs whenever any subscriber operation
     // anywhere in the app succeeds (activate/extend/disconnect/bulk
@@ -330,6 +342,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     // رجع للرئيسيّة (ربما من قسمٍ أكمل فيه خطوة) ⇒ حال «جهّز حسابك» الآن
     _loadSetupGuide(fresh: true);
     _loadSectionHelp();
+    _loadStories();
     // والودجات التي تجلب بنفسها — كارت الإيرادات — لا تسمع
     // `_scheduleSilentRefresh` لأنّها تملك حالتها.
     DashboardRefreshSignal.bump();
@@ -382,6 +395,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void _onMergedChanged() {
     if (!mounted) return;
     _loadSetupGuide();
+    _loadStories();
     setState(() {
       _debtorsLive = null;
       _debtSplit = null;
@@ -1080,6 +1094,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           // ابنة تملك جلبها.
           DashboardRefreshSignal.bump();
           _loadSetupGuide(fresh: true);
+          _loadStories(fresh: true);
           await Future.wait([_loadIdentity(), _refreshLive(fresh: true)]);
         },
         child: CustomScrollView(
@@ -1208,6 +1223,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onOpen: widget.onOpenSubscribers,
                       ).animate().fadeIn(duration: const Duration(milliseconds: 280)),
                     const SizedBox(height: Sp.md),
+                    // «قصص الميزات» (٧ ديسمبر): بعد الأرقام — لا شيء ولا مساحة بلا قصص
+                    if (!MergedMode.active.value) const FeatureStoriesRow(),
                     // ٢٤ أكتوبر (إعادة تصميم الحاسبة): «التجديدات القادمة» بجانب «توزيع المشتركين» — عمل الوكيل
                     // اليوميّ (من يجدّد، ومن متّصل/منتهٍ) أوّل ما تراه العين بعد الأرقام.
                     if (_deskDistribution) ...[
@@ -1279,6 +1296,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: Sp.md),
                     if (walletSection != null) walletSection,
                     const SizedBox(height: Sp.md),
+                    // «قصص الميزات» (٧ ديسمبر — المالك اختار «القصص»): بعد الرصيد والمدينين — لا شيء ولا مساحة بلا قصص
+                    if (!MergedMode.active.value) const FeatureStoriesRow(),
                     if (moneyTabs != null)
                       moneyTabs
                     else ...[

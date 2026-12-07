@@ -1,0 +1,290 @@
+{
+ "ids": {
+  "a": 1,
+  "b": 2,
+  "c": 3
+ },
+ "get": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "data": {
+    "enabled": true,
+    "hidden": false,
+    "hiddenCount": 0,
+    "stories": [
+     {
+      "id": 1,
+      "label": "الحوالات",
+      "title": "جرّبت «حوالات الطريقة»؟",
+      "body": "شوف منو حوّل لكل طريقة دفع ومتى، وكم باقي منها برصيدك.",
+      "feature": "tw_list",
+      "icon": "landmark",
+      "image": "/story-media/story-00858a1e2c3eaff6.jpg",
+      "tryTarget": "finance_report",
+      "help": {
+       "section": "reports",
+       "index": 0
+      },
+      "seen": false
+     },
+     {
+      "id": 2,
+      "label": "تاريخ العمليّة",
+      "title": "سجّلت تسديد بيوم قديم؟",
+      "body": "اختار اليوم الصحيح للتسديد أو التفعيل.",
+      "feature": "op_date",
+      "icon": "calendar_clock",
+      "image": null,
+      "tryTarget": "subscribers",
+      "help": {
+       "section": "subscribers",
+       "index": null
+      },
+      "seen": false
+     },
+     {
+      "id": 3,
+      "label": "الأصوات",
+      "title": "سمعت «أصوات الإشعارات»؟",
+      "body": "",
+      "feature": "notif_sounds",
+      "icon": "bell_ring",
+      "image": null,
+      "tryTarget": "notif_sounds",
+      "help": null,
+      "seen": true
+     }
+    ]
+   }
+  }
+ },
+ "post_event": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "data": {
+    "ok": true
+   }
+  }
+ },
+ "get_after_seen": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "data": {
+    "enabled": true,
+    "hidden": false,
+    "hiddenCount": 0,
+    "stories": [
+     {
+      "id": 1,
+      "label": "الحوالات",
+      "title": "جرّبت «حوالات الطريقة»؟",
+      "body": "شوف منو حوّل لكل طريقة دفع ومتى، وكم باقي منها برصيدك.",
+      "feature": "tw_list",
+      "icon": "landmark",
+      "image": "/story-media/story-00858a1e2c3eaff6.jpg",
+      "tryTarget": "finance_report",
+      "help": {
+       "section": "reports",
+       "index": 0
+      },
+      "seen": false
+     },
+     {
+      "id": 3,
+      "label": "الأصوات",
+      "title": "سمعت «أصوات الإشعارات»؟",
+      "body": "",
+      "feature": "notif_sounds",
+      "icon": "bell_ring",
+      "image": null,
+      "tryTarget": "notif_sounds",
+      "help": null,
+      "seen": true
+     },
+     {
+      "id": 2,
+      "label": "تاريخ العمليّة",
+      "title": "سجّلت تسديد بيوم قديم؟",
+      "body": "اختار اليوم الصحيح للتسديد أو التفعيل.",
+      "feature": "op_date",
+      "icon": "calendar_clock",
+      "image": null,
+      "tryTarget": "subscribers",
+      "help": {
+       "section": "subscribers",
+       "index": null
+      },
+      "seen": true
+     }
+    ]
+   }
+  }
+ },
+ "put_hide_one": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "data": {
+    "enabled": true,
+    "hidden": false,
+    "hiddenCount": 1,
+    "stories": [
+     {
+      "id": 3,
+      "label": "الأصوات",
+      "title": "سمعت «أصوات الإشعارات»؟",
+      "body": "",
+      "feature": "notif_sounds",
+      "icon": "bell_ring",
+      "image": null,
+      "tryTarget": "notif_sounds",
+      "help": null,
+      "seen": true
+     },
+     {
+      "id": 2,
+      "label": "تاريخ العمليّة",
+      "title": "سجّلت تسديد بيوم قديم؟",
+      "body": "اختار اليوم الصحيح للتسديد أو التفعيل.",
+      "feature": "op_date",
+      "icon": "calendar_clock",
+      "image": null,
+      "tryTarget": "subscribers",
+      "help": {
+       "section": "subscribers",
+       "index": null
+      },
+      "seen": true
+     }
+    ]
+   }
+  }
+ },
+ "put_hidden": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "data": {
+    "enabled": true,
+    "hidden": true,
+    "hiddenCount": 1,
+    "stories": []
+   }
+  }
+ },
+ "put_shown": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "data": {
+    "enabled": true,
+    "hidden": false,
+    "hiddenCount": 1,
+    "stories": [
+     {
+      "id": 3,
+      "label": "الأصوات",
+      "title": "سمعت «أصوات الإشعارات»؟",
+      "body": "",
+      "feature": "notif_sounds",
+      "icon": "bell_ring",
+      "image": null,
+      "tryTarget": "notif_sounds",
+      "help": null,
+      "seen": true
+     },
+     {
+      "id": 2,
+      "label": "تاريخ العمليّة",
+      "title": "سجّلت تسديد بيوم قديم؟",
+      "body": "اختار اليوم الصحيح للتسديد أو التفعيل.",
+      "feature": "op_date",
+      "icon": "calendar_clock",
+      "image": null,
+      "tryTarget": "subscribers",
+      "help": {
+       "section": "subscribers",
+       "index": null
+      },
+      "seen": true
+     }
+    ]
+   }
+  }
+ },
+ "put_unhide_all": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "data": {
+    "enabled": true,
+    "hidden": false,
+    "hiddenCount": 0,
+    "stories": [
+     {
+      "id": 1,
+      "label": "الحوالات",
+      "title": "جرّبت «حوالات الطريقة»؟",
+      "body": "شوف منو حوّل لكل طريقة دفع ومتى، وكم باقي منها برصيدك.",
+      "feature": "tw_list",
+      "icon": "landmark",
+      "image": "/story-media/story-00858a1e2c3eaff6.jpg",
+      "tryTarget": "finance_report",
+      "help": {
+       "section": "reports",
+       "index": 0
+      },
+      "seen": false
+     },
+     {
+      "id": 3,
+      "label": "الأصوات",
+      "title": "سمعت «أصوات الإشعارات»؟",
+      "body": "",
+      "feature": "notif_sounds",
+      "icon": "bell_ring",
+      "image": null,
+      "tryTarget": "notif_sounds",
+      "help": null,
+      "seen": true
+     },
+     {
+      "id": 2,
+      "label": "تاريخ العمليّة",
+      "title": "سجّلت تسديد بيوم قديم؟",
+      "body": "اختار اليوم الصحيح للتسديد أو التفعيل.",
+      "feature": "op_date",
+      "icon": "calendar_clock",
+      "image": null,
+      "tryTarget": "subscribers",
+      "help": {
+       "section": "subscribers",
+       "index": null
+      },
+      "seen": true
+     }
+    ]
+   }
+  }
+ },
+ "put_bad": {
+  "status": 422,
+  "body": {
+   "success": false,
+   "code": "BAD_REQUEST",
+   "message": "طلبٌ غير مفهوم"
+  }
+ },
+ "get_off": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "data": {
+    "enabled": false
+   }
+  }
+ }
+}

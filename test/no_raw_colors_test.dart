@@ -40,6 +40,8 @@ void main() {
       'lib/screens/subscribers/sheets/location_picker_screen.dart':
           'طبقات فوق خريطة خارجيّة — تُقرأ على صور القمر الصناعي لا على '
               'أسطح التطبيق، فلا تتبع اللوحة',
+      'lib/screens/stories/feature_story_viewer.dart':
+          '«قصص الميزات» بملء الشاشة — سطحٌ داكن ثابت كمشغّل الفيديو، والصورة لا تتبع اللوحة، في الوضعين',
     };
     // ألوان علامات الطرف الثالث: تعريف قناة لا تعبير عن حالة.
     const allowedLiterals = <String, String>{
@@ -101,6 +103,8 @@ void main() {
           'معاينة صورة باركود الدفع على أبيض — نفس السبب',
       'lib/screens/setup/help_video_screen.dart':
           'مشغّل فيديو «شرح الأقسام» بشاشةٍ كاملة سوداء كأيّ مشغّل — الفيديو لا يتبع اللوحة، فخلفيّته سوداء وأزراره بيضاء في الوضعين',
+      'lib/screens/stories/feature_story_viewer.dart':
+          '«قصص الميزات» بملء الشاشة كمشغّل «شرح الأقسام»: نصوصها وأزرارها بيضاء على خلفيّتها الداكنة الثابتة في الوضعين',
       'lib/screens/network_devices/widgets/brand_badge.dart':
           'شعارات المصنّعين — الأبيض جزء من هويّة الشعار',
       'lib/screens/account/apple_sign_in_button.dart':

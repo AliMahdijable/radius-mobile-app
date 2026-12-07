@@ -9,6 +9,7 @@ import '../api/balance_reports_api.dart';
 import '../api/debt_cutoff_api.dart';
 import '../screens/setup/section_help.dart' show SectionHelpState;
 import '../screens/setup/setup_guide.dart' show SetupGuideState;
+import '../screens/stories/feature_stories.dart' show FeatureStoriesState;
 import '../api/balance_requests_api.dart';
 import '../api/gdrive_backup_api.dart';
 import '../api/cards_api.dart';
@@ -142,6 +143,8 @@ class SessionManager {
     _guardSync('SetupGuideState.clear', () => SetupGuideState.clear());
     // «شرح الأقسام»: المفتاح لكلّ صفحة ⇒ لا «؟» صفحةٍ سابقة ولو لحظة
     _guardSync('SectionHelpState.clear', () => SectionHelpState.clear());
+    // «قصص الميزات»: المفتاح والإخفاء لكلّ صفحة/مستخدم ⇒ لا دوائر صفحةٍ سابقة ولو لحظة
+    _guardSync('FeatureStoriesState.clear', () => FeatureStoriesState.clear());
     // «طلب رصيد من مديرك»: قسم الفرعيّ وعدد طلبات الأعلى للصفحة السابقة
     _guardSync('BalanceReqState.reset', () => BalanceReqState.reset());
     // «النسخ الاحتياطيّ إلى Google Drive» — هل فُتح لصفحة المدير السابق (بنده في الإعدادات).

@@ -24,6 +24,8 @@ import '../theme/spacing.dart';
 import '../theme/typography.dart';
 import 'app_permissions_screen.dart';
 import 'setup/section_help.dart';
+import 'stories/feature_stories.dart';
+import '../api/feature_stories_api.dart';
 import 'setup/setup_guide.dart';
 import '../api/gdrive_backup_api.dart';
 import 'backup/drive_backup_screen.dart';
@@ -258,7 +260,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     valueListenable: SetupGuideState.data,
                     builder: (context, d, _) => ValueListenableBuilder<bool>(
                       valueListenable: SectionHelpState.enabled,
-                      builder: (context, help, _) => _panel(const ValueKey('settings-panel-account'), 'settings.group_account'.tr(), [
+                      builder: (context, help, _) => ValueListenableBuilder<FeatureStoriesReply?>(
+                      valueListenable: FeatureStoriesState.reply,
+                      builder: (context, stories, _) => _panel(const ValueKey('settings-panel-account'), 'settings.group_account'.tr(), [
                         if (!EmployeeSession.isActive && (d != null || help))
                           (
                             help ? tl('جهّز حسابك وشرح الأقسام') : tl('جهّز حسابك'),
@@ -269,6 +273,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               label: help ? tl('جهّز حسابك وشرح الأقسام') : tl('جهّز حسابك'),
                               trailing: d == null ? null : (d.left == 0 ? tl('اكتمل') : tl('{0} من {1}', [d.done, d.total])),
                               onTap: () => help ? showHelpCenterSheet(context) : showSetupGuideSheet(context),
+                            ),
+                          ),
+                        // «قصص الميزات» (٧ ديسمبر — المالك: «لازم نخلي حريه يكدر يخفيهن»): تطلع بالرئيسيّة أو لا، وإرجاع ما خفاه بعينه
+                        if (stories != null && stories.enabled)
+                          (
+                            tl('قصص الميزات'),
+                            _Row(
+                              key: const ValueKey('settings-stories'),
+                              icon: LucideIcons.lightbulb300,
+                              tone: AppTone.brand,
+                              label: tl('قصص الميزات'),
+                              trailing: stories.hidden
+                                  ? tl('مخفيّة')
+                                  : (stories.hiddenCount > 0 ? tl('خفيت {0}', [stories.hiddenCount]) : tl('ظاهرة')),
+                              onTap: () => showStoriesSettingsSheet(context),
                             ),
                           ),
                         // حين ينفّذ صاحب الصفحة بنفسه تظهر العمليّة بهذا الاسم بدل يوزر الصفحة؛ الموظّف يراه مقفلاً. FTTH القديم بلا.
@@ -297,6 +316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ),
                           ),
                       ]),
+                    ),
                     ),
                   ),
                   // ٢ «التواصل والإشعارات» (٢٠ نوفمبر): صفّ «التواصل» ([buildCommsEntries]) و«إشعاراتي» (settings.edit — مخفيٌّ لموظّف ايرث لنك)
