@@ -199,6 +199,8 @@ class RenewAccess {
     this.debtEnabled = true,
     this.creditAvailable = false,
     this.creditEnabled = false,
+    this.creditBlockDebtors = false,
+    this.creditMaxMonths,
     this.qrAvailable = false,
     this.zaincashQr,
     this.masterQr,
@@ -222,6 +224,10 @@ class RenewAccess {
   /// «بالآجل» (٨ ديسمبر): مفتاح portal_renew_credit مفتوحٌ للحساب، وخيار الوكيل (موقوفٌ حتى يفعّله).
   final bool creditAvailable;
   final bool creditEnabled;
+
+  /// خيارا الوكيل (هجرة 160): «لمن لا دين عليه فقط»، و«أقصى مدّة بالآجل» (null = بلا حدّ؛ وإلّا 1/2/3/6).
+  final bool creditBlockDebtors;
+  final int? creditMaxMonths;
 
   /// المفتاح العامّ portal_renew مفتوحٌ لهذا الحساب.
   final bool available;
@@ -252,6 +258,8 @@ class RenewAccess {
         debtEnabled: j['debt_enabled'] != false,
         creditAvailable: j['credit_available'] == true,
         creditEnabled: j['credit_enabled'] == true,
+        creditBlockDebtors: j['credit_block_debtors'] == true,
+        creditMaxMonths: const {1, 2, 3, 6}.contains(_int(j['credit_max_months'])) ? _int(j['credit_max_months']) : null,
         qrAvailable: j['qr_available'] == true,
         zaincashQr: payQrUrl(j['zaincash_qr']),
         masterQr: payQrUrl(j['master_qr']),
@@ -374,6 +382,10 @@ class RenewRequestsApi {
     String? note,
     bool? debtEnabled,
     bool? creditEnabled,
+    bool? creditBlockDebtors,
+    /// «أقصى مدّة بالآجل»: [setCreditMax] = يُرسل (و[creditMaxMonths] null = بلا حدّ).
+    bool setCreditMax = false,
+    int? creditMaxMonths,
     Map<String, Object?> qr = const {},
   }) async {
     try {
@@ -381,6 +393,8 @@ class RenewRequestsApi {
         if (enabled != null) 'enabled': enabled,
         if (debtEnabled != null) 'debt_enabled': debtEnabled,
         if (creditEnabled != null) 'credit_enabled': creditEnabled,
+        if (creditBlockDebtors != null) 'credit_block_debtors': creditBlockDebtors,
+        if (setCreditMax) 'credit_max_months': creditMaxMonths,
         if (zaincash != null) 'zaincash': zaincash,
         if (master != null) 'master': master,
         if (note != null) 'note': note,

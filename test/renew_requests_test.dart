@@ -399,6 +399,50 @@ void main() {
       await simDrain(t);
     });
 
+    testWidgets('«بالآجل»: خيارا الوكيل تحت الآجل المفعّل — «لمن لا دين عليه فقط» وأقصى المدّة (null = بلا حدّ)؛ والآجل موقوف ⇒ لا خياران', (t) async {
+      final base = {..._settings(), 'credit_available': true, 'credit_enabled': true};
+      server.reply('GET', '/api/v2/portal/renew-settings', 200, {...base, 'credit_block_debtors': false, 'credit_max_months': null});
+      server.reply('PUT', '/api/v2/portal/renew-settings', 200, {...base, 'credit_block_debtors': true, 'credit_max_months': 2});
+      final a = RenewAccess.fromJson({...base, 'credit_block_debtors': true, 'credit_max_months': 3});
+      expect([a.creditBlockDebtors, a.creditMaxMonths], [true, 3]);
+      expect(RenewAccess.fromJson({...base, 'credit_max_months': 5}).creditMaxMonths, isNull, reason: 'غير ١/٢/٣/٦ ⇒ بلا حدّ');
+      await pumpSim(t, _v, home: (_) => const Scaffold(body: SingleChildScrollView(child: RenewSettingsCard())));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('renew-credit-options')), findsOneWidget);
+      expect(find.text('لمن لا دين عليه فقط'), findsOneWidget);
+      expect(find.text('كلّ مشتركيك يقدرون يطلبون بالآجل، حتى المديون'), findsOneWidget);
+      expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('renew-credit-max-none'))).selected, isTrue);
+      await t.ensureVisible(find.byKey(const ValueKey('renew-credit-nodebt-switch')));
+      await t.tap(find.byKey(const ValueKey('renew-credit-nodebt-switch')));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      expect(find.text('المشترك المديون لا يقدر يطلب بالآجل حتى يسدّد دينه'), findsOneWidget);
+      expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('renew-credit-max-2'))).selected, isTrue, reason: 'ردّ الحفظ');
+      await t.ensureVisible(find.byKey(const ValueKey('renew-credit-max-6')));
+      await t.tap(find.byKey(const ValueKey('renew-credit-max-6')));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.byKey(const ValueKey('renew-credit-max-none')));
+      await t.tap(find.byKey(const ValueKey('renew-credit-max-none')));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      expect(server.bodies('PUT', '/api/v2/portal/renew-settings'), [
+        {'credit_block_debtors': true},
+        {'credit_max_months': 6},
+        {'credit_max_months': null},
+      ]);
+      await simDrain(t);
+      await _fresh(t);
+      server.reply('GET', '/api/v2/portal/renew-settings', 200, {...base, 'credit_enabled': false});
+      await pumpSim(t, _v, home: (_) => const Scaffold(body: SingleChildScrollView(child: RenewSettingsCard())));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('renew-credit-setting')), findsOneWidget);
+      expect(find.byKey(const ValueKey('renew-credit-options')), findsNothing);
+      await simDrain(t);
+    });
+
     testWidgets('«بالآجل»: خيار «التفعيل بالآجل» بالإعداد لمن في مفتاحه يرسل credit_enabled — وبلا المفتاح لا خيار', (t) async {
       server.reply('GET', '/api/v2/portal/renew-settings', 200,
           {..._settings(), 'credit_available': true, 'credit_enabled': false});

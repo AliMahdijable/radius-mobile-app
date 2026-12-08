@@ -10,6 +10,7 @@ import '../../widgets/merged_section.dart';
 import '../../services/pay_qr.dart' show PayQrPicker;
 import 'pay_qr_field.dart';
 import 'renew_requests_screen.dart';
+import 'renew_widgets.dart' show renewMonthsLabel;
 import '../../services/merged_text.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -81,15 +82,18 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
     });
   }
 
-  Future<void> _save({bool? enabled, bool? debtEnabled, bool? creditEnabled}) async {
+  Future<void> _save({bool? enabled, bool? debtEnabled, bool? creditEnabled, bool? creditBlock, bool setCreditMax = false, int? creditMax}) async {
     setState(() => _busy = true);
+    final creditOpt = creditBlock != null || setCreditMax;
     final r = enabled != null
         ? await RenewRequestsApi.saveSettings(enabled: enabled)
         : debtEnabled != null
             ? await RenewRequestsApi.saveSettings(debtEnabled: debtEnabled)
             : creditEnabled != null
                 ? await RenewRequestsApi.saveSettings(creditEnabled: creditEnabled)
-                : await RenewRequestsApi.saveSettings(
+                : creditOpt
+                    ? await RenewRequestsApi.saveSettings(creditBlockDebtors: creditBlock, setCreditMax: setCreditMax, creditMaxMonths: creditMax)
+                    : await RenewRequestsApi.saveSettings(
                 zaincash: _zain.text.trim(), master: _master.text.trim(), note: _note.text.trim(), qr: _qrChanges);
     if (!mounted) return;
     setState(() {
@@ -110,13 +114,15 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
           // «بالآجل»: الحفظ يردّ credit_available حين يملكه — وإلّا يبقى كما قُرئ
           creditAvailable: s.creditAvailable || (_a?.creditAvailable ?? false),
           creditEnabled: s.creditEnabled,
+          creditBlockDebtors: s.creditBlockDebtors,
+          creditMaxMonths: s.creditMaxMonths,
           qrAvailable: s.qrAvailable,
           zaincashQr: s.zaincashQr,
           masterQr: s.masterQr,
           zaincashQrOnly: s.zaincashQrOnly,
           masterQrOnly: s.masterQrOnly,
         );
-        if (enabled == null && debtEnabled == null && creditEnabled == null) _fill(_a!);
+        if (enabled == null && debtEnabled == null && creditEnabled == null && !creditOpt) _fill(_a!);
       }
     });
     final ok = r.ok;
@@ -126,6 +132,10 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
               ? (debtEnabled ? tl('مشتركوك المديونون يقدرون يرسلون طلب تسديد من تطبيقهم') : tl('أُوقف طلب التسديد من التطبيق'))
               : creditEnabled != null
                   ? (creditEnabled ? tl('مشتركوك يقدرون يطلبون التفعيل بالآجل من تطبيقهم') : tl('أُوقف طلب التفعيل بالآجل'))
+              : creditBlock != null
+                  ? (creditBlock ? tl('الآجل الآن لمن لا دين عليه فقط') : tl('الآجل لكلّ مشتركيك'))
+              : setCreditMax
+                  ? (creditMax == null ? tl('بلا حدٍّ لمدّة الآجل') : tl('أقصى مدّة بالآجل: {0}', [renewMonthsLabel(creditMax)]))
               : enabled == null
                   ? tl('تم الحفظ')
                   : enabled
@@ -309,6 +319,46 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                 ),
               ]),
             ),
+            // خيارا الوكيل (٨ ديسمبر — «خلي اختياري من البوابه يحدده الوكيل»): تحت الآجل المفعّل وحده
+            if (a.enabled && a.creditEnabled)
+              Container(
+                key: const ValueKey('renew-credit-options'),
+                color: AppColors.surfaceSunken,
+                padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.md, Sp.md),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tl('لمن لا دين عليه فقط'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text(
+                          a.creditBlockDebtors
+                              ? tl('المشترك المديون لا يقدر يطلب بالآجل حتى يسدّد دينه')
+                              : tl('كلّ مشتركيك يقدرون يطلبون بالآجل، حتى المديون'),
+                          style: AppType.micro(color: AppColors.textMid),
+                        ),
+                      ]),
+                    ),
+                    Switch(
+                      key: const ValueKey('renew-credit-nodebt-switch'),
+                      value: a.creditBlockDebtors,
+                      onChanged: edit ? (v) => _save(creditBlock: v) : null,
+                    ),
+                  ]),
+                  const SizedBox(height: Sp.sm),
+                  Text(tl('أقصى مدّة بالآجل'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: Sp.xs),
+                  Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
+                    for (final m in const <int?>[1, 2, 3, 6, null])
+                      ChoiceChip(
+                        key: ValueKey('renew-credit-max-${m ?? 'none'}'),
+                        label: Text(m == null ? tl('بلا حدّ') : renewMonthsLabel(m)),
+                        selected: a.creditMaxMonths == m,
+                        onSelected: edit && a.creditMaxMonths != m ? (_) => _save(setCreditMax: true, creditMax: m) : null,
+                      ),
+                  ]),
+                ]),
+              ),
           ],
           Divider(height: 1, color: AppColors.divider),
           Padding(
