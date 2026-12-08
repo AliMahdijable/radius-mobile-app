@@ -116,6 +116,11 @@ const _defaultSortByFilter = <SubscriberFilter, (SortField, SortDirection)>{
 /// Phase 1 covers: load, search (debounced), 8 filter chips with counts,
 /// sort sheet, pagination, multi-select via long-press, bulk action bar
 /// (toggle/delete wired to backend, renew deferred to Phase 5).
+/// عددٌ لسطر «N مشترك • M متصل» ورأس الحاسبة: -2 «جارٍ حسابه» (التدريجيّ قبل وصول القائمة الكاملة) ⇒ «…»، وأيّ سالبٍ آخر (غير معروف)
+/// ⇒ «—» — كشرائح التصفية (FilterChipsBar). ٨ ديسمبر (المالك بصورة «فايبر لنك كربلاء»): كان يُطبع «-2 مشترك • -2 متصل».
+@visibleForTesting
+String subscriberCountLabel(int n) => n == -2 ? '…' : n < 0 ? '—' : '$n';
+
 class SubscribersScreen extends StatefulWidget {
   const SubscribersScreen({super.key, this.filterCmd, this.isActive});
 
@@ -247,6 +252,10 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   int _bigPageLoaded = 0;
   bool _bigLoadingMore = false;
   String? _bigError;
+
+  /// «نطاق العرض» (٨ ديسمبر — بلاغ فايبر لنك كربلاء): الخادم رفض الصفحة (409 PAGED_SCOPE — حسابٌ يخفي مدراء لا يُرقَّم) والقائمة
+  /// الكاملة في الطريق (التدريجيّ) ⇒ «جارٍ التحميل» حتى تصل، لا رسالةٌ صفراء و«0 نتيجة» و«إعادة المحاولة» تعيد الرفض نفسه.
+  bool _bigPagedScope = false;
   BigCounts? _bigCounts;
   int _bigGen = 0;
   int _bigTick = 0;
@@ -315,6 +324,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         _bigPageLoaded = 1;
         _bigLoadingMore = false;
         _bigError = null;
+        _bigPagedScope = false;
         _bigDebtorsUnsupported = false;
         _bigCounts = c ?? _bigCounts;
       });
@@ -325,6 +335,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       if (!mounted || gen != _bigGen) return;
       // صفوف التبويب السابق لا تبقى تحت رسالة التبويب الجديد
       final unsupported = e.code == 'TAB_UNSUPPORTED';
+      // نطاق العرض والقائمة الكاملة في الطريق (التدريجيّ): ليس عطلاً ⇒ لا رسالة (الشاشة «جارٍ التحميل» — _loadProgressively)
+      final pagedScope = e.code == 'PAGED_SCOPE' && _progressive;
       setState(() {
         _bigRows = const [];
         _bigExtraCount = 0;
@@ -333,7 +345,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         _bigPageLoaded = 0;
         _bigLoadingMore = false;
         _bigDebtorsUnsupported = unsupported;
-        _bigError = unsupported ? null : e.message;
+        _bigPagedScope = pagedScope;
+        _bigError = unsupported || pagedScope ? null : e.message;
         _bigCounts = c ?? _bigCounts;
       });
     }
@@ -998,12 +1011,26 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   Future<void> _loadProgressively(Future<List<Subscriber>?> fullF) async {
     _big = true;
     _progressive = true;
+    _bigPagedScope = false;
     await _bigReload();
     if (!mounted) return;
-    setState(() => _loading = false);
+    // نطاق العرض (لا صفحات): «جارٍ التحميل» حتى تصل القائمة الكاملة — لا «0 نتيجة» تحت رسالة
+    if (!_bigPagedScope) setState(() => _loading = false);
     unawaited(_loadBigSideData());
     final full = await fullF;
     if (!mounted || !_progressive) return;
+    if (_bigPagedScope && (full == null || full.isEmpty)) {
+      // لا صفحات ولا قائمة: القائمة العاديّة الفارغة — «لم تصل» بسببها (SubscribersApi.lastListError) مكان «لا يوجد مشترك»، و«إعادة
+      // المحاولة» تعيد القائمة الكاملة (_refresh)؛ وقائمةٌ وصلت فارغةً = لا مشتركين ظاهرين فعلاً.
+      setState(() {
+        _big = false;
+        _progressive = false;
+        _bigPagedScope = false;
+        _all = full ?? <Subscriber>[]; // لا قائمةَ سابقة تحت سبب «لم تصل» (⛔ نسخةٌ قديمة)
+        _loading = false;
+      });
+      return;
+    }
     if (full == null || full.isEmpty) {
       setState(() => _progressive = false);
       unawaited(_bigReload());
@@ -1012,6 +1039,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     setState(() {
       _big = false;
       _progressive = false;
+      _bigPagedScope = false;
       _all = full;
     });
     await _fetchAndMerge();
@@ -2806,9 +2834,9 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         builder: (context, merged, _) => Text(
           merged
               ? (MergedMode.focused == null
-                  ? tl('{0} · {1} • {2} مشترك', ['merged.header'.trm(), 'merged.header_sub'.trm(args: ['${MergedMode.usable.length}']), total])
-                  : tl('«{0}» • {1} مشترك', [MergedMode.focused!.name, total]))
-              : 'desktop.subs_count'.tr(args: ['$total', '$online']),
+                  ? tl('{0} · {1} • {2} مشترك', ['merged.header'.trm(), 'merged.header_sub'.trm(args: ['${MergedMode.usable.length}']), subscriberCountLabel(total)])
+                  : tl('«{0}» • {1} مشترك', [MergedMode.focused!.name, subscriberCountLabel(total)]))
+              : 'desktop.subs_count'.tr(args: [subscriberCountLabel(total), subscriberCountLabel(online)]),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppType.body(color: AppColors.textMid).copyWith(fontSize: 14),
@@ -2977,8 +3005,8 @@ class _ListHeader extends StatelessWidget {
             builder: (context, merged, child) => merged
                 ? Text(
                     MergedMode.focused == null
-                        ? tl('{0} · {1} • {2} مشترك', ['merged.header'.trm(), 'merged.header_sub'.trm(args: ['${MergedMode.usable.length}']), total])
-                        : tl('«{0}» • {1} مشترك', [MergedMode.focused!.name, total]),
+                        ? tl('{0} · {1} • {2} مشترك', ['merged.header'.trm(), 'merged.header_sub'.trm(args: ['${MergedMode.usable.length}']), subscriberCountLabel(total)])
+                        : tl('«{0}» • {1} مشترك', [MergedMode.focused!.name, subscriberCountLabel(total)]),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.body(color: AppColors.brand).copyWith(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -2989,7 +3017,7 @@ class _ListHeader extends StatelessWidget {
             builder: (context, company, _) {
               // «متصل» لا «متصل الآن» (٧ نوفمبر): السطر صار زرّ التبديل بسهم ⌄ — «الآن» كانت تُبتر («4 متصل ا…»)، وشريحة «متصل» تحته.
               // «ما يراه الموظّف»: أعداد المشتركين مخفيّةٌ عنه ⇒ لا عدد بسطر الشركة
-              final counts = Sees.counts ? tl('{0} مشترك • {1} متصل', [total, online]) : null;
+              final counts = Sees.counts ? tl('{0} مشترك • {1} متصل', [subscriberCountLabel(total), subscriberCountLabel(online)]) : null;
               if (company == null) {
                 return Text(
                   counts ?? '',
