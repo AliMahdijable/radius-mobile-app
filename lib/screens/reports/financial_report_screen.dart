@@ -578,6 +578,22 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
           ],
           if (cost == null && costNeedsAllTypes)
             _heroNote('reports.package_cost_needs_all_types'.tr()),
+          // «زيادة الآجل» (٩ ديسمبر): داخل المبيعات (والديون الجديدة حتى تُحصَّل) أصلاً — سطرٌ يسمّيها، لا يُضاف لشيء
+          if (k.creditFeeSum > 0)
+            _heroNote(
+              k.creditFeeCount > 0
+                  ? tl('منها أرباح الآجل {0} — زيادة الآجل على {1}، داخل المبيعات أعلاه', [
+                      formatIQD(k.creditFeeSum),
+                      switch (k.creditFeeCount) {
+                        1 => tl('تفعيلٍ واحد'),
+                        2 => tl('تفعيلين'),
+                        <= 10 => tl('{0} تفعيلات', [k.creditFeeCount]),
+                        _ => tl('{0} تفعيلاً', [k.creditFeeCount]),
+                      },
+                    ])
+                  : tl('منها أرباح الآجل {0} — داخل المبيعات أعلاه', [formatIQD(k.creditFeeSum)]),
+              warn: false,
+            ),
         ],
       ),
     );

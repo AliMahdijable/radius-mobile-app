@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/renew_requests_api.dart';
+import '../../core/util/amount_input.dart';
+import '../../core/util/format.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -33,6 +35,9 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
   final _zain = TextEditingController();
   final _master = TextEditingController();
   final _note = TextEditingController();
+  // «زيادة الآجل»: المبلغ لكلّ شهر كما يُكتب (0 = بلا زيادة) — يُحفظ وحده بزرّه
+  final _fee = TextEditingController();
+  int _feeValue = 0;
   String _base = '';
   // «باركود الدفع»: حال كلّ طريقة الآن وكما حُفظت
   Map<String, PayQrDraft> _qr = const {};
@@ -52,6 +57,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
     _zain.dispose();
     _master.dispose();
     _note.dispose();
+    _fee.dispose();
     super.dispose();
   }
 
@@ -61,7 +67,14 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
   Map<String, Object?> get _qrChanges => _a?.qrAvailable == true ? payQrPatch(_qr, _qrBase) : const {};
   bool get _dirty => _current != _base || _qrChanges.isNotEmpty;
 
+  /// «زيادة الآجل» بالحقل كما حُفظت.
+  void _fillFee(RenewAccess a) {
+    _feeValue = a.creditFee ?? 0;
+    _fee.text = AmountShorthand.format(_feeValue);
+  }
+
   void _fill(RenewAccess a) {
+    _fillFee(a);
     _zain.text = a.zaincash ?? '';
     _master.text = a.master ?? '';
     _note.text = a.note ?? '';
@@ -82,7 +95,8 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
     });
   }
 
-  Future<void> _save({bool? enabled, bool? debtEnabled, bool? creditEnabled, bool? creditBlock, bool setCreditMax = false, int? creditMax}) async {
+  Future<void> _save({bool? enabled, bool? debtEnabled, bool? creditEnabled, bool? creditBlock, bool setCreditMax = false, int? creditMax,
+      bool setCreditFee = false, int? creditFee}) async {
     setState(() => _busy = true);
     final creditOpt = creditBlock != null || setCreditMax;
     final r = enabled != null
@@ -93,7 +107,9 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                 ? await RenewRequestsApi.saveSettings(creditEnabled: creditEnabled)
                 : creditOpt
                     ? await RenewRequestsApi.saveSettings(creditBlockDebtors: creditBlock, setCreditMax: setCreditMax, creditMaxMonths: creditMax)
-                    : await RenewRequestsApi.saveSettings(
+                    : setCreditFee
+                        ? await RenewRequestsApi.saveSettings(setCreditFee: true, creditFee: creditFee)
+                        : await RenewRequestsApi.saveSettings(
                 zaincash: _zain.text.trim(), master: _master.text.trim(), note: _note.text.trim(), qr: _qrChanges);
     if (!mounted) return;
     setState(() {
@@ -116,13 +132,20 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
           creditEnabled: s.creditEnabled,
           creditBlockDebtors: s.creditBlockDebtors,
           creditMaxMonths: s.creditMaxMonths,
+          // «زيادة الآجل»: الحفظ يردّ credit_fee_available حين يملكه — وإلّا يبقى كما قُرئ
+          creditFeeAvailable: s.creditFeeAvailable || (_a?.creditFeeAvailable ?? false),
+          creditFee: s.creditFee,
           qrAvailable: s.qrAvailable,
           zaincashQr: s.zaincashQr,
           masterQr: s.masterQr,
           zaincashQrOnly: s.zaincashQrOnly,
           masterQrOnly: s.masterQrOnly,
         );
-        if (enabled == null && debtEnabled == null && creditEnabled == null && !creditOpt) _fill(_a!);
+        if (setCreditFee) {
+          _fillFee(_a!);
+        } else if (enabled == null && debtEnabled == null && creditEnabled == null && !creditOpt) {
+          _fill(_a!);
+        }
       }
     });
     final ok = r.ok;
@@ -136,6 +159,10 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                   ? (creditBlock ? tl('الآجل الآن لمن لا دين عليه فقط') : tl('الآجل لكلّ مشتركيك'))
               : setCreditMax
                   ? (creditMax == null ? tl('بلا حدٍّ لمدّة الآجل') : tl('أقصى مدّة بالآجل: {0}', [renewMonthsLabel(creditMax)]))
+              : setCreditFee
+                  ? (creditFee == null
+                      ? tl('بلا زيادة — الآجل بسعر النقد')
+                      : tl('زيادة الآجل: {0} لكلّ شهر', ['$kCurrencyCode ${formatIQD(creditFee)}']))
               : enabled == null
                   ? tl('تم الحفظ')
                   : enabled
@@ -157,6 +184,90 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
         picker: widget.qrPicker,
         onChanged: (v) => setState(() => _qr = {..._qr, m: v}),
       );
+
+  /// «زيادة الآجل» — المبلغ لكلّ شهر (فارغ = بلا زيادة) وحفظه وحده، و«بلا زيادة» لإزالتها؛ للقراءة بقفلٍ لمن لا يملك «تعديل إعدادات
+  /// النظام» (السطر تحت البطاقة يقول السبب). حدّ الخادم مليون لكلّ شهر.
+  Widget _creditFeeRow(RenewAccess a, {required bool canEdit, required bool edit}) {
+    final saved = a.creditFee;
+    final valid = _feeValue <= 1000000;
+    final dirty = valid && _feeValue != (saved ?? 0);
+    return Padding(
+      key: const ValueKey('renew-credit-fee-setting'),
+      padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.md, Sp.md),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: saved != null ? AppColors.warningSoftBg : AppColors.surfaceSunken,
+              borderRadius: BorderRadius.circular(R.icon),
+            ),
+            child: Icon(LucideIcons.coins300, size: 20, color: saved != null ? AppColors.warningOnSoft : AppColors.textMid),
+          ),
+          const SizedBox(width: Sp.md),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tl('زيادة الآجل'), style: AppType.bodyBold(color: AppColors.textHi)),
+              const SizedBox(height: 2),
+              Text(
+                saved != null
+                    ? tl('تنضاف {0} لكلّ شهر على كلّ تفعيلٍ يبقى بيه دين (آجل أو جزئي)', ['$kCurrencyCode ${formatIQD(saved)}'])
+                    : tl('بلا زيادة — التفعيل بالآجل بنفس سعر النقد'),
+                key: const ValueKey('renew-credit-fee-desc'),
+                style: AppType.micro(color: AppColors.textMid),
+              ),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: Sp.sm),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceInput,
+            borderRadius: BorderRadius.circular(R.sm),
+            border: Border.all(color: AppColors.textMid.withValues(alpha: edit ? 0.2 : 0.12)),
+          ),
+          child: AmountTextField(
+            key: const ValueKey('renew-credit-fee'),
+            controller: _fee,
+            enabled: edit,
+            compact: true,
+            allowExact: true,
+            hint: tl('مثلاً 5,000'),
+            currency: tl('{0} / شهر', [kCurrencyCode]),
+            onValue: (v) => setState(() => _feeValue = v),
+          ),
+        ),
+        if (!valid) ...[
+          const SizedBox(height: Sp.xs),
+          Text(tl('أقصى زيادة مليون لكلّ شهر'), style: AppType.micro(color: AppColors.error)),
+        ],
+        if (canEdit) ...[
+          const SizedBox(height: Sp.sm),
+          Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
+            FilledButton.icon(
+              key: const ValueKey('renew-credit-fee-save'),
+              onPressed: edit && dirty ? () => _save(setCreditFee: true, creditFee: _feeValue > 0 ? _feeValue : null) : null,
+              icon: const Icon(LucideIcons.check300, size: 18),
+              label: Text(tl('حفظ الزيادة')),
+            ),
+            if (saved != null)
+              TextButton(
+                key: const ValueKey('renew-credit-fee-clear'),
+                onPressed: edit ? () => _save(setCreditFee: true, creditFee: null) : null,
+                child: Text(tl('بلا زيادة')),
+              ),
+          ]),
+        ],
+        const SizedBox(height: Sp.sm),
+        Text(
+          tl('المشترك يشوف السعرين بتطبيقه قبل ما يطلب، وتقدر تشيلها لمشتركٍ بعينه من نافذة التفعيل، وتطلع بالتقرير الماليّ «أرباح الآجل».'),
+          style: AppType.micro(color: AppColors.textMid),
+        ),
+      ]),
+    );
+  }
 
   /// حقلٌ بطراز «بوابة المشترك» (portal_settings_screen._field): عنوانٌ صغير فوق حقلٍ ممتلئٍ بإطار.
   Widget _field(Key key, String label, TextEditingController c, String hint,
@@ -359,6 +470,12 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                   ]),
                 ]),
               ),
+          ],
+          // «زيادة الآجل» (٩ ديسمبر — المالك: «اضيف سعر زيادة على السعر الاصلي لان هو يفعل آجل»): مبلغٌ لكلّ شهر على كلّ تفعيلٍ يبقى
+          // فيه دين (آجل أو جزئي) — مستقلٌّ عن «طلب التجديد من التطبيق» (يسري على تفعيلاتك كلّها)؛ لمن فُتح له مفتاحه وحده
+          if (a.creditFeeAvailable) ...[
+            Divider(height: 1, color: AppColors.divider),
+            _creditFeeRow(a, canEdit: canEdit, edit: edit),
           ],
           Divider(height: 1, color: AppColors.divider),
           Padding(

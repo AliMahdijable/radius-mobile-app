@@ -580,7 +580,8 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
 
   // ═══════════════ التصدير ═══════════════
 
-  List<String> get _columns => [
+  /// [fee]: عمود «منه زيادة الآجل» (٩ ديسمبر) — حين يوجد منها شيءٌ بالصفوف المصدَّرة وحدها، فملفّ من لا يستعملها كما كان.
+  List<String> _columns({bool fee = false}) => [
         if (_merged) tl('الشركة'),
         tl('اسم المشترك'),
         tl('اليوزر'),
@@ -588,13 +589,14 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
         tl('الباقة'),
         tl('المبلغ'),
         tl('منه بالدين'),
+        if (fee) tl('منه زيادة الآجل'),
         tl('التاريخ'),
         tl('المنفذ'),
       ];
 
-  List<double> get _weights => [if (_merged) 1.4, 2.2, 1.4, 1.2, 1.8, 1.2, 1.1, 1.4, 1.3];
+  List<double> _weights({bool fee = false}) => [if (_merged) 1.4, 2.2, 1.4, 1.2, 1.8, 1.2, 1.1, if (fee) 1.1, 1.4, 1.3];
 
-  List<List<String>> _exportRows(List<ActivityRow> rows, Map<ActivityRow, String?> co) => [
+  List<List<String>> _exportRows(List<ActivityRow> rows, Map<ActivityRow, String?> co, {bool fee = false}) => [
         for (final r in rows)
           (() {
             final k = ActivationsView.kindOf(r);
@@ -609,6 +611,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
               r.packageName ?? '',
               amount == null || amount == 0 ? '' : '$amount',
               k == ActKind.cash && r.partialUnpaid > 0 ? '${r.partialUnpaid}' : '',
+              if (fee) ActivationsView.creditFeeOf(r) > 0 ? '${ActivationsView.creditFeeOf(r)}' : '',
               exportTimeAr(r.createdAt),
               ActivationsView.actorOf(r),
             ];
@@ -692,7 +695,10 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     final main = pick == null && withSearch;
     if (main) rows = sortList(rows, _rowSort, _rowFields, _rowValue);
     final t = title.isEmpty ? 'reports.activations'.tr() : title;
-    final data = _exportRows(rows, v.co);
+    final fee = rows.any((r) => ActivationsView.creditFeeOf(r) > 0);
+    final data = _exportRows(rows, v.co, fee: fee);
+    final columns = _columns(fee: fee);
+    final weights = _weights(fee: fee);
     final details = _exportDetails(count: data.length, drill: drill, withSearch: withSearch, complete: v.complete, sorted: main && _rowSort != rpDateDesc);
     final subtitle = '${_f!.range.name} · ${_f!.range.rangeText}';
     // بطاقات الشاشة في رأس الـPDF — حين تصف هذه الصفوف نفسها (لا بحث يحصرها ولا حركات بطاقة)
@@ -700,15 +706,15 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     switch (how) {
       case 'pdf':
         return ReportExportActions.pdf(context,
-            title: t, subtitle: subtitle, details: details, columns: _columns, rows: data, columnWeights: _weights, fileNameBase: 'activations',
+            title: t, subtitle: subtitle, details: details, columns: columns, rows: data, columnWeights: weights, fileNameBase: 'activations',
             summary: summary);
       case 'excel':
         return ReportExportActions.csv(context,
-            title: t, subtitle: subtitle, details: details, columns: _columns, rows: data, fileNameBase: 'activations',
+            title: t, subtitle: subtitle, details: details, columns: columns, rows: data, fileNameBase: 'activations',
             summary: summary);
       default:
         return ReportExportActions.sharePdf(context,
-            title: t, subtitle: subtitle, details: details, columns: _columns, rows: data, columnWeights: _weights, fileNameBase: 'activations',
+            title: t, subtitle: subtitle, details: details, columns: columns, rows: data, columnWeights: weights, fileNameBase: 'activations',
             summary: summary);
     }
   }

@@ -171,6 +171,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   // التفعيلات تكون آجلة، فنجعله الافتراضي بدل نقدي.
   _PayType _pay = _PayType.debt;
 
+  /// «زيادة الآجل» (٩ ديسمبر): أزالها المدير (أو موظّفه بإذنه) لهذا التفعيل — تُلغى حين يقول الخادم إنّها تغيّرت.
+  bool _cfWaived = false;
+
   /// «استلمته» (٢٣ نوفمبر — «الحوالات»): كاش افتراضيّاً، أو حوالة بطريقتها — للنقديّ والجزئيّ وحدهما. طلب تجديدٍ حوّل بزين كاش/ماستر
   /// ⇒ طريقته مسبقاً ([TransferPay.initialFor]).
   late PaidVia _paidVia = TransferPay.initialFor(widget.sub.idx);
@@ -738,12 +741,74 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           ? _elChargePrice
           : (_effectivePrice > 0 ? _effectivePrice : _userPrice);
 
+  // ── «زيادة الآجل» (٩ ديسمبر — server/creditFee.js؛ كالموقع ActivationModal) ──
+  /// الخادم يعرضها لصفحتك: `credit_fee {amount (لكلّ شهر), months, total, can_waive, locked?}` — غيابها (خادمٌ أقدم، أو لا إعداد، أو
+  /// المفتاح مطفأ) = لا زيادة والطلب كما كان حرفاً. «عرض الشهرين» بلا زيادة (الخادم يهملها معه).
+  Map<String, dynamic>? get _creditFeeQ {
+    if (_offerMode) return null;
+    final q = _data?['credit_fee'];
+    if (q is! Map) return null;
+    final a = q['amount'];
+    return a is num && a > 0 ? Map<String, dynamic>.from(q) : null;
+  }
+
+  num get _cfPerMonth => (_creditFeeQ?['amount'] as num?) ?? 0;
+
+  /// تقدر تزيلها: المدير دائماً، والموظّف بإذن «إزالة زيادة الآجل» (الخادم يقولها ويحكم بها).
+  bool get _cfCanWaive => _creditFeeQ?['can_waive'] == true;
+
+  /// بسعر طلب المشترك من التطبيق («بالآجل» — ما رآه قبل طلبه).
+  bool get _cfLocked => _creditFeeQ?['locked'] == true;
+
+  /// أشهر الزيادة: أشهر الشركة المُضافة المختارة، وإلّا شهرٌ واحد.
+  int get _feeMonths => _isKit && _kitMonths > 1 ? _kitMonths : 1;
+
+  /// تفعيلٌ يبقى فيه دين (آجل أو جزئي) — لا الدفع بالبطاقة (رابطٌ يُحسم لاحقاً) ولا محفظة المشترك «من رصيده» (لا بيع عندنا).
+  bool get _feeApplies =>
+      _creditFeeQ != null &&
+      (_pay == _PayType.debt || _pay == _PayType.partial) &&
+      !(_fxMode && _kitCard) &&
+      !(_kitCust && !_custSale);
+
+  /// الزيادة كلّها لهذا التفعيل (لكلّ شهر × الأشهر).
+  num get _feeFull => _cfPerMonth * _feeMonths;
+
+  /// أُزيلت لهذا التفعيل (ومن لا يملك الإزالة لا تُزال له ولو بقي الاختيار من قراءةٍ سابقة).
+  bool get _cfWaivedNow => _cfWaived && _cfCanWaive;
+
+  /// ما يُضاف فعلاً ويُرسل `creditFee` — صفرٌ حين لا تسري أو أُزيلت.
+  num get _feeShown => _feeApplies && !_cfWaivedNow ? _feeFull : 0;
+
+  /// ما على المشترك بهذا التفعيل (السعر + الزيادة) — الدين بعده والوصل.
+  num get _chargePrice => _displayPrice + _feeShown;
+
+  /// `creditFee` للطلب: ما عُرض (0 = لا تسري لهذا النوع أو أُزيلت) حين يعرضها الخادم، وإلّا لا شيء (الطلب كما كان حرفاً). الخادم
+  /// يطابقه قبل أيّ نداءٍ للشركة: غيره ⇒ 409 CREDIT_FEE_CHANGED ولا يُفعَّل شيء.
+  int? get _creditFeeEcho => _creditFeeQ != null ? _feeShown.round() : null;
+
+  /// 409 CREDIT_FEE_CHANGED (تغيّرت الزيادة أو لم تعد تسري — لم يُفعَّل شيء) ⇒ تُعاد قراءة النافذة بالجديدة وتُلغى الإزالة، ورسالة
+  /// الخادم (فيها المبلغ الجديد) لمن يرى الأسعار. true ⇒ عولج هنا.
+  Future<bool> _creditFeeChanged(String? code, String? message) async {
+    if (code != 'CREDIT_FEE_CHANGED') return false;
+    _cfWaived = false;
+    await _load();
+    if (!mounted) return true;
+    final m = (message ?? '').trim();
+    showSheetSnack(
+      context,
+      Sees.prices && m.isNotEmpty ? m : tl('تغيّرت «زيادة الآجل» — راجعها وفعّل من جديد. لم يُفعَّل شيء'),
+      isError: true,
+    );
+    return true;
+  }
+
   /// Mirrors v1's newNotes calculation:
   ///   cash    → balance unchanged
   ///   debt    → balance - price
   ///   partial → balance - price + partialAmount
   num get _balanceAfter {
-    final price = _displayPrice;
+    // «زيادة الآجل»: ما على المشترك (السعر + الزيادة) — للآجل والجزئيّ؛ النقديّ لا يتغيّر
+    final price = _chargePrice;
     // «من رصيده»: المشترك دفع للشركة من محفظته — لا بيع عندنا فرصيده/دينه كما هو
     if (_kitCust && !_custSale) return _currentBalance;
     switch (_pay) {
@@ -969,6 +1034,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
       // «الحوالات»: لقطةٌ قبل الانتظار — الكاش (أو الميزة مطفأة) لا يُرسل شيئاً
       final elPaidVia = _viaOn ? _paidVia : PaidVia.cash;
+      // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
+      final elFeeEcho = _creditFeeEcho;
+      final elFee = _feeShown;
       setState(() => _submitting = true);
       // لحظة الضغط — منها يُسأل الخادم لاحقاً «هل أُرسلت رسالة التفعيل؟» (OpWaNotice).
       final pressedAt = DateTime.now();
@@ -991,6 +1059,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         profileId: profileId,
         confirmRepeat: _confirmRepeat,
         paidVia: elPaidVia,
+        creditFee: elFeeEcho,
       ));
       if (!mounted) return;
       setState(() {
@@ -1018,6 +1087,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         return;
       }
       _confirmRepeat = false;
+      if (!result.ok && await _creditFeeChanged(result.code, result.message)) return;
+      if (!mounted) return;
       if (!result.ok) {
         // مهلة/نتيجةٌ غير مؤكّدة ⇒ `_failureText` يعرض «ربّما تفعّل… راجع
         // الانتهاء» لا «خطأ» عارياً (كشيت «مشترك جديد»)، والزرّ يبقى مقفلاً.
@@ -1048,7 +1119,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         setState(() => _printingReceipt = true);
         final printed = await ReceiptService.printActivation(
           sub: widget.sub,
-          price: _elChargePrice,
+          // «زيادة الآجل»: ما على المشترك (السعر + الزيادة) كما طبّقه الخادم
+          price: _elChargePrice + elFee,
           pay: _receiptPay,
           partialAmount: _partialAmount,
           packageName: _elSelectedPkg?['name']?.toString() ?? _profileName,
@@ -1089,6 +1161,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final manualMode = ManualWaPrefs.enabled.value;
     // «الحوالات»: لقطةٌ قبل الانتظار كبقيّة الطلب — الكاش (أو الميزة مطفأة) لا يُرسل شيئاً
     final paidVia = _viaOn ? _paidVia : PaidVia.cash;
+    // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
+    final feeEcho = _creditFeeEcho;
+    final feeSent = _feeShown;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
       idx: idx,
       paymentType: paymentType,
@@ -1100,6 +1175,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       paidVia: paidVia,
       offerId: _offerMode ? widget.offerId : null,
       offerPrice: offerPrice,
+      creditFee: feeEcho,
     ));
     if (!mounted) return;
     setState(() {
@@ -1124,6 +1200,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       SubscriberEvents.notifyChange();
       if (openStock) CardsState.invalidate();
     }
+    if (!result.ok && await _creditFeeChanged(result.code, result.message)) return;
+    if (!mounted) return;
     if (!result.ok) {
       showSheetSnack(context, _failureText(result.code, result.message),
           isError: true);
@@ -1147,7 +1225,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // 2026-07-13: طباعة تلقائية بعد النجاح لو الـcheckbox مُفعَّل.
     if (_printReceiptChecked) {
       setState(() => _printingReceipt = true);
-      final effPrice = _offerMode ? soldPrice : (_effectivePrice > 0 ? _effectivePrice : _userPrice);
+      // «زيادة الآجل»: ما على المشترك (السعر + الزيادة) كما طبّقه الخادم — «عرض الشهرين» بلا زيادة
+      final effPrice = _offerMode ? soldPrice : (_effectivePrice > 0 ? _effectivePrice : _userPrice) + feeSent;
       final printed = await ReceiptService.printActivation(
         sub: widget.sub,
         price: effPrice,
@@ -1632,7 +1711,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                       spacing: 7,
                       runSpacing: 7,
                       children: [
-                        for (final c in _partialChips(price.round()))
+                        for (final c in _partialChips(_chargePrice.round()))
                           SheetQuickChip(
                             label: _formatThousands(c),
                             selected: _partialAmount == c,
@@ -1644,6 +1723,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                   ],
                 ),
               ),
+            ],
+            // «زيادة الآجل» (٩ ديسمبر): تفعيلٌ يبقى فيه دين ⇒ فوق السعر من إعدادك، وتقدر تزيلها لهذا المشترك (الموظّف بإذن المدير)
+            if (_feeApplies) ...[
+              const SizedBox(height: Sp.md),
+              _creditFeeLine(),
             ],
             // «استلمته»: النقديّ والجزئيّ (بعد مبلغه) — كاش (الافتراضيّ) أو حوالة بطريقتها؛ الخادم الذي يعرفها وحده يُظهرها
             // (ساس فور وايرث لنك — ٢٤ نوفمبر)
@@ -1689,6 +1773,104 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       ],
       ],
     ];
+  }
+
+  /// «زيادة الآجل» بنافذة التفعيل (كالموقع CreditFeeLine): المبلغ فوق السعر وما على المشترك معه، وإزالتها لهذا التفعيل — مقفلةٌ
+  /// بسببها لمن لا يملكها («إزالتها تحتاج إذن المدير»: مقفلٌ لا مخفيّ). المبالغ «مخفي» لمن أخفى عنه مديره الأسعار (تُرسل كما عُرضت).
+  Widget _creditFeeLine() {
+    const cur = kCurrencyCode;
+    const tone = AppTone.warning;
+    final months = _feeMonths;
+    final waived = _cfWaivedNow;
+    final canWaive = _cfCanWaive;
+    return Container(
+      key: const ValueKey('credit-fee-line'),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+      decoration: BoxDecoration(
+        color: tone.softBg,
+        borderRadius: BorderRadius.circular(R.lg),
+        border: Border.all(color: tone.softBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  months > 1 ? tl('زيادة الآجل · {0}', [_monthsLabel(months)]) : tl('زيادة الآجل'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.rowValue(),
+                ),
+              ),
+              const SizedBox(width: Sp.sm),
+              Text(
+                Sees.price('+$cur ${formatIQD(_feeFull.round())}'),
+                key: const ValueKey('credit-fee-amount'),
+                textDirection: ui.TextDirection.ltr,
+                style: AppType.rowValue(color: waived ? AppColors.textMid : tone.onSoft).copyWith(
+                  fontWeight: FontWeight.w600,
+                  decoration: waived ? TextDecoration.lineThrough : null,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          if (!waived) ...[
+            const SizedBox(height: Sp.xs),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    tl('على المشترك بهذا التفعيل'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.muted(color: AppColors.textMid),
+                  ),
+                ),
+                const SizedBox(width: Sp.sm),
+                Text(
+                  Sees.price('$cur ${formatIQD(_chargePrice.round())}'),
+                  key: const ValueKey('credit-fee-total'),
+                  textDirection: ui.TextDirection.ltr,
+                  style: AppType.rowValue().copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (_cfLocked) ...[
+            const SizedBox(height: Sp.xs),
+            Text(
+              tl('بسعر طلبه من التطبيق — كما شافه المشترك'),
+              key: const ValueKey('credit-fee-locked'),
+              style: AppType.micro(color: AppColors.textMid),
+            ),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  canWaive ? tl('بدون زيادة لهذا المشترك') : tl('إزالتها تحتاج إذن المدير'),
+                  style: AppType.muted(color: canWaive ? AppColors.textBody : AppColors.textMid),
+                ),
+              ),
+              const SizedBox(width: Sp.sm),
+              Switch(
+                key: const ValueKey('credit-fee-waive'),
+                value: waived,
+                onChanged: canWaive && !_submitting ? (v) => setState(() => _cfWaived = v) : null,
+                activeThumbColor: AppColors.onBrand,
+                activeTrackColor: AppColors.brand,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   /// سلّم المبالغ الجزئيّة كاملاً.
@@ -2474,6 +2656,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final manualMode = ManualWaPrefs.enabled.value;
     // «من رصيده»: لا بيع عندنا ⇒ نوع الدفع لا معنى له والخادم يهمله — «نقدي» بلا مبلغٍ جزئيّ كي لا يُرفض جزئيٌّ فارغٌ مخفيّ
     final custOwn = _kitCust && !_custSale;
+    // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض (× الأشهر) يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
+    final fxFeeEcho = _creditFeeEcho;
+    final fxFee = _feeShown;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
       idx: idx,
       paymentType: custOwn ? 'cash' : paymentType,
@@ -2491,6 +2676,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       confirmCooloff: _confirmCooloff,
       months: months > 1 ? months : null,
       expectedCost: expectedCost,
+      creditFee: fxFeeEcho,
     ));
     if (!mounted) return;
     setState(() {
@@ -2546,6 +2732,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       showSheetSnack(context, result.message ?? tl('رصيد محفظة المشترك لا يكفي — لم يُفعَّل شيء'), isError: true);
       return;
     }
+    if (!result.ok && await _creditFeeChanged(result.code, result.message)) return;
+    if (!mounted) return;
     if (!result.ok) {
       showSheetSnack(context, _failureText(result.code, result.message), isError: true);
       return;
@@ -2580,7 +2768,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       setState(() => _printingReceipt = true);
       final printed = await ReceiptService.printActivation(
         sub: widget.sub,
-        price: _elChargePrice,
+        // «زيادة الآجل»: ما على المشترك (السعر + الزيادة) كما طبّقه الخادم
+        price: _elChargePrice + fxFee,
         pay: _kitCust && !_custSale ? ReceiptPay.wallet : _receiptPay,
         partialAmount: _kitCust && !_custSale ? null : _partialAmount,
         packageName: _elSelectedPkg?['name']?.toString() ?? _profileName,

@@ -492,6 +492,20 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         else if (renewPayLabel(r.payMethod).isNotEmpty)
           _chip(LucideIcons.smartphone300, renewPayLabel(r.payMethod), fg: AppColors.info, bg: AppColors.infoSoftBg),
       ]),
+      // «زيادة الآجل» (٩ ديسمبر): ما رآه المشترك وقت طلبه — داخل المبلغ أعلاه، والتفعيل يحسبه كما رآه (يقدر المدير يزيله بالنافذة)
+      if (r.isCredit && (r.creditFee ?? 0) > 0) ...[
+        const SizedBox(height: Sp.xs),
+        Text(
+          key: ValueKey('renew-credit-fee-${r.id}'),
+          (r.months ?? 1) > 1
+              ? tl('منها زيادة الآجل {0} ({1} لكلّ شهر)', [
+                  iso('$kCurrencyCode ${formatIQD(r.creditFee! * r.months!)}'),
+                  iso('$kCurrencyCode ${formatIQD(r.creditFee!)}'),
+                ])
+              : tl('منها زيادة الآجل {0}', [iso('$kCurrencyCode ${formatIQD(r.creditFee!)}')]),
+          style: AppType.muted(color: AppColors.warningOnSoft),
+        ),
+      ],
       // «بالآجل»: دينه وقت الطلب (null = تعذّرت قراءته) — يقرّر به الوكيل
       if (r.isCredit) ...[
         const SizedBox(height: Sp.xs),

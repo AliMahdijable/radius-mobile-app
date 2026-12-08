@@ -810,6 +810,8 @@ class SubscribersApi {
     // ── «عرض الشهرين الخاص» (فايبر الجزيرة، ٢ ديسمبر): الموافقة على طلب المشترك — رقمه، وسعر البيع (null ⇒ الخادم يأخذ مبلغ العرض) ──
     String? offerId,
     int? offerPrice,
+    // ── «زيادة الآجل» (٩ ديسمبر): ما عرضته النافذة (0 = لا تسري لهذا النوع أو أُزيلت) — null ⇒ لا يُرسل (الطلب كما كان حرفاً) ──
+    int? creditFee,
   }) async =>
       (await activateDetailed(
         idx: idx,
@@ -833,6 +835,7 @@ class SubscribersApi {
         agentPaid: agentPaid,
         offerId: offerId,
         offerPrice: offerPrice,
+        creditFee: creditFee,
       ))
           .result;
 
@@ -894,6 +897,7 @@ class SubscribersApi {
     bool agentPaid = false,
     String? offerId,
     int? offerPrice,
+    int? creditFee,
   }) async {
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>(
@@ -932,6 +936,8 @@ class SubscribersApi {
           // «عرض الشهرين الخاص»: الطلب المعلّق بموقع الشحن (يُؤكَّد من محفظة الوكيل هناك) — وسعر البيع إن كتبه
           if (offerId != null && offerId.isNotEmpty) 'offerId': offerId,
           if (offerId != null && offerId.isNotEmpty && offerPrice != null) 'offerPrice': offerPrice,
+          // «زيادة الآجل»: ما عرضته النافذة — الخادم يطابقه قبل أيّ نداءٍ للشركة (غيره ⇒ 409 CREDIT_FEE_CHANGED بلا تفعيل)
+          if (creditFee != null) 'creditFee': creditFee,
         },
         // الخادم قد ينتظر قفل كارتات الوكيل ثمّ الساس (حتى ٩٠ث للتفعيل نفسه):
         // مهلة الثلاثين كانت تقطع طلباً يكمله الخادم بعدها، فيقول التطبيق

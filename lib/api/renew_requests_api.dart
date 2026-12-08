@@ -55,7 +55,11 @@ class RenewRequest {
     this.debtBefore,
     this.paidAmount,
     this.ai,
+    this.creditFee,
   });
+
+  /// «زيادة الآجل» (٩ ديسمبر): الزيادة لكلّ شهر التي رآها المشترك وقت طلبه «بالآجل» — داخل [amount] أصلاً؛ null = بلا زيادة.
+  final int? creditFee;
 
   /// «فحص صورة الحوالة بالذكاء» (١٨ نوفمبر — تنبيهٌ لا رفض): null بلا فحص.
   final RenewAi? ai;
@@ -149,6 +153,7 @@ class RenewRequest {
       debtBefore: _int(j['debt_before']),
       paidAmount: _int(j['paid_amount']),
       ai: RenewAi.fromJson(j['ai']),
+      creditFee: (_int(j['credit_fee']) ?? 0) > 0 ? _int(j['credit_fee']) : null,
     );
   }
 }
@@ -201,6 +206,8 @@ class RenewAccess {
     this.creditEnabled = false,
     this.creditBlockDebtors = false,
     this.creditMaxMonths,
+    this.creditFeeAvailable = false,
+    this.creditFee,
     this.qrAvailable = false,
     this.zaincashQr,
     this.masterQr,
@@ -228,6 +235,11 @@ class RenewAccess {
   /// خيارا الوكيل (هجرة 160): «لمن لا دين عليه فقط»، و«أقصى مدّة بالآجل» (null = بلا حدّ؛ وإلّا 1/2/3/6).
   final bool creditBlockDebtors;
   final int? creditMaxMonths;
+
+  /// «زيادة الآجل» (٩ ديسمبر — server/creditFee.js): مفتاح credit_fee مفتوحٌ للحساب ⇒ الإعداد بالبطاقة؛ والمبلغ لكلّ شهر (null = بلا
+  /// زيادة). يسري على كلّ تفعيلٍ يبقى فيه دين (آجل أو جزئي) — مستقلٌّ عن «طلب التجديد من التطبيق». غيابهما = كما كان.
+  final bool creditFeeAvailable;
+  final int? creditFee;
 
   /// المفتاح العامّ portal_renew مفتوحٌ لهذا الحساب.
   final bool available;
@@ -260,6 +272,8 @@ class RenewAccess {
         creditEnabled: j['credit_enabled'] == true,
         creditBlockDebtors: j['credit_block_debtors'] == true,
         creditMaxMonths: const {1, 2, 3, 6}.contains(_int(j['credit_max_months'])) ? _int(j['credit_max_months']) : null,
+        creditFeeAvailable: j['credit_fee_available'] == true,
+        creditFee: (_int(j['credit_fee']) ?? 0) > 0 ? _int(j['credit_fee']) : null,
         qrAvailable: j['qr_available'] == true,
         zaincashQr: payQrUrl(j['zaincash_qr']),
         masterQr: payQrUrl(j['master_qr']),
@@ -386,6 +400,9 @@ class RenewRequestsApi {
     /// «أقصى مدّة بالآجل»: [setCreditMax] = يُرسل (و[creditMaxMonths] null = بلا حدّ).
     bool setCreditMax = false,
     int? creditMaxMonths,
+    /// «زيادة الآجل»: [setCreditFee] = يُرسل (و[creditFee] null = بلا زيادة).
+    bool setCreditFee = false,
+    int? creditFee,
     Map<String, Object?> qr = const {},
   }) async {
     try {
@@ -395,6 +412,7 @@ class RenewRequestsApi {
         if (creditEnabled != null) 'credit_enabled': creditEnabled,
         if (creditBlockDebtors != null) 'credit_block_debtors': creditBlockDebtors,
         if (setCreditMax) 'credit_max_months': creditMaxMonths,
+        if (setCreditFee) 'credit_fee': creditFee,
         if (zaincash != null) 'zaincash': zaincash,
         if (master != null) 'master': master,
         if (note != null) 'note': note,

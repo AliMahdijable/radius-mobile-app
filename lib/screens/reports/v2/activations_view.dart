@@ -226,6 +226,12 @@ class ActivationsView {
   static DateTime? timeOf(ActivityRow r) => parseServerUtc(r.createdAt);
   static bool _dateOnly(String s) => RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s.trim());
 
+  /// «زيادة الآجل» للسطر (0 بلاها) — التفعيل وحده (التمديد والمزامَن من الساس بلا مال).
+  static num creditFeeOf(ActivityRow r) {
+    final k = kindOf(r);
+    return k == ActKind.cash || k == ActKind.debt ? r.creditFee : 0;
+  }
+
   static String actorOf(ActivityRow r) =>
       (r.actingEmployeeFullName ?? '').trim().isNotEmpty ? r.actingEmployeeFullName!.trim() : (r.adminUsername ?? '').trim();
 
@@ -263,7 +269,13 @@ class ActivationsView {
       amount: k == ActKind.extend || k == ActKind.sas ? null : amount,
       time: t == null || _dateOnly(r.createdAt) ? '' : clock12Ar(t),
       company: company,
-      cost: withEmpCommission(k == ActKind.cash && r.partialUnpaid > 0 ? tl('منها بالدين {0}', [formatIQD(r.partialUnpaid)]) : null, commission),
+      cost: withEmpCommission(
+          [
+            if (k == ActKind.cash && r.partialUnpaid > 0) tl('منها بالدين {0}', [formatIQD(r.partialUnpaid)]),
+            // «زيادة الآجل» (٩ ديسمبر): داخل المبلغ أصلاً — سطرٌ يسمّيها
+            if (r.creditFee > 0 && (k == ActKind.cash || k == ActKind.debt)) tl('منه زيادة آجل {0}', [formatIQD(r.creditFee)]),
+          ].join(' · ').ifEmptyNull,
+          commission),
       balanceAfter: r.balanceAfter,
     );
   }
@@ -355,4 +367,9 @@ class ActivationsView {
       for (final v in list) RpShare(name: v.name, amount: v.amount, count: v.count, share: total == 0 ? 0 : v.count / total, company: v.co),
     ];
   }
+}
+
+extension on String {
+  /// '' ⇒ null (سطرٌ صغيرٌ بلا محتوى لا يُرسم).
+  String? get ifEmptyNull => isEmpty ? null : this;
 }

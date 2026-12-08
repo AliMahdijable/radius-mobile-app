@@ -247,6 +247,9 @@ class MergedFinanceApi {
       // «إضافة رصيد» (١٧ نوفمبر): تُجمع كما هي (شركةٌ بلا رصيد أصفار)
       creditCashSum: n((k) => k.creditCashSum),
       creditCompSum: n((k) => k.creditCompSum),
+      // «زيادة الآجل»: للعرض — تُجمع كما هي (شركةٌ بلا زيادة أو بخادمٍ أقدم أصفار)
+      creditFeeSum: n((k) => k.creditFeeSum),
+      creditFeeCount: i((k) => k.creditFeeCount),
       // شركةٌ بلا الحقل (خادمٌ أقدم) ⇒ ديْن مبيعاتها المكتملة مكانه — كقاعدة الشركة الواحدة.
       balanceAddSalesSum: ks.any((k) => k.balanceAddSalesSum != null)
           ? n((k) => k.balanceAddSalesSum ?? k.goodsDebtSum)

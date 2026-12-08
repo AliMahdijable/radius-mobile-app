@@ -186,6 +186,8 @@ class FinanceKPIs {
     this.creditCashSum = 0,
     this.creditCompSum = 0,
     this.payDiscountSum = 0,
+    this.creditFeeSum = 0,
+    this.creditFeeCount = 0,
     this.cashByVia,
     this.tw,
   });
@@ -207,6 +209,11 @@ class FinanceKPIs {
   /// «تسديد بخصم» (٧ ديسمبر): خصومات التسديد بالفترة — يرسلها الخادم لمن يطلبها (pay_discount=1) وحين توجد وحدها؛ وإلّا يضمّها
   /// إلى [creditCompSum]. ليست نقداً، وتُطرح من [profitAfterCost] (البيع بالدين عُدّ كاملاً والخصم جزءٌ منه لن يُقبض).
   final num payDiscountSum;
+
+  /// «زيادة الآجل» (٩ ديسمبر — server/creditFee.js): «أرباح الآجل» بالفترة — **داخلةٌ أصلاً** في المبيعات (والديون الجديدة حتى تُحصَّل)؛
+  /// للعرض وحده، لا تُضاف لشيءٍ ولا تُطرح. يرسلها الخادم حين يوجد منها شيءٌ بالفترة وحدها — وإلّا أصفار ⇒ الشاشة كما كانت.
+  final num creditFeeSum;
+  final int creditFeeCount;
 
   /// «حركات الموظف» (١٣ نوفمبر): الخادم أرسل قسمها (لهذا النطاق حركات) — وإلّا الشاشة كما كانت حرفاً. كلّها **للعرض**:
   /// السلف والقروض ليست مصروفاً ولا تدخل الصافي هنا؛ المصروف راتبهم، وهو داخلٌ أصلاً في [expensesSum].
@@ -365,6 +372,8 @@ class FinanceKPIs {
       creditCashSum: _n(j['credit_cash_sum']),
       creditCompSum: _n(j['credit_comp_sum']),
       payDiscountSum: _n(j['pay_discount_sum']),
+      creditFeeSum: _n(j['credit_fee_sum']),
+      creditFeeCount: _i(j['credit_fee_count']),
       cashByVia: CashByViaData.fromJson(j['cash_by_via']),
       tw: FinanceTwData.fromJson(j['tw']),
     );
@@ -716,7 +725,12 @@ class ActivityRow {
     this.editSummary,
     this.payKind,
     this.backdatedNote,
+    this.creditFee = 0,
   });
+
+  /// «زيادة الآجل» (٩ ديسمبر — server/creditFee.js): ما أُضيف على سعر هذا التفعيل لأنّه بالدين (action_data.credit_fee) — داخل
+  /// المبلغ أصلاً؛ 0 بلاها.
+  final num creditFee;
 
   /// «تاريخ العمليّة» (٥ ديسمبر): سطرٌ مؤرَّخ ⇒ «مؤرَّخة · سُجّلت … بيد …» (متى أُدخل فعلاً ومن أدخله — الوقت المعروض = تاريخ
   /// العمليّة)؛ null لغيره.
@@ -797,7 +811,15 @@ class ActivityRow {
       editSummary: editSummaryOf(_data(j)),
       payKind: PayKinds.of(j['pay_kind']),
       backdatedNote: OpDate.backdatedNote(_data(j)),
+      creditFee: _creditFeeOf(_data(j)),
     );
+  }
+
+  /// «زيادة الآجل» من action_data: رقمٌ موجب وإلّا 0.
+  static num _creditFeeOf(Map<String, dynamic> d) {
+    final v = d['credit_fee'];
+    final n = v is num ? v : num.tryParse('${v ?? ''}');
+    return n != null && n.isFinite && n > 0 ? n : 0;
   }
 
   /// action_data خريطةً (يصل نصّ JSON أو خريطة) — فارغةٌ لما لا يُقرأ.
