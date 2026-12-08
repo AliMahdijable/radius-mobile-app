@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/debt_cutoff_api.dart';
 import '../../api/debt_cutoff_rules_api.dart';
+import '../../core/util/format.dart' show kCurrencyCode;
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/permission_locked.dart';
@@ -16,6 +17,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/delivery_channels.dart';
+import 'debt_cutoff_exempt_sheet.dart';
 import 'debt_cutoff_rules_screen.dart';
 import 'v2/report_kit.dart';
 import '../../core/widgets/fit_line.dart';
@@ -73,6 +75,12 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
   String? _error;
   int _gen = 0;
 
+  /// «لا يطفى» (٩ ديسمبر): قائمة المستثنين لبطاقتها (null = لم تُقرأ أو تعذّرت — لا بطاقة)، وطيّها، والتحديد للمجموعة.
+  List<DcExemptItem>? _exempts;
+  bool _exemptOpen = false;
+  bool _selecting = false;
+  final Set<String> _picked = {};
+
   bool get _off => _page != null && !_page!.settings.enabled;
   bool get _canToggle => _me?.canToggle ?? false;
   bool get _canManage => _me?.canManage ?? false;
@@ -125,7 +133,17 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         ..clear()
         ..addAll(r.data!.items);
     });
-    if (r.ok) _loadRules(gen);
+    if (r.ok) {
+      _loadRules(gen);
+      _loadExempts(gen);
+    }
+  }
+
+  /// بطاقة «لا يطفى»: قراءةٌ خفيفة بعد القائمة — فشلها لا يُظهر خطأً (البطاقة تغيب حتى القراءة التالية).
+  Future<void> _loadExempts(int gen) async {
+    final r = await DebtCutoffApi.exemptList();
+    if (!mounted || gen != _gen) return;
+    setState(() => _exempts = r.ok ? r.data : null);
   }
 
   /// بطاقة «الإيقاف المجدول»: قراءةٌ خفيفة بعد القائمة — فشلها لا يُظهر خطأً (البطاقة تفتح الشاشة وهي تقرأ من جديد).
@@ -267,12 +285,37 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         await _load();
       });
 
-  Future<void> _exempt(DcItem it, bool on) => _guard(() async {
-        final r = await DebtCutoffApi.exempt(it.sub, on);
+  Future<void> _exempt(DcItem it, bool on) => on ? _openExempt(DcExemptTarget.sub(it.sub), dcWho(it).title) : _unexempt(it.sub);
+
+  /// رجوعه ضمن الإيقاف (سطر القائمة أو بطاقة «لا يطفى»).
+  Future<void> _unexempt(String sub) => _guard(() async {
+        final r = await DebtCutoffApi.exempt(sub, false);
         if (!mounted) return;
-        _say(r.ok ? (on ? tl('صار «لا يطفى أبداً»') : tl('رجع ضمن الإيقاف')) : r.message ?? tl('تعذّر الحفظ'), error: !r.ok);
+        _say(r.ok ? tl('رجع ضمن الإيقاف') : r.message ?? tl('تعذّر الحفظ'), error: !r.ok);
         await _load();
       });
+
+  /// ورقة «لا يطفى» (المدّة والسبب) لسطرٍ أو للمحدَّدين — ثمّ نصّ ما حُفظ والقائمة من جديد.
+  Future<void> _openExempt(DcExemptTarget target, String title) => _guard(() async {
+        final r = await showDcExemptSheet(context, target: target, title: title);
+        if (r == null || !mounted) return;
+        _say(r.untilMs != null ? tl('لا يطفى حتى {0}', [dcUntilDay(r.untilMs)]) : tl('صار «لا يطفى أبداً»'));
+        setState(() {
+          _selecting = false;
+          _picked.clear();
+        });
+        await _load();
+      });
+
+  void _toggleSelecting() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _selecting = !_selecting;
+      _picked.clear();
+    });
+  }
+
+  void _togglePick(String sub) => setState(() => _picked.contains(sub) ? _picked.remove(sub) : _picked.add(sub));
 
   Future<void> _enable(DcItem it) => _guard(() async {
         final r = await DebtCutoffApi.enable([it.sub]);
@@ -395,6 +438,31 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                 style: AppType.muted(color: AppColors.textMid),
               ),
             ),
+            if (s.quietNow) ...[
+              const SizedBox(height: Sp.sm),
+              Container(
+                key: const ValueKey('dc-quiet-now'),
+                padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withValues(alpha: 0.10),
+                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+                  borderRadius: BorderRadius.circular(R.lg),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(LucideIcons.moon300, size: 16, color: AppColors.warning),
+                    const SizedBox(width: Sp.sm),
+                    Expanded(
+                      child: Text(
+                        tl('اليوم بلا إطفاء — لا إيقاف تلقائيّ ولا جدولة اليوم، والإيقاف بيدك متاح'),
+                        style: AppType.muted(color: AppColors.textHi).copyWith(height: 1.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: Sp.sm),
             RpHeroKpi(
               key: const ValueKey('dc-hero'),
@@ -470,6 +538,40 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                       ],
                     ),
                   ],
+                  if (!_off && _canToggle && _items.isNotEmpty) ...[
+                    const SizedBox(height: Sp.sm),
+                    Wrap(
+                      key: const ValueKey('dc-select-bar'),
+                      spacing: Sp.xs,
+                      runSpacing: Sp.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton.icon(
+                          key: const ValueKey('dc-select'),
+                          onPressed: _busy ? null : _toggleSelecting,
+                          icon: Icon(_selecting ? LucideIcons.x300 : LucideIcons.listChecks300, size: 16),
+                          label: Text(_selecting ? tl('إلغاء التحديد') : tl('تحديد')),
+                        ),
+                        if (_selecting) ...[
+                          TextButton(
+                            key: const ValueKey('dc-select-all'),
+                            onPressed: () => setState(() => _picked
+                              ..clear()
+                              ..addAll(_items.map((it) => it.sub))),
+                            child: Text(tl('حدّد الظاهرين ({0})', [_items.length])),
+                          ),
+                          OutlinedButton.icon(
+                            key: const ValueKey('dc-select-exempt'),
+                            onPressed: _picked.isEmpty || _busy
+                                ? null
+                                : () => _openExempt(DcExemptTarget.many(_picked.toList()), tl('{0} مشترك', [_picked.length])),
+                            icon: const Icon(LucideIcons.shieldCheck300, size: 16),
+                            label: Text(tl('لا يطفى للمحدَّدين ({0})', [_picked.length])),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
                   if (!_off && _filter == DcStatus.due && c.due > 1) ...[
                     const SizedBox(height: Sp.sm),
                     _ActButton(
@@ -501,6 +603,9 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                         it: it,
                         canToggle: _canToggle,
                         busy: _busy,
+                        selecting: _selecting,
+                        picked: _picked.contains(it.sub),
+                        onPick: () => _togglePick(it.sub),
                         onDisable: () => _disable(it),
                         onEnable: () => _enable(it),
                         onPostpone: () => _postpone(it),
@@ -519,6 +624,116 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               ),
             ),
           ],
+          if ((_exempts ?? const []).isNotEmpty) ...[
+            const SizedBox(height: Sp.sm),
+            _ExemptCard(
+              items: _exempts!,
+              open: _exemptOpen,
+              canToggle: _canToggle,
+              busy: _busy,
+              onToggle: () => setState(() => _exemptOpen = !_exemptOpen),
+              onRemove: (sub) => _unexempt(sub),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// بطاقة «لا يطفى»: كلّ المستثنين الآن (ومنهم من لا دين عليه) — مطويّةٌ بعددهم؛ السطر بالاسم واليوزر وحتى متى والسبب ومن ومتى ودينه،
+/// و«رجّعه ضمن الإيقاف» (مقفلٌ بمكانه بلا «إيقاف الحساب»).
+class _ExemptCard extends StatelessWidget {
+  const _ExemptCard({required this.items, required this.open, required this.canToggle, required this.busy, required this.onToggle, required this.onRemove});
+  final List<DcExemptItem> items;
+  final bool open;
+  final bool canToggle;
+  final bool busy;
+  final VoidCallback onToggle;
+  final ValueChanged<String> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final small = AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5);
+    return RpCard(
+      key: const ValueKey('dc-exempt-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: const ValueKey('dc-exempt-toggle'),
+            onTap: onToggle,
+            borderRadius: BorderRadius.circular(R.md),
+            child: Row(
+              children: [
+                Expanded(child: RpTitle(icon: LucideIcons.shieldCheck300, title: tl('لا يطفى'), tone: RpTone.neutral)),
+                Text('${items.length}', key: const ValueKey('dc-exempt-count'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(width: Sp.xs),
+                Icon(open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 18, color: AppColors.textMid),
+              ],
+            ),
+          ),
+          if (open)
+            for (final x in items) ...[
+              const SizedBox(height: Sp.sm),
+              Container(
+                key: ValueKey('dc-exempt-item-${x.sub}'),
+                padding: const EdgeInsets.all(Sp.md),
+                decoration: Look.decor(BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(R.lg),
+                  border: Border.all(color: AppColors.border),
+                )),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Wrap(
+                            spacing: Sp.x6,
+                            runSpacing: Sp.xs,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                (x.name ?? '').isNotEmpty ? x.name! : (x.username ?? x.sub),
+                                textDirection: (x.name ?? '').isNotEmpty ? null : TextDirection.ltr,
+                                style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              ToneChip(key: ValueKey('dc-exempt-badge-${x.sub}'), label: dcExemptBadge(x.untilMs), tone: AppTone.success, dense: true),
+                            ],
+                          ),
+                        ),
+                        if (x.debt > 0) ...[
+                          const SizedBox(width: Sp.sm),
+                          Text(dcIqd(x.debt), style: AppType.label(color: AppColors.error).copyWith(fontWeight: FontWeight.w700)),
+                        ],
+                      ],
+                    ),
+                    if ((x.name ?? '').isNotEmpty && x.username != null)
+                      Text(x.username!, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: small),
+                    if (x.reason != null) Text(tl('السبب: {0}', [x.reason]), key: ValueKey('dc-exempt-reason-${x.sub}'), style: small),
+                    if (x.by != null || x.atMs != null)
+                      Text(
+                        [if (x.by != null) tl('بواسطة {0}', [x.by]), if (x.atMs != null) tl('منذ {0}', [dcDay(x.atMs)])].join(' · '),
+                        style: small,
+                      ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        key: ValueKey('dc-exempt-remove-${x.sub}'),
+                        onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : () => onRemove(x.sub)),
+                        icon: Icon(!canToggle ? LucideIcons.lock300 : LucideIcons.undo2300, size: 15),
+                        label: Text(tl('رجّعه ضمن الإيقاف')),
+                        style: TextButton.styleFrom(foregroundColor: !canToggle ? LockedStyle.title : AppColors.textMid),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
         ],
       ),
     );
@@ -752,6 +967,9 @@ class _DcItemCard extends StatelessWidget {
     required this.it,
     required this.canToggle,
     required this.busy,
+    this.selecting = false,
+    this.picked = false,
+    this.onPick,
     required this.onDisable,
     required this.onEnable,
     required this.onPostpone,
@@ -760,6 +978,11 @@ class _DcItemCard extends StatelessWidget {
   final DcItem it;
   final bool canToggle;
   final bool busy;
+
+  /// التحديد للمجموعة: مربّعٌ أوّل السطر، وأزرار السطر مخفيّة.
+  final bool selecting;
+  final bool picked;
+  final VoidCallback? onPick;
   final VoidCallback onDisable;
   final VoidCallback onEnable;
   final VoidCallback onPostpone;
@@ -775,7 +998,7 @@ class _DcItemCard extends StatelessWidget {
       key: ValueKey('dc-exempt-${it.sub}'),
       onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : () => onExempt(!it.exempt)),
       icon: Icon(!canToggle ? LucideIcons.lock300 : (it.exempt ? LucideIcons.undo2300 : LucideIcons.shieldCheck300), size: 15),
-      label: Text(it.exempt ? tl('رجّعه ضمن الإيقاف') : tl('لا يطفى أبداً')),
+      label: Text(it.exempt ? tl('رجّعه ضمن الإيقاف') : tl('لا يطفى…')),
       style: TextButton.styleFrom(foregroundColor: !canToggle ? LockedStyle.title : AppColors.textMid),
     );
     return Container(
@@ -792,6 +1015,20 @@ class _DcItemCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (selecting) ...[
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: Checkbox(
+                    key: ValueKey('dc-pick-${it.sub}'),
+                    value: picked,
+                    onChanged: (_) => onPick?.call(),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+                const SizedBox(width: Sp.sm),
+              ],
               Expanded(
                 child: Wrap(
                   spacing: Sp.x6,
@@ -804,8 +1041,12 @@ class _DcItemCard extends StatelessWidget {
                       textDirection: who.user == null ? TextDirection.ltr : null,
                       style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
                     ),
-                    ToneChip(key: ValueKey('dc-status-${it.sub}'), label: dcStatusLabel[s]!, tone: _toneOf(s), dense: true),
-                    if (it.exempt) ToneChip(label: tl('لا يطفى أبداً'), tone: AppTone.success, dense: true),
+                    // مستحقّه دون «الحدّ الأدنى»: «ضمن المهلة» عند الخادم ومهلته انتهت ⇒ يُقال سببه بدلها (لا «ضمن المهلة» مع «انتهت مهلته»)
+                    if (it.small)
+                      ToneChip(key: ValueKey('dc-small-${it.sub}'), label: tl('دون الحدّ الأدنى'), tone: AppTone.neutral, dense: true)
+                    else
+                      ToneChip(key: ValueKey('dc-status-${it.sub}'), label: dcStatusLabel[s]!, tone: _toneOf(s), dense: true),
+                    if (it.exempt) ToneChip(key: ValueKey('dc-exempt-tag-${it.sub}'), label: dcExemptBadge(it.exemptUntilMs), tone: AppTone.success, dense: true),
                     if (it.ruleId != null)
                       ToneChip(
                         key: ValueKey('dc-rule-${it.sub}'),
@@ -838,7 +1079,7 @@ class _DcItemCard extends StatelessWidget {
           if (it.postponedUntilMs != null) Text(tl('مؤجَّل حتى {0}', [dcDay(it.postponedUntilMs)]), style: small),
           if (s == DcStatus.mismatch) Text(tl('حركات دينه لا تطابق رصيده — راجعه، ولا يطفى حتى يتطابق'), style: small.copyWith(color: AppColors.warning)),
           if (it.lastError != null) Text(tl('آخر محاولة: {0}', [it.lastError]), key: ValueKey('dc-err-${it.sub}'), style: small.copyWith(color: AppColors.error)),
-          if (s == DcStatus.due) ...[
+          if (s == DcStatus.due && !selecting) ...[
             const SizedBox(height: Sp.sm),
             Row(children: [
               Expanded(
@@ -866,7 +1107,7 @@ class _DcItemCard extends StatelessWidget {
               ),
             ]),
           ],
-          if (s == DcStatus.disabled) ...[
+          if (s == DcStatus.disabled && !selecting) ...[
             const SizedBox(height: Sp.sm),
             _ActButton(
               key: ValueKey('dc-enable-${it.sub}'),
@@ -878,7 +1119,7 @@ class _DcItemCard extends StatelessWidget {
               onPressed: onEnable,
             ),
           ],
-          if (s != DcStatus.mismatch) Align(alignment: AlignmentDirectional.centerStart, child: exemptBtn),
+          if (s != DcStatus.mismatch && !selecting) Align(alignment: AlignmentDirectional.centerStart, child: exemptBtn),
         ],
       ),
     );
@@ -940,6 +1181,16 @@ Future<DcSettings?> showDebtCutoffSettingsSheet(BuildContext context, {required 
   );
 }
 
+/// خانة «الحدّ الأدنى»: أرقامٌ لاتينيّة وحدها (العربيّة تُحوَّل)، تسع خاناتٍ على الأكثر.
+class _DcMinFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final t = dcMinAmountInputText(newValue.text);
+    if (t == newValue.text) return newValue;
+    return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+  }
+}
+
 /// خانة الأيّام: أرقامٌ لاتينيّة وحدها (العربيّة تُحوَّل)، ثلاث خاناتٍ على الأكثر.
 class _DcDaysFormatter extends TextInputFormatter {
   @override
@@ -971,7 +1222,11 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
   int _pgen = 0;
   bool _busy = false;
 
-  bool get _invalid => _custom.values.any((x) => dcParseDays(x.text) == null);
+  /// «الحدّ الأدنى للدين» (٩ ديسمبر): نصّ الخانة، وفوق المسموح ⇒ الحفظ مقفل.
+  late final _minCtl = TextEditingController(text: widget.current.minAmount > 0 ? '${widget.current.minAmount}' : '');
+  bool _minBad = false;
+
+  bool get _invalid => _custom.values.any((x) => dcParseDays(x.text) == null) || _minBad;
 
   @override
   void initState() {
@@ -987,10 +1242,180 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
   @override
   void dispose() {
     _deb?.cancel();
+    _minCtl.dispose();
     for (final c in _ctl.values) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  void _typedMin(String raw) {
+    final p = dcParseMinAmount(raw);
+    setState(() => _minBad = p.bad);
+    if (!p.bad) _set(_draft.copyWith(minAmount: p.value ?? 0));
+  }
+
+  /// «أيّامٌ بلا إطفاء» لا تغيّر العدّ ⇒ لا معاينة جديدة لأجلها.
+  void _setQuiet(DcQuiet q) => setState(() => _draft = _draft.copyWith(quiet: q));
+
+  void _toggleDay(int d) {
+    final q = _draft.quiet;
+    final days = q.days.contains(d) ? (q.days.where((x) => x != d).toList()) : ([...q.days, d]..sort());
+    _setQuiet(q.copyWith(days: days));
+  }
+
+  static String _ymdOf(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  Future<String?> _pickDay(String help, {String? initial}) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final init = initial == null ? null : DateTime.tryParse(initial);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: init != null && !init.isBefore(today) ? init : today,
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 730)),
+      helpText: help,
+      cancelText: tl('إلغاء'),
+      confirmText: tl('تأكيد'),
+    );
+    return picked == null ? null : _ymdOf(picked);
+  }
+
+  Future<void> _addDate() async {
+    final d = await _pickDay(tl('يومٌ بلا إطفاء'));
+    if (d == null || !mounted) return;
+    final q = _draft.quiet;
+    if (q.dates.contains(d) || q.dates.length >= dcQuietDatesMax) return;
+    _setQuiet(q.copyWith(dates: [...q.dates, d]..sort()));
+  }
+
+  Future<void> _pickUntil() async {
+    final d = await _pickDay(tl('إيقاف مؤقّت حتى نهاية يوم'), initial: _draft.quiet.untilYmd);
+    if (d == null || !mounted) return;
+    _setQuiet(_draft.quiet.copyWith(untilDay: d));
+  }
+
+  /// الإعدادات المتقدّمة: «لا يطفى من دينه المستحقّ أقلّ من» و«أيّامٌ بلا إطفاء» (أيّام الأسبوع، تواريخ، «إيقاف مؤقّت حتى»).
+  Widget _advanced() {
+    final q = _draft.quiet;
+    final muted = AppType.muted(color: AppColors.textMid);
+    return Column(
+      key: const ValueKey('dc-advanced'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(tl('إعدادات متقدّمة'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: Sp.md),
+        Text(tl('لا يطفى من دينه المستحقّ أقلّ من'), style: AppType.label()),
+        const SizedBox(height: Sp.x6),
+        Wrap(
+          spacing: Sp.sm,
+          runSpacing: Sp.x6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: 140,
+              child: TextField(
+                key: const ValueKey('dc-min'),
+                controller: _minCtl,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+                inputFormatters: [_DcMinFormatter()],
+                onChanged: _typedMin,
+                style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: tl('بلا حدّ'),
+                  filled: true,
+                  fillColor: AppColors.surface,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: Sp.xs, vertical: Sp.sm),
+                  enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: _minBad ? AppColors.error : AppColors.controlBorder)),
+                  focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: _minBad ? AppColors.error : AppColors.brand, width: 1.5)),
+                ),
+              ),
+            ),
+            Text(kCurrencyCode, style: muted),
+          ],
+        ),
+        const SizedBox(height: Sp.xs),
+        Text(
+          _minBad ? tl('أكبر من المسموح') : tl('ولا تصله رسالة تحذير حتى يبلغه — فارغ = بلا حدّ'),
+          key: const ValueKey('dc-min-note'),
+          style: _minBad ? AppType.muted(color: AppColors.error).copyWith(fontWeight: FontWeight.w700) : muted,
+        ),
+        const SizedBox(height: Sp.lg),
+        Text(tl('أيّامٌ بلا إطفاء'), style: AppType.label()),
+        const SizedBox(height: Sp.x6),
+        Wrap(
+          spacing: Sp.xs,
+          runSpacing: Sp.xs,
+          children: [
+            // بترتيب العراق (السبت أوّلاً)، والرقم كالخادم (0 = الأحد)
+            for (final (i, name) in dcWeekdays)
+              Builder(builder: (_) {
+                final on = q.days.contains(i);
+                // الأيّام السبعة كلّها مرفوضة (الخادم): السادس يقفل السابع
+                final lock = !on && q.days.length >= 6;
+                return Opacity(
+                  opacity: lock ? 0.4 : 1,
+                  child: IgnorePointer(
+                    ignoring: lock,
+                    child: DcDayChip(key: ValueKey('dc-quiet-day-$i'), label: name, selected: on, onTap: () => _toggleDay(i)),
+                  ),
+                );
+              }),
+          ],
+        ),
+        const SizedBox(height: Sp.x6),
+        Text(tl('لا إيقاف تلقائيّ ولا جدولة فيها — رسائل التحذير تبقى، والإيقاف بيدك متاح'), style: muted.copyWith(height: 1.5)),
+        const SizedBox(height: Sp.sm),
+        Wrap(
+          key: const ValueKey('dc-quiet-dates'),
+          spacing: Sp.xs,
+          runSpacing: Sp.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final d in q.dates)
+              InputChip(
+                key: ValueKey('dc-quiet-date-$d'),
+                label: Text(d.replaceAll('-', '/'), textDirection: TextDirection.ltr),
+                onDeleted: () => _setQuiet(q.copyWith(dates: q.dates.where((x) => x != d).toList())),
+                deleteButtonTooltipMessage: tl('احذف'),
+                visualDensity: VisualDensity.compact,
+              ),
+            TextButton.icon(
+              key: const ValueKey('dc-quiet-date-add'),
+              onPressed: q.dates.length >= dcQuietDatesMax ? null : _addDate,
+              icon: const Icon(LucideIcons.calendarPlus300, size: 16),
+              label: Text(tl('أضف تاريخاً')),
+            ),
+          ],
+        ),
+        Wrap(
+          key: const ValueKey('dc-quiet-until'),
+          spacing: Sp.xs,
+          runSpacing: Sp.xxs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TextButton.icon(
+              key: const ValueKey('dc-quiet-until-pick'),
+              onPressed: _pickUntil,
+              icon: const Icon(LucideIcons.calendarClock300, size: 16),
+              label: Text(q.untilYmd == null ? tl('إيقاف مؤقّت حتى…') : tl('إيقاف مؤقّت حتى {0}', [q.untilYmd!.replaceAll('-', '/')])),
+            ),
+            if (q.untilYmd != null)
+              TextButton(
+                key: const ValueKey('dc-quiet-until-clear'),
+                onPressed: () => _setQuiet(q.copyWith(clearUntil: true)),
+                child: Text(tl('مسح')),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 
   void _schedulePreview({bool now = false}) {
@@ -1159,7 +1584,11 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
                 Text(widget.current.enabled ? tl('بهذه الإعدادات هسه:') : tl('لو شغّلتها هسه:'), style: style.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: Sp.xxs),
                 Text(tl('مستحقّ إيقاف {0} · خلال يوم {1} · ضمن المهلة {2}', [p.due, p.warn, p.watch]), key: const ValueKey('dc-preview-counts'), style: style),
-                Text(tl('من {0} مدين عندك', [p.indebt]), style: AppType.muted(color: AppColors.textMid)),
+                Text(
+                  p.small > 0 ? tl('من {0} مدين عندك · دون الحدّ الأدنى {1}', [p.indebt, p.small]) : tl('من {0} مدين عندك', [p.indebt]),
+                  key: const ValueKey('dc-preview-indebt'),
+                  style: AppType.muted(color: AppColors.textMid),
+                ),
               ],
             ),
     );
@@ -1178,7 +1607,9 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
       ),
       footer: SheetFooterBar(
         key: const ValueKey('dc-save'),
-        label: _busy ? tl('جارٍ الحفظ...') : (_invalid ? tl('صحّح عدد الأيّام') : (widget.current.enabled ? tl('حفظ') : tl('شغّل «إيقاف المدينين»'))),
+        label: _busy
+            ? tl('جارٍ الحفظ...')
+            : (_minBad ? tl('صحّح الحدّ الأدنى') : _invalid ? tl('صحّح عدد الأيّام') : (widget.current.enabled ? tl('حفظ') : tl('شغّل «إيقاف المدينين»'))),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: !_invalid,
@@ -1257,6 +1688,10 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
               ],
             ),
           ),
+          const SizedBox(height: Sp.lg),
+          const Divider(height: 1),
+          const SizedBox(height: Sp.lg),
+          _advanced(),
           const SizedBox(height: Sp.lg),
           _previewBox(),
         ],

@@ -94,6 +94,80 @@ String? _str(Object? v) {
   return s == null || s.isEmpty ? null : s;
 }
 
+/// «أيّامٌ بلا إطفاء» (٩ ديسمبر — الإعدادات المتقدّمة): أيّام الأسبوع ببغداد (0=الأحد…6=السبت)، وتواريخ بعينها ('YYYY-MM-DD')،
+/// و«إيقاف مؤقّت حتى» — لا إيقاف تلقائيّ ولا تشغيل قاعدةٍ فيها (رسائل التحذير تبقى، والإيقاف باليد متاح).
+class DcQuiet {
+  const DcQuiet({this.days = const [], this.dates = const [], this.untilMs, this.untilDay});
+  final List<int> days;
+  final List<String> dates;
+
+  /// «حتى» كما حفظه الخادم (نهاية يومه = ٠٠:٠٠ التالي ببغداد).
+  final int? untilMs;
+
+  /// «حتى» كما اختاره الوكيل الآن ('YYYY-MM-DD' — الخادم يجعله نهاية يومه)؛ يغلب [untilMs] بالحفظ.
+  final String? untilDay;
+
+  bool get isEmpty => days.isEmpty && dates.isEmpty && untilMs == null && untilDay == null;
+
+  /// يوم «حتى» للعرض وللخانة: المختار، وإلّا يوم المحفوظ (نهاية اليوم تُعرض يومَها لا الغد).
+  String? get untilYmd => untilDay ?? (untilMs == null ? null : dcYmd(untilMs! - 1));
+
+  static final _ymd = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+  static DcQuiet fromJson(Object? v) {
+    final m = v is Map ? v : const {};
+    final days = <int>{
+      for (final x in (m['days'] is List ? m['days'] as List : const []))
+        if ((x is num ? x.toInt() : int.tryParse('$x')) case final int n when n >= 0 && n <= 6) n,
+    }.toList()
+      ..sort();
+    final dates = <String>{
+      for (final x in (m['dates'] is List ? m['dates'] as List : const []))
+        if (_ymd.hasMatch('$x')) '$x',
+    }.toList()
+      ..sort();
+    return DcQuiet(days: days, dates: dates, untilMs: _ms(m['until']));
+  }
+
+  DcQuiet copyWith({List<int>? days, List<String>? dates, String? untilDay, bool clearUntil = false}) => DcQuiet(
+        days: days ?? this.days,
+        dates: dates ?? this.dates,
+        untilMs: clearUntil || untilDay != null ? null : untilMs,
+        untilDay: clearUntil ? null : (untilDay ?? this.untilDay),
+      );
+
+  /// جسم الحفظ: «حتى» يوماً ('YYYY-MM-DD') أو null.
+  Map<String, dynamic> toJson() => {'days': days, 'dates': dates, 'until': untilYmd};
+}
+
+/// أقصى «حدٍّ أدنى للدين» يقبله الخادم، وأقصى عدد تواريخ «بلا إطفاء».
+const int dcMinAmountMax = 100000000;
+const int dcQuietDatesMax = 60;
+
+/// أسماء الأيّام برقم الخادم (0=الأحد) — للسطر؛ أزرار الأيّام بترتيب العراق (السبت أوّلاً) من `dcWeekdays` (debt_cutoff_rules_api).
+const List<String> _dcDayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+/// «YYYY-MM-DD» بتوقيت بغداد.
+String dcYmd(int ms) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).add(const Duration(hours: 3));
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${d.year}-${two(d.month)}-${two(d.day)}';
+}
+
+/// خانة «الحدّ الأدنى»: أرقامٌ لاتينيّة وحدها (العربيّة تُحوَّل)، تسع خاناتٍ على الأكثر.
+String dcMinAmountInputText(String raw) {
+  final t = latinDigits(raw).replaceAll(RegExp(r'\D'), '');
+  return t.length > 9 ? t.substring(0, 9) : t;
+}
+
+/// الحدّ من الخانة: فارغ ⇒ (value: null, bad: false) بلا حدّ؛ فوق [dcMinAmountMax] ⇒ bad.
+({int? value, bool bad}) dcParseMinAmount(String raw) {
+  final t = dcMinAmountInputText(raw);
+  if (t.isEmpty) return (value: null, bad: false);
+  final n = int.tryParse(t);
+  return n == null || n > dcMinAmountMax ? (value: null, bad: true) : (value: n, bad: false);
+}
+
 class DcSettings {
   const DcSettings({
     required this.enabled,
@@ -104,6 +178,9 @@ class DcSettings {
     required this.scope,
     this.channels = const DeliveryChoice.auto(),
     this.appliesFromMs,
+    this.minAmount = 0,
+    this.quiet = const DcQuiet(),
+    this.quietNow = false,
   });
 
   /// مطفأة بإعدادات الوكيل ⇒ الخادم لا يرسل إلّا من أوقفناه (يرجعون حين يسدّدون أو بيده).
@@ -129,6 +206,13 @@ class DcSettings {
   /// منذ متى شُغّلت — الديون قبلها لا تدخل إلّا بـ«كلّ الديون».
   final int? appliesFromMs;
 
+  /// «الحدّ الأدنى للدين» (٩ ديسمبر): لا يطفى ولا يُحذَّر من مستحقّه دونه — 0 = بلا حدّ (وخادمٌ قديم).
+  final int minAmount;
+  final DcQuiet quiet;
+
+  /// اليوم (الآن) بلا إطفاء.
+  final bool quietNow;
+
   bool get auto => mode == 'auto';
 
   static int? _day(Object? x) {
@@ -148,10 +232,22 @@ class DcSettings {
       scope: m['scope'] == 'all' ? 'all' : 'new',
       channels: DeliveryChoice.fromJson(m['channels']),
       appliesFromMs: _ms(m['applies_from']),
+      minAmount: (_int(m['min_amount'])).clamp(0, dcMinAmountMax),
+      quiet: DcQuiet.fromJson(m['quiet']),
+      quietNow: m['quiet_now'] == true,
     );
   }
 
-  DcSettings copyWith({String? mode, Map<DcCat, int?>? kinds, String? reenable, bool? warn, String? scope, DeliveryChoice? channels}) =>
+  DcSettings copyWith({
+    String? mode,
+    Map<DcCat, int?>? kinds,
+    String? reenable,
+    bool? warn,
+    String? scope,
+    DeliveryChoice? channels,
+    int? minAmount,
+    DcQuiet? quiet,
+  }) =>
       DcSettings(
         enabled: enabled,
         mode: mode ?? this.mode,
@@ -161,11 +257,14 @@ class DcSettings {
         scope: scope ?? this.scope,
         channels: channels ?? this.channels,
         appliesFromMs: appliesFromMs,
+        minAmount: minAmount ?? this.minAmount,
+        quiet: quiet ?? this.quiet,
+        quietNow: quietNow,
       );
 
   DcSettings withKind(DcCat c, int? days) => copyWith(kinds: {...kinds, c: days});
 
-  /// جسم المعاينة كالموقع: التشغيل وكلّ ما بالمسودّة إلّا القناة (لا تغيّر العدّ).
+  /// جسم المعاينة كالموقع: التشغيل وكلّ ما بالمسودّة إلّا القناة و«أيّام بلا إطفاء» (لا تغيّران العدّ).
   Map<String, dynamic> toPreviewBody() => {
         'enabled': true,
         'mode': mode,
@@ -173,10 +272,11 @@ class DcSettings {
         'reenable': reenable,
         'warn': warn,
         'scope': scope,
+        'min_amount': minAmount > 0 ? minAmount : null,
       };
 
-  /// جسم الحفظ: المعاينة ومعها قناة التحذير ('auto' أو قائمة).
-  Map<String, dynamic> toBody() => {...toPreviewBody(), 'channels': channels.toJson()};
+  /// جسم الحفظ: المعاينة ومعها قناة التحذير ('auto' أو قائمة) و«أيّام بلا إطفاء».
+  Map<String, dynamic> toBody() => {...toPreviewBody(), 'channels': channels.toJson(), 'quiet': quiet.toJson()};
 }
 
 class DcCounts {
@@ -189,6 +289,7 @@ class DcCounts {
     required this.exempt,
     required this.mismatch,
     required this.dueSum,
+    this.small = 0,
   });
   final int indebt;
   final int watch;
@@ -200,6 +301,9 @@ class DcCounts {
 
   /// مجموع الباقي المستحقّ لكلّ «مستحقّ إيقاف» — من الخادم للكلّ (لا من الصفحة المحمَّلة).
   final num dueSum;
+
+  /// مستحقّه دون «الحدّ الأدنى للدين» (ضمن «ضمن المهلة»).
+  final int small;
 
   /// «الكلّ» في المرشّحات: كلّ من بالقائمة (المستثنى لا يُدرج ما لم يكن موقوفاً).
   int get listed => due + disabled + warn + watch + mismatch;
@@ -224,6 +328,7 @@ class DcCounts {
       exempt: _int(m['exempt']),
       mismatch: _int(m['mismatch']),
       dueSum: _num(m['due_sum']),
+      small: _int(m['small']),
     );
   }
 }
@@ -262,6 +367,8 @@ class DcItem {
     required this.due,
     this.nextAtMs,
     required this.exempt,
+    this.exemptUntilMs,
+    this.small = false,
     this.postponedUntilMs,
     this.disabledAtMs,
     this.disabledBy,
@@ -283,6 +390,12 @@ class DcItem {
   final List<DcDebt> due;
   final int? nextAtMs;
   final bool exempt;
+
+  /// «لا يطفى حتى…» — null مع [exempt] = «أبداً».
+  final int? exemptUntilMs;
+
+  /// مستحقّه دون «الحدّ الأدنى للدين» ⇒ لا يطفى ولا يُحذَّر.
+  final bool small;
   final int? postponedUntilMs;
   final int? disabledAtMs;
 
@@ -310,6 +423,8 @@ class DcItem {
       due: [for (final x in (v['due'] is List ? v['due'] as List : const [])) DcDebt.fromJson(x)].whereType<DcDebt>().toList(),
       nextAtMs: _ms(v['next_at']),
       exempt: v['exempt'] == true,
+      exemptUntilMs: _ms(v['exempt_until']),
+      small: v['small'] == true,
       postponedUntilMs: _ms(v['postponed_until']),
       disabledAtMs: _ms(v['disabled_at']),
       disabledBy: _str(v['disabled_by']),
@@ -360,6 +475,106 @@ class DcMe {
   }
 }
 
+// ─────────────────────────── «لا يطفى» بسببٍ ومدّة (٩ ديسمبر — الخادم 0c4dcb83) ───────────────────────────
+
+/// أقصى مدّةٍ وأطول سببٍ يقبلهما الخادم.
+const int dcExemptDaysMax = 365;
+const int dcExemptReasonMax = 200;
+
+/// خيارات المدّة: «أبداً · أسبوع · شهر · 3 أشهر» (null = أبداً) — و«حتى تاريخ» بمنتقي التاريخ.
+const List<int?> dcExemptChoices = [null, 7, 30, 90];
+
+String dcExemptChoiceLabel(int? d) => switch (d) {
+      null => 'أبداً',
+      7 => 'أسبوع',
+      30 => 'شهر',
+      90 => '3 أشهر',
+      _ => '$d يوماً',
+    };
+
+/// سطرٌ من قائمة «لا يطفى»: المشترك، وحتى متى (null = أبداً)، والسبب، ومن استثناه ومتى، ودينه الآن.
+class DcExemptItem {
+  const DcExemptItem({required this.sub, this.username, this.idx, this.name, this.reason, this.untilMs, this.by, this.atMs, this.debt = 0});
+  final String sub;
+  final String? username;
+  final String? idx;
+  final String? name;
+  final String? reason;
+  final int? untilMs;
+  final String? by;
+  final int? atMs;
+  final num debt;
+
+  static DcExemptItem? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final sub = _str(v['sub']);
+    if (sub == null) return null;
+    return DcExemptItem(
+      sub: sub,
+      username: _str(v['username']),
+      idx: _str(v['idx']),
+      name: _str(v['name']),
+      reason: _str(v['reason']),
+      untilMs: _ms(v['until']),
+      by: _str(v['by']),
+      atMs: _ms(v['at']),
+      debt: _num(v['debt']),
+    );
+  }
+}
+
+/// حال مشتركٍ واحد لصفحته: مستثنىً أم لا، ومعه هل الميزة شغّالةٌ بإعدادات الصفحة.
+class DcExemptOne {
+  const DcExemptOne({required this.sub, required this.exempt, this.untilMs, this.reason, this.by, this.atMs, required this.enabled});
+  final String sub;
+  final bool exempt;
+  final int? untilMs;
+  final String? reason;
+  final String? by;
+  final int? atMs;
+  final bool enabled;
+
+  static DcExemptOne? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final sub = _str(v['sub']);
+    if (sub == null) return null;
+    return DcExemptOne(
+      sub: sub,
+      exempt: v['exempt'] == true,
+      untilMs: _ms(v['until']),
+      reason: _str(v['reason']),
+      by: _str(v['by']),
+      atMs: _ms(v['at']),
+      enabled: v['enabled'] == true,
+    );
+  }
+}
+
+/// على من يُطبَّق «لا يطفى»: سطر القائمة ({sub})، أو مجموعة ({subs})، أو صفحة المشترك ({idx, username} — الخادم يختار المفتاح).
+class DcExemptTarget {
+  const DcExemptTarget.sub(String this.sub)
+      : subs = null,
+        idx = null,
+        username = null;
+  const DcExemptTarget.many(List<String> this.subs)
+      : sub = null,
+        idx = null,
+        username = null;
+  const DcExemptTarget.subscriber({this.idx, this.username})
+      : sub = null,
+        subs = null;
+  final String? sub;
+  final List<String>? subs;
+  final String? idx;
+  final String? username;
+
+  Map<String, dynamic> toJson() => subs != null
+      ? {'subs': subs}
+      : sub != null
+          ? {'sub': sub}
+          : {'idx': idx, 'username': username};
+}
+
 // ─────────────────────────── نصوصٌ (نقيّة، مطابقةٌ للموقع) ───────────────────────────
 
 String dcIqd(num v) => '$kCurrencyCode ${formatIQD(v)}';
@@ -375,7 +590,24 @@ String dcDay(int? ms) {
 /// سطر دينٍ مستحقّ: «دين تفعيل 35,000 د.ع · من 2026/11/20 · انتهت مهلته 2026/11/27».
 String dcDebtLine(DcDebt x) => '${dcCatLabel[x.cat]} ${dcIqd(x.left)} · من ${dcDay(x.atMs)} · انتهت مهلته ${dcDay(x.deadlineMs)}';
 
-/// ملخّص الإعدادات بسطر: «تفعيل: أسبوع · بيع مواد: 3 أيّام · يسألك أوّل».
+/// يوم «حتى» كما يقرؤه الوكيل: نهاية اليوم (٠٠:٠٠ التالي) تُعرض يومَها لا الغد.
+String dcUntilDay(int? ms) => ms == null ? '' : dcDay(ms - 1);
+
+/// شارة المستثنى: «لا يطفى حتى 2026/12/20» أو «لا يطفى أبداً».
+String dcExemptBadge(int? untilMs) => untilMs == null ? 'لا يطفى أبداً' : 'لا يطفى حتى ${dcUntilDay(untilMs)}';
+
+/// «بلا إطفاء: الجمعة، السبت · 2026/12/25 · حتى 2026/12/20» — فارغ ⇒ ''.
+String dcQuietLine(DcQuiet q) {
+  final parts = <String>[
+    // بترتيب العراق: السبت أوّلاً
+    if (q.days.isNotEmpty) ([...q.days]..sort((a, b) => ((a + 1) % 7).compareTo((b + 1) % 7))).map((d) => _dcDayNames[d]).join('، '),
+    if (q.dates.isNotEmpty) q.dates.map((d) => d.replaceAll('-', '/')).join('، '),
+    if (q.untilYmd != null) 'حتى ${q.untilYmd!.replaceAll('-', '/')}',
+  ];
+  return parts.isEmpty ? '' : 'بلا إطفاء: ${parts.join(' · ')}';
+}
+
+/// ملخّص الإعدادات بسطر: «تفعيل: أسبوع · بيع مواد: 3 أيّام · يسألك أوّل · لا يطفى من دينه أقلّ من … · بلا إطفاء: …».
 String dcSettingsLine(DcSettings s) {
   final parts = <String>[
     for (final c in const [DcCat.activation, DcCat.sale, DcCat.manual])
@@ -383,6 +615,9 @@ String dcSettingsLine(DcSettings s) {
   ];
   if (s.scope == 'all' && s.kinds[DcCat.old] != null) parts.add('القديم: ${dcDaysLabel(s.kinds[DcCat.old])}');
   parts.add(s.auto ? 'يطفي تلقائيّاً' : 'يسألك أوّل');
+  if (s.minAmount > 0) parts.add('لا يطفى من دينه أقلّ من ${dcIqd(s.minAmount)}');
+  final ql = dcQuietLine(s.quiet);
+  if (ql.isNotEmpty) parts.add(ql);
   return parts.join(' · ');
 }
 
@@ -581,6 +816,54 @@ class DebtCutoffApi {
       if (b['success'] != true) return _refused(b, fb);
       final d = b['data'];
       return DcResult(data: d is Map ? _ms(d['until']) ?? 0 : 0);
+    } catch (e) {
+      return _fail(e, fb);
+    }
+  }
+
+  /// «لا يطفى» بسببٍ ومدّة ([on]) أو رجوعه ضمن الإيقاف — [days] (١–٣٦٥) أو [until] ('YYYY-MM-DD' = حتى نهاية يومه)، وبلاهما «أبداً».
+  /// ⇒ «حتى» كما حفظها الخادم (null = أبداً، أو رجع ضمن الإيقاف).
+  static Future<DcResult<({bool exempt, int? untilMs})>> exemptSet(DcExemptTarget target, bool on, {String? reason, int? days, String? until}) async {
+    const fb = 'تعذّر الحفظ';
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('$_base/exempt', data: {
+        ...target.toJson(),
+        'on': on,
+        if (on && reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        if (on && until != null) 'until': until else if (on && days != null) 'days': days,
+      });
+      final b = r.data ?? const {};
+      if (b['success'] != true) return _refused(b, fb);
+      final d = b['data'] is Map ? b['data'] as Map : const {};
+      return DcResult(data: (exempt: d['exempt'] == true, untilMs: _ms(d['until'])));
+    } catch (e) {
+      return _fail(e, fb);
+    }
+  }
+
+  /// قائمة «لا يطفى» القائمة الآن (ومنهم من لا دين عليه).
+  static Future<DcResult<List<DcExemptItem>>> exemptList() async {
+    const fb = 'تعذّر جلب القائمة';
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/exempt');
+      final b = r.data ?? const {};
+      final d = b['data'];
+      if (b['success'] != true || d is! Map || d['items'] is! List) return _refused(b, fb);
+      return DcResult(data: [for (final x in d['items'] as List) DcExemptItem.fromJson(x)].whereType<DcExemptItem>().toList());
+    } catch (e) {
+      return _fail(e, fb);
+    }
+  }
+
+  /// حال مشتركٍ واحد لصفحته (بـidx واليوزر — الخادم يختار مفتاح دفتر الصفحة).
+  static Future<DcResult<DcExemptOne>> exemptOne({String? idx, String? username}) async {
+    const fb = 'تعذّرت القراءة';
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/exempt/sub', queryParameters: {'idx': idx ?? '', 'username': username ?? ''});
+      final b = r.data ?? const {};
+      final one = DcExemptOne.fromJson(b['data']);
+      if (b['success'] != true || one == null) return _refused(b, fb);
+      return DcResult(data: one);
     } catch (e) {
       return _fail(e, fb);
     }

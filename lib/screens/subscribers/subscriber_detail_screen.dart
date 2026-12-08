@@ -41,6 +41,8 @@ import 'sheets/activate_sheet.dart';
 import 'sheets/add_debt_sheet.dart';
 import 'sheets/add_credit_sheet.dart';
 import 'sheets/subscriber_notice_sheet.dart';
+import '../../api/debt_cutoff_api.dart';
+import '../reports/debt_cutoff_exempt_sheet.dart';
 import 'sheets/location_sheets.dart';
 import 'sheets/edit_subscriber_sheet.dart';
 import 'sheets/extend_sheet.dart';
@@ -287,6 +289,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     // المفتوحة. قد يُفتح المشترك من البحث لا القائمة فلا نفترض أنّ أحداً قرأها — وحين تصل يُعاد رسم الزرّ في «المزيد».
     MessageExclusionsState.changes.addListener(_onMessageExclusions);
     unawaited(MessageExclusionsState.ensureFreshFor(sub.companyKey));
+    // «لا يطفى» («إيقاف المدينين»): حاله حين الميزة مفتوحةٌ لصفحة الجلسة — زرّه في «المال» بحاله.
+    unawaited(_loadDcExempt());
     // Keep the open detail screen in sync with backend state. Any
     // mutation done from the operations grid (activate / extend /
     // pay-debt / add-debt / discount / disconnect / toggle / …)
@@ -719,6 +723,38 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// «طباعة وصل» — بطاقة معلومات المشترك الآن، كزرّ الموقع (بلا صلاحيّة: يُطبع ما يُعرض له).
   /// الحاسبة بطابعةٍ مباشرة: تخرج فوراً بلا نافذة.
   bool _printingReceipt = false;
+
+  /// «لا يطفى» (٩ ديسمبر — «إيقاف المدينين»، الإعدادات المتقدّمة): حال المشترك — null = الميزة مطفأةٌ للصفحة أو لم يُقرأ بعد (لا زرّ).
+  DcExemptOne? _dcExempt;
+
+  /// يُقرأ لصفحة الجلسة وحدها: صفّ شركةٍ أخرى في «كل الشركات» ⇒ لا شيء (مسارات الميزة لصفحة الجلسة لا لشركة الصفّ).
+  Future<void> _loadDcExempt() async {
+    if (sub.companyKey != null) return;
+    final last = DebtCutoffState.last;
+    final me = last != null && last.featureEnabled ? last : await DebtCutoffState.refresh();
+    if (me == null || !me.featureEnabled || !mounted) return;
+    final r = await DebtCutoffApi.exemptOne(idx: sub.idx, username: sub.username);
+    if (!mounted || !r.ok) return;
+    setState(() => _dcExempt = r.data);
+  }
+
+  Future<void> _openDcExempt() async {
+    final one = _dcExempt;
+    if (one == null) return;
+    final name = sub.fullName.trim().isNotEmpty ? sub.fullName.trim() : sub.username;
+    final r = await showDcExemptSheet(
+      context,
+      target: DcExemptTarget.subscriber(idx: sub.idx, username: sub.username),
+      title: name,
+      current: one.exempt ? (untilMs: one.untilMs, reason: one.reason) : null,
+    );
+    if (r == null || !mounted) return;
+    showSheetSnack(
+      context,
+      !r.exempt ? tl('رجع ضمن الإيقاف') : (r.untilMs != null ? tl('لا يطفى حتى {0}', [dcUntilDay(r.untilMs)]) : tl('صار «لا يطفى أبداً»')),
+    );
+    unawaited(_loadDcExempt());
+  }
 
   Future<void> _printReceipt() async {
     if (_printingReceipt) return;
@@ -1560,6 +1596,19 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             onTap: _locked('subscribers.add_credit')
                 ? null
                 : () => showAddCreditSheet(context, sub),
+          ),
+        // «لا يطفى» (٩ ديسمبر — «إيقاف المدينين»، الإعدادات المتقدّمة): استثناؤه بسببٍ ومدّة ([showDcExemptSheet]) — حين الميزة شغّالة
+        // للصفحة أو هو مستثنىً، بصلاحيّة «إيقاف الحساب» نفسها وقفلها بمكانه؛ وحاله تحت الاسم («حتى …» / «أبداً»).
+        if (_dcExempt != null && (_dcExempt!.enabled || _dcExempt!.exempt) && _shows('subscribers.toggle'))
+          SubAction(
+            key: const ValueKey('sub-dc-exempt'),
+            icon: LucideIcons.shieldCheck300,
+            label: tl('لا يطفى'),
+            color: _dcExempt!.exempt ? AppColors.successFill : null,
+            meta: _dcExempt!.exempt ? (_dcExempt!.untilMs != null ? tl('حتى {0}', [dcUntilDay(_dcExempt!.untilMs)]) : tl('أبداً')) : null,
+            locked: _locked('subscribers.toggle'),
+            unavailable: _pageLock,
+            onTap: _locked('subscribers.toggle') ? null : _openDcExempt,
           ),
         // 2026-08-29 وسّع الشرط إلى `balanceAmount != 0` ليصل المدخلُ
         // صاحبَ الرصيد الدائن. وكان ذلك خطأً: التسديد يجمع على الرصيد

@@ -104,7 +104,10 @@ void main() {
         'reenable': 'full',
         'warn': true,
         'scope': 'new',
+        // ٩ ديسمبر — الإعدادات المتقدّمة: خادمٌ بلاها ⇒ بلا حدٍّ (null) ولا أيّام
+        'min_amount': null,
         'channels': ['telegram', 'app'],
+        'quiet': {'days': [], 'dates': [], 'until': null},
       });
     });
 
@@ -235,7 +238,7 @@ void main() {
       await end(t);
     });
 
-    testWidgets('الأزرار ونداؤها: إيقاف (بتأكيدٍ باسمه) · أجّل 3 أيّام · لا يطفى أبداً', (t) async {
+    testWidgets('الأزرار ونداؤها: إيقاف (بتأكيدٍ باسمه) · أجّل 3 أيّام · لا يطفى…', (t) async {
       await open(t);
       await tap(t, k('dc-disable-u1'));
       expect(find.text('إيقاف علي حسين الآن؟ يرجع يشتغل حين يسدّد.'), findsOneWidget);
@@ -247,9 +250,13 @@ void main() {
       await tap(t, k('dc-postpone-u4'));
       expect(server.acts.last.$1, 'postpone');
       expect(server.acts.last.$2, {'subs': ['u4'], 'days': 3});
+      // ٩ ديسمبر: «لا يطفى…» يفتح ورقة المدّة والسبب — «أبداً» افتراضاً ⇒ الجسم القديم نفسه {sub, on}
       await tap(t, k('dc-exempt-u7'));
+      expect(k('dc-exempt-sheet'), findsOneWidget);
+      await tap(t, find.descendant(of: k('dc-exempt-save'), matching: find.text('حفظ')));
       expect(server.acts.last.$1, 'exempt');
       expect(server.acts.last.$2, {'sub': 'u7', 'on': true});
+      expect(find.text('صار «لا يطفى أبداً»'), findsOneWidget);
       await end(t);
     });
 

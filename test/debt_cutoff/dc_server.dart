@@ -46,6 +46,9 @@ class DcFakeServer implements HttpClientAdapter {
   final saves = <Map<String, dynamic>>[];
   final acts = <(String, Map<String, dynamic>)>[];
 
+  /// كم مرّةً قُرئت قائمة «لا يطفى».
+  int exemptGets = 0;
+
   Map<String, dynamic> get _base => (c[listKey] as Map)['data'] as Map<String, dynamic>;
 
   Map<String, dynamic> _list(Map<String, dynamic> qp) {
@@ -122,9 +125,30 @@ class DcFakeServer implements HttpClientAdapter {
       case '/api/v2/debt-cutoff/postpone':
         acts.add(('postpone', b));
         body = {'success': true, 'data': {'postponed': (b['subs'] as List).length, 'until': DateTime.now().toUtc().toIso8601String()}};
+      // «لا يطفى» (٩ ديسمبر): GET = قائمة المستثنين (عقد الإعدادات المتقدّمة، وبلاه فارغة)؛ POST كالخادم — حتى متى من days/until،
+      // ومجموعة ({subs}) ⇒ عددهم
       case '/api/v2/debt-cutoff/exempt':
-        acts.add(('exempt', b));
-        body = {'success': true, 'data': {'sub': b['sub'], 'exempt': b['on'] != false}};
+        if (o.method == 'GET') {
+          exemptGets += 1;
+          body = c['exempt_list'] ?? {'success': true, 'data': {'items': [], 'total': 0}};
+        } else {
+          acts.add(('exempt', b));
+          final on = b['on'] != false;
+          final days = b['days'];
+          final until = !on
+              ? null
+              : b['until'] != null
+                  ? DateTime.parse('${b['until']}T21:00:00Z').toIso8601String()
+                  : days is int
+                      ? DateTime.now().add(Duration(days: days)).toUtc().toIso8601String()
+                      : null;
+          body = b['subs'] is List
+              ? {'success': true, 'data': {'count': (b['subs'] as List).length, 'exempt': on, 'until': until, 'subs': b['subs']}}
+              : {'success': true, 'data': {'sub': b['sub'] ?? b['username'], 'exempt': on, 'until': until}};
+        }
+      case '/api/v2/debt-cutoff/exempt/sub':
+        body = c['exempt_sub'] ?? {'success': false, 'message': 'غير موجود'};
+        if (c['exempt_sub'] == null) status = 404;
       case '/api/v2/debt-cutoff/rules' when rc != null:
         if (o.method == 'POST') {
           ruleActs.add(('create', b));
