@@ -10,7 +10,7 @@ import 'company_route.dart';
 /// ويقرؤهما الوصل مرّةً واحدة ([take]).
 @immutable
 class ReceiptFacts {
-  const ReceiptFacts({this.expiration, this.remainingDays, this.newBalance, this.amountPaid});
+  const ReceiptFacts({this.expiration, this.remainingDays, this.newBalance, this.amountPaid, this.discount});
 
   final String? expiration;
   final int? remainingDays;
@@ -21,6 +21,9 @@ class ReceiptFacts {
   /// ما سُدِّد فعلاً (`amount_paid`) — «كامل الدين» يقرؤه الخادم حيّاً من الساس، فقد يخالف
   /// الرقم المعروض في الشيت.
   final num? amountPaid;
+
+  /// «تسديد بخصم» (٨ ديسمبر): ما خصمه الخادم مع التسديد (`data.discount` — يغيب بلا خصم) — سطر «الخصم» على الوصل.
+  final num? discount;
 
   static const _maxAge = Duration(minutes: 2);
   static final Map<String, ({ReceiptFacts facts, DateTime at})> _last = {};
@@ -54,12 +57,14 @@ class ReceiptFacts {
     // التسديد والتفعيل: new_balance. التمديد لا يغيّر الدين فيعيد الرصيد في updated.notes.
     final nb = num.tryParse('${data['new_balance'] ?? ''}') ?? num.tryParse('${updated['notes'] ?? ''}');
     final paid = num.tryParse('${data['amount_paid'] ?? ''}');
+    final disc = num.tryParse('${data['discount'] ?? ''}');
     if (exp.isEmpty && days == null && nb == null && paid == null) return null;
     return ReceiptFacts(
       expiration: exp.isEmpty ? null : exp,
       remainingDays: days,
       newBalance: nb,
       amountPaid: paid,
+      discount: disc != null && disc.isFinite && disc > 0 ? disc : null,
     );
   }
 

@@ -33,7 +33,9 @@
     "29. v2 stays v2: for a layout without v3 keys the resolved output equals the fixtures/1 expected once the v3 keys are removed (stripV3), and every removed key is at its neutral value (gaps 0, sep null, pt/label_pt null, row align null, stack false, line align = its block align, caption_align = qr align, caption_bold false, split false, meta part keys null/false/0, title_pt/title_align null). Both test suites prove it over c01–c17 and c30.",
     "30. compactLayout(raw) → the layout to save, or null when nothing differs from the defaults (the receipt then stays on the v1 renderer). Output: v (clause 17); density ≠ normal; emoji false; mono true; currency ≠ «د.ع»; digits arabic; per element only the props in its caps (FIELD_CAPS / SECTION_CAPS / CONTAINER_CAPS) and only when not default: show false (fields with show cap), label trimmed when ≠ the default label (any string for reserved ids), size ≠ md and only when pt is not set, bold ≠ the default bold, pt, align, row_mode stack|value, gaps > 0, sep, only with 1–4 kinds; section title trimmed when ≠ SECTION_TITLES, show_title false; type titles trimmed when ≠ DEFAULT_TITLES; texts with blank text dropped, renumbered t1..tN, align ≠ center, size ≠ md (only without pt), bold/boxed true, only 1–4 kinds, pt, gaps > 0, sep; order lists only where the resolved order differs, each cut to the shortest list that resolves the same (trailing ids the resolver appends back are removed); unknown top-level keys verbatim; types dropped. Pinned by compact_cases.",
     "31. TEMPLATES / applyTemplate(state, id): state = {paper_size, design (v1 keys), layout}. Result: paper_size = template.paper_size; design = {...design, ...template.v1}; layout = {...layout, v: max(3, layout v), density: template.layout.density, mono: template.layout.mono}. Fields, sections, blocks, texts, titles, order and emoji are untouched (pinned pt stays pinned). Pinned by template_cases (expected and expected_compact).",
-    "32. sanitize_cases come from the server (server/receiptDesign.js cleanLayout, copied verbatim): each is {name, note, layout or design, expect} — expect = the cleaned layout (or null) of mergeDesign(design ?? {layout}, null) — or {name, note, layout or design, error: {code, path}} (HTTP 400; messages are Arabic and not pinned). Server rules: strict when layout.v is a number >= 3 (only 3 is accepted); null on an optional key = absent; lengths in code points after NFC + cleanStr, over the limit = LAYOUT_TOO_LONG (never cut); every /\\{([a-z_]+)\\}/ token in labels, section titles, type titles, texts and the caption must be in VAR_IDS (else LAYOUT_UNKNOWN_VAR); paths are dotted with [i] (fields.username.pt, texts[1].text, order.package[0], design.<key>); cleaned v3 layout <= LIMITS3.layoutBytes. Save protocol: GET data.updated_at (ISO UTC, null without a row); POST sends if_updated_at (the loaded value, null included) and gets the new updated_at back; 409 STALE_DESIGN when the stored row changed since; 409 LAYOUT_NEWER when no token is sent and a stored v>=3 layout would be dropped or downgraded; 413 BODY_TOO_BIG above 1 MB. Clients do not run the server cleaner; they check that compactLayout keeps the MEANING of every valid case (the same resolved receipt for all five kinds) — not its bytes, because compactLayout also drops default values and trims order lists. The server pins its tokens to these (PT_STEPS, SEPS, ROW_MODES, DIGITS, BLOCK_IDS, CONTAINER_IDS, ROW_FIELD_IDS, TEXT_POS3, VAR_IDS, FIELD_CAPS, SECTION_CAPS, CONTAINER_CAPS, TEXT_CAPS, LIMITS3, V1_ALL_DEFAULTS == sanitizeV1({}))."
+    "32. sanitize_cases come from the server (server/receiptDesign.js cleanLayout, copied verbatim): each is {name, note, layout or design, expect} — expect = the cleaned layout (or null) of mergeDesign(design ?? {layout}, null) — or {name, note, layout or design, error: {code, path}} (HTTP 400; messages are Arabic and not pinned). Server rules: strict when layout.v is a number >= 3 (only 3 is accepted); null on an optional key = absent; lengths in code points after NFC + cleanStr, over the limit = LAYOUT_TOO_LONG (never cut); every /\\{([a-z_]+)\\}/ token in labels, section titles, type titles, texts and the caption must be in VAR_IDS (else LAYOUT_UNKNOWN_VAR); paths are dotted with [i] (fields.username.pt, texts[1].text, order.package[0], design.<key>); cleaned v3 layout <= LIMITS3.layoutBytes. Save protocol: GET data.updated_at (ISO UTC, null without a row); POST sends if_updated_at (the loaded value, null included) and gets the new updated_at back; 409 STALE_DESIGN when the stored row changed since; 409 LAYOUT_NEWER when no token is sent and a stored v>=3 layout would be dropped or downgraded; 413 BODY_TOO_BIG above 1 MB. Clients do not run the server cleaner; they check that compactLayout keeps the MEANING of every valid case (the same resolved receipt for all five kinds) — not its bytes, because compactLayout also drops default values and trims order lists. The server pins its tokens to these (PT_STEPS, SEPS, ROW_MODES, DIGITS, BLOCK_IDS, CONTAINER_IDS, ROW_FIELD_IDS, TEXT_POS3, VAR_IDS, FIELD_CAPS, SECTION_CAPS, CONTAINER_CAPS, TEXT_CAPS, LIMITS3, V1_ALL_DEFAULTS == sanitizeV1({})).",
+    "33. Payment discount («تسديد بخصم», 8 Dec 2026). input.discount = the discount granted with this debt payment (a positive number; absent, null or ≤ 0 = none). The reserved row discount_amount now resolves on the kinds of RESERVED_FIELD_DEFS.discount_amount (only payment) when discount > 0: visible = fields.discount_amount.show !== false and (only absent or kind ∈ only); label, size, bold, pt, align, row_mode, gaps and sep exactly as any row (clauses 6, 7, 22–26) with the defaults of RESERVED_FIELD_DEFS.discount_amount (label 'الخصم', bold true, ltr false); value = money(discount) (clause 27); tone null. Placement: when the amount row prints, the discount row comes right after it in the amount's section, whatever the order lists say (the designer keeps reserved rows after the visible ones); when the amount row does not print (hidden, no amount, or its section off/only), discount_amount keeps its own place in the section order (by default the end of the transaction section). Any other kind, or no discount ⇒ no row, so every receipt without a discount resolves exactly as before. old_debt and card_tail still resolve to no row. No new variable (the server's VAR_IDS are unchanged). Pinned by c31–c40.",
+    "34. Outside the resolver (each side pins it in its own tests): the v1 renderer (a design without layout) prints a row 'الخصم' = money(discount) right after 'المبلغ المسدَّد' on a payment with discount > 0. The v4 grid: total_amount on a payment = |min(0, newBalance − amount − discount)| (the debt before the payment; discount 0 when absent); and a payment with a discount gets one extra full-width row after the first visible row that has a field cell paid_amount or amount (and after the rows of amount_words cells only that follow it): a field cell labelled 'الخصم' with value money(discount, currency), the anchor cell's style and label_style, label_pos 'top' when the anchor's is 'top' else 'start'; no such anchor ⇒ no row. The archive keeps it: the receipt payload (POST /printed-receipts payload.discount) and the server's archived receipt (discount) for a payment with a discount."
   ],
   "tokens": {
     "KINDS": [
@@ -932,6 +934,19 @@
       "discount_amount",
       "card_tail"
     ],
+    "RESERVED_FIELD_DEFS": {
+      "discount_amount": {
+        "group": "transaction",
+        "label": "الخصم",
+        "bold": true,
+        "ltr": false,
+        "mode": "row",
+        "v1": null,
+        "kinds": [
+          "payment"
+        ]
+      }
+    },
     "ALL_FIELD_IDS": [
       "shop_name",
       "shop_address",
@@ -17700,6 +17715,3333 @@
             "bold": false,
             "boxed": false,
             "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c31_payment_discount_default",
+      "note": "Clause 33: debt 60,000, paid 50,000 with a 10,000 discount, defaults (no layout) ⇒ «الخصم 10,000» right after «المبلغ المسدَّد»; balance 0 ⇒ «الرصيد».",
+      "design": {},
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 50000,
+        "partialAmount": null,
+        "newBalance": 0,
+        "discount": 10000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "amount",
+                "label": "المبلغ المسدَّد",
+                "value": "50,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "discount_amount",
+                "label": "الخصم",
+                "value": "10,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "balance_credit",
+                "label": "الرصيد",
+                "value": "0 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c32_payment_discount_follows_moved_amount",
+      "note": "Clause 33: the designer moved the amount to the end of المعاملة and wrote the reserved rows after it; the discount still follows the amount (its own label/pt/sep apply).",
+      "design": {
+        "layout": {
+          "v": 3,
+          "order": {
+            "transaction": [
+              "payment_type",
+              "cash_paid",
+              "balance_debt",
+              "balance_credit",
+              "amount",
+              "old_debt",
+              "discount_amount",
+              "card_tail"
+            ]
+          },
+          "fields": {
+            "discount_amount": {
+              "label": "خصم خاص",
+              "pt": 9,
+              "sep": "dotted"
+            }
+          }
+        }
+      },
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 20000,
+        "partialAmount": null,
+        "newBalance": -15000,
+        "discount": 5000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "balance_debt",
+                "label": "الدين المتبقّي",
+                "value": "15,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": "debt",
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "amount",
+                "label": "المبلغ المسدَّد",
+                "value": "20,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "discount_amount",
+                "label": "خصم خاص",
+                "value": "5,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": 9,
+                "label_pt": 8,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": "dotted"
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c33_payment_discount_amount_in_package",
+      "note": "Clause 33: the amount was moved into the package section ⇒ the discount follows it there; المعاملة keeps the balance only.",
+      "design": {
+        "layout": {
+          "v": 3,
+          "order": {
+            "package": [
+              "package_name",
+              "amount"
+            ]
+          }
+        }
+      },
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 50000,
+        "partialAmount": null,
+        "newBalance": 0,
+        "discount": 10000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "amount",
+                "label": "المبلغ المسدَّد",
+                "value": "50,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "discount_amount",
+                "label": "الخصم",
+                "value": "10,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "balance_credit",
+                "label": "الرصيد",
+                "value": "0 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c34_payment_discount_amount_hidden",
+      "note": "Clause 33: amount hidden ⇒ the discount keeps its own place (end of المعاملة, after the balance).",
+      "design": {
+        "layout": {
+          "v": 3,
+          "fields": {
+            "amount": {
+              "show": false
+            }
+          }
+        }
+      },
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 20000,
+        "partialAmount": null,
+        "newBalance": -15000,
+        "discount": 5000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "balance_debt",
+                "label": "الدين المتبقّي",
+                "value": "15,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": "debt",
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "discount_amount",
+                "label": "الخصم",
+                "value": "5,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c35_payment_discount_hidden",
+      "note": "Clause 33: fields.discount_amount.show false ⇒ no discount row; the rest as before.",
+      "design": {
+        "layout": {
+          "v": 3,
+          "fields": {
+            "discount_amount": {
+              "show": false
+            }
+          }
+        }
+      },
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 50000,
+        "partialAmount": null,
+        "newBalance": 0,
+        "discount": 10000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "amount",
+                "label": "المبلغ المسدَّد",
+                "value": "50,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "balance_credit",
+                "label": "الرصيد",
+                "value": "0 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c36_payment_discount_zero",
+      "note": "Clause 33: discount 0 ⇒ no row (same as a payment without a discount).",
+      "design": {},
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 20000,
+        "partialAmount": null,
+        "newBalance": -5000,
+        "discount": 0,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "amount",
+                "label": "المبلغ المسدَّد",
+                "value": "20,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "balance_debt",
+                "label": "الدين المتبقّي",
+                "value": "5,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": "debt",
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c37_activation_discount_ignored",
+      "note": "Clause 33: a discount on another kind resolves to no row (payment only).",
+      "design": {},
+      "input": {
+        "kind": "activation",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": 30
+        },
+        "paymentType": "cash",
+        "amount": 35000,
+        "partialAmount": null,
+        "newBalance": 0,
+        "discount": 5000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تفعيل",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "days_remaining",
+                "label": "الأيام المتبقّية",
+                "value": "30 يوم",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "payment_type",
+                "label": "طريقة الدفع",
+                "value": "نقدي",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "amount",
+                "label": "المبلغ",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "balance_credit",
+                "label": "الرصيد",
+                "value": "0 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c38_payment_discount_only_activation",
+      "note": "Clause 33: fields.discount_amount.only = [activation] ⇒ hidden on the payment receipt.",
+      "design": {
+        "layout": {
+          "v": 3,
+          "fields": {
+            "discount_amount": {
+              "only": [
+                "activation"
+              ]
+            }
+          }
+        }
+      },
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 50000,
+        "partialAmount": null,
+        "newBalance": 0,
+        "discount": 10000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "amount",
+                "label": "المبلغ المسدَّد",
+                "value": "50,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "balance_credit",
+                "label": "الرصيد",
+                "value": "0 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c39_payment_discount_transaction_off",
+      "note": "Clause 33: show_transaction_info false ⇒ neither the amount nor the discount (no transaction section).",
+      "design": {
+        "show_transaction_info": false
+      },
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 50000,
+        "partialAmount": null,
+        "newBalance": 0,
+        "discount": 10000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "c40_payment_discount_value_mode",
+      "note": "Clause 33: row_mode value ⇒ label null; size lg ⇒ scale 1.2; bold false kept.",
+      "design": {
+        "layout": {
+          "v": 3,
+          "fields": {
+            "discount_amount": {
+              "row_mode": "value",
+              "size": "lg",
+              "bold": false
+            }
+          }
+        }
+      },
+      "input": {
+        "kind": "payment",
+        "shopName": "مكتب النور للإنترنت",
+        "shopAddress": "النجف — حيّ الأمير",
+        "shopPhone": "0780 111 2222",
+        "footerText": null,
+        "issuedText": "2026-12-08 11:30",
+        "receiptId": "No. 00041",
+        "receiptNoText": "00041",
+        "issuer": "admin@najaf",
+        "hasLogo": false,
+        "hasQr": false,
+        "subscriber": {
+          "name": "علي حسن",
+          "username": "ali1@najaf",
+          "phone": "07701000001",
+          "packageName": "Plus 50M",
+          "sasPackageName": "PLUS",
+          "packagePrice": 35000,
+          "expiration": "2026-12-01 10:05:00",
+          "remainingDays": null
+        },
+        "paymentType": null,
+        "amount": 50000,
+        "partialAmount": null,
+        "newBalance": 0,
+        "discount": 10000,
+        "sale": null
+      },
+      "expected": {
+        "density": "normal",
+        "emoji": true,
+        "mono": false,
+        "label_align": "right",
+        "value_align": "left",
+        "blocks": [
+          {
+            "t": "shop_name",
+            "text": "مكتب النور للإنترنت",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "shop_lines",
+            "lines": [
+              {
+                "id": "shop_address",
+                "text": "النجف — حيّ الأمير",
+                "ltr": false,
+                "icon": "pin",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "shop_phone",
+                "text": "0780 111 2222",
+                "ltr": true,
+                "icon": "phone",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "title",
+            "text": "وصل تسديد دين",
+            "scale": 1,
+            "bold": true,
+            "align": "center",
+            "pt": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "meta",
+            "no": "#No. 00041",
+            "at": "2026-12-08 11:30",
+            "split": false,
+            "no_align": null,
+            "at_align": null,
+            "no_pt": null,
+            "at_pt": null,
+            "no_bold": false,
+            "at_bold": false,
+            "no_gap_before": 0,
+            "no_gap_after": 0,
+            "at_gap_before": 0,
+            "at_gap_after": 0,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "subscriber",
+            "title": "المشترك",
+            "rows": [
+              {
+                "id": "subscriber_name",
+                "label": "الاسم",
+                "value": "علي حسن",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "username",
+                "label": "اسم المستخدم",
+                "value": "ali1@najaf",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "phone",
+                "label": "الهاتف",
+                "value": "07701000001",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "package",
+            "title": "الباقة",
+            "rows": [
+              {
+                "id": "package_name",
+                "label": "الباقة",
+                "value": "Plus 50M",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "package_price",
+                "label": "سعر الباقة",
+                "value": "35,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "expiry_date",
+                "label": "تاريخ الانتهاء",
+                "value": "2026-12-01 10:05",
+                "ltr": true,
+                "bold": false,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "section",
+            "id": "transaction",
+            "title": "المعاملة",
+            "rows": [
+              {
+                "id": "amount",
+                "label": "المبلغ المسدَّد",
+                "value": "50,000 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "discount_amount",
+                "label": null,
+                "value": "10,000 د.ع",
+                "ltr": false,
+                "bold": false,
+                "scale": 1.2,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "balance_credit",
+                "label": "الرصيد",
+                "value": "0 د.ع",
+                "ltr": false,
+                "bold": true,
+                "scale": 1,
+                "tone": null,
+                "align": null,
+                "stack": false,
+                "pt": null,
+                "label_pt": null,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "title_pt": null,
+            "title_align": null,
+            "gap_before": 0,
+            "gap_after": 0,
+            "sep": null
+          },
+          {
+            "t": "footer",
+            "lines": [
+              {
+                "id": "issuer",
+                "text": "أصدره: admin@najaf",
+                "icon": null,
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              },
+              {
+                "id": "footer_text",
+                "text": "شكراً لاختياركم خدماتنا",
+                "icon": "pray",
+                "scale": 1,
+                "bold": false,
+                "align": "center",
+                "pt": null,
+                "stack": false,
+                "gap_before": 0,
+                "gap_after": 0,
+                "sep": null
+              }
+            ],
+            "align": "center",
             "gap_before": 0,
             "gap_after": 0,
             "sep": null

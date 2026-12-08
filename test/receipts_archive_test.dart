@@ -560,6 +560,31 @@ void main() {
       expect(fake.calls, hasLength(2));
       expect(server.archivedAgain, 0);
     });
+
+    testWidgets('«تسديد بخصم» (٨ ديسمبر): الخصم المؤرشف يُطبع — الوصل أطول بصفّ «الخصم»، وبلا خصمٍ كما كان', (t) async {
+      ArchivedReceipt pay(num? d) => ArchivedReceipt(
+            id: 3102,
+            receiptNo: 125,
+            kind: ReceiptKind.payment,
+            issuedAt: DateTime.utc(2026, 12, 8, 8, 30),
+            printedAt: DateTime.utc(2026, 12, 8, 8, 30),
+            username: 'haider.s@najaf',
+            name: 'حيدر سالم',
+            amount: 50000,
+            newBalance: 0,
+            discount: d,
+            issuer: 'مكتب النجف',
+          );
+      final heights = <double>[];
+      for (final d in <num?>[null, 10000]) {
+        late PrintResult r;
+        await t.runAsync(() async => r = await ReceiptService.printArchived(pay(d)));
+        expect(r.ok, isTrue);
+        heights.add(fake.last!.format.height);
+      }
+      expect(heights[1], greaterThan(heights[0]), reason: 'صفّ «الخصم» طُبع');
+      expect(server.archivedAgain, 0);
+    });
   });
 
   group('الشاشة', () {

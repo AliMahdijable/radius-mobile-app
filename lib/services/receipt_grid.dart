@@ -313,8 +313,10 @@ Map<String, String> gridVars(ReceiptInput input, [String currency = receiptDefau
   num? total;
   num? remaining;
   if (kind == 'payment') {
-    // الدين قبل الدفع = بعده − المدفوع (سالبٌ = دين)
-    total = amount != null && nb != null ? (nb - amount < 0 ? (nb - amount).abs() : 0) : amount;
+    // الدين قبل الدفع = بعده − المدفوع − الخصم (سالبٌ = دين) — «تسديد بخصم»: من أصل 60,000 استلام 50,000 والمتبقّي 0 (الخصم 10,000)
+    final disc = input.discount;
+    final num off = disc != null && disc.isFinite && disc > 0 ? disc : 0;
+    total = amount != null && nb != null ? (nb - amount - off < 0 ? (nb - amount - off).abs() : 0) : amount;
     remaining = nb != null ? (nb < 0 ? nb.abs() : 0) : null;
   } else if (kind == 'activation' || kind == 'extension') {
     // المتبقّي = ما على المشترك بعد العمليّة كلّه (دينه السابق + الباقي منها) حين يُعرف رصيده بعدها — لا الباقي من هذه العمليّة
@@ -335,6 +337,43 @@ Map<String, String> gridVars(ReceiptInput input, [String currency = receiptDefau
   for (final v in gridVariables) {
     if (!v.kinds.contains(kind)) out[v.id] = '';
   }
+  return out;
+}
+
+/// «الخصم» في وصل الشبكة (٨ ديسمبر — «تسديد بخصم»؛ = GRID_DISCOUNT_LABEL في الموقع).
+final String gridDiscountLabel = tl('الخصم');
+
+/// خانات المبلغ التي يلحقها سطر الخصم، وخانة التفقيط التي تبقى ملاصقةً لمبلغها.
+const Set<String> _discountAnchors = {'paid_amount', 'amount'};
+bool _isWordsRow(GridRow r) => r.cells.isNotEmpty && r.cells.every((c) => c.type == 'field' && c.varId == 'amount_words');
+bool _isDiscountAnchor(GridCell c) => c.type == 'field' && c.varId != null && _discountAnchors.contains(c.varId);
+
+/// صفوف الوصل كما تُطبع (= gridRowsFor في الموقع؛ بند العقد 34): المرئيّة لهذا النوع (only)، ومعها — لوصل التسديد بخصم — صفٌّ
+/// «الخصم» لم يرسمه الوكيل: الشبكة لا تعرف متغيّراً للخصم، والمستلم وحده بلا خصمه لا يُقرأ. مكانه بعد أوّل صفٍّ فيه خانة المبلغ
+/// المستلم أو المبلغ (وبعد صفّ التفقيط الملاصق له إن تلاه)، بنمط تلك الخانة وعرضٍ كامل؛ وبلا خانة مبلغٍ لا صفّ.
+/// vars = متغيّرات الصفّ (الخصم يُرسم بخانة «المستلم» نفسها وقيمتها الخصم).
+List<({GridRow row, Map<String, String> vars})> gridRowsFor(
+    GridLayout l, ReceiptInput input, Map<String, String> vars, String currency) {
+  final rows = [for (final r in l.rows) if (r.only.isEmpty || r.only.contains(input.kind)) r];
+  final out = [for (final r in rows) (row: r, vars: vars)];
+  final disc = input.discount;
+  if (input.kind != 'payment' || disc == null || !disc.isFinite || disc <= 0) return out;
+  final at = rows.indexWhere((r) => r.cells.any(_isDiscountAnchor));
+  if (at < 0) return out;
+  final anchor = rows[at].cells.firstWhere(_isDiscountAnchor);
+  var after = at;
+  while (after + 1 < rows.length && _isWordsRow(rows[after + 1])) {
+    after++;
+  }
+  final cell = GridCell(
+    type: 'field',
+    varId: 'paid_amount',
+    label: gridDiscountLabel,
+    labelPos: anchor.labelPos == 'top' ? 'top' : 'start',
+    style: anchor.style,
+    labelStyle: anchor.labelStyle,
+  );
+  out.insert(after + 1, (row: GridRow(cells: [cell]), vars: {...vars, 'paid_amount': _money(disc, currency)}));
   return out;
 }
 

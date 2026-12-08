@@ -91,6 +91,7 @@ class ReceiptDoc {
     this.amount,
     this.partialAmount,
     this.newBalance,
+    this.discount,
     this.qrUrl,
     this.issuer,
     this.sale,
@@ -121,6 +122,10 @@ class ReceiptDoc {
 
   /// رصيد المشترك بعد العمليّة: سالبٌ = دين.
   final num? newBalance;
+
+  /// «تسديد بخصم» (٨ ديسمبر): ما خصمه الخادم مع هذا التسديد (ردّه `data.discount`) — سطر «الخصم» تحت المبلغ المسدَّد.
+  /// null/٠ ⇒ الوصل كما كان. وصل التسديد وحده.
+  final num? discount;
   final String? qrUrl;
 
   /// «أصدره: …» — اسم الموظّف إن طبع موظّف، وإلّا يوزر المدير.
@@ -160,6 +165,9 @@ class ReceiptDoc {
       }
     } else if (kind == ReceiptKind.payment && amount != null) {
       rows.add((tl('المبلغ المسدَّد'), ReceiptPdf.money(amount!), null));
+      // «تسديد بخصم»: الخصم تحت المبلغ — بلا خصمٍ لا شيء (بصمات v1 كما هي)
+      final d = discount;
+      if (d != null && d > 0) rows.add((tl('الخصم'), ReceiptPdf.money(d), null));
     }
     final b = newBalance;
     if (b != null) {

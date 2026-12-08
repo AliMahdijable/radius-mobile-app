@@ -22,7 +22,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// نقيّ: لا ساعة ولا شبكة ولا واجهة — الوقت والرقم يصلان نصّاً جاهزاً، وما لا يُفهم من التصميم افتراضيّ (لا رمي أبداً).
 
 /// بصمة sha256 لملفّ التثبيت المشترك — هي نفسها `RECEIPT_FIXTURES_SHA256` في الموقع.
-const String receiptFixturesSha256 = '3e7c3193edfc68c4b732a25ac80919e0521b11c89d3c338740194421966ec37b';
+const String receiptFixturesSha256 = '0cbd0ff04476b3b9d28421bbfcde06c9899a60a3c45ba552f420b5697c0b6187';
 
 // ───────────────────────── الثوابت المشتركة (tokens في ملفّ التثبيت) ─────────────────────────
 
@@ -144,7 +144,7 @@ const List<String> receiptFieldIds = [
   'qr_caption', 'issuer', 'footer_text',
 ];
 
-/// محجوزة للمرحلة ٢ (يحفظها الخادم، ولا تُطبع بعد).
+/// محجوزة للمرحلة ٢ (يحفظها الخادم، والمصمّم لا يعرضها). discount_amount وحده يُطبع: «الخصم» بوصل التسديد بخصم (بند 33).
 const List<String> receiptReservedFieldIds = ['old_debt', 'discount_amount', 'card_tail'];
 
 /// كلّ معرّفات الحقول التي يقبلها الخادم (٢١ + ٣ محجوزة) — بترتيبه القانونيّ.
@@ -178,6 +178,15 @@ final Map<String, ReceiptFieldDef> receiptFieldDefs = {
       ReceiptFieldDef('footer', tl('أصدره'), bold: false, ltr: false, mode: 'inline', v1: 'show_manager_signature', kinds: _kAll),
   'footer_text': ReceiptFieldDef('footer', '', bold: false, ltr: false, mode: 'none', kinds: _kAll),
 };
+
+/// المحجوزة التي تُطبع، بافتراضيّات صفّها كـ[receiptFieldDefs] (بند 33 — «تسديد بخصم»، ٨ ديسمبر): «الخصم» بوصل التسديد
+/// حين يُمنح خصم. old_debt وcard_tail لا تُطبع بعد.
+final Map<String, ReceiptFieldDef> receiptReservedFieldDefs = {
+  'discount_amount': ReceiptFieldDef('transaction', tl('الخصم'), bold: true, ltr: false, mode: 'row', kinds: const ['payment']),
+};
+
+/// افتراضيّات الحقل: [receiptFieldDefs]، أو [receiptReservedFieldDefs] للمحجوز الذي يُطبع.
+ReceiptFieldDef? receiptFieldDefOf(String id) => receiptFieldDefs[id] ?? receiptReservedFieldDefs[id];
 
 /// تسمياتٌ افتراضيّة تتغيّر بالحال (ما لم يكتب الوكيل تسميته).
 const Map<String, String> receiptLabelVariants = {'amount_payment': 'المبلغ المسدَّد', 'balance_zero': 'الرصيد'};
@@ -715,6 +724,7 @@ Map<String, Object?> receiptLayoutTokens() => {
       'CONTAINER_IDS': receiptContainerIds,
       'BODY_SECTION_IDS': receiptBodySections,
       'RESERVED_FIELD_IDS': receiptReservedFieldIds,
+      'RESERVED_FIELD_DEFS': {for (final e in receiptReservedFieldDefs.entries) e.key: e.value.toJson()},
       'ALL_FIELD_IDS': receiptAllFieldIds,
       'ROW_FIELD_IDS': receiptRowFieldIds,
       'ROW_FIELD_SECTION': receiptRowFieldSection,
@@ -1180,6 +1190,7 @@ class ReceiptInput {
     this.amount,
     this.partialAmount,
     this.newBalance,
+    this.discount,
     this.sale,
   });
 
@@ -1211,6 +1222,9 @@ class ReceiptInput {
 
   /// بعد العمليّة: سالبٌ = دين.
   final num? newBalance;
+
+  /// «تسديد بخصم» (بند 33): ما خُصم من دين المشترك مع هذا التسديد — موجب؛ null/≤0 = بلا خصم. وصل التسديد وحده.
+  final num? discount;
   final ReceiptInputSale? sale;
 
   static String? _s(Object? v) => v is String ? v : (v is num && v.isFinite ? _jsNum(v) : null);
@@ -1245,6 +1259,7 @@ class ReceiptInput {
       amount: _num(j['amount']),
       partialAmount: _num(j['partialAmount']),
       newBalance: _num(j['newBalance']),
+      discount: _num(j['discount']),
       sale: sale is Map
           ? ReceiptInputSale(
               lines: [
@@ -1960,18 +1975,18 @@ class ReceiptResolver {
     ReceiptBlockStyle blk(String id) => l.blocks[id] ?? const ReceiptBlockStyle();
     ReceiptSectionStyle sec(String id) => l.sections[id] ?? const ReceiptSectionStyle();
     bool visible(String id) {
-      final v1 = receiptFieldDefs[id]!.v1;
+      final v1 = receiptFieldDefOf(id)!.v1;
       return (v1 != null ? sw(v1) : st(id).show != false) && kindOk(st(id).only);
     }
 
     /// الحجم النسبيّ — لا أثر له حين يُثبَّت pt.
     num scale(String id) => st(id).pt != null ? 1 : receiptSizeScale[st(id).size ?? 'md']!;
-    bool bold(String id) => st(id).bold ?? receiptFieldDefs[id]!.bold;
+    bool bold(String id) => st(id).bold ?? receiptFieldDefOf(id)!.bold;
     String mode(String id) => st(id).rowMode ?? 'line';
 
     /// التسمية: المخصّصة مشذّبة ('' = بلا تسمية)؛ وبمتغيّراتٍ تُملأ — وإن خفيت فالافتراضيّة (لا يُخفى صفٌّ بتسميته).
     String labelOf(String id, [String? fallback]) {
-      final def = fallback ?? receiptFieldDefs[id]!.label;
+      final def = fallback ?? receiptFieldDefOf(id)!.label;
       final c = st(id).label;
       if (c == null) return def;
       final t = c.trim();
@@ -1997,7 +2012,7 @@ class ReceiptResolver {
         id: id,
         label: label == '' ? null : label,
         value: value,
-        ltr: receiptFieldDefs[id]!.ltr,
+        ltr: receiptFieldDefOf(id)!.ltr,
         bold: bold(id),
         scale: scale(id),
         tone: tone,
@@ -2063,9 +2078,14 @@ class ReceiptResolver {
     final nb = _num(input.newBalance);
     final pay = receiptPaymentLabels.containsKey(input.paymentType) ? input.paymentType : null;
     final actExt = kind == 'activation' || kind == 'extension';
+    final disc = _num(input.discount);
 
-    /// صفّ الحقل في هذا الوصل (أهليّته بالنوع والقيمة كما كانت) أو null؛ المحجوزة null في المرحلة ١.
+    /// صفّ الحقل في هذا الوصل (أهليّته بالنوع والقيمة كما كانت) أو null. المحجوزة null، إلّا «الخصم» بوصل التسديد بخصم (بند 33).
     RRow? rowFor(String id) {
+      if (id == 'discount_amount') {
+        final def = receiptReservedFieldDefs['discount_amount'];
+        return def != null && def.kinds.contains(kind) && disc != null && disc > 0 && visible(id) ? row(id, money(disc)) : null;
+      }
       if (!receiptFieldIds.contains(id)) return null;
       if (!visible(id)) return null;
       switch (id) {
@@ -2169,12 +2189,27 @@ class ReceiptResolver {
         if (note.isNotEmpty) blocks.add(RSaleNote('${receiptSaleLabels['note']}: $note'));
         return;
       }
+      bool printed(String sid) => sw(_sectionSwitch[sid]!) && kindOk(sec(sid).only);
+      // «الخصم» يلي صفّ المبلغ أينما طُبع (بند 33) — ترتيب المصمّم يضع المحجوزة بعد الظاهرة، والخصم مكانه مع المبلغ؛ وبلا صفّ مبلغٍ
+      // يُطبع فمكانه في ترتيب قسمه.
+      final discRow = rowFor('discount_amount');
+      String? amountHome;
+      if (discRow != null && rowFor('amount') != null) {
+        for (final sid in l.bodyOrder) {
+          if (printed(sid) && (l.sectionFields[sid] ?? const <String>[]).contains('amount')) {
+            amountHome = sid;
+            break;
+          }
+        }
+      }
       for (final sid in l.bodyOrder) {
-        if (sw(_sectionSwitch[sid]!) && kindOk(sec(sid).only)) {
+        if (printed(sid)) {
           final rows = <RRow>[];
           for (final id in l.sectionFields[sid] ?? const <String>[]) {
+            if (id == 'discount_amount' && amountHome != null) continue;
             final r = rowFor(id);
             if (r != null) rows.add(r);
+            if (id == 'amount' && r != null && discRow != null && amountHome == sid) rows.add(discRow);
           }
           if (rows.isNotEmpty) blocks.add(sectionBlock(sid, rows));
         }
@@ -2409,6 +2444,7 @@ class ReceiptResolver {
           amount: i.amount,
           partialAmount: i.partialAmount,
           newBalance: i.newBalance,
+          discount: i.discount,
           sale: i.sale,
         );
 }

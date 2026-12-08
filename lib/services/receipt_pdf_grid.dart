@@ -155,12 +155,13 @@ class ReceiptGridBody {
 
   pw.Widget build() {
     final input = receiptInputOf(d, hasLogo: logo != null);
-    final vars = gridVars(input, layout.currency ?? receiptDefaultCurrency);
+    final currency = layout.currency ?? receiptDefaultCurrency;
+    final vars = gridVars(input, currency);
     final def = gridDefaults(d.look.design);
     final rows = <pw.Widget>[];
-    for (final r in layout.rows) {
-      if (r.only.isNotEmpty && !r.only.contains(input.kind)) continue;
-      final w = _row(r, vars, def);
+    // المرئيّة لهذا النوع، ومعها صفّ «الخصم» لوصل التسديد بخصم (gridRowsFor)
+    for (final x in gridRowsFor(layout, input, vars, currency)) {
+      final w = _row(x.row, x.vars, def);
       if (w != null) rows.add(w);
     }
     final body = pw.Directionality(

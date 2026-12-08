@@ -99,6 +99,7 @@ class ReceiptService {
       amount: f?.amountPaid ?? paid,
       expiration: sub.expiration,
       newBalance: f?.newBalance,
+      discount: f?.discount,
     );
   }
 
@@ -144,6 +145,7 @@ class ReceiptService {
         amount: r.amount,
         partialAmount: r.pay == ReceiptPay.partial ? r.partialAmount : null,
         newBalance: r.newBalance,
+        discount: kind == ReceiptKind.payment ? r.discount : null,
         qrUrl: qr,
         // «أصدره» من أصدره أوّلاً — لا اسم من يطبع الآن
         issuer: r.issuer,
@@ -251,9 +253,12 @@ class ReceiptService {
     String? expiration,
     int? remainingDays,
     num? newBalance,
+    num? discount,
   }) async {
     try {
       final key = sub.companyKey;
+      // «تسديد بخصم»: وصل التسديد وحده، وبخصمٍ موجب وحده (غيره ⇒ الوصل وحمولته كما كانا)
+      final disc = kind == ReceiptKind.payment && discount != null && discount > 0 ? discount : null;
       final merged = MergedMode.companyOf(key);
       final idx = sub.idx;
       // شركة المشترك صراحةً (CompanyRoute.pin): بلا مفتاح ⇒ المفتوحة — لا قسمٌ ظاهرٌ لغيرها، ولا كتابةٌ ضمنيّة على مشترك
@@ -305,6 +310,7 @@ class ReceiptService {
                       if (pay != null) 'paymentType': pay.name,
                       if (partialAmount != null) 'partialAmount': partialAmount,
                       if (newBalance != null) 'newBalance': newBalance,
+                      if (disc != null) 'discount': disc,
                       if (issuerOf(look, id.issuer) != null) 'issuer': issuerOf(look, id.issuer),
                     },
                   }));
@@ -328,6 +334,7 @@ class ReceiptService {
         amount: amount,
         partialAmount: partialAmount,
         newBalance: newBalance,
+        discount: disc,
         qrUrl: qr,
         issuer: issuerOf(look, id.issuer),
       );

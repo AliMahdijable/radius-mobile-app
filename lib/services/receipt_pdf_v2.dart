@@ -51,6 +51,7 @@ ReceiptInput receiptInputOf(ReceiptDoc d, {required bool hasLogo}) {
     amount: d.amount,
     partialAmount: d.partialAmount,
     newBalance: d.newBalance,
+    discount: d.discount,
     sale: s == null
         ? null
         : ReceiptInputSale(
