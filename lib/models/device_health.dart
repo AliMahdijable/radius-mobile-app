@@ -327,12 +327,21 @@ class UbiquitiStatus {
   final int? txBytes;
   final String baseUrl;
 
-  LanPort? get primaryLan => lanPorts.firstWhere(
-        (p) => p.plugged,
-        orElse: () => lanPorts.isEmpty
-            ? const LanPort(name: '', speed: null, plugged: false)
-            : lanPorts.first,
-      );
+  /// كيبل المشترك من منافذ الجهاز: أوّل منفذٍ موصولٍ **بسرعةٍ معروفة**، ثمّ أوّل موصول (airOS 5 لا يصدّر سرعة)، ثمّ الأوّل.
+  ///
+  /// «نانو بمنفذين» (٩ ديسمبر — المالك مع صورة «ETH0 · مفصول» و«ETH1 · 100 Mbps»): NanoStation قدرتها على Main بلا رابط بيانات والراوتر
+  /// على Secondary ⇒ الحكم من المنفذ الذي عليه الرابط. وموصولٌ بسرعة صفر (`plugged:1, speed:0` ⇒ سرعةٌ مجهولة هنا) لا يغلب منفذاً برابطٍ
+  /// حقيقيّ. قاعدة الخادم نفسها (server/connVpn/prober.js readingOf ‏b8f56bbe) — الهاتف والـVPN يحكمان على الكيبل نفسه.
+  LanPort? get primaryLan {
+    if (lanPorts.isEmpty) return const LanPort(name: '', speed: null, plugged: false);
+    for (final p in lanPorts) {
+      if (p.plugged && !p.speedUnknown) return p;
+    }
+    for (final p in lanPorts) {
+      if (p.plugged) return p;
+    }
+    return lanPorts.first;
+  }
 
   bool get lanUp => primaryLan?.plugged ?? false;
   String? get lanSpeedShort =>

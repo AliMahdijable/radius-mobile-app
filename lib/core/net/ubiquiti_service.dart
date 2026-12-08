@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../models/device_health.dart';
 import 'device_net.dart';
@@ -403,6 +404,10 @@ class UbiquitiService {
       n.startsWith('ath') ||
       n.startsWith('wlan') ||
       n == 'br0';
+
+  /// `status.cgi` (airOS 6/8) ⇒ لقطة — للاختبار بأجهزةٍ حقيقيّة نموذجاً (المنافذ والإشارة كما يقرؤها الكرت).
+  @visibleForTesting
+  static UbiquitiStatus debugParseStatus(Map<String, dynamic> j, {String base = 'http://test'}) => _parseStatus(j, base);
 
   static UbiquitiStatus _parseStatus(Map<String, dynamic> j, String base) {
     final host = (j['host'] ?? const {}) as Map;
