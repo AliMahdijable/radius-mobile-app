@@ -27,7 +27,8 @@
     "managers": {
      "mode": "off",
      "list": []
-    }
+    },
+    "good_payers": 0
    },
    "counts": {
     "indebt": 8,
@@ -41,6 +42,8 @@
     "skip_package": 0,
     "skip_manager": 0,
     "pending": 0,
+    "ceiling": 0,
+    "good_payer": 0,
     "due_sum": 140000
    },
    "items": [
@@ -66,6 +69,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -95,6 +99,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -124,6 +129,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -152,6 +158,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -180,6 +187,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -208,6 +216,7 @@
      "exempt_until": null,
      "small": true,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -227,6 +236,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -246,6 +256,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -264,7 +275,8 @@
    "sub": "a6",
    "exempt": true,
    "until": null,
-   "reason": null
+   "reason": null,
+   "max_debt": null
   }
  },
  "exempt_days": {
@@ -273,7 +285,8 @@
    "sub": "a4",
    "exempt": true,
    "until": "2026-12-13T09:00:00.000Z",
-   "reason": "مسافر — يسدّد بعد رجوعه"
+   "reason": "مسافر — يسدّد بعد رجوعه",
+   "max_debt": null
   }
  },
  "exempt_page": {
@@ -282,7 +295,8 @@
    "sub": "a5",
    "exempt": true,
    "until": "2026-12-12T09:00:00.000Z",
-   "reason": null
+   "reason": null,
+   "max_debt": null
   }
  },
  "exempt_sub": {
@@ -293,7 +307,8 @@
    "until": "2026-12-12T09:00:00.000Z",
    "reason": null,
    "by": "owner",
-   "at": "2026-12-08T22:34:04.000Z",
+   "at": "2026-12-08T23:06:14.000Z",
+   "max_debt": null,
    "enabled": true,
    "max_days": 365,
    "reason_max": 200
@@ -327,7 +342,8 @@
     "managers": {
      "mode": "off",
      "list": []
-    }
+    },
+    "good_payers": 0
    },
    "counts": {
     "indebt": 8,
@@ -341,6 +357,8 @@
     "skip_package": 0,
     "skip_manager": 0,
     "pending": 0,
+    "ceiling": 0,
+    "good_payer": 0,
     "due_sum": 35000
    },
    "items": [
@@ -366,6 +384,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -386,6 +405,7 @@
      "exempt_until": "2026-12-12T09:00:00.000Z",
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": "2026-12-10T09:00:00.000Z",
      "disabled_by": "owner",
@@ -414,6 +434,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -442,6 +463,7 @@
      "exempt_until": null,
      "small": true,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -461,6 +483,7 @@
      "exempt_until": "2026-12-13T09:00:00.000Z",
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -481,6 +504,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -500,6 +524,7 @@
      "exempt_until": null,
      "small": false,
      "skip": null,
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -522,8 +547,9 @@
      "idx": "4",
      "reason": "مسافر — يسدّد بعد رجوعه",
      "until": "2026-12-13T09:00:00.000Z",
+     "max_debt": null,
      "by": "owner",
-     "at": "2026-12-08T22:34:04.000Z",
+     "at": "2026-12-08T23:06:14.000Z",
      "debt": 35000,
      "name": "زينب كاظم"
     },
@@ -533,8 +559,9 @@
      "idx": "5",
      "reason": null,
      "until": "2026-12-12T09:00:00.000Z",
+     "max_debt": null,
      "by": "owner",
-     "at": "2026-12-08T22:34:04.000Z",
+     "at": "2026-12-08T23:06:14.000Z",
      "debt": 35000
     },
     {
@@ -543,8 +570,9 @@
      "idx": "6",
      "reason": null,
      "until": null,
+     "max_debt": null,
      "by": "owner",
-     "at": "2026-12-08T22:34:04.000Z",
+     "at": "2026-12-08T23:06:14.000Z",
      "debt": 35000
     },
     {
@@ -553,8 +581,9 @@
      "idx": null,
      "reason": null,
      "until": null,
+     "max_debt": null,
      "by": "owner",
-     "at": "2026-12-08T22:34:04.000Z",
+     "at": "2026-12-08T23:06:14.000Z",
      "debt": 0
     }
    ],
@@ -594,7 +623,8 @@
    "managers": {
     "mode": "off",
     "list": []
-   }
+   },
+   "good_payers": 0
   }
  },
  "rule_preview_quiet": {
@@ -610,7 +640,9 @@
     "small": 1,
     "package": 0,
     "manager": 0,
-    "pending": 0
+    "pending": 0,
+    "ceiling": 0,
+    "good": 0
    },
    "sample": [
     {
@@ -680,7 +712,7 @@
        "rule_id": 1,
        "kind": "missed",
        "planned_at": "2026-12-17T09:00:00.000Z",
-       "at": "2026-12-08T22:34:04.000Z",
+       "at": "2026-12-08T23:06:14.000Z",
        "matched": 0,
        "amount": 0,
        "disabled": 0,
@@ -720,7 +752,8 @@
     "a1",
     "a2",
     "a3"
-   ]
+   ],
+   "max_debt": null
   }
  },
  "exempt_list_ledger": {
@@ -733,8 +766,9 @@
      "idx": "701",
      "reason": null,
      "until": "2026-12-29T09:05:00.000Z",
+     "max_debt": null,
      "by": "owner84",
-     "at": "2026-12-08T22:34:04.000Z",
+     "at": "2026-12-08T23:06:15.000Z",
      "debt": 30000,
      "name": "كرار سلمان"
     }
@@ -778,7 +812,8 @@
     "list": [
      "m2"
     ]
-   }
+   },
+   "good_payers": 0
   }
  },
  "list_skip": {
@@ -816,7 +851,8 @@
      "list": [
       "m2"
      ]
-    }
+    },
+    "good_payers": 0
    },
    "counts": {
     "indebt": 3,
@@ -830,6 +866,8 @@
     "skip_package": 1,
     "skip_manager": 1,
     "pending": 1,
+    "ceiling": 0,
+    "good_payer": 0,
     "due_sum": 0
    },
    "items": [
@@ -855,6 +893,7 @@
      "exempt_until": null,
      "small": false,
      "skip": "unknown",
+     "ceiling": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -863,6 +902,186 @@
     }
    ],
    "total": 1,
+   "offset": 0,
+   "has_more": false
+  }
+ },
+ "exempt_ceiling": {
+  "success": true,
+  "data": {
+   "sub": "c1",
+   "exempt": true,
+   "until": null,
+   "reason": "زبونٌ قديم",
+   "max_debt": 50000
+  }
+ },
+ "list_ceiling": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": true,
+    "mode": "ask",
+    "kinds": {
+     "activation": 7,
+     "sale": null,
+     "manual": null,
+     "old": null
+    },
+    "reenable": "full",
+    "warn": true,
+    "channels": "auto",
+    "scope": "all",
+    "applies_from": "2026-12-29T09:00:00.000Z",
+    "min_amount": 0,
+    "quiet": {
+     "days": [],
+     "dates": [],
+     "until": null
+    },
+    "quiet_now": false,
+    "skip_packages": [],
+    "managers": {
+     "mode": "off",
+     "list": []
+    },
+    "good_payers": 3
+   },
+   "counts": {
+    "indebt": 5,
+    "watch": 2,
+    "warn": 0,
+    "due": 2,
+    "disabled": 0,
+    "exempt": 0,
+    "mismatch": 0,
+    "small": 0,
+    "skip_package": 0,
+    "skip_manager": 0,
+    "pending": 0,
+    "ceiling": 2,
+    "good_payer": 1,
+    "due_sum": 60000
+   },
+   "items": [
+    {
+     "sub": "c2",
+     "username": "c2",
+     "idx": "34",
+     "status": "due",
+     "due_total": 30000,
+     "balance": -30000,
+     "due": [
+      {
+       "id": 20,
+       "cat": "activation",
+       "at": "2026-12-09T09:00:00.000Z",
+       "amount": 30000,
+       "left": 30000,
+       "deadline": "2026-12-16T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "exempt_until": null,
+     "small": false,
+     "skip": null,
+     "ceiling": 20000,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": null
+    },
+    {
+     "sub": "g2",
+     "username": "g2",
+     "idx": "32",
+     "status": "due",
+     "due_total": 30000,
+     "balance": -30000,
+     "due": [
+      {
+       "id": 18,
+       "cat": "activation",
+       "at": "2026-12-09T09:00:00.000Z",
+       "amount": 30000,
+       "left": 30000,
+       "deadline": "2026-12-16T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "exempt_until": null,
+     "small": false,
+     "skip": null,
+     "ceiling": null,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": null
+    },
+    {
+     "sub": "c1",
+     "username": "c1",
+     "idx": "33",
+     "status": "watch",
+     "due_total": 30000,
+     "balance": -30000,
+     "due": [
+      {
+       "id": 19,
+       "cat": "activation",
+       "at": "2026-12-09T09:00:00.000Z",
+       "amount": 30000,
+       "left": 30000,
+       "deadline": "2026-12-16T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "exempt_until": null,
+     "small": true,
+     "skip": null,
+     "ceiling": 50000,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": null
+    },
+    {
+     "sub": "c3",
+     "username": "c3",
+     "idx": "35",
+     "status": "watch",
+     "due_total": 30000,
+     "balance": -30000,
+     "due": [
+      {
+       "id": 21,
+       "cat": "activation",
+       "at": "2026-12-09T09:00:00.000Z",
+       "amount": 30000,
+       "left": 30000,
+       "deadline": "2026-12-16T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "exempt_until": null,
+     "small": true,
+     "skip": null,
+     "ceiling": 30000,
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": null
+    }
+   ],
+   "total": 4,
    "offset": 0,
    "has_more": false
   }

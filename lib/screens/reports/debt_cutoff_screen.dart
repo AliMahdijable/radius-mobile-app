@@ -302,13 +302,20 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
   Future<void> _openExempt(DcExemptTarget target, String title) => _guard(() async {
         final r = await showDcExemptSheet(context, target: target, title: title);
         if (r == null || !mounted) return;
-        _say(r.untilMs != null ? tl('لا يطفى حتى {0}', [dcUntilDay(r.untilMs)]) : tl('صار «لا يطفى أبداً»'));
+        _say(dcExemptSavedText(r));
         setState(() {
           _selecting = false;
           _picked.clear();
         });
         await _load();
       });
+
+  /// «أضف مشتركاً بالبحث» (البند ١): بحث الشركة ⇒ المختار ⇒ ورقة «لا يطفى» له باليوزر ورقمه (من لا دين عليه يُستثنى مسبقاً).
+  Future<void> _addExempt() async {
+    final h = await showDcAddExemptSheet(context);
+    if (h == null || !mounted) return;
+    await _openExempt(DcExemptTarget.subscriber(idx: h.idx, username: h.username), h.name.isNotEmpty ? h.name : h.username);
+  }
 
   void _toggleSelecting() {
     HapticFeedback.selectionClick();
@@ -627,7 +634,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               ),
             ),
           ],
-          if ((_exempts ?? const []).isNotEmpty) ...[
+          if (_exempts != null && (_exempts!.isNotEmpty || _canToggle)) ...[
             const SizedBox(height: Sp.sm),
             _ExemptCard(
               items: _exempts!,
@@ -636,6 +643,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               busy: _busy,
               onToggle: () => setState(() => _exemptOpen = !_exemptOpen),
               onRemove: (sub) => _unexempt(sub),
+              onAdd: _addExempt,
             ),
           ],
         ],
@@ -647,13 +655,24 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
 /// بطاقة «لا يطفى»: كلّ المستثنين الآن (ومنهم من لا دين عليه) — مطويّةٌ بعددهم؛ السطر بالاسم واليوزر وحتى متى والسبب ومن ومتى ودينه،
 /// و«رجّعه ضمن الإيقاف» (مقفلٌ بمكانه بلا «إيقاف الحساب»).
 class _ExemptCard extends StatelessWidget {
-  const _ExemptCard({required this.items, required this.open, required this.canToggle, required this.busy, required this.onToggle, required this.onRemove});
+  const _ExemptCard({
+    required this.items,
+    required this.open,
+    required this.canToggle,
+    required this.busy,
+    required this.onToggle,
+    required this.onRemove,
+    required this.onAdd,
+  });
   final List<DcExemptItem> items;
   final bool open;
   final bool canToggle;
   final bool busy;
   final VoidCallback onToggle;
   final ValueChanged<String> onRemove;
+
+  /// «أضف مشتركاً بالبحث» (البند ١) — بصلاحيّة «إيقاف الحساب» وحدها (البطاقة لا تظهر فارغةً بلا صلاحيّة).
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -677,6 +696,24 @@ class _ExemptCard extends StatelessWidget {
               ],
             ),
           ),
+          if (open && canToggle) ...[
+            const SizedBox(height: Sp.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                key: const ValueKey('dc-exempt-add'),
+                onPressed: busy ? null : onAdd,
+                icon: const Icon(LucideIcons.userPlus300, size: 16),
+                label: Text(tl('أضف مشتركاً بالبحث')),
+              ),
+            ),
+          ],
+          if (open && items.isEmpty)
+            Padding(
+              key: const ValueKey('dc-exempt-empty'),
+              padding: const EdgeInsets.symmetric(vertical: Sp.md),
+              child: Text(tl('لا أحد مستثنىً الآن'), textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textMid)),
+            ),
           if (open)
             for (final x in items) ...[
               const SizedBox(height: Sp.sm),
@@ -705,7 +742,7 @@ class _ExemptCard extends StatelessWidget {
                                 textDirection: (x.name ?? '').isNotEmpty ? null : TextDirection.ltr,
                                 style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
                               ),
-                              ToneChip(key: ValueKey('dc-exempt-badge-${x.sub}'), label: dcExemptBadge(x.untilMs), tone: AppTone.success, dense: true),
+                              ToneChip(key: ValueKey('dc-exempt-badge-${x.sub}'), label: dcExemptBadgeOf(untilMs: x.untilMs, maxDebt: x.maxDebt), tone: AppTone.success, dense: true),
                             ],
                           ),
                         ),
@@ -1048,11 +1085,17 @@ class _DcItemCard extends StatelessWidget {
                     // ٩ ديسمبر: الإعدادات تستثني بالباقة/بالمدير وباقته أو مديره لم تُقرأ بعد ⇒ لا يطفى ولا يُحذَّر حتى تُعرف
                     if (it.skip == 'unknown')
                       ToneChip(key: ValueKey('dc-pending-${it.sub}'), label: tl('تُقرأ باقته ومديره'), tone: AppTone.neutral, dense: true)
+                    // (البند ٥) ضمن سقفه: «ضمن المهلة» عند الخادم ومهلته انتهت ⇒ يُقال سببه
+                    else if (it.small && it.ceiling != null)
+                      ToneChip(key: ValueKey('dc-ceiling-${it.sub}'), label: tl('ضمن سقفه ({0})', [dcIqd(it.ceiling!)]), tone: AppTone.success, dense: true)
                     else if (it.small)
                       ToneChip(key: ValueKey('dc-small-${it.sub}'), label: tl('دون الحدّ الأدنى'), tone: AppTone.neutral, dense: true)
                     else
                       ToneChip(key: ValueKey('dc-status-${it.sub}'), label: dcStatusLabel[s]!, tone: _toneOf(s), dense: true),
                     if (it.exempt) ToneChip(key: ValueKey('dc-exempt-tag-${it.sub}'), label: dcExemptBadge(it.exemptUntilMs), tone: AppTone.success, dense: true),
+                    // تجاوز سقفه ⇒ يُعامل كغيره، والشارة تقول سقفه
+                    if (it.ceiling != null && !it.small)
+                      ToneChip(key: ValueKey('dc-ceiling-over-${it.sub}'), label: dcExemptBadgeOf(maxDebt: it.ceiling), tone: AppTone.neutral, dense: true),
                     if (it.ruleId != null)
                       ToneChip(
                         key: ValueKey('dc-rule-${it.sub}'),
@@ -1568,6 +1611,26 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
           key: const ValueKey('dc-managers-note'),
           style: _mgrsBad ? AppType.muted(color: AppColors.error).copyWith(fontWeight: FontWeight.w700) : muted,
         ),
+        // (البند ٦) «الملتزمون بالدفع»: من سدّد كلّ ديونه بمهلتها خلال آخر 3 أو 6 أشهر لا يُطفأ — خيارٌ يشغّله الوكيل إن أراد
+        const SizedBox(height: Sp.lg),
+        Text(tl('الملتزمون بالدفع لا يُطفؤون'), style: AppType.label()),
+        const SizedBox(height: Sp.x6),
+        Wrap(
+          key: const ValueKey('dc-good-payers'),
+          spacing: Sp.xs,
+          runSpacing: Sp.xs,
+          children: [
+            for (final m in dcGoodPayerChoices)
+              DcDayChip(
+                key: ValueKey('dc-good-payers-$m'),
+                label: m == 3 ? tl('3 أشهر') : m == 6 ? tl('6 أشهر') : tl('بلا'),
+                selected: _draft.goodPayers == m,
+                onTap: () => _set(_draft.copyWith(goodPayers: m)),
+              ),
+          ],
+        ),
+        const SizedBox(height: Sp.x6),
+        Text(tl('من سدّد كلّ ديونه بمهلتها خلال المدّة (دينٌ واحدٌ على الأقلّ) لا يُطفأ — وتأخّرٌ واحد يُخرجه'), style: muted.copyWith(height: 1.5)),
       ],
     );
   }
@@ -1743,12 +1806,14 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
                   key: const ValueKey('dc-preview-indebt'),
                   style: AppType.muted(color: AppColors.textMid),
                 ),
-                if (p.skipPackage + p.skipManager + p.pending > 0)
+                if (p.skipPackage + p.skipManager + p.pending + p.goodPayer + p.ceiling > 0)
                   Text(
                     [
                       if (p.skipPackage > 0) tl('مستثنى بباقته {0}', [p.skipPackage]),
                       if (p.skipManager > 0) tl('بمديره {0}', [p.skipManager]),
                       if (p.pending > 0) tl('تُقرأ باقته {0}', [p.pending]),
+                      if (p.goodPayer > 0) tl('ملتزم {0}', [p.goodPayer]),
+                      if (p.ceiling > 0) tl('ضمن سقفه {0}', [p.ceiling]),
                     ].join(' · '),
                     key: const ValueKey('dc-preview-skip'),
                     style: AppType.muted(color: AppColors.textMid),

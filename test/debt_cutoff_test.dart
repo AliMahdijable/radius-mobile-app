@@ -110,6 +110,8 @@ void main() {
         'quiet': {'days': [], 'dates': [], 'until': null},
         'skip_packages': [],
         'managers': {'mode': 'off', 'list': []},
+        // (البند ٦) «الملتزمون بالدفع»: خادمٌ بلاه ⇒ مطفأ (٠) — كجسم الموقع
+        'good_payers': 0,
       });
     });
 

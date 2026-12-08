@@ -770,13 +770,10 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       context,
       target: DcExemptTarget.subscriber(idx: sub.idx, username: sub.username),
       title: name,
-      current: one.exempt ? (untilMs: one.untilMs, reason: one.reason) : null,
+      current: one.exempt ? (untilMs: one.untilMs, reason: one.reason, maxDebt: one.maxDebt) : null,
     );
     if (r == null || !mounted) return;
-    showSheetSnack(
-      context,
-      !r.exempt ? tl('رجع ضمن الإيقاف') : (r.untilMs != null ? tl('لا يطفى حتى {0}', [dcUntilDay(r.untilMs)]) : tl('صار «لا يطفى أبداً»')),
-    );
+    showSheetSnack(context, dcExemptSavedText(r));
     unawaited(_loadDcExempt());
   }
 
@@ -1676,7 +1673,12 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             icon: LucideIcons.shieldCheck300,
             label: tl('لا يطفى'),
             color: _dcExempt!.exempt ? AppColors.successFill : null,
-            meta: _dcExempt!.exempt ? (_dcExempt!.untilMs != null ? tl('حتى {0}', [dcUntilDay(_dcExempt!.untilMs)]) : tl('أبداً')) : null,
+            // (البند ٥) سقفه ⇒ «سقفه IQD 50,000» (المدّة داخل الورقة)
+            meta: !_dcExempt!.exempt
+                ? null
+                : (_dcExempt!.maxDebt ?? 0) > 0
+                    ? tl('سقفه {0}', [dcIqd(_dcExempt!.maxDebt!)])
+                    : (_dcExempt!.untilMs != null ? tl('حتى {0}', [dcUntilDay(_dcExempt!.untilMs)]) : tl('أبداً')),
             locked: _locked('subscribers.toggle'),
             unavailable: _pageLock,
             onTap: _locked('subscribers.toggle') ? null : _openDcExempt,

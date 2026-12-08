@@ -5,6 +5,7 @@ import '../core/util/arabic_text.dart' show latinDigits;
 import '../core/util/format.dart';
 import '../widgets/delivery_channels.dart';
 import 'api_client.dart';
+import 'company_route.dart';
 
 /// «إيقاف المدينين» (٢٨ نوفمبر — المالك: «يطفى بعد كذا مدة… كل هاي لازم يصير بشكل عمليات اختيارية» ⇒ «تمام» على «يسألك أوّل»؛
 /// ٢٩ نوفمبر: «واضف تحديد ايام معينه هم»، ثمّ «كمل التطبيق»).
@@ -211,6 +212,10 @@ class DcManagersRule {
   Map<String, dynamic> toJson() => mode != 'off' && list.isEmpty ? {'mode': 'off', 'list': <String>[]} : {'mode': mode, 'list': list};
 }
 
+/// «الملتزمون بالدفع»: بلا · 3 أشهر · 6 أشهر.
+const List<int> dcGoodPayerChoices = [0, 3, 6];
+String dcGoodPayersLabel(int m) => m == 3 ? '3 أشهر' : m == 6 ? '6 أشهر' : 'بلا';
+
 /// أقصى ما يقبله الخادم.
 const int dcSkipPackagesMax = 50;
 const int dcManagersMax = 100;
@@ -230,6 +235,7 @@ class DcSettings {
     this.quietNow = false,
     this.skipPackages = const [],
     this.managers = const DcManagersRule(),
+    this.goodPayers = 0,
   });
 
   /// مطفأة بإعدادات الوكيل ⇒ الخادم لا يرسل إلّا من أوقفناه (يرجعون حين يسدّدون أو بيده).
@@ -266,6 +272,9 @@ class DcSettings {
   final List<DcSkipPackage> skipPackages;
   final DcManagersRule managers;
 
+  /// «الملتزمون بالدفع» (البند ٦): 0 بلا، أو 3/6 أشهر — من سدّد كلّ ديونه بمهلتها خلالها لا يُطفأ.
+  final int goodPayers;
+
   bool get auto => mode == 'auto';
 
   static int? _day(Object? x) {
@@ -292,6 +301,7 @@ class DcSettings {
           .whereType<DcSkipPackage>()
           .toList(),
       managers: DcManagersRule.fromJson(m['managers']),
+      goodPayers: dcGoodPayerChoices.contains(_int(m['good_payers'])) ? _int(m['good_payers']) : 0,
     );
   }
 
@@ -306,6 +316,7 @@ class DcSettings {
     DcQuiet? quiet,
     List<DcSkipPackage>? skipPackages,
     DcManagersRule? managers,
+    int? goodPayers,
   }) =>
       DcSettings(
         enabled: enabled,
@@ -321,6 +332,7 @@ class DcSettings {
         quietNow: quietNow,
         skipPackages: skipPackages ?? this.skipPackages,
         managers: managers ?? this.managers,
+        goodPayers: goodPayers ?? this.goodPayers,
       );
 
   DcSettings withKind(DcCat c, int? days) => copyWith(kinds: {...kinds, c: days});
@@ -337,6 +349,7 @@ class DcSettings {
         // الاستثناءان يغيّران العدّ ⇒ بالمعاينة
         'skip_packages': [for (final p in skipPackages) p.toJson()],
         'managers': managers.toJson(),
+        'good_payers': goodPayers,
       };
 
   /// جسم الحفظ: المعاينة ومعها قناة التحذير ('auto' أو قائمة) و«أيّام بلا إطفاء».
@@ -357,6 +370,8 @@ class DcCounts {
     this.skipPackage = 0,
     this.skipManager = 0,
     this.pending = 0,
+    this.ceiling = 0,
+    this.goodPayer = 0,
   });
   final int indebt;
   final int watch;
@@ -376,6 +391,10 @@ class DcCounts {
   final int skipPackage;
   final int skipManager;
   final int pending;
+
+  /// ضمن سقفه (البند ٥) ومستثنىً لالتزامه بالدفع (البند ٦).
+  final int ceiling;
+  final int goodPayer;
 
   /// «الكلّ» في المرشّحات: كلّ من بالقائمة (المستثنى لا يُدرج ما لم يكن موقوفاً).
   int get listed => due + disabled + warn + watch + mismatch;
@@ -404,6 +423,8 @@ class DcCounts {
       skipPackage: _int(m['skip_package']),
       skipManager: _int(m['skip_manager']),
       pending: _int(m['pending']),
+      ceiling: _int(m['ceiling']),
+      goodPayer: _int(m['good_payer']),
     );
   }
 }
@@ -445,6 +466,7 @@ class DcItem {
     this.exemptUntilMs,
     this.small = false,
     this.skip,
+    this.ceiling,
     this.postponedUntilMs,
     this.disabledAtMs,
     this.disabledBy,
@@ -475,6 +497,9 @@ class DcItem {
 
   /// `unknown` = «معلَّق»: باقته/مديره لم تُقرأ بعد (المستثنى بهما لا يُعرض).
   final String? skip;
+
+  /// «سقف دينٍ للموثوق» (البند ٥): يطفى حين يتجاوز مستحقّه هذا — null بلا سقف.
+  final num? ceiling;
   final int? postponedUntilMs;
   final int? disabledAtMs;
 
@@ -505,6 +530,7 @@ class DcItem {
       exemptUntilMs: _ms(v['exempt_until']),
       small: v['small'] == true,
       skip: _str(v['skip']),
+      ceiling: v['ceiling'] == null ? null : _num(v['ceiling']),
       postponedUntilMs: _ms(v['postponed_until']),
       disabledAtMs: _ms(v['disabled_at']),
       disabledBy: _str(v['disabled_by']),
@@ -574,7 +600,7 @@ String dcExemptChoiceLabel(int? d) => switch (d) {
 
 /// سطرٌ من قائمة «لا يطفى»: المشترك، وحتى متى (null = أبداً)، والسبب، ومن استثناه ومتى، ودينه الآن.
 class DcExemptItem {
-  const DcExemptItem({required this.sub, this.username, this.idx, this.name, this.reason, this.untilMs, this.by, this.atMs, this.debt = 0});
+  const DcExemptItem({required this.sub, this.username, this.idx, this.name, this.reason, this.untilMs, this.by, this.atMs, this.debt = 0, this.maxDebt});
   final String sub;
   final String? username;
   final String? idx;
@@ -584,6 +610,9 @@ class DcExemptItem {
   final String? by;
   final int? atMs;
   final num debt;
+
+  /// «سقف دينٍ للموثوق»: يطفى حين يتجاوز مستحقّه هذا — null = استثناءٌ كامل.
+  final num? maxDebt;
 
   static DcExemptItem? fromJson(Object? v) {
     if (v is! Map) return null;
@@ -599,13 +628,14 @@ class DcExemptItem {
       by: _str(v['by']),
       atMs: _ms(v['at']),
       debt: _num(v['debt']),
+      maxDebt: v['max_debt'] == null ? null : _num(v['max_debt']),
     );
   }
 }
 
 /// حال مشتركٍ واحد لصفحته: مستثنىً أم لا، ومعه هل الميزة شغّالةٌ بإعدادات الصفحة.
 class DcExemptOne {
-  const DcExemptOne({required this.sub, required this.exempt, this.untilMs, this.reason, this.by, this.atMs, required this.enabled});
+  const DcExemptOne({required this.sub, required this.exempt, this.untilMs, this.reason, this.by, this.atMs, required this.enabled, this.maxDebt});
   final String sub;
   final bool exempt;
   final int? untilMs;
@@ -613,6 +643,7 @@ class DcExemptOne {
   final String? by;
   final int? atMs;
   final bool enabled;
+  final num? maxDebt;
 
   static DcExemptOne? fromJson(Object? v) {
     if (v is! Map) return null;
@@ -626,6 +657,7 @@ class DcExemptOne {
       by: _str(v['by']),
       atMs: _ms(v['at']),
       enabled: v['enabled'] == true,
+      maxDebt: v['max_debt'] == null ? null : _num(v['max_debt']),
     );
   }
 }
@@ -683,6 +715,11 @@ String dcUntilDay(int? ms) => ms == null ? '' : dcDay(ms - 1);
 /// شارة المستثنى: «لا يطفى حتى 2026/12/20» أو «لا يطفى أبداً».
 String dcExemptBadge(int? untilMs) => untilMs == null ? 'لا يطفى أبداً' : 'لا يطفى حتى ${dcUntilDay(untilMs)}';
 
+/// شارة «لا يطفى» بحالها: «يطفى فوق IQD 50,000» (وحتى …) للسقف، وإلّا [dcExemptBadge].
+String dcExemptBadgeOf({int? untilMs, num? maxDebt}) => maxDebt != null && maxDebt > 0
+    ? 'يطفى فوق ${dcIqd(maxDebt)}${untilMs != null ? ' حتى ${dcUntilDay(untilMs)}' : ''}'
+    : dcExemptBadge(untilMs);
+
 /// «بلا إطفاء: الجمعة، السبت · 2026/12/25 · حتى 2026/12/20» — فارغ ⇒ ''.
 String dcQuietLine(DcQuiet q) {
   final parts = <String>[
@@ -706,6 +743,7 @@ String dcSettingsLine(DcSettings s) {
   final ql = dcQuietLine(s.quiet);
   if (ql.isNotEmpty) parts.add(ql);
   parts.addAll(dcSkipLines(s));
+  if (s.goodPayers == 3 || s.goodPayers == 6) parts.add('الملتزمون بالدفع: آخر ${s.goodPayers} أشهر');
   return parts.join(' · ');
 }
 
@@ -911,7 +949,8 @@ class DebtCutoffApi {
 
   /// «لا يطفى» بسببٍ ومدّة ([on]) أو رجوعه ضمن الإيقاف — [days] (١–٣٦٥) أو [until] ('YYYY-MM-DD' = حتى نهاية يومه)، وبلاهما «أبداً».
   /// ⇒ «حتى» كما حفظها الخادم (null = أبداً، أو رجع ضمن الإيقاف).
-  static Future<DcResult<({bool exempt, int? untilMs})>> exemptSet(DcExemptTarget target, bool on, {String? reason, int? days, String? until}) async {
+  static Future<DcResult<({bool exempt, int? untilMs, num? maxDebt})>> exemptSet(DcExemptTarget target, bool on,
+      {String? reason, int? days, String? until, int? maxDebt}) async {
     const fb = 'تعذّر الحفظ';
     try {
       final r = await ApiClient.dio.post<Map<String, dynamic>>('$_base/exempt', data: {
@@ -919,11 +958,13 @@ class DebtCutoffApi {
         'on': on,
         if (on && reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
         if (on && until != null) 'until': until else if (on && days != null) 'days': days,
+        // «سقف دينٍ للموثوق» (البند ٥) بدل الاستثناء الكامل
+        if (on && maxDebt != null) 'max_debt': maxDebt,
       });
       final b = r.data ?? const {};
       if (b['success'] != true) return _refused(b, fb);
       final d = b['data'] is Map ? b['data'] as Map : const {};
-      return DcResult(data: (exempt: d['exempt'] == true, untilMs: _ms(d['until'])));
+      return DcResult(data: (exempt: d['exempt'] == true, untilMs: _ms(d['until']), maxDebt: d['max_debt'] == null ? null : _num(d['max_debt'])));
     } catch (e) {
       return _fail(e, fb);
     }
@@ -952,6 +993,29 @@ class DebtCutoffApi {
       final one = DcExemptOne.fromJson(b['data']);
       if (b['success'] != true || one == null) return _refused(b, fb);
       return DcResult(data: one);
+    } catch (e) {
+      return _fail(e, fb);
+    }
+  }
+
+  /// «أضف مشتركاً بالبحث» لقائمة «لا يطفى» (البند ١): بحث الشركة نفسه (صفحةٌ من ٢٠) ⇒ [(idx, username, name)].
+  static Future<DcResult<List<({String? idx, String username, String name})>>> searchSubscribers(String q) async {
+    const fb = 'تعذّر البحث — أعد المحاولة';
+    try {
+      // للصفحة المفتوحة صراحةً (مسارات الميزة لصفحة الجلسة): لا يأخذ وجهة قسم «المشتركين» الموجَّه لشركةٍ أخرى بـ«كل الشركات»
+      final r = await CompanyRoute.runOpen(
+          () => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/subscribers', queryParameters: {'page': 1, 'size': 20, 'tab': 'all', 'q': q}));
+      final b = r.data ?? const {};
+      if (b['success'] != true || b['data'] is! List) return _refused(b, fb);
+      return DcResult(data: [
+        for (final x in b['data'] as List)
+          if (x is Map && _str(x['username']) != null)
+            (
+              idx: _str(x['idx']),
+              username: _str(x['username'])!,
+              name: '${_str(x['firstname']) ?? ''} ${_str(x['lastname']) ?? ''}'.trim(),
+            ),
+      ]);
     } catch (e) {
       return _fail(e, fb);
     }

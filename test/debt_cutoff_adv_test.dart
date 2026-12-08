@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/debt_cutoff_api.dart';
+import 'package:rad_mysvcs/core/widgets/design_sheet.dart' show SheetFooterBar;
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/reports/debt_cutoff_exempt_sheet.dart';
 import 'package:rad_mysvcs/screens/reports/debt_cutoff_screen.dart';
@@ -35,22 +37,25 @@ void main() {
       final l = data('list_exempt');
       expect((l['settings'] as Map).keys.toSet(), {
         'enabled', 'mode', 'kinds', 'reenable', 'warn', 'channels', 'scope', 'applies_from', 'min_amount', 'quiet', 'quiet_now',
-        'skip_packages', 'managers',
+        'skip_packages', 'managers', 'good_payers',
       });
-      expect((l['counts'] as Map).keys.toSet(),
-          {'indebt', 'watch', 'warn', 'due', 'disabled', 'exempt', 'mismatch', 'small', 'skip_package', 'skip_manager', 'pending', 'due_sum'});
-      for (final it in (l['items'] as List).cast<Map>()) {
+      expect((l['counts'] as Map).keys.toSet(), {
+        'indebt', 'watch', 'warn', 'due', 'disabled', 'exempt', 'mismatch', 'small', 'skip_package', 'skip_manager', 'pending', 'ceiling',
+        'good_payer', 'due_sum',
+      });
+      for (final it in [...(l['items'] as List), ...(data('list_ceiling')['items'] as List)].cast<Map>()) {
         expect(it.keys.toSet(), {
           'sub', 'username', 'name', 'idx', 'status', 'due_total', 'balance', 'due', 'next_at', 'exempt', 'exempt_until', 'small', 'skip',
-          'postponed_until', 'disabled_at', 'disabled_by', 'last_error', 'rule',
+          'ceiling', 'postponed_until', 'disabled_at', 'disabled_by', 'last_error', 'rule',
         }.difference(it.containsKey('name') ? {} : {'name'}), reason: '${it['sub']}');
       }
       expect((data('settings_quiet')['quiet'] as Map).keys.toSet(), {'days', 'dates', 'until'});
       expect(data('exempt_list').keys.toSet(), {'items', 'total', 'max_days', 'reason_max'});
       for (final it in (data('exempt_list')['items'] as List).cast<Map>()) {
-        expect(it.keys.toSet().difference({'name'}), {'sub', 'username', 'idx', 'reason', 'until', 'by', 'at', 'debt'});
+        expect(it.keys.toSet().difference({'name'}), {'sub', 'username', 'idx', 'reason', 'until', 'by', 'at', 'debt', 'max_debt'});
       }
-      expect(data('exempt_sub').keys.toSet(), {'sub', 'exempt', 'until', 'reason', 'by', 'at', 'enabled', 'max_days', 'reason_max'});
+      expect(data('exempt_sub').keys.toSet(), {'sub', 'exempt', 'until', 'reason', 'by', 'at', 'max_debt', 'enabled', 'max_days', 'reason_max'});
+      expect(data('exempt_ceiling').keys.toSet(), {'sub', 'exempt', 'until', 'reason', 'max_debt'});
     });
 
     test('القائمة: «حتى…» و«دون الحدّ الأدنى» وعدّه', () {
@@ -122,6 +127,38 @@ void main() {
       expect([l.counts.skipPackage, l.counts.skipManager, l.counts.pending], [1, 1, 1]);
       final old = DcSettings.fromJson(const {'enabled': true});
       expect([old.skipPackages, old.managers.off], [isEmpty, isTrue], reason: 'خادمٌ قبلها ⇒ بلا استثناء');
+    });
+
+    test('(البندان ٥ و٦) «سقف الدين» و«الملتزمون بالدفع»: القائمة وعدّها والإعدادات وسطرها وجسمها، وشارة السقف', () {
+      final l = DcList.fromJson(data('list_ceiling'))!;
+      final by = {for (final it in l.items) it.sub: it};
+      // c1 ضمن سقفه (٣٠٬٠٠٠ ≤ ٥٠٬٠٠٠) · c3 يساويه (لا يطفى) · c2 تجاوزه (٣٠٬٠٠٠ > ٢٠٬٠٠٠) ⇒ مستحقّ · g2 بلا سقف
+      expect([for (final x in ['c1', 'c3', 'c2', 'g2']) (by[x]!.status, by[x]!.small, by[x]!.ceiling)], [
+        (DcStatus.watch, true, 50000),
+        (DcStatus.watch, true, 30000),
+        (DcStatus.due, false, 20000),
+        (DcStatus.due, false, null),
+      ]);
+      expect([l.counts.ceiling, l.counts.goodPayer], [2, 1]);
+      expect(l.settings.goodPayers, 3);
+      expect(dcSettingsLine(l.settings), endsWith(' · الملتزمون بالدفع: آخر 3 أشهر'));
+      expect(l.settings.toPreviewBody()['good_payers'], 3, reason: 'يغيّر العدّ ⇒ بالمعاينة');
+      expect(l.settings.copyWith(goodPayers: 6).toBody()['good_payers'], 6);
+      expect(DcSettings.fromJson(const {'enabled': true}).goodPayers, 0, reason: 'خادمٌ قبلها ⇒ مطفأ');
+      expect(DcSettings.fromJson(const {'enabled': true, 'good_payers': 5}).goodPayers, 0, reason: 'غير 3 و6 ⇒ مطفأ');
+      expect(dcSettingsLine(l.settings.copyWith(goodPayers: 0)), isNot(contains('الملتزمون')));
+      expect(DcList.fromJson(data('list_exempt'))!.items.every((it) => it.ceiling == null), isTrue);
+      // الشارة: «يطفى فوق …» (وحتى يومه) للسقف؛ بلا سقفٍ أو صفرٍ ⇒ «لا يطفى…»
+      expect(dcExemptBadgeOf(maxDebt: 50000), 'يطفى فوق IQD 50,000');
+      expect(dcExemptBadgeOf(maxDebt: 50000, untilMs: bag(2026, 12, 21)), 'يطفى فوق IQD 50,000 حتى 2026/12/20');
+      expect(dcExemptBadgeOf(maxDebt: 0, untilMs: bag(2026, 12, 21)), 'لا يطفى حتى 2026/12/20');
+      expect(dcExemptBadgeOf(), 'لا يطفى أبداً');
+      final one = DcExemptOne.fromJson({...data('exempt_sub'), ...data('exempt_ceiling'), 'enabled': true})!;
+      expect([one.exempt, one.maxDebt, one.reason], [true, 50000, 'زبونٌ قديم']);
+      expect(DcExemptOne.fromJson(data('exempt_sub'))!.maxDebt, isNull);
+      final items = [for (final x in data('exempt_list')['items'] as List) DcExemptItem.fromJson(x)].whereType<DcExemptItem>();
+      expect(items.every((x) => x.maxDebt == null), isTrue);
+      expect(DcExemptItem.fromJson({...(data('exempt_list')['items'] as List).first as Map, 'max_debt': 40000})!.maxDebt, 40000);
     });
 
     test('جسم «لا يطفى»: سطرٌ، مجموعة، صفحة المشترك', () {
@@ -338,6 +375,126 @@ void main() {
       await end(t);
     });
 
+    testWidgets('(البندان ٥ و٦) «ضمن سقفه» و«يطفى فوق…» بالقائمة، وسطر الإعدادات، و«الملتزمون» بالمعاينة والحفظ', (t) async {
+      server
+        ..listKey = 'list_ceiling'
+        ..previewCountsKey = 'list_ceiling';
+      await open(t, height: 3200);
+      expect(find.textContaining('الملتزمون بالدفع: آخر 3 أشهر'), findsOneWidget);
+      await tap(t, k('dc-filter-all'));
+      expect(textOf(t, k('dc-ceiling-c1')), 'ضمن سقفه (IQD 50,000)');
+      expect(textOf(t, k('dc-ceiling-c3')), 'ضمن سقفه (IQD 30,000)', reason: 'يساوي سقفه ⇒ لا يطفى');
+      expect(k('dc-status-c1'), findsNothing, reason: '«ضمن سقفه» بدل «ضمن المهلة» (مهلته انتهت)');
+      expect(k('dc-small-c1'), findsNothing);
+      expect(k('dc-ceiling-over-c1'), findsNothing);
+      expect(textOf(t, k('dc-ceiling-over-c2')), 'يطفى فوق IQD 20,000');
+      expect(textOf(t, k('dc-status-c2')), isNotEmpty, reason: 'تجاوز سقفه ⇒ حاله كغيره');
+      expect(k('dc-ceiling-g2'), findsNothing);
+      expect(k('dc-ceiling-over-g2'), findsNothing);
+      await tap(t, k('dc-settings-open'));
+      await t.ensureVisible(k('dc-good-payers'));
+      expect([for (final m in [0, 3, 6]) t.widget<DcDayChip>(k('dc-good-payers-$m')).selected], [false, true, false]);
+      expect(textOf(t, k('dc-preview-skip')), 'ملتزم 1 · ضمن سقفه 2');
+      await tap(t, k('dc-good-payers-6'));
+      await t.pump(const Duration(milliseconds: 500));
+      await settle(t);
+      expect(server.previews.last['good_payers'], 6, reason: 'المعاينة بالمدّة الجديدة');
+      await tap(t, find.descendant(of: k('dc-save'), matching: find.text('حفظ')));
+      expect(server.saves.last['good_payers'], 6);
+      await end(t);
+    });
+
+    testWidgets('«أضف مشتركاً بالبحث»: حرفان ⇒ بحث الشركة ⇒ نقرة ⇒ ورقة «لا يطفى» له ⇒ «يطفى فوق مبلغ» ⇒ {idx, username, on, max_debt}', (t) async {
+      await open(t, height: 3200);
+      await tap(t, k('dc-exempt-toggle'));
+      await tap(t, k('dc-exempt-add'));
+      expect(k('dc-add-sheet'), findsOneWidget);
+      expect(k('dc-add-hint'), findsOneWidget);
+      await t.enterText(k('dc-add-search'), 'a');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      expect(server.searches, isEmpty, reason: 'حرفٌ واحد ⇒ لا بحث');
+      expect(k('dc-add-hint'), findsOneWidget);
+      await t.enterText(k('dc-add-search'), 'al');
+      await t.pump(const Duration(milliseconds: 100));
+      await t.enterText(k('dc-add-search'), 'ali');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      expect(server.searches.map((q) => q['q']).toList(), ['ali'], reason: 'كتابةٌ متتابعة ⇒ بحثٌ واحد بآخرها');
+      expect(server.searches.single, {'page': 1, 'size': 20, 'tab': 'all', 'q': 'ali'});
+      expect(textOf(t, k('dc-add-hit-ali.new')), 'علي جديد ali.new', reason: 'العربي ومن ثمّ اليوزر');
+      expect(textOf(t, k('dc-add-hit-ali.two')), 'ali.two', reason: 'بلا اسمٍ ⇒ اليوزر وحده');
+      expect(k('dc-add-hit-zainab'), findsNothing);
+      await tap(t, k('dc-add-hit-ali.new'));
+      expect(k('dc-add-sheet'), findsNothing);
+      expect(k('dc-exempt-sheet'), findsOneWidget);
+      expect(find.descendant(of: k('dc-exempt-sheet'), matching: find.text('علي جديد')), findsOneWidget);
+      expect(k('dc-exempt-ceiling'), findsNothing, reason: '«لا يطفى» افتراضاً');
+      await tap(t, k('dc-exempt-kind-ceiling'));
+      expect(t.widget<SheetFooterBar>(k('dc-exempt-save')).enabled, isFalse, reason: 'بلا مبلغ ⇒ الحفظ مقفل');
+      expect(find.text('لا يطفى ما دام مستحقّه لا يتجاوز المبلغ — وحين يتجاوزه يُعامل كغيره.'), findsOneWidget);
+      await t.enterText(k('dc-exempt-ceiling'), '٤٠٠٠٠');
+      await settle(t);
+      expect(t.widget<TextField>(k('dc-exempt-ceiling')).controller!.text, '40000', reason: 'العربيّة تُحوَّل');
+      await save(t);
+      expect(server.acts.last.$1, 'exempt');
+      expect(server.acts.last.$2, {'idx': '71', 'username': 'ali.new', 'on': true, 'max_debt': 40000});
+      expect(find.text('يطفى فوق IQD 40,000'), findsOneWidget);
+      // بلا نتيجة، ثمّ تعذّر البحث بنصّ الخادم
+      await tap(t, k('dc-exempt-add'));
+      await t.enterText(k('dc-add-search'), 'zz');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      expect(k('dc-add-none'), findsOneWidget);
+      server.failSearch = true;
+      await t.enterText(k('dc-add-search'), 'zzz');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      expect(textOf(t, k('dc-add-error')), 'تعذّر جلب المشتركين — أعد المحاولة');
+      await end(t);
+    });
+
+    testWidgets('لا أحد مستثنىً: البطاقة تبقى لمن يملك «إيقاف الحساب» بـ«أضف مشتركاً بالبحث»، وتغيب بلا صلاحيّة', (t) async {
+      final empty = {'success': true, 'data': {'items': [], 'total': 0, 'max_days': 365, 'reason_max': 200}};
+      server = DcFakeServer({...main, ...adv, 'exempt_list': empty})..listKey = 'list_exempt';
+      ApiClient.dio.httpClientAdapter = server;
+      await open(t);
+      expect(textOf(t, k('dc-exempt-count')), '0');
+      expect(k('dc-exempt-add'), findsNothing, reason: 'مطويّة');
+      await tap(t, k('dc-exempt-toggle'));
+      expect(k('dc-exempt-empty'), findsOneWidget);
+      expect(k('dc-exempt-add'), findsOneWidget);
+      await end(t);
+      server.me = {'success': true, 'data': {'feature_enabled': true, 'can_manage': true, 'can_toggle': false}};
+      DebtCutoffState.reset();
+      await open(t);
+      expect(k('dc-exempt-card'), findsNothing);
+      await end(t);
+      // مستثنون وبلا صلاحيّة ⇒ البطاقة بسطورها بلا «أضف»
+      server = DcFakeServer({...main, ...adv})
+        ..listKey = 'list_exempt'
+        ..me = {'success': true, 'data': {'feature_enabled': true, 'can_manage': true, 'can_toggle': false}};
+      ApiClient.dio.httpClientAdapter = server;
+      DebtCutoffState.reset();
+      await open(t);
+      await tap(t, k('dc-exempt-toggle'));
+      expect(k('dc-exempt-item-a4'), findsOneWidget);
+      expect(k('dc-exempt-add'), findsNothing, reason: 'بلا «إيقاف الحساب» ⇒ لا إضافة');
+      await end(t);
+    });
+
+    testWidgets('بطاقة «لا يطفى»: من له سقفٌ شارته «يطفى فوق …»، والباقون «لا يطفى…»', (t) async {
+      final ex = jsonDecode(jsonEncode(adv['exempt_list'])) as Map<String, dynamic>;
+      (((ex['data'] as Map)['items'] as List)[2] as Map)['max_debt'] = 40000; // a6
+      server = DcFakeServer({...main, ...adv, 'exempt_list': ex})..listKey = 'list_exempt';
+      ApiClient.dio.httpClientAdapter = server;
+      await open(t);
+      await tap(t, k('dc-exempt-toggle'));
+      expect(textOf(t, k('dc-exempt-badge-a6')), 'يطفى فوق IQD 40,000');
+      expect(textOf(t, k('dc-exempt-badge-a4')), 'لا يطفى حتى 2026/12/13');
+      await end(t);
+    });
+
     testWidgets('الحدّ فوق ١٠٠ مليون ⇒ الحفظ مقفلٌ بتنبيهه', (t) async {
       await open(t, height: 2600);
       await tap(t, k('dc-settings-open'));
@@ -361,8 +518,19 @@ void main() {
         expect(t.takeException(), isNull);
         await tap(t, k('dc-exempt-a2'));
         await tap(t, k('dc-exempt-choice-30'));
+        await tap(t, k('dc-exempt-kind-ceiling'));
+        await t.enterText(k('dc-exempt-ceiling'), '150000000');
+        await settle(t);
         expect(t.takeException(), isNull);
         Navigator.of(t.element(k('dc-exempt-sheet'))).pop();
+        await settle(t);
+        await tap(t, k('dc-exempt-add'));
+        await t.enterText(k('dc-add-search'), 'ali');
+        await t.pump(const Duration(milliseconds: 600));
+        await settle(t);
+        expect(k('dc-add-hit-ali.new'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        Navigator.of(t.element(k('dc-add-sheet'))).pop();
         await settle(t);
         await end(t);
         await open(t, width: w, height: 3200, textScale: 1.2);
@@ -396,11 +564,12 @@ void main() {
         DcExemptSheet(
           target: const DcExemptTarget.subscriber(idx: '9', username: 'ali'),
           title: 'علي حسين',
-          current: (untilMs: DateTime.utc(2026, 12, 20, 21).millisecondsSinceEpoch, reason: 'مسافر'),
-          send: (target, on, {reason, days, until}) async {
+          current: (untilMs: DateTime.utc(2026, 12, 20, 21).millisecondsSinceEpoch, reason: 'مسافر', maxDebt: null),
+          send: (target, on, {reason, days, until, maxDebt}) async {
             calls.add((on, reason, days, until));
             expect(target.toJson(), {'idx': '9', 'username': 'ali'});
-            return const DcResult(data: (exempt: false, untilMs: null));
+            expect(maxDebt, isNull);
+            return const DcResult(data: (exempt: false, untilMs: null, maxDebt: null));
           },
         ),
       );
@@ -412,13 +581,135 @@ void main() {
       expect(calls, [(false, null, null, null)]);
     });
 
+    testWidgets('(البند ٥) «يطفى فوق مبلغ»: المحفوظ يُعرض ومختارٌ بمبلغه، والحفظ ⇒ maxDebt؛ و«لا يطفى» ⇒ بلا سقف', (t) async {
+      final calls = <(bool, int?, int?)>[];
+      await pump(
+        t,
+        DcExemptSheet(
+          target: const DcExemptTarget.sub('c1'),
+          title: 'c1',
+          current: (untilMs: null, reason: 'زبونٌ قديم', maxDebt: 50000),
+          send: (target, on, {reason, days, until, maxDebt}) async {
+            calls.add((on, days, maxDebt));
+            return DcResult(data: (exempt: on, untilMs: null, maxDebt: maxDebt));
+          },
+        ),
+      );
+      expect(find.text('سقفه IQD 50,000'), findsOneWidget);
+      expect(t.widget<DcDayChip>(find.byKey(const ValueKey('dc-exempt-kind-ceiling'))).selected, isTrue);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('dc-exempt-ceiling'))).controller!.text, '50000');
+      await t.enterText(find.byKey(const ValueKey('dc-exempt-ceiling')), '75000');
+      await t.pump();
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('dc-exempt-save')), matching: find.text('حفظ')));
+      await t.pump();
+      expect(calls.last, (true, null, 75000));
+      // «لا يطفى» ⇒ يُحفظ بلا سقف ولو بقي المبلغ مكتوباً (شجرةٌ جديدة: الحفظ أغلق صفحة الورقة الأولى)
+      await t.pumpWidget(const SizedBox.shrink());
+      await t.pumpAndSettle();
+      await pump(
+        t,
+        DcExemptSheet(
+          key: const ValueKey('second'),
+          target: const DcExemptTarget.sub('c1'),
+          title: 'c1',
+          current: (untilMs: null, reason: null, maxDebt: 50000),
+          send: (target, on, {reason, days, until, maxDebt}) async {
+            calls.add((on, days, maxDebt));
+            return DcResult(data: (exempt: on, untilMs: null, maxDebt: maxDebt));
+          },
+        ),
+      );
+      await t.tap(find.byKey(const ValueKey('dc-exempt-kind-full')));
+      await t.pump();
+      expect(find.byKey(const ValueKey('dc-exempt-ceiling')), findsNothing);
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('dc-exempt-save')), matching: find.text('حفظ')));
+      await t.pump();
+      expect(calls.last, (true, null, null));
+    });
+
+    test('نصّ ما حُفظ', () {
+      expect(dcExemptSavedText((exempt: true, untilMs: null, maxDebt: 40000)), 'يطفى فوق IQD 40,000');
+      expect(dcExemptSavedText((exempt: true, untilMs: DateTime.utc(2026, 12, 20, 21).millisecondsSinceEpoch, maxDebt: 40000)),
+          'يطفى فوق IQD 40,000 حتى 2026/12/20');
+      expect(dcExemptSavedText((exempt: true, untilMs: DateTime.utc(2026, 12, 20, 21).millisecondsSinceEpoch, maxDebt: null)), 'لا يطفى حتى 2026/12/20');
+      expect(dcExemptSavedText((exempt: true, untilMs: null, maxDebt: 0)), 'صار «لا يطفى أبداً»');
+      expect(dcExemptSavedText((exempt: false, untilMs: null, maxDebt: null)), 'رجع ضمن الإيقاف');
+    });
+
+    testWidgets('«أضف مشتركاً بالبحث» وحدها: نقرة النتيجة تعيد المشترك، والإغلاق ⇒ null', (t) async {
+      final asked = <String>[];
+      DcSubHit? got;
+      var closed = false;
+      t.view.physicalSize = const Size(420, 1400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () async {
+                  got = await showDcAddExemptSheet(ctx, search: (q) async {
+                    asked.add(q);
+                    return const DcResult(data: [(idx: '5', username: 'ali5', name: 'علي')]);
+                  });
+                  closed = true;
+                },
+                child: const Text('افتح'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await t.tap(find.text('افتح'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('dc-add-search')), '  ali  ');
+      await t.pump(const Duration(milliseconds: 450));
+      await t.pumpAndSettle();
+      expect(asked, ['ali'], reason: 'بلا فراغات');
+      await t.tap(find.byKey(const ValueKey('dc-add-hit-ali5')));
+      await t.pumpAndSettle();
+      expect([closed, got?.idx, got?.username, got?.name], [true, '5', 'ali5', 'علي']);
+      closed = false;
+      await t.tap(find.text('افتح'));
+      await t.pumpAndSettle();
+      Navigator.of(t.element(find.byKey(const ValueKey('dc-add-sheet')))).pop();
+      await t.pumpAndSettle();
+      expect([closed, got], [true, isNull]);
+    });
+
+    testWidgets('«أضف مشتركاً بالبحث»: ردٌّ قديمٌ يصل بعد الأحدث لا يغلبه', (t) async {
+      final pending = <String, Completer<DcResult<List<DcSubHit>>>>{};
+      t.view.physicalSize = const Size(420, 1400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(body: DcAddExemptSheet(search: (q) => (pending[q] = Completer<DcResult<List<DcSubHit>>>()).future)),
+        ),
+      ));
+      await t.enterText(find.byKey(const ValueKey('dc-add-search')), 'al');
+      await t.pump(const Duration(milliseconds: 450));
+      await t.enterText(find.byKey(const ValueKey('dc-add-search')), 'ali');
+      await t.pump(const Duration(milliseconds: 450));
+      expect(pending.keys, ['al', 'ali']);
+      pending['ali']!.complete(const DcResult(data: [(idx: '1', username: 'ali.new', name: '')]));
+      await t.pump();
+      pending['al']!.complete(const DcResult(data: [(idx: '2', username: 'al.old', name: '')]));
+      await t.pump();
+      expect(find.byKey(const ValueKey('dc-add-hit-ali.new')), findsOneWidget);
+      expect(find.byKey(const ValueKey('dc-add-hit-al.old')), findsNothing, reason: 'الأقدم لا يغلب الأحدث');
+    });
+
     testWidgets('خطأ الخادم يبقى داخل الورقة بنصّه', (t) async {
       await pump(
         t,
         DcExemptSheet(
           target: const DcExemptTarget.sub('a1'),
           title: 'a1',
-          send: (target, on, {reason, days, until}) async => const DcResult(message: 'تاريخ نهاية الاستثناء مضى — اختر تاريخاً قادماً'),
+          send: (target, on, {reason, days, until, maxDebt}) async => const DcResult(message: 'تاريخ نهاية الاستثناء مضى — اختر تاريخاً قادماً'),
         ),
       );
       await t.tap(find.byKey(const ValueKey('dc-exempt-choice-7')));
@@ -499,6 +790,20 @@ void main() {
       expect(server.bodies('POST', '/api/v2/debt-cutoff/exempt'), [
         {'idx': '9', 'username': 'ali9', 'on': false},
       ]);
+      await close(t);
+    });
+
+    testWidgets('(البند ٥) بسقف: «سقفه IQD 50,000» تحت الزرّ وبالورقة، و«يطفى فوق مبلغ» مختارٌ بمبلغه', (t) async {
+      dc(feature: true, one: {...data('exempt_sub'), 'until': null, 'reason': 'زبونٌ قديم', 'max_debt': 50000});
+      await openDetail(t);
+      await openMoreToEnd(t);
+      await t.scrollUntilVisible(dcAction(), 200, scrollable: find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first);
+      expect(find.descendant(of: dcAction(), matching: find.text('سقفه IQD 50,000')), findsOneWidget);
+      await t.tap(dcAction());
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.text('سقفه IQD 50,000'), findsWidgets);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('dc-exempt-ceiling'))).controller!.text, '50000');
       await close(t);
     });
 

@@ -49,6 +49,19 @@ class DcFakeServer implements HttpClientAdapter {
   /// كم مرّةً قُرئت قائمة «لا يطفى».
   int exemptGets = 0;
 
+  /// المعاينة تردّ عدّادات هذا الردّ (الإعدادات نفسها ⇒ عدّادات القائمة) — «list_ceiling» لعدّ «ملتزم» و«ضمن سقفه».
+  String previewCountsKey = 'list_day10';
+
+  /// «أضف مشتركاً بالبحث» (٩ ديسمبر): بحث الشركة `/api/v2/subscribers` بشكل ردّه (صفوف الساس: idx/username/firstname/lastname) — ما
+  /// وصل من استعلامات، وتعذّره.
+  final searches = <Map<String, dynamic>>[];
+  bool failSearch = false;
+  List<Map<String, dynamic>> subscribers = [
+    {'idx': '71', 'username': 'ali.new', 'firstname': 'علي', 'lastname': 'جديد'},
+    {'idx': '72', 'username': 'ali.two', 'firstname': '', 'lastname': ''},
+    {'idx': '73', 'username': 'zainab', 'firstname': 'زينب', 'lastname': 'كاظم'},
+  ];
+
   Map<String, dynamic> get _base => (c[listKey] as Map)['data'] as Map<String, dynamic>;
 
   Map<String, dynamic> _list(Map<String, dynamic> qp) {
@@ -99,9 +112,10 @@ class DcFakeServer implements HttpClientAdapter {
         }
       case '/api/v2/debt-cutoff/preview':
         previews.add(b);
-        body = b['scope'] == 'all'
+        // «كلّ الديون» ⇒ ردّها المسجَّل — إلّا إن طُلبت عدّادات ردٍّ بعينه ([previewCountsKey])
+        body = b['scope'] == 'all' && previewCountsKey == 'list_day10'
             ? c['preview_all']
-            : {'success': true, 'data': {'settings': {...(_base['settings'] as Map), ...b}, 'counts': (c['list_day10'] as Map)['data']['counts']}};
+            : {'success': true, 'data': {'settings': {...(_base['settings'] as Map), ...b}, 'counts': (c[previewCountsKey] as Map)['data']['counts']}};
       case '/api/v2/debt-cutoff/settings':
         if (o.method == 'PUT') {
           saves.add(b);
@@ -144,7 +158,22 @@ class DcFakeServer implements HttpClientAdapter {
                       : null;
           body = b['subs'] is List
               ? {'success': true, 'data': {'count': (b['subs'] as List).length, 'exempt': on, 'until': until, 'subs': b['subs']}}
-              : {'success': true, 'data': {'sub': b['sub'] ?? b['username'], 'exempt': on, 'until': until}};
+              : {'success': true, 'data': {'sub': b['sub'] ?? b['username'], 'exempt': on, 'until': until, 'max_debt': on ? b['max_debt'] : null}};
+        }
+      case '/api/v2/subscribers':
+        searches.add(Map<String, dynamic>.from(o.queryParameters));
+        if (failSearch) {
+          status = 409;
+          body = {'success': false, 'message': 'تعذّر جلب المشتركين — أعد المحاولة'};
+        } else {
+          final q = '${o.queryParameters['q'] ?? ''}'.toLowerCase();
+          body = {
+            'success': true,
+            'data': [
+              for (final x in subscribers)
+                if ('${x['username']} ${x['firstname']} ${x['lastname']}'.toLowerCase().contains(q)) x,
+            ],
+          };
         }
       // «استثناء بالباقة/بالمدير» (٩ ديسمبر): قائمتا الاختيار
       case '/api/v2/packages':

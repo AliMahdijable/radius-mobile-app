@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -8,30 +10,43 @@ import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../core/util/format.dart' show kCurrencyCode;
 import 'debt_cutoff_screen.dart' show DcDayChip;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// بديل [DebtCutoffApi.exemptSet] للاختبار.
-typedef DcExemptSend = Future<DcResult<({bool exempt, int? untilMs})>> Function(
+typedef DcExemptSend = Future<DcResult<({bool exempt, int? untilMs, num? maxDebt})>> Function(
   DcExemptTarget target,
   bool on, {
   String? reason,
   int? days,
   String? until,
+  int? maxDebt,
 });
+
+/// نصّ ما حُفظ بعد ورقة «لا يطفى» (القائمة وصفحة المشترك): «يطفى فوق IQD 40,000» (وحتى …) · «لا يطفى حتى …» · «صار «لا يطفى أبداً»» ·
+/// «رجع ضمن الإيقاف».
+String dcExemptSavedText(({bool exempt, int? untilMs, num? maxDebt}) r) {
+  if (!r.exempt) return tl('رجع ضمن الإيقاف');
+  final m = r.maxDebt;
+  if (m != null && m > 0) {
+    return r.untilMs != null ? tl('يطفى فوق {0} حتى {1}', [dcIqd(m), dcUntilDay(r.untilMs)]) : tl('يطفى فوق {0}', [dcIqd(m)]);
+  }
+  return r.untilMs != null ? tl('لا يطفى حتى {0}', [dcUntilDay(r.untilMs)]) : tl('صار «لا يطفى أبداً»');
+}
 
 /// «لا يطفى» بسببٍ ومدّة (٩ ديسمبر — «إيقاف المدينين»، الإعدادات المتقدّمة؛ المالك: «يستثني فئة معينة … استثناء من الإطفاء» ثمّ «تمام
 /// … ابدي»): المدّة (أبداً · أسبوع · شهر · 3 أشهر · حتى تاريخ) وسببٌ اختياريّ ⇒ [DebtCutoffApi.exemptSet] لمشتركٍ (سطر القائمة أو صفحته)
 /// أو لمجموعة. المستثنى بمدّة تصله رسالة التحذير قبل نهايتها بيوم ثمّ يرجع ضمن الإيقاف. [current] = استثناؤه القائم (صفحة المشترك) ⇒
 /// يُعرض ومعه «رجّعه ضمن الإيقاف». ⇒ true (صار مستثنىً) · false (رجع ضمن الإيقاف) · null (أُغلقت). النصّ بعد الحفظ يقوله المستدعي.
-Future<({bool exempt, int? untilMs})?> showDcExemptSheet(
+Future<({bool exempt, int? untilMs, num? maxDebt})?> showDcExemptSheet(
   BuildContext context, {
   required DcExemptTarget target,
   required String title,
-  ({int? untilMs, String? reason})? current,
+  ({int? untilMs, String? reason, num? maxDebt})? current,
   DcExemptSend? send,
 }) {
-  return showAppSheet<({bool exempt, int? untilMs})>(
+  return showAppSheet<({bool exempt, int? untilMs, num? maxDebt})>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -45,7 +60,7 @@ class DcExemptSheet extends StatefulWidget {
   const DcExemptSheet({super.key, required this.target, required this.title, this.current, this.send});
   final DcExemptTarget target;
   final String title;
-  final ({int? untilMs, String? reason})? current;
+  final ({int? untilMs, String? reason, num? maxDebt})? current;
   final DcExemptSend? send;
 
   @override
@@ -54,6 +69,12 @@ class DcExemptSheet extends StatefulWidget {
 
 class _DcExemptSheetState extends State<DcExemptSheet> {
   final _reason = TextEditingController();
+
+  /// (البند ٥) «سقف دينٍ للموثوق»: بدل الاستثناء الكامل يطفى حين يتجاوز مستحقّه المبلغ.
+  late bool _ceiling = (widget.current?.maxDebt ?? 0) > 0;
+  late final _ceilCtl = TextEditingController(text: (widget.current?.maxDebt ?? 0) > 0 ? '${widget.current!.maxDebt!.round()}' : '');
+  ({int? value, bool bad}) get _ceil => dcParseMinAmount(_ceilCtl.text);
+  bool get _ceilBad => _ceiling && (_ceil.bad || _ceil.value == null || _ceil.value! < 1);
 
   /// المدّة: أيّامٌ من [dcExemptChoices] (null = أبداً)، أو [_date] ('YYYY-MM-DD') حين «حتى تاريخ».
   int? _days;
@@ -64,6 +85,7 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
   @override
   void dispose() {
     _reason.dispose();
+    _ceilCtl.dispose();
     super.dispose();
   }
 
@@ -102,10 +124,11 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
       reason: on ? _reason.text : null,
       days: on && _date == null ? _days : null,
       until: on ? _date : null,
+      maxDebt: on && _ceiling ? _ceil.value : null,
     );
     if (!mounted) return;
     if (r.ok) {
-      Navigator.of(context).pop((exempt: r.data!.exempt, untilMs: r.data!.untilMs));
+      Navigator.of(context).pop((exempt: r.data!.exempt, untilMs: r.data!.untilMs, maxDebt: r.data!.maxDebt));
       return;
     }
     setState(() {
@@ -138,7 +161,7 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
         label: _busy ? tl('جارٍ الحفظ...') : tl('حفظ'),
         icon: LucideIcons.check300,
         busy: _busy,
-        enabled: !_busy,
+        enabled: !_busy && !_ceilBad,
         onPressed: () => _save(true),
         above: cur != null
             ? TextButton.icon(
@@ -166,7 +189,13 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    cur.untilMs != null ? tl('مستثنىً حتى {0}', [dcUntilDay(cur.untilMs)]) : tl('مستثنىً «أبداً»'),
+                    (cur.maxDebt ?? 0) > 0
+                        ? (cur.untilMs != null
+                            ? tl('سقفه {0} حتى {1}', [dcIqd(cur.maxDebt!), dcUntilDay(cur.untilMs)])
+                            : tl('سقفه {0}', [dcIqd(cur.maxDebt!)]))
+                        : cur.untilMs != null
+                            ? tl('مستثنىً حتى {0}', [dcUntilDay(cur.untilMs)])
+                            : tl('مستثنىً «أبداً»'),
                     style: AppType.label(color: AppColors.success).copyWith(fontWeight: FontWeight.w700),
                   ),
                   if ((cur.reason ?? '').isNotEmpty) ...[
@@ -178,6 +207,53 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
             ),
             const SizedBox(height: Sp.md),
           ],
+          Wrap(
+            key: const ValueKey('dc-exempt-kind'),
+            spacing: Sp.xs,
+            runSpacing: Sp.xs,
+            children: [
+              DcDayChip(key: const ValueKey('dc-exempt-kind-full'), label: tl('لا يطفى'), selected: !_ceiling, onTap: () => setState(() => _ceiling = false)),
+              DcDayChip(key: const ValueKey('dc-exempt-kind-ceiling'), label: tl('يطفى فوق مبلغ'), selected: _ceiling, onTap: () => setState(() => _ceiling = true)),
+            ],
+          ),
+          if (_ceiling) ...[
+            const SizedBox(height: Sp.x6),
+            Wrap(
+              spacing: Sp.sm,
+              runSpacing: Sp.x6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(tl('يطفى حين يتجاوز مستحقّه'), style: muted),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 130,
+                      child: TextField(
+                        key: const ValueKey('dc-exempt-ceiling'),
+                        controller: _ceilCtl,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        textDirection: TextDirection.ltr,
+                        inputFormatters: [_CeilFormatter()],
+                        onChanged: (_) => setState(() => _err = null),
+                        style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          hintText: '50000',
+                          border: OutlineInputBorder(),
+                          contentPadding: EdgeInsets.symmetric(horizontal: Sp.xs, vertical: Sp.sm),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: Sp.x6),
+                    Text(kCurrencyCode, style: muted),
+                  ],
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: Sp.md),
           Text(cur != null ? tl('غيّر المدّة') : tl('المدّة'), style: AppType.label(color: AppColors.textMid)),
           const SizedBox(height: Sp.x6),
           Wrap(
@@ -209,9 +285,11 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
           ],
           const SizedBox(height: Sp.x6),
           Text(
-            forever
-                ? tl('لا يطفى بسبب الدين حتى ترجّعه بيدك.')
-                : tl('لا يطفى حتى نهاية المدّة، وتصله رسالة التحذير قبل نهايتها بيوم، ثمّ يرجع ضمن الإيقاف.'),
+            _ceiling
+                ? tl('لا يطفى ما دام مستحقّه لا يتجاوز المبلغ — وحين يتجاوزه يُعامل كغيره.')
+                : forever
+                    ? tl('لا يطفى بسبب الدين حتى ترجّعه بيدك.')
+                    : tl('لا يطفى حتى نهاية المدّة، وتصله رسالة التحذير قبل نهايتها بيوم، ثمّ يرجع ضمن الإيقاف.'),
             style: muted.copyWith(height: 1.5),
           ),
           const SizedBox(height: Sp.md),
@@ -243,6 +321,179 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
               child: Text(_err!, style: AppType.label(color: AppColors.dangerOnSoft)),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// خانة السقف: أرقامٌ لاتينيّة وحدها (العربيّة تُحوَّل)، تسع خاناتٍ على الأكثر.
+class _CeilFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final t = dcMinAmountInputText(newValue.text);
+    if (t == newValue.text) return newValue;
+    return TextEditingValue(text: t, selection: TextSelection.collapsed(offset: t.length));
+  }
+}
+
+/// نتيجة بحثٍ في «أضف مشتركاً بالبحث».
+typedef DcSubHit = ({String? idx, String username, String name});
+
+/// بديل [DebtCutoffApi.searchSubscribers] للاختبار.
+typedef DcSearch = Future<DcResult<List<DcSubHit>>> Function(String q);
+
+/// «أضف مشتركاً بالبحث» لـ«لا يطفى» (البند ١ — المالك: «تضيف أي مشترك بالبحث»): بحث الشركة نفسه (الاسم أو اليوزر، حرفان على
+/// الأقلّ) ⇒ نقرةٌ تعيد المشترك، والمستدعي يفتح له ورقة «لا يطفى» ([showDcExemptSheet]). null = أُغلقت.
+Future<DcSubHit?> showDcAddExemptSheet(BuildContext context, {DcSearch? search}) {
+  return showAppSheet<DcSubHit>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: AppColors.scrim,
+    builder: (_) => DcAddExemptSheet(search: search),
+  );
+}
+
+class DcAddExemptSheet extends StatefulWidget {
+  const DcAddExemptSheet({super.key, this.search});
+  final DcSearch? search;
+
+  @override
+  State<DcAddExemptSheet> createState() => _DcAddExemptSheetState();
+}
+
+class _DcAddExemptSheetState extends State<DcAddExemptSheet> {
+  final _q = TextEditingController();
+  Timer? _debounce;
+  int _gen = 0;
+  bool _loading = false;
+  String? _err;
+  List<DcSubHit>? _hits;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _q.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String v) {
+    _debounce?.cancel();
+    final q = v.trim();
+    if (q.length < 2) {
+      setState(() {
+        _gen++;
+        _loading = false;
+        _err = null;
+        _hits = null;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 400), () => _run(q));
+  }
+
+  Future<void> _run(String q) async {
+    final gen = ++_gen;
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+    final r = await (widget.search ?? DebtCutoffApi.searchSubscribers)(q);
+    if (!mounted || gen != _gen) return;
+    setState(() {
+      _loading = false;
+      _hits = r.ok ? r.data : null;
+      _err = r.ok ? null : (r.message ?? tl('تعذّر البحث — أعد المحاولة'));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final muted = AppType.muted(color: AppColors.textMid);
+    final short = _q.text.trim().length < 2;
+    final hits = _hits;
+    return DesignSheet(
+      key: const ValueKey('dc-add-sheet'),
+      header: SheetHeaderBar(
+        icon: LucideIcons.search300,
+        title: tl('أضف مشتركاً لـ«لا يطفى»'),
+        subtitle: tl('ابحث عنه ثمّ اختر المدّة والسبب'),
+        tint: AppColors.success,
+        tintBg: AppColors.success.withValues(alpha: 0.12),
+        onClose: () => Navigator.of(context).pop(),
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            key: const ValueKey('dc-add-search'),
+            controller: _q,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            onChanged: _onChanged,
+            style: AppType.body(color: AppColors.textHi),
+            decoration: InputDecoration(
+              hintText: tl('ابحث بالاسم أو اليوزر'),
+              prefixIcon: const Icon(LucideIcons.search300, size: 18),
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: Sp.md),
+          if (short)
+            Text(tl('اكتب حرفين على الأقلّ'), key: const ValueKey('dc-add-hint'), style: muted)
+          else if (_loading || (hits == null && _err == null))
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: Sp.lg),
+              child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+            )
+          else if (_err != null)
+            Text(_err!, key: const ValueKey('dc-add-error'), style: AppType.label(color: AppColors.error))
+          else if (hits!.isEmpty)
+            Text(tl('لا نتائج'), key: const ValueKey('dc-add-none'), style: muted)
+          else
+            Material(
+              type: MaterialType.transparency,
+              child: Column(
+                key: const ValueKey('dc-add-results'),
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final h in hits)
+                    InkWell(
+                      key: ValueKey('dc-add-hit-${h.username}'),
+                      borderRadius: BorderRadius.circular(R.sm),
+                      onTap: () => Navigator.of(context).pop(h),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.sm),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // «العربي ومن ثم اليوزر»: الاسم عنوانٌ واليوزر تحته؛ بلا اسمٍ ⇒ اليوزر عنوانٌ وحده
+                                  Text(
+                                    h.name.isNotEmpty ? h.name : h.username,
+                                    textDirection: h.name.isNotEmpty ? null : TextDirection.ltr,
+                                    style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                  if (h.name.isNotEmpty)
+                                    Text(h.username, textDirection: TextDirection.ltr, style: muted.copyWith(fontSize: 12.5)),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: Sp.sm),
+                            Icon(LucideIcons.chevronLeft300, size: 17, color: AppColors.textMid),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
