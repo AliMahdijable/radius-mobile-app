@@ -52,6 +52,8 @@ const reviewedSectionSites = <String, (String, String)>{
   'lib/screens/app_modules.dart TicketsApi.servedByProvider': ('value', 'قيمةٌ ثابتة، لا طلب'),
   'lib/screens/comms/comms_screen.dart BroadcastApi.channelsInfo': ('open', 'سطر حال تلغرام في «التواصل» — المفتوحة'),
   'lib/screens/network_devices/fiber/fiber_outage_screen.dart BroadcastApi.broadcast': ('open', 'مشتركو أجهزة المفتوحة'),
+  'lib/screens/subscribers/sheets/subscriber_notice_sheet.dart BroadcastApi.subscriberNotice':
+      ('row', 'MergedOps.write(widget.sub («إرسال تبليغ» لمشترك الصفّ؛ صفّ شركةٍ أخرى مقفلٌ قبله)'),
   'lib/services/fiber/fiber_monitor.dart BroadcastApi.broadcast': ('open', '«رجع النت» بالخلفيّة'),
   'lib/screens/packages/packages_screen.dart ManagersApi.lite': ('open', 'قسم «للمفتوحة وحدها»'),
   'lib/screens/reports/activity_log_report_screen.dart ExpensesApi.list': ('open', 'تقرير المفتوحة'),

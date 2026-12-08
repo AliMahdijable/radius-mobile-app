@@ -40,6 +40,7 @@ import '../reports/v2/sessions_v2_screen.dart';
 import 'sheets/activate_sheet.dart';
 import 'sheets/add_debt_sheet.dart';
 import 'sheets/add_credit_sheet.dart';
+import 'sheets/subscriber_notice_sheet.dart';
 import 'sheets/location_sheets.dart';
 import 'sheets/edit_subscriber_sheet.dart';
 import 'sheets/extend_sheet.dart';
@@ -1222,6 +1223,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   }
 
   /// «إرسال رسالة واتساب»: الوكيل يختار الرسالة ثمّ ورقة معاينتها ([showWaMessagePicker]).
+  /// «إرسال تبليغ»: الورقة تعيد نصّ النجاح من الخادم (أو null إن أُغلقت) — يُقال فوق أيّ ورقة.
+  Future<void> _openNotice() async {
+    final msg = await showSubscriberNoticeSheet(context, sub);
+    if (msg == null || !mounted) return;
+    showSheetSnack(context, msg);
+  }
+
   Future<void> _pickAndSendMessage() async {
     if (_sendingTemplate != null) return;
     final kind = await showWaMessagePicker(context, sub);
@@ -1691,6 +1699,18 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             onTap: _locked('subscribers.send_whatsapp')
                 ? null
                 : _pickAndSendMessage,
+          ),
+        // «إرسال تبليغ» (٩ ديسمبر — المالك: «زر ارسال اشعار … يكتب كتابة ويحدد القناة اللي يريدها»): نصٌّ حرّ بواتساب/تلغرام/التطبيق
+        // أو تلقائي ([showSubscriberNoticeSheet]) — بصلاحيّة «إرسال رسالة واتساب» نفسها وقفلها. صفّ «كل الشركات» من شركةٍ أخرى: الخادم
+        // لا يوجّه هذا المسار بعد ⇒ مقفلٌ بسببه بمكانه.
+        if (_shows('subscribers.send_whatsapp'))
+          SubAction(
+            key: const ValueKey('sub-send-notice'),
+            icon: LucideIcons.megaphone300,
+            label: tl('إرسال تبليغ'),
+            locked: _locked('subscribers.send_whatsapp'),
+            unavailable: _pageLock ?? (sub.companyKey != null ? tl('افتح الشركة وحدها لإرسال تبليغ') : null),
+            onTap: _locked('subscribers.send_whatsapp') || sub.companyKey != null ? null : _openNotice,
           ),
         // «نسخ كلّ المعلومات» — أخو «إرسال المعلومات»: ذاك يرسلها بقالب،
         // وهذا يضعها في الحافظة لتُلصق أينما شاء. بلا صلاحيّة: لا يُنسخ إلّا

@@ -272,6 +272,48 @@ class BroadcastApi {
     }
   }
 
+  /// «إرسال تبليغ» لمشتركٍ واحد (٩ ديسمبر — المالك: «زر ارسال اشعار … يكتب كتابة ويحدد القناة اللي يريدها»):
+  /// POST /api/whatsapp/subscriber-notice { idx, username, phone, text, channels } — الخادم (f2697923) يرسله بمرسِل القنوات نفسه بلا قفل
+  /// الحملات (صفٌّ يسبق التبليغات). ⇒ ok + via (القنوات التي خرج بها) أو message/code من الخادم كما هو (المستثنون، لا قناة، ضغطتان).
+  static Future<({bool ok, List<String> via, String? message, String? code})> subscriberNotice({
+    String? idx,
+    String? username,
+    String? phone,
+    required String text,
+    required DeliveryChoice channels,
+  }) async {
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>(
+        '/api/whatsapp/subscriber-notice',
+        data: <String, dynamic>{
+          'idx': idx,
+          'username': username,
+          'phone': phone,
+          'text': text,
+          'channels': channels.toJson(),
+        },
+      );
+      final data = r.data ?? const {};
+      if (data['success'] != true) {
+        return (ok: false, via: const <String>[], message: data['message']?.toString(), code: data['code']?.toString());
+      }
+      final via = data['via'] is List ? [for (final v in data['via'] as List) v.toString()] : const <String>[];
+      return (ok: true, via: via, message: data['message']?.toString(), code: null);
+    } on DioException catch (e) {
+      _log('subscriber-notice', e);
+      final d = e.response?.data is Map ? (e.response!.data as Map) : null;
+      return (
+        ok: false,
+        via: const <String>[],
+        message: d?['message']?.toString() ?? tl('تعذّر إرسال التبليغ — تحقّق من الاتصال وأعد المحاولة'),
+        code: d?['code']?.toString(),
+      );
+    } catch (e) {
+      _log('subscriber-notice', e);
+      return (ok: false, via: const <String>[], message: tl('تعذّر إرسال التبليغ — أعد المحاولة'), code: null);
+    }
+  }
+
   /// GET /api/whatsapp/broadcast/debt-filter — ما يدعمه الخادم من «تحديد المدينين» لهذا الحساب. null ⇒ لا لوحة (خادمٌ أقدم أو
   /// بلا صلاحيّة أو تعذّر): الشاشة كما كانت.
   /// GET /api/whatsapp/broadcast/channels (١٨ نوفمبر) — كم مشتركاً يصله الوكيل بكلّ قناة، والقنوات المقفولة لأنّ إرسالها جارٍ.
