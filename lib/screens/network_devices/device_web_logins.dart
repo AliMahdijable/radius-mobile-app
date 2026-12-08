@@ -16,6 +16,7 @@ class DeviceWebSaved {
     required this.label,
     this.sure = false,
     this.proven = false,
+    this.family,
   });
 
   /// فارغ ⇒ كلمة مرور وحدها (راوترات Archer الحديثة وTenda).
@@ -31,6 +32,10 @@ class DeviceWebSaved {
 
   /// دخل بها التطبيق على هذا الجهاز (فحص جهاز المشترك) — «مجرَّبة» في القائمة.
   final bool proven;
+
+  /// نوعها لجهاز المشترك: `ont` · `ubnt` · `tplink` · `tprouter` · `mikrotik` · `own` · `own2` — يطابق نوع الجهاز من صفحته
+  /// ([DeviceWebScreen.familyScript]) حين لا تُعرف المؤكَّدة. null لجهاز القسم.
+  final String? family;
 
   @override
   bool operator ==(Object other) =>
@@ -83,7 +88,14 @@ abstract final class DeviceWebSavedLogins {
 
   static List<DeviceWebSaved> _map(List<({String user, String pass, String family, bool sure, bool proven})> l) => [
         for (final e in l)
-          DeviceWebSaved(user: e.user, password: e.pass, label: labelOf(e.family), sure: e.sure, proven: e.proven),
+          DeviceWebSaved(
+            user: e.user,
+            password: e.pass,
+            label: labelOf(e.family),
+            sure: e.sure,
+            proven: e.proven,
+            family: e.family,
+          ),
       ];
 
   /// اسم المصدر بالقائمة — أسماء شاشة «بيانات الدخول» نفسها كي تُعرف.

@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/device_config_api.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
+import 'package:rad_mysvcs/core/platform/desk_ui_scale.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_logins.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
@@ -19,11 +20,15 @@ import 'visual_perm/visual_perm_harness.dart';
 /// دخول HTTP تُعبّأ منها. المتصفّح هنا بديلٌ يسجّل السكربتات ويجيب بما يُطلب؛ والسكربت نفسه جُرّب على متصفّحٍ حقيقيّ (أندرويد،
 /// آيفون، ماك) بعدّة `~/release_work/devweb_206/probe/`. القيم كلّها وهميّة.
 class _Engine implements DeviceWebEngine {
-  _Engine(this.cb, this.answer);
+  _Engine(this.cb, this.answer, this.family);
 
   final DeviceWebCallbacks cb;
   final Object? Function(int n) answer;
+
+  /// نوع الجهاز الذي «تقوله» الصفحة ([DeviceWebScreen.familyScript]).
+  final String Function() family;
   final scripts = <String>[];
+  var familyAsks = 0;
 
   @override
   Widget view(BuildContext context) => const SizedBox.expand(key: ValueKey('fake-web'));
@@ -42,6 +47,10 @@ class _Engine implements DeviceWebEngine {
 
   @override
   Future<Object?> runScript(String js) async {
+    if (js == DeviceWebScreen.familyScript) {
+      familyAsks++;
+      return family();
+    }
     scripts.add(js);
     return answer(scripts.length);
   }
@@ -82,18 +91,22 @@ void main() {
 
   _Engine? engine;
   Object? Function(int n) answer = (_) => 'filled';
+  var pageFamily = '';
 
   setUp(() {
     engine = null;
     answer = (_) => 'filled';
+    pageFamily = '';
     DeviceIpLink.launcher = (u) async => true;
     DeviceWebScreen.debugSupported = true;
-    DeviceWebScreen.debugEngineFactory = (cb) => engine = _Engine(cb, (n) => answer(n));
+    DeviceWebScreen.debugEngineFactory = (cb) => engine = _Engine(cb, (n) => answer(n), () => pageFamily);
   });
 
   tearDown(() async {
     DeviceWebScreen.debugSupported = null;
     DeviceWebScreen.debugEngineFactory = null;
+    DeviceWebScreen.debugUnscaleNative = null;
+    DeskUiScale.current = 1;
     await DeviceProbeApi.clearAllCaches();
   });
 
@@ -167,6 +180,27 @@ void main() {
       for (final banned in ['.click(', '.submit(', 'requestSubmit', 'KeyboardEvent', 'localStorage', 'XMLHttpRequest', 'fetch(']) {
         expect(js, isNot(contains(banned)), reason: 'السكربت لا يضغط ولا يرسل: $banned');
       }
+    });
+
+    test('خانات النموذج بالانتساب لا بالاحتواء (airOS: النموذج داخل جدول فارغٌ في الشجرة)', () {
+      final js = DeviceWebScreen.fillScript(host: 'h', user: 'u', password: 'p', auto: true);
+      expect(js, contains('scan(form ? form.elements : pw.ownerDocument.querySelectorAll'));
+      expect(js, contains('var scope = form && form.contains(pw) ? form : pw.ownerDocument;'));
+      expect(js, contains('if (d[1] <= 3) before = d[0];'), reason: 'نموذجٌ يلفّ كلمة المرور وحدها');
+    });
+
+    test('نوع الجهاز من صفحته: الكوكي واسم airOS، خانات هواوي/ZTE، ميكروتك، Tenda وTP-Link — والمجهول فارغ', () {
+      expect(DeviceWebScreen.familyOf('"ubnt"'), 'ubnt');
+      expect(DeviceWebScreen.familyOf('ont'), 'ont');
+      expect(DeviceWebScreen.familyOf('"tprouter"'), 'tprouter');
+      expect(DeviceWebScreen.familyOf('mikrotik'), 'mikrotik');
+      expect(DeviceWebScreen.familyOf('"cisco"'), '');
+      expect(DeviceWebScreen.familyOf(null), '');
+      const js = DeviceWebScreen.familyScript;
+      expect(js, contains("c.indexOf('AIROS_') >= 0"));
+      expect(js, contains("has('txt_Username')"));
+      expect(js, contains("has('Frm_Username')"));
+      expect(js, contains("return user ? 'tplink' : 'tprouter';"));
     });
 
     test('نتيجة السكربت: مقتبسة (أندرويد) وبلا اقتباس (الآيفون)، والمجهول عطل', () {
@@ -453,6 +487,93 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 50));
       expect(_args(e.scripts.single), ['192.168.88.7', 'nano-u', 'nano-p', true]);
+    });
+  });
+
+  group('جهاز مشتركٍ لم يقرأه التطبيق بعد: نوعه من صفحته', () {
+    const ont = DeviceWebSaved(user: 'ont-u', password: 'ont-p', label: 'ONT — Huawei / ZTE', family: 'ont');
+    const ub = DeviceWebSaved(user: 'ub-u', password: 'ub-p', label: 'Ubiquiti (UBNT)', family: 'ubnt');
+    const tpr = DeviceWebSaved(user: '', password: 'r-p', label: 'راوتر — كلمة مرور فقط', family: 'tprouter');
+
+    testWidgets('صفحة airOS ⇒ بيانات Ubiquiti تُعبّأ وحدها', (t) async {
+      pageFamily = '"ubnt"';
+      final e = await openWith(t, saved: [ont, ub, tpr]);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(e.scripts, hasLength(1));
+      expect(_args(e.scripts.single), ['192.168.88.1', 'ub-u', 'ub-p', true]);
+      expect(keyColor(t), AppColors.brandAccent);
+    });
+
+    testWidgets('الصفحة تُرسم بعد التحميل ⇒ يُسأل عن نوعها حتى يظهر', (t) async {
+      final e = await openWith(t, saved: [ont, ub]);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(e.scripts, isEmpty);
+      expect(e.familyAsks, 2);
+      pageFamily = 'ont';
+      await t.pump(const Duration(milliseconds: 800));
+      expect(_args(e.scripts.single), ['192.168.88.1', 'ont-u', 'ont-p', true]);
+    });
+
+    testWidgets('نوعٌ لا يُعرف، أو لا بيانات له ⇒ لا تعبئة وحدها، والمفتاح باقٍ', (t) async {
+      pageFamily = '';
+      var e = await openWith(t, saved: [ont, ub]);
+      loaded(e);
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, isEmpty);
+      expect(e.familyAsks, 6);
+      expect(find.byKey(const ValueKey('device-web-fill')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('device-web-close')));
+      await t.pump(const Duration(milliseconds: 800));
+      pageFamily = 'mikrotik';
+      e = await openWith(t, saved: [ont, ub]);
+      loaded(e);
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, isEmpty);
+    });
+
+    testWidgets('بياناتٌ مؤكَّدة ⇒ لا يُسأل عن النوع أصلاً', (t) async {
+      pageFamily = 'ont';
+      final e = await openWith(t, saved: [_sure, ont]);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(e.familyAsks, 0);
+      expect(_args(e.scripts.single)[1], 'admin');
+    });
+  });
+
+  group('الماك: صفحة الجهاز بحجمها الحقيقيّ مهما كان حجم الواجهة', () {
+    testWidgets('حجم ٨٠٪ ⇒ تُبنى بمقاسها على الشاشة (× ٠٫٨) وتُكبَّر بعكسه فتملأ مكانها', (t) async {
+      DeviceWebScreen.debugUnscaleNative = true;
+      DeskUiScale.current = 0.8;
+      await openWith(t, saved: const []);
+      final web = find.byKey(const ValueKey('fake-web'));
+      final box = t.renderObject<RenderBox>(web);
+      final body = t.getRect(find.descendant(of: find.byType(DeviceWebScreen), matching: find.byType(OverflowBox)));
+      expect(box.size.width, closeTo(body.width * 0.8, 0.5));
+      expect(box.size.height, closeTo(body.height * 0.8, 0.5));
+      final r = t.getRect(web);
+      expect(r.left, closeTo(body.left, 0.5));
+      expect(r.top, closeTo(body.top, 0.5));
+      expect(r.width, closeTo(body.width, 0.5));
+      expect(r.height, closeTo(body.height, 0.5));
+    });
+
+    testWidgets('حجم ١٠٠٪، أو غير الماك ⇒ كما كانت بلا تحويل', (t) async {
+      DeviceWebScreen.debugUnscaleNative = true;
+      DeskUiScale.current = 1;
+      await openWith(t, saved: const []);
+      expect(find.byKey(const ValueKey('device-web-native-scale')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('device-web-close')));
+      await t.pump(const Duration(milliseconds: 800));
+      DeviceWebScreen.debugUnscaleNative = false;
+      DeskUiScale.current = 0.8;
+      await openWith(t, saved: const []);
+      expect(find.byKey(const ValueKey('device-web-native-scale')), findsNothing);
     });
   });
 

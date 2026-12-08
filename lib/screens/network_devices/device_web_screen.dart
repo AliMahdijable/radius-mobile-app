@@ -10,6 +10,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../core/platform/app_platform.dart';
+import '../../core/platform/desk_ui_scale.dart';
 import '../../core/util/bidi.dart';
 import '../../core/util/clipboard_helper.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -146,6 +147,9 @@ class DeviceWebScreen extends StatefulWidget {
 
   /// جسم [fillScript]. خانة كلمة مرورٍ **واحدة** ظاهرة (اثنتان فأكثر = تغيير كلمة المرور؛ `new-password` كذلك)، في نموذجٍ لا
   /// يزيد على ثلاث خانات كتابة (الإعدادات خاناتها كثيرة — كلمة الواي فاي لا تُملأ بكلمة الجهاز)، واليوزر آخر خانة نصٍّ قبلها.
+  /// خانات النموذج **بالانتساب** (`form.elements`) لا بالاحتواء: airOS ‏4–6 يضع `<form>` داخل `<table>` فيبنيه المتصفّح عنصراً فارغاً
+  /// تنتسب له الخانات وليست تحته — فكان اليوزر لا يُوجد وتُكتب كلمة المرور وحدها (٨ ديسمبر، صفحة جهاز المالك). ونموذجٌ يلفّ كلمة
+  /// المرور وحدها ⇒ خانة النصّ السابقة في الصفحة ما دامت صغيرة.
   /// القيمة بمُعيِّن المتصفّح نفسه + `input`/`change` كي تراها الواجهات المبنيّة بـReact وأخواتها. الإطارات من الأصل نفسه أيضاً.
   static const _fillJs = r'''
 try {
@@ -179,16 +183,26 @@ try {
   if (pws.length > 1) return 'many';
   var pw = pws[0];
   if (String(pw.getAttribute('autocomplete') || '').toLowerCase() === 'new-password') return 'fresh';
-  var scope = pw.form || pw.ownerDocument;
-  var all = scope.querySelectorAll('input');
-  var before = [], n = 0;
-  for (var k = 0; k < all.length; k++) {
-    var e = all[k], t = String(e.getAttribute('type') || 'text').toLowerCase();
-    if (!shown(e)) continue;
-    if (t === 'text' || t === 'email' || t === 'tel' || t === 'number' || t === 'password' || t === 'search') n++;
-    if ((t === 'text' || t === 'email' || t === 'tel') && (e.compareDocumentPosition(pw) & 4)) before.push(e);
+  var form = pw.form;
+  var scope = form && form.contains(pw) ? form : pw.ownerDocument;
+  function scan(list) {
+    var b = [], c = 0;
+    for (var k = 0; k < list.length; k++) {
+      var e = list[k];
+      if (String(e.tagName).toUpperCase() !== 'INPUT' || !shown(e)) continue;
+      var t = String(e.getAttribute('type') || 'text').toLowerCase();
+      if (t === 'text' || t === 'email' || t === 'tel' || t === 'number' || t === 'password' || t === 'search') c++;
+      if ((t === 'text' || t === 'email' || t === 'tel') && (e.compareDocumentPosition(pw) & 4)) b.push(e);
+    }
+    return [b, c];
   }
+  var r = scan(form ? form.elements : pw.ownerDocument.querySelectorAll('input'));
+  var before = r[0], n = r[1];
   if (n > 3) return 'shape';
+  if (!before.length && form) {
+    var d = scan(pw.ownerDocument.querySelectorAll('input'));
+    if (d[1] <= 3) before = d[0];
+  }
   var us = before.length ? before[before.length - 1] : null;
   if (A) {
     var bag = [pw.ownerDocument.title, location.pathname, location.hash, pw.form ? pw.form.getAttribute('action') : '', pw.id, pw.name];
@@ -233,6 +247,40 @@ try {
       _ => DeviceWebFill.error,
     };
   }
+
+  /// نوع الجهاز من صفحة دخوله — لجهاز مشتركٍ لم يقرأه التطبيق بعد (بياناته غير مؤكَّدة): airOS (كوكي `AIROS_` أو اسمه في
+  /// الصفحة) · ONU هواوي/ZTE (خاناتهما) · ميكروتك · Tenda وTP-Link بلا يوزر (`tprouter`) · TP-Link بيوزر — أو '' لا يُعرف.
+  @visibleForTesting
+  static const familyScript = r'''(function(){try{
+  var t = String(document.title || ''), p = String(location.pathname || ''), c = String(document.cookie || '');
+  var h = (document.documentElement ? document.documentElement.innerHTML : '').slice(0, 40000);
+  var has = function (id) { return !!document.getElementById(id); };
+  var user = false, l = document.querySelectorAll('input');
+  for (var i = 0; i < l.length; i++) {
+    var ty = String(l[i].getAttribute('type') || 'text').toLowerCase(), r = l[i].getBoundingClientRect();
+    if ((ty === 'text' || ty === 'email') && r.width > 0 && r.height > 0) user = true;
+  }
+  if (c.indexOf('AIROS_') >= 0 || /airos/i.test(t + ' ' + h)) return 'ubnt';
+  if (has('txt_Username') || has('txt_Password') || has('Frm_Username') || has('Frm_Password') || /HG8|HS85|EchoLife|ZXHN/i.test(t)) return 'ont';
+  if (/RouterOS|mikrotik|webfig/i.test(t + ' ' + p)) return 'mikrotik';
+  if (/Tenda/i.test(t + ' ' + h)) return 'tprouter';
+  if (/TP-?LINK|Pharos|Archer/i.test(t + ' ' + h)) return user ? 'tplink' : 'tprouter';
+  return '';
+}catch(e){return '';}})()''';
+
+  /// ما أرجعه [familyScript] — بلا اقتباس.
+  @visibleForTesting
+  static String familyOf(Object? r) {
+    var s = (r ?? '').toString().trim();
+    if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) s = s.substring(1, s.length - 1);
+    return const {'ubnt', 'ont', 'mikrotik', 'tprouter', 'tplink'}.contains(s) ? s : '';
+  }
+
+  /// ماك: صفحة الجهاز تُبنى بمقاسها الحقيقيّ على الشاشة ([_NativeScale]) — null = حسب المنصّة (للاختبار).
+  @visibleForTesting
+  static bool? debugUnscaleNative;
+
+  static bool get unscaleNative => debugUnscaleNative ?? (!kIsWeb && AppPlatform.isMacDesktop);
 
   /// مضيفان متساويان بلا قوسين ولا حروفٍ كبيرة — «فارغ» (المتصفّح لم يقل) يُعدّ الجهاز نفسه.
   @visibleForTesting
@@ -540,13 +588,18 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
     final gen = ++_fillGen;
     unawaited(() async {
       final saved = await _savedF;
-      if (saved.isEmpty || !saved.first.sure) return;
+      if (saved.isEmpty) return;
+      // المؤكَّدة أوّلاً؛ وإلّا (جهاز مشتركٍ لم يقرأه التطبيق بعد) نوعه من صفحته: airOS ⇒ بيانات Ubiquiti، ONU ⇒ بياناتها…
+      var target = saved.first.sure ? saved.first : null;
+      if (target == null && !saved.any((e) => e.family != null)) return;
       var waited = 0;
       for (final at in _autoAt) {
         if (at > waited) await Future<void>.delayed(Duration(milliseconds: at - waited));
         waited = at;
         if (!mounted || gen != _fillGen || _autoDone) return;
-        final r = await _fill(saved.first, auto: true);
+        target ??= await _guessFromPage(saved);
+        if (target == null) continue; // الصفحة لم تُرسم بعد أو لا يُعرف نوعها
+        final r = await _fill(target, auto: true);
         if (r == DeviceWebFill.filled) {
           _autoDone = true;
           return;
@@ -555,6 +608,21 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
         if (r != DeviceWebFill.none && r != DeviceWebFill.notLogin && r != DeviceWebFill.error) return;
       }
     }());
+  }
+
+  /// أوّل بياناتٍ محفوظة لنوع الجهاز الذي تقوله صفحته ([DeviceWebScreen.familyScript]) — أو null.
+  Future<DeviceWebSaved?> _guessFromPage(List<DeviceWebSaved> saved) async {
+    String fam;
+    try {
+      fam = DeviceWebScreen.familyOf(await _engine.runScript(DeviceWebScreen.familyScript));
+    } catch (_) {
+      return null;
+    }
+    if (fam.isEmpty) return null;
+    for (final e in saved) {
+      if (e.family == fam) return e;
+    }
+    return null;
   }
 
   Future<DeviceWebFill> _fill(DeviceWebSaved s, {required bool auto}) async {
@@ -811,7 +879,7 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
         ),
         body: Stack(
           children: [
-            Positioned.fill(child: _engine.view(context)),
+            Positioned.fill(child: _NativeScale(child: _engine.view(context))),
             if (_failure != null)
               Positioned.fill(
                 child: _Failed(
@@ -824,6 +892,41 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// ماك: صفحة الجهاز (WKWebView) نافذةٌ أصليّة لا تعرف حجم واجهة الحاسبة ([DeskUiScale]) — تُرسم مصغَّرةً مع الواجهة، لكنّ
+/// النقر يصلها بإحداثيّاتٍ غير مصغّرة فيقع بعيداً عن الزرّ والخانة بقدر التصغير (المالك ٨ ديسمبر: «ميتقبل نقر زر او شي»؛ قيس
+/// بنقرٍ حقيقيّ: عند ٩٠٪ تقع النقرة أبعد بعُشر المسافة، وعند ١٠٠٪ في مكانها). فتُبنى بمقاسها على الشاشة (مقاسها × الحجم) ثمّ
+/// تُكبَّر بعكسه: لا تحويل صافياً عليها، فتُرسم بحجمها الطبيعيّ ويقع النقر في مكانه. غير الماك كما كان.
+class _NativeScale extends StatelessWidget {
+  const _NativeScale({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!DeviceWebScreen.unscaleNative) return child;
+    return ValueListenableBuilder<double?>(
+      valueListenable: DeskUiScale.choice,
+      builder: (context, _, __) => LayoutBuilder(builder: (context, c) {
+        final s = DeskUiScale.current;
+        if ((s - 1).abs() < 0.001 || !c.hasBoundedWidth || !c.hasBoundedHeight || s <= 0) return child;
+        return OverflowBox(
+          alignment: Alignment.topLeft,
+          minWidth: c.maxWidth * s,
+          maxWidth: c.maxWidth * s,
+          minHeight: c.maxHeight * s,
+          maxHeight: c.maxHeight * s,
+          child: Transform.scale(
+            key: const ValueKey('device-web-native-scale'),
+            scale: 1 / s,
+            alignment: Alignment.topLeft,
+            child: child,
+          ),
+        );
+      }),
     );
   }
 }
