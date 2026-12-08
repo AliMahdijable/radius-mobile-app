@@ -33,6 +33,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../network_devices/device_web_logins.dart';
 import '../network_devices/widgets/device_ip_link.dart';
 import '../reports/v2/account_statement_v2_screen.dart';
 import '../reports/v2/sessions_v2_screen.dart';
@@ -2211,7 +2212,9 @@ class _LiveSessionCard extends StatelessWidget {
           field: _sessionIpField(ip),
           color: AppColors.textHi,
           shrinkValue: true,
-          onTap: () => DeviceIpLink.openInside(context, ip, title: sub.fullName),
+          onTap: () => DeviceIpLink.openInside(context, ip,
+              title: sub.fullName,
+              logins: DeviceWebSavedLogins.ofSubscriber(address: ip, username: sub.username, company: sub.companyKey)),
         ),
       if (pinned.isNotEmpty)
         _SunkenTile(
@@ -2219,7 +2222,9 @@ class _LiveSessionCard extends StatelessWidget {
           field: _pinnedIpField(pinned),
           color: AppColors.info,
           shrinkValue: true,
-          onTap: () => DeviceIpLink.openInside(context, pinned, title: sub.fullName),
+          onTap: () => DeviceIpLink.openInside(context, pinned,
+              title: sub.fullName,
+              logins: DeviceWebSavedLogins.ofSubscriber(address: pinned, username: sub.username, company: sub.companyKey)),
         ),
     ];
     if (tiles.isEmpty) return const [];

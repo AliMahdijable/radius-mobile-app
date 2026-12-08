@@ -2231,6 +2231,180 @@ class DeviceProbeApi {
     return (ip: effectiveIp, user: user, pass: pass);
   }
 
+  // ── بيانات الدخول لصفحة الجهاز داخل التطبيق (٨ ديسمبر ٢٠٢٦ — المالك: «اي سوي تعبئة الدخول من الاعتمادات المحفوظة») ──
+
+  /// عائلة دخول العنوان من ذاكرة الفحص: `ont` · `ubnt` · `tplink` (يوزر + كلمة مرور) · `tprouter` (كلمة مرور فقط: Archer
+  /// الحديث، Tenda، MER) · `mikrotik` — null: لم يتعرّف عليه الفحص بعد.
+  static String? _webFamilyOf(String key) {
+    final v = _radioVendorByKey[key] ?? _snapCache[key]?.snap?.ubnt?.vendor;
+    if (v != null) {
+      if (MikrotikCpeService.isVendor(v)) return 'mikrotik';
+      if (v == 'ubnt') return 'ubnt';
+      if (v == 'tenda' || v == 'tpagile' || v == 'tpmer') return 'tprouter';
+      if (v.startsWith('tp')) return 'tplink';
+    }
+    return switch (_kindByIp[key]) {
+      DeviceKind.ont => 'ont',
+      DeviceKind.ubiquiti => 'ubnt',
+      _ => null,
+    };
+  }
+
+  /// مضيف العنوان بلا منفذٍ ولا قوسين، بحروفٍ صغيرة — «192.168.1.1:443» و«192.168.1.1» جهازان قد يختلفان، لكنّ المضيف واحد.
+  static String _hostOfAddr(String a) {
+    final s = a.trim().toLowerCase();
+    final v6 = RegExp(r'^\[([^\]]+)\](?::\d{1,5})?$').firstMatch(s);
+    if (v6 != null) return v6.group(1)!;
+    final port = RegExp(r'^([^:]+):\d{1,5}$').firstMatch(s);
+    return port == null ? s : port.group(1)!;
+  }
+
+  /// بيانات الدخول المعروفة لعنوان جهاز مشترك — لتعبئة صفحته داخل التطبيق. **لا اتّصال بالجهاز ولا افتراض مصنّع**: ما دخل به
+  /// التطبيق عليه (الفائز)، وبيانات المشترك (إعداد جهازه)، و«بيانات الدخول» العامّة للوكيل — بترتيب [webLoginsOrder].
+  /// [winnersOnly]: الفائزون وحدهم بلا نداء للخادم (عنوانٌ بلا مشترك: متّصلٌ بسكتر).
+  static Future<List<({String user, String pass, String family, bool sure, bool proven})>> webLoginsFor({
+    required String address,
+    String? subscriberUsername,
+    String? company,
+    bool winnersOnly = false,
+  }) async {
+    final addr = address.trim();
+    if (addr.isEmpty) return const [];
+    final key = _k(company, addr);
+    final host = _hostOfAddr(addr);
+    final scoped = company != null && company.isNotEmpty;
+    final winners = <({String family, DeviceCred cred, bool exact})>[];
+    void scan(Map<String, DeviceCred> m, String family) {
+      for (final e in m.entries) {
+        final k = e.key;
+        final String bare;
+        if (scoped) {
+          if (!k.startsWith('$company|')) continue;
+          bare = k.substring(company.length + 1);
+        } else {
+          if (k.contains('|')) continue;
+          bare = k;
+        }
+        if (_hostOfAddr(bare) != host) continue;
+        // قائمة TP-Link تحفظ فائز راوترات «كلمة السرّ وحدها» أيضاً (يوزرٌ فارغ)
+        final f = family != 'tplink' ? family : (_webFamilyOf(k) ?? (e.value.username.isEmpty ? 'tprouter' : 'tplink'));
+        winners.add((family: f, cred: e.value, exact: k == key));
+      }
+    }
+
+    scan(_ontWinner, 'ont');
+    scan(_ubntWinner, 'ubnt');
+    scan(_tplinkWinner, 'tplink');
+    scan(_mikrotikWinner, 'mikrotik');
+    final family = _webFamilyOf(key);
+    if (winnersOnly) return webLoginsOrder(winners: winners, family: family);
+    DeviceConfig? cfg;
+    final user = subscriberUsername?.trim() ?? '';
+    if (user.isNotEmpty) {
+      try {
+        cfg = await DeviceConfigApi.fetchConfig(user, company: company);
+      } catch (_) {
+        cfg = null;
+      }
+    }
+    var defaults = AdminDeviceDefaults.empty;
+    try {
+      defaults = await _loadAdminDefaults(company);
+    } catch (_) {
+      defaults = AdminDeviceDefaults.empty;
+    }
+    return webLoginsOrder(winners: winners, family: family, cfg: cfg, defaults: defaults);
+  }
+
+  /// ترتيب [webLoginsFor] (نقيّ): ① ما دخل به التطبيق على العنوان نفسه — عائلته المعروفة أوّلاً؛ ② بيانات المشترك (الجهاز
+  /// الأوّل)؛ ③ ما دخل به على المضيف نفسه بمنفذٍ آخر؛ ④ بيانات «الجهاز الثاني» للمشترك؛ ⑤ «بيانات الدخول» العامّة: عائلة
+  /// الجهاز المعروفة أوّلاً ثمّ البقيّة. المكرّر (اليوزر وكلمة المرور نفسهما) يبقى بأوّل ظهوره.
+  ///
+  /// [sure] للأوّل وحده حين يُعرف أنّه لهذا الجهاز: فائز العنوان نفسه، أو بيانات المشترك، أو — بلا فائزٍ أصلاً — أوّل عائلة
+  /// الجهاز المعروفة، أو أوّل العائلة الوحيدة المحفوظة. غير ذلك ⇒ لا تعبئة تلقائيّة، والقائمة للاختيار.
+  @visibleForTesting
+  static List<({String user, String pass, String family, bool sure, bool proven})> webLoginsOrder({
+    List<({String family, DeviceCred cred, bool exact})> winners = const [],
+    String? family,
+    DeviceConfig? cfg,
+    AdminDeviceDefaults defaults = AdminDeviceDefaults.empty,
+  }) {
+    final out = <({String user, String pass, String family, bool sure, bool proven})>[];
+    void add(String f, String u, String p, {bool sure = false, bool proven = false}) {
+      final user = u.trim();
+      if (user.isEmpty && p.isEmpty) return;
+      if (out.any((e) => e.user == user && e.pass == p)) return;
+      out.add((user: user, pass: p, family: f, sure: sure && out.isEmpty, proven: proven));
+    }
+
+    int rank(String f) => f == family ? 0 : 1;
+    final exact = winners.where((w) => w.exact).toList()..sort((a, b) => rank(a.family) - rank(b.family));
+    final near = winners.where((w) => !w.exact).toList()..sort((a, b) => rank(a.family) - rank(b.family));
+    for (final w in exact) {
+      add(w.family, w.cred.username, w.cred.password, sure: true, proven: true);
+    }
+    add('own', cfg?.username ?? '', cfg?.password ?? '', sure: true);
+    for (final w in near) {
+      add(w.family, w.cred.username, w.cred.password, proven: true);
+    }
+    add('own2', cfg?.secondUsername ?? '', cfg?.secondPassword ?? '');
+    List<DeviceCred> withFirst(String? u, String? p, List<DeviceCred> extra) => [
+          if ((u ?? '').trim().isNotEmpty) DeviceCred(u!.trim(), p ?? ''),
+          ...extra,
+        ];
+    final lists = <String, List<DeviceCred>>{
+      'ont': withFirst(defaults.ontUsername, defaults.ontPassword, defaults.ontExtra),
+      'ubnt': withFirst(defaults.ubntUsername, defaults.ubntPassword, defaults.ubntExtra),
+      'tplink': withFirst(defaults.tplinkUsername, defaults.tplinkPassword, defaults.tplinkExtra),
+      'tprouter': [
+        for (final p in [defaults.tprouterPassword ?? '', ...defaults.tprouterExtra])
+          if (p.isNotEmpty) DeviceCred('', p),
+      ],
+      'mikrotik': withFirst(defaults.mikrotikUsername, defaults.mikrotikPassword, defaults.mikrotikExtra),
+    };
+    final saved = lists.entries.where((e) => e.value.isNotEmpty).map((e) => e.key).toList();
+    final order = [if (family != null && lists.containsKey(family)) family, ...lists.keys.where((k) => k != family)];
+    final guess = winners.isEmpty && (family != null ? saved.contains(family) : saved.length == 1);
+    for (final f in order) {
+      final l = lists[f]!;
+      for (var i = 0; i < l.length; i++) {
+        add(f, l[i].username, l[i].password, sure: guess && i == 0);
+      }
+    }
+    return out;
+  }
+
+  /// للاختبار: فائزٌ بعنوان (ومعه نوعه)، كأنّ الفحص دخل به.
+  @visibleForTesting
+  static void debugSeedWinner({
+    String? company,
+    required String address,
+    required String family,
+    required DeviceCred cred,
+    String? vendor,
+  }) {
+    final k = _k(company, address.trim());
+    switch (family) {
+      case 'ont':
+        _ontWinner[k] = cred;
+        _kindByIp[k] = DeviceKind.ont;
+      case 'ubnt':
+        _ubntWinner[k] = cred;
+        _kindByIp[k] = DeviceKind.ubiquiti;
+      case 'mikrotik':
+        _mikrotikWinner[k] = cred;
+        _kindByIp[k] = DeviceKind.ubiquiti;
+      default:
+        _tplinkWinner[k] = cred;
+        _kindByIp[k] = DeviceKind.ubiquiti;
+    }
+    if (vendor != null) _radioVendorByKey[k] = vendor;
+  }
+
+  /// للاختبار: «بيانات الدخول» العامّة للوكيل بلا خادم (null ⇒ تُقرأ من جديد).
+  @visibleForTesting
+  static void debugAdminDefaults(AdminDeviceDefaults? d) => _adminFetch = d == null ? null : Future.value(d);
+
   /// [unlessOther]: جهازٌ نوعه غير معروف بعد — دخول Ubiquiti لا يُرسل على جهاز ZTE (اعتماداتٌ لغير جهازها، و٢٧ أكتوبر
   /// صار يسبق فرع ZTE إليه حين طالت قراءته) ولا على TP-Link (١٠ نوفمبر). التعرّفان معاً — لا يزيد الثاني انتظاراً.
   static Future<DeviceHealthSnapshot?> _probeUbnt(

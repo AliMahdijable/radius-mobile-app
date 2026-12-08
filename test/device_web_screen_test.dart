@@ -39,6 +39,12 @@ class _Engine implements DeviceWebEngine {
     calls.add('back');
     back = false;
   }
+
+  @override
+  Future<Object?> runScript(String js) async {
+    calls.add('script');
+    return 'none';
+  }
 }
 
 const _narrow = VisualDevice('_320', Size(320, 760), 3);

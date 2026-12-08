@@ -50,6 +50,7 @@ import '../top_actions.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../desktop/desk_table_scroll.dart';
+import 'device_web_logins.dart';
 import 'widgets/device_ip_link.dart';
 import '../../services/vpn_now.dart';
 import 'check/devices_check_screen.dart';
@@ -1030,7 +1031,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text(d.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.cardTitleBold()),
                     const SizedBox(height: 3),
-                    DeviceIpLink(d.ip, title: d.name, style: AppType.muted()),
+                    DeviceIpLink(d.ip, title: d.name, logins: DeviceWebSavedLogins.ofDevice(d), style: AppType.muted()),
                   ]),
                 ),
                 const SizedBox(width: Sp.sm),
@@ -2442,7 +2443,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                     col(
                       'ip',
                       // النقر يفتح صفحة الجهاز داخل التطبيق (ويندوز: المتصفح)، والمطوّل ينسخ (المالك ٣٠ أكتوبر، ٧ ديسمبر).
-                      DeviceIpLink(d.ip, title: d.name, style: cell.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                      DeviceIpLink(d.ip, title: d.name, logins: DeviceWebSavedLogins.ofDevice(d), style: cell.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                     ),
                     col(
                       'location',
@@ -2557,7 +2558,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                 children: [
                   Icon(LucideIcons.globe300, size: 13, color: AppColors.textLow),
                   const SizedBox(width: 4),
-                  DeviceIpLink(d.ip, title: d.name, style: sub),
+                  DeviceIpLink(d.ip, title: d.name, logins: DeviceWebSavedLogins.ofDevice(d), style: sub),
                   const SizedBox(width: Sp.md),
                   // «كل الشركات»: شركة الجهاز مكان منطقته (المناطق للشركة المفتوحة) — الارتفاع ثابتٌ بالشبكة
                   if (company != null)
@@ -2684,7 +2685,7 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                             size: 11, color: AppColors.textLow),
                         const SizedBox(width: 3),
                         Flexible(
-                          child: DeviceIpLink(d.ip, title: d.name, style: AppType.muted()),
+                          child: DeviceIpLink(d.ip, title: d.name, logins: DeviceWebSavedLogins.ofDevice(d), style: AppType.muted()),
                         ),
                         const SizedBox(width: 8),
                       ]),

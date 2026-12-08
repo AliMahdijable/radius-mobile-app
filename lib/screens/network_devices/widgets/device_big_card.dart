@@ -16,6 +16,7 @@ import '_grade.dart';
 import 'brand_badge.dart';
 import 'desk_device_kit.dart' show deskUptimeAr;
 import 'device_image.dart';
+import '../device_web_logins.dart';
 import 'device_ip_link.dart';
 import '../../../widgets/company_tag.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -285,7 +286,7 @@ class _Header extends StatelessWidget {
     final roleText = Text(role.label, style: AppType.pillBold(color: AppColors.textMid));
     final dot = Text(' · ', style: AppType.muted());
     // العنوان رابطٌ يفتح صفحة الجهاز داخل التطبيق (المالك ٣٠ أكتوبر، ٧ ديسمبر)، والمطوّل ينسخه.
-    final ip = Flexible(child: DeviceIpLink(device.ip, title: device.name, style: AppType.muted()));
+    final ip = Flexible(child: DeviceIpLink(device.ip, title: device.name, logins: DeviceWebSavedLogins.ofDevice(device), style: AppType.muted()));
     final voltParts = volt == null
         ? const <Widget>[]
         : <Widget>[

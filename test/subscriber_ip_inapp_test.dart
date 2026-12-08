@@ -34,6 +34,9 @@ class _Engine implements DeviceWebEngine {
 
   @override
   Future<void> goBack() async {}
+
+  @override
+  Future<Object?> runScript(String js) async => 'none';
 }
 
 String _inDays(int d) {

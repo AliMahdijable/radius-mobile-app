@@ -15,6 +15,7 @@ import '../../subscribers/subscriber_detail_screen.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../device_web_logins.dart';
 import '../widgets/device_ip_link.dart';
 import '../widgets/_grade.dart';
 import '../../../core/widgets/fit_line.dart';
@@ -479,7 +480,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
     // العنوان (IP) لا يُقصّ: ما بعده ينزل لسطرٍ ثانٍ حين لا يتّسع الصفّ (أضيق شاشة ×١٫٢: «10.9.0…»)؛ بالعرض المعتاد سطرٌ واحد
     return Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
       if (role.isNotEmpty) Text('$role · ', style: style),
-      DeviceIpLink(ip, title: r.device.name, style: style),
+      DeviceIpLink(ip, title: r.device.name, logins: DeviceWebSavedLogins.ofDevice(r.device), style: style),
       if (read.isNotEmpty) Text(' · $read', maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
     ]);
   }

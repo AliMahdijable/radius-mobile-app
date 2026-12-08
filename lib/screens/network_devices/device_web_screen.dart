@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show jsonEncode;
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
@@ -13,10 +14,12 @@ import '../../core/util/bidi.dart';
 import '../../core/util/clipboard_helper.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../core/widgets/sheet_scaffold.dart' show showSheetSnack;
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../topup/topup_pay_page.dart' show isFatalLoadError;
+import 'device_web_logins.dart';
 import 'widgets/device_ip_link.dart';
 
 /// صفحة الجهاز داخل التطبيق (٧ ديسمبر ٢٠٢٦ — المالك: «بقسم الاجهزه نكدر نخلي النقر ع الجهاز ايبيه يفتح صفحه بداخل التطبيق»
@@ -27,7 +30,10 @@ import 'widgets/device_ip_link.dart';
 /// - أندرويد وآيفون والماك ([supported]) — ويندوز بلا WebView في التطبيق ⇒ المتصفح كما كان.
 /// - شهادة https من صنع الجهاز (يونيفاي، بعض المايكروتك): عنوانٌ محلّيّ ([isLocalHost]) ⇒ نكمل ويظهر «شهادة غير موثّقة» بالشريط؛
 ///   عنوانٌ عامّ ⇒ يُسأل المدير أوّلاً.
-/// - دخول HTTP (Basic) يكتبه المدير بنفسه — لا يُملأ من الاعتمادات المحفوظة (قرارٌ للمالك لم يُتّخذ) ولا يُحفظ.
+/// - **تعبئة الدخول من المحفوظ** (٨ ديسمبر — المالك: «اي سوي تعبئة الدخول من الاعتمادات المحفوظة»، [logins]): حين تظهر خانتا
+///   الدخول في صفحة الجهاز نفسه تُكتب فيهما بياناته المحفوظة ([DeviceWebSaved.sure]) — **ولا يُضغط «دخول»** بدل المدير (الدخول
+///   الغلط يقفل بعض الأجهزة)، ومرّةً واحدة في أوّل الصفحة؛ ومفتاحٌ بسطر العنوان يعبّئها متى شاء أو يختار غيرها. ودخول HTTP
+///   (Basic) تُعبّأ ورقته منها. لا تُعطى لعنوانٍ غير الجهاز، ولا تظهر كلمة المرور، ولا يُحفظ ما يكتبه المدير.
 /// - رسائل الصفحة (alert / confirm / prompt — «Reboot?» في مايكروتك) بورقة التطبيق؛ بدونها يرفضها الآيفون صامتاً.
 /// - رجوع النظام يرجع داخل الصفحة أوّلاً ما دام لها سجلّ، و«✕» يغلقها.
 class DeviceWebScreen extends StatefulWidget {
@@ -37,6 +43,7 @@ class DeviceWebScreen extends StatefulWidget {
     required this.ip,
     this.title,
     this.engineFactory,
+    this.logins,
   });
 
   /// رابط الجهاز ([DeviceIpLink.urlFor]).
@@ -49,6 +56,9 @@ class DeviceWebScreen extends StatefulWidget {
   final String? title;
 
   final DeviceWebEngineFactory? engineFactory;
+
+  /// بيانات الدخول المحفوظة لهذا الجهاز ([DeviceWebSavedLogins]) — null ⇒ لا تعبئة.
+  final DeviceWebSavedSource? logins;
 
   /// للاختبار وحده: متصفّحٌ بديل.
   @visibleForTesting
@@ -120,8 +130,148 @@ class DeviceWebScreen extends StatefulWidget {
     return fallback;
   }
 
+  /// سكربت تعبئة الدخول: يكتب [user] و[password] في خانتَي الدخول إن كانت الصفحة على [host] نفسه، ويُرجع نتيجته
+  /// ([fillResultOf]). لا يضغط شيئاً. القيم نصوص JSON (لا تُحقن). [auto] (التلقائيّة): تُشترط علامة «دخول» في الصفحة وخاناتٌ فارغة.
+  @visibleForTesting
+  static String fillScript({
+    required String host,
+    required String user,
+    required String password,
+    required bool auto,
+  }) {
+    String q(String v) => jsonEncode(v).replaceAll('\u2028', r'\u2028').replaceAll('\u2029', r'\u2029');
+    final h = host.toLowerCase().replaceAll(RegExp(r'^\[|\]$'), '');
+    return '(function(H,U,P,A){$_fillJs})(${q(h)},${q(user)},${q(password)},$auto)';
+  }
+
+  /// جسم [fillScript]. خانة كلمة مرورٍ **واحدة** ظاهرة (اثنتان فأكثر = تغيير كلمة المرور؛ `new-password` كذلك)، في نموذجٍ لا
+  /// يزيد على ثلاث خانات كتابة (الإعدادات خاناتها كثيرة — كلمة الواي فاي لا تُملأ بكلمة الجهاز)، واليوزر آخر خانة نصٍّ قبلها.
+  /// القيمة بمُعيِّن المتصفّح نفسه + `input`/`change` كي تراها الواجهات المبنيّة بـReact وأخواتها. الإطارات من الأصل نفسه أيضاً.
+  static const _fillJs = r'''
+try {
+  var h = String(location.hostname || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (h !== H) return 'host';
+  var docs = [document];
+  (function walk(d, depth) {
+    if (depth > 2) return;
+    var fr = d.querySelectorAll('iframe,frame');
+    for (var i = 0; i < fr.length; i++) {
+      try {
+        var cd = fr[i].contentDocument;
+        if (cd && cd.documentElement) { docs.push(cd); walk(cd, depth + 1); }
+      } catch (e) {}
+    }
+  })(document, 0);
+  function shown(e) {
+    if (!e || e.disabled || e.readOnly) return false;
+    var w = e.ownerDocument.defaultView || window;
+    var s = w.getComputedStyle(e);
+    if (!s || s.display === 'none' || s.visibility === 'hidden') return false;
+    var r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  var pws = [];
+  for (var i = 0; i < docs.length; i++) {
+    var l = docs[i].querySelectorAll('input[type=password]');
+    for (var j = 0; j < l.length; j++) if (shown(l[j])) pws.push(l[j]);
+  }
+  if (!pws.length) return 'none';
+  if (pws.length > 1) return 'many';
+  var pw = pws[0];
+  if (String(pw.getAttribute('autocomplete') || '').toLowerCase() === 'new-password') return 'fresh';
+  var scope = pw.form || pw.ownerDocument;
+  var all = scope.querySelectorAll('input');
+  var before = [], n = 0;
+  for (var k = 0; k < all.length; k++) {
+    var e = all[k], t = String(e.getAttribute('type') || 'text').toLowerCase();
+    if (!shown(e)) continue;
+    if (t === 'text' || t === 'email' || t === 'tel' || t === 'number' || t === 'password' || t === 'search') n++;
+    if ((t === 'text' || t === 'email' || t === 'tel') && (e.compareDocumentPosition(pw) & 4)) before.push(e);
+  }
+  if (n > 3) return 'shape';
+  var us = before.length ? before[before.length - 1] : null;
+  if (A) {
+    var bag = [pw.ownerDocument.title, location.pathname, location.hash, pw.form ? pw.form.getAttribute('action') : '', pw.id, pw.name];
+    var bs = scope.querySelectorAll('button,input[type=submit],input[type=button],input[type=image],a,[role=button],[onclick]');
+    for (var b = 0; b < bs.length && b < 80; b++) {
+      var x = bs[b];
+      bag.push(x.textContent || '', x.value || '', x.id || '', x.getAttribute('name') || '', String(x.className || ''),
+        x.getAttribute('title') || '', x.getAttribute('alt') || '', x.getAttribute('onclick') || '');
+    }
+    if (!/log\s*-?\s*in|log\s*-?\s*on|sign\s*-?\s*in|دخول|登录|登入|connexion|anmelden|entrar|giriş/i.test(bag.join(' '))) return 'notlogin';
+    if ((us && us.value) || pw.value) return 'kept';
+  }
+  function put(e, v) {
+    var w = e.ownerDocument.defaultView || window;
+    var d = Object.getOwnPropertyDescriptor(w.HTMLInputElement.prototype, 'value');
+    if (d && d.set) d.set.call(e, v); else e.value = v;
+    e.dispatchEvent(new w.Event('input', { bubbles: true }));
+    e.dispatchEvent(new w.Event('change', { bubbles: true }));
+  }
+  if (us && U) put(us, U);
+  put(pw, P);
+  return 'filled';
+} catch (e) {
+  return 'error';
+}
+''';
+
+  /// ما أرجعه [fillScript] — أندرويد يُرجع النصّ مقتبساً (JSON) والآيفون والماك بلا اقتباس.
+  @visibleForTesting
+  static DeviceWebFill fillResultOf(Object? r) {
+    var s = (r ?? '').toString().trim();
+    if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) s = s.substring(1, s.length - 1);
+    return switch (s) {
+      'filled' => DeviceWebFill.filled,
+      'none' => DeviceWebFill.none,
+      'many' => DeviceWebFill.many,
+      'fresh' => DeviceWebFill.fresh,
+      'shape' => DeviceWebFill.shape,
+      'notlogin' => DeviceWebFill.notLogin,
+      'kept' => DeviceWebFill.kept,
+      'host' => DeviceWebFill.host,
+      _ => DeviceWebFill.error,
+    };
+  }
+
+  /// مضيفان متساويان بلا قوسين ولا حروفٍ كبيرة — «فارغ» (المتصفّح لم يقل) يُعدّ الجهاز نفسه.
+  @visibleForTesting
+  static bool sameHost(String a, String b) {
+    String n(String h) => h.trim().toLowerCase().replaceAll(RegExp(r'^\[|\]$'), '');
+    return n(a).isEmpty || n(a) == n(b);
+  }
+
   @override
   State<DeviceWebScreen> createState() => _DeviceWebScreenState();
+}
+
+/// نتيجة محاولة تعبئة الدخول في الصفحة ([DeviceWebScreen.fillScript]).
+enum DeviceWebFill {
+  /// كُتبت البيانات في الخانتين.
+  filled,
+
+  /// لا خانة كلمة مرور ظاهرة (بعد) — صفحةٌ ما زالت تُرسم، أو ليست صفحة دخول.
+  none,
+
+  /// أكثر من خانة كلمة مرور (تغيير كلمة المرور) — لا تُمسّ.
+  many,
+
+  /// خانة «كلمة مرورٍ جديدة» — لا تُمسّ.
+  fresh,
+
+  /// نموذجٌ بخاناتٍ كثيرة — صفحة إعدادات لا دخول.
+  shape,
+
+  /// لا علامة «دخول» في الصفحة (التعبئة التلقائيّة وحدها تشترطها).
+  notLogin,
+
+  /// في الخانات ما كُتب قبلنا (التلقائيّة وحدها لا تكتب فوقه).
+  kept,
+
+  /// الصفحة الآن على عنوانٍ آخر — بيانات الجهاز لا تُعطى لغيره.
+  host,
+
+  error,
 }
 
 /// لماذا لم تظهر الصفحة.
@@ -179,6 +329,9 @@ abstract class DeviceWebEngine {
   Future<void> reload();
   Future<bool> canGoBack();
   Future<void> goBack();
+
+  /// يشغّل جافاسكربت في الصفحة الحاليّة ويُرجع نتيجته (تعبئة الدخول).
+  Future<Object?> runScript(String js);
 }
 
 typedef DeviceWebEngineFactory = DeviceWebEngine Function(DeviceWebCallbacks callbacks);
@@ -258,6 +411,9 @@ class WebViewDeviceWebEngine implements DeviceWebEngine {
 
   @override
   Future<void> goBack() => _c.goBack();
+
+  @override
+  Future<Object?> runScript(String js) => _c.runJavaScriptReturningResult(js);
 }
 
 class _DeviceWebScreenState extends State<DeviceWebScreen> {
@@ -280,6 +436,24 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   /// أرسلنا دخولاً ولم تكتمل صفحةٌ بعده ⇒ طلبٌ ثانٍ = دخولٌ خاطئ.
   bool _loginSent = false;
 
+  /// بيانات الدخول المحفوظة لهذا الجهاز ([DeviceWebScreen.logins]) — تُجلب مرّةً عند الفتح.
+  late final Future<List<DeviceWebSaved>> _savedF;
+  List<DeviceWebSaved> _saved = const [];
+
+  /// عُبّئ الدخول (تلقائيّاً أو بالمفتاح) ⇒ لا تعبئة تلقائيّة بعدها في هذه الصفحة — دخولٌ رُفض لا يُعاد ملؤه في حلقة.
+  bool _autoDone = false;
+
+  /// تنقّلاتٌ منذ الفتح — التعبئة التلقائيّة في أوّلها وحدها (صفحة الدخول أوّل ما يظهر).
+  int _navs = 0;
+  int _fillGen = 0;
+
+  /// الصفحة الحاليّة عُبّئت ⇒ المفتاح بلون التمييز.
+  bool _filledHere = false;
+
+  /// متى تُجرَّب التعبئة التلقائيّة بعد اكتمال الصفحة (ميلّي ثانية) — واجهاتٌ ترسم خانة الدخول بعد التحميل (WebFig، airOS 8).
+  static const _autoAt = [0, 500, 1200, 2500, 4500, 7000];
+  static const _autoNavs = 8;
+
   String get _host => widget.url.host.contains(':') ? '[${widget.url.host}]' : widget.url.host;
 
   @override
@@ -298,7 +472,20 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
       onConfirm: _onConfirm,
       onPrompt: _onPrompt,
     ));
+    _savedF = _loadSaved();
     unawaited(_open());
+  }
+
+  Future<List<DeviceWebSaved>> _loadSaved() async {
+    final src = widget.logins;
+    if (src == null) return const [];
+    try {
+      final l = await src();
+      if (mounted && l.isNotEmpty) setState(() => _saved = l);
+      return l;
+    } catch (_) {
+      return const []; // لا صلاحيّة أو تعذّر الخادم ⇒ الصفحة كما كانت بلا تعبئة
+    }
   }
 
   Future<void> _open() async {
@@ -311,17 +498,22 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
 
   void _onStarted(String url) {
     if (!mounted) return;
+    _fillGen++; // صفحةٌ جديدة ⇒ محاولات السابقة تتوقّف
     setState(() {
       _loading = true;
       _progress = 0;
       _shown = url;
+      _filledHere = false;
     });
   }
 
   void _onUrl(String url) {
     if (!mounted) return;
-    if (url != _shown) setState(() => _shown = url);
+    final moved = url != _shown;
+    if (moved) setState(() => _shown = url);
     unawaited(_syncBack());
+    // تنقّلٌ داخل الصفحة بلا تحميل (مسارات # كـWebFig) — صفحة الدخول قد تظهر هكذا
+    if (moved && !_loading) _autoFill();
   }
 
   void _onProgress(int p) {
@@ -338,6 +530,74 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
       _shown = url;
     });
     unawaited(_syncBack());
+    _autoFill();
+  }
+
+  /// التعبئة التلقائيّة: بيانات هذا الجهاز ([DeviceWebSaved.sure]) حين تظهر خانتا الدخول — مرّةً واحدة، في أوّل تنقّلات الصفحة،
+  /// ولا تكتب فوق ما في الخانات. صفحةٌ بلا خانة بعد ⇒ تُعاد المحاولة بضع ثوانٍ (واجهاتٌ ترسمها بعد التحميل).
+  void _autoFill() {
+    if (_autoDone || widget.logins == null || ++_navs > _autoNavs) return;
+    final gen = ++_fillGen;
+    unawaited(() async {
+      final saved = await _savedF;
+      if (saved.isEmpty || !saved.first.sure) return;
+      var waited = 0;
+      for (final at in _autoAt) {
+        if (at > waited) await Future<void>.delayed(Duration(milliseconds: at - waited));
+        waited = at;
+        if (!mounted || gen != _fillGen || _autoDone) return;
+        final r = await _fill(saved.first, auto: true);
+        if (r == DeviceWebFill.filled) {
+          _autoDone = true;
+          return;
+        }
+        // ليست صفحة دخول، أو كُتب فيها قبلنا، أو عنوانٌ آخر ⇒ لا إعادة
+        if (r != DeviceWebFill.none && r != DeviceWebFill.notLogin && r != DeviceWebFill.error) return;
+      }
+    }());
+  }
+
+  Future<DeviceWebFill> _fill(DeviceWebSaved s, {required bool auto}) async {
+    Object? r;
+    try {
+      r = await _engine.runScript(DeviceWebScreen.fillScript(
+        host: widget.url.host,
+        user: s.user,
+        password: s.password,
+        auto: auto,
+      ));
+    } catch (_) {
+      return DeviceWebFill.error;
+    }
+    final f = DeviceWebScreen.fillResultOf(r);
+    if (f == DeviceWebFill.filled && mounted && !_filledHere) setState(() => _filledHere = true);
+    return f;
+  }
+
+  /// مفتاح سطر العنوان: بياناتٌ واحدة ⇒ تُعبّأ الآن؛ أكثر ⇒ قائمةٌ يختار منها. لا يُضغط «دخول».
+  Future<void> _fillPressed() async {
+    final saved = _saved;
+    if (saved.isEmpty) return;
+    final pick = saved.length == 1
+        ? saved.first
+        : await showAppSheet<DeviceWebSaved>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            barrierColor: AppColors.scrim,
+            builder: (_) => _SavedPickerSheet(host: _host, saved: saved),
+          );
+    if (pick == null || !mounted) return;
+    _autoDone = true; // اختار بنفسه ⇒ لا تلقائيّة بعده
+    _fillGen++;
+    final r = await _fill(pick, auto: false);
+    if (!mounted || r == DeviceWebFill.filled) return;
+    final msg = switch (r) {
+      DeviceWebFill.host => tl('الصفحة الحاليّة ليست صفحة الجهاز — لا تُعبّأ فيها بياناته'),
+      DeviceWebFill.error => tl('تعذّرت التعبئة — أعد المحاولة'),
+      _ => tl('لا توجد خانات دخول في هذه الصفحة'),
+    };
+    unawaited(showSheetSnack(context, msg, isError: true));
   }
 
   void _onFailed(DeviceWebFailure f) {
@@ -387,12 +647,26 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   Future<DeviceWebLogin?> _onLogin(String host, String? realm) async {
     if (!mounted) return null;
     final wrong = _loginSent;
+    // بيانات الجهاز لطلب دخولٍ منه وحده — لا لموردٍ من عنوانٍ آخر داخل صفحته
+    var saved = const <DeviceWebSaved>[];
+    if (DeviceWebScreen.sameHost(host, widget.url.host)) {
+      saved = await _savedF.timeout(const Duration(seconds: 3), onTimeout: () => const <DeviceWebSaved>[]);
+      if (!mounted) return null;
+    }
+    // دخولٌ رُفض ⇒ لا تُعاد تعبئته (قد يكون هو الخاطئ) — والقائمة باقية للاختيار
+    final initial = !wrong && saved.isNotEmpty && saved.first.sure ? saved.first : null;
     final login = await showAppSheet<DeviceWebLogin>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: AppColors.scrim,
-      builder: (_) => _LoginSheet(host: host.isEmpty ? _host : host, realm: realm, wrong: wrong),
+      builder: (_) => _LoginSheet(
+        host: host.isEmpty ? _host : host,
+        realm: realm,
+        wrong: wrong,
+        saved: saved,
+        initial: initial,
+      ),
     );
     _loginSent = login != null;
     return login;
@@ -515,6 +789,8 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
                     url: _shown,
                     untrusted: _untrusted,
                     onCopy: () => copyToClipboard(context, widget.ip.trim(), label: 'IP'),
+                    onFill: _saved.isEmpty ? null : _fillPressed,
+                    filled: _filledHere,
                   ),
                 ),
                 SizedBox(
@@ -600,13 +876,22 @@ class _BarTitle extends StatelessWidget {
 }
 
 /// سطر العنوان تحت الشريط: أيقونة الحال (عاديّ · مشفّر · «شهادة غير موثّقة»)، ثمّ العنوان — المضيف أوّلاً كاملاً والمسار
-/// باهتاً بعده (يُختصر آخره وحده؛ والمضيف الذي لا يسعه السطر وحده يصغر قليلاً ولا يُقصّ) — ثمّ نسخ عنوان الجهاز.
+/// باهتاً بعده (يُختصر آخره وحده؛ والمضيف الذي لا يسعه السطر وحده يصغر قليلاً ولا يُقصّ) — ثمّ مفتاح «تعبئة الدخول» (لجهازٍ
+/// له بياناتٌ محفوظة؛ بلون التمييز بعد التعبئة، كمفتاح كلمات المرور في المتصفّحات) ونسخ عنوان الجهاز.
 class _AddressBar extends StatelessWidget {
-  const _AddressBar({required this.url, required this.untrusted, required this.onCopy});
+  const _AddressBar({
+    required this.url,
+    required this.untrusted,
+    required this.onCopy,
+    this.onFill,
+    this.filled = false,
+  });
 
   final String url;
   final bool untrusted;
   final VoidCallback onCopy;
+  final VoidCallback? onFill;
+  final bool filled;
 
   @override
   Widget build(BuildContext context) {
@@ -691,6 +976,16 @@ class _AddressBar extends StatelessWidget {
               return Align(alignment: AlignmentDirectional.centerStart, child: line);
             }),
           ),
+          if (onFill != null)
+            IconButton(
+              key: const ValueKey('device-web-fill'),
+              onPressed: onFill,
+              tooltip: tl('تعبئة الدخول'),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 36, minHeight: 32),
+              padding: EdgeInsets.zero,
+              icon: Icon(LucideIcons.keyRound300, size: 15, color: filled ? AppColors.brandAccent : AppColors.textMid),
+            ),
           IconButton(
             key: const ValueKey('device-web-copy'),
             onPressed: onCopy,
@@ -777,9 +1072,16 @@ class _Failed extends StatelessWidget {
   }
 }
 
-/// الجهاز يطلب الدخول (HTTP): اسم المستخدم وكلمة المرور يكتبهما المدير — يذهبان للجهاز وحده ولا يُحفظان.
+/// الجهاز يطلب الدخول (HTTP): اسم المستخدم وكلمة المرور — معبّأان من بيانات الجهاز المحفوظة ([initial]) أو يختارهما المدير
+/// منها ([saved]) أو يكتبهما. يذهبان للجهاز وحده، وما يكتبه لا يُحفظ، وكلمة المرور المحفوظة لا تظهر (لا زرّ إظهار حتى يكتب غيرها).
 class _LoginSheet extends StatefulWidget {
-  const _LoginSheet({required this.host, required this.realm, required this.wrong});
+  const _LoginSheet({
+    required this.host,
+    required this.realm,
+    required this.wrong,
+    this.saved = const [],
+    this.initial,
+  });
 
   final String host;
   final String? realm;
@@ -787,20 +1089,47 @@ class _LoginSheet extends StatefulWidget {
   /// الدخول السابق لم يُقبل.
   final bool wrong;
 
+  /// بيانات الدخول المحفوظة للاختيار منها.
+  final List<DeviceWebSaved> saved;
+
+  /// تُعبّأ بها الورقة من أوّلها.
+  final DeviceWebSaved? initial;
+
   @override
   State<_LoginSheet> createState() => _LoginSheetState();
 }
 
 class _LoginSheetState extends State<_LoginSheet> {
-  final _user = TextEditingController();
-  final _pass = TextEditingController();
+  late final _user = TextEditingController(text: widget.initial?.user ?? '');
+  late final _pass = TextEditingController(text: widget.initial?.password ?? '');
   bool _hide = true;
+
+  /// ما في الخانتين من المحفوظ (لا ممّا كتبه) — كلمة المرور لا تُظهر.
+  late DeviceWebSaved? _from = widget.initial;
+
+  @override
+  void initState() {
+    super.initState();
+    _pass.addListener(() {
+      final f = _from;
+      if (f != null && _pass.text != f.password) setState(() => _from = null);
+    });
+  }
 
   @override
   void dispose() {
     _user.dispose();
     _pass.dispose();
     super.dispose();
+  }
+
+  void _use(DeviceWebSaved s) {
+    setState(() {
+      _from = s;
+      _hide = true;
+    });
+    _user.text = s.user;
+    _pass.text = s.password;
   }
 
   void _submit() => Navigator.of(context).pop<DeviceWebLogin>((user: _user.text, password: _pass.text));
@@ -841,6 +1170,25 @@ class _LoginSheetState extends State<_LoginSheet> {
             ),
             const SizedBox(height: Sp.md),
           ],
+          if (widget.saved.length > 1 || (widget.saved.isNotEmpty && widget.initial == null)) ...[
+            Text(tl('من بيانات الدخول المحفوظة'), style: AppType.label()),
+            const SizedBox(height: Sp.xs),
+            Wrap(
+              spacing: Sp.xs,
+              runSpacing: Sp.xs,
+              children: [
+                for (var i = 0; i < widget.saved.length; i++)
+                  SheetQuickChip(
+                    key: ValueKey('device-web-login-saved-$i'),
+                    label: iso(widget.saved[i].label),
+                    icon: LucideIcons.keyRound300,
+                    selected: identical(_from, widget.saved[i]),
+                    onTap: () => _use(widget.saved[i]),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Sp.md),
+          ],
           Text(tl('اسم المستخدم'), style: AppType.label()),
           const SizedBox(height: Sp.xs),
           SheetBox(
@@ -848,7 +1196,7 @@ class _LoginSheetState extends State<_LoginSheet> {
             child: TextField(
               key: const ValueKey('device-web-login-user'),
               controller: _user,
-              autofocus: true,
+              autofocus: widget.initial == null,
               autocorrect: false,
               enableSuggestions: false,
               textDirection: TextDirection.ltr,
@@ -879,18 +1227,117 @@ class _LoginSheetState extends State<_LoginSheet> {
                     decoration: _plain,
                   ),
                 ),
-                IconButton(
-                  onPressed: () => setState(() => _hide = !_hide),
-                  tooltip: _hide ? tl('إظهار') : tl('إخفاء'),
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(_hide ? LucideIcons.eye300 : LucideIcons.eyeOff300, size: 18, color: AppColors.textMid),
-                ),
+                if (_from == null)
+                  IconButton(
+                    key: const ValueKey('device-web-login-eye'),
+                    onPressed: () => setState(() => _hide = !_hide),
+                    tooltip: _hide ? tl('إظهار') : tl('إخفاء'),
+                    visualDensity: VisualDensity.compact,
+                    icon: Icon(_hide ? LucideIcons.eye300 : LucideIcons.eyeOff300, size: 18, color: AppColors.textMid),
+                  ),
               ],
             ),
           ),
           const SizedBox(height: Sp.sm),
-          Text(tl('تُرسل للجهاز وحده ولا تُحفظ في التطبيق.'), style: AppType.muted()),
+          Text(
+            _from != null
+                ? tl('عُبّئت من «{0}» — تُرسل للجهاز وحده.', [iso(_from!.label)])
+                : tl('تُرسل للجهاز وحده ولا تُحفظ في التطبيق.'),
+            key: const ValueKey('device-web-login-note'),
+            style: AppType.muted(),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// «تعبئة الدخول» حين تُحفظ أكثر من بيانات: مصدر كلّ واحدةٍ واسم مستخدمها (لا كلمة مرورها)، و«مجرَّبة» لما دخل به التطبيق على
+/// هذا الجهاز. الاختيار يكتبها في خانتَي الدخول بالصفحة — والمدير يضغط «دخول» فيها بنفسه.
+class _SavedPickerSheet extends StatelessWidget {
+  const _SavedPickerSheet({required this.host, required this.saved});
+
+  final String host;
+  final List<DeviceWebSaved> saved;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return DesignSheet(
+      header: SheetHeaderBar(
+        icon: LucideIcons.keyRound300,
+        title: tl('تعبئة الدخول'),
+        subtitle: host,
+        subtitleLtr: true,
+        onClose: () => Navigator.of(context).pop(),
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < saved.length; i++) ...[
+            if (i > 0) const SizedBox(height: Sp.sm),
+            _SavedRow(key: ValueKey('device-web-saved-$i'), saved: saved[i], onTap: () => Navigator.of(context).pop(saved[i])),
+          ],
+          const SizedBox(height: Sp.md),
+          Text(tl('تُكتب في خانتَي الدخول بالصفحة، واضغط «دخول» فيها بنفسك.'), style: AppType.muted()),
+        ],
+      ),
+    );
+  }
+}
+
+class _SavedRow extends StatelessWidget {
+  const _SavedRow({super.key, required this.saved, required this.onTap});
+
+  final DeviceWebSaved saved;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final user = saved.user.trim();
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(R.lg),
+        side: BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(R.lg),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
+          child: Row(
+            children: [
+              Icon(LucideIcons.keyRound300, size: 18, color: AppColors.textMid),
+              const SizedBox(width: Sp.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(iso(saved.label), style: AppType.bodyStrong(color: AppColors.textHi)),
+                    const SizedBox(height: 2),
+                    user.isEmpty
+                        ? Text(tl('كلمة مرور فقط'), style: AppType.muted())
+                        : Text(
+                            user,
+                            textDirection: TextDirection.ltr,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.body(color: AppColors.textMid),
+                          ),
+                  ],
+                ),
+              ),
+              if (saved.proven) ...[
+                const SizedBox(width: Sp.sm),
+                ToneChip(label: tl('مجرَّبة'), tone: AppTone.success, icon: LucideIcons.check300, dense: true),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

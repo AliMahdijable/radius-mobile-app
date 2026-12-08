@@ -1,0 +1,544 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/device_config_api.dart';
+import 'package:rad_mysvcs/api/device_probe_api.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_web_logins.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_web_screen.dart';
+import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
+
+import 'visual_perm/visual_perm_harness.dart';
+
+/// «تعبئة الدخول من الاعتمادات المحفوظة» (٨ ديسمبر — المالك: «اي سوي تعبئة الدخول من الاعتمادات المحفوظة»): صفحة الجهاز داخل
+/// التطبيق تكتب بيانات الجهاز المحفوظة في خانتَي الدخول — ولا تضغط «دخول» — ومفتاحٌ بسطر العنوان يعبّئها أو يختار غيرها، وورقة
+/// دخول HTTP تُعبّأ منها. المتصفّح هنا بديلٌ يسجّل السكربتات ويجيب بما يُطلب؛ والسكربت نفسه جُرّب على متصفّحٍ حقيقيّ (أندرويد،
+/// آيفون، ماك) بعدّة `~/release_work/devweb_206/probe/`. القيم كلّها وهميّة.
+class _Engine implements DeviceWebEngine {
+  _Engine(this.cb, this.answer);
+
+  final DeviceWebCallbacks cb;
+  final Object? Function(int n) answer;
+  final scripts = <String>[];
+
+  @override
+  Widget view(BuildContext context) => const SizedBox.expand(key: ValueKey('fake-web'));
+
+  @override
+  Future<void> open(Uri url) async {}
+
+  @override
+  Future<void> reload() async {}
+
+  @override
+  Future<bool> canGoBack() async => false;
+
+  @override
+  Future<void> goBack() async {}
+
+  @override
+  Future<Object?> runScript(String js) async {
+    scripts.add(js);
+    return answer(scripts.length);
+  }
+}
+
+/// معطيات السكربت: [المضيف، اليوزر، كلمة المرور، تلقائيّة؟].
+List<Object?> _args(String js) {
+  final at = js.lastIndexOf('})(');
+  expect(at > 0 && js.endsWith(')'), isTrue, reason: 'شكل السكربت');
+  return jsonDecode('[${js.substring(at + 3, js.length - 1)}]') as List<Object?>;
+}
+
+const _sure = DeviceWebSaved(user: 'admin', password: 'Pa"ss\\1', label: 'بيانات الجهاز', sure: true);
+const _proven = DeviceWebSaved(user: 'ubnt-op', password: 'u-pass', label: 'Ubiquiti (UBNT)', sure: true, proven: true);
+const _other = DeviceWebSaved(user: 'telecomadmin2', password: 'ont-pass', label: 'ONT — Huawei / ZTE');
+const _passOnly = DeviceWebSaved(user: '', password: 'router-pass', label: 'راوتر — كلمة مرور فقط');
+
+const _narrow = VisualDevice('_320', Size(320, 760), 3);
+const _narrowDark = VisualDevice('_320_dark', Size(320, 760), 3, dark: true);
+
+Future<void> _shot(WidgetTester t, String name) async {
+  final out = Platform.environment['VISUAL_OUT'] ?? '';
+  if (out.isEmpty) return;
+  final boundary = t.renderObject<RenderRepaintBoundary>(find.byKey(visualRootKey));
+  final png = await t.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 2);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data!.buffer.asUint8List();
+  });
+  final f = File('$out/devfill_$name.png');
+  f.parent.createSync(recursive: true);
+  f.writeAsBytesSync(png!, flush: true);
+}
+
+void main() {
+  setUpAll(visualSetUpAll);
+
+  _Engine? engine;
+  Object? Function(int n) answer = (_) => 'filled';
+
+  setUp(() {
+    engine = null;
+    answer = (_) => 'filled';
+    DeviceIpLink.launcher = (u) async => true;
+    DeviceWebScreen.debugSupported = true;
+    DeviceWebScreen.debugEngineFactory = (cb) => engine = _Engine(cb, (n) => answer(n));
+  });
+
+  tearDown(() async {
+    DeviceWebScreen.debugSupported = null;
+    DeviceWebScreen.debugEngineFactory = null;
+    await DeviceProbeApi.clearAllCaches();
+  });
+
+  Future<void> scale(WidgetTester t, double s) async {
+    t.platformDispatcher.textScaleFactorTestValue = s;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  }
+
+  Future<void> settleSheet(WidgetTester t) async {
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+  }
+
+  /// يفتح صفحة الجهاز من عنوانه، وبياناته المحفوظة [saved] (null ⇒ مصدر العنوان الافتراضيّ).
+  Future<_Engine> openWith(
+    WidgetTester t, {
+    List<DeviceWebSaved>? saved,
+    DeviceWebSavedSource? source,
+    String ip = '192.168.88.1',
+    VisualDevice d = phone,
+  }) async {
+    await pumpVisual(
+      t,
+      d,
+      home: (_) => Scaffold(
+        body: Center(
+          child: DeviceIpLink(
+            ip,
+            title: 'سكتر البرج',
+            logins: source ?? (saved == null ? null : () async => saved),
+          ),
+        ),
+      ),
+    );
+    await settle(t, seconds: 1);
+    await t.tap(find.text(ip));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byType(DeviceWebScreen), findsOneWidget);
+    return engine!;
+  }
+
+  void loaded(_Engine e, [String url = 'http://192.168.88.1/']) {
+    e.cb.onStarted(url);
+    e.cb.onFinished(url);
+  }
+
+  Color? keyColor(WidgetTester t) => t
+      .widget<Icon>(find.descendant(of: find.byKey(const ValueKey('device-web-fill')), matching: find.byType(Icon)))
+      .color;
+
+  group('السكربت والقواعد', () {
+    test('القيم نصوص JSON لا تُحقن (اقتباس، شرطة مائلة، سطر، U+2028) — والمضيف بلا قوسين وبحروفٍ صغيرة', () {
+      const pass = 'a\'b"c\\d\n</script> x';
+      final js = DeviceWebScreen.fillScript(host: '[FE80::1]', user: 'ad"min', password: pass, auto: true);
+      expect(_args(js), ['fe80::1', 'ad"min', pass, true]);
+      expect(js, isNot(contains(' ')), reason: 'فاصل السطر الخامّ يكسر الجافاسكربت القديم');
+      expect(js, isNot(contains('c\\d\n')), reason: 'سطرٌ خامّ داخل النصّ');
+      final manual = DeviceWebScreen.fillScript(host: '192.168.1.1', user: '', password: 'p', auto: false);
+      expect(_args(manual), ['192.168.1.1', '', 'p', false]);
+    });
+
+    test('السكربت: كلمة مرورٍ واحدة، ونموذجٌ صغير، وعلامة «دخول» للتلقائيّة، ولا ضغط على شيء', () {
+      final js = DeviceWebScreen.fillScript(host: 'h', user: 'u', password: 'p', auto: true);
+      expect(js, contains("if (h !== H) return 'host';"));
+      expect(js, contains("if (pws.length > 1) return 'many';"));
+      expect(js, contains("=== 'new-password') return 'fresh';"));
+      expect(js, contains("if (n > 3) return 'shape';"));
+      expect(js, contains("return 'notlogin';"));
+      expect(js, contains("return 'kept';"));
+      for (final banned in ['.click(', '.submit(', 'requestSubmit', 'KeyboardEvent', 'localStorage', 'XMLHttpRequest', 'fetch(']) {
+        expect(js, isNot(contains(banned)), reason: 'السكربت لا يضغط ولا يرسل: $banned');
+      }
+    });
+
+    test('نتيجة السكربت: مقتبسة (أندرويد) وبلا اقتباس (الآيفون)، والمجهول عطل', () {
+      expect(DeviceWebScreen.fillResultOf('"filled"'), DeviceWebFill.filled);
+      expect(DeviceWebScreen.fillResultOf('filled'), DeviceWebFill.filled);
+      expect(DeviceWebScreen.fillResultOf('"notlogin"'), DeviceWebFill.notLogin);
+      expect(DeviceWebScreen.fillResultOf('shape'), DeviceWebFill.shape);
+      expect(DeviceWebScreen.fillResultOf('"host"'), DeviceWebFill.host);
+      expect(DeviceWebScreen.fillResultOf(null), DeviceWebFill.error);
+      expect(DeviceWebScreen.fillResultOf('<null>'), DeviceWebFill.error);
+    });
+
+    test('مضيف طلب الدخول: الجهاز نفسه (والفارغ) نعم، وغيره لا', () {
+      expect(DeviceWebScreen.sameHost('192.168.88.1', '192.168.88.1'), isTrue);
+      expect(DeviceWebScreen.sameHost('', '192.168.88.1'), isTrue);
+      expect(DeviceWebScreen.sameHost('[FE80::1]', 'fe80::1'), isTrue);
+      expect(DeviceWebScreen.sameHost('Router.LAN', 'router.lan'), isTrue);
+      expect(DeviceWebScreen.sameHost('10.9.9.9', '192.168.88.1'), isFalse);
+    });
+
+    test('بيانات جهاز القسم: دخول الصفحة (HSGQ) أوّلاً، وإلّا اليوزر وكلمة المرور، والـSNMP وحده لا شيء', () {
+      final web = DeviceWebSavedLogins.fromDeviceCredentials(
+          {'community': 'pub', 'version': 'v2c', 'web_user': ' root ', 'web_pass': 'w-pass'});
+      expect(web.map((e) => (e.user, e.password, e.sure)), [('root', 'w-pass', true)]);
+      final std = DeviceWebSavedLogins.fromDeviceCredentials({'user': 'admin', 'pass': ''});
+      expect(std.map((e) => (e.user, e.password, e.sure)), [('admin', '', true)], reason: 'ميكروتك admin بلا كلمة');
+      final passOnly = DeviceWebSavedLogins.fromDeviceCredentials({'user': '', 'pass': 'af-pass'});
+      expect(passOnly.single.user, '');
+      expect(DeviceWebSavedLogins.fromDeviceCredentials({'community': 'public', 'version': 'v2c'}), isEmpty);
+      expect(DeviceWebSavedLogins.fromDeviceCredentials({}), isEmpty);
+    });
+  });
+
+  group('ترتيب بيانات جهاز المشترك', () {
+    const ont1 = DeviceCred('ont-a', 'ont-a-p');
+    const ont2 = DeviceCred('ont-b', 'ont-b-p');
+    const ub1 = DeviceCred('ub-a', 'ub-a-p');
+    const defaults = AdminDeviceDefaults(
+      ontUsername: 'ont-a',
+      ontPassword: 'ont-a-p',
+      ontExtra: [ont2],
+      ubntUsername: 'ub-a',
+      ubntPassword: 'ub-a-p',
+      tprouterPassword: 'r-p',
+      mikrotikExtra: [DeviceCred('mt', '')],
+    );
+    List<(String, String, String, bool, bool)> flat(
+            List<({String user, String pass, String family, bool sure, bool proven})> l) =>
+        [for (final e in l) (e.family, e.user, e.pass, e.sure, e.proven)];
+
+    test('ما دخل به التطبيق على العنوان نفسه أوّلاً (مؤكَّدٌ ومجرَّب)، ثمّ المشترك، ثمّ العامّة بلا تكرار', () {
+      final l = DeviceProbeApi.webLoginsOrder(
+        winners: [(family: 'ont', cred: ont2, exact: true)],
+        family: 'ont',
+        cfg: const DeviceConfig(username: 'sub-u', password: 'sub-p'),
+        defaults: defaults,
+      );
+      expect(flat(l).take(4), [
+        ('ont', 'ont-b', 'ont-b-p', true, true),
+        ('own', 'sub-u', 'sub-p', false, false),
+        ('ont', 'ont-a', 'ont-a-p', false, false),
+        ('ubnt', 'ub-a', 'ub-a-p', false, false),
+      ]);
+      expect(l.where((e) => e.user == 'ont-b'), hasLength(1), reason: 'الفائز من الإضافيّة لا يتكرّر');
+      expect(l.where((e) => e.sure), hasLength(1));
+      expect(flat(l).firstWhere((e) => e.$1 == 'tprouter'), ('tprouter', '', 'r-p', false, false));
+      expect(flat(l).firstWhere((e) => e.$1 == 'mikrotik'), ('mikrotik', 'mt', '', false, false));
+    });
+
+    test('بلا فائز: بيانات المشترك مؤكَّدة', () {
+      final l = DeviceProbeApi.webLoginsOrder(
+          cfg: const DeviceConfig(username: 'sub-u', password: 'sub-p'), defaults: defaults);
+      expect(flat(l).first, ('own', 'sub-u', 'sub-p', true, false));
+    });
+
+    test('بلا فائزٍ ولا مشترك: نوع الجهاز المعروف أوّلاً ومؤكَّد، والمجهول بأنواعٍ عدّة لا يؤكَّد', () {
+      final known = DeviceProbeApi.webLoginsOrder(family: 'ubnt', defaults: defaults);
+      expect(flat(known).first, ('ubnt', 'ub-a', 'ub-a-p', true, false));
+      final unknown = DeviceProbeApi.webLoginsOrder(defaults: defaults);
+      expect(unknown.any((e) => e.sure), isFalse, reason: 'لا يُعرف أيّها لهذا الجهاز — يختار المدير');
+      expect(flat(unknown).first.$1, 'ont');
+      final single = DeviceProbeApi.webLoginsOrder(
+          defaults: const AdminDeviceDefaults(tplinkUsername: 'tp', tplinkPassword: 'tp-p'));
+      expect(flat(single), [('tplink', 'tp', 'tp-p', true, false)], reason: 'نوعٌ وحيدٌ محفوظ');
+    });
+
+    test('ما دخل به على المضيف نفسه بمنفذٍ آخر: مجرَّبٌ غير مؤكَّد، وبعد بيانات المشترك', () {
+      final l = DeviceProbeApi.webLoginsOrder(
+        winners: [(family: 'ubnt', cred: ub1, exact: false)],
+        cfg: const DeviceConfig(username: 'sub-u', password: 'sub-p', secondUsername: 's2', secondPassword: 's2-p'),
+        defaults: AdminDeviceDefaults.empty,
+      );
+      expect(flat(l), [
+        ('own', 'sub-u', 'sub-p', true, false),
+        ('ubnt', 'ub-a', 'ub-a-p', false, true),
+        ('own2', 's2', 's2-p', false, false),
+      ]);
+      final noOwn = DeviceProbeApi.webLoginsOrder(winners: [(family: 'ubnt', cred: ub1, exact: false)], defaults: defaults);
+      expect(noOwn.any((e) => e.sure), isFalse, reason: 'جهازٌ آخر على منفذٍ آخر ربّما — لا تعبئة تلقائيّة');
+    });
+
+    test('الفارغ يُترك، ولا افتراض مصنّع', () {
+      final l = DeviceProbeApi.webLoginsOrder(
+          cfg: const DeviceConfig(username: '  ', password: ''), defaults: AdminDeviceDefaults.empty);
+      expect(l, isEmpty);
+    });
+
+    test('العنوان: فائز العنوان نفسه وفائز منفذٍ آخر للمضيف نفسه، ولا يعبر للشركات الأخرى', () async {
+      DeviceProbeApi.debugSeedWinner(address: '10.0.0.5', family: 'ont', cred: ont1);
+      DeviceProbeApi.debugSeedWinner(address: '10.0.0.5:8443', family: 'tplink', cred: const DeviceCred('', 'agile'), vendor: 'tpagile');
+      DeviceProbeApi.debugSeedWinner(address: '10.0.0.50', family: 'ubnt', cred: ub1);
+      DeviceProbeApi.debugSeedWinner(company: 'c2', address: '10.0.0.5', family: 'ubnt', cred: ub1);
+      final l = await DeviceProbeApi.webLoginsFor(address: '10.0.0.5', winnersOnly: true);
+      expect(flat(l), [
+        ('ont', 'ont-a', 'ont-a-p', true, true),
+        ('tprouter', '', 'agile', false, true),
+      ]);
+      final c2 = await DeviceProbeApi.webLoginsFor(address: '10.0.0.5', company: 'c2', winnersOnly: true);
+      expect(flat(c2), [('ubnt', 'ub-a', 'ub-a-p', true, true)]);
+      expect(await DeviceProbeApi.webLoginsFor(address: '10.0.0.9', winnersOnly: true), isEmpty);
+    });
+
+    test('بلا مشترك: «بيانات الدخول» العامّة تُقرأ مرّةً — ونوع العنوان المعروف من الفحص يقدّم قائمته', () async {
+      DeviceProbeApi.debugAdminDefaults(defaults);
+      DeviceProbeApi.debugSeedWinner(address: '10.0.0.6:443', family: 'ubnt', cred: ub1);
+      final l = await DeviceProbeApi.webLoginsFor(address: '10.0.0.6');
+      expect(flat(l).first, ('ubnt', 'ub-a', 'ub-a-p', false, true), reason: 'منفذٌ آخر ⇒ مجرَّبٌ غير مؤكَّد');
+      expect(l.any((e) => e.sure), isFalse);
+      expect(l.map((e) => e.family).toSet(), containsAll(['ont', 'ubnt', 'tprouter', 'mikrotik']));
+    });
+  });
+
+  group('الصفحة', () {
+    testWidgets('بيانات الجهاز تُكتب حين تكتمل الصفحة — مرّةً واحدة، والمفتاح بلون التمييز', (t) async {
+      final e = await openWith(t, saved: [_sure]);
+      expect(find.byKey(const ValueKey('device-web-fill')), findsOneWidget);
+      expect(keyColor(t), AppColors.textMid);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(e.scripts, hasLength(1));
+      expect(_args(e.scripts.single), ['192.168.88.1', 'admin', 'Pa"ss\\1', true]);
+      expect(keyColor(t), AppColors.brandAccent);
+      // صفحةٌ أخرى (دخولٌ رُفض فعادت صفحته) ⇒ لا تعبئة ثانية في حلقة
+      loaded(e, 'http://192.168.88.1/login?err=1');
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, hasLength(1));
+      expect(keyColor(t), AppColors.textMid, reason: 'الصفحة الجديدة لم تُعبّأ');
+    });
+
+    testWidgets('خانة الدخول تُرسم بعد التحميل ⇒ تُعاد المحاولة حتى تظهر', (t) async {
+      answer = (n) => n < 3 ? '"none"' : '"filled"';
+      final e = await openWith(t, saved: [_sure]);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(e.scripts, hasLength(2));
+      await t.pump(const Duration(milliseconds: 800));
+      expect(e.scripts, hasLength(3));
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, hasLength(3), reason: 'عُبّئت ⇒ توقّف');
+      expect(keyColor(t), AppColors.brandAccent);
+    });
+
+    testWidgets('ليست صفحة دخول (نموذجٌ كبير، تغيير كلمة المرور، كُتب فيها قبلنا، عنوانٌ آخر) ⇒ محاولةٌ واحدة لا غير', (t) async {
+      for (final r in ['shape', 'many', 'fresh', 'kept', 'host']) {
+        answer = (_) => r;
+        final e = await openWith(t, saved: [_sure]);
+        loaded(e);
+        await t.pump();
+        await t.pump(const Duration(seconds: 8));
+        expect(e.scripts, hasLength(1), reason: r);
+        expect(keyColor(t), AppColors.textMid, reason: r);
+        await t.tap(find.byKey(const ValueKey('device-web-close')));
+        await t.pump(const Duration(milliseconds: 800));
+      }
+    });
+
+    testWidgets('بلا علامة «دخول» تُعاد المحاولة بضع ثوانٍ ثمّ تتوقّف', (t) async {
+      answer = (_) => 'notlogin';
+      final e = await openWith(t, saved: [_sure]);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(seconds: 10));
+      expect(e.scripts, hasLength(6));
+      await t.pump(const Duration(seconds: 10));
+      expect(e.scripts, hasLength(6));
+    });
+
+    testWidgets('مساراتٌ داخل الصفحة بلا تحميل (WebFig) تُعدّ تنقّلاً', (t) async {
+      answer = (n) => n == 1 ? 'none' : 'filled';
+      final e = await openWith(t, saved: [_sure]);
+      loaded(e, 'http://192.168.88.1/webfig/');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(e.scripts, hasLength(1));
+      e.cb.onUrl('http://192.168.88.1/webfig/#Login');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(e.scripts, hasLength(2));
+      expect(keyColor(t), AppColors.brandAccent);
+      await t.pump(const Duration(seconds: 8)); // محاولات الصفحة الأولى تنتهي بلا شيء (أُبطلت)
+      expect(e.scripts, hasLength(2));
+    });
+
+    testWidgets('بياناتٌ غير مؤكَّدة ⇒ لا تعبئة وحدها؛ المفتاح يعبّئها بطلبه', (t) async {
+      final e = await openWith(t, saved: [_other]);
+      loaded(e);
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, isEmpty);
+      await t.tap(find.byKey(const ValueKey('device-web-fill')));
+      await t.pump();
+      expect(e.scripts, hasLength(1));
+      expect(_args(e.scripts.single), ['192.168.88.1', 'telecomadmin2', 'ont-pass', false]);
+      expect(keyColor(t), AppColors.brandAccent);
+    });
+
+    testWidgets('أكثر من بيانات ⇒ قائمةٌ بمصدر كلٍّ ويوزره (لا كلمة مروره)، و«مجرَّبة»، و«كلمة مرور فقط»', (t) async {
+      answer = (_) => 'kept';
+      final e = await openWith(t, saved: [_proven, _other, _passOnly]);
+      loaded(e);
+      await t.pump(const Duration(seconds: 1));
+      expect(e.scripts, hasLength(1), reason: 'الأولى مؤكَّدة ⇒ محاولةٌ تلقائيّة');
+      await t.tap(find.byKey(const ValueKey('device-web-fill')));
+      await settleSheet(t);
+      expect(find.text('تعبئة الدخول'), findsWidgets);
+      for (var i = 0; i < 3; i++) {
+        expect(find.byKey(ValueKey('device-web-saved-$i')), findsOneWidget);
+      }
+      expect(find.text('ubnt-op'), findsOneWidget);
+      expect(find.text('telecomadmin2'), findsOneWidget);
+      expect(find.text('كلمة مرور فقط'), findsOneWidget);
+      expect(find.text('مجرَّبة'), findsOneWidget);
+      for (final p in ['u-pass', 'ont-pass', 'router-pass']) {
+        expect(find.textContaining(p), findsNothing, reason: 'كلمة المرور لا تظهر');
+      }
+      answer = (_) => 'filled';
+      await t.tap(find.byKey(const ValueKey('device-web-saved-2')));
+      await settleSheet(t);
+      expect(_args(e.scripts.last), ['192.168.88.1', '', 'router-pass', false]);
+      loaded(e, 'http://192.168.88.1/again');
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, hasLength(2), reason: 'اختار بنفسه ⇒ لا تلقائيّة بعده');
+    });
+
+    testWidgets('المفتاح بلا خانات دخول ⇒ رسالةٌ لا صمت؛ وعنوانٌ آخر ⇒ لا تُعطى بياناته', (t) async {
+      answer = (_) => 'none';
+      final e = await openWith(t, saved: [_other]);
+      await t.tap(find.byKey(const ValueKey('device-web-fill')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('لا توجد خانات دخول في هذه الصفحة'), findsOneWidget);
+      await t.pump(const Duration(seconds: 4));
+      answer = (_) => '"host"';
+      await t.tap(find.byKey(const ValueKey('device-web-fill')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('الصفحة الحاليّة ليست صفحة الجهاز — لا تُعبّأ فيها بياناته'), findsOneWidget);
+      expect(e.scripts, hasLength(2));
+      await t.pump(const Duration(seconds: 4));
+    });
+
+    testWidgets('لا بيانات (أو تعذّر جلبها) ⇒ لا مفتاح والصفحة كما كانت', (t) async {
+      var e = await openWith(t, saved: const []);
+      loaded(e);
+      await t.pump(const Duration(seconds: 8));
+      expect(find.byKey(const ValueKey('device-web-fill')), findsNothing);
+      expect(e.scripts, isEmpty);
+      await t.tap(find.byKey(const ValueKey('device-web-close')));
+      await t.pump(const Duration(milliseconds: 800));
+      e = await openWith(t, source: () async => throw Exception('403'));
+      loaded(e);
+      await t.pump(const Duration(seconds: 8));
+      expect(find.byKey(const ValueKey('device-web-fill')), findsNothing);
+      expect(e.scripts, isEmpty);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('عنوانٌ بلا مصدر (متّصلٌ بسكتر): ما دخل به التطبيق عليه وحده', (t) async {
+      DeviceProbeApi.debugSeedWinner(address: '192.168.88.7', family: 'ubnt', cred: const DeviceCred('nano-u', 'nano-p'));
+      final e = await openWith(t, ip: '192.168.88.7');
+      expect(find.byKey(const ValueKey('device-web-fill')), findsOneWidget);
+      loaded(e, 'http://192.168.88.7/');
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_args(e.scripts.single), ['192.168.88.7', 'nano-u', 'nano-p', true]);
+    });
+  });
+
+  group('دخول HTTP', () {
+    testWidgets('يُعبّأ من بيانات الجهاز، وكلمة المرور لا تُظهر حتى يكتب غيرها', (t) async {
+      final e = await openWith(t, saved: [_sure, _other]);
+      final first = e.cb.onLogin('192.168.88.1', 'Basic realm');
+      await settleSheet(t);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('device-web-login-user'))).controller!.text, 'admin');
+      final pass = t.widget<TextField>(find.byKey(const ValueKey('device-web-login-pass')));
+      expect(pass.controller!.text, 'Pa"ss\\1');
+      expect(pass.obscureText, isTrue);
+      expect(find.byKey(const ValueKey('device-web-login-eye')), findsNothing);
+      expect(t.widget<Text>(find.byKey(const ValueKey('device-web-login-note'))).data, contains('بيانات الجهاز'));
+      expect(find.byKey(const ValueKey('device-web-login-saved-1')), findsOneWidget, reason: 'غيرها للاختيار');
+      await t.tap(find.text('دخول'));
+      await settleSheet(t);
+      expect(await first, (user: 'admin', password: 'Pa"ss\\1'));
+
+      // رُفض ⇒ لا تُعاد تعبئته، والقائمة للاختيار
+      final second = e.cb.onLogin('192.168.88.1', 'Basic realm');
+      await settleSheet(t);
+      expect(find.byKey(const ValueKey('device-web-login-wrong')), findsOneWidget);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('device-web-login-pass'))).controller!.text, isEmpty);
+      await t.tap(find.byKey(const ValueKey('device-web-login-saved-1')));
+      await t.pump();
+      expect(t.widget<TextField>(find.byKey(const ValueKey('device-web-login-user'))).controller!.text, 'telecomadmin2');
+      expect(find.byKey(const ValueKey('device-web-login-eye')), findsNothing);
+      await t.enterText(find.byKey(const ValueKey('device-web-login-pass')), 'typed');
+      await t.pump();
+      expect(find.byKey(const ValueKey('device-web-login-eye')), findsOneWidget, reason: 'كتب كلمته ⇒ يُظهرها');
+      await t.tap(find.text('دخول'));
+      await settleSheet(t);
+      expect(await second, (user: 'telecomadmin2', password: 'typed'));
+    });
+
+    testWidgets('طلب دخولٍ من عنوانٍ آخر داخل الصفحة ⇒ لا تُعرض بيانات الجهاز', (t) async {
+      final e = await openWith(t, saved: [_sure, _other]);
+      final r = e.cb.onLogin('10.9.9.9', 'other');
+      await settleSheet(t);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('device-web-login-user'))).controller!.text, isEmpty);
+      expect(find.byKey(const ValueKey('device-web-login-saved-0')), findsNothing);
+      await t.tap(find.text('إلغاء'));
+      await settleSheet(t);
+      expect(await r, isNull);
+    });
+  });
+
+  group('الشكل — ٣٢٠ × خطّ ١٢٠٪ فاتحاً وداكناً', () {
+    const longOwn = DeviceWebSaved(user: 'administrator.account.long', password: 'p', label: 'بيانات المشترك — الجهاز الثاني');
+    for (final d in [_narrow, _narrowDark]) {
+      testWidgets('سطر العنوان بالمفتاح، والقائمة، وورقة الدخول بالاختيارات ${d.dark ? 'داكن' : 'فاتح'}', (t) async {
+        await scale(t, 1.2);
+        final e = await openWith(t, saved: [_proven, longOwn, _other, _passOnly], ip: '192.168.100.254', d: d);
+        e.cb.onStarted('https://192.168.100.254:8443/webfig/#Login');
+        expect(await e.cb.onCertificate(), isTrue);
+        e.cb.onFinished('https://192.168.100.254:8443/webfig/#Login');
+        await t.pump(const Duration(milliseconds: 100));
+        for (final k in ['device-web-fill', 'device-web-copy', 'device-web-host']) {
+          final r = t.getRect(find.byKey(ValueKey(k)));
+          expect(r.left >= 0 && r.right <= d.size.width + 0.5, isTrue, reason: '$k خارج الشاشة');
+        }
+        final host = t.renderObject<RenderParagraph>(find.byKey(const ValueKey('device-web-host')));
+        expect(host.didExceedMaxLines, isFalse, reason: 'المضيف قُصّ');
+        await _shot(t, 'bar_${d.dark ? 'dark' : 'light'}');
+        await t.tap(find.byKey(const ValueKey('device-web-fill')));
+        await settleSheet(t);
+        await _shot(t, 'picker_${d.dark ? 'dark' : 'light'}');
+        for (var i = 0; i < 4; i++) {
+          final r = t.getRect(find.byKey(ValueKey('device-web-saved-$i')));
+          expect(r.left >= 0 && r.right <= d.size.width + 0.5, isTrue, reason: 'الصفّ $i خارج الشاشة');
+        }
+        await t.tap(find.byKey(const ValueKey('device-web-saved-0')));
+        await settleSheet(t);
+        final login = e.cb.onLogin('192.168.100.254', 'RouterOS Web Management');
+        await settleSheet(t);
+        await _shot(t, 'login_${d.dark ? 'dark' : 'light'}');
+        for (var i = 0; i < 4; i++) {
+          final r = t.getRect(find.byKey(ValueKey('device-web-login-saved-$i')));
+          expect(r.left >= 0 && r.right <= d.size.width + 0.5, isTrue, reason: 'الاختيار $i خارج الشاشة');
+        }
+        await t.tap(find.text('إلغاء'));
+        await settleSheet(t);
+        expect(await login, isNull);
+        expect(t.takeException(), isNull);
+      });
+    }
+  });
+}

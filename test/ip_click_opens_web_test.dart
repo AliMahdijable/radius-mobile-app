@@ -50,18 +50,28 @@ void main() {
     String src(String p) => libSource(p);
 
     final table = src('lib/screens/subscribers/widgets/subscriber_table_row.dart');
-    // ٧ ديسمبر: «اي خليه داخل التطبيق هم بجدول المشتركين والكارت» — صفحةٌ داخل التطبيق باسم المشترك.
-    expect(table, contains('if (ip.isNotEmpty) DeviceIpLink(ip, title: sub.fullName, style: _monoStyle(sub.isOnline)),'));
+    // ٧ ديسمبر: «اي خليه داخل التطبيق هم بجدول المشتركين والكارت» — صفحةٌ داخل التطبيق باسم المشترك؛ و٨ ديسمبر («اي سوي
+    // تعبئة الدخول من الاعتمادات المحفوظة») ومعها بيانات دخول جهاز المشترك.
+    expect(table, contains('''              DeviceIpLink(
+                ip,
+                title: sub.fullName,
+                logins: DeviceWebSavedLogins.ofSubscriber(address: ip, username: sub.username, company: sub.companyKey),
+                style: _monoStyle(sub.isOnline),
+              ),'''));
     final card = src('lib/screens/subscribers/subscriber_detail_screen.dart');
-    expect(card, contains('onTap: () => DeviceIpLink.openInside(context, ip, title: sub.fullName),'));
-    expect(card, contains('onTap: () => DeviceIpLink.openInside(context, pinned, title: sub.fullName),'));
+    expect(card, contains('''onTap: () => DeviceIpLink.openInside(context, ip,
+              title: sub.fullName,
+              logins: DeviceWebSavedLogins.ofSubscriber(address: ip, username: sub.username, company: sub.companyKey)),'''));
+    expect(card, contains('''onTap: () => DeviceIpLink.openInside(context, pinned,
+              title: sub.fullName,
+              logins: DeviceWebSavedLogins.ofSubscriber(address: pinned, username: sub.username, company: sub.companyKey)),'''));
     expect(card, isNot(contains("launchUrl(Uri.parse('http://")), reason: 'كارت المشترك لا يفتح الجهاز بالمتصفح مباشرةً');
     expect(table, isNot(contains('_copyableValue(context, ip,')), reason: 'IP الجلسة لا يُنسخ بالنقر');
     expect(table, contains('_copyableValue(context, mac,'), reason: 'الماك يبقى نسخاً بالنقر كما كان');
 
     final check = src('lib/screens/network_devices/check/devices_check_screen.dart');
     // V4 (١ ديسمبر): السطر Wrap فالعنوان كاملٌ لا يُقصّ — ما زال رابطاً
-    expect(check, contains('      DeviceIpLink(ip, title: r.device.name, style: style),'));
+    expect(check, contains('      DeviceIpLink(ip, title: r.device.name, logins: DeviceWebSavedLogins.ofDevice(r.device), style: style),'));
     expect(check, contains('_subLine(r),'));
 
     final ubnt = src('lib/screens/network_devices/widgets/ubnt_live_panel.dart');

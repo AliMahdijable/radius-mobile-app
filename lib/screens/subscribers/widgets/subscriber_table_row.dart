@@ -40,6 +40,7 @@ import '../../../core/widgets/print_feedback.dart';
 import '../../../services/receipt_service.dart';
 import 'usage_on_demand.dart';
 import '../../../services/merged_mode.dart';
+import '../../network_devices/device_web_logins.dart';
 import '../../network_devices/widgets/device_ip_link.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../services/provider_service.dart';
@@ -931,7 +932,13 @@ class _IpSignalCell extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (ip.isNotEmpty) DeviceIpLink(ip, title: sub.fullName, style: _monoStyle(sub.isOnline)),
+            if (ip.isNotEmpty)
+              DeviceIpLink(
+                ip,
+                title: sub.fullName,
+                logins: DeviceWebSavedLogins.ofSubscriber(address: ip, username: sub.username, company: sub.companyKey),
+                style: _monoStyle(sub.isOnline),
+              ),
             if (probed) ...[
               if (ip.isNotEmpty) const SizedBox(height: 3),
               SubscriberNetworkMetrics(sub: sub, wrap: true),

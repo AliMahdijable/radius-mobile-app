@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/copyable.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../theme/colors.dart';
+import '../device_web_logins.dart';
 import '../device_web_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -25,6 +26,7 @@ class DeviceIpLink extends StatelessWidget {
     this.overflow = TextOverflow.ellipsis,
     this.title,
     this.inApp = true,
+    this.logins,
   });
 
   final String ip;
@@ -40,6 +42,10 @@ class DeviceIpLink extends StatelessWidget {
 
   /// true (الافتراضيّ): صفحةٌ داخل التطبيق حيث أمكن ([DeviceWebScreen.supported])؛ false: المتصفح الخارجيّ دائماً.
   final bool inApp;
+
+  /// بيانات الدخول المحفوظة التي تُعبّأ في صفحته ([DeviceWebSavedLogins]) — غيابها ⇒ ما دخل به التطبيق على هذا العنوان وحده
+  /// ([DeviceWebSavedLogins.ofAddress]).
+  final DeviceWebSavedSource? logins;
 
   /// رابط الجهاز: `http://IP`؛ IPv6 بين قوسين؛ «host:port» كما هو؛ رابطٌ بمخطّطه (http/https) يُترك؛ فارغٌ أو بمسافات ⇒ null.
   static Uri? urlFor(String raw) {
@@ -73,13 +79,18 @@ class DeviceIpLink extends StatelessWidget {
   }
 
   /// يفتح واجهة الجهاز داخل التطبيق ([DeviceWebScreen]) — فوق كلّ شيء (المسار الجذريّ: لا تكبير الحاسبة ولا شريطها حول
-  /// صفحة الويب)؛ منصّةٌ بلا WebView (ويندوز) ⇒ المتصفح ([open]).
-  static Future<void> openInside(BuildContext context, String ip, {String? title}) async {
+  /// صفحة الويب)؛ منصّةٌ بلا WebView (ويندوز) ⇒ المتصفح ([open]). [logins]: بيانات الدخول التي تُعبّأ فيها (٨ ديسمبر).
+  static Future<void> openInside(BuildContext context, String ip, {String? title, DeviceWebSavedSource? logins}) async {
     final url = urlFor(ip);
     if (url == null) return;
     if (!DeviceWebScreen.supported) return open(context, ip);
     await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
-      builder: (_) => DeviceWebScreen(url: url, ip: ip.trim(), title: title),
+      builder: (_) => DeviceWebScreen(
+        url: url,
+        ip: ip.trim(),
+        title: title,
+        logins: logins ?? DeviceWebSavedLogins.ofAddress(ip.trim()),
+      ),
     ));
   }
 
@@ -115,7 +126,7 @@ class DeviceIpLink extends StatelessWidget {
             cursor: SystemMouseCursors.click,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTap: () => inApp ? openInside(context, ip, title: title) : open(context, ip),
+              onTap: () => inApp ? openInside(context, ip, title: title, logins: logins) : open(context, ip),
               child: label,
             ),
           ),

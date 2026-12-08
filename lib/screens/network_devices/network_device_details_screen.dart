@@ -37,6 +37,7 @@ import '../../core/platform/desktop_layout.dart';
 import '../desktop/desk_widgets.dart';
 import 'fiber/fiber_home_screen.dart';
 import '../../core/widgets/copyable.dart';
+import 'device_web_logins.dart';
 import 'widgets/device_ip_link.dart';
 import '../../services/device_stats_cache.dart';
 import '../dashboard/widgets/pill_tabs.dart';
@@ -899,7 +900,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                 Icon(LucideIcons.globe300, size: 12, color: AppColors.textLow),
                 const SizedBox(width: 4),
                 // النقر يفتح صفحة الجهاز داخل التطبيق (ويندوز: المتصفح)، والمطوّل ينسخ (المالك ٣٠ أكتوبر، ٧ ديسمبر).
-                DeviceIpLink(_d.ip, title: _d.name, style: AppType.bodyStrong()),
+                DeviceIpLink(_d.ip, title: _d.name, logins: DeviceWebSavedLogins.ofDevice(_d), style: AppType.bodyStrong()),
               ]),
               // Region (لو مُسند لواحدة) — 2026-08-18
               if (_region != null) ...[
@@ -1150,7 +1151,7 @@ class _NetworkDeviceDetailsScreenState extends State<NetworkDeviceDetailsScreen>
                                   // الزرّ الأيمن (أو الضغط المطوّل) ينسخ القيمة — المالك ٢٤ أكتوبر؛ والعنوان رابطٌ يفتح الجهاز
                                   // بالمتصفح (٣٠ أكتوبر).
                                   if (tlIs(f.$2, 'العنوان'))
-                                    DeviceIpLink(f.$3, title: _d.name, style: AppType.bodyBold())
+                                    DeviceIpLink(f.$3, title: _d.name, logins: DeviceWebSavedLogins.ofDevice(_d), style: AppType.bodyBold())
                                   else
                                     Copyable(
                                       label: f.$2,
