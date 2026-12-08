@@ -56,10 +56,15 @@ void main() {
     await t.pump(const Duration(seconds: 1));
   }
 
-  Future<void> more(WidgetTester t) async {
+  Future<void> more(WidgetTester t, {String target = 'إضافة ملاحظة'}) async {
     await t.tap(find.byIcon(LucideIcons.ellipsis300).first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
+    // «إرسال تبليغ» (٩ ديسمبر، 184928cb) أطال «التواصل» صفّاً ⇒ صفّ الملاحظة تحت الطيّ بشاشة ٧٨٠ (كان يسقط على الأصل نفسه) — والقائمة
+    // كسولة: نمرّر إليه كما يفعل الوكيل
+    final sheet = find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)).first;
+    await t.scrollUntilVisible(find.text(target), 120, scrollable: sheet);
+    await t.pump(const Duration(milliseconds: 300));
   }
 
   Future<void> close(WidgetTester t) async {
@@ -91,7 +96,7 @@ void main() {
     expect(server.bodies('PUT', _path).single, {'note': 'يدفع آخر الشهر'});
     expect(find.text('يدفع آخر الشهر'), findsOneWidget, reason: 'الكرت يظهر بالملاحظة');
     await t.pump(const Duration(seconds: 5));
-    await more(t);
+    await more(t, target: 'تعديل الملاحظة');
     expect(find.text('تعديل الملاحظة').hitTestable(), findsOneWidget);
     await close(t);
   });

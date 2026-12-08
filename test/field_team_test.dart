@@ -13,6 +13,13 @@ import 'package:rad_mysvcs/screens/app_modules.dart';
 import 'package:rad_mysvcs/screens/field_team/field_task_screen.dart';
 import 'package:rad_mysvcs/screens/field_team/field_team_screen.dart';
 import 'package:rad_mysvcs/screens/field_team/field_ticket_task.dart';
+import 'package:rad_mysvcs/core/util/bidi.dart';
+import 'package:rad_mysvcs/models/subscriber.dart';
+import 'package:rad_mysvcs/screens/field_team/field_check_send.dart';
+import 'package:rad_mysvcs/screens/subscribers/subscribers_check_screen.dart';
+import 'package:rad_mysvcs/services/connection_alerts.dart';
+import 'package:rad_mysvcs/services/subscribers_check.dart';
+import 'package:rad_mysvcs/services/vpn_now.dart';
 import 'package:rad_mysvcs/services/fcm_service.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
 
@@ -169,6 +176,27 @@ class _FieldServer implements HttpClientAdapter {
   /// قراءات كلمة مرور المشترك (بيانات الدخول للفنّي — ٢٦ نوفمبر)، وأسئلة الحركات.
   final passwordReads = <String>[];
   final activityQueries = <String>[];
+
+  /// «مهامّ الفحص» (٩ ديسمبر): المهامّ المفتوحة بمفتاح المشترك، و«أرسل للصيانة» يجد مفتوحةً؟ وإعدادات التلقائيّ.
+  Map<String, Object> openTasks = {};
+  bool fromCheckExisted = false;
+  int openTaskReads = 0;
+  Map<String, dynamic> checkSettings = {
+    'success': true,
+    'settings': {
+      'auto_on': false,
+      'kinds': ['cable', 'signal', 'fiber_rx'],
+      'signal_dbm': -72,
+      'hour_from': 9,
+      'hour_to': 21,
+      'max_open': 8,
+      'cancel_on_ok': true,
+      'reopen_days': 7,
+      'custom': false,
+    },
+    'alerts': {'enabled': true, 'mode': 'manual'},
+    'can_edit': true,
+  };
 
   static ResponseBody _json(int status, Object body) => ResponseBody.fromString(jsonEncode(body), status, headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType]
@@ -346,6 +374,43 @@ class _FieldServer implements HttpClientAdapter {
       return _json(200, {'success': true, 'items': types, 'ticket_categories': categories});
     }
     if (p.startsWith('/api/v2/field/types')) return _json(200, {'success': true, 'type': types.first});
+    if (p == '/api/v2/field/tasks/from-check') {
+      final b = writes.last.$3;
+      final probs = (b['problems'] as List?) ?? const [];
+      final t = {
+        ..._task(fromCheckExisted ? 102 : 105, fromCheckExisted ? 'on_way' : 'assigned', staff: 'أحمد علي', staffId: 7),
+        'source': 'check',
+        'urgent': b['urgent'] == true,
+        'check_kinds': [for (final x in probs) (x as Map)['kind']],
+      };
+      return _json(fromCheckExisted ? 200 : 201, {'success': true, 'existed': fromCheckExisted, 'task': t});
+    }
+    if (p == '/api/v2/field/tasks/from-check/bulk') {
+      final items = (writes.last.$3['items'] as List?) ?? const [];
+      return _json(200, {
+        'success': true,
+        'created': items.length - 1,
+        'existed': 1,
+        'failed': 0,
+        'items': [
+          for (final (i, it) in items.indexed)
+            {'ref': ((it as Map)['subscriber'] as Map)['username'], 'ok': true, 'existed': i == 0, 'task_id': 200 + i, 'status': 'new'},
+        ],
+      });
+    }
+    if (p == '/api/v2/field/open-tasks') {
+      openTaskReads++;
+      return _json(200, {'success': true, 'items': openTasks});
+    }
+    if (p == '/api/v2/field/check-settings') {
+      if (m == 'PUT') {
+        checkSettings = {
+          ...checkSettings,
+          'settings': {...writes.last.$3, 'custom': true},
+        };
+      }
+      return _json(200, checkSettings);
+    }
     if (p == '/api/v2/field/tasks' && m == 'GET') {
       listQueries.add(Map<String, dynamic>.from(o.queryParameters));
       final f = '${o.queryParameters['filter']}';
@@ -436,6 +501,16 @@ Future<void> _pump(WidgetTester t, Widget home, {double w = 390, double s = 1.0,
 /// لا نصٌّ مقصوص بنقاطٍ أو بسطرٍ زائد في الشجرة.
 void _noClippedText(WidgetTester t, String where) {
   for (final e in find.byType(RichText).evaluate()) {
+    final ro = e.renderObject;
+    if (ro is RenderParagraph && ro.didExceedMaxLines) {
+      fail('«${ro.text.toPlainText()}» مقصوص $where');
+    }
+  }
+}
+
+/// لا نصٌّ مقصوصٌ داخل [scope] وحده (ما أضافته الميزة — لا الشاشة كلّها).
+void _noClippedIn(WidgetTester t, Finder scope, String where) {
+  for (final e in find.descendant(of: scope, matching: find.byType(RichText)).evaluate()) {
     final ro = e.renderObject;
     if (ro is RenderParagraph && ro.didExceedMaxLines) {
       fail('«${ro.text.toPlainText()}» مقصوص $where');
@@ -1050,6 +1125,9 @@ void main() {
         'assign_mode': 'auto',
         'default_staff_id': 7,
         'is_active': true,
+        // «مهامّ الفحص» (٩ ديسمبر): الورقة ترسل مشاكل الفحص والتوزيع دائماً
+        'check_kinds': <String>[],
+        'assign_strategy': 'fixed',
       });
       expect(t.takeException(), isNull);
       await settle(t, seconds: 4); // رسالة التأكيد تختفي بعد ٣ ثوانٍ
@@ -1227,5 +1305,545 @@ void main() {
         await t.pumpWidget(const SizedBox());
       }, skip: out.isEmpty);
     }
+  });
+
+  // ═══════════════ «مهامّ الفحص» (٩ ديسمبر) ═══════════════
+  // المالك: «المدير يحدد موظف … بحيث ان النظام يسند هاي التذكرة تلقائيا اليه، او هو يسندها يدوي من يسوي فحص» ثمّ «ابدي».
+  group('«مهامّ الفحص»', () {
+    tearDown(() {
+      FieldTeamState.debugSet(null);
+      FieldOpenTasks.debugSet(null);
+      return visualTearDown();
+    });
+
+    // «صيانة الشبكة» يربط الكيبل والإشارة (تلقائيّ لأحمد علي)، و«الفايبر» الضوء (للأقلّ شغلاً)، و«تركيب جديد» يدويّ بلا مشاكل
+    List<Map<String, dynamic>> checkTypes() => [
+          {
+            'id': 1,
+            'name': 'صيانة الشبكة',
+            'ticket_categories': ['internet', 'device'],
+            'check_kinds': ['cable', 'signal'],
+            'assign_mode': 'auto',
+            'assign_strategy': 'fixed',
+            'default_staff_id': 7,
+            'sort_order': 0,
+            'is_active': true,
+          },
+          {
+            'id': 3,
+            'name': 'الفايبر',
+            'ticket_categories': <String>[],
+            'check_kinds': ['fiber_rx'],
+            'assign_mode': 'auto',
+            'assign_strategy': 'least',
+            'default_staff_id': null,
+            'sort_order': 1,
+            'is_active': true,
+          },
+          {
+            'id': 2,
+            'name': 'تركيب جديد',
+            'ticket_categories': <String>[],
+            'assign_mode': 'manual',
+            'default_staff_id': null,
+            'sort_order': 2,
+            'is_active': true,
+          },
+        ];
+
+    const ali = FieldSubscriber(name: 'علي كريم', username: 'ali.k@sn', phone: '07801112233', idx: '4411');
+    const aliJson = {'name': 'علي كريم', 'username': 'ali.k@sn', 'phone': '07801112233', 'idx': '4411'};
+    const zahra = FieldSubscriber(name: 'زهراء', username: 'zahra@sn', idx: '4412');
+    const zahraJson = {'name': 'زهراء', 'username': 'zahra@sn', 'idx': '4412'};
+    final cableJson = {'kind': 'cable', 'value': 'unplugged', 'text': 'غير مربوط'};
+
+    Widget opener(List<FieldCheckItem> items, {FieldOpenTask? open, int openCount = 0}) => Scaffold(
+          body: Builder(
+            builder: (ctx) => Center(
+              child: TextButton(
+                key: const ValueKey('open-sheet'),
+                onPressed: () => showFieldCheckSendSheet(ctx, items, open: open, openCount: openCount),
+                child: const Text('افتح'),
+              ),
+            ),
+          ),
+        );
+
+    bool urgentOn(WidgetTester t) => t
+        .widget<Switch>(find.descendant(of: find.byKey(const ValueKey('field-check-send-urgent')), matching: find.byType(Switch)))
+        .value;
+
+    Future<void> tapKey(WidgetTester t, String key, {int seconds = 1}) async {
+      await t.ensureVisible(find.byKey(ValueKey(key)));
+      await t.tap(find.byKey(ValueKey(key)));
+      await settle(t, seconds: seconds);
+    }
+
+    test('المشاكل كما تُرسل: القيمة الخامّ ونصٌّ عربيّ، الأسوأ أوّلاً بلا تكرار، و«عاجلة» بقاعدة الخادم', () {
+      final ps = fieldCheckProblems(
+        [ConnectionProblemKind.signal, ConnectionProblemKind.cable, ConnectionProblemKind.signal],
+        const SubsReading(sig: -78, lan: 'unplugged'),
+      );
+      expect([for (final p in ps) p.toJson()], [
+        cableJson,
+        {'kind': 'signal', 'value': -78, 'text': iso('-78 dBm')},
+      ]);
+      expect(fieldCheckUrgent(ps), isTrue, reason: 'الكيبل المفصول');
+      expect(fieldCheckProblemText(ps.first), 'كيبل LAN غير مربوط');
+      final slow = fieldCheckProblems([ConnectionProblemKind.cable], const SubsReading(lan: '10'));
+      expect(slow.single.toJson(), {'kind': 'cable', 'value': '10', 'text': 'يقرأ 10 ميغا'});
+      expect(fieldCheckUrgent(slow), isFalse);
+      // لم يُقرأ ⇒ المشكلة بلا قيمة (الخادم يكتب اسمها وحده)
+      expect([for (final p in fieldCheckProblems([ConnectionProblemKind.ccq, ConnectionProblemKind.cable], null)) p.toJson()], [
+        {'kind': 'cable'},
+        {'kind': 'ccq'},
+      ]);
+      final fiber = fieldCheckProblems(
+        [ConnectionProblemKind.fiberTemp, ConnectionProblemKind.fiberRx],
+        const SubsReading(rx: -30.5, temp: 71.25),
+      );
+      expect([for (final p in fiber) p.toJson()], [
+        {'kind': 'fiber_rx', 'value': -30.5, 'text': iso('-30.5 dBm')},
+        {'kind': 'fiber_temp', 'value': 71.25, 'text': iso('71.25°C')},
+      ]);
+      expect(fieldCheckUrgent(fiber), isTrue, reason: 'ضوءٌ أضعف من ‎-30');
+      expect(fieldCheckUrgent(fieldCheckProblems([ConnectionProblemKind.fiberRx], const SubsReading(rx: -29.9))), isFalse);
+      expect(fieldCheckProblems([ConnectionProblemKind.fiberRx], const SubsReading(rx: -27)).single.text, iso('-27 dBm'));
+      // المشترك: اسمٌ هو اليوزر ⇒ بلا اسم، ورقمه منظّف
+      final s = fieldSubscriberOf(Subscriber.fromJson(
+          {'idx': ' 4411 ', 'username': 'ali.k@sn', 'firstname': '', 'lastname': '', 'phone': '07801112233'}));
+      expect((s.name, s.username, s.phone, s.idx), (null, 'ali.k@sn', '07801112233', '4411'));
+    });
+
+    testWidgets('النداءات: «أرسل للصيانة» بجسمه والمفتوحة و«لا نوع»، والدفعة، والمفتوحة بمفتاحيها، والإعدادات، والنوع للأقلّ شغلاً',
+        (t) async {
+      final server = await _setUp();
+      server.types = checkTypes();
+      final probs = fieldCheckProblems([ConnectionProblemKind.cable], const SubsReading(lan: 'unplugged'));
+      var r = (await t.runAsync(() => FieldTeamApi.fromCheck(subscriber: ali, problems: probs, urgent: true, note: '  الراوتر بالطابق الثاني ')))!;
+      _expectWrite(server, 'POST', '/api/v2/field/tasks/from-check', {
+        'subscriber': aliJson,
+        'problems': [cableJson],
+        'urgent': true,
+        'note': 'الراوتر بالطابق الثاني',
+      });
+      expect((r.task?.id, r.existed, r.task?.fromCheck, r.task?.urgent, r.error), (105, false, true, true, null));
+      expect(r.task?.checkKinds, ['cable']);
+
+      server.fromCheckExisted = true;
+      r = (await t.runAsync(() => FieldTeamApi.fromCheck(subscriber: ali, typeId: 3, staffId: 7, note: '   ')))!;
+      _expectWrite(server, 'POST', '/api/v2/field/tasks/from-check', {
+        'subscriber': aliJson,
+        'problems': <Object>[],
+        'type_id': 3,
+        'staff_id': 7,
+      });
+      expect((r.task?.id, r.existed), (102, true));
+
+      const noType = 'لا نوع مهمّةٍ للصيانة — أضِف نوعاً من «الأنواع» واربطه بمشاكل الفحص';
+      server.nextWrite = (409, {'success': false, 'code': 'NO_CHECK_TYPE', 'message': noType});
+      r = (await t.runAsync(() => FieldTeamApi.fromCheck(subscriber: zahra)))!;
+      expect((r.task, r.existed, r.code, r.error), (null, false, 'NO_CHECK_TYPE', noType));
+
+      // الدفعة: لكلّ مشتركٍ مشاكله، والنوع والشخص مشتركان
+      final b = (await t.runAsync(() => FieldTeamApi.fromCheckBulk(items: [
+                (subscriber: ali, problems: probs),
+                (subscriber: zahra, problems: const <FieldCheckProblem>[]),
+              ], staffId: 7)))!;
+      _expectWrite(server, 'POST', '/api/v2/field/tasks/from-check/bulk', {
+        'items': [
+          {'subscriber': aliJson, 'problems': [cableJson]},
+          {'subscriber': zahraJson, 'problems': <Object>[]},
+        ],
+        'staff_id': 7,
+      });
+      expect((b.created, b.existed, b.failed, b.error, b.items.length), (1, 1, 0, null, 2));
+      expect((b.items.first.existed, b.items.first.ref, b.items.last.taskId), (true, 'ali.k@sn', 201));
+      server.nextWrite = (400, {'success': false, 'code': 'BULK_LIMIT', 'message': 'مئة مشترك على الأكثر في المرّة'});
+      final bad = (await t.runAsync(() => FieldTeamApi.fromCheckBulk(items: [(subscriber: ali, problems: probs)])))!;
+      expect((bad.created, bad.error), (0, 'مئة مشترك على الأكثر في المرّة'));
+
+      // المفتوحة: برقمه ثمّ يوزره (بلا حساسيّة حروف)، بذاكرة دقيقة
+      server.openTasks = {
+        'i:4411': {
+          'id': 102,
+          'status': 'on_way',
+          'status_label': 'في الطريق',
+          'urgent': true,
+          'source': 'check',
+          'type_name': 'صيانة الشبكة',
+          'assigned_staff_name': 'أحمد علي',
+        },
+        'u:zahra@sn': {'id': 106, 'status': 'new', 'status_label': 'بانتظار الإسناد', 'urgent': false, 'source': 'check'},
+      };
+      FieldOpenTasks.reset();
+      final open = await t.runAsync(() => FieldOpenTasks.load());
+      final a = FieldOpenTasks.of(open, idx: '4411', username: 'zahra@sn');
+      expect((a?.id, a?.urgent, a?.staffName, a?.typeName, a?.statusLabel), (102, true, 'أحمد علي', 'صيانة الشبكة', 'في الطريق'));
+      expect(FieldOpenTasks.of(open, idx: '9999', username: ' Zahra@SN ')?.id, 106);
+      expect(FieldOpenTasks.of(open, username: 'nobody'), isNull);
+      expect(FieldOpenTasks.of(null, idx: '4411'), isNull);
+      await t.runAsync(() => FieldOpenTasks.load());
+      expect(server.openTaskReads, 1, reason: 'ذاكرة دقيقة');
+      FieldOpenTasks.invalidate();
+      await t.runAsync(() => FieldOpenTasks.load());
+      expect(server.openTaskReads, 2, reason: 'بعد الإرسال تُقرأ ثانيةً');
+
+      // الإعدادات: «تنبيه المشترك» يدويّ ⇒ التلقائيّ لا يعمل؛ الحفظ بالحقول كلّها
+      final cs = (await t.runAsync(FieldTeamApi.checkSettings))!.data!;
+      expect((cs.settings.autoOn, cs.settings.signalDbm, cs.alertsReady, cs.canEdit), (false, -72, false, true));
+      expect(cs.settings.kinds, ['cable', 'signal', 'fiber_rx']);
+      await t.runAsync(() => FieldTeamApi.saveCheckSettings(cs.settings.copyWith(autoOn: true, hourFrom: 8, kinds: const ['cable'])));
+      _expectWrite(server, 'PUT', '/api/v2/field/check-settings', {
+        'auto_on': true,
+        'kinds': ['cable'],
+        'signal_dbm': -72,
+        'hour_from': 8,
+        'hour_to': 21,
+        'max_open': 8,
+        'cancel_on_ok': true,
+        'reopen_days': 7,
+      });
+      expect(FieldCheckSettingsData.fromJson({'settings': <String, dynamic>{}}).alertsReady, isNull, reason: 'لا نعرف ⇒ لا تحذير');
+      expect(FieldCheckSettingsData.fromJson({'settings': <String, dynamic>{}, 'alerts': {'enabled': true, 'mode': 'approve'}}).alertsReady,
+          isTrue);
+
+      // النوع: مشاكله وتوزيعه — و«الأقلّ شغلاً» لا يرسل شخصاً
+      final ty = (await t.runAsync(FieldTeamApi.types))!.items!;
+      expect((ty[0].isLeast, ty[1].isLeast, ty[2].isLeast), (false, true, false));
+      expect([ty[0].checkKinds, ty[1].checkKinds, ty[2].checkKinds], [
+        ['cable', 'signal'],
+        ['fiber_rx'],
+        <String>[],
+      ]);
+      await t.runAsync(() => FieldTeamApi.saveType(
+          name: 'الفايبر',
+          ticketCategories: const [],
+          assignMode: 'auto',
+          defaultStaffId: 7,
+          isActive: true,
+          checkKinds: const ['fiber_rx'],
+          assignStrategy: 'least'));
+      _expectWrite(server, 'POST', '/api/v2/field/types', {
+        'name': 'الفايبر',
+        'ticket_categories': <String>[],
+        'assign_mode': 'auto',
+        'default_staff_id': null,
+        'is_active': true,
+        'check_kinds': ['fiber_rx'],
+        'assign_strategy': 'least',
+      });
+    });
+
+    for (final (w, s) in const [(320.0, 1.2), (390.0, 1.0), (480.0, 1.2)]) {
+      testWidgets('«أرسل للصيانة» @$w ×$s: المشاكل والنوع المربوط وشخصه و«عاجلة» للمفصول ⇒ الجسم ورسالة الرقم', (t) async {
+        final server = await _setUp();
+        server.types = checkTypes();
+        final probs = fieldCheckProblems(
+          [ConnectionProblemKind.cable, ConnectionProblemKind.signal],
+          const SubsReading(sig: -78, lan: 'unplugged'),
+        );
+        await _pump(t, opener([(subscriber: ali, problems: probs)]), w: w, s: s, h: 1500);
+        await settle(t, seconds: 1);
+      await tapKey(t, 'open-sheet', seconds: 2);
+        expect(find.text('كيبل LAN غير مربوط'), findsOneWidget);
+        expect(find.text('الإشارة ${iso('-78 dBm')}'), findsOneWidget);
+        expect(find.text(iso('حسب المشكلة: صيانة الشبكة')), findsOneWidget);
+        expect(find.text('مربوطٌ بمشاكل الفحص من «الأنواع»'), findsOneWidget);
+        expect(find.text(iso('حسب النوع: أحمد علي')), findsOneWidget);
+        expect(urgentOn(t), isTrue, reason: 'الكيبل المفصول عاجلٌ افتراضاً');
+        _noClippedText(t, '«أرسل للصيانة» @$w');
+        await t.tap(find.byKey(const ValueKey('field-check-send-submit')));
+        await settle(t, seconds: 2);
+        _expectWrite(server, 'POST', '/api/v2/field/tasks/from-check', {
+          'subscriber': aliJson,
+          'problems': [
+            cableJson,
+            {'kind': 'signal', 'value': -78, 'text': iso('-78 dBm')},
+          ],
+          'urgent': true,
+        });
+        expect(find.text('أُرسل للصيانة — مهمّة #105 لـأحمد علي'), findsOneWidget);
+        expect(find.byType(FieldCheckSendSheet), findsNothing, reason: 'أُغلقت');
+        expect(t.takeException(), isNull);
+        await settle(t, seconds: 4);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('عنده مهمّة مفتوحة: سطرها، والنوع والشخص يختارهما والملاحظة ⇒ «أُضيفت القراءة لسجلّها»', (t) async {
+      final server = await _setUp();
+      server.types = checkTypes();
+      server.fromCheckExisted = true;
+      const open = FieldOpenTask(
+        id: 102,
+        status: 'on_way',
+        statusLabel: 'في الطريق',
+        urgent: true,
+        source: 'check',
+        typeName: 'صيانة الشبكة',
+        staffName: 'أحمد علي',
+      );
+      final probs = fieldCheckProblems([ConnectionProblemKind.fiberRx], const SubsReading(rx: -27.5));
+      await _pump(t, opener([(subscriber: ali, problems: probs)], open: open), w: 320, s: 1.2, h: 1700);
+      await settle(t, seconds: 1);
+      await tapKey(t, 'open-sheet', seconds: 2);
+      expect(find.byKey(const ValueKey('field-check-send-open')), findsOneWidget);
+      expect(find.text('عنده مهمّة مفتوحة #102'), findsOneWidget);
+      expect(find.byKey(const ValueKey('field-check-send-open-task')), findsOneWidget);
+      // الضوء ⇒ «الفايبر» للأقلّ شغلاً، وليس عاجلاً (‎-27.5)
+      expect(find.text(iso('حسب المشكلة: الفايبر')), findsOneWidget);
+      expect(find.text(iso('حسب النوع: الأقلّ شغلاً من الفنّيّين')), findsOneWidget);
+      expect(urgentOn(t), isFalse);
+      _noClippedText(t, 'المفتوحة');
+      await tapKey(t, 'field-check-send-type');
+      await t.tap(find.text(iso('تركيب جديد')).last);
+      await settle(t, seconds: 1);
+      expect(find.text(iso('تركيب جديد')), findsOneWidget);
+      expect(find.text(iso('حسب النوع: بانتظار إسنادك (النوع يدويّ)')), findsOneWidget);
+      await tapKey(t, 'field-check-send-staff');
+      await t.tap(find.text(iso('أحمد علي')).last);
+      await settle(t, seconds: 1);
+      await t.ensureVisible(find.byKey(const ValueKey('field-check-send-note')));
+      await t.enterText(
+          find.descendant(of: find.byKey(const ValueKey('field-check-send-note')), matching: find.byType(TextField)), 'الضوء أحمر من أمس');
+      await t.tap(find.byKey(const ValueKey('field-check-send-submit')));
+      await settle(t, seconds: 2);
+      _expectWrite(server, 'POST', '/api/v2/field/tasks/from-check', {
+        'subscriber': aliJson,
+        'problems': [
+          {'kind': 'fiber_rx', 'value': -27.5, 'text': iso('-27.5 dBm')},
+        ],
+        'type_id': 2,
+        'staff_id': 7,
+        'urgent': false,
+        'note': 'الضوء أحمر من أمس',
+      });
+      expect(find.text('عنده مهمّة مفتوحة #102 — أُضيفت القراءة لسجلّها'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await settle(t, seconds: 4);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('الدفعة: عددُ كلّ مشكلة ومن عنده مفتوحة، ثمّ الجسم ونتيجتها؛ وبلا أنواع لا إرسال', (t) async {
+      final server = await _setUp();
+      server.types = checkTypes();
+      final items = <FieldCheckItem>[
+        (
+          subscriber: ali,
+          problems: fieldCheckProblems(
+            [ConnectionProblemKind.cable, ConnectionProblemKind.signal],
+            const SubsReading(sig: -80, lan: 'unplugged'),
+          ),
+        ),
+        (subscriber: zahra, problems: fieldCheckProblems([ConnectionProblemKind.signal], const SubsReading(sig: -81))),
+      ];
+      await _pump(t, opener(items, openCount: 1), w: 320, s: 1.2, h: 1500);
+      await settle(t, seconds: 1);
+      await tapKey(t, 'open-sheet', seconds: 2);
+      expect(find.text('أرسل 2 مشتركاً للصيانة'), findsOneWidget);
+      expect(find.text('كيبل LAN · 1'), findsOneWidget);
+      expect(find.text('الإشارة · 2'), findsOneWidget);
+      expect(find.text('1 منهم عندهم مهمّة مفتوحة — تُضاف القراءة لسجلّها ولا تُفتح ثانية'), findsOneWidget);
+      expect(find.text(iso('حسب المشكلة: صيانة الشبكة')), findsOneWidget, reason: 'كلاهما لنوعٍ واحد');
+      expect(find.byKey(const ValueKey('field-check-send-urgent')), findsNothing, reason: 'العاجل للواحد — الخادم يقرّره لكلٍّ بالدفعة');
+      _noClippedText(t, 'الدفعة');
+      await t.tap(find.byKey(const ValueKey('field-check-send-submit')));
+      await settle(t, seconds: 2);
+      _expectWrite(server, 'POST', '/api/v2/field/tasks/from-check/bulk', {
+        'items': [
+          {
+            'subscriber': aliJson,
+            'problems': [
+              cableJson,
+              {'kind': 'signal', 'value': -80, 'text': iso('-80 dBm')},
+            ],
+          },
+          {
+            'subscriber': zahraJson,
+            'problems': [
+              {'kind': 'signal', 'value': -81, 'text': iso('-81 dBm')},
+            ],
+          },
+        ],
+      });
+      expect(find.text('أُرسل للصيانة: 1 · 1 عندهم مهمّة مفتوحة (أُضيفت القراءة)'), findsOneWidget);
+      await settle(t, seconds: 6);
+      await t.pumpWidget(const SizedBox());
+
+      // بلا أنواع: تنبيهٌ يدلّ على «الأنواع» والإرسال معطّل
+      server.types = [];
+      final before = server.writes.length;
+      await _pump(t, opener(items), w: 320, s: 1.2, h: 1500);
+      await settle(t, seconds: 1);
+      await tapKey(t, 'open-sheet', seconds: 2);
+      expect(find.byKey(const ValueKey('field-check-send-no-type')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('field-check-send-submit')));
+      await settle(t, seconds: 1);
+      expect(server.writes.length, before);
+      _noClippedText(t, 'بلا أنواع');
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('النوع: مشاكل الفحص (المأخوذة مقفلةٌ باسم صاحبها) و«الأقلّ شغلاً» يُحفظ بلا شخص', (t) async {
+      final server = await _setUp();
+      server.types = checkTypes();
+      await _pump(t, const FieldTeamScreen(), w: 320, s: 1.2, h: 1800);
+      await settle(t, seconds: 2);
+      await t.tap(find.text('الأنواع'));
+      await settle(t, seconds: 2);
+      expect(find.byKey(const ValueKey('field-type-kinds-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('field-type-least-3')), findsOneWidget);
+      expect(find.text('الأقلّ شغلاً من الفنّيّين'), findsOneWidget);
+      _noClippedText(t, 'الأنواع بمشاكلها');
+      await tapKey(t, 'field-type-add');
+      expect(find.text('كيبل LAN · صيانة الشبكة'), findsOneWidget, reason: 'مأخوذةٌ بنوعٍ آخر');
+      expect(find.text('الإشارة الضوئيّة · الفايبر'), findsOneWidget);
+      await t.enterText(find.descendant(of: find.byKey(const ValueKey('field-type-name')), matching: find.byType(TextField)), 'الحرارة');
+      await tapKey(t, 'field-type-kind-fiber_temp');
+      await tapKey(t, 'field-type-kind-ccq');
+      await tapKey(t, 'field-type-kind-cable');
+      await tapKey(t, 'field-type-auto');
+      expect(find.byKey(const ValueKey('field-type-staff')), findsOneWidget, reason: 'شخصٌ ثابت افتراضاً');
+      await t.tap(find.text('الأقلّ شغلاً'));
+      await settle(t, seconds: 1);
+      expect(find.byKey(const ValueKey('field-type-staff')), findsNothing);
+      expect(find.byKey(const ValueKey('field-type-least-note')), findsOneWidget);
+      _noClippedText(t, 'ورقة النوع');
+      await t.tap(find.byKey(const ValueKey('field-type-save')));
+      await settle(t, seconds: 2);
+      _expectWrite(server, 'POST', '/api/v2/field/types', {
+        'name': 'الحرارة',
+        'ticket_categories': <String>[],
+        'assign_mode': 'auto',
+        'default_staff_id': null,
+        'is_active': true,
+        'check_kinds': ['ccq', 'fiber_temp'],
+        'assign_strategy': 'least',
+      });
+      expect(t.takeException(), isNull);
+      await settle(t, seconds: 4);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('«مهامّ الفحص التلقائيّة»: الحال، وتحذير «تنبيه المشترك» اليدويّ، والساعات المقلوبة تمنع الحفظ، ثمّ الجسم', (t) async {
+      final server = await _setUp();
+      server.types = checkTypes();
+      await _pump(t, const FieldTeamScreen(), w: 320, s: 1.2, h: 1800);
+      await settle(t, seconds: 2);
+      await t.tap(find.text('الأنواع'));
+      await settle(t, seconds: 2);
+      expect(find.text('مطفأ — تُرسل المشاكل للصيانة يدويّاً من «الفحص العامّ» وصفحة المشترك'), findsOneWidget);
+      expect(find.byKey(const ValueKey('field-check-settings-warn')), findsNothing, reason: 'مطفأ ⇒ لا تحذير');
+      await tapKey(t, 'field-check-settings-edit');
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('field-check-auto')), matching: find.byType(Switch)));
+      await settle(t, seconds: 1);
+      expect(find.textContaining('«تنبيه المشترك» بوضع «يدويّ»'), findsOneWidget);
+      await tapKey(t, 'field-check-kind-ccq');
+      await tapKey(t, 'field-check-kind-fiber_rx');
+      await t.ensureVisible(find.byKey(const ValueKey('field-check-hour-from-plus')));
+      for (var i = 0; i < 12; i++) {
+        await t.tap(find.byKey(const ValueKey('field-check-hour-from-plus')));
+        await t.pump();
+      }
+      await settle(t, seconds: 1);
+      expect(find.byKey(const ValueKey('field-check-hours-error')), findsOneWidget, reason: 'من ٢١ إلى ٢١');
+      await t.tap(find.byKey(const ValueKey('field-check-settings-save')));
+      await settle(t, seconds: 1);
+      expect(server.writes, isEmpty);
+      await tapKey(t, 'field-check-hour-from-minus');
+      await tapKey(t, 'field-check-signal-minus');
+      expect(find.byKey(const ValueKey('field-check-hours-error')), findsNothing);
+      _noClippedText(t, 'إعدادات التلقائيّ');
+      await t.tap(find.byKey(const ValueKey('field-check-settings-save')));
+      await settle(t, seconds: 2);
+      _expectWrite(server, 'PUT', '/api/v2/field/check-settings', {
+        'auto_on': true,
+        'kinds': ['cable', 'signal', 'ccq'],
+        'signal_dbm': -73,
+        'hour_from': 20,
+        'hour_to': 21,
+        'max_open': 8,
+        'cancel_on_ok': true,
+        'reopen_days': 7,
+      });
+      expect(find.textContaining('مفعّل · '), findsOneWidget);
+      expect(find.byKey(const ValueKey('field-check-settings-warn')), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await settle(t, seconds: 4);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('«الفحص العامّ»: «أرسل للصيانة» بصفّ المشكلة وشارة المفتوحة والدفعة بعددها — والموظّف بلا صلاحيّة مقفلٌ بلا طلب',
+        (t) async {
+      final server = await _setUp();
+      server.types = checkTypes();
+      server.openTasks = {
+        'u:weak.u': {'id': 102, 'status': 'on_way', 'status_label': 'في الطريق', 'urgent': false, 'source': 'check'},
+      };
+      FieldTeamState.debugSet(const FieldSummary(available: true, canManage: true));
+      FieldOpenTasks.reset();
+      Subscriber sub(String u, String f) =>
+          Subscriber.fromJson({'username': u, 'firstname': f, 'lastname': '', 'online_status': 1});
+      final subs = [sub('cable.u', 'كيبل'), sub('weak.u', 'ضعيف'), sub('ok.u', 'سليم')];
+      VpnNow.debugApply(
+          VpnNowKind.subscribers,
+          VpnNowResult(ok: true, message: 'تم', atMs: DateTime.now().millisecondsSinceEpoch, readings: {
+            'cable.u': const VpnSubReading(src: 'cpe', sig: -58, ccq: 90, lan: 'unplugged'),
+            'weak.u': const VpnSubReading(src: 'cpe', sig: -80, ccq: 88, lan: '100'),
+            'ok.u': const VpnSubReading(src: 'cpe', sig: -50, ccq: 99, lan: '100'),
+          }));
+      await _pump(t, SubscribersCheckScreen(subscribers: () => subs, viaVpn: true), w: 320, s: 1.2, h: 1600);
+      await settle(t, seconds: 2);
+      expect(find.byKey(const ValueKey('subs-check-maint-cable.u')), findsOneWidget);
+      expect(find.byKey(const ValueKey('subs-check-field-open-weak.u')), findsOneWidget);
+      expect(find.text('بالصيانة #102 · في الطريق'), findsOneWidget);
+      expect(find.byKey(const ValueKey('subs-check-maint-weak.u')), findsNothing, reason: 'له مهمّةٌ مفتوحة');
+      expect(find.text('أرسل 2 للصيانة'), findsOneWidget);
+      for (final k in ['subs-check-maint-cable.u', 'subs-check-field-open-weak.u', 'subs-check-maint-bulk']) {
+        _noClippedIn(t, find.byKey(ValueKey(k)), 'الفحص العامّ: $k');
+      }
+      final reads = server.openTaskReads;
+      await tapKey(t, 'subs-check-maint-cable.u', seconds: 2);
+      expect(find.text('كيبل LAN غير مربوط'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('field-check-send-submit')));
+      await settle(t, seconds: 2);
+      _expectWrite(server, 'POST', '/api/v2/field/tasks/from-check', {
+        'subscriber': {'name': 'كيبل', 'username': 'cable.u'},
+        'problems': [cableJson],
+        'urgent': true,
+      });
+      expect(server.openTaskReads, greaterThan(reads), reason: 'تُعاد قراءة المفتوحة بعد الإرسال');
+      // الدفعة: الاثنان (ومن له مفتوحةٌ يُعدّ)
+      await tapKey(t, 'subs-check-maint-bulk', seconds: 2);
+      expect(find.text('أرسل 2 مشتركاً للصيانة'), findsOneWidget);
+      expect(find.text('1 منهم عندهم مهمّة مفتوحة — تُضاف القراءة لسجلّها ولا تُفتح ثانية'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await settle(t, seconds: 4);
+      await t.pumpWidget(const SizedBox());
+
+      // الموظّف بلا «الصيانة والمبيعات»: الدفعة مقفلةٌ بمكانها، ولا أزرار صفّ، ولا طلب
+      FieldTeamState.debugSet(const FieldSummary(available: true, canManage: false));
+      FieldOpenTasks.reset();
+      final reads2 = server.openTaskReads;
+      final writes2 = server.writes.length;
+      await _pump(t, SubscribersCheckScreen(subscribers: () => subs, viaVpn: true), w: 320, s: 1.2, h: 1600);
+      await settle(t, seconds: 2);
+      expect(find.byKey(const ValueKey('subs-check-maint-cable.u')), findsNothing);
+      expect(find.byKey(const ValueKey('subs-check-field-open-weak.u')), findsNothing);
+      expect(find.byKey(const ValueKey('subs-check-maint-bulk')), findsOneWidget);
+      await tapKey(t, 'subs-check-maint-bulk');
+      expect(find.byType(FieldCheckSendSheet), findsNothing);
+      expect((server.openTaskReads, server.writes.length), (reads2, writes2));
+      await settle(t, seconds: 4);
+      await t.pumpWidget(const SizedBox());
+
+      // القسم مطفأٌ للصفحة: لا شيء
+      FieldTeamState.debugSet(const FieldSummary(available: false, canManage: false));
+      await _pump(t, SubscribersCheckScreen(subscribers: () => subs, viaVpn: true), w: 320, s: 1.2, h: 1600);
+      await settle(t, seconds: 2);
+      expect(find.byKey(const ValueKey('subs-check-maint-bulk')), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
   });
 }

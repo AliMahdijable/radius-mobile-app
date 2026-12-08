@@ -8,6 +8,7 @@ import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/device_probe_api.dart';
+import '../../api/field_team_api.dart' show FieldCheckProblem, FieldOpenTask, FieldOpenTasks, FieldTeamState;
 import '../../api/big_subscribers_api.dart';
 import '../../api/sales_api.dart';
 import '../../api/subscriber_contacts_api.dart';
@@ -29,6 +30,7 @@ import '../../services/connection_alerts.dart';
 import '../../services/provider_service.dart';
 import '../../services/provider_limits.dart';
 import '../../services/subscriber_events.dart';
+import '../../services/subscribers_check.dart' show SubsReading;
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -69,6 +71,8 @@ import 'widgets/private_note_card.dart';
 import 'widgets/subscriber_contacts_card.dart';
 import 'widgets/message_exclusion_card.dart';
 import 'connection_alert_flow.dart';
+import '../field_team/field_check_send.dart' show FieldOpenTaskBadge, fieldCheckProblems, fieldSubscriberOf, showFieldCheckSendSheet;
+import '../field_team/field_task_screen.dart' show FieldTaskScreen;
 import '../../widgets/company_tag.dart';
 import '../../widgets/merged_section.dart';
 import '../../services/receipt_service.dart';
@@ -216,6 +220,10 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   bool _alerting = false;
   bool _toggling = false;
 
+  /// «مهامّ الفحص» (٩ ديسمبر): مهمّة صيانةٍ مفتوحة للمشترك — شارة «بالصيانة» تحت الأزرار، و«أرسل للصيانة» في «المزيد». للمدير
+  /// ومن عنده «الصيانة والمبيعات»؛ القسم مطفأ للصفحة أو صفّ «كل الشركات» من شركةٍ أخرى ⇒ لا شيء.
+  FieldOpenTask? _fieldOpen;
+
   /// «تعذّر تحديث بيانات المشترك» (مراجعة 179): جلبُ صفّه وحده (حسابٌ كبير بلا قائمةٍ كاملة، أو «كل الشركات» من شركته) لم يجده
   /// أو تعذّر — الدين المعروض قد يكون قبل تسديدٍ تمّ للتوّ، فـ«تسديد» و«إضافة دين» مقفلان بهذا السبب حتى ينجح تحديث (السحب،
   /// أو العودة للتطبيق، أو عمليّةٌ أخرى). null = الأرقام من آخر تحديثٍ ناجح.
@@ -291,6 +299,9 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     unawaited(MessageExclusionsState.ensureFreshFor(sub.companyKey));
     // «لا يطفى» («إيقاف المدينين»): حاله حين الميزة مفتوحةٌ لصفحة الجلسة — زرّه في «المال» بحاله.
     unawaited(_loadDcExempt());
+    // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ مهمّته المفتوحة
+    FieldTeamState.gate.addListener(_onFieldGate);
+    unawaited(_loadFieldOpen());
     // Keep the open detail screen in sync with backend state. Any
     // mutation done from the operations grid (activate / extend /
     // pay-debt / add-debt / discount / disconnect / toggle / …)
@@ -371,6 +382,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
 
   @override
   void dispose() {
+    FieldTeamState.gate.removeListener(_onFieldGate);
     MessageExclusionsState.changes.removeListener(_onMessageExclusions);
     SubscriberEvents.dataChanged.removeListener(_onDataChanged);
     AppResumedSignal.tick.removeListener(_onDataChanged);
@@ -590,6 +602,18 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                       builder: (context, _) =>
                           SubscriberActionTiles(actions: _quickActions()),
                     ),
+                    // «مهامّ الفحص» (٩ ديسمبر): عنده مهمّة صيانةٍ مفتوحة ⇒ شارتها (رقمها وحالها) — تفتح المهمّة
+                    if (_fieldOpen != null) ...[
+                      const SizedBox(height: Sp.sm),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: FieldOpenTaskBadge(
+                          key: const ValueKey('sub-field-open'),
+                          task: _fieldOpen!,
+                          onTap: () => unawaited(_openFieldTask(_fieldOpen!.id)),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: Sp.md),
                     // كرتُ الاتّصال يقرّر ظهوره بنفسه: يظهر عند جلسةٍ
                     // قائمة، **أو** حين يوجد IP مثبَّت وإن كان مفصولاً —
@@ -1566,6 +1590,53 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     }
   }
 
+  // ─────────── «مهامّ الفحص» (٩ ديسمبر) ───────────
+
+  void _onFieldGate() {
+    if (!mounted) return;
+    setState(() {});
+    if (_fieldOpen == null) unawaited(_loadFieldOpen());
+  }
+
+  /// مهمّة المشترك المفتوحة من ذاكرة الشارة (دقيقة) — [force] بعد إرسالٍ أو رجوعٍ من المهمّة.
+  Future<void> _loadFieldOpen({bool force = false}) async {
+    if (sub.companyKey != null || !FieldTeamState.canManage) return;
+    final m = await FieldOpenTasks.load(force: force);
+    if (!mounted) return;
+    final t = FieldOpenTasks.of(m, idx: sub.idx, username: sub.username);
+    if (t?.id != _fieldOpen?.id || t?.status != _fieldOpen?.status || t?.urgent != _fieldOpen?.urgent) {
+      setState(() => _fieldOpen = t);
+    }
+  }
+
+  Future<void> _openFieldTask(int id) async {
+    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id)));
+    if (mounted) unawaited(_loadFieldOpen(force: true));
+  }
+
+  /// مشاكل آخر قراءةٍ طازجة لجهازه بحدود «تنبيه المشترك» — ولو كان التنبيه مطفأً أو بلا هاتف (الصيانة لا تراسل المشترك).
+  List<FieldCheckProblem> _maintProblems() {
+    final ip = sub.ipAddress?.trim() ?? '';
+    final snap = DeviceProbeApi.cachedForUser(sub.username, company: sub.companyKey) ??
+        (ip.isEmpty ? null : DeviceProbeApi.cached(ip, company: sub.companyKey));
+    if (snap == null) return const [];
+    final t = ConnectionAlertSettings.forRow(sub.companyKey) ?? ConnectionAlertSettings.current.value;
+    return fieldCheckProblems(
+      ConnectionAlerts.detect(snap, t).map((p) => p.kind),
+      SubsReading.ofSnapshot(snap, DateTime.now()),
+    );
+  }
+
+  /// «أرسل للصيانة»: مشاكل آخر فحص (أو بلا قراءة)، والنوع والشخص و«عاجلة» بالنافذة — ومهمّته المفتوحة إن كانت تأخذ القراءة.
+  Future<void> _sendToMaintenance() async {
+    final sent = await showFieldCheckSendSheet(
+      context,
+      [(subscriber: fieldSubscriberOf(sub), problems: _maintProblems())],
+      open: _fieldOpen,
+    );
+    if (sent && mounted) unawaited(_loadFieldOpen(force: true));
+  }
+
   /// مجموعات شيت «إجراءات أخرى». ما ظهر كبلاطة أعلاه (تمديد/تعديل/
   /// تعطيل) وما ظهر كزرّ أساسي (تجديد) لا يتكرّر هنا.
   List<SubActionGroup> _moreGroups() {
@@ -1805,6 +1876,20 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                 _launchUri(Uri.parse('https://wa.me/${_digits(phone)}')),
           ),
       ]),
+      // «الصيانة» (٩ ديسمبر — «مهامّ الفحص»): مهمّة صيانةٍ بمشاكل آخر فحص، لفنّيٍّ يختاره أو حسب النوع. القسم مطفأٌ للصفحة ⇒ لا
+      // مجموعة؛ الموظّف بلا «الصيانة والمبيعات» يراه بمكانه مقفلاً؛ صفّ «كل الشركات» من شركةٍ أخرى: الفريق فريق الصفحة المفتوحة.
+      if (FieldTeamState.visible)
+        SubActionGroup(tl('الصيانة'), [
+          SubAction(
+            key: const ValueKey('sub-send-maintenance'),
+            icon: LucideIcons.hardHat300,
+            label: tl('أرسل للصيانة'),
+            meta: _fieldOpen == null ? null : tl('بالصيانة #{0}', [_fieldOpen!.id]),
+            locked: !FieldTeamState.canManage,
+            unavailable: sub.companyKey != null ? tl('افتح الشركة وحدها لإرسال مشتركها للصيانة') : null,
+            onTap: !FieldTeamState.canManage || sub.companyKey != null ? null : _sendToMaintenance,
+          ),
+        ]),
       SubActionGroup('subscribers.group_records'.tr(), [
         // «ملاحظة» خاصّة (المالك ١ نوفمبر: «اضافة الملاحظة حولها بالمزيد») — كانت زرّاً عريضاً بكرتٍ بحاله أعلى الصفحة.
         // قبل جلبها (أو إن تعذّر) معطّلة: حفظٌ على ملاحظةٍ لم تُقرأ قد يمحوها.

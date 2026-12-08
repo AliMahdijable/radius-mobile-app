@@ -684,6 +684,9 @@ class FieldTaskCard extends StatelessWidget {
                         FieldStatusPill(status: t.status, label: t.statusLabel),
                         if ((t.typeName ?? '').isNotEmpty) FieldPill(label: t.typeName!, tone: AppTone.brand),
                         if (t.fromTicket) FieldPill(label: tl('تذكرة'), icon: LucideIcons.ticket300),
+                        // «مهامّ الفحص» (٩ ديسمبر): من الفحص، وعاجلة (تتقدّم بالقائمة)
+                        if (t.fromCheck) FieldPill(label: tl('من الفحص'), icon: LucideIcons.radar300),
+                        if (t.urgent) FieldPill(label: tl('عاجلة'), tone: AppTone.danger, icon: LucideIcons.siren300),
                       ]),
                     ),
                     const SizedBox(width: Sp.sm),

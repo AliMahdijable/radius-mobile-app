@@ -98,6 +98,13 @@ double? _num(Object? v) {
 
 bool _bool(Object? v) => v == true || v == 1 || v == '1' || v == 'true';
 
+List<String> _strList(Object? v) => v is List
+    ? [
+        for (final x in v)
+          if (_str(x) != null) _str(x)!
+      ]
+    : (v is String && v.trim().isNotEmpty ? v.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList() : const <String>[]);
+
 DateTime? _time(Object? v) => parseServerUtc(_str(v));
 
 ({double lat, double lng})? _loc(Object? v) {
@@ -258,6 +265,8 @@ class FieldType {
     required this.assignMode,
     required this.isActive,
     this.defaultStaffId,
+    this.checkKinds = const [],
+    this.assignStrategy = 'fixed',
   });
 
   static FieldType? fromJson(Map<String, dynamic> j) {
@@ -276,6 +285,8 @@ class FieldType {
       assignMode: _str(j['assign_mode']) == 'auto' ? 'auto' : 'manual',
       defaultStaffId: _int(j['default_staff_id']),
       isActive: j['is_active'] == null || _bool(j['is_active']),
+      checkKinds: _strList(j['check_kinds']).where(kFieldCheckKindKeys.contains).toList(),
+      assignStrategy: _str(j['assign_strategy']) == 'least' ? 'least' : 'fixed',
     );
   }
 
@@ -288,7 +299,14 @@ class FieldType {
   final int? defaultStaffId;
   final bool isActive;
 
+  /// «مهامّ الفحص» (٩ ديسمبر): مشاكل الفحص المربوطة بالنوع ([kFieldCheckKinds]) — كلّ مشكلةٍ لنوعٍ واحد.
+  final List<String> checkKinds;
+
+  /// التوزيع التلقائيّ: `fixed` لـ[defaultStaffId] · `least` الأقلّ شغلاً من الفنّيّين (المتّصلون أوّلاً).
+  final String assignStrategy;
+
   bool get isAuto => assignMode == 'auto';
+  bool get isLeast => isAuto && assignStrategy == 'least';
 }
 
 class FieldSubscriber {
@@ -338,6 +356,8 @@ class FieldTask {
     this.holdUntil,
     this.holdReason,
     this.credentialsSent = false,
+    this.urgent = false,
+    this.checkKinds = const [],
   });
 
   static FieldTask? fromJson(Map<String, dynamic> j) {
@@ -362,7 +382,7 @@ class FieldTask {
       statusLabel: _str(j['status_label']) ?? kFieldStatusLabels[status]!,
       typeId: _int(j['type_id']),
       typeName: _str(j['type_name']),
-      source: _str(j['source']) == 'ticket' ? 'ticket' : 'manual',
+      source: const {'ticket', 'check'}.contains(_str(j['source'])) ? _str(j['source'])! : 'manual',
       ticketId: _int(j['ticket_id']),
       subscriber: subscriber.name == null && subscriber.username == null && subscriber.phone == null && subscriber.phone2 == null
           ? null
@@ -379,6 +399,8 @@ class FieldTask {
       holdUntil: _time(j['hold_until']),
       holdReason: _str(j['hold_reason']),
       credentialsSent: _bool(j['credentials_sent']),
+      urgent: _bool(j['urgent']),
+      checkKinds: _strList(j['check_kinds']).where(kFieldCheckKindKeys.contains).toList(),
       actions: acts is List
           ? {
               for (final a in acts)
@@ -396,7 +418,7 @@ class FieldTask {
   final int? typeId;
   final String? typeName;
 
-  /// `ticket` من تذكرة المشترك · `manual` أنشأها المدير.
+  /// `ticket` من تذكرة المشترك · `check` من الفحص (التلقائيّ أو «أرسل للصيانة») · `manual` أنشأها المدير.
   final String source;
   final int? ticketId;
   final FieldSubscriber? subscriber;
@@ -421,7 +443,12 @@ class FieldTask {
   final Set<String> actions;
 
   bool get fromTicket => source == 'ticket';
+  bool get fromCheck => source == 'check';
   bool get isPaused => status == 'paused';
+
+  /// «مهامّ الفحص» (٩ ديسمبر): عاجلة (كيبلٌ مفصول أو ضوئيّ شبه مقطوع، أو اختيار المدير) ومشاكلها.
+  final bool urgent;
+  final List<String> checkKinds;
 
   /// حالٌ تُرسل فيها بيانات الدخول (الخادم core.CRED_STATUSES).
   bool get credentialsOpen => const {'new', 'assigned', 'on_way', 'working', 'paused'}.contains(status);
@@ -812,13 +839,18 @@ class FieldTeamApi {
     required String assignMode,
     int? defaultStaffId,
     required bool isActive,
+    List<String>? checkKinds,
+    String? assignStrategy,
   }) async {
+    final least = assignMode == 'auto' && assignStrategy == 'least';
     final body = {
       'name': name,
       'ticket_categories': ticketCategories,
       'assign_mode': assignMode,
-      'default_staff_id': assignMode == 'auto' ? defaultStaffId : null,
+      'default_staff_id': assignMode == 'auto' && !least ? defaultStaffId : null,
       'is_active': isActive,
+      if (checkKinds != null) 'check_kinds': checkKinds,
+      if (assignStrategy != null) 'assign_strategy': least ? 'least' : 'fixed',
     };
     try {
       final r = id == null
@@ -1170,6 +1202,114 @@ class FieldTeamApi {
     }
   }
 
+  // ── «مهامّ الفحص» (٩ ديسمبر — server/fieldTeam/checks.js) ──
+
+  static Map<String, Object?> _subBody(FieldSubscriber s) => {
+        if ((s.name ?? '').isNotEmpty) 'name': s.name,
+        if ((s.username ?? '').isNotEmpty) 'username': s.username,
+        if ((s.phone ?? '').isNotEmpty) 'phone': s.phone,
+        if ((s.phone2 ?? '').isNotEmpty) 'phone2': s.phone2,
+        if ((s.idx ?? '').isNotEmpty) 'idx': s.idx,
+      };
+
+  /// «أرسل للصيانة» من نتيجة الفحص: مهمّةٌ مفتوحة للمشترك من النوع ⇒ هي ([existed] — والقراءة سطرٌ في سجلّها، وتُسند لـ[staffId] إن
+  /// كانت بانتظار الإسناد)؛ وإلّا جديدة بمشاكلها لـ[staffId] أو للتوزيع التلقائيّ. [code] رمز الخادم عند الرفض (NO_CHECK_TYPE…).
+  static Future<({FieldTask? task, bool existed, String? error, String? code})> fromCheck({
+    required FieldSubscriber subscriber,
+    List<FieldCheckProblem> problems = const [],
+    int? typeId,
+    int? staffId,
+    bool? urgent,
+    String? note,
+  }) async {
+    final body = <String, Object?>{
+      'subscriber': _subBody(subscriber),
+      'problems': [for (final x in problems) x.toJson()],
+      if (typeId != null) 'type_id': typeId,
+      if (staffId != null) 'staff_id': staffId,
+      if (urgent != null) 'urgent': urgent,
+      if ((note ?? '').trim().isNotEmpty) 'note': note!.trim(),
+    };
+    try {
+      final r = await ApiClient.dio.post<Object?>('$base/tasks/from-check', data: body, options: _opts());
+      if (!_ok(r)) {
+        final m = _map(r.data);
+        return (task: null, existed: false, error: _msg(r.data, 'تعذّر الإرسال للصيانة'), code: _str(m['code']));
+      }
+      FieldOpenTasks.invalidate();
+      final m = _map(r.data);
+      return (task: FieldTask.fromJson(_map(m['task'])), existed: _bool(m['existed']), error: null, code: null);
+    } catch (e) {
+      _log('from-check', e);
+      String? code;
+      if (e is DioException) code = _str(_map(e.response?.data)['code']);
+      return (task: null, existed: false, error: _errOf(e, 'تعذّر الإرسال للصيانة'), code: code);
+    }
+  }
+
+  /// الدفعة (١٠٠ على الأكثر): لكلّ مشتركٍ نتيجته (أُنشئت / عنده مفتوحة / خطأ) والإجماليّ.
+  static Future<FieldCheckBulkResult> fromCheckBulk({
+    required List<({FieldSubscriber subscriber, List<FieldCheckProblem> problems})> items,
+    int? typeId,
+    int? staffId,
+  }) async {
+    final body = <String, Object?>{
+      'items': [
+        for (final it in items) {'subscriber': _subBody(it.subscriber), 'problems': [for (final x in it.problems) x.toJson()]},
+      ],
+      if (typeId != null) 'type_id': typeId,
+      if (staffId != null) 'staff_id': staffId,
+    };
+    try {
+      final r = await ApiClient.dio.post<Object?>('$base/tasks/from-check/bulk', data: body, options: _opts());
+      if (!_ok(r)) return FieldCheckBulkResult.failed(_msg(r.data, 'تعذّر الإرسال للصيانة'));
+      FieldOpenTasks.invalidate();
+      return FieldCheckBulkResult.fromJson(_map(r.data));
+    } catch (e) {
+      _log('from-check bulk', e);
+      return FieldCheckBulkResult.failed(_errOf(e, 'تعذّر الإرسال للصيانة'));
+    }
+  }
+
+  /// المهامّ المفتوحة للصفحة بمفتاح المشترك (`i:<idx>` و`u:<username>`) — شارة «بالصيانة». null = تعذّر.
+  static Future<Map<String, FieldOpenTask>?> openTasks() async {
+    try {
+      final r = await ApiClient.dio.get<Object?>('$base/open-tasks', options: _opts());
+      if (!_ok(r)) return null;
+      final raw = _map(_map(r.data)['items']);
+      return {
+        for (final e in raw.entries)
+          if (FieldOpenTask.fromJson(_map(e.value)) != null) e.key: FieldOpenTask.fromJson(_map(e.value))!,
+      };
+    } catch (e) {
+      _log('open-tasks', e);
+      return null;
+    }
+  }
+
+  /// إعدادات المهامّ التلقائيّة من الفحص (وحال «تنبيه المشترك»، ومن يعدّلها).
+  static Future<({FieldCheckSettingsData? data, String? error})> checkSettings() async {
+    try {
+      final r = await ApiClient.dio.get<Object?>('$base/check-settings', options: _opts());
+      if (!_ok(r)) return (data: null, error: _msg(r.data, 'تعذّر جلب الإعدادات'));
+      return (data: FieldCheckSettingsData.fromJson(_map(r.data)), error: null);
+    } catch (e) {
+      _log('check-settings', e);
+      return (data: null, error: _errOf(e, 'تعذّر جلب الإعدادات'));
+    }
+  }
+
+  static Future<({FieldCheckSettingsData? data, String? error})> saveCheckSettings(FieldCheckSettings s) async {
+    try {
+      final r = await ApiClient.dio.put<Object?>('$base/check-settings', data: s.toJson(), options: _opts());
+      if (!_ok(r)) return (data: null, error: _msg(r.data, 'تعذّر حفظ الإعدادات'));
+      return (data: FieldCheckSettingsData.fromJson(_map(r.data)), error: null);
+    } catch (e) {
+      _log('check-settings save', e);
+      return (data: null, error: _errOf(e, 'تعذّر حفظ الإعدادات'));
+    }
+  }
+
   /// صورة حدثٍ من السجلّ بالترويسة نفسها. [expired] = حُذفت (410) أو لم تعد موجودة (404).
   static Future<({Uint8List? bytes, bool expired})> eventImage(int taskId, int eventId) async {
     try {
@@ -1250,6 +1390,7 @@ class FieldTeamState {
     _failedAt = null;
     _inflight = null;
     gate.value = null;
+    FieldOpenTasks.reset();
   }
 
   @visibleForTesting
@@ -1271,4 +1412,247 @@ class _FieldGate extends ValueNotifier<FieldSummary?> {
     // بعد البناء لا أثناءه: الجلب يكتب القيمة فيُعيد بناء المستمعين.
     scheduleMicrotask(FieldTeamState.ensureFresh);
   }
+}
+
+// ═══════════════ «مهامّ الفحص» (٩ ديسمبر) ═══════════════
+
+/// مشاكل الفحص (server/fieldTeam/checks.js CHECK_KINDS — أنواع «تنبيه المشترك» نفسها) بأسمائها.
+const kFieldCheckKinds = <({String key, String label})>[
+  (key: 'cable', label: 'كيبل LAN'),
+  (key: 'signal', label: 'الإشارة'),
+  (key: 'ccq', label: 'جودة الربط CCQ'),
+  (key: 'fiber_rx', label: 'الإشارة الضوئيّة'),
+  (key: 'fiber_temp', label: 'حرارة جهاز الفايبر'),
+];
+const kFieldCheckKindKeys = ['cable', 'signal', 'ccq', 'fiber_rx', 'fiber_temp'];
+
+String fieldCheckKindLabel(String key) => kFieldCheckKinds.firstWhere((k) => k.key == key, orElse: () => (key: key, label: key)).label;
+
+/// مشكلةٌ من الفحص كما يرسلها التطبيق: النوع وقيمته (رقمٌ أو حالٌ قصيرة) ونصّها المعروض.
+class FieldCheckProblem {
+  const FieldCheckProblem(this.kind, {this.value, this.text});
+  final String kind;
+  final Object? value;
+  final String? text;
+
+  Map<String, Object?> toJson() => {
+        'kind': kind,
+        if (value is num || value is String) 'value': value,
+        if ((text ?? '').isNotEmpty) 'text': text,
+      };
+}
+
+/// مهمّةٌ مفتوحة لمشترك (شارة «بالصيانة»).
+class FieldOpenTask {
+  const FieldOpenTask({
+    required this.id,
+    required this.status,
+    required this.statusLabel,
+    this.urgent = false,
+    this.source = 'manual',
+    this.typeName,
+    this.staffName,
+  });
+
+  static FieldOpenTask? fromJson(Map<String, dynamic> j) {
+    final id = _int(j['id']);
+    if (id == null) return null;
+    final st = _str(j['status']) ?? 'new';
+    return FieldOpenTask(
+      id: id,
+      status: st,
+      statusLabel: _str(j['status_label']) ?? kFieldStatusLabels[st] ?? st,
+      urgent: _bool(j['urgent']),
+      source: _str(j['source']) ?? 'manual',
+      typeName: _str(j['type_name']),
+      staffName: _str(j['assigned_staff_name']),
+    );
+  }
+
+  final int id;
+  final String status;
+  final String statusLabel;
+  final bool urgent;
+  final String source;
+  final String? typeName;
+  final String? staffName;
+}
+
+/// ذاكرة الشارة (دقيقة) — تُمسح بالإرسال وبتبديل الجلسة.
+class FieldOpenTasks {
+  FieldOpenTasks._();
+  static Map<String, FieldOpenTask>? _map;
+  static DateTime? _at;
+  static Future<Map<String, FieldOpenTask>?>? _inflight;
+  static const ttl = Duration(minutes: 1);
+
+  static Future<Map<String, FieldOpenTask>?> load({bool force = false}) {
+    final at = _at;
+    if (!force && _map != null && at != null && DateTime.now().difference(at) < ttl) return Future.value(_map);
+    final running = _inflight;
+    if (running != null) return running;
+    final run = FieldTeamApi.openTasks().then((m) {
+      if (m != null) {
+        _map = m;
+        _at = DateTime.now();
+      }
+      return m ?? _map;
+    }).whenComplete(() => _inflight = null);
+    _inflight = run;
+    return run;
+  }
+
+  /// مهمّة المشترك المفتوحة (برقمه ثمّ يوزره) من آخر ما قُرئ.
+  static FieldOpenTask? of(Map<String, FieldOpenTask>? m, {String? idx, String? username}) {
+    if (m == null) return null;
+    final i = (idx ?? '').trim();
+    final u = (username ?? '').trim().toLowerCase();
+    return (i.isNotEmpty ? m['i:$i'] : null) ?? (u.isNotEmpty ? m['u:$u'] : null);
+  }
+
+  static void invalidate() => _at = null;
+
+  static void reset() {
+    _map = null;
+    _at = null;
+    _inflight = null;
+  }
+
+  @visibleForTesting
+  static void debugSet(Map<String, FieldOpenTask>? m) {
+    _map = m;
+    _at = m == null ? null : DateTime.now();
+    _inflight = null;
+  }
+}
+
+/// نتيجة الدفعة.
+class FieldCheckBulkResult {
+  const FieldCheckBulkResult({this.created = 0, this.existed = 0, this.failed = 0, this.items = const [], this.error});
+
+  factory FieldCheckBulkResult.failed(String error) => FieldCheckBulkResult(error: error);
+
+  factory FieldCheckBulkResult.fromJson(Map<String, dynamic> j) {
+    final raw = j['items'];
+    return FieldCheckBulkResult(
+      created: _int(j['created']) ?? 0,
+      existed: _int(j['existed']) ?? 0,
+      failed: _int(j['failed']) ?? 0,
+      items: raw is List
+          ? [
+              for (final m in raw.whereType<Map>())
+                (
+                  ref: _str(m['ref']),
+                  ok: _bool(m['ok']),
+                  existed: _bool(m['existed']),
+                  taskId: _int(m['task_id']),
+                  message: _str(m['message']),
+                ),
+            ]
+          : const [],
+    );
+  }
+
+  final int created;
+  final int existed;
+  final int failed;
+  final List<({String? ref, bool ok, bool existed, int? taskId, String? message})> items;
+  final String? error;
+}
+
+/// إعدادات المهامّ التلقائيّة من الفحص (server checks.SETTINGS_DEFAULTS بحدودها).
+class FieldCheckSettings {
+  const FieldCheckSettings({
+    this.autoOn = false,
+    this.kinds = const ['cable', 'signal', 'fiber_rx'],
+    this.signalDbm = -72,
+    this.hourFrom = 9,
+    this.hourTo = 21,
+    this.maxOpen = 8,
+    this.cancelOnOk = true,
+    this.reopenDays = 7,
+    this.custom = false,
+  });
+
+  static FieldCheckSettings fromJson(Map<String, dynamic> j) {
+    const d = FieldCheckSettings();
+    return FieldCheckSettings(
+      autoOn: _bool(j['auto_on']),
+      kinds: j['kinds'] == null ? d.kinds : _strList(j['kinds']).where(kFieldCheckKindKeys.contains).toList(),
+      signalDbm: _int(j['signal_dbm']) ?? d.signalDbm,
+      hourFrom: _int(j['hour_from']) ?? d.hourFrom,
+      hourTo: _int(j['hour_to']) ?? d.hourTo,
+      maxOpen: _int(j['max_open']) ?? d.maxOpen,
+      cancelOnOk: j['cancel_on_ok'] == null ? d.cancelOnOk : _bool(j['cancel_on_ok']),
+      reopenDays: _int(j['reopen_days']) ?? d.reopenDays,
+      custom: _bool(j['custom']),
+    );
+  }
+
+  Map<String, Object?> toJson() => {
+        'auto_on': autoOn,
+        'kinds': kinds,
+        'signal_dbm': signalDbm,
+        'hour_from': hourFrom,
+        'hour_to': hourTo,
+        'max_open': maxOpen,
+        'cancel_on_ok': cancelOnOk,
+        'reopen_days': reopenDays,
+      };
+
+  FieldCheckSettings copyWith({
+    bool? autoOn,
+    List<String>? kinds,
+    int? signalDbm,
+    int? hourFrom,
+    int? hourTo,
+    int? maxOpen,
+    bool? cancelOnOk,
+    int? reopenDays,
+  }) =>
+      FieldCheckSettings(
+        autoOn: autoOn ?? this.autoOn,
+        kinds: kinds ?? this.kinds,
+        signalDbm: signalDbm ?? this.signalDbm,
+        hourFrom: hourFrom ?? this.hourFrom,
+        hourTo: hourTo ?? this.hourTo,
+        maxOpen: maxOpen ?? this.maxOpen,
+        cancelOnOk: cancelOnOk ?? this.cancelOnOk,
+        reopenDays: reopenDays ?? this.reopenDays,
+        custom: custom,
+      );
+
+  final bool autoOn;
+  final List<String> kinds;
+  final int signalDbm;
+  final int hourFrom;
+  final int hourTo;
+  final int maxOpen;
+  final bool cancelOnOk;
+  final int reopenDays;
+  final bool custom;
+}
+
+/// ردّ الإعدادات: الإعدادات، وحال «تنبيه المشترك» (التلقائيّ يحتاجه مفعّلاً بموافقتي/تلقائيّ)، ومن يعدّلها.
+class FieldCheckSettingsData {
+  const FieldCheckSettingsData({required this.settings, this.alertsEnabled, this.alertsMode, this.canEdit = false});
+
+  static FieldCheckSettingsData fromJson(Map<String, dynamic> j) {
+    final a = j['alerts'];
+    final am = a is Map ? _map(a) : null;
+    return FieldCheckSettingsData(
+      settings: FieldCheckSettings.fromJson(_map(j['settings'])),
+      alertsEnabled: am == null ? null : _bool(am['enabled']),
+      alertsMode: am == null ? null : _str(am['mode']),
+      canEdit: _bool(j['can_edit']),
+    );
+  }
+
+  final FieldCheckSettings settings;
+  final bool? alertsEnabled;
+  final String? alertsMode;
+  final bool canEdit;
+
+  /// التلقائيّ يعمل؟ «تنبيه المشترك» مفعّلٌ بوضعٍ غير «يدويّ» (المحرّك لا يتابع الحالات فيه). null = لا نعرف.
+  bool? get alertsReady => alertsEnabled == null ? null : (alertsEnabled! && alertsMode != 'manual');
 }

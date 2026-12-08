@@ -252,6 +252,9 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
         if ((t.typeName ?? '').isNotEmpty) FieldPill(label: t.typeName!, tone: AppTone.brand),
         if (t.fromTicket)
           FieldPill(label: t.ticketId != null ? tl('من تذكرة المشترك #{0}', [t.ticketId]) : tl('من تذكرة المشترك'), icon: LucideIcons.ticket300),
+        // «مهامّ الفحص» (٩ ديسمبر)
+        if (t.fromCheck) FieldPill(key: const ValueKey('field-task-from-check'), label: tl('من الفحص'), icon: LucideIcons.radar300),
+        if (t.urgent) FieldPill(key: const ValueKey('field-task-urgent'), label: tl('عاجلة'), tone: AppTone.danger, icon: LucideIcons.siren300),
       ]),
       const SizedBox(height: Sp.sm),
       Text(iso(t.title),

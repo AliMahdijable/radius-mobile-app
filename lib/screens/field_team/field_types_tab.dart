@@ -10,6 +10,8 @@ import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'field_check_send.dart' show fieldCheckKindText;
+import 'field_check_settings.dart';
 import 'field_team_widgets.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -143,8 +145,17 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
                 Text(tl('أو'), style: AppType.micro(color: AppColors.textMid)),
                 FieldPill(label: tl('يدويّ: تختار أنت'), tone: AppTone.warning, icon: LucideIcons.hand300),
               ]),
+              const SizedBox(height: Sp.md),
+              // «مهامّ الفحص» (٩ ديسمبر): مشاكل الفحص كتذاكر المشترك — مربوطةٌ بنوع، يدويّاً بـ«أرسل للصيانة» أو تلقائيّاً
+              Text(
+                tl('ومشاكل الفحص (الكيبل، الإشارة، الضوء…) تُربط بنوعٍ كذلك: تُرسل يدويّاً بـ«أرسل للصيانة» من «الفحص العامّ» وصفحة المشترك، أو تلقائيّاً من «مهامّ الفحص التلقائيّة».'),
+                key: const ValueKey('field-types-flow-check'),
+                style: AppType.micro(color: AppColors.textMid).copyWith(height: 1.55),
+              ),
             ]),
           ),
+          const SizedBox(height: Sp.md),
+          FieldCheckSettingsCard(tick: widget.tick),
           const SizedBox(height: Sp.lg),
           Row(children: [
             Expanded(
@@ -235,7 +246,12 @@ class _TypeCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(iso(t.name), style: AppType.bodyBold(color: AppColors.textHi)),
               Text(
-                t.ticketCategories.isNotEmpty ? tl('{0} من أنواع التذاكر', [t.ticketCategories.length]) : tl('بلا تذاكر مربوطة — للمهامّ اليدويّة'),
+                t.ticketCategories.isEmpty && t.checkKinds.isEmpty
+                    ? tl('بلا تذاكر ولا مشاكل فحصٍ مربوطة — للمهامّ اليدويّة')
+                    : [
+                        if (t.ticketCategories.isNotEmpty) tl('{0} من أنواع التذاكر', [t.ticketCategories.length]),
+                        if (t.checkKinds.isNotEmpty) tl('{0} من مشاكل الفحص', [t.checkKinds.length]),
+                      ].join(' · '),
                 style: AppType.micro(color: AppColors.textMid),
               ),
             ]),
@@ -248,6 +264,12 @@ class _TypeCard extends StatelessWidget {
             for (final k in t.ticketCategories) FieldPill(label: catLabel(k), tone: AppTone.info, icon: LucideIcons.ticket300),
           ]),
         ],
+        if (t.checkKinds.isNotEmpty) ...[
+          const SizedBox(height: Sp.sm),
+          Wrap(key: ValueKey('field-type-kinds-${t.id}'), spacing: Sp.x6, runSpacing: Sp.x6, children: [
+            for (final k in t.checkKinds) FieldPill(label: fieldCheckKindText(k), tone: AppTone.warning, icon: LucideIcons.radar300),
+          ]),
+        ],
         const SizedBox(height: Sp.md),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm + 2),
@@ -257,7 +279,11 @@ class _TypeCard extends StatelessWidget {
                   Icon(LucideIcons.zap300, size: 15, color: AppColors.success),
                   Text(tl('تلقائيّ'), style: AppType.label(color: AppColors.textMid)),
                   Icon(LucideIcons.arrowLeft300, size: 13, color: AppColors.textLow),
-                  if (person != null) ...[
+                  if (t.isLeast)
+                    Text(tl('الأقلّ شغلاً من الفنّيّين'),
+                        key: ValueKey('field-type-least-${t.id}'),
+                        style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700))
+                  else if (person != null) ...[
                     FieldAvatar(name: person!.fullName, size: 22),
                     Text(iso(person!.fullName), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
                     if (!person!.isActive) Text(tl('(موقوف — تنتظر إسنادك)'), style: AppType.micro(color: AppColors.warningOnSoft)),
@@ -318,6 +344,17 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
   late bool _active = widget.edit?.isActive ?? true;
   bool _busy = false;
 
+  /// «مهامّ الفحص» (٩ ديسمبر): مشاكل الفحص المربوطة بالنوع، وتوزيعه التلقائيّ: `fixed` شخصٌ ثابت · `least` الأقلّ شغلاً.
+  late final Set<String> _kinds = {...?widget.edit?.checkKinds};
+  late String _strategy = widget.edit?.assignStrategy ?? 'fixed';
+
+  /// مشكلة الفحص ⇒ اسم النوع الفعّال الذي أخذها (الخادم يرفض ربطها بنوعين: CHECK_KIND_TAKEN).
+  late final Map<String, String> _kindTakenBy = {
+    for (final o in widget.others)
+      if (o.isActive)
+        for (final k in o.checkKinds) k: o.name,
+  };
+
   /// نوع التذكرة ⇒ اسم النوع الذي أخذه.
   late final Map<String, String> _takenBy = {
     for (final o in widget.others)
@@ -330,7 +367,7 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
     super.dispose();
   }
 
-  bool get _ok => !_busy && _name.text.trim().isNotEmpty && (_mode == 'manual' || _staffId != null);
+  bool get _ok => !_busy && _name.text.trim().isNotEmpty && (_mode == 'manual' || _strategy == 'least' || _staffId != null);
 
   Future<void> _save() async {
     if (!_ok) return;
@@ -345,6 +382,11 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
       assignMode: _mode,
       defaultStaffId: _staffId,
       isActive: _active,
+      checkKinds: [
+        for (final k in kFieldCheckKindKeys)
+          if (_kinds.contains(k)) k
+      ],
+      assignStrategy: _strategy,
     );
     if (!mounted) return;
     setState(() => _busy = false);
@@ -384,7 +426,7 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
       header: SheetHeaderBar(
         icon: e == null ? LucideIcons.plus300 : LucideIcons.pencil300,
         title: e == null ? tl('نوع جديد') : tl('تعديل: {0}', [e.name]),
-        subtitle: tl('تذاكر المشتركين المربوطة ومن تُسند له'),
+        subtitle: tl('تذاكر المشتركين ومشاكل الفحص المربوطة، ومن تُسند له'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
@@ -424,6 +466,22 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
         ),
         const SizedBox(height: Sp.lg),
         SheetSection(
+          label: tl('مشاكل الفحص المربوطة'),
+          footnote: tl('«أرسل للصيانة» والمهامّ التلقائيّة تصل لهذا النوع — كلّ مشكلةٍ بنوعٍ واحد{0}',
+              [_kindTakenBy.isNotEmpty ? tl(' — المقفل مربوطٌ بنوعٍ آخر') : '']),
+          child: Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
+            for (final k in kFieldCheckKindKeys)
+              FieldToggleChip(
+                key: ValueKey('field-type-kind-$k'),
+                label: fieldCheckKindText(k),
+                on: _kinds.contains(k),
+                owner: _kinds.contains(k) ? null : _kindTakenBy[k],
+                onTap: () => setState(() => _kinds.contains(k) ? _kinds.remove(k) : _kinds.add(k)),
+              ),
+          ]),
+        ),
+        const SizedBox(height: Sp.lg),
+        SheetSection(
           label: tl('الإسناد'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _ModeCard(
@@ -446,14 +504,28 @@ class _FieldTypeSheetState extends State<FieldTypeSheet> {
               onTap: () => setState(() => _mode = 'manual'),
             ),
             if (_mode == 'auto') ...[
-              const SizedBox(height: Sp.sm),
-              FieldPickerBox(
-                key: const ValueKey('field-type-staff'),
-                icon: LucideIcons.userCheck300,
-                text: staffName,
-                placeholder: tl('لمن تُسند تلقائيّاً'),
-                onTap: _busy ? null : _pickStaff,
+              const SizedBox(height: Sp.md),
+              SheetSegmented(
+                key: const ValueKey('field-type-strategy'),
+                labels: [tl('شخصٌ ثابت'), tl('الأقلّ شغلاً')],
+                selectedIndex: _strategy == 'least' ? 1 : 0,
+                onSelect: (i) => setState(() => _strategy = i == 1 ? 'least' : 'fixed'),
               ),
+              const SizedBox(height: Sp.sm),
+              if (_strategy == 'least')
+                FieldNote(
+                  key: const ValueKey('field-type-least-note'),
+                  icon: LucideIcons.users300,
+                  text: tl('تُسند لأقلّ الفنّيّين مهامّاً جارية — المتّصلون الآن أوّلاً، ومن بلغ سقفه يُتخطّى (السقف من «مهامّ الفحص التلقائيّة»).'),
+                )
+              else
+                FieldPickerBox(
+                  key: const ValueKey('field-type-staff'),
+                  icon: LucideIcons.userCheck300,
+                  text: staffName,
+                  placeholder: tl('لمن تُسند تلقائيّاً'),
+                  onTap: _busy ? null : _pickStaff,
+                ),
             ],
           ]),
         ),

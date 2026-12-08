@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/field_team_api.dart' show FieldOpenTask, FieldOpenTasks, FieldTeamState;
 import '../../core/util/bidi.dart';
 import '../../core/util/clipboard_helper.dart';
 import '../../core/util/format.dart';
@@ -21,6 +22,9 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/company_tag.dart';
 import 'subscriber_detail_screen.dart';
+import '../field_team/field_check_send.dart';
+import '../field_team/field_task_screen.dart' show FieldTaskScreen;
+import '../field_team/field_team_widgets.dart' show fieldLockedTap;
 import 'widgets/subs_metric_strip.dart';
 import 'widgets/device_chip_micro.dart';
 import '../../services/merged_text.dart';
@@ -103,6 +107,9 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
   /// الفحوص المتروكة عند الفتح ([VpnNowJob.stops]) — «توقّف الفحص» لما تُرك والشاشة مفتوحة وحده (المراجعة R2).
   late final int _stopsAtOpen;
 
+  /// «مهامّ الفحص» (٩ ديسمبر): مهامّ الصيانة المفتوحة بمفتاح المشترك — شارة «بالصيانة» بصفّ المشكلة، وإلّا «أرسل للصيانة».
+  Map<String, FieldOpenTask>? _fieldOpen;
+
   bool get _merged => (widget.companies ?? const []).isNotEmpty;
 
   /// الشركة المفتوحة تُقرأ من شبكتك (الموجة) ما لم يكن الفحص عبر الـVPN.
@@ -146,10 +153,14 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     ConnectionAlertSettings.ensureLoaded();
     _clock = Timer.periodic(const Duration(seconds: 30), (_) => _changed());
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(initial: true));
+    // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ المهامّ المفتوحة
+    FieldTeamState.gate.addListener(_onFieldGate);
+    unawaited(_loadFieldOpen());
   }
 
   @override
   void dispose() {
+    FieldTeamState.gate.removeListener(_onFieldGate);
     DeviceProbeBus.tick.removeListener(_changed);
     VpnNow.subscribers.removeListener(_changed);
     ConnectionAlertSettings.current.removeListener(_changed);
@@ -160,6 +171,116 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
 
   void _changed() {
     if (mounted) setState(() {});
+  }
+
+  // ─────────────────── «مهامّ الفحص» (٩ ديسمبر) ───────────────────
+
+  /// القسم مفعّلٌ للصفحة، والقائمة قائمة الصفحة المفتوحة («كل الشركات» ⇒ لا: الفريق فريق الصفحة المفتوحة وحدها).
+  bool get _fieldOn => FieldTeamState.visible && !_merged;
+
+  void _onFieldGate() {
+    if (!mounted) return;
+    setState(() {});
+    if (_fieldOpen == null) unawaited(_loadFieldOpen());
+  }
+
+  Future<void> _loadFieldOpen({bool force = false}) async {
+    if (!FieldTeamState.canManage || _merged) return;
+    final m = await FieldOpenTasks.load(force: force);
+    if (mounted && m != null) setState(() => _fieldOpen = m);
+  }
+
+  Future<void> _openFieldTask(int id) async {
+    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id)));
+    if (mounted) unawaited(_loadFieldOpen(force: true));
+  }
+
+  FieldCheckItem _fieldItem(SubsCheckRow row) => (
+        subscriber: fieldSubscriberOf(row.sub),
+        problems: fieldCheckProblems(row.problems.map((p) => p.kind), row.reading),
+      );
+
+  FieldOpenTask? _openOf(SubsCheckRow row) => FieldOpenTasks.of(_fieldOpen, idx: row.sub.idx, username: row.sub.username);
+
+  Future<void> _sendRows(List<SubsCheckRow> rows) async {
+    final sent = await showFieldCheckSendSheet(
+      context,
+      [for (final r in rows) _fieldItem(r)],
+      open: rows.length == 1 ? _openOf(rows.first) : null,
+      openCount: rows.length == 1 ? 0 : rows.where((r) => _openOf(r) != null).length,
+    );
+    if (sent && mounted) unawaited(_loadFieldOpen(force: true));
+  }
+
+  /// «أرسل للصيانة» دفعةً: من بالقائمة الظاهرة (كلّها أو نوع الشريحة).
+  Widget _bulkMaint(SubsCheckReport r) {
+    final rows = [
+      for (final row in _kind == null ? r.rows : r.of(_kind!))
+        if (row.sub.companyKey == null && row.problems.isNotEmpty) row,
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final can = FieldTeamState.canManage;
+    final kindLabel = _kind == null ? null : _kindOf(_kind!).chip;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: OutlinedButton(
+        key: const ValueKey('subs-check-maint-bulk'),
+        onPressed: can
+            ? () => unawaited(_sendRows(rows))
+            : () => fieldLockedTap(context, tl('إرسال المشتركين للصيانة يحتاج صلاحيّة «الصيانة والمبيعات» من مديرك')),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: can ? AppColors.brand : AppColors.textMid,
+          side: BorderSide(color: AppColors.border),
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(can ? LucideIcons.hardHat300 : LucideIcons.lock300, size: 16),
+          const SizedBox(width: Sp.x6),
+          Flexible(
+            child: Text(
+              kindLabel == null
+                  ? tl('أرسل {0} للصيانة', [formatIQD(rows.length)])
+                  : tl('أرسل {0} للصيانة — {1}', [formatIQD(rows.length), kindLabel]),
+              maxLines: 2,
+              style: AppType.label(color: can ? AppColors.brand : AppColors.textMid).copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// سطر الصيانة بصفّ المشكلة: شارة المهمّة المفتوحة، وإلّا «أرسل للصيانة» (لمن يدير القسم).
+  Widget? _maintLine(SubsCheckRow row) {
+    final s = row.sub;
+    if (!_fieldOn || s.companyKey != null || row.problems.isEmpty) return null;
+    final open = _openOf(row);
+    if (open != null) {
+      return FieldOpenTaskBadge(
+        key: ValueKey('subs-check-field-open-${s.username}'),
+        task: open,
+        onTap: () => unawaited(_openFieldTask(open.id)),
+      );
+    }
+    if (!FieldTeamState.canManage) return null;
+    return TextButton(
+      key: ValueKey('subs-check-maint-${s.username}'),
+      onPressed: () => unawaited(_sendRows([row])),
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.brand,
+        minimumSize: const Size(0, 32),
+        padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(LucideIcons.hardHat300, size: 15, color: AppColors.brand),
+        const SizedBox(width: 4),
+        Text(tl('أرسل للصيانة'), style: AppType.label(color: AppColors.brand).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700)),
+      ]),
+    );
   }
 
   /// الفتح والتحديث: على الشبكة الموجة للقديم وحده؛ عبر الـVPN فحص الخادم إن قدُمت قراءته (أو بالتحديث صراحةً).
@@ -363,6 +484,12 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
                 if (_seg == SubsCheckCat.problems && r.rows.isNotEmpty) ...[
                   _kindChips(r),
                   const SizedBox(height: Sp.xs),
+                  // «مهامّ الفحص»: من بالقائمة الظاهرة دفعةً للصيانة
+                  if (_fieldOn) ...[
+                    const SizedBox(height: Sp.x6),
+                    _bulkMaint(r),
+                    const SizedBox(height: Sp.xs),
+                  ],
                 ],
                 if (caption != null && items.isNotEmpty) _caption(caption.$1, caption.$2),
               ]),
@@ -962,6 +1089,7 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     final x = row.reading;
     final bad = {for (final p in row.problems) p.kind};
     final problem = bad.isNotEmpty;
+    final maint = _maintLine(row);
     final meta = <String>[
       iso(s.username),
       if (x?.device != null) iso(x!.device!),
@@ -1028,6 +1156,10 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
                       padding: const EdgeInsetsDirectional.only(end: Sp.xs),
                       child: SubsMetricStrip(reading: x, bad: bad, limits: _limits(s.companyKey)),
                     ),
+                  ],
+                  if (maint != null) ...[
+                    const SizedBox(height: Sp.x6),
+                    Align(alignment: AlignmentDirectional.centerStart, child: maint),
                   ],
                 ]),
               ),
