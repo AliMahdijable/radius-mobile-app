@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/portal_ads_api.dart';
 import '../../api/portal_settings_api.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/permission_locked.dart';
@@ -11,6 +12,8 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'widgets/ad_image.dart';
+import 'widgets/ads_tab.dart';
 import 'widgets/agent_code_tab.dart';
 import 'widgets/package_image.dart';
 import 'widgets/services_tab.dart';
@@ -34,10 +37,13 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// يمكن أن يُمنحه، ومخفيّان عن موظّف ايرث لنك (لا يُمنح له — [permShown])،
 /// فيبقى له تبويب الرمز وحده بلا شريط تبويبات.
 class PortalSettingsScreen extends StatefulWidget {
-  const PortalSettingsScreen({super.key, this.packageImagePicker = pickPackageImage});
+  const PortalSettingsScreen({super.key, this.packageImagePicker = pickPackageImage, this.adImagePicker = pickAdImage});
 
   /// اختيار صورة الباقة وضغطها (١٧ نوفمبر) — الاختبارات تحقن بديلاً بلا معرض.
   final PackageImagePicker packageImagePicker;
+
+  /// اختيار صورة الإعلان وضغطها (٩ ديسمبر، «الإعلانات») — كصورة الباقة.
+  final AdImagePicker adImagePicker;
 
   /// «كل الشركات»: بغلاف قسمها (للعرض لكلّ شركة) — من «قوائم أخرى» ومن «طلبات التفعيل» معاً.
   static Widget mergedPage() => const MergedSection(
@@ -50,8 +56,11 @@ class PortalSettingsScreen extends StatefulWidget {
 }
 
 class _PortalSettingsScreenState extends State<PortalSettingsScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   TabController? _tab;
+
+  /// «الإعلانات» (٩ ديسمبر): التبويب الخامس لمن فُتح له المفتاح portal_ads وحده (GET /api/v2/portal/ads ⇒ enabled).
+  bool _adsOn = false;
 
   /// تبويبا التخصيص ظاهران (مفتوحَين أو مقفلَين)؟ — يُقرأ مرّةً عند الفتح.
   late final bool _showCustomize = permShown(const ['settings.edit']);
@@ -60,7 +69,22 @@ class _PortalSettingsScreenState extends State<PortalSettingsScreen>
   @override
   void initState() {
     super.initState();
-    if (_showCustomize) _tab = TabController(length: 4, vsync: this);
+    if (_showCustomize) {
+      _tab = TabController(length: 4, vsync: this);
+      _probeAds();
+    }
+  }
+
+  /// المفتاح مفتوحٌ لهذه الصفحة ⇒ تبويبٌ خامس «الإعلانات» (القراءة لكلّ مستخدمي الحساب؛ الموظّف بلا settings.edit يراه مقفلاً).
+  Future<void> _probeAds() async {
+    final r = await PortalAdsApi.list();
+    if (!mounted || (r.state != AdsLoad.ok && r.state != AdsLoad.unavailable)) return;
+    final old = _tab;
+    setState(() {
+      _adsOn = true;
+      _tab = TabController(length: 5, vsync: this, initialIndex: old?.index ?? 0);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
   }
 
   @override
@@ -92,8 +116,8 @@ class _PortalSettingsScreenState extends State<PortalSettingsScreen>
               : TabBar(
                   controller: tab,
                   // ٤ تبويبات (١٦ نوفمبر: «خدماتنا»): على الهاتف الضيّق تُمرَّر أفقيّاً بأسمائها كاملة بدل قصّها — والأعرض بعرضٍ متساوٍ.
-                  isScrollable: MediaQuery.sizeOf(context).width < 440,
-                  tabAlignment: MediaQuery.sizeOf(context).width < 440 ? TabAlignment.start : TabAlignment.fill,
+                  isScrollable: MediaQuery.sizeOf(context).width < (_adsOn ? 600 : 440),
+                  tabAlignment: MediaQuery.sizeOf(context).width < (_adsOn ? 600 : 440) ? TabAlignment.start : TabAlignment.fill,
                   indicatorColor: AppColors.brand,
                   labelColor: AppColors.brand,
                   unselectedLabelColor: AppColors.textMid,
@@ -106,6 +130,7 @@ class _PortalSettingsScreenState extends State<PortalSettingsScreen>
                     Tab(text: 'portal.tab_info'.tr()),
                     Tab(text: 'portal.tab_packages'.tr()),
                     Tab(text: 'portal.tab_services'.tr()),
+                    if (_adsOn) Tab(key: const ValueKey('tab-ads'), text: tl('الإعلانات')),
                   ],
                 ),
         ),
@@ -123,6 +148,8 @@ class _PortalSettingsScreenState extends State<PortalSettingsScreen>
                   const _LockedTab(),
                 // «خدماتنا» (١٦ نوفمبر): تطبيقات الوكيل وصفحاته لمشتركيه (widgets/services_tab.dart)
                 if (_canCustomize) const ServicesTab() else const _LockedTab(),
+                // «الإعلانات» (٩ ديسمبر): نافذةٌ تطلع لمشتركي الوكيل فوق رئيسيّة التطبيق والموقع (widgets/ads_tab.dart)
+                if (_adsOn) _canCustomize ? AdsTab(picker: widget.adImagePicker) : const _LockedTab(),
               ],
             )),
     );
