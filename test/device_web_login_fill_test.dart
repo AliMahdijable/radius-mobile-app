@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/device_config_api.dart';
 import 'package:rad_mysvcs/api/device_probe_api.dart';
 import 'package:rad_mysvcs/core/platform/desk_ui_scale.dart';
+import 'package:rad_mysvcs/models/device_health.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_logins.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
@@ -270,6 +271,32 @@ void main() {
       expect(flat(l).firstWhere((e) => e.$1 == 'mikrotik'), ('mikrotik', 'mt', '', false, false));
     });
 
+    test('بيانات المشترك بنوع إعداد جهازه: تلقائي own، ONT own-ont، Ubiquiti own-radio', () {
+      expect(flat(DeviceProbeApi.webLoginsOrder(cfg: const DeviceConfig(deviceType: DeviceKind.ont, username: 'a', password: 'b'))).single.$1,
+          'own-ont');
+      expect(
+          flat(DeviceProbeApi.webLoginsOrder(cfg: const DeviceConfig(deviceType: DeviceKind.ubiquiti, username: 'a', password: 'b')))
+              .single
+              .$1,
+          'own-radio');
+      expect(DeviceWebSavedLogins.labelOf('own-ont'), DeviceWebSavedLogins.labelOf('own'));
+    });
+
+    test('ما يصلح لنوع الصفحة: نوعه، وبيانات المشترك بنوعٍ يشمله، وTP-Link لصفحة «كلمة مرور فقط»', () {
+      DeviceWebSaved e(String? f) => DeviceWebSaved(user: 'u', password: 'p', label: 'l', family: f);
+      expect(e('ubnt').fits('ont'), isFalse);
+      expect(e('ont').fits('ont'), isTrue);
+      expect(e('own').fits('ont'), isTrue);
+      expect(e('own').fits('ubnt'), isTrue);
+      expect(e('own-ont').fits('ont'), isTrue);
+      expect(e('own-ont').fits('ubnt'), isFalse);
+      expect(e('own-radio').fits('ont'), isFalse);
+      expect(e('own-radio').fits('mikrotik'), isTrue);
+      expect(e('tplink').fits('tprouter'), isTrue);
+      expect(e('tprouter').fits('tplink'), isFalse);
+      expect(e(null).fits('ont'), isTrue, reason: 'جهاز القسم: بياناته له');
+    });
+
     test('بلا فائز: بيانات المشترك مؤكَّدة', () {
       final l = DeviceProbeApi.webLoginsOrder(
           cfg: const DeviceConfig(username: 'sub-u', password: 'sub-p'), defaults: defaults);
@@ -284,7 +311,8 @@ void main() {
       expect(flat(unknown).first.$1, 'ont');
       final single = DeviceProbeApi.webLoginsOrder(
           defaults: const AdminDeviceDefaults(tplinkUsername: 'tp', tplinkPassword: 'tp-p'));
-      expect(flat(single), [('tplink', 'tp', 'tp-p', true, false)], reason: 'نوعٌ وحيدٌ محفوظ');
+      expect(flat(single), [('tplink', 'tp', 'tp-p', false, false)],
+          reason: '٨ ديسمبر: نوعٌ وحيدٌ محفوظ لا يعني أنّ الجهاز منه (ONU هواوي عُبّئت ببيانات Ubiquiti) — الصفحة تقول');
     });
 
     test('ما دخل به على المضيف نفسه بمنفذٍ آخر: مجرَّبٌ غير مؤكَّد، وبعد بيانات المشترك', () {
@@ -518,14 +546,15 @@ void main() {
       expect(_args(e.scripts.single), ['192.168.88.1', 'ont-u', 'ont-p', true]);
     });
 
-    testWidgets('نوعٌ لا يُعرف، أو لا بيانات له ⇒ لا تعبئة وحدها، والمفتاح باقٍ', (t) async {
+    testWidgets('نوعٌ لا يُعرف ولا بيانات للمشترك، أو نوعٌ لا بيانات له ⇒ لا يظهر شيء (لا تعبئة ولا مفتاح)', (t) async {
       pageFamily = '';
       var e = await openWith(t, saved: [ont, ub]);
       loaded(e);
       await t.pump(const Duration(seconds: 8));
       expect(e.scripts, isEmpty);
       expect(e.familyAsks, 6);
-      expect(find.byKey(const ValueKey('device-web-fill')), findsOneWidget);
+      expect(find.byKey(const ValueKey('device-web-fill')), findsNothing,
+          reason: 'المالك: «حسب المثبت اله بالاعتمادات وان لم يكن مثبت ميظهر شي»');
       await t.tap(find.byKey(const ValueKey('device-web-close')));
       await t.pump(const Duration(milliseconds: 800));
       pageFamily = 'mikrotik';
@@ -533,16 +562,82 @@ void main() {
       loaded(e);
       await t.pump(const Duration(seconds: 8));
       expect(e.scripts, isEmpty);
+      expect(find.byKey(const ValueKey('device-web-fill')), findsNothing);
     });
 
-    testWidgets('بياناتٌ مؤكَّدة ⇒ لا يُسأل عن النوع أصلاً', (t) async {
+    testWidgets('نوعٌ لا يُعرف ⇒ بيانات المشترك وحدها (ثُبّتت له)', (t) async {
+      const own = DeviceWebSaved(user: 'own-u', password: 'own-p', label: 'بيانات المشترك', family: 'own', sure: true);
+      pageFamily = '';
+      final e = await openWith(t, saved: [own, ub, ont]);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_args(e.scripts.single)[1], 'own-u');
+      expect(find.byKey(const ValueKey('device-web-fill')), findsOneWidget);
+    });
+
+    // صورة المالك ٨ ديسمبر: صفحة ONU هواوي (HS8545M) عُبّئت ببيانات Ubiquiti لأنّ أوّل القائمة كان «مؤكَّداً» بالتخمين
+    const ubSure = DeviceWebSaved(user: 'ub-sure', password: 'ub-sure-p', label: 'Ubiquiti (UBNT)', family: 'ubnt', sure: true);
+
+    testWidgets('صفحة ONU وأوّل القائمة Ubiquiti «مؤكَّدة» ⇒ تُعبّأ بيانات ONT — الصفحة تتقدّم', (t) async {
       pageFamily = 'ont';
-      final e = await openWith(t, saved: [_sure, ont]);
+      final e = await openWith(t, saved: [ubSure, ub, ont, tpr]);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_args(e.scripts.single), ['192.168.88.1', 'ont-u', 'ont-p', true]);
+    });
+
+    testWidgets('صفحة ONU ولا بيانات ONT محفوظة ⇒ لا تُكتب بيانات Ubiquiti ولا يظهر المفتاح', (t) async {
+      pageFamily = 'ont';
+      final e = await openWith(t, saved: [ubSure, tpr]);
+      loaded(e);
+      await t.pump(const Duration(seconds: 8));
+      expect(e.scripts, isEmpty);
+      expect(e.familyAsks, 1, reason: 'عرف النوع فتوقّف');
+      expect(find.byKey(const ValueKey('device-web-fill')), findsNothing);
+    });
+
+    testWidgets('صفحةٌ لا تعرّف نفسها ⇒ المؤكَّدة كما كانت', (t) async {
+      pageFamily = '';
+      final e = await openWith(t, saved: [ubSure, ont]);
+      loaded(e);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      expect(_args(e.scripts.single)[1], 'ub-sure');
+    });
+
+    testWidgets('جهاز القسم (بياناته له) ⇒ لا يُسأل عن نوع الصفحة', (t) async {
+      pageFamily = 'ont';
+      final e = await openWith(t, saved: [_sure]);
       loaded(e);
       await t.pump();
       await t.pump(const Duration(milliseconds: 50));
       expect(e.familyAsks, 0);
       expect(_args(e.scripts.single)[1], 'admin');
+    });
+
+    testWidgets('المفتاح: المثبّتة لنوع الصفحة وحدها — لا صفوف Ubiquiti لصفحة ONU', (t) async {
+      const ont2 = DeviceWebSaved(user: 'ont-u2', password: 'ont-p2', label: 'ONT — Huawei / ZTE', family: 'ont');
+      pageFamily = 'ont';
+      answer = (_) => 'kept';
+      final e = await openWith(t, saved: [ubSure, ub, ont, ont2, tpr]);
+      loaded(e);
+      await t.pump(const Duration(seconds: 1));
+      await t.tap(find.byKey(const ValueKey('device-web-fill')));
+      await settleSheet(t);
+      final first = find.descendant(of: find.byKey(const ValueKey('device-web-saved-0')), matching: find.text('ont-u'));
+      expect(first, findsOneWidget, reason: 'ONT أوّل الصفوف');
+      expect(find.byKey(const ValueKey('device-web-saved-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('device-web-saved-2')), findsNothing, reason: 'صفّان لا خمسة');
+      expect(find.text('ub-u'), findsNothing);
+      expect(find.text('ub-sure'), findsNothing);
+      expect(e.familyAsks, greaterThanOrEqualTo(1));
+      answer = (_) => 'filled';
+      await t.tap(find.byKey(const ValueKey('device-web-saved-0')));
+      await settleSheet(t);
+      expect(_args(e.scripts.last), ['192.168.88.1', 'ont-u', 'ont-p', false]);
+      expect(keyColor(t), AppColors.brandAccent);
     });
   });
 
@@ -608,6 +703,20 @@ void main() {
       await t.tap(find.text('دخول'));
       await settleSheet(t);
       expect(await second, (user: 'telecomadmin2', password: 'typed'));
+    });
+
+    testWidgets('جهاز مشترك: ورقة الدخول بالمثبّتة لنوعه وحده (من ذاكرة الفحص)', (t) async {
+      const tpc = DeviceWebSaved(user: 'tp-u', password: 'tp-p', label: 'TP-Link', family: 'tplink', sure: true, proven: true);
+      const ontx = DeviceWebSaved(user: 'ont-u', password: 'ont-p', label: 'ONT — Huawei / ZTE', family: 'ont');
+      final e = await openWith(t, saved: [tpc, ontx]);
+      final r = e.cb.onLogin('192.168.88.1', 'TP-LINK Wireless N Router');
+      await settleSheet(t);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('device-web-login-user'))).controller!.text, 'tp-u');
+      expect(find.byKey(const ValueKey('device-web-login-saved-0')), findsNothing, reason: 'واحدةٌ مثبّتة ⇒ بلا اختيارات');
+      expect(find.text('ONT — Huawei / ZTE'), findsNothing);
+      await t.tap(find.text('دخول'));
+      await settleSheet(t);
+      expect(await r, (user: 'tp-u', password: 'tp-p'));
     });
 
     testWidgets('طلب دخولٍ من عنوانٍ آخر داخل الصفحة ⇒ لا تُعرض بيانات الجهاز', (t) async {

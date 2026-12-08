@@ -33,9 +33,21 @@ class DeviceWebSaved {
   /// دخل بها التطبيق على هذا الجهاز (فحص جهاز المشترك) — «مجرَّبة» في القائمة.
   final bool proven;
 
-  /// نوعها لجهاز المشترك: `ont` · `ubnt` · `tplink` · `tprouter` · `mikrotik` · `own` · `own2` — يطابق نوع الجهاز من صفحته
-  /// ([DeviceWebScreen.familyScript]) حين لا تُعرف المؤكَّدة. null لجهاز القسم.
+  /// نوعها لجهاز المشترك: `ont` · `ubnt` · `tplink` · `tprouter` · `mikrotik` · بيانات المشترك `own` (تلقائي) / `own-ont` /
+  /// `own-radio` · `own2` — يطابق نوع الجهاز الذي تقوله صفحته ([fits]). null لجهاز القسم (بياناته له وحده).
   final String? family;
+
+  /// تصلح لجهازٍ تقول صفحته إنّه [page] (`ont` · `ubnt` · `tplink` · `tprouter` · `mikrotik`): من نوعه، أو بيانات المشترك بنوعٍ
+  /// يشمله (التلقائيّ يشمل الكلّ)، وصفحة «كلمة مرور فقط» تقبل بيانات TP-Link (كلمتها).
+  bool fits(String page) {
+    final f = family;
+    if (f == null) return true;
+    if (f == page) return true;
+    if (f == 'own' || f == 'own2') return true;
+    if (f == 'own-ont') return page == 'ont';
+    if (f == 'own-radio') return page != 'ont';
+    return page == 'tprouter' && f == 'tplink';
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -101,7 +113,7 @@ abstract final class DeviceWebSavedLogins {
   /// اسم المصدر بالقائمة — أسماء شاشة «بيانات الدخول» نفسها كي تُعرف.
   @visibleForTesting
   static String labelOf(String family) => switch (family) {
-        'own' => tl('بيانات المشترك'),
+        'own' || 'own-ont' || 'own-radio' => tl('بيانات المشترك'),
         'own2' => tl('بيانات المشترك — الجهاز الثاني'),
         'ont' => 'ONT — Huawei / ZTE',
         'ubnt' => 'Ubiquiti (UBNT)',

@@ -260,8 +260,8 @@ try {
     var ty = String(l[i].getAttribute('type') || 'text').toLowerCase(), r = l[i].getBoundingClientRect();
     if ((ty === 'text' || ty === 'email') && r.width > 0 && r.height > 0) user = true;
   }
-  if (c.indexOf('AIROS_') >= 0 || /airos/i.test(t + ' ' + h)) return 'ubnt';
   if (has('txt_Username') || has('txt_Password') || has('Frm_Username') || has('Frm_Password') || /HG8|HS85|EchoLife|ZXHN/i.test(t)) return 'ont';
+  if (c.indexOf('AIROS_') >= 0 || /\bairos/i.test(t + ' ' + h)) return 'ubnt';
   if (/RouterOS|mikrotik|webfig/i.test(t + ' ' + p)) return 'mikrotik';
   if (/Tenda/i.test(t + ' ' + h)) return 'tprouter';
   if (/TP-?LINK|Pharos|Archer/i.test(t + ' ' + h)) return user ? 'tplink' : 'tprouter';
@@ -498,6 +498,9 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   /// الصفحة الحاليّة عُبّئت ⇒ المفتاح بلون التمييز.
   bool _filledHere = false;
 
+  /// نوع الجهاز كما قالته صفحته (`ont` · `ubnt` · …) — يبقى للشاشة كلّها: الجهاز نفسه وإن تنقّلت داخل واجهته.
+  String? _pageFam;
+
   /// متى تُجرَّب التعبئة التلقائيّة بعد اكتمال الصفحة (ميلّي ثانية) — واجهاتٌ ترسم خانة الدخول بعد التحميل (WebFig، airOS 8).
   static const _autoAt = [0, 500, 1200, 2500, 4500, 7000];
   static const _autoNavs = 8;
@@ -581,25 +584,32 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
     _autoFill();
   }
 
-  /// التعبئة التلقائيّة: بيانات هذا الجهاز ([DeviceWebSaved.sure]) حين تظهر خانتا الدخول — مرّةً واحدة، في أوّل تنقّلات الصفحة،
-  /// ولا تكتب فوق ما في الخانات. صفحةٌ بلا خانة بعد ⇒ تُعاد المحاولة بضع ثوانٍ (واجهاتٌ ترسمها بعد التحميل).
+  /// التعبئة التلقائيّة: أوّل بيانات الدخول المثبّتة لهذا الجهاز ([_fitting]) حين تظهر خانتا الدخول — مرّةً واحدة، في أوّل
+  /// تنقّلات الصفحة، ولا تكتب فوق ما في الخانات. صفحةٌ بلا خانة (أو لم تقل نوعها) بعد ⇒ تُعاد المحاولة بضع ثوانٍ.
   void _autoFill() {
     if (_autoDone || widget.logins == null || ++_navs > _autoNavs) return;
     final gen = ++_fillGen;
     unawaited(() async {
       final saved = await _savedF;
       if (saved.isEmpty) return;
-      // المؤكَّدة أوّلاً؛ وإلّا (جهاز مشتركٍ لم يقرأه التطبيق بعد) نوعه من صفحته: airOS ⇒ بيانات Ubiquiti، ONU ⇒ بياناتها…
-      var target = saved.first.sure ? saved.first : null;
-      if (target == null && !saved.any((e) => e.family != null)) return;
+      final subscriber = _isSubscriber(saved);
+      if (!subscriber && !saved.first.sure) return;
       var waited = 0;
       for (final at in _autoAt) {
         if (at > waited) await Future<void>.delayed(Duration(milliseconds: at - waited));
         waited = at;
         if (!mounted || gen != _fillGen || _autoDone) return;
-        target ??= await _guessFromPage(saved);
-        if (target == null) continue; // الصفحة لم تُرسم بعد أو لا يُعرف نوعها
-        final r = await _fill(target, auto: true);
+        if (subscriber && _pageFam == null) {
+          final page = await _pageFamily();
+          if (!mounted || gen != _fillGen || _autoDone) return;
+          if (page.isNotEmpty) setState(() => _pageFam = page);
+        }
+        final fit = _fittingOf(saved);
+        if (fit.isEmpty) {
+          if (_pageFam != null) return; // نوعه معروف ولا بيانات مثبّتة له ⇒ لا شيء (لا تُكتب بياناتُ جهازٍ آخر)
+          continue; // الصفحة لم تقل نوعها بعد
+        }
+        final r = await _fill(fit.first, auto: true);
         if (r == DeviceWebFill.filled) {
           _autoDone = true;
           return;
@@ -610,20 +620,40 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
     }());
   }
 
-  /// أوّل بياناتٍ محفوظة لنوع الجهاز الذي تقوله صفحته ([DeviceWebScreen.familyScript]) — أو null.
-  Future<DeviceWebSaved?> _guessFromPage(List<DeviceWebSaved> saved) async {
-    String fam;
+  /// نوع الجهاز كما تقوله صفحته ([DeviceWebScreen.familyScript]) — '' لا يُعرف (أو لم تُرسم بعد).
+  Future<String> _pageFamily() async {
     try {
-      fam = DeviceWebScreen.familyOf(await _engine.runScript(DeviceWebScreen.familyScript));
+      return DeviceWebScreen.familyOf(await _engine.runScript(DeviceWebScreen.familyScript));
     } catch (_) {
-      return null;
+      return '';
     }
-    if (fam.isEmpty) return null;
-    for (final e in saved) {
-      if (e.family == fam) return e;
-    }
-    return null;
   }
+
+  /// قائمة جهاز مشترك (بأنواعها)؛ وقائمة جهاز القسم بلا أنواع — بياناته له وحده.
+  static bool _isSubscriber(List<DeviceWebSaved> saved) => saved.any((e) => e.family != null);
+
+  /// بيانات الدخول **المثبّتة لهذا الجهاز وحده** — المالك ٨ ديسمبر بعد صورة ONU هواوي عُبّئت ببيانات Ubiquiti: «مفترض هو يجلب
+  /// حسب المثبت اله بالاعتمادات وان لم يكن مثبت ميظهر شي». جهاز القسم ⇒ بياناته. جهاز المشترك ⇒ ما يصلح لنوعه ([DeviceWebSaved.fits]):
+  /// نوعه من صفحته أوّلاً، وإلّا من ذاكرة الفحص (ما دخل به التطبيق عليه أو نوعه المعروف)؛ ونوعٌ لا يُعرف ⇒ بيانات المشترك وحدها.
+  /// فارغة ⇒ لا تعبئة ولا مفتاح.
+  List<DeviceWebSaved> _fittingOf(List<DeviceWebSaved> saved) {
+    if (!_isSubscriber(saved)) return saved;
+    String? fam = _pageFam;
+    if (fam == null) {
+      for (final e in saved) {
+        final f = e.family;
+        if (e.sure && f != null && !f.startsWith('own')) {
+          fam = f;
+          break;
+        }
+      }
+    }
+    if (fam == null) return [for (final e in saved) if ((e.family ?? '').startsWith('own')) e];
+    final page = fam;
+    return [for (final e in saved) if (e.fits(page)) e];
+  }
+
+  List<DeviceWebSaved> get _fitting => _fittingOf(_saved);
 
   Future<DeviceWebFill> _fill(DeviceWebSaved s, {required bool auto}) async {
     Object? r;
@@ -644,7 +674,13 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
 
   /// مفتاح سطر العنوان: بياناتٌ واحدة ⇒ تُعبّأ الآن؛ أكثر ⇒ قائمةٌ يختار منها. لا يُضغط «دخول».
   Future<void> _fillPressed() async {
-    final saved = _saved;
+    // جهاز المشترك: نوعه من صفحته إن لم يُعرف بعد ⇒ المثبّتة له وحدها
+    if (_pageFam == null && _isSubscriber(_saved)) {
+      final page = await _pageFamily();
+      if (!mounted) return;
+      if (page.isNotEmpty) setState(() => _pageFam = page);
+    }
+    final saved = _fitting;
     if (saved.isEmpty) return;
     final pick = saved.length == 1
         ? saved.first
@@ -718,11 +754,12 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
     // بيانات الجهاز لطلب دخولٍ منه وحده — لا لموردٍ من عنوانٍ آخر داخل صفحته
     var saved = const <DeviceWebSaved>[];
     if (DeviceWebScreen.sameHost(host, widget.url.host)) {
-      saved = await _savedF.timeout(const Duration(seconds: 3), onTimeout: () => const <DeviceWebSaved>[]);
+      final all = await _savedF.timeout(const Duration(seconds: 3), onTimeout: () => const <DeviceWebSaved>[]);
       if (!mounted) return null;
+      saved = _fittingOf(all); // المثبّتة لهذا الجهاز وحده (نوعه من ذاكرة الفحص — طلب الدخول بلا صفحة)
     }
     // دخولٌ رُفض ⇒ لا تُعاد تعبئته (قد يكون هو الخاطئ) — والقائمة باقية للاختيار
-    final initial = !wrong && saved.isNotEmpty && saved.first.sure ? saved.first : null;
+    final initial = !wrong && saved.isNotEmpty && (saved.first.sure || _isSubscriber(saved)) ? saved.first : null;
     final login = await showAppSheet<DeviceWebLogin>(
       context: context,
       isScrollControlled: true,
@@ -857,7 +894,7 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
                     url: _shown,
                     untrusted: _untrusted,
                     onCopy: () => copyToClipboard(context, widget.ip.trim(), label: 'IP'),
-                    onFill: _saved.isEmpty ? null : _fillPressed,
+                    onFill: _fitting.isEmpty ? null : _fillPressed,
                     filled: _filledHere,
                   ),
                 ),

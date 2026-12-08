@@ -2321,7 +2321,7 @@ class DeviceProbeApi {
   /// الجهاز المعروفة أوّلاً ثمّ البقيّة. المكرّر (اليوزر وكلمة المرور نفسهما) يبقى بأوّل ظهوره.
   ///
   /// [sure] للأوّل وحده حين يُعرف أنّه لهذا الجهاز: فائز العنوان نفسه، أو بيانات المشترك، أو — بلا فائزٍ أصلاً — أوّل عائلة
-  /// الجهاز المعروفة، أو أوّل العائلة الوحيدة المحفوظة. غير ذلك ⇒ لا تعبئة تلقائيّة، والقائمة للاختيار.
+  /// الجهاز المعروفة من الفحص. غير ذلك ⇒ لا تعبئة إلّا بنوع الصفحة نفسها، والقائمة للاختيار.
   @visibleForTesting
   static List<({String user, String pass, String family, bool sure, bool proven})> webLoginsOrder({
     List<({String family, DeviceCred cred, bool exact})> winners = const [],
@@ -2343,7 +2343,13 @@ class DeviceProbeApi {
     for (final w in exact) {
       add(w.family, w.cred.username, w.cred.password, sure: true, proven: true);
     }
-    add('own', cfg?.username ?? '', cfg?.password ?? '', sure: true);
+    // نوع بيانات المشترك من إعداد جهازه: ONT ⇒ `own-ont`، Ubiquiti (راديو: يوبيكويتي/TP-Link/ميكروتك) ⇒ `own-radio`، تلقائي ⇒ `own`
+    final ownFamily = switch (cfg?.deviceType) {
+      DeviceKind.ont => 'own-ont',
+      DeviceKind.ubiquiti => 'own-radio',
+      _ => 'own',
+    };
+    add(ownFamily, cfg?.username ?? '', cfg?.password ?? '', sure: true);
     for (final w in near) {
       add(w.family, w.cred.username, w.cred.password, proven: true);
     }
@@ -2364,7 +2370,10 @@ class DeviceProbeApi {
     };
     final saved = lists.entries.where((e) => e.value.isNotEmpty).map((e) => e.key).toList();
     final order = [if (family != null && lists.containsKey(family)) family, ...lists.keys.where((k) => k != family)];
-    final guess = winners.isEmpty && (family != null ? saved.contains(family) : saved.length == 1);
+    // ٨ ديسمبر (صورة المالك: صفحة ONU هواوي عُبّئت ببيانات Ubiquiti): «العائلة الوحيدة المحفوظة» لم تعد تؤكَّد — أن يحفظ الوكيل
+    // بيانات Ubiquiti وحدها لا يعني أنّ كلّ جهازٍ يوبيكويتي. المؤكَّد بلا فائز: نوع العنوان من ذاكرة الفحص وحده — وصفحة الجهاز
+    // نفسها ([DeviceWebScreen.familyScript]) تتقدّم عليه وعلى غيره حين تقول نوعها.
+    final guess = winners.isEmpty && family != null && saved.contains(family);
     for (final f in order) {
       final l = lists[f]!;
       for (var i = 0; i < l.length; i++) {
