@@ -168,6 +168,53 @@ String dcMinAmountInputText(String raw) {
   return n == null || n > dcMinAmountMax ? (value: null, bad: true) : (value: n, bad: false);
 }
 
+/// «استثناء بالباقة» (٩ ديسمبر، البند ٢): باقةٌ لا يُطفأ مشتركوها — برقمها حين يُعرف، وإلّا باسمها.
+class DcSkipPackage {
+  const DcSkipPackage({this.id, required this.name});
+  final String? id;
+  final String name;
+
+  static DcSkipPackage? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final id = _str(v['id']);
+    final name = _str(v['name']) ?? '';
+    if (id == null && name.isEmpty) return null;
+    return DcSkipPackage(id: id, name: name);
+  }
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name};
+
+  @override
+  bool operator ==(Object other) => other is DcSkipPackage && other.id == id && other.name == name;
+  @override
+  int get hashCode => Object.hash(id, name);
+}
+
+/// «استثناء بالمدير الفرعيّ» (البند ٣): `off` · `except` (استثنِ مشتركي هؤلاء) · `only` (الإيقاف لمشتركيهم وحدهم) — مديره المباشر.
+class DcManagersRule {
+  const DcManagersRule({this.mode = 'off', this.list = const []});
+  final String mode;
+  final List<String> list;
+
+  bool get off => mode == 'off';
+
+  static DcManagersRule fromJson(Object? v) {
+    final m = v is Map ? v : const {};
+    final list = [for (final x in (m['list'] is List ? m['list'] as List : const [])) if (_str(x) != null) _str(x)!];
+    final mode = (m['mode'] == 'except' || m['mode'] == 'only') && list.isNotEmpty ? m['mode'] as String : 'off';
+    return DcManagersRule(mode: mode, list: mode == 'off' ? const [] : list);
+  }
+
+  DcManagersRule copyWith({String? mode, List<String>? list}) => DcManagersRule(mode: mode ?? this.mode, list: list ?? this.list);
+
+  /// «وحدهم/استثنِ» بلا مدير ⇒ يُرسل مطفأً (الخادم يرفضه 422 — الحفظ مقفلٌ قبله بالورقة).
+  Map<String, dynamic> toJson() => mode != 'off' && list.isEmpty ? {'mode': 'off', 'list': <String>[]} : {'mode': mode, 'list': list};
+}
+
+/// أقصى ما يقبله الخادم.
+const int dcSkipPackagesMax = 50;
+const int dcManagersMax = 100;
+
 class DcSettings {
   const DcSettings({
     required this.enabled,
@@ -181,6 +228,8 @@ class DcSettings {
     this.minAmount = 0,
     this.quiet = const DcQuiet(),
     this.quietNow = false,
+    this.skipPackages = const [],
+    this.managers = const DcManagersRule(),
   });
 
   /// مطفأة بإعدادات الوكيل ⇒ الخادم لا يرسل إلّا من أوقفناه (يرجعون حين يسدّدون أو بيده).
@@ -213,6 +262,10 @@ class DcSettings {
   /// اليوم (الآن) بلا إطفاء.
   final bool quietNow;
 
+  /// «استثناء بالباقة» و«بالمدير الفرعيّ» (٩ ديسمبر، البندان ٢ و٣).
+  final List<DcSkipPackage> skipPackages;
+  final DcManagersRule managers;
+
   bool get auto => mode == 'auto';
 
   static int? _day(Object? x) {
@@ -235,6 +288,10 @@ class DcSettings {
       minAmount: (_int(m['min_amount'])).clamp(0, dcMinAmountMax),
       quiet: DcQuiet.fromJson(m['quiet']),
       quietNow: m['quiet_now'] == true,
+      skipPackages: [for (final x in (m['skip_packages'] is List ? m['skip_packages'] as List : const [])) DcSkipPackage.fromJson(x)]
+          .whereType<DcSkipPackage>()
+          .toList(),
+      managers: DcManagersRule.fromJson(m['managers']),
     );
   }
 
@@ -247,6 +304,8 @@ class DcSettings {
     DeliveryChoice? channels,
     int? minAmount,
     DcQuiet? quiet,
+    List<DcSkipPackage>? skipPackages,
+    DcManagersRule? managers,
   }) =>
       DcSettings(
         enabled: enabled,
@@ -260,6 +319,8 @@ class DcSettings {
         minAmount: minAmount ?? this.minAmount,
         quiet: quiet ?? this.quiet,
         quietNow: quietNow,
+        skipPackages: skipPackages ?? this.skipPackages,
+        managers: managers ?? this.managers,
       );
 
   DcSettings withKind(DcCat c, int? days) => copyWith(kinds: {...kinds, c: days});
@@ -273,6 +334,9 @@ class DcSettings {
         'warn': warn,
         'scope': scope,
         'min_amount': minAmount > 0 ? minAmount : null,
+        // الاستثناءان يغيّران العدّ ⇒ بالمعاينة
+        'skip_packages': [for (final p in skipPackages) p.toJson()],
+        'managers': managers.toJson(),
       };
 
   /// جسم الحفظ: المعاينة ومعها قناة التحذير ('auto' أو قائمة) و«أيّام بلا إطفاء».
@@ -290,6 +354,9 @@ class DcCounts {
     required this.mismatch,
     required this.dueSum,
     this.small = 0,
+    this.skipPackage = 0,
+    this.skipManager = 0,
+    this.pending = 0,
   });
   final int indebt;
   final int watch;
@@ -304,6 +371,11 @@ class DcCounts {
 
   /// مستحقّه دون «الحدّ الأدنى للدين» (ضمن «ضمن المهلة»).
   final int small;
+
+  /// استُثنوا بباقتهم / بمديرهم، و«معلَّقون» لم تُقرأ باقتهم أو مديرهم بعد.
+  final int skipPackage;
+  final int skipManager;
+  final int pending;
 
   /// «الكلّ» في المرشّحات: كلّ من بالقائمة (المستثنى لا يُدرج ما لم يكن موقوفاً).
   int get listed => due + disabled + warn + watch + mismatch;
@@ -329,6 +401,9 @@ class DcCounts {
       mismatch: _int(m['mismatch']),
       dueSum: _num(m['due_sum']),
       small: _int(m['small']),
+      skipPackage: _int(m['skip_package']),
+      skipManager: _int(m['skip_manager']),
+      pending: _int(m['pending']),
     );
   }
 }
@@ -369,6 +444,7 @@ class DcItem {
     required this.exempt,
     this.exemptUntilMs,
     this.small = false,
+    this.skip,
     this.postponedUntilMs,
     this.disabledAtMs,
     this.disabledBy,
@@ -396,6 +472,9 @@ class DcItem {
 
   /// مستحقّه دون «الحدّ الأدنى للدين» ⇒ لا يطفى ولا يُحذَّر.
   final bool small;
+
+  /// `unknown` = «معلَّق»: باقته/مديره لم تُقرأ بعد (المستثنى بهما لا يُعرض).
+  final String? skip;
   final int? postponedUntilMs;
   final int? disabledAtMs;
 
@@ -425,6 +504,7 @@ class DcItem {
       exempt: v['exempt'] == true,
       exemptUntilMs: _ms(v['exempt_until']),
       small: v['small'] == true,
+      skip: _str(v['skip']),
       postponedUntilMs: _ms(v['postponed_until']),
       disabledAtMs: _ms(v['disabled_at']),
       disabledBy: _str(v['disabled_by']),
@@ -590,6 +670,13 @@ String dcDay(int? ms) {
 /// سطر دينٍ مستحقّ: «دين تفعيل 35,000 د.ع · من 2026/11/20 · انتهت مهلته 2026/11/27».
 String dcDebtLine(DcDebt x) => '${dcCatLabel[x.cat]} ${dcIqd(x.left)} · من ${dcDay(x.atMs)} · انتهت مهلته ${dcDay(x.deadlineMs)}';
 
+/// «باقاتٌ مستثناة: VIP، شركات» · «إلّا مشتركي: m1، m2» · «لمشتركي m1 وحدهم».
+List<String> dcSkipLines(DcSettings s) => [
+      if (s.skipPackages.isNotEmpty) 'باقاتٌ مستثناة: ${s.skipPackages.map((p) => p.name.isNotEmpty ? p.name : '#${p.id}').join('، ')}',
+      if (s.managers.mode == 'except') 'إلّا مشتركي: ${s.managers.list.join('، ')}',
+      if (s.managers.mode == 'only') 'لمشتركي ${s.managers.list.join('، ')} وحدهم',
+    ];
+
 /// يوم «حتى» كما يقرؤه الوكيل: نهاية اليوم (٠٠:٠٠ التالي) تُعرض يومَها لا الغد.
 String dcUntilDay(int? ms) => ms == null ? '' : dcDay(ms - 1);
 
@@ -618,6 +705,7 @@ String dcSettingsLine(DcSettings s) {
   if (s.minAmount > 0) parts.add('لا يطفى من دينه أقلّ من ${dcIqd(s.minAmount)}');
   final ql = dcQuietLine(s.quiet);
   if (ql.isNotEmpty) parts.add(ql);
+  parts.addAll(dcSkipLines(s));
   return parts.join(' · ');
 }
 

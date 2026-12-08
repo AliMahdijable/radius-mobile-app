@@ -22,7 +22,12 @@
      "dates": [],
      "until": null
     },
-    "quiet_now": false
+    "quiet_now": false,
+    "skip_packages": [],
+    "managers": {
+     "mode": "off",
+     "list": []
+    }
    },
    "counts": {
     "indebt": 8,
@@ -33,6 +38,9 @@
     "exempt": 0,
     "mismatch": 0,
     "small": 1,
+    "skip_package": 0,
+    "skip_manager": 0,
+    "pending": 0,
     "due_sum": 140000
    },
    "items": [
@@ -57,6 +65,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -85,6 +94,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -113,6 +123,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -140,6 +151,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -167,6 +179,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -194,6 +207,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": true,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -212,6 +226,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -230,6 +245,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -277,7 +293,7 @@
    "until": "2026-12-12T09:00:00.000Z",
    "reason": null,
    "by": "owner",
-   "at": "2026-12-08T21:49:58.000Z",
+   "at": "2026-12-08T22:34:04.000Z",
    "enabled": true,
    "max_days": 365,
    "reason_max": 200
@@ -306,7 +322,12 @@
      "dates": [],
      "until": null
     },
-    "quiet_now": false
+    "quiet_now": false,
+    "skip_packages": [],
+    "managers": {
+     "mode": "off",
+     "list": []
+    }
    },
    "counts": {
     "indebt": 8,
@@ -317,6 +338,9 @@
     "exempt": 3,
     "mismatch": 0,
     "small": 1,
+    "skip_package": 0,
+    "skip_manager": 0,
+    "pending": 0,
     "due_sum": 35000
    },
    "items": [
@@ -341,6 +365,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -360,6 +385,7 @@
      "exempt": true,
      "exempt_until": "2026-12-12T09:00:00.000Z",
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": "2026-12-10T09:00:00.000Z",
      "disabled_by": "owner",
@@ -387,6 +413,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -414,6 +441,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": true,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -432,6 +460,7 @@
      "exempt": true,
      "exempt_until": "2026-12-13T09:00:00.000Z",
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -451,6 +480,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -469,6 +499,7 @@
      "exempt": false,
      "exempt_until": null,
      "small": false,
+     "skip": null,
      "postponed_until": null,
      "disabled_at": null,
      "disabled_by": null,
@@ -492,7 +523,7 @@
      "reason": "مسافر — يسدّد بعد رجوعه",
      "until": "2026-12-13T09:00:00.000Z",
      "by": "owner",
-     "at": "2026-12-08T21:49:58.000Z",
+     "at": "2026-12-08T22:34:04.000Z",
      "debt": 35000,
      "name": "زينب كاظم"
     },
@@ -503,7 +534,7 @@
      "reason": null,
      "until": "2026-12-12T09:00:00.000Z",
      "by": "owner",
-     "at": "2026-12-08T21:49:58.000Z",
+     "at": "2026-12-08T22:34:04.000Z",
      "debt": 35000
     },
     {
@@ -513,7 +544,7 @@
      "reason": null,
      "until": null,
      "by": "owner",
-     "at": "2026-12-08T21:49:58.000Z",
+     "at": "2026-12-08T22:34:04.000Z",
      "debt": 35000
     },
     {
@@ -523,7 +554,7 @@
      "reason": null,
      "until": null,
      "by": "owner",
-     "at": "2026-12-08T21:49:58.000Z",
+     "at": "2026-12-08T22:34:04.000Z",
      "debt": 0
     }
    ],
@@ -558,7 +589,12 @@
     ],
     "until": null
    },
-   "quiet_now": true
+   "quiet_now": true,
+   "skip_packages": [],
+   "managers": {
+    "mode": "off",
+    "list": []
+   }
   }
  },
  "rule_preview_quiet": {
@@ -571,7 +607,10 @@
     "mismatch": 0,
     "disabled": 4,
     "postponed": 0,
-    "small": 1
+    "small": 1,
+    "package": 0,
+    "manager": 0,
+    "pending": 0
    },
    "sample": [
     {
@@ -641,7 +680,7 @@
        "rule_id": 1,
        "kind": "missed",
        "planned_at": "2026-12-17T09:00:00.000Z",
-       "at": "2026-12-08T21:49:58.000Z",
+       "at": "2026-12-08T22:34:04.000Z",
        "matched": 0,
        "amount": 0,
        "disabled": 0,
@@ -695,7 +734,7 @@
      "reason": null,
      "until": "2026-12-29T09:05:00.000Z",
      "by": "owner84",
-     "at": "2026-12-08T21:49:58.000Z",
+     "at": "2026-12-08T22:34:04.000Z",
      "debt": 30000,
      "name": "كرار سلمان"
     }
@@ -703,6 +742,129 @@
    "total": 1,
    "max_days": 365,
    "reason_max": 200
+  }
+ },
+ "settings_skip": {
+  "success": true,
+  "data": {
+   "enabled": true,
+   "mode": "auto",
+   "kinds": {
+    "activation": 7,
+    "sale": null,
+    "manual": null,
+    "old": null
+   },
+   "reenable": "full",
+   "warn": true,
+   "channels": "auto",
+   "scope": "all",
+   "applies_from": "2026-12-28T09:00:00.000Z",
+   "min_amount": 0,
+   "quiet": {
+    "days": [],
+    "dates": [],
+    "until": null
+   },
+   "quiet_now": false,
+   "skip_packages": [
+    {
+     "id": "9",
+     "name": "VIP"
+    }
+   ],
+   "managers": {
+    "mode": "except",
+    "list": [
+     "m2"
+    ]
+   }
+  }
+ },
+ "list_skip": {
+  "success": true,
+  "data": {
+   "settings": {
+    "enabled": true,
+    "mode": "auto",
+    "kinds": {
+     "activation": 7,
+     "sale": null,
+     "manual": null,
+     "old": null
+    },
+    "reenable": "full",
+    "warn": true,
+    "channels": "auto",
+    "scope": "all",
+    "applies_from": "2026-12-28T09:00:00.000Z",
+    "min_amount": 0,
+    "quiet": {
+     "days": [],
+     "dates": [],
+     "until": null
+    },
+    "quiet_now": false,
+    "skip_packages": [
+     {
+      "id": "9",
+      "name": "VIP"
+     }
+    ],
+    "managers": {
+     "mode": "except",
+     "list": [
+      "m2"
+     ]
+    }
+   },
+   "counts": {
+    "indebt": 3,
+    "watch": 1,
+    "warn": 0,
+    "due": 0,
+    "disabled": 0,
+    "exempt": 0,
+    "mismatch": 0,
+    "small": 0,
+    "skip_package": 1,
+    "skip_manager": 1,
+    "pending": 1,
+    "due_sum": 0
+   },
+   "items": [
+    {
+     "sub": "b3",
+     "username": "b3",
+     "idx": "3",
+     "status": "watch",
+     "due_total": 30000,
+     "balance": -30000,
+     "due": [
+      {
+       "id": 12,
+       "cat": "activation",
+       "at": "2026-12-08T09:00:00.000Z",
+       "amount": 30000,
+       "left": 30000,
+       "deadline": "2026-12-15T09:00:00.000Z"
+      }
+     ],
+     "next_at": null,
+     "exempt": false,
+     "exempt_until": null,
+     "small": false,
+     "skip": "unknown",
+     "postponed_until": null,
+     "disabled_at": null,
+     "disabled_by": null,
+     "last_error": null,
+     "rule": null
+    }
+   ],
+   "total": 1,
+   "offset": 0,
+   "has_more": false
   }
  }
 }

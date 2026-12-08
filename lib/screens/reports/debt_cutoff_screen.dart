@@ -6,7 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/debt_cutoff_api.dart';
+import '../../api/company_route.dart';
 import '../../api/debt_cutoff_rules_api.dart';
+import '../../api/managers_api.dart';
+import '../../api/packages_api.dart';
 import '../../core/util/format.dart' show kCurrencyCode;
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
@@ -1042,7 +1045,10 @@ class _DcItemCard extends StatelessWidget {
                       style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
                     ),
                     // مستحقّه دون «الحدّ الأدنى»: «ضمن المهلة» عند الخادم ومهلته انتهت ⇒ يُقال سببه بدلها (لا «ضمن المهلة» مع «انتهت مهلته»)
-                    if (it.small)
+                    // ٩ ديسمبر: الإعدادات تستثني بالباقة/بالمدير وباقته أو مديره لم تُقرأ بعد ⇒ لا يطفى ولا يُحذَّر حتى تُعرف
+                    if (it.skip == 'unknown')
+                      ToneChip(key: ValueKey('dc-pending-${it.sub}'), label: tl('تُقرأ باقته ومديره'), tone: AppTone.neutral, dense: true)
+                    else if (it.small)
                       ToneChip(key: ValueKey('dc-small-${it.sub}'), label: tl('دون الحدّ الأدنى'), tone: AppTone.neutral, dense: true)
                     else
                       ToneChip(key: ValueKey('dc-status-${it.sub}'), label: dcStatusLabel[s]!, tone: _toneOf(s), dense: true),
@@ -1226,7 +1232,74 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
   late final _minCtl = TextEditingController(text: widget.current.minAmount > 0 ? '${widget.current.minAmount}' : '');
   bool _minBad = false;
 
-  bool get _invalid => _custom.values.any((x) => dcParseDays(x.text) == null) || _minBad;
+  /// «استثناء بالباقة/بالمدير» (البندان ٢ و٣): باقات الصفحة ومدراؤها الفرعيّون للاختيار — null = لم تصل (أو تعذّرت: [_listsFailed]).
+  List<Package>? _pkgs;
+  List<ManagerLite>? _mgrList;
+  bool _listsFailed = false;
+
+  bool get _mgrsBad => !_draft.managers.off && _draft.managers.list.isEmpty;
+  bool get _invalid => _custom.values.any((x) => dcParseDays(x.text) == null) || _minBad || _mgrsBad;
+
+  Future<void> _loadLists() async {
+    // مدراء المفتوحة (إعدادات «إيقاف المدينين» لصفحة الجلسة) — مثبَّتٌ لها كقسم «الباقات»
+    final r = await Future.wait<Object?>([PackagesApi.list(), CompanyRoute.runOpen(ManagersApi.lite)]);
+    if (!mounted) return;
+    setState(() {
+      _pkgs = r[0] as List<Package>;
+      _mgrList = r[1] as List<ManagerLite>?;
+      _listsFailed = _mgrList == null;
+    });
+  }
+
+  /// قائمة اختيارٍ بسيطة (ورقة) ⇒ المختار أو null.
+  Future<String?> _pickFrom(String title, List<({String key, String label})> items) {
+    return showAppSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: AppColors.scrim,
+      builder: (ctx) => DesignSheet(
+        header: SheetHeaderBar(icon: LucideIcons.listChecks300, title: title, subtitle: tl('اختر من القائمة'), onClose: () => Navigator.of(ctx).pop()),
+        body: items.isEmpty
+            ? Padding(padding: const EdgeInsets.all(Sp.lg), child: Text(tl('لا شيء للاختيار'), style: AppType.muted(color: AppColors.textMid)))
+            // Material شفّافٌ للسطور: لون الورقة فوقها يخفي حبر النقر (ListTile يرسمه على أقرب Material)
+            : Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final x in items)
+                      ListTile(
+                        key: ValueKey('dc-pick-item-${x.key}'),
+                        dense: true,
+                        title: Text(x.label, style: AppType.body(color: AppColors.textHi)),
+                        onTap: () => Navigator.of(ctx).pop(x.key),
+                      ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  Future<void> _addPackage() async {
+    final have = {for (final p in _draft.skipPackages) p.id};
+    final opts = [for (final p in _pkgs ?? const <Package>[]) if (!have.contains('${p.id}')) (key: '${p.id}', label: p.name)];
+    final k = await _pickFrom(tl('أضف باقة'), opts);
+    if (k == null || !mounted || _draft.skipPackages.length >= dcSkipPackagesMax) return;
+    final p = (_pkgs ?? const <Package>[]).where((x) => '${x.id}' == k).firstOrNull;
+    if (p == null) return;
+    _set(_draft.copyWith(skipPackages: [..._draft.skipPackages, DcSkipPackage(id: '${p.id}', name: p.name)]));
+  }
+
+  Future<void> _addManager() async {
+    final have = {for (final u in _draft.managers.list) u.toLowerCase()};
+    final opts = [for (final m in _mgrList ?? const <ManagerLite>[]) if (!have.contains(m.username.toLowerCase())) (key: m.username, label: m.username)];
+    final k = await _pickFrom(tl('أضف مديراً'), opts);
+    if (k == null || !mounted || _draft.managers.list.length >= dcManagersMax) return;
+    _set(_draft.copyWith(managers: _draft.managers.copyWith(list: [..._draft.managers.list, k])));
+  }
 
   @override
   void initState() {
@@ -1237,6 +1310,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
       _ctl[c] = TextEditingController(text: _custom[c]?.text ?? '');
     }
     _schedulePreview(now: true);
+    _loadLists();
   }
 
   @override
@@ -1414,6 +1488,86 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
               ),
           ],
         ),
+        const SizedBox(height: Sp.lg),
+        Text(tl('لا يطفى مشتركو هذه الباقات'), style: AppType.label()),
+        const SizedBox(height: Sp.x6),
+        Wrap(
+          key: const ValueKey('dc-skip-packages'),
+          spacing: Sp.xs,
+          runSpacing: Sp.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final p in _draft.skipPackages)
+              InputChip(
+                key: ValueKey('dc-skip-package-${p.id ?? p.name}'),
+                label: Text(p.name.isNotEmpty ? p.name : '#${p.id}'),
+                onDeleted: () => _set(_draft.copyWith(skipPackages: _draft.skipPackages.where((x) => x != p).toList())),
+                deleteButtonTooltipMessage: tl('احذف'),
+                visualDensity: VisualDensity.compact,
+              ),
+            TextButton.icon(
+              key: const ValueKey('dc-skip-package-add'),
+              onPressed: _pkgs == null || _draft.skipPackages.length >= dcSkipPackagesMax ? null : _addPackage,
+              icon: const Icon(LucideIcons.plus300, size: 16),
+              label: Text(_pkgs == null ? tl('يحمّل الباقات…') : tl('أضف باقة')),
+            ),
+          ],
+        ),
+        Text(tl('مثل باقات الشركات أو الـVIP — بالإيقاف بالمهلة والمجدول معاً'), style: muted.copyWith(height: 1.5)),
+        const SizedBox(height: Sp.lg),
+        Text(tl('المدراء الفرعيّون'), style: AppType.label()),
+        const SizedBox(height: Sp.x6),
+        Wrap(
+          key: const ValueKey('dc-managers-mode'),
+          spacing: Sp.xs,
+          runSpacing: Sp.xs,
+          children: [
+            for (final (v, label) in [('off', tl('الكلّ')), ('except', tl('استثنِ هؤلاء')), ('only', tl('هؤلاء وحدهم'))])
+              DcDayChip(
+                key: ValueKey('dc-managers-mode-$v'),
+                label: label,
+                selected: _draft.managers.mode == v,
+                onTap: () => _set(_draft.copyWith(managers: _draft.managers.copyWith(mode: v))),
+              ),
+          ],
+        ),
+        if (!_draft.managers.off) ...[
+          const SizedBox(height: Sp.x6),
+          Wrap(
+            key: const ValueKey('dc-managers'),
+            spacing: Sp.xs,
+            runSpacing: Sp.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final u in _draft.managers.list)
+                InputChip(
+                  key: ValueKey('dc-manager-$u'),
+                  label: Text(u, textDirection: TextDirection.ltr),
+                  onDeleted: () => _set(_draft.copyWith(managers: _draft.managers.copyWith(list: _draft.managers.list.where((x) => x != u).toList()))),
+                  deleteButtonTooltipMessage: tl('احذف'),
+                  visualDensity: VisualDensity.compact,
+                ),
+              TextButton.icon(
+                key: const ValueKey('dc-manager-add'),
+                onPressed: _mgrList == null || _draft.managers.list.length >= dcManagersMax ? null : _addManager,
+                icon: const Icon(LucideIcons.plus300, size: 16),
+                label: Text(_mgrList == null ? (_listsFailed ? tl('تعذّر جلب المدراء') : tl('يحمّل المدراء…')) : tl('أضف مديراً')),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: Sp.x6),
+        Text(
+          _mgrsBad
+              ? tl('اختر مديراً واحداً على الأقلّ')
+              : _draft.managers.mode == 'except'
+                  ? tl('لا يُطفأ مشتركوهم المباشرون')
+                  : _draft.managers.mode == 'only'
+                      ? tl('الإيقاف لمشتركيهم المباشرين وحدهم')
+                      : tl('الإيقاف لمشتركي كلّ المدراء'),
+          key: const ValueKey('dc-managers-note'),
+          style: _mgrsBad ? AppType.muted(color: AppColors.error).copyWith(fontWeight: FontWeight.w700) : muted,
+        ),
       ],
     );
   }
@@ -1589,6 +1743,16 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
                   key: const ValueKey('dc-preview-indebt'),
                   style: AppType.muted(color: AppColors.textMid),
                 ),
+                if (p.skipPackage + p.skipManager + p.pending > 0)
+                  Text(
+                    [
+                      if (p.skipPackage > 0) tl('مستثنى بباقته {0}', [p.skipPackage]),
+                      if (p.skipManager > 0) tl('بمديره {0}', [p.skipManager]),
+                      if (p.pending > 0) tl('تُقرأ باقته {0}', [p.pending]),
+                    ].join(' · '),
+                    key: const ValueKey('dc-preview-skip'),
+                    style: AppType.muted(color: AppColors.textMid),
+                  ),
               ],
             ),
     );
@@ -1609,7 +1773,13 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
         key: const ValueKey('dc-save'),
         label: _busy
             ? tl('جارٍ الحفظ...')
-            : (_minBad ? tl('صحّح الحدّ الأدنى') : _invalid ? tl('صحّح عدد الأيّام') : (widget.current.enabled ? tl('حفظ') : tl('شغّل «إيقاف المدينين»'))),
+            : (_minBad
+                ? tl('صحّح الحدّ الأدنى')
+                : _mgrsBad
+                    ? tl('اختر مديراً')
+                    : _invalid
+                        ? tl('صحّح عدد الأيّام')
+                        : (widget.current.enabled ? tl('حفظ') : tl('شغّل «إيقاف المدينين»'))),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: !_invalid,

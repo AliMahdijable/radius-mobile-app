@@ -35,11 +35,13 @@ void main() {
       final l = data('list_exempt');
       expect((l['settings'] as Map).keys.toSet(), {
         'enabled', 'mode', 'kinds', 'reenable', 'warn', 'channels', 'scope', 'applies_from', 'min_amount', 'quiet', 'quiet_now',
+        'skip_packages', 'managers',
       });
-      expect((l['counts'] as Map).keys.toSet(), {'indebt', 'watch', 'warn', 'due', 'disabled', 'exempt', 'mismatch', 'small', 'due_sum'});
+      expect((l['counts'] as Map).keys.toSet(),
+          {'indebt', 'watch', 'warn', 'due', 'disabled', 'exempt', 'mismatch', 'small', 'skip_package', 'skip_manager', 'pending', 'due_sum'});
       for (final it in (l['items'] as List).cast<Map>()) {
         expect(it.keys.toSet(), {
-          'sub', 'username', 'name', 'idx', 'status', 'due_total', 'balance', 'due', 'next_at', 'exempt', 'exempt_until', 'small',
+          'sub', 'username', 'name', 'idx', 'status', 'due_total', 'balance', 'due', 'next_at', 'exempt', 'exempt_until', 'small', 'skip',
           'postponed_until', 'disabled_at', 'disabled_by', 'last_error', 'rule',
         }.difference(it.containsKey('name') ? {} : {'name'}), reason: '${it['sub']}');
       }
@@ -104,6 +106,22 @@ void main() {
       expect(items[2].untilMs, isNull);
       final one = DcExemptOne.fromJson(data('exempt_sub'))!;
       expect([one.sub, one.exempt, one.enabled, dcUntilDay(one.untilMs)], ['a5', true, true, '2026/12/12']);
+    });
+
+    test('«استثناء بالباقة/بالمدير»: الإعدادات وسطرها وجسمها، و«معلَّق» القائمة وعدّه', () {
+      final s = DcSettings.fromJson(data('settings_skip'));
+      expect(s.skipPackages, [const DcSkipPackage(id: '9', name: 'VIP')]);
+      expect([s.managers.mode, s.managers.list], ['except', ['m2']]);
+      expect(dcSkipLines(s), ['باقاتٌ مستثناة: VIP', 'إلّا مشتركي: m2']);
+      expect(s.toPreviewBody()['skip_packages'], [{'id': '9', 'name': 'VIP'}], reason: 'يغيّران العدّ ⇒ بالمعاينة');
+      expect(s.toPreviewBody()['managers'], {'mode': 'except', 'list': ['m2']});
+      expect(const DcManagersRule(mode: 'only').toJson(), {'mode': 'off', 'list': []}, reason: '«وحدهم» بلا مدير ⇒ مطفأ');
+      expect(DcManagersRule.fromJson(const {'mode': 'only', 'list': []}).off, isTrue);
+      final l = DcList.fromJson(data('list_skip'))!;
+      expect([for (final it in l.items) (it.sub, it.status, it.skip)], [('b3', DcStatus.watch, 'unknown')]);
+      expect([l.counts.skipPackage, l.counts.skipManager, l.counts.pending], [1, 1, 1]);
+      final old = DcSettings.fromJson(const {'enabled': true});
+      expect([old.skipPackages, old.managers.off], [isEmpty, isTrue], reason: 'خادمٌ قبلها ⇒ بلا استثناء');
     });
 
     test('جسم «لا يطفى»: سطرٌ، مجموعة، صفحة المشترك', () {
@@ -287,6 +305,36 @@ void main() {
       final b = server.saves.last;
       expect(b['min_amount'], 20000);
       expect(b['quiet'], {'days': [0, 1, 4, 5, 6], 'dates': ['2026-12-25'], 'until': null}, reason: 'السابع المقفل لم يُضَف');
+      await end(t);
+    });
+
+    testWidgets('«استثناء بالباقة/بالمدير»: «تُقرأ باقته» بالقائمة، والمحفوظ، و«وحدهم» بمديرٍ مضاف ⇒ الحفظ بهما، وبلا مدير ⇒ مقفل', (t) async {
+      server.listKey = 'list_skip';
+      await open(t, height: 3200);
+      expect(find.textContaining('باقاتٌ مستثناة: VIP · إلّا مشتركي: m2'), findsOneWidget);
+      await tap(t, k('dc-filter-all'));
+      expect(textOf(t, k('dc-pending-b3')), 'تُقرأ باقته ومديره');
+      expect(k('dc-status-b3'), findsNothing);
+      await tap(t, k('dc-settings-open'));
+      await t.ensureVisible(k('dc-skip-packages'));
+      expect(k('dc-skip-package-9'), findsOneWidget);
+      expect(k('dc-manager-m2'), findsOneWidget);
+      await tap(t, k('dc-managers-mode-only'));
+      await tap(t, k('dc-manager-add'));
+      await tap(t, k('dc-pick-item-m1'));
+      expect(k('dc-manager-m1'), findsOneWidget);
+      expect(server.previews.last['managers'], {'mode': 'only', 'list': ['m2', 'm1']}, reason: 'المعاينة بهما');
+      await tap(t, find.descendant(of: k('dc-save'), matching: find.text('حفظ')));
+      expect(server.saves.last['managers'], {'mode': 'only', 'list': ['m2', 'm1']});
+      expect(server.saves.last['skip_packages'], [{'id': '9', 'name': 'VIP'}]);
+      // بلا مدير ⇒ «اختر مديراً» والحفظ مقفل
+      await tap(t, k('dc-settings-open'));
+      await t.ensureVisible(k('dc-managers'));
+      for (final u in ['m2']) {
+        await tap(t, find.descendant(of: k('dc-manager-$u'), matching: find.byTooltip('احذف')));
+      }
+      expect(textOf(t, k('dc-managers-note')), 'اختر مديراً واحداً على الأقلّ');
+      expect(find.descendant(of: k('dc-save'), matching: find.text('اختر مديراً')), findsOneWidget);
       await end(t);
     });
 

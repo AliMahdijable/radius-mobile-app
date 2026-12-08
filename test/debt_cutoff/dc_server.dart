@@ -146,6 +146,11 @@ class DcFakeServer implements HttpClientAdapter {
               ? {'success': true, 'data': {'count': (b['subs'] as List).length, 'exempt': on, 'until': until, 'subs': b['subs']}}
               : {'success': true, 'data': {'sub': b['sub'] ?? b['username'], 'exempt': on, 'until': until}};
         }
+      // «استثناء بالباقة/بالمدير» (٩ ديسمبر): قائمتا الاختيار
+      case '/api/v2/packages':
+        body = {'success': true, 'data': [{'id': 9, 'name': 'VIP'}, {'id': 3, 'name': 'Basic'}]};
+      case '/api/v2/managers':
+        body = {'success': true, 'data': [{'id': 11, 'username': 'm1'}, {'id': 12, 'username': 'm2'}]};
       case '/api/v2/debt-cutoff/exempt/sub':
         body = c['exempt_sub'] ?? {'success': false, 'message': 'غير موجود'};
         if (c['exempt_sub'] == null) status = 404;

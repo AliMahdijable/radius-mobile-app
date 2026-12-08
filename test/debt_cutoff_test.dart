@@ -108,6 +108,8 @@ void main() {
         'min_amount': null,
         'channels': ['telegram', 'app'],
         'quiet': {'days': [], 'dates': [], 'until': null},
+        'skip_packages': [],
+        'managers': {'mode': 'off', 'list': []},
       });
     });
 

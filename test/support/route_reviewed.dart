@@ -56,6 +56,7 @@ const reviewedSectionSites = <String, (String, String)>{
       ('row', 'MergedOps.write(widget.sub («إرسال تبليغ» لمشترك الصفّ؛ صفّ شركةٍ أخرى مقفلٌ قبله)'),
   'lib/services/fiber/fiber_monitor.dart BroadcastApi.broadcast': ('open', '«رجع النت» بالخلفيّة'),
   'lib/screens/packages/packages_screen.dart ManagersApi.lite': ('open', 'قسم «للمفتوحة وحدها»'),
+  'lib/screens/reports/debt_cutoff_screen.dart ManagersApi.lite': ('open', '«إيقاف المدينين» — مدراء المفتوحة لاستثناء المدير الفرعيّ'),
   'lib/screens/reports/activity_log_report_screen.dart ExpensesApi.list': ('open', 'تقرير المفتوحة'),
   'lib/screens/reports/v2/activity_log_v2_screen.dart ExpensesApi.list': ('open', 'سجلّ الحركات الموحّد — صرفيّات المفتوحة'),
   'lib/screens/reports/widgets/report_filters.dart EmployeesApi.list': ('open', 'فلاتر تقارير المفتوحة'),
