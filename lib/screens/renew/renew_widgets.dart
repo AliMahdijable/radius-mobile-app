@@ -31,6 +31,7 @@ String renewPayLabel(String? m) => switch (m) {
       'zaincash' => tl('زين كاش'),
       'master' => tl('ماستر'),
       'other' => tl('تحويل آخر'),
+      'credit' => tl('بالآجل'),
       _ => '',
     };
 
@@ -39,6 +40,13 @@ const renewRejectReasons = <String>[
   'المبلغ غير صحيح',
   'صورة التحويل غير واضحة',
   'الباقة غير متاحة — تواصل معي',
+];
+
+/// أسباب رفض طلب «بالآجل» (٨ ديسمبر).
+const creditRejectReasons = <String>[
+  'لا يوجد تفعيل بالآجل حالياً',
+  'سدّد دينك السابق أوّلاً',
+  'تواصل معي',
 ];
 
 /// أسباب رفض طلب «تسديد ديونك» (بلا الباقة).
@@ -59,7 +67,7 @@ const debtRejectReasons = <String>[
 
 /// «Fiber 50 · ٣ أشهر · 105,000 د.ع» — كلّ مقطعٍ معزول (اسم باقةٍ لاتينيّ بجوار رقمٍ لا يلتصقان فينقلب الترتيب).
 String renewSummary(RenewRequest r) => isoJoin([
-      if (r.isDebt) tl('تسديد دين') else ...[r.packageName ?? '', renewMonthsLabel(r.months)],
+      if (r.isDebt) tl('تسديد دين') else ...[r.packageName ?? '', renewMonthsLabel(r.months), if (r.isCredit) tl('بالآجل')],
       if (r.amount != null) '$kCurrencyCode ${formatIQD(r.amount!)}',
     ], ' · ');
 
@@ -407,7 +415,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
   }
 
   Future<void> _reject() async {
-    final reason = await showRenewRejectSheet(context, _r.title, reasons: _r.isDebt ? debtRejectReasons : renewRejectReasons);
+    final reason = await showRenewRejectSheet(context, _r.title, reasons: _r.isDebt ? debtRejectReasons : _r.isCredit ? creditRejectReasons : renewRejectReasons);
     if (reason == null || !mounted) return;
     await _act('reject', reason: reason);
   }
@@ -479,9 +487,24 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
               fg: AppColors.brand, bg: AppColors.brandSoftBg),
         _chip(LucideIcons.banknote300, r.amount != null ? '$kCurrencyCode ${formatIQD(r.amount!)}' : tl('المبلغ غير معروف'),
             fg: r.amount != null ? AppColors.success : null, bg: r.amount != null ? AppColors.successSoftBg : null),
-        if (renewPayLabel(r.payMethod).isNotEmpty)
+        if (r.isCredit)
+          _chip(LucideIcons.handCoins300, renewPayLabel(r.payMethod), fg: AppColors.warningOnSoft, bg: AppColors.warningSoftBg)
+        else if (renewPayLabel(r.payMethod).isNotEmpty)
           _chip(LucideIcons.smartphone300, renewPayLabel(r.payMethod), fg: AppColors.info, bg: AppColors.infoSoftBg),
       ]),
+      // «بالآجل»: دينه وقت الطلب (null = تعذّرت قراءته) — يقرّر به الوكيل
+      if (r.isCredit) ...[
+        const SizedBox(height: Sp.xs),
+        Text(
+          key: const ValueKey('renew-credit-debt'),
+          r.debtBefore == null
+              ? tl('دينه الحالي غير معروف — راجعه من صفحة المشترك')
+              : r.debtBefore! > 0
+                  ? tl('عليه دينٌ سابق {0} وقت الطلب', [iso('$kCurrencyCode ${formatIQD(r.debtBefore!)}')])
+                  : tl('لا دين عليه وقت الطلب'),
+          style: AppType.muted(color: AppColors.textMid),
+        ),
+      ],
       if (r.isDebt && r.debtBefore != null) ...[
         const SizedBox(height: Sp.xs),
         Text(
@@ -501,7 +524,22 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         const SizedBox(height: Sp.sm),
         Text('${timeAgoAr(r.createdAt)}${r.via == 'web' ? ' · من الموقع' : ''}', style: AppType.micro(color: AppColors.textLow)),
       ],
-      if (r.isOpen || r.status == 'done' || r.status == 'rejected') ...[
+      if (r.isCredit && r.isOpen) ...[
+        const SizedBox(height: Sp.md),
+        Container(
+          key: ValueKey('renew-credit-note-${r.id}'),
+          padding: const EdgeInsets.all(Sp.md),
+          decoration: BoxDecoration(color: AppColors.warningSoftBg, borderRadius: BorderRadius.circular(R.md)),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(LucideIcons.handCoins300, size: 16, color: AppColors.warningOnSoft),
+            const SizedBox(width: Sp.sm),
+            Expanded(
+              child: Text(tl('طلب تفعيلٍ بالآجل — لم يحوّل. إن فعّلته يُسجَّل المبلغ ديناً عليه (الدفع «دين» بشاشة التفعيل).'),
+                  style: AppType.label(color: AppColors.warningOnSoft).copyWith(height: 1.5)),
+            ),
+          ]),
+        ),
+      ] else if (!r.isCredit && (r.isOpen || r.status == 'done' || r.status == 'rejected')) ...[
         const SizedBox(height: Sp.md),
         RenewReceiptImage(key: ValueKey('receipt-${r.id}'), request: r, height: widget.imageHeight, openCompany: widget.openCompany),
       ],
@@ -561,7 +599,9 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         _note(AppColors.infoSoftBg, AppColors.info,
             r.isDebt
                 ? tl('قبلته{0} — سجّل التسديد من صفحة المشترك («تسديد دين»)، ويُبلَّغ تلقائيّاً «تم تسديد دينك» بالمبلغ المسجَّل.', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])
-                : tl('قبلته{0} — جدّد اشتراكه من صفحة المشترك، ويُبلَّغ تلقائيّاً «تم تفعيل اشتراكك بنجاح».', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])),
+                : r.isCredit
+                    ? tl('قبلته{0} — فعّله بالآجل من صفحة المشترك، ويُبلَّغ تلقائيّاً «تم تفعيل اشتراكك بنجاح».', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])
+                    : tl('قبلته{0} — جدّد اشتراكه من صفحة المشترك، ويُبلَّغ تلقائيّاً «تم تفعيل اشتراكك بنجاح».', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])),
       ],
       if (r.status == 'done') ...[
         const SizedBox(height: Sp.md),
@@ -748,9 +788,9 @@ Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request, {
     useSafeArea: true,
     builder: (ctx) => DesignSheet(
       header: SheetHeaderBar(
-        icon: request.isDebt ? LucideIcons.wallet300 : LucideIcons.inbox300,
-        title: request.isDebt ? tl('طلب تسديد دين') : tl('طلب تجديد اشتراك'),
-        subtitle: tl('راجع صورة التحويل ثمّ اقبل — يُبلَّغ المشترك فوراً'),
+        icon: request.isDebt ? LucideIcons.wallet300 : request.isCredit ? LucideIcons.handCoins300 : LucideIcons.inbox300,
+        title: request.isDebt ? tl('طلب تسديد دين') : request.isCredit ? tl('طلب تفعيل بالآجل') : tl('طلب تجديد اشتراك'),
+        subtitle: request.isCredit ? tl('بلا تحويل — اقبل وفعّله بالآجل، يُبلَّغ المشترك فوراً') : tl('راجع صورة التحويل ثمّ اقبل — يُبلَّغ المشترك فوراً'),
         onClose: () => Navigator.of(ctx).pop(),
       ),
       body: RenewRequestDetails(

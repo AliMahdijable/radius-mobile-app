@@ -70,6 +70,9 @@ class RenewRequest {
   final int? paidAmount;
   bool get isDebt => kind == 'debt';
 
+  /// «بالآجل» (٨ ديسمبر): طلب تفعيلٍ بلا تحويل — التفعيل دينٌ عليه، ودينه وقت الطلب بـ[debtBefore] (null = غير معروف).
+  bool get isCredit => !isDebt && payMethod == 'credit';
+
   /// pending · accepted · rejected · done · cancelled · expired
   final String status;
   final String subscriberIdx;
@@ -80,7 +83,7 @@ class RenewRequest {
   final int? unitPrice;
   final int? amount;
 
-  /// zaincash · master · other
+  /// zaincash · master · other · credit («بالآجل»)
   final String? payMethod;
   final DateTime? createdAt;
   final DateTime? decidedAt;
@@ -194,6 +197,8 @@ class RenewAccess {
     this.note,
     this.debtAvailable = false,
     this.debtEnabled = true,
+    this.creditAvailable = false,
+    this.creditEnabled = false,
     this.qrAvailable = false,
     this.zaincashQr,
     this.masterQr,
@@ -213,6 +218,10 @@ class RenewAccess {
   /// «تسديد ديونك» متاحٌ لهذا الحساب (مفتاح portal_debt_pay)، وخيار الوكيل (افتراضاً مفعّل مع «طلب التجديد»).
   final bool debtAvailable;
   final bool debtEnabled;
+
+  /// «بالآجل» (٨ ديسمبر): مفتاح portal_renew_credit مفتوحٌ للحساب، وخيار الوكيل (موقوفٌ حتى يفعّله).
+  final bool creditAvailable;
+  final bool creditEnabled;
 
   /// المفتاح العامّ portal_renew مفتوحٌ لهذا الحساب.
   final bool available;
@@ -241,6 +250,8 @@ class RenewAccess {
         note: _str(j['note']),
         debtAvailable: j['debt_available'] == true,
         debtEnabled: j['debt_enabled'] != false,
+        creditAvailable: j['credit_available'] == true,
+        creditEnabled: j['credit_enabled'] == true,
         qrAvailable: j['qr_available'] == true,
         zaincashQr: payQrUrl(j['zaincash_qr']),
         masterQr: payQrUrl(j['master_qr']),
@@ -302,8 +313,8 @@ class RenewRequestsApi {
   static Future<({List<RenewRequest> items, int pending, int accepted})?> list({bool all = false}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/portal/renew-requests',
-          // kinds: طلبات «تسديد ديونك» معها (بلاه يردّ الخادم التجديد وحده — النسخ المنشورة)
-          queryParameters: {'status': all ? 'all' : 'open', 'kinds': 'renew,debt'});
+          // kinds: طلبات «تسديد ديونك» و«بالآجل» معها (بلاها يردّ الخادم التجديد بالتحويل وحده — النسخ المنشورة)
+          queryParameters: {'status': all ? 'all' : 'open', 'kinds': 'renew,debt,credit'});
       final d = r.data;
       if (r.statusCode == 200 && d != null && d['success'] == true) {
         final items = d['items'];
@@ -362,12 +373,14 @@ class RenewRequestsApi {
     String? master,
     String? note,
     bool? debtEnabled,
+    bool? creditEnabled,
     Map<String, Object?> qr = const {},
   }) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/portal/renew-settings', data: {
         if (enabled != null) 'enabled': enabled,
         if (debtEnabled != null) 'debt_enabled': debtEnabled,
+        if (creditEnabled != null) 'credit_enabled': creditEnabled,
         if (zaincash != null) 'zaincash': zaincash,
         if (master != null) 'master': master,
         if (note != null) 'note': note,

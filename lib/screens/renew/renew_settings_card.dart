@@ -81,13 +81,15 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
     });
   }
 
-  Future<void> _save({bool? enabled, bool? debtEnabled}) async {
+  Future<void> _save({bool? enabled, bool? debtEnabled, bool? creditEnabled}) async {
     setState(() => _busy = true);
     final r = enabled != null
         ? await RenewRequestsApi.saveSettings(enabled: enabled)
         : debtEnabled != null
             ? await RenewRequestsApi.saveSettings(debtEnabled: debtEnabled)
-            : await RenewRequestsApi.saveSettings(
+            : creditEnabled != null
+                ? await RenewRequestsApi.saveSettings(creditEnabled: creditEnabled)
+                : await RenewRequestsApi.saveSettings(
                 zaincash: _zain.text.trim(), master: _master.text.trim(), note: _note.text.trim(), qr: _qrChanges);
     if (!mounted) return;
     setState(() {
@@ -105,13 +107,16 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
           // الحفظ لا يردّ debt_available (للقراءة وحدها) — يبقى كما قُرئ
           debtAvailable: _a?.debtAvailable ?? false,
           debtEnabled: s.debtEnabled,
+          // «بالآجل»: الحفظ يردّ credit_available حين يملكه — وإلّا يبقى كما قُرئ
+          creditAvailable: s.creditAvailable || (_a?.creditAvailable ?? false),
+          creditEnabled: s.creditEnabled,
           qrAvailable: s.qrAvailable,
           zaincashQr: s.zaincashQr,
           masterQr: s.masterQr,
           zaincashQrOnly: s.zaincashQrOnly,
           masterQrOnly: s.masterQrOnly,
         );
-        if (enabled == null && debtEnabled == null) _fill(_a!);
+        if (enabled == null && debtEnabled == null && creditEnabled == null) _fill(_a!);
       }
     });
     final ok = r.ok;
@@ -119,6 +124,8 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
       content: Text(ok
           ? (debtEnabled != null
               ? (debtEnabled ? tl('مشتركوك المديونون يقدرون يرسلون طلب تسديد من تطبيقهم') : tl('أُوقف طلب التسديد من التطبيق'))
+              : creditEnabled != null
+                  ? (creditEnabled ? tl('مشتركوك يقدرون يطلبون التفعيل بالآجل من تطبيقهم') : tl('أُوقف طلب التفعيل بالآجل'))
               : enabled == null
                   ? tl('تم الحفظ')
                   : enabled
@@ -260,6 +267,45 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                   key: const ValueKey('renew-debt-switch'),
                   value: a.enabled && a.debtEnabled,
                   onChanged: edit && a.enabled ? (v) => _save(debtEnabled: v) : null,
+                ),
+              ]),
+            ),
+          ],
+          // «بالآجل» (٨ ديسمبر): خيارٌ ثالث — موقوفٌ حتى يفعّله الوكيل — لمن فُتح له مفتاحه وحده
+          if (a.creditAvailable) ...[
+            Divider(height: 1, color: AppColors.divider),
+            Padding(
+              key: const ValueKey('renew-credit-setting'),
+              padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.md, Sp.md),
+              child: Row(children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: a.enabled && a.creditEnabled ? AppColors.warningSoftBg : AppColors.surfaceSunken,
+                    borderRadius: BorderRadius.circular(R.icon),
+                  ),
+                  child: Icon(LucideIcons.handCoins300, size: 20, color: a.enabled && a.creditEnabled ? AppColors.warningOnSoft : AppColors.textMid),
+                ),
+                const SizedBox(width: Sp.md),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tl('التفعيل بالآجل من التطبيق'), style: AppType.bodyBold(color: AppColors.textHi)),
+                    const SizedBox(height: 2),
+                    Text(
+                      !a.enabled
+                          ? tl('يعمل مع «طلب التجديد من التطبيق» — فعّله أوّلاً')
+                          : a.creditEnabled
+                              ? tl('مشتركوك يطلبون التفعيل بلا تحويل — تقبله وتفعّله بالآجل، والمبلغ دينٌ عليهم')
+                              : tl('موقوف — لا يظهر خيار «بالآجل» لمشتركيك'),
+                      style: AppType.micro(color: AppColors.textMid),
+                    ),
+                  ]),
+                ),
+                Switch(
+                  key: const ValueKey('renew-credit-switch'),
+                  value: a.enabled && a.creditEnabled,
+                  onChanged: edit && a.enabled ? (v) => _save(creditEnabled: v) : null,
                 ),
               ]),
             ),

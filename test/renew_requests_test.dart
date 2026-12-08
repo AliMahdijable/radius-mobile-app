@@ -326,7 +326,8 @@ void main() {
       server.reply('GET', '/api/v2/portal/renew-requests', 200, _list([]));
       server.reply('PUT', '/api/v2/portal/renew-settings', 200, {..._settings(), 'debt_enabled': false});
       await t.runAsync(() => RenewRequestsApi.list());
-      expect(server.calls('GET', '/api/v2/portal/renew-requests').last.queryParameters['kinds'], 'renew,debt');
+      expect(server.calls('GET', '/api/v2/portal/renew-requests').last.queryParameters['kinds'], 'renew,debt,credit',
+          reason: '«بالآجل» (٨ ديسمبر) معها');
       await pumpSim(t, _v, home: (_) => const Scaffold(body: SingleChildScrollView(child: RenewSettingsCard())));
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await t.pumpAndSettle();
@@ -337,6 +338,94 @@ void main() {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await t.pumpAndSettle();
       expect(server.bodies('PUT', '/api/v2/portal/renew-settings').single, {'debt_enabled': false});
+      await simDrain(t);
+    });
+
+    // «بالآجل» (٨ ديسمبر): طلب تفعيلٍ بلا تحويل — شارته ودينه وقت الطلب، بلا صورة، وأسباب رفضه؛ وخيار الوكيل بالإعداد
+    testWidgets('«بالآجل»: النافذة «طلب تفعيل بالآجل» (الشارة ودينه، بلا صورة)؛ «قبول» ⇒ «فعّله بالآجل»؛ وأسباب رفض الآجل', (t) async {
+      Map<String, dynamic> credit(String status, {int? debt = 15000}) => {
+            ..._req(61, status, months: 1, amount: 35000, image: false),
+            'pay_method': 'credit',
+            'credit': true,
+            'debt_before': debt,
+            'note': 'أسدّد أوّل الشهر',
+          };
+      server.reply('GET', '/api/v2/portal/renew-settings', 200, _settings());
+      server.reply('GET', '/api/v2/portal/renew-requests', 200, _list([credit('pending')]));
+      server.reply('POST', '/api/v2/portal/renew-requests/61/accept', 200, {'success': true, 'request': credit('accepted')});
+      final r = RenewRequest.fromJson(credit('pending'))!;
+      expect([r.isCredit, r.isDebt, r.debtBefore, r.payMethod], [true, false, 15000, 'credit']);
+      expect(RenewRequest.fromJson(_req(41, 'pending'))!.isCredit, isFalse);
+      expect(RenewRequest.fromJson({...credit('pending'), 'kind': 'debt'})!.isCredit, isFalse, reason: 'التسديد ليس آجلاً');
+      expect(renewPayLabel('credit'), 'بالآجل');
+      expect(renewSummary(r).replaceAll(RegExp('[\u2066-\u2069]'), ''), 'Fiber 50 · شهر · بالآجل · IQD 35,000');
+      await pumpSim(t, _v, home: (_) => simLauncher((c) => showRenewRequestSheet(c, r)));
+      await simOpen(t);
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      expect(find.text('طلب تفعيل بالآجل'), findsOneWidget);
+      expect(find.text('بالآجل'), findsOneWidget);
+      expect(simText('عليه دينٌ سابق IQD 15,000 وقت الطلب'), findsOneWidget);
+      expect(find.byKey(const ValueKey('renew-credit-note-61')), findsOneWidget);
+      expect(find.byKey(const ValueKey('receipt-61')), findsNothing, reason: 'لا صورة تحويل');
+      expect(server.calls('GET', '/api/v2/portal/renew-requests/61/image'), isEmpty);
+      await t.tap(find.byKey(const ValueKey('renew-accept')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('فعّله بالآجل من صفحة المشترك'), findsOneWidget);
+      await simDrain(t);
+      // بلا دين ⇒ «لا دين عليه»، ودينٌ غير معروف ⇒ قولٌ صريح
+      for (final (debt, want) in [(0, 'لا دين عليه وقت الطلب'), (null, 'دينه الحالي غير معروف — راجعه من صفحة المشترك')]) {
+        await _fresh(t);
+        final rx = RenewRequest.fromJson(credit('pending', debt: debt))!;
+        await pumpSim(t, _v, home: (_) => simLauncher((c) => showRenewRequestSheet(c, rx)));
+        await simOpen(t);
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await t.pumpAndSettle();
+        expect(find.text(want), findsOneWidget);
+        await simDrain(t);
+      }
+      // الرفض: أسباب الآجل
+      await _fresh(t);
+      final r2 = RenewRequest.fromJson(credit('pending'))!;
+      await pumpSim(t, _v, home: (_) => simLauncher((c) => showRenewRequestSheet(c, r2)));
+      await simOpen(t);
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('renew-reject')));
+      await t.pumpAndSettle();
+      expect(find.text('لا يوجد تفعيل بالآجل حالياً'), findsOneWidget);
+      expect(find.text('سدّد دينك السابق أوّلاً'), findsOneWidget);
+      expect(find.text('لم يصل التحويل'), findsNothing);
+      await simDrain(t);
+    });
+
+    testWidgets('«بالآجل»: خيار «التفعيل بالآجل» بالإعداد لمن في مفتاحه يرسل credit_enabled — وبلا المفتاح لا خيار', (t) async {
+      server.reply('GET', '/api/v2/portal/renew-settings', 200,
+          {..._settings(), 'credit_available': true, 'credit_enabled': false});
+      server.reply('PUT', '/api/v2/portal/renew-settings', 200,
+          {..._settings(), 'credit_available': true, 'credit_enabled': true});
+      final a = RenewAccess.fromJson({..._settings(), 'credit_available': true, 'credit_enabled': true});
+      expect([a.creditAvailable, a.creditEnabled], [true, true]);
+      expect([RenewAccess.fromJson(_settings()).creditAvailable, RenewAccess.fromJson(_settings()).creditEnabled], [false, false]);
+      await pumpSim(t, _v, home: (_) => const Scaffold(body: SingleChildScrollView(child: RenewSettingsCard())));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('renew-credit-setting')), findsOneWidget);
+      expect(find.text('التفعيل بالآجل من التطبيق'), findsOneWidget);
+      expect(find.text('موقوف — لا يظهر خيار «بالآجل» لمشتركيك'), findsOneWidget);
+      await t.ensureVisible(find.byKey(const ValueKey('renew-credit-switch')));
+      await t.tap(find.byKey(const ValueKey('renew-credit-switch')));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      expect(server.bodies('PUT', '/api/v2/portal/renew-settings').single, {'credit_enabled': true});
+      expect(find.text('مشتركوك يطلبون التفعيل بلا تحويل — تقبله وتفعّله بالآجل، والمبلغ دينٌ عليهم'), findsOneWidget);
+      await simDrain(t);
+      await _fresh(t);
+      server.reply('GET', '/api/v2/portal/renew-settings', 200, _settings());
+      await pumpSim(t, _v, home: (_) => const Scaffold(body: SingleChildScrollView(child: RenewSettingsCard())));
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('renew-credit-setting')), findsNothing);
       await simDrain(t);
     });
 
