@@ -43,6 +43,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     // «أصوات الإشعارات» (٢٥ نوفمبر): معاينة النغمات، منتقي نغمات الهاتف، حالة القناة — lib/services/notif_sound_engine.dart.
     private var notifSounds: NotifSoundsChannel? = null
+    private var webProxy: WebProxyChannel? = null
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -102,6 +103,10 @@ class MainActivity : FlutterFragmentActivity() {
 
         notifSounds?.dispose()
         notifSounds = NotifSoundsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+
+        // صفحة الجهاز عبر «الدرع» (٨ ديسمبر): متصفّح التطبيق إلى وسيطها المحلّيّ ما دامت مفتوحة — WebProxyChannel.kt
+        webProxy?.dispose()
+        webProxy = WebProxyChannel(flutterEngine.dartExecutor.binaryMessenger)
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

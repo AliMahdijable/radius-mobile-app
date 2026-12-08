@@ -108,6 +108,8 @@ dependencies {
     implementation("com.sunmi:printerlibrary:1.0.24")
     // ٢٥ نوفمبر: WindowCompat.enableEdgeToEdge (MainActivity) — النسخة نفسها التي تجلبها الإضافات أصلاً (لا ترقية)
     implementation("androidx.core:core:1.18.0")
+    // ٨ ديسمبر — صفحة الجهاز عبر «الدرع»: ProxyController (WebProxyChannel.kt) — النسخة نفسها التي يجلبها webview_flutter_android
+    implementation("androidx.webkit:webkit:1.15.0")
 }
 
 flutter {

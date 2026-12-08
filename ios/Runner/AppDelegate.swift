@@ -1,9 +1,11 @@
 import AVFoundation
 import AudioToolbox
 import Flutter
+import Network
 import Photos
 import UIKit
 import UserNotifications
+import WebKit
 
 /// «أصوات الإشعارات» (٢٥ نوفمبر — lib/services/notif_sound_engine.dart): معاينة نغمةٍ من Library/Sounds (ينسخها التطبيق من أصوله؛
 /// الآيفون يبحث هناك عن صوت الإشعار)، و«صوت الهاتف» صوت النظام. الملفّ في هذا الملفّ عمداً: لا تعديل على المشروع (pbxproj).
@@ -173,6 +175,23 @@ final class TechBeep {
         }
       }
     }
+    // صفحة الجهاز عبر «الدرع» (٨ ديسمبر ٢٠٢٦): متصفّح الصفحة إلى وسيطها المحلّيّ (SOCKS5 على 127.0.0.1) ما دامت مفتوحة —
+    // iOS 17 فما فوق؛ الأقدم false فتبقى مباشرةً. القناة نفسها التي يكلّمها أندرويد. lib/core/net/web_proxy.dart.
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "DeviceWebProxy") {
+      let proxy = FlutterMethodChannel(name: "com.mysvcs.rad_mysvcs/webproxy", binaryMessenger: registrar.messenger())
+      proxy.setMethodCallHandler { call, result in
+        let args = call.arguments as? [String: Any]
+        switch call.method {
+        case "set":
+          result(DeviceWebProxy.set(port: (args?["port"] as? Int) ?? 0))
+        case "clear":
+          DeviceWebProxy.clear()
+          result(nil)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
     // «حفظ الصورة» (١٩ نوفمبر — رمز دخول المشترك؛ المالك: «نخلي إمكانية حفظ الكيو آر، مو بس مشاركة»): إلى صور الهاتف بإذن
     // «الإضافة فقط» (NSPhotoLibraryAddUsageDescription) — القناة نفسها التي يكلّمها أندرويد. lib/services/image_saver.dart.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "MediaSaver") {
@@ -222,5 +241,24 @@ final class TechBeep {
     }
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+}
+
+/// صفحة الجهاز عبر «الدرع»: مخزن الويب الافتراضيّ (الذي يستعمله متصفّح الصفحة) إلى وسيط التطبيق المحلّيّ ما دامت مفتوحة.
+enum DeviceWebProxy {
+  static func set(port: Int) -> Bool {
+    guard port > 0, port < 65536, let p = NWEndpoint.Port(rawValue: UInt16(port)) else { return false }
+    if #available(iOS 17.0, *) {
+      let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host("127.0.0.1"), port: p)
+      WKWebsiteDataStore.default().proxyConfigurations = [ProxyConfiguration(socksv5Proxy: endpoint)]
+      return true
+    }
+    return false
+  }
+
+  static func clear() {
+    if #available(iOS 17.0, *) {
+      WKWebsiteDataStore.default().proxyConfigurations = []
+    }
   }
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert' show jsonEncode;
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, Socket;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +9,10 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../../api/device_reach.dart';
+import '../../core/net/device_net.dart';
+import '../../core/net/device_web_relay.dart';
+import '../../core/net/web_proxy.dart';
 import '../../core/platform/app_platform.dart';
 import '../../core/platform/desk_ui_scale.dart';
 import '../../core/util/bidi.dart';
@@ -21,6 +25,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../topup/topup_pay_page.dart' show isFatalLoadError;
 import 'device_web_logins.dart';
+import 'device_web_windows.dart';
 import 'widgets/device_ip_link.dart';
 
 /// صفحة الجهاز داخل التطبيق (٧ ديسمبر ٢٠٢٦ — المالك: «بقسم الاجهزه نكدر نخلي النقر ع الجهاز ايبيه يفتح صفحه بداخل التطبيق»
@@ -71,11 +76,15 @@ class DeviceWebScreen extends StatefulWidget {
 
   /// صفحةٌ داخل التطبيق ممكنة: أندرويد وآيفون والماك؛ ويندوز (بلا WebView) ⇒ المتصفح. الاختبارات على الماك ⇒ المتصفح ما لم
   /// يُطلب غيره ([debugSupported]).
+  /// ويندوز الحقيقيّ (لا الاختبار): يُسأل أوّلاً هل Edge المدمج موجود ([WindowsWeb.available]).
+  static bool get checkWindowsRuntime => debugSupported == null && AppPlatform.isWindows;
+
   static bool get supported {
     final d = debugSupported;
     if (d != null) return d;
     if (kIsWeb) return false;
-    return Platform.isAndroid || Platform.isIOS || AppPlatform.isMacDesktop;
+    // ويندوز (٨ ديسمبر): متصفّح Edge المدمج (WebView2) — وإن لم يوجد فالمتصفّح الخارجيّ ([DeviceIpLink.openInside] يسأل)
+    return Platform.isAndroid || Platform.isIOS || AppPlatform.isMacDesktop || AppPlatform.isWindows;
   }
 
   /// عنوانٌ من الشبكة المحلّيّة: IPv4 الخاصّة (10/8، 172.16/12، 192.168/16)، ومشتركة مزوّد الخدمة (100.64/10)، و169.254/16
@@ -282,6 +291,36 @@ try {
 
   static bool get unscaleNative => debugUnscaleNative ?? (!kIsWeb && AppPlatform.isMacDesktop);
 
+  /// للاختبار: قرار الطريق بلا شبكة.
+  @visibleForTesting
+  static Future<bool> Function(Uri url)? debugNeedsPipe;
+
+  /// للاختبار: «هل يردّ الجهاز مباشرةً» بلا شبكة.
+  @visibleForTesting
+  static Future<Socket> Function(String host, int port)? debugDirectConnect;
+
+  /// للاختبار وفحص المتصفّح الحقيقيّ: الوسيط حين يبدأ.
+  @visibleForTesting
+  static void Function(DeviceWebRelay relay)? debugOnRelay;
+
+  /// صفحة الجهاز عبر «الدرع» (٨ ديسمبر — المالك: «من يدوس الدرع ومن ينقر على الآي بي يفتح الآي بي مالته»، و«ما يحتاج يفتح VPN
+  /// بتليفونه»): الدرع («وضع VPN» للأجهزة، [DeviceNet.vpnOn]) شغّال، والعنوان خاصّ، والجهاز لا يردّ من هنا مباشرةً ⇒ عبر ممرّ الخادم
+  /// ونفق الوكيل. يردّ مباشرةً (على شبكته، أو رفض المنفذ = الجهاز هنا) ⇒ مباشرةً كما كانت.
+  static Future<bool> needsPipe(Uri url) async {
+    final f = debugNeedsPipe;
+    if (f != null) return f(url);
+    if (!DeviceNet.vpnOn() || !DeviceNet.isPrivateV4(url.host)) return false;
+    final port = url.hasPort ? url.port : (url.scheme == 'https' ? 443 : 80);
+    try {
+      final s = await (debugDirectConnect ?? (h, p) => Socket.connect(h, p, timeout: const Duration(milliseconds: 1500)))(
+          url.host, port);
+      s.destroy();
+      return false;
+    } catch (e) {
+      return !DeviceReach.isRefused(e);
+    }
+  }
+
   /// مضيفان متساويان بلا قوسين ولا حروفٍ كبيرة — «فارغ» (المتصفّح لم يقل) يُعدّ الجهاز نفسه.
   @visibleForTesting
   static bool sameHost(String a, String b) {
@@ -465,7 +504,23 @@ class WebViewDeviceWebEngine implements DeviceWebEngine {
 }
 
 class _DeviceWebScreenState extends State<DeviceWebScreen> {
-  late final DeviceWebEngine _engine;
+  /// المتصفّح — يُنشأ بعد قرار الطريق ([_start]).
+  DeviceWebEngine? _engine;
+
+  /// وسيط الدرع ما دامت الصفحة عبر الممرّ ([DeviceWebRelay]) — يُغلق ويُرفع توجيه المتصفّح عند الإغلاق.
+  DeviceWebRelay? _relay;
+
+  /// الصفحة عبر الدرع — بالشريط «عبر الدرع»، ولا «افتح بالمتصفح» (المتصفّح الخارجيّ لا يمرّ به).
+  bool _viaShield = false;
+
+  /// الدرع شغّال والجهاز ليس هنا، لكنّ النظام لا يدعم توجيه الصفحة (آيفون قبل 17، ماك قبل 14) ⇒ يقال ذلك إن لم تفتح.
+  bool _shieldUnsupported = false;
+
+  /// ويندوز: الوسيط الدائم الذي وجّهنا عنوان هذا الجهاز عبره ([WindowsWeb]) — يُعاد مباشراً عند الإغلاق.
+  DeviceWebRelay? _winRelay;
+
+  /// المتصفّح الحقيقيّ على ويندوز (لا بديل الاختبار).
+  bool get _windows => AppPlatform.isWindows && widget.engineFactory == null && DeviceWebScreen.debugEngineFactory == null;
   int _progress = 0;
   bool _loading = true;
   DeviceWebFailure? _failure;
@@ -510,21 +565,88 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   @override
   void initState() {
     super.initState();
-    final factory = widget.engineFactory ?? DeviceWebScreen.debugEngineFactory ?? WebViewDeviceWebEngine.new;
-    _engine = factory(DeviceWebCallbacks(
-      onStarted: _onStarted,
-      onUrl: _onUrl,
-      onProgress: _onProgress,
-      onFinished: _onFinished,
-      onFailed: _onFailed,
-      onCertificate: _onCertificate,
-      onLogin: _onLogin,
-      onAlert: _onAlert,
-      onConfirm: _onConfirm,
-      onPrompt: _onPrompt,
-    ));
     _savedF = _loadSaved();
-    unawaited(_open());
+    unawaited(_start());
+  }
+
+  /// الطريق أوّلاً ([DeviceWebScreen.needsPipe]) — عبر الدرع: الوسيط ثمّ توجيه المتصفّح إليه **قبل** إنشائه (الآيفون يقرأ الإعداد عند
+  /// فتح اتّصالاته) — ثمّ المتصفّح والصفحة.
+  Future<void> _start() async {
+    var pipe = false;
+    try {
+      pipe = await DeviceWebScreen.needsPipe(widget.url);
+    } catch (_) {
+      pipe = false;
+    }
+    if (_windows) {
+      // بيئة WebView2 موجَّهةٌ مرّةً لوسيطٍ دائم — هنا يُقال له وحده هل يمرّ هذا العنوان بالدرع
+      final relay = await WindowsWeb.ensure();
+      if (pipe && relay != null) {
+        relay.pipeHost = widget.url.host;
+        _winRelay = relay;
+        _viaShield = true;
+      } else {
+        relay?.pipeHost = null;
+        if (pipe) _shieldUnsupported = true;
+      }
+    } else if (pipe) {
+      DeviceWebRelay? relay;
+      try {
+        relay = await DeviceWebRelay.start(widget.url.host);
+        if (await WebProxy.set(relay.port)) {
+          _relay = relay;
+          _viaShield = true;
+          DeviceWebScreen.debugOnRelay?.call(relay);
+        } else {
+          await relay.close();
+          _shieldUnsupported = true;
+        }
+      } catch (_) {
+        await relay?.close();
+        _shieldUnsupported = true;
+      }
+    }
+    if (!mounted) {
+      await _teardown();
+      return;
+    }
+    final factory = widget.engineFactory ??
+        DeviceWebScreen.debugEngineFactory ??
+        (AppPlatform.isWindows ? WindowsDeviceWebEngine.new : WebViewDeviceWebEngine.new);
+    setState(() {
+      _engine = factory(DeviceWebCallbacks(
+        onStarted: _onStarted,
+        onUrl: _onUrl,
+        onProgress: _onProgress,
+        onFinished: _onFinished,
+        onFailed: _onFailed,
+        onCertificate: _onCertificate,
+        onLogin: _onLogin,
+        onAlert: _onAlert,
+        onConfirm: _onConfirm,
+        onPrompt: _onPrompt,
+      ));
+    });
+    await _open();
+  }
+
+  Future<void> _teardown() async {
+    final w = _winRelay;
+    _winRelay = null;
+    if (w != null && w.pipeHost != null) w.pipeHost = null;
+    final e = _engine;
+    if (e is WindowsDeviceWebEngine) await e.dispose();
+    final r = _relay;
+    _relay = null;
+    if (r == null) return;
+    await WebProxy.clear();
+    await r.close();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_teardown());
+    super.dispose();
   }
 
   Future<List<DeviceWebSaved>> _loadSaved() async {
@@ -540,8 +662,10 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   }
 
   Future<void> _open() async {
+    final e = _engine;
+    if (e == null) return;
     try {
-      await _engine.open(widget.url);
+      await e.open(widget.url);
     } catch (_) {
       _onFailed(DeviceWebFailure.unreachable);
     }
@@ -623,7 +747,9 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   /// نوع الجهاز كما تقوله صفحته ([DeviceWebScreen.familyScript]) — '' لا يُعرف (أو لم تُرسم بعد).
   Future<String> _pageFamily() async {
     try {
-      return DeviceWebScreen.familyOf(await _engine.runScript(DeviceWebScreen.familyScript));
+      final e = _engine;
+      if (e == null) return '';
+      return DeviceWebScreen.familyOf(await e.runScript(DeviceWebScreen.familyScript));
     } catch (_) {
       return '';
     }
@@ -658,7 +784,9 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   Future<DeviceWebFill> _fill(DeviceWebSaved s, {required bool auto}) async {
     Object? r;
     try {
-      r = await _engine.runScript(DeviceWebScreen.fillScript(
+      final e = _engine;
+      if (e == null) return DeviceWebFill.error;
+      r = await e.runScript(DeviceWebScreen.fillScript(
         host: widget.url.host,
         user: s.user,
         password: s.password,
@@ -715,7 +843,7 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
   Future<void> _syncBack() async {
     var b = false;
     try {
-      b = await _engine.canGoBack();
+      b = await (_engine?.canGoBack() ?? Future.value(false));
     } catch (_) {
       b = false;
     }
@@ -816,9 +944,9 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
     });
     try {
       if (failed) {
-        await _engine.open(widget.url);
+        await _engine?.open(widget.url);
       } else {
-        await _engine.reload();
+        await _engine?.reload();
       }
     } catch (_) {
       _onFailed(DeviceWebFailure.unreachable);
@@ -834,7 +962,7 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
 
   Future<void> _back() async {
     try {
-      await _engine.goBack();
+      await _engine?.goBack();
     } catch (_) {
       if (mounted) Navigator.of(context).maybePop();
     }
@@ -875,12 +1003,14 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
               tooltip: tl('تحديث'),
               icon: Icon(LucideIcons.rotateCw300, color: AppColors.textHi, size: 20),
             ),
-            IconButton(
-              key: const ValueKey('device-web-browser'),
-              onPressed: _openOutside,
-              tooltip: tl('افتح بالمتصفح'),
-              icon: Icon(LucideIcons.externalLink300, color: AppColors.textHi, size: 20),
-            ),
+            // عبر الدرع: المتصفّح الخارجيّ لا يمرّ به — لا زرّ يفتح ما لن يصل
+            if (!_viaShield)
+              IconButton(
+                key: const ValueKey('device-web-browser'),
+                onPressed: _openOutside,
+                tooltip: tl('افتح بالمتصفح'),
+                icon: Icon(LucideIcons.externalLink300, color: AppColors.textHi, size: 20),
+              ),
             const SizedBox(width: Sp.xs),
           ],
           bottom: PreferredSize(
@@ -893,6 +1023,7 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
                   child: _AddressBar(
                     url: _shown,
                     untrusted: _untrusted,
+                    shield: _viaShield,
                     onCopy: () => copyToClipboard(context, widget.ip.trim(), label: 'IP'),
                     onFill: _fitting.isEmpty ? null : _fillPressed,
                     filled: _filledHere,
@@ -916,14 +1047,20 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
         ),
         body: Stack(
           children: [
-            Positioned.fill(child: _NativeScale(child: _engine.view(context))),
+            Positioned.fill(
+              child: _engine == null
+                  ? const Center(child: CircularProgressIndicator(key: ValueKey('device-web-preparing')))
+                  : _NativeScale(child: _engine!.view(context)),
+            ),
             if (_failure != null)
               Positioned.fill(
                 child: _Failed(
                   failure: _failure!,
                   host: _host,
                   onRetry: _refresh,
-                  onBrowser: _openOutside,
+                  onBrowser: _viaShield ? null : _openOutside,
+                  viaShield: _viaShield,
+                  shieldUnsupported: _shieldUnsupported,
                 ),
               ),
           ],
@@ -1026,10 +1163,14 @@ class _AddressBar extends StatelessWidget {
     required this.onCopy,
     this.onFill,
     this.filled = false,
+    this.shield = false,
   });
 
   final String url;
   final bool untrusted;
+
+  /// الصفحة عبر الدرع (ممرّ الخادم ونفق الوكيل).
+  final bool shield;
   final VoidCallback onCopy;
   final VoidCallback? onFill;
   final bool filled;
@@ -1064,6 +1205,17 @@ class _AddressBar extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: tint),
           const SizedBox(width: Sp.xs),
+          if (shield) ...[
+            Icon(LucideIcons.shieldCheck300, size: 13, color: AppColors.brandAccent),
+            const SizedBox(width: 2),
+            Text(
+              tl('عبر VPN'),
+              key: const ValueKey('device-web-shield'),
+              maxLines: 1,
+              style: AppType.micro(color: AppColors.brandAccent),
+            ),
+            const SizedBox(width: Sp.sm),
+          ],
           if (untrusted) ...[
             Text(
               tl('شهادة غير موثّقة'),
@@ -1144,17 +1296,42 @@ class _AddressBar extends StatelessWidget {
 
 /// الصفحة لم تظهر: السبب بكلامٍ واضح، و«إعادة المحاولة»، و«افتح بالمتصفح».
 class _Failed extends StatelessWidget {
-  const _Failed({required this.failure, required this.host, required this.onRetry, required this.onBrowser});
+  const _Failed({
+    required this.failure,
+    required this.host,
+    required this.onRetry,
+    required this.onBrowser,
+    this.viaShield = false,
+    this.shieldUnsupported = false,
+  });
 
   final DeviceWebFailure failure;
   final String host;
   final VoidCallback onRetry;
-  final VoidCallback onBrowser;
+
+  /// null ⇒ لا «افتح بالمتصفح» (الصفحة عبر الدرع).
+  final VoidCallback? onBrowser;
+
+  /// الصفحة عبر الدرع ⇒ «الجهاز ما ردّ» يقول النفق لا الشبكة.
+  final bool viaShield;
+
+  /// الدرع شغّال لكنّ النظام لا يوجّه الصفحة (آيفون قبل 17، ماك قبل 14).
+  final bool shieldUnsupported;
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final (IconData icon, String title, String body) = switch (failure) {
+      DeviceWebFailure.unreachable when viaShield => (
+          LucideIcons.shieldAlert300,
+          tl('الجهاز ما ردّ عبر VPN'),
+          tl('تعذّر فتح صفحة {0} عبر «وضع VPN». تأكّد أنّ VPN حسابك متّصل وأنّ الجهاز يعمل، ثمّ أعد المحاولة.', [iso(host)]),
+        ),
+      DeviceWebFailure.unreachable when shieldUnsupported => (
+          LucideIcons.wifiOff300,
+          tl('الجهاز ما ردّ'),
+          tl('«وضع VPN» لا يشمل صفحة الجهاز على هذا الإصدار من النظام — افتح صفحة {0} وأنت على شبكة الجهاز نفسها.', [iso(host)]),
+        ),
       DeviceWebFailure.unreachable => (
           LucideIcons.wifiOff300,
           tl('الجهاز ما ردّ'),
@@ -1197,12 +1374,13 @@ class _Failed extends StatelessWidget {
                     icon: const Icon(LucideIcons.rotateCw300, size: 16),
                     label: Text(tl('إعادة المحاولة')),
                   ),
-                  OutlinedButton.icon(
-                    key: const ValueKey('device-web-failed-browser'),
-                    onPressed: onBrowser,
-                    icon: const Icon(LucideIcons.externalLink300, size: 16),
-                    label: Text(tl('افتح بالمتصفح')),
-                  ),
+                  if (onBrowser != null)
+                    OutlinedButton.icon(
+                      key: const ValueKey('device-web-failed-browser'),
+                      onPressed: onBrowser,
+                      icon: const Icon(LucideIcons.externalLink300, size: 16),
+                      label: Text(tl('افتح بالمتصفح')),
+                    ),
                 ],
               ),
             ],

@@ -6,6 +6,7 @@ import '../../../core/widgets/sheet_scaffold.dart';
 import '../../../theme/colors.dart';
 import '../device_web_logins.dart';
 import '../device_web_screen.dart';
+import '../device_web_windows.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// عنوان الجهاز (IP) رابطاً: النقر يفتح واجهة إدارته (`http://IP`) — داخل التطبيق ([DeviceWebScreen]) على أندرويد والآيفون
@@ -84,6 +85,12 @@ class DeviceIpLink extends StatelessWidget {
     final url = urlFor(ip);
     if (url == null) return;
     if (!DeviceWebScreen.supported) return open(context, ip);
+    // ويندوز بلا Edge المدمج (WebView2) ⇒ المتصفّح الخارجيّ كما كان
+    if (DeviceWebScreen.checkWindowsRuntime && !await WindowsWeb.available()) {
+      if (context.mounted) return open(context, ip);
+      return;
+    }
+    if (!context.mounted) return;
     await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
       builder: (_) => DeviceWebScreen(
         url: url,
