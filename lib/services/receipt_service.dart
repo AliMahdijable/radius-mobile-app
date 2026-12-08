@@ -50,15 +50,19 @@ class ReceiptService {
     num? partialAmount,
     String? packageName,
     int? packageId,
+    // «زيادة الآجل» (٩ ديسمبر): ما طبّقه الخادم فوق [price] — «المبلغ» = السعر + الزيادة وسطرها تحته؛ و«سعر الباقة» [price] وحده
+    num? creditFee,
   }) {
     final f = ReceiptFacts.take(sub.idx, companyKey: sub.companyKey);
+    final fee = creditFee != null && creditFee > 0 ? creditFee : null;
     return _emit(
       ReceiptKind.activation,
       sub,
       packageName: packageName,
       packageId: packageId,
       packagePrice: price,
-      amount: price,
+      amount: fee == null ? price : price + fee,
+      creditFee: fee,
       pay: pay,
       partialAmount: pay == ReceiptPay.partial ? partialAmount : null,
       expiration: f?.expiration,
@@ -146,6 +150,7 @@ class ReceiptService {
         partialAmount: r.pay == ReceiptPay.partial ? r.partialAmount : null,
         newBalance: r.newBalance,
         discount: kind == ReceiptKind.payment ? r.discount : null,
+        creditFee: kind == ReceiptKind.activation ? r.creditFee : null,
         qrUrl: qr,
         // «أصدره» من أصدره أوّلاً — لا اسم من يطبع الآن
         issuer: r.issuer,
@@ -254,11 +259,14 @@ class ReceiptService {
     int? remainingDays,
     num? newBalance,
     num? discount,
+    num? creditFee,
   }) async {
     try {
       final key = sub.companyKey;
       // «تسديد بخصم»: وصل التسديد وحده، وبخصمٍ موجب وحده (غيره ⇒ الوصل وحمولته كما كانا)
       final disc = kind == ReceiptKind.payment && discount != null && discount > 0 ? discount : null;
+      // «زيادة الآجل»: وصل التفعيل وحده، وبزيادةٍ موجبة وحدها (غيرها ⇒ الوصل وحمولته كما كانا)
+      final fee = kind == ReceiptKind.activation && creditFee != null && creditFee > 0 ? creditFee : null;
       final merged = MergedMode.companyOf(key);
       final idx = sub.idx;
       // شركة المشترك صراحةً (CompanyRoute.pin): بلا مفتاح ⇒ المفتوحة — لا قسمٌ ظاهرٌ لغيرها، ولا كتابةٌ ضمنيّة على مشترك
@@ -311,6 +319,7 @@ class ReceiptService {
                       if (partialAmount != null) 'partialAmount': partialAmount,
                       if (newBalance != null) 'newBalance': newBalance,
                       if (disc != null) 'discount': disc,
+                      if (fee != null) 'creditFee': fee,
                       if (issuerOf(look, id.issuer) != null) 'issuer': issuerOf(look, id.issuer),
                     },
                   }));
@@ -335,6 +344,7 @@ class ReceiptService {
         partialAmount: partialAmount,
         newBalance: newBalance,
         discount: disc,
+        creditFee: fee,
         qrUrl: qr,
         issuer: issuerOf(look, id.issuer),
       );

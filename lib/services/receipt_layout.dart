@@ -22,7 +22,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// نقيّ: لا ساعة ولا شبكة ولا واجهة — الوقت والرقم يصلان نصّاً جاهزاً، وما لا يُفهم من التصميم افتراضيّ (لا رمي أبداً).
 
 /// بصمة sha256 لملفّ التثبيت المشترك — هي نفسها `RECEIPT_FIXTURES_SHA256` في الموقع.
-const String receiptFixturesSha256 = '0cbd0ff04476b3b9d28421bbfcde06c9899a60a3c45ba552f420b5697c0b6187';
+const String receiptFixturesSha256 = 'da91f8251aebec90219e9ebf0e8c7c0278d68b772d06dd2550fb5090bcbfad9f';
 
 // ───────────────────────── الثوابت المشتركة (tokens في ملفّ التثبيت) ─────────────────────────
 
@@ -190,6 +190,12 @@ ReceiptFieldDef? receiptFieldDefOf(String id) => receiptFieldDefs[id] ?? receipt
 
 /// تسمياتٌ افتراضيّة تتغيّر بالحال (ما لم يكتب الوكيل تسميته).
 const Map<String, String> receiptLabelVariants = {'amount_payment': 'المبلغ المسدَّد', 'balance_zero': 'الرصيد'};
+
+/// «زيادة الآجل» (٩ ديسمبر ٢٠٢٦ — بند العقد 35؛ = CREDIT_FEE_ROW في الموقع): صفٌّ يلي صفّ «المبلغ» في وصل التفعيل حين أُضيفت
+/// الزيادة (المبلغ يشملها أصلاً). ليس حقلاً في المصمّم (لا يُخفى ولا يُسمّى ولا يُنقل وحده — يتبع المبلغ، وبلا صفّ مبلغٍ لا صفّ له).
+const String receiptCreditFeeRowId = 'credit_fee';
+final String receiptCreditFeeLabel = tl('زيادة الآجل');
+const List<String> receiptCreditFeeKinds = ['activation'];
 
 const List<String> receiptSectionIds = ['subscriber', 'package', 'transaction', 'sale_customer', 'sale_items', 'sale_totals'];
 
@@ -702,6 +708,13 @@ Map<String, Object?> receiptLayoutTokens() => {
       'FIELD_IDS': receiptFieldIds,
       'FIELD_DEFS': {for (final e in receiptFieldDefs.entries) e.key: e.value.toJson()},
       'LABEL_VARIANTS': receiptLabelVariants,
+      'CREDIT_FEE_ROW': {
+        'id': receiptCreditFeeRowId,
+        'label': receiptCreditFeeLabel,
+        'bold': true,
+        'ltr': false,
+        'kinds': receiptCreditFeeKinds,
+      },
       'SECTION_IDS': receiptSectionIds,
       'SECTION_TITLES': receiptSectionTitles,
       'DEFAULT_TITLES': receiptDefaultTitles,
@@ -1191,6 +1204,7 @@ class ReceiptInput {
     this.partialAmount,
     this.newBalance,
     this.discount,
+    this.creditFee,
     this.sale,
   });
 
@@ -1225,6 +1239,10 @@ class ReceiptInput {
 
   /// «تسديد بخصم» (بند 33): ما خُصم من دين المشترك مع هذا التسديد — موجب؛ null/≤0 = بلا خصم. وصل التسديد وحده.
   final num? discount;
+
+  /// «زيادة الآجل» (بند 35): ما أُضيف على سعر هذا التفعيل لأنّه يبقى فيه دين — داخل [amount] أصلاً؛ موجب، وnull/≤0 = بلا زيادة.
+  /// وصل التفعيل وحده.
+  final num? creditFee;
   final ReceiptInputSale? sale;
 
   static String? _s(Object? v) => v is String ? v : (v is num && v.isFinite ? _jsNum(v) : null);
@@ -1260,6 +1278,7 @@ class ReceiptInput {
       partialAmount: _num(j['partialAmount']),
       newBalance: _num(j['newBalance']),
       discount: _num(j['discount']),
+      creditFee: _num(j['creditFee']),
       sale: sale is Map
           ? ReceiptInputSale(
               lines: [
@@ -2079,6 +2098,12 @@ class ReceiptResolver {
     final pay = receiptPaymentLabels.containsKey(input.paymentType) ? input.paymentType : null;
     final actExt = kind == 'activation' || kind == 'extension';
     final disc = _num(input.discount);
+    final fee = _num(input.creditFee);
+
+    /// «زيادة الآجل» (بند 35): صفّها يلي صفّ المبلغ أينما طُبع — null بلا زيادة أو لغير التفعيل.
+    final RRow? feeRow = receiptCreditFeeKinds.contains(kind) && fee != null && fee > 0
+        ? RRow(id: receiptCreditFeeRowId, label: receiptCreditFeeLabel, value: money(fee), ltr: false, bold: true, scale: 1)
+        : null;
 
     /// صفّ الحقل في هذا الوصل (أهليّته بالنوع والقيمة كما كانت) أو null. المحجوزة null، إلّا «الخصم» بوصل التسديد بخصم (بند 33).
     RRow? rowFor(String id) {
@@ -2210,6 +2235,7 @@ class ReceiptResolver {
             final r = rowFor(id);
             if (r != null) rows.add(r);
             if (id == 'amount' && r != null && discRow != null && amountHome == sid) rows.add(discRow);
+            if (id == 'amount' && r != null && feeRow != null) rows.add(feeRow);
           }
           if (rows.isNotEmpty) blocks.add(sectionBlock(sid, rows));
         }
@@ -2445,6 +2471,7 @@ class ReceiptResolver {
           partialAmount: i.partialAmount,
           newBalance: i.newBalance,
           discount: i.discount,
+          creditFee: i.creditFee,
           sale: i.sale,
         );
 }

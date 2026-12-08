@@ -92,6 +92,7 @@ class ReceiptDoc {
     this.partialAmount,
     this.newBalance,
     this.discount,
+    this.creditFee,
     this.qrUrl,
     this.issuer,
     this.sale,
@@ -126,6 +127,10 @@ class ReceiptDoc {
   /// «تسديد بخصم» (٨ ديسمبر): ما خصمه الخادم مع هذا التسديد (ردّه `data.discount`) — سطر «الخصم» تحت المبلغ المسدَّد.
   /// null/٠ ⇒ الوصل كما كان. وصل التسديد وحده.
   final num? discount;
+
+  /// «زيادة الآجل» (٩ ديسمبر): ما أُضيف على سعر هذا التفعيل لأنّه بالدين — داخل [amount] أصلاً؛ سطر «زيادة الآجل» تحت المبلغ.
+  /// null/٠ ⇒ الوصل كما كان. وصل التفعيل وحده.
+  final num? creditFee;
   final String? qrUrl;
 
   /// «أصدره: …» — اسم الموظّف إن طبع موظّف، وإلّا يوزر المدير.
@@ -160,6 +165,11 @@ class ReceiptDoc {
     if (kind == ReceiptKind.activation || kind == ReceiptKind.extension) {
       if (pay != null) rows.add((tl('طريقة الدفع'), pay!.label, null));
       if (amount != null) rows.add((tl('المبلغ'), ReceiptPdf.money(amount!), null));
+      // «زيادة الآجل»: تحت المبلغ (يشملها) — بلا زيادةٍ لا شيء (بصمات v1 كما هي)
+      final f = creditFee;
+      if (kind == ReceiptKind.activation && amount != null && f != null && f > 0) {
+        rows.add((tl('زيادة الآجل'), ReceiptPdf.money(f), null));
+      }
       if (pay == ReceiptPay.partial && partialAmount != null) {
         rows.add((tl('المدفوع نقداً'), ReceiptPdf.money(partialAmount!), null));
       }

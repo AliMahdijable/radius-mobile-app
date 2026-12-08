@@ -1119,8 +1119,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         setState(() => _printingReceipt = true);
         final printed = await ReceiptService.printActivation(
           sub: widget.sub,
-          // «زيادة الآجل»: ما على المشترك (السعر + الزيادة) كما طبّقه الخادم
-          price: _elChargePrice + elFee,
+          // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته
+          price: _elChargePrice,
+          creditFee: elFee,
           pay: _receiptPay,
           partialAmount: _partialAmount,
           packageName: _elSelectedPkg?['name']?.toString() ?? _profileName,
@@ -1225,11 +1226,12 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // 2026-07-13: طباعة تلقائية بعد النجاح لو الـcheckbox مُفعَّل.
     if (_printReceiptChecked) {
       setState(() => _printingReceipt = true);
-      // «زيادة الآجل»: ما على المشترك (السعر + الزيادة) كما طبّقه الخادم — «عرض الشهرين» بلا زيادة
-      final effPrice = _offerMode ? soldPrice : (_effectivePrice > 0 ? _effectivePrice : _userPrice) + feeSent;
+      final effPrice = _offerMode ? soldPrice : (_effectivePrice > 0 ? _effectivePrice : _userPrice);
       final printed = await ReceiptService.printActivation(
         sub: widget.sub,
         price: effPrice,
+        // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته — «عرض الشهرين» بلا زيادة
+        creditFee: feeSent,
         pay: _receiptPay,
         partialAmount: _partialAmount,
         packageName: _offerMode ? [_profileName, _offerName].where((e) => e.trim().isNotEmpty).join(' — ') : _profileName,
@@ -2768,8 +2770,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       setState(() => _printingReceipt = true);
       final printed = await ReceiptService.printActivation(
         sub: widget.sub,
-        // «زيادة الآجل»: ما على المشترك (السعر + الزيادة) كما طبّقه الخادم
-        price: _elChargePrice + fxFee,
+        // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته
+        price: _elChargePrice,
+        creditFee: fxFee,
         pay: _kitCust && !_custSale ? ReceiptPay.wallet : _receiptPay,
         partialAmount: _kitCust && !_custSale ? null : _partialAmount,
         packageName: _elSelectedPkg?['name']?.toString() ?? _profileName,

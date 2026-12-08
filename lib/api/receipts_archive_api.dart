@@ -249,6 +249,7 @@ class ArchivedReceipt {
     this.partialAmount,
     this.newBalance,
     this.discount,
+    this.creditFee,
     this.issuer,
     this.companyKey,
   });
@@ -286,6 +287,9 @@ class ArchivedReceipt {
 
   /// «تسديد بخصم»: خصم التسديد كما طُبع (أو من سطر العمليّة لوصلٍ يصدر لاحقاً) — خادمٌ أقدم بلا الحقل ⇒ null.
   final num? discount;
+
+  /// «زيادة الآجل»: زيادة التفعيل كما طُبعت (أو من سطر العمليّة لوصلٍ يصدر لاحقاً) — خادمٌ أقدم بلا الحقل ⇒ null.
+  final num? creditFee;
 
   /// «أصدره» كما حُفظ: الاسم المختار يومها، ثمّ يوزر الموظّف، ثمّ يوزر المدير.
   final String? issuer;
@@ -327,6 +331,7 @@ class ArchivedReceipt {
       partialAmount: _numOrNull(j['partial_amount']),
       newBalance: _numOrNull(j['new_balance']),
       discount: switch (_numOrNull(j['discount'])) { final num d when d > 0 => d, _ => null },
+      creditFee: switch (_numOrNull(j['credit_fee'])) { final num d when d > 0 => d, _ => null },
       issuer: _str(iss['name']) ?? _str(iss['employee_username']) ?? _str(iss['manager_username']),
       companyKey: companyKey,
     );
