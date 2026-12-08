@@ -913,8 +913,9 @@ class _NativeScale extends StatelessWidget {
       builder: (context, _, __) => LayoutBuilder(builder: (context, c) {
         final s = DeskUiScale.current;
         if ((s - 1).abs() < 0.001 || !c.hasBoundedWidth || !c.hasBoundedHeight || s <= 0) return child;
+        // من البداية (يمين العربيّة): المنظر يملأ مكانه تماماً فالربط بين نقطةٍ فيه ونقطةٍ على الشاشة واحدٌ أيّاً كانت الزاوية
         return OverflowBox(
-          alignment: Alignment.topLeft,
+          alignment: AlignmentDirectional.topStart,
           minWidth: c.maxWidth * s,
           maxWidth: c.maxWidth * s,
           minHeight: c.maxHeight * s,
@@ -922,7 +923,7 @@ class _NativeScale extends StatelessWidget {
           child: Transform.scale(
             key: const ValueKey('device-web-native-scale'),
             scale: 1 / s,
-            alignment: Alignment.topLeft,
+            alignment: AlignmentDirectional.topStart,
             child: child,
           ),
         );
