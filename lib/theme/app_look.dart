@@ -3,7 +3,7 @@ import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show LiquidGlassWidgets;
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart' show GlassQuality, LiquidGlassWidgets;
 
 import 'look.dart';
 
@@ -151,4 +151,22 @@ class _AppLookScopeState extends State<AppLookScope> {
         brightnessResolver: Theme.maybeBrightnessOf,
         child: LookBackdrop(child: widget.child),
       );
+}
+
+/// مظلّلات «الزجاج السائل» — أين تُحمَّل وتُرسم (٩ ديسمبر ٢٠٢٦، بلاغ المالك بالفيديو: التطبيق يعلق على الشعار ثمّ «لا يستجيب»،
+/// وإعادة التثبيت تنفع مرّة ولا تنفع مرّة).
+///
+/// منذ 3.0.34 (203) كان الإقلاع يحمّل مظلّلات الزجاج الستّ لكلّ مستخدم (ولو لم يختر «زجاجي»)، وImpeller على أندرويد يترجم كلّ
+/// مظلّلٍ على خيط الرسم ويقف حتى ينتهي السائق منه (`RuntimeEffectContents::RegisterShader` ⇒ `future.get()`) — أوّل إطارٍ خلفه.
+/// هواتف PowerVR GE8320 (Infinix Hot 30 Play، Galaxy A04e…) تعلق فيه: Crashlytics ANR `32eed8da…` وعائلته (الخيط الرئيسيّ ينتظر
+/// خيط الرسم في `nativeSurfaceDestroyed`)، صفرٌ قبل 203.
+///
+/// على أندرويد إذن: لا تحميل عند الإقلاع، والزجاج بالجودة الدنيا ([GlassQuality.minimal] = ضبابٌ بلا أيّ مظلّلٍ مخصّص — المكتبة
+/// تتخطّى المظلّلات كلّها بها، والعدسة بالجودة العليا وحدها). الآيفون والماك والويندوز كما كانت حرفاً.
+abstract final class GlassShaders {
+  /// تُحمَّل مظلّلات الزجاج وتُرسم بها؟ كلّ منصّةٍ عدا أندرويد.
+  static bool get allowed => defaultTargetPlatform != TargetPlatform.android;
+
+  /// جودة أزرار «زجاجي» وشريطه: null = افتراض المكتبة (كما كان)، وأندرويد [GlassQuality.minimal].
+  static GlassQuality? get quality => allowed ? null : GlassQuality.minimal;
 }

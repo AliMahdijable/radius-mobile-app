@@ -20,6 +20,7 @@ import '../core/widgets/design_sheet.dart';
 import '../core/widgets/permission_locked.dart';
 import '../services/provider_limits.dart';
 import '../theme/colors.dart';
+import '../theme/app_look.dart' show GlassShaders;
 import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
@@ -772,6 +773,8 @@ class _LiquidNavBar extends StatelessWidget {
     final bar = GlassTabBar.bottom(
       tabs: tabs,
       settings: platter,
+      // أندرويد: ضبابٌ بلا مظلّلات (تجمّد الإقلاع على PowerVR — [GlassShaders])؛ غيره كما كان
+      quality: GlassShaders.quality,
       selectedIndex: current < 2 ? current : current + 1,
       onTabSelected: (i) {
         if (i == 2) {
@@ -816,6 +819,7 @@ class _LiquidNavBar extends StatelessWidget {
               borderRadius: R.card,
               style: GlassButtonStyle.prominent,
               tintColor: AppColors.brand,
+              quality: GlassShaders.quality,
               semanticLabel: tl('إضافة'),
             ),
           ),
@@ -974,6 +978,7 @@ class _SearchPill extends StatelessWidget {
           onTap();
         },
         size: 44,
+        quality: GlassShaders.quality,
         semanticLabel: tl('بحث'),
       );
     }

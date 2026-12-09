@@ -18,6 +18,7 @@ import '../services/inbox_service.dart';
 import '../services/linked_companies.dart';
 import '../services/permissions_service.dart';
 import '../theme/colors.dart';
+import '../theme/app_look.dart' show GlassShaders;
 import '../theme/look.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
@@ -351,6 +352,8 @@ class TopActionChip extends StatelessWidget {
             icon: Icon(icon, size: 20, color: locked ? LockedStyle.glyph : iconColor ?? AppColors.textHi),
             onPressed: tap,
             size: side,
+            // أندرويد: ضبابٌ بلا مظلّلات (تجمّد الإقلاع على PowerVR — [GlassShaders])؛ غيره كما كان
+            quality: GlassShaders.quality,
           )
         : SizedBox(
       width: side,
