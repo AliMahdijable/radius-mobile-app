@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/debt_cutoff_api.dart';
+import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/core/widgets/design_sheet.dart' show SheetFooterBar;
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/reports/debt_cutoff_exempt_sheet.dart';
@@ -172,6 +173,21 @@ void main() {
           {'idx': null, 'username': 'sara'},
         ],
       });
+    });
+
+    test('بحثٌ محلّيّ في قائمةٍ كاملة (حسابٌ لا يُرقَّم): اليوزر أو الاسم بلا حالة أحرف، وأوّل العشرين', () {
+      final rows = [
+        (idx: '1', username: 'Ali.One', name: 'علي كريم'),
+        (idx: '2', username: 'sara', name: 'سارة علي'),
+        (idx: null, username: 'zed', name: ''),
+      ];
+      expect(dcMatchSubscribers(rows, 'ali').map((r) => r.username).toList(), ['Ali.One']);
+      expect(dcMatchSubscribers(rows, 'علي').map((r) => r.username).toList(), ['Ali.One', 'sara']);
+      expect(dcMatchSubscribers(rows, ' ZED ').single.idx, isNull);
+      expect(dcMatchSubscribers(rows, 'nope'), isEmpty);
+      final many = [for (var i = 0; i < 45; i++) (idx: '$i', username: 'u$i', name: '')];
+      expect(dcMatchSubscribers(many, 'u').length, 20);
+      expect(dcMatchSubscribers(many, 'u', limit: 5).last.username, 'u4');
     });
 
     test('بحثٌ داخل قائمة «لا يطفى»: بالاسم واليوزر والسبب بلا حالة أحرف، والفارغ = الكلّ', () {
@@ -563,6 +579,69 @@ void main() {
       expect(t.getRect(k('dc-exempt-item-a5')).top, greaterThan(t.getRect(k('dc-exempt-item-a4')).top), reason: 'عمودٌ واحد');
       expect(find.descendant(of: k('dc-exempt-item-a4'), matching: find.text('رجّعه')), findsOneWidget);
       expect(find.descendant(of: k('dc-exempt-item-a4'), matching: find.byTooltip('رجّعه ضمن الإيقاف')), findsOneWidget);
+      await end(t);
+    });
+
+    testWidgets('«نطاق العرض» (الخادم يرفض الصفحة 409 PAGED_SCOPE): البحث في القائمة الكاملة لا رسالة الرفض، وتُجلب مرّةً لا مع كلّ حرف', (t) async {
+      // بلاغ المالك (٩ ديسمبر، بصورة): «نطاق العرض مفعّلٌ لهذا الحساب — تُعرض القائمة الكاملة» مكان النتائج
+      FlutterSecureStorage.setMockInitialValues({'auth.token': 'tok'});
+      SubscribersApi.clearAllCaches();
+      addTearDown(SubscribersApi.clearAllCaches);
+      server.pagedScope = true;
+      await open(t, height: 3200);
+      await tap(t, k('dc-exempt-toggle'));
+      await tap(t, k('dc-exempt-add'));
+      await t.enterText(k('dc-add-search'), 'ali');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      await settle(t);
+      expect(k('dc-add-error'), findsNothing, reason: 'لا رسالة الرفض');
+      expect(find.textContaining('نطاق العرض مفعّل'), findsNothing);
+      expect([for (final u in ['ali.new', 'ali.two', 'zainab']) k('dc-add-hit-$u').evaluate().length], [1, 1, 0]);
+      expect(textOf(t, k('dc-add-hit-ali.new')), 'علي جديد ali.new');
+      // بالاسم العربيّ من القائمة نفسها — بلا جلبٍ ثانٍ
+      await t.enterText(k('dc-add-search'), 'زينب');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      expect([for (final u in ['ali.new', 'zainab']) k('dc-add-hit-$u').evaluate().length], [0, 1]);
+      expect(server.fullLists, 1, reason: 'القائمة الكاملة مرّةً واحدة (ذاكرتها)');
+      // والمختار منها يُحفظ برقمه ويوزره
+      await tap(t, k('dc-add-hit-zainab'));
+      await tap(t, find.descendant(of: k('dc-add-next'), matching: find.text('التالي: المدّة والسبب (1)')));
+      await save(t);
+      expect(server.acts.last.$2, {'idx': '73', 'username': 'zainab', 'on': true});
+      await end(t);
+    });
+
+    testWidgets('«نطاق العرض» والقائمة الكاملة تتعذّر: السبب يُقال (لا «لا نتائج» كأنّ المشترك غير موجود)', (t) async {
+      FlutterSecureStorage.setMockInitialValues({'auth.token': 'tok'});
+      SubscribersApi.clearAllCaches();
+      addTearDown(SubscribersApi.clearAllCaches);
+      server
+        ..pagedScope = true
+        ..failFullList = true;
+      await open(t, height: 3200);
+      await tap(t, k('dc-exempt-toggle'));
+      await tap(t, k('dc-exempt-add'));
+      await t.enterText(k('dc-add-search'), 'ali');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      await settle(t);
+      expect(k('dc-add-none'), findsNothing);
+      expect(k('dc-add-error'), findsOneWidget);
+      expect(textOf(t, k('dc-add-error')), isNotEmpty);
+      await end(t);
+    });
+
+    testWidgets('شركةٌ تردّ قائمتها كاملةً بلا ترقيم: البحث يُصفّى هنا (لا تُعرض القائمة كلّها)', (t) async {
+      server.unpaged = true;
+      await open(t, height: 3200);
+      await tap(t, k('dc-exempt-toggle'));
+      await tap(t, k('dc-exempt-add'));
+      await t.enterText(k('dc-add-search'), 'ALI.T');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      expect([for (final u in ['ali.new', 'ali.two', 'zainab']) k('dc-add-hit-$u').evaluate().length], [0, 1, 0], reason: 'بلا حالة أحرف');
       await end(t);
     });
 

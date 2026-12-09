@@ -6,6 +6,7 @@ import '../core/util/format.dart';
 import '../widgets/delivery_channels.dart';
 import 'api_client.dart';
 import 'company_route.dart';
+import 'subscribers_api.dart';
 
 /// «إيقاف المدينين» (٢٨ نوفمبر — المالك: «يطفى بعد كذا مدة… كل هاي لازم يصير بشكل عمليات اختيارية» ⇒ «تمام» على «يسألك أوّل»؛
 /// ٢٩ نوفمبر: «واضف تحديد ايام معينه هم»، ثمّ «كمل التطبيق»).
@@ -706,6 +707,17 @@ class DcExemptTarget {
 /// أقصى ما يُضاف بالبحث بدفعةٍ واحدة (الخادم يقبل حتى ٥٠٠).
 const int dcAddMax = 50;
 
+/// بحثٌ محلّيّ في قائمةٍ كاملة (حسابٌ لا يُرقَّم — «نطاق العرض»، أو شركةٌ بلا ترقيم): اليوزر أو الاسم يحوي النصّ بلا حالة أحرف — أوّل
+/// [limit] (كصفحة الخادم).
+List<({String? idx, String username, String name})> dcMatchSubscribers(List<({String? idx, String username, String name})> rows, String q, {int limit = 20}) {
+  final k = q.trim().toLowerCase();
+  if (k.isEmpty) return rows.take(limit).toList();
+  return [
+    for (final r in rows)
+      if (r.username.toLowerCase().contains(k) || r.name.toLowerCase().contains(k)) r,
+  ].take(limit).toList();
+}
+
 /// بحثٌ داخل قائمة «لا يطفى»: بالاسم أو اليوزر أو السبب (بلا حالة أحرف) — كالموقع.
 List<DcExemptItem> dcFilterExempt(List<DcExemptItem> items, String q) {
   final k = q.trim().toLowerCase();
@@ -1034,7 +1046,12 @@ class DebtCutoffApi {
     }
   }
 
-  /// «أضف مشتركاً بالبحث» لقائمة «لا يطفى» (البند ١): بحث الشركة نفسه (صفحةٌ من ٢٠) ⇒ [(idx, username, name)].
+  /// «أضف مشتركين بالبحث» لقائمة «لا يطفى» (البند ١): بحث الشركة نفسه (صفحةٌ من ٢٠) ⇒ [(idx, username, name)].
+  ///
+  /// ٩ ديسمبر (بلاغ المالك بصورة: «نطاق العرض مفعّلٌ لهذا الحساب — تُعرض القائمة الكاملة» بدل النتائج): حسابٌ بـ«نطاق العرض» يخفي مدراء لا
+  /// يُرقَّم — الخادم يرفض الصفحة (409 PAGED_SCOPE)، فالبحث يجري هنا في **قائمته الكاملة** نفسها التي تعرضها شاشة المشتركين
+  /// ([SubscribersApi.loadAll] بذاكرتها — فلا جلبٌ جديد مع كلّ حرف). وشركةٌ تردّ قائمتها كاملةً بلا ترقيم (paged ليست true) يُبحث فيها
+  /// هنا كذلك؛ والمرقَّمة صفوفها كما بحثها الخادم.
   static Future<DcResult<List<({String? idx, String username, String name})>>> searchSubscribers(String q) async {
     const fb = 'تعذّر البحث — أعد المحاولة';
     try {
@@ -1042,16 +1059,24 @@ class DebtCutoffApi {
       final r = await CompanyRoute.runOpen(
           () => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/subscribers', queryParameters: {'page': 1, 'size': 20, 'tab': 'all', 'q': q}));
       final b = r.data ?? const {};
-      if (b['success'] != true || b['data'] is! List) return _refused(b, fb);
-      return DcResult(data: [
-        for (final x in b['data'] as List)
-          if (x is Map && _str(x['username']) != null)
-            (
-              idx: _str(x['idx']),
-              username: _str(x['username'])!,
-              name: '${_str(x['firstname']) ?? ''} ${_str(x['lastname']) ?? ''}'.trim(),
-            ),
-      ]);
+      if (b['success'] == true && b['data'] is List) {
+        final rows = [
+          for (final x in b['data'] as List)
+            if (x is Map && _str(x['username']) != null)
+              (
+                idx: _str(x['idx']),
+                username: _str(x['username'])!,
+                name: '${_str(x['firstname']) ?? ''} ${_str(x['lastname']) ?? ''}'.trim(),
+              ),
+        ];
+        return DcResult(data: b['paged'] == true ? rows : dcMatchSubscribers(rows, q));
+      }
+      if (b['code'] == 'PAGED_SCOPE') {
+        final all = await CompanyRoute.runOpen(SubscribersApi.loadAll);
+        if (all == null) return DcResult(message: SubscribersApi.lastListError ?? fb);
+        return DcResult(data: dcMatchSubscribers([for (final s in all) (idx: s.idx, username: s.username, name: s.fullName.trim())], q));
+      }
+      return _refused(b, fb);
     } catch (e) {
       return _fail(e, fb);
     }

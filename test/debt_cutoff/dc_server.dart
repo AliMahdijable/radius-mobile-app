@@ -59,6 +59,17 @@ class DcFakeServer implements HttpClientAdapter {
   /// وصل من استعلامات، وتعذّره.
   final searches = <Map<String, dynamic>>[];
   bool failSearch = false;
+
+  /// «نطاق العرض» (حسابٌ يخفي مدراء لا يُرقَّم): الصفحة مرفوضة 409 PAGED_SCOPE كالخادم (وسؤال الحجم page=1&size=1 يُجاب «لا يرقّم»)،
+  /// والقائمة الكاملة (بلا page) تأتي كلّها — [fullLists] كم مرّةً جُلبت.
+  bool pagedScope = false;
+  int fullLists = 0;
+
+  /// القائمة الكاملة تتعذّر (ساس الشركة لا يستجيب) — بنصّ الخادم.
+  bool failFullList = false;
+
+  /// شركةٌ بلا ترقيم: تتجاهل page/q وتردّ قائمتها كاملة (بلا paged).
+  bool unpaged = false;
   List<Map<String, dynamic>> subscribers = [
     {'idx': '71', 'username': 'ali.new', 'firstname': 'علي', 'lastname': 'جديد'},
     {'idx': '72', 'username': 'ali.two', 'firstname': '', 'lastname': ''},
@@ -181,10 +192,26 @@ class DcFakeServer implements HttpClientAdapter {
         if (failSearch) {
           status = 409;
           body = {'success': false, 'message': 'تعذّر جلب المشتركين — أعد المحاولة'};
+        } else if (o.queryParameters['page'] == null || unpaged) {
+          fullLists += 1;
+          if (failFullList) {
+            status = 503;
+            body = {'success': false, 'message': 'ساس الشركة لا يستجيب الآن — أعد المحاولة بعد قليل'};
+          } else {
+            body = {'success': true, 'data': subscribers};
+          }
+        } else if (pagedScope) {
+          if ('${o.queryParameters['size']}' == '1') {
+            body = {'success': true, 'paged': false, 'view_scope': true, 'data': []};
+          } else {
+            status = 409;
+            body = {'success': false, 'code': 'PAGED_SCOPE', 'message': 'نطاق العرض مفعّلٌ لهذا الحساب — تُعرض القائمة الكاملة'};
+          }
         } else {
           final q = '${o.queryParameters['q'] ?? ''}'.toLowerCase();
           body = {
             'success': true,
+            'paged': true,
             'data': [
               for (final x in subscribers)
                 if ('${x['username']} ${x['firstname']} ${x['lastname']}'.toLowerCase().contains(q)) x,
