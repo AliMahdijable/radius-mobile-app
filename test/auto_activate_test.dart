@@ -5,7 +5,6 @@ import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/core/widgets/permission_locked.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/auto_activate/auto_activate_screen.dart';
-import 'package:rad_mysvcs/screens/auto_activate/auto_activate_sheet.dart';
 import 'package:rad_mysvcs/screens/subscribers/subscriber_detail_screen.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
