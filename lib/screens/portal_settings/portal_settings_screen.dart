@@ -14,6 +14,8 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'widgets/ad_image.dart';
 import 'widgets/ads_tab.dart';
+import 'widgets/office_image.dart';
+import 'widgets/office_section.dart';
 import 'widgets/agent_code_tab.dart';
 import 'widgets/package_image.dart';
 import 'widgets/services_tab.dart';
@@ -37,13 +39,28 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// يمكن أن يُمنحه، ومخفيّان عن موظّف ايرث لنك (لا يُمنح له — [permShown])،
 /// فيبقى له تبويب الرمز وحده بلا شريط تبويبات.
 class PortalSettingsScreen extends StatefulWidget {
-  const PortalSettingsScreen({super.key, this.packageImagePicker = pickPackageImage, this.adImagePicker = pickAdImage});
+  const PortalSettingsScreen({
+    super.key,
+    this.packageImagePicker = pickPackageImage,
+    this.adImagePicker = pickAdImage,
+    this.officePhotoPicker = pickOfficePhotos,
+    this.officeMapRenderer = renderOfficeMapImage,
+    this.officeLocator = officeCurrentPosition,
+    this.officeLiveMap = true,
+  });
 
   /// اختيار صورة الباقة وضغطها (١٧ نوفمبر) — الاختبارات تحقن بديلاً بلا معرض.
   final PackageImagePicker packageImagePicker;
 
   /// اختيار صورة الإعلان وضغطها (٩ ديسمبر، «الإعلانات») — كصورة الباقة.
   final AdImagePicker adImagePicker;
+
+  /// «موقع المكتب» (١٠ ديسمبر — widgets/office_section.dart): صور المكتب، وصورة الخريطة للمشترك، و«موقعي الحالي»، والخريطة
+  /// الحيّة قبل الحفظ — الاختبارات تحقن بدائل بلا معرضٍ ولا شبكةٍ ولا GPS.
+  final OfficePhotoPicker officePhotoPicker;
+  final OfficeMapRenderer officeMapRenderer;
+  final OfficeLocator officeLocator;
+  final bool officeLiveMap;
 
   /// «كل الشركات»: بغلاف قسمها (للعرض لكلّ شركة) — من «قوائم أخرى» ومن «طلبات التفعيل» معاً.
   static Widget mergedPage() => const MergedSection(
@@ -141,7 +158,17 @@ class _PortalSettingsScreenState extends State<PortalSettingsScreen>
               controller: tab,
               children: [
                 const AgentCodeTab(),
-                if (_canCustomize) const _InfoTab() else const _LockedTab(),
+                if (_canCustomize)
+                  _InfoTab(
+                    office: OfficeSection(
+                      photoPicker: widget.officePhotoPicker,
+                      mapRenderer: widget.officeMapRenderer,
+                      locator: widget.officeLocator,
+                      liveMap: widget.officeLiveMap,
+                    ),
+                  )
+                else
+                  const _LockedTab(),
                 if (_canCustomize)
                   _PackagesTab(picker: widget.packageImagePicker)
                 else
@@ -234,7 +261,10 @@ class _TabNotice extends StatelessWidget {
 // معلومات الشركة (Branding)
 // ═════════════════════════════════════════════
 class _InfoTab extends StatefulWidget {
-  const _InfoTab();
+  const _InfoTab({required this.office});
+
+  /// «موقع المكتب» تحت التواصل — بحفظه الخاصّ (لا يمسّ زرّ «حفظ» المعلومات)، ولا يظهر بعرض «كل الشركات».
+  final Widget office;
   @override
   State<_InfoTab> createState() => _InfoTabState();
 }
@@ -458,6 +488,7 @@ class _InfoTabState extends State<_InfoTab> {
               maxLength: 500,
               keyboardType: TextInputType.url,
             ),
+            if (!ro) widget.office,
           ],
         ),
 

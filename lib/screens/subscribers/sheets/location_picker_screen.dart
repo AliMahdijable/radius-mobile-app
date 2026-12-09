@@ -23,16 +23,26 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// - رفض إذن الموقع لا يغلق الشاشة — المدير يقدر يحرّك الخريطة بيده.
 /// - OpenStreetMap tiles = مجانيّة بلا مفتاح API، لكن نلتزم بشرط
 ///   الإسناد المرئي © OpenStreetMap.
+///
+/// «موقع المكتب» (١٠ ديسمبر ٢٠٢٦): [title] و[hint] لغير المشترك، و[satellite] يُظهر زرّ «قمر صناعي» (صور Esri مع أسماء
+/// الأماكن) ليؤشّر الوكيل على بنايته بالضبط — بلاها الشاشة كما كانت حرفاً.
 Future<LatLng?> showLocationPickerScreen(
   BuildContext context, {
   LatLng? initial,
+  String? title,
+  String? hint,
+  bool satellite = false,
 }) {
   return Navigator.of(context).push<LatLng>(
     MaterialPageRoute(
-      builder: (_) => _MapPickerScreen(initial: initial),
+      builder: (_) => _MapPickerScreen(initial: initial, title: title, hint: hint, satellite: satellite),
     ),
   );
 }
+
+const _satTiles = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const _satLabels =
+    'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 
 /// نقطة البدء الافتراضيّة — بغداد (~الكرادة). المدير قد يكون في
 /// أيّ محافظة، وعادة "موقعي الحالي" يُحرّك الخريطة فوراً. الـfallback
@@ -40,8 +50,11 @@ Future<LatLng?> showLocationPickerScreen(
 const _fallbackCenter = LatLng(33.3152, 44.3661);
 
 class _MapPickerScreen extends StatefulWidget {
-  const _MapPickerScreen({this.initial});
+  const _MapPickerScreen({this.initial, this.title, this.hint, this.satellite = false});
   final LatLng? initial;
+  final String? title;
+  final String? hint;
+  final bool satellite;
 
   @override
   State<_MapPickerScreen> createState() => _MapPickerScreenState();
@@ -52,6 +65,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
   late LatLng _center = widget.initial ?? _fallbackCenter;
   bool _locating = false;
   String? _error;
+  bool _sat = false;
 
   @override
   void initState() {
@@ -119,7 +133,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.appBar,
         elevation: 0,
-        title: Text(tl('اختر موقع المشترك'),
+        title: Text(widget.title ?? tl('اختر موقع المشترك'),
             style: AppType.buttonBold()),
         iconTheme: IconThemeData(color: AppColors.textHi),
         actions: [
@@ -151,15 +165,31 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
                     ),
                   ),
                   children: [
-                    TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      // شرط استعمال OSM: التعريف بالتطبيق. نفس القيمة
-                      // التي نستعملها في applicationId الأندرويد.
-                      userAgentPackageName: 'com.mysvcs.radMysvcs',
-                      maxZoom: 19,
-                    ),
-                    const _Attribution(),
+                    if (_sat) ...[
+                      TileLayer(
+                        urlTemplate: _satTiles,
+                        userAgentPackageName: 'com.mysvcs.radMysvcs',
+                        maxNativeZoom: 18,
+                        maxZoom: 19,
+                      ),
+                      TileLayer(
+                        urlTemplate: _satLabels,
+                        userAgentPackageName: 'com.mysvcs.radMysvcs',
+                        maxNativeZoom: 18,
+                        maxZoom: 19,
+                      ),
+                      const _Attribution(text: '© Esri'),
+                    ] else ...[
+                      TileLayer(
+                        urlTemplate:
+                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        // شرط استعمال OSM: التعريف بالتطبيق. نفس القيمة
+                        // التي نستعملها في applicationId الأندرويد.
+                        userAgentPackageName: 'com.mysvcs.radMysvcs',
+                        maxZoom: 19,
+                      ),
+                      const _Attribution(),
+                    ],
                   ],
                 ),
                 // دبّوس ثابت في المركز — خارج شجرة الخريطة حتى لا
@@ -172,6 +202,12 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
                     ),
                   ),
                 ),
+                if (widget.satellite)
+                  PositionedDirectional(
+                    start: 16,
+                    bottom: 20,
+                    child: _BaseToggle(sat: _sat, onChanged: (v) => setState(() => _sat = v)),
+                  ),
                 PositionedDirectional(
                   end: 16,
                   bottom: 16,
@@ -239,7 +275,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  tl('حرّك الخريطة حتى يقع الدبّوس على بيت المشترك'),
+                  widget.hint ?? tl('حرّك الخريطة حتى يقع الدبّوس على بيت المشترك'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: AppType.family,
@@ -302,23 +338,64 @@ class _Pin extends StatelessWidget {
   }
 }
 
-/// إسناد OpenStreetMap — شرط الرخصة.
-class _Attribution extends StatelessWidget {
-  const _Attribution();
+/// «خريطة» / «قمر صناعي» — لموقع المكتب وحده ([showLocationPickerScreen] satellite).
+class _BaseToggle extends StatelessWidget {
+  const _BaseToggle({required this.sat, required this.onChanged});
+  final bool sat;
+  final ValueChanged<bool> onChanged;
   @override
   Widget build(BuildContext context) {
-    return const Align(
+    Widget seg(bool v, IconData icon, String label) => InkWell(
+          key: ValueKey(v ? 'base-sat' : 'base-map'),
+          onTap: () => onChanged(v),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            color: sat == v ? AppColors.success.withValues(alpha: 0.12) : null,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, size: 15, color: sat == v ? AppColors.success : AppColors.textMid),
+              const SizedBox(width: 4),
+              Text(label,
+                  style: TextStyle(
+                    fontFamily: AppType.family,
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: sat == v ? AppColors.success : AppColors.textHi,
+                  )),
+            ]),
+          ),
+        );
+    return Material(
+      color: AppColors.surface,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(R.md),
+      clipBehavior: Clip.antiAlias,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        seg(false, LucideIcons.map300, tl('خريطة')),
+        seg(true, LucideIcons.satellite300, tl('قمر صناعي')),
+      ]),
+    );
+  }
+}
+
+/// إسناد OpenStreetMap — شرط الرخصة (وEsri للقمر الصناعيّ).
+class _Attribution extends StatelessWidget {
+  const _Attribution({this.text = '© OpenStreetMap'});
+  final String text;
+  @override
+  Widget build(BuildContext context) {
+    return Align(
       alignment: Alignment.bottomLeft,
       child: Padding(
-        padding: EdgeInsets.all(4),
+        padding: const EdgeInsets.all(4),
         child: DecoratedBox(
-          decoration: BoxDecoration(color: Color(0xB3FFFFFF)),
+          decoration: const BoxDecoration(color: Color(0xB3FFFFFF)),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             child: Text(
-              '© OpenStreetMap',
+              text,
               textDirection: TextDirection.ltr,
-              style: TextStyle(fontSize: 9.5, height: 1.2, color: Color(0xFF444444)),
+              style: const TextStyle(fontSize: 9.5, height: 1.2, color: Color(0xFF444444)),
             ),
           ),
         ),
