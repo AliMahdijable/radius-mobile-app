@@ -310,11 +310,25 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         await _load();
       });
 
-  /// «أضف مشتركاً بالبحث» (البند ١): بحث الشركة ⇒ المختار ⇒ ورقة «لا يطفى» له باليوزر ورقمه (من لا دين عليه يُستثنى مسبقاً).
+  /// «أضف مشتركين بالبحث» (البند ١؛ ٩ ديسمبر: «تحديد اكثر من شخص بنفس اللحضه يعني يضيف دفعه وحده ناس»): بحث الشركة ⇒ المحدَّدون ⇒
+  /// ورقة «لا يطفى» لهم — واحدٌ كصفحة المشترك ({idx, username})، وأكثر دفعةً واحدة ({targets}). من لا دين عليه يُستثنى مسبقاً.
   Future<void> _addExempt() async {
-    final h = await showDcAddExemptSheet(context);
-    if (h == null || !mounted) return;
-    await _openExempt(DcExemptTarget.subscriber(idx: h.idx, username: h.username), h.name.isNotEmpty ? h.name : h.username);
+    final hits = await showDcAddExemptSheet(
+      context,
+      exempt: {
+        for (final x in _exempts ?? const <DcExemptItem>[]) ...[(x.username ?? x.sub).toLowerCase(), if ((x.idx ?? '').isNotEmpty) '#${x.idx}'],
+      },
+    );
+    if (hits == null || hits.isEmpty || !mounted) return;
+    if (hits.length == 1) {
+      final h = hits.single;
+      await _openExempt(DcExemptTarget.subscriber(idx: h.idx, username: h.username), h.name.isNotEmpty ? h.name : h.username);
+    } else {
+      await _openExempt(
+        DcExemptTarget.targets([for (final h in hits) (idx: h.idx, username: h.username)]),
+        tl('{0} مشترك', [hits.length]),
+      );
+    }
   }
 
   void _toggleSelecting() {
@@ -652,9 +666,12 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
   }
 }
 
-/// بطاقة «لا يطفى»: كلّ المستثنين الآن (ومنهم من لا دين عليه) — مطويّةٌ بعددهم؛ السطر بالاسم واليوزر وحتى متى والسبب ومن ومتى ودينه،
-/// و«رجّعه ضمن الإيقاف» (مقفلٌ بمكانه بلا «إيقاف الحساب»).
-class _ExemptCard extends StatelessWidget {
+/// بطاقة «لا يطفى»: كلّ المستثنين الآن (ومنهم من لا دين عليه) — مطويّةٌ بعددهم.
+///
+/// ٩ ديسمبر (ملاحظة المالك على نسخة 207: «لو تسوي العرض اقل وتحسن عرض المشترك وتسوي بحث وتحديد اكثر من شخص بنفس اللحضه»): الصفوف
+/// صغيرة بشبكة (عمودٌ على الهاتف، وأكثر كلّما اتّسعت الشاشة — لا صفٌّ ممدودٌ بعرضها): الاسم وشارته، وتحته اليوزر ودينه، ثمّ السبب ومن
+/// ومتى، و«رجّعه» زرٌّ صغير بطرفه (مقفلٌ بمكانه بلا «إيقاف الحساب»)؛ وخانة بحثٍ داخل القائمة حين تطول (> ٦)؛ و«أضف مشتركين بالبحث».
+class _ExemptCard extends StatefulWidget {
   const _ExemptCard({
     required this.items,
     required this.open,
@@ -671,13 +688,32 @@ class _ExemptCard extends StatelessWidget {
   final VoidCallback onToggle;
   final ValueChanged<String> onRemove;
 
-  /// «أضف مشتركاً بالبحث» (البند ١) — بصلاحيّة «إيقاف الحساب» وحدها (البطاقة لا تظهر فارغةً بلا صلاحيّة).
+  /// «أضف مشتركين بالبحث» (البند ١) — بصلاحيّة «إيقاف الحساب» وحدها (البطاقة لا تظهر فارغةً بلا صلاحيّة).
   final VoidCallback onAdd;
+
+  @override
+  State<_ExemptCard> createState() => _ExemptCardState();
+}
+
+class _ExemptCardState extends State<_ExemptCard> {
+  final _filter = TextEditingController();
+
+  /// أدنى عرضٍ لصفٍّ بالشبكة — دونه عمودٌ واحد.
+  static const double _tileMin = 320;
+
+  @override
+  void dispose() {
+    _filter.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final small = AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5);
+    final items = widget.items;
+    final open = widget.open;
+    final canToggle = widget.canToggle;
+    final shown = dcFilterExempt(items, _filter.text);
     return RpCard(
       key: const ValueKey('dc-exempt-card'),
       child: Column(
@@ -685,7 +721,7 @@ class _ExemptCard extends StatelessWidget {
         children: [
           InkWell(
             key: const ValueKey('dc-exempt-toggle'),
-            onTap: onToggle,
+            onTap: widget.onToggle,
             borderRadius: BorderRadius.circular(R.md),
             child: Row(
               children: [
@@ -696,16 +732,53 @@ class _ExemptCard extends StatelessWidget {
               ],
             ),
           ),
-          if (open && canToggle) ...[
+          if (open && (canToggle || items.length > 6)) ...[
             const SizedBox(height: Sp.sm),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
-                key: const ValueKey('dc-exempt-add'),
-                onPressed: busy ? null : onAdd,
-                icon: const Icon(LucideIcons.userPlus300, size: 16),
-                label: Text(tl('أضف مشتركاً بالبحث')),
-              ),
+            LayoutBuilder(
+              builder: (context, box) {
+                final add = !canToggle
+                    ? null
+                    : OutlinedButton.icon(
+                        key: const ValueKey('dc-exempt-add'),
+                        onPressed: widget.busy ? null : widget.onAdd,
+                        icon: const Icon(LucideIcons.userPlus300, size: 16),
+                        label: Text(tl('أضف مشتركين بالبحث')),
+                      );
+                // بحثٌ داخل القائمة حين تطول
+                final filter = items.length <= 6
+                    ? null
+                    : TextField(
+                        key: const ValueKey('dc-exempt-filter'),
+                        controller: _filter,
+                        onChanged: (_) => setState(() {}),
+                        textInputAction: TextInputAction.search,
+                        style: AppType.body(color: AppColors.textHi),
+                        decoration: InputDecoration(
+                          hintText: tl('ابحث بالاسم أو اليوزر أو السبب'),
+                          prefixIcon: const Icon(LucideIcons.search300, size: 16),
+                          border: const OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      );
+                // الشاشة العريضة: الزرّ والخانة بسطرٍ واحد؛ الهاتف: الخانة بعرض البطاقة تحت الزرّ
+                if (box.maxWidth >= 560) {
+                  return Row(
+                    children: [
+                      if (add != null) add,
+                      if (add != null && filter != null) const SizedBox(width: Sp.sm),
+                      if (filter != null) SizedBox(width: 320, child: filter),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (add != null) Align(alignment: AlignmentDirectional.centerStart, child: add),
+                    if (add != null && filter != null) const SizedBox(height: Sp.sm),
+                    if (filter != null) filter,
+                  ],
+                );
+              },
             ),
           ],
           if (open && items.isEmpty)
@@ -713,67 +786,116 @@ class _ExemptCard extends StatelessWidget {
               key: const ValueKey('dc-exempt-empty'),
               padding: const EdgeInsets.symmetric(vertical: Sp.md),
               child: Text(tl('لا أحد مستثنىً الآن'), textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textMid)),
-            ),
-          if (open)
-            for (final x in items) ...[
-              const SizedBox(height: Sp.sm),
-              Container(
-                key: ValueKey('dc-exempt-item-${x.sub}'),
-                padding: const EdgeInsets.all(Sp.md),
-                decoration: Look.decor(BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(R.lg),
-                  border: Border.all(color: AppColors.border),
-                )),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            )
+          else if (open && shown.isEmpty)
+            Padding(
+              key: const ValueKey('dc-exempt-nomatch'),
+              padding: const EdgeInsets.symmetric(vertical: Sp.md),
+              child: Text(tl('لا نتائج'), textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textMid)),
+            )
+          else if (open) ...[
+            const SizedBox(height: Sp.sm),
+            LayoutBuilder(
+              builder: (context, box) {
+                // أعمدةٌ بقدر ما يسع العرض (حتى أربعة) — كلّ صفٍّ بعرضٍ واحد
+                final cols = (box.maxWidth / _tileMin).floor().clamp(1, 4);
+                final w = (box.maxWidth - Sp.sm * (cols - 1)) / cols;
+                return Wrap(
+                  key: const ValueKey('dc-exempt-grid'),
+                  spacing: Sp.sm,
+                  runSpacing: Sp.sm,
                   children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: Sp.x6,
-                            runSpacing: Sp.xs,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                (x.name ?? '').isNotEmpty ? x.name! : (x.username ?? x.sub),
-                                textDirection: (x.name ?? '').isNotEmpty ? null : TextDirection.ltr,
-                                style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
-                              ),
-                              ToneChip(key: ValueKey('dc-exempt-badge-${x.sub}'), label: dcExemptBadgeOf(untilMs: x.untilMs, maxDebt: x.maxDebt), tone: AppTone.success, dense: true),
-                            ],
-                          ),
-                        ),
-                        if (x.debt > 0) ...[
-                          const SizedBox(width: Sp.sm),
-                          Text(dcIqd(x.debt), style: AppType.label(color: AppColors.error).copyWith(fontWeight: FontWeight.w700)),
-                        ],
-                      ],
-                    ),
-                    if ((x.name ?? '').isNotEmpty && x.username != null)
-                      Text(x.username!, textDirection: TextDirection.ltr, textAlign: TextAlign.start, style: small),
-                    if (x.reason != null) Text(tl('السبب: {0}', [x.reason]), key: ValueKey('dc-exempt-reason-${x.sub}'), style: small),
-                    if (x.by != null || x.atMs != null)
-                      Text(
-                        [if (x.by != null) tl('بواسطة {0}', [x.by]), if (x.atMs != null) tl('منذ {0}', [dcDay(x.atMs)])].join(' · '),
-                        style: small,
+                    for (final x in shown)
+                      SizedBox(
+                        width: w,
+                        child: _ExemptTile(x: x, canToggle: canToggle, busy: widget.busy, onRemove: () => widget.onRemove(x.sub)),
                       ),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        key: ValueKey('dc-exempt-remove-${x.sub}'),
-                        onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : () => onRemove(x.sub)),
-                        icon: Icon(!canToggle ? LucideIcons.lock300 : LucideIcons.undo2300, size: 15),
-                        label: Text(tl('رجّعه ضمن الإيقاف')),
-                        style: TextButton.styleFrom(foregroundColor: !canToggle ? LockedStyle.title : AppColors.textMid),
-                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// صفّ «لا يطفى» صغير: الاسم وشارته، وتحته اليوزر ودينه، ثمّ السبب ومن ومتى — و«رجّعه» بطرفه.
+class _ExemptTile extends StatelessWidget {
+  const _ExemptTile({required this.x, required this.canToggle, required this.busy, required this.onRemove});
+  final DcExemptItem x;
+  final bool canToggle;
+  final bool busy;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final small = AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.45);
+    final named = (x.name ?? '').isNotEmpty;
+    return Container(
+      key: ValueKey('dc-exempt-item-${x.sub}'),
+      padding: const EdgeInsetsDirectional.fromSTEB(Sp.md, Sp.sm, Sp.xs, Sp.sm),
+      decoration: Look.decor(BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(R.lg),
+        border: Border.all(color: AppColors.border),
+      )),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: Sp.x6,
+                  runSpacing: Sp.xxs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      named ? x.name! : (x.username ?? x.sub),
+                      textDirection: named ? null : TextDirection.ltr,
+                      style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700),
                     ),
+                    ToneChip(key: ValueKey('dc-exempt-badge-${x.sub}'), label: dcExemptBadgeOf(untilMs: x.untilMs, maxDebt: x.maxDebt), tone: AppTone.success, dense: true),
                   ],
                 ),
+                if ((named && x.username != null) || x.debt > 0)
+                  Wrap(
+                    spacing: Sp.sm,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (named && x.username != null) Text(x.username!, textDirection: TextDirection.ltr, style: small),
+                      if (x.debt > 0)
+                        Text(dcIqd(x.debt), key: ValueKey('dc-exempt-debt-${x.sub}'), style: small.copyWith(color: AppColors.error, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                if (x.reason != null) Text(tl('السبب: {0}', [x.reason]), key: ValueKey('dc-exempt-reason-${x.sub}'), style: small),
+                if (x.by != null || x.atMs != null)
+                  Text(
+                    [if (x.by != null) tl('بواسطة {0}', [x.by]), if (x.atMs != null) tl('منذ {0}', [dcDay(x.atMs)])].join(' · '),
+                    style: AppType.micro(color: AppColors.textLow),
+                  ),
+              ],
+            ),
+          ),
+          Tooltip(
+            message: tl('رجّعه ضمن الإيقاف'),
+            child: TextButton.icon(
+              key: ValueKey('dc-exempt-remove-${x.sub}'),
+              onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : onRemove),
+              icon: Icon(!canToggle ? LucideIcons.lock300 : LucideIcons.undo2300, size: 14),
+              label: Text(tl('رجّعه')),
+              style: TextButton.styleFrom(
+                foregroundColor: !canToggle ? LockedStyle.title : AppColors.textMid,
+                padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
+                minimumSize: const Size(0, 36),
+                visualDensity: VisualDensity.compact,
               ),
-            ],
+            ),
+          ),
         ],
       ),
     );

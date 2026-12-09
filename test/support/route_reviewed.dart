@@ -54,6 +54,8 @@ const reviewedSectionSites = <String, (String, String)>{
   'lib/screens/network_devices/fiber/fiber_outage_screen.dart BroadcastApi.broadcast': ('open', 'مشتركو أجهزة المفتوحة'),
   'lib/screens/subscribers/sheets/subscriber_notice_sheet.dart BroadcastApi.subscriberNotice':
       ('row', 'MergedOps.write(widget.sub («إرسال تبليغ» لمشترك الصفّ؛ صفّ شركةٍ أخرى مقفلٌ قبله)'),
+  'lib/screens/subscribers/sheets/subscriber_notice_sheet.dart BroadcastApi.subscriberNoticeChannels':
+      ('row', 'MergedOps.run(widget.sub (قراءة «أيّ قناةٍ تصل لهذا المشترك» بشركة صفّه — كالإرسال نفسه)'),
   'lib/services/fiber/fiber_monitor.dart BroadcastApi.broadcast': ('open', '«رجع النت» بالخلفيّة'),
   'lib/screens/packages/packages_screen.dart ManagersApi.lite': ('open', 'قسم «للمفتوحة وحدها»'),
   'lib/screens/reports/debt_cutoff_screen.dart ManagersApi.lite': ('open', '«إيقاف المدينين» — مدراء المفتوحة لاستثناء المدير الفرعيّ'),

@@ -49,6 +49,9 @@ class DcFakeServer implements HttpClientAdapter {
   /// كم مرّةً قُرئت قائمة «لا يطفى».
   int exemptGets = 0;
 
+  /// من {targets}: كم واحداً يردّه الخادم «لم يُعرف مفتاحه» (skipped).
+  int skipTargets = 0;
+
   /// المعاينة تردّ عدّادات هذا الردّ (الإعدادات نفسها ⇒ عدّادات القائمة) — «list_ceiling» لعدّ «ملتزم» و«ضمن سقفه».
   String previewCountsKey = 'list_day10';
 
@@ -156,7 +159,20 @@ class DcFakeServer implements HttpClientAdapter {
                   : days is int
                       ? DateTime.now().add(Duration(days: days)).toUtc().toIso8601String()
                       : null;
-          body = b['subs'] is List
+          // «أضف مشتركين بالبحث» دفعةً واحدة (٩ ديسمبر): {targets:[{idx, username}]} ⇒ كالخادم {count, subs, skipped}
+          body = b['targets'] is List
+              ? {
+                  'success': true,
+                  'data': {
+                    'count': (b['targets'] as List).length - skipTargets,
+                    'exempt': on,
+                    'until': until,
+                    'subs': [for (final x in b['targets'] as List) '${(x as Map)['idx']}'],
+                    'max_debt': on ? b['max_debt'] : null,
+                    'skipped': skipTargets,
+                  },
+                }
+              : b['subs'] is List
               ? {'success': true, 'data': {'count': (b['subs'] as List).length, 'exempt': on, 'until': until, 'subs': b['subs']}}
               : {'success': true, 'data': {'sub': b['sub'] ?? b['username'], 'exempt': on, 'until': until, 'max_debt': on ? b['max_debt'] : null}};
         }

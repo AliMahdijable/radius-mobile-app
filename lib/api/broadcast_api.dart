@@ -314,6 +314,23 @@ class BroadcastApi {
     }
   }
 
+  /// «أيّ قناةٍ تصل لهذا المشترك؟» قبل الكتابة (٩ ديسمبر — المالك على النافذة: «يحتاج فد هنت للوكيل انه يابوابه صالحه مثلا مجان مسجل
+  /// بالتطبيق او ماعنده رقم او ماعنده تلي … او يكون زر معطل او بي موشر»): GET /api/whatsapp/subscriber-notice/channels (الخادم baaf17f8 —
+  /// أحكام مرسِل القنوات نفسه وبرقم الإرسال نفسه). خادمٌ أقدم أو تعذّر ⇒ null: النافذة بلا مؤشّرات والإرسال يحكم كما كان.
+  static Future<SubscriberReach?> subscriberNoticeChannels({String? idx, String? username, String? phone}) async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(
+        '/api/whatsapp/subscriber-notice/channels',
+        queryParameters: <String, dynamic>{'idx': idx ?? '', 'username': username ?? '', 'phone': phone ?? ''},
+      );
+      if (r.statusCode != 200 || r.data?['success'] != true) return null;
+      return SubscriberReach.fromJson(r.data!['data']);
+    } catch (e) {
+      _log('subscriber-notice/channels', e);
+      return null;
+    }
+  }
+
   /// GET /api/whatsapp/broadcast/debt-filter — ما يدعمه الخادم من «تحديد المدينين» لهذا الحساب. null ⇒ لا لوحة (خادمٌ أقدم أو
   /// بلا صلاحيّة أو تعذّر): الشاشة كما كانت.
   /// GET /api/whatsapp/broadcast/channels (١٨ نوفمبر) — كم مشتركاً يصله الوكيل بكلّ قناة، والقنوات المقفولة لأنّ إرسالها جارٍ.

@@ -662,29 +662,59 @@ class DcExemptOne {
   }
 }
 
-/// على من يُطبَّق «لا يطفى»: سطر القائمة ({sub})، أو مجموعة ({subs})، أو صفحة المشترك ({idx, username} — الخادم يختار المفتاح).
+/// على من يُطبَّق «لا يطفى»: سطر القائمة ({sub})، أو مجموعة ({subs})، أو صفحة المشترك ({idx, username} — الخادم يختار المفتاح)، أو
+/// مشتركون بالبحث دفعةً واحدة ({targets} — ٩ ديسمبر، المالك: «تحديد اكثر من شخص بنفس اللحضه يعني يضيف دفعه وحده ناس»؛ الخادم baaf17f8).
 class DcExemptTarget {
   const DcExemptTarget.sub(String this.sub)
       : subs = null,
         idx = null,
-        username = null;
+        username = null,
+        targets = null;
   const DcExemptTarget.many(List<String> this.subs)
       : sub = null,
         idx = null,
-        username = null;
+        username = null,
+        targets = null;
   const DcExemptTarget.subscriber({this.idx, this.username})
       : sub = null,
-        subs = null;
+        subs = null,
+        targets = null;
+  const DcExemptTarget.targets(List<({String? idx, String username})> this.targets)
+      : sub = null,
+        subs = null,
+        idx = null,
+        username = null;
   final String? sub;
   final List<String>? subs;
   final String? idx;
   final String? username;
+  final List<({String? idx, String username})>? targets;
 
-  Map<String, dynamic> toJson() => subs != null
-      ? {'subs': subs}
-      : sub != null
-          ? {'sub': sub}
-          : {'idx': idx, 'username': username};
+  Map<String, dynamic> toJson() => targets != null
+      ? {
+          'targets': [
+            for (final t in targets!) {'idx': t.idx, 'username': t.username},
+          ],
+        }
+      : subs != null
+          ? {'subs': subs}
+          : sub != null
+              ? {'sub': sub}
+              : {'idx': idx, 'username': username};
+}
+
+/// أقصى ما يُضاف بالبحث بدفعةٍ واحدة (الخادم يقبل حتى ٥٠٠).
+const int dcAddMax = 50;
+
+/// بحثٌ داخل قائمة «لا يطفى»: بالاسم أو اليوزر أو السبب (بلا حالة أحرف) — كالموقع.
+List<DcExemptItem> dcFilterExempt(List<DcExemptItem> items, String q) {
+  final k = q.trim().toLowerCase();
+  if (k.isEmpty) return items;
+  bool has(String? v) => (v ?? '').toLowerCase().contains(k);
+  return [
+    for (final x in items)
+      if (has(x.name) || has(x.username) || has(x.sub) || has(x.reason)) x,
+  ];
 }
 
 // ─────────────────────────── نصوصٌ (نقيّة، مطابقةٌ للموقع) ───────────────────────────
@@ -949,7 +979,7 @@ class DebtCutoffApi {
 
   /// «لا يطفى» بسببٍ ومدّة ([on]) أو رجوعه ضمن الإيقاف — [days] (١–٣٦٥) أو [until] ('YYYY-MM-DD' = حتى نهاية يومه)، وبلاهما «أبداً».
   /// ⇒ «حتى» كما حفظها الخادم (null = أبداً، أو رجع ضمن الإيقاف).
-  static Future<DcResult<({bool exempt, int? untilMs, num? maxDebt})>> exemptSet(DcExemptTarget target, bool on,
+  static Future<DcResult<({bool exempt, int? untilMs, num? maxDebt, int skipped})>> exemptSet(DcExemptTarget target, bool on,
       {String? reason, int? days, String? until, int? maxDebt}) async {
     const fb = 'تعذّر الحفظ';
     try {
@@ -964,7 +994,13 @@ class DebtCutoffApi {
       final b = r.data ?? const {};
       if (b['success'] != true) return _refused(b, fb);
       final d = b['data'] is Map ? b['data'] as Map : const {};
-      return DcResult(data: (exempt: d['exempt'] == true, untilMs: _ms(d['until']), maxDebt: d['max_debt'] == null ? null : _num(d['max_debt'])));
+      return DcResult(data: (
+        exempt: d['exempt'] == true,
+        untilMs: _ms(d['until']),
+        maxDebt: d['max_debt'] == null ? null : _num(d['max_debt']),
+        // مجموعةٌ بالبحث: من لم يُعرف مفتاحه بدفتر الصفحة (لا يُسكت عنه)
+        skipped: _int(d['skipped']),
+      ));
     } catch (e) {
       return _fail(e, fb);
     }

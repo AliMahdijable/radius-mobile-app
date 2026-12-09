@@ -15,7 +15,7 @@ import 'debt_cutoff_screen.dart' show DcDayChip;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// بديل [DebtCutoffApi.exemptSet] للاختبار.
-typedef DcExemptSend = Future<DcResult<({bool exempt, int? untilMs, num? maxDebt})>> Function(
+typedef DcExemptSend = Future<DcResult<({bool exempt, int? untilMs, num? maxDebt, int skipped})>> Function(
   DcExemptTarget target,
   bool on, {
   String? reason,
@@ -26,27 +26,28 @@ typedef DcExemptSend = Future<DcResult<({bool exempt, int? untilMs, num? maxDebt
 
 /// نصّ ما حُفظ بعد ورقة «لا يطفى» (القائمة وصفحة المشترك): «يطفى فوق IQD 40,000» (وحتى …) · «لا يطفى حتى …» · «صار «لا يطفى أبداً»» ·
 /// «رجع ضمن الإيقاف».
-String dcExemptSavedText(({bool exempt, int? untilMs, num? maxDebt}) r) {
+String dcExemptSavedText(({bool exempt, int? untilMs, num? maxDebt, int skipped}) r) {
   if (!r.exempt) return tl('رجع ضمن الإيقاف');
   final m = r.maxDebt;
-  if (m != null && m > 0) {
-    return r.untilMs != null ? tl('يطفى فوق {0} حتى {1}', [dcIqd(m), dcUntilDay(r.untilMs)]) : tl('يطفى فوق {0}', [dcIqd(m)]);
-  }
-  return r.untilMs != null ? tl('لا يطفى حتى {0}', [dcUntilDay(r.untilMs)]) : tl('صار «لا يطفى أبداً»');
+  final said = m != null && m > 0
+      ? (r.untilMs != null ? tl('يطفى فوق {0} حتى {1}', [dcIqd(m), dcUntilDay(r.untilMs)]) : tl('يطفى فوق {0}', [dcIqd(m)]))
+      : (r.untilMs != null ? tl('لا يطفى حتى {0}', [dcUntilDay(r.untilMs)]) : tl('صار «لا يطفى أبداً»'));
+  // مجموعةٌ بالبحث: من لم يُعرف مفتاحه بدفتر الصفحة يُقال عدده (لا يُسكت عنه)
+  return r.skipped > 0 ? tl('{0} — {1} لم يُحفظ (مشتركٌ غير معروف)', [said, r.skipped]) : said;
 }
 
 /// «لا يطفى» بسببٍ ومدّة (٩ ديسمبر — «إيقاف المدينين»، الإعدادات المتقدّمة؛ المالك: «يستثني فئة معينة … استثناء من الإطفاء» ثمّ «تمام
 /// … ابدي»): المدّة (أبداً · أسبوع · شهر · 3 أشهر · حتى تاريخ) وسببٌ اختياريّ ⇒ [DebtCutoffApi.exemptSet] لمشتركٍ (سطر القائمة أو صفحته)
 /// أو لمجموعة. المستثنى بمدّة تصله رسالة التحذير قبل نهايتها بيوم ثمّ يرجع ضمن الإيقاف. [current] = استثناؤه القائم (صفحة المشترك) ⇒
 /// يُعرض ومعه «رجّعه ضمن الإيقاف». ⇒ true (صار مستثنىً) · false (رجع ضمن الإيقاف) · null (أُغلقت). النصّ بعد الحفظ يقوله المستدعي.
-Future<({bool exempt, int? untilMs, num? maxDebt})?> showDcExemptSheet(
+Future<({bool exempt, int? untilMs, num? maxDebt, int skipped})?> showDcExemptSheet(
   BuildContext context, {
   required DcExemptTarget target,
   required String title,
   ({int? untilMs, String? reason, num? maxDebt})? current,
   DcExemptSend? send,
 }) {
-  return showAppSheet<({bool exempt, int? untilMs, num? maxDebt})>(
+  return showAppSheet<({bool exempt, int? untilMs, num? maxDebt, int skipped})>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -128,7 +129,7 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
     );
     if (!mounted) return;
     if (r.ok) {
-      Navigator.of(context).pop((exempt: r.data!.exempt, untilMs: r.data!.untilMs, maxDebt: r.data!.maxDebt));
+      Navigator.of(context).pop(r.data!);
       return;
     }
     setState(() {
@@ -337,28 +338,31 @@ class _CeilFormatter extends TextInputFormatter {
   }
 }
 
-/// نتيجة بحثٍ في «أضف مشتركاً بالبحث».
+/// نتيجة بحثٍ في «أضف مشتركين بالبحث».
 typedef DcSubHit = ({String? idx, String username, String name});
 
 /// بديل [DebtCutoffApi.searchSubscribers] للاختبار.
 typedef DcSearch = Future<DcResult<List<DcSubHit>>> Function(String q);
 
-/// «أضف مشتركاً بالبحث» لـ«لا يطفى» (البند ١ — المالك: «تضيف أي مشترك بالبحث»): بحث الشركة نفسه (الاسم أو اليوزر، حرفان على
-/// الأقلّ) ⇒ نقرةٌ تعيد المشترك، والمستدعي يفتح له ورقة «لا يطفى» ([showDcExemptSheet]). null = أُغلقت.
-Future<DcSubHit?> showDcAddExemptSheet(BuildContext context, {DcSearch? search}) {
-  return showAppSheet<DcSubHit>(
+/// «أضف مشتركين بالبحث» لـ«لا يطفى» (البند ١ — المالك: «تضيف أي مشترك بالبحث»؛ ٩ ديسمبر: «تحديد اكثر من شخص بنفس اللحضه يعني يضيف
+/// دفعه وحده ناس»): بحث الشركة نفسه (الاسم أو اليوزر، حرفان على الأقلّ)؛ نقرةٌ تحدّد وتزيل، والمحدَّدون شرائحُ تبقى مع تغيّر البحث؛
+/// «التالي» يعيدهم والمستدعي يفتح لهم ورقة «لا يطفى» ([showDcExemptSheet]) دفعةً واحدة. [exempt]: يوزرات ('#رقم' للأرقام) المستثنين الآن
+/// ليوسَموا بالنتائج. null = أُغلقت.
+Future<List<DcSubHit>?> showDcAddExemptSheet(BuildContext context, {DcSearch? search, Set<String> exempt = const {}}) {
+  return showAppSheet<List<DcSubHit>>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => DcAddExemptSheet(search: search),
+    builder: (_) => DcAddExemptSheet(search: search, exempt: exempt),
   );
 }
 
 class DcAddExemptSheet extends StatefulWidget {
-  const DcAddExemptSheet({super.key, this.search});
+  const DcAddExemptSheet({super.key, this.search, this.exempt = const {}});
   final DcSearch? search;
+  final Set<String> exempt;
 
   @override
   State<DcAddExemptSheet> createState() => _DcAddExemptSheetState();
@@ -372,11 +376,30 @@ class _DcAddExemptSheetState extends State<DcAddExemptSheet> {
   String? _err;
   List<DcSubHit>? _hits;
 
+  /// المحدَّدون بترتيب تحديدهم.
+  final List<DcSubHit> _picked = [];
+
   @override
   void dispose() {
     _debounce?.cancel();
     _q.dispose();
     super.dispose();
+  }
+
+  static String _keyOf(DcSubHit h) => '${h.idx ?? ''}:${h.username.toLowerCase()}';
+  bool _has(DcSubHit h) => _picked.any((x) => _keyOf(x) == _keyOf(h));
+  bool get _full => _picked.length >= dcAddMax;
+  bool _isExempt(DcSubHit h) => widget.exempt.contains(h.username.toLowerCase()) || (h.idx != null && widget.exempt.contains('#${h.idx}'));
+
+  void _toggle(DcSubHit h) {
+    setState(() {
+      final i = _picked.indexWhere((x) => _keyOf(x) == _keyOf(h));
+      if (i >= 0) {
+        _picked.removeAt(i);
+      } else if (!_full) {
+        _picked.add(h);
+      }
+    });
   }
 
   void _onChanged(String v) {
@@ -419,11 +442,19 @@ class _DcAddExemptSheetState extends State<DcAddExemptSheet> {
       key: const ValueKey('dc-add-sheet'),
       header: SheetHeaderBar(
         icon: LucideIcons.search300,
-        title: tl('أضف مشتركاً لـ«لا يطفى»'),
-        subtitle: tl('ابحث عنه ثمّ اختر المدّة والسبب'),
+        title: tl('أضف مشتركين لـ«لا يطفى»'),
+        subtitle: tl('ابحث وحدّد واحداً أو أكثر، ثمّ اختر المدّة والسبب لهم دفعةً واحدة'),
+        subtitleMaxLines: 2,
         tint: AppColors.success,
         tintBg: AppColors.success.withValues(alpha: 0.12),
         onClose: () => Navigator.of(context).pop(),
+      ),
+      footer: SheetFooterBar(
+        key: const ValueKey('dc-add-next'),
+        label: _picked.isEmpty ? tl('حدّد مشتركاً واحداً على الأقلّ') : tl('التالي: المدّة والسبب ({0})', [_picked.length]),
+        icon: LucideIcons.arrowLeft300,
+        enabled: _picked.isNotEmpty,
+        onPressed: () => Navigator.of(context).pop(List<DcSubHit>.of(_picked)),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -442,6 +473,28 @@ class _DcAddExemptSheetState extends State<DcAddExemptSheet> {
               isDense: true,
             ),
           ),
+          if (_picked.isNotEmpty) ...[
+            const SizedBox(height: Sp.sm),
+            Wrap(
+              key: const ValueKey('dc-add-picked'),
+              spacing: Sp.xs,
+              runSpacing: Sp.xs,
+              children: [
+                for (final h in _picked)
+                  InputChip(
+                    key: ValueKey('dc-add-chip-${h.username}'),
+                    label: Text(h.name.isNotEmpty ? h.name : h.username, textDirection: h.name.isNotEmpty ? null : TextDirection.ltr),
+                    onDeleted: () => _toggle(h),
+                    deleteButtonTooltipMessage: tl('احذف'),
+                    visualDensity: VisualDensity.compact,
+                  ),
+              ],
+            ),
+          ],
+          if (_full) ...[
+            const SizedBox(height: Sp.x6),
+            Text(tl('{0} مشتركاً بالدفعة الواحدة على الأكثر', [dcAddMax]), key: const ValueKey('dc-add-full'), style: AppType.muted(color: AppColors.warning)),
+          ],
           const SizedBox(height: Sp.md),
           if (short)
             Text(tl('اكتب حرفين على الأقلّ'), key: const ValueKey('dc-add-hint'), style: muted)
@@ -465,11 +518,20 @@ class _DcAddExemptSheetState extends State<DcAddExemptSheet> {
                     InkWell(
                       key: ValueKey('dc-add-hit-${h.username}'),
                       borderRadius: BorderRadius.circular(R.sm),
-                      onTap: () => Navigator.of(context).pop(h),
+                      // الممتلئة: المحدَّد يُزال، وغيره مقفل
+                      onTap: _has(h) || !_full ? () => _toggle(h) : null,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: Sp.sm),
                         child: Row(
                           children: [
+                            Icon(
+                              _has(h) ? LucideIcons.squareCheck300 : LucideIcons.square300,
+                              key: ValueKey('dc-add-check-${h.username}'),
+                              size: 20,
+                              color: _has(h) ? AppColors.brand : AppColors.textLow,
+                              semanticLabel: _has(h) ? tl('محدَّد') : tl('غير محدَّد'),
+                            ),
+                            const SizedBox(width: Sp.sm),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,8 +547,10 @@ class _DcAddExemptSheetState extends State<DcAddExemptSheet> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: Sp.sm),
-                            Icon(LucideIcons.chevronLeft300, size: 17, color: AppColors.textMid),
+                            if (_isExempt(h)) ...[
+                              const SizedBox(width: Sp.sm),
+                              ToneChip(key: ValueKey('dc-add-already-${h.username}'), label: tl('مستثنى الآن'), tone: AppTone.success, dense: true),
+                            ],
                           ],
                         ),
                       ),

@@ -1,0 +1,142 @@
+{
+ "all": {
+  "success": true,
+  "data": {
+   "whatsapp": {
+    "ok": true,
+    "reason": null,
+    "connected": true
+   },
+   "telegram": {
+    "ok": true,
+    "reason": null
+   },
+   "app": {
+    "ok": true,
+    "reason": null
+   },
+   "auto": "whatsapp",
+   "excluded": false
+  }
+ },
+ "partial_app_only": {
+  "success": true,
+  "data": {
+   "whatsapp": {
+    "ok": false,
+    "reason": "no_phone",
+    "connected": true
+   },
+   "telegram": {
+    "ok": false,
+    "reason": "not_linked"
+   },
+   "app": {
+    "ok": true,
+    "reason": null
+   },
+   "auto": "app",
+   "excluded": false
+  }
+ },
+ "none": {
+  "success": true,
+  "data": {
+   "whatsapp": {
+    "ok": false,
+    "reason": "no_phone",
+    "connected": false
+   },
+   "telegram": {
+    "ok": false,
+    "reason": "not_linked"
+   },
+   "app": {
+    "ok": false,
+    "reason": "no_app"
+   },
+   "auto": null,
+   "excluded": false
+  }
+ },
+ "wa_down": {
+  "success": true,
+  "data": {
+   "whatsapp": {
+    "ok": true,
+    "reason": null,
+    "connected": false
+   },
+   "telegram": {
+    "ok": false,
+    "reason": "not_linked"
+   },
+   "app": {
+    "ok": false,
+    "reason": "channel_off"
+   },
+   "auto": null,
+   "excluded": false
+  }
+ },
+ "account_no_phone": {
+  "success": true,
+  "data": {
+   "whatsapp": {
+    "ok": false,
+    "reason": "no_phone",
+    "connected": true
+   },
+   "telegram": {
+    "ok": false,
+    "reason": "no_phone"
+   },
+   "app": {
+    "ok": false,
+    "reason": "channel_off"
+   },
+   "auto": null,
+   "excluded": false
+  }
+ },
+ "excluded": {
+  "success": true,
+  "data": {
+   "whatsapp": {
+    "ok": true,
+    "reason": null,
+    "connected": true
+   },
+   "telegram": {
+    "ok": true,
+    "reason": null
+   },
+   "app": {
+    "ok": true,
+    "reason": null
+   },
+   "auto": "whatsapp",
+   "excluded": true
+  }
+ },
+ "exclusions_unknown": {
+  "success": true,
+  "data": {
+   "whatsapp": {
+    "ok": true,
+    "reason": null,
+    "connected": true
+   },
+   "telegram": {
+    "ok": true,
+    "reason": null
+   },
+   "app": {
+    "ok": true,
+    "reason": null
+   },
+   "auto": "whatsapp",
+   "excluded": null
+  }
+ }
+}

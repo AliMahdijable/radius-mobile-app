@@ -165,6 +165,23 @@ void main() {
       expect(const DcExemptTarget.sub('a1').toJson(), {'sub': 'a1'});
       expect(const DcExemptTarget.many(['a2', 'a3']).toJson(), {'subs': ['a2', 'a3']});
       expect(const DcExemptTarget.subscriber(idx: '9', username: 'ali').toJson(), {'idx': '9', 'username': 'ali'});
+      // مشتركون بالبحث دفعةً واحدة (٩ ديسمبر)
+      expect(const DcExemptTarget.targets([(idx: '9', username: 'ali'), (idx: null, username: 'sara')]).toJson(), {
+        'targets': [
+          {'idx': '9', 'username': 'ali'},
+          {'idx': null, 'username': 'sara'},
+        ],
+      });
+    });
+
+    test('بحثٌ داخل قائمة «لا يطفى»: بالاسم واليوزر والسبب بلا حالة أحرف، والفارغ = الكلّ', () {
+      final items = [for (final x in data('exempt_list')['items'] as List) DcExemptItem.fromJson(x)].whereType<DcExemptItem>().toList();
+      expect(dcFilterExempt(items, '').length, items.length);
+      expect(dcFilterExempt(items, '  ').length, items.length);
+      expect(dcFilterExempt(items, 'زينب').map((x) => x.sub).toList(), ['a4']);
+      expect(dcFilterExempt(items, 'مسافر').map((x) => x.sub).toList(), ['a4']);
+      expect(dcFilterExempt(items, 'OLD_EX').map((x) => x.sub).toList(), ['old_exempt']);
+      expect(dcFilterExempt(items, 'لا أحد'), isEmpty);
     });
   });
 
@@ -252,6 +269,7 @@ void main() {
       expect(textOf(t, k('dc-exempt-count')), '4');
       expect(k('dc-exempt-item-a4'), findsNothing);
       await tap(t, k('dc-exempt-toggle'));
+      expect(k('dc-exempt-filter'), findsNothing, reason: 'قائمةٌ قصيرة (≤ ٦) ⇒ بلا خانة بحث');
       final a4 = textOf(t, k('dc-exempt-item-a4'));
       for (final x in ['زينب كاظم', 'لا يطفى حتى 2026/12/13', 'IQD 35,000', 'السبب: مسافر — يسدّد بعد رجوعه', 'بواسطة owner · منذ 2026/12/09']) {
         expect(a4, contains(x));
@@ -425,7 +443,13 @@ void main() {
       expect(textOf(t, k('dc-add-hit-ali.new')), 'علي جديد ali.new', reason: 'العربي ومن ثمّ اليوزر');
       expect(textOf(t, k('dc-add-hit-ali.two')), 'ali.two', reason: 'بلا اسمٍ ⇒ اليوزر وحده');
       expect(k('dc-add-hit-zainab'), findsNothing);
+      expect(t.widget<SheetFooterBar>(k('dc-add-next')).enabled, isFalse, reason: 'بلا تحديد ⇒ «التالي» مقفل');
+      expect(find.descendant(of: k('dc-add-next'), matching: find.text('حدّد مشتركاً واحداً على الأقلّ')), findsOneWidget);
       await tap(t, k('dc-add-hit-ali.new'));
+      expect(k('dc-add-sheet'), findsOneWidget, reason: 'النقرة تحدّد ولا تغلق');
+      expect(k('dc-add-chip-ali.new'), findsOneWidget);
+      expect(find.descendant(of: k('dc-add-next'), matching: find.text('التالي: المدّة والسبب (1)')), findsOneWidget);
+      await tap(t, find.descendant(of: k('dc-add-next'), matching: find.text('التالي: المدّة والسبب (1)')));
       expect(k('dc-add-sheet'), findsNothing);
       expect(k('dc-exempt-sheet'), findsOneWidget);
       expect(find.descendant(of: k('dc-exempt-sheet'), matching: find.text('علي جديد')), findsOneWidget);
@@ -451,6 +475,94 @@ void main() {
       await t.pump(const Duration(milliseconds: 600));
       await settle(t);
       expect(textOf(t, k('dc-add-error')), 'تعذّر جلب المشتركين — أعد المحاولة');
+      await end(t);
+    });
+
+    testWidgets('عدّة مشتركين بالبحث دفعةً واحدة: شرائحُ تبقى، والمستثنى الآن موسوم، و«التالي» ⇒ ورقةٌ لـ«2 مشترك» ⇒ {targets} بطلبٍ واحد', (t) async {
+      // ali.two مستثنىً الآن ⇒ يوسَم بالنتائج
+      final ex = jsonDecode(jsonEncode(adv['exempt_list'])) as Map<String, dynamic>;
+      ((ex['data'] as Map)['items'] as List).add({'sub': 'ali.two', 'username': 'ali.two', 'idx': '72', 'reason': null, 'until': null, 'by': 'owner', 'at': '2026-12-09T09:00:00.000Z', 'debt': 0, 'max_debt': null});
+      server = DcFakeServer({...main, ...adv, 'exempt_list': ex})..listKey = 'list_exempt';
+      ApiClient.dio.httpClientAdapter = server;
+      await open(t, height: 3200);
+      await tap(t, k('dc-exempt-toggle'));
+      await tap(t, k('dc-exempt-add'));
+      await t.enterText(k('dc-add-search'), 'ali');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      expect([k('dc-add-already-ali.new').evaluate().length, k('dc-add-already-ali.two').evaluate().length], [0, 1], reason: 'المستثنى الآن موسوم');
+      await tap(t, k('dc-add-hit-ali.new'));
+      await tap(t, k('dc-add-hit-ali.two'));
+      expect([k('dc-add-chip-ali.new'), k('dc-add-chip-ali.two')].map((f) => f.evaluate().length).toList(), [1, 1]);
+      // الشريحة تُزال بزرّها، والنقر على النتيجة يعيدها (فتصير آخر المحدَّدين)
+      await tap(t, find.descendant(of: k('dc-add-chip-ali.new'), matching: find.byTooltip('احذف')));
+      expect(k('dc-add-chip-ali.new'), findsNothing);
+      expect(find.descendant(of: k('dc-add-next'), matching: find.text('التالي: المدّة والسبب (1)')), findsOneWidget);
+      await tap(t, k('dc-add-hit-ali.new'));
+      // بحثٌ آخر لا يُسقط المحدَّدين
+      await t.enterText(k('dc-add-search'), 'zain');
+      await t.pump(const Duration(milliseconds: 600));
+      await settle(t);
+      expect(k('dc-add-hit-zainab'), findsOneWidget);
+      expect([k('dc-add-chip-ali.new'), k('dc-add-chip-ali.two')].map((f) => f.evaluate().length).toList(), [1, 1], reason: 'الشرائح باقية');
+      await tap(t, find.descendant(of: k('dc-add-next'), matching: find.text('التالي: المدّة والسبب (2)')));
+      expect(k('dc-add-sheet'), findsNothing);
+      expect(find.descendant(of: k('dc-exempt-sheet'), matching: find.text('2 مشترك')), findsOneWidget);
+      await tap(t, k('dc-exempt-choice-30'));
+      server.skipTargets = 1;
+      final n0 = server.acts.length;
+      await save(t);
+      expect(server.acts.length, n0 + 1, reason: 'طلبٌ واحد للمجموعة');
+      expect(server.acts.last.$1, 'exempt');
+      expect(server.acts.last.$2, {
+        'targets': [
+          {'idx': '72', 'username': 'ali.two'},
+          {'idx': '71', 'username': 'ali.new'},
+        ],
+        'on': true,
+        'days': 30,
+      });
+      expect(find.textContaining('— 1 لم يُحفظ (مشتركٌ غير معروف)'), findsOneWidget, reason: 'من لم يُحفظ لا يُسكت عنه');
+      await end(t);
+    });
+
+    testWidgets('بطاقة «لا يطفى»: بحثٌ داخلها حين تطول، وصفوفٌ بأعمدةٍ على الشاشة العريضة لا صفٌّ ممدود', (t) async {
+      final ex = jsonDecode(jsonEncode(adv['exempt_list'])) as Map<String, dynamic>;
+      for (var i = 1; i <= 4; i++) {
+        ((ex['data'] as Map)['items'] as List).add({
+          'sub': 'm$i', 'username': 'm$i', 'idx': null, if (i == 3) 'name': 'منى سالم', 'reason': i == 2 ? 'مسافر' : null, 'until': null, 'by': 'owner',
+          'at': '2026-12-09T09:00:00.000Z', 'debt': 0, 'max_debt': null,
+        });
+      }
+      server = DcFakeServer({...main, ...adv, 'exempt_list': ex})..listKey = 'list_exempt';
+      ApiClient.dio.httpClientAdapter = server;
+      await open(t, width: 1200, height: 3200);
+      await tap(t, k('dc-exempt-toggle'));
+      expect(textOf(t, k('dc-exempt-count')), '8');
+      expect(k('dc-exempt-filter'), findsOneWidget, reason: 'أكثر من ٦ ⇒ خانة البحث');
+      // أعمدة: أوّل صفّين على السطر نفسه، وكلٌّ أقلّ من نصف عرض الشبكة
+      final grid = t.getSize(k('dc-exempt-grid'));
+      final a = t.getRect(k('dc-exempt-item-a4'));
+      final b = t.getRect(k('dc-exempt-item-a5'));
+      expect(a.top, b.top, reason: 'على السطر نفسه');
+      expect(a.width, lessThanOrEqualTo(grid.width / 2));
+      // البحث بالسبب وبالاسم، ولا نتائج
+      await t.enterText(k('dc-exempt-filter'), 'مسافر');
+      await settle(t);
+      expect([for (final x in ['a4', 'm2', 'a5', 'm3']) k('dc-exempt-item-$x').evaluate().length], [1, 1, 0, 0]);
+      await t.enterText(k('dc-exempt-filter'), 'منى');
+      await settle(t);
+      expect([for (final x in ['m3', 'a4']) k('dc-exempt-item-$x').evaluate().length], [1, 0]);
+      await t.enterText(k('dc-exempt-filter'), 'zzzz');
+      await settle(t);
+      expect(k('dc-exempt-nomatch'), findsOneWidget);
+      await end(t);
+      // الهاتف: عمودٌ واحد، و«رجّعه» زرٌّ صغير بتلميحه الكامل
+      await open(t, width: 390, height: 3200);
+      await tap(t, k('dc-exempt-toggle'));
+      expect(t.getRect(k('dc-exempt-item-a5')).top, greaterThan(t.getRect(k('dc-exempt-item-a4')).top), reason: 'عمودٌ واحد');
+      expect(find.descendant(of: k('dc-exempt-item-a4'), matching: find.text('رجّعه')), findsOneWidget);
+      expect(find.descendant(of: k('dc-exempt-item-a4'), matching: find.byTooltip('رجّعه ضمن الإيقاف')), findsOneWidget);
       await end(t);
     });
 
@@ -529,6 +641,10 @@ void main() {
         await t.pump(const Duration(milliseconds: 600));
         await settle(t);
         expect(k('dc-add-hit-ali.new'), findsOneWidget);
+        // محدَّدان بشريحتين و«التالي» بعدده — بلا فيض
+        await tap(t, k('dc-add-hit-ali.new'));
+        await tap(t, k('dc-add-hit-ali.two'));
+        expect(k('dc-add-chip-ali.two'), findsOneWidget);
         expect(t.takeException(), isNull);
         Navigator.of(t.element(k('dc-add-sheet'))).pop();
         await settle(t);
@@ -569,7 +685,7 @@ void main() {
             calls.add((on, reason, days, until));
             expect(target.toJson(), {'idx': '9', 'username': 'ali'});
             expect(maxDebt, isNull);
-            return const DcResult(data: (exempt: false, untilMs: null, maxDebt: null));
+            return const DcResult(data: (exempt: false, untilMs: null, maxDebt: null, skipped: 0));
           },
         ),
       );
@@ -591,7 +707,7 @@ void main() {
           current: (untilMs: null, reason: 'زبونٌ قديم', maxDebt: 50000),
           send: (target, on, {reason, days, until, maxDebt}) async {
             calls.add((on, days, maxDebt));
-            return DcResult(data: (exempt: on, untilMs: null, maxDebt: maxDebt));
+            return DcResult(data: (exempt: on, untilMs: null, maxDebt: maxDebt, skipped: 0));
           },
         ),
       );
@@ -615,7 +731,7 @@ void main() {
           current: (untilMs: null, reason: null, maxDebt: 50000),
           send: (target, on, {reason, days, until, maxDebt}) async {
             calls.add((on, days, maxDebt));
-            return DcResult(data: (exempt: on, untilMs: null, maxDebt: maxDebt));
+            return DcResult(data: (exempt: on, untilMs: null, maxDebt: maxDebt, skipped: 0));
           },
         ),
       );
@@ -628,17 +744,19 @@ void main() {
     });
 
     test('نصّ ما حُفظ', () {
-      expect(dcExemptSavedText((exempt: true, untilMs: null, maxDebt: 40000)), 'يطفى فوق IQD 40,000');
-      expect(dcExemptSavedText((exempt: true, untilMs: DateTime.utc(2026, 12, 20, 21).millisecondsSinceEpoch, maxDebt: 40000)),
+      expect(dcExemptSavedText((exempt: true, untilMs: null, maxDebt: 40000, skipped: 0)), 'يطفى فوق IQD 40,000');
+      expect(dcExemptSavedText((exempt: true, untilMs: DateTime.utc(2026, 12, 20, 21).millisecondsSinceEpoch, maxDebt: 40000, skipped: 0)),
           'يطفى فوق IQD 40,000 حتى 2026/12/20');
-      expect(dcExemptSavedText((exempt: true, untilMs: DateTime.utc(2026, 12, 20, 21).millisecondsSinceEpoch, maxDebt: null)), 'لا يطفى حتى 2026/12/20');
-      expect(dcExemptSavedText((exempt: true, untilMs: null, maxDebt: 0)), 'صار «لا يطفى أبداً»');
-      expect(dcExemptSavedText((exempt: false, untilMs: null, maxDebt: null)), 'رجع ضمن الإيقاف');
+      expect(dcExemptSavedText((exempt: true, untilMs: DateTime.utc(2026, 12, 20, 21).millisecondsSinceEpoch, maxDebt: null, skipped: 0)), 'لا يطفى حتى 2026/12/20');
+      expect(dcExemptSavedText((exempt: true, untilMs: null, maxDebt: 0, skipped: 0)), 'صار «لا يطفى أبداً»');
+      expect(dcExemptSavedText((exempt: false, untilMs: null, maxDebt: null, skipped: 0)), 'رجع ضمن الإيقاف');
+      // مجموعةٌ بالبحث: من لم يُعرف مفتاحه يُقال عدده
+      expect(dcExemptSavedText((exempt: true, untilMs: null, maxDebt: null, skipped: 2)), 'صار «لا يطفى أبداً» — 2 لم يُحفظ (مشتركٌ غير معروف)');
     });
 
-    testWidgets('«أضف مشتركاً بالبحث» وحدها: نقرة النتيجة تعيد المشترك، والإغلاق ⇒ null', (t) async {
+    testWidgets('«أضف مشتركين بالبحث» وحدها: النقرة تحدّد و«التالي» يعيد المحدَّدين، والإغلاق ⇒ null', (t) async {
       final asked = <String>[];
-      DcSubHit? got;
+      List<DcSubHit>? got;
       var closed = false;
       t.view.physicalSize = const Size(420, 1400);
       t.view.devicePixelRatio = 1;
@@ -670,13 +788,76 @@ void main() {
       expect(asked, ['ali'], reason: 'بلا فراغات');
       await t.tap(find.byKey(const ValueKey('dc-add-hit-ali5')));
       await t.pumpAndSettle();
-      expect([closed, got?.idx, got?.username, got?.name], [true, '5', 'ali5', 'علي']);
+      expect(closed, isFalse, reason: 'النقرة تحدّد ولا تغلق');
+      // نقرةٌ ثانية تزيله، وثالثة تعيده
+      await t.tap(find.byKey(const ValueKey('dc-add-hit-ali5')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('dc-add-chip-ali5')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('dc-add-hit-ali5')));
+      await t.pumpAndSettle();
+      await t.tap(find.descendant(of: find.byKey(const ValueKey('dc-add-next')), matching: find.text('التالي: المدّة والسبب (1)')));
+      await t.pumpAndSettle();
+      expect([closed, got?.length, got?.single.idx, got?.single.username, got?.single.name], [true, 1, '5', 'ali5', 'علي']);
       closed = false;
       await t.tap(find.text('افتح'));
       await t.pumpAndSettle();
       Navigator.of(t.element(find.byKey(const ValueKey('dc-add-sheet')))).pop();
       await t.pumpAndSettle();
       expect([closed, got], [true, isNull]);
+    });
+
+    testWidgets('«أضف مشتركين بالبحث»: حدّ الدفعة — الممتلئة تقفل غير المحدَّدين وتقول الحدّ، وإزالة واحدٍ تفتح', (t) async {
+      t.view.physicalSize = const Size(420, 5200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final many = [for (var i = 1; i <= dcAddMax + 1; i++) (idx: '$i', username: 'u$i', name: '')];
+      List<DcSubHit>? got;
+      await t.pumpWidget(MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () async => got = await showDcAddExemptSheet(ctx, search: (q) async => DcResult(data: many)),
+                child: const Text('افتح'),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await t.tap(find.text('افتح'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byKey(const ValueKey('dc-add-search')), 'uu');
+      await t.pump(const Duration(milliseconds: 450));
+      await t.pumpAndSettle();
+      Finder hit(int i) => find.byKey(ValueKey('dc-add-hit-u$i'));
+      for (var i = 1; i <= dcAddMax; i++) {
+        await t.ensureVisible(hit(i));
+        await t.tap(hit(i));
+        await t.pump();
+      }
+      expect(find.byKey(const ValueKey('dc-add-full')), findsOneWidget);
+      expect(find.text('$dcAddMax مشتركاً بالدفعة الواحدة على الأكثر'), findsOneWidget);
+      // الحادي والخمسون لا يُضاف
+      await t.ensureVisible(hit(dcAddMax + 1));
+      await t.tap(hit(dcAddMax + 1), warnIfMissed: false);
+      await t.pump();
+      expect(find.byKey(const ValueKey('dc-add-chip-u${dcAddMax + 1}')), findsNothing);
+      // إزالة محدَّدٍ تفتح الباب
+      await t.ensureVisible(hit(1));
+      await t.tap(hit(1));
+      await t.pump();
+      expect(find.byKey(const ValueKey('dc-add-full')), findsNothing);
+      await t.ensureVisible(hit(dcAddMax + 1));
+      await t.tap(hit(dcAddMax + 1));
+      await t.pump();
+      expect(find.byKey(const ValueKey('dc-add-chip-u${dcAddMax + 1}')), findsOneWidget);
+      final next = find.descendant(of: find.byKey(const ValueKey('dc-add-next')), matching: find.text('التالي: المدّة والسبب ($dcAddMax)'));
+      await t.ensureVisible(next);
+      await t.tap(next);
+      await t.pumpAndSettle();
+      expect(got?.length, dcAddMax);
+      expect([got!.first.username, got!.last.username], ['u2', 'u${dcAddMax + 1}'], reason: 'بترتيب التحديد');
     });
 
     testWidgets('«أضف مشتركاً بالبحث»: ردٌّ قديمٌ يصل بعد الأحدث لا يغلبه', (t) async {

@@ -91,6 +91,134 @@ class DeliveryChoice {
   int get hashCode => Object.hash(auto, Object.hashAllUnordered(channels));
 }
 
+/// حال قناةٍ لمشتركٍ بعينه («إرسال تبليغ» — ٩ ديسمبر): هل تصله، ونصّها القصير تحت البلاطة؛ [warn] = تصل بشرط (واتساب الصفحة مفصول).
+@immutable
+class ChannelStatus {
+  const ChannelStatus({required this.ok, required this.note, this.warn = false});
+  final bool ok;
+  final String note;
+  final bool warn;
+}
+
+/// «أيّ قناةٍ تصل لهذا المشترك؟» (٩ ديسمبر — المالك على نافذة «إرسال تبليغ»: «يحتاج فد هنت للوكيل انه يابوابه صالحه مثلا مجان مسجل
+/// بالتطبيق او ماعنده رقم او ماعنده تلي … او يكون زر معطل او بي موشر»). من GET /api/whatsapp/subscriber-notice/channels — أحكام مرسِل
+/// القنوات نفسه بالخادم: واتساب يُقبل لمن له رقم (ولو كان واتساب الصفحة مفصولاً — صفّه ينتظر)، تلغرام لمن ربط البوت أو لوكيلٍ على
+/// «حسابي» وللمشترك رقم، والتطبيق لمن سجّل به والقناة مفعّلة للوكيل. [auto] = أوّل قناةٍ يمرّ بها «تلقائي» الآن (null: لا قناة).
+@immutable
+class SubscriberReach {
+  const SubscriberReach({
+    required this.ok,
+    this.reasons = const {},
+    this.whatsappConnected = true,
+    this.auto,
+    this.excluded,
+  });
+
+  /// هل تصله كلّ قناة.
+  final Map<DeliveryChannel, bool> ok;
+
+  /// سبب ما لا يصله: no_phone · not_linked · no_app · channel_off.
+  final Map<DeliveryChannel, String> reasons;
+  final bool whatsappConnected;
+  final DeliveryChannel? auto;
+
+  /// ضمن «المستثنين من الرسائل» — null: تعذّر السؤال (الإرسال يعيده).
+  final bool? excluded;
+
+  bool reachedBy(DeliveryChannel c) => ok[c] == true;
+
+  /// ردّ الخادم (`data`) ⇒ الحال؛ ما لا يُفهم (خادمٌ أقدم يردّ شكلاً آخر) ⇒ null: النافذة كما كانت والإرسال يحكم.
+  static SubscriberReach? fromJson(Object? data) {
+    if (data is! Map) return null;
+    final ok = <DeliveryChannel, bool>{};
+    final reasons = <DeliveryChannel, String>{};
+    for (final c in DeliveryChannel.values) {
+      final v = data[c.name];
+      if (v is! Map || v['ok'] is! bool) return null;
+      ok[c] = v['ok'] as bool;
+      final r = v['reason'];
+      if (r is String && r.isNotEmpty) reasons[c] = r;
+    }
+    final w = data['whatsapp'] as Map;
+    DeliveryChannel? auto;
+    for (final c in DeliveryChannel.values) {
+      if (c.name == '${data['auto'] ?? ''}') auto = c;
+    }
+    return SubscriberReach(
+      ok: ok,
+      reasons: reasons,
+      whatsappConnected: w['connected'] == true,
+      auto: auto,
+      excluded: data['excluded'] is bool ? data['excluded'] as bool : null,
+    );
+  }
+
+  static String _short(String? reason) => switch (reason) {
+        'no_phone' => tl('بلا رقم'),
+        'not_linked' => tl('غير مربوط'),
+        'no_app' => tl('بلا تطبيق'),
+        'channel_off' => tl('غير مفعّلة'),
+        _ => tl('لا يوصله'),
+      };
+
+  static String _why(String? reason) => switch (reason) {
+        'no_phone' => tl('ما عنده رقم'),
+        'not_linked' => tl('غير مربوط بتلغرام'),
+        'no_app' => tl('غير مسجّل بالتطبيق'),
+        'channel_off' => tl('قناة التطبيق غير مفعّلة لحسابك'),
+        _ => tl('لا يوصله'),
+      };
+
+  /// حال بلاطة القناة: «يوصله» · سببٌ قصير (والبلاطة مقفولة) · «مفصول» للواتساب المتاح بصفحةٍ مفصولة.
+  ChannelStatus statusOf(DeliveryChannel c) {
+    if (!reachedBy(c)) return ChannelStatus(ok: false, note: _short(reasons[c]));
+    if (c == DeliveryChannel.whatsapp && !whatsappConnected) return ChannelStatus(ok: true, note: tl('مفصول'), warn: true);
+    return ChannelStatus(ok: true, note: tl('يوصله'));
+  }
+
+  /// حال «تلقائي»: باسم قناته، أو «لا قناة».
+  ChannelStatus get autoStatus => auto != null ? ChannelStatus(ok: true, note: auto!.label) : ChannelStatus(ok: false, note: tl('لا قناة'));
+
+  /// الاختيار يصل لهذا المشترك: «تلقائي» له قناة، أو قناةٌ مختارة واحدة على الأقلّ تصله — وليس مستثنىً من الرسائل.
+  bool reaches(DeliveryChoice v) => excluded != true && (v.auto ? auto != null : v.channels.any(reachedBy));
+
+  /// يُسقط من الاختيار ما لا يصله (قناةٌ اختارها قبل وصول الحال) — لا شيء يبقى ⇒ «تلقائي».
+  DeliveryChoice fit(DeliveryChoice v) {
+    if (v.auto) return v;
+    final keep = {for (final c in v.channels) if (reachedBy(c)) c};
+    return keep.isEmpty ? const DeliveryChoice.auto() : DeliveryChoice.only(keep);
+  }
+
+  /// ما سيحدث لهذا المشترك بالضبط — يحلّ محلّ سطر [deliveryChoiceHint] العامّ.
+  String hint(DeliveryChoice v) {
+    if (excluded == true) return tl('هذا المشترك ضمن «المستثنين من الرسائل» — لا يُرسَل له شيء');
+    if (v.auto) return auto == null ? tl('لا قناة تصل لهذا المشترك الآن') : tl('تلقائي: يوصله عبر {0}', [auto!.label]);
+    final names = [for (final c in DeliveryChannel.values) if (v.channels.contains(c) && reachedBy(c)) c.label];
+    if (names.isEmpty) return tl('القناة المختارة لا تصل لهذا المشترك');
+    final joined = names.length == 1
+        ? names.first
+        : names.length == 2
+            ? tl('{0} و{1}', [names[0], names[1]])
+            : tl('{0} و{1} و{2}', [names[0], names[1], names[2]]);
+    final waits = v.channels.contains(DeliveryChannel.whatsapp) && reachedBy(DeliveryChannel.whatsapp) && !whatsappConnected;
+    return waits ? tl('يوصله عبر {0} — واتساب صفحتك مفصول، تنتظر رسالته حتى تربطه', [joined]) : tl('يوصله عبر {0}', [joined]);
+  }
+
+  /// «ما يوصله: واتساب (ما عنده رقم) · تلغرام (غير مربوط بتلغرام)» — '' إن كانت كلّها تصله.
+  String get why {
+    final parts = [for (final c in DeliveryChannel.values) if (!reachedBy(c)) tl('{0} ({1})', [c.label, _why(reasons[c])])];
+    return parts.isEmpty ? '' : tl('ما يوصله: {0}', [parts.join(' · ')]);
+  }
+
+  /// لماذا لا يُرسل بهذا الاختيار (null = يُرسل): مستثنى · واتساب الصفحة مفصول و«تلقائي» بلا قناة · لا قناة تصله.
+  String? blocked(DeliveryChoice v) {
+    if (reaches(v)) return null;
+    if (excluded == true) return tl('هذا المشترك ضمن «المستثنين من الرسائل» — لا يُرسَل له شيء');
+    if (reachedBy(DeliveryChannel.whatsapp)) return tl('واتساب صفحتك مفصول الآن — اختر «واتساب» إن أردت أن تنتظر رسالته حتى تربطه');
+    return tl('لا قناة تصل لهذا المشترك الآن — أضف رقمه، أو يربط تلغرام، أو يسجّل بالتطبيق');
+  }
+}
+
 /// قناةٌ إرسالها جارٍ: كم أُرسل من كم — مقفولةٌ حتى يكتمل.
 @immutable
 class ChannelLock {
@@ -124,7 +252,20 @@ class DeliveryChannelsPicker extends StatelessWidget {
     this.enabled = true,
     this.available = DeliveryChannel.values,
     this.appOff = 0,
+    this.status,
+    this.autoStatus,
+    this.hint,
   });
+
+  /// «إرسال تبليغ» لمشتركٍ واحد (٩ ديسمبر): حال كلّ بلاطةٍ لهذا المشترك ([SubscriberReach.statusOf]) — سطرٌ تحت اسمها، والتي لا تصله
+  /// مقفولة. null = كما كان (التبليغات والرسائل التلقائيّة).
+  final Map<DeliveryChannel, ChannelStatus>? status;
+
+  /// حال «تلقائي» لهذا المشترك (باسم قناته) — لا يقفلها.
+  final ChannelStatus? autoStatus;
+
+  /// سطر ما سيحدث لهذا المشترك — يحلّ محلّ السطر العامّ؛ '' = بلا سطر.
+  final String? hint;
 
   /// «إشعارات هاتفه متوقّفة» (٢ ديسمبر): من مستخدمي التطبيق، كم واحداً إشعارات هاتفه متوقّفة — سطرٌ تحت الشرح حين يمرّ الاختيار
   /// بالتطبيق (هؤلاء يجدون التبليغ بصندوقهم بلا إشعار). 0 = لا سطر.
@@ -161,6 +302,8 @@ class DeliveryChannelsPicker extends StatelessWidget {
                   label: tl('تلقائي'),
                   selected: value.auto,
                   radio: true,
+                  status: autoStatus,
+                  lockWhenOff: false,
                   onTap: enabled ? () => onChanged(const DeliveryChoice.auto()) : null,
                 ),
               ),
@@ -175,16 +318,20 @@ class DeliveryChannelsPicker extends StatelessWidget {
                     selected: value.has(c),
                     count: reach?[c],
                     lock: locks[c],
-                    onTap: enabled && locks[c] == null ? () => onChanged(value.toggle(c)) : null,
+                    status: status?[c],
+                    onTap: enabled && locks[c] == null && status?[c]?.ok != false ? () => onChanged(value.toggle(c)) : null,
                   ),
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 6),
-        Text(deliveryChoiceHint(value, app: available.contains(DeliveryChannel.app)),
-            key: const ValueKey('channel-hint'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
+        // السطر الفارغ ('') = لا سطر (المستدعي يقول ما سيحدث بتنبيهه هو)
+        if (hint == null || hint!.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(hint ?? deliveryChoiceHint(value, app: available.contains(DeliveryChannel.app)),
+              key: const ValueKey('channel-hint'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
+        ],
         if (appOff > 0 && viaApp)
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -215,7 +362,13 @@ class _Tile extends StatelessWidget {
     this.radio = false,
     this.count,
     this.lock,
+    this.status,
+    this.lockWhenOff = true,
   });
+
+  /// حالها لمشتركٍ بعينه: سطرٌ تحت الاسم؛ ولا تصله ⇒ مقفولة ([lockWhenOff] — «تلقائي» يبقى مفتوحاً).
+  final ChannelStatus? status;
+  final bool lockWhenOff;
 
   /// الرمز بلونه: رماديٌّ ما لم يُختر، ولون القناة مختاراً (الهادئ — «ب»)، وباهتٌ للمقفولة.
   final Widget Function(Color color) icon;
@@ -229,7 +382,8 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locked = lock != null;
+    final off = lockWhenOff && status != null && !status!.ok; // لا تصل لهذا المشترك
+    final locked = lock != null || off;
     final on = selected && !locked;
     final fg = locked ? AppColors.textLow : (on ? color : AppColors.textMid);
     final mark = locked
@@ -237,7 +391,7 @@ class _Tile extends StatelessWidget {
         : radio
             ? (on ? LucideIcons.circleCheck300 : LucideIcons.circle300)
             : (on ? LucideIcons.squareCheck300 : LucideIcons.square300);
-    final sub = locked ? '${lock!.sent}/${lock!.total}' : (count != null ? '$count' : null);
+    final sub = lock != null ? '${lock!.sent}/${lock!.total}' : (count != null ? '$count' : null);
     return Material(
       color: on ? color.withValues(alpha: 0.12) : AppColors.surfaceInput,
       borderRadius: BorderRadius.circular(R.md),
@@ -272,7 +426,18 @@ class _Tile extends StatelessWidget {
                   child: Text(sub,
                       maxLines: 1,
                       textDirection: TextDirection.ltr,
-                      style: AppType.micro(color: locked ? AppColors.warning : AppColors.textMid)),
+                      style: AppType.micro(color: lock != null ? AppColors.warning : AppColors.textMid)),
+                ),
+              // حالها لهذا المشترك — لا يُقصّ (يصغر إن ضاق كالاسم)
+              if (status != null)
+                FittedBox(
+                  key: const ValueKey('channel-note'),
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(status!.note,
+                      maxLines: 1,
+                      style: AppType.micro(color: !status!.ok ? AppColors.textLow : (status!.warn ? AppColors.warning : AppColors.success))
+                          .copyWith(fontWeight: FontWeight.w700)),
                 ),
             ],
           ),
