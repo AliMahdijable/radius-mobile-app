@@ -234,8 +234,8 @@
     "device_creds": "ONU / Ubiquiti / TP-Link credentials",
     "whatsapp": "WhatsApp",
     "whatsapp_status": "WhatsApp status",
-    "whatsapp_templates": "WhatsApp templates",
-    "whatsapp_schedules": "WhatsApp notification schedules",
+    "whatsapp_templates": "Message templates",
+    "whatsapp_schedules": "Sending schedules",
     "printing": "Printing",
     "default_printer": "Default printer",
     "default_printer_desc": "Receipt shape when you tap 'Print receipt'. The OS shows discovered network printers at print time.",
@@ -1266,7 +1266,7 @@
     }
   },
   "wa_schedules": {
-    "title": "WhatsApp notification schedules",
+    "title": "Sending schedules",
     "expiry_title": "Expiry warning",
     "expiry_subtitle": "Notify subscribers a set number of days before expiry",
     "debt_title": "Debt reminder",

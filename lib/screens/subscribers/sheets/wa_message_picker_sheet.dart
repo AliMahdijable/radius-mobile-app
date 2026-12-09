@@ -84,8 +84,8 @@ class _WaMessagePickerState extends State<_WaMessagePicker> {
     final list = _templates;
     if (list == null) return null;
     final rows = list.where((t) => t.templateType == k.template).toList();
-    if (rows.isEmpty) return tl('لا قالب لها — أضفه من «قوالب الواتساب»');
-    if (!rows.any((t) => t.isActive)) return tl('قالبها معطَّل — فعّله من «قوالب الواتساب»');
+    if (rows.isEmpty) return tl('لا قالب لها — أضفه من «قوالب الرسائل»');
+    if (!rows.any((t) => t.isActive)) return tl('قالبها معطَّل — فعّله من «قوالب الرسائل»');
     return null;
   }
 

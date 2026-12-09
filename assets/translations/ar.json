@@ -234,8 +234,8 @@
     "device_creds": "بيانات دخول ONU / Ubiquiti / TP-Link",
     "whatsapp": "الواتساب",
     "whatsapp_status": "حالة الواتساب",
-    "whatsapp_templates": "قوالب الواتساب",
-    "whatsapp_schedules": "جدولة تبليغات الواتساب",
+    "whatsapp_templates": "قوالب الرسائل",
+    "whatsapp_schedules": "جدولات الإرسال",
     "printing": "الطباعة",
     "default_printer": "الطابعة الافتراضية",
     "default_printer_desc": "شكل الوصل عند الضغط على زر \"طباعة الوصل\". النظام يعرض قائمة الطابعات المكتشفة على الشبكة عند الطباعة.",
@@ -1266,7 +1266,7 @@
     }
   },
   "wa_schedules": {
-    "title": "جدولة تبليغات الواتساب",
+    "title": "جدولات الإرسال",
     "expiry_title": "تنبيه قرب انتهاء الاشتراك",
     "expiry_subtitle": "إشعار المشترك قبل انتهاء اشتراكه بعدد الأيام المحدّد",
     "debt_title": "تذكير بالديون المستحقة",

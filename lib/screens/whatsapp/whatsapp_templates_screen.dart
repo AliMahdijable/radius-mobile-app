@@ -350,7 +350,7 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           title: Text(
-            tl('قوالب الواتساب'),
+            tl('قوالب الرسائل'),
             style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
           ),
           iconTheme: IconThemeData(color: AppColors.textHi),

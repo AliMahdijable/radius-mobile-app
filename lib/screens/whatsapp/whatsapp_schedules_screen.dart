@@ -969,11 +969,25 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
             value: _prefToChoice(current),
             onChanged: (v) => onChanged(_choiceToPref(v)),
             available: _appOn ? DeliveryChannel.values : const [DeliveryChannel.whatsapp, DeliveryChannel.telegram],
+            hint: _appOn ? scheduleChoiceHint(_prefToChoice(current)) : null,
           ),
+          // ٩ ديسمبر: اختيارٌ بلا واتساب (التطبيق و/أو تلغرام) تجري جدولته ولو واتساب الصفحة مفصول (الخادم: getActiveSchedulesNow)
+          if (_appOn && !_prefToChoice(current).auto && !_prefToChoice(current).has(DeliveryChannel.whatsapp)) ...[
+            const SizedBox(height: 6),
+            Text(tl('بلا واتساب: تشتغل الجدولة حتى لو واتساب الصفحة مفصول'),
+                key: const ValueKey('sched-no-wa'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
+          ],
         ],
       ),
     );
   }
+}
+
+/// ما تفعله الجدولة لاختيار «واتساب + تلغرام» (٩ ديسمبر): تلغرام لمن ربطه وإلّا واتساب — رسالةٌ واحدة، لا الاثنان كالتبليغ
+/// (الخادم: queueChannelFor ⇒ null). وغيره ⇒ null (نصّ اللوحة نفسه صحيح).
+String? scheduleChoiceHint(DeliveryChoice c) {
+  if (c.auto || !c.has(DeliveryChannel.whatsapp) || !c.has(DeliveryChannel.telegram)) return null;
+  return c.has(DeliveryChannel.app) ? tl('تلغرام للي رابطه وإلّا واتساب، والتطبيق للي عنده') : tl('تلغرام للي رابطه وإلّا واتساب');
 }
 
 /// من يطابق تحديد تذكير الديون **الآن** — للاطّلاع: الاسم واليوزر والدين وعمر أقدم دينٍ لم يُسدَّد («دين قديم» = أقدم من سجلّاتنا).

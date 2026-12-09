@@ -1369,7 +1369,7 @@ class WhatsAppApi {
       return const WhatsSendResult(
         ok: false,
         reason: 'network',
-        message: 'تعذّر جلب قوالب الواتساب',
+        message: 'تعذّر جلب قوالب الرسائل',
       );
     }
     final matches =
@@ -1441,7 +1441,7 @@ class WhatsAppApi {
       return const WhatsSendResult(
         ok: false,
         reason: 'network',
-        message: 'تعذّر جلب قوالب الواتساب',
+        message: 'تعذّر جلب قوالب الرسائل',
       );
     }
     final matches =

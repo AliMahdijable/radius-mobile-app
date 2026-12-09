@@ -63,7 +63,7 @@ class MessageStyleApi {
       final b = e.response?.data;
       final status = e.response?.statusCode;
       final msg = b is Map ? b['message']?.toString() : null;
-      return (ok: false, error: msg ?? (status == 403 ? 'لا صلاحيّة لتعديل قوالب الواتساب' : 'تعذّر الاتّصال — أعد المحاولة'));
+      return (ok: false, error: msg ?? (status == 403 ? 'لا صلاحيّة لتعديل قوالب الرسائل' : 'تعذّر الاتّصال — أعد المحاولة'));
     } catch (e) {
       return (ok: false, error: 'تعذّر الحفظ — أعد المحاولة');
     }

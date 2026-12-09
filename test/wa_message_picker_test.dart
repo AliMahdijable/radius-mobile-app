@@ -147,8 +147,8 @@ void main() {
         expect(find.text(k.label), findsOneWidget, reason: k.label);
       }
       expect(find.text('ما عليه دين'), findsOneWidget);
-      expect(find.text('قالبها معطَّل — فعّله من «قوالب الواتساب»'), findsOneWidget);
-      expect(find.text('لا قالب لها — أضفه من «قوالب الواتساب»'), findsNWidgets(3), reason: 'التفعيل والتمديد والانتهاء');
+      expect(find.text('قالبها معطَّل — فعّله من «قوالب الرسائل»'), findsOneWidget);
+      expect(find.text('لا قالب لها — أضفه من «قوالب الرسائل»'), findsNWidgets(3), reason: 'التفعيل والتمديد والانتهاء');
       // المعطَّلة لا تُغلق القائمة
       await t.tap(find.text('تذكير الدين'));
       await t.pumpAndSettle();
@@ -162,7 +162,7 @@ void main() {
     testWidgets('تعذّرت قراءة القوالب ⇒ كلّها متاحة (الإرسال يقول السبب إن لزم)، إلّا تذكير دينٍ بلا دين', (t) async {
       server.reply('GET', _templates, 500, {'success': false});
       await pick(t, _sub());
-      expect(find.textContaining('«قوالب الواتساب»'), findsNothing);
+      expect(find.textContaining('«قوالب الرسائل»'), findsNothing);
       expect(find.text('ما عليه دين'), findsOneWidget);
       await simDrain(t);
     });

@@ -53,7 +53,7 @@ class _MessageWeightCardState extends State<MessageWeightCard> {
     final s = _style;
     if (s == null || _saving || w == (_picked ?? s.weight)) return;
     if (_locked) {
-      showSheetSnack(context, tl('لا صلاحيّة لتعديل قوالب الواتساب'), isError: true);
+      showSheetSnack(context, tl('لا صلاحيّة لتعديل قوالب الرسائل'), isError: true);
       return;
     }
     setState(() {
