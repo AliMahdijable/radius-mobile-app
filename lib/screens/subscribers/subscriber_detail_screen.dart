@@ -7,7 +7,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../api/auto_activate_api.dart';
 import '../../api/device_probe_api.dart';
+import '../auto_activate/auto_activate_sheet.dart';
 import '../../api/field_team_api.dart' show FieldCheckProblem, FieldOpenTask, FieldOpenTasks, FieldTeamState;
 import '../../api/big_subscribers_api.dart';
 import '../../api/sales_api.dart';
@@ -299,6 +301,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     unawaited(MessageExclusionsState.ensureFreshFor(sub.companyKey));
     // «لا يطفى» («إيقاف المدينين»): حاله حين الميزة مفتوحةٌ لصفحة الجلسة — زرّه في «المال» بحاله.
     unawaited(_loadDcExempt());
+    // «التفعيل التلقائي»: حال الميزة للصفحة وقاعدة هذا المشترك — زرّه في «المال» بموعده.
+    unawaited(_loadAutoActivate());
     // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ مهمّته المفتوحة
     FieldTeamState.gate.addListener(_onFieldGate);
     unawaited(_loadFieldOpen());
@@ -750,6 +754,53 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
 
   /// «لا يطفى» (٩ ديسمبر — «إيقاف المدينين»، الإعدادات المتقدّمة): حال المشترك — null = الميزة مطفأةٌ للصفحة أو لم يُقرأ بعد (لا زرّ).
   DcExemptOne? _dcExempt;
+
+  /// «التفعيل التلقائي» (١٠ ديسمبر): الميزة مفتوحة للصفحة وشركتها ساس ([_aaOn])، وقاعدة هذا المشترك إن كانت ([_aaRule]).
+  bool _aaOn = false;
+  AaRule? _aaRule;
+  AaList? _aaList;
+  bool get _aaLocked => !_has(kAaPerm);
+
+  /// لصفحة الجلسة وحدها (لا «كل الشركات»). الموظّف بلا الصلاحيّة: هل الميزة مفتوحة (علامات القائمة) ⇒ الزرّ مقفلٌ بمكانه.
+  Future<void> _loadAutoActivate() async {
+    if (sub.companyKey != null) return;
+    if (_aaLocked) {
+      final on = await AutoActivateApi.featureOn();
+      if (!mounted || on != true) return;
+      setState(() => _aaOn = true);
+      return;
+    }
+    final idx = sub.idx;
+    if (idx == null || idx.isEmpty) return;
+    final r = await AutoActivateApi.list(idx: idx);
+    if (!mounted || !r.ok || r.data == null) return;
+    final l = r.data!;
+    setState(() {
+      _aaList = l;
+      _aaOn = l.enabled && l.supported;
+      _aaRule = [for (final x in l.rules) if (x.idx == idx) x].firstOrNull;
+    });
+  }
+
+  Future<void> _openAutoActivate() async {
+    final name = sub.fullName.trim().isNotEmpty ? sub.fullName.trim() : sub.username;
+    final idx = sub.idx;
+    if (idx == null) return;
+    final out = await showAutoActivateSheet(context,
+        idx: idx, title: name, current: _aaRule, notifyDaysMax: _aaList?.notifyDaysMax ?? 30, frozen: _aaList?.frozen ?? false);
+    if (out == null || !mounted) return;
+    setState(() => _aaRule = out.removed ? null : out.rule);
+    unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('انحفظ التفعيل التلقائي')));
+  }
+
+  /// سطر الزرّ: الموعد القصير، أو «ملغى لهالمرّة»، أو «ينتظر تفعيلك».
+  String? get _aaMeta {
+    final r = _aaRule;
+    if (r == null || !r.enabled) return null;
+    if (r.nextAt == null) return tl('ينتظر تفعيلك');
+    if (r.skipped) return tl('ملغى لهالمرّة');
+    return aaWhenShort(r.nextAt);
+  }
 
   /// يُقرأ لصفحة الجلسة وحدها: صفّ شركةٍ أخرى في «كل الشركات» ⇒ لا شيء (مسارات الميزة لصفحة الجلسة لا لشركة الصفّ).
   Future<void> _loadDcExempt() async {
@@ -1682,6 +1733,19 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             locked: _locked('subscribers.toggle'),
             unavailable: _pageLock,
             onTap: _locked('subscribers.toggle') ? null : _openDcExempt,
+          ),
+        // «التفعيل التلقائي» (المالك ١٠ ديسمبر: «اضافة ميزة التفعيل المجدول التلقائي لمشتركين معينين…»): متى يتفعّل وبأيّ دفع وقبل كم يوم
+        // يوصله الإشعار ([showAutoActivateSheet]) — حين الميزة مفتوحة للصفحة وشركتها ساس؛ الموظّف بلا صلاحيّتها يراه مقفلاً بمكانه.
+        if (_aaOn)
+          SubAction(
+            key: const ValueKey('sub-auto-activate'),
+            icon: LucideIcons.calendarClock300,
+            label: tl('التفعيل التلقائي'),
+            color: _aaRule != null && _aaRule!.enabled && _aaRule!.nextAt != null && !_aaRule!.skipped ? AppColors.successFill : null,
+            meta: _aaLocked ? null : _aaMeta,
+            locked: _aaLocked,
+            unavailable: _pageLock,
+            onTap: _aaLocked ? null : _openAutoActivate,
           ),
         // 2026-08-29 وسّع الشرط إلى `balanceAmount != 0` ليصل المدخلُ
         // صاحبَ الرصيد الدائن. وكان ذلك خطأً: التسديد يجمع على الرصيد

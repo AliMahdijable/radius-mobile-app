@@ -7,6 +7,7 @@ import '../api/field_team_api.dart';
 import '../api/jtpay_api.dart';
 import '../api/national_more_api.dart';
 import '../api/receipts_archive_api.dart';
+import '../api/auto_activate_api.dart';
 import '../api/free_users_api.dart';
 import '../api/renew_requests_api.dart';
 import '../api/balance_requests_api.dart';
@@ -46,6 +47,7 @@ import 'packages/packages_screen.dart';
 import 'portal_settings/portal_settings_screen.dart';
 import 'debts_import/debts_import_screen.dart';
 import 'receipts/receipts_archive_screen.dart';
+import 'auto_activate/auto_activate_screen.dart';
 import 'free_users/free_users_screen.dart';
 import 'renew/renew_requests_screen.dart';
 import 'reports_screen.dart';
@@ -134,6 +136,8 @@ Listenable appModulesListenable() => Listenable.merge([
       RenewRequestsState.gate,
       // «اليوزرات الفري» — المفتاح free_users للصفحة (الاستماع يطلب حاله).
       FreeUsersState.gate,
+      // «التفعيل التلقائي» — المفتاح auto_activate للصفحة (الاستماع يطلب حاله؛ الموظّف بلا صلاحيّته لا يسأل).
+      AutoActivateState.gate,
       // «التذاكر» — المفتاح العامّ portal_tickets وما يملكه المستخدم وأعدادها (الاستماع يطلبها)، وقائمة الجرس (رقم البطاقة منها أيضاً).
       TicketsState.gate,
       TicketsState.bell,
@@ -531,6 +535,19 @@ List<AppModule> buildAppModules() {
         },
         badge: FreeUsersState.gate.value?.summary?.endingSoon,
         page: FreeUsersScreen.mergedPage,
+      ),
+    // «التفعيل التلقائي» (١٠ ديسمبر): مشتركون يتفعّلون وحدهم بموعدهم بالدفع المختار وإشعارٍ قبلها — حين يقول الخادم إنّه مفتوحٌ للصفحة
+    // (ساس)، ولمن يملك صلاحيّته (الموظّف بلاها لا يسأل فلا يظهر له — كاليوزرات الفري).
+    if (AutoActivateState.on && permShown(const [kAaPerm]))
+      AppModule(
+        id: 'auto_activate',
+        group: AppModuleGroup.manage,
+        locked: !Perms.has(kAaPerm),
+        icon: LucideIcons.calendarClock300,
+        tone: AppTone.brand,
+        title: AutoActivateScreen.title,
+        subtitle: tl('مشتركون يتفعّلون وحدهم بموعدهم — ويوصلك إشعار قبلها'),
+        page: AutoActivateScreen.mergedPage,
       ),
     // «طلبات التفعيل» (٤ نوفمبر): طلبات تجديد المشتركين من تطبيقهم بصورة التحويل — حين يُفتح المفتاح العامّ للحساب، ومقفلٌ بمكانه
     // لموظّفٍ بلا «طلبات التفعيل»، والمقيَّد بمديرٍ فرعيّ بسببه (القسم يشمل كلّ مشتركي الحساب). الرقم: بانتظارك.
