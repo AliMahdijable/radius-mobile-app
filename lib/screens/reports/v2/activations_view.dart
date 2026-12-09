@@ -11,6 +11,7 @@ import 'report_kit.dart';
 import 'report_period.dart';
 import '../../../core/util/bidi.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import '../../../services/credit_fee_note.dart';
 
 // «التفعيلات» على الشكل الموحّد (٢٢ نوفمبر — المالك: «ادمج التفعيلات واليوميّة»): التقريران تقريرٌ واحد، و«اليوم» فترةٌ فيه.
 // كلّ رقمٍ من سطور الفترة كاملةً (ReportsApi.activitiesAll) بقاعدة التقرير الماليّ نفسها: «نقداً» = مبالغ التفعيل غير «غير نقدي»
@@ -273,8 +274,9 @@ class ActivationsView {
           [
             if (k == ActKind.cash && r.partialUnpaid > 0) tl('منها بالدين {0}', [formatIQD(r.partialUnpaid)]),
             // «زيادة الآجل» (٩ ديسمبر): داخل المبلغ أصلاً — سطرٌ يسمّيها
-            if (r.creditFee > 0 && (k == ActKind.cash || k == ActKind.debt)) tl('منه زيادة آجل {0}', [formatIQD(r.creditFee)]),
-          ].join(' · ').ifEmptyNull,
+            // («ما يراه الموظّف»: لا سطر لمن أُخفي عنه السعر — creditFeeNote)
+            if (k == ActKind.cash || k == ActKind.debt) creditFeeNote(r.creditFee),
+          ].whereType<String>().join(' · ').ifEmptyNull,
           commission),
       balanceAfter: r.balanceAfter,
     );

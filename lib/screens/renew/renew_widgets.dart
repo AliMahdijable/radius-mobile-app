@@ -493,7 +493,8 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
           _chip(LucideIcons.smartphone300, renewPayLabel(r.payMethod), fg: AppColors.info, bg: AppColors.infoSoftBg),
       ]),
       // «زيادة الآجل» (٩ ديسمبر): ما رآه المشترك وقت طلبه — داخل المبلغ أعلاه، والتفعيل يحسبه كما رآه (يقدر المدير يزيله بالنافذة)
-      if (r.isCredit && (r.creditFee ?? 0) > 0) ...[
+      // («ما يراه الموظّف»: لا سطر لمن أُخفي عنه السعر)
+      if (r.isCredit && (r.creditFee ?? 0) > 0 && Sees.prices) ...[
         const SizedBox(height: Sp.xs),
         Text(
           key: ValueKey('renew-credit-fee-${r.id}'),

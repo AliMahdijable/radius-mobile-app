@@ -1,4 +1,5 @@
 import '../core/util/format.dart';
+import 'employee_visibility.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «زيادة الآجل» (٩ ديسمبر ٢٠٢٦ — server/creditFee.js؛ المالك: «تنكتب هاي بالتقارير والحركات حتى يفهم الوكيل»): ما أُضيف على سعر
@@ -11,8 +12,9 @@ num creditFeeOfDesc(String? desc) {
   return n != null && n.isFinite && n > 0 ? n : 0;
 }
 
-/// «منه زيادة آجل 5,000» — سطرٌ صغير تحت مبلغ الحركة (المبلغ يشملها)؛ null بلاها.
-String? creditFeeNote(num fee) => fee > 0 ? tl('منه زيادة آجل {0}', [formatIQD(fee)]) : null;
+/// «منه زيادة آجل 5,000» — سطرٌ صغير تحت مبلغ الحركة (المبلغ يشملها)؛ null بلاها. «ما يراه الموظّف»: الزيادة من «سعر الباقة» ⇒ لمن
+/// أُخفي عنه السعر لا سطر (كنافذة التفعيل: «مخفي»).
+String? creditFeeNote(num fee) => fee > 0 && Sees.prices ? tl('منه زيادة آجل {0}', [formatIQD(fee)]) : null;
 
 /// يضمّ سطور «تحت المبلغ» (الكلفة/منها بالدين + الزيادة) — null حين لا شيء.
 String? joinNotes(List<String?> xs) {

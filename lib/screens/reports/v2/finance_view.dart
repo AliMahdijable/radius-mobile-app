@@ -88,7 +88,7 @@ class FinanceView {
 
   /// «زيادة الآجل» (٩ ديسمبر): داخل المبيعات (والديون الجديدة حتى تُحصَّل) أصلاً — سطرٌ يسمّيها بصيغة التقرير، لا يُضاف لشيء.
   static String creditFeeLine(FinanceKPIs k) {
-    if (k.creditFeeSum <= 0) return '';
+    if (k.creditFeeSum <= 0 || !Sees.prices) return ''; // «ما يراه الموظّف»: الأرباح من السعر المخفيّ
     final n = k.creditFeeCount;
     return n > 0
         ? tl(' • منها أرباح الآجل {0} (زيادة الآجل على {1})', [

@@ -695,7 +695,8 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     final main = pick == null && withSearch;
     if (main) rows = sortList(rows, _rowSort, _rowFields, _rowValue);
     final t = title.isEmpty ? 'reports.activations'.tr() : title;
-    final fee = rows.any((r) => ActivationsView.creditFeeOf(r) > 0);
+    // «ما يراه الموظّف»: لا عمود للزيادة لمن أُخفي عنه السعر
+    final fee = Sees.prices && rows.any((r) => ActivationsView.creditFeeOf(r) > 0);
     final data = _exportRows(rows, v.co, fee: fee);
     final columns = _columns(fee: fee);
     final weights = _weights(fee: fee);

@@ -4,6 +4,7 @@ import 'package:rad_mysvcs/api/reports_api.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/dashboard/widgets/recent_activities.dart';
 import 'package:rad_mysvcs/screens/reports/v2/account_statement_v2_screen.dart';
+import 'package:rad_mysvcs/screens/reports/v2/activations_view.dart';
 import 'package:rad_mysvcs/screens/reports/v2/activity_log_view.dart';
 import 'package:rad_mysvcs/screens/reports/v2/finance_view.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/movements_sheet.dart';
@@ -77,6 +78,30 @@ void main() {
       expect(FinanceView.heroNote(withCost), contains('منها أرباح الآجل 15,000'), reason: 'صيغة الكلفة');
       expect(FinanceView.creditFeeLine(FinanceKPIs.fromJson({'credit_fee_sum': 5000, 'credit_fee_count': 1})), contains('على تفعيلٍ واحد'));
       expect(FinanceView.heroNote(FinanceKPIs.fromJson(const {})), isNot(contains('أرباح الآجل')));
+    });
+  });
+
+  group('«ما يراه الموظّف» — السعر مخفيّ', () {
+    tearDown(PermissionsService.debugReset);
+    test('لا «منه زيادة آجل» ولا «منها أرباح الآجل» لمن أُخفي عنه السعر (كنافذة التفعيل: «مخفي»)، ويعودان لصاحب الحساب', () {
+      final r = ActivityRow.fromJson({
+        'id': 1, 'action_type': 'SUBSCRIBER_ACTIVATE', 'created_at': '2026-12-09 10:00:00', 'money_amount': 51000, 'action_description': _sas4Desc,
+      })!;
+      final k = FinanceKPIs.fromJson({'credit_fee_sum': 15000, 'credit_fee_count': 3});
+      PermissionsService.debugSet(isEmployee: true, permissions: const {'reports.activity_log': true}, hidden: {'prices'});
+      expect(creditFeeNote(5000), isNull);
+      expect(ActivityLogView.row(r).cost, isNull);
+      expect(ActivationsView.row(r).cost, isNull, reason: 'تقرير التفعيلات');
+      final log = FinanceLog.fromJson({
+        'id': 9, 'action_type': 'SUBSCRIBER_ACTIVATE', 'created_at': '2026-12-09 10:00:00', 'amount': 51000, 'action_description': _sas4Desc,
+      })!;
+      expect(FinanceView.row(log).cost, isNull, reason: 'سطر الحركة بالماليّ');
+      expect(FinanceView.creditFeeLine(k), '');
+      expect(FinanceView.heroNote(k), isNot(contains('أرباح الآجل')));
+      PermissionsService.debugSet(isEmployee: true, permissions: const {'reports.activity_log': true});
+      expect(creditFeeNote(5000), 'منه زيادة آجل 5,000', reason: 'موظّفٌ يرى السعر');
+      PermissionsService.debugSet(isEmployee: false, hidden: {'prices'});
+      expect(ActivityLogView.row(r).cost, 'منه زيادة آجل 5,000', reason: 'صاحب الحساب يرى دائماً');
     });
   });
 
