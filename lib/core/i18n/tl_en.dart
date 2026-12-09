@@ -103,6 +103,8 @@ const Map<String, String> kTlEn = <String, String>{
   ' — ويُسجَّل عليه دين {0}': ' — and a debt of {0} is recorded on them',
   ' — يكفي تقريباً {0}': ' — roughly enough for {0}',
   ' — ينتهي {0}': ' — expires {0}',
+  ' • منها أرباح الآجل {0}': ' • incl. credit profit {0}',
+  ' • منها أرباح الآجل {0} (زيادة الآجل على {1})': ' • incl. credit profit {0} (credit surcharge on {1})',
   ' − تعويضات {0}': ' − compensations {0}',
   ' − خصومات التسديد {0}': ' − payment discounts {0}',
   ' − كلفة المواد': ' − materials cost',

@@ -29,6 +29,7 @@ import 'report_sheets.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import '../../../services/credit_fee_note.dart';
 
 /// «كشف حساب المشترك» على الشكل الموحّد (٢٢ نوفمبر — «كمل بقية التقارير»). الأرقام كما كانت حرفاً ([StatementSummary]: المدفوع
 /// بالفترة، والدين من دفتره/ملاحظاته، والصافي = المدفوع − الدين — معناها قرار المالك لا الشكل)؛ يتغيّر الشكل: الفترات الجاهزة (آخر
@@ -271,6 +272,8 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
       amount: r.amount == 0 ? null : r.amount.abs(),
       time: t == null ? '' : clock12Ar(t),
       balanceAfter: r.balanceAfter,
+      // «زيادة الآجل»: سطرها تحت مبلغ التفعيل (يشملها)
+      cost: creditFeeNote(creditFeeOfDesc(desc)),
     );
   }
 

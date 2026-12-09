@@ -396,11 +396,13 @@ void main() {
     final r = ActivationsView.row(debt);
     expect(r.amount, 51000, reason: 'المبلغ نفسه يشملها');
     expect(r.cost, 'منه زيادة آجل 5,000');
-    final none = row('SUBSCRIBER_ACTIVATE', {'user_price': 46000});
+    // بلا زيادةٍ لا وسم في الوصف أيضاً (الخادم يكتبهما معاً) — وسطرٌ بلا action_data يُقرأ من وصفه (credit_fee_reports_test)
+    const plain = 'تفعيل غير نقدي';
+    final none = row('SUBSCRIBER_ACTIVATE', {'user_price': 46000}, desc: plain);
     expect(none.creditFee, 0);
     expect(ActivationsView.row(none).cost, isNull);
-    expect(row('SUBSCRIBER_ACTIVATE', {'credit_fee': 'x'}).creditFee, 0);
-    expect(row('SUBSCRIBER_ACTIVATE', {'credit_fee': -5}).creditFee, 0);
+    expect(row('SUBSCRIBER_ACTIVATE', {'credit_fee': 'x'}, desc: plain).creditFee, 0);
+    expect(row('SUBSCRIBER_ACTIVATE', {'credit_fee': -5}, desc: plain).creditFee, 0);
     final ext = row('SUBSCRIBER_EXTEND', {'credit_fee': 5000}, desc: 'تمديد');
     expect(ActivationsView.creditFeeOf(ext), 0, reason: 'التمديد بلا مال');
     final partial = ActivityRow.fromJson({

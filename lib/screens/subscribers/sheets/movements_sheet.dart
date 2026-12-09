@@ -22,6 +22,7 @@ import 'op_void_sheet.dart';
 import 'payment_void_sheet.dart';
 import '../widgets/op_message_line.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import '../../../services/credit_fee_note.dart';
 
 /// Subscriber movements / account-statement sheet — direct port of
 /// v1's _SubscriberMovementsSheetContent from
@@ -755,6 +756,17 @@ class _MovementTile extends StatelessWidget {
                     style: AppType.subtitle(color: AppColors.textHi)
                         .copyWith(fontSize: 12.5, height: 1.55),
                     maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                // «زيادة الآجل» (٩ ديسمبر): مبلغ التفعيل يشملها — سطرٌ يسمّيها بمبلغها
+                if (creditFeeNote(creditFeeOfDesc(desc)) case final fee?) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    fee,
+                    key: const ValueKey('movement-credit-fee'),
+                    style: AppType.micro(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w600),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

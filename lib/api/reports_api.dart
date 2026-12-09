@@ -12,6 +12,7 @@ import '../services/op_date.dart';
 import 'api_client.dart';
 import 'archive_info.dart';
 import 'transfer_pay_api.dart' show CashByViaData, FinanceTwData;
+import '../services/credit_fee_note.dart';
 
 /// ============================================================
 /// Reports API — موحّد لكل التقارير الـ8 في v2 web:
@@ -811,15 +812,16 @@ class ActivityRow {
       editSummary: editSummaryOf(_data(j)),
       payKind: PayKinds.of(j['pay_kind']),
       backdatedNote: OpDate.backdatedNote(_data(j)),
-      creditFee: _creditFeeOf(_data(j)),
+      creditFee: _creditFeeOf(_data(j), j['action_description']?.toString()),
     );
   }
 
-  /// «زيادة الآجل» من action_data: رقمٌ موجب وإلّا 0.
-  static num _creditFeeOf(Map<String, dynamic> d) {
+  /// «زيادة الآجل» من action_data (رقمٌ موجب)، وإلّا من الوصف («زيادة آجل X» — creditFeeOfDesc)، وإلّا 0.
+  static num _creditFeeOf(Map<String, dynamic> d, [String? description]) {
     final v = d['credit_fee'];
     final n = v is num ? v : num.tryParse('${v ?? ''}');
-    return n != null && n.isFinite && n > 0 ? n : 0;
+    if (n != null && n.isFinite && n > 0) return n;
+    return creditFeeOfDesc(description);
   }
 
   /// action_data خريطةً (يصل نصّ JSON أو خريطة) — فارغةٌ لما لا يُقرأ.

@@ -13,6 +13,7 @@ import 'report_period.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/util/bidi.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import '../../../services/credit_fee_note.dart';
 
 // التقرير الماليّ على الشكل الموحّد (٢٢ نوفمبر): من أرقام الخادم ([FinanceKPIs] وسطوره) إلى بطاقات الشكل — حسابٌ صرف بلا شاشة.
 // القواعد نفسها حرفاً (الصافي، الربح بعد كلفة الباقات، تسديد الديون بلا المقدّم نقداً، الإضافة اليدويّة) — لا رقمٌ جديد هنا.
@@ -66,7 +67,8 @@ class FinanceView {
     final cost = Sees.prices ? k.packageCost : null; // «ما يراه الموظّف»: الكلفة مخفيّة ⇒ صيغة الصافي
     if (cost == null || k.profitAfterCost == null) {
       // «الحوالات» (٢٦ نوفمبر — كالموقع): البطاقة صارت «المال المستلم» (بلا الحوالة لم تُسحب) والصافي كما هو ⇒ يسمّي ما فيه
-      return tl('{0} − المصاريف − إضافة الدين{1}', [k.cashByVia != null ? tl('نقد + حوالات') : tl('الإيراد النقدي'), k.hasGoods ? tl(' − كلفة المواد') : '']);
+      return tl('{0} − المصاريف − إضافة الدين{1}', [k.cashByVia != null ? tl('نقد + حوالات') : tl('الإيراد النقدي'), k.hasGoods ? tl(' − كلفة المواد') : '']) +
+          creditFeeLine(k);
     }
     if (mergedRule) return 'merged.finance_profit_rule'.tr();
     final base = (!k.hasGoods
@@ -81,7 +83,24 @@ class FinanceView {
       'goods': '${k.goodsProfitSum < 0 ? '-' : ''}${formatIQD(k.goodsProfitSum)}',
       'loss': '${k.goodsLossSum < 0 ? '-' : ''}${formatIQD(k.goodsLossSum)}',
     });
-    return base + (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : '');
+    return base + (k.creditCompSum > 0 ? tl(' − تعويضات {0}', [formatIQD(k.creditCompSum)]) : '') + creditFeeLine(k);
+  }
+
+  /// «زيادة الآجل» (٩ ديسمبر): داخل المبيعات (والديون الجديدة حتى تُحصَّل) أصلاً — سطرٌ يسمّيها بصيغة التقرير، لا يُضاف لشيء.
+  static String creditFeeLine(FinanceKPIs k) {
+    if (k.creditFeeSum <= 0) return '';
+    final n = k.creditFeeCount;
+    return n > 0
+        ? tl(' • منها أرباح الآجل {0} (زيادة الآجل على {1})', [
+            formatIQD(k.creditFeeSum),
+            switch (n) {
+              1 => tl('تفعيلٍ واحد'),
+              2 => tl('تفعيلين'),
+              <= 10 => tl('{0} تفعيلات', [n]),
+              _ => tl('{0} تفعيلاً', [n]),
+            },
+          ])
+        : tl(' • منها أرباح الآجل {0}', [formatIQD(k.creditFeeSum)]);
   }
 
   /// تنبيهات الكلفة (ناقصة، تقديريّة، أو لا تُحسب تحت فلتر النوع) — كالشاشة الحاليّة.
@@ -267,7 +286,8 @@ class FinanceView {
       negative: negative && l.amount != 0,
       time: t == null || _dateOnly(l.createdAt) ? '' : clock12Ar(t),
       company: company,
-      cost: showCost && Sees.prices ? FinanceLogs.costLine(l) : null, // «ما يراه الموظّف»: الكلفة مخفيّة
+      // «ما يراه الموظّف»: الكلفة مخفيّة — و«زيادة الآجل» سطرها تحت المبلغ (يشملها)
+      cost: joinNotes([showCost && Sees.prices ? FinanceLogs.costLine(l) : null, creditFeeNote(creditFeeOfDesc(desc))]),
       balanceAfter: l.balanceAfter,
     );
   }

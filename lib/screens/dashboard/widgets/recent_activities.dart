@@ -11,6 +11,7 @@ import '../../../core/platform/desktop_layout.dart';
 import '../../../services/employee_visibility.dart';
 import '../../../core/widgets/width_switch.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import '../../../services/credit_fee_note.dart';
 
 /// Recent activity feed for home. Backend rows from
 /// /api/activities/daily-activations are raw maps; the row widget reads
@@ -212,6 +213,8 @@ class _Row extends StatelessWidget {
           detail = tl('{0} · دُفع {1}', [detail, _formatIntCompact(paid)]);
         }
       }
+      // «زيادة الآجل» (٩ ديسمبر): المبلغ يشملها — تُسمّى بجانبه فلا يُرى رقمٌ أكبر من سعر الباقة بلا تفسير
+      detail = joinNotes([detail, creditFeeNote(creditFeeOfDesc(description))]);
       return (label: label, detail: detail);
     }
     if (lower.contains('extend')) {
