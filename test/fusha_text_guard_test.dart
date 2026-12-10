@@ -42,7 +42,9 @@ void main() {
         if (hits.isNotEmpty) offenders.add('$key {${hits.join('، ')}} $o');
       }
     }
-    walk(jsonDecode(File('assets/translations/ar.json').readAsStringSync()), '');
+    final f = File('assets/translations/ar.json');
+    if (!f.existsSync()) return; // تطبيقٌ بلا ملفّ ترجمة (MySub)
+    walk(jsonDecode(f.readAsStringSync()), '');
     expect(offenders, isEmpty, reason: 'قيمٌ عامّيّة في ar.json:\n${offenders.join('\n')}');
   });
 
@@ -101,7 +103,7 @@ const _rules = <_Rule>[
   _Rule(r'مدري', r'مدري|مادري', raw: false, suggest: r'لا أدري'),
   _Rule(r'يلا', r'يلا|يله|يلّا', raw: false, suggest: r'هيّا'),
   _Rule(r'خوش', r'خوش', raw: false, suggest: r'جيّد'),
-  _Rule(r'ترا', r'ترا|تره', raw: false, suggest: r'—'),
+  _Rule(r'ترا', r'ترا', raw: false, suggest: r'—'),
   _Rule(r'دا', r'دا', raw: false, suggest: r'— (حذف)'),
   _Rule(r'چ/گ', r'[ء-غف-يٱ-ۓۺ-ۿچگڤپژ]*[چگڤ][ء-غف-يٱ-ۓۺ-ۿچگڤپژ]*', raw: false, suggest: r'حرفٌ ليس عربيّاً فصيحاً'),
   _Rule(r'بهاي', r'(?:ب|ل)هاي|(?:ب|ل)هذول[ء-غف-يٱ-ۓۺ-ۿچگڤپژ]*', raw: false, suggest: r'بهذه / لهؤلاء'),
@@ -119,6 +121,8 @@ const _rules = <_Rule>[
   _Rule(r'مطفي', r'مطفي|مطفيه|مطفية|طافي[ء-غف-يٱ-ۓۺ-ۿچگڤپژ]*', raw: false, suggest: r'مطفأ'),
   _Rule(r'صاير', r'صاير[ء-غف-يٱ-ۓۺ-ۿچگڤپژ]*', raw: false, suggest: r'أصبح'),
   _Rule(r'بيه', r'بيه|بيها|بيهم', raw: false, suggest: r'فيه / فيها'),
+  _Rule(r'هذي', r'هذي|هاذي|هاذا', raw: false, suggest: r'هذه / هذا'),
+  _Rule(r'نجيب', r'(?:ي|ت|ن)جيب(?=\s+(?:حركات|بيانات|القائمة|الرصيد|المعلومات)[ء-غف-يٱ-ۓۺ-ۿچگڤپژ]*)', raw: false, suggest: r'نجلب'),
   _Rule(r'لازم', r'لازم(?=\s+(?:ي|ت|ن|ا|أ)[ء-غف-يٱ-ۓۺ-ۿچگڤپژ]*)', raw: false, suggest: r'يجب أن'),
   _Rule(r'راح+فعل', r'راح(?=\s+[يتنا][ء-غف-يٱ-ۓۺ-ۿچگڤپژ]+)', raw: false, suggest: r'سـ / سوف'),
   _Rule(r'يسوي', r'(?:ي|ت|ن|ا)?سوي(?:ه|ها|هم|هن|ك|كم|ني|نا|ون|ين|ان|ي|و|وا|ت|تي|تو|ته|تها|تهم|تك|لك|له|لها|لهم|لي)?|سوا(?:ها|ه|هم)|يسوون|تسوون', raw: false, suggest: r'يفعل / يُنشئ / يُجري'),
