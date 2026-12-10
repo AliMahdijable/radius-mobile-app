@@ -323,6 +323,11 @@ void main() {
         expect(server.expensesAsked, isEmpty, reason: 'نوعٌ ليس صرفيّة ⇒ لا قائمة صرفيّات');
         await tapExport(t, 'Excel');
         expect(got.single.rows.length, 22);
+        // بالتسلسل (١٠ ديسمبر — المالك: «مفروض يبدي بالتسلسل»): الشاشة الأحدث أوّلاً، والملفّ من الأقدم إلى الأحدث
+        final when = [for (final r in got.single.rows) _when(r[3])];
+        expect(when.every((w) => w > 0), isTrue, reason: 'كلّ سطرٍ بتاريخه: ${got.single.rows.map((r) => r[3]).toList()}');
+        expect(when, [...when]..sort(), reason: 'من الأقدم إلى الأحدث');
+        expect(when.first, lessThan(when.last));
         expect(got.single.details, contains('عدد الحركات: 22'));
         expect(got.single.details.any((d) => d.startsWith('النوع: ')), isTrue);
         got.clear();
@@ -595,4 +600,13 @@ void main() {
       expect((dig.from, dig.to), (DateTime(2026, 11, 30), DateTime(2026, 12, 1, 23, 59, 59)), reason: 'أوّل الشهر ⇒ آخر يومٍ قبله');
     });
   });
+}
+
+/// «2026-12-09 6:22 مساءً» (stampAr) ⇒ رقمٌ يُرتَّب به — أو -1 لما لا يُقرأ.
+int _when(String s) {
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(\d{2}) (صباحاً|مساءً)$').firstMatch(s.trim());
+  if (m == null) return -1;
+  var h = int.parse(m[4]!) % 12;
+  if (m[6] == 'مساءً') h += 12;
+  return int.parse('${m[1]}${m[2]}${m[3]}') * 10000 + h * 100 + int.parse(m[5]!);
 }

@@ -201,7 +201,8 @@ class _ManagerMovementsScreenState extends State<ManagerMovementsScreen> {
                   tl('المصدر'),
                   tl('الملاحظة'),
                 ],
-                rows: _rows
+                // بالتسلسل (١٠ ديسمبر): الخادم يرسلها الأحدث أوّلاً ⇒ الملفّ من الأقدم
+                rows: _rows.reversed
                     .map((m) => [
                           _fmtTime(m.eventAt),
                           m.arabicLabel,

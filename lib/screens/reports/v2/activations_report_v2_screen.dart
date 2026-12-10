@@ -691,9 +691,10 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     var rows = v.rows;
     if (pick != null) rows = rows.where(pick).toList();
     if (withSearch) rows = ActivationsView.search(rows, _q);
-    // الملفّ بترتيب الشاشة («رتّب حسب») — نافذة الرقم بترتيبها هي (الأحدث أوّلاً)
+    // الملفّ بترتيب الشاشة («رتّب حسب») — نافذة الرقم بترتيبها هي (الأحدث أوّلاً)؛ ثمّ بالتسلسل: الأحدث أوّلاً ⇒ من الأقدم (rpFileOrder)
     final main = pick == null && withSearch;
     if (main) rows = sortList(rows, _rowSort, _rowFields, _rowValue);
+    rows = rpFileOrder(rows, sort: main ? _rowSort : rpDateDesc);
     final t = title.isEmpty ? 'reports.activations'.tr() : title;
     // «ما يراه الموظّف»: لا عمود للزيادة لمن أُخفي عنه السعر
     final fee = Sees.prices && rows.any((r) => ActivationsView.creditFeeOf(r) > 0);

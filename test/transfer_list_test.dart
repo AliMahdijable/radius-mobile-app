@@ -278,7 +278,9 @@ void main() {
       expect(pdf.title, 'حوالات ماستر');
       expect(pdf.columns.take(2), ['المشترك', 'اليوزر']);
       expect(pdf.rows.length, 4, reason: '«لم تُسحب» وحدها');
-      expect(pdf.rows.first.take(2), ['زبون المحلّ أحمد', 'cust.user'], reason: 'ترتيب الشاشة: الأحدث أوّلاً');
+      // بالتسلسل (١٠ ديسمبر): الشاشة الأحدث أوّلاً، والملفّ من الأقدم — الأحدث آخره
+      expect(pdf.rows.last.take(2), ['زبون المحلّ أحمد', 'cust.user'], reason: 'الأحدث آخر الملفّ');
+      expect(pdf.rows.first.take(2), ['حارث زيدان ابو ايهم الفاو GTGH PON', 'maj.hz55'], reason: 'الأقدم أوّله');
       expect(pdf.details, containsAll(['الحال: لم تُسحب', 'المجموع: IQD 135,000 · 4 حوالات']));
       expect(pdf.summary.map((s) => s.label), contains('لم يُسحب'));
       // البحث يحصر القائمة والملفّ، ورأسه يسمّيه

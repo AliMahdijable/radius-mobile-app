@@ -185,9 +185,12 @@ class _OpDatePickerState extends State<OpDatePicker> {
               child: Row(
                 children: [
                   Expanded(
+                    // سطران لا «…» (١٠ ديسمبر — «الخميس 2026/12/10، 4:37 م…» على ٣٢٠ ×١٫٢)، بحدٍّ لا يسحقه «تغيير» (حارس السحق)
                     child: Text(
                       OpDate.label(at),
                       style: AppType.input(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Text(tl('تغيير'), style: AppType.label(color: AppColors.brandOnSoft).copyWith(fontSize: 12.5)),

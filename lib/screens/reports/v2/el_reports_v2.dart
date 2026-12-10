@@ -395,8 +395,8 @@ class _ElTestUsageV2State extends State<ElTestUsageV2Screen> with _ElLoad<ElTest
   }
 
   void _export(String how) {
-    // الملفّ بترتيب الشاشة («رتّب حسب»)
-    final rows = sortList(_rows, _rowSort, _rowFields, _rowValue);
+    // الملفّ بترتيب الشاشة («رتّب حسب») ثمّ بالتسلسل: الأحدث أوّلاً ⇒ من الأقدم (rpFileOrder)
+    final rows = rpFileOrder(sortList(_rows, _rowSort, _rowFields, _rowValue), sort: _rowSort);
     unawaited(export(
       how,
       title: 'el.test_usage_title'.tr(),

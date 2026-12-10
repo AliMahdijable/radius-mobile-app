@@ -2132,6 +2132,12 @@ final rpDateField = OrderField('date', tl('التاريخ'), OrderKind.date, nat
 /// الترتيب الافتراضيّ لحركات التقارير.
 const rpDateDesc = OrderValue('date', OrderDir.desc);
 
+/// ملفّات التقارير بالتسلسل (١٠ ديسمبر — المالك: «في جميع التقارير والتصدير pdf واكسل النظام جاي يبدي بالعكس… مفروض يبدي
+/// بالتسلسل»): الشاشة الأحدث أوّلاً، والملفّ (PDF · Excel · واتساب) من الأقدم إلى الأحدث كدفتر الحساب. [sort] ترتيب السطور الآن:
+/// بالتاريخ الأحدث أوّلاً (الافتراضيّ، ونوافذ الأرقام) ⇒ تُقلب؛ وما رتّبه المستخدم بغيره («الأقدم أوّلاً» نفسه، المبلغ، الاسم) يبقى
+/// كما اختاره.
+List<T> rpFileOrder<T>(List<T> rows, {OrderValue sort = rpDateDesc}) => sort == rpDateDesc ? rows.reversed.toList() : rows;
+
 /// الحركات مرتّبةً بغير التاريخ: قائمةٌ واحدة بلا رؤوس أيّام، وتاريخ كلّ سطرٍ عليه ([dateOf] «2026/11/22»).
 List<RpDay> rpFlat<T>(List<T> list, int? limit, RpRow Function(T) rowOf, String? Function(T) dateOf) {
   if (list.isEmpty) return const [];

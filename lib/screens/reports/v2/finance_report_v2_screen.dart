@@ -949,9 +949,10 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
     var logs = v.clientTyped ? FinanceLogs.filter(all, f.types) : (f.types.isEmpty ? FinanceLogs.filter(all, null) : _strictKeep(all, m, companyOf));
     if (pick != null) logs = logs.where(pick).toList();
     if (withSearch) logs = FinanceView.search(logs, _q);
-    // الملفّ بترتيب الشاشة («رتّب حسب») — نافذة الرقم بترتيبها هي (الأحدث أوّلاً)
+    // الملفّ بترتيب الشاشة («رتّب حسب») — نافذة الرقم بترتيبها هي (الأحدث أوّلاً)؛ ثمّ بالتسلسل: الأحدث أوّلاً ⇒ من الأقدم (rpFileOrder)
     final main = pick == null && withSearch;
     if (main) logs = sortList(logs, _rowSort, _rowFields, _rowValue);
+    logs = rpFileOrder(logs, sort: main ? _rowSort : rpDateDesc);
     final t = title.isEmpty ? 'reports.financial'.tr() : title;
     final rows = _exportRows(logs, v.showCost, companyOf);
     final details = _exportDetails(count: rows.length, drill: drill, withSearch: withSearch, gaps: gaps, sorted: main && _rowSort != rpDateDesc);

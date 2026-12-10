@@ -380,9 +380,9 @@ class _SessionsV2State extends State<SessionsV2Screen> {
     }
     // عمود «الاسم» حين عُرف اسمٌ على الأقلّ — ما على الشاشة
     final withNames = !_merged && v.rows.any((s) => _nameOf(s) != null);
-    // الملفّ بترتيب الشاشة («رتّب حسب»)
+    // الملفّ بترتيب الشاشة («رتّب حسب») ثمّ بالتسلسل: الأحدث أوّلاً ⇒ من الأقدم (rpFileOrder)
     final rows = [
-      for (final s in sortList(v.rows, _rowSort, _rowFields, _rowValue))
+      for (final s in rpFileOrder(sortList(v.rows, _rowSort, _rowFields, _rowValue), sort: _rowSort))
         [
           if (_merged) MergedMode.companyOf(v.co[s])?.name ?? '',
           if (withNames) _nameOf(s) ?? '',

@@ -396,6 +396,8 @@ class _ManagerDebtsV2State extends State<ManagerDebtsV2Screen> {
     var events = _events();
     // الملفّ بترتيب الشاشة («رتّب حسب») — نافذة الرقم بترتيبها هي
     events = pick != null ? events.where(pick).toList() : sortList(events, _rowSort, _rowFields, _rowValue);
+    // بالتسلسل: الأحدث أوّلاً ⇒ من الأقدم (rpFileOrder)
+    events = rpFileOrder(events, sort: pick != null ? rpDateDesc : _rowSort);
     final rows = [
       for (final e in events)
         [

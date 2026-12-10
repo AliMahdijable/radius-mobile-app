@@ -244,8 +244,9 @@ void main() {
       expect(r.details.any((x) => x.startsWith('ناقص')), isFalse);
       expect(r.details.first, 'الشركة: مهدي العبيدي', reason: 'اسم الصفحة المفتوحة');
       expect(r.summary.first.label, 'في الصندوق الآن');
-      // أوّل سطرٍ أحدث حركة، بالاسم العربيّ ثمّ اليوزر
-      expect(r.rows.first.take(3).toList(), ['علي كاظم', 'ali.k', '35000']);
+      // بالتسلسل (١٠ ديسمبر — المالك: «مفروض يبدي بالتسلسل»): أوّل سطرٍ أقدم حركة وآخره أحدثها، بالاسم العربيّ ثمّ اليوزر
+      expect(r.rows.last.take(3).toList(), ['علي كاظم', 'ali.k', '35000']);
+      expect(r.rows.first.take(3).toList(), ['user1199', 'user1199', '2199']);
       await tapKey(t, inBar('settle-export', 'Excel'));
       await tapKey(t, inBar('settle-export', 'واتساب'));
       expect(got.map((x) => x.how).toList(), ['pdf', 'csv', 'share']);
@@ -280,7 +281,8 @@ void main() {
       expect(r.summary.map((x) => x.label).toList().sublist(r.summary.length - 3),
           ['المتوقّع في الصندوق', 'المستلَم فعلاً', 'المُرحَّل للفترة التالية']);
       expect(server.moves.where((q) => q.scope == '12').map((q) => '${q.offset}:${q.limit}').toList(), ['0:500']);
-      expect(r.rows.map((x) => x[2]).toList(), ['20000', '35000', '-15000', '35000']);
+      // بالتسلسل: من الأقدم إلى الأحدث (الخادم يرسلها الأحدث أوّلاً)
+      expect(r.rows.map((x) => x[2]).toList(), ['35000', '-15000', '35000', '20000']);
       expect(t.takeException(), isNull);
     });
 

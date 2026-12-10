@@ -347,8 +347,8 @@ class _StatementV2State extends State<AccountStatementV2Screen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tl('انتظر حتى يكتمل الكشف ثمّ صدّر'))));
       return;
     }
-    // الملفّ بترتيب الشاشة («رتّب حسب»)
-    final rows = sortList(_search(d.rows), _rowSort, _rowFields, _rowValue);
+    // الملفّ بترتيب الشاشة («رتّب حسب») ثمّ بالتسلسل كدفتر الحساب: الأحدث أوّلاً ⇒ من الأقدم و«الرصيد بعدها» ينزل معه (rpFileOrder)
+    final rows = rpFileOrder(sortList(_search(d.rows), _rowSort, _rowFields, _rowValue), sort: _rowSort);
     // ترتيب الأعمدة (2026-07-12): الاسم ثمّ اليوزر ثمّ المبلغ/التاريخ/الوصف/النوع/المنفّذ — ومعها «الدين بعدها»
     final data = [
       for (final r in rows)

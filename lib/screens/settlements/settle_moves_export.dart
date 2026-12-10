@@ -228,7 +228,8 @@ class SettleMovesExport {
     if (!context.mounted) return;
     final title = titleFor(record);
     final subtitle = subtitleFor(s: record, cur: current);
-    final rows = [for (final m in all.items) row(m)];
+    // بالتسلسل (١٠ ديسمبر — صورة المالك «حركات التسوية #23» تبدأ بآخر حركة): الخادم يرسلها الأحدث أوّلاً ⇒ الملفّ من الأقدم
+    final rows = [for (final m in all.items.reversed) row(m)];
     final details = detailsFor(s: record, company: company, count: rows.length, capped: all.capped);
     final summary = summaryFor(s: record, cur: current);
     final base = fileBaseFor(record);

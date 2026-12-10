@@ -246,7 +246,8 @@ class _TransferListSheetState extends State<TransferListSheet> {
   }
 
   Future<void> _export(String how) async {
-    final shown = _shown;
+    // بالتسلسل (١٠ ديسمبر): الشاشة الأحدث أوّلاً، والملفّ من الأقدم
+    final shown = _shown.reversed.toList();
     if (_busy || shown.isEmpty) return;
     setState(() => _busy = true);
     try {

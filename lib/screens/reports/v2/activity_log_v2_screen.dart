@@ -721,9 +721,10 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     var rows = v.rows;
     if (pick != null) rows = rows.where(pick).toList();
     if (withSearch) rows = ActivityLogView.search(rows, _q);
-    // الملفّ بترتيب الشاشة («رتّب حسب») — نافذة الرقم بترتيبها هي (الأحدث أوّلاً)
+    // الملفّ بترتيب الشاشة («رتّب حسب») — نافذة الرقم بترتيبها هي (الأحدث أوّلاً)؛ ثمّ بالتسلسل: الأحدث أوّلاً ⇒ من الأقدم (rpFileOrder)
     final main = pick == null && withSearch;
     if (main) rows = sortList(rows, _rowSort, _rowFields, _rowValue);
+    rows = rpFileOrder(rows, sort: main ? _rowSort : rpDateDesc);
     final t = title.isEmpty ? 'reports.activity_log'.tr() : title;
     final data = _exportRows(rows, v.co);
     final details = _exportDetails(count: data.length, drill: drill, withSearch: withSearch, complete: v.complete, sorted: main && _rowSort != rpDateDesc);
