@@ -1942,7 +1942,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   /// عنوان 16/w700 مع «إعادة تعيين» في الطرف، شرائح، ثمّ زرّ «تطبيق».
   /// يستبدل صفّ `_ManagerFilterBar` المسطّح الذي كان تحت البحث.
   Future<void> _openManagerFilterSheet() async {
-    final picked = await showAppSheet<({Set<String> managers, Set<String> packages, FiberFilter? fiber})>(
+    final picked = await showAppSheet<({Set<String> managers, Set<String> packages, FiberFilter? fiber, AppState? app})>(
       barrierColor: AppColors.scrim,
       context: context,
       backgroundColor: Colors.transparent,
@@ -1958,9 +1958,12 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         single: _big,
         fiberRows: _fiberShown ? [for (final s in _all) if (!s.isAbandoned) s] : const [],
         currentFiber: _fiber,
+        appCounts: _appFilterShown ? appStateCounts(_managerScoped.where((s) => !s.isAbandoned), AppStatusStore.current.value) : null,
+        currentApp: _appFilter,
       ),
     );
     if (picked == null) return; // أُغلق بلا «تطبيق»
+    if (_appFilterShown) _appFilter = picked.app;
     _applyFilters(picked.managers, picked.packages, fiber: picked.fiber);
   }
 
@@ -2356,10 +2359,10 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                           sortActive: _sortField !=
                                                   SortField.remainingDays ||
                                               _sortDir != SortDirection.desc,
-                                          filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown),
+                                          filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown) || (_appFilterShown && _appFilter != null),
                                           sortLabel: _sortLabel(),
                                           onSort: _openSortSheet,
-                                          onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown
+                                          onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown && !_appFilterShown
                                               ? null
                                               : _openManagerFilterSheet,
                                           // 2026-08-29: زرّ فحص الأجهزة انتقل من شريط شرائح
@@ -2403,8 +2406,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                               compact: _compactHeader,
                               compactChild: _CompactSearchBar(
                                 controller: _searchCtrl,
-                                filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown),
-                                onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown
+                                filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown) || (_appFilterShown && _appFilter != null),
+                                onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown && !_appFilterShown
                                     ? null
                                     : _openManagerFilterSheet,
                                 onBackToTop: () => _scrollCtrl.animateTo(
@@ -2438,13 +2441,12 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                     sortLabel: _sortLabel(),
                                     descending: _sortDir == SortDirection.desc,
                                     onTap: _openSortSheet,
-                                  ),
-                                if (!_selectionMode && _appFilterShown)
-                                  AppStatusFilterBar(
-                                    rows: _managerScoped.where((s) => !s.isAbandoned).toList(),
-                                    snap: AppStatusStore.current.value,
-                                    value: _appFilter,
-                                    onChanged: (v) => setState(() => _appFilter = v),
+                                    // «حالة تطبيق المشترك» (١١ ديسمبر): الفلتر الفعّال بسطر العدد نفسه — × تشيله (بلا سطرٍ جديد)
+                                    tag: _appFilterShown && _appFilter != null ? tl('تطبيق: {0}', [appStateLabel(_appFilter!)]) : null,
+                                    onClearTag: () => setState(() {
+                                      _appFilter = null;
+                                      _visibleCount = _kPageStep;
+                                    }),
                                   ),
                                 // الترتيب بالاستهلاك: التقدّم حتى تكتمل القراءة، ثمّ من بقي بلا قراءة (أسفل القائمة)
                                 if (!_selectionMode && !_big &&
@@ -2885,6 +2887,16 @@ class _SubscribersScreenState extends State<SubscribersScreen>
               onChanged: (f) => _applyFilters(_managerFilter, _packageFilter, fiber: f),
             )
           : null,
+      app: _appFilterShown
+          ? DesktopAppFilter(
+              counts: appStateCounts(_managerScoped.where((s) => !s.isAbandoned), AppStatusStore.current.value),
+              value: _appFilter,
+              onChanged: (v) => setState(() {
+                _appFilter = v;
+                _visibleCount = _kPageStep;
+              }),
+            )
+          : null,
       sortField: _sortField,
       descending: _sortDir == SortDirection.desc,
       onSortField: (f) => _setSort(f, toggle: false),
@@ -3314,11 +3326,17 @@ class _ResultSortBar extends StatelessWidget {
     required this.sortLabel,
     required this.descending,
     required this.onTap,
+    this.tag,
+    this.onClearTag,
   });
   final int count;
   final String sortLabel;
   final bool descending;
   final VoidCallback onTap;
+
+  /// فلترٌ فعّال يُعرض بجانب العدد («تطبيق: متوقّفة ×») — null ⇒ لا شيء.
+  final String? tag;
+  final VoidCallback? onClearTag;
 
   @override
   Widget build(BuildContext context) {
@@ -3333,6 +3351,31 @@ class _ResultSortBar extends StatelessWidget {
             style: AppType.muted(color: AppColors.textLow)
                 .copyWith(fontSize: 11.5),
           ),
+          if (tag != null) ...[
+            const SizedBox(width: 6),
+            Flexible(
+              child: InkWell(
+                key: const ValueKey('result-filter-tag'),
+                onTap: onClearTag,
+                borderRadius: BorderRadius.circular(R.sm),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Flexible(
+                      child: Text(
+                        tag!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.muted(color: AppColors.brandAccent).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Icon(Icons.close_rounded, size: 13, color: AppColors.brandAccent, semanticLabel: tl('إلغاء الفلتر')),
+                  ]),
+                ),
+              ),
+            ),
+          ],
           const Spacer(),
           InkWell(
             onTap: onTap,
@@ -3408,6 +3451,8 @@ class _ManagerFilterSheet extends StatefulWidget {
     this.single = false,
     this.fiberRows = const [],
     this.currentFiber = FiberFilter.none,
+    this.appCounts,
+    this.currentApp,
   });
   final Set<String> current;
   final List<String> managers;
@@ -3423,6 +3468,10 @@ class _ManagerFilterSheet extends StatefulWidget {
   final List<Subscriber> fiberRows;
   final FiberFilter currentFiber;
 
+  /// «حالة تطبيق المشترك» (١١ ديسمبر — كان شريطاً فوق القائمة): عدد كلّ حال بين صفوف القائمة؛ null ⇒ لا قسم (مطفأ، الكبير، «كل الشركات»).
+  final Map<AppState, int>? appCounts;
+  final AppState? currentApp;
+
   @override
   State<_ManagerFilterSheet> createState() => _ManagerFilterSheetState();
 }
@@ -3431,6 +3480,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
   late final Set<String> _picked = {...widget.current};
   late final Set<String> _pickedPkg = {...widget.currentPackages};
   late FiberFilter _fiber = widget.currentFiber;
+  late AppState? _app = widget.currentApp;
 
   @override
   Widget build(BuildContext context) {
@@ -3446,12 +3496,13 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
       footer: SheetFooterBar(
         label: tl('تطبيق'),
         icon: Icons.check_rounded,
-        onPressed: () => Navigator.pop(context, (managers: {..._picked}, packages: {..._pickedPkg}, fiber: _fiber)),
+        onPressed: () => Navigator.pop(context, (managers: {..._picked}, packages: {..._pickedPkg}, fiber: _fiber, app: _app)),
         leading: _ResetFilterButton(
           onTap: () => setState(() {
             _picked.clear();
             _pickedPkg.clear();
             _fiber = FiberFilter.none;
+            _app = null;
           }),
         ),
       ),
@@ -3463,6 +3514,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
             ..._group(ProviderService.parentIsZone ? tl('الزون') : tl('المدير الفرعي'), widget.managers, _picked),
           if (widget.packages.isNotEmpty) ..._group(tl('الباقة'), widget.packages, _pickedPkg),
           if (widget.fiberRows.isNotEmpty) ..._fiberGroups(),
+          if (widget.appCounts != null) ..._appGroup(widget.appCounts!),
         ],
       ),
     );
@@ -3479,6 +3531,32 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
           children: [
             _chip(label: tl('الكل'), value: null, sel: sel),
             for (final v in items) _chip(label: v, value: v, sel: sel),
+          ],
+        ),
+      ];
+
+  /// «تطبيق MyServices»: «الكل» ثمّ الحالات الأربع بعددها ونقطة لونها (لون رمز الكرت نفسه) — واحدةٌ أو لا شيء.
+  List<Widget> _appGroup(Map<AppState, int> counts) => [
+        const SizedBox(height: Sp.lg),
+        Row(children: [
+          Icon(LucideIcons.smartphone300, size: 15, color: AppColors.textMid),
+          const SizedBox(width: 5),
+          Text(tl('تطبيق MyServices'), style: AppType.pillLabel()),
+        ]),
+        const SizedBox(height: Sp.sm),
+        Wrap(
+          spacing: Sp.sm,
+          runSpacing: Sp.sm,
+          children: [
+            _fiberChip(label: tl('الكل'), on: _app == null, onTap: () => setState(() => _app = null)),
+            for (final s in AppState.values)
+              _fiberChip(
+                key: ValueKey('app-sheet-${s.name}'),
+                label: '${appStateLabel(s)} (${counts[s] ?? 0})',
+                dot: s == AppState.none ? null : (s == AppState.old ? AppColors.textLow : appStateColor(s)),
+                on: _app == s,
+                onTap: () => setState(() => _app = _app == s ? null : s),
+              ),
           ],
         ),
       ];
@@ -3508,8 +3586,9 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
     ];
   }
 
-  Widget _fiberChip({required String label, required bool on, required VoidCallback onTap, bool ltr = false}) {
+  Widget _fiberChip({Key? key, required String label, required bool on, required VoidCallback onTap, bool ltr = false, Color? dot}) {
     return InkWell(
+      key: key,
       onTap: onTap,
       borderRadius: BorderRadius.circular(R.chip),
       child: Container(
@@ -3522,13 +3601,27 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
             width: on ? BW.selected : BW.normal,
           ),
         )),
-        child: Text(
-          label,
-          textDirection: ltr ? ui.TextDirection.ltr : null,
-          style: AppType.bodyStrong(
-            color: on ? AppColors.onBrand : AppColors.textBody,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (dot != null) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                color: dot,
+                shape: BoxShape.circle,
+                border: on ? Border.all(color: AppColors.onBrand, width: 1) : null,
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            label,
+            textDirection: ltr ? ui.TextDirection.ltr : null,
+            style: AppType.bodyStrong(
+              color: on ? AppColors.onBrand : AppColors.textBody,
+            ),
           ),
-        ),
+        ]),
       ),
     );
   }

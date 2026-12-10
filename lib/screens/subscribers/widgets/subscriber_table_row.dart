@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../api/app_status_api.dart';
 import '../../../core/util/format.dart';
 import '../../../core/util/phone.dart';
 import '../../../core/widgets/permission_locked.dart';
@@ -18,6 +19,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../../../widgets/app_status.dart';
 import '../../desktop/desk_table_scroll.dart';
 import '../sheets/activate_sheet.dart';
 import '../sheets/add_debt_sheet.dart';
@@ -472,7 +474,10 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
   /// شارات بجنب الاسم: مربوط بتلغرام + «متّصل بلا باقة» — كبطاقة الهاتف.
   Widget? _nameTrailing(Subscriber s) {
     final onlineExpired = s.isOnline && s.isExpired;
-    if (!widget.hasTelegram && !onlineExpired && !widget.messagesMuted) return null;
+    // «حالة تطبيق المشترك» (١١ ديسمبر — بدل الشريط فوق القائمة): رمز الهاتف بلون الحال لمن عنده التطبيق وحده (الشاشة تعيد البناء مع اللقطة)
+    final snap = AppStatusStore.current.value;
+    final app = s.companyKey == null && snap.enabled && snap.stateOf(s.idx) != AppState.none;
+    if (!widget.hasTelegram && !onlineExpired && !widget.messagesMuted && !app) return null;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -494,6 +499,7 @@ class _SubscriberTableRowState extends State<SubscriberTableRow> {
             message: 'subscribers.filter_online_no_plan'.tr(),
             child: Icon(LucideIcons.triangleAlert300, size: 14, color: AppColors.anomaly),
           ),
+        if (app) AppStatusMark(idx: s.idx),
       ],
     );
   }

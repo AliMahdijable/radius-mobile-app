@@ -148,7 +148,129 @@ class _AppStatusIconState extends State<AppStatusIcon> {
   }
 }
 
+/// جدول المشتركين بالحاسبة (١١ ديسمبر — بدل الشريط فوق القائمة): هاتفٌ رفيع بجانب الاسم ونقطةٌ بلون الحال — لمن عنده التطبيق وحده
+/// (بلا تطبيق ⇒ لا شيء ولا فراغ)؛ النقرة فقاعة الحال وآخر فتحٍ وأجهزته كرمز صفحة المشترك ([AppStatusIcon]). صورة الحساب بالجدول
+/// عليها نقطة «متّصل» أصلاً، فالرمز بجانب الاسم لا عليها. كرت الهاتف بشارةٍ على مربّع الحالة ([AppStatusTileBadge]).
+class AppStatusMark extends StatelessWidget {
+  const AppStatusMark({super.key, required this.idx});
+  final String? idx;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return ValueListenableBuilder<AppStatusSnapshot>(
+      valueListenable: AppStatusStore.current,
+      builder: (context, snap, _) {
+        if (!snap.enabled || idx == null) return const SizedBox.shrink();
+        final s = snap.stateOf(idx);
+        if (s == AppState.none) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(start: 6),
+          child: Tooltip(
+            key: const ValueKey('sub-app-mark'),
+            message: appStatusTip(s, snap.entries[idx!.trim()]),
+            triggerMode: TooltipTriggerMode.tap,
+            showDuration: const Duration(seconds: 4),
+            margin: const EdgeInsets.symmetric(horizontal: Sp.xxl),
+            padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+            decoration: BoxDecoration(color: AppColors.textHi, borderRadius: BorderRadius.circular(R.md)),
+            textStyle: AppType.body(color: AppColors.surface).copyWith(fontWeight: FontWeight.w600),
+            textAlign: TextAlign.start,
+            child: SizedBox.square(
+              dimension: 19,
+              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                Icon(LucideIcons.smartphone300,
+                    size: 16, color: AppColors.textMid, semanticLabel: '${tl('تطبيق MyServices:')} ${appStateLabel(s)}'),
+                PositionedDirectional(
+                  top: -1,
+                  end: -1,
+                  child: Container(
+                    key: ValueKey('sub-app-mark-${s.name}'),
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: s == AppState.old ? AppColors.textLow : appStateColor(s),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.surface, width: 1.4),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// كرت المشترك بالقائمة (١١ ديسمبر — المالك بلقطة الشريط فوق القائمة: «هاي لو تحقنا بكارت المشترك مو افضل … تخليها بشكل رمز بكل
+/// مشترك وتضيفها بالفلاتر … هنا ماخذه مساحه كبيره»، ثمّ بين شكلين بالصور: «ب التصميم اجمل ابدي بي»): شارةٌ دائريّة صغيرة على الزاوية
+/// الخارجيّة لمربّع الحالة — هاتفٌ بلون الحال داخل دائرةٍ بلون السطح، بالمكان نفسه بكلّ كرت (يُمسح بالعين نزولاً، والاسم الطويل لا يزيحه)؛
+/// بلا تطبيق ⇒ لا شيء؛ النقرة فقاعة الحال. «كل الشركات» لا تمرّره (لقطةٌ لصفحةٍ واحدة). [child] مربّع الحالة نفسه.
+class AppStatusTileBadge extends StatelessWidget {
+  const AppStatusTileBadge({super.key, required this.idx, required this.child});
+  final String? idx;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return ValueListenableBuilder<AppStatusSnapshot>(
+      valueListenable: AppStatusStore.current,
+      builder: (context, snap, _) {
+        final s = !snap.enabled || idx == null ? AppState.none : snap.stateOf(idx);
+        if (s == AppState.none) return child;
+        final c = s == AppState.old ? AppColors.textLow : appStateColor(s);
+        return Stack(clipBehavior: Clip.none, children: [
+          child,
+          // الزاوية الخارجيّة (حافّة الكرت) — بعيداً عن «غير متصل» واليوزر
+          PositionedDirectional(
+            bottom: -5,
+            start: -5,
+            child: Tooltip(
+              key: const ValueKey('sub-app-mark'),
+              message: appStatusTip(s, snap.entries[idx!.trim()]),
+              triggerMode: TooltipTriggerMode.tap,
+              showDuration: const Duration(seconds: 4),
+              margin: const EdgeInsets.symmetric(horizontal: Sp.xxl),
+              padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+              decoration: BoxDecoration(color: AppColors.textHi, borderRadius: BorderRadius.circular(R.md)),
+              textStyle: AppType.body(color: AppColors.surface).copyWith(fontWeight: FontWeight.w600),
+              textAlign: TextAlign.start,
+              child: Container(
+                key: ValueKey('sub-app-mark-${s.name}'),
+                width: 20,
+                height: 20,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: c, width: 1.4),
+                ),
+                child: Icon(LucideIcons.smartphone300, size: 12, color: c,
+                    semanticLabel: '${tl('تطبيق MyServices:')} ${appStateLabel(s)}'),
+              ),
+            ),
+          ),
+        ]);
+      },
+    );
+  }
+}
+
+/// عدد مشتركي كلّ حال بين [rows] — لورقة «تصفية القائمة» وقائمة الحاسبة.
+Map<AppState, int> appStateCounts(Iterable<Subscriber> rows, AppStatusSnapshot snap) {
+  final out = {for (final s in AppState.values) s: 0};
+  for (final r in rows) {
+    final s = snap.stateOf(r.idx);
+    out[s] = out[s]! + 1;
+  }
+  return out;
+}
+
 /// القائمة: «تطبيق MyServices: تعمل · متوقّفة · نسخة قديمة · بلا تطبيق» بعدد كلٍّ — نقرةٌ تصفّي، والثانية تلغي.
+/// (١١ ديسمبر: انتقل من فوق القائمة إلى ورقة «تصفية القائمة» وقائمة الحاسبة؛ الشريط باقٍ لمن يحتاجه.)
 class AppStatusFilterBar extends StatelessWidget {
   const AppStatusFilterBar({super.key, required this.rows, required this.snap, required this.value, required this.onChanged});
   final List<Subscriber> rows;

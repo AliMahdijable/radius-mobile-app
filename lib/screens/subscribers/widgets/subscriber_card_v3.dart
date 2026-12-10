@@ -17,6 +17,7 @@ import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../../../widgets/app_status.dart';
 import '../../../widgets/company_tag.dart';
 import 'debt_age.dart';
 import 'dc_timer_pill.dart';
@@ -205,15 +206,19 @@ class SubscriberCardV3 extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: st.bg,
-            borderRadius: BorderRadius.circular(R.icon),
-          ),
-          child: Icon(st.icon, size: 21, color: st.color),
-        ),
+        Builder(builder: (context) {
+          final tile = Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: st.bg,
+              borderRadius: BorderRadius.circular(R.icon),
+            ),
+            child: Icon(st.icon, size: 21, color: st.color),
+          );
+          // «حالة تطبيق المشترك» (١١ ديسمبر — بدل الشريط فوق القائمة): شارةٌ بلون الحال على زاوية المربّع لمن عنده التطبيق وحده
+          return sub.companyKey == null ? AppStatusTileBadge(idx: sub.idx, child: tile) : tile;
+        }),
         const SizedBox(width: 11),
         Expanded(
           child: Column(

@@ -2,10 +2,12 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../api/app_status_api.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../../../widgets/app_status.dart';
 import '../../desktop/desk_widgets.dart';
 import 'fiber_filters.dart';
 import 'sort_sheet.dart';
@@ -39,6 +41,7 @@ class SubscribersDesktopHeader extends StatelessWidget {
     required this.addLocked,
     this.addLabel,
     this.fiber,
+    this.app,
     this.single = false,
   });
 
@@ -77,6 +80,9 @@ class SubscribersDesktopHeader extends StatelessWidget {
 
   /// ساس الوطني: «المنطقة / FDT / FAT» بصفٍّ تحت الفلاتر — null لغيره (لا صفّ).
   final DesktopFiberFilters? fiber;
+
+  /// «حالة تطبيق المشترك» (١١ ديسمبر — كان شريطاً فوق القائمة): قائمةٌ منسدلة بجانب المدير والباقة — null ⇒ لا قائمة.
+  final DesktopAppFilter? app;
 
   @override
   Widget build(BuildContext context) {
@@ -132,6 +138,22 @@ class SubscribersDesktopHeader extends StatelessWidget {
                   items: packages,
                   single: single,
                   onChanged: onPackage,
+                ),
+              ),
+            if (app != null)
+              fit(
+                190,
+                _Dropdown<AppState?>(
+                  key: const ValueKey('desk-app-filter'),
+                  icon: LucideIcons.smartphone300,
+                  label: app!.value == null ? tl('تطبيق MyServices') : tl('تطبيق: {0}', [appStateLabel(app!.value!)]),
+                  active: app!.value != null,
+                  value: app!.value,
+                  items: [
+                    (null, tl('كلّ المشتركين')),
+                    for (final s in AppState.values) (s, '${appStateLabel(s)} (${app!.counts[s] ?? 0})'),
+                  ],
+                  onSelected: app!.onChanged,
                 ),
               ),
             fit(
@@ -235,6 +257,7 @@ class _SearchField extends StatelessWidget {
 /// زرٌّ بإطار يفتح قائمةً منسدلة تحته (المدير، الباقة، الترتيب).
 class _Dropdown<T> extends StatelessWidget {
   const _Dropdown({
+    super.key,
     required this.icon,
     required this.label,
     required this.active,
@@ -489,6 +512,15 @@ class _CheckEntryState extends State<_CheckEntry> {
 }
 
 /// ساس الوطني: الخيارات والقيمة وما يُستدعى عند التغيير (الشاشة تملك الحال).
+/// «تطبيق MyServices» بالحاسبة: عدد كلّ حال، والمختار (null = الكل)، والتغيير.
+class DesktopAppFilter {
+  const DesktopAppFilter({required this.counts, required this.value, required this.onChanged});
+
+  final Map<AppState, int> counts;
+  final AppState? value;
+  final ValueChanged<AppState?> onChanged;
+}
+
 class DesktopFiberFilters {
   const DesktopFiberFilters({required this.options, required this.value, required this.onChanged});
 
