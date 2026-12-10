@@ -8,6 +8,8 @@ import 'api_client.dart';
 ///   • ايرث لنك: نفق الشركة يصل كلّ وكلائها — لا ملفّ.
 ///   • سوبرنت: النفق الدائم لمن يصله، وإلّا الربط التلقائيّ بالملفّ الثالث (يوزره من اسمه والباسورد الموحّد)، أو ملفّه بيوزره.
 ///   • غيرها: يرفع الوكيل ملفّه (.ovpn) ويُكمل ما ينقصه (يوزر/باسورد، كلمة سرّ المفتاح).
+///   • أو فورتي — FortiClient SSL VPN (١٠ ديسمبر، الخادم forti.js): عنوان خادمه ومنفذه ويوزره وكلمة مروره بدل الملفّ؛ الخادم يثبّت بصمة
+///     شهادته لحظة الحفظ ويحفظ الإعداد مشفّراً كملفّ الوكيل، فكلّ ما بعده (الفحص، «فحص الآن»، «وضع VPN») كما هو.
 
 class ConnVpnTest {
   const ConnVpnTest({required this.connected, required this.message, this.atMs});
@@ -37,6 +39,10 @@ class ConnVpnStatus {
     this.profileHasAuth = false,
     this.profileError,
     this.profileUser,
+    this.profileKind,
+    this.fortiHost,
+    this.fortiPort,
+    this.fortiRealm,
     this.reverse = false,
     this.lastTest,
     this.sweepAtMs,
@@ -65,6 +71,14 @@ class ConnVpnStatus {
 
   /// يوزر الـVPN المحفوظ مع ملفّه (لنافذة «تعديل اليوزر والباسورد» — الباسورد لا يرجع أبداً)
   final String? profileUser;
+
+  /// `ovpn` | `forti` (١٠ ديسمبر) — خادمٌ أقدم لا يقولها ⇒ null (ملفّ OpenVPN)
+  final String? profileKind;
+
+  /// فورتي: عنوان خادمه ومنفذه (والـrealm إن كان) — لا بصمة ولا باسورد
+  final String? fortiHost;
+  final int? fortiPort;
+  final String? fortiRealm;
   final bool reverse;
   final ConnVpnTest? lastTest;
   final int? sweepAtMs;
@@ -73,6 +87,12 @@ class ConnVpnStatus {
   final int sweepReadable;
 
   bool get covered => companyLabel != null;
+
+  /// المحفوظ إعداد فورتي (عنوانٌ ويوزر) لا ملفّ OpenVPN
+  bool get isForti => profileSaved && profileKind == 'forti';
+
+  /// «199.74.190.100:4433» لسطر المحفوظ
+  String get fortiWhere => fortiHost == null || fortiHost!.isEmpty ? '' : '$fortiHost:${fortiPort ?? 443}';
 
   /// تمرّ من VPN صفحته الرئيسيّة (لا نفق شركةٍ يصلها ولا ملفّ لها) — فحصها بلا ملفّ، والفحص التلقائيّ يتبع الرئيسيّة.
   bool get viaMain => !covered && !profileSaved && mainLabel != null;
@@ -104,6 +124,10 @@ class ConnVpnStatus {
       profileHasAuth: p is Map && p['has_auth'] == true,
       profileError: p is Map ? p['last_error']?.toString() : null,
       profileUser: p is Map ? p['user']?.toString() : null,
+      profileKind: p is Map ? p['kind']?.toString() : null,
+      fortiHost: p is Map ? p['host']?.toString() : null,
+      fortiPort: p is Map ? (p['port'] as num?)?.toInt() : null,
+      fortiRealm: p is Map ? p['realm']?.toString() : null,
       reverse: j['reverse_enabled'] == true,
       lastTest: ConnVpnTest.fromJson(j['last_test']),
       sweepAtMs: s is Map ? (s['at_ms'] as num?)?.toInt() : null,
@@ -188,6 +212,29 @@ class ConnVpnApi {
         if (username != null && username.isNotEmpty) 'username': username,
         if (password != null && password.isNotEmpty) 'password': password,
         if (keyPassword != null && keyPassword.isNotEmpty) 'key_password': keyPassword,
+      });
+      return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
+    } catch (e) {
+      return (ok: false, message: _msg(e, 'تعذّر الحفظ'));
+    }
+  }
+
+  /// فورتي — FortiClient SSL VPN (١٠ ديسمبر): عنوان الخادم كما في FortiClient (يقبل «host:port» والرابط)، والمنفذ ('' = منفذ العنوان أو
+  /// 443)، واليوزر، وكلمة المرور ('' = تبقى المحفوظة حين المحفوظ فورتي). الخادم يصافح خادم فورتي ويثبّت شهادته — داخليٌّ أو لا يُصل ⇒
+  /// رسالته (BAD_HOST · BAD_PORT · UNREACHABLE · NEEDS_AUTH).
+  static Future<({bool ok, String? message})> saveForti({
+    required String host,
+    String port = '',
+    required String username,
+    String password = '',
+  }) async {
+    try {
+      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/conn-vpn/profile', data: {
+        'kind': 'forti',
+        'host': host.trim(),
+        'port': port.trim(),
+        'username': username.trim(),
+        'password': password,
       });
       return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
     } catch (e) {

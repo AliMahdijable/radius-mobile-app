@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/conn_vpn_api.dart';
+import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
 import 'package:rad_mysvcs/screens/whatsapp/conn_vpn_screen.dart';
 
 import 'sim_el/sim_harness.dart';
 
 /// «ربط VPN» بالتطبيق (٣ نوفمبر): نفق الشركة / الربط التلقائيّ بقالب سوبرنت / ملفّ الوكيل، و«فحص الاتصال» والاتصال العكسي.
+/// وفورتي — FortiClient SSL VPN (١٠ ديسمبر): النموذج والحفظ والتعديل والتبديل مع ملفّ OpenVPN.
 const _v = SimVariant(390, dark: false);
 
 Map<String, dynamic> _status({
@@ -63,6 +65,18 @@ void main() {
     final mgr = of(_status(auto: {'label': 'VPN-ALL', 'user': '@s'}, main: {'label': 'main100', 'kin': 'manager'}));
     expect((mgr.viaMain, mgr.viaManager, mgr.autoLinked, mgr.canTest), (true, true, false, true));
     expect(of(_status(main: {'label': 'main100', 'kin': 'manager'}, profile: {'saved': true})).viaManager, false, reason: 'ملفّه هو يغلب');
+  });
+
+  test('فورتي (١٠ ديسمبر): النوع والعنوان من الحالة؛ خادمٌ أقدم بلا kind ⇒ ملفّ OpenVPN', () {
+    ConnVpnStatus of(Map<String, dynamic> j) => ConnVpnStatus.fromJson(Map<String, dynamic>.from(j['data'] as Map));
+    final f = of(_status(profile: {'saved': true, 'has_auth': true, 'user': 'agent.1', 'kind': 'forti', 'host': '199.74.190.100', 'port': 4433}));
+    expect((f.isForti, f.fortiWhere, f.profileUser, f.canTest), (true, '199.74.190.100:4433', 'agent.1', true));
+    final noPort = of(_status(profile: {'saved': true, 'kind': 'forti', 'host': 'vpn.co.iq'}));
+    expect(noPort.fortiWhere, 'vpn.co.iq:443');
+    final ovpn = of(_status(profile: {'saved': true, 'has_auth': true, 'kind': 'ovpn'}));
+    expect((ovpn.isForti, ovpn.fortiWhere), (false, ''));
+    expect(of(_status(profile: {'saved': true, 'has_auth': true})).isForti, false, reason: 'خادمٌ أقدم');
+    expect(of(_status()).isForti, false);
   });
 
   group('الشاشة', () {
@@ -147,6 +161,121 @@ void main() {
       expect(find.text('فحص الاتصال'), findsOneWidget);
       await simDrain(t);
     });
+
+    testWidgets('فورتي: زرّه بجانب رفع الملفّ ⇒ النموذج ⇒ الحفظ يرسل kind/host/port/username/password كما كُتبت ⇒ «فورتي محفوظ مشفّراً» بعنوانه', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status());
+      server.reply('PUT', '/api/v2/conn-vpn/profile', 200, {'success': true, 'message': 'حُفظ مشفّراً — جرّب «فحص الاتصال»', 'data': {'kind': 'forti'}});
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      expect(find.text('ارفع ملفّ VPN (‎.ovpn)'), findsOneWidget);
+      await t.tap(find.text('فورتي (FortiClient)'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('اكتبها كما في FortiClient'), findsOneWidget);
+      expect(find.text('ارفع ملفّ VPN (‎.ovpn)'), findsNothing, reason: 'النموذج مكان الأزرار');
+      expect(find.textContaining('اترك كلمة المرور فارغة'), findsNothing, reason: 'أوّل حفظ: الباسورد مطلوب');
+      SheetFooterBar save() => t.widget<SheetFooterBar>(find.byType(SheetFooterBar));
+      expect(save().enabled, false);
+      await t.enterText(find.widgetWithText(TextField, 'عنوان الخادم'), 'https://199.74.190.100:4433/remote/login');
+      await t.enterText(find.widgetWithText(TextField, 'اليوزر'), 'agent.1');
+      await t.pump();
+      expect(save().enabled, false, reason: 'بلا باسورد');
+      await t.enterText(find.widgetWithText(TextField, 'المنفذ'), '44a33');
+      await t.enterText(find.widgetWithText(TextField, 'كلمة المرور'), ' p w ');
+      await t.pump();
+      expect(save().enabled, true);
+      server.reply('GET', '/api/v2/conn-vpn/status', 200,
+          _status(profile: {'saved': true, 'has_auth': true, 'user': 'agent.1', 'kind': 'forti', 'host': '199.74.190.100', 'port': 4433}));
+      await t.ensureVisible(find.byType(SheetFooterBar));
+      await t.tap(find.text('احفظ'));
+      await t.pumpAndSettle();
+      expect(server.bodies('PUT', '/api/v2/conn-vpn/profile').single,
+          {'kind': 'forti', 'host': 'https://199.74.190.100:4433/remote/login', 'port': '4433', 'username': 'agent.1', 'password': ' p w '},
+          reason: 'المنفذ أرقامٌ وحدها، والباسورد كما كُتب');
+      expect(find.textContaining('حُفظ مشفّراً'), findsOneWidget);
+      expect(find.text('فورتي محفوظ مشفّراً'), findsOneWidget);
+      expect(find.textContaining('199.74.190.100:4433'), findsOneWidget);
+      expect(find.textContaining('agent.1'), findsOneWidget);
+      expect(find.text('أو ارفع ملفّ OpenVPN بدلاً منه'), findsOneWidget);
+      expect(find.text('فحص الاتصال'), findsOneWidget);
+      await simDrain(t);
+    });
+
+    testWidgets('فورتي المحفوظ: «تعديل» بعنوانه ويوزره والباسورد فارغٌ يبقى المحفوظ؛ خطأ الخادم يُقال والنموذج يبقى؛ الحذف باسمه', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200,
+          _status(profile: {'saved': true, 'has_auth': true, 'user': 'agent.1', 'kind': 'forti', 'host': 'vpn.co.iq', 'port': 10443, 'realm': 'sales'}));
+      server.reply('PUT', '/api/v2/conn-vpn/profile', 400,
+          {'success': false, 'code': 'UNREACHABLE', 'message': 'ما وصلنا خادم فورتي vpn.co.iq:10443 — تأكّد من العنوان والمنفذ'});
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      expect(find.textContaining('vpn.co.iq:10443'), findsOneWidget);
+      expect(find.text('ارفع ملفّ VPN (‎.ovpn)'), findsNothing);
+      await t.tap(find.byTooltip('تعديل إعداد فورتي'));
+      await t.pumpAndSettle();
+      String text(String label) => t.widget<TextField>(find.widgetWithText(TextField, label)).controller!.text;
+      expect((text('عنوان الخادم'), text('المنفذ'), text('اليوزر'), text('كلمة المرور')), ('vpn.co.iq/sales', '10443', 'agent.1', ''));
+      expect(find.textContaining('اترك كلمة المرور فارغة لتبقى المحفوظة'), findsOneWidget);
+      final bar = t.widget<SheetFooterBar>(find.byType(SheetFooterBar));
+      expect(bar.enabled, true, reason: 'المحفوظ فورتي ⇒ الباسورد الفارغ يبقى المحفوظ');
+      await t.ensureVisible(find.byType(SheetFooterBar));
+      await t.tap(find.text('احفظ'));
+      await t.pumpAndSettle();
+      expect(server.bodies('PUT', '/api/v2/conn-vpn/profile').single,
+          {'kind': 'forti', 'host': 'vpn.co.iq/sales', 'port': '10443', 'username': 'agent.1', 'password': ''});
+      expect(find.textContaining('ما وصلنا خادم فورتي'), findsOneWidget);
+      expect(find.textContaining('اكتبها كما في FortiClient'), findsOneWidget, reason: 'الخطأ لا يغلق النموذج');
+      await t.tap(find.text('إلغاء'));
+      await t.pumpAndSettle();
+      expect(find.text('فورتي محفوظ مشفّراً'), findsOneWidget);
+      await t.tap(find.byTooltip('حذف'));
+      await t.pumpAndSettle();
+      expect(find.text('حذف إعداد فورتي؟'), findsOneWidget);
+      await t.tap(find.text('إلغاء').last);
+      await t.pumpAndSettle();
+      await simDrain(t);
+    });
+
+    testWidgets('ملفّ OpenVPN المحفوظ: كما كان (✎ واستبدال) + «أو فورتي (FortiClient) بدلاً منه» يفتح نموذجاً فارغاً', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(profile: {'saved': true, 'has_auth': true, 'user': 'u1', 'kind': 'ovpn'}));
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      expect(find.textContaining('ملفّك محفوظ مشفّراً'), findsOneWidget);
+      expect(find.text('استبدال'), findsOneWidget);
+      await t.tap(find.text('أو فورتي (FortiClient) بدلاً منه'));
+      await t.pumpAndSettle();
+      String text(String label) => t.widget<TextField>(find.widgetWithText(TextField, label)).controller!.text;
+      expect((text('عنوان الخادم'), text('اليوزر')), ('', ''), reason: 'المحفوظ ليس فورتي ⇒ لا يُملأ بيوزر الملفّ');
+      expect(t.widget<SheetFooterBar>(find.byType(SheetFooterBar)).enabled, false);
+      await simDrain(t);
+    });
+
+    // ٣٢٠ بخطٍّ مكبّر (١٫٣) فاتحاً وداكناً: النموذج مفتوحاً وسطر المحفوظ بعنوانٍ ويوزرٍ طويلين — فيضٌ (RenderFlex) يُسقط الاختبار
+    Widget big(BuildContext c) =>
+        MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: const ConnVpnScreen());
+    for (final dark in [false, true]) {
+      testWidgets('فورتي @320 ×1.3 ${dark ? 'داكن' : 'فاتح'}: النموذج بلا فيض', (t) async {
+        server.reply('GET', '/api/v2/conn-vpn/status', 200, _status());
+        await pumpSim(t, SimVariant(320, dark: dark), home: big);
+        await t.pumpAndSettle();
+        await t.tap(find.text('فورتي (FortiClient)'));
+        await t.pumpAndSettle();
+        await t.enterText(find.widgetWithText(TextField, 'عنوان الخادم'), 'vpn.horizon-company-iraq-north.net');
+        await t.pump();
+        expect(find.textContaining('اكتبها كما في FortiClient'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await simDrain(t);
+      });
+      testWidgets('فورتي @320 ×1.3 ${dark ? 'داكن' : 'فاتح'}: سطر المحفوظ بلا فيض', (t) async {
+        server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(profile: {
+          'saved': true, 'has_auth': true, 'user': 'agent.horizon.north.office', 'kind': 'forti', 'host': 'vpn.horizon-company-iraq-north.net', 'port': 10443,
+        }));
+        await pumpSim(t, SimVariant(320, dark: dark), home: big);
+        await t.pumpAndSettle();
+        expect(find.text('فورتي محفوظ مشفّراً'), findsOneWidget);
+        expect(find.byTooltip('تعديل إعداد فورتي'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await simDrain(t);
+      });
+    }
 
     testWidgets('نفق الشركة: «مربوطة» بلا رفع؛ الاتصال العكسي يُرسل enabled', (t) async {
       server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(company: {'label': 'ايرث لنك', 'healthy': true}));

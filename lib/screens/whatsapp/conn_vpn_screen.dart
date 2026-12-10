@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/conn_vpn_api.dart';
@@ -17,6 +18,8 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «ربط VPN» بالتطبيق (٣ نوفمبر — كالويب /v2/connection-alerts): نفق الشركة أو الربط التلقائيّ أو ملفّ الوكيل، و«فحص الاتصال»،
 /// و«الاتصال العكسي عند الخروج من الشبكة». الأسرار تُرسل للخادم مرّةً وتُحفظ مشفّرة هناك — لا تبقى في التطبيق.
+/// فورتي (١٠ ديسمبر — المالك: «… شركه هوايزين … نعم هو الوكيل يخلي يوزر باسورد»): بدل الملفّ عنوان خادم فورتي ومنفذه ويوزره وكلمة
+/// مروره كما في FortiClient (الخادم يثبّت شهادته ويحفظه كملفّ الوكيل).
 class ConnVpnScreen extends StatefulWidget {
   const ConnVpnScreen({super.key});
 
@@ -27,7 +30,7 @@ class ConnVpnScreen extends StatefulWidget {
 class _ConnVpnScreenState extends State<ConnVpnScreen> {
   ConnVpnStatus? _st;
   bool _loading = true;
-  String? _busy; // analyze | save | delete | test | reverse
+  String? _busy; // analyze | save | delete | test | reverse | forti
   ConnVpnTest? _test;
   String? _ovpn;
   String _fileName = '';
@@ -35,6 +38,12 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
   final _user = TextEditingController();
   final _pass = TextEditingController();
   final _keyPass = TextEditingController();
+  // فورتي: النموذج مفتوحٌ بدل الملفّ
+  bool _fortiOpen = false;
+  final _fHost = TextEditingController();
+  final _fPort = TextEditingController();
+  final _fUser = TextEditingController();
+  final _fPass = TextEditingController();
 
   @override
   void initState() {
@@ -47,6 +56,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     _user.dispose();
     _pass.dispose();
     _keyPass.dispose();
+    _fHost.dispose();
+    _fPort.dispose();
+    _fUser.dispose();
+    _fPass.dispose();
     super.dispose();
   }
 
@@ -82,7 +95,9 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       _say(tl('تعذّرت قراءة الملفّ — اختر ملفّ ‎.ovpn'));
       return;
     }
+    _fPass.clear();
     setState(() {
+      _fortiOpen = false;
       _busy = 'analyze';
       _ovpn = text;
       _fileName = f.name;
@@ -134,11 +149,45 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     _keyPass.clear();
   }
 
+  /// فورتي: يُفتح النموذج (المحفوظ فورتي ⇒ بعنوانه ويوزره، والباسورد فارغٌ = يبقى المحفوظ).
+  void _openForti(ConnVpnStatus st) {
+    _cancel();
+    final realm = st.fortiRealm ?? '';
+    _fHost.text = st.isForti ? '${st.fortiHost ?? ''}${realm.isEmpty ? '' : '/$realm'}' : '';
+    _fPort.text = st.isForti && st.fortiPort != null ? '${st.fortiPort}' : '';
+    _fUser.text = st.isForti ? (st.profileUser ?? '') : '';
+    _fPass.clear();
+    setState(() => _fortiOpen = true);
+  }
+
+  void _closeForti() {
+    _fPass.clear();
+    setState(() => _fortiOpen = false);
+  }
+
+  bool _canSaveForti(ConnVpnStatus st) =>
+      _busy == null && _fHost.text.trim().isNotEmpty && _fUser.text.trim().isNotEmpty && (st.isForti || _fPass.text.isNotEmpty);
+
+  Future<void> _saveForti(ConnVpnStatus st) async {
+    if (!_canSaveForti(st)) return;
+    setState(() => _busy = 'forti');
+    final r = await ConnVpnApi.saveForti(host: _fHost.text, port: _fPort.text, username: _fUser.text, password: _fPass.text);
+    if (!mounted) return;
+    setState(() => _busy = null);
+    _say(r.message ?? (r.ok ? tl('حُفظ مشفّراً — جرّب «فحص الاتصال»') : tl('تعذّر الحفظ')));
+    if (r.ok) {
+      _closeForti();
+      setState(() => _test = null);
+      await _load();
+    }
+  }
+
   Future<void> _remove() async {
+    final forti = _st?.isForti == true;
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(tl('حذف ملفّ الـVPN؟')),
+        title: Text(forti ? tl('حذف إعداد فورتي؟') : tl('حذف ملفّ الـVPN؟')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tl('إلغاء'))),
           TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tl('حذف'))),
@@ -263,6 +312,8 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
 
   List<Widget> _body(ConnVpnStatus st) {
     final shown = _test ?? st.lastTest;
+    // ملفٌّ يُحلَّل أو نموذج فورتي مفتوح ⇒ تختفي الملاحظات وسطر المحفوظ وأزرار الإضافة
+    final editing = _analysis != null || _fortiOpen;
     return [
       Text(
         tl('ملفٌّ واحد يفحص مشتركينك وأجهزتك وأنت خارج شبكتك — حين تضغط «فحص الآن» بقسم المشتركين أو الأجهزة. '
@@ -311,7 +362,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
         ]),
       ),
       const SizedBox(height: Sp.md),
-      if (st.covered && !st.profileSaved && _analysis == null) ...[
+      if (st.covered && !st.profileSaved && !editing) ...[
         _note(
           text: tl('شركتك ({0}) متاحة عبر نفق النظام — لا تحتاج ملفّاً. {1}', [st.companyLabel, st.companyHealthy ? tl('النفق قائم') : tl('النفق يعيد الاتّصال')]),
           hint: tl('نفق الشركة ما يوصل أجهزتك؟ أضف ملفّك ويُستعمل هو أوّلاً.'),
@@ -325,19 +376,20 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           label: Text(tl('أضف ملفّك (اختياريّ)')),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
+        _switchKind(tl('أو فورتي (FortiClient)'), () => _openForti(st)),
       ] else ...[
-        if (st.covered && st.profileSaved && _analysis == null) ...[
+        if (st.covered && st.profileSaved && !editing) ...[
           _note(text: tl('ملفّك يُستعمل أوّلاً، ونفق شركتك ({0}) احتياط.', [st.companyLabel])),
           const SizedBox(height: Sp.sm),
         ],
-        if (st.autoLinked && _analysis == null) ...[
+        if (st.autoLinked && !editing) ...[
           _note(
             text: tl('متاحٌ ربطك عبر {0} بحسابك {1} بلا ملف — جرّب «فحص الاتصال» ثمّ فعّل «الاتصال العكسي».', [st.autoLabel, iso(st.autoUser ?? '')]),
             hint: tl('يوزرك هناك مختلف؟ ارفع ملفّك بيوزرك وكلمة مرورك.'),
           ),
           const SizedBox(height: Sp.sm),
         ],
-        if (st.viaMain && _analysis == null) ...[
+        if (st.viaMain && !editing) ...[
           // المدير الفرعيّ الداخل بحسابه هو: مشتركوه وتنبيههم وحدهما عبر VPN مديره — أجهزته تحتاج ملفّاً لها
           if (st.viaManager)
             _note(
@@ -351,8 +403,8 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             ),
           const SizedBox(height: Sp.sm),
         ],
-        if (st.profileSaved && _analysis == null)
-          _box(
+        if (st.profileSaved && !editing) ...[
+          if (st.isForti) _fortiSavedBox(st) else _box(
             child: Row(children: [
               Icon(LucideIcons.fileLock300, size: 18, color: AppColors.brand),
               const SizedBox(width: Sp.sm),
@@ -380,8 +432,11 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
                 icon: Icon(LucideIcons.trash2300, size: 18, color: AppColors.dangerOnSoft),
               ),
             ]),
-          )
-        else if (_analysis == null)
+          ),
+          st.isForti
+              ? _switchKind(tl('أو ارفع ملفّ OpenVPN بدلاً منه'), _pick)
+              : _switchKind(tl('أو فورتي (FortiClient) بدلاً منه'), () => _openForti(st)),
+        ] else if (!editing) ...[
           OutlinedButton.icon(
             onPressed: _busy == null ? _pick : null,
             icon: _busy == 'analyze'
@@ -394,7 +449,16 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
                     : tl('ارفع ملفّ VPN (‎.ovpn)')),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           ),
+          const SizedBox(height: Sp.sm),
+          OutlinedButton.icon(
+            onPressed: _busy == null ? () => _openForti(st) : null,
+            icon: const Icon(LucideIcons.shieldCheck300, size: 18),
+            label: Text(tl('فورتي (FortiClient)')),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          ),
+        ],
         if (_analysis != null) ...[const SizedBox(height: Sp.sm), _analysisBox(_analysis!)],
+        if (_fortiOpen) ...[const SizedBox(height: Sp.sm), _fortiBox(st)],
       ],
       if (st.canTest) ...[
         const SizedBox(height: Sp.md),
@@ -450,6 +514,84 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     ];
   }
 
+  /// سطرٌ صغير للتبديل بين ملفّ OpenVPN وفورتي
+  Widget _switchKind(String label, VoidCallback onTap) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+          onPressed: _busy == null ? onTap : null,
+          child: Text(label, style: AppType.micro(color: AppColors.textMid)),
+        ),
+      );
+
+  /// فورتي المحفوظ: عنوانه ويوزره، «تعديل» (النموذج نفسه) و«حذف»
+  Widget _fortiSavedBox(ConnVpnStatus st) => _box(
+        child: Row(children: [
+          Icon(LucideIcons.shieldCheck300, size: 18, color: AppColors.brand),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tl('فورتي محفوظ مشفّراً'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
+              if (st.fortiWhere.isNotEmpty)
+                Text(iso(st.fortiWhere), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+              if (st.profileUser != null && st.profileUser!.isNotEmpty)
+                Text(tl('اليوزر {0}', [iso(st.profileUser!)]),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+            ]),
+          ),
+          IconButton(
+            tooltip: tl('تعديل إعداد فورتي'),
+            onPressed: _busy == null ? () => _openForti(st) : null,
+            icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.textMid),
+          ),
+          IconButton(
+            tooltip: tl('حذف'),
+            onPressed: _busy == null ? _remove : null,
+            icon: Icon(LucideIcons.trash2300, size: 18, color: AppColors.dangerOnSoft),
+          ),
+        ]),
+      );
+
+  /// نموذج فورتي كما في FortiClient: عنوان الخادم (Remote Gateway)، المنفذ، اليوزر، كلمة المرور
+  Widget _fortiBox(ConnVpnStatus st) => _box(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(LucideIcons.shieldCheck300, size: 18, color: AppColors.brand),
+            const SizedBox(width: Sp.xs),
+            Expanded(
+              child: Text(tl('فورتي (FortiClient)'),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyStrong(color: AppColors.textHi)),
+            ),
+          ]),
+          const SizedBox(height: 2),
+          Text(tl('اكتبها كما في FortiClient: عنوان الخادم (Remote Gateway) والمنفذ، ويوزرك وكلمة مرورك.'),
+              style: AppType.micro(color: AppColors.textMid)),
+          const SizedBox(height: Sp.sm),
+          _field(_fHost, tl('عنوان الخادم'), hint: '199.74.190.100', keyboard: TextInputType.url),
+          const SizedBox(height: Sp.sm),
+          _field(_fPort, tl('المنفذ'), hint: '443', keyboard: TextInputType.number, digits: true),
+          const SizedBox(height: Sp.sm),
+          _field(_fUser, tl('اليوزر')),
+          const SizedBox(height: Sp.sm),
+          _field(_fPass, tl('كلمة المرور'), secret: true),
+          const SizedBox(height: 2),
+          Text(
+            [
+              if (st.isForti) tl('اترك كلمة المرور فارغة لتبقى المحفوظة.'),
+              tl('نتحقّق من الخادم ونثبّت شهادته عند الحفظ. إن كانت شركتك لا تسمح بجلستين لليوزر نفسه فاستعمل يوزراً خاصّاً بالفحص.'),
+            ].join(' '),
+            style: AppType.micro(color: AppColors.textMid),
+          ),
+          const SizedBox(height: Sp.md),
+          Row(children: [
+            Expanded(
+              child: SheetFooterBar(
+                  label: tl('احفظ'), icon: LucideIcons.check300, busy: _busy == 'forti', enabled: _canSaveForti(st), onPressed: () => _saveForti(st)),
+            ),
+          ]),
+          Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _closeForti, child: Text(tl('إلغاء')))),
+        ]),
+      );
+
   Widget _analysisBox(ConnVpnAnalysis a) {
     return _box(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -488,16 +630,22 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     );
   }
 
-  Widget _field(TextEditingController c, String label, {bool secret = false}) => TextField(
+  Widget _field(TextEditingController c, String label,
+          {bool secret = false, String? hint, TextInputType? keyboard, bool digits = false}) =>
+      TextField(
         controller: c,
         obscureText: secret,
         enableSuggestions: false,
         autocorrect: false,
+        keyboardType: keyboard,
+        inputFormatters: digits ? [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(5)] : null,
         textDirection: TextDirection.ltr,
         onChanged: (_) => setState(() {}),
         style: AppType.input(color: AppColors.textHi),
         decoration: InputDecoration(
           labelText: label,
+          hintText: hint,
+          hintTextDirection: TextDirection.ltr,
           filled: true,
           fillColor: AppColors.surfaceInput,
           border: OutlineInputBorder(
