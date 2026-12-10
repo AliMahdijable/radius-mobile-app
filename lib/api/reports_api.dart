@@ -727,7 +727,12 @@ class ActivityRow {
     this.payKind,
     this.backdatedNote,
     this.creditFee = 0,
+    this.payFix = false,
   });
+
+  /// «تصحيح الدفع» (١٠ ديسمبر — server/payFixes.js): سطر التصحيح نفسه — تسديدٌ سالب بالفرق (نقد تفعيلٍ صار ديناً) يعلّمه الخادم
+  /// `pay_fix` (ومعه `pay_void` للنسخ الأقدم). يُسمّى «تصحيح الدفع» ومبلغه بسالبه — لا «تسديد دين».
+  final bool payFix;
 
   /// «زيادة الآجل» (٩ ديسمبر — server/creditFee.js): ما أُضيف على سعر هذا التفعيل لأنّه بالدين (action_data.credit_fee) — داخل
   /// المبلغ أصلاً؛ 0 بلاها.
@@ -813,6 +818,7 @@ class ActivityRow {
       payKind: PayKinds.of(j['pay_kind']),
       backdatedNote: OpDate.backdatedNote(_data(j)),
       creditFee: _creditFeeOf(_data(j), j['action_description']?.toString()),
+      payFix: FinanceLog._truthy(j['pay_fix']),
     );
   }
 

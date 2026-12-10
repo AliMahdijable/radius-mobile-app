@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../api/op_voids_api.dart';
+import '../api/pay_fixes_api.dart';
 import '../api/payment_voids_api.dart';
 import '../core/widgets/permission_locked.dart';
 import '../theme/colors.dart';
@@ -60,10 +61,14 @@ class PaymentVoidRowButton extends StatelessWidget {
     this.tipOpen,
     this.tipLocked,
     this.tipResume,
+    this.icon,
   });
 
   final PaymentVoidAction action;
   final VoidCallback onOpen;
+
+  /// أيقونة الفتح لغير الإلغاء («تصحيح الدفع» — قلم، ١٠ ديسمبر)؛ null ⇒ سهم الإلغاء. المقفل قفلٌ دائماً.
+  final IconData? icon;
 
   /// تسمياتٌ لغير التسديد («إلغاء إضافة دين/رصيد» — ١٧ نوفمبر)؛ null ⇒ تسميات «إلغاء التسديد».
   final String? tipOpen;
@@ -93,7 +98,7 @@ class PaymentVoidRowButton extends StatelessWidget {
           width: size,
           height: size,
           child: Icon(
-            locked ? LucideIcons.lock300 : LucideIcons.undo2300,
+            locked ? LucideIcons.lock300 : (icon ?? LucideIcons.undo2300),
             size: locked ? 13 : 16,
             color: locked
                 ? LockedStyle.glyph
@@ -102,6 +107,101 @@ class PaymentVoidRowButton extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// «تصحيح الدفع» (١٠ ديسمبر): شارة حال التفعيل في قيد التصحيح — «صُحّح: دين» · «صُحّح: جزئي» · «بانتظار حسم» · «قيد التصحيح» —
+/// بحجم شارة التسديد، كهرمانيّةٌ دائماً (التفعيل تمّ فعلاً، وصار نقده أو بعضه ديناً — لا «ملغى» أحمر).
+class PayFixBadge extends StatelessWidget {
+  const PayFixBadge({super.key, required this.item});
+  final PayFixItem item;
+
+  static String labelOf(PayFixItem v) => v.isDone
+      ? (v.toPartial ? tl('صُحّح: جزئي') : tl('صُحّح: دين'))
+      : (v.isUnknown ? tl('بانتظار حسم') : tl('قيد التصحيح'));
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    const tone = AppTone.warning;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.pill)),
+      child: Text(
+        labelOf(item),
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: AppType.microBold(color: tone.onSoft),
+      ),
+    );
+  }
+}
+
+/// «تصحيح الدفع» تحت تفاصيل التفعيل النقديّ في «سجلّ الحركات» (الشكل الموحّد — `RpRow.extra`): شارة «صُحّح» · زرٌّ صغير بنصّه يفتح
+/// النافذة (أو يُكمل/يحسم ما لم يكتمل — بنصّ حاله) · مقفلٌ بمكانه لموظّفٍ بلا الصلاحيّة (النقر رسالةٌ لا نافذة) · أو لا شيء.
+class PayFixInline extends StatelessWidget {
+  const PayFixInline({super.key, required this.action, required this.onOpen, this.item});
+  final PaymentVoidAction action;
+  final VoidCallback onOpen;
+  final PayFixItem? item;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final v = item;
+    Widget at(Widget child) => Padding(
+          padding: const EdgeInsets.only(top: Sp.xs),
+          child: Align(alignment: AlignmentDirectional.centerStart, child: child),
+        );
+    // المصحَّح شارةٌ وحدها؛ وما لم يكتمل لمن لا يحقّ له أن يحسمه شارته كذلك
+    if (v != null && (v.isDone || action == PaymentVoidAction.none)) return at(PayFixBadge(item: v));
+    if (action == PaymentVoidAction.none) return const SizedBox.shrink();
+    final locked = action == PaymentVoidAction.locked;
+    final label = v != null ? PayFixBadge.labelOf(v) : tl('تصحيح الدفع');
+    return at(Semantics(
+      button: true,
+      label: locked ? tl('تصحيح الدفع — لا صلاحيّة') : label,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('payfix-inline'),
+          onTap: locked ? () => showNoPermission(context, action: true) : onOpen,
+          borderRadius: BorderRadius.circular(R.sm),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 28),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: v != null ? AppTone.warning.softBg : null,
+              borderRadius: BorderRadius.circular(R.sm),
+              border: Border.all(color: v != null ? AppTone.warning.softBorder : AppColors.controlBorder),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  locked ? LucideIcons.lock300 : LucideIcons.pencilLine300,
+                  size: 12,
+                  color: locked ? LockedStyle.glyph : (v != null ? AppTone.warning.onSoft : AppColors.textMid),
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.microBold(
+                      color: locked ? AppColors.textLow : (v != null ? AppTone.warning.onSoft : AppColors.textMid),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ));
   }
 }
 

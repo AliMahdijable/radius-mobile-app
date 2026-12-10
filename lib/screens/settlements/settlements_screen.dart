@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/company_route.dart';
+import '../../api/pay_fixes_api.dart';
 import '../../api/payment_voids_api.dart';
 import '../../api/settlements_api.dart';
 import '../../core/util/amount_input.dart';
@@ -23,6 +24,7 @@ import 'tw_cover_line.dart';
 import '../../api/transfer_pay_api.dart';
 import 'sheets/settle_sheet.dart';
 import 'sheets/settlement_detail_sheet.dart';
+import '../subscribers/sheets/pay_fix_sheet.dart';
 import '../subscribers/sheets/payment_void_sheet.dart';
 import '../desktop/desk_widgets.dart';
 import '../../widgets/merged_section.dart';
@@ -87,6 +89,10 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
 
   /// عدّاد طلبات الحال: ردٌّ متأخّرٌ لقائمةٍ سابقة يُهمَل.
   int _voidsGen = 0;
+
+  /// «تصحيح الدفع» (١٠ ديسمبر): حال التفعيلات النقديّة في الحركات وهل يصحّح هذا الفاعل — يصحّح المدير وهو يسوّي؛ للشركة المفتوحة وحدها.
+  PayFixStatus _fixes = PayFixStatus.off;
+  int _fixGen = 0;
 
   /// سبب خلوّ السجلّ أو الحركات — إن كان منعاً أو عطلاً لا فراغاً.
   ///
@@ -215,6 +221,34 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
     });
     _loadVoids(moves, key);
     _loadCovers(moves, key);
+    _loadFixes(moves, key);
+  }
+
+  Future<void> _loadFixes(List<BoxMovement> moves, String? key) async {
+    final gen = ++_fixGen;
+    final st = await loadSettleFixes(moves, openCompany: key == null);
+    if (!mounted || gen != _fixGen) return;
+    setState(() => _fixes = st);
+  }
+
+  /// زرّ «تصحيح الدفع» على حركة: للشركة المفتوحة، ولتفعيلٍ نقديّ يحمل مشتركه.
+  PaymentVoidAction _fixActionFor(BoxMovement m) {
+    if (_companyKey != null || (m.subscriber ?? '').isEmpty) return PaymentVoidAction.none;
+    return _fixes.actionFor(settleFixActIdOf(m));
+  }
+
+  Future<void> _openFix(BoxMovement m) async {
+    final id = settleFixActIdOf(m);
+    final sub = m.subscriber ?? '';
+    if (id == null || sub.isEmpty || _companyKey != null) return;
+    final changed = await showPayFixSheet(context, activationId: id, cash: m.amount, subscriber: sub, name: m.subscriberName);
+    if (!mounted) return;
+    // صُحّح أو حُسم ⇒ الصندوق وحركاته من جديد (نقص بالفرق)؛ وإلّا الحال وحده (قد يكون صار «بانتظار حسم»)
+    if (changed == true) {
+      await _load();
+    } else {
+      _loadFixes(_moves, _companyKey);
+    }
   }
 
   Future<void> _loadCovers(List<BoxMovement> moves, String? key) async {
@@ -273,6 +307,7 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
     });
     _loadVoids(m.items, _companyKey);
     _loadCovers(m.items, _companyKey);
+    _loadFixes(m.items, _companyKey);
   }
 
   /// معاينة البداية — طلبٌ لكلّ قيمةٍ جديدة. النتيجة السابقة تبقى
@@ -653,6 +688,9 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
                   cover: _companyKey == null ? twCoverFor(_covers, g.rows[i]) : null,
                   voidAction: _voidActionFor(g.rows[i]),
                   onVoid: () => _openVoid(g.rows[i]),
+                  fixed: _companyKey == null ? _fixes.of(settleFixActIdOf(g.rows[i])) : null,
+                  fixAction: _fixActionFor(g.rows[i]),
+                  onFix: () => _openFix(g.rows[i]),
                 ),
               ],
             ],

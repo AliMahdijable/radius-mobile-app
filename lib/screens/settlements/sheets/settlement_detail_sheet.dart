@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/company_route.dart';
+import '../../../api/pay_fixes_api.dart';
 import '../../../api/payment_voids_api.dart';
 import '../../../api/settlements_api.dart';
 import '../../../api/transfer_pay_api.dart' show TwCover;
@@ -20,6 +21,7 @@ import '../settle_search_view.dart';
 import '../tw_cover_line.dart';
 import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/print_feedback.dart';
+import '../../subscribers/sheets/pay_fix_sheet.dart';
 import '../../subscribers/sheets/payment_void_sheet.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -98,6 +100,10 @@ class _DetailSheetState extends State<_DetailSheet> {
   PaymentVoidStatus _voids = PaymentVoidStatus.off;
   int _voidsGen = 0;
 
+  /// «تصحيح الدفع» (١٠ ديسمبر): حال تفعيلات السند النقديّة — التصحيح يقع في الحساب الحاليّ والسند يبقى كما هو.
+  PayFixStatus _fixes = PayFixStatus.off;
+  int _fixGen = 0;
+
   /// «لمن السحب» (٢٩ نوفمبر): الحوالات التي غطّاها كلّ «سحب من الحوالات» في السند — للشركة المفتوحة وحدها.
   Map<int, TwCover> _covers = const {};
   int _coversGen = 0;
@@ -151,6 +157,30 @@ class _DetailSheetState extends State<_DetailSheet> {
     });
     _loadVoids(r.items);
     _loadCovers(r.items);
+    _loadFixes(r.items);
+  }
+
+  Future<void> _loadFixes(List<BoxMovement> moves) async {
+    final gen = ++_fixGen;
+    final st = await loadSettleFixes(moves, openCompany: widget.companyKey == null);
+    if (!mounted || gen != _fixGen) return;
+    setState(() => _fixes = st);
+  }
+
+  PaymentVoidAction _fixActionFor(BoxMovement m) {
+    if (widget.companyKey != null || (m.subscriber ?? '').isEmpty) return PaymentVoidAction.none;
+    return _fixes.actionFor(settleFixActIdOf(m));
+  }
+
+  Future<void> _openFix(BoxMovement m) async {
+    final id = settleFixActIdOf(m);
+    final sub = m.subscriber ?? '';
+    if (id == null || sub.isEmpty || widget.companyKey != null) return;
+    final changed = await showPayFixSheet(context, activationId: id, cash: m.amount, subscriber: sub, name: m.subscriberName);
+    if (!mounted) return;
+    // السند نفسه لا يتغيّر (التصحيح يقع في الحساب الحاليّ): شارة التفعيل هنا، والصندوق عند الشاشة
+    if (changed == true) widget.onMoneyChanged?.call();
+    _loadFixes(_moves);
   }
 
   Future<void> _loadCovers(List<BoxMovement> moves) async {
@@ -480,6 +510,9 @@ class _DetailSheetState extends State<_DetailSheet> {
                   cover: widget.companyKey == null ? twCoverFor(_covers, m) : null,
                   voidAction: _voidActionFor(m),
                   onVoid: () => _openVoid(m),
+                  fixed: widget.companyKey == null ? _fixes.of(settleFixActIdOf(m)) : null,
+                  fixAction: _fixActionFor(m),
+                  onFix: () => _openFix(m),
                 ),
               if (_movesMore)
                 Padding(

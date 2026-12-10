@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/company_route.dart';
+import '../../api/pay_fixes_api.dart';
 import '../../api/payment_voids_api.dart';
 import '../../api/transfer_pay_api.dart' show TwCover;
 import '../../api/settlements_api.dart';
@@ -169,6 +170,10 @@ class _SettleSearchViewState extends State<SettleSearchView> {
   PaymentVoidStatus _voids = PaymentVoidStatus.off;
   int _voidsGen = 0;
 
+  /// «تصحيح الدفع» (١٠ ديسمبر): شارة «صُحّح» على تفعيلات النتائج — للشركة المفتوحة وحدها (التصحيح نفسه من القائمة).
+  PayFixStatus _fixes = PayFixStatus.off;
+  int _fixGen = 0;
+
   /// «لمن السحب» (٢٩ نوفمبر): الحوالات التي غطّاها كلّ «سحب من الحوالات» بالنتائج — للشركة المفتوحة وحدها.
   Map<int, TwCover> _covers = const {};
   int _coversGen = 0;
@@ -213,6 +218,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
     if (r.data != null) {
       _loadVoids();
       _loadCovers();
+      _loadFixes();
     }
   }
 
@@ -221,6 +227,13 @@ class _SettleSearchViewState extends State<SettleSearchView> {
     final c = await loadTwCovers([for (final h in _hits) h.move], openCompany: widget.companyKey == null);
     if (!mounted || gen != _coversGen) return;
     setState(() => _covers = c);
+  }
+
+  Future<void> _loadFixes() async {
+    final gen = ++_fixGen;
+    final st = await loadSettleFixes([for (final h in _hits) h.move], openCompany: widget.companyKey == null);
+    if (!mounted || gen != _fixGen) return;
+    setState(() => _fixes = st);
   }
 
   Future<void> _loadVoids() async {
@@ -333,6 +346,7 @@ class _SettleSearchViewState extends State<SettleSearchView> {
                 grouped: true,
                 voided: widget.companyKey == null ? _voids.of(d.rows[i].paymentActivityId) : null,
                 cover: widget.companyKey == null ? twCoverFor(_covers, d.rows[i]) : null,
+                fixed: widget.companyKey == null ? _fixes.of(settleFixActIdOf(d.rows[i])) : null,
               ),
             ],
           ],

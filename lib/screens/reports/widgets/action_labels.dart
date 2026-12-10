@@ -17,6 +17,8 @@ String arabicActionLabel(String actionType, [String description = '']) {
   if ((at == 'BALANCE_ADD' || at == 'DEBT_PAY') && description.trimLeft().startsWith('إضافة رصيد')) {
     return description.contains('(تعويض)') ? tl('إضافة رصيد (تعويض)') : tl('إضافة رصيد');
   }
+  // «تصحيح الدفع» (١٠ ديسمبر — server/payFixes.js): سطر التصحيح تسديدٌ سالب بمسار «إلغاء تسديد» ووصفه «تصحيح دفع تفعيل …» — باسمه.
+  if (at == 'BALANCE_DEDUCT' && description.trimLeft().startsWith('تصحيح دفع')) return tl('تصحيح الدفع');
   switch (at) {
     case 'SUBSCRIBER_ACTIVATE':
       // مُزامَنٌ من الساس (صفحة الساس أو تطبيقٌ آخر): بلا نقدٍ ولا دين عندنا.

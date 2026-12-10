@@ -10,6 +10,8 @@ import '../../../api/company_route.dart';
 import '../../../api/employee_commissions_api.dart';
 import '../../../api/expenses_api.dart';
 import '../../../api/merged_dashboard_api.dart';
+import '../../../api/pay_fixes_api.dart';
+import '../../../api/payment_voids_api.dart' show PaymentVoidAction;
 import '../../../api/report_people_api.dart';
 import '../../../api/reports_api.dart';
 import '../../../api/transfer_pay_api.dart' show TransferPayApi, TwRowStatus;
@@ -25,7 +27,9 @@ import '../../../services/permissions_service.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
+import '../../../widgets/payment_void_bits.dart' show PayFixInline;
 import '../../desktop/desk_widgets.dart';
+import '../../subscribers/sheets/pay_fix_sheet.dart';
 import '../widgets/action_labels.dart';
 import '../widgets/report_export.dart';
 import '../widgets/report_permission_gate.dart';
@@ -195,10 +199,12 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
 
   void _onMerged() {
     if (!mounted || _f == null) return;
+    _fixGen++;
     setState(() {
       _rows = null;
       _cos.clear();
       _tab = 0;
+      _fixes = PayFixStatus.off;
     });
     if (_requested) _load();
   }
@@ -250,6 +256,56 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
   }
 
   num? _commOf(ActivityRow r) => _merged ? null : _comm?.of(r.id);
+
+  /// «تصحيح الدفع» (١٠ ديسمبر — المالك: «يفعلون عن خطأ نقدي وبعدين يريد يلغيها المدير ويرجع يضيف عليها دين»): حال التفعيلات النقديّة
+  /// المحمَّلة وهل يصحّح هذا الفاعل — للصفحة المفتوحة وحدها (لا «كل الشركات»: الخادم لا يوجّه التصحيح)؛ مطفأةً أو تعذّرت ⇒ لا شيء.
+  PayFixStatus _fixes = PayFixStatus.off;
+  int _fixGen = 0;
+
+  /// أحدث ٩٠٠ تفعيلٍ نقديّ (ثلاثة طلباتٍ على الأكثر): التصحيح لخطأٍ قريب، والأقدم من «سجل الحركات» للمشترك.
+  static const _fixMax = 900;
+
+  static bool _fixable(ActivityRow r) =>
+      r.id > 0 &&
+      r.id < 900000000 && // الصرفيّات المدموجة بمعرّفٍ بعيد ([ActivityLogView.expenseRow])
+      PayFixesApi.isCashActivation(actionType: r.actionType, description: r.actionDescription, fromSas: r.fromSas);
+
+  Future<void> _loadFixes(List<ActivityRow>? rows) async {
+    final gen = ++_fixGen;
+    final ids = _merged || rows == null ? <int>[] : [for (final r in rows) if (_fixable(r)) r.id];
+    ids.sort((a, b) => b.compareTo(a));
+    final st = ids.isEmpty ? PayFixStatus.off : await PayFixesApi.status(ids.take(_fixMax));
+    if (!mounted || gen != _fixGen || _merged) return;
+    setState(() => _fixes = st);
+  }
+
+  /// تحت تفاصيل التفعيل النقديّ: الزرّ أو الشارة — null لغيره.
+  Widget? _fixOf(ActivityRow r) {
+    if (_merged || !_fixable(r)) return null;
+    final item = _fixes.of(r.id);
+    final action = _fixes.actionFor(r.id);
+    if (item == null && action == PaymentVoidAction.none) return null;
+    return PayFixInline(action: action, item: item, onOpen: () => _openFix(r));
+  }
+
+  Future<void> _openFix(ActivityRow r) async {
+    final sub = (r.userUsername ?? r.targetName ?? '').trim();
+    if (sub.isEmpty || _merged) return;
+    final changed = await showPayFixSheet(
+      context,
+      activationId: r.id,
+      cash: (r.moneyAmount ?? r.amount).abs(),
+      subscriber: sub,
+      name: r.userFullName,
+    );
+    if (!mounted) return;
+    // صُحّح أو حُسم ⇒ الحركات من جديد (سطر التصحيح والشارة)؛ وإلّا الحال وحده (قد يكون صار «بانتظار حسم»)
+    if (changed == true) {
+      await _load();
+    } else {
+      unawaited(_loadFixes(_rows));
+    }
+  }
 
   void _apply(RpFilterValue v) {
     final f = v.copyWith(compare: false);
@@ -412,6 +468,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
       _visible = _page;
     });
     unawaited(_loadTw(acts.ok ? acts.rows : null));
+    unawaited(_loadFixes(acts.ok ? acts.rows : null));
   }
 
   static String _day(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -908,8 +965,13 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
       total: rows.length,
       // بالتاريخ يوماً بيوم كما كانت؛ وبغيره قائمةٌ واحدة وتاريخ كلّ سطرٍ عليه
       days: _rowSort.key == 'date'
-          ? ActivityLogView.days(rows, companyOf: _merged ? (r) => _coOf(r, v.co) : null, limit: _visible, commissionOf: _commOf, twOf: _twOf)
-          : rpFlat(rows, _visible, (r) => ActivityLogView.row(r, company: _merged ? _coOf(r, v.co) : null, commission: _commOf(r), tw: _twOf(r)), _dateOf),
+          ? ActivityLogView.days(rows,
+              companyOf: _merged ? (r) => _coOf(r, v.co) : null, limit: _visible, commissionOf: _commOf, twOf: _twOf, extraOf: _fixOf)
+          : rpFlat(
+              rows,
+              _visible,
+              (r) => ActivityLogView.row(r, company: _merged ? _coOf(r, v.co) : null, commission: _commOf(r), tw: _twOf(r), extra: _fixOf(r)),
+              _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
       more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,
       onMore: () => setState(() => _visible += _page),

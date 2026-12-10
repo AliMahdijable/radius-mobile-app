@@ -465,10 +465,15 @@ class BoxMovement {
     required this.employeeName,
     this.paymentActivityId,
     this.manager,
+    this.payFix = false,
   });
 
   final String source;
   final int id;
+
+  /// «تصحيح الدفع» (١٠ ديسمبر — server/payFixes.js): حركةٌ خارجة بشكل «إلغاء تسديد» (`debt_payment_void`) هي نقد تفعيلٍ صار ديناً —
+  /// الخادم يعلّمها `pay_fix`، وتُسمّى «تصحيح الدفع».
+  final bool payFix;
 
   /// `cash_activation` · `debt_payment` · `expense` · `sale` (بيع مواد — داخل) ·
   /// `sale_void` (إلغاء بيع — إرجاع المبلغ، خارج) · `purchase` (شراء مخزونٍ من الصندوق —
@@ -525,6 +530,7 @@ class BoxMovement {
       employeeName: _str(j['employee_name']),
       paymentActivityId: _paymentId(j),
       manager: _str(j['manager']),
+      payFix: j['pay_fix'] == true || j['pay_fix'] == 1,
     );
   }
 

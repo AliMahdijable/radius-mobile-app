@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../services/merged_mode.dart';
 import '../../../api/op_voids_api.dart';
+import '../../../api/pay_fixes_api.dart';
 import '../../../api/payment_voids_api.dart';
 import '../../../api/subscribers_api.dart';
 import '../../../core/util/format.dart';
@@ -19,6 +20,7 @@ import '../../../widgets/payment_void_bits.dart';
 import '../../../services/permissions_service.dart';
 import '../../sales/sales_screen.dart' show openSaleVoidById;
 import 'op_void_sheet.dart';
+import 'pay_fix_sheet.dart';
 import 'payment_void_sheet.dart';
 import '../widgets/op_message_line.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -76,6 +78,10 @@ class _MovementsSheetState extends State<_MovementsSheet> {
   OpVoidStatus _opVoids = OpVoidStatus.off;
   int _opGen = 0;
 
+  /// «تصحيح الدفع» (١٠ ديسمبر): حال التفعيلات النقديّة المعروضة (أرقام سطورها — كشف الساس) وهل يصحّح هذا الفاعل.
+  PayFixStatus _fixes = PayFixStatus.off;
+  int _fixGen = 0;
+
   /// الإلغاء للشركة المفتوحة وحدها: صفٌّ بمفتاح شركة («كل الشركات») كشفه موجَّهٌ لها، والخادم لا يوجّه الإلغاء.
   bool get _voidHere => widget.sub.companyKey == null;
 
@@ -108,6 +114,38 @@ class _MovementsSheetState extends State<_MovementsSheet> {
     if (txs != null) {
       _loadVoids(txs);
       _loadOpVoids(txs);
+      _loadFixes(txs);
+    }
+  }
+
+  Future<void> _loadFixes(List<Map<String, dynamic>> txs) async {
+    final gen = ++_fixGen;
+    final ids = <int>[
+      if (_voidHere)
+        for (final t in txs)
+          if (PayFixesApi.activationIdOf(t) != null) PayFixesApi.activationIdOf(t)!,
+    ];
+    final st = ids.isEmpty ? PayFixStatus.off : await PayFixesApi.status(ids);
+    if (!mounted || gen != _fixGen) return;
+    setState(() => _fixes = st);
+  }
+
+  Future<void> _openFix(Map<String, dynamic> txn) async {
+    final id = PayFixesApi.activationIdOf(txn);
+    if (id == null || !_voidHere) return;
+    final changed = await showPayFixSheet(
+      context,
+      activationId: id,
+      cash: _MovementTile.readAmount(txn['amount']),
+      subscriber: widget.sub.username,
+      name: widget.sub.fullName,
+    );
+    if (!mounted) return;
+    // صُحّح أو حُسم ⇒ الكشف من جديد (سطر التصحيح والدين بعده)؛ وإلّا الحال وحده
+    if (changed == true) {
+      await _load();
+    } else {
+      _loadFixes(_all);
     }
   }
 
@@ -215,6 +253,8 @@ class _MovementsSheetState extends State<_MovementsSheet> {
     final type = (t['action_type'] ?? '').toString().toUpperCase();
     // «إلغاء إضافة رصيد» مع «إضافة رصيد»، و«إلغاء إضافة دين» مع «إضافة دين».
     if (OpVoidsApi.isOpVoidRow(t)) return OpVoidsApi.voidKindOf(t) == 'add_credit' ? 'CREDIT_ADD' : 'BALANCE_ADD';
+    // «تصحيح الدفع»: نقد تفعيلٍ صار ديناً — مع «إضافة دين» كإلغاء التسديد
+    if (PayFixesApi.isFixRow(t)) return 'BALANCE_ADD';
     if (PaymentVoidsApi.isVoidRow(t)) return 'BALANCE_ADD';
     if (_isCreditRow(t)) return 'CREDIT_ADD';
     if (type == 'DEBT_PAY') return 'BALANCE_DEDUCT';
@@ -339,8 +379,12 @@ class _MovementsSheetState extends State<_MovementsSheet> {
             final t = group[i];
             final pid = _voidHere ? PaymentVoidsApi.paymentIdOf(t) : null;
             final oid = _voidHere ? OpVoidsApi.opIdOf(t) : null;
+            final aid = _voidHere ? PayFixesApi.activationIdOf(t) : null;
             return _MovementTile(
               txn: t,
+              fixed: _fixes.of(aid),
+              fixAction: _fixes.actionFor(aid),
+              onFix: () => _openFix(t),
               voided: _voids.of(pid),
               voidAction: _voids.actionFor(pid),
               onVoid: () => _openVoid(t),
@@ -579,7 +623,15 @@ class _MovementTile extends StatelessWidget {
     this.onOpVoid,
     this.saleAction = PaymentVoidAction.none,
     this.onSale,
+    this.fixed,
+    this.fixAction = PaymentVoidAction.none,
+    this.onFix,
   });
+
+  /// «تصحيح الدفع» (١٠ ديسمبر): لسطر التفعيل النقديّ — حاله في قيد التصحيح («صُحّح: دين» · «بانتظار حسم»)، وزرّه، ونداؤه.
+  final PayFixItem? fixed;
+  final PaymentVoidAction fixAction;
+  final VoidCallback? onFix;
 
   /// «شراء»: زرّ «إلغاء البيع» القائم (يفتح نافذته) · مقفلٌ بلا sales.void · لا زرّ.
   final PaymentVoidAction saleAction;
@@ -632,6 +684,7 @@ class _MovementTile extends StatelessWidget {
     final (icon, color, label) = _visualFor(
       type,
       desc,
+      isFix: PayFixesApi.isFixRow(txn),
       isVoid: PaymentVoidsApi.isVoidRow(txn),
       negative: (_readSigned(rawAmt) ?? 0) < 0,
       opVoidKind: OpVoidsApi.isOpVoidRow(txn) ? (OpVoidsApi.voidKindOf(txn) ?? 'add_debt') : null,
@@ -641,13 +694,17 @@ class _MovementTile extends StatelessWidget {
     final isOp = opAction != PaymentVoidAction.none || opVoided != null;
     // «شراء»: زرّ «إلغاء البيع» (بلا شارة — حاله في قسم المبيعات).
     final isSale = !isOp && saleAction != PaymentVoidAction.none;
-    final v = voided;
+    // «تصحيح الدفع»: سطر تفعيلٍ نقديّ ⇒ زرّه وشارته (لا يجتمع مع غيره: التفعيل ليس تسديداً ولا إضافة)
+    final isFix = !isOp && !isSale && (fixAction != PaymentVoidAction.none || fixed != null);
+    final v = isFix ? null : voided;
     final ov = opVoided;
-    final voidedDone = isOp ? (ov != null && ov.isDone) : (!isSale && v != null && v.isDone);
-    final hasBadge = isOp ? ov != null : (!isSale && v != null);
+    final fx = isFix ? fixed : null;
+    // المصحَّح مبلغه كما هو (التفعيل تمّ فعلاً) — الشطب للملغى وحده
+    final voidedDone = isOp ? (ov != null && ov.isDone) : (!isSale && !isFix && v != null && v.isDone);
+    final hasBadge = isOp ? ov != null : (isFix ? fx != null : (!isSale && v != null));
     // زرّ الفتح بلا معالجٍ لا يُعرض؛ والمقفل («لا صلاحيّة») لا يحتاج معالجاً.
-    final rawAction = isOp ? opAction : (isSale ? saleAction : voidAction);
-    final press = isOp ? onOpVoid : (isSale ? onSale : onVoid);
+    final rawAction = isOp ? opAction : (isSale ? saleAction : (isFix ? fixAction : voidAction));
+    final press = isOp ? onOpVoid : (isSale ? onSale : (isFix ? onFix : onVoid));
     final action = rawAction == PaymentVoidAction.open && press == null ? PaymentVoidAction.none : rawAction;
 
     // ⚠️ نفس السبب: UTC عارٍ يُقرأ محلّيّاً فيتأخّر ثلاث ساعات.
@@ -711,6 +768,9 @@ class _MovementTile extends StatelessWidget {
                             if (isOp && ov != null) ...[
                               const SizedBox(width: 4),
                               Flexible(child: OpVoidBadge(item: ov)),
+                            ] else if (fx != null) ...[
+                              const SizedBox(width: 4),
+                              Flexible(child: PayFixBadge(item: fx)),
                             ] else if (!isOp && v != null) ...[
                               const SizedBox(width: 4),
                               Flexible(child: PaymentVoidBadge(item: v)),
@@ -855,9 +915,12 @@ class _MovementTile extends StatelessWidget {
             action: action,
             resume: hasBadge,
             onOpen: press ?? () {},
-            tipOpen: isOp ? tl('إلغاء الحركة') : (isSale ? tl('إلغاء البيع') : null),
-            tipLocked: isOp ? tl('إلغاء الحركة — لا صلاحيّة') : (isSale ? tl('إلغاء البيع — لا صلاحيّة') : null),
-            tipResume: isOp ? tl('إكمال إلغاء الحركة') : null,
+            icon: isFix ? LucideIcons.pencilLine300 : null,
+            tipOpen: isOp ? tl('إلغاء الحركة') : (isSale ? tl('إلغاء البيع') : (isFix ? tl('تصحيح الدفع') : null)),
+            tipLocked: isOp
+                ? tl('إلغاء الحركة — لا صلاحيّة')
+                : (isSale ? tl('إلغاء البيع — لا صلاحيّة') : (isFix ? tl('تصحيح الدفع — لا صلاحيّة') : null)),
+            tipResume: isOp ? tl('إكمال إلغاء الحركة') : (isFix ? tl('إكمال تصحيح الدفع') : null),
           ),
         ),
       ],
@@ -867,11 +930,14 @@ class _MovementTile extends StatelessWidget {
   static (IconData, Color, String) _visualFor(
     String type,
     String desc, {
+    bool isFix = false,
     bool isVoid = false,
     bool negative = false,
     String? opVoidKind,
     bool isSale = false,
   }) {
+    // «تصحيح الدفع» (١٠ ديسمبر): نقد تفعيلٍ صار ديناً — باسمه (في الساس يحمل معه وسم الإلغاء للنسخ الأقدم، فيُسأل قبله).
+    if (isFix) return (LucideIcons.pencilLine300, AppColors.warning, tl('تصحيح الدفع'));
     // «إلغاء إضافة دين/رصيد» (١٧ نوفمبر): السطر المقابل باسمه (الخادم يعلّمه op_void).
     if (opVoidKind != null) return (LucideIcons.undo2300, AppColors.error, opVoidLabel(opVoidKind));
     // «شراء» (١٨ نوفمبر): بيع موادّ على دين المشترك — باسمه لا «إضافة دين».

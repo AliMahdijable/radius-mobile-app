@@ -450,6 +450,10 @@ _ActionMeta _actionMeta(String at, String desc, {num amount = 0}) {
       if (desc.startsWith('إلغاء بيع')) {
         return _ActionMeta(tl('إنقاص دين (إلغاء بيع)'), LucideIcons.undo2300, _kPositive);
       }
+      // «تصحيح الدفع» في كشف دفتر ايرث لنك (١٠ ديسمبر): نقد تفعيلٍ صار ديناً — «إضافة دين» بمبلغها ووصفها «تصحيح دفع تفعيل…».
+      if (desc.startsWith('تصحيح دفع')) {
+        return _ActionMeta(tl('تصحيح الدفع'), LucideIcons.pencilLine300, AppColors.error, debit: true);
+      }
       // «إلغاء تسديد» في كشف دفتر ايرث لنك (١١ نوفمبر): حركة الإرجاع تُعرض «إضافة دين» بمبلغها ووصفها يبدأ باسمها.
       if (desc.startsWith('إلغاء تسديد')) {
         return _ActionMeta(tl('إلغاء تسديد'), LucideIcons.undo2300, AppColors.error,
@@ -468,6 +472,11 @@ _ActionMeta _actionMeta(String at, String desc, {num amount = 0}) {
       // «إلغاء إضافة دين» من كشف دفتر ايرث لنك (حركةٌ موجبة تُنقص الدين — ١٧ نوفمبر).
       if (desc.startsWith('إلغاء إضافة دين')) {
         return _ActionMeta(tl('إلغاء إضافة دين'), LucideIcons.undo2300, _kPositive);
+      }
+      // «تصحيح الدفع» (١٠ ديسمبر — server/payFixes.js): تسديدٌ سالب بمسار الإلغاء ووصفه «تصحيح دفع تفعيل…» — نقد تفعيلٍ صار ديناً
+      // وخرج من الصندوق. باسمه لا «إلغاء تسديد»، سالبٌ أحمر.
+      if (desc.startsWith('تصحيح دفع')) {
+        return _ActionMeta(tl('تصحيح الدفع'), LucideIcons.pencilLine300, AppColors.error, debit: true);
       }
       // «إلغاء تسديد» (١١ نوفمبر): تسديدٌ بمبلغٍ سالب — رجع دينه وخرج مبلغه من الصندوق. سالبٌ أحمر.
       if (amount < 0 || desc.startsWith('إلغاء تسديد')) {

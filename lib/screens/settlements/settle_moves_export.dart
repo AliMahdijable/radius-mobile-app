@@ -117,7 +117,7 @@ class SettleMovesExport {
       '${m.isIn ? amount : -amount}',
       m.createdAt == null ? '' : stampAr(m.createdAt!.toLocal()),
       _flat(desc),
-      settleKindLabel(m.kind),
+      settleMoveKindLabel(m),
       _flat(settleMoveWho(m)),
     ];
   }

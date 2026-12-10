@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/widgets.dart' show Widget;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../api/employee_commissions_api.dart';
@@ -106,11 +107,17 @@ class ActivityLogView {
     return tw != null && isTransfer(r) ? '$head — ${tw.text(nowMs: nowMs)}' : head;
   }
 
-  static RpRow row(ActivityRow r, {RpCompany? company, num? commission, TwRowStatus? tw}) {
+  /// «تصحيح الدفع» (١٠ ديسمبر — server/payFixes.js): سطر التصحيح نفسه — معلَّمٌ `pay_fix`، أو (خادمٌ لا يعلّم) تسديدٌ وصفه «تصحيح دفع …».
+  static bool isFixRow(ActivityRow r) =>
+      r.payFix || (at(r) == 'BALANCE_DEDUCT' && (r.actionDescription ?? '').trimLeft().startsWith('تصحيح دفع'));
+
+  /// [extra]: ما يُفعل على السطر نفسه («تصحيح الدفع» على التفعيل النقديّ — زرٌّ أو شارة) — null ⇒ السطر كما كان.
+  static RpRow row(ActivityRow r, {RpCompany? company, num? commission, TwRowStatus? tw, Widget? extra}) {
     final t = at(r);
     final desc = (r.actionDescription ?? '').trim();
     final label = arabicActionLabel(r.actionType, desc);
-    final (icon, tone) = switch (t) {
+    final fix = isFixRow(r);
+    final (icon, tone) = fix ? (LucideIcons.pencilLine300, RpTone.debt) : switch (t) {
       'SUBSCRIBER_ACTIVATE' || 'SUBSCRIBER_ADD' => desc.contains('غير نقدي') ? (LucideIcons.creditCard300, RpTone.debt) : (LucideIcons.zap300, RpTone.money),
       'SUBSCRIBER_EXTEND' => (LucideIcons.repeat300, RpTone.info),
       'DEBT_PAY' || 'BALANCE_DEDUCT' || 'PAYMENT_ADD' => (LucideIcons.banknote300, RpTone.money),
@@ -138,18 +145,24 @@ class ActivityLogView {
       title: title,
       detail: detail,
       amount: moneyOf(r),
-      negative: expenseTypes.contains(t) && (moneyOf(r) ?? 0) != 0,
+      // الصرفيّة خارجة، و«تصحيح الدفع» نقدٌ خرج من الصندوق (صار ديناً) — بسالبه كالموقع
+      negative: (expenseTypes.contains(t) || fix) && (moneyOf(r) ?? 0) != 0,
       time: tm == null || _dateOnly(r.createdAt) ? '' : clock12Ar(tm),
       company: company,
       balanceAfter: r.balanceAfter,
       // «زيادة الآجل»: سطرها تحت المبلغ (يشملها) — مع عمولة الموظّف حين توجد
       cost: withEmpCommission(creditFeeNote(r.creditFee), commission),
+      extra: extra,
     );
   }
 
   /// الأيّام الأحدث أوّلاً — ومجموع اليوم: ما دخل نقداً (تفعيلٌ نقديّ، تسديد) — صرفيّات اليوم لا تُطرح هنا (سجلٌّ لا صندوق).
   static List<RpDay> days(List<ActivityRow> rows,
-      {RpCompany? Function(ActivityRow)? companyOf, int? limit, num? Function(ActivityRow)? commissionOf, TwRowStatus? Function(ActivityRow)? twOf}) {
+      {RpCompany? Function(ActivityRow)? companyOf,
+      int? limit,
+      num? Function(ActivityRow)? commissionOf,
+      TwRowStatus? Function(ActivityRow)? twOf,
+      Widget? Function(ActivityRow)? extraOf}) {
     final byDay = <String, List<ActivityRow>>{};
     final order = <String>[];
     for (final r in rows) {
@@ -177,7 +190,10 @@ class ActivityLogView {
         date: k.isEmpty ? tl('بلا تاريخ') : k,
         count: all.length,
         sum: all.fold<num>(0, (a, r) => a + cashOf(r)),
-        rows: [for (final r in shown) row(r, company: companyOf?.call(r), commission: commissionOf?.call(r), tw: twOf?.call(r))],
+        rows: [
+          for (final r in shown)
+            row(r, company: companyOf?.call(r), commission: commissionOf?.call(r), tw: twOf?.call(r), extra: extraOf?.call(r)),
+        ],
       ));
     }
     return out;

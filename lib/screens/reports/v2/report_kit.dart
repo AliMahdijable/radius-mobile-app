@@ -235,10 +235,14 @@ class RpRow {
     this.trailing,
     this.detailLines = 3,
     this.date,
+    this.extra,
   });
 
   /// «2026/11/22» على السطر نفسه — حين لا تجميع بالأيّام (مرتّبةً بغير التاريخ — «الترتيب بالنقر»).
   final String? date;
+
+  /// ما يُفعل على السطر نفسه تحت تفاصيله («تصحيح الدفع» على التفعيل النقديّ — ١٠ ديسمبر): زرٌّ أو شارة — null ⇒ السطر كما كان.
+  final Widget? extra;
 
   /// نسخةٌ بتاريخها على السطر.
   RpRow withDate(String? d) => RpRow(
@@ -255,6 +259,7 @@ class RpRow {
         trailing: trailing,
         detailLines: detailLines,
         date: d,
+        extra: extra,
       );
 
   /// أسطر [detail] قبل «…» — ٢ افتراضاً؛ أكثر لسطرٍ يحمل اليوزر بسطره ثمّ ما بعده («الجلسات»: اليوزر ثمّ IP · MAC · المدير).
@@ -2065,6 +2070,7 @@ class RpRowsCard extends StatelessWidget {
                 if (r.cost != null)
                   Text(r.cost!, style: AppType.micro(color: AppColors.textLow), maxLines: 2, overflow: TextOverflow.ellipsis),
                 if (r.balanceAfter != null) _balanceLine(r.balanceAfter!),
+                if (r.extra != null) r.extra!,
                 if (r.company != null)
                   Row(
                     children: [

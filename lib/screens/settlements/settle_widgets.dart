@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/pay_fixes_api.dart';
 import '../../api/payment_voids_api.dart';
 import '../../api/settlements_api.dart';
 import '../../api/transfer_pay_api.dart' show TwCover;
@@ -209,6 +210,22 @@ String settleKindLabel(String kind) => switch (kind) {
       _ => 'settle.kind_debt_payment'.tr(),
     };
 
+/// نوع الحركة كما يُعرض ويُصدَّر — «تصحيح الدفع» لحركته (خارجةٌ بنوع «إلغاء تسديد» يعلّمها الخادم `pay_fix`)، وإلّا [settleKindLabel].
+String settleMoveKindLabel(BoxMovement m) => m.payFix ? tl('تصحيح الدفع') : settleKindLabel(m.kind);
+
+/// «تصحيح الدفع» (١٠ ديسمبر): رقم سطر التفعيل النقديّ في الصندوق (لزرّه وشارته) — null لغيره.
+int? settleFixActIdOf(BoxMovement m) => m.source == 'activity' && m.kind == 'cash_activation' && m.id > 0 ? m.id : null;
+
+/// حال التفعيلات النقديّة في [moves] — للشركة المفتوحة وحدها ([openCompany])؛ غيرها، أو بلا تفعيلٍ نقديّ ⇒ مطفأة بلا نداء.
+Future<PayFixStatus> loadSettleFixes(Iterable<BoxMovement> moves, {required bool openCompany}) async {
+  if (!openCompany) return PayFixStatus.off;
+  final ids = [
+    for (final m in moves)
+      if (settleFixActIdOf(m) case final id?) id,
+  ];
+  return ids.isEmpty ? PayFixStatus.off : PayFixesApi.status(ids);
+}
+
 /// «العربي ومن ثم اليوزر» (المالك ٢٣ نوفمبر): للتفعيل والتسديد وإضافة الرصيد وبيع المواد ليوزر — الاسم العربيّ عنواناً واليوزر بعده؛
 /// بلا اسمٍ معروف (خادمٌ أقدم، أو لم يصل خلال مهلته) اليوزر عنوانٌ كما كان.
 bool settleMoveNamed(BoxMovement m) =>
@@ -219,7 +236,7 @@ bool settleMoveNamed(BoxMovement m) =>
 /// عنوان سطر الحركة. [isolate]: ما يخلط العربيّ باللاتينيّ معزولٌ للشاشة — وملفّ PDF/Excel بلا عزل (خليّته باتّجاه نصّها).
 String settleMoveTitle(BoxMovement m, {bool isolate = true}) {
   String i(String s) => isolate ? iso(s) : s;
-  final kindLabel = settleKindLabel(m.kind);
+  final kindLabel = settleMoveKindLabel(m);
   // بيع المواد: العنوان الزبون (أو «زبون»)، وما بيع يُقرأ من الوصف بسطر التفاصيل.
   // شراء المخزون من الصندوق: العنوان المادّة وكمّيّتها (الوصف بلا بادئته).
   final isSale = m.source == 'sale';
@@ -361,8 +378,16 @@ class MovementTile extends StatelessWidget {
     this.onVoid,
     this.grouped = false,
     this.cover,
+    this.fixed,
+    this.fixAction = PaymentVoidAction.none,
+    this.onFix,
   });
   final BoxMovement m;
+
+  /// «تصحيح الدفع» (١٠ ديسمبر): لحركة التفعيل النقديّ — حالها في قيد التصحيح، وزرّها، ونداؤه (بدل زرّ الإلغاء: التفعيل ليس تسديداً).
+  final PayFixItem? fixed;
+  final PaymentVoidAction fixAction;
+  final VoidCallback? onFix;
 
   /// «لمن السحب» (٢٩ نوفمبر): لسطر «سحب من الحوالات» — الحوالات التي غطّاها ([TwCoverLine]) — أو null.
   final TwCover? cover;
@@ -380,7 +405,7 @@ class MovementTile extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final tone = m.isIn ? AppTone.success : AppTone.danger;
-    final icon = switch (m.kind) {
+    final icon = m.payFix ? LucideIcons.pencilLine300 : switch (m.kind) {
       'cash_activation' => LucideIcons.zap300,
       'expense' => LucideIcons.receipt300,
       'sale' => LucideIcons.shoppingCart300,
@@ -399,14 +424,18 @@ class MovementTile extends StatelessWidget {
       'manager_deposit' || 'manager_debt_pay' || 'manager_withdraw' => LucideIcons.userCog300,
       _ => LucideIcons.handCoins300,
     };
-    final kindLabel = settleKindLabel(m.kind);
+    final kindLabel = settleMoveKindLabel(m);
     final isSale = m.source == 'sale';
     // «العربي ومن ثم اليوزر» (المالك ٢٣ نوفمبر): العنوان والنوع والمنفّذ من الدوالّ المشتركة مع ملفّ الحركات ([settleMoveTitle]).
     final named = settleMoveNamed(m);
     final title = settleMoveTitle(m);
     final written = m.expenseDate ?? '';
-    final v = voided;
+    // «تصحيح الدفع»: حركة التفعيل النقديّ لها زرّها وشارتها بدل الإلغاء — ومبلغها كما هو (التفعيل تمّ فعلاً)
+    final isFix = fixAction != PaymentVoidAction.none || fixed != null;
+    final v = isFix ? null : voided;
+    final fx = isFix ? fixed : null;
     final voidedDone = v != null && v.isDone;
+    final Widget? badge = fx != null ? PayFixBadge(item: fx) : (v != null ? PaymentVoidBadge(item: v) : null);
     final details = Text(
       isoJoin([
         kindLabel,
@@ -425,7 +454,18 @@ class MovementTile extends StatelessWidget {
       overflow: grouped ? null : TextOverflow.ellipsis,
     );
     // زرّ الفتح بلا معالجٍ لا يُعرض؛ والمقفل («لا صلاحيّة») لا يحتاج معالجاً.
-    final action = voidAction == PaymentVoidAction.open && onVoid == null ? PaymentVoidAction.none : voidAction;
+    final rawAction = isFix ? fixAction : voidAction;
+    final press = isFix ? onFix : onVoid;
+    final action = rawAction == PaymentVoidAction.open && press == null ? PaymentVoidAction.none : rawAction;
+    Widget rowButton() => PaymentVoidRowButton(
+          action: action,
+          resume: isFix ? fx != null : v != null,
+          onOpen: press ?? () {},
+          icon: isFix ? LucideIcons.pencilLine300 : null,
+          tipOpen: isFix ? tl('تصحيح الدفع') : null,
+          tipLocked: isFix ? tl('تصحيح الدفع — لا صلاحيّة') : null,
+          tipResume: isFix ? tl('إكمال تصحيح الدفع') : null,
+        );
     if (grouped) {
       final at = m.createdAt?.toLocal();
       final amountStyle = voidedDone
@@ -442,8 +482,8 @@ class MovementTile extends StatelessWidget {
                 Text(title, style: AppType.bodyBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
                 Row(
                   children: [
-                    if (v != null) ...[
-                      PaymentVoidBadge(item: v),
+                    if (badge != null) ...[
+                      badge,
                       const SizedBox(width: Sp.x6),
                     ],
                     Expanded(child: details),
@@ -474,11 +514,7 @@ class MovementTile extends StatelessWidget {
           ),
           if (action != PaymentVoidAction.none) ...[
             const SizedBox(width: Sp.xxs),
-            PaymentVoidRowButton(
-              action: action,
-              resume: v != null,
-              onOpen: onVoid ?? () {},
-            ),
+            rowButton(),
           ],
         ],
       );
@@ -515,8 +551,8 @@ class MovementTile extends StatelessWidget {
               // (التفاصيل هي التي تُختصر).
               Row(
                 children: [
-                  if (v != null) ...[
-                    PaymentVoidBadge(item: v),
+                  if (badge != null) ...[
+                    badge,
                     const SizedBox(width: Sp.x6),
                   ],
                   Expanded(child: details),
@@ -550,11 +586,7 @@ class MovementTile extends StatelessWidget {
         ),
         if (action != PaymentVoidAction.none) ...[
           const SizedBox(width: Sp.xxs),
-          PaymentVoidRowButton(
-            action: action,
-            resume: v != null,
-            onOpen: onVoid ?? () {},
-          ),
+          rowButton(),
         ],
       ],
     );
