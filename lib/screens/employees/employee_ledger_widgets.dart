@@ -12,6 +12,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../services/op_date.dart';
 import 'employee_form_kit.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -260,7 +261,9 @@ class EmployeeLedgerPanel extends StatelessWidget {
               icon: LucideIcons.landmark300,
               tone: AppTone.warning,
               title: tl('قرض {0}', [formatIQD(l.principal)]),
-              details: [tl('القسط {0} مع كلّ راتب', [formatIQD(l.installment)])],
+              details: [
+                tl('القسط {0} مع كلّ راتب', [formatIQD(l.installment)])
+              ],
               amount: _iqd(l.remaining),
               amountColor: AppColors.textHi,
               amountLabel: tl('المتبقّي'),
@@ -287,6 +290,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
               tag: m.voided ? tl('ملغاة') : null,
               details: [
                 if (m.date != null) iqDateLabel(m.date),
+                if (m.recordedAt != null) tl('سُجّلت {0}', [moveDayLabel(baghdadDayOf(m.recordedAt!))]),
                 if (m.fromHand) tl('من النقد الذي بيده'),
                 if (m.fromOwn) tl('من مال المدير الخاص'),
                 if (m.byEmployee != null) tl('سجّلها {0}', [m.byEmployee]),
@@ -621,7 +625,8 @@ class _LedgerListState<T> extends State<_LedgerList<T>> {
                   children: [
                     // «تعذّر تحميل المزيد — أعد المحاولة» يلتفّ بأضيق هاتف وخطٍّ مكبَّر
                     Flexible(
-                      child: Text(label!, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppType.bodyBold(color: color)),
+                      child: Text(label!,
+                          maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppType.bodyBold(color: color)),
                     ),
                     const SizedBox(width: Sp.x6),
                     Icon(icon, size: 16, color: color),
@@ -755,10 +760,14 @@ class _LedgerRow extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (info.isNotEmpty) Text(info, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid)),
+                            if (info.isNotEmpty)
+                              Text(info, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid)),
                             if (extra.isNotEmpty) ...[
                               if (info.isNotEmpty) const SizedBox(height: 2),
-                              Text(extra, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.body(color: faded ? AppColors.textMid : AppColors.textBody)),
+                              Text(extra,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppType.body(color: faded ? AppColors.textMid : AppColors.textBody)),
                             ],
                           ],
                         ),
@@ -847,12 +856,83 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
   /// مفتاحٌ واحد لهذه الورقة: إعادة الضغط أو انقطاع الشبكة لا يسجّلان الحركة مرّتين.
   final String _ref = EmployeeLedgerApi.newRef('m');
 
+  /// «تحديد تاريخ الحركة» (١٠ ديسمبر — المالك: «ماكو تعين تاريخ لازم تفكر بي كيف تضمن التاريخ»): اليوم · أمس · يومٌ آخر — يومٌ ببغداد
+  /// بلا ساعة. القدرة من «تاريخ العمليّة» نفسها ([OpDate.cap]: المدير ٣١ يوماً، الموظّف ٧ بصلاحيّة)، والخادم يحكم أخيراً.
+  MoveDateMode _dateMode = MoveDateMode.today;
+  String? _pickedDay;
+
+  /// آخر تسويةٍ مسكّرة — تُسأل مرّةً حين يُختار يومٌ سابق (تنبيهٌ لا منع).
+  EmpSettled? _settled;
+  bool _settledAsked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    OpDate.cap.addListener(_onCap);
+    OpDate.refresh();
+  }
+
+  void _onCap() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    OpDate.cap.removeListener(_onCap);
     _amountCtrl.dispose();
     _instCtrl.dispose();
     _noteCtrl.dispose();
     super.dispose();
+  }
+
+  String get _today => baghdadDayOf(DateTime.now());
+
+  /// يوم الحركة (اليوم ما لم تسمح القدرة بغيره).
+  String get _moveDay => OpDate.cap.value.can ? moveDayOf(_dateMode, _pickedDay, _today) : _today;
+
+  /// ما يمنع التسجيل من التاريخ — أو null.
+  MoveDateProblem? get _dateProblem {
+    final cap = OpDate.cap.value;
+    return cap.can ? moveDateProblem(_dateMode, _pickedDay, cap.maxDays, _today) : null;
+  }
+
+  void _ensureSettled() {
+    if (_settledAsked) return;
+    _settledAsked = true;
+    EmployeeLedgerApi.settled(widget.employeeId).then((s) {
+      if (mounted && s != null) setState(() => _settled = s);
+    });
+  }
+
+  void _chooseDate(MoveDateMode m) {
+    if (_busy) return;
+    setState(() {
+      _dateMode = m;
+      if (m == MoveDateMode.pick) _pickedDay ??= addDayStr(_today, -1);
+    });
+    if (m != MoveDateMode.today) _ensureSettled();
+    if (m == MoveDateMode.pick) _pickDay();
+  }
+
+  Future<void> _pickDay() async {
+    final cap = OpDate.cap.value;
+    final today = _today;
+    DateTime asDate(String d) {
+      final p = d.split('-').map(int.parse).toList();
+      return DateTime(p[0], p[1], p[2]);
+    }
+
+    final first = asDate(addDayStr(today, -cap.maxDays));
+    final last = asDate(today);
+    var initial = asDate(_pickedDay ?? addDayStr(today, -1));
+    if (initial.isBefore(first)) initial = first;
+    if (initial.isAfter(last)) initial = last;
+    final d = await showDatePicker(context: context, initialDate: initial, firstDate: first, lastDate: last, helpText: tl('يوم الحركة'));
+    if (d == null || !mounted) return;
+    setState(() {
+      _dateMode = MoveDateMode.pick;
+      _pickedDay = ymdOf(d.year, d.month, d.day);
+    });
   }
 
   int get _amount => ledgerAmountOf(_amountCtrl);
@@ -866,6 +946,9 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
     if (_kind == LedgerKind.loan && _installment <= 0) return tl('اكتب قسط القرض');
     if (_kind == LedgerKind.loan && _installment > a) return tl('القسط أكبر من مبلغ القرض');
     if (_kind == LedgerKind.repayment && owes != null && a > owes) return tl('المبلغ أكبر ممّا عليه ({0})', [_iqd(owes)]);
+    final dp = _dateProblem;
+    if (dp == MoveDateProblem.incomplete) return tl('اختر يوم الحركة');
+    if (dp != null) return tl('التاريخ خارج المسموح');
     return null;
   }
 
@@ -876,6 +959,8 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
     final kind = _kind;
     setState(() => _busy = true);
     final source = _source;
+    final day = _moveDay;
+    final today = _today;
     final r = await EmployeeLedgerApi.addMovement(
       widget.employeeId,
       kind: kind,
@@ -883,6 +968,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
       source: source,
       installment: kind == LedgerKind.loan ? _installment : null,
       note: _noteCtrl.text,
+      date: day != today ? day : null,
       clientRef: _ref,
     );
     if (!mounted) return;
@@ -894,9 +980,119 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
         setState(() => _fromOwn = false);
         EmployeeLedgerState.ensureFresh(force: true);
       }
+      // التاريخ لم يعد مسموحاً (صلاحيّةٌ تغيّرت، مفتاحٌ أُطفئ) ⇒ القدرة من جديد واليوم
+      if ((r.code ?? '').startsWith('OP_DATE_')) {
+        setState(() => _dateMode = MoveDateMode.today);
+        OpDate.refresh(force: true);
+      }
       return;
     }
-    Navigator.of(context).pop(tl('سُجّلت: {0} {1}{2}', [kind.label, _iqd(amount), kind.needsSource && source == 'own' ? tl(' من مالك الخاص') : '']));
+    Navigator.of(context).pop(tl('سُجّلت: {0} {1}{2}{3}', [
+      kind.label,
+      _iqd(amount),
+      kind.needsSource && source == 'own' ? tl(' من مالك الخاص') : '',
+      day != today ? tl(' · بتاريخ {0}', [moveDayLabel(day)]) : '',
+    ]));
+  }
+
+  /// حقل «التاريخ»: شرائح بشكل «تاريخ العمليّة» وسطرٌ بما يحدث، وتنبيه التسوية المسكّرة. مطفأ للصفحة ⇒ لا شيء؛ بلا صلاحيّة ⇒ مقفل وسببه.
+  Widget _moveDateField() {
+    final cap = OpDate.cap.value;
+    if (!cap.enabled) return const SizedBox.shrink();
+    if (!cap.can) {
+      return SheetSection(
+        key: const ValueKey('emp-move-date-locked'),
+        label: tl('التاريخ'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(children: [
+              SheetQuickChip(label: tl('اليوم'), icon: LucideIcons.lock300, selected: false, enabled: false, onTap: () {}),
+            ]),
+            const SizedBox(height: Sp.x6),
+            Text(tl('تسجيلها بتاريخٍ سابق يحتاج صلاحيةً من مديرك.'), style: AppType.muted(color: AppColors.textLow)),
+          ],
+        ),
+      );
+    }
+    final today = _today;
+    final day = _moveDay;
+    final problem = _dateProblem;
+    final String note;
+    final Color noteColor;
+    switch (problem) {
+      case MoveDateProblem.incomplete:
+        note = tl('اختر اليوم.');
+        noteColor = AppColors.dangerOnSoft;
+      case MoveDateProblem.future:
+        note = tl('لا يُسجَّل تاريخٌ في المستقبل.');
+        noteColor = AppColors.dangerOnSoft;
+      case MoveDateProblem.tooOld:
+        note = tl('أقدم تاريخٍ مسموح {0} يوماً للخلف.', ['${cap.maxDays}']);
+        noteColor = AppColors.dangerOnSoft;
+      case null:
+        if (day == today) {
+          note = tl('تُسجَّل بتاريخ اليوم.');
+          noteColor = AppColors.textLow;
+        } else {
+          note = '${tl('تُسجَّل بتاريخ {0}', [moveDayLabel(day)])} — ${moveDateAfter(_kind, _source)}';
+          noteColor = AppColors.brandOnSoft;
+        }
+    }
+    final warn = problem == null ? closedSettlementNote(_kind, _source, day, today, _settled) : null;
+    Widget chip(MoveDateMode m, String label, IconData icon) => SheetQuickChip(
+          key: ValueKey('emp-move-date-${m.name}'),
+          label: label,
+          icon: icon,
+          selected: _dateMode == m,
+          enabled: !_busy,
+          onTap: () => _chooseDate(m),
+        );
+    return SheetSection(
+      key: const ValueKey('emp-move-date'),
+      label: tl('التاريخ'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(spacing: 7, runSpacing: 7, children: [
+            chip(MoveDateMode.today, tl('اليوم'), LucideIcons.clock300),
+            chip(MoveDateMode.yesterday, tl('أمس'), LucideIcons.history300),
+            chip(MoveDateMode.pick, tl('يومٌ آخر'), LucideIcons.calendarDays300),
+          ]),
+          if (_dateMode == MoveDateMode.pick && _pickedDay != null) ...[
+            const SizedBox(height: Sp.sm),
+            SheetBox(
+              icon: LucideIcons.calendarDays300,
+              child: InkWell(
+                key: const ValueKey('emp-move-date-day'),
+                onTap: _busy ? null : _pickDay,
+                child: Row(children: [
+                  Expanded(child: Text(moveDayLabel(_pickedDay!), style: AppType.input(), overflow: TextOverflow.ellipsis)),
+                  Text(tl('تغيير'), style: AppType.label(color: AppColors.brandOnSoft)),
+                ]),
+              ),
+            ),
+          ],
+          const SizedBox(height: Sp.x6),
+          Text(note, key: const ValueKey('emp-move-date-note'), style: AppType.muted(color: noteColor)),
+          if (warn != null) ...[
+            const SizedBox(height: Sp.x6),
+            Row(
+              key: const ValueKey('emp-move-date-warn'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(LucideIcons.triangleAlert300, size: 13, color: AppColors.warningOnSoft),
+                ),
+                const SizedBox(width: 4),
+                Expanded(child: Text(warn, style: AppType.muted(color: AppColors.warningOnSoft))),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   /// ما يحدث للنقد بهذا المصدر (المالك: «تنبه للحركه كيف تسجل بالنظام بدقة») — كالموقع حرفاً (moveSourceNote).
@@ -1107,12 +1303,89 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
             const SizedBox(height: Sp.sm),
             Text(tl('عليه الآن: {0}', [_iqd(widget.owes!)]), key: const ValueKey('emp-move-owes'), style: AppType.muted(color: AppColors.textMid)),
           ],
+          if (OpDate.cap.value.enabled) ...[
+            const SizedBox(height: Sp.lg),
+            _moveDateField(),
+          ],
           const SizedBox(height: Sp.lg),
           SheetNoteField(controller: _noteCtrl, hint: tl('ملاحظة (اختياريّ)'), maxLength: 300, enabled: !_busy),
         ],
       ),
     );
   }
+}
+
+// ─────────────── «تحديد تاريخ الحركة» (١٠ ديسمبر ٢٠٢٦) — نقيّة (كالموقع lib/employee-ledger.ts حرفاً) ───────────────
+enum MoveDateMode { today, yesterday, pick }
+
+enum MoveDateProblem { incomplete, future, tooOld }
+
+String _two2(int n) => n.toString().padLeft(2, '0');
+
+/// 'YYYY-MM-DD'.
+String ymdOf(int y, int m, int d) => '$y-${_two2(m)}-${_two2(d)}';
+
+/// يوم بغداد (UTC+3 بلا توقيتٍ صيفيّ) للحظة.
+String baghdadDayOf(DateTime instant) {
+  final b = OpDate.baghdadWall(instant);
+  return ymdOf(b.year, b.month, b.day);
+}
+
+/// يومٌ ± n (أيّامٌ تقويميّة).
+String addDayStr(String day, int n) {
+  final p = day.split('-').map(int.parse).toList();
+  final t = DateTime.utc(p[0], p[1], p[2] + n);
+  return ymdOf(t.year, t.month, t.day);
+}
+
+final _dayRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// «2026/12/08».
+String moveDayLabel(String day) => day.replaceAll('-', '/');
+
+String moveDayOf(MoveDateMode m, String? picked, String today) => switch (m) {
+      MoveDateMode.today => today,
+      MoveDateMode.yesterday => addDayStr(today, -1),
+      MoveDateMode.pick => picked != null && _dayRe.hasMatch(picked) ? picked : today,
+    };
+
+MoveDateProblem? moveDateProblem(MoveDateMode m, String? picked, int maxDays, String today) {
+  if (m == MoveDateMode.today) return null;
+  if (m == MoveDateMode.pick && (picked == null || !_dayRe.hasMatch(picked))) return MoveDateProblem.incomplete;
+  final day = moveDayOf(m, picked, today);
+  if (day.compareTo(today) > 0) return MoveDateProblem.future;
+  if (day.compareTo(addDayStr(today, -(maxDays < 0 ? 0 : maxDays))) < 0) return MoveDateProblem.tooOld;
+  return null;
+}
+
+/// التسوية التي يمسّها نقد الحركة: الصندوق (سلفة/قرض منه، تسديد) أو «تسوية مع الموظف» (من النقد الذي بيده، سحب)؛ بلا نقد ⇒ null.
+String? settlementOfMove(LedgerKind kind, String source) {
+  if (kind == LedgerKind.bonus || kind == LedgerKind.deduction) return null;
+  if (kind == LedgerKind.withdraw) return 'hand';
+  if (kind == LedgerKind.repayment) return 'box';
+  if (source == 'own') return null;
+  return source == 'hand' ? 'hand' : 'box';
+}
+
+/// ما يحدث بعد التسجيل بيومٍ سابق.
+String moveDateAfter(LedgerKind kind, String source) =>
+    settlementOfMove(kind, source) != null ? tl('وتُحسب بتقارير ذلك اليوم، والمبلغ يدخل التسوية المفتوحة الآن.') : tl('وتُحسب بتقارير ذلك اليوم.');
+
+/// يوم الحركة (قبل اليوم) داخل آخر تسويةٍ مسكّرة لنقدها ⇒ سطر التنبيه، وإلّا null.
+String? closedSettlementNote(LedgerKind kind, String source, String day, String today, EmpSettled? settled) {
+  if (settled == null || day.compareTo(today) >= 0) return null;
+  final which = settlementOfMove(kind, source);
+  final cut = which == 'box'
+      ? settled.box
+      : which == 'hand'
+          ? settled.hand
+          : null;
+  if (cut == null || day.compareTo(cut.day) > 0) return null;
+  final name = which == 'box' ? tl('«تسوية الحساب»') : tl('«تسوية مع الموظف»');
+  return cut.number != null
+      ? tl('هذا اليوم ضمن {0} رقم {1} المسكّرة ({2}) — المبلغ يدخل التسوية المفتوحة الآن، والتقرير يحسبه بيومه.',
+          [name, '${cut.number}', moveDayLabel(cut.day)])
+      : tl('هذا اليوم ضمن {0} المسكّرة ({1}) — المبلغ يدخل التسوية المفتوحة الآن، والتقرير يحسبه بيومه.', [name, moveDayLabel(cut.day)]);
 }
 
 // ─────────────────────────── كشف الراتب ───────────────────────────
@@ -1387,7 +1660,8 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
               ),
             ),
             const SizedBox(width: Sp.sm),
-            Text(value, key: valueKey, style: strong ? AppType.bodyBold(color: color ?? AppColors.textHi) : AppType.body(color: color ?? AppColors.textHi)),
+            Text(value,
+                key: valueKey, style: strong ? AppType.bodyBold(color: color ?? AppColors.textHi) : AppType.body(color: color ?? AppColors.textHi)),
           ],
         ),
       );
@@ -1480,21 +1754,26 @@ class _EmployeePayslipSheetState extends State<EmployeePayslipSheet> {
                 if (pv.salarySum > 0) _line(tl('الراتب'), _iqd(pv.salarySum)),
                 if (pv.commissionEnabled)
                   _line(
-                    pv.commissionUnavailable ? tl('عمولة العمليّات (تعذّر حسابها — تدخل الكشف القادم)') : tl('عمولة العمليّات ({0} عمليّة كاملة)', [pv.commissionOps]),
+                    pv.commissionUnavailable
+                        ? tl('عمولة العمليّات (تعذّر حسابها — تدخل الكشف القادم)')
+                        : tl('عمولة العمليّات ({0} عمليّة كاملة)', [pv.commissionOps]),
                     pv.commissionUnavailable ? '—' : _iqd(pv.commissionSum),
                   ),
                 if (pv.bonusSum > 0) _line(tl('مكافآت ({0})', [pv.bonusCount]), '+${_iqd(pv.bonusSum)}', color: AppColors.success),
                 if (pv.deductionSum > 0) _line(tl('خصومات ({0})', [pv.deductionCount]), '-${_iqd(pv.deductionSum)}', color: AppColors.error),
                 Divider(height: Sp.md, color: AppColors.border),
-                _line(tl('المستحقّ — ينزل في المصاريف'), _iqd(pv.gross < 0 ? 0 : pv.gross), strong: true, valueKey: const ValueKey('emp-payslip-gross')),
+                _line(tl('المستحقّ — ينزل في المصاريف'), _iqd(pv.gross < 0 ? 0 : pv.gross),
+                    strong: true, valueKey: const ValueKey('emp-payslip-gross')),
                 if (pv.recover > 0) _line(tl('استقطاع السلف والسحوبات'), '-${_iqd(pv.recover)}', color: AppColors.error),
-                for (final l in pv.loanTakes) _line(tl('قسط قرض (المتبقّي {0})', [formatIQD(l.remaining)]), '-${_iqd(l.take)}', color: AppColors.error),
+                for (final l in pv.loanTakes)
+                  _line(tl('قسط قرض (المتبقّي {0})', [formatIQD(l.remaining)]), '-${_iqd(l.take)}', color: AppColors.error),
                 Divider(height: Sp.md, color: AppColors.border),
                 _line(tl('يستلم نقداً'), _iqd(pv.net), strong: true, valueKey: const ValueKey('emp-payslip-net')),
                 if (pv.owed > pv.recover)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(tl('يبقى عليه {0} من السلف للكشف القادم.', [_iqd(pv.owed - pv.recover)]), style: AppType.micro(color: AppColors.warning)),
+                    child: Text(tl('يبقى عليه {0} من السلف للكشف القادم.', [_iqd(pv.owed - pv.recover)]),
+                        style: AppType.micro(color: AppColors.warning)),
                   ),
                 if (pv.loansCount > 0 && pv.installmentSum == 0 && pv.salarySum == 0 && pv.commissionSum == 0)
                   Padding(

@@ -330,6 +330,9 @@ Map<String, dynamic> elsewhereSalaryJson() => {
 class LedgerServer implements HttpClientAdapter {
   bool ledgerFeature = true;
 
+  /// «تحديد تاريخ الحركة»: ردّ `GET /7/settled` — {box, hand} أو null (404).
+  Map<String, dynamic>? settled;
+
   /// «الرواتب المستحقّة» (٢٦ نوفمبر): ردّ `GET /salary-due` — null ⇒ 404 كخادمٍ أقدم بلا المسار (الافتراض: الاختبارات كما كانت).
   Map<String, dynamic>? salaryDue;
 
@@ -412,7 +415,10 @@ class LedgerServer implements HttpClientAdapter {
     (int, Map<String, dynamic>) reply = (404, {'success': false});
     final p = o.path;
     final m = o.method;
-    if (p == '$base/salary-due' && m == 'GET') {
+    if (p == '$base/7/settled' && m == 'GET') {
+      // «تحديد تاريخ الحركة» (١٠ ديسمبر): آخر تسويةٍ مسكّرة — null ⇒ 404 كخادمٍ أقدم بلا المسار
+      reply = settled == null ? (404, {'success': false}) : (200, {'success': true, 'data': settled});
+    } else if (p == '$base/salary-due' && m == 'GET') {
       reply = salaryDueReply ?? (salaryDue == null ? (404, {'success': false}) : (200, {'success': true, 'data': salaryDue}));
     } else if (p == '$base/me') {
       reply = meAsEmployee == null

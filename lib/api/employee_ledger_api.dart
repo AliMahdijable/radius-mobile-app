@@ -85,6 +85,7 @@ class LedgerMove {
     this.voided = false,
     this.voidReason,
     this.byEmployee,
+    this.recordedAt,
   });
   final int id;
   final String kind;
@@ -105,6 +106,9 @@ class LedgerMove {
 
   /// اسم الموظّف الذي سجّلها (صاحب الصلاحيّة) — null = المدير.
   final String? byEmployee;
+
+  /// «تحديد تاريخ الحركة» (١٠ ديسمبر): لحظة تسجيلها حين سُجّلت بعد يومها (recorded_late) — null = سُجّلت يومها.
+  final DateTime? recordedAt;
 
   bool get isMinus => LedgerKind.of(kind)?.isMinus ?? false;
 
@@ -127,8 +131,36 @@ class LedgerMove {
       voided: raw['status'] == 'voided',
       voidReason: v is Map ? _s(v['reason']) : null,
       byEmployee: by is Map ? _s(by['username']) : null,
+      recordedAt: raw['recorded_late'] == true ? DateTime.tryParse('${raw['created_at'] ?? ''}')?.toUtc() : null,
     );
   }
+}
+
+/// «تحديد تاريخ الحركة» (١٠ ديسمبر ٢٠٢٦): آخر تسويةٍ مسكّرة — يوم بغداد ورقمها.
+@immutable
+class SettledCut {
+  const SettledCut({required this.day, this.number});
+  final String day;
+  final int? number;
+  static SettledCut? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final d = _s(raw['day']);
+    if (d == null || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(d)) return null;
+    final n = raw['number'];
+    final k = n is num ? n.toInt() : int.tryParse('${n ?? ''}');
+    return SettledCut(day: d, number: k != null && k > 0 ? k : null);
+  }
+}
+
+/// آخر تسويةٍ للصندوق («تسوية الحساب») ولـ«تسوية مع الموظف» — GET /:id/settled.
+@immutable
+class EmpSettled {
+  const EmpSettled({this.box, this.hand});
+  final SettledCut? box;
+  final SettledCut? hand;
+  static const none = EmpSettled();
+  static EmpSettled fromJson(Object? raw) =>
+      raw is Map ? EmpSettled(box: SettledCut.fromJson(raw['box']), hand: SettledCut.fromJson(raw['hand'])) : none;
 }
 
 /// قرضٌ قائم.
@@ -194,9 +226,7 @@ class LedgerSalary {
     final parts = <String>[];
     final a = amount;
     if (a != null && a > 0 && mode != 'commission') {
-      parts.add(weekly
-          ? '${money(a)} أسبوعيّاً — ${payDay >= 0 && payDay < dow.length ? dow[payDay] : ''}'
-          : '${money(a)} شهريّاً — يوم $payDay');
+      parts.add(weekly ? '${money(a)} أسبوعيّاً — ${payDay >= 0 && payDay < dow.length ? dow[payDay] : ''}' : '${money(a)} شهريّاً — يوم $payDay');
     }
     if (mode != 'salary') parts.add('عمولة العمليّات');
     return parts.isEmpty ? null : parts.join(' + ');
@@ -303,9 +333,7 @@ class LedgerPayslip {
       net: _n(raw['net']),
       fromHand: raw['source'] == 'hand',
       fromOwn: raw['source'] == 'own',
-      periodLabels: periods is List
-          ? periods.map((p) => p is Map ? _periodLabelOf(p) : null).whereType<String>().toList()
-          : const [],
+      periodLabels: periods is List ? periods.map((p) => p is Map ? _periodLabelOf(p) : null).whereType<String>().toList() : const [],
       voidReason: v is Map ? _s(v['reason']) : null,
     );
   }
@@ -426,7 +454,8 @@ class LedgerPage<T> {
 
 /// فترة راتبٍ في معاينة الكشف.
 class PayslipPeriod {
-  const PayslipPeriod({required this.key, required this.label, required this.dueDate, required this.due, required this.amount, required this.selected});
+  const PayslipPeriod(
+      {required this.key, required this.label, required this.dueDate, required this.due, required this.amount, required this.selected});
   final String key;
   final String label;
   final String dueDate;
@@ -563,7 +592,10 @@ class PayslipPreview {
   /// «من أين يُدفع؟» بعد «صرف» (٢٣ نوفمبر). فارغة = خادمٌ أقدم ⇒ الاختيار القديم (الصندوق أو بيده) قبل الزرّ.
   final List<PayoutSource> sources;
 
-  List<String> get selectedKeys => [for (final p in periods) if (p.selected) p.key];
+  List<String> get selectedKeys => [
+        for (final p in periods)
+          if (p.selected) p.key
+      ];
 
   static PayslipPreview? fromJson(Object? raw) {
     if (raw is! Map || raw['cut'] is! Map) return null;
@@ -602,9 +634,7 @@ class PayslipPreview {
       net: _n(raw['net']),
       canPay: raw['can_pay'] == true && raw['expected'] is Map,
       problem: problem is Map ? _s(problem['message']) : null,
-      sources: raw['sources'] is List
-          ? (raw['sources'] as List).map(PayoutSource.fromJson).whereType<PayoutSource>().toList()
-          : const [],
+      sources: raw['sources'] is List ? (raw['sources'] as List).map(PayoutSource.fromJson).whereType<PayoutSource>().toList() : const [],
     );
   }
 }
@@ -859,6 +889,7 @@ class EmployeeLedgerApi {
     String? source,
     int? installment,
     String? note,
+    String? date,
     required String clientRef,
   }) async {
     try {
@@ -869,6 +900,8 @@ class EmployeeLedgerApi {
         if (kind.needsSource) 'source': source ?? (fromHand ? 'hand' : 'box'),
         if (kind == LedgerKind.loan) 'installment': installment,
         if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+        // «تحديد تاريخ الحركة» (١٠ ديسمبر): يومٌ سابق ببغداد (YYYY-MM-DD) — غائبٌ = اليوم (الطلب كما كان حرفاً)
+        if (date != null) 'date': date,
         'client_ref': clientRef,
       });
       final body = r.data ?? const {};
@@ -876,6 +909,18 @@ class EmployeeLedgerApi {
       return const LedgerResult(data: true);
     } catch (e) {
       return _fail(e, 'تعذّر تسجيل الحركة');
+    }
+  }
+
+  /// «تحديد تاريخ الحركة»: آخر تسويةٍ مسكّرة للصندوق ولـ«تسوية مع الموظف» — تنبيهٌ قبل التسجيل بيومٍ سابق. تعذّرٌ ⇒ null (بلا تنبيه).
+  static Future<EmpSettled?> settled(int id) async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id/settled', options: _open);
+      final body = r.data ?? const {};
+      if (body['success'] != true) return null;
+      return EmpSettled.fromJson(body['data']);
+    } catch (_) {
+      return null;
     }
   }
 
