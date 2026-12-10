@@ -708,7 +708,7 @@ class _DcRuleSheetState extends State<DcRuleSheet> {
       final ex = <String>[
         if (p.exempt > 0) tl('المستثنَين ({0})', [p.exempt]),
         if (p.mismatch > 0) tl('«راجع حسابه» ({0})', [p.mismatch]),
-        if (p.disabled > 0) tl('الموقوفين أصلاً ({0})', [p.disabled]),
+        if (p.disabled > 0) tl('الموقوفين مسبقاً ({0})', [p.disabled]),
         if (p.postponed > 0) tl('المؤجَّلين ({0})', [p.postponed]),
       ];
       inner = Column(

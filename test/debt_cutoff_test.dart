@@ -286,7 +286,7 @@ void main() {
       expect(server.acts.last.$1, 'enable');
       expect(server.acts.last.$2, {'subs': ['u1']});
       final until = dcDay(DateTime.now().add(const Duration(days: 7)).millisecondsSinceEpoch);
-      expect(find.textContaining('رجع يشتغل — مهلته الجديدة حتى $until'), findsOneWidget);
+      expect(find.textContaining('عاد للعمل — مهلته الجديدة حتى $until'), findsOneWidget);
       await end(t);
     });
 

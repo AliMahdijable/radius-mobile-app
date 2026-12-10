@@ -233,7 +233,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
     } else if (done > 0) {
       _say(tl('أُوقف {0} مشترك', [done]));
     } else {
-      _say(tl('ما بقي أحد مستحقّاً — ربّما سدّد'));
+      _say(tl('لم يبقَ أحدٌ مستحقّاً — ربّما سدّد'));
     }
   }
 
@@ -365,7 +365,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
           _say(f?.message ?? tl('تعذّر التشغيل — أعد المحاولة'), error: true);
         } else {
           final g = r.data!.results.where((y) => y.ok && y.untilMs != null).firstOrNull;
-          _say(g != null ? tl('رجع يشتغل — مهلته الجديدة حتى {0}', [dcDay(g.untilMs)]) : tl('رجع يشتغل'));
+          _say(g != null ? tl('عاد للعمل — مهلته الجديدة حتى {0}', [dcDay(g.untilMs)]) : tl('عاد للعمل'));
         }
         await _load();
       });
