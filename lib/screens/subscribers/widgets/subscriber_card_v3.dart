@@ -1026,7 +1026,7 @@ class SubscriberCardV3 extends StatelessWidget {
     final d = seconds ~/ 86400;
     final h = (seconds % 86400) ~/ 3600;
     final m = (seconds % 3600) ~/ 60;
-    if (d > 0) return tl('{0} يوم {1}س {2}د', [d, h, m]);
+    if (d > 0) return tl('{0} {1}س {2}د', [arDays(d), h, m]);
     if (h > 0) return tl('{0}س {1}د', [h, m]);
     return tl('{0}د', [m]);
   }

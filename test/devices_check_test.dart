@@ -246,7 +246,7 @@ void main() {
       final by = {for (final p in r.ports) p.name: p};
       expect(by['ether1']!.notes, ['توقّف منذ آخر فحص']);
       expect(by['ether2']!.notes,
-          ['نزل من 1G إلى 100M — كيبل أو موصل', 'انقطع 3 مرّة من الفحص السابق', 'أخطاء +35 من الفحص السابق — كيبل تالف أو تشويش']);
+          ['نزل من 1G إلى 100M — كيبل أو موصل', 'انقطع 3 مرّات من الفحص السابق', 'أخطاء +35 من الفحص السابق — كيبل تالف أو تشويش']);
       expect(by['ether3']!.flagged, isFalse, reason: '100M كان كذلك، وانقطاعٌ واحد و١٠ أخطاء تحت الحدّ');
       expect(r.memo!.ports['ether2']!.linkDowns, 6);
       expect(r.memo!.ports['ether1']!.up, isFalse);
@@ -303,7 +303,7 @@ void main() {
       );
       final by = {for (final p in r.ports) p.name: p};
       expect(by['ether1']!.notes, [
-        'انقطع 9 مرّة خلال 2 يوم — كيبل مرتخٍ أو كهرباء الطرف الثاني',
+        'انقطع 9 مرّات خلال يومين — كيبل مرتخٍ أو كهرباء الطرف الثاني',
         'أخطاء 900 — كيبل تالف أو تشويش',
       ]);
       expect(by['ether2']!.flagged, isFalse);

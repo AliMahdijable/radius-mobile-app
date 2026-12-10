@@ -1367,9 +1367,9 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     final expiry = days == null
         ? null
         : days < 0
-            ? 'منتهي منذ ${-days} يوم'
-            : 'باقي $days يوم';
-    final debt = s.hasDebt ? 'عليه ${formatIQD(s.debtAbs.round())}' : 'ما عليه دين';
+            ? 'منتهي منذ ${arDays(-days)}'
+            : 'باقي ${arDays(days)}';
+    final debt = s.hasDebt ? 'عليه ${formatIQD(s.debtAbs.round())}' : 'ليس عليه دين';
     final co = _merged ? MergedMode.companyOf(s.companyKey) : null;
     final lines = <String>[
       [s.username, if ((s.profileName ?? '').isNotEmpty) s.profileName!].join(' · '),

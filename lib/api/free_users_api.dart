@@ -7,6 +7,7 @@ import '../services/auth_storage.dart';
 import '../services/permissions_service.dart';
 import 'api_client.dart';
 import 'company_route.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arCount;
 
 /// «اليوزرات الفري» (٢٦ نوفمبر — المالك: «وكلاء الشركة تعطيهم يوزرات فري… الوكلاء يبيعونه لمستخدمين عاديين… جدولة شهري ويفصله
 /// ويدز له اشعار انه انتهت الخدمة»، ثمّ «تمام كلشي يعني تطبيق وويب»). الخادم server/freeUsers.js — والموقع /v2/free-users بالعقد نفسه:
@@ -272,11 +273,15 @@ DateTime? freeDay(String? bag) {
   return DateTime.tryParse(s.substring(0, 10));
 }
 
-/// «باقي ٣ يوم» / «باقي ٥ ساعة» / «انتهى منذ ساعتين» — كالموقع (leftText).
+/// «باقي 3 أيام» / «باقي 5 ساعات» / «انتهى منذ ساعتين» — كالموقع (leftText)، والعدد بتمييزه الصحيح.
 String freeLeftText(int? minutes) {
   if (minutes == null) return '—';
   final m = minutes.abs();
-  final unit = m < 60 ? '$m دقيقة' : m < 1440 ? '${(m / 60).round()} ساعة' : '${(m / 1440).round()} يوم';
+  final unit = m < 60
+      ? arCount(m, one: 'دقيقة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة')
+      : m < 1440
+          ? arCount((m / 60).round(), one: 'ساعة', two: 'ساعتين', few: 'ساعات', many: 'ساعة')
+          : arCount((m / 1440).round(), one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوماً');
   return minutes >= 0 ? 'باقي $unit' : 'انتهى منذ $unit';
 }
 

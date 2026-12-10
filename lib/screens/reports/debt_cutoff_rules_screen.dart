@@ -20,6 +20,7 @@ import '../../widgets/skeleton.dart';
 import 'debt_cutoff_screen.dart' show DcDayChip;
 import 'v2/report_kit.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 
 /// «الإيقاف المجدول» (٥ ديسمبر — المالك: «نضيف ميزة إيقاف المديونين المجدولة… كل أسبوع، كل شهر، كل تاريخ من شهر معين، كل يوم من
 /// تاريخ شهر، كل يوم من أسبوع… ويختار السكوب مالته… وأكثر من، أقل من»): قواعد الصفحة بموعدها التالي ونتيجة آخر تشغيلٍ وسجلّه، وإيقافٌ
@@ -687,7 +688,7 @@ class _DcRuleSheetState extends State<DcRuleSheet> {
         const SizedBox(height: Sp.md),
         Text(tl('عمر أقدم دينٍ منها'), style: AppType.label()),
         const SizedBox(height: Sp.x6),
-        _chips<int?>('dcr-age', [for (final a in dcRuleAgeChoices) (a, a == null ? tl('أيّ عمر') : tl('{0} يوماً فأكثر', [a]))], (a) => _age == a, (a) {
+        _chips<int?>('dcr-age', [for (final a in dcRuleAgeChoices) (a, a == null ? tl('أيّ عمر') : tl('{0} فأكثر', [arDays(a)]))], (a) => _age == a, (a) {
           setState(() => _age = a);
           _schedulePreview();
         }),

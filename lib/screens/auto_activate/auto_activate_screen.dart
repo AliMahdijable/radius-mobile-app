@@ -109,7 +109,7 @@ class _AutoActivateScreenState extends State<AutoActivateScreen> {
           style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
       const SizedBox(height: Sp.md),
       if (rules.isEmpty)
-        _center(LucideIcons.calendarClock300, tl('ما عندك مشترك بتفعيلٍ تلقائيّ بعد'), tl('افتح المشترك واضغط «التفعيل التلقائي»'))
+        _center(LucideIcons.calendarClock300, tl('ليس لديك مشتركٌ بتفعيلٍ تلقائيّ بعد'), tl('افتح المشترك واضغط «التفعيل التلقائي»'))
       else
         for (final x in rules) ...[_card(x), const SizedBox(height: Sp.sm)],
     ];

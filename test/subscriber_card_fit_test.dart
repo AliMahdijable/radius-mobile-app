@@ -341,7 +341,7 @@ void main() {
       await _pump(t, _card(_case('15')), width: 430);
       final date = _para(t, (s) => RegExp(r'^\d{4}/\d\d/\d\d').hasMatch(s))!;
       final session = _para(t, (s) => s.startsWith('متصل منذ'))!;
-      expect(session.text.toPlainText(), 'متصل منذ 127 يوم 23س 59د');
+      expect(session.text.toPlainText(), 'متصل منذ 127 يوماً 23س 59د');
       expect(_cut(session) || _cut(date), isFalse);
       expect((_top(date) - _top(session)).abs(), lessThan(4), reason: 'يتّسعان معاً ⇒ لا يكبر الكرت');
     });

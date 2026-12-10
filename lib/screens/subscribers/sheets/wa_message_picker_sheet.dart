@@ -80,7 +80,7 @@ class _WaMessagePickerState extends State<_WaMessagePicker> {
 
   /// لماذا لا تُرسل [k] الآن — null: متاحة.
   String? _blockOf(WaMessageKind k) {
-    if (k.template == 'debt_reminder' && !widget.sub.hasDebt) return tl('ما عليه دين');
+    if (k.template == 'debt_reminder' && !widget.sub.hasDebt) return tl('ليس عليه دين');
     final list = _templates;
     if (list == null) return null;
     final rows = list.where((t) => t.templateType == k.template).toList();

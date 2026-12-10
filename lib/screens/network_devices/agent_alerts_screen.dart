@@ -17,6 +17,7 @@ import '../whatsapp/conn_vpn_screen.dart';
 import 'device_alerts_screen.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 
 /// إشعار «تنبيهات الوكيل» (data.type = agent_alert) ⇒ «تنبيهات أجهزتي».
 Future<bool> openAgentAlertPush(NavigatorState nav, Map<String, String> data) async {
@@ -757,7 +758,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     if (h < 24) return r > 0 ? tl('{0} س {1} د', [h, r]) : tl('{0} س', [h]);
     final d = h ~/ 24;
     final rh = h % 24;
-    return rh > 0 ? tl('{0} يوم {1} س', [d, rh]) : tl('{0} يوم', [d]);
+    return rh > 0 ? tl('{0} {1} س', [arDays(d), rh]) : arDays(d);
   }
 
   static String _clock(int ms) {

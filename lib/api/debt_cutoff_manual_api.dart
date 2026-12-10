@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 import 'debt_cutoff_api.dart' show DcResult, dcIqd;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 
 /// «إيقاف بتاريخ» (١٠ ديسمبر ٢٠٢٦ — المالك: «تضيف زر الايقاف اليدوي … يقدر يحدد تاريخ ايقاف للمشترك اللي عليه دين مباشرة … ينقر على
 /// الزر المزيد … يطلع له يحدده … الميزة تنضاف مرة واحدة، من الميزة تشتغل او يلغيها تنتهي بعد ما تتكرر»؛ ثمّ «نضيف لهم قسم … واحد مسوي فد
@@ -249,14 +250,14 @@ String dcmShort(int ms) {
   return '${_two(d.month)}/${_two(d.day)}';
 }
 
-/// الباقي بالأيّام التقويميّة لبغداد: «اليوم» · «غداً» · «بعد 5 أيّام».
+/// الباقي بالأيّام التقويميّة لبغداد: «اليوم» · «غداً» · «بعد يومين / 5 أيام / 12 يوماً».
 String dcmLeft(int ms, {DateTime? now}) {
   int day(DateTime t) => (t.toUtc().millisecondsSinceEpoch + 3 * 3600000) ~/ 86400000;
   final n = now ?? DateTime.now();
   final d = day(DateTime.fromMillisecondsSinceEpoch(ms)) - day(n);
   if (d <= 0) return tl('اليوم');
   if (d == 1) return tl('غداً');
-  return tl('بعد {0} أيّام', ['$d']);
+  return tl('بعد {0}', [arDays(d)]);
 }
 
 /// سطر المؤقّت: «يُوقَف 2026/12/15 · 10:00 — بعد 5 أيّام».

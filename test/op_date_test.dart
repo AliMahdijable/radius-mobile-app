@@ -254,7 +254,7 @@ void main() {
       const cap = OpDateCap(enabled: true, can: true, maxDays: 7);
       final old = OpDateChoice.pick(DateTime.now().toUtc().subtract(const Duration(days: 9)));
       await t.pumpWidget(host(cap, old, OpDateKind.credit, (_) {}));
-      expect(find.text('أقدم تاريخٍ مسموح 7 يوماً للخلف.'), findsOneWidget);
+      expect(find.text('أقدم تاريخٍ مسموح 7 أيام للخلف.'), findsOneWidget);
     });
   });
 }

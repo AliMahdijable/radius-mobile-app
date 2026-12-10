@@ -1151,7 +1151,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       case SubscriberAutoAction.payDebt:
         if (!_autoAllowed('subscribers.pay_debt', tl('التسديد'))) return;
         if (!sub.hasDebt) {
-          showSheetSnack(context, tl('ما عليه دين'));
+          showSheetSnack(context, tl('ليس عليه دين'));
           return;
         }
         final amount = widget.autoFullDebt ? sub.debtAbs.round() : widget.autoAmount;
@@ -1168,7 +1168,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       case SubscriberAutoAction.debtReminder:
         if (!_autoAllowed('subscribers.send_whatsapp', tl('إرسال الرسائل'))) return;
         if (!sub.hasDebt) {
-          showSheetSnack(context, tl('ما عليه دين — لا تذكير'));
+          showSheetSnack(context, tl('ليس عليه دين — لا تذكير'));
           return;
         }
         await _sendTemplate('debt_reminder');
@@ -2528,21 +2528,21 @@ class _LiveSessionCard extends StatelessWidget {
     ];
   }
 
-  /// «11 يوم 6س 28د». النسخة السابقة كانت ساعات فقط فتعرض «270س».
+  /// «11 يوماً 6س 28د». النسخة السابقة كانت ساعات فقط فتعرض «270س».
   static String _formatDuration(int seconds) {
     final d = seconds ~/ 86400;
     final h = (seconds % 86400) ~/ 3600;
     final m = (seconds % 3600) ~/ 60;
-    if (d > 0) return tl('{0} يوم {1}س {2}د', [d, h, m]);
+    if (d > 0) return tl('{0} {1}س {2}د', [arDays(d), h, m]);
     if (h > 0) return tl('{0}س {1}د', [h, m]);
     return tl('{0}د', [m]);
   }
 
-  /// «11 يوم 5س» — بلا الدقائق حين تبلغ الجلسة أيّاماً (شارةٌ ضيّقة)؛ وما دون اليوم كما هو.
+  /// «11 يوماً 5س» — بلا الدقائق حين تبلغ الجلسة أيّاماً (شارةٌ ضيّقة)؛ وما دون اليوم كما هو.
   static String _formatDurationShort(int seconds) {
     final d = seconds ~/ 86400;
     final h = (seconds % 86400) ~/ 3600;
-    return d > 0 ? tl('{0} يوم {1}س', [d, h]) : _formatDuration(seconds);
+    return d > 0 ? tl('{0} {1}س', [arDays(d), h]) : _formatDuration(seconds);
   }
 
   /// عرض نصٍّ بنمطه المرسوم (النمط المحيط مدموجاً + سلّم الخطّ).
@@ -3412,7 +3412,7 @@ class _SubscriberHero extends StatelessWidget {
     final h = diff.inHours.remainder(24);
     final m = diff.inMinutes.remainder(60);
     if (d > 0) {
-      return (big: tl('{0} يوم', [d]), small: tl('{0}س {1}د', [h, m]), text: tl('{0} يوم {1}س {2}د', [d, h, m]));
+      return (big: arDays(d), small: tl('{0}س {1}د', [h, m]), text: tl('{0} {1}س {2}د', [arDays(d), h, m]));
     }
     if (h > 0) return (big: tl('{0}س', [h]), small: tl('{0}د', [m]), text: tl('{0}س {1}د', [h, m]));
     return (big: tl('{0}د', [m]), small: tl('أقل من ساعة'), text: tl('{0}د', [m]));

@@ -7,6 +7,7 @@ import '../services/op_date.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
 import '../theme/typography.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 
 enum OpDateKind { pay, debt, credit, sale }
 
@@ -145,7 +146,7 @@ class _OpDatePickerState extends State<OpDatePicker> {
       note = tl('لا يُسجَّل تاريخٌ في المستقبل.');
       noteColor = AppColors.dangerOnSoft;
     } else if (problem == OpDateProblem.tooOld) {
-      note = tl('أقدم تاريخٍ مسموح {0} يوماً للخلف.', ['${cap.maxDays}']);
+      note = tl('أقدم تاريخٍ مسموح {0} للخلف.', [arDays(cap.maxDays)]);
       noteColor = AppColors.dangerOnSoft;
     } else if (problem == OpDateProblem.closed && hit != null) {
       note = widget.kind == OpDateKind.pay

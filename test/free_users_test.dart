@@ -75,8 +75,10 @@ void main() {
     expect([a.id, a.idx, a.username, a.subName, a.price, a.state, a.holderFrom], [1, '259672', 'review@poox', 'محمد علي', 35000, FreeState.active, '2026-11-26 12:30']);
     expect(l.items.last.state, FreeState.expired);
     expect(l.summary!.debt30, 35000);
-    expect(freeLeftText(43000), 'باقي 30 يوم');
-    expect(freeLeftText(-120), 'انتهى منذ 2 ساعة');
+    expect(freeLeftText(43000), 'باقي 30 يوماً');
+    expect(freeLeftText(-120), 'انتهى منذ ساعتين');
+    expect(freeLeftText(300), 'باقي 5 ساعات');
+    expect(freeLeftText(1), 'باقي دقيقة');
     expect(freeLeftText(null), '—');
     expect(freeDay('2026-11-26 12:30'), DateTime(2026, 11, 26));
     expect(FreeList.fromJson({'success': false}), isNull);

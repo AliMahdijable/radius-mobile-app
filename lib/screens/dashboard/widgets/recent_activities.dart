@@ -731,6 +731,6 @@ class _Row extends StatelessWidget {
     if (diff.inHours < 24) return tl('قبل {0} س', [diff.inHours]);
     final days = diff.inDays;
     if (days == 1) return tl('قبل يوم');
-    return tl('قبل {0} أيام', [days]);
+    return tl('قبل {0}', [arDays(days)]);
   }
 }

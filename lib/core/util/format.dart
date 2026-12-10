@@ -69,7 +69,7 @@ String? normalizeDigits(String? input) {
 /// عددٌ بتمييزه على قواعد العربيّة (بالصيغة المجرورة بعد «منذ»): 1 «ساعة» · 2 «ساعتين» · 3–10 «7 ساعات»
 /// · 11–99 «15 ساعة» · المئات «100 ساعة». المالك ٢٥ أكتوبر (صورة الأجهزة): «منذ 7 ساعة».
 String arCount(int n, {required String one, required String two, required String few, required String many}) {
-  if (n == 1) return one;
+  if (n == 1) return AppLang.english ? '1 $one' : one; // بالإنجليزيّ «1 day ago» لا «day ago»
   if (n == 2) return two;
   final r = n % 100;
   if (r >= 3 && r <= 10) return '$n $few';
@@ -81,6 +81,11 @@ String arMinutes(int n) => arCount(n, one: tl('دقيقة'), two: tl('دقيقت
 String arHours(int n) => arCount(n, one: tl('ساعة'), two: tl('ساعتين'), few: tl('ساعات'), many: tl('ساعة'));
 String arDays(int n) => arCount(n, one: tl('يوم'), two: tl('يومين'), few: tl('أيام'), many: tl('يوماً'));
 String arWeeks(int n) => arCount(n, one: tl('أسبوع'), two: tl('أسبوعين'), few: tl('أسابيع'), many: tl('أسبوعاً'));
+String arMonths(int n) => arCount(n, one: tl('شهر'), two: tl('شهرين'), few: tl('أشهر'), many: tl('شهراً'));
+/// «مرّة» · «مرّتين» · «5 مرّات» · «11 مرّة»؛ بالإنجليزيّ once · twice · N times (ترجمة «مرّة» وحدها once).
+String arTimes(int n) => AppLang.english
+    ? (n == 1 ? 'once' : (n == 2 ? 'twice' : '$n times'))
+    : arCount(n, one: 'مرّة', two: 'مرّتين', few: 'مرّات', many: 'مرّة');
 
 /// 3 → "قبل 3د", 67 → "قبل 1س", 1500 → "قبل يوم".
 String humanMinutesAgo(int minutes) {
@@ -90,5 +95,5 @@ String humanMinutesAgo(int minutes) {
   if (hours < 24) return tl('قبل {0} س', [hours]);
   final days = hours ~/ 24;
   if (days == 1) return tl('قبل يوم');
-  return tl('قبل {0} أيام', [days]);
+  return tl('قبل {0}', [arDays(days)]);
 }

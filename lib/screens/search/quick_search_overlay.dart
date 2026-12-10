@@ -1416,8 +1416,8 @@ String _formatLastOnlineShort(String raw) {
   if (diff.inMinutes < 1) return tl('الآن');
   if (diff.inMinutes < 60) return tl('قبل {0} د', [diff.inMinutes]);
   if (diff.inHours < 24) return tl('قبل {0} س', [diff.inHours]);
-  if (diff.inDays < 30) return tl('قبل {0} يوم', [diff.inDays]);
-  if (diff.inDays < 365) return tl('قبل {0} شهر', [(diff.inDays / 30).round()]);
+  if (diff.inDays < 30) return tl('قبل {0}', [arDays(diff.inDays)]);
+  if (diff.inDays < 365) return tl('قبل {0}', [arMonths((diff.inDays / 30).round())]);
   return tl('قبل سنة+');
 }
 

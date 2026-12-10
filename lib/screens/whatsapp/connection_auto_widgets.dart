@@ -14,6 +14,7 @@ import '../../theme/typography.dart';
 import '../../widgets/alerts_pager.dart';
 import 'conn_vpn_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arMinutes;
 
 /// «تنبيه المشترك» التلقائيّ (٣ نوفمبر): الوضع والضوابط بشاشة الإعدادات، وقائمة «بانتظار موافقتك».
 /// النصوص بالعربيّة مباشرةً (كأقسام الوطنيّ) — كلماتٌ يفهمها الوكيل.
@@ -746,9 +747,9 @@ String _watchNote(ConnAlertCase c) {
   final due = c.firstBadAt?.add(Duration(minutes: mins));
   final left = due?.difference(DateTime.now());
   final when = left == null
-      ? tl('بعد {0} دقيقة من أوّل قراءة', [mins])
+      ? tl('بعد {0} من أوّل قراءة', [arMinutes(mins)])
       : left.inMinutes >= 1
-          ? tl('بعد {0} دقيقة تقريباً', [left.inMinutes])
+          ? tl('بعد {0} تقريباً', [arMinutes(left.inMinutes)])
           : tl('بأوّل قراءةٍ قادمة');
   return tl('هذه أوّل قراءةٍ سيّئة — تتأكّد بقراءةٍ ثانية {0} ثمّ تنتقل لـ«بانتظار موافقتك». '
       'يمكنك إرسال التنبيه له الآن مباشرةً بـ«أرسل الآن».', [when]);
