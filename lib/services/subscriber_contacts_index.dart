@@ -27,6 +27,9 @@ abstract final class SubscriberContactsIndex {
   static final ValueNotifier<int> version = ValueNotifier<int>(0);
 
   static Map<String, String> _wa2 = const {};
+
+  /// «رقم الإرسال» (١٠ ديسمبر): يوزرات الصفحة المفتوحة التي الرسائل لها للثاني ورقمها بالشركة متجاهَل.
+  static Set<String> _primary = const {};
   static String? _openKey;
   static DateTime? _at;
   static bool _ok = false;
@@ -36,6 +39,10 @@ abstract final class SubscriberContactsIndex {
   /// بديل الجلب بالاختبارات.
   @visibleForTesting
   static Future<Map<String, String>?> Function()? debugFetch;
+
+  /// بديل الجلب بالاختبارات مع «رقم الإرسال» (يغلب [debugFetch]).
+  @visibleForTesting
+  static Future<({Map<String, String> wa2, Set<String> primary})?> Function()? debugFetchAll;
 
   /// صفٌّ من الصفحة المفتوحة؟ خارج «كل الشركات» كلّ صفّ؛ وفيها مفتاح المفتوحة أو صفٌّ بلا مفتاح (للمفتوحة صراحةً — MergedOps.pinned).
   static bool _isOpen(Subscriber s) {
@@ -50,6 +57,13 @@ abstract final class SubscriberContactsIndex {
   static String? wa2Of(Subscriber s) {
     if (_wa2.isEmpty || !Sees.phones || !_isOpen(s)) return null;
     return _wa2[_u(s)];
+  }
+
+  /// «رقم الإرسال» الثاني لـ[s]؟ — false: لا، أو لم يُجلب بعد، أو ليس من المفتوحة، أو الهواتف مخفيّة.
+  static bool primaryOf(Subscriber s) {
+    if (_primary.isEmpty || !Sees.phones || !_isOpen(s)) return false;
+    final u = _u(s);
+    return _primary.contains(u) && (_wa2[u] ?? '').isNotEmpty;
   }
 
   /// [query] (أرقامٌ من [PhoneSearch.digitsOf]) يطابق رقم [s] بالشركة (الهاتف أو الموبايل) أو رقمه الثاني؟
@@ -111,9 +125,17 @@ abstract final class SubscriberContactsIndex {
     final gen = _gen;
     String? open;
     Map<String, String>? m;
+    Set<String> primary = const {};
     try {
       if (MergedMode.active.value) open = await MergedMode.openKey();
-      m = await (debugFetch ?? SubscriberContactsApi.allWa2)().timeout(_timeout);
+      final legacy = debugFetch;
+      if (debugFetchAll == null && legacy != null) {
+        m = await legacy().timeout(_timeout);
+      } else {
+        final all = await (debugFetchAll ?? SubscriberContactsApi.allContacts)().timeout(_timeout);
+        m = all?.wa2;
+        primary = all?.primary ?? const {};
+      }
     } catch (_) {
       m = null;
     }
@@ -121,25 +143,34 @@ abstract final class SubscriberContactsIndex {
     _at = DateTime.now();
     _ok = m != null;
     if (m == null) return; // يبقى آخر ما عُرف
-    final changed = open != _openKey || !mapEquals(m, _wa2);
+    final changed = open != _openKey || !mapEquals(m, _wa2) || !setEquals(primary, _primary);
     _wa2 = m;
+    _primary = primary;
     _openKey = open;
     if (changed) version.value++;
   }
 
   /// ما حفظته ورقة الأرقام أو جلبته شاشة المشترك — يظهر بالجدول والبحث فوراً (لا ينتظر التجديد).
-  static void remember(Subscriber s, String? wa2) {
+  static void remember(Subscriber s, String? wa2, {bool primary = false}) {
     final u = _u(s);
     if (u.isEmpty || _at == null || !_isOpen(s)) return;
     final v = wa2?.trim() ?? '';
-    if ((_wa2[u] ?? '') == v) return;
+    final p = v.isNotEmpty && primary;
+    if ((_wa2[u] ?? '') == v && _primary.contains(u) == p) return;
     final next = Map<String, String>.of(_wa2);
     if (v.isEmpty) {
       next.remove(u);
     } else {
       next[u] = v;
     }
+    final nextP = Set<String>.of(_primary);
+    if (p) {
+      nextP.add(u);
+    } else {
+      nextP.remove(u);
+    }
     _wa2 = next;
+    _primary = nextP;
     version.value++;
   }
 
@@ -150,6 +181,7 @@ abstract final class SubscriberContactsIndex {
     _at = null;
     _ok = false;
     _openKey = null;
+    _primary = const {};
     if (_wa2.isNotEmpty) {
       _wa2 = const {};
       version.value++;

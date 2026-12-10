@@ -8,13 +8,17 @@ import 'company_route.dart';
 /// بالي موجود بالساس … يستعين بالرقم الثاني … بمعرف تلي»): على خادمنا وحده (`server/subscriberContacts.js`) — لا يُكتب في الساس.
 /// يُستعملان حين لا يصل رقم المشترك: الواتساب الثاني، ثمّ تلغرامه (بحساب الوكيل لمن ربط «حسابي»). المفتاح مطفأ ⇒ enabled:false.
 class SubscriberContacts {
-  const SubscriberContacts({this.waPhone2, this.tgContact});
+  const SubscriberContacts({this.waPhone2, this.tgContact, this.sendToSecond = false});
 
   /// الواتساب الثاني بالصيغة المحلّيّة (07…) كما يعيده الخادم.
   final String? waPhone2;
 
   /// تلغرام: «@معرّف» أو رقمٌ دوليّ.
   final String? tgContact;
+
+  /// «رقم الإرسال» (١٠ ديسمبر — المالك: «يصير الثانوي هو الاساسي للارسال، يتجاهل الاول النظام»): الرسائل للثاني ورقمه بالشركة
+  /// متجاهَل. خادمٌ أقدم (بلا send_to) أو بلا ثانٍ ⇒ false.
+  final bool sendToSecond;
 
   bool get isEmpty => (waPhone2 ?? '').isEmpty && (tgContact ?? '').isEmpty;
 
@@ -25,7 +29,8 @@ class SubscriberContacts {
       return t.isEmpty ? null : t;
     }
 
-    final c = SubscriberContacts(waPhone2: s(v['wa_phone2']), tgContact: s(v['tg_contact']));
+    final wa = s(v['wa_phone2']);
+    final c = SubscriberContacts(waPhone2: wa, tgContact: s(v['tg_contact']), sendToSecond: wa != null && v['send_to'] == 'wa2');
     return c.isEmpty ? null : c;
   }
 }
@@ -60,34 +65,44 @@ class SubscriberContactsApi {
   /// «الواتساب الثاني» لكلّ مشتركي **الصفحة المفتوحة** بطلبٍ واحد (`/all`) — للبحث برقمه وعمود الهاتف بالجدول
   /// (`SubscriberContactsIndex`). يوزرٌ بحروفٍ صغيرة ⇒ الرقم كما يعيده الخادم (07…). المفتاح مطفأ ⇒ خريطةٌ فارغة؛ تعذّر ⇒ null.
   /// المفتوحة صراحةً ([CompanyRoute.explicit]): في «كل الشركات» لا يأخذ وجهة قسمٍ ظاهر — والخادم لا يوجّه `/all` لغيرها.
-  static Future<Map<String, String>?> allWa2() async {
+  static Future<Map<String, String>?> allWa2() async => (await allContacts())?.wa2;
+
+  /// كـ[allWa2] ومعه «رقم الإرسال» (١٠ ديسمبر): يوزرات من الرسائل لهم للثاني ورقمهم بالشركة متجاهَل.
+  static Future<({Map<String, String> wa2, Set<String> primary})?> allContacts() async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>('$path/all', options: CompanyRoute.explicit(null));
       final b = r.data ?? const {};
       if (b['success'] != true) return null;
-      if (b['enabled'] != true) return const {};
+      if (b['enabled'] != true) return (wa2: const <String, String>{}, primary: const <String>{});
       final out = <String, String>{};
+      final primary = <String>{};
       final c = b['contacts'];
       if (c is Map) {
         for (final e in c.entries) {
           final u = e.key.toString().trim().toLowerCase();
-          final wa = SubscriberContacts.fromJson(e.value)?.waPhone2;
-          if (u.isNotEmpty && wa != null) out[u] = wa;
+          final x = SubscriberContacts.fromJson(e.value);
+          final wa = x?.waPhone2;
+          if (u.isNotEmpty && wa != null) {
+            out[u] = wa;
+            if (x!.sendToSecond) primary.add(u);
+          }
         }
       }
-      return out;
+      return (wa2: out, primary: primary);
     } catch (e) {
       if (!kReleaseMode) debugPrint('🔴 subscriber-contacts ALL: $e');
       return null;
     }
   }
 
-  /// حفظ الرقمين — الفارغان يحذفانهما. خطأ حقلٍ ⇒ field ('wa_phone2' | 'tg_contact') ورسالته العربيّة من الخادم.
+  /// حفظ الرقمين — الفارغان يحذفانهما. خطأ حقلٍ ⇒ field ('wa_phone2' | 'tg_contact' | 'send_to') ورسالته العربيّة من الخادم.
+  /// [sendToSecond] «رقم الإرسال» (١٠ ديسمبر): null ⇒ لا يُرسل (الخادم يُبقي ما كان)، true ⇒ 'wa2'، false ⇒ 'sas'.
   static Future<({bool ok, SubscriberContacts? contact, String? field, String? message})> save(
     String username, {
     required String wa,
     required String tg,
     String? phone,
+    bool? sendToSecond,
   }) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>(path, data: {
@@ -95,6 +110,7 @@ class SubscriberContactsApi {
         'wa_phone2': wa.trim(),
         'tg_contact': tg.trim(),
         'phone': phone ?? '',
+        if (sendToSecond != null) 'send_to': sendToSecond && wa.trim().isNotEmpty ? 'wa2' : 'sas',
       });
       final b = r.data ?? const {};
       if (b['success'] != true) {

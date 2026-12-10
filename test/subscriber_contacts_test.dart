@@ -87,7 +87,7 @@ void main() {
     await t.tap(find.text('حفظ'));
     await t.pumpAndSettle();
     expect(server.bodies('PUT', _path).single,
-        {'username': 'ali.hasan', 'wa_phone2': '07901234567', 'tg_contact': 'ali_new', 'phone': '07701234567'});
+        {'username': 'ali.hasan', 'wa_phone2': '07901234567', 'tg_contact': 'ali_new', 'phone': '07701234567', 'send_to': 'sas'});
     expect(c.contact?.waPhone2, '07901234567', reason: 'ما حُفظ يصل البطاقة عبر المتحكّم');
     expect(c.contact?.tgContact, '@ali_new');
     await simDrain(t);
@@ -207,7 +207,7 @@ void main() {
     await t.tap(find.text('حفظ'));
     await t.pumpAndSettle();
     expect(server.bodies('PUT', _path).single,
-        {'username': 'ali.hasan', 'wa_phone2': '07801234567', 'tg_contact': '07701112233', 'phone': '07701234567'});
+        {'username': 'ali.hasan', 'wa_phone2': '07801234567', 'tg_contact': '07701112233', 'phone': '07701234567', 'send_to': 'sas'});
     expect(c.contact?.waPhone2, '07801234567');
     await simDrain(t);
   });
@@ -270,6 +270,52 @@ void main() {
     await simOpen(t);
     expect(find.byKey(const ValueKey('sub-contacts-wa_phone2')), findsOneWidget);
     expect(find.byTooltip('اختر من دليل الأسماء'), findsNothing);
+    await simDrain(t);
+  });
+
+  testWidgets('«رقم الإرسال» (١٠ ديسمبر): المفتاح مع الثاني، يُحفظ send_to:wa2 والمتحكّم يحمله، ويفتح كما حُفظ', (t) async {
+    server.reply('GET', _path, 200, {'success': true, 'enabled': true, 'contact': {'wa_phone2': '07801234567', 'tg_contact': null, 'send_to': 'sas'}});
+    server.on('PUT', _path, (o) {
+      final b = o.data as Map;
+      return SimReply(200, {'success': true, 'contact': {'wa_phone2': b['wa_phone2'], 'tg_contact': null, 'send_to': b['send_to']}});
+    });
+    final c = await open(t);
+    expect(c.contact?.sendToSecond, isFalse);
+    await simOpen(t);
+    final sw = find.byKey(const ValueKey('sub-contacts-send-to-switch'));
+    expect(t.widget<Switch>(sw).value, isFalse);
+    await t.tap(sw);
+    await t.pumpAndSettle();
+    await t.tap(find.text('حفظ'));
+    await t.pumpAndSettle();
+    expect(server.bodies('PUT', _path).single['send_to'], 'wa2');
+    expect(c.contact?.sendToSecond, isTrue, reason: 'ما حُفظ يصل البطاقة');
+    await simOpen(t);
+    expect(t.widget<Switch>(find.byKey(const ValueKey('sub-contacts-send-to-switch'))).value, isTrue, reason: 'يفتح كما حُفظ');
+    await simDrain(t);
+  });
+
+  testWidgets('«رقم الإرسال»: بلا ثانٍ المفتاح مقفلٌ وسببه، والكتابة تفتحه، والمسح يعيده للأوّل', (t) async {
+    server.reply('GET', _path, 200, {'success': true, 'enabled': true, 'contact': null});
+    server.on('PUT', _path, (o) => SimReply(200, {'success': true, 'contact': {'wa_phone2': null, 'tg_contact': '@ali_new'}}));
+    await open(t);
+    await simOpen(t);
+    final sw = find.byKey(const ValueKey('sub-contacts-send-to-switch'));
+    expect(t.widget<Switch>(sw).onChanged, isNull, reason: 'مقفل بلا ثانٍ');
+    expect(find.text('اكتب الرقم الثاني أوّلاً.'), findsOneWidget);
+    await t.enterText(find.byKey(const ValueKey('sub-contacts-wa_phone2')), '07801234567');
+    await t.pumpAndSettle();
+    expect(t.widget<Switch>(sw).onChanged, isNotNull);
+    await t.tap(sw);
+    await t.pumpAndSettle();
+    expect(t.widget<Switch>(sw).value, isTrue);
+    await t.enterText(find.byKey(const ValueKey('sub-contacts-wa_phone2')), '');
+    await t.enterText(find.byKey(const ValueKey('sub-contacts-tg_contact')), 'ali_new');
+    await t.pumpAndSettle();
+    expect(t.widget<Switch>(sw).value, isFalse, reason: 'مُسح الثاني ⇒ الأوّل');
+    await t.tap(find.text('حفظ'));
+    await t.pumpAndSettle();
+    expect(server.bodies('PUT', _path).single['send_to'], 'sas');
     await simDrain(t);
   });
 }

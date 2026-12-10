@@ -600,4 +600,38 @@ void main() {
     expect(missing, {'lib/screens/managers/sheets/send_info_sheet.dart'}, reason: 'أوراقٌ لمشتركين بلا أرقامه: $missing');
     expect(noChoice, {'lib/screens/managers/sheets/send_info_sheet.dart'}, reason: 'يُرسل لغير المختار: $noChoice');
   });
+
+  group('«رقم الإرسال» (١٠ ديسمبر) — الثاني رقم الإرسال', () {
+    void contactsP(String wa2) =>
+        server.reply('GET', _contacts, 200, {'success': true, 'enabled': true, 'contact': {'wa_phone2': wa2, 'send_to': 'wa2'}});
+
+    testWidgets('of/forPreview: الثاني primary — وخادمٌ أقدم اختار رقمه بالشركة ⇒ الثاني primary كذلك؛ بلا send_to كما كان', (t) async {
+      contactsP(_second);
+      expect(await real(t, () => WaTargets.of(_sub(), _first)), const [WaTarget(_first), WaTarget(_second, second: true, primary: true)]);
+      expect(await real(t, () => WaTargets.forPreview(_sub(), '9647701234567')),
+          const [WaTarget('9647701234567'), WaTarget(_second, second: true, primary: true)]);
+      expect(await real(t, () => WaTargets.forPreview(_sub(), '9647801234567')),
+          const [WaTarget(_first), WaTarget('9647801234567', second: true, primary: true)]);
+      WaTargets.reset();
+      contacts(_second);
+      expect(await real(t, () => WaTargets.of(_sub(), _first)), const [WaTarget(_first), WaTarget(_second, second: true)]);
+    });
+
+    testWidgets('الورقة: تبدأ على «رقم الإرسال» وحده بوسميه، والأوّل يُعلَّم صراحةً إن أراده الوكيل', (t) async {
+      ManualWaChoice? out;
+      await pumpSim(t, _v,
+          home: (_) => simLauncher((ctx) async => out = await showManualWaPreviewSheet(ctx,
+              title: 'تذكير بالدين', phone: _first, messagePreview: 'مرحباً علي حسن، عليك دين',
+              targets: const [WaTarget(_first), WaTarget(_second, second: true, primary: true)])));
+      await simOpen(t);
+      expect(_checked(t), [1], reason: 'رقم الإرسال وحده');
+      expect(find.byKey(const ValueKey('send-tag-send')), findsOneWidget);
+      expect(find.byKey(const ValueKey('send-tag-ignored')), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.tap(find.text('إرسال تلقائي'));
+      await t.pumpAndSettle();
+      expect([out?.phone, out?.phones], [_second, [_second]]);
+      await simDrain(t);
+    });
+  });
 }

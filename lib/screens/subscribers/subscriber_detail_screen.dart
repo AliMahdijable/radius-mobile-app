@@ -3380,6 +3380,12 @@ class _SubscriberHero extends StatelessWidget {
             onTap: () => _call(context, phone),
           ),
           const SizedBox(width: 10),
+          // «رقم الإرسال» (١٠ ديسمبر — المالك: «حتى يعرف من الرقم اللي يرسل له ومن الرقم اللي متجاهل النظام»): الرسائل للثاني ⇒ رقمه
+          // بالشركة «متجاهَل» (وسمٌ هادئ على سطح البطاقة، بسطرٍ واحد لا يُقصّ)
+          if (_sendsToSecond) ...[
+            _OnBrandTag(key: const ValueKey('hero-phone-ignored'), text: tl('متجاهَل')),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             // النقر يتّصل والضغط المطوّل ينسخ — لا يتزاحمان.
             child: Copyable.field(
@@ -3438,6 +3444,9 @@ class _SubscriberHero extends StatelessWidget {
 
   String get _wa2 => contacts?.waPhone2?.trim() ?? '';
   String get _tg => contacts?.tgContact?.trim() ?? '';
+
+  /// «رقم الإرسال» الثاني (١٠ ديسمبر): الرسائل التلقائيّة له ورقمه بالشركة متجاهَل.
+  bool get _sendsToSecond => _wa2.isNotEmpty && (contacts?.sendToSecond ?? false);
 
   /// تلغرام المحفوظ رقمٌ لا معرّف (‎@name‎).
   static bool _tgIsPhone(String tg) => RegExp(r'^\+?\d[\d\s-]{6,}$').hasMatch(tg.trim());
@@ -3523,7 +3532,8 @@ class _SubscriberHero extends StatelessWidget {
   Widget _wa2Row(BuildContext context, String wa2) => _contactPill(
         context,
         lead: _OnBrandIcon(icon: Icons.call_rounded, size: 17, onTap: () => _call(context, wa2)),
-        caption: tl('ثانٍ'),
+        // «رقم الإرسال» (١٠ ديسمبر): التسمية تقولها بدل «ثانٍ»
+        caption: _sendsToSecond ? tl('رقم الإرسال') : tl('ثانٍ'),
         value: wa2,
         field: _wa2Field(wa2),
         onTapValue: () => _call(context, wa2),
@@ -3743,4 +3753,25 @@ class _HeroPassword extends StatelessWidget {
       ],
     );
   }
+}
+
+/// وسمٌ صغير على سطح بطاقة الهويّة (أخضر العلامة) — «متجاهَل» بسطر الهاتف حين «رقم الإرسال» الثاني (١٠ ديسمبر). بسطرٍ واحد لا يُقصّ.
+class _OnBrandTag extends StatelessWidget {
+  const _OnBrandTag({super.key, required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tl('رقمه بالشركة — الرسائل التلقائيّة لا تذهب له'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+          decoration: BoxDecoration(color: AppColors.onBrandFill2, borderRadius: BorderRadius.circular(R.pill)),
+          child: Text(
+            text,
+            maxLines: 1,
+            softWrap: false,
+            style: AppType.muted(color: AppColors.onBrandStrong).copyWith(fontSize: 10.5, fontWeight: FontWeight.w600, height: 1.3),
+          ),
+        ),
+      );
 }

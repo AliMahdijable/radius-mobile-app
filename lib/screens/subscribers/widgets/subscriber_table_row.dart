@@ -47,6 +47,7 @@ import '../../../services/provider_service.dart';
 import '../../../services/subscriber_contacts_index.dart';
 import '../../../models/merged_company.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import '../../../widgets/send_tag.dart';
 
 /// أعمدة جدول المشتركين على هذا العرض: ما اختاره المدير من زرّ «الأعمدة» بترتيبه، كلٌّ بعرضه (الافتراضيّ أو ما
 /// سحبه المدير). لا يسقط عمود حين يضيق الجدول: **الجدول كلّه** يتمرّر يميناً ويساراً قطعةً واحدة — لا جزءٌ ثابت ولا
@@ -1134,15 +1135,19 @@ class _PhoneCell extends StatelessWidget {
       valueListenable: SubscriberContactsIndex.version,
       builder: (context, _, __) {
         final first = sub.displayPhone.trim();
-        final second = first.isEmpty ? (SubscriberContactsIndex.wa2Of(sub) ?? '') : '';
-        final phone = first.isNotEmpty ? first : second;
+        final wa2 = SubscriberContactsIndex.wa2Of(sub) ?? '';
+        // «رقم الإرسال» الثاني (١٠ ديسمبر — المالك: «يميز المشترك بفد ايقونه»): الرسائل له ⇒ هو المعروض بوسمه (واتساب والاتصال
+        // والنسخ له)، ورقمه بالشركة متجاهَل
+        final primary = wa2.isNotEmpty && SubscriberContactsIndex.primaryOf(sub);
+        final second = primary || first.isEmpty ? wa2 : '';
+        final phone = primary ? wa2 : (first.isNotEmpty ? first : second);
         if (phone.isEmpty) {
           return Align(
             alignment: AlignmentDirectional.centerStart,
             child: Text('—', style: AppType.muted(color: AppColors.textLow)),
           );
         }
-        final isSecond = first.isEmpty;
+        final isSecond = primary || first.isEmpty;
         final local = localPhone(phone);
         // رابط واتساب بالصيغة الدوليّة (٢١ نوفمبر) — 07… / 00964… / أرقامٌ عربيّة كانت تُمرَّر كما هي
         final digits = waPhone(phone);
@@ -1179,7 +1184,7 @@ class _PhoneCell extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  _PhoneTag(second: isSecond, text: isSecond ? tl('ثانوي') : firstTag(sub)),
+                  if (primary) const SendTag(send: true) else _PhoneTag(second: isSecond, text: isSecond ? tl('ثانوي') : firstTag(sub)),
                 ],
               ),
             ),

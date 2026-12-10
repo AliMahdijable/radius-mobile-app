@@ -5,6 +5,7 @@ import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../services/manual_wa_prefs.dart';
 import '../services/wa_targets.dart';
+import 'send_tag.dart';
 import '../api/wa_contact_risk.dart';
 import '../api/company_route.dart';
 import '../core/util/bidi.dart';
@@ -233,10 +234,13 @@ class _WaPreviewSheetState extends State<_WaPreviewSheet> {
   /// خطر كلّ رقمٍ قُرئ — يُسأل مرّةً لكلّ رقم، واللافتة لأخطر المختارين.
   final _risks = <String, WaContactRisk>{};
 
-  /// المختارون من [_WaPreviewSheet.targets] (فهارسهم) — الاثنان من البداية، إلّا إن بدأ المستدعي على «الرقم الثاني».
+  /// المختارون من [_WaPreviewSheet.targets] (فهارسهم) — الاثنان من البداية، إلّا إن بدأ المستدعي على «الرقم الثاني»، أو كان الثاني
+  /// «رقم الإرسال» (١٠ ديسمبر: يبدأ عليه وحده، والأوّل «متجاهَل» يُعلَّم صراحةً إن أراده الوكيل).
   late final Set<int> _on = () {
     final n = widget.targets.length;
     if (n < 2) return <int>{0};
+    final p = widget.targets.indexWhere((t) => t.primary);
+    if (p >= 0) return <int>{p};
     final i = widget.targets.indexWhere((t) => WaTargets.same(t.phone, widget.phone));
     if (i >= 0 && widget.targets[i].second) return <int>{i};
     return <int>{for (var k = 0; k < n; k++) k};
@@ -645,6 +649,8 @@ class _TargetPicker extends StatelessWidget {
             key: ValueKey('wa-target-$i'),
             target: targets[i],
             selected: on.contains(i),
+            // «رقم الإرسال» (١٠ ديسمبر): وسم الثاني، و«متجاهَل» لرقمه بالشركة
+            tag: targets[i].primary ? true : (!targets[i].second && targets.any((t) => t.primary) ? false : null),
             accent: accent,
             onTap: () => onToggle(i),
           ),
@@ -655,9 +661,12 @@ class _TargetPicker extends StatelessWidget {
 }
 
 class _TargetRow extends StatelessWidget {
-  const _TargetRow({super.key, required this.target, required this.selected, required this.accent, required this.onTap});
+  const _TargetRow({super.key, required this.target, required this.selected, required this.accent, required this.onTap, this.tag});
   final WaTarget target;
   final bool selected;
+
+  /// «رقم الإرسال» (true) أو «متجاهَل» (false) — null بلا وسم.
+  final bool? tag;
   final Color accent;
   final VoidCallback onTap;
 
@@ -689,6 +698,10 @@ class _TargetRow extends StatelessWidget {
                   softWrap: false,
                   style: selected ? AppType.bodyBold(color: AppColors.textHi) : AppType.body(color: AppColors.textHi),
                 ),
+                if (tag != null) ...[
+                  const SizedBox(width: 6),
+                  SendTag(send: tag!),
+                ],
                 const SizedBox(width: 8),
                 Expanded(
                   child: Align(

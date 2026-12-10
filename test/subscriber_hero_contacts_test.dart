@@ -169,4 +169,36 @@ void main() {
     expect(find.text('ثانٍ'), findsOneWidget);
     await close(t);
   });
+
+  testWidgets('«رقم الإرسال» (١٠ ديسمبر): الهاتف «متجاهَل» والثاني تسميته «رقم الإرسال» — وبلاه كما كان', (t) async {
+    contacts({'wa_phone2': '07801234567', 'tg_contact': null, 'send_to': 'wa2'});
+    await open(t, const SimVariant(390, dark: false));
+    expect(find.descendant(of: _hero, matching: find.byKey(const ValueKey('hero-phone-ignored'))), findsOneWidget);
+    expect(find.descendant(of: _hero, matching: find.text('رقم الإرسال')), findsOneWidget);
+    expect(find.descendant(of: _hero, matching: find.text('ثانٍ')), findsNothing);
+    expect(t.takeException(), isNull);
+    await close(t);
+  });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('«رقم الإرسال»: لا قصّ ولا فيضان ${w.toInt()} × ١٫٢', (t) async {
+      contacts({'wa_phone2': '07801234567', 'tg_contact': null, 'send_to': 'wa2'});
+      await open(t, SimVariant(w, dark: true), scale: 1.2);
+      expect(t.takeException(), isNull);
+      final tag = find.descendant(of: _hero, matching: find.text('متجاهَل'));
+      expect(tag, findsOneWidget);
+      final r = t.getRect(tag);
+      final hero = t.getRect(_hero);
+      expect(r.left >= hero.left - 0.5 && r.right <= hero.right + 0.5, isTrue, reason: '$r خارج $hero');
+      await close(t);
+    });
+  }
+
+  testWidgets('«رقم الإرسال»: خادمٌ أقدم (بلا send_to) ⇒ لا وسم — «ثانٍ» كما كان', (t) async {
+    contacts({'wa_phone2': '07801234567', 'tg_contact': null});
+    await open(t, const SimVariant(390, dark: false));
+    expect(find.byKey(const ValueKey('hero-phone-ignored')), findsNothing);
+    expect(find.descendant(of: _hero, matching: find.text('ثانٍ')), findsOneWidget);
+    await close(t);
+  });
 }

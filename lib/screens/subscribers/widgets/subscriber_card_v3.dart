@@ -12,6 +12,7 @@ import '../../../services/active_company.dart';
 import '../../../services/connection_alerts.dart';
 import '../../../services/provider_service.dart';
 import '../../../services/subscriber_usage_store.dart';
+import '../../../services/subscriber_contacts_index.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/look.dart';
 import '../../../theme/spacing.dart';
@@ -238,6 +239,23 @@ class SubscriberCardV3 extends StatelessWidget {
                         color: AppColors.textLabel,
                         semanticLabel: tl('مستثنى من الرسائل')),
                   ],
+                  // «رقم الإرسال» الثاني (١٠ ديسمبر — المالك: «يميز المشترك بفد ايقونه»): أيقونةٌ رفيعة بجانب الاسم بلا سطرٍ جديد
+                  ValueListenableBuilder<int>(
+                    valueListenable: SubscriberContactsIndex.version,
+                    builder: (context, _, __) => SubscriberContactsIndex.primaryOf(sub)
+                        ? Padding(
+                            padding: const EdgeInsetsDirectional.only(start: 6),
+                            child: Tooltip(
+                              message: tl('الرسائل للرقم الثاني'),
+                              child: Icon(LucideIcons.phoneForwarded300,
+                                  key: const ValueKey('sub-send-second'),
+                                  size: 13,
+                                  color: AppColors.textLabel,
+                                  semanticLabel: tl('الرسائل للرقم الثاني')),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ],
               ),
               const SizedBox(height: 3),

@@ -60,7 +60,7 @@ class SubscriberContactsController extends ChangeNotifier {
     enabled = r.ok && r.enabled;
     contact = r.contact;
     // «على أيّ رقمٍ يُرسل»: أزرار الكارت تختار بين رقمه والثاني بلا جلبٍ ثانٍ
-    if (r.ok) WaTargets.remember(sub, enabled ? contact?.waPhone2 : null);
+    if (r.ok) WaTargets.remember(sub, enabled ? contact?.waPhone2 : null, primary: enabled && (contact?.sendToSecond ?? false));
     notifyListeners();
   }
 
@@ -77,7 +77,7 @@ class SubscriberContactsController extends ChangeNotifier {
     );
     if (saved == null) return;
     // المحفوظ يصل الإرسال فوراً (ولو أُغلقت الشاشة)
-    WaTargets.remember(sub, saved.contact?.waPhone2);
+    WaTargets.remember(sub, saved.contact?.waPhone2, primary: saved.contact?.sendToSecond ?? false);
     if (_disposed) return;
     contact = saved.contact;
     notifyListeners();
@@ -102,6 +102,9 @@ class _ContactsSheet extends StatefulWidget {
 class _ContactsSheetState extends State<_ContactsSheet> {
   late final TextEditingController _wa = TextEditingController(text: widget.initial?.waPhone2 ?? '');
   late final TextEditingController _tg = TextEditingController(text: widget.initial?.tgContact ?? '');
+
+  /// «رقم الإرسال» (١٠ ديسمبر — المالك: «يصير الثانوي هو الاساسي للارسال، يتجاهل الاول النظام»): مع الرقم الثاني وحده.
+  late bool _toSecond = widget.initial?.sendToSecond ?? false;
   bool _busy = false;
   String? _errField;
   String? _errText;
@@ -113,8 +116,15 @@ class _ContactsSheetState extends State<_ContactsSheet> {
     super.dispose();
   }
 
+  bool get _hasWa => _wa.text.trim().isNotEmpty;
+
+  /// ما يُحفظ لـ«رقم الإرسال»: بلا ثانٍ ⇒ الأوّل دائماً.
+  bool get _sendSecond => _toSecond && _hasWa;
+
   bool get _changed =>
-      _wa.text.trim() != (widget.initial?.waPhone2 ?? '') || _tg.text.trim() != (widget.initial?.tgContact ?? '');
+      _wa.text.trim() != (widget.initial?.waPhone2 ?? '') ||
+      _tg.text.trim() != (widget.initial?.tgContact ?? '') ||
+      _sendSecond != (widget.initial?.sendToSecond ?? false);
 
   Future<void> _save() async {
     if (_busy) return;
@@ -124,12 +134,12 @@ class _ContactsSheetState extends State<_ContactsSheet> {
       _errText = null;
     });
     // «كل الشركات»: الحفظ لشركة المشترك بمرجع نافذته (يوزره — الخادم يطابقه حرفاً)؛ بلا مفتاح كما كان
-    final r = await MergedOps.write(
-        widget.sub, () => SubscriberContactsApi.save(widget.sub.username, wa: _wa.text, tg: _tg.text, phone: widget.sub.phone));
+    final r = await MergedOps.write(widget.sub,
+        () => SubscriberContactsApi.save(widget.sub.username, wa: _wa.text, tg: _tg.text, phone: widget.sub.phone, sendToSecond: _sendSecond));
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {
-      if (r.field == 'wa_phone2' || r.field == 'tg_contact') {
+      if (r.field == 'wa_phone2' || r.field == 'tg_contact' || r.field == 'send_to') {
         setState(() {
           _errField = r.field;
           _errText = r.message;
@@ -236,6 +246,61 @@ class _ContactsSheetState extends State<_ContactsSheet> {
         ],
       );
 
+  /// «أرسل للرقم الثاني بدل الأوّل» — مفتاحٌ تحت الرقم الثاني، مقفلٌ بلاه وسببه تحته.
+  Widget _sendToSecondRow() {
+    final on = _sendSecond;
+    return Material(
+      key: const ValueKey('sub-contacts-send-to'),
+      color: on ? AppColors.brandSoftBg : AppColors.surfaceInput,
+      borderRadius: BorderRadius.circular(R.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(R.md),
+        onTap: _busy || !_hasWa ? null : () => setState(() => _toSecond = !_toSecond),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(R.md),
+            border: Border.all(color: on ? AppColors.brand : AppColors.border, width: on ? 1.2 : 0.6),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(tl('أرسل للرقم الثاني بدل الأوّل'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.bodyBold(color: _hasWa ? AppColors.textHi : AppColors.textLow)),
+                    const SizedBox(height: 2),
+                    Text(
+                      _hasWa
+                          ? tl('كلّ الرسائل التلقائيّة تذهب للرقم الثاني، ورقمه بالشركة يُتجاهَل — حين رقمه بالشركة خطأ ولا يُعدَّل.')
+                          : tl('اكتب الرقم الثاني أوّلاً.'),
+                      key: const ValueKey('sub-contacts-send-to-help'),
+                      style: AppType.muted(),
+                    ),
+                    if (_errField == 'send_to' && _errText != null) ...[
+                      const SizedBox(height: 4),
+                      Text(_errText!, style: AppType.micro(color: AppColors.error)),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: Sp.sm),
+              Switch.adaptive(
+                key: const ValueKey('sub-contacts-send-to-switch'),
+                value: on,
+                onChanged: _busy || !_hasWa ? null : (v) => setState(() => _toSecond = v),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep
@@ -254,6 +319,8 @@ class _ContactsSheetState extends State<_ContactsSheet> {
               style: AppType.muted()),
           const SizedBox(height: Sp.md),
           _field(tl('رقم واتساب ثانٍ'), _wa, '07801234567', 'wa_phone2', icon: LucideIcons.phone300, type: TextInputType.phone),
+          const SizedBox(height: Sp.sm),
+          _sendToSecondRow(),
           const SizedBox(height: Sp.md),
           _field(tl('تلغرام — المعرّف أو الرقم'), _tg, tl('{0} أو 07…', [iso('@name')]), 'tg_contact', icon: ChannelIcons.telegram, type: TextInputType.text),
         ],

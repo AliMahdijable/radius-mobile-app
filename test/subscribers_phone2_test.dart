@@ -45,6 +45,9 @@ final _rows = [
   _row(4, 'mob4.j', mobile: '9647722223333'),
 ];
 
+/// «رقم الإرسال» (١٠ ديسمبر): sas1.j رقمه بالساس وثانيه رقم الإرسال.
+bool _primarySas1 = false;
+
 class _Srv implements HttpClientAdapter {
   _Srv(this.inner);
   final HttpClientAdapter inner;
@@ -71,6 +74,7 @@ class _Srv implements HttpClientAdapter {
         'contacts': {
           'JAZ2.j': {'wa_phone2': '07901112233', 'tg_contact': null},
           'tgonly.j': {'wa_phone2': null, 'tg_contact': '@someone'},
+          if (_primarySas1) 'sas1.j': {'wa_phone2': '07905556666', 'tg_contact': null, 'send_to': 'wa2'},
         },
       });
     }
@@ -192,6 +196,36 @@ void main() {
     expect(find.textContaining('jaz2.j'), findsNothing);
     expect(t.takeException(), isNull);
 
+    await t.pumpWidget(const SizedBox());
+    await _settle(t);
+  });
+
+  testWidgets('«رقم الإرسال» (١٠ ديسمبر): الجدول يعرض الثاني بوسمه «رقم الإرسال» بدل رقم الساس، وغيره كما كان', (t) async {
+    _primarySas1 = true;
+    addTearDown(() => _primarySas1 = false);
+    await _setUp();
+    final cmd = ValueNotifier<SubscriberFilter?>(SubscriberFilter.all);
+    await pumpVisual(t, _desk, home: (_) => DesktopScope(child: SubscribersScreen(filterCmd: cmd)));
+    await _settle(t);
+    expect(find.text('07905556666'), findsOneWidget, reason: 'رقم الإرسال الثاني معروضاً');
+    expect(find.text('07801234567'), findsNothing, reason: 'رقمه بالساس متجاهَل لا يُعرض بالخلية');
+    expect(find.byKey(const ValueKey('send-tag-send')), findsOneWidget);
+    expect(find.text('ثانوي'), findsOneWidget, reason: 'jaz2.j كما كان');
+    expect(find.text('ساس'), findsOneWidget, reason: 'mob4.j كما كان');
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await _settle(t);
+  });
+
+  testWidgets('«رقم الإرسال» (١٠ ديسمبر): بقائمة الهاتف أيقونةٌ رفيعة بجانب اسم من الرسائل له للثاني — وحده', (t) async {
+    _primarySas1 = true;
+    addTearDown(() => _primarySas1 = false);
+    await _setUp();
+    final cmd = ValueNotifier<SubscriberFilter?>(SubscriberFilter.all);
+    await pumpVisual(t, phone, home: (_) => SubscribersScreen(filterCmd: cmd));
+    await _settle(t);
+    expect(find.byKey(const ValueKey('sub-send-second')), findsOneWidget, reason: 'sas1.j وحده');
+    expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await _settle(t);
   });
