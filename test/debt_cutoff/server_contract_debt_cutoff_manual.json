@@ -1,0 +1,305 @@
+{
+ "err_no_debt": {
+  "status": 409,
+  "body": {
+   "success": false,
+   "code": "MANUAL_NO_DEBT",
+   "message": "ما عليه دين — ما يحتاج إيقاف"
+  }
+ },
+ "err_bad_time": {
+  "status": 422,
+  "body": {
+   "success": false,
+   "code": "MANUAL_BAD_TIME",
+   "message": "الموعد لازم يكون بعد هسه وخلال 90 يوماً"
+  }
+ },
+ "err_exempt": {
+  "status": 409,
+  "body": {
+   "success": false,
+   "code": "MANUAL_EXEMPT",
+   "message": "هذا المشترك بقائمة «لا يطفى» — رجّعه ضمن الإيقاف أوّلاً"
+  }
+ },
+ "post_new": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "item": {
+    "id": 1,
+    "idx": "101",
+    "username": "e1",
+    "name": "كرار سلمان",
+    "run_at": 1797058800000,
+    "warn": true,
+    "status": "pending",
+    "debt": 35000,
+    "done_at": null,
+    "message": null,
+    "created_by": "owner"
+   }
+  }
+ },
+ "list_pending": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": true,
+   "items": [
+    {
+     "id": 1,
+     "idx": "101",
+     "username": "e1",
+     "name": "كرار سلمان",
+     "run_at": 1797066000000,
+     "warn": true,
+     "status": "pending",
+     "debt": 35000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner"
+    },
+    {
+     "id": 2,
+     "idx": "102",
+     "username": "e2",
+     "name": null,
+     "run_at": 1797069600000,
+     "warn": true,
+     "status": "pending",
+     "debt": 20000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner"
+    }
+   ],
+   "history": [],
+   "counts": {
+    "pending": 2,
+    "done": 0,
+    "paid": 0,
+    "cancelled": 0,
+    "failed": 0,
+    "missed": 0
+   }
+  }
+ },
+ "sub_item": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": true,
+   "item": {
+    "id": 1,
+    "idx": "101",
+    "username": "e1",
+    "name": "كرار سلمان",
+    "run_at": 1797066000000,
+    "warn": true,
+    "status": "pending",
+    "debt": 35000,
+    "done_at": null,
+    "message": null,
+    "created_by": "owner"
+   }
+  }
+ },
+ "sub_off": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": false,
+   "item": null
+  }
+ },
+ "cancel": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "item": {
+    "id": 2,
+    "idx": "102",
+    "username": "e2",
+    "name": null,
+    "run_at": 1797069600000,
+    "warn": true,
+    "status": "cancelled",
+    "debt": 20000,
+    "done_at": 1796893200000,
+    "message": null,
+    "created_by": "owner"
+   }
+  }
+ },
+ "err_closed": {
+  "status": 409,
+  "body": {
+   "success": false,
+   "code": "MANUAL_CLOSED",
+   "message": "هذا الموعد انتهى أصلاً"
+  }
+ },
+ "list_final": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": true,
+   "items": [],
+   "history": [
+    {
+     "id": 12,
+     "idx": "113",
+     "username": "e11",
+     "name": null,
+     "run_at": 1797411600000,
+     "warn": true,
+     "status": "done",
+     "debt": 26000,
+     "done_at": 1797411660000,
+     "message": null,
+     "created_by": "owner"
+    },
+    {
+     "id": 11,
+     "idx": "112",
+     "username": "e10",
+     "name": null,
+     "run_at": 1797325200000,
+     "warn": true,
+     "status": "failed",
+     "debt": 18000,
+     "done_at": 1797325260000,
+     "message": "حركات دينه لا تطابق رصيده — راجعه",
+     "created_by": "owner"
+    },
+    {
+     "id": 10,
+     "idx": "111",
+     "username": "e9",
+     "name": null,
+     "run_at": 1797242400000,
+     "warn": true,
+     "status": "done",
+     "debt": 22000,
+     "done_at": 1797242460000,
+     "message": "كان موقوفاً أصلاً",
+     "created_by": "owner"
+    },
+    {
+     "id": 8,
+     "idx": "108",
+     "username": "e8",
+     "name": null,
+     "run_at": 1797235200000,
+     "warn": true,
+     "status": "done",
+     "debt": 12000,
+     "done_at": 1797236100000,
+     "message": null,
+     "created_by": "owner"
+    },
+    {
+     "id": 7,
+     "idx": "107",
+     "username": "e7",
+     "name": null,
+     "run_at": 1797231600000,
+     "warn": true,
+     "status": "cancelled",
+     "debt": 40000,
+     "done_at": 1797231660000,
+     "message": "هذا المشترك بقائمة «لا يطفى» — رجّعه ضمن الإيقاف أوّلاً",
+     "created_by": "owner"
+    },
+    {
+     "id": 6,
+     "idx": "105",
+     "username": "e5",
+     "name": null,
+     "run_at": 1797170400000,
+     "warn": true,
+     "status": "failed",
+     "debt": 25000,
+     "done_at": 1797172200000,
+     "message": "رفضت الشركة الطلب",
+     "created_by": "owner"
+    },
+    {
+     "id": 5,
+     "idx": "104",
+     "username": "e4",
+     "name": null,
+     "run_at": 1797152400000,
+     "warn": true,
+     "status": "missed",
+     "debt": 15000,
+     "done_at": 1797166800000,
+     "message": "فات موعده",
+     "created_by": "owner"
+    },
+    {
+     "id": 1,
+     "idx": "101",
+     "username": "e1",
+     "name": "كرار سلمان",
+     "run_at": 1797066000000,
+     "warn": true,
+     "status": "done",
+     "debt": 35000,
+     "done_at": 1797066000000,
+     "message": null,
+     "created_by": "owner"
+    },
+    {
+     "id": 4,
+     "idx": "103",
+     "username": "e3",
+     "name": null,
+     "run_at": 1797057000000,
+     "warn": true,
+     "status": "paid",
+     "debt": 15000,
+     "done_at": 1797057060000,
+     "message": "سدّد قبل الموعد",
+     "created_by": "owner"
+    },
+    {
+     "id": 3,
+     "idx": "102",
+     "username": "e2",
+     "name": null,
+     "run_at": 1797066000000,
+     "warn": true,
+     "status": "cancelled",
+     "debt": 20000,
+     "done_at": 1796893200000,
+     "message": null,
+     "created_by": "owner"
+    },
+    {
+     "id": 2,
+     "idx": "102",
+     "username": "e2",
+     "name": null,
+     "run_at": 1797069600000,
+     "warn": true,
+     "status": "cancelled",
+     "debt": 20000,
+     "done_at": 1796893200000,
+     "message": null,
+     "created_by": "owner"
+    }
+   ],
+   "counts": {
+    "pending": 0,
+    "done": 4,
+    "paid": 1,
+    "cancelled": 3,
+    "failed": 2,
+    "missed": 1
+   }
+  }
+ }
+}

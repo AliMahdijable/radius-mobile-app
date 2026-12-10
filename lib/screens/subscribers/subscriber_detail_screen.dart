@@ -47,6 +47,9 @@ import 'sheets/add_credit_sheet.dart';
 import 'sheets/subscriber_notice_sheet.dart';
 import '../../api/debt_cutoff_api.dart';
 import '../reports/debt_cutoff_exempt_sheet.dart';
+import '../reports/debt_cutoff_manual_sheet.dart';
+import '../../api/debt_cutoff_manual_api.dart';
+import 'widgets/dc_timer_pill.dart';
 import 'sheets/location_sheets.dart';
 import 'sheets/edit_subscriber_sheet.dart';
 import 'sheets/extend_sheet.dart';
@@ -302,6 +305,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     unawaited(MessageExclusionsState.ensureFreshFor(sub.companyKey));
     // «لا يطفى» («إيقاف المدينين»): حاله حين الميزة مفتوحةٌ لصفحة الجلسة — زرّه في «المال» بحاله.
     unawaited(_loadDcExempt());
+    // «إيقاف بتاريخ»: موعده المعلّق (إن وُجد) — زرّه في «المال» وشارة المؤقّت بكرت الدين.
+    unawaited(_loadDcManual());
     // «التفعيل التلقائي»: حال الميزة للصفحة وقاعدة هذا المشترك — زرّه في «المال» بموعده.
     unawaited(_loadAutoActivate());
     // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ مهمّته المفتوحة
@@ -554,6 +559,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                     const SizedBox(height: Sp.md),
                     BalanceCard(
                       sub: sub,
+                      // «إيقاف بتاريخ»: «⏱ ينطفي 2026/12/15 · 10:00» بسطر أيّام الدين — نقرةٌ تفتح موعده
+                      debtNote: _dcManual == null
+                          ? null
+                          : DcmTimerPill(
+                              item: _dcManual!,
+                              onTap: _locked('subscribers.toggle') ? null : _openDcManual,
+                            ),
                       // الصلاحيّة: إرسال قالب واتساب للمشترك مبوّبٌ بـ
                       // `subscribers.send_whatsapp` (مطابقةً لنظيره في شيت
                       // «المزيد»). بدونها كان زرّ التذكير يظهر لمديرٍ مُنِع
@@ -758,6 +770,11 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// «لا يطفى» (٩ ديسمبر — «إيقاف المدينين»، الإعدادات المتقدّمة): حال المشترك — null = الميزة مطفأةٌ للصفحة أو لم يُقرأ بعد (لا زرّ).
   DcExemptOne? _dcExempt;
 
+  /// «إيقاف بتاريخ» (١٠ ديسمبر — المالك: «يقدر يحدد تاريخ ايقاف للمشترك اللي عليه دين مباشرة … الميزة تنضاف مرة واحدة»): شركة الصفحة
+  /// تسمح بالإيقاف ([_dcmSupported]) وموعده المعلّق إن كان ([_dcManual]).
+  bool _dcmSupported = false;
+  DcManual? _dcManual;
+
   /// «التفعيل التلقائي» (١٠ ديسمبر): الميزة مفتوحة للصفحة وشركتها ساس ([_aaOn])، وقاعدة هذا المشترك إن كانت ([_aaRule]).
   bool _aaOn = false;
   AaRule? _aaRule;
@@ -829,6 +846,33 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     if (r == null || !mounted) return;
     showSheetSnack(context, dcExemptSavedText(r));
     unawaited(_loadDcExempt());
+  }
+
+  /// يُقرأ لصفحة الجلسة وحدها (كـ«لا يطفى»): صفّ شركةٍ أخرى في «كل الشركات» ⇒ لا زرّ ولا شارة.
+  Future<void> _loadDcManual() async {
+    if (sub.companyKey != null) return;
+    final r = await DebtCutoffManualApi.forSub(idx: sub.idx, username: sub.username);
+    if (!mounted || !r.ok) return;
+    setState(() {
+      _dcmSupported = r.data!.supported;
+      _dcManual = r.data!.item;
+    });
+  }
+
+  Future<void> _openDcManual() async {
+    final name = sub.fullName.trim().isNotEmpty ? sub.fullName.trim() : sub.username;
+    final out = await showDcManualSheet(
+      context,
+      idx: sub.idx,
+      username: sub.username,
+      title: name,
+      debt: sub.hasDebt ? sub.debtAbs : null,
+      current: _dcManual,
+    );
+    if (out == null || !mounted) return;
+    setState(() => _dcManual = out.cancelled ? null : out.saved);
+    unawaited(DcManualMarks.load(force: true));
+    showSheetSnack(context, out.cancelled ? tl('انلغى موعد الإيقاف') : dcmTimerLine(out.saved!));
   }
 
   Future<void> _printReceipt() async {
@@ -1736,6 +1780,19 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             locked: _locked('subscribers.toggle'),
             unavailable: _pageLock,
             onTap: _locked('subscribers.toggle') ? null : _openDcExempt,
+          ),
+        // «إيقاف بتاريخ» (١٠ ديسمبر): موعدٌ واحد يطفيه إن بقي عليه دين — لمن عليه دين أو عليه موعدٌ معلّق، بصلاحيّة «إيقاف الحساب»
+        // وقفلها بمكانه؛ وموعده تحت الاسم («ينطفي 12/15»).
+        if (_dcmSupported && (sub.hasDebt || _dcManual != null) && _shows('subscribers.toggle'))
+          SubAction(
+            key: const ValueKey('sub-dc-manual'),
+            icon: LucideIcons.timer300,
+            label: tl('إيقاف بتاريخ'),
+            color: _dcManual != null ? AppColors.warningFill : null,
+            meta: _dcManual == null ? null : tl('ينطفي {0}', [dcmShort(_dcManual!.runAtMs)]),
+            locked: _locked('subscribers.toggle'),
+            unavailable: _pageLock,
+            onTap: _locked('subscribers.toggle') ? null : _openDcManual,
           ),
         // «التفعيل التلقائي» (المالك ١٠ ديسمبر: «اضافة ميزة التفعيل المجدول التلقائي لمشتركين معينين…»): متى يتفعّل وبأيّ دفع وقبل كم يوم
         // يوصله الإشعار ([showAutoActivateSheet]) — حين الميزة مفتوحة للصفحة وشركتها ساس؛ الموظّف بلا صلاحيّتها يراه مقفلاً بمكانه.

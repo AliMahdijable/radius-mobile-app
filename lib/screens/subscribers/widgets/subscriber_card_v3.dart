@@ -19,6 +19,8 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/company_tag.dart';
 import 'debt_age.dart';
+import 'dc_timer_pill.dart';
+import '../../../api/debt_cutoff_manual_api.dart';
 import 'device_chip_micro.dart' show DeviceProbeBus;
 import 'split_fit_row.dart';
 import 'usage_on_demand.dart';
@@ -177,7 +179,11 @@ class SubscriberCardV3 extends StatelessWidget {
                 ],
                 if (debt > 0) ...[
                   const SizedBox(height: 11),
-                  _debtBar(debt),
+                  // يُعاد رسمه حين يتغيّر موعد إيقافٍ (ضبطٌ أو إلغاء من صفحة المشترك)
+                  ValueListenableBuilder<Map<String, DcManual>>(
+                    valueListenable: DcManualMarks.current,
+                    builder: (context, marks, child) => _debtBar(debt),
+                  ),
                 ] else if (_lastPayText() != null) ...[
                   const SizedBox(height: 11),
                   _lastPayBar(),
@@ -639,6 +645,8 @@ class SubscriberCardV3 extends StatelessWidget {
     // وعلى الشاشات الضيّقة يسقط نصّ الزرّين وتبقى الأيقونة وحدها بدل
     // أن يُقصّ المبلغ — المبلغ معلومة والزرّ إجراء معروف بأيقونته.
     final age = DebtAge.of(sub);
+    // «إيقاف بتاريخ» (١٠ ديسمبر): موعده المعلّق ⇒ «⏱ ينطفي 12/15» بجانب المبلغ كشارة أيّام الدين — لصفحة الجلسة وحدها
+    final timer = sub.companyKey == null ? DcManualMarks.of(idx: sub.idx?.toString(), username: sub.username) : null;
     return LayoutBuilder(
       builder: (context, c) {
         final labelStyle = AppType.body(color: AppColors.dangerOnSoft);
@@ -659,12 +667,18 @@ class SubscriberCardV3 extends StatelessWidget {
         // «أيّام الدين» (المالك ٣٠ أكتوبر: «ياخذ من الوجدت مساحه»): بجانب المبلغ حين يتّسعان **كاملين** — المساحة
         // مقيسةٌ لا مفترضة (عرض الشريط ناقص الأيقونة والزرّين بنصّيهما)، فرقمٌ كبير بجانب شارةٍ طويلة لا يُقصّ أبداً؛
         // وإلّا سطرٌ رفيع تحته داخل الشريط نفسه بحشوةٍ أقلّ — لا شريط جديد، والكرت يطول بضع نقاطٍ فقط.
+        final pills = <Widget>[
+          if (age != null) DebtAgePill(age: age, dense: true),
+          if (timer != null) DcmTimerPill(item: timer, dense: true),
+        ];
         var ageInline = false;
-        if (age != null) {
-          final need = amountNeed + 8 + DebtAgePill.widthOf(context, age, dense: true);
+        if (pills.isNotEmpty) {
+          var need = amountNeed;
+          if (age != null) need += 8 + DebtAgePill.widthOf(context, age, dense: true);
+          if (timer != null) need += 8 + DcmTimerPill.widthOf(context, timer, dense: true);
           ageInline = need + 2 <= freeFor(tight);
         }
-        final ageStacked = age != null && !ageInline;
+        final ageStacked = pills.isNotEmpty && !ageInline;
         final amountRow = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -693,14 +707,13 @@ class SubscriberCardV3 extends StatelessWidget {
                   size: 16, color: AppColors.dangerOnSoft),
               const SizedBox(width: 7),
               Expanded(
-                child: age == null
+                child: pills.isEmpty
                     ? amountRow
                     : ageInline
                         ? Row(
                             children: [
                               Flexible(child: amountRow),
-                              const SizedBox(width: 8),
-                              DebtAgePill(age: age, dense: true),
+                              for (final p in pills) ...[const SizedBox(width: 8), p],
                             ],
                           )
                         : Column(
@@ -709,7 +722,7 @@ class SubscriberCardV3 extends StatelessWidget {
                             children: [
                               amountRow,
                               const SizedBox(height: 2),
-                              DebtAgePill(age: age, dense: true),
+                              Wrap(spacing: 6, runSpacing: 2, children: pills),
                             ],
                           ),
               ),

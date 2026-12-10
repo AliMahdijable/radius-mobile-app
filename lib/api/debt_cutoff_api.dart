@@ -41,11 +41,12 @@ const Map<DcCat, String> dcCatLabel = {
 };
 
 const Map<DcStatus, String> dcStatusLabel = {
-  DcStatus.due: 'مستحقّ إيقاف',
+  // بكلام الوكيل (١٠ ديسمبر — المالك: «شرحها مو واضح»): كانت «مستحقّ إيقاف» · «ضمن المهلة» · «راجع حسابه»
+  DcStatus.due: 'خلصت مهلته',
   DcStatus.disabled: 'موقوف بسبب الدين',
-  DcStatus.warn: 'تنتهي مهلته خلال يوم',
-  DcStatus.watch: 'ضمن المهلة',
-  DcStatus.mismatch: 'راجع حسابه',
+  DcStatus.warn: 'تخلص مهلته خلال يوم',
+  DcStatus.watch: 'بعده بالمهلة',
+  DcStatus.mismatch: 'حسابه يحتاج مراجعة',
 };
 
 /// خيارات المهلة: «لا · 3 أيّام · أسبوع · أسبوعين · شهر» (كلمات المقترح المعتمد)، وخانة «أيّامٍ معيّنة» ١–[dcMaxDays].

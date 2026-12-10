@@ -79,6 +79,8 @@ void main() {
 
   Finder k(String key) => find.byKey(ValueKey(key));
   Future<void> tap(WidgetTester t, Finder f) async {
+    // ١٠ ديسمبر: «شلون تشتغل» و«مواعيد الإيقاف» أطالا رأس الصفحة — على ٣٢٠ يقع المرشّح خارج ما بُني من القائمة بعد ⇒ تمريرٌ حتى يُبنى
+    if (f.evaluate().isEmpty) await t.scrollUntilVisible(f, 300, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(f);
     await t.pump();
     await t.tap(f);

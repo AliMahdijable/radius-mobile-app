@@ -66,7 +66,11 @@ class BalanceCard extends StatelessWidget {
     this.lockedMessage,
     this.payLockedMessage,
     this.addDebtLockedMessage,
+    this.debtNote,
   });
+
+  /// شارةٌ تُضاف بسطر «أيّام الدين» تحت المبلغ — «⏱ ينطفي …» حين عليه موعد إيقاف (١٠ ديسمبر). لا سطر جديد إن اتّسع السطر.
+  final Widget? debtNote;
 
   final Subscriber sub;
 
@@ -213,16 +217,19 @@ class BalanceCard extends StatelessWidget {
                             ? AppType.bodyStrong(color: accent)
                             : AppType.statValue(color: accent),
                       ),
-                      // «أيّام الدين» (٣٠ أكتوبر): منذ متى ونوع آخر عمليّة دين، وتاريخها.
-                      if (isDebt && age != null) ...[
+                      // «أيّام الدين» (٣٠ أكتوبر): منذ متى ونوع آخر عمليّة دين، وتاريخها؛ وبجانبها «⏱ ينطفي …» إن عليه موعد إيقاف.
+                      if (isDebt && (age != null || debtNote != null)) ...[
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: 6,
                           runSpacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            DebtAgePill(age: age),
-                            Text(age.dateLine, style: AppType.micro(color: AppColors.textLabel)),
+                            if (age != null) ...[
+                              DebtAgePill(age: age),
+                              Text(age.dateLine, style: AppType.micro(color: AppColors.textLabel)),
+                            ],
+                            if (debtNote != null) debtNote!,
                           ],
                         ),
                       ],

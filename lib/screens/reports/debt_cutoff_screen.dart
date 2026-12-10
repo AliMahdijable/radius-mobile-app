@@ -22,6 +22,8 @@ import '../../theme/typography.dart';
 import '../../widgets/delivery_channels.dart';
 import 'debt_cutoff_exempt_sheet.dart';
 import 'debt_cutoff_rules_screen.dart';
+import 'debt_cutoff_manual_screen.dart';
+import '../../api/debt_cutoff_manual_api.dart';
 import 'v2/report_kit.dart';
 import '../../core/widgets/fit_line.dart';
 import '../../widgets/skeleton.dart';
@@ -45,11 +47,11 @@ class DebtCutoffScreen extends StatefulWidget {
 
 /// المرشّحات بترتيب الموقع — `null` = الكلّ.
 const List<(DcStatus?, String)> _filters = [
-  (DcStatus.due, 'مستحقّ'),
+  (DcStatus.due, 'خلصت مهلته'),
   (DcStatus.disabled, 'موقوف'),
-  (DcStatus.warn, 'قريباً'),
-  (DcStatus.watch, 'ضمن المهلة'),
-  (DcStatus.mismatch, 'راجع حسابه'),
+  (DcStatus.warn, 'خلال يوم'),
+  (DcStatus.watch, 'بالمهلة'),
+  (DcStatus.mismatch, 'يحتاج مراجعة'),
   (null, 'الكلّ'),
 ];
 
@@ -69,6 +71,9 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
 
   /// قواعد «الإيقاف المجدول» لبطاقتها (null = لم تُقرأ أو تعذّرت — البطاقة تبقى وتفتح الشاشة).
   DcRules? _rules;
+
+  /// «مواعيد الإيقاف» (١٠ ديسمبر): من حدّدت له «إيقاف بتاريخ» — null = لم تُقرأ (البطاقة تقول فارغة).
+  DcManualList? _manual;
   final List<DcItem> _items = [];
   DcStatus? _filter = DcStatus.due;
   bool _loading = true;
@@ -139,7 +144,16 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
     if (r.ok) {
       _loadRules(gen);
       _loadExempts(gen);
+      _loadManual(gen);
     }
+  }
+
+  /// بطاقة «مواعيد الإيقاف»: قراءةٌ خفيفة بعد القائمة، وتحدّث علامات المؤقّت بقائمة المشتركين.
+  Future<void> _loadManual(int gen) async {
+    final r = await DebtCutoffManualApi.list();
+    if (!mounted || gen != _gen) return;
+    setState(() => _manual = r.ok ? r.data : _manual);
+    if (r.ok) DcManualMarks.put(r.data!.items);
   }
 
   /// بطاقة «لا يطفى»: قراءةٌ خفيفة بعد القائمة — فشلها لا يُظهر خطأً (البطاقة تغيب حتى القراءة التالية).
@@ -453,14 +467,15 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
             // القواعد تُجهَّز والميزة مطفأة (لا تشتغل حتى تُشغَّل — شاشتها تقول ذلك)
             const SizedBox(height: Sp.sm),
             _RulesCard(rules: _rules, onOpen: _openRules),
+            const SizedBox(height: Sp.sm),
+            DcManualCard(list: _manual, onChanged: () => _loadManual(_gen)),
           ] else ...[
-            RpCard(
+            // «شلون تشتغل» (المالك ١٠ ديسمبر: «اشوفها معقدة … شرحها مو واضح … ترتبها او توضحها اكثر»): ثلاث خطوات بكلامه، وتحتها
+            // إعداداته الحاليّة بسطرٍ واحد (كان السطر وحده بلا شرح).
+            _HowCard(
               key: const ValueKey('dc-settings-line'),
-              padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-              child: Text(
-                '${dcSettingsLine(s)}${s.appliesFromMs != null ? ' · منذ ${dcDay(s.appliesFromMs)}' : ''}',
-                style: AppType.muted(color: AppColors.textMid),
-              ),
+              settings: '${dcSettingsLine(s)}${s.appliesFromMs != null ? ' · منذ ${dcDay(s.appliesFromMs)}' : ''}',
+              auto: s.auto,
             ),
             if (s.quietNow) ...[
               const SizedBox(height: Sp.sm),
@@ -492,7 +507,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               key: const ValueKey('dc-hero'),
               kpi: RpKpi(
                 id: 'due',
-                label: tl('مستحقّون للإيقاف'),
+                label: tl('خلصت مهلتهم'),
                 value: c.due,
                 display: c.due > 0 ? tl('{0} مشترك · {1}', [c.due, rpMoney(c.dueSum)]) : tl('{0} مشترك', [c.due]),
                 icon: LucideIcons.userX300,
@@ -509,12 +524,12 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               compareWith: '',
               kpis: [
                 RpKpi(id: 'disabled', label: tl('موقوفون بسبب الدين'), value: c.disabled, icon: LucideIcons.powerOff300, tone: RpTone.neutral, isCount: true),
-                RpKpi(id: 'warn', label: tl('تنتهي مهلتهم خلال يوم'), value: c.warn, icon: LucideIcons.bellRing300, tone: RpTone.debt, isCount: true),
-                RpKpi(id: 'watch', label: tl('ضمن المهلة'), value: c.watch, icon: LucideIcons.timer300, tone: RpTone.info, isCount: true),
+                RpKpi(id: 'warn', label: tl('تخلص مهلتهم خلال يوم'), value: c.warn, icon: LucideIcons.bellRing300, tone: RpTone.debt, isCount: true),
+                RpKpi(id: 'watch', label: tl('بعدهم بالمهلة'), value: c.watch, icon: LucideIcons.timer300, tone: RpTone.info, isCount: true),
                 if (c.mismatch > 0)
                   RpKpi(
                     id: 'mismatch',
-                    label: tl('راجع حسابهم'),
+                    label: tl('حسابهم يحتاج مراجعة'),
                     value: c.mismatch,
                     icon: LucideIcons.triangleAlert300,
                     tone: RpTone.debt,
@@ -525,6 +540,8 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
             ),
             const SizedBox(height: Sp.sm),
             _RulesCard(rules: _rules, onOpen: _openRules),
+            const SizedBox(height: Sp.sm),
+            DcManualCard(list: _manual, onChanged: () => _loadManual(_gen)),
           ],
           if (showList) ...[
             const SizedBox(height: Sp.sm),
@@ -971,6 +988,60 @@ class _StartCard extends StatelessWidget {
             kind: _ActKind.brand,
             locked: !canManage,
             onPressed: onOpen,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «شلون تشتغل»: ثلاث خطوات مرقّمة بكلام الوكيل + إعداداته الحاليّة بسطرٍ خافت.
+class _HowCard extends StatelessWidget {
+  const _HowCard({super.key, required this.settings, required this.auto});
+  final String settings;
+  final bool auto;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final steps = [
+      tl('عليه دين وما سدّده'),
+      auto ? tl('تخلص مهلته أو يجي موعده: ينطفي وحده ويوصلك إشعار') : tl('تخلص مهلته: تشوفه بـ«خلصت مهلتهم» وأنت تقرّر — إيقاف أو أجّل'),
+      tl('لمن يسدّد يرجع يشتغل وحده'),
+    ];
+    return RpCard(
+      padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(tl('شلون تشتغل'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: Sp.x6),
+          for (final (i, t) in steps.indexed) ...[
+            if (i > 0) const SizedBox(height: Sp.x6),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 20,
+                  height: 20,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: AppColors.brandSoftBg, shape: BoxShape.circle, border: Border.all(color: AppColors.brandSoftBorder)),
+                  child: Text('${i + 1}', style: AppType.micro(color: AppColors.brandOnSoft).copyWith(fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(width: Sp.sm),
+                Expanded(child: Text(t, maxLines: 3, style: AppType.body(color: AppColors.textHi).copyWith(height: 1.45))),
+              ],
+            ),
+          ],
+          const SizedBox(height: Sp.sm),
+          Divider(height: 1, color: AppColors.border),
+          const SizedBox(height: Sp.x6),
+          Row(
+            children: [
+              Icon(LucideIcons.slidersHorizontal300, size: 14, color: AppColors.textMid),
+              const SizedBox(width: Sp.x6),
+              Expanded(child: Text(settings, maxLines: 3, style: AppType.muted(color: AppColors.textMid))),
+            ],
           ),
         ],
       ),
