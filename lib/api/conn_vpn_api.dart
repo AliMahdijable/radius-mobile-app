@@ -10,6 +10,8 @@ import 'api_client.dart';
 ///   • غيرها: يرفع الوكيل ملفّه (.ovpn) ويُكمل ما ينقصه (يوزر/باسورد، كلمة سرّ المفتاح).
 ///   • أو فورتي — FortiClient SSL VPN (١٠ ديسمبر، الخادم forti.js): عنوان خادمه ومنفذه ويوزره وكلمة مروره بدل الملفّ؛ الخادم يثبّت بصمة
 ///     شهادته لحظة الحفظ ويحفظ الإعداد مشفّراً كملفّ الوكيل، فكلّ ما بعده (الفحص، «فحص الآن»، «وضع VPN») كما هو.
+///   • أو WireGuard (١٠ ديسمبر، الخادم wg.js): نصّ ملفّ ‎.conf كما يصدّره تطبيق WireGuard أو الراوتر — الخادم يتحقّق منه وينظّفه
+///     ويحفظه مشفّراً كملفّ الوكيل (المفتاح الخاصّ لا يرجع أبداً)، ويمرّ منه إلى الشبكات الخاصّة وحدها. زرّه حين يقول الخادم إنّه يقبله (kinds).
 
 class ConnVpnTest {
   const ConnVpnTest({required this.connected, required this.message, this.atMs});
@@ -43,6 +45,8 @@ class ConnVpnStatus {
     this.fortiHost,
     this.fortiPort,
     this.fortiRealm,
+    this.kinds = const [],
+    this.wgAddress,
     this.reverse = false,
     this.lastTest,
     this.sweepAtMs,
@@ -75,10 +79,16 @@ class ConnVpnStatus {
   /// `ovpn` | `forti` (١٠ ديسمبر) — خادمٌ أقدم لا يقولها ⇒ null (ملفّ OpenVPN)
   final String? profileKind;
 
-  /// فورتي: عنوان خادمه ومنفذه (والـrealm إن كان) — لا بصمة ولا باسورد
+  /// فورتي أو WireGuard: عنوان خادمه ومنفذه (والـrealm لفورتي إن كان) — لا بصمة ولا باسورد ولا مفاتيح
   final String? fortiHost;
   final int? fortiPort;
   final String? fortiRealm;
+
+  /// أنواع الـVPN التي يقبلها الخادم (١٠ ديسمبر) — خادمٌ أقدم بلا الحقل ⇒ فارغة: OpenVPN وفورتي وحدهما (لا زرّ WireGuard يُرفض حفظه)
+  final List<String> kinds;
+
+  /// WireGuard: عنوان الوكيل داخل النفق (Address)
+  final String? wgAddress;
   final bool reverse;
   final ConnVpnTest? lastTest;
   final int? sweepAtMs;
@@ -93,6 +103,15 @@ class ConnVpnStatus {
 
   /// «199.74.190.100:4433» لسطر المحفوظ
   String get fortiWhere => fortiHost == null || fortiHost!.isEmpty ? '' : '$fortiHost:${fortiPort ?? 443}';
+
+  /// المحفوظ إعداد WireGuard (نصّ ‎.conf منظّف) لا ملفّ OpenVPN
+  bool get isWg => profileSaved && profileKind == 'wg';
+
+  /// الخادم يقبل WireGuard ⇒ زرّه ظاهر
+  bool get wgSupported => kinds.contains('wg');
+
+  /// «vpn.company.iq:51820» (نقطة الخادم Endpoint) لسطر المحفوظ
+  String get wgWhere => fortiHost == null || fortiHost!.isEmpty ? '' : '$fortiHost:${fortiPort ?? 51820}';
 
   /// تمرّ من VPN صفحته الرئيسيّة (لا نفق شركةٍ يصلها ولا ملفّ لها) — فحصها بلا ملفّ، والفحص التلقائيّ يتبع الرئيسيّة.
   bool get viaMain => !covered && !profileSaved && mainLabel != null;
@@ -128,6 +147,8 @@ class ConnVpnStatus {
       fortiHost: p is Map ? p['host']?.toString() : null,
       fortiPort: p is Map ? (p['port'] as num?)?.toInt() : null,
       fortiRealm: p is Map ? p['realm']?.toString() : null,
+      kinds: [for (final k in (j['kinds'] is List ? j['kinds'] as List : const [])) '$k'],
+      wgAddress: p is Map ? p['address']?.toString() : null,
       reverse: j['reverse_enabled'] == true,
       lastTest: ConnVpnTest.fromJson(j['last_test']),
       sweepAtMs: s is Map ? (s['at_ms'] as num?)?.toInt() : null,
@@ -146,6 +167,7 @@ class ConnVpnAnalysis {
     required this.embeddedAuth,
     required this.needsKeyPassword,
     required this.servers,
+    this.kind,
   });
   final bool ok;
   final List<String> errors;
@@ -154,6 +176,10 @@ class ConnVpnAnalysis {
   final bool needsKeyPassword;
   final int servers;
 
+  /// `wg` (١٠ ديسمبر): الخادم عرف ملفّ WireGuard رُفع مكان OpenVPN ⇒ الشاشة تفتح نموذج WireGuard بنصّه
+  final String? kind;
+  bool get isWg => kind == 'wg';
+
   factory ConnVpnAnalysis.fromJson(Map<String, dynamic> j) => ConnVpnAnalysis(
         ok: j['ok'] == true,
         errors: [for (final e in (j['errors'] as List? ?? const [])) '$e'],
@@ -161,6 +187,7 @@ class ConnVpnAnalysis {
         embeddedAuth: j['embedded_auth'] == true,
         needsKeyPassword: j['needs_key_password'] == true,
         servers: (j['servers'] as num?)?.toInt() ?? 0,
+        kind: j['kind']?.toString(),
       );
 }
 
@@ -168,6 +195,9 @@ class ConnVpnApi {
   ConnVpnApi._();
 
   static const maxFileBytes = 64 * 1024;
+
+  /// حدّ الخادم لنصّ WireGuard (wg.js: ٨١٩٢ حرفاً)
+  static const maxWgBytes = 8 * 1024;
 
   static String _msg(Object e, String fallback) {
     if (e is DioException) {
@@ -236,6 +266,17 @@ class ConnVpnApi {
         'username': username.trim(),
         'password': password,
       });
+      return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
+    } catch (e) {
+      return (ok: false, message: _msg(e, 'تعذّر الحفظ'));
+    }
+  }
+
+  /// WireGuard (١٠ ديسمبر): نصّ ملفّ ‎.conf كما هو. الخادم يتحقّق منه (المفتاحان، العنوان، [Peer] واحد، نقطة خادمٍ عامّة، شبكاتٌ
+  /// خاصّة) وينظّفه ويحفظه مشفّراً — رسالته عند الرفض (BAD_WG · BAD_HOST). لا مصافحة عند الحفظ: «فحص الاتصال» يقولها.
+  static Future<({bool ok, String? message})> saveWg({required String conf}) async {
+    try {
+      final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/conn-vpn/profile', data: {'kind': 'wg', 'conf': conf});
       return (ok: r.data?['success'] == true, message: r.data?['message']?.toString());
     } catch (e) {
       return (ok: false, message: _msg(e, 'تعذّر الحفظ'));

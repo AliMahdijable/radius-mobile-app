@@ -20,6 +20,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// و«الاتصال العكسي عند الخروج من الشبكة». الأسرار تُرسل للخادم مرّةً وتُحفظ مشفّرة هناك — لا تبقى في التطبيق.
 /// فورتي (١٠ ديسمبر — المالك: «… شركه هوايزين … نعم هو الوكيل يخلي يوزر باسورد»): بدل الملفّ عنوان خادم فورتي ومنفذه ويوزره وكلمة
 /// مروره كما في FortiClient (الخادم يثبّت شهادته ويحفظه كملفّ الوكيل).
+/// WireGuard (١٠ ديسمبر — المالك: «ونريد نسوي نظام ثاني وهو wirgraud هم»): نصّ ملفّ ‎.conf يُلصق أو يُختار ملفّه، حين يقبله الخادم.
 class ConnVpnScreen extends StatefulWidget {
   const ConnVpnScreen({super.key});
 
@@ -30,7 +31,7 @@ class ConnVpnScreen extends StatefulWidget {
 class _ConnVpnScreenState extends State<ConnVpnScreen> {
   ConnVpnStatus? _st;
   bool _loading = true;
-  String? _busy; // analyze | save | delete | test | reverse | forti
+  String? _busy; // analyze | save | delete | test | reverse | forti | wg
   ConnVpnTest? _test;
   String? _ovpn;
   String _fileName = '';
@@ -44,6 +45,9 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
   final _fPort = TextEditingController();
   final _fUser = TextEditingController();
   final _fPass = TextEditingController();
+  // WireGuard: نموذج اللصق مفتوحٌ بدل الملفّ — المحفوظ لا يُعرض (فيه المفتاح الخاصّ) فالاستبدال لصقٌ كامل
+  bool _wgOpen = false;
+  final _wgConf = TextEditingController();
 
   /// سبب رفض الحفظ (ملفّ OpenVPN أو فورتي) بنصّ الخادم — يبقى ظاهراً بالأحمر داخل النموذج حتى المحاولة التالية أو إغلاقه (المالك ١٠ ديسمبر:
   /// «خلّي السبب يبقى ظاهر» — كان إشعاراً يختفي فلا يُعرف لماذا لم يُحفظ: منفذ 443 بدل 4433).
@@ -71,6 +75,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     _fPort.dispose();
     _fUser.dispose();
     _fPass.dispose();
+    _wgConf.dispose();
     super.dispose();
   }
 
@@ -107,8 +112,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       return;
     }
     _fPass.clear();
+    _wgConf.clear();
     setState(() {
       _fortiOpen = false;
+      _wgOpen = false;
       _saveErr = null;
       _busy = 'analyze';
       _ovpn = text;
@@ -117,6 +124,18 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     });
     final r = await ConnVpnApi.analyze(text);
     if (!mounted) return;
+    // ملفّ WireGuard من زرّ OpenVPN ⇒ نموذج WireGuard بنصّه مباشرةً (لا «مرفوض» يحيّر الوكيل)
+    if (r.analysis?.isWg == true && _st?.wgSupported == true) {
+      _wgConf.text = text;
+      setState(() {
+        _busy = null;
+        _ovpn = null;
+        _fileName = '';
+        _analysis = null;
+        _wgOpen = true;
+      });
+      return;
+    }
     setState(() {
       _busy = null;
       _analysis = r.analysis;
@@ -181,8 +200,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     _fPort.text = st.isForti && st.fortiPort != null ? '${st.fortiPort}' : '';
     _fUser.text = st.isForti ? (st.profileUser ?? '') : '';
     _fPass.clear();
+    _wgConf.clear();
     setState(() {
       _fortiOpen = true;
+      _wgOpen = false;
       _saveErr = null;
     });
   }
@@ -222,12 +243,82 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     }
   }
 
+  /// WireGuard: يُفتح نموذج اللصق فارغاً (المحفوظ لا يُعرض لأنّ فيه المفتاح الخاصّ — الاستبدال لصقٌ كامل).
+  void _openWg() {
+    _cancel();
+    _fPass.clear();
+    _wgConf.clear();
+    setState(() {
+      _fortiOpen = false;
+      _wgOpen = true;
+      _saveErr = null;
+    });
+  }
+
+  void _closeWg() {
+    _wgConf.clear();
+    setState(() {
+      _wgOpen = false;
+      _saveErr = null;
+    });
+  }
+
+  /// «اختر ملفّ ‎.conf» داخل النموذج: نصّه في الحقل ليُرى قبل الحفظ — لا تحليل هنا، الحفظ يتحقّق.
+  Future<void> _pickWg() async {
+    final desktop = !kIsWeb && (Platform.isWindows || Platform.isMacOS || Platform.isLinux);
+    final f = await openFile(acceptedTypeGroups: [
+      if (desktop) const XTypeGroup(label: 'WireGuard', extensions: ['conf', 'txt']),
+    ]);
+    if (f == null || !mounted) return;
+    if (await f.length() > ConnVpnApi.maxWgBytes) {
+      if (mounted) setState(() => _saveErr = tl('الملفّ أكبر من المعقول لإعداد WireGuard'));
+      return;
+    }
+    final String text;
+    try {
+      text = await f.readAsString();
+    } catch (_) {
+      if (mounted) setState(() => _saveErr = tl('تعذّرت قراءة الملفّ — اختر ملفّ ‎.conf'));
+      return;
+    }
+    if (!mounted) return;
+    _wgConf.text = text;
+    setState(() => _saveErr = null);
+  }
+
+  bool get _canSaveWg => _busy == null && _wgConf.text.trim().isNotEmpty;
+
+  Future<void> _saveWg() async {
+    if (!_canSaveWg) return;
+    setState(() {
+      _busy = 'wg';
+      _saveErr = null;
+    });
+    final r = await ConnVpnApi.saveWg(conf: _wgConf.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = null;
+      if (!r.ok) _saveErr = r.message ?? tl('تعذّر الحفظ');
+    });
+    if (r.ok) _say(r.message ?? tl('حُفظ مشفّراً — جرّب «فحص الاتصال»'));
+    if (r.ok) {
+      _closeWg();
+      setState(() {
+        _test = null;
+        _testErr = null;
+        _hideLast = true;
+      });
+      await _load();
+    }
+  }
+
   Future<void> _remove() async {
     final forti = _st?.isForti == true;
+    final wg = _st?.isWg == true;
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(forti ? tl('حذف إعداد فورتي؟') : tl('حذف ملفّ الـVPN؟')),
+        title: Text(forti ? tl('حذف إعداد فورتي؟') : wg ? tl('حذف إعداد WireGuard؟') : tl('حذف ملفّ الـVPN؟')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tl('إلغاء'))),
           TextButton(onPressed: () => Navigator.pop(c, true), child: Text(tl('حذف'))),
@@ -358,8 +449,8 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
 
   List<Widget> _body(ConnVpnStatus st) {
     final shown = _test ?? (_hideLast ? null : st.lastTest);
-    // ملفٌّ يُحلَّل أو نموذج فورتي مفتوح ⇒ تختفي الملاحظات وسطر المحفوظ وأزرار الإضافة
-    final editing = _analysis != null || _fortiOpen;
+    // ملفٌّ يُحلَّل أو نموذج فورتي أو WireGuard مفتوح ⇒ تختفي الملاحظات وسطر المحفوظ وأزرار الإضافة
+    final editing = _analysis != null || _fortiOpen || _wgOpen;
     return [
       Text(
         tl('ملفٌّ واحد يفحص مشتركينك وأجهزتك وأنت خارج شبكتك — حين تضغط «فحص الآن» بقسم المشتركين أو الأجهزة. '
@@ -423,6 +514,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
         _switchKind(tl('أو فورتي (FortiClient)'), () => _openForti(st)),
+        if (st.wgSupported) _switchKind(tl('أو WireGuard'), _openWg),
       ] else ...[
         if (st.covered && st.profileSaved && !editing) ...[
           _note(text: tl('ملفّك يُستعمل أوّلاً، ونفق شركتك ({0}) احتياط.', [st.companyLabel])),
@@ -450,7 +542,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           const SizedBox(height: Sp.sm),
         ],
         if (st.profileSaved && !editing) ...[
-          if (st.isForti) _fortiSavedBox(st) else _box(
+          if (st.isForti) _fortiSavedBox(st) else if (st.isWg) _wgSavedBox(st) else _box(
             child: Row(children: [
               Icon(LucideIcons.fileLock300, size: 18, color: AppColors.brand),
               const SizedBox(width: Sp.sm),
@@ -479,9 +571,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
               ),
             ]),
           ),
-          st.isForti
-              ? _switchKind(tl('أو ارفع ملفّ OpenVPN بدلاً منه'), _pick)
-              : _switchKind(tl('أو فورتي (FortiClient) بدلاً منه'), () => _openForti(st)),
+          _switchRow(st),
         ] else if (!editing) ...[
           OutlinedButton.icon(
             onPressed: _busy == null ? _pick : null,
@@ -502,9 +592,19 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             label: Text(tl('فورتي (FortiClient)')),
             style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
           ),
+          if (st.wgSupported) ...[
+            const SizedBox(height: Sp.sm),
+            OutlinedButton.icon(
+              onPressed: _busy == null ? _openWg : null,
+              icon: const Icon(LucideIcons.shieldCheck300, size: 18),
+              label: const Text('WireGuard'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            ),
+          ],
         ],
         if (_analysis != null) ...[const SizedBox(height: Sp.sm), _analysisBox(_analysis!)],
         if (_fortiOpen) ...[const SizedBox(height: Sp.sm), _fortiBox(st)],
+        if (_wgOpen) ...[const SizedBox(height: Sp.sm), _wgBox(st)],
       ],
       if (st.canTest) ...[
         const SizedBox(height: Sp.md),
@@ -563,13 +663,128 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     ];
   }
 
-  /// سطرٌ صغير للتبديل بين ملفّ OpenVPN وفورتي
+  /// سطرٌ صغير لإضافة نوعٍ آخر (فورتي أو WireGuard) بجانب نفق الشركة
   Widget _switchKind(String label, VoidCallback onTap) => Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton(
           onPressed: _busy == null ? onTap : null,
           child: Text(label, style: AppType.micro(color: AppColors.textMid)),
         ),
+      );
+
+  /// «أو بدلاً منه:» — الأنواع الأخرى التي يقبلها الخادم (ملفّ OpenVPN · فورتي · WireGuard)، كالموقع
+  Widget _switchRow(ConnVpnStatus st) => Padding(
+        padding: const EdgeInsetsDirectional.only(start: Sp.xs),
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(tl('أو بدلاً منه:'), style: AppType.micro(color: AppColors.textMid)),
+            if (st.isForti || st.isWg) _switchLink(tl('ملفّ OpenVPN'), _pick),
+            if (!st.isForti) _switchLink(tl('فورتي (FortiClient)'), () => _openForti(st)),
+            if (!st.isWg && st.wgSupported) _switchLink('WireGuard', _openWg),
+          ],
+        ),
+      );
+
+  Widget _switchLink(String label, VoidCallback onTap) => TextButton(
+        onPressed: _busy == null ? onTap : null,
+        style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: Sp.sm), minimumSize: const Size(0, 40)),
+        child: Text(label, style: AppType.micro(color: AppColors.brand).copyWith(fontWeight: FontWeight.w700)),
+      );
+
+  /// WireGuard المحفوظ: نقطة خادمه، «استبدال» (لصقٌ كامل — المفتاح الخاصّ لا يُعرض) و«حذف»
+  Widget _wgSavedBox(ConnVpnStatus st) => _box(
+        child: Row(children: [
+          Icon(LucideIcons.shieldCheck300, size: 18, color: AppColors.brand),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(tl('WireGuard محفوظ مشفّراً'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
+              if (st.wgWhere.isNotEmpty)
+                Text(iso(st.wgWhere), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+            ]),
+          ),
+          IconButton(
+            tooltip: tl('استبدال إعداد WireGuard'),
+            onPressed: _busy == null ? _openWg : null,
+            icon: Icon(LucideIcons.upload300, size: 18, color: AppColors.textMid),
+          ),
+          IconButton(
+            tooltip: tl('حذف'),
+            onPressed: _busy == null ? _remove : null,
+            icon: Icon(LucideIcons.trash2300, size: 18, color: AppColors.dangerOnSoft),
+          ),
+        ]),
+      );
+
+  /// نموذج WireGuard: نصّ ملفّ ‎.conf يُلصق أو يُختار ملفّه
+  Widget _wgBox(ConnVpnStatus st) => _box(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(LucideIcons.shieldCheck300, size: 18, color: AppColors.brand),
+            const SizedBox(width: Sp.xs),
+            Expanded(
+              child: Text('WireGuard', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyStrong(color: AppColors.textHi)),
+            ),
+          ]),
+          const SizedBox(height: 2),
+          Text(tl('الصق نصّ ملفّ الإعداد (‎.conf) كما يصدّره تطبيق WireGuard أو راوترك، أو اختر الملفّ.'),
+              style: AppType.micro(color: AppColors.textMid)),
+          const SizedBox(height: Sp.sm),
+          TextField(
+            key: const ValueKey('wg-conf'),
+            controller: _wgConf,
+            minLines: 6,
+            maxLines: 12,
+            keyboardType: TextInputType.multiline,
+            enableSuggestions: false,
+            autocorrect: false,
+            textDirection: TextDirection.ltr,
+            onChanged: (_) => setState(() {}),
+            style: AppType.input(color: AppColors.textHi).copyWith(fontSize: 13, height: 1.35),
+            decoration: InputDecoration(
+              labelText: tl('إعداد WireGuard'),
+              alignLabelWithHint: true,
+              hintText: '[Interface]\nPrivateKey = …\nAddress = 10.66.66.2/32\n\n[Peer]\nPublicKey = …\nEndpoint = vpn.example.com:51820\nAllowedIPs = 10.0.0.0/8',
+              hintTextDirection: TextDirection.ltr,
+              hintMaxLines: 8,
+              filled: true,
+              fillColor: AppColors.surfaceInput,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(R.sm),
+                borderSide: BorderSide(color: AppColors.borderSoft),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(R.sm),
+                borderSide: BorderSide(color: AppColors.borderSoft),
+              ),
+              isDense: true,
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: _busy == null ? _pickWg : null,
+              icon: const Icon(LucideIcons.upload300, size: 16),
+              label: Text(tl('اختر ملفّ ‎.conf')),
+            ),
+          ),
+          Text(
+            [
+              if (st.isWg) tl('المحفوظ لا يُعرض لأنّ فيه المفتاح الخاصّ — الصق الإعداد كاملاً لاستبداله.'),
+              tl('يُحفظ مشفّراً ونمرّ منه إلى شبكاتك الداخليّة وحدها. اعمل له Peer خاصّاً بالفحص — المفتاح نفسه لا يشتغل من جهازين معاً.'),
+            ].join(' '),
+            style: AppType.micro(color: AppColors.textMid),
+          ),
+          if (_saveErr != null) ...[const SizedBox(height: Sp.sm), _saveErrBox(_saveErr!)],
+          const SizedBox(height: Sp.md),
+          Row(children: [
+            Expanded(
+              child: SheetFooterBar(label: tl('احفظ'), icon: LucideIcons.check300, busy: _busy == 'wg', enabled: _canSaveWg, onPressed: _saveWg),
+            ),
+          ]),
+          Align(alignment: AlignmentDirectional.centerStart, child: TextButton(onPressed: _closeWg, child: Text(tl('إلغاء')))),
+        ]),
       );
 
   /// فورتي المحفوظ: عنوانه ويوزره، «تعديل» (النموذج نفسه) و«حذف»

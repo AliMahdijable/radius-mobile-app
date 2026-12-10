@@ -14,7 +14,14 @@ import 'sim_el/sim_harness.dart';
 
 /// «ربط VPN» بالتطبيق (٣ نوفمبر): نفق الشركة / الربط التلقائيّ بقالب سوبرنت / ملفّ الوكيل، و«فحص الاتصال» والاتصال العكسي.
 /// وفورتي — FortiClient SSL VPN (١٠ ديسمبر): النموذج والحفظ والتعديل والتبديل مع ملفّ OpenVPN.
+/// وWireGuard (١٠ ديسمبر): زرّه حين يقبله الخادم (kinds)، اللصق والملفّ، الرفض الباقي، المحفوظ والاستبدال، وملفّه من زرّ OpenVPN.
 const _v = SimVariant(390, dark: false);
+
+/// خادمٌ يقبل WireGuard (status.kinds)
+const _kinds = ['ovpn', 'forti', 'wg'];
+const _wgConf = '[Interface]\nPrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\nAddress = 10.66.66.2/32\nDNS = 1.1.1.1\n\n'
+    '[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\nEndpoint = vpn.hawaizen.iq:51820\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 25\n';
+const _wgProfile = {'saved': true, 'status': 'up', 'has_auth': false, 'kind': 'wg', 'host': 'vpn.hawaizen.iq', 'port': 51820, 'address': '10.66.66.2/32'};
 
 Map<String, dynamic> _status({
   Map<String, dynamic>? company,
@@ -23,10 +30,12 @@ Map<String, dynamic> _status({
   Map<String, dynamic>? profile,
   bool reverse = false,
   Map<String, dynamic>? lastTest,
+  List<String>? kinds,
 }) =>
     {
       'success': true,
       'data': {
+        if (kinds != null) 'kinds': kinds,
         'company_tunnel': company,
         'auto_link': auto,
         'main': main,
@@ -83,6 +92,21 @@ void main() {
     expect((ovpn.isForti, ovpn.fortiWhere), (false, ''));
     expect(of(_status(profile: {'saved': true, 'has_auth': true})).isForti, false, reason: 'خادمٌ أقدم');
     expect(of(_status()).isForti, false);
+  });
+
+  test('WireGuard (١٠ ديسمبر): الخادم يقول ما يقبله (kinds)، والمحفوظ بنقطة خادمه وعنوانه؛ خادمٌ أقدم ⇒ لا WireGuard', () {
+    ConnVpnStatus of(Map<String, dynamic> j) => ConnVpnStatus.fromJson(Map<String, dynamic>.from(j['data'] as Map));
+    final w = of(_status(kinds: _kinds, profile: _wgProfile));
+    expect((w.isWg, w.isForti, w.wgWhere, w.wgAddress, w.wgSupported, w.canTest), (true, false, 'vpn.hawaizen.iq:51820', '10.66.66.2/32', true, true));
+    expect(of(_status(kinds: _kinds, profile: {'saved': true, 'kind': 'wg', 'host': 'wg.co.iq'})).wgWhere, 'wg.co.iq:51820', reason: 'منفذ WireGuard المعتاد');
+    final old = of(_status());
+    expect(old.kinds, isEmpty, reason: 'خادمٌ أقدم بلا الحقل');
+    expect((old.wgSupported, old.isWg), (false, false));
+    expect(of(_status(kinds: ['ovpn', 'forti'])).wgSupported, false);
+    final f = of(_status(kinds: _kinds, profile: {'saved': true, 'kind': 'forti', 'host': '199.74.190.100', 'port': 4433}));
+    expect((f.isWg, f.isForti), (false, true));
+    final a = ConnVpnAnalysis.fromJson({'ok': false, 'errors': ['هذا ملفّ WireGuard لا OpenVPN'], 'servers': 0, 'kind': 'wg'});
+    expect((a.isWg, ConnVpnAnalysis.fromJson({'ok': true, 'errors': [], 'servers': 1}).isWg), (true, false));
   });
 
   group('الشاشة', () {
@@ -201,7 +225,9 @@ void main() {
       expect(find.text('فورتي محفوظ مشفّراً'), findsOneWidget);
       expect(find.textContaining('199.74.190.100:4433'), findsOneWidget);
       expect(find.textContaining('agent.1'), findsOneWidget);
-      expect(find.text('أو ارفع ملفّ OpenVPN بدلاً منه'), findsOneWidget);
+      expect(find.text('أو بدلاً منه:'), findsOneWidget);
+      expect(find.text('ملفّ OpenVPN'), findsOneWidget);
+      expect(find.textContaining('WireGuard'), findsNothing, reason: 'خادمٌ أقدم بلا kinds ⇒ لا رابط WireGuard');
       expect(find.text('فحص الاتصال'), findsOneWidget);
       await simDrain(t);
     });
@@ -240,13 +266,16 @@ void main() {
       await simDrain(t);
     });
 
-    testWidgets('ملفّ OpenVPN المحفوظ: كما كان (✎ واستبدال) + «أو فورتي (FortiClient) بدلاً منه» يفتح نموذجاً فارغاً', (t) async {
+    testWidgets('ملفّ OpenVPN المحفوظ: كما كان (✎ واستبدال) + «أو بدلاً منه: فورتي» يفتح نموذجاً فارغاً', (t) async {
       server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(profile: {'saved': true, 'has_auth': true, 'user': 'u1', 'kind': 'ovpn'}));
       await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
       await t.pumpAndSettle();
       expect(find.textContaining('ملفّك محفوظ مشفّراً'), findsOneWidget);
       expect(find.text('استبدال'), findsOneWidget);
-      await t.tap(find.text('أو فورتي (FortiClient) بدلاً منه'));
+      expect(find.text('أو بدلاً منه:'), findsOneWidget);
+      expect(find.text('ملفّ OpenVPN'), findsNothing, reason: 'المحفوظ OpenVPN');
+      expect(find.textContaining('WireGuard'), findsNothing, reason: 'خادمٌ أقدم بلا kinds');
+      await t.tap(find.text('فورتي (FortiClient)'));
       await t.pumpAndSettle();
       String text(String label) => t.widget<TextField>(find.widgetWithText(TextField, label)).controller!.text;
       expect((text('عنوان الخادم'), text('اليوزر')), ('', ''), reason: 'المحفوظ ليس فورتي ⇒ لا يُملأ بيوزر الملفّ');
@@ -372,6 +401,145 @@ void main() {
       await simDrain(t);
     });
 
+    testWidgets('WireGuard: زرٌّ ثالث حين يقبله الخادم ⇒ نموذج اللصق ⇒ الرفض أحمرُ يبقى ⇒ الحفظ يرسل kind:wg والنصّ كما لُصق ⇒ «WireGuard محفوظ مشفّراً»', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(kinds: _kinds));
+      server.reply('PUT', '/api/v2/conn-vpn/profile', 400, {
+        'success': false, 'code': 'BAD_WG', 'message': 'إعداد WireGuard مرفوض: المفتاح العامّ للخادم (PublicKey) بقسم [Peer] مفقودٌ أو غير صالح',
+      });
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      expect(find.text('فورتي (FortiClient)'), findsOneWidget);
+      await t.tap(find.text('WireGuard'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('الصق نصّ ملفّ الإعداد'), findsOneWidget);
+      expect(find.textContaining('المفتاح نفسه لا يشتغل من جهازين معاً'), findsOneWidget);
+      expect(find.textContaining('المحفوظ لا يُعرض'), findsNothing, reason: 'لا محفوظ بعد');
+      expect(find.text('فورتي (FortiClient)'), findsNothing, reason: 'النموذج مكان الأزرار');
+      SheetFooterBar save() => t.widget<SheetFooterBar>(find.byType(SheetFooterBar));
+      expect(save().enabled, false, reason: 'الحقل فارغ');
+      await t.enterText(find.byKey(const ValueKey('wg-conf')), _wgConf);
+      await t.pump();
+      expect(save().enabled, true);
+      await t.ensureVisible(find.byType(SheetFooterBar));
+      await t.tap(find.text('احفظ'));
+      await t.pumpAndSettle();
+      expect(server.bodies('PUT', '/api/v2/conn-vpn/profile').single, {'kind': 'wg', 'conf': _wgConf}, reason: 'النصّ كما لُصق — الخادم يتحقّق وينظّف');
+      final box = find.byKey(const ValueKey('vpn-save-error'));
+      expect(find.descendant(of: box, matching: find.textContaining('PublicKey')), findsOneWidget);
+      await t.pump(const Duration(seconds: 8));
+      await t.pumpAndSettle();
+      expect(box, findsOneWidget, reason: 'يبقى حتى المحاولة التالية');
+      expect(find.textContaining('الصق نصّ ملفّ الإعداد'), findsOneWidget, reason: 'الرفض لا يغلق النموذج');
+      server.reply('PUT', '/api/v2/conn-vpn/profile', 200, {
+        'success': true, 'message': 'حُفظ مشفّراً — جرّب «فحص الاتصال»', 'data': {'kind': 'wg', 'host': 'vpn.hawaizen.iq', 'port': 51820, 'address': '10.66.66.2/32'},
+      });
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(kinds: _kinds, profile: _wgProfile));
+      await t.ensureVisible(find.byType(SheetFooterBar));
+      await t.tap(find.text('احفظ'));
+      await t.pumpAndSettle();
+      expect(box, findsNothing);
+      expect(find.text('WireGuard محفوظ مشفّراً'), findsOneWidget);
+      expect(find.textContaining('vpn.hawaizen.iq:51820'), findsOneWidget);
+      expect(find.text('أو بدلاً منه:'), findsOneWidget);
+      expect(find.text('ملفّ OpenVPN'), findsOneWidget);
+      expect(find.text('فورتي (FortiClient)'), findsOneWidget);
+      expect(find.text('WireGuard'), findsNothing, reason: 'المحفوظ WireGuard ⇒ لا رابط له');
+      expect(find.text('فحص الاتصال'), findsOneWidget);
+      await simDrain(t);
+    });
+
+    testWidgets('خادمٌ أقدم بلا kinds: لا WireGuard زرّاً ولا رابطاً — الشاشة كما كانت', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status());
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      expect(find.text('فورتي (FortiClient)'), findsOneWidget);
+      expect(find.textContaining('WireGuard'), findsNothing);
+      await simDrain(t);
+    });
+
+    testWidgets('ملفّ OpenVPN المحفوظ وخادمٌ يقبل WireGuard: «أو بدلاً منه: فورتي · WireGuard» — رابط WireGuard يفتح نموذجه', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(kinds: _kinds, profile: {'saved': true, 'has_auth': true, 'user': 'u1', 'kind': 'ovpn'}));
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      expect(find.text('ملفّ OpenVPN'), findsNothing);
+      await t.tap(find.text('WireGuard'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('الصق نصّ ملفّ الإعداد'), findsOneWidget);
+      expect(find.textContaining('المحفوظ لا يُعرض'), findsNothing, reason: 'المحفوظ ليس WireGuard');
+      expect(find.textContaining('ملفّك محفوظ مشفّراً'), findsNothing, reason: 'النموذج مكان سطر المحفوظ');
+      await t.tap(find.text('إلغاء'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('ملفّك محفوظ مشفّراً'), findsOneWidget);
+      await simDrain(t);
+    });
+
+    testWidgets('WireGuard المحفوظ: «استبدال» يفتح النموذج فارغاً (المفتاح الخاصّ لا يُعرض) و«إلغاء» يرجع؛ الحذف باسمه', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(kinds: _kinds, profile: _wgProfile));
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      expect(find.text('WireGuard محفوظ مشفّراً'), findsOneWidget);
+      expect(find.textContaining('ارفع ملفّ VPN'), findsNothing);
+      await t.tap(find.byTooltip('استبدال إعداد WireGuard'));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(find.byKey(const ValueKey('wg-conf'))).controller!.text, '');
+      expect(find.textContaining('المحفوظ لا يُعرض لأنّ فيه المفتاح الخاصّ'), findsOneWidget);
+      expect(t.widget<SheetFooterBar>(find.byType(SheetFooterBar)).enabled, false);
+      await t.tap(find.text('إلغاء'));
+      await t.pumpAndSettle();
+      expect(find.text('WireGuard محفوظ مشفّراً'), findsOneWidget);
+      await t.tap(find.byTooltip('حذف'));
+      await t.pumpAndSettle();
+      expect(find.text('حذف إعداد WireGuard؟'), findsOneWidget);
+      await t.tap(find.text('إلغاء').last);
+      await t.pumpAndSettle();
+      expect(server.calls('DELETE', '/api/v2/conn-vpn/profile'), isEmpty);
+      await simDrain(t);
+    });
+
+    testWidgets('ملفّ WireGuard من «ارفع ملفّ VPN»: الخادم يعرفه ⇒ نموذج WireGuard بنصّه لا «الملفّ مرفوض»', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(kinds: _kinds));
+      server.reply('POST', '/api/v2/conn-vpn/analyze', 200, {
+        'success': true,
+        'data': {'ok': false, 'errors': ['هذا ملفّ WireGuard لا OpenVPN — اضغط «WireGuard» وارفعه هناك'], 'servers': 0,
+          'needs_auth': false, 'embedded_auth': false, 'needs_key_password': false, 'kind': 'wg'},
+      });
+      final before = FileSelectorPlatform.instance;
+      FileSelectorPlatform.instance = _FakePicker(name: 'wg0.conf', text: _wgConf);
+      addTearDown(() => FileSelectorPlatform.instance = before);
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('ارفع ملفّ VPN'));
+      await t.pumpAndSettle();
+      expect(server.bodies('POST', '/api/v2/conn-vpn/analyze').single['ovpn'], _wgConf);
+      expect(find.textContaining('الملفّ مرفوض'), findsNothing);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('wg-conf'))).controller!.text, _wgConf);
+      expect(t.widget<SheetFooterBar>(find.byType(SheetFooterBar)).enabled, true);
+      await simDrain(t);
+    });
+
+    testWidgets('«اختر ملفّ .conf» داخل النموذج يملأ الحقل بنصّه؛ ملفٌّ أكبر من حدّ الخادم ⇒ السبب أحمر والحقل كما هو', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(kinds: _kinds));
+      final before = FileSelectorPlatform.instance;
+      final picker = _FakePicker(name: 'wg0.conf', text: _wgConf);
+      FileSelectorPlatform.instance = picker;
+      addTearDown(() => FileSelectorPlatform.instance = before);
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      await t.tap(find.text('WireGuard'));
+      await t.pumpAndSettle();
+      await t.tap(find.textContaining('اختر ملفّ'));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(find.byKey(const ValueKey('wg-conf'))).controller!.text, _wgConf);
+      expect(server.calls('POST', '/api/v2/conn-vpn/analyze'), isEmpty, reason: 'لا تحليل هنا — الحفظ يتحقّق');
+      picker.text = 'x' * (9 * 1024);
+      await t.tap(find.textContaining('اختر ملفّ'));
+      await t.pumpAndSettle();
+      expect(find.descendant(of: find.byKey(const ValueKey('vpn-save-error')), matching: find.textContaining('أكبر من المعقول لإعداد WireGuard')),
+          findsOneWidget);
+      expect(t.widget<TextField>(find.byKey(const ValueKey('wg-conf'))).controller!.text, _wgConf, reason: 'الكبير لا يحلّ محلّ ما في الحقل');
+      await simDrain(t);
+    });
+
     // ٣٢٠ بخطٍّ مكبّر (١٫٣) فاتحاً وداكناً: النموذج مفتوحاً وسطر المحفوظ بعنوانٍ ويوزرٍ طويلين — فيضٌ (RenderFlex) يُسقط الاختبار
     Widget big(BuildContext c) =>
         MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: const ConnVpnScreen());
@@ -399,6 +567,31 @@ void main() {
         expect(t.takeException(), isNull);
         await simDrain(t);
       });
+      testWidgets('WireGuard @320 ×1.3 ${dark ? 'داكن' : 'فاتح'}: الأزرار الثلاثة بلا فيض', (t) async {
+        server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(kinds: _kinds));
+        await pumpSim(t, SimVariant(320, dark: dark), home: big);
+        await t.pumpAndSettle();
+        expect(find.text('WireGuard'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await simDrain(t);
+      });
+      testWidgets('WireGuard @320 ×1.3 ${dark ? 'داكن' : 'فاتح'}: المحفوظ بنقطةٍ طويلة و«أو بدلاً منه» ثمّ «استبدال» بنصّه — بلا فيض', (t) async {
+        server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(kinds: _kinds, profile: {
+          'saved': true, 'kind': 'wg', 'host': 'vpn.horizon-company-iraq-north.net', 'port': 51820, 'address': '10.66.66.2/32',
+        }));
+        await pumpSim(t, SimVariant(320, dark: dark), home: big);
+        await t.pumpAndSettle();
+        expect(find.text('WireGuard محفوظ مشفّراً'), findsOneWidget);
+        expect(find.text('أو بدلاً منه:'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await t.tap(find.byTooltip('استبدال إعداد WireGuard'));
+        await t.pumpAndSettle();
+        await t.enterText(find.byKey(const ValueKey('wg-conf')), _wgConf);
+        await t.pump();
+        expect(find.textContaining('المحفوظ لا يُعرض'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await simDrain(t);
+      });
     }
 
     testWidgets('نفق الشركة: «مربوطة» بلا رفع؛ الاتصال العكسي يُرسل enabled', (t) async {
@@ -420,9 +613,13 @@ void main() {
 }
 
 
-/// منتقي ملفّاتٍ وهميّ: «ارفع ملفّ VPN» يعيد ملفّ OpenVPN صغيراً.
+/// منتقي ملفّاتٍ وهميّ: «ارفع ملفّ VPN» يعيد ملفّ OpenVPN صغيراً (أو ما يُعطى: ملفّ WireGuard).
 class _FakePicker extends FileSelectorPlatform {
+  _FakePicker({this.name = 'client.ovpn', this.text = 'client\nremote vpn.co.iq 1194\n'});
+  final String name;
+  String text;
+
   @override
   Future<XFile?> openFile({List<XTypeGroup>? acceptedTypeGroups, String? initialDirectory, String? confirmButtonText}) async =>
-      XFile.fromData(Uint8List.fromList(utf8.encode('client\nremote vpn.co.iq 1194\n')), name: 'client.ovpn');
+      XFile.fromData(Uint8List.fromList(utf8.encode(text)), name: name);
 }
