@@ -45,6 +45,17 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
   final _fUser = TextEditingController();
   final _fPass = TextEditingController();
 
+  /// سبب رفض الحفظ (ملفّ OpenVPN أو فورتي) بنصّ الخادم — يبقى ظاهراً بالأحمر داخل النموذج حتى المحاولة التالية أو إغلاقه (المالك ١٠ ديسمبر:
+  /// «خلّي السبب يبقى ظاهر» — كان إشعاراً يختفي فلا يُعرف لماذا لم يُحفظ: منفذ 443 بدل 4433).
+  String? _saveErr;
+
+  /// بعد حفظ VPN جديد: نتيجة الفحص المحفوظة بالخادم تخصّ الطريق القديم ⇒ لا تُعرض حتى فحصٍ جديد (المالك ١٠ ديسمبر: ظهرت «لم يتّصل
+  /// حسابك على سوبرنت الثالث» بعد حفظ فورتي فظُنّت نتيجته).
+  bool _hideLast = false;
+
+  /// سبب تعذّر «فحص الاتصال» (مثل «انتظر دقيقة بين فحصٍ وآخر») — يبقى مكان النتيجة حتى الفحص التالي بدل إشعارٍ يختفي.
+  String? _testErr;
+
   @override
   void initState() {
     super.initState();
@@ -98,6 +109,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     _fPass.clear();
     setState(() {
       _fortiOpen = false;
+      _saveErr = null;
       _busy = 'analyze';
       _ovpn = text;
       _fileName = f.name;
@@ -123,7 +135,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
 
   Future<void> _save() async {
     if (!_canSave) return;
-    setState(() => _busy = 'save');
+    setState(() {
+      _busy = 'save';
+      _saveErr = null;
+    });
     final r = await ConnVpnApi.save(
       ovpn: _ovpn!,
       username: _user.text.trim(),
@@ -131,10 +146,18 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       keyPassword: _keyPass.text,
     );
     if (!mounted) return;
-    setState(() => _busy = null);
-    _say(r.message ?? (r.ok ? tl('حُفظ الملفّ مشفّراً') : tl('تعذّر الحفظ')));
+    setState(() {
+      _busy = null;
+      if (!r.ok) _saveErr = r.message ?? tl('تعذّر الحفظ');
+    });
+    if (r.ok) _say(r.message ?? tl('حُفظ الملفّ مشفّراً'));
     if (r.ok) {
       _cancel();
+      setState(() {
+        _test = null;
+        _testErr = null;
+        _hideLast = true;
+      });
       await _load();
     }
   }
@@ -144,6 +167,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       _ovpn = null;
       _analysis = null;
       _fileName = '';
+      _saveErr = null;
     });
     _pass.clear();
     _keyPass.clear();
@@ -157,12 +181,18 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     _fPort.text = st.isForti && st.fortiPort != null ? '${st.fortiPort}' : '';
     _fUser.text = st.isForti ? (st.profileUser ?? '') : '';
     _fPass.clear();
-    setState(() => _fortiOpen = true);
+    setState(() {
+      _fortiOpen = true;
+      _saveErr = null;
+    });
   }
 
   void _closeForti() {
     _fPass.clear();
-    setState(() => _fortiOpen = false);
+    setState(() {
+      _fortiOpen = false;
+      _saveErr = null;
+    });
   }
 
   bool _canSaveForti(ConnVpnStatus st) =>
@@ -170,14 +200,24 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
 
   Future<void> _saveForti(ConnVpnStatus st) async {
     if (!_canSaveForti(st)) return;
-    setState(() => _busy = 'forti');
+    setState(() {
+      _busy = 'forti';
+      _saveErr = null;
+    });
     final r = await ConnVpnApi.saveForti(host: _fHost.text, port: _fPort.text, username: _fUser.text, password: _fPass.text);
     if (!mounted) return;
-    setState(() => _busy = null);
-    _say(r.message ?? (r.ok ? tl('حُفظ مشفّراً — جرّب «فحص الاتصال»') : tl('تعذّر الحفظ')));
+    setState(() {
+      _busy = null;
+      if (!r.ok) _saveErr = r.message ?? tl('تعذّر الحفظ');
+    });
+    if (r.ok) _say(r.message ?? tl('حُفظ مشفّراً — جرّب «فحص الاتصال»'));
     if (r.ok) {
       _closeForti();
-      setState(() => _test = null);
+      setState(() {
+        _test = null;
+        _testErr = null;
+        _hideLast = true;
+      });
       await _load();
     }
   }
@@ -201,6 +241,9 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     setState(() {
       _busy = null;
       _test = null;
+      _testErr = null;
+      // حُذف الطريق ⇒ آخر نتيجةٍ محفوظة تخصّ المحذوف
+      if (r.ok) _hideLast = true;
     });
     if (!r.ok) _say(r.message ?? tl('تعذّر الحذف'));
     await _load();
@@ -210,14 +253,17 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
     setState(() {
       _busy = 'test';
       _test = null;
+      _testErr = null;
     });
     final r = await ConnVpnApi.test();
     if (!mounted) return;
     setState(() {
       _busy = null;
       _test = r.result;
+      if (r.result != null) _hideLast = false;
+      // تعذّر الفحص نفسه (رفضٌ أو انقطاع) ⇒ السبب مكان النتيجة — لا نتيجةٌ قديمة توهم أنّها الجديدة
+      if (r.result == null) _testErr = r.message ?? tl('تعذّر الفحص');
     });
-    if (r.result == null) _say(r.message ?? tl('تعذّر الفحص'));
     await _load();
   }
 
@@ -311,7 +357,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
   }
 
   List<Widget> _body(ConnVpnStatus st) {
-    final shown = _test ?? st.lastTest;
+    final shown = _test ?? (_hideLast ? null : st.lastTest);
     // ملفٌّ يُحلَّل أو نموذج فورتي مفتوح ⇒ تختفي الملاحظات وسطر المحفوظ وأزرار الإضافة
     final editing = _analysis != null || _fortiOpen;
     return [
@@ -470,7 +516,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           label: Text(_busy == 'test' ? tl('يفحص… (قد يأخذ دقيقة)') : tl('فحص الاتصال')),
           style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
         ),
-        if (shown != null && _busy != 'test') ...[
+        if (_testErr != null && _busy != 'test') ...[
+          const SizedBox(height: Sp.sm),
+          _saveErrBox(_testErr!, key: const ValueKey('vpn-test-error')),
+        ] else if (shown != null && _busy != 'test') ...[
           const SizedBox(height: Sp.sm),
           _box(
             color: shown.connected ? AppColors.successSoftBg : AppColors.dangerSoftBg,
@@ -581,6 +630,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             ].join(' '),
             style: AppType.micro(color: AppColors.textMid),
           ),
+          if (_saveErr != null) ...[const SizedBox(height: Sp.sm), _saveErrBox(_saveErr!)],
           const SizedBox(height: Sp.md),
           Row(children: [
             Expanded(
@@ -618,6 +668,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             Text(tl('مفتاح هذا الملفّ مشفّر — غير كلمة مرور الدخول (تعطيك إيّاها شركتك مع الملفّ).'),
                 style: AppType.micro(color: AppColors.textMid)),
           ],
+          if (_saveErr != null) ...[const SizedBox(height: Sp.sm), _saveErrBox(_saveErr!)],
           const SizedBox(height: Sp.md),
           Row(children: [
             Expanded(
@@ -657,6 +708,27 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             borderSide: BorderSide(color: AppColors.borderSoft),
           ),
           isDense: true,
+        ),
+      );
+
+  /// سبب رفض الحفظ — أحمر فوق «احفظ»، يبقى حتى المحاولة التالية (قارئ الشاشة يقرؤه حين يظهر).
+  Widget _saveErrBox(String msg, {Key key = const ValueKey('vpn-save-error')}) => Semantics(
+        liveRegion: true,
+        child: _box(
+          color: AppColors.dangerSoftBg,
+          border: AppColors.dangerSoftBorder,
+          child: Row(
+            key: key,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(LucideIcons.circleAlert300, size: 16, color: AppColors.dangerOnSoft),
+              ),
+              const SizedBox(width: Sp.xs),
+              Expanded(child: Text(msg, style: AppType.body(color: AppColors.dangerOnSoft))),
+            ],
+          ),
         ),
       );
 

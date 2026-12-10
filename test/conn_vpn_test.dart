@@ -1,3 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+// منتقي الملفّات الوهميّ — الحزمة تأتي مع file_selector (لا تبعيّة جديدة بالـpubspec)
+// ignore: depend_on_referenced_packages
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/conn_vpn_api.dart';
@@ -248,6 +254,124 @@ void main() {
       await simDrain(t);
     });
 
+    testWidgets('رفض الحفظ (المالك ١٠ ديسمبر: «خلّي السبب يبقى ظاهر»): السبب أحمر فوق «احفظ» ويبقى بعد زوال الإشعارات، ويزول بحفظٍ ناجح', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status());
+      server.reply('PUT', '/api/v2/conn-vpn/profile', 400,
+          {'success': false, 'code': 'UNREACHABLE', 'message': 'ما وصلنا خادم فورتي 199.74.190.100:443 — تأكّد من العنوان والمنفذ (وقد تحجب شركتك الاتّصال من خارج العراق)'});
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      await t.tap(find.text('فورتي (FortiClient)'));
+      await t.pumpAndSettle();
+      await t.enterText(find.widgetWithText(TextField, 'عنوان الخادم'), '199.74.190.100');
+      await t.enterText(find.widgetWithText(TextField, 'المنفذ'), '443');
+      await t.enterText(find.widgetWithText(TextField, 'اليوزر'), 'a10@zz');
+      await t.enterText(find.widgetWithText(TextField, 'كلمة المرور'), '1');
+      await t.pump();
+      expect(find.byKey(const ValueKey('vpn-save-error')), findsNothing);
+      await t.ensureVisible(find.byType(SheetFooterBar));
+      await t.tap(find.text('احفظ'));
+      await t.pumpAndSettle();
+      final box = find.byKey(const ValueKey('vpn-save-error'));
+      expect(box, findsOneWidget);
+      expect(find.descendant(of: box, matching: find.textContaining('199.74.190.100:443')), findsOneWidget);
+      expect(find.byType(SnackBar), findsNothing, reason: 'السبب بمكانه — لا إشعارٌ يختفي');
+      await t.pump(const Duration(seconds: 8));
+      await t.pumpAndSettle();
+      expect(box, findsOneWidget, reason: 'يبقى حتى المحاولة التالية');
+      // تعديل الحقل لا يُسقطه (مرجعٌ وهو يصحّح المنفذ)؛ والمحاولة التالية الناجحة تُغلق النموذج والسبب معه
+      await t.enterText(find.widgetWithText(TextField, 'المنفذ'), '4433');
+      await t.pump();
+      expect(box, findsOneWidget);
+      server.reply('PUT', '/api/v2/conn-vpn/profile', 200, {'success': true, 'message': 'حُفظ مشفّراً — جرّب «فحص الاتصال»', 'data': {'kind': 'forti'}});
+      server.reply('GET', '/api/v2/conn-vpn/status', 200,
+          _status(profile: {'saved': true, 'has_auth': true, 'user': 'a10@zz', 'kind': 'forti', 'host': '199.74.190.100', 'port': 4433}));
+      await t.ensureVisible(find.byType(SheetFooterBar));
+      await t.tap(find.text('احفظ'));
+      await t.pumpAndSettle();
+      expect(box, findsNothing);
+      expect(find.text('فورتي محفوظ مشفّراً'), findsOneWidget);
+      expect(server.bodies('PUT', '/api/v2/conn-vpn/profile').last['port'], '4433');
+      await simDrain(t);
+    });
+
+    testWidgets('بعد حفظ VPN جديد: نتيجة الفحص القديمة لا تُعرض (تخصّ الطريق القديم)، ورفض الفحص «انتظر دقيقة…» يبقى مكان النتيجة', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(auto: {'label': 'سوبرنت الثالث (VPN-ALL)', 'user': '@poox'}, lastTest: {
+        'connected': false, 'message': 'لم يتّصل حسابك على سوبرنت الثالث (VPN-ALL) (جُرّب @poox ثمّ poox) — ارفع ملفّك بيوزرك', 'at_ms': 1,
+      }));
+      server.reply('PUT', '/api/v2/conn-vpn/profile', 200, {'success': true, 'message': 'حُفظ مشفّراً — جرّب «فحص الاتصال»', 'data': {'kind': 'forti'}});
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      expect(find.textContaining('لم يتّصل حسابك'), findsOneWidget, reason: 'قبل الحفظ تُعرض آخر نتيجة كما كانت');
+      await t.tap(find.text('فورتي (FortiClient)'));
+      await t.pumpAndSettle();
+      await t.enterText(find.widgetWithText(TextField, 'عنوان الخادم'), '199.74.190.100');
+      await t.enterText(find.widgetWithText(TextField, 'المنفذ'), '4433');
+      await t.enterText(find.widgetWithText(TextField, 'اليوزر'), 'a10@zz');
+      await t.enterText(find.widgetWithText(TextField, 'كلمة المرور'), '1');
+      await t.pump();
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status(
+          profile: {'saved': true, 'has_auth': true, 'user': 'a10@zz', 'kind': 'forti', 'host': '199.74.190.100', 'port': 4433},
+          lastTest: {'connected': false, 'message': 'لم يتّصل حسابك على سوبرنت الثالث (VPN-ALL) (جُرّب @poox ثمّ poox) — ارفع ملفّك بيوزرك', 'at_ms': 1}));
+      await t.ensureVisible(find.byType(SheetFooterBar));
+      await t.tap(find.text('احفظ'));
+      await t.pumpAndSettle();
+      expect(find.text('فورتي محفوظ مشفّراً'), findsOneWidget);
+      expect(find.textContaining('لم يتّصل حسابك'), findsNothing, reason: 'نتيجة الطريق القديم لا تُنسب لفورتي');
+      // الفحص يُرفض (دقيقة بين فحصين): السبب يبقى مكان النتيجة بعد زوال أيّ إشعار
+      server.reply('POST', '/api/v2/conn-vpn/test', 429, {'success': false, 'message': 'انتظر دقيقة بين فحصٍ وآخر'});
+      await t.ensureVisible(find.text('فحص الاتصال'));
+      await t.tap(find.text('فحص الاتصال'));
+      await t.pumpAndSettle();
+      final err = find.byKey(const ValueKey('vpn-test-error'));
+      expect(err, findsOneWidget);
+      expect(find.descendant(of: err, matching: find.text('انتظر دقيقة بين فحصٍ وآخر')), findsOneWidget);
+      await t.pump(const Duration(seconds: 8));
+      await t.pumpAndSettle();
+      expect(err, findsOneWidget);
+      expect(find.textContaining('لم يتّصل حسابك'), findsNothing);
+      // فحصٌ ناجح بعدها ⇒ نتيجته مكان السبب
+      server.reply('POST', '/api/v2/conn-vpn/test', 200, {'success': true, 'data': {'test_id': 'f1'}});
+      server.reply('GET', '/api/v2/conn-vpn/test/f1', 200, {
+        'success': true,
+        'data': {'state': 'done', 'result': {'connected': true, 'message': 'اتّصل ✓ — وصل 3 من 4 من مشتركيك، وقُرئ جهاز 2', 'at_ms': 2}},
+      });
+      await t.tap(find.text('فحص الاتصال'));
+      await t.pump(const Duration(seconds: 3));
+      await t.pumpAndSettle();
+      expect(err, findsNothing);
+      expect(find.textContaining('اتّصل ✓'), findsOneWidget);
+      await simDrain(t);
+    });
+
+    testWidgets('رفض حفظ ملفّ OpenVPN كذلك: السبب أحمر فوق «احفظ» ويبقى، و«إلغاء» يُسقطه', (t) async {
+      server.reply('GET', '/api/v2/conn-vpn/status', 200, _status());
+      server.reply('POST', '/api/v2/conn-vpn/analyze', 200,
+          {'success': true, 'data': {'ok': true, 'errors': [], 'servers': 1, 'needs_auth': false, 'embedded_auth': true, 'needs_key_password': false}});
+      server.reply('PUT', '/api/v2/conn-vpn/profile', 400, {'success': false, 'message': 'الملفّ مرفوض: شهادة الخادم منتهية (2024-01-01)'});
+      // اختيار الملفّ من النظام: منتقٍ وهميّ يعيد ملفّاً صغيراً (لا نافذة نظام في الاختبار)
+      final before = FileSelectorPlatform.instance;
+      FileSelectorPlatform.instance = _FakePicker();
+      addTearDown(() => FileSelectorPlatform.instance = before);
+      await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
+      await t.pumpAndSettle();
+      await t.tap(find.text('ارفع ملفّ VPN (‎.ovpn)'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('الملفّ سليم'), findsOneWidget);
+      await t.ensureVisible(find.byType(SheetFooterBar));
+      await t.tap(find.text('احفظ'));
+      await t.pumpAndSettle();
+      final box = find.byKey(const ValueKey('vpn-save-error'));
+      expect(box, findsOneWidget);
+      expect(find.descendant(of: box, matching: find.textContaining('شهادة الخادم منتهية')), findsOneWidget);
+      await t.pump(const Duration(seconds: 8));
+      await t.pumpAndSettle();
+      expect(box, findsOneWidget);
+      await t.tap(find.text('إلغاء'));
+      await t.pumpAndSettle();
+      expect(box, findsNothing);
+      await simDrain(t);
+    });
+
     // ٣٢٠ بخطٍّ مكبّر (١٫٣) فاتحاً وداكناً: النموذج مفتوحاً وسطر المحفوظ بعنوانٍ ويوزرٍ طويلين — فيضٌ (RenderFlex) يُسقط الاختبار
     Widget big(BuildContext c) =>
         MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: const ConnVpnScreen());
@@ -293,4 +417,12 @@ void main() {
       await simDrain(t);
     });
   });
+}
+
+
+/// منتقي ملفّاتٍ وهميّ: «ارفع ملفّ VPN» يعيد ملفّ OpenVPN صغيراً.
+class _FakePicker extends FileSelectorPlatform {
+  @override
+  Future<XFile?> openFile({List<XTypeGroup>? acceptedTypeGroups, String? initialDirectory, String? confirmButtonText}) async =>
+      XFile.fromData(Uint8List.fromList(utf8.encode('client\nremote vpn.co.iq 1194\n')), name: 'client.ovpn');
 }
