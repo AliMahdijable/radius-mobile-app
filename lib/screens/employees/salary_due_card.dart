@@ -83,7 +83,7 @@ class SalaryDueCard extends StatelessWidget {
                 children: [
                   Text(
                     r.active ? r.name : tl('{0} (موقوف)', [r.name]),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppType.bodyBold(color: AppColors.textHi),
                   ),

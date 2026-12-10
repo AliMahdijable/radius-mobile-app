@@ -349,9 +349,9 @@ class _TowerPlaceScreenState extends State<TowerPlaceScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(a.device.name,
-                style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 1, overflow: TextOverflow.ellipsis),
+                style: AppType.cardTitleBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
             if ((a.device.model ?? '').isNotEmpty)
-              Text(iso(a.device.model!), style: AppType.muted(color: AppColors.textMid), maxLines: 1),
+              Text(iso(a.device.model!), style: AppType.muted(color: AppColors.textMid), maxLines: 2, overflow: TextOverflow.ellipsis),
             Text(tl('الشكل: {0} · {1}', [TowerText.shape(shape), from]), style: AppType.muted(color: AppColors.textMid)),
           ]),
         ),

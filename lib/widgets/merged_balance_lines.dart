@@ -103,7 +103,7 @@ class _CompanyTile extends StatelessWidget {
           const SizedBox(width: Sp.x6),
           Expanded(
             child: Text(n.brand,
-                maxLines: 1,
+                maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 12.5, fontWeight: FontWeight.w700)),
           ),
@@ -112,7 +112,7 @@ class _CompanyTile extends StatelessWidget {
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 14),
             child: Text(iso(n.account!),
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 11)),
+                maxLines: 3, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 11)),
           ),
         const SizedBox(height: Sp.x6),
         ...body,
@@ -204,13 +204,13 @@ class _CompanyLine extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text(n.brand,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.label(color: AppColors.textHi)
                     .copyWith(fontSize: fontSize - 1, fontWeight: FontWeight.w600)),
             if (n.account != null)
               Text(iso(n.account!),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: fontSize - 2.5)),
           ]),

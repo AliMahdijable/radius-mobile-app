@@ -488,7 +488,7 @@ class _ElTopupSheetState extends State<_ElTopupSheet> {
           const SizedBox(width: 6),
           Expanded(
             child: Text(text,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w600)),
           ),

@@ -546,12 +546,16 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
             child: Row(children: [
               Icon(LucideIcons.fileLock300, size: 18, color: AppColors.brand),
               const SizedBox(width: Sp.sm),
+              // ١٠ ديسمبر (المالك: «صلحه حبي ابحث وين تنقص الشاشات»): كان سطراً بـ«…» يُقصّ على ٣٢٠ («ملفّك محفو…») — الاسم سطرٌ واليوزر
+              // تحته، يلتفّان ولا يُقصّان، و«استبدال» أيقونةٌ بتلميحها كفورتي وWireGuard
               Expanded(
-                child: Text(
-                    tl('ملفّك محفوظ مشفّراً{0}', [st.profileUser != null ? tl(' · اليوزر {0}', [st.profileUser]) : st.profileHasAuth ? tl(' مع اليوزر وكلمة المرور') : '']),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppType.body(color: AppColors.textHi)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tl('ملفّك محفوظ مشفّراً'), style: AppType.body(color: AppColors.textHi)),
+                  if (st.profileUser != null)
+                    Text(tl('اليوزر {0}', [iso(st.profileUser!)]), style: AppType.micro(color: AppColors.textMid))
+                  else if (st.profileHasAuth)
+                    Text(tl('مع اليوزر وكلمة المرور'), style: AppType.micro(color: AppColors.textMid)),
+                ]),
               ),
               if (st.profileHasAuth)
                 IconButton(
@@ -559,10 +563,10 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
                   onPressed: _busy == null ? () => _editCredentials(st) : null,
                   icon: Icon(LucideIcons.pencil300, size: 18, color: AppColors.textMid),
                 ),
-              TextButton.icon(
+              IconButton(
+                tooltip: tl('استبدال'),
                 onPressed: _busy == null ? _pick : null,
-                icon: const Icon(LucideIcons.upload300, size: 16),
-                label: Text(tl('استبدال')),
+                icon: Icon(LucideIcons.upload300, size: 18, color: AppColors.textMid),
               ),
               IconButton(
                 tooltip: tl('حذف'),
@@ -699,9 +703,8 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tl('WireGuard محفوظ مشفّراً'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
-              if (st.wgWhere.isNotEmpty)
-                Text(iso(st.wgWhere), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+              Text(tl('WireGuard محفوظ مشفّراً'), style: AppType.body(color: AppColors.textHi)),
+              if (st.wgWhere.isNotEmpty) Text(iso(st.wgWhere), style: AppType.micro(color: AppColors.textMid)),
             ]),
           ),
           IconButton(
@@ -747,7 +750,6 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
               alignLabelWithHint: true,
               hintText: '[Interface]\nPrivateKey = …\nAddress = 10.66.66.2/32\n\n[Peer]\nPublicKey = …\nEndpoint = vpn.example.com:51820\nAllowedIPs = 10.0.0.0/8',
               hintTextDirection: TextDirection.ltr,
-              hintMaxLines: 8,
               filled: true,
               fillColor: AppColors.surfaceInput,
               border: OutlineInputBorder(
@@ -794,12 +796,11 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tl('فورتي محفوظ مشفّراً'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textHi)),
-              if (st.fortiWhere.isNotEmpty)
-                Text(iso(st.fortiWhere), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+              // يلتفّ ولا يُقصّ (عنوانٌ أو يوزرٌ طويل على ٣٢٠ بخطٍّ مكبّر)
+              Text(tl('فورتي محفوظ مشفّراً'), style: AppType.body(color: AppColors.textHi)),
+              if (st.fortiWhere.isNotEmpty) Text(iso(st.fortiWhere), style: AppType.micro(color: AppColors.textMid)),
               if (st.profileUser != null && st.profileUser!.isNotEmpty)
-                Text(tl('اليوزر {0}', [iso(st.profileUser!)]),
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.micro(color: AppColors.textMid)),
+                Text(tl('اليوزر {0}', [iso(st.profileUser!)]), style: AppType.micro(color: AppColors.textMid)),
             ]),
           ),
           IconButton(

@@ -450,7 +450,8 @@ class MovementTile extends StatelessWidget {
       style: grouped ? AppType.micro(color: AppColors.textMid) : AppType.muted(),
       // الشكل الموحّد يلتفّ كاملاً ولا يُقصّ (كالموقع): اليوزر بعد النوع (٢٣ نوفمبر) جعل «النوع · اليوزر · الباقة · المنفّذ» ثلاثة أسطر
       // على 320 ×1.2 فكان المنفّذ يُقصّ
-      maxLines: grouped ? null : 1,
+      // ١٠ ديسمبر: والسند كذلك سطران لا سطر («سحب من الحوالات · المدير · التاريخ» كان يُقصّ على ٣٢٠ وعلى ٣٩٠ بجانب المبلغ)
+      maxLines: grouped ? null : 2,
       overflow: grouped ? null : TextOverflow.ellipsis,
     );
     // زرّ الفتح بلا معالجٍ لا يُعرض؛ والمقفل («لا صلاحيّة») لا يحتاج معالجاً.
@@ -479,7 +480,7 @@ class MovementTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppType.bodyBold(color: AppColors.textHi), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(title, style: AppType.bodyBold(color: AppColors.textHi), maxLines: 3, overflow: TextOverflow.ellipsis),
                 Row(
                   children: [
                     if (badge != null) ...[

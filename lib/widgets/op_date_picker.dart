@@ -188,7 +188,6 @@ class _OpDatePickerState extends State<OpDatePicker> {
                     child: Text(
                       OpDate.label(at),
                       style: AppType.input(),
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   Text(tl('تغيير'), style: AppType.label(color: AppColors.brandOnSoft).copyWith(fontSize: 12.5)),

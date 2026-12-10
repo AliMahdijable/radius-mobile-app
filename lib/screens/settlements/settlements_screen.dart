@@ -1270,7 +1270,7 @@ class _HistoryTile extends StatelessWidget {
                                     ? TextDecoration.lineThrough
                                     : null,
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -1288,7 +1288,7 @@ class _HistoryTile extends StatelessWidget {
                       Text(
                         settleWhen(r.cutAt, weekday: true, clock12: true),
                         style: AppType.muted(),
-                        maxLines: 1,
+                        maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],

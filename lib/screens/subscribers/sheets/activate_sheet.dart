@@ -1348,6 +1348,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         title: _offerMode ? tl('موافقة على العرض') : 'dashboard.renew_sub'.tr(),
         // «كل الشركات»: شركته مع اسمه — المال يُكتب لشركةٍ يراها قبل التأكيد
         subtitle: MergedOps.sheetSubtitle(widget.sub),
+        subtitleMaxLines: 2,
         onClose: _cardOrder != null ? _closeCard : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(

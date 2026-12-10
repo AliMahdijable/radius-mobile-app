@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../api/op_voids_api.dart';
 import '../api/pay_fixes_api.dart';
 import '../api/payment_voids_api.dart';
+import '../core/widgets/fit_line.dart';
 import '../core/widgets/permission_locked.dart';
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
@@ -38,12 +39,15 @@ class PaymentVoidBadge extends StatelessWidget {
         color: tone.softBg,
         borderRadius: BorderRadius.circular(R.pill),
       ),
-      child: Text(
-        labelOf(item),
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        style: AppType.microBold(color: tone.onSoft),
+      // تصغر ولا تُقصّ (١٠ ديسمبر — «بانتظار حسم» كانت «بانتظ…» بسطر الحركة على ٣٢٠ بجانب الوقت)
+      child: FitLine(
+        child: Text(
+          labelOf(item),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.microBold(color: tone.onSoft),
+        ),
       ),
     );
   }
@@ -127,12 +131,15 @@ class PayFixBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.pill)),
-      child: Text(
-        labelOf(item),
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        style: AppType.microBold(color: tone.onSoft),
+      // تصغر ولا تُقصّ (١٠ ديسمبر — «بانتظار حسم» كانت «بانتظ…» بسطر الحركة على ٣٢٠ بجانب الوقت)
+      child: FitLine(
+        child: Text(
+          labelOf(item),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.microBold(color: tone.onSoft),
+        ),
       ),
     );
   }
@@ -219,12 +226,15 @@ class OpVoidBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
       decoration: BoxDecoration(color: tone.softBg, borderRadius: BorderRadius.circular(R.pill)),
-      child: Text(
-        labelOf(item),
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        style: AppType.microBold(color: tone.onSoft),
+      // تصغر ولا تُقصّ (١٠ ديسمبر — «بانتظار حسم» كانت «بانتظ…» بسطر الحركة على ٣٢٠ بجانب الوقت)
+      child: FitLine(
+        child: Text(
+          labelOf(item),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.microBold(color: tone.onSoft),
+        ),
       ),
     );
   }

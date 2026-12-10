@@ -5,6 +5,7 @@ import 'dart:typed_data';
 // ignore: depend_on_referenced_packages
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/conn_vpn_api.dart';
 import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
@@ -271,7 +272,7 @@ void main() {
       await pumpSim(t, _v, home: (_) => const ConnVpnScreen());
       await t.pumpAndSettle();
       expect(find.textContaining('ملفّك محفوظ مشفّراً'), findsOneWidget);
-      expect(find.text('استبدال'), findsOneWidget);
+      expect(find.byTooltip('استبدال'), findsOneWidget);
       expect(find.text('أو بدلاً منه:'), findsOneWidget);
       expect(find.text('ملفّ OpenVPN'), findsNothing, reason: 'المحفوظ OpenVPN');
       expect(find.textContaining('WireGuard'), findsNothing, reason: 'خادمٌ أقدم بلا kinds');
@@ -543,6 +544,13 @@ void main() {
     // ٣٢٠ بخطٍّ مكبّر (١٫٣) فاتحاً وداكناً: النموذج مفتوحاً وسطر المحفوظ بعنوانٍ ويوزرٍ طويلين — فيضٌ (RenderFlex) يُسقط الاختبار
     Widget big(BuildContext c) =>
         MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: const ConnVpnScreen());
+    // ١٠ ديسمبر (المالك: «ابحث وين تنقص الشاشات وصلحها»): لا نصّ مقصوصاً بـ«…» ولا سطرٌ زائد يُخفى
+    void noCut(WidgetTester t) {
+      for (final e in find.byType(RichText).evaluate()) {
+        final ro = e.renderObject;
+        if (ro is RenderParagraph) expect(ro.didExceedMaxLines, false, reason: 'مقصوص: «${ro.text.toPlainText()}»');
+      }
+    }
     for (final dark in [false, true]) {
       testWidgets('فورتي @320 ×1.3 ${dark ? 'داكن' : 'فاتح'}: النموذج بلا فيض', (t) async {
         server.reply('GET', '/api/v2/conn-vpn/status', 200, _status());
@@ -564,6 +572,19 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text('فورتي محفوظ مشفّراً'), findsOneWidget);
         expect(find.byTooltip('تعديل إعداد فورتي'), findsOneWidget);
+        noCut(t);
+        expect(t.takeException(), isNull);
+        await simDrain(t);
+      });
+      testWidgets('ملفّ OpenVPN المحفوظ @320 ×1.3 ${dark ? 'داكن' : 'فاتح'}: «ملفّك محفوظ مشفّراً» واليوزر كاملين — لا «ملفّك محفو…»', (t) async {
+        server.reply('GET', '/api/v2/conn-vpn/status', 200,
+            _status(kinds: _kinds, profile: {'saved': true, 'has_auth': true, 'user': 'agent.horizon.north.office', 'kind': 'ovpn'}));
+        await pumpSim(t, SimVariant(320, dark: dark), home: big);
+        await t.pumpAndSettle();
+        expect(find.text('ملفّك محفوظ مشفّراً'), findsOneWidget);
+        expect(find.byTooltip('استبدال'), findsOneWidget);
+        expect(find.byTooltip('تعديل اليوزر وكلمة المرور'), findsOneWidget);
+        noCut(t);
         expect(t.takeException(), isNull);
         await simDrain(t);
       });
@@ -583,6 +604,7 @@ void main() {
         await t.pumpAndSettle();
         expect(find.text('WireGuard محفوظ مشفّراً'), findsOneWidget);
         expect(find.text('أو بدلاً منه:'), findsOneWidget);
+        noCut(t);
         expect(t.takeException(), isNull);
         await t.tap(find.byTooltip('استبدال إعداد WireGuard'));
         await t.pumpAndSettle();
