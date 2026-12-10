@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/app_status_api.dart';
 import '../../api/big_subscribers_api.dart';
 import '../../api/broadcast_api.dart';
 import '../../api/send_scope_api.dart';
@@ -204,6 +205,8 @@ class _BroadcastScreenState extends State<BroadcastScreen> with WidgetsBindingOb
     _loadScope();
     _loadChannelsInfo();
     _loadDebtCap();
+    // «حالة تطبيق المشترك» (١٠ ديسمبر): لقطة «عرض الأسماء» تحت سطر «إشعاراتهم متوقّفة» ([AppOffNamesButton])
+    AppStatusStore.load();
   }
 
   /// التطبيق في الخلفيّة (أو أُخفيت نافذته): معاينة التحديد لا تُسأل هناك — تقف، وتُعاد عند الرجوع إن بقي التحديد قائماً.

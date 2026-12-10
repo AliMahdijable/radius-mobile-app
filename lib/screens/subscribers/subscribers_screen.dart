@@ -27,6 +27,8 @@ import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/subscriber.dart';
 import '../../models/merged_company.dart';
 import '../../services/merged_mode.dart';
+import '../../api/app_status_api.dart';
+import '../../widgets/app_status.dart';
 import '../../widgets/merged_company_strip.dart';
 import '../../services/active_company.dart';
 import '../../services/auth_storage.dart';
@@ -442,6 +444,9 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   @override
   void initState() {
     super.initState();
+    // «حالة تطبيق المشترك» (١٠ ديسمبر): فلترٌ ثانٍ «تطبيق MyServices» — اللقطة المشتركة تعيد البناء حين تصل
+    AppStatusStore.current.addListener(_onAppStatus);
+    AppStatusStore.load();
     // ٥ نوفمبر: «خارج شبكتك» بعيّنةٍ واحدة بعد لحظة (لا ثلاث جولات) — والحال مشتركةٌ مع قسم الأجهزة
     _netTimer = Timer(const Duration(milliseconds: 1500), _checkNet);
     AgentNetPresence.state.addListener(_onPresence);
@@ -833,6 +838,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
 
   @override
   void dispose() {
+    AppStatusStore.current.removeListener(_onAppStatus);
     _netTimer?.cancel();
     // «السكتر / PON» التلقائيّ: لا مؤقّتٌ يتيم بعد إغلاق الشاشة.
     PonAutoMap.release(this);
@@ -1477,6 +1483,16 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         .toList();
   }
 
+  // «حالة تطبيق المشترك» (١٠ ديسمبر): «تطبيق MyServices: تعمل · متوقّفة · نسخة قديمة · بلا تطبيق» — القائمة الكاملة وحدها
+  // (الكبير صفحةٌ من الساس بلا حال التطبيق)، ولا «كل الشركات» (صفوفٌ من شركاتٍ عدّة).
+  AppState? _appFilter;
+  void _onAppStatus() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _appFilterShown =>
+      AppStatusStore.current.value.enabled && !_big && !(_all.isNotEmpty && _all.first.companyKey != null);
+
   // ───────── filtering / sorting (matches v1 predicates exactly) ─────────
   List<Subscriber> get _filteredAll {
     // 2026-10-12: القائمة الافتراضيّة وكلّ الفلاتر تستثني «المهمَل»
@@ -1513,6 +1529,11 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         // «مهمَل» وحده يعرض غير المفعّلين — فيبدأ من المصدر الكامل
         // (القاعدة أعلاه استثنتهم) ويُبقي المهمَل فقط.
         it = _managerScoped.where((s) => s.isAbandoned);
+    }
+    final appF = _appFilterShown ? _appFilter : null;
+    if (appF != null) {
+      final snap = AppStatusStore.current.value;
+      it = it.where((s) => snap.stateOf(s.idx) == appF);
     }
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase();
@@ -2417,6 +2438,13 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                     sortLabel: _sortLabel(),
                                     descending: _sortDir == SortDirection.desc,
                                     onTap: _openSortSheet,
+                                  ),
+                                if (!_selectionMode && _appFilterShown)
+                                  AppStatusFilterBar(
+                                    rows: _managerScoped.where((s) => !s.isAbandoned).toList(),
+                                    snap: AppStatusStore.current.value,
+                                    value: _appFilter,
+                                    onChanged: (v) => setState(() => _appFilter = v),
                                   ),
                                 // الترتيب بالاستهلاك: التقدّم حتى تكتمل القراءة، ثمّ من بقي بلا قراءة (أسفل القائمة)
                                 if (!_selectionMode && !_big &&

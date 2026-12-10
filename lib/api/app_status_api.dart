@@ -1,0 +1,109 @@
+import 'package:flutter/foundation.dart';
+
+import 'api_client.dart';
+
+/// «حالة تطبيق المشترك» للوكيل (١٠ ديسمبر ٢٠٢٦ — المالك على سطر التبليغات «4 من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة»: «هاي
+/// الميزه مهمه نكدر نضيفه بمكان حتى الوكيل يعرف يامشترك مفعل شعارات بالتطبيق ووضعه تمام»). عقد server/appStatus.js (6f940f98):
+///
+///   GET /api/v2/portal/app-status → {success, enabled, fresh_days, summary:{on,off,old,total,android,iphone},
+///        subscribers:[{co, idx, s: on|off|old, seen (ms), android, iphone, label}]}
+///
+/// لكلّ مشتركٍ من مشتركي الوكيل عنده تطبيق MyServices (أجهزةٌ طازجة ٦٠ يوماً) — بحساب التبليغات نفسه. من لا يرد ⇒ «بلا تطبيق».
+/// لقطةٌ واحدة مشتركة ([AppStatusStore]) تقرؤها صفحة المشترك والقائمة والتبليغات وبوّابة المشترك — دقيقةٌ قبل إعادة الطلب.
+
+enum AppState { on, off, old, none }
+
+class AppStatusEntry {
+  const AppStatusEntry({required this.idx, required this.state, this.seen, this.android = 0, this.iphone = 0, this.label});
+  final String idx;
+  final AppState state;
+  final DateTime? seen;
+  final int android;
+  final int iphone;
+
+  /// يوزر المشترك كما حفظه تطبيقه.
+  final String? label;
+
+  static AppStatusEntry? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final idx = raw['idx']?.toString().trim() ?? '';
+    final s = raw['s'];
+    final state = s == 'on' ? AppState.on : s == 'off' ? AppState.off : s == 'old' ? AppState.old : null;
+    if (idx.isEmpty || state == null) return null;
+    final seen = raw['seen'];
+    final label = raw['label'];
+    return AppStatusEntry(
+      idx: idx,
+      state: state,
+      seen: seen is num && seen > 0 ? DateTime.fromMillisecondsSinceEpoch(seen.toInt()) : null,
+      android: raw['android'] is int ? raw['android'] as int : 0,
+      iphone: raw['iphone'] is int ? raw['iphone'] as int : 0,
+      label: label is String && label.trim().isNotEmpty ? label.trim() : null,
+    );
+  }
+}
+
+class AppStatusSnapshot {
+  const AppStatusSnapshot({this.enabled = false, this.on = 0, this.off = 0, this.old = 0, this.total = 0, this.entries = const {}});
+  final bool enabled;
+  final int on;
+  final int off;
+  final int old;
+  final int total;
+  final Map<String, AppStatusEntry> entries;
+
+  static const disabled = AppStatusSnapshot();
+
+  AppState stateOf(String? idx) => idx == null ? AppState.none : (entries[idx.trim()]?.state ?? AppState.none);
+
+  List<AppStatusEntry> listOf(AppState s) => [for (final e in entries.values) if (e.state == s) e];
+
+  static AppStatusSnapshot fromJson(Map<String, dynamic>? b) {
+    if (b == null || b['success'] != true || b['enabled'] != true) return disabled;
+    final sum = b['summary'] is Map ? b['summary'] as Map : const {};
+    int n(Object? v) => v is int ? v : 0;
+    final entries = <String, AppStatusEntry>{};
+    if (b['subscribers'] is List) {
+      for (final x in b['subscribers'] as List) {
+        if (AppStatusEntry.fromJson(x) case final e?) entries[e.idx] = e;
+      }
+    }
+    return AppStatusSnapshot(
+        enabled: true, on: n(sum['on']), off: n(sum['off']), old: n(sum['old']), total: n(sum['total']), entries: entries);
+  }
+}
+
+class AppStatusStore {
+  AppStatusStore._();
+
+  static const path = '/api/v2/portal/app-status';
+  static final ValueNotifier<AppStatusSnapshot> current = ValueNotifier(AppStatusSnapshot.disabled);
+  static DateTime? _at;
+  static Future<void>? _flight;
+
+  /// يجلب اللقطة (أو يكتفي بما عمره < دقيقة). تعذّرٌ يُبقي ما قبله.
+  static Future<void> load({bool force = false}) {
+    final at = _at;
+    if (!force && at != null && DateTime.now().difference(at) < const Duration(minutes: 1)) return Future.value();
+    return _flight ??= _fetch().whenComplete(() => _flight = null);
+  }
+
+  static Future<void> _fetch() async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(path);
+      if (r.statusCode == 200 && r.data?['success'] == true) {
+        current.value = AppStatusSnapshot.fromJson(r.data);
+        _at = DateTime.now();
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('[AppStatusStore] $e');
+    }
+  }
+
+  @visibleForTesting
+  static void debugReset() {
+    current.value = AppStatusSnapshot.disabled;
+    _at = null;
+    _flight = null;
+  }
+}

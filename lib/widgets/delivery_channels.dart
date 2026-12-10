@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'app_status.dart';
 
 import '../theme/colors.dart';
 import '../theme/spacing.dart';
@@ -338,6 +339,8 @@ class DeliveryChannelsPicker extends StatelessWidget {
             child: Text(tl('{0} من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة — يوصلهم بالصندوق بلا إشعار', [appOff]),
                 key: const ValueKey('channel-app-off'), style: AppType.muted(color: AppColors.warning).copyWith(height: 1.5)),
           ),
+        // «حالة تطبيق المشترك» (١٠ ديسمبر): «عرض الأسماء» لمن فُتح له portal_app_status (widgets/app_status.dart)
+        if (appOff > 0 && viaApp) const AppOffNamesButton(),
         for (final c in locked)
           Padding(
             padding: const EdgeInsets.only(top: 2),

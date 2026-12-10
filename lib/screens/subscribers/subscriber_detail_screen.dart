@@ -75,6 +75,7 @@ import 'widgets/message_exclusion_card.dart';
 import 'connection_alert_flow.dart';
 import '../field_team/field_check_send.dart' show FieldOpenTaskBadge, fieldCheckProblems, fieldSubscriberOf, showFieldCheckSendSheet;
 import '../field_team/field_task_screen.dart' show FieldTaskScreen;
+import '../../widgets/app_status.dart';
 import '../../widgets/company_tag.dart';
 import '../../widgets/merged_section.dart';
 import '../../services/receipt_service.dart';
@@ -627,6 +628,9 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                       sub: sub,
                       onDrawn: (cfg) => _drawnConfig = cfg,
                     ),
+                    // «حالة تطبيق المشترك» (١٠ ديسمبر): إشعارات تطبيق MyServices وآخر فتحٍ وأجهزته — لمن فُتح له portal_app_status
+                    if (sub.companyKey == null)
+                      AppStatusCard(key: ValueKey('app-status-${sub.idx}'), idx: sub.idx),
                     // «ملاحظة» خاصّة على خادمنا (المالك ٣١ أكتوبر: «تنعرض بكارت المشترك فقط، لكل الساسات») — القائمة وحدها
                     // هنا؛ «إضافة ملاحظة» في «المزيد» (المالك ١ نوفمبر: «اضافة الملاحظة حولها بالمزيد»).
                     PrivateNoteCard(

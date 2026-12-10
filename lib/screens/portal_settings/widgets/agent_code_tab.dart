@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../renew/renew_settings_card.dart';
 import '../portal_device_issues_screen.dart';
+import '../../../widgets/app_status.dart';
 import '../../../api/portal_settings_api.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/util/server_time.dart';
@@ -460,6 +461,8 @@ class _AgentCodeTabState extends State<AgentCodeTab> {
               onLockedTap: ro ? _viewOnlyTap : () => _lockedTap('portal.switch_owner_only'.tr()),
             ),
           ],
+          // «تطبيق مشتركيك» (١٠ ديسمبر): حال إشعارات تطبيق MyServices عند مشتركيه — لمن فُتح له portal_app_status
+          if (!ro) const AppStatusSummaryCard(),
           if (a?.sections case final sections?) ...[
             const SizedBox(height: Sp.xl),
             _SectionLabel(
