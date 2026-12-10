@@ -3281,15 +3281,18 @@ class _SubscriberHero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 3),
+        // والتسمية مثله: تصغر ولا تُقصّ (المالك ١٠ ديسمبر: «صلحهن» — «الباقة · 45,...» على ٣٢٠ بخطّ ١٫٢؛ سعرٌ ناقص لا يُقرأ).
         Copyable.field(
           labelCopy ?? copy,
           onBrandSurface: true,
-          child: Text(
-            label,
-            style: AppType.muted(color: AppColors.onBrandSecondary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: AppType.muted(color: AppColors.onBrandSecondary),
+              maxLines: 1,
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
       ],
@@ -3497,54 +3500,55 @@ class _SubscriberHero extends StatelessWidget {
   Widget _footer() {
     final parent = sub.parentUsername?.trim();
     final exp = sub.parsedExpiration;
-    return Row(
-      children: [
-        // ⚠️ `Flexible` و`Spacer` شقيقان بنفس الـflex الافتراضيّ (1)،
-        // فيتقاسمان الفراغ **مناصفةً** — والفضفاض (loose) لا يستطيع
-        // مطالبة الضيّق (tight) بنصفه ولو كان فارغاً. فاسم المدير
-        // محبوسٌ في نصف الصفّ مهما اتّسع الباقي:
-        //   «تابع إلى najaf650» يحتاج 100.9 نقطة، والنصف يعطيه أقلّ
-        //   على 320 و360 — فيُقصّ إلى «تابع إلى naja…».
-        //
-        // الحلّ إعطاء الاسم `Expanded` (tight) فيأخذ كلّ ما تبقّى بعد
-        // التاريخ. و`Spacer` تبقى في فرع «لا مدير أب» — وهي ليست
-        // اختياريّة هناك: المشتركون تحت الأدمن الأعلى `parentUsername`
-        // فيهم null وهي الحالة الشائعة، وبلا الفراغ يلتصق التاريخ
-        // بالطرف الخطأ.
-        if (parent != null && parent.isNotEmpty) ...[
-          const Icon(Icons.shield_rounded,
-              size: 15, color: AppColors.onBrandSecondary),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Copyable.field(
-              _parentField(parent),
-              onBrandSurface: true,
-              child: Text(
-                ProviderService.parentIsZone ? tl('الزون {0}', [parent]) : tl('تابع إلى {0}', [parent]),
-                style: AppType.muted(color: AppColors.onBrandSecondary)
-                    .copyWith(fontSize: 11.5),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-          const SizedBox(width: Sp.sm),
-        ] else
-          const Spacer(),
-        // «حالة تطبيق المشترك» لمن لا هاتف له (فلا سطر هاتف) — قبل التاريخ.
-        if (sub.displayPhone.isEmpty && sub.companyKey == null)
-          AppStatusIcon(idx: sub.idx, size: 15, padding: const EdgeInsetsDirectional.only(end: Sp.sm)),
-        if (exp != null)
-          Copyable.field(
+    final style = AppType.muted(color: AppColors.onBrandSecondary).copyWith(fontSize: 11.5);
+    // «حالة تطبيق المشترك» لمن لا هاتف له (فلا سطر هاتف) — قبل التاريخ.
+    final appIcon = sub.displayPhone.isEmpty && sub.companyKey == null
+        ? AppStatusIcon(idx: sub.idx, size: 15, padding: const EdgeInsetsDirectional.only(end: Sp.sm))
+        : null;
+    final date = exp == null
+        ? null
+        : Copyable.field(
             _expiryField(exp),
             onBrandSurface: true,
-            child: Text(
-              _dateTimeText(exp),
-              textDirection: ui.TextDirection.ltr,
-              style: AppType.muted(color: AppColors.onBrandSecondary)
-                  .copyWith(fontSize: 11.5),
+            child: Text(_dateTimeText(exp), textDirection: ui.TextDirection.ltr, style: style),
+          );
+    // بلا مدير أب (المشتركون تحت الأدمن الأعلى — الشائع): التاريخ عند الطرف كما كان.
+    if (parent == null || parent.isEmpty) {
+      return Row(children: [const Spacer(), if (appIcon != null) appIcon, if (date != null) date]);
+    }
+    // ⚠️ اسم المدير لا يُقصّ (المالك ١٠ ديسمبر: «صلحهن» — «تابع إلى admin...» على ٣٢٠ بخطّ ١٫٢).
+    //
+    // كان `Expanded` بسطرٍ واحد و«…»: يأخذ ما بقي بعد التاريخ، فإن لم يكفِ قُصّ. الآن [OverflowBar]: المدير والتاريخ بسطرٍ واحد
+    // (المدير عند البداية والتاريخ عند الطرف — كما كان) متى اتّسعا معاً، وإلّا سطران: المدير كاملاً ثمّ التاريخ تحته. واسمٌ أطول
+    // من السطر كلّه يلتفّ سطرين ولا يُقصّ.
+    return OverflowBar(
+      alignment: MainAxisAlignment.spaceBetween,
+      overflowAlignment: OverflowBarAlignment.start,
+      overflowSpacing: 4,
+      children: [
+        Row(
+          key: const ValueKey('hero-parent'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.shield_rounded, size: 15, color: AppColors.onBrandSecondary),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Copyable.field(
+                _parentField(parent),
+                onBrandSurface: true,
+                child: Text(
+                  ProviderService.parentIsZone ? tl('الزون {0}', [parent]) : tl('تابع إلى {0}', [parent]),
+                  style: style,
+                  maxLines: 2,
+                ),
+              ),
             ),
-          ),
+            // فاصلٌ عن التاريخ حين يجاوره بالسطر نفسه
+            const SizedBox(width: Sp.sm),
+          ],
+        ),
+        if (appIcon != null || date != null)
+          Row(mainAxisSize: MainAxisSize.min, children: [if (appIcon != null) appIcon, if (date != null) date]),
       ],
     );
   }
