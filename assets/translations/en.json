@@ -1785,6 +1785,7 @@
     "no_companies_body": "Add your first company to get started. Every company you sign in to is saved here for one-tap access.",
     "remove_title": "Remove company",
     "remove_body": "Remove {} ({}) from your companies? Your SAS account is not affected.",
+    "remove_employees_warning": "This page's employees ({}) won't be able to sign in until you add it again.",
     "remove": "Remove",
     "role_employee": "Employee",
     "err_invalid_email": "Invalid email address",

@@ -38,6 +38,9 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
   String? _error;
   String? _opening; // مفتاح الشركة التي يُدخَل إليها الآن
   late AccountMe _me = widget.me;
+  // «موظّفو الصفحة» (١٠ ديسمبر — حادثة moh883: مديرٌ أزال صفحته فتوقّف موظّفوه): عدد موظّفي كلّ صفحةٍ يديرها الحساب بمفتاح
+  // [_keyOf] — نافذة الإزالة تقول قبلها إنّهم سيتوقّفون. فارغٌ (خادمٌ أقدم/تعذّر) ⇒ النافذة كما كانت.
+  Map<String, int> _empCounts = const {};
 
   @override
   void initState() {
@@ -45,8 +48,14 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
     _load();
   }
 
+  Future<void> _loadEmpCounts() async {
+    final m = await AccountApi.companyEmployees();
+    if (mounted) setState(() => _empCounts = m);
+  }
+
   Future<void> _load() async {
     setState(() => _error = null);
+    _loadEmpCounts();
     try {
       final items = await AccountApi.companies();
       if (mounted) setState(() => _items = items);
@@ -101,13 +110,45 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
 
   Future<void> _remove(LinkedCompany c) async {
     HapticFeedback.mediumImpact();
+    // إزالة صفحةٍ يديرها الحساب توقف دخول موظّفيها حتى تُضاف من جديد — يُقال قبلها لا بعدها (صفّ الموظّف لا يوقف أحداً).
+    final staff = c.isEmployee ? 0 : (_empCounts[_keyOf(c)] ?? 0);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.surface,
+        // شاشةٌ صغيرة بخطٍّ مكبَّر: النصّ والتنبيه يُمرَّران والأزرار ثابتة — لا فيض
+        scrollable: true,
         title: Text('account.remove_title'.tr(), style: AppType.sheetTitle(color: AppColors.textHi)),
-        content: Text('account.remove_body'.tr(args: [c.label, c.username]),
-            style: AppType.subtitle(color: AppColors.textMid).copyWith(height: 1.55)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('account.remove_body'.tr(args: [c.label, c.username]),
+                style: AppType.subtitle(color: AppColors.textMid).copyWith(height: 1.55)),
+            if (staff > 0) ...[
+              const SizedBox(height: Sp.md),
+              Container(
+                key: const ValueKey('remove-staff-warning'),
+                padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+                decoration: BoxDecoration(color: AppColors.warningSoftBg, borderRadius: BorderRadius.circular(R.sm)),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: Sp.xxs),
+                      child: Icon(Icons.group_off_outlined, size: 17, color: AppColors.warning),
+                    ),
+                    const SizedBox(width: Sp.sm),
+                    Expanded(
+                      child: Text('account.remove_employees_warning'.tr(args: ['$staff']),
+                          style: AppType.subtitle(color: AppColors.warningOnSoft).copyWith(height: 1.5)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -331,7 +372,11 @@ class _CompaniesScreenState extends State<CompaniesScreen> {
                       Icon(warnTone ? Icons.hourglass_top_rounded : Icons.verified_rounded,
                           size: 15, color: warnTone ? AppColors.warning : AppColors.success),
                       const SizedBox(width: Sp.xs + 2),
-                      Text(chip, style: AppType.pillBold(color: warnTone ? AppColors.warningOnSoft : AppColors.success)),
+                      // Flexible: بعرض ٣٢٠ وخطٍّ مكبَّر كان الشريط يفيض ٣٠ بكسلاً — يلتفّ النصّ ولا يخرج
+                      Flexible(
+                        child: Text(chip,
+                            style: AppType.pillBold(color: warnTone ? AppColors.warningOnSoft : AppColors.success)),
+                      ),
                     ]),
                   ),
                 ),

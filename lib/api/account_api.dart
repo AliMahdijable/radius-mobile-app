@@ -263,6 +263,25 @@ class AccountApi {
     if (res.statusCode != 200 && res.statusCode != 404) throw _fail(res);
   }
 
+  /// «موظّفو الصفحة» (١٠ ديسمبر — حادثة moh883: مديرٌ أزال صفحته فتوقّف موظّفوه): عدد الموظّفين الفعّالين لكلّ صفحةٍ يديرها
+  /// الحساب، بمفتاح «رمز|يوزر» كمفتاح صفّ «شركاتي». خادمٌ أقدم (404) أو أيّ تعذّر ⇒ خريطةٌ فارغة — نافذة الإزالة كما كانت.
+  static Future<Map<String, int>> companyEmployees() async {
+    try {
+      final res = await _send('GET', '/api/account/companies/employees');
+      final body = res.statusCode == 200 ? res.data : null;
+      final pages = body?['pages'];
+      if (pages is! List) return const {};
+      final out = <String, int>{};
+      for (final p in pages.whereType<Map>()) {
+        final code = p['sasCode'], user = p['username'], n = p['employees'];
+        if (code is String && user is String && n is num) out['$code|$user'] = n.toInt();
+      }
+      return out;
+    } catch (_) {
+      return const {};
+    }
+  }
+
   // ───────────── حذف الحساب (إرشاد أبل 5.1.1(v)) ─────────────
 
   /// يحذف حساب Pro على الخادم: الحساب وربط شركاته وأجهزته المسجّلة. بيانات
