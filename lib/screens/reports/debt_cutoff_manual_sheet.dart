@@ -30,7 +30,7 @@ const List<int> dcmHourChoices = [10, 14, 18];
 const int dcmMaxDays = 90;
 
 String dcmDayLabel(int d) => switch (d) {
-      1 => tl('باچر'),
+      1 => tl('غداً'),
       7 => tl('بعد أسبوع'),
       _ => tl('بعد {0} أيّام', ['$d']),
     };
@@ -183,7 +183,7 @@ class _DcManualSheetState extends State<DcManualSheet> {
   Future<void> _save() async {
     if (_busy) return;
     if (_past) {
-      setState(() => _err = tl('الموعد لازم يكون بعد هسه'));
+      setState(() => _err = tl('اختر موعداً بعد الوقت الحاليّ'));
       return;
     }
     setState(() {
@@ -334,13 +334,13 @@ class _DcManualSheetState extends State<DcManualSheet> {
             icon: LucideIcons.timer300,
             color: _past ? AppColors.error : AppColors.brand,
             text: _past
-                ? tl('الموعد لازم يكون بعد هسه')
-                : tl('ينطفي {0} {1} — {2}', [_dayNames[_day.weekday - 1], dcmWhen(preview.runAtMs), dcmLeft(preview.runAtMs, now: _now)]),
+                ? tl('اختر موعداً بعد الوقت الحاليّ')
+                : tl('يُوقَف {0} {1} — {2}', [_dayNames[_day.weekday - 1], dcmWhen(preview.runAtMs), dcmLeft(preview.runAtMs, now: _now)]),
           ),
           const SizedBox(height: Sp.sm),
           SheetSwitchRow(
             key: const ValueKey('dcm-warn'),
-            label: tl('رسالة تحذير للمشترك قبلها بيوم'),
+            label: tl('رسالة تحذير للمشترك قبل الموعد بيوم'),
             footnote: tl('تمرّ بقنوات التحذير — المستثنون من التذكيرات لا تصلهم'),
             value: _warn,
             onChanged: _busy ? null : (v) => setState(() => _warn = v),
@@ -348,9 +348,9 @@ class _DcManualSheetState extends State<DcManualSheet> {
           const SizedBox(height: Sp.sm),
           // شلون يشتغل — ثلاثة أسطر، بلا مصطلحات
           for (final (i, line) in [
-            tl('بالموعد: إذا بعده عليه دين ينطفي — مرّة وحدة وتنتهي.'),
-            tl('إذا سدّد دينه كلّه قبلها: يلغى الموعد وحده.'),
-            tl('لمن يسدّد بعد الإيقاف يرجع يشتغل — حسب إعدادك «يرجع يشتغل حين يسدّد».'),
+            tl('عند الموعد: إن بقي عليه دين يُوقَف — مرّةً واحدة ولا يتكرّر.'),
+            tl('إن سدّد دينه كاملاً قبل الموعد يُلغى الموعد تلقائيّاً.'),
+            tl('إن سدّد بعد الإيقاف يعود للعمل تلقائيّاً — بحسب إعداد الرجوع عند التسديد.'),
           ].indexed) ...[
             if (i > 0) const SizedBox(height: Sp.xxs),
             Row(

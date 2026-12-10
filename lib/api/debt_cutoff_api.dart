@@ -41,11 +41,11 @@ const Map<DcCat, String> dcCatLabel = {
 };
 
 const Map<DcStatus, String> dcStatusLabel = {
-  // بكلام الوكيل (١٠ ديسمبر — المالك: «شرحها مو واضح»): كانت «مستحقّ إيقاف» · «ضمن المهلة» · «راجع حسابه»
-  DcStatus.due: 'خلصت مهلته',
+  // أوضح (١٠ ديسمبر — المالك: «شرحها مو واضح»؛ وفصحى: «لاتستخدم اللغة الجلفيه بالبرنامج»): كانت «مستحقّ إيقاف» · «راجع حسابه»
+  DcStatus.due: 'انتهت مهلته',
   DcStatus.disabled: 'موقوف بسبب الدين',
-  DcStatus.warn: 'تخلص مهلته خلال يوم',
-  DcStatus.watch: 'بعده بالمهلة',
+  DcStatus.warn: 'تنتهي مهلته خلال يوم',
+  DcStatus.watch: 'ضمن المهلة',
   DcStatus.mismatch: 'حسابه يحتاج مراجعة',
 };
 
@@ -756,11 +756,11 @@ List<String> dcSkipLines(DcSettings s) => [
 String dcUntilDay(int? ms) => ms == null ? '' : dcDay(ms - 1);
 
 /// شارة المستثنى: «لا يطفى حتى 2026/12/20» أو «لا يطفى أبداً».
-String dcExemptBadge(int? untilMs) => untilMs == null ? 'لا يطفى أبداً' : 'لا يطفى حتى ${dcUntilDay(untilMs)}';
+String dcExemptBadge(int? untilMs) => untilMs == null ? 'لا يُوقَف أبداً' : 'لا يُوقَف حتى ${dcUntilDay(untilMs)}';
 
 /// شارة «لا يطفى» بحالها: «يطفى فوق IQD 50,000» (وحتى …) للسقف، وإلّا [dcExemptBadge].
 String dcExemptBadgeOf({int? untilMs, num? maxDebt}) => maxDebt != null && maxDebt > 0
-    ? 'يطفى فوق ${dcIqd(maxDebt)}${untilMs != null ? ' حتى ${dcUntilDay(untilMs)}' : ''}'
+    ? 'يُوقَف فوق ${dcIqd(maxDebt)}${untilMs != null ? ' حتى ${dcUntilDay(untilMs)}' : ''}'
     : dcExemptBadge(untilMs);
 
 /// «بلا إطفاء: الجمعة، السبت · 2026/12/25 · حتى 2026/12/20» — فارغ ⇒ ''.
@@ -781,8 +781,8 @@ String dcSettingsLine(DcSettings s) {
       if (s.kinds[c] != null) '${dcCatLabel[c]!.replaceFirst('دين ', '')}: ${dcDaysLabel(s.kinds[c])}',
   ];
   if (s.scope == 'all' && s.kinds[DcCat.old] != null) parts.add('القديم: ${dcDaysLabel(s.kinds[DcCat.old])}');
-  parts.add(s.auto ? 'يطفي تلقائيّاً' : 'يسألك أوّل');
-  if (s.minAmount > 0) parts.add('لا يطفى من دينه أقلّ من ${dcIqd(s.minAmount)}');
+  parts.add(s.auto ? 'يوقف تلقائيّاً' : 'يسألك أوّلاً');
+  if (s.minAmount > 0) parts.add('لا يُوقَف من دينه أقلّ من ${dcIqd(s.minAmount)}');
   final ql = dcQuietLine(s.quiet);
   if (ql.isNotEmpty) parts.add(ql);
   parts.addAll(dcSkipLines(s));

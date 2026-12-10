@@ -249,25 +249,25 @@ String dcmShort(int ms) {
   return '${_two(d.month)}/${_two(d.day)}';
 }
 
-/// الباقي بالأيّام التقويميّة لبغداد: «اليوم» · «باچر» · «بعد 5 أيّام».
+/// الباقي بالأيّام التقويميّة لبغداد: «اليوم» · «غداً» · «بعد 5 أيّام».
 String dcmLeft(int ms, {DateTime? now}) {
   int day(DateTime t) => (t.toUtc().millisecondsSinceEpoch + 3 * 3600000) ~/ 86400000;
   final n = now ?? DateTime.now();
   final d = day(DateTime.fromMillisecondsSinceEpoch(ms)) - day(n);
   if (d <= 0) return tl('اليوم');
-  if (d == 1) return tl('باچر');
+  if (d == 1) return tl('غداً');
   return tl('بعد {0} أيّام', ['$d']);
 }
 
-/// سطر المؤقّت: «ينطفي 2026/12/15 · 10:00 — بعد 5 أيّام».
-String dcmTimerLine(DcManual m, {DateTime? now}) => tl('ينطفي {0} — {1}', [dcmWhen(m.runAtMs), dcmLeft(m.runAtMs, now: now)]);
+/// سطر المؤقّت: «يُوقَف 2026/12/15 · 10:00 — بعد 5 أيّام».
+String dcmTimerLine(DcManual m, {DateTime? now}) => tl('يُوقَف {0} — {1}', [dcmWhen(m.runAtMs), dcmLeft(m.runAtMs, now: now)]);
 
 /// نتيجة موعدٍ انتهى، بكلمات الوكيل.
 String dcmResult(DcManual m) => switch (m.status) {
-      DcManualStatus.done => m.debt != null ? tl('طُفي — دينه {0}', [dcIqd(m.debt!)]) : tl('طُفي'),
-      DcManualStatus.paid => tl('سدّد قبل الموعد — ما انطفى'),
-      DcManualStatus.cancelled => tl('ألغيته'),
-      DcManualStatus.failed => m.message ?? tl('ما ردّت الشركة — ما انطفى'),
-      DcManualStatus.missed => tl('فات موعده — ما انطفى'),
+      DcManualStatus.done => m.debt != null ? tl('أُوقف — دينه {0}', [dcIqd(m.debt!)]) : tl('أُوقف'),
+      DcManualStatus.paid => tl('سدّد قبل الموعد — لم يُوقَف'),
+      DcManualStatus.cancelled => tl('أُلغي'),
+      DcManualStatus.failed => m.message ?? tl('لم تستجب الشركة — لم يُوقَف'),
+      DcManualStatus.missed => tl('فات موعده — لم يُوقَف'),
       DcManualStatus.pending => dcmTimerLine(m),
     };

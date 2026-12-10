@@ -7,7 +7,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
-/// شارة المؤقّت «⏱ ينطفي 12/15» (المالك ١٠ ديسمبر: «فد شي يبين انه هذا اليوزر عليه جدول تايمر مؤقت راح يطفى للدين»): بشريط الدين في
+/// شارة المؤقّت «⏱ يُوقَف 12/15» (المالك ١٠ ديسمبر: «فد شي يبين انه هذا اليوزر عليه جدول تايمر مؤقت راح يطفى للدين»): بشريط الدين في
 /// كرت القائمة ([dense]) وبكرت الدين في صفحة المشترك (التاريخ والساعة كاملين). بمقاسات [DebtAgePill] نفسها لتجاورها بسطرها.
 class DcmTimerPill extends StatelessWidget {
   const DcmTimerPill({super.key, required this.item, this.dense = false, this.onTap});
@@ -19,7 +19,7 @@ class DcmTimerPill extends StatelessWidget {
       AppType.pillBold(color: fg).copyWith(fontSize: dense ? 10.5 : 11.5, height: dense ? 1.1 : null);
 
   static String textOf(DcManual item, {bool dense = false}) =>
-      dense ? tl('ينطفي {0}', [dcmShort(item.runAtMs)]) : tl('ينطفي {0}', [dcmWhen(item.runAtMs)]);
+      dense ? tl('يُوقَف {0}', [dcmShort(item.runAtMs)]) : tl('يُوقَف {0}', [dcmWhen(item.runAtMs)]);
 
   /// عرضها كما تُرسم — للقياس قبل البناء (شريط الدين يقرّر بها «بجانب المبلغ أم تحته»).
   static double widthOf(BuildContext context, DcManual item, {bool dense = false}) {

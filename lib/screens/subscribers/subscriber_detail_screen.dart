@@ -872,7 +872,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     if (out == null || !mounted) return;
     setState(() => _dcManual = out.cancelled ? null : out.saved);
     unawaited(DcManualMarks.load(force: true));
-    showSheetSnack(context, out.cancelled ? tl('انلغى موعد الإيقاف') : dcmTimerLine(out.saved!));
+    showSheetSnack(context, out.cancelled ? tl('أُلغي موعد الإيقاف') : dcmTimerLine(out.saved!));
   }
 
   Future<void> _printReceipt() async {
@@ -1769,7 +1769,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           SubAction(
             key: const ValueKey('sub-dc-exempt'),
             icon: LucideIcons.shieldCheck300,
-            label: tl('لا يطفى'),
+            label: tl('لا يُوقَف'),
             color: _dcExempt!.exempt ? AppColors.successFill : null,
             // (البند ٥) سقفه ⇒ «سقفه IQD 50,000» (المدّة داخل الورقة)
             meta: !_dcExempt!.exempt
@@ -1789,7 +1789,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             icon: LucideIcons.timer300,
             label: tl('إيقاف بتاريخ'),
             color: _dcManual != null ? AppColors.warningFill : null,
-            meta: _dcManual == null ? null : tl('ينطفي {0}', [dcmShort(_dcManual!.runAtMs)]),
+            meta: _dcManual == null ? null : tl('يُوقَف {0}', [dcmShort(_dcManual!.runAtMs)]),
             locked: _locked('subscribers.toggle'),
             unavailable: _pageLock,
             onTap: _locked('subscribers.toggle') ? null : _openDcManual,

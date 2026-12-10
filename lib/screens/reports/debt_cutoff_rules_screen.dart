@@ -109,7 +109,7 @@ class _DebtCutoffRulesScreenState extends State<DebtCutoffRulesScreen> {
     final ok = await showConfirmSheet(
       context,
       title: tl('حذف القاعدة'),
-      message: tl('مَن صار «مستحقّاً للإيقاف» بسببها ولم تتّخذ فيه قراراً يخرج من القائمة. أمّا من أُوقفوا بسببها فيعودون عند السداد، أو شغّلهم يدويّاً.'),
+      message: tl('مَن أصبح «مستحقّاً للإيقاف» بسببها ولم تتّخذ فيه قراراً يخرج من القائمة. أمّا من أُوقفوا بسببها فيعودون عند السداد، أو شغّلهم يدويّاً.'),
       confirmLabel: tl('احذفها'),
       icon: LucideIcons.trash2300,
       tone: AppTone.danger,

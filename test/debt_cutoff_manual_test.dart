@@ -61,7 +61,7 @@ void main() {
           {DcManualStatus.done, DcManualStatus.paid, DcManualStatus.cancelled, DcManualStatus.failed, DcManualStatus.missed});
       expect(f.counts['done'], 4);
       expect(f.counts['failed'], 2);
-      expect(dcmHistoryLine(f.counts), 'انطفى 4 · سدّد قبل موعده 1 · ألغيته 3 · ما انطفى 3');
+      expect(dcmHistoryLine(f.counts), 'أُوقف 4 · سدّد قبل موعده 1 · أُلغي 3 · لم يُوقَف 3');
     });
 
     test('موعد المشترك، والميزة غير المتاحة، والضبط، والإلغاء', () {
@@ -75,16 +75,16 @@ void main() {
       expect(DcManual.fromJson({'id': 1}), isNull, reason: 'ناقصٌ ⇒ لا يُرسم');
     });
 
-    test('النصوص بتوقيت بغداد والأرقام: «ينطفي 2026/12/12 · 12:00 — بعد 2 أيّام» و«12/12»', () {
+    test('النصوص بتوقيت بغداد والأرقام: «يُوقَف 2026/12/12 · 12:00 — بعد 2 أيّام» و«12/12»', () {
       final one = DcManual.fromJson(_body('sub_item')['item'])!;
       expect(dcmWhen(one.runAtMs), '2026/12/12 · 12:00');
       expect(dcmShort(one.runAtMs), '12/12');
       expect(dcmLeft(one.runAtMs, now: _now), 'بعد 2 أيّام');
       expect(dcmLeft(_now.millisecondsSinceEpoch + 3600000, now: _now), 'اليوم');
-      expect(dcmLeft(_now.millisecondsSinceEpoch + 86400000, now: _now), 'باچر');
-      expect(dcmTimerLine(one, now: _now), 'ينطفي 2026/12/12 · 12:00 — بعد 2 أيّام');
+      expect(dcmLeft(_now.millisecondsSinceEpoch + 86400000, now: _now), 'غداً');
+      expect(dcmTimerLine(one, now: _now), 'يُوقَف 2026/12/12 · 12:00 — بعد 2 أيّام');
       final done = DcManualList.fromJson(_body('list_final')).history.firstWhere((x) => x.status == DcManualStatus.done);
-      expect(dcmResult(done), startsWith('طُفي — دينه IQD'));
+      expect(dcmResult(done), startsWith('أُوقف — دينه IQD'));
     });
 
     test('الطلبات: الضبط بجسمه، والإلغاء برقمه، والرفض بنصّ الخادم', () async {
@@ -95,7 +95,7 @@ void main() {
       expect(sent, {'idx': '101', 'username': 'e1', 'run_at': 1797066000000, 'warn': false});
       server.reply('POST', _path, 409, _body('err_no_debt'));
       final no = await DebtCutoffManualApi.schedule(idx: '9', username: 'zero', runAtMs: 1797066000000, warn: true);
-      expect([no.ok, no.code, no.message], [false, 'MANUAL_NO_DEBT', 'ما عليه دين — ما يحتاج إيقاف']);
+      expect([no.ok, no.code, no.message], [false, 'MANUAL_NO_DEBT', 'لا دين عليه — لا حاجة لإيقافه']);
       server.reply('DELETE', '$_path/2', 409, _body('err_closed'));
       final closed = await DebtCutoffManualApi.cancel(2);
       expect([closed.ok, closed.code], [false, 'MANUAL_CLOSED']);
@@ -140,7 +140,7 @@ void main() {
       return out;
     }
 
-    testWidgets('الافتراض «باچر 10:00»، والاختيار يغيّر الموعد والسطر، والتحذير يُرسل كما اختير', (t) async {
+    testWidgets('الافتراض «غداً 10:00»، والاختيار يغيّر الموعد والسطر، والتحذير يُرسل كما اختير', (t) async {
       final calls = <({int runAt, bool warn})>[];
       Future<DcResult<DcManual>> send({String? idx, required String username, required int runAtMs, required bool warn}) async {
         calls.add((runAt: runAtMs, warn: warn));
@@ -148,11 +148,11 @@ void main() {
       }
 
       await openSheet(t, send: send);
-      expect(find.text('ينطفي الجمعة 2026/12/11 · 10:00 — باچر'), findsOneWidget);
+      expect(find.text('يُوقَف الجمعة 2026/12/11 · 10:00 — غداً'), findsOneWidget);
       await t.tap(find.byKey(const ValueKey('dcm-day-7')));
       await t.tap(find.byKey(const ValueKey('dcm-hour-14')));
       await t.pump();
-      expect(find.text('ينطفي الخميس 2026/12/17 · 14:00 — بعد 7 أيّام'), findsOneWidget);
+      expect(find.text('يُوقَف الخميس 2026/12/17 · 14:00 — بعد 7 أيّام'), findsOneWidget);
       await t.tap(find.byType(Switch));
       await t.pump();
       await t.tap(find.byKey(const ValueKey('dcm-save')));
@@ -164,12 +164,12 @@ void main() {
 
     testWidgets('رفض الخادم ⇒ نصّه بالورقة ولا تُغلق', (t) async {
       Future<DcResult<DcManual>> send({String? idx, required String username, required int runAtMs, required bool warn}) async =>
-          const DcResult(message: 'هذا المشترك بقائمة «لا يطفى» — رجّعه ضمن الإيقاف أوّلاً', code: 'MANUAL_EXEMPT');
+          const DcResult(message: 'هذا المشترك في قائمة «لا يُوقَف» — أعِده ضمن الإيقاف أوّلاً', code: 'MANUAL_EXEMPT');
       await openSheet(t, send: send);
       await t.tap(find.byKey(const ValueKey('dcm-save')));
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('dcm-error')), findsOneWidget);
-      expect(find.textContaining('لا يطفى'), findsWidgets);
+      expect(find.textContaining('لا يُوقَف'), findsWidgets);
       expect(find.byKey(const ValueKey('dcm-sheet')), findsOneWidget);
     });
 
@@ -181,7 +181,7 @@ void main() {
         return const DcResult(data: true);
       });
       expect(find.byKey(const ValueKey('dcm-current')), findsOneWidget);
-      expect(find.text('ينطفي 2026/12/12 · 12:00 — بعد 2 أيّام'), findsOneWidget);
+      expect(find.text('يُوقَف 2026/12/12 · 12:00 — بعد 2 أيّام'), findsOneWidget);
       expect(find.byKey(const ValueKey('dcm-day-1')).evaluate().isNotEmpty, isTrue);
       await t.tap(find.byKey(const ValueKey('dcm-cancel')));
       await t.pumpAndSettle();
@@ -210,7 +210,7 @@ void main() {
         }).withCompany(company);
 
     for (final w in [320.0, 480.0]) {
-      testWidgets('قائمة المشتركين: «ينطفي 12/12» بشريط الدين @ ${w.toInt()} — ولا شيء لصفّ شركةٍ أخرى', (t) async {
+      testWidgets('قائمة المشتركين: «يُوقَف 12/12» بشريط الدين @ ${w.toInt()} — ولا شيء لصفّ شركةٍ أخرى', (t) async {
         DcManualMarks.put([DcManual.fromJson(_body('sub_item')['item'])!]);
         await pumpSim(t, SimVariant(w, dark: false), home: (_) => Scaffold(
               body: ListView(padding: const EdgeInsets.all(12), children: [
@@ -219,12 +219,12 @@ void main() {
               ]),
             ));
         await t.pump();
-        expect(find.text('ينطفي 12/12'), findsOneWidget);
+        expect(find.text('يُوقَف 12/12'), findsOneWidget);
         expect(t.takeException(), isNull);
         // يختفي حين يُلغى (العلامات تُحدَّث)
         DcManualMarks.put(const []);
         await t.pump();
-        expect(find.text('ينطفي 12/12'), findsNothing);
+        expect(find.text('يُوقَف 12/12'), findsNothing);
       });
     }
 
@@ -252,16 +252,16 @@ void main() {
 
     testWidgets('صفحة المشترك: الشارة بكرت الدين و«إيقاف بتاريخ» بموعده في «المزيد»', (t) async {
       await openSub(t, sub(), _body('sub_item'));
-      expect(find.text('ينطفي 2026/12/12 · 12:00'), findsOneWidget, reason: 'شارة كرت الدين');
+      expect(find.text('يُوقَف 2026/12/12 · 12:00'), findsOneWidget, reason: 'شارة كرت الدين');
       await openMore(t);
       expect(find.byKey(const ValueKey('sub-dc-manual')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('sub-dc-manual')), matching: find.text('ينطفي 12/12')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('sub-dc-manual')), matching: find.text('يُوقَف 12/12')), findsOneWidget);
       await closeAll(t);
     });
 
     testWidgets('عليه دين بلا موعد ⇒ الزرّ بلا موعد؛ بلا دين ⇒ لا زرّ؛ غير متاحة ⇒ لا زرّ', (t) async {
       await openSub(t, sub(), {'success': true, 'supported': true, 'item': null});
-      expect(find.textContaining('ينطفي'), findsNothing);
+      expect(find.textContaining('يُوقَف'), findsNothing);
       await openMore(t);
       expect(find.byKey(const ValueKey('sub-dc-manual')), findsOneWidget);
       await closeAll(t);
@@ -300,10 +300,10 @@ void main() {
       await host(t, DcManualCard(list: list, onChanged: () {}, now: _now));
       expect(find.byKey(const ValueKey('dcm-count')), findsOneWidget);
       expect(find.text('كرار سلمان'), findsOneWidget);
-      expect(find.text('ينطفي 2026/12/12 · 12:00'), findsOneWidget);
+      expect(find.text('يُوقَف 2026/12/12 · 12:00'), findsOneWidget);
       expect(find.text('— بعد 2 أيّام'), findsNWidgets(2), reason: 'موعدا e1 وe2 كلاهما ١٢ ديسمبر');
       expect(find.byKey(const ValueKey('dcm-edit-1')), findsOneWidget);
-      expect(find.text('انطفى 3 · سدّد قبل موعده 1 · ألغيته 2'), findsOneWidget);
+      expect(find.text('أُوقف 3 · سدّد قبل موعده 1 · أُلغي 2'), findsOneWidget);
     });
 
     testWidgets('فارغة ⇒ تقول من وين يُضبط', (t) async {
@@ -317,8 +317,8 @@ void main() {
           home: (_) => DcManualScreen(load: () async => DcResult(data: DcManualList.fromJson(_body('list_final'))), now: _now));
       await t.pumpAndSettle();
       expect(find.text('السجلّ'), findsOneWidget);
-      expect(find.textContaining('سدّد قبل الموعد — ما انطفى'), findsOneWidget);
-      expect(find.textContaining('فات موعده — ما انطفى'), findsOneWidget);
+      expect(find.textContaining('سدّد قبل الموعد — لم يُوقَف'), findsOneWidget);
+      expect(find.textContaining('فات موعده — لم يُوقَف'), findsOneWidget);
     });
 
     for (final w in [320.0, 480.0]) {

@@ -67,7 +67,7 @@ void main() {
       expect(dcWho(l.items.firstWhere((i) => i.sub == 'u3')), (title: 'u3', user: null), reason: 'بلا اسمٍ ⇒ اليوزر عنوانه وحده');
       expect([u7.dueTotal, u7.due.single.amount, u7.due.single.left], [20000, 35000, 20000]);
       expect(dcDebtLine(u7.due.single), 'دين تفعيل IQD 20,000 · من 2026/10/30 · انتهت مهلته 2026/11/06');
-      expect(dcSettingsLine(l.settings), 'تفعيل: أسبوع · بيع مواد: 3 أيّام · يسألك أوّل');
+      expect(dcSettingsLine(l.settings), 'تفعيل: أسبوع · بيع مواد: 3 أيّام · يسألك أوّلاً');
       expect(dcDay(l.settings.appliesFromMs), '2026/10/29');
       final me = DcMe.fromJson(data('me'))!;
       expect([me.featureEnabled, me.canManage, me.canToggle], [true, true, true]);
@@ -204,9 +204,9 @@ void main() {
 
     testWidgets('يوم 10: سطر الإعدادات، البطل بعدّ الخادم ومجموعه، العدّادات، المرشّحات، والمستحقّون بالعربيّ ثمّ اليوزر', (t) async {
       await open(t);
-      expect(find.text('تفعيل: أسبوع · بيع مواد: 3 أيّام · يسألك أوّل · منذ 2026/10/29'), findsOneWidget);
+      expect(find.text('تفعيل: أسبوع · بيع مواد: 3 أيّام · يسألك أوّلاً · منذ 2026/10/29'), findsOneWidget);
       expect(find.text('4 مشترك · IQD 110,000'), findsOneWidget, reason: 'البطل من counts.due وdue_sum');
-      expect(find.text('لا ينطفي أحدٌ بلا ضغطتك — «إيقاف» أو «أجّل»'), findsOneWidget);
+      expect(find.text('لا يُوقَف أحدٌ دون موافقتك — «إيقاف» أو «أجّل»'), findsOneWidget);
       expect(k('dc-kpi-mismatch'), findsOneWidget);
       for (final f in ['due', 'warn', 'watch', 'mismatch', 'all']) {
         expect(k('dc-filter-$f'), findsOneWidget, reason: f);
@@ -234,7 +234,7 @@ void main() {
       expect(k('dc-user-u3'), findsNothing);
       expect(k('dc-disable-u9'), findsNothing);
       expect(k('dc-exempt-u9'), findsNothing);
-      expect(find.text('حركات دينه لا تطابق رصيده — راجعه، ولا يطفى حتى يتطابق'), findsOneWidget);
+      expect(find.text('حركات دينه لا تطابق رصيده — راجعه، ولن يُوقَف حتى تتطابق'), findsOneWidget);
       expect(textOf(t, 'dc-title-u2'), 'زينب كاظم');
       expect(k('dc-disable-u2'), findsNothing, reason: '«تنتهي مهلته خلال يوم» بلا إيقاف');
       expect(k('dc-exempt-u2'), findsOneWidget);
@@ -242,32 +242,32 @@ void main() {
       await end(t);
     });
 
-    testWidgets('الأزرار ونداؤها: إيقاف (بتأكيدٍ باسمه) · أجّل 3 أيّام · لا يطفى…', (t) async {
+    testWidgets('الأزرار ونداؤها: إيقاف (بتأكيدٍ باسمه) · أجّل 3 أيّام · لا يُوقَف…', (t) async {
       await open(t);
       await tap(t, k('dc-disable-u1'));
-      expect(find.text('إيقاف علي حسين الآن؟ يرجع يشتغل حين يسدّد.'), findsOneWidget);
+      expect(find.text('إيقاف علي حسين الآن؟ يعود للعمل حين يسدّد.'), findsOneWidget);
       await confirm(t, 'إيقاف');
       expect(server.acts.where((a) => a.$1 == 'disable').map((a) => a.$2['subs']).toList(), [
         ['u1'],
       ]);
-      expect(find.textContaining('انطفى 1 مشترك'), findsOneWidget);
+      expect(find.textContaining('أُوقف 1 مشترك'), findsOneWidget);
       await tap(t, k('dc-postpone-u4'));
       expect(server.acts.last.$1, 'postpone');
       expect(server.acts.last.$2, {'subs': ['u4'], 'days': 3});
-      // ٩ ديسمبر: «لا يطفى…» يفتح ورقة المدّة والسبب — «أبداً» افتراضاً ⇒ الجسم القديم نفسه {sub, on}
+      // ٩ ديسمبر: «لا يُوقَف…» يفتح ورقة المدّة والسبب — «أبداً» افتراضاً ⇒ الجسم القديم نفسه {sub, on}
       await tap(t, k('dc-exempt-u7'));
       expect(k('dc-exempt-sheet'), findsOneWidget);
       await tap(t, find.descendant(of: k('dc-exempt-save'), matching: find.text('حفظ')));
       expect(server.acts.last.$1, 'exempt');
       expect(server.acts.last.$2, {'sub': 'u7', 'on': true});
-      expect(find.text('صار «لا يطفى أبداً»'), findsOneWidget);
+      expect(find.text('أصبح «لا يُوقَف أبداً»'), findsOneWidget);
       await end(t);
     });
 
     testWidgets('«إيقاف الكلّ»: المستحقّون كلّهم من الخادم (لا الصفحة) ثمّ إيقافهم', (t) async {
       await open(t);
       await tap(t, k('dc-disable-all'));
-      expect(find.text('إيقاف 4 مشترك الآن؟ يرجعون يشتغلون حين يسدّدون.'), findsOneWidget);
+      expect(find.text('إيقاف 4 مشترك الآن؟ يعودون للعمل حين يسدّدون.'), findsOneWidget);
       await confirm(t, 'إيقاف الكلّ (4)');
       expect(server.lists.any((q) => q['status'] == 'due' && '${q['limit']}' == '${DebtCutoffApi.maxBatch}'), isTrue);
       final sent = server.acts.where((a) => a.$1 == 'disable').expand((a) => (a.$2['subs'] as List).cast<String>()).toList()..sort();
@@ -280,7 +280,7 @@ void main() {
       await open(t);
       expect(find.text('آخر محاولة: الشركة رفضت'), findsOneWidget);
       await tap(t, k('dc-filter-disabled'));
-      expect(textOf(t, 'dc-off-at-u1'), 'انطفى 2026/11/08 — بواسطة owner');
+      expect(textOf(t, 'dc-off-at-u1'), 'أُوقف 2026/11/08 — بواسطة owner');
       expect(k('dc-disable-u1'), findsNothing);
       await tap(t, k('dc-enable-u1'));
       expect(server.acts.last.$1, 'enable');
@@ -341,7 +341,7 @@ void main() {
       await tap(t, k('dc-settings-open'));
       bool sel(String key) => t.widget<DcDayChip>(k(key)).selected;
       expect([sel('dc-day-activation-7'), sel('dc-day-sale-3'), sel('dc-day-manual-0')], [true, true, true]);
-      expect(find.text('بهذه الإعدادات هسه:'), findsOneWidget);
+      expect(find.text('بهذه الإعدادات الآن:'), findsOneWidget);
       expect(textOf(t, 'dc-preview-counts'), 'مستحقّ إيقاف 4 · خلال يوم 1 · ضمن المهلة 1');
       expect(server.previews.first['kinds'], {'activation': 7, 'sale': 3, 'manual': null, 'old': null});
 

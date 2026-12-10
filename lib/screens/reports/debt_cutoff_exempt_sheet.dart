@@ -30,8 +30,8 @@ String dcExemptSavedText(({bool exempt, int? untilMs, num? maxDebt, int skipped}
   if (!r.exempt) return tl('رجع ضمن الإيقاف');
   final m = r.maxDebt;
   final said = m != null && m > 0
-      ? (r.untilMs != null ? tl('يطفى فوق {0} حتى {1}', [dcIqd(m), dcUntilDay(r.untilMs)]) : tl('يطفى فوق {0}', [dcIqd(m)]))
-      : (r.untilMs != null ? tl('لا يطفى حتى {0}', [dcUntilDay(r.untilMs)]) : tl('صار «لا يطفى أبداً»'));
+      ? (r.untilMs != null ? tl('يُوقَف فوق {0} حتى {1}', [dcIqd(m), dcUntilDay(r.untilMs)]) : tl('يُوقَف فوق {0}', [dcIqd(m)]))
+      : (r.untilMs != null ? tl('لا يُوقَف حتى {0}', [dcUntilDay(r.untilMs)]) : tl('أصبح «لا يُوقَف أبداً»'));
   // مجموعةٌ بالبحث: من لم يُعرف مفتاحه بدفتر الصفحة يُقال عدده (لا يُسكت عنه)
   return r.skipped > 0 ? tl('{0} — {1} لم يُحفظ (مشتركٌ غير معروف)', [said, r.skipped]) : said;
 }
@@ -101,7 +101,7 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
       initialDate: cur ?? today.add(const Duration(days: 7)),
       firstDate: today,
       lastDate: today.add(const Duration(days: dcExemptDaysMax)),
-      helpText: tl('لا يطفى حتى نهاية يوم'),
+      helpText: tl('لا يُوقَف حتى نهاية يوم'),
       cancelText: tl('إلغاء'),
       confirmText: tl('تأكيد'),
     );
@@ -148,7 +148,7 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
       key: const ValueKey('dc-exempt-sheet'),
       header: SheetHeaderBar(
         icon: LucideIcons.shieldCheck300,
-        title: tl('لا يطفى بسبب الدين'),
+        title: tl('لا يُوقَف بسبب الدين'),
         subtitle: widget.title,
         subtitleMaxLines: 2,
         tint: AppColors.success,
@@ -169,7 +169,7 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
                 key: const ValueKey('dc-exempt-remove'),
                 onPressed: _busy ? null : () => _save(false),
                 icon: const Icon(LucideIcons.undo2300, size: 16),
-                label: Text(tl('رجّعه ضمن الإيقاف')),
+                label: Text(tl('أعِده ضمن الإيقاف')),
                 style: TextButton.styleFrom(foregroundColor: AppColors.error),
               )
             : null,
@@ -213,8 +213,8 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
             spacing: Sp.xs,
             runSpacing: Sp.xs,
             children: [
-              DcDayChip(key: const ValueKey('dc-exempt-kind-full'), label: tl('لا يطفى'), selected: !_ceiling, onTap: () => setState(() => _ceiling = false)),
-              DcDayChip(key: const ValueKey('dc-exempt-kind-ceiling'), label: tl('يطفى فوق مبلغ'), selected: _ceiling, onTap: () => setState(() => _ceiling = true)),
+              DcDayChip(key: const ValueKey('dc-exempt-kind-full'), label: tl('لا يُوقَف'), selected: !_ceiling, onTap: () => setState(() => _ceiling = false)),
+              DcDayChip(key: const ValueKey('dc-exempt-kind-ceiling'), label: tl('يُوقَف فوق مبلغ'), selected: _ceiling, onTap: () => setState(() => _ceiling = true)),
             ],
           ),
           if (_ceiling) ...[
@@ -224,7 +224,7 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
               runSpacing: Sp.x6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(tl('يطفى حين يتجاوز مستحقّه'), style: muted),
+                Text(tl('يُوقَف حين يتجاوز مستحقّه'), style: muted),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -287,10 +287,10 @@ class _DcExemptSheetState extends State<DcExemptSheet> {
           const SizedBox(height: Sp.x6),
           Text(
             _ceiling
-                ? tl('لا يطفى ما دام مستحقّه لا يتجاوز المبلغ — وحين يتجاوزه يُعامل كغيره.')
+                ? tl('لا يُوقَف ما دام مستحقّه لا يتجاوز المبلغ — وحين يتجاوزه يُعامل كغيره.')
                 : forever
-                    ? tl('لا يطفى بسبب الدين حتى ترجّعه بيدك.')
-                    : tl('لا يطفى حتى نهاية المدّة، وتصله رسالة التحذير قبل نهايتها بيوم، ثمّ يرجع ضمن الإيقاف.'),
+                    ? tl('لا يُوقَف بسبب الدين حتى تعيده يدويّاً.')
+                    : tl('لا يُوقَف حتى نهاية المدّة، وتصله رسالة التحذير قبل نهايتها بيوم، ثمّ يعود ضمن الإيقاف.'),
             style: muted.copyWith(height: 1.5),
           ),
           const SizedBox(height: Sp.md),
@@ -442,7 +442,7 @@ class _DcAddExemptSheetState extends State<DcAddExemptSheet> {
       key: const ValueKey('dc-add-sheet'),
       header: SheetHeaderBar(
         icon: LucideIcons.search300,
-        title: tl('أضف مشتركين لـ«لا يطفى»'),
+        title: tl('أضف مشتركين إلى «لا يُوقَف»'),
         subtitle: tl('ابحث وحدّد واحداً أو أكثر، ثمّ اختر المدّة والسبب لهم دفعةً واحدة'),
         subtitleMaxLines: 2,
         tint: AppColors.success,

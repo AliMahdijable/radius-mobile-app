@@ -81,7 +81,7 @@ class DcManualRow extends StatelessWidget {
                   children: [
                     Icon(icon, size: 13, color: tone),
                     Text(
-                      pending ? tl('ينطفي {0}', [dcmWhen(item.runAtMs)]) : dcmResult(item),
+                      pending ? tl('يُوقَف {0}', [dcmWhen(item.runAtMs)]) : dcmResult(item),
                       style: AppType.muted(color: tone).copyWith(fontSize: 11.5, fontWeight: pending ? FontWeight.w600 : FontWeight.w500),
                     ),
                     Text(
@@ -112,12 +112,12 @@ class DcManualRow extends StatelessWidget {
   }
 }
 
-/// سطر السجلّ: «انطفى 3 · سدّد قبل موعده 1 · ألغيته 2».
+/// سطر السجلّ: «أُوقف 3 · سدّد قبل موعده 1 · أُلغي 2».
 String dcmHistoryLine(Map<String, int> c) => [
-      if ((c['done'] ?? 0) > 0) tl('انطفى {0}', [c['done']]),
+      if ((c['done'] ?? 0) > 0) tl('أُوقف {0}', [c['done']]),
       if ((c['paid'] ?? 0) > 0) tl('سدّد قبل موعده {0}', [c['paid']]),
-      if ((c['cancelled'] ?? 0) > 0) tl('ألغيته {0}', [c['cancelled']]),
-      if (((c['failed'] ?? 0) + (c['missed'] ?? 0)) > 0) tl('ما انطفى {0}', [(c['failed'] ?? 0) + (c['missed'] ?? 0)]),
+      if ((c['cancelled'] ?? 0) > 0) tl('أُلغي {0}', [c['cancelled']]),
+      if (((c['failed'] ?? 0) + (c['missed'] ?? 0)) > 0) tl('لم يُوقَف {0}', [(c['failed'] ?? 0) + (c['missed'] ?? 0)]),
     ].join(' · ');
 
 /// يفتح ورقة الموعد لصفّ — للتغيير أو الإلغاء ⇒ true إن تغيّر شيء.
@@ -134,7 +134,7 @@ Future<bool> dcmEditRow(BuildContext context, DcManual item, {DcmSend? send, Dcm
   );
   if (out == null || !context.mounted) return false;
   unawaited(DcManualMarks.load(force: true));
-  showSheetSnack(context, out.cancelled ? tl('انلغى موعد الإيقاف') : dcmTimerLine(out.saved!));
+  showSheetSnack(context, out.cancelled ? tl('أُلغي موعد الإيقاف') : dcmTimerLine(out.saved!));
   return true;
 }
 
@@ -193,8 +193,8 @@ class DcManualCard extends StatelessWidget {
           const SizedBox(height: Sp.xxs),
           Text(
             items.isEmpty
-                ? tl('ما حدّدت تاريخ إيقاف لأحد — من صفحة المشترك: «المزيد» ثمّ «إيقاف بتاريخ».')
-                : tl('ينطفون مرّة وحدة بموعدهم إذا بعدهم مدينين — ومن يسدّد قبلها يلغى موعده وحده.'),
+                ? tl('لم تحدّد تاريخ إيقافٍ لأيّ مشترك — من صفحة المشترك: «المزيد» ثمّ «إيقاف بتاريخ».')
+                : tl('يُوقَفون مرّةً واحدة في موعدهم إن بقوا مدينين — ومن يسدّد قبل موعده يُلغى موعده تلقائيّاً.'),
             style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5),
           ),
           for (final (i, it) in items.take(shown).indexed) ...[
@@ -301,7 +301,7 @@ class _DcManualScreenState extends State<DcManualScreen> {
                     Text(_error!, style: AppType.body(color: AppColors.error))
                   else ...[
                     if (l!.items.isEmpty)
-                      Text(tl('ما حدّدت تاريخ إيقاف لأحد — من صفحة المشترك: «المزيد» ثمّ «إيقاف بتاريخ».'),
+                      Text(tl('لم تحدّد تاريخ إيقافٍ لأيّ مشترك — من صفحة المشترك: «المزيد» ثمّ «إيقاف بتاريخ».'),
                           style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5))
                     else
                       _section(tl('المعلّقة ({0})', [l.items.length]), l.items, editable: true),

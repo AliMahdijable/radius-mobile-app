@@ -47,10 +47,10 @@ class DebtCutoffScreen extends StatefulWidget {
 
 /// المرشّحات بترتيب الموقع — `null` = الكلّ.
 const List<(DcStatus?, String)> _filters = [
-  (DcStatus.due, 'خلصت مهلته'),
+  (DcStatus.due, 'انتهت مهلته'),
   (DcStatus.disabled, 'موقوف'),
   (DcStatus.warn, 'خلال يوم'),
-  (DcStatus.watch, 'بالمهلة'),
+  (DcStatus.watch, 'ضمن المهلة'),
   (DcStatus.mismatch, 'يحتاج مراجعة'),
   (null, 'الكلّ'),
 ];
@@ -229,9 +229,9 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
   void _sayDisabled(int done, List<DcActOne> failed) {
     if (failed.isNotEmpty) {
       final why = failed.first.message ?? '';
-      _say(tl('{0}تعذّر إيقاف {1}{2}', [done > 0 ? tl('انطفى {0} مشترك — و', [done]) : '', failed.length, why.isEmpty ? '' : ': $why']), error: true);
+      _say(tl('{0}تعذّر إيقاف {1}{2}', [done > 0 ? tl('أُوقف {0} مشترك — و', [done]) : '', failed.length, why.isEmpty ? '' : ': $why']), error: true);
     } else if (done > 0) {
-      _say(tl('انطفى {0} مشترك', [done]));
+      _say(tl('أُوقف {0} مشترك', [done]));
     } else {
       _say(tl('ما بقي أحد مستحقّاً — ربّما سدّد'));
     }
@@ -243,7 +243,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
           context,
           title: tl('إيقاف المشترك'),
           subtitle: who.title,
-          message: tl('إيقاف {0} الآن؟ يرجع يشتغل حين يسدّد.', [who.title]),
+          message: tl('إيقاف {0} الآن؟ يعود للعمل حين يسدّد.', [who.title]),
           confirmLabel: tl('إيقاف'),
           icon: LucideIcons.powerOff300,
           tone: AppTone.warning,
@@ -264,7 +264,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
         final ok = await showConfirmSheet(
           context,
           title: tl('إيقاف الكلّ'),
-          message: tl('إيقاف {0} مشترك الآن؟ يرجعون يشتغلون حين يسدّدون.', [n]),
+          message: tl('إيقاف {0} مشترك الآن؟ يعودون للعمل حين يسدّدون.', [n]),
           confirmLabel: tl('إيقاف الكلّ ({0})', [n]),
           icon: LucideIcons.powerOff300,
           tone: AppTone.warning,
@@ -379,7 +379,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
     if (s == null) return;
     final saved = await showDebtCutoffSettingsSheet(context, current: s);
     if (saved == null || !mounted) return;
-    _say(saved.enabled ? tl('حُفظت — «إيقاف المدينين» شغّالة') : tl('أُطفئت'));
+    _say(saved.enabled ? tl('حُفظت — «إيقاف المدينين» مفعّلة') : tl('أُطفئت'));
     _load();
   }
 
@@ -494,7 +494,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                     const SizedBox(width: Sp.sm),
                     Expanded(
                       child: Text(
-                        tl('اليوم بلا إطفاء — لا إيقاف تلقائيّ ولا جدولة اليوم، والإيقاف بيدك متاح'),
+                        tl('اليوم بلا إطفاء — لا إيقاف تلقائيّ ولا جدولة اليوم، والإيقاف اليدويّ متاح'),
                         style: AppType.muted(color: AppColors.textHi).copyWith(height: 1.5),
                       ),
                     ),
@@ -507,7 +507,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               key: const ValueKey('dc-hero'),
               kpi: RpKpi(
                 id: 'due',
-                label: tl('خلصت مهلتهم'),
+                label: tl('انتهت مهلتهم'),
                 value: c.due,
                 display: c.due > 0 ? tl('{0} مشترك · {1}', [c.due, rpMoney(c.dueSum)]) : tl('{0} مشترك', [c.due]),
                 icon: LucideIcons.userX300,
@@ -516,7 +516,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               ),
               compareWith: '',
               spark: const [],
-              note: s.auto ? tl('يطفيهم النظام نهاراً وحده ويُشعرك') : tl('لا ينطفي أحدٌ بلا ضغطتك — «إيقاف» أو «أجّل»'),
+              note: s.auto ? tl('يوقفهم النظام نهاراً تلقائيّاً ويُشعرك') : tl('لا يُوقَف أحدٌ دون موافقتك — «إيقاف» أو «أجّل»'),
             ),
             const SizedBox(height: Sp.sm),
             RpKpiGrid(
@@ -524,8 +524,8 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
               compareWith: '',
               kpis: [
                 RpKpi(id: 'disabled', label: tl('موقوفون بسبب الدين'), value: c.disabled, icon: LucideIcons.powerOff300, tone: RpTone.neutral, isCount: true),
-                RpKpi(id: 'warn', label: tl('تخلص مهلتهم خلال يوم'), value: c.warn, icon: LucideIcons.bellRing300, tone: RpTone.debt, isCount: true),
-                RpKpi(id: 'watch', label: tl('بعدهم بالمهلة'), value: c.watch, icon: LucideIcons.timer300, tone: RpTone.info, isCount: true),
+                RpKpi(id: 'warn', label: tl('تنتهي مهلتهم خلال يوم'), value: c.warn, icon: LucideIcons.bellRing300, tone: RpTone.debt, isCount: true),
+                RpKpi(id: 'watch', label: tl('ضمن المهلة'), value: c.watch, icon: LucideIcons.timer300, tone: RpTone.info, isCount: true),
                 if (c.mismatch > 0)
                   RpKpi(
                     id: 'mismatch',
@@ -534,7 +534,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                     icon: LucideIcons.triangleAlert300,
                     tone: RpTone.debt,
                     isCount: true,
-                    hint: tl('لا يطفى أحدٌ منهم'),
+                    hint: tl('لا يُوقَف أحدٌ منهم'),
                   ),
               ],
             ),
@@ -607,7 +607,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                                 ? null
                                 : () => _openExempt(DcExemptTarget.many(_picked.toList()), tl('{0} مشترك', [_picked.length])),
                             icon: const Icon(LucideIcons.shieldCheck300, size: 16),
-                            label: Text(tl('لا يطفى للمحدَّدين ({0})', [_picked.length])),
+                            label: Text(tl('لا يُوقَف للمحدَّدين ({0})', [_picked.length])),
                           ),
                         ],
                       ],
@@ -633,7 +633,7 @@ class _DebtCutoffScreenState extends State<DebtCutoffScreen> {
                       key: const ValueKey('dc-empty'),
                       padding: const EdgeInsets.symmetric(vertical: Sp.xl),
                       child: Text(
-                        _filter == DcStatus.due ? tl('لا أحد خلصت مهلته الآن') : tl('لا أحد هنا'),
+                        _filter == DcStatus.due ? tl('لا أحد انتهت مهلته الآن') : tl('لا أحد هنا'),
                         textAlign: TextAlign.center,
                         style: AppType.muted(color: AppColors.textMid),
                       ),
@@ -742,7 +742,7 @@ class _ExemptCardState extends State<_ExemptCard> {
             borderRadius: BorderRadius.circular(R.md),
             child: Row(
               children: [
-                Expanded(child: RpTitle(icon: LucideIcons.shieldCheck300, title: tl('لا يطفى'), tone: RpTone.neutral)),
+                Expanded(child: RpTitle(icon: LucideIcons.shieldCheck300, title: tl('لا يُوقَف'), tone: RpTone.neutral)),
                 Text('${items.length}', key: const ValueKey('dc-exempt-count'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(width: Sp.xs),
                 Icon(open ? LucideIcons.chevronUp300 : LucideIcons.chevronDown300, size: 18, color: AppColors.textMid),
@@ -899,12 +899,12 @@ class _ExemptTile extends StatelessWidget {
             ),
           ),
           Tooltip(
-            message: tl('رجّعه ضمن الإيقاف'),
+            message: tl('أعِده ضمن الإيقاف'),
             child: TextButton.icon(
               key: ValueKey('dc-exempt-remove-${x.sub}'),
               onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : onRemove),
               icon: Icon(!canToggle ? LucideIcons.lock300 : LucideIcons.undo2300, size: 14),
-              label: Text(tl('رجّعه')),
+              label: Text(tl('أعِده')),
               style: TextButton.styleFrom(
                 foregroundColor: !canToggle ? LockedStyle.title : AppColors.textMid,
                 padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
@@ -968,14 +968,14 @@ class _StartCard extends StatelessWidget {
           ]),
           const SizedBox(height: Sp.sm),
           Text(
-            tl('شغّلها واختر مهلة كلّ نوع دين (تفعيل · بيع مواد · يدويّ). تنطبق على الديون الجديدة من لحظة التشغيل، ويوصل المشترك تحذيرٌ قبل '
-            'الإيقاف بيوم، ويرجع يشتغل حين يسدّد.'),
+            tl('شغّلها واختر مهلة كلّ نوع دين (تفعيل · بيع مواد · يدويّ). تنطبق على الديون الجديدة من لحظة التشغيل، ويصل المشترك تحذيرٌ قبل '
+            'الإيقاف بيوم، ويعود للعمل حين يسدّد.'),
             style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.6),
           ),
           if (held > 0) ...[
             const SizedBox(height: Sp.sm),
             Text(
-              tl('{0} مشترك أوقفته قبل إطفائها — يرجع كلٌّ منهم حين يسدّد، أو شغّله بيدك من القائمة.', [held]),
+              tl('{0} مشترك أوقفته قبل إطفائها — يعود كلٌّ منهم للعمل حين يسدّد، أو شغّله يدويّاً من القائمة.', [held]),
               key: const ValueKey('dc-held'),
               style: AppType.muted(color: AppColors.warning).copyWith(fontWeight: FontWeight.w700, height: 1.6),
             ),
@@ -1005,16 +1005,16 @@ class _HowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final steps = [
-      tl('عليه دين وما سدّده'),
-      auto ? tl('تخلص مهلته أو يجي موعده: ينطفي وحده ويوصلك إشعار') : tl('تخلص مهلته: تشوفه بـ«خلصت مهلتهم» وأنت تقرّر — إيقاف أو أجّل'),
-      tl('لمن يسدّد يرجع يشتغل وحده'),
+      tl('عليه دينٌ لم يسدّده'),
+      auto ? tl('تنتهي مهلته أو يحين موعده: يُوقَف تلقائيّاً ويصلك إشعار') : tl('تنتهي مهلته: يظهر في «انتهت مهلتهم» وتقرّر أنت — إيقاف أو تأجيل'),
+      tl('عند التسديد يعود للعمل تلقائيّاً'),
     ];
     return RpCard(
       padding: const EdgeInsets.fromLTRB(Sp.md, Sp.md, Sp.md, Sp.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(tl('شلون تشتغل'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
+          Text(tl('كيف تعمل'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: Sp.x6),
           for (final (i, t) in steps.indexed) ...[
             if (i > 0) const SizedBox(height: Sp.x6),
@@ -1231,7 +1231,7 @@ class _DcItemCard extends StatelessWidget {
       key: ValueKey('dc-exempt-${it.sub}'),
       onPressed: !canToggle ? () => showNoPermission(context, action: true) : (busy ? null : () => onExempt(!it.exempt)),
       icon: Icon(!canToggle ? LucideIcons.lock300 : (it.exempt ? LucideIcons.undo2300 : LucideIcons.shieldCheck300), size: 15),
-      label: Text(it.exempt ? tl('رجّعه ضمن الإيقاف') : tl('لا يطفى…')),
+      label: Text(it.exempt ? tl('أعِده ضمن الإيقاف') : tl('لا يُوقَف…')),
       style: TextButton.styleFrom(foregroundColor: !canToggle ? LockedStyle.title : AppColors.textMid),
     );
     return Container(
@@ -1313,13 +1313,13 @@ class _DcItemCard extends StatelessWidget {
           for (final d in it.due) Text(dcDebtLine(d), key: ValueKey('dc-debt-${it.sub}-${d.id ?? d.atMs}'), style: small),
           if (s == DcStatus.disabled && it.disabledAtMs != null)
             Text(
-              tl('انطفى {0}{1}', [dcDay(it.disabledAtMs), it.disabledBy != null && it.disabledBy != 'auto' ? tl(' — بواسطة {0}', [it.disabledBy]) : tl(' — تلقائيّاً')]),
+              tl('أُوقف {0}{1}', [dcDay(it.disabledAtMs), it.disabledBy != null && it.disabledBy != 'auto' ? tl(' — بواسطة {0}', [it.disabledBy]) : tl(' — تلقائيّاً')]),
               key: ValueKey('dc-off-at-${it.sub}'),
               style: small,
             ),
           if ((s == DcStatus.warn || s == DcStatus.watch) && it.nextAtMs != null) Text(tl('تنتهي مهلته {0}', [dcDay(it.nextAtMs)]), style: small),
           if (it.postponedUntilMs != null) Text(tl('مؤجَّل حتى {0}', [dcDay(it.postponedUntilMs)]), style: small),
-          if (s == DcStatus.mismatch) Text(tl('حركات دينه لا تطابق رصيده — راجعه، ولا يطفى حتى يتطابق'), style: small.copyWith(color: AppColors.warning)),
+          if (s == DcStatus.mismatch) Text(tl('حركات دينه لا تطابق رصيده — راجعه، ولن يُوقَف حتى تتطابق'), style: small.copyWith(color: AppColors.warning)),
           if (it.lastError != null) Text(tl('آخر محاولة: {0}', [it.lastError]), key: ValueKey('dc-err-${it.sub}'), style: small.copyWith(color: AppColors.error)),
           if (s == DcStatus.due && !selecting) ...[
             const SizedBox(height: Sp.sm),
@@ -1616,7 +1616,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
       children: [
         Text(tl('إعدادات متقدّمة'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: Sp.md),
-        Text(tl('لا يطفى من دينه المستحقّ أقلّ من'), style: AppType.label()),
+        Text(tl('لا يُوقَف من دينه المستحقّ أقلّ من'), style: AppType.label()),
         const SizedBox(height: Sp.x6),
         Wrap(
           spacing: Sp.sm,
@@ -1680,7 +1680,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
           ],
         ),
         const SizedBox(height: Sp.x6),
-        Text(tl('لا إيقاف تلقائيّ ولا جدولة فيها — رسائل التحذير تبقى، والإيقاف بيدك متاح'), style: muted.copyWith(height: 1.5)),
+        Text(tl('لا إيقاف تلقائيّ ولا جدولة فيها — رسائل التحذير تبقى، والإيقاف اليدويّ متاح'), style: muted.copyWith(height: 1.5)),
         const SizedBox(height: Sp.sm),
         Wrap(
           key: const ValueKey('dc-quiet-dates'),
@@ -1725,7 +1725,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
           ],
         ),
         const SizedBox(height: Sp.lg),
-        Text(tl('لا يطفى مشتركو هذه الباقات'), style: AppType.label()),
+        Text(tl('لا يُوقَف مشتركو هذه الباقات'), style: AppType.label()),
         const SizedBox(height: Sp.x6),
         Wrap(
           key: const ValueKey('dc-skip-packages'),
@@ -1887,7 +1887,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
     final ok = await showConfirmSheet(
       context,
       title: tl('أطفئ الميزة'),
-      message: tl('ما ينطفي أحدٌ جديد ولا يوصل تحذير. اللي انطفوا بسببها يرجعون حين يسدّدون، أو شغّلهم بيدك من القائمة.'),
+      message: tl('لن يُوقَف أحدٌ جديد ولن يصل تحذير. ومن أُوقفوا بسببها يعودون للعمل حين يسدّدون، أو شغّلهم يدويّاً من القائمة.'),
       confirmLabel: tl('أطفئ الميزة'),
       icon: LucideIcons.powerOff300,
       tone: AppTone.warning,
@@ -1905,7 +1905,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
       key: ValueKey('dc-kind-${c.name}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(tl('{0} — يطفى إذا ما سدّد خلال:', [dcCatLabel[c]]), style: AppType.label()),
+        Text(tl('{0} — يُوقَف إن لم يسدّد خلال:', [dcCatLabel[c]]), style: AppType.label()),
         const SizedBox(height: Sp.x6),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1991,7 +1991,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(widget.current.enabled ? tl('بهذه الإعدادات هسه:') : tl('لو شغّلتها هسه:'), style: style.copyWith(fontWeight: FontWeight.w700)),
+                Text(widget.current.enabled ? tl('بهذه الإعدادات الآن:') : tl('لو شغّلتها الآن:'), style: style.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: Sp.xxs),
                 Text(tl('مستحقّ إيقاف {0} · خلال يوم {1} · ضمن المهلة {2}', [p.due, p.warn, p.watch]), key: const ValueKey('dc-preview-counts'), style: style),
                 Text(
@@ -2063,13 +2063,13 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
               children: [
                 SheetSegmented(
                   key: const ValueKey('dc-mode'),
-                  labels: [tl('يسألك أوّل'), tl('يطفي تلقائيّاً')],
+                  labels: [tl('يسألك أوّلاً'), tl('يوقف تلقائيّاً')],
                   selectedIndex: d.auto ? 1 : 0,
                   onSelect: (i) => _set(d.copyWith(mode: i == 1 ? 'auto' : 'ask')),
                 ),
                 const SizedBox(height: Sp.x6),
                 Text(
-                  d.auto ? tl('يطفيهم النظام نهاراً وحده ويُشعرك.') : tl('كلّ يوم يوصلك «خلصت مهلتهم» وتقرّر: إيقاف أو أجّل. بلا ضغطتك يبقى شغّالاً.'),
+                  d.auto ? tl('يوقفهم النظام نهاراً تلقائيّاً ويُشعرك.') : tl('كلّ يوم تصلك «انتهت مهلتهم» وتقرّر: إيقاف أو تأجيل. ودون موافقتك يبقى الاشتراك يعمل.'),
                   style: AppType.muted(color: AppColors.textMid),
                 ),
               ],
@@ -2077,7 +2077,7 @@ class _DcSettingsSheetState extends State<DcSettingsSheet> {
           ),
           const SizedBox(height: Sp.lg),
           SheetSection(
-            label: tl('يرجع يشتغل حين يسدّد'),
+            label: tl('يعود للعمل حين يسدّد'),
             child: SheetSegmented(
               key: const ValueKey('dc-reenable'),
               labels: [tl('دينه كلّه'), tl('حتى الجزئيّ')],
