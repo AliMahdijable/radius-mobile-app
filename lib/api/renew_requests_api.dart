@@ -208,12 +208,23 @@ class RenewAccess {
     this.creditMaxMonths,
     this.creditFeeAvailable = false,
     this.creditFee,
+    this.creditOwn = false,
+    this.creditParent,
+    this.creditFollows = false,
+    this.subPages = const [],
     this.qrAvailable = false,
     this.zaincashQr,
     this.masterQr,
     this.zaincashQrOnly = false,
     this.masterQrOnly = false,
   });
+
+  /// «يتبع الرئيسي» (١٠ ديسمبر — الخادم 0430e9e4): [creditOwn] = قرّر «بالآجل» بنفسه؛ [creditParent] = الوكيل الذي يتبعه حين لم يقرّر
+  /// (يوزره)؛ [creditFollows] = يتبعه الآن (قيم «بالآجل» أعلاه قيم الوكيل كما يراها مشتركوه)؛ [subPages] = مدراؤه الفرعيّون بإعدادٍ خاصّ.
+  final bool creditOwn;
+  final RenewParentPage? creditParent;
+  final bool creditFollows;
+  final List<RenewSubPage> subPages;
 
   /// «باركود الدفع» (٢٥ نوفمبر — server/portalPayQr.js): مفتاح portal_pay_qr مفتوحٌ للحساب ⇒ رفع صور الباركود بالبطاقة.
   final bool qrAvailable;
@@ -274,12 +285,48 @@ class RenewAccess {
         creditMaxMonths: const {1, 2, 3, 6}.contains(_int(j['credit_max_months'])) ? _int(j['credit_max_months']) : null,
         creditFeeAvailable: j['credit_fee_available'] == true,
         creditFee: (_int(j['credit_fee']) ?? 0) > 0 ? _int(j['credit_fee']) : null,
+        creditOwn: j['credit_own'] == true,
+        creditParent: RenewParentPage.fromJson(j['credit_parent']),
+        creditFollows: j['credit_follows'] == true,
+        subPages: [if (j['sub_pages'] is List) for (final x in j['sub_pages'] as List) if (RenewSubPage.fromJson(x) case final p?) p],
         qrAvailable: j['qr_available'] == true,
         zaincashQr: payQrUrl(j['zaincash_qr']),
         masterQr: payQrUrl(j['master_qr']),
         zaincashQrOnly: j['zaincash_show'] == 'qr',
         masterQrOnly: j['master_show'] == 'qr',
       );
+}
+
+/// «يتبع الرئيسي»: الوكيل الذي يتبعه هذا الحساب بـ«بالآجل» (رقم صفحته ويوزره كما يعرضه الخادم).
+class RenewParentPage {
+  const RenewParentPage({required this.page, required this.label});
+  final String page;
+  final String label;
+  static RenewParentPage? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final page = '${v['page'] ?? ''}'.trim();
+    if (page.isEmpty) return null;
+    final label = '${v['label'] ?? ''}'.trim();
+    return RenewParentPage(page: page, label: label.isEmpty ? page : label);
+  }
+}
+
+/// مديرٌ فرعيّ للوكيل بإعدادٍ خاصّ: «بالآجل» عنده follows (يتبعك) أو on/off (قرّره هو).
+class RenewSubPage {
+  const RenewSubPage({required this.page, required this.label, required this.credit});
+  final String page;
+  final String label;
+  final String credit;
+  bool get follows => credit == 'follows';
+  bool get on => credit == 'on';
+  static RenewSubPage? fromJson(Object? v) {
+    if (v is! Map) return null;
+    final page = '${v['page'] ?? ''}'.trim();
+    final credit = '${v['credit'] ?? ''}';
+    if (page.isEmpty || !const {'follows', 'on', 'off'}.contains(credit)) return null;
+    final label = '${v['label'] ?? ''}'.trim();
+    return RenewSubPage(page: page, label: label.isEmpty ? page : label, credit: credit);
+  }
 }
 
 /// صورة الحال للجرس والقائمة: المتاح وما يملكه المستخدم + الطلبات المفتوحة (بانتظارك أوّلاً).
@@ -396,6 +443,8 @@ class RenewRequestsApi {
     String? note,
     bool? debtEnabled,
     bool? creditEnabled,
+    /// «خلّيه يتبع الرئيسي» (١٠ ديسمبر): credit_enabled = null ⇒ الخادم يعيد الوحدة كلّها لقيم الوكيل صاحب الرمز.
+    bool creditFollow = false,
     bool? creditBlockDebtors,
     /// «أقصى مدّة بالآجل»: [setCreditMax] = يُرسل (و[creditMaxMonths] null = بلا حدّ).
     bool setCreditMax = false,
@@ -409,7 +458,7 @@ class RenewRequestsApi {
       final r = await ApiClient.dio.put<Map<String, dynamic>>('/api/v2/portal/renew-settings', data: {
         if (enabled != null) 'enabled': enabled,
         if (debtEnabled != null) 'debt_enabled': debtEnabled,
-        if (creditEnabled != null) 'credit_enabled': creditEnabled,
+        if (creditFollow) 'credit_enabled': null else if (creditEnabled != null) 'credit_enabled': creditEnabled,
         if (creditBlockDebtors != null) 'credit_block_debtors': creditBlockDebtors,
         if (setCreditMax) 'credit_max_months': creditMaxMonths,
         if (setCreditFee) 'credit_fee': creditFee,

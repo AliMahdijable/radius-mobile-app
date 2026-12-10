@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/renew_requests_api.dart';
 import '../../core/util/amount_input.dart';
+import '../../core/util/bidi.dart' show iso;
 import '../../core/util/format.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
@@ -95,14 +96,17 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
     });
   }
 
-  Future<void> _save({bool? enabled, bool? debtEnabled, bool? creditEnabled, bool? creditBlock, bool setCreditMax = false, int? creditMax,
-      bool setCreditFee = false, int? creditFee}) async {
+  Future<void> _save({bool? enabled, bool? debtEnabled, bool? creditEnabled, bool creditFollow = false, bool? creditBlock, bool setCreditMax = false,
+      int? creditMax, bool setCreditFee = false, int? creditFee}) async {
     setState(() => _busy = true);
     final creditOpt = creditBlock != null || setCreditMax;
     final r = enabled != null
         ? await RenewRequestsApi.saveSettings(enabled: enabled)
         : debtEnabled != null
             ? await RenewRequestsApi.saveSettings(debtEnabled: debtEnabled)
+            : creditFollow
+                // «خلّيه يتبع الرئيسي» (١٠ ديسمبر): الوحدة ترجع لقيم الوكيل صاحب الرمز
+                ? await RenewRequestsApi.saveSettings(creditFollow: true)
             : creditEnabled != null
                 ? await RenewRequestsApi.saveSettings(creditEnabled: creditEnabled)
                 : creditOpt
@@ -135,6 +139,10 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
           // «زيادة الآجل»: الحفظ يردّ credit_fee_available حين يملكه — وإلّا يبقى كما قُرئ
           creditFeeAvailable: s.creditFeeAvailable || (_a?.creditFeeAvailable ?? false),
           creditFee: s.creditFee,
+          creditOwn: s.creditOwn,
+          creditParent: s.creditParent,
+          creditFollows: s.creditFollows,
+          subPages: s.subPages,
           qrAvailable: s.qrAvailable,
           zaincashQr: s.zaincashQr,
           masterQr: s.masterQr,
@@ -421,6 +429,34 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                               : tl('موقوف — لا يظهر خيار «بالآجل» لمشتركيك'),
                       style: AppType.micro(color: AppColors.textMid),
                     ),
+                    // «يتبع الرئيسي» (١٠ ديسمبر — المالك: «اي ابدي بيها، والزيادة تتبع الفرعي»): يتبع وكيله ما لم يقرّر، أو رابط
+                    // الرجوع لاتّباعه، وسطر مدراء الوكيل الفرعيّين المخالفين
+                    if (a.creditFollows && a.creditParent != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        tl('يتبع الوكيل {0} ({1} عنده) — إذا غيّرته هنا يصير قرارك أنت',
+                            [iso(a.creditParent!.label), a.creditEnabled ? tl('مفعّل') : tl('موقوف')]),
+                        key: const ValueKey('renew-credit-follows'),
+                        style: AppType.micro(color: AppColors.brand),
+                      ),
+                    ],
+                    if (!a.creditFollows && a.creditOwn && a.creditParent != null && canEdit)
+                      TextButton(
+                        key: const ValueKey('renew-credit-follow'),
+                        onPressed: edit ? () => _save(creditFollow: true) : null,
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(0, 32),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          alignment: AlignmentDirectional.centerStart,
+                        ),
+                        child: Text(tl('خلّيه يتبع الوكيل {0}', [iso(a.creditParent!.label)]),
+                            style: AppType.micro(color: AppColors.brand).copyWith(fontWeight: FontWeight.w600)),
+                      ),
+                    if (a.subPages.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(renewSubPagesLine(a), key: const ValueKey('renew-credit-subs'), style: AppType.micro(color: AppColors.textMid)),
+                    ],
                   ]),
                 ),
                 Switch(
@@ -473,7 +509,8 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
           ],
           // «زيادة الآجل» (٩ ديسمبر — المالك: «اضيف سعر زيادة على السعر الاصلي لان هو يفعل آجل»): مبلغٌ لكلّ شهر على كلّ تفعيلٍ يبقى
           // فيه دين (آجل أو جزئي) — مستقلٌّ عن «طلب التجديد من التطبيق» (يسري على تفعيلاتك كلّها)؛ لمن فُتح له مفتاحه وحده
-          if (a.creditFeeAvailable) ...[
+          // ١٠ ديسمبر (المالك: «ما تظهر إلّا يفعّل تفعيل الآجل»): مع «التفعيل بالآجل» مفعّلاً، أو زيادةٌ محفوظة (تبقى ليزيلها)
+          if (renewFeeRowShown(a)) ...[
             Divider(height: 1, color: AppColors.divider),
             _creditFeeRow(a, canEdit: canEdit, edit: edit),
           ],
@@ -545,4 +582,20 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
       ),
     );
   }
+}
+
+/// «زيادة الآجل» بالبطاقة (١٠ ديسمبر — المالك: «ما تظهر إلّا يفعّل تفعيل الآجل»): مفتاحها مفتوح، و«التفعيل بالآجل» مفعّل — أو زيادةٌ
+/// محفوظة (تسري على التفعيل بالدين اليدويّ أيضاً، فتبقى ظاهرة ليزيلها).
+bool renewFeeRowShown(RenewAccess a) => a.creditFeeAvailable && ((a.enabled && a.creditEnabled) || (a.creditFee ?? 0) > 0);
+
+/// «يسري على مشتركي مدرائك الفرعيّين أيضاً (يتبعك منهم N) — عدا: X (موقوف عنده)، …» — المخالفون = من قرّر غير قرارك.
+String renewSubPagesLine(RenewAccess a) {
+  final followers = a.subPages.where((p) => p.follows).length;
+  final except = [for (final p in a.subPages) if (!p.follows && p.on != a.creditEnabled) p];
+  final head = followers > 0
+      ? tl('يسري على مشتركي مدرائك الفرعيّين أيضاً (يتبعك منهم {0})', [followers])
+      : tl('يسري على مشتركي مدرائك الفرعيّين أيضاً');
+  if (except.isEmpty) return head;
+  final names = [for (final p in except) tl('{0} ({1} عنده)', [iso(p.label), p.on ? tl('مفعّل') : tl('موقوف')])].join(tl('، '));
+  return tl('{0} — عدا: {1}', [head, names]);
 }

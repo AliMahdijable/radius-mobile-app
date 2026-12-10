@@ -313,8 +313,10 @@ void main() {
 
   // ── الإعداد ببطاقة «طلب التجديد من التطبيق» ──
 
+  // ١٠ ديسمبر: سطر الزيادة مع «التفعيل بالآجل» مفعّلاً (أو زيادةٍ محفوظة) ⇒ الإعداد هنا بالآجل مفعّلاً
   Map<String, dynamic> settings({bool feeAvail = true, int? fee}) => {
         'success': true, 'available': true, 'can_use': true, 'can_edit': true, 'enabled': true,
+        'credit_available': true, 'credit_enabled': true,
         'zaincash': '07701234567', 'master': null, 'note': null,
         if (feeAvail) 'credit_fee_available': true,
         if (fee != null) 'credit_fee': fee,
