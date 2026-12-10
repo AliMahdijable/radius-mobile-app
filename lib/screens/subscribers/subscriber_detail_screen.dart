@@ -628,9 +628,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                       sub: sub,
                       onDrawn: (cfg) => _drawnConfig = cfg,
                     ),
-                    // «حالة تطبيق المشترك» (١٠ ديسمبر): إشعارات تطبيق MyServices وآخر فتحٍ وأجهزته — لمن فُتح له portal_app_status
-                    if (sub.companyKey == null)
-                      AppStatusCard(key: ValueKey('app-status-${sub.idx}'), idx: sub.idx),
+                    // «حالة تطبيق المشترك» صارت رمزاً ببطاقة الهويّة (سطر الهاتف) لا بطاقةً هنا — المالك ١٠ ديسمبر: «حاول تقلها اكثر حتى
+                    // لو تسويها برمز ليش هيج مستهلك مساحه» (كانت تلتصق بـ«معلومات الجهاز»).
                     // «ملاحظة» خاصّة على خادمنا (المالك ٣١ أكتوبر: «تنعرض بكارت المشترك فقط، لكل الساسات») — القائمة وحدها
                     // هنا؛ «إضافة ملاحظة» في «المزيد» (المالك ١ نوفمبر: «اضافة الملاحظة حولها بالمزيد»).
                     PrivateNoteCard(
@@ -3341,15 +3340,21 @@ class _SubscriberHero extends StatelessWidget {
               onBrandSurface: true,
               child: InkWell(
                 onTap: () => _call(context, phone),
-                child: Text(
-                  phone,
-                  textDirection: ui.TextDirection.ltr,
-                  // ثلاث أيقوناتٍ تجاوره الآن (الاتصال والنسخ والواتساب)،
-                  // فالنصّ بلا هذين يُسحق صامتاً على شاشةٍ ضيّقة.
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body(color: AppColors.onBrand)
-                      .copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+                // أربع أيقوناتٍ تجاوره الآن (الاتصال والنسخ والواتساب ورمز تطبيق MyServices — ١٠ ديسمبر): الرقم لا يُقصّ بل يصغر حين لا
+                // يتّسع (٣٢٠ بخطّ ١٫٢) — كقيم «ثانٍ/تلغرام» تحته: رقمٌ ناقص أسوأ من رقمٍ أصغر. عند النسخ (يسار الصفّ) كما كان.
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      phone,
+                      textDirection: ui.TextDirection.ltr,
+                      maxLines: 1,
+                      style: AppType.body(color: AppColors.onBrand)
+                          .copyWith(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -3371,6 +3376,8 @@ class _SubscriberHero extends StatelessWidget {
                   'https://wa.me/${waPhone(phone)}'),
             ),
           ),
+          // «حالة تطبيق المشترك» (١٠ ديسمبر): هاتفٌ ونقطة الحال بجانب قنوات الوصول إليه — النقرة تُظهر النصّ. «كل الشركات» ⇒ لا شيء كما كان.
+          if (sub.companyKey == null) AppStatusIcon(idx: sub.idx, padding: const EdgeInsetsDirectional.only(start: 12)),
         ],
       ),
     );
@@ -3524,6 +3531,9 @@ class _SubscriberHero extends StatelessWidget {
           const SizedBox(width: Sp.sm),
         ] else
           const Spacer(),
+        // «حالة تطبيق المشترك» لمن لا هاتف له (فلا سطر هاتف) — قبل التاريخ.
+        if (sub.displayPhone.isEmpty && sub.companyKey == null)
+          AppStatusIcon(idx: sub.idx, size: 15, padding: const EdgeInsetsDirectional.only(end: Sp.sm)),
         if (exp != null)
           Copyable.field(
             _expiryField(exp),

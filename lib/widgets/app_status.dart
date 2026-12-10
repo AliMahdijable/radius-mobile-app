@@ -56,16 +56,40 @@ Widget _dot(AppState s, {double size = 8}) => Container(
       decoration: BoxDecoration(color: appStateColor(s), shape: BoxShape.circle),
     );
 
-/// صفحة المشترك: «تطبيق MyServices — الإشعارات تعمل · فتحه أمس · أندرويد». لا شيء إن لم يُفتح المفتاح لصفحته.
-class AppStatusCard extends StatefulWidget {
-  const AppStatusCard({super.key, required this.idx});
-  final String? idx;
+/// لون نقطة الحال فوق بطاقة الهويّة الخضراء (طبقات on-brand الثابتة): تعمل نعناعيّ · متوقّفة ذهبيّ هادئ · نسخة قديمة باهت؛
+/// وبلا تطبيق ⇒ null (لا نقطة — الهاتف باهتٌ وحده).
+Color? appStateOnBrandColor(AppState s) => switch (s) {
+      AppState.on => AppColors.onBrandMint,
+      AppState.off => AppColors.onBrandWarn,
+      AppState.old => AppColors.onBrandTertiary,
+      AppState.none => null,
+    };
 
-  @override
-  State<AppStatusCard> createState() => _AppStatusCardState();
+/// نصّ الرمز حين يُنقر — سطران: «تطبيق MyServices: الإشعارات تعمل» ثمّ «فتحه أمس · أندرويد» (وبلا تطبيق سطرٌ واحد).
+String appStatusTip(AppState s, AppStatusEntry? e) {
+  final extra = e == null ? '' : [appSeenText(e.seen), appDevicesText(e)].whereType<String>().where((x) => x.isNotEmpty).join(' · ');
+  final head = '${tl('تطبيق MyServices:')} ${appStateText(s)}';
+  return extra.isEmpty ? head : '$head\n$extra';
 }
 
-class _AppStatusCardState extends State<AppStatusCard> {
+/// صفحة المشترك: رمزٌ صغير ببطاقة الهويّة — بسطر الهاتف (وبتذييلها لمن لا هاتف له): هاتفٌ ونقطةٌ بلون الحال، وبلا تطبيق هاتفٌ
+/// باهتٌ بلا نقطة؛ النقرة تُظهر «تطبيق MyServices: الحال · آخر فتح · أجهزته». لا شيء ولا فراغ إن لم يُفتح المفتاح لصفحته.
+///
+/// كان بطاقةً كاملة تحت صفّ الإجراءات (١٠ ديسمبر صباحاً): سطرٌ واحد بحجم بطاقة، وفراغها فوقها وحده فالتصقت بـ«معلومات الجهاز» —
+/// المالك (١٠ ديسمبر عصراً، بلقطة): «شنو هذا متصلاق؟ … حاول تقلها اكثر حتى لو تسويها برمز ليش هيج مستهلك مساحه».
+class AppStatusIcon extends StatefulWidget {
+  const AppStatusIcon({super.key, required this.idx, this.size = 16, this.padding = EdgeInsetsDirectional.zero});
+  final String? idx;
+  final double size;
+
+  /// فراغه عن جاره — يُرسم معه فقط، فلا يبقى فراغٌ حين لا يظهر.
+  final EdgeInsetsDirectional padding;
+
+  @override
+  State<AppStatusIcon> createState() => _AppStatusIconState();
+}
+
+class _AppStatusIconState extends State<AppStatusIcon> {
   @override
   void initState() {
     super.initState();
@@ -74,51 +98,48 @@ class _AppStatusCardState extends State<AppStatusCard> {
 
   @override
   Widget build(BuildContext context) {
-    Theme.of(context); // theme-dep (dark-mode)
+    Theme.of(context); // theme-dep (dark-mode) — لون الفقاعة
     return ValueListenableBuilder<AppStatusSnapshot>(
       valueListenable: AppStatusStore.current,
       builder: (context, snap, _) {
         if (!snap.enabled || widget.idx == null) return const SizedBox.shrink();
         final s = snap.stateOf(widget.idx);
-        final e = snap.entries[widget.idx!.trim()];
-        final extra = e == null ? '' : [appSeenText(e.seen), appDevicesText(e)].whereType<String>().where((x) => x.isNotEmpty).join(' · ');
+        final dot = appStateOnBrandColor(s);
         return Padding(
-          padding: const EdgeInsets.only(top: Sp.md),
-          child: Container(
+          padding: widget.padding,
+          child: Tooltip(
             key: const ValueKey('sub-app-status'),
-            padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
-            decoration: Look.decor(BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(R.lg),
-              border: Border.all(color: AppColors.border),
-            )),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Icon(LucideIcons.smartphone300, size: 18, color: AppColors.textMid),
-              ),
-              const SizedBox(width: Sp.sm),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(tl('تطبيق MyServices'), style: AppType.muted(color: AppColors.textMid)),
-                  const SizedBox(height: 2),
-                  Row(children: [
-                    _dot(s),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(appStateText(s),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppType.subtitle(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
+            message: appStatusTip(s, snap.entries[widget.idx!.trim()]),
+            triggerMode: TooltipTriggerMode.tap,
+            showDuration: const Duration(seconds: 4),
+            // فقاعةٌ بخطّ التطبيق ولونٍ معكوس (داكنة نهاراً، فاتحة ليلاً) بعيدة عن حافّتي الشاشة — لا شريط Material الرماديّ العريض.
+            margin: const EdgeInsets.symmetric(horizontal: Sp.xxl),
+            padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+            decoration: BoxDecoration(color: AppColors.textHi, borderRadius: BorderRadius.circular(R.md)),
+            textStyle: AppType.body(color: AppColors.surface).copyWith(fontWeight: FontWeight.w600),
+            textAlign: TextAlign.start,
+            child: SizedBox.square(
+              dimension: widget.size + 4,
+              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                Icon(LucideIcons.smartphone300,
+                    size: widget.size, color: s == AppState.none ? AppColors.onBrandTertiary : AppColors.onBrandStrong),
+                if (dot != null)
+                  PositionedDirectional(
+                    top: -1,
+                    end: -1,
+                    child: Container(
+                      key: const ValueKey('sub-app-dot'),
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: dot,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.brandSurface, width: 1.5),
+                      ),
                     ),
-                  ]),
-                  if (extra.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(extra, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppType.muted(color: AppColors.textMid)),
-                  ],
-                ]),
-              ),
-            ]),
+                  ),
+              ]),
+            ),
           ),
         );
       },

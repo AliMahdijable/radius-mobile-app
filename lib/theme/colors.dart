@@ -336,6 +336,7 @@ class AppColors {
   static const Color onBrandFill3 = Color(0x29FFFFFF); // .16 — فاصل أدقّ
   static const Color onBrandMint = Color(0xFF6EE7A8); // نقطة حيّة + واتساب
   static const Color onBrandDanger = Color(0xFFFFC9C3); // قيمة الدين
+  static const Color onBrandWarn = Color(0xFFF2CF7E); // نقطة تنبيهٍ هادئة (إشعارات تطبيق المشترك متوقّفة) — 7.9:1 على brandSurface
 
   /// ورق الوصل في معاينة «تصميم الوصل» — أبيض في الوضعين: صورة ما يخرج من الطابعة لا سطحٌ من الواجهة.
   static const Color paper = Color(0xFFFFFFFF);

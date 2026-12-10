@@ -6,6 +6,7 @@ import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/portal_settings/portal_settings_screen.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/services/provider_service.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:rad_mysvcs/widgets/app_status.dart';
 import 'package:rad_mysvcs/widgets/delivery_channels.dart';
 
@@ -99,18 +100,33 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    testWidgets('صفحة المشترك: الحال وآخر فتحٍ والأجهزة؛ بلا تطبيق؛ والمفتاح المطفأ ⇒ لا شيء', (t) async {
+    testWidgets('صفحة المشترك: رمزٌ صغير ونقطة الحال، والنقرة تُظهر الحال وآخر فتحٍ والأجهزة؛ بلا تطبيق ⇒ باهتٌ بلا نقطة', (t) async {
       server.reply('GET', _path, 200, _status());
-      await host(t, const Column(children: [AppStatusCard(idx: '102'), AppStatusCard(idx: '555')]));
-      expect(find.text('الإشعارات متوقّفة بهاتفه'), findsOneWidget);
-      expect(find.text('فتحه قبل 3 يوم · أندرويد 2'), findsOneWidget);
-      expect(find.text('ما عنده التطبيق'), findsOneWidget);
+      await host(t, const Row(children: [AppStatusIcon(idx: '102'), AppStatusIcon(idx: '555'), AppStatusIcon(idx: '101')]));
+      final icons = find.byKey(const ValueKey('sub-app-status'));
+      expect(icons, findsNWidgets(3));
+      const off = 'تطبيق MyServices: الإشعارات متوقّفة بهاتفه\nفتحه قبل 3 يوم · أندرويد 2';
+      expect(find.byTooltip(off), findsOneWidget);
+      expect(find.byTooltip('تطبيق MyServices: ما عنده التطبيق'), findsOneWidget);
+      expect(find.byTooltip('تطبيق MyServices: الإشعارات تعمل\nفتحه أمس · أندرويد'), findsOneWidget);
+      // نقطةٌ لمن عنده التطبيق وحده (متوقّفة ذهبيّ، تعمل نعناعيّ) — بلا تطبيق بلا نقطة
+      final dots = find.byKey(const ValueKey('sub-app-dot'));
+      expect(dots, findsNWidgets(2));
+      Color? dotOf(int i) => (t.widget<Container>(dots.at(i)).decoration! as BoxDecoration).color;
+      expect([dotOf(0), dotOf(1)], [AppColors.onBrandWarn, AppColors.onBrandMint]);
+      // رمزٌ لا بطاقة: مربّعٌ ٢٠ نقطة
+      expect(t.getSize(icons.first), const Size(20, 20));
+      expect(find.text('تطبيق MyServices'), findsNothing, reason: 'البطاقة أُزيلت');
+      await t.tap(icons.first);
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text(off), findsOneWidget, reason: 'النقرة تُظهر النصّ');
+      await t.pump(const Duration(seconds: 5));
       await simDrain(t);
     });
 
-    testWidgets('المفتاح مطفأ ⇒ لا بطاقة ولا «عرض الأسماء»', (t) async {
+    testWidgets('المفتاح مطفأ ⇒ لا رمز ولا «عرض الأسماء»', (t) async {
       server.reply('GET', _path, 200, _status(enabled: false));
-      await host(t, const Column(children: [AppStatusCard(idx: '102'), AppOffNamesButton(), AppStatusSummaryCard()]));
+      await host(t, const Column(children: [AppStatusIcon(idx: '102'), AppOffNamesButton(), AppStatusSummaryCard()]));
       expect(find.byKey(const ValueKey('sub-app-status')), findsNothing);
       expect(find.byKey(const ValueKey('app-off-names')), findsNothing);
       expect(find.byKey(const ValueKey('app-status-summary')), findsNothing);
@@ -196,13 +212,13 @@ void main() {
     });
 
     for (final w in const [320.0, 480.0]) {
-      testWidgets('بلا فيض @ $w: البطاقة والفلتر والملخّص', (t) async {
+      testWidgets('بلا فيض @ $w: الرمز والفلتر والملخّص', (t) async {
         server.reply('GET', _path, 200, _status());
         await t.runAsync(() => AppStatusStore.load());
         await host(
           t,
           Column(children: [
-            const AppStatusCard(idx: '103'),
+            const AppStatusIcon(idx: '103'),
             AppStatusFilterBar(rows: [_sub('101'), _sub('102')], snap: AppStatusStore.current.value, value: AppState.old, onChanged: (_) {}),
             const AppStatusSummaryCard(),
           ]),
