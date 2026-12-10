@@ -15,13 +15,14 @@ import 'sim_el/sim_harness.dart';
 
 /// بطاقة الهويّة لا تقصّ رقماً ولا اسماً (المالك ١٠ ديسمبر: «صلحهن» — على ٣٢٠ بخطّ ١٫٢ كانت «الباقة · 45,...» و«تابع إلى admin...»):
 /// تسمية البلاطة تصغر ولا تُقصّ؛ والمدير والتاريخ بسطرٍ واحد متى اتّسعا وإلّا سطران — المدير كاملاً ثمّ التاريخ. ٣٢٠–٤٨٠ × ١ و١٫٢.
-Subscriber _sub({required String parent, String phone = '9647765670141'}) => Subscriber.fromJson({
+Subscriber _sub({required String parent, String phone = '9647765670141', String first = 'اثير', String last = 'الركابي', String pkg = '3--Standard'}) =>
+    Subscriber.fromJson({
       'idx': '7',
       'username': 'user7',
-      'firstname': 'اثير',
-      'lastname': 'الركابي',
+      'firstname': first,
+      'lastname': last,
       'phone': phone,
-      'profile_name': '3--Standard',
+      'profile_name': pkg,
       'profile_id': 7,
       'expiration': '2026-12-20 14:30:00',
       'online_status': 0,
@@ -135,6 +136,65 @@ void main() {
     final p = t.getRect(_inHero('تابع إلى admin@najaf650-alkufa-2'));
     final d = t.getRect(_inHero('2026/12/20 14:30'));
     expect(d.top >= p.bottom - 0.5, isTrue, reason: 'التاريخ تحت المدير: $p / $d');
+    await close(t);
+  });
+
+  // ── مسح صفحة المشترك (١٠ ديسمبر): الاسم الرباعيّ واسم الباقة الطويل ──
+  for (final w in [320.0, 360.0, 390.0, 480.0]) {
+    for (final scale in [1.0, 1.2]) {
+      testWidgets('اسمٌ رباعيّ وباقةٌ طويلة @ ${w.toInt()} × $scale: الاسم كاملاً، والباقة لا تصغر دون ٠٫٧', (t) async {
+        const pkg = '10M-Unlimited-30D-Promo';
+        await open(t, SimVariant(w, dark: scale > 1),
+            _sub(parent: 'admin@popq', first: 'عبد الرحمن محمد', last: 'الموسوي الحسيني', pkg: pkg), scale: scale);
+        expect(t.takeException(), isNull);
+        final hero = t.getRect(_hero);
+        whole(t, _inHero('عبد الرحمن محمد الموسوي الحسيني'), hero, 'الاسم', minScale: 1);
+        whole(t, _inHero(pkg), hero, 'اسم الباقة', minScale: 0.7);
+        whole(t, _inHero('الباقة · 45,000'), hero, 'تسمية الباقة');
+        final two = find.byKey(const ValueKey('hero-stats-two-rows'));
+        if (two.evaluate().isNotEmpty) {
+          // الباقة فوق، والرصيد والمتبقّي بصفٍّ تحتها
+          final p = t.getRect(_inHero(pkg));
+          final debt = t.getRect(_inHero('1,250,000'));
+          final days = t.getRect(_inHero('الدين'));
+          expect(debt.top > p.bottom && days.top > p.bottom, isTrue, reason: 'الصفّ الثاني تحت الباقة');
+        }
+        await close(t);
+      });
+    }
+  }
+
+  testWidgets('باقةٌ قصيرة على ٣٩٠: الصفّ الثلاثيّ كما كان', (t) async {
+    await open(t, const SimVariant(390, dark: false), _sub(parent: 'admin@popq'));
+    expect(find.byKey(const ValueKey('hero-stats-two-rows')), findsNothing);
+    final p = t.getRect(_inHero('3--Standard'));
+    final d = t.getRect(_inHero('1,250,000'));
+    expect((p.center.dy - d.center.dy).abs() < 2, isTrue, reason: 'بصفٍّ واحد: $p / $d');
+    await close(t);
+  });
+
+  testWidgets('باقةٌ طويلة على ٣٢٠ × ١٫٢: صفّان — الباقة بعرضها كاملاً', (t) async {
+    await open(t, const SimVariant(320, dark: true), _sub(parent: 'admin@popq', pkg: '10M-Unlimited-30D-Promo'), scale: 1.2);
+    expect(find.byKey(const ValueKey('hero-stats-two-rows')), findsOneWidget);
+    await close(t);
+  });
+
+  testWidgets('معرّف تلغرام طويل على ٣٢٠ × ١٫٢: تُترك كلمة «تلغرام» فيكبر المعرّف؛ وعلى ٣٩٠ بمعرّفٍ قصير تبقى', (t) async {
+    server.reply('GET', SubscriberContactsApi.path, 200,
+        {'success': true, 'enabled': true, 'contact': {'wa_phone2': '07801234567', 'tg_contact': '@abdulrahman_almousawi_net'}});
+    await open(t, const SimVariant(320, dark: true), _sub(parent: 'admin@popq'), scale: 1.2);
+    final hero = t.getRect(_hero);
+    // معرّفٌ من ٢٦ حرفاً (أطول من المعتاد): كان ٠٫٤٩ من حجمه والتسمية بجانبه؛ بلاها ٠٫٦٥
+    whole(t, _inHero('@abdulrahman_almousawi_net'), hero, 'معرّف تلغرام', minScale: 0.6);
+    expect(_inHero('تلغرام'), findsNothing, reason: 'التسمية تُترك حين تضيق — أيقونته تكفي');
+    whole(t, _inHero('07801234567'), hero, 'الرقم الثاني', minScale: 0.7);
+    await close(t);
+
+    server.reply('GET', SubscriberContactsApi.path, 200,
+        {'success': true, 'enabled': true, 'contact': {'wa_phone2': '07801234567', 'tg_contact': '@ali_hasan'}});
+    await open(t, const SimVariant(390, dark: false), _sub(parent: 'admin@popq'));
+    expect(_inHero('تلغرام'), findsOneWidget);
+    expect(_inHero('ثانٍ'), findsOneWidget);
     await close(t);
   });
 }

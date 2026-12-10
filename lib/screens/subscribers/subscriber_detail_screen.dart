@@ -2967,10 +2967,12 @@ class _SubscriberHero extends StatelessWidget {
               Copyable.field(
                 name,
                 onBrandSurface: true,
+                // حتى أربعة أسطر لا اثنان: اسمٌ رباعيّ («عبد الرحمن محمد الموسوي الحسيني») يأخذ أربعة على ٣٢٠ بخطّ ١٫٢ بجانب حبّة الحالة،
+                // وكان يُقصّ بسطرين (مسح صفحة المشترك ١٠ ديسمبر). الاسم أوّل ما يُعرف به المشترك — يطول الكرت ولا يُقصّ.
                 child: Text(
                   name.value,
                   style: AppType.heroName(),
-                  maxLines: 2,
+                  maxLines: 4,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -3189,47 +3191,89 @@ class _SubscriberHero extends StatelessWidget {
     final price = Sees.prices ? sub.price : null;
     final balance = _balanceField(sub);
     final remaining = _remaining(sub);
+    final packageName = sub.profileName ?? '—';
+    final balanceTile = _stat(
+      copy: balance,
+      value: !Sees.debts ? kHiddenWord : (debt == 0 ? '—' : formatIQD(debt.abs())),
+      label: balance.label,
+      color: debt < 0 ? AppColors.onBrandDanger : AppColors.onBrand,
+    );
+    final packageTile = _stat(
+      copy: _packageField(sub),
+      // السعر في تسمية البلاطة — فضغطها المطوّل ينسخه هو لا الباقة.
+      labelCopy: price != null && price > 0 ? _packagePriceField(price) : null,
+      value: packageName,
+      label: price != null && price > 0 ? tl('الباقة · {0}', [formatIQD(price)]) : tl('الباقة'),
+      valueSize: _packageValueSize,
+    );
+    final daysTile = _stat(
+      copy: _remainingField(remaining),
+      value: remaining.big,
+      label: remaining.small,
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.onBrandFill1,
         borderRadius: BorderRadius.circular(R.card),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _stat(
-              copy: balance,
-              value: !Sees.debts ? kHiddenWord : (debt == 0 ? '—' : formatIQD(debt.abs())),
-              label: balance.label,
-              color: debt < 0 ? AppColors.onBrandDanger : AppColors.onBrand,
-            ),
-          ),
-          _divider(),
-          Expanded(
-            child: _stat(
-              copy: _packageField(sub),
-              // السعر في تسمية البلاطة — فضغطها المطوّل ينسخه هو لا الباقة.
-              labelCopy:
-                  price != null && price > 0 ? _packagePriceField(price) : null,
-              value: sub.profileName ?? '—',
-              label: price != null && price > 0
-                  ? tl('الباقة · {0}', [formatIQD(price)])
-                  : tl('الباقة'),
-              valueSize: 15,
-            ),
-          ),
-          _divider(),
-          Expanded(
-            child: _stat(
-              copy: _remainingField(remaining),
-              value: remaining.big,
-              label: remaining.small,
-            ),
-          ),
-        ],
+      // ⚠️ اسم باقةٍ طويل في ثلث العرض يصغر حتى لا يُقرأ: «10M-Unlimited-30D-Promo» نزل إلى ٠٫٣٢ من حجمه على ٣٢٠ بخطّ ١٫٢
+      // و٠٫٥١ على ٣٩٠ (مسح صفحة المشترك ١٠ ديسمبر — المالك: «ابحث وين تنقص الشاشات وصلحها»). فحين لا يتّسع ثلثه ولو مصغَّراً
+      // إلى [_packageMinScale] تأخذ الباقة صفّاً كاملاً فوق الرصيد والمتبقّي؛ وإلّا الصفّ الثلاثيّ كما كان.
+      child: LayoutBuilder(
+        builder: (context, c) {
+          final third = (c.maxWidth - 2) / 3;
+          final need = _statValueWidth(context, packageName, _packageValueSize);
+          if (need * _packageMinScale <= third) {
+            return Row(
+              children: [
+                Expanded(child: balanceTile),
+                _divider(),
+                Expanded(child: packageTile),
+                _divider(),
+                Expanded(child: daysTile),
+              ],
+            );
+          }
+          return Column(
+            key: const ValueKey('hero-stats-two-rows'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              packageTile,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 10),
+                child: Container(height: 1, color: AppColors.onBrandFill2),
+              ),
+              Row(
+                children: [
+                  Expanded(child: balanceTile),
+                  _divider(),
+                  Expanded(child: daysTile),
+                ],
+              ),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  /// حجم اسم الباقة في بلاطتها، وأصغر ما يُسمح به قبل أن تأخذ صفّاً كاملاً.
+  static const double _packageValueSize = 15;
+  static const double _packageMinScale = 0.7;
+
+  /// عرض قيمة البلاطة بسطرٍ واحد بخطّها وحجم الخطّ الحاليّ (بلا تصغير).
+  static double _statValueWidth(BuildContext context, String value, double size) {
+    final tp = TextPainter(
+      text: TextSpan(text: value, style: AppType.statValue(color: AppColors.onBrand).copyWith(fontSize: size)),
+      textDirection: ui.TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
   }
 
   Widget _divider() => Container(
@@ -3405,7 +3449,8 @@ class _SubscriberHero extends StatelessWidget {
       ? Uri.parse('https://t.me/+${_intlDigits(tg)}')
       : Uri.parse('https://t.me/${tg.replaceFirst(RegExp(r'^@'), '')}');
 
-  Widget _contactPill({
+  Widget _contactPill(
+    BuildContext context, {
     required Widget lead,
     required String caption,
     required String value,
@@ -3414,6 +3459,27 @@ class _SubscriberHero extends StatelessWidget {
     required Widget trail,
     VoidCallback? onTapValue,
   }) {
+    final captionStyle = AppType.muted(color: AppColors.onBrandSecondary).copyWith(fontSize: 11.5);
+    final valueStyle = AppType.body(color: AppColors.onBrand).copyWith(fontSize: 13, fontWeight: FontWeight.w600);
+    final scaler = MediaQuery.textScalerOf(context);
+    final captionW = _lineWidth(caption, captionStyle, scaler, Directionality.of(context));
+    final valueW = _lineWidth(value, valueStyle, scaler, ui.TextDirection.ltr);
+    final valueBox = Copyable.field(
+      field,
+      onBrandSurface: true,
+      child: InkWell(
+        onTap: onTapValue,
+        child: Align(
+          // عند النسخ كرقم الهاتف فوقه (يسار الصفّ).
+          alignment: AlignmentDirectional.centerEnd,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerEnd,
+            child: Text(value, textDirection: ui.TextDirection.ltr, maxLines: 1, style: valueStyle),
+          ),
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -3424,34 +3490,17 @@ class _SubscriberHero extends StatelessWidget {
         children: [
           lead,
           const SizedBox(width: 10),
-          Text(
-            caption,
-            maxLines: 1,
-            style: AppType.muted(color: AppColors.onBrandSecondary).copyWith(fontSize: 11.5),
-          ),
-          const SizedBox(width: Sp.sm),
+          // ⚠️ التسمية («ثانٍ» / «تلغرام») تُترك حين تضيق: معرّفٌ طويل («@abdulrahman_almousawi_net») كان يصغر إلى نصف حجمه على ٣٢٠
+          // بخطّ ١٫٢ (مسح صفحة المشترك ١٠ ديسمبر). أيقونة تطبيقه آخر الصفّ تكفي لتعرّفه؛ والقيمة لا تصغر دون ٠٫٧ ما أمكن.
           Expanded(
-            child: Copyable.field(
-              field,
-              onBrandSurface: true,
-              child: InkWell(
-                onTap: onTapValue,
-                child: Align(
-                  // عند النسخ كرقم الهاتف فوقه (يسار الصفّ).
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Text(
-                      value,
-                      textDirection: ui.TextDirection.ltr,
-                      maxLines: 1,
-                      style: AppType.body(color: AppColors.onBrand)
-                          .copyWith(fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-              ),
+            child: WidthSwitch(
+              fits: (w) => captionW + Sp.sm + valueW * 0.7 <= w,
+              wide: Row(children: [
+                Text(caption, maxLines: 1, style: captionStyle),
+                const SizedBox(width: Sp.sm),
+                Expanded(child: valueBox),
+              ]),
+              narrow: valueBox,
             ),
           ),
           _OnBrandIcon(icon: Icons.content_copy_rounded, size: 16, onTap: onCopy),
@@ -3462,8 +3511,17 @@ class _SubscriberHero extends StatelessWidget {
     );
   }
 
+  /// عرض [text] بسطرٍ واحد بخطّه وحجم الخطّ الحاليّ.
+  static double _lineWidth(String text, TextStyle style, TextScaler scaler, ui.TextDirection dir) {
+    final tp = TextPainter(text: TextSpan(text: text, style: style), textDirection: dir, textScaler: scaler, maxLines: 1)..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
+  }
+
   /// واتساب ثانٍ: اتصال · «ثانٍ» · الرقم · نسخ · واتساب — كسطر الهاتف.
   Widget _wa2Row(BuildContext context, String wa2) => _contactPill(
+        context,
         lead: _OnBrandIcon(icon: Icons.call_rounded, size: 17, onTap: () => _call(context, wa2)),
         caption: tl('ثانٍ'),
         value: wa2,
@@ -3483,6 +3541,7 @@ class _SubscriberHero extends StatelessWidget {
     final phone = _tgIsPhone(tg);
     void open() => _openUri(context, _tgUri(tg));
     return _contactPill(
+      context,
       lead: phone
           ? _OnBrandIcon(icon: Icons.call_rounded, size: 17, onTap: () => _call(context, tg))
           : const Icon(LucideIcons.atSign300, size: 16, color: AppColors.onBrandSecondary),
