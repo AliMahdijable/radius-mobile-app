@@ -75,14 +75,14 @@ void main() {
       expect(DcManual.fromJson({'id': 1}), isNull, reason: 'ناقصٌ ⇒ لا يُرسم');
     });
 
-    test('النصوص بتوقيت بغداد والأرقام: «يُوقَف 2026/12/12 · 12:00 — بعد 2 أيّام» و«12/12»', () {
+    test('النصوص بتوقيت بغداد والأرقام: «يُوقَف 2026/12/12 · 12:00 — بعد يومين» و«12/12»', () {
       final one = DcManual.fromJson(_body('sub_item')['item'])!;
       expect(dcmWhen(one.runAtMs), '2026/12/12 · 12:00');
       expect(dcmShort(one.runAtMs), '12/12');
-      expect(dcmLeft(one.runAtMs, now: _now), 'بعد 2 أيّام');
+      expect(dcmLeft(one.runAtMs, now: _now), 'بعد يومين');
       expect(dcmLeft(_now.millisecondsSinceEpoch + 3600000, now: _now), 'اليوم');
       expect(dcmLeft(_now.millisecondsSinceEpoch + 86400000, now: _now), 'غداً');
-      expect(dcmTimerLine(one, now: _now), 'يُوقَف 2026/12/12 · 12:00 — بعد 2 أيّام');
+      expect(dcmTimerLine(one, now: _now), 'يُوقَف 2026/12/12 · 12:00 — بعد يومين');
       final done = DcManualList.fromJson(_body('list_final')).history.firstWhere((x) => x.status == DcManualStatus.done);
       expect(dcmResult(done), startsWith('أُوقف — دينه IQD'));
     });
@@ -152,7 +152,7 @@ void main() {
       await t.tap(find.byKey(const ValueKey('dcm-day-7')));
       await t.tap(find.byKey(const ValueKey('dcm-hour-14')));
       await t.pump();
-      expect(find.text('يُوقَف الخميس 2026/12/17 · 14:00 — بعد 7 أيّام'), findsOneWidget);
+      expect(find.text('يُوقَف الخميس 2026/12/17 · 14:00 — بعد 7 أيام'), findsOneWidget);
       await t.tap(find.byType(Switch));
       await t.pump();
       await t.tap(find.byKey(const ValueKey('dcm-save')));
@@ -181,7 +181,7 @@ void main() {
         return const DcResult(data: true);
       });
       expect(find.byKey(const ValueKey('dcm-current')), findsOneWidget);
-      expect(find.text('يُوقَف 2026/12/12 · 12:00 — بعد 2 أيّام'), findsOneWidget);
+      expect(find.text('يُوقَف 2026/12/12 · 12:00 — بعد يومين'), findsOneWidget);
       expect(find.byKey(const ValueKey('dcm-day-1')).evaluate().isNotEmpty, isTrue);
       await t.tap(find.byKey(const ValueKey('dcm-cancel')));
       await t.pumpAndSettle();
@@ -301,7 +301,7 @@ void main() {
       expect(find.byKey(const ValueKey('dcm-count')), findsOneWidget);
       expect(find.text('كرار سلمان'), findsOneWidget);
       expect(find.text('يُوقَف 2026/12/12 · 12:00'), findsOneWidget);
-      expect(find.text('— بعد 2 أيّام'), findsNWidgets(2), reason: 'موعدا e1 وe2 كلاهما ١٢ ديسمبر');
+      expect(find.text('— بعد يومين'), findsNWidgets(2), reason: 'موعدا e1 وe2 كلاهما ١٢ ديسمبر');
       expect(find.byKey(const ValueKey('dcm-edit-1')), findsOneWidget);
       expect(find.text('أُوقف 3 · سدّد قبل موعده 1 · أُلغي 2'), findsOneWidget);
     });

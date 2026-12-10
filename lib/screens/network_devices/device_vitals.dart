@@ -24,6 +24,7 @@ import '../../services/fiber/fiber_monitor.dart';
 import '../../theme/colors.dart';
 import 'widgets/_grade.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays, arHours, arMinutes;
 
 /// مقياس واحد في خانة من خانات البطاقة الثلاث.
 @immutable
@@ -770,9 +771,9 @@ class DeviceVitals {
   static String fmtUptime(int seconds) {
     if (seconds <= 0) return '—';
     final d = Duration(seconds: seconds);
-    if (d.inDays >= 1) return tl('{0} يوماً', [d.inDays]);
-    if (d.inHours >= 1) return tl('{0} ساعة', [d.inHours]);
-    return tl('{0} دقيقة', [d.inMinutes]);
+    if (d.inDays >= 1) return arDays(d.inDays);
+    if (d.inHours >= 1) return arHours(d.inHours);
+    return arMinutes(d.inMinutes);
   }
 
   /// «٣٤٠ M» من بت/ثانية — للمرور.

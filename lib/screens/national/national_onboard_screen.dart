@@ -610,7 +610,7 @@ class _NationalOnboardScreenState extends State<NationalOnboardScreen> {
         if (exp != null && !exp.expired && exp.days <= m.warnDays)
           Padding(
             padding: const EdgeInsets.only(bottom: Sp.sm),
-            child: Text(tl('تنتهي صلاحية البطاقة خلال {0} يوماً ({1})', [exp.days, exp.on]), style: AppType.micro(color: AppColors.warning)),
+            child: Text(tl('تنتهي صلاحية البطاقة خلال {0} ({1})', [arDays(exp.days), exp.on]), style: AppType.micro(color: AppColors.warning)),
           ),
         OutlinedButton.icon(
           onPressed: _idChecking || _busy || ['idNumber', 'familyNumber', 'idPlace', 'idIssued', 'birthday'].any(e.containsKey) ? null : _checkId,

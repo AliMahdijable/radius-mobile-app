@@ -1028,7 +1028,7 @@ class _EmployeeMoveSheetState extends State<EmployeeMoveSheet> {
         note = tl('لا يُسجَّل تاريخٌ في المستقبل.');
         noteColor = AppColors.dangerOnSoft;
       case MoveDateProblem.tooOld:
-        note = tl('أقدم تاريخٍ مسموح {0} يوماً للخلف.', ['${cap.maxDays}']);
+        note = tl('أقدم تاريخٍ مسموح {0} للخلف.', [arDays(cap.maxDays)]);
         noteColor = AppColors.dangerOnSoft;
       case null:
         if (day == today) {

@@ -12,6 +12,7 @@ import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
 import '../subscribers/sheets/device_config_sheet.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 
 /// «أجهزة مشتركيك بتطبيق المشترك» (٧ ديسمبر — المالك: «راوتر يتّصل بالاشتراك + نانو جسر: الإشارة ما تظهر للمشترك… شوف لي وين
 /// المشاكل بالضبط» ثمّ «بلش بيهن كلهن»). التشخيص: النانو الجسر خلف راوترٍ لا يُرى بالمسار، فيقرؤه «جهازي» من «IP مخصّص» عند الوكيل
@@ -38,7 +39,7 @@ class DeviceIssueText {
             LucideIcons.unplug300),
         'wrong_password' => DeviceIssueText(
             tl('كلمة الجهاز غلط'), tl('الجهاز رفض اليوزر والكلمة المحفوظين — صحّحهما.'), LucideIcons.keyRound300),
-        'need_password' => DeviceIssueText(tl('ما عندنا كلمة الجهاز'),
+        'need_password' => DeviceIssueText(tl('ليست لدينا كلمة الجهاز'),
             tl('أضف يوزر الجهاز وكلمته هنا، أو لنوعه بـ«الاعتمادات».'), LucideIcons.keyRound300),
         'phone_cant_reach' => DeviceIssueText(tl('يردّ من شبكتك لكنّ هاتف المشترك لم يصل إليه'),
             tl('إذا فحص من بيته: شبكتك لا توصل المشتركين إلى عناوين الإدارة. وإذا فحص من خارجها، يعود حين يعود إلى البيت.'), LucideIcons.route300,
@@ -65,7 +66,7 @@ String _ago(DateTime? t) {
   if (d.inMinutes < 1) return tl('قبل لحظات');
   if (d.inMinutes < 60) return tl('قبل {0} د', [d.inMinutes]);
   if (d.inHours < 24) return tl('قبل {0} س', [d.inHours]);
-  return d.inDays == 1 ? tl('قبل يوم') : tl('قبل {0} يوم', [d.inDays]);
+  return tl('قبل {0}', [arDays(d.inDays)]);
 }
 
 /// البطاقة بـ«بوّابة المشترك» (تبويب الوكيل): كم مشتركاً لا يُقرأ جهازه ⇒ القائمة. خادمٌ أقدم ⇒ لا بطاقة؛ بلا صلاحيّة «الأجهزة» ⇒ مقفلة.

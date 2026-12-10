@@ -38,6 +38,7 @@ import '../../../theme/typography.dart';
 import '../../../core/widgets/app_sheet.dart';
 import 'foldable_section.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays, arMinutes;
 
 /// كارت «معلومات الجهاز» — يفحص IP المشترك عند أوّل بناء ويعرض قياسات
 /// الجهاز. الشريحة 4 من إعادة التصميم (2026-08-29).
@@ -1783,7 +1784,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
         ProbeIssue.locked => (
             title: lockLeft == null
                 ? tl('الجهاز أقفل الدخول')
-                : tl('الجهاز أقفل الدخول — باقي {0} دقيقة', [(lockLeft / 60).ceil()]),
+                : tl('الجهاز أقفل الدخول — باقي {0}', [arMinutes((lockLeft / 60).ceil())]),
             hint: tl('تمّت عليه عشر محاولاتٍ خاطئة — جرّب بعد انتهاء المهلة'),
           ),
         ProbeIssue.tooManyFails => (
@@ -2375,7 +2376,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     if (d.inSeconds < 45) return tl('الآن');
     if (d.inMinutes < 60) return tl('قبل {0} د', [d.inMinutes]);
     if (d.inHours < 24) return tl('قبل {0} س', [d.inHours]);
-    return tl('قبل {0} يوم', [d.inDays]);
+    return tl('قبل {0}', [arDays(d.inDays)]);
   }
 }
 

@@ -10,6 +10,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'debt_cutoff_screen.dart' show DcDayChip;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 
 /// بديل [DebtCutoffManualApi.schedule] للاختبار واللقطات.
 typedef DcmSend = Future<DcResult<DcManual>> Function({String? idx, required String username, required int runAtMs, required bool warn});
@@ -32,7 +33,7 @@ const int dcmMaxDays = 90;
 String dcmDayLabel(int d) => switch (d) {
       1 => tl('غداً'),
       7 => tl('بعد أسبوع'),
-      _ => tl('بعد {0} أيّام', ['$d']),
+      _ => tl('بعد {0}', [arDays(d)]),
     };
 
 String dcmHourLabel(int h) => '${h.toString().padLeft(2, '0')}:00';

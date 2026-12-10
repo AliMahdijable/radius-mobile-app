@@ -8,6 +8,7 @@ import '../services/account_service.dart';
 import '../services/auth_storage.dart';
 import '../services/device_id.dart';
 import 'api_client.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arCount;
 
 /// Result of a login attempt. Either we got a session (token + admin
 /// info) or a friendly Arabic error message to show the user.
@@ -526,7 +527,7 @@ class AuthApi {
           fallback = 'اشتراك المدير منتهٍ — تواصل مع مديرك.';
         } else if (status == 429) {
           final mins = ((body['retryAfterSec'] as num?)?.toInt() ?? 60) ~/ 60;
-          fallback = 'محاولات كثيرة. حاول بعد ${mins < 1 ? 1 : mins} دقيقة.';
+          fallback = 'محاولات كثيرة. حاول بعد ${arCount(mins < 1 ? 1 : mins, one: 'دقيقة', two: 'دقيقتين', few: 'دقائق', many: 'دقيقة')}.';
         } else if (status == 400) {
           fallback = 'أدخل اسم المستخدم وكلمة المرور.';
         } else {

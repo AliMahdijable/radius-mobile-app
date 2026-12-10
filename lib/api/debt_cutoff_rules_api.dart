@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../core/util/arabic_text.dart' show latinDigits;
 import 'api_client.dart';
 import 'debt_cutoff_api.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arCount;
 
 /// «جدولة إيقاف المدينين» (٥ ديسمبر — المالك: «نضيف ميزة إيقاف المديونين المجدولة، يعني مثلا وكيل يحددها كل أسبوع، كل شهر، كل
 /// تاريخ من شهر معين، كل يوم من تاريخ شهر، كل يوم من أسبوع. وهم يختار السكوب مالته… وأكثر من، أقل من»، ثمّ «تمام ابدي»).
@@ -450,7 +451,7 @@ String dcScopeText(DcRuleScope sc) {
       'من ${dcIqd(sc.min!)} فأكثر'
     else if (sc.max != null)
       'حتى ${dcIqd(sc.max!)}',
-    if (sc.minAgeDays != null) 'أقدم دين عمره ${sc.minAgeDays} يوماً فأكثر',
+    if (sc.minAgeDays != null) 'أقدم دين عمره ${arCount(sc.minAgeDays!, one: 'يوم', two: 'يومين', few: 'أيام', many: 'يوماً')} فأكثر',
   ];
   return parts.where((x) => x.isNotEmpty).join(' · ');
 }

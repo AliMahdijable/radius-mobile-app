@@ -18,6 +18,7 @@ import '../../../theme/typography.dart';
 import '../../../widgets/merged_section.dart';
 import 'ad_image.dart';
 import 'package_image.dart' show packageImageSizeLabel;
+import 'package:rad_mysvcs/core/util/format.dart' show arDays, arHours;
 
 /// «الإعلانات» ببوّابة المشترك (٩ ديسمبر ٢٠٢٦ — المالك: «يكدر الوكيل يضيف اعلان … يظهر كبوب بالواجهه الصورة تنضغط وتنشر مده الاعلان
 /// ثابت محدد بمده» ثمّ «اي دخل الاعلانات بالنسخه»). التبويب الخامس، كتبويب الموقع /v2 حرفاً: القائمة (شغّالة · مجدولة · موقوفة ·
@@ -27,7 +28,7 @@ import 'package_image.dart' show packageImageSizeLabel;
 const _durationLabels = {1: 'يوم', 3: '3 أيّام', 7: 'أسبوع', 14: 'أسبوعين', 30: 'شهر'};
 const _weekdays = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
 
-String _durationLabel(int d) => tl(_durationLabels[d] ?? '{0} يوم', [d]);
+String _durationLabel(int d) => _durationLabels[d] != null ? tl(_durationLabels[d]!) : arDays(d);
 
 /// وقتٌ بتوقيت بغداد (UTC+3 بلا صيفيّ) — كالخادم والموقع، أيّاً كانت منطقة الهاتف.
 DateTime _baghdad(DateTime t) => t.toUtc().add(const Duration(hours: 3));
@@ -50,10 +51,10 @@ String _endsText(DateTime ends) =>
 String _remainingText(DateTime ends, DateTime now) {
   final ms = ends.difference(now).inMilliseconds;
   if (ms <= 3600 * 1000) return tl('ينتهي خلال ساعة');
-  if (ms < 86400 * 1000) return tl('باقي {0} ساعة', [(ms / 3600000).ceil()]);
+  if (ms < 86400 * 1000) return tl('باقي {0}', [arHours((ms / 3600000).ceil())]);
   final d = (ms / 86400000).ceil();
   if (d == 2) return tl('باقي يومين');
-  return d == 1 ? tl('باقي يوم') : tl('باقي {0} أيّام', [d]);
+  return d == 1 ? tl('باقي يوم') : tl('باقي {0}', [arDays(d)]);
 }
 
 /// سطر الحالة: النصّ ولونه.
@@ -980,7 +981,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
                       _CheckList(
                         items: [for (final m in _managerList!) ('${m.id}', m.username, null)],
                         selected: _managers,
-                        empty: tl('ما عندك مدراء فرعيّون'),
+                        empty: tl('ليس لديك مدراء فرعيّون'),
                         onChanged: () => setState(() {}),
                       ),
                   ],

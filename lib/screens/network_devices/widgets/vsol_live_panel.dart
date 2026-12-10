@@ -31,6 +31,7 @@ import 'desk_device_kit.dart';
 import '../../../core/platform/desktop_layout.dart';
 import '../../../core/widgets/copyable.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays, arMinutes;
 
 /// لوحة مراقبة حيّة لـ**OLT** ‏(VSOL وBDCOM EPON) عبر SNMP.
 ///
@@ -1776,10 +1777,10 @@ class _VsolLivePanelState extends State<VsolLivePanel>
   static String _uptime(Duration d) {
     if (d.inDays > 0) {
       final h = d.inHours % 24;
-      return h > 0 ? tl('{0}ي {1}س', [d.inDays, h]) : tl('{0} يوماً', [d.inDays]);
+      return h > 0 ? tl('{0}ي {1}س', [d.inDays, h]) : arDays(d.inDays);
     }
     if (d.inHours > 0) return tl('{0}س {1}د', [d.inHours, d.inMinutes % 60]);
-    return tl('{0} دقيقة', [d.inMinutes]);
+    return arMinutes(d.inMinutes);
   }
 
   /// معدّلٌ بالبت في الثانية ← نصّ. و`null` تُكتب «—» لا صفراً:

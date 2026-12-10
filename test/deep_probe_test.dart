@@ -275,8 +275,8 @@ void main() {
 
     test('مدّة التشغيل تتدرّج', () {
       expect(DeviceVitals.fmtUptime(0), '—');
-      expect(DeviceVitals.fmtUptime(300), '5 دقيقة');
-      expect(DeviceVitals.fmtUptime(7200), '2 ساعة');
+      expect(DeviceVitals.fmtUptime(300), '5 دقائق');
+      expect(DeviceVitals.fmtUptime(7200), 'ساعتين');
       expect(DeviceVitals.fmtUptime(86400 * 12), '12 يوماً');
     });
   });

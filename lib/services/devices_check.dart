@@ -12,6 +12,7 @@ import '../api/olt_profile.dart';
 import '../models/network_device.dart';
 import '../screens/network_devices/device_vitals.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays, arTimes;
 
 /// خانات العدّ بالشرائح والنسخ: الحالات الطازجة، ثمّ ما زال يُقرأ، ثمّ ما عُرض من آخر قراءة.
 enum CheckBucket { down, warn, unread, ok, statusOnly, pending, stale }
@@ -425,7 +426,7 @@ class DevicesCheck {
     return m < 1 ? tl('لحظات') : tl('{0} د', [m]);
   }
 
-  static String _days(double d) => d < 1.5 ? tl('يوم') : tl('{0} يوم', [d.round()]);
+  static String _days(double d) => arDays(d < 1.5 ? 1 : d.round());
 
   static CheckLevel? _worst(Iterable<CheckLevel> ls) {
     CheckLevel? w;
@@ -735,9 +736,9 @@ class DevicesCheck {
         if (ld != null) {
           final wasLd = was?.linkDowns;
           if (wasLd != null && ld >= wasLd) {
-            if (ld - wasLd >= 2) notes.add((CheckLevel.warn, tl('انقطع {0} مرّة من الفحص السابق', [ld - wasLd])));
+            if (ld - wasLd >= 2) notes.add((CheckLevel.warn, tl('انقطع {0} من الفحص السابق', [arTimes(ld - wasLd)])));
           } else if (upDays != null && ld >= 5 && ld / math.max(upDays, 1) >= 2) {
-            notes.add((CheckLevel.warn, tl('انقطع {0} مرّة خلال {1} — كيبل مرتخٍ أو كهرباء الطرف الثاني', [ld, _days(upDays)])));
+            notes.add((CheckLevel.warn, tl('انقطع {0} خلال {1} — كيبل مرتخٍ أو كهرباء الطرف الثاني', [arTimes(ld), _days(upDays)])));
           }
         }
         final er = p.errors;

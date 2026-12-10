@@ -560,11 +560,13 @@ class EdgeSwitchStats {
       return h > 0 ? '$d ${_days(d)} و$h ${_hours(h)}' : '$d ${_days(d)}';
     }
     if (h > 0) return m > 0 ? '$h ${_hours(h)} و$m د' : '$h ${_hours(h)}';
-    return '$m دقيقة';
+    return '$m ${_minutes(m)}';
   }
 
   static String _days(int n) =>
       n == 1 ? 'يوم' : (n == 2 ? 'يومان' : (n <= 10 ? 'أيّام' : 'يوماً'));
   static String _hours(int n) =>
       n == 1 ? 'ساعة' : (n == 2 ? 'ساعتان' : (n <= 10 ? 'ساعات' : 'ساعة'));
+  static String _minutes(int n) =>
+      n == 1 ? 'دقيقة' : (n == 2 ? 'دقيقتان' : (n >= 3 && n <= 10 ? 'دقائق' : 'دقيقة'));
 }

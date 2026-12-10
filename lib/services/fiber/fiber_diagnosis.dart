@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'fiber_band.dart';
 import 'fiber_onu.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arMinutes;
 
 /// ما يلزم التشخيصَ من حساب المشترك بالساس (يبنيه المستدعي من `Subscriber` — المنطق هنا بلا واجهة ولا شبكة).
 @immutable
@@ -272,7 +273,7 @@ class FiberDiagnose {
   static String _since(DateTime t, DateTime now) {
     final d = now.difference(t);
     if (d.inMinutes < 1) return tl('لحظات');
-    if (d.inHours < 1) return tl('{0} دقيقة', [d.inMinutes]);
+    if (d.inHours < 1) return arMinutes(d.inMinutes);
     if (d.inDays < 1) {
       final h = d.inHours;
       return h == 1 ? tl('ساعة') : (h == 2 ? tl('ساعتين') : (h <= 10 ? tl('{0} ساعات', [h]) : tl('{0} ساعة', [h])));

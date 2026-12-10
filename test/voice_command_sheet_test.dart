@@ -185,12 +185,12 @@ void main() {
     await open(t);
     await say(t, 'سدد دين علي حسين');
     expect(find.text('سدّد الدين'), findsOneWidget);
-    expect(find.text('ما عليه دين'), findsOneWidget, reason: 'الكرت يقولها قبل الفتح — ولا مبلغ يُسأل عنه');
+    expect(find.text('ليس عليه دين'), findsOneWidget, reason: 'الكرت يقولها قبل الفتح — ولا مبلغ يُسأل عنه');
     expect(find.textContaining('المبلغ'), findsNothing);
     await t.tap(find.byKey(const ValueKey('voice-confirm')));
     await settle(t, ms: 2500);
     expect(t.widget<SubscriberDetailScreen>(find.byType(SubscriberDetailScreen)).autoAction, SubscriberAutoAction.payDebt);
-    expect(find.text('ما عليه دين'), findsWidgets);
+    expect(find.text('ليس عليه دين'), findsWidgets);
     await close(t);
   });
 

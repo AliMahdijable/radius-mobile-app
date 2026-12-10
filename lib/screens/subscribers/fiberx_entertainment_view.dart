@@ -10,6 +10,7 @@ import '../../theme/typography.dart';
 import '../../core/widgets/fit_line.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 
 /// «مشتركون الخدمة الترفيهية» (المحتوى) لوكيل فايبر اكس — قراءةٌ فقط، كتبويب بوّابتهم:
 /// أربع بطاقات أعداد (الإجمالي · نشطون · منتهون · على وشك الانتهاء) + بحثٌ محلّيّ + قائمة.
@@ -197,7 +198,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
             _meta(LucideIcons.calendar300, iso(r.expiry.split(' ').first)),
           if (r.remainingDays != null)
             _meta(LucideIcons.timer300,
-                iso(r.remainingDays! >= 0 ? tl('{0} يوم', [r.remainingDays]) : tl('منتهٍ'))),
+                iso(r.remainingDays! >= 0 ? arDays(r.remainingDays!) : tl('منتهٍ'))),
           if (r.phone.isNotEmpty) _meta(LucideIcons.phone300, iso(r.phone)),
         ]),
       ]),

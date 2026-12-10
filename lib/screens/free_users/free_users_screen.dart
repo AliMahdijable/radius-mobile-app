@@ -464,7 +464,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     if (!mounted) return;
     setState(() => _busy = null);
     if (!r.ok) return _snack(r.message ?? tl('تعذّر تقصير المدّة'), error: true);
-    _snack(tl('ينتهي بعد {0} دقيقة — راقب الإطفاء والرسالة', [m]));
+    _snack(tl('ينتهي بعد {0} — راقب الإطفاء والرسالة', [arMinutes(m)]));
     await _load();
   }
 

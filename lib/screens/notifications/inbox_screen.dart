@@ -34,6 +34,7 @@ import '../../api/tickets_api.dart';
 import '../../core/util/bytes_format.dart';
 import '../../services/employee_visibility.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arDays, arMonths;
 
 /// شاشة inbox — تعرض 3 أقسام (نفس منطق v1 mobile-app):
 ///   1. **إشعارات التطبيق** — FCM inbox items (المستلمة).
@@ -989,8 +990,8 @@ String _formatLastOnlineInbox(String raw) {
   if (diff.inMinutes < 1) return tl('الآن');
   if (diff.inMinutes < 60) return tl('قبل {0} د', [diff.inMinutes]);
   if (diff.inHours < 24) return tl('قبل {0} س', [diff.inHours]);
-  if (diff.inDays < 30) return tl('قبل {0} يوم', [diff.inDays]);
-  if (diff.inDays < 365) return tl('قبل {0} شهر', [(diff.inDays / 30).round()]);
+  if (diff.inDays < 30) return tl('قبل {0}', [arDays(diff.inDays)]);
+  if (diff.inDays < 365) return tl('قبل {0}', [arMonths((diff.inDays / 30).round())]);
   return tl('قبل سنة+');
 }
 

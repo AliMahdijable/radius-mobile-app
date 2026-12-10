@@ -146,7 +146,7 @@ void main() {
       for (final k in kWaMessageKinds) {
         expect(find.text(k.label), findsOneWidget, reason: k.label);
       }
-      expect(find.text('ما عليه دين'), findsOneWidget);
+      expect(find.text('ليس عليه دين'), findsOneWidget);
       expect(find.text('قالبها معطَّل — فعّله من «قوالب الرسائل»'), findsOneWidget);
       expect(find.text('لا قالب لها — أضفه من «قوالب الرسائل»'), findsNWidgets(3), reason: 'التفعيل والتمديد والانتهاء');
       // المعطَّلة لا تُغلق القائمة
@@ -163,7 +163,7 @@ void main() {
       server.reply('GET', _templates, 500, {'success': false});
       await pick(t, _sub());
       expect(find.textContaining('«قوالب الرسائل»'), findsNothing);
-      expect(find.text('ما عليه دين'), findsOneWidget);
+      expect(find.text('ليس عليه دين'), findsOneWidget);
       await simDrain(t);
     });
   });

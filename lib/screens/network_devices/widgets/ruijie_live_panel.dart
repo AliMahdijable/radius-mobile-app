@@ -24,6 +24,7 @@ import '../../../core/util/bidi.dart';
 import 'desk_device_kit.dart';
 import '../../../core/widgets/copyable.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'package:rad_mysvcs/core/util/format.dart' show arHours, arMinutes;
 
 /// لوحة مراقبة حيّة لأجهزة Ruijie / Reyee (SNMP v2c فقط).
 ///
@@ -846,7 +847,7 @@ class _RuijieLivePanelState extends State<RuijieLivePanel> {
 
   static String _fmtAge(Duration d) => d.inMinutes < 1
       ? tl('{0} ثانية', [d.inSeconds])
-      : (d.inMinutes < 60 ? tl('{0} دقيقة', [d.inMinutes]) : tl('{0} ساعة', [d.inHours]));
+      : (d.inMinutes < 60 ? arMinutes(d.inMinutes) : arHours(d.inHours));
 
   static String? _linkAge(int? sec) {
     if (sec == null || sec <= 0) return null;

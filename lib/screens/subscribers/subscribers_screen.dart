@@ -4316,7 +4316,7 @@ class _DebtAgeFilterButton extends StatelessWidget {
   final int value;
   final ValueChanged<int> onChanged;
 
-  String _label(int d) => d == 0 ? tl('كل المدينين') : tl('أكثر من {0} يوماً', [d]);
+  String _label(int d) => d == 0 ? tl('كل المدينين') : tl('أكثر من {0}', [arDays(d)]);
 
   @override
   Widget build(BuildContext context) {
@@ -4344,7 +4344,7 @@ class _DebtAgeFilterButton extends StatelessWidget {
           children: [
             Icon(LucideIcons.clock3300, size: 12, color: on ? AppColors.onBrand : AppColors.warningOnSoft),
             const SizedBox(width: 4),
-            Text(on ? tl('+{0} يوماً', [value]) : tl('عمر الدين'),
+            Text(on ? tl('+{0}', [arDays(value)]) : tl('عمر الدين'),
                 style: AppType.pillBold(color: on ? AppColors.onBrand : AppColors.warningOnSoft)),
             Icon(LucideIcons.chevronDown300, size: 12, color: on ? AppColors.onBrand : AppColors.warningOnSoft),
           ],
@@ -4623,9 +4623,9 @@ class _OfflineBanner extends StatelessWidget {
   String get _age {
     final d = DateTime.now().difference(at);
     if (d.inMinutes < 1) return tl('الآن');
-    if (d.inMinutes < 60) return tl('قبل {0} دقيقة', [d.inMinutes]);
-    if (d.inHours < 24) return tl('قبل {0} ساعة', [d.inHours]);
-    return tl('قبل {0} يوم', [d.inDays]);
+    if (d.inMinutes < 60) return tl('قبل {0}', [arMinutes(d.inMinutes)]);
+    if (d.inHours < 24) return tl('قبل {0}', [arHours(d.inHours)]);
+    return tl('قبل {0}', [arDays(d.inDays)]);
   }
 
   @override
