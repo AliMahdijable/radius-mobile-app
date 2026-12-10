@@ -72,11 +72,13 @@ void main() {
       expect(AppStatusEntry.fromJson({'idx': '1', 's': 'weird'}), isNull);
     });
 
-    test('«فتحه اليوم/أمس/قبل N يوم» بأيّام بغداد، والأجهزة', () {
+    test('«فتحه اليوم/أمس/قبل N أيام» بأيّام بغداد، والأجهزة', () {
       final now = DateTime.utc(2026, 12, 10, 9);
       expect(appSeenText(DateTime.utc(2026, 12, 10, 1), now: now), 'فتحه اليوم');
       expect(appSeenText(DateTime.utc(2026, 12, 9, 10), now: now), 'فتحه أمس');
-      expect(appSeenText(DateTime.utc(2026, 12, 7, 10), now: now), 'فتحه قبل 3 يوم');
+      expect(appSeenText(DateTime.utc(2026, 12, 7, 10), now: now), 'فتحه قبل 3 أيام');
+      expect(appSeenText(DateTime.utc(2026, 12, 8, 10), now: now), 'فتحه قبل يومين');
+      expect(appSeenText(DateTime.utc(2026, 11, 29, 10), now: now), 'فتحه قبل 11 يوماً');
       expect(appSeenText(null, now: now), isNull);
       expect(appDevicesText(const AppStatusEntry(idx: '1', state: AppState.on, android: 2, iphone: 1)), 'أندرويد 2 + آيفون');
     });
@@ -105,9 +107,9 @@ void main() {
       await host(t, const Row(children: [AppStatusIcon(idx: '102'), AppStatusIcon(idx: '555'), AppStatusIcon(idx: '101')]));
       final icons = find.byKey(const ValueKey('sub-app-status'));
       expect(icons, findsNWidgets(3));
-      const off = 'تطبيق MyServices: الإشعارات متوقّفة بهاتفه\nفتحه قبل 3 يوم · أندرويد 2';
+      const off = 'تطبيق MyServices: الإشعارات متوقّفة بهاتفه\nفتحه قبل 3 أيام · أندرويد 2';
       expect(find.byTooltip(off), findsOneWidget);
-      expect(find.byTooltip('تطبيق MyServices: ما عنده التطبيق'), findsOneWidget);
+      expect(find.byTooltip('تطبيق MyServices: ليس لديه التطبيق'), findsOneWidget);
       expect(find.byTooltip('تطبيق MyServices: الإشعارات تعمل\nفتحه أمس · أندرويد'), findsOneWidget);
       // نقطةٌ لمن عنده التطبيق وحده (متوقّفة ذهبيّ، تعمل نعناعيّ) — بلا تطبيق بلا نقطة
       final dots = find.byKey(const ValueKey('sub-app-dot'));
@@ -186,7 +188,7 @@ void main() {
       expect(find.byKey(const ValueKey('app-status-sheet')), findsOneWidget);
       expect(find.text('الإشعارات متوقّفة بهاتفه (1)'), findsOneWidget);
       expect(find.text('zainab@x'), findsOneWidget);
-      expect(find.text('فتحه قبل 3 يوم'), findsOneWidget);
+      expect(find.text('فتحه قبل 3 أيام'), findsOneWidget);
       expect(find.text('ali@x'), findsNothing);
       await simDrain(t);
     });

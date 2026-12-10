@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 import '../api/app_status_api.dart';
+import '../core/util/format.dart';
 import '../core/widgets/app_sheet.dart';
 import '../models/subscriber.dart';
 import '../theme/colors.dart';
@@ -18,7 +19,7 @@ String appStateText(AppState s) => switch (s) {
       AppState.on => tl('الإشعارات تعمل'),
       AppState.off => tl('الإشعارات متوقّفة بهاتفه'),
       AppState.old => tl('نسخة قديمة — لا نعرف حالة الإشعارات'),
-      AppState.none => tl('ما عنده التطبيق'),
+      AppState.none => tl('ليس لديه التطبيق'),
     };
 
 String appStateLabel(AppState s) => switch (s) {
@@ -35,14 +36,14 @@ Color appStateColor(AppState s) => switch (s) {
       AppState.none => AppColors.textMid.withValues(alpha: 0.3),
     };
 
-/// «فتحه اليوم» · «فتحه أمس» · «فتحه قبل N يوم» — أيّام بغداد.
+/// «فتحه اليوم» · «فتحه أمس» · «فتحه قبل يومين / 3 أيام / 11 يوماً» — أيّام بغداد، والعدد بتمييزه الصحيح ([arDays]).
 String? appSeenText(DateTime? seen, {DateTime? now}) {
   if (seen == null) return null;
   int day(DateTime t) => (t.toUtc().millisecondsSinceEpoch + 3 * 3600000) ~/ 86400000;
   final d = day(now ?? DateTime.now()) - day(seen);
   if (d <= 0) return tl('فتحه اليوم');
   if (d == 1) return tl('فتحه أمس');
-  return tl('فتحه قبل {0} يوم', ['$d']);
+  return tl('فتحه قبل {0}', [arDays(d)]);
 }
 
 String appDevicesText(AppStatusEntry e) => [
