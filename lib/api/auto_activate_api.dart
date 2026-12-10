@@ -245,16 +245,16 @@ String aaNotifyLabel(int days) => switch (days) {
   if (r.nextAt != null) return (text: tl('يتفعّل تلقائياً {0} — {1}', [aaWhen(r.nextAt), aaPaymentLabel(r.payment, r.partialAmount)]), ok: true);
   if (r.lastStatus == 'waiting') return (text: r.lastMessage ?? tl('ينتظر — نحاول بعد قليل'), ok: false);
   if (r.lastStatus == 'waiting_manual' && (r.lastMessage ?? '').isNotEmpty) return (text: r.lastMessage!, ok: false);
-  return (text: tl('ينتظر تفعيلك اليدويّ — بعده يرجع تلقائياً'), ok: false);
+  return (text: tl('ينتظر تفعيلك اليدويّ — ثمّ يعود تلقائيّاً'), ok: false);
 }
 
 /// آخر نتيجة: «آخر مرّة: تمّ التفعيل» … — null بلا نتيجة.
 String? aaLastText(AaRule r) {
   final base = switch (r.lastStatus) {
     'applied' => tl('آخر مرّة: تمّ التفعيل'),
-    'failed' => tl('آخر مرّة: ما تمّ'),
-    'unknown' => tl('آخر مرّة: غير مؤكَّد — تأكّد من انتهائه قبل ما تفعّله بيدك'),
-    'skipped' => tl('آخر مرّة: ما تفعّل'),
+    'failed' => tl('آخر مرّة: لم يتمّ'),
+    'unknown' => tl('آخر مرّة: غير مؤكَّد — تأكّد من انتهائه قبل أن تفعّله يدويّاً'),
+    'skipped' => tl('آخر مرّة: لم يُفعَّل'),
     'missed' => tl('آخر مرّة: فات موعده'),
     _ => null,
   };

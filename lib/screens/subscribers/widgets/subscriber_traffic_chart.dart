@@ -97,7 +97,7 @@ class SubscriberTrafficChart extends StatelessWidget {
           Icon(Icons.info_outline_rounded, size: 15, color: AppColors.textHint),
           const SizedBox(width: Sp.x6),
           Expanded(
-              child: Text(tl('حركة البيانات: الجهاز ما يعدّ التحميل'),
+              child: Text(tl('حركة البيانات: الجهاز لا يعدّ التحميل'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.microBold(color: AppColors.textMid))),

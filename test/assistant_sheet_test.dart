@@ -141,7 +141,7 @@ void main() {
     await t.tap(find.text('تغيير الباقة'));
     await t.pumpAndSettle();
     final field = t.widget<EditableText>(find.byType(EditableText));
-    expect(field.controller.text, 'شلون أستعمل «تغيير الباقة»؟');
+    expect(field.controller.text, 'كيف أستعمل «تغيير الباقة»؟');
     expect(server.calls('POST', askPath), isEmpty);
   });
 
@@ -291,12 +291,12 @@ void main() {
       SharedPreferences.setMockInitialValues({});
     });
 
-    testWidgets('«مو هسه» ⇒ لا نافذة ولا طلب، وتُسأل ثانيةً', (t) async {
+    testWidgets('«ليس الآن» ⇒ لا نافذة ولا طلب، وتُسأل ثانيةً', (t) async {
       server.reply('POST', explainPath, 200, answer('شرح'));
       await open(t, explain: req);
       expect(find.byType(AssistantConsentSheet), findsOneWidget);
       expect(find.textContaining('مزوّد خارجي'), findsOneWidget);
-      expect(find.textContaining('الإخفاء محاولة مو ضمان'), findsOneWidget);
+      expect(find.textContaining('الإخفاء محاولةٌ لا ضمان'), findsOneWidget);
       // ما يحفظه الخادم ومدّته والفحص الآليّ (سياسة الخصوصيّة، البند ٣) — لا وعد «ما نحفظ».
       expect(find.textContaining('٢٤ ساعة'), findsOneWidget);
       expect(find.textContaining('٣٠ يوم'), findsOneWidget);
@@ -305,7 +305,7 @@ void main() {
       expect(find.textContaining('ما نحفظ نصّ المحادثة'), findsNothing);
       // مراجعة ١٩ أكتوبر: مربوطة بالحساب، خارج النسخ الاحتياطيّة، سجلّات القاعدة التقنيّة، والشاشة والمنصّة فيما يُرسل.
       expect(find.textContaining('مربوطة بحسابك'), findsOneWidget);
-      expect(find.textContaining('ما تدخل النسخ الاحتياطيّة'), findsOneWidget);
+      expect(find.textContaining('لا تدخل النسخ الاحتياطيّة'), findsOneWidget);
       expect(find.textContaining('سجلّات القاعدة التقنيّة'), findsOneWidget);
       expect(find.textContaining('والشاشة والمنصّة'), findsOneWidget);
       expect(AiConsent.prefKey, 'ai.consent.v2',
@@ -313,7 +313,7 @@ void main() {
       expect(find.text('سياسة الخصوصيّة'), findsOneWidget);
       expect(server.calls('POST', explainPath), isEmpty,
           reason: 'لا طلب قبل الموافقة');
-      await t.tap(find.text('مو هسه'));
+      await t.tap(find.text('ليس الآن'));
       await t.pumpAndSettle();
       expect(find.byType(AssistantSheet), findsNothing);
       expect(server.calls('POST', explainPath), isEmpty);
@@ -342,7 +342,7 @@ void main() {
       expect(find.byType(AssistantSheet), findsOneWidget);
     });
 
-    testWidgets('«كيف أسوّي؟» كذلك: الموافقة قبل المحادثة', (t) async {
+    testWidgets('«كيف أفعل؟» كذلك: الموافقة قبل المحادثة', (t) async {
       await open(t);
       expect(find.byType(AssistantConsentSheet), findsOneWidget);
       expect(find.byType(AssistantSheet), findsNothing);
@@ -383,7 +383,7 @@ void main() {
     expect(find.text('ما أگدر أساعد بهذا هنا'), findsOneWidget);
     expect(find.text('تلغرام'), findsNothing);
     expect(find.text('واتساب'), findsNothing);
-    expect(find.text('تواصل ويّا الدعم'), findsNothing);
+    expect(find.text('تواصل مع الدعم'), findsNothing);
   });
 
   testWidgets('غير آيفون: روابط الدعم بقيم المالك (يوزر ورقم بلا رابط)',
@@ -400,7 +400,7 @@ void main() {
     });
     await open(t);
     await ask(t, 'بيش سعر الكارت بالجملة؟');
-    expect(find.text('تواصل ويّا الدعم'), findsOneWidget);
+    expect(find.text('تواصل مع الدعم'), findsOneWidget);
     expect(find.text('تلغرام'), findsOneWidget);
     expect(find.text('واتساب'), findsOneWidget);
   });

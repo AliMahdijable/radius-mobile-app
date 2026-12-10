@@ -200,7 +200,7 @@ void main() {
       await t.tap(find.widgetWithText(FilledButton, 'تعليق'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.text('المشترك موقوف أصلاً'), findsOneWidget);
+      expect(find.text('المشترك موقوف مسبقاً'), findsOneWidget);
       await close(t);
     });
 

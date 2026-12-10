@@ -1149,7 +1149,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
       _snack(r.message ?? tl('تعذّر الحفظ'), ok: false);
       return;
     }
-    _snack(r.saved > 0 ? tl('أُضيفت معلوماتك لـ{0} قالب', [r.saved]) : tl('قوالبك فيها هاي المعلومات من قبل'), ok: true);
+    _snack(r.saved > 0 ? tl('أُضيفت معلوماتك لـ{0} قالب', [r.saved]) : tl('قوالبك فيها هذه المعلومات من قبل'), ok: true);
     Navigator.of(context).pop(true);
   }
 
@@ -1176,7 +1176,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
   /// سبب غياب الكتلة ومكان ضبطها (أسماء الصفحة والتبويب كما بالتطبيق).
   String _rowEmpty(String key) => switch (key) {
         'portal' => tl('البوّابة مطفأة أو ما عندك رمز بعد — تُفعَّل من «بوابة المشترك» ← «رمز الوكيل»'),
-        'pay' => tl('ما مضبوط رقم زين كاش أو ماستر — من «بوابة المشترك» ← «طلب التجديد من التطبيق»'),
+        'pay' => tl('رقم زين كاش أو ماستر غير مضبوط — من «بوابة المشترك» ← «طلب التجديد من التطبيق»'),
         _ => tl('ما مضبوطة معلومات تواصل — من «بوابة المشترك» ← «معلومات الشركة»'),
       };
 
@@ -1194,7 +1194,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
         title: _seed ? tl('إنشاء القوالب') : tl('أضف معلوماتي للقوالب'),
         subtitle: _seed
             ? tl('{0} قالب ناقص — الموجودة لن تتغيّر', [n])
-            : tl('بآخر قوالبك الحاليّة — تتحدّث وحدها لو غيّرتها بعدين'),
+            : tl('في آخر قوالبك الحاليّة — تتحدّث تلقائيّاً إن غيّرتها لاحقاً'),
         subtitleMaxLines: 2,
         tint: AppColors.channelWhatsApp,
         tintBg: AppColors.channelWhatsAppSoftBg,
@@ -1237,7 +1237,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
     if (changes.isEmpty) {
       return SheetFooterBar(
         key: const ValueKey('tpl-info-done'),
-        label: tl('تمام'),
+        label: tl('حسناً'),
         icon: LucideIcons.check300,
         leading: back,
         onPressed: () => Navigator.of(context).pop(false),
@@ -1257,7 +1257,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
     final info = _info;
     final intro = _seed
         ? (info?.any ?? false)
-            ? tl('لقينا عندك هاي المعلومات — نضيفها للقوالب الجديدة؟ نصّها يتحدّث وحده لو غيّرتها بعدين.')
+            ? tl('وجدنا لديك هذه المعلومات — نضيفها إلى القوالب الجديدة؟ نصّها يتحدّث تلقائيّاً إن غيّرتها لاحقاً.')
             : null
         : tl('اختر ما يُضاف بآخر قوالبك، ثمّ «معاينة» لترى كلّ رسالة قبل الحفظ.');
     return [
@@ -1315,7 +1315,7 @@ class _AgentInfoSheetState extends State<_AgentInfoSheet> {
             border: Border.all(color: AppColors.border, width: 0.5),
           )),
           child: Text(
-            tl('قوالبك فيها هاي المعلومات من قبل — ما أكو شي يُضاف.'),
+            tl('قوالبك فيها هذه المعلومات من قبل — لا شيء يُضاف.'),
             style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5),
           ),
         ),

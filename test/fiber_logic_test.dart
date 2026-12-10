@@ -539,7 +539,7 @@ void main() {
       expect(FiberDiagnose.of(sub: null, now: now).kind, FiberVerdictKind.noOnu);
     });
 
-    test('ضوءٌ ضعيف، وكلّ شي سليم، وبلا جهاز مربوط', () {
+    test('ضوءٌ ضعيف، وكلّ شيءٍ سليم، وبلا جهاز مربوط', () {
       const on = FiberSubscriberFacts(expired: false, disabled: false, sessionOnline: true, debt: 15000);
       expect(FiberDiagnose.of(sub: on, onu: onu(2, 7, rx: -28.6), now: now).kind, FiberVerdictKind.weakLight);
       final ok = FiberDiagnose.of(sub: on, onu: onu(2, 7, rx: -21), now: now);

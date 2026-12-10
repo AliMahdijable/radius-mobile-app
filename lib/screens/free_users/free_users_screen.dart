@@ -119,7 +119,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       // البطاقتان بالسطر بارتفاعٍ واحد (تسميةٌ تلتفّ لا تُطيل جارتها وحدها)
       IntrinsicHeight(
         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(child: _stat(LucideIcons.gift300, tl('شغّال'), s.active, AppColors.success, AppColors.successSoftBg, FreeState.active)),
+          Expanded(child: _stat(LucideIcons.gift300, tl('يعمل'), s.active, AppColors.success, AppColors.successSoftBg, FreeState.active)),
           const SizedBox(width: Sp.sm),
           Expanded(
               child: _stat(LucideIcons.hourglass300, tl('ينتهي خلال يوم'), s.endingSoon, AppColors.warningOnSoft, AppColors.warningSoftBg, FreeState.active)),
@@ -153,7 +153,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
       // يلتفّ لسطرٍ ثانٍ ولا يُقصّ عند الحافّة (٣٢٠ بخطٍّ ×١٫٢)
       Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
         _chip(null, tl('الكلّ')),
-        _chip(FreeState.active, tl('شغّال')),
+        _chip(FreeState.active, tl('يعمل')),
         _chip(FreeState.expired, tl('منتهٍ')),
         _chip(FreeState.pending, tl('بانتظار البيع')),
       ]),
@@ -174,7 +174,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     final canStatement = Perms.has('subscribers.view_activity');
     final busy = _busy == it.id;
     final (badgeFg, badgeBg, badgeText) = switch (it.state) {
-      FreeState.active => (AppColors.success, AppColors.successSoftBg, tl('شغّال')),
+      FreeState.active => (AppColors.success, AppColors.successSoftBg, tl('يعمل')),
       FreeState.expired => (AppColors.dangerOnSoft, AppColors.dangerSoftBg, tl('منتهٍ — مطفأ')),
       FreeState.pending => (AppColors.warningOnSoft, AppColors.warningSoftBg, tl('بانتظار البيع')),
     };
@@ -204,7 +204,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
           Expanded(child: _box(tl('السعر الشهريّ'), '$kCurrencyCode ${formatIQD(it.price)}')),
           const SizedBox(width: Sp.sm),
           Expanded(
-            child: _box(tl('مدفوع لحدّ'), it.paidUntil == null ? '—' : iso(it.paidUntil!),
+            child: _box(tl('مدفوع حتى'), it.paidUntil == null ? '—' : iso(it.paidUntil!),
                 foot: it.paidUntil == null ? null : freeLeftText(it.minutesLeft)),
           ),
         ]),
@@ -355,7 +355,7 @@ class _FreeUsersScreenState extends State<FreeUsersScreen> {
     if (picked == null || !mounted) return;
     final idx = picked.idx;
     if (idx == null || idx.isEmpty) return _snack(tl('اليوزر بلا رقمٍ بالشركة — اختر غيره'), error: true);
-    if ((_list?.items ?? const []).any((x) => x.idx == idx)) return _snack(tl('هذا اليوزر مخصَّصٌ أصلاً'), error: true);
+    if ((_list?.items ?? const []).any((x) => x.idx == idx)) return _snack(tl('هذا اليوزر مخصَّصٌ مسبقاً'), error: true);
     final done = await showAppSheet<bool>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -758,7 +758,7 @@ class _SellSheetState extends State<_SellSheet> {
       Navigator.of(context).pop(true);
       final m = ScaffoldMessenger.maybeOf(context);
       m?.showSnackBar(SnackBar(
-          content: Text(tl('تمّ البيع — مدفوع لحدّ {0}'
+          content: Text(tl('تمّ البيع — مدفوع حتى {0}'
               '{1}{2}', [until.length > 16 ? until.substring(0, 16) : until, r.data['enabled_now'] == true ? tl(' (شُغّل اليوزر)') : '', warning == null || warning.isEmpty ? '' : '\n$warning']))));
       return;
     }
@@ -768,7 +768,7 @@ class _SellSheetState extends State<_SellSheet> {
       setState(() => _unknown = r.message ?? tl('لم يتأكّد البيع — تحقّق قبل أيّ تكرار'));
     } else if (r.code == FreeUsersApi.noReply) {
       // انقطع قبل ردّ الخادم ⇒ ربّما تمّ البيع (FreeUsersApi.noReply) — لا «تعذّر» ولا ضغطةٌ ثانية حتى يُراجَع
-      setState(() => _unknown = tl('انقطع الاتّصال قبل ردّ الخادم — لم يتأكّد البيع. أغلق النافذة واسحب القائمة للتحديث، وتأكّد من «مدفوع لحدّ» قبل أيّ تكرار.'));
+      setState(() => _unknown = tl('انقطع الاتّصال قبل ردّ الخادم — لم يتأكّد البيع. أغلق النافذة واسحب القائمة للتحديث، وتأكّد من «مدفوع حتى» قبل أيّ تكرار.'));
     } else {
       showSheetSnack(context, r.message ?? tl('تعذّر البيع'), isError: true);
     }
@@ -926,7 +926,7 @@ class _HistorySheetState extends State<_HistorySheet> {
                             ]),
                             const SizedBox(height: 2),
                             Text(
-                              tl('{0} · لحدّ {1}{2}', [iso(_cut(s.createdAt)), iso(_cut(s.paidUntilAfter)), s.debt > 0 ? tl(' · دين {0}', [iso('$kCurrencyCode ${formatIQD(s.debt)}')]) : '']),
+                              tl('{0} · حتى {1}{2}', [iso(_cut(s.createdAt)), iso(_cut(s.paidUntilAfter)), s.debt > 0 ? tl(' · دين {0}', [iso('$kCurrencyCode ${formatIQD(s.debt)}')]) : '']),
                               style: AppType.micro(color: AppColors.textMid),
                             ),
                           ]),

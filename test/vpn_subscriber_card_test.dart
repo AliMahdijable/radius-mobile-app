@@ -361,7 +361,7 @@ void main() {
       expect(find.text('-66 dBm'), findsOneWidget);
       expect(find.text('يستجيب'), findsOneWidget);
       expect(find.text('لا يستجيب'), findsNothing, reason: 'كانت الحبّة تكذّب القراءة تحتها');
-      expect(find.text('القراءة الكاملة وحركة البيانات من هاتفك لمّا ترجع لشبكتك'), findsOneWidget, reason: 'بلا ممرٍّ للكرت');
+      expect(find.text('القراءة الكاملة وحركة البيانات من هاتفك حين تعود إلى شبكتك'), findsOneWidget, reason: 'بلا ممرٍّ للكرت');
       await closeCard(t);
     });
 
@@ -435,7 +435,7 @@ void main() {
       expect(find.byKey(const ValueKey('device-card-vpn')), findsOneWidget);
       expect(find.text('يستجيب'), findsOneWidget, reason: 'قراءة الخادم من جهازه — لا حكم من ممرٍّ رُفض');
       expect(find.text('تعذّرت القراءة الكاملة عبر الـVPN الآن — اسحب للتحديث'), findsOneWidget);
-      expect(find.text('القراءة الكاملة وحركة البيانات من هاتفك لمّا ترجع لشبكتك'), findsNothing);
+      expect(find.text('القراءة الكاملة وحركة البيانات من هاتفك حين تعود إلى شبكتك'), findsNothing);
       await closeCard(t);
     });
 

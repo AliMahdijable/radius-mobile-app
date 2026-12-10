@@ -588,7 +588,7 @@ void main() {
       await _open(t, setup: (s) => s.available = false);
       expect(find.byKey(const ValueKey('sales-tabs-store')), findsOneWidget, reason: 'معروضٌ سابق ⇒ التبويب للعرض');
       await _toStore(t);
-      expect(find.text('«متجر الوكيل» موقوفٌ لحسابك الآن — ما تراه للعرض فقط'), findsOneWidget);
+      expect(find.text('«متجر الوكيل» موقوفٌ لحسابك الآن — ما تراه هنا للعرض فقط'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
 

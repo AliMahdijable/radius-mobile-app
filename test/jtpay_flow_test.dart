@@ -175,7 +175,7 @@ void main() {
   test('بطاقة النتيجة: الشحن يسأل «تحوّله؟»، المعلّق والمجهول «تحقّق»، الفشل لا يُقال لغير المحسوم', () {
     final paid = describeJtpayOp(JtpayOp.fromJson(opJson(status: 'success', after: 10000))!);
     expect([paid.tone, paid.title, paid.checkable], [AppTone.success, 'انشحن IQD 10,000 برصيد pay', false]);
-    expect(paid.body, contains('لصفحتك بالساس'));
+    expect(paid.body, contains('إلى صفحتك في الساس'));
     for (final s in ['pending', 'unknown', 'awaiting_payment', 'expired']) {
       final d = describeJtpayOp(JtpayOp.fromJson(opJson(status: s))!);
       expect(d.checkable, isTrue, reason: s);
@@ -320,7 +320,7 @@ void main() {
       n += 1;
       final body = Map<String, dynamic>.from(req.data as Map);
       if (body['confirm_repeat'] != true) {
-        return const SimReply(409, {'success': false, 'code': 'RECENT_DUPLICATE', 'message': 'نفس التحويل صار قبل شوي — إذا تريده مرّة ثانية أكّد', 'confirm_required': true});
+        return const SimReply(409, {'success': false, 'code': 'RECENT_DUPLICATE', 'message': 'التحويل نفسه تمّ قبل قليل — إذا تريده مرّة ثانية أكّد', 'confirm_required': true});
       }
       return SimReply(200, {'success': true, 'op': opJson(kind: 'to_page', status: 'success', state: 'applied', after: 15000, target: 'admin@other')});
     });
@@ -341,7 +341,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('حوّل').last);
     await t.pumpAndSettle();
-    expect(find.text('نفس التحويل صار قبل شوي'), findsOneWidget);
+    expect(find.text('التحويل نفسه تمّ قبل قليل'), findsOneWidget);
     await t.tap(find.text('حوّل مرّة ثانية'));
     await t.pumpAndSettle();
     expect(n, 2);

@@ -102,7 +102,7 @@ FirstDiscountView firstDiscountView({required bool on, required String raw, num?
 String? firstDiscountSaveWarning(Object? body) {
   final d = body is Map ? body['data'] : null;
   final fd = d is Map ? d['first_discount'] : null;
-  if (fd is Map && fd['saved'] == false) return 'أُضيف المشترك لكن لم يُحفظ «خصم أوّل تفعيل» — اخصمه بيدك عند تفعيله الأوّل';
+  if (fd is Map && fd['saved'] == false) return 'أُضيف المشترك لكن لم يُحفظ «خصم أوّل تفعيل» — اخصمه يدويّاً عند تفعيله الأوّل';
   return null;
 }
 

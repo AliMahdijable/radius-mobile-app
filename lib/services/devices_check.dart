@@ -524,7 +524,7 @@ class DevicesCheck {
           tl('الكهرباء {0}V — {1}', [g.voltage!.toStringAsFixed(1), base == null ? tl('تحت حدّها') : tl('طبيعيّها {0}V', [base.toStringAsFixed(1)])])));
     }
     if (up != null && up < 15 * 60) {
-      f.add(CheckFinding(CheckLevel.warn, tl('اشتغل قبل {0} — انطفى أو أُعيد تشغيله', [_minutes(up)])));
+      f.add(CheckFinding(CheckLevel.warn, tl('يعمل منذ {0} — أُطفئ أو أُعيد تشغيله', [_minutes(up)])));
     }
     if (raw is MikrotikStats) {
       for (final fan in raw.fans) {
@@ -670,7 +670,7 @@ class DevicesCheck {
           f.add(CheckFinding(
               CheckLevel.info,
               read == 0
-                  ? (srv ? tl('ضوء المشتركين لم يقرأه الخادم') : tl('ضوء المشتركين لم يُقرأ هالمرّة'))
+                  ? (srv ? tl('ضوء المشتركين لم يقرأه الخادم') : tl('ضوء المشتركين لم يُقرأ هذه المرّة'))
                   : cut
                       ? tl('الضوء: أضعف {0} من {1} — الباقي أقوى منها أو لم يقرأه الخادم', [read, wanted])
                       : tl('الضوء: قُرئ {0} من {1} — {2}', [read, wanted, srv ? tl('الباقي لم يقرأه الخادم') : tl('الباقي ما لحق')])));

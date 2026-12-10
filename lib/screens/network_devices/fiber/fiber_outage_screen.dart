@@ -158,7 +158,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
         maxWidth: wide ? 1180 : 820,
         children: [
           if (live == null && ended == null && _m.error != null)
-            FiberNotice(text: tl('ما نقدر نقرأ الأولت من هنا الآن — نعرض ما سجّله الخادم.'), tone: AppTone.info, icon: LucideIcons.cloud300),
+            FiberNotice(text: tl('لا نستطيع قراءة الأولت من هنا الآن — نعرض ما سجّله الخادم.'), tone: AppTone.info, icon: LucideIcons.cloud300),
           // الحاسبة: السطر نفسه في رأس الصفحة.
           if (!DesktopScope.of(context))
             Padding(
@@ -218,7 +218,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
       case FiberEventKind.mixed:
         reasons.add(tl('{0} «فقدان ضوء» و{1} انطفاء كهرباء — قد يكون الاثنين معاً', [fiber, pwr]));
       case FiberEventKind.unknown:
-        reasons.add(tl('الأولت ما يعطي سبب السقوط، فنعرف المكان من الصناديق لا السبب'));
+        reasons.add(tl('الأولت لا يعطي سبب السقوط، فنعرف المكان من الصناديق لا السبب'));
     }
     if (scope == FiberEventScope.box || scope == FiberEventScope.splitter) {
       final path = boxId == null ? const <FiberBox>[] : tree.pathTo(boxId);
@@ -256,7 +256,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
             ),
           ]),
           const SizedBox(height: Sp.md),
-          Text(tl('ليش نقول هيج؟'), style: AppType.label(color: AppColors.textMid)),
+          Text(tl('لماذا نقول هذا؟'), style: AppType.label(color: AppColors.textMid)),
           const SizedBox(height: Sp.sm),
           for (var i = 0; i < reasons.length; i++)
             Padding(
@@ -456,7 +456,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
           ),
           const SizedBox(height: Sp.sm),
           if (users.isEmpty)
-            Text(tl('ما في مشتركين مربوطين بهاي الأجهزة — اربطهم من «ربط المشتركين» حتى يوصلهم التبليغ.'),
+            Text(tl('لا يوجد مشتركون مربوطون بهذه الأجهزة — اربطهم من «ربط المشتركين» ليصلهم التبليغ.'),
                 style: AppType.muted(color: AppColors.textMid))
           else ...[
             // داخل بطاقةٍ ملوّنة: Material شفّاف تحتها حتى يظهر أثر النقر.
@@ -480,7 +480,7 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
                   onChanged: canSend ? (v) => _setAutoBack(rec, v) : null,
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: Text(tl('لمّا يرجع النت أرسل لهم «رجع النت» تلقائيّاً'), style: AppType.body(color: AppColors.textHi)),
+                  title: Text(tl('حين يعود الإنترنت أرسل لهم «عاد الإنترنت» تلقائيّاً'), style: AppType.body(color: AppColors.textHi)),
                   subtitle: Text(tl('يرسلها أوّل جهاز يرى الرجوع — هاتفك أو الحاسبة'), style: AppType.muted(color: AppColors.textMid)),
                 ),
               ),
@@ -604,8 +604,8 @@ class _FiberOutageScreenState extends State<FiberOutageScreen> {
     }
     final ended = live == null ? rec?.endedAt : null;
     items.add(ended == null
-        ? (title: tl('الآن {0} · بانتظار الإصلاح', [FiberText.clock(DateTime.now())]), sub: tl('نبلّغك أوّل ما يرجع الضوء'), tone: AppTone.danger, pulse: true)
-        : (title: tl('{0} · رجع النت', [FiberText.clock(ended)]), sub: tl('دام {0}', [FiberText.duration(ended.difference(rec!.startedAt))]), tone: AppTone.success, pulse: false));
+        ? (title: tl('الآن {0} · بانتظار الإصلاح', [FiberText.clock(DateTime.now())]), sub: tl('نبلّغك فور عودة الضوء'), tone: AppTone.danger, pulse: true)
+        : (title: tl('{0} · عاد الإنترنت', [FiberText.clock(ended)]), sub: tl('دام {0}', [FiberText.duration(ended.difference(rec!.startedAt))]), tone: AppTone.success, pulse: false));
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: FiberCard(

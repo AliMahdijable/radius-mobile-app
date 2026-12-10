@@ -205,7 +205,7 @@ class _DevicesCheckScreenState extends State<DevicesCheckScreen> {
                   rs.first.state != CheckState.down) ...[
                 const SizedBox(height: Sp.sm),
                 Text(
-                  tl('عبر الـVPN وصلنا الجهاز ويردّ، بس معلوماته الحيّة لم تُقرأ — للمايكروتك تحتاج خدمة API مفعّلة بالراوتر، ولليوبيكويتي '
+                  tl('عبر الـVPN وصلنا إلى الجهاز وهو يردّ، لكنّ معلوماته الحيّة لم تُقرأ — للمايكروتك تحتاج خدمة API مفعّلة بالراوتر، ولليوبيكويتي '
                   'يوزر وكلمة مرور الويب الصحيحين (من «الصفحة الكاملة» ⇐ التعديل).'),
                   key: const ValueKey('check-no-vitals'),
                   style: AppType.muted(color: AppColors.textMid),

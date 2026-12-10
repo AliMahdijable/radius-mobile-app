@@ -21,7 +21,7 @@ import 'package_image.dart' show packageImageSizeLabel;
 
 /// «الإعلانات» ببوّابة المشترك (٩ ديسمبر ٢٠٢٦ — المالك: «يكدر الوكيل يضيف اعلان … يظهر كبوب بالواجهه الصورة تنضغط وتنشر مده الاعلان
 /// ثابت محدد بمده» ثمّ «اي دخل الاعلانات بالنسخه»). التبويب الخامس، كتبويب الموقع /v2 حرفاً: القائمة (شغّالة · مجدولة · موقوفة ·
-/// منتهية) بإحصائها، ونافذة الإعلان (الصورة تُضغط هنا، والزرّ، والمدّة، ولمن يطلع، والتكرار) و«شوفه مثل المشترك». يظهر لمن فُتح
+/// منتهية) بإحصائها، ونافذة الإعلان (الصورة تُضغط هنا، والزرّ، والمدّة، ولمن يطلع، والتكرار) و«اعرضه كما يراه المشترك». يظهر لمن فُتح
 /// له المفتاح portal_ads وحده، وبـsettings.edit (مقفلٌ بمكانه بدونه) كبقيّة تبويبات البوّابة. الخادم server/portalAds.js.
 
 const _durationLabels = {1: 'يوم', 3: '3 أيّام', 7: 'أسبوع', 14: 'أسبوعين', 30: 'شهر'};
@@ -60,7 +60,7 @@ String _remainingText(DateTime ends, DateTime now) {
 (String, Color, Color) _stateLine(PortalAd a, DateTime now) {
   switch (a.state) {
     case AdState.live:
-      return (tl('شغّال · {0}', [_remainingText(a.endsAt, now)]), AppColors.success, AppColors.successSoftBg);
+      return (tl('يعمل · {0}', [_remainingText(a.endsAt, now)]), AppColors.success, AppColors.successSoftBg);
     case AdState.scheduled:
       return (
         tl('يبدأ {0} {1}', [tl(_weekdays[_baghdad(a.startsAt).weekday - 1]), _dayText(a.startsAt)]),
@@ -176,7 +176,7 @@ class _AdsTabState extends State<AdsTab> {
     final viewOnly = MergedSection.viewOnlyOf(context);
     final now = _now;
     final groups = <(String, List<PortalAd>)>[
-      (tl('شغّالة الآن'), [for (final a in _ads) if (a.state == AdState.live) a]),
+      (tl('تعمل الآن'), [for (final a in _ads) if (a.state == AdState.live) a]),
       (tl('مجدولة'), [for (final a in _ads) if (a.state == AdState.scheduled) a]),
       (tl('موقوفة'), [for (final a in _ads) if (a.state == AdState.paused || a.state == AdState.stopped) a]),
       (tl('المنتهية'), [for (final a in _ads) if (a.state == AdState.ended) a]),
@@ -210,15 +210,15 @@ class _AdsTabState extends State<AdsTab> {
           else if (_ads.isEmpty)
             _Notice(
               icon: LucideIcons.megaphone300,
-              title: tl('ما نشرت إعلاناً بعد'),
-              text: tl('ارفع صورة عرضك (مثل منشور انستغرام) واختر مدّته ولمن يطلع — تنضغط الصورة تلقائيّاً'),
+              title: tl('لم تنشر إعلاناً بعد'),
+              text: tl('ارفع صورة عرضك (مثل منشور انستغرام) واختر مدّته ولمن يظهر — تُضغط الصورة تلقائيّاً'),
             )
           else ...[
             if (full)
               Padding(
                 padding: const EdgeInsets.only(bottom: Sp.md),
                 child: Text(
-                  tl('وصلت الحدّ: {0} إعلانات شغّالة بنفس الوقت — أوقف واحداً أو انتظر انتهاءه', [_limits.maxLive]),
+                  tl('وصلت الحدّ: {0} إعلانات تعمل في الوقت نفسه — أوقف واحداً أو انتظر انتهاءه', [_limits.maxLive]),
                   style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 12.5),
                 ),
               ),
@@ -239,7 +239,7 @@ class _AdsTabState extends State<AdsTab> {
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(
-                  tl('تطلع للمشترك نافذةٌ وحدة كلّما فتح التطبيق أو الموقع (الأحدث أوّلاً)، وتنسدّ فوراً بزرّ ×. الإعلان يختفي وحده لمّا تخلص مدّته.'),
+                  tl('تظهر للمشترك نافذةٌ واحدة كلّما فتح التطبيق أو الموقع (الأحدث أوّلاً)، وتُغلق فوراً بزرّ ×. الإعلان يختفي تلقائيّاً حين تنتهي مدّته.'),
                   style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5),
                 ),
               ),
@@ -282,10 +282,10 @@ class _Header extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tl('الإعلانات'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 15)),
               const SizedBox(height: 2),
-              Text(tl('نافذةٌ تطلع لمشتركيك فوق رئيسيّة تطبيقهم وموقعهم'),
+              Text(tl('نافذةٌ تظهر لمشتركيك فوق رئيسيّة تطبيقهم وموقعهم'),
                   style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.45)),
               const SizedBox(height: 2),
-              Text(tl('{0} من {1} شغّالة', [running, limit]),
+              Text(tl('{0} من {1} تعمل', [running, limit]),
                   softWrap: false,
                   style: AppType.subtitle(color: AppColors.textBody).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600)),
             ]),
@@ -592,7 +592,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
       final now = DateTime.now();
       if (_startAt.isBefore(now.subtract(const Duration(minutes: 10))) ||
           _startAt.isAfter(now.add(Duration(days: widget.limits.maxAheadDays)))) {
-        return tl('تاريخ البداية غير صالح — من الآن لحدّ شهرين');
+        return tl('تاريخ البداية غير صالح — من الآن حتى شهرين');
       }
     }
     return null;
@@ -639,7 +639,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
     if (!mounted) return;
     if (r.ok) {
       Navigator.of(context).pop(a == null
-          ? (_startNow ? tl('نُشر الإعلان — يطلع لمشتركيك هسه') : tl('تمّت جدولة الإعلان'))
+          ? (_startNow ? tl('نُشر الإعلان — يظهر لمشتركيك الآن') : tl('تمّت جدولة الإعلان'))
           : tl('حُفظ الإعلان'));
       return;
     }
@@ -674,7 +674,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
       barrierColor: AppColors.scrim,
       builder: (ctx) => AlertDialog(
         title: Text(tl('حذف الإعلان؟')),
-        content: Text(tl('«{0}» ينحذف مع إحصائه.', [a.name])),
+        content: Text(tl('«{0}» يُحذف مع إحصائه.', [a.name])),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tl('تراجع'))),
           TextButton(
@@ -777,7 +777,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.megaphone300,
         title: _isNew ? tl('إعلان جديد') : a!.name,
-        subtitle: _isNew ? tl('يطلع لمشتركيك نافذةً فوق رئيسيّة التطبيق والموقع') : _stateLine(a!, widget.now).$1,
+        subtitle: _isNew ? tl('يظهر لمشتركيك نافذةً فوق رئيسيّة التطبيق والموقع') : _stateLine(a!, widget.now).$1,
         onClose: _busy ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
@@ -926,7 +926,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
                   _section(tl('المدّة'), [
                     Wrap(spacing: Sp.sm, runSpacing: Sp.sm, crossAxisAlignment: WrapCrossAlignment.center, children: [
                       SizedBox(width: 44, child: Text(tl('يبدأ'), style: AppType.subtitle(color: AppColors.textMid))),
-                      _Choice(key: const ValueKey('ad-start-now'), text: tl('هسه'), selected: _startNow, onTap: () => setState(() => _startNow = true)),
+                      _Choice(key: const ValueKey('ad-start-now'), text: tl('الآن'), selected: _startNow, onTap: () => setState(() => _startNow = true)),
                       _Choice(
                         key: const ValueKey('ad-start-date'),
                         text: _startNow ? tl('بتاريخ') : '${_dayText(_startAt)} · ${_timeText(_startAt)}',
@@ -951,7 +951,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
                       ),
                     ),
                   ]),
-                _section(tl('لمن يطلع'), [
+                _section(tl('لمن يظهر'), [
                   Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
                     _Choice(key: const ValueKey('ad-aud-all'), text: tl('كلّ المشتركين'), selected: _audience == AdAudienceType.all,
                         onTap: () => setState(() => _audience = AdAudienceType.all)),
@@ -1010,14 +1010,14 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
                     ),
                   ],
                 ]),
-                _section(tl('كم مرّة يطلع للمشترك'), [
+                _section(tl('كم مرّةً يظهر للمشترك'), [
                   Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
                     _Choice(key: const ValueKey('ad-freq-daily'), text: tl('مرّة باليوم'), selected: _frequency == 'daily',
                         onTap: () => setState(() => _frequency = 'daily')),
                     _Choice(key: const ValueKey('ad-freq-once'), text: tl('مرّة وحدة'), selected: _frequency == 'once',
                         onTap: () => setState(() => _frequency = 'once')),
                   ]),
-                  _hint(tl('نافذةٌ وحدة بكلّ فتحة للتطبيق، وتنسدّ فوراً — واللي سدّها يلكاها بـ«عروض وكيلك»')),
+                  _hint(tl('نافذةٌ واحدة في كلّ فتحٍ للتطبيق، وتُغلق فوراً — ومن أغلقها يجدها في «عروض وكيلك»')),
                 ]),
               ],
               if (_err != null) ...[
@@ -1041,7 +1041,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.sm)),
                   ),
                   icon: const Icon(LucideIcons.eye300, size: 18),
-                  label: Text(tl('شوفه مثل المشترك')),
+                  label: Text(tl('اعرضه كما يراه المشترك')),
                 ),
               ),
               const SizedBox(height: Sp.md),
@@ -1076,7 +1076,7 @@ class _AdEditorSheetState extends State<AdEditorSheet> {
             onPressed: _busy
                 ? null
                 : () => a.state == AdState.paused
-                    ? _act(() => PortalAdsApi.resume(a.id), tl('رجع الإعلان يطلع'))
+                    ? _act(() => PortalAdsApi.resume(a.id), tl('عاد الإعلان يظهر'))
                     : _act(() => PortalAdsApi.pause(a.id), tl('أُوقف الإعلان')),
             icon: Icon(a.state == AdState.paused ? LucideIcons.play300 : LucideIcons.pause300, size: 16),
             label: Text(a.state == AdState.paused ? tl('تشغيل') : tl('إيقاف')),
@@ -1243,7 +1243,7 @@ class _CheckList extends StatelessWidget {
   }
 }
 
-/// «شوفه مثل المشترك»: النافذة كما تطلع فوق رئيسيّة تطبيقه — صورةٌ وسطر الوكيل وزرّاه.
+/// «اعرضه كما يراه المشترك»: النافذة كما تطلع فوق رئيسيّة تطبيقه — صورةٌ وسطر الوكيل وزرّاه.
 class _AdPreview extends StatelessWidget {
   const _AdPreview({required this.aspect, required this.agent, required this.action, this.bytes, this.url});
   final Uint8List? bytes;
@@ -1339,7 +1339,7 @@ class _AdPreview extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: Sp.sm),
               decoration: BoxDecoration(border: Border(top: BorderSide(color: AppColors.divider))),
-              child: Text(tl('هكذا تطلع لمشتركيك فوق رئيسيّة التطبيق'),
+              child: Text(tl('هكذا تظهر لمشتركيك فوق رئيسيّة التطبيق'),
                   textAlign: TextAlign.center, style: AppType.subtitle(color: AppColors.textMid).copyWith(fontSize: 12.5)),
             ),
           ]),

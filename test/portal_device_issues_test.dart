@@ -56,7 +56,7 @@ void main() {
       expect(t('subscriber_entry').fixHere, isFalse);
       expect(t('wifi_password').fixHere, isTrue);
       expect(t('wifi_router').fixHere, isFalse);
-      expect(t('something_new').title, 'ما ينقرأ جهازه');
+      expect(t('something_new').title, 'لا يُقرأ جهازه');
     });
   });
 
@@ -74,17 +74,17 @@ void main() {
           await pumpSim(t, v, home: (_) => const Scaffold(body: SingleChildScrollView(child: PortalDeviceIssuesCard())));
           await t.pumpAndSettle();
           expect(server.calls('GET', '/api/v2/portal/device-issues'), isNotEmpty);
-          expect(find.textContaining('5 مشتركاً ما ينقرأ'), findsOneWidget);
+          expect(find.textContaining('5 مشتركاً لا يُقرأ'), findsOneWidget);
           await t.tap(find.byKey(const ValueKey('dev-issues-card')));
           await t.pumpAndSettle();
-          expect(find.text('ما لگينا جهازه — بلا عنوان'), findsOneWidget);
-          expect(find.text('عنوان النانو ما يردّ'), findsOneWidget);
+          expect(find.text('لم نجد جهازه — بلا عنوان'), findsOneWidget);
+          expect(find.text('عنوان النانو لا يردّ'), findsOneWidget);
           expect(find.text('كلمة الجهاز غلط'), findsOneWidget);
           expect(find.byKey(const ValueKey('dev-issue-fix-14550')), findsOneWidget);
           expect(find.byKey(const ValueKey('dev-issue-fix-59085')), findsNothing, reason: 'يردّ من شبكته — ليس بإعداد جهاز');
           expect(find.byKey(const ValueKey('dev-issues-wifi-off')), findsOneWidget);
           await t.scrollUntilVisible(find.byKey(const ValueKey('dev-issue-30116')), 200);
-          expect(find.text('كلمة واي فاي الراوتر ما تظهر'), findsOneWidget);
+          expect(find.text('كلمة واي فاي الراوتر لا تظهر'), findsOneWidget);
           expect(t.takeException(), isNull);
           await simDrain(t);
         } finally {

@@ -24,7 +24,7 @@ typedef AaRemoveFn = Future<AaResult<bool>> Function(String idx);
 
 /// «التفعيل التلقائي» لمشترك (١٠ ديسمبر ٢٠٢٦): متى (عند انتهاء اشتراكه: كلّ مرّة/مرّة وحدة · أو بتاريخٍ وساعة)، الدفع (دين · نقداً ·
 /// جزئي بمبلغ)، والإشعار قبل التفعيل بالأيّام (0 = قبله بـ٣ ساعات) ⇒ [AutoActivateApi.save]. وحين تكون له قاعدة: حالها وآخر نتيجة،
-/// «ألغِ هالمرّة/تراجع» و«إيقاف التفعيل التلقائي». الخادم يقرأ المشترك من الشركة ويحسب الموعد منه.
+/// «ألغِ هذه المرّة/تراجع» و«إيقاف التفعيل التلقائي». الخادم يقرأ المشترك من الشركة ويحسب الموعد منه.
 Future<AaSheetResult?> showAutoActivateSheet(
   BuildContext context, {
   required String idx,
@@ -245,7 +245,7 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
                       key: const ValueKey('aa-skip'),
                       onPressed: _busy || widget.frozen ? null : () => _skip(!cur.skipped),
                       icon: Icon(cur.skipped ? LucideIcons.undo2300 : LucideIcons.skipForward300, size: 16),
-                      label: Text(cur.skipped ? tl('تراجع') : tl('ألغِ هالمرّة')),
+                      label: Text(cur.skipped ? tl('تراجع') : tl('ألغِ هذه المرّة')),
                     ),
                   TextButton.icon(
                     key: const ValueKey('aa-stop'),
@@ -314,8 +314,8 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
           const SizedBox(height: Sp.x6),
           Text(
             _mode == AaMode.expiry
-                ? tl('يتفعّل قبل انتهائه بدقائق بنفس باقته — وإذا جدّدته بيدك قبلها ما يتكرّر.')
-                : (_runAt != null && _runBad ? tl('موعد التفعيل لازم يكون بعد خمس دقائق على الأقلّ') : tl('يتفعّل مرّة وحدة بالموعد بنفس باقته.')),
+                ? tl('يُفعَّل قبل انتهائه بدقائق بباقته نفسها — وإن جدّدته يدويّاً قبل ذلك فلن يتكرّر.')
+                : (_runAt != null && _runBad ? tl('يجب أن يكون موعد التفعيل بعد خمس دقائق على الأقلّ') : tl('يتفعّل مرّة وحدة بالموعد بنفس باقته.')),
             style: muted.copyWith(height: 1.45),
           ),
           const SizedBox(height: Sp.md),
@@ -366,7 +366,7 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
             ),
           ],
           const SizedBox(height: Sp.md),
-          _label(tl('يوصلك إشعار قبل التفعيل')),
+          _label(tl('يصلك إشعار قبل التفعيل')),
           _chips([
             for (final d in kAaNotifyChoices)
               DcDayChip(
@@ -412,7 +412,7 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
           Text(
             _notifyBad
                 ? tl('من 0 إلى {0} يوماً', [widget.notifyDaysMax])
-                : tl('{0} — بالنهار، ولك ولموظّفيك اللي عدهم صلاحيّته', [aaNotifyLabel(_notify ?? 1)]),
+                : tl('{0} — نهاراً، لك ولموظّفيك الذين لديهم صلاحيّته', [aaNotifyLabel(_notify ?? 1)]),
             key: const ValueKey('aa-notify-hint'),
             style: (_notifyBad ? AppType.muted(color: AppColors.error) : muted).copyWith(height: 1.45),
           ),

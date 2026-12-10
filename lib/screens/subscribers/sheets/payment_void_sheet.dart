@@ -285,7 +285,7 @@ class _PaymentVoidSheetState extends State<_PaymentVoidSheet> {
                   selected: _choice == _restore,
                   enabled: !_busy,
                   icon: LucideIcons.undo2300,
-                  title: tl('الدين بعده ما رجع'),
+                  title: tl('لم يعُد الدين بعد'),
                   text: tl('يرجع الدين {0} على المشترك الآن، وينقص من الصندوق.', [_iqd(_amount)]),
                   onTap: () => setState(() => _choice = _restore),
                 ),

@@ -909,7 +909,7 @@ class AiApi {
       {String lang = 'ar'}) async {
     if (req.isEmpty) {
       return AiReply.failed(AiFailure(
-          message: _t('ai.err_nothing', 'ماكو خطأ أشرحه'),
+          message: _t('ai.err_nothing', 'لا يوجد خطأ لأشرحه'),
           code: 'AI_BAD_INPUT',
           status: 400));
     }
@@ -1114,7 +1114,7 @@ class AiApi {
           _t('ai.err_rate', 'كثّرت الأسئلة بسرعة — انتظر دقيقة وارجع اسأل'),
         403 => _t('ai.err_forbidden', 'المساعد غير متاح لك حالياً'),
         400 => _t('ai.err_bad_question', 'اكتب سؤالك (من ٣ إلى ٥٠٠ حرف)'),
-        >= 500 => _t('ai.err_server', 'المساعد مو متاح هسه — جرّب بعد شوية'),
+        >= 500 => _t('ai.err_server', 'المساعد غير متاح الآن — جرّب بعد قليل'),
         _ => _noAnswerText,
       };
 }

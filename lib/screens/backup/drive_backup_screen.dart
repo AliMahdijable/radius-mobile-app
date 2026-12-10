@@ -340,7 +340,7 @@ class _ConnectCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tl('نسخة من ديونك ومشتركيك في Google Drive'), style: AppType.subtitle(color: AppColors.textHi)),
               const SizedBox(height: Sp.xs),
-              Text(tl('ملفّ إكسل يُحفظ تلقائيّاً كلّ يوم في درايفك — تفتحه من أيّ مكانٍ وأيّ وقت، حتى لو صار شي.'),
+              Text(tl('ملفّ إكسل يُحفظ تلقائيّاً كلّ يوم في درايفك — تفتحه من أيّ مكانٍ وأيّ وقت، حتى لو حدث أيّ طارئ.'),
                   style: AppType.muted(color: AppColors.textMid)),
             ]),
           ),
@@ -563,7 +563,7 @@ class _ScheduleCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
           child: Text(
-            tl('نحتفظ بآخر {0} نسخة في درايفك، والأقدم تروح لسلّة المحذوفات فيه. الملفّ فيه ورقتان: «الديون» و«المشتركون».', [st.keep]),
+            tl('نحتفظ بآخر {0} نسخة في درايفك، والأقدم تذهب إلى سلّة المحذوفات فيه. الملفّ فيه ورقتان: «الديون» و«المشتركون».', [st.keep]),
             style: AppType.muted(color: AppColors.textLow),
           ),
         ),
@@ -739,7 +739,7 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
           ]),
         ),
         const SizedBox(height: Sp.sm),
-        Text(tl('نقترح ساعةً بالليل (مثل 03:00) حتى ما تزاحم الشغل.'), style: AppType.muted(color: AppColors.textLow)),
+        Text(tl('نقترح ساعةً في الليل (مثل 03:00) كي لا تزاحم العمل.'), style: AppType.muted(color: AppColors.textLow)),
       ]),
       footer: SizedBox(
         height: H.button,

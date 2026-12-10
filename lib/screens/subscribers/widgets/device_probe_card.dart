@@ -1334,7 +1334,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       ZteLoginIssue.busy => tl('صفحة الجهاز مفتوحة بمكانٍ ثاني'),
       ZteLoginIssue.locked => tl('الجهاز أقفل الدخول'),
       ZteLoginIssue.unknownForm => tl('صفحة دخول الجهاز جديدة علينا'),
-      ZteLoginIssue.unreachable || ZteLoginIssue.notZte => tl('الجهاز ما يجاوب'),
+      ZteLoginIssue.unreachable || ZteLoginIssue.notZte => tl('الجهاز لا يستجيب'),
       null => r.trace.startsWith('no-page') ? tl('حساب الدخول هذا ما بصفحته إعادة تشغيل') : tl('الجهاز ما قبل الأمر'),
     };
     return (ok: false, text: tl('تعذّرت إعادة التشغيل: {0}', [why]));
@@ -1364,7 +1364,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
       PharosLoginIssue.locked || PharosLoginIssue.tooManyFails => tl('الجهاز أقفل الدخول'),
       PharosLoginIssue.needsSetup => tl('الجهاز يطلب ضبط كلمة مروره من صفحته أوّلاً'),
       PharosLoginIssue.readFailed => tl('الجهاز ما قبل الأمر'),
-      _ => tl('الجهاز ما يجاوب'),
+      _ => tl('الجهاز لا يستجيب'),
     };
     return (ok: false, text: tl('تعذّرت إعادة التشغيل: {0}', [why]));
   }
@@ -1693,7 +1693,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
             hint: tl('صفحته مفتوحة بأماكن ثانية — أغلِق واحدةً منها وحدّث'),
           ),
         ProbeIssue.readFailed => (
-            title: tl('دخلنا للراوتر بس ما رجعت قراءاته'),
+            title: tl('دخلنا إلى الراوتر لكن لم تصل قراءاته'),
             hint: tl('حدّث بعد لحظات'),
           ),
         _ => null,
@@ -1703,27 +1703,27 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
     return switch (why?.issue) {
       ProbeIssue.loginRejected => (
           title: tl('الجهاز رفض اليوزر أو كلمة المرور'),
-          hint: tl('صحّحهن من زرّ الإعدادات — ما نعيد نفس المحاولة حتى ما ينقفل الجهاز'),
+          hint: tl('صحّحها من زرّ الإعدادات — لا نعيد المحاولة نفسها كي لا يُقفل الجهاز'),
         ),
       ProbeIssue.busy => (
-          title: tl('الجهاز رفض الدخول هسّه'),
+          title: tl('الجهاز رفض الدخول الآن'),
           hint: tl('صفحته مفتوحة بمكانٍ ثاني (متصفّح أو هاتف) — أغلِقها وحدّث'),
         ),
       ProbeIssue.locked => (
           title: left == null ? tl('الجهاز أقفل الدخول دقيقة') : tl('الجهاز أقفل الدخول {0} ثانية', [left]),
-          hint: tl('صارت ثلاث محاولات غلط عليه — جرّب بعد ما يخلص الوقت'),
+          hint: tl('تمّت عليه ثلاث محاولاتٍ خاطئة — جرّب بعد انتهاء المهلة'),
         ),
       ProbeIssue.readFailed => (
-          title: tl('دخلنا للجهاز بس لم نقرأ الضوء'),
+          title: tl('دخلنا إلى الجهاز لكن لم نقرأ الضوء'),
           hint: tl('صفحة الضوء ما رجعت — حدّث بعد لحظات'),
         ),
       ProbeIssue.unknownFormat => (
-          title: tl('دخلنا للجهاز بس صفحة ضوئه جديدة علينا'),
-          hint: tl('انبعث شكل صفحته (بلا أيّ قيم) حتى ينضاف هذا الطراز'),
+          title: tl('دخلنا إلى الجهاز لكنّ صفحة ضوئه جديدة علينا'),
+          hint: tl('أُرسل شكل صفحته (بلا أيّ قيم) ليُضاف هذا الطراز'),
         ),
       ProbeIssue.unknownLogin => (
           title: tl('صفحة دخول الجهاز جديدة علينا'),
-          hint: tl('ما أرسلنا اليوزر وكلمة المرور حتى لا تنحسب محاولة غلط — انبعث شكل الصفحة (بلا أيّ قيم) حتى ينضاف هذا الطراز'),
+          hint: tl('لم نرسل اليوزر وكلمة المرور كي لا تُحسب محاولةً خاطئة — أُرسل شكل الصفحة (بلا أيّ قيم) ليُضاف هذا الطراز'),
         ),
       ProbeIssue.needsCredentials => (
           title: tl('جهاز ZTE يحتاج يوزر وكلمة مروره'),
@@ -1738,7 +1738,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
             )
           : _reach == true
               ? (
-                  title: tl('الجهاز يستجيب بس تعذّرت قراءته'),
+                  title: tl('الجهاز يستجيب لكن تعذّرت قراءته'),
                   hint: tl('فحص الاتّصال يصل — غالباً النوع أو بيانات الدخول، اضبطهن من زرّ الإعدادات'),
                 )
               : _viaVpn
@@ -1761,14 +1761,14 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
           ),
         ProbeIssue.loginRejected => (
             title: tl('جهاز MikroTik رفض اليوزر أو كلمة المرور'),
-            hint: tl('صحّحهن من «بيانات الدخول» أو زرّ الإعدادات — ما نعيد نفس المحاولة حتى ما ينحظر عنوانك'),
+            hint: tl('صحّحها من «بيانات الدخول» أو زرّ الإعدادات — لا نعيد المحاولة نفسها كي لا يُحظر عنوانك'),
           ),
         ProbeIssue.needsSetup => (
-            title: tl('جهاز MikroTik وخدمة الـAPI بيه مقفولة'),
+            title: tl('جهاز MikroTik وخدمة الـAPI فيه مقفلة'),
             hint: tl('فعّل خدمة api (منفذ 8728) من IP ثمّ Services بالجهاز، بعدها حدّث'),
           ),
         ProbeIssue.readFailed => (
-            title: tl('دخلنا لجهاز MikroTik بس ما رجعت قراءاته'),
+            title: tl('دخلنا إلى جهاز MikroTik لكن لم تصل قراءاته'),
             hint: tl('حدّث بعد لحظات'),
           ),
         _ => null,
@@ -1784,18 +1784,18 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
             title: lockLeft == null
                 ? tl('الجهاز أقفل الدخول')
                 : tl('الجهاز أقفل الدخول — باقي {0} دقيقة', [(lockLeft / 60).ceil()]),
-            hint: tl('صارت عشر محاولات غلط عليه — جرّب بعد ما يخلص الوقت'),
+            hint: tl('تمّت عليه عشر محاولاتٍ خاطئة — جرّب بعد انتهاء المهلة'),
           ),
         ProbeIssue.tooManyFails => (
             title: tl('محاولات دخول غلط كثيرة على الجهاز'),
-            hint: tl('ما نحاول حتى لا ينقفل — صحّح اليوزر وكلمة المرور واضغط «حفظ وفحص الجهاز»'),
+            hint: tl('لن نحاول كي لا يُقفل — صحّح اليوزر وكلمة المرور واضغط «حفظ وفحص الجهاز»'),
           ),
         ProbeIssue.needsSetup => (
             title: tl('الجهاز يطلب ضبط كلمة مروره من صفحته أوّلاً'),
             hint: tl('افتح صفحة الجهاز وأكمل ضبطه، بعدها حدّث'),
           ),
         ProbeIssue.readFailed => (
-            title: tl('دخلنا للجهاز بس ما رجعت قراءاته'),
+            title: tl('دخلنا إلى الجهاز لكن لم تصل قراءاته'),
             hint: tl('حدّث بعد لحظات'),
           ),
         ProbeIssue.unknownLogin => (
@@ -1877,7 +1877,7 @@ class _DeviceProbeCardState extends State<DeviceProbeCard>
   /// سطر ذيل قراءة الـVPN: بالوضع يُقرأ الجهاز عبر الممرّ (جارٍ، أو سبب تعذّره)؛ وبغيره — خارج شبكتك بلا الوضع، أو صفٌّ لشركةٍ
   /// غير المفتوحة، أو صفحةٌ بلا طريقٍ لأجهزتها — القراءة الكاملة من هاتفك على شبكتك كما كان.
   String _vpnFootnote() {
-    if (!_viaVpn) return tl('القراءة الكاملة وحركة البيانات من هاتفك لمّا ترجع لشبكتك');
+    if (!_viaVpn) return tl('القراءة الكاملة وحركة البيانات من هاتفك حين تعود إلى شبكتك');
     if (_loading || _probing) return tl('جارٍ قراءة جهازه كاملاً عبر الـVPN…');
     final why = DeviceProbeApi.issueFor(username: widget.username, ip: widget.ip, company: widget.company, slot: widget.slot);
     if (why == null || why.issue == ProbeIssue.unreachable) return tl('تعذّرت القراءة الكاملة عبر الـVPN الآن — اسحب للتحديث');

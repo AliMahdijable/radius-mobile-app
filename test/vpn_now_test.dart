@@ -226,7 +226,7 @@ void main() {
     await t.pumpWidget(host(VpnNowBar(kind: VpnNowKind.subscribers, offNetwork: true, onOpenVpn: () => opened++)));
     await _drain(t);
     expect(find.text('أنت خارج شبكتك'), findsOneWidget);
-    expect(find.text('افحص مشتركينك عبر الـVPN — يرجع مباشر وحده لمّا ترجع'), findsOneWidget);
+    expect(find.text('افحص مشتركينك عبر الـVPN — يعود مباشراً تلقائيّاً حين تعود'), findsOneWidget);
     expect(find.text('تشغيل VPN'), findsOneWidget);
     await t.tap(find.byTooltip('إخفاء'));
     await _drain(t);

@@ -160,7 +160,7 @@ void main() {
     test('الأسباب من الخادم إن أعطاها، والحقل اختياريّ؛ وجهازٌ قُرئ بلا أرقام «بلا قياسات»', () {
       expect(VpnSubReading.fromJson({'src': 'ping', 'ms': 4})!.err, isNull);
       expect(VpnSubReading.fromJson({'src': 'ping', 'err': 'no_web'})!.err, 'no_web');
-      expect(SubscribersCheck.unmeasuredLabel(const VpnSubReading(src: 'ping', err: 'no_web')), 'يردّ، واجهة إدارته ما تفتح');
+      expect(SubscribersCheck.unmeasuredLabel(const VpnSubReading(src: 'ping', err: 'no_web')), 'يردّ، لكنّ واجهة إدارته لا تفتح');
       expect(const VpnSubReading(src: 'ping', ms: 4).measured, isFalse);
       expect(const VpnSubReading(src: 'cpe', sig: -60).measured, isTrue);
       expect(const VpnSubReading(src: 'cpe', lan: 'ok').measured, isTrue);

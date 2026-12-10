@@ -235,7 +235,7 @@ class _FieldNewTaskSheetState extends State<FieldNewTaskSheet> {
             key: const ValueKey('field-new-title'),
             controller: _title,
             icon: LucideIcons.clipboardList300,
-            hint: tl('مثلاً: النت مقطوع — بدّل الكونكتر'),
+            hint: tl('مثلاً: الخطّ مقطوع — بدّل الكونكتر'),
             maxLength: 160,
             onChanged: (_) => setState(() {}),
           ),

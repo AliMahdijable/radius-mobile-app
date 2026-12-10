@@ -104,7 +104,7 @@ void main() {
       expect(find.text('محمد علي'), findsOneWidget);
       expect(find.textContaining('review@poox'), findsOneWidget);
       expect(find.textContaining('35,000'), findsWidgets);
-      expect(find.text('شغّال'), findsWidgets);
+      expect(find.text('يعمل'), findsWidgets);
       // «العمليات» (المالك ٢٦ نوفمبر: «حاكي العمليات»): أربع بلاطات على البطاقة، والباقي في «المزيد»
       for (final b in ['sell-1', 'hist-1', 'stmt-1', 'more-1']) {
         expect(find.byKey(ValueKey('free-btn-$b')), findsOneWidget, reason: b);
@@ -207,7 +207,7 @@ void main() {
       await t.tap(find.text('أكّد البيع مرّةً أخرى'));
       await t.pumpAndSettle();
       expect(server.bodies('POST', '/api/v2/free-users/1/sell').last['confirmRepeat'], true);
-      expect(find.textContaining('تمّ البيع — مدفوع لحدّ 2027-03-26 12:33'), findsOneWidget);
+      expect(find.textContaining('تمّ البيع — مدفوع حتى 2027-03-26 12:33'), findsOneWidget);
       expect(server.calls('GET', '/api/v2/free-users').length, lists + 1, reason: 'القائمة من جديد');
       await simDrain(t);
     });

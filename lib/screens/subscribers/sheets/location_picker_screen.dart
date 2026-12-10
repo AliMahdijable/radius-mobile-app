@@ -93,7 +93,7 @@ class _MapPickerScreenState extends State<_MapPickerScreen> {
         perm = await Geolocator.requestPermission();
       }
       if (perm == LocationPermission.denied) {
-        _fail(tl('لم يُسمح بالوصول للموقع — تقدر تحدّده يدوياً بتحريك الخريطة.'));
+        _fail(tl('لم يُسمح بالوصول إلى الموقع — يمكنك تحديده يدويّاً بتحريك الخريطة.'));
         return;
       }
       if (perm == LocationPermission.deniedForever) {

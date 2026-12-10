@@ -646,7 +646,7 @@ class _FiberPonScreenState extends State<FiberPonScreen> {
           if (best != null) ...[
             const SizedBox(height: Sp.sm),
             Text(
-              tl('انقطعت {0}مع أجهزة {1} في عطلٍ سابق، يعني على الأغلب بنفس الصندوق.', [best.value.length == 1 ? '' : tl('كلّها '), tree.nodes[best.key]!.name]),
+              tl('انقطعت {0}مع أجهزة {1} في عطلٍ سابق، أي أنّها على الأغلب في الصندوق نفسه.', [best.value.length == 1 ? '' : tl('كلّها '), tree.nodes[best.key]!.name]),
               style: AppType.body(color: AppColors.textBody),
             ),
           ],

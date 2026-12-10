@@ -207,7 +207,7 @@ void main() {
     server.options = {'success': true, 'enabled': false, 'hidden': true, 'reason': 'OFF'};
     await pumpApp(t, (_) => const CardsScreen());
     expect(find.byKey(const ValueKey('cards-purchase-open')), findsNothing);
-    expect(find.text('هذا الحساب ما يستعمل كارتات'), findsOneWidget);
+    expect(find.text('هذا الحساب لا يستعمل كارتات'), findsOneWidget);
 
     server.options = _Server.enabledOptions;
     await pumpApp(t, (_) => const SizedBox.shrink());

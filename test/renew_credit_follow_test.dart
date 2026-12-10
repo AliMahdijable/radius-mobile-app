@@ -10,7 +10,7 @@ import 'sim_el/sim_harness.dart';
 /// «بالآجل يتبع الرئيسي» (١٠ ديسمبر ٢٠٢٦ — المالك: «اي ابدي بيها، والزيادة تتبع الفرعي»؛ الخادم 0430e9e4، الموقع f317f81d) و«زيادة
 /// الآجل» لا تظهر إلّا مع «التفعيل بالآجل» (المالك: «ما تظهر إلّا يفعّل تفعيل الآجل»):
 ///
-/// - الفرعيّ الذي لم يقرّر: «يتبع الوكيل X (مفعّل عنده) — إذا غيّرته هنا يصير قرارك أنت» بقيم الوكيل.
+/// - الفرعيّ الذي لم يقرّر: «يتبع الوكيل X (مفعّل عنده) — إن غيّرته هنا يصبح القرار قرارك» بقيم الوكيل.
 /// - الفرعيّ الذي قرّر وله وكيلٌ يُتبع: «خلّيه يتبع الوكيل X» ⇒ PUT { credit_enabled: null } وحده.
 /// - الوكيل: «يسري على مشتركي مدرائك الفرعيّين أيضاً (يتبعك منهم N) — عدا: Y (موقوف عنده)».
 /// - «زيادة الآجل»: مع «بالآجل» مفعّلاً أو زيادةٍ محفوظة؛ وإلّا لا سطر.
@@ -107,7 +107,7 @@ void main() {
     server.reply('GET', '/api/v2/portal/renew-settings', 200,
         _settings(own: false, follows: true, parent: {'page': '8', 'label': 'admin@bxto'}));
     await open(t);
-    expect(clean(textOf(t, 'renew-credit-follows')), 'يتبع الوكيل admin@bxto (مفعّل عنده) — إذا غيّرته هنا يصير قرارك أنت');
+    expect(clean(textOf(t, 'renew-credit-follows')), 'يتبع الوكيل admin@bxto (مفعّل عنده) — إن غيّرته هنا يصبح القرار قرارك');
     expect(find.byKey(const ValueKey('renew-credit-follow')), findsNothing);
     expect(t.widget<Switch>(find.byKey(const ValueKey('renew-credit-switch'))).value, isTrue);
     expect(find.byKey(const ValueKey('renew-credit-options')), findsOneWidget, reason: 'خيارات الوكيل ظاهرة');

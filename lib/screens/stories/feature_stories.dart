@@ -196,13 +196,13 @@ Future<void> openStoryTarget(BuildContext context, String target) async {
     case 'balance_reports':
       final me = BalanceReportsState.last ?? await BalanceReportsState.refresh();
       if (!context.mounted) return;
-      if (me == null || !me.featureEnabled) return showNoPermission(context, message: tl('«تقارير الأرصدة» مو مفتوحة لصفحتك'));
+      if (me == null || !me.featureEnabled) return showNoPermission(context, message: tl('«تقارير الأرصدة» غير مفتوحة لصفحتك'));
       if (me.isEmployee && !(me.canView ?? false)) return showNoPermission(context);
       return push(() => const BalanceReportsScreen());
     case 'debt_cutoff':
       final dc = DebtCutoffState.last ?? await DebtCutoffState.refresh();
       if (!context.mounted) return;
-      if (dc == null || !dc.featureEnabled) return showNoPermission(context, message: tl('«إيقاف المدينين» مو مفتوح لصفحتك'));
+      if (dc == null || !dc.featureEnabled) return showNoPermission(context, message: tl('«إيقاف المدينين» غير مفتوح لصفحتك'));
       return push(() => const DebtCutoffScreen());
     case 'notif_sounds':
       return push(() => const NotifSoundsScreen());
@@ -219,7 +219,7 @@ Future<void> openStoryTarget(BuildContext context, String target) async {
       break;
     }
   }
-  if (m == null) return showNoPermission(context, message: tl('هذا القسم مو موجود بشركتك'));
+  if (m == null) return showNoPermission(context, message: tl('هذا القسم غير موجود في شركتك'));
   if (m.isLocked) return showNoPermission(context, message: m.unavailable);
   final page = m.page;
   return push(page);
@@ -387,11 +387,11 @@ Future<void> confirmHideAllStories(BuildContext context) async {
       header: SheetHeaderBar(
         icon: LucideIcons.eyeOff300,
         title: tl('تخفي القصص؟'),
-        subtitle: tl('ما تطلع بالرئيسيّة بعد'),
+        subtitle: tl('لا تظهر في الرئيسيّة بعد'),
         onClose: () => Navigator.of(c).pop(false),
       ),
       body: Text(
-        tl('ترجّعها متى ما تريد من «الإعدادات» › «قصص الميزات».'),
+        tl('تعيدها متى شئت من «الإعدادات» › «قصص الميزات».'),
         key: const ValueKey('stories-hide-sheet'),
         style: AppType.body(color: AppColors.textMid),
       ),
@@ -406,19 +406,19 @@ Future<void> _hideAll(BuildContext context) async {
   final done = await FeatureStoriesState.setHidden(true);
   if (!context.mounted) return;
   if (!done) return _snack(context, tl('تعذّر الإخفاء — أعد المحاولة'));
-  _snack(context, tl('انخفت القصص — ترجّعها من «الإعدادات»'), undo: () => FeatureStoriesState.setHidden(false));
+  _snack(context, tl('أُخفيت القصص — تعيدها من «الإعدادات»'), undo: () => FeatureStoriesState.setHidden(false));
 }
 
 Future<void> _hideOne(BuildContext context, FeatureStory s) async {
   final done = await FeatureStoriesState.hideOne(s.id);
   if (!context.mounted) return;
   if (!done) return _snack(context, tl('تعذّر الإخفاء — أعد المحاولة'));
-  _snack(context, tl('انخفت قصّة «{0}»', [s.label]), undo: () => FeatureStoriesState.unhideOne(s.id));
+  _snack(context, tl('أُخفيت قصّة «{0}»', [s.label]), undo: () => FeatureStoriesState.unhideOne(s.id));
 }
 
 // ═══════════════════════════════ الإعدادات ═══════════════════════════════
 
-/// «الإعدادات» › «قصص الميزات»: تطلع بالرئيسيّة أو لا، وإرجاع ما أخفاه بعينه.
+/// «الإعدادات» › «قصص الميزات»: تظهر في الرئيسيّة أو لا، وإرجاع ما أخفاه بعينه.
 Future<void> showStoriesSettingsSheet(BuildContext context) {
   return showAppSheet<void>(
     context: context,
@@ -466,7 +466,7 @@ class _StoriesSettingsSheetState extends State<_StoriesSettingsSheet> {
           header: SheetHeaderBar(
             icon: LucideIcons.lightbulb300,
             title: tl('قصص الميزات'),
-            subtitle: tl('تعرّفك بالجديد بالتطبيق وتودّيك له'),
+            subtitle: tl('تعرّفك بالجديد في التطبيق وتنقلك إليه'),
             onClose: () => Navigator.of(context).pop(),
           ),
           body: Column(
@@ -475,11 +475,11 @@ class _StoriesSettingsSheetState extends State<_StoriesSettingsSheet> {
             children: [
               SheetSwitchRow(
                 key: const ValueKey('stories-settings-switch'),
-                label: tl('تطلع بالرئيسيّة'),
+                label: tl('تظهر في الرئيسيّة'),
                 icon: LucideIcons.lightbulb300,
                 value: !hidden,
                 enabled: !_busy,
-                footnote: tl('دوائر صغيرة بعد الرصيد — لحد 5 قصص، والجديدة بحلقةٍ خضراء.'),
+                footnote: tl('دوائر صغيرة بعد الرصيد — حتى 5 قصص، والجديدة بحلقةٍ خضراء.'),
                 onChanged: (v) => _run(() => FeatureStoriesState.setHidden(!v)),
               ),
               if (n > 0) ...[
@@ -488,7 +488,7 @@ class _StoriesSettingsSheetState extends State<_StoriesSettingsSheet> {
                   key: const ValueKey('stories-settings-unhide'),
                   onPressed: _busy ? null : () => _run(FeatureStoriesState.showAll),
                   icon: const Icon(LucideIcons.eye300, size: 18),
-                  label: Text(n == 1 ? tl('رجّع القصّة اللي خفيتها') : tl('رجّع القصص اللي خفيتها ({0})', [n])),
+                  label: Text(n == 1 ? tl('أعِد القصّة التي أخفيتها') : tl('أعِد القصص التي أخفيتها ({0})', [n])),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(H.button),
                     foregroundColor: AppColors.brand,

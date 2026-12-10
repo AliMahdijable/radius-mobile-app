@@ -32,10 +32,10 @@ String routerFailText(RouterFail f) => switch (f) {
       RouterFail.rejected => tl('الراوتر رفض كلمة المرور — صحّحها من «بيانات الدخول» أو إعداد المشترك'),
       RouterFail.busy => tl('صفحة الراوتر مفتوحة بمكانٍ ثاني — أغلِقها وأعد المحاولة'),
       RouterFail.locked => tl('الراوتر أقفل الدخول مؤقّتاً من كثرة المحاولات'),
-      RouterFail.unreachable => tl('الراوتر ما يجاوب'),
+      RouterFail.unreachable => tl('الراوتر لا يستجيب'),
       RouterFail.failed => tl('الراوتر ما قبل الأمر'),
       RouterFail.noPsk => tl('الواي فاي بلا كلمة مرور شخصيّة (مفتوح أو Enterprise)'),
-      RouterFail.unsupported => tl('هذا النوع من الراوترات ما يدعمها بعد'),
+      RouterFail.unsupported => tl('هذا النوع من الراوترات لا يدعمها بعد'),
     };
 
 class RouterResult<T> {

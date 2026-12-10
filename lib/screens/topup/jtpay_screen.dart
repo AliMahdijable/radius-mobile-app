@@ -52,7 +52,7 @@ TopupResultView describeJtpayOp(JtpayOp op) {
           tone: AppTone.success,
           icon: LucideIcons.circleCheck300,
           title: tl('انشحن {0} برصيد pay', [amount]),
-          body: tl('تريد تحوّله هسّه؟ لصفحتك بالساس أو لصفحة ثانية.'),
+          body: tl('أتريد تحويله الآن؟ إلى صفحتك في الساس أو إلى صفحةٍ أخرى.'),
           balanceLine: bal,
           refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
         ),
@@ -67,7 +67,7 @@ TopupResultView describeJtpayOp(JtpayOp op) {
           tone: AppTone.info,
           icon: LucideIcons.clock300,
           title: tl('ما كمل الدفع'),
-          body: tl('إذا دفعت فعلاً اضغط «تحقّق». وإذا ما دفعت ما انسحب شيء.'),
+          body: tl('إن دفعت فعلاً فاضغط «تحقّق». وإن لم تدفع فلم يُسحب شيء.'),
           refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
           checkable: true,
         ),
@@ -75,7 +75,7 @@ TopupResultView describeJtpayOp(JtpayOp op) {
           tone: AppTone.warning,
           icon: LucideIcons.clock300,
           title: tl('انتهت مهلة رابط الدفع'),
-          body: tl('إذا دفعت قبل ما تنتهي اضغط «تحقّق»، وإلّا ابدأ دفعة جديدة.'),
+          body: tl('إن دفعت قبل انتهائها فاضغط «تحقّق»، وإلّا فابدأ دفعةً جديدة.'),
           refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
           checkable: true,
         ),
@@ -91,7 +91,7 @@ TopupResultView describeJtpayOp(JtpayOp op) {
           tone: AppTone.warning,
           icon: LucideIcons.circleHelp300,
           title: tl('غير مؤكَّد'),
-          body: op.message ?? tl('ما تأكّدنا من نتيجة الدفعة — اضغط «تحقّق» قبل ما تدفع مرّة ثانية.'),
+          body: op.message ?? tl('لم نتأكّد من نتيجة الدفعة — اضغط «تحقّق» قبل أن تدفع مرّةً أخرى.'),
           refLine: op.orderNo == null ? null : tl('رقم العمليّة بموقع الشحن: {0}', [op.orderNo]),
           checkable: true,
         ),
@@ -112,14 +112,14 @@ TopupResultView describeJtpayOp(JtpayOp op) {
         tone: AppTone.danger,
         icon: LucideIcons.circleX300,
         title: tl('لم يتمّ التحويل'),
-        body: op.message ?? tl('موقع الشحن رفض التحويل — رصيدك ما تغيّر.'),
+        body: op.message ?? tl('موقع الشحن رفض التحويل — رصيدك لم يتغيّر.'),
         balanceLine: bal,
       ),
     _ => TopupResultView(
         tone: AppTone.warning,
         icon: LucideIcons.circleHelp300,
         title: tl('التحويل غير مؤكَّد'),
-        body: op.message ?? tl('ما تأكّدنا من التحويل — راجع رصيدك وسجلّ موقع الشحن قبل ما تعيد.'),
+        body: op.message ?? tl('لم نتأكّد من التحويل — راجع رصيدك وسجلّ موقع الشحن قبل أن تعيد المحاولة.'),
         balanceLine: bal,
       ),
   };
@@ -544,7 +544,7 @@ class _JtpayScreenState extends State<JtpayScreen> {
   }
 
   static final _methodHints = {
-    'zaincash': tl('ادفع من محفظة زين كاش — يرجع التطبيق وحده بعد الدفع'),
+    'zaincash': tl('ادفع من محفظة زين كاش — يعود التطبيق تلقائيّاً بعد الدفع'),
     'qi': tl('ماستر كارد أو فيزا أو كي كارد — صفحة الدفع داخل التطبيق'),
   };
 
@@ -789,7 +789,7 @@ class _TransferSheetState extends State<_TransferSheet> {
     if (r.code == 'RECENT_DUPLICATE') {
       final again = await showConfirmSheet(
         context,
-        title: tl('نفس التحويل صار قبل شوي'),
+        title: tl('التحويل نفسه تمّ قبل قليل'),
         message: r.message ?? tl('حوّلت نفس المبلغ لنفس الصفحة قبل قليل. تريده مرّة ثانية؟'),
         confirmLabel: tl('حوّل مرّة ثانية'),
         cancelLabel: tl('لا'),
@@ -806,7 +806,7 @@ class _TransferSheetState extends State<_TransferSheet> {
     }
     if (r.noVerdict) {
       // وصل الطلب ولم يصل الحكم: لا «فشل» — يُراجَع قبل أيّ إعادة.
-      setState(() => _error = tl('ما تأكّدنا من التحويل — راجع رصيدك وسجلّ العمليّات قبل ما تعيد'));
+      setState(() => _error = tl('لم نتأكّد من التحويل — راجع رصيدك وسجلّ العمليّات قبل أن تعيد المحاولة'));
       return;
     }
     setState(() => _error = r.message ?? tl('لم يتمّ التحويل'));

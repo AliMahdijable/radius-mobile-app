@@ -132,7 +132,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     'افحص المشترك علي حسين',
     'فعّل علي حسين',
     'فعّل علي حسين جزئي ١٠ آلاف',
-    'طفّي محمد كاظم',
+    'أوقف محمد كاظم',
     'سدّد دين أحمد ٢٥ ألف',
     'ضيف دين على زينب ١٠ آلاف',
     'غيّر باقة علي الى فايبر ٥٠',
@@ -694,7 +694,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         icon: LucideIcons.mic300,
         title: 'أمر صوتي',
         // قصيرٌ ليُقرأ كاملاً على ٣٢٠ («…بعد تأ…» كان يُبتر).
-        subtitle: 'احچي أو اكتب — وتأكّد قبل التنفيذ',
+        subtitle: 'تحدّث أو اكتب — وتأكّد قبل التنفيذ',
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(
@@ -981,13 +981,13 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
         if ((s == null || s.isEmpty) && (d == null || d.isEmpty)) {
           final err = s?.error ?? d?.error;
           return [
-            _box(Text(err ?? 'ما لكيت مشترك ولا جهاز باسم «${intent.query}»',
+            _box(Text(err ?? 'لم أجد مشتركاً ولا جهازاً باسم «${intent.query}»',
                 style: AppType.body(color: AppColors.textMid)))
           ];
         }
         return [
           if (s != null && s.items.isNotEmpty) ...[
-            _hint('مشتركين — اختار للفحص:'),
+            _hint('مشتركين — اختر للفحص:'),
             ..._subscriberPicks(s, VoiceAction.checkSubscriber)
           ],
           if (d != null && d.items.isNotEmpty) ...[
@@ -1173,7 +1173,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
                     key: const ValueKey('voice-dev-progress'), style: AppType.muted(color: AppColors.textMid))),
           ])
         else if (rep == null)
-          Text(run.error ?? 'ما انقرى الجهاز', style: AppType.label(color: AppColors.warning))
+          Text(run.error ?? 'لم يُقرأ الجهاز', style: AppType.label(color: AppColors.warning))
         else ...[
           // الجواب: حاله ثمّ ما به
           Row(children: [
@@ -1227,7 +1227,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
           ] else if (rep.state == CheckState.ok)
             Padding(
               padding: const EdgeInsets.only(top: Sp.x6),
-              child: Text('ما به شي ✓', style: AppType.label(color: AppColors.success)),
+              child: Text('لا مشكلة ✓', style: AppType.label(color: AppColors.success)),
             ),
           // السكتر/الأولت: من هم الضعاف بأسمائهم (المالك: «يعطي نتيجه الجهاز شنو اللي بي»)
           if (rep.subs.any((x) => x.bad || (x.light != null && x.light! < -27))) ...[
@@ -1301,14 +1301,14 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
       if (s != null && s.items.isNotEmpty) {
         return [
           _box(
-              Text('ما لكيت جهاز باسم «${intent.query}» — بالمشتركين:', style: AppType.body(color: AppColors.textMid))),
+              Text('لم أجد جهازاً باسم «${intent.query}» — بالمشتركين:', style: AppType.body(color: AppColors.textMid))),
           const SizedBox(height: Sp.xs),
           ..._subscriberPicks(s, VoiceAction.checkSubscriber),
         ];
       }
-      return [_box(Text('ما لكيت جهاز باسم «${intent.query}»', style: AppType.body(color: AppColors.textMid)))];
+      return [_box(Text('لم أجد جهازاً باسم «${intent.query}»', style: AppType.body(color: AppColors.textMid)))];
     }
-    return [_hint('اختار الجهاز:'), ..._devicePicks(m)];
+    return [_hint('اختر الجهاز:'), ..._devicePicks(m)];
   }
 
   List<Widget> _devicePicks(VoiceMatches<NetworkDevice> m) => [
@@ -1331,9 +1331,9 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     if (m == null) return const [];
     if (m.error != null) return [_box(Text(m.error!, style: AppType.body(color: AppColors.textMid)))];
     if (m.isEmpty) {
-      return [_box(Text('ما لكيت مشترك باسم «${intent.query}»', style: AppType.body(color: AppColors.textMid)))];
+      return [_box(Text('لم أجد مشتركاً باسم «${intent.query}»', style: AppType.body(color: AppColors.textMid)))];
     }
-    return [_hint('أكثر من مشترك — اختار:'), ..._subscriberPicks(m, intent.action)];
+    return [_hint('أكثر من مشترك — اختر:'), ..._subscriberPicks(m, intent.action)];
   }
 
   List<Widget> _subscriberPicks(VoiceMatches<Subscriber> m, VoiceAction a) => [
@@ -1410,7 +1410,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     if (intent.action == VoiceAction.price && intent.amount != null) {
       lines.add('قلت: ${formatIQD(intent.amount!)} — تكتبه بنافذة السعر');
     }
-    if (intent.action == VoiceAction.delete) lines.add('الحذف نهائيّ — يبقى بيدك من «المزيد» بصفحته');
+    if (intent.action == VoiceAction.delete) lines.add('الحذف نهائيّ — يبقى متاحاً من «المزيد» في صفحته');
     // المبلغ كما فُهم — بخانة النافذة ويُصحَّح هناك (٧ نوفمبر: «العمليات المهمه كلها»)
     final amount = intent.amount;
     if (voiceMoneyActions.contains(intent.action)) {
@@ -1428,7 +1428,7 @@ class _VoiceCommandSheetState extends State<VoiceCommandSheet> {
     }
     final (String button, IconData icon) = switch (intent.action) {
       VoiceAction.activate => ('فعّل', LucideIcons.refreshCw300),
-      VoiceAction.disable => ('طفّي', LucideIcons.ban300),
+      VoiceAction.disable => ('أوقف', LucideIcons.ban300),
       VoiceAction.enable => ('شغّل', LucideIcons.circleCheck300),
       VoiceAction.debt => ('افتح المشترك', LucideIcons.wallet300),
       VoiceAction.payDebt => ('سدّد الدين', LucideIcons.banknote300),

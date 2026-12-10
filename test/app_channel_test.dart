@@ -107,7 +107,7 @@ void main() {
   group('الشرح', () {
     test('«تلقائي» بحسب القناة', () {
       const auto = DeliveryChoice.auto();
-      expect(deliveryChoiceHint(auto), contains('وبعدين التطبيق'));
+      expect(deliveryChoiceHint(auto), contains('ثمّ التطبيق'));
       expect(deliveryChoiceHint(auto, app: false), 'رسالة وحدة لكل مشترك: تلغرام للي رابطه، والباقي واتساب');
       expect(deliveryChoiceHint(const DeliveryChoice.only({DeliveryChannel.app})), contains('التطبيق وحده'));
     });

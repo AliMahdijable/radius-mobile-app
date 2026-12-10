@@ -162,7 +162,7 @@ class _FeatureStoryViewerState extends State<FeatureStoryViewer> with SingleTick
         header: SheetHeaderBar(
           icon: LucideIcons.eyeOff300,
           title: tl('إخفاء'),
-          subtitle: tl('ترجّعها من «الإعدادات» › «قصص الميزات»'),
+          subtitle: tl('تعيدها من «الإعدادات» › «قصص الميزات»'),
           onClose: () => Navigator.of(c).pop(),
         ),
         body: Column(
@@ -367,7 +367,7 @@ class _FeatureStoryViewerState extends State<FeatureStoryViewer> with SingleTick
                                   const Icon(LucideIcons.circlePlay300, size: 18, color: white),
                                   const SizedBox(width: Sp.x6),
                                   Flexible(
-                                    child: Text(tl('شوف الشرح'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: white)),
+                                    child: Text(tl('الشرح'), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: white)),
                                   ),
                                 ],
                               ),

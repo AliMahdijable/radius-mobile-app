@@ -447,7 +447,7 @@ void main() {
       expect(server.bodies('PUT', _settings).single, {'enabled': false});
       expect(t.widget<Switch>(find.byType(Switch)).value, isFalse);
       expect(find.text('موقوفة'), findsOneWidget);
-      expect(find.text('البوابة موقوفة — مشتركوك ما يقدرون يدخلون'),
+      expect(find.text('البوابة موقوفة — لا يستطيع مشتركوك الدخول'),
           findsOneWidget);
 
       await t.tap(find.byType(Switch));
@@ -455,7 +455,7 @@ void main() {
       expect(sheet, findsNothing, reason: 'التفعيل لا يُسأل عنه');
       expect(server.bodies('PUT', _settings).last, {'enabled': true});
       expect(find.text('مفعّلة'), findsOneWidget);
-      expect(find.text('البوابة موقوفة — مشتركوك ما يقدرون يدخلون'),
+      expect(find.text('البوابة موقوفة — لا يستطيع مشتركوك الدخول'),
           findsNothing);
     });
 

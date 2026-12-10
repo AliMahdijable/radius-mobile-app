@@ -309,7 +309,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
     final rec = o == null ? null : layout.recordFor(_m.oltId, o.key, o.ident);
     final box = rec?.boxId == null ? null : layout.boxes[rec!.boxId];
     final sub = o == null
-        ? tl('اختر الجهاز اللي تعمل عليه')
+        ? tl('اختر الجهاز الذي تعمل عليه')
         : {fiberOnuTitle(layout, _m.oltId, o), o.display, if (box != null) box.name}.join(' · ');
     final wide = fiberWide(context);
     final live = o != null && _online != false && _fails < 3;
@@ -345,7 +345,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
             FiberNotice(text: tl('هذا الجهاز ما عاد يظهر على الأولت — اختر غيره.'), tone: AppTone.warning),
           if (o == null && _key == null) _empty(),
           if (o != null && _fails >= 3)
-            FiberNotice(text: tl('الأولت ما يجاوب على القراءة — نعيد كلّ ثانيتين.'), tone: AppTone.danger, icon: LucideIcons.wifiOff300, onRetry: _poll),
+            FiberNotice(text: tl('الأولت لا يستجيب للقراءة — نعيد كلّ ثانيتين.'), tone: AppTone.danger, icon: LucideIcons.wifiOff300, onRetry: _poll),
           if (o != null)
             if (wide)
               Padding(
@@ -380,7 +380,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
 
   Widget _status(FiberOnuLive o) {
     if (_online == false) return FiberPill(tl('مفصول'), tone: AppTone.danger, dot: true);
-    if (_fails >= 3) return FiberPill(tl('ما يجاوب'), tone: AppTone.warning, dot: true);
+    if (_fails >= 3) return FiberPill(tl('لا يستجيب'), tone: AppTone.warning, dot: true);
     return Semantics(
       label: tl('مباشر'),
       excludeSemantics: true,
@@ -507,7 +507,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
             Text(tl('ضوءٌ حيّ لجهازٍ واحد'), style: AppType.cardTitleBold(color: AppColors.textHi)),
             const SizedBox(height: Sp.xs),
             Text(
-              tl('اختر جهاز المشترك اللي تعمل عليه، أو دوس «التقط بالفصل» وافصل ليفه — ونقرأ ضوءه كلّ ثانيتين وأنت عند الصندوق: قبل التنظيف وبعده، وصفّارة تسرع كلّما قوي.'),
+              tl('اختر جهاز المشترك الذي تعمل عليه، أو اضغط «التقط بالفصل» وافصل ليفه — ونقرأ ضوءه كلّ ثانيتين وأنت عند الصندوق: قبل التنظيف وبعده، وصفّارة تسرع كلّما قوي.'),
               textAlign: TextAlign.center,
               style: AppType.body(color: AppColors.textMid),
             ),
@@ -610,7 +610,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
         // الجملة والزرّ بسطرٍ واحد حين يتّسعان، وإلّا الزرّ تحتها بعرضه — أضيق شاشة بخطٍّ عريض كانت الجملة تُقصّ بجانبه
         LayoutBuilder(builder: (context, c) {
           final words = Text(
-            iso(d == null ? (_online == false ? tl('الجهاز مفصول — نقارن أوّل ما يرجع') : tl('ننتظر قراءة')) : _deltaWords(d, v!)),
+            iso(d == null ? (_online == false ? tl('الجهاز مفصول — نقارن فور عودته') : tl('ننتظر قراءة')) : _deltaWords(d, v!)),
             style: AppType.bodyBold(color: dTone == AppTone.neutral ? AppColors.textBody : dTone.onSoft),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -744,7 +744,7 @@ class _FiberTechScreenState extends State<FiberTechScreen> with SingleTickerProv
                         Text(tl('صفّارة حسب الضوء · {0}', [_beep ? tl('تعمل') : tl('مطفأة')]), style: AppType.rowValue(color: AppColors.textHi)),
                         Text(
                             _beep && _now == null
-                                ? tl('تعمل — تنتظر قراءة ضوء الجهاز وتصفّر أوّل ما يوصل')
+                                ? tl('تعمل — تنتظر قراءة ضوء الجهاز وتصفّر فور وصولها')
                                 : tl('تسرع كلّما قوي الضوء، تعمل وعينك على الوصلة'),
                             style: AppType.muted(color: AppColors.textMid)),
                       ]),
@@ -842,10 +842,10 @@ class _CatchSheetState extends State<_CatchSheet> {
       ),
       body: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (found == null) ...[
-          Text(tl('افصل ليف الجهاز اللي قدّامك (أو كهرباءه)'), style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('افصل ليف الجهاز الذي أمامك (أو كهرباءه)'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.xs),
           Text(
-            tl('أوّل جهازٍ ينفصل نختاره وحدنا، وضوءه قبل الفصل يصير «قبل». بعدها نظّف الوصلة ورجّعها وانظر الفرق.'),
+            tl('أوّل جهازٍ ينفصل نختاره تلقائيّاً، وضوءه قبل الفصل يصبح «قبل». بعدها نظّف الوصلة وأعِدها وانظر الفرق.'),
             style: AppType.body(color: AppColors.textMid),
           ),
           const SizedBox(height: Sp.lg),
@@ -866,7 +866,7 @@ class _CatchSheetState extends State<_CatchSheet> {
           const SizedBox(height: Sp.xs),
           Text(
             _timedOut
-                ? tl('راقبنا دقيقة ونصف وما تغيّر شي. تأكّد إنّ الليف مفصول من الجهاز نفسه، أو إنّ التلفون يوصل للأولت، وأعد.')
+                ? tl('راقبنا دقيقةً ونصفاً ولم يتغيّر شيء. تأكّد أنّ الليف مفصول من الجهاز نفسه، أو أنّ الهاتف يصل إلى الأولت، ثمّ أعد المحاولة.')
                 : tl('ما قدرنا نقرأ حالة الأجهزة من الأولت الآن.'),
             style: AppType.body(color: AppColors.textMid),
           ),
@@ -880,7 +880,7 @@ class _CatchSheetState extends State<_CatchSheet> {
         ] else ...[
           Text(tl('تغيّرت {0} بنفس اللحظة', [FiberText.devices(found.length)]), style: AppType.cardTitleBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.xs),
-          Text(tl('إذا انقطعت هواي سوا فهذا عطل مو جهازك — اختر جهازك من بينها.'), style: AppType.body(color: AppColors.textMid)),
+          Text(tl('إذا انقطع كثيرٌ منها معاً فهذا عطلٌ لا جهازك — اختر جهازك من بينها.'), style: AppType.body(color: AppColors.textMid)),
           const SizedBox(height: Sp.sm),
           for (final f in found.take(30))
             if (m.onus.where((o) => o.onu.ifIndex == f.onu.ifIndex).firstOrNull case final o?)

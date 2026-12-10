@@ -458,9 +458,9 @@ void main() {
       findsNWidgets(2),
       reason: 'الإشعار العائم وسطر الكارت',
     );
-    expect(footer('حسابك ما يسمح بالكارت'), findsOneWidget);
+    expect(footer('حسابك لا يسمح بالكارت'), findsOneWidget);
     await drainSnack(t);
-    await t.tap(footer('حسابك ما يسمح بالكارت'));
+    await t.tap(footer('حسابك لا يسمح بالكارت'));
     await t.pumpAndSettle();
     expect(server.activateBodies, hasLength(1), reason: 'لا ضغطة ثانية');
 
@@ -560,7 +560,7 @@ void main() {
     await t.pumpAndSettle();
     await submit(t, 'تجديد بكارت');
     expect(find.text('رقم البطاقة غير صالح — راجعه'), findsOneWidget);
-    expect(footer('تجديد بكارت'), findsOneWidget, reason: 'الكارت يبقى متاحاً — لا «حسابك ما يسمح بالكارت»');
+    expect(footer('تجديد بكارت'), findsOneWidget, reason: 'الكارت يبقى متاحاً — لا «حسابك لا يسمح بالكارت»');
     await drainSnack(t);
     // رفض الساس للبطاقة (٤٢٢ برسالة الخادم) ⇒ تصحيحٌ وإعادة بالرقم الجديد
     server.activateReply = (

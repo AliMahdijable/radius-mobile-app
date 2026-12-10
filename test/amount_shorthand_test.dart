@@ -90,14 +90,14 @@ void main() {
       expect(last, 30000);
     });
 
-    testWidgets('allowExact: «خلّيه 250» يُبقي المبلغ كما كُتب (كونيكتر بـ250)', (t) async {
+    testWidgets('allowExact: «اجعله 250» يُبقي المبلغ كما كُتب (كونيكتر بـ250)', (t) async {
       final c = TextEditingController();
       var last = 0;
       await pump(t, c, (v) => last = v, allowExact: true);
       await t.enterText(find.byType(TextField).first, '250');
       await t.pump();
       expect(find.textContaining('سيُحفظ IQD 250,000'), findsOneWidget);
-      await t.tap(find.text('خلّيه 250'));
+      await t.tap(find.text('اجعله 250'));
       await t.pump();
       expect(find.textContaining('سيُحفظ'), findsNothing);
       await t.tap(find.byKey(const Key('other')));

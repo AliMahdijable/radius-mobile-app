@@ -737,7 +737,7 @@ class _RejectSheetState extends State<_RejectSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.circleX300,
         title: tl('رفض طلب {0}', [widget.name]),
-        subtitle: tl('يصله السبب في تطبيقه — ويقدر يطلب من جديد'),
+        subtitle: tl('يصله السبب في تطبيقه — ويمكنه الطلب من جديد'),
         tint: AppColors.error,
         tintBg: AppColors.dangerSoftBg,
         onClose: () => Navigator.of(context).pop(),

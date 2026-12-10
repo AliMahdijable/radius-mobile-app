@@ -43,7 +43,7 @@ class MoneyAlertsSection extends StatelessWidget {
           key: const ValueKey('ma-balance'),
           icon: LucideIcons.wallet300,
           title: tl('الرصيد'),
-          hint: tl('نبّهني لمّا ينزل رصيد صفحتي تحت مبلغ أحدّده'),
+          hint: tl('نبّهني حين ينخفض رصيد صفحتي عن مبلغٍ أحدّده'),
           enabled: b.enabled,
           busy: busy,
           onToggle: (v) => _toggle(context, v,
@@ -186,7 +186,7 @@ class MoneyAlertsSection extends StatelessWidget {
                   : null)
               : _Status(
                   d.matchCount == 0
-                      ? tl('ماكو أحد يطابق الآن — ما يوصلك ملخّص فارغ')
+                      ? tl('لا أحد يطابق الآن — لن يصلك ملخّص فارغ')
                       : tl('يطابق الآن {0} مديون — {1} {2}', [d.matchCount, cur, formatIQD(d.matchTotal ?? 0)]),
                   tone: AppTone.neutral,
                   icon: LucideIcons.users300,
@@ -229,7 +229,7 @@ class MoneyAlertsSection extends StatelessWidget {
 String balanceWhy(BalanceAlert b) {
   if (b.pending) return tl('جارٍ قراءة رصيدك…');
   return switch (b.reason) {
-    'no_wallet' => tl('هذه الشركة ما تعطي رصيد صفحة يُقرأ — تنبيه الرصيد غير متاح لها'),
+    'no_wallet' => tl('هذه الشركة لا تعطي رصيد صفحةٍ يُقرأ — تنبيه الرصيد غير متاح لها'),
     'no_session' => tl('جلسة الشركة منتهية — ادخل شركتك من جديد حتى نقرأ رصيدك'),
     _ => tl('تعذّرت قراءة رصيدك الآن'),
   };
@@ -733,16 +733,16 @@ class _RepeatSheetState extends State<_RepeatSheet> {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final options = <(AlertRepeat, String, String)>[
-      (const AlertRepeat.once(), tl('مرّة وحدة'), tl('يوصلك مرّة لمّا يصير، وما يرجع إلا إذا انحلّ ورجع صار')),
+      (const AlertRepeat.once(), tl('مرّة وحدة'), tl('يصلك مرّةً حين يحدث، ولا يتكرّر إلّا إذا زال ثمّ عاد')),
       (const AlertRepeat.everyHours(2), tl('كل ساعتين'), tl('ما دام {0}', [widget.what])),
       (const AlertRepeat.everyHours(6), tl('كل 6 ساعات'), tl('ما دام {0}', [widget.what])),
-      (AlertRepeat.daily(_at), tl('كل يوم'), tl('مرّة باليوم بالساعة اللي تختارها، ما دام {0}', [widget.what])),
+      (AlertRepeat.daily(_at), tl('كل يوم'), tl('مرّةً في اليوم بالساعة التي تختارها، ما دام {0}', [widget.what])),
     ];
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.repeat300,
         title: tl('التكرار'),
-        subtitle: tl('كل شكد يرجع يذكّرك'),
+        subtitle: tl('تكرار التذكير'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
@@ -957,7 +957,7 @@ class _FilterSheetState extends State<_FilterSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.listFilter300,
         title: tl('أي مديونين؟'),
-        subtitle: tl('اترك الخانة فارغة إذا ما تريدها'),
+        subtitle: tl('اترك الخانة فارغةً إن لم تكن تريدها'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
@@ -1095,7 +1095,7 @@ class _DigestSheetState extends State<_DigestSheet> {
             ),
           ),
           const SizedBox(height: Sp.sm),
-          Text(tl('إذا ماكو أحد يطابق بالموعد، ما يوصلك شي.'),
+          Text(tl('إن لم يطابق أحدٌ في الموعد فلن يصلك شيء.'),
               style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5)),
         ],
       ),

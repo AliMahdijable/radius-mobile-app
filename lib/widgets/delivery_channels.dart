@@ -159,22 +159,22 @@ class SubscriberReach {
         'not_linked' => tl('غير مربوط'),
         'no_app' => tl('بلا تطبيق'),
         'channel_off' => tl('غير مفعّلة'),
-        _ => tl('لا يوصله'),
+        _ => tl('لا يصله'),
       };
 
   static String _why(String? reason) => switch (reason) {
-        'no_phone' => tl('ما عنده رقم'),
+        'no_phone' => tl('ليس لديه رقم'),
         'not_linked' => tl('غير مربوط بتلغرام'),
         'no_app' => tl('غير مسجّل بالتطبيق'),
         'channel_off' => tl('قناة التطبيق غير مفعّلة لحسابك'),
-        _ => tl('لا يوصله'),
+        _ => tl('لا يصله'),
       };
 
   /// حال بلاطة القناة: «يوصله» · سببٌ قصير (والبلاطة مقفولة) · «مفصول» للواتساب المتاح بصفحةٍ مفصولة.
   ChannelStatus statusOf(DeliveryChannel c) {
     if (!reachedBy(c)) return ChannelStatus(ok: false, note: _short(reasons[c]));
     if (c == DeliveryChannel.whatsapp && !whatsappConnected) return ChannelStatus(ok: true, note: tl('مفصول'), warn: true);
-    return ChannelStatus(ok: true, note: tl('يوصله'));
+    return ChannelStatus(ok: true, note: tl('يصله'));
   }
 
   /// حال «تلقائي»: باسم قناته، أو «لا قناة».
@@ -193,7 +193,7 @@ class SubscriberReach {
   /// ما سيحدث لهذا المشترك بالضبط — يحلّ محلّ سطر [deliveryChoiceHint] العامّ.
   String hint(DeliveryChoice v) {
     if (excluded == true) return tl('هذا المشترك ضمن «المستثنين من الرسائل» — لا يُرسَل له شيء');
-    if (v.auto) return auto == null ? tl('لا قناة تصل لهذا المشترك الآن') : tl('تلقائي: يوصله عبر {0}', [auto!.label]);
+    if (v.auto) return auto == null ? tl('لا قناة تصل لهذا المشترك الآن') : tl('تلقائي: يصله عبر {0}', [auto!.label]);
     final names = [for (final c in DeliveryChannel.values) if (v.channels.contains(c) && reachedBy(c)) c.label];
     if (names.isEmpty) return tl('القناة المختارة لا تصل لهذا المشترك');
     final joined = names.length == 1
@@ -202,13 +202,13 @@ class SubscriberReach {
             ? tl('{0} و{1}', [names[0], names[1]])
             : tl('{0} و{1} و{2}', [names[0], names[1], names[2]]);
     final waits = v.channels.contains(DeliveryChannel.whatsapp) && reachedBy(DeliveryChannel.whatsapp) && !whatsappConnected;
-    return waits ? tl('يوصله عبر {0} — واتساب صفحتك مفصول، تنتظر رسالته حتى تربطه', [joined]) : tl('يوصله عبر {0}', [joined]);
+    return waits ? tl('يصله عبر {0} — واتساب صفحتك مفصول، تنتظر رسالته حتى تربطه', [joined]) : tl('يصله عبر {0}', [joined]);
   }
 
-  /// «ما يوصله: واتساب (ما عنده رقم) · تلغرام (غير مربوط بتلغرام)» — '' إن كانت كلّها تصله.
+  /// «لا يصله: واتساب (ليس لديه رقم) · تلغرام (غير مربوط بتلغرام)» — '' إن كانت كلّها تصله.
   String get why {
     final parts = [for (final c in DeliveryChannel.values) if (!reachedBy(c)) tl('{0} ({1})', [c.label, _why(reasons[c])])];
-    return parts.isEmpty ? '' : tl('ما يوصله: {0}', [parts.join(' · ')]);
+    return parts.isEmpty ? '' : tl('لا يصله: {0}', [parts.join(' · ')]);
   }
 
   /// لماذا لا يُرسل بهذا الاختيار (null = يُرسل): مستثنى · واتساب الصفحة مفصول و«تلقائي» بلا قناة · لا قناة تصله.
@@ -233,11 +233,11 @@ class ChannelLock {
 String deliveryChoiceHint(DeliveryChoice v, {bool app = true}) {
   // بلا أسهم (⇒): خطّ التطبيق لا يرسمها — مربّعٌ فارغ مكانها
   if (v.auto && !app) return tl('رسالة وحدة لكل مشترك: تلغرام للي رابطه، والباقي واتساب');
-  if (v.auto) return tl('رسالة وحدة لكل مشترك: واتساب، وإذا ما عنده أو فشل يروح لتلغرام، وبعدين التطبيق');
+  if (v.auto) return tl('رسالةٌ واحدة لكلّ مشترك: واتساب، فإن لم يكن لديه أو فشل فتلغرام، ثمّ التطبيق');
   final names = [for (final c in DeliveryChannel.values) if (v.channels.contains(c)) c.label];
-  if (names.length == 1) return tl('يوصل بـ{0} وحده — اللي ما عنده {1} ما يوصله شي', [names.first, names.first]);
+  if (names.length == 1) return tl('يصل عبر {0} وحده — ومن ليس لديه {1} لا يصله شيء', [names.first, names.first]);
   final joined = names.length == 2 ? tl('{0} و{1}', [names[0], names[1]]) : tl('{0} و{1} و{2}', [names[0], names[1], names[2]]);
-  return tl('يوصل بـ{0} — اللي عنده أكثر من قناة يستلمه من كل وحدة', [joined]);
+  return tl('يصل عبر {0} — ومن لديه أكثر من قناة يستلمه من كلّ واحدة', [joined]);
 }
 
 /// «قناة الإرسال» (المالك: «حسن تصميمها»): صفٌّ واحد من أربع بلاطات — «تلقائي» (اختيارٌ وحده) ثمّ واتساب وتلغرام والتطبيق (تُختار معاً
@@ -336,7 +336,7 @@ class DeliveryChannelsPicker extends StatelessWidget {
         if (appOff > 0 && viaApp)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(tl('{0} من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة — يوصلهم بالصندوق بلا إشعار', [appOff]),
+            child: Text(tl('{0} ممّن لديهم التطبيق إشعارات هاتفهم متوقّفة — يصلهم في الصندوق بلا إشعار', [appOff]),
                 key: const ValueKey('channel-app-off'), style: AppType.muted(color: AppColors.warning).copyWith(height: 1.5)),
           ),
         // «حالة تطبيق المشترك» (١٠ ديسمبر): «عرض الأسماء» لمن فُتح له portal_app_status (widgets/app_status.dart)
@@ -345,7 +345,7 @@ class DeliveryChannelsPicker extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 2),
             // التقدّم بالبلاطة نفسها (120/800) — السطر يقول السبب وحده، فلا يلتفّ على 320
-            child: Text(tl('{0} مقفول لحد ما يخلص تبليغه الحالي', [c.label]),
+            child: Text(tl('{0} مقفل حتى ينتهي تبليغه الحاليّ', [c.label]),
                 key: ValueKey('channel-lock-${c.name}'), style: AppType.muted(color: AppColors.warning).copyWith(height: 1.5)),
           ),
       ],

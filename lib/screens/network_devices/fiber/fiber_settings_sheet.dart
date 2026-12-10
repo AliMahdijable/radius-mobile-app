@@ -155,7 +155,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
             ),
           Text(tl('فنّي المنطقة'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           const SizedBox(height: Sp.xs),
-          Text(tl('يصله موقع العطل بالواتساب ويتّصل بيه من شاشة العطل.'), style: AppType.muted(color: AppColors.textMid)),
+          Text(tl('يصله موقع العطل بالواتساب ويتّصل به من شاشة العطل.'), style: AppType.muted(color: AppColors.textMid)),
           const SizedBox(height: Sp.sm),
           TextField(controller: _techName, decoration: _field(tl('اسم الفنّي'), hint: tl('مثال: أبو علي'), prefix: const Icon(LucideIcons.user300, size: 18))),
           const SizedBox(height: Sp.sm),
@@ -176,7 +176,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           ),
           _switch(
             title: tl('نبّهني بانطفاء الكهرباء الجماعيّ'),
-            sub: tl('أجهزة بعثت إشارة انطفاء معاً — ما يحتاج فنّياً، فمطفأ أساساً.'),
+            sub: tl('أجهزةٌ أرسلت إشارة انطفاء معاً — لا يحتاج فنّياً، فهو مطفأ أساساً.'),
             value: _notifyPower,
             onChanged: (v) => setState(() => _notifyPower = v),
           ),
@@ -206,7 +206,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
           _title(tl('رسائل المشتركين')),
           TextField(controller: _msgOutage, minLines: 2, maxLines: 5, decoration: _field(tl('رسالة العطل'))),
           const SizedBox(height: Sp.sm),
-          TextField(controller: _msgBack, minLines: 1, maxLines: 4, decoration: _field(tl('رسالة «رجع النت»'))),
+          TextField(controller: _msgBack, minLines: 1, maxLines: 4, decoration: _field(tl('رسالة «عاد الإنترنت»'))),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
@@ -215,7 +215,7 @@ class _SettingsSheetState extends State<_SettingsSheet> {
                 _msgBack.text = FiberOltSettings.defaultBackMessage;
               }),
               icon: const Icon(LucideIcons.rotateCcw300, size: 15),
-              label: Text(tl('رجّع النصّ الأصليّ')),
+              label: Text(tl('استعد النصّ الأصليّ')),
             ),
           ),
           if (_error != null) ...[

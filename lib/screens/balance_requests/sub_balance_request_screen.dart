@@ -68,7 +68,7 @@ class _SubBalanceRequestScreenState extends State<SubBalanceRequestScreen> {
   Future<void> _request(BalanceReqMe me) async {
     final ok = await showBalanceRequestSheet(context, me, pickImage: widget.pickImage);
     if (ok == true && mounted) {
-      unawaited(showSheetSnack(context, tl('وصل طلبك لمديرك — يوصلك إشعار بردّه'), isError: false));
+      unawaited(showSheetSnack(context, tl('وصل طلبك إلى مديرك — يصلك إشعار بردّه'), isError: false));
       await BalanceReqState.refreshMe(force: true);
     }
   }
@@ -157,7 +157,7 @@ class _SubBalanceRequestScreenState extends State<SubBalanceRequestScreen> {
                   const SizedBox(height: Sp.sm),
                   BalanceReqHint(
                     icon: LucideIcons.info300,
-                    text: tl('حوّل وأرسل صورة الحوالة مع الطلب — أو اطلب «كاش» وسلّمه باليد، أو «آجل» يصير ديناً عليك'),
+                    text: tl('حوّل وأرسل صورة الحوالة مع الطلب — أو اطلب «كاش» وسلّمه باليد، أو «آجل» يصبح ديناً عليك'),
                   ),
                 ],
                 const SizedBox(height: Sp.lg),
@@ -591,7 +591,7 @@ class _MyDetailsSheet extends StatelessWidget {
             SheetRowData(label: tl('السبب'), value: 'مرّت ٧ أيّام بلا ردٍّ من مديرك'),
           ],
         ),
-      'pending' => (tl('الحال'), [SheetRowData(label: tl('الحال'), value: 'بانتظار مديرك — يوصلك إشعار بردّه')]),
+      'pending' => (tl('الحال'), [SheetRowData(label: tl('الحال'), value: 'بانتظار مديرك — يصلك إشعار بردّه')]),
       'processing' => (tl('الحال'), [SheetRowData(label: tl('الحال'), value: 'قيد الشحن — مديرك يشحنه الآن')]),
       _ => null,
     };
@@ -791,7 +791,7 @@ class _RequestSheetState extends State<_RequestSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.handCoins300,
         title: tl('طلب رصيد'),
-        subtitle: tl('من {0} — يوصله إشعار فوراً', [parent.title]),
+        subtitle: tl('من {0} — يصله إشعار فوراً', [parent.title]),
         onClose: () => Navigator.of(context).pop(),
       ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -823,7 +823,7 @@ class _RequestSheetState extends State<_RequestSheet> {
         const SizedBox(height: Sp.lg),
         SheetSection(
           label: tl('كيف دفعت؟'),
-          footnote: tl('مديرك يشوف اختيارك ويأكّده عند الشحن'),
+          footnote: tl('يرى مديرك اختيارك ويؤكّده عند الشحن'),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(tl('حوّلت له'), style: AppType.muted()),
             const SizedBox(height: Sp.xs),

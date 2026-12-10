@@ -183,7 +183,7 @@ class _StoreTabState extends State<_StoreTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!view.available) ...[
-          _Banner(icon: LucideIcons.store300, text: tl('«متجر الوكيل» موقوفٌ لحسابك الآن — ما تراه للعرض فقط')),
+          _Banner(icon: LucideIcons.store300, text: tl('«متجر الوكيل» موقوفٌ لحسابك الآن — ما تراه هنا للعرض فقط')),
           const SizedBox(height: Sp.md),
         ],
         _ordersCard(),

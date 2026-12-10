@@ -413,7 +413,7 @@ void main() {
       await t.tap(find.text('WireGuard'));
       await t.pumpAndSettle();
       expect(find.textContaining('الصق نصّ ملفّ الإعداد'), findsOneWidget);
-      expect(find.textContaining('المفتاح نفسه لا يشتغل من جهازين معاً'), findsOneWidget);
+      expect(find.textContaining('المفتاح نفسه لا يعمل من جهازين معاً'), findsOneWidget);
       expect(find.textContaining('المحفوظ لا يُعرض'), findsNothing, reason: 'لا محفوظ بعد');
       expect(find.text('فورتي (FortiClient)'), findsNothing, reason: 'النموذج مكان الأزرار');
       SheetFooterBar save() => t.widget<SheetFooterBar>(find.byType(SheetFooterBar));

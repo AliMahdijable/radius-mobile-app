@@ -37,7 +37,7 @@ class _NoLocalNotifications extends FlutterLocalNotificationsPlatform {}
 /// أزرار الأعلى (٢٠ أكتوبر، طلب المالك): **المساعد الذكيّ · الإشعارات ·
 /// الإعدادات** بمكانها نفسه في رأس كلّ تبويب، والمساعد جنب الجرس.
 ///
-/// المساعد يتبع حال الخادم كبطاقة «كيف أسوّي؟» حرفيّاً: مطفأٌ ⇒ لا زرّ؛
+/// المساعد يتبع حال الخادم كبطاقة «كيف أفعل؟» حرفيّاً: مطفأٌ ⇒ لا زرّ؛
 /// موظّفٌ بلا الصلاحيّة ⇒ مقفلٌ بمكانه والنقر رسالةٌ بلا طلب؛ وإلّا يفتح الورقة
 /// نفسها والموافقة أوّلاً. الخادم وهميّ (لا شبكة ولا نموذج).
 void main() {
@@ -115,7 +115,7 @@ void main() {
     expect(t.takeException(), isNull);
   }
 
-  group('المساعد يتبع حال الخادم كبطاقة «كيف أسوّي؟»', () {
+  group('المساعد يتبع حال الخادم كبطاقة «كيف أفعل؟»', () {
     testWidgets('مطفأ ⇒ لا زرّ للمساعد، والجرس والترس بمكانيهما', (t) async {
       await setUpActor(s1bSasOwner, aiStatusOff);
       await pumpHeader(t);
@@ -241,7 +241,7 @@ void main() {
       await finish(t);
     });
 
-    testWidgets('المساعد من ورقة الأمر: يغلقها ويفتح «كيف أسوّي؟» — والموافقة أوّلاً', (t) async {
+    testWidgets('المساعد من ورقة الأمر: يغلقها ويفتح «كيف أفعل؟» — والموافقة أوّلاً', (t) async {
       await setUpActor(s1bSasOwner, voiceOn);
       SharedPreferences.setMockInitialValues({});
       await pumpHeader(t);
@@ -289,7 +289,7 @@ void main() {
     });
   });
 
-  group('النقر يفتح ورقة «كيف أسوّي؟» نفسها — والموافقة أوّلاً', () {
+  group('النقر يفتح ورقة «كيف أفعل؟» نفسها — والموافقة أوّلاً', () {
     testWidgets('بلا موافقةٍ سابقة ⇒ الموافقة ثمّ المحادثة، بلا سؤالٍ مرسَل',
         (t) async {
       await setUpActor(s1bSasOwner, aiStatusOn);
@@ -307,13 +307,13 @@ void main() {
       await finish(t);
     });
 
-    testWidgets('«مو هسه» ⇒ لا ورقة ولا طلب', (t) async {
+    testWidgets('«ليس الآن» ⇒ لا ورقة ولا طلب', (t) async {
       await setUpActor(s1bSasOwner, aiStatusOn);
       SharedPreferences.setMockInitialValues({});
       await pumpHeader(t);
       await t.tap(find.byIcon(LucideIcons.sparkles300));
       await t.pumpAndSettle();
-      await t.tap(find.text('مو هسه'));
+      await t.tap(find.text('ليس الآن'));
       await t.pumpAndSettle();
       expect(find.byType(AssistantSheet), findsNothing);
       expect(server.aiCalls, isEmpty);
@@ -549,8 +549,8 @@ void main() {
         expect(t.getRect(line).top, greaterThan(home[0].top), reason: '$tab: تحت العنوان');
         expect(find.byType(TopActionChip), findsNWidgets(3), reason: tab);
       }
-      // «قوائم أخرى»: لا بطاقة «كيف أسوّي؟» — المساعد زرّ الأعلى وحده (المالك ٢٠ أكتوبر).
-      expect(find.text('كيف أسوّي؟'), findsNothing);
+      // «قوائم أخرى»: لا بطاقة «كيف أفعل؟» — المساعد زرّ الأعلى وحده (المالك ٢٠ أكتوبر).
+      expect(find.text('كيف أفعل؟'), findsNothing);
       // أربعة تبويبات لا تعني أربعة طلبات (مهلة الحال ٥ دقائق).
       expect(server.statusCalls, 1);
       expect(server.aiCalls, isEmpty);

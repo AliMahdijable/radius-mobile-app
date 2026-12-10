@@ -100,7 +100,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
           ),
           if (caps != null && !caps.hasOptics)
             FiberNotice(
-              text: tl('هذا الأولت ما يعطي قراءة الضوء عبر SNMP، فلا توزيع ولا تاريخ له. الحالة والأعطال تعمل.'),
+              text: tl('هذا الأولت لا يعطي قراءة الضوء عبر SNMP، فلا توزيع ولا تاريخ له. الحالة والأعطال تعمل.'),
               tone: AppTone.info,
             ),
           if (pons.length > 1) _filter(pons),
@@ -118,7 +118,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
           ],
           if (_bookReady && r.historyDays < 3)
             FiberNotice(
-              text: tl('تاريخ الضوء يتجمّع من الآن — «نزل فجأة» و«ضعيف بس ثابت» يحتاجان أيّاماً من القراءات.'),
+              text: tl('تاريخ الضوء يتجمّع من الآن — «نزل فجأة» و«ضعيف لكن ثابت» يحتاجان أيّاماً من القراءات.'),
               tone: AppTone.info,
               icon: LucideIcons.history300,
             ),
@@ -264,7 +264,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
           ]),
           const SizedBox(height: Sp.sm),
           Text(
-            iso(tl('نزل ضوءها {0} dB عن أيّامها السابقة، يعني المشكلة بالصندوق نفسه — رطوبة أو وصلة الدخول — مو بالبيوت.', [b.avgDrop.toStringAsFixed(1)])),
+            iso(tl('نزل ضوءها {0} dB عن أيّامها السابقة، أي أنّ المشكلة في الصندوق نفسه — رطوبة أو وصلة الدخول — لا في البيوت.', [b.avgDrop.toStringAsFixed(1)])),
             style: AppType.body(color: AppColors.textBody),
           ),
           const SizedBox(height: Sp.sm),
@@ -333,7 +333,7 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(tl('نزل فجأة · آخر 7 أيّام'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           for (final d in r.suddenDrops.take(12)) _dropRow(d, byKey),
-          Text(tl('نزولٌ فجائيّ لجهازٍ واحد غالباً وصلةٌ متّسخة أو سلكٌ منثني عنده — يُصلَح قبل ما يشتكي المشترك.'),
+          Text(tl('نزولٌ فجائيّ لجهازٍ واحد غالباً وصلةٌ متّسخة أو سلكٌ منثني عنده — يُصلَح قبل أن يشتكي المشترك.'),
               style: AppType.muted(color: AppColors.textMid)),
         ]),
       ),
@@ -346,14 +346,14 @@ class _FiberLightScreenState extends State<FiberLightScreen> {
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: FiberCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(tl('ضعيف بس ثابت'), style: AppType.cardTitleBold(color: AppColors.textHi)),
+          Text(tl('ضعيف لكن ثابت'), style: AppType.cardTitleBold(color: AppColors.textHi)),
           for (final s in r.stableWeak.take(12))
             _dropRow(
               RxDrop(key: s.key, current: s.current, baseline: s.current, series: s.series),
               byKey,
               foot: tl('{0}ثابت {1} أيّام', [byKey[s.key] == null ? '' : '${fiberPonDisplay(byKey[s.key]!.pon)} · ', s.days]),
             ),
-          Text(tl('ضعفه من المسافة أو تصميم الخطّ، مو من خللٍ جديد. إذا تكرّر انقطاعه فكّر بموزّعٍ أقرب له.'),
+          Text(tl('ضعفه من المسافة أو تصميم الخطّ، لا من خللٍ جديد. إذا تكرّر انقطاعه فكّر بموزّعٍ أقرب له.'),
               style: AppType.muted(color: AppColors.textMid)),
         ]),
       ),

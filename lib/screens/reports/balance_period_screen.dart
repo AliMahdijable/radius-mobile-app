@@ -354,7 +354,7 @@ class _BalancePeriodScreenState extends State<BalancePeriodScreen> {
             if (p.pocketOutstanding > 0)
               Padding(
                 padding: const EdgeInsets.only(top: Sp.xs),
-                child: Text(tl('دفعت {0} بـ«تسوية الرصيد» وبعدها ما رجعت — ترجع من ديون الفترة.', [formatIQD(p.pocketOutstanding)]), style: AppType.micro(color: AppColors.textMid)),
+                child: Text(tl('دفعت {0} بـ«تسوية الرصيد» ولم تعُد بعد — تعود من ديون الفترة.', [formatIQD(p.pocketOutstanding)]), style: AppType.micro(color: AppColors.textMid)),
               ),
           ],
         ),

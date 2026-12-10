@@ -78,7 +78,7 @@ class AiStatusOverlay implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-/// المساعد مفتوحٌ لهذا الحساب («كيف أسوّي؟» و«اشرحلي»).
+/// المساعد مفتوحٌ لهذا الحساب («كيف أفعل؟» و«اشرحلي»).
 const aiStatusOn = <String, dynamic>{
   'success': true,
   'enabled': true,

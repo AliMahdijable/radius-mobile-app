@@ -1099,7 +1099,7 @@ class _EditSheetState extends State<_EditSheet> {
     }
     if (_showExpiration && _expirationEdited) {
       return (
-        text: tl('تتغيّر الباقة الآن، ويصير تاريخ الانتهاء '
+        text: tl('تتغيّر الباقة الآن، ويصبح تاريخ الانتهاء '
             '{0}', [iso(_day(_expiration))]),
         tone: AppTone.info,
         icon: LucideIcons.calendarCheck300,

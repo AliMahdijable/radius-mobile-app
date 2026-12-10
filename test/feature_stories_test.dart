@@ -188,7 +188,7 @@ void main() {
     final h = FeatureStoriesReply.fromJson(_data('put_hidden'))!;
     expect([h.hidden, h.stories.length], [true, 0]);
     final shown = FeatureStoriesReply.fromJson(_data('put_shown'))!;
-    expect([shown.hidden, shown.hiddenCount], [false, 1], reason: '«تطلع بالرئيسيّة» لا يرجّع المخفيّة بعينها');
+    expect([shown.hidden, shown.hiddenCount], [false, 1], reason: '«تظهر في الرئيسيّة» لا يرجّع المخفيّة بعينها');
     final all = FeatureStoriesReply.fromJson(_data('put_unhide_all'))!;
     expect([all.hidden, all.hiddenCount, all.stories.length], [false, 0, 3]);
     expect(FeatureStoriesReply.fromJson(_data('get_off'))!.enabled, isFalse);
@@ -361,7 +361,7 @@ void main() {
         {'hidden': true},
       ]);
       expect(find.byKey(const ValueKey('stories-row')), findsNothing);
-      expect(find.textContaining('انخفت القصص'), findsOneWidget);
+      expect(find.textContaining('أُخفيت القصص'), findsOneWidget);
       await t.tap(find.text('تراجع'));
       await settle(t, seconds: 1);
       expect(server.where('PUT', '/prefs').last.$3, {'hidden': false});
@@ -390,7 +390,7 @@ void main() {
         {'hide': id},
       ]);
       expect(find.byKey(ValueKey('story-bubble-$id')), findsNothing);
-      expect(find.textContaining('انخفت قصّة «الحوالات»'), findsOneWidget);
+      expect(find.textContaining('أُخفيت قصّة «الحوالات»'), findsOneWidget);
       await t.tap(find.text('تراجع'));
       await settle(t, seconds: 1);
       expect(server.where('PUT', '/prefs').last.$3, {'unhide': id});

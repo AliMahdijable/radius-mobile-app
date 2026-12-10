@@ -190,7 +190,7 @@ class _ReportsHubScreenState extends State<ReportsHubScreen> {
               icon: LucideIcons.powerOff300,
               color: AppColors.error,
               title: DebtCutoffScreen.title,
-              subtitle: tl('يطفي المدين إذا ما سدّد خلال مهلته — بموافقتك'),
+              subtitle: tl('يُوقف المدين إن لم يسدّد خلال مهلته — بموافقتك'),
               onTap: () async {
                 await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DebtCutoffScreen()));
                 _loadDc();

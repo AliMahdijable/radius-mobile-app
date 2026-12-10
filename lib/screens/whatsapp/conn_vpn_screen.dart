@@ -502,7 +502,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
       if (st.covered && !st.profileSaved && !editing) ...[
         _note(
           text: tl('شركتك ({0}) متاحة عبر نفق النظام — لا تحتاج ملفّاً. {1}', [st.companyLabel, st.companyHealthy ? tl('النفق قائم') : tl('النفق يعيد الاتّصال')]),
-          hint: tl('نفق الشركة ما يوصل أجهزتك؟ أضف ملفّك ويُستعمل هو أوّلاً.'),
+          hint: tl('نفق الشركة لا يصل إلى أجهزتك؟ أضف ملفّك ويُستعمل هو أوّلاً.'),
         ),
         const SizedBox(height: Sp.sm),
         OutlinedButton.icon(
@@ -774,7 +774,7 @@ class _ConnVpnScreenState extends State<ConnVpnScreen> {
           Text(
             [
               if (st.isWg) tl('المحفوظ لا يُعرض لأنّ فيه المفتاح الخاصّ — الصق الإعداد كاملاً لاستبداله.'),
-              tl('يُحفظ مشفّراً ونمرّ منه إلى شبكاتك الداخليّة وحدها. اعمل له Peer خاصّاً بالفحص — المفتاح نفسه لا يشتغل من جهازين معاً.'),
+              tl('يُحفظ مشفّراً ونمرّ منه إلى شبكاتك الداخليّة وحدها. اعمل له Peer خاصّاً بالفحص — المفتاح نفسه لا يعمل من جهازين معاً.'),
             ].join(' '),
             style: AppType.micro(color: AppColors.textMid),
           ),

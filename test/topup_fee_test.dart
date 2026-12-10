@@ -183,7 +183,7 @@ void main() {
       expect(wa, contains('➕ فائدة 2% (IQD 2,000) — تُضاف على دينك'));
     });
 
-    testWidgets('النقديّ بفائدة (٢١ نوفمبر — خادمٌ يقبلها): الحقل بلا «آجل» بعنوانه، «المجموع اللي تستلمه نقداً»، والجسم والرسالة', (t) async {
+    testWidgets('النقديّ بفائدة (٢١ نوفمبر — خادمٌ يقبلها): الحقل بلا «آجل» بعنوانه، «المجموع الذي تستلمه نقداً»، والجسم والرسالة', (t) async {
       final s = await server(
         config: {'success': true, 'enabled': true, 'last': {'kind': 'percent', 'value': 2}, 'max_percent': 100, 'collects': ['debt', 'cash']},
         deposit: {
@@ -195,7 +195,7 @@ void main() {
       expect(fee, findsOneWidget, reason: 'نقديٌّ والخادم يقبلها');
       expect(inFee('الفائدة على الشحن النقدي'), findsOneWidget);
       await amount(t, '100000');
-      expect(inFee('المجموع اللي تستلمه نقداً'), findsOneWidget);
+      expect(inFee('المجموع الذي تستلمه نقداً'), findsOneWidget);
       expect(inFee('IQD 102,000'), findsOneWidget);
       expect(find.descendant(of: fee, matching: find.textContaining('تستلمها نقداً مع الشحن')), findsOneWidget);
       // «آجل» ⇒ العنوان والمجموع يتبعان الطريقة، ثمّ رجوعٌ للنقديّ
@@ -336,14 +336,14 @@ void main() {
         await simDrain(t);
         await t.pumpWidget(const SizedBox.shrink()); // الورقة لا تبقى مفتوحةً للمقاس التالي
         await t.pump();
-        // النقديّ (عنوانه ومجموعه أطول): «الفائدة على الشحن النقدي» و«المجموع اللي تستلمه نقداً»
+        // النقديّ (عنوانه ومجموعه أطول): «الفائدة على الشحن النقدي» و«المجموع الذي تستلمه نقداً»
         await server(config: {'success': true, 'enabled': true, 'last': {'kind': 'percent', 'value': 2}, 'collects': ['debt', 'cash']});
         await open(t, v: v);
         await amount(t, '1250000');
         await t.ensureVisible(fee);
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: 'نقديّ @${v.tag}');
-        expect(inFee('المجموع اللي تستلمه نقداً'), findsOneWidget);
+        expect(inFee('المجموع الذي تستلمه نقداً'), findsOneWidget);
         expect(clipped(fee), isEmpty, reason: 'نصٌّ مقصوص (نقديّ) @${v.tag}');
         await simDrain(t);
         await t.pumpWidget(const SizedBox.shrink());
@@ -423,7 +423,7 @@ void main() {
       expect(inFee('الفائدة على الشحن النقدي'), findsOneWidget);
       await t.enterText(find.byType(TextField).first, '50000');
       await t.pumpAndSettle();
-      expect(inFee('المجموع اللي تستلمه نقداً'), findsOneWidget);
+      expect(inFee('المجموع الذي تستلمه نقداً'), findsOneWidget);
       expect(inFee('IQD 50,700'), findsOneWidget);
       await t.ensureVisible(find.byType(SheetFooterBar));
       await t.tap(find.byType(SheetFooterBar));

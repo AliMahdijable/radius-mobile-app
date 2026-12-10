@@ -52,7 +52,7 @@ void main() {
 
   // ١٤ نوفمبر (HS8546V2): عدّادات الـONU لا ترى تحميل المشترك ⇒ سطرٌ واحد بالسبب بدل المربّع — المالك رأى المربّع فارغاً بالكرت
   // واختار «سطر صغير بدل المربّع»: لا أرقام ولا شرطات ولا مفتاح رسم ولا «إعادة محاولة».
-  testWidgets('«حركة البيانات: الجهاز ما يعدّ التحميل»: سطرٌ صغير بدل المربّع، بعرض الهاتف وخطٍّ مكبَّر، فاتح وغامق', (t) async {
+  testWidgets('«حركة البيانات: الجهاز لا يعدّ التحميل»: سطرٌ صغير بدل المربّع، بعرض الهاتف وخطٍّ مكبَّر، فاتح وغامق', (t) async {
     t.view.physicalSize = const Size(1440, 900);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.resetPhysicalSize);
@@ -80,7 +80,7 @@ void main() {
         ));
         await t.pump();
         expect(t.takeException(), isNull);
-        expect(find.text('حركة البيانات: الجهاز ما يعدّ التحميل'), findsOneWidget);
+        expect(find.text('حركة البيانات: الجهاز لا يعدّ التحميل'), findsOneWidget);
         expect(find.text('—'), findsNothing, reason: 'لا شرطات مكان أرقامٍ لن تأتي');
         expect(find.text('التحميل'), findsNothing, reason: 'لا مفتاح رسمٍ بلا رسم');
         expect(find.textContaining('ذروة التحميل'), findsNothing);

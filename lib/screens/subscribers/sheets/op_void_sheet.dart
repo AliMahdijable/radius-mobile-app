@@ -290,7 +290,7 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (_kind == OpKind.addDebt) ...[
-                Text(tl('ينقص دين المشترك {0} (إذا كان سدّده يصير له رصيد).', [_iqd(_amount)]), style: _explain),
+                Text(tl('ينقص دين المشترك {0} (إن كان سدّده يصبح له رصيد).', [_iqd(_amount)]), style: _explain),
                 const SizedBox(height: Sp.x6),
                 Text(tl('«الديون الجديدة» في التقرير تنقص {0}.', [_iqd(_amount)]), style: _explain),
               ] else ...[
@@ -328,14 +328,14 @@ class _OpVoidSheetState extends State<_OpVoidSheet> {
       children: [
         _note(
           tl('الساس لم يؤكّد تعديل رصيد المشترك. افتح المشترك وانظر إلى رصيده: إذا تغيّر {0} '
-          '{1} فالرصيد تعدّل، وإذا بقي كما هو فما تعدّل.', [_iqd(_amount), _kind == OpKind.addDebt ? tl('(نقص دينه)') : tl('(نقص رصيده)')]),
+          '{1} فقد تعدّل الرصيد، وإن بقي كما هو فلم يتعدّل.', [_iqd(_amount), _kind == OpKind.addDebt ? tl('(نقص دينه)') : tl('(نقص رصيده)')]),
           AppTone.warning,
           LucideIcons.triangleAlert300,
         ),
         const SizedBox(height: Sp.lg),
         _WideButton(label: tl('تعدّل الرصيد — سجّل الإلغاء'), filled: true, busy: _busy, onTap: () => _resolve(true)),
         const SizedBox(height: Sp.sm),
-        _WideButton(label: tl('ما تعدّل — الحركة كما كانت'), filled: false, busy: _busy, onTap: () => _resolve(false)),
+        _WideButton(label: tl('لم يتعدّل — الحركة كما كانت'), filled: false, busy: _busy, onTap: () => _resolve(false)),
       ],
     );
   }

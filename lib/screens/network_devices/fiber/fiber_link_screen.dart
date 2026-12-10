@@ -261,8 +261,8 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
         ]),
         const SizedBox(height: 10),
         Text(
-          iso(tl('نقترح الربط بثلاث طرق: ماك الراوتر اللي خلف الـONU نفس ماك جلسة المشترك بالساس، أو اسم الجهاز على الأولت نفس يوزره، '
-              'أو ماك الـONU نفسها حين تتّصل هي بالنت. ولا يُحفظ شي إلّا لمّا تثبّته.')),
+          iso(tl('نقترح الربط بثلاث طرق: ماك الراوتر الذي خلف الـONU يطابق ماك جلسة المشترك في الساس، أو اسم الجهاز على الأولت يطابق يوزره، '
+              'أو ماك الـONU نفسها حين تتّصل هي بالإنترنت. ولا يُحفظ شيء إلّا حين تثبّته.')),
           style: AppType.body(color: AppColors.textMid),
         ),
       ]),
@@ -407,9 +407,9 @@ class _FiberLinkScreenState extends State<FiberLinkScreen> {
   Widget _unlinked(FiberLinkPlan plan, Map<String, FiberOnuLive> byKey, bool canEdit) {
     const order = [FiberUnlinkedReason.noSession, FiberUnlinkedReason.offline, FiberUnlinkedReason.unknownDevices];
     final titles = {
-      FiberUnlinkedReason.noSession: (tl('تعمل بس ماكو جلسة تطابقها'), tl('غالباً راوتر المشترك مطفأ، أو جهاز تجربة')),
-      FiberUnlinkedReason.offline: (tl('منقطعة الآن'), tl('ما نقدر نقرأ الأجهزة اللي خلفها وهي منقطعة')),
-      FiberUnlinkedReason.unknownDevices: (tl('الأجهزة اللي خلفها لم تُقرأ بعد'), tl('الأولت ما كشف جدولها — نعيد القراءة كلّ 5 دقائق')),
+      FiberUnlinkedReason.noSession: (tl('تعمل لكن لا توجد جلسة تطابقها'), tl('غالباً راوتر المشترك مطفأ، أو جهاز تجربة')),
+      FiberUnlinkedReason.offline: (tl('منقطعة الآن'), tl('لا نستطيع قراءة الأجهزة التي خلفها وهي منقطعة')),
+      FiberUnlinkedReason.unknownDevices: (tl('الأجهزة التي خلفها لم تُقرأ بعد'), tl('الأولت ما كشف جدولها — نعيد القراءة كلّ 5 دقائق')),
     };
     final n = plan.unlinkedCount;
     return FiberCard(

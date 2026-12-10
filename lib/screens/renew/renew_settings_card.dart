@@ -160,9 +160,9 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
       content: Text(ok
           ? (debtEnabled != null
-              ? (debtEnabled ? tl('مشتركوك المديونون يقدرون يرسلون طلب تسديد من تطبيقهم') : tl('أُوقف طلب التسديد من التطبيق'))
+              ? (debtEnabled ? tl('يستطيع مشتركوك المدينون إرسال طلب تسديد من تطبيقهم') : tl('أُوقف طلب التسديد من التطبيق'))
               : creditEnabled != null
-                  ? (creditEnabled ? tl('مشتركوك يقدرون يطلبون التفعيل بالآجل من تطبيقهم') : tl('أُوقف طلب التفعيل بالآجل'))
+                  ? (creditEnabled ? tl('يستطيع مشتركوك طلب التفعيل بالآجل من تطبيقهم') : tl('أُوقف طلب التفعيل بالآجل'))
               : creditBlock != null
                   ? (creditBlock ? tl('الآجل الآن لمن لا دين عليه فقط') : tl('الآجل لكلّ مشتركيك'))
               : setCreditMax
@@ -174,7 +174,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
               : enabled == null
                   ? tl('تم الحفظ')
                   : enabled
-                      ? tl('مشتركوك يقدرون يطلبون التجديد من تطبيقهم')
+                      ? tl('يستطيع مشتركوك طلب التجديد من تطبيقهم')
                       : tl('أُوقف طلب التجديد من التطبيق'))
           : (r.message ?? tl('تعذّر الحفظ'))),
       backgroundColor: ok ? AppColors.brand : AppColors.errorFill,
@@ -220,7 +220,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
               const SizedBox(height: 2),
               Text(
                 saved != null
-                    ? tl('تنضاف {0} لكلّ شهر على كلّ تفعيلٍ يبقى بيه دين (آجل أو جزئي)', ['$kCurrencyCode ${formatIQD(saved)}'])
+                    ? tl('تُضاف {0} لكلّ شهر على كلّ تفعيلٍ يبقى فيه دين (آجل أو جزئي)', ['$kCurrencyCode ${formatIQD(saved)}'])
                     : tl('بلا زيادة — التفعيل بالآجل بنفس سعر النقد'),
                 key: const ValueKey('renew-credit-fee-desc'),
                 style: AppType.micro(color: AppColors.textMid),
@@ -270,7 +270,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
         ],
         const SizedBox(height: Sp.sm),
         Text(
-          tl('المشترك يشوف السعرين بتطبيقه قبل ما يطلب، وتقدر تشيلها لمشتركٍ بعينه من نافذة التفعيل، وتطلع بالتقرير الماليّ «أرباح الآجل».'),
+          tl('يرى المشترك السعرين في تطبيقه قبل أن يطلب، ويمكنك إزالتها لمشتركٍ بعينه من نافذة التفعيل، وتظهر في التقرير الماليّ «أرباح الآجل».'),
           style: AppType.micro(color: AppColors.textMid),
         ),
       ]),
@@ -434,7 +434,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                     if (a.creditFollows && a.creditParent != null) ...[
                       const SizedBox(height: 2),
                       Text(
-                        tl('يتبع الوكيل {0} ({1} عنده) — إذا غيّرته هنا يصير قرارك أنت',
+                        tl('يتبع الوكيل {0} ({1} عنده) — إن غيّرته هنا يصبح القرار قرارك',
                             [iso(a.creditParent!.label), a.creditEnabled ? tl('مفعّل') : tl('موقوف')]),
                         key: const ValueKey('renew-credit-follows'),
                         style: AppType.micro(color: AppColors.brand),
@@ -450,7 +450,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           alignment: AlignmentDirectional.centerStart,
                         ),
-                        child: Text(tl('خلّيه يتبع الوكيل {0}', [iso(a.creditParent!.label)]),
+                        child: Text(tl('اجعله يتبع الوكيل {0}', [iso(a.creditParent!.label)]),
                             style: AppType.micro(color: AppColors.brand).copyWith(fontWeight: FontWeight.w600)),
                       ),
                     if (a.subPages.isNotEmpty) ...[
@@ -480,8 +480,8 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                         const SizedBox(height: 2),
                         Text(
                           a.creditBlockDebtors
-                              ? tl('المشترك المديون لا يقدر يطلب بالآجل حتى يسدّد دينه')
-                              : tl('كلّ مشتركيك يقدرون يطلبون بالآجل، حتى المديون'),
+                              ? tl('لا يستطيع المشترك المدين الطلب بالآجل حتى يسدّد دينه')
+                              : tl('يستطيع كلّ مشتركيك الطلب بالآجل، حتى المدين'),
                           style: AppType.micro(color: AppColors.textMid),
                         ),
                       ]),

@@ -140,7 +140,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
         context: context,
         builder: (ctx) => AlertDialog(
           icon: Icon(LucideIcons.power300, color: AppColors.warning, size: 30),
-          title: Text(tl('انحفظت — تطبّق بعد إعادة التشغيل')),
+          title: Text(tl('حُفظت — تُطبَّق بعد إعادة التشغيل')),
           content: Text(tl('الراوتر حفظ كلمة المرور الجديدة ويطبّقها بعد إعادة تشغيله.\nينقطع إنترنت المشترك دقيقة إلى دقيقتين.')),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tl('لاحقاً'))),
@@ -169,7 +169,7 @@ class _RouterWifiPanelState extends State<RouterWifiPanel> {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(r.ok ? tl('تغيّرت كلمة مرور الواي فاي — الأجهزة تتّصل بالكلمة الجديدة') : tl('ما تغيّرت: {0}', [routerFailText(r.fail!)])),
+      content: Text(r.ok ? tl('تغيّرت كلمة مرور الواي فاي — الأجهزة تتّصل بالكلمة الجديدة') : tl('لم تتغيّر: {0}', [routerFailText(r.fail!)])),
       backgroundColor: r.ok ? AppColors.success : AppColors.error,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 5),

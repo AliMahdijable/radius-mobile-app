@@ -264,7 +264,7 @@ class _AmountTextFieldState extends State<AmountTextField> {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: Sp.xxs, vertical: 2),
                     child: Text(
-                      tl('خلّيه {0}', [AmountShorthand.format(_value)]),
+                      tl('اجعله {0}', [AmountShorthand.format(_value)]),
                       style: AppType.muted(color: AppColors.textMid).copyWith(
                         fontWeight: FontWeight.w600,
                         decoration: TextDecoration.underline,

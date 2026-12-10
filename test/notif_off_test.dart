@@ -23,7 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'visual_perm/visual_perm_harness.dart';
 
-const _offLine = 'من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة — يوصلهم بالصندوق بلا إشعار';
+const _offLine = 'ممّن لديهم التطبيق إشعارات هاتفهم متوقّفة — يصلهم في الصندوق بلا إشعار';
 
 class _Api implements HttpClientAdapter {
   _Api(this.campaigns);

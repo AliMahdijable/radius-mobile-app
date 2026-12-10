@@ -132,7 +132,7 @@ void main() {
     await say(t, 'طفي علي حسين');
     expect(find.byKey(const ValueKey('voice-sub-card')), findsOneWidget);
     expect(find.text('علي حسين'), findsOneWidget);
-    expect(find.text('طفّي'), findsOneWidget);
+    expect(find.text('أوقف'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('voice-confirm')));
     await settle(t, ms: 2500);
     final det = t.widget<SubscriberDetailScreen>(find.byType(SubscriberDetailScreen));
@@ -145,7 +145,7 @@ void main() {
   testWidgets('«فعل علي» ⇒ ثلاثة مرشّحين يختار منهم ⇒ كرت «فعّل»؛ ومن هو مطفي أصلاً ⇒ «شغّل» يعمل و«طفّي» يقول السبب', (t) async {
     await open(t);
     await say(t, 'فعل علي شهرين بالدين');
-    expect(find.text('أكثر من مشترك — اختار:'), findsOneWidget);
+    expect(find.text('أكثر من مشترك — اختر:'), findsOneWidget);
     expect(find.byKey(const ValueKey('voice-sub-11')), findsOneWidget);
     expect(find.byKey(const ValueKey('voice-sub-12')), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('voice-sub-12')));
@@ -155,7 +155,7 @@ void main() {
     expect(find.textContaining('قلت: دين · شهرين'), findsOneWidget, reason: 'ما قيل عن الدفع والمدّة — يظهر مختاراً بشاشة التفعيل (١٠ نوفمبر)');
     // اسمٌ لا يُعرف
     await say(t, 'طفي سجاد الموسوي');
-    expect(find.textContaining('ما لكيت مشترك باسم «سجاد الموسوي»'), findsOneWidget);
+    expect(find.textContaining('لم أجد مشتركاً باسم «سجاد الموسوي»'), findsOneWidget);
     // أمرٌ لا يُفهم
     await say(t, 'فعل');
     expect(find.textContaining('ما فهمت الأمر'), findsOneWidget);

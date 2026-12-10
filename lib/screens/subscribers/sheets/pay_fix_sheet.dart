@@ -216,7 +216,7 @@ class _PayFixSheetState extends State<_PayFixSheet> {
     showSheetSnack(
       context,
       r.corrected
-          ? tl('الدين كان قد انضاف فعلاً — سُجّل التصحيح ونقص المبلغ من الصندوق')
+          ? tl('الدين كان قد أُضيف فعلاً — سُجّل التصحيح ونقص المبلغ من الصندوق')
           : applied
               ? tl('سُجّل التصحيح — نقص المبلغ من الصندوق')
               : tl('أُسقط التصحيح — التفعيل كما كان'),
@@ -295,7 +295,7 @@ class _PayFixSheetState extends State<_PayFixSheet> {
         ]),
         const SizedBox(height: Sp.lg),
         SheetSection(
-          label: tl('شنو الدفع الصحيح لهذا التفعيل؟'),
+          label: tl('ما الدفع الصحيح لهذا التفعيل؟'),
           gap: 9,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -306,7 +306,7 @@ class _PayFixSheetState extends State<_PayFixSheet> {
                 enabled: !_busy,
                 icon: LucideIcons.handCoins300,
                 title: tl('كلّه دين'),
-                text: tl('ما استلمنا شي — يصير {0} ديناً على المشترك.', [_iqd(_cash)]),
+                text: tl('لم نستلم شيئاً — يصبح {0} ديناً على المشترك.', [_iqd(_cash)]),
                 onTap: () => setState(() => _to = PayFixTo.debt),
               ),
               const SizedBox(height: Sp.sm),
@@ -316,7 +316,7 @@ class _PayFixSheetState extends State<_PayFixSheet> {
                 enabled: !_busy,
                 icon: LucideIcons.circleDollarSign300,
                 title: tl('جزئي'),
-                text: tl('استلمنا جزءاً — اكتب المدفوع فعلاً، والباقي يصير ديناً.'),
+                text: tl('استلمنا جزءاً — اكتب المدفوع فعلاً، والباقي يصبح ديناً.'),
                 onTap: () => setState(() => _to = PayFixTo.partial),
               ),
               if (_to == PayFixTo.partial) ...[
@@ -357,7 +357,7 @@ class _PayFixSheetState extends State<_PayFixSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(tl('يصير {0} ديناً على المشترك.', [_iqd(diff)]), style: _explain),
+                Text(tl('يصبح {0} ديناً على المشترك.', [_iqd(diff)]), style: _explain),
                 const SizedBox(height: Sp.x6),
                 Text(tl('ينقص {0} من الصندوق — من حساب {1}.', [_iqd(diff), iso(_who)]), style: _explain),
                 const SizedBox(height: Sp.x6),
@@ -394,21 +394,21 @@ class _PayFixSheetState extends State<_PayFixSheet> {
       children: [
         _note(
           amount != null && amount > 0
-              ? tl('الساس لم يؤكّد إضافة الدين. افتح المشترك وانظر إلى دينه: إذا زاد {0} فقد انضاف، وإذا بقي كما هو فما انضاف.', [_iqd(amount)])
-              : tl('الساس لم يؤكّد إضافة الدين. افتح المشترك وانظر إلى دينه: إذا زاد بمبلغ التصحيح فقد انضاف، وإذا بقي كما هو فما انضاف.'),
+              ? tl('الساس لم يؤكّد إضافة الدين. افتح المشترك وانظر إلى دينه: إذا زاد {0} فقد أُضيف، وإن بقي كما هو فلم يُضَف.', [_iqd(amount)])
+              : tl('الساس لم يؤكّد إضافة الدين. افتح المشترك وانظر إلى دينه: إذا زاد بمبلغ التصحيح فقد أُضيف، وإن بقي كما هو فلم يُضَف.'),
           AppTone.warning,
           LucideIcons.triangleAlert300,
         ),
         const SizedBox(height: Sp.lg),
         _WideButton(
-          label: tl('انضاف الدين — سجّل التصحيح'),
+          label: tl('أُضيف الدين — سجّل التصحيح'),
           filled: true,
           busy: _busy,
           onTap: () => _resolve(true),
         ),
         const SizedBox(height: Sp.sm),
         _WideButton(
-          label: tl('ما انضاف — التفعيل كما كان'),
+          label: tl('لم يُضَف — التفعيل كما كان'),
           filled: false,
           busy: _busy,
           onTap: () => _resolve(false),

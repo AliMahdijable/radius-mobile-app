@@ -622,7 +622,7 @@ Map<String, Object?> _row(
   };
 }
 
-/// ١٧ مشتركاً: نشطون ومتّصلون ومنتهون وقربوا الانتهاء ومدينون.
+/// ١٧ مشتركاً: نشطون ومتّصلون ومنتهون وقاربوا الانتهاء ومدينون.
 final fixtureSubscribers = <Map<String, Object?>>[
   _row(1, 'ali1@najaf', first: 'علي', last: 'حسن الموسوي', profile: 'Economy', remaining: 20, online: true),
   _row(2, 'zainab.k@najaf', first: 'زينب', last: 'كاظم', profile: 'Standard', remaining: 2),

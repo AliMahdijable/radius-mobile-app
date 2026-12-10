@@ -715,8 +715,8 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
                     .copyWith(fontWeight: FontWeight.w700)),
             subtitle: Text(
               _isActive
-                  ? tl('يقدر يسجّل دخول وينفّذ الصلاحيات المُمنوحة')
-                  : tl('الموظف لا يقدر يسجّل دخول حالياً'),
+                  ? tl('يستطيع تسجيل الدخول وتنفيذ الصلاحيات الممنوحة')
+                  : tl('لا يستطيع الموظّف تسجيل الدخول حاليّاً'),
               style: AppType.muted().copyWith(fontSize: 11),
             ),
             contentPadding: EdgeInsets.zero,
@@ -1338,7 +1338,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet>
           padding: const EdgeInsetsDirectional.only(start: 4, top: 5),
           child: Text(
             selected != null && _scopeExtras.isNotEmpty
-                ? tl('تابع لـ{0} مدراء — يدخل بالأوّل، ويبدّل بينهم من «مدرائي»، ويشوف مشتركيهم معاً بـ«كل مدرائي».', [_scopeExtras.length + 1])
+                ? tl('تابع لـ{0} مدراء — يدخل بالأوّل، ويبدّل بينهم من «مدرائي»، ويرى مشتركيهم معاً في «كل مدرائي».', [_scopeExtras.length + 1])
                 : widget.elScope
                 ? (selected == null
                     ? tl('الموظّف يعمل بحسابك أنت: كلّ مشتركيك ورصيدك.')
@@ -1657,7 +1657,7 @@ class _ScopeMultiPickState extends State<_ScopeMultiPick> {
       header: SheetHeaderBar(
         icon: LucideIcons.userCheck300,
         title: tl('مدراء آخرون'),
-        subtitle: tl('يبدّل بينهم من «مدرائي» ويشوف مشتركيهم معاً'),
+        subtitle: tl('يبدّل بينهم من «مدرائي» ويرى مشتركيهم معاً'),
         subtitleMaxLines: 2,
         onClose: () => Navigator.of(context).pop(),
       ),

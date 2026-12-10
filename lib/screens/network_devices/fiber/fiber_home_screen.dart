@@ -187,7 +187,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
                 icon: LucideIcons.plug300,
                 tone: AppTone.warning,
                 title: tl('{0} مطفأة من كهرباء البيت', [FiberText.devices(powerOff.length)]),
-                body: tl('بعثت إشارة انطفاء{0}، ما تحتاج فنّياً.', [_ponsOf(powerOff)]),
+                body: tl('أرسلت إشارة انطفاء{0}، لا تحتاج فنّياً.', [_ponsOf(powerOff)]),
               ),
             if (lightLost.isNotEmpty)
               _noteCard(
@@ -199,7 +199,7 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
               ),
             if (noOptics)
               FiberNotice(
-                text: tl('هذا الأولت ما يعطي قراءة الضوء عبر SNMP — الحالة والأعطال تعمل، وشاشات الضوء تحتاج أولتاً يعطيها.'),
+                text: tl('هذا الأولت لا يعطي قراءة الضوء عبر SNMP — الحالة والأعطال تعمل، وشاشات الضوء تحتاج أولتاً يعطيها.'),
                 tone: AppTone.info,
               ),
             FiberSection(tl('منافذ الـPON'), trailing: _trafficLine(pons)),
@@ -345,10 +345,10 @@ class _FiberHomeScreenState extends State<FiberHomeScreen> {
           ? '${FiberText.devices(e.count)} انقطعت معاً خلال ${FiberText.duration(spread)}'
           : '${FiberText.devices(e.count)} مفصولة معاً الآن',
       switch (e.kind) {
-        FiberEventKind.cut => tl('والأولت يقول «فقدان ضوء». يعني على الأغلب قطع بالليف، مو انقطاع كهرباء.'),
-        FiberEventKind.power => tl('وبعثت إشارة انطفاء. يعني انقطاع كهرباء بالمنطقة، ما يحتاج فنّياً.'),
+        FiberEventKind.cut => tl('والأولت يقول «فقدان ضوء»، أي أنّه على الأغلب قطعٌ في الليف لا انقطاع كهرباء.'),
+        FiberEventKind.power => tl('وأرسلت إشارة انطفاء، أي انقطاع كهرباء في المنطقة، فلا يحتاج فنّياً.'),
         FiberEventKind.mixed => tl('بعضها «فقدان ضوء» وبعضها انطفاء كهرباء.'),
-        FiberEventKind.unknown => tl('والأولت ما يقول السبب — افتح العطل لترى مكانه.'),
+        FiberEventKind.unknown => tl('والأولت لا يذكر السبب — افتح العطل لترى مكانه.'),
       },
     ].join(tl('، '));
     void open() => _push(FiberOutageScreen(monitor: _m, scopeKey: e.scopeKey));

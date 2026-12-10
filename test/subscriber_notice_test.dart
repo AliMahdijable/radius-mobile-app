@@ -135,7 +135,7 @@ void main() {
     final send = find.byKey(const ValueKey('notice-send'));
     expect(t.widget<SheetFooterBar>(send).enabled, isFalse);
     expect(find.byKey(const ValueKey('channel-note')), findsNothing, reason: 'خادمٌ أقدم ⇒ بلا مؤشّرات');
-    expect(find.textContaining('رسالة وحدة لكل مشترك'), findsOneWidget, reason: 'السطر العامّ');
+    expect(find.textContaining('رسالةٌ واحدة لكلّ مشترك'), findsOneWidget, reason: 'السطر العامّ');
     await t.enterText(find.byKey(const ValueKey('notice-text')), '  الخدمة سترجع بعد الصيانة  ');
     await t.pump();
     expect(find.descendant(of: find.byKey(const ValueKey('notice-count')), matching: find.text('24/2000'), matchRoot: true), findsOneWidget);
@@ -216,19 +216,19 @@ void main() {
     expect([all.auto, all.whatsappConnected, all.excluded, all.why], [DeliveryChannel.whatsapp, true, false, '']);
     final p = _reach('partial_app_only');
     expect([p.reasons[DeliveryChannel.whatsapp], p.reasons[DeliveryChannel.telegram], p.auto], ['no_phone', 'not_linked', DeliveryChannel.app]);
-    expect(p.why, 'ما يوصله: واتساب (ما عنده رقم) · تلغرام (غير مربوط بتلغرام)');
-    expect(p.hint(const DeliveryChoice.auto()), 'تلقائي: يوصله عبر التطبيق');
+    expect(p.why, 'لا يصله: واتساب (ليس لديه رقم) · تلغرام (غير مربوط بتلغرام)');
+    expect(p.hint(const DeliveryChoice.auto()), 'تلقائي: يصله عبر التطبيق');
     expect(p.fit(const DeliveryChoice.only({DeliveryChannel.whatsapp, DeliveryChannel.app})), const DeliveryChoice.only({DeliveryChannel.app}));
     expect(p.fit(const DeliveryChoice.only({DeliveryChannel.telegram})), const DeliveryChoice.auto(), reason: 'لا شيء يبقى ⇒ تلقائي');
     final n = _reach('none');
     expect([n.auto, n.reaches(const DeliveryChoice.auto()), n.reaches(const DeliveryChoice.only({DeliveryChannel.app}))], [null, false, false]);
-    expect(n.why, 'ما يوصله: واتساب (ما عنده رقم) · تلغرام (غير مربوط بتلغرام) · التطبيق (غير مسجّل بالتطبيق)');
+    expect(n.why, 'لا يصله: واتساب (ليس لديه رقم) · تلغرام (غير مربوط بتلغرام) · التطبيق (غير مسجّل بالتطبيق)');
     expect(n.blocked(const DeliveryChoice.auto()), startsWith('لا قناة تصل لهذا المشترك الآن'));
     // واتساب الصفحة مفصول وله رقم: «تلقائي» بلا قناة، وواتساب صريحاً يُقبل (صفّه ينتظر)
     final d = _reach('wa_down');
     expect([d.auto, d.reaches(const DeliveryChoice.auto()), d.reaches(const DeliveryChoice.only({DeliveryChannel.whatsapp}))], [null, false, true]);
     expect(d.blocked(const DeliveryChoice.auto()), startsWith('واتساب صفحتك مفصول الآن'));
-    expect(d.hint(const DeliveryChoice.only({DeliveryChannel.whatsapp})), 'يوصله عبر واتساب — واتساب صفحتك مفصول، تنتظر رسالته حتى تربطه');
+    expect(d.hint(const DeliveryChoice.only({DeliveryChannel.whatsapp})), 'يصله عبر واتساب — واتساب صفحتك مفصول، تنتظر رسالته حتى تربطه');
     expect([d.statusOf(DeliveryChannel.whatsapp).note, d.statusOf(DeliveryChannel.whatsapp).warn, d.statusOf(DeliveryChannel.app).note], ['مفصول', true, 'غير مفعّلة']);
     expect(_reach('account_no_phone').reasons[DeliveryChannel.telegram], 'no_phone', reason: '«حسابي» يحتاج رقم المشترك');
     // مستثنىً من الرسائل ⇒ لا يُرسل ولو وصلته كلّ القنوات؛ وتعذّر السؤال (null) لا يمنع (الإرسال يعيده)
@@ -298,8 +298,8 @@ void main() {
     final reads = <List<String?>>[];
     await _open(t, reads: reads, reach: () async => _reach('all'), reply: (_) async => (ok: true, via: ['whatsapp'], message: 'أُرسل', code: null));
     expect(reads, [['900004', 'ali.hasan', '07700000004']]);
-    expect([note(t, null), for (final c in DeliveryChannel.values) note(t, c)], ['واتساب', 'يوصله', 'يوصله', 'يوصله']);
-    expect(textOfKey(t, 'channel-hint'), 'تلقائي: يوصله عبر واتساب');
+    expect([note(t, null), for (final c in DeliveryChannel.values) note(t, c)], ['واتساب', 'يصله', 'يصله', 'يصله']);
+    expect(textOfKey(t, 'channel-hint'), 'تلقائي: يصله عبر واتساب');
     expect(find.byKey(const ValueKey('notice-reach-why')), findsNothing);
     expect(find.byKey(const ValueKey('notice-blocked')), findsNothing);
   });
@@ -307,15 +307,15 @@ void main() {
   testWidgets('بلا رقم ولا ربط وعنده التطبيق: البلاطتان مقفولتان بسببهما، وسطر الأسباب، والإرسال بالتطبيق وحده', (t) async {
     final calls = <_Call>[];
     await _open(t, calls: calls, reach: () async => _reach('partial_app_only'), reply: (_) async => (ok: true, via: ['app'], message: 'أُرسل', code: null));
-    expect([note(t, DeliveryChannel.whatsapp), note(t, DeliveryChannel.telegram), note(t, DeliveryChannel.app), note(t, null)], ['بلا رقم', 'غير مربوط', 'يوصله', 'التطبيق']);
-    expect(textOfKey(t, 'notice-reach-why'), 'ما يوصله: واتساب (ما عنده رقم) · تلغرام (غير مربوط بتلغرام)');
+    expect([note(t, DeliveryChannel.whatsapp), note(t, DeliveryChannel.telegram), note(t, DeliveryChannel.app), note(t, null)], ['بلا رقم', 'غير مربوط', 'يصله', 'التطبيق']);
+    expect(textOfKey(t, 'notice-reach-why'), 'لا يصله: واتساب (ليس لديه رقم) · تلغرام (غير مربوط بتلغرام)');
     // المقفولة لا تُختار
     await t.tap(tile(DeliveryChannel.whatsapp), warnIfMissed: false);
     await t.pump();
-    expect(textOfKey(t, 'channel-hint'), 'تلقائي: يوصله عبر التطبيق', reason: 'الاختيار لم يتغيّر');
+    expect(textOfKey(t, 'channel-hint'), 'تلقائي: يصله عبر التطبيق', reason: 'الاختيار لم يتغيّر');
     await t.tap(tile(DeliveryChannel.app));
     await t.pump();
-    expect(textOfKey(t, 'channel-hint'), 'يوصله عبر التطبيق');
+    expect(textOfKey(t, 'channel-hint'), 'يصله عبر التطبيق');
     await t.enterText(find.byKey(const ValueKey('notice-text')), 'تذكير');
     await t.pump();
     await t.tap(find.byKey(const ValueKey('notice-send')));
@@ -372,7 +372,7 @@ void main() {
     await t.pump();
     gate.complete(_reach('partial_app_only'));
     await t.pumpAndSettle();
-    expect(textOfKey(t, 'channel-hint'), 'تلقائي: يوصله عبر التطبيق', reason: 'تلغرام لا يصله ⇒ رجع «تلقائي»');
+    expect(textOfKey(t, 'channel-hint'), 'تلقائي: يصله عبر التطبيق', reason: 'تلغرام لا يصله ⇒ رجع «تلقائي»');
     await t.enterText(find.byKey(const ValueKey('notice-text')), 'تذكير');
     await t.pump();
     await t.tap(find.byKey(const ValueKey('notice-send')));

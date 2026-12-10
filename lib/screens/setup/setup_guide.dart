@@ -162,21 +162,21 @@ final Map<SetupStepId, SetupStepInfo> kSetupSteps = {
   ),
   SetupStepId.prices: SetupStepInfo(
     tl('أسعار البيع للباقات'),
-    tl('حتى تطلع أرباحك صحيحة بالتقارير ويعرف موظّفك السعر'),
+    tl('لتظهر أرباحك صحيحةً في التقارير ويعرف موظّفك السعر'),
     LucideIcons.tag300,
     AppTone.brand,
     tl('حدّد الأسعار'),
   ),
   SetupStepId.agentCode: SetupStepInfo(
     tl('رمز الوكيل لتطبيق المشترك'),
-    tl('مشتركينك يدخلون تطبيق MyServices ويشوفون اشتراكهم ويسدّدون ديونهم'),
+    tl('يدخل مشتركوك تطبيق MyServices فيرون اشتراكهم ويسدّدون ديونهم'),
     LucideIcons.qrCode300,
     AppTone.info,
     tl('اعرض الرمز'),
   ),
   SetupStepId.devices: SetupStepInfo(
     tl('أجهزة الشبكة'),
-    tl('أضف المايكروتك والأبراج حتى يوصلك إشعار إذا انقطع جهاز'),
+    tl('أضف المايكروتك والأبراج ليصلك إشعار إذا انقطع جهاز'),
     LucideIcons.router300,
     AppTone.brand,
     tl('أضف جهاز'),
@@ -190,7 +190,7 @@ final Map<SetupStepId, SetupStepInfo> kSetupSteps = {
   ),
   SetupStepId.expenses: SetupStepInfo(
     tl('المصاريف'),
-    tl('سجّل مصاريفك حتى يطلع صافي ربحك صحيح'),
+    tl('سجّل مصاريفك ليظهر صافي ربحك صحيحاً'),
     LucideIcons.wallet300,
     AppTone.danger,
     tl('سجّل مصروف'),
@@ -441,7 +441,7 @@ void hideSetupCard(BuildContext context) {
       key: const ValueKey('setup-hidden-snack'),
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 6),
-      content: Text(tl('انخفى «جهّز حسابك» — ترجعه من «الإعدادات»'), style: AppType.body(color: AppColors.onBrand)),
+      content: Text(tl('أُخفي «جهّز حسابك» — تعيده من «الإعدادات»'), style: AppType.body(color: AppColors.onBrand)),
       action: SnackBarAction(label: tl('تراجع'), onPressed: () => SetupGuideState.setHidden(false)),
     ),
   );
@@ -554,7 +554,7 @@ class SetupGuideSheet extends StatelessWidget {
               _ProgressBar(data: data),
               const SizedBox(height: Sp.sm),
               Text(
-                tl('كل خطوة تتعلّم «تمّت» وحدها لمّا تسوّيها. اللي ما تحتاجها تخطّاها، وترجعها متى ما تريد.'),
+                tl('كلّ خطوةٍ تُعلَّم «تمّت» تلقائيّاً حين تُنجزها. وما لا تحتاجه تخطَّه، وأعِده متى شئت.'),
                 style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.6),
               ),
               const SizedBox(height: Sp.md),
@@ -699,7 +699,7 @@ class _StepRow extends StatelessWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: _LinkButton(
                       key: ValueKey('setup-undo-${step.id.name}'),
-                      label: tl('رجّعها'),
+                      label: tl('أعِدها'),
                       icon: LucideIcons.undo2300,
                       color: AppColors.brand,
                       bold: true,

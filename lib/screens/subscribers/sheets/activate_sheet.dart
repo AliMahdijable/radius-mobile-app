@@ -307,7 +307,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           // مدفوعٌ مسموعٌ أكبر من السعر كلّه — الأرجح سمعٌ خاطئ لا رصيدٌ مقصود: الجزئيّ مختار والمبلغ يكتبه بيده
           _pay = _PayType.partial;
           applied.add('sheets.pay_partial'.tr());
-          skipped.add(tl('المدفوع المسموع {0} أكبر من السعر — اكتبه بيدك', [formatIQD(paid)]));
+          skipped.add(tl('المدفوع المسموع {0} أكبر من السعر — اكتبه يدويّاً', [formatIQD(paid)]));
         } else {
           _pay = _PayType.partial;
           if (paid > 0) {

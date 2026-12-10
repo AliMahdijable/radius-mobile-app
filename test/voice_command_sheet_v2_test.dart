@@ -239,7 +239,7 @@ void main() {
     await settle(t, ms: 1500);
     expect(find.byKey(const ValueKey('voice-sub-card')), findsOneWidget);
     expect(find.text('علي حسين'), findsOneWidget);
-    expect(find.text('طفّي'), findsOneWidget);
+    expect(find.text('أوقف'), findsOneWidget);
     // (في الاختبار نفسه: قناة المحرّك تُسجَّل بمنطقة أوّل اختبارٍ يهيّئه) — العودة للعربيّة، والبدائل تحسم الاسم: كُتب «علي حسن»
     // ولا مشترك بهذا الاسم، والبديل «علي حسين» يطابق بجزم ⇒ هو المأخوذ والخانة تعرضه
     await t.tap(find.byKey(const ValueKey('voice-lang-ar')));

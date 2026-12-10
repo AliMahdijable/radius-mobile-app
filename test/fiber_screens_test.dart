@@ -183,7 +183,7 @@ void main() {
     showFiberAssignSheet(ctx, oltId: 9, pon: 'EPON0/3', onus: tree.all, boxId: 3,
         preselect: {for (var i = 1; i <= 4; i++) 'EPON0/3:$i'});
     await sheetIn(t);
-    expect(find.text('الصندوق ما يتّسع'), findsOneWidget);
+    expect(find.text('الصندوق لا يتّسع'), findsOneWidget);
     expect(find.textContaining('يتّسع لـ'), findsOneWidget);
     final checked = find.byWidgetPredicate((w) => w is CheckboxListTile && w.value == true);
     expect(t.getTopLeft(checked.first).dy < t.getTopLeft(find.byType(CheckboxListTile).last).dy, isTrue,
@@ -193,7 +193,7 @@ void main() {
     expect(checked.first.hitTestable(), findsOneWidget);
     await t.tap(checked.first);
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('الصندوق ما يتّسع'), findsNothing, reason: 'ثلاثة تتّسع');
+    expect(find.text('الصندوق لا يتّسع'), findsNothing, reason: 'ثلاثة تتّسع');
     Navigator.of(ctx).pop();
     await t.pump(const Duration(milliseconds: 400));
 

@@ -50,7 +50,7 @@ enum LedgerKind {
   withdraw('withdraw', 'سحب', 'يأخذه من النقد الذي حصّله — يسلّم أقلّ في التسوية، ويُستقطع من راتبه'),
   bonus('bonus', 'مكافأة', 'تُضاف لكشفه القادم وتُحسب مصروفاً عند الصرف'),
   deduction('deduction', 'خصم', 'يُنقص من كشفه القادم'),
-  repayment('repayment', 'تسديد', 'يرجّع نقداً — ينقص ما عليه (السلف أوّلاً ثمّ القروض)');
+  repayment('repayment', 'تسديد', 'يُعيد نقداً — ينقص ما عليه (السلف أوّلاً ثمّ القروض)');
 
   const LedgerKind(this.wire, this.label, this.hint);
   final String wire;

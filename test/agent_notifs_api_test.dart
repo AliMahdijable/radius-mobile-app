@@ -68,7 +68,7 @@ void main() {
 
   test('الأسباب بكلماتٍ يفهمها الوكيل — لا «تعذّر» واحدة لكلّ شيء', () {
     BalanceAlert b(String r) => AgentNotifs.fromJson(reply(balance: {'now': null, 'reason': r}))!.balance;
-    expect(balanceWhy(b('no_wallet')), contains('ما تعطي رصيد صفحة'));
+    expect(balanceWhy(b('no_wallet')), contains('لا تعطي رصيد صفحةٍ'));
     expect(balanceWhy(b('no_session')), contains('ادخل شركتك من جديد'));
     expect(balanceWhy(b('unreadable')), 'تعذّرت قراءة رصيدك الآن');
     expect(debtsWhy(false, 'no_token'), contains('لا جلسة محفوظة'));

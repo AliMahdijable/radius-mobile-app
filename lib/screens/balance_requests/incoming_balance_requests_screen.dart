@@ -265,11 +265,11 @@ class _IncomingCard extends StatelessWidget {
         ],
         if (r.isPending && r.payMethod == 'cash') ...[
           const SizedBox(height: Sp.sm),
-          BalanceReqHint(icon: LucideIcons.banknote300, tone: AppTone.warning, text: tl('يسلّمك كاش — اشحن بعد ما تستلم')),
+          BalanceReqHint(icon: LucideIcons.banknote300, tone: AppTone.warning, text: tl('يسلّمك نقداً — اشحن بعد أن تستلم')),
         ],
         if (r.isPending && r.payMethod == 'loan') ...[
           const SizedBox(height: Sp.sm),
-          BalanceReqHint(icon: LucideIcons.info300, tone: AppTone.info, text: tl('آجل — ينشحن ويصير ديناً عليه')),
+          BalanceReqHint(icon: LucideIcons.info300, tone: AppTone.info, text: tl('آجل — يُشحن ويصبح ديناً عليه')),
         ],
         if (r.isProcessing) ...[
           const SizedBox(height: Sp.sm),

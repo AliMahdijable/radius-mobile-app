@@ -97,7 +97,7 @@ class _ToneSheetState extends State<ToneSheet> {
   Widget _row(NotifTone t, SoundCategory c, bool isRequest) => _ToneRow(
         key: ValueKey('tone-${t.id}'),
         title: t.name,
-        sub: t.kind == ToneKind.voice ? tl('«{0}» — تعرف شنو وصلك بدون ما تشوف الموبايل', [keepTogether(c.phrase)]) : t.hint,
+        sub: t.kind == ToneKind.voice ? tl('«{0}» — تعرف ما وصلك دون أن تنظر إلى الهاتف', [keepTogether(c.phrase)]) : t.hint,
         badge: t.kind == ToneKind.voice && isRequest ? tl('مقترح') : null,
         icon: t.kind == ToneKind.voice ? LucideIcons.audioLines300 : (t.kind == ToneKind.phone ? LucideIcons.smartphone300 : LucideIcons.music300),
         selected: _tone == t.id,
@@ -120,7 +120,7 @@ class _ToneSheetState extends State<ToneSheet> {
       header: SheetHeaderBar(
         icon: c.icon,
         title: c.title,
-        subtitle: tl('اسمع النغمة قبل ما تختارها'),
+        subtitle: tl('استمع إلى النغمة قبل أن تختارها'),
         subtitleMaxLines: 2,
         tint: style.fg,
         tintBg: style.bg,
@@ -148,7 +148,7 @@ class _ToneSheetState extends State<ToneSheet> {
             _ToneRow(
               key: const ValueKey('tone-device'),
               title: _device == null ? tl('من جهازك…') : _device!.name,
-              sub: _device == null ? tl('اختار أي نغمة من نغمات هاتفك') : tl('من نغمات هاتفك — اضغط القلم حتى تغيّرها'),
+              sub: _device == null ? tl('اختر أيّ نغمةٍ من نغمات هاتفك') : tl('من نغمات هاتفك — اضغط القلم حتى تغيّرها'),
               icon: LucideIcons.folderOpen300,
               selected: _tone == 'device',
               playing: _playing == 'device',
@@ -159,8 +159,8 @@ class _ToneSheetState extends State<ToneSheet> {
           const SizedBox(height: Sp.xs),
           Text(
             ios
-                ? tl('بالآيفون تختار من نغمات البرنامج. وإذا مفتاح الصامت مشغّل ما يرن أي تطبيق.')
-                : tl('النغمة تخصّ هذا الهاتف بس — كل جهاز يختار نغماته.'),
+                ? tl('في الآيفون تختار من نغمات البرنامج. وإذا كان مفتاح الصامت مفعّلاً فلا يرنّ أيّ تطبيق.')
+                : tl('النغمة تخصّ هذا الهاتف فقط — كلّ جهازٍ يختار نغماته.'),
             style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.5),
           ),
         ],
@@ -333,7 +333,7 @@ class _PlayButton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     return Semantics(
       button: true,
-      label: playing ? tl('يشتغل') : tl('اسمع'),
+      label: playing ? tl('قيد التشغيل') : tl('اسمع'),
       child: InkResponse(
         onTap: onTap,
         radius: 24,

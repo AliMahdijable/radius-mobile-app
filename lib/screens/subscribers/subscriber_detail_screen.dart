@@ -810,7 +810,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         idx: idx, title: name, current: _aaRule, notifyDaysMax: _aaList?.notifyDaysMax ?? 30, frozen: _aaList?.frozen ?? false);
     if (out == null || !mounted) return;
     setState(() => _aaRule = out.removed ? null : out.rule);
-    unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('انحفظ التفعيل التلقائي')));
+    unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('حُفظ التفعيل التلقائي')));
   }
 
   /// سطر الزرّ: الموعد القصير، أو «ملغى لهالمرّة»، أو «ينتظر تفعيلك».
@@ -1130,7 +1130,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         }
         await note.edit(context);
       case SubscriberAutoAction.deleteHint:
-        showSheetSnack(context, tl('الحذف نهائيّ — يبقى بيدك من «المزيد» أسفل الصفحة'));
+        showSheetSnack(context, tl('الحذف نهائيّ — يبقى متاحاً من «المزيد» أسفل الصفحة'));
       case SubscriberAutoAction.disable:
       case SubscriberAutoAction.enable:
         final wantEnable = a == SubscriberAutoAction.enable;
@@ -1143,7 +1143,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           return;
         }
         if (wantEnable != sub.isDisabled) {
-          showSheetSnack(context, wantEnable ? tl('المشترك مُشغَّل أصلاً') : tl('المشترك موقوف أصلاً'));
+          showSheetSnack(context, wantEnable ? tl('المشترك مُشغَّل مسبقاً') : tl('المشترك موقوف مسبقاً'));
           return;
         }
         if (_autoPageLocked()) return;

@@ -350,11 +350,11 @@ void main() {
           preview: _contract['addInfoAgain']);
       await tap(t, find.text('أضف معلوماتي للقوالب'));
       await tap(t, find.text('معاينة'));
-      expect(find.text('قوالبك فيها هاي المعلومات من قبل — ما أكو شي يُضاف.'), findsOneWidget);
+      expect(find.text('قوالبك فيها هذه المعلومات من قبل — لا شيء يُضاف.'), findsOneWidget);
       await tap(t, find.byKey(const ValueKey('tpl-info-back')));
       expect(find.byKey(const ValueKey('tpl-info-pay')), findsOneWidget, reason: '«رجوع» ⇒ المفاتيح');
       await tap(t, find.text('معاينة'));
-      await tap(t, find.text('تمام'));
+      await tap(t, find.text('حسناً'));
       expect(s.calls.where((c) => c.startsWith('add-info:apply')), isEmpty);
       expect(find.byKey(const ValueKey('tpl-info-done')), findsNothing);
     });

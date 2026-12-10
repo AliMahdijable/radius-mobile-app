@@ -58,12 +58,12 @@ void main() {
     'plan': {'code': 'trial', 'label': 'تجربة'},
     'upgrade_hint': 'باقة الأعمال: 100 سؤال باليوم',
     'suggestions': ['شلون أفعّل مشترك بالكارت؟', 'شلون أربط الواتساب؟'],
-    'slogan': 'أوّل نظام وكلاء بالعراق بيه مساعد ذكي',
+    'slogan': 'أوّل نظام وكلاء في العراق فيه مساعدٌ ذكيّ',
     'disclaimer': 'المساعد يشرح ويرشد فقط — ما ينفّذ أيّ عمليّة',
   };
 
   group('الحالة (status)', () {
-    test('مفتوحة: الحصّة والاقتراحات، و«اشرحلي» و«كيف أسوّي؟» لجلسة الشركة',
+    test('مفتوحة: الحصّة والاقتراحات، و«اشرحلي» و«كيف أفعل؟» لجلسة الشركة',
         () async {
       server.reply('GET', statusPath, 200, on);
       final s = (await AiApi.status())!;
@@ -154,7 +154,7 @@ void main() {
       final s = (await AiApi.status())!;
       expect(s.mode, AiMode.account);
       expect(s.canExplain, isTrue);
-      expect(s.canAsk, isFalse, reason: '«كيف أسوّي؟» لجلسة الشركة وحدها');
+      expect(s.canAsk, isFalse, reason: '«كيف أفعل؟» لجلسة الشركة وحدها');
       expect(server.requests, isEmpty, reason: 'لا شيء على عميل الجلسة');
       final h = accountServer.requests.single.headers;
       expect(h['x-account-token'], 'acct-token');
@@ -272,7 +272,7 @@ void main() {
           'AI_NO_PLAN',
           'المساعد يحتاج اشتراكاً فعّالاً — فعّل اشتراكك وارجع'
         ),
-        (400, 'AI_BAD_INPUT', 'ماكو خطأ أشرحه'),
+        (400, 'AI_BAD_INPUT', 'لا يوجد خطأ لأشرحه'),
         (
           429,
           'AI_QUOTA_EXHAUSTED',
@@ -326,7 +326,7 @@ void main() {
       server.reply('POST', explainPath, 503, {
         'success': false,
         'code': 'AI_UNAVAILABLE',
-        'message': 'المساعد مو متاح هسه — جرّب بعد شوية (ما انحسب من أسئلتك)',
+        'message': 'المساعد غير متاح الآن — جرّب بعد قليل (ما انحسب من أسئلتك)',
       });
       final r = await AiApi.explain(const ExplainRequest(code: 'SAS_REJECTED'));
       expect(r.failure!.code, 'AI_UNAVAILABLE');
@@ -398,7 +398,7 @@ void main() {
     });
   });
 
-  group('«كيف أسوّي؟» (ask)', () {
+  group('«كيف أفعل؟» (ask)', () {
     test('السؤال والسياق: آخر ستّ رسائل تبدأ بسؤالٍ وتتناوب', () async {
       server.reply('POST', askPath, 200, {
         'success': true,
@@ -657,7 +657,7 @@ void main() {
     });
   });
 
-  group('🍏 آيفون: لا «تواصل ويّا الدعم» في سياق اشتراك الحساب', () {
+  group('🍏 آيفون: لا «تواصل مع الدعم» في سياق اشتراك الحساب', () {
     const sup = {'telegram': 'mysvcs_support', 'whatsapp': '9647700000000'};
     AiReply reply(String status,
             {String title = 'ما أعرف بالضبط',
@@ -691,7 +691,7 @@ void main() {
       expect(r.support, isNull);
     });
 
-    test('«ما أعرف» في «كيف أسوّي؟» ⇒ بلا روابط (السؤال حرّ)', () {
+    test('«ما أعرف» في «كيف أفعل؟» ⇒ بلا روابط (السؤال حرّ)', () {
       StorePolicy.debugHidePurchaseFlows = true;
       expect(reply('unknown', ask: true, about: 'شلون أربط الواتساب؟').support,
           isNull);

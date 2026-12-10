@@ -87,10 +87,10 @@ void main() {
   testWidgets('لا شيء يطابق ⇒ جملةٌ واحدة، والمسح يعيد القائمة', (t) async {
     await open(t);
     await type(t, 'ززززز');
-    expect(find.text('ماكو قسم بهالاسم'), findsOneWidget);
+    expect(find.text('لا يوجد قسمٌ بهذا الاسم'), findsOneWidget);
     expect(find.byKey(const ValueKey('more-group-sub')), findsNothing);
     await type(t, '');
-    expect(find.text('ماكو قسم بهالاسم'), findsNothing);
+    expect(find.text('لا يوجد قسمٌ بهذا الاسم'), findsNothing);
     expect(find.byKey(const ValueKey('more-group-attention')), findsOneWidget, reason: 'القائمة كاملةً بـ«بانتظارك» ثانيةً');
     await done(t);
   });

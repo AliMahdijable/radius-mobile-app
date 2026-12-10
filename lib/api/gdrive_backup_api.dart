@@ -304,7 +304,7 @@ const gdbWeekdays = <(int, String)>[
 ];
 
 /// خطوات الربط كما يراها الوكيل (المالك: «خليها اسهل»).
-const gdbSteps = <String>['اضغط «ربط Google Drive»', 'اختر إيميلك', 'اضغط «Allow» (سماح) — وخلصت'];
+const gdbSteps = <String>['اضغط «ربط Google Drive»', 'اختر إيميلك', 'اضغط «Allow» (سماح) — وانتهيت'];
 
 String gdbTriggerLabel(String t) => switch (t) {
       'first' => 'أوّل نسخة',

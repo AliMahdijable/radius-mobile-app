@@ -31,7 +31,7 @@ const _submitting = 'جارٍ الإضافة...';
 const _locked = 'راجع قائمة المشتركين أوّلاً';
 const _okSnack = 'تمت إضافة المشترك';
 const _unclearDefault =
-    'ما وصل ردّ واضح — ربّما أُضيف المشترك. راجع قائمة المشتركين قبل ما تعيد المحاولة';
+    'لم يصل ردٌّ واضح — ربّما أُضيف المشترك. راجع قائمة المشتركين قبل أن تعيد المحاولة';
 
 const _suffix = '@alnoor-net';
 const _createPath = '/api/v2/subscribers';

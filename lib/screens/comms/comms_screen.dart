@@ -103,7 +103,7 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.calendarClock300,
           tone: AppTone.brand,
           title: 'settings.whatsapp_schedules'.tr(),
-          subtitle: tl('تذكير الانتهاء والديون تلقائياً بالأيام والساعات اللي تحددها'),
+          subtitle: tl('تذكير الانتهاء والديون تلقائياً بالأيام والساعات التي تحدّدها'),
           page: () => const WhatsAppSchedulesScreen(),
         ),
       ),
@@ -176,7 +176,7 @@ List<CommsEntry> buildCommsEntries() {
           icon: LucideIcons.bellOff300,
           tone: AppTone.neutral,
           title: tl('المستثنون من الرسائل'),
-          subtitle: tl('مشتركون ما توصلهم رسائل النظام'),
+          subtitle: tl('مشتركون لا تصلهم رسائل النظام'),
           page: () => const MessageExclusionsScreen(),
         ),
         trailing: mxCount > 0 ? '$mxCount' : null,
@@ -258,7 +258,7 @@ class _CommsScreenState extends State<CommsScreen> {
     }
     if (m.id == 'telegram' && _channels != null) {
       final n = _channels!.reach[DeliveryChannel.telegram];
-      if (n != null) return n == 0 ? tl('ماكو مشترك مربوط بعد — اربطهم من هنا') : tl('{0} مشترك مربوط', [n]);
+      if (n != null) return n == 0 ? tl('لا يوجد مشترك مربوط بعد — اربطهم من هنا') : tl('{0} مشترك مربوط', [n]);
     }
     return m.subtitle;
   }

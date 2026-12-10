@@ -181,7 +181,7 @@ void main() {
       expect(AiApi.statusFrom(200, {...on, 'voice': true}, AiMode.company)?.voice, isTrue);
     });
 
-    test('ردٌّ بحال «الحساب وحده» لسؤالٍ بجلسة شركة ليس جوابه — ما نعرفه باقٍ (كان يُخفي الصوت و«كيف أسوّي؟»)', () async {
+    test('ردٌّ بحال «الحساب وحده» لسؤالٍ بجلسة شركة ليس جوابه — ما نعرفه باقٍ (كان يُخفي الصوت و«كيف أفعل؟»)', () async {
       AiAssistantState.debugSet(AiStatus.fromJson({...on, 'voice': true}, mode: AiMode.company));
       server.reply('GET', statusPath, 200, {...on, 'ask': false, 'mode': 'account'});
       await AiAssistantState.ensureFresh(force: true);
@@ -231,7 +231,7 @@ void main() {
       expect(AiAssistantState.status!.mode, AiMode.account);
       expect(AiAssistantState.canExplain, isTrue);
       expect(AiAssistantState.visible, isFalse,
-          reason: '«كيف أسوّي؟» لجلسة الشركة وحدها');
+          reason: '«كيف أفعل؟» لجلسة الشركة وحدها');
       company();
       server.reply('GET', statusPath, 200, on);
       await AiAssistantState.ensureFresh();

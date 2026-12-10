@@ -974,7 +974,7 @@ class _WhatsAppSchedulesScreenState extends State<WhatsAppSchedulesScreen> {
           // ٩ ديسمبر: اختيارٌ بلا واتساب (التطبيق و/أو تلغرام) تجري جدولته ولو واتساب الصفحة مفصول (الخادم: getActiveSchedulesNow)
           if (_appOn && !_prefToChoice(current).auto && !_prefToChoice(current).has(DeliveryChannel.whatsapp)) ...[
             const SizedBox(height: 6),
-            Text(tl('بلا واتساب: تشتغل الجدولة حتى لو واتساب الصفحة مفصول'),
+            Text(tl('بلا واتساب: تعمل الجدولة حتى لو كان واتساب الصفحة مفصولاً'),
                 key: const ValueKey('sched-no-wa'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
           ],
         ],

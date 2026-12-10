@@ -159,7 +159,7 @@ class _VpnNowBarState extends State<VpnNowBar> {
   Widget _offer() => Row(children: [
         _circle(LucideIcons.wifiOff300, AppColors.warningOnSoft, AppColors.warningSoftBg),
         const SizedBox(width: Sp.sm),
-        Expanded(child: _texts(tl('أنت خارج شبكتك'), tl('افحص {0} عبر الـVPN — يرجع مباشر وحده لمّا ترجع', [_what]))),
+        Expanded(child: _texts(tl('أنت خارج شبكتك'), tl('افحص {0} عبر الـVPN — يعود مباشراً تلقائيّاً حين تعود', [_what]))),
         _primary(tl('تشغيل VPN'), LucideIcons.shieldCheck300, () => VpnNow.enterMode(from: widget.kind)),
         _close(() => VpnNow.dismiss(widget.kind)),
       ]);
@@ -212,7 +212,7 @@ class _VpnNowBarState extends State<VpnNowBar> {
               child: CircularProgressIndicator(strokeWidth: 2.6, color: AppColors.brandAccent),
             ),
             const SizedBox(width: Sp.sm + 2),
-            Expanded(child: _texts(job.line ?? tl('يتّصل بالـVPN…'), stop ? tl('الفحص عبر الـVPN — يرجع مباشر لمّا ترجع لشبكتك') : job.sub)),
+            Expanded(child: _texts(job.line ?? tl('يتّصل بالـVPN…'), stop ? tl('الفحص عبر الـVPN — يعود مباشراً حين تعود إلى شبكتك') : job.sub)),
             if (stop) _stop(),
           ]),
           const SizedBox(height: Sp.sm),

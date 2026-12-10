@@ -56,7 +56,7 @@ class _AutoActivateScreenState extends State<AutoActivateScreen> {
     final l = _res?.data;
     final out = await showAutoActivateSheet(context, idx: r.idx, title: r.display, current: r, notifyDaysMax: l?.notifyDaysMax ?? 30, frozen: l?.frozen ?? false);
     if (out == null || !mounted) return;
-    unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('انحفظ التفعيل التلقائي')));
+    unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('حُفظ التفعيل التلقائي')));
     unawaited(_load());
   }
 
@@ -105,7 +105,7 @@ class _AutoActivateScreenState extends State<AutoActivateScreen> {
         return (a.nextAt ?? DateTime(2100)).compareTo(b.nextAt ?? DateTime(2100));
       });
     return [
-      Text(tl('مشتركون يتفعّلون وحدهم بموعدهم بالدفع اللي اخترته، ويوصلك إشعار قبلها. تضبطه من صفحة المشترك ← «التفعيل التلقائي».'),
+      Text(tl('مشتركون يُفعَّلون تلقائيّاً في موعدهم بطريقة الدفع التي اخترتها، ويصلك إشعار قبله. تضبطه من صفحة المشترك ← «التفعيل التلقائي».'),
           style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
       const SizedBox(height: Sp.md),
       if (rules.isEmpty)

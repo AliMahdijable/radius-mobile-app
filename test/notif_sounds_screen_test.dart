@@ -100,6 +100,6 @@ void main() {
     await t.pumpAndSettle();
     expect(tests, ['store']);
     expect(saved.last.toneOf(kSoundCategories.firstWhere((c) => c.id == 'store')), 'harp');
-    expect(find.textContaining('يوصلك بعد ٥ ثواني'), findsOneWidget);
+    expect(find.textContaining('يصلك بعد ٥ ثوانٍ'), findsOneWidget);
   });
 }

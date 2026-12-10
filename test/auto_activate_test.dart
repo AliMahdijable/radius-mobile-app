@@ -16,7 +16,7 @@ import 'sim_el/sim_harness.dart';
 ///   • النصوص: الموعد بتوقيت بغداد، سطر الحال وآخر نتيجة.
 ///   • صفحة المشترك: زرّ «التفعيل التلقائي» بموعده حين الميزة مفتوحة ⇒ الورقة ⇒ الحفظ بجسمه (الدفع، الإشعار قبل كم يوم)؛ الموظّف بلا
 ///     صلاحيّته يراه مقفلاً حين الميزة مفتوحة؛ مطفأةٌ ⇒ لا زرّ.
-///   • الورقة: التحقّق (جزئيّ بلا مبلغ، أيّامٌ فوق الحدّ ⇒ لا حفظ)، «ألغِ هالمرّة»، «إيقاف».
+///   • الورقة: التحقّق (جزئيّ بلا مبلغ، أيّامٌ فوق الحدّ ⇒ لا حفظ)، «ألغِ هذه المرّة»، «إيقاف».
 ///   • الشاشة: كلّ المجدولين مرتّبين، وإشعار «تفعيل تلقائي» يفتحها.
 Map<String, Object?> _row() => {
       'idx': '4411',
@@ -79,8 +79,8 @@ void main() {
       expect(aaHeadline(r).ok, isTrue);
       expect(aaLastText(r), 'آخر مرّة: تمّ التفعيل — تم التفعيل');
       expect(aaHeadline(AaRule.fromJson(_rule(skipped: true))).text, startsWith('ألغيته لهالمرّة'));
-      expect(aaHeadline(AaRule.fromJson(_rule(nextAt: null))).text, 'ينتظر تفعيلك اليدويّ — بعده يرجع تلقائياً');
-      expect(aaLastText(AaRule.fromJson(_rule(lastStatus: 'unknown', lastMessage: 'x'))), 'آخر مرّة: غير مؤكَّد — تأكّد من انتهائه قبل ما تفعّله بيدك');
+      expect(aaHeadline(AaRule.fromJson(_rule(nextAt: null))).text, 'ينتظر تفعيلك اليدويّ — ثمّ يعود تلقائيّاً');
+      expect(aaLastText(AaRule.fromJson(_rule(lastStatus: 'unknown', lastMessage: 'x'))), 'آخر مرّة: غير مؤكَّد — تأكّد من انتهائه قبل أن تفعّله يدويّاً');
       expect(aaNotifyLabel(0), 'قبل التفعيل بـ٣ ساعات');
       expect(aaNotifyLabel(3), 'قبله بـ3 أيّام');
       expect(AaPayment.debt.wire, 'non-cash');
@@ -211,7 +211,7 @@ void main() {
     await close(t);
   });
 
-  testWidgets('«ألغِ هالمرّة» و«إيقاف» من الورقة', (t) async {
+  testWidgets('«ألغِ هذه المرّة» و«إيقاف» من الورقة', (t) async {
     serve(on: true, rules: [_rule()]);
     await openDetail(t);
     await openMoreTo(t, tile());
@@ -273,7 +273,7 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     final y = [for (final k in ['1', '2', '3']) t.getTopLeft(find.byKey(ValueKey('aa-row-$k'))).dy];
     expect(y[0] < y[1] && y[1] < y[2], isTrue, reason: '$y');
-    expect(find.text('آخر مرّة: غير مؤكَّد — تأكّد من انتهائه قبل ما تفعّله بيدك'), findsOneWidget);
+    expect(find.text('آخر مرّة: غير مؤكَّد — تأكّد من انتهائه قبل أن تفعّله يدويّاً'), findsOneWidget);
     await t.tap(find.byKey(const ValueKey('aa-row-1')));
     await t.pump();
     await t.pump(const Duration(seconds: 1));

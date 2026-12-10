@@ -13,7 +13,7 @@ import 'package:rad_mysvcs/services/ai_consent.dart';
 import '../text_crush_test.dart' show findCrushedText;
 import 'sim_harness.dart';
 
-/// المساعد الذكيّ (3.0.4) — نافذة «اشرحلي»/«كيف أسوّي؟» وزرّ «اشرحلي» في
+/// المساعد الذكيّ (3.0.4) — نافذة «اشرحلي»/«كيف أفعل؟» وزرّ «اشرحلي» في
 /// إشعار الخطأ، كما يراها المدير: بالعربيّة وبخطّ التطبيق، بعرضَي ٣٢٠ و٣٩٠
 /// وبالوضعين، أمام خادمٍ وهميّ (لا نداء للنموذج ولا للشبكة).
 ///
@@ -67,7 +67,7 @@ const _on = <String, dynamic>{
     'شلون أغيّر باقة مشترك فعّال؟',
     'شلون أربط الواتساب؟',
   ],
-  'slogan': 'أوّل نظام وكلاء بالعراق بيه مساعد ذكي',
+  'slogan': 'أوّل نظام وكلاء في العراق فيه مساعدٌ ذكيّ',
   'disclaimer': 'المساعد يشرح ويرشد فقط — ما ينفّذ أيّ عمليّة',
 };
 
@@ -230,7 +230,7 @@ void main() {
     await openAsk(t, v);
     expect(find.byType(AssistantConsentSheet), findsOneWidget);
     expect(find.text('موافق، كمّل'), findsOneWidget);
-    expect(find.text('مو هسه'), findsOneWidget);
+    expect(find.text('ليس الآن'), findsOneWidget);
     expect(server.requests.where((r) => r.method == 'POST'), isEmpty,
         reason: 'لا طلب قبل الموافقة');
     await _check(t, v, 'consent', shot: shot);

@@ -86,7 +86,7 @@ class VpnNowJob extends ChangeNotifier {
     startedAt = VpnNow.now();
     phase = VpnBarPhase.running;
     line = tl('يتّصل بالـVPN…');
-    sub = tl('تقدر تطلع من الشاشة — الفحص يكمل');
+    sub = tl('يمكنك الخروج من الشاشة — الفحص يكتمل');
     value = null;
     done = total = 0;
     result = null;
@@ -135,7 +135,7 @@ class VpnNowJob extends ChangeNotifier {
     startedAt = VpnNow.now();
     phase = VpnBarPhase.running;
     line = tl('يتّصل بالـVPN…');
-    sub = tl('تقدر تطلع من الشاشة — الفحص يكمل');
+    sub = tl('يمكنك الخروج من الشاشة — الفحص يكتمل');
     value = null;
     done = total = 0;
     result = null;

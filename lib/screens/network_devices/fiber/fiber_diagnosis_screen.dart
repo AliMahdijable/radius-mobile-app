@@ -238,15 +238,15 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
       case FiberVerdictKind.router:
         if (hasPhone) {
           actions.add((tl('أرسل له خطوات إعادة التشغيل'), LucideIcons.messageCircle300, () => wa(
-              'مشتركنا العزيز، الخطّ عندك سليم. رجاءً أطفئ الراوتر دقيقة ثمّ شغّله، وإذا ما رجع النت تأكّد من سلك الراوتر وابلغنا.')));
+              'مشتركنا العزيز، الخطّ عندك سليم. رجاءً أطفئ الراوتر دقيقةً ثمّ شغّله، وإن لم يعد الإنترنت فتأكّد من سلك الراوتر وأبلغنا.')));
         }
         actions.add((tl('افتح وضع الفنّي'), LucideIcons.wrench300, tech));
       case FiberVerdictKind.fiberHome:
       case FiberVerdictKind.onuDown:
         actions.add((tl('وضع الفنّي'), LucideIcons.wrench300, tech));
-        if (hasPhone) actions.add((tl('طمئِن المشترك'), ChannelIcons.whatsapp, () => wa('مشتركنا العزيز، شفنا الخلل بخطّك والفنّي راح يتواصل وياك قريباً.')));
+        if (hasPhone) actions.add((tl('طمئِن المشترك'), ChannelIcons.whatsapp, () => wa('مشتركنا العزيز، وجدنا الخلل في خطّك وسيتواصل معك الفنّي قريباً.')));
       case FiberVerdictKind.power:
-        if (hasPhone) actions.add((tl('طمئِنه بالواتساب'), ChannelIcons.whatsapp, () => wa('مشتركنا العزيز، جهاز الإنترنت عندك مطفأ لانقطاع الكهرباء. يرجع النت وحده لمّا ترجع الكهرباء.')));
+        if (hasPhone) actions.add((tl('طمئِنه بالواتساب'), ChannelIcons.whatsapp, () => wa('مشتركنا العزيز، جهاز الإنترنت عندك مطفأ لانقطاع الكهرباء. يعود الإنترنت تلقائيّاً حين تعود الكهرباء.')));
       case FiberVerdictKind.outage:
         final e = _m.outages.where((x) => onu != null && x.onuKeys.contains(onu.key)).firstOrNull;
         if (e != null) {
@@ -259,7 +259,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
           actions.add((tl('افتح صفحة المشترك'), LucideIcons.userRound300,
               () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub)))));
         }
-        if (hasPhone) actions.add((tl('أرسل له تذكيراً'), LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، اشتراكك منتهي. جدّده حتى يرجع النت.')));
+        if (hasPhone) actions.add((tl('أرسل له تذكيراً'), LucideIcons.messageCircle300, () => wa('مشتركنا العزيز، اشتراكك منتهٍ. جدّده ليعود الإنترنت.')));
       case FiberVerdictKind.weakLight:
         actions.add((tl('افتح وضع الفنّي'), LucideIcons.wrench300, tech));
       case FiberVerdictKind.allGood:
@@ -339,7 +339,7 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
       FiberStepState.ok => (AppTone.success, LucideIcons.check300, tl('سليم')),
       FiberStepState.bad => (AppTone.danger, LucideIcons.x300, tl('فيه مشكلة')),
       FiberStepState.warn => (AppTone.warning, LucideIcons.triangleAlert300, tl('انتبه')),
-      FiberStepState.skip => (AppTone.neutral, LucideIcons.minus300, tl('ما ينفحص الآن')),
+      FiberStepState.skip => (AppTone.neutral, LucideIcons.minus300, tl('لا يُفحص الآن')),
     };
     return Semantics(
       label: tl('{0}، {1}، {2}', [s.title, word, s.detail]),
@@ -461,10 +461,10 @@ class _FiberDiagnosisScreenState extends State<FiberDiagnosisScreen> {
     final text = others.isEmpty
         ? tl('ما في أجهزة ثانية مسندة لهذا الصندوق.')
         : (!me.online && up == others.length
-            ? tl('{0} من {1} تعمل وجهازه وحده منقطع، يعني المشكلة عنده مو بالصندوق.', [FiberText.devices(up), others.length])
+            ? tl('{0} من {1} تعمل وجهازه وحده منقطع، أي أنّ المشكلة عنده لا في الصندوق.', [FiberText.devices(up), others.length])
             : (!me.online && up == 0
-                ? tl('كلّ أجهزة الصندوق منقطعة، يعني الخلل بالصندوق أو قبله.')
-                : (me.online && up == others.length ? tl('كلّ أجهزة الصندوق تعمل، فالشبكة لحدّ بيته سليمة.') : tl('{0} من {1} من جيرانه تعمل.', [up, others.length]))));
+                ? tl('كلّ أجهزة الصندوق منقطعة، أي أنّ الخلل في الصندوق أو قبله.')
+                : (me.online && up == others.length ? tl('كلّ أجهزة الصندوق تعمل، فالشبكة حتى بيته سليمة.') : tl('{0} من {1} من جيرانه تعمل.', [up, others.length]))));
     return Padding(
       padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, 0),
       child: FiberCard(

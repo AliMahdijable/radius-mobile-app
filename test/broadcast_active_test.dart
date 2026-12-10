@@ -204,7 +204,7 @@ void main() {
           await t.tap(find.byKey(const ValueKey('channel-app')));
           await settle(t);
         }
-        expect(find.textContaining(appOn ? 'يوصل بـالتطبيق وحده' : 'تلغرام للي رابطه'), findsOneWidget);
+        expect(find.textContaining(appOn ? 'يصل عبر التطبيق وحده' : 'تلغرام للي رابطه'), findsOneWidget);
         await t.enterText(find.byType(TextField).last, 'عرضٌ جديد');
         await settle(t);
         await t.tap(find.byKey(const ValueKey('broadcast-send')));

@@ -232,7 +232,7 @@ class _BoxSheetState extends State<_BoxSheet> {
     final ok = await showConfirmSheet(
       context,
       title: tl('حذف {0}؟', [b.name]),
-      message: tl('أجهزته تصير بلا صندوق، وما تحته يرتفع لما فوقه. المشتركون المربوطون يبقون مربوطين.'),
+      message: tl('أجهزته تصبح بلا صندوق، وما تحته يرتفع إلى ما فوقه. المشتركون المربوطون يبقون مربوطين.'),
       confirmLabel: tl('حذف'),
       icon: LucideIcons.trash2300,
       tone: AppTone.danger,
@@ -459,7 +459,7 @@ class _AssignSheetState extends State<_AssignSheet> {
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _box == null ? tl('اختر صندوقاً') : (over ? tl('الصندوق ما يتّسع') : tl('إسناد {0}', [FiberText.devices(_picked.length)])),
+        label: _box == null ? tl('اختر صندوقاً') : (over ? tl('الصندوق لا يتّسع') : tl('إسناد {0}', [FiberText.devices(_picked.length)])),
         icon: LucideIcons.check300,
         busy: _busy,
         enabled: _box != null && _picked.isNotEmpty && !over,

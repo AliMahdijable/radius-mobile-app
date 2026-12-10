@@ -272,7 +272,7 @@ class _OfficeSectionState extends State<OfficeSection> {
   }
 
   Future<void> _removePhoto(int id) async {
-    if (!await _confirm(tl('حذف الصورة؟'), tl('تنحذف من صور المكتب عند مشتركيك.'), tl('حذف'))) return;
+    if (!await _confirm(tl('حذف الصورة؟'), tl('تُحذف من صور المكتب عند مشتركيك.'), tl('حذف'))) return;
     setState(() => _busyPhoto = id);
     final r = await PortalOfficeApi.removePhoto(id);
     if (!mounted) return;

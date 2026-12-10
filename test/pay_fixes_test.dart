@@ -607,7 +607,7 @@ void main() {
       expect(server.previews, [880100]);
       expect(find.text('تصحيح الدفع'), findsOneWidget, reason: 'عنوان النافذة');
       expect(find.descendant(of: find.byType(SheetRowsGroup), matching: find.text('hussein')), findsOneWidget, reason: 'من سجّله');
-      expect(find.text('شنو الدفع الصحيح لهذا التفعيل؟'), findsOneWidget);
+      expect(find.text('ما الدفع الصحيح لهذا التفعيل؟'), findsOneWidget);
       await shoot(t, s1bSasOwner, 'pay_fix_sheet', phone, server.inner as VisualServer);
 
       // بلا اختيار: التأكيد لا يرسل شيئاً
@@ -617,7 +617,7 @@ void main() {
 
       await t.tap(find.byKey(const ValueKey('payfix-to-debt')));
       await t.pump();
-      expect(find.text('يصير IQD 40,000 ديناً على المشترك.'), findsOneWidget);
+      expect(find.text('يصبح IQD 40,000 ديناً على المشترك.'), findsOneWidget);
       // اسم من سجّله معزولٌ (bidi) داخل الجملة
       expect(_plain('ينقص IQD 40,000 من الصندوق — من حساب hussein.'), findsOneWidget);
       await shoot(t, s1bSasOwner, 'pay_fix_sheet_debt', phone, server.inner as VisualServer);
@@ -665,7 +665,7 @@ void main() {
 
       await t.enterText(find.byKey(const ValueKey('payfix-paid')).first, '10');
       await t.pump();
-      expect(find.text('يصير IQD 15,000 ديناً على المشترك.'), findsOneWidget, reason: '١٠ ⇒ ١٠٬٠٠٠ كما سيحفظها الحقل');
+      expect(find.text('يصبح IQD 15,000 ديناً على المشترك.'), findsOneWidget, reason: '١٠ ⇒ ١٠٬٠٠٠ كما سيحفظها الحقل');
       await shoot(t, s1bSasOwner, 'pay_fix_sheet_partial', phone, server.inner as VisualServer);
       await t.tap(find.text('تأكيد التصحيح'));
       await settle(t, seconds: 2);
@@ -686,9 +686,9 @@ void main() {
       await settle(t, seconds: 1);
       expect(find.textContaining('الساس لم يؤكّد إضافة الدين'), findsOneWidget);
       expect(find.textContaining('إذا زاد IQD 40,000'), findsOneWidget);
-      expect(find.text('انضاف الدين — سجّل التصحيح'), findsOneWidget);
+      expect(find.text('أُضيف الدين — سجّل التصحيح'), findsOneWidget);
       await shoot(t, s1bSasOwner, 'pay_fix_sheet_resolve', phone, server.inner as VisualServer);
-      await t.tap(find.text('انضاف الدين — سجّل التصحيح'));
+      await t.tap(find.text('أُضيف الدين — سجّل التصحيح'));
       await settle(t, seconds: 2);
       expect(server.posts.last.$1, '/api/v2/pay-fixes/31/resolve');
       expect(server.posts.last.$2, {'applied': true});
@@ -704,8 +704,8 @@ void main() {
       expect(find.text('بانتظار حسم'), findsOneWidget);
       await t.tap(_fixButtons().first);
       await settle(t, seconds: 1);
-      expect(find.text('ما انضاف — التفعيل كما كان'), findsOneWidget);
-      await t.tap(find.text('ما انضاف — التفعيل كما كان'));
+      expect(find.text('لم يُضَف — التفعيل كما كان'), findsOneWidget);
+      await t.tap(find.text('لم يُضَف — التفعيل كما كان'));
       await settle(t, seconds: 2);
       expect(server.posts.single.$1, '/api/v2/pay-fixes/44/resolve');
       expect(server.posts.single.$2, {'applied': false});

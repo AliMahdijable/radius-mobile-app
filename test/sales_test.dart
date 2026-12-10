@@ -32,7 +32,7 @@ import 'visual_perm/visual_perm_harness.dart';
 ///     والبيع على الدين لا يُعدّ «إضافة دين» يدويّة. بلا مبيعات ⇒ الأرقام كما كانت حرفيّاً.
 ///   • التسوية: سطر «بيع مواد» وحدّا المبيعات يُعادان مع التسوية.
 ///   • موظّف ايرث لنك: العرض والبيع والموادّ في «موظّف عام»، والإلغاء فرادى.
-///   • التالف والعطلان: خانة العطلان بقيمتها وحسمها (تصلّحت/ما تتصلّح/رجّعتها للمورّد)، والخسارة تُطرح من
+///   • التالف والعطلان: خانة العطلان بقيمتها وحسمها (تصلّحت/ما تتصلّح/أعدتها إلى المورّد)، والخسارة تُطرح من
 ///     الصافيين، وما رجّعه المورّد للصندوق «استرجاع من المورّد»، وإلغاء أيّ حركةٍ يدويّة.
 class _SalesServer implements HttpClientAdapter {
   _SalesServer(this.inner);
@@ -938,7 +938,7 @@ void main() {
       await settle(t, seconds: 1);
       await t.tap(find.text('تالف / معطّل'));
       await settle(t);
-      expect(find.text('شنو صار بيها؟ *'), findsOneWidget);
+      expect(find.text('ماذا حدث لها؟ *'), findsOneWidget);
       final fields = find.descendant(of: find.byType(DesignSheet), matching: find.byType(TextField));
       await t.enterText(fields.at(0), '1');
       await t.enterText(fields.at(1), 'انكسر');
@@ -956,7 +956,7 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('المعطّل: الشارة تفتح الحسم، و«رجّعتها للمورّد» بمبلغٍ يطلب وجهته ثمّ يُرسل refund وrefund_to', (t) async {
+    testWidgets('المعطّل: الشارة تفتح الحسم، و«أعدتها إلى المورّد» بمبلغٍ يطلب وجهته ثمّ يُرسل refund وrefund_to', (t) async {
       final server = _SalesServer(await visualSetUp(s1bSasOwner));
       ApiClient.dio.httpClientAdapter = server;
       await pumpVisual(t, phoneTall, home: (_) => const SalesScreen());
@@ -968,7 +968,7 @@ void main() {
       await settle(t, seconds: 1);
       expect(find.text('المعطّل — راوتر TP-Link C6'), findsOneWidget);
       expect(find.text('اختر ما صار بها'), findsOneWidget);
-      await t.tap(find.text('رجّعتها للمورّد'));
+      await t.tap(find.text('أعدتها إلى المورّد'));
       await settle(t);
       // الأوّل الكمّيّة (مُعبّأةٌ بالعطلان كلّه)، والثاني المبلغ المسترجَع.
       final fields = find.descendant(of: find.byType(DesignSheet), matching: find.byType(TextField));
@@ -997,15 +997,15 @@ void main() {
       await settle(t, seconds: 1);
       await t.tap(find.byTooltip('الحركات').at(1));
       await settle(t, seconds: 1);
-      expect(find.text('رجّعته للمورّد'), findsOneWidget);
+      expect(find.text('أعدته إلى المورّد'), findsOneWidget);
       expect(find.text('خسارة IQD 5,000'), findsOneWidget);
-      expect(find.textContaining('رجّع المورّد IQD 15,000'), findsOneWidget);
+      expect(find.textContaining('أعاد المورّد IQD 15,000'), findsOneWidget);
       expect(find.text('معطّل ← 0'), findsOneWidget, reason: 'المخزون لم يتغيّر ⇒ العمود يعرض المعطّل');
       expect(find.text('المعطّل ← 2'), findsOneWidget);
       await t.tap(find.text('إلغاء الحركة'));
       await settle(t);
       expect(find.textContaining('وتُلغى خسارتها (IQD 5,000)'), findsOneWidget);
-      expect(find.textContaining('ويخرج ما رجّعه المورّد (IQD 15,000)'), findsOneWidget);
+      expect(find.textContaining('ويخرج ما أعاده المورّد (IQD 15,000)'), findsOneWidget);
       await t.enterText(find.byType(TextField).last, 'سُجّلت بالخطأ');
       await settle(t);
       await t.tap(find.text('إلغاء الحركة').last);

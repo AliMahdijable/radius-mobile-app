@@ -1606,7 +1606,7 @@ class _TowerScreenState extends State<TowerScreen> with TickerProviderStateMixin
           ],
           if (a.nameSaysSectorButLink) ...[
             const SizedBox(height: Sp.sm),
-            Text(tl('اسمه «سكتر» لكن عليه طرفٌ واحد، فرسمناه لنك. تقدر تغيّره من «مكان الجهاز».'),
+            Text(tl('اسمه «سكتر» لكن عليه طرفٌ واحد، فرسمناه لنك. يمكنك تغييره من «مكان الجهاز».'),
                 style: AppType.muted(color: AppColors.textMid)),
           ],
           const SizedBox(height: Sp.md),

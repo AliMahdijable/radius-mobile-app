@@ -305,7 +305,7 @@ void main() {
       expect(inKey('bal-stat-remaining', 'مكتمل'), findsOneWidget);
       expect(inKey('bal-stat-remaining', 'منها تسوية 250,000'), findsOneWidget);
       expect(inKey('bal-banner', 'اكتمل مبلغ الشحن — يمكنك إغلاق الفترة'), findsOneWidget);
-      expect(inKey('bal-stat-profit', 'دفعت 250,000 بالتسوية وبعدها ما رجعت'), findsOneWidget);
+      expect(inKey('bal-stat-profit', 'دفعت 250,000 بالتسوية ولم تعُد بعد'), findsOneWidget);
       expect(t.widget<Text>(k('bal-percent')).data, '100%');
       expect(k('bal-unadjust-100'), findsOneWidget);
       expect(k('bal-adjust-1'), findsNothing);
@@ -537,7 +537,7 @@ void main() {
       expect([put.body['amount'], put.body.containsKey('started_at_ms'), put.body['note']], [2500000, false, 'شحنة الشهر']);
       expect(inKey('bal-stat-remaining', 'IQD 750,000'), findsOneWidget);
       await tap(t, k('bal-delete-1'));
-      expect(find.textContaining('حركات المشتركين وديونهم ما تتغيّر'), findsOneWidget);
+      expect(find.textContaining('حركات المشتركين وديونهم لا تتغيّر'), findsOneWidget);
       await t.tap(find.text('حذف').last);
       await settle(t);
       expect(server.lastWrite('DELETE', RegExp(r'/periods/1$')), isNotNull);

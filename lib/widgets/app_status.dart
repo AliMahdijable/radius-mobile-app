@@ -17,7 +17,7 @@ import '../theme/typography.dart';
 String appStateText(AppState s) => switch (s) {
       AppState.on => tl('الإشعارات تعمل'),
       AppState.off => tl('الإشعارات متوقّفة بهاتفه'),
-      AppState.old => tl('نسخة قديمة — ما نعرف حالة الإشعارات'),
+      AppState.old => tl('نسخة قديمة — لا نعرف حالة الإشعارات'),
       AppState.none => tl('ما عنده التطبيق'),
     };
 
@@ -368,7 +368,7 @@ class _AppStatusSummaryCardState extends State<AppStatusSummaryCard> {
             ]),
             const SizedBox(height: Sp.sm),
             Text(
-              tl('الحال حسب آخر مرّة فتح المشترك التطبيق. «نسخة قديمة» ما تبلّغنا بحالها — تنعرف لمن يحدّث ويفتحه.'),
+              tl('الحال حسب آخر مرّة فتح المشترك التطبيق. «نسخة قديمة» لا تبلّغنا بحالها — تُعرف حين يحدّث التطبيق ويفتحه.'),
               style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5),
             ),
           ]),

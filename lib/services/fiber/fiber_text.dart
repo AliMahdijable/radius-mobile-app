@@ -120,7 +120,7 @@ class FiberText {
     required FiberLayout layout,
     FiberPonTree? tree,
   }) {
-    if (kind == FiberEventKind.power) return tl('الأجهزة انطفأت لانقطاع الكهرباء — ما يحتاج فنّياً');
+    if (kind == FiberEventKind.power) return tl('الأجهزة انطفأت لانقطاع الكهرباء — لا يحتاج فنّياً');
     switch (scope) {
       case FiberEventScope.box:
         final path = tree?.pathTo(boxId ?? 0) ?? const [];
@@ -146,7 +146,7 @@ class FiberText {
         .replaceFirst('عطل · ', '');
     final dur = e.endedAt == null ? '' : tl(' بعد {0}', [duration(e.endedAt!.difference(e.startedAt))]);
     return (
-      title: _cap(tl('رجع النت · {0}', [where]), 120),
+      title: _cap(tl('عاد الإنترنت · {0}', [where]), 120),
       body: _cap(tl('رجعت أجهزة العطل ({0}) على {1} ({2}){3}', [devices(e.onuKeys.length), fiberPonDisplay(e.pon), oltName, dur]), 240),
     );
   }

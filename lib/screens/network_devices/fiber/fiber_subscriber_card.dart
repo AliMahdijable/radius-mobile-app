@@ -160,7 +160,7 @@ class _FiberSubscriberCardState extends State<FiberSubscriberCard> {
         : m == null
             ? (tl('الأولت غير موجود'), AppTone.neutral)
             : live == null
-                ? (m.error != null ? tl('ما نوصل للأولت') : tl('يقرأ…'), m.error != null ? AppTone.warning : AppTone.neutral)
+                ? (m.error != null ? tl('لا نصل إلى الأولت') : tl('يقرأ…'), m.error != null ? AppTone.warning : AppTone.neutral)
                 : live.online
                     ? (tl('متّصل'), AppTone.success)
                     : (live.reason == null ? tl('مفصول') : tl('مفصول · {0}', [fiberReasonLabel(live.reason!)]),

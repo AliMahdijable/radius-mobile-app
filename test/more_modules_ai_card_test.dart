@@ -10,7 +10,7 @@ import 'package:rad_mysvcs/services/provider_service.dart';
 
 import 'sim_el/sim_harness.dart';
 
-/// «كيف أسوّي؟» صار زرّاً في الأعلى بكلّ التبويبات (TopActions — test/top_actions_test.dart)، فـ«قوائم أخرى»
+/// «كيف أفعل؟» صار زرّاً في الأعلى بكلّ التبويبات (TopActions — test/top_actions_test.dart)، فـ«قوائم أخرى»
 /// لا تحمل بطاقته بأيّ حال (المالك ٢٠ أكتوبر: «ماله لزوم ليش مخليها بالقوائم الاخرى احنه ضفناها بالاعلى»)،
 /// والمساعد فيها زرّ الأعلى وحده (رأس التبويب) بسؤال حالةٍ واحد.
 void main() {
@@ -65,15 +65,15 @@ void main() {
     ('مطفأ', '2251', null, false, off),
   ]) {
     testWidgets(
-        '${c.$1} ⇒ لا بطاقة «كيف أسوّي؟» في «قوائم أخرى» — المساعد زرّ الأعلى وحده',
+        '${c.$1} ⇒ لا بطاقة «كيف أفعل؟» في «قوائم أخرى» — المساعد زرّ الأعلى وحده',
         (t) async {
       await setUpActor(adminId: c.$2, provider: c.$3, employee: c.$4);
       server.reply('GET', statusPath, 200, c.$5);
       await pumpSim(t, v, home: (_) => const MoreModulesScreen());
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
-      expect(find.text('كيف أسوّي؟', skipOffstage: false), findsNothing,
-          reason: 'لا بطاقة «كيف أسوّي؟» بين البطاقات');
+      expect(find.text('كيف أفعل؟', skipOffstage: false), findsNothing,
+          reason: 'لا بطاقة «كيف أفعل؟» بين البطاقات');
       // المساعد وحده زرّ الأعلى (TopActions في رأس التبويب) — لا أيقونة مساعدٍ خارجه.
       final all = find.byIcon(LucideIcons.sparkles300, skipOffstage: false);
       final top = find.descendant(

@@ -574,7 +574,7 @@ class _ServiceEditorSheetState extends State<ServiceEditorSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(tl('حذف الخدمة؟')),
-        content: Text(tl('«{0}» تنحذف عند كلّ مشتركيك.', [s.name])),
+        content: Text(tl('«{0}» تُحذف عند كلّ مشتركيك.', [s.name])),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tl('تراجع'))),
           TextButton(

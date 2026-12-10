@@ -411,13 +411,13 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('renew-credit-options')), findsOneWidget);
       expect(find.text('لمن لا دين عليه فقط'), findsOneWidget);
-      expect(find.text('كلّ مشتركيك يقدرون يطلبون بالآجل، حتى المديون'), findsOneWidget);
+      expect(find.text('يستطيع كلّ مشتركيك الطلب بالآجل، حتى المدين'), findsOneWidget);
       expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('renew-credit-max-none'))).selected, isTrue);
       await t.ensureVisible(find.byKey(const ValueKey('renew-credit-nodebt-switch')));
       await t.tap(find.byKey(const ValueKey('renew-credit-nodebt-switch')));
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await t.pumpAndSettle();
-      expect(find.text('المشترك المديون لا يقدر يطلب بالآجل حتى يسدّد دينه'), findsOneWidget);
+      expect(find.text('لا يستطيع المشترك المدين الطلب بالآجل حتى يسدّد دينه'), findsOneWidget);
       expect(t.widget<ChoiceChip>(find.byKey(const ValueKey('renew-credit-max-2'))).selected, isTrue, reason: 'ردّ الحفظ');
       await t.ensureVisible(find.byKey(const ValueKey('renew-credit-max-6')));
       await t.tap(find.byKey(const ValueKey('renew-credit-max-6')));

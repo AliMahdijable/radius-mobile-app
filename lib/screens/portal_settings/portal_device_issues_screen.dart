@@ -26,36 +26,36 @@ class DeviceIssueText {
   final bool fixHere;
 
   static DeviceIssueText of(DeviceIssue i) => switch (i.kind) {
-        'no_address' => DeviceIssueText(tl('ما لگينا جهازه — بلا عنوان'),
+        'no_address' => DeviceIssueText(tl('لم نجد جهازه — بلا عنوان'),
             tl('راوتره يتّصل بالاشتراك والنانو خلفه جسر، فلا يظهر لموبايله. اكتب «IP مخصّص» للنانو ويوزره وكلمته.'), LucideIcons.searchX300),
         'port_only' => DeviceIssueText(tl('العنوان منفذٌ وحده'),
-            tl('«:منفذ» يعني آيبي الساس — موبايل المشترك ما يوصله من بيته. اكتب عنوان النانو كاملاً (مثل 10.0.0.5:8080).'), LucideIcons.hash300),
+            tl('«:منفذ» يعني آيبي الساس — لا يصل إليه هاتف المشترك من بيته. اكتب عنوان النانو كاملاً (مثل 10.0.0.5:8080).'), LucideIcons.hash300),
         'address_dead' => DeviceIssueText(
-            tl('عنوان النانو ما يردّ'),
+            tl('عنوان النانو لا يردّ'),
             i.vpn == 'dead'
-                ? tl('ما يردّ حتى من شبكتك — العنوان تبدّل أو الجهاز طافي. صحّح العنوان.')
-                : tl('ما يردّ على عنوانه — تأكّد من العنوان وإنّ الجهاز شغّال.'),
+                ? tl('لا يردّ حتى من شبكتك — تغيّر العنوان أو الجهاز مطفأ. صحّح العنوان.')
+                : tl('لا يردّ على عنوانه — تأكّد من العنوان ومن أنّ الجهاز يعمل.'),
             LucideIcons.unplug300),
         'wrong_password' => DeviceIssueText(
             tl('كلمة الجهاز غلط'), tl('الجهاز رفض اليوزر والكلمة المحفوظين — صحّحهما.'), LucideIcons.keyRound300),
         'need_password' => DeviceIssueText(tl('ما عندنا كلمة الجهاز'),
             tl('أضف يوزر الجهاز وكلمته هنا، أو لنوعه بـ«الاعتمادات».'), LucideIcons.keyRound300),
-        'phone_cant_reach' => DeviceIssueText(tl('يردّ من شبكتك وموبايل المشترك ما وصله'),
-            tl('إذا فحص من بيته: شبكتك ما توصّل المشتركين لعناوين الإدارة. وإذا فحص من برّا، يرجع لمن يرجع للبيت.'), LucideIcons.route300,
+        'phone_cant_reach' => DeviceIssueText(tl('يردّ من شبكتك لكنّ هاتف المشترك لم يصل إليه'),
+            tl('إذا فحص من بيته: شبكتك لا توصل المشتركين إلى عناوين الإدارة. وإذا فحص من خارجها، يعود حين يعود إلى البيت.'), LucideIcons.route300,
             fixHere: false),
         'subscriber_entry' => DeviceIssueText(tl('المشترك كاتب بيانات بنفسه وفشلت'),
             tl('اطلب منه «رجوع لبيانات وكيلك» من زرّ الضبط بتطبيقه.'), LucideIcons.userPen300,
             fixHere: false),
         'locked' => DeviceIssueText(tl('الجهاز قفل الدخول مؤقّتاً'), tl('محاولاتٌ خاطئة سابقة — يرجع بعد دقائق.'), LucideIcons.lock300,
             fixHere: false),
-        'unsupported' => DeviceIssueText(tl('دخلنا بس ما قرأنا'), tl('نوع الجهاز ما نعرف نقرأ قراءاته بعد.'), LucideIcons.circleHelp300,
+        'unsupported' => DeviceIssueText(tl('دخلنا لكن لم نقرأ'), tl('لا نعرف قراءة هذا النوع من الأجهزة بعد.'), LucideIcons.circleHelp300,
             fixHere: false),
-        'wifi_password' => DeviceIssueText(tl('كلمة واي فاي الراوتر ما تظهر'),
+        'wifi_password' => DeviceIssueText(tl('كلمة واي فاي الراوتر لا تظهر'),
             tl('كلمة إدارة الراوتر ناقصة أو غلط — أضفها بـ«الجهاز الثاني» هنا أو بكلمات الراوتر بـ«الاعتمادات».'), LucideIcons.wifiOff300),
-        'wifi_router' => DeviceIssueText(tl('راوتره ما ندعمه لكلمة الواي فاي'),
+        'wifi_router' => DeviceIssueText(tl('لا ندعم راوتره لكلمة الواي فاي'),
             tl('الكلمة تظهر لراوترات TP-Link وTenda.'), LucideIcons.router300,
             fixHere: false),
-        _ => DeviceIssueText(tl('ما ينقرأ جهازه'), '', LucideIcons.circleAlert300, fixHere: false),
+        _ => DeviceIssueText(tl('لا يُقرأ جهازه'), '', LucideIcons.circleAlert300, fixHere: false),
       };
 }
 
@@ -117,7 +117,7 @@ class _PortalDeviceIssuesCardState extends State<PortalDeviceIssuesCard> {
             ? tl('تعذّر الحساب الآن — اضغط للمحاولة')
             : problems == 0
                 ? (r.checked == 0 ? tl('ما فحص أحدٌ من مشتركيك جهازه خلال ٣٠ يوماً') : tl('كلّ أجهزة مشتركيك تنقرأ ✓'))
-                : tl('{0} مشتركاً ما ينقرأ جهازهم أو كلمة راوترهم — السبب والإصلاح', [problems]);
+                : tl('{0} مشتركاً لا يُقرأ جهازهم أو كلمة راوترهم — السبب والإصلاح', [problems]);
     final bad = problems > 0;
     return Padding(
       padding: const EdgeInsets.only(top: Sp.xl),
@@ -271,7 +271,7 @@ class _PortalDeviceIssuesScreenState extends State<PortalDeviceIssuesScreen> {
         _Note(
           key: const ValueKey('dev-issues-wifi-off'),
           icon: LucideIcons.wifi300,
-          text: tl('مفتاح «كلمة الواي فاي» مطفأ بـ«ما يراه مشتركوك» — مشتركوك ما يشوفون كلمة واي فاي راوترهم.'),
+          text: tl('مفتاح «كلمة الواي فاي» مطفأ بـ«ما يراه مشتركوك» — لا يرى مشتركوك كلمة واي فاي راوترهم.'),
         ),
       ],
       const SizedBox(height: Sp.md),
@@ -329,7 +329,7 @@ class _Summary extends StatelessWidget {
           cell(tl('فحصوا'), r.checked, AppColors.textHi, const ValueKey('dev-sum-checked')),
           cell(tl('ينقرأ'), r.okCount, AppColors.success, const ValueKey('dev-sum-ok')),
           cell(tl('بمشكلة'), r.problems, r.problems > 0 ? AppColors.warning : AppColors.textMid, const ValueKey('dev-sum-problems')),
-          cell(tl('فحصوا من برّا البيت'), r.away, AppColors.textMid, const ValueKey('dev-sum-away')),
+          cell(tl('فحصوا من خارج البيت'), r.away, AppColors.textMid, const ValueKey('dev-sum-away')),
         ]),
       ]),
     );

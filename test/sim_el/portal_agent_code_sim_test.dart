@@ -87,7 +87,7 @@ void main() {
     settings(enabled: false);
     server.reply('GET', '/api/v2/portal/logins', 200, {'success': true, 'data': []});
     await open(t, v);
-    expect(find.text('البوابة موقوفة — مشتركوك ما يقدرون يدخلون'),
+    expect(find.text('البوابة موقوفة — لا يستطيع مشتركوك الدخول'),
         findsOneWidget);
     await simCheck(t, v, _shot, 'paused', allow: _allowVariable);
   });

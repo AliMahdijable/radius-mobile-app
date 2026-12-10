@@ -399,7 +399,7 @@ void main() {
       Finder tile(String key) => find.descendant(of: pick, matching: k(key));
       await tap(t, tile('channel-auto'));
       expect(v().auto, isTrue);
-      expect(textOf(t, 'channel-hint'), 'رسالة وحدة لكل مشترك: واتساب، وإذا ما عنده أو فشل يروح لتلغرام، وبعدين التطبيق');
+      expect(textOf(t, 'channel-hint'), 'رسالةٌ واحدة لكلّ مشترك: واتساب، فإن لم يكن لديه أو فشل فتلغرام، ثمّ التطبيق');
       await tap(t, tile('channel-whatsapp'));
       expect(v(), const DeliveryChoice.only({DeliveryChannel.whatsapp}));
       await tap(t, tile('channel-whatsapp'));

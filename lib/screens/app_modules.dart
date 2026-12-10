@@ -546,7 +546,7 @@ List<AppModule> buildAppModules() {
         icon: LucideIcons.calendarClock300,
         tone: AppTone.brand,
         title: AutoActivateScreen.title,
-        subtitle: tl('مشتركون يتفعّلون وحدهم بموعدهم — ويوصلك إشعار قبلها'),
+        subtitle: tl('مشتركون يُفعَّلون تلقائيّاً في موعدهم — ويصلك إشعار قبله'),
         page: AutoActivateScreen.mergedPage,
       ),
     // «طلبات التفعيل» (٤ نوفمبر): طلبات تجديد المشتركين من تطبيقهم بصورة التحويل — حين يُفتح المفتاح العامّ للحساب، ومقفلٌ بمكانه

@@ -452,7 +452,7 @@ class JtpayApi {
           if (confirmRepeat) 'confirm_repeat': true,
         }),
         (b) => JtpayOp.fromJson(b['op']),
-        fallback: 'ما تأكّدنا من التحويل — راجع رصيدك وسجلّ العمليّات قبل ما تعيد',
+        fallback: 'لم نتأكّد من التحويل — راجع رصيدك وسجلّ العمليّات قبل أن تعيد المحاولة',
       );
 
   /// سجلّ عمليّاتنا (`ops`) أو تبويبات الموقع (`recharge` · `credit` · `transfer`).

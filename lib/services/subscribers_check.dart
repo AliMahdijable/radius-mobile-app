@@ -858,7 +858,7 @@ class SubscribersCheck {
   /// «يردّ، ما انقرت مقاييسه» — وبسببه من خادمٍ يعطيه (`err`).
   static String unmeasuredLabel(VpnSubReading r) => switch (r.err) {
         'login_failed' => tl('يردّ، ما انفتح برمزه المحفوظ'),
-        'no_web' => tl('يردّ، واجهة إدارته ما تفتح'),
+        'no_web' => tl('يردّ، لكنّ واجهة إدارته لا تفتح'),
         _ => tl('يردّ، لم تُقرأ مقاييسه'),
       };
 

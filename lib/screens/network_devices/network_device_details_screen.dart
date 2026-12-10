@@ -1682,7 +1682,7 @@ extension _UbntHint on _NetworkDeviceDetailsScreenState {
 extension _MikrotikHint on _NetworkDeviceDetailsScreenState {
   Widget _mikrotikHint() {
     final msg = !_isMikrotikMonitorable(_d)
-        ? tl('اختر API أو SSH أو SNMP للراوتر لتفعيل المراقبة الحيّة — مع API يُجرَّب الويب وSSH تلقائيّاً إن كان منفذه مقفولاً')
+        ? tl('اختر API أو SSH أو SNMP للراوتر لتفعيل المراقبة الحيّة — مع API يُجرَّب الويب وSSH تلقائيّاً إن كان منفذه مقفلاً')
         : (_d.protocol == 'snmp'
             ? tl('أدخل الـcommunity لتفعيل المراقبة الحيّة عبر SNMP')
             : tl('أدخل user/password للراوتر لتفعيل المراقبة الحيّة'));

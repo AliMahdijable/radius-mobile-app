@@ -180,7 +180,7 @@ void main() {
         ),
       );
       expect(t.widget<Text>(find.byKey(const ValueKey('channel-app-off'))).data,
-          '1 من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة — يوصلهم بالصندوق بلا إشعار');
+          '1 ممّن لديهم التطبيق إشعارات هاتفهم متوقّفة — يصلهم في الصندوق بلا إشعار');
       await t.tap(find.byKey(const ValueKey('app-off-names')));
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('app-status-sheet')), findsOneWidget);

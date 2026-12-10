@@ -128,7 +128,7 @@ void main() {
     expect(find.textContaining('07883330099'), findsWidgets);
     await tapText(t, 'فكّ الربط');
     expect(server.calls, ['unlink:confirm']);
-    expect(find.text('انفكّ ربط الرقم — اربط الرقم الجديد هسه'), findsOneWidget);
+    expect(find.text('فُكّ ربط الرقم — اربط الرقم الجديد الآن'), findsOneWidget);
     expect(find.text('غير متصل'), findsWidgets);
   });
 
@@ -160,7 +160,7 @@ void main() {
     final server = await openScreen(t, linked: '9647730830030', connected: false);
     await requestCodeFor(t, '07730830030');
     expect(server.calls, ['code:9647730830030']);
-    expect(find.text('واتساب متّصل أصلاً على هذا الرقم ✅'), findsOneWidget);
+    expect(find.text('واتساب متّصل مسبقاً على هذا الرقم ✅'), findsOneWidget);
     expect(find.text('خطأ'), findsNothing);
   });
 }

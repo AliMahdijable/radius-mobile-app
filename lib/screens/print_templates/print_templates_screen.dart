@@ -138,7 +138,7 @@ class _PrintTemplatesScreenState extends State<PrintTemplatesScreen> {
       final go = await showConfirmSheet(
         context,
         title: tl('الرجوع للتصميم المعتاد'),
-        message: tl('غيّرت خيارات التصميم المعتاد — الحفظ يرجع وصلك من مصمّم السحب والتحريك (الموقع) للتصميم المعتاد. متابعة؟'),
+        message: tl('غيّرت خيارات التصميم المعتاد — الحفظ يُعيد وصلك من مصمّم السحب والتحريك (الموقع) إلى التصميم المعتاد. متابعة؟'),
         confirmLabel: tl('احفظ بالتصميم المعتاد'),
         icon: LucideIcons.layoutGrid300,
         tone: AppTone.warning,

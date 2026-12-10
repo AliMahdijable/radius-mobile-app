@@ -56,7 +56,7 @@ void main() {
         'success': true,
         'alreadyConnected': true,
         'phone': '9647730830030',
-        'message': 'واتساب متّصل أصلاً على هذا الرقم ✅ — ما يحتاج رمز',
+        'message': 'واتساب متّصل مسبقاً على هذا الرقم ✅ — ما يحتاج رمز',
       });
       expect(r.ok, isTrue);
       expect(r.alreadyConnected, isTrue);

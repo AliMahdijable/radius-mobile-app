@@ -89,7 +89,7 @@ class _NotifSoundsScreenState extends State<NotifSoundsScreen> {
         final err = await NotifSoundsHooks.sendTest(cat);
         if (!mounted) return;
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-          content: Text(err ?? tl('يوصلك بعد ٥ ثواني — قفّل الشاشة إذا تريد تسمعه مثل الحقيقي')),
+          content: Text(err ?? tl('يصلك بعد ٥ ثوانٍ — أقفل الشاشة إن أردت سماعه كالحقيقيّ')),
           duration: const Duration(seconds: 4),
         ));
       },
@@ -124,7 +124,7 @@ class _NotifSoundsScreenState extends State<NotifSoundsScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 0, 4, Sp.md),
                   child: Text(
-                    tl('كل نوع بنغمته، حتى تعرف شنو وصلك من صوته. الطلبات تنطق نوعها.'),
+                    tl('لكلّ نوعٍ نغمته، لتعرف ما وصلك من صوته. الطلبات تنطق نوعها.'),
                     style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5),
                   ),
                 ),
@@ -160,7 +160,7 @@ class _NotifSoundsScreenState extends State<NotifSoundsScreen> {
                     key: const ValueKey('sounds-reset'),
                     onPressed: () => _set(NotifSoundPrefs.defaults),
                     icon: Icon(LucideIcons.rotateCcw300, size: 15, color: AppColors.textMid),
-                    label: Text(tl('رجّع الأصوات الافتراضيّة'),
+                    label: Text(tl('استعد الأصوات الافتراضيّة'),
                         style: AppType.label(color: AppColors.textMid).copyWith(fontWeight: FontWeight.w600)),
                   ),
                 ),
@@ -297,13 +297,13 @@ class _PhoneCheck extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     final rows = <(bool, String)>[
       (status.notificationsOn, status.notificationsOn ? tl('الإشعارات مسموحة') : tl('الإشعارات ممنوعة للتطبيق')),
-      (status.soundOn, status.soundOn ? tl('صوت إشعارات التطبيق شغّال') : tl('صوت إشعارات التطبيق مطفي بإعدادات الهاتف')),
+      (status.soundOn, status.soundOn ? tl('صوت إشعارات التطبيق مفعّل') : tl('صوت إشعارات التطبيق متوقّف في إعدادات الهاتف')),
       if (status.breaksThrough != null)
         (
           status.breaksThrough!,
           ios
-              ? (status.breaksThrough! ? tl('الطلبات تعبر وضع «التركيز»') : tl('الطلبات ما تعبر وضع «التركيز»'))
-              : (status.breaksThrough! ? tl('الطلبات تعبر وضع «عدم الإزعاج»') : tl('الطلبات ما تعبر وضع «عدم الإزعاج»')),
+              ? (status.breaksThrough! ? tl('الطلبات تعبر وضع «التركيز»') : tl('الطلبات لا تتجاوز وضع «التركيز»'))
+              : (status.breaksThrough! ? tl('الطلبات تعبر وضع «عدم الإزعاج»') : tl('الطلبات لا تتجاوز وضع «عدم الإزعاج»')),
         ),
     ];
     final allGood = rows.every((r) => r.$1);
@@ -339,7 +339,7 @@ class _PhoneCheck extends StatelessWidget {
                     Text(tl('فحص هاتفك'), style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text(
-                      allGood ? tl('كلشي جاهز حتى ترن الإشعارات') : tl('شغلة بالهاتف تمنع الصوت — صلّحها من هنا'),
+                      allGood ? tl('كلشي جاهز حتى ترن الإشعارات') : tl('إعدادٌ في الهاتف يمنع الصوت — أصلحه من هنا'),
                       style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11.5, height: 1.4),
                     ),
                   ],
@@ -381,7 +381,7 @@ class _PhoneCheck extends StatelessWidget {
                         backgroundColor: AppColors.warningSoftBg,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.pill)),
                       ),
-                      child: Text(tl('صلّح'),
+                      child: Text(tl('أصلِح'),
                           style: AppType.label(color: AppColors.warningOnSoft).copyWith(fontWeight: FontWeight.w700, fontSize: 12.5)),
                     ),
               ),
@@ -463,7 +463,7 @@ class _IosNote extends StatelessWidget {
           const SizedBox(width: Sp.sm),
           Expanded(
             child: Text(
-              tl('بالآيفون: إذا مفتاح الصامت مشغّل ما يرن أي تطبيق، حتى الواتساب. والطلبات تنطق نوعها بأوّل ما توصل.'),
+              tl('في الآيفون: إذا كان مفتاح الصامت مفعّلاً فلا يرنّ أيّ تطبيق، حتى واتساب. والطلبات تنطق نوعها فور وصولها.'),
               style: AppType.muted(color: AppColors.textBody).copyWith(fontSize: 12.5, height: 1.5),
             ),
           ),

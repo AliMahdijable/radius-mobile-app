@@ -10,7 +10,7 @@ import '../../../theme/typography.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «الفائدة» في نافذتي الشحن (الساس: balance_op_sheet، ايرث لنك: el_topup_sheet) — بدون · نسبة ٪ · مبلغ، ثمّ ما يدفعه المدير قبل
-/// التنفيذ سطراً سطراً: الرصيد اللي ينشحن · الفائدة · المجموع على المدير (الآجل: دينٌ في «ديون أخرى») أو المجموع اللي تستلمه نقداً
+/// التنفيذ سطراً سطراً: الرصيد الذي يُشحن · الفائدة · المجموع على المدير (الآجل: دينٌ في «ديون أخرى») أو المجموع الذي تستلمه نقداً
 /// (النقديّ [cash] — ٢١ نوفمبر). كالموقع: TopupFeeField.tsx.
 /// الحقل لا يحمل حالةً: النوع والنصّ عند النافذة، فتُرسل ما يُعرض هنا نفسه.
 class TopupFeeField extends StatelessWidget {
@@ -111,11 +111,11 @@ class TopupFeeField extends StatelessWidget {
                 key: const ValueKey('topup-fee-sum'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _sumRow(tl('الرصيد اللي ينشحن'), base),
+                  _sumRow(tl('الرصيد الذي يُشحن'), base),
                   const SizedBox(height: 4),
                   _sumRow(tl('الفائدة'), amount),
                   const SizedBox(height: 4),
-                  _sumRow(cash ? tl('المجموع اللي تستلمه نقداً') : tl('المجموع على المدير'), base + amount, strong: true),
+                  _sumRow(cash ? tl('المجموع الذي تستلمه نقداً') : tl('المجموع على المدير'), base + amount, strong: true),
                 ],
               ),
             const SizedBox(height: 6),

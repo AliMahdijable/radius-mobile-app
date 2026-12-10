@@ -1197,7 +1197,7 @@ class _TowerTopologyScreenState extends State<TowerTopologyScreen> with SingleTi
           _sectionTitle(tl('لنكات مقترحة · {0}', [list.length])),
           Padding(
             padding: const EdgeInsets.fromLTRB(Sp.lg, 0, Sp.lg, 6),
-            child: Text(tl('أجهزةٌ ترى بعضها على برجين مختلفين — اربطها بنقرة، وتقدر تقلب الاتّجاه بعدها.'),
+            child: Text(tl('أجهزةٌ ترى بعضها على برجين مختلفين — اربطها بنقرة، ويمكنك عكس الاتّجاه بعدها.'),
                 style: AppType.muted(color: AppColors.textMid)),
           ),
           for (final s in list.take(6))

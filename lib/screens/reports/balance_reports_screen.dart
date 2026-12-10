@@ -653,7 +653,7 @@ class BalanceStats extends StatelessWidget {
     final p = period;
     final mg = p.managers;
     final profitSub = p.pocketOutstanding > 0
-        ? tl('دفعت {0} بالتسوية وبعدها ما رجعت', [formatIQD(p.pocketOutstanding)])
+        ? tl('دفعت {0} بالتسوية ولم تعُد بعد', [formatIQD(p.pocketOutstanding)])
         : p.isClosed && p.lateProfit > 0
             ? tl('منها بعد الإغلاق {0}', [formatIQD(p.lateProfit)])
             : p.net < 0
@@ -1231,7 +1231,7 @@ Future<void> confirmBalanceDelete(BuildContext context, BalanceReportsController
     context,
     title: tl('حذف الشحن'),
     subtitle: '${balancePeriodTitle(p)} — ${balanceIqd(p.amount)}',
-    message: tl('تنحذف من هذا التقرير هي وتسوياتها.\nحركات المشتركين وديونهم ما تتغيّر.'),
+    message: tl('تُحذف من هذا التقرير هي وتسوياتها.\nحركات المشتركين وديونهم لا تتغيّر.'),
     confirmLabel: tl('حذف'),
     icon: LucideIcons.trash2300,
     tone: AppTone.danger,
@@ -1428,7 +1428,7 @@ class _BalanceTopupSheetState extends State<BalanceTopupSheet> {
               ),
             ),
             const SizedBox(height: Sp.sm),
-            Text(tl('النظام يحسب من هذا الوقت كلّ تفعيل (نقدي، آجل، جزئي) وتسديد ديونه. بيع الموادّ والمصاريف ما تدخل.'), style: AppType.muted(color: AppColors.textHint)),
+            Text(tl('النظام يحسب من هذا الوقت كلّ تفعيل (نقدي، آجل، جزئي) وتسديد ديونه. بيع الموادّ والمصاريف لا تدخل.'), style: AppType.muted(color: AppColors.textHint)),
           ],
           const SizedBox(height: Sp.lg),
           SheetNoteField(controller: _noteCtrl, hint: tl('ملاحظة (اختياريّ)'), maxLength: 200, enabled: !_busy),
@@ -1583,7 +1583,7 @@ class _BalanceAdjustSheetState extends State<BalanceAdjustSheet> {
           ),
           const SizedBox(height: Sp.lg),
           SheetSection(
-            label: tl('المبلغ اللي تضيفه'),
+            label: tl('المبلغ الذي تضيفه'),
             child: SheetBox(
               focused: _amount > 0,
               child: AmountTextField(key: const ValueKey('bal-adjust-amount'), controller: _amountCtrl, enabled: !_busy, onValue: (_) => setState(() {})),

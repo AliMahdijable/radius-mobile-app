@@ -152,7 +152,7 @@ class FiberDiagnose {
     // ٤. الراوتر والجلسة
     final FiberDiagStep routerStep;
     if (onu != null && !onu.online) {
-      routerStep = FiberDiagStep(tl('الراوتر والاتصال'), FiberStepState.skip, tl('ما يوصل له شي والجهاز مفصول'));
+      routerStep = FiberDiagStep(tl('الراوتر والاتصال'), FiberStepState.skip, tl('لا يصله شيء والجهاز مفصول'));
     } else if (sub == null) {
       routerStep = FiberDiagStep(tl('الراوتر والاتصال'), FiberStepState.skip, tl('تُعرف من جلسة المشترك بالساس'));
     } else if (sub.sessionOnline) {
@@ -160,7 +160,7 @@ class FiberDiagnose {
     } else if (sub.expired || sub.disabled) {
       routerStep = FiberDiagStep(tl('الراوتر والاتصال'), FiberStepState.warn, tl('الراوتر يحاول والساس يرفضه'));
     } else {
-      routerStep = FiberDiagStep(tl('الراوتر والاتصال'), FiberStepState.bad, tl('ماكو جلسة بالساس'));
+      routerStep = FiberDiagStep(tl('الراوتر والاتصال'), FiberStepState.bad, tl('لا توجد جلسة في الساس'));
     }
     final steps = List<FiberDiagStep>.unmodifiable([subStep, onuStep, lightStep, routerStep]);
 
@@ -170,7 +170,7 @@ class FiberDiagnose {
       if (inOutage) {
         return FiberDiagnosis(
           kind: FiberVerdictKind.outage,
-          title: tl('عطلٌ بالمنطقة، مو عنده وحده'),
+          title: tl('عطلٌ في المنطقة، لا عنده وحده'),
           body: tl('جهازه انقطع{0} ضمن عطلٍ جماعيّ على نفس الخطّ. افتح العطل لتعرف مكانه وتبلّغ المتأثرين.', [since]),
           steps: steps,
         );
@@ -180,7 +180,7 @@ class FiberDiagnose {
           return FiberDiagnosis(
             kind: FiberVerdictKind.power,
             title: tl('الكهرباء مقطوعة عنده'),
-            body: tl('الجهاز بعث إشارة انطفاء{0}، يعني انطفأ وماكو عطل بالشبكة. يرجع وحده لمّا ترجع الكهرباء.', [since]),
+            body: tl('الجهاز بعث إشارة انطفاء{0}، أي أنّه انطفأ ولا يوجد عطل في الشبكة. يعود تلقائيّاً حين تعود الكهرباء.', [since]),
             steps: steps,
           );
         case FiberDropReason.fiber:
@@ -191,7 +191,7 @@ class FiberDiagnose {
             kind: FiberVerdictKind.fiberHome,
             title: tl('انقطع الضوء عن بيته'),
             body: tl('الجهاز انقطع{0} بسبب «فقدان ضوء»، {1}'
-                'يعني الخلل بسلك البيت أو وصلته بالصندوق.', [since, neighbours]),
+                'أي أنّ الخلل في سلك البيت أو وصلته بالصندوق.', [since, neighbours]),
             steps: steps,
           );
         case FiberDropReason.other:
@@ -200,7 +200,7 @@ class FiberDiagnose {
           return FiberDiagnosis(
             kind: FiberVerdictKind.onuDown,
             title: tl('جهاز الألياف مفصول'),
-            body: tl('الجهاز انقطع{0} والأولت ما يقول السبب. إذا الكهرباء عنده موجودة فالخلل بالليف أو الوصلة.', [since]),
+            body: tl('الجهاز انقطع{0} والأولت لا يذكر السبب. إن كانت الكهرباء عنده موجودة فالخلل في الليف أو الوصلة.', [since]),
             steps: steps,
           );
       }
@@ -220,7 +220,7 @@ class FiberDiagnose {
         title: onu == null ? tl('لا يوجد ما نفحصه') : tl('جهاز الألياف يعمل'),
         body: onu == null
             ? tl('لا جهاز ولا مشترك معروف — اختر الجهاز أو اربطه بمشترك.')
-            : tl('الجهاز متّصل{0}. {1}، فالاشتراك والجلسة ما نقدر نفحصهم من هنا.', [rx == null ? '' : tl(' وضوءه {0}', [_rxIn(rx)]), subUnknown]),
+            : tl('الجهاز متّصل{0}. {1}، فلا نستطيع فحص الاشتراك والجلسة من هنا.', [rx == null ? '' : tl(' وضوءه {0}', [_rxIn(rx)]), subUnknown]),
         steps: steps,
       );
     }
@@ -230,7 +230,7 @@ class FiberDiagnose {
         title: sub.disabled ? tl('حسابه معطَّل') : tl('اشتراكه منتهي'),
         body: onu == null
             ? tl('الساس رافض الاتصال لحين {0}.', [sub.disabled ? tl('تفعيل الحساب') : tl('التجديد')])
-            : tl('الضوء والجهاز سليمين، بس الساس رافض الاتصال لحين {0}.', [sub.disabled ? tl('تفعيل الحساب') : tl('التجديد')]),
+            : tl('الضوء والجهاز سليمان، لكنّ الساس يرفض الاتصال حتى {0}.', [sub.disabled ? tl('تفعيل الحساب') : tl('التجديد')]),
         steps: steps,
       );
     }
@@ -246,16 +246,16 @@ class FiberDiagnose {
     if (!sub.sessionOnline) {
       return FiberDiagnosis(
         kind: onu == null ? FiberVerdictKind.noOnu : FiberVerdictKind.router,
-        title: onu == null ? tl('ماكو اتّصال من عنده') : tl('المشكلة بالراوتر عند المشترك'),
+        title: onu == null ? tl('لا يوجد اتّصال من عنده') : tl('المشكلة بالراوتر عند المشترك'),
         body: onu == null
-            ? tl('اشتراكه فعّال بس ماكو جلسة. اربط جهاز أليافه حتى نعرف إذا الخلل بالضوء أو بالراوتر.')
-            : tl('الضوء والجهاز سليمين واشتراكه فعّال، بس الراوتر ما اتّصل. أطفئ الراوتر ثمّ شغّله، وتأكّد من كلمة مرور الاتصال.'),
+            ? tl('اشتراكه فعّال لكن لا توجد جلسة. اربط جهاز أليافه لنعرف إن كان الخلل في الضوء أو في الراوتر.')
+            : tl('الضوء والجهاز سليمان واشتراكه فعّال، لكنّ الراوتر لم يتّصل. أطفئ الراوتر ثمّ شغّله، وتأكّد من كلمة مرور الاتصال.'),
         steps: steps,
       );
     }
     return FiberDiagnosis(
       kind: onu == null ? FiberVerdictKind.noOnu : FiberVerdictKind.allGood,
-      title: tl('كلّ شي سليم'),
+      title: tl('كلّ شيءٍ سليم'),
       body: onu == null ? tl('اشتراكه فعّال وهو متّصل الآن.') : tl('الضوء والجهاز والاشتراك سليمة، وهو متّصل الآن.'),
       steps: steps,
     );

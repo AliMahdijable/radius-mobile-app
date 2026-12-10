@@ -188,13 +188,13 @@ void main() {
         _ad(4, 'عرض العيد', state: 'ended', startsIn: -20, endsIn: -6, stats: {'viewers': 498, 'tappers': 77, 'requests': 12}),
       ]));
       await openAds(t);
-      expect(find.text('شغّالة الآن (2)'), findsOneWidget);
+      expect(find.text('تعمل الآن (2)'), findsOneWidget);
       expect(find.text('مجدولة (1)'), findsOneWidget);
       expect(find.text('المنتهية (1)'), findsOneWidget);
       expect(find.text('214 شافوه · 38 ضغطوا · 5 طلب'), findsOneWidget);
       expect(find.text('مشتركو 2 باقة · بلا زرّ'), findsOneWidget);
       expect(find.text('قريب الانتهاء ومنتهي · زرّ: واتساب'), findsOneWidget);
-      expect(find.text('3 من 3 شغّالة'), findsOneWidget);
+      expect(find.text('3 من 3 تعمل'), findsOneWidget);
       final add = t.widget<FilledButton>(find.byKey(const ValueKey('ad-new')));
       expect(add.onPressed, isNull, reason: 'الحدّ ٣ شغّالة (فعّالة + مجدولة)');
       expect(t.takeException(), isNull);
@@ -210,7 +210,7 @@ void main() {
         return SimReply(201, {'success': true, 'ad': listed.first});
       });
       await openAds(t, picked: _prepared());
-      expect(find.text('ما نشرت إعلاناً بعد'), findsOneWidget);
+      expect(find.text('لم تنشر إعلاناً بعد'), findsOneWidget);
       await t.tap(find.text('إعلان جديد'));
       await t.pumpAndSettle();
       // التحقّق قبل الإرسال: الصورة أوّلاً

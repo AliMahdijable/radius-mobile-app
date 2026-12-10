@@ -93,7 +93,7 @@ void main() {
       expect(t, contains('الذاكرة 93٪ — شبه ممتلئة'));
       expect(t, contains('الحرارة 92° — عالية'));
       expect(t, contains('الكهرباء 21.0V — طبيعيّها 23.3V'));
-      expect(t, contains('اشتغل قبل 4 د — انطفى أو أُعيد تشغيله'));
+      expect(t, contains('يعمل منذ 4 د — أُطفئ أو أُعيد تشغيله'));
       expect(t, contains('فقدان حزم 33٪ — الطريق إليه متقطّع'));
       // الحرارة ≥ الحدّ + ١٠ والكهرباء خطأٌ أحمر؛ والأخطر أوّلاً
       expect(r.findings.first.level, CheckLevel.bad);
@@ -1167,7 +1167,7 @@ void main() {
           limits: lim,
           staleAt: now.subtract(const Duration(minutes: 4)),
           now: now);
-      expect(texts(stale), contains('اشتغل قبل 6 د — انطفى أو أُعيد تشغيله'), reason: 'دقيقتان يومها + ٤ عمرها');
+      expect(texts(stale), contains('يعمل منذ 6 د — أُطفئ أو أُعيد تشغيله'), reason: 'دقيقتان يومها + ٤ عمرها');
       expect(stale.uptimeSec, 360);
     });
   });

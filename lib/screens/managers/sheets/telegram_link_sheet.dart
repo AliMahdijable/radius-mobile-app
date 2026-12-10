@@ -139,10 +139,10 @@ class _TelegramLinkSheetState extends State<_TelegramLinkSheet> {
   String get _invite {
     final bot = _bot ?? tl('البوت');
     return tl('مرحبا {0} 👋\n\n'
-        'حتى توصلك إشعارات الشحن والسحب وتسديد الديون على حسابك '
+        'لتصلك إشعارات الشحن والسحب وتسديد الديون على حسابك '
         'مباشرةً عبر تلغرام، افتح الرابط التالي واضغط START:\n\n'
         '{1}\n\n'
-        'خطوة لمرّة واحدة فقط — بعدها الإشعارات توصلك تلقائيّاً من بوت "{2}".', [widget.manager.username, _link ?? '', bot]);
+        'خطوة لمرّة واحدة فقط — بعدها تصلك الإشعارات تلقائيّاً من بوت "{2}".', [widget.manager.username, _link ?? '', bot]);
   }
 
   Future<void> _sendViaWhatsApp() async {
