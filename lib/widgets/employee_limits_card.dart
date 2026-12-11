@@ -333,33 +333,61 @@ class _CapRow extends StatelessWidget {
         : ratio != null && ratio >= 0.85
             ? AppColors.warning
             : AppColors.brand;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
+    final valueText = c == null ? tl('{0} {1} · بلا حدّ', [kCurrencyCode, formatIQD(used)]) : '$kCurrencyCode ${formatIQD(used)} / ${formatIQD(c)}';
+    final labelStyle = AppType.body(color: AppColors.textMid);
+    final valueStyle = AppType.bodyBold(color: blocked ? AppColors.error : AppColors.textHi);
+    final value = Text(valueText, key: const ValueKey('emp-cap-value'), textDirection: TextDirection.rtl, maxLines: 1, style: valueStyle);
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        // ١١ ديسمبر (المالك: «صحله»): «IQD 65,000 / 2,000,000» بجانب اسمه كان يفيض ٨٢ بكسلاً بعرض ٣٢٠ وخطٍّ ١٫٢ ⇒ حين لا يتّسع
+        // السطر لهما ينزل الرقم تحت اسمه بحجمه (والاسم بسطرين)، ولا يُقصّ (يصغر وحده إن لم يتّسع له سطرٌ كامل).
+        final fits = !box.maxWidth.isFinite ||
+            _widthOf(label, labelStyle, dir, scaler) + Sp.sm + _widthOf(valueText, valueStyle, TextDirection.rtl, scaler) <= box.maxWidth;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.body(color: AppColors.textMid))),
-            Text(
-              c == null ? tl('{0} {1} · بلا حدّ', [kCurrencyCode, formatIQD(used)]) : '$kCurrencyCode ${formatIQD(used)} / ${formatIQD(c)}',
-              textDirection: TextDirection.rtl,
-              style: AppType.bodyBold(color: blocked ? AppColors.error : AppColors.textHi),
-            ),
+            if (fits)
+              Row(
+                children: [
+                  Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: labelStyle)),
+                  const SizedBox(width: Sp.sm),
+                  value,
+                ],
+              )
+            else ...[
+              Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: labelStyle),
+              const SizedBox(height: 2),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FittedBox(fit: BoxFit.scaleDown, child: value),
+              ),
+            ],
+            if (ratio != null) ...[
+              const SizedBox(height: 5),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(R.pill),
+                child: LinearProgressIndicator(
+                  value: ratio,
+                  minHeight: 6,
+                  backgroundColor: AppColors.border,
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
+              ),
+            ],
           ],
-        ),
-        if (ratio != null) ...[
-          const SizedBox(height: 5),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(R.pill),
-            child: LinearProgressIndicator(
-              value: ratio,
-              minHeight: 6,
-              backgroundColor: AppColors.border,
-              valueColor: AlwaysStoppedAnimation<Color>(color),
-            ),
-          ),
-        ],
-      ],
+        );
+      },
     );
+  }
+
+  /// عرض نصٍّ بسطرٍ واحد بخطّ الشاشة وتكبيره.
+  static double _widthOf(String s, TextStyle style, TextDirection dir, TextScaler scaler) {
+    final tp = TextPainter(text: TextSpan(text: s, style: style), textDirection: dir, textScaler: scaler, maxLines: 1)..layout();
+    final w = tp.width;
+    tp.dispose();
+    return w;
   }
 }
 

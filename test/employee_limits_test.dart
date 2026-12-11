@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
@@ -309,6 +310,60 @@ void main() {
       expect(find.text('مبالغ محجوزة (غير مؤكَّدة)'), findsOneWidget);
       expect(find.text('التسويات السابقة'), findsOneWidget);
       expect(find.textContaining('سقف الإيرادات النقديّة: IQD 500,000'), findsOneWidget);
+    });
+  });
+
+  // ١١ ديسمبر (المالك: «صحله»): سطر السقف «IQD 65,000 / 2,000,000» بجانب اسمه كان يفيض ٨٢ بكسلاً بعرض ٣٢٠ وخطٍّ ١٫٢.
+  group('سطر السقف بالعرض الضيّق', () {
+    Map<String, dynamic> json() => _statusJson()
+      ..['cash_used'] = 65000
+      ..['cash_in'] = 65000
+      ..['limits'] = {'debt_cap': null, 'cash_cap': 2000000, 'profit_per_op': null}
+      ..['open_debt'] = 35000
+      ..['debt_used'] = 35000;
+    Future<void> pump(WidgetTester t, double width, double scale) async {
+      t.view.physicalSize = Size(width, 1400);
+      t.view.devicePixelRatio = 1.0;
+      addTearDown(t.view.reset);
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pumpWidget(app(Scaffold(
+        body: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: EmployeeLimitsPanel(status: EmployeeLimitStatus.fromJson(json())!, title: 'الفترة الحاليّة'),
+          ),
+        ),
+      )));
+      await t.pumpAndSettle();
+    }
+
+    double dy(WidgetTester t, Finder f) => t.getTopLeft(f).dy;
+
+    testWidgets('٣٢٠ × ١٫٢: الرقم ينزل تحت اسمه بحجمه — لا فيضان ولا قصّ', (t) async {
+      await pump(t, 320, 1.2);
+      expect(t.takeException(), isNull, reason: 'كان: RenderFlex overflowed by 82 pixels');
+      final cash = find.descendant(of: find.byKey(const ValueKey('emp-limits-cash')), matching: find.byKey(const ValueKey('emp-cap-value')));
+      final label = find.descendant(of: find.byKey(const ValueKey('emp-limits-cash')), matching: find.text('الإيرادات النقديّة'));
+      expect(find.descendant(of: cash, matching: find.text('IQD 65,000 / 2,000,000')).evaluate().isNotEmpty || t.widget<Text>(cash).data == 'IQD 65,000 / 2,000,000', isTrue);
+      expect(dy(t, cash), greaterThan(dy(t, label) + 10), reason: 'تحت اسمه');
+      final p = t.renderObject<RenderParagraph>(find.descendant(of: cash, matching: find.byType(RichText)).first);
+      expect(p.didExceedMaxLines, isFalse, reason: 'لا يُقصّ');
+      final right = t.getTopRight(find.byKey(const ValueKey('emp-limits-cash'))).dx;
+      expect(t.getTopRight(cash).dx, lessThanOrEqualTo(right + 0.5), reason: 'داخل حافّته');
+      expect(t.getTopLeft(cash).dx, greaterThanOrEqualTo(t.getTopLeft(find.byKey(const ValueKey('emp-limits-cash'))).dx - 0.5));
+    });
+
+    // خطّ الاختبار يرسم كلّ حرفٍ مربّعاً بعرض حجمه (أعرض من خطّ التطبيق) ⇒ «يتّسع» هنا بعرضٍ أكبر؛ لقطات الخطّ الحقيقيّ بـ٣٩٠ سطرٌ واحد.
+    testWidgets('عرضٌ يتّسع لهما (٧٠٠ × ١٫٠): الرقم بجانب اسمه كما كان', (t) async {
+      await pump(t, 700, 1.0);
+      expect(t.takeException(), isNull);
+      final cash = find.descendant(of: find.byKey(const ValueKey('emp-limits-cash')), matching: find.byKey(const ValueKey('emp-cap-value')));
+      final label = find.descendant(of: find.byKey(const ValueKey('emp-limits-cash')), matching: find.text('الإيرادات النقديّة'));
+      expect((dy(t, cash) - dy(t, label)).abs(), lessThan(8), reason: 'سطرٌ واحد');
+      // «بلا حدّ» للدين بجانب اسمه أيضاً
+      final debt = find.descendant(of: find.byKey(const ValueKey('emp-limits-debt')), matching: find.byKey(const ValueKey('emp-cap-value')));
+      expect(t.widget<Text>(debt).data, contains('بلا حدّ'));
     });
   });
 
