@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'company_route.dart';
 
 /// «حدود الموظّف» (٩ نوفمبر — المالك: «سقف الديون والإيرادات وربح الموظف»).
 ///
@@ -86,9 +87,17 @@ class EmployeeLimitStatus {
     this.note,
     this.handTaken = 0,
     this.toHandOver,
+    this.pages = const [],
+    this.routedWrites,
   });
 
   final int employeeId;
+
+  /// «حساب الموظّف بكلّ شركاته» (١١ ديسمبر): صفحات الشخص (موظّفٌ بأكثر من صفحة — `pages` في ردّ المدير)، وإلّا فارغة.
+  final List<EmployeePersonPage> pages;
+
+  /// في الطلب الموجَّه وحده (`routed_writes`): هل تُقبل «تسوية مع الموظف» لهذه الشركة من صفحةٍ أخرى. null = طلبٌ عاديّ/خادمٌ أقدم.
+  final bool? routedWrites;
 
   /// «حركات الموظف» (١٣ نوفمبر): ما أخذه من النقد الذي بيده في هذه الفترة (سحب، سلفة أو راتب من يده، ناقص ما سدّده) —
   /// للعرض وحده، السقف لا يتغيّر به. صفر من خادمٍ قبله أو حين لا شيء.
@@ -187,6 +196,41 @@ class EmployeeLimitStatus {
       note: raw['note']?.toString(),
       handTaken: EmployeeLimits._n(raw['hand_taken']) ?? 0,
       toHandOver: EmployeeLimits._n(raw['to_hand_over']),
+      pages: (raw['pages'] is List)
+          ? (raw['pages'] as List).map(EmployeePersonPage.fromJson).whereType<EmployeePersonPage>().toList()
+          : const [],
+      routedWrites: raw['routed_writes'] is bool ? raw['routed_writes'] as bool : null,
+    );
+  }
+}
+
+/// صفحةٌ من صفحات الموظّف (صفّه فيها) — من `pages` في ردّ حاله (server/employeeLinks.js pagesFor).
+class EmployeePersonPage {
+  const EmployeePersonPage({required this.employeeId, required this.pageId, this.pageName, this.primary = false, this.current = false, this.active = true});
+  final int employeeId;
+
+  /// معرّف مدير الصفحة بصيغة `MergedCompany.adminId` نفسها.
+  final String pageId;
+  final String? pageName;
+  final bool primary;
+
+  /// صفّ الطلب نفسه (الصفحة المفتوحة).
+  final bool current;
+  final bool active;
+
+  static EmployeePersonPage? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = int.tryParse('${raw['employee_id'] ?? ''}') ?? 0;
+    final page = '${raw['page_id'] ?? ''}'.trim();
+    if (id <= 0 || page.isEmpty) return null;
+    final name = raw['page_name']?.toString().trim();
+    return EmployeePersonPage(
+      employeeId: id,
+      pageId: page,
+      pageName: name == null || name.isEmpty ? null : name,
+      primary: raw['primary'] == true,
+      current: raw['current'] == true,
+      active: raw['active'] != false,
     );
   }
 }
@@ -385,6 +429,10 @@ class EmployeeLimitsApi {
 
   static const _base = '/api/v2/employee-limits';
 
+  /// شركةٌ أخرى من الحساب ⇒ موجَّهٌ لها صراحةً (`CompanyRoute.explicit` — يغلب كلّ قسم)؛ null ⇒ بلا خيارات (كما كان حرفاً).
+  static Options? _routed(String? companyKey) =>
+      companyKey != null && CompanyRoute.keyRe.hasMatch(companyKey) ? CompanyRoute.explicit(companyKey) : null;
+
   static LimitsResult<T> _fail<T>(Object e, String fallback) {
     if (e is DioException) {
       final body = e.response?.data;
@@ -421,9 +469,10 @@ class EmployeeLimitsApi {
   }
 
   /// المدير: موظّفٌ واحد — حدوده وحاله وحجوزاته وآخر تسوياته.
-  static Future<LimitsResult<EmployeeLimitStatus>> get(int id) async {
+  /// [companyKey]: صفّه في شركةٍ أخرى من الحساب («حساب الموظّف بكلّ شركاته» — موجَّهٌ صراحةً)؛ null ⇒ كما كان (بلا خيارات).
+  static Future<LimitsResult<EmployeeLimitStatus>> get(int id, {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id', options: _routed(companyKey));
       final body = r.data ?? const {};
       final s = EmployeeLimitStatus.fromJson(body['data']);
       if (body['success'] != true || s == null) {
@@ -457,9 +506,9 @@ class EmployeeLimitsApi {
     }
   }
 
-  static Future<LimitsResult<SettlementPreview>> preview(int id) async {
+  static Future<LimitsResult<SettlementPreview>> preview(int id, {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id/settlement/preview');
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id/settlement/preview', options: _routed(companyKey));
       final body = r.data ?? const {};
       final p = SettlementPreview.fromJson(body['data']);
       if (body['success'] != true || p == null) {
@@ -472,9 +521,10 @@ class EmployeeLimitsApi {
   }
 
   /// التأكيد بالحدّ والأرقام التي رآها المدير — تغيّرت ⇒ 409 STALE (تُعاد المعاينة).
-  static Future<LimitsResult<EmployeeSettlement>> settle(int id, SettlementPreview p, {String? note, required String idempotencyKey}) async {
+  static Future<LimitsResult<EmployeeSettlement>> settle(int id, SettlementPreview p,
+      {String? note, required String idempotencyKey, String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/settlement', data: {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/settlement', options: _routed(companyKey), data: {
         'cut': p.cut,
         'expected': {
           'cash_in': p.cashIn,

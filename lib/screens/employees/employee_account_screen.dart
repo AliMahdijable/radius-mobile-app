@@ -13,7 +13,9 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/employee_limits_card.dart';
+import '../../widgets/merged_section.dart';
 import 'employee_ledger_widgets.dart';
+import 'employee_person.dart';
 import 'employee_form_kit.dart';
 import '../../core/widgets/money_text.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -48,9 +50,17 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
   LedgerAccount? _a;
   String? _ledgerError;
 
+  /// «حساب الموظّف بكلّ شركاته» (١١ ديسمبر): شركاته في الحساب (المفتوحة أوّلاً) حين له صفحاتٌ أخرى — null ⇒ الشاشة كما كانت.
+  List<PersonCompany>? _person;
+  int _personGen = 0;
+
+  /// الشاشة داخل قسمٍ موجَّه لشركةٍ أخرى («كل الشركات») ⇒ بلا الجمع (صفحات الشخص من منظور المفتوحة وحدها).
+  late final bool _routedHere;
+
   @override
   void initState() {
     super.initState();
+    _routedHere = MergedSection.routeKeyOf(context) != null;
     _load();
   }
 
@@ -77,6 +87,30 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
         _ledgerError = l.data == null ? (l.message ?? tl('تعذّر تحميل حساب الموظف')) : null;
       }
     });
+    _loadPerson();
+  }
+
+  /// شركاته الأخرى (موجَّهةً بمفاتيحها) — بعد المفتوحة، ولا يؤخّرها؛ ردٌّ أقدم من آخر طلبٍ لا يُكتب.
+  Future<void> _loadPerson() async {
+    final s = _s;
+    final gen = ++_personGen;
+    if (s == null || !widget.limitsOn || _routedHere || s.pages.length < 2) {
+      if (_person != null && mounted) setState(() => _person = null);
+      return;
+    }
+    final p = await EmployeePerson.load(s, openAccount: _a, withLedger: widget.ledger != null);
+    if (!mounted || gen != _personGen) return;
+    setState(() => _person = p);
+  }
+
+  Future<void> _settlePerson() async {
+    final p = _person;
+    if (p == null) return;
+    final done = await showEmployeePersonSettleSheet(context, name: _s?.displayName ?? widget.title, companies: p);
+    if (done == true) {
+      if (mounted) showSheetSnack(context, tl('سُوّي حساب الموظف — بدأت فترةٌ جديدة'), isError: false);
+      _load();
+    }
   }
 
   String get _name => _a?.summary.displayName ?? _s?.displayName ?? widget.title;
@@ -212,6 +246,10 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
     final s = _s;
     final a = _a;
     final access = widget.ledger;
+    final person = _person;
+    // شركاته الأخرى التي تُسوّى من هنا (فترةٌ قائمة والتسوية الموجَّهة مفتوحة لها)، والتي فترتها قائمة وتُسوّى من صفحتها وحدها
+    final otherSettle = person?.where((c) => !c.isOpen && c.settleable).toList() ?? const <PersonCompany>[];
+    final otherAway = person?.where((c) => !c.isOpen && !c.settleable && c.status != null && c.status!.started).map((c) => '«${c.name}»').toList() ?? const <String>[];
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -229,6 +267,10 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
                     children: [
                       // «له / عليه»: سلفه وقروضه وراتبه — فوق حدوده وتسويته
                       if (access != null) ...[
+                        if (person != null) ...[
+                          Text(tl('له / عليه في «{0}»', [person.first.name]), style: AppType.bodyBold(color: AppColors.textHi)),
+                          const SizedBox(height: Sp.sm),
+                        ],
                         if (a != null)
                           EmployeeLedgerPanel(
                             account: a,
@@ -243,6 +285,14 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
                             text: _ledgerError ?? tl('تعذّر تحميل حساب الموظف الآن — حاول بعد قليل'),
                             warn: true,
                           ),
+                        // «حساب الموظّف بكلّ شركاته»: «له / عليه» في شركاته الأخرى — للعرض وحده (التسجيل والإلغاء من صفحتها)
+                        for (final c in person ?? const <PersonCompany>[])
+                          if (!c.isOpen && c.account != null) ...[
+                            const SizedBox(height: Sp.xl),
+                            Text(tl('له / عليه في «{0}»', [c.name]), style: AppType.bodyBold(color: AppColors.textHi)),
+                            const SizedBox(height: Sp.sm),
+                            EmployeeLedgerPanel(key: ValueKey('emp-ledger-co-${c.key}'), account: c.account!, companyKey: c.key),
+                          ],
                         if (widget.limitsOn) ...[
                           const SizedBox(height: Sp.xl),
                           Text(tl('حدوده وتسويته معك'), style: AppType.bodyBold(color: AppColors.textHi)),
@@ -265,6 +315,10 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
                         )
                       else
                         EmployeeLimitsPanel(status: s, title: tl('الفترة الحاليّة')),
+                      if (person != null) ...[
+                        const SizedBox(height: Sp.md),
+                        EmployeePersonCard(companies: person),
+                      ],
                       const SizedBox(height: Sp.md),
                       _LimitsSummary(limits: s.limits, onEdit: _editLimits),
                       if (s.holds.isNotEmpty) ...[
@@ -274,7 +328,26 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
                         for (final h in s.holds)
                           _HoldTile(hold: h, onRelease: () => _releaseHold(h)),
                       ],
-                      if (s.started) ...[
+                      if (otherSettle.isNotEmpty) ...[
+                        const SizedBox(height: Sp.lg),
+                        FilledButton.icon(
+                          key: const ValueKey('emp-settle-person'),
+                          onPressed: _settlePerson,
+                          icon: const Icon(LucideIcons.handCoins300, size: 18),
+                          label: Text(tl('تسوية مع الموظف — كلّ الشركات'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.brand,
+                            minimumSize: const Size.fromHeight(50),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
+                          ),
+                        ),
+                        if (s.started)
+                          TextButton(
+                            key: const ValueKey('emp-settle-open'),
+                            onPressed: _settle,
+                            child: Text(tl('تسوية «{0}» وحدها', [person!.first.name]), maxLines: 2, textAlign: TextAlign.center),
+                          ),
+                      ] else if (s.started) ...[
                         const SizedBox(height: Sp.lg),
                         FilledButton.icon(
                           key: const ValueKey('emp-settle-open'),
@@ -288,6 +361,12 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
                           ),
                         ),
                       ],
+                      if (otherAway.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: Sp.xs),
+                          child: Text(tl('تسويته في {0} من صفحتها الآن.', [otherAway.join('، ')]),
+                              key: const ValueKey('emp-settle-away'), style: AppType.micro(color: AppColors.textLow)),
+                        ),
                       if (s.settlements.isNotEmpty) ...[
                         const SizedBox(height: Sp.lg),
                         Text(tl('التسويات السابقة'), style: AppType.bodyBold(color: AppColors.textHi)),

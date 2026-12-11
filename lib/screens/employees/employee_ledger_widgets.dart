@@ -111,9 +111,14 @@ class EmployeeLedgerPanel extends StatelessWidget {
     this.onPayslip,
     this.onVoidMove,
     this.onVoidPayslip,
+    this.companyKey,
   });
   final LedgerAccount account;
   final bool selfView;
+
+  /// «حساب الموظّف بكلّ شركاته» (١١ ديسمبر): حسابه في شركةٍ أخرى من الحساب — للعرض وحده، و«عرض المزيد» للحركات منها (موجَّهٌ)؛
+  /// كشوف رواتبها من صفحتها (لا تُوجَّه). null ⇒ المفتوحة كما كانت.
+  final String? companyKey;
   final VoidCallback? onMove;
   final VoidCallback? onPayslip;
   final void Function(LedgerMove m)? onVoidMove;
@@ -280,7 +285,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
             total: a.movementsTotal,
             idOf: (m) => m.id,
             // الموظّف نفسه يرى ما حمله حسابه وحده (`/me`) — الأقدم عند مديره
-            pager: selfView ? null : (offset, limit) => EmployeeLedgerApi.movements(s.employeeId, offset: offset, limit: limit),
+            pager: selfView ? null : (offset, limit) => EmployeeLedgerApi.movements(s.employeeId, offset: offset, limit: limit, companyKey: companyKey),
             capNote: (n) => tl('هذه أحدث {0} حركة — الأقدم منها عند مديرك.', [n]),
             row: (m) => _LedgerRow(
               key: ValueKey('emp-ledger-move-${m.id}'),
@@ -312,7 +317,7 @@ class EmployeeLedgerPanel extends StatelessWidget {
             items: a.payslips,
             total: a.payslipsTotal,
             idOf: (p) => p.id,
-            pager: selfView ? null : (offset, limit) => EmployeeLedgerApi.payslips(s.employeeId, offset: offset, limit: limit),
+            pager: selfView || companyKey != null ? null : (offset, limit) => EmployeeLedgerApi.payslips(s.employeeId, offset: offset, limit: limit),
             capNote: (n) => tl('هذه أحدث {0} كشف — الأقدم منها عند مديرك.', [n]),
             row: (p) => _LedgerRow(
               key: ValueKey('emp-ledger-slip-${p.id}'),
