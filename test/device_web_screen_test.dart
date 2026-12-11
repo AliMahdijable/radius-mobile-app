@@ -595,6 +595,30 @@ void main() {
       }
     }
 
+    for (final d in [_narrow, _narrowDark, phone]) {
+      testWidgets('النافذة على ${d.size.width.toInt()}${d.dark ? ' داكن' : ''} × 1.2: اسمها الطويل والمضيف والأزرار داخل الشاشة', (t) async {
+        await scale(t, 1.2);
+        final e = await openPage(t, d: d, ip: '192.168.100.254', title: name);
+        _Engine? w;
+        expect(e.cb.onWindow!((cb) => w = _Engine(cb), 'https://192.168.100.254:8443/survey.cgi'), isTrue);
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 600));
+        w!.cb.onStarted('https://192.168.100.254:8443/survey.cgi?iface=ath0&scan=1');
+        w!.cb.onTitle!('Site Survey — Wireless Stations (5 GHz, 40 MHz)');
+        w!.cb.onProgress(35);
+        await t.pump();
+        final title = t.renderObject<RenderParagraph>(find.byKey(const ValueKey('device-web-title')));
+        expect(title.didExceedMaxLines, isFalse, reason: 'اسم النافذة قُصّ');
+        hostFits(t, '192.168.100.254:8443', d.size.width);
+        for (final k in ['device-web-popup-close', 'device-web-popup-refresh']) {
+          final r = t.getRect(find.byKey(ValueKey(k)));
+          expect(r.left >= 0 && r.right <= d.size.width, isTrue, reason: '$k خارج الشاشة');
+        }
+        await _shot(t, 'popup_${d.size.width.toInt()}_${d.dark ? 'dark' : 'light'}');
+        expect(t.takeException(), isNull);
+      });
+    }
+
     for (final d in [_narrow, _narrowDark]) {
       testWidgets('الأوراق على ${d.size.width.toInt()}${d.dark ? ' داكن' : ''} × 1.2: الدخول والسؤال برسالةٍ طويلة', (t) async {
         await scale(t, 1.2);
