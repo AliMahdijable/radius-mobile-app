@@ -125,6 +125,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   bool _activationsLoaded = false;
   bool _debtorsLoaded = false;
   bool _debtsRetry = false;
+
+  /// تعذّر جلب المشتركين في آخر محاولة (١١ ديسمبر — «الداش بورد يبقى بس يحمل»): بلا أرقامٍ قبلها ⇒ «تعذّر» وزرّ إعادة لا دوّارة
+  /// إلى الأبد، ومحاولةٌ تلقائيّة واحدة بعد [_subsRetryDelay].
+  bool _debtorsFailed = false;
+  bool _subsRetry = false;
+  static const _subsRetryDelay = Duration(seconds: 20);
   bool _walletLoaded = false;
 
   /// مطلب 2026-06-12: debounce — أي حركة في صفحة ثانية بتحفّز
@@ -653,6 +659,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         _waLoaded = false;
         _activationsLoaded = false;
         _debtorsLoaded = false;
+        _debtorsFailed = false;
         _walletLoaded = false;
       });
     }
@@ -719,8 +726,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
       setState(() {
         _debtorsLive = r;
         _debtorsLoaded = true;
+        _debtorsFailed = r == null;
         if (r != null) _freshAt = DateTime.now();
       });
+      // تعذّر ولا أرقام: محاولةٌ تلقائيّة واحدة بعد ٢٠ث — الجلب نفسه قد يكمل في الخلفيّة (ذاكرة القائمة) فتأتي فوراً
+      if (r == null && !_subsRetry) {
+        _subsRetry = true;
+        Future.delayed(_subsRetryDelay, () {
+          _subsRetry = false;
+          if (mounted && _debtorsFailed && _debtorsLive == null && (widget.isActive?.value ?? true)) _fetchSubscribers(silent: true);
+        });
+      }
       // نُحدّث عدّاد الجرس (near-expiry + expired-today) من نفس القائمة
       // اللي fetchDebtors شغّلها تواً — بدون طلب شبكة إضافي.
       AlertsService.refresh();
@@ -733,6 +749,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
         });
       }
     });
+  }
+
+  /// «إعادة المحاولة» على بطاقة المشتركين حين تعذّر الجلب: دوّارتها ثمّ القائمة من جديد (الذاكرة بلا قائمةٍ ناجحة أصلاً).
+  void _retrySubscribers() {
+    if (!mounted) return;
+    setState(() {
+      _debtorsLoaded = false;
+      _debtorsFailed = false;
+    });
+    _fetchSubscribers(silent: false);
   }
 
   /// أوّل فتحٍ بعد وصول «أقسام الرئيسيّة»، والمشتركون بدأوا من [initState] (②): ما كان `_refreshLive(silent: false)` يفعله
@@ -953,6 +979,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ? SubscribersCard(
                     stats: _subscribersStats,
                     onOpen: widget.onOpenSubscribers,
+                    failed: _debtorsLoaded && _debtorsFailed && _debtorsLive == null,
+                    onRetry: _retrySubscribers,
                   )
                 : LockedCard(
                     title: 'nav.subscribers'.tr(),
@@ -980,6 +1008,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             debtLocked: !_canSubs,
             balanceHidden: !Sees.balance,
             debtHidden: !Sees.debts,
+            debtFailed: _debtorsLoaded && _debtorsFailed && _debtorsLive == null,
             onOpenDebtors: () => widget.onOpenSubscribers?.call(SubscriberFilter.debtors),
           )
             .animate()

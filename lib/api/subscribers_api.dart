@@ -201,6 +201,12 @@ class _SubsListCache {
   static DateTime? _at;
   static Future<List<Subscriber>?>? _inFlight;
 
+  /// يزيد مع كلّ إسقاطٍ للذاكرة ([invalidate]/[reset]) — ١١ ديسمبر ٢٠٢٦ (المالك: «من يخفي ع نطاق المشتركين يتاخر يلا يحدث الداش
+  /// بورد»): جلبٌ بدأ **قبل** الإسقاط (قبل حفظ «نطاق العرض» أو العمليّة) لا يُنضمّ إليه ولا تُكتب نتيجته — كان [get] يعيد الجلب
+  /// الجاري القديم فتُحفظ قائمةُ ما قبل التغيير ٤٥ ثانية (إخفاءان متتاليان، أو المشتركون ثمّ الديون) والرئيسيّة لا تتحدّث.
+  static int _gen = 0;
+  static int _inFlightGen = -1;
+
   static bool get isFresh => _list != null && _at != null && DateTime.now().difference(_at!) < _ttl;
 
   /// قائمة الشبكة كما هي في الذاكرة إن لم تكن أقدم من [maxAge] — بلا أيّ طلب. نسخة القرص (بلا `_at`) لا تُعدّ.
@@ -218,9 +224,15 @@ class _SubsListCache {
       return Future.value(_list);
     }
     final running = _inFlight;
-    if (running != null) return running;
-    final fresh = _fetch();
+    if (running != null && _inFlightGen == _gen) return running;
+    final gen = _gen;
+    late final Future<List<Subscriber>?> fresh;
+    fresh = _fetch(gen).whenComplete(() {
+      // جلبٌ أقدم انتهى بعد أن بدأ أحدث منه: لا يمسح الأحدث
+      if (identical(_inFlight, fresh)) _inFlight = null;
+    });
     _inFlight = fresh;
+    _inFlightGen = gen;
     return fresh;
   }
 
@@ -229,8 +241,8 @@ class _SubsListCache {
   static DateTime? _servedFromDiskAt;
   static DateTime? get servedFromDiskAt => _servedFromDiskAt;
 
-  static Future<List<Subscriber>?> _fetch() async {
-    try {
+  static Future<List<Subscriber>?> _fetch(int gen) async {
+    {
       // الحسابات الكبيرة (≥ ٥٠٠٠، BigSubscribersApi): لا قائمة كاملة أصلاً — ٨٩ ألفاً ≈ ٩٦ث تتجاوز المهلة، وكانت تُعاد مع
       // كلّ نبضة. شاشة المشتركين والرئيسية والبحث تجلب بالصفحة والملخّص؛ وما سواها يرى «تعذّر» بدل انتظارٍ بلا نهاية أو
       // نسخة قرصٍ قديمة. صفٌّ واحد يحسم (مخزَّنٌ ١٠ دقائق).
@@ -248,9 +260,12 @@ class _SubsListCache {
       final result = await SubscribersApi._loadAllRaw();
       sw.stop();
       if (result != null) {
-        _list = result;
-        _at = DateTime.now();
-        _servedFromDiskAt = null; // طازجٌ من الشبكة
+        // جلبٌ بدأ قبل إسقاطٍ أحدث: نتيجته لمن طلبها وحده — لا تُحفظ فوق ما سيجلبه الأحدث
+        if (gen == _gen) {
+          _list = result;
+          _at = DateTime.now();
+          _servedFromDiskAt = null; // طازجٌ من الشبكة
+        }
         // زمنها يعلّم الحساب «معروفاً ببطئه» (≥ ٣ث) أو يمسحه (< ١٫٥ث) — عدد مشتركيه وحده
         unawaited(KnownSlowList.note(sw.elapsed, result.length));
         // ① حسابٌ قارب حدّ الكبير (≥ ٤٠٠٠ صفّ) ⇒ يُنسى حكم «صغير» فيُسأل الساس قبل القائمة في الفتح القادم (KnownAccountSize)
@@ -275,14 +290,13 @@ class _SubsListCache {
       final disk = await SubscribersOfflineCache.read();
       if (disk == null) return null;
       final revived = disk.rows.map(Subscriber.fromJson).toList();
+      if (gen != _gen) return revived;
       _servedFromDiskAt = disk.at;
       // ⚠️ **لا نضبط `_at`**: النسخة من القرص ليست جلباً حديثاً، ولو
       // عاملناها كذلك لأسكتنا المحاولة التالية ٤٥ ثانية. ونحن نريد
       // العكس تماماً — أن تُعاد المحاولة فور عودة الشبكة.
       _list = revived;
       return revived;
-    } finally {
-      _inFlight = null;
     }
   }
 
@@ -291,6 +305,7 @@ class _SubsListCache {
   static void invalidate() {
     _list = null;
     _at = null;
+    _gen++;
   }
 
   /// مطلب 2026-06-11: يُستدعى عند تسجيل الخروج عشان لا يرى الـadmin
@@ -301,6 +316,7 @@ class _SubsListCache {
     _at = null;
     _inFlight = null;
     _servedFromDiskAt = null;
+    _gen++;
   }
 }
 
