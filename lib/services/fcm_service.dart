@@ -158,6 +158,41 @@ class FcmService {
     return urgentTypes.contains(type) || cat.family != SoundFamily.reminders;
   }
 
+  static final _collapseRe = RegExp(r'^[A-Za-z0-9:_.-]{1,64}$');
+
+  /// مفتاح الطيّ من بيانات الإشعار (`collapse_key` — الخادم ١١ ديسمبر: «إشعارٌ واحد لكلّ مهمّة») أو null.
+  @visibleForTesting
+  static String? collapseKeyOf(Map<String, dynamic> data) {
+    final v = data['collapse_key'];
+    return v is String && _collapseRe.hasMatch(v) ? v : null;
+  }
+
+  /// موضع الإشعار بشريط أندرويد: بمفتاح الطيّ ⇒ (0، المفتاح) — الوسم نفسه الذي يعرض به أندرويد إشعار FCM والتطبيق مغلق
+  /// (notify(tag, 0)) ⇒ الأحدث يحلّ محلّ سابقه مفتوحاً كان التطبيق أو مغلقاً؛ بلا مفتاح ⇒ كما كان (معرّف الرسالة، بلا وسم).
+  @visibleForTesting
+  static ({int id, String? tag}) systemSlotOf(AppNotification n) {
+    final key = collapseKeyOf(n.data);
+    return key == null ? (id: n.id.hashCode & 0x7FFFFFFF, tag: null) : (id: 0, tag: key);
+  }
+
+  /// ما يُرسل لـshow() بأندرويد: الموضع (systemSlotOf) وتفاصيل القناة والوسم — منفصلٌ ليُختبر بلا المكوّن الإضافيّ.
+  @visibleForTesting
+  static ({int id, AndroidNotificationDetails android}) androidNotificationOf(AppNotification n, NotifSoundPrefs sounds) {
+    final cat = categoryOfData(n.data);
+    final slot = systemSlotOf(n);
+    return (
+      id: slot.id,
+      android: AndroidNotificationDetails(
+        cat == null ? channelId : NotifSoundEngine.channelIdOf(cat, sounds),
+        cat == null ? _channelName : cat.title,
+        importance: Importance.high,
+        priority: Priority.high,
+        visibility: NotificationVisibility.public,
+        tag: slot.tag,
+      ),
+    );
+  }
+
   static Future<void> _showSystem(AppNotification n) async {
     final sounds = NotifSoundEngine.instance.current;
     if (!ringsInForeground(n.data, sounds)) return;
@@ -169,19 +204,12 @@ class FcmService {
       final cat = categoryOfData(n.data);
       // القناة تُنشأ بنغمتها قبل أوّل استعمال — وإلّا أنشأها show() بصوت النظام وبقيت كذلك
       if (cat != null) await NotifSoundEngine.instance.ensureSynced();
+      final a = androidNotificationOf(n, sounds);
       await FlutterLocalNotificationsPlugin().show(
-        n.id.hashCode & 0x7FFFFFFF,
+        a.id,
         n.title,
         n.body,
-        NotificationDetails(
-          android: AndroidNotificationDetails(
-            cat == null ? channelId : NotifSoundEngine.channelIdOf(cat, sounds),
-            cat == null ? _channelName : cat.title,
-            importance: Importance.high,
-            priority: Priority.high,
-            visibility: NotificationVisibility.public,
-          ),
-        ),
+        NotificationDetails(android: a.android),
         payload: 'fcm:${n.id}',
       );
     } catch (e) {

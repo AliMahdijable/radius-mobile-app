@@ -329,7 +329,7 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
   }
 }
 
-/// «أنجز الفريق مهمّة» / «تعذّرت مهمّة» (إشعار `field_task`) ⇒ المهمّة نفسها.
+/// إشعار `field_task` (كلّ حدثٍ من الفنّي منذ ١١ ديسمبر: في الطريق، بدأ العمل، أنجز، تعذّر، علّق، ملاحظة) ⇒ المهمّة نفسها.
 Future<bool> openFieldTaskPush(NavigatorState nav, Map<String, String> data) async {
   if (data['type'] != 'field_task') return false;
   final id = int.tryParse(data['task_id'] ?? '');

@@ -103,7 +103,7 @@ final kSoundCategories = <SoundCategory>[
     id: 'field',
     family: SoundFamily.requests,
     title: tl('مهامّ الفريق'),
-    desc: tl('الفنّي أنجز مهمّة أو تعذّرت عليه'),
+    desc: tl('كلّ تحديثٍ من الفنّي على مهامّه'),
     icon: LucideIcons.wrench300,
     phrase: tl('تحديث من الفريق'),
     types: ['field_task'],
