@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart' show SslErrorType, WebResourceErrorType;
+import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart' show SslErrorType, WebResourceErrorType;
 import 'package:rad_mysvcs/screens/network_devices/device_web_inapp.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_windows.dart';
 import 'package:webview_windows/webview_windows.dart' show WebviewPopupWindowPolicy;

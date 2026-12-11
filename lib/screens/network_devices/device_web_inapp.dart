@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart';
 
 import 'device_web_screen.dart';
 
@@ -10,7 +10,8 @@ import 'device_web_screen.dart';
 /// نريد نختار سكتر بالوايرلس ونضغط سكليت وهاي الامور مياخذ اي حدث … حاول تبحث عن متصفح يدعم الاجهزه الحديثه وتسوي بطريقة احترافيه
 /// وخفيفه»).
 ///
-/// متصفّح النظام نفسه (WebView بأندرويد، WKWebView بالآيفون والماك — لا محرّك يُحمَّل مع التطبيق) عبر flutter_inappwebview، وفيه ما
+/// متصفّح النظام نفسه (WebView بأندرويد، WKWebView بالآيفون والماك — لا محرّك يُحمَّل مع التطبيق) عبر flutter_inappwebview (تنفيذات
+/// المنصّات الثلاث وحدها: ويندوز يبقى على [WindowsDeviceWebEngine] بلا إضافةٍ ثانية تنزّل WebView2 SDK آخر)، وفيه ما
 /// كان ينقص webview_flutter: **النوافذ**. ما تفتحه الصفحة (`window.open` — «Select…» لمسح المحطّات في airOS، قوائم الاختيار، رابطٌ
 /// بهدفٍ جديد) يُعرض بنافذةٍ فوقها ([DeviceWebCallbacks.onWindow]) يربطها النظام بفاتحها (`window.opener`) فيصل اختيارها للصفحة،
 /// و`window.close()` يغلقها ([DeviceWebCallbacks.onClose]). والباقي كما كان: الشهادة والدخول ورسائل الصفحة بأوراق التطبيق، والدرع
@@ -23,8 +24,8 @@ class InAppDeviceWebEngine implements DeviceWebEngine {
   /// نافذةٌ فتحتها صفحة ([CreateWindowAction.windowId]) — يربطها النظام بفاتحها ويحمّل طلبها بنفسه (لا [open]).
   final int? windowId;
 
-  InAppWebViewController? _c;
-  final _ready = Completer<InAppWebViewController>();
+  PlatformInAppWebViewController? _c;
+  final _ready = Completer<PlatformInAppWebViewController>();
   String _url = '';
 
   /// يُبنى مرّةً: إعادة بناء الصفحة لا تنشئ متصفّحاً جديداً.
@@ -92,12 +93,14 @@ class InAppDeviceWebEngine implements DeviceWebEngine {
   static bool get _apple =>
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.macOS);
 
-  Widget _build() => InAppWebView(
+  Widget _build() => _SystemWebView(PlatformInAppWebViewWidgetCreationParams(
+        controllerFromPlatform: (c) => c,
         windowId: windowId,
         initialSettings: settings(),
         onWebViewCreated: (c) {
-          _c = c;
-          if (!_ready.isCompleted) _ready.complete(c);
+          final controller = c as PlatformInAppWebViewController;
+          _c = controller;
+          if (!_ready.isCompleted) _ready.complete(controller);
         },
         onLoadStart: (_, u) {
           if (u != null) _url = u.toString();
@@ -143,7 +146,7 @@ class InAppDeviceWebEngine implements DeviceWebEngine {
         },
         onCreateWindow: (_, action) async => _window(action),
         onCloseWindow: (_) => cb.onClose?.call(),
-      );
+      ));
 
   Future<ServerTrustAuthResponse?> _trust(URLAuthenticationChallenge challenge) async {
     if (trusted(challenge.protectionSpace.sslError?.code, apple: _apple)) return null;
@@ -209,5 +212,28 @@ class InAppDeviceWebEngine implements DeviceWebEngine {
     final c = _c;
     if (c == null) return null;
     return c.evaluateJavascript(source: js);
+  }
+}
+
+/// المتصفّح نفسه بلا الحزمة الجامعة: منظر المنصّة يُنشأ مرّةً ويُتلف مع خروجه (كما تفعل `InAppWebView`).
+class _SystemWebView extends StatefulWidget {
+  const _SystemWebView(this.params);
+
+  final PlatformInAppWebViewWidgetCreationParams params;
+
+  @override
+  State<_SystemWebView> createState() => _SystemWebViewState();
+}
+
+class _SystemWebViewState extends State<_SystemWebView> {
+  late final PlatformInAppWebViewWidget _platform = PlatformInAppWebViewWidget(widget.params);
+
+  @override
+  Widget build(BuildContext context) => _platform.build(context);
+
+  @override
+  void dispose() {
+    _platform.dispose();
+    super.dispose();
   }
 }
