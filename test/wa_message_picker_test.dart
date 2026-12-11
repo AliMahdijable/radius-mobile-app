@@ -288,6 +288,66 @@ void main() {
     });
   });
 
+  // «معلومات الوكيل» (١١ ديسمبر — المالك: «تاكد من بقية المتغيرات هم»): المعاينة واليدويّ كانا يُريان {contact} حرفيّاً
+  group('معلومات الوكيل من الكارت', () {
+    const agentInfo = '/api/v2/whatsapp/templates/agent-info';
+    const tplBody = 'مرحباً {firstname}، تم تفعيل اشتراكك\n\n{contact}';
+
+    testWidgets('اليدويّ: {contact} بقيم الحساب كما يملؤها الخادم — لا متغيّر حرفيّاً', (t) async {
+      final fake = fakeLauncher();
+      ManualWaPrefs.enabled.value = true;
+      contacts(null);
+      server.reply('GET', _templates, 200, {'success': true, 'templates': [_tpl('activation_notice', tplBody)]});
+      server.reply('GET', agentInfo, 200, {
+        'success': true,
+        'data': {
+          'available': {'portal': false, 'pay': false, 'contact': true},
+          'portal': {'enabled': true, 'code': null, 'qr_only': false, 'text': null},
+          'pay': {'zaincash': null, 'master': null, 'note': null, 'text': null},
+          'contact': {'phone': '07701234567', 'whatsapp': null, 'telegram': null, 'text': '📞 للتواصل:\nهاتف: 07701234567'},
+        },
+      });
+      server.reply('POST', _send, 200, {'success': true, 'channel': 'app'});
+      await pumpSim(t, _v,
+          home: (_) => simLauncher((ctx) async =>
+              await WhatsAppApi.sendTemplateWithPreview(context: ctx, sub: _sub(), templateType: 'activation_notice')));
+      await t.tap(find.text(simOpenLabel));
+      await settleReal(t);
+      await t.tap(find.text('افتح واتسابي'));
+      await settleReal(t);
+      expect(launchedText(fake.launched.single), 'مرحباً علي حسن، تم تفعيل اشتراكك\n\n📞 للتواصل:\nهاتف: 07701234567');
+      await simDrain(t);
+    });
+
+    testWidgets('تعذّرت قراءتها: التلقائيّ يرسل المتغيّر فيملؤه الخادم، واليدويّ يحذف سطره', (t) async {
+      contacts(null);
+      server.reply('GET', _templates, 200, {'success': true, 'templates': [_tpl('activation_notice', tplBody)]});
+      server.reply('GET', agentInfo, 403, {'success': false, 'message': 'لا صلاحيّة'});
+      server.reply('POST', _send, 200, {'success': true, 'channel': 'whatsapp'});
+      await pumpSim(t, _v,
+          home: (_) => simLauncher((ctx) async =>
+              await WhatsAppApi.sendTemplateWithPreview(context: ctx, sub: _sub(), templateType: 'activation_notice')));
+      await t.tap(find.text(simOpenLabel));
+      await settleReal(t);
+      await t.tap(find.text('إرسال تلقائي'));
+      await settleReal(t);
+      expect(server.bodies('POST', _send).single['message'], 'مرحباً علي حسن، تم تفعيل اشتراكك\n\n{contact}');
+      await simDrain(t);
+
+      final fake = fakeLauncher();
+      ManualWaPrefs.enabled.value = true;
+      await pumpSim(t, _v,
+          home: (_) => simLauncher((ctx) async =>
+              await WhatsAppApi.sendTemplateWithPreview(context: ctx, sub: _sub(), templateType: 'activation_notice')));
+      await t.tap(find.text(simOpenLabel));
+      await settleReal(t);
+      await t.tap(find.text('افتح واتسابي'));
+      await settleReal(t);
+      expect(launchedText(fake.launched.single), 'مرحباً علي حسن، تم تفعيل اشتراكك');
+      await simDrain(t);
+    });
+  });
+
   group('تعبئة القالب من الكارت', () {
     test('{has_debt} و{balance} كالخادم؛ وسطور العمليّة (المدفوع، تاريخ التسديد/التفعيل، مبلغ الحركة) تُحذف لا «0»', () {
       final text = WhatsAppApi.renderForSubscriber(
@@ -295,7 +355,7 @@ void main() {
         'تاريخ الدفع: {payment_date}\nالمبلغ: {amount}\nالباقة: {package_name}',
         _sub(notes: '-35000'),
       );
-      expect(text, 'مرحباً علي حسن\nعليه دين: نعم\nالرصيد: 35,000\nالباقة: Economy');
+      expect(text, 'مرحباً علي حسن\nعليه دين: نعم\nالرصيد: 35,000 IQD\nالباقة: Economy');
       expect(WhatsAppApi.renderForSubscriber('عليه دين: {has_debt}', _sub()), 'عليه دين: لا');
     });
 

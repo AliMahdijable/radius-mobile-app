@@ -104,7 +104,7 @@ class WhatsTemplate {
 /// «معلومات الوكيل» للقوالب (`GET /api/v2/whatsapp/templates/agent-info`، ٧ ديسمبر): أيّ كتلةٍ متاحة ونصّها كما يصل المشترك.
 /// المفاتيح: `portal` (بوّابةٌ مفتوحة برمز الوكيل) · `pay` (زين كاش/ماستر) · `contact` (هاتف/واتساب/تلغرام…).
 class TemplateAgentInfo {
-  const TemplateAgentInfo({required this.available, required this.texts, this.qrOnly = false});
+  const TemplateAgentInfo({required this.available, required this.texts, this.qrOnly = false, this.values = const {}});
 
   static const keys = <String>['portal', 'pay', 'contact'];
 
@@ -115,6 +115,10 @@ class TemplateAgentInfo {
 
   /// فايبر اكس والكِت: الدخول برمز QR بلا رابط.
   final bool qrOnly;
+
+  /// قيمة كلّ متغيّرٍ من [WhatsAppApi.agentInfoTokens] كما يملؤها الخادم لحظة الإرسال (`templateHelper.agentInfoValues`) — الكتل
+  /// الثلاث بنصّ الخادم نفسه، والأجزاء من القيم الخامّة؛ الفارغ يُحذف سطره.
+  final Map<String, String> values;
 
   bool has(String key) => available[key] == true;
   bool get any => keys.any(has);
@@ -131,13 +135,41 @@ class TemplateAgentInfo {
       final t = _waMap(d[k])?['text'];
       texts[k] = available[k]! && t != null ? t.toString().trim() : '';
     }
-    return TemplateAgentInfo(
-      available: available,
-      texts: texts,
-      qrOnly: _waBool(_waMap(d['portal'])?['qr_only']) == true,
-    );
+    final qrOnly = _waBool(_waMap(d['portal'])?['qr_only']) == true;
+    // الأجزاء كـagentInfoValues بالخادم: بلا محارف اتّجاهٍ خفيّة ومشذَّبة؛ الرابط للبوّابة المفتوحة برمزٍ وبلا QR وحده
+    String raw(String block, String field) =>
+        (_waMap(d[block])?[field]?.toString() ?? '').replaceAll(_aiBidi, '').trim();
+    final code = available['portal'] == true && RegExp(r'^\d{6}$').hasMatch(raw('portal', 'code')) ? raw('portal', 'code') : '';
+    final values = <String, String>{
+      '{portal_info}': texts['portal']!,
+      '{portal_link}': code.isNotEmpty && !qrOnly ? 'https://pro.mysvcs.net/mysub/?code=$code' : '',
+      '{pay_methods}': texts['pay']!,
+      '{pay_zaincash}': raw('pay', 'zaincash'),
+      '{pay_master}': raw('pay', 'master'),
+      '{contact}': texts['contact']!,
+      '{support_phone}': raw('contact', 'phone'),
+      '{whatsapp_number}': waLinkOf(raw('contact', 'whatsapp')),
+      '{telegram}': raw('contact', 'telegram'),
+    };
+    return TemplateAgentInfo(available: available, texts: texts, qrOnly: qrOnly, values: values);
+  }
+
+  /// رابط واتساب التواصل كالخادم (`_waLink`): الدوليّ كما هو، والعراقيّ المحلّيّ 07… ⇒ 9647…؛ ناقصٌ أو غير دوليّ ⇒ لا رابط.
+  static String waLinkOf(String? n) {
+    var d = (n ?? '').replaceAll(RegExp(r'\D'), '');
+    if (d.startsWith('00')) d = d.substring(2);
+    if (RegExp(r'^07\d{9}$').hasMatch(d)) {
+      d = '964${d.substring(1)}';
+    } else if (RegExp(r'^7\d{9}$').hasMatch(d)) {
+      d = '964$d';
+    }
+    if (d.startsWith('0') || d.length < 10 || d.length > 15) return '';
+    return 'wa.me/$d';
   }
 }
+
+// محارف الاتّجاه الخفيّة (LRM/RLM/LRE…/LRI…) — كـ_AI_BIDI بالخادم
+final RegExp _aiBidi = RegExp('[\u200E\u200F\u202A-\u202E\u2066-\u2069]');
 
 /// قالبٌ تتغيّر رسالته بـ«أضف معلوماتي للقوالب»: نوعه واسمه وحاله، ونصّه بعد الإضافة بعيّنة مشتركٍ وبمعلومات الحساب.
 class TemplateInfoChange {
@@ -1467,8 +1499,11 @@ class WhatsAppApi {
     // مباشرةً، والمعاينة تُري ما سيصل حرفيّاً (وسيط البوّابة §10).
     // رمز وكيل **شركة المشترك** صراحةً («كل الشركات»، مراجعة 179): بلا مفتاح ⇒ المفتوحة — لا رمز قسم «بوابة المشترك» الظاهر
     // لشركةٍ أخرى (كان يصل مشترك المفتوحة رمزُ غيرها).
+    // «معلومات الوكيل» ({contact} {portal_info} {pay_methods}…، ١١ ديسمبر): بقيم حسابه الآن كما يملؤها الخادم — المعاينة واليدويّ
+    // كانا يُريان المتغيّر حرفيّاً ([fillAgentInfo]؛ التلقائيّ يملؤه الخادم أصلاً).
     final base = await CompanyRoute.pin(sub.companyKey,
-        () async => PortalSettingsApi.fillAgentCode(_renderTemplate(active.first.messageContent, sub, await packageNamesFor(sub))));
+        () async => fillAgentInfo(await PortalSettingsApi.fillAgentCode(
+            _renderTemplate(active.first.messageContent, sub, await packageNamesFor(sub)))));
     // {password}: المعاينة واليدويّ بالكلمة نفسها (تُقرأ بصلاحيّة المدير — اليدويّ لا يمرّ بالخادم)؛ والتلقائيّ يُرسل المتغيّر
     // كما هو فيقرؤها الخادم لحظة الإرسال ولا تُخزَّن في سجلّ الرسائل ([base] أدناه).
     final pw = await passwordOf(base, sub);
@@ -1525,7 +1560,8 @@ class WhatsAppApi {
 
     if (choice.manualMode) {
       // النصّ كما عدّله الوكيل (المالك ٣٠ نوفمبر: «بوضع اليدوي اعطي الوكيل امكانيه يعدل بالرساله كتابه») — وإلّا كما عاينه
-      final text = choice.message ?? rendered;
+      // ما بقي من متغيّرات الخادم بلا قيمة (معلومات الوكيل تعذّرت قراءتها، رمز الوكيل) لا يخرج حرفيّاً من واتسابه ([manualText])
+      final text = manualText(choice.message ?? rendered);
       final ok = context.mounted
           ? await openManualWaEach(context: context, phones: phones, message: text, labels: labels)
           // السياق قد يكون مات أثناء انتظار اختيار المستخدم أعلاه ⇒ الأوّل وحده بلا رسائل.
@@ -1608,8 +1644,8 @@ class WhatsAppApi {
   /// الملفّ (‏«تنبيه المشترك» يركّب أسطر المشاكل أوّلاً ثمّ يملأ الباقي
   /// هنا) فتبقى قائمة المتغيّرات واحدةً لا نسختين.
   static String renderForSubscriber(String body, Subscriber sub,
-          {PackageNames names = PackageNames.empty}) =>
-      _renderTemplate(body, sub, names);
+          {PackageNames names = PackageNames.empty, DateTime? now}) =>
+      _renderTemplate(body, sub, names, now);
 
   /// أسماء باقات حساب المشترك في «بوابة المشترك» — بشركة صفّه في «كل الشركات»، وصفٌّ بلا مفتاح للمفتوحة صراحةً (لا لقسم «بوابة
   /// المشترك» ظاهرٍ لشركةٍ أخرى — مراجعة 179). التعذّر ⇒ لا أسماء (اسم الساس).
@@ -1624,10 +1660,11 @@ class WhatsAppApi {
       RegExp(r'((?:اسم المستخدم|اليوزر|يوزرك|يوزر)[ \t]*[:：]?[ \t]*)\{subscriber_name\}');
 
   static String _renderTemplate(String body, Subscriber sub,
-      [PackageNames names = PackageNames.empty]) {
-    final arabicName = sub.fullName.trim();
+      [PackageNames names = PackageNames.empty, DateTime? now]) {
+    // الجزآن كلٌّ مشذَّب ثمّ بمسافةٍ واحدة — كالخادم حرفاً (لا مسافتان من اسمٍ ينتهي بمسافة)
+    final arabicName = [sub.firstname.trim(), sub.lastname.trim()].where((p) => p.isNotEmpty).join(' ');
     // {subscriber_name} = الاسم العربيّ وإلّا اليوزر (١٧ نوفمبر بكلمة المالك — كالخادم templateHelper.subscriberDisplayName؛
-    // كان اليوزر أوّلاً باتّفاق ٦ أيار). fullName نفسه يعيد اليوزر حين لا اسم.
+    // كان اليوزر أوّلاً باتّفاق ٦ أيار).
     final subscriberName = arabicName.isNotEmpty ? arabicName : sub.username;
     final firstName = arabicName.isNotEmpty ? arabicName : sub.username;
     // السعر والخصم وما بعده من مصدرٍ واحد (١١ ديسمبر — المالك: «السعر 45,000 · وبخصم 5,000 · ليصبح 45,000»؛ كان
@@ -1638,14 +1675,17 @@ class WhatsAppApi {
     // «يخفي» (المالك ٢٦ نوفمبر): سعرٌ غير معروف (لا سعر على الصفّ، أو صفر) ⇒ يُحذف سطر السعر كلّه ([dropPriceLines]) بدل
     // «السعر: 0» للمشترك — كسطر {password} المتعذّرة.
     final priceKnown = price > 0;
-    final priceStr = priceKnown ? formatIQD(price) : '';
+    // المبالغ بصيغة رسائل الخادم («45,000 IQD» — templateHelper.fmtIQD/المجدول)، والصفر «0» كـ«إرسال المعلومات» بالموقع (١١ ديسمبر).
+    final priceStr = priceKnown ? msgIQD(price) : '';
     final discountVal = fixedActive ? 0 : (sub.discount ?? 0).round();
     final saleNow = priceKnown ? (price - (discountVal > 0 ? discountVal : 0)) : 0;
-    final discountedStr = priceKnown ? formatIQD(saleNow < 0 ? 0 : saleNow) : '';
+    final discountedStr = priceKnown ? msgIQD(saleNow < 0 ? 0 : saleNow) : '';
     final debt = sub.balanceAmount < 0 ? sub.balanceAmount.abs().round() : 0;
     final credit = sub.balanceAmount > 0 ? sub.balanceAmount.round() : 0;
-    final remainingDays = sub.remainingDays?.toString() ?? '';
-    final expiry = _formatExpiryArabic(sub.expiration);
+    // الانتهاء والمتبقّي كالخادم (١١ ديسمبر): بتوقيت بغداد «2027/01/06 12:24 مساءً»، والمتبقّي بالأيّام والساعات والدقائق
+    // أو «منتهي» — كان رقم الأيّام وحده من الساس («-3 يوم» لمنتهٍ) وتاريخاً بثوانيه.
+    final remainingDays = remainingForMessage(sub.expiration, sub.remainingDays, now ?? DateTime.now());
+    final expiry = expiryForMessage(sub.expiration);
     final sasPackage = sub.profileName ?? '';
     final vars = <String, String>{
       '{subscriber_name}': subscriberName,
@@ -1660,22 +1700,35 @@ class WhatsAppApi {
       '{package_name}': names.display(sub.profileId, sasPackage) ?? '',
       '{sas_package_name}': sasPackage,
       '{package_price}': priceStr,
-      '{debt_amount}': debt > 0 ? formatIQD(debt) : '0',
-      '{credit_amount}': credit > 0 ? formatIQD(credit) : '0',
-      '{discount_amount}': discountVal > 0 ? formatIQD(discountVal) : '0',
+      '{debt_amount}': debt > 0 ? msgIQD(debt) : '0',
+      '{credit_amount}': credit > 0 ? msgIQD(credit) : '0',
+      '{discount_amount}': discountVal > 0 ? msgIQD(discountVal) : '0',
       '{discounted_price}': discountedStr,
       '{has_debt}': debt > 0 ? 'نعم' : 'لا',
-      // كالخادم (_v2NotifySubscriberWA): الرصيد أو الدين بلا إشارة
-      '{balance}': formatIQD(sub.balanceAmount.abs().round()),
+      // كالخادم (_v2NotifySubscriberWA والبثّ): الرصيد أو الدين بلا إشارة
+      '{balance}': msgIQD(sub.balanceAmount.abs().round()),
       '{username}': sub.username,
     };
     // قوالب كتبت {subscriber_name} بمعنى اليوزر («اسم المستخدم: {subscriber_name}») ⇒ يبقى يوزراً هناك (كالخادم).
     var out = body.replaceAllMapped(_usernameLabelSubName, (m) => '${m[1]}{username}');
     if (!priceKnown) out = dropPriceLines(out);
     out = dropOpLines(out);
+    // «زيادة الآجل» ({credit_fee}) يملؤها التفعيل وحده — من الكارت بلا قيمة ⇒ قاعدة _drop بالخادم (سطرها يُحذف، أو «-» إن حمل غيرها)
+    out = dropUnknownLines(out, const ['{credit_fee}']);
+    out = dropDaysUnit(out, remainingDays);
     vars.forEach((k, v) => out = out.replaceAll(k, v));
-    return out;
+    // ما يفعله الخادم بعد التعبئة وعند الإرسال (templateHelper.fillTemplate + server/iqdText): عملتان متجاورتان «45,000 IQD دينار»
+    // ⇒ الأولى، و«N د.ع» ⇒ «IQD N» — فيصل من واتساب الوكيل (اليدويّ) ما يصل من الخادم حرفاً.
+    return iqdText(dedupeCurrency(out));
   }
+
+  /// مبلغٌ في رسالة المشترك كالخادم (`templateHelper.fmtIQD`): «45,000 IQD» — مقرَّبٌ بلا إشارة.
+  static String msgIQD(num value) => '${formatIQD(value)} IQD';
+
+  static final RegExp _doubleCurrency = RegExp(r'(IQD|د\.ع|دينار)\s*(IQD|د\.ع|دينار)');
+
+  /// عملتان متجاورتان بعد التعبئة (قالبٌ كتب «{package_price} دينار» والقيمة تنتهي بـIQD) ⇒ الأولى وحدها (`fillTemplate` بالخادم).
+  static String dedupeCurrency(String text) => text.replaceAllMapped(_doubleCurrency, (m) => m[1]!);
 
   /// سطر السعر حين لا يُعرف السعر (٢٦ نوفمبر — المالك: «يخفي»): كلّ سطرٍ يحمل `{package_price}` أو `{discounted_price}` يُحذف،
   /// وتُطوى الأسطر الفارغة المتتالية (قاعدة [applyPassword] نفسها). نصٌّ بلاهما لا يُمسّ؛ ولو لم يبقَ إلّا سطر السعر يبقى النصّ كما
@@ -1700,18 +1753,155 @@ class WhatsAppApi {
     return out.trim().isEmpty ? text : out;
   }
 
-  /// '2026/04/25  05:59:00 مساءً' style — v1 normalizes to this so we
-  /// match. Falls back to the raw string if parsing fails.
-  static String _formatExpiryArabic(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return '';
-    final s = raw.trim();
-    final t = DateTime.tryParse(s) ?? DateTime.tryParse(s.replaceAll(' ', 'T'));
+  static final RegExp _tzSuffix = RegExp(r'[Zz]|[+-]\d{2}:\d{2}$');
+  static final RegExp _dateOnly = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+  static final RegExp _dateTime = RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$');
+
+  /// لحظة الانتهاء كالخادم (`templateHelper.parseBaghdadDateTime`): نصٌّ بلا منطقة = بتوقيت بغداد (+03:00)، وبمنطقةٍ كما هو.
+  /// null ⇒ لا يُقرأ. دالّةٌ نقيّة.
+  static DateTime? baghdadInstant(String? raw) {
+    final s = raw?.trim() ?? '';
+    if (s.isEmpty) return null;
+    var n = s;
+    if (!_tzSuffix.hasMatch(s)) {
+      if (_dateOnly.hasMatch(s)) {
+        n = '${s}T00:00:00+03:00';
+      } else if (_dateTime.hasMatch(s)) {
+        n = '${s.replaceFirst(' ', 'T')}+03:00';
+      } else {
+        n = '$s+03:00';
+      }
+    }
+    return DateTime.tryParse(n)?.toUtc();
+  }
+
+  /// تاريخ الانتهاء في رسالة المشترك كالخادم (`formatArabicDateTime` + `slashDates`، المالك ٦ ديسمبر): «2027/01/06 12:24 مساءً» —
+  /// سنة/شهر/يوم بتوقيت بغداد، ساعةٌ من ١٢ بلا صفرٍ قبلها. لا يُقرأ ⇒ النصّ كما جاء (كالمجدول). دالّةٌ نقيّة.
+  static String expiryForMessage(String? raw) {
+    final s = raw?.trim() ?? '';
+    if (s.isEmpty) return '';
+    final t = baghdadInstant(s);
     if (t == null) return s;
+    final b = t.add(const Duration(hours: 3)); // حقول UTC بعد +3 = ساعة بغداد (بلا توقيتٍ صيفيّ)
     String two(int n) => n.toString().padLeft(2, '0');
-    final hour12 = t.hour == 0 ? 12 : (t.hour > 12 ? t.hour - 12 : t.hour);
-    final suffix = t.hour < 12 ? 'صباحاً' : 'مساءً';
-    return '${t.year}/${two(t.month)}/${two(t.day)}  '
-        '${two(hour12)}:${two(t.minute)}:${two(t.second)} $suffix';
+    final h12 = b.hour % 12 == 0 ? 12 : b.hour % 12;
+    return '${b.year}/${two(b.month)}/${two(b.day)} $h12:${two(b.minute)} ${b.hour >= 12 ? 'مساءً' : 'صباحاً'}';
+  }
+
+  /// العدد بتمييزه — نصّ رسالة المشترك بالعربيّة دائماً (لا ترجمة الواجهة؛ [arCount] يتبعها): 1 «يوم» · 2 «يومين» ·
+  /// 3–10 «5 أيام» · 11+ «15 يوماً».
+  static String _arUnit(int n, String one, String two, String few, String many) {
+    if (n == 1) return one;
+    if (n == 2) return two;
+    final r = n % 100;
+    if (r >= 3 && r <= 10) return '$n $few';
+    if (r <= 2) return '$n $one';
+    return '$n $many';
+  }
+
+  /// المتبقّي حتى الانتهاء كالخادم (المجدول و`_v2NotifySubscriberWA`): أيّامٌ وساعاتٌ ودقائق بتوقيت بغداد، «منتهي» لما انتهى،
+  /// «أقل من دقيقة» لما بقي أقلّ منها — والعدد بتمييزه (المالك ١٠ ديسمبر: الفصحى). بلا تاريخ انتهاء ⇒ أيّام الساس إن لم تكن
+  /// سالبة؛ تاريخٌ لا يُقرأ ⇒ فارغ. دالّةٌ نقيّة.
+  static String remainingForMessage(String? expiration, int? remainingDays, DateTime now) {
+    final raw = expiration?.trim() ?? '';
+    if (raw.isEmpty) {
+      return remainingDays != null && remainingDays >= 0 ? (remainingDays == 0 ? '0 يوم' : _arUnit(remainingDays, 'يوم', 'يومين', 'أيام', 'يوماً')) : '';
+    }
+    final exp = baghdadInstant(raw);
+    if (exp == null) return '';
+    final diffMs = exp.millisecondsSinceEpoch - now.millisecondsSinceEpoch;
+    if (diffMs <= 0) return 'منتهي';
+    final totalMinutes = diffMs ~/ 60000;
+    final days = totalMinutes ~/ (60 * 24);
+    final hours = (totalMinutes % (60 * 24)) ~/ 60;
+    final minutes = totalMinutes % 60;
+    final parts = <String>[
+      if (days > 0) _arUnit(days, 'يوم', 'يومين', 'أيام', 'يوماً'),
+      if (hours > 0) _arUnit(hours, 'ساعة', 'ساعتين', 'ساعات', 'ساعة'),
+      if (minutes > 0) _arUnit(minutes, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'),
+    ];
+    return parts.isEmpty ? 'أقل من دقيقة' : parts.join(' و ');
+  }
+
+  static final RegExp _daysUnitAfter =
+      RegExp(r'(\{(?:days_remaining|remaining_days)\})[ \t]*(?:يوماً|يوما|يوم|أيام|ايام)(?![\u0600-\u06FF])');
+  static final RegExp _onlyNumber = RegExp(r'[^\d\s.,\u0660-\u0669]');
+
+  /// «{days_remaining} يوم» في القالب وقيمته عبارةٌ بوحداتها («5 أيام و 3 ساعات» / «منتهي») ⇒ الوحدة الملاصقة تُحذف؛ القيمة رقمٌ وحده
+  /// أو فارغة ⇒ وحدة القالب تبقى (`fillTemplate` بالخادم حرفاً، ١٧ نوفمبر: كانت «… 20 دقيقة يوم»). دالّةٌ نقيّة.
+  static String dropDaysUnit(String text, String value) =>
+      value.isNotEmpty && _onlyNumber.hasMatch(value) ? text.replaceAllMapped(_daysUnitAfter, (m) => m[1]!) : text;
+
+  static final RegExp _anyVar = RegExp(r'\{[a-z_]+\}');
+
+  /// متغيّرات «معلومات الوكيل» (`AGENT_INFO_TOKENS` بالخادم): الكتل الثلاث وأجزاؤها.
+  static const agentInfoTokens = <String>[
+    '{portal_info}', '{portal_link}', '{pay_methods}', '{pay_zaincash}', '{pay_master}',
+    '{contact}', '{support_phone}', '{whatsapp_number}', '{telegram}',
+  ];
+
+  static bool usesAgentInfo(String text) => text.contains('{') && agentInfoTokens.any(text.contains);
+
+  /// نصٌّ جاهز + قيم «معلومات الوكيل» ⇒ المتغيّرات بقيمها؛ والفارغ منها: سطرٌ لا يحمل غيره يُحذف، وإلّا «-» — كـ`applyAgentInfoValues`
+  /// بالخادم حرفاً (ومعه طيّ الأسطر الفارغة وتشذيب آخر النصّ). نصٌّ بلاها لا يُمسّ. دالّةٌ نقيّة.
+  static String applyAgentInfoValues(String text, Map<String, String> values) {
+    if (!usesAgentInfo(text)) return text;
+    final empty = agentInfoTokens.where((t) => text.contains(t) && (values[t] ?? '').isEmpty).toList();
+    var out = text;
+    if (empty.isNotEmpty) {
+      final kept = <String>[];
+      for (final line in out.split('\n')) {
+        if (!empty.any(line.contains)) {
+          kept.add(line);
+          continue;
+        }
+        final others = _anyVar.allMatches(line).map((m) => m[0]!).where((p) => !empty.contains(p));
+        if (others.isNotEmpty) kept.add(empty.fold(line, (l, t) => l.split(t).join('-')));
+      }
+      out = kept.join('\n');
+    }
+    for (final t in agentInfoTokens) {
+      final v = values[t] ?? '';
+      if (v.isNotEmpty && out.contains(t)) out = out.split(t).join(v);
+    }
+    return out.replaceAll(RegExp(r'\n{3,}'), '\n\n').replaceAll(RegExp(r'\s+$'), '');
+  }
+
+  /// «معلومات الوكيل» في نصٍّ يعاينه الوكيل أو يرسله من واتسابه: قيم حسابه الآن (`GET …/templates/agent-info` — ما يملؤه الخادم
+  /// لحظة الإرسال). تعذّرت قراءتها (خادمٌ أقدم، موظّفٌ بلا صلاحيّة القوالب، انقطاع) ⇒ النصّ كما هو: التلقائيّ يملؤها الخادم، واليدويّ
+  /// يحذف سطورها ([manualText]). نصٌّ بلاها لا يُقرأ له شيء.
+  static Future<String> fillAgentInfo(String text) async {
+    if (!usesAgentInfo(text)) return text;
+    final info = await templateAgentInfo();
+    if (info == null) return text;
+    return applyAgentInfoValues(text, info.values);
+  }
+
+  /// نصٌّ يخرج من واتساب الوكيل نفسه (لا يمرّ بالخادم): ما بقي من «معلومات الوكيل» بلا قيمة يُحذف سطره، و`{agent_code}` بلا رمزٍ
+  /// فارغ — قاعدة الخادم نفسها: لا متغيّر حرفيّاً يصل المشترك. نصٌّ بلاهما لا يُمسّ. دالّةٌ نقيّة.
+  static String manualText(String text) {
+    var out = applyAgentInfoValues(text, const {});
+    if (out.contains(kAgentCodeVariable)) out = out.split(kAgentCodeVariable).join('');
+    return out;
+  }
+
+  /// متغيّراتٌ بلا قيمة ([tokens]) — قاعدة `_drop` في `fillTemplate` بالخادم: سطرٌ لا يحمل غيرها يُحذف، وسطرٌ يحمل معها متغيّراً آخر
+  /// يبقى وقيمتها «-»، وإن لم يبقَ شيء فالنصّ كلّه بـ«-» (لا رسالة فارغة). نصٌّ بلاها لا يُمسّ. دالّةٌ نقيّة.
+  static String dropUnknownLines(String text, List<String> tokens) {
+    final drop = tokens.where(text.contains).toList();
+    if (drop.isEmpty) return text;
+    String dash(String l) => drop.fold(l, (a, t) => a.split(t).join('-'));
+    final kept = <String>[];
+    for (final line in text.split('\n')) {
+      if (!drop.any(line.contains)) {
+        kept.add(line);
+        continue;
+      }
+      final others = _anyVar.allMatches(line).map((m) => m[0]!).where((p) => !drop.contains(p));
+      if (others.isNotEmpty) kept.add(dash(line));
+    }
+    final out = kept.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    return out.trim().isNotEmpty ? out : dash(text);
   }
 
   /// User-facing template names — shown in error snackbars when the

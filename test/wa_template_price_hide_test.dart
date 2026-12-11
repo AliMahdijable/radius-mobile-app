@@ -33,9 +33,9 @@ const _info = '📋 معلومات اشتراكك\n\nمرحباً {subscriber_na
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('سعرٌ معروف ⇒ السطر بالسعر كما كان حرفاً', () {
+  test('سعرٌ معروف ⇒ السطر بالسعر بصيغة رسائل الخادم («35,000 IQD»)', () {
     final out = WhatsAppApi.renderForSubscriber(_info, _sub(price: 35000));
-    expect(out, contains('💰 السعر: 35,000'));
+    expect(out, contains('💰 السعر: 35,000 IQD'));
     expect(out, contains('📦 الباقة: Basic'));
   });
 
@@ -53,9 +53,9 @@ void main() {
   test('{discounted_price} يختفي معه، و{discount_amount} وما سواه لا يُمسّ', () {
     const tpl = 'الباقة: {package_name}\nبعد الخصم: {discounted_price}\nالخصم: {discount_amount}\nالدين: {debt_amount}';
     final out = WhatsAppApi.renderForSubscriber(tpl, _sub(notes: '-5000'));
-    expect(out, 'الباقة: Basic\nالخصم: 0\nالدين: 5,000');
+    expect(out, 'الباقة: Basic\nالخصم: 0\nالدين: 5,000 IQD');
     final known = WhatsAppApi.renderForSubscriber(tpl, _sub(price: 30000, discount: 5000, notes: '-5000'));
-    expect(known, 'الباقة: Basic\nبعد الخصم: 25,000\nالخصم: 5,000\nالدين: 5,000');
+    expect(known, 'الباقة: Basic\nبعد الخصم: 25,000 IQD\nالخصم: 5,000 IQD\nالدين: 5,000 IQD');
   });
 
   // ١١ ديسمبر — المالك (لقطة «إشعار التفعيل» من بطاقة المشترك): «السعر 45,000 · وبخصم قدره 5,000 · ليصبح سعر الاشتراك 45,000».
@@ -65,32 +65,32 @@ void main() {
 
     test('مشتركٌ عليه خصم ⇒ السعر ناقص الخصم (لقطة المالك)', () {
       expect(WhatsAppApi.renderForSubscriber(tpl, _sub(price: 45000, discount: 5000)),
-          'السعر 45,000 وبخصم قدره 5,000 ليصبح سعر الاشتراك 40,000');
+          'السعر 45,000 IQD وبخصم قدره 5,000 IQD ليصبح سعر الاشتراك 40,000 IQD');
     });
 
     test('بلا خصم ⇒ بعد الخصم = السعر والخصم 0', () {
       for (final d in <double?>[null, 0]) {
         expect(WhatsAppApi.renderForSubscriber(tpl, _sub(price: 45000, discount: d)),
-            'السعر 45,000 وبخصم قدره 0 ليصبح سعر الاشتراك 45,000', reason: 'discount=$d');
+            'السعر 45,000 IQD وبخصم قدره 0 ليصبح سعر الاشتراك 45,000 IQD', reason: 'discount=$d');
       }
     });
 
     test('صاحب سعرٍ ثابتٍ ساري ⇒ الثابت، والخصم 0 (الخادم يلغيه معه)', () {
       expect(
           WhatsAppApi.renderForSubscriber(tpl, _sub(price: 30000, discount: 5000, fixed: true, base: 45000)),
-          'السعر 30,000 وبخصم قدره 0 ليصبح سعر الاشتراك 30,000');
+          'السعر 30,000 IQD وبخصم قدره 0 ليصبح سعر الاشتراك 30,000 IQD');
     });
 
     test('ثابتٌ تغيّرت باقته ⇒ الطبيعيّ يسري: سعر الباقة الطبيعيّ ناقص الخصم', () {
       expect(
           WhatsAppApi.renderForSubscriber(
               tpl, _sub(price: 30000, discount: 5000, fixed: true, reprice: true, base: 45000)),
-          'السعر 45,000 وبخصم قدره 5,000 ليصبح سعر الاشتراك 40,000');
+          'السعر 45,000 IQD وبخصم قدره 5,000 IQD ليصبح سعر الاشتراك 40,000 IQD');
     });
 
     test('خصمٌ أكبر من السعر ⇒ صفر لا سالب', () {
       expect(WhatsAppApi.renderForSubscriber(tpl, _sub(price: 4000, discount: 5000)),
-          'السعر 4,000 وبخصم قدره 5,000 ليصبح سعر الاشتراك 0');
+          'السعر 4,000 IQD وبخصم قدره 5,000 IQD ليصبح سعر الاشتراك 0 IQD');
     });
 
     test('بلا سعر ⇒ يُحذف السطر كلّه كما كان (لا «0» ولا خصمٌ معلّق)', () {

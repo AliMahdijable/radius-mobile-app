@@ -1,0 +1,150 @@
+{
+ "template": "مرحباً علي\nتم تفعيل اشتراكك ✅\n\n{pay_methods}\n\n{portal_info}\n\nالرابط: {portal_link}\nزين كاش: {pay_zaincash} — ماستر: {pay_master}\nهاتفنا {support_phone} وواتساب {whatsapp_number}\nتلغرام: {telegram}\n\n{contact}\n",
+ "cases": [
+  {
+   "id": "all",
+   "route": {
+    "available": {
+     "portal": true,
+     "pay": true,
+     "contact": true
+    },
+    "portal": {
+     "enabled": true,
+     "code": "123456",
+     "qr_only": false,
+     "text": "📱 تابع اشتراكك وجدّده من تطبيق MyServices — رمز الوكيل: 123456\nhttps://pro.mysvcs.net/mysub/?code=123456"
+    },
+    "pay": {
+     "zaincash": "07801112222",
+     "master": "7123 4567 8901",
+     "note": "أرسل صورة الوصل بعد الدفع",
+     "text": "💳 طرق الدفع:\nزين كاش: 07801112222\nماستر كارد: 7123 4567 8901\nأرسل صورة الوصل بعد الدفع"
+    },
+    "contact": {
+     "phone": "07701234567",
+     "whatsapp": "07701234567",
+     "telegram": "t.me/agent1",
+     "facebook": "fb.com/agent1",
+     "instagram": null,
+     "text": "📞 للتواصل:\nهاتف: 07701234567\nواتساب: wa.me/9647701234567\nتلغرام: t.me/agent1\nفيسبوك: fb.com/agent1"
+    },
+    "tokens": {
+     "pay": "{pay_methods}",
+     "portal": "{portal_info}",
+     "contact": "{contact}"
+    }
+   },
+   "server": "مرحباً علي\nتم تفعيل اشتراكك ✅\n\n💳 طرق الدفع:\nزين كاش: 07801112222\nماستر كارد: 7123 4567 8901\nأرسل صورة الوصل بعد الدفع\n\n📱 تابع اشتراكك وجدّده من تطبيق MyServices — رمز الوكيل: 123456\nhttps://pro.mysvcs.net/mysub/?code=123456\n\nالرابط: https://pro.mysvcs.net/mysub/?code=123456\nزين كاش: 07801112222 — ماستر: 7123 4567 8901\nهاتفنا 07701234567 وواتساب wa.me/9647701234567\nتلغرام: t.me/agent1\n\n📞 للتواصل:\nهاتف: 07701234567\nواتساب: wa.me/9647701234567\nتلغرام: t.me/agent1\nفيسبوك: fb.com/agent1"
+  },
+  {
+   "id": "qr_only",
+   "route": {
+    "available": {
+     "portal": true,
+     "pay": false,
+     "contact": true
+    },
+    "portal": {
+     "enabled": true,
+     "code": "654321",
+     "qr_only": true,
+     "text": "📱 تطبيق MyServices للمشتركين — ادخل برمز QR الذي يرسله لك وكيلك (رمز الوكيل: 654321)"
+    },
+    "pay": {
+     "zaincash": null,
+     "master": null,
+     "note": null,
+     "text": null
+    },
+    "contact": {
+     "phone": null,
+     "whatsapp": "+964 780 111 2222",
+     "telegram": null,
+     "facebook": null,
+     "instagram": "ig.com/agent2",
+     "text": "📞 للتواصل:\nواتساب: wa.me/9647801112222\nانستغرام: ig.com/agent2"
+    },
+    "tokens": {
+     "pay": "{pay_methods}",
+     "portal": "{portal_info}",
+     "contact": "{contact}"
+    }
+   },
+   "server": "مرحباً علي\nتم تفعيل اشتراكك ✅\n\n📱 تطبيق MyServices للمشتركين — ادخل برمز QR الذي يرسله لك وكيلك (رمز الوكيل: 654321)\n\nهاتفنا - وواتساب wa.me/9647801112222\n\n📞 للتواصل:\nواتساب: wa.me/9647801112222\nانستغرام: ig.com/agent2"
+  },
+  {
+   "id": "portal_off_bidi",
+   "route": {
+    "available": {
+     "portal": false,
+     "pay": true,
+     "contact": true
+    },
+    "portal": {
+     "enabled": false,
+     "code": null,
+     "qr_only": false,
+     "text": null
+    },
+    "pay": {
+     "zaincash": "‎0780 333 4444‎",
+     "master": null,
+     "note": null,
+     "text": "💳 طرق الدفع:\nزين كاش: 0780 333 4444"
+    },
+    "contact": {
+     "phone": "⁧0790 555 6666⁩",
+     "whatsapp": "12345",
+     "telegram": "@agent3",
+     "facebook": null,
+     "instagram": null,
+     "text": "📞 للتواصل:\nهاتف: 0790 555 6666\nتلغرام: @agent3"
+    },
+    "tokens": {
+     "pay": "{pay_methods}",
+     "portal": "{portal_info}",
+     "contact": "{contact}"
+    }
+   },
+   "server": "مرحباً علي\nتم تفعيل اشتراكك ✅\n\n💳 طرق الدفع:\nزين كاش: 0780 333 4444\n\nزين كاش: 0780 333 4444 — ماستر: -\nهاتفنا 0790 555 6666 وواتساب -\nتلغرام: @agent3\n\n📞 للتواصل:\nهاتف: 0790 555 6666\nتلغرام: @agent3"
+  },
+  {
+   "id": "empty",
+   "route": {
+    "available": {
+     "portal": false,
+     "pay": false,
+     "contact": false
+    },
+    "portal": {
+     "enabled": true,
+     "code": null,
+     "qr_only": false,
+     "text": null
+    },
+    "pay": {
+     "zaincash": null,
+     "master": null,
+     "note": null,
+     "text": null
+    },
+    "contact": {
+     "phone": null,
+     "whatsapp": null,
+     "telegram": null,
+     "facebook": null,
+     "instagram": null,
+     "text": null
+    },
+    "tokens": {
+     "pay": "{pay_methods}",
+     "portal": "{portal_info}",
+     "contact": "{contact}"
+    }
+   },
+   "server": "مرحباً علي\nتم تفعيل اشتراكك ✅"
+  }
+ ],
+ "unresolved": "مرحباً علي\nتم تفعيل اشتراكك ✅"
+}
