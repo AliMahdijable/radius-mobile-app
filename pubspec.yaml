@@ -180,6 +180,9 @@ dependencies:
 dependency_overrides:
   lucide_icons_flutter:
     path: third_party/lucide_icons_flutter
+  # AGP 9: نسخةٌ محلّيّة بتعديل سطر proguard وحده (third_party/flutter_inappwebview_android/PATCHED.md)
+  flutter_inappwebview_android:
+    path: third_party/flutter_inappwebview_android
 
 dev_dependencies:
   flutter_test:
