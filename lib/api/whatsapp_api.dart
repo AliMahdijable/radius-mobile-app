@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../core/util/error_text.dart';
 import '../core/util/format.dart';
+import '../core/util/phone.dart' show waPhone;
 import '../models/subscriber.dart';
 import '../models/whatsapp_schedule.dart';
 import '../services/auth_storage.dart';
@@ -155,16 +156,11 @@ class TemplateAgentInfo {
   }
 
   /// رابط واتساب التواصل كالخادم (`_waLink`): الدوليّ كما هو، والعراقيّ المحلّيّ 07… ⇒ 9647…؛ ناقصٌ أو غير دوليّ ⇒ لا رابط.
+  /// التطبيع بـ[waPhone] (حارس wa_phone_test: لا رابط برقمٍ غير مطبَّع) — ويزيد على الخادم الأرقامَ العربيّة/الفارسيّة و96407….
   static String waLinkOf(String? n) {
-    var d = (n ?? '').replaceAll(RegExp(r'\D'), '');
-    if (d.startsWith('00')) d = d.substring(2);
-    if (RegExp(r'^07\d{9}$').hasMatch(d)) {
-      d = '964${d.substring(1)}';
-    } else if (RegExp(r'^7\d{9}$').hasMatch(d)) {
-      d = '964$d';
-    }
-    if (d.startsWith('0') || d.length < 10 || d.length > 15) return '';
-    return 'wa.me/$d';
+    final wa = waPhone(n ?? '');
+    if (wa.isEmpty || wa.startsWith('0') || wa.length < 10 || wa.length > 15) return '';
+    return 'wa.me/$wa';
   }
 }
 

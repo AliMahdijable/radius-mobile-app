@@ -33,5 +33,9 @@ void main() {
     expect(TemplateAgentInfo.waLinkOf('+44 20 7946 0958'), 'wa.me/442079460958');
     expect(TemplateAgentInfo.waLinkOf('12345'), '');
     expect(TemplateAgentInfo.waLinkOf(null), '');
+    // بـwaPhone: الأرقام العربيّة والفارسيّة و96407… (الخادم لا يقرؤها — لا رابط هناك)
+    expect(TemplateAgentInfo.waLinkOf('٠٧٧٠١٢٣٤٥٦٧'), 'wa.me/9647701234567');
+    expect(TemplateAgentInfo.waLinkOf('۰۷۷۰۱۲۳۴۵۶۷'), 'wa.me/9647701234567');
+    expect(TemplateAgentInfo.waLinkOf('964 07701234567'), 'wa.me/9647701234567');
   });
 }
