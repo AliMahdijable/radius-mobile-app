@@ -10,7 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../api/auto_activate_api.dart';
 import '../../api/device_probe_api.dart';
 import '../auto_activate/auto_activate_sheet.dart';
-import '../../api/field_team_api.dart' show FieldCheckProblem, FieldOpenTask, FieldOpenTasks, FieldTeamState;
+import '../../api/field_team_api.dart' show FieldCheckProblem, FieldOpenTask, FieldOpenTasks, FieldTeamCompanies, FieldTeamState;
 import '../../api/big_subscribers_api.dart';
 import '../../api/sales_api.dart';
 import '../../api/subscriber_contacts_api.dart';
@@ -77,6 +77,7 @@ import 'widgets/subscriber_contacts_card.dart';
 import 'widgets/message_exclusion_card.dart';
 import 'connection_alert_flow.dart';
 import '../field_team/field_check_send.dart' show FieldOpenTaskBadge, fieldCheckProblems, fieldSubscriberOf, showFieldCheckSendSheet;
+import '../field_team/field_row_gate.dart';
 import '../field_team/field_task_screen.dart' show FieldTaskScreen;
 import '../../widgets/app_status.dart';
 import '../../widgets/company_tag.dart';
@@ -309,8 +310,12 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     unawaited(_loadDcManual());
     // «التفعيل التلقائي»: حال الميزة للصفحة وقاعدة هذا المشترك — زرّه في «المال» بموعده.
     unawaited(_loadAutoActivate());
-    // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ مهمّته المفتوحة
+    // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ مهمّته المفتوحة. صفّ «كل الشركات»: حال القسم في **شركته** (ملخّصها
+    // الموجَّه) — الفريق فريق صفحته والمهمّة عنده (١١ ديسمبر)
     FieldTeamState.gate.addListener(_onFieldGate);
+    FieldTeamCompanies.tick.addListener(_onFieldGate);
+    final fieldCo = widget.sub.companyKey;
+    if (fieldCo != null) unawaited(FieldTeamCompanies.ensure(fieldCo));
     unawaited(_loadFieldOpen());
     // Keep the open detail screen in sync with backend state. Any
     // mutation done from the operations grid (activate / extend /
@@ -393,6 +398,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   @override
   void dispose() {
     FieldTeamState.gate.removeListener(_onFieldGate);
+    FieldTeamCompanies.tick.removeListener(_onFieldGate);
     MessageExclusionsState.changes.removeListener(_onMessageExclusions);
     SubscriberEvents.dataChanged.removeListener(_onDataChanged);
     AppResumedSignal.tick.removeListener(_onDataChanged);
@@ -1693,10 +1699,14 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     if (_fieldOpen == null) unawaited(_loadFieldOpen());
   }
 
-  /// مهمّة المشترك المفتوحة من ذاكرة الشارة (دقيقة) — [force] بعد إرسالٍ أو رجوعٍ من المهمّة.
+  /// حال القسم لصفّ هذا المشترك: المفتوحة لصفٍّ بلا مفتاح، وشركته هو في «كل الشركات».
+  FieldRowGate get _fieldGate => FieldRowGate.of(sub.companyKey);
+
+  /// مهمّة المشترك المفتوحة من ذاكرة الشارة (دقيقة) — [force] بعد إرسالٍ أو رجوعٍ من المهمّة. صفّ «كل الشركات»: من قائمة شركته.
   Future<void> _loadFieldOpen({bool force = false}) async {
-    if (sub.companyKey != null || !FieldTeamState.canManage) return;
-    final m = await FieldOpenTasks.load(force: force);
+    final g = _fieldGate;
+    if (!g.visible || !g.canManage) return;
+    final m = await FieldOpenTasks.loadFor(sub.companyKey, force: force);
     if (!mounted) return;
     final t = FieldOpenTasks.of(m, idx: sub.idx, username: sub.username);
     if (t?.id != _fieldOpen?.id || t?.status != _fieldOpen?.status || t?.urgent != _fieldOpen?.urgent) {
@@ -1705,7 +1715,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   }
 
   Future<void> _openFieldTask(int id) async {
-    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id)));
+    await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id, companyKey: sub.companyKey)));
     if (mounted) unawaited(_loadFieldOpen(force: true));
   }
 
@@ -1728,6 +1739,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       context,
       [(subscriber: fieldSubscriberOf(sub), problems: _maintProblems())],
       open: _fieldOpen,
+      // الشيت يأخذ شركة الصفّ لحظة فتحه: الأنواع والفريق والمهمّة كلّها لها
+      companyKey: sub.companyKey,
     );
     if (sent && mounted) unawaited(_loadFieldOpen(force: true));
   }
@@ -2003,17 +2016,18 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           ),
       ]),
       // «الصيانة» (٩ ديسمبر — «مهامّ الفحص»): مهمّة صيانةٍ بمشاكل آخر فحص، لفنّيٍّ يختاره أو حسب النوع. القسم مطفأٌ للصفحة ⇒ لا
-      // مجموعة؛ الموظّف بلا «الصيانة والمبيعات» يراه بمكانه مقفلاً؛ صفّ «كل الشركات» من شركةٍ أخرى: الفريق فريق الصفحة المفتوحة.
-      if (FieldTeamState.visible)
+      // مجموعة؛ الموظّف بلا «الصيانة والمبيعات» يراه بمكانه مقفلاً. صفّ «كل الشركات» (١١ ديسمبر): القسم والفريق لشركة الصفّ
+      // نفسها ([FieldRowGate]) — تُرسل لفريقها بلا تنقّل، ومقفلٌ بسببه حين لا يقبل الخادم كتابتها الموجَّهة.
+      if (_fieldGate.visible)
         SubActionGroup(tl('الصيانة'), [
           SubAction(
             key: const ValueKey('sub-send-maintenance'),
             icon: LucideIcons.hardHat300,
             label: tl('أرسل للصيانة'),
             meta: _fieldOpen == null ? null : tl('بالصيانة #{0}', [_fieldOpen!.id]),
-            locked: !FieldTeamState.canManage,
-            unavailable: sub.companyKey != null ? tl('افتح الشركة وحدها لإرسال مشتركها للصيانة') : null,
-            onTap: !FieldTeamState.canManage || sub.companyKey != null ? null : _sendToMaintenance,
+            locked: !_fieldGate.canManage,
+            unavailable: _fieldGate.canManage ? _fieldGate.sendBlocked : null,
+            onTap: _fieldGate.canSend ? _sendToMaintenance : null,
           ),
         ]),
       SubActionGroup('subscribers.group_records'.tr(), [

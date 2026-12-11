@@ -101,7 +101,17 @@ class CompanyRoute {
     // الشركة — عشرة تذكيراتٍ من القائمة لا تعيد جلبها عشر مرّات
     '/api/whatsapp/send-message',
     '/api/whatsapp/send-media',
+    // «أرسل للصيانة» من «كل الشركات» (١١ ديسمبر — companyRoutingAllow field-from-check): مهمّةٌ في جدول الصيانة لا تغيّر قائمة
+    // الشركة — إرسال عشرة مشتركين من «الفحص العامّ» لا يعيد جلبها عشر مرّات
+    '/api/v2/field/tasks/from-check',
   };
+
+  /// إجراءات مهمّة الصيانة برقمها (إسناد · ملاحظة · إلغاء · إعادة فتح — companyRoutingAllow field-task-*): كـ[keepsList] بمسارٍ فيه
+  /// رقم المهمّة.
+  static final RegExp _keepsRe = RegExp(r'^/api/v2/field/tasks/\d{1,16}/(?:assign|note|cancel|reopen)$');
+
+  /// طلبٌ غير GET لا يُسقط قائمة مشتركي شركته ([keepsList] أو إجراء مهمّة صيانة).
+  static bool keeps(String path) => keepsList.contains(path) || _keepsRe.hasMatch(path);
 
   /// قراءاتٌ بـPOST — تُعامَل قراءةً في [decide] (تتبع القسم كالـGET). الخادم: last-macs وdevice-batch وsales-debt-status
   /// (companyRoutingAllow R بـPOST)؛ وفحص خطر الرقم قراءةٌ لا يوجّهها الخادم (يرفضها موجَّهةً كما كان).
@@ -489,8 +499,18 @@ class CompanyRefs {
   ///
   /// رسالة كارت المشترك (٢١ نوفمبر — whatsapp-send-message bodySubject 'sas4Idx'): sas4Idx الجسم المقصوص، أرقامٌ ١–١٢ ⇒ مرجع
   /// نافذته — فلا تخرج رسالة مشتركٍ من واتساب شركةٍ ليست شركته. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
+  ///
+  /// «أرسل للصيانة» (١١ ديسمبر — field-from-check bodySubject 'subscriber'): subscriber.idx الجسم المقصوص، أرقامٌ ١–١٢ ⇒ مرجع
+  /// نافذته — فلا تُفتح مهمّة مشتركٍ عند فريق شركةٍ ليست شركته. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
   static String? _bodySubject(String method, String path, Object? data) {
     if (method != 'POST' || data is! Map) return null;
+    if (path == '/api/v2/field/tasks/from-check') {
+      final s = data['subscriber'];
+      if (s is! Map) return null;
+      final raw = s['idx'];
+      final idx = (raw is String || raw is num) ? '$raw'.trim() : '';
+      return RegExp(r'^\d{1,12}$').hasMatch(idx) ? idx : null;
+    }
     if (path == '/api/whatsapp/send-message') {
       final raw = data['sas4Idx'];
       final idx = (raw is String || raw is num) ? '$raw'.trim() : '';

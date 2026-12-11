@@ -14,16 +14,23 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
 import '../tickets/ticket_image.dart';
+import 'field_row_gate.dart';
 import 'field_team_widgets.dart';
 import '../../services/employee_visibility.dart';
+import '../../services/merged_mode.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// المهمّة كما في الموقع (TaskSheet): الحال والنوع والتذكرة، المراحل الأربع، الفنّي باتّصالٍ وواتساب والإسناد، المشترك باتّصالٍ
 /// وواتساب وخريطة، ملاحظةٌ تصل الفنّي، السجلّ الزمنيّ بصوره ومكان الفنّي، ثمّ إعادة الفتح أو الإلغاء بسببه. تُقرأ كلّ ٢٠ ثانية.
 /// تُرجع true إن تغيّر شيء (القائمة والأعداد تُقرأ من جديد).
+///
+/// [companyKey] (١١ ديسمبر — «كل الشركات»): شركة صفّ المشترك الذي فُتحت منه — تؤخذ عند الفتح ولا تتبدّل: المهمّة وفريقها وصور سجلّها
+/// وإجراءاتها الأربعة (إسناد · ملاحظة · إلغاء · إعادة فتح) كلّها لها. null ⇒ المفتوحة كما كان حرفاً. بيانات الدخول للفنّي تبقى من
+/// صفحة الشركة وحدها (الخادم لا يوجّهها).
 class FieldTaskScreen extends StatefulWidget {
-  const FieldTaskScreen({super.key, required this.taskId});
+  const FieldTaskScreen({super.key, required this.taskId, this.companyKey});
   final int taskId;
+  final String? companyKey;
 
   @override
   State<FieldTaskScreen> createState() => _FieldTaskScreenState();
@@ -47,9 +54,18 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
   Timer? _poll;
   int _seq = 0;
 
+  /// شركة المهمّة في «كل الشركات» (null ⇒ المفتوحة).
+  String? get _co => widget.companyKey;
+
   @override
   void initState() {
     super.initState();
+    final co = _co;
+    if (co != null) {
+      // حال القسم في شركتها (صلاحيّة إعادة الفتح، وهل تُقبل الكتابة من هنا) — يُقرأ إن قدُم
+      FieldTeamCompanies.tick.addListener(_onGate);
+      unawaited(FieldTeamCompanies.ensure(co));
+    }
     unawaited(_load());
     unawaited(_loadStaff());
     _poll = Timer.periodic(const Duration(seconds: 20), (_) => unawaited(_load(quiet: true)));
@@ -57,14 +73,19 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
 
   @override
   void dispose() {
+    if (_co != null) FieldTeamCompanies.tick.removeListener(_onGate);
     _poll?.cancel();
     _note.dispose();
     super.dispose();
   }
 
+  void _onGate() {
+    if (mounted) setState(() {});
+  }
+
   Future<void> _load({bool quiet = false}) async {
     final seq = ++_seq;
-    final r = await FieldTeamApi.task(widget.taskId);
+    final r = await FieldTeamApi.task(widget.taskId, company: _co);
     if (!mounted || seq != _seq) return;
     setState(() {
       _loading = false;
@@ -79,7 +100,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
   }
 
   Future<void> _loadStaff() async {
-    final r = await FieldTeamApi.staff();
+    final r = await FieldTeamApi.staff(company: _co);
     if (!mounted || r.items == null) return;
     setState(() => _staff = r.items!);
   }
@@ -105,8 +126,20 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
     await _load(quiet: true);
   }
 
-  /// صلاحيّة إعادة الفتح والتغيير (الموظّف بـfield.reopen، والمدير دائماً) — من ملخّص القسم؛ الخادم يحكم أخيراً.
-  bool get _reopenOk => FieldTeamState.gate.value?.canReopen ?? true;
+  /// صلاحيّة إعادة الفتح والتغيير (الموظّف بـfield.reopen، والمدير دائماً) — من ملخّص القسم؛ الخادم يحكم أخيراً. مهمّة شركةٍ
+  /// بمفتاحها: من ملخّص **شركتها** (ما لم يُقرأ بعد ⇒ مسموح، والخادم يحكم).
+  bool get _reopenOk =>
+      (_co == null ? FieldTeamState.gate.value?.canReopen : FieldTeamCompanies.peek(_co)?.canReopen) ?? true;
+
+  /// «كل الشركات»: سبب قفل إجراءات المهمّة من هنا (الخادم لا يقبل كتابتها الموجَّهة الآن، أو موظّفٌ على صفحةٍ ليست صفحته) — null:
+  /// مفتوحة (والمفتوحة دائماً null).
+  String? get _blocked => _co == null || FieldTeamCompanies.peek(_co) == null ? null : FieldRowGate.of(_co).blocked;
+
+  /// زرّ إجراءٍ على المهمّة: مقفلٌ بسببه من هنا، وإلّا [run].
+  VoidCallback? _guard(VoidCallback? run) {
+    final lock = _blocked;
+    return lock == null ? run : () => fieldLockedTap(context, lock);
+  }
 
   Future<void> _pickReopenTo() async {
     final t = _task;
@@ -182,7 +215,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
   Future<void> _cancel() async {
     final reason = await showFieldSheet<String>(context, const _CancelSheet());
     if (reason == null || !mounted) return;
-    await _act('cancel', () => FieldTeamApi.cancel(widget.taskId, reason: reason), tl('أُلغيت المهمّة'));
+    await _act('cancel', () => FieldTeamApi.cancel(widget.taskId, reason: reason, company: _co), tl('أُلغيت المهمّة'));
   }
 
   @override
@@ -245,10 +278,19 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
     for (final s in _staff) {
       if (s.id == t.assignedStaffId) tech = s;
     }
+    final coName = _co == null ? null : MergedMode.rowCompanyName(_co);
+    final blocked = _blocked;
     return [
+      // «كل الشركات»: إجراءات المهمّة مقفلةٌ من هنا بسببها — السطر يقوله مرّةً أعلى الصفحة
+      if (blocked != null) ...[
+        FieldNote(key: const ValueKey('field-task-blocked'), icon: LucideIcons.lock300, tone: AppTone.warning, text: blocked),
+        const SizedBox(height: Sp.md),
+      ],
       // الرأس: الحال والنوع والتذكرة، العنوان، التفاصيل، ومن أنشأها
       Wrap(spacing: Sp.x6, runSpacing: 4, children: [
         FieldStatusPill(status: t.status, label: t.statusLabel),
+        // «كل الشركات»: مهمّة أيّ شركة
+        if (coName != null) FieldPill(key: const ValueKey('field-task-company'), label: coName, icon: LucideIcons.building2300),
         if ((t.typeName ?? '').isNotEmpty) FieldPill(label: t.typeName!, tone: AppTone.brand),
         if (t.fromTicket)
           FieldPill(label: t.ticketId != null ? tl('من تذكرة المشترك #{0}', [t.ticketId]) : tl('من تذكرة المشترك'), icon: LucideIcons.ticket300),
@@ -378,7 +420,8 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 busy: _busy == 'assign',
                 onTap: _assignTo == null || _busy != null
                     ? null
-                    : () => unawaited(_act('assign', () => FieldTeamApi.assign(t.id, _assignTo!), tl('أُسندت — وصل الفنّي إشعارها'))),
+                    : _guard(() => unawaited(
+                        _act('assign', () => FieldTeamApi.assign(t.id, _assignTo!, company: _co), tl('أُسندت — وصل الفنّي إشعارها')))),
               ),
             ),
           ],
@@ -418,8 +461,8 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                   busy: _busy == 'reopen',
                   onTap: _busy != null
                       ? null
-                      : () => unawaited(_act('reopen', () => FieldTeamApi.reopen(t.id, staffId: _reopenTo),
-                          t.isPaused ? tl('استُؤنفت المهمّة — وصل الفنّي إشعارها') : tl('أُعيد فتحها'))),
+                      : _guard(() => unawaited(_act('reopen', () => FieldTeamApi.reopen(t.id, staffId: _reopenTo, company: _co),
+                          t.isPaused ? tl('استُؤنفت المهمّة — وصل الفنّي إشعارها') : tl('أُعيد فتحها')))),
                 ),
               ),
             ] else
@@ -547,9 +590,12 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                   ),
                   TextButton(
                     key: const ValueKey('field-creds-drop'),
+                    // «كل الشركات»: بيانات الدخول من صفحة الشركة وحدها (الخادم لا يوجّهها)
                     onPressed: _busy != null
                         ? null
-                        : () => unawaited(_act('cred', () => FieldTeamApi.dropCredentials(t.id), tl('سُحبت بيانات الدخول من الفنّي'))),
+                        : _co != null
+                            ? () => fieldLockedTap(context, FieldRowGate.credentialsOpenOnlyText())
+                            : () => unawaited(_act('cred', () => FieldTeamApi.dropCredentials(t.id), tl('سُحبت بيانات الدخول من الفنّي'))),
                     child: Text(tl('سحبها'), style: AppType.label(color: AppColors.textMid)),
                   ),
                 ])
@@ -557,11 +603,15 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: FieldOutlineButton(
-                    key: const ValueKey('field-creds-send'),
-                    icon: LucideIcons.keyRound300,
+                    key: ValueKey(_co == null ? 'field-creds-send' : 'field-creds-send-locked'),
+                    icon: _co == null ? LucideIcons.keyRound300 : LucideIcons.lock300,
                     label: tl('أرسل يوزره وكلمة مروره للفنّي'),
                     busy: _busy == 'cred',
-                    onTap: _busy != null ? null : () => unawaited(_sendCreds()),
+                    onTap: _busy != null
+                        ? null
+                        : _co != null
+                            ? () => fieldLockedTap(context, FieldRowGate.credentialsOpenOnlyText())
+                            : () => unawaited(_sendCreds()),
                   ),
                 ),
             ],
@@ -600,7 +650,7 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
               busy: _busy == 'note',
               onTap: _note.text.trim().isEmpty || _busy != null
                   ? null
-                  : () => unawaited(_act('note', () => FieldTeamApi.note(t.id, _note.text), tl('أُضيفت الملاحظة'))),
+                  : _guard(() => unawaited(_act('note', () => FieldTeamApi.note(t.id, _note.text, company: _co), tl('أُضيفت الملاحظة')))),
             ),
           ),
         ]),
@@ -616,7 +666,8 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
           if (_events.isEmpty)
             Text(tl('لا شيء بعد'), style: AppType.muted(color: AppColors.textMid))
           else
-            for (final (i, e) in _events.reversed.indexed) _EventRow(taskId: t.id, event: e, last: i == _events.length - 1),
+            for (final (i, e) in _events.reversed.indexed)
+              _EventRow(taskId: t.id, event: e, last: i == _events.length - 1, company: _co),
         ]),
       ),
 
@@ -630,7 +681,9 @@ class _FieldTaskScreenState extends State<FieldTaskScreen> {
             tone: AppTone.danger,
             label: tl('إلغاء المهمّة'),
             busy: _busy == 'cancel',
-            onTap: !_reopenOk ? () => fieldLockedTap(context, kFieldNeedReopen) : (_busy != null ? null : () => unawaited(_cancel())),
+            onTap: !_reopenOk
+                ? () => fieldLockedTap(context, kFieldNeedReopen)
+                : (_busy != null ? null : _guard(() => unawaited(_cancel()))),
           ),
         ]),
       ],
@@ -736,10 +789,13 @@ class _Stepper extends StatelessWidget {
 }
 
 class _EventRow extends StatelessWidget {
-  const _EventRow({required this.taskId, required this.event, required this.last});
+  const _EventRow({required this.taskId, required this.event, required this.last, this.company});
   final int taskId;
   final FieldEvent event;
   final bool last;
+
+  /// شركة المهمّة في «كل الشركات» (صورة الحدث تُقرأ منها).
+  final String? company;
 
   @override
   Widget build(BuildContext context) {
@@ -779,7 +835,7 @@ class _EventRow extends StatelessWidget {
               ],
               if (e.hasImage) ...[
                 const SizedBox(height: Sp.sm),
-                _EventImage(taskId: taskId, eventId: e.id),
+                _EventImage(taskId: taskId, eventId: e.id, company: company),
               ],
               if (at != null) ...[
                 const SizedBox(height: Sp.x6),
@@ -806,9 +862,10 @@ class _EventRow extends StatelessWidget {
 
 /// صورةٌ من الفريق: مصغّرةٌ، وبالنقر ملء الشاشة بتكبير (عارض صور التذاكر نفسه).
 class _EventImage extends StatefulWidget {
-  const _EventImage({required this.taskId, required this.eventId});
+  const _EventImage({required this.taskId, required this.eventId, this.company});
   final int taskId;
   final int eventId;
+  final String? company;
 
   @override
   State<_EventImage> createState() => _EventImageState();
@@ -831,7 +888,7 @@ class _EventImageState extends State<_EventImage> {
       _loading = true;
       _failed = false;
     });
-    final r = await FieldTeamApi.eventImage(widget.taskId, widget.eventId);
+    final r = await FieldTeamApi.eventImage(widget.taskId, widget.eventId, company: widget.company);
     if (!mounted) return;
     setState(() {
       _loading = false;

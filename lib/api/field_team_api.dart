@@ -128,6 +128,7 @@ class FieldSummary {
     this.paused = 0,
     this.doneToday = 0,
     this.staffCount = 0,
+    this.routedWrites,
   });
 
   factory FieldSummary.fromJson(Map<String, dynamic> j) {
@@ -145,6 +146,7 @@ class FieldSummary {
       paused: _int(c['paused']) ?? 0,
       doneToday: _int(c['done_today']) ?? 0,
       staffCount: _int(j['staff_count']) ?? 0,
+      routedWrites: j.containsKey('routed_writes') ? _bool(j['routed_writes']) : null,
     );
   }
 
@@ -168,6 +170,10 @@ class FieldSummary {
   final int paused;
   final int doneToday;
   final int staffCount;
+
+  /// «كل الشركات» (١١ ديسمبر): هل تُقبل كتابة القسم الموجَّهة لهذه الشركة الآن (مفتاح الخادم field_routed)؟ — يعلنه الخادم للطلب
+  /// الموجَّه وحده؛ null في الوضع العاديّ (وخادمٌ أقدم) ⇒ لا كتابة موجَّهة.
+  final bool? routedWrites;
 
   int countOf(FieldTaskFilter f) => switch (f) {
         FieldTaskFilter.waiting => waiting,
@@ -677,8 +683,14 @@ class FieldTeamApi {
     if (kDebugMode) debugPrint('[FieldTeamApi] $where: $e');
   }
 
-  /// للشركة المفتوحة صراحةً — لا قسمٌ موجَّه يمرّرها لغيرها.
-  static Options _opts([Options? o]) => CompanyRoute.explicit(null, o);
+  /// للشركة المفتوحة صراحةً — لا قسمٌ موجَّه يمرّرها لغيرها. و[company] (١١ ديسمبر — «كل الشركات»): شركة صفّ المشترك صراحةً
+  /// (مفتاحها) لما يوجّهه الخادم: الملخّص والفريق والأنواع والمهمّة وصورتها وشارتها، و«أرسل للصيانة» وإجراءات المهمّة الأربعة.
+  static Options _opts([Options? o, String? company]) => CompanyRoute.explicit(company, o);
+
+  /// مفتاحٌ ليس مفتاح شركة ⇒ لا يُرسل شيء (وإلّا ذهب النداء للمفتوحة باسم شركةٍ أخرى).
+  static bool _badKey(String? company) => company != null && !CompanyRoute.keyRe.hasMatch(company);
+
+  static const _badKeyText = 'تعذّر تحديد شركة المشترك — أغلق الصفحة وافتحها من جديد';
 
   /// رسالة الخادم الجاهزة من ردٍّ بلا نجاح، وإلّا [fallback].
   static String _msg(Object? body, String fallback) => _str(_map(body)['message']) ?? fallback;
@@ -695,7 +707,8 @@ class FieldTeamApi {
   static bool _ok(Response<Object?> r) => (r.statusCode ?? 0) < 300 && _map(r.data)['success'] == true;
 
   /// ملخّص القسم لهذا المستخدم. null = تعذّر الوصول (يُعاد لاحقاً) أو لا جلسة — لا شيء يظهر بلا تأكيد.
-  static Future<FieldSummary?> summary() async {
+  static Future<FieldSummary?> summary({String? company}) async {
+    if (_badKey(company)) return null;
     String? token;
     try {
       token = await AuthStorage.readToken();
@@ -704,12 +717,16 @@ class FieldTeamApi {
     }
     if (token == null || token.isEmpty) return null;
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/summary', options: _opts());
+      final r = await ApiClient.dio.get<Object?>('$base/summary', options: _opts(null, company));
       final code = r.statusCode ?? 0;
       final body = _map(r.data);
       // خادمٌ أقدم بلا المسار، أو مزوّدٌ ردّه الآمن بلا available ⇒ غير متاح.
       if (code == 404 || code == 400) return const FieldSummary(available: false, canManage: false);
       if (code == 403) return const FieldSummary(available: false, canManage: false);
+      // «كل الشركات»: الخادم لا يوجّه القسم لهذه الشركة (مزوّدٌ لا يخدمه، أو خادمٌ أقدم) ⇒ غير متاحٍ لصفوفها
+      if (company != null && code == 409 && body['code'] == CompanyRouteCodes.notAllowed) {
+        return const FieldSummary(available: false, canManage: false);
+      }
       if (code >= 400 || body['success'] != true) return null;
       return FieldSummary.fromJson(body);
     } catch (e) {
@@ -720,9 +737,10 @@ class FieldTeamApi {
 
   // ── الفريق ──
 
-  static Future<({List<FieldStaff>? items, String? error})> staff() async {
+  static Future<({List<FieldStaff>? items, String? error})> staff({String? company}) async {
+    if (_badKey(company)) return (items: null, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/staff', options: _opts());
+      final r = await ApiClient.dio.get<Object?>('$base/staff', options: _opts(null, company));
       if (!_ok(r)) return (items: null, error: _msg(r.data, 'تعذّر جلب الفريق'));
       final raw = _map(r.data)['items'];
       return (
@@ -806,9 +824,10 @@ class FieldTeamApi {
 
   // ── الأنواع ──
 
-  static Future<({List<FieldType>? items, List<FieldTicketCategory> categories, String? error})> types() async {
+  static Future<({List<FieldType>? items, List<FieldTicketCategory> categories, String? error})> types({String? company}) async {
+    if (_badKey(company)) return (items: null, categories: const <FieldTicketCategory>[], error: _badKeyText);
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/types', options: _opts());
+      final r = await ApiClient.dio.get<Object?>('$base/types', options: _opts(null, company));
       if (!_ok(r)) return (items: null, categories: const <FieldTicketCategory>[], error: _msg(r.data, 'تعذّر جلب الأنواع'));
       final body = _map(r.data);
       final raw = body['items'];
@@ -916,9 +935,10 @@ class FieldTeamApi {
     }
   }
 
-  static Future<({FieldTask? task, List<FieldEvent> events, String? error})> task(int id) async {
+  static Future<({FieldTask? task, List<FieldEvent> events, String? error})> task(int id, {String? company}) async {
+    if (_badKey(company)) return (task: null, events: const <FieldEvent>[], error: _badKeyText);
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/tasks/$id', options: _opts());
+      final r = await ApiClient.dio.get<Object?>('$base/tasks/$id', options: _opts(null, company));
       if (!_ok(r)) return (task: null, events: const <FieldEvent>[], error: _msg(r.data, 'تعذّر جلب المهمّة'));
       final body = _map(r.data);
       final raw = body['events'];
@@ -977,10 +997,12 @@ class FieldTeamApi {
     }
   }
 
-  static Future<FieldResult> _post(String path, Map<String, Object?> body, String fallback) async {
+  static Future<FieldResult> _post(String path, Map<String, Object?> body, String fallback, {String? company}) async {
+    if (_badKey(company)) return (ok: false, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.post<Object?>(path, data: body, options: _opts());
+      final r = await ApiClient.dio.post<Object?>(path, data: body, options: _opts(null, company));
       if (!_ok(r)) return (ok: false, error: _msg(r.data, fallback));
+      FieldOpenTasks.invalidate(company);
       return (ok: true, error: null);
     } catch (e) {
       _log('post $path', e);
@@ -988,14 +1010,16 @@ class FieldTeamApi {
     }
   }
 
-  static Future<FieldResult> assign(int id, int staffId) => _post('$base/tasks/$id/assign', {'staff_id': staffId}, 'تعذّر الإسناد');
+  static Future<FieldResult> assign(int id, int staffId, {String? company}) =>
+      _post('$base/tasks/$id/assign', {'staff_id': staffId}, 'تعذّر الإسناد', company: company);
 
-  static Future<FieldResult> cancel(int id, {String? reason}) =>
-      _post('$base/tasks/$id/cancel', {if ((reason ?? '').trim().isNotEmpty) 'reason': reason!.trim()}, 'تعذّر الإلغاء');
+  static Future<FieldResult> cancel(int id, {String? reason, String? company}) => _post(
+      '$base/tasks/$id/cancel', {if ((reason ?? '').trim().isNotEmpty) 'reason': reason!.trim()}, 'تعذّر الإلغاء',
+      company: company);
 
   /// إعادة الفتح أو الاستئناف (٢٦ نوفمبر): [staffId] null ⇒ لنفس الفنّي إن بقي فعّالاً (وإلّا بانتظار الإسناد)، وإلّا لمن اختاره.
-  static Future<FieldResult> reopen(int id, {int? staffId}) =>
-      _post('$base/tasks/$id/reopen', {if (staffId != null) 'staff_id': staffId}, 'تعذّرت إعادة الفتح');
+  static Future<FieldResult> reopen(int id, {int? staffId, String? company}) =>
+      _post('$base/tasks/$id/reopen', {if (staffId != null) 'staff_id': staffId}, 'تعذّرت إعادة الفتح', company: company);
 
   /// يوزر المشترك وكلمة مروره للفنّي (٢٦ نوفمبر) — تُختم بالخادم وتُمحى بانتهاء المهمّة.
   static Future<FieldResult> sendCredentials(int id, String password, {String? username}) => _post(
@@ -1092,7 +1116,8 @@ class FieldTeamApi {
     }
   }
 
-  static Future<FieldResult> note(int id, String note) => _post('$base/tasks/$id/note', {'note': note.trim()}, 'تعذّر إرسال الملاحظة');
+  static Future<FieldResult> note(int id, String note, {String? company}) =>
+      _post('$base/tasks/$id/note', {'note': note.trim()}, 'تعذّر إرسال الملاحظة', company: company);
 
   /// موظّفو الصفحة الفعّالون لـ«موظّف موجود» (`GET /api/v2/employees` — قائمة قسم الموظّفين نفسها، للمفتوحة صراحةً).
   static Future<({List<({int id, String username, String name})>? items, String? error})> employees() async {
@@ -1214,6 +1239,9 @@ class FieldTeamApi {
 
   /// «أرسل للصيانة» من نتيجة الفحص: مهمّةٌ مفتوحة للمشترك من النوع ⇒ هي ([existed] — والقراءة سطرٌ في سجلّها، وتُسند لـ[staffId] إن
   /// كانت بانتظار الإسناد)؛ وإلّا جديدة بمشاكلها لـ[staffId] أو للتوزيع التلقائيّ. [code] رمز الخادم عند الرفض (NO_CHECK_TYPE…).
+  ///
+  /// [company] (١١ ديسمبر — «كل الشركات»): شركة صفّ المشترك ⇒ المهمّة عند فريقها هي. الخادم يطلب لها مرجع نافذة المشترك
+  /// (subscriber.idx): المُنادي يسكّه قبلها (MergedOps.ensureSubjectAt)، وبلا رقمٍ للمشترك لا تُرسل (لا مرجع يُسكّ ليوزرٍ وحده).
   static Future<({FieldTask? task, bool existed, String? error, String? code})> fromCheck({
     required FieldSubscriber subscriber,
     List<FieldCheckProblem> problems = const [],
@@ -1221,7 +1249,12 @@ class FieldTeamApi {
     int? staffId,
     bool? urgent,
     String? note,
+    String? company,
   }) async {
+    if (_badKey(company)) return (task: null, existed: false, error: _badKeyText, code: null);
+    if (company != null && !RegExp(r'^\d{1,12}$').hasMatch((subscriber.idx ?? '').trim())) {
+      return (task: null, existed: false, error: 'هذا المشترك بلا رقمٍ عند شركته — افتح الشركة وحدها لإرساله للصيانة', code: null);
+    }
     final body = <String, Object?>{
       'subscriber': _subBody(subscriber),
       'problems': [for (final x in problems) x.toJson()],
@@ -1231,12 +1264,12 @@ class FieldTeamApi {
       if ((note ?? '').trim().isNotEmpty) 'note': note!.trim(),
     };
     try {
-      final r = await ApiClient.dio.post<Object?>('$base/tasks/from-check', data: body, options: _opts());
+      final r = await ApiClient.dio.post<Object?>('$base/tasks/from-check', data: body, options: _opts(null, company));
       if (!_ok(r)) {
         final m = _map(r.data);
         return (task: null, existed: false, error: _msg(r.data, 'تعذّر الإرسال للصيانة'), code: _str(m['code']));
       }
-      FieldOpenTasks.invalidate();
+      FieldOpenTasks.invalidate(company);
       final m = _map(r.data);
       return (task: FieldTask.fromJson(_map(m['task'])), existed: _bool(m['existed']), error: null, code: null);
     } catch (e) {
@@ -1272,9 +1305,10 @@ class FieldTeamApi {
   }
 
   /// المهامّ المفتوحة للصفحة بمفتاح المشترك (`i:<idx>` و`u:<username>`) — شارة «بالصيانة». null = تعذّر.
-  static Future<Map<String, FieldOpenTask>?> openTasks() async {
+  static Future<Map<String, FieldOpenTask>?> openTasks({String? company}) async {
+    if (_badKey(company)) return null;
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/open-tasks', options: _opts());
+      final r = await ApiClient.dio.get<Object?>('$base/open-tasks', options: _opts(null, company));
       if (!_ok(r)) return null;
       final raw = _map(_map(r.data)['items']);
       return {
@@ -1311,11 +1345,12 @@ class FieldTeamApi {
   }
 
   /// صورة حدثٍ من السجلّ بالترويسة نفسها. [expired] = حُذفت (410) أو لم تعد موجودة (404).
-  static Future<({Uint8List? bytes, bool expired})> eventImage(int taskId, int eventId) async {
+  static Future<({Uint8List? bytes, bool expired})> eventImage(int taskId, int eventId, {String? company}) async {
+    if (_badKey(company)) return (bytes: null, expired: false);
     try {
       final r = await ApiClient.dio.get<List<int>>(
         '$base/tasks/$taskId/events/$eventId/image',
-        options: _opts(Options(responseType: ResponseType.bytes)),
+        options: _opts(Options(responseType: ResponseType.bytes), company),
       );
       final code = r.statusCode ?? 0;
       if (code == 404 || code == 410) return (bytes: null, expired: true);
@@ -1391,6 +1426,7 @@ class FieldTeamState {
     _inflight = null;
     gate.value = null;
     FieldOpenTasks.reset();
+    FieldTeamCompanies.reset();
   }
 
   @visibleForTesting
@@ -1486,6 +1522,11 @@ class FieldOpenTasks {
   static Future<Map<String, FieldOpenTask>?>? _inflight;
   static const ttl = Duration(minutes: 1);
 
+  /// «كل الشركات» (١١ ديسمبر): شارة كلّ شركةٍ بمفتاحها — قائمة صفحتها هي بطلبها الموجَّه، لا تختلط بالمفتوحة ولا بغيرها.
+  static final Map<String, ({Map<String, FieldOpenTask> map, DateTime? at})> _co = {};
+  static final Map<String, Future<Map<String, FieldOpenTask>?>> _coInflight = {};
+  static int _epoch = 0;
+
   static Future<Map<String, FieldOpenTask>?> load({bool force = false}) {
     final at = _at;
     if (!force && _map != null && at != null && DateTime.now().difference(at) < ttl) return Future.value(_map);
@@ -1502,6 +1543,30 @@ class FieldOpenTasks {
     return run;
   }
 
+  /// [load] لشركة صفٍّ: [company] null ⇒ المفتوحة ([load])؛ مفتاحٌ ⇒ قائمة تلك الشركة بطلبها الموجَّه.
+  static Future<Map<String, FieldOpenTask>?> loadFor(String? company, {bool force = false}) {
+    if (company == null) return load(force: force);
+    final cur = _co[company];
+    final at = cur?.at;
+    if (!force && cur != null && at != null && DateTime.now().difference(at) < ttl) return Future.value(cur.map);
+    final running = _coInflight[company];
+    if (running != null) return running;
+    final epoch = _epoch;
+    late final Future<Map<String, FieldOpenTask>?> run;
+    run = FieldTeamApi.openTasks(company: company).then((m) {
+      if (epoch != _epoch) return m;
+      if (m != null) _co[company] = (map: m, at: DateTime.now());
+      return m ?? _co[company]?.map;
+    }).whenComplete(() {
+      if (identical(_coInflight[company], run)) _coInflight.remove(company);
+    });
+    _coInflight[company] = run;
+    return run;
+  }
+
+  /// آخر ما قُرئ لشركة [company] (null ⇒ المفتوحة) بلا طلب.
+  static Map<String, FieldOpenTask>? peekFor(String? company) => company == null ? _map : _co[company]?.map;
+
   /// مهمّة المشترك المفتوحة (برقمه ثمّ يوزره) من آخر ما قُرئ.
   static FieldOpenTask? of(Map<String, FieldOpenTask>? m, {String? idx, String? username}) {
     if (m == null) return null;
@@ -1510,12 +1575,23 @@ class FieldOpenTasks {
     return (i.isNotEmpty ? m['i:$i'] : null) ?? (u.isNotEmpty ? m['u:$u'] : null);
   }
 
-  static void invalidate() => _at = null;
+  /// بعد إرسالٍ أو إجراءٍ على مهمّة: شارة شركته تُقرأ من جديد ([company] null ⇒ المفتوحة).
+  static void invalidate([String? company]) {
+    if (company == null) {
+      _at = null;
+      return;
+    }
+    final cur = _co[company];
+    if (cur != null) _co[company] = (map: cur.map, at: null);
+  }
 
   static void reset() {
+    _epoch++;
     _map = null;
     _at = null;
     _inflight = null;
+    _co.clear();
+    _coInflight.clear();
   }
 
   @visibleForTesting
@@ -1523,6 +1599,88 @@ class FieldOpenTasks {
     _map = m;
     _at = m == null ? null : DateTime.now();
     _inflight = null;
+  }
+
+  @visibleForTesting
+  static void debugSetFor(String company, Map<String, FieldOpenTask>? m) {
+    _coInflight.remove(company);
+    if (m == null) {
+      _co.remove(company);
+    } else {
+      _co[company] = (map: m, at: DateTime.now());
+    }
+  }
+}
+
+/// «كل الشركات» (١١ ديسمبر — المالك: «مثلا إرسال تكت للصيانة… ما يحتاج يتنقل ويفتح شركة منفردة»): ملخّص القسم لكلّ شركةٍ
+/// بمفتاحها (`GET /api/v2/field/summary` موجَّهاً) — به يُعرف لصفّ مشتركها: هل القسم مفعّلٌ لصفحتها، وهل يديره هذا المستخدم فيها،
+/// وهل تُقبل كتابته الموجَّهة الآن ([FieldSummary.routedWrites]). دقيقتان لكلّ شركة، وطلبٌ واحدٌ جارٍ لها؛ ما لم يُعرف لا يُعرض.
+class FieldTeamCompanies {
+  FieldTeamCompanies._();
+
+  static final Map<String, ({FieldSummary value, DateTime at})> _cache = {};
+  static final Map<String, DateTime> _failedAt = {};
+  static final Map<String, Future<FieldSummary?>> _inflight = {};
+  static int _epoch = 0;
+
+  static const ttl = Duration(minutes: 2);
+  static const _cooldown = Duration(seconds: 30);
+
+  /// يتغيّر حين يصل ملخّص شركة — الشاشات تعيد بناء صفوفها.
+  static final ValueNotifier<int> tick = ValueNotifier<int>(0);
+
+  /// آخر ملخّصٍ قُرئ للشركة [key] (null = لم يُعرف بعد).
+  static FieldSummary? peek(String? key) => key == null ? null : _cache[key]?.value;
+
+  /// يقرأ ملخّص [key] إن قدُم (أو لم يُقرأ) — null إن تعذّر (يُعاد بعد نصف دقيقة). مفتاحٌ غير صالح ⇒ null بلا طلب.
+  static Future<FieldSummary?> ensure(String key, {bool force = false}) {
+    if (!CompanyRoute.keyRe.hasMatch(key)) return Future<FieldSummary?>.value(null);
+    final running = _inflight[key];
+    if (running != null) return running;
+    final now = DateTime.now();
+    if (!force) {
+      final c = _cache[key];
+      if (c != null && now.difference(c.at) < ttl) return Future<FieldSummary?>.value(c.value);
+      final failed = _failedAt[key];
+      if (failed != null && now.difference(failed) < _cooldown) return Future<FieldSummary?>.value(_cache[key]?.value);
+    }
+    final epoch = _epoch;
+    late final Future<FieldSummary?> run;
+    run = FieldTeamApi.summary(company: key).then((s) {
+      if (epoch != _epoch) return s;
+      if (s == null) {
+        _failedAt[key] = DateTime.now();
+        return _cache[key]?.value;
+      }
+      _failedAt.remove(key);
+      _cache[key] = (value: s, at: DateTime.now());
+      tick.value++;
+      return s;
+    }).whenComplete(() {
+      if (identical(_inflight[key], run)) _inflight.remove(key);
+    });
+    _inflight[key] = run;
+    return run;
+  }
+
+  /// تبديل الجلسة: لا يرى المدير التالي حال سابقه.
+  static void reset() {
+    _epoch++;
+    _cache.clear();
+    _failedAt.clear();
+    _inflight.clear();
+  }
+
+  @visibleForTesting
+  static void debugSet(String key, FieldSummary? s) {
+    _inflight.remove(key);
+    _failedAt.remove(key);
+    if (s == null) {
+      _cache.remove(key);
+    } else {
+      _cache[key] = (value: s, at: DateTime.now());
+    }
+    tick.value++;
   }
 }
 

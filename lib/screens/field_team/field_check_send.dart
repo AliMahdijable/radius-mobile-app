@@ -10,6 +10,7 @@ import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/subscriber.dart';
 import '../../services/connection_alerts.dart';
+import '../../services/merged_mode.dart';
 import '../../services/subscribers_check.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
@@ -101,9 +102,20 @@ String fieldCheckProblemText(FieldCheckProblem p) {
 }
 
 /// يفتح «أرسل للصيانة» ويُرجع true إن أُرسل شيء.
-Future<bool> showFieldCheckSendSheet(BuildContext context, List<FieldCheckItem> items, {FieldOpenTask? open, int openCount = 0}) async {
+///
+/// [companyKey] (١١ ديسمبر — «كل الشركات»): شركة صفّ المشترك، تؤخذ لحظة الفتح ولا تتبدّل بعدها — أنواعها وفريقها ومهمّتها عندها
+/// هي. null ⇒ المفتوحة كما كان. الدفعة للمفتوحة وحدها (الخادم لا يوجّهها): شركةٌ بمفتاحها ⇒ مشتركٌ واحد، وإلّا لا يُفتح شيء.
+Future<bool> showFieldCheckSendSheet(
+  BuildContext context,
+  List<FieldCheckItem> items, {
+  FieldOpenTask? open,
+  int openCount = 0,
+  String? companyKey,
+}) async {
   if (items.isEmpty) return false;
-  final r = await showFieldSheet<bool>(context, FieldCheckSendSheet(items: items, open: open, openCount: openCount));
+  if (companyKey != null && items.length != 1) return false;
+  final r = await showFieldSheet<bool>(
+      context, FieldCheckSendSheet(items: items, open: open, openCount: openCount, companyKey: companyKey));
   return r == true;
 }
 
@@ -113,8 +125,11 @@ Future<bool> showFieldCheckSendSheet(BuildContext context, List<FieldCheckItem> 
 ///   • «عاجلة» (للواحد): كيبلٌ مفصول أو ضوءٌ شبه مقطوع افتراضاً — تتقدّم بقائمة الفنّي.
 /// تُرجع true إن أُرسل شيء (أو أُضيفت القراءة لمفتوحة).
 class FieldCheckSendSheet extends StatefulWidget {
-  const FieldCheckSendSheet({super.key, required this.items, this.open, this.openCount = 0});
+  const FieldCheckSendSheet({super.key, required this.items, this.open, this.openCount = 0, this.companyKey});
   final List<FieldCheckItem> items;
+
+  /// شركة صفّ المشترك في «كل الشركات» (null ⇒ المفتوحة) — كلّ نداءٍ في الشيت لها.
+  final String? companyKey;
 
   /// مهمّة المشترك المفتوحة (للواحد).
   final FieldOpenTask? open;
@@ -159,7 +174,8 @@ class _FieldCheckSendSheetState extends State<FieldCheckSendSheet> {
   }
 
   Future<void> _loadLists() async {
-    final (types, staff) = await (FieldTeamApi.types(), FieldTeamApi.staff()).wait;
+    final co = widget.companyKey;
+    final (types, staff) = await (FieldTeamApi.types(company: co), FieldTeamApi.staff(company: co)).wait;
     if (!mounted) return;
     setState(() {
       _types = types.items?.where((t) => t.isActive).toList();
@@ -270,7 +286,8 @@ class _FieldCheckSendSheetState extends State<FieldCheckSendSheet> {
   }
 
   Future<void> _openTask(int id) async {
-    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id)));
+    await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id, companyKey: widget.companyKey)));
   }
 
   Future<void> _submit() async {
@@ -281,6 +298,8 @@ class _FieldCheckSendSheetState extends State<FieldCheckSendSheet> {
       _sent = 0;
     });
     if (one != null) {
+      // «كل الشركات»: مرجع نافذة المشترك في شركته أوّلاً (الخادم يطلبه للمهمّة الموجَّهة) — بلا مفتاح لا نداء
+      await MergedOps.ensureSubjectAt(widget.companyKey, one.subscriber.idx);
       final r = await FieldTeamApi.fromCheck(
         subscriber: one.subscriber,
         problems: one.problems,
@@ -288,6 +307,7 @@ class _FieldCheckSendSheetState extends State<FieldCheckSendSheet> {
         staffId: _staffId,
         urgent: _urgent,
         note: _note.text,
+        company: widget.companyKey,
       );
       if (!mounted) return;
       setState(() => _busy = false);
@@ -361,9 +381,10 @@ class _FieldCheckSendSheetState extends State<FieldCheckSendSheet> {
       header: SheetHeaderBar(
         icon: LucideIcons.hardHat300,
         title: one == null ? tl('أرسل {0} مشتركاً للصيانة', [n]) : tl('أرسل للصيانة'),
+        // «كل الشركات»: اسم الشركة مع المشترك — المهمّة تذهب لفريق شركةٍ يراها المدير قبل الإرسال
         subtitle: one == null
             ? tl('مهمّة صيانةٍ لكلّ مشتركٍ بمشاكل فحصه — ومن عنده مهمّةٌ مفتوحة تُضاف قراءته لسجلّها')
-            : iso(one.subscriber.title ?? one.subscriber.username ?? ''),
+            : MergedOps.withCompany(iso(one.subscriber.title ?? one.subscriber.username ?? ''), widget.companyKey),
         subtitleMaxLines: 3,
         onClose: () => Navigator.of(context).pop(),
       ),

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../api/field_team_api.dart' show FieldOpenTask, FieldOpenTasks, FieldTeamState;
+import '../../api/field_team_api.dart' show FieldOpenTask, FieldOpenTasks, FieldTeamCompanies, FieldTeamState;
 import '../../core/util/bidi.dart';
 import '../../core/util/clipboard_helper.dart';
 import '../../core/util/format.dart';
@@ -23,6 +23,7 @@ import '../../theme/typography.dart';
 import '../../widgets/company_tag.dart';
 import 'subscriber_detail_screen.dart';
 import '../field_team/field_check_send.dart';
+import '../field_team/field_row_gate.dart';
 import '../field_team/field_task_screen.dart' show FieldTaskScreen;
 import '../field_team/field_team_widgets.dart' show fieldLockedTap;
 import 'widgets/subs_metric_strip.dart';
@@ -153,14 +154,20 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
     ConnectionAlertSettings.ensureLoaded();
     _clock = Timer.periodic(const Duration(seconds: 30), (_) => _changed());
     WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(initial: true));
-    // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ المهامّ المفتوحة
+    // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ المهامّ المفتوحة. «كل الشركات» (١١ ديسمبر): حال القسم في كلّ شركةٍ
+    // بملخّصها الموجَّه، ومهامّها المفتوحة بقائمتها هي
     FieldTeamState.gate.addListener(_onFieldGate);
+    FieldTeamCompanies.tick.addListener(_onFieldGate);
+    for (final c in widget.companies ?? const <MergedCompany>[]) {
+      unawaited(FieldTeamCompanies.ensure(c.key));
+    }
     unawaited(_loadFieldOpen());
   }
 
   @override
   void dispose() {
     FieldTeamState.gate.removeListener(_onFieldGate);
+    FieldTeamCompanies.tick.removeListener(_onFieldGate);
     DeviceProbeBus.tick.removeListener(_changed);
     VpnNow.subscribers.removeListener(_changed);
     ConnectionAlertSettings.current.removeListener(_changed);
@@ -175,24 +182,46 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
 
   // ─────────────────── «مهامّ الفحص» (٩ ديسمبر) ───────────────────
 
-  /// القسم مفعّلٌ للصفحة، والقائمة قائمة الصفحة المفتوحة («كل الشركات» ⇒ لا: الفريق فريق الصفحة المفتوحة وحدها).
+  /// القسم مفعّلٌ للصفحة، والقائمة قائمة الصفحة المفتوحة. «كل الشركات» (١١ ديسمبر): كلّ صفٍّ بحال القسم في **شركته**
+  /// ([FieldRowGate]) — يُرسل لفريقها صفّاً صفّاً؛ والدفعة للشركة المفتوحة وحدها (الخادم لا يوجّهها).
   bool get _fieldOn => FieldTeamState.visible && !_merged;
 
   void _onFieldGate() {
     if (!mounted) return;
     setState(() {});
-    if (_fieldOpen == null) unawaited(_loadFieldOpen());
+    if (_merged) {
+      unawaited(_loadFieldOpen());
+    } else if (_fieldOpen == null) {
+      unawaited(_loadFieldOpen());
+    }
   }
 
-  Future<void> _loadFieldOpen({bool force = false}) async {
-    if (!FieldTeamState.canManage || _merged) return;
+  /// شركاتٌ يدير المستخدم قسمها (من ملخّصاتها المقروءة) — تُقرأ مهامّها المفتوحة.
+  Iterable<String> get _fieldCompanies sync* {
+    for (final c in widget.companies ?? const <MergedCompany>[]) {
+      final g = FieldRowGate.of(c.key);
+      if (g.visible && g.canManage) yield c.key;
+    }
+  }
+
+  Future<void> _loadFieldOpen({bool force = false, String? only}) async {
+    if (_merged) {
+      // «كل الشركات»: قائمة كلّ شركةٍ بطلبها الموجَّه (ذاكرة دقيقة لكلٍّ) — [only] بعد إرسالٍ أو رجوعٍ من مهمّتها
+      final keys = [for (final k in _fieldCompanies) if (only == null || k == only) k];
+      if (keys.isEmpty) return;
+      await Future.wait([for (final k in keys) FieldOpenTasks.loadFor(k, force: force)]);
+      if (mounted) setState(() {});
+      return;
+    }
+    if (!FieldTeamState.canManage) return;
     final m = await FieldOpenTasks.load(force: force);
     if (mounted && m != null) setState(() => _fieldOpen = m);
   }
 
-  Future<void> _openFieldTask(int id) async {
-    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id)));
-    if (mounted) unawaited(_loadFieldOpen(force: true));
+  Future<void> _openFieldTask(int id, {String? companyKey}) async {
+    await Navigator.of(context)
+        .push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id, companyKey: companyKey)));
+    if (mounted) unawaited(_loadFieldOpen(force: true, only: companyKey));
   }
 
   FieldCheckItem _fieldItem(SubsCheckRow row) => (
@@ -200,16 +229,24 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
         problems: fieldCheckProblems(row.problems.map((p) => p.kind), row.reading),
       );
 
-  FieldOpenTask? _openOf(SubsCheckRow row) => FieldOpenTasks.of(_fieldOpen, idx: row.sub.idx, username: row.sub.username);
+  /// مهمّة الصفّ المفتوحة: صفّ شركةٍ بمفتاحها من قائمة شركته، وإلّا من قائمة المفتوحة.
+  FieldOpenTask? _openOf(SubsCheckRow row) => FieldOpenTasks.of(
+        row.sub.companyKey == null ? _fieldOpen : FieldOpenTasks.peekFor(row.sub.companyKey),
+        idx: row.sub.idx,
+        username: row.sub.username,
+      );
 
   Future<void> _sendRows(List<SubsCheckRow> rows) async {
+    // صفٌّ واحد بشركته (مفتاح صفّه)؛ والدفعة صفوفٌ بلا مفتاح (المفتوحة) وحدها
+    final key = rows.length == 1 ? rows.first.sub.companyKey : null;
     final sent = await showFieldCheckSendSheet(
       context,
       [for (final r in rows) _fieldItem(r)],
       open: rows.length == 1 ? _openOf(rows.first) : null,
       openCount: rows.length == 1 ? 0 : rows.where((r) => _openOf(r) != null).length,
+      companyKey: key,
     );
-    if (sent && mounted) unawaited(_loadFieldOpen(force: true));
+    if (sent && mounted) unawaited(_loadFieldOpen(force: true, only: key));
   }
 
   /// «أرسل للصيانة» دفعةً: من بالقائمة الظاهرة (كلّها أو نوع الشريحة).
@@ -255,16 +292,19 @@ class _SubscribersCheckScreenState extends State<SubscribersCheckScreen> {
   /// سطر الصيانة بصفّ المشكلة: شارة المهمّة المفتوحة، وإلّا «أرسل للصيانة» (لمن يدير القسم).
   Widget? _maintLine(SubsCheckRow row) {
     final s = row.sub;
-    if (!_fieldOn || s.companyKey != null || row.problems.isEmpty) return null;
+    if (row.problems.isEmpty) return null;
+    // صفّ شركةٍ بمفتاحها («كل الشركات»): حال القسم في شركته؛ وإلّا القسم للصفحة المفتوحة كما كان
+    final FieldRowGate? co = s.companyKey == null ? null : FieldRowGate.of(s.companyKey);
+    if (co == null ? !_fieldOn : !co.visible) return null;
     final open = _openOf(row);
     if (open != null) {
       return FieldOpenTaskBadge(
         key: ValueKey('subs-check-field-open-${s.username}'),
         task: open,
-        onTap: () => unawaited(_openFieldTask(open.id)),
+        onTap: () => unawaited(_openFieldTask(open.id, companyKey: s.companyKey)),
       );
     }
-    if (!FieldTeamState.canManage) return null;
+    if (co == null ? !FieldTeamState.canManage : !co.canSend) return null;
     return TextButton(
       key: ValueKey('subs-check-maint-${s.username}'),
       onPressed: () => unawaited(_sendRows([row])),
