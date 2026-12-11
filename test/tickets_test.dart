@@ -104,7 +104,8 @@ void main() {
 
   test('«كل الشركات»: القسم قراءةٌ موجَّهة بمساره — والوطنيّ يخدمه منذ ٢٢ نوفمبر، وFTTH القديم لا', () {
     final w = TicketsScreen.mergedPage() as MergedSection;
-    expect(w.readOnly, true, reason: 'الردّ والحالة من صفحة الشركة');
+    // الدفعة ب (١١ ديسمبر): الردّ والحالة لشركة القائمة حين يعلن الخادم routed_writes — القفل في الشاشة لا في غلاف القسم
+    expect(w.readOnly, false, reason: 'الكتابة بما يقوله الخادم لشركة القائمة (test/merged_tickets_test.dart)');
     expect(w.prefixes, ['/api/v2/portal/tickets']);
     MergedCompany co(String code, MergedProvider p) => MergedCompany(
           key: 'c0000000000a1', code: code, username: 'u', name: code, provider: p, colorIndex: 0, adminId: '$code:1', ns: code,

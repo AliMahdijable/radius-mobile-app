@@ -370,7 +370,8 @@ void main() {
     for (final p in [_fromCheck, '/api/v2/field/tasks/12/assign', '/api/v2/field/tasks/12/note', '/api/v2/field/tasks/12/cancel', '/api/v2/field/tasks/12/reopen']) {
       expect(CompanyRoute.keeps(p), isTrue, reason: p);
     }
-    for (final p in ['/api/v2/field/tasks', '/api/v2/field/tasks/12', '/api/v2/field/tasks/12/credentials', '/api/v2/field/tasks/x/note',
+    // («حوّلها مهمّة» — POST /api/v2/field/tasks بتذكرتها — صار منها بالدفعة ب: test/merged_tickets_test.dart)
+    for (final p in ['/api/v2/field/tasks/12', '/api/v2/field/tasks/12/credentials', '/api/v2/field/tasks/x/note',
       '/api/v2/field/tasks/from-check/bulk', '/api/v2/subscribers/4411/pay-debt', '/api/v2/field/staff']) {
       expect(CompanyRoute.keeps(p), isFalse, reason: p);
     }

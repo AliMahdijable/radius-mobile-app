@@ -5925,6 +5925,7 @@ const Map<String, String> kTlEn = <String, String>{
   'عند الموعد: إن بقي عليه دين يُوقَف — مرّةً واحدة ولا يتكرّر.': 'At the set time: if they still owe, they are cut off — once, it does not repeat.',
   'عند انتهاء اشتراكه': 'When the subscription ends',
   'عند انتهاء الاشتراك': 'When the subscription ends',
+  'عند فريق «{0}» — عنوانها والمشترك من التذكرة نفسها': 'With the team of “{0}” — its title and subscriber come from the ticket itself',
   'عندك طلب بانتظار مديرك': 'You have a request awaiting your manager',
   'عنده مهمّة مفتوحة #{0}': 'Has an open task #{0}',
   'عنده مهمّة مفتوحة #{0} — أُضيفت القراءة لسجلّها': 'Has an open task #{0} — the reading was added to its log',

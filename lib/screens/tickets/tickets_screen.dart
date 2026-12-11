@@ -8,6 +8,8 @@ import '../../api/tickets_api.dart';
 import '../../core/util/list_orders.dart';
 import '../../core/util/order_rules.dart';
 import '../../models/merged_company.dart';
+import '../../services/merged_mode.dart';
+import '../../services/merged_text.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
@@ -24,11 +26,12 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 class TicketsScreen extends StatefulWidget {
   const TicketsScreen({super.key});
 
-  /// «كل الشركات»: القائمة والمحادثة قراءةٌ موجَّهة لكلّ شركة (الخادم companyRoutingAllow) — غير المفتوحة للعرض، والردّ والحالة
-  /// من صفحتها. FTTH القديم وحده بلا تذاكر (المشروع الوطنيّ مفتوحٌ منذ ٢٢ نوفمبر).
+  /// «كل الشركات»: القائمة والمحادثة قراءةٌ موجَّهة لكلّ شركة (الخادم companyRoutingAllow). والردّ وتغيير الحالة وإعادة الفتح
+  /// و«حوّلها مهمّة» (١١ ديسمبر — الدفعة ب) كتاباتٌ موجَّهة لشركة القائمة حين يعلن الخادم قبولها في ملخّصها الموجَّه (routed_writes
+  /// ⇐ مفتاحه tickets_routed) — وإلّا فالشركة غير المفتوحة للعرض بسببها ([_TicketsScreenState._viewOnly]). FTTH القديم وحده بلا
+  /// تذاكر (المشروع الوطنيّ مفتوحٌ منذ ٢٢ نوفمبر).
   /// [openCompany] (٩ نوفمبر — «الكلّ» في الجرس وإشعارٌ بلا تذكرة): تذاكر المفتوحة التي يعرضها الجرس، مثبَّتةً لها بلا تبديل الشريط.
   static Widget mergedPage({bool openCompany = false}) => MergedSection(
-      readOnly: true,
       prefixes: const [TicketsApi.base],
       serves: (c) => c.provider != MergedProvider.ftth,
       servesNote: tl('التذاكر لا تخدم بوّابة FTTH القديمة'),
@@ -55,8 +58,15 @@ class _TicketsScreenState extends State<TicketsScreen> {
   /// «حوّلها مهمّة»: مهمّة كلّ تذكرةٍ ظاهرة (أوّل ١٠٠) — للمدير والقسم مفعّلٌ لصفحته المفتوحة.
   Map<int, FieldTicketTask> _tasks = const {};
 
-  /// «كل الشركات»: شركةٌ غير المفتوحة في القسم ⇒ للعرض (القسم يُدخَل قبل بناء الشاشة؛ الإطار يُقرأ في build).
-  bool _viewOnly = false;
+  /// «كل الشركات»: قسم الشركة المعروضة (يُدخَل قبل بناء الشاشة؛ الإطار يُقرأ في build).
+  MergedSectionInfo? _section;
+
+  /// شركةٌ معروضة غير المفتوحة ⇒ للعرض ما لم يُعلن الخادم قبول كتابتها الموجَّهة (routed_writes ⇐ tickets_routed — وقبل وصول
+  /// ملخّصها كذلك)، أو كانت صفحةً ليست صفحة الموظّف الحاليّة («كل الصفحات»: [MergedOps.writeLockAt]).
+  bool get _viewOnly =>
+      _section != null &&
+      _section!.routed &&
+      (_access?.routedWrites != true || MergedOps.writeLockAt(_section!.company?.key) != null);
 
   /// «الترتيب بالنقر» (المرحلة ٤ — كالموقع): الافتراض كما يصل (غير المقروءة أوّلاً ثمّ الأحدث)؛ والترتيب بحقلٍ يحتاج تذاكر الفلتر
   /// كلّها ⇒ تُجلب صفحاتها تباعاً ثمّ تُرتَّب (وحتى تكتمل تبقى كما وصلت).
@@ -66,8 +76,8 @@ class _TicketsScreenState extends State<TicketsScreen> {
   @override
   void initState() {
     super.initState();
-    // من شجرة القسم لا من الوجهة الحاضرة (مراجعة 179): تبقى للعرض وهي مخفيّةٌ أو مغطّاة
-    _viewOnly = MergedSection.viewOnlyNow(context);
+    // من شجرة القسم لا من الوجهة الحاضرة (مراجعة 179): تبقى لشركتها وهي مخفيّةٌ أو مغطّاة
+    _section = MergedSection.peek(context);
     _load();
     unawaited(OrderPrefs.loadTri(OrderPrefs.listKey('tickets'), ticketSort).then((v) {
       if (!mounted || v == null) return;
@@ -120,9 +130,19 @@ class _TicketsScreenState extends State<TicketsScreen> {
     unawaited(_loadAllForSort());
   }
 
-  /// شارة «مهمّة · حالتها» على التذاكر الظاهرة — للمدير وحده، والقسم مفعّلٌ لصفحته، ولا شركةٌ موجَّهة.
+  /// شارة «مهمّة · حالتها» على التذاكر الظاهرة — للمدير وحده، والقسم مفعّلٌ لصفحته. شركةٌ معروضة غير المفتوحة (١١ ديسمبر —
+  /// الدفعة ب): بملخّص قسمها الموجَّه ومهامّ تذاكرها عند فريقها هي (بمفتاحها).
   Future<void> _loadTasks() async {
-    if (MergedSection.of(context)?.routed ?? false) return;
+    final key = MergedSection.routeKeyOf(context);
+    if (key != null) {
+      final s = await FieldTeamCompanies.ensure(key);
+      if (!mounted || s == null || !s.available || !s.canManage) return;
+      final seq = _seq;
+      final r = await FieldTeamApi.ticketTasks(_items.map((t) => t.id), company: key);
+      if (!mounted || seq != _seq || r == null) return;
+      setState(() => _tasks = r);
+      return;
+    }
     await FieldTeamState.ensureFresh();
     if (!mounted || !FieldTeamState.visible || !FieldTeamState.canManage) return;
     final seq = _seq;
@@ -172,7 +192,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    _viewOnly = MergedSection.viewOnlyOf(context);
+    _section = MergedSection.of(context);
     // «تذاكر المشتركين» بصفحة الوطنيّ، و«التذاكر» لغيرها — اسم بطاقتها نفسه ([ticketsSectionTitle]).
     final title = ticketsSectionTitle();
     return Scaffold(
@@ -189,6 +209,8 @@ class _TicketsScreenState extends State<TicketsScreen> {
         title: title,
       ),
       body: MergedSectionBody(
+        // شركةٌ لم يفتح الخادم كتابة تذاكرها من هنا: سطر القسم يقولها بسببها (كالصرفيات والتسوية)
+        lockedText: _viewOnly && !_loading ? 'merged.section_locked'.trm(args: [_section?.company?.name ?? '—']) : null,
         child: _loading
             ? const LookLoading(child: Center(child: CircularProgressIndicator()))
             : RefreshIndicator(

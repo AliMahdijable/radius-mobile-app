@@ -299,7 +299,8 @@ List<Ticket> sortBellFirst(Iterable<Ticket> list) {
 
 /// ما يملكه المستخدم من القسم — يُقرأ لكلّ مستخدمٍ للحساب (الموظّف بلا صلاحيّة يرى القسم مقفلاً لا مخفيّاً).
 class TicketsAccess {
-  const TicketsAccess({required this.available, this.canView = false, this.canReply = false, this.scoped = false, this.counts});
+  const TicketsAccess(
+      {required this.available, this.canView = false, this.canReply = false, this.scoped = false, this.counts, this.routedWrites});
 
   /// المفتاح العامّ مفتوحٌ للحساب، وليس وطنيّاً.
   final bool available;
@@ -312,6 +313,10 @@ class TicketsAccess {
   /// لمن يرى القسم وحده.
   final TicketCounts? counts;
 
+  /// «كل الشركات» (١١ ديسمبر — الدفعة ب): هل يقبل الخادم الردّ وتغيير الحالة وإعادة الفتح **الموجَّهة** لهذه الشركة الآن (مفتاحه
+  /// tickets_routed)؟ — يعلنه للطلب الموجَّه وحده؛ null في الوضع العاديّ (وخادمٌ أقدم) ⇒ لا كتابة موجَّهة.
+  final bool? routedWrites;
+
   static const off = TicketsAccess(available: false);
 
   bool get on => available && canView;
@@ -322,6 +327,7 @@ class TicketsAccess {
         canReply: j['can_reply'] == true,
         scoped: j['scoped'] == true,
         counts: j['counts'] is Map ? TicketCounts.fromJson(j['counts']) : null,
+        routedWrites: j['routed_writes'] is bool ? j['routed_writes'] as bool : null,
       );
 }
 

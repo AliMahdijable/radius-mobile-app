@@ -1278,14 +1278,17 @@ class FieldTeamApi {
   }
 
   /// مهامّ تذاكر بعينها (حتى ١٠٠): التذكرة ⇒ مهمّتها، وما لا مهمّة له غائب. null = تعذّر (لا شارةٌ ولا «حوّلها»).
-  static Future<Map<int, FieldTicketTask>?> ticketTasks(Iterable<int> ids) async {
+  /// [company] (١١ ديسمبر — «كل الشركات»، الدفعة ب): تذاكر شركةٍ معروضة غير المفتوحة — مهامّها عند فريقها هي.
+  static Future<Map<int, FieldTicketTask>?> ticketTasks(Iterable<int> ids, {String? company}) async {
+    if (_badKey(company)) return null;
     final clean = {
       for (final i in ids)
         if (i > 0) i
     }.take(100).toList();
     if (clean.isEmpty) return const <int, FieldTicketTask>{};
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/ticket-tasks', queryParameters: {'ids': clean.join(',')}, options: _opts());
+      final r = await ApiClient.dio
+          .get<Object?>('$base/ticket-tasks', queryParameters: {'ids': clean.join(',')}, options: _opts(null, company));
       if (!_ok(r)) return null;
       final items = _map(_map(r.data)['items']);
       final out = <int, FieldTicketTask>{};
@@ -1303,15 +1306,18 @@ class FieldTeamApi {
 
   /// «حوّلها مهمّة»: العنوان والمشترك والتفاصيل من التذكرة نفسها. الإنشاء لا يُسند بالنوع وحده ⇒ [staffId] صريحاً (كالموقع).
   /// [linked] = للتذكرة مهمّةٌ أصلاً (TICKET_LINKED).
+  /// [company] (الدفعة ب): تذكرة شركةٍ معروضة غير المفتوحة — الخادم يوجّه الإنشاء **بتذكرتها وحدها** (الجسم هذه المفاتيح الثلاثة
+  /// لا غير — companyRoutingAllow field-task-from-ticket)، ويرفض تذكرةً ليست لصفحتها.
   static Future<({FieldTask? task, String? error, bool linked})> createFromTicket(
-      {required int ticketId, int? typeId, int? staffId}) async {
+      {required int ticketId, int? typeId, int? staffId, String? company}) async {
+    if (_badKey(company)) return (task: null, error: _badKeyText, linked: false);
     final body = <String, Object?>{
       'ticket_id': ticketId,
       if (typeId != null) 'type_id': typeId,
       if (staffId != null) 'staff_id': staffId,
     };
     try {
-      final r = await ApiClient.dio.post<Object?>('$base/tasks', data: body, options: _opts());
+      final r = await ApiClient.dio.post<Object?>('$base/tasks', data: body, options: _opts(null, company));
       if (!_ok(r)) {
         return (task: null, error: _msg(r.data, 'تعذّر إنشاء المهمّة'), linked: _str(_map(r.data)['code']) == 'TICKET_LINKED');
       }

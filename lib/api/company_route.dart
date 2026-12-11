@@ -104,13 +104,17 @@ class CompanyRoute {
     // «أرسل للصيانة» من «كل الشركات» (١١ ديسمبر — companyRoutingAllow field-from-check): مهمّةٌ في جدول الصيانة لا تغيّر قائمة
     // الشركة — إرسال عشرة مشتركين من «الفحص العامّ» لا يعيد جلبها عشر مرّات
     '/api/v2/field/tasks/from-check',
+    // «حوّلها مهمّة» من محادثة تذكرةٍ موجَّهة (١١ ديسمبر — companyRoutingAllow field-task-from-ticket): مهمّةٌ في جدول الصيانة كذلك
+    '/api/v2/field/tasks',
   };
 
-  /// إجراءات مهمّة الصيانة برقمها (إسناد · ملاحظة · إلغاء · إعادة فتح — companyRoutingAllow field-task-*): كـ[keepsList] بمسارٍ فيه
-  /// رقم المهمّة.
-  static final RegExp _keepsRe = RegExp(r'^/api/v2/field/tasks/\d{1,16}/(?:assign|note|cancel|reopen)$');
+  /// إجراءات مهمّة الصيانة برقمها (إسناد · ملاحظة · إلغاء · إعادة فتح — companyRoutingAllow field-task-*)، وردّ الوكيل على تذكرةٍ
+  /// وتغيير حالها وإعادة فتحها (١١ ديسمبر — ticket-reply/status/reopen: جدول التذاكر لا يغيّر قائمة الشركة): كـ[keepsList] بمسارٍ
+  /// فيه الرقم.
+  static final RegExp _keepsRe =
+      RegExp(r'^/api/v2/(?:field/tasks/\d{1,16}/(?:assign|note|cancel|reopen)|portal/tickets/\d{1,16}/(?:reply|status|reopen))$');
 
-  /// طلبٌ غير GET لا يُسقط قائمة مشتركي شركته ([keepsList] أو إجراء مهمّة صيانة).
+  /// طلبٌ غير GET لا يُسقط قائمة مشتركي شركته ([keepsList] أو إجراء مهمّة صيانة أو تذكرة).
   static bool keeps(String path) => keepsList.contains(path) || _keepsRe.hasMatch(path);
 
   /// قراءاتٌ بـPOST — تُعامَل قراءةً في [decide] (تتبع القسم كالـGET). الخادم: last-macs وdevice-batch وsales-debt-status

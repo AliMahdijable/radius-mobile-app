@@ -7,9 +7,11 @@ import '../../api/field_team_api.dart';
 import '../../core/util/bidi.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
+import '../../services/merged_mode.dart';
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import 'field_row_gate.dart';
 import 'field_task_screen.dart';
 import 'field_team_widgets.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -19,10 +21,15 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///   • لا مهمّة ⇒ «حوّلها مهمّة»: النوع (المربوط بنوع التذكرة افتراضاً) والشخص (شخص النوع التلقائيّ افتراضاً، وإلّا لاحقاً)، والعنوان
 ///     والمشترك والتفاصيل من التذكرة نفسها.
 ///   • الموظّف: مقفلٌ بمكانه بلا أيّ طلب (المرحلة الأولى للمدير وحده)، والقسم غير مفعّلٍ للصفحة ⇒ لا شيء.
+///   • «كل الشركات» (١١ ديسمبر — الدفعة ب): تذكرة شركةٍ معروضة غير المفتوحة ([companyKey]) ⇒ حال القسم من ملخّص **شركتها**
+///     ([FieldRowGate])، ومهمّتها وتحويلها عند فريقها هي بمفتاحها؛ والتحويل مقفلٌ بسببه حين لا يقبله الخادم موجَّهاً لها الآن.
 class FieldTicketTaskRow extends StatefulWidget {
-  const FieldTicketTaskRow({super.key, required this.ticketId, required this.category});
+  const FieldTicketTaskRow({super.key, required this.ticketId, required this.category, this.companyKey});
   final int ticketId;
   final String category;
+
+  /// شركة المحادثة لحظة فتحها (null = المفتوحة) — كلّ طلبات السطر والورقة لها صراحةً.
+  final String? companyKey;
 
   @override
   State<FieldTicketTaskRow> createState() => _FieldTicketTaskRowState();
@@ -36,17 +43,27 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
   bool _failed = false;
   int _seq = 0;
 
+  String? get _co => widget.companyKey;
+
   @override
   void initState() {
     super.initState();
-    FieldTeamState.gate.addListener(_onGate);
-    unawaited(FieldTeamState.ensureFresh());
+    final co = _co;
+    if (co == null) {
+      FieldTeamState.gate.addListener(_onGate);
+      unawaited(FieldTeamState.ensureFresh());
+    } else {
+      // ملخّص شركة المحادثة بطلبها الموجَّه — ما لم يُقرأ لا يظهر شيء
+      FieldTeamCompanies.tick.addListener(_onGate);
+      unawaited(FieldTeamCompanies.ensure(co));
+    }
     unawaited(_load());
   }
 
   @override
   void dispose() {
     FieldTeamState.gate.removeListener(_onGate);
+    FieldTeamCompanies.tick.removeListener(_onGate);
     super.dispose();
   }
 
@@ -57,9 +74,10 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
   }
 
   Future<void> _load() async {
-    if (!FieldTeamState.canManage) return;
+    final g = FieldRowGate.of(_co);
+    if (!g.visible || !g.canManage) return;
     final seq = ++_seq;
-    final r = await FieldTeamApi.ticketTasks([widget.ticketId]);
+    final r = await FieldTeamApi.ticketTasks([widget.ticketId], company: _co);
     if (!mounted || seq != _seq) return;
     setState(() {
       _known = true;
@@ -69,20 +87,21 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
   }
 
   Future<void> _open(int id) async {
-    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id)));
+    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => FieldTaskScreen(taskId: id, companyKey: _co)));
     if (mounted) unawaited(_load());
   }
 
   Future<void> _convert() async {
-    final done = await showFieldSheet<bool>(context, FieldConvertSheet(ticketId: widget.ticketId, category: widget.category));
+    final done = await showFieldSheet<bool>(
+        context, FieldConvertSheet(ticketId: widget.ticketId, category: widget.category, companyKey: _co));
     if (mounted && done == true) unawaited(_load());
   }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final g = FieldTeamState.gate.value;
-    if (g == null || !g.available) return const SizedBox.shrink();
+    final g = FieldRowGate.of(_co);
+    if (!g.visible) return const SizedBox.shrink();
     if (!g.canManage) {
       return Padding(
         key: const ValueKey('ticket-field-locked'),
@@ -131,16 +150,25 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
         ),
       );
     }
+    // شركةٌ لا يقبل الخادم كتابة صيانتها الموجَّهة الآن (أو صفحةٌ ليست صفحة الموظّف الحاليّة): الزرّ بمكانه مقفلاً بسببه
+    final lock = g.blocked;
     return Padding(
       padding: const EdgeInsets.only(top: Sp.sm),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
-        child: FieldOutlineButton(
-          key: const ValueKey('ticket-field-convert'),
-          icon: LucideIcons.hardHat300,
-          label: tl('حوّلها مهمّة'),
-          onTap: () => unawaited(_convert()),
-        ),
+        child: lock != null
+            ? FieldOutlineButton(
+                key: const ValueKey('ticket-field-convert-locked'),
+                icon: LucideIcons.lock300,
+                label: tl('حوّلها مهمّة'),
+                onTap: () => fieldLockedTap(context, lock),
+              )
+            : FieldOutlineButton(
+                key: const ValueKey('ticket-field-convert'),
+                icon: LucideIcons.hardHat300,
+                label: tl('حوّلها مهمّة'),
+                onTap: () => unawaited(_convert()),
+              ),
       ),
     );
   }
@@ -149,9 +177,12 @@ class _FieldTicketTaskRowState extends State<FieldTicketTaskRow> {
 /// «حوّلها مهمّة»: النوع والشخص فقط — عنوانها وتفاصيلها والمشترك من التذكرة نفسها، ويغيّر الفنّي حالها فيصل المشترك تحديثها.
 /// تُرجع true إن أُنشئت (أو وُجدت لها مهمّةٌ أصلاً).
 class FieldConvertSheet extends StatefulWidget {
-  const FieldConvertSheet({super.key, required this.ticketId, required this.category});
+  const FieldConvertSheet({super.key, required this.ticketId, required this.category, this.companyKey});
   final int ticketId;
   final String category;
+
+  /// شركة التذكرة (null = المفتوحة) — الأنواع والفريق والإنشاء لها صراحةً، واسمها برأس الورقة.
+  final String? companyKey;
 
   @override
   State<FieldConvertSheet> createState() => _FieldConvertSheetState();
@@ -174,7 +205,7 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
   }
 
   Future<void> _loadLists() async {
-    final (types, staff) = await (FieldTeamApi.types(), FieldTeamApi.staff()).wait;
+    final (types, staff) = await (FieldTeamApi.types(company: widget.companyKey), FieldTeamApi.staff(company: widget.companyKey)).wait;
     if (!mounted) return;
     setState(() {
       _types = (types.items ?? const <FieldType>[]).where((t) => t.isActive).toList();
@@ -218,7 +249,8 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
     if (!_ready) return;
     setState(() => _busy = true);
     final staffId = _staffId;
-    final r = await FieldTeamApi.createFromTicket(ticketId: widget.ticketId, typeId: _typeId, staffId: staffId);
+    final r = await FieldTeamApi.createFromTicket(
+        ticketId: widget.ticketId, typeId: _typeId, staffId: staffId, company: widget.companyKey);
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.error != null) {
@@ -282,11 +314,15 @@ class _FieldConvertSheetState extends State<FieldConvertSheet> {
       if (s.id == _staffId) staffName = s.fullName;
     }
     final loading = _types == null || _staff == null;
+    final coName = widget.companyKey == null ? null : MergedMode.rowCompanyName(widget.companyKey);
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.hardHat300,
         title: tl('حوّلها مهمّة'),
-        subtitle: tl('عنوانها وتفاصيلها والمشترك من التذكرة نفسها، ويغيّر الفنّي حالها فيصل المشترك تحديثها'),
+        // «كل الشركات»: المهمّة عند فريق شركة التذكرة — اسمها هو السطر كلّه (اسمٌ طويل يلتفّ ولا يُقصّ خلف شرحٍ عامّ)
+        subtitle: coName == null
+            ? tl('عنوانها وتفاصيلها والمشترك من التذكرة نفسها، ويغيّر الفنّي حالها فيصل المشترك تحديثها')
+            : tl('عند فريق «{0}» — عنوانها والمشترك من التذكرة نفسها', [coName]),
         subtitleMaxLines: 3,
         onClose: () => Navigator.of(context).pop(),
       ),

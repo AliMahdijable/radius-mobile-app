@@ -15,6 +15,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../widgets/company_tag.dart';
 import '../desktop/desk_widgets.dart';
 import '../subscribers/subscriber_detail_screen.dart';
 import 'ticket_image.dart';
@@ -24,7 +25,8 @@ import '../../services/employee_visibility.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// محادثة تذكرة (المالك ٩ نوفمبر): رسائل المشترك والوكيل وأحداث الحالة، والردّ، وأزرار الحالة (قيد المعالجة · تمّ الحلّ · إغلاق ·
-/// إعادة فتح). الموظّف يردّ ويغيّر الحالة بـ«التذاكر — الردّ» وحدها؛ «كل الشركات» لشركةٍ غير المفتوحة للعرض.
+/// إعادة فتح). الموظّف يردّ ويغيّر الحالة بـ«التذاكر — الردّ» وحدها؛ «كل الشركات»: شركةٌ غير المفتوحة يُردّ على تذاكرها من هنا
+/// حين يقبل الخادم كتابتها الموجَّهة (١١ ديسمبر — الدفعة ب، [viewOnly] من القائمة)، وإلّا للعرض.
 /// الصور (٩ نوفمبر): زرّ إرفاقٍ بجانب الردّ (الكاميرا أو المعرض، والحاسبة ملفٌّ من الجهاز) يضغطها (ticket_image.dart) ويعرضها
 /// بزرّ إزالة قبل الإرسال، والنصّ اختياريٌّ معها؛ وصور المحادثة مصغّرةٌ في فقاعاتها وبالنقر ملء الشاشة.
 class TicketThreadScreen extends StatefulWidget {
@@ -35,7 +37,8 @@ class TicketThreadScreen extends StatefulWidget {
   /// ما عُرف من القائمة — يُرسم فوراً حتى تصل المحادثة.
   final Ticket? initial;
 
-  /// «كل الشركات»: شركةٌ غير المفتوحة — قراءةٌ وحدها (لا ردّ ولا حالة ولا صفحة مشترك).
+  /// «كل الشركات»: شركةٌ غير المفتوحة لا يقبل الخادم كتابة تذاكرها الموجَّهة الآن (أو صفحةٌ ليست صفحة الموظّف الحاليّة) —
+  /// قراءةٌ وحدها (لا ردّ ولا حالة ولا «حوّلها مهمّة»). وصفحة المشترك للمفتوحة وحدها أبداً ([companyKey] null).
   final bool viewOnly;
 
   /// تذكرة الشركة المفتوحة (من الجرس أو الإشعار — ٩ نوفمبر): كلّ طلباتها لها صراحةً ([CompanyRoute.runOpen]) ولو بقي تحتها قسمٌ
@@ -147,7 +150,7 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
       }
     });
     // قُرئت ⇒ شارة «قوائم أخرى» تنقص (للمفتوحة وحدها — المعروضة للعرض لا تمسّ شارتها)
-    if (r.thread != null && wasUnread && !widget.viewOnly) unawaited(TicketsState.ensureFresh(force: true));
+    if (r.thread != null && wasUnread && !widget.viewOnly && widget.companyKey == null) unawaited(TicketsState.ensureFresh(force: true));
   }
 
   void _snack(String text) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
@@ -325,7 +328,8 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
               style: AppType.muted(color: AppColors.textMid),
             ),
           ),
-          if (!widget.viewOnly)
+          // صفحة المشترك من قائمة الشركة المفتوحة — لتذكرتها وحدها (شركةٌ أخرى معروضة هنا: مشتركها ليس في قائمة المفتوحة)
+          if (!widget.viewOnly && widget.companyKey == null)
             TextButton.icon(
               key: const ValueKey('ticket-open-subscriber'),
               onPressed: _openSubscriber,
@@ -333,6 +337,11 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
               label: Text(tl('المشترك')),
             ),
         ]),
+        // «كل الشركات»: تذكرة شركةٍ غير المفتوحة ⇒ اسم شركتها ظاهر (الردّ والحالة يذهبان لها)
+        if (widget.companyKey != null) ...[
+          const SizedBox(height: Sp.xs),
+          RowCompanyTag(key: const ValueKey('ticket-company'), companyKey: widget.companyKey),
+        ],
         if (acts.isNotEmpty) ...[
           const SizedBox(height: Sp.sm),
           Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: [
@@ -352,8 +361,9 @@ class _TicketThreadScreenState extends State<TicketThreadScreen> {
               ),
           ]),
         ],
-        // «حوّلها مهمّة» (٢٣ نوفمبر — «الصيانة والمبيعات»): مهمّة التذكرة أو تحويلها — لصفحة المدير المفتوحة وحدها (كالموقع)
-        if (!widget.viewOnly && widget.companyKey == null && !t.moved) FieldTicketTaskRow(ticketId: t.id, category: t.category),
+        // «حوّلها مهمّة» (٢٣ نوفمبر — «الصيانة والمبيعات»): مهمّة التذكرة أو تحويلها — عند فريق شركة المحادثة (المفتوحة، أو شركة
+        // القائمة بمفتاحها منذ ١١ ديسمبر: السطر يحسم حالها بملخّص قسمها الموجَّه)
+        if (!widget.viewOnly && !t.moved) FieldTicketTaskRow(ticketId: t.id, category: t.category, companyKey: widget.companyKey),
       ]),
     );
   }
