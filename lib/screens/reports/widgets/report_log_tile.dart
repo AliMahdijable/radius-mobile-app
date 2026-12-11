@@ -16,6 +16,13 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// سطر موحَّد لعرض حركة في التقارير المالية + سجل النشاط.
 /// يكشف: الـaction (badge ملوّن) + الوصف + المنفِّذ (موظف لو موجود)
 /// + المبلغ (سالب/موجب) + الوقت.
+/// وصف الحركة كما يُعرض (١٢ ديسمبر — المالك: «كلمه تعطيل المشترك بكل البرنامج معاكسها تشغيل لان جاي تربك الوكلاء كلمة تفعيل»):
+/// صفوف «تشغيل المشترك» قبله كُتبت «تفعيل حساب المشترك …» ⇒ تُعرض «تشغيل حساب المشترك …» (الصفّ المخزَّن لا يُمسّ).
+String shownDescription(String actionType, String description) =>
+    actionType == 'SUBSCRIBER_ENABLE' && description.startsWith('تفعيل حساب')
+        ? 'تشغيل حساب${description.substring('تفعيل حساب'.length)}'
+        : description;
+
 class ReportLogTile extends StatelessWidget {
   const ReportLogTile({
     super.key,
@@ -197,7 +204,7 @@ class ReportLogTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   // وسم الإلغاء الداخليّ (ملاحظة دفتر ايرث لنك) لا يُعرض
-                  description.isNotEmpty ? PaymentVoidsApi.cleanNote(description) : (targetName ?? '—'),
+                  description.isNotEmpty ? PaymentVoidsApi.cleanNote(shownDescription(actionType, description)) : (targetName ?? '—'),
                   style: AppType.muted(color: AppColors.textMid)
                       .copyWith(fontSize: 11.5, height: 1.3),
                   maxLines: 2,

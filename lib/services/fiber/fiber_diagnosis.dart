@@ -230,8 +230,8 @@ class FiberDiagnose {
         kind: FiberVerdictKind.subscription,
         title: sub.disabled ? tl('حسابه معطَّل') : tl('اشتراكه منتهي'),
         body: onu == null
-            ? tl('الساس رافض الاتصال لحين {0}.', [sub.disabled ? tl('تفعيل الحساب') : tl('التجديد')])
-            : tl('الضوء والجهاز سليمان، لكنّ الساس يرفض الاتصال حتى {0}.', [sub.disabled ? tl('تفعيل الحساب') : tl('التجديد')]),
+            ? tl('الساس رافض الاتصال لحين {0}.', [sub.disabled ? tl('تشغيل الحساب') : tl('التجديد')])
+            : tl('الضوء والجهاز سليمان، لكنّ الساس يرفض الاتصال حتى {0}.', [sub.disabled ? tl('تشغيل الحساب') : tl('التجديد')]),
         steps: steps,
       );
     }
