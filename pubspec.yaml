@@ -161,6 +161,12 @@ dependencies:
   file_selector: ^1.1.0
   liquid_glass_widgets: 1.25.0
   webview_windows: ^0.4.0
+  # صفحة الجهاز (١١ ديسمبر): متصفّح النظام بنوافذ لأندرويد والآيفون والماك وحدها — بلا حزمة flutter_inappwebview الجامعة كي لا
+  # تدخل إضافة ويندوز (تنزّل WebView2 SDK بإصدارٍ آخر في مجلّد webview_windows نفسه) ولا إضافة الويب.
+  flutter_inappwebview_platform_interface: ^1.3.0+1
+  flutter_inappwebview_android: ^1.1.3
+  flutter_inappwebview_ios: ^1.1.2
+  flutter_inappwebview_macos: ^1.1.2
 # ⚠️ **نسخةٌ مُقلَّمة من lucide — توفّر ٢٫٧٤ ميجابايت في كلّ تثبيت.**
 #
 # الحزمة الأصليّة تُعلن ستّ عائلاتِ خطوطٍ بأوزانٍ متغيّرة لا يستعملها
@@ -174,6 +180,9 @@ dependencies:
 dependency_overrides:
   lucide_icons_flutter:
     path: third_party/lucide_icons_flutter
+  # AGP 9: نسخةٌ محلّيّة بتعديل سطر proguard وحده (third_party/flutter_inappwebview_android/PATCHED.md)
+  flutter_inappwebview_android:
+    path: third_party/flutter_inappwebview_android
 
 dev_dependencies:
   flutter_test:

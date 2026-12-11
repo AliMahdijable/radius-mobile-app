@@ -1,15 +1,12 @@
 import 'dart:async';
 import 'dart:convert' show jsonEncode;
-import 'dart:io' show Platform, Socket;
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
-import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_android/webview_flutter_android.dart';
 
-import '../../api/device_reach.dart';
 import '../../core/net/device_net.dart';
 import '../../core/net/device_web_relay.dart';
 import '../../core/net/web_proxy.dart';
@@ -23,7 +20,7 @@ import '../../core/widgets/sheet_scaffold.dart' show showSheetSnack;
 import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
-import '../topup/topup_pay_page.dart' show isFatalLoadError;
+import 'device_web_inapp.dart';
 import 'device_web_logins.dart';
 import 'device_web_windows.dart';
 import 'widgets/device_ip_link.dart';
@@ -41,6 +38,8 @@ import 'widgets/device_ip_link.dart';
 ///   الغلط يقفل بعض الأجهزة)، ومرّةً واحدة في أوّل الصفحة؛ ومفتاحٌ بسطر العنوان يعبّئها متى شاء أو يختار غيرها. ودخول HTTP
 ///   (Basic) تُعبّأ ورقته منها. لا تُعطى لعنوانٍ غير الجهاز، ولا تظهر كلمة المرور، ولا يُحفظ ما يكتبه المدير.
 /// - رسائل الصفحة (alert / confirm / prompt — «Reboot?» في مايكروتك) بورقة التطبيق؛ بدونها يرفضها الآيفون صامتاً.
+/// - **النوافذ** (١١ ديسمبر — «Select…» لمسح المحطّات في airOS، [InAppDeviceWebEngine]): ما تفتحه الصفحة يظهر فوقها ([_PopupPage])
+///   مربوطاً بها فيصل اختيارها، و`window.close()` يغلقه.
 /// - رجوع النظام يرجع داخل الصفحة أوّلاً ما دام لها سجلّ، و«✕» يغلقها.
 class DeviceWebScreen extends StatefulWidget {
   const DeviceWebScreen({
@@ -114,18 +113,6 @@ class DeviceWebScreen extends StatefulWidget {
     if (RegExp(r'^[\d.]+$').hasMatch(h)) return false; // أرقامٌ ليست عنواناً سليماً
     if (!h.contains('.')) return true;
     return h.endsWith('.local') || h.endsWith('.lan');
-  }
-
-  /// خطأ تحميل ⇒ ما يُقال للمدير، أو null: موردٌ ثانويّ أو إلغاءٌ عاديّ (الصفحة نفسها تبقى). أخطاء الشهادة في الآيفون بلا نوع:
-  /// رموز NSURLError ‎-1200…-1206.
-  @visibleForTesting
-  static DeviceWebFailure? failureOf({WebResourceErrorType? type, required int code, bool? mainFrame}) {
-    if (!isFatalLoadError(type: type, code: code, mainFrame: mainFrame)) return null;
-    if (type == WebResourceErrorType.failedSslHandshake || (type == null && code <= -1200 && code >= -1206)) {
-      return DeviceWebFailure.secure;
-    }
-    if (type == WebResourceErrorType.webContentProcessTerminated) return DeviceWebFailure.stopped;
-    return DeviceWebFailure.unreachable;
   }
 
   /// اتّجاه نصٍّ من أوّل حرفٍ قويّ فيه — رسائل الأجهزة إنجليزيّة غالباً («Are you sure?» لا «?Are you sure»).
@@ -295,30 +282,19 @@ try {
   @visibleForTesting
   static Future<bool> Function(Uri url)? debugNeedsPipe;
 
-  /// للاختبار: «هل يردّ الجهاز مباشرةً» بلا شبكة.
-  @visibleForTesting
-  static Future<Socket> Function(String host, int port)? debugDirectConnect;
-
   /// للاختبار وفحص المتصفّح الحقيقيّ: الوسيط حين يبدأ.
   @visibleForTesting
   static void Function(DeviceWebRelay relay)? debugOnRelay;
 
   /// صفحة الجهاز عبر «الدرع» (٨ ديسمبر — المالك: «من يدوس الدرع ومن ينقر على الآي بي يفتح الآي بي مالته»، و«ما يحتاج يفتح VPN
-  /// بتليفونه»): الدرع («وضع VPN» للأجهزة، [DeviceNet.vpnOn]) شغّال، والعنوان خاصّ، والجهاز لا يردّ من هنا مباشرةً ⇒ عبر ممرّ الخادم
-  /// ونفق الوكيل. يردّ مباشرةً (على شبكته، أو رفض المنفذ = الجهاز هنا) ⇒ مباشرةً كما كانت.
+  /// بتليفونه»): «وضع VPN» للأجهزة شغّال ([DeviceNet.vpnOn]) والعنوان خاصّ ⇒ عبر ممرّ الخادم ونفق الوكيل، **دائماً** — كقرّاء الأجهزة
+  /// (المالك ٧ نوفمبر: «بمجرد نقر الوكيل ع وضع vpn كل الفحصوات تمر من vpn»). كان (٨ ديسمبر) يسأل الشبكة أوّلاً ويعدّ «رفض الاتّصال»
+  /// أنّ الجهاز هنا، فشبكة الهاتف التي ترفض عناوين 100.x (المالك ١١ ديسمبر: سفاري «تعذّر الاتصال بالخادم» على 100.66.2.151)
+  /// أخرجت الصفحة من الـVPN؛ والعنوان الخاصّ نفسه قد يكون جهازاً آخر على شبكة الهاتف. خارج الوضع ⇒ مباشرةً كما كانت.
   static Future<bool> needsPipe(Uri url) async {
     final f = debugNeedsPipe;
     if (f != null) return f(url);
-    if (!DeviceNet.vpnOn() || !DeviceNet.isPrivateV4(url.host)) return false;
-    final port = url.hasPort ? url.port : (url.scheme == 'https' ? 443 : 80);
-    try {
-      final s = await (debugDirectConnect ?? (h, p) => Socket.connect(h, p, timeout: const Duration(milliseconds: 1500)))(
-          url.host, port);
-      s.destroy();
-      return false;
-    } catch (e) {
-      return !DeviceReach.isRefused(e);
-    }
+    return DeviceNet.vpnOn() && DeviceNet.isPrivateV4(url.host);
   }
 
   /// مضيفان متساويان بلا قوسين ولا حروفٍ كبيرة — «فارغ» (المتصفّح لم يقل) يُعدّ الجهاز نفسه.
@@ -389,6 +365,9 @@ class DeviceWebCallbacks {
     required this.onAlert,
     required this.onConfirm,
     required this.onPrompt,
+    this.onWindow,
+    this.onClose,
+    this.onTitle,
   });
 
   final void Function(String url) onStarted;
@@ -407,6 +386,16 @@ class DeviceWebCallbacks {
   final Future<void> Function(String message) onAlert;
   final Future<bool> Function(String message) onConfirm;
   final Future<String?> Function(String message, String? defaultText) onPrompt;
+
+  /// الصفحة تفتح نافذة (`window.open`، رابطٌ بهدفٍ جديد) ⇒ true: عُرضت فوقها — [create] يبني متصفّحها المربوط بفاتحها، و[url] ما
+  /// طلبته. null أو false ⇒ لا نافذة (النظام يفتح طلبها في الصفحة نفسها).
+  final bool Function(DeviceWebEngine Function(DeviceWebCallbacks callbacks) create, String url)? onWindow;
+
+  /// النافذة أغلقت نفسها (`window.close()`).
+  final void Function()? onClose;
+
+  /// عنوان الصفحة (`<title>`) — لشريط النافذة.
+  final void Function(String title)? onTitle;
 }
 
 /// المتصفّح خلف الصفحة — WebView حقيقيّ في التطبيق، وبديلٌ في الاختبار.
@@ -422,86 +411,6 @@ abstract class DeviceWebEngine {
 }
 
 typedef DeviceWebEngineFactory = DeviceWebEngine Function(DeviceWebCallbacks callbacks);
-
-/// الـWebView الحقيقيّ: جافاسكربت (واجهات الأجهزة تحتاجه) بلا جسور؛ أندرويد بـHybrid Composition (لوحة المفاتيح في حقول الدخول
-/// كما في صفحة الدفع). الكوكيز تبقى كمتصفّحٍ عاديّ — جلسة الجهاز لا تُطلب كلّ مرّة.
-class WebViewDeviceWebEngine implements DeviceWebEngine {
-  WebViewDeviceWebEngine(DeviceWebCallbacks cb) {
-    _c = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setNavigationDelegate(NavigationDelegate(
-        onPageStarted: cb.onStarted,
-        onUrlChange: (c) {
-          final u = c.url;
-          if (u != null) cb.onUrl(u);
-        },
-        onProgress: cb.onProgress,
-        onPageFinished: cb.onFinished,
-        onWebResourceError: (e) {
-          final f = DeviceWebScreen.failureOf(type: e.errorType, code: e.errorCode, mainFrame: e.isForMainFrame);
-          if (f != null) cb.onFailed(f);
-        },
-        onSslAuthError: (e) async {
-          var go = false;
-          try {
-            go = await cb.onCertificate();
-          } catch (_) {
-            go = false;
-          }
-          if (go) {
-            await e.proceed();
-          } else {
-            await e.cancel();
-            cb.onFailed(DeviceWebFailure.secure);
-          }
-        },
-        onHttpAuthRequest: (r) async {
-          DeviceWebLogin? login;
-          try {
-            login = await cb.onLogin(r.host, r.realm);
-          } catch (_) {
-            login = null;
-          }
-          if (login == null) {
-            r.onCancel();
-          } else {
-            r.onProceed(WebViewCredential(user: login.user, password: login.password));
-          }
-        },
-      ));
-    unawaited(_c.setOnJavaScriptAlertDialog((r) => cb.onAlert(r.message)));
-    unawaited(_c.setOnJavaScriptConfirmDialog((r) => cb.onConfirm(r.message)));
-    unawaited(_c.setOnJavaScriptTextInputDialog((r) async => await cb.onPrompt(r.message, r.defaultText) ?? ''));
-  }
-
-  late final WebViewController _c;
-
-  @override
-  Widget view(BuildContext context) {
-    final p = _c.platform;
-    if (p is AndroidWebViewController) {
-      return WebViewWidget.fromPlatformCreationParams(
-        params: AndroidWebViewWidgetCreationParams(controller: p, displayWithHybridComposition: true),
-      );
-    }
-    return WebViewWidget(controller: _c);
-  }
-
-  @override
-  Future<void> open(Uri url) => _c.loadRequest(url);
-
-  @override
-  Future<void> reload() => _c.reload();
-
-  @override
-  Future<bool> canGoBack() => _c.canGoBack();
-
-  @override
-  Future<void> goBack() => _c.goBack();
-
-  @override
-  Future<Object?> runScript(String js) => _c.runJavaScriptReturningResult(js);
-}
 
 class _DeviceWebScreenState extends State<DeviceWebScreen> {
   /// المتصفّح — يُنشأ بعد قرار الطريق ([_start]).
@@ -612,7 +521,7 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
     }
     final factory = widget.engineFactory ??
         DeviceWebScreen.debugEngineFactory ??
-        (AppPlatform.isWindows ? WindowsDeviceWebEngine.new : WebViewDeviceWebEngine.new);
+        (AppPlatform.isWindows ? WindowsDeviceWebEngine.new : InAppDeviceWebEngine.new);
     setState(() {
       _engine = factory(DeviceWebCallbacks(
         onStarted: _onStarted,
@@ -625,6 +534,7 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
         onAlert: _onAlert,
         onConfirm: _onConfirm,
         onPrompt: _onPrompt,
+        onWindow: _onWindow,
       ));
     });
     await _open();
@@ -934,6 +844,16 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
     );
   }
 
+  /// نافذةٌ من صفحة الجهاز (أو من نافذةٍ فوقها) ⇒ فوقها ([_PopupPage]) — صفحةٌ أُغلقت ⇒ لا نافذة.
+  bool _onWindow(DeviceWebEngine Function(DeviceWebCallbacks callbacks) create, String url) {
+    if (!mounted) return false;
+    unawaited(Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => _PopupPage(create: create, url: url, page: this),
+    )));
+    return true;
+  }
+
   /// «تحديث»: الصفحة الحاليّة من جديد — وبعد عطلٍ من أوّلها (الآيفون لا يعيد تحميل صفحةٍ لم تفتح أصلاً).
   Future<void> _refresh() async {
     final failed = _failure != null;
@@ -1065,6 +985,178 @@ class _DeviceWebScreenState extends State<DeviceWebScreen> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// نافذةٌ فتحتها صفحة الجهاز (١١ ديسمبر — «Select…» لمسح المحطّات في airOS وأخواتها): متصفّحها مربوطٌ بفاتحها
+/// ([DeviceWebCallbacks.onWindow]) فيصل اختيارها للصفحة تحتها. شريطٌ باسمها وعنوانها وتحميلها، و«✕» يغلقها كما يغلقها
+/// `window.close()` منها. الشهادة والدخول والرسائل ونوافذها هي بقرارات صفحة الجهاز نفسها ([page]).
+class _PopupPage extends StatefulWidget {
+  const _PopupPage({required this.create, required this.url, required this.page});
+
+  final DeviceWebEngine Function(DeviceWebCallbacks callbacks) create;
+
+  /// ما طلبته الصفحة — يظهر بالشريط حتى يبدأ التحميل.
+  final String url;
+
+  final _DeviceWebScreenState page;
+
+  @override
+  State<_PopupPage> createState() => _PopupPageState();
+}
+
+class _PopupPageState extends State<_PopupPage> {
+  late final DeviceWebEngine _engine = widget.create(DeviceWebCallbacks(
+    onStarted: (u) => _set(() {
+      _loading = true;
+      _progress = 0;
+      if (u.isNotEmpty) _shown = u;
+    }),
+    onUrl: (u) => _set(() => _shown = u),
+    onProgress: (p) => _set(() => _progress = p.clamp(0, 100)),
+    onFinished: (u) => _set(() {
+      _loading = false;
+      _progress = 100;
+      if (u.isNotEmpty) _shown = u;
+    }),
+    onFailed: (f) => _set(() {
+      _failure = f;
+      _loading = false;
+    }),
+    onCertificate: widget.page._onCertificate,
+    onLogin: widget.page._onLogin,
+    onAlert: widget.page._onAlert,
+    onConfirm: widget.page._onConfirm,
+    onPrompt: widget.page._onPrompt,
+    onWindow: widget.page._onWindow,
+    onClose: _close,
+    onTitle: (t) => _set(() => _title = t),
+  ));
+
+  late String _shown = widget.url;
+  String _title = '';
+  bool _loading = true;
+  int _progress = 0;
+  DeviceWebFailure? _failure;
+  bool _closed = false;
+
+  void _set(VoidCallback f) {
+    if (mounted) setState(f);
+  }
+
+  /// يغلق هذه النافذة وحدها — ولو فوقها ورقة (لا تُغلق الورقة بدلها).
+  void _close() {
+    if (_closed || !mounted) return;
+    final r = ModalRoute.of(context);
+    if (r == null || !r.isActive) return;
+    _closed = true;
+    final nav = Navigator.of(context);
+    if (r.isCurrent) {
+      nav.pop();
+    } else {
+      nav.removeRoute(r);
+    }
+  }
+
+  Future<void> _refresh() async {
+    final failed = _failure != null;
+    _set(() {
+      _failure = null;
+      _loading = true;
+      _progress = 0;
+    });
+    try {
+      final u = Uri.tryParse(_shown);
+      if (failed && u != null && u.hasScheme) {
+        await _engine.open(u);
+      } else {
+        await _engine.reload();
+      }
+    } catch (_) {
+      _set(() {
+        _failure = DeviceWebFailure.unreachable;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final page = widget.page;
+    final title = _title.isEmpty ? tl('نافذة من الجهاز') : _title;
+    final barH = (MediaQuery.textScalerOf(context).scale(12.5) * 1.4 + 16).clamp(34.0, 48.0);
+    return Scaffold(
+      key: const ValueKey('device-web-popup'),
+      backgroundColor: AppColors.pageSurface,
+      appBar: AppBar(
+        backgroundColor: AppColors.appBar,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
+        titleSpacing: Sp.xs,
+        leading: IconButton(
+          key: const ValueKey('device-web-popup-close'),
+          onPressed: _close,
+          tooltip: tl('إغلاق النافذة'),
+          icon: Icon(LucideIcons.x300, color: AppColors.textHi, size: 22),
+        ),
+        title: _BarTitle(title, ltr: DeviceWebScreen.directionOf(title) == TextDirection.ltr),
+        actions: [
+          IconButton(
+            key: const ValueKey('device-web-popup-refresh'),
+            onPressed: _refresh,
+            tooltip: tl('تحديث'),
+            icon: Icon(LucideIcons.rotateCw300, color: AppColors.textHi, size: 20),
+          ),
+          const SizedBox(width: Sp.xs),
+        ],
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(barH + 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: barH,
+                child: _AddressBar(
+                  url: _shown,
+                  untrusted: page._untrusted,
+                  shield: page._viaShield,
+                  onCopy: () => copyToClipboard(context, page.widget.ip.trim(), label: 'IP'),
+                ),
+              ),
+              SizedBox(
+                height: 2,
+                child: _loading && _failure == null
+                    ? LinearProgressIndicator(
+                        key: const ValueKey('device-web-popup-progress'),
+                        value: _progress <= 0 || _progress >= 100 ? null : _progress / 100,
+                        minHeight: 2,
+                        color: AppColors.brandAccent,
+                        backgroundColor: Colors.transparent,
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(child: _NativeScale(child: _engine.view(context))),
+          if (_failure != null)
+            Positioned.fill(
+              child: _Failed(
+                failure: _failure!,
+                host: page._host,
+                onRetry: _refresh,
+                onBrowser: null,
+                viaShield: page._viaShield,
+              ),
+            ),
+        ],
       ),
     );
   }
