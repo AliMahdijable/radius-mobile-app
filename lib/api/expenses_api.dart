@@ -99,7 +99,8 @@ class ExpensesApi {
   /// و[includeArchived] تُرجعه. ووصف الأرشيف في `archive` على **جذر**
   /// الجسم بجوار `expenses` و`total`، لا تحت `data`
   /// (`docs/settlements-prompt.md` §٤).
-  static Future<({List<ExpenseRow> rows, num total, ArchiveInfo? archive, bool? routedWrites})>
+  /// [ownOnly] («صلاحيّات المصروفات»، ١١ ديسمبر): موظّفٌ بالإضافة وحدها — القائمة ما أضافه هو (own_only من الخادم).
+  static Future<({List<ExpenseRow> rows, num total, ArchiveInfo? archive, bool? routedWrites, bool ownOnly})>
       list({
     String? from,
     String? to,
@@ -122,16 +123,18 @@ class ExpensesApi {
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
-        return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null);
+        return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false);
       }
       // اثنان فأكثر بلا علامة الخادم ⇒ لا صرفيّات غير مفلترة (السجلّ نفسه يقول «لا يدعم بعد»)
-      if (!employeeFilterHonored([if (employeeId != null) employeeId, ...?employeeIds], body)) {
-        return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null);
+      // ما أضافه هو وحده (own_only): لا فلتر «موظّف» يُطبَّق فلا صدى له — القائمة صحيحة كما هي
+      if (body['own_only'] != true && !employeeFilterHonored([if (employeeId != null) employeeId, ...?employeeIds], body)) {
+        return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false);
       }
       // «كل الشركات» (٨ نوفمبر): الطلب الموجَّه وحده يحمل routed_writes (expenses_routed) — null عاديّاً.
       final rw = body['routed_writes'] is bool ? body['routed_writes'] as bool : null;
       final list = body['expenses'];
-      if (list is! List) return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: rw);
+      final own = body['own_only'] == true;
+      if (list is! List) return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: rw, ownOnly: own);
       final rows = list
           .whereType<Map>()
           .map((m) => ExpenseRow.fromJson(Map<String, dynamic>.from(m)))
@@ -146,13 +149,14 @@ class ExpensesApi {
         total: total,
         archive: ArchiveInfo.fromJson(body['archive']),
         routedWrites: rw,
+        ownOnly: own,
       );
     } on DioException catch (e) {
       _log('admin/expenses (GET)', e);
-      return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null);
+      return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false);
     } catch (e) {
       _log('admin/expenses (GET)', e);
-      return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null);
+      return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false);
     }
   }
 

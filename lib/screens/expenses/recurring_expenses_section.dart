@@ -11,6 +11,8 @@ import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart';
+import '../../core/i18n/tl.dart';
+import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -142,7 +144,9 @@ class _RecurringExpensesSectionState extends State<RecurringExpensesSection> {
     Theme.of(context); // theme-dep (dark-mode)
     final page = _page;
     if (page == null || !page.visible) return const SizedBox.shrink();
-    final enabled = page.enabled;
+    // «صلاحيّات المصروفات» (١١ ديسمبر): كلّ كتابةٍ هنا بمفتاح التعديل (الخادم يحكم) — بدونه القوالب للعرض والأزرار مقفلة بمكانها
+    final canManage = Perms.canEditExpense;
+    final enabled = page.enabled && canManage;
     final busy = _busyKey != null;
     final fold = _folds.fold('recurring', setState);
     final next = _nextDue(page.templates);
@@ -183,7 +187,15 @@ class _RecurringExpensesSectionState extends State<RecurringExpensesSection> {
               _pendingBox(page, enabled: enabled && !busy),
             ],
             if (fold.open) ...[
-              if (!enabled) ...[
+              if (!canManage) ...[
+                const SizedBox(height: Sp.sm),
+                Container(
+                  key: const ValueKey('rexp-locked'),
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+                  decoration: BoxDecoration(color: AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.sm)),
+                  child: Text(tl('للعرض فقط — إدارتها تحتاج صلاحيّة «المصروفات — تعديل»'), style: AppType.micro(color: AppColors.textMid)),
+                ),
+              ] else if (!page.enabled) ...[
                 const SizedBox(height: Sp.sm),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),

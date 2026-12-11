@@ -26,6 +26,7 @@ import '../desktop/desk_widgets.dart';
 import '../../core/platform/desktop_layout.dart';
 import '../../widgets/merged_section.dart';
 import '../../core/widgets/permission_locked.dart';
+import '../../services/permissions_service.dart';
 import '../../services/merged_text.dart';
 import '../../services/merged_mode.dart';
 import '../../widgets/skeleton.dart';
@@ -45,7 +46,7 @@ class ExpensesScreen extends StatefulWidget {
   /// غير المفتوحة معاً.
   static Widget mergedPage() => MergedSection(
       prefixes: const ['/api/admin/expenses', '/api/v2/expenses'],
-      perms: const ['reports.expenses'],
+      perms: const ['reports.expenses', 'reports.expenses_add'],
       lockTitle: 'more.expenses'.tr(),
       child: const ExpensesScreen());
 
@@ -68,6 +69,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   /// «كل الشركات» (٨ نوفمبر): ردّ القائمة الموجَّهة — هل يقبل الخادم إضافة/تعديل/حذف صرفيات هذه الشركة من هنا (expenses_routed).
   bool? _routedWrites;
+
+  /// «صلاحيّات المصروفات» (١١ ديسمبر): موظّفٌ بالإضافة وحدها — القائمة ما أضافه هو (own_only).
+  bool _ownOnly = false;
 
   /// شركةٌ معروضة غير المفتوحة (من [MergedSection]) — تُقرأ في build.
   MergedSectionInfo? _section;
@@ -152,6 +156,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       _total = r.total;
       _archive = r.archive;
       _routedWrites = r.routedWrites;
+      _ownOnly = r.ownOnly;
       _loading = false;
     });
   }
@@ -166,6 +171,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       showNoPermission(context, action: true, message: _lockText);
       return;
     }
+    // «صلاحيّات المصروفات»: الزرّ مقفلٌ بمكانه لا مخفيّ — النقر يقول السبب
+    if (!Perms.canAddExpense) {
+      showNoPermission(context, action: true, message: tl('لا تملك صلاحيّة «المصروفات — إضافة»'));
+      return;
+    }
     final added = await showAddExpenseSheet(context, companyKey: _companyKey, companyName: _companyName);
     // القسم قد يكون أُعيد بناؤه لشركةٍ أخرى أو أُخفي وهو مفتوح — لا تحديث لشاشةٍ زالت.
     if (added == true && mounted) _load();
@@ -174,6 +184,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   Future<void> _openEdit(ExpenseRow row) async {
     if (_locked) {
       showNoPermission(context, action: true, message: _lockText);
+      return;
+    }
+    if (!Perms.canEditExpense) {
+      showNoPermission(context, action: true, message: tl('لا تملك صلاحيّة «المصروفات — تعديل»'));
       return;
     }
     if (row.isLocked) {
@@ -196,6 +210,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   Future<void> _confirmDelete(ExpenseRow row) async {
     if (_locked) {
       showNoPermission(context, action: true, message: _lockText);
+      return;
+    }
+    if (!Perms.canDeleteExpense) {
+      showNoPermission(context, action: true, message: tl('لا تملك صلاحيّة «المصروفات — حذف»'));
       return;
     }
     final companyKey = _companyKey;
@@ -253,7 +271,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           iconTheme: IconThemeData(color: AppColors.textHi),
         ),
         primary: DeskPrimaryButton(
-          icon: LucideIcons.plus300,
+          icon: Perms.canAddExpense ? LucideIcons.plus300 : LucideIcons.lock300,
           label: 'common.add'.tr(),
           onTap: _openAdd,
         ),
@@ -264,7 +282,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               backgroundColor: accent,
               foregroundColor: AppColors.onBrand,
               onPressed: _openAdd,
-              icon: const Icon(LucideIcons.plus300, size: 16),
+              // «صلاحيّات المصروفات»: بلا «إضافة» يبقى بمكانه بقفلٍ (النقر يقول السبب)
+              icon: Icon(Perms.canAddExpense ? LucideIcons.plus300 : LucideIcons.lock300, size: 16),
               label: Text('common.add'.tr()),
             ),
       body: SafeArea(
@@ -307,6 +326,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       spark: const [],
                       note: tl('{0} عملية · {1}', [formatIQD(_rows.length), _range.name]),
                     ),
+                    if (_ownOnly) ...[
+                      const SizedBox(height: Sp.sm),
+                      Text(
+                        tl('تظهر هنا المصروفات التي أضفتها أنت فقط'),
+                        key: const ValueKey('exp-own-only'),
+                        style: AppType.micro(color: AppColors.textMid),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -393,6 +420,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               if (i > 0) Divider(height: 1, thickness: 1, color: AppColors.divider),
               _ExpenseTile(
                 row: g.rows[i],
+                canDelete: Perms.canDeleteExpense,
                 onEdit: () => _openEdit(g.rows[i]),
                 onDelete: () => _confirmDelete(g.rows[i]),
               ),
@@ -412,8 +440,12 @@ class _ExpenseTile extends StatelessWidget {
     required this.row,
     required this.onEdit,
     required this.onDelete,
+    this.canDelete = true,
   });
   final ExpenseRow row;
+
+  /// «صلاحيّات المصروفات»: بلا «حذف» يبقى الزرّ بمكانه بقفلٍ (النقر يقول السبب).
+  final bool canDelete;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -516,9 +548,12 @@ class _ExpenseTile extends StatelessWidget {
                 )
               else
                 IconButton(
-                  icon: Icon(LucideIcons.trash2300, size: 15, color: AppColors.error),
+                  key: ValueKey('exp-del-${row.id}'),
+                  icon: canDelete
+                      ? Icon(LucideIcons.trash2300, size: 15, color: AppColors.error)
+                      : Icon(LucideIcons.lock300, size: 14, color: AppColors.textLow),
                   onPressed: onDelete,
-                  tooltip: 'common.delete'.tr(),
+                  tooltip: canDelete ? 'common.delete'.tr() : tl('لا تملك صلاحيّة «المصروفات — حذف»'),
                   splashRadius: 18,
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(minWidth: 32, minHeight: 32),

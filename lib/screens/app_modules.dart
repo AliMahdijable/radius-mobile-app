@@ -321,11 +321,11 @@ List<AppModule> buildAppModules() {
         subtitle: 'more.reports_hint'.tr(),
         page: () => const ReportsScreen(),
       ),
-    if (permShown(const ['reports.expenses']))
+    if (permShown(const ['reports.expenses', 'reports.expenses_add']))
       AppModule(
         id: 'expenses',
         group: AppModuleGroup.finance,
-        locked: !Perms.has('reports.expenses'),
+        locked: !Perms.canOpenExpenses, // «صلاحيّات المصروفات»: بالعرض أو بالإضافة وحدها
         icon: LucideIcons.receipt300,
         tone: AppTone.warning,
         title: 'more.expenses'.tr(),
