@@ -11,6 +11,8 @@ import '../../core/util/format.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../models/subscriber.dart';
+import '../../services/merged_mode.dart';
 import '../../services/notification_router.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
@@ -20,6 +22,7 @@ import '../subscribers/subscriber_detail_screen.dart';
 import 'renew_requests_screen.dart';
 import '../../services/transfer_pay.dart';
 import '../../services/employee_visibility.dart';
+import '../../widgets/company_tag.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «طلبات التفعيل» (٤ نوفمبر — المالك): بطاقة الطلب، صورة التحويل (تكبيرٌ بملء الشاشة)، النافذة السريعة (من الجرس والإشعار)،
@@ -178,12 +181,15 @@ class RenewRequestTile extends StatelessWidget {
 
 /// صورة التحويل: من الخادم بالتوثيق (ذاكرة الجلسة)، والنقر يكبّرها بملء الشاشة. حُذفت ⇒ سطرٌ يقول ذلك.
 class RenewReceiptImage extends StatefulWidget {
-  const RenewReceiptImage({super.key, required this.request, this.height = 220, this.openCompany = false});
+  const RenewReceiptImage({super.key, required this.request, this.height = 220, this.openCompany = false, this.companyKey});
   final RenewRequest request;
   final double height;
 
   /// طلب الشركة المفتوحة صراحةً ([RenewRequestDetails.openCompany]).
   final bool openCompany;
+
+  /// شركة الطلب في «كل الشركات» ([RenewRequestDetails.companyKey]) — صورته تُقرأ بمفتاحها صراحةً.
+  final String? companyKey;
 
   @override
   State<RenewReceiptImage> createState() => _RenewReceiptImageState();
@@ -209,7 +215,8 @@ class _RenewReceiptImageState extends State<RenewReceiptImage> {
       return;
     }
     Future<({Uint8List? bytes, bool gone})> load() => RenewRequestsApi.image(widget.request.id);
-    final r = await (widget.openCompany ? CompanyRoute.runOpen(load) : load());
+    final key = widget.companyKey;
+    final r = await (widget.openCompany ? CompanyRoute.runOpen(load) : key != null ? CompanyRoute.pin(key, load) : load());
     if (!mounted) return;
     setState(() {
       _bytes = r.bytes;
@@ -358,16 +365,21 @@ class RenewRequestDetails extends StatefulWidget {
     this.imageHeight = 260,
     this.readOnlyCompany,
     this.openCompany = false,
+    this.companyKey,
   });
   final RenewRequest request;
+
+  /// «كل الشركات» (١١ ديسمبر — الدفعة د): شركة القائمة لحظة فتح الطلب (null = المفتوحة) — الصورة والقبول والرفض و«تمّ» لها
+  /// صراحةً ([CompanyRoute.pin])، واسمها ظاهرٌ فوق الأزرار، وصفحة مشتركه من قائمتها هي.
+  final String? companyKey;
 
   /// طلبٌ للشركة المفتوحة (من الجرس أو الإشعار أو لافتته — ٩ نوفمبر، كمحادثة التذكرة): الصورة والقبول والرفض و«تمّ» لها صراحةً
   /// ([CompanyRoute.runOpen]) ولو بقي تحتها قسمٌ موجَّهٌ لشركةٍ أخرى ببادئةٍ تطابق («طلبات التفعيل» أو «بوابة المشترك»). false =
   /// كما هو (القائمة في قسمها: لشركة القسم).
   final bool openCompany;
 
-  /// «كل الشركات» (٨ نوفمبر): طلبٌ من شركةٍ غير المفتوحة للعرض هنا — لا قبول ولا رفض ولا «تمّ» ولا فتح مشتركه (كتاباتها وصفحة
-  /// مشتركها لشركتها)؛ سطرٌ يقول ذلك باسمها. null = المفتوحة كما كانت.
+  /// «كل الشركات» (٨ نوفمبر): طلبٌ من شركةٍ غير المفتوحة للعرض هنا — لا قبول ولا رفض ولا «تمّ» ولا فتح مشتركه؛ سطرٌ يقول ذلك
+  /// باسمها. منذ ١١ ديسمبر: حين لا يقبل الخادم قراراتها الموجَّهة الآن (أو صفحةٌ ليست صفحة الموظّف الحاليّة) وحده. null = تُحسم من هنا.
   final String? readOnlyCompany;
   final void Function(RenewRequest r, String action)? onChanged;
   final VoidCallback? onOpenSubscriber;
@@ -390,13 +402,16 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
   Future<void> _act(String action, {String? reason}) async {
     setState(() => _busy = action);
     Future<({bool ok, String? message, RenewRequest? request})> act() => RenewRequestsApi.act(_r.id, action, reason: reason);
-    final res = await (widget.openCompany ? CompanyRoute.runOpen(act) : act());
+    final key = widget.companyKey;
+    // بشركة الطلب صراحةً: المفتوحة (من الجرس)، أو شركة القائمة بمفتاحها، أو كما هو في قسم المفتوحة
+    final res = await (widget.openCompany ? CompanyRoute.runOpen(act) : key != null ? CompanyRoute.pin(key, act) : act());
     if (!mounted) return;
     setState(() {
       _busy = null;
       if (res.request != null) _r = res.request!;
     });
-    unawaited(RenewRequestsState.ensureFresh(force: true));
+    // الجرس للمفتوحة وحدها — قرارٌ على طلب شركةٍ أخرى لا يكتب عدّادها فوقه
+    if (key == null) unawaited(RenewRequestsState.ensureFresh(force: true));
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (!res.ok) {
       messenger?.showSnackBar(SnackBar(content: Text(res.message ?? tl('تعذّر الآن — حاول مرّة ثانية')), backgroundColor: AppColors.errorFill));
@@ -556,7 +571,8 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         ),
       ] else if (!r.isCredit && (r.isOpen || r.status == 'done' || r.status == 'rejected')) ...[
         const SizedBox(height: Sp.md),
-        RenewReceiptImage(key: ValueKey('receipt-${r.id}'), request: r, height: widget.imageHeight, openCompany: widget.openCompany),
+        RenewReceiptImage(
+            key: ValueKey('receipt-${r.id}'), request: r, height: widget.imageHeight, openCompany: widget.openCompany, companyKey: widget.companyKey),
       ],
       // «فحص صورة الحوالة بالذكاء» (١٨ نوفمبر — تنبيهٌ لا رفض): سطور الخادم بلون مستواها، و«نفحص…» أثناء الفحص
       if (r.isOpen && r.ai != null && r.ai!.status == 'pending') ...[
@@ -634,6 +650,14 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         _note(AppColors.dangerSoftBg, AppColors.dangerOnSoft, tl('رُفض{0}', [r.rejectReason != null ? ': ${r.rejectReason}' : ''])),
       ],
       const SizedBox(height: Sp.lg),
+      // «كل الشركات»: طلب شركةٍ غير المفتوحة تُحسم قراراته من هنا ⇒ اسمها ظاهرٌ فوق الأزرار
+      if (widget.companyKey != null && widget.readOnlyCompany == null) ...[
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: RowCompanyTag(key: const ValueKey('renew-company'), companyKey: widget.companyKey),
+        ),
+        const SizedBox(height: Sp.sm),
+      ],
       if (widget.readOnlyCompany != null)
         _note(AppColors.warningSoftBg, AppTone.warning.onSoft,
             tl('«{0}» للعرض هنا — القبول والرفض و«تمّ التفعيل» من صفحتها (بدّل إليها)', [widget.readOnlyCompany])),
@@ -775,18 +799,38 @@ class _RejectSheetState extends State<_RejectSheet> {
 }
 
 /// صفحة المشترك من الطلب (للتجديد) — بيوزره كإشعار المشترك نفسه.
-Future<void> openRenewSubscriber(BuildContext context, RenewRequest r) async {
+/// [companyKey] («كل الشركات»، ١١ ديسمبر — الدفعة د): طلب شركةٍ غير المفتوحة ⇒ صفّ مشتركه من قائمة **شركته** (بمفتاحها — فتفعيله
+/// وتسديده من صفحته لها)، لا من قائمة المفتوحة (الرقم نفسه فيها مشتركٌ آخر).
+Future<void> openRenewSubscriber(BuildContext context, RenewRequest r, {String? companyKey}) async {
   final nav = Navigator.of(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
-  final sub = await NotificationRouter.findSubscriber(r.username ?? r.subscriberIdx);
+  final Subscriber? sub;
+  if (companyKey != null) {
+    Subscriber? row;
+    try {
+      row = await MergedOps.refetch(
+          Subscriber.fromJson({'idx': r.subscriberIdx, 'username': r.username ?? ''}).withCompany(companyKey),
+          fresh: false);
+    } catch (_) {
+      row = null;
+    }
+    sub = row;
+  } else {
+    sub = await NotificationRouter.findSubscriber(r.username ?? r.subscriberIdx);
+  }
   if (sub == null) {
     messenger?.showSnackBar(SnackBar(content: Text(tl('تعذّر إيجاد المشترك الآن — ابحث عنه من «المشتركين»'))));
+    return;
+  }
+  if (companyKey != null) {
+    // صفّ شركةٍ بمفتاحها: طريقة الحوالة المسبقة للمفتوحة وحدها (مفتاحها رقم المشترك — يتكرّر بين الشركات)
+    await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub!)));
     return;
   }
   // «الحوالات» (٢٣ نوفمبر): حوّل بزين كاش/ماستر/غيرهما ⇒ شيت التفعيل/التسديد من صفحته يختار طريقته مسبقاً (يغيّرها الوكيل إن لزم)
   TransferPay.hint(sub.idx, PaidVia.fromRequest(r.payMethod));
   try {
-    await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub)));
+    await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub!)));
   } finally {
     TransferPay.clearHint(sub.idx);
   }
@@ -794,7 +838,8 @@ Future<void> openRenewSubscriber(BuildContext context, RenewRequest r) async {
 
 /// النافذة السريعة (الجرس والإشعار): الطلب كاملاً — الصورة والإجراءات — بلا مغادرة الشاشة. بعد الرفض/«تمّ التفعيل» تُغلق،
 /// وبعد «قبول» تبقى (التالي: صفحته للتجديد). [openCompany]: طلب الشركة المفتوحة صراحةً ([RenewRequestDetails.openCompany]).
-Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request, {String? readOnlyCompany, bool openCompany = false}) {
+Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request,
+    {String? readOnlyCompany, bool openCompany = false, String? companyKey}) {
   return showAppSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -813,13 +858,14 @@ Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request, {
         imageHeight: 300,
         readOnlyCompany: readOnlyCompany,
         openCompany: openCompany,
+        companyKey: companyKey,
         onChanged: (r, action) {
           if (action != 'accept' && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
         },
         onOpenSubscriber: () {
           final nav = Navigator.of(ctx);
           nav.pop();
-          unawaited(openRenewSubscriber(nav.context, request));
+          unawaited(openRenewSubscriber(nav.context, request, companyKey: companyKey));
         },
       ),
     ),

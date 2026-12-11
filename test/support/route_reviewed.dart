@@ -241,6 +241,9 @@ const expectedMoneySheets = {
   // «الحركات كاملةً بملفّ» (٦ ديسمبر): قراءةٌ وحدها (GET movements صفحاتٍ بـCompanyRoute.pin على شركة من فتحها) ⇒ PDF/Excel/مشاركة —
   // لا كتابة مال
   'SettleMovesExportBar',
+  // «متجر الوكيل» لشركةٍ معروضة في «كل الشركات» (١١ ديسمبر — الدفعة د): التبويب وبطاقة الطلب وورقة الرفض تحمل شركة التبويب — لا مال
+  // منها (قبول الطلب ورفضه و«تمّ» وصورة الحوالة قراءةً)؛ والتبويب مفتاحه شركته (store-of-<المفتاح>) فتبدّل الشريط يركّبه من جديد.
+  '_StoreTab', '_StoreOrderTile', '_StoreRejectSheet',
 };
 
 /// مصدرٌ غير المعتاد في موضعٍ مراجَعٍ وحده.
@@ -286,13 +289,18 @@ const reviewedMoneyKeys = <String, int>{
   'lib/screens/sales/sales_screen.dart _DefectSheet companyKey: _co': 1,
   'lib/screens/sales/sales_screen.dart _ItemSheet companyKey: _co': 3,
   'lib/screens/sales/sales_screen.dart _MovesSheet companyKey: _co': 1,
-  // +١ «متجر الوكيل» (٢٣ نوفمبر): «بيع» من طلب المتجر — التبويب للمفتوحة وحدها (لا «الكل» ولا موجَّهة) ⇒ _co = null
+  // +١ «متجر الوكيل» (٢٣ نوفمبر): «بيع» من طلب المتجر — بشركة التبويب (_co: المفتوحة null، أو الشركة المعروضة بمفتاحها منذ ١١ ديسمبر)
   'lib/screens/sales/sales_screen.dart _NewSaleSheet companyKey: _co': 3,
+  // «متجر الوكيل» لشركة القسم (١١ ديسمبر — الدفعة د): التبويب بشركة القسم نفسها التي تُقرأ بها مبيعاته (_co)، ومفتاحه شركته
+  'lib/screens/sales/sales_screen.dart _StoreTab companyKey: _co': 1,
   'lib/screens/sales/sales_screen.dart _NewSaleSheet companyKey: companyKey': 1,
   'lib/screens/sales/sales_screen.dart _ResolveSheet companyKey: _co': 1,
   'lib/screens/sales/sales_screen.dart _StockSheet companyKey: _co': 1,
   'lib/screens/sales/sales_screen.dart _VoidSheet companyKey: _co': 1,
   'lib/screens/sales/sales_screen.dart _VoidSheet companyKey: null': 1,
+  // بطاقة الطلب (صورة الحوالة) وورقة الرفض: ما حمله التبويب لحظة بنائهما/فتحها
+  'lib/screens/sales/store_tab.dart _StoreOrderTile companyKey: widget.companyKey': 1,
+  'lib/screens/sales/store_tab.dart _StoreRejectSheet companyKey: widget.companyKey': 1,
   'lib/screens/settlements/settlements_screen.dart SettlementsApi.open companyKey: _companyKey': 1,
   'lib/screens/settlements/settlements_screen.dart showSettleSheet companyKey: _companyKey': 1,
   'lib/screens/settlements/settlements_screen.dart showSettlementDetailSheet companyKey: _companyKey': 1,

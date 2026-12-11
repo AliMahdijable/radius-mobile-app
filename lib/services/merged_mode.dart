@@ -883,10 +883,11 @@ class MergedOps {
   /// الحساب الكبير (٥٠٠٠+، ٩ نوفمبر — التحقّق الثالث من 179): لا قائمة كاملة له ([MergedCompanyList.bigTotal]) ⇒ صفّه وحده من ساس
   /// شركته بيوزره ([BigSubscribersApi.findOne] موجَّهاً، كالبحث السريع وكصفحة الكبير في الوضع العاديّ). كانت صفحة مشتركه لا تتحدّث
   /// بعد تسديدٍ أو دين فيبقى الدين القديم وزرّ «تسديد» يدعو لدفعةٍ ثانية.
-  static Future<Subscriber?> refetch(Subscriber s) async {
+  /// [fresh] false (١١ ديسمبر — فتح مشترك طلبٍ من شركته): قائمة شركته المحفوظة تكفي (حتى ٤٥ث) — لا جلبٌ جديد لكلّ فتح.
+  static Future<Subscriber?> refetch(Subscriber s, {bool fresh = true}) async {
     final c = MergedMode.companyOf(s.companyKey);
     if (c == null) return null;
-    final l = await MergedSubscribers.fetchCompany(c, fresh: true);
+    final l = await MergedSubscribers.fetchCompany(c, fresh: fresh);
     if (l.rows == null && l.bigTotal != null) {
       final one = await CompanyRoute.run(c.key, () => BigSubscribersApi.findOne(idx: s.idx, username: s.username));
       if (one == null) return null;

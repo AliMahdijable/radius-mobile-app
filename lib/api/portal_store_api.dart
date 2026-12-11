@@ -293,13 +293,21 @@ class PortalStoreApi {
   static const _base = '/api/v2/portal/store';
   static const _fallback = 'تعذّر الاتّصال — أعد المحاولة';
 
-  /// الصفحة المفتوحة وحدها.
+  /// الصفحة المفتوحة وحدها (إدارة المعروضات وصورها — غير موجَّهة).
   static Options get _open => CompanyRoute.explicit(null);
 
+  /// شركة التبويب صراحةً («كل الشركات»، ١١ ديسمبر — الدفعة د): مفتاحها لشركةٍ معروضة غير المفتوحة، وnull = المفتوحة.
+  static Options _at(String? companyKey) => CompanyRoute.explicit(companyKey);
+
+  /// مفتاحٌ ليس مفتاح شركة لا يُرسل به شيء (وإلّا ذهب النداء للمفتوحة باسم شركةٍ أخرى).
+  static bool _badKey(String? companyKey) => companyKey != null && !CompanyRoute.keyRe.hasMatch(companyKey);
+  static const _badKeyText = 'تعذّر تحديد الشركة — أغلق القسم وافتحه من جديد';
+
   /// null = تعذّر (لا تبويب ولا خطأ يُعرض — «المبيعات» كما كانت).
-  static Future<({StoreView? view, String? error})> view() async {
+  static Future<({StoreView? view, String? error})> view({String? companyKey}) async {
+    if (_badKey(companyKey)) return (view: null, error: _badKeyText);
     try {
-      final r = await ApiClient.dio.get<Object?>(_base, options: _open);
+      final r = await ApiClient.dio.get<Object?>(_base, options: _at(companyKey));
       final body = _map(r.data);
       if (body['success'] != true) return (view: null, error: _str(body['message']) ?? _fallback);
       return (view: StoreView.fromJson(body), error: null);
@@ -310,32 +318,45 @@ class PortalStoreApi {
   }
 
   /// [all] = طلبات الشهرين الماضيين كلّها؛ وإلّا المفتوحة (الجديدة والمقبولة).
-  static Future<({List<StoreOrder>? orders, StoreCounts? counts, String? error})> orders({required bool all}) async {
+  /// [routedWrites] («كل الشركات»): هل يقبل الخادم قرارات طلبات متجر هذه الشركة **الموجَّهة** الآن (مفتاحه store_routed)؟ — يعلنه
+  /// للطلب الموجَّه وحده؛ null في الوضع العاديّ (وخادمٌ أقدم) ⇒ لا قرار موجَّه.
+  static Future<({List<StoreOrder>? orders, StoreCounts? counts, String? error, bool? routedWrites})> orders(
+      {required bool all, String? companyKey}) async {
+    if (_badKey(companyKey)) return (orders: null, counts: null, error: _badKeyText, routedWrites: null);
     try {
-      final r = await ApiClient.dio.get<Object?>('$_base/orders', queryParameters: {'status': all ? 'all' : 'open'}, options: _open);
+      final r = await ApiClient.dio
+          .get<Object?>('$_base/orders', queryParameters: {'status': all ? 'all' : 'open'}, options: _at(companyKey));
       final body = _map(r.data);
-      if (body['success'] != true) return (orders: null, counts: null, error: _str(body['message']) ?? 'تعذّر جلب الطلبات');
+      if (body['success'] != true) {
+        return (orders: null, counts: null, error: _str(body['message']) ?? 'تعذّر جلب الطلبات', routedWrites: null);
+      }
       final list = body['orders'];
       return (
         orders: list is List ? list.map(StoreOrder.fromJson).whereType<StoreOrder>().toList() : <StoreOrder>[],
         counts: StoreCounts.fromJson(body['counts']),
         error: null,
+        routedWrites: body['routed_writes'] is bool ? body['routed_writes'] as bool : null,
       );
     } catch (e) {
       _log('orders', e);
-      return (orders: null, counts: null, error: _msg(e, 'تعذّر جلب الطلبات'));
+      return (orders: null, counts: null, error: _msg(e, 'تعذّر جلب الطلبات'), routedWrites: null);
     }
   }
 
   static final Map<int, Uint8List> _receipts = {};
 
+  /// للاختبار: صور الحوالات المحفوظة بالذاكرة تُنسى (كلّ فحصٍ يقرأ من خادمه).
+  @visibleForTesting
+  static void debugClearReceipts() => _receipts.clear();
+
   /// «المتجر: الدفع» (٢٥ نوفمبر): صورة حوالة الطلب (ذاكرة الجلسة — لا قرص). gone = لا صورة أو حُذفت بعد ٦٠ يوماً (٤٠٤).
-  static Future<({Uint8List? bytes, bool gone})> receipt(int orderId) async {
+  static Future<({Uint8List? bytes, bool gone})> receipt(int orderId, {String? companyKey}) async {
+    if (_badKey(companyKey)) return (bytes: null, gone: false);
     final hit = _receipts[orderId];
     if (hit != null) return (bytes: hit, gone: false);
     try {
       final r = await ApiClient.dio.get<List<int>>('$_base/orders/$orderId/receipt',
-          options: _open.copyWith(responseType: ResponseType.bytes, validateStatus: (s) => s != null && s < 500));
+          options: _at(companyKey).copyWith(responseType: ResponseType.bytes, validateStatus: (s) => s != null && s < 500));
       final d = r.data;
       if (r.statusCode == 200 && d != null && d.isNotEmpty) {
         final b = Uint8List.fromList(d);
@@ -366,15 +387,23 @@ class PortalStoreApi {
   static Future<StoreWrite> removeImage(int imageId) =>
       _write(() => ApiClient.dio.delete<Object?>('$_base/images/$imageId', options: _open));
 
-  static Future<StoreWrite> accept(int orderId) =>
-      _write(() => ApiClient.dio.post<Object?>('$_base/orders/$orderId/accept', data: const {}, options: _open));
+  /// قرارات الطلب (قبول · رفض · تمّ) لشركة التبويب صراحةً ([companyKey]؛ null = المفتوحة).
+  static const StoreWrite _badKeyWrite = (ok: false, message: _badKeyText, code: null, item: null, order: null);
 
-  static Future<StoreWrite> reject(int orderId, String reason) =>
-      _write(() => ApiClient.dio.post<Object?>('$_base/orders/$orderId/reject', data: {'reason': reason}, options: _open));
+  static Future<StoreWrite> accept(int orderId, {String? companyKey}) => _badKey(companyKey)
+      ? Future.value(_badKeyWrite)
+      : _write(() => ApiClient.dio.post<Object?>('$_base/orders/$orderId/accept', data: const {}, options: _at(companyKey)));
+
+  static Future<StoreWrite> reject(int orderId, String reason, {String? companyKey}) => _badKey(companyKey)
+      ? Future.value(_badKeyWrite)
+      : _write(
+          () => ApiClient.dio.post<Object?>('$_base/orders/$orderId/reject', data: {'reason': reason}, options: _at(companyKey)));
 
   /// «تمّ»: بلا [saleId] = «تمّ التسليم» بيد الوكيل؛ وبه = البيع الذي سُجّل لهذا الطلب (يتحقّق منه الخادم).
-  static Future<StoreWrite> done(int orderId, {int? saleId}) => _write(() => ApiClient.dio
-      .post<Object?>('$_base/orders/$orderId/done', data: {if (saleId != null) 'sale_id': saleId}, options: _open));
+  static Future<StoreWrite> done(int orderId, {int? saleId, String? companyKey}) => _badKey(companyKey)
+      ? Future.value(_badKeyWrite)
+      : _write(() => ApiClient.dio
+          .post<Object?>('$_base/orders/$orderId/done', data: {if (saleId != null) 'sale_id': saleId}, options: _at(companyKey)));
 
   static Future<StoreWrite> _write(Future<Response<Object?>> Function() call) async {
     try {

@@ -7,6 +7,9 @@ part of 'sales_screen.dart';
 // معبّأةً ([_SalesScreenState._sellStoreOrder]) و«قبول» و«رفض» بسببٍ يصل المشترك و«تمّ التسليم». تحت: موادّ المخزون — مفتاح «اعرضها
 // بالمتجر» و«تعديل» (الوصف والصور حتى ٣ وسعر العرض) بمعاينةٍ كما يراها المشترك. ما لا يملكه الموظّف بمكانه مقفلاً. لا مال هنا.
 // «المتجر: الدفع» (٢٥ نوفمبر): الطلب يقول طريقة دفع المشترك (كاش عند الاستلام / حوالة زين كاش / حوالة ماستر) و«صورة الحوالة» تفتحها.
+// «كل الشركات» (١١ ديسمبر — الدفعة د): التبويب لشركةٍ معروضة غير المفتوحة ([_StoreTab.companyKey]) — طلباتها وصورة حوالتها وقراراتها
+// بمفتاحها صراحةً، والقرارات حين تعلن قراءة طلباتها قبول الخادم (routed_writes ⇐ store_routed) وإلّا مقفلةٌ بسببها بسطرٍ ظاهر؛ وإدارة
+// المعروضات (الظهور والوصف والصور والسعر) غير موجَّهة ⇒ مقفلةٌ بسببها من صفحة الشركة.
 
 /// للاختبار: بدل معرض الهاتف في «إضافة صورة».
 @visibleForTesting
@@ -38,6 +41,7 @@ BoxDecoration _storeCardBox() => BoxDecoration(
 
 class _StoreTab extends StatefulWidget {
   const _StoreTab({
+    super.key,
     required this.view,
     required this.canItems,
     required this.canSell,
@@ -45,8 +49,12 @@ class _StoreTab extends StatefulWidget {
     required this.onSell,
     required this.onChanged,
     this.lockMessage,
+    this.companyKey,
   });
   final StoreView view;
+
+  /// «كل الشركات»: شركة التبويب المعروضة غير المفتوحة (null = المفتوحة، أو الوضع العاديّ) — كلّ طلباته لها صراحةً.
+  final String? companyKey;
 
   /// `sales.items` والقسم مفعّل.
   final bool canItems;
@@ -80,6 +88,34 @@ class _StoreTabState extends State<_StoreTab> {
   int _seq = 0;
   Timer? _poll;
 
+  /// ما أعلنته قراءة طلبات الشركة الموجَّهة عن قراراتها (null: لم تُقرأ، أو خادمٌ أقدم، أو صفحةٌ عاديّة).
+  bool? _routedWrites;
+
+  bool get _routed => widget.companyKey != null;
+
+  /// قرارات الطلبات (بيع · قبول · تمّ · رفض): صلاحيّة الصفحة، ولشركةٍ موجَّهة إعلان الخادم كذلك.
+  bool get _canDecide => widget.canSell && (!_routed || _routedWrites == true);
+
+  /// سبب قفل قرارات شركةٍ موجَّهة لم يعلن الخادم قبولها (null = لا قفل منها: مفتوحة، أو القفل من الصفحة [_StoreTab.lockMessage]،
+  /// أو لم تُقرأ الطلبات بعد).
+  String? get _storeLock {
+    if (!_routed || widget.lockMessage != null || _orders == null || _routedWrites == true) return null;
+    return mergedWord(
+      tl('قبول طلبات متجر هذه الشركة ورفضها من صفحتها الآن — افتح الشركة وحدها'),
+      tl('قبول طلبات متجر هذه الصفحة ورفضها منها الآن — انتقل إليها من «صفحاتي»'),
+    );
+  }
+
+  /// إدارة المعروضات غير موجَّهة: لشركةٍ معروضة غير المفتوحة مقفلةٌ بهذا السبب.
+  String? get _itemsLock => !_routed
+      ? null
+      : mergedWord(
+          tl('إدارة معروضات المتجر من صفحة الشركة — افتح الشركة وحدها'),
+          tl('إدارة معروضات المتجر من الصفحة نفسها — انتقل إليها من «صفحاتي»'),
+        );
+
+  bool get _canItems => widget.canItems && !_routed;
+
   @override
   void initState() {
     super.initState();
@@ -103,13 +139,14 @@ class _StoreTabState extends State<_StoreTab> {
   Future<void> _load({bool quiet = false}) async {
     final seq = ++_seq;
     if (!quiet && _orders == null) setState(() => _loading = true);
-    final r = await PortalStoreApi.orders(all: _all);
+    final r = await PortalStoreApi.orders(all: _all, companyKey: widget.companyKey);
     if (!mounted || seq != _seq) return;
     setState(() {
       _loading = false;
       if (r.orders != null) {
         _orders = r.orders;
         _counts = r.counts;
+        _routedWrites = r.routedWrites;
         _error = null;
       } else if (_orders == null) {
         _error = r.error;
@@ -135,7 +172,8 @@ class _StoreTabState extends State<_StoreTab> {
   Future<void> _act(StoreOrder o, String kind) async {
     if (_busy != null) return;
     setState(() => _busy = '$kind:${o.id}');
-    final r = kind == 'accept' ? await PortalStoreApi.accept(o.id) : await PortalStoreApi.done(o.id);
+    final key = widget.companyKey;
+    final r = kind == 'accept' ? await PortalStoreApi.accept(o.id, companyKey: key) : await PortalStoreApi.done(o.id, companyKey: key);
     if (!mounted) return;
     setState(() => _busy = null);
     showSheetSnack(
@@ -147,7 +185,7 @@ class _StoreTabState extends State<_StoreTab> {
   }
 
   Future<void> _toggle(StoreItem it, bool v) async {
-    if (_busy != null || !widget.canItems) return;
+    if (_busy != null || !_canItems) return;
     setState(() => _busy = 'vis:${it.itemId}');
     final r = await PortalStoreApi.saveItem(it.itemId, visible: v);
     if (!mounted) return;
@@ -162,11 +200,12 @@ class _StoreTabState extends State<_StoreTab> {
 
   Future<void> _reject(StoreOrder o) async {
     if (_busy != null) return;
-    final done = await _showSheet(context, _StoreRejectSheet(order: o));
+    final done = await _showSheet(context, _StoreRejectSheet(order: o, companyKey: widget.companyKey));
     if (done == true && mounted) _changed();
   }
 
   Future<void> _edit(StoreItem it) async {
+    if (!_canItems) return;
     final changed = await _showSheet(
       context,
       _StoreItemSheet(item: it, imagesMax: widget.view.imagesMax, descMax: widget.view.descMax),
@@ -239,8 +278,9 @@ class _StoreTabState extends State<_StoreTab> {
             _StoreOrderTile(
               order: orders[i],
               busy: _busy,
-              canSell: widget.canSell,
-              lockMessage: widget.lockMessage,
+              canSell: _canDecide,
+              lockMessage: widget.lockMessage ?? _storeLock,
+              companyKey: widget.companyKey,
               onSell: () => widget.onSell(orders[i]),
               onAccept: () => unawaited(_act(orders[i], 'accept')),
               onDone: () => unawaited(_act(orders[i], 'done')),
@@ -271,6 +311,17 @@ class _StoreTabState extends State<_StoreTab> {
             ),
           ),
           Divider(height: 1, color: AppColors.border),
+          // شركةٌ موجَّهة لا يقبل الخادم قرارات طلباتها من هنا: السبب ظاهرٌ فوق الطلبات (لا في لمس الزرّ وحده)
+          if (_storeLock != null) ...[
+            Container(
+              key: const ValueKey('store-orders-routed-lock'),
+              width: double.infinity,
+              color: AppColors.surfaceSunken,
+              padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+              child: Text(_storeLock!, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5)),
+            ),
+            Divider(height: 1, color: AppColors.border),
+          ],
           Padding(padding: const EdgeInsets.symmetric(horizontal: Sp.md), child: body),
         ],
       ),
@@ -291,6 +342,16 @@ class _StoreTabState extends State<_StoreTab> {
             sub: listed > 0 ? tl('{0} معروضة لمشتركيك', [listed]) : tl('اختر ما يظهر لمشتركيك في تطبيقهم وبوّابتهم — بصوره ووصفه وسعره'),
           ),
           Divider(height: 1, color: AppColors.border),
+          if (_itemsLock != null) ...[
+            Container(
+              key: const ValueKey('store-items-routed-lock'),
+              width: double.infinity,
+              color: AppColors.surfaceSunken,
+              padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+              child: Text(_itemsLock!, style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5, height: 1.5)),
+            ),
+            Divider(height: 1, color: AppColors.border),
+          ],
           if (view.items.isEmpty)
             _StoreEmpty(text: tl('أضف موادّك أوّلاً من «الموادّ والمخزون»'))
           else
@@ -298,8 +359,8 @@ class _StoreTabState extends State<_StoreTab> {
               if (i > 0) Divider(height: 1, color: AppColors.border, indent: Sp.md, endIndent: Sp.md),
               _StoreItemRow(
                 item: view.items[i],
-                canItems: widget.canItems,
-                lockMessage: widget.lockMessage,
+                canItems: _canItems,
+                lockMessage: _itemsLock ?? widget.lockMessage,
                 busy: _busy == 'vis:${view.items[i].itemId}',
                 anyBusy: _busy != null,
                 onEdit: () => unawaited(_edit(view.items[i])),
@@ -347,18 +408,22 @@ class _StoreOrderTile extends StatelessWidget {
     required this.onDone,
     required this.onReject,
     this.lockMessage,
+    this.companyKey,
   });
   final StoreOrder order;
   final String? busy;
   final bool canSell;
   final String? lockMessage;
+
+  /// شركة التبويب («كل الشركات») — صورة الحوالة تُقرأ بمفتاحها.
+  final String? companyKey;
   final VoidCallback onSell;
   final VoidCallback onAccept;
   final VoidCallback onDone;
   final VoidCallback onReject;
 
   Future<void> _openReceipt(BuildContext context, StoreOrder o) async {
-    final r = await PortalStoreApi.receipt(o.id);
+    final r = await PortalStoreApi.receipt(o.id, companyKey: companyKey);
     if (!context.mounted) return;
     final b = r.bytes;
     if (b == null) {
@@ -1043,8 +1108,11 @@ class _StoreItemSheetState extends State<_StoreItemSheet> {
 // ─── رفض الطلب ───
 
 class _StoreRejectSheet extends StatefulWidget {
-  const _StoreRejectSheet({required this.order});
+  const _StoreRejectSheet({required this.order, this.companyKey});
   final StoreOrder order;
+
+  /// شركة التبويب («كل الشركات») لحظة فتح الورقة — الرفض لها صراحةً.
+  final String? companyKey;
 
   @override
   State<_StoreRejectSheet> createState() => _StoreRejectSheetState();
@@ -1063,7 +1131,7 @@ class _StoreRejectSheetState extends State<_StoreRejectSheet> {
   Future<void> _submit() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final r = await PortalStoreApi.reject(widget.order.id, _reason.text.trim());
+    final r = await PortalStoreApi.reject(widget.order.id, _reason.text.trim(), companyKey: widget.companyKey);
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) {

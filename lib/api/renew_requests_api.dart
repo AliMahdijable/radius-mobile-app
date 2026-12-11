@@ -378,8 +378,9 @@ class RenewRequestsApi {
     return null;
   }
 
-  /// null = تعذّر.
-  static Future<({List<RenewRequest> items, int pending, int accepted})?> list({bool all = false}) async {
+  /// null = تعذّر. [routedWrites] («كل الشركات»، ١١ ديسمبر — الدفعة د): هل يقبل الخادم قرارات طلبات هذه الشركة **الموجَّهة** الآن
+  /// (مفتاحه renew_routed)؟ — يعلنه للطلب الموجَّه وحده؛ null في الوضع العاديّ (وخادمٌ أقدم) ⇒ لا قرار موجَّه.
+  static Future<({List<RenewRequest> items, int pending, int accepted, bool? routedWrites})?> list({bool all = false}) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/portal/renew-requests',
           // kinds: طلبات «تسديد ديونك» و«بالآجل» معها (بلاها يردّ الخادم التجديد بالتحويل وحده — النسخ المنشورة)
@@ -392,6 +393,7 @@ class RenewRequestsApi {
           items: items is List ? items.map(RenewRequest.fromJson).whereType<RenewRequest>().toList() : <RenewRequest>[],
           pending: counts is Map ? _int(counts['pending']) ?? 0 : 0,
           accepted: counts is Map ? _int(counts['accepted']) ?? 0 : 0,
+          routedWrites: d['routed_writes'] is bool ? d['routed_writes'] as bool : null,
         );
       }
     } catch (e) {

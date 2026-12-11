@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../api/renew_requests_api.dart';
 import '../../core/util/list_orders.dart';
 import '../../core/util/order_rules.dart';
+import '../../services/merged_mode.dart';
+import '../../services/merged_text.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -25,11 +27,12 @@ class RenewRequestsScreen extends StatefulWidget {
 
   /// «كل الشركات»: للمفتوحة وحدها (الطلبات تصل لصفحتها وتُفعَّل منها) — من «قوائم أخرى» والجرس وإعدادات البوّابة معاً.
   ///
-  /// ٨ نوفمبر (الخادم 99e1913): القائمة والصورة والإعدادات قراءةٌ موجَّهة لكلّ شركة — غير المفتوحة للعرض (القرارات من صفحتها).
+  /// ٨ نوفمبر (الخادم 99e1913): القائمة والصورة والإعدادات قراءةٌ موجَّهة لكلّ شركة. والقبول والرفض و«تمّ» (١١ ديسمبر — الدفعة د)
+  /// قراراتٌ موجَّهة لشركة القائمة حين تعلن قائمتها قبول الخادم (routed_writes ⇐ مفتاحه renew_routed) — وإلّا للعرض بسببها
+  /// ([_RenewRequestsScreenState._viewOnly]).
   /// [openCompany] (٩ نوفمبر — «الكلّ» في الجرس وإشعارٌ لم يعد طلبه مفتوحاً): طلبات المفتوحة التي يعرضها الجرس، مثبَّتةً لها بلا
   /// تبديل الشريط ([MergedSection.openCompany]).
   static Widget mergedPage({bool openCompany = false}) => MergedSection(
-      readOnly: true,
       prefixes: const ['/api/v2/portal/renew-requests', '/api/v2/portal/renew-settings'],
       perms: const ['renew_requests.use'],
       lockTitle: tl('طلبات التفعيل'),
@@ -48,12 +51,23 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
   bool _loading = true;
   bool _failed = false;
 
+  /// «كل الشركات»: قسم الشركة المعروضة (يُدخَل قبل بناء الشاشة؛ الإطار يُقرأ في build)، وما أعلنته قائمتها عن قراراتها الموجَّهة.
+  MergedSectionInfo? _section;
+  bool? _routedWrites;
+
+  /// شركةٌ معروضة غير المفتوحة ⇒ للعرض ما لم تُعلن قائمتها قبول الخادم لقراراتها الموجَّهة (routed_writes ⇐ renew_routed — وقبل
+  /// وصولها كذلك)، أو كانت صفحةً ليست صفحة الموظّف الحاليّة («كل الصفحات»: [MergedOps.writeLockAt]).
+  bool get _viewOnly =>
+      _section != null && _section!.routed && (_routedWrites != true || MergedOps.writeLockAt(_section!.company?.key) != null);
+
   /// «الترتيب بالنقر» (المرحلة ٤ — كالموقع): الأنفع ثمّ يقلب ثمّ ترتيب الصفحة («بانتظارك» أوّلاً ثمّ المقبولة، الأحدث في كلٍّ).
   OrderValue? _sort;
 
   @override
   void initState() {
     super.initState();
+    // من شجرة القسم لا من الوجهة الحاضرة: تبقى لشركتها وهي مخفيّةٌ أو مغطّاة
+    _section = MergedSection.peek(context);
     _load();
     unawaited(OrderPrefs.loadTri(OrderPrefs.listKey('renew'), renewSort).then((v) {
       if (mounted && v != null) setState(() => _sort = v);
@@ -62,7 +76,7 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
 
   Future<void> _load() async {
     final a = await RenewRequestsApi.access();
-    ({List<RenewRequest> items, int pending, int accepted})? l;
+    ({List<RenewRequest> items, int pending, int accepted, bool? routedWrites})? l;
     if (a != null && a.available && a.canUse) l = await RenewRequestsApi.list(all: _all);
     if (!mounted) return;
     setState(() {
@@ -72,6 +86,7 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
         _items = _all ? l.items : sortOpenFirst(l.items);
         _pending = l.pending;
         _accepted = l.accepted;
+        _routedWrites = l.routedWrites;
       }
       _loading = false;
     });
@@ -93,6 +108,7 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
+    _section = MergedSection.of(context);
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
@@ -106,7 +122,10 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
         ),
         title: tl('طلبات التفعيل'),
       ),
-      body: MergedSectionBody(child: _loading
+      body: MergedSectionBody(
+          // شركةٌ لم يفتح الخادم قرارات طلباتها من هنا: سطر القسم يقولها بسببها (كالتذاكر والصرفيات)
+          lockedText: _viewOnly && !_loading ? 'merged.section_locked'.trm(args: [_section?.company?.name ?? '—']) : null,
+          child: _loading
           ? const LookLoading(child: Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
               onRefresh: _load,
@@ -187,8 +206,10 @@ class _RenewRequestsScreenState extends State<RenewRequestsScreen> {
           RenewRequestTile(
             request: r,
             onTap: () async {
-              final info = MergedSection.of(context);
-              await showRenewRequestSheet(context, r, readOnlyCompany: (info?.routed ?? false) ? info!.company!.name : null);
+              // شركة القائمة لحظة الفتح — الطلب (صورته وقراراته) لها صراحةً، وللعرض بسببها حين لا يقبلها الخادم
+              final key = MergedSection.routeKeyOf(context);
+              await showRenewRequestSheet(context, r,
+                  readOnlyCompany: _viewOnly ? (_section?.company?.name ?? '—') : null, companyKey: key);
               if (mounted) await _load();
             },
           ),

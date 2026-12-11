@@ -134,6 +134,9 @@ class _SalesScreenState extends State<SalesScreen> {
   StoreView? _store;
   int _storeSeq = 0;
 
+  /// شركة المتجر المعروض الآن (مفتاحها، وnull للمفتوحة) — تبدّلها يمحوه حتى يصل متجر الجديدة.
+  String? _storeFor;
+
   /// يتغيّر بالتحديث وبعد كلّ بيعٍ من طلب ⇒ التبويب يقرأ طلباته.
   int _storeTick = 0;
 
@@ -238,7 +241,7 @@ class _SalesScreenState extends State<SalesScreen> {
   void _applyScope() {
     final key = _routedCompany?.key;
     _gen++;
-    // «المتجر» للصفحة المفتوحة وحدها: يُقرأ لها، ويُخفى في «الكل» ولشركةٍ موجَّهة
+    // «المتجر» لشركة القسم الآن (المفتوحة أو المعروضة بمفتاحها)، ويُخفى في «الكل»
     unawaited(_loadStore());
     if (_overviewMode) {
       setState(() => _loadingOverview = _overview == null);
@@ -531,8 +534,13 @@ class _SalesScreenState extends State<SalesScreen> {
   }
 
   // ─────────────────────── «المتجر» ───────────────────────
-  /// للصفحة المفتوحة وحدها (لا «الكل» ولا شركةٌ موجَّهة) — كالويب.
-  bool get _storeAllowed => Perms.has('sales.view') && !_overviewMode && _routedCompany == null;
+  /// للصفحة المفتوحة، ولشركةٍ معروضة غير المفتوحة منذ ١١ ديسمبر (الدفعة د — طلباتها وقراراتها بمفتاحها، وإدارة المعروضات من
+  /// صفحتها)؛ لا في «الكل». «كل الصفحات» للموظّف: صفحةٌ بلا sales.view بخريطتها لا تُسأل.
+  bool get _storeAllowed {
+    if (!Perms.has('sales.view') || _overviewMode) return false;
+    final r = _routedCompany;
+    return r == null || MergedMode.pagePerm(r.key, 'sales.view') != false;
+  }
 
   /// التبويب ظاهر: المتجر متاحٌ للصفحة أو لها معروضٌ سابق.
   bool get _showStore => _storeAllowed && (_store?.showTab ?? false);
@@ -542,11 +550,15 @@ class _SalesScreenState extends State<SalesScreen> {
 
   Future<void> _loadStore() async {
     final seq = ++_storeSeq;
+    final key = _co;
+    // متجر شركةٍ لا يبقى معروضاً تحت اسم غيرها: تبدّلت الشركة ⇒ يُمحى حتى يصل متجرها
+    if (_store != null && _storeFor != key && mounted) setState(() => _store = null);
+    _storeFor = key;
     if (!_storeAllowed) {
       if (_store != null && mounted) setState(() => _store = null);
       return;
     }
-    final r = await PortalStoreApi.view();
+    final r = await PortalStoreApi.view(companyKey: key);
     // تعذّر ⇒ يبقى ما كان (أو لا تبويب) — «المبيعات» كما كانت
     if (!mounted || seq != _storeSeq || r.view == null) return;
     setState(() {
@@ -579,7 +591,8 @@ class _SalesScreenState extends State<SalesScreen> {
         items: items,
         initial: _Hit(idx: o.subIdx, username: o.subUsername ?? '', name: o.subName ?? '', phone: o.subPhone),
         initialLines: [(item: item, qty: o.qty, price: o.unitPrice)],
-        // التبويب للصفحة المفتوحة وحدها (_storeAllowed) ⇒ _co هنا null دائماً — من شجرة القسم كبقيّة بيوعه
+        // بشركة التبويب صراحةً (المفتوحة null، أو الشركة المعروضة بمفتاحها) — كبقيّة بيوع القسم
+        company: _routedCompany?.name,
         companyKey: _co,
         onSold: (sale) => unawaited(_markStoreDone(o, sale.id)),
         // «بيعٌ بحوالة» (٢٧ نوفمبر): طلبٌ مدفوعٌ بزين كاش/ماستر ⇒ «استلمته» معبّأ بطريقته حين يقبله الخادم
@@ -589,7 +602,7 @@ class _SalesScreenState extends State<SalesScreen> {
   }
 
   Future<void> _markStoreDone(StoreOrder o, int saleId) async {
-    final r = await PortalStoreApi.done(o.id, saleId: saleId);
+    final r = await PortalStoreApi.done(o.id, saleId: saleId, companyKey: _co);
     if (!mounted) return;
     showSheetSnack(
       context,
@@ -628,12 +641,17 @@ class _SalesScreenState extends State<SalesScreen> {
   List<Widget> _storeTab() {
     final view = _store;
     if (view == null) return const [];
+    // شركةٌ معروضةٌ للعرض وحده (لم يفتح الخادم كتابة مبيعاتها، أو صفحةٌ ليست صفحة الموظّف الحاليّة): مقفلةٌ بسببها هي
+    final ro = _readOnlyCompany;
     return [
       _StoreTab(
+        // لكلّ شركةٍ تبويبها: لا طلبات شركةٍ تبقى تحت اسم غيرها حين يتبدّل الشريط
+        key: ValueKey('store-of-${_co ?? 'open'}'),
         view: view,
-        canItems: Perms.has('sales.items') && _enabled,
-        canSell: Perms.has('sales.sell') && _enabled,
-        lockMessage: _enabled ? null : 'sales.paused'.tr(),
+        companyKey: _co,
+        canItems: Perms.has('sales.items') && _enabled && ro == null,
+        canSell: Perms.has('sales.sell') && _enabled && ro == null,
+        lockMessage: !_enabled ? 'sales.paused'.tr() : (ro != null ? _lockText(ro) : null),
         refreshTick: _storeTick,
         onSell: (o) => unawaited(_sellStoreOrder(o)),
         onChanged: () => unawaited(_loadStore()),
@@ -2426,7 +2444,7 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       c.price.text = AmountShorthand.format(l.price);
       _lines.add(c);
     }
-    // طلب المتجر للصفحة المفتوحة وحدها (_storeAllowed) ⇒ الفحص لها
+    // «بيعٌ بحوالة» المسبق للصفحة المفتوحة وحدها (شركةٌ بمفتاحها: خيارات الحوالة من صفحتها)
     if (widget.initialPaidVia != null && widget.companyKey == null) unawaited(_loadTw());
     if (widget.companyKey == null) unawaited(OpDate.refresh());
   }
@@ -2757,10 +2775,16 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
               enabled: !_locked,
               onChanged: (v) => setState(() => _paidVia = v),
             ),
-          ] else if (_twOffNote && !_debt && widget.initialPaidVia != null) ...[
+          ] else if (!_debt && widget.initialPaidVia != null && (_twOffNote || widget.companyKey != null)) ...[
             const SizedBox(height: Sp.sm),
             Text(
-              'sales.tw_off_note'.tr(namedArgs: {'via': widget.initialPaidVia!.label}),
+              // شركةٌ معروضة غير المفتوحة («كل الشركات»): لا اختيار حوالةٍ من هنا (كبقيّة مالها) ⇒ يُقال صراحةً أنّه كاش، لا بصمت
+              widget.companyKey != null
+                  ? mergedWord(
+                      tl('الطلب مدفوعٌ بحوالة {0} — «البيع بحوالة» من صفحة الشركة نفسها؛ من هنا يُسجَّل كاشاً ويدخل الصندوق.', [widget.initialPaidVia!.label]),
+                      tl('الطلب مدفوعٌ بحوالة {0} — «البيع بحوالة» من الصفحة نفسها؛ من هنا يُسجَّل كاشاً ويدخل الصندوق.', [widget.initialPaidVia!.label]),
+                    )
+                  : 'sales.tw_off_note'.tr(namedArgs: {'via': widget.initialPaidVia!.label}),
               key: const ValueKey('sale-tw-off'),
               style: AppType.muted(color: AppColors.textHint),
             ),
