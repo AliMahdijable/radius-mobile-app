@@ -767,6 +767,9 @@ class EmployeeLedgerApi {
   /// للشركة المفتوحة صراحةً — لا تأخذ وجهة قسمٍ موجَّه.
   static Options get _open => CompanyRoute.explicit(null);
 
+  /// «حساب الموظّف بكلّ شركاته» (١١ ديسمبر): صفّه في شركةٍ أخرى من الحساب ⇒ لها صراحةً؛ null ⇒ المفتوحة كما كان.
+  static Options _at(String? companyKey) => CompanyRoute.explicit(companyKey);
+
   static final Random _rnd = Random();
 
   /// مفتاح منع التكرار (8–64 من `[A-Za-z0-9_-]`): ثابتٌ للنيّة الواحدة — ضغطتان أو شبكةٌ انقطعت بعد الحفظ = عمليّةٌ واحدة.
@@ -847,9 +850,9 @@ class EmployeeLedgerApi {
     }
   }
 
-  static Future<LedgerResult<LedgerAccount>> account(int id) async {
+  static Future<LedgerResult<LedgerAccount>> account(int id, {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id', options: _open);
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/$id', options: _at(companyKey));
       final body = r.data ?? const {};
       final a = LedgerAccount.fromJson(body['data']);
       if (body['success'] != true || a == null) return _refused(body, 'تعذّر تحميل حساب الموظف');
@@ -861,16 +864,17 @@ class EmployeeLedgerApi {
 
   /// صفحةٌ من حركات الموظف بعد أوّل [offset] حركة (الأحدث أوّلاً) — «عرض المزيد» في حسابه. للمدير وصاحب صلاحيّة الرواتب؛
   /// الموظّف نفسه يرى ما حمله حسابه وحده (`/me`).
-  static Future<LedgerResult<LedgerPage<LedgerMove>>> movements(int id, {required int offset, int limit = 30}) =>
-      _page('$_base/$id/movements', offset, limit, LedgerMove.fromJson, 'تعذّر تحميل الحركات');
+  static Future<LedgerResult<LedgerPage<LedgerMove>>> movements(int id, {required int offset, int limit = 30, String? companyKey}) =>
+      _page('$_base/$id/movements', offset, limit, LedgerMove.fromJson, 'تعذّر تحميل الحركات', companyKey: companyKey);
 
   /// صفحةٌ من كشوف رواتبه بعد أوّل [offset] كشف (الأحدث أوّلاً).
   static Future<LedgerResult<LedgerPage<LedgerPayslip>>> payslips(int id, {required int offset, int limit = 12}) =>
       _page('$_base/$id/payslips', offset, limit, LedgerPayslip.fromJson, 'تعذّر تحميل الكشوف');
 
-  static Future<LedgerResult<LedgerPage<T>>> _page<T>(String path, int offset, int limit, T? Function(Object?) parse, String fallback) async {
+  static Future<LedgerResult<LedgerPage<T>>> _page<T>(String path, int offset, int limit, T? Function(Object?) parse, String fallback,
+      {String? companyKey}) async {
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>(path, queryParameters: {'limit': limit, 'offset': offset}, options: _open);
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(path, queryParameters: {'limit': limit, 'offset': offset}, options: _at(companyKey));
       final body = r.data ?? const {};
       final rows = body['data'];
       if (body['success'] != true || rows is! List) return _refused(body, fallback);
