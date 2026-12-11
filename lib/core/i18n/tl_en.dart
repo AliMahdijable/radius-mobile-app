@@ -2458,6 +2458,8 @@ const Map<String, String> kTlEn = <String, String>{
   'السجلّ فارغ': 'The log is empty',
   'السجلّ — {0}': 'Log — {0}',
   'السحب للصندوق للمدير وحده.': 'Withdrawing to the cash box is for the manager only.',
+  'السحب للصندوق وكشف الحوالات من الصفحة نفسها — انتقل إليها من «صفحاتي».': 'Withdrawing to the box and the transfers statement are done from the page itself — switch to it from “My pages”.',
+  'السحب للصندوق وكشف الحوالات من صفحة الشركة — افتح الشركة وحدها.': 'Withdrawing to the box and the transfers statement are done from the company’s own page — open the company on its own.',
   'السحب من الحوالات': 'Withdrawal from transfers',
   'السرعة': 'Speed',
   'السرعة: {0}': 'Speed: {0}',

@@ -18,6 +18,7 @@ class PaidViaPicker extends StatefulWidget {
     this.enabled = true,
     this.label = 'استلمته',
     this.noteOf,
+    this.recentOthers,
   });
 
   final PaidVia value;
@@ -28,6 +29,10 @@ class PaidViaPicker extends StatefulWidget {
   /// سطر ما يحدث للمبلغ — غيابه = الاستلام ([defaultNote]: الكاش يدخل الصندوق، والحوالة رصيد طريقتها). نافذةٌ يخرج فيها المال
   /// (سحب رصيد المدير الفرعيّ — ٢٣) تمرّر نصّها: «يخرج من الصندوق.» / «يُخصم من رصيد «X».».
   final String Function(PaidVia v)? noteOf;
+
+  /// أسماء «أخرى» للاختيار السريع. null = أسماء الشركة المفتوحة ([TransferPay.recentOthers]، كما كان)؛ قائمةٌ = أسماء شركة الصفّ في
+  /// «كل الشركات» (١١ ديسمبر) — أسماء المفتوحة لا تُعرض على مال شركةٍ أخرى.
+  final List<String>? recentOthers;
 
   /// سطر الاستلام الافتراضيّ.
   static String defaultNote(PaidVia v) => v.isCash
@@ -53,6 +58,29 @@ class _PaidViaPickerState extends State<PaidViaPicker> {
     if (!widget.enabled) return;
     widget.onChanged(key == 'other' ? PaidVia('other', _other.text) : PaidVia(key));
   }
+
+  Widget _recent(List<String> recent, PaidVia v) => recent.isEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.only(top: Sp.x6),
+          child: Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: [
+              for (final n in recent.take(4))
+                SheetQuickChip(
+                  label: n,
+                  icon: LucideIcons.history300,
+                  selected: v.name?.trim() == n,
+                  enabled: widget.enabled,
+                  onTap: () {
+                    _other.text = n;
+                    widget.onChanged(PaidVia('other', n));
+                  },
+                ),
+            ],
+          ),
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -103,31 +131,13 @@ class _PaidViaPickerState extends State<PaidViaPicker> {
               ),
             ),
           ),
-          ValueListenableBuilder<List<String>>(
-            valueListenable: TransferPay.recentOthers,
-            builder: (context, recent, _) => recent.isEmpty
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(top: Sp.x6),
-                    child: Wrap(
-                      spacing: 7,
-                      runSpacing: 7,
-                      children: [
-                        for (final n in recent.take(4))
-                          SheetQuickChip(
-                            label: n,
-                            icon: LucideIcons.history300,
-                            selected: v.name?.trim() == n,
-                            enabled: widget.enabled,
-                            onTap: () {
-                              _other.text = n;
-                              widget.onChanged(PaidVia('other', n));
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-          ),
+          if (widget.recentOthers case final own?)
+            _recent(own, v)
+          else
+            ValueListenableBuilder<List<String>>(
+              valueListenable: TransferPay.recentOthers,
+              builder: (context, recent, _) => _recent(recent, v),
+            ),
         ],
         const SizedBox(height: Sp.x6),
         Text(

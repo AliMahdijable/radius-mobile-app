@@ -31,6 +31,7 @@ class SalesProbe {
     this.canVoid = false,
     this.transferAvailable = false,
     this.transferNames = const [],
+    this.transferRoutedWrites,
   });
 
   static const off = SalesProbe(enabled: false);
@@ -47,6 +48,10 @@ class SalesProbe {
   /// «بيعٌ بحوالة» (٢٧ نوفمبر): يقبل الخادم البيع النقديّ بطريقته لهذه الصفحة (يرسل `transfer` حين يُفتح وحده)، وأسماء «أخرى».
   final bool transferAvailable;
   final List<String> transferNames;
+
+  /// «كل الشركات» (١١ ديسمبر): إعلان الخادم في ردّ طلبٍ **موجَّه** أنّ البيع بحوالة يُقبل لهذه الشركة من هنا (`transfer.routed_writes`
+  /// ⇐ المفتاح `transfer_routed`). غائبٌ (null) عن الطلب العاديّ وعند خادمٍ أقدم.
+  final bool? transferRoutedWrites;
 
   bool get scoped => reason == 'scoped';
 
@@ -65,6 +70,7 @@ class SalesProbe {
       transferNames: twOn && tw['names'] is List
           ? (tw['names'] as List).whereType<String>().map((s) => s.trim()).where((s) => s.isNotEmpty).take(8).toList()
           : const <String>[],
+      transferRoutedWrites: tw != null && tw['routed_writes'] is bool ? tw['routed_writes'] as bool : null,
     );
   }
 }
@@ -590,8 +596,11 @@ class SalesApi {
   /// قسم المبيعات المختارة (موادّها، ومرجع مشتركٍ برقمه فيها، والبيع والدين).
   static Options _routed(String? companyKey, [Options? base]) => CompanyRoute.explicit(companyKey, base);
 
-  /// `null` = تعذّر الوصول (يُعاد لاحقاً) — لا شيء يظهر بلا تأكيد.
-  static Future<SalesProbe?> probe() async {
+  /// `null` = تعذّر الوصول (يُعاد لاحقاً) — لا شيء يظهر بلا تأكيد. [companyKey]: شركةٌ معروضة غير المفتوحة — حال قسمها هي
+  /// (لـ«بيعٌ بحوالة» من طلب متجرها: [SalesProbe.transferRoutedWrites]).
+  static Future<SalesProbe?> probe({String? companyKey}) async {
+    // مفتاحٌ غير صالح يسقطه الموجّه بصمت ⇒ يذهب الطلب للمفتوحة: لا يُرسل
+    if (companyKey != null && !CompanyRoute.keyRe.hasMatch(companyKey)) return null;
     String? token;
     try {
       token = await AuthStorage.readToken();
@@ -600,8 +609,8 @@ class SalesApi {
     }
     if (token == null || token.isEmpty) return null;
     try {
-      // حال القسم للجلسة المفتوحة (بطاقة «قوائم أخرى») — لها صراحةً
-      final r = await ApiClient.dio.get<Object?>('$_base/probe', options: _routed(null));
+      // حال القسم للجلسة المفتوحة (بطاقة «قوائم أخرى») — لها صراحةً؛ أو لشركةٍ بمفتاحها
+      final r = await ApiClient.dio.get<Object?>('$_base/probe', options: _routed(companyKey));
       final code = r.statusCode ?? 0;
       // ٤٠٤ = خادمٌ أقدم بلا المسار ⇒ مطفأة.
       if (code == 404) return SalesProbe.off;

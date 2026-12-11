@@ -2414,6 +2414,12 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
   /// «بيعٌ بحوالة»: «استلمته» ظاهر (الخادم يقبله للصفحة)، أو ملاحظة «غير مفعّل ⇒ كاش» (ردٌّ صريح بلا حوالة، أو رفضٌ بعد الفتح).
   bool _twOn = false;
   bool _twOffNote = false;
+
+  /// «كل الشركات» (١١ ديسمبر): شركةٌ معروضة غير المفتوحة — يُسأل خادمها هي؛ والسؤال جارٍ ⇒ لا سطر «يُسجَّل كاشاً» قبل جوابه.
+  late bool _twAsking = widget.initialPaidVia != null && TransferPay.routable(widget.companyKey);
+
+  /// أسماء «أخرى» عند شركة البيع الموجَّه (أسماء المفتوحة لا تُعرض على مال غيرها).
+  List<String> _twNames = const [];
   late PaidVia _paidVia = widget.initialPaidVia ?? PaidVia.cash;
   late _Hit? _picked = widget.initial;
   List<_Hit> _hits = const [];
@@ -2444,15 +2450,28 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
       c.price.text = AmountShorthand.format(l.price);
       _lines.add(c);
     }
-    // «بيعٌ بحوالة» المسبق للصفحة المفتوحة وحدها (شركةٌ بمفتاحها: خيارات الحوالة من صفحتها)
-    if (widget.initialPaidVia != null && widget.companyKey == null) unawaited(_loadTw());
+    // «بيعٌ بحوالة» المسبق: للصفحة المفتوحة، ولشركةٍ بمفتاحها يعرف خادمها «الحوالات» (ساس فور وايرث لنك) حين يعلنه هو
+    if (widget.initialPaidVia != null && (widget.companyKey == null || _twAsking)) unawaited(_loadTw());
     if (widget.companyKey == null) unawaited(OpDate.refresh());
   }
 
   /// هل يقبل الخادم البيع بحوالة لهذه الصفحة؟ تعذّر القراءة ⇒ لا شيء (كاشٌ كما كان، بلا ملاحظةٍ لا نعرف صحّتها).
   Future<void> _loadTw() async {
-    final p = await SalesApi.probe();
-    if (!mounted || p == null) return;
+    final key = widget.companyKey;
+    final p = await SalesApi.probe(companyKey: key);
+    if (!mounted) return;
+    if (key != null) {
+      // شركةٌ موجَّهة: «استلمته» حين يعلنها خادمها صراحةً وحده؛ خادمٌ أقدم أو مفتاحٌ مطفأ أو تعذّرٌ ⇒ كاشٌ بسطره الصريح (كما كان)
+      final on = p != null && p.transferAvailable && p.transferRoutedWrites == true;
+      setState(() {
+        _twAsking = false;
+        _twOn = on;
+        _twNames = on ? p.transferNames : const [];
+        if (!on) _paidVia = PaidVia.cash;
+      });
+      return;
+    }
+    if (p == null) return;
     if (p.transferNames.isNotEmpty) TransferPay.recentOthers.value = p.transferNames;
     setState(() {
       _twOn = p.transferAvailable;
@@ -2772,13 +2791,14 @@ class _NewSaleSheetState extends State<_NewSaleSheet> {
             PaidViaPicker(
               key: const ValueKey('sale-paid-via'),
               value: _paidVia,
+              recentOthers: widget.companyKey == null ? null : _twNames,
               enabled: !_locked,
               onChanged: (v) => setState(() => _paidVia = v),
             ),
-          ] else if (!_debt && widget.initialPaidVia != null && (_twOffNote || widget.companyKey != null)) ...[
+          ] else if (!_debt && widget.initialPaidVia != null && (_twOffNote || (widget.companyKey != null && !_twAsking))) ...[
             const SizedBox(height: Sp.sm),
             Text(
-              // شركةٌ معروضة غير المفتوحة («كل الشركات»): لا اختيار حوالةٍ من هنا (كبقيّة مالها) ⇒ يُقال صراحةً أنّه كاش، لا بصمت
+              // شركةٌ معروضة غير المفتوحة («كل الشركات») لم يعلن خادمها «البيع بحوالة» من هنا ⇒ يُقال صراحةً أنّه كاش، لا بصمت
               widget.companyKey != null
                   ? mergedWord(
                       tl('الطلب مدفوعٌ بحوالة {0} — «البيع بحوالة» من صفحة الشركة نفسها؛ من هنا يُسجَّل كاشاً ويدخل الصندوق.', [widget.initialPaidVia!.label]),

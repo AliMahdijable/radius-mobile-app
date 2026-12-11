@@ -823,8 +823,13 @@ Future<void> openRenewSubscriber(BuildContext context, RenewRequest r, {String? 
     return;
   }
   if (companyKey != null) {
-    // صفّ شركةٍ بمفتاحها: طريقة الحوالة المسبقة للمفتوحة وحدها (مفتاحها رقم المشترك — يتكرّر بين الشركات)
-    await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub!)));
+    // صفّ شركةٍ بمفتاحها: الاختيار المسبق بمفتاحها (رقم المشترك يتكرّر بين الشركات) — يظهر حين يعلن خادمها «استلمته» من هنا وحده
+    TransferPay.hint(sub.idx, PaidVia.fromRequest(r.payMethod), companyKey: companyKey);
+    try {
+      await nav.push(MaterialPageRoute(builder: (_) => SubscriberDetailScreen(sub: sub!)));
+    } finally {
+      TransferPay.clearHint(sub.idx, companyKey: companyKey);
+    }
     return;
   }
   // «الحوالات» (٢٣ نوفمبر): حوّل بزين كاش/ماستر/غيرهما ⇒ شيت التفعيل/التسديد من صفحته يختار طريقته مسبقاً (يغيّرها الوكيل إن لزم)

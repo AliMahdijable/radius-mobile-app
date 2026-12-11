@@ -63,12 +63,17 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
   String? _kind;
 
   /// «استلمته» تحت «استلمت المبلغ» (٢٣ نوفمبر — «الحوالات»): كاش افتراضيّاً، أو حوالة بطريقتها.
-  late PaidVia _paidVia = TransferPay.initialFor(widget.sub.idx);
+  /// صفّ شركةٍ بمفتاحها يأخذ اختياراً سُجّل لمشتركها هي (الرقم نفسه في شركةٍ أخرى مشتركٌ آخر).
+  late PaidVia _paidVia = TransferPay.initialFor(widget.sub.idx, companyKey: widget.sub.companyKey);
 
-  /// صفّ الشركة المفتوحة (أو بلا مفتاح) — «الحوالات» إعدادها وحدها.
+  /// صفّ الشركة المفتوحة (أو بلا مفتاح) — «تاريخ العمليّة» لها وحدها.
   late bool _onOpenCompany = widget.sub.companyKey == null;
 
-  bool get _viaOn => TransferPay.available.value && _onOpenCompany;
+  /// شركة الصفّ حين ليست المفتوحة («كل الشركات»، ١١ ديسمبر): «استلمته» لها بما أعلنه خادمها هي ([TransferPay.onFor]) وبأسمائها.
+  String? get _routedKey => _onOpenCompany ? null : widget.sub.companyKey;
+  bool get _viaAnnounced => _onOpenCompany ? TransferPay.available.value : TransferPay.onFor(_routedKey);
+
+  bool get _viaOn => _viaAnnounced;
 
   /// «تاريخ العمليّة» (٥ ديسمبر) — كالتسديد.
   OpDateChoice _opDate = OpDateChoice.now;
@@ -96,12 +101,23 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
     _amountCtrl.addListener(_onAmountChanged);
     // «الحوالات»: إعداد الصفحة (مرّةً كلّ دقيقة) — وصوله يعيد البناء؛ وهل الصفّ للشركة المفتوحة
     TransferPay.available.addListener(_onTransferSetting);
+    TransferPay.companyTick.addListener(_onTransferSetting);
     TransferPay.refresh();
     // «تاريخ العمليّة»: قدرة الصفحة (مرّةً كلّ دقيقة) — الحقل يُبنى بمستمعه
     OpDate.refresh();
     if (widget.sub.companyKey != null) {
       MergedMode.isOpenKey(widget.sub.companyKey).then((v) {
-        if (mounted && v != _onOpenCompany) setState(() => _onOpenCompany = v);
+        if (!mounted) return;
+        if (v) {
+          // صفّ المفتوحة بمفتاحها: إعدادها واختيارها المسبق كما كان
+          setState(() {
+            _onOpenCompany = true;
+            _paidVia = TransferPay.initialFor(widget.sub.idx);
+          });
+        } else {
+          // شركةٌ أخرى: خادمها هي يعلن «استلمته» لها (أو لا يعلن ⇒ كاشٌ كما كان) — وصول جوابه يعيد البناء ([_onTransferSetting])
+          TransferPay.refreshCompany(widget.sub.companyKey!);
+        }
       });
     }
   }
@@ -109,6 +125,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
   @override
   void dispose() {
     TransferPay.available.removeListener(_onTransferSetting);
+    TransferPay.companyTick.removeListener(_onTransferSetting);
     _amountCtrl.dispose();
     _commentCtrl.dispose();
     super.dispose();
@@ -318,6 +335,7 @@ class _AddCreditSheetState extends State<_AddCreditSheet> {
                   const SizedBox(height: Sp.md),
                   PaidViaPicker(
                     value: _paidVia,
+                    recentOthers: _routedKey == null ? null : TransferPay.namesFor(_routedKey),
                     enabled: !_submitting,
                     onChanged: (v) => setState(() => _paidVia = v),
                   ),

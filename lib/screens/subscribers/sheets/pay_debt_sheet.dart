@@ -90,12 +90,21 @@ class _PayDebtSheet extends StatefulWidget {
 
 class _PayDebtSheetState extends State<_PayDebtSheet> {
   /// «استلمته» (٢٣ نوفمبر — «الحوالات»): كاش افتراضيّاً، أو حوالة بطريقتها؛ طلب تسديدٍ حوّل بزين كاش/ماستر ⇒ طريقته مسبقاً.
-  late PaidVia _paidVia = TransferPay.initialFor(widget.sub.idx);
+  /// صفّ شركةٍ بمفتاحها يأخذ اختياراً سُجّل لمشتركها هي (الرقم نفسه في شركةٍ أخرى مشتركٌ آخر).
+  late PaidVia _paidVia = TransferPay.initialFor(widget.sub.idx, companyKey: widget.sub.companyKey);
 
-  /// صفّ الشركة المفتوحة (أو بلا مفتاح) — «الحوالات» إعدادها وحدها.
+  /// صفّ الشركة المفتوحة (أو بلا مفتاح) — «تاريخ العمليّة» و«تسديد بخصم» لها وحدها.
   late bool _onOpenCompany = widget.sub.companyKey == null;
 
-  bool get _viaOn => TransferPay.available.value && _onOpenCompany;
+  /// شركة الصفّ حين ليست المفتوحة («كل الشركات»، ١١ ديسمبر): «استلمته» لها بما أعلنه خادمها هي ([TransferPay.onFor]) وبأسمائها.
+  String? get _routedKey => _onOpenCompany ? null : widget.sub.companyKey;
+  bool get _viaAnnounced => _onOpenCompany ? TransferPay.available.value : TransferPay.onFor(_routedKey);
+  /// وصل جواب خادم شركة الصفّ ([TransferPay.companyTick]) ⇒ «استلمته» وما يتبعها تُبنى من جديد.
+  void _onCompanyTransfer() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _viaOn => _viaAnnounced;
 
   /// «تاريخ العمليّة» (٥ ديسمبر): «الآن» افتراضيّاً؛ «أمس» أو يومٌ آخر حين يفتحه الخادم للصفحة (والموظّف بصلاحيّته) — للشركة المفتوحة.
   OpDateChoice _opDate = OpDateChoice.now;
@@ -149,12 +158,23 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
     _amountCtrl.addListener(_onAmountChanged);
     _loadAutoPrint();
     // «الحوالات»: إعداد الصفحة (مرّةً كلّ دقيقة) وهل الصفّ للشركة المفتوحة
+    TransferPay.companyTick.addListener(_onCompanyTransfer);
     unawaited(TransferPay.refresh());
     unawaited(OpDate.refresh());
     unawaited(PayDiscount.refresh());
     if (widget.sub.companyKey != null) {
       MergedMode.isOpenKey(widget.sub.companyKey).then((v) {
-        if (mounted && v != _onOpenCompany) setState(() => _onOpenCompany = v);
+        if (!mounted) return;
+        if (v) {
+          // صفّ المفتوحة بمفتاحها: إعدادها واختيارها المسبق كما كان
+          setState(() {
+            _onOpenCompany = true;
+            _paidVia = TransferPay.initialFor(widget.sub.idx);
+          });
+        } else {
+          // شركةٌ أخرى: خادمها هي يعلن «استلمته» لها (أو لا يعلن ⇒ كاشٌ كما كان) — وصول جوابه يعيد البناء ([_onCompanyTransfer])
+          TransferPay.refreshCompany(widget.sub.companyKey!);
+        }
       });
     }
   }
@@ -170,6 +190,7 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
 
   @override
   void dispose() {
+    TransferPay.companyTick.removeListener(_onCompanyTransfer);
     _amountCtrl.dispose();
     _notesCtrl.dispose();
     _pdCtrl.dispose();
@@ -469,12 +490,13 @@ class _PayDebtSheetState extends State<_PayDebtSheet> {
                 ),
                 ValueListenableBuilder<bool>(
                   valueListenable: TransferPay.available,
-                  builder: (context, on, _) => !on || !_onOpenCompany
+                  builder: (context, _, __) => !_viaAnnounced
                       ? const SizedBox.shrink()
                       : Padding(
                           padding: const EdgeInsets.only(top: Sp.lg),
                           child: PaidViaPicker(
                             value: _paidVia,
+                            recentOthers: _routedKey == null ? null : TransferPay.namesFor(_routedKey),
                             enabled: !_submitting && !_done,
                             onChanged: (v) => setState(() => _paidVia = v),
                           ),
