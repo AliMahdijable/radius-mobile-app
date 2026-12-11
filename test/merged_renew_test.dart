@@ -372,7 +372,7 @@ void main() {
     await down(t);
   });
 
-  testWidgets('٥ «صفحة المشترك» من طلب شركة القائمة: صفّه من قائمة شركته بمفتاحها (لا مشترك المفتوحة بالرقم نفسه)، وبلا حوالةٍ مسبقة', (t) async {
+  testWidgets('٥ «صفحة المشترك» من طلب شركة القائمة: صفّه من قائمة شركته بمفتاحها (لا مشترك المفتوحة بالرقم نفسه)، وحوالته المسبقة بمفتاحها وحده', (t) async {
     await up(t);
     srv.el = _req(41, 'accepted', name: 'مشترك ايرث', user: 'el.user');
     await openSection(t);
@@ -387,8 +387,14 @@ void main() {
     expect((sub.companyKey, sub.idx, sub.username), (_kEl, '900', 'el.user'), reason: 'صفّ شركة الطلب بمفتاحها');
     expect(srv.asked.where((a) => a.startsWith('GET /api/v2/subscribers ')).map((a) => a.split(' ').last).toSet(), {_kEl},
         reason: 'قائمة شركته وحدها: ${srv.asked}');
-    expect(TransferPay.initialFor('900').isCash, isTrue, reason: 'الحوالة المسبقة للمفتوحة وحدها — الرقم يتكرّر بين الشركات');
+    // طلبٌ حوّل بزين كاش: اختياره المسبق لمشترك **شركته** (يظهر حين يعلن خادمها «استلمته» من هنا) — لا لمشترك المفتوحة بالرقم نفسه
+    expect(TransferPay.initialFor('900').isCash, isTrue, reason: 'الرقم يتكرّر بين الشركات — مشترك المفتوحة «900» لا يرثه');
+    expect(TransferPay.initialFor('900', companyKey: _kEl), PaidVia.zaincash, reason: 'بمفتاح شركته ما دامت صفحته مفتوحة');
     expect(srv.writes, isEmpty);
+    // أُغلقت صفحته ⇒ لا اختيار يبقى لفتحٍ لاحق
+    Navigator.of(t.element(page)).pop();
+    await settleReal(t, 6);
+    expect(TransferPay.initialFor('900', companyKey: _kEl).isCash, isTrue, reason: 'يُمسح مع إغلاق صفحته');
     await down(t);
     expect(t.takeException(), isNull);
   });

@@ -19,7 +19,9 @@ import 'company_route.dart';
 /// - `POST /api/v2/transfer-pots/withdrawals/:id/void` `{reason?}` — إلغاء سحب (مرّةً واحدة).
 /// - `GET /api/v2/transfer-pots/covers?ids=` (٢٩ نوفمبر) — «لمن السحب»: الحوالات التي غطّاها كلّ سحب ([TransferPayApi.covers]).
 ///
-/// كلّها للشركة المفتوحة ([CompanyRoute.runOpen]): «كل الشركات» لا يوجّهها (ليست في قائمة الخادم).
+/// السحب وإلغاؤه والكشوف للشركة المفتوحة ([CompanyRoute.runOpen]). القراءتان الأوليان ([TransferPayApi.info]، [TransferPayApi.pots])
+/// تقبلان مفتاح شركةٍ معروضة في «كل الشركات» (١١ ديسمبر): خادمها يجيب عنها هي، و`routed_writes` في الأولى إعلانُه أنّ «استلمته»
+/// تُقبل لها من هنا (المفتاح `transfer_routed`).
 class TransferPotData {
   const TransferPotData({
     required this.key,
@@ -146,17 +148,26 @@ class TransferPotsData {
 typedef TransferWriteResult = ({bool ok, bool duplicate, bool unknown, String? code, String? message});
 
 abstract final class TransferPayApi {
-  /// هل تُعرض «استلمته» + أسماء «أخرى». null = تعذّرت القراءة (يبقى ما كان).
-  static Future<({bool available, List<String> names})?> info() async {
+  /// هل تُعرض «استلمته» + أسماء «أخرى». null = تعذّرت القراءة (يبقى ما كان). [companyKey]: شركةٌ معروضة غير المفتوحة — الطلب لها
+  /// بمفتاحها صراحةً، و[routedWrites] إعلان خادمها (غائبٌ عند خادمٍ أقدم وعن الطلب العاديّ).
+  static Future<({bool available, List<String> names, bool? routedWrites})?> info({String? companyKey}) async {
+    // مفتاحٌ غير صالح يسقطه الموجّه بصمت ⇒ يذهب الطلب للمفتوحة: لا يُرسل
+    if (companyKey != null && !CompanyRoute.keyRe.hasMatch(companyKey)) return null;
     try {
-      final r = await CompanyRoute.runOpen(() => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pay'));
+      final r = companyKey == null
+          ? await CompanyRoute.runOpen(() => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pay'))
+          : await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pay', options: CompanyRoute.explicit(companyKey));
       final d = r.data?['data'];
       if (d is! Map) return null;
       final names = <String>[
         for (final n in (d['names'] is List ? d['names'] as List : const []))
           if (n is String && n.trim().isNotEmpty) n.trim(),
       ];
-      return (available: d['available'] == true, names: names.take(8).toList());
+      return (
+        available: d['available'] == true,
+        names: names.take(8).toList(),
+        routedWrites: d['routed_writes'] is bool ? d['routed_writes'] as bool : null,
+      );
     } catch (e) {
       if (kDebugMode) debugPrint('[transfer-pay] info: $e');
       return null;
@@ -164,11 +175,15 @@ abstract final class TransferPayApi {
   }
 
   /// رصيد كلّ طريقة وآخر السحوبات (صلاحيّة settlements.view). null = تعذّرت القراءة. [limit]: عدد السحوبات (الخادم 30
-  /// افتراضاً، حتى 200) — للتقرير الماليّ وحده («لمن السحب»).
-  static Future<TransferPotsData?> pots({int? limit}) async {
+  /// افتراضاً، حتى 200) — للتقرير الماليّ وحده («لمن السحب»). [companyKey]: «تسوية الحساب» لشركةٍ معروضة غير المفتوحة — رصيدها
+  /// للعرض (السحب وإلغاؤه والكشوف من صفحتها).
+  static Future<TransferPotsData?> pots({int? limit, String? companyKey}) async {
+    if (companyKey != null && !CompanyRoute.keyRe.hasMatch(companyKey)) return null;
     try {
-      final r = await CompanyRoute.runOpen(() => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots',
-          queryParameters: limit == null ? null : {'limit': limit}));
+      final q = limit == null ? null : <String, dynamic>{'limit': limit};
+      final r = companyKey == null
+          ? await CompanyRoute.runOpen(() => ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots', queryParameters: q))
+          : await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/transfer-pots', queryParameters: q, options: CompanyRoute.explicit(companyKey));
       final d = r.data?['data'];
       if (d is! Map) return null;
       return TransferPotsData.fromJson(Map<String, dynamic>.from(d));

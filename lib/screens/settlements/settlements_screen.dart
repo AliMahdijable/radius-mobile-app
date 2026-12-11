@@ -22,6 +22,7 @@ import 'settle_search_view.dart';
 import 'transfer_pots.dart';
 import 'tw_cover_line.dart';
 import '../../api/transfer_pay_api.dart';
+import '../../services/transfer_pay.dart';
 import 'sheets/settle_sheet.dart';
 import 'sheets/settlement_detail_sheet.dart';
 import '../subscribers/sheets/pay_fix_sheet.dart';
@@ -167,8 +168,13 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
 
   Future<void> _load() async {
     final key = _companyKey;
-    // «رصيد الحوالات» بالتوازي — للشركة المفتوحة وحدها
-    final potsF = key == null ? TransferPayApi.pots() : Future<TransferPotsData?>.value(null);
+    // «رصيد الحوالات» بالتوازي — للمفتوحة، ولشركةٍ معروضة يعرف خادمها «الحوالات» (١١ ديسمبر: للعرض — السحب والكشوف من صفحتها)
+    final potsRouted = key != null && TransferPay.routable(key);
+    final potsF = key == null
+        ? TransferPayApi.pots()
+        : potsRouted
+            ? TransferPayApi.pots(companyKey: key)
+            : Future<TransferPotsData?>.value(null);
     final dueF = key == null ? EmployeeLedgerApi.salaryDue() : Future<SalaryDue?>.value(null);
     final r = await CompanyRoute.pin(key, SettlementsApi.current);
     if (!mounted) return;
@@ -206,8 +212,8 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
     setState(() {
       _cur = cur;
       _due = key != null ? null : due;
-      // تعذّرت قراءته هذه المرّة ⇒ يبقى ما كان (لا تختفي البطاقة لحظةً)؛ قسمٌ لشركةٍ أخرى ⇒ لا بطاقة
-      _pots = key != null ? null : (pots ?? _pots);
+      // تعذّرت قراءته هذه المرّة ⇒ يبقى ما كان (لا تختفي البطاقة لحظةً)؛ شركةٌ لا يعرف خادمها «الحوالات» ⇒ لا بطاقة
+      _pots = key != null && !potsRouted ? null : (pots ?? _pots);
       _error = null;
       _errorCode = null;
       _loading = false;
@@ -562,19 +568,29 @@ class _SettlementsScreenState extends State<SettlementsScreen> {
         const SizedBox(height: Sp.sm),
         _BoxKpis(cur: cur),
         // «رصيد الحوالات» (٢٣ نوفمبر): مطفأ بلا رصيد ⇒ لا شيء (الشاشة كما كانت)
-        if (_pots != null && !_pots!.hidden && _companyKey == null) ...[
+        if (_pots != null && !_pots!.hidden) ...[
           const SizedBox(height: Sp.lg),
-          TransferPotsCard(
-            data: _pots!,
-            onWithdraw: (p) async {
-              final ok = await showTransferWithdrawSheet(context, p);
-              if (ok == true && mounted) _load();
-            },
-            onVoid: (w) async {
-              final ok = await showTransferVoidSheet(context, w);
-              if (ok == true && mounted) _load();
-            },
-          ),
+          if (_companyKey == null)
+            TransferPotsCard(
+              data: _pots!,
+              onWithdraw: (p) async {
+                final ok = await showTransferWithdrawSheet(context, p);
+                if (ok == true && mounted) _load();
+              },
+              onVoid: (w) async {
+                final ok = await showTransferVoidSheet(context, w);
+                if (ok == true && mounted) _load();
+              },
+            )
+          else
+            // «كل الشركات»: رصيد حوالات الشركة المعروضة للعرض — السحب وإلغاؤه والكشوف من صفحتها
+            TransferPotsCard(
+              data: _pots!,
+              viewOnlyNote: mergedWord(
+                tl('السحب للصندوق وكشف الحوالات من صفحة الشركة — افتح الشركة وحدها.'),
+                tl('السحب للصندوق وكشف الحوالات من الصفحة نفسها — انتقل إليها من «صفحاتي».'),
+              ),
+            ),
         ],
         // «رواتب مستحقّة» (٢٦ نوفمبر): «صرف» صرفيّةٌ تدخل الصندوق فوراً ⇒ الصندوق يُقرأ من جديد
         if (_companyKey == null && (_due?.any ?? false)) ...[

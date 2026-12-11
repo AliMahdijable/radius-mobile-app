@@ -176,14 +176,23 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
   /// «استلمته» (٢٣ نوفمبر — «الحوالات»): كاش افتراضيّاً، أو حوالة بطريقتها — للنقديّ والجزئيّ وحدهما. طلب تجديدٍ حوّل بزين كاش/ماستر
   /// ⇒ طريقته مسبقاً ([TransferPay.initialFor]).
-  late PaidVia _paidVia = TransferPay.initialFor(widget.sub.idx);
+  /// صفّ شركةٍ بمفتاحها يأخذ اختياراً سُجّل لمشتركها هي (الرقم نفسه في شركةٍ أخرى مشتركٌ آخر).
+  late PaidVia _paidVia = TransferPay.initialFor(widget.sub.idx, companyKey: widget.sub.companyKey);
 
-  /// صفّ الشركة المفتوحة (أو بلا مفتاح): «الحوالات» إعداد الشركة المفتوحة وحدها — صفُّ شركةٍ أخرى في «كل الشركات» بلا اختيار.
+  /// صفّ الشركة المفتوحة (أو بلا مفتاح).
   late bool _onOpenCompany = widget.sub.companyKey == null;
+
+  /// شركة الصفّ حين ليست المفتوحة («كل الشركات»، ١١ ديسمبر): «استلمته» لها بما أعلنه خادمها هي ([TransferPay.onFor]) وبأسمائها.
+  String? get _routedKey => _onOpenCompany ? null : widget.sub.companyKey;
+  bool get _viaAnnounced => _onOpenCompany ? TransferPay.available.value : TransferPay.onFor(_routedKey);
+  /// وصل جواب خادم شركة الصفّ ([TransferPay.companyTick]) ⇒ «استلمته» وما يتبعها تُبنى من جديد.
+  void _onCompanyTransfer() {
+    if (mounted) setState(() {});
+  }
 
   /// «استلمته» ظاهرة ومُرسَلة: الخادم فتحها للصفحة، ساس فور أو ايرث لنك (٢٤ نوفمبر — الطريقة على حركة دفترها؛ لا فايبر اكس ولا
   /// الشركات المُضافة)، نقديٌّ أو جزئيّ.
-  bool get _viaOn => TransferPay.available.value && _onOpenCompany && !_fxMode && _pay != _PayType.debt;
+  bool get _viaOn => _viaAnnounced && !_fxMode && _pay != _PayType.debt;
   bool _printReceiptChecked = false;
   final _partialCtrl = TextEditingController();
   int _partialAmount = 0;
@@ -336,10 +345,21 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     _deposit.addListener(_onDepositChanged);
     _loadAutoPrint();
     // «الحوالات»: إعداد الصفحة (مرّةً كلّ دقيقة) وهل الصفّ للشركة المفتوحة
+    TransferPay.companyTick.addListener(_onCompanyTransfer);
     unawaited(TransferPay.refresh());
     if (widget.sub.companyKey != null) {
       MergedMode.isOpenKey(widget.sub.companyKey).then((v) {
-        if (mounted && v != _onOpenCompany) setState(() => _onOpenCompany = v);
+        if (!mounted) return;
+        if (v) {
+          // صفّ المفتوحة بمفتاحها: إعدادها واختيارها المسبق كما كان
+          setState(() {
+            _onOpenCompany = true;
+            _paidVia = TransferPay.initialFor(widget.sub.idx);
+          });
+        } else {
+          // شركةٌ أخرى: خادمها هي يعلن «استلمته» لها (أو لا يعلن ⇒ كاشٌ كما كان) — وصول جوابه يعيد البناء ([_onCompanyTransfer])
+          TransferPay.refreshCompany(widget.sub.companyKey!);
+        }
       });
     }
   }
@@ -407,6 +427,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
   @override
   void dispose() {
+    TransferPay.companyTick.removeListener(_onCompanyTransfer);
     _cardPoll?.cancel();
     _partialCtrl.dispose();
     _deposit.removeListener(_onDepositChanged);
@@ -1734,15 +1755,16 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             ],
             // «استلمته»: النقديّ والجزئيّ (بعد مبلغه) — كاش (الافتراضيّ) أو حوالة بطريقتها؛ الخادم الذي يعرفها وحده يُظهرها
             // (ساس فور وايرث لنك — ٢٤ نوفمبر)
-            if (_pay != _PayType.debt && _onOpenCompany && !_fxMode)
+            if (_pay != _PayType.debt && !_fxMode)
               ValueListenableBuilder<bool>(
                 valueListenable: TransferPay.available,
-                builder: (context, on, _) => !on
+                builder: (context, _, __) => !_viaAnnounced
                     ? const SizedBox.shrink()
                     : Padding(
                         padding: const EdgeInsets.only(top: Sp.md),
                         child: PaidViaPicker(
                           value: _paidVia,
+                          recentOthers: _routedKey == null ? null : TransferPay.namesFor(_routedKey),
                           enabled: !_submitting,
                           onChanged: (v) => setState(() => _paidVia = v),
                         ),

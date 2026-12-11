@@ -28,11 +28,15 @@ IconData transferViaIcon(String via) => switch (via) {
 
 /// بطاقة «رصيد الحوالات» — سطرٌ لكلّ طريقة بباقيها وزرّ «سحب للصندوق»، ومجموعها، و«آخر السحوبات» بإلغائها.
 class TransferPotsCard extends StatefulWidget {
-  const TransferPotsCard({super.key, required this.data, this.onWithdraw, this.onVoid});
+  const TransferPotsCard({super.key, required this.data, this.onWithdraw, this.onVoid, this.viewOnlyNote});
 
   final TransferPotsData data;
   final ValueChanged<TransferPotData>? onWithdraw;
   final ValueChanged<TransferWithdrawalData>? onVoid;
+
+  /// «كل الشركات» (١١ ديسمبر): رصيد حوالات شركةٍ معروضة غير المفتوحة **للعرض** — لا سحب ولا إلغاء ولا «عرض الحوالات» ولا «لمن
+  /// السحب» (كلّها نداءاتٌ لصفحتها وحدها)، وهذا سطر السبب مكانها. null = البطاقة كما كانت.
+  final String? viewOnlyNote;
 
   @override
   State<TransferPotsCard> createState() => _TransferPotsCardState();
@@ -52,6 +56,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
       ];
 
   Future<void> _loadCovers() async {
+    if (widget.viewOnlyNote != null) return; // للعرض: «لمن السحب» قراءةٌ لصفحة الشركة نفسها
     final ids = _liveIds;
     final key = ids.join(',');
     if (key == _coversFor) return;
@@ -75,6 +80,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
     final pots = d.pots.where((p) => p.balance != 0 || p.received != 0 || p.withdrawn != 0).toList();
     const cur = kCurrencyCode;
     final withdrawals = d.withdrawals.where((w) => !w.isVoidRow).length;
+    final viewOnly = widget.viewOnlyNote != null;
     return RpCard(
       key: const ValueKey('transfer-pots-card'),
       child: Column(
@@ -100,7 +106,8 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
           for (final p in pots) ...[
             _PotRow(
               pot: p,
-              onWithdraw: !d.canWithdraw || widget.onWithdraw == null || p.balance <= 0 ? null : () => widget.onWithdraw!(p),
+              listable: !viewOnly,
+              onWithdraw: viewOnly || !d.canWithdraw || widget.onWithdraw == null || p.balance <= 0 ? null : () => widget.onWithdraw!(p),
             ),
             if (p != pots.last) Divider(height: Sp.lg, color: AppColors.border),
           ],
@@ -119,7 +126,10 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
               ]),
             ),
           ],
-          if (!d.canWithdraw && pots.any((p) => p.balance > 0)) ...[
+          if (viewOnly) ...[
+            const SizedBox(height: Sp.x6),
+            Text(widget.viewOnlyNote!, key: const ValueKey('transfer-pots-routed-note'), style: AppType.micro(color: AppColors.textMid)),
+          ] else if (!d.canWithdraw && pots.any((p) => p.balance > 0)) ...[
             const SizedBox(height: Sp.x6),
             Text(tl('السحب للصندوق للمدير وحده.'),
                 key: const ValueKey('transfer-pots-owner-only'), style: AppType.micro(color: AppColors.textMid)),
@@ -150,7 +160,7 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
                 _WithdrawalRow(
                   w: w,
                   cover: w.isVoidRow || w.voided ? null : _covers[w.id],
-                  onVoid: d.canWithdraw && widget.onVoid != null && !w.isVoidRow && !w.voided ? () => widget.onVoid!(w) : null,
+                  onVoid: !viewOnly && d.canWithdraw && widget.onVoid != null && !w.isVoidRow && !w.voided ? () => widget.onVoid!(w) : null,
                 ),
           ],
         ],
@@ -160,9 +170,12 @@ class _TransferPotsCardState extends State<TransferPotsCard> {
 }
 
 class _PotRow extends StatelessWidget {
-  const _PotRow({required this.pot, this.onWithdraw});
+  const _PotRow({required this.pot, this.onWithdraw, this.listable = true});
   final TransferPotData pot;
   final VoidCallback? onWithdraw;
+
+  /// «عرض الحوالات ومن حوّلها» — كشفٌ من صفحة الشركة نفسها: يُخفى في بطاقة العرض.
+  final bool listable;
 
   @override
   Widget build(BuildContext context) {
@@ -182,6 +195,7 @@ class _PotRow extends StatelessWidget {
               Text(tl('· سُحب {0}', [formatIQD(pot.withdrawn.round())]), style: AppType.micro(color: AppColors.textLow)),
             ]),
           // «حوالات الطريقة» (٦ ديسمبر — «منو اللي يحوّل… بس مجموع كلّي طالع»): الطريقة ⇒ حوالاتها بأسمائها وحالها وتصديرها
+          if (listable)
           InkWell(
             key: ValueKey('transfer-pot-list-${pot.key}'),
             onTap: () => showTransferListSheet(context, TwPotScope(key: pot.key, label: pot.label, via: pot.via)),

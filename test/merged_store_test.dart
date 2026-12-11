@@ -17,6 +17,7 @@ import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
 import 'package:rad_mysvcs/screens/sales/sales_screen.dart';
 import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
+import 'package:rad_mysvcs/services/transfer_pay.dart';
 
 import 'visual_perm/visual_perm_harness.dart';
 
@@ -24,8 +25,9 @@ import 'visual_perm/visual_perm_harness.dart';
 ///   • شركةٌ معروضة غير المفتوحة: تبويب «المتجر» يظهر لها بمعروضاتها وطلباتها **بمفتاحها**، وقرارات الطلبات (قبول · رفض · تمّ · بيع)
 ///     حين تعلن قراءة طلباتها قبول الخادم (routed_writes ⇐ store_routed) — وإلّا مقفلةٌ بسببها بسطرٍ ظاهر ولا طلب كتابة.
 ///   • إدارة المعروضات (الظهور والتعديل) غير موجَّهة ⇒ مقفلةٌ بسببها دائماً لشركةٍ غير المفتوحة.
-///   • «بيع» من الطلب: البيع الموجَّه نفسه (مرجع نافذة المشترك) ثمّ «تمّ» برقم البيع — كلاهما بمفتاحها؛ وطلبٌ مدفوعٌ بحوالة يُقال
-///     صراحةً أنّه يُسجَّل كاشاً من هنا (لا اختيار حوالةٍ لشركةٍ غير المفتوحة).
+///   • «بيع» من الطلب: البيع الموجَّه نفسه (مرجع نافذة المشترك) ثمّ «تمّ» برقم البيع — كلاهما بمفتاحها؛ وطلبٌ مدفوعٌ بحوالة:
+///     «استلمته» بطريقته حين يعلن خادم شركته «البيع بحوالة» من هنا (`transfer.routed_writes` ⇐ transfer_routed — «الحوالات» من
+///     «كل الشركات»)، وإلّا يُقال صراحةً أنّه يُسجَّل كاشاً من هنا.
 ///   • تبدّل الشريط: لا طلبات شركةٍ تبقى تحت اسم غيرها، و«الكل» بلا تبويب، والمفتوحة كما كانت حرفاً.
 const _kOpen = 'c0000000000a1';
 const _kEl = 'c0000000000e1';
@@ -76,6 +78,16 @@ class _Srv implements HttpClientAdapter {
 
   /// قراءة متجر المفتوحة تتعذّر (500).
   bool failOpenView = false;
+
+  /// ما يعلنه فحص مبيعات ايرث لنك عن «البيع بحوالة» من هنا: true/false، أو null = بلا الحقل (خادمٌ أقدم).
+  bool? twRouted;
+
+  /// «البيع بحوالة» مفتوحٌ لصفحة ايرث لنك نفسها.
+  bool twAvailable = true;
+
+  /// فحص مبيعاتها الموجَّه يتعذّر (500)، أو يتأخّر (بوقت الاختبار).
+  bool failProbe = false;
+  Duration probeDelay = Duration.zero;
 
   late List<Map<String, dynamic>> el = [
     _order(71, 'pending', item: 7, name: 'ONU ايرث', price: 45000, sub: {'idx': '88', 'username': 'zaid.el', 'name': 'زيد ايرث', 'phone': null}),
@@ -144,10 +156,16 @@ class _Srv implements HttpClientAdapter {
     }
     if (path == '/api/v2/sales/debt-status') return _json(200, {'success': true, 'data': <Object>[]}, headers: h);
     if (path == '/api/v2/sales/probe') {
-      // الخادم يقبل «البيع بحوالة» لكلّ صفحة — وما يُسأل عنه لشركةٍ غير المفتوحة يُكشف بمفتاحه
+      // «البيع بحوالة» مفتوحٌ لكلّ صفحة — ولطلبٍ موجَّه يعلن الخادم (أو لا يعلن) قبوله من «كل الشركات»
+      if (key != null && probeDelay > Duration.zero) await Future<void>.delayed(probeDelay);
+      if (key != null && failProbe) return _json(500, {'success': false, 'message': 'Internal error'}, headers: h);
       return _json(200, {
         'success': true, 'enabled': true, 'can': {'view': true, 'sell': true, 'items': true, 'void': true},
-        'transfer': {'available': true, 'methods': ['cash', 'zaincash', 'master', 'other'], 'names': <String>[]},
+        'transfer': {
+          'available': key == null || twAvailable, 'methods': ['cash', 'zaincash', 'master', 'other'],
+          'names': key == null ? ['حوالة المفتوحة'] : ['حوالة ايرث'],
+          if (key != null && twRouted != null) 'routed_writes': twRouted,
+        },
       }, headers: h);
     }
     if (path == '/api/v2/sales' && m == 'POST') {
@@ -218,12 +236,12 @@ class _Srv implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Map<String, Object?> _companies() => {
+Map<String, Object?> _companies({String elProvider = 'earthlink'}) => {
       'routing': true,
       'writes': true,
       'companies': [
         {'key': _kOpen, 'code': 'supernet', 'username': 'u0', 'name': 'سوبرنت', 'status': 'ok', 'admin_id': 'supernet:12', 'ns': 'a', 'currency': 'IQD', 'color_index': 0},
-        {'key': _kEl, 'code': 'earthlink', 'provider': 'earthlink', 'username': 'u1', 'name': 'ايرث لنك', 'status': 'ok', 'admin_id': 'earthlink:77', 'ns': 'e', 'currency': 'IQD', 'color_index': 3},
+        {'key': _kEl, 'code': 'earthlink', 'provider': elProvider, 'username': 'u1', 'name': 'ايرث لنك', 'status': 'ok', 'admin_id': 'earthlink:77', 'ns': 'e', 'currency': 'IQD', 'color_index': 3},
       ],
     };
 
@@ -233,16 +251,17 @@ void main() {
   final origToken = AccountApi.tokenSource;
   final origOnWrite = CompanyRoute.onWrite;
 
-  Future<void> up(WidgetTester t, {String? focus = _kEl}) async {
+  Future<void> up(WidgetTester t, {String? focus = _kEl, String elProvider = 'earthlink'}) async {
     await visualSetUp(s1bSasOwner);
     srv = _Srv();
     ApiClient.dio.httpClientAdapter = srv;
     AccountApi.tokenSource = ({bool force = false}) async => 'acct';
     PortalStoreApi.debugClearReceipts();
     SalesState.reset();
+    TransferPay.reset();
     CompanyRefs.reset();
     MergedMode.reset();
-    MergedMode.fetchRaw = () async => Map<String, dynamic>.from(_companies());
+    MergedMode.fetchRaw = () async => Map<String, dynamic>.from(_companies(elProvider: elProvider));
     expect(await t.runAsync(() => MergedMode.enter()), isTrue);
     MergedMode.focus.value = focus;
   }
@@ -254,6 +273,7 @@ void main() {
     CompanyRoute.onWrite = origOnWrite;
     PortalStoreApi.debugClearReceipts();
     SalesState.reset();
+    TransferPay.reset();
     CompanyRefs.reset();
     MergedMode.reset();
     await visualTearDown();
@@ -481,32 +501,117 @@ void main() {
     await down(t);
   });
 
-  testWidgets('٦ طلبٌ مدفوعٌ بحوالة لشركةٍ غير المفتوحة: لا اختيار حوالةٍ ولا سؤالٌ عنها — يُقال صراحةً أنّه كاش، والبيع بلا paid_via', (t) async {
-    await up(t);
-    await openSales(t, w: 320, s: 1.2);
+  const twNote = 'الطلب مدفوعٌ بحوالة زين كاش — «البيع بحوالة» من صفحة الشركة نفسها؛ من هنا يُسجَّل كاشاً ويدخل الصندوق.';
+
+  Future<void> sellTw(WidgetTester t) async {
     await toStore(t);
     srv.asked.clear();
     await t.ensureVisible(find.byKey(const ValueKey('store-sell-72')));
     await t.tap(find.byKey(const ValueKey('store-sell-72')));
     await settleReal(t);
-    expect(find.byKey(const ValueKey('sale-paid-via')), findsNothing, reason: 'لا «استلمته» لشركةٍ غير المفتوحة');
-    final note = find.byKey(const ValueKey('sale-tw-off'));
-    expect(note, findsOneWidget);
-    expect(t.widget<Text>(note).data, 'الطلب مدفوعٌ بحوالة زين كاش — «البيع بحوالة» من صفحة الشركة نفسها؛ من هنا يُسجَّل كاشاً ويدخل الصندوق.');
-    noClipIn(find.byType(DesignSheet), 'نافذة البيع @320 ×1.2');
-    await t.ensureVisible(note);
+  }
+
+  for (final (label, routed, available, fail) in <(String, bool?, bool, bool)>[
+    ('المفتاح مطفأ', false, true, false),
+    ('خادمٌ أقدم بلا الحقل', null, true, false),
+    ('صفحتها بلا بيعٍ بحوالة', true, false, false),
+    ('تعذّر سؤال خادمها', true, true, true),
+  ]) {
+    testWidgets('٦ ($label) طلبٌ مدفوعٌ بحوالة لشركةٍ لم يعلن خادمها «البيع بحوالة» من هنا: لا «استلمته» — يُقال صراحةً أنّه كاش، والبيع بلا paid_via', (t) async {
+      await up(t);
+      srv.twRouted = routed;
+      srv.twAvailable = available;
+      srv.failProbe = fail;
+      await openSales(t, w: 320, s: 1.2);
+      await sellTw(t);
+      expect(keyed('/api/v2/sales/probe'), [_kEl], reason: 'سُئل خادم شركتها بمفتاحها وحده: ${srv.asked}');
+      expect(find.byKey(const ValueKey('sale-paid-via')), findsNothing, reason: 'لا «استلمته» بلا إعلان خادمها');
+      final note = find.byKey(const ValueKey('sale-tw-off'));
+      expect(note, findsOneWidget);
+      expect(t.widget<Text>(note).data, twNote);
+      noClipIn(find.byType(DesignSheet), 'نافذة البيع @320 ×1.2');
+      await t.ensureVisible(note);
+      await t.pump(const Duration(milliseconds: 300));
+      if (routed == false) await snap(t, 'sale_tw_320');
+      final sell = 'sales.sell_cash_n'.tr(namedArgs: {'amount': 'IQD 45,000'});
+      await t.ensureVisible(find.text(sell));
+      await t.tap(find.text(sell));
+      await settleReal(t, 14);
+      final sale = srv.writesTo('/api/v2/sales').single;
+      final body = Map<String, dynamic>.from(sale.$3! as Map);
+      expect((sale.$2, body['payment']), (_kEl, 'cash'));
+      expect(body.containsKey('paid_via'), isFalse, reason: 'كاشٌ كما قيل — لا طريقة حوالة');
+      expect(srv.writesTo('$_store/orders').single.$3, equals({'sale_id': 30}));
+      await settleReal(t, 20);
+      expect(t.takeException(), isNull);
+      await down(t);
+    });
+  }
+
+  testWidgets('٦ب خادم شركتها يعلن «البيع بحوالة» من هنا: «استلمته» بطريقة الطلب مسبقاً وبأسمائها — البيع بمفتاحها بطريقته ثمّ «تمّ» برقمه', (t) async {
+    await up(t);
+    srv.twRouted = true;
+    await openSales(t, w: 320, s: 1.2);
+    await sellTw(t);
+    expect(keyed('/api/v2/sales/probe'), [_kEl], reason: '${srv.asked}');
+    final pick = find.byKey(const ValueKey('sale-paid-via'));
+    expect(pick, findsOneWidget);
+    expect(find.byKey(const ValueKey('sale-tw-off')), findsNothing, reason: 'لا «يُسجَّل كاشاً» وقد أعلن خادمها الحوالة');
+    noClipIn(find.byType(DesignSheet), 'نافذة البيع بحوالة @320 ×1.2');
+    await t.ensureVisible(pick);
     await t.pump(const Duration(milliseconds: 300));
-    await snap(t, 'sale_tw_320');
-    expect(keyed('/api/v2/sales/probe').where((k) => k == _kEl), isEmpty, reason: 'لا سؤال حوالةٍ موجَّه: ${srv.asked}');
-    final sell = 'sales.sell_cash_n'.tr(namedArgs: {'amount': 'IQD 45,000'});
+    await snap(t, 'sale_tw_on_320');
+    // «أخرى»: أسماء ايرث لنك لا أسماء المفتوحة — ثمّ طريقة الطلب
+    await t.tap(find.byKey(const ValueKey('paid-via-other')));
+    await settleReal(t, 3);
+    expect(find.text('حوالة ايرث'), findsOneWidget);
+    expect(find.text('حوالة المفتوحة'), findsNothing);
+    expect(TransferPay.recentOthers.value, isNot(contains('حوالة ايرث')), reason: 'أسماء شركةٍ أخرى لا تُكتب على المفتوحة');
+    await t.tap(find.byKey(const ValueKey('paid-via-zaincash')));
+    await settleReal(t, 3);
+    final sell = 'sales.sell_tw_n'.tr(namedArgs: {'via': 'حوالة زين كاش', 'amount': 'IQD 45,000'});
     await t.ensureVisible(find.text(sell));
     await t.tap(find.text(sell));
     await settleReal(t, 14);
     final sale = srv.writesTo('/api/v2/sales').single;
     final body = Map<String, dynamic>.from(sale.$3! as Map);
-    expect((sale.$2, body['payment']), (_kEl, 'cash'));
-    expect(body.containsKey('paid_via'), isFalse, reason: 'كاشٌ كما قيل — لا طريقة حوالة');
-    expect(srv.writesTo('$_store/orders').single.$3, equals({'sale_id': 30}));
+    expect((sale.$2, sale.$4), (_kEl, _ref), reason: 'بمفتاحها ومرجع نافذة مشتركها');
+    expect((body['payment'], body['paid_via']), ('cash', 'zaincash'));
+    expect(body.containsKey('paid_via_name'), isFalse);
+    final done = srv.writesTo('$_store/orders').single;
+    expect((done.$1, done.$2), ('$_store/orders/72/done', _kEl));
+    expect(done.$3, equals({'sale_id': 30}));
+    expect(srv.asked.where((a) => a.endsWith(' -') && (a.contains('/probe') || a.startsWith('POST '))), isEmpty, reason: 'لا شيء للمفتوحة: ${srv.asked}');
+    await settleReal(t, 20);
+    expect(t.takeException(), isNull);
+    await down(t);
+  });
+
+  testWidgets('٦ج الجواب لم يصل بعد: لا «استلمته» ولا سطر «يُسجَّل كاشاً» قبله — ثمّ ما يعلنه خادمها', (t) async {
+    await up(t);
+    srv.twRouted = true;
+    srv.probeDelay = const Duration(seconds: 4);
+    await openSales(t);
+    await sellTw(t);
+    expect(find.byKey(const ValueKey('sale-paid-via')), findsNothing);
+    expect(find.byKey(const ValueKey('sale-tw-off')), findsNothing, reason: 'لا يُقال «كاش» ثمّ يُسحب الكلام');
+    await t.pump(const Duration(seconds: 4));
+    await settleReal(t, 6);
+    expect(find.byKey(const ValueKey('sale-paid-via')), findsOneWidget, reason: '${srv.asked}');
+    expect(find.byKey(const ValueKey('sale-tw-off')), findsNothing);
+    await settleReal(t, 20);
+    expect(t.takeException(), isNull);
+    await down(t);
+  });
+
+  testWidgets('٦د شركةٌ لا يعرف خادمها «الحوالات» (مُضافة): لا سؤال — والسطر الصريح من أوّل لحظة', (t) async {
+    await up(t, elProvider: 'kit');
+    srv.twRouted = true;
+    await openSales(t);
+    await sellTw(t);
+    expect(keyed('/api/v2/sales/probe'), isEmpty, reason: '${srv.asked}');
+    expect(find.byKey(const ValueKey('sale-paid-via')), findsNothing);
+    expect(t.widget<Text>(find.byKey(const ValueKey('sale-tw-off'))).data, twNote);
     await settleReal(t, 20);
     expect(t.takeException(), isNull);
     await down(t);
@@ -656,7 +761,20 @@ void main() {
     final r4 = await t.runAsync(() => PortalStoreApi.accept(71, companyKey: bad));
     final r5 = await t.runAsync(() => PortalStoreApi.reject(71, 'x', companyKey: bad));
     final r6 = await t.runAsync(() => PortalStoreApi.done(71, saleId: 3, companyKey: bad));
+    // وفحص المبيعات كذلك (كان يذهب للمفتوحة فيُقرأ إعلانها لغيرها) — وبمفتاحٍ صالح يقرأ إعلان شركته
+    final r7 = await t.runAsync(() => SalesApi.probe(companyKey: bad));
     expect(srv.asked, isEmpty, reason: 'لا طلب بمفتاحٍ غير صالح: ${srv.asked}');
+    expect(r7, isNull);
+    for (final (flag, want) in [(true, true), (false, false), (null, null)]) {
+      srv.twRouted = flag;
+      final p = await t.runAsync(() => SalesApi.probe(companyKey: _kEl));
+      expect((p!.transferAvailable, p.transferRoutedWrites), (true, want), reason: 'routed_writes=$flag');
+      expect(p.transferNames, ['حوالة ايرث']);
+    }
+    final po = await t.runAsync(() => SalesApi.probe());
+    expect(po!.transferRoutedWrites, isNull, reason: 'المفتوحة بلا الحقل');
+    expect(po.transferNames, ['حوالة المفتوحة']);
+    expect(keyed('/api/v2/sales/probe'), [_kEl, _kEl, _kEl, '-']);
     expect((r1!.view, r2!.orders, r3!.bytes), (null, null, null));
     expect(r1.error, isNotNull);
     for (final w in [r4!, r5!, r6!]) {
