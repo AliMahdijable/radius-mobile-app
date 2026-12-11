@@ -16,6 +16,7 @@ import '../../../theme/spacing.dart';
 import '../../../theme/typography.dart';
 import '../../../widgets/merged_balance_lines.dart';
 import '../../../services/merged_text.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Pair of hero metric cards on the dashboard:
 ///   • Balance + Points (manager wallet, brand-colored accent)
@@ -42,6 +43,7 @@ class StatsGrid extends StatelessWidget {
     this.debtSplit,
     this.balanceHidden = false,
     this.debtHidden = false,
+    this.debtFailed = false,
   });
 
   final WalletResult? wallet;
@@ -73,6 +75,9 @@ class StatsGrid extends StatelessWidget {
   final bool balanceHidden;
   final bool debtHidden;
 
+  /// تعذّر جلب المشتركين ولا أرقام قبلها (١١ ديسمبر): المدينون «—» بسطر «تعذّر جلب المشتركين» لا دوّارة إلى الأبد.
+  final bool debtFailed;
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
@@ -97,7 +102,7 @@ class StatsGrid extends StatelessWidget {
             title: 'dashboard.debtors'.tr(), icon: LucideIcons.creditCard300)
         : split
             ? _MergedDebtCard(debts: debtSplit!, onTap: onOpenDebtors)
-            : _DebtCard(debtors: debtors, onTap: onOpenDebtors);
+            : _DebtCard(debtors: debtors, onTap: onOpenDebtors, failed: debtFailed && debtors == null);
     if (balanceHidden || debtHidden) {
       if (balanceHidden && debtHidden) return const SizedBox.shrink();
       return balanceHidden ? debt : balance;
@@ -245,9 +250,10 @@ class _CardsLine extends StatelessWidget {
 }
 
 class _DebtCard extends StatelessWidget {
-  const _DebtCard({required this.debtors, this.onTap});
+  const _DebtCard({required this.debtors, this.onTap, this.failed = false});
   final DebtorsResult? debtors;
   final VoidCallback? onTap;
+  final bool failed;
 
   // getter لا حقل static: التوكن يعرف الوضع الليلي والحقل الثابت لا.
   static Color get _accent => AppColors.warning;
@@ -260,7 +266,23 @@ class _DebtCard extends StatelessWidget {
       iconAccent: _accent,
       title: 'dashboard.debtors'.tr(),
       onTap: onTap,
-      body: debtors == null
+      body: debtors == null && failed
+          ? Column(
+              key: const ValueKey('debt-card-failed'),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('—', style: AppType.title(color: _accent).copyWith(fontSize: 17, fontWeight: FontWeight.w700, height: 1.1)),
+                const SizedBox(height: 7),
+                Text(
+                  tl('تعذّر جلب المشتركين'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+              ],
+            )
+          : debtors == null
           ? _Spinner(color: _accent)
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,

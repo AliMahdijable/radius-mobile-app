@@ -23,15 +23,20 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// stats=null → loading skeleton. onOpen wires each tap target back to
 /// MainShell so the subscribers tab opens with the matching filter.
 class SubscribersCard extends StatelessWidget {
-  const SubscribersCard({super.key, required this.stats, this.onOpen});
+  const SubscribersCard({super.key, required this.stats, this.onOpen, this.failed = false, this.onRetry});
 
   final SubscribersStats? stats;
   final ValueChanged<SubscriberFilter?>? onOpen;
 
+  /// تعذّر جلب القائمة ولا أرقام قبلها (١١ ديسمبر — «الداش بورد يبقى بس يحمل»): «تعذّر» وزرّ إعادة بارتفاع الهيكل نفسه، لا دوّارة
+  /// إلى الأبد. [stats] حاضرة ⇒ الأرقام كما هي ولو تعذّر تحديثٌ لاحق.
+  final bool failed;
+  final VoidCallback? onRetry;
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    if (stats == null) return const _Skeleton();
+    if (stats == null) return failed ? _Failed(onRetry: onRetry) : const _Skeleton();
     final s = stats!;
     // ⚠️ الحدّ ليس احتياطاً نظريّاً: `total` مصدره widget الـSAS4 بينما
     // `active` و`expired` محسوبان محليّاً من القائمة، فلا ضمان أنّ
@@ -185,6 +190,57 @@ class SubscribersCard extends StatelessWidget {
   }
 }
 
+/// ارتفاع الهيكل المقيس (للهيكل و«تعذّر» معاً — لا قفزة بينهما ولا لحظة الوصول).
+double _restingHeight(BuildContext context, BoxConstraints c) {
+  final stacked = c.hasBoundedWidth && !_RingStatRow.fitsBeside(context, c.maxWidth - 2 * Sp.xl - 130 - 16, null);
+  return 285 + (stacked ? 130 + 14 : 0);
+}
+
+/// تعذّر الجلب ولا أرقام: سببٌ بسطرين وزرّ إعادة، بارتفاع الهيكل.
+class _Failed extends StatelessWidget {
+  const _Failed({this.onRetry});
+  final VoidCallback? onRetry;
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return LayoutBuilder(builder: (context, c) {
+      return Container(
+        key: const ValueKey('subs-card-failed'),
+        height: _restingHeight(context, c),
+        padding: const EdgeInsets.all(Sp.xl),
+        decoration: Look.decor(BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(R.card),
+          border: Border.all(color: AppColors.border),
+        )),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(LucideIcons.cloudOff300, size: 26, color: AppColors.textMid),
+            const SizedBox(height: Sp.sm),
+            Text(
+              tl('تعذّر جلب المشتركين'),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.bodyBold(color: AppColors.textHi),
+            ),
+            if (onRetry != null) ...[
+              const SizedBox(height: Sp.sm),
+              TextButton.icon(
+                key: const ValueKey('subs-card-retry'),
+                onPressed: onRetry,
+                icon: Icon(LucideIcons.refreshCw300, size: 16, color: AppColors.brand),
+                label: Text(tl('إعادة المحاولة'), style: AppType.button(color: AppColors.brand)),
+              ),
+            ],
+          ],
+        ),
+      );
+    });
+  }
+}
+
 /// Loading skeleton matching the card's resting height so the dashboard
 /// doesn't jump when real data arrives.
 class _Skeleton extends StatelessWidget {
@@ -194,10 +250,8 @@ class _Skeleton extends StatelessWidget {
     Theme.of(context); // theme-dep (dark-mode)
     // كالبطاقة: حين لا تتّسع الصفوف بجانب الحلقة (٣٢٠، أو خطٌّ مكبَّر) تنزل تحتها ⇒ الهيكل أطول بالحلقة والفاصل، فلا قفزة لحظة الوصول.
     return LayoutBuilder(builder: (context, c) {
-    final stacked =
-        c.hasBoundedWidth && !_RingStatRow.fitsBeside(context, c.maxWidth - 2 * Sp.xl - 130 - 16, null);
     return Container(
-      height: 285 + (stacked ? 130 + 14 : 0), // مقيس لا مُقدَّر — يحرسه dashboard_card_height_test
+      height: _restingHeight(context, c), // مقيس لا مُقدَّر — يحرسه dashboard_card_height_test
       decoration: Look.decor(BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(R.card),
