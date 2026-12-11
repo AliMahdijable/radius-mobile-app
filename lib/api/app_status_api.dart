@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/merged_company.dart';
+import '../services/merged_mode.dart';
 import 'api_client.dart';
+import 'company_route.dart';
 
 /// «حالة تطبيق المشترك» للوكيل (١٠ ديسمبر ٢٠٢٦ — المالك على سطر التبليغات «4 من اللي عدهم التطبيق إشعارات هاتفهم متوقّفة»: «هاي
 /// الميزه مهمه نكدر نضيفه بمكان حتى الوكيل يعرف يامشترك مفعل شعارات بالتطبيق ووضعه تمام»). عقد server/appStatus.js (6f940f98):
@@ -89,8 +92,10 @@ class AppStatusStore {
   }
 
   static Future<void> _fetch() async {
+    final gen = _gen;
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(path);
+      if (gen != _gen) return;
       if (r.statusCode == 200 && r.data?['success'] == true) {
         current.value = AppStatusSnapshot.fromJson(r.data);
         _at = DateTime.now();
@@ -100,10 +105,63 @@ class AppStatusStore {
     }
   }
 
-  @visibleForTesting
-  static void debugReset() {
+  // ─── «كل الشركات» (١١ ديسمبر — الدفعة هـ): لقطةٌ لكلّ شركةٍ بمفتاحها ───
+  // صفّ شركةٍ في الوضع يحمل مفتاحها، ورقمه (idx) يتكرّر بين الشركات ⇒ حاله من لقطة **شركته** بطلبٍ موجَّه، لا من لقطة المفتوحة.
+  static final Map<String, ({DateTime at, AppStatusSnapshot snap})> _companies = {};
+  static final Map<String, Future<void>> _companyFlight = {};
+  static int _gen = 0;
+
+  /// يتغيّر حين تصل (أو تتعذّر) لقطة شركة — يسمعه رمز صفحة المشترك.
+  static final ValueNotifier<int> companyTick = ValueNotifier<int>(0);
+
+  /// هل يوجّه الخادم القراءة لهذه الشركة؟ (companyRoutingAllow portal-app-status: الساس وايرث لنك والمُضافة — لا المشروع الوطنيّ
+  /// القديم ولا فايبر اكس)، ومفتاحٌ ليس مفتاح شركةٍ معروفة لا يُسأل به شيء.
+  static bool servedCompany(String? key) {
+    if (key == null || !CompanyRoute.keyRe.hasMatch(key)) return false;
+    final c = MergedMode.companyOf(key);
+    return c != null && c.provider != MergedProvider.ftth && c.provider != MergedProvider.fiberx;
+  }
+
+  /// لقطة شركة [key] المحفوظة — null: لم تُقرأ بعد أو لا تُسأل.
+  static AppStatusSnapshot? ofCompany(String? key) => key == null ? null : _companies[key]?.snap;
+
+  /// يجلب لقطة شركة [key] بطلبٍ موجَّه بمفتاحها (أو يكتفي بما عمره < دقيقة — والتعذّر كذلك: لا إلحاح على خادمٍ يرفض).
+  static Future<void> loadCompany(String? key, {bool force = false}) {
+    if (key == null || !servedCompany(key)) return Future.value();
+    final hit = _companies[key];
+    if (!force && hit != null && DateTime.now().difference(hit.at) < const Duration(minutes: 1)) return Future.value();
+    return _companyFlight[key] ??= _fetchCompany(key);
+  }
+
+  static Future<void> _fetchCompany(String key) async {
+    final gen = _gen;
+    AppStatusSnapshot? snap;
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(path, options: CompanyRoute.explicit(key));
+      if (r.statusCode == 200 && r.data?['success'] == true) snap = AppStatusSnapshot.fromJson(r.data);
+    } catch (e) {
+      if (kDebugMode) debugPrint('[AppStatusStore] $key: $e');
+    } finally {
+      if (gen == _gen) {
+        // كتلةٌ لا سهم: remove يعيد المستقبل نفسه
+        _companyFlight.remove(key);
+        // تعذّرٌ يُبقي ما قبله (أو «غير مفعّل» فلا رمز) — ووقته يُحفظ فلا يُعاد الطلب قبل دقيقة
+        _companies[key] = (at: DateTime.now(), snap: snap ?? _companies[key]?.snap ?? AppStatusSnapshot.disabled);
+        companyTick.value++;
+      }
+    }
+  }
+
+  /// جلسةٌ جديدة (خروج/تبديل شركة): لا يرث أحدٌ لقطة سابقه — رقم المشترك نفسه في شركةٍ أخرى مشتركٌ آخر.
+  static void reset() {
+    _gen++;
     current.value = AppStatusSnapshot.disabled;
     _at = null;
     _flight = null;
+    _companies.clear();
+    _companyFlight.clear();
   }
+
+  @visibleForTesting
+  static void debugReset() => reset();
 }

@@ -79,8 +79,12 @@ String appStatusTip(AppState s, AppStatusEntry? e) {
 /// كان بطاقةً كاملة تحت صفّ الإجراءات (١٠ ديسمبر صباحاً): سطرٌ واحد بحجم بطاقة، وفراغها فوقها وحده فالتصقت بـ«معلومات الجهاز» —
 /// المالك (١٠ ديسمبر عصراً، بلقطة): «شنو هذا متصلاق؟ … حاول تقلها اكثر حتى لو تسويها برمز ليش هيج مستهلك مساحه».
 class AppStatusIcon extends StatefulWidget {
-  const AppStatusIcon({super.key, required this.idx, this.size = 16, this.padding = EdgeInsetsDirectional.zero});
+  const AppStatusIcon({super.key, required this.idx, this.companyKey, this.size = 16, this.padding = EdgeInsetsDirectional.zero});
   final String? idx;
+
+  /// «كل الشركات» (١١ ديسمبر — الدفعة هـ): صفّ شركةٍ بمفتاحها ⇒ حاله من لقطة **شركته** ([AppStatusStore.loadCompany] — طلبٌ موجَّه)،
+  /// لا من لقطة المفتوحة (الرقم نفسه فيها مشتركٌ آخر). null = الصفحة المفتوحة كما كان.
+  final String? companyKey;
   final double size;
 
   /// فراغه عن جاره — يُرسم معه فقط، فلا يبقى فراغٌ حين لا يظهر.
@@ -94,56 +98,78 @@ class _AppStatusIconState extends State<AppStatusIcon> {
   @override
   void initState() {
     super.initState();
-    AppStatusStore.load();
+    final key = widget.companyKey;
+    if (key == null) {
+      AppStatusStore.load();
+    } else {
+      AppStatusStore.loadCompany(key);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AppStatusIcon old) {
+    super.didUpdateWidget(old);
+    final key = widget.companyKey;
+    if (key != null && key != old.companyKey) AppStatusStore.loadCompany(key);
   }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode) — لون الفقاعة
+    final key = widget.companyKey;
+    if (key != null) {
+      // لقطة شركة الصفّ وحدها — قبل وصولها (أو شركةٌ لا تُسأل) لا رمز ولا فراغ
+      return ValueListenableBuilder<int>(
+        valueListenable: AppStatusStore.companyTick,
+        builder: (context, _, __) => _icon(AppStatusStore.ofCompany(key) ?? AppStatusSnapshot.disabled),
+      );
+    }
     return ValueListenableBuilder<AppStatusSnapshot>(
       valueListenable: AppStatusStore.current,
-      builder: (context, snap, _) {
-        if (!snap.enabled || widget.idx == null) return const SizedBox.shrink();
-        final s = snap.stateOf(widget.idx);
-        final dot = appStateOnBrandColor(s);
-        return Padding(
-          padding: widget.padding,
-          child: Tooltip(
-            key: const ValueKey('sub-app-status'),
-            message: appStatusTip(s, snap.entries[widget.idx!.trim()]),
-            triggerMode: TooltipTriggerMode.tap,
-            showDuration: const Duration(seconds: 4),
-            // فقاعةٌ بخطّ التطبيق ولونٍ معكوس (داكنة نهاراً، فاتحة ليلاً) بعيدة عن حافّتي الشاشة — لا شريط Material الرماديّ العريض.
-            margin: const EdgeInsets.symmetric(horizontal: Sp.xxl),
-            padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
-            decoration: BoxDecoration(color: AppColors.textHi, borderRadius: BorderRadius.circular(R.md)),
-            textStyle: AppType.body(color: AppColors.surface).copyWith(fontWeight: FontWeight.w600),
-            textAlign: TextAlign.start,
-            child: SizedBox.square(
-              dimension: widget.size + 4,
-              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-                Icon(LucideIcons.smartphone300,
-                    size: widget.size, color: s == AppState.none ? AppColors.onBrandTertiary : AppColors.onBrandStrong),
-                if (dot != null)
-                  PositionedDirectional(
-                    top: -1,
-                    end: -1,
-                    child: Container(
-                      key: const ValueKey('sub-app-dot'),
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: dot,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.brandSurface, width: 1.5),
-                      ),
-                    ),
+      builder: (context, snap, _) => _icon(snap),
+    );
+  }
+
+  Widget _icon(AppStatusSnapshot snap) {
+    if (!snap.enabled || widget.idx == null) return const SizedBox.shrink();
+    final s = snap.stateOf(widget.idx);
+    final dot = appStateOnBrandColor(s);
+    return Padding(
+      padding: widget.padding,
+      child: Tooltip(
+        key: const ValueKey('sub-app-status'),
+        message: appStatusTip(s, snap.entries[widget.idx!.trim()]),
+        triggerMode: TooltipTriggerMode.tap,
+        showDuration: const Duration(seconds: 4),
+        // فقاعةٌ بخطّ التطبيق ولونٍ معكوس (داكنة نهاراً، فاتحة ليلاً) بعيدة عن حافّتي الشاشة — لا شريط Material الرماديّ العريض.
+        margin: const EdgeInsets.symmetric(horizontal: Sp.xxl),
+        padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm),
+        decoration: BoxDecoration(color: AppColors.textHi, borderRadius: BorderRadius.circular(R.md)),
+        textStyle: AppType.body(color: AppColors.surface).copyWith(fontWeight: FontWeight.w600),
+        textAlign: TextAlign.start,
+        child: SizedBox.square(
+          dimension: widget.size + 4,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+            Icon(LucideIcons.smartphone300,
+                size: widget.size, color: s == AppState.none ? AppColors.onBrandTertiary : AppColors.onBrandStrong),
+            if (dot != null)
+              PositionedDirectional(
+                top: -1,
+                end: -1,
+                child: Container(
+                  key: const ValueKey('sub-app-dot'),
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: dot,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.brandSurface, width: 1.5),
                   ),
-              ]),
-            ),
-          ),
-        );
-      },
+                ),
+              ),
+          ]),
+        ),
+      ),
     );
   }
 }

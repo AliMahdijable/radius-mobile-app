@@ -5,7 +5,9 @@ import 'notification_router.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../api/app_status_api.dart';
 import '../api/balance_reports_api.dart';
+import '../screens/subscribers/widgets/kit_fiber_card.dart' show KitFiberCard;
 import '../api/debt_cutoff_api.dart';
 import '../screens/setup/section_help.dart' show SectionHelpState;
 import '../screens/setup/setup_guide.dart' show SetupGuideState;
@@ -180,6 +182,9 @@ class SessionManager {
     _guardSync('MergedMode.reset', () => MergedMode.reset());
     // «الحوالات» (٢٣ نوفمبر): إعداد الصفحة وأسماء «أخرى» والاختيارات المسبقة لا تعبر لجلسةٍ أخرى.
     _guardSync('TransferPay.reset', () => TransferPay.reset());
+    // «حالة تطبيق المشترك» (لقطة الصفحة ولقطات شركات «كل الشركات») و«الليف والموقع»: رقم المشترك نفسه في شركةٍ أخرى مشتركٌ آخر.
+    _guardSync('AppStatusStore.reset', () => AppStatusStore.reset());
+    _guardSync('KitFiberCard.resetSession', () => KitFiberCard.resetSession());
     _guardSync('OpDate.reset', () => OpDate.reset());
     _guardSync('PayDiscount.reset', () => PayDiscount.reset());
     // شبكة الألياف: مراقبات الأولتات تتوقّف (لا يُقرأ أولت سابقه ولا يُبلَّغ عن عطله)، وتخطيطه يفرغ من الذاكرة.

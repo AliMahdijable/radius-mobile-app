@@ -6,13 +6,18 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'package:dio/dio.dart';
+
 import '../../../api/api_client.dart';
+import '../../../api/company_route.dart';
 import '../../../api/national_sheet_api.dart';
 import '../../../core/util/bidi.dart';
 import '../../../core/widgets/permission_locked.dart';
 import '../../../core/widgets/sheet_scaffold.dart';
+import '../../../models/merged_company.dart';
 import '../../../models/subscriber.dart';
 import '../../../services/fiber/fiber_band.dart';
+import '../../../services/merged_mode.dart';
 import '../../../services/permissions_service.dart';
 import '../../../services/provider_service.dart';
 import '../../../theme/colors.dart';
@@ -153,6 +158,35 @@ class KitFiberCard extends StatefulWidget {
     }
   }
 
+  /// «كل الشركات» (١١ ديسمبر — الدفعة هـ): قراءة صفّ شركة ساسٍ بمفتاحها — موجَّهةٌ لساسه صراحةً (companyRoutingAllow
+  /// subscriber-fiber). ساسٌ بلا حقول FTTH (409 PROVIDER_UNSUPPORTED — الخادم يحفظها لشركته ٦ ساعات) ⇒ لا يُسأل لها ثانيةً بهذه
+  /// الجلسة ([_unsupported]) فلا كرت لصفوفها. للاختبار: [fetchKeyed].
+  @visibleForTesting
+  static Future<KitFiberInfo?> Function(String companyKey, String idx) fetchKeyed = _fetchKeyed;
+
+  static final Set<String> _unsupported = <String>{};
+
+  static Future<KitFiberInfo?> _fetchKeyed(String companyKey, String idx) async {
+    // مفتاحٌ ليس مفتاح شركة لا يُرسل به شيء (وإلّا ذهب للمفتوحة باسم غيرها)
+    if (!CompanyRoute.keyRe.hasMatch(companyKey)) return null;
+    Object? body;
+    try {
+      final r = await ApiClient.dio.get<Object?>('/api/v2/subscribers/${Uri.encodeComponent(idx)}/fiber', options: CompanyRoute.explicit(companyKey));
+      body = r.data;
+    } on DioException catch (e) {
+      body = e.response?.data;
+    } catch (_) {
+      return null;
+    }
+    if (body is! Map) return null;
+    if (body['success'] == true && body['data'] is Map) return KitFiberInfo.fromJson(body['data'] as Map);
+    if (body['code'] == 'PROVIDER_UNSUPPORTED') _unsupported.add(companyKey);
+    return null;
+  }
+
+  /// جلسةٌ جديدة (خروج/تبديل حساب): ما حُفظ عن شركات سابقه لا يعبر.
+  static void resetSession() => _unsupported.clear();
+
   static Future<bool> _openMap(Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
 
   /// للاختبار: «إرسال الموقع» (ورقة المشاركة في النظام — لا قناة منصّة في `flutter test`).
@@ -170,6 +204,8 @@ class KitFiberCard extends StatefulWidget {
   @visibleForTesting
   static void debugReset() {
     fetch = _fetch;
+    fetchKeyed = _fetchKeyed;
+    _unsupported.clear();
     openMap = _openMap;
     shareText = _systemShare;
     beta = NationalSheetApi.beta;
@@ -178,11 +214,21 @@ class KitFiberCard extends StatefulWidget {
   /// يظهر لشركةٍ مُضافة خارج «كل الشركات»: لصاحب الحساب بقدرة شركته (`subscribers.fiber_info` من الخادم)، ولموظّفنا بعرض المشتركين
   /// (والكرت يختفي إن قالت الشركة إنّها لا تقرؤها). وساس فور (١٩ نوفمبر — ساسات FTTH: الوطني البصرة/الناصريّة): المدير بصلاحيّة
   /// ساسه `prm_ftth_device` (⇐ `subscribers.fiber_info`)، والموظّف بعرض المشتركين — وساسٌ بلا حقول FTTH يردّ 409 فلا كرت.
-  static bool shownFor(Subscriber sub) =>
-      (ProviderService.isKit || _sas4) &&
-      sub.companyKey == null &&
-      (sub.idx ?? '').isNotEmpty &&
-      (Perms.isEmployee ? Perms.has('subscribers.view') : Perms.has('subscribers.fiber_info'));
+  ///
+  /// «كل الشركات» (١١ ديسمبر — الدفعة هـ): صفّ شركة **ساسٍ** بمفتاحها ⇒ القراءة موجَّهةٌ لساسه والخادم يحكم (ساسٌ بلا حقول FTTH أو
+  /// مديرٌ بلا الصلاحيّة ⇒ لا كرت)؛ صلاحيّة ساس المدير هناك لا تُعرف هنا (Perms للمفتوحة وحدها) فلا تُسأل، والموظّف بعرض المشتركين
+  /// في صفحتها. صفوف غير الساس (ايرث لنك، والمُضافة — «الليف والموقع» لها من صفحتها) بلا كرت كما كانت.
+  static bool shownFor(Subscriber sub) {
+    if ((sub.idx ?? '').isEmpty) return false;
+    final key = sub.companyKey;
+    if (key != null) {
+      if (_unsupported.contains(key)) return false;
+      final c = MergedMode.companyOf(key);
+      if (c == null || c.provider != MergedProvider.sas4) return false;
+      return !Perms.isEmployee || MergedMode.can(key, 'subscribers.view');
+    }
+    return (ProviderService.isKit || _sas4) && (Perms.isEmployee ? Perms.has('subscribers.view') : Perms.has('subscribers.fiber_info'));
+  }
 
   /// ساس فور عاديّ: لا ايرث لنك ولا المشروع الوطنيّ القديم ولا فايبر اكس ولا شركةٌ مُضافة.
   static bool get _sas4 =>
@@ -200,7 +246,7 @@ class _KitFiberCardState extends State<KitFiberCard> {
   /// المشروع الوطنيّ: «تغيير الفات» / «تعديل معلومات الجهاز» مفتوحان لهذا الحساب؟ (يقوله الخادم — null حتى يُعرف)
   NationalBeta? _beta;
 
-  static bool get _national => ProviderService.isKit && ProviderService.parentIsZone;
+  bool get _national => widget.sub.companyKey == null && ProviderService.isKit && ProviderService.parentIsZone;
 
   @override
   void initState() {
@@ -258,7 +304,18 @@ class _KitFiberCardState extends State<KitFiberCard> {
 
   Future<void> _load() async {
     final idx = widget.sub.idx;
-    final info = idx == null ? null : await KitFiberCard.fetch(idx);
+    final key = widget.sub.companyKey;
+    KitFiberInfo? info;
+    if (idx == null) {
+      info = null;
+    } else if (key == null) {
+      info = await KitFiberCard.fetch(idx);
+    } else if (!Perms.isEmployee && !Perms.has('subscribers.fiber_info') && await MergedMode.isOpenKey(key)) {
+      // صفّ الصفحة المفتوحة بمفتاحها: صلاحيّة ساس مديرها معروفةٌ هنا (Perms) فتحكم كما في الوضع العاديّ — لا كرت ولا طلب
+      info = null;
+    } else {
+      info = await KitFiberCard.fetchKeyed(key, idx);
+    }
     if (!mounted) return;
     setState(() {
       _info = info;

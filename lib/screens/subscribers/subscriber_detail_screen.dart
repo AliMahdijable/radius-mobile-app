@@ -3500,8 +3500,9 @@ class _SubscriberHero extends StatelessWidget {
                   'https://wa.me/${waPhone(phone)}'),
             ),
           ),
-          // «حالة تطبيق المشترك» (١٠ ديسمبر): هاتفٌ ونقطة الحال بجانب قنوات الوصول إليه — النقرة تُظهر النصّ. «كل الشركات» ⇒ لا شيء كما كان.
-          if (sub.companyKey == null) AppStatusIcon(idx: sub.idx, padding: const EdgeInsetsDirectional.only(start: 12)),
+          // «حالة تطبيق المشترك» (١٠ ديسمبر): هاتفٌ ونقطة الحال بجانب قنوات الوصول إليه — النقرة تُظهر النصّ. «كل الشركات» (١١ ديسمبر —
+          // الدفعة هـ): صفّ شركةٍ بمفتاحها من لقطة شركته هو.
+          AppStatusIcon(idx: sub.idx, companyKey: sub.companyKey, padding: const EdgeInsetsDirectional.only(start: 12)),
         ],
       ),
     );
@@ -3642,8 +3643,8 @@ class _SubscriberHero extends StatelessWidget {
     final exp = sub.parsedExpiration;
     final style = AppType.muted(color: AppColors.onBrandSecondary).copyWith(fontSize: 11.5);
     // «حالة تطبيق المشترك» لمن لا هاتف له (فلا سطر هاتف) — قبل التاريخ.
-    final appIcon = sub.displayPhone.isEmpty && sub.companyKey == null
-        ? AppStatusIcon(idx: sub.idx, size: 15, padding: const EdgeInsetsDirectional.only(end: Sp.sm))
+    final appIcon = sub.displayPhone.isEmpty
+        ? AppStatusIcon(idx: sub.idx, companyKey: sub.companyKey, size: 15, padding: const EdgeInsetsDirectional.only(end: Sp.sm))
         : null;
     final date = exp == null
         ? null
