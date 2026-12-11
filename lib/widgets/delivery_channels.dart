@@ -113,6 +113,7 @@ class SubscriberReach {
     this.whatsappConnected = true,
     this.auto,
     this.excluded,
+    this.routedWrites,
   });
 
   /// هل تصله كلّ قناة.
@@ -125,6 +126,10 @@ class SubscriberReach {
 
   /// ضمن «المستثنين من الرسائل» — null: تعذّر السؤال (الإرسال يعيده).
   final bool? excluded;
+
+  /// «كل الشركات» (١١ ديسمبر — الدفعة ج): هل يقبل الخادم تبليغ هذه الشركة **الموجَّه** الآن (مفتاحه notice_routed)؟ — يعلنه للطلب
+  /// الموجَّه وحده؛ null في الوضع العاديّ (وخادمٌ أقدم) ⇒ لا تبليغ موجَّه.
+  final bool? routedWrites;
 
   bool reachedBy(DeliveryChannel c) => ok[c] == true;
 
@@ -151,6 +156,7 @@ class SubscriberReach {
       whatsappConnected: w['connected'] == true,
       auto: auto,
       excluded: data['excluded'] is bool ? data['excluded'] as bool : null,
+      routedWrites: data['routed_writes'] is bool ? data['routed_writes'] as bool : null,
     );
   }
 

@@ -101,6 +101,8 @@ class CompanyRoute {
     // الشركة — عشرة تذكيراتٍ من القائمة لا تعيد جلبها عشر مرّات
     '/api/whatsapp/send-message',
     '/api/whatsapp/send-media',
+    // «إرسال تبليغ» لمشترك الصفّ من «كل الشركات» (١١ ديسمبر — companyRoutingAllow subscriber-notice): رسالةٌ لا تغيّر قائمة الشركة
+    '/api/whatsapp/subscriber-notice',
     // «أرسل للصيانة» من «كل الشركات» (١١ ديسمبر — companyRoutingAllow field-from-check): مهمّةٌ في جدول الصيانة لا تغيّر قائمة
     // الشركة — إرسال عشرة مشتركين من «الفحص العامّ» لا يعيد جلبها عشر مرّات
     '/api/v2/field/tasks/from-check',
@@ -506,8 +508,16 @@ class CompanyRefs {
   ///
   /// «أرسل للصيانة» (١١ ديسمبر — field-from-check bodySubject 'subscriber'): subscriber.idx الجسم المقصوص، أرقامٌ ١–١٢ ⇒ مرجع
   /// نافذته — فلا تُفتح مهمّة مشتركٍ عند فريق شركةٍ ليست شركته. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
+  ///
+  /// «إرسال تبليغ» (١١ ديسمبر — subscriber-notice bodySubject 'idx'): idx الجسم نفسه المقصوص، أرقامٌ ١–١٢ ⇒ مرجع نافذته — فلا
+  /// يخرج تبليغ مشتركٍ من قنوات شركةٍ ليست شركته. غيابه ⇒ بلا مرجع (الخادم يرفض الموجَّه برسالته).
   static String? _bodySubject(String method, String path, Object? data) {
     if (method != 'POST' || data is! Map) return null;
+    if (path == '/api/whatsapp/subscriber-notice') {
+      final raw = data['idx'];
+      final idx = (raw is String || raw is num) ? '$raw'.trim() : '';
+      return RegExp(r'^\d{1,12}$').hasMatch(idx) ? idx : null;
+    }
     if (path == '/api/v2/field/tasks/from-check') {
       final s = data['subscriber'];
       if (s is! Map) return null;

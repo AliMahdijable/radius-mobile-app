@@ -391,7 +391,7 @@ void main() {
     });
   }
 
-  test('الزرّ بصلاحيّة «إرسال رسالة واتساب» نفسها وقفلها، ومقفلٌ لصفّ «كل الشركات» من شركةٍ أخرى', () {
+  test('الزرّ بصلاحيّة «إرسال رسالة واتساب» نفسها وقفلها، وصفّ «كل الشركات» تفتح ورقته لشركته (الدفعة ج — test/merged_notice_test.dart)', () {
     final src = File('lib/screens/subscribers/subscriber_detail_screen.dart').readAsStringSync();
     final i = src.indexOf("key: const ValueKey('sub-send-notice')");
     expect(i, greaterThan(0));
@@ -399,7 +399,8 @@ void main() {
     expect(end, greaterThan(i));
     final block = src.substring(src.lastIndexOf("if (_shows('subscribers.send_whatsapp'))", i), end + 12);
     expect(block, contains("locked: _locked('subscribers.send_whatsapp')"));
-    expect(block, contains('sub.companyKey != null'));
+    expect(block, contains('unavailable: _pageLock,'));
+    expect(block.contains('sub.companyKey'), isFalse, reason: 'لا قفل لصفّ شركةٍ بمفتاحها منذ ١١ ديسمبر');
     expect(block, contains('_openNotice'));
     expect(src, contains('showSubscriberNoticeSheet(context, sub)'));
   });

@@ -1960,16 +1960,16 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                 : _pickAndSendMessage,
           ),
         // «إرسال تبليغ» (٩ ديسمبر — المالك: «زر ارسال اشعار … يكتب كتابة ويحدد القناة اللي يريدها»): نصٌّ حرّ بواتساب/تلغرام/التطبيق
-        // أو تلقائي ([showSubscriberNoticeSheet]) — بصلاحيّة «إرسال رسالة واتساب» نفسها وقفلها. صفّ «كل الشركات» من شركةٍ أخرى: الخادم
-        // لا يوجّه هذا المسار بعد ⇒ مقفلٌ بسببه بمكانه.
+        // أو تلقائي ([showSubscriberNoticeSheet]) — بصلاحيّة «إرسال رسالة واتساب» نفسها وقفلها. صفّ «كل الشركات» (١١ ديسمبر — الدفعة ج):
+        // الورقة تُفتح لشركة الصفّ وتحسم هي قبول الخادم لتبليغها الموجَّه؛ وصفحةٌ ليست صفحة الموظّف الحاليّة مقفلةٌ بسببها ([_pageLock]).
         if (_shows('subscribers.send_whatsapp'))
           SubAction(
             key: const ValueKey('sub-send-notice'),
             icon: LucideIcons.megaphone300,
             label: tl('إرسال تبليغ'),
             locked: _locked('subscribers.send_whatsapp'),
-            unavailable: _pageLock ?? (sub.companyKey != null ? tl('افتح الشركة وحدها لإرسال تبليغ') : null),
-            onTap: _locked('subscribers.send_whatsapp') || sub.companyKey != null ? null : _openNotice,
+            unavailable: _pageLock,
+            onTap: _locked('subscribers.send_whatsapp') ? null : _openNotice,
           ),
         // «نسخ كلّ المعلومات» — أخو «إرسال المعلومات»: ذاك يرسلها بقالب،
         // وهذا يضعها في الحافظة لتُلصق أينما شاء. بلا صلاحيّة: لا يُنسخ إلّا
