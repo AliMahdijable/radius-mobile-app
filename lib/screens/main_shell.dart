@@ -1034,7 +1034,7 @@ class _QuickAddSheet extends StatelessWidget {
     const kActivate = ['subscribers.activate'];
     const kPay = ['subscribers.pay_debt'];
     const kAddDebt = ['subscribers.add_debt'];
-    const kExpense = ['reports.expenses'];
+    const kExpense = ['reports.expenses', 'reports.expenses_add'];
     // الحالة الفارغة لا تظهر إلّا إن لم يُعرض بندٌ واحد (ولا مقفلاً) —
     // عمليّاً لا تُبلَغ. ⚠️ كانت `hasAny` تضمّ `extend` وليس له بند هنا،
     // فمَن يملك التمديد وحده يرى شيتاً بعنوانٍ وفراغ.
@@ -1141,7 +1141,7 @@ class _QuickAddSheet extends StatelessWidget {
             ),
           if (permShown(kExpense))
             _QuickItem(
-              locked: !Perms.hasAny(kExpense),
+              locked: !Perms.canAddExpense, // «صلاحيّات المصروفات»: الإضافة بمفتاحها
               icon: Icons.receipt_long_rounded,
               color: AppColors.brandAccent,
               title: 'dashboard.add_expense'.tr(),

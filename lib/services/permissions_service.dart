@@ -375,6 +375,27 @@ class PermissionsService {
   /// «وضع VPN» بقسم الأجهزة (الممرّ): الفحص الشامل عبر VPN أو «ربط VPN».
   static bool get canDevicesVpn => !_isEmployee || has('devices.deep_check_vpn') || has('conn_vpn.link');
 
+  // ── «صلاحيّات المصروفات» (١١ ديسمبر — المالك: «نقيده بس اضافة ما يقدر يمسح ولا يعدل»): أربعٌ بدل «المصروفات» الواحدة —
+  //    العرض (reports.expenses) والإضافة والتعديل (ومعه المصروفات الثابتة) والحذف. جلسةٌ محفوظةٌ قبلها لا تحمل الثلاث ⇒ معنى
+  //    «المصروفات» القديم (كلّها أو لا شيء) حتى تتحدّث من الخادم؛ والخادم يحكم على أيّ حال. ──
+
+  static bool _expenseKey(String key) => _hasOr(key, has('reports.expenses'));
+
+  /// عرض قائمة المصاريف كلّها ومجاميعها.
+  static bool get canViewExpenses => has('reports.expenses');
+
+  /// إضافة مصروف — وبلا «عرض» يرى ما أضافه هو وحده (الخادم: own_only).
+  static bool get canAddExpense => _expenseKey('reports.expenses_add');
+
+  /// تعديل مصروف وإدارة المصروفات الثابتة.
+  static bool get canEditExpense => _expenseKey('reports.expenses_edit');
+
+  /// حذف مصروف.
+  static bool get canDeleteExpense => _expenseKey('reports.expenses_delete');
+
+  /// قسم المصاريف يُفتح بالعرض أو بالإضافة وحدها.
+  static bool get canOpenExpenses => canViewExpenses || canAddExpense;
+
   /// true إذا الـactor يملك واحدة على الأقل من المفاتيح.
   /// useful للشاشات اللي تجمع أكثر من tab/زر.
   static bool hasAny(Iterable<String> keys) {
