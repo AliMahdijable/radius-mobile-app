@@ -1630,11 +1630,18 @@ class WhatsAppApi {
     // كان اليوزر أوّلاً باتّفاق ٦ أيار). fullName نفسه يعيد اليوزر حين لا اسم.
     final subscriberName = arabicName.isNotEmpty ? arabicName : sub.username;
     final firstName = arabicName.isNotEmpty ? arabicName : sub.username;
-    final price = sub.price?.toInt() ?? 0;
+    // السعر والخصم وما بعده من مصدرٍ واحد (١١ ديسمبر — المالك: «السعر 45,000 · وبخصم 5,000 · ليصبح 45,000»؛ كان
+    // {discounted_price} = سعر الباقة نفسه). كالخادم (providerKit/fiberx/البثّ): صاحب السعر الثابت الساري ⇒ الثابت بلا خصم
+    // (الخادم يلغي الخصم معه)؛ وإلّا سعر الباقة ([Subscriber.packageSalePrice] — الطبيعيّ حين تغيّرت باقة صاحب الثابت) ناقص خصمه.
+    final fixedActive = sub.isFixedPrice && !sub.needsRepricing;
+    final price = (fixedActive ? sub.price : sub.packageSalePrice)?.toInt() ?? 0;
     // «يخفي» (المالك ٢٦ نوفمبر): سعرٌ غير معروف (لا سعر على الصفّ، أو صفر) ⇒ يُحذف سطر السعر كلّه ([dropPriceLines]) بدل
     // «السعر: 0» للمشترك — كسطر {password} المتعذّرة.
     final priceKnown = price > 0;
     final priceStr = priceKnown ? formatIQD(price) : '';
+    final discountVal = fixedActive ? 0 : (sub.discount ?? 0).round();
+    final saleNow = priceKnown ? (price - (discountVal > 0 ? discountVal : 0)) : 0;
+    final discountedStr = priceKnown ? formatIQD(saleNow < 0 ? 0 : saleNow) : '';
     final debt = sub.balanceAmount < 0 ? sub.balanceAmount.abs().round() : 0;
     final credit = sub.balanceAmount > 0 ? sub.balanceAmount.round() : 0;
     final remainingDays = sub.remainingDays?.toString() ?? '';
@@ -1655,10 +1662,8 @@ class WhatsAppApi {
       '{package_price}': priceStr,
       '{debt_amount}': debt > 0 ? formatIQD(debt) : '0',
       '{credit_amount}': credit > 0 ? formatIQD(credit) : '0',
-      '{discount_amount}': sub.discount != null && sub.discount! > 0
-          ? formatIQD(sub.discount!.round())
-          : '0',
-      '{discounted_price}': priceStr,
+      '{discount_amount}': discountVal > 0 ? formatIQD(discountVal) : '0',
+      '{discounted_price}': discountedStr,
       '{has_debt}': debt > 0 ? 'نعم' : 'لا',
       // كالخادم (_v2NotifySubscriberWA): الرصيد أو الدين بلا إشارة
       '{balance}': formatIQD(sub.balanceAmount.abs().round()),
