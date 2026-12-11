@@ -8,7 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_web_screen.dart';
 import 'package:rad_mysvcs/screens/network_devices/widgets/device_ip_link.dart';
-import 'package:webview_flutter/webview_flutter.dart' show WebResourceErrorType;
+import 'package:flutter_inappwebview/flutter_inappwebview.dart' show SslErrorType, WebResourceErrorType;
+import 'package:rad_mysvcs/screens/network_devices/device_web_inapp.dart';
+import 'package:rad_mysvcs/screens/network_devices/device_web_windows.dart';
+import 'package:webview_windows/webview_windows.dart' show WebviewPopupWindowPolicy;
 
 import 'visual_perm/visual_perm_harness.dart';
 
@@ -140,23 +143,44 @@ void main() {
       }
     });
 
-    test('العطل: الجهاز ما ردّ / الاتّصال الآمن / توقّفت الصفحة — والموارد الثانويّة والإلغاء لا شيء', () {
-      DeviceWebFailure? f({WebResourceErrorType? type, int code = -1, bool? main = true}) =>
-          DeviceWebScreen.failureOf(type: type, code: code, mainFrame: main);
-      expect(f(type: WebResourceErrorType.connect), DeviceWebFailure.unreachable);
-      expect(f(type: WebResourceErrorType.timeout), DeviceWebFailure.unreachable);
-      expect(f(type: WebResourceErrorType.hostLookup), DeviceWebFailure.unreachable);
-      expect(f(type: WebResourceErrorType.failedSslHandshake), DeviceWebFailure.secure);
-      expect(f(type: WebResourceErrorType.webContentProcessTerminated), DeviceWebFailure.stopped);
-      expect(f(type: WebResourceErrorType.connect, main: false), isNull, reason: 'صورةٌ داخل الصفحة لا تُسقطها');
-      expect(f(type: WebResourceErrorType.authentication), isNull);
-      // الآيفون: رموز NSURLError بلا نوع
-      expect(f(code: -1004), DeviceWebFailure.unreachable);
-      expect(f(code: -1001), DeviceWebFailure.unreachable);
-      expect(f(code: -1202), DeviceWebFailure.secure);
-      expect(f(code: -1200), DeviceWebFailure.secure);
-      expect(f(code: -999), isNull, reason: 'إلغاء تنقّلٍ عاديّ');
-      expect(f(code: -1002), isNull);
+    test('العطل (متصفّح النظام): الجهاز ما ردّ / الاتّصال الآمن — والموارد الثانويّة والإلغاء وأخطاء WebKit لا شيء', () {
+      DeviceWebFailure? f(WebResourceErrorType type, {bool? main = true, String d = ''}) =>
+          InAppDeviceWebEngine.failureOf(type, description: d, mainFrame: main);
+      expect(f(WebResourceErrorType.CANNOT_CONNECT_TO_HOST), DeviceWebFailure.unreachable);
+      expect(f(WebResourceErrorType.TIMEOUT), DeviceWebFailure.unreachable);
+      expect(f(WebResourceErrorType.HOST_LOOKUP), DeviceWebFailure.unreachable);
+      expect(f(WebResourceErrorType.NETWORK_CONNECTION_LOST), DeviceWebFailure.unreachable);
+      expect(f(WebResourceErrorType.UNKNOWN), DeviceWebFailure.unreachable);
+      expect(f(WebResourceErrorType.FAILED_SSL_HANDSHAKE), DeviceWebFailure.secure);
+      expect(f(WebResourceErrorType.SERVER_CERTIFICATE_UNTRUSTED), DeviceWebFailure.secure);
+      expect(f(WebResourceErrorType.SECURE_CONNECTION_FAILED), DeviceWebFailure.secure);
+      expect(f(WebResourceErrorType.CANNOT_CONNECT_TO_HOST, main: false), isNull, reason: 'صورةٌ داخل الصفحة لا تُسقطها');
+      expect(f(WebResourceErrorType.CANNOT_CONNECT_TO_HOST, main: null), DeviceWebFailure.unreachable,
+          reason: 'الآيفون لا يقول الإطار — خطأ التنقّل للصفحة نفسها');
+      expect(f(WebResourceErrorType.CANCELLED), isNull, reason: 'إلغاء تنقّلٍ عاديّ');
+      expect(f(WebResourceErrorType.UNSUPPORTED_SCHEME), isNull);
+      expect(f(WebResourceErrorType.USER_AUTHENTICATION_FAILED), isNull, reason: 'الدخول له ورقته');
+      expect(f(WebResourceErrorType.UNKNOWN, d: 'domain=WebKitErrorDomain, code=102, Frame load interrupted'), isNull,
+          reason: 'تنزيل ملفٍّ (نسخةٌ احتياطيّة) يوقف التنقّل — ليس عطلاً');
+    });
+
+    test('الشهادة: الموثّقة بالآيفون والماك («غير محدّد») تُترك للنظام بلا سؤال — وأندرويد لا يسأل إلّا عن خطأ', () {
+      expect(InAppDeviceWebEngine.trusted(SslErrorType.UNSPECIFIED, apple: true), isTrue);
+      expect(InAppDeviceWebEngine.trusted(null, apple: true), isTrue);
+      expect(InAppDeviceWebEngine.trusted(SslErrorType.RECOVERABLE_TRUST_FAILURE, apple: true), isFalse);
+      expect(InAppDeviceWebEngine.trusted(SslErrorType.FATAL_TRUST_FAILURE, apple: true), isFalse);
+      expect(InAppDeviceWebEngine.trusted(SslErrorType.UNTRUSTED, apple: false), isFalse);
+      expect(InAppDeviceWebEngine.trusted(null, apple: false), isFalse);
+    });
+
+    test('النوافذ مفعّلة (بدونها لا يفتح «Select…» شيئاً): متصفّح النظام بنوافذ، وويندوز بنافذة Edge مربوطةٍ بفاتحها', () {
+      final s = InAppDeviceWebEngine.settings();
+      expect(s.supportMultipleWindows, isTrue);
+      expect(s.javaScriptCanOpenWindowsAutomatically, isTrue);
+      expect(s.javaScriptEnabled, isTrue);
+      expect(s.useHybridComposition, isTrue);
+      expect(WindowsDeviceWebEngine.popupPolicy, WebviewPopupWindowPolicy.allow,
+          reason: '«في الصفحة نفسها» يضع القائمة مكان الصفحة بلا فاتح');
     });
 
     test('اتّجاه رسائل الجهاز من أوّل حرفٍ قويّ', () {
@@ -420,6 +444,112 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       expect(find.byType(DeviceWebScreen), findsNothing);
       expect(e.calls.where((c) => c == 'back'), isEmpty);
+    });
+  });
+
+  // المالك ١١ ديسمبر: «من يفتح نافذه القوائم مجاي نكدر ننتقل بيها … نريد نختار سكتر بالوايرلس ونضغط سكليت وهاي الامور مياخذ اي حدث».
+  group('النوافذ — ما تفتحه الصفحة يظهر فوقها مربوطاً بها', () {
+    Future<_Engine> popup(WidgetTester t, _Engine page, {String url = 'http://192.168.88.1/survey.cgi'}) async {
+      expect(page.cb.onWindow, isNotNull, reason: 'الصفحة تقبل النوافذ');
+      _Engine? child;
+      expect(page.cb.onWindow!((cb) => child = _Engine(cb), url), isTrue);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(child, isNotNull, reason: 'متصفّح النافذة بُني');
+      return child!;
+    }
+
+    testWidgets('«Select…» ⇒ نافذةٌ فوق الصفحة باسمها وعنوانها؛ window.close() بعد الاختيار يغلقها والصفحة باقية', (t) async {
+      final e = await openPage(t);
+      final w = await popup(t, e);
+      expect(find.byKey(const ValueKey('device-web-popup')), findsOneWidget);
+      expect(w.calls, isEmpty, reason: 'النظام يحمّل طلب النافذة بنفسه في متصفّحها المربوط — لا open');
+      expect(find.text('نافذة من الجهاز'), findsOneWidget, reason: 'قبل أن تقول اسمها');
+      w.cb.onStarted('http://192.168.88.1/survey.cgi');
+      w.cb.onProgress(40);
+      w.cb.onTitle!('Site Survey');
+      await t.pump();
+      expect(find.text('Site Survey'), findsOneWidget);
+      expect(find.byKey(const ValueKey('device-web-popup-progress')), findsOneWidget);
+      w.cb.onFinished('http://192.168.88.1/survey.cgi');
+      await t.pump();
+      expect(find.byKey(const ValueKey('device-web-popup-progress')), findsNothing);
+      w.cb.onClose!();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const ValueKey('device-web-popup')), findsNothing);
+      expect(find.byType(DeviceWebScreen), findsOneWidget, reason: 'الصفحة تحتها كما هي');
+      expect(e.calls.where((c) => c.startsWith('open')), hasLength(1), reason: 'لا تحميل من جديد');
+    });
+
+    testWidgets('«✕» يغلق النافذة وحدها؛ ونافذةٌ من النافذة تظهر فوقها', (t) async {
+      final e = await openPage(t);
+      final w = await popup(t, e);
+      final w2 = await popup(t, w, url: 'http://192.168.88.1/scan.cgi');
+      expect(find.byKey(const ValueKey('device-web-popup'), skipOffstage: false), findsNWidgets(2),
+          reason: 'الأولى تحت الثانية');
+      w2.cb.onClose!();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const ValueKey('device-web-popup')), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('device-web-popup-close')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const ValueKey('device-web-popup')), findsNothing);
+      expect(find.byType(DeviceWebScreen), findsOneWidget);
+      w.cb.onClose!(); // متأخّرٌ بعد الإغلاق ⇒ لا شيء (لا تُغلق الصفحة تحتها)
+      await t.pump();
+      expect(find.byType(DeviceWebScreen), findsOneWidget);
+    });
+
+    testWidgets('رسائل النافذة بأوراق التطبيق، وشهادتها بقرار الصفحة نفسه (لا سؤال ثانٍ)', (t) async {
+      final e = await openPage(t, ip: '185.10.10.10');
+      final first = e.cb.onCertificate();
+      await sheetIn(t);
+      await t.tap(find.text('أكمل'));
+      await sheetIn(t);
+      expect(await first, isTrue);
+      final w = await popup(t, e, url: 'https://185.10.10.10/survey.cgi');
+      expect(await w.cb.onCertificate(), isTrue);
+      await t.pump();
+      expect(find.text('شهادة الصفحة غير موثّقة'), findsNothing, reason: 'قرار الصفحة نفسه');
+      final yes = w.cb.onConfirm('Select this AP?');
+      await sheetIn(t);
+      expect(find.text('الجهاز يسأل'), findsOneWidget);
+      await t.tap(find.text('موافق'));
+      await sheetIn(t);
+      expect(await yes, isTrue);
+      expect(find.byKey(const ValueKey('device-web-popup')), findsOneWidget, reason: 'الورقة أُغلقت لا النافذة');
+    });
+
+    testWidgets('window.close() وفوق النافذة ورقة ⇒ تُغلق النافذة وحدها والورقة تبقى بجوابها', (t) async {
+      final e = await openPage(t);
+      final w = await popup(t, e);
+      final ask = w.cb.onConfirm('Apply?');
+      await sheetIn(t);
+      expect(find.text('الجهاز يسأل'), findsOneWidget);
+      w.cb.onClose!();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const ValueKey('device-web-popup')), findsNothing);
+      expect(find.text('الجهاز يسأل'), findsOneWidget, reason: 'الورقة لم تُغلق بدلها');
+      await t.tap(find.text('إلغاء'));
+      await sheetIn(t);
+      expect(await ask, isFalse);
+      expect(find.byType(DeviceWebScreen), findsOneWidget);
+    });
+
+    testWidgets('عطل النافذة برسالته و«إعادة المحاولة» من عنوانها — بلا «افتح بالمتصفح»', (t) async {
+      final e = await openPage(t);
+      final w = await popup(t, e);
+      w.cb.onStarted('http://192.168.88.1/survey.cgi');
+      w.cb.onFailed(DeviceWebFailure.unreachable);
+      await t.pump();
+      expect(find.text('الجهاز ما ردّ'), findsOneWidget);
+      expect(find.text('افتح بالمتصفح'), findsNothing);
+      await t.tap(find.text('إعادة المحاولة'));
+      await t.pump();
+      expect(w.calls, ['open http://192.168.88.1/survey.cgi']);
     });
   });
 

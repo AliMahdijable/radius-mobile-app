@@ -133,7 +133,6 @@ void main() {
     DeviceWebRelay.debugPipeConnect = null;
     DeviceWebRelay.debugDirectConnect = null;
     DeviceWebScreen.debugNeedsPipe = null;
-    DeviceWebScreen.debugDirectConnect = null;
     DeviceWebScreen.debugOnRelay = null;
     DeviceWebScreen.debugSupported = null;
     DeviceWebScreen.debugEngineFactory = null;
@@ -271,31 +270,22 @@ void main() {
   });
 
   group('قرار الطريق', () {
-    final url = Uri.parse('http://10.70.241.2');
-    test('الدرع مطفأ ⇒ مباشرةً بلا سؤال الشبكة', () async {
-      var asked = 0;
-      DeviceWebScreen.debugDirectConnect = (h, p) async => throw StateError('${asked++}');
+    test('الدرع مطفأ ⇒ مباشرةً', () async {
       DeviceNet.vpnOn = () => false;
-      expect(await DeviceWebScreen.needsPipe(url), isFalse);
-      expect(asked, 0);
+      expect(await DeviceWebScreen.needsPipe(Uri.parse('http://10.70.241.2')), isFalse);
+      expect(await DeviceWebScreen.needsPipe(Uri.parse('http://100.66.2.151')), isFalse);
     });
 
-    test('الدرع شغّال: عنوانٌ عامّ ⇒ مباشرةً؛ الجهاز يردّ أو يرفض المنفذ (هنا) ⇒ مباشرةً؛ لا يردّ ⇒ عبر الدرع', () async {
+    // المالك ١١ ديسمبر: صفحة مشتركٍ على 100.66.2.151 لم تمرّ بالـVPN (سجلّ الخادم بلا طلبٍ لها) ثمّ سفاري «تعذّر الاتصال» — كان
+    // القرار يسأل شبكة الهاتف أوّلاً ويعدّ «رفض الاتّصال» أنّ الجهاز هنا. الآن كقرّاء الأجهزة: الوضع شغّال والعنوان خاصّ ⇒ الـVPN.
+    test('الدرع شغّال: كلّ عنوانٍ خاصّ (ومنه مشتركو 100.64/10) ⇒ عبر الدرع دائماً، بلا سؤال شبكة الهاتف؛ العامّ ⇒ مباشرةً', () async {
       DeviceNet.vpnOn = () => true;
-      expect(await DeviceWebScreen.needsPipe(Uri.parse('http://185.10.10.10')), isFalse);
-      final srv = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      srv.listen((c) => c.destroy());
-      DeviceWebScreen.debugDirectConnect = (h, p) => Socket.connect(InternetAddress.loopbackIPv4, srv.port);
-      expect(await DeviceWebScreen.needsPipe(url), isFalse, reason: 'على شبكته');
-      DeviceWebScreen.debugDirectConnect =
-          (h, p) async => throw const SocketException('refused', osError: OSError('Connection refused', 61));
-      expect(await DeviceWebScreen.needsPipe(url), isFalse, reason: 'الرفض يعني أنّ الجهاز هنا');
-      DeviceWebScreen.debugDirectConnect = (h, p) async => throw const SocketException('timed out');
-      expect(await DeviceWebScreen.needsPipe(url), isTrue);
-      DeviceWebScreen.debugDirectConnect =
-          (h, p) async => throw const SocketException('no route', osError: OSError('No route to host', 65));
-      expect(await DeviceWebScreen.needsPipe(url), isTrue);
-      await srv.close();
+      for (final h in ['10.70.241.2', '100.66.2.151', '100.127.0.9', '192.168.88.1', '172.20.0.5']) {
+        expect(await DeviceWebScreen.needsPipe(Uri.parse('http://$h')), isTrue, reason: h);
+      }
+      for (final h in ['185.10.10.10', '100.128.0.1', '8.8.8.8']) {
+        expect(await DeviceWebScreen.needsPipe(Uri.parse('http://$h')), isFalse, reason: h);
+      }
     });
   });
 

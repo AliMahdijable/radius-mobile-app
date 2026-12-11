@@ -62,6 +62,12 @@ class WindowsDeviceWebEngine implements DeviceWebEngine {
   WindowsDeviceWebEngine(this.cb);
 
   final DeviceWebCallbacks cb;
+
+  /// نوافذ الصفحة (١١ ديسمبر — «Select…» لمسح المحطّات في airOS): نافذة Edge نفسها مربوطةً بفاتحها (`window.opener`) فيصل
+  /// اختيارها، و`window.close()` يغلقها، وبيئتها هي البيئة (الدرع وقبول شهادات الأجهزة). كانت «في الصفحة نفسها» ⇒ القائمة تحلّ محلّ
+  /// الصفحة بلا فاتحٍ فلا يحدث شيء.
+  static const popupPolicy = WebviewPopupWindowPolicy.allow;
+
   final _c = WebviewController();
   Future<void>? _ready;
   final _subs = <StreamSubscription<Object?>>[];
@@ -72,7 +78,7 @@ class WindowsDeviceWebEngine implements DeviceWebEngine {
   Future<void> _init() => _ready ??= () async {
         await WindowsWeb.ensure();
         await _c.initialize();
-        await _c.setPopupWindowPolicy(WebviewPopupWindowPolicy.sameWindow);
+        await _c.setPopupWindowPolicy(popupPolicy);
         _subs
           ..add(_c.url.listen((u) {
             _url = u;

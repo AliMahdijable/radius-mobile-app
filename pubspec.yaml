@@ -161,6 +161,7 @@ dependencies:
   file_selector: ^1.1.0
   liquid_glass_widgets: 1.25.0
   webview_windows: ^0.4.0
+  flutter_inappwebview: ^6.1.5
 # ⚠️ **نسخةٌ مُقلَّمة من lucide — توفّر ٢٫٧٤ ميجابايت في كلّ تثبيت.**
 #
 # الحزمة الأصليّة تُعلن ستّ عائلاتِ خطوطٍ بأوزانٍ متغيّرة لا يستعملها
