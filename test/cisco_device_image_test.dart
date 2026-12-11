@@ -25,6 +25,52 @@ void main() {
     }
   });
 
+  // ١١ ديسمبر: الطرازات كما سجّلها الوكلاء حرفيّاً (admin_devices، علامة cisco) —
+  // كلٌّ يأخذ صورته الرسميّة، ولاحقة الترخيص (-S/-E/-L) لا تغيّر العتاد.
+  test('registered Cisco models get their own official picture', () {
+    const cases = {
+      'WS-C2960-24TC-S': 'WS-C2960-24TC-S.jpg',
+      'WS-C2960+24TC-S': 'WS-C2960-24TC-S.jpg',
+      'WS-C2960+24TC-L': 'WS-C2960-24TC-L.png',
+      'WS-C2960-48TT-S': 'WS-C2960-48TT-S.jpg',
+      'WS-C2960-24LT-L': 'WS-C2960-24LT-L.jpg',
+      'WS-C3750G-48TS': 'WS-C3750G-48TS.jpg',
+      'WS-C3750G-48TS-S': 'WS-C3750G-48TS.jpg',
+      'WS-C3750E-24TD-S': 'WS-C3750E-24TD.jpg',
+      'WS-C3750E-24TD-E': 'WS-C3750E-24TD.jpg',
+      'WS-C3850-48T': 'WS-C3850-48T.jpg',
+      'WS-C3850-48T-L': 'WS-C3850-48T.jpg',
+      'WS-C3850-48T-S': 'WS-C3850-48T.jpg',
+      'WS-C2950T-24': 'WS-C2950T-24.jpg',
+    };
+    for (final entry in cases.entries) {
+      expect(DeviceImage.assetFor(entry.key, brand: 'cisco'), entry.value,
+          reason: entry.key);
+      expect(File('assets/devices-images/${entry.value}').existsSync(), isTrue,
+          reason: entry.value);
+      expect(DeviceImage.assetFor(entry.key, brand: 'mikrotik'), isNull,
+          reason: entry.key);
+    }
+  });
+
+  test('neighbours of the new pictures are not guessed', () {
+    for (final model in [
+      'WS-C3850-48P-L', // PoE: واجهةٌ أخرى
+      'WS-C3850-24T-S',
+      'WS-C3750E-48TD-S',
+      'WS-C3750G-24TS-S',
+      'WS-C2950-24',
+      'WS-C2950G-48-EI',
+      'WS-C2960-24PC-L',
+      'WS-C2960-48TC-S',
+      // مسجَّلةٌ بلا طرازٍ محدّد — تبقى على الشعار.
+      '4960g', '2960', '2190', '2960G',
+    ]) {
+      expect(DeviceImage.assetFor(model, brand: 'cisco'), isNull,
+          reason: model);
+    }
+  });
+
   test('unknown and adjacent Cisco families are not guessed', () {
     for (final model in ['Cisco', 'WS-C2960XR-24TS', 'C93000', 'C9500-24Y4C']) {
       expect(DeviceImage.assetFor(model, brand: 'cisco'), isNull,

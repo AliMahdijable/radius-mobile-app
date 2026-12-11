@@ -288,6 +288,14 @@ class DeviceImage extends StatelessWidget {
     'WS-C2960G-24TC-L.jpg',
     'WS-C2960G-48TC-L.png',
     'WS-C3750G-16TD.jpg',
+    // ١١ ديسمبر — طرازاتٌ مسجَّلةٌ عند الوكلاء بلا صورة (المصادر: docs/cisco-images.md).
+    'WS-C2960-24TC-S.jpg',
+    'WS-C2960-48TT-S.jpg',
+    'WS-C2960-24LT-L.jpg',
+    'WS-C3750G-48TS.jpg',
+    'WS-C3750E-24TD.jpg',
+    'WS-C3850-48T.jpg',
+    'WS-C2950T-24.jpg',
     'Catalyst 2960-S.jpg',
     'Catalyst 2960-CX.png',
     'Catalyst 2960-L.png',
@@ -633,6 +641,16 @@ class DeviceImage extends StatelessWidget {
     'wsc2960g24tcl': 'WS-C2960G-24TC-L.jpg',
     'wsc2960g48tcl': 'WS-C2960G-48TC-L.png',
     'wsc3750g16td': 'WS-C3750G-16TD.jpg',
+    // ١١ ديسمبر. «+» يسقط من المفتاح، فـWS-C2960+24TC-S (‏2960-Plus) يأخذ صورة
+    // 24TC-S، كما يأخذ +24TC-L صورة 24TC-L — والصورة الرسميّة الواحدة تسمّي الاثنين.
+    'wsc296024tcs': 'WS-C2960-24TC-S.jpg',
+    'wsc296048tts': 'WS-C2960-48TT-S.jpg',
+    'wsc296024ltl': 'WS-C2960-24LT-L.jpg',
+    // بلا لاحقة الترخيص (-S/-E/-L عتادٌ واحد): الاحتواء يلتقط WS-C3750E-24TD-S وأخواتها.
+    'wsc3750g48ts': 'WS-C3750G-48TS.jpg',
+    'wsc3750e24td': 'WS-C3750E-24TD.jpg',
+    'wsc385048t': 'WS-C3850-48T.jpg',
+    'wsc2950t24': 'WS-C2950T-24.jpg',
     'catalyst2960s': 'Catalyst 2960-S.jpg',
     'catalyst2960cx': 'Catalyst 2960-CX.png',
     'catalyst3560cx': 'Catalyst 3560-CX.png',
