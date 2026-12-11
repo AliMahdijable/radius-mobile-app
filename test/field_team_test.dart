@@ -12,6 +12,7 @@ import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
 import 'package:rad_mysvcs/screens/app_modules.dart';
 import 'package:rad_mysvcs/screens/field_team/field_task_screen.dart';
 import 'package:rad_mysvcs/screens/field_team/field_team_screen.dart';
+import 'package:rad_mysvcs/screens/field_team/field_team_widgets.dart';
 import 'package:rad_mysvcs/screens/field_team/field_ticket_task.dart';
 import 'package:rad_mysvcs/core/util/bidi.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
@@ -109,6 +110,12 @@ Map<String, dynamic> _task(int id, String status,
       },
     };
 
+/// صفحتان أخريان للمدير نفسه («فريق واحد لكلّ صفحاتك»): اسمٌ قصير، واسمٌ طويل بيوزرٍ بلا فراغات (يلتفّ ولا يُقصّ).
+Map<String, dynamic> _teamB() => {'page': 'earthlink:1025', 'label': 'ايرث لنك — omar.main@erth', 'staff_count': 3};
+Map<String, dynamic> _teamC() =>
+    {'page': 'nbtel-s2:7942', 'label': 'النبراس للإنترنت والاتّصالات — omar@erth@nbtel-s2-7942', 'staff_count': 12};
+const _teamBusy = 'لهذه الصفحة مهامّ جارية عند فريقها الحاليّ — أنهِها أو أعدها «بانتظار الإسناد» أوّلاً';
+
 class _FieldServer implements HttpClientAdapter {
   _FieldServer(this.inner);
   final HttpClientAdapter inner;
@@ -198,6 +205,30 @@ class _FieldServer implements HttpClientAdapter {
     'can_edit': true,
   };
 
+  /// «فريق واحد لكلّ صفحاتك» (١١ ديسمبر): null = خادمٌ أقدم بلا المسار (404). PUT/DELETE يبدّلان الملخّص والفريق والإعدادات معه.
+  Map<String, dynamic>? teamShare;
+
+  /// الصفحات التي يصحّ استخدام فريقها بعد «إيقاف المشاركة».
+  List<Map<String, dynamic>> teamAfterStop = [_teamB()];
+  int teamShareReads = 0;
+
+  /// يضع الخادم في حال «تستخدم فريق [c]»: الملخّص باسمه وعدده، والقائمة قائمته، والإعدادات مقفلة.
+  void useTeam(Map<String, dynamic> c, {bool canEdit = true}) {
+    final ref = {'page': c['page'], 'label': c['label']};
+    final rest = [
+      for (final x in ((teamShare?['candidates'] as List?) ?? const []).cast<Map<String, dynamic>>())
+        if (x['page'] != c['page']) x
+    ];
+    teamShare = {'success': true, 'team': c, 'lends_to': <Object>[], 'candidates': rest, 'can_edit': canEdit};
+    summary = {...summary, 'staff_count': c['staff_count'], 'team': ref};
+    staff = [
+      {..._staff7(), 'id': 21, 'kind': 'employee', 'full_name': 'عمر ايرث', 'username': 'omar@erth', 'employee_id': 601},
+      {..._staff8(), 'id': 22, 'full_name': 'حسين الميدانيّ', 'username': 'hussein.f'},
+      {..._staff8(), 'id': 23, 'kind': 'own', 'full_name': 'مصطفى', 'username': 'mustafa.s', 'employee_id': null},
+    ];
+    checkSettings = {...checkSettings, 'can_edit': false, 'team': ref};
+  }
+
   static ResponseBody _json(int status, Object body) => ResponseBody.fromString(jsonEncode(body), status, headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType]
       });
@@ -258,6 +289,29 @@ class _FieldServer implements HttpClientAdapter {
       if (r != null) return _json(r.$1, r.$2);
     }
     if (p == '/api/v2/field/summary') return _json(200, summary);
+    if (p == '/api/v2/field/team-share') {
+      final ts = teamShare;
+      if (ts == null) return _json(404, {'success': false, 'message': 'غير موجود'});
+      if (m == 'GET') {
+        teamShareReads++;
+      } else if (m == 'PUT') {
+        final page = writes.last.$3['team_page'];
+        Map<String, dynamic>? c;
+        for (final x in (ts['candidates'] as List).cast<Map<String, dynamic>>()) {
+          if (x['page'] == page) c = x;
+        }
+        if (c == null) {
+          return _json(403, {'success': false, 'code': 'TEAM_SHARE_NOT_YOURS', 'message': 'تلك الصفحة ليست من صفحات حسابك — أضِفها إلى «شركاتي» أوّلاً'});
+        }
+        useTeam(c);
+      } else {
+        teamShare = {'success': true, 'team': null, 'lends_to': <Object>[], 'candidates': teamAfterStop, 'can_edit': true};
+        summary = {...summary, 'staff_count': 2}..remove('team');
+        staff = [_staff7(), _staff8()];
+        checkSettings = {...checkSettings, 'can_edit': true}..remove('team');
+      }
+      return _json(200, teamShare!);
+    }
     if (p == '/api/v2/field/activity') {
       activityQueries.add('team:${o.queryParameters['period']}');
       return _json(200, {
@@ -1133,6 +1187,393 @@ void main() {
       await settle(t, seconds: 4); // رسالة التأكيد تختفي بعد ٣ ثوانٍ
       await t.pumpWidget(const SizedBox());
     });
+  });
+
+  // ١١ ديسمبر — المالك: «المدير من عنده شركتين فريق الصيانه يقيده بصفحه وحده» ⇒ صفحةٌ تستخدم فريق صفحةٍ أخرى للمدير نفسه.
+  group('«فريق واحد لكلّ صفحاتك»', () {
+    tearDown(() {
+      FieldTeamState.debugSet(null);
+      return visualTearDown();
+    });
+
+    Finder inSheet(String text) => find.descendant(of: find.byType(DesignSheet), matching: find.text(text));
+    // عنوان التبويب وحده (رأس قائمة الفريق يحمل النصّ نفسه)
+    Finder tab(String label) => find.descendant(of: find.byKey(const ValueKey('field-tabs')), matching: find.text(label));
+    bool useEnabled(WidgetTester t) =>
+        t.widget<FilledButton>(find.descendant(of: find.byKey(const ValueKey('field-share-use')), matching: find.byType(FilledButton))).onPressed !=
+        null;
+    Map<String, dynamic> offer(List<Map<String, dynamic>> c) =>
+        {'success': true, 'team': null, 'lends_to': <Object>[], 'candidates': c, 'can_edit': true};
+    const nameB = 'ايرث لنك — omar.main@erth';
+
+    testWidgets('النموذج والنداءات: الملخّص باسم الفريق، والإعداد، والاختيار والإيقاف بجسميهما، والرفض برسالته، وخادمٌ أقدم', (t) async {
+      final server = await _setUp();
+      // خادمٌ أقدم بلا المسار ⇒ null (لا بطاقة)، والملخّص بلا فريقٍ مشترك ⇒ الإدارة هنا كما كانت
+      expect(await t.runAsync<FieldTeamShare?>(FieldTeamApi.teamShare), isNull);
+      var s = (await t.runAsync<FieldSummary?>(FieldTeamApi.summary))!;
+      expect((s.team, s.canAdmin, s.canAdminHere), (null, true, true));
+
+      server.teamShare = offer([_teamB(), _teamC()]);
+      final sh = (await t.runAsync<FieldTeamShare?>(FieldTeamApi.teamShare))!;
+      expect((sh.team, sh.lendsTo.length, sh.canEdit, sh.isEmpty), (null, 0, true, false));
+      expect([for (final c in sh.candidates) (c.page, c.label, c.staffCount)],
+          [('earthlink:1025', nameB, 3), ('nbtel-s2:7942', _teamC()['label'], 12)]);
+
+      // الرفض برسالة الخادم ولا تغيير
+      server.nextWrite = (409, {'success': false, 'code': 'TEAM_SHARE_BUSY', 'message': _teamBusy});
+      var r = (await t.runAsync(() => FieldTeamApi.setTeamShare('earthlink:1025')))!;
+      expect((r.share, r.error), (null, _teamBusy));
+      _expectWrite(server, 'PUT', '/api/v2/field/team-share', {'team_page': 'earthlink:1025'});
+
+      r = (await t.runAsync(() => FieldTeamApi.setTeamShare('earthlink:1025')))!;
+      expect((r.error, r.share!.team!.page, r.share!.team!.staffCount, r.share!.candidates.single.page), (null, 'earthlink:1025', 3, 'nbtel-s2:7942'));
+      s = (await t.runAsync<FieldSummary?>(FieldTeamApi.summary))!;
+      expect((s.team!.page, s.team!.label, s.staffCount, s.canAdmin, s.canAdminHere), ('earthlink:1025', nameB, 3, true, false),
+          reason: 'المدير نفسه لا يدير الفريق في الصفحة المستعيرة');
+      final cs = (await t.runAsync(FieldTeamApi.checkSettings))!;
+      expect((cs.data!.canEdit, cs.data!.team!.page), (false, 'earthlink:1025'));
+
+      r = (await t.runAsync(FieldTeamApi.stopTeamShare))!;
+      expect((r.error, r.share!.team, r.share!.candidates.single.page), (null, null, 'earthlink:1025'));
+      expect((server.writes.last.$1, server.writes.last.$2), ('DELETE', '/api/v2/field/team-share'));
+      expect(server.writes.last.$3, isEmpty);
+      s = (await t.runAsync<FieldSummary?>(FieldTeamApi.summary))!;
+      expect((s.team, s.canAdminHere), (null, true));
+
+      // «لا شيء يُعرض»: صفحةٌ واحدة، أو مرشّحاتٌ لغير المدير
+      expect(const FieldTeamShare(canEdit: true).isEmpty, isTrue);
+      expect(const FieldTeamShare(candidates: [FieldTeamRef(page: 'x')]).isEmpty, isTrue, reason: 'الاختيار للمدير وحده');
+      expect(const FieldTeamShare(candidates: [FieldTeamRef(page: 'x')], canEdit: true).isEmpty, isFalse);
+      expect(const FieldTeamShare(lendsTo: [FieldTeamRef(page: 'x')]).isEmpty, isFalse);
+      expect(const FieldTeamShare(team: FieldTeamRef(page: 'x')).isEmpty, isFalse);
+      // العدد بتمييزه، والاسم الغائب، وسبب القفل
+      expect([for (final n in [0, 1, 2, 3, 10, 11, 99, 100, 101, 102, 103, 111]) fieldPeopleText(n)],
+          ['لا أحد بعد', 'شخص واحد', 'شخصان', '3 أشخاص', '10 أشخاص', '11 شخصاً', '99 شخصاً', '100 شخص', '101 شخص', '102 شخص', '103 أشخاص', '111 شخصاً']);
+      expect((fieldTeamName(const FieldTeamRef(page: 'x')), fieldTeamName(const FieldTeamRef(page: 'x', label: '  أ — b '))), ('صفحتك الأخرى', 'أ — b'));
+      expect((fieldAdminReason(null), fieldAdminReason(const FieldTeamRef(page: 'x', label: 'أ'))), (kFieldNeedAdmin, 'تُدار من صفحة الفريق «أ»'));
+    });
+
+    for (final (w, s) in [(320.0, 1.2), (390.0, 1.0)]) {
+      testWidgets('العرض @$w ×$s: صفحتان بلا اختيارٍ سلفاً، ثمّ الاختيار والتأكيد بشروطه ⇒ PUT، وبعده الإدارة مقفلةٌ بسببها', (t) async {
+        final server = await _setUp();
+        server.teamShare = offer([_teamB(), _teamC()]);
+        await _pump(t, const FieldTeamScreen(), w: w, s: s);
+        await settle(t, seconds: 2);
+        await t.tap(tab('الفريق (2)'));
+        await settle(t, seconds: 2);
+        final card = find.byKey(const ValueKey('field-share-offer'));
+        expect(card, findsOneWidget);
+        expect(find.descendant(of: card, matching: find.text('فريقٌ واحد لكلّ صفحاتك')), findsOneWidget);
+        expect(find.descendant(of: card, matching: find.text(nameB)), findsOneWidget);
+        expect(find.descendant(of: card, matching: find.text('${_teamC()['label']}')), findsOneWidget);
+        expect(find.descendant(of: card, matching: find.text('فريقها: 3 أشخاص')), findsOneWidget);
+        expect(find.descendant(of: card, matching: find.text('فريقها: 12 شخصاً')), findsOneWidget);
+        _noClippedIn(t, card, 'بطاقة العرض @$w ×$s');
+        expect(t.takeException(), isNull);
+        expect(useEnabled(t), isFalse, reason: 'صفحتان ⇒ لا اختيار سلفاً');
+
+        await t.ensureVisible(find.byKey(const ValueKey('field-share-pick-earthlink:1025')));
+        await t.tap(find.byKey(const ValueKey('field-share-pick-earthlink:1025')));
+        await t.pump();
+        expect(useEnabled(t), isTrue);
+        expect(server.writes, isEmpty);
+        await t.ensureVisible(find.byKey(const ValueKey('field-share-use')));
+        await t.tap(find.byKey(const ValueKey('field-share-use')));
+        await settle(t, seconds: 1);
+        expect(inSheet('استخدام فريق صفحةٍ أخرى؟'), findsOneWidget);
+        final msg = t.widget<Text>(find.descendant(of: find.byType(DesignSheet), matching: find.textContaining('تُؤخذ من صفحته'))).data!;
+        expect(msg, startsWith('ستستخدم هذه الصفحة فريق «$nameB»: مهامّها الجديدة تُسند لأشخاصه'));
+        expect(msg, contains('• فريق هذه الصفحة الحاليّ (شخصان) يبقى محفوظاً، ولا تُسند له مهامّها حتى توقف المشاركة.'));
+        expect(msg, contains('• أنواع هذه الصفحة وإعداداتها الحاليّة تبقى محفوظةً وترجع عند إيقاف المشاركة.'));
+        expect(msg, contains('• يُشترط ألّا تكون لهذه الصفحة مهامّ جارية عند فريقها الحاليّ.'));
+        _noClippedIn(t, find.byType(DesignSheet), 'التأكيد @$w ×$s');
+        expect(server.writes, isEmpty, reason: 'لا كتابة قبل التأكيد');
+
+        await t.tap(inSheet('استخدم الفريق'));
+        await settle(t, seconds: 2);
+        expect(server.writes.length, 1);
+        _expectWrite(server, 'PUT', '/api/v2/field/team-share', {'team_page': 'earthlink:1025'});
+        expect(find.textContaining('هذه الصفحة تستخدم الآن فريق «$nameB»'), findsOneWidget);
+        expect(tab('الفريق (3)'), findsOneWidget, reason: 'عدّاد التبويب بعدد الفريق المشترك');
+        final using = find.byKey(const ValueKey('field-share-using'));
+        // البطاقة أوّل القائمة (والقائمة تبني ما يُرى) ⇒ نرجع إلى أعلاها
+        await t.scrollUntilVisible(using, -300, scrollable: _page());
+        expect(using, findsOneWidget);
+        expect(find.byKey(const ValueKey('field-share-offer')), findsNothing);
+        expect(find.descendant(of: using, matching: find.textContaining('هذه الصفحة تستخدم فريق «$nameB»: مهامّها تُسند لأشخاصه')), findsOneWidget);
+        _noClippedIn(t, using, 'بطاقة المشترك @$w ×$s');
+
+        // أشخاص الفريق المشترك لا فريق الصفحة، والإدارة مقفلةٌ بسببها
+        await t.scrollUntilVisible(find.byKey(const ValueKey('field-staff-add-locked')), 300, scrollable: _page());
+        expect(find.byKey(const ValueKey('field-staff-add')), findsNothing);
+        await settle(t, seconds: 4); // رسالة النجاح تختفي
+        await t.tap(find.byKey(const ValueKey('field-staff-add-locked')));
+        await t.pump(const Duration(milliseconds: 400));
+        expect(find.text('تُدار من صفحة الفريق «$nameB»'), findsOneWidget);
+        await t.scrollUntilVisible(find.byKey(const ValueKey('field-staff-21')), 300, scrollable: _page());
+        expect(find.byKey(const ValueKey('field-staff-7')), findsNothing);
+        expect(find.byKey(const ValueKey('field-staff-admin-locked-21')), findsOneWidget);
+        expect(find.byKey(const ValueKey('field-staff-edit-21')), findsNothing);
+        expect(server.writes.length, 1, reason: 'المقفل لا يرسل شيئاً');
+        expect(t.takeException(), isNull);
+        await settle(t, seconds: 5);
+        await t.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('المستعيرة: الأنواع والإعدادات بسطرٍ ظاهر ومقفلةٌ بسببها، ثمّ «إيقاف المشاركة» بتأكيد ⇒ DELETE وترجع لفريقها', (t) async {
+      final server = await _setUp();
+      server.teamShare = offer([_teamB()]);
+      server.useTeam(_teamB());
+      await _pump(t, const FieldTeamScreen(), w: 320, s: 1.2);
+      await settle(t, seconds: 2);
+      await t.tap(find.text('الأنواع'));
+      await settle(t, seconds: 2);
+      final note = find.byKey(const ValueKey('field-types-shared-note'));
+      expect(note, findsOneWidget);
+      expect(find.descendant(of: note, matching: find.text('أنواع المهامّ وإعدادات الفحص من صفحة الفريق «$nameB» — تُعدَّل من هناك.')), findsOneWidget);
+      _noClippedIn(t, note, 'سطر الأنواع');
+      await t.scrollUntilVisible(find.byKey(const ValueKey('field-check-settings-edit')), 300, scrollable: _page());
+      await t.tap(find.byKey(const ValueKey('field-check-settings-edit')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('تُدار من صفحة الفريق «$nameB»'), findsOneWidget);
+      expect(find.byType(DesignSheet), findsNothing, reason: 'الإعدادات لا تُفتح هنا');
+      await settle(t, seconds: 5);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('field-type-add-locked')), 300, scrollable: _page());
+      expect(find.byKey(const ValueKey('field-type-add')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('field-type-add-locked')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('تُدار من صفحة الفريق «$nameB»'), findsOneWidget);
+      await settle(t, seconds: 5);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('field-type-locked-1')), 300, scrollable: _page());
+      expect(find.byKey(const ValueKey('field-type-edit-1')), findsNothing);
+      await t.ensureVisible(find.byKey(const ValueKey('field-type-locked-1')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('field-type-locked-1')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('تُدار من صفحة الفريق «$nameB»'), findsOneWidget, reason: 'قفل بطاقة النوع بسبب المشاركة');
+      await settle(t, seconds: 5);
+      expect(server.writes, isEmpty);
+
+      await t.tap(tab('الفريق (3)'));
+      await settle(t, seconds: 2);
+      // بطاقة الشخص: «إدارة الحساب» مقفلةٌ بسبب المشاركة (لا «للمدير وحده» — هو المدير)
+      await t.scrollUntilVisible(find.byKey(const ValueKey('field-staff-admin-locked-21')), 300, scrollable: _page());
+      await t.ensureVisible(find.byKey(const ValueKey('field-staff-admin-locked-21')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('field-staff-admin-locked-21')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('تُدار من صفحة الفريق «$nameB»'), findsOneWidget, reason: 'قفل بطاقة الشخص بسبب المشاركة');
+      await settle(t, seconds: 5);
+      final using = find.byKey(const ValueKey('field-share-using'));
+      await t.scrollUntilVisible(using, -300, scrollable: _page());
+      expect(using, findsOneWidget);
+
+      // «إلغاء» في التأكيد لا يرسل شيئاً
+      await t.tap(find.byKey(const ValueKey('field-share-stop')));
+      await settle(t, seconds: 1);
+      expect(inSheet('إيقاف المشاركة؟'), findsOneWidget);
+      final msg = t.widget<Text>(find.descendant(of: find.byType(DesignSheet), matching: find.textContaining('ترجع هذه الصفحة إلى فريقها'))).data!;
+      expect(msg, contains('ولا تُسند مهامّها بعد ذلك لأشخاص «$nameB».'));
+      expect(msg, contains('أنهِها أو أعِدها «بانتظار الإسناد» أوّلاً.'));
+      _noClippedIn(t, find.byType(DesignSheet), 'تأكيد الإيقاف');
+      await t.tap(find.descendant(of: find.byType(DesignSheet), matching: find.byType(SheetSecondaryButton)));
+      await settle(t, seconds: 1);
+      expect(server.writes, isEmpty, reason: '«إلغاء» لا يرسل شيئاً');
+      expect(using, findsOneWidget);
+
+      // الخادم يرفض الإيقاف (مهامّ جارية عند ذلك الفريق): رسالته كما هي، والصفحة تبقى مستعيرة
+      server.nextWrite = (409, {'success': false, 'code': 'TEAM_SHARE_BUSY', 'message': _teamBusy});
+      await t.tap(find.byKey(const ValueKey('field-share-stop')));
+      await settle(t, seconds: 1);
+      await t.tap(inSheet('إيقاف المشاركة'));
+      await settle(t, seconds: 2);
+      expect(find.text(_teamBusy), findsOneWidget);
+      expect(server.writes.length, 1);
+      expect(using, findsOneWidget);
+      expect(find.byKey(const ValueKey('field-share-offer')), findsNothing);
+      expect(tab('الفريق (3)'), findsOneWidget);
+      await settle(t, seconds: 5);
+
+      await t.tap(find.byKey(const ValueKey('field-share-stop')));
+      await settle(t, seconds: 1);
+      await t.tap(inSheet('إيقاف المشاركة'));
+      await settle(t, seconds: 2);
+      expect(server.writes.length, 2);
+      expect((server.writes.last.$1, server.writes.last.$2), ('DELETE', '/api/v2/field/team-share'));
+      expect(find.textContaining('رجعت هذه الصفحة إلى فريقها'), findsOneWidget);
+      expect(tab('الفريق (2)'), findsOneWidget);
+      // ترجع بطاقة العرض، والصفحة الأخرى الوحيدة مختارةٌ سلفاً
+      expect(find.byKey(const ValueKey('field-share-offer')), findsOneWidget);
+      expect(useEnabled(t), isTrue);
+      await t.scrollUntilVisible(find.byKey(const ValueKey('field-staff-add')), 300, scrollable: _page());
+      expect(find.byKey(const ValueKey('field-staff-add-locked')), findsNothing);
+      expect(t.takeException(), isNull);
+      await settle(t, seconds: 5);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('الخادم يرفض (مهامّ جارية): رسالته كما هي ولا تغيير، والصفحة الوحيدة مختارةٌ سلفاً', (t) async {
+      final server = await _setUp();
+      server.teamShare = offer([_teamB()]);
+      // صفحةٌ بلا فريقٍ لها (حال الصفحة الثانية غالباً) ⇒ التأكيد بلا سطر «فريق هذه الصفحة الحاليّ»
+      server.summary = {...server.summary, 'staff_count': 0};
+      server.staff = [];
+      await _pump(t, const FieldTeamScreen());
+      await settle(t, seconds: 2);
+      await t.tap(tab('الفريق'));
+      await settle(t, seconds: 2);
+      expect(useEnabled(t), isTrue, reason: 'صفحةٌ أخرى واحدة ⇒ مختارةٌ سلفاً');
+      server.nextWrite = (409, {'success': false, 'code': 'TEAM_SHARE_BUSY', 'message': _teamBusy});
+      await t.tap(find.byKey(const ValueKey('field-share-use')));
+      await settle(t, seconds: 1);
+      final msg = t.widget<Text>(find.descendant(of: find.byType(DesignSheet), matching: find.textContaining('تُؤخذ من صفحته'))).data!;
+      expect(msg, isNot(contains('فريق هذه الصفحة الحاليّ')));
+      expect(msg, contains('• أنواع هذه الصفحة وإعداداتها الحاليّة تبقى محفوظةً'));
+      await t.tap(inSheet('استخدم الفريق'));
+      await settle(t, seconds: 2);
+      expect(find.text(_teamBusy), findsOneWidget);
+      expect(server.writes.length, 1);
+      expect(find.byKey(const ValueKey('field-share-offer')), findsOneWidget);
+      expect(find.byKey(const ValueKey('field-share-using')), findsNothing);
+      expect(tab('الفريق'), findsOneWidget);
+      // «إلغاء» في التأكيد لا يرسل شيئاً
+      await settle(t, seconds: 5);
+      await t.tap(find.byKey(const ValueKey('field-share-use')));
+      await settle(t, seconds: 1);
+      await t.tap(find.descendant(of: find.byType(DesignSheet), matching: find.byType(SheetSecondaryButton)));
+      await settle(t, seconds: 1);
+      expect(server.writes.length, 1);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('صاحبة الفريق ترى من يستخدمه · صفحةٌ واحدة أو خادمٌ أقدم ⇒ لا بطاقة · الموظّف: «إيقاف المشاركة» مقفلٌ بمكانه', (t) async {
+      final server = await _setUp();
+      server.teamShare = {
+        'success': true,
+        'team': null,
+        'lends_to': [
+          {'page': 'nbtel-s2:7942', 'label': _teamC()['label']},
+          {'page': 'jt:6836', 'label': 'الجزيرة — jz.admin'},
+        ],
+        'candidates': <Object>[],
+        'can_edit': true,
+      };
+      await _pump(t, const FieldTeamScreen(), w: 320, s: 1.2);
+      await settle(t, seconds: 2);
+      await t.tap(tab('الفريق (2)'));
+      await settle(t, seconds: 2);
+      final lending = find.byKey(const ValueKey('field-share-lending'));
+      expect(lending, findsOneWidget);
+      expect(find.descendant(of: lending, matching: find.text('${_teamC()['label']}')), findsOneWidget);
+      expect(find.descendant(of: lending, matching: find.text('الجزيرة — jz.admin')), findsOneWidget);
+      expect(find.descendant(of: lending, matching: find.byType(OutlinedButton)), findsNothing);
+      expect(find.descendant(of: lending, matching: find.byType(FilledButton)), findsNothing);
+      _noClippedIn(t, lending, 'بطاقة صاحبة الفريق');
+      await t.scrollUntilVisible(find.byKey(const ValueKey('field-staff-add')), 300, scrollable: _page());
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      await visualTearDown();
+
+      // صفحةٌ واحدة (لا مرشّحات ولا مشاركة) ثمّ خادمٌ أقدم (404): لا بطاقة، والتبويب كما كان
+      for (final ts in <Map<String, dynamic>?>[offer([]), null]) {
+        final one = await _setUp();
+        one.teamShare = ts;
+        await _pump(t, const FieldTeamScreen());
+        await settle(t, seconds: 2);
+        await t.tap(tab('الفريق (2)'));
+        await settle(t, seconds: 2);
+        expect(find.byKey(const ValueKey('field-share-offer')), findsNothing);
+        expect(find.byKey(const ValueKey('field-share-using')), findsNothing);
+        expect(find.byKey(const ValueKey('field-share-lending')), findsNothing);
+        expect(find.byKey(const ValueKey('field-team-link')), findsOneWidget);
+        if (ts != null) expect(one.teamShareReads, 1);
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox());
+        await visualTearDown();
+      }
+
+      // الموظّف في صفحةٍ مستعيرة: يرى البطاقة، و«إيقاف المشاركة» مقفلٌ بسببه ولا يرسل شيئاً
+      final emp = await _setUp();
+      emp.teamShare = offer([]);
+      emp.useTeam(_teamB(), canEdit: false);
+      emp.summary = {...emp.summary, 'can_reopen': true, 'can_admin': false};
+      await _pump(t, const FieldTeamScreen());
+      await settle(t, seconds: 2);
+      await t.tap(tab('الفريق (3)'));
+      await settle(t, seconds: 2);
+      expect(find.byKey(const ValueKey('field-share-using')), findsOneWidget);
+      expect(find.byKey(const ValueKey('field-share-stop')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('field-share-stop-locked')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text(kFieldNeedAdmin), findsOneWidget);
+      expect(find.byType(DesignSheet), findsNothing);
+      expect(emp.writes, isEmpty);
+      expect(t.takeException(), isNull);
+      await settle(t, seconds: 5);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    // لقطاتٌ للعين (VISUAL_OUT): العرض والتأكيد والمستعيرة وسطر الأنواع بـ320×1.2، وصاحبة الفريق بـ390 — بالوضعين
+    const shotsOut = String.fromEnvironment('VISUAL_OUT');
+    for (final dark in [false, true]) {
+      final tag = dark ? '_dark' : '';
+      testWidgets('لقطات المشاركة$tag', (t) async {
+        var server = await _setUp();
+        var inner = server.inner as VisualServer;
+        Future<void> pumpAt(Widget home, double w, double s, {double h = 900}) => pumpVisual(
+              t,
+              VisualDevice('', Size(w, h), 2, dark: dark),
+              home: (_) => home,
+              wrap: (child) => Builder(
+                builder: (ctx) => MediaQuery(data: MediaQuery.of(ctx).copyWith(textScaler: TextScaler.linear(s)), child: child),
+              ),
+            );
+        Future<void> snap(String name, double w, {double h = 900}) =>
+            shoot(t, s1bSasOwner, 'field_$name$tag', VisualDevice('', Size(w, h), 2, dark: dark), inner);
+
+        server.teamShare = offer([_teamB(), _teamC()]);
+        await pumpAt(const FieldTeamScreen(), 320, 1.2, h: 1400);
+        await settle(t, seconds: 2);
+        await t.tap(tab('الفريق (2)'));
+        await settle(t, seconds: 2);
+        await snap('share_offer_320x12', 320, h: 1400);
+        await t.tap(find.byKey(const ValueKey('field-share-pick-nbtel-s2:7942')));
+        await t.pump();
+        await t.tap(find.byKey(const ValueKey('field-share-use')));
+        await settle(t, seconds: 1);
+        await snap('share_confirm_320x12', 320, h: 1400);
+        await t.tap(inSheet('استخدم الفريق'));
+        await settle(t, seconds: 2);
+        await snap('share_using_320x12', 320, h: 1400);
+        await settle(t, seconds: 5);
+        await t.tap(tab('الأنواع'));
+        await settle(t, seconds: 2);
+        await snap('share_types_320x12', 320, h: 1400);
+        await t.pumpWidget(const SizedBox());
+        await visualTearDown();
+
+        server = await _setUp();
+        inner = server.inner as VisualServer;
+        server.teamShare = {
+          'success': true,
+          'team': null,
+          'lends_to': [
+            {'page': 'nbtel-s2:7942', 'label': _teamC()['label']},
+            {'page': 'jt:6836', 'label': 'الجزيرة — jz.admin'},
+          ],
+          'candidates': <Object>[],
+          'can_edit': true,
+        };
+        await pumpAt(const FieldTeamScreen(), 390, 1.0, h: 1200);
+        await settle(t, seconds: 2);
+        await t.tap(tab('الفريق (2)'));
+        await settle(t, seconds: 2);
+        await snap('share_lending_390', 390, h: 1200);
+        await t.pumpWidget(const SizedBox());
+      }, skip: shotsOut.isEmpty);
+    }
   });
 
   group('«حوّلها مهمّة»', () {

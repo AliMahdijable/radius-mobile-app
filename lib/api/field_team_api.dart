@@ -115,6 +115,55 @@ DateTime? _time(Object? v) => parseServerUtc(_str(v));
   return (lat: lat, lng: lng);
 }
 
+/// «فريق واحد لكلّ صفحاتك» (١١ ديسمبر — المالك: «المدير من عنده شركتين فريق الصيانه يقيده بصفحه وحده»): صفحةٌ من صفحات المدير
+/// (التي تستخدم هذه فريقها، أو التي يصحّ استخدام فريقها، أو التي تستخدم فريق هذه) باسمها وعدد أشخاص فريقها.
+class FieldTeamRef {
+  const FieldTeamRef({required this.page, this.label, this.staffCount});
+
+  static FieldTeamRef? fromJson(Object? v) {
+    final j = _map(v);
+    final page = _str(j['page']);
+    if (page == null) return null;
+    return FieldTeamRef(page: page, label: _str(j['label']), staffCount: _int(j['staff_count']));
+  }
+
+  final String page;
+
+  /// الاسم كما يسمّيها الخادم («الشركة — يوزر المدير»)؛ العرض بـ`fieldTeamName` (بلا اسم ⇒ «صفحتك الأخرى»).
+  final String? label;
+  final int? staffCount;
+}
+
+/// إعداد «فريق واحد لكلّ صفحاتك» (`GET|PUT|DELETE /api/v2/field/team-share`).
+class FieldTeamShare {
+  const FieldTeamShare({this.team, this.lendsTo = const [], this.candidates = const [], this.canEdit = false});
+
+  factory FieldTeamShare.fromJson(Map<String, dynamic> j) {
+    List<FieldTeamRef> list(Object? v) => v is List ? [for (final x in v) FieldTeamRef.fromJson(x)].whereType<FieldTeamRef>().toList() : const [];
+    return FieldTeamShare(
+      team: FieldTeamRef.fromJson(j['team']),
+      lendsTo: list(j['lends_to']),
+      candidates: list(j['candidates']),
+      canEdit: _bool(j['can_edit']),
+    );
+  }
+
+  /// الصفحة التي تستخدم هذه فريقها — null = لها فريقها.
+  final FieldTeamRef? team;
+
+  /// صفحاتٌ تستخدم فريق هذه الصفحة.
+  final List<FieldTeamRef> lendsTo;
+
+  /// صفحات المدير الأخرى التي يصحّ استخدام فريقها (للمدير وحده).
+  final List<FieldTeamRef> candidates;
+
+  /// المدير وحده يختار ويوقف.
+  final bool canEdit;
+
+  /// لا شيء يُعرض: صفحةٌ واحدة بلا مشاركة.
+  bool get isEmpty => team == null && lendsTo.isEmpty && !(canEdit && candidates.isNotEmpty);
+}
+
 /// ملخّص القسم (`GET /api/v2/field/summary`): available=false ⇒ البند غائب؛ canManage=false ⇒ موظّف (مقفلٌ بمكانه).
 class FieldSummary {
   const FieldSummary({
@@ -129,6 +178,7 @@ class FieldSummary {
     this.doneToday = 0,
     this.staffCount = 0,
     this.routedWrites,
+    this.team,
   });
 
   factory FieldSummary.fromJson(Map<String, dynamic> j) {
@@ -147,6 +197,7 @@ class FieldSummary {
       doneToday: _int(c['done_today']) ?? 0,
       staffCount: _int(j['staff_count']) ?? 0,
       routedWrites: j.containsKey('routed_writes') ? _bool(j['routed_writes']) : null,
+      team: FieldTeamRef.fromJson(j['team']),
     );
   }
 
@@ -174,6 +225,12 @@ class FieldSummary {
   /// «كل الشركات» (١١ ديسمبر): هل تُقبل كتابة القسم الموجَّهة لهذه الشركة الآن (مفتاح الخادم field_routed)؟ — يعلنه الخادم للطلب
   /// الموجَّه وحده؛ null في الوضع العاديّ (وخادمٌ أقدم) ⇒ لا كتابة موجَّهة.
   final bool? routedWrites;
+
+  /// «فريق واحد لكلّ صفحاتك»: الصفحة تستخدم فريق صفحةٍ أخرى للمدير نفسه ⇒ هي (والفريق والأنواع والإعدادات تُدار من هناك).
+  final FieldTeamRef? team;
+
+  /// إدارة الفريق والأنواع والإعدادات **هنا**: للمدير، وفي صفحةٍ لها فريقها (المستعيرة تُدار من صفحة الفريق).
+  bool get canAdminHere => canAdmin && team == null;
 
   int countOf(FieldTaskFilter f) => switch (f) {
         FieldTaskFilter.waiting => waiting,
@@ -819,6 +876,44 @@ class FieldTeamApi {
     } catch (e) {
       _log('staff delete', e);
       return (ok: false, released: 0, error: _errOf(e, 'تعذّر الحذف'));
+    }
+  }
+
+  // ── «فريق واحد لكلّ صفحاتك» ──
+
+  /// إعداد المشاركة للصفحة المفتوحة. null = تعذّرت القراءة (خادمٌ أقدم، انقطاع) ⇒ لا بطاقة.
+  static Future<FieldTeamShare?> teamShare() async {
+    try {
+      final r = await ApiClient.dio.get<Object?>('$base/team-share', options: _opts());
+      if (!_ok(r)) return null;
+      return FieldTeamShare.fromJson(_map(r.data));
+    } catch (e) {
+      _log('team-share', e);
+      return null;
+    }
+  }
+
+  /// هذه الصفحة تستخدم فريق [page] (من صفحات المدير نفسه). الرفض برسالة الخادم (مهامّ جارية، ليست له…).
+  static Future<({FieldTeamShare? share, String? error})> setTeamShare(String page) async {
+    try {
+      final r = await ApiClient.dio.put<Object?>('$base/team-share', data: {'team_page': page}, options: _opts());
+      if (!_ok(r)) return (share: null, error: _msg(r.data, 'تعذّر الحفظ'));
+      return (share: FieldTeamShare.fromJson(_map(r.data)), error: null);
+    } catch (e) {
+      _log('team-share set', e);
+      return (share: null, error: _errOf(e, 'تعذّر الحفظ'));
+    }
+  }
+
+  /// إيقاف المشاركة: ترجع الصفحة إلى فريقها.
+  static Future<({FieldTeamShare? share, String? error})> stopTeamShare() async {
+    try {
+      final r = await ApiClient.dio.delete<Object?>('$base/team-share', options: _opts());
+      if (!_ok(r)) return (share: null, error: _msg(r.data, 'تعذّر الحفظ'));
+      return (share: FieldTeamShare.fromJson(_map(r.data)), error: null);
+    } catch (e) {
+      _log('team-share stop', e);
+      return (share: null, error: _errOf(e, 'تعذّر الحفظ'));
     }
   }
 
@@ -1793,7 +1888,7 @@ class FieldCheckSettings {
 
 /// ردّ الإعدادات: الإعدادات، وحال «تنبيه المشترك» (التلقائيّ يحتاجه مفعّلاً بموافقتي/تلقائيّ)، ومن يعدّلها.
 class FieldCheckSettingsData {
-  const FieldCheckSettingsData({required this.settings, this.alertsEnabled, this.alertsMode, this.canEdit = false});
+  const FieldCheckSettingsData({required this.settings, this.alertsEnabled, this.alertsMode, this.canEdit = false, this.team});
 
   static FieldCheckSettingsData fromJson(Map<String, dynamic> j) {
     final a = j['alerts'];
@@ -1803,6 +1898,7 @@ class FieldCheckSettingsData {
       alertsEnabled: am == null ? null : _bool(am['enabled']),
       alertsMode: am == null ? null : _str(am['mode']),
       canEdit: _bool(j['can_edit']),
+      team: FieldTeamRef.fromJson(j['team']),
     );
   }
 
@@ -1810,6 +1906,9 @@ class FieldCheckSettingsData {
   final bool? alertsEnabled;
   final String? alertsMode;
   final bool canEdit;
+
+  /// «فريق واحد لكلّ صفحاتك»: الإعدادات من صفحة الفريق (الصفحة تستخدم فريق غيرها) ⇒ تُعدَّل من هناك.
+  final FieldTeamRef? team;
 
   /// التلقائيّ يعمل؟ «تنبيه المشترك» مفعّلٌ بوضعٍ غير «يدويّ» (المحرّك لا يتابع الحالات فيه). null = لا نعرف.
   bool? get alertsReady => alertsEnabled == null ? null : (alertsEnabled! && alertsMode != 'manual');

@@ -92,7 +92,8 @@ class _FieldCheckSettingsCardState extends State<FieldCheckSettingsCard> {
     final d = _data;
     if (d == null) return;
     if (!d.canEdit) {
-      fieldLockedTap(context, kFieldNeedAdmin);
+      // الإعدادات من صفحة الفريق (الصفحة تستخدم فريق غيرها) ⇒ سببها اسم تلك الصفحة، وإلّا «للمدير وحده»
+      fieldLockedTap(context, fieldAdminReason(d.team));
       return;
     }
     final saved = await showFieldSheet<FieldCheckSettingsData>(context, FieldCheckSettingsSheet(data: d));

@@ -183,10 +183,24 @@ class _FieldTeamScreenState extends State<FieldTeamScreen> {
               onOpen: _openTask,
               onNew: _newTask,
             ),
+          // «فريق واحد لكلّ صفحاتك»: صفحةٌ تستخدم فريق غيرها لا تدير الفريق ولا الأنواع هنا (canAdminHere) — وسببها اسم صفحة الفريق
           _Tab.staff => FieldStaffTab(
-              key: const ValueKey('field-tab-staff'), tick: _tick, onChanged: _changed, onRefresh: _refresh, canAdmin: s.canAdmin),
+              key: const ValueKey('field-tab-staff'),
+              tick: _tick,
+              onChanged: _changed,
+              onRefresh: _refresh,
+              canAdmin: s.canAdminHere,
+              team: s.team,
+              ownCount: s.team == null ? s.staffCount : 0,
+            ),
           _Tab.types => FieldTypesTab(
-              key: const ValueKey('field-tab-types'), tick: _tick, onChanged: _changed, onRefresh: _refresh, canAdmin: s.canAdmin),
+              key: const ValueKey('field-tab-types'),
+              tick: _tick,
+              onChanged: _changed,
+              onRefresh: _refresh,
+              canAdmin: s.canAdminHere,
+              team: s.team,
+            ),
         },
       ),
     ]);

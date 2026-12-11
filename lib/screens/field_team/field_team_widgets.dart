@@ -59,6 +59,38 @@ void fieldLockedTap(BuildContext context, String reason) {
     ..showSnackBar(SnackBar(content: Text(reason), behavior: SnackBarBehavior.floating));
 }
 
+/// «فريق واحد لكلّ صفحاتك» (١١ ديسمبر): اسم الصفحة كما يُعرض (الخادم يسمّيها «الشركة — يوزر المدير»؛ بلا اسم ⇒ «صفحتك الأخرى»).
+String fieldTeamName(FieldTeamRef t) => (t.label ?? '').trim().isEmpty ? tl('صفحتك الأخرى') : t.label!.trim();
+
+/// سبب قفل إدارة الفريق والأنواع والإعدادات: الصفحة تستخدم فريق غيرها (حتى المدير لا يديرها هنا)، وإلّا «للمدير وحده».
+String fieldAdminReason(FieldTeamRef? team) => team != null ? tl('تُدار من صفحة الفريق «{0}»', [fieldTeamName(team)]) : kFieldNeedAdmin;
+
+/// العدد بتمييزه: شخص واحد · شخصان · ٣ أشخاص · ١١ شخصاً · ١٠٠ شخص.
+String fieldPeopleText(int? n) {
+  final v = (n ?? 0) < 0 ? 0 : (n ?? 0);
+  if (v == 0) return tl('لا أحد بعد');
+  if (v == 1) return tl('شخص واحد');
+  if (v == 2) return tl('شخصان');
+  final m = v % 100;
+  if (m >= 3 && m <= 10) return tl('{0} أشخاص', [v]);
+  return m >= 11 ? tl('{0} شخصاً', [v]) : tl('{0} شخص', [v]);
+}
+
+/// سطرٌ ظاهر في صفحةٍ تستخدم فريق غيرها: لماذا الإدارة مقفلةٌ هنا (لا يكفي أن يقولها القفل عند الضغط).
+class FieldSharedNote extends StatelessWidget {
+  const FieldSharedNote({super.key, required this.team, required this.what});
+  final FieldTeamRef team;
+
+  /// ما الذي يأتي من صفحة الفريق («أنواع المهامّ وإعدادات الفحص»).
+  final String what;
+
+  @override
+  Widget build(BuildContext context) => FieldNote(
+        icon: LucideIcons.link2300,
+        text: tl('{0} من صفحة الفريق «{1}» — تُعدَّل من هناك.', [what, fieldTeamName(team)]),
+      );
+}
+
 /// أوّل حرفين من الاسم (أحمد علي ⇒ أع).
 String fieldInitials(String name) {
   final w = name.trim().split(RegExp(r'\s+')).where((x) => x.isNotEmpty).take(2).map((x) => x.characters.first).join();

@@ -14,6 +14,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import 'field_team_qr.dart';
+import 'field_team_share.dart';
 import 'field_team_widgets.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -21,13 +22,28 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// «الفريق» (الموقع StaffTab): رمز رابط تطبيق الفريق، والأشخاص بحال كلٍّ منهم (نشِطٌ الآن · آخر ظهور · موقوف) ومهامّه الجارية،
 /// والإضافة (حسابٌ ميدانيّ مستقلّ يُحسب من حدّ الموظّفين، أو موظّفٌ موجود بحسابه نفسه)، والتعديل وكلمة المرور والحذف.
 class FieldStaffTab extends StatefulWidget {
-  const FieldStaffTab({super.key, required this.tick, required this.onChanged, required this.onRefresh, this.canAdmin = true});
+  const FieldStaffTab({
+    super.key,
+    required this.tick,
+    required this.onChanged,
+    required this.onRefresh,
+    this.canAdmin = true,
+    this.team,
+    this.ownCount = 0,
+  });
   final int tick;
   final VoidCallback onChanged;
   final Future<void> Function() onRefresh;
 
-  /// إدارة الفريق (الإضافة والتعديل وكلمات المرور والحذف والإيقاف) — مدير الصفحة وحده (٢٦ نوفمبر: الموظّف يرى ويقرأ الحركات).
+  /// إدارة الفريق (الإضافة والتعديل وكلمات المرور والحذف والإيقاف) — مدير الصفحة وحده (٢٦ نوفمبر: الموظّف يرى ويقرأ الحركات)،
+  /// وفي صفحةٍ لها فريقها (١١ ديسمبر: التي تستخدم فريق غيرها تُدار من صفحة الفريق).
   final bool canAdmin;
+
+  /// «فريق واحد لكلّ صفحاتك»: الصفحة تستخدم فريق هذه الصفحة الأخرى ⇒ القائمة قائمته، وسبب القفل اسمها.
+  final FieldTeamRef? team;
+
+  /// عدد أشخاص فريق هذه الصفحة نفسها (٠ للمستعيرة) — لتأكيد «استخدم هذا الفريق».
+  final int ownCount;
 
   @override
   State<FieldStaffTab> createState() => _FieldStaffTabState();
@@ -145,6 +161,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.huge),
         children: [
+          FieldTeamShareCard(tick: widget.tick, ownCount: widget.ownCount, onChanged: widget.onChanged),
           const FieldTeamLinkCard(),
           const SizedBox(height: Sp.md),
           FieldTeamMovesCard(key: ValueKey('field-moves-${widget.tick}'), onOpen: (id, name) => unawaited(_moves(id, name))),
@@ -170,7 +187,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
                 key: const ValueKey('field-staff-add-locked'),
                 icon: LucideIcons.lock300,
                 label: tl('إضافة للفريق'),
-                onTap: () => fieldLockedTap(context, kFieldNeedAdmin),
+                onTap: () => fieldLockedTap(context, fieldAdminReason(widget.team)),
               ),
           ]),
           const SizedBox(height: Sp.md),
@@ -188,8 +205,10 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
             FieldCenterState(
               key: ValueKey('field-staff-empty'),
               icon: LucideIcons.users300,
-              title: tl('لا أحد في الفريق بعد'),
-              sub: tl('أضف حساباً ميدانيّاً جديداً (يُحسب من حدّ الموظّفين في باقتك) أو أحد موظّفيك'),
+              title: widget.team != null ? tl('لا أحد في الفريق المشترك بعد') : tl('لا أحد في الفريق بعد'),
+              sub: widget.team != null
+                  ? tl('أضِف الأشخاص من صفحة الفريق «{0}»', [fieldTeamName(widget.team!)])
+                  : tl('أضف حساباً ميدانيّاً جديداً (يُحسب من حدّ الموظّفين في باقتك) أو أحد موظّفيك'),
             )
           else
             for (final s in items) ...[
@@ -198,6 +217,7 @@ class _FieldStaffTabState extends State<FieldStaffTab> {
                 now: now,
                 toggling: _toggling == s.id,
                 canAdmin: widget.canAdmin,
+                lockReason: fieldAdminReason(widget.team),
                 onToggle: _toggling != null || !widget.canAdmin ? null : (v) => unawaited(_toggle(s, v)),
                 onEdit: () => unawaited(_edit(s)),
                 onPassword: () => unawaited(_password(s)),
@@ -286,6 +306,7 @@ class _StaffCard extends StatelessWidget {
     required this.onDelete,
     required this.onMoves,
     this.canAdmin = true,
+    this.lockReason,
   });
   final FieldStaff staff;
   final DateTime now;
@@ -296,6 +317,9 @@ class _StaffCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onMoves;
   final bool canAdmin;
+
+  /// سبب قفل «إدارة الحساب» (الصفحة تستخدم فريق غيرها، أو «للمدير وحده»).
+  final String? lockReason;
 
   @override
   Widget build(BuildContext context) {
@@ -382,7 +406,7 @@ class _StaffCard extends StatelessWidget {
               key: ValueKey('field-staff-admin-locked-${s.id}'),
               icon: LucideIcons.lock300,
               label: tl('إدارة الحساب'),
-              onTap: () => fieldLockedTap(context, kFieldNeedAdmin),
+              onTap: () => fieldLockedTap(context, lockReason ?? kFieldNeedAdmin),
             ),
         ]),
       ]),

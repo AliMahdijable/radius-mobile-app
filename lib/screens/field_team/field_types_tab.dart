@@ -20,13 +20,16 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// يربط أنواعاً من تذاكر المشتركين فتصير كلّ تذكرةٍ منها مهمّة — تُسند فوراً لشخصه (تلقائيّ) أو تنتظر إسنادك (يدويّ). كلّ نوع تذكرةٍ
 /// يُربط بنوعٍ واحد: المأخوذ بنوعٍ آخر يظهر مقفلاً باسم صاحبه.
 class FieldTypesTab extends StatefulWidget {
-  const FieldTypesTab({super.key, required this.tick, required this.onChanged, required this.onRefresh, this.canAdmin = true});
+  const FieldTypesTab({super.key, required this.tick, required this.onChanged, required this.onRefresh, this.canAdmin = true, this.team});
   final int tick;
   final VoidCallback onChanged;
   final Future<void> Function() onRefresh;
 
-  /// إضافة الأنواع وتعديلها وحذفها — مدير الصفحة وحده (٢٦ نوفمبر: الموظّف يراها مقفلةً بمكانها).
+  /// إضافة الأنواع وتعديلها وحذفها — مدير الصفحة وحده (٢٦ نوفمبر: الموظّف يراها مقفلةً بمكانها)، وفي صفحةٍ لها فريقها.
   final bool canAdmin;
+
+  /// «فريق واحد لكلّ صفحاتك»: الأنواع والإعدادات من صفحة الفريق هذه ⇒ سطرٌ ظاهر، وسبب القفل اسمها.
+  final FieldTeamRef? team;
 
   @override
   State<FieldTypesTab> createState() => _FieldTypesTabState();
@@ -125,6 +128,10 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.huge),
         children: [
+          if (widget.team != null) ...[
+            FieldSharedNote(key: const ValueKey('field-types-shared-note'), team: widget.team!, what: tl('أنواع المهامّ وإعدادات الفحص')),
+            const SizedBox(height: Sp.md),
+          ],
           FieldCard(
             key: const ValueKey('field-types-flow'),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -176,7 +183,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
                 key: const ValueKey('field-type-add-locked'),
                 icon: LucideIcons.lock300,
                 label: tl('نوع جديد'),
-                onTap: () => fieldLockedTap(context, kFieldNeedAdmin),
+                onTap: () => fieldLockedTap(context, fieldAdminReason(widget.team)),
               ),
           ]),
           const SizedBox(height: Sp.md),
@@ -204,6 +211,7 @@ class _FieldTypesTabState extends State<FieldTypesTab> {
                 catLabel: _catLabel,
                 person: t.isAuto ? _staffById(t.defaultStaffId) : null,
                 canAdmin: widget.canAdmin,
+                lockReason: fieldAdminReason(widget.team),
                 onEdit: () => unawaited(_edit(t)),
                 onDelete: () => unawaited(_delete(t)),
               ),
@@ -223,8 +231,12 @@ class _TypeCard extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.canAdmin = true,
+    this.lockReason,
   });
   final bool canAdmin;
+
+  /// سبب قفل «تعديل» (الصفحة تستخدم فريق غيرها، أو «للمدير وحده»).
+  final String? lockReason;
   final FieldType type;
   final String Function(String key) catLabel;
   final FieldStaff? person;
@@ -315,7 +327,7 @@ class _TypeCard extends StatelessWidget {
               key: ValueKey('field-type-locked-${t.id}'),
               icon: LucideIcons.lock300,
               label: tl('تعديل'),
-              onTap: () => fieldLockedTap(context, kFieldNeedAdmin),
+              onTap: () => fieldLockedTap(context, lockReason ?? kFieldNeedAdmin),
             ),
         ]),
       ]),
