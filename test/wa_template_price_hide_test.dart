@@ -6,7 +6,15 @@ import 'package:rad_mysvcs/api/whatsapp_api.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/whatsapp/template_defaults.dart';
 
-Subscriber _sub({double? price, double? discount, String? notes}) => Subscriber(
+Subscriber _sub({
+  double? price,
+  double? discount,
+  String? notes,
+  bool fixed = false,
+  bool reprice = false,
+  double? base,
+}) =>
+    Subscriber(
       username: 'u1@x',
       firstname: 'علي',
       lastname: 'حسن',
@@ -14,6 +22,9 @@ Subscriber _sub({double? price, double? discount, String? notes}) => Subscriber(
       price: price,
       discount: discount,
       notes: notes,
+      isFixedPrice: fixed,
+      needsRepricing: reprice,
+      basePackagePrice: base,
     );
 
 const _info = '📋 معلومات اشتراكك\n\nمرحباً {subscriber_name} 👋\n\n👤 اسم المستخدم: {username}\n📦 الباقة: {package_name}\n'
@@ -44,7 +55,47 @@ void main() {
     final out = WhatsAppApi.renderForSubscriber(tpl, _sub(notes: '-5000'));
     expect(out, 'الباقة: Basic\nالخصم: 0\nالدين: 5,000');
     final known = WhatsAppApi.renderForSubscriber(tpl, _sub(price: 30000, discount: 5000, notes: '-5000'));
-    expect(known, 'الباقة: Basic\nبعد الخصم: 30,000\nالخصم: 5,000\nالدين: 5,000');
+    expect(known, 'الباقة: Basic\nبعد الخصم: 25,000\nالخصم: 5,000\nالدين: 5,000');
+  });
+
+  // ١١ ديسمبر — المالك (لقطة «إشعار التفعيل» من بطاقة المشترك): «السعر 45,000 · وبخصم قدره 5,000 · ليصبح سعر الاشتراك 45,000».
+  // كان {discounted_price} = سعر الباقة نفسه. الآن كالخادم: السعر − الخصم، وصاحب الثابت الساري = الثابت بلا خصم.
+  group('السعر بعد الخصم', () {
+    const tpl = 'السعر {package_price} وبخصم قدره {discount_amount} ليصبح سعر الاشتراك {discounted_price}';
+
+    test('مشتركٌ عليه خصم ⇒ السعر ناقص الخصم (لقطة المالك)', () {
+      expect(WhatsAppApi.renderForSubscriber(tpl, _sub(price: 45000, discount: 5000)),
+          'السعر 45,000 وبخصم قدره 5,000 ليصبح سعر الاشتراك 40,000');
+    });
+
+    test('بلا خصم ⇒ بعد الخصم = السعر والخصم 0', () {
+      for (final d in <double?>[null, 0]) {
+        expect(WhatsAppApi.renderForSubscriber(tpl, _sub(price: 45000, discount: d)),
+            'السعر 45,000 وبخصم قدره 0 ليصبح سعر الاشتراك 45,000', reason: 'discount=$d');
+      }
+    });
+
+    test('صاحب سعرٍ ثابتٍ ساري ⇒ الثابت، والخصم 0 (الخادم يلغيه معه)', () {
+      expect(
+          WhatsAppApi.renderForSubscriber(tpl, _sub(price: 30000, discount: 5000, fixed: true, base: 45000)),
+          'السعر 30,000 وبخصم قدره 0 ليصبح سعر الاشتراك 30,000');
+    });
+
+    test('ثابتٌ تغيّرت باقته ⇒ الطبيعيّ يسري: سعر الباقة الطبيعيّ ناقص الخصم', () {
+      expect(
+          WhatsAppApi.renderForSubscriber(
+              tpl, _sub(price: 30000, discount: 5000, fixed: true, reprice: true, base: 45000)),
+          'السعر 45,000 وبخصم قدره 5,000 ليصبح سعر الاشتراك 40,000');
+    });
+
+    test('خصمٌ أكبر من السعر ⇒ صفر لا سالب', () {
+      expect(WhatsAppApi.renderForSubscriber(tpl, _sub(price: 4000, discount: 5000)),
+          'السعر 4,000 وبخصم قدره 5,000 ليصبح سعر الاشتراك 0');
+    });
+
+    test('بلا سعر ⇒ يُحذف السطر كلّه كما كان (لا «0» ولا خصمٌ معلّق)', () {
+      expect(WhatsAppApi.renderForSubscriber('أ\n$tpl\nب', _sub(discount: 5000)), 'أ\nب');
+    });
   });
 
   test('القوالب الافتراضيّة الثلاثة بالسعر: لا «0» ولا سطرٌ فارغٌ مزدوج حين لا سعر', () {
