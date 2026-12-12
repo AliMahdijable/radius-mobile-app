@@ -279,13 +279,11 @@ class _Block extends StatelessWidget {
   }
 }
 
-/* ───────────────────────── ١) هنت الرئيسيّة ───────────────────────── */
+/* ───────────────────────── ١) حبّة الرئيسيّة + ورقتها ───────────────────────── */
 
-class ScheduledHintCard extends StatelessWidget {
-  const ScheduledHintCard({super.key, this.onOpenAll});
-
-  /// «الكلّ» ⇒ شاشة الرسائل المجدولة.
-  final VoidCallback? onOpenAll;
+/// حبّةٌ صغيرة بجانب «واتساب متصل» بالرئيسيّة: رمز الجدولة وعدد ما يعمل — الضغطة تفتح ورقة الرسائل المجدولة من الأسفل.
+class ScheduledChip extends StatelessWidget {
+  const ScheduledChip({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -295,54 +293,90 @@ class ScheduledHintCard extends StatelessWidget {
       builder: (context, list, _) {
         final shown = [for (final s in list ?? const <SchedSummary>[]) if (s.state != SchedState.off) s];
         if (shown.isEmpty) return const SizedBox.shrink();
-        final now = SchedHintState.clock();
+        final paused = shown.any((s) => s.state == SchedState.paused || s.state == SchedState.skipNext);
         return Padding(
-          padding: const EdgeInsets.only(bottom: Sp.md),
-          child: Container(
-            key: const ValueKey('sched-hint'),
-            decoration: Look.decor(BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(R.card),
-              border: Border.all(color: AppColors.border),
-            )),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.xxs),
-                  child: Row(
-                    children: [
-                      Icon(LucideIcons.calendarClock300, size: 18, color: AppColors.textMid),
-                      const SizedBox(width: Sp.sm),
-                      Expanded(
-                        child: Text(tl('الرسائل المجدولة'),
-                            maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.labelBold(color: AppColors.textMid)),
-                      ),
-                      if (onOpenAll != null)
-                        InkWell(
-                          key: const ValueKey('sched-hint-all'),
-                          onTap: onOpenAll,
-                          borderRadius: BorderRadius.circular(R.sm),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: Sp.xs, vertical: Sp.xxs),
-                            child: Text(tl('الكلّ'), style: AppType.labelBold(color: AppColors.brand)),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                for (var i = 0; i < shown.length; i++) ...[
-                  if (i > 0) Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
-                  _HintRow(s: shown[i], now: now),
+          padding: const EdgeInsetsDirectional.only(end: 6),
+          child: GestureDetector(
+            key: const ValueKey('sched-chip'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showScheduledListSheet(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceInput,
+                borderRadius: BorderRadius.circular(R.pill),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.calendarClock300, size: 13, color: paused ? AppColors.warning : AppColors.textMid),
+                  const SizedBox(width: 5),
+                  Text('${shown.length}', style: AppType.microBold(color: AppColors.textHi)),
                 ],
-                const SizedBox(height: Sp.xs),
-              ],
+              ),
             ),
           ),
         );
       },
     );
   }
+}
+
+/// ورقة «الرسائل المجدولة»: سطرٌ لكلّ جدولةٍ تعمل (متى تخرج أوّل رسالة ولكم مشترك) — السطر يفتح ورقة إدارتها.
+Future<void> showScheduledListSheet(BuildContext context) {
+  return showAppSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: AppColors.scrim,
+    builder: (ctx) {
+      final now = SchedHintState.clock();
+      final list = [for (final s in SchedHintState.data.value ?? const <SchedSummary>[]) if (s.state != SchedState.off) s];
+      return DesignSheet(
+        key: const ValueKey('sched-list-sheet'),
+        header: SheetHeaderBar(
+          icon: LucideIcons.calendarClock300,
+          title: tl('الرسائل المجدولة'),
+          subtitle: tl('تصل مشتركيك وحدها في أوقاتها'),
+          tint: AppColors.textMid,
+          tintBg: AppColors.surfaceInput,
+          onClose: () => Navigator.of(ctx).maybePop(),
+        ),
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(R.lg),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: [
+                  for (var i = 0; i < list.length; i++) ...[
+                    if (i > 0) Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
+                    _HintRow(s: list[i], now: now),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: Sp.sm),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('sched-list-all'),
+                onPressed: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => SchedulesV2Screen(items: list))),
+                icon: Icon(LucideIcons.calendarClock300, size: 16, color: AppColors.brand),
+                label: Text(tl('كلّ الجدولات وإعداداتها'), style: AppType.labelBold(color: AppColors.brand)),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class _HintRow extends StatelessWidget {

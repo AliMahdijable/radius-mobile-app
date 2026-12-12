@@ -968,11 +968,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (openWa == true && mounted) await _openWhatsApp();
   }
 
-  /// «الكلّ» بهنت الرسائل المجدولة ⇒ الشاشة الجديدة (مقترح ١٢ ديسمبر).
-  void _openSchedulesV2(BuildContext context) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SchedulesV2Screen(items: SchedHintState.data.value ?? const [])));
-  }
-
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
@@ -1258,7 +1253,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         onOpen: widget.onOpenSubscribers,
                       ).animate().fadeIn(duration: const Duration(milliseconds: 280)),
                     const SizedBox(height: Sp.md),
-                    if (!MergedMode.active.value) ScheduledHintCard(onOpenAll: () => _openSchedulesV2(context)),
                     // «قصص الميزات» (٧ ديسمبر): بعد الأرقام — لا شيء ولا مساحة بلا قصص
                     if (!MergedMode.active.value) const FeatureStoriesRow(),
                     // ٢٤ أكتوبر (إعادة تصميم الحاسبة): «التجديدات القادمة» بجانب «توزيع المشتركين» — عمل الوكيل
@@ -1332,8 +1326,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     const SizedBox(height: Sp.md),
                     if (walletSection != null) walletSection,
                     const SizedBox(height: Sp.md),
-                    // «الرسائل المجدولة» (مقترح ١٢ ديسمبر): متى تخرج أوّل رسالةٍ مجدولة ولكم مشترك — لا شيء ولا مساحة بلا جدولةٍ تعمل
-                    if (!MergedMode.active.value) ScheduledHintCard(onOpenAll: () => _openSchedulesV2(context)),
                     // «قصص الميزات» (٧ ديسمبر — المالك اختار «القصص»): بعد الرصيد والمدينين — لا شيء ولا مساحة بلا قصص
                     if (!MergedMode.active.value) const FeatureStoriesRow(),
                     if (moneyTabs != null)
@@ -1765,6 +1757,9 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
                             ),
                             const SizedBox(width: 6),
                           ],
+                          // «الرسائل المجدولة» (مقترح ١٢ ديسمبر — المالك: «فد رمز ينقره ويفتحله بوب مودل من الاسفل»): حبّةٌ صغيرة
+                          // تفتح ورقة الجدولات — لا شيء ولا مساحة بلا جدولةٍ تعمل.
+                          if (!MergedMode.active.value) const ScheduledChip(),
                           // Pro البند ٤: تنبيه الاشتراك (لا يظهر إلّا قرب الانتهاء).
                           if (showSubscription) const SubscriptionChip(),
                         ],

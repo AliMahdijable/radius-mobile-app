@@ -215,13 +215,22 @@ void main() {
       await _shot(t, '1_home_before', d);
     });
 
-    shots('بعد: الرئيسيّة بالهنت', d, (t) async {
+    shots('بعد: الرئيسيّة بالحبّة', d, (t) async {
       await up();
       await pumpVisual(t, d, home: (_) => const DashboardScreen());
       await settle(t, seconds: 4);
-      await _fit(t, d);
-      expect(find.byKey(const ValueKey('sched-hint')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sched-chip')), findsOneWidget);
       await _shot(t, '2_home_after', d);
+    });
+
+    shots('بعد: ورقة الرسائل المجدولة من الحبّة', d, (t) async {
+      await up();
+      await pumpVisual(t, d, home: (_) => const DashboardScreen());
+      await settle(t, seconds: 4);
+      await t.tap(find.byKey(const ValueKey('sched-chip')));
+      await settle(t, seconds: 2);
+      expect(find.byKey(const ValueKey('sched-list-sheet')), findsOneWidget);
+      await _shot(t, '2b_home_sheet', d);
     });
 
     shots('قبل: شاشة الجدولة', d, (t) async {
