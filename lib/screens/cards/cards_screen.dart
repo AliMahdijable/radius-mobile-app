@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/cards_api.dart';
+import '../../api/employee_sections_api.dart';
 import '../../core/util/bidi.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/design_sheet.dart';
@@ -82,6 +83,12 @@ class _CardsScreenState extends State<CardsScreen> {
   /// الوظيفة تولّد السلسلة المشتراة خلال ثوانٍ: إغلاقٌ مبكّر قبلها ⇒ قراءةٌ ثانية بعد قليل.
   Timer? _lateRefresh;
 
+  /// «يظهر لموظّفيك» (١٣ ديسمبر — المالك: «ميزه الكارتات خلي المدير يكدر يخفيها ويظهرها للموظفين»؛ الخادم
+  /// server/employeeSections.js): لصاحب الحساب وحده وصفحته المفتوحة (لا «كل الشركات» للعرض). null = لم تُقرأ بعد أو خادمٌ لا يعرف
+  /// الميزة ⇒ لا يُعرض المفتاح. المطفأ يُخفي القسم عن كلّ موظّفي الصفحة (من لوحتهم وقائمتهم، ويرفض الخادم مساراته لهم).
+  bool? _empHidden;
+  bool _empBusy = false;
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +96,7 @@ class _CardsScreenState extends State<CardsScreen> {
     if (MergedSection.routeKeyOf(context) == null) _setSummary(CardsState.lastSummary);
     _load();
     _loadPurchase();
+    _loadEmpSections();
     unawaited(OrderPrefs.loadTri(OrderPrefs.listKey('cards-stock'), cardStockSort).then((v) {
       if (mounted && v != null) setState(() => _stockSort = v);
     }));
@@ -105,6 +113,39 @@ class _CardsScreenState extends State<CardsScreen> {
     if (_viewOnly) return;
     final o = await CardsApi.purchaseOptions();
     if (mounted) setState(() => _purchase = o);
+  }
+
+  Future<void> _loadEmpSections() async {
+    if (PermissionsService.isEmployee || _viewOnly) return;
+    final v = await EmployeeSectionsApi.cardsHidden();
+    if (mounted) setState(() => _empHidden = v);
+  }
+
+  /// [show]: قيمة المفتاح (يظهر لهم؟). الحفظ يفشل ⇒ يرجع المفتاح كما كان ويُقال السبب.
+  Future<void> _setEmpVisible(bool show) async {
+    if (_empBusy || _empHidden == null) return;
+    final before = _empHidden;
+    setState(() {
+      _empBusy = true;
+      _empHidden = !show;
+    });
+    final err = await EmployeeSectionsApi.setCardsHidden(!show);
+    if (!mounted) return;
+    setState(() {
+      _empBusy = false;
+      if (err != null) _empHidden = before;
+    });
+    showSheetSnack(
+      context,
+      err ?? (show ? tl('«الكارتات» ظاهرةٌ لموظّفيك الآن') : tl('أُخفيت «الكارتات» عن موظّفيك')),
+      isError: err != null,
+    );
+  }
+
+  Widget? _empRow() {
+    final h = _empHidden;
+    if (h == null || PermissionsService.isEmployee || _viewOnly) return null;
+    return _EmpVisibilityRow(hidden: h, busy: _empBusy, onChanged: _setEmpVisible);
   }
 
   Future<void> _openPurchase() async {
@@ -271,6 +312,10 @@ class _CardsScreenState extends State<CardsScreen> {
             const SizedBox(height: Sp.md),
             _PurchaseButton(onTap: _openPurchase),
           ],
+          if (_empRow() case final row?) ...[
+            const SizedBox(height: Sp.md),
+            row,
+          ],
         ],
       );
     }
@@ -312,6 +357,10 @@ class _CardsScreenState extends State<CardsScreen> {
               if (_purchase.enabled) ...[
                 const SizedBox(height: Sp.md),
                 _PurchaseButton(onTap: _openPurchase),
+              ],
+              if (_empRow() case final row?) ...[
+                const SizedBox(height: Sp.md),
+                row,
               ],
               // ايرث لنك: قراءةٌ لم تكتمل (سقف الكروت/المهلة) تُقال — كالويب.
               if (s.partial) ...[
@@ -934,6 +983,58 @@ class _StateCard extends StatelessWidget {
 }
 
 /// «شراء كارتات» — صفٌّ بعرض الشاشة تحت العدد الإجماليّ: أيقونة السلّة، العنوان، «من رصيدك في الساس»، وسهم.
+/// «يظهر لموظّفيك» — مفتاحٌ لصاحب الحساب: المطفأ يُخفي «الكارتات» عن كلّ موظّفي الصفحة (الخادم يُخفيها من لوحتهم ويرفض مساراتها).
+class _EmpVisibilityRow extends StatelessWidget {
+  const _EmpVisibilityRow({required this.hidden, required this.busy, required this.onChanged});
+
+  final bool hidden;
+  final bool busy;
+
+  /// القيمة الجديدة: يظهر لهم؟
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return Container(
+      key: const ValueKey('cards-emp-visibility'),
+      padding: const EdgeInsetsDirectional.fromSTEB(Sp.lg, 10, Sp.md, 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(R.lg),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Icon(hidden ? LucideIcons.eyeOff300 : LucideIcons.users300, size: 18, color: AppColors.textMid),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tl('يظهر لموظّفيك'), style: AppType.bodyBold(color: AppColors.textHi)),
+                const SizedBox(height: 2),
+                Text(
+                  hidden
+                      ? tl('مخفيٌّ عن كلّ موظّفيك — لا يرونه في القائمة ولا في الرئيسيّة')
+                      : tl('أطفئه ليختفي قسم «الكارتات» عن كلّ موظّفيك'),
+                  style: AppType.muted(color: AppColors.textMid),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch.adaptive(
+            key: const ValueKey('cards-emp-visible-switch'),
+            value: !hidden,
+            onChanged: busy ? null : onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PurchaseButton extends StatelessWidget {
   const _PurchaseButton({required this.onTap});
   final VoidCallback onTap;
