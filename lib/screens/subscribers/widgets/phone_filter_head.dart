@@ -120,7 +120,7 @@ class PhoneFilterHeadButton extends StatelessWidget {
                       PhoneFilters.short(v),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.muted(color: AppColors.brandOnSoft).copyWith(fontSize: 12, fontWeight: FontWeight.w700),
+                      style: AppType.muted(color: AppColors.brandOnSoft).copyWith(fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
