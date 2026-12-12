@@ -33,6 +33,8 @@ abstract final class SubscriberContactsIndex {
   static String? _openKey;
   static DateTime? _at;
   static bool _ok = false;
+  static bool _known = false;
+  static bool _busy = false;
   static Future<void>? _running;
   static int _gen = 0;
 
@@ -43,6 +45,13 @@ abstract final class SubscriberContactsIndex {
   /// بديل الجلب بالاختبارات مع «رقم الإرسال» (يغلب [debugFetch]).
   @visibleForTesting
   static Future<({Map<String, String> wa2, Set<String> primary})?> Function()? debugFetchAll;
+
+  /// الأرقام الثانية للصفحة المفتوحة معروفة؟ — جُلبت بنجاحٍ مرّةً بهذه الجلسة (فشلُ تجديدٍ لاحق يُبقي آخر ما عُرف). قبلها «لا رقم
+  /// ثانٍ له» ليس حكماً: فلتر «رقم الهاتف» لا يعدّ ولا يُختار حتى تُعرف (PhoneFilters.ready) — وإلّا عُدّ صاحب الرقم الثاني «بلا رقم».
+  static bool get known => _known && Sees.phones;
+
+  /// جلبٌ جارٍ الآن — لسطر «جارٍ الجلب» بدل «تعذّر» حين لم تُعرف بعد.
+  static bool get loading => _busy;
 
   /// صفٌّ من الصفحة المفتوحة؟ خارج «كل الشركات» كلّ صفّ؛ وفيها مفتاح المفتوحة أو صفٌّ بلا مفتاح (للمفتوحة صراحةً — MergedOps.pinned).
   static bool _isOpen(Subscriber s) {
@@ -123,6 +132,7 @@ abstract final class SubscriberContactsIndex {
 
   static Future<void> _load() async {
     final gen = _gen;
+    _busy = true;
     String? open;
     Map<String, String>? m;
     Set<String> primary = const {};
@@ -140,14 +150,22 @@ abstract final class SubscriberContactsIndex {
       m = null;
     }
     if (gen != _gen) return; // جلسةٌ أخرى بدأت أثناءه
+    _busy = false;
     _at = DateTime.now();
     _ok = m != null;
-    if (m == null) return; // يبقى آخر ما عُرف
+    if (m == null) {
+      // يبقى آخر ما عُرف؛ وإن لم يُعرف شيءٌ بعد فالسطر «جارٍ الجلب» يصير «تعذّر» (من يستمع يُعاد بناؤه)
+      if (!_known) version.value++;
+      return;
+    }
+    final first = !_known;
+    _known = true;
     final changed = open != _openKey || !mapEquals(m, _wa2) || !setEquals(primary, _primary);
     _wa2 = m;
     _primary = primary;
     _openKey = open;
-    if (changed) version.value++;
+    // [first]: صارت معروفة (ولو كانت فارغة) ⇒ فلتر «رقم الهاتف» يُتاح بعدّه
+    if (changed || first) version.value++;
   }
 
   /// ما حفظته ورقة الأرقام أو جلبته شاشة المشترك — يظهر بالجدول والبحث فوراً (لا ينتظر التجديد).
@@ -180,9 +198,12 @@ abstract final class SubscriberContactsIndex {
     _running = null;
     _at = null;
     _ok = false;
+    _busy = false;
     _openKey = null;
     _primary = const {};
-    if (_wa2.isNotEmpty) {
+    final was = _known;
+    _known = false;
+    if (_wa2.isNotEmpty || was) {
       _wa2 = const {};
       version.value++;
     }

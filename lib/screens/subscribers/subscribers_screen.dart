@@ -38,6 +38,7 @@ import '../../services/known_slow_list.dart';
 import '../../services/permissions_service.dart';
 import '../../services/provider_service.dart';
 import '../../services/subscriber_contacts_index.dart';
+import '../../services/phone_filter.dart';
 import '../../services/subscriber_events.dart';
 import '../../services/subscriber_usage_store.dart';
 import '../../services/subscriber_uplink.dart';
@@ -69,6 +70,7 @@ import 'widgets/debt_age.dart';
 import 'sheets/location_sheets.dart';
 import 'widgets/subscriber_card_v3.dart';
 import 'widgets/message_exclusion_card.dart';
+import 'widgets/phone_filter_head.dart';
 import 'widgets/subscriber_table_row.dart';
 import 'widgets/detail_pane_observer.dart';
 import 'widgets/subscriber_columns.dart';
@@ -1493,6 +1495,23 @@ class _SubscribersScreenState extends State<SubscribersScreen>
   bool get _appFilterShown =>
       AppStatusStore.current.value.enabled && !_big && !(_all.isNotEmpty && _all.first.companyKey != null);
 
+  // «رقم الهاتف» (١٢ ديسمبر — المالك: «فلتره معرفة اي مشترك لديه رقم وايهم ما لديه ولاتنسنى الرقم الثاني»): لديه رقم · بلا رقم · لديه
+  // رقم ثانٍ — رقم الشركة والرقم الثاني عندنا معاً (lib/services/phone_filter.dart). للقائمة الكاملة للصفحة المفتوحة ولمن يرى الهواتف:
+  // الكبير صفحةٌ من الساس، و«كل الشركات» أرقامها الثانية لا تُجلب لغير المفتوحة — فلا عدّ يُوثق به هناك.
+  // الهاتف: قسمٌ بورقة «تصفية القائمة». الحاسبة: زرٌّ برأس عمود «الهاتف» نفسه ⇒ يتبع ظهور العمود (من أخفاه من «الأعمدة» لا فلتر له).
+  PhoneFilter? _phoneFilter;
+
+  /// جدول الحاسبة مرسومٌ الآن ([_paneMode] كما قرأه آخر بناء — فلا يُقرأ السياق من خارج البناء).
+  bool _tableMode = false;
+  bool get _phoneFilterShown => PhoneFilters.shownFor(
+        big: _big,
+        table: _tableMode,
+        phoneColumn: SubscriberColumnPrefs.layout.value.any((e) => e.$1 == SubCol.phone && e.$2),
+      );
+
+  /// الخيار الفعّال: المختار ما دام الفلتر معروضاً والأرقام الثانية معروفة ([PhoneFilters.ready]) — وإلّا لا تصفية ولا وسم.
+  PhoneFilter? get _phoneOn => _phoneFilterShown && PhoneFilters.ready ? _phoneFilter : null;
+
   // ───────── filtering / sorting (matches v1 predicates exactly) ─────────
   List<Subscriber> get _filteredAll {
     // 2026-10-12: القائمة الافتراضيّة وكلّ الفلاتر تستثني «المهمَل»
@@ -1535,6 +1554,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
       final snap = AppStatusStore.current.value;
       it = it.where((s) => snap.stateOf(s.idx) == appF);
     }
+    final phoneF = _phoneOn;
+    if (phoneF != null) it = it.where((s) => PhoneFilters.matches(phoneF, s));
     if (_query.isNotEmpty) {
       final q = _query.toLowerCase();
       // مطابقة الهاتف للـqueries اللي تشبه رقم فقط (أرقام لاتينيّة أو عربيّة + رموز فورمات: + سبيس - قوسين). لو فيها أي حرف
@@ -1938,11 +1959,20 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     if (_big) _bigReload();
   }
 
+  /// الفلاتر الفعّالة بسطر العدد («تطبيق: متوقّفة · بلا رقم ×») — null ⇒ لا وسم.
+  String? _resultTag() {
+    final parts = [
+      if (_appFilterShown && _appFilter != null) tl('تطبيق: {0}', [appStateLabel(_appFilter!)]),
+      if (_phoneOn != null) PhoneFilters.label(_phoneOn!),
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
   /// شيت «تصفية القائمة» — النسخة الخفيفة من المخطّط: بلا رأس مفصول،
   /// عنوان 16/w700 مع «إعادة تعيين» في الطرف، شرائح، ثمّ زرّ «تطبيق».
   /// يستبدل صفّ `_ManagerFilterBar` المسطّح الذي كان تحت البحث.
   Future<void> _openManagerFilterSheet() async {
-    final picked = await showAppSheet<({Set<String> managers, Set<String> packages, FiberFilter? fiber, AppState? app})>(
+    final picked = await showAppSheet<({Set<String> managers, Set<String> packages, FiberFilter? fiber, AppState? app, PhoneFilter? phone})>(
       barrierColor: AppColors.scrim,
       context: context,
       backgroundColor: Colors.transparent,
@@ -1960,10 +1990,13 @@ class _SubscribersScreenState extends State<SubscribersScreen>
         currentFiber: _fiber,
         appCounts: _appFilterShown ? appStateCounts(_managerScoped.where((s) => !s.isAbandoned), AppStatusStore.current.value) : null,
         currentApp: _appFilter,
+        phoneCounts: _phoneFilterShown ? () => PhoneFilters.counts(_managerScoped.where((s) => !s.isAbandoned)) : null,
+        currentPhone: _phoneOn,
       ),
     );
     if (picked == null) return; // أُغلق بلا «تطبيق»
     if (_appFilterShown) _appFilter = picked.app;
+    if (_phoneFilterShown && PhoneFilters.ready) _phoneFilter = picked.phone;
     _applyFilters(picked.managers, picked.packages, fiber: picked.fiber);
   }
 
@@ -2264,6 +2297,7 @@ class _SubscribersScreenState extends State<SubscribersScreen>
     // وهي عطل أسوأ من الثقل. الحساب مرّة لكلّ إطار يُبقي الصحّة
     // مضمونةً بالبناء.
     // الكبير: الخادم فلتر ورتّب وبحث — الصفوف المحمَّلة كما وصلت، والباقي من مجموع التبويب كلّه.
+    _tableMode = _paneMode;
     final filtered = _big ? _bigRows : _filteredAll;
     _syncUsageSort(filtered);
     final counts = _big ? _bigCountsMap() : _counts();
@@ -2359,10 +2393,10 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                           sortActive: _sortField !=
                                                   SortField.remainingDays ||
                                               _sortDir != SortDirection.desc,
-                                          filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown) || (_appFilterShown && _appFilter != null),
+                                          filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown) || (_appFilterShown && _appFilter != null) || _phoneOn != null,
                                           sortLabel: _sortLabel(),
                                           onSort: _openSortSheet,
-                                          onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown && !_appFilterShown
+                                          onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown && !_appFilterShown && !_phoneFilterShown
                                               ? null
                                               : _openManagerFilterSheet,
                                           // 2026-08-29: زرّ فحص الأجهزة انتقل من شريط شرائح
@@ -2406,8 +2440,8 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                               compact: _compactHeader,
                               compactChild: _CompactSearchBar(
                                 controller: _searchCtrl,
-                                filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown) || (_appFilterShown && _appFilter != null),
-                                onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown && !_appFilterShown
+                                filterActive: _managerFilter.isNotEmpty || _packageFilter.isNotEmpty || (_fiber.isActive && _fiberShown) || (_appFilterShown && _appFilter != null) || _phoneOn != null,
+                                onFilter: managers.isEmpty && packages.isEmpty && !_fiberShown && !_appFilterShown && !_phoneFilterShown
                                     ? null
                                     : _openManagerFilterSheet,
                                 onBackToTop: () => _scrollCtrl.animateTo(
@@ -2442,9 +2476,10 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                     descending: _sortDir == SortDirection.desc,
                                     onTap: _openSortSheet,
                                     // «حالة تطبيق المشترك» (١١ ديسمبر): الفلتر الفعّال بسطر العدد نفسه — × تشيله (بلا سطرٍ جديد)
-                                    tag: _appFilterShown && _appFilter != null ? tl('تطبيق: {0}', [appStateLabel(_appFilter!)]) : null,
+                                    tag: _resultTag(),
                                     onClearTag: () => setState(() {
                                       _appFilter = null;
+                                      _phoneFilter = null;
                                       _visibleCount = _kPageStep;
                                     }),
                                   ),
@@ -2550,6 +2585,19 @@ class _SubscribersScreenState extends State<SubscribersScreen>
                                               .every((s) => _selected.contains(_selKey(s))),
                                       // «كل الشركات»: لا تحديد ولا خانة (العمليّات الجماعيّة للشركة وحدها)
                                       onSelectAll: _mergedOn ? null : () => _selectAllOnPage(page),
+                                      // «رقم الهاتف» برأس عمود «الهاتف»: العدّ بين صفوف القائمة (بفلتر المدير) — وبلا عدٍّ حتى تُعرف الأرقام الثانية
+                                      phoneFilter: _phoneFilterShown
+                                          ? PhoneColumnFilter(
+                                              counts: () => PhoneFilters.ready
+                                                  ? PhoneFilters.counts(_managerScoped.where((s) => !s.isAbandoned))
+                                                  : null,
+                                              value: _phoneOn,
+                                              onChanged: (v) => setState(() {
+                                                _phoneFilter = v;
+                                                _visibleCount = _kPageStep;
+                                              }),
+                                            )
+                                          : null,
                                     ),
                                   ),
                                 ),
@@ -3353,30 +3401,34 @@ class _ResultSortBar extends StatelessWidget {
           ),
           if (tag != null) ...[
             const SizedBox(width: 6),
-            Flexible(
-              child: InkWell(
-                key: const ValueKey('result-filter-tag'),
-                onTap: onClearTag,
-                borderRadius: BorderRadius.circular(R.sm),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Flexible(
-                      child: Text(
-                        tag!,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.muted(color: AppColors.brandAccent).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
+            // الوسم يأخذ كلّ ما بين العدد والترتيب (كان يقاسم الفراغَ نصفه فيُقصّ «لديه رقم ثانٍ» على شاشةٍ ضيّقة وبجانبه فراغ)
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: InkWell(
+                  key: const ValueKey('result-filter-tag'),
+                  onTap: onClearTag,
+                  borderRadius: BorderRadius.circular(R.sm),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Flexible(
+                        child: Text(
+                          tag!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.muted(color: AppColors.brandAccent).copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 3),
-                    Icon(Icons.close_rounded, size: 13, color: AppColors.brandAccent, semanticLabel: tl('إلغاء الفلتر')),
-                  ]),
+                      const SizedBox(width: 3),
+                      Icon(Icons.close_rounded, size: 13, color: AppColors.brandAccent, semanticLabel: tl('إلغاء الفلتر')),
+                    ]),
+                  ),
                 ),
               ),
             ),
-          ],
-          const Spacer(),
+          ] else
+            const Spacer(),
           InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(R.sm),
@@ -3453,6 +3505,8 @@ class _ManagerFilterSheet extends StatefulWidget {
     this.currentFiber = FiberFilter.none,
     this.appCounts,
     this.currentApp,
+    this.phoneCounts,
+    this.currentPhone,
   });
   final Set<String> current;
   final List<String> managers;
@@ -3472,6 +3526,11 @@ class _ManagerFilterSheet extends StatefulWidget {
   final Map<AppState, int>? appCounts;
   final AppState? currentApp;
 
+  /// «رقم الهاتف» (١٢ ديسمبر): عدد كلّ خيارٍ بين صفوف القائمة — دالّةٌ تُعاد حين تصل الأرقام الثانية والورقة مفتوحة؛ null ⇒ لا قسم
+  /// (الكبير، «كل الشركات»، من لا يرى الهواتف).
+  final Map<PhoneFilter, int> Function()? phoneCounts;
+  final PhoneFilter? currentPhone;
+
   @override
   State<_ManagerFilterSheet> createState() => _ManagerFilterSheetState();
 }
@@ -3481,6 +3540,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
   late final Set<String> _pickedPkg = {...widget.currentPackages};
   late FiberFilter _fiber = widget.currentFiber;
   late AppState? _app = widget.currentApp;
+  late PhoneFilter? _phone = widget.currentPhone;
 
   @override
   Widget build(BuildContext context) {
@@ -3496,13 +3556,14 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
       footer: SheetFooterBar(
         label: tl('تطبيق'),
         icon: Icons.check_rounded,
-        onPressed: () => Navigator.pop(context, (managers: {..._picked}, packages: {..._pickedPkg}, fiber: _fiber, app: _app)),
+        onPressed: () => Navigator.pop(context, (managers: {..._picked}, packages: {..._pickedPkg}, fiber: _fiber, app: _app, phone: _phone)),
         leading: _ResetFilterButton(
           onTap: () => setState(() {
             _picked.clear();
             _pickedPkg.clear();
             _fiber = FiberFilter.none;
             _app = null;
+            _phone = null;
           }),
         ),
       ),
@@ -3514,6 +3575,7 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
             ..._group(ProviderService.parentIsZone ? tl('الزون') : tl('المدير الفرعي'), widget.managers, _picked),
           if (widget.packages.isNotEmpty) ..._group(tl('الباقة'), widget.packages, _pickedPkg),
           if (widget.fiberRows.isNotEmpty) ..._fiberGroups(),
+          if (widget.phoneCounts != null) ..._phoneGroup(widget.phoneCounts!),
           if (widget.appCounts != null) ..._appGroup(widget.appCounts!),
         ],
       ),
@@ -3532,6 +3594,59 @@ class _ManagerFilterSheetState extends State<_ManagerFilterSheet> {
             _chip(label: tl('الكل'), value: null, sel: sel),
             for (final v in items) _chip(label: v, value: v, sel: sel),
           ],
+        ),
+      ];
+
+  /// «رقم الهاتف»: «الكل» ثمّ «لديه رقم» · «بلا رقم» · «لديه رقم ثانٍ» بعدد كلٍّ — واحدةٌ أو لا شيء؛ وسطرٌ يقول ما «الرقم».
+  /// قبل أن تُعرف الأرقام الثانية ([PhoneFilters.ready]): الخيارات باهتةٌ بلا عدّ ولا تُختار، والسطر يقول السبب — ولا يُعدّ صاحب الرقم
+  /// الثاني «بلا رقم». يُعاد حين تصل (والورقة مفتوحة).
+  List<Widget> _phoneGroup(Map<PhoneFilter, int> Function() countsOf) => [
+        const SizedBox(height: Sp.lg),
+        ValueListenableBuilder<int>(
+          valueListenable: SubscriberContactsIndex.version,
+          builder: (context, _, child) {
+            final ready = PhoneFilters.ready;
+            final counts = ready ? countsOf() : const <PhoneFilter, int>{};
+            final chips = Wrap(
+              spacing: Sp.sm,
+              runSpacing: Sp.sm,
+              children: [
+                _fiberChip(label: tl('الكل'), on: _phone == null || !ready, onTap: () => setState(() => _phone = null)),
+                for (final f in PhoneFilter.values)
+                  _fiberChip(
+                    key: ValueKey('phone-sheet-${f.name}'),
+                    label: ready ? '${PhoneFilters.label(f)} (${counts[f] ?? 0})' : PhoneFilters.label(f),
+                    on: ready && _phone == f,
+                    onTap: () => setState(() => _phone = _phone == f ? null : f),
+                  ),
+              ],
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // العنوان وسطر «ما الرقم» بسطرٍ واحد حين يتّسعان؛ وإلّا ينزل السطر تحته كاملاً (لا «…» على شاشةٍ ضيّقة بخطٍّ كبير)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(LucideIcons.phone300, size: 15, color: AppColors.textMid),
+                      const SizedBox(width: 5),
+                      Text(tl('رقم الهاتف'), style: AppType.pillLabel()),
+                    ]),
+                    Text(
+                      ready ? tl('رقم الشركة أو الرقم الثاني') : PhoneFilters.waitingNote,
+                      key: const ValueKey('phone-sheet-note'),
+                      style: AppType.muted(color: AppColors.textLow).copyWith(fontSize: 11.5),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Sp.sm),
+                ready ? chips : IgnorePointer(child: Opacity(opacity: 0.45, child: chips)),
+              ],
+            );
+          },
         ),
       ];
 

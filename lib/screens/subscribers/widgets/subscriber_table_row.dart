@@ -33,6 +33,7 @@ import '../sheets/pay_debt_sheet.dart';
 import '../sheets/quick_discount_sheet.dart';
 import '../sheets/subscriber_price_sheet.dart';
 import 'device_chip_micro.dart' show DeviceProbeBus;
+import 'phone_filter_head.dart';
 import 'sort_sheet.dart';
 import 'subscriber_card_v3.dart';
 import 'debt_age.dart';
@@ -161,6 +162,7 @@ class SubscriberTableHeader extends StatelessWidget {
     required this.onResize,
     required this.onResizeEnd,
     required this.onResetWidth,
+    this.phoneFilter,
   });
 
   final SubscriberTableColumns columns;
@@ -176,10 +178,13 @@ class SubscriberTableHeader extends StatelessWidget {
   final VoidCallback onResizeEnd;
   final ValueChanged<String> onResetWidth;
 
+  /// فلتر «رقم الهاتف» برأس عمود «الهاتف» (١٢ ديسمبر) — null ⇒ الرأس كما كان (الكبير، «كل الشركات»، من لا يرى الهواتف).
+  final PhoneColumnFilter? phoneFilter;
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    Widget label(String text, {SortField? field, Alignment align = Alignment.centerRight}) {
+    Widget label(String text, {SortField? field, Alignment align = Alignment.centerRight, Widget? trailing}) {
       final active = field != null && field == sortField;
       final style = AppType.muted(color: active ? AppColors.textHi : AppColors.textMid)
           .copyWith(fontSize: 13, fontWeight: active ? FontWeight.w700 : FontWeight.w500);
@@ -200,17 +205,35 @@ class SubscriberTableHeader extends StatelessWidget {
       );
       final aligned = Align(alignment: _directional(align), child: row);
       if (field == null) return aligned;
-      return Tooltip(
-        message: 'desktop.sort_by'.tr(args: [text]),
-        waitDuration: const Duration(milliseconds: 600),
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onSort(field),
-            child: aligned,
+      Widget sorts(Widget child) => Tooltip(
+            message: 'desktop.sort_by'.tr(args: [text]),
+            waitDuration: const Duration(milliseconds: 600),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onSort(field),
+                child: child,
+              ),
+            ),
+          );
+      if (trailing == null) return sorts(aligned);
+      // زرٌّ بعد التسمية (فلتر «الهاتف»): الخليّة كلّها ترتّب كما كانت — طبقةٌ تحت — والتسمية فوقها لا تلتقط النقر، فالزرّ وحده يأخذ نقرته.
+      return Stack(
+        children: [
+          Positioned.fill(child: sorts(const SizedBox.expand())),
+          Align(
+            alignment: _directional(align),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: IgnorePointer(child: row)),
+                const SizedBox(width: 6),
+                trailing,
+              ],
+            ),
           ),
-        ),
+        ],
       );
     }
 
@@ -273,7 +296,16 @@ class SubscriberTableHeader extends StatelessWidget {
               label('desktop.col_name'.tr(), field: SortField.firstname),
             ),
             for (final c in cols.shown)
-              cell(c.name, cols.widthOf(c), label(c.label, field: c.sortField, align: _alignOf(c))),
+              cell(
+                c.name,
+                cols.widthOf(c),
+                label(
+                  c.label,
+                  field: c.sortField,
+                  align: _alignOf(c),
+                  trailing: c == SubCol.phone && phoneFilter != null ? PhoneFilterHeadButton(filter: phoneFilter!) : null,
+                ),
+              ),
             const Spacer(),
             const SizedBox(width: SubscriberTableColumns.actions),
           ],
