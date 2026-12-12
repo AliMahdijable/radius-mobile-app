@@ -336,7 +336,9 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     // Pro: أُعيدت البوّابة لكن بصلاحيّة **الساس** (subscribers.show_password):
     // أغلب الشركات العراقيّة لا تسمح بعرض الباسورد، ومن تسمح (=true) يبقى
     // متاحاً للدعم. لا نجلبه أصلاً إن مُنع — فلا يبقى في الذاكرة بلا داعٍ.
-    if (_has('subscribers.show_password')) {
+    // ١٢ ديسمبر: الموظّف بصلاحيّته «عرض كلمة مرور المشترك» (subscribers.view_credentials) — كان يُسأل عن قدرة الشركة فلا تُجلب له
+    // أبداً ([subscriberPasswordAllowed]).
+    if (subscriberPasswordAllowed(sub.companyKey)) {
       _loadPassword();
     }
     // رقم مشترك الوطني طازجاً (١٨ نوفمبر): القائمة من مخبّأ الخادم (يتجدّد كلّ ٣ أيّام) — بدّله الزبون عند البوّابة ⇒ يُعرض
@@ -379,6 +381,13 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   /// «إعادة» مكان مؤشّرٍ كان يدور بلا نهاية. null أثناء الجلب وبعد نجاحه.
   String? _passwordError;
 
+  /// كلمة المرور لا تُعرض عند شركته لهذا الحساب — ردّ الخادم فارغ (ساسٌ يحجبها عن مديره، أو صلاحيّةٌ لم تُمنح) أو المزوّد لا يخدمها
+  /// (`unsupported`): خانتها تختفي، لا مؤشّرٌ يدور بلا نهاية ولا خطأ يُعاد.
+  bool _passwordNone = false;
+
+  /// خانة كلمة المرور ظاهرةٌ بالبطاقة: مسموحةٌ له ([subscriberPasswordAllowed]) ولم يقل الخادم «لا شيء».
+  bool get _passwordShown => subscriberPasswordAllowed(sub.companyKey) && !_passwordNone;
+
   Future<void> _loadPassword() async {
     final idx = sub.idx;
     if (idx == null) return;
@@ -386,13 +395,23 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     final res = await MergedOps.run(sub, () => SubscribersApi.fetchPasswordDetailed(idx.toString()));
     if (!mounted) return;
     if (!res.ok) {
+      if (res.unsupported) {
+        setState(() => _passwordNone = true);
+        return;
+      }
       final m = res.message;
       setState(() => _passwordError = m == null ? tl('تعذّر جلب كلمة المرور') : tl('لم تُقرأ كلمة المرور: {0}', [m]));
       return;
     }
     final pass = res.password;
-    if (pass == null || pass.isEmpty) return;
-    setState(() => _subscriberPassword = pass);
+    if (pass == null || pass.isEmpty) {
+      setState(() => _passwordNone = true);
+      return;
+    }
+    setState(() {
+      _passwordNone = false;
+      _subscriberPassword = pass;
+    });
   }
 
   @override
@@ -540,6 +559,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
                       builder: (context, _) => _SubscriberHero(
                         sub: sub,
                         password: _subscriberPassword,
+                        showPassword: _passwordShown,
                         passwordError: _passwordError,
                         onRetryPassword: _loadPassword,
                         passwordVisible: _passwordVisible,
@@ -2808,6 +2828,7 @@ class _SubscriberHero extends StatelessWidget {
   const _SubscriberHero({
     required this.sub,
     this.password,
+    required this.showPassword,
     this.passwordError,
     this.onRetryPassword,
     required this.passwordVisible,
@@ -2824,9 +2845,12 @@ class _SubscriberHero extends StatelessWidget {
   /// المالك ١٤ نوفمبر: «الرقم الثاني ومعرف التلي كرام يظهرهن هنا وي كارت» — تحت سطر الهاتف وبشكله.
   final SubscriberContacts? contacts;
 
-  /// null = لم تصل بعد من الـbackend. الباسورد **بلا بوّابة صلاحيّات**
-  /// (قرار 2026-08-25): هو بيانات خدمة يحتاجها الدعم لمساعدة المشترك.
+  /// null = لم تصل بعد من الـbackend.
   final String? password;
+
+  /// خانة كلمة المرور تُرسم — من الشاشة ([subscriberPasswordAllowed]: قدرة الشركة لصاحب الصفحة، و«عرض كلمة مرور المشترك» للموظّف)،
+  /// وتختفي حين يقول الخادم ألّا شيء يُعرض.
+  final bool showPassword;
 
   /// العين مفتوحة — حالتها عند الشاشة لا هنا (انظر `_passwordVisible`).
   final bool passwordVisible;
@@ -2993,9 +3017,7 @@ class _SubscriberHero extends StatelessWidget {
           if (_showCredentials) ...[
             const SizedBox(height: Sp.md),
             _credentialsRow(context),
-            if (password == null &&
-                passwordError != null &&
-                MergedMode.can(sub.companyKey, 'subscribers.show_password')) ...[
+            if (password == null && passwordError != null && showPassword) ...[
               const SizedBox(height: Sp.sm),
               _passwordErrorLine(),
             ],
@@ -3108,7 +3130,7 @@ class _SubscriberHero extends StatelessWidget {
   // ───────── بيانات الدخول ─────────
 
   /// صفّ «بيانات الدخول» فيه شيء: اليوزر (ما لم يُخفِه المدير عن الموظّف) أو كلمة المرور (بصلاحيّة الساس).
-  bool get _showCredentials => Sees.usernames || MergedMode.can(sub.companyKey, 'subscribers.show_password');
+  bool get _showCredentials => Sees.usernames || showPassword;
 
   /// كلمة السرّ لم تُقرأ: النصّ كاملاً تحت صفّ «بيانات الدخول» — يلتفّ ولا يُقصّ، والضغط يعيد الجلب كـ«إعادة» في الصفّ.
   Widget _passwordErrorLine() => InkWell(
@@ -3138,7 +3160,7 @@ class _SubscriberHero extends StatelessWidget {
 
   Widget _credentialsRow(BuildContext context) {
     final pass = password;
-    final showPass = MergedMode.can(sub.companyKey, 'subscribers.show_password');
+    final showPass = showPassword;
     final userStyle = AppType.body(color: AppColors.onBrand).copyWith(fontSize: 13, fontWeight: FontWeight.w600);
     final userPart = <Widget>[
       Flexible(

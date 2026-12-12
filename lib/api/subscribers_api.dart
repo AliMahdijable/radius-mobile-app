@@ -1282,8 +1282,9 @@ class SubscribersApi {
       (await fetchPasswordDetailed(idx)).password;
 
   /// [fetchPassword] بحاله: [ok] = ردٌّ ناجح (وقد تكون كلمة السرّ فارغة)، و[message] نصّ الخادم حين لم يُجب ساس الشركة
-  /// ([sasNoReplyMessage]) — بطاقة المشترك تعرضه مكان مؤشّرٍ يدور بلا نهاية، وشيت التعديل تحت الحقل.
-  static Future<({bool ok, String? password, String? message})>
+  /// ([sasNoReplyMessage]) — بطاقة المشترك تعرضه مكان مؤشّرٍ يدور بلا نهاية، وشيت التعديل تحت الحقل. [unsupported] = شركته لا
+  /// تعرض كلمة المرور أصلاً (`PROVIDER_UNSUPPORTED` — شركةٌ مُضافة بلا قدرتها): ليس عطلاً يُعاد، فخانتها تختفي.
+  static Future<({bool ok, String? password, String? message, bool unsupported})>
       fetchPasswordDetailed(String idx) async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
@@ -1291,16 +1292,17 @@ class SubscribersApi {
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
-        return (ok: false, password: null, message: sasNoReplyMessage(body));
+        return (ok: false, password: null, message: sasNoReplyMessage(body), unsupported: body['code'] == 'PROVIDER_UNSUPPORTED');
       }
       final data = body['data'] as Map?;
-      return (ok: true, password: data?['password']?.toString(), message: null);
+      return (ok: true, password: data?['password']?.toString(), message: null, unsupported: false);
     } on DioException catch (e) {
       _log('v2/subscribers/$idx/password', e);
-      return (ok: false, password: null, message: sasNoReplyMessage(e));
+      // (ردود 4xx — ومنها 409 `PROVIDER_UNSUPPORTED` — تصل ردّاً لا استثناءً: validateStatus < 500؛ هنا الشبكة و5xx وحدهما)
+      return (ok: false, password: null, message: sasNoReplyMessage(e), unsupported: false);
     } catch (e) {
       _log('v2/subscribers/$idx/password', e);
-      return (ok: false, password: null, message: null);
+      return (ok: false, password: null, message: null, unsupported: false);
     }
   }
 

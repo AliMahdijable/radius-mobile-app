@@ -12,6 +12,25 @@ import 'provider_service.dart';
 /// لايرث لنك (`bulkActivateUnavailableReason`). والاستثناء بقرار المالك:
 /// [subscriberDeleteHidden].
 
+/// من تُعرض له كلمة مرور المشترك ببطاقته (ويجلبها التطبيق له) — [companyKey] شركة الصفّ في «كل الشركات» و«كل الصفحات» (null = المفتوحة):
+/// - صاحب الصفحة والمدير الفرعيّ: بقدرة شركتهما `subscribers.show_password` (الساس: prm_users_show_password؛ ايرث لنك نعم؛ الشركة
+///   المُضافة بمحوّلها؛ فايبر اكس والوطنيّ القديم لا) — كما كان.
+/// - الموظّف: بصلاحيّته «عرض كلمة مرور المشترك (Copy مباشر)» `subscribers.view_credentials` — مفتاح كتالوج الموظّفين، وهو ما يفرضه
+///   الخادم على مسار كلمة المرور لايرث لنك والشركات المُضافة. كانت البطاقة تسأل الموظّف عن `subscribers.show_password` (قدرة الشركة —
+///   لا وجود له في صلاحيّات أيّ موظّف) فلا تُجلب له كلمة المرور ولا تظهر ولو مُنح الصلاحيّة (بلاغ المالك ١٢ ديسمبر: «عرض كلمه المرور
+///   ونسخه مباشرا مجاي تشتغل للموظف»). ولا يُسأل مزوّدٌ لا يخدمها أصلاً (فايبر اكس، الوطنيّ القديم)؛ وغيره يحكمه ردّ الخادم: ما لا
+///   تُعرض عنده (ساسٌ يحجبها عن مديره، شركةٌ مُضافة بلا قدرتها) تختفي خانتها بلا خطأ (البطاقة — `_passwordNone`).
+bool subscriberPasswordAllowed(String? companyKey) {
+  if (MergedMode.can(companyKey, 'subscribers.show_password')) return true;
+  if (!Perms.isEmployee) return false;
+  final c = MergedMode.companyOf(companyKey);
+  final unserved = c != null
+      ? (c.provider == MergedProvider.fiberx || c.provider == MergedProvider.ftth)
+      : (sessionIsFiberx || ProviderService.isFtth);
+  if (unserved) return false;
+  return MergedMode.can(companyKey, 'subscribers.view_credentials');
+}
+
 /// جلسة ايرث لنك: المزوّد المحفوظ (`/api/auth/me`)، أو رمز الشركة النشطة قبل
 /// أن يردّ (الدخول التلقائيّ والتبديل).
 bool get sessionIsEarthlink =>
