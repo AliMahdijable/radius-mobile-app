@@ -39,10 +39,10 @@ Map<String, dynamic> _planJson({String pk = 'abc123', List<int> ids = const [7, 
 
 /// راوترٌ وهميّ: قوائم netwatch/script/scheduler بمعرّفات «*N» كـRouterOS.
 class _FakeRos implements RouterOsChannel {
-  _FakeRos({this.via = 'API', this.version = '7.25.3', this.failOn, this.dropAddAt});
+  _FakeRos({this.via = 'API', this.failOn, this.dropAddAt});
   @override
   final String via;
-  final String version;
+  final String version = '7.25.3';
   final String? failOn;
   final int? dropAddAt;
   final netwatch = <Map<String, String>>[];
