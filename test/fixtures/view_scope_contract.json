@@ -1,0 +1,297 @@
+{
+ "_doc": "ردود GET/PUT /api/admin/view-scope من مسارات server.js الحقيقيّة فوق db.js الحقيقيّ (gen_contract.js، ١٣ ديسمبر ٢٠٢٦). لا يُحرَّر باليد.",
+ "put_notif_on": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "managers": [
+    {
+     "username": "m.a",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": false
+    },
+    {
+     "username": "M.B",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": true
+    },
+    {
+     "username": "m.c",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": false
+    }
+   ],
+   "hiddenCount": 0,
+   "notifHide": true
+  }
+ },
+ "put_subs_old_client": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "managers": [
+    {
+     "username": "m.a",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": false
+    },
+    {
+     "username": "M.B",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": true
+    },
+    {
+     "username": "m.c",
+     "hideDebts": false,
+     "hideSubscribers": true,
+     "hideNotifications": false
+    }
+   ],
+   "hiddenCount": 1,
+   "notifHide": true
+  }
+ },
+ "put_visible_old_client": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "managers": [
+    {
+     "username": "m.a",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": false
+    },
+    {
+     "username": "M.B",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": true
+    },
+    {
+     "username": "m.c",
+     "hideDebts": false,
+     "hideSubscribers": true,
+     "hideNotifications": false
+    }
+   ],
+   "hiddenCount": 1,
+   "notifHide": true
+  }
+ },
+ "get_on": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "managers": [
+    {
+     "username": "m.a",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": false
+    },
+    {
+     "username": "M.B",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": true
+    },
+    {
+     "username": "m.c",
+     "hideDebts": false,
+     "hideSubscribers": true,
+     "hideNotifications": false
+    }
+   ],
+   "hiddenCount": 1,
+   "notifHide": true,
+   "sections": [
+    {
+     "key": "subscribers",
+     "hidden": false
+    },
+    {
+     "key": "wallet",
+     "hidden": false
+    },
+    {
+     "key": "revenue",
+     "hidden": false
+    },
+    {
+     "key": "activities",
+     "hidden": false
+    },
+    {
+     "key": "wa_banner",
+     "hidden": false
+    },
+    {
+     "key": "packages",
+     "hidden": false
+    }
+   ]
+  }
+ },
+ "get_off": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "managers": [
+    {
+     "username": "m.a",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": false
+    },
+    {
+     "username": "M.B",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": true
+    },
+    {
+     "username": "m.c",
+     "hideDebts": false,
+     "hideSubscribers": true,
+     "hideNotifications": false
+    }
+   ],
+   "hiddenCount": 1,
+   "notifHide": false,
+   "sections": [
+    {
+     "key": "subscribers",
+     "hidden": false
+    },
+    {
+     "key": "wallet",
+     "hidden": false
+    },
+    {
+     "key": "revenue",
+     "hidden": false
+    },
+    {
+     "key": "activities",
+     "hidden": false
+    },
+    {
+     "key": "wa_banner",
+     "hidden": false
+    },
+    {
+     "key": "packages",
+     "hidden": false
+    }
+   ]
+  }
+ },
+ "put_off_ignored": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "managers": [
+    {
+     "username": "m.a",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": false
+    },
+    {
+     "username": "M.B",
+     "hideDebts": false,
+     "hideSubscribers": false,
+     "hideNotifications": true
+    },
+    {
+     "username": "m.c",
+     "hideDebts": false,
+     "hideSubscribers": true,
+     "hideNotifications": false
+    }
+   ],
+   "hiddenCount": 1,
+   "notifHide": false
+  }
+ },
+ "put_old_server": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "managers": [
+    {
+     "username": "m.a",
+     "hideDebts": false,
+     "hideSubscribers": false
+    },
+    {
+     "username": "M.B",
+     "hideDebts": false,
+     "hideSubscribers": false
+    },
+    {
+     "username": "m.c",
+     "hideDebts": true,
+     "hideSubscribers": false
+    }
+   ],
+   "hiddenCount": 1
+  }
+ },
+ "get_old_server": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "managers": [
+    {
+     "username": "m.a",
+     "hideDebts": false,
+     "hideSubscribers": false
+    },
+    {
+     "username": "M.B",
+     "hideDebts": false,
+     "hideSubscribers": false
+    },
+    {
+     "username": "m.c",
+     "hideDebts": true,
+     "hideSubscribers": false
+    }
+   ],
+   "hiddenCount": 1,
+   "sections": [
+    {
+     "key": "subscribers",
+     "hidden": false
+    },
+    {
+     "key": "wallet",
+     "hidden": false
+    },
+    {
+     "key": "revenue",
+     "hidden": false
+    },
+    {
+     "key": "activities",
+     "hidden": false
+    },
+    {
+     "key": "wa_banner",
+     "hidden": false
+    },
+    {
+     "key": "packages",
+     "hidden": false
+    }
+   ]
+  }
+ }
+}

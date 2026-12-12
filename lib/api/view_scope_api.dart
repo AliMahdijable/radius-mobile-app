@@ -14,25 +14,38 @@ class ViewScopeManager {
     required this.username,
     required this.hideDebts,
     required this.hideSubscribers,
+    this.hideNotifications = false,
   });
 
   final String username;
   final bool hideDebts;
   final bool hideSubscribers;
 
+  /// «إشعاراته» (١٣ ديسمبر): لا تصل إشعارات مشتركيه — الانتهاء، المدينون،
+  /// تنبيه المشترك. لا يُخفي من القوائم شيئاً (مشتركوه يبقون ظاهرين).
+  /// خادمٌ أقدم لا يرسله ⇒ false.
+  final bool hideNotifications;
+
+  /// مخفيٌّ من الشاشات (القوائم والعدّادات والتقارير) — بلا «إشعاراته»:
+  /// إخفاء الإشعارات وحده لا يُخفي شيئاً من الشاشات (كـhiddenCount الخادم).
   bool get isHidden => hideDebts || hideSubscribers;
 
-  ViewScopeManager copyWith({bool? hideDebts, bool? hideSubscribers}) =>
+  /// أيّ شيءٍ مخفيّ منه — الشاشات أو الإشعارات (لتمييز البطاقة).
+  bool get anyHidden => isHidden || hideNotifications;
+
+  ViewScopeManager copyWith({bool? hideDebts, bool? hideSubscribers, bool? hideNotifications}) =>
       ViewScopeManager(
         username: username,
         hideDebts: hideDebts ?? this.hideDebts,
         hideSubscribers: hideSubscribers ?? this.hideSubscribers,
+        hideNotifications: hideNotifications ?? this.hideNotifications,
       );
 
   factory ViewScopeManager.fromJson(Map<String, dynamic> j) => ViewScopeManager(
         username: (j['username'] ?? '').toString(),
         hideDebts: j['hideDebts'] == true,
         hideSubscribers: j['hideSubscribers'] == true,
+        hideNotifications: j['hideNotifications'] == true,
       );
 }
 
@@ -101,7 +114,11 @@ class ViewScopeApi {
 
   /// جولةٌ واحدة تجلب الشقّين — المدراء والأقسام. الشاشة واحدة،
   /// فجلبهما منفصلَين يعني وميضاً وحالتين قد تختلفان.
-  static Future<({List<ViewScopeManager>? managers, List<DashSection> sections})>
+  ///
+  /// `notifHide` (١٣ ديسمبر): الخادم يقول إنّ المفتاح الثالث «إخفاء
+  /// إشعاراته» مفتوحٌ لهذه الصفحة — خادمٌ أقدم أو المفتاح مطفأ ⇒ false
+  /// فلا يُرسم ولا يُرسَل.
+  static Future<({List<ViewScopeManager>? managers, List<DashSection> sections, bool notifHide})>
       load() async {
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
@@ -110,15 +127,16 @@ class ViewScopeApi {
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
-        return (managers: null, sections: const <DashSection>[]);
+        return (managers: null, sections: const <DashSection>[], notifHide: false);
       }
       return (
         managers: _parse(body['managers']),
-        sections: _sections(body['sections'])
+        sections: _sections(body['sections']),
+        notifHide: body['notifHide'] == true,
       );
     } catch (e) {
       _log('GET', e);
-      return (managers: null, sections: const <DashSection>[]);
+      return (managers: null, sections: const <DashSection>[], notifHide: false);
     }
   }
 
@@ -155,11 +173,15 @@ class ViewScopeApi {
   /// نتبنّى ما يعيده الخادم لا تخميننا المتفائل: الاسم قد يكون سقط في
   /// التحقّق من شجرة SAS4، فالتفاؤل يعني مفتاحاً يبدو مفعَّلاً ولا أثر
   /// له.
-  static Future<({bool ok, String? message, List<ViewScopeManager>? managers})>
+  ///
+  /// `hideNotifications` يُرسل حين يُعطى وحده (المفتاح الثالث مفتوح):
+  /// غيابه يعني للخادم «يبقى المحفوظ» — فحفظ مفتاحٍ آخر لا يمحوه.
+  static Future<({bool ok, String? message, List<ViewScopeManager>? managers, bool? notifHide})>
       save({
     required String managerUsername,
     required bool hideDebts,
     required bool hideSubscribers,
+    bool? hideNotifications,
   }) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>(
@@ -168,6 +190,7 @@ class ViewScopeApi {
           'managerUsername': managerUsername,
           'hideDebts': hideDebts,
           'hideSubscribers': hideSubscribers,
+          if (hideNotifications != null) 'hideNotifications': hideNotifications,
         },
       );
       final body = r.data ?? const {};
@@ -176,15 +199,22 @@ class ViewScopeApi {
           ok: false,
           message: (body['message'] ?? 'تعذّر الحفظ').toString(),
           managers: null,
+          notifHide: null,
         );
       }
-      return (ok: true, message: null, managers: _parse(body['managers']));
+      return (
+        ok: true,
+        message: null,
+        managers: _parse(body['managers']),
+        // خادمٌ أقدم لا يقول ⇒ null (الشاشة تُبقي ما قرأته)
+        notifHide: body.containsKey('notifHide') ? body['notifHide'] == true : null,
+      );
     } on DioException catch (e) {
       _log('PUT', e);
-      return (ok: false, message: 'تعذّر الاتصال بالخادم', managers: null);
+      return (ok: false, message: 'تعذّر الاتصال بالخادم', managers: null, notifHide: null);
     } catch (e) {
       _log('PUT', e);
-      return (ok: false, message: 'تعذّر الحفظ', managers: null);
+      return (ok: false, message: 'تعذّر الحفظ', managers: null, notifHide: null);
     }
   }
 }

@@ -34,6 +34,9 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
   List<DashSection> _sections = const [];
   bool _loading = true;
   bool _failed = false;
+  // «إخفاء إشعاراته» (١٣ ديسمبر) — المفتاح الثالث يُرسم حين يقول الخادم
+  // إنّه مفتوحٌ لهذه الصفحة؛ خادمٌ أقدم أو مطفأ ⇒ المفتاحان كما كانا.
+  bool _notifHide = false;
   final Set<String> _saving = <String>{};
 
   @override
@@ -52,6 +55,7 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
     setState(() {
       _managers = r.managers;
       _sections = r.sections;
+      _notifHide = r.notifHide;
       _failed = r.managers == null;
       _loading = false;
     });
@@ -61,11 +65,17 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
     ViewScopeManager m, {
     bool? hideSubscribers,
     bool? hideDebts,
+    bool? hideNotifications,
   }) async {
     final next = m.copyWith(
       hideSubscribers: hideSubscribers,
       hideDebts: hideDebts,
+      hideNotifications: hideNotifications,
     );
+    // ما تعرضه الشاشات (القوائم والرئيسيّة) تغيّر؟ «إشعاراته» وحدها لا تمسّها
+    // ⇒ لا إعادة جلبٍ للمشتركين ولا للرئيسيّة.
+    final listChanged = next.hideSubscribers != m.hideSubscribers ||
+        next.hideDebts != m.hideDebts;
     // تفاؤل مؤقّت ليستجيب المفتاح فوراً — ثمّ نتبنّى حقيقة الخادم.
     setState(() {
       _saving.add(m.username);
@@ -79,6 +89,8 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
       managerUsername: m.username,
       hideDebts: next.hideDebts,
       hideSubscribers: next.hideSubscribers,
+      // يُرسل والمفتاح الثالث مفتوح وحده — غيابه يُبقي المحفوظ على الخادم
+      hideNotifications: _notifHide ? next.hideNotifications : null,
     );
     if (!mounted) return;
     setState(() {
@@ -93,18 +105,22 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
             x.username == m.username ? m : x
         ];
       }
+      if (r.notifHide != null) _notifHide = r.notifHide!;
     });
-    if (r.ok) ViewScopeEvents.notifyChanged();
     if (r.ok) {
-      // 🐛 بلاغ 2026-08-31: «من انقر اخفاء الا ارفرش يلا يتحدث».
-      //
-      // الترشيح يقع على الخادم، لكنّ التطبيق يحمل قائمة مُخزَّنة 45
-      // ثانية — فتبديل المفتاح كان يغيّر الخادم بينما تعرض الشاشات
-      // اللقطة القديمة حتّى تنتهي المهلة أو يسحب المستخدم يدويّاً.
-      //
-      // `notifyChange` تُسقط الكاش وتُنبّه كلّ الشاشات المشتركة —
-      // نفس ما تفعله أيّ عمليّة تعديل ناجحة على مشترك.
-      SubscriberEvents.notifyChange();
+      // «إشعاراته» وحدها لا تغيّر ما تعرضه الشاشات ⇒ لا شيء يُعاد جلبه.
+      if (listChanged) {
+        ViewScopeEvents.notifyChanged();
+        // 🐛 بلاغ 2026-08-31: «من انقر اخفاء الا ارفرش يلا يتحدث».
+        //
+        // الترشيح يقع على الخادم، لكنّ التطبيق يحمل قائمة مُخزَّنة 45
+        // ثانية — فتبديل المفتاح كان يغيّر الخادم بينما تعرض الشاشات
+        // اللقطة القديمة حتّى تنتهي المهلة أو يسحب المستخدم يدويّاً.
+        //
+        // `notifyChange` تُسقط الكاش وتُنبّه كلّ الشاشات المشتركة —
+        // نفس ما تفعله أيّ عمليّة تعديل ناجحة على مشترك.
+        SubscriberEvents.notifyChange();
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -171,7 +187,7 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, Sp.huge),
                 children: [
-                  _Explainer(hidden: hidden, total: list.length),
+                  _Explainer(hidden: hidden, total: list.length, notifHide: _notifHide),
                   const SizedBox(height: Sp.md),
                   if (_failed)
                     _Notice(
@@ -193,6 +209,9 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
                         onSubscribers: (v) =>
                             _toggle(m, hideSubscribers: v),
                         onDebts: (v) => _toggle(m, hideDebts: v),
+                        onNotifications: _notifHide
+                            ? (v) => _toggle(m, hideNotifications: v)
+                            : null,
                       ),
                   if (_sections.isNotEmpty) ...[
                     const SizedBox(height: Sp.lg),
@@ -219,9 +238,10 @@ class _ViewScopeScreenState extends State<ViewScopeScreen> {
 }
 
 class _Explainer extends StatelessWidget {
-  const _Explainer({required this.hidden, required this.total});
+  const _Explainer({required this.hidden, required this.total, this.notifHide = false});
   final int hidden;
   final int total;
+  final bool notifHide;
 
   @override
   Widget build(BuildContext context) {
@@ -255,6 +275,15 @@ class _Explainer extends StatelessWidget {
                   style: AppType.muted(color: AppColors.textLow)
                       .copyWith(fontSize: 11, height: 1.5),
                 ),
+                if (notifHide) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    tl('«إخفاء إشعاراته»: لا تصلك إشعارات انتهاء مشتركيه ولا ديونهم '
+                    'ولا تنبيه المشترك، ويبقون ظاهرين في القوائم.'),
+                    style: AppType.muted(color: AppColors.textLow)
+                        .copyWith(fontSize: 11, height: 1.5),
+                  ),
+                ],
               ],
             ),
           ),
@@ -296,6 +325,7 @@ class _ManagerCard extends StatelessWidget {
     required this.busy,
     required this.onSubscribers,
     required this.onDebts,
+    this.onNotifications,
   });
 
   final ViewScopeManager manager;
@@ -303,10 +333,15 @@ class _ManagerCard extends StatelessWidget {
   final ValueChanged<bool> onSubscribers;
   final ValueChanged<bool> onDebts;
 
+  /// «إخفاء إشعاراته» — null ⇒ المفتاح الثالث مغلقٌ لهذه الصفحة فلا يُرسم.
+  final ValueChanged<bool>? onNotifications;
+
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final on = manager.isHidden;
+    final showNotif = onNotifications != null;
+    final notifOnly = showNotif && manager.hideNotifications && !manager.isHidden;
+    final on = manager.isHidden || notifOnly;
     return Container(
       margin: const EdgeInsets.only(bottom: Sp.sm),
       decoration: Look.decor(BoxDecoration(
@@ -333,7 +368,10 @@ class _ManagerCard extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: Icon(
-                    on ? LucideIcons.eyeOff300 : LucideIcons.userCog300,
+                    // إشعاراته وحدها مخفيّة ⇒ جرسٌ مشطوب (مشتركوه ظاهرون)
+                    notifOnly
+                        ? LucideIcons.bellOff300
+                        : (on ? LucideIcons.eyeOff300 : LucideIcons.userCog300),
                     size: 15,
                     color: on ? AppColors.warning : AppColors.textLow,
                   ),
@@ -375,6 +413,14 @@ class _ManagerCard extends StatelessWidget {
             value: manager.hideDebts,
             onChanged: busy ? null : onDebts,
           ),
+          if (showNotif)
+            _MiniToggle(
+              key: ValueKey('vs-notif-${manager.username}'),
+              icon: LucideIcons.bellOff300,
+              label: tl('إخفاء إشعاراته'),
+              value: manager.hideNotifications,
+              onChanged: busy ? null : onNotifications,
+            ),
         ],
       ),
     );
@@ -383,6 +429,7 @@ class _ManagerCard extends StatelessWidget {
 
 class _MiniToggle extends StatelessWidget {
   const _MiniToggle({
+    super.key,
     required this.icon,
     required this.label,
     required this.value,
