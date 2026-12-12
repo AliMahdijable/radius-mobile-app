@@ -8,9 +8,11 @@ import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/auto_activate_api.dart';
+import '../../api/disable_schedule_api.dart';
 import '../../api/conn_refresh_api.dart';
 import '../../api/device_probe_api.dart';
 import '../auto_activate/auto_activate_sheet.dart';
+import '../disable_schedule/disable_schedule_sheet.dart';
 import '../conn_refresh/conn_refresh_sheet.dart';
 import '../../api/field_team_api.dart' show FieldCheckProblem, FieldOpenTask, FieldOpenTasks, FieldTeamCompanies, FieldTeamState;
 import '../../api/big_subscribers_api.dart';
@@ -313,6 +315,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     // «التفعيل التلقائي»: حال الميزة للصفحة وقاعدة هذا المشترك — زرّه في «المال» بموعده.
     unawaited(_loadAutoActivate());
     unawaited(_loadConnRefresh());
+    // «التعطيل المجدول»: حال الميزة للصفحة وجدول هذا المشترك — زرّه في «الاتصال» بحاله.
+    unawaited(_loadDisableSchedule());
     // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ مهمّته المفتوحة. صفّ «كل الشركات»: حال القسم في **شركته** (ملخّصها
     // الموجَّه) — الفريق فريق صفحته والمهمّة عنده (١١ ديسمبر)
     FieldTeamState.gate.addListener(_onFieldGate);
@@ -889,6 +893,44 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     } else if (out.rule != null && !identical(out.rule, had)) {
       unawaited(showSheetSnack(context, tl('حُفظ تحديث الاتصال المجدول')));
     }
+  }
+
+  /// «التعطيل المجدول» (١٢ ديسمبر): الميزة مفتوحة للصفحة وشركتها تسمح ([_dsOn])، وجدول هذا المشترك إن كان ([_ds]). صلاحيّة «تعطيل
+  /// الحساب» نفسها ([kDsPerm])؛ الموظّف بلاها (وبعرض المشتركين) يرى الجدول وحاله والزرّ مقفلٌ بمكانه.
+  bool _dsOn = false;
+  DsItem? _ds;
+  bool get _dsLocked => !_has(kDsPerm);
+
+  /// لصفحة الجلسة وحدها (لا صفّ شركةٍ أخرى في «كل الشركات» — مسارات الميزة لصفحة الجلسة).
+  Future<void> _loadDisableSchedule() async {
+    if (sub.companyKey != null) return;
+    final idx = sub.idx;
+    if (idx == null || idx.isEmpty) return;
+    final r = await DisableScheduleApi.list(idx: idx);
+    if (!mounted || !r.ok || r.data == null) return;
+    final l = r.data!;
+    setState(() {
+      _dsOn = l.usable;
+      _ds = [for (final x in l.items) if (x.idx == idx) x].firstOrNull;
+    });
+  }
+
+  Future<void> _openDisableSchedule() async {
+    final idx = sub.idx;
+    if (idx == null) return;
+    final full = sub.fullName.trim();
+    final out = await showDisableScheduleSheet(
+      context,
+      idx: idx,
+      title: full.isNotEmpty ? full : sub.username,
+      username: sub.username,
+      name: full.isNotEmpty && full != sub.username ? full : null,
+      phone: sub.displayPhone.isEmpty ? null : sub.displayPhone,
+      current: _ds,
+    );
+    if (out == null || !mounted) return;
+    setState(() => _ds = out.item);
+    unawaited(showSheetSnack(context, out.message, isError: !out.ok));
   }
 
   /// سطر الزرّ: الوقت (يومياً) أو التكرار والوقت.
@@ -2111,18 +2153,33 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
         ]),
       // «تحديث الاتصال المجدول» (١٢ ديسمبر — المالك: «… نسوي شي من يمنا افضل»): فصل جلسته من الشركة بموعدٍ والتأكّد أنّه رجع
       // ([showConnRefreshSheet]) — حين الميزة مفتوحة للصفحة وشركتها ساس؛ الموظّف بلا صلاحيّة «فصل» يراه مقفلاً بمكانه.
-      if (_crOn && sub.idx != null)
+      // «التعطيل المجدول» (١٢ ديسمبر — المالك: «… يوقفون النت الخط بفتره الى فتره معينه وبشكل دوري او محدد بيوم»): يُعطَّل بأوقاتٍ
+      // تحدّدها ويعود تلقائيّاً ([showDisableScheduleSheet]) — حين الميزة مفتوحة للصفحة وشركتها تسمح؛ الموظّف بلا «تعطيل الحساب»
+      // يراه مقفلاً بمكانه، وحاله بسطره (القراءة بعرض المشتركين).
+      if ((_crOn || _dsOn) && sub.idx != null)
         SubActionGroup(tl('الاتصال'), [
-          SubAction(
-            key: const ValueKey('sub-conn-refresh'),
-            icon: LucideIcons.refreshCw300,
-            label: tl('تحديث الاتصال المجدول'),
-            color: _cr?.rule?.enabled == true ? AppColors.successFill : null,
-            meta: _crLocked ? null : _crMeta,
-            locked: _crLocked,
-            unavailable: _pageLock,
-            onTap: _crLocked || _cr == null ? null : _openConnRefresh,
-          ),
+          if (_crOn)
+            SubAction(
+              key: const ValueKey('sub-conn-refresh'),
+              icon: LucideIcons.refreshCw300,
+              label: tl('تحديث الاتصال المجدول'),
+              color: _cr?.rule?.enabled == true ? AppColors.successFill : null,
+              meta: _crLocked ? null : _crMeta,
+              locked: _crLocked,
+              unavailable: _pageLock,
+              onTap: _crLocked || _cr == null ? null : _openConnRefresh,
+            ),
+          if (_dsOn)
+            SubAction(
+              key: const ValueKey('sub-disable-schedule'),
+              icon: LucideIcons.calendarOff300,
+              label: tl('التعطيل المجدول'),
+              color: _ds?.disabledNow == true ? AppColors.warningFill : (_ds?.isLive == true ? AppColors.successFill : null),
+              meta: dsMeta(_ds),
+              locked: _dsLocked,
+              unavailable: _pageLock,
+              onTap: _dsLocked ? null : _openDisableSchedule,
+            ),
         ]),
       SubActionGroup('subscribers.group_records'.tr(), [
         // «ملاحظة» خاصّة (المالك ١ نوفمبر: «اضافة الملاحظة حولها بالمزيد») — كانت زرّاً عريضاً بكرتٍ بحاله أعلى الصفحة.
