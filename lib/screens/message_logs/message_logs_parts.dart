@@ -271,7 +271,7 @@ class MlSummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text('${s?.total ?? 0}', style: AppType.statValue(color: AppColors.textHi).copyWith(fontSize: 26)),
+              Text('${s?.total ?? 0}', style: AppType.statValue(color: AppColors.textHi).copyWith(fontSize: 24)),
               const SizedBox(width: Sp.sm),
               Expanded(
                 child: Text(tl('رسالة — {0}', [periodWord]),
