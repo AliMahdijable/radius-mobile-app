@@ -4164,6 +4164,7 @@ const Map<String, String> kTlEn = <String, String>{
   'تعذّرت معاينة {0} — اختر مدّةً أخرى': 'Couldn\'t preview {0} — choose another period',
   'تعرّفك بالجديد في التطبيق وتنقلك إليه': 'Introduces what is new in the app and takes you there',
   'تعطيل': 'Disable',
+  'تعطيل وتشغيل': 'Disable & enable',
   'تعليم الكلّ كمقروء': 'Mark all as read',
   'تعمل': 'Up',
   'تعمل {0}': 'Up {0}',

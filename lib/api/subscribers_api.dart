@@ -1221,6 +1221,12 @@ class SubscribersApi {
   /// / action_data / target_name / admin_name / amount / created_at.
   ///
   /// [from] (٢٦ نوفمبر — «كشف حساب» يوزرٍ فري من بداية حامله): بدل نافذة السنوات الخمس.
+  /// أنواع «سجل الحركات» (١٢ ديسمبر — المالك: «سجل الحركات هنا لا يظهر حركات فصل وتشغيل»): الحركات الماليّة كما كان الكشف
+  /// يطلبها افتراضاً، ومعها عمليّات الحال (تشغيل · تعطيل · فصل) — مسجَّلةٌ بالخادم أصلاً والكشف كان يطلب الماليّة وحدها.
+  /// خادمٌ لا يعرف نوعاً يتجاهله فيبقى كشفه كما كان.
+  static const movementMoneyTypes = ['SUBSCRIBER_ACTIVATE', 'SUBSCRIBER_EXTEND', 'DEBT_PAY', 'BALANCE_ADD', 'BALANCE_DEDUCT'];
+  static const movementStateTypes = ['SUBSCRIBER_ENABLE', 'SUBSCRIBER_DISABLE', 'SUBSCRIBER_DISCONNECT'];
+
   static Future<List<Map<String, dynamic>>?> loadMovements({
     required String username,
     String? idx,
@@ -1242,6 +1248,7 @@ class SubscribersApi {
           if (idx != null) 'user_id': idx,
           'date_from': '${fmt(start)} 00:00:00',
           'date_to': '${fmt(now)} 23:59:59',
+          'action_types': [...movementMoneyTypes, ...movementStateTypes].join(','),
         },
         options: token == null ? null : Options(headers: {'Authorization': 'Bearer $token'}),
       );

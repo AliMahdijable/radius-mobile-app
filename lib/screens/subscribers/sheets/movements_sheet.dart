@@ -19,6 +19,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../widgets/payment_void_bits.dart';
 import '../../../services/permissions_service.dart';
 import '../../sales/sales_screen.dart' show openSaleVoidById;
+import '../../reports/widgets/report_log_tile.dart' show shownDescription;
 import 'op_void_sheet.dart';
 import 'pay_fix_sheet.dart';
 import 'payment_void_sheet.dart';
@@ -247,10 +248,19 @@ class _MovementsSheetState extends State<_MovementsSheet> {
     }
   }
 
+  /// فلتر «تعطيل وتشغيل» (ليس نوع حركة: يجمع SUBSCRIBER_ENABLE وSUBSCRIBER_DISABLE).
+  static const stateFilter = 'STATE';
+
+  /// عمليّة حال (تشغيل · تعطيل · فصل) — لا مال فيها: بلا مبلغٍ ولا «الدين بعدها» ولا أزرار إلغاء.
+  static bool isStateRow(Map<String, dynamic> t) =>
+      SubscribersApi.movementStateTypes.contains((t['action_type'] ?? '').toString().toUpperCase());
+
   /// نوع الحركة للفلتر: إلغاء التسديد يعيد الدين فيُفرز مع «إضافة دين» لا مع «تسديد»؛ وDEBT_PAY (كشف الدفتر) تسديد؛ و«إضافة رصيد»
   /// (١٧ نوفمبر) فلترها وحدها ([_isCreditRow]).
   static String _kindOf(Map<String, dynamic> t) {
     final type = (t['action_type'] ?? '').toString().toUpperCase();
+    // عمليّات الحال (١٢ ديسمبر): التشغيل والتعطيل بفلترٍ واحد، والفصل بفلتره (نوعه نفسه)
+    if (type == 'SUBSCRIBER_ENABLE' || type == 'SUBSCRIBER_DISABLE') return stateFilter;
     // «إلغاء إضافة رصيد» مع «إضافة رصيد»، و«إلغاء إضافة دين» مع «إضافة دين».
     if (OpVoidsApi.isOpVoidRow(t)) return OpVoidsApi.voidKindOf(t) == 'add_credit' ? 'CREDIT_ADD' : 'BALANCE_ADD';
     // «تصحيح الدفع»: نقد تفعيلٍ صار ديناً — مع «إضافة دين» كإلغاء التسديد
@@ -381,6 +391,7 @@ class _MovementsSheetState extends State<_MovementsSheet> {
             final oid = _voidHere ? OpVoidsApi.opIdOf(t) : null;
             final aid = _voidHere ? PayFixesApi.activationIdOf(t) : null;
             return _MovementTile(
+              key: ValueKey('movement-${t['id']}'),
               txn: t,
               fixed: _fixes.of(aid),
               fixAction: _fixes.actionFor(aid),
@@ -512,7 +523,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Horizontally-scrollable filter chips — 5 entries match v1.
+/// Horizontally-scrollable filter chips — الماليّة كما كانت، ثمّ عمليّات الحال (١٢ ديسمبر): «تعطيل وتشغيل» و«فصل».
 class _FilterChips extends StatelessWidget {
   const _FilterChips({required this.current, required this.onChange});
   final String current;
@@ -525,6 +536,8 @@ class _FilterChips extends StatelessWidget {
     ('BALANCE_DEDUCT', tl('تسديد')),
     ('CREDIT_ADD', tl('إضافة رصيد')),
     ('BALANCE_ADD', tl('إضافة دين')),
+    (_MovementsSheetState.stateFilter, tl('تعطيل وتشغيل')),
+    ('SUBSCRIBER_DISCONNECT', tl('فصل')),
   ];
 
   @override
@@ -535,8 +548,11 @@ class _FilterChips extends StatelessWidget {
     // letters like ع, ج clipped against the pill border before. Also
     // gives the row enough whitespace under the header so the sheet
     // doesn't read as a wall of controls.
+    // ١٢ ديسمبر: الارتفاع يتبع خطّ الهاتف — كان ٤٨ ثابتاً فيُقصّ أسفل الاسم وأعلاه بخطٍّ مكبَّر («الكل» تُقرأ «الكا»): سطر
+    // الاسم (١٢٫٥ × ١٫٢ بتكبير النظام) + حشوة الشريط (١٦) وحشوة الحبّة (١٦) وإطارها (٢).
+    final line = (MediaQuery.textScalerOf(context).scale(12.5) * 1.2).ceilToDouble();
     return SizedBox(
-      height: 48,
+      height: 34 + (line > 15 ? line : 15),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: 8),
@@ -614,6 +630,7 @@ class _DateHeader extends StatelessWidget {
 
 class _MovementTile extends StatelessWidget {
   const _MovementTile({
+    super.key,
     required this.txn,
     this.voided,
     this.voidAction = PaymentVoidAction.none,
@@ -657,12 +674,15 @@ class _MovementTile extends StatelessWidget {
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final type = (txn['action_type'] ?? '').toString().toUpperCase();
+    // عمليّة حال (تشغيل · تعطيل · فصل — ١٢ ديسمبر): لا مال فيها ⇒ لا مبلغ ولا «الدين بعدها» (خادمٌ أقدم يقرأ «مبلغاً» من أرقام
+    // اليوزر في وصفها)، ووصف التشغيل القديم «تفعيل حساب…» يُعرض «تشغيل حساب…» كما في التقارير.
+    final isState = _MovementsSheetState.isStateRow(txn);
     final desc = PaymentVoidsApi.cleanNote(
-        (txn['description'] ?? txn['action_description'] ?? '').toString());
+        shownDescription(type, (txn['description'] ?? txn['action_description'] ?? '').toString()));
     final admin = (txn['admin_name'] ?? txn['admin_username'] ?? '').toString();
     final createdAt = txn['created_at']?.toString() ?? '';
     final rawAmt = txn['amount'];
-    final amount = readAmount(rawAmt);
+    final amount = isState ? 0.0 : readAmount(rawAmt);
 
     // 🐛 بلاغ ٢٠٢٦-٠٩-٠٤: «من أسدّد دين أو أفعّل ما يطلع لي الدين
     // الباقي وراء الحركة».
@@ -677,7 +697,7 @@ class _MovementTile extends StatelessWidget {
     // 🐛 ١١ نوفمبر: كانت تُقرأ بـ`readAmount` وهو يُسقط الإشارة — فالدين (سالبٌ عند الخادم) يظهر «رصيد دائن» أخضر، وسطر
     // «إلغاء تسديد» يقول عكس ما جرى. الرصيد **موقَّع**: سالبٌ = دينٌ عليه.
     final rawBalance = txn['balance_after'];
-    final double? balanceAfter = rawBalance == null ? null : _readSigned(rawBalance);
+    final double? balanceAfter = rawBalance == null || isState ? null : _readSigned(rawBalance);
     // «حالات الإرسال» (٢٩ نوفمبر): رسالة الحركة للمشترك — نوعها وقناتها وحالها (الخادم: msg؛ غيابه ⇒ لا سطر)
     final msg = OpMessageInfo.fromJson(txn['msg']);
 
@@ -975,6 +995,13 @@ class _MovementTile extends StatelessWidget {
         return (LucideIcons.plus300, AppColors.warning, tl('إضافة دين'));
       case 'PAYMENT_ADD':
         return (LucideIcons.wallet300, AppColors.brand, tl('إيراد'));
+      // عمليّات الحال (١٢ ديسمبر) — بأيقونات التقارير وألوانها نفسها
+      case 'SUBSCRIBER_ENABLE':
+        return (LucideIcons.circleCheck300, AppColors.success, tl('تشغيل'));
+      case 'SUBSCRIBER_DISABLE':
+        return (LucideIcons.ban300, AppColors.warning, tl('تعطيل'));
+      case 'SUBSCRIBER_DISCONNECT':
+        return (LucideIcons.power300, AppColors.textMid, tl('فصل'));
       default:
         return (LucideIcons.receipt300, AppColors.textMid, type);
     }
