@@ -190,7 +190,9 @@ void main() {
     test('نصّ «شغّله الآن» و«إيقاف الجدول» لكلّ نتيجة', () {
       expect(dsResumeText('enabled'), (text: 'شُغّل الآن — ويعود الجدول من الفترة القادمة', ok: true));
       expect(dsResumeText('held').ok, isFalse);
-      expect(dsResumeText('enable_failed').text, 'تعذّر تشغيله الآن — نعيد المحاولة تلقائيّاً كلّ دقيقة');
+      expect(dsResumeText('enable_failed').text, 'تعذّر تشغيله الآن — نعيد المحاولة تلقائيّاً');
+      expect(dsResumeText('enable_refused'), (text: 'الشركة لا تقبل تشغيله الآن — نعيد المحاولة كلّ ربع ساعة، ويُشغَّل وحده حين تقبل', ok: false));
+      expect(dsStopText('enable_refused'), (text: 'أُوقف الجدول — الشركة لا تقبل تشغيله الآن، ونعيد المحاولة كلّ ربع ساعة', ok: false));
       expect(dsStopText('enabled'), (text: 'أُوقف الجدول وشُغّل المشترك', ok: true));
       expect(dsStopText('stopped').text, 'أُوقف الجدول');
       expect(dsStopText('enable_failed').ok, isFalse);
