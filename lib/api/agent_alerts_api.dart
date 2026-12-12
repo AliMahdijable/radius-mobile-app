@@ -100,6 +100,7 @@ class AgentAlertsStatus {
     this.networkDown = false,
     this.lastAppMs,
     this.lastVpnMs,
+    this.lastMtMs,
   });
 
   final bool available;
@@ -121,6 +122,9 @@ class AgentAlertsStatus {
   final bool networkDown;
   final int? lastAppMs;
   final int? lastVpnMs;
+
+  /// آخر بلاغٍ من راوتر الوكيل («الإنذار الفوريّ من المايكروتك» — ١٢ ديسمبر)
+  final int? lastMtMs;
 
   static const off = AgentAlertsStatus(available: false);
 
@@ -144,6 +148,7 @@ class AgentAlertsStatus {
       networkDown: j['network_down'] == true,
       lastAppMs: (j['last_app_ms'] as num?)?.toInt(),
       lastVpnMs: (j['last_vpn_ms'] as num?)?.toInt(),
+      lastMtMs: (j['last_mt_ms'] as num?)?.toInt(),
     );
   }
 }
@@ -153,6 +158,7 @@ class AgentAlertEvent {
   final int id;
 
   /// down · up · tower_down · tower_up · network_down · network_up · flap · blip
+  /// + راوتر الوكيل (١٢ ديسمبر): router_down · router_up · router_flap · router_blip
   final String kind;
   final String? title;
   final String? detail;
@@ -163,7 +169,7 @@ class AgentAlertEvent {
   final String push;
   final int? atMs;
 
-  bool get isUp => kind == 'up' || kind == 'tower_up' || kind == 'network_up';
+  bool get isUp => kind == 'up' || kind == 'tower_up' || kind == 'network_up' || kind == 'router_up';
 
   static AgentAlertEvent? fromJson(Object? j) {
     if (j is! Map) return null;

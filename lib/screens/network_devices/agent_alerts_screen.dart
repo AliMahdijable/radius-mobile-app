@@ -15,6 +15,7 @@ import '../../widgets/alerts_pager.dart';
 import '../desktop/desk_widgets.dart';
 import '../whatsapp/conn_vpn_screen.dart';
 import 'device_alerts_screen.dart';
+import 'mt_watch_card.dart';
 import '../../widgets/skeleton.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 import 'package:rad_mysvcs/core/util/format.dart' show arDays;
@@ -241,6 +242,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       ],
       const SizedBox(height: Sp.lg),
       _settings(st),
+      // «الإنذار الفوريّ من راوترك» (١٢ ديسمبر) — تختفي وحدها حين لا تكون مفتوحةً للحساب (المسافة داخلها)
+      MtWatchCard(gapBefore: Sp.lg, onChanged: () => _load(keepLog: true)),
       const SizedBox(height: Sp.lg),
       _howCard(st),
       const SizedBox(height: Sp.lg),
@@ -289,6 +292,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
     final seen = <String>[
       if (st.lastAppMs != null) tl('من هاتفك {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastAppMs!))]),
       if (st.lastVpnMs != null) tl('من الخادم {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastVpnMs!))]),
+      if (st.lastMtMs != null) tl('من راوترك {0}', [timeAgoAr(DateTime.fromMillisecondsSinceEpoch(st.lastMtMs!))]),
     ];
     return _box(
       color: !st.enabled ? null : (bad ? AppColors.dangerSoftBg : AppColors.successSoftBg),
@@ -434,6 +438,8 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
         if (_howOpen) ...[
           const SizedBox(height: Sp.xs),
           _line(LucideIcons.smartphone300, tl('من هاتفك وأنت على شبكتك وقسم الأجهزة مفتوح (كلّ 20 ثانية)')),
+          if (st.lastMtMs != null)
+            _line(LucideIcons.zap300, tl('من راوترك كلّ 10 ثوانٍ — الإنذار الفوريّ، ولو كان التطبيق مغلقاً'), color: AppColors.success),
           _line(
             r != null && r.on ? LucideIcons.shieldCheck300 : LucideIcons.cloudOff300,
             r?.text ?? tl('الفحص عن بُعد غير مفتوح لحسابك بعد — تُراقَب من هاتفك وأنت على شبكتك'),
@@ -454,7 +460,7 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
           ),
         if (_howOpen) ...[
           const SizedBox(height: Sp.xs),
-          Text(tl('«انقطع» بعد دقيقتين من عدم الاستجابة، و«عاد» حين يستجيب مرّتين — والجهاز الذي لم يُرَ يعمل قطّ لا يُنبَّه عنه'),
+          Text(tl('«انقطع» حين يفشل فحصه 3 مرّاتٍ متتالية خلال دقيقة (ومن راوترك خلال نحو 20 ثانية)، و«عاد» حين يستجيب مرّتين — والجهاز الذي لم يُرَ يعمل قطّ لا يُنبَّه عنه'),
               style: AppType.micro(color: AppColors.textMid)),
         ],
       ]),
@@ -499,6 +505,10 @@ class _AgentAlertsScreenState extends State<AgentAlertsScreen> {
       'vital_signal' || 'vital_ccq' => (LucideIcons.signalLow300, AppColors.warning),
       'vital_ok' => (LucideIcons.circleCheck300, AppColors.success),
       'vital_rebase' => (LucideIcons.refreshCw300, AppColors.textMid),
+      'router_down' => (LucideIcons.router300, AppColors.error),
+      'router_up' => (LucideIcons.router300, AppColors.success),
+      'router_flap' => (LucideIcons.router300, AppColors.warning),
+      'router_blip' => (LucideIcons.router300, AppColors.textMid),
       _ => (LucideIcons.wifiOff300, AppColors.error),
     };
     final tag = switch (e.push) {
