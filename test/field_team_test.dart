@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/account_api.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/field_team_api.dart';
 import 'package:rad_mysvcs/core/widgets/design_sheet.dart';
@@ -212,6 +213,10 @@ class _FieldServer implements HttpClientAdapter {
   List<Map<String, dynamic>> teamAfterStop = [_teamB()];
   int teamShareReads = 0;
 
+  /// ترويسة توكن الحساب (x-account-token) كما وصلت مع كلّ نداءٍ لمسار المشاركة (null = بلا ترويسة)، ومع بقيّة مسارات القسم.
+  final List<String?> shareTokens = [];
+  final List<String?> otherTokens = [];
+
   /// يضع الخادم في حال «تستخدم فريق [c]»: الملخّص باسمه وعدده، والقائمة قائمته، والإعدادات مقفلة.
   void useTeam(Map<String, dynamic> c, {bool canEdit = true}) {
     final ref = {'page': c['page'], 'label': c['label']};
@@ -282,6 +287,7 @@ class _FieldServer implements HttpClientAdapter {
       });
     }
     if (!p.startsWith('/api/v2/field')) return inner.fetch(o, requestStream, cancelFuture);
+    (p == '/api/v2/field/team-share' ? shareTokens : otherTokens).add(o.headers['x-account-token']?.toString());
     if (m != 'GET') {
       writes.add((m, p, Map<String, dynamic>.from((o.data as Map?) ?? const {})));
       final r = nextWrite;
@@ -1205,6 +1211,46 @@ void main() {
     Map<String, dynamic> offer(List<Map<String, dynamic>> c) =>
         {'success': true, 'team': null, 'lends_to': <Object>[], 'candidates': c, 'can_edit': true};
     const nameB = 'ايرث لنك — omar.main@erth';
+
+    testWidgets('حساب الطلب (١٢ ديسمبر): نداءات المشاركة الثلاثة تحمل توكن الحساب حين يوجد — وبقيّة القسم لا؛ وبلا حسابٍ أو بتعذّره أو بجلسة موظّفٍ بلا ترويسة والنداء يمضي', (t) async {
+      final prev = AccountApi.tokenSource;
+      addTearDown(() => AccountApi.tokenSource = prev);
+      final server = await _setUp();
+      server.teamShare = offer([_teamB()]);
+      AccountApi.tokenSource = ({bool force = false}) async => 'acct-token-1';
+      expect(await t.runAsync<FieldTeamShare?>(FieldTeamApi.teamShare), isNotNull);
+      expect((await t.runAsync(() => FieldTeamApi.setTeamShare('earthlink:1025')))!.error, isNull);
+      expect((await t.runAsync(FieldTeamApi.stopTeamShare))!.error, isNull);
+      expect(server.shareTokens, ['acct-token-1', 'acct-token-1', 'acct-token-1']);
+      expect(await t.runAsync<FieldSummary?>(FieldTeamApi.summary), isNotNull);
+      expect(server.otherTokens, [null], reason: 'بقيّة القسم كما كانت — توكن الحساب لمسار المشاركة وحده');
+      // بلا حساب · فارغ · يرمي ⇒ بلا ترويسة، والنداء يمضي
+      final sources = <Future<String?> Function({bool force})>[
+        ({bool force = false}) async => null,
+        ({bool force = false}) async => '',
+        ({bool force = false}) async => throw StateError('firebase down'),
+      ];
+      for (final src in sources) {
+        server.shareTokens.clear();
+        AccountApi.tokenSource = src;
+        expect(await t.runAsync<FieldTeamShare?>(FieldTeamApi.teamShare), isNotNull);
+        expect(server.shareTokens, [null]);
+      }
+      // جلسة موظّف: لا حساب له ⇒ لا يُسأل عن توكنٍ ولا ترويسة، ولو كان على الجهاز حسابٌ داخل
+      await t.pumpWidget(const SizedBox());
+      await visualTearDown();
+      var asked = 0;
+      AccountApi.tokenSource = ({bool force = false}) async {
+        asked++;
+        return 'owner-acct';
+      };
+      final emp = _FieldServer(await visualSetUp(s2ElEmpSubs));
+      ApiClient.dio.httpClientAdapter = emp;
+      emp.teamShare = offer([]);
+      expect(await t.runAsync<FieldTeamShare?>(FieldTeamApi.teamShare), isNotNull);
+      expect(emp.shareTokens, [null]);
+      expect(asked, 0);
+    });
 
     testWidgets('النموذج والنداءات: الملخّص باسم الفريق، والإعداد، والاختيار والإيقاف بجسميهما، والرفض برسالته، وخادمٌ أقدم', (t) async {
       final server = await _setUp();

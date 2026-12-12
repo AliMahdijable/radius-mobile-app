@@ -6,6 +6,9 @@ import 'package:flutter/foundation.dart';
 import '../core/util/error_text.dart';
 import '../core/util/server_time.dart';
 import '../services/auth_storage.dart';
+import '../services/employee_session.dart';
+import '../services/permissions_service.dart';
+import 'account_api.dart';
 import 'api_client.dart';
 import 'company_route.dart';
 import '../services/employee_visibility.dart';
@@ -881,10 +884,27 @@ class FieldTeamApi {
 
   // ── «فريق واحد لكلّ صفحاتك» ──
 
+  /// «صفحاتك الأخرى» بحساب الطلب (١٢ ديسمبر — بلاغ المالك: «هاي الصفحات منين اجتني؟ واني فاتح بس popq»): صفحةٌ يربطها أكثر
+  /// من حسابٍ كانت تعرض صفحات الحسابات الأخرى؛ الخادم الآن يعرض صفحات **حساب الطلب** وحدها، فيلزمه توكن الحساب مع هذه
+  /// النداءات الثلاثة (الوضع العاديّ لا يرسله). بلا توكن (لا حساب، تعذّر) أو جلسة موظّف (لا حساب له، ولا قائمة) ⇒ النداء
+  /// كما كان، والخادم يطبّق قاعدته الصارمة (صفحةٌ يربطها كلّ حسابات هذه، وهم وحدهم).
+  static Future<Options> _shareOpts() async {
+    final o = _opts();
+    if (PermissionsService.isEmployee || EmployeeSession.isActive) return o;
+    String? acct;
+    try {
+      acct = await AccountApi.accountToken();
+    } catch (_) {
+      acct = null;
+    }
+    if (acct == null || acct.isEmpty) return o;
+    return o.copyWith(headers: {...?o.headers, 'x-account-token': acct});
+  }
+
   /// إعداد المشاركة للصفحة المفتوحة. null = تعذّرت القراءة (خادمٌ أقدم، انقطاع) ⇒ لا بطاقة.
   static Future<FieldTeamShare?> teamShare() async {
     try {
-      final r = await ApiClient.dio.get<Object?>('$base/team-share', options: _opts());
+      final r = await ApiClient.dio.get<Object?>('$base/team-share', options: await _shareOpts());
       if (!_ok(r)) return null;
       return FieldTeamShare.fromJson(_map(r.data));
     } catch (e) {
@@ -896,7 +916,7 @@ class FieldTeamApi {
   /// هذه الصفحة تستخدم فريق [page] (من صفحات المدير نفسه). الرفض برسالة الخادم (مهامّ جارية، ليست له…).
   static Future<({FieldTeamShare? share, String? error})> setTeamShare(String page) async {
     try {
-      final r = await ApiClient.dio.put<Object?>('$base/team-share', data: {'team_page': page}, options: _opts());
+      final r = await ApiClient.dio.put<Object?>('$base/team-share', data: {'team_page': page}, options: await _shareOpts());
       if (!_ok(r)) return (share: null, error: _msg(r.data, 'تعذّر الحفظ'));
       return (share: FieldTeamShare.fromJson(_map(r.data)), error: null);
     } catch (e) {
@@ -908,7 +928,7 @@ class FieldTeamApi {
   /// إيقاف المشاركة: ترجع الصفحة إلى فريقها.
   static Future<({FieldTeamShare? share, String? error})> stopTeamShare() async {
     try {
-      final r = await ApiClient.dio.delete<Object?>('$base/team-share', options: _opts());
+      final r = await ApiClient.dio.delete<Object?>('$base/team-share', options: await _shareOpts());
       if (!_ok(r)) return (share: null, error: _msg(r.data, 'تعذّر الحفظ'));
       return (share: FieldTeamShare.fromJson(_map(r.data)), error: null);
     } catch (e) {
