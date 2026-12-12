@@ -193,7 +193,7 @@ class _TgAccountCardState extends State<TgAccountCard> {
               selected: !botMode,
               icon: LucideIcons.smartphone300,
               title: tl('حسابي — برقم هاتفي'),
-              hint: tl('يصل من حسابك لكلّ مشتركٍ رقمه على تلغرام، ومن ليس عليه تصله بالواتساب.'),
+              hint: tl('رسائلك بالواتساب أوّلاً، ومن لا يصله الواتساب (ليس عليه، أو واتسابك مفصول) تصله من حسابك على تلغرام.'),
               status: accountOk
                   ? _state(ok: true, label: tl('مربوط'), detail: s.user?.display.isNotEmpty == true ? s.user!.display : null)
                   : s.linked
