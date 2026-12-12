@@ -10,6 +10,7 @@ import '../../../api/employee_commissions_api.dart';
 import '../../../api/merged_dashboard_api.dart';
 import '../../../api/report_people_api.dart';
 import '../../../api/reports_api.dart';
+import '../../../api/activation_debt_state_api.dart';
 import '../../../api/transfer_pay_api.dart' show TransferPayApi, TwRowStatus;
 import '../../../core/util/ar_date.dart';
 import '../../../core/util/order_rules.dart';
@@ -204,6 +205,23 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
     setState(() => _tw = m);
   }
 
+  /// «(سُدِّد)» (١٢ ديسمبر — المالك: «اذا مشترك سدد دين بحركه التفعيلات …» ثمّ «والتطبيق كملته»): حال دين سطور الدين (الآجل وما بقي
+  /// من الجزئيّ) الآن — للصفحة المفتوحة وحدها (لا «كل الشركات»)؛ تعذّر ⇒ null فلا سطر على أيّ تفعيل.
+  Map<int, ActivationDebtState>? _ds;
+  int _dsSeq = 0;
+
+  Future<void> _loadDs(List<ActivityRow>? rows) async {
+    final seq = ++_dsSeq;
+    final ids = _merged || rows == null ? const <int>[] : [for (final r in rows) if (ActivationsView.hasDebt(r)) r.id];
+    if (ids.isEmpty) {
+      if (_ds != null && mounted) setState(() => _ds = null);
+      return;
+    }
+    final m = await ActivationDebtStateApi.fetch(ids);
+    if (!mounted || seq != _dsSeq || _merged) return;
+    setState(() => _ds = m);
+  }
+
   /// «عمولة الموظف» على سطور عمليّاته الكاملة (٢٦ نوفمبر — المالك: «شون رح يميز ٥ الالف رحت للموظف») — للصفحة المفتوحة وحدها (لا
   /// «كل الشركات»؛ المسار لا يُوجَّه)، وبلا صلاحيّة الرواتب لا شيء (الخادم يردّ 403 ⇒ null).
   EmpCommissions? _comm;
@@ -343,6 +361,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
       _visible = _page;
     });
     unawaited(_loadTw(cur.ok ? cur.rows : null));
+    unawaited(_loadDs(cur.ok ? cur.rows : null));
     if (!f.compare || _todayOnly || !cur.ok) return;
     final prev = await _fetch(f.range.previous, group: _open, ids: ids);
     if (!mounted || seq != _seq || _merged) return;
@@ -607,7 +626,7 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
               rpSubjectTitle(fullName: r.userFullName, target: r.targetName, username: r.userUsername, fallback: ''),
               Sees.usernames ? (r.userUsername ?? '') : kHiddenWord,
               // «تفعيل نقدي · ماستر — لم تُسحب» (٢٦ نوفمبر): الملفّ كالسطر
-              ActivationsView.kindWithVia(r, k, tw: _merged ? null : _tw?[r.id]),
+              ActivationsView.kindWithVia(r, k, tw: _merged ? null : _tw?[r.id], debt: _merged ? null : _ds?[r.id]),
               r.packageName ?? '',
               amount == null || amount == 0 ? '' : '$amount',
               k == ActKind.cash && r.partialUnpaid > 0 ? '${r.partialUnpaid}' : '',
@@ -748,7 +767,11 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
               query: q,
               total: shown.length,
               days: ActivationsView.days(shown,
-                  companyOf: _merged ? (r) => _coOf(r, v.co) : null, limit: 80, commissionOf: _commOf, twOf: _merged ? null : (r) => _tw?[r.id]),
+                  companyOf: _merged ? (r) => _coOf(r, v.co) : null,
+                  limit: 80,
+                  commissionOf: _commOf,
+                  twOf: _merged ? null : (r) => _tw?[r.id],
+                  debtOf: _merged ? null : (r) => _ds?[r.id]),
               more: shown.length > 80 ? tl('الأولى 80 — كلّها بالتصدير') : null,
               onSearch: (x) => setLocal(() => q = x),
               empty: s.isEmpty ? null : tl('لا حركة تطابق «{0}»', [s]),
@@ -960,9 +983,18 @@ class _ActivationsReportV2State extends State<ActivationsReportV2Screen> {
       // بالتاريخ يوماً بيوم كما كانت؛ وبغيره قائمةٌ واحدة وتاريخ كلّ سطرٍ عليه
       days: _rowSort.key == 'date'
           ? ActivationsView.days(rows,
-              companyOf: _merged ? (r) => _coOf(r, v.co) : null, limit: _visible, commissionOf: _commOf, twOf: _merged ? null : (r) => _tw?[r.id])
+              companyOf: _merged ? (r) => _coOf(r, v.co) : null,
+              limit: _visible,
+              commissionOf: _commOf,
+              twOf: _merged ? null : (r) => _tw?[r.id],
+              debtOf: _merged ? null : (r) => _ds?[r.id])
           : rpFlat(rows, _visible,
-              (r) => ActivationsView.row(r, company: _merged ? _coOf(r, v.co) : null, commission: _commOf(r), tw: _merged ? null : _tw?[r.id]), _dateOf),
+              (r) => ActivationsView.row(r,
+                  company: _merged ? _coOf(r, v.co) : null,
+                  commission: _commOf(r),
+                  tw: _merged ? null : _tw?[r.id],
+                  debt: _merged ? null : _ds?[r.id]),
+              _dateOf),
       sort: RpRowsSort(fields: _rowFields, value: _rowSort, onPick: _pickSort),
       more: rows.length > _visible ? tl('عرض المزيد ({0})', [rows.length - _visible]) : null,
       onMore: () => setState(() => _visible += _page),

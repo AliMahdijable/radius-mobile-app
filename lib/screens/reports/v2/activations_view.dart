@@ -1,5 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../api/activation_debt_state_api.dart' show ActivationDebtState;
 import '../../../api/employee_commissions_api.dart';
 import '../../../api/reports_api.dart';
 import '../../../api/transfer_pay_api.dart' show TwRowStatus;
@@ -7,6 +9,8 @@ import '../../../core/util/ar_date.dart';
 import '../../../core/util/format.dart';
 import '../../../core/util/server_time.dart';
 import '../../../services/pay_kinds.dart';
+import '../../../theme/colors.dart';
+import '../../../theme/typography.dart';
 import 'report_kit.dart';
 import 'report_period.dart';
 import '../../../core/util/bidi.dart';
@@ -92,11 +96,67 @@ class ActivationsView {
 
   /// «تفعيل نقدي · ماستر» حين دُفع حوالةً — السطر والملفّ المصدَّر؛ ومعه حال الحوالة حين تُعرف ([tw]، ٢٦ نوفمبر — الجدول المعتمد:
   /// «… وسطر الحوالة يكتب «لم تُسحب» لو «سُحبت»»): «تفعيل نقدي · ماستر — لم تُسحب».
-  static String kindWithVia(ActivityRow r, ActKind k, {TwRowStatus? tw, int? nowMs}) {
+  ///
+  /// [debt] (١٢ ديسمبر): «(سُدِّد …)» بعده — لعمود النوع في الملفّ المصدَّر وحده؛ بالشاشة سطرٌ أخير تحت «الدين بعدها» ([row]).
+  static String kindWithVia(ActivityRow r, ActKind k, {TwRowStatus? tw, int? nowMs, ActivationDebtState? debt}) {
+    final m = debtMark(debt);
+    final s = _kindWithVia(r, k, tw: tw, nowMs: nowMs);
+    return m == null ? s : '$s ${m.text}';
+  }
+
+  static String _kindWithVia(ActivityRow r, ActKind k, {TwRowStatus? tw, int? nowMs}) {
     final p = r.payKind;
     if (!(p == 'zaincash' || p == 'master' || p == 'other')) return kindLabel(k);
     final base = '${kindLabel(k)} · ${PayKinds.labels[p]}';
     return tw == null || k != ActKind.cash ? base : '$base — ${tw.text(nowMs: nowMs)}';
+  }
+
+  /// سطر دينٍ يُسأل عن حاله («(سُدِّد)»): الآجل، وما بقي ديناً من الجزئيّ — كفلتر «بالدين».
+  static bool hasDebt(ActivityRow r) => kindOf(r) == ActKind.debt || (kindOf(r) == ActKind.cash && r.partialUnpaid > 0);
+
+  /// «2026/12/12 · 10:47 صباحاً» بتوقيت بغداد — كتاريخ «لم تُسحب» ([TwRowStatus.text]) والموقع.
+  static String? paidAtText(int? ms) {
+    if (ms == null || ms <= 0) return null;
+    final t = DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).add(const Duration(hours: 3));
+    return '${iqDateOf(t)} · ${clock12Ar(t)}';
+  }
+
+  /// «(سُدِّد …)» ونبرته (١٢ ديسمبر — المالك: «… بين قوسين … ان سدد» ثمّ «نزلها بالاخير وخلي تاريخ الحركه مال تسديد»)، كالموقع حرفاً:
+  ///  • انسدّ كلّه بتسديد ⇒ «(سُدِّد 2026/12/12 · 10:47 صباحاً)»، وبعضه بخصم ⇒ «(سُدِّد بخصم …)» — أخضر
+  ///  • سُدّد بعضه ⇒ «(سُدِّد 20,000 — الباقي 15,000 · …)» — كهرمانيّ
+  ///  • انغلق بلا تسديد ⇒ «(أُغلق دون تسديد)» — رماديّ
+  ///  • مفتوح أو مجهول ⇒ null (السطر كما كان).
+  static ({String text, Color color})? debtMark(ActivationDebtState? s) {
+    if (s == null) return null;
+    const tol = 0.5;
+    final paid = s.paid > tol;
+    final when = paidAtText(s.paidAtMs);
+    if (s.remaining <= tol) {
+      if (paid) {
+        final disc = s.writtenOff > tol;
+        final text = when == null
+            ? (disc ? tl('(سُدِّد بخصم)') : tl('(سُدِّد)'))
+            : (disc ? tl('(سُدِّد بخصم {0})', [when]) : tl('(سُدِّد {0})', [when]));
+        return (text: text, color: AppColors.success);
+      }
+      return s.writtenOff > tol ? (text: tl('(أُغلق دون تسديد)'), color: AppColors.textMid) : null;
+    }
+    if (!paid) return null;
+    final text = when == null
+        ? tl('(سُدِّد {0} — الباقي {1})', [formatIQD(s.paid), formatIQD(s.remaining)])
+        : tl('(سُدِّد {0} — الباقي {1} · {2})', [formatIQD(s.paid), formatIQD(s.remaining), when]);
+    return (text: text, color: AppColors.warning);
+  }
+
+  /// السطر الأخير تحت «الدين بعدها» — null بلا حال.
+  static Widget? debtLine(ActivationDebtState? s) {
+    final m = debtMark(s);
+    if (m == null) return null;
+    return Padding(
+      key: const ValueKey('act-debt-mark'),
+      padding: const EdgeInsets.only(top: 2),
+      child: Text(m.text, style: AppType.microBold(color: m.color), maxLines: 2, overflow: TextOverflow.ellipsis),
+    );
   }
 
   /// مال السطر: «نقداً» للنقديّ، و«بالدين» لغير النقديّ ولغير المدفوع من الجزئيّ. null = مجهول (خادمٌ بلا money_amount).
@@ -237,7 +297,7 @@ class ActivationsView {
       (r.actingEmployeeFullName ?? '').trim().isNotEmpty ? r.actingEmployeeFullName!.trim() : (r.adminUsername ?? '').trim();
 
   /// [commission]: «عمولة الموظف» لهذا السطر (٢٦ نوفمبر — [EmpCommissions.of]) بعد «منها بالدين» إن وُجد — null ⇒ كما كان.
-  static RpRow row(ActivityRow r, {RpCompany? company, num? commission, TwRowStatus? tw}) {
+  static RpRow row(ActivityRow r, {RpCompany? company, num? commission, TwRowStatus? tw, ActivationDebtState? debt}) {
     final k = kindOf(r);
     final m = moneyOf(r);
     final t = timeOf(r);
@@ -279,12 +339,18 @@ class ActivationsView {
           ].whereType<String>().join(' · ').ifEmptyNull,
           commission),
       balanceAfter: r.balanceAfter,
+      // «(سُدِّد …)» سطرٌ أخير تحت «الدين بعدها» (١٢ ديسمبر)
+      extra: hasDebt(r) ? debtLine(debt) : null,
     );
   }
 
   /// الأيّام بتوقيت الجهاز الأحدث أوّلاً، ومجموع اليوم نقده.
   static List<RpDay> days(List<ActivityRow> rows,
-      {RpCompany? Function(ActivityRow)? companyOf, int? limit, num? Function(ActivityRow)? commissionOf, TwRowStatus? Function(ActivityRow)? twOf}) {
+      {RpCompany? Function(ActivityRow)? companyOf,
+      int? limit,
+      num? Function(ActivityRow)? commissionOf,
+      TwRowStatus? Function(ActivityRow)? twOf,
+      ActivationDebtState? Function(ActivityRow)? debtOf}) {
     final byDay = <String, List<ActivityRow>>{};
     final order = <String>[];
     for (final r in rows) {
@@ -304,7 +370,10 @@ class ActivationsView {
         date: k.isEmpty ? tl('بلا تاريخ') : k,
         count: all.length,
         sum: all.fold<num>(0, (a, r) => a + (moneyOf(r).cash ?? 0)),
-        rows: [for (final r in shown) row(r, company: companyOf?.call(r), commission: commissionOf?.call(r), tw: twOf?.call(r))],
+        rows: [
+          for (final r in shown)
+            row(r, company: companyOf?.call(r), commission: commissionOf?.call(r), tw: twOf?.call(r), debt: debtOf?.call(r))
+        ],
       ));
     }
     return out;

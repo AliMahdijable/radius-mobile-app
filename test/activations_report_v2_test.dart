@@ -87,6 +87,11 @@ class _Server implements HttpClientAdapter {
   /// «الحوالات» مفتوحةٌ للصفحة (/api/v2/transfer-pay) — false ⇒ مطفأة.
   bool tpOn = true;
 
+  /// «(سُدِّد)» (١٢ ديسمبر): ردّ /api/v2/activations/debt-state — null = الحاضنة (لا يُجاب)؛ dsFail ⇒ ردٌّ بلا نجاح. والمعرّفات المطلوبة.
+  Map<String, Object?>? dsRows;
+  bool dsFail = false;
+  final dsAsked = <String>[];
+
   ResponseBody _json(Object body, String? key) => ResponseBody.fromString(jsonEncode(body), 200, headers: {
         Headers.contentTypeHeader: ['application/json'],
         if (key != null) 'x-company-key': [key],
@@ -101,6 +106,11 @@ class _Server implements HttpClientAdapter {
     if (twRows != null && o.uri.path == '/api/v2/transfer-pots/rows') {
       twAsked.add('${o.queryParameters['ids']}');
       return _json({'success': true, 'data': {'rows': twRows, 'unmatched': 0}}, null);
+    }
+    if (o.uri.path == '/api/v2/activations/debt-state') {
+      dsAsked.add('${o.queryParameters['ids']}');
+      if (dsFail) return _json({'success': false, 'message': 'تعذّر'}, null);
+      if (dsRows != null) return _json({'success': true, 'data': {'rows': dsRows}}, null);
     }
     if (o.method.toUpperCase() == 'GET' && o.uri.path == '/api/activities') {
       final q = Map<String, dynamic>.from(o.queryParameters);
@@ -510,6 +520,92 @@ void main() {
       }
     });
 
+    // «(سُدِّد)» (١٢ ديسمبر — المالك: «… بين قوسين … ان سدد» ثمّ «نزلها بالاخير وخلي تاريخ الحركه مال تسديد» ثمّ «والتطبيق كملته»)
+    testWidgets('«(سُدِّد)»: سطور الدين وحدها تُسأل بطلبٍ واحد، وحالها سطرٌ أخير تحت «الدين بعدها» بتاريخ التسديد، وفي الملفّ', (t) async {
+      await up(prefs: {
+        'report.v2.activations': jsonEncode({'p': 'thisMonth', 'c': false}),
+      });
+      final day = _day(DateTime(2026, 11, 22));
+      final partial = day[3], credit = day[4]; // «نقدي جزئي» (15,000 دين) و«غير نقدي» (45,000)
+      server.rows[null] = [for (final m in day) m['id'] == credit['id'] ? {...m, 'balance_after': '-45000.00'} : m];
+      final at = DateTime.utc(2026, 11, 23, 7, 47).millisecondsSinceEpoch; // ١٠:٤٧ صباحاً ببغداد
+      server.dsRows = {
+        '${credit['id']}': {'state': 'paid', 'debt': 45000, 'paid': 45000, 'written_off': 0, 'remaining': 0, 'last_paid_at_ms': at},
+        '${partial['id']}': {'state': 'partly', 'debt': 15000, 'paid': 5000, 'written_off': 0, 'remaining': 10000, 'last_paid_at_ms': at},
+      };
+      final got = <ReportExportRequest>[];
+      ReportExportActions.debugSink = (r) async => got.add(r);
+      try {
+        await open(t);
+        expect(server.dsAsked, [([partial['id'] as int, credit['id'] as int]..sort()).join(',')], reason: 'الآجل والجزئيّ وحدهما بطلبٍ واحد');
+        await unfold(t, RpRowsCard);
+        await t.pump(const Duration(milliseconds: 200));
+        const paid = '(سُدِّد 2026/11/23 · 10:47 صباحاً)';
+        const part = '(سُدِّد 5,000 — الباقي 10,000 · 2026/11/23 · 10:47 صباحاً)';
+        expect(find.text(paid), findsOneWidget);
+        expect(find.text(part), findsOneWidget);
+        // سطرٌ أخير تحت «الدين بعدها» — وسطر النوع كما كان بلا قوسين
+        final bal = find.textContaining('الدين بعدها');
+        expect(bal, findsWidgets);
+        expect(t.getTopLeft(find.text(paid)).dy, greaterThan(t.getTopLeft(bal.first).dy));
+        expect(find.textContaining('تفعيل بالدين (سُدِّد'), findsNothing);
+        expect(find.byKey(const ValueKey('act-debt-mark')), findsNWidgets(2));
+        await tapExport(t, 'Excel');
+        final cells = [for (final row in got.single.rows) ...row];
+        expect(cells, contains('تفعيل بالدين $paid'));
+        expect(cells, contains('تفعيل نقدي $part'));
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('«(سُدِّد)»: التعذّر ⇒ لا سطر ولا كلمة على أيّ تفعيل (لا «سُدِّد» كاذبة)', (t) async {
+      await up(prefs: {
+        'report.v2.activations': jsonEncode({'p': 'thisMonth', 'c': false}),
+      });
+      server.rows[null] = _day(DateTime(2026, 11, 22));
+      server.dsFail = true;
+      try {
+        await open(t);
+        expect(server.dsAsked, hasLength(1));
+        await unfold(t, RpRowsCard);
+        await t.pump(const Duration(milliseconds: 200));
+        expect(find.textContaining('سُدِّد'), findsNothing);
+        expect(find.byKey(const ValueKey('act-debt-mark')), findsNothing);
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
+    testWidgets('«(سُدِّد)» ٣٢٠ داكن بخطّ ١٫٣: أطول سطرٍ يلتفّ بلا فيض', (t) async {
+      await up(prefs: {
+        'report.v2.activations': jsonEncode({'p': 'thisMonth', 'c': false}),
+      });
+      final day = _day(DateTime(2026, 11, 22));
+      server.rows[null] = day;
+      final at = DateTime.utc(2026, 11, 23, 19, 47).millisecondsSinceEpoch;
+      server.dsRows = {
+        '${day[3]['id']}': {'state': 'partly', 'debt': 15000, 'paid': 4999, 'written_off': 0, 'remaining': 10001, 'last_paid_at_ms': at},
+        '${day[4]['id']}': {'state': 'paid', 'debt': 45000, 'paid': 40000, 'written_off': 5000, 'remaining': 0, 'last_paid_at_ms': at},
+      };
+      try {
+        await pumpVisual(t, const VisualDevice('', Size(320, 2600), 2, dark: true),
+            home: (_) => const ActivationsReportV2Screen(),
+            wrap: (child) => Builder(
+                builder: (ctx) => MediaQuery(data: MediaQuery.of(ctx).copyWith(textScaler: const TextScaler.linear(1.3)), child: child)));
+        await settleAsync(t);
+        await unfold(t, RpRowsCard);
+        await t.pump(const Duration(milliseconds: 200));
+        expect(find.text('(سُدِّد بخصم 2026/11/23 · 10:47 مساءً)'), findsOneWidget);
+        expect(find.text('(سُدِّد 4,999 — الباقي 10,001 · 2026/11/23 · 10:47 مساءً)'), findsOneWidget);
+        expect(t.takeException(), isNull);
+      } finally {
+        await down(t);
+      }
+    });
+
     testWidgets('التصدير بالفلاتر حرفاً: النوع والبحث، ورأسه يسمّيهما، والصفوف كاملة', (t) async {
       await up(prefs: {
         'report.v2.activations': jsonEncode({
@@ -609,6 +705,7 @@ void main() {
         expect(table.total[2], 2 * 22 * 8);
         expect(find.text('الشركات · 2 من 2'), findsOneWidget);
         expect([for (final k in t.widget<RpKpiGrid>(find.byType(RpKpiGrid)).kpis) k.id], [ActKpiIds.activations, ActKpiIds.extends_]);
+        expect(server.dsAsked, isEmpty, reason: '«(سُدِّد)» للصفحة المفتوحة وحدها — الموجَّه لا يُسأل');
         expect(t.takeException(), isNull);
       } finally {
         await down(t);
