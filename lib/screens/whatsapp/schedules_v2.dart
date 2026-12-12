@@ -168,7 +168,10 @@ String _nb(String s) => s.replaceAll(' ', '\u00A0');
 String schedMessages(int n) => _nb(arCount(n, one: tl('رسالة'), two: tl('رسالتان'), few: tl('رسائل'), many: tl('رسالة')));
 
 String schedTitle(SchedKind k) => k == SchedKind.debt ? tl('تذكير الدين') : tl('قرب انتهاء الاشتراك');
-IconData schedIcon(SchedKind k) => k == SchedKind.debt ? LucideIcons.banknote300 : LucideIcons.hourglass300;
+IconData schedIcon(SchedKind k) => k == SchedKind.debt ? LucideIcons.bellRing300 : LucideIcons.alarmClock300;
+
+/// لون الجدولة — كهرمانيّ كتذكيرات «حالة الرسائل» و«المدينون»/«قاربوا الانتهاء» بالرئيسيّة.
+Color schedColor(SchedKind k) => AppColors.warning;
 
 String _listAr(List<String> names) {
   if (names.length <= 1) return names.join();
@@ -449,8 +452,8 @@ class SchedManageSheet extends StatelessWidget {
         title: schedTitle(s.kind),
         subtitle: '${schedRule(s)} · ${schedWho(s)}',
         subtitleMaxLines: 3,
-        tint: AppColors.textMid,
-        tintBg: AppColors.surfaceInput,
+        tint: schedColor(s.kind),
+        tintBg: schedColor(s.kind).withValues(alpha: 0.12),
         onClose: () => Navigator.of(context).maybePop(),
       ),
       body: Column(
@@ -978,7 +981,12 @@ class SchedCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(schedIcon(s.kind), size: 20, color: AppColors.textMid),
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(color: schedColor(s.kind).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.sm)),
+                    child: Icon(schedIcon(s.kind), size: 16, color: schedColor(s.kind)),
+                  ),
                   const SizedBox(width: Sp.sm),
                   Expanded(
                     child: Text(schedTitle(s.kind),

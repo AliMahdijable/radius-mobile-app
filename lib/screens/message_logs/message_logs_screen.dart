@@ -4,12 +4,10 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 
 import '../../api/broadcast_api.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../theme/colors.dart';
-import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/util/server_time.dart';
@@ -17,8 +15,8 @@ import '../desktop/desk_widgets.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../api/company_route.dart';
 import '../../widgets/merged_section.dart';
-import '../../core/util/fit_hint.dart';
-import '../../core/widgets/fit_line.dart';
+import '../../widgets/skeleton.dart';
+import 'message_logs_parts.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// شاشة "حالة الرسائل" — نُقلت من v1 mobile-app/message_logs_screen.
@@ -27,6 +25,9 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// (broadcast, activation, extension, debt_reminder, expiry_warning, …).
 /// المدير يستعملها ليتأكد أن رسالة معيّنة أُرسلت فعلاً + يقرأ نصّها
 /// كاملاً + يرى سبب الفشل + يعيد المحاولة.
+///
+/// ١٢ ديسمبر ٢٠٢٦ — التصميم الجديد (قطعه في message_logs_parts.dart): المدّة (اليوم · 7 أيام · الكلّ) وعددها، خانات «وصلت · تنتظر ·
+/// فشلت» هي تصفية الحالة، النوع بورقة، البحث برمز، القائمة مجمّعة باليوم، وسبب الفشل بالكلام. المنطق كما كان.
 ///
 /// الفلاتر:
 ///   - status: all / sent / pending / failed / cancelled
@@ -58,16 +59,22 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
   Timer? _autoRefresh;
   Timer? _searchDebounce;
 
+  // ١٢ ديسمبر (التصميم الجديد): المدّة أوّلاً — آخر 7 أيام افتراضاً، وخانات «وصلت · تنتظر · فشلت» هي التصفية، والنوع بورقة.
+  MlPeriod _period = MlPeriod.week;
   String _statusFilter = 'all';
   String _typeFilter = 'all';
   String _search = '';
-
+  bool _searching = false;
   bool _loading = false;
   bool _hasMore = false;
   int _page = 1;
   List<MessageLog> _messages = const [];
+
+  /// أعداد المدّة بكلّ حالاتها (ردّ طلب «الكلّ») — الخانات تبقى بأعدادها حين تُصفّى القائمة بحالةٍ واحدة.
   LogsStats? _stats;
-  int _total = 0;
+
+  /// التحميل الأحدث يغلب: تغيير التصفية أثناء جلبٍ جارٍ لا يُسقَط، وردّ الأقدم يُهمَل.
+  int _seq = 0;
 
   @override
   void initState() {
@@ -93,10 +100,9 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
   }
 
   Future<void> _load({bool refresh = false}) async {
-    if (_loading) return;
-    // 2026-07-13: عند refresh (تغيير فلتر/بحث) امسح القائمة القديمة فوراً
-    // — إبقاؤها ظاهرة يوهم المستخدم أن هذه نتائج الفلتر الجديد بينما هي
-    // للفلتر السابق. تفريغ + spinner = feedback صريح "جاري الجلب".
+    if (_loading && !refresh) return;
+    final seq = ++_seq;
+    // 2026-07-13: عند refresh (تغيير فلتر/بحث) امسح القائمة القديمة فوراً — إبقاؤها يوهم أنّها نتائج الفلتر الجديد.
     setState(() {
       _loading = true;
       if (refresh) {
@@ -105,21 +111,28 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
       }
     });
     final page = refresh ? 1 : _page;
+    final from = mlDateFrom(_period, mlNow());
     // شركة القسم من شجرته صراحةً (مراجعة 179): التحديث الدوريّ (١٥ث) يجري والقسم مخفيٌّ أو مغطّى — لا يأخذ وجهة ما فوقه
-    final r = await CompanyRoute.pin(
-        MergedSection.routeKeyOf(context),
-        () => BroadcastApi.messageLogs(
-              statusFilter: _statusFilter,
-              typeFilter: _typeFilter,
-              search: _search,
-              page: page,
-              limit: 50,
-            ));
-    if (!mounted) return;
+    final key = MergedSection.routeKeyOf(context);
+    Future<({bool ok, List<MessageLog> messages, LogsStats? stats, int total, bool hasMore})> ask(String status, {int pg = 1, int limit = 50}) =>
+        CompanyRoute.pin(
+            key,
+            () => BroadcastApi.messageLogs(
+                  statusFilter: status,
+                  typeFilter: _typeFilter,
+                  search: _search,
+                  dateFrom: from,
+                  page: pg,
+                  limit: limit,
+                ));
+    final r = await ask(_statusFilter, pg: page);
+    // أعداد الخانات: القائمة مصفّاةٌ بحالة ⇒ طلبٌ بسطرٍ واحد بلا حالة (بالتحديث وحده)
+    LogsStats? all = _statusFilter == 'all' ? r.stats : null;
+    if (refresh && _statusFilter != 'all') all = (await ask('all', limit: 1)).stats;
+    if (!mounted || seq != _seq) return;
     setState(() {
       _messages = refresh ? r.messages : [..._messages, ...r.messages];
-      _stats = r.stats;
-      _total = r.total;
+      if (all != null) _stats = all;
       _hasMore = r.hasMore;
       _page = page + 1;
       _loading = false;
@@ -151,6 +164,37 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
       setState(() => _search = value.trim());
       _load(refresh: true);
     });
+  }
+
+  void _toggleSearch() {
+    setState(() => _searching = !_searching);
+    if (!_searching) {
+      _searchDebounce?.cancel();
+      _searchCtrl.clear();
+      if (_search.isNotEmpty) {
+        _search = '';
+        _load(refresh: true);
+      }
+    }
+  }
+
+  void _setPeriod(MlPeriod p) {
+    if (p == _period) return;
+    setState(() => _period = p);
+    _load(refresh: true);
+  }
+
+  /// خانة الحالة: الضغطة تصفّي بها، والثانية تزيل التصفية.
+  void _toggleStatus(String s) {
+    setState(() => _statusFilter = _statusFilter == s ? 'all' : s);
+    _load(refresh: true);
+  }
+
+  Future<void> _pickType() async {
+    final t = await showMlTypeSheet(context, _typeFilter);
+    if (t == null || t == _typeFilter || !mounted) return;
+    setState(() => _typeFilter = t);
+    _load(refresh: true);
   }
 
   Future<void> _retry(MessageLog m) async {
@@ -187,6 +231,8 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    final failed = _stats?.failed ?? 0;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
@@ -194,6 +240,7 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
         mobile: AppBar(
           backgroundColor: AppColors.appBar,
           elevation: 0,
+          scrolledUnderElevation: 0,
           title: Text(
             tl('حالة الرسائل'),
             style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16),
@@ -201,532 +248,92 @@ class _MessageLogsScreenState extends State<MessageLogsScreen> {
           iconTheme: IconThemeData(color: AppColors.textHi),
           actions: [
             IconButton(
+              key: const ValueKey('ml-search'),
+              tooltip: tl('بحث'),
+              icon: Icon(_searching ? LucideIcons.x300 : LucideIcons.search300, size: 20, color: AppColors.textMid),
+              onPressed: _toggleSearch,
+            ),
+            IconButton(
               tooltip: tl('تحديث'),
-              icon:
-                  Icon(LucideIcons.refreshCw300, size: 18, color: AppColors.textMid),
+              icon: Icon(LucideIcons.refreshCw300, size: 18, color: AppColors.textMid),
               onPressed: _loading ? null : () => _load(refresh: true),
             ),
           ],
         ),
       ),
-      body: MergedSectionBody(child: Column(
-        children: [
-          _searchBar(),
-          _statsRow(),
-          _statusFilters(),
-          _typeFilters(),
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColors.brand,
-              onRefresh: () => _load(refresh: true),
-              child: _messages.isEmpty && !_loading
-                  ? _empty()
-                  : ListView.separated(
-                      controller: _scroll,
-                      padding: const EdgeInsets.fromLTRB(
-                          Sp.lg, Sp.sm, Sp.lg, Sp.huge),
-                      itemCount: _messages.length + (_hasMore ? 1 : 0),
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) {
-                        if (i >= _messages.length) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Center(
-                              child: SizedBox(
-                                width: 22,
-                                height: 22,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                            ),
-                          );
-                        }
-                        return _tile(_messages[i]);
-                      },
-                    ),
-            ),
-          ),
-        ],
-      )),
-    );
-  }
-
-  // ─── UI parts ──────────────────────────────
-
-  Widget _searchBar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.sm, Sp.lg, 4),
-      // التلميح لا يُبتر (V4، أضيق شاشة وخطٌّ ×١٫٢): أطول صيغةٍ تتّسع بعد الأيقونة والحشوة (fittingHint) — والأعرض كما كان حرفاً
-      child: LayoutBuilder(builder: (context, c) => TextField(
-        controller: _searchCtrl,
-        onChanged: _onSearchChanged,
-        decoration: InputDecoration(
-          hintText: fittingHint(
-            context,
-            maxWidth: c.maxWidth - 48 - 24 - 4,
-            style: AppType.muted().copyWith(fontSize: 12.5),
-            fieldStyle: AppType.input(color: AppColors.textHi).copyWith(fontSize: 13),
-            candidates: [tl('ابحث بالاسم، رقم الهاتف، أو نصّ الرسالة…'), tl('ابحث بالاسم أو الهاتف أو النصّ'), tl('بحث')],
-          ),
-          hintStyle: AppType.muted().copyWith(fontSize: 12.5),
-          prefixIcon:
-              Icon(LucideIcons.search300, size: 15, color: AppColors.textMid),
-          suffixIcon: _searchCtrl.text.isEmpty
-              ? null
-              : IconButton(
-                  icon: Icon(LucideIcons.x300, size: 14, color: AppColors.textMid),
-                  onPressed: () {
-                    _searchCtrl.clear();
-                    _onSearchChanged('');
-                  },
-                ),
-          filled: true,
-          fillColor: AppColors.surfaceInput,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(R.sm),
-            borderSide: BorderSide(color: AppColors.border),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(R.sm),
-            borderSide: BorderSide(color: AppColors.border),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(R.sm),
-            borderSide: BorderSide(color: AppColors.brand),
-          ),
-        ),
-        style: AppType.input(color: AppColors.textHi).copyWith(fontSize: 13),
-      )),
-    );
-  }
-
-  Widget _statsRow() {
-    final s = _stats;
-    if (s == null && _total == 0) return const SizedBox.shrink();
-    final t = s?.total ?? _total;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 4),
-      child: Row(
-        children: [
-          _stat(tl('الكل'), t, AppColors.textHi),
-          const SizedBox(width: 6),
-          _stat(tl('مرسلة'), s?.sent ?? 0, AppColors.success),
-          const SizedBox(width: 6),
-          _stat(tl('انتظار'), (s?.pending ?? 0) + (s?.processing ?? 0),
-              AppColors.warning),
-          const SizedBox(width: 6),
-          _stat(tl('فاشلة'), s?.failed ?? 0, AppColors.error),
-        ],
-      ),
-    );
-  }
-
-  Widget _stat(String label, int value, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(R.sm),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '$value',
-              style: AppType.title(color: color).copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
-              ),
-            ),
-            const SizedBox(height: 1),
-            Text(label, style: AppType.muted().copyWith(fontSize: 9.5)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _statusFilters() {
-    final filters = <(String, String)>[
-      ('all', tl('الكل')),
-      ('sent', tl('مرسلة')),
-      ('pending', tl('انتظار')),
-      ('failed', tl('فاشلة')),
-      ('cancelled', tl('مُلغاة')),
-    ];
-    return SizedBox(
-      height: 30,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 2),
-        children: [
-          for (final (k, l) in filters) ...[
-            _filterChip(
-              active: _statusFilter == k,
-              label: l,
-              onTap: () {
-                setState(() => _statusFilter = k);
-                _load(refresh: true);
-              },
-              color: AppColors.brand,
-            ),
-            const SizedBox(width: 6),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _typeFilters() {
-    // 2026-07-13: حذفنا "تمديد" (renewal) من الفلاتر بطلب المستخدم.
-    // "دفع" → "تسديد" — يعرض فقط رسائل تأكيد تسديد المشترك لدينه
-    // (💳 تأكيد تسديد الاشتراك). backend type=payment أصلاً محدود على
-    // (%تأكيد تسديد%, %تم تسديد دفعة%) فالنتيجة دقيقة.
-    final filters = <(String, String)>[
-      ('all', tl('كل الأنواع')),
-      ('broadcast', tl('تبليغ')),
-      ('debt_reminder', tl('تذكير دين')),
-      ('expiry_warning', tl('قرب انتهاء')),
-      ('service_end', tl('انتهاء الخدمة')),
-      ('activation', tl('تفعيل')),
-      ('payment', tl('تسديد')),
-    ];
-    return SizedBox(
-      height: 30,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: 2),
-        children: [
-          for (final (k, l) in filters) ...[
-            _filterChip(
-              active: _typeFilter == k,
-              label: l,
-              onTap: () {
-                setState(() => _typeFilter = k);
-                _load(refresh: true);
-              },
-              color: AppColors.brandAccent,
-            ),
-            const SizedBox(width: 6),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _filterChip({
-    required bool active,
-    required String label,
-    required VoidCallback onTap,
-    required Color color,
-  }) {
-    return Material(
-      color: active ? color.withValues(alpha: 0.12) : AppColors.surfaceInput,
-      borderRadius: BorderRadius.circular(R.pill),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          child: Center(
-            child: Text(
-              label,
-              style: AppType.button(
-                color: active ? color : AppColors.textMid,
-              ).copyWith(fontSize: 11),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _empty() {
-    return ListView(
-      children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.2),
-        Center(
-          child: Column(
+      body: MergedSectionBody(
+        child: RefreshIndicator(
+          color: AppColors.brand,
+          onRefresh: () => _load(refresh: true),
+          child: ListView(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
             children: [
-              Icon(LucideIcons.inbox300, size: 56, color: AppColors.textLow),
-              const SizedBox(height: 12),
-              Text(tl('لا توجد رسائل مطابقة'),
-                  style: AppType.subtitle(color: AppColors.textMid)),
-              const SizedBox(height: 4),
-              Text(tl('جرّب تغيير التصفية أو إزالة البحث'),
-                  style: AppType.muted().copyWith(fontSize: 11.5)),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _tile(MessageLog m) {
-    final (color, icon, statusText) = _statusVisual(m);
-    return Look.shadowed(radius: R.md, child: Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(Look.radius(R.md)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => _showDetail(m),
-        child: Container(
-          padding: const EdgeInsets.all(Sp.md),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(Look.radius(R.md)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+              if (_searching) ...[
+                _searchField(),
+                const SizedBox(height: Sp.md),
+              ],
+              MlSummary(period: _period, stats: _stats, status: _statusFilter, onPeriod: _setPeriod, onStatus: _toggleStatus),
+              const SizedBox(height: Sp.md),
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(icon, size: 12, color: color),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _displayName(m),
-                          style: AppType.title(color: AppColors.textHi)
-                              .copyWith(fontSize: 13),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 1),
-                        Row(
-                          children: [
-                            if ((m.recipientPhone ?? '').isNotEmpty)
-                              Flexible(
-                                child: Text(
-                                  m.recipientPhone!,
-                                  style: AppType.muted().copyWith(
-                                    fontSize: 10.5,
-                                    fontFamily: AppType.family,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures()
-                                    ],
-                                  ),
-                                  textDirection: TextDirection.ltr,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(R.sm),
-                      border: Border.all(
-                          color: color.withValues(alpha: 0.25), width: 0.5),
-                    ),
-                    child: Text(
-                      statusText,
-                      style:
-                          AppType.button(color: color).copyWith(fontSize: 10.5),
-                    ),
-                  ),
-                ],
-              ),
-              if ((m.messagePreview ?? '').isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceInput,
-                    borderRadius: BorderRadius.circular(R.sm),
-                  ),
-                  child: Text(
-                    m.messagePreview!,
-                    style: AppType.subtitle(color: AppColors.textMid)
-                        .copyWith(fontSize: 11.5, height: 1.5),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-              if (m.isFailed && (m.errorMessage ?? '').isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(LucideIcons.triangleAlert300,
-                        size: 11, color: AppColors.error),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        m.errorMessage!,
-                        style: AppType.muted(color: AppColors.error)
-                            .copyWith(fontSize: 10.5),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  Icon(LucideIcons.clock300, size: 10, color: AppColors.textLow),
-                  const SizedBox(width: 3),
-                  Text(
-                    _formatTime(m.createdAt),
-                    style: AppType.muted().copyWith(fontSize: 10.5),
-                  ),
-                  if ((m.messageType ?? '').isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Icon(LucideIcons.tag300, size: 10, color: AppColors.textLow),
-                    const SizedBox(width: 3),
-                    // ⚠️ مرنٌ لأنّ طوله غير مضمون: `_typeLabel` تُرجع
-                    // القيمة **الخام** لكلّ نوعٍ لا تعرفه — و
-                    // `telegram_link_invite` (server.js) واحدٌ منها.
-                    Flexible(
-                      child: FitLine(
-                        child: Text(
-                          _typeLabel(m.messageType!),
-                          style: AppType.muted().copyWith(fontSize: 10.5),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                  ],
+                  MlTypeButton(label: mlTypeFilterLabel(_typeFilter), active: _typeFilter != 'all', onTap: _pickType),
                   const Spacer(),
-                  _channelBadge(m),
-                  const SizedBox(width: 4),
-                  Icon(tlChevronFwd,
-                      size: 14, color: AppColors.textLow),
+                  if (_statusFilter != 'all')
+                    TextButton.icon(
+                      key: const ValueKey('ml-clear'),
+                      onPressed: () => _toggleStatus(_statusFilter),
+                      icon: Icon(LucideIcons.x300, size: 14, color: AppColors.textMid),
+                      label: Text(tl('إزالة التصفية'), style: AppType.label(color: AppColors.textMid)),
+                    ),
                 ],
               ),
+              if (failed > 0 && _statusFilter != 'failed') ...[
+                const SizedBox(height: Sp.sm),
+                MlFailNotice(count: failed, onOpen: () => _toggleStatus('failed')),
+              ],
+              const SizedBox(height: Sp.md),
+              if (_messages.isEmpty)
+                (_loading
+                    ? const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 48),
+                        child: LookLoading(child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+                      )
+                    : MlEmpty(status: _statusFilter, searching: _search.isNotEmpty))
+              else
+                ...mlDayGroups(_messages, mlNow(), onTap: _showDetail),
+              if (_hasMore)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+                ),
             ],
           ),
         ),
       ),
-    ));
+    );
   }
 
-  // ─── helpers ──────────────────────────────
-
-  String _displayName(MessageLog m) {
-    if ((m.recipientName ?? '').isNotEmpty) return m.recipientName!;
-    if ((m.recipientUsername ?? '').isNotEmpty) return m.recipientUsername!;
-    if ((m.recipientPhone ?? '').isNotEmpty) return m.recipientPhone!;
-    return '—';
-  }
-
-  (Color, IconData, String) _statusVisual(MessageLog m) {
-    switch (m.status) {
-      case 'sent':
-        return (AppColors.success, LucideIcons.check300, tl('أُرسلت'));
-      case 'pending':
-        return (AppColors.warning, LucideIcons.clock300, tl('انتظار'));
-      case 'processing':
-        return (AppColors.brandAccent, LucideIcons.loader300, tl('يُرسل الآن'));
-      case 'failed':
-        return (AppColors.error, LucideIcons.x300, tl('فشل'));
-      case 'cancelled':
-        return (AppColors.textLow, LucideIcons.ban300, tl('مُلغى'));
-      default:
-        return (AppColors.textLow, LucideIcons.circleHelp300, m.status);
-    }
-  }
-
-  String _typeLabel(String t) {
-    switch (t) {
-      case 'general':
-      case 'broadcast':
-      case 'manual':
-        return tl('تبليغ');
-      case 'debtors':
-      case 'debt_reminder':
-        return tl('تذكير دين');
-      case 'expired':
-      case 'service_end':
-        return tl('انتهاء الخدمة');
-      case 'expiring':
-      case 'expiry_warning':
-        return tl('قرب انتهاء');
-      case 'activation':
-      case 'activation_direct':
-      case 'activation_notice':
-        return tl('تفعيل');
-      case 'renewal':
-      case 'extension':
-        return tl('تمديد');
-      case 'payment_receipt':
-      case 'payment':
-      case 'payment_confirmation':
-        return tl('تسديد');
-      case 'welcome_message':
-        return tl('ترحيب');
-      case 'subscriber_info':
-        return tl('معلومات');
-      case 'connection_alert':
-        return tl('تنبيه اتصال');
-      default:
-        return t;
-    }
-  }
-
-  String _formatTime(String raw) {
-    // من `whatsapp_message_queue` و`whatsapp_send_logs` — جدولانا.
-    //
-    // ⚠️ **لم يكن معطوباً**: `.toLocal()` السابق كان يعمل صحيحاً لأنّ
-    // الخلفيّة ترسل النصّ موسوماً بـZ. التبديل هنا توحيدٌ للمدخل لا
-    // إصلاحُ عطل — فيُقرأ الاصطلاح من اسم الدالّة بدل أن يُستنتج.
-    final dt = parseServerUtc(raw);
-    if (dt == null) return raw;
-    final now = DateTime.now();
-    final diff = now.difference(dt);
-    if (diff.isNegative) return raw;
-    if (diff.inMinutes < 1) return tl('الآن');
-    if (diff.inMinutes < 60) return tl('قبل {0}د', [diff.inMinutes]);
-    if (diff.inHours < 24) return tl('قبل {0}س', [diff.inHours]);
-    if (diff.inDays < 7) return tl('قبل {0}ي', [diff.inDays]);
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${dt.year}/${two(dt.month)}/${two(dt.day)} ${two(dt.hour)}:${two(dt.minute)}';
-  }
-
-  // 2026-08-26: شارة القناة (TG/WA) بجنب كل سجل — backend يعطي channel
-  // من whatsapp_send_logs.channel (فعليّ) أو whatsapp_message_queue.channel
-  // (قد يكون auto لسّه ما اتّحدد).
-  Widget _channelBadge(MessageLog m) {
-    final ch = (m.channel ?? '').toLowerCase();
-    if (ch != 'telegram' && ch != 'whatsapp') {
-      return const SizedBox.shrink();
-    }
-    final isTg = ch == 'telegram';
-    final color = isTg ? AppColors.channelTelegram : AppColors.channelWhatsApp;
-    final icon = isTg ? ChannelIcons.telegram : ChannelIcons.whatsapp;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(R.sm),
-        border: Border.all(color: color.withValues(alpha: 0.4), width: 0.5),
+  Widget _searchField() {
+    return TextField(
+      key: const ValueKey('ml-search-field'),
+      controller: _searchCtrl,
+      autofocus: true,
+      onChanged: _onSearchChanged,
+      style: AppType.input(color: AppColors.textHi).copyWith(fontSize: 13),
+      decoration: InputDecoration(
+        hintText: tl('الاسم أو الهاتف أو نصّ الرسالة'),
+        hintStyle: AppType.muted().copyWith(fontSize: 12.5),
+        prefixIcon: Icon(LucideIcons.search300, size: 16, color: AppColors.textMid),
+        filled: true,
+        fillColor: AppColors.surfaceInput,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: AppColors.border)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: AppColors.border)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide(color: AppColors.brand)),
       ),
-      child: Icon(icon, size: 10, color: color),
     );
   }
 }

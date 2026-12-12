@@ -9,11 +9,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/screens/message_logs/message_logs_screen.dart';
-import 'package:rad_mysvcs/screens/message_logs/message_logs_v2.dart';
+import 'package:rad_mysvcs/screens/message_logs/message_logs_parts.dart';
 
 import 'visual_perm/visual_perm_harness.dart';
 
-/// صور مقترح «حالة الرسائل» (١٢ ديسمبر ٢٠٢٦) — قبل وبعد على **رسائل صفحة المالك ٢ الحقيقيّة**: ردّ الخادم نفسه
+/// صور «حالة الرسائل» بتصميمها الجديد (١٢ ديسمبر ٢٠٢٦) على **رسائل صفحة المالك ٢ الحقيقيّة**: ردّ الخادم نفسه
 /// (`~/kits/sched_preview/msglogs.js 2 60` — استعلامه حرفاً + أسماء الساس) يُمرَّر ملفّاً بـ`--dart-define=MSGLOGS_JSON=<path>`
 /// فلا تدخل بيانات المشتركين المستودع. أعداد المدد من الخادم أيضاً: اليوم 10، آخر 7 أيّام 72 (كلّها وصلت)، الكلّ 389 (فشلت 4).
 /// بلا الملفّ ⇒ تُتخطّى.
@@ -116,6 +116,7 @@ void main() {
   });
 
   Future<void> up() async {
+    mlNow = () => _now;
     final vs = await visualSetUp(s1bSasOwner);
     ApiClient.dio.httpClientAdapter = _LogsStub(vs, rows);
   }
@@ -124,6 +125,7 @@ void main() {
     await t.pumpWidget(const SizedBox.shrink());
     await t.pump(const Duration(seconds: 16));
     await visualTearDown();
+    mlNow = DateTime.now;
     t.platformDispatcher.clearTextScaleFactorTestValue();
   }
 
@@ -142,42 +144,29 @@ void main() {
 
   for (final d in [_phone, _narrowDark]) {
     final h = d.size.width < 360 ? 1500.0 : 1700.0;
-    shots('قبل: حالة الرسائل', d, (t) async {
+    shots('آخر 7 أيام', d, (t) async {
       await up();
       await pumpVisual(t, d, home: (_) => const MessageLogsScreen());
-      await settle(t, seconds: 3);
-      await _tall(t, d, h);
-      await _shot(t, '1_before', d);
-    });
-
-    shots('بعد: حالة الرسائل (7 أيام)', d, (t) async {
-      await up();
-      await pumpVisual(t, d, home: (_) => MessageLogsV2Screen(now: () => _now));
       await settle(t, seconds: 3);
       await _tall(t, d, h);
       expect(find.byKey(const ValueKey('ml-summary')), findsOneWidget);
       await _shot(t, '2_after_week', d);
     });
 
-    shots('قبل: الفاشلة', d, (t) async {
+    shots('الفاشلة (الكلّ)', d, (t) async {
       await up();
       await pumpVisual(t, d, home: (_) => const MessageLogsScreen());
       await settle(t, seconds: 3);
-      await t.tap(find.text('فاشلة').last);
-      await settle(t, seconds: 3);
-      await _shot(t, '3_before_failed', d);
-    });
-
-    shots('بعد: الفاشلة (الكلّ)', d, (t) async {
-      await up();
-      await pumpVisual(t, d, home: (_) => MessageLogsV2Screen(now: () => _now, initialPeriod: MlPeriod.all, initialStatus: 'failed'));
+      await t.tap(find.byKey(const ValueKey('ml-period-all')));
+      await settle(t, seconds: 2);
+      await t.tap(find.byKey(const ValueKey('ml-st-failed')));
       await settle(t, seconds: 3);
       await _shot(t, '4_after_failed', d);
     });
 
-    shots('بعد: ورقة النوع', d, (t) async {
+    shots('ورقة النوع', d, (t) async {
       await up();
-      await pumpVisual(t, d, home: (_) => MessageLogsV2Screen(now: () => _now));
+      await pumpVisual(t, d, home: (_) => const MessageLogsScreen());
       await settle(t, seconds: 3);
       await t.tap(find.byKey(const ValueKey('ml-type')));
       await settle(t, seconds: 2);

@@ -10,15 +10,16 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
-import '../desktop/desk_widgets.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
-/// «حالة الرسائل» — التصميم الجديد (مقترح ١٢ ديسمبر ٢٠٢٦؛ المالك: «اني قصدت حالات الارسال مال رسائل تصميمها تعيده وترتبها اكثر»).
+/// قطع «حالة الرسائل» بتصميمها الجديد (١٢ ديسمبر ٢٠٢٦؛ المالك: «اني قصدت حالات الارسال مال رسائل تصميمها تعيده وترتبها اكثر» ثمّ
+/// «تمام التصميم بس لون الحركات ايقونتهن وابدي») — تبنيها [MessageLogsScreen] بمنطقها كما كان (الصفحات، التحديث كلّ ١٥ث ما دامت رسالةٌ
+/// تنتظر، البحث، إعادة المحاولة، ورقة الرسالة، «كل الشركات»).
 ///   • فوقٌ واحد بدل أربعة صفوف: المدّة (اليوم · 7 أيام · الكلّ) وعدد رسائلها، وثلاث خانات «وصلت · تنتظر · فشلت» هي نفسها التصفية.
 ///   • النوع بزرٍّ واحد يفتح قائمةً من الأسفل، والبحث برمزٍ بالشريط العلويّ.
 ///   • القائمة مجمّعة باليوم، وكلّ رسالةٍ سطرٌ واحد: الاسم، النوع واليوزر، الوقت والقناة والحالة — والنصّ الكامل بالضغط.
 ///   • سبب الفشل بالكلام لا برموز الخادم.
-/// الطلبات نفسها (GET /api/whatsapp/message-logs/:adminId بفلاتره) — لا تغيير بالخادم.
+/// الطلبات نفسها (GET /api/whatsapp/message-logs/:adminId بفلاتره، والمدّة بـdateFrom) — لا تغيير بالخادم.
 
 enum MlPeriod { today, week, all }
 
@@ -53,15 +54,31 @@ String mlTypeLabel(String? t) => switch (t ?? '') {
 
 IconData mlTypeIcon(String? t) => switch (t ?? '') {
       'activation' || 'activation_direct' || 'activation_notice' => LucideIcons.zap300,
-      'renewal' || 'extension' || 'extension_notice' => LucideIcons.refreshCw300,
+      'renewal' || 'extension' || 'extension_notice' => LucideIcons.repeat300,
       'payment_receipt' || 'payment' || 'payment_confirmation' => LucideIcons.banknote300,
-      'debtors' || 'debt_reminder' => LucideIcons.receiptText300,
-      'expiring' || 'expiry_warning' => LucideIcons.hourglass300,
+      'debtors' || 'debt_reminder' => LucideIcons.bellRing300,
+      'expiring' || 'expiry_warning' => LucideIcons.alarmClock300,
       'expired' || 'service_end' => LucideIcons.calendarX300,
       'welcome_message' => LucideIcons.handshake300,
+      'subscriber_info' => LucideIcons.info300,
       'connection_alert' || 'conn_alert_cable' => LucideIcons.wifiOff300,
       'general' || 'broadcast' || 'manual' || '' => LucideIcons.megaphone300,
       _ => LucideIcons.messageSquare300,
+    };
+
+/// لون النوع — ألوان «سجل الحركات» نفسها (التفعيل بلون العلامة، التمديد بدرجتها الفاتحة، التسديد أخضر) والتذكيرات كهرمانيّة كـ«المدينون»
+/// و«قاربوا الانتهاء» بالرئيسيّة. الأحمر محجوزٌ للفشل بهذه الشاشة فلا يأخذه نوع.
+Color mlTypeColor(String? t) => switch (t ?? '') {
+      'activation' || 'activation_direct' || 'activation_notice' => AppColors.brand,
+      'renewal' || 'extension' || 'extension_notice' => AppColors.brandAccent,
+      'payment_receipt' || 'payment' || 'payment_confirmation' => AppColors.success,
+      'debtors' || 'debt_reminder' => AppColors.warning,
+      'expiring' || 'expiry_warning' => AppColors.warning,
+      'expired' || 'service_end' => AppColors.info,
+      'welcome_message' => AppColors.success,
+      'connection_alert' || 'conn_alert_cable' => AppColors.warning,
+      'general' || 'broadcast' || 'manual' || '' => AppColors.anomaly,
+      _ => AppColors.textMid,
     };
 
 /// أنواع التصفية (قيمة الخادم ⇒ اسمها).
@@ -103,237 +120,99 @@ String mlCountMsgs(int n) {
   return '$n $w';
 }
 
-class MessageLogsV2Screen extends StatefulWidget {
-  const MessageLogsV2Screen({super.key, this.initialPeriod = MlPeriod.week, this.initialStatus = 'all', this.now});
-  final MlPeriod initialPeriod;
-  final String initialStatus;
+/// الساعة (تُحقن في الاختبار) — «اليوم» والمدّة وعناوين الأيّام.
+DateTime Function() mlNow = DateTime.now;
 
-  /// الساعة (للّقطات).
-  final DateTime Function()? now;
-
-  @override
-  State<MessageLogsV2Screen> createState() => _MessageLogsV2ScreenState();
+/// بداية المدّة بتاريخ اليوم المحلّيّ («YYYY-MM-DD») — null للكلّ.
+String? mlDateFrom(MlPeriod p, DateTime now) {
+  switch (p) {
+    case MlPeriod.today:
+      return '${now.year}-${_pad(now.month)}-${_pad(now.day)}';
+    case MlPeriod.week:
+      final d = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 6));
+      return '${d.year}-${_pad(d.month)}-${_pad(d.day)}';
+    case MlPeriod.all:
+      return null;
+  }
 }
 
-class _MessageLogsV2ScreenState extends State<MessageLogsV2Screen> {
-  late MlPeriod _period = widget.initialPeriod;
-  late String _status = widget.initialStatus;
-  String _type = 'all';
-  String _search = '';
-  bool _searching = false;
-  bool _loading = true;
-  List<MessageLog> _rows = const [];
-  LogsStats? _stats;
-  int _seq = 0;
+String mlTypeFilterLabel(String key) => kMlTypes.firstWhere((t) => t.$1 == key, orElse: () => kMlTypes.first).$2;
 
-  DateTime _now() => (widget.now ?? DateTime.now)();
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  String? get _dateFrom {
-    final n = _now();
-    switch (_period) {
-      case MlPeriod.today:
-        return '${n.year}-${_pad(n.month)}-${_pad(n.day)}';
-      case MlPeriod.week:
-        final d = DateTime(n.year, n.month, n.day).subtract(const Duration(days: 6));
-        return '${d.year}-${_pad(d.month)}-${_pad(d.day)}';
-      case MlPeriod.all:
-        return null;
-    }
-  }
-
-  Future<void> _load() async {
-    final seq = ++_seq;
-    setState(() => _loading = true);
-    final all = await BroadcastApi.messageLogs(typeFilter: _type, search: _search, dateFrom: _dateFrom);
-    final list = _status == 'all'
-        ? all
-        : await BroadcastApi.messageLogs(statusFilter: _status, typeFilter: _type, search: _search, dateFrom: _dateFrom);
-    if (!mounted || seq != _seq) return;
-    setState(() {
-      _loading = false;
-      _stats = all.stats;
-      _rows = list.messages;
-    });
-  }
-
-  void _setStatus(String s) {
-    setState(() => _status = _status == s ? 'all' : s);
-    _load();
-  }
-
-  Future<void> _pickType() async {
-    final picked = await showAppSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: AppColors.scrim,
-      builder: (ctx) => DesignSheet(
-        key: const ValueKey('ml-type-sheet'),
-        header: SheetHeaderBar(
-          icon: LucideIcons.tag300,
-          title: tl('نوع الرسالة'),
-          subtitle: tl('اعرض نوعاً واحداً'),
-          tint: AppColors.textMid,
-          tintBg: AppColors.surfaceInput,
-          onClose: () => Navigator.of(ctx).maybePop(),
+/// ورقة «نوع الرسالة» — المختار يعود، أو null.
+Future<String?> showMlTypeSheet(BuildContext context, String current) {
+  return showAppSheet<String>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: AppColors.scrim,
+    builder: (ctx) => DesignSheet(
+      key: const ValueKey('ml-type-sheet'),
+      header: SheetHeaderBar(
+        icon: LucideIcons.tag300,
+        title: tl('نوع الرسالة'),
+        subtitle: tl('اعرض نوعاً واحداً'),
+        tint: AppColors.textMid,
+        tintBg: AppColors.surfaceInput,
+        onClose: () => Navigator.of(ctx).maybePop(),
+      ),
+      body: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(R.lg),
+          border: Border.all(color: AppColors.border),
         ),
-        body: Container(
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(R.lg),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            children: [
-              for (var i = 0; i < kMlTypes.length; i++) ...[
-                if (i > 0) Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
-                InkWell(
-                  key: ValueKey('ml-type-${kMlTypes[i].$1}'),
-                  onTap: () => Navigator.of(ctx).pop(kMlTypes[i].$1),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
-                    child: Row(
-                      children: [
-                        Icon(i == 0 ? LucideIcons.listFilter300 : mlTypeIcon(kMlTypes[i].$1), size: 18, color: AppColors.textMid),
-                        const SizedBox(width: Sp.md),
-                        Expanded(
-                          child: Text(kMlTypes[i].$2,
-                              maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
-                        ),
-                        if (_type == kMlTypes[i].$1) Icon(LucideIcons.check300, size: 18, color: AppColors.brand),
-                      ],
-                    ),
+        child: Column(
+          children: [
+            for (var i = 0; i < kMlTypes.length; i++) ...[
+              if (i > 0) Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
+              InkWell(
+                key: ValueKey('ml-type-${kMlTypes[i].$1}'),
+                onTap: () => Navigator.of(ctx).pop(kMlTypes[i].$1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
+                  child: Row(
+                    children: [
+                      Icon(i == 0 ? LucideIcons.listFilter300 : mlTypeIcon(kMlTypes[i].$1),
+                          size: 18, color: i == 0 ? AppColors.textMid : mlTypeColor(kMlTypes[i].$1)),
+                      const SizedBox(width: Sp.md),
+                      Expanded(
+                        child: Text(kMlTypes[i].$2,
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
+                      ),
+                      if (current == kMlTypes[i].$1) Icon(LucideIcons.check300, size: 18, color: AppColors.brand),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ],
-          ),
-        ),
-      ),
-    );
-    if (picked == null || picked == _type || !mounted) return;
-    setState(() => _type = picked);
-    _load();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    Theme.of(context); // theme-dep (dark-mode)
-    final now = _now();
-    final groups = <DateTime, List<MessageLog>>{};
-    for (final m in _rows) {
-      final t = parseServerUtc(m.createdAt)?.toLocal();
-      final key = t == null ? DateTime(1970) : DateTime(t.year, t.month, t.day);
-      groups.putIfAbsent(key, () => []).add(m);
-    }
-    final failedInPeriod = _stats?.failed ?? 0;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: deskPageBar(
-        context,
-        mobile: AppBar(
-          backgroundColor: AppColors.appBar,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          title: Text(tl('حالة الرسائل'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
-          iconTheme: IconThemeData(color: AppColors.textHi),
-          actions: [
-            IconButton(
-              key: const ValueKey('ml-search'),
-              tooltip: tl('بحث'),
-              icon: Icon(_searching ? LucideIcons.x300 : LucideIcons.search300, size: 20, color: AppColors.textMid),
-              onPressed: () {
-                setState(() => _searching = !_searching);
-                if (!_searching && _search.isNotEmpty) {
-                  _search = '';
-                  _load();
-                }
-              },
-            ),
           ],
         ),
       ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: AppColors.brand,
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
-            children: [
-              if (_searching) ...[
-                TextField(
-                  autofocus: true,
-                  onSubmitted: (v) {
-                    _search = v.trim();
-                    _load();
-                  },
-                  decoration: InputDecoration(
-                    hintText: tl('الاسم أو الهاتف أو نصّ الرسالة'),
-                    prefixIcon: Icon(LucideIcons.search300, size: 16, color: AppColors.textMid),
-                    filled: true,
-                    fillColor: AppColors.surfaceInput,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.md), borderSide: BorderSide.none),
-                  ),
-                ),
-                const SizedBox(height: Sp.md),
-              ],
-              _Summary(
-                period: _period,
-                stats: _stats,
-                status: _status,
-                onPeriod: (p) {
-                  setState(() => _period = p);
-                  _load();
-                },
-                onStatus: _setStatus,
-              ),
-              const SizedBox(height: Sp.md),
-              Row(
-                children: [
-                  _TypeButton(label: kMlTypes.firstWhere((t) => t.$1 == _type, orElse: () => kMlTypes.first).$2, active: _type != 'all', onTap: _pickType),
-                  const Spacer(),
-                  if (_status != 'all')
-                    TextButton.icon(
-                      key: const ValueKey('ml-clear'),
-                      onPressed: () => _setStatus(_status),
-                      icon: Icon(LucideIcons.x300, size: 14, color: AppColors.textMid),
-                      label: Text(tl('إزالة التصفية'), style: AppType.label(color: AppColors.textMid)),
-                    ),
-                ],
-              ),
-              if (failedInPeriod > 0 && _status != 'failed') ...[
-                const SizedBox(height: Sp.sm),
-                _FailNotice(count: failedInPeriod, onOpen: () => _setStatus('failed')),
-              ],
-              const SizedBox(height: Sp.md),
-              if (_loading && _rows.isEmpty)
-                const Padding(padding: EdgeInsets.all(Sp.huge), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
-              else if (_rows.isEmpty)
-                _Empty(status: _status)
-              else
-                for (final e in groups.entries) ...[
-                  _DayHeader(title: mlDayTitle(e.key, now), count: e.value.length),
-                  const SizedBox(height: Sp.x6),
-                  _DayCard(rows: e.value),
-                  const SizedBox(height: Sp.lg),
-                ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({required this.period, required this.stats, required this.status, required this.onPeriod, required this.onStatus});
+/// القائمة مجمّعةً باليوم: عنوان اليوم وعدده ثمّ بطاقةٌ بأسطرها.
+List<Widget> mlDayGroups(List<MessageLog> rows, DateTime now, {required ValueChanged<MessageLog> onTap}) {
+  final groups = <DateTime, List<MessageLog>>{};
+  for (final m in rows) {
+    final t = parseServerUtc(m.createdAt)?.toLocal();
+    final key = t == null ? DateTime(1970) : DateTime(t.year, t.month, t.day);
+    groups.putIfAbsent(key, () => []).add(m);
+  }
+  return [
+    for (final e in groups.entries) ...[
+      MlDayHeader(title: e.key.year == 1970 ? tl('بلا تاريخ') : mlDayTitle(e.key, now), count: e.value.length),
+      const SizedBox(height: Sp.x6),
+      MlDayCard(rows: e.value, onTap: onTap),
+      const SizedBox(height: Sp.lg),
+    ],
+  ];
+}
+
+class MlSummary extends StatelessWidget {
+  const MlSummary({super.key, required this.period, required this.stats, required this.status, required this.onPeriod, required this.onStatus});
   final MlPeriod period;
   final LogsStats? stats;
   final String status;
@@ -501,8 +380,8 @@ class _StatusTile extends StatelessWidget {
   }
 }
 
-class _TypeButton extends StatelessWidget {
-  const _TypeButton({required this.label, required this.active, required this.onTap});
+class MlTypeButton extends StatelessWidget {
+  const MlTypeButton({super.key, required this.label, required this.active, required this.onTap});
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -541,8 +420,8 @@ class _TypeButton extends StatelessWidget {
   }
 }
 
-class _FailNotice extends StatelessWidget {
-  const _FailNotice({required this.count, required this.onOpen});
+class MlFailNotice extends StatelessWidget {
+  const MlFailNotice({super.key, required this.count, required this.onOpen});
   final int count;
   final VoidCallback onOpen;
 
@@ -578,8 +457,8 @@ class _FailNotice extends StatelessWidget {
   }
 }
 
-class _DayHeader extends StatelessWidget {
-  const _DayHeader({required this.title, required this.count});
+class MlDayHeader extends StatelessWidget {
+  const MlDayHeader({super.key, required this.title, required this.count});
   final String title;
   final int count;
 
@@ -597,9 +476,10 @@ class _DayHeader extends StatelessWidget {
   }
 }
 
-class _DayCard extends StatelessWidget {
-  const _DayCard({required this.rows});
+class MlDayCard extends StatelessWidget {
+  const MlDayCard({super.key, required this.rows, required this.onTap});
   final List<MessageLog> rows;
+  final ValueChanged<MessageLog> onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -613,7 +493,7 @@ class _DayCard extends StatelessWidget {
         children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) Divider(height: 1, thickness: 1, indent: 58, endIndent: Sp.md, color: AppColors.divider),
-            _Row(m: rows[i]),
+            _Row(m: rows[i], onTap: () => onTap(rows[i])),
           ],
         ],
       ),
@@ -622,8 +502,9 @@ class _DayCard extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.m});
+  const _Row({required this.m, required this.onTap});
   final MessageLog m;
+  final VoidCallback onTap;
 
   String get _name {
     if ((m.recipientName ?? '').isNotEmpty) return m.recipientName!;
@@ -651,7 +532,7 @@ class _Row extends StatelessWidget {
     final ch = (m.channel ?? '').toLowerCase();
     return InkWell(
       key: ValueKey('ml-row-${m.source}-${m.id}'),
-      onTap: () {},
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sp.md, vertical: Sp.sm + 2),
         child: Row(
@@ -659,8 +540,8 @@ class _Row extends StatelessWidget {
             Container(
               width: 34,
               height: 34,
-              decoration: BoxDecoration(color: AppColors.surfaceInput, borderRadius: BorderRadius.circular(R.sm)),
-              child: Icon(mlTypeIcon(m.messageType), size: 17, color: AppColors.textMid),
+              decoration: BoxDecoration(color: mlTypeColor(m.messageType).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(R.sm)),
+              child: Icon(mlTypeIcon(m.messageType), size: 17, color: mlTypeColor(m.messageType)),
             ),
             const SizedBox(width: Sp.md),
             Expanded(
@@ -704,13 +585,14 @@ class _Row extends StatelessWidget {
   }
 }
 
-class _Empty extends StatelessWidget {
-  const _Empty({required this.status});
+class MlEmpty extends StatelessWidget {
+  const MlEmpty({super.key, required this.status, this.searching = false});
   final String status;
+  final bool searching;
 
   @override
   Widget build(BuildContext context) {
-    final text = switch (status) {
+    final text = searching ? tl('لا رسالة تطابق بحثك') : switch (status) {
       'failed' => tl('لا رسالة فشلت بهذه المدّة'),
       'pending' => tl('لا رسالة تنتظر الآن'),
       _ => tl('لا رسائل بهذه المدّة'),
