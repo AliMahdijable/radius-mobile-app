@@ -8,8 +8,10 @@ import 'package:rad_mysvcs/widgets/brand_glyphs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/auto_activate_api.dart';
+import '../../api/conn_refresh_api.dart';
 import '../../api/device_probe_api.dart';
 import '../auto_activate/auto_activate_sheet.dart';
+import '../conn_refresh/conn_refresh_sheet.dart';
 import '../../api/field_team_api.dart' show FieldCheckProblem, FieldOpenTask, FieldOpenTasks, FieldTeamCompanies, FieldTeamState;
 import '../../api/big_subscribers_api.dart';
 import '../../api/sales_api.dart';
@@ -310,6 +312,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     unawaited(_loadDcManual());
     // «التفعيل التلقائي»: حال الميزة للصفحة وقاعدة هذا المشترك — زرّه في «المال» بموعده.
     unawaited(_loadAutoActivate());
+    unawaited(_loadConnRefresh());
     // «مهامّ الفحص»: حال القسم (الإضافة تجلبه إن قدُم) ثمّ مهمّته المفتوحة. صفّ «كل الشركات»: حال القسم في **شركته** (ملخّصها
     // الموجَّه) — الفريق فريق صفحته والمهمّة عنده (١١ ديسمبر)
     FieldTeamState.gate.addListener(_onFieldGate);
@@ -837,6 +840,62 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     if (out == null || !mounted) return;
     setState(() => _aaRule = out.removed ? null : out.rule);
     unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('حُفظ التفعيل التلقائي')));
+  }
+
+  /// «تحديث الاتصال المجدول» (١٢ ديسمبر): الميزة مفتوحة للصفحة وشركتها ساس ([_crOn])، وحالها لهذا المشترك ([_cr] — قاعدته وآخر تنفيذاته).
+  /// صلاحيّة زرّ «فصل» نفسها ([kCrPerm])؛ الموظّف بلاها يراه مقفلاً بمكانه حين الميزة مفتوحة.
+  bool _crOn = false;
+  CrState? _cr;
+  bool get _crLocked => !_has(kCrPerm);
+
+  /// لصفحة الجلسة وحدها (لا صفّ شركةٍ أخرى في «كل الشركات» — مسارات الميزة لصفحة الجلسة).
+  Future<void> _loadConnRefresh() async {
+    if (sub.companyKey != null) return;
+    if (_crLocked) {
+      final on = await ConnRefreshApi.featureOn();
+      if (!mounted || on != true) return;
+      setState(() => _crOn = true);
+      return;
+    }
+    final idx = sub.idx;
+    if (idx == null || idx.isEmpty) return;
+    final r = await ConnRefreshApi.load(idx);
+    if (!mounted || !r.ok || r.data == null) return;
+    setState(() {
+      _cr = r.data;
+      _crOn = r.data!.usable;
+    });
+  }
+
+  Future<void> _openConnRefresh() async {
+    final idx = sub.idx;
+    final st = _cr;
+    if (idx == null || st == null) return;
+    final name = sub.fullName.trim().isNotEmpty ? sub.fullName.trim() : sub.username;
+    final out = await showConnRefreshSheet(context, idx: idx, title: name, state: st);
+    if (out == null || !mounted) return;
+    final had = st.rule;
+    setState(() => _cr = CrState(
+          enabled: st.enabled,
+          frozen: st.frozen,
+          supported: st.supported,
+          reason: st.reason,
+          everyMax: st.everyMax,
+          rule: out.removed ? null : out.rule,
+          runs: out.runs,
+        ));
+    if (out.removed) {
+      unawaited(showSheetSnack(context, tl('توقّف تحديث الاتصال المجدول')));
+    } else if (out.rule != null && !identical(out.rule, had)) {
+      unawaited(showSheetSnack(context, tl('حُفظ تحديث الاتصال المجدول')));
+    }
+  }
+
+  /// سطر الزرّ: الوقت (يومياً) أو التكرار والوقت.
+  String? get _crMeta {
+    final r = _cr?.rule;
+    if (r == null || !r.enabled) return null;
+    return r.everyDays == 1 ? crTimeLabel(r.time) : tl('{0} · {1}', [crEveryLabel(r.everyDays), r.time]);
   }
 
   /// سطر الزرّ: الموعد القصير، أو «ملغى لهالمرّة»، أو «ينتظر تفعيلك».
@@ -2048,6 +2107,21 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             locked: !_fieldGate.canManage,
             unavailable: _fieldGate.canManage ? _fieldGate.sendBlocked : null,
             onTap: _fieldGate.canSend ? _sendToMaintenance : null,
+          ),
+        ]),
+      // «تحديث الاتصال المجدول» (١٢ ديسمبر — المالك: «… نسوي شي من يمنا افضل»): فصل جلسته من الشركة بموعدٍ والتأكّد أنّه رجع
+      // ([showConnRefreshSheet]) — حين الميزة مفتوحة للصفحة وشركتها ساس؛ الموظّف بلا صلاحيّة «فصل» يراه مقفلاً بمكانه.
+      if (_crOn && sub.idx != null)
+        SubActionGroup(tl('الاتصال'), [
+          SubAction(
+            key: const ValueKey('sub-conn-refresh'),
+            icon: LucideIcons.refreshCw300,
+            label: tl('تحديث الاتصال المجدول'),
+            color: _cr?.rule?.enabled == true ? AppColors.successFill : null,
+            meta: _crLocked ? null : _crMeta,
+            locked: _crLocked,
+            unavailable: _pageLock,
+            onTap: _crLocked || _cr == null ? null : _openConnRefresh,
           ),
         ]),
       SubActionGroup('subscribers.group_records'.tr(), [
