@@ -237,12 +237,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// «جهّز حسابك» (٢٩ نوفمبر — server/setupGuide.js): خطوات الإعداد لمدير الصفحة، بعد الأقسام (لا تسبق المشتركين). الموظّف
   /// و«كل الشركات» ⇒ لا كارت. ما ينطبق من الخطوات = أقسام الشركة الظاهرة ([setupStepAppliesNow]).
   void _loadSetupGuide({bool fresh = false}) {
+    _loadScheduled(fresh: fresh);
     if (Perms.isEmployee || MergedMode.active.value) {
       SetupGuideState.clear();
       return;
     }
     SetupGuideState.applies = setupStepAppliesNow();
     unawaited(SetupGuideState.load(fresh: fresh));
+  }
+
+  /// «الرسائل المجدولة» (١٣ ديسمبر — server/scheduleControls.js): رمزٌ صغير بجانب «واتساب متصل» يفتح الجدولتين — للمدير وموظّفه
+  /// بأيّ صلاحيّة واتساب (الخادم يرفض غيره). «كل الشركات» ⇒ لا رمز.
+  void _loadScheduled({bool fresh = false}) {
+    if (MergedMode.active.value ||
+        !Perms.hasAny(const ['whatsapp.connect', 'whatsapp.send', 'whatsapp.broadcast', 'whatsapp.templates', 'whatsapp.schedules'])) {
+      SchedHintState.clear();
+      return;
+    }
+    unawaited(SchedHintState.refresh(fresh: fresh));
   }
 
   /// «شرح الأقسام» (٢٩ نوفمبر — server/sectionHelp.js): علامة «؟» جنب اسم كلّ قسم — للمدير وموظّفه (ما تراه صفحته)، مرّةً لكلّ

@@ -1,33 +1,44 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/schedules_summary_api.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../desktop/desk_widgets.dart';
+import 'whatsapp_schedules_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
-/// «الرسائل المجدولة» — التصميم الجديد (مقترح ١٢ ديسمبر ٢٠٢٦؛ المالك: «اعداه تصميم جدوله الاشعارات واضافة هنت لجدوله تلقائي …
-/// بحيث يكدر يوكف او يلغي الجدوله بشي احترافي»).
-///   • هنتٌ بالرئيسيّة بعد الرصيد والمدينين: لكلّ جدولةٍ تعمل سطرٌ واحد — متى تخرج أوّل رسالة ولكم مشترك.
-///   • ورقة إدارة لكلّ جدولة: الحالة، والقادم بعدده (ولـ«قرب الانتهاء» الأسبوع القادم يوماً يوماً)، وآخر تنفيذٍ بنتيجته، والرسالة كما
-///     تصل، ثمّ «ألغِ هذه المرّة» و«أوقف مؤقّتاً» و«تعديل» و«إيقاف» آخراً.
-///   • كروت الشاشة: القاعدة بالكلام وشارة الحالة والقادم وآخر تنفيذ — الضبط نفسه بورقة «تعديل» بحفظٍ واحد.
-/// البيانات من ملخّص الخادم (يُبنى بعد موافقة المالك على التصميم) — هنا النموذج والواجهة.
+/// «الرسائل المجدولة» (١٢–١٣ ديسمبر ٢٠٢٦؛ المالك: «مقترح اعداه تصميم جدوله الاشعارات واضافة هنت لجدوله تلقائي … بحيث يكدر يوكف او
+/// يلغي الجدوله بشي احترافي»، ثمّ «الهنت كبير لو تخلي فد رمز ينقره ويفتحله بوب مودل من الاسفل»، ثمّ «تمام التصميم … وابدي»):
+///   • رمزٌ صغير بجانب «واتساب متصل» بالرئيسيّة ⇒ ورقة الجدولتين: متى تخرج أوّل رسالة ولكم مشترك ⇒ ورقة إدارة كلٍّ منهما.
+///   • ورقة الإدارة: الحالة، القادم بعدده (و«قرب الانتهاء» الأسبوع يوماً يوماً)، آخر تنفيذٍ بنتيجته، الرسالة كما تصل، ثمّ «ألغِ هذه المرّة»
+///     و«أوقف مؤقّتاً» و«تعديل» و«إيقاف» آخراً.
+///   • الشاشة (من «التواصل»): كرتٌ لكلّ جدولة بالقاعدة كلاماً وشارة الحالة والقادم وآخر مرّة؛ «تعديل» ⇒ شاشة الضبط القائمة.
+/// الخادم server/scheduleControls.js (fffae4f8): الملخّص والتحكّم — والأعداد من expiry-calendar ومعاينة تذكير الدين.
 
 enum SchedKind { expiry, debt }
 
 enum SchedState { on, paused, skipNext, off }
 
-/// تنفيذٌ قادم: وقته (بتوقيت بغداد) وكم مشتركاً يطابقه الآن.
+/// موعدٌ قادم: وقته (بتوقيت بغداد = الهاتف) وكم مشتركاً يطابقه (null = لم يُعدّ بعد)، وموقوفٌ/ملغى.
 class SchedDay {
-  const SchedDay(this.at, this.count);
+  const SchedDay(this.at, this.count, {this.paused = false, this.skipped = false});
   final DateTime at;
-  final int count;
+  final int? count;
+  final bool paused;
+  final bool skipped;
+
+  /// يُنفَّذ فعلاً (لا إيقاف ولا إلغاء).
+  bool get runs => !paused && !skipped;
+  SchedDay withCount(int? c) => SchedDay(at, c, paused: paused, skipped: skipped);
 }
 
 /// آخر تنفيذ: وقته وما أُرسل وما فشل.
@@ -55,6 +66,8 @@ class SchedSummary {
     this.noPhone,
     this.debtTotal,
     this.pausedUntil,
+    this.pausedForever = false,
+    this.skipDate,
     this.message,
   });
 
@@ -62,8 +75,6 @@ class SchedSummary {
   final SchedState state;
   final int hour;
   final int minute;
-
-  /// «قرب الانتهاء»: قبل الانتهاء بكم يوم.
   final int? daysBefore;
 
   /// 0 = الأحد … 6 = السبت (ترتيب الخادم).
@@ -71,12 +82,8 @@ class SchedSummary {
 
   /// غير فارغة ⇒ شهريّة بهذه الأيّام.
   final List<int> monthDays;
-
-  /// التنفيذات القادمة بأعدادها (أوّلها القادم) — «قرب الانتهاء» سبعة أيّام، و«تذكير الدين» تنفيذه القادم.
   final List<SchedDay> upcoming;
   final SchedLast? last;
-
-  /// آخر سبعة أيّام (للجدولة اليوميّة).
   final int? weekSent;
   final int weekFailed;
 
@@ -85,31 +92,159 @@ class SchedSummary {
   final int? noPhone;
   final num? debtTotal;
   final DateTime? pausedUntil;
+  final bool pausedForever;
+  final DateTime? skipDate;
 
-  /// نصّ الرسالة كما تصل مشتركاً (مثال).
+  /// نصّ الرسالة كما تصل (مثال).
   final String? message;
 
   bool get monthly => monthDays.isNotEmpty;
-  SchedDay? get next => upcoming.isEmpty ? null : upcoming.first;
+  bool get counted => upcoming.any((d) => d.count != null);
+  String get type => kind == SchedKind.debt ? 'debt_reminder' : 'expiry_warning';
 
-  /// أوّل تنفيذٍ قادم يخرج فيه شيء.
+  /// أوّل موعدٍ يُنفَّذ ويخرج فيه شيء — وقبل العدّ: أوّل موعدٍ يُنفَّذ.
   SchedDay? get firstSend {
     for (final d in upcoming) {
-      if (d.count > 0) return d;
+      if (d.runs && (d.count == null || d.count! > 0)) return d;
     }
     return null;
   }
+
+  /// أوّل موعدٍ ملغى («ألغِ هذه المرّة»).
+  SchedDay? get skipped {
+    for (final d in upcoming) {
+      if (d.skipped && !d.paused) return d;
+    }
+    return null;
+  }
+
+  SchedSummary copyWith({List<SchedDay>? upcoming, int? debtors, int? noPhone, num? debtTotal, String? message}) => SchedSummary(
+        kind: kind,
+        state: state,
+        hour: hour,
+        minute: minute,
+        daysBefore: daysBefore,
+        weekDays: weekDays,
+        monthDays: monthDays,
+        upcoming: upcoming ?? this.upcoming,
+        last: last,
+        weekSent: weekSent,
+        weekFailed: weekFailed,
+        debtors: debtors ?? this.debtors,
+        noPhone: noPhone ?? this.noPhone,
+        debtTotal: debtTotal ?? this.debtTotal,
+        pausedUntil: pausedUntil,
+        pausedForever: pausedForever,
+        skipDate: skipDate,
+        message: message ?? this.message,
+      );
+
+  /// بندٌ جديدٌ من الخادم بعد إجراء — يحمل أعداد هذا البند وصيغته (الأعداد بتاريخ الموعد).
+  SchedSummary carryFrom(SchedSummary old) {
+    final byAt = {for (final d in old.upcoming) d.at: d.count};
+    return copyWith(
+      upcoming: [for (final d in upcoming) d.withCount(byAt[d.at])],
+      debtors: old.debtors,
+      noPhone: old.noPhone,
+      debtTotal: old.debtTotal,
+      message: old.message,
+    );
+  }
 }
 
-/// ما يعرضه هنت الرئيسيّة (يملؤه ملخّص الخادم) — null أو فارغة ⇒ لا شيء ولا مساحة.
+/// مصدر الرمز والأوراق والشاشة: ملخّص الخادم ثمّ الأعداد (تصل بعده). null أو فارغ ⇒ لا رمز.
 class SchedHintState {
   static final data = ValueNotifier<List<SchedSummary>?>(null);
 
-  /// الساعة (بتوقيت الهاتف = بغداد) — تُحقن في اللقطات.
+  /// الخادم يعرف الإيقاف والإلغاء (عمودا الهجرة 182) — وإلّا تُقفل الأزرار.
+  static bool controls = true;
+  static bool loading = false;
+
+  /// الساعة (بتوقيت الهاتف = بغداد) — تُحقن في الاختبار.
   static DateTime Function() clock = DateTime.now;
+  static DateTime? _at;
+  static Future<void>? _inflight;
+
   static void reset() {
     data.value = null;
+    controls = true;
+    loading = false;
+    _at = null;
+    _inflight = null;
     clock = DateTime.now;
+  }
+
+  static void clear() {
+    data.value = null;
+    _at = null;
+  }
+
+  /// الملخّص (قراءة القاعدة) ثمّ الأعداد — مرّةً لكلّ دقيقتين ما لم يُطلب طازجاً، وطلبٌ واحدٌ جارٍ.
+  static Future<void> refresh({bool fresh = false}) {
+    if (!fresh && _at != null && DateTime.now().difference(_at!) < const Duration(minutes: 2)) return Future.value();
+    return _inflight ??= _load().whenComplete(() => _inflight = null);
+  }
+
+  static Future<void> _load() async {
+    loading = true;
+    try {
+      final r = await SchedulesSummaryApi.load();
+      if (r == null) return;
+      _at = DateTime.now();
+      controls = r.controls;
+      // الأعداد السابقة تبقى حتى تصل الجديدة (لا رقمٌ يختفي ثمّ يعود)
+      final old = {for (final s in data.value ?? const <SchedSummary>[]) s.kind: s};
+      data.value = [for (final s in r.items) old[s.kind] == null ? s : s.carryFrom(old[s.kind]!)];
+      await _counts(r.items);
+    } finally {
+      loading = false;
+    }
+  }
+
+  static Future<void> _counts(List<SchedSummary> items) async {
+    final kinds = {for (final s in items) if (s.state != SchedState.off) s.kind};
+    await Future.wait([
+      if (kinds.contains(SchedKind.expiry))
+        SchedulesSummaryApi.expiryCalendar().then((cal) {
+          if (cal == null) return;
+          _patch(SchedKind.expiry, (s) => s.copyWith(upcoming: [
+                for (final d in s.upcoming) d.withCount(cal[_key(d.at)]?.count),
+              ]));
+        }),
+      if (kinds.contains(SchedKind.debt))
+        SchedulesSummaryApi.debtAudience().then((a) {
+          if (a == null) return;
+          _patch(SchedKind.debt, (s) => s.copyWith(
+                // الموعد القادم يصله من يطابق الآن (المعاينة نفسها) — ما بعده يُحسب عند تنفيذه
+                upcoming: [for (var i = 0; i < s.upcoming.length; i++) i == _firstRun(s) ? s.upcoming[i].withCount(a.count) : s.upcoming[i]],
+                debtors: a.audience,
+                noPhone: a.missing,
+                debtTotal: a.debtSum,
+              ));
+        }),
+      for (final k in kinds)
+        SchedulesSummaryApi.templateText(k).then((t) {
+          if (t != null) _patch(k, (s) => s.copyWith(message: t));
+        }),
+    ]);
+  }
+
+  static int _firstRun(SchedSummary s) => s.upcoming.indexWhere((d) => d.runs);
+
+  static String _key(DateTime d) => '${d.year}-${_pad(d.month)}-${_pad(d.day)} ${_pad(d.hour)}:${_pad(d.minute)}';
+
+  static void _patch(SchedKind kind, SchedSummary Function(SchedSummary) f) {
+    final list = data.value;
+    if (list == null) return;
+    data.value = [for (final s in list) s.kind == kind ? f(s) : s];
+  }
+
+  /// بندٌ عائدٌ من إجراء.
+  static void put(SchedSummary item) {
+    final list = data.value ?? const <SchedSummary>[];
+    final old = list.where((s) => s.kind == item.kind).firstOrNull;
+    final next = old == null ? item : item.carryFrom(old);
+    data.value = [for (final s in list) s.kind == item.kind ? next : s, if (old == null) next];
   }
 }
 
@@ -118,14 +253,18 @@ class SchedHintState {
 const _dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const _dayShort = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
+String _pad(int n) => n.toString().padLeft(2, '0');
 String _dayName(DateTime d) => tl(_dayNames[d.weekday % 7]);
+
+/// مسافةٌ لا يُكسر عندها السطر: «53 مشتركاً» و«9:00 صباحاً» تبقى كلٌّ منها على سطرٍ واحد.
+String _nb(String s) => s.replaceAll(' ', ' ');
 
 /// «9:00 صباحاً» · «4:00 مساءً» · «12:00 ظهراً» · «12:00 منتصف الليل»
 String schedClock(int h, int m) {
   if (h == 0 && m == 0) return _nb(tl('12:00 منتصف الليل'));
   if (h == 12 && m == 0) return _nb(tl('12:00 ظهراً'));
   final h12 = h % 12 == 0 ? 12 : h % 12;
-  final hm = '$h12:${m.toString().padLeft(2, '0')}';
+  final hm = '$h12:${_pad(m)}';
   return _nb(h < 12 ? tl('{0} صباحاً', [hm]) : tl('{0} مساءً', [hm]));
 }
 
@@ -161,8 +300,7 @@ String schedForSubs(int n) {
   return tl('لـ{0}', [_nb(arCount(n, one: tl('مشترك'), two: '', few: tl('مشتركين'), many: tl('مشتركاً')))]);
 }
 
-/// مسافةٌ لا يُكسر عندها السطر: «53 مشتركاً» و«9:00 صباحاً» تبقى كلٌّ منها على سطرٍ واحد.
-String _nb(String s) => s.replaceAll(' ', '\u00A0');
+String _subsCount(int n) => _nb(arCount(n, one: tl('مشترك'), two: tl('مشتركان'), few: tl('مشتركين'), many: tl('مشتركاً')));
 
 /// «رسالة» · «رسالتان» · «5 رسائل» · «49 رسالة»
 String schedMessages(int n) => _nb(arCount(n, one: tl('رسالة'), two: tl('رسالتان'), few: tl('رسائل'), many: tl('رسالة')));
@@ -181,7 +319,7 @@ String _listAr(List<String> names) {
 /// القاعدة بالكلام: «كلّ يوم 4:00 مساءً» · «يوم 15 من كلّ شهر، 9:00 صباحاً» · «الأحد والخميس 6:00 مساءً»
 String schedRule(SchedSummary s) {
   final c = schedClock(s.hour, s.minute);
-  if (s.monthly) return tl('يوم {0} من كلّ شهر، {1}', [_listAr([for (final d in s.monthDays) '$d']), c]);
+  if (s.monthly) return tl('يوم {0} من كلّ شهر، {1}', [_listAr([for (final d in s.monthDays) d >= 31 ? tl('آخر الشهر') : '$d']), c]);
   if (s.weekDays.length >= 7) return tl('كلّ يوم {0}', [c]);
   return '${_listAr([for (final d in [...s.weekDays]..sort()) tl(_dayNames[d % 7])])} $c';
 }
@@ -190,19 +328,23 @@ String schedRule(SchedSummary s) {
 String schedWho(SchedSummary s) =>
     s.kind == SchedKind.debt ? tl('لكلّ من عليه دين') : tl('لمن ينتهي اشتراكه بعد {0}', [arDays(s.daysBefore ?? 3)]);
 
+/// «موقوفٌ حتى …» بالوقت، أو «حتى تعيده».
+String _pausedText(SchedSummary s, DateTime now) =>
+    s.pausedForever || s.pausedUntil == null ? tl('موقوف حتى تعيده') : tl('موقوف حتى {0}', [schedWhen(s.pausedUntil!, now)]);
+
 /// شارة الحالة: النصّ ولونه — اللون للحالة وحدها.
 (String, Color) schedStateLook(SchedSummary s, DateTime now) => switch (s.state) {
       SchedState.on => (tl('يعمل'), AppColors.success),
-      SchedState.paused => (tl('موقوف حتى {0}', [schedWhen(s.pausedUntil ?? now, now)]), AppColors.warning),
-      SchedState.skipNext => (tl('ملغى هذه المرّة'), AppColors.warning),
+      SchedState.paused => (_pausedText(s, now), AppColors.warning),
+      SchedState.skipNext => (tl('ملغى {0}', [schedDay((s.skipped ?? s.firstSend)?.at ?? now, now)]), AppColors.warning),
       SchedState.off => (tl('مطفأ'), AppColors.textLow),
     };
 
-/// سطر الهنت: متى تخرج أوّل رسالة ولكم مشترك.
+/// سطر الورقة والكرت: متى تخرج أوّل رسالة ولكم مشترك.
 String schedHintLine(SchedSummary s, DateTime now) {
   switch (s.state) {
     case SchedState.paused:
-      return tl('موقوف حتى {0}', [schedWhen(s.pausedUntil ?? now, now)]);
+      return _pausedText(s, now);
     case SchedState.off:
       return tl('مطفأ');
     case SchedState.on:
@@ -210,9 +352,48 @@ String schedHintLine(SchedSummary s, DateTime now) {
       break;
   }
   final f = s.firstSend;
-  if (f == null) return tl('لا أحد يطابقه خلال الأسبوع القادم');
-  final line = '${schedWhen(f.at, now)} · ${schedForSubs(f.count)}';
-  return s.state == SchedState.skipNext ? tl('ملغى هذه المرّة — بعده {0}', [line]) : line;
+  if (f == null) return s.counted ? tl('لا أحد يطابقه خلال الأسبوع القادم') : tl('لا موعد قادم');
+  final line = f.count == null ? schedWhen(f.at, now) : '${schedWhen(f.at, now)} · ${schedForSubs(f.count!)}';
+  final sk = s.skipped;
+  return sk == null ? line : tl('ملغى {0} — بعده {1}', [schedDay(sk.at, now), line]);
+}
+
+bool get _canManage => Perms.has('whatsapp.schedules');
+
+/// نصّ القالب بقيمٍ مثاليّة («الرسالة كما تصل — مثال»): الاسم والباقة والسعر، والانتهاء والأيّام الباقية من موعده القادم.
+String schedSample(SchedSummary s, String text) {
+  final first = s.firstSend?.at ?? SchedHintState.clock();
+  final daysLeft = s.kind == SchedKind.expiry ? (s.daysBefore ?? 3) : 5;
+  final exp = first.add(Duration(days: daysLeft));
+  final debt = s.kind == SchedKind.debt ? '50,000 IQD' : '0';
+  final vars = <String, String>{
+    '{firstname}': tl('أحمد'),
+    '{subscriber_name}': tl('أحمد'),
+    '{lastname}': '',
+    '{username}': 'ahmed',
+    '{package_name}': 'Fiber 35',
+    '{sas_package_name}': 'Fiber 35',
+    '{package_price}': '35,000 IQD',
+    '{discounted_price}': '35,000 IQD',
+    '{expiry_date}': _date(exp),
+    '{expiration_date}': _date(exp),
+    '{days_remaining}': '$daysLeft',
+    '{remaining_days}': '$daysLeft',
+    '{debt_amount}': debt,
+    '{has_debt}': s.kind == SchedKind.debt ? tl('نعم') : tl('لا'),
+  };
+  var out = text;
+  vars.forEach((k, v) => out = out.replaceAll(k, v));
+  return out;
+}
+
+void _snack(BuildContext context, String text, {bool error = false}) {
+  final m = ScaffoldMessenger.maybeOf(context);
+  m?.showSnackBar(SnackBar(
+    content: Text(text),
+    backgroundColor: error ? AppColors.error : AppColors.brand,
+    behavior: SnackBarBehavior.floating,
+  ));
 }
 
 /* ───────────────────────── قطع مشتركة ───────────────────────── */
@@ -261,7 +442,7 @@ class _Block extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      key: keyName == null ? null : ValueKey(keyName),
+      key: keyName == null ? null : ValueKey<String>(keyName!),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
@@ -282,9 +463,9 @@ class _Block extends StatelessWidget {
   }
 }
 
-/* ───────────────────────── ١) حبّة الرئيسيّة + ورقتها ───────────────────────── */
+/* ───────────────────────── ١) رمز الرئيسيّة + ورقته ───────────────────────── */
 
-/// حبّةٌ صغيرة بجانب «واتساب متصل» بالرئيسيّة: رمز الجدولة وعدد ما يعمل — الضغطة تفتح ورقة الرسائل المجدولة من الأسفل.
+/// رمزٌ صغير بجانب «واتساب متصل» بالرئيسيّة: رمز الجدولة وعدد ما يعمل — الضغطة تفتح ورقة الرسائل المجدولة من الأسفل.
 class ScheduledChip extends StatelessWidget {
   const ScheduledChip({super.key});
 
@@ -296,27 +477,31 @@ class ScheduledChip extends StatelessWidget {
       builder: (context, list, _) {
         final shown = [for (final s in list ?? const <SchedSummary>[]) if (s.state != SchedState.off) s];
         if (shown.isEmpty) return const SizedBox.shrink();
-        final paused = shown.any((s) => s.state == SchedState.paused || s.state == SchedState.skipNext);
+        final held = shown.any((s) => s.state == SchedState.paused || s.state == SchedState.skipNext);
         return Padding(
           padding: const EdgeInsetsDirectional.only(end: 6),
-          child: GestureDetector(
-            key: const ValueKey('sched-chip'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => showScheduledListSheet(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceInput,
-                borderRadius: BorderRadius.circular(R.pill),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LucideIcons.calendarClock300, size: 13, color: paused ? AppColors.warning : AppColors.textMid),
-                  const SizedBox(width: 5),
-                  Text('${shown.length}', style: AppType.microBold(color: AppColors.textHi)),
-                ],
+          child: Semantics(
+            button: true,
+            label: tl('الرسائل المجدولة'),
+            child: GestureDetector(
+              key: const ValueKey('sched-chip'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => showScheduledListSheet(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: Sp.sm, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceInput,
+                  borderRadius: BorderRadius.circular(R.pill),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.calendarClock300, size: 13, color: held ? AppColors.warning : AppColors.textMid),
+                    const SizedBox(width: 5),
+                    Text('${shown.length}', style: AppType.microBold(color: AppColors.textHi)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -326,59 +511,69 @@ class ScheduledChip extends StatelessWidget {
   }
 }
 
-/// ورقة «الرسائل المجدولة»: سطرٌ لكلّ جدولةٍ تعمل (متى تخرج أوّل رسالة ولكم مشترك) — السطر يفتح ورقة إدارتها.
+/// ورقة «الرسائل المجدولة»: سطرٌ لكلّ جدولة (متى تخرج أوّل رسالة ولكم مشترك) — السطر يفتح ورقة إدارتها.
 Future<void> showScheduledListSheet(BuildContext context) {
+  unawaited(SchedHintState.refresh());
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (ctx) {
-      final now = SchedHintState.clock();
-      final list = [for (final s in SchedHintState.data.value ?? const <SchedSummary>[]) if (s.state != SchedState.off) s];
-      return DesignSheet(
-        key: const ValueKey('sched-list-sheet'),
-        header: SheetHeaderBar(
-          icon: LucideIcons.calendarClock300,
-          title: tl('الرسائل المجدولة'),
-          subtitle: tl('تصل مشتركيك وحدها في أوقاتها'),
-          tint: AppColors.textMid,
-          tintBg: AppColors.surfaceInput,
-          onClose: () => Navigator.of(ctx).maybePop(),
-        ),
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(R.lg),
-                border: Border.all(color: AppColors.border),
+    builder: (ctx) => DesignSheet(
+      key: const ValueKey('sched-list-sheet'),
+      header: SheetHeaderBar(
+        icon: LucideIcons.calendarClock300,
+        title: tl('الرسائل المجدولة'),
+        subtitle: tl('تصل مشتركيك وحدها في أوقاتها'),
+        tint: AppColors.textMid,
+        tintBg: AppColors.surfaceInput,
+        onClose: () => Navigator.of(ctx).maybePop(),
+      ),
+      body: ValueListenableBuilder<List<SchedSummary>?>(
+        valueListenable: SchedHintState.data,
+        builder: (ctx, data, _) {
+          final now = SchedHintState.clock();
+          final list = [for (final s in data ?? const <SchedSummary>[]) if (s.state != SchedState.off) s];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Sp.lg),
+                  child: Text(tl('لا جدولة تعمل الآن'), textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textMid)),
+                )
+              else
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(R.lg),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < list.length; i++) ...[
+                        if (i > 0) Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
+                        _HintRow(s: list[i], now: now),
+                      ],
+                    ],
+                  ),
+                ),
+              const SizedBox(height: Sp.sm),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: const ValueKey('sched-list-all'),
+                  onPressed: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => const SchedulesV2Screen())),
+                  icon: Icon(LucideIcons.calendarClock300, size: 16, color: AppColors.brand),
+                  label: Text(tl('كلّ الجدولات وإعداداتها'), style: AppType.labelBold(color: AppColors.brand)),
+                ),
               ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < list.length; i++) ...[
-                    if (i > 0) Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
-                    _HintRow(s: list[i], now: now),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: Sp.sm),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const ValueKey('sched-list-all'),
-                onPressed: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => SchedulesV2Screen(items: list))),
-                icon: Icon(LucideIcons.calendarClock300, size: 16, color: AppColors.brand),
-                label: Text(tl('كلّ الجدولات وإعداداتها'), style: AppType.labelBold(color: AppColors.brand)),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
+            ],
+          );
+        },
+      ),
+    ),
   );
 }
 
@@ -392,7 +587,7 @@ class _HintRow extends StatelessWidget {
     final (_, tone) = schedStateLook(s, now);
     return InkWell(
       key: ValueKey('sched-hint-${s.kind.name}'),
-      onTap: () => showSchedManageSheet(context, s),
+      onTap: () => showSchedManageSheet(context, s.kind),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.sm + 2),
         child: Row(
@@ -403,8 +598,7 @@ class _HintRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(schedTitle(s.kind),
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
+                  Text(schedTitle(s.kind), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppType.bodyBold(color: AppColors.textHi)),
                   const SizedBox(height: 2),
                   Text(schedHintLine(s, now),
                       key: ValueKey('sched-hint-line-${s.kind.name}'),
@@ -425,59 +619,244 @@ class _HintRow extends StatelessWidget {
 
 /* ───────────────────────── ٢) ورقة الإدارة ───────────────────────── */
 
-Future<void> showSchedManageSheet(BuildContext context, SchedSummary s) {
+Future<void> showSchedManageSheet(BuildContext context, SchedKind kind) {
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => SchedManageSheet(s: s, now: SchedHintState.clock()),
+    builder: (_) => SchedManageSheet(kind: kind),
   );
 }
 
-class SchedManageSheet extends StatelessWidget {
-  const SchedManageSheet({super.key, required this.s, required this.now});
-  final SchedSummary s;
-  final DateTime now;
+class SchedManageSheet extends StatefulWidget {
+  const SchedManageSheet({super.key, required this.kind});
+  final SchedKind kind;
+
+  @override
+  State<SchedManageSheet> createState() => _SchedManageSheetState();
+}
+
+class _SchedManageSheetState extends State<SchedManageSheet> {
+  bool _busy = false;
+
+  Future<void> _run(Future<({SchedSummary? item, String? message})> Function() call, String done) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final r = await call();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (r.item != null) {
+      SchedHintState.put(r.item!);
+      _snack(context, done);
+    } else {
+      _snack(context, r.message ?? tl('تعذّر الحفظ — أعد المحاولة'), error: true);
+    }
+  }
+
+  Future<bool> _confirm(String title, String body, String yes) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dc) => AlertDialog(
+        title: Text(title, style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
+        content: Text(body, style: AppType.subtitle(color: AppColors.textMid)),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(dc).pop(false), child: Text(tl('تراجع'))),
+          FilledButton(key: const ValueKey('sched-confirm'), onPressed: () => Navigator.of(dc).pop(true), child: Text(yes)),
+        ],
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _skip(SchedSummary s, DateTime now) async {
+    final f = s.firstSend;
+    if (f == null) return;
+    final what = f.count == null ? schedDay(f.at, now) : '${schedDay(f.at, now)} ${schedForSubs(f.count!)}';
+    if (!await _confirm(tl('ألغِ هذه المرّة؟'), tl('لا يصل {0} {1}، ويعود في موعده بعده.', [schedTitle(s.kind), what]), tl('ألغِ'))) return;
+    final date = '${f.at.year}-${_pad(f.at.month)}-${_pad(f.at.day)}';
+    await _run(() => SchedulesSummaryApi.control(s.type, 'skip', date: date), tl('أُلغي {0}', [schedDay(f.at, now)]));
+  }
+
+  Future<void> _stop(SchedSummary s) async {
+    if (!await _confirm(tl('إيقاف {0}؟', [schedTitle(s.kind)]), tl('لا يُرسل شيءٌ منه حتى تشغّله من جديد.'), tl('أوقفه'))) return;
+    setState(() => _busy = true);
+    final r = await SchedulesSummaryApi.setEnabled(s.kind, false);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!r.ok) return _snack(context, r.message ?? tl('تعذّر الحفظ — أعد المحاولة'), error: true);
+    _snack(context, tl('أُوقف {0}', [schedTitle(s.kind)]));
+    await SchedHintState.refresh(fresh: true);
+  }
+
+  Future<void> _start(SchedSummary s) async {
+    setState(() => _busy = true);
+    final r = await SchedulesSummaryApi.setEnabled(s.kind, true);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!r.ok) return _snack(context, r.message ?? tl('تعذّر الحفظ — أعد المحاولة'), error: true);
+    _snack(context, tl('يعمل {0}', [schedTitle(s.kind)]));
+    await SchedHintState.refresh(fresh: true);
+  }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final (label, tone) = schedStateLook(s, now);
-    return DesignSheet(
-      key: const ValueKey('sched-manage'),
-      header: SheetHeaderBar(
-        icon: schedIcon(s.kind),
-        title: schedTitle(s.kind),
-        subtitle: '${schedRule(s)} · ${schedWho(s)}',
-        subtitleMaxLines: 3,
-        tint: schedColor(s.kind),
-        tintBg: schedColor(s.kind).withValues(alpha: 0.12),
-        onClose: () => Navigator.of(context).maybePop(),
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Align(alignment: AlignmentDirectional.centerStart, child: SchedStatePill(label: label, color: tone)),
-          const SizedBox(height: Sp.md),
-          _Block(
-            title: tl('القادم'),
-            keyName: 'sched-next',
-            child: s.kind == SchedKind.debt ? _DebtNext(s: s, now: now) : _ExpiryWeek(s: s, now: now),
+    return ValueListenableBuilder<List<SchedSummary>?>(
+      valueListenable: SchedHintState.data,
+      builder: (context, data, _) {
+        final s = (data ?? const <SchedSummary>[]).where((x) => x.kind == widget.kind).firstOrNull;
+        final now = SchedHintState.clock();
+        if (s == null) return const SizedBox.shrink();
+        final (label, tone) = schedStateLook(s, now);
+        return DesignSheet(
+          key: const ValueKey('sched-manage'),
+          header: SheetHeaderBar(
+            icon: schedIcon(s.kind),
+            title: schedTitle(s.kind),
+            subtitle: '${schedRule(s)} · ${schedWho(s)}',
+            subtitleMaxLines: 3,
+            tint: schedColor(s.kind),
+            tintBg: schedColor(s.kind).withValues(alpha: 0.12),
+            onClose: () => Navigator.of(context).maybePop(),
           ),
-          if (s.last != null) ...[
-            const SizedBox(height: Sp.md),
-            _Block(title: tl('آخر تنفيذ'), keyName: 'sched-last', child: _LastRun(s: s, now: now)),
-          ],
-          if (s.message != null) ...[
-            const SizedBox(height: Sp.md),
-            _Block(title: tl('الرسالة كما تصل (مثال)'), keyName: 'sched-message', child: _Message(text: s.message!)),
-          ],
-          const SizedBox(height: Sp.lg),
-          _Actions(s: s, now: now),
-        ],
+          body: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(alignment: AlignmentDirectional.centerStart, child: SchedStatePill(label: label, color: tone)),
+              const SizedBox(height: Sp.md),
+              if (s.state != SchedState.off) ...[
+                _Block(
+                  title: tl('القادم'),
+                  keyName: 'sched-next',
+                  child: s.kind == SchedKind.debt ? _DebtNext(s: s, now: now) : _ExpiryWeek(s: s, now: now),
+                ),
+                const SizedBox(height: Sp.md),
+              ],
+              if (s.last != null) ...[
+                _Block(title: tl('آخر تنفيذ'), keyName: 'sched-last', child: _LastRun(s: s, now: now)),
+                const SizedBox(height: Sp.md),
+              ],
+              if (s.message != null) ...[
+                _Block(title: tl('الرسالة كما تصل (مثال)'), keyName: 'sched-message', child: _Message(text: schedSample(s, s.message!))),
+                const SizedBox(height: Sp.md),
+              ],
+              const SizedBox(height: Sp.xs),
+              _actions(s, now),
+              if (!_canManage) ...[
+                const SizedBox(height: Sp.sm),
+                Text(tl('الإيقاف والإلغاء والتعديل تحتاج صلاحيّة «الجدولة» — اطلبها من مديرك.'),
+                    key: const ValueKey('sched-locked-note'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
+              ] else if (!SchedHintState.controls) ...[
+                const SizedBox(height: Sp.sm),
+                Text(tl('الإيقاف المؤقّت والإلغاء غير متاحين بعد — أعد المحاولة لاحقاً.'), style: AppType.muted(color: AppColors.textMid)),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _actions(SchedSummary s, DateTime now) {
+    final can = _canManage && !_busy;
+    final ctl = can && SchedHintState.controls;
+    final rows = <Widget>[];
+    void add(Widget w) {
+      if (rows.isNotEmpty) rows.add(Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider));
+      rows.add(w);
+    }
+
+    if (s.state == SchedState.off) {
+      add(_ActionRow(
+        keyName: 'sched-start',
+        icon: LucideIcons.play300,
+        title: tl('تشغيل {0}', [schedTitle(s.kind)]),
+        enabled: can,
+        onTap: () => _start(s),
+      ));
+    } else {
+      final sk = s.skipped;
+      if (sk != null) {
+        add(_ActionRow(
+          keyName: 'sched-unskip',
+          icon: LucideIcons.rotateCcw300,
+          title: tl('أرجِع {0}', [schedDay(sk.at, now)]),
+          note: tl('يُرسل في موعده كما كان'),
+          enabled: ctl,
+          onTap: () => _run(() => SchedulesSummaryApi.control(s.type, 'unskip'), tl('رجع {0}', [schedDay(sk.at, now)])),
+        ));
+      } else if (s.state != SchedState.paused) {
+        final f = s.firstSend;
+        add(_ActionRow(
+          keyName: 'sched-skip',
+          icon: LucideIcons.skipForward300,
+          title: tl('ألغِ هذه المرّة'),
+          note: f == null
+              ? tl('لا موعد قادم يخرج فيه شيء')
+              : (f.count == null
+                  ? tl('لا يُرسل {0}، ويعود في موعده بعده', [schedDay(f.at, now)])
+                  : tl('لا يصل {0} {1}، ويعود في موعده بعده', [schedDay(f.at, now), schedForSubs(f.count!)])),
+          enabled: ctl && f != null,
+          onTap: () => _skip(s, now),
+        ));
+      }
+      if (s.state == SchedState.paused) {
+        add(_ActionRow(
+          keyName: 'sched-resume',
+          icon: LucideIcons.play300,
+          title: tl('أعد التشغيل الآن'),
+          note: tl('يعود إلى مواعيده من الموعد القادم'),
+          enabled: ctl,
+          onTap: () => _run(() => SchedulesSummaryApi.control(s.type, 'resume'), tl('رجع يعمل')),
+        ));
+      } else {
+        add(_ActionRow(
+          keyName: 'sched-pause',
+          icon: LucideIcons.pause300,
+          title: tl('أوقف مؤقّتاً'),
+          note: tl('يوماً، أو 3 أيام، أو أسبوعاً، أو حتى تعيده'),
+          enabled: ctl,
+          onTap: () async {
+            final pick = await showSchedPauseSheet(context, s);
+            if (pick == null || !mounted) return;
+            await _run(
+              () => SchedulesSummaryApi.control(s.type, 'pause', days: pick.days, forever: pick.forever),
+              pick.forever ? tl('موقوف حتى تعيده') : tl('أُوقف مؤقّتاً'),
+            );
+          },
+        ));
+      }
+    }
+    add(_ActionRow(
+      keyName: 'sched-edit',
+      icon: LucideIcons.pencil300,
+      title: tl('تعديل الوقت والأيّام'),
+      enabled: can,
+      onTap: () async {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WhatsAppSchedulesScreen()));
+        await SchedHintState.refresh(fresh: true);
+      },
+    ));
+    if (s.state != SchedState.off) {
+      add(_ActionRow(
+        keyName: 'sched-stop',
+        icon: LucideIcons.power300,
+        title: tl('إيقاف {0}', [schedTitle(s.kind)]),
+        danger: true,
+        enabled: can,
+        onTap: () => _stop(s),
+      ));
+    }
+    return Container(
+      key: const ValueKey('sched-actions'),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(R.lg),
+        border: Border.all(color: AppColors.border),
       ),
+      child: Column(children: rows),
     );
   }
 }
@@ -490,12 +869,18 @@ class _DebtNext extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final n = s.next;
-    if (n == null) return Text(tl('لا تنفيذ قادم'), style: AppType.muted(color: AppColors.textMid));
+    if (s.state == SchedState.paused) return Text(_pausedText(s, now), style: AppType.bodyBold(color: AppColors.textHi));
+    final n = s.firstSend;
+    if (n == null) return Text(tl('لا موعد قادم'), style: AppType.muted(color: AppColors.textMid));
+    final sk = s.skipped;
     final noPhone = s.noPhone ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (sk != null) ...[
+          Text(tl('ملغى {0} — بعده:', [schedWhen(sk.at, now)]), style: AppType.muted(color: AppColors.warning)),
+          const SizedBox(height: Sp.xs),
+        ],
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -510,13 +895,17 @@ class _DebtNext extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Sp.md),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('${n.count}', style: AppType.statValue(color: AppColors.textHi)),
-                Text(tl('مشتركاً'), style: AppType.micro(color: AppColors.textMid)),
-              ],
-            ),
+            if (n.count != null)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('${n.count}', key: const ValueKey('sched-next-count'), style: AppType.statValue(color: AppColors.textHi)),
+                  Text(n.count == 1 ? tl('مشترك') : (n.count! % 100 >= 3 && n.count! % 100 <= 10 ? tl('مشتركين') : tl('مشتركاً')),
+                      style: AppType.micro(color: AppColors.textMid)),
+                ],
+              )
+            else
+              const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           ],
         ),
         if (s.debtors != null) ...[
@@ -525,31 +914,20 @@ class _DebtNext extends StatelessWidget {
           const SizedBox(height: Sp.sm),
           Text(
             noPhone > 0
-                ? tl('عليهم دين {0}، و{1} منهم بلا رقم هاتف', [arCount(s.debtors!, one: tl('مشترك'), two: tl('مشتركان'), few: tl('مشتركين'), many: tl('مشتركاً')), '$noPhone'])
-                : tl('عليهم دين {0}', [arCount(s.debtors!, one: tl('مشترك'), two: tl('مشتركان'), few: tl('مشتركين'), many: tl('مشتركاً'))]),
+                ? tl('عليهم دين {0}، و{1} منهم بلا رقم هاتف', [_subsCount(s.debtors!), '$noPhone'])
+                : tl('عليهم دين {0}', [_subsCount(s.debtors!)]),
             style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45),
           ),
-          if (s.debtTotal != null)
+          if (s.debtTotal != null && s.debtTotal! > 0)
             Text(tl('مجموع ديونهم {0}', [withCurrency(formatIQD(s.debtTotal!))]),
                 style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
         ],
-        const SizedBox(height: Sp.xs),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
-            key: const ValueKey('sched-who'),
-            onPressed: () {},
-            icon: Icon(LucideIcons.users300, size: 16, color: AppColors.brand),
-            label: Text(tl('عرض المشتركين'), style: AppType.labelBold(color: AppColors.brand)),
-            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: Sp.xs), minimumSize: const Size(0, 36)),
-          ),
-        ),
       ],
     );
   }
 }
 
-/// «قرب الانتهاء»: الأسبوع القادم يوماً يوماً — كم يطابقه كلّ تنفيذ، وأوّل يومٍ تخرج فيه رسالة مميَّز.
+/// «قرب الانتهاء»: الأسبوع القادم يوماً يوماً — كم يطابقه كلّ موعد، وأوّل يومٍ تخرج فيه رسالة مميَّز.
 class _ExpiryWeek extends StatelessWidget {
   const _ExpiryWeek({required this.s, required this.now});
   final SchedSummary s;
@@ -557,16 +935,22 @@ class _ExpiryWeek extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (s.state == SchedState.paused && s.upcoming.every((d) => d.paused)) {
+      return Text(_pausedText(s, now), style: AppType.bodyBold(color: AppColors.textHi));
+    }
     final first = s.firstSend;
     final days = s.upcoming.take(7).toList();
-    final empty = [for (final d in days) if (d.count == 0 && (first == null || d.at.isBefore(first.at))) d];
+    final empty = [for (final d in days) if (d.runs && d.count == 0 && (first == null || d.at.isBefore(first.at))) d];
+    final String head;
+    if (!s.counted) {
+      head = first == null ? tl('لا موعد قادم') : tl('القادم {0}', [schedWhen(first.at, now)]);
+    } else {
+      head = first == null ? tl('لا أحد ينتهي اشتراكه خلال الأسبوع القادم') : tl('أوّل رسالة {0} · {1}', [schedWhen(first.at, now), schedForSubs(first.count!)]);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          first == null ? tl('لا أحد ينتهي اشتراكه خلال الأسبوع القادم') : tl('أوّل رسالة {0} · {1}', [schedWhen(first.at, now), schedForSubs(first.count)]),
-          style: AppType.bodyBold(color: AppColors.textHi).copyWith(height: 1.45),
-        ),
+        Text(head, style: AppType.bodyBold(color: AppColors.textHi).copyWith(height: 1.45)),
         if (empty.isNotEmpty) ...[
           const SizedBox(height: 2),
           Text(
@@ -584,6 +968,10 @@ class _ExpiryWeek extends StatelessWidget {
             ],
           ],
         ),
+        if (!s.counted) ...[
+          const SizedBox(height: Sp.sm),
+          Text(SchedHintState.loading ? tl('يُحسب من سيصله…') : tl('العدد يُحسب عند التنفيذ'), style: AppType.micro(color: AppColors.textLow)),
+        ],
       ],
     );
   }
@@ -598,8 +986,10 @@ class _DayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final diff = _daysFrom(now, day.at);
-    final name = diff == 1 ? tl('غداً') : tl(_dayShort[day.at.weekday % 7]);
-    final has = day.count > 0;
+    final name = diff == 0 ? tl('اليوم') : (diff == 1 ? tl('غداً') : tl(_dayShort[day.at.weekday % 7]));
+    final off = !day.runs;
+    final has = (day.count ?? 0) > 0;
+    final String value = off ? '–' : (day.count == null ? '·' : '${day.count}');
     return Container(
       padding: const EdgeInsets.symmetric(vertical: Sp.sm),
       decoration: BoxDecoration(
@@ -609,14 +999,11 @@ class _DayCell extends StatelessWidget {
       ),
       child: Column(
         children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(name, maxLines: 1, style: AppType.micro(color: AppColors.textMid)),
-          ),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(name, maxLines: 1, style: AppType.micro(color: AppColors.textMid))),
           const SizedBox(height: 2),
-          Text('${day.count}',
-              style: (has ? AppType.bodyBold(color: AppColors.textHi) : AppType.body(color: AppColors.textLow))
-                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+          Text(value,
+              style: (has && !off ? AppType.bodyBold(color: AppColors.textHi) : AppType.body(color: AppColors.textLow))
+                  .copyWith(fontFeatures: const [FontFeature.tabularFigures()], decoration: off ? TextDecoration.lineThrough : null)),
         ],
       ),
     );
@@ -690,65 +1077,31 @@ class _Message extends StatelessWidget {
   }
 }
 
-class _Actions extends StatelessWidget {
-  const _Actions({required this.s, required this.now});
-  final SchedSummary s;
-  final DateTime now;
-
-  String _skipNote() {
-    final f = s.firstSend;
-    if (f == null) return tl('لا تنفيذ قادم يخرج فيه شيء');
-    if (s.kind == SchedKind.debt) {
-      return tl('لا يصل تذكير {0} {1}، ويعود في موعده بعده', [schedDay(f.at, now), schedForSubs(f.count)]);
-    }
-    return tl('لا يصل تنبيه {0} {1}، ويعود من اليوم التالي', [schedDay(f.at, now), schedForSubs(f.count)]);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const ValueKey('sched-actions'),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(R.lg),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          _ActionRow(keyName: 'sched-skip', icon: LucideIcons.skipForward300, title: tl('ألغِ هذه المرّة'), note: _skipNote(), onTap: () {}),
-          Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
-          _ActionRow(
-            keyName: 'sched-pause',
-            icon: LucideIcons.pause300,
-            title: tl('أوقف مؤقّتاً'),
-            note: tl('يوماً، أو 3 أيام، أو أسبوعاً، أو حتى تعيده'),
-            onTap: () => showSchedPauseSheet(context, s),
-          ),
-          Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
-          _ActionRow(keyName: 'sched-edit', icon: LucideIcons.pencil300, title: tl('تعديل الوقت والأيّام والرسالة'), onTap: () {}),
-          Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
-          _ActionRow(keyName: 'sched-stop', icon: LucideIcons.power300, title: tl('إيقاف {0}', [schedTitle(s.kind)]), danger: true, onTap: () {}),
-        ],
-      ),
-    );
-  }
-}
-
 class _ActionRow extends StatelessWidget {
-  const _ActionRow({required this.keyName, required this.icon, required this.title, this.note, this.danger = false, required this.onTap});
+  const _ActionRow({
+    required this.keyName,
+    required this.icon,
+    required this.title,
+    this.note,
+    this.danger = false,
+    this.enabled = true,
+    required this.onTap,
+  });
   final String keyName;
   final IconData icon;
   final String title;
   final String? note;
   final bool danger;
+  final bool enabled;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final c = danger ? AppColors.error : AppColors.textHi;
+    final base = danger ? AppColors.error : AppColors.textHi;
+    final c = enabled ? base : AppColors.textLow;
     return InkWell(
       key: ValueKey(keyName),
-      onTap: onTap,
+      onTap: enabled ? onTap : null,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.md),
         child: Row(
@@ -756,7 +1109,7 @@ class _ActionRow extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(icon, size: 20, color: danger ? AppColors.error : AppColors.textMid),
+              child: Icon(enabled ? icon : LucideIcons.lock300, size: 20, color: enabled ? (danger ? AppColors.error : AppColors.textMid) : AppColors.textLow),
             ),
             const SizedBox(width: Sp.md),
             Expanded(
@@ -771,7 +1124,7 @@ class _ActionRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (!danger) ...[
+            if (!danger && enabled) ...[
               const SizedBox(width: Sp.sm),
               Padding(
                 padding: const EdgeInsets.only(top: 2),
@@ -787,8 +1140,9 @@ class _ActionRow extends StatelessWidget {
 
 /* ───────────────────────── ٣) «أوقف مؤقّتاً» ───────────────────────── */
 
-Future<void> showSchedPauseSheet(BuildContext context, SchedSummary s) {
-  return showAppSheet<void>(
+/// ورقة المدّة ⇒ (days) أو (forever) أو null.
+Future<({int? days, bool forever})?> showSchedPauseSheet(BuildContext context, SchedSummary s) {
+  return showAppSheet<({int? days, bool forever})>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -803,7 +1157,7 @@ class SchedPauseSheet extends StatefulWidget {
   final SchedSummary s;
   final DateTime now;
 
-  /// الخيار المختار أوّلاً (للّقطات).
+  /// الخيار المختار أوّلاً.
   final int initial;
 
   @override
@@ -813,24 +1167,27 @@ class SchedPauseSheet extends StatefulWidget {
 class _SchedPauseSheetState extends State<SchedPauseSheet> {
   late int _pick = widget.initial;
 
-  /// ما يفوته الإيقاف حتى [until] (null = حتى يعيده): كم تنفيذاً يخرج فيه شيء ولكم مشترك.
+  /// ما يفوته الإيقاف حتى [until] (null = حتى يعيده): كم موعداً يخرج فيه شيء ولكم مشترك.
   String _misses(DateTime? until) {
-    final hit = [for (final d in widget.s.upcoming) if (d.count > 0 && (until == null || d.at.isBefore(until))) d];
     if (until == null) return tl('لا يُرسل شيء حتى تعيده');
+    final hit = [for (final d in widget.s.upcoming) if (d.runs && (d.count ?? 1) > 0 && d.at.isBefore(until)) d];
     if (hit.isEmpty) return tl('لا يفوّت شيئاً');
-    final n = hit.fold<int>(0, (a, d) => a + d.count);
-    if (hit.length == 1) return tl('يفوّت {0} {1}', [schedDay(hit.first.at, widget.now), schedForSubs(n)]);
-    return tl('يفوّت {0} {1}', [arTimes(hit.length), schedForSubs(n)]);
+    final known = hit.every((d) => d.count != null);
+    final n = hit.fold<int>(0, (a, d) => a + (d.count ?? 0));
+    if (hit.length == 1) {
+      return known ? tl('يفوّت {0} {1}', [schedDay(hit.first.at, widget.now), schedForSubs(n)]) : tl('يفوّت موعد {0}', [schedDay(hit.first.at, widget.now)]);
+    }
+    return known ? tl('يفوّت {0} {1}', [arTimes(hit.length), schedForSubs(n)]) : tl('يفوّت {0}', [arTimes(hit.length)]);
   }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     final now = widget.now;
-    final options = <(String, DateTime?)>[
-      (tl('يوماً واحداً'), now.add(const Duration(days: 1))),
-      (tl('3 أيام'), now.add(const Duration(days: 3))),
-      (tl('أسبوعاً'), now.add(const Duration(days: 7))),
+    final options = <(String, int?)>[
+      (tl('يوماً واحداً'), 1),
+      (tl('3 أيام'), 3),
+      (tl('أسبوعاً'), 7),
       (tl('حتى أعيده'), null),
     ];
     return DesignSheet(
@@ -849,13 +1206,15 @@ class _SchedPauseSheetState extends State<SchedPauseSheet> {
         icon: LucideIcons.pause300,
         busy: false,
         enabled: true,
-        onPressed: () => Navigator.of(context).maybePop(),
+        onPressed: () {
+          final d = options[_pick].$2;
+          Navigator.of(context).pop<({int? days, bool forever})>((days: d, forever: d == null));
+        },
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(tl('يعود للعمل وحده بعد المدّة، وما يفوته لا يُرسل لاحقاً.'),
-              style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
+          Text(tl('يعود للعمل وحده بعد المدّة، وما يفوته لا يُرسل لاحقاً.'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5)),
           const SizedBox(height: Sp.md),
           Container(
             decoration: BoxDecoration(
@@ -890,7 +1249,10 @@ class _SchedPauseSheetState extends State<SchedPauseSheet> {
                                 Text(
                                   options[i].$2 == null
                                       ? _misses(null)
-                                      : tl('يعود {0} · {1}', [schedWhen(options[i].$2!, now), _misses(options[i].$2)]),
+                                      : tl('يعود {0} · {1}', [
+                                          schedWhen(now.add(Duration(days: options[i].$2!)), now),
+                                          _misses(now.add(Duration(days: options[i].$2!))),
+                                        ]),
                                   style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.4),
                                 ),
                               ],
@@ -912,14 +1274,35 @@ class _SchedPauseSheetState extends State<SchedPauseSheet> {
 
 /* ───────────────────────── ٤) الشاشة ───────────────────────── */
 
-class SchedulesV2Screen extends StatelessWidget {
-  const SchedulesV2Screen({super.key, required this.items});
-  final List<SchedSummary> items;
+class SchedulesV2Screen extends StatefulWidget {
+  const SchedulesV2Screen({super.key});
+
+  @override
+  State<SchedulesV2Screen> createState() => _SchedulesV2ScreenState();
+}
+
+class _SchedulesV2ScreenState extends State<SchedulesV2Screen> {
+  bool _first = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    await SchedHintState.refresh(fresh: true);
+    if (mounted) setState(() => _first = false);
+  }
+
+  Future<void> _openEditor() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WhatsAppSchedulesScreen()));
+    await _reload();
+  }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final now = SchedHintState.clock();
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: deskPageBar(
@@ -930,22 +1313,45 @@ class SchedulesV2Screen extends StatelessWidget {
           scrolledUnderElevation: 0,
           title: Text(tl('الرسائل المجدولة'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
+          actions: [
+            IconButton(
+              key: const ValueKey('sched-settings'),
+              tooltip: tl('ضبط الجدولة'),
+              icon: Icon(LucideIcons.settings2300, size: 20, color: AppColors.textMid),
+              onPressed: _canManage ? _openEditor : null,
+            ),
+          ],
         ),
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
-          children: [
-            Text(
-              tl('رسائل تصل مشتركيك وحدها في أوقاتها. اضغط أيّاً منها لترى القادم، وتلغيه أو توقفه.'),
-              style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5),
-            ),
-            const SizedBox(height: Sp.md),
-            for (final s in items) ...[
-              SchedCard(s: s, now: now),
-              const SizedBox(height: Sp.md),
-            ],
-          ],
+        child: RefreshIndicator(
+          color: AppColors.brand,
+          onRefresh: _reload,
+          child: ValueListenableBuilder<List<SchedSummary>?>(
+            valueListenable: SchedHintState.data,
+            builder: (context, data, _) {
+              final now = SchedHintState.clock();
+              final byKind = {for (final s in data ?? const <SchedSummary>[]) s.kind: s};
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
+                children: [
+                  Text(
+                    tl('رسائل تصل مشتركيك وحدها في أوقاتها. اضغط أيّاً منها لترى القادم، وتلغيه أو توقفه.'),
+                    style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5),
+                  ),
+                  const SizedBox(height: Sp.md),
+                  if (_first && data == null)
+                    const Padding(padding: EdgeInsets.all(Sp.huge), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+                  else
+                    for (final k in SchedKind.values) ...[
+                      byKind[k] == null ? _NotSetCard(kind: k, onSetup: _canManage ? _openEditor : null) : SchedCard(s: byKind[k]!, now: now),
+                      const SizedBox(height: Sp.md),
+                    ],
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -961,14 +1367,13 @@ class SchedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, tone) = schedStateLook(s, now);
-    final f = s.firstSend;
     final l = s.last;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         key: ValueKey('sched-card-${s.kind.name}'),
         borderRadius: BorderRadius.circular(R.lg),
-        onTap: () => showSchedManageSheet(context, s),
+        onTap: () => showSchedManageSheet(context, s.kind),
         child: Ink(
           padding: const EdgeInsets.all(Sp.lg),
           decoration: Look.decor(BoxDecoration(
@@ -1001,10 +1406,7 @@ class SchedCard extends StatelessWidget {
               const SizedBox(height: Sp.md),
               Divider(height: 1, thickness: 1, color: AppColors.divider),
               const SizedBox(height: Sp.md),
-              _Fact(
-                label: tl('القادم'),
-                value: f == null ? tl('لا أحد يطابقه خلال الأسبوع القادم') : '${schedWhen(f.at, now)} · ${schedForSubs(f.count)}',
-              ),
+              _Fact(label: tl('القادم'), value: schedHintLine(s, now)),
               if (l != null) ...[
                 const SizedBox(height: Sp.sm),
                 _Fact(
@@ -1025,6 +1427,43 @@ class SchedCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// جدولةٌ لم تُعدّ بعد (لا صفّ لها) — زرّ «إعداد» يفتح شاشة الضبط.
+class _NotSetCard extends StatelessWidget {
+  const _NotSetCard({required this.kind, required this.onSetup});
+  final SchedKind kind;
+  final VoidCallback? onSetup;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: ValueKey('sched-notset-${kind.name}'),
+      padding: const EdgeInsets.all(Sp.lg),
+      decoration: Look.decor(BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(R.lg),
+        border: Border.all(color: AppColors.border),
+      )),
+      child: Row(
+        children: [
+          Icon(schedIcon(kind), size: 20, color: AppColors.textLow),
+          const SizedBox(width: Sp.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(schedTitle(kind), style: AppType.cardTitleBold(color: AppColors.textHi)),
+                const SizedBox(height: 2),
+                Text(tl('غير مُعدّة بعد'), style: AppType.muted(color: AppColors.textMid)),
+              ],
+            ),
+          ),
+          TextButton(onPressed: onSetup, child: Text(tl('إعداد'))),
+        ],
       ),
     );
   }

@@ -1,0 +1,120 @@
+{
+ "success": true,
+ "now": "2026-12-13 00:13",
+ "controls": true,
+ "items": [
+  {
+   "id": 1,
+   "type": "expiry_warning",
+   "enabled": true,
+   "state": "on",
+   "time": "16:00",
+   "mode": "weekly",
+   "active_days": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "month_days": null,
+   "days_before": 3,
+   "paused_until": null,
+   "paused_forever": false,
+   "skip_date": null,
+   "upcoming": [
+    {
+     "at": "2026-12-13 16:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    },
+    {
+     "at": "2026-12-14 16:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    },
+    {
+     "at": "2026-12-15 16:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    },
+    {
+     "at": "2026-12-16 16:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    },
+    {
+     "at": "2026-12-17 16:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    },
+    {
+     "at": "2026-12-18 16:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    },
+    {
+     "at": "2026-12-19 16:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    }
+   ],
+   "last": {
+    "at": "2026-12-12 16:00",
+    "sent": 2,
+    "failed": 0
+   },
+   "week": {
+    "sent": 16,
+    "failed": 0
+   }
+  },
+  {
+   "id": 360,
+   "type": "debt_reminder",
+   "enabled": true,
+   "state": "on",
+   "time": "09:00",
+   "mode": "monthly",
+   "active_days": [
+    5
+   ],
+   "month_days": [
+    15
+   ],
+   "days_before": null,
+   "paused_until": null,
+   "paused_forever": false,
+   "skip_date": null,
+   "upcoming": [
+    {
+     "at": "2026-12-15 09:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    },
+    {
+     "at": "2027-01-15 09:00",
+     "paused": false,
+     "skipped": false,
+     "due": false
+    }
+   ],
+   "last": {
+    "at": "2026-11-15 09:02",
+    "sent": 49,
+    "failed": 0
+   },
+   "week": null
+  }
+ ]
+}

@@ -26,7 +26,7 @@ import '../more_modules_screen.dart' show ModuleGroupLabel, MorePanel, MoreRow;
 import '../telegram/telegram_screen.dart';
 import '../whatsapp/connection_alerts_screen.dart';
 import '../whatsapp/message_exclusions_screen.dart';
-import '../whatsapp/whatsapp_schedules_screen.dart';
+import '../whatsapp/schedules_v2.dart';
 import '../whatsapp/whatsapp_status_screen.dart';
 import '../whatsapp/whatsapp_templates_screen.dart';
 import '../setup/section_help.dart';
@@ -104,7 +104,8 @@ List<CommsEntry> buildCommsEntries() {
           tone: AppTone.brand,
           title: 'settings.whatsapp_schedules'.tr(),
           subtitle: tl('تذكير الانتهاء والديون تلقائياً بالأيام والساعات التي تحدّدها'),
-          page: () => const WhatsAppSchedulesScreen(),
+          // «الرسائل المجدولة» (١٣ ديسمبر): الحالة والقادم وآخر تنفيذ والإيقاف المؤقّت — والضبط القائم من رمز الإعدادات بها
+          page: () => const SchedulesV2Screen(),
         ),
       ),
     if (waShown)
