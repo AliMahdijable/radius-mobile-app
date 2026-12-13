@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart';
 
@@ -20,6 +21,15 @@ class InAppDeviceWebEngine implements DeviceWebEngine {
   InAppDeviceWebEngine(this.cb, {this.windowId});
 
   final DeviceWebCallbacks cb;
+
+  /// اللمس كلّه للصفحة من أوّل حركة (١٣ ديسمبر — المالك: «فتح صفحه متصفح داخل التطبيق … سكرول مايعمل حتى سحب وافلات»): المنظر
+  /// الأصليّ لا يصله اللمس إلّا إذا تركته إيماءات فلاتر التي فوقه — لمسةٌ في الفراغ تُلغي التركيز (main.dart، فوق كلّ الصفحات)
+  /// تحبس أوّل ١٨ نقطة من كلّ سحب، والسحب للرجوع من حافّة البداية (يمين العربيّ، ٢٠ نقطة) يحبس السحب الرأسيّ كلّه حتى رفع الإصبع
+  /// (قيس على أندرويد: الصفحة ساكنةٌ والإصبع نازل ثمّ تقفز بعد الرفع؛ والآيفون يحجز لمس WKWebView حتى تُحسم الساحة كذلك). الرجوع
+  /// بالسحب يبقى من الشريط العلويّ، و«✕» ورجوع النظام كما هما. الماك (WKWebView) وويندوز ([WindowsDeviceWebEngine]) لا يمرّان بها.
+  static const Set<Factory<OneSequenceGestureRecognizer>> pageGestures = {
+    Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
+  };
 
   /// نافذةٌ فتحتها صفحة ([CreateWindowAction.windowId]) — يربطها النظام بفاتحها ويحمّل طلبها بنفسه (لا [open]).
   final int? windowId;
@@ -96,6 +106,7 @@ class InAppDeviceWebEngine implements DeviceWebEngine {
   Widget _build() => _SystemWebView(PlatformInAppWebViewWidgetCreationParams(
         controllerFromPlatform: (c) => c,
         windowId: windowId,
+        gestureRecognizers: pageGestures,
         initialSettings: settings(),
         onWebViewCreated: (c) {
           final controller = c as PlatformInAppWebViewController;

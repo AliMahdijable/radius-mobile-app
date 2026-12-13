@@ -7,6 +7,8 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # نسخةٌ محلّيّة من حزمةٍ خارجيّة كما جاءت (عجلة ويندوز حيث المؤشّر — third_party/webview_windows/PATCHED.md): لا تُفحص بقواعدنا
+    - third_party/webview_windows/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
