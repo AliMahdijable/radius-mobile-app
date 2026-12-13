@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/disable_schedule_api.dart';
+import '../../api/company_route.dart';
+import '../../models/merged_company.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../theme/colors.dart';
 import '../../widgets/skeleton.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/merged_section.dart';
+import '../../services/merged_mode.dart';
 import '../desktop/desk_widgets.dart';
 import 'disable_schedule_sheet.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -25,9 +28,16 @@ class DisableSchedulesScreen extends StatefulWidget {
 
   static final title = tl('التعطيل المجدول');
 
-  /// «كل الشركات»: للمفتوحة وحدها (الجداول لصفحة الجلسة).
-  static Widget mergedPage() =>
-      MergedSection.openOnly(title: title, reason: tl('التعطيل المجدول للصفحة المفتوحة وحدها'), child: const DisableSchedulesScreen());
+  /// «كل الشركات» (١٣ ديسمبر — المالك: «لازم تشتغل بوضع الشركتين»): جداول الشركة المختارة في الشريط بمكانها — القائمة موجَّهة لها،
+  /// والحفظ و«شغّله الآن» والإيقاف من ورقة الصفّ بمرجع نافذة المشترك في شركته (الخادم: disable-schedules · disable-schedule-*).
+  /// فايبر اكس والوطنيّ القديم لا يعطيان الإيقاف ⇒ «غير متاح».
+  static Widget mergedPage() => MergedSection(
+      prefixes: const ['/api/v2/disable-schedules'],
+      perms: const ['subscribers.toggle', 'subscribers.view'],
+      lockTitle: title,
+      serves: (c) => c.provider == MergedProvider.sas4 || c.provider == MergedProvider.earthlink || c.provider == MergedProvider.kit,
+      servesNote: tl('هذه الشركة لا تعطي إيقاف المشترك وتشغيله من هنا — الجدولة غير ممكنة لها'),
+      child: const DisableSchedulesScreen());
 
   @override
   State<DisableSchedulesScreen> createState() => _DisableSchedulesScreenState();
@@ -44,7 +54,8 @@ class _DisableSchedulesScreenState extends State<DisableSchedulesScreen> {
   }
 
   Future<void> _load() async {
-    final r = await (widget.load ?? DisableScheduleApi.list)();
+    // قراءة القسم بشركته في الشجرة («كل الشركات»)؛ خارج الوضع كما كانت
+    final r = await CompanyRoute.pin(MergedSection.routeKeyOf(context), () => (widget.load ?? DisableScheduleApi.list)());
     if (!mounted) return;
     if (r.ok && r.data != null) DisableScheduleState.seen(r.data!);
     setState(() {
@@ -54,7 +65,19 @@ class _DisableSchedulesScreenState extends State<DisableSchedulesScreen> {
   }
 
   Future<void> _open(DsItem it) async {
-    final out = await showDisableScheduleSheet(context, idx: it.idx, title: it.display, username: it.username ?? it.idx, name: it.name, current: it);
+    // شركة القسم تُلتقط عند فتح الورقة؛ كتاباتها صريحةٌ بها وبمرجع نافذة المشترك (لا تأخذ شركةً من قسمٍ ظاهر بعدها)
+    final key = MergedSection.routeKeyOf(context);
+    final out = await showDisableScheduleSheet(
+      context,
+      idx: it.idx,
+      title: MergedOps.withCompany(it.display, key),
+      username: it.username ?? it.idx,
+      name: it.name,
+      current: it,
+      save: (i, b) => MergedOps.writeAt(key, i, () => DisableScheduleApi.save(i, b)),
+      resume: (i) => MergedOps.writeAt(key, i, () => DisableScheduleApi.resume(i)),
+      stop: (i) => MergedOps.writeAt(key, i, () => DisableScheduleApi.stop(i)),
+    );
     if (out == null || !mounted) return;
     unawaited(showSheetSnack(context, out.message, isError: !out.ok));
     unawaited(_load());

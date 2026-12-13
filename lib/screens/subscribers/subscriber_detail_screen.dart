@@ -30,6 +30,7 @@ import '../../core/widgets/copyable.dart';
 import '../../core/widgets/permission_locked.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/subscriber.dart';
+import '../../models/merged_company.dart' show MergedProvider;
 import '../../services/merged_mode.dart';
 import '../../services/app_resumed_signal.dart';
 import '../../services/connection_alerts.dart';
@@ -852,11 +853,18 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   CrState? _cr;
   bool get _crLocked => !_has(kCrPerm);
 
-  /// لصفحة الجلسة وحدها (لا صفّ شركةٍ أخرى في «كل الشركات» — مسارات الميزة لصفحة الجلسة).
+  /// «كل الشركات» (١٣ ديسمبر — المالك: «وهاي المزيات هم لازم تشتغل بوضع الشركتين كون ما تقيدها بوضع شركه وحده»): صفّ شركة ساس ⇒
+  /// قراءاته وكتاباته لشركته نفسها ([MergedOps]؛ والخادم يربط كلّ كتابةٍ بنافذة المشترك)؛ صفّ شركةٍ لا تخدمها (ايرث لنك، المُضافة…) ⇒ لا
+  /// زرّ. الوضع العاديّ كما كان حرفاً.
+  bool get _crRowOk {
+    final k = sub.companyKey;
+    return k == null || MergedMode.companyOf(k)?.provider == MergedProvider.sas4;
+  }
+
   Future<void> _loadConnRefresh() async {
-    if (sub.companyKey != null) return;
+    if (!_crRowOk) return;
     if (_crLocked) {
-      final on = await ConnRefreshApi.featureOn();
+      final on = await MergedOps.run(sub, ConnRefreshApi.featureOn);
       if (!mounted || on != true) return;
       setState(() => _crOn = true);
       return;
@@ -864,7 +872,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     final idx = sub.idx;
     if (idx == null || idx.isEmpty) return;
     // يوزره تلميحٌ للخادم: حال جهازه لـ«إعادة تشغيل الجهاز» قبل أن تكون له قاعدة
-    final r = await ConnRefreshApi.load(idx, username: sub.username);
+    final r = await MergedOps.run(sub, () => ConnRefreshApi.load(idx, username: sub.username));
     if (!mounted || !r.ok || r.data == null) return;
     setState(() {
       _cr = r.data;
@@ -877,7 +885,19 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     final st = _cr;
     if (idx == null || st == null) return;
     final name = sub.fullName.trim().isNotEmpty ? sub.fullName.trim() : sub.username;
-    final out = await showConnRefreshSheet(context, idx: idx, title: name, state: st);
+    final s = sub;
+    final out = await showConnRefreshSheet(
+      context,
+      idx: idx,
+      title: MergedOps.withCompany(name, s.companyKey),
+      state: st,
+      // شركة الصفّ صراحةً (وفي الوضع العاديّ النداء كما هو): الكتابات بمرجع نافذته، والنتيجة قراءةٌ بشركته
+      save: (i, {required time, required everyDays, enabled = true, action}) =>
+          MergedOps.write(s, () => ConnRefreshApi.save(i, time: time, everyDays: everyDays, enabled: enabled, action: action)),
+      remove: (i) => MergedOps.write(s, () => ConnRefreshApi.remove(i)),
+      runNow: (i, {action}) => MergedOps.write(s, () => ConnRefreshApi.runNow(i, action: action)),
+      run: (id) => MergedOps.run(s, () => ConnRefreshApi.run(id)),
+    );
     if (out == null || !mounted) return;
     final had = st.rule;
     setState(() => _cr = st.withRule(out.removed ? null : out.rule, out.runs));
@@ -894,12 +914,20 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   DsItem? _ds;
   bool get _dsLocked => !_has(kDsPerm);
 
-  /// لصفحة الجلسة وحدها (لا صفّ شركةٍ أخرى في «كل الشركات» — مسارات الميزة لصفحة الجلسة).
+  /// «كل الشركات» (١٣ ديسمبر): صفّ شركةٍ تعطي إيقاف المشترك (ساس، ايرث لنك، المُضافة) ⇒ قراءاته وكتاباته لشركته نفسها ([MergedOps])؛
+  /// وغيرها (فايبر اكس، الوطنيّ القديم) لا زرّ. الوضع العاديّ كما كان حرفاً.
+  bool get _dsRowOk {
+    final k = sub.companyKey;
+    if (k == null) return true;
+    final p = MergedMode.companyOf(k)?.provider;
+    return p == MergedProvider.sas4 || p == MergedProvider.earthlink || p == MergedProvider.kit;
+  }
+
   Future<void> _loadDisableSchedule() async {
-    if (sub.companyKey != null) return;
+    if (!_dsRowOk) return;
     final idx = sub.idx;
     if (idx == null || idx.isEmpty) return;
-    final r = await DisableScheduleApi.list(idx: idx);
+    final r = await MergedOps.run(sub, () => DisableScheduleApi.list(idx: idx));
     if (!mounted || !r.ok || r.data == null) return;
     final l = r.data!;
     setState(() {
@@ -912,14 +940,19 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     final idx = sub.idx;
     if (idx == null) return;
     final full = sub.fullName.trim();
+    final s = sub;
     final out = await showDisableScheduleSheet(
       context,
       idx: idx,
-      title: full.isNotEmpty ? full : sub.username,
+      title: MergedOps.withCompany(full.isNotEmpty ? full : sub.username, s.companyKey),
       username: sub.username,
       name: full.isNotEmpty && full != sub.username ? full : null,
       phone: sub.displayPhone.isEmpty ? null : sub.displayPhone,
       current: _ds,
+      // شركة الصفّ صراحةً (وفي الوضع العاديّ النداء كما هو): الحفظ و«شغّله الآن» والإيقاف بمرجع نافذته
+      save: (i, b) => MergedOps.write(s, () => DisableScheduleApi.save(i, b)),
+      resume: (i) => MergedOps.write(s, () => DisableScheduleApi.resume(i)),
+      stop: (i) => MergedOps.write(s, () => DisableScheduleApi.stop(i)),
     );
     if (out == null || !mounted) return;
     setState(() => _ds = out.item);

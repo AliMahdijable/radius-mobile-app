@@ -467,6 +467,11 @@ class CompanyRefs {
   /// والكارت برقم الاشتراك (= رقم صفّ المشترك في شركته) ⇒ مرجع نافذته، كبقيّة كتابات المشترك الواحد. القراءة (…/wallet/topup) بلا مرجع.
   static final RegExp _walletWrite = RegExp(r'^/api/v2/ftth/subscriptions/(\d{1,12})/wallet/(?:transfer|card)/?$');
 
+  /// «تحديث الاتصال المجدول» و«التعطيل المجدول» من «كل الشركات» (١٣ ديسمبر — companyRoutingAllow conn-refresh-save/remove/run،
+  /// disable-schedule-save/stop/resume): الحفظ والإيقاف (PUT/DELETE على رقم المشترك) و«جرّب الآن» (POST …/run) و«شغّله الآن»
+  /// (POST …/resume) ⇒ مرجع نافذته، كبقيّة كتابات المشترك الواحد. القراءات (القائمة/الحال/النتيجة) بلا مرجع.
+  static final RegExp _schedWrite = RegExp(r'^/api/v2/(conn-refresh|disable-schedules)/(\d{1,12})(?:/(run|resume))?/?$');
+
   static String _k(String key, String idx, CompanyRefKind kind) => '$key|$idx|${kind.name}';
 
   /// كتاباتٌ مفتاحها **يوزر** المشترك (الدفعة ب، ٢١ نوفمبر — الخادم 342c96b: subscriber-device-set/reset بـ:username مفكوكاً،
@@ -564,6 +569,12 @@ class CompanyRefs {
     if (m == 'POST') {
       final w = _walletWrite.firstMatch(path);
       if (w != null) return (idx: w.group(1)!, kind: CompanyRefKind.subject);
+    }
+    final sw = _schedWrite.firstMatch(path);
+    if (sw != null) {
+      final tail = sw.group(3);
+      final ok = tail == null ? (m == 'PUT' || m == 'DELETE') : (m == 'POST' && tail == (sw.group(1) == 'conn-refresh' ? 'run' : 'resume'));
+      return ok ? (idx: sw.group(2)!, kind: CompanyRefKind.subject) : null;
     }
     final p = _parse(path);
     if (p == null) return null;
