@@ -31,7 +31,7 @@ Map<String, dynamic> _payload() => {
       'summary': {'total': 14, 'active': 3, 'expired': 11, 'near_expiry': 0},
       'data': [
         {'username': 'ent.one', 'name': 'علي', 'phone': '07700000001', 'package': 'TOD',
-         'status': 'active', 'status_label': 'نشط', 'expiry': '2026-12-01 00:00:00', 'remaining_days': 30, 'months': 1},
+         'status': 'active', 'status_label': 'فعّال', 'expiry': '2026-12-01 00:00:00', 'remaining_days': 30, 'months': 1},
         {'username': 'ent.two', 'name': 'حسن', 'phone': '07700000002', 'package': 'Ultimate',
          'status': 'expired', 'status_label': 'منتهٍ', 'expiry': '2026-09-01 00:00:00', 'remaining_days': -20, 'months': 3},
       ],
@@ -79,7 +79,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     // أربع بطاقات أعداد
     expect(find.text('الإجمالي'), findsOneWidget);
-    expect(find.text('نشطون'), findsOneWidget);
+    expect(find.text('فعّالون'), findsOneWidget);
     expect(find.text('منتهون'), findsOneWidget);
     expect(find.text('على وشك'), findsOneWidget);
     // الصفّان

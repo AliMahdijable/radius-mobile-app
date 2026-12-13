@@ -25,7 +25,7 @@ class FxEntRow {
   final String phone;
   final String package;
   final String status; // active | expired | pending
-  final String statusLabel; // نشط / منتهٍ / …
+  final String statusLabel; // فعّال / منتهٍ / …
   final String expiry; // «YYYY-MM-DD HH:mm:ss» بغداد أو ''
   final int? remainingDays;
   final int? months;

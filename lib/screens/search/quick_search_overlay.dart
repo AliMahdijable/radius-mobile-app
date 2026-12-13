@@ -1403,7 +1403,7 @@ class _ResultRow extends StatelessWidget {
     }
     if (s.isExpired) return tl('منتهي');
     if (s.isNearExpiry) return tl('قارب الانتهاء');
-    return tl('نشط');
+    return tl('فعّال');
   }
 }
 

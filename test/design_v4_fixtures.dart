@@ -825,9 +825,9 @@ Map<String, Object?>? _fiberx(String p) {
         'success': true,
         'summary': {'total': 14, 'active': 9, 'expired': 4, 'near_expiry': 1},
         'data': [
-          {'username': 'ent.ali', 'name': 'علي حسن', 'phone': '07700000001', 'package': 'TOD', 'status': 'active', 'status_label': 'نشط',
+          {'username': 'ent.ali', 'name': 'علي حسن', 'phone': '07700000001', 'package': 'TOD', 'status': 'active', 'status_label': 'فعّال',
             'expiry': '2026-12-29 00:00:00', 'remaining_days': 28, 'months': 1},
-          {'username': 'ent.zainab', 'name': 'زينب كاظم', 'phone': '07700000002', 'package': 'Ultimate', 'status': 'active', 'status_label': 'نشط',
+          {'username': 'ent.zainab', 'name': 'زينب كاظم', 'phone': '07700000002', 'package': 'Ultimate', 'status': 'active', 'status_label': 'فعّال',
             'expiry': '2027-02-01 00:00:00', 'remaining_days': 62, 'months': 3},
           {'username': 'ent.hasan', 'name': 'حسن جبّار', 'phone': '07700000003', 'package': 'TOD', 'status': 'near_expiry', 'status_label': 'على وشك',
             'expiry': '2026-12-03 00:00:00', 'remaining_days': 2, 'months': 1},

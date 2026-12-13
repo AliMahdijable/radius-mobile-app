@@ -916,7 +916,7 @@ class _DiscountsScreenState extends State<DiscountsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  tl('{0} خصم نشط', [_existing.length]),
+                  tl('{0} خصم فعّال', [_existing.length]),
                   style: AppType.title(color: AppColors.textHi)
                       .copyWith(fontSize: 17, letterSpacing: -0.3),
                   maxLines: 1,

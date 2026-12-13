@@ -108,7 +108,7 @@ class _FiberxEntertainmentViewState extends State<FiberxEntertainmentView> {
         child: Row(children: [
           _stat(tl('الإجمالي'), s.total, AppColors.brand, LucideIcons.users300),
           const SizedBox(width: Sp.sm),
-          _stat(tl('نشطون'), s.active, AppColors.success, LucideIcons.userCheck300),
+          _stat(tl('فعّالون'), s.active, AppColors.success, LucideIcons.userCheck300),
           const SizedBox(width: Sp.sm),
           _stat(tl('منتهون'), s.expired, AppColors.error, LucideIcons.userX300),
           const SizedBox(width: Sp.sm),
