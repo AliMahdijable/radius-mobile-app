@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rad_mysvcs/api/device_identity.dart';
 import 'package:rad_mysvcs/api/network_devices_api.dart';
 import 'package:rad_mysvcs/screens/network_devices/bulk_scan_screen.dart';
 
@@ -16,6 +17,8 @@ void main() {
     server = await simSetUp();
     server.reply('GET', '/api/v2/admin/devices/regions', 200, {'success': true, 'data': []});
     scanned.clear();
+    // سؤال الاسم بلا دخول (١٣ ديسمبر) لا يرسل من الاختبار رسالةً حقيقيّة.
+    DeviceIdentityProbe.debugQuick = (ip, brand) async => null;
     NetworkDevicesApi.debugScan = (ips) async {
       scanned.add(ips);
       return [
@@ -23,7 +26,10 @@ void main() {
       ];
     };
   });
-  tearDown(() => NetworkDevicesApi.debugScan = null);
+  tearDown(() {
+    NetworkDevicesApi.debugScan = null;
+    DeviceIdentityProbe.debugQuick = null;
+  });
 
   Future<void> open(WidgetTester t, double w, {double scale = 1.0}) async {
     t.platformDispatcher.textScaleFactorTestValue = scale;

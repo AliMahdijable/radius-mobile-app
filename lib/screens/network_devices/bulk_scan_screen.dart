@@ -1,10 +1,14 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/device_identity.dart';
 import '../../api/network_devices_api.dart';
+import '../../core/net/device_net.dart';
+import '../../core/util/format.dart';
 import '../../models/device_region.dart';
 import '../../models/network_device.dart';
 import '../../core/widgets/design_sheet.dart';
@@ -12,6 +16,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/widgets/app_sheet.dart';
+import '../../widgets/list_kit.dart';
 import '../desktop/desk_widgets.dart';
 import '../../core/widgets/copyable.dart';
 import '../dashboard/widgets/pill_tabs.dart';
@@ -21,11 +26,14 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// Bulk scanner — يفحص شبكةً (‎/24‎ أو أيّ ‎/N‎) أو مدى «من – إلى» ([ScanRange]) بالتوازي على 6 ports شائعة،
 /// يعرض النتائج live، ويسمح للمستخدم يختار أجهزة يضيفها دفعة واحدة.
 ///
-/// الاستعمال:
-/// 1. المستخدم يدخل base (مثلاً 192.168.88) — نخمّنها من الـWiFi حالياً.
-/// 2. يضغط "ابدأ" → workers 30 يفحصون .1-.254
-/// 3. النتائج تظهر live مع icon البراند المُخمّن
-/// 4. يختار الي يريد + prefix اسم + region → "أضف N جهاز"
+/// **اسم الجهاز من الجهاز (١٣ ديسمبر ٢٠٢٦ — المالك: «قسم اضافة الاجهزه بالسكان نحتاج نرتبه اكثر… اريد يجلب اسم الجهاز تلقائي او
+/// اختياري بحيث التلقائي ياخذ اسم الجهاز device name»):**
+/// 1. كلّ جهازٍ يظهر يُسأل عن اسمه بلا دخول ([DeviceIdentityProbe.quick]: اكتشاف يوبيكويتي + SNMP) — يظهر اسمه وطرازه في صفّه،
+///    ويُصحَّح صانعه حين يحسمه الجهاز نفسه.
+/// 2. نافذة الإضافة: «الاسم: من الجهاز | بادئة + رقم»، وبيانات دخولٍ لكلّ صانع؛ «من الجهاز» يقرأ بالدخول اسمَ ما لم يُرسله
+///    ([DeviceIdentityProbe.byLogin]) — ويتوقّف عن صانعٍ رُفضت بياناته مرّتين بلا نجاح.
+/// 3. القلم في كلّ صفّ: اسمٌ يكتبه المستخدم بيده يتقدّم كلّ شيء.
+/// 4. شرائح الصانع («الكل · Mikrotik · Ubiquiti…») تصفّي القائمة، و«تحديد الكل» يحدّد الظاهر.
 class BulkScanScreen extends StatefulWidget {
   const BulkScanScreen({super.key, this.existingIps = const {}});
 
@@ -37,9 +45,14 @@ class BulkScanScreen extends StatefulWidget {
   State<BulkScanScreen> createState() => _BulkScanScreenState();
 }
 
+/// مجموعات بيانات الدخول في نافذة الإضافة — لكلّ صانعٍ بياناته (كلمة سرّ مايكروتك غير يوبيكويتي غالباً).
+enum ScanCredGroup { mikrotik, ubnt, snmp, other }
+
+/// عددٌ بتمييزه: «جهاز» · «جهازين» · «5 أجهزة» · «12 جهازاً».
+String arDevices(int n) => arCount(n, one: tl('جهاز'), two: tl('جهازين'), few: tl('أجهزة'), many: tl('جهازاً'));
+
 class _BulkScanScreenState extends State<BulkScanScreen> {
   final _baseCtrl = TextEditingController(text: '192.168.1');
-  final _prefixCtrl = TextEditingController(text: tl('جهاز'));
 
   /// «من – إلى» (المالك ١٤ نوفمبر: «نخلي اختياري يختار رينج من الى مثلا 10.10.10.2-10.10.10.20») بدل خانة الشبكة.
   bool _fromTo = false;
@@ -65,6 +78,32 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
   int _mutated = 0; // كم جهاز أُضيف — للـcaller
   List<DeviceRegion> _regions = const [];
 
+  // ── اسم الجهاز ──
+  /// ما قاله كلّ جهازٍ عن نفسه (بالعنوان).
+  final Map<String, DeviceIdentity> _ident = {};
+
+  /// أجهزةٌ يُنتظر جواب سؤالها بلا دخول.
+  final Set<String> _identPending = {};
+  final List<ScanResult> _identQueue = [];
+  int _identActive = 0;
+
+  /// فحصٌ جديد يُبطل أجوبة الفحص السابق.
+  int _scanGen = 0;
+
+  /// أسماءٌ كتبها المستخدم بيده (بالعنوان) — تبقى بين فحصٍ وآخر في الشاشة نفسها.
+  final Map<String, String> _manual = {};
+
+  /// تصفية القائمة بالصانع — null = الكل.
+  String? _filter;
+
+  /// قراءة الأسماء بالدخول عند الإضافة: كم قُرئ من كم.
+  int _namesDone = 0;
+  int _namesTotal = 0;
+
+  /// آخر ما اختاره المستخدم في نافذة الإضافة — يعود كما تركه.
+  String _prefix = tl('جهاز');
+  bool _fromDevice = true;
+
   @override
   void initState() {
     super.initState();
@@ -82,11 +121,13 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
   @override
   void dispose() {
     _baseCtrl.dispose();
-    _prefixCtrl.dispose();
     _fromCtrl.dispose();
     _toCtrl.dispose();
     super.dispose();
   }
+
+  /// الصانع: ما حسمه الجهاز نفسه، وإلّا تخمين المنفذ.
+  String _brandOf(ScanResult r) => _ident[r.ip]?.brand ?? r.guessBrand;
 
   /// تبديل الطريقة: ما كُتب في الأولى يملأ الثانية (الشبكة ⇒ أوّل عنوانٍ وآخره، والمدى ⇒ ‎أ-ب‎) — لا يُعاد من الصفر.
   void _setFromTo(bool v) {
@@ -152,6 +193,11 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       _total = total;
       _found.clear();
       _selected.clear();
+      _scanGen++;
+      _ident.clear();
+      _identPending.clear();
+      _identQueue.clear();
+      _filter = null;
     });
     HapticFeedback.mediumImpact();
     try {
@@ -173,14 +219,20 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
               // → subnet /24 = 200 جهاز يُضاف بضغطة واحدة بدون قصد).
               // المستخدم يختار يدوياً أو يستعمل "تحديد الكل" من bottom bar.
             });
+            if (!_existing.contains(r.ip)) _queueIdentity(r);
             HapticFeedback.selectionClick();
           }
         },
       );
       if (mounted) {
-        setState(() => _scanning = false);
+        // ترتيب القائمة بالعنوان كاملاً كما يرتّبه الماسح (كانت بترتيب الوصول).
+        setState(() {
+          _scanning = false;
+          final order = {for (var i = 0; i < results.length; i++) results[i].ip: i};
+          _found.sort((a, b) => (order[a.ip] ?? 0).compareTo(order[b.ip] ?? 0));
+        });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(tl('انتهى الـscan — {0} جهاز موجود', [results.length])),
+          content: Text(tl('انتهى الفحص — وُجد {0}', [arDevices(results.length)])),
           backgroundColor: AppColors.brand,
           behavior: SnackBarBehavior.floating,
         ));
@@ -197,9 +249,221 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
     }
   }
 
+  // ── السؤال بلا دخول: طابورٌ بسقف (٦ على شبكة الجهاز، ٣ عبر ممرّ «وضع VPN» — كلّ رسالةٍ هناك طلبٌ للخادم) ──
+
+  void _queueIdentity(ScanResult r) {
+    _identPending.add(r.ip);
+    _identQueue.add(r);
+    _pumpIdentity();
+  }
+
+  void _pumpIdentity() {
+    final gen = _scanGen;
+    while (_identQueue.isNotEmpty) {
+      final cap = DeviceNet.viaPipe(_identQueue.first.ip) ? 3 : 6;
+      if (_identActive >= cap) return;
+      final r = _identQueue.removeAt(0);
+      _identActive++;
+      DeviceIdentityProbe.quick(r.ip, brandGuess: r.guessBrand).then((id) {
+        if (!mounted || gen != _scanGen) return;
+        setState(() {
+          _identPending.remove(r.ip);
+          if (id != null) _ident[r.ip] = id.merge(_ident[r.ip]);
+        });
+      }, onError: (Object _) {
+        if (mounted && gen == _scanGen) setState(() => _identPending.remove(r.ip));
+      }).whenComplete(() {
+        _identActive--;
+        if (mounted && gen == _scanGen) _pumpIdentity();
+      });
+    }
+  }
+
+  // ── الاسم اليدويّ ──
+
+  Future<void> _rename(ScanResult r) async {
+    final id = _ident[r.ip];
+    final ctrl = TextEditingController(text: _manual[r.ip] ?? id?.name ?? '');
+    final res = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(tl('اسم الجهاز')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(r.ip, textDirection: TextDirection.ltr, textAlign: TextAlign.end, style: AppType.muted(color: AppColors.textMid)),
+            const SizedBox(height: Sp.sm),
+            TextField(
+              key: const ValueKey('bulk-scan-rename-field'),
+              controller: ctrl,
+              autofocus: true,
+              maxLength: DeviceNames.maxLength,
+              decoration: InputDecoration(
+                hintText: tl('مثال: سكتر الحيّ 3'),
+                isDense: true,
+                filled: true,
+                fillColor: AppColors.surfaceInput,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(R.sm), borderSide: BorderSide.none),
+              ),
+              onSubmitted: (v) => Navigator.pop(ctx, v),
+            ),
+            if (id?.reported != null)
+              Text(tl('اسمه في الجهاز: {0}', [id!.reported!]), style: AppType.muted(color: AppColors.textMid)),
+          ],
+        ),
+        actions: [
+          if (_manual.containsKey(r.ip))
+            TextButton(
+              key: const ValueKey('bulk-scan-rename-reset'),
+              onPressed: () => Navigator.pop(ctx, ''),
+              child: Text(tl('أعد اسم الجهاز')),
+            ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tl('إلغاء'))),
+          FilledButton(
+            key: const ValueKey('bulk-scan-rename-save'),
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.brand),
+            child: Text(tl('حفظ')),
+          ),
+        ],
+      ),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) => ctrl.dispose());
+    if (res == null || !mounted) return;
+    setState(() {
+      final v = DeviceNames.clean(res);
+      if (v == null) {
+        _manual.remove(r.ip);
+      } else {
+        _manual[r.ip] = v;
+        // اسمٌ كُتب لجهاز = نيّة إضافته.
+        if (!_existing.contains(r.ip)) _selected.add(r.ip);
+      }
+    });
+  }
+
+  // ── الإضافة ──
+
+  /// طريق القراءة المحفوظ مع الجهاز: ما فُتح أثناء الفحص، إلّا حين يحسم الجهاز صانعاً يُقرأ بغيره — ميموسا وروجي والأولتات
+  /// بـSNMP (وقد أجاب به)، ويوبيكويتي بـSSH، وسيسكو بـSSH/Telnet.
+  ({String protocol, int apiPort}) _routeOf(ScanResult r) {
+    final id = _ident[r.ip];
+    final brand = _brandOf(r);
+    if (id != null && id.viaSnmp && const {'mimosa', 'ruijie', 'vsol', 'bdcom', 'hsgq', 'cdata'}.contains(brand)) {
+      return (protocol: 'snmp', apiPort: 161);
+    }
+    if (brand == 'ubnt' && r.guessBrand != 'ubnt' && r.guessProtocol != 'ssh') return (protocol: 'ssh', apiPort: 22);
+    if (brand == 'cisco' && !const {'ssh', 'telnet'}.contains(r.guessProtocol)) return (protocol: 'ssh', apiPort: 22);
+    return (protocol: r.guessProtocol, apiPort: r.guessApiPort);
+  }
+
+  static ScanCredGroup _groupOf(String brand, String protocol) {
+    if (protocol == 'snmp') return ScanCredGroup.snmp;
+    return switch (brand) {
+      'mikrotik' => ScanCredGroup.mikrotik,
+      'ubnt' => ScanCredGroup.ubnt,
+      _ => ScanCredGroup.other,
+    };
+  }
+
+  ScanCredGroup _groupOfResult(ScanResult r) => _groupOf(_brandOf(r), _routeOf(r).protocol);
+
+  /// جهازٌ يُقرأ اسمه بالدخول ببيانات مجموعته — أو null (لا بيانات، أو طريقٌ لا اسم فيه).
+  LoginTarget? _loginTargetOf(ScanResult r, ScanAddOptions o) {
+    final brand = _brandOf(r);
+    final route = _routeOf(r);
+    switch (_groupOf(brand, route.protocol)) {
+      case ScanCredGroup.snmp:
+        final c = o.community.trim();
+        if (c.isEmpty) return null;
+        // `public` سُئل به أثناء الفحص فلم يُجب — لا يُعاد.
+        if (c == 'public' && !_identPending.contains(r.ip)) return null;
+        return LoginTarget(ip: r.ip, brand: brand, protocol: 'snmp', port: route.apiPort, community: c);
+      case ScanCredGroup.mikrotik:
+        final c = o.creds[ScanCredGroup.mikrotik];
+        if (c == null || c.user.trim().isEmpty) return null;
+        return LoginTarget(ip: r.ip, brand: 'mikrotik', protocol: route.protocol, port: route.apiPort, user: c.user, pass: c.pass);
+      case ScanCredGroup.ubnt:
+        final c = o.creds[ScanCredGroup.ubnt];
+        if (c == null || c.user.trim().isEmpty) return null;
+        // airOS يُقرأ بـSSH: جهازٌ لم يفتح ٢٢ أثناء الفحص لا يُنتظر عليه.
+        if (r.openPort != 22 && r.guessProtocol != 'ssh') return null;
+        return LoginTarget(ip: r.ip, brand: 'ubnt', protocol: 'ssh', port: 22, user: c.user, pass: c.pass);
+      case ScanCredGroup.other:
+        return null;
+    }
+  }
+
+  /// يقرأ بالدخول اسم كلّ جهازٍ في [need]. لكلّ مجموعة: جهازٌ واحدٌ في كلّ مرّة حتى يُقبل دخول — كلمة سرٍّ خاطئة لا تُرسَل لأكثر
+  /// من جهازين (رفضان بلا نجاح ⇒ تتوقّف المجموعة) — ثمّ البقيّة بسقف (SSH يوبيكويتي يُتعب معالجه: ٢). يرجع المجموعات التي وقفت.
+  Future<Set<ScanCredGroup>> _readNamesByLogin(List<ScanResult> need, ScanAddOptions o) async {
+    final refused = <ScanCredGroup>{};
+    final byGroup = <ScanCredGroup, List<LoginTarget>>{};
+    for (final r in need) {
+      final t = _loginTargetOf(r, o);
+      if (t == null) continue;
+      byGroup.putIfAbsent(_groupOf(t.brand, t.protocol), () => []).add(t);
+    }
+    final total = byGroup.values.fold<int>(0, (a, l) => a + l.length);
+    if (total == 0) return refused;
+    setState(() {
+      _namesTotal = total;
+      _namesDone = 0;
+    });
+    void tick(int n) {
+      if (mounted && n > 0) setState(() => _namesDone += n);
+    }
+
+    await Future.wait(byGroup.entries.map((e) async {
+      final queue = [...e.value];
+      var oks = 0;
+      var fails = 0;
+      Future<void> one(LoginTarget t) async {
+        try {
+          final id = await DeviceIdentityProbe.byLogin(t);
+          if (id != null) {
+            oks++;
+            _ident[t.ip] = id.merge(_ident[t.ip]);
+          }
+        } on DeviceAuthException {
+          fails++;
+        } catch (_) {/* جهازٌ واحد لا يُسقط البقيّة */}
+        tick(1);
+      }
+
+      // تجربة البيانات: واحداً واحداً حتى يُقبل دخول (أو أربع محاولاتٍ بلا حسم — أجهزةٌ لا تردّ).
+      var tries = 0;
+      while (queue.isNotEmpty && oks == 0 && fails < 2 && tries < 4) {
+        tries++;
+        await one(queue.removeAt(0));
+      }
+      if (oks == 0 && fails >= 2) {
+        refused.add(e.key);
+        tick(queue.length);
+        queue.clear();
+        return;
+      }
+      final cap = switch (e.key) {
+        ScanCredGroup.ubnt => 2,
+        ScanCredGroup.mikrotik => 4,
+        _ => 6,
+      };
+      Future<void> worker() async {
+        while (queue.isNotEmpty) {
+          await one(queue.removeAt(0));
+        }
+      }
+
+      await Future.wait([for (var i = 0; i < math.min(cap, queue.length); i++) worker()]);
+    }));
+    return refused;
+  }
+
   Future<void> _addSelected() async {
-    if (_selected.isEmpty) return;
-    final count = _selected.length;
+    final targets = _found.where((r) => _selected.contains(r.ip) && !_existing.contains(r.ip)).toList();
+    if (targets.isEmpty) return;
+    final count = targets.length;
 
     // 2026-08-18: confirm صريح لو >20 جهاز — يحمي من ضغطة خطأ
     if (count > 20) {
@@ -208,9 +472,9 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         builder: (ctx) => AlertDialog(
           icon: Icon(LucideIcons.triangleAlert300,
               color: AppColors.warning, size: 32),
-          title: Text(tl('إضافة {0} جهاز', [count])),
+          title: Text(tl('إضافة {0}', [arDevices(count)])),
           content: Text(
-            tl('ستُضاف {0} جهاز دفعة واحدة. هل أنت متأكّد؟', [count]),
+            tl('ستُضاف {0} دفعةً واحدة. هل أنت متأكّد؟', [arDevices(count)]),
             style: const TextStyle(fontSize: 14, height: 1.3),
           ),
           actions: [
@@ -228,8 +492,23 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       if (confirm != true || !mounted) return;
     }
 
-    // Sheet قبل الإضافة — يجمع region + creds + prefix تُطبّق على كل المُحدَّد
-    final opts = await showAppSheet<_BulkAddOptions>(
+    // ما تعرفه النافذة عن الأسماء الآن — تقوله للمستخدم قبل أن يختار.
+    final groups = <ScanCredGroup, Set<String>>{};
+    var manual = 0, named = 0, factory = 0;
+    for (final r in targets) {
+      groups.putIfAbsent(_groupOfResult(r), () => <String>{}).add(_brandOf(r));
+      final id = _ident[r.ip];
+      if (_manual.containsKey(r.ip)) {
+        manual++;
+      } else if (id?.name != null) {
+        named++;
+      } else if (id?.reported != null) {
+        factory++;
+      }
+    }
+
+    // Sheet قبل الإضافة — الاسم والمنطقة وبيانات الدخول لكلّ صانع
+    final opts = await showAppSheet<ScanAddOptions>(
       barrierColor: AppColors.scrim,
       context: context,
       isScrollControlled: true,
@@ -237,58 +516,80 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(R.card)),
       ),
-      builder: (_) => _BulkAddOptionsSheet(
+      builder: (_) => ScanAddOptionsSheet(
         count: count,
         regions: _regions,
-        initialPrefix:
-            _prefixCtrl.text.trim().isEmpty ? tl('جهاز') : _prefixCtrl.text.trim(),
+        initialPrefix: _prefix,
+        initialFromDevice: _fromDevice,
+        groups: {for (final e in groups.entries) e.key: (count: targets.where((r) => _groupOfResult(r) == e.key).length, brands: e.value)},
+        manual: manual,
+        named: named,
+        factory: factory,
       ),
     );
     if (opts == null || !mounted) return;
+    _prefix = opts.prefix;
+    _fromDevice = opts.fromDevice;
 
     setState(() {
       _adding = true;
       _added = 0;
+      _namesDone = 0;
+      _namesTotal = 0;
     });
     HapticFeedback.mediumImpact();
+
+    // «من الجهاز»: ما لم يُرسل اسمه بلا دخول يُقرأ بالدخول ببيانات صانعه.
+    var refused = <ScanCredGroup>{};
+    if (opts.fromDevice) {
+      final need = targets.where((r) => !_manual.containsKey(r.ip) && _ident[r.ip]?.reported == null).toList();
+      if (need.isNotEmpty) refused = await _readNamesByLogin(need, opts);
+      if (!mounted) return;
+    }
 
     // 2026-08-18: بنِ payload كامل واستدع bulk-create endpoint (طلب واحد
     // بدل N — يتفادى rate-limit + سرعة أعلى + atomic transaction).
     final payload = <Map<String, dynamic>>[];
-    for (final r in _found.where((r) => _selected.contains(r.ip))) {
-      final lastOctet = r.ip.split('.').last;
+    var fromDeviceNames = 0;
+    for (final r in targets) {
+      final id = _ident[r.ip];
+      final brand = _brandOf(r);
+      final route = _routeOf(r);
+      final group = _groupOf(brand, route.protocol);
       final creds = <String, dynamic>{};
-      if (r.guessProtocol == 'snmp') {
-        if (opts.community != null && opts.community!.isNotEmpty) {
-          creds['community'] = opts.community!;
+      if (group == ScanCredGroup.snmp) {
+        if (opts.community.trim().isNotEmpty) {
+          creds['community'] = opts.community.trim();
           creds['version'] = 'v2c';
         }
       } else {
-        if (opts.user != null && opts.user!.isNotEmpty) {
-          creds['user'] = opts.user!;
-        }
-        if (opts.pass != null && opts.pass!.isNotEmpty) {
-          creds['pass'] = opts.pass!;
-        }
+        final c = opts.creds[group];
+        if (c != null && c.user.trim().isNotEmpty) creds['user'] = c.user.trim();
+        if (c != null && c.pass.isNotEmpty) creds['pass'] = c.pass;
       }
-      // بادئةٌ فارغة كانت تُنتج اسماً يبدأ بمسافة («‏ 254») يبدو فارغاً
-      // في القائمة — نسقط إلى اسم البراند بدل ذلك.
-      final prefix = opts.prefix.trim().isEmpty
-          ? NetworkDeviceLabels.brandLabel(r.guessBrand)
-          : opts.prefix.trim();
+      if (opts.fromDevice && !_manual.containsKey(r.ip) && id?.name != null) fromDeviceNames++;
       payload.add({
-        'name': '$prefix $lastOctet',
-        'type': _typeFromBrand(r.guessBrand),
-        'brand': r.guessBrand,
+        // بادئةٌ فارغة كانت تُنتج اسماً يبدأ بمسافة («‏ 254») يبدو فارغاً في القائمة — نسقط إلى اسم البراند بدل ذلك.
+        'name': DeviceNames.compose(
+          ip: r.ip,
+          manual: _manual[r.ip],
+          fromDevice: opts.fromDevice,
+          identity: id,
+          prefix: opts.prefix,
+          fallbackLabel: NetworkDeviceLabels.brandLabel(brand),
+        ),
+        'type': _typeFromBrand(brand),
+        'brand': brand,
         'ip': r.ip,
         // 🐛 كان ٨٠ ثابتاً مهما كان المفتوح فعلاً — فجهازٌ لا ويب له
         // يُسجَّل بمنفذٍ مغلق.
         'port': r.openPort,
-        'api_port': r.guessApiPort,
-        'protocol': r.guessProtocol,
+        'api_port': route.apiPort,
+        'protocol': route.protocol,
         'region_id': opts.regionId,
-        'model': null,
-        'mac': null,
+        // الطراز والماك كما قالهما الجهاز (صورته تُطابَق من أوّل فتح).
+        'model': id?.model,
+        'mac': id?.mac,
         'location': null,
         'notes': tl('أُضيف عبر Bulk scan'),
         'credentials': creds.isEmpty ? null : creds,
@@ -296,10 +597,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
     }
 
     // العناوين التي نحاول إضافتها — لنعلّمها فور نجاح الطلب.
-    final attemptedIps = _found
-        .where((r) => _selected.contains(r.ip))
-        .map((r) => r.ip)
-        .toList();
+    final attemptedIps = targets.map((r) => r.ip).toList();
 
     String snackText;
     Color snackColor;
@@ -308,8 +606,16 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       _added = created.length;
       _mutated += created.length;
       _existing.addAll(attemptedIps);
-      snackText = tl('أُضيف {0} جهاز بنجاح', [created.length]);
-      snackColor = AppColors.success;
+      final parts = <String>[tl('أُضيف {0}', [arDevices(created.length)])];
+      if (opts.fromDevice && fromDeviceNames > 0) {
+        parts.add(tl('{0} بأسمائها من الأجهزة', [fromDeviceNames]));
+      }
+      if (refused.isNotEmpty) {
+        parts.add(tl('لم تُقبل بيانات دخول {0} — سُمّيت بالبادئة',
+            [refused.map(ScanAddOptionsSheet.groupTitle).join(tl('، '))]));
+      }
+      snackText = parts.join(' — ');
+      snackColor = refused.isEmpty ? AppColors.success : AppColors.warning;
     } catch (e) {
       snackText = tl('فشل: {0}', [e.toString().replaceFirst('Exception: ', '')]);
       snackColor = AppColors.error;
@@ -319,11 +625,14 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       _adding = false;
       if (snackColor != AppColors.error) _selected.clear();
     });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    // نتيجة الإضافة لا تنتظر في الطابور خلف «انتهى الفحص».
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
       content: Text(snackText),
       backgroundColor: snackColor,
       behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 3),
+      duration: Duration(seconds: refused.isEmpty ? 3 : 6),
     ));
   }
 
@@ -338,8 +647,16 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
     };
   }
 
+  // ── الواجهة ──
+
+  List<ScanResult> get _visible =>
+      _filter == null ? _found : _found.where((r) => _brandOf(r) == _filter).toList();
+
   @override
   Widget build(BuildContext context) {
+    // شريحة صانعٍ لم يبقَ منه جهاز (صُحّح صانعه) ⇒ الكل.
+    if (_filter != null && !_found.any((r) => _brandOf(r) == _filter)) _filter = null;
+    final visible = _visible;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -364,21 +681,23 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         body: Column(children: [
           _scannerBar(),
           _progressBar(),
+          _filters(),
           Expanded(
             child: _found.isEmpty
                 ? _empty()
                 : ListView.separated(
+                    key: const ValueKey('bulk-scan-results'),
                     padding: EdgeInsets.fromLTRB(
                         Sp.md, 8, Sp.md, Inset.route(context)),
-                    itemCount: _found.length,
+                    itemCount: visible.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 6),
-                    itemBuilder: (_, i) => _resultTile(_found[i]),
+                    itemBuilder: (_, i) => _resultTile(visible[i]),
                   ),
           ),
         ]),
         // 2026-08-18: BottomBar يظهر لو فيه نتائج (حتى لو ما مُحدَّد)
         // — يعرض زرّ "تحديد الكل" مفيد بعد ما شلنا auto-select.
-        bottomNavigationBar: _found.isEmpty ? null : _bottomBar(),
+        bottomNavigationBar: _found.isEmpty ? null : _bottomBar(visible),
       ),
     );
   }
@@ -481,27 +800,6 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _prefixCtrl,
-          enabled: !_scanning,
-          textDirection: TextDirection.rtl,
-          decoration: InputDecoration(
-            labelText: tl('بادئة الاسم عند الإضافة'),
-            hintText: tl('مثال: "جهاز" → جهاز 5، جهاز 10…'),
-            prefixIcon:
-                Icon(LucideIcons.tag300, size: 16, color: AppColors.textMid),
-            filled: true,
-            fillColor: AppColors.surfaceInput,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(R.sm),
-              borderSide: BorderSide.none,
-            ),
-            isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          ),
-        ),
       ]),
     );
   }
@@ -515,7 +813,8 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('$_done / $_total IP',
               style: AppType.muted(color: AppColors.textMid)),
-          Text(tl('{0} جهاز', [_found.length]),
+          Text(tl('وُجد {0}', [arDevices(_found.length)]),
+              key: const ValueKey('bulk-scan-found'),
               style: AppType.pillBold(color: AppColors.brand)),
         ]),
         const SizedBox(height: 4),
@@ -529,6 +828,37 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
           ),
         ),
       ]),
+    );
+  }
+
+  /// شرائح الصانع — حين تجمع النتائج أكثر من صانع.
+  Widget _filters() {
+    final counts = <String, int>{};
+    for (final r in _found) {
+      counts.update(_brandOf(r), (v) => v + 1, ifAbsent: () => 1);
+    }
+    if (counts.length < 2) return const SizedBox.shrink();
+    final brands = counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+    Widget chip(String? brand, String label, int n) => Padding(
+          padding: const EdgeInsetsDirectional.only(end: Sp.x6),
+          child: ListFilterChip(
+            key: ValueKey('bulk-scan-filter-${brand ?? 'all'}'),
+            label: label,
+            count: n,
+            active: _filter == brand,
+            onTap: () => setState(() => _filter = brand),
+          ),
+        );
+    return SizedBox(
+      height: H.chip + 8,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(Sp.md, 4, Sp.md, 4),
+        children: [
+          chip(null, tl('الكل'), _found.length),
+          for (final b in brands) chip(b, NetworkDeviceLabels.brandLabel(b), counts[b]!),
+        ],
+      ),
     );
   }
 
@@ -550,9 +880,21 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
   Widget _resultTile(ScanResult r) {
     final alreadyExists = _existing.contains(r.ip);
     final selected = _selected.contains(r.ip);
-    final label = NetworkDeviceLabels.brandLabel(r.guessBrand);
+    final brand = _brandOf(r);
+    final id = _ident[r.ip];
+    final manual = _manual[r.ip];
+    final name = manual ?? id?.name;
+    final pending = _identPending.contains(r.ip);
+    final model = id?.model;
+    final brandLabel = NetworkDeviceLabels.brandLabel(brand);
+    // الصانع ثمّ الطراز — بلا تكرار حين يبدأ الطراز باسم الصانع.
+    final what = model == null
+        ? brandLabel
+        : (model.toLowerCase().startsWith(brandLabel.split(' ').first.toLowerCase()) ? model : '$brandLabel $model');
+    final muted = AppType.muted(color: AppColors.textMid);
     // أجهزة مضافة مسبقاً: تظهر باهتة + badge + لا تُختار + لا onTap
     return Material(
+      key: ValueKey('bulk-scan-row-${r.ip}'),
       color: alreadyExists
           ? AppColors.surfaceDisabled
           : (selected ? AppColors.brandSoftBg : AppColors.surface),
@@ -569,7 +911,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                   }
                 }),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(4, 8, 4, 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(R.sm),
             border: Border.all(
@@ -584,7 +926,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             child: Row(children: [
               if (alreadyExists)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Icon(LucideIcons.circleCheck300,
                       size: 18, color: AppColors.success),
                 )
@@ -605,70 +947,83 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: _brandColor(r.guessBrand).withValues(alpha: 0.15),
+                  color: _brandColor(brand).withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(_brandIcon(r.guessBrand),
-                    size: 16, color: _brandColor(r.guessBrand)),
+                child: Icon(_brandIcon(brand),
+                    size: 16, color: _brandColor(brand)),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [
-                      // ⚠️ مرنٌ ليتنازل قبل شارتَي الاستجابة و«مضاف
-                      // مسبقاً»: قِيس عند ٣٢٠ فبلغ المجموع ٢٠٨ نقطة في
-                      // ٢٠٠ متاحة — فيضٌ بثمان نقاط، ويزيد مع عنوانٍ أطول.
-                      Flexible(
-                        // العنوان يُنسخ بالضغط المطوّل أو الزرّ الأيمن؛ النقر يبقى للاختيار.
-                        child: Copyable(
-                          label: 'IP',
-                          value: r.ip,
-                          child: Text(r.ip,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppType.cardTitleBold()),
-                        ),
+                    // الاسم حين يُعرف، وإلّا العنوان — كلاهما كاملٌ بلا قصّ (سطران للاسم الطويل).
+                    if (name != null)
+                      Text(name,
+                          key: ValueKey('bulk-scan-name-${r.ip}'),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.cardTitleBold())
+                    else
+                      Copyable(
+                        label: 'IP',
+                        value: r.ip,
+                        child: Text(r.ip,
+                            textDirection: TextDirection.ltr,
+                            style: AppType.cardTitleBold()),
                       ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceInput,
-                          borderRadius: BorderRadius.circular(R.pill),
-                        ),
-                        child: Text('${r.responseMs}ms',
-                            style: TextStyle(
-                                color: AppColors.textLow,
-                                fontSize: 10.5,
-                                height: 1.3)),
-                      ),
-                      if (alreadyExists) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.successSoftBg,
-                            borderRadius: BorderRadius.circular(R.pill),
-                            border: Border.all(
-                              color: AppColors.successSoftBorder,
-                            ),
-                          ),
-                          child: Text(tl('مضاف مسبقاً'),
-                              style: AppType.daysWordBold(
-                                  color: AppColors.success)),
-                        ),
-                      ],
-                    ]),
                     const SizedBox(height: 2),
-                    Text('$label · port ${r.openPort} · ${r.guessProtocol}',
-                        style: AppType.muted(color: AppColors.textMid)),
+                    // التفاصيل قطعٌ تلتفّ لسطرٍ ثانٍ بدل أن تُقصّ (العنوان رقمٌ لا يُقصّ أبداً).
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (name != null)
+                          Copyable(
+                            label: 'IP',
+                            value: r.ip,
+                            child: Text(r.ip, textDirection: TextDirection.ltr, style: muted),
+                          ),
+                        Text(what, style: muted),
+                        Text(tl('منفذ {0}', [r.openPort]), style: muted),
+                        Text('${r.responseMs}ms', textDirection: TextDirection.ltr, style: muted),
+                        // نصٌّ ثابت لا مؤشّرٌ دوّار: عشرات الصفوف تنتظر معاً، وجوابٌ لا يصل يُبقيها تتحرّك بلا نهاية.
+                        if (pending && name == null)
+                          Text(tl('يقرأ الاسم…'), style: AppType.muted(color: AppColors.textLow)),
+                        if (alreadyExists)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.successSoftBg,
+                              borderRadius: BorderRadius.circular(R.pill),
+                              border: Border.all(
+                                color: AppColors.successSoftBorder,
+                              ),
+                            ),
+                            child: Text(tl('مضاف مسبقاً'),
+                                style: AppType.daysWordBold(
+                                    color: AppColors.success)),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
+              if (!alreadyExists)
+                IconButton(
+                  key: ValueKey('bulk-scan-rename-${r.ip}'),
+                  onPressed: _adding ? null : () => _rename(r),
+                  tooltip: tl('غيّر الاسم'),
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(
+                    manual != null ? LucideIcons.pencilLine300 : LucideIcons.pencil300,
+                    size: 16,
+                    color: manual != null ? AppColors.brand : AppColors.textMid,
+                  ),
+                ),
             ]),
           ),
         ),
@@ -681,8 +1036,8 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         'ubnt' => AppColors.info,
         'mimosa' => AppColors.brandAccent,
         'ruijie' => AppColors.brandAccent,
-        'vsol' => AppColors.brandAccent,
-        'bdcom' => AppColors.brandAccent,
+        'vsol' || 'bdcom' || 'hsgq' || 'cdata' => AppColors.brandAccent,
+        'cisco' => AppColors.info,
         _ => AppColors.textMid,
       };
 
@@ -691,16 +1046,16 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         'ubnt' => LucideIcons.satellite300,
         'mimosa' => LucideIcons.radioTower300,
         'ruijie' => LucideIcons.wifi300,
-        'vsol' => LucideIcons.server300,
-        'bdcom' => LucideIcons.server300,
+        'vsol' || 'bdcom' || 'hsgq' || 'cdata' => LucideIcons.server300,
+        'cisco' => LucideIcons.network300,
         _ => LucideIcons.circuitBoard300,
       };
 
-  Widget _bottomBar() {
-    // كم جهاز يمكن اختياره (ما عدا المضاف مسبقاً)
-    final selectable =
-        _found.where((r) => !widget.existingIps.contains(r.ip)).length;
-    final allSelected = _selected.length == selectable && selectable > 0;
+  Widget _bottomBar(List<ScanResult> visible) {
+    // ما يمكن اختياره ممّا يظهر (ما عدا المضاف مسبقاً) — «تحديد الكل» يحدّد الظاهر بالتصفية.
+    final selectable = visible.where((r) => !_existing.contains(r.ip)).toList();
+    final allSelected = selectable.isNotEmpty && selectable.every((r) => _selected.contains(r.ip));
+    final reading = _adding && _namesTotal > 0 && _namesDone < _namesTotal;
     return Material(
       elevation: 8,
       color: AppColors.surface,
@@ -709,20 +1064,21 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
           padding: const EdgeInsets.fromLTRB(Sp.md, 10, Sp.md, 10),
           child: Row(children: [
             // زرّ "تحديد الكل / إلغاء التحديد" — يظهر لو فيه جهاز واحد+
-            if (selectable > 0)
+            if (selectable.isNotEmpty)
               TextButton.icon(
+                key: const ValueKey('bulk-scan-select-all'),
                 onPressed: _adding
                     ? null
                     : () {
                         HapticFeedback.selectionClick();
                         setState(() {
                           if (allSelected) {
-                            _selected.clear();
+                            for (final r in selectable) {
+                              _selected.remove(r.ip);
+                            }
                           } else {
-                            for (final r in _found) {
-                              if (!widget.existingIps.contains(r.ip)) {
-                                _selected.add(r.ip);
-                              }
+                            for (final r in selectable) {
+                              _selected.add(r.ip);
                             }
                           }
                         });
@@ -742,14 +1098,15 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                tl('محدَّد: {0}', [_selected.length]),
+                tl('محدَّد: {0}', [_selected.where((ip) => !_existing.contains(ip)).length]),
                 style: AppType.rowLabelBold(),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             FilledButton.icon(
-              onPressed: (_adding || _selected.isEmpty) ? null : _addSelected,
+              key: const ValueKey('bulk-scan-add'),
+              onPressed: (_adding || _selected.where((ip) => !_existing.contains(ip)).isEmpty) ? null : _addSelected,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.brand,
                 padding:
@@ -763,7 +1120,11 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                           strokeWidth: 2, color: AppColors.onBrand))
                   : const Icon(LucideIcons.plus300, size: 14),
               label: Text(
-                  _adding ? tl('يُضيف {0}…', [_added]) : tl('أضف {0}', [_selected.length]),
+                  reading
+                      ? tl('يقرأ الأسماء {0}/{1}…', [_namesDone, _namesTotal])
+                      : (_adding
+                          ? tl('يُضيف {0}…', [_added])
+                          : tl('أضف {0}', [_selected.where((ip) => !_existing.contains(ip)).length])),
                   style: const TextStyle(fontSize: 13, height: 1.45)),
             ),
           ]),
@@ -774,94 +1135,258 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
 }
 
 // ═════════════════════════════════════════════════════════════════════
-// Bulk add options sheet — يظهر قبل تنفيذ الإضافة
-// كل الحقول اختياريّة. لو المستخدم ما ضاف شي → أسماء تلقائيّة من الـIP.
+// نافذة الإضافة — الاسم («من الجهاز» أو «بادئة + رقم») والمنطقة وبيانات الدخول لكلّ صانع.
 // ═════════════════════════════════════════════════════════════════════
 
-/// نتيجة الـsheet — options تُطبَّق على كل الأجهزة المُحدَّدة.
-class _BulkAddOptions {
-  final String prefix; // بادئة الاسم (default "جهاز")
-  final int? regionId; // null = بدون منطقة
-  final String? user; // للـapi/ssh
-  final String? pass;
-  final String? community; // للـsnmp
-  const _BulkAddOptions({
+/// نتيجة النافذة — تُطبَّق على كلّ الأجهزة المحدَّدة.
+@immutable
+class ScanAddOptions {
+  const ScanAddOptions({
     required this.prefix,
+    required this.fromDevice,
     this.regionId,
-    this.user,
-    this.pass,
-    this.community,
+    this.creds = const {},
+    this.community = 'public',
   });
+
+  /// بادئة الاسم (default "جهاز") — لكلّ الأجهزة في «بادئة + رقم»، وللتي بلا اسم في «من الجهاز».
+  final String prefix;
+
+  /// «من الجهاز»: كلّ جهازٍ باسمه المكتوب فيه.
+  final bool fromDevice;
+  final int? regionId; // null = بدون منطقة
+  final Map<ScanCredGroup, ({String user, String pass})> creds;
+  final String community; // للـsnmp
 }
 
-class _BulkAddOptionsSheet extends StatefulWidget {
-  const _BulkAddOptionsSheet({
+class ScanAddOptionsSheet extends StatefulWidget {
+  const ScanAddOptionsSheet({
+    super.key,
     required this.count,
     required this.regions,
     required this.initialPrefix,
+    required this.initialFromDevice,
+    required this.groups,
+    this.manual = 0,
+    this.named = 0,
+    this.factory = 0,
   });
   final int count;
   final List<DeviceRegion> regions;
   final String initialPrefix;
+  final bool initialFromDevice;
+
+  /// المجموعات الحاضرة في التحديد: عددها وصانعوها.
+  final Map<ScanCredGroup, ({int count, Set<String> brands})> groups;
+
+  /// كم جهازاً بعنوانٍ كتبه المستخدم · باسمٍ من الجهاز · باسم المصنع وحده.
+  final int manual;
+  final int named;
+  final int factory;
+
+  /// عنوان المجموعة كما يُعرض.
+  static String groupTitle(ScanCredGroup g) => switch (g) {
+        ScanCredGroup.mikrotik => 'Mikrotik',
+        ScanCredGroup.ubnt => 'Ubiquiti',
+        ScanCredGroup.snmp => 'SNMP',
+        ScanCredGroup.other => tl('أجهزة أخرى'),
+      };
 
   @override
-  State<_BulkAddOptionsSheet> createState() => _BulkAddOptionsSheetState();
+  State<ScanAddOptionsSheet> createState() => _ScanAddOptionsSheetState();
 }
 
-class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
-  late final TextEditingController _prefixCtrl;
-  late final TextEditingController _userCtrl;
-  late final TextEditingController _passCtrl;
-  late final TextEditingController _communityCtrl;
+class _ScanAddOptionsSheetState extends State<ScanAddOptionsSheet> {
+  late final TextEditingController _prefixCtrl = TextEditingController(text: widget.initialPrefix);
+  late final _users = {for (final g in ScanCredGroup.values) g: TextEditingController()};
+  late final _passes = {for (final g in ScanCredGroup.values) g: TextEditingController()};
+  final _communityCtrl = TextEditingController(text: 'public');
+  late bool _fromDevice = widget.initialFromDevice;
+  final Set<ScanCredGroup> _shown = {};
   int? _regionId;
-  bool _obscurePass = true;
-  bool _showAdvanced = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _prefixCtrl = TextEditingController(text: widget.initialPrefix);
-    _userCtrl = TextEditingController();
-    _passCtrl = TextEditingController();
-    _communityCtrl = TextEditingController(text: 'public');
-  }
 
   @override
   void dispose() {
     _prefixCtrl.dispose();
-    _userCtrl.dispose();
-    _passCtrl.dispose();
+    for (final c in [..._users.values, ..._passes.values]) {
+      c.dispose();
+    }
     _communityCtrl.dispose();
     super.dispose();
   }
 
   void _submit() {
-    final prefix =
-        _prefixCtrl.text.trim().isEmpty ? tl('جهاز') : _prefixCtrl.text.trim();
+    final prefix = _prefixCtrl.text.trim().isEmpty ? tl('جهاز') : _prefixCtrl.text.trim();
     Navigator.pop(
         context,
-        _BulkAddOptions(
+        ScanAddOptions(
           prefix: prefix,
+          fromDevice: _fromDevice,
           regionId: _regionId,
-          user: _userCtrl.text.trim().isEmpty ? null : _userCtrl.text.trim(),
-          pass: _passCtrl.text.isEmpty ? null : _passCtrl.text,
-          community: _communityCtrl.text.trim().isEmpty
-              ? null
-              : _communityCtrl.text.trim(),
+          creds: {
+            for (final g in widget.groups.keys)
+              if (g != ScanCredGroup.snmp) g: (user: _users[g]!.text.trim(), pass: _passes[g]!.text),
+          },
+          community: _communityCtrl.text.trim(),
         ));
+  }
+
+  InputDecoration _deco({String? label, String? hint, IconData? icon, Widget? suffix}) => InputDecoration(
+        labelText: label,
+        hintText: hint,
+        prefixIcon: icon == null ? null : Icon(icon, size: 16, color: AppColors.textMid),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: AppColors.surfaceInput,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(R.sm),
+          borderSide: BorderSide.none,
+        ),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      );
+
+  Widget _section(String title, {IconData? icon}) => Padding(
+        padding: const EdgeInsets.only(top: Sp.lg, bottom: Sp.sm),
+        child: Row(children: [
+          if (icon != null) ...[Icon(icon, size: 16, color: AppColors.brand), const SizedBox(width: Sp.x6)],
+          Flexible(child: Text(title, style: AppType.bodyBold(color: AppColors.textHi))),
+        ]),
+      );
+
+  /// ما يحدث للأسماء بالاختيار الحاليّ — بأرقامه.
+  Widget _namesNote() {
+    final lines = <String>[];
+    final w = widget;
+    final unknown = math.max(0, w.count - w.manual - w.named - w.factory);
+    final prefix = _prefixCtrl.text.trim().isEmpty ? tl('جهاز') : _prefixCtrl.text.trim();
+    if (_fromDevice) {
+      lines.add(w.named > 0
+          ? tl('{0} من {1} أرسلت أسماءها.', [w.named, w.count])
+          : tl('لم يُرسل أيّ جهازٍ اسمه بعد.'));
+      if (w.factory > 0) {
+        lines.add(tl('{0} باسم المصنع وحده (مثل «MikroTik») — يُكتب معه رقمه الأخير.', [arDevices(w.factory)]));
+      }
+      if (unknown > 0) {
+        lines.add(tl('{0} بلا اسمٍ بعد: يُقرأ اسمها بالدخول ببياناتها أدناه، وما لا يُقرأ يُسمّى «{1} + رقمه الأخير».',
+            [arDevices(unknown), prefix]));
+      }
+    } else {
+      lines.add(tl('كلّ جهاز: البادئة + رقمه الأخير — مثل «{0} 12».', [prefix]));
+    }
+    if (w.manual > 0) lines.add(tl('{0} بأسماءٍ كتبتها أنت — تبقى كما هي.', [arDevices(w.manual)]));
+    return Container(
+      key: const ValueKey('bulk-add-names-note'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: Sp.sm),
+      padding: const EdgeInsets.all(Sp.md),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceSunken,
+        borderRadius: BorderRadius.circular(R.md),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final l in lines)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 1),
+              child: Text(l, style: AppType.muted(color: AppColors.textBody).copyWith(height: 1.5)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _userPass(ScanCredGroup g) {
+    final shown = _shown.contains(g);
+    final hint = switch (g) {
+      ScanCredGroup.mikrotik => 'admin',
+      ScanCredGroup.ubnt => 'ubnt',
+      _ => 'admin',
+    };
+    final user = TextField(
+      key: ValueKey('bulk-add-user-${g.name}'),
+      controller: _users[g],
+      textDirection: TextDirection.ltr,
+      autocorrect: false,
+      decoration: _deco(label: tl('اسم المستخدم'), hint: hint),
+    );
+    final pass = TextField(
+      key: ValueKey('bulk-add-pass-${g.name}'),
+      controller: _passes[g],
+      obscureText: !shown,
+      textDirection: TextDirection.ltr,
+      autocorrect: false,
+      enableSuggestions: false,
+      decoration: _deco(
+        label: tl('كلمة المرور'),
+        suffix: IconButton(
+          icon: Icon(shown ? LucideIcons.eyeOff300 : LucideIcons.eye300, size: 16),
+          onPressed: () => setState(() => shown ? _shown.remove(g) : _shown.add(g)),
+        ),
+      ),
+    );
+    // جنباً إلى جنب حين يتّسع كلٌّ لعنوانه كاملاً، وإلّا واحدٌ تحت الآخر — «كلمة الـ…» مقصوصةً على ٣٢٠ بخطّ ١٫٢ لا تُقرأ.
+    return LayoutBuilder(builder: (context, c) {
+      final wide = c.maxWidth >= MediaQuery.textScalerOf(context).scale(360);
+      if (wide) {
+        return Row(children: [
+          Expanded(child: user),
+          const SizedBox(width: Sp.sm),
+          Expanded(child: pass),
+        ]);
+      }
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        user,
+        const SizedBox(height: Sp.lg),
+        pass,
+      ]);
+    });
+  }
+
+  Widget _group(ScanCredGroup g) {
+    final info = widget.groups[g]!;
+    final brands = info.brands.map(NetworkDeviceLabels.brandLabel).toList()..sort();
+    final head = g == ScanCredGroup.snmp ? tl('SNMP Community') : ScanAddOptionsSheet.groupTitle(g);
+    final title = g == ScanCredGroup.snmp || g == ScanCredGroup.other
+        ? '$head (${info.count}) — ${brands.join(tl('، '))}'
+        : '$head (${info.count})';
+    return Padding(
+      key: ValueKey('bulk-add-group-${g.name}'),
+      padding: const EdgeInsets.only(bottom: Sp.md),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: EdgeInsets.only(bottom: g == ScanCredGroup.snmp ? Sp.sm : Sp.lg),
+          child: Text(title, style: AppType.labelBold(color: AppColors.textMid)),
+        ),
+        if (g == ScanCredGroup.snmp)
+          TextField(
+            key: const ValueKey('bulk-add-community'),
+            controller: _communityCtrl,
+            textDirection: TextDirection.ltr,
+            autocorrect: false,
+            decoration: _deco(hint: 'public', icon: LucideIcons.keyRound300),
+          )
+        else
+          _userPass(g),
+      ]),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final groups = [for (final g in ScanCredGroup.values) if (widget.groups.containsKey(g)) g];
     return DesignSheet(
       header: SheetHeaderBar(
         icon: LucideIcons.plus300,
-        title: tl('إضافة {0} جهاز', [widget.count]),
-        subtitle: tl('اضبط الاسم والمنطقة وبيانات الدخول قبل الإضافة'),
+        title: tl('إضافة {0}', [arDevices(widget.count)]),
+        subtitle: tl('الاسم والمنطقة وبيانات الدخول'),
         onClose: () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: tl('تأكيد إضافة {0} جهاز', [widget.count]),
+        key: const ValueKey('bulk-add-confirm'),
+        label: tl('أضف {0}', [arDevices(widget.count)]),
         icon: LucideIcons.check300,
         onPressed: _submit,
       ),
@@ -869,49 +1394,38 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 16),
-
-          // 1. بادئة الاسم
+          // 1. الاسم
+          Padding(
+            padding: const EdgeInsets.only(bottom: Sp.sm),
+            child: Text(tl('اسم الجهاز'), style: AppType.bodyBold(color: AppColors.textHi)),
+          ),
+          SheetSegmented(
+            key: const ValueKey('bulk-add-name-mode'),
+            labels: [tl('من الجهاز'), tl('بادئة + رقم')],
+            icons: const [LucideIcons.cpu300, LucideIcons.tag300],
+            selectedIndex: _fromDevice ? 0 : 1,
+            onSelect: (i) => setState(() => _fromDevice = i == 0),
+          ),
+          _namesNote(),
+          const SizedBox(height: Sp.xl),
           TextField(
+            key: const ValueKey('bulk-add-prefix'),
             controller: _prefixCtrl,
             textDirection: TextDirection.rtl,
-            textAlign: TextAlign.right,
-            decoration: InputDecoration(
-              labelText: tl('بادئة الاسم'),
-              hintText: tl('مثال: "جهاز" → جهاز 5، جهاز 88'),
-              prefixIcon:
-                  Icon(LucideIcons.tag300, size: 16, color: AppColors.textMid),
-              filled: true,
-              fillColor: AppColors.surfaceInput,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(R.sm),
-                borderSide: BorderSide.none,
-              ),
-              isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            onChanged: (_) => setState(() {}),
+            decoration: _deco(
+              label: _fromDevice ? tl('البادئة للأجهزة بلا اسم') : tl('البادئة'),
+              hint: tl('جهاز'),
+              icon: LucideIcons.tag300,
             ),
           ),
-          const SizedBox(height: 10),
 
           // 2. المنطقة (dropdown)
+          _section(tl('المنطقة'), icon: LucideIcons.mapPin300),
           DropdownButtonFormField<int?>(
             initialValue: _regionId,
             isExpanded: true,
-            decoration: InputDecoration(
-              labelText: tl('المنطقة'),
-              prefixIcon:
-                  Icon(LucideIcons.mapPin300, size: 16, color: AppColors.textMid),
-              filled: true,
-              fillColor: AppColors.surfaceInput,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(R.sm),
-                borderSide: BorderSide.none,
-              ),
-              isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            ),
+            decoration: _deco(icon: LucideIcons.mapPin300),
             items: [
               DropdownMenuItem<int?>(
                 value: null,
@@ -935,92 +1449,19 @@ class _BulkAddOptionsSheetState extends State<_BulkAddOptionsSheet> {
             ],
             onChanged: (v) => setState(() => _regionId = v),
           ),
-          const SizedBox(height: 10),
 
-          // 3. Advanced — user/pass/community (طيّ افتراضي)
-          InkWell(
-            onTap: () => setState(() => _showAdvanced = !_showAdvanced),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(children: [
-                Icon(
-                    _showAdvanced
-                        ? LucideIcons.chevronDown300
-                        : tlChevronFwd,
-                    size: 16,
-                    color: AppColors.brand),
-                const SizedBox(width: 4),
-                Text(tl('بيانات الدخول المشتركة (اختياريّة)'),
-                    style: AppType.bodyBold(color: AppColors.brand)),
-              ]),
+          // 3. بيانات الدخول — لكلّ صانعٍ في التحديد
+          _section(tl('بيانات الدخول'), icon: LucideIcons.keyRound300),
+          Padding(
+            padding: const EdgeInsets.only(bottom: Sp.md),
+            child: Text(
+              _fromDevice
+                  ? tl('تُحفظ مع كلّ جهازٍ لتعمل لوحته، وبها يُقرأ اسم الجهاز الذي لم يُرسله. اتركها فارغةً إن لم تعرفها.')
+                  : tl('تُحفظ مع كلّ جهازٍ لتعمل لوحته. اتركها فارغةً إن لم تعرفها.'),
+              style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5),
             ),
           ),
-          if (_showAdvanced) ...[
-            const SizedBox(height: 6),
-            Text(
-                tl('تُطبَّق على كل الأجهزة — Mikrotik/UBNT (user+pass) و Mimosa (community)'),
-                style: TextStyle(
-                    color: AppColors.textLow, fontSize: 10.5, height: 1.4)),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(
-                  child: TextField(
-                controller: _userCtrl,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                  labelText: 'User',
-                  hintText: 'admin / ubnt',
-                  filled: true,
-                  fillColor: AppColors.surfaceInput,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(R.sm),
-                    borderSide: BorderSide.none,
-                  ),
-                  isDense: true,
-                ),
-              )),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: TextField(
-                controller: _passCtrl,
-                obscureText: _obscurePass,
-                textDirection: TextDirection.ltr,
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  filled: true,
-                  fillColor: AppColors.surfaceInput,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(R.sm),
-                    borderSide: BorderSide.none,
-                  ),
-                  isDense: true,
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                        _obscurePass ? LucideIcons.eye300 : LucideIcons.eyeOff300,
-                        size: 16),
-                    onPressed: () =>
-                        setState(() => _obscurePass = !_obscurePass),
-                  ),
-                ),
-              )),
-            ]),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _communityCtrl,
-              textDirection: TextDirection.ltr,
-              decoration: InputDecoration(
-                labelText: tl('SNMP Community (لأجهزة Mimosa)'),
-                hintText: 'public',
-                filled: true,
-                fillColor: AppColors.surfaceInput,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(R.sm),
-                  borderSide: BorderSide.none,
-                ),
-                isDense: true,
-              ),
-            ),
-          ],
+          for (final g in groups) _group(g),
         ],
       ),
     );

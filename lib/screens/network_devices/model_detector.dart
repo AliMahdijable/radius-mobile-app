@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../api/mikrotik_api.dart';
 import '../../api/cisco_api.dart';
+import '../../api/device_identity.dart';
 import '../../api/edgeswitch_api.dart';
 import '../../api/network_devices_api.dart';
 import '../../api/ubnt_api.dart';
@@ -227,25 +228,6 @@ class ModelDetector {
     }
   }
 
-  /// يستخرج طرازاً معقولاً من `sysDescr` الحرّ.
-  ///
-  /// ⚠️ الحقل نصّ تسويقي لا معرّف: «Mimosa B5c ...» أو «Ruijie ...».
-  /// نأخذ أوّل كلمة تحوي رقماً وحرفاً معاً — وإن لم توجد نُعيد null
-  /// بدل تخمين، فالطراز الخطأ يُظهر صورة خطأ.
-  static String? _modelFromSysDescr(String? s) {
-    if (s == null || s.trim().isEmpty) return null;
-    // BDCOM: «BDCOM(tm) P3600-04 Software…» ← «BDCOM P3600-04» — اسم المصنّع
-    // يبقى مع الطراز: سجلٌّ قديم علامته `vsol` يُعرَف به (`OltProfile`)، ولو
-    // كُتب الرمز وحده لعاد يُعامَل VSOL وفقد صورته.
-    final bd = OltProfile.bdcomModelFrom(s);
-    if (bd != null && OltProfile.hasBdcomIdentity(s)) return 'BDCOM $bd';
-    for (final w in s.split(RegExp(r'[\s,;()]+'))) {
-      final t = w.trim();
-      if (t.length < 2 || t.length > 24) continue;
-      final hasDigit = RegExp(r'[0-9]').hasMatch(t);
-      final hasAlpha = RegExp(r'[A-Za-z]').hasMatch(t);
-      if (hasDigit && hasAlpha) return t;
-    }
-    return null;
-  }
+  /// يستخرج طرازاً معقولاً من `sysDescr` الحرّ — المنطق نفسه يقرأ به «اكتشاف الأجهزة» هويّة الجهاز ([SnmpIdentity]).
+  static String? _modelFromSysDescr(String? s) => SnmpIdentity.modelFromSysDescr(s);
 }

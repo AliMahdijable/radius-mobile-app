@@ -267,6 +267,39 @@ class MikrotikApi {
     );
   }
 
+  /// اسم الجهاز (`/system/identity`) وطرازه (`board-name`) بجلسةٍ واحدة — «الاسم من الجهاز» في «اكتشاف الأجهزة» (١٣ ديسمبر
+  /// ٢٠٢٦، المالك: «التلقائي ياخذ اسم الجهاز device name»). بطريق اللوحة نفسه: API ثمّ الويب ثمّ SSH (`identity` قائمةٌ مفردة ⇒
+  /// `get` بلا رقم في سكربت SSH). كلمة سرٍّ خاطئة ⇒ [MikrotikBinaryException] برمز `auth` (لا يُجرَّب طريقٌ آخر بها).
+  static Future<({String? name, String? board})> identityFor({
+    required String ip,
+    String? protocol,
+    int? apiPort,
+    required Map<String, dynamic> creds,
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
+    String? text(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
+    final user = (creds['user'] ?? '').toString();
+    final pass = (creds['pass'] ?? '').toString();
+    if (user.isEmpty) return (name: null, board: null);
+    return _routed(
+      ip: ip,
+      protocol: protocol,
+      apiPort: apiPort,
+      user: user,
+      pass: pass,
+      timeout: timeout,
+      body: (ch) async {
+        final id = await ch.query(['/system/identity/print']);
+        String? board;
+        try {
+          final rows = await ch.query(['/system/resource/print', '=.proplist=board-name']);
+          board = rows.isEmpty ? null : rows.first['board-name'];
+        } catch (_) {/* الاسم يكفي */}
+        return (name: text(id.isEmpty ? null : id.first['name']), board: text(board));
+      },
+    );
+  }
+
   static Future<T> _routed<T>({
     required String ip,
     String? protocol,
