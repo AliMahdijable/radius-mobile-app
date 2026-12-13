@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/auto_activate_api.dart' show AaResult;
 import '../../api/auto_extend_api.dart';
+import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
 import '../../core/widgets/sheet_scaffold.dart' show showSheetSnack;
 import '../../theme/colors.dart';
@@ -83,12 +84,15 @@ class _AutoExtendSectionState extends State<AutoExtendSection> {
   }
 
   Future<void> _pickHour() async {
-    final picked = await showModalBottomSheet<int>(
+    // showAppSheet: ورقةٌ على الهاتف ونافذةٌ بالوسط على الحاسبة، وخلفيّتها scrim (لا أسود Material) — حارس design_scales.
+    final picked = await showAppSheet<int>(
       context: context,
-      showDragHandle: true,
+      backgroundColor: AppColors.surfaceSheet,
+      barrierColor: AppColors.scrim,
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: Sp.sm),
           children: [
             for (final h in const [18, 19, 20, 21, 22, 23, 0, 1, 2, 3, 6, 9, 12, 15])
               ListTile(

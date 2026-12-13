@@ -11,10 +11,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/auto_activate_api.dart' show AaResult;
 import 'package:rad_mysvcs/api/auto_extend_api.dart';
+import 'package:rad_mysvcs/core/platform/app_platform.dart';
+import 'package:rad_mysvcs/core/widgets/app_sheet.dart' show DeskSheetDialog;
 import 'package:rad_mysvcs/models/subscriber.dart';
 import 'package:rad_mysvcs/screens/auto_extend/auto_extend_screen.dart';
 import 'package:rad_mysvcs/screens/auto_extend/auto_extend_section.dart';
 import 'package:rad_mysvcs/screens/subscribers/sheets/extend_sheet.dart';
+import 'package:rad_mysvcs/theme/colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/app_fonts.dart';
@@ -131,6 +134,29 @@ void main() {
       expect(io.saves, isEmpty);
       expect(find.textContaining('— حتى مرّة.'), findsOneWidget);
     });
+
+    // الساعة (١٤ ديسمبر — d9: حارس design_scales «كلّ شيت يحدّد barrierColor»): showAppSheet — ورقةٌ على الهاتف ونافذةٌ بالوسط على
+    // الحاسبة، وخلفيّتها scrim لا أسود Material؛ وهو يعمل ⇒ الساعة المختارة تُحفظ فوراً.
+    for (final desk in [false, true]) {
+      testWidgets('الساعة ${desk ? 'بنافذةٍ على الحاسبة' : 'بورقةٍ على الهاتف'} بخلفيّة scrim ⇒ «12:00 صباحاً» تُحفظ فوراً', (t) async {
+        AppPlatform.debugIsDesktop = desk;
+        addTearDown(() => AppPlatform.debugIsDesktop = null);
+        final io = await pump(t, list: AxList.fromJson(_list(rules: [_rule()])), width: desk ? 1200 : 390);
+        await t.tap(find.byKey(const ValueKey('ax-hour')));
+        await t.pumpAndSettle();
+        expect(find.byType(DeskSheetDialog), desk ? findsOneWidget : findsNothing);
+        expect(find.byType(BottomSheet), desk ? findsNothing : findsOneWidget);
+        final barriers = [for (final b in t.widgetList<ModalBarrier>(find.byType(ModalBarrier))) b.color];
+        expect(barriers, contains(AppColors.scrim));
+        await t.tap(find.byKey(const ValueKey('ax-hour-0')));
+        await t.pumpAndSettle();
+        expect(find.byKey(const ValueKey('ax-hour-0')), findsNothing);
+        expect(io.saves.single['hour'], 0);
+        expect(find.textContaining('الساعة 12:00 صباحاً بنقطةٍ واحدة'), findsOneWidget);
+        await t.pump(const Duration(seconds: 5));
+        await t.pumpAndSettle();
+      });
+    }
 
     testWidgets('الميزة غير مفتوحة لصفحتك ⇒ لا قسم', (t) async {
       await pump(t, list: AxList.fromJson(_list(enabled: false)));
