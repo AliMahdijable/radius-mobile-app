@@ -4,8 +4,14 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/cards_api.dart' show CardsState;
 import '../../api/company_route.dart';
 import '../../api/renew_requests_api.dart';
+import '../../api/self_deposit_api.dart' show SelfDepositState;
+import '../../services/merged_text.dart' show MergedTr;
+import '../../services/subscriber_events.dart';
+import '../../widgets/merged_section.dart' show MergedSection;
+import '../topup/topup_screen.dart' show TopupScreen, topupCardLock;
 import '../../core/util/bidi.dart';
 import '../../core/util/format.dart';
 import '../../core/util/server_time.dart';
@@ -393,10 +399,222 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
   late RenewRequest _r = widget.request;
   String? _busy;
 
+  // ── «تفعيل الآن» (١٣ ديسمبر — server/renewExec.js): الفحص ثمّ التنفيذ من الطلب ──
+  RenewCheck? _check;
+  String? _checkError;
+  bool _checking = false;
+  int _checkGen = 0;
+
+  /// الميزة لا تخصّ هذا الطلب الآن (المفتاح أُطفئ بعد القراءة، شركةٌ غير مدعومة، «كل الصفحات») ⇒ الأزرار كما كانت.
+  bool _execNA = false;
+
+  /// نتيجة آخر تنفيذ، والفحص الذي نُفّذ به (يقول كيف سُجّل).
+  RenewExecResult? _exec;
+  String? _execMsg;
+  RenewCheck? _execBy;
+
+  static const _naCodes = {'EXEC_OFF', 'EXEC_UNSUPPORTED', 'EXEC_MERGED_EMPLOYEE'};
+
+  /// مفتاح الصفحة (renew-settings exec) + طلبٌ تُحسم قراراته من هنا للشركة المفتوحة — لا طلب شركةٍ أخرى بـ«كل الشركات» ولا للعرض.
+  bool get _execOn =>
+      RenewRequestsState.gate.value?.access.exec == true && widget.companyKey == null && widget.readOnlyCompany == null && !_execNA;
+
+  /// بشركة الطلب صراحةً كبقيّة القرارات ([_act]).
+  Future<T> _route<T>(Future<T> Function() f) {
+    final key = widget.companyKey;
+    return widget.openCompany ? CompanyRoute.runOpen(f) : key != null ? CompanyRoute.pin(key, f) : f();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (_execOn && _r.isOpen) {
+      _checking = true;
+      unawaited(_runCheck(quiet: true));
+    }
+  }
+
   @override
   void didUpdateWidget(covariant RenewRequestDetails old) {
     super.didUpdateWidget(old);
-    if (old.request != widget.request) _r = widget.request;
+    if (old.request != widget.request) {
+      final other = old.request.id != widget.request.id;
+      _r = widget.request;
+      if (other) {
+        _checkGen++;
+        _check = null;
+        _checkError = null;
+        _checking = false;
+        _execNA = false;
+        _exec = null;
+        _execMsg = null;
+        _execBy = null;
+        if (_execOn && _r.isOpen) {
+          _checking = true;
+          unawaited(_runCheck(quiet: true));
+        }
+      }
+    }
+  }
+
+  /// فحص الخادم الطازج (قراءةٌ وحدها). [quiet]: من initState/didUpdateWidget (الحال مضبوطٌ قبلها، بلا setState).
+  Future<void> _runCheck({bool quiet = false}) async {
+    final gen = ++_checkGen;
+    if (!quiet) {
+      setState(() {
+        _checking = true;
+        _checkError = null;
+      });
+    }
+    final res = await _route(() => RenewRequestsApi.precheck(_r.id));
+    if (!mounted || gen != _checkGen) return;
+    setState(() {
+      _checking = false;
+      if (res.request != null) _r = res.request!;
+      _check = res.check;
+      if (res.check == null && _naCodes.contains(res.code)) {
+        _execNA = true;
+        _checkError = null;
+      } else {
+        _checkError = res.check == null ? (res.message ?? tl('تعذّر الفحص الآن — أعد المحاولة')) : null;
+      }
+    });
+  }
+
+  String _viaWord(String? via) => switch (via) {
+        'zaincash' => tl('زين كاش'),
+        'master' => tl('ماستر'),
+        _ => tl('حوالة'),
+      };
+
+  /// كيف يُسجَّل — سطرٌ في التأكيد والنتيجة.
+  String _payWord(RenewCheck c) {
+    if (c.isDebt) {
+      return c.payVia != null && c.payVia != 'cash' ? tl('تسديد — {0} (بالحوالات)', [_viaWord(c.payVia)]) : tl('تسديد نقدي');
+    }
+    if (c.payType == 'non-cash') return tl('دينٌ عليه (بالآجل)');
+    return c.payVia != null && c.payVia != 'cash' ? tl('نقدي — {0} (بالحوالات)', [_viaWord(c.payVia)]) : tl('نقدي');
+  }
+
+  String _iqd(num n) => iso('$kCurrencyCode ${formatIQD(n)}');
+
+  Future<bool?> _confirmExec(RenewCheck c) {
+    final rows = <(String, String)>[];
+    if (c.isDebt) {
+      if (c.amount != null) rows.add((tl('المبلغ'), _iqd(c.amount!)));
+      if (c.debtNow != null && c.amount != null) {
+        rows.add((
+          tl('دينه الآن'),
+          c.payAll || c.debtNow! <= c.amount! ? tl('{0} — يُسدَّد كاملاً', [_iqd(c.debtNow!)]) : tl('{0} — يبقى {1}', [_iqd(c.debtNow!), _iqd(c.debtNow! - c.amount!)]),
+        ));
+      }
+      rows.add((tl('التسجيل'), _payWord(c)));
+    } else {
+      final n = c.remaining ?? 1;
+      rows.add((tl('الباقة'), isoJoin([_r.packageName ?? tl('باقته'), renewMonthsLabel(n)], ' · ')));
+      rows.add((tl('الدفع'), _payWord(c)));
+      if (c.price != null) rows.add((tl('المبلغ'), n > 1 ? tl('{0} ({1} للشهر)', [_iqd(c.price! * n), _iqd(c.price!)]) : _iqd(c.price!)));
+      if (c.creditFee != null) rows.add((tl('زيادة الآجل'), n > 1 ? tl('{0} للشهر', [_iqd(c.creditFee!)]) : _iqd(c.creditFee!)));
+      if (c.method == 'card') {
+        rows.add((tl('الطريقة'), c.cardsAvailable != null ? tl('كارتٌ من مخزونك — متوفّر {0}', [c.cardsAvailable]) : tl('كارتٌ من مخزونك')));
+      } else if (c.need != null && c.balance != null) {
+        final word = c.method == 'deposit' ? tl('من رصيد الإيداع') : tl('من رصيدك');
+        rows.add((
+          word,
+          c.balance! >= c.need!
+              ? tl('{0} — يبقى {1}', [_iqd(c.need!), _iqd(c.balance! - c.need!)])
+              : tl('{0} — رصيدك {1} لا يكفي', [_iqd(c.need!), _iqd(c.balance!)]),
+        ));
+      } else {
+        rows.add((tl('الطريقة'), c.method == 'deposit' ? tl('رصيد الإيداع') : tl('من رصيدك')));
+      }
+    }
+    final title = c.isDebt ? tl('تسديد دين {0} الآن؟', [_r.title]) : tl('تفعيل {0} الآن؟', [_r.title]);
+    final yes = c.isDebt ? tl('نعم، سدّد الآن') : (c.force ? tl('نعم، فعّل رغم ذلك') : tl('نعم، فعّل الآن'));
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey('renew-exec-confirm'),
+        title: Text(title, style: AppType.sheetTitle(color: AppColors.textHi)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final (k, v) in rows)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 84, child: Text(k, style: AppType.label(color: AppColors.textMid))),
+                  Expanded(child: Text(v, style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600))),
+                ]),
+              ),
+            if (c.force) ...[
+              const SizedBox(height: 2),
+              Text(tl('الرصيد لا يكفي حسب الفحص — إن رفضه الساس فلا يُخصم شيء.'), style: AppType.micro(color: AppColors.warningOnSoft)),
+            ],
+            if (!c.isDebt && (c.remaining ?? 1) > 1) ...[
+              const SizedBox(height: 2),
+              Text(tl('شهرٌ بعد شهر — ويقف إن لم يتقدّم الانتهاء.'), style: AppType.micro(color: AppColors.textMid)),
+            ],
+            const SizedBox(height: 4),
+            Text(c.isDebt ? tl('يُبلَّغ المشترك بعد نجاح التسديد وحده.') : tl('يُبلَّغ المشترك بعد نجاح التفعيل وحده.'),
+                style: AppType.micro(color: AppColors.textMid)),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tl('رجوع'))),
+          FilledButton(key: const ValueKey('renew-exec-yes'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(yes)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _execute() async {
+    final c = _check;
+    if (c == null || !c.canRun || _busy != null) return;
+    final ok = await _confirmExec(c);
+    if (ok != true || !mounted) return;
+    setState(() => _busy = 'exec');
+    final res = await _route(() => RenewRequestsApi.execute(_r.id, c.expect!, force: c.force));
+    if (!mounted) return;
+    final result = res.result;
+    setState(() {
+      _busy = null;
+      if (res.request != null) _r = res.request!;
+      if (result != null) {
+        _exec = result;
+        _execMsg = res.message ?? result.message;
+        _execBy = c;
+        _check = null;
+        _checkError = null;
+      } else if (res.check != null) {
+        // ردّه الخادم قبل أيّ نداء مال بفحصٍ جديد (تغيّر شيءٌ، «رغم ذلك» مطلوب، محجوب) ⇒ السطور الجديدة
+        _check = res.check;
+        _checkError = null;
+      }
+    });
+    if (result != null && result.touched) {
+      // تغيّر المشترك (أو قد يكون): القوائم والانتهاء والدين من جديد، وعدد الكارتات لم يعد مضموناً
+      SubscriberEvents.notifyChange();
+      if (c.method == 'card') CardsState.invalidate();
+    }
+    unawaited(RenewRequestsState.ensureFresh(force: true));
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (result == null) {
+      messenger?.showSnackBar(SnackBar(
+        content: Text(res.message ?? tl('تعذّر الآن — حاول مرّة ثانية')),
+        backgroundColor: res.check != null ? AppColors.brand : AppColors.errorFill,
+      ));
+      if (res.check == null && _naCodes.contains(res.code)) setState(() => _execNA = true);
+      return;
+    }
+    if (result.applied || result.partial) {
+      widget.onChanged?.call(_r, 'executed');
+      if (result.applied) {
+        messenger?.showSnackBar(SnackBar(content: Text(_execMsg ?? tl('تمّ — وأُبلغ المشترك')), backgroundColor: AppColors.brand));
+      }
+    } else if (result.status == 'failed' || result.status == 'skipped') {
+      // لم يُنفَّذ — فحصٌ جديد تحت النتيجة (قد يعود الزرّ بعد سببٍ تغيّر)
+      unawaited(_runCheck());
+    }
   }
 
   Future<void> _act(String action, {String? reason}) async {
@@ -475,6 +693,270 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(R.md)),
         child: Text(text, style: AppType.label(color: fg).copyWith(height: 1.5)),
       );
+
+  // ── «تفعيل الآن»: اللوحة والأزرار ──
+
+  /// الزرّ ظاهر: فحصٌ سليم لطلبٍ مفتوح، ولا نتيجة «لم يتأكّد» قبله.
+  bool get _runnable => _execOn && !_checking && _check?.canRun == true && _exec?.unknown != true;
+
+  Widget _execLine(String level, String text) {
+    final warn = level == 'warn';
+    final color = warn ? AppColors.warningOnSoft : (level == 'ok' ? AppColors.success : AppColors.textMid);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Icon(warn ? LucideIcons.triangleAlert300 : (level == 'ok' ? LucideIcons.circleCheck300 : LucideIcons.info300), size: 15, color: color),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(renewAiText(text),
+              style: AppType.label(color: warn ? color : AppColors.textBody)
+                  .copyWith(height: 1.5, fontWeight: warn ? FontWeight.w600 : FontWeight.w400)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _execPanel({
+    required Key key,
+    required String title,
+    IconData icon = LucideIcons.shieldCheck300,
+    Color? bg,
+    required List<Widget> lines,
+    List<Widget> actions = const [],
+  }) =>
+      Container(
+        key: key,
+        width: double.infinity,
+        padding: const EdgeInsets.all(Sp.md),
+        decoration: BoxDecoration(color: bg ?? AppColors.surfaceSunken, borderRadius: BorderRadius.circular(R.md)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Icon(icon, size: 14, color: AppColors.textMid),
+            const SizedBox(width: 4),
+            Flexible(child: Text(title, style: AppType.micro(color: AppColors.textMid).copyWith(fontWeight: FontWeight.w600))),
+          ]),
+          const SizedBox(height: 2),
+          ...lines,
+          if (actions.isNotEmpty) ...[
+            const SizedBox(height: Sp.sm),
+            Wrap(spacing: Sp.sm, runSpacing: Sp.xs, children: actions),
+          ],
+        ]),
+      );
+
+  Widget _execAction(Key key, String label, IconData icon, VoidCallback? onTap) => TextButton.icon(
+        key: key,
+        onPressed: onTap,
+        icon: Icon(icon, size: 16),
+        label: Text(label),
+        style: TextButton.styleFrom(minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: Sp.sm)),
+      );
+
+  /// «أعد الفحص» — بعد «لم يتأكّد» تُطوى النتيجة ويقول الخادم الحال من يوميّته.
+  Widget _recheck({bool clearResult = false}) => _execAction(
+        const ValueKey('renew-exec-recheck'),
+        tl('أعد الفحص'),
+        LucideIcons.refreshCw300,
+        _busy != null || _checking
+            ? null
+            : () {
+                if (clearResult) setState(() => _exec = null);
+                unawaited(_runCheck());
+              },
+      );
+
+  /// «اشحن رصيدك»: بطاقة «شحن رصيد الصفحة» نفسها حين تظهر للصفحة (مفتوحة غير مقفلة) — ثمّ فحصٌ جديد.
+  bool get _topupOn {
+    final g = SelfDepositState.gate.value;
+    return SelfDepositState.visible && g != null && topupCardLock(g) == null;
+  }
+
+  Future<void> _openTopup() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => MergedSection.openOnly(title: tl('شحن رصيد الصفحة'), reason: 'merged.reason_topup'.trm(), child: const TopupScreen())));
+    if (mounted && _r.isOpen) unawaited(_runCheck());
+  }
+
+  Widget _resultPanel(RenewExecResult ex) {
+    final debt = _r.isDebt;
+    final msg = _execMsg ?? ex.message;
+    if (ex.applied) {
+      final by = _execBy;
+      return _execPanel(
+        key: const ValueKey('renew-exec-done'),
+        title: tl('تمّ التنفيذ'),
+        icon: LucideIcons.circleCheck300,
+        bg: AppColors.successSoftBg,
+        lines: [
+          _execLine('ok', msg ?? (debt ? tl('سُدِّد وأُبلغ المشترك') : tl('فُعّل وأُبلغ المشترك'))),
+          if (by != null) _execLine('ok', tl('سُجّل: {0}', [_payWord(by)])),
+        ],
+      );
+    }
+    if (ex.partial) {
+      return _execPanel(
+        key: const ValueKey('renew-exec-partial'),
+        title: tl('نُفّذ جزءٌ من الطلب'),
+        icon: LucideIcons.circleAlert300,
+        bg: AppColors.warningSoftBg,
+        lines: [_execLine('warn', msg ?? tl('فُعّل بعض الأشهر — فعّل الباقي قرب انتهاء الشهر الحاليّ'))],
+      );
+    }
+    if (ex.unknown) {
+      return _execPanel(
+        key: const ValueKey('renew-exec-unknown'),
+        title: debt ? tl('لم يتأكّد التسديد') : tl('لم يتأكّد التفعيل'),
+        icon: LucideIcons.triangleAlert300,
+        bg: AppColors.warningSoftBg,
+        lines: [
+          _execLine('warn', msg ?? tl('لم تردّ الشركة ردّاً واضحاً — قد يكون نُفّذ وقد لا يكون')),
+          _execLine(
+              'info',
+              debt
+                  ? tl('افتح صفحة المشترك وتأكّد من دينه قبل أيّ إعادة — حتى لا يُسجَّل مرّتين')
+                  : tl('افتح صفحة المشترك وتأكّد من تاريخ الانتهاء قبل أيّ إعادة — حتى لا يُخصم مرّتين')),
+        ],
+        actions: [if (_r.isOpen) _recheck(clearResult: true)],
+      );
+    }
+    return _execPanel(
+      key: ValueKey('renew-exec-${ex.status}'),
+      title: tl('لم يُنفَّذ'),
+      icon: LucideIcons.circleX300,
+      bg: ex.status == 'failed' ? AppColors.dangerSoftBg : null,
+      lines: [_execLine('warn', msg ?? tl('لم يُنفَّذ — لم يُخصم شيء'))],
+    );
+  }
+
+  /// لوحة الفحص (ونتيجة آخر تنفيذ فوقها) — بعد صورة التحويل وفحصها.
+  List<Widget> _execSection(RenewRequest r) {
+    if (!_execOn) return const [];
+    final out = <Widget>[];
+    final ex = _exec;
+    if (ex != null) out.addAll([const SizedBox(height: Sp.sm), _resultPanel(ex)]);
+    if (!r.isOpen) return out;
+    final debt = r.isDebt;
+    if (_checking) {
+      out.addAll([
+        const SizedBox(height: Sp.sm),
+        Row(key: const ValueKey('renew-exec-checking'), children: [
+          const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+          const SizedBox(width: Sp.sm),
+          Flexible(child: Text(debt ? tl('نفحص قبل التسديد…') : tl('نفحص قبل التفعيل…'), style: AppType.muted(color: AppColors.textMid))),
+        ]),
+      ]);
+      return out;
+    }
+    // بعد «لم يتأكّد» لا فحص تلقائيّ — «أعد الفحص» بلوحته يطويها ويسأل الخادم
+    if (ex != null && ex.unknown) return out;
+    final title = debt ? tl('فحص قبل التسديد') : tl('فحص قبل التفعيل');
+    final c = _check;
+    if (c == null) {
+      if (_checkError == null) return out;
+      return out
+        ..addAll([
+          const SizedBox(height: Sp.sm),
+          _execPanel(key: const ValueKey('renew-exec-error'), title: title, lines: [_execLine('warn', _checkError!)], actions: [_recheck()]),
+        ]);
+    }
+    final actions = <Widget>[
+      if (c.isBlocked && c.blockedCode != 'RENEW_STATE') _recheck(),
+      if (c.canRun && c.force && !c.isDebt && c.method != 'deposit' && _topupOn)
+        _execAction(const ValueKey('renew-exec-topup'), tl('اشحن رصيدك'), LucideIcons.wallet300, _busy != null ? null : _openTopup),
+    ];
+    return out
+      ..addAll([
+        const SizedBox(height: Sp.sm),
+        _execPanel(
+          key: ValueKey(c.isBlocked ? 'renew-exec-blocked' : 'renew-exec-check'),
+          title: title,
+          lines: [
+            if (c.isBlocked) _execLine('warn', c.blockedMessage ?? tl('لا يُنفَّذ من الطلب الآن — من صفحة المشترك')),
+            for (final l in c.lines) _execLine(l.level, l.text),
+          ],
+          actions: actions,
+        ),
+      ]);
+  }
+
+  Widget _primaryButton(Key key, String label, IconData icon, VoidCallback? onTap, {bool busy = false}) => SizedBox(
+        height: H.button,
+        child: FilledButton.icon(
+          key: key,
+          onPressed: onTap,
+          icon: busy
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
+              : Icon(icon, size: 18),
+          label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.brand,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
+          ),
+        ),
+      );
+
+  /// الأزرار: «تفعيل الآن» (أو «بالكارت» / «رغم ذلك» / «تسديد الآن») مكان «قبول» حين يصحّ الفحص؛ وإلّا كما كانت. «تمّ التفعيل»
+  /// يصير «فعّلته بنفسي» مع الميزة (التفعيل من هنا هو الأصل).
+  List<Widget> _actionButtons(RenewRequest r) {
+    if (widget.readOnlyCompany != null || !r.isOpen) return const [];
+    final exec = _execOn;
+    final c = _check;
+    final out = <Widget>[];
+    if (_runnable) {
+      final label = c!.isDebt
+          ? tl('تسديد الآن')
+          : c.force
+              ? tl('تفعيل رغم ذلك')
+              : c.method == 'card'
+                  ? tl('تفعيل الآن بالكارت')
+                  : tl('تفعيل الآن');
+      out.add(_primaryButton(const ValueKey('renew-exec'), label, c.isDebt ? LucideIcons.wallet300 : LucideIcons.zap300,
+          _busy != null ? null : _execute,
+          busy: _busy == 'exec'));
+    } else if (exec && _exec?.unknown == true && widget.onOpenSubscriber != null) {
+      out.add(_primaryButton(const ValueKey('renew-exec-open-subscriber'), tl('صفحة المشترك'), LucideIcons.userRound300, widget.onOpenSubscriber));
+    } else if (r.isPending && !(exec && _checking)) {
+      out.add(_primaryButton(const ValueKey('renew-accept'), tl('قبول'), LucideIcons.check300, _busy != null ? null : () => _act('accept'),
+          busy: _busy == 'accept'));
+    }
+    if (out.isNotEmpty) out.add(const SizedBox(height: Sp.sm));
+    final doneLabel = exec ? (r.isDebt ? tl('سدّدته بنفسي') : tl('فعّلته بنفسي')) : (r.isDebt ? tl('تمّ التسديد') : tl('تمّ التفعيل'));
+    out.add(Row(children: [
+      Expanded(
+        child: SizedBox(
+          height: 46,
+          child: OutlinedButton.icon(
+            key: const ValueKey('renew-done'),
+            onPressed: _busy != null ? null : _done,
+            icon: const Icon(LucideIcons.circleCheck300, size: 17),
+            // ٣٢٠ بخطّ ×١.٢: يصغر قليلاً ولا يُقصّ («فعّلته بنفسي» كاملةً)
+            label: FittedBox(fit: BoxFit.scaleDown, child: Text(doneLabel, maxLines: 1)),
+            style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button))),
+          ),
+        ),
+      ),
+      const SizedBox(width: Sp.sm),
+      Expanded(
+        child: SizedBox(
+          height: 46,
+          child: OutlinedButton.icon(
+            key: const ValueKey('renew-reject'),
+            onPressed: _busy != null ? null : _reject,
+            icon: Icon(LucideIcons.circleX300, size: 17, color: AppColors.error),
+            label: Text(tl('رفض'), style: TextStyle(color: AppColors.error)),
+            style: OutlinedButton.styleFrom(
+              side: BorderSide(color: AppColors.dangerSoftBorder),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
+            ),
+          ),
+        ),
+      ),
+    ]));
+    return out;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -625,7 +1107,9 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
           ]),
         ),
       ],
-      if (r.status == 'accepted') ...[
+      ..._execSection(r),
+      // «تفعيل الآن» يقول التالي بلوحته: الزرّ نفسه، أو نتيجته، أو «الباقي قرب الانتهاء» (طلبٌ محجوزٌ لا يُكشف تلقائيّاً)
+      if (r.status == 'accepted' && !_runnable && _exec == null && !(_execOn && _check?.blockedCode == 'EXEC_PARTIAL_WAIT')) ...[
         const SizedBox(height: Sp.md),
         _note(AppColors.infoSoftBg, AppColors.info,
             r.isDebt
@@ -634,16 +1118,21 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
                     ? tl('قبلته{0} — فعّله بالآجل من صفحة المشترك، ويُبلَّغ تلقائيّاً «تم تفعيل اشتراكك بنجاح».', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])
                     : tl('قبلته{0} — جدّد اشتراكه من صفحة المشترك، ويُبلَّغ تلقائيّاً «تم تفعيل اشتراكك بنجاح».', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])),
       ],
-      if (r.status == 'done') ...[
+      // نُفّذ الآن من هنا ⇒ لوحة «تمّ التنفيذ» تقوله (لا سطران بالمعنى نفسه)
+      if (r.status == 'done' && _exec?.applied != true) ...[
         const SizedBox(height: Sp.md),
         _note(AppColors.successSoftBg, AppColors.success,
             r.isDebt
                 ? (r.doneSource == 'detected'
                     ? tl('سُجّل تسديد{0} وأُبلغ تلقائيّاً', [r.paidAmount != null ? ' ${iso('$kCurrencyCode ${formatIQD(r.paidAmount!)}')}' : tl('ه')])
-                    : tl('أُبلغ بالتسديد{0}', [r.decidedBy != null ? ' (${r.decidedBy})' : '']))
+                    : r.doneSource == 'executed'
+                        ? tl('سُدّد من الطلب{0} وأُبلغ المشترك', [r.paidAmount != null ? ' ${iso('$kCurrencyCode ${formatIQD(r.paidAmount!)}')}' : ''])
+                        : tl('أُبلغ بالتسديد{0}', [r.decidedBy != null ? ' (${r.decidedBy})' : '']))
                 : r.doneSource == 'detected'
                     ? tl('فُعّل اشتراكه وأُبلغ تلقائيّاً')
-                    : tl('أُبلغ بالتفعيل{0}', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])),
+                    : r.doneSource == 'executed'
+                        ? tl('فُعّل من الطلب وأُبلغ المشترك{0}', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])
+                        : tl('أُبلغ بالتفعيل{0}', [r.decidedBy != null ? ' (${r.decidedBy})' : ''])),
       ],
       if (r.status == 'rejected') ...[
         const SizedBox(height: Sp.md),
@@ -661,56 +1150,9 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       if (widget.readOnlyCompany != null)
         _note(AppColors.warningSoftBg, AppTone.warning.onSoft,
             tl('«{0}» للعرض هنا — القبول والرفض و«تمّ التفعيل» من صفحتها (بدّل إليها)', [widget.readOnlyCompany])),
-      if (r.isPending && widget.readOnlyCompany == null)
-        SizedBox(
-          height: H.button,
-          child: FilledButton.icon(
-            key: const ValueKey('renew-accept'),
-            onPressed: _busy != null ? null : () => _act('accept'),
-            icon: _busy == 'accept'
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.onBrand))
-                : const Icon(LucideIcons.check300, size: 18),
-            label: Text(tl('قبول')),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.brand,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
-            ),
-          ),
-        ),
-      if (r.isOpen && widget.readOnlyCompany == null) ...[
-        if (r.isPending) const SizedBox(height: Sp.sm),
-        Row(children: [
-          Expanded(
-            child: SizedBox(
-              height: 46,
-              child: OutlinedButton.icon(
-                key: const ValueKey('renew-done'),
-                onPressed: _busy != null ? null : _done,
-                icon: const Icon(LucideIcons.circleCheck300, size: 17),
-                label: Text(r.isDebt ? tl('تمّ التسديد') : tl('تمّ التفعيل')),
-                style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button))),
-              ),
-            ),
-          ),
-          const SizedBox(width: Sp.sm),
-          Expanded(
-            child: SizedBox(
-              height: 46,
-              child: OutlinedButton.icon(
-                key: const ValueKey('renew-reject'),
-                onPressed: _busy != null ? null : _reject,
-                icon: Icon(LucideIcons.circleX300, size: 17, color: AppColors.error),
-                label: Text(tl('رفض'), style: TextStyle(color: AppColors.error)),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: AppColors.dangerSoftBorder),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
-                ),
-              ),
-            ),
-          ),
-        ]),
-      ],
-      if (widget.onOpenSubscriber != null && widget.readOnlyCompany == null) ...[
+      ..._actionButtons(r),
+      // «لم يتأكّد» ⇒ «صفحة المشترك» هي الزرّ الأوّل فوق — لا مرّتين
+      if (widget.onOpenSubscriber != null && widget.readOnlyCompany == null && !(_execOn && r.isOpen && _exec?.unknown == true)) ...[
         const SizedBox(height: Sp.xs),
         TextButton.icon(
           key: const ValueKey('renew-open-subscriber'),
@@ -845,6 +1287,8 @@ Future<void> openRenewSubscriber(BuildContext context, RenewRequest r, {String? 
 /// وبعد «قبول» تبقى (التالي: صفحته للتجديد). [openCompany]: طلب الشركة المفتوحة صراحةً ([RenewRequestDetails.openCompany]).
 Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request,
     {String? readOnlyCompany, bool openCompany = false, String? companyKey}) {
+  // «تفعيل الآن» للصفحة المفتوحة ⇒ العنوان الفرعيّ يقول «فعّل/سدّد» لا «اقبل»
+  final exec = RenewRequestsState.gate.value?.access.exec == true && companyKey == null && readOnlyCompany == null && request.isOpen;
   return showAppSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
@@ -855,7 +1299,15 @@ Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request,
       header: SheetHeaderBar(
         icon: request.isDebt ? LucideIcons.wallet300 : request.isCredit ? LucideIcons.handCoins300 : LucideIcons.inbox300,
         title: request.isDebt ? tl('طلب تسديد دين') : request.isCredit ? tl('طلب تفعيل بالآجل') : tl('طلب تجديد اشتراك'),
-        subtitle: request.isCredit ? tl('بلا تحويل — اقبل وفعّله بالآجل، يُبلَّغ المشترك فوراً') : tl('راجع صورة التحويل ثمّ اقبل — يُبلَّغ المشترك فوراً'),
+        subtitle: exec
+            ? (request.isCredit
+                ? tl('بلا تحويل — فعّله بالآجل، يُبلَّغ المشترك فوراً')
+                : request.isDebt
+                    ? tl('راجع صورة التحويل ثمّ سدّد — يُبلَّغ المشترك فوراً')
+                    : tl('راجع صورة التحويل ثمّ فعّل — يُبلَّغ المشترك فوراً'))
+            : request.isCredit
+                ? tl('بلا تحويل — اقبل وفعّله بالآجل، يُبلَّغ المشترك فوراً')
+                : tl('راجع صورة التحويل ثمّ اقبل — يُبلَّغ المشترك فوراً'),
         onClose: () => Navigator.of(ctx).pop(),
       ),
       body: RenewRequestDetails(
@@ -865,7 +1317,8 @@ Future<void> showRenewRequestSheet(BuildContext context, RenewRequest request,
         openCompany: openCompany,
         companyKey: companyKey,
         onChanged: (r, action) {
-          if (action != 'accept' && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
+          // «تفعيل الآن» يبقى مفتوحاً على نتيجته («تمّ التنفيذ» أو الجزئيّ) — التالي منه صفحة المشترك
+          if (action != 'accept' && action != 'executed' && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
         },
         onOpenSubscriber: () {
           final nav = Navigator.of(ctx);

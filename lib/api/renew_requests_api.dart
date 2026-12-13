@@ -189,6 +189,165 @@ class RenewAi {
   }
 }
 
+/// سطور الخادم (warn · ok · info) بنصٍّ عربيٍّ جاهز — بحدٍّ للعدد والطول.
+List<({String level, String text})> _lines(Object? raw, {int max = 8, int cut = 220}) {
+  final out = <({String level, String text})>[];
+  if (raw is! List) return out;
+  for (final l in raw) {
+    if (l is! Map) continue;
+    final lv = _str(l['level']);
+    final tx = _str(l['text']);
+    if (lv == null || tx == null || !const {'warn', 'ok', 'info'}.contains(lv)) continue;
+    out.add((level: lv, text: tx.length > cut ? tx.substring(0, cut) : tx));
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/// «تفعيل الآن» (١٣ ديسمبر — server/renewExec.js): فحص الخادم قبل التنفيذ — الرصيد · الكارت · السعر · طريقة التسجيل، بسطورٍ
+/// جاهزة. [blockedCode] = لا تنفيذ من الطلب (باقةٌ أخرى، كلمة الإيداع، لا دين، تنفيذٌ سابق لم يتأكّد، الباقي قرب الانتهاء…) وسببه
+/// [blockedMessage]. [force] = الرصيد لا يكفي ولا كارت ⇒ «تفعيل رغم ذلك» صراحةً. [expect] يُعاد للخادم كما جاء — أيّ تغيّرٍ بعده
+/// يردّه الخادم بفحصٍ جديد (PRECHECK_CHANGED) بلا تنفيذ.
+class RenewCheck {
+  const RenewCheck({
+    required this.kind,
+    required this.ok,
+    this.force = false,
+    this.blockedCode,
+    this.blockedMessage,
+    this.method,
+    this.months,
+    this.remaining,
+    this.done,
+    this.price,
+    this.need,
+    this.balance,
+    this.cardsAvailable,
+    this.payType,
+    this.payVia,
+    this.creditFee,
+    this.amount,
+    this.payAll = false,
+    this.debtNow,
+    this.lines = const [],
+    this.expect,
+  });
+
+  /// renew · debt
+  final String kind;
+  final bool ok;
+  final bool force;
+  final String? blockedCode;
+  final String? blockedMessage;
+
+  /// credit (الرصيد) · card · deposit (ايرث لنك) · pay (تسديد)
+  final String? method;
+  final int? months;
+  final int? remaining;
+  final int? done;
+  final int? price;
+  final int? need;
+  final int? balance;
+  final int? cardsAvailable;
+
+  /// cash · non-cash (بالآجل)
+  final String? payType;
+
+  /// cash · zaincash · master · other («الحوالات»)
+  final String? payVia;
+  final int? creditFee;
+
+  /// التسديد: ما يُسدَّد، و«كامل دينه»، ودينه الآن.
+  final int? amount;
+  final bool payAll;
+  final int? debtNow;
+  final List<({String level, String text})> lines;
+  final Map<String, dynamic>? expect;
+
+  bool get isDebt => kind == 'debt';
+  bool get isBlocked => blockedCode != null || !ok;
+
+  /// يُنفَّذ من الطلب: الفحص سليمٌ وله expect.
+  bool get canRun => ok && blockedCode == null && expect != null;
+
+  static RenewCheck? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final kind = j['kind'] == 'debt' ? 'debt' : (j['kind'] == 'renew' ? 'renew' : null);
+    if (kind == null) return null;
+    final b = j['blocked'];
+    final pay = j['pay'];
+    final cards = j['cards'];
+    final ex = j['expect'];
+    return RenewCheck(
+      kind: kind,
+      ok: j['ok'] == true,
+      force: j['force'] == true,
+      blockedCode: b is Map ? (_str(b['code']) ?? 'EXEC_BLOCKED') : null,
+      blockedMessage: b is Map ? _str(b['message']) : null,
+      method: _str(j['method']),
+      months: _int(j['months']),
+      remaining: _int(j['remaining']),
+      done: _int(j['done']),
+      price: _int(j['price']),
+      need: _int(j['need']),
+      balance: _int(j['balance']),
+      cardsAvailable: cards is Map ? _int(cards['available']) : null,
+      payType: pay is Map ? _str(pay['type']) : null,
+      payVia: pay is Map ? _str(pay['via']) : null,
+      creditFee: pay is Map && (_int(pay['credit_fee']) ?? 0) > 0 ? _int(pay['credit_fee']) : null,
+      amount: _int(j['amount']),
+      payAll: j['pay_all'] == true,
+      debtNow: _int(j['debt_now']),
+      lines: _lines(j['lines']),
+      expect: ex is Map ? Map<String, dynamic>.from(ex) : null,
+    );
+  }
+}
+
+/// نتيجة «تفعيل الآن»: applied (تمّ — الطلب «تمّ» وأُبلغ المشترك) · partial (بعض الأشهر — الطلب مقبول) · failed (لم يُنفَّذ — لا خصم) ·
+/// unknown (لم يتأكّد — قد يكون نُفّذ؛ لا إعادة قبل التأكّد) · skipped (عمليّةٌ أخرى/تكرار — لا شيء الآن).
+class RenewExecResult {
+  const RenewExecResult({required this.status, this.code, this.message, this.done, this.months, this.paid});
+  final String status;
+  final String? code;
+  final String? message;
+  final int? done;
+  final int? months;
+  final int? paid;
+
+  bool get applied => status == 'applied';
+  bool get partial => status == 'partial';
+  bool get unknown => status == 'unknown';
+
+  /// تغيّر المشترك (أو قد يكون تغيّر) ⇒ القوائم تُقرأ من جديد.
+  bool get touched => applied || partial || unknown;
+
+  static RenewExecResult? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final st = _str(j['status']);
+    if (st == null || !const {'applied', 'partial', 'failed', 'unknown', 'skipped'}.contains(st)) return null;
+    return RenewExecResult(
+      status: st,
+      code: _str(j['code']),
+      message: _str(j['message']),
+      done: _int(j['done']),
+      months: _int(j['months']),
+      paid: _int(j['paid']),
+    );
+  }
+}
+
+/// ردّ «تفعيل الآن»: [result] حين نُفّذ (أو حاول)؛ [check] حين ردّه الخادم قبل أيّ نداء مال بفحصٍ جديد (تغيّر شيءٌ، أو «رغم ذلك»
+/// مطلوب، أو محجوب)؛ وإلّا [code]/[message] وحدهما.
+typedef RenewExecReply = ({
+  bool ok,
+  String? code,
+  String? message,
+  RenewExecResult? result,
+  RenewCheck? check,
+  RenewRequest? request,
+});
+
 /// ما يملكه المستخدم من الميزة — يُقرأ لكلّ مستخدمٍ للحساب (الموظّف بلا صلاحيّة يرى القسم مقفلاً لا مخفيّاً).
 class RenewAccess {
   const RenewAccess({
@@ -217,7 +376,11 @@ class RenewAccess {
     this.masterQr,
     this.zaincashQrOnly = false,
     this.masterQrOnly = false,
+    this.exec = false,
   });
+
+  /// «تفعيل الآن» (١٣ ديسمبر — المفتاح renew_exec): الخادم ينفّذ التفعيل/التسديد من الطلب بعد فحصه — لصفحة الجلسة المفتوحة وحدها.
+  final bool exec;
 
   /// «يتبع الرئيسي» (١٠ ديسمبر — الخادم 0430e9e4): [creditOwn] = قرّر «بالآجل» بنفسه؛ [creditParent] = الوكيل الذي يتبعه حين لم يقرّر
   /// (يوزره)؛ [creditFollows] = يتبعه الآن (قيم «بالآجل» أعلاه قيم الوكيل كما يراها مشتركوه)؛ [subPages] = مدراؤه الفرعيّون بإعدادٍ خاصّ.
@@ -294,6 +457,7 @@ class RenewAccess {
         masterQr: payQrUrl(j['master_qr']),
         zaincashQrOnly: j['zaincash_show'] == 'qr',
         masterQrOnly: j['master_show'] == 'qr',
+        exec: j['exec'] == true,
       );
 }
 
@@ -435,6 +599,61 @@ class RenewRequestsApi {
       return (ok: false, message: _msg(d) ?? 'تعذّر الآن — حاول مرّة ثانية', request: req);
     } catch (e) {
       return (ok: false, message: e is DioException ? _msg(e.response?.data) ?? 'تعذّر الاتصال' : 'تعذّر الآن', request: null);
+    }
+  }
+
+  /// «تفعيل الآن» (١٣ ديسمبر): فحص الخادم الطازج (قراءةٌ وحدها — لا مال). check = null ⇒ [code]/[message] (الميزة غير مفتوحة،
+  /// شركةٌ غير مدعومة، تعذّر الفحص…).
+  static Future<({RenewCheck? check, RenewRequest? request, String? code, String? message})> precheck(int id) async {
+    try {
+      final r = await ApiClient.dio.get<Map<String, dynamic>>('/api/v2/portal/renew-requests/$id/precheck',
+          // قراءة بيانات التفعيل من الساس (والرصيد والكارتات) قد تطول على ساسٍ بطيء
+          options: Options(receiveTimeout: const Duration(seconds: 60)));
+      final d = r.data;
+      final check = RenewCheck.fromJson(d?['check']);
+      if (r.statusCode == 200 && d?['success'] == true && check != null) {
+        return (check: check, request: RenewRequest.fromJson(d?['request']), code: null, message: null);
+      }
+      return (check: null, request: null, code: _str(d?['code']), message: _msg(d) ?? 'تعذّر الفحص الآن — أعد المحاولة');
+    } catch (e) {
+      final d = e is DioException ? e.response?.data : null;
+      return (check: null, request: null, code: d is Map ? _str(d['code']) : null, message: _msg(d) ?? 'تعذّر الفحص الآن — تأكّد من الاتصال وأعد المحاولة');
+    }
+  }
+
+  static const _unsureText = 'تعذّر التأكّد من النتيجة — افتح صفحة المشترك وتأكّد قبل أيّ إعادة';
+
+  /// «تفعيل الآن» / «تسديد الآن»: [expect] كما جاء بالفحص الذي رآه الوكيل، و[force] لـ«رغم ذلك». بلا ردٍّ مفهوم (مهلة، انقطاع،
+  /// 5xx) ⇒ «لم يتأكّد» (unknown) لا «فشل» — قد يكون نُفّذ؛ الفحص التالي يقول الحقيقة من يوميّة الخادم.
+  static Future<RenewExecReply> execute(int id, Map<String, dynamic> expect, {bool force = false}) async {
+    RenewExecReply parse(Object? raw, int? status) {
+      final d = raw is Map ? raw : null;
+      final result = RenewExecResult.fromJson(d?['result']);
+      final check = RenewCheck.fromJson(d?['check']);
+      final req = RenewRequest.fromJson(d?['request']);
+      final ok = status == 200 && d?['success'] == true && result != null && (result.applied || result.partial);
+      if (d == null || (status != null && status >= 500)) {
+        return (ok: false, code: 'EXEC_UNSURE', message: _unsureText, result: const RenewExecResult(status: 'unknown', code: 'EXEC_UNSURE', message: _unsureText), check: null, request: null);
+      }
+      return (ok: ok, code: _str(d['code']), message: _msg(d) ?? result?.message, result: result, check: check, request: req);
+    }
+
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('/api/v2/portal/renew-requests/$id/execute',
+          data: {'expect': expect, if (force) 'force': true},
+          // عدّة أشهر = تفعيلٌ وقراءةٌ لكلّ شهر على ساس الشركة — لا تُقطع النتيجة قبل وصولها
+          options: Options(receiveTimeout: const Duration(minutes: 4), sendTimeout: const Duration(seconds: 30)));
+      final reply = parse(r.data, r.statusCode);
+      // ردٌّ بلا نتيجةٍ ولا فحصٍ ولا رمز (خادمٌ أقدم، ردٌّ مشوّه) ⇒ لا نحكم: لم يتأكّد
+      if (!reply.ok && reply.result == null && reply.check == null && reply.code == null) {
+        return (ok: false, code: 'EXEC_UNSURE', message: _unsureText, result: const RenewExecResult(status: 'unknown', code: 'EXEC_UNSURE', message: _unsureText), check: null, request: null);
+      }
+      return reply;
+    } catch (e) {
+      final resp = e is DioException ? e.response : null;
+      if (resp != null && resp.data is Map && (resp.statusCode ?? 0) < 500) return parse(resp.data, resp.statusCode);
+      if (kDebugMode) debugPrint('⚠️ renew execute: $e');
+      return (ok: false, code: 'EXEC_UNSURE', message: _unsureText, result: const RenewExecResult(status: 'unknown', code: 'EXEC_UNSURE', message: _unsureText), check: null, request: null);
     }
   }
 
