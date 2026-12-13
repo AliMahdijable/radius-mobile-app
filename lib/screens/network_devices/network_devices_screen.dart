@@ -25,6 +25,7 @@ import '../../theme/spacing.dart';
 import '../../widgets/skeleton.dart';
 import 'agent_alerts_screen.dart';
 import 'bulk_scan_screen.dart';
+import 'device_names_screen.dart';
 import 'device_alerts_screen.dart';
 import 'device_sort.dart';
 import 'devices_filters.dart';
@@ -620,6 +621,22 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
   ///
   /// يُشغَّل بضغطة مطوّلة على زرّ التحديث. مرّةً واحدة تكفي: الطراز
   /// يُكتب في قاعدة البيانات فتظهر الصور بعدها بلا إعادة كشف.
+  /// «تحديث الأسماء من الأجهزة»: شاشة مراجعة تقرأ اسم كلّ جهازٍ من الجهاز ([DeviceNamesScreen]) — أجهزة الشركة المفتوحة وحدها
+  /// (الكتابة لها)؛ تحديثٌ ⇒ القائمة من الخادم.
+  Future<void> _openNames() async {
+    if (!Perms.has('devices.manage')) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tl('تحديث الأسماء يحتاج صلاحيّة إدارة الأجهزة')),
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => DeviceNamesScreen(devices: List.of(_mine))),
+    );
+    if (changed == true && mounted) await _refresh();
+  }
+
   Future<void> _detectModels() async {
     if (_detecting) return;
     setState(() => _detecting = true);
@@ -1841,6 +1858,8 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                       _pickSort();
                     case 'detect':
                       _detectModels();
+                    case 'names':
+                      _openNames();
                   }
                 },
                 itemBuilder: (_) => [
@@ -1871,6 +1890,10 @@ class _NetworkDevicesScreenState extends State<NetworkDevicesScreen>
                   if (_mine.any(DetectedModel.needsDetection))
                     _menuItem('detect', LucideIcons.scanSearch300,
                         tl('كشف طُرُز الأجهزة')),
+                  // ١٣ ديسمبر (المالك: «اي سوي زر يحدّث أسماء الأجهزة القديمة»): مقفلٌ لا مخفيّ لمن لا يدير الأجهزة.
+                  if (_mine.isNotEmpty)
+                    _menuItem('names', Perms.has('devices.manage') ? LucideIcons.tag300 : LucideIcons.lock300,
+                        _merged ? tl('تحديث الأسماء من الأجهزة · {0}', [_openName()]) : tl('تحديث الأسماء من الأجهزة')),
                 ],
                 child: content,
               ),
