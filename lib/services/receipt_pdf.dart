@@ -232,7 +232,8 @@ class ReceiptPdf {
     PdfPageFormat? paper,
     bool? compress,
   }) async {
-    final th = theme ?? await PdfFonts.theme();
+    // «سعر الباقة» لا «سعرالباقة» (١٣ ديسمبر): خطّ الوصل يضع كلّ كلمةٍ بمسافتها ([spacedTheme]).
+    final th = spacedTheme(theme ?? await PdfFonts.theme());
     final look = d.look;
     const mm = PdfPageFormat.mm;
     final requested = a4
@@ -286,6 +287,60 @@ class ReceiptPdf {
       return render(false);
     }
   }
+}
+
+/// «سعر الباقة» لا «سعرالباقة» (١٣ ديسمبر ٢٠٢٦ — المالك: «صلّح «سعر الباقة» بالوصل هم»): مكتبة PDF (pdf 3.12، `_Line.realign`)
+/// تضع الكلمة في السطر العربيّ (RTL) بعرض رسم حروفها (`metrics.width` = الحبر) لا بمسافتها (`advanceWidth`)، فالكلمة التي يتجاوز
+/// رسمها مسافتها — ذيل «ر» و«ن» يساراً، رأس «ك» يميناً — تُزاح بقدر تجاوزها فتلتصق بما بعدها («سعرالباقة»، «دينارعراقي»،
+/// «كانونالأول»، «كتابالأول»). خطّ الوصل يقيس كلّ كلمةٍ بمسافتها وحدها (يسار ٠ ويمين = المسافة) فتوضع كما يضعها المتصفّح؛ الحروف
+/// نفسها لا تتغيّر. للوصل وحده (التقارير والكشوف بخطّها كما هي).
+class _AdvanceTtfFont extends pw.TtfFont {
+  _AdvanceTtfFont(super.data, {super.protect});
+
+  @override
+  PdfFont buildFont(PdfDocument pdfDocument) => _AdvancePdfTtfFont(pdfDocument, data, protect: protect);
+}
+
+class _AdvancePdfTtfFont extends PdfTtfFont {
+  _AdvancePdfTtfFont(super.pdfDocument, super.bytes, {super.protect});
+
+  @override
+  PdfFontMetrics stringMetrics(String s, {double letterSpacing = 0}) {
+    final m = super.stringMetrics(s, letterSpacing: letterSpacing);
+    return PdfFontMetrics(
+      left: 0,
+      top: m.top,
+      right: m.advanceWidth,
+      bottom: m.bottom,
+      ascent: m.ascent,
+      descent: m.descent,
+      advanceWidth: m.advanceWidth,
+      leftBearing: 0,
+    );
+  }
+}
+
+final Expando<pw.ThemeData> _spaced = Expando('receipt-spaced-theme');
+
+/// ثيم الوصل: الخطوط نفسها تقيس الكلمة بمسافتها ([_AdvanceTtfFont]) — يُبنى مرّةً لكلّ ثيم. خطٌّ غير TTF يبقى كما هو.
+@visibleForTesting
+pw.ThemeData spacedTheme(pw.ThemeData th) {
+  final hit = _spaced[th];
+  if (hit != null) return hit;
+  final s = th.defaultTextStyle;
+  pw.Font? wrap(pw.Font? f) => f is _AdvanceTtfFont || f is! pw.TtfFont ? f : _AdvanceTtfFont(f.data, protect: f.protect);
+  final base = s.fontNormal ?? s.font;
+  if (base is! pw.TtfFont) return th;
+  final out = pw.ThemeData.withFont(
+    base: wrap(base),
+    bold: wrap(s.fontBold),
+    italic: wrap(s.fontItalic),
+    boldItalic: wrap(s.fontBoldItalic),
+    fontFallback: s.fontFallback,
+  );
+  _spaced[th] = out;
+  _spaced[out] = out;
+  return out;
 }
 
 /// زوايا بطاقة A4 (نقطة PDF) — ورقٌ مطبوع خارج توكنات الواجهة.
@@ -455,7 +510,7 @@ class _Body {
               : pw.Text('#${d.receiptId}', textDirection: pw.TextDirection.ltr, style: style),
         if (d.look.showDateTime)
           atWords
-              ? pw.Flexible(child: pw.Text(ReceiptV2Body.gaps(at), textAlign: both ? pw.TextAlign.left : pw.TextAlign.center, style: style))
+              ? pw.Flexible(child: pw.Text(at, textAlign: both ? pw.TextAlign.left : pw.TextAlign.center, style: style))
               : pw.Text(at, textDirection: pw.TextDirection.ltr, style: style),
       ],
     );
@@ -563,15 +618,13 @@ class _Body {
 
   /// التسمية يميناً والقيمة يساراً. [balance] يلوّن الرصيد في A4 (دين أحمر، رصيد أخضر).
   /// [date] قيمةٌ هي تاريخ («تاريخ الانتهاء»): بصيغة رسائل الوكيل ([ReceiptDoc.dated])، و«بالكلمات» عربيّةٌ ⇒ سطرٌ RTL لا LTR.
-  /// وصلٌ صاغه اختيار الوكيل: «دينار عراقي» والأشهر بمسافتين ([ReceiptV2Body.gaps]) — غيره كما كان بايتاً ببايت.
   pw.Widget _row(String label, String value, {bool bold = false, bool ltr = false, num? balance, bool date = false}) {
     var color = PdfColors.black;
     if (a4 && balance != null && balance != 0) {
       color = balance < 0 ? const PdfColor.fromInt(0xFFDC2626) : const PdfColor.fromInt(0xFF059669);
     }
-    var v = _p(date ? d.dated(value) : value);
+    final v = _p(date ? d.dated(value) : value);
     final words = date && hasWordsDate(v);
-    if (receiptFormatted(d.look.msgFormat)) v = ReceiptV2Body.gaps(v);
     final valueStyle = pw.TextStyle(
       fontSize: _value,
       color: color,

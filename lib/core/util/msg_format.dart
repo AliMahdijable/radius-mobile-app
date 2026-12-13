@@ -166,9 +166,6 @@ String receiptDateText(String s, MsgFormat? f) {
 /// نصّ الوصل بصيغتَي الوكيل: «دينار عراقي» ([receiptCurrencyText]) والتواريخ ([receiptDateText]).
 String receiptFormatText(String s, MsgFormat? f) => receiptDateText(receiptCurrencyText(s, f), f);
 
-/// الوصل صاغه اختيار الوكيل («دينار عراقي» أو صيغة تاريخ) — IQD وحدها لا تغيّر الوصل.
-bool receiptFormatted(MsgFormat? f) => f != null && (f.dinar || MsgFormat.normDate(f.date) != null);
-
 final _reWordsDate = RegExp(
   '(?:${_weekdays.join('|')}) \\d{1,2} (?:${_months.map((m) => m.replaceAll(' ', r'\s+')).join('|')}) 20\\d{2}',
 );

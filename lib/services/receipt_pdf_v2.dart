@@ -124,23 +124,14 @@ class ReceiptV2Body {
   /// ما يُرسم: بلا تشكيل (مكتبة PDF لا تضعه في موضعه) ولا رموزٍ تعبيريّة (خطّ الطباعة بلاها) — المحلِّل يُبقيهما.
   static String drawn(String s) => ReceiptPdf.plain(s).replaceAll(_emoji, '').replaceAll(RegExp(r'[ \t]{2,}'), ' ');
 
-  static final RegExp _tightPairs = RegExp('(دينار|كانون|تشرين) (عراقي|الأول|الثاني)');
-
-  /// «دينار عراقي» والأشهر ذات الكلمتين بمسافتين (١٣ ديسمبر): مكتبة PDF لا تطبّق مسافات الخطّ (GPOS) فذيل «ر» و«ن» يلامس الكلمة
-  /// التالية («دينارعراقي»، «كانونالأول»). للوصل الذي صاغه اختيار الوكيل وحده ([receiptFormatted]) — غيره كما كان بايتاً ببايت.
-  static String gaps(String s) => s.contains(' ') ? s.replaceAllMapped(_tightPairs, (m) => '${m[1]}  ${m[2]}') : s;
-
   static final RegExp _digitsOnly = RegExp(r'^[0-9:]+$');
 
   /// تاريخٌ «بالكلمات» وكلّ مقاطعه اللاتينيّة أرقامٌ مفردة («13»، «2026»، «21:20») ⇒ سطرٌ RTL واحد يرسمه صحيحاً؛ المقاطع تفصل
   /// الفارزة عن سنتها («2026 ،21:20»). غيره (رقم وصلٍ «No. 00012» بجانبه مثلاً) ⇒ المقاطع كما كانت.
   static bool plainWords(String t) => hasWordsDate(t) && _latinRun.allMatches(t).every((m) => _digitsOnly.hasMatch(m[0]!));
 
-  /// النصّ كما يُرسم بصيغتَي الوكيل («شكل المبالغ والتاريخ»): «دينار عراقي» والتواريخ، ومسافتا [gaps]. لم يختر ⇒ [drawn] وحده.
-  static String formatted(String raw, MsgFormat? f) {
-    final t = drawn(receiptFormatText(raw, f));
-    return receiptFormatted(f) ? gaps(t) : t;
-  }
+  /// النصّ كما يُرسم بصيغتَي الوكيل («شكل المبالغ والتاريخ»): «دينار عراقي» والتواريخ. لم يختر ⇒ [drawn] وحده.
+  static String formatted(String raw, MsgFormat? f) => drawn(receiptFormatText(raw, f));
 
   static final RegExp _arabic = RegExp('[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]');
 
