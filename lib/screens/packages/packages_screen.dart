@@ -71,6 +71,13 @@ class _PackagesScreenState extends State<PackagesScreen> {
   final Map<int, int> _priceEdits = {};
   final Map<int, TextEditingController> _userPriceCtrl = {};
   final Map<int, TextEditingController> _priceCtrl = {};
+
+  /// «سعر شرائك» (١٣ ديسمبر — server/agentPackageCosts.js): ما يدفعه المدير فعلاً لكارت الباقة (مثلاً 25,000 والشركة تكتب 17,500)
+  /// ⇒ كلفة تفعيلاته الجديدة بصافي الربح. خانةٌ اختياريّة لصفحته وحده — الخادم يرسل `agent_cost` لها وحدها. المفتاح موجود = عُدِّل،
+  /// وقيمته null = فارغ (يعود سعر الشركة).
+  final Map<int, int?> _agentEdits = {};
+  final Map<int, TextEditingController> _agentCtrl = {};
+  bool get _agentOn => _packages.any((p) => p.agentCostOn);
   bool _loading = true;
   bool _saving = false;
   int? _myManagerId;
@@ -108,6 +115,9 @@ class _PackagesScreenState extends State<PackagesScreen> {
       c.dispose();
     }
     for (final c in _priceCtrl.values) {
+      c.dispose();
+    }
+    for (final c in _agentCtrl.values) {
       c.dispose();
     }
     super.dispose();
@@ -188,7 +198,9 @@ class _PackagesScreenState extends State<PackagesScreen> {
       _packages = pkgs;
       _userPriceEdits.clear();
       _priceEdits.clear();
+      _agentEdits.clear();
       for (final p in pkgs) {
+        _agentCtrl.putIfAbsent(p.id, () => TextEditingController()).text = _fmtAgent(p.agentCost);
         final initialUser = (p.userPrice ?? 0).toInt();
         final initialPrice = (p.basePrice ?? 0).toInt();
         _userPriceCtrl.putIfAbsent(p.id, () => TextEditingController()).text =
@@ -211,8 +223,23 @@ class _PackagesScreenState extends State<PackagesScreen> {
     return buf.toString();
   }
 
+  /// «سعر شرائك» بلا كسورٍ معروضة، والصفر الصريح «0» (سعرٌ صالح لا فراغ).
+  static String _fmtAgent(num? v) => v == null ? '' : (v == 0 ? '0' : _fmt(v.round()));
+
+  bool _agentChanged(Package p) =>
+      p.agentCostOn && _agentEdits.containsKey(p.id) && _agentEdits[p.id] != p.agentCost?.round();
+
+  /// سعر البيع (المكتوب الآن أو المحفوظ) أقلّ من «سعر شرائك» ⇒ تنبيهٌ على البطاقة، والحفظ ممكن.
+  bool _belowAgent(Package p) {
+    if (!p.agentCostOn) return false;
+    final agent = _agentEdits.containsKey(p.id) ? _agentEdits[p.id] : p.agentCost;
+    final sale = _userPriceEdits[p.id] ?? (p.userPrice ?? 0);
+    return agent != null && agent > 0 && sale > 0 && sale < agent;
+  }
+
   bool get _hasChanges {
     for (final p in _packages) {
+      if (_agentChanged(p)) return true;
       final originalUser = (p.userPrice ?? 0).toInt();
       final originalPrice = (p.basePrice ?? 0).toInt();
       if ((_userPriceEdits[p.id] ?? originalUser) != originalUser) return true;
@@ -230,7 +257,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
           (_userPriceEdits[p.id] ?? originalUser) != originalUser;
       final priceChanged =
           (_priceEdits[p.id] ?? originalPrice) != originalPrice;
-      if (userChanged || priceChanged) c++;
+      if (userChanged || priceChanged || _agentChanged(p)) c++;
     }
     return c;
   }
@@ -253,6 +280,8 @@ class _PackagesScreenState extends State<PackagesScreen> {
         'user_price': userPrice,
         'price': price,
         'cost': (p.cost ?? 0).toInt(),
+        // «سعر شرائك»: لصفحته وحده (الخادم أرسل الحقل) — المعدَّل أو المحفوظ كما هو؛ null = فارغ (سعر الشركة)
+        if (p.agentCostOn) 'agent_cost': _agentEdits.containsKey(p.id) ? _agentEdits[p.id] : p.agentCost,
       });
     }
     final r = await PackagesApi.savePrices(
@@ -411,6 +440,9 @@ class _PackagesScreenState extends State<PackagesScreen> {
                         userPriceCtrl: _userPriceCtrl[p.id]!,
                         onUserPriceChanged: (v) => _handleEdit(
                             p.id, v, _userPriceEdits, _userPriceCtrl[p.id]!),
+                        agentCtrl: p.agentCostOn ? _agentCtrl[p.id] : null,
+                        onAgentChanged: (v) => _handleAgentEdit(p.id, v),
+                        belowAgentCost: _belowAgent(p),
                       ),
                   ],
                 )
@@ -423,6 +455,9 @@ class _PackagesScreenState extends State<PackagesScreen> {
                         userPriceCtrl: _userPriceCtrl[p.id]!,
                         onUserPriceChanged: (v) => _handleEdit(
                             p.id, v, _userPriceEdits, _userPriceCtrl[p.id]!),
+                        agentCtrl: p.agentCostOn ? _agentCtrl[p.id] : null,
+                        onAgentChanged: (v) => _handleAgentEdit(p.id, v),
+                        belowAgentCost: _belowAgent(p),
                       ),
                       const SizedBox(height: 8),
                     ],
@@ -430,14 +465,30 @@ class _PackagesScreenState extends State<PackagesScreen> {
                 ),
               if (!_loading && _packages.isNotEmpty) ...[
                 const SizedBox(height: Sp.md),
-                // شاشة التسعير «سعر البيع» فقط — فالشرح يكتفي ببنده.
-                _fieldExplainer(showCost: false),
+                // شاشة التسعير «سعر البيع» (و«سعر شرائك» لصفحتك حين يُفعَّل) — فالشرح يكتفي ببنديهما.
+                _fieldExplainer(showCost: false, showAgent: _agentOn),
               ],
             ],
           ),
         ),
       )),
     );
+  }
+
+  /// «سعر شرائك»: الفارغ ⇒ null (يعود سعر الشركة)، والصفر الصريح سعرٌ صالح.
+  void _handleAgentEdit(int packageId, String value) {
+    final ctrl = _agentCtrl[packageId];
+    if (ctrl == null) return;
+    final digits = value.replaceAll(RegExp(r'[^0-9]'), '');
+    final parsed = digits.isEmpty ? null : int.tryParse(digits);
+    setState(() => _agentEdits[packageId] = parsed);
+    final formatted = _fmtAgent(parsed);
+    if (formatted != ctrl.text) {
+      ctrl.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
   }
 
   void _handleEdit(
@@ -488,7 +539,7 @@ class _PackagesScreenState extends State<PackagesScreen> {
     );
   }
 
-  Widget _fieldExplainer({required bool showCost}) {
+  Widget _fieldExplainer({required bool showCost, bool showAgent = false}) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: Look.decor(BoxDecoration(
@@ -516,6 +567,10 @@ class _PackagesScreenState extends State<PackagesScreen> {
             const SizedBox(height: 4),
           ],
           _bullet(tl('سعر البيع: ما يدفعه المشترك النهائي')),
+          if (showAgent) ...[
+            const SizedBox(height: 4),
+            _bullet(tl('سعر شرائك: ما تدفعه أنت فعلاً للباقة — يدخل صافي ربح التفعيلات الجديدة من لحظة الحفظ، والفارغ يبقى على سعر الشركة')),
+          ],
         ],
       ),
     );
@@ -715,10 +770,18 @@ class _PackageTile extends StatelessWidget {
     required this.package,
     required this.userPriceCtrl,
     required this.onUserPriceChanged,
+    this.agentCtrl,
+    this.onAgentChanged,
+    this.belowAgentCost = false,
   });
   final Package package;
   final TextEditingController userPriceCtrl;
   final ValueChanged<String> onUserPriceChanged;
+
+  /// «سعر شرائك» (١٣ ديسمبر): null ⇒ لا خانة (موظّف، أو تسعير مديرٍ فرعيّ، أو الميزة مطفأة).
+  final TextEditingController? agentCtrl;
+  final ValueChanged<String>? onAgentChanged;
+  final bool belowAgentCost;
 
   @override
   Widget build(BuildContext context) {
@@ -763,12 +826,45 @@ class _PackageTile extends StatelessWidget {
           // Pro: شاشة التسعير تعرض «سعر البيع» فقط — حتى لتسعير المدير الفرعيّ
           // (باتّفاق المستخدم: لا «سعر مدير»/كلفة على هذه الشاشة إطلاقاً). سعر
           // الشراء (الكلفة) يظهر كـهِنت عند تفعيل المشترك لا هنا.
-          _priceField(
-            label: tl('سعر البيع'),
-            ctrl: userPriceCtrl,
-            onChanged: onUserPriceChanged,
-            highlight: true,
-          ),
+          if (agentCtrl == null)
+            _priceField(
+              label: tl('سعر البيع'),
+              ctrl: userPriceCtrl,
+              onChanged: onUserPriceChanged,
+              highlight: true,
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _priceField(
+                    label: tl('سعر البيع'),
+                    ctrl: userPriceCtrl,
+                    onChanged: onUserPriceChanged,
+                    highlight: true,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _priceField(
+                    label: tl('سعر شرائك'),
+                    ctrl: agentCtrl!,
+                    onChanged: onAgentChanged ?? (_) {},
+                    hint: tl('سعر الشركة'),
+                  ),
+                ),
+              ],
+            ),
+          if (belowAgentCost)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                tl('سعر البيع أقلّ من سعر شرائك'),
+                key: ValueKey('below-agent-${package.id}'),
+                style: AppType.muted(color: AppTone.warning.onSoft).copyWith(fontSize: 11.5),
+              ),
+            ),
         ],
       ),
     );
@@ -779,6 +875,7 @@ class _PackageTile extends StatelessWidget {
     required TextEditingController ctrl,
     required ValueChanged<String> onChanged,
     bool highlight = false,
+    String hint = '0',
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -810,7 +907,7 @@ class _PackageTile extends StatelessWidget {
                       color: highlight ? AppColors.brand : AppColors.textHi)
                   .copyWith(fontSize: 14, fontWeight: FontWeight.w700),
               decoration: InputDecoration(
-                hintText: '0',
+                hintText: hint,
                 hintStyle: AppType.input(color: AppColors.textLow),
                 filled: true,
                 fillColor: AppColors.surfaceInput,

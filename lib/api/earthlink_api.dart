@@ -215,12 +215,16 @@ class ElCreatePackage {
     required this.name,
     this.price,
     this.costPrice,
+    this.agentCost,
   });
 
   final String id;
   final String name;
   final num? price;
   final num? costPrice;
+
+  /// «سعر شرائك» (١٣ ديسمبر): ما كتبه الوكيل سعرَ شرائه الحقيقيّ للباقة — null بلا سعر (أو موظّف، أو مطفأ). للعرض والتنبيه وحدهما.
+  final num? agentCost;
 
   static ElCreatePackage? fromJson(Map<String, dynamic> j) {
     final id = _str(j['id']);
@@ -230,6 +234,7 @@ class ElCreatePackage {
       name: _str(j['name']) ?? '#$id',
       price: _numOrNull(j['price']),
       costPrice: _numOrNull(j['cost_price']),
+      agentCost: _numOrNull(j['agent_cost']),
     );
   }
 }

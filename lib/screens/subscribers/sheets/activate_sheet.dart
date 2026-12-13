@@ -759,6 +759,23 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     return _readNumOf(_elSelectedPkg, 'cost');
   }
 
+  /// «سعر شرائك» (١٣ ديسمبر — server/agentPackageCosts.js): ما كتبه المدير سعرَ شرائه الحقيقيّ للباقة (للشهر الواحد) — null بلا
+  /// سعر (أو موظّف، أو الميزة مطفأة: الخادم لا يرسله). ساس فور: `agent_cost` في بيانات التفعيل؛ ايرث لنك والشركات المُضافة:
+  /// `agent_cost` للباقة المختارة في `packages`. للعرض والتنبيه وحدهما — لا يمسّ المبلغ المرسل.
+  num? get _agentCost {
+    final Object? v = _pkgSwitcher ? (_elSelectedPkg?['agent_cost']) : (_data?['agent_cost']);
+    final n = v is num ? v : num.tryParse('${v ?? ''}'.replaceAll(',', ''));
+    return n != null && n >= 0 ? n : null;
+  }
+
+  /// السعر أقلّ من سعر شرائك ⇒ تنبيهٌ بلا منع (البيع بيده).
+  bool get _belowAgentCost {
+    final a = _agentCost;
+    if (a == null || a <= 0 || _payOffer != null) return false;
+    final p = _displayPrice;
+    return p > 0 && p < a * _feeMonths;
+  }
+
   /// السعر المعروض في البطاقة/البانر: ايرث لنك ⇒ elChargePrice، وإلّا منطق SAS4.
   num get _displayPrice => _payOffer != null
       // «عرض الشهرين»: سعر البيع الذي يكتبه الوكيل — وغير الصالح أو المخفيّ ⇒ مبلغ العرض (ما يأخذه الخادم)
@@ -1519,7 +1536,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
                 // ايرث لنك: كلفة الباقة المختارة (كلفة الوكيل) + الخصم + الدين/الرصيد + رصيد الإيداع.
                 // فايبر اكس: كلفتها = ما تخصمه فايبر اكس من المحفظة، والسعر الثابت لباقته (كالساس).
                 // «ما يراه الموظّف»: الكلفة والخصومات أرقام سعر ⇒ لا صفوف حين يُخفى السعر
-                if (Sees.prices && _elSelectedPkgCost > 0)
+                if (Sees.prices && _agentCost != null)
+                  SheetRowData(
+                    label: tl('سعر شرائك'),
+                    value: '$cur ${formatIQD((_agentCost! * _feeMonths).round())}',
+                    valueColor: AppColors.textMid,
+                  )
+                else if (Sees.prices && _elSelectedPkgCost > 0)
                   SheetRowData(
                     label: _isFiberx
                         ? 'sheets.fx_pkg_cost'.tr()
@@ -1577,7 +1600,13 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             : [
           // Pro: سعر الشراء (كلفة المدير من الشركة) كـهِنت — ليعرف المدير هامشه.
           // «ما يراه الموظّف»: الكلفة والخصومات أرقام سعر ⇒ لا صفوف حين يُخفى السعر
-          if (Sees.prices && _managerCost > 0)
+          if (Sees.prices && _agentCost != null)
+            SheetRowData(
+              label: tl('سعر شرائك'),
+              value: '$cur ${formatIQD(_agentCost!.round())}',
+              valueColor: AppColors.textMid,
+            )
+          else if (Sees.prices && _managerCost > 0)
             SheetRowData(
               label: 'subscribers.purchase_price'.tr(),
               value: '$cur ${formatIQD(_managerCost.round())}',
@@ -1635,6 +1664,15 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             ),
         ],
       ),
+      // «سعر شرائك»: السعر أقلّ مما تدفعه أنت للباقة ⇒ تنبيهٌ وحده — التفعيل ممكن كما هو
+      if (Sees.prices && _belowAgentCost) ...[
+        const SizedBox(height: 10),
+        Text(
+          tl('السعر أقلّ من سعر شرائك ({0} {1}) — تأكّد من الرقم', [formatIQD((_agentCost! * _feeMonths).round()), 'common.currency'.tr()]),
+          key: const ValueKey('below-agent-cost'),
+          style: AppType.muted(color: AppTone.warning.onSoft),
+        ),
+      ],
       // تنبيه المزوّد قبل الدفع (المشروع الوطنيّ، ١ نوفمبر): «المشترك موقوف في البوّابة — التفعيل يمدّد اشتراكه لكنّه يبقى
       // موقوفاً حتى تضغط «تشغيل»» — البوّابة نفسها لا ترفع التعليق بالشراء. تنبيهٌ وحده، لا يمسّ المال.
       if (_providerNotice != null) ...[

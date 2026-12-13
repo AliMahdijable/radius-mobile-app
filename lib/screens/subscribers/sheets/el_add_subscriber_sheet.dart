@@ -933,6 +933,11 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
         : _pkg?.costPrice;
     final balance = _method == _Method.deposit ? _opts?.depositBalance : null;
     final low = balance != null && cost != null && cost > balance;
+    // «سعر شرائك» (١٣ ديسمبر): ما كتبه الوكيل لهذه الباقة يحلّ محلّ كلفة الشركة بالعرض، وسعرٌ أقلّ منه ⇒ تنبيهٌ بلا منع.
+    // رصيد الإيداع يُقارن بكلفة الشركة كما كان (ما تخصمه ايرث لنك فعلاً).
+    final agent = _pkg?.agentCost;
+    final sale = _priceNow;
+    final belowAgent = Sees.prices && _paid && agent != null && agent > 0 && sale != null && sale > 0 && sale < agent;
     final fd = _fdNow;
     final full = _price;
     final rows = [
@@ -950,7 +955,13 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
           valueColor: AppColors.brandAccent,
         ),
       ],
-      if (Sees.prices && cost != null && cost > 0)
+      if (Sees.prices && agent != null)
+        SheetRowData(
+          label: tl('سعر شرائك'),
+          value: '$cur ${formatIQD(agent.round())}',
+          valueColor: AppColors.textMid,
+        )
+      else if (Sees.prices && cost != null && cost > 0)
         SheetRowData(
           label: 'sheets.el_add.package_cost'.tr(),
           value: '$cur ${formatIQD(cost.round())}',
@@ -975,6 +986,15 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
           tone: AppTone.warning,
           icon: LucideIcons.triangleAlert300,
           text: 'sheets.el_add.low_balance'.tr(),
+        ),
+      ],
+      if (belowAgent) ...[
+        const SizedBox(height: Sp.sm),
+        _Note(
+          key: const ValueKey('el-add-below-agent'),
+          tone: AppTone.warning,
+          icon: LucideIcons.triangleAlert300,
+          text: tl('السعر أقلّ من سعر شرائك ({0} {1}) — تأكّد من الرقم', [formatIQD(agent.round()), cur]),
         ),
       ],
     ];
@@ -1359,6 +1379,7 @@ class _ElAddSubscriberSheetState extends State<ElAddSubscriberSheet> {
 /// [onRetry] يصير السطر كلّه زرّاً بأيقونة تحديث.
 class _Note extends StatelessWidget {
   const _Note({
+    super.key,
     required this.tone,
     required this.icon,
     required this.text,

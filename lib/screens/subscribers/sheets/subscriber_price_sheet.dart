@@ -15,6 +15,7 @@ import '../../../services/subscriber_events.dart';
 import '../../../theme/colors.dart';
 import '../../../theme/spacing.dart';
 import '../../../core/widgets/app_sheet.dart';
+import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «أسعار المشتركين» — ضبط السعر الثابت لمشتركٍ واحد أو حذفه.
 ///
@@ -109,6 +110,10 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
         ? readNum('base_price')
         : readNum('user_price');
     _managerCost = readNum('manager_cost');
+    // «سعر شرائك» (١٣ ديسمبر): ما كتبه المدير سعرَ شرائه لهذه الباقة يحلّ محلّ كلفة الشركة بالعرض والتنبيه — غيابه = كما كان
+    final ag = data['agent_cost'];
+    final agN = ag is num ? ag : num.tryParse('${ag ?? ''}');
+    _agentCost = agN != null && agN >= 0 ? agN : null;
     // الخصم الذي سيُلغيه الثابت: إن كان الثابت سارياً فهو `overridden_discount`.
     _discount = _fixedActive
         ? readNum('overridden_discount')
@@ -123,8 +128,12 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
     setState(() => _loading = false);
   }
 
+  /// «سعر شرائك» للباقة إن كتبه المدير — null ⇒ كلفة الشركة (`manager_cost`) كما كانت.
+  num? _agentCost;
+  num get _costRef => _agentCost ?? _managerCost;
+
   bool get _belowCost =>
-      _amount > 0 && _managerCost > 0 && _amount < _managerCost;
+      _amount > 0 && _costRef > 0 && _amount < _costRef;
 
   bool get _canSave {
     if (_loading || _failed || _submitting || !_canManage) return false;
@@ -245,11 +254,11 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
                           : 'sp.normal_price_of'.tr(args: [_profileName]),
                       value: _iqd(_basePrice),
                     ),
-                    if (_managerCost > 0) ...[
+                    if (_costRef > 0) ...[
                       const SizedBox(height: Sp.sm),
                       SheetSummaryBox(
-                        label: 'sp.manager_cost'.tr(),
-                        value: _iqd(_managerCost),
+                        label: _agentCost != null ? tl('سعر شرائك') : 'sp.manager_cost'.tr(),
+                        value: _iqd(_costRef),
                         valueColor: AppColors.textMid,
                       ),
                     ],
@@ -292,9 +301,9 @@ class _SubscriberPriceSheetState extends State<_SubscriberPriceSheet> {
                       const SizedBox(height: Sp.md),
                       SheetResultBanner(
                         icon: LucideIcons.triangleAlert300,
-                        label: 'sp.below_cost'.tr(),
+                        label: _agentCost != null ? tl('أقلّ من سعر شرائك') : 'sp.below_cost'.tr(),
                         value: 'sp.below_cost_by'
-                            .tr(args: [_iqd(_managerCost - _amount)]),
+                            .tr(args: [_iqd(_costRef - _amount)]),
                         tone: AppTone.warning,
                       ),
                     ],

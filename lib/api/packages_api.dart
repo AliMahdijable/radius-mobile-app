@@ -16,6 +16,8 @@ class Package {
     this.expirationAmount,
     this.usersCount,
     this.type,
+    this.agentCost,
+    this.agentCostOn = false,
   });
   final int id;
   final String name;
@@ -33,6 +35,13 @@ class Package {
   final int? expirationAmount;
   final int? usersCount;
   final String? type;
+
+  /// «سعر شرائك» (١٣ ديسمبر — server/agentPackageCosts.js): سعر شراء المدير الحقيقيّ لهذه الباقة كما كتبه — null بلا سعر.
+  final num? agentCost;
+
+  /// الخادم يرسل `agent_cost` (ولو null) لكلّ باقة حين الميزة مفعّلة لصفحة المدير نفسه وحده — غيابه = لا خانة (موظّف، أو تسعير
+  /// مديرٍ فرعيّ، أو مطفأ).
+  final bool agentCostOn;
 
   static Package? fromJson(Map<String, dynamic> j) {
     final id = j['id'] ?? j['profile_id'];
@@ -55,6 +64,8 @@ class Package {
       expirationAmount: toInt(j['expiration_amount']),
       usersCount: toInt(j['users_count']),
       type: j['type']?.toString(),
+      agentCost: toNum(j['agent_cost']),
+      agentCostOn: j.containsKey('agent_cost'),
     );
   }
 }
