@@ -962,6 +962,8 @@ void main() {
           .allMatches(f.readAsStringSync())
           .map((m) => m.group(1)!));
     }
+    // «عرض الكارتات» (١٣ ديسمبر): 'cards.view' مفتاح صلاحيّةٍ من كتالوج الخادم (Perms.cardsKey وقوائم موظّفي ايرث لنك) لا مفتاح ترجمة.
+    used.remove('view');
     expect(used, isNotEmpty);
     for (final k in used) {
       expect(ar.containsKey(k), isTrue, reason: 'cards.$k مفقود');

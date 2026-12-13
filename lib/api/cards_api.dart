@@ -699,9 +699,12 @@ class CardPurchaseResult {
 
 /// شارة «الكارتات المتبقّية» — ما تعرضه اللوحة و«قوائم أخرى» بلا طلبٍ خاصّ.
 class CardsBadge {
-  const CardsBadge({required this.enabled, this.remaining});
+  const CardsBadge({required this.enabled, this.remaining, this.byPermission = false});
 
   final bool enabled;
+
+  /// «عرض الكارتات» (١٣ ديسمبر): `reason: 'permission'` — الموظّف بلا المفتاح (والقسم موجودٌ للحساب) ⇒ يُعرض مقفلاً لا مخفيّاً.
+  final bool byPermission;
 
   /// مجموع غير المستعمل في كلّ السلاسل. `null` = تعذّرت القراءة.
   final int? remaining;
@@ -715,21 +718,23 @@ class CardsBadge {
     return CardsBadge(
       enabled: _bool(raw['enabled']),
       remaining: _countOrNull(raw['remaining']),
+      byPermission: raw['reason'] == 'permission',
     );
   }
 
   /// بشكل admin-widgets نفسه — فيقرؤه [fromJson] من كاش اللوحة كما من الخادم.
   /// و`remaining: null` يبقى null («تعذّر») لا صفراً.
-  Map<String, dynamic> toJson() => {'enabled': enabled, 'remaining': remaining};
+  Map<String, dynamic> toJson() => {'enabled': enabled, 'remaining': remaining, if (byPermission) 'reason': 'permission'};
 
   @override
   bool operator ==(Object other) =>
       other is CardsBadge &&
       other.enabled == enabled &&
-      other.remaining == remaining;
+      other.remaining == remaining &&
+      other.byPermission == byPermission;
 
   @override
-  int get hashCode => Object.hash(enabled, remaining);
+  int get hashCode => Object.hash(enabled, remaining, byPermission);
 }
 
 /// مصدرٌ واحد لشارة الكارتات على مستوى التطبيق — تستمع له أيّ شاشة.

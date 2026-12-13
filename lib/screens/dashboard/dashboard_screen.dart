@@ -843,8 +843,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           DashboardCache.saveWallet(r); // persist for next cold start
         }
       });
-    } else if (!Perms.isEmployee ||
-        Perms.hasAny(const ['subscribers.activate', 'subscribers.extend'])) {
+    } else if (!Perms.isEmployee || Perms.canViewCards) {
       // §١٢: شارة الكارتات تركب admin-widgets، وهو لا يُطلب والمحفظة مخفيّة —
       // فتغيب «الكارتات» عن «قوائم أخرى» لمن يعمل بها. نداءٌ واحد للملخّص حين
       // تُجهل الشارة وحدها؛ والمعروفة لا تكلّف شيئاً.

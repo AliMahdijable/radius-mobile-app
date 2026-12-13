@@ -769,6 +769,8 @@ class ElEmployeePerms {
     'subscribers.add',
     'subscribers.activate',
     'subscribers.extend',
+    // «عرض الكارتات» (١٣ ديسمبر — المالك: «افصلها وخليها صلاحيّة مستقلّة»): كانت تُفتح بالتفعيل أو التمديد. مطابقٌ للموقع.
+    'cards.view',
     'subscribers.toggle',
     'subscribers.edit',
     'subscribers.view_credentials',
@@ -882,6 +884,7 @@ class ElEmployeePerms {
         'subscribers.view',
         'subscribers.activate',
         'subscribers.extend',
+        'cards.view',
         'subscribers.pay_debt',
         'subscribers.send_whatsapp',
         'packages.view',

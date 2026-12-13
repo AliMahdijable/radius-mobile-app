@@ -170,12 +170,13 @@ List<AppModule> buildAppModules() {
     'reports.sessions',
     'reports.activity_log',
   ];
-  const cardKeys = ['subscribers.activate', 'subscribers.extend'];
+  // «عرض الكارتات» (١٣ ديسمبر): مفتاحٌ مستقلّ عن التفعيل والتمديد ([Perms.canViewCards] يحكم القفل، ومعناه القديم لخادمٍ أقدم).
+  const cardKeys = [Perms.cardsKey];
   // «التواصل» (٢٠ نوفمبر): التبليغات وحالة الرسائل وتلغرام — وما كان بقسم الواتساب في الإعدادات — بطاقةٌ واحدة؛ بنودها وأقفالها
   // وشروطها كما كانت لكلٍّ منها ([buildCommsEntries]).
   final comms = buildCommsEntries();
   const pkgKeys = ['packages.view', 'packages.edit_prices'];
-  final cardsLocked = !Perms.hasAny(cardKeys);
+  final cardsLocked = !Perms.canViewCards;
   // المشروع الوطنيّ على providerKit (watani، ٣١ أكتوبر — المالك: «الطلبات التذاكر هاي مهمه مموجوده كذلك المواضع الي متعلقة
   // بالمالية»): أقسام البوّابة نفسها كالموقع. الموظّف بلا مفتاحها يراها مقفلةً بمكانها.
   final national = ProviderService.isKit && ProviderService.parentIsZone;
@@ -448,8 +449,9 @@ List<AppModule> buildAppModules() {
         page: () => MergedSection.openOnly(title: tl('شحن من pay الجزيرة'), reason: 'merged.reason_topup'.trm(), child: const JtpayScreen()),
       ),
     // §١٢ «الكارتات» — مخزون كارتات التعبئة. الخادم يقول `enabled` في admin-widgets والبطاقة تتبعه،
-    // ومجهولة الشارة لا تُظهرها. الموظّف يفتحه بصلاحيّة التفعيل/التمديد وحدها.
-    if ((stock?.enabled ?? false) && permShown(cardKeys))
+    // ومجهولة الشارة لا تُظهرها. الموظّف يفتحه بـ«عرض الكارتات» (١٣ ديسمبر)، وبلاها يراه مقفلاً بمكانه: الخادم يرسل له
+    // enabled:false مع reason:permission ([CardsBadge.byPermission]) كي يُخفيه التطبيق الأقدم بدل أن يفتحه فيُرفض.
+    if (((stock?.enabled ?? false) || (stock?.byPermission ?? false)) && permShown(cardKeys))
       AppModule(
         id: 'cards',
         group: AppModuleGroup.manage,

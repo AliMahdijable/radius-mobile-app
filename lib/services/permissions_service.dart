@@ -360,6 +360,19 @@ class PermissionsService {
   /// «ربط VPN»: صاحب الحساب، والموظّف بـ`conn_vpn.link`.
   static bool get canLinkVpn => !_isEmployee || has('conn_vpn.link');
 
+  /// «عرض الكارتات» (١٣ ديسمبر — المالك: «افصلها وخليها صلاحيّة مستقلّة»): قسم «الكارتات» كان يُفتح بالتفعيل أو التمديد، فإطفاء
+  /// التمديد (والتفعيل مطفأ) يُقفله. الموظّف الآن بمفتاحه [cardsKey]؛ صاحب الحساب كما كان ([cardsLegacyKeys])؛ وخادمٌ أقدم لا يرسل
+  /// المفتاح ⇒ معناه القديم. الخادم يفرضه على مسارات الكارتات (server.js + جدول ايرث لنك).
+  static const cardsKey = 'cards.view';
+  static const cardsLegacyKeys = <String>['subscribers.activate', 'subscribers.extend'];
+  static bool get canViewCards {
+    if (!_loaded) return true;
+    if (!_isEmployee) return hasAny(cardsLegacyKeys);
+    final c = _cached;
+    if (c == null || !c.containsKey(cardsKey)) return hasAny(cardsLegacyKeys);
+    return c[cardsKey] == true;
+  }
+
   /// الفحص الشامل للأجهزة من الموبايل على شبكة الوكيل — `devices.deep_check` (مفعّلٌ افتراضاً).
   static bool get deepCheckNet => !_isEmployee || _hasOr('devices.deep_check', true);
 
