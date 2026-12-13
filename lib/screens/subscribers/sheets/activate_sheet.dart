@@ -41,6 +41,7 @@ import '../../../services/transfer_pay.dart';
 import '../../../widgets/paid_via_picker.dart';
 import '../../../services/employee_visibility.dart';
 import '../widgets/pay_offer_card.dart';
+import 'debt_due_section.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Bottom sheet for activating a subscriber's package — direct port of
@@ -195,6 +196,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   bool get _viaOn => _viaAnnounced && !_fxMode && _pay != _PayType.debt;
   bool _printReceiptChecked = false;
   final _partialCtrl = TextEditingController();
+  // «موعد التسديد» (١٤ ديسمبر): صفّ شركةٍ أخرى في «كل الشركات» ⇒ لا قسم (مسارات «إيقاف المدينين» للصفحة المفتوحة وحدها)
+  late final DebtDueController _due =
+      DebtDueController(idx: widget.sub.idx, username: widget.sub.username, enabled: widget.sub.companyKey == null);
   int _partialAmount = 0;
   // True while the controller text is being rewritten by us (e.g. when
   // a chip is tapped). Lets the listener skip re-formatting recursion.
@@ -427,6 +431,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
 
   @override
   void dispose() {
+    _due.dispose();
     TransferPay.companyTick.removeListener(_onCompanyTransfer);
     _cardPoll?.cancel();
     _partialCtrl.dispose();
@@ -1058,6 +1063,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
       final elFeeEcho = _creditFeeEcho;
       final elFee = _feeShown;
+      // «موعد التسديد»: لقطةٌ قبل الانتظار — يبقى عليه دين بحساب النافذة
+      final elDueDebt = _dueApplies;
       setState(() => _submitting = true);
       // لحظة الضغط — منها يُسأل الخادم لاحقاً «هل أُرسلت رسالة التفعيل؟» (OpWaNotice).
       final pressedAt = DateTime.now();
@@ -1118,6 +1125,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         return;
       }
       SubscriberEvents.notifyChange();
+      // «موعد التسديد» بعد النجاح وحده — تعذّره سطر متابعةٍ لا يمسّ التجديد
+      final elDue = await _commitDue(elDueDebt);
+      if (!mounted) return;
       // النجاح، ثمّ تنبيه «لم يُسجَّل الدين» إن وقع، ثمّ نتيجة رسالة التفعيل (أُرسلت / لم تُرسل بسببها) — كلٌّ في دوره
       // على الطبقة العليا (تُلتقط قبل الإغلاق) فيبقى بعد إغلاق الشيت، تِلو النجاح لا فوقه (كشيت الإضافة).
       unawaited(OpWaNotice.show(
@@ -1134,6 +1144,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
               text: result.debtWriteMessage ?? 'sheets.activate_debt_not_recorded'.tr(),
               duration: const Duration(seconds: 8),
             ),
+          if (elDue.follow != null) elDue.follow!,
         ],
       ));
       if (_printReceiptChecked) {
@@ -1186,6 +1197,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
     final feeEcho = _creditFeeEcho;
     final feeSent = _feeShown;
+    // «موعد التسديد»: لقطةٌ قبل الانتظار — يبقى عليه دين بحساب النافذة
+    final dueDebt = _dueApplies;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
       idx: idx,
       paymentType: paymentType,
@@ -1231,6 +1244,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     }
     if (openStock) CardsState.consumeOne();
     SubscriberEvents.notifyChange();
+    // «موعد التسديد» بعد النجاح وحده — تعذّره سطر متابعةٍ لا يمسّ التجديد
+    final due = await _commitDue(dueDebt);
+    if (!mounted) return;
     // النجاح ومعه نتيجة رسالة التفعيل (أُرسلت / لم تُرسل بسببها) — يبقى بعد إغلاق الشيت.
     unawaited(OpWaNotice.show(
       context,
@@ -1243,6 +1259,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
       pressedAt: pressedAt,
       wa: result.wa,
       manual: manualMode,
+      followUps: [if (due.follow != null) due.follow!],
     ));
     // 2026-07-13: طباعة تلقائية بعد النجاح لو الـcheckbox مُفعَّل.
     if (_printReceiptChecked) {
@@ -1431,6 +1448,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     final price = _displayPrice;
     const cur = kCurrencyCode;
     final after = _balanceAfter;
+    // «موعد التسديد»: يُقرأ مرّةً حين يُختار دفعٌ يبقي ديناً (لا طلب للنقديّ)
+    if (_pay != _PayType.cash) _due.ensureLoaded();
     final wallet = _walletAfter;
     final planName = _pkgSwitcher
         ? (_elSelectedPkg?['name']?.toString() ??
@@ -1773,6 +1792,11 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           ],
         ),
       ),
+      // «موعد التسديد» (١٤ ديسمبر — المالك على الصور: «تمام ابدي باقتراحك»): يبقى عليه دين بعد التجديد ⇒ موعدٌ و«إن لم يسدّد بالموعد»
+      if (_dueApplies) ...[
+        const SizedBox(height: 14),
+        DebtDueSection(controller: _due, enabled: !_submitting && !_done),
+      ],
       // «ما يراه الموظّف»: الدين بعد التفعيل يكشف الدين قبله ⇒ يُخفى معه، ويكشف السعر (بعده − قبله) ⇒ ومع السعر أيضاً
       if (Sees.debts && Sees.prices) ...[
         const SizedBox(height: 14),
@@ -2122,6 +2146,15 @@ class _ActivateSheetState extends State<_ActivateSheet> {
   /// مايطلعلهم التفعيل ماستر كارد»): البدء والحالة بـMergedOps.run الموجَّه، والخادم يوجّه card-orders/:id (08db690) كالموقع (6631f71).
   bool get _cardPayAvailable => _isKit && _data?['card_payment'] == true;
   bool get _kitCard => _cardPayAvailable && _payByCard && !_payByCustWallet;
+
+  /// «موعد التسديد»: دفعٌ يبقي ديناً بعد التجديد (دين، أو جزئيٌّ دون كامل المطلوب) — لا مع «من رصيده» (محفظة المشترك) ولا البطاقة المصرفيّة.
+  bool get _dueApplies => _pay != _PayType.cash && !(_kitCust && !_custSale) && !_kitCard && _balanceAfter < 0;
+
+  /// بعد تجديدٍ ناجح: يضبط موعد التسديد (إن ظهر قسمه) ⇒ سطر متابعةٍ حين تعذّر. [hadDebt] لقطةٌ قبل الإرسال.
+  Future<DueCommit> _commitDue(bool hadDebt) {
+    final name = widget.sub.fullName.trim().isNotEmpty ? widget.sub.fullName.trim() : widget.sub.username;
+    return _due.commit(hasDebt: hadDebt, name: name);
+  }
 
   /// محفظة المشترك عند الشركة (الخادم يقولها لمن فُتحت له) — null = غير متاحة.
   CustomerWalletInfo? get _custWallet => _isKit ? CustomerWalletInfo.of(_data?['customer_wallet']) : null;
@@ -2684,6 +2717,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     // «زيادة الآجل»: لقطةٌ قبل الانتظار — ما عُرض (× الأشهر) يُرسل، والخادم يطبّقه هو أو يرفض (فهو نفسه على الوصل)
     final fxFeeEcho = _creditFeeEcho;
     final fxFee = _feeShown;
+    // «موعد التسديد»: لقطةٌ قبل الانتظار (فايبر اكس: الخادم يقول «غير متاح» فلا قسم)
+    final fxDueDebt = _dueApplies;
     final result = await MergedOps.run(widget.sub, () => SubscribersApi.activate(
       idx: idx,
       paymentType: custOwn ? 'cash' : paymentType,
@@ -2766,6 +2801,9 @@ class _ActivateSheetState extends State<_ActivateSheet> {
     SubscriberEvents.notifyChange();
     // طُلبت أشهرٌ وقال الخادم غيرها (أو لم يقلها: خادمٌ أقدم) ⇒ يُقال لا يُخفى (كالموقع)
     final doneMonths = SubscribersApi.takeActivatedMonths(idx);
+    // «موعد التسديد» بعد النجاح وحده — تعذّره سطر متابعةٍ لا يمسّ التجديد
+    final fxDue = await _commitDue(fxDueDebt);
+    if (!mounted) return;
     // النجاح، ثمّ تنبيهاته («لم يُسجَّل الدين»، أشهرٌ غير المطلوبة)، ثمّ نتيجة رسالة التفعيل (أُرسلت / لم تُرسل بسببها)
     // — كلٌّ في دوره على الطبقة العليا فيبقى بعد إغلاق الشيت.
     unawaited(OpWaNotice.show(
@@ -2787,6 +2825,7 @@ class _ActivateSheetState extends State<_ActivateSheet> {
             text: tl('تفعّل المشترك لـ{0} لا لـ{1} — راجع المشترك', [_monthsLabel(doneMonths ?? 1), _monthsLabel(months)]),
             duration: const Duration(seconds: 12),
           ),
+        if (fxDue.follow != null) fxDue.follow!,
       ],
     ));
     if (_printReceiptChecked) {

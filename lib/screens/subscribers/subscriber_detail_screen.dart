@@ -1958,7 +1958,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
             icon: LucideIcons.timer300,
             label: tl('إيقاف بتاريخ'),
             color: _dcManual != null ? AppColors.warningFill : null,
-            meta: _dcManual == null ? null : tl('يُوقَف {0}', [dcmShort(_dcManual!.runAtMs)]),
+            meta: _dcManual == null ? null : DcmTimerPill.textOf(_dcManual!, dense: true), // «تذكير 12/20» لـ«تذكير فقط»
             locked: _locked('subscribers.toggle'),
             unavailable: _pageLock,
             onTap: _locked('subscribers.toggle') ? null : _openDcManual,

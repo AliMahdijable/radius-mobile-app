@@ -18,8 +18,10 @@ class DcmTimerPill extends StatelessWidget {
   static TextStyle _textStyle(Color fg, bool dense) =>
       AppType.pillBold(color: fg).copyWith(fontSize: dense ? 10.5 : 11.5, height: dense ? 1.1 : null);
 
-  static String textOf(DcManual item, {bool dense = false}) =>
-      dense ? tl('يُوقَف {0}', [dcmShort(item.runAtMs)]) : tl('يُوقَف {0}', [dcmWhen(item.runAtMs)]);
+  /// «تذكير فقط» (١٤ ديسمبر — «موعد التسديد»): «تذكير 12/20» بالقائمة، و«تذكير فقط · 2026/12/20» بصفحة المشترك — موعد التذكير التالي.
+  static String textOf(DcManual item, {bool dense = false}) => item.remind
+      ? (dense ? tl('تذكير {0}', [dcmShort(item.runAtMs)]) : tl('تذكير فقط · {0}', [dcmDate(item.runAtMs)]))
+      : (dense ? tl('يُوقَف {0}', [dcmShort(item.runAtMs)]) : tl('يُوقَف {0}', [dcmWhen(item.runAtMs)]));
 
   /// عرضها كما تُرسم — للقياس قبل البناء (شريط الدين يقرّر بها «بجانب المبلغ أم تحته»).
   static double widthOf(BuildContext context, DcManual item, {bool dense = false}) {
@@ -37,7 +39,9 @@ class DcmTimerPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    final fg = AppColors.warningOnSoft;
+    // «تذكير فقط» بلونٍ هادئ أخضر (لا إيقاف)، و«يُوقَف» كما كان
+    final remind = item.remind;
+    final fg = remind ? AppColors.success : AppColors.warningOnSoft;
     final pill = Semantics(
       label: dcmTimerLine(item),
       button: onTap != null,
@@ -47,14 +51,14 @@ class DcmTimerPill extends StatelessWidget {
         height: dense ? 18 : 24,
         padding: EdgeInsets.symmetric(horizontal: dense ? 7 : 8),
         decoration: BoxDecoration(
-          color: AppColors.warningSoftBg,
+          color: remind ? AppColors.successSoftBg : AppColors.warningSoftBg,
           borderRadius: BorderRadius.circular(R.pill),
-          border: Border.all(color: AppColors.warningSoftBorder),
+          border: Border.all(color: remind ? AppColors.successSoftBorder : AppColors.warningSoftBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(LucideIcons.timer300, size: dense ? 11 : 12.5, color: fg),
+            Icon(remind ? LucideIcons.bellRing300 : LucideIcons.timer300, size: dense ? 11 : 12.5, color: fg),
             SizedBox(width: dense ? 3 : 4),
             Text(textOf(item, dense: dense), maxLines: 1, style: _textStyle(fg, dense)),
           ],

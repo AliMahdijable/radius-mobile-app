@@ -20,6 +20,10 @@ import 'package:rad_mysvcs/core/util/format.dart' show arDays;
 ///   DELETE /api/v2/debt-cutoff/manual/:id        → {success}
 enum DcManualStatus { pending, done, paid, cancelled, failed, missed }
 
+/// نوع الموعد (١٤ ديسمبر — «موعد التسديد»): «يُوقَف» (كـ«إيقاف بتاريخ») أو «تذكير فقط» (تذكيرٌ يوم الموعد ثمّ كلّ ٣ أيّام، ٣ مرّات، بلا إيقاف).
+/// الخادم الأقدم لا يقولها ⇒ «يُوقَف».
+enum DcmMode { disable, remind }
+
 DcManualStatus? _status(Object? v) => switch (v?.toString()) {
       'pending' => DcManualStatus.pending,
       'done' => DcManualStatus.done,
@@ -55,9 +59,22 @@ class DcManual {
     this.doneAtMs,
     this.message,
     this.createdBy,
+    this.mode = DcmMode.disable,
+    this.source,
+    this.dueAtMs,
+    this.reminds = 0,
   });
 
   final int id;
+
+  /// «موعد التسديد» (١٤ ديسمبر): نوعه، ومصدره ('due' = من نافذة التجديد)، وموعد التسديد الأصليّ ([runAtMs] يتقدّم مع كلّ تذكير)،
+  /// وكم تذكيراً أُرسل.
+  final DcmMode mode;
+  final String? source;
+  final int? dueAtMs;
+  final int reminds;
+  bool get remind => mode == DcmMode.remind;
+  bool get fromDue => source == 'due';
   final String? idx;
   final String username;
 
@@ -96,6 +113,10 @@ class DcManual {
       doneAtMs: _ms(v['done_at']),
       message: _str(v['message']),
       createdBy: _str(v['created_by']),
+      mode: v['mode'] == 'remind' ? DcmMode.remind : DcmMode.disable,
+      source: _str(v['source']),
+      dueAtMs: _ms(v['due_at']),
+      reminds: _ms(v['reminds']) ?? 0,
     );
   }
 }
@@ -182,10 +203,13 @@ class DebtCutoffManualApi {
     return DcResult<T>(message: fallback);
   }
 
+  /// ?with=remind: ومعها مواعيد «تذكير فقط» بنوعها (بلاها يخفيها الخادم عن العميل القديم).
+  static const _withRemind = {'with': 'remind'};
+
   static Future<DcResult<DcManualList>> list() async {
     const fb = 'تعذّر جلب مواعيد الإيقاف';
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>(_base);
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(_base, queryParameters: _withRemind);
       final b = r.data ?? const {};
       if (b['success'] != true) return DcResult(message: b['message']?.toString() ?? fb, code: b['code']?.toString());
       return DcResult(data: DcManualList.fromJson(b));
@@ -198,7 +222,8 @@ class DebtCutoffManualApi {
   static Future<DcResult<({bool supported, DcManual? item})>> forSub({String? idx, required String username}) async {
     const fb = 'تعذّرت القراءة';
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>('$_base/sub', queryParameters: {'idx': idx ?? '', 'username': username});
+      final r = await ApiClient.dio
+          .get<Map<String, dynamic>>('$_base/sub', queryParameters: {'idx': idx ?? '', 'username': username, ..._withRemind});
       final b = r.data ?? const {};
       if (b['success'] != true) return DcResult(message: b['message']?.toString() ?? fb, code: b['code']?.toString());
       return DcResult(data: (supported: b['supported'] != false, item: DcManual.fromJson(b['item'])));
@@ -260,15 +285,38 @@ String dcmLeft(int ms, {DateTime? now}) {
   return tl('بعد {0}', [arDays(d)]);
 }
 
-/// سطر المؤقّت: «يُوقَف 2026/12/15 · 10:00 — بعد 5 أيّام».
-String dcmTimerLine(DcManual m, {DateTime? now}) => tl('يُوقَف {0} — {1}', [dcmWhen(m.runAtMs), dcmLeft(m.runAtMs, now: now)]);
+/// «2026/12/20» بتوقيت بغداد (بلا ساعة — موعد التسديد يومٌ).
+String dcmDate(int ms) {
+  final d = _bg(ms);
+  return '${d.year}/${_two(d.month)}/${_two(d.day)}';
+}
+
+/// سطر المؤقّت: «يُوقَف 2026/12/15 · 10:00 — بعد 5 أيّام»؛ و«تذكير فقط»: «تذكير فقط بالتسديد 2026/12/20 — بعد 7 أيام» ثمّ بعد أوّل
+/// تذكير «تذكير فقط — التذكير 2 من 3 يوم 2026/12/23».
+String dcmTimerLine(DcManual m, {DateTime? now}) {
+  if (!m.remind) return tl('يُوقَف {0} — {1}', [dcmWhen(m.runAtMs), dcmLeft(m.runAtMs, now: now)]);
+  if (m.reminds <= 0) return tl('تذكير فقط بالتسديد {0} — {1}', [dcmDate(m.runAtMs), dcmLeft(m.runAtMs, now: now)]);
+  return tl('تذكير فقط — التذكير {0} من {1} يوم {2}', [m.reminds + 1, dcmRemindTimes, dcmDate(m.runAtMs)]);
+}
+
+/// عدد تذكيرات «تذكير فقط» (الخادم: REMIND_TIMES).
+const int dcmRemindTimes = 3;
 
 /// نتيجة موعدٍ انتهى، بكلمات الوكيل.
-String dcmResult(DcManual m) => switch (m.status) {
-      DcManualStatus.done => m.debt != null ? tl('أُوقف — دينه {0}', [dcIqd(m.debt!)]) : tl('أُوقف'),
-      DcManualStatus.paid => tl('سدّد قبل الموعد — لم يُوقَف'),
-      DcManualStatus.cancelled => tl('أُلغي'),
-      DcManualStatus.failed => m.message ?? tl('لم تستجب الشركة — لم يُوقَف'),
-      DcManualStatus.missed => tl('فات موعده — لم يُوقَف'),
-      DcManualStatus.pending => dcmTimerLine(m),
-    };
+String dcmResult(DcManual m) => m.remind
+    ? switch (m.status) {
+        DcManualStatus.done => tl('أُرسلت تذكيرات التسديد — بلا إيقاف'),
+        DcManualStatus.paid => tl('سدّد — توقّف التذكير'),
+        DcManualStatus.cancelled => tl('أُلغي'),
+        DcManualStatus.failed => m.message ?? tl('توقّف التذكير'),
+        DcManualStatus.missed => tl('توقّف التذكير'),
+        DcManualStatus.pending => dcmTimerLine(m),
+      }
+    : switch (m.status) {
+        DcManualStatus.done => m.debt != null ? tl('أُوقف — دينه {0}', [dcIqd(m.debt!)]) : tl('أُوقف'),
+        DcManualStatus.paid => tl('سدّد قبل الموعد — لم يُوقَف'),
+        DcManualStatus.cancelled => tl('أُلغي'),
+        DcManualStatus.failed => m.message ?? tl('لم تستجب الشركة — لم يُوقَف'),
+        DcManualStatus.missed => tl('فات موعده — لم يُوقَف'),
+        DcManualStatus.pending => dcmTimerLine(m),
+      };

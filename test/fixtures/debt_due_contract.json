@@ -1,0 +1,347 @@
+{
+ "sub_default": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": true,
+   "data": {
+    "sub": "d1",
+    "exempt": false,
+    "mode": "disable",
+    "days": 7,
+    "presets": [
+     3,
+     7,
+     14
+    ],
+    "max_days": 90,
+    "remind_times": 3,
+    "remind_gap_days": 3,
+    "due_hour": 12,
+    "today": "2026-12-14",
+    "item": null,
+    "can_set": true,
+    "can_disable": true
+   }
+  }
+ },
+ "err_no_debt": {
+  "status": 409,
+  "body": {
+   "success": false,
+   "code": "DUE_NO_DEBT",
+   "message": "لا دين عليه — لا حاجة لموعد تسديد"
+  }
+ },
+ "err_exempt": {
+  "status": 409,
+  "body": {
+   "success": false,
+   "code": "DUE_EXEMPT",
+   "message": "هذا المشترك في قائمة «لا يُوقَف» — أعِده ضمن الإيقاف أوّلاً"
+  }
+ },
+ "post_disable": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "item": {
+    "id": 4,
+    "idx": "201",
+    "username": "d1",
+    "name": "محمد مرتضى",
+    "run_at": 1797843600000,
+    "warn": true,
+    "status": "pending",
+    "debt": 40000,
+    "done_at": null,
+    "message": null,
+    "created_by": "owner",
+    "mode": "disable",
+    "source": "due",
+    "due_at": 1797843600000,
+    "reminds": 0
+   },
+   "marked": false
+  }
+ },
+ "post_remind": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "item": {
+    "id": 5,
+    "idx": "205",
+    "username": "d5",
+    "name": null,
+    "run_at": 1797498000000,
+    "warn": false,
+    "status": "pending",
+    "debt": 32000,
+    "done_at": null,
+    "message": null,
+    "created_by": "owner",
+    "mode": "remind",
+    "source": "due",
+    "due_at": 1797498000000,
+    "reminds": 0
+   },
+   "marked": true
+  }
+ },
+ "list_old": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": true,
+   "items": [
+    {
+     "id": 4,
+     "idx": "201",
+     "username": "d1",
+     "name": "محمد مرتضى",
+     "run_at": 1797843600000,
+     "warn": true,
+     "status": "pending",
+     "debt": 40000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner",
+     "mode": "disable",
+     "source": "due",
+     "due_at": 1797843600000,
+     "reminds": 0
+    },
+    {
+     "id": 6,
+     "idx": "203",
+     "username": "d3",
+     "name": null,
+     "run_at": 1797843600000,
+     "warn": true,
+     "status": "pending",
+     "debt": 30000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner",
+     "mode": "disable",
+     "source": "due",
+     "due_at": 1797843600000,
+     "reminds": 0
+    },
+    {
+     "id": 1,
+     "idx": null,
+     "username": "old1",
+     "name": null,
+     "run_at": 1799823600000,
+     "warn": true,
+     "status": "pending",
+     "debt": 5000,
+     "done_at": null,
+     "message": null,
+     "created_by": null,
+     "mode": "disable",
+     "source": null,
+     "due_at": null,
+     "reminds": 0
+    }
+   ],
+   "history": [],
+   "counts": {
+    "pending": 3,
+    "done": 0,
+    "paid": 0,
+    "cancelled": 0,
+    "failed": 0,
+    "missed": 0
+   }
+  }
+ },
+ "list_new": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": true,
+   "items": [
+    {
+     "id": 3,
+     "idx": "202",
+     "username": "d2",
+     "name": null,
+     "run_at": 1797498000000,
+     "warn": false,
+     "status": "pending",
+     "debt": 25000,
+     "done_at": null,
+     "message": null,
+     "created_by": "emp",
+     "mode": "remind",
+     "source": "due",
+     "due_at": 1797498000000,
+     "reminds": 0
+    },
+    {
+     "id": 5,
+     "idx": "205",
+     "username": "d5",
+     "name": null,
+     "run_at": 1797498000000,
+     "warn": false,
+     "status": "pending",
+     "debt": 32000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner",
+     "mode": "remind",
+     "source": "due",
+     "due_at": 1797498000000,
+     "reminds": 0
+    },
+    {
+     "id": 2,
+     "idx": "206",
+     "username": "d6",
+     "name": null,
+     "run_at": 1797843600000,
+     "warn": false,
+     "status": "pending",
+     "debt": 10000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner",
+     "mode": "remind",
+     "source": "due",
+     "due_at": 1797843600000,
+     "reminds": 0
+    },
+    {
+     "id": 4,
+     "idx": "201",
+     "username": "d1",
+     "name": "محمد مرتضى",
+     "run_at": 1797843600000,
+     "warn": true,
+     "status": "pending",
+     "debt": 40000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner",
+     "mode": "disable",
+     "source": "due",
+     "due_at": 1797843600000,
+     "reminds": 0
+    },
+    {
+     "id": 6,
+     "idx": "203",
+     "username": "d3",
+     "name": null,
+     "run_at": 1797843600000,
+     "warn": true,
+     "status": "pending",
+     "debt": 30000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner",
+     "mode": "disable",
+     "source": "due",
+     "due_at": 1797843600000,
+     "reminds": 0
+    },
+    {
+     "id": 1,
+     "idx": null,
+     "username": "old1",
+     "name": null,
+     "run_at": 1799823600000,
+     "warn": true,
+     "status": "pending",
+     "debt": 5000,
+     "done_at": null,
+     "message": null,
+     "created_by": null,
+     "mode": "disable",
+     "source": null,
+     "due_at": null,
+     "reminds": 0
+    }
+   ],
+   "history": [],
+   "counts": {
+    "pending": 6,
+    "done": 0,
+    "paid": 0,
+    "cancelled": 0,
+    "failed": 0,
+    "missed": 0
+   }
+  }
+ },
+ "sub_new": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": true,
+   "item": {
+    "id": 5,
+    "idx": "205",
+    "username": "d5",
+    "name": null,
+    "run_at": 1797498000000,
+    "warn": false,
+    "status": "pending",
+    "debt": 32000,
+    "done_at": null,
+    "message": null,
+    "created_by": "owner",
+    "mode": "remind",
+    "source": "due",
+    "due_at": 1797498000000,
+    "reminds": 0
+   }
+  }
+ },
+ "sub_pending": {
+  "status": 200,
+  "body": {
+   "success": true,
+   "supported": true,
+   "data": {
+    "sub": "d5",
+    "exempt": false,
+    "mode": "remind",
+    "days": 3,
+    "presets": [
+     3,
+     7,
+     14
+    ],
+    "max_days": 90,
+    "remind_times": 3,
+    "remind_gap_days": 3,
+    "due_hour": 12,
+    "today": "2026-12-14",
+    "item": {
+     "id": 5,
+     "idx": "205",
+     "username": "d5",
+     "name": null,
+     "run_at": 1797498000000,
+     "warn": false,
+     "status": "pending",
+     "debt": 32000,
+     "done_at": null,
+     "message": null,
+     "created_by": "owner",
+     "mode": "remind",
+     "source": "due",
+     "due_at": 1797498000000,
+     "reminds": 0
+    },
+    "can_set": true,
+    "can_disable": true
+   }
+  }
+ }
+}
