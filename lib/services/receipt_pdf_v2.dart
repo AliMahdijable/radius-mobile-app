@@ -124,6 +124,24 @@ class ReceiptV2Body {
   /// ما يُرسم: بلا تشكيل (مكتبة PDF لا تضعه في موضعه) ولا رموزٍ تعبيريّة (خطّ الطباعة بلاها) — المحلِّل يُبقيهما.
   static String drawn(String s) => ReceiptPdf.plain(s).replaceAll(_emoji, '').replaceAll(RegExp(r'[ \t]{2,}'), ' ');
 
+  static final RegExp _tightPairs = RegExp('(دينار|كانون|تشرين) (عراقي|الأول|الثاني)');
+
+  /// «دينار عراقي» والأشهر ذات الكلمتين بمسافتين (١٣ ديسمبر): مكتبة PDF لا تطبّق مسافات الخطّ (GPOS) فذيل «ر» و«ن» يلامس الكلمة
+  /// التالية («دينارعراقي»، «كانونالأول»). للوصل الذي صاغه اختيار الوكيل وحده ([receiptFormatted]) — غيره كما كان بايتاً ببايت.
+  static String gaps(String s) => s.contains(' ') ? s.replaceAllMapped(_tightPairs, (m) => '${m[1]}  ${m[2]}') : s;
+
+  static final RegExp _digitsOnly = RegExp(r'^[0-9:]+$');
+
+  /// تاريخٌ «بالكلمات» وكلّ مقاطعه اللاتينيّة أرقامٌ مفردة («13»، «2026»، «21:20») ⇒ سطرٌ RTL واحد يرسمه صحيحاً؛ المقاطع تفصل
+  /// الفارزة عن سنتها («2026 ،21:20»). غيره (رقم وصلٍ «No. 00012» بجانبه مثلاً) ⇒ المقاطع كما كانت.
+  static bool plainWords(String t) => hasWordsDate(t) && _latinRun.allMatches(t).every((m) => _digitsOnly.hasMatch(m[0]!));
+
+  /// النصّ كما يُرسم بصيغتَي الوكيل («شكل المبالغ والتاريخ»): «دينار عراقي» والتواريخ، ومسافتا [gaps]. لم يختر ⇒ [drawn] وحده.
+  static String formatted(String raw, MsgFormat? f) {
+    final t = drawn(receiptFormatText(raw, f));
+    return receiptFormatted(f) ? gaps(t) : t;
+  }
+
   static final RegExp _arabic = RegExp('[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]');
 
   /// مقطعٌ لاتينيّ: رقمٌ، تاريخٌ ووقت، هاتفٌ بمسافات، «No. 00012»، اسمٌ لاتينيّ — وحدةٌ واحدة كـ`<bdi>` في الموقع.
@@ -149,10 +167,11 @@ class ReceiptV2Body {
 
   /// كلّ نصٍّ في وصل v2 يُرسم من هنا: بلا تشكيلٍ ولا رموز، واللاتينيّ وحده LTR، والمختلط مقاطع.
   pw.Widget _txt(String raw, {required pw.TextStyle style, pw.TextAlign align = pw.TextAlign.right}) {
-    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): «دينار عراقي» لرسائل الوكيل ⇒ «د.ع» تُطبع «دينار عراقي» (عملةٌ اختارها المصمّم تبقى)
-    final t = drawn(receiptCurrencyText(raw, d.look.msgFormat));
+    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): «دينار عراقي» لرسائل الوكيل ⇒ «د.ع» تُطبع «دينار عراقي» (عملةٌ اختارها المصمّم تبقى)،
+    // والتواريخ بصيغة رسائله (المالك: «خلي تواريخ الوصل هم تتبع الصيغة»). لم يختر ⇒ كما كان حرفاً.
+    final t = formatted(raw, d.look.msgFormat);
     final dir = directionFor(t);
-    if (dir != null || !_latinRun.hasMatch(t)) return pw.Text(t, textAlign: align, textDirection: dir, style: style);
+    if (dir != null || !_latinRun.hasMatch(t) || plainWords(t)) return pw.Text(t, textAlign: align, textDirection: dir, style: style);
     return pw.RichText(
       textAlign: align,
       text: pw.TextSpan(style: style, children: [for (final r in runsOf(t)) pw.TextSpan(text: r)]),
@@ -342,6 +361,9 @@ class ReceiptV2Body {
         ),
       );
 
+  /// تاريخ الوصل صار «بالكلمات» (أطول — «تواريخ الوصل تتبع الصيغة»)؛ تسميةٌ عربيّة قبل تاريخٍ رقميّ («التاريخ: 2026-…») ليست كذلك.
+  bool _atWords(String at) => hasWordsDate(formatted(at, d.look.msgFormat));
+
   pw.Widget _meta(RMeta b) {
     final style = pw.TextStyle(fontSize: a4 ? _size('caption', 1) : _size('label', 1), color: _muted);
     // v3: حجم كلّ جزءٍ ووزنه — بلاهما النمط نفسه كما كان.
@@ -373,7 +395,11 @@ class ReceiptV2Body {
             mainAxisAlignment: both ? pw.MainAxisAlignment.spaceBetween : pw.MainAxisAlignment.center,
             children: [
               if (b.no != null) _txt(b.no!, style: noStyle),
-              if (b.at != null) _txt(b.at!, style: atStyle),
+              // «تواريخ الوصل تتبع الصيغة»: «بالكلمات» أطول ⇒ تلتفّ في مكانها لا تخرج عن الورق
+              if (b.at != null)
+                _atWords(b.at!)
+                    ? pw.Flexible(child: _txt(b.at!, style: atStyle, align: both ? pw.TextAlign.left : pw.TextAlign.center))
+                    : _txt(b.at!, style: atStyle),
             ],
           );
     return pw.Container(

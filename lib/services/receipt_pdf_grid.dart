@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import '../core/util/msg_format.dart';
 import 'receipt_grid.dart';
 import 'receipt_layout.dart';
 import 'receipt_pdf.dart';
@@ -47,8 +46,9 @@ class ReceiptGridBody {
 
   /// النصّ كما يرسمه وصل v2: بلا تشكيلٍ ولا رموز، واللاتينيّ وحده LTR، والمختلط مقاطع (كـ`<bdi>` في الموقع).
   pw.Widget _txt(String raw, GridResolvedStyle s) {
-    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): «دينار عراقي» لرسائل الوكيل ⇒ «د.ع» تُطبع «دينار عراقي» (عملةٌ اختارها المصمّم تبقى)
-    final t = ReceiptV2Body.drawn(receiptCurrencyText(raw, d.look.msgFormat));
+    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): «دينار عراقي» لرسائل الوكيل ⇒ «د.ع» تُطبع «دينار عراقي» (عملةٌ اختارها المصمّم تبقى)،
+    // والتواريخ بصيغة رسائله (المالك: «خلي تواريخ الوصل هم تتبع الصيغة»). لم يختر ⇒ كما كان حرفاً.
+    final t = ReceiptV2Body.formatted(raw, d.look.msgFormat);
     final style = pw.TextStyle(
       fontSize: s.pt,
       fontWeight: s.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
@@ -57,7 +57,7 @@ class ReceiptGridBody {
     );
     final dir = ReceiptV2Body.directionFor(t);
     final align = _ta(s.align);
-    if (dir != null || !t.contains(RegExp(r'[0-9A-Za-z]'))) return pw.Text(t, textAlign: align, textDirection: dir, style: style);
+    if (dir != null || !t.contains(RegExp(r'[0-9A-Za-z]')) || ReceiptV2Body.plainWords(t)) return pw.Text(t, textAlign: align, textDirection: dir, style: style);
     return pw.RichText(
       textAlign: align,
       text: pw.TextSpan(style: style, children: [for (final r in ReceiptV2Body.runsOf(t)) pw.TextSpan(text: r)]),

@@ -164,6 +164,10 @@ class ReceiptDoc {
   /// ١٣ ديسمبر — المالك: الوصل «يتبع الرسالة»). لم يختر أو IQD ⇒ كما كان حرفاً (بصمات v1 كما هي).
   String money(num v) => receiptCurrencyText(ReceiptPdf.money(v), look.msgFormat);
 
+  /// التاريخ كما يُطبع: بصيغة رسائل الوكيل حين اختارها («تواريخ الوصل تتبع الصيغة»، ١٣ ديسمبر — المالك: «خلي تواريخ الوصل هم
+  /// تتبع الصيغة»): «2026/12/13 21:20» · «13/12/2026 21:20» · «الأحد 13 كانون الأول 2026، 21:20». لم يختر ⇒ كما كان حرفاً.
+  String dated(String s) => receiptDateText(s, look.msgFormat);
+
   /// صفوف «المعاملة» بترتيب الموقع وتسمياته.
   List<(String, String, num?)> get transactionRows {
     final rows = <(String, String, num?)>[];
@@ -374,7 +378,7 @@ class _Body {
             if (look.showPackagePrice && (d.packagePrice ?? 0) > 0)
               _row(tl('سعر الباقة'), d.money(d.packagePrice!), bold: true),
             if ((d.expiration ?? '').trim().isNotEmpty)
-              _row(tl('تاريخ الانتهاء'), ReceiptPdf.expiry(d.expiration!.trim()), ltr: true),
+              _row(tl('تاريخ الانتهاء'), ReceiptPdf.expiry(d.expiration!.trim()), ltr: true, date: true),
             if (d.remainingDays != null) _row(tl('الأيام المتبقّية'), tl('{0} يوم', [d.remainingDays]), bold: true),
           ]),
         if (look.showTransactionInfo && rows.isNotEmpty)
@@ -432,10 +436,12 @@ class _Body {
 
   pw.Widget _meta() {
     final style = pw.TextStyle(fontSize: _metaSize, color: _muted);
+    final both = d.look.showReceiptId && d.sale == null && d.look.showDateTime;
+    // «تواريخ الوصل تتبع الصيغة»: «بالكلمات» أطول وعربيّة ⇒ سطرٌ RTL يلتفّ في مكانه (لا يخرج عن الورق).
+    final at = d.dated(d.issuedText);
+    final atWords = hasWordsDate(at);
     return pw.Row(
-      mainAxisAlignment: d.look.showReceiptId && d.sale == null && d.look.showDateTime
-          ? pw.MainAxisAlignment.spaceBetween
-          : pw.MainAxisAlignment.center,
+      mainAxisAlignment: both ? pw.MainAxisAlignment.spaceBetween : pw.MainAxisAlignment.center,
       children: [
         // الفاتورة رقمها في عنوانها.
         // «نسخة» كلمةٌ عربيّة بجوار الرقم اللاتينيّ: نصّان (مكتبة PDF لا تشكّل العربيّ في سطرٍ LTR).
@@ -447,7 +453,10 @@ class _Body {
                   pw.Text('(${ReceiptDoc.copyWord})', textDirection: pw.TextDirection.rtl, style: style),
                 ])
               : pw.Text('#${d.receiptId}', textDirection: pw.TextDirection.ltr, style: style),
-        if (d.look.showDateTime) pw.Text(d.issuedText, textDirection: pw.TextDirection.ltr, style: style),
+        if (d.look.showDateTime)
+          atWords
+              ? pw.Flexible(child: pw.Text(ReceiptV2Body.gaps(at), textAlign: both ? pw.TextAlign.left : pw.TextAlign.center, style: style))
+              : pw.Text(at, textDirection: pw.TextDirection.ltr, style: style),
       ],
     );
   }
@@ -553,11 +562,21 @@ class _Body {
       );
 
   /// التسمية يميناً والقيمة يساراً. [balance] يلوّن الرصيد في A4 (دين أحمر، رصيد أخضر).
-  pw.Widget _row(String label, String value, {bool bold = false, bool ltr = false, num? balance}) {
+  /// [date] قيمةٌ هي تاريخ («تاريخ الانتهاء»): بصيغة رسائل الوكيل ([ReceiptDoc.dated])، و«بالكلمات» عربيّةٌ ⇒ سطرٌ RTL لا LTR.
+  /// وصلٌ صاغه اختيار الوكيل: «دينار عراقي» والأشهر بمسافتين ([ReceiptV2Body.gaps]) — غيره كما كان بايتاً ببايت.
+  pw.Widget _row(String label, String value, {bool bold = false, bool ltr = false, num? balance, bool date = false}) {
     var color = PdfColors.black;
     if (a4 && balance != null && balance != 0) {
       color = balance < 0 ? const PdfColor.fromInt(0xFFDC2626) : const PdfColor.fromInt(0xFF059669);
     }
+    var v = _p(date ? d.dated(value) : value);
+    final words = date && hasWordsDate(v);
+    if (receiptFormatted(d.look.msgFormat)) v = ReceiptV2Body.gaps(v);
+    final valueStyle = pw.TextStyle(
+      fontSize: _value,
+      color: color,
+      fontWeight: bold || balance != null ? pw.FontWeight.bold : pw.FontWeight.normal,
+    );
     return pw.Padding(
       padding: pw.EdgeInsets.symmetric(vertical: _rowPad),
       child: pw.Row(
@@ -567,14 +586,10 @@ class _Body {
           pw.SizedBox(width: 8),
           pw.Expanded(
             child: pw.Text(
-              _p(value),
+              v,
               textAlign: pw.TextAlign.left,
-              textDirection: ltr ? pw.TextDirection.ltr : null,
-              style: pw.TextStyle(
-                fontSize: _value,
-                color: color,
-                fontWeight: bold || balance != null ? pw.FontWeight.bold : pw.FontWeight.normal,
-              ),
+              textDirection: ltr && !words ? pw.TextDirection.ltr : null,
+              style: valueStyle,
             ),
           ),
         ],

@@ -143,3 +143,35 @@ String formatMsgText(String text, MsgFormat? pref) {
 /// الوصل يتبع «دينار عراقي» (المالك: الوصل «يتبع الرسالة»): «د.ع» ⇒ «دينار عراقي»؛ IQD أو لم يختر ⇒ كما هو. عملةٌ اختارها
 /// «تصميم الوصل» غير «د.ع» لا تحويها النصوص أصلاً فتبقى.
 String receiptCurrencyText(String s, MsgFormat? f) => f != null && f.dinar && s.contains('د.ع') ? s.replaceAll(_reDaAlone, kDinar) : s;
+
+// «تواريخ الوصل تتبع الصيغة» (١٣ ديسمبر — المالك: «خلي تواريخ الوصل هم تتبع الصيغة»): على الوصل تاريخٌ قائمٌ بذاته وحده — وقت
+// الوصل وتاريخ الانتهاء ونصٌّ كتبه المصمّم — لا جزءاً من يوزرٍ أو رمز («ali2026-01-05»، «x_2026-01-05-b»): قبله ليس حرفاً لاتينيّاً
+// ولا رقماً ولا _ - @ / . : + وبعده ليس حرفاً لاتينيّاً ولا رقماً ولا _ - @ /. حرفاً كالموقع (receiptDateText في lib/msg-format.ts).
+final _receiptBefore = RegExp(r'[A-Za-z0-9_\-@/.:+]');
+final _receiptAfter = RegExp(r'[A-Za-z0-9_\-@/]');
+
+/// تواريخ نصٍّ على الوصل بصيغة رسائل الوكيل (ymd «2026/12/13 21:20» · dmy «13/12/2026 21:20» · words «الأحد 13 كانون الأول
+/// 2026، 21:20») — لم يختر ⇒ كما هو حرفاً (بصمات الوصولات كما هي).
+String receiptDateText(String s, MsgFormat? f) {
+  final fmt = f?.date;
+  if (fmt == null || s.length < 10) return s;
+  return s.replaceAllMapped(_reDate, (m) {
+    final all = m[0]!;
+    if (m.start > 0 && _receiptBefore.hasMatch(s[m.start - 1])) return all;
+    if (m.end < s.length && _receiptAfter.hasMatch(s[m.end])) return all;
+    return dateText(all, fmt);
+  });
+}
+
+/// نصّ الوصل بصيغتَي الوكيل: «دينار عراقي» ([receiptCurrencyText]) والتواريخ ([receiptDateText]).
+String receiptFormatText(String s, MsgFormat? f) => receiptDateText(receiptCurrencyText(s, f), f);
+
+/// الوصل صاغه اختيار الوكيل («دينار عراقي» أو صيغة تاريخ) — IQD وحدها لا تغيّر الوصل.
+bool receiptFormatted(MsgFormat? f) => f != null && (f.dinar || MsgFormat.normDate(f.date) != null);
+
+final _reWordsDate = RegExp(
+  '(?:${_weekdays.join('|')}) \\d{1,2} (?:${_months.map((m) => m.replaceAll(' ', r'\s+')).join('|')}) 20\\d{2}',
+);
+
+/// في النصّ تاريخٌ «بالكلمات» («الأحد 13 كانون الأول 2026، 21:20»، وربّما بتسميةٍ قبله «التاريخ: …») — صاغه اختيار الوكيل وحده.
+bool hasWordsDate(String s) => s.length >= 15 && _reWordsDate.hasMatch(s);
