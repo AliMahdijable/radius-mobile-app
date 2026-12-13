@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/device_identity.dart';
 import '../../api/network_devices_api.dart';
 import '../../core/widgets/sheet_scaffold.dart';
 import '../../models/device_region.dart';
@@ -68,6 +69,31 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
   /// مهلة فحص ما بعد الحفظ كلّه — الحفظ تمّ، والفحص لا يحبس الشيت أكثر منها.
   static const _checkBudget = Duration(seconds: 5);
 
+  // ── اسم الجهاز من الجهاز (١٣ ديسمبر، المالك: «سويها لإضافة جهاز هم» — كـ«اكتشاف أجهزة الشبكة») ──
+  /// بعد كتابة العنوان يُسأل الجهاز بلا دخول (رسالتا UDP — [DeviceIdentityProbe.quick])؛ وبالدخول ببيانات الخانات عند الإضافة
+  /// والاسم فارغ أو بزرّ «من الجهاز» وحدهما — لا دخول أثناء كتابة كلمة السرّ (كلمةٌ ناقصة = دخولٌ مرفوض يُحسب على العنوان).
+  bool get _adding => widget.existing == null;
+
+  /// سؤالٌ جارٍ (الزرّ دوّار).
+  bool _naming = false;
+
+  /// سؤالٌ يسبق الحفظ (الاسم فارغ) — زرّ الإضافة «يقرأ اسم الجهاز…».
+  bool _namingForSubmit = false;
+
+  /// سؤالٌ أحدث يُبطل جواب الأقدم (عنوانٌ تغيّر في الأثناء).
+  int _nameGen = 0;
+
+  /// آخر اسمٍ كتبناه نحن — ما لم يغيّره المستخدم يُستبدل بجوابٍ أحدث؛ ما كتبه هو لا يُمسّ تلقائيّاً.
+  String? _autoName;
+
+  /// آخر ما قاله الجهاز، وحال السؤال تحت خانة العنوان.
+  DeviceIdentity? _identity;
+  _NameNote? _note;
+  Timer? _ipDebounce;
+
+  /// نصّ العنوان عند آخر تغيير — المتحكّم يُخطر بحركة المؤشّر أيضاً، وهي ليست تغييراً.
+  String _lastIp = '';
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +118,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
 
     if (e != null && e.hasCredentials) _loadCredentials(e.id);
     _loadRegions();
+    if (_adding) _ipCtrl.addListener(_onIpChanged);
   }
 
   Future<void> _loadRegions() async {
@@ -135,6 +162,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
 
   @override
   void dispose() {
+    _ipDebounce?.cancel();
     _nameCtrl.dispose();
     _ipCtrl.dispose();
     _portCtrl.dispose();
@@ -149,6 +177,110 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
     _webUserCtrl.dispose();
     _webPassCtrl.dispose();
     super.dispose();
+  }
+
+  static bool _validIp(String v) => RegExp(r'^(\d{1,3}\.){3}\d{1,3}$').hasMatch(v.trim());
+
+  /// الخانة لنا: فارغة، أو فيها ما كتبناه نحن.
+  bool get _nameFree {
+    final n = _nameCtrl.text.trim();
+    return n.isEmpty || n == _autoName;
+  }
+
+  /// العنوان تغيّر: اسمٌ كتبناه لعنوانٍ آخر يُمسح (اسم جهازٍ آخر)، ثمّ يُسأل الجديد بلا دخول بعد توقّف الكتابة.
+  void _onIpChanged() {
+    final ip = _ipCtrl.text.trim();
+    if (ip == _lastIp) return;
+    _lastIp = ip;
+    _ipDebounce?.cancel();
+    if (_autoName != null && _nameCtrl.text.trim() == _autoName) {
+      _nameCtrl.text = '';
+      _autoName = null;
+    }
+    if (_identity != null || _note != null) {
+      _nameGen++;
+      setState(() {
+        _identity = null;
+        _note = null;
+        _naming = false;
+      });
+    }
+    if (!_validIp(ip) || !_nameFree) return;
+    _ipDebounce = Timer(const Duration(milliseconds: 900), () {
+      if (mounted && _nameFree && _ipCtrl.text.trim() == ip) _readName(withLogin: false);
+    });
+  }
+
+  /// الجهاز بالدخول ببيانات الخانات — مايكروتك (API/الويب/SSH)، يوبيكويتي (SSH)، SNMP بالـcommunity؛ وغيرها لا.
+  LoginTarget? _loginTarget(String ip) {
+    final p = _protocol;
+    if (p == null) return null;
+    final port = int.tryParse(_apiPortCtrl.text.trim()) ?? NetworkDeviceLabels.portForBrandProtocol(_brand, p);
+    if (p == 'snmp') {
+      final c = _communityCtrl.text.trim();
+      return c.isEmpty ? null : LoginTarget(ip: ip, brand: _brand, protocol: 'snmp', port: port, community: c);
+    }
+    final u = _userCtrl.text.trim();
+    if (u.isEmpty || p == 'telnet') return null;
+    return switch (_brand) {
+      'mikrotik' => LoginTarget(ip: ip, brand: 'mikrotik', protocol: p, port: port, user: u, pass: _passCtrl.text),
+      'ubnt' => LoginTarget(ip: ip, brand: 'ubnt', protocol: 'ssh', port: port, user: u, pass: _passCtrl.text),
+      _ => null,
+    };
+  }
+
+  /// يسأل الجهاز عن اسمه: بلا دخول أوّلاً، ثمّ بالدخول ([withLogin]) إن لم يُرسله. يكتبه في الخانة حين تكون لنا، أو دائماً
+  /// ([force] — زرّ «من الجهاز» وسؤال ما قبل الحفظ). والطراز والماك حين تكون خانتاهما فارغتين.
+  Future<void> _readName({bool withLogin = true, bool force = false}) async {
+    final ip = _ipCtrl.text.trim();
+    if (!_validIp(ip)) return;
+    _ipDebounce?.cancel();
+    final gen = ++_nameGen;
+    setState(() {
+      _naming = true;
+      _note = _NameNote.reading;
+    });
+    DeviceIdentity? id;
+    var refused = false;
+    var loginTried = false;
+    try {
+      id = await DeviceIdentityProbe.quick(ip,
+          brandGuess: _brand, community: _protocol == 'snmp' ? _communityCtrl.text.trim() : 'public');
+      final t = withLogin && id?.reported == null ? _loginTarget(ip) : null;
+      if (t != null && mounted && gen == _nameGen) {
+        loginTried = true;
+        try {
+          final byLogin = await DeviceIdentityProbe.byLogin(t);
+          id = byLogin?.merge(id) ?? id;
+        } on DeviceAuthException {
+          refused = true;
+        }
+      }
+    } catch (_) {/* لا جواب — يُقال تحت الخانة */}
+    if (!mounted || gen != _nameGen) return;
+    setState(() {
+      _naming = false;
+      _identity = id;
+      final reported = id?.reported;
+      final name = id?.name ?? (reported == null ? null : '$reported ${DeviceNames.lastOctet(ip)}');
+      if (name != null && (force || _nameFree)) {
+        _nameCtrl.text = name;
+        _autoName = name;
+      }
+      final model = id?.model;
+      if (model != null && _modelCtrl.text.trim().isEmpty) _modelCtrl.text = model;
+      final mac = id?.mac;
+      if (mac != null && _macCtrl.text.trim().isEmpty) _macCtrl.text = mac.toUpperCase();
+      _note = id?.name != null
+          ? _NameNote.fromDevice
+          : reported != null
+              ? _NameNote.factory
+              : refused
+                  ? _NameNote.refused
+                  : loginTried
+                      ? _NameNote.failed
+                      : _NameNote.needLogin;
+    });
   }
 
   Map<String, dynamic>? _buildCredentials() {
@@ -173,6 +305,29 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
   }
 
   Future<void> _submit() async {
+    if (_submitting || _namingForSubmit) return;
+    // الاسم فارغ والعنوان صالح ⇒ من الجهاز (بلا دخول ثمّ ببيانات الخانات) قبل التحقّق — «إضافة» بلا اسمٍ مكتوب تعمل.
+    if (_adding && _nameCtrl.text.trim().isEmpty && _validIp(_ipCtrl.text)) {
+      setState(() => _namingForSubmit = true);
+      try {
+        await _readName(force: true);
+      } finally {
+        if (mounted) setState(() => _namingForSubmit = false);
+      }
+      if (!mounted) return;
+    }
+    // ⚠️ الشيت قائمةٌ كسولة: خانة الاسم أعلاه تُزال حين يُمرَّر إلى زرّ الإضافة، فلا يراها `validate` — وكان الخادم يردّ
+    // «الاسم مطلوب» بعد الإرسال. الاسم يُفحص هنا صراحةً.
+    if (_nameCtrl.text.trim().isEmpty) {
+      showSheetSnack(
+          context,
+          _adding && _note != null && _note != _NameNote.reading
+              ? tl('اكتب اسم الجهاز — لم يُقرأ من الجهاز')
+              : tl('اكتب اسم الجهاز'),
+          isError: true);
+      _formKey.currentState!.validate();
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
     try {
@@ -281,9 +436,11 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
         onClose: _submitting ? () {} : () => Navigator.of(context).pop(),
       ),
       footer: SheetFooterBar(
-        label: _checking ? tl('يفحص الاتصال…') : (widget.existing == null ? tl('إضافة الجهاز') : tl('حفظ التعديلات')),
+        label: _namingForSubmit
+            ? tl('يقرأ اسم الجهاز…')
+            : (_checking ? tl('يفحص الاتصال…') : (widget.existing == null ? tl('إضافة الجهاز') : tl('حفظ التعديلات'))),
         icon: LucideIcons.check300,
-        busy: _submitting,
+        busy: _submitting || _namingForSubmit,
         onPressed: _submit,
       ),
       maxHeightFactor: 0.95,
@@ -296,11 +453,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
           children: [
             _sectionTitle(tl('المعلومات الأساسيّة')),
             const SizedBox(height: 8),
-            _textField(_nameCtrl, tl('اسم الجهاز *'),
-                hint: tl('مثلاً: راوتر الطابق الثاني'),
-                icon: LucideIcons.tag300,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? tl('مطلوب') : null),
+            _nameField(),
             const SizedBox(height: 10),
             Row(children: [
               Expanded(
@@ -351,6 +504,7 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
               }
               return null;
             }),
+            if (_adding && _note != null) _nameNoteLine(),
             const SizedBox(height: 10),
             _textField(_macCtrl, tl('MAC (اختياري)'),
                 hint: 'AA:BB:CC:DD:EE:FF', icon: LucideIcons.fingerprint300),
@@ -391,6 +545,88 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
     );
   }
 
+  /// خانة الاسم: بالإضافة زرّ «من الجهاز» في طرفها، وسطرٌ يقول إنّ الفارغ يُؤخذ من الجهاز.
+  Widget _nameField() {
+    final ipOk = _validIp(_ipCtrl.text);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      TextFormField(
+        key: const ValueKey('device-form-name'),
+        controller: _nameCtrl,
+        onChanged: (_) => setState(() {}),
+        validator: (v) => (v == null || v.trim().isEmpty) ? tl('مطلوب') : null,
+        decoration: _inputDecoration(tl('اسم الجهاز *'), hint: tl('مثلاً: راوتر الطابق الثاني'), icon: LucideIcons.tag300).copyWith(
+          suffixIcon: !_adding
+              ? null
+              : (_naming
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                    )
+                  : IconButton(
+                      key: const ValueKey('device-form-name-fetch'),
+                      tooltip: tl('اسم الجهاز من الجهاز'),
+                      icon: Icon(LucideIcons.cpu300, size: 18, color: ipOk ? AppColors.brand : AppColors.textLow),
+                      onPressed: ipOk && !_submitting ? () => _readName(force: true) : null,
+                    )),
+        ),
+      ),
+      if (_adding && _nameCtrl.text.trim().isEmpty)
+        Padding(
+          padding: const EdgeInsetsDirectional.only(top: Sp.xs, start: Sp.xs),
+          child: Text(
+            tl('اتركه فارغاً ليُؤخذ من الجهاز بعد كتابة عنوانه (وبيانات الدخول إن لزم).'),
+            style: AppType.micro(color: AppColors.textMid),
+          ),
+        ),
+    ]);
+  }
+
+  /// حال السؤال تحت خانة العنوان — حيث يكتب المستخدم: ما قاله الجهاز، أو لماذا لم يقل.
+  Widget _nameNoteLine() {
+    final id = _identity;
+    final (IconData icon, Color color, String text) = switch (_note!) {
+      _NameNote.reading => (LucideIcons.loader300, AppColors.textMid, tl('يقرأ اسم الجهاز…')),
+      _NameNote.fromDevice => (LucideIcons.circleCheck300, AppColors.success, tl('اسمه من الجهاز: {0}', [id?.name ?? ''])),
+      _NameNote.factory => (LucideIcons.info300, AppColors.textMid,
+          tl('في الجهاز اسم المصنع ({0}) — كُتب معه رقمه الأخير.', [id?.reported ?? ''])),
+      _NameNote.needLogin => (LucideIcons.info300, AppColors.textMid,
+          tl('لم يُرسل الجهاز اسمه بلا دخول — اختر البروتوكول واكتب بيانات الدخول، أو اكتب الاسم.')),
+      _NameNote.refused => (LucideIcons.triangleAlert300, AppColors.warning,
+          tl('اسم المستخدم أو كلمة المرور غير صحيحة — لم يُقرأ الاسم.')),
+      _NameNote.failed => (LucideIcons.info300, AppColors.textMid, tl('تعذّرت قراءة الاسم من الجهاز — اكتبه.')),
+    };
+    final otherBrand = id?.brand != null && id!.brand != _brand && NetworkDeviceLabels.brands.containsKey(id.brand);
+    return Padding(
+      key: const ValueKey('device-form-name-note'),
+      padding: const EdgeInsetsDirectional.only(top: Sp.x6, start: Sp.xs),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, size: 14, color: color)),
+          const SizedBox(width: Sp.x6),
+          Expanded(child: Text(text, style: AppType.muted(color: color).copyWith(height: 1.45))),
+        ]),
+        if (otherBrand)
+          Padding(
+            padding: const EdgeInsets.only(top: Sp.xs),
+            child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: Sp.sm, children: [
+              Text(tl('الجهاز يقول إنّه {0}', [NetworkDeviceLabels.brandLabel(id.brand!)]),
+                  style: AppType.muted(color: AppColors.warning)),
+              TextButton(
+                key: const ValueKey('device-form-brand-apply'),
+                onPressed: () => _onBrandChanged(id.brand!),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.sm),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(tl('اعتمده'), style: AppType.bodyBold(color: AppColors.brand)),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
+
   Widget _sectionTitle(String text) => Row(children: [
         Container(
             width: 3,
@@ -400,8 +636,8 @@ class _NetworkDeviceFormSheetState extends State<NetworkDeviceFormSheet> {
               borderRadius: BorderRadius.circular(R.pill),
             )),
         const SizedBox(width: 8),
-        Text(text,
-            style: AppType.rowLabelBold()),
+        // مرنٌ يلتفّ: «بروتوكول الإدارة (اختياري — للمرحلة القادمة)» فاض نقطةً على ٣٢٠ بخطّ ١٫٢.
+        Flexible(child: Text(text, style: AppType.rowLabelBold())),
       ]);
 
   Widget _protocolSelector() {
@@ -836,3 +1072,6 @@ Color? _parseRegionColor(String? hex) {
   if (n == null) return null;
   return Color(0xFF000000 | n);
 }
+
+/// حال سؤال الجهاز عن اسمه في «إضافة جهاز».
+enum _NameNote { reading, fromDevice, factory, needLogin, refused, failed }
