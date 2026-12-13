@@ -180,7 +180,8 @@ class FinanceKPIs {
     this.goodsLossCount = 0,
     this.hasEmployeeMoves = false,
     this.empSalariesSum = 0,
-    this.empSalariesOwnSum = 0,
+    this.ownSalariesSum = 0,
+    this.ownSalariesCount = 0,
     this.empGivenSum = 0,
     this.empBackSum = 0,
     this.empOutstanding = 0,
@@ -223,8 +224,11 @@ class FinanceKPIs {
   /// صرفيّات كشوف الرواتب ضمن الصرفيات («رواتب ومكافآت»).
   final num empSalariesSum;
 
-  /// منها ما صُرف «من مال المدير الخاص» (٢٣ نوفمبر) — للعرض: داخلٌ في المصاريف ولم يخرج من الصندوق.
-  final num empSalariesOwnSum;
+  /// «رواتب من مالك الخاص» (١٣ ديسمبر — المالك: «الرواتب من جيبي تطلع من التقرير وتبين بسطر»): صافي كشوفٍ صُرفت من مال المدير
+  /// الخاص — **خارج** [expensesSum] والصافي وكلّ رقم (الخادم أخرجها؛ وما استُقطع فيها من سلفه باقٍ في المصاريف). سطرٌ للعلم، من
+  /// `salaries_own_sum/count` حين يوجد وحده (كانت emp_salaries_own_* قبله «منها» داخل المصاريف — لم يعد الخادم يرسلها).
+  final num ownSalariesSum;
+  final int ownSalariesCount;
 
   /// سلف وسحوبات وقروض خرجت بالفترة.
   final num empGivenSum;
@@ -365,7 +369,8 @@ class FinanceKPIs {
       goodsLossCount: _i(j['sales_loss_count']),
       hasEmployeeMoves: j['emp_receivable_outstanding'] != null || j['emp_salaries_sum'] != null,
       empSalariesSum: _n(j['emp_salaries_sum']),
-      empSalariesOwnSum: _n(j['emp_salaries_own_sum']),
+      ownSalariesSum: _n(j['salaries_own_sum']),
+      ownSalariesCount: _n(j['salaries_own_count']).toInt(),
       empGivenSum: _n(j['emp_given_sum']),
       empBackSum: _n(j['emp_recovered_sum']) + _n(j['emp_repaid_sum']),
       empOutstanding: _n(j['emp_receivable_outstanding']),

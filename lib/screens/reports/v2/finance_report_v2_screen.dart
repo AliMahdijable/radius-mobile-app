@@ -1377,7 +1377,7 @@ class _FinanceReportV2State extends State<FinanceReportV2Screen> {
       ],
       onTap: () => _drill(hero, v),
     ));
-    parts.add(RpKpiGrid(kpis: FinanceView.kpis(v.kpis, v.prev), compareWith: f.range.vsText, onTap: (k) => _drill(k, v)));
+    parts.add(RpKpiGrid(kpis: FinanceView.kpis(v.kpis, v.prev), compareWith: f.range.vsText, onTap: (k) => _drill(k, v), tappable: FinanceView.tappable));
     // «رواتب مستحقّة» (٢٦ نوفمبر): لا تدخل أرقام الفترة — تُحسب صرفيّةً يوم صرفها ⇒ «صرف» يعيد التقرير
     if (!_merged && (_due?.any ?? false)) {
       parts.add(SalaryDueCard(

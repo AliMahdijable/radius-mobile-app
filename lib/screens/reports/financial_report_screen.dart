@@ -791,9 +791,9 @@ class _FinancialReportScreenState extends State<FinancialReportScreen> {
         _KpiItem(tl('منها رواتب ومكافآت'), formatIQD(k.empSalariesSum),
             AppColors.error, LucideIcons.users300,
             isDebit: true),
-      // «من مالي الخاص» (٢٣ نوفمبر): منها ما دفعه المدير من ماله — لم يخرج من الصندوق
-      if (k.hasEmployeeMoves && k.empSalariesOwnSum > 0)
-        _KpiItem(tl('دُفع من مال المدير'), formatIQD(k.empSalariesOwnSum),
+      // «رواتب من مالك الخاص» (١٣ ديسمبر): صافي كشوفٍ دفعها المدير من ماله — خارج المصاريف والصافي أعلاه (الخادم أخرجها)، للعلم
+      if (k.ownSalariesSum > 0)
+        _KpiItem(tl('رواتب من مالك الخاص'), formatIQD(k.ownSalariesSum),
             AppColors.textMid, LucideIcons.wallet300),
       if (k.showEmployeeReceivable)
         _KpiItem(tl('سلف وقروض الموظفين'), formatIQD(k.empOutstanding),

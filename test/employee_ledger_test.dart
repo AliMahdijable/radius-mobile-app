@@ -1043,27 +1043,31 @@ void main() {
       expect(find.descendant(of: key('emp-ledger-slip-2'), matching: find.textContaining('من مال المدير الخاص')), findsNothing);
     });
 
-    test('التقرير الماليّ: بطاقة «دُفع من مال المدير» حين يوجد وحدها — والرواتب كلّها كما كانت', () {
-      final k = FinanceKPIs.fromJson({'emp_salaries_sum': 900000, 'emp_salaries_own_sum': 525000, 'emp_receivable_outstanding': 0});
+    test('التقرير الماليّ (١٣ ديسمبر): بطاقة «رواتب من مالك الخاص» من salaries_own_* حين يوجد وحده — ولو بلا قسم الموظّفين، ولا تُفتح', () {
+      // الخادم أخرج صافي كشوف المال الخاص من المصاريف والصافي ويرسله سطراً — البطاقة للعلم وحده
+      final k = FinanceKPIs.fromJson({'emp_salaries_sum': 375000, 'salaries_own_sum': 1000000, 'salaries_own_count': 2, 'emp_receivable_outstanding': 0});
+      expect([k.ownSalariesSum, k.ownSalariesCount], [1000000, 2]);
       final byId = {for (final x in FinanceView.kpis(k, null)) x.id: x};
-      expect(byId['salaries']?.value, 900000);
-      expect(byId['salaries_own']?.value, 525000);
-      expect(byId['salaries_own']?.label, 'دُفع من مال المدير');
-      final none = {for (final x in FinanceView.kpis(FinanceKPIs.fromJson({'emp_salaries_sum': 900000, 'emp_receivable_outstanding': 0}), null)) x.id};
+      expect(byId['salaries']?.value, 375000);
+      expect(byId['salaries_own']?.value, 1000000);
+      expect(byId['salaries_own']?.label, 'رواتب من مالك الخاص');
+      expect(byId['salaries_own']?.hint, 'خارج المصاريف والصافي');
+      expect(FinanceView.tappable(byId['salaries_own']!), isFalse, reason: 'حركاتها خارج التقرير');
+      expect(FinanceView.tappable(byId['salaries']!), isTrue);
+      // صفحة 2 (بلا حركات موظّفين — لا قسم): البطاقة تظهر من حقلها وحده
+      final bare = {for (final x in FinanceView.kpis(FinanceKPIs.fromJson({'salaries_own_sum': 900000, 'salaries_own_count': 1}), null)) x.id};
+      expect(bare.contains('salaries_own'), isTrue);
+      // بلا حقل ⇒ لا بطاقة؛ وحقل الخادم القديم emp_salaries_own_* (كان «منها» داخل المصاريف) لا يُقرأ
+      final none = {for (final x in FinanceView.kpis(FinanceKPIs.fromJson({'emp_salaries_sum': 900000, 'emp_salaries_own_sum': 525000, 'emp_receivable_outstanding': 0}), null)) x.id};
       expect(none.contains('salaries'), isTrue);
       expect(none.contains('salaries_own'), isFalse);
-      // لمسها يعرض صرفيّات الكشوف «من مالي الخاص» وحدها (خاتمة ملاحظتها من الخادم) — لا كلّ الصرفيات
       FinanceLog log(int id, String type, String desc) =>
           FinanceLog.fromJson({'id': id, 'action_type': type, 'action_description': desc, 'amount': 1, 'created_at': '2026-11-28T09:00:00Z'})!;
-      final own = FinanceView.drill('salaries_own');
-      expect(own(log(1, 'ADMIN_EXPENSE', 'راتب علي — تشرين الثاني 2026 (يشمل: مكافآت) — من مال المدير الخاص')), isTrue);
-      expect(own(log(2, 'ADMIN_EXPENSE', 'راتب زين — تشرين الثاني 2026')), isFalse, reason: 'كشفٌ من الصندوق');
-      expect(own(log(3, 'ADMIN_EXPENSE', 'مولّد')), isFalse, reason: 'صرفيّةٌ عاديّة');
-      expect(own(log(4, 'SUBSCRIBER_ACTIVATE', 'من مال المدير الخاص')), isFalse, reason: 'ليست صرفيّة');
+      expect(FinanceView.drill('salaries_own')(log(1, 'ADMIN_EXPENSE', 'راتب علي — من مال المدير الخاص')), isFalse);
       expect(FinanceView.drill('salaries')(log(3, 'ADMIN_EXPENSE', 'مولّد')), isTrue, reason: '«منها رواتب ومكافآت» كما كانت');
       // «كل الشركات»: يُجمع كما هو
-      final merged = MergedFinanceApi.sumKpis([k, FinanceKPIs.fromJson({'emp_salaries_sum': 100000, 'emp_salaries_own_sum': 100000, 'emp_receivable_outstanding': 0})]);
-      expect([merged.empSalariesSum, merged.empSalariesOwnSum], [1000000, 625000]);
+      final merged = MergedFinanceApi.sumKpis([k, FinanceKPIs.fromJson({'emp_salaries_sum': 100000, 'salaries_own_sum': 250000, 'salaries_own_count': 1, 'emp_receivable_outstanding': 0})]);
+      expect([merged.empSalariesSum, merged.ownSalariesSum, merged.ownSalariesCount], [475000, 1250000, 3]);
     });
 
     // السلفة والقرض «من مالي الخاص» (المالك: «اي سوي للسلفة والقرض من مالي الخاص هم»)
@@ -1186,9 +1190,9 @@ void main() {
       expect([row.isPayslip, row.payslipOwn], [true, true]);
       final plain = ExpenseRow.fromJson({'id': 78, 'amount': 1000, 'expense_date': '2026-11-28 12:00:00', 'payslip': {'id': 8, 'number': 2, 'source': 'box'}})!;
       expect(plain.payslipOwn, isFalse);
-      final k = FinanceKPIs.fromJson({'emp_salaries_sum': 900000, 'emp_salaries_own_sum': 525000, 'emp_receivable_outstanding': 0});
-      expect([k.empSalariesSum, k.empSalariesOwnSum], [900000, 525000]);
-      expect(FinanceKPIs.fromJson({'emp_salaries_sum': 900000}).empSalariesOwnSum, 0);
+      final k = FinanceKPIs.fromJson({'emp_salaries_sum': 900000, 'salaries_own_sum': 525000, 'salaries_own_count': 1, 'emp_receivable_outstanding': 0});
+      expect([k.empSalariesSum, k.ownSalariesSum, k.ownSalariesCount], [900000, 525000, 1]);
+      expect(FinanceKPIs.fromJson({'emp_salaries_sum': 900000}).ownSalariesSum, 0);
     });
   });
 

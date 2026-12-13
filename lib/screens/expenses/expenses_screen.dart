@@ -73,6 +73,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   /// «صلاحيّات المصروفات» (١١ ديسمبر): موظّفٌ بالإضافة وحدها — القائمة ما أضافه هو (own_only).
   bool _ownOnly = false;
 
+  /// «رواتب من مالك الخاص» (١٣ ديسمبر): صافي كشوفٍ دفعها المدير من ماله — خارج القائمة والإجمالي، سطرٌ للعلم تحت الإجمالي.
+  num _ownSalariesSum = 0;
+
   /// شركةٌ معروضة غير المفتوحة (من [MergedSection]) — تُقرأ في build.
   MergedSectionInfo? _section;
 
@@ -157,6 +160,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       _archive = r.archive;
       _routedWrites = r.routedWrites;
       _ownOnly = r.ownOnly;
+      _ownSalariesSum = r.ownSalariesSum;
       _loading = false;
     });
   }
@@ -326,6 +330,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       spark: const [],
                       note: tl('{0} عملية · {1}', [formatIQD(_rows.length), _range.name]),
                     ),
+                    if (_ownSalariesSum > 0) ...[
+                      const SizedBox(height: Sp.sm),
+                      Text(
+                        tl('رواتب دفعتها من مالك الخاص: {0} — خارج إجمالي المصاريف', [formatIQD(_ownSalariesSum)]),
+                        key: const ValueKey('exp-own-salaries'),
+                        style: AppType.micro(color: AppColors.textMid),
+                      ),
+                    ],
                     if (_ownOnly) ...[
                       const SizedBox(height: Sp.sm),
                       Text(

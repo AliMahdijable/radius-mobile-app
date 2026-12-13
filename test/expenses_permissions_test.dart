@@ -18,6 +18,7 @@ class _Srv implements HttpClientAdapter {
   _Srv(this.inner);
   final HttpClientAdapter inner;
   bool ownOnly = false;
+  num ownSalaries = 0; // «رواتب من مالك الخاص» (١٣ ديسمبر): salaries_own_* من الخادم
   final writes = <String>[];
 
   static ResponseBody _json(int status, Object body) =>
@@ -31,6 +32,7 @@ class _Srv implements HttpClientAdapter {
         'success': true,
         'total': 35000,
         if (ownOnly) 'own_only': true,
+        if (ownSalaries > 0) ...{'salaries_own_sum': ownSalaries, 'salaries_own_count': 2},
         'expenses': [
           {'id': 501, 'amount': '25000.00', 'note': 'مولّدة', 'expense_date': '2026-12-10T00:00:00.000Z', 'acting_employee_username': 'moh883'},
           {'id': 502, 'amount': '10000.00', 'note': 'قرطاسية', 'expense_date': '2026-12-09T00:00:00.000Z'},
@@ -100,8 +102,10 @@ void main() {
       PermissionsService.debugReset();
     });
 
-    Future<_Srv> open(WidgetTester t, Map<String, bool> perms, {bool ownOnly = false}) async {
-      final server = _Srv(await visualSetUp(s1bSasOwner))..ownOnly = ownOnly;
+    Future<_Srv> open(WidgetTester t, Map<String, bool> perms, {bool ownOnly = false, num ownSalaries = 0}) async {
+      final server = _Srv(await visualSetUp(s1bSasOwner))
+        ..ownOnly = ownOnly
+        ..ownSalaries = ownSalaries;
       ApiClient.dio.httpClientAdapter = server;
       PermissionsService.debugSet(isEmployee: true, permissions: perms);
       await pumpVisual(t, phoneTall, home: (_) => const ExpensesScreen());
@@ -131,9 +135,16 @@ void main() {
       expect(s.writes, isEmpty, reason: 'لا طلب كتابةٍ من زرٍّ مقفل');
     });
 
+    testWidgets('«رواتب من مالك الخاص» (١٣ ديسمبر): سطرٌ تحت الإجمالي حين يرسله الخادم — والإجمالي كما أرسله (خارجه)', (t) async {
+      await open(t, _viewOnly, ownSalaries: 1000000);
+      expect(find.byKey(const ValueKey('exp-own-salaries')), findsOneWidget);
+      expect(find.text('رواتب دفعتها من مالك الخاص: 1,000,000 — خارج إجمالي المصاريف'), findsOneWidget);
+    });
+
     testWidgets('العرض وحده: «إضافة» بقفلٍ يقول السبب، والثابتة للعرض فقط', (t) async {
       final s = await open(t, _viewOnly);
       expect(find.byKey(const ValueKey('exp-own-only')), findsNothing);
+      expect(find.byKey(const ValueKey('exp-own-salaries')), findsNothing, reason: 'بلا رواتب من المال الخاص ⇒ لا سطر');
       expect(fabIcon(LucideIcons.lock300), findsOneWidget);
       await t.tap(find.byType(FloatingActionButton));
       await t.pump(const Duration(milliseconds: 300));

@@ -19,9 +19,6 @@ import '../../../services/credit_fee_note.dart';
 // القواعد نفسها حرفاً (الصافي، الربح بعد كلفة الباقات، تسديد الديون بلا المقدّم نقداً، الإضافة اليدويّة) — لا رقمٌ جديد هنا.
 
 /// ثوابت البطاقات (حركاتها عند اللمس: [FinanceView.drill]).
-/// خاتمة ملاحظة صرفيّة كشفٍ صُرف «من مالي الخاص» كما يكتبها الخادم (server/employeeLedger.js OWN_NOTE = ' — من مال المدير الخاص').
-final ownPayslipNoteSuffix = tl('من مال المدير الخاص');
-
 class FinanceKpiIds {
   static const hero = 'hero';
   static const cash = 'cash';
@@ -172,14 +169,26 @@ class FinanceView {
       // «حركات الموظف» (١٣ نوفمبر) — للعرض: رواتبهم داخلةٌ أصلاً في المصاريف، والسلف ليست مصروفاً.
       if (k.hasEmployeeMoves && k.empSalariesSum > 0)
         m(FinanceKpiIds.salaries, tl('منها رواتب ومكافآت'), (x) => x.empSalariesSum, LucideIcons.users300, RpTone.loss, upIsGood: false),
-      // «من مالي الخاص» (٢٣ نوفمبر): منها ما دفعه المدير من ماله — مصروفٌ كغيره لم يخرج من الصندوق
-      if (k.hasEmployeeMoves && k.empSalariesOwnSum > 0)
-        m(FinanceKpiIds.salariesOwn, tl('دُفع من مال المدير'), (x) => x.empSalariesOwnSum, LucideIcons.wallet300, RpTone.neutral, upIsGood: false),
+      // «رواتب من مالك الخاص» (١٣ ديسمبر — المالك: «الرواتب من جيبي تطلع من التقرير وتبين بسطر»): صافي كشوفٍ دفعها المدير من ماله —
+      // خارج المصاريف والصافي (الخادم أخرجها) — بطاقةٌ للعلم حين يوجد منها شيءٌ بالفترة وحده، ولو بلا قسم الموظّفين؛ بلا فرقٍ عن السابقة
+      // ولا حركاتٍ تُفتح (ليست من أرقام الصفحة — [FinanceView.tappable]).
+      if (k.ownSalariesSum > 0)
+        RpKpi(
+          id: FinanceKpiIds.salariesOwn,
+          label: tl('رواتب من مالك الخاص'),
+          value: k.ownSalariesSum,
+          icon: LucideIcons.wallet300,
+          tone: RpTone.neutral,
+          hint: tl('خارج المصاريف والصافي'),
+        ),
       if (k.showEmployeeReceivable)
         m(FinanceKpiIds.empOutstanding, tl('سلف وقروض الموظفين'), (x) => x.empOutstanding, LucideIcons.handCoins300, RpTone.debt,
             upIsGood: false),
     ];
   }
+
+  /// أيّ البطاقات تُفتح بحركاتها — «رواتب من مالك الخاص» للعلم وحده (حركاتها خارج التقرير).
+  static bool tappable(RpKpi k) => k.id != FinanceKpiIds.salariesOwn;
 
   /// الأعداد بصفٍّ واحد.
   static List<RpKpi> counts(FinanceKPIs k) => [
@@ -206,10 +215,9 @@ class FinanceView {
       case FinanceKpiIds.expenses:
       case FinanceKpiIds.salaries:
         return (l) => t(l, 'ADMIN_EXPENSE');
-      // «دُفع من مال المدير» (٢٣ نوفمبر): صرفيّات الكشوف المدفوعة من ماله وحدها — الخادم يختم ملاحظتها بـ«— من مال المدير الخاص»
-      // (server/employeeLedger.js OWN_NOTE) ولا تُعدَّل من الصرفيات (PAYSLIP_EXPENSE)
+      // «رواتب من مالك الخاص» (١٣ ديسمبر): خارج التقرير — لا سطور لها فيه (والبطاقة لا تُفتح أصلاً: [FinanceView.tappable])
       case FinanceKpiIds.salariesOwn:
-        return (l) => t(l, 'ADMIN_EXPENSE') && (l.actionDescription ?? '').trimRight().endsWith(ownPayslipNoteSuffix);
+        return (l) => false;
       case FinanceKpiIds.creditCash:
         return (l) => at(l) == 'BALANCE_ADD' && l.isCredit && l.creditKind == 'cash';
       case FinanceKpiIds.creditComp:

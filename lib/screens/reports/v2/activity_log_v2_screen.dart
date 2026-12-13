@@ -5,7 +5,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../api/archive_info.dart';
 import '../../../api/company_route.dart';
 import '../../../api/employee_commissions_api.dart';
 import '../../../api/expenses_api.dart';
@@ -443,7 +442,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
     final want = _wantExpenses;
     // سجلّ تدقيق: الصرفيّات ومعها المسوّاة (includeArchived) كما كانت؛ للمفتوحة صراحةً. نوعا الطلبين صريحان (لا Future.wait بتحويل
     // سجلٍّ بشكله — كسر الشاشة السابقة مرّتين حين زاد ExpensesApi.list حقلاً).
-    final Future<({List<ExpenseRow> rows, num total, ArchiveInfo? archive, bool? routedWrites, bool ownOnly})> expF = want
+    final Future<ExpensesList> expF = want
         ? CompanyRoute.runOpen(() => ExpensesApi.list(
               from: _day(f.range.from),
               to: _day(f.range.to),
@@ -451,7 +450,7 @@ class _ActivityLogV2State extends State<ActivityLogV2Screen> {
               includeArchived: true,
               employeeIds: _employeeIds(_open),
             ))
-        : Future.value((rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false));
+        : Future.value(expensesListEmpty);
     final (acts, exps) = await (_fetch(f.range, group: _open, ids: ids), expF).wait;
     if (!mounted || seq != _seq || _merged) return;
     final expRows = [

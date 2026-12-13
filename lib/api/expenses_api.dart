@@ -6,6 +6,14 @@ import 'api_client.dart';
 import 'archive_info.dart';
 import 'company_route.dart';
 
+/// ردّ قائمة الصرفيّات ([ExpensesApi.list]) — نوعٌ واحد يسمّيه كلّ مستدعٍ (زاد حقلاً فكسر شاشةً تكتب السجلّ بشكله مرّتين).
+/// [ownSalariesSum]/[ownSalariesCount] («رواتب من مالك الخاص»، ١٣ ديسمبر): خارج [rows] و[total] — سطرٌ للعلم.
+typedef ExpensesList = ({List<ExpenseRow> rows, num total, ArchiveInfo? archive, bool? routedWrites, bool ownOnly, num ownSalariesSum, int ownSalariesCount});
+
+/// ردٌّ فارغ (تعذّر أو بلا صرفيّات).
+const ExpensesList expensesListEmpty =
+    (rows: <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false, ownSalariesSum: 0, ownSalariesCount: 0);
+
 /// One row from /api/admin/expenses. Backend returns ISO dates; we
 /// parse to DateTime so the UI can sort and format consistently.
 class ExpenseRow {
@@ -100,8 +108,7 @@ class ExpensesApi {
   /// الجسم بجوار `expenses` و`total`، لا تحت `data`
   /// (`docs/settlements-prompt.md` §٤).
   /// [ownOnly] («صلاحيّات المصروفات»، ١١ ديسمبر): موظّفٌ بالإضافة وحدها — القائمة ما أضافه هو (own_only من الخادم).
-  static Future<({List<ExpenseRow> rows, num total, ArchiveInfo? archive, bool? routedWrites, bool ownOnly})>
-      list({
+  static Future<ExpensesList> list({
     String? from,
     String? to,
     int limit = 500,
@@ -123,18 +130,18 @@ class ExpensesApi {
       );
       final body = r.data ?? const {};
       if (body['success'] != true) {
-        return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false);
+        return expensesListEmpty;
       }
       // اثنان فأكثر بلا علامة الخادم ⇒ لا صرفيّات غير مفلترة (السجلّ نفسه يقول «لا يدعم بعد»)
       // ما أضافه هو وحده (own_only): لا فلتر «موظّف» يُطبَّق فلا صدى له — القائمة صحيحة كما هي
       if (body['own_only'] != true && !employeeFilterHonored([if (employeeId != null) employeeId, ...?employeeIds], body)) {
-        return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false);
+        return expensesListEmpty;
       }
       // «كل الشركات» (٨ نوفمبر): الطلب الموجَّه وحده يحمل routed_writes (expenses_routed) — null عاديّاً.
       final rw = body['routed_writes'] is bool ? body['routed_writes'] as bool : null;
       final list = body['expenses'];
       final own = body['own_only'] == true;
-      if (list is! List) return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: rw, ownOnly: own);
+      if (list is! List) return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: rw, ownOnly: own, ownSalariesSum: 0, ownSalariesCount: 0);
       final rows = list
           .whereType<Map>()
           .map((m) => ExpenseRow.fromJson(Map<String, dynamic>.from(m)))
@@ -144,19 +151,24 @@ class ExpensesApi {
       final total = rawTotal is num
           ? rawTotal
           : num.tryParse(rawTotal?.toString() ?? '') ?? 0;
+      // «رواتب من مالك الخاص» (١٣ ديسمبر): صافي كشوفٍ دفعها المدير من ماله — خارج القائمة والإجمالي (الخادم أخرجها)، سطرٌ للعلم
+      final ownSum = body['salaries_own_sum'];
+      final ownCount = body['salaries_own_count'];
       return (
         rows: rows,
         total: total,
         archive: ArchiveInfo.fromJson(body['archive']),
         routedWrites: rw,
         ownOnly: own,
+        ownSalariesSum: ownSum is num ? ownSum : num.tryParse(ownSum?.toString() ?? '') ?? 0,
+        ownSalariesCount: ownCount is num ? ownCount.toInt() : int.tryParse(ownCount?.toString() ?? '') ?? 0,
       );
     } on DioException catch (e) {
       _log('admin/expenses (GET)', e);
-      return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false);
+      return expensesListEmpty;
     } catch (e) {
       _log('admin/expenses (GET)', e);
-      return (rows: const <ExpenseRow>[], total: 0, archive: null, routedWrites: null, ownOnly: false);
+      return expensesListEmpty;
     }
   }
 
