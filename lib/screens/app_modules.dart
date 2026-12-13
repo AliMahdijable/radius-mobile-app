@@ -8,6 +8,7 @@ import '../api/jtpay_api.dart';
 import '../api/national_more_api.dart';
 import '../api/receipts_archive_api.dart';
 import '../api/auto_activate_api.dart';
+import '../api/auto_extend_api.dart';
 import '../api/disable_schedule_api.dart';
 import '../api/free_users_api.dart';
 import '../api/renew_requests_api.dart';
@@ -49,6 +50,7 @@ import 'portal_settings/portal_settings_screen.dart';
 import 'debts_import/debts_import_screen.dart';
 import 'receipts/receipts_archive_screen.dart';
 import 'auto_activate/auto_activate_screen.dart';
+import 'auto_extend/auto_extend_screen.dart';
 import 'disable_schedule/disable_schedules_screen.dart';
 import 'free_users/free_users_screen.dart';
 import 'renew/renew_requests_screen.dart';
@@ -140,6 +142,8 @@ Listenable appModulesListenable() => Listenable.merge([
       FreeUsersState.gate,
       // «التفعيل التلقائي» — المفتاح auto_activate للصفحة (الاستماع يطلب حاله؛ الموظّف بلا صلاحيّته لا يسأل).
       AutoActivateState.gate,
+      // «التمديد التلقائي» (١٤ ديسمبر) — المفتاح auto_extend للصفحة (الاستماع يطلب حاله؛ الموظّف بلا «التمديد» لا يسأل).
+      AutoExtendState.gate,
       // «التعطيل المجدول» — المفتاح disable_schedule للصفحة وشركتها (الاستماع يطلب حاله؛ الموظّف بلا عرض المشتركين ولا تعطيلهم لا يسأل).
       DisableScheduleState.gate,
       // «التذاكر» — المفتاح العامّ portal_tickets وما يملكه المستخدم وأعدادها (الاستماع يطلبها)، وقائمة الجرس (رقم البطاقة منها أيضاً).
@@ -554,6 +558,19 @@ List<AppModule> buildAppModules() {
         title: AutoActivateScreen.title,
         subtitle: tl('مشتركون يُفعَّلون تلقائيّاً في موعدهم — ويصلك إشعار قبله'),
         page: AutoActivateScreen.mergedPage,
+      ),
+    // «التمديد التلقائي» (١٤ ديسمبر): مشتركون يُمدَّدون كلّ ليلة بالنقاط حتى حدّك — حين يقول الخادم إنّه مفتوحٌ للصفحة (ساس وايرث لنك)،
+    // ومقفلٌ بمكانه لموظّفٍ بلا «التمديد».
+    if (AutoExtendState.on && permShown(const [kAxPerm]))
+      AppModule(
+        id: 'auto_extend',
+        group: AppModuleGroup.manage,
+        locked: !Perms.has(kAxPerm),
+        icon: LucideIcons.repeat300,
+        tone: AppTone.brand,
+        title: AutoExtendScreen.title,
+        subtitle: tl('مشتركون يُمدَّدون كلّ ليلة إن لم يجدّدوا — بالنقاط حتى حدّك'),
+        page: AutoExtendScreen.mergedPage,
       ),
     // «التعطيل المجدول» (١٢ ديسمبر): مشتركون يُعطَّلون بأوقاتٍ تحدّدها ويعودون تلقائيّاً — حين يقول الخادم إنّه مفتوحٌ للصفحة وشركتها
     // تسمح، ومقفلٌ بمكانه لموظّفٍ بلا «تعطيل الحساب».

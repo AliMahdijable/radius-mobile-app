@@ -28,6 +28,7 @@ import '../../../core/widgets/app_sheet.dart';
 import '../../../core/widgets/print_feedback.dart';
 import '../../../widgets/merged_write_lock.dart';
 import '../../../services/employee_visibility.dart';
+import '../../auto_extend/auto_extend_section.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// Extend-subscription sheet — direct port of v1's _extendSubscription.
@@ -156,6 +157,18 @@ class _ExtendSheetState extends State<_ExtendSheet> {
   /// ايرث لنك: التمديد بالنقاط حصراً (user/extend ٢٤ ساعة لنفس الباقة) — لا رصيد
   /// مدير ولا اختيار طريقة دفع. يُكتشَف من provider في ردّ extension-options.
   bool get _isEarthlink => _data?['provider']?.toString() == 'earthlink';
+
+  /// باقة «التمديد التلقائي»: المختارة إن كانت بنقاط، وإلّا أوّل باقةٍ بنقاط — بلاها لا قسم (التلقائيّ بالنقاط وحدها، لا رصيد).
+  ({String id, int points})? get _autoExtendPkg {
+    final pkgs = ((_data?['packages'] as List?) ?? const []).whereType<Map>().toList();
+    int pts(Map p) => p['reward_points_required'] is num
+        ? (p['reward_points_required'] as num).round()
+        : int.tryParse('${p['reward_points_required'] ?? ''}') ?? 0;
+    final sel = _selectedPkg;
+    final pick = (sel != null && pts(sel) > 0) ? sel : pkgs.where((p) => pts(p) > 0).firstOrNull;
+    if (pick == null || pick['id'] == null) return null;
+    return (id: '${pick['id']}', points: pts(pick));
+  }
 
   /// تمديدٌ **بالمدّة** عند الشركة المُضافة (نبض، ٣٠ أكتوبر — `mode: 'days'`): يومٌ أو يومان أو ثلاثة بلا كلفة ولا طريقة دفع —
   /// «الباقات» هنا المدد (id = عدد الأيّام، السعر صفر). كالموقع (ExtendModal mode:'days'). والتمديد بباقاتٍ مدفوعة
@@ -458,6 +471,12 @@ class _ExtendSheetState extends State<_ExtendSheet> {
             ),
           ),
         ),
+      // «التمديد التلقائي» (١٤ ديسمبر — المالك على الصور: «تمام ابدي باقتراحك»): حين تمدّد شركته بالنقاط (باقةٌ بنقاط)، للصفحة المفتوحة
+      // وحدها (مساراته لا تُوجَّه في «كل الشركات»). القسم يقرأ حاله ويختفي حين الميزة غير مفتوحة لصفحتك.
+      if (_autoExtendPkg case final ax? when widget.sub.companyKey == null && widget.sub.idx != null && !_freeMode) ...[
+        const SizedBox(height: 14),
+        AutoExtendSection(idx: widget.sub.idx!, points: ax.points, profileId: ax.id),
+      ],
       if (_selectedPkg != null) ...[
         const SizedBox(height: 14),
         SheetPlanCard(

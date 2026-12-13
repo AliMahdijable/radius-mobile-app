@@ -20,6 +20,7 @@ import '../screens/tickets/ticket_widgets.dart';
 import '../screens/subscribers/subscriber_detail_screen.dart';
 import '../screens/subscribers/widgets/pay_offers_strip.dart';
 import '../screens/auto_activate/auto_activate_screen.dart';
+import '../screens/auto_extend/auto_extend_screen.dart';
 import '../screens/disable_schedule/disable_schedules_screen.dart';
 import 'company_push.dart';
 import 'owner_broadcast_push.dart';
@@ -128,6 +129,7 @@ class NotificationRouter {
 
     // (٠ح٢) «التفعيل التلقائي» (١٠ ديسمبر): قريبٌ أو نتيجته ⇒ «التفعيل التلقائي» (كلّ المجدولين، والإلغاء لهالمرّة منه).
     if (await openAutoActivatePush(nav, n.data)) return;
+    if (await openAutoExtendPush(nav, n.data)) return;
 
     // (٠ح٣) «التعطيل المجدول» (١٢ ديسمبر): تعذّر تعطيله بموعده أو تشغيله بنهايته ⇒ «التعطيل المجدول» (حاله و«شغّله الآن» منه).
     if (await openDisableSchedulePush(nav, n.data)) return;
