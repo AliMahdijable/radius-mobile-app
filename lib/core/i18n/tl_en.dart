@@ -5097,6 +5097,7 @@ const Map<String, String> kTlEn = <String, String>{
   'حُفظ الجدول وأُرسلت الرسالة للمشترك': 'Schedule saved and the subscriber was messaged',
   'حُفظ الجدول — لم تُرسَل الرسالة للمشترك: لا رقم له أو لا قناة متاحة': 'Schedule saved — the subscriber wasn\'t messaged: no number or no channel available',
   'حُفظ الملفّ مشفّراً': 'The file was saved encrypted',
+  'حُفظ الملفّ: {0}': 'File saved: {0}',
   'حُفظ الموظف، لكن تعذّر حفظ {0}': 'The employee was saved, but {0} couldn\'t be saved',
   'حُفظ النوع': 'Save the type',
   'حُفظ تحديث الاتصال المجدول': 'Scheduled connection refresh saved',

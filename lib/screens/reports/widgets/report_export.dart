@@ -215,12 +215,14 @@ class ReportExportActions {
       final ts = DateTime.now().millisecondsSinceEpoch;
       final file = File('${dir.path}/${fileNameBase}_$ts.xlsx');
       await file.writeAsBytes(bytes);
-      await FileShare.share(
+      final r = await FileShare.share(
         [XFile(file.path, mimeType: ReportXlsx.mime)],
         origin: origin,
         subject: title,
         text: subtitle ?? title,
       );
+      // الحاسبة: «حُفظ الملفّ: …» (١٣ ديسمبر — الحفظ بدل المشاركة، [FileShare])
+      if (context.mounted) FileShare.savedNote(context, r);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -304,12 +306,13 @@ class ReportExportActions {
       final dir = await FileShare.temp();
       final file = File('${dir.path}/${fileNameBase}_${DateTime.now().millisecondsSinceEpoch}.pdf');
       await file.writeAsBytes(await doc.save());
-      await FileShare.share(
+      final r = await FileShare.share(
         [XFile(file.path, mimeType: 'application/pdf')],
         origin: origin,
         subject: title,
         text: subtitle ?? title,
       );
+      if (context.mounted) FileShare.savedNote(context, r);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

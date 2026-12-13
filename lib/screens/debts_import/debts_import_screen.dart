@@ -189,11 +189,14 @@ class _DebtsImportScreenState extends State<DebtsImportScreen> {
     final dir = await FileShare.temp();
     final f = File('${dir.path}/$fileName');
     await f.writeAsBytes(bytes, flush: true);
-    await FileShare.share(
+    final r = await FileShare.share(
       [XFile(f.path, mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', name: fileName)],
       origin: origin,
       subject: fileName,
     );
+    // الحاسبة: «حُفظ الملفّ: …» (١٣ ديسمبر — الحفظ بدل المشاركة، [FileShare])
+    final saved = FileShare.savedText(r);
+    if (saved != null) _say(saved);
   }
 
   static final _sheetHeaders = ['username', 'amount', tl('الاسم'), tl('رقم الهاتف'), tl('الباقة'), tl('تاريخ النفاذ')];
