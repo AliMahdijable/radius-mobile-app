@@ -103,7 +103,8 @@ void main() {
       final sub = await DebtCutoffManualApi.forSub(idx: '101', username: 'e1');
       expect(sub.data!.supported, isTrue);
       expect(sub.data!.item!.id, 1);
-      expect(server.calls('GET', '$_path/sub').single.queryParameters, {'idx': '101', 'username': 'e1'});
+      // ?with=remind (١٤ ديسمبر — «موعد التسديد»): ومعها مواعيد «تذكير فقط» بنوعها
+      expect(server.calls('GET', '$_path/sub').single.queryParameters, {'idx': '101', 'username': 'e1', 'with': 'remind'});
     });
 
     test('علامات المؤقّت: بالرقم أو باليوزر (حروفٌ لا تفرق)، والمنتهي لا علامة له', () {
