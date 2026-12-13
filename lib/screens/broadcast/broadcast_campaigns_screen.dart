@@ -8,6 +8,7 @@ import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/skeleton.dart';
+import '../whatsapp/schedules_v2.dart' show schedWhen;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// حملات البثّ اليدويّ (٢٧ أكتوبر، المالك: «الوكيل من يرسل جدوله يدوي ماعنده صلاحيه يوقف او يستأنف او يحذف»).
@@ -124,11 +125,16 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
   Widget _card(BroadcastCampaign c) {
     final busy = _busy.contains(c.batchId);
     final done = c.sent + c.failed + c.cancelled;
+    final now = DateTime.now();
+    // ١٣ ديسمبر (المالك: «سوي نص «تكمل باجر» ببطاقة الحملة»): أجّل الحدُّ أو قيدُ واتساب باقيها ⇒ موعد دفعتها القادمة لا «ترسل الآن»
+    final heldAt = c.appActive ? null : c.heldUntil(now);
     final (String pill, AppTone tone) = c.paused
         ? (tl('موقوفة'), AppTone.warning)
-        : (c.active || c.appActive)
-            ? (tl('ترسل الآن'), AppTone.brand)
-            : (tl('انتهت'), AppTone.neutral);
+        : heldAt != null
+            ? (tl('تكمل {0}', [schedWhen(heldAt, now)]), AppTone.warning)
+            : (c.active || c.appActive)
+                ? (tl('ترسل الآن'), AppTone.brand)
+                : (tl('انتهت'), AppTone.neutral);
     return Container(
       padding: const EdgeInsets.all(Sp.lg),
       decoration: Look.decor(BoxDecoration(
@@ -179,6 +185,19 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
           if (c.failed > 0) _stat(tl('فشل'), c.failed, AppColors.error),
           if (c.cancelled > 0) _stat(tl('أُلغي'), c.cancelled, AppColors.textLow),
         ]),
+        if (heldAt != null) ...[
+          const SizedBox(height: Sp.sm),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(LucideIcons.shieldCheck300, size: 14, color: AppColors.textMid),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(_heldWhy(c), key: const ValueKey('campaign-held-why'), style: AppType.muted(color: AppColors.textMid)),
+            ),
+          ]),
+        ],
         ],
         // قناة «التطبيق» (١٨ نوفمبر): حالة الإرسال بالتطبيق لهذه الحملة
         if (c.app != null) ..._appSection(c.app!, topGap: !c.appOnly),
@@ -234,6 +253,18 @@ class _BroadcastCampaignsScreenState extends State<BroadcastCampaignsScreen> {
         if (a.failed > 0) _stat(tl('فشل'), a.failed, AppColors.error),
       ]),
     ];
+  }
+
+  /// لماذا تنتظر الحملة — بلغة الوكيل (فصحى)، من سبب الخادم نفسه.
+  String _heldWhy(BroadcastCampaign c) {
+    if (c.heldCold <= 0) return tl('قيّد واتساب رقمك مؤقّتاً عن مراسلة أرقامٍ جديدة. يخرج الباقي بعد انتهاء القيد تلقائيّاً.');
+    final cap = c.coldCap;
+    if (c.coldWhy == 'lift') return tl('تُرسَل على دفعاتٍ حمايةً لرقمك من الحظر، وتخرج الدفعة التالية في موعدها تلقائيّاً.');
+    if (cap == null) return tl('حمايةً لرقمك من الحظر بحدٍّ يوميّ للأرقام الجديدة. يخرج الباقي في موعده تلقائيّاً.');
+    if (c.coldWhy == 'cool') {
+      return tl('حمايةً لرقمك من الحظر بعد إعادة ربط واتسابك، الحدّ اليوميّ للأرقام الجديدة {0}. يخرج الباقي في موعده تلقائيّاً.', ['$cap']);
+    }
+    return tl('حمايةً لرقمك من الحظر، الحدّ اليوميّ للأرقام الجديدة {0}. يخرج الباقي في موعده تلقائيّاً.', ['$cap']);
   }
 
   Widget _stat(String label, int n, Color color) => Text.rich(TextSpan(children: [

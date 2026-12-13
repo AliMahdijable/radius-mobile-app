@@ -699,7 +699,25 @@ class BroadcastCampaign {
     this.createdAt,
     this.app,
     this.appOnly = false,
+    this.nextAt,
+    this.heldCold = 0,
+    this.heldRestricted = 0,
+    this.coldCap,
+    this.coldWhy,
   });
+
+  /// ١٣ ديسمبر (المالك: «سوي نص «تكمل باجر» ببطاقة الحملة»): أقرب موعدٍ لرسالةٍ معلّقة غير موقوفة (null ⇒ خادمٌ أقدم أو لا معلّق).
+  final DateTime? nextAt;
+
+  /// معلّقةٌ أجّلها حدّ الأرقام الجديدة اليوميّ (حمايةً للرقم من الحظر).
+  final int heldCold;
+
+  /// معلّقةٌ أجّلها قيدٌ مؤقّت من واتساب نفسه.
+  final int heldRestricted;
+
+  /// حدّ اليوم للأرقام الجديدة كما يحسبه الخادم (null ⇒ لم يصل) وسببه: cool (بعد إعادة الربط) · base · clean · restricted · lift (رفعٌ مؤقّت).
+  final int? coldCap;
+  final String? coldWhy;
 
   /// حالة الإرسال بالتطبيق لهذه الحملة (null ⇒ لا تطبيق فيها).
   final AppCampaignStats? app;
@@ -731,11 +749,20 @@ class BroadcastCampaign {
   /// التطبيق ما زال يُرسل.
   bool get appActive => (app?.pending ?? 0) > 0;
 
+  /// الحملة تنتظر دفعتها القادمة (أجّل الحدُّ أو قيدُ واتساب باقيها، ولا شيء يُرسَل الآن) ⇒ موعد الدفعة، وإلّا null.
+  DateTime? heldUntil(DateTime now) {
+    if (paused || processing > 0 || pending <= 0 || (heldCold <= 0 && heldRestricted <= 0)) return null;
+    final at = nextAt;
+    if (at == null || !at.isAfter(now.add(const Duration(minutes: 1)))) return null;
+    return at;
+  }
+
   static int _int(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
 
   static BroadcastCampaign? fromJson(Map<String, dynamic> j) {
     final id = j['batch_id']?.toString();
     if (id == null || id.isEmpty) return null;
+    final cap = j['cold_cap'];
     return BroadcastCampaign(
       batchId: id,
       sample: (j['sample'] ?? '').toString(),
@@ -750,6 +777,11 @@ class BroadcastCampaign {
       createdAt: DateTime.tryParse('${j['created_at'] ?? ''}')?.toLocal(),
       app: j['app'] is Map ? AppCampaignStats.fromJson(Map<String, dynamic>.from(j['app'] as Map)) : null,
       appOnly: j['app_only'] == true,
+      nextAt: DateTime.tryParse('${j['next_at'] ?? ''}')?.toLocal(),
+      heldCold: _int(j['held_cold']),
+      heldRestricted: _int(j['held_restricted']),
+      coldCap: cap is Map && cap['cap'] is num && (cap['cap'] as num) > 0 ? (cap['cap'] as num).toInt() : null,
+      coldWhy: cap is Map ? cap['why']?.toString() : null,
     );
   }
 }
