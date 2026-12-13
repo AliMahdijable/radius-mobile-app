@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_windows/webview_windows.dart';
 
 import '../../core/net/device_web_relay.dart';
+import 'device_web_drag.dart';
 import 'device_web_screen.dart';
 
 /// صفحة الجهاز داخل البرنامج على ويندوز (٨ ديسمبر ٢٠٢٦ — المالك: «الويندوز نخليه يفتح من داخل الصفحة مال البرنامج، وكذلك عن طريق
@@ -79,6 +80,12 @@ class WindowsDeviceWebEngine implements DeviceWebEngine {
         await WindowsWeb.ensure();
         await _c.initialize();
         await _c.setPopupWindowPolicy(popupPolicy);
+        // السحب بالفأرة يمرّر الصفحة كالموبايل ([deviceWebDragScript]) — قبل أوّل صفحة، فيعمل فيها وفي إطاراتها.
+        try {
+          await _c.addScriptToExecuteOnDocumentCreated(deviceWebDragScript);
+        } catch (_) {
+          // بدونه تبقى الصفحة بالعجلة والشريط كما كانت
+        }
         _subs
           ..add(_c.url.listen((u) {
             _url = u;

@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart';
 
+import 'device_web_drag.dart';
 import 'device_web_screen.dart';
 
 /// متصفّح صفحة الجهاز على أندرويد والآيفون والماك (١١ ديسمبر ٢٠٢٦ — المالك: «من يفتح نافذه القوائم مجاي نكدر ننتقل بيها … مثلا
@@ -30,6 +32,15 @@ class InAppDeviceWebEngine implements DeviceWebEngine {
   static const Set<Factory<OneSequenceGestureRecognizer>> pageGestures = {
     Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new),
   };
+
+  /// السحب بالفأرة يمرّر الصفحة كالموبايل ([deviceWebDragScript]) — في الصفحة وكلّ إطاراتها ونوافذها، قبل سكربتاتها. للفأرة وحدها:
+  /// اللمس لا يمرّ به.
+  static final UserScript dragScript = UserScript(
+    groupName: 'mysvcs-drag-scroll',
+    source: deviceWebDragScript,
+    injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+    forMainFrameOnly: false,
+  );
 
   /// نافذةٌ فتحتها صفحة ([CreateWindowAction.windowId]) — يربطها النظام بفاتحها ويحمّل طلبها بنفسه (لا [open]).
   final int? windowId;
@@ -107,6 +118,7 @@ class InAppDeviceWebEngine implements DeviceWebEngine {
         controllerFromPlatform: (c) => c,
         windowId: windowId,
         gestureRecognizers: pageGestures,
+        initialUserScripts: UnmodifiableListView([dragScript]),
         initialSettings: settings(),
         onWebViewCreated: (c) {
           final controller = c as PlatformInAppWebViewController;
