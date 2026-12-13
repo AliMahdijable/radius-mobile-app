@@ -202,14 +202,20 @@ class DebtDueSection extends StatelessWidget {
                   const SizedBox(height: Sp.sm),
                   SheetBox(
                     icon: LucideIcons.calendarClock300,
-                    child: Row(children: [
-                      Expanded(
-                        child: Text(dueDayLabel(date),
-                            key: const ValueKey('debt-due-day'), style: AppType.bodyBold(color: AppColors.textHi)),
+                    // Wrap لا Row: حين يضيق السطر (320 × 1.2) ينزل «بعد أسبوع» تحت التاريخ — لا يُسحق التاريخ ولا يُقصّ
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: Sp.sm,
+                        runSpacing: 2,
+                        children: [
+                          Text(dueDayLabel(date), key: const ValueKey('debt-due-day'), style: AppType.bodyBold(color: AppColors.textHi)),
+                          Text(dueAfterLabel(c.daysAhead), style: AppType.muted(color: AppColors.textMid)),
+                        ],
                       ),
-                      const SizedBox(width: Sp.sm),
-                      Text(dueAfterLabel(c.daysAhead), style: AppType.muted(color: AppColors.textMid)),
-                    ]),
+                    ),
                   ),
                 ],
               ),
