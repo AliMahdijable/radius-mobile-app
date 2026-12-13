@@ -104,8 +104,9 @@ List<CommsEntry> buildCommsEntries() {
           tone: AppTone.brand,
           title: 'settings.whatsapp_schedules'.tr(),
           subtitle: tl('تذكير الانتهاء والديون تلقائياً بالأيام والساعات التي تحدّدها'),
-          // «الرسائل المجدولة» (١٣ ديسمبر): الحالة والقادم وآخر تنفيذ والإيقاف المؤقّت — والضبط القائم من رمز الإعدادات بها
-          page: () => const SchedulesV2Screen(),
+          // «الرسائل المجدولة» (١٣ ديسمبر): الحالة والقادم وآخر تنفيذ والإيقاف المؤقّت — والضبط القائم من رمز الإعدادات بها؛
+          // و«كل الشركات» ⇒ جدولات الشركات كلّها كالرمز بالرئيسيّة (لا المفتوحة وحدها)
+          page: () => SchedulesV2Screen(merged: MergedMode.active.value),
         ),
       ),
     if (waShown)

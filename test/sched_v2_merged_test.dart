@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/account_api.dart';
 import 'package:rad_mysvcs/api/api_client.dart';
 import 'package:rad_mysvcs/api/company_route.dart';
+import 'package:rad_mysvcs/screens/comms/comms_screen.dart';
 import 'package:rad_mysvcs/screens/whatsapp/schedules_v2.dart';
 import 'package:rad_mysvcs/services/merged_mode.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
@@ -72,7 +73,7 @@ void main() {
   late _Merged srv;
   final origToken = AccountApi.tokenSource;
 
-  Future<void> up(WidgetTester t, {Widget? home}) async {
+  Future<void> up(WidgetTester t, {Widget? home, bool preload = true}) async {
     final vs = await visualSetUp(s1bSasOwner);
     srv = _Merged(SchedServer(vs, now: _now));
     ApiClient.dio.httpClientAdapter = srv;
@@ -92,7 +93,7 @@ void main() {
     await t.runAsync(() => MergedMode.load(fresh: true));
     MergedMode.active.value = true;
     await pumpVisual(t, _dev, home: (_) => home ?? const Scaffold(body: Center(child: ScheduledChip())));
-    await t.runAsync(() => SchedHintState.refreshMerged([_kA, _kB], fresh: true));
+    if (preload) await t.runAsync(() => SchedHintState.refreshMerged(SchedHintState.mergedKeys(), fresh: true));
     await settle(t, seconds: 1);
   }
 
@@ -192,6 +193,31 @@ void main() {
     await t.tap(k('sched-card-$_kB-debt'));
     await settle(t, seconds: 1);
     expect(find.textContaining('«شركة باء»'), findsOneWidget);
+    await down(t);
+  });
+
+  testWidgets('الشاشة تُفتح قبل الرئيسيّة (من «التواصل»): شركاتها من «كل الشركات» نفسها، كلٌّ بقراءاته', (t) async {
+    await up(t, home: const SchedulesV2Screen(merged: true), preload: false);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await settle(t, seconds: 2);
+    expect(SchedHintState.merged.value, [_kA, _kB]);
+    expect(k('sched-screen-co-$_kA'), findsOneWidget);
+    expect(k('sched-screen-co-$_kB'), findsOneWidget);
+    expect(srv.paths('/api/whatsapp/schedules-summary/', _kB), isNotEmpty);
+    expect(srv.open.log, isEmpty, reason: 'لا قراءة للمفتوحة بلا مفتاح');
+    await down(t);
+  });
+
+  testWidgets('«التواصل» ⇒ «الرسائل المجدولة»: بـ«كل الشركات» شاشة الشركات كلّها، وخارجه المفتوحة كما كانت', (t) async {
+    await up(t, preload: false);
+    SchedulesV2Screen pageOf() {
+      final e = buildCommsEntries().firstWhere((x) => x.module.id == 'wa_schedules');
+      return e.module.page() as SchedulesV2Screen;
+    }
+
+    expect(pageOf().merged, isTrue);
+    MergedMode.active.value = false;
+    expect(pageOf().merged, isFalse);
     await down(t);
   });
 }

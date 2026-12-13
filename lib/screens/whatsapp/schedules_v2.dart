@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/company_route.dart';
+import '../../api/merged_dashboard_api.dart';
 import '../../api/schedules_summary_api.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
@@ -304,6 +305,13 @@ class SchedHintState {
 
   static Future<void> refresh({bool fresh = false}) => open.refresh(fresh: fresh);
 
+  /// «كل الشركات»: الشركات التي تُقرأ جدولاتها — المحسوبة في الرئيسيّة (بلا مكرّر المدير نفسه)، وللموظّف بلا صفحةٍ ليس له فيها أيّ
+  /// صلاحيّة واتساب. مصدرٌ واحد للرئيسيّة والورقة والشاشة (تُفتح من «التواصل» قبل الرئيسيّة أيضاً).
+  static List<String> mergedKeys() => [
+        for (final c in MergedDashboardApi.countable())
+          if (MergedMode.pagePermAny(c.key, MergedDashboardApi.waKeys) != false) c.key,
+      ];
+
   /// «كل الشركات»: ملخّص كلّ شركةٍ من [keys] بشركتها (ما خرج من القائمة يُنسى). تعذُّر شركةٍ لا يُسقط غيرها.
   static Future<void> refreshMerged(List<String> keys, {bool fresh = false}) async {
     for (final k in _cos.keys.where((k) => !keys.contains(k)).toList()) {
@@ -601,7 +609,7 @@ class ScheduledChip extends StatelessWidget {
 Future<void> showScheduledListSheet(BuildContext context) {
   final merged = MergedMode.active.value;
   if (merged) {
-    unawaited(SchedHintState.refreshMerged(SchedHintState.merged.value));
+    unawaited(SchedHintState.refreshMerged(SchedHintState.mergedKeys()));
   } else {
     unawaited(SchedHintState.refresh());
   }
@@ -1471,7 +1479,8 @@ class _SchedulesV2ScreenState extends State<SchedulesV2Screen> {
 
   Future<void> _reload() async {
     if (widget.merged) {
-      await SchedHintState.refreshMerged(SchedHintState.merged.value, fresh: true);
+      // من «التواصل» قبل الرئيسيّة: الشركات من «كل الشركات» نفسها لا ممّا قرأته الرئيسيّة
+      await SchedHintState.refreshMerged(SchedHintState.mergedKeys(), fresh: true);
     } else {
       await SchedHintState.refresh(fresh: true);
     }

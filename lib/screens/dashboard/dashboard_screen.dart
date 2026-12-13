@@ -251,11 +251,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// ما تُحسب في الرئيسيّة، بلا صفحةٍ ليس للموظّف فيها أيّ صلاحيّة واتساب.
   void _loadScheduled({bool fresh = false}) {
     if (MergedMode.active.value) {
-      final keys = [
-        for (final c in MergedDashboardApi.countable())
-          if (MergedMode.pagePermAny(c.key, MergedDashboardApi.waKeys) != false) c.key,
-      ];
-      unawaited(SchedHintState.refreshMerged(keys, fresh: fresh));
+      unawaited(SchedHintState.refreshMerged(SchedHintState.mergedKeys(), fresh: fresh));
       return;
     }
     if (!Perms.hasAny(const ['whatsapp.connect', 'whatsapp.send', 'whatsapp.broadcast', 'whatsapp.templates', 'whatsapp.schedules'])) {
