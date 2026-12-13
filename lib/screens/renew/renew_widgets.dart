@@ -9,6 +9,7 @@ import '../../api/company_route.dart';
 import '../../api/renew_requests_api.dart';
 import '../../api/self_deposit_api.dart' show SelfDepositState;
 import '../../services/merged_text.dart' show MergedTr;
+import '../../services/permissions_service.dart' show Perms;
 import '../../services/subscriber_events.dart';
 import '../../widgets/merged_section.dart' show MergedSection;
 import '../topup/topup_screen.dart' show TopupScreen, topupCardLock;
@@ -913,9 +914,24 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
               : c.method == 'card'
                   ? tl('تفعيل الآن بالكارت')
                   : tl('تفعيل الآن');
-      out.add(_primaryButton(const ValueKey('renew-exec'), label, c.isDebt ? LucideIcons.wallet300 : LucideIcons.zap300,
-          _busy != null ? null : _execute,
-          busy: _busy == 'exec'));
+      // موظّفٌ بلا «تفعيل مشترك»/«تسديد دين»: الزرّ بمكانه مقفلاً (لا مخفيّاً) — والضغط يقول السبب
+      final allowed = Perms.has(c.isDebt ? 'subscribers.pay_debt' : 'subscribers.activate');
+      out.add(allowed
+          ? _primaryButton(const ValueKey('renew-exec'), label, c.isDebt ? LucideIcons.wallet300 : LucideIcons.zap300,
+              _busy != null ? null : _execute,
+              busy: _busy == 'exec')
+          : SizedBox(
+              height: H.button,
+              child: OutlinedButton.icon(
+                key: const ValueKey('renew-exec-locked'),
+                onPressed: () => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+                  content: Text(c.isDebt ? tl('ليس لديك صلاحيّة «تسديد دين» — اطلبها من مديرك') : tl('ليس لديك صلاحيّة «تفعيل مشترك» — اطلبها من مديرك')),
+                )),
+                icon: Icon(LucideIcons.lock300, size: 17, color: AppColors.textMid),
+                label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: TextStyle(color: AppColors.textMid))),
+                style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button))),
+              ),
+            ));
     } else if (exec && _exec?.unknown == true && widget.onOpenSubscriber != null) {
       out.add(_primaryButton(const ValueKey('renew-exec-open-subscriber'), tl('صفحة المشترك'), LucideIcons.userRound300, widget.onOpenSubscriber));
     } else if (r.isPending && !(exec && _checking)) {

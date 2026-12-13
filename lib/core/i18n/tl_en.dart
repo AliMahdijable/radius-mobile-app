@@ -7443,6 +7443,8 @@ const Map<String, String> kTlEn = <String, String>{
   'ليس الآن': 'Not now',
   'ليس عليه دين': 'No debt',
   'ليس عليه دين — لا تذكير': 'No debt — no reminder',
+  'ليس لديك صلاحيّة «تسديد دين» — اطلبها من مديرك': 'You do not have the “Pay debt” permission — ask your manager for it',
+  'ليس لديك صلاحيّة «تفعيل مشترك» — اطلبها من مديرك': 'You do not have the “Activate subscriber” permission — ask your manager for it',
   'ليس لديك صلاحيّة «تنبيهات المشتركين» — اطلبها من مديرك': 'You don\'t have the “Subscriber alerts” permission — ask your manager for it',
   'ليس لديك صلاحيّة لتغيير هذا الإعداد — «تعديل إعدادات النظام»': 'You don\'t have permission to change this setting — “Edit system settings”',
   'ليس لديك صلاحيّة لتغيير هذا الإعداد — اطلب صلاحيّة «تعديل إعدادات النظام» من مديرك': 'You don\'t have permission to change this setting — ask your manager for the “Edit system settings” permission',

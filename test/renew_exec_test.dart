@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/renew_requests_api.dart';
 import 'package:rad_mysvcs/screens/renew/renew_widgets.dart';
+import 'package:rad_mysvcs/services/permissions_service.dart';
 import 'package:rad_mysvcs/services/subscriber_events.dart';
 
 import 'sim_el/sim_harness.dart';
@@ -14,8 +15,8 @@ import 'sim_el/sim_harness.dart';
 /// «تفعيل الآن» / «تسديد الآن» من نافذة الطلب (١٣ ديسمبر — الخادم server/renewExec.js): الفحص قبل التنفيذ بسطوره، الزرّ بحسبه
 /// («تفعيل الآن» · «بالكارت» · «رغم ذلك» · «تسديد الآن»)، التأكيد بأرقامه، expect كما جاء، والنتائج الخمس — «لم يتأكّد» لا «فشل».
 const _v = SimVariant(390, dark: false);
-const _lri = '⁨';
-const _pdi = '⁩';
+const _lri = '\u2068';
+const _pdi = '\u2069';
 String _q(String s) => '$_lri$s$_pdi';
 
 final _png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
@@ -449,6 +450,28 @@ void main() {
       await tapKey(t, 'renew-exec-recheck');
       expect(find.byKey(const ValueKey('renew-exec-error')), findsNothing);
       expect(find.text('تفعيل الآن'), findsOneWidget);
+      await simDrain(t);
+    });
+
+    testWidgets('موظّفٌ بلا «تفعيل مشترك» ⇒ الزرّ مقفلٌ بمكانه يقول السبب ولا ينفّذ؛ ومعها ⇒ «تفعيل الآن»', (t) async {
+      PermissionsService.debugSet(isEmployee: true, permissions: {'renew_requests.use': true, 'subscribers.pay_debt': true});
+      addTearDown(PermissionsService.debugReset);
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(lines: _okLines)});
+      await open(t, RenewRequest.fromJson(_req(41, 'pending'))!);
+      expect(find.byKey(const ValueKey('renew-exec')), findsNothing);
+      expect(find.byKey(const ValueKey('renew-exec-locked')), findsOneWidget);
+      expect(find.text('تفعيل الآن'), findsOneWidget, reason: 'مقفلٌ بمكانه لا مخفيّ');
+      await tapKey(t, 'renew-exec-locked');
+      expect(find.text('ليس لديك صلاحيّة «تفعيل مشترك» — اطلبها من مديرك'), findsOneWidget);
+      expect(find.byKey(const ValueKey('renew-exec-confirm')), findsNothing);
+      expect(server.calls('POST', exe), isEmpty);
+      await simDrain(t);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 5));
+      PermissionsService.debugSet(isEmployee: true, permissions: {'renew_requests.use': true, 'subscribers.activate': true});
+      await open(t, RenewRequest.fromJson(_req(41, 'pending'))!);
+      expect(find.byKey(const ValueKey('renew-exec')), findsOneWidget);
+      expect(find.byKey(const ValueKey('renew-exec-locked')), findsNothing);
       await simDrain(t);
     });
 
