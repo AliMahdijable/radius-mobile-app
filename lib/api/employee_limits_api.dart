@@ -89,9 +89,14 @@ class EmployeeLimitStatus {
     this.toHandOver,
     this.pages = const [],
     this.routedWrites,
+    this.preCount,
   });
 
   final int employeeId;
+
+  /// «ابدأ العدّ هنا» (١٣ ديسمبر): صفٌّ مربوطٌ لم يبدأ عدّه ⇒ ما نفّذه هنا منذ رُبط (`pre_count` — للعلم وحده). null = بدأ العدّ، أو غير
+  /// مربوط، أو تعذّر، أو خادمٌ أقدم.
+  final EmployeePreCount? preCount;
 
   /// «حساب الموظّف بكلّ شركاته» (١١ ديسمبر): صفحات الشخص (موظّفٌ بأكثر من صفحة — `pages` في ردّ المدير)، وإلّا فارغة.
   final List<EmployeePersonPage> pages;
@@ -200,6 +205,36 @@ class EmployeeLimitStatus {
           ? (raw['pages'] as List).map(EmployeePersonPage.fromJson).whereType<EmployeePersonPage>().toList()
           : const [],
       routedWrites: raw['routed_writes'] is bool ? raw['routed_writes'] as bool : null,
+      preCount: EmployeePreCount.fromJson(raw['pre_count']),
+    );
+  }
+}
+
+/// «نفّذ هنا منذ ربطه … خارج العدّ» (١٣ ديسمبر — `pre_count` في ردّ المدير): عمليّاته بهذه الصفحة منذ رُبط ولم يبدأ عدّه — للعلم
+/// وحده (لا مال ولا تسوية). رقمٌ تالف ⇒ صفر؛ ردٌّ بلا الحقل ⇒ null.
+class EmployeePreCount {
+  const EmployeePreCount({this.since, this.activations = 0, this.extensions = 0, this.debtPayments = 0, this.debtsAdded = 0});
+  final DateTime? since;
+  final int activations;
+  final int extensions;
+  final int debtPayments;
+  final int debtsAdded;
+
+  int get total => activations + extensions + debtPayments + debtsAdded;
+
+  static int _i(Object? v) {
+    final n = int.tryParse('${v ?? ''}') ?? 0;
+    return n < 0 ? 0 : n;
+  }
+
+  static EmployeePreCount? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    return EmployeePreCount(
+      since: raw['since'] == null ? null : DateTime.tryParse(raw['since'].toString())?.toLocal(),
+      activations: _i(raw['activations']),
+      extensions: _i(raw['extensions']),
+      debtPayments: _i(raw['debt_payments']),
+      debtsAdded: _i(raw['debts_added']),
     );
   }
 }
@@ -503,6 +538,21 @@ class EmployeeLimitsApi {
       return LimitsResult(message: body['message']?.toString() ?? 'تعذّر حفظ الحدود', code: body['code']?.toString());
     } catch (e) {
       return _fail(e, 'تعذّر حفظ الحدود');
+    }
+  }
+
+  /// «ابدأ العدّ هنا» (١٣ ديسمبر): المدير يبدأ العدّ لصفّه الآن بلا سقف (الخادم: POST …/count/start). [companyKey]: صفّه في شركةٍ أخرى من
+  /// الحساب (موجَّهٌ صراحةً — خلف employee_limits_routed). data = true حين بدأ، أو كان قائماً (`opened:false`) — كلاهما «يُعدّ الآن».
+  static Future<LimitsResult<bool>> startCounting(int id, {String? companyKey}) async {
+    try {
+      final r = await ApiClient.dio.post<Map<String, dynamic>>('$_base/$id/count/start', options: _routed(companyKey), data: const <String, dynamic>{});
+      final body = r.data ?? const {};
+      if (body['success'] != true) {
+        return LimitsResult(message: body['message']?.toString() ?? 'تعذّر بدء العدّ — حاول بعد قليل', code: body['code']?.toString(), status: r.statusCode);
+      }
+      return const LimitsResult(data: true);
+    } catch (e) {
+      return _fail(e, 'تعذّر بدء العدّ — حاول بعد قليل');
     }
   }
 

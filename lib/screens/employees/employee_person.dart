@@ -185,10 +185,26 @@ class _OpenTag extends StatelessWidget {
       );
 }
 
+/// «نفّذ هنا منذ ربطه 3 عمليّات خارج العدّ: تفعيل 2 · تسديد 1.» (١٣ ديسمبر) — null حين لا شيء.
+String? preCountLine(EmployeePreCount? p) {
+  if (p == null || p.total <= 0) return null;
+  final parts = <String>[
+    if (p.activations > 0) '${tl('تفعيل')} ${p.activations}',
+    if (p.extensions > 0) '${tl('تمديد')} ${p.extensions}',
+    if (p.debtPayments > 0) '${tl('تسديد')} ${p.debtPayments}',
+    if (p.debtsAdded > 0) '${tl('إضافة دين أو رصيد')} ${p.debtsAdded}',
+  ];
+  final n = arCount(p.total, one: tl('عمليّة'), two: tl('عمليّتين'), few: tl('عمليّات'), many: tl('عمليّةً'));
+  return tl('نفّذ هنا منذ ربطه {0} خارج العدّ: {1}.', [n, parts.join(' · ')]);
+}
+
 /// «حسب الشركة»: أرقام فترته في كلّ شركة ومجموعها — المفتوحة أوّلاً. ما تعذّر يُسمّى ولا يدخل المجموع (لا صفر مكانه).
+/// [onStartCount] (١٣ ديسمبر — «ابدأ العدّ هنا»): زرٌّ لكلّ شركةٍ لم يبدأ عدّه فيها ويُقبل بدؤه من هنا (المفتوحة، أو غيرها حين يقبل
+/// الخادم كتابتها موجَّهةً `routed_writes`)؛ null ⇒ بلا زرّ (جارٍ بدءٌ آخر، أو المستدعي لا يبدأ).
 class EmployeePersonCard extends StatelessWidget {
-  const EmployeePersonCard({super.key, required this.companies});
+  const EmployeePersonCard({super.key, required this.companies, this.onStartCount});
   final List<PersonCompany> companies;
+  final void Function(PersonCompany c)? onStartCount;
 
   @override
   Widget build(BuildContext context) {
@@ -219,7 +235,7 @@ class EmployeePersonCard extends StatelessWidget {
           ),
           for (var i = 0; i < companies.length; i++) ...[
             Divider(height: Sp.xl, thickness: 1, color: AppColors.border),
-            _CompanyBlock(c: companies[i], index: i),
+            _CompanyBlock(c: companies[i], index: i, onStart: onStartCount),
           ],
           Divider(height: Sp.xl, thickness: 1, color: AppColors.border),
           Text(tl('المجموع'), key: const ValueKey('emp-person-total'), style: AppType.bodyBold(color: AppColors.textHi)),
@@ -240,21 +256,27 @@ class EmployeePersonCard extends StatelessWidget {
 }
 
 class _CompanyBlock extends StatelessWidget {
-  const _CompanyBlock({required this.c, required this.index});
+  const _CompanyBlock({required this.c, required this.index, this.onStart});
   final PersonCompany c;
   final int index;
+  final void Function(PersonCompany c)? onStart;
 
   @override
   Widget build(BuildContext context) {
     final s = c.status;
+    // «ابدأ العدّ هنا» (١٣ ديسمبر): لم يبدأ العدّ ويُقبل بدؤه من هنا (المفتوحة، أو الموجَّهة المقبولة)
+    final canStart = c.notStarted && onStart != null && (c.isOpen || s?.routedWrites == true);
     final String? note = c.counts
         ? null
         : c.notStarted
-            ? (c.isOpen ? tl('لم تُضبط حدوده هنا بعد.') : tl('لم تُضبط حدوده في هذه الشركة — اضبطها من صفحتها.'))
+            ? (canStart
+                ? (c.isOpen ? tl('لم يبدأ العدّ هنا بعد.') : tl('لم يبدأ العدّ في هذه الشركة بعد.'))
+                : (c.isOpen ? tl('لم تُضبط حدوده هنا بعد.') : tl('لم تُضبط حدوده في هذه الشركة — اضبطها من صفحتها.')))
             : (s != null && s.statusUnavailable)
                 ? (s.note ?? tl('تعذّرت قراءة حاله الآن — حاول بعد قليل.'))
                 : (c.reason ?? tl('تعذّرت القراءة الآن — حاول بعد قليل.'));
     final warn = !c.counts && !c.notStarted;
+    final pre = c.notStarted ? preCountLine(s?.preCount) : null;
     return Column(
       key: ValueKey('emp-person-co-$index'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -268,9 +290,33 @@ class _CompanyBlock extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 2),
-        if (note != null)
-          Text(note, key: ValueKey('emp-person-co-$index-note'), style: AppType.micro(color: warn ? AppColors.warning : AppColors.textLow))
-        else ...[
+        if (note != null) ...[
+          Text(note, key: ValueKey('emp-person-co-$index-note'), style: AppType.micro(color: warn ? AppColors.warning : AppColors.textLow)),
+          if (pre != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(pre, key: ValueKey('emp-person-co-$index-pre'), style: AppType.micro(color: AppColors.textMid)),
+            ),
+          if (canStart)
+            Padding(
+              padding: const EdgeInsets.only(top: Sp.sm),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  key: ValueKey('emp-person-co-$index-start'),
+                  onPressed: () => onStart!(c),
+                  icon: Icon(LucideIcons.play300, size: 16, color: AppColors.brand),
+                  label: Text(tl('ابدأ العدّ هنا'), maxLines: 1, style: AppType.labelBold(color: AppColors.brand)),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    padding: const EdgeInsets.symmetric(horizontal: Sp.md),
+                    side: BorderSide(color: AppColors.brand.withValues(alpha: 0.5)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.button)),
+                  ),
+                ),
+              ),
+            ),
+        ] else ...[
           _Line(label: tl('الإيرادات النقديّة'), value: _iqd(s!.cashIn), valueKey: ValueKey('emp-person-co-$index-cash')),
           _Line(label: tl('ديونه المفتوحة عند المشتركين'), value: _iqd(s.openDebt), valueKey: ValueKey('emp-person-co-$index-debt')),
           _Line(label: tl('عمليّات كاملة'), value: '${s.opsCount}', valueKey: ValueKey('emp-person-co-$index-ops'), money: false),

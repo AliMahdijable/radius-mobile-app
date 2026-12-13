@@ -113,6 +113,31 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
     }
   }
 
+  /// «ابدأ العدّ هنا» (١٣ ديسمبر — المالك: «تمام ابدي بالزر والسطر»): تأكيدٌ ثمّ بدء العدّ في شركته تلك من الآن بلا سقف (المفتوحة بلا
+  /// مفتاح كما كانت، وغيرها موجَّهٌ بمفتاحها). ضغطةٌ واحدة جارية في كلّ لحظة.
+  bool _starting = false;
+  Future<void> _startCount(PersonCompany c) async {
+    if (_starting) return;
+    final ok = await showConfirmSheet(
+      context,
+      title: tl('ابدأ العدّ في «{0}»؟', [c.name]),
+      message: tl('يبدأ حساب ما يستلمه {0} في هذه الشركة من الآن، بلا سقف. ما نفّذه قبل ذلك لا يُحسب، وتضبط السقف متى شئت دون أن يُصفَّر العدّ.', [_name]),
+      confirmLabel: tl('ابدأ العدّ'),
+      icon: LucideIcons.play300,
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _starting = true);
+    final r = await EmployeeLimitsApi.startCounting(c.employeeId, companyKey: c.isOpen ? null : c.key);
+    if (!mounted) return;
+    setState(() => _starting = false);
+    if (!r.ok) {
+      showSheetSnack(context, r.message ?? tl('تعذّر بدء العدّ — حاول بعد قليل'), isError: true);
+      return;
+    }
+    showSheetSnack(context, tl('بدأ العدّ في «{0}»', [c.name]), isError: false);
+    _load();
+  }
+
   String get _name => _a?.summary.displayName ?? _s?.displayName ?? widget.title;
 
   Future<void> _newMove() async {
@@ -317,7 +342,7 @@ class _EmployeeAccountScreenState extends State<EmployeeAccountScreen> {
                         EmployeeLimitsPanel(status: s, title: tl('الفترة الحاليّة')),
                       if (person != null) ...[
                         const SizedBox(height: Sp.md),
-                        EmployeePersonCard(companies: person),
+                        EmployeePersonCard(companies: person, onStartCount: _starting ? null : _startCount),
                       ],
                       const SizedBox(height: Sp.md),
                       _LimitsSummary(limits: s.limits, onEdit: _editLimits),

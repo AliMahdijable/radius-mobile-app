@@ -36,7 +36,7 @@ List<Map<String, dynamic>> _pages() => [
       {'employee_id': 9, 'page_id': 'jt:6836', 'page_name': 'JTSHOP', 'primary': false, 'current': false, 'active': true},
     ];
 
-Map<String, dynamic> _status(int id, {required double cash, required double debt, required int ops, bool started = true, Object? routed}) => {
+Map<String, dynamic> _status(int id, {required double cash, required double debt, required int ops, bool started = true, Object? routed, Map<String, dynamic>? pre}) => {
       'employee': {'id': id, 'username': 'karar', 'name': 'كرار'},
       'feature_enabled': true,
       'enforcement_off': false,
@@ -57,6 +57,7 @@ Map<String, dynamic> _status(int id, {required double cash, required double debt
       'settlements': <Object>[],
       if (id == 7) 'pages': _pages(),
       if (routed != null) 'routed_writes': routed,
+      if (pre != null) 'pre_count': pre,
     };
 
 Map<String, dynamic> _preview(int head, double cash, double debt, int ops) => {
@@ -80,6 +81,11 @@ class _Srv implements HttpClientAdapter {
   Object? otherRouted = true;
   bool otherFails = false;
   final List<(int, Map<String, dynamic>)> otherSettle = [];
+  // «ابدأ العدّ هنا» (١٣ ديسمبر)
+  bool openStarted = true;
+  Map<String, dynamic>? openPre;
+  Map<String, dynamic>? otherPre;
+  final List<(int, Map<String, dynamic>)> startReplies = [];
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? rs, Future<void>? cf) async {
@@ -94,11 +100,21 @@ class _Srv implements HttpClientAdapter {
     };
     ResponseBody j(int s, Object body) => ResponseBody.fromString(jsonEncode(body), s, headers: h);
     if (path == '/api/v2/employee-limits/7' && m == 'GET' && key == null) {
-      return j(200, {'success': true, 'data': _status(7, cash: 65000, debt: 35000, ops: 2)});
+      return j(200, {'success': true, 'data': _status(7, cash: openStarted ? 65000 : 0, debt: openStarted ? 35000 : 0, ops: openStarted ? 2 : 0, started: openStarted, pre: openStarted ? null : openPre)});
     }
     if (path == '/api/v2/employee-limits/9' && m == 'GET' && key == _kB) {
       if (otherFails) return j(409, {'success': false, 'code': 'EMPLOYEE_LIMITS_UNAVAILABLE', 'message': 'تعذّرت العمليّة الآن'});
-      return j(200, {'success': true, 'data': _status(9, cash: 45000, debt: 0, ops: 1, started: otherStarted, routed: otherRouted)});
+      return j(200, {'success': true, 'data': _status(9, cash: otherStarted ? 45000 : 0, debt: 0, ops: otherStarted ? 1 : 0, started: otherStarted, routed: otherRouted, pre: otherStarted ? null : otherPre)});
+    }
+    if (path == '/api/v2/employee-limits/7/count/start' && m == 'POST' && key == null) {
+      if (startReplies.isNotEmpty) { final r = startReplies.removeAt(0); return j(r.$1, r.$2); }
+      openStarted = true;
+      return j(200, {'success': true, 'opened': true, 'data': _status(7, cash: 0, debt: 0, ops: 0)});
+    }
+    if (path == '/api/v2/employee-limits/9/count/start' && m == 'POST' && key == _kB) {
+      if (startReplies.isNotEmpty) { final r = startReplies.removeAt(0); return j(r.$1, r.$2); }
+      otherStarted = true;
+      return j(200, {'success': true, 'opened': true, 'data': _status(9, cash: 0, debt: 0, ops: 0)});
     }
     if (path == '/api/v2/employee-limits/7/settlement/preview' && key == null) return j(200, {'success': true, 'data': _preview(3, 65000, 35000, 2)});
     if (path == '/api/v2/employee-limits/9/settlement/preview' && key == _kB) return j(200, {'success': true, 'data': _preview(8, 45000, 0, 1)});
@@ -226,7 +242,8 @@ void main() {
     srv.otherStarted = false;
     await t.pumpWidget(app(const EmployeeAccountScreen(employeeId: 7, title: 'كرار')));
     await settle(t);
-    expect(find.text('لم تُضبط حدوده في هذه الشركة — اضبطها من صفحتها.'), findsOneWidget);
+    expect(find.text('لم يبدأ العدّ في هذه الشركة بعد.'), findsOneWidget, reason: 'تُبدأ من هنا (الموجَّهة مقبولة)');
+    expect(find.byKey(const ValueKey('emp-person-co-1-start')), findsOneWidget);
     expect(textOf(t, 'emp-person-total-cash'), 'IQD 65,000');
     expect(find.byKey(const ValueKey('emp-person-total-left')), findsNothing, reason: 'ليست تعذّراً');
     expect(find.byKey(const ValueKey('emp-settle-person')), findsNothing);
@@ -362,6 +379,135 @@ void main() {
     expect(asked, 0, reason: 'لا قراءة لشركات الحساب');
     expect(srv.asked.where((a) => !a.endsWith(' -')), isEmpty);
     expect(find.byKey(const ValueKey('emp-settle-open')), findsOneWidget);
+  });
+
+  // ─────────── «ابدأ العدّ هنا» + سطر «منذ ربطه» (١٣ ديسمبر — المالك: «تمام ابدي بالزر والسطر») ───────────
+  group('ابدأ العدّ هنا — النموذج والسطر', () {
+    test('pre_count من ردّ الخادم: الأعداد، والسالب والتالف صفر، وغيابه null', () {
+      final s = EmployeeLimitStatus.fromJson({
+        ..._status(9, cash: 0, debt: 0, ops: 0, started: false),
+        'pre_count': {'since': '2026-12-11T10:55:21.000Z', 'activations': 2, 'extensions': '1', 'debt_payments': -3, 'debts_added': 'x'},
+      })!;
+      final p = s.preCount!;
+      expect([p.activations, p.extensions, p.debtPayments, p.debtsAdded, p.total], [2, 1, 0, 0, 3]);
+      expect(p.since, DateTime.utc(2026, 12, 11, 10, 55, 21).toLocal());
+      expect(EmployeeLimitStatus.fromJson(_status(9, cash: 0, debt: 0, ops: 0))!.preCount, isNull);
+      expect(EmployeeLimitStatus.fromJson({..._status(9, cash: 0, debt: 0, ops: 0), 'pre_count': 'bad'})!.preCount, isNull);
+    });
+    test('السطر بالعدد وتمييزه وأنواعه بترتيبٍ ثابت، ولا سطر بلا عمليّات', () {
+      expect(preCountLine(const EmployeePreCount(activations: 2, debtPayments: 1)), 'نفّذ هنا منذ ربطه 3 عمليّات خارج العدّ: تفعيل 2 · تسديد 1.');
+      expect(preCountLine(const EmployeePreCount(activations: 1)), 'نفّذ هنا منذ ربطه عمليّة خارج العدّ: تفعيل 1.');
+      expect(preCountLine(const EmployeePreCount(extensions: 1, debtsAdded: 1)), 'نفّذ هنا منذ ربطه عمليّتين خارج العدّ: تمديد 1 · إضافة دين أو رصيد 1.');
+      expect(preCountLine(const EmployeePreCount(activations: 10, extensions: 2)), 'نفّذ هنا منذ ربطه 12 عمليّةً خارج العدّ: تفعيل 10 · تمديد 2.');
+      expect(preCountLine(const EmployeePreCount()), isNull);
+      expect(preCountLine(null), isNull);
+    });
+  });
+
+  testWidgets('شركةٌ لم يبدأ عدّها والموجَّهة مقبولة ⇒ السطر والزرّ، والتأكيد يبدأ العدّ بمفتاحها ثمّ تظهر أرقامها', (t) async {
+    await phone(t);
+    srv.otherStarted = false;
+    srv.otherPre = {'since': '2026-12-11T10:55:21.000Z', 'activations': 2, 'extensions': 0, 'debt_payments': 0, 'debts_added': 0};
+    await t.pumpWidget(app(const EmployeeAccountScreen(employeeId: 7, title: 'كرار')));
+    await settle(t);
+    expect(textOf(t, 'emp-person-co-1-note'), 'لم يبدأ العدّ في هذه الشركة بعد.');
+    expect(textOf(t, 'emp-person-co-1-pre'), 'نفّذ هنا منذ ربطه عمليّتين خارج العدّ: تفعيل 2.');
+    expect(find.byKey(const ValueKey('emp-person-co-0-start')), findsNothing, reason: 'المفتوحة بدأ عدّها');
+    await t.ensureVisible(find.byKey(const ValueKey('emp-person-co-1-start')));
+    await t.tap(find.byKey(const ValueKey('emp-person-co-1-start')));
+    await settle(t);
+    expect(find.text('ابدأ العدّ في «JTSHOP»؟'), findsOneWidget);
+    expect(srv.asked.where((a) => a.contains('/count/start')), isEmpty, reason: 'لا شيء قبل التأكيد');
+    await t.tap(find.text('ابدأ العدّ'));
+    await settle(t);
+    expect(srv.asked.where((a) => a.contains('/count/start')).toList(), ['POST /api/v2/employee-limits/9/count/start $_kB'], reason: 'صفّه في JTSHOP بمفتاحها، مرّةً واحدة');
+    expect(find.text('بدأ العدّ في «JTSHOP»'), findsOneWidget);
+    expect(find.byKey(const ValueKey('emp-person-co-1-start')), findsNothing, reason: 'أُعيدت القراءة وبدأ العدّ');
+    expect(find.byKey(const ValueKey('emp-person-co-1-cash')), findsOneWidget);
+    expect(find.byKey(const ValueKey('emp-settle-person')), findsOneWidget, reason: 'صارت تُسوّى من هنا');
+    expect(t.takeException(), isNull);
+    await drain(t);
+  });
+
+  testWidgets('إلغاء التأكيد ⇒ لا طلب', (t) async {
+    await phone(t);
+    srv.otherStarted = false;
+    await t.pumpWidget(app(const EmployeeAccountScreen(employeeId: 7, title: 'كرار')));
+    await settle(t);
+    await t.ensureVisible(find.byKey(const ValueKey('emp-person-co-1-start')));
+    await t.tap(find.byKey(const ValueKey('emp-person-co-1-start')));
+    await settle(t);
+    await t.tap(find.text('إلغاء'));
+    await settle(t);
+    expect(srv.asked.where((a) => a.contains('/count/start')), isEmpty);
+    expect(find.byKey(const ValueKey('emp-person-co-1-start')), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('الموجَّهة غير مقبولة لـJTSHOP ⇒ النصّ القديم بلا زرّ، والسطر يبقى للعلم', (t) async {
+    await phone(t);
+    srv.otherStarted = false;
+    srv.otherRouted = false;
+    srv.otherPre = {'activations': 0, 'extensions': 1, 'debt_payments': 2, 'debts_added': 0};
+    await t.pumpWidget(app(const EmployeeAccountScreen(employeeId: 7, title: 'كرار')));
+    await settle(t);
+    expect(textOf(t, 'emp-person-co-1-note'), 'لم تُضبط حدوده في هذه الشركة — اضبطها من صفحتها.');
+    expect(find.byKey(const ValueKey('emp-person-co-1-start')), findsNothing);
+    expect(textOf(t, 'emp-person-co-1-pre'), 'نفّذ هنا منذ ربطه 3 عمليّات خارج العدّ: تمديد 1 · تسديد 2.');
+  });
+
+  testWidgets('المفتوحة لم يبدأ عدّها ⇒ زرّها يبدأ العدّ بلا مفتاح (كما كانت)', (t) async {
+    await phone(t);
+    srv.openStarted = false;
+    srv.openPre = {'activations': 0, 'extensions': 0, 'debt_payments': 1, 'debts_added': 0};
+    await t.pumpWidget(app(const EmployeeAccountScreen(employeeId: 7, title: 'كرار')));
+    await settle(t);
+    expect(textOf(t, 'emp-person-co-0-note'), 'لم يبدأ العدّ هنا بعد.');
+    expect(textOf(t, 'emp-person-co-0-pre'), 'نفّذ هنا منذ ربطه عمليّة خارج العدّ: تسديد 1.');
+    await t.ensureVisible(find.byKey(const ValueKey('emp-person-co-0-start')));
+    await t.tap(find.byKey(const ValueKey('emp-person-co-0-start')));
+    await settle(t);
+    await t.tap(find.text('ابدأ العدّ'));
+    await settle(t);
+    expect(srv.asked.where((a) => a.contains('/count/start')).toList(), ['POST /api/v2/employee-limits/7/count/start -']);
+    expect(find.byKey(const ValueKey('emp-person-co-0-start')), findsNothing);
+    expect(find.text('الفترة الحاليّة'), findsOneWidget, reason: 'حدوده وتسويته: الفترة بدأت');
+    await drain(t);
+  });
+
+  testWidgets('رفض الخادم ⇒ رسالته، ولا قراءةٌ تُخفي الزرّ', (t) async {
+    await phone(t);
+    srv.otherStarted = false;
+    srv.startReplies.add((409, {'success': false, 'code': 'EMPLOYEE_LIMITS_ROUTED_OFF', 'message': 'تسوية الموظف في هذه الشركة من صفحتها الآن — افتحها وحدها من «شركاتي» (لم يُحفظ شيء)'}));
+    await t.pumpWidget(app(const EmployeeAccountScreen(employeeId: 7, title: 'كرار')));
+    await settle(t);
+    await t.ensureVisible(find.byKey(const ValueKey('emp-person-co-1-start')));
+    await t.tap(find.byKey(const ValueKey('emp-person-co-1-start')));
+    await settle(t);
+    await t.tap(find.text('ابدأ العدّ'));
+    await settle(t);
+    expect(find.textContaining('لم يُحفظ شيء'), findsOneWidget);
+    expect(find.byKey(const ValueKey('emp-person-co-1-start')), findsOneWidget);
+    await drain(t);
+  });
+
+  testWidgets('٣٢٠ بكسلاً × ١٫٢: الشركة التي لم يبدأ عدّها بسطرها وزرّها بلا فيضان', (t) async {
+    await phone(t, width: 320);
+    t.platformDispatcher.textScaleFactorTestValue = 1.2;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final open = EmployeeLimitStatus.fromJson(_status(7, cash: 1250000, debt: 835000, ops: 112))!;
+    final other = EmployeeLimitStatus.fromJson(_status(9, cash: 0, debt: 0, ops: 0, started: false, routed: true,
+        pre: {'activations': 12, 'extensions': 3, 'debt_payments': 7, 'debts_added': 2}))!;
+    final cos = [
+      PersonCompany(name: 'ايرث لنك — مكتب الصدر الرئيسيّ', isOpen: true, employeeId: 7, status: open),
+      PersonCompany(name: 'sas-safer.com للإنترنت والاتّصالات', isOpen: false, key: _kB, employeeId: 9, status: other),
+    ];
+    await t.pumpWidget(app(Scaffold(body: SingleChildScrollView(child: Padding(padding: const EdgeInsets.all(12), child: EmployeePersonCard(companies: cos, onStartCount: (_) {}))))));
+    await settle(t, rounds: 2);
+    expect(find.byKey(const ValueKey('emp-person-co-1-start')), findsOneWidget);
+    expect(textOf(t, 'emp-person-co-1-pre'), 'نفّذ هنا منذ ربطه 24 عمليّةً خارج العدّ: تفعيل 12 · تمديد 3 · تسديد 7 · إضافة دين أو رصيد 2.');
+    expect(t.takeException(), isNull);
+    await drain(t);
   });
 }
 
