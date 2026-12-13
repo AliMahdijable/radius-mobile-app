@@ -12,6 +12,7 @@ import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../desktop/desk_widgets.dart';
+import 'widgets/message_format_card.dart';
 import 'widgets/message_weight_card.dart';
 import '../../widgets/skeleton.dart';
 import '../../widgets/delivery_channels.dart';
@@ -380,6 +381,8 @@ class _WhatsAppTemplatesScreenState extends State<WhatsAppTemplatesScreen> {
             children: [
               // «سُمك خطّ الرسائل» (٢ نوفمبر): العريض في واتساب وتلغرام بدرجة الحساب — تختفي مع خادمٍ أقدم
               const MessageWeightCard(),
+              // «شكل المبالغ والتاريخ» (١٣ ديسمبر): IQD أو «دينار عراقي» والتاريخ بثلاث صيغ — لكلّ وكيلٍ اختياره
+              const MessageFormatCard(),
               // «أضف معلوماتي للقوالب» (٧ ديسمبر): البوّابة وطرق الدفع والتواصل بآخر القوالب الموجودة
               if (!_loading && _hasSubscriberTemplates) ...[
                 _AddInfoTile(onTap: _openAddInfo),

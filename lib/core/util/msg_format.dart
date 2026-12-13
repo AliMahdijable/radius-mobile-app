@@ -1,0 +1,145 @@
+import 'package:flutter/foundation.dart';
+
+/// «شكل المبالغ والتاريخ» (١٣ ديسمبر ٢٠٢٦ — المالك: «فورمات السعر … IQD او دينار عراقي، وتنسيق الوقت 3 صيغ … كل وكيل اعدادات
+/// مستقلة»). الخادم يصوغ رسائل المشترك باختيار الوكيل (server/msgFormat.js)؛ وهذه نسخة التطبيق منه لما يخرج من التطبيق نفسه:
+/// الواتساب اليدويّ (من واتساب الوكيل — لا يمرّ بالخادم) ومعاينته، و«نسخ المعلومات»، والوصل («دينار عراقي» وحدها).
+///
+///   المبلغ   iqd «45,000 IQD» (كما كان) · dinar «45,000 دينار عراقي»
+///   التاريخ  ymd «2027/01/06 12:24 مساءً» · dmy «06/01/2027 12:24 مساءً» · words «الأربعاء 6 كانون الثاني 2027، 12:24 مساءً»
+///
+/// لم يختر (null) ⇒ النصّ كما هو حرفاً. متساوية القوى (مرّتان = مرّة): رسالةٌ صيغت هنا ثمّ أرسلها الخادم لا تتغيّر ثانيةً.
+/// ⚠️ حرفاً كالخادم: `test/msg_format_contract_test.dart` يقارنها بنتائج server/msgFormat.js على المُدخلات نفسها.
+@immutable
+class MsgFormat {
+  const MsgFormat({this.currency, this.date});
+
+  /// 'iqd' | 'dinar' | null (لم يختر).
+  final String? currency;
+
+  /// 'ymd' | 'dmy' | 'words' | null (لم يختر).
+  final String? date;
+
+  static const currencies = ['iqd', 'dinar'];
+  static const dates = ['ymd', 'dmy', 'words'];
+
+  bool get dinar => currency == 'dinar';
+
+  static String? normCurrency(Object? v) {
+    final s = (v ?? '').toString().trim().toLowerCase();
+    return currencies.contains(s) ? s : null;
+  }
+
+  static String? normDate(Object? v) {
+    final s = (v ?? '').toString().trim().toLowerCase();
+    return dates.contains(s) ? s : null;
+  }
+
+  /// `msg_format` من ردّ الخادم ⇒ الاختيار، أو null حين لم يختر شيئاً (أو ردٌّ أقدم بلا الحقل).
+  static MsgFormat? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final c = normCurrency(raw['currency']);
+    final d = normDate(raw['date'] ?? raw['date_fmt']);
+    return c == null && d == null ? null : MsgFormat(currency: c, date: d);
+  }
+
+  /// النصّ بصيغتَي الوكيل.
+  String apply(String text) => formatMsgText(text, this);
+
+  @override
+  bool operator ==(Object other) => other is MsgFormat && other.currency == currency && other.date == date;
+
+  @override
+  int get hashCode => Object.hash(currency, date);
+
+  @override
+  String toString() => 'MsgFormat($currency, $date)';
+}
+
+const String kDinar = 'دينار عراقي';
+const _weekdays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+// الأشهر بأسمائها المتداولة بالعراق (السريانيّة) — كالخادم
+const _months = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+
+// ── المبالغ ──
+const _num = r'(-?\d[\d,]*(?:\.\d+)?)';
+const _sp = r'[ \t ]*';
+final _reNumDa = RegExp('$_num$_sp' r'د\.ع'); //                 «45,000 د.ع» (رسائل النظام)
+final _reNumIqd = RegExp('$_num$_sp' r'IQD(?![A-Za-z])'); //      «45,000 IQD» (قيم القوالب)
+final _reIqdNum = RegExp(r'(?<![A-Za-z])IQD' '$_sp$_num'); //     «IQD 45,000»
+final _reIqdAlone = RegExp(r'(?<![A-Za-z])IQD(?![A-Za-z])');
+final _reDaAlone = RegExp(r'د\.ع');
+final _reIqdOrDa = RegExp(r'IQD|د\.ع');
+// «دينار عراقي» ثمّ عملةٌ أخرى ملاصقة ⇒ مرّةً واحدة
+final _reDup = RegExp('$kDinar(?:$_sp(?:$kDinar|دينار|IQD|' r'د\.ع' '|عراقي)' r'(?![\p{L}]))+', unicode: true);
+
+/// النصّ بمبالغه «N دينار عراقي» (الأشكال الثلاثة، والرمز وحده بلا رقم).
+String dinarText(String s) {
+  if (s.isEmpty || !_reIqdOrDa.hasMatch(s)) return s;
+  final out = s
+      .replaceAllMapped(_reNumIqd, (m) => '${m[1]} $kDinar')
+      .replaceAllMapped(_reNumDa, (m) => '${m[1]} $kDinar')
+      .replaceAllMapped(_reIqdNum, (m) => '${m[1]} $kDinar')
+      .replaceAll(_reIqdAlone, kDinar)
+      .replaceAll(_reDaAlone, kDinar);
+  return out.replaceAll(_reDup, kDinar);
+}
+
+// ── التواريخ ──
+// «2027/01/06» أو «2027-01-06» (سنة ٢٠xx، شهر ويوم صالحان)، ومعه الوقت إن تلاه، و«صباحاً/مساءً» إن كُتبت. لا جزءاً من رابطٍ أو رقمٍ أطول.
+final _reDate = RegExp(
+  r'(?<![\d/.])(20\d{2})([/-])(0[1-9]|1[0-2])\2(0[1-9]|[12]\d|3[01])(?:([ \t]+)(\d{1,2}:\d{2}(?::\d{2})?)(?:([ \t]*)(صباحاً|مساءً|صباحا|مساءا|ص|م)(?![\p{L}]))?)?(?![\d/])',
+  unicode: true,
+);
+
+bool _validYmd(int y, int m, int d) {
+  final t = DateTime.utc(y, m, d);
+  return t.year == y && t.month == m && t.day == d;
+}
+
+String _datePart(int y, int m, int d, String fmt) {
+  final mm = '$m'.padLeft(2, '0');
+  final dd = '$d'.padLeft(2, '0');
+  if (fmt == 'dmy') return '$dd/$mm/$y';
+  // DateTime.weekday: الاثنين = 1 … الأحد = 7 ⇒ فهرس الخادم (الأحد = 0)
+  if (fmt == 'words') return '${_weekdays[DateTime.utc(y, m, d).weekday % 7]} $d ${_months[m - 1]} $y';
+  return '$y/$mm/$dd';
+}
+
+/// النصّ بتواريخه بالصيغة [fmt] (ymd | dmy | words) — الوقت و«صباحاً/مساءً» كما كُتبا.
+String dateText(String s, Object? fmt) {
+  final f = MsgFormat.normDate(fmt);
+  if (f == null || s.length < 10) return s;
+  return s.replaceAllMapped(_reDate, (m) {
+    final y = int.parse(m[1]!);
+    final mo = int.parse(m[3]!);
+    final d = int.parse(m[4]!);
+    if (!_validYmd(y, mo, d)) return m[0]!;
+    final date = _datePart(y, mo, d, f);
+    final time = m[6];
+    if (time == null) return date;
+    final ampm = m[8];
+    final tail = ampm != null ? '$time $ampm' : time;
+    if (f == 'words') return '$date، $tail';
+    final sp2 = m[7];
+    return '$date${m[5] ?? ''}$time${ampm != null ? '${(sp2 == null || sp2.isEmpty) ? ' ' : sp2}$ampm' : ''}';
+  });
+}
+
+/// النصّ بصيغتَي الوكيل [pref] — لم يختر ⇒ كما هو حرفاً. لا يرمي.
+String formatMsgText(String text, MsgFormat? pref) {
+  if (text.isEmpty || pref == null) return text;
+  try {
+    final c = MsgFormat.normCurrency(pref.currency);
+    final d = MsgFormat.normDate(pref.date);
+    var s = text;
+    if (c == 'dinar') s = dinarText(s);
+    if (d != null) s = dateText(s, d);
+    return s;
+  } catch (_) {
+    return text;
+  }
+}
+
+/// الوصل يتبع «دينار عراقي» (المالك: الوصل «يتبع الرسالة»): «د.ع» ⇒ «دينار عراقي»؛ IQD أو لم يختر ⇒ كما هو. عملةٌ اختارها
+/// «تصميم الوصل» غير «د.ع» لا تحويها النصوص أصلاً فتبقى.
+String receiptCurrencyText(String s, MsgFormat? f) => f != null && f.dinar && s.contains('د.ع') ? s.replaceAll(_reDaAlone, kDinar) : s;

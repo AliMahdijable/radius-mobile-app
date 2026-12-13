@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../api/receipt_settings_api.dart';
+import '../core/util/msg_format.dart';
 import 'receipt_layout.dart';
 import 'receipt_pdf.dart';
 
@@ -148,7 +149,8 @@ class ReceiptV2Body {
 
   /// كلّ نصٍّ في وصل v2 يُرسم من هنا: بلا تشكيلٍ ولا رموز، واللاتينيّ وحده LTR، والمختلط مقاطع.
   pw.Widget _txt(String raw, {required pw.TextStyle style, pw.TextAlign align = pw.TextAlign.right}) {
-    final t = drawn(raw);
+    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): «دينار عراقي» لرسائل الوكيل ⇒ «د.ع» تُطبع «دينار عراقي» (عملةٌ اختارها المصمّم تبقى)
+    final t = drawn(receiptCurrencyText(raw, d.look.msgFormat));
     final dir = directionFor(t);
     if (dir != null || !_latinRun.hasMatch(t)) return pw.Text(t, textAlign: align, textDirection: dir, style: style);
     return pw.RichText(

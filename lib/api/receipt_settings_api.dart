@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../core/util/msg_format.dart';
 import '../services/auth_storage.dart';
 import '../services/receipt_layout.dart';
 import 'api_client.dart';
@@ -59,6 +60,7 @@ class ReceiptSettings {
     this.updatedAt,
     this.raw,
     this.issuerName,
+    this.msgFormat,
   });
 
   final String? shopName;
@@ -66,6 +68,10 @@ class ReceiptSettings {
   /// «أصدره» باسمٍ اختاره المدير لمن يطبع الآن (٢ نوفمبر — الخادم server/receiptIssuer.js): المدير ⇒ اسمه، والموظّف ⇒ اسمه
   /// المختار؛ null ⇒ كما كان (يوزر المدير، أو اسم الموظّف).
   final String? issuerName;
+
+  /// «شكل المبالغ والتاريخ» (١٣ ديسمبر — الخادم `msg_format`، لمن اختار وحده): اختيار الوكيل لرسائله — الواتساب اليدويّ و«نسخ
+  /// المعلومات» بصيغتيه، والوصل يكتب «دينار عراقي» بدل «د.ع» حين يختارها ([receiptCurrencyText]). null = لم يختر (كما كان).
+  final MsgFormat? msgFormat;
   final String? shopAddress;
   final String? shopPhone;
   final String? footerText;
@@ -266,6 +272,7 @@ class ReceiptSettings {
       paperSize: j['paper_size'] == 'a4' ? 'a4' : 'pos',
       updatedAt: _str(j['updated_at']),
       issuerName: _str(j['issuer_name']),
+      msgFormat: MsgFormat.fromJson(j['msg_format']),
       raw: Map<String, dynamic>.from(j)..remove('logo_data'),
     );
   }
@@ -413,6 +420,9 @@ class ReceiptSettingsApi {
 
   @visibleForTesting
   static void clearCache() => _cache = null;
+
+  /// «شكل المبالغ والتاريخ» (١٣ ديسمبر): اختيارٌ جديد للوكيل ⇒ الطباعة و«نسخ المعلومات» والواتساب اليدويّ يقرؤونه من جديد.
+  static void invalidate() => _cache = null;
 }
 
 /// جلب المصمّم: الإعدادات أو نصّ الفشل.

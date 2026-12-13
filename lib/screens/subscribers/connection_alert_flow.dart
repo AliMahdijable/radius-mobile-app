@@ -15,6 +15,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../../widgets/manual_wa_chip.dart';
+import '../../services/msg_format_store.dart';
 import 'widgets/device_chip_micro.dart';
 
 /// «تنبيه المشترك» اليدويّ — من شريط القائمة ومن بلاطة «تنبيه» في كارت
@@ -119,10 +120,13 @@ Future<void> showConnectionAlertFlow(
   final named = body.replaceAll('{subscriber_name}',
       thresholds.subscriberName(name: sub.fullName, username: sub.username));
   // رمز وكيل شركة المشترك صراحةً (بلا مفتاح ⇒ المفتوحة) — لا رمز قسم «بوابة المشترك» الظاهر لشركةٍ أخرى (مراجعة 179)
+  // «شكل المبالغ والتاريخ» (١٣ ديسمبر): بصيغتَي شركة المشترك قبل كلمة السرّ — المعاينة = ما يصل (والخادم لا يغيّره ثانيةً)
   final base = await MergedOps.run(
       sub,
-      () async => PortalSettingsApi.fillAgentCode(
-          WhatsAppApi.renderForSubscriber(named, sub, names: await WhatsAppApi.packageNamesFor(sub))));
+      () async => MsgFormatStore.format(
+          await PortalSettingsApi.fillAgentCode(
+              WhatsAppApi.renderForSubscriber(named, sub, names: await WhatsAppApi.packageNamesFor(sub))),
+          sub.companyKey));
   // {password}: المعاينة واليدويّ بالكلمة نفسها (بصلاحيّة المدير)؛ والتلقائيّ يرسل المتغيّر فيقرؤها الخادم لحظة الإرسال ولا تُخزَّن
   final message = await WhatsAppApi.fillPassword(base, sub);
   if (!context.mounted) return;
@@ -156,6 +160,7 @@ Future<void> showConnectionAlertFlow(
       phones: phones,
       message: choice.message ?? message,
       labels: labels,
+      companyKey: sub.companyKey,
     );
     if (!context.mounted) return;
     showSheetSnack(

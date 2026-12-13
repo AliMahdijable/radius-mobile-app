@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../api/receipt_settings_api.dart';
+import '../core/util/msg_format.dart';
 import 'print_output.dart';
 import 'receipt_grid.dart';
 import 'receipt_pdf_grid.dart';
@@ -159,30 +160,34 @@ class ReceiptDoc {
   String get issuedText => intl.DateFormat('yyyy-MM-dd HH:mm', 'en_US')
       .format(issuedAt.toUtc().add(const Duration(hours: 3)));
 
+  /// المبلغ كما يُطبع: «25,000 د.ع» — و«25,000 دينار عراقي» حين اختار الوكيل «دينار عراقي» لرسائله («شكل المبالغ والتاريخ»،
+  /// ١٣ ديسمبر — المالك: الوصل «يتبع الرسالة»). لم يختر أو IQD ⇒ كما كان حرفاً (بصمات v1 كما هي).
+  String money(num v) => receiptCurrencyText(ReceiptPdf.money(v), look.msgFormat);
+
   /// صفوف «المعاملة» بترتيب الموقع وتسمياته.
   List<(String, String, num?)> get transactionRows {
     final rows = <(String, String, num?)>[];
     if (kind == ReceiptKind.activation || kind == ReceiptKind.extension) {
       if (pay != null) rows.add((tl('طريقة الدفع'), pay!.label, null));
-      if (amount != null) rows.add((tl('المبلغ'), ReceiptPdf.money(amount!), null));
+      if (amount != null) rows.add((tl('المبلغ'), money(amount!), null));
       // «زيادة الآجل»: تحت المبلغ (يشملها) — بلا زيادةٍ لا شيء (بصمات v1 كما هي)
       final f = creditFee;
       if (kind == ReceiptKind.activation && amount != null && f != null && f > 0) {
-        rows.add((tl('زيادة الآجل'), ReceiptPdf.money(f), null));
+        rows.add((tl('زيادة الآجل'), money(f), null));
       }
       if (pay == ReceiptPay.partial && partialAmount != null) {
-        rows.add((tl('المدفوع نقداً'), ReceiptPdf.money(partialAmount!), null));
+        rows.add((tl('المدفوع نقداً'), money(partialAmount!), null));
       }
     } else if (kind == ReceiptKind.payment && amount != null) {
-      rows.add((tl('المبلغ المسدَّد'), ReceiptPdf.money(amount!), null));
+      rows.add((tl('المبلغ المسدَّد'), money(amount!), null));
       // «تسديد بخصم»: الخصم تحت المبلغ — بلا خصمٍ لا شيء (بصمات v1 كما هي)
       final d = discount;
-      if (d != null && d > 0) rows.add((tl('الخصم'), ReceiptPdf.money(d), null));
+      if (d != null && d > 0) rows.add((tl('الخصم'), money(d), null));
     }
     final b = newBalance;
     if (b != null) {
       final label = b < 0 ? tl('الدين المتبقّي') : (b > 0 ? tl('الرصيد المتبقّي') : tl('الرصيد'));
-      rows.add((label, ReceiptPdf.money(b.abs()), b));
+      rows.add((label, money(b.abs()), b));
     }
     return rows;
   }
@@ -367,7 +372,7 @@ class _Body {
           _section(tl('الباقة'), [
             _row(tl('الباقة'), (d.packageName ?? '').trim().isEmpty ? '—' : d.packageName!.trim(), bold: true),
             if (look.showPackagePrice && (d.packagePrice ?? 0) > 0)
-              _row(tl('سعر الباقة'), ReceiptPdf.money(d.packagePrice!), bold: true),
+              _row(tl('سعر الباقة'), d.money(d.packagePrice!), bold: true),
             if ((d.expiration ?? '').trim().isNotEmpty)
               _row(tl('تاريخ الانتهاء'), ReceiptPdf.expiry(d.expiration!.trim()), ltr: true),
             if (d.remainingDays != null) _row(tl('الأيام المتبقّية'), tl('{0} يوم', [d.remainingDays]), bold: true),
@@ -478,7 +483,7 @@ class _Body {
         ]),
       _section(tl('المواد'), [for (final l in s.lines) _itemRow(l)]),
       _section(tl('المعاملة'), [
-        _row(tl('المجموع'), ReceiptPdf.money(s.total), bold: true),
+        _row(tl('المجموع'), d.money(s.total), bold: true),
         _row(tl('طريقة الدفع'), s.debt ? tl('على حساب المشترك (دين)') : tl('نقداً'), bold: true),
       ]),
       if (note.isNotEmpty)
@@ -507,13 +512,13 @@ class _Body {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(_p(l.name), style: pw.TextStyle(fontSize: _value, fontWeight: pw.FontWeight.bold)),
-                  pw.Text(_p('${l.qty} × ${ReceiptPdf.money(l.unitPrice)}'),
+                  pw.Text(_p('${l.qty} × ${d.money(l.unitPrice)}'),
                       style: pw.TextStyle(fontSize: _small, color: _muted)),
                 ],
               ),
             ),
             pw.SizedBox(width: 8),
-            pw.Text(_p(ReceiptPdf.money(l.total)), style: pw.TextStyle(fontSize: _value, fontWeight: pw.FontWeight.bold)),
+            pw.Text(_p(d.money(l.total)), style: pw.TextStyle(fontSize: _value, fontWeight: pw.FontWeight.bold)),
           ],
         ),
       );

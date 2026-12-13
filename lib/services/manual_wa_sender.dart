@@ -10,6 +10,7 @@ import '../core/widgets/sheet_scaffold.dart';
 import '../models/subscriber.dart';
 import '../widgets/manual_wa_chip.dart';
 import 'merged_mode.dart';
+import 'msg_format_store.dart';
 import 'wa_targets.dart';
 import '../theme/typography.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -27,17 +28,21 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// [message] نصّ خام — نُشفّره URL-safe داخلياً.
 ///
 /// يرجع true لو النظام قبل الـintent (لا يعني بالضرورة أن المدير أرسل).
+///
+/// «شكل المبالغ والتاريخ» (١٣ ديسمبر): النصّ بصيغتَي رسائل الوكيل قبل فتح واتسابه — ما يخرج من واتسابه لا يمرّ بالخادم الذي
+/// يصوغ ما يرسله هو. [companyKey] شركة المشترك في «كل الشركات» (بلا مفتاح ⇒ المفتوحة). لم يختر ⇒ النصّ كما هو.
 Future<bool> openManualWa({
   required String phone,
   required String message,
   BuildContext? context,
+  String? companyKey,
 }) async {
   final digits = waPhone(phone);
   if (digits.isEmpty) {
     _snack(context, tl('رقم هاتف غير صالح'));
     return false;
   }
-  final encoded = Uri.encodeComponent(message);
+  final encoded = Uri.encodeComponent(await MsgFormatStore.format(message, companyKey));
   // نجرّب whatsapp://send أوّلاً — يفتح التطبيق مباشرة إذا مثبَّت،
   // وإلا يفشل ونجرّب wa.me التي تفتح المتصفّح كـfallback.
   final appUri = Uri.parse('whatsapp://send?phone=$digits&text=$encoded');
@@ -67,9 +72,11 @@ Future<bool> openManualWaEach({
   required List<String> phones,
   required String message,
   List<String> labels = const [],
+  String? companyKey,
 }) async {
   if (phones.isEmpty) return false;
-  final ok = await openManualWa(phone: phones.first, message: message, context: context.mounted ? context : null);
+  final ok = await openManualWa(
+      phone: phones.first, message: message, context: context.mounted ? context : null, companyKey: companyKey);
   if (!ok) return false;
   for (var i = 1; i < phones.length; i++) {
     if (!context.mounted) break;
@@ -92,7 +99,8 @@ Future<bool> openManualWaEach({
       ),
     );
     if (go != true) break;
-    final again = await openManualWa(phone: phones[i], message: message, context: context.mounted ? context : null);
+    final again = await openManualWa(
+        phone: phones[i], message: message, context: context.mounted ? context : null, companyKey: companyKey);
     if (!again) break;
   }
   return ok;
@@ -128,12 +136,15 @@ Future<bool> handleWaPreviewAfterOp({
 }) async {
   final blocked = await autoWaBlockedFor(sub);
   final targets = await WaTargets.forPreview(sub, preview.phone);
+  // «شكل المبالغ والتاريخ» (١٣ ديسمبر): المعاينة بصيغتَي شركة المشترك — ما يُرى هو ما يصل (اليدويّ من واتساب الوكيل، والتلقائيّ
+  // يصوغه الخادم بالصيغتين نفسيهما فلا يتغيّر ثانيةً)
+  final message = await MsgFormatStore.format(preview.message, sub.companyKey);
   if (!context.mounted) return false;
   final choice = await showManualWaPreviewSheet(
     context,
     title: opTitle,
     phone: preview.phone,
-    messagePreview: preview.message,
+    messagePreview: message,
     autoBlockedReason: blocked,
     targets: targets,
   );
@@ -152,8 +163,9 @@ Future<bool> handleWaPreviewAfterOp({
     final ok = await openManualWaEach(
       context: context,
       phones: phones,
-      message: choice.message ?? preview.message,
+      message: choice.message ?? message,
       labels: labels,
+      companyKey: sub.companyKey,
     );
     if (!ok && context.mounted) {
       showSheetSnack(context, tl('تعذّر فتح واتساب'), isError: true);
@@ -166,7 +178,7 @@ Future<bool> handleWaPreviewAfterOp({
     phones,
     (to, chain) => CompanyRoute.runOpen(() => WhatsAppApi.sendMessage(
           to: to,
-          message: preview.message,
+          message: message,
           intent: preview.intent,
           sas4Idx: sub.idx,
           contactsChain: chain,

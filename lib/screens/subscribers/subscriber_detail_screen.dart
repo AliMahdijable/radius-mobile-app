@@ -97,6 +97,8 @@ import '../../services/employee_visibility.dart';
 import '../../core/widgets/fit_line.dart';
 import '../../core/widgets/width_switch.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import '../../core/util/msg_format.dart';
+import '../../services/msg_format_store.dart';
 
 /// Subscriber details — v2 visual shell over v1's structure. Layout
 /// top→bottom (info → operations):
@@ -192,6 +194,9 @@ class SubscriberDetailScreen extends StatefulWidget {
 
 class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   late Subscriber sub = widget.sub;
+
+  /// «شكل المبالغ والتاريخ» لشركة المشترك — يُقرأ عند الفتح ([initState])؛ null = لم يختر أو لم يُقرأ بعد.
+  MsgFormat? _msgFormat;
 
   /// ملاحظة المشترك الخاصّة: حالها هنا لا في كرتها — القائمة تطوي الكرت خارج الشاشة، و«المزيد» يقرأ منها «إضافة» أو «تعديل».
   /// متحكّمٌ لكلّ مشترك (شركته + رقمه).
@@ -294,6 +299,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   @override
   void initState() {
     super.initState();
+    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): يُقرأ عند فتح الصفحة فيبقى «نسخ كلّ المعلومات» فوريّاً بلا جلبٍ عند الضغط (مخبّأٌ لكلّ شركة)
+    MsgFormatStore.of(widget.sub.companyKey, wait: null).then((f) => _msgFormat = f, onError: (_) {});
     final auto = widget.autoAction;
     if (auto != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1049,6 +1056,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
           username: sub.username, ip: ip, company: sub.companyKey);
       device = (snap: cached?.snap, at: cached?.at, notes: config?.notes);
     }
+    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): ما يُنسخ يُلصق للمشترك ⇒ بصيغتَي رسائل الوكيل (شركة المشترك في «كل الشركات»)
     final fields = subscriberCopyFields(
       sub,
       password: _subscriberPassword,
@@ -1056,6 +1064,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
       contacts: _heroContacts,
       deviceConfig: config,
       device: device,
+      msgFormat: _msgFormat,
     );
     final hasPassword = (_subscriberPassword ?? '').isNotEmpty;
     await copyToClipboard(
@@ -2393,11 +2402,12 @@ List<CopyField> subscriberCopyFields(
   DeviceConfig? deviceConfig,
   DeviceCardShown? device,
   DateTime? now,
+  MsgFormat? msgFormat,
 }) {
   final last = sub.isOnline ? null : parseSasLocal(sub.lastOnline);
   final notes = device?.notes?.trim() ?? '';
   final snap = device?.snap;
-  return [
+  final fields = [
     ..._SubscriberHero.copyFields(
       sub,
       password: password,
@@ -2423,6 +2433,19 @@ List<CopyField> subscriberCopyFields(
         noun: tl('الإحداثيّات'),
       ),
     if (sub.hasManualAddressText) CopyField(tl('العنوان'), sub.addressRaw!.trim()),
+  ];
+  return msgFormat == null ? fields : msgFormattedCopyFields(fields, msgFormat);
+}
+
+/// «شكل المبالغ والتاريخ» (١٣ ديسمبر — كالموقع `client-v2/src/lib/subscriber-info.ts`): «نسخ كلّ المعلومات» يُلصق للمشترك
+/// كرسالة ⇒ السعر والدين/الرصيد الدائن والتواريخ بصيغتَي رسائل الوكيل ([formatMsgText] — حرفاً كالخادم). الاسم واليوزر والهاتف
+/// والباقة وIP وMAC… كما هي.
+@visibleForTesting
+List<CopyField> msgFormattedCopyFields(List<CopyField> fields, MsgFormat f) {
+  final labels = {tl('السعر'), tl('تاريخ الانتهاء'), tl('الدين'), tl('رصيد دائن'), tl('آخر اتصال'), tl('آخر تسديد')};
+  return [
+    for (final c in fields)
+      labels.contains(c.label) ? CopyField(c.label, formatMsgText(c.value, f), noun: c.noun == c.label ? null : c.noun) : c,
   ];
 }
 

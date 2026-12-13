@@ -12,6 +12,7 @@ import '../models/subscriber.dart';
 import '../models/whatsapp_schedule.dart';
 import '../services/auth_storage.dart';
 import '../services/manual_wa_sender.dart';
+import '../services/msg_format_store.dart';
 import '../services/wa_targets.dart';
 import '../services/merged_mode.dart';
 import '../widgets/manual_wa_chip.dart';
@@ -1499,9 +1500,13 @@ class WhatsAppApi {
     // لشركةٍ أخرى (كان يصل مشترك المفتوحة رمزُ غيرها).
     // «معلومات الوكيل» ({contact} {portal_info} {pay_methods}…، ١١ ديسمبر): بقيم حسابه الآن كما يملؤها الخادم — المعاينة واليدويّ
     // كانا يُريان المتغيّر حرفيّاً ([fillAgentInfo]؛ التلقائيّ يملؤه الخادم أصلاً).
+    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): بصيغتَي شركة المشترك ([MsgFormatStore]) — المعاينة واليدويّ (من واتساب الوكيل لا يمرّ
+    // بالخادم) بما يصل، والتلقائيّ يصوغه الخادم بالصيغتين نفسيهما فلا يتغيّر ثانيةً (متساوية القوى). قبل كلمة السرّ: لا تُمسّ.
     final base = await CompanyRoute.pin(sub.companyKey,
-        () async => fillAgentInfo(await PortalSettingsApi.fillAgentCode(
-            _renderTemplate(active.first.messageContent, sub, await packageNamesFor(sub)))));
+        () async => MsgFormatStore.format(
+            await fillAgentInfo(await PortalSettingsApi.fillAgentCode(
+                _renderTemplate(active.first.messageContent, sub, await packageNamesFor(sub)))),
+            sub.companyKey));
     // {password}: المعاينة واليدويّ بالكلمة نفسها (تُقرأ بصلاحيّة المدير — اليدويّ لا يمرّ بالخادم)؛ والتلقائيّ يُرسل المتغيّر
     // كما هو فيقرؤها الخادم لحظة الإرسال ولا تُخزَّن في سجلّ الرسائل ([base] أدناه).
     final pw = await passwordOf(base, sub);
@@ -1561,9 +1566,9 @@ class WhatsAppApi {
       // ما بقي من متغيّرات الخادم بلا قيمة (معلومات الوكيل تعذّرت قراءتها، رمز الوكيل) لا يخرج حرفيّاً من واتسابه ([manualText])
       final text = manualText(choice.message ?? rendered);
       final ok = context.mounted
-          ? await openManualWaEach(context: context, phones: phones, message: text, labels: labels)
+          ? await openManualWaEach(context: context, phones: phones, message: text, labels: labels, companyKey: sub.companyKey)
           // السياق قد يكون مات أثناء انتظار اختيار المستخدم أعلاه ⇒ الأوّل وحده بلا رسائل.
-          : await openManualWa(phone: phones.first, message: text);
+          : await openManualWa(phone: phones.first, message: text, companyKey: sub.companyKey);
       // قناة «التطبيق» (١٩ نوفمبر — المالك: «تذكير الدين الزر من كارت المشترك… يرسل للتطبيق ايضا»): الوكيل يرسل من واتسابه،
       // ونسخةٌ لتطبيق المشترك من الخادم إن كان عنده (القالب نفسه بلا كلمة سرّ — [base]؛ والمعدَّل بنصّه بلا سطر كلمة السرّ). بلا
       // انتظار ولا رسالة: مشتركٌ بلا تطبيق يردّ الخادم «بلا قناة» فيُهمَل. بلا «الرقم الثاني» (contactsChain:false): الرسالة خرجت
