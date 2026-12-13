@@ -36,6 +36,9 @@ class ScanResult {
   final String guessBrand;
   final String guessProtocol;
   final int guessApiPort;
+
+  /// العلامة محسومةٌ من الفحص نفسه: منفذٌ لا يفتحه غيرها (مايكروتك 8728 · 8291) أو ترويسةٌ باسمها — لا حاجة لسؤالٍ آخر عنها.
+  final bool brandSure;
   const ScanResult({
     required this.ip,
     required this.openPort,
@@ -43,6 +46,7 @@ class ScanResult {
     required this.guessBrand,
     required this.guessProtocol,
     required this.guessApiPort,
+    this.brandSure = false,
   });
 }
 
@@ -764,29 +768,29 @@ class NetworkDevicesApi {
   // افتراضيّاً — فتتوقّف الحلقة عند ٨٠ ولا تبلغ ٢٣ أبداً، فلا تُقرأ
   // ترويسة ولا يُعرَف البراند: يُضاف الجهاز «other» بنوع «other».
   // فكشفُ الترويسة كان صحيحاً لكنّه لا يُبلَغ أصلاً.
-  static const List<int> scanPorts = [8728, 22, 23, 443, 80, 161];
+  //
+  // ١٣ ديسمبر: ١٦١ خرج (SNMP منفذ UDP — اتّصال TCP به لا يُفتح أبداً، فكان يُكلّف مهلةً لكلّ عنوانٍ ساكت بلا فائدة) ودخل 8291
+  // (Winbox): مايكروتك أُغلق فيه الـAPI يُعرف به بدل أن يُحسب «يوبيكويتي» من SSH أو «ميموسا» من الويب.
+  static const List<int> scanPorts = [8728, 8291, 22, 23, 443, 80];
 
-  /// خمّن brand + protocol + apiPort من أوّل port فُتح.
-  static ({String brand, String protocol, int apiPort}) guessDeviceFromPort(
+  /// منافذ لا يفتحها إلّا مايكروتك: API ثمّ Winbox.
+  static const mikrotikPorts = {8728, 8291};
+
+  /// خمّن brand + protocol + apiPort من أوّل port فُتح — والطريق من [NetworkDeviceLabels.autoRoute] (كما تُقرأ العلامة).
+  static ({String brand, String protocol, int apiPort, bool sure}) guessDeviceFromPort(
       int port, {String? banner}) {
     // الترويسة تسبق المنفذ: المنفذ ٢٢ يقول «فيه SSH» لا «هذا UBNT».
     final fromBanner = banner == null ? null : brandFromBanner(banner);
-    if (fromBanner != null) {
-      return (
-        brand: fromBanner,
-        protocol: port == 23 ? 'telnet' : (port == 22 ? 'ssh' : 'api'),
-        apiPort: port,
-      );
-    }
-    return switch (port) {
-      8728 => (brand: 'mikrotik', protocol: 'api', apiPort: 8728),
-      22 => (brand: 'ubnt', protocol: 'ssh', apiPort: 22),
-      443 => (brand: 'mimosa', protocol: 'api', apiPort: 443),
-      161 => (brand: 'other', protocol: 'snmp', apiPort: 161),
-      80 => (brand: 'other', protocol: 'api', apiPort: 80),
-      23 => (brand: 'other', protocol: 'telnet', apiPort: 23),
-      _ => (brand: 'other', protocol: 'api', apiPort: port),
-    };
+    final sure = fromBanner != null || mikrotikPorts.contains(port);
+    final brand = fromBanner ??
+        switch (port) {
+          8728 || 8291 => 'mikrotik',
+          22 => 'ubnt',
+          443 => 'mimosa',
+          _ => 'other',
+        };
+    final route = NetworkDeviceLabels.autoRoute(brand, openPort: port);
+    return (brand: brand, protocol: route.protocol, apiPort: route.port, sure: sure);
   }
 
   /// يستنتج الصانع من ترويسة الخدمة.
@@ -937,6 +941,7 @@ class NetworkDevicesApi {
               guessBrand: guess.brand,
               guessProtocol: guess.protocol,
               guessApiPort: guess.apiPort,
+              brandSure: guess.sure,
             );
             results.add(res);
             onFound?.call(res);

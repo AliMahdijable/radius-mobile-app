@@ -24,8 +24,8 @@ import 'ubnt_api.dart';
 /// - اسم المصنع ليس اسماً: أجابت الأجهزة الثلاثة بـ«PowerBeam» و«PowerBeam M5 400» و«airFiber 60 LR» = طرازها، والمايكروتك
 ///   الذي لم يُسمَّ بـ«MikroTik» ⇒ [DeviceNames.isFactoryDefault].
 
-/// من أين جاء الاسم.
-enum DeviceIdentitySource { discovery, snmp, login }
+/// من أين جاء الاسم (أو العلامة وحدها: صفحة الويب).
+enum DeviceIdentitySource { discovery, snmp, login, web }
 
 /// ما يقوله الجهاز عن نفسه.
 @immutable
@@ -332,6 +332,56 @@ class SnmpIdentity {
   }
 }
 
+/// صفحةٌ من واجهة الجهاز كما وصلت: الرمز والترويسات (أسماؤها صغيرة، والمكرّر مضمومٌ بسطر) وأوّل جسمها.
+@immutable
+class WebPage {
+  const WebPage({required this.status, this.headers = const {}, this.body = ''});
+
+  final int status;
+  final Map<String, String> headers;
+  final String body;
+}
+
+/// صاحب صفحة الويب بلا دخول (١٣ ديسمبر — المالك: «لازم تفهم كيف تضاف الاجهزه تلقائي»): الاكتشاف وSNMP بـ`public` يجيبان قليلاً
+/// عبر شبكةٍ موجَّهة، وكلّ جهازٍ تقريباً يفتح واجهة ويب تقول من صنعه. **علاماتٌ صريحة وحدها**: اسم الصانع أو منتجه في العنوان
+/// والترويسات والصفحة، وكوكي airOS (`AIROS_`) ومجلّد برمجيّته (`XM.ar7240.v6…`) وطريق «فحص الكوكي» فيه — صفحةٌ لا تقول ⇒ null،
+/// وصفحةٌ تذكر صانعَين ⇒ null (لا تخمين).
+abstract final class WebFingerprint {
+  static final _airosFirmware = RegExp(r'\b(?:xm|xw|xc|ti|wa|2wa|xs2|xs5|sw|af|af5|af24|af60|gp|lm)\.(?:ar\d+|qca\d+|v\d)[\w.]*\.v\d', caseSensitive: false);
+  static final _title = RegExp(r'<title[^>]*>([^<]{0,200})', caseSensitive: false);
+
+  /// العلامة من الصفحات (الأولى وما حوّلت إليه من الجهاز نفسه).
+  static String? brandOf(Iterable<WebPage> pages) {
+    final found = <String>{};
+    for (final p in pages) {
+      final h = p.headers;
+      final server = (h['server'] ?? '').toLowerCase();
+      final cookie = (h['set-cookie'] ?? '').toLowerCase();
+      final auth = (h['www-authenticate'] ?? '').toLowerCase();
+      final location = (h['location'] ?? '').toLowerCase();
+      final body = p.body.toLowerCase();
+      final title = (_title.firstMatch(p.body)?.group(1) ?? '').toLowerCase();
+      final text = '$title\n$server\n$auth\n$body';
+      if (text.contains('routeros') || text.contains('mikrotik') || body.contains('/webfig/')) found.add('mikrotik');
+      if (cookie.contains('airos_') ||
+          location.contains('cookiechecker') ||
+          location.contains('nocookies.html') ||
+          _airosFirmware.hasMatch(body) ||
+          RegExp(r'\b(airos|ubiquiti|ubnt|edgeswitch|unifi|airfiber|airmax)\b').hasMatch(text)) {
+        found.add('ubnt');
+      }
+      if (text.contains('mimosa')) found.add('mimosa');
+      if (server.contains('cisco') || auth.contains('level_15') || RegExp(r'\bcisco\b').hasMatch(text)) found.add('cisco');
+      if (text.contains('ruijie') || text.contains('reyee')) found.add('ruijie');
+      if (text.contains('v-sol') || text.contains('vsolution')) found.add('vsol');
+      if (text.contains('bdcom')) found.add('bdcom');
+      if (text.contains('hsgq')) found.add('hsgq');
+      if (text.contains('c-data') || text.contains('cdatatec')) found.add('cdata');
+    }
+    return found.length == 1 ? found.single : null;
+  }
+}
+
 /// الدخول رُفض (اسم المستخدم أو كلمة المرور) — من يقرأ مجموعةً يتوقّف بعد رفضين بلا نجاح: لا نجرّب كلمة سرٍّ خاطئة على كلّ
 /// أجهزة الوكيل.
 class DeviceAuthException implements Exception {
@@ -356,18 +406,93 @@ class DeviceIdentityProbe {
   static Duration quickTimeout(String ip) =>
       DeviceNet.viaPipe(ip) ? const Duration(milliseconds: 2500) : const Duration(milliseconds: 1200);
 
-  /// بلا دخول: اكتشاف يوبيكويتي + حقول النظام في SNMP بالـ[community] — معاً. لا يُرسل طلب يوبيكويتي لجهازٍ حُسم أنّه مايكروتك
-  /// (منفذ 8728 أو ترويسة ROSSSH). اكتشاف يوبيكويتي يتقدّم (أدقّ: اسمه وطرازه وماكه)، والـSNMP يكمّل.
-  static Future<DeviceIdentity?> quick(String ip, {String brandGuess = 'other', String community = 'public', Duration? timeout}) async {
+  /// بلا دخول: اكتشاف يوبيكويتي + حقول النظام في SNMP بالـ[community] + صفحة الويب ([web]) — معاً. جهازٌ حُسمت علامته من الفحص
+  /// ([brandSure]: منفذ مايكروتك أو ترويسةٌ باسمها) يُسأل بـSNMP وحده (اسمه). الأدقّ يتقدّم: الاكتشاف (اسمه وطرازه وماكه) ثمّ SNMP
+  /// ثمّ الويب (العلامة وحدها).
+  static Future<DeviceIdentity?> quick(String ip,
+      {String brandGuess = 'other', bool brandSure = false, int? openPort, String community = 'public', Duration? timeout}) async {
     final hook = debugQuick;
     if (hook != null) return hook(ip, brandGuess);
     final t = timeout ?? quickTimeout(ip);
+    // «مايكروتك» لا يُخمَّن إلّا من منفذه أو ترويسته — محسوم.
+    final sure = brandSure || brandGuess == 'mikrotik';
     final r = await Future.wait<DeviceIdentity?>([
-      brandGuess == 'mikrotik' ? Future.value(null) : discoverUbnt(ip, timeout: t),
+      sure ? Future.value(null) : discoverUbnt(ip, timeout: t),
       snmp(ip, community: community, timeout: t),
+      sure ? Future.value(null) : web(ip, openPort: openPort, timeout: timeout),
     ]);
-    final first = r[0] ?? r[1];
-    return first?.merge(identical(first, r[0]) ? r[1] : null);
+    DeviceIdentity? out;
+    for (final x in r) {
+      out = out == null ? x : out.merge(x);
+    }
+    return out;
+  }
+
+  /// مهلة صفحة الويب: عبر الممرّ أطول (الاتّصال والـTLS طلباتٌ للخادم).
+  static Duration webTimeout(String ip) =>
+      DeviceNet.viaPipe(ip) ? const Duration(milliseconds: 3500) : const Duration(milliseconds: 1800);
+
+  /// للاختبار وحده: صفحاتٌ جاهزة بدل الشبكة.
+  @visibleForTesting
+  static Future<List<WebPage>> Function(String ip, int port)? debugWeb;
+
+  /// علامة الجهاز من صفحة الويب ([WebFingerprint]) — `GET /` وحده (قراءةٌ لا تغيّر شيئاً) على 80 ثمّ 443 (أو بالعكس إن فُتح 443
+  /// أثناء الفحص)، تتبع التحويل داخل الجهاز نفسه (٣ مرّات)، وتقرأ أوّل ٦٤ ك.ب. عبر «وضع VPN» بالممرّ ([DeviceNet.adopt]).
+  static Future<DeviceIdentity?> web(String ip, {int? openPort, Duration? timeout}) async {
+    final t = timeout ?? webTimeout(ip);
+    final ports = openPort == 443 ? const [443, 80] : const [80, 443];
+    for (final port in ports) {
+      List<WebPage> pages;
+      try {
+        final hook = debugWeb;
+        pages = hook != null ? await hook(ip, port) : await webPages(ip, port, t).timeout(t * 2);
+      } catch (_) {
+        continue;
+      }
+      final b = WebFingerprint.brandOf(pages);
+      if (b != null) return DeviceIdentity(brand: b, source: DeviceIdentitySource.web);
+    }
+    return null;
+  }
+
+  /// صفحات `GET /` على [port] وما حوّلت إليه داخل الجهاز — https على 443 و8443.
+  @visibleForTesting
+  static Future<List<WebPage>> webPages(String ip, int port, Duration t) async {
+    final client = DeviceNet.adopt(HttpClient()
+      ..connectionTimeout = t
+      ..idleTimeout = t
+      ..userAgent = 'Mozilla/5.0'
+      ..badCertificateCallback = (_, __, ___) => true);
+    final pages = <WebPage>[];
+    try {
+      var uri = Uri(scheme: port == 443 || port == 8443 ? 'https' : 'http', host: ip, port: port, path: '/');
+      for (var hop = 0; hop < 4; hop++) {
+        final req = await client.getUrl(uri).timeout(t);
+        req.followRedirects = false;
+        final res = await req.close().timeout(t);
+        final headers = <String, String>{};
+        res.headers.forEach((k, v) => headers[k.toLowerCase()] = v.join('\n'));
+        const cap = 64 * 1024;
+        final bytes = <int>[];
+        try {
+          await for (final chunk in res.timeout(t)) {
+            bytes.addAll(chunk.length > cap - bytes.length ? chunk.sublist(0, cap - bytes.length) : chunk);
+            if (bytes.length >= cap) break;
+          }
+        } catch (_) {
+          // ما وصل يكفي
+        }
+        pages.add(WebPage(status: res.statusCode, headers: headers, body: utf8.decode(bytes, allowMalformed: true)));
+        final loc = headers['location'];
+        if (!res.isRedirect || loc == null || loc.isEmpty) break;
+        final next = uri.resolve(loc.split('\n').first.trim());
+        if (next.host.isNotEmpty && next.host != ip) break; // لا نخرج من الجهاز
+        uri = next;
+      }
+    } finally {
+      client.close(force: true);
+    }
+    return pages;
   }
 
   /// اكتشاف يوبيكويتي لعنوانٍ واحد.

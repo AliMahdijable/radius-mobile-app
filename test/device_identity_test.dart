@@ -250,11 +250,16 @@ void main() {
 
   group('السؤال عبر «وضع VPN» (عميل SNMP الحقيقيّ والممرّ)', () {
     late VpnPipeTransport before;
-    setUp(() => before = VpnPipe.transport);
+    setUp(() {
+      before = VpnPipe.transport;
+      // صفحة الويب لها اختبارها (device_scan_route_test) — هنا الاكتشاف وSNMP عبر الممرّ وحدهما
+      DeviceIdentityProbe.debugWeb = (_, __) async => const [];
+    });
     tearDown(() {
       VpnPipe.transport = before;
       VpnPipe.used = false;
       VpnPipe.resetBackoff();
+      DeviceIdentityProbe.debugWeb = null;
     });
 
     test('يوبيكويتي يجيب الاكتشاف ⇒ اسمه وماكه؛ وSNMP بلا ردّ لا يُسقطه', () async {
@@ -280,6 +285,22 @@ void main() {
       expect(id?.name, 'Tower-North 3');
       expect(id?.brand, 'ubnt');
       expect(id?.viaSnmp, isTrue);
+    });
+
+    test('صفحة الويب تكمل العلامة حين يسكت الاكتشاف وSNMP — وجهازٌ حُسمت علامته لا تُطلب صفحته', () async {
+      final asked = <String>[];
+      DeviceIdentityProbe.debugWeb = (ip, port) async {
+        asked.add('$ip:$port');
+        return [const WebPage(status: 200, body: '<title>Mimosa B5c</title>')];
+      };
+      VpnPipe.transport = _Pipe(FakeSnmpAgent({}));
+      final id = await DeviceNet.vpn(() => DeviceIdentityProbe.quick('10.0.0.31', brandGuess: 'mimosa', openPort: 443));
+      expect((id?.brand, id?.source, id?.name), ('mimosa', DeviceIdentitySource.web, null));
+      expect(asked, ['10.0.0.31:443'], reason: '443 أوّلاً لأنّه فُتح أثناء الفحص');
+      asked.clear();
+      await DeviceNet.vpn(() => DeviceIdentityProbe.quick('10.0.0.32', brandGuess: 'ubnt', brandSure: true));
+      await DeviceNet.vpn(() => DeviceIdentityProbe.quick('10.0.0.2', brandGuess: 'mikrotik'));
+      expect(asked, isEmpty);
     });
 
     test('لا ردّ من أيّ طريق ⇒ null بلا انتظارٍ أطول من المهلة', () async {

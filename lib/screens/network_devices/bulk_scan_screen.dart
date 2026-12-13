@@ -34,6 +34,13 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///    ([DeviceIdentityProbe.byLogin]) — ويتوقّف عن صانعٍ رُفضت بياناته مرّتين بلا نجاح.
 /// 3. القلم في كلّ صفّ: اسمٌ يكتبه المستخدم بيده يتقدّم كلّ شيء.
 /// 4. شرائح الصانع («الكل · Mikrotik · Ubiquiti…») تصفّي القائمة، و«تحديد الكل» يحدّد الظاهر.
+///
+/// **طريقة الاتّصال (١٣ ديسمبر — المالك: «المايكروتيك يجب ان يضاف api وبالبحث يظهر هم api ميمسوسا snmp جهاز ubnt ssh وهكذا حسب
+/// الاجهزه الي متوفره يمنا لازم تفهم كيف تضاف الاجهزه تلقائي»):** كلّ جهازٍ يُضاف بالطريق الذي تقرؤه به لوحته
+/// ([NetworkDeviceLabels.autoRoute]: مايكروتك API، يوبيكويتي SSH، ميموسا وروجي والأولتات SNMP، سيسكو SSH/Telnet) — لا بأوّل منفذٍ
+/// فُتح. الطريق شارةٌ في الصفّ («API»، «SSH»…) تنبّه حين لم يُجب منفذه أثناء الفحص، وبالنقر عليها يُغيَّر النوع والطريق قبل
+/// الإضافة. والعلامة تُعرف بلا دخول: منفذا مايكروتك (8728 · Winbox 8291)، والترويسة، والاكتشاف وSNMP، وصفحة الويب
+/// ([WebFingerprint]) — وتخمين المنفذ وحده يظهر بـ«؟».
 class BulkScanScreen extends StatefulWidget {
   const BulkScanScreen({super.key, this.existingIps = const {}});
 
@@ -93,6 +100,10 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
   /// أسماءٌ كتبها المستخدم بيده (بالعنوان) — تبقى بين فحصٍ وآخر في الشاشة نفسها.
   final Map<String, String> _manual = {};
 
+  /// نوعٌ وطريقٌ اختارهما المستخدم بيده (بالعنوان) — يتقدّمان ما عرفه الفحص، ويبقيان بين فحصٍ وآخر.
+  final Map<String, String> _brandSet = {};
+  final Map<String, String> _protoSet = {};
+
   /// تصفية القائمة بالصانع — null = الكل.
   String? _filter;
 
@@ -126,8 +137,16 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
     super.dispose();
   }
 
-  /// الصانع: ما حسمه الجهاز نفسه، وإلّا تخمين المنفذ.
-  String _brandOf(ScanResult r) => _ident[r.ip]?.brand ?? r.guessBrand;
+  /// الصانع: ما اختاره المستخدم، ثمّ ما حسمه الجهاز نفسه، وإلّا تخمين المنفذ.
+  String _brandOf(ScanResult r) => _brandSet[r.ip] ?? _ident[r.ip]?.brand ?? r.guessBrand;
+
+  /// الصانع تخمينٌ من المنفذ وحده (لا منفذ مايكروتك ولا ترويسة ولا جوابٌ منه ولا اختيار) — وقد انتهى سؤاله.
+  bool _brandWeak(ScanResult r) =>
+      !r.brandSure &&
+      !_brandSet.containsKey(r.ip) &&
+      _ident[r.ip]?.brand == null &&
+      !_identPending.contains(r.ip) &&
+      _brandOf(r) != 'other';
 
   /// تبديل الطريقة: ما كُتب في الأولى يملأ الثانية (الشبكة ⇒ أوّل عنوانٍ وآخره، والمدى ⇒ ‎أ-ب‎) — لا يُعاد من الصفر.
   void _setFromTo(bool v) {
@@ -264,7 +283,7 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
       if (_identActive >= cap) return;
       final r = _identQueue.removeAt(0);
       _identActive++;
-      DeviceIdentityProbe.quick(r.ip, brandGuess: r.guessBrand).then((id) {
+      DeviceIdentityProbe.quick(r.ip, brandGuess: r.guessBrand, brandSure: r.brandSure, openPort: r.openPort).then((id) {
         if (!mounted || gen != _scanGen) return;
         setState(() {
           _identPending.remove(r.ip);
@@ -345,17 +364,28 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
 
   // ── الإضافة ──
 
-  /// طريق القراءة المحفوظ مع الجهاز: ما فُتح أثناء الفحص، إلّا حين يحسم الجهاز صانعاً يُقرأ بغيره — ميموسا وروجي والأولتات
-  /// بـSNMP (وقد أجاب به)، ويوبيكويتي بـSSH، وسيسكو بـSSH/Telnet.
+  /// طريق القراءة المحفوظ مع الجهاز: ما اختاره المستخدم (إن كان من طرق نوعه)، وإلّا طريق نوعه ([NetworkDeviceLabels.autoRoute]) —
+  /// مايكروتك API ولو فُتح غيره، يوبيكويتي SSH، ميموسا وروجي والأولتات SNMP، سيسكو SSH أو Telnet.
   ({String protocol, int apiPort}) _routeOf(ScanResult r) {
-    final id = _ident[r.ip];
     final brand = _brandOf(r);
-    if (id != null && id.viaSnmp && const {'mimosa', 'ruijie', 'vsol', 'bdcom', 'hsgq', 'cdata'}.contains(brand)) {
-      return (protocol: 'snmp', apiPort: 161);
+    final set = _protoSet[r.ip];
+    if (set != null && NetworkDeviceLabels.protocolsFor(brand).contains(set)) {
+      return (protocol: set, apiPort: _portFor(brand, set, r));
     }
-    if (brand == 'ubnt' && r.guessBrand != 'ubnt' && r.guessProtocol != 'ssh') return (protocol: 'ssh', apiPort: 22);
-    if (brand == 'cisco' && !const {'ssh', 'telnet'}.contains(r.guessProtocol)) return (protocol: 'ssh', apiPort: 22);
-    return (protocol: r.guessProtocol, apiPort: r.guessApiPort);
+    final a = NetworkDeviceLabels.autoRoute(brand, openPort: r.openPort);
+    return (protocol: a.protocol, apiPort: a.port);
+  }
+
+  static int _portFor(String brand, String protocol, ScanResult r) => scanRoutePort(brand, protocol, r.openPort);
+
+  /// منفذ الطريق لم يُجب أثناء الفحص؟ الماسح يجرّب المنافذ بترتيبها ويقف عند أوّل ما يُفتح — فكلّ منفذٍ قبله لم يُجب، وما بعده
+  /// لا يُعرف. SNMP (UDP) لا يقيسه الفحص.
+  bool _routeClosed(ScanResult r, ({String protocol, int apiPort}) route) {
+    if (route.protocol == 'snmp') return false;
+    const order = NetworkDevicesApi.scanPorts;
+    final at = order.indexOf(route.apiPort);
+    final found = order.indexOf(r.openPort);
+    return at >= 0 && found >= 0 && at < found;
   }
 
   static ScanCredGroup _groupOf(String brand, String protocol) {
@@ -888,9 +918,12 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
     final model = id?.model;
     final brandLabel = NetworkDeviceLabels.brandLabel(brand);
     // الصانع ثمّ الطراز — بلا تكرار حين يبدأ الطراز باسم الصانع.
+    final shownBrand = _brandWeak(r) ? tl('{0}؟', [brandLabel]) : brandLabel;
     final what = model == null
-        ? brandLabel
-        : (model.toLowerCase().startsWith(brandLabel.split(' ').first.toLowerCase()) ? model : '$brandLabel $model');
+        ? shownBrand
+        : (model.toLowerCase().startsWith(brandLabel.split(' ').first.toLowerCase()) ? model : '$shownBrand $model');
+    final route = _routeOf(r);
+    final closed = _routeClosed(r, route);
     final muted = AppType.muted(color: AppColors.textMid);
     // أجهزة مضافة مسبقاً: تظهر باهتة + badge + لا تُختار + لا onTap
     return Material(
@@ -987,11 +1020,19 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
                             child: Text(r.ip, textDirection: TextDirection.ltr, style: muted),
                           ),
                         Text(what, style: muted),
-                        Text(tl('منفذ {0}', [r.openPort]), style: muted),
+                        _routeChip(r, route, closed: closed, enabled: !alreadyExists && !_adding),
                         Text('${r.responseMs}ms', textDirection: TextDirection.ltr, style: muted),
                         // نصٌّ ثابت لا مؤشّرٌ دوّار: عشرات الصفوف تنتظر معاً، وجوابٌ لا يصل يُبقيها تتحرّك بلا نهاية.
                         if (pending && name == null)
                           Text(tl('يقرأ الاسم…'), style: AppType.muted(color: AppColors.textLow)),
+                        if (closed && !alreadyExists)
+                          Text(
+                            route.protocol == 'api' && _brandOf(r) == 'mikrotik'
+                                ? tl('منفذ API مغلق — فعّل خدمة api بالجهاز')
+                                : tl('منفذ {0} لم يُجب', [NetworkDeviceLabels.protocolShort(route.protocol)]),
+                            key: ValueKey('bulk-scan-route-closed-${r.ip}'),
+                            style: AppType.muted(color: AppColors.warning),
+                          ),
                         if (alreadyExists)
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -1029,6 +1070,73 @@ class _BulkScanScreenState extends State<BulkScanScreen> {
         ),
       ),
     );
+  }
+
+  /// شارة الطريق: «API» · «SSH» · «SNMP» · «Telnet» (والمنفذ حين لا يكون منفذ طريقه المعتاد) — بالنقر يُغيَّر النوع والطريق.
+  Widget _routeChip(ScanResult r, ({String protocol, int apiPort}) route, {required bool closed, required bool enabled}) {
+    final usual = NetworkDeviceLabels.protocolPorts[route.protocol];
+    final label = route.protocol == 'api' && _brandOf(r) != 'mikrotik' || usual != route.apiPort && route.protocol != 'api'
+        ? '${NetworkDeviceLabels.protocolShort(route.protocol)} ${route.apiPort}'
+        : NetworkDeviceLabels.protocolShort(route.protocol);
+    final set = _protoSet.containsKey(r.ip) || _brandSet.containsKey(r.ip);
+    final color = closed ? AppColors.warning : AppColors.brand;
+    return Material(
+      color: closed ? AppColors.warningSoftBg : AppColors.brandSoftBg,
+      shape: StadiumBorder(side: BorderSide(color: closed ? AppColors.warningSoftBorder : AppColors.brandSoftBorder)),
+      child: InkWell(
+        key: ValueKey('bulk-scan-route-${r.ip}'),
+        customBorder: const StadiumBorder(),
+        onTap: enabled ? () => _editRoute(r) : null,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 2, 6, 2),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(label, textDirection: TextDirection.ltr, style: AppType.daysWordBold(color: color)),
+            if (set) ...[
+              const SizedBox(width: 3),
+              Icon(LucideIcons.pencilLine300, size: 11, color: color),
+            ],
+            if (enabled) Icon(LucideIcons.chevronDown300, size: 13, color: color),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  /// يغيّر نوع الجهاز وطريقه قبل الإضافة — أو يعيده لما عرفه الفحص.
+  Future<void> _editRoute(ScanResult r) async {
+    HapticFeedback.selectionClick();
+    final res = await showAppSheet<({String brand, String protocol})?>(
+      barrierColor: AppColors.scrim,
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(R.card)),
+      ),
+      builder: (_) => ScanRouteSheet(
+        ip: r.ip,
+        brand: _brandOf(r),
+        protocol: _routeOf(r).protocol,
+        autoBrand: _ident[r.ip]?.brand ?? r.guessBrand,
+        openPort: r.openPort,
+      ),
+    );
+    if (!mounted || res == null) return;
+    setState(() {
+      final autoBrand = _ident[r.ip]?.brand ?? r.guessBrand;
+      if (res.brand == autoBrand) {
+        _brandSet.remove(r.ip);
+      } else {
+        _brandSet[r.ip] = res.brand;
+      }
+      final auto = NetworkDeviceLabels.autoRoute(res.brand, openPort: r.openPort).protocol;
+      if (res.protocol == auto) {
+        _protoSet.remove(r.ip);
+      } else {
+        _protoSet[r.ip] = res.protocol;
+      }
+      if (!_existing.contains(r.ip)) _selected.add(r.ip);
+    });
   }
 
   Color _brandColor(String b) => switch (b) {
@@ -1474,4 +1582,119 @@ Color? _parseRegionColor(String? hex) {
   final n = int.tryParse(s, radix: 16);
   if (n == null) return null;
   return Color(0xFF000000 | n);
+}
+
+/// منفذ الطريق: الثابت لكلّ طريق (API مايكروتك 8728 · SSH 22 · Telnet 23 · SNMP 161)، وAPI لغير مايكروتك = منفذ الويب الذي فُتح.
+int scanRoutePort(String brand, String protocol, int openPort) {
+  if (protocol == 'api' && brand != 'mikrotik') {
+    return const {80, 443, 8080, 8443}.contains(openPort) ? openPort : 80;
+  }
+  return NetworkDeviceLabels.portForBrandProtocol(brand, protocol);
+}
+
+/// نوع الجهاز وطريق قراءته قبل الإضافة (١٣ ديسمبر): الأنواع كلّها، وطرق النوع المختار وحدها ([NetworkDeviceLabels.protocolsFor]) —
+/// نوعٌ جديد يبدأ بطريقه ([NetworkDeviceLabels.autoRoute]). «تمّ» يُرجع الاختيار، و«كما عرفه الفحص» يُرجع ما عرفه الفحص بطريقه.
+class ScanRouteSheet extends StatefulWidget {
+  const ScanRouteSheet({
+    super.key,
+    required this.ip,
+    required this.brand,
+    required this.protocol,
+    required this.autoBrand,
+    required this.openPort,
+  });
+
+  final String ip;
+  final String brand;
+  final String protocol;
+
+  /// ما عرفه الفحص (بلا اختيار المستخدم).
+  final String autoBrand;
+  final int openPort;
+
+  @override
+  State<ScanRouteSheet> createState() => _ScanRouteSheetState();
+}
+
+class _ScanRouteSheetState extends State<ScanRouteSheet> {
+  late String _brand = widget.brand;
+  late String _protocol = widget.protocol;
+
+  void _pickBrand(String b) => setState(() {
+        _brand = b;
+        if (!NetworkDeviceLabels.protocolsFor(b).contains(_protocol)) {
+          _protocol = NetworkDeviceLabels.autoRoute(b, openPort: widget.openPort).protocol;
+        }
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final auto = NetworkDeviceLabels.autoRoute(widget.autoBrand, openPort: widget.openPort).protocol;
+    final usual = NetworkDeviceLabels.autoRoute(_brand, openPort: widget.openPort).protocol;
+    final changed = _brand != widget.autoBrand || _protocol != auto;
+    Widget title(String t) => Padding(
+          padding: const EdgeInsets.only(bottom: Sp.sm),
+          child: Text(t, style: AppType.bodyBold(color: AppColors.textHi)),
+        );
+    return DesignSheet(
+      key: const ValueKey('bulk-scan-route-sheet'),
+      header: SheetHeaderBar(
+        icon: LucideIcons.plug300,
+        title: tl('طريقة الاتّصال'),
+        subtitle: widget.ip,
+        onClose: () => Navigator.of(context).pop(),
+      ),
+      footer: SheetFooterBar(
+        key: const ValueKey('bulk-scan-route-save'),
+        label: tl('تمّ'),
+        icon: LucideIcons.check300,
+        onPressed: () => Navigator.of(context).pop((brand: _brand, protocol: _protocol)),
+      ),
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          title(tl('نوع الجهاز')),
+          Wrap(spacing: Sp.x6, runSpacing: Sp.x6, children: [
+            for (final b in NetworkDeviceLabels.brands.keys)
+              ListFilterChip(
+                key: ValueKey('bulk-scan-route-brand-$b'),
+                label: NetworkDeviceLabels.brandLabel(b),
+                active: b == _brand,
+                onTap: () => _pickBrand(b),
+              ),
+          ]),
+          const SizedBox(height: Sp.xl),
+          title(tl('الطريقة')),
+          Wrap(spacing: Sp.x6, runSpacing: Sp.x6, children: [
+            for (final p in NetworkDeviceLabels.protocolsFor(_brand))
+              ListFilterChip(
+                key: ValueKey('bulk-scan-route-proto-$p'),
+                label: '${NetworkDeviceLabels.protocolShort(p)} · ${scanRoutePort(_brand, p, widget.openPort)}',
+                active: p == _protocol,
+                onTap: () => setState(() => _protocol = p),
+              ),
+          ]),
+          Padding(
+            padding: const EdgeInsets.only(top: Sp.md),
+            child: Text(
+              tl('{0} يُضاف تلقائيّاً بـ{1} — الطريقة التي تُقرأ بها لوحته.',
+                  [NetworkDeviceLabels.brandLabel(_brand), NetworkDeviceLabels.protocolShort(usual)]),
+              style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5),
+            ),
+          ),
+          if (changed)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('bulk-scan-route-auto'),
+                onPressed: () => Navigator.of(context).pop((brand: widget.autoBrand, protocol: auto)),
+                icon: const Icon(LucideIcons.rotateCcw300, size: 16),
+                label: Text(tl('كما عرفه الفحص')),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

@@ -245,6 +245,41 @@ class NetworkDeviceLabels {
     return protocolPorts[protocol] ?? 80;
   }
 
+  /// طريق القراءة الذي يُضاف به الجهاز تلقائيّاً (١٣ ديسمبر — المالك: «المايكروتيك يجب ان يضاف api … ميموسا snmp جهاز ubnt ssh
+  /// وهكذا حسب الاجهزه الي متوفره يمنا»): كما تقرأ كلّ علامةٍ لوحتُها وفحصُ الـVPN بالخادم — مايكروتك API (ثمّ الويب وSSH
+  /// تلقائيّاً)، يوبيكويتي SSH، ميموسا وروجي والأولتات SNMP، سيسكو SSH أو Telnet (ما فتحه). العلامة المجهولة: ما فُتح أثناء الفحص.
+  static ({String protocol, int port}) autoRoute(String brand, {int? openPort}) => switch (brand) {
+        'mikrotik' => (protocol: 'api', port: 8728),
+        'ubnt' => (protocol: 'ssh', port: 22),
+        'mimosa' || 'ruijie' || 'vsol' || 'bdcom' || 'hsgq' || 'cdata' => (protocol: 'snmp', port: 161),
+        'cisco' => openPort == 23 ? (protocol: 'telnet', port: 23) : (protocol: 'ssh', port: 22),
+        _ => switch (openPort) {
+            22 => (protocol: 'ssh', port: 22),
+            23 => (protocol: 'telnet', port: 23),
+            161 => (protocol: 'snmp', port: 161),
+            null => (protocol: 'api', port: 80),
+            final p => (protocol: 'api', port: p),
+          },
+      };
+
+  /// الطرق التي تُقرأ بها العلامة — لتغيير الطريق قبل الإضافة. الأوّل هو [autoRoute].
+  static List<String> protocolsFor(String brand) => switch (brand) {
+        'mikrotik' => const ['api', 'ssh', 'snmp'],
+        'ubnt' => const ['ssh'],
+        'cisco' => const ['ssh', 'telnet'],
+        'mimosa' || 'ruijie' || 'vsol' || 'bdcom' || 'hsgq' || 'cdata' => const ['snmp'],
+        _ => const ['api', 'ssh', 'telnet', 'snmp'],
+      };
+
+  /// اسم الطريق القصير للشارة: API · SSH · SNMP · Telnet.
+  static String protocolShort(String p) => switch (p) {
+        'api' => 'API',
+        'ssh' => 'SSH',
+        'snmp' => 'SNMP',
+        'telnet' => 'Telnet',
+        _ => p.toUpperCase(),
+      };
+
   static String typeLabel(String t) => types[t] ?? t;
   static String brandLabel(String b) => brands[b] ?? b;
   static String protocolLabel(String p) => protocols[p] ?? p;
