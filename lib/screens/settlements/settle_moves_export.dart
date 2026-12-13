@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/company_route.dart';
 import '../../api/settlements_api.dart';
+import '../../api/transfer_pay_api.dart';
 import '../../core/util/format.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/sheet_scaffold.dart';
@@ -18,6 +19,7 @@ import '../../theme/typography.dart';
 import '../reports/v2/report_kit.dart';
 import '../reports/widgets/report_export.dart';
 import 'settle_widgets.dart';
+import 'tw_cover_line.dart' show twWithdrawIdOf;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 // «سحب حركات التسوية» (٦ ديسمبر 2026 — المالك: «بالتسويات تكدر تضيف سحب الاسماء الي موجودة بالتسوية على شكل جدول PDF نفس مال
@@ -95,8 +97,10 @@ class SettleMovesExport {
 
   static String _flat(String s) => s.replaceAll(RegExp(r'\s*\n\s*'), ' ').trim();
 
-  /// سطر الحركة في الملفّ — نصوص سطرها على الشاشة نفسها، والمبلغ بإشارته (الخارج سالب).
-  static List<String> row(BoxMovement m) {
+  /// سطر الحركة في الملفّ — نصوص سطرها على الشاشة نفسها، والمبلغ بإشارته (الخارج سالب). [cover]: لسطر «سحب من الحوالات» —
+  /// الحوالات التي غطّاها ([coversFor]) ⇒ أصحابها بعمودَي الاسم واليوزر ومداها بالوصف (كسطر «لمن السحب» على الشاشة).
+  static List<String> row(BoxMovement m, {TwCover? cover}) {
+    final c = cover != null && twWithdrawIdOf(m) != null && (cover.items.isNotEmpty || cover.unmatched > 0.5) ? cover : null;
     final sub = (m.subscriber ?? '').trim();
     // اليوزر: لسطور السجلّ دائماً؛ وللبيع حين عُرف اسمه العربيّ وحده — الخادم يرسل للبيع اليوزر **أو اسم الزبون** (`username ||
     // customer_name`)، فاسم زبونٍ لا يُكتب يوزراً.
@@ -104,22 +108,83 @@ class SettleMovesExport {
     final written = (m.expenseDate ?? '').trim();
     final items = settleSaleItems(m);
     final desc = [
+      if (c != null) coverWhen(c),
       if ((m.packageName ?? '').trim().isNotEmpty) m.packageName!.trim(),
       if (items.isNotEmpty) items,
       if (m.backdated && written.isNotEmpty)
         'settle.backdated'.tr(namedArgs: {'date': written.length >= 10 ? written.substring(0, 10) : written}),
     ].join(' · ');
     final amount = m.amount.abs().round();
+    final title = _flat(settleMoveTitle(m, isolate: false));
     return [
-      _flat(settleMoveTitle(m, isolate: false)),
+      c == null ? title : coverNames(title, c),
       // «ما يراه الموظّف»: يوزر المشترك مخفيّ ⇒ «مخفي» (كعمود اليوزر بالتقرير الماليّ)
-      hasUser ? (Sees.usernames ? sub : kHiddenWord) : '',
+      c != null ? coverUsers(c) : (hasUser ? (Sees.usernames ? sub : kHiddenWord) : ''),
       '${m.isIn ? amount : -amount}',
       m.createdAt == null ? '' : stampAr(m.createdAt!.toLocal()),
       _flat(desc),
       settleMoveKindLabel(m),
       _flat(settleMoveWho(m)),
     ];
+  }
+
+  // ═══ «لمن السحب» بالملفّ (١٣ ديسمبر — المالك على سطر «ماستر 105,000» بلا يوزر في «حركات التسوية #27»: «حركات الماستر بالتقارير
+  // وبكل مكان يخص شي بي حركه تقرير مجاي يذكر منو الحركه ومنين من يا يوزر دقق بهل شي وحله») — نصوص سطر الشاشة نفسها ([TwCover]). ═══
+
+  /// الاختبار: غطاء السحوبات بدل الخادم.
+  @visibleForTesting
+  static Future<Map<int, TwCover>?> Function(List<int> ids)? debugCovers;
+
+  /// غطاء سحوبات [moves] ([TransferPayApi.covers] — FIFO لكلّ طريقة كالشاشة): {} بلا سحب أو لشركةٍ غير المفتوحة ([openCompany]
+  /// false — المسار للصفحة المفتوحة وحدها)، null حين تعذّر (يُقال برأس الملفّ).
+  static Future<Map<int, TwCover>?> coversFor(List<BoxMovement> moves, {required bool openCompany}) async {
+    final ids = [
+      for (final m in moves)
+        if (twWithdrawIdOf(m) case final id?) id,
+    ];
+    if (ids.isEmpty || !openCompany) return const {};
+    final hook = debugCovers;
+    return hook != null ? hook(ids) : TransferPayApi.covers(ids);
+  }
+
+  /// عمود «الاسم أو البند» لسحب: «ماستر: علي كاظم 35,000 · قصي صادق جزء 10,000 · …» — الاسم العربيّ (أو اليوزر لمن يراه) وما سُحب
+  /// من حوالته، وما زاد عن القائمة «و3 حوالات غيرها».
+  static String coverNames(String title, TwCover c) {
+    final part = tl('جزء');
+    final parts = [
+      for (final it in c.items) [it.whoText(usernames: Sees.usernames), if (it.partial) part, formatIQD(it.x.round())].join(' '),
+      if (c.more > 0) tl('و{0} غيرها', [twCountText(c.more)]),
+    ];
+    if (parts.isEmpty) return title;
+    return _flat('$title: ${parts.join(' · ')}');
+  }
+
+  /// عمود «اليوزر» لسحب: يوزرات أصحاب الحوالات (المشتركون وحدهم، بلا تكرار) — و«مخفي» لمن لا يرى اليوزرات.
+  static String coverUsers(TwCover c) {
+    final subs = [
+      for (final it in c.items)
+        if (it.isSubscriberOp && (it.who ?? '').trim().isNotEmpty) it.who!.trim(),
+    ];
+    if (subs.isEmpty) return '';
+    if (!Sees.usernames) return kHiddenWord;
+    final seen = <String>{};
+    final users = [for (final u in subs) if (seen.add(u.toLowerCase())) u];
+    return [...users, if (c.more > 0) '+${c.more}'].join('، ');
+  }
+
+  /// الوصف لسحب: كم حوالة ومداها («3 حوالات · من 12/12 إلى 13/12») وما سُحب بلا حوالةٍ تقابله.
+  static String coverWhen(TwCover c) {
+    final p = c.partsFor(usernames: Sees.usernames);
+    final lead = c.count == 1 && c.items.isNotEmpty ? (c.items.first.partial ? tl('جزء من حوالة') : tl('حوالة')) : p.lead;
+    return _flat([lead, p.when, p.tail].where((x) => x.isNotEmpty).join(' · '));
+  }
+
+  /// رقاقة الرأس حين لم تُعرف أصحاب السحوبات: تعذّر الجلب، أو شركةٌ غير المفتوحة («كل الشركات»).
+  static String? coversNote(List<BoxMovement> moves, Map<int, TwCover>? covers, {required bool openCompany}) {
+    if (!moves.any((m) => twWithdrawIdOf(m) != null)) return null;
+    if (!openCompany) return tl('أصحاب سحوبات الحوالات: من صفحة الشركة نفسها');
+    if (covers == null) return tl('تعذّر جلب أصحاب سحوبات الحوالات — السحوبات بلا أسماء');
+    return null;
   }
 
   static String titleFor(SettlementRecord? s) => s == null ? tl('حركات الحساب الحاليّ') : tl('حركات التسوية #{0}', [s.number ?? s.id]);
@@ -130,7 +195,7 @@ class SettleMovesExport {
   }
 
   /// رقائق الرأس: الشركة، من نفّذ التسوية، إلغاؤها، وعدد الحركات — وما نقص.
-  static List<String> detailsFor({SettlementRecord? s, String? company, required int count, bool capped = false}) => [
+  static List<String> detailsFor({SettlementRecord? s, String? company, required int count, bool capped = false, String? note}) => [
         if ((company ?? '').trim().isNotEmpty) tl('الشركة: {0}', [company!.trim()]),
         if (s != null && (s.actingEmployeeUsername ?? '').trim().isNotEmpty) '${'settle.done_by'.tr()}: ${s.actingEmployeeUsername!.trim()}',
         if (s != null && s.isVoided)
@@ -139,6 +204,7 @@ class SettleMovesExport {
           ]),
         tl('عدد الحركات: {0}', [formatIQD(count)]),
         if (capped) tl('ناقص: أحدث {0} حركة فقط — ما قبلها لم يدخل الملفّ', [formatIQD(maxRows)]),
+        if (note != null) note,
       ];
 
   /// بطاقات الرأس — أرقام الشاشة نفسها: سند التسوية (البنود ثمّ المتوقَّع والمستلَم والمُرحَّل)، أو الحساب الحاليّ («في الصندوق
@@ -226,11 +292,18 @@ class SettleMovesExport {
     }
     final company = MergedMode.companyOf(companyKey)?.name ?? await AuthStorage.readDisplayName();
     if (!context.mounted) return;
+    // «لمن السحب» (١٣ ديسمبر): أصحاب كلّ «سحب من الحوالات» بسطره — كالشاشة
+    final open = companyKey == null;
+    final covers = await coversFor(all.items, openCompany: open);
+    if (!context.mounted) return;
     final title = titleFor(record);
     final subtitle = subtitleFor(s: record, cur: current);
     // بالتسلسل (١٠ ديسمبر — صورة المالك «حركات التسوية #23» تبدأ بآخر حركة): الخادم يرسلها الأحدث أوّلاً ⇒ الملفّ من الأقدم
-    final rows = [for (final m in all.items.reversed) row(m)];
-    final details = detailsFor(s: record, company: company, count: rows.length, capped: all.capped);
+    final rows = [
+      for (final m in all.items.reversed) row(m, cover: twWithdrawIdOf(m) == null ? null : covers?[twWithdrawIdOf(m)]),
+    ];
+    final details = detailsFor(
+        s: record, company: company, count: rows.length, capped: all.capped, note: coversNote(all.items, covers, openCompany: open));
     final summary = summaryFor(s: record, cur: current);
     final base = fileBaseFor(record);
     switch (how) {
