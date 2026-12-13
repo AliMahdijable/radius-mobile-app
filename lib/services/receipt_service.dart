@@ -18,6 +18,7 @@ import 'print_prefs.dart';
 import 'provider_service.dart';
 import 'receipt_pdf.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'receipt_layout.dart' show receiptDueDateText;
 
 /// وصولات المشترك كما يطبعها الموقع — المالك ٢٤ أكتوبر: «التطبيق مابي طباعة وصل مباشر مثل
 /// الويب للمشترك».
@@ -52,6 +53,8 @@ class ReceiptService {
     int? packageId,
     // «زيادة الآجل» (٩ ديسمبر): ما طبّقه الخادم فوق [price] — «المبلغ» = السعر + الزيادة وسطرها تحته؛ و«سعر الباقة» [price] وحده
     num? creditFee,
+    // «موعد التسديد» (١٤ ديسمبر، بند 36): الموعد الذي حُفظ لدين هذا التفعيل ('YYYY-MM-DD') — سطره بعد المبلغ؛ null ⇒ الوصل كما كان
+    String? dueDate,
   }) {
     final f = ReceiptFacts.take(sub.idx, companyKey: sub.companyKey);
     final fee = creditFee != null && creditFee > 0 ? creditFee : null;
@@ -63,6 +66,7 @@ class ReceiptService {
       packagePrice: price,
       amount: fee == null ? price : price + fee,
       creditFee: fee,
+      dueDate: dueDate,
       pay: pay,
       partialAmount: pay == ReceiptPay.partial ? partialAmount : null,
       expiration: f?.expiration,
@@ -151,6 +155,7 @@ class ReceiptService {
         newBalance: r.newBalance,
         discount: kind == ReceiptKind.payment ? r.discount : null,
         creditFee: kind == ReceiptKind.activation ? r.creditFee : null,
+        dueDate: kind == ReceiptKind.activation ? r.dueDate : null,
         qrUrl: qr,
         // «أصدره» من أصدره أوّلاً — لا اسم من يطبع الآن
         issuer: r.issuer,
@@ -260,6 +265,7 @@ class ReceiptService {
     num? newBalance,
     num? discount,
     num? creditFee,
+    String? dueDate,
   }) async {
     try {
       final key = sub.companyKey;
@@ -267,6 +273,8 @@ class ReceiptService {
       final disc = kind == ReceiptKind.payment && discount != null && discount > 0 ? discount : null;
       // «زيادة الآجل»: وصل التفعيل وحده، وبزيادةٍ موجبة وحدها (غيرها ⇒ الوصل وحمولته كما كانا)
       final fee = kind == ReceiptKind.activation && creditFee != null && creditFee > 0 ? creditFee : null;
+      // «موعد التسديد»: وصل التفعيل وحده، وبتاريخٍ حقيقيّ وحده (غيره ⇒ الوصل وحمولته كما كانا)
+      final due = kind == ReceiptKind.activation && receiptDueDateText(dueDate) != null ? dueDate : null;
       final merged = MergedMode.companyOf(key);
       final idx = sub.idx;
       // شركة المشترك صراحةً (CompanyRoute.pin): بلا مفتاح ⇒ المفتوحة — لا قسمٌ ظاهرٌ لغيرها، ولا كتابةٌ ضمنيّة على مشترك
@@ -320,6 +328,7 @@ class ReceiptService {
                       if (newBalance != null) 'newBalance': newBalance,
                       if (disc != null) 'discount': disc,
                       if (fee != null) 'creditFee': fee,
+                      if (due != null) 'dueDate': due,
                       if (issuerOf(look, id.issuer) != null) 'issuer': issuerOf(look, id.issuer),
                     },
                   }));
@@ -345,6 +354,7 @@ class ReceiptService {
         newBalance: newBalance,
         discount: disc,
         creditFee: fee,
+        dueDate: due,
         qrUrl: qr,
         issuer: issuerOf(look, id.issuer),
       );

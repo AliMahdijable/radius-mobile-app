@@ -22,7 +22,7 @@ const _fixturePath = 'test/fixtures/receipt_layout.fixtures.json';
 const _frozenPath = 'test/fixtures/receipt_layout.fixtures.v1.json';
 
 /// البصمة المثبّتة — هي `RECEIPT_FIXTURES_SHA256` في الموقع. ملفٌّ تغيّر في جهةٍ واحدة يُسقط هذا الاختبار.
-const _pinnedSha = 'da91f8251aebec90219e9ebf0e8c7c0278d68b772d06dd2550fb5090bcbfad9f'; // ٩ ديسمبر: «زيادة الآجل» بوصل التفعيل (بند 35، c41–c49)
+const _pinnedSha = '641252913d5a27ac7b82c3f05324bb50a4436ddebf12aa79cd59a57a4d2e0dcc'; // ١٤ ديسمبر: «موعد التسديد» بوصل التفعيل (بند 36، c50–c58) بعد «زيادة الآجل» (بند 35)
 
 /// الملفّ الأوّل مجمَّداً (بند 29) — لا يتغيّر إلّا بقرارٍ يمسّ العقد في المستودعين معاً
 /// (١٧ نوفمبر: العنوان «المُدفَع نقداً» ⇐ «المدفوع نقداً» وحده — كانت d18f3130…).

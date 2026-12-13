@@ -409,6 +409,104 @@ void main() {
       await simDrain(t);
     });
 
+    // «موعد التسديد» (١٤ ديسمبر — المالك: «لازم نكمل كلشي حبي»): طلبٌ «بالآجل» يُفعَّل ديناً ⇒ موعده تحت الفحص كنافذة التجديد،
+    // وسطره بالتأكيد، ويُضبط بعد «تمّ» وحده بالاختيار (server/debtCutoff dueSet — الشكل نفسه).
+    Map<String, dynamic> dueInfo() => {
+          'success': true,
+          'supported': true,
+          'data': {'sub': '41', 'exempt': false, 'mode': 'disable', 'days': 7, 'presets': [3, 7, 14], 'max_days': 90, 'remind_times': 3,
+            'remind_gap_days': 3, 'due_hour': 12, 'today': '2026-12-14', 'item': null, 'can_set': true, 'can_disable': true},
+        };
+    Map<String, dynamic> dueItem() => {
+          'id': 9, 'idx': '41', 'username': 'g4@popq3', 'name': 'حسين فرحان', 'run_at': DateTime.utc(2026, 12, 17, 9).millisecondsSinceEpoch,
+          'warn': true, 'status': 'pending', 'debt': 35000, 'done_at': null, 'message': null, 'created_by': 'admin@m', 'mode': 'disable',
+          'source': 'due', 'due_at': DateTime.utc(2026, 12, 17, 9).millisecondsSinceEpoch, 'reminds': 0,
+        };
+
+    testWidgets('«بالآجل»: «موعد التسديد» تحت الفحص بالاقتراح، سطره بالتأكيد، ويُضبط بعد «تمّ» وحده بالاختيار', (t) async {
+      server.reply('GET', '/api/v2/debt-cutoff/due/sub', 200, dueInfo());
+      server.reply('POST', '/api/v2/debt-cutoff/due', 200, {'success': true, 'marked': true, 'item': dueItem()});
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(payType: 'non-cash', via: 'cash', lines: _okLines)});
+      server.reply('POST', exe, 200, {
+        'success': true,
+        'message': 'فُعّل وأُبلغ المشترك',
+        'result': {'status': 'applied', 'done': 1, 'months': 1, 'message': 'فُعّل وأُبلغ المشترك'},
+        'request': _req(41, 'done', doneSource: 'executed', pay: 'credit'),
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'pending', pay: 'credit'))!);
+      expect(server.calls('GET', '/api/v2/debt-cutoff/due/sub').single.queryParameters, {'idx': '41', 'username': 'g4@popq3'});
+      expect(find.byKey(const ValueKey('renew-exec-due')), findsOneWidget);
+      expect(find.text('الاثنين 2026/12/21'), findsOneWidget, reason: 'اقتراح الخادم: أسبوع');
+      await tapKey(t, 'debt-due-preset-3');
+      expect(find.text('الخميس 2026/12/17'), findsOneWidget);
+      await tapKey(t, 'renew-exec');
+      expect(find.descendant(of: find.byKey(const ValueKey('renew-exec-confirm')), matching: find.text('الخميس 2026/12/17 · يُوقَف')), findsOneWidget);
+      expect(server.calls('POST', '/api/v2/debt-cutoff/due'), isEmpty, reason: 'لا شيء قبل «نعم»');
+      await tapKey(t, 'renew-exec-yes');
+      expect(server.calls('POST', exe), hasLength(1));
+      expect(server.bodies('POST', '/api/v2/debt-cutoff/due'), [
+        {'idx': '41', 'username': 'g4@popq3', 'due_date': '2026-12-17', 'mode': 'disable', 'name': 'حسين فرحان'},
+      ]);
+      expect(find.byKey(const ValueKey('renew-exec-done')), findsOneWidget);
+      expect(find.byKey(const ValueKey('renew-exec-due-follow')), findsNothing);
+      await simDrain(t);
+    });
+
+    testWidgets('«بالآجل» + «الوصل»: موعد التسديد الذي حُفظ بحمولة الأرشيف (dueDate) — بند 36', (t) async {
+      final fake = await receiptHarness();
+      server.reply('GET', '/api/v2/receipt-settings', 200, {'success': true, 'data': {'shop_name': 'مكتب النجف', 'show_qr': 0, 'auto_print': 0}});
+      server.reply('POST', '/api/printed-receipts', 200, {'success': true, 'receipt_no': 33});
+      server.reply('GET', '/api/v2/debt-cutoff/due/sub', 200, dueInfo());
+      server.reply('POST', '/api/v2/debt-cutoff/due', 200, {'success': true, 'marked': true, 'item': dueItem()});
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(payType: 'non-cash', via: 'cash', lines: _okLines)});
+      server.reply('POST', exe, 200, {
+        'success': true,
+        'message': 'فُعّل وأُبلغ المشترك',
+        'result': {'status': 'applied', 'done': 1, 'months': 1, 'message': 'فُعّل وأُبلغ المشترك',
+          'facts': {'updated': {'expiration': '2027-01-13 16:00:00', 'remaining_days': 30}, 'new_balance': -35000}},
+        'request': _req(41, 'done', doneSource: 'executed', pay: 'credit'),
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'pending', pay: 'credit'))!);
+      await tapKey(t, 'debt-due-preset-3');
+      await tapKey(t, 'renew-exec');
+      await tapKey(t, 'renew-exec-yes');
+      expect(server.bodies('POST', '/api/v2/debt-cutoff/due').single['due_date'], '2026-12-17');
+      final body = await printAndArchive(t, fake);
+      expect((body['payload'] as Map)['dueDate'], '2026-12-17', reason: 'ما حُفظ وحده يُطبع');
+      expect((body['payload'] as Map)['paymentType'], 'credit');
+      await settlePrint(t);
+      await simDrain(t);
+    });
+
+    testWidgets('«بالآجل» ولم يُنفَّذ ⇒ لا «موعد التسديد»؛ وطلبٌ نقديّ (بحوالة) ⇒ لا سؤال ولا قسم', (t) async {
+      server.reply('GET', '/api/v2/debt-cutoff/due/sub', 200, dueInfo());
+      server.reply('POST', '/api/v2/debt-cutoff/due', 200, {'success': true, 'marked': true, 'item': dueItem()});
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(payType: 'non-cash', via: 'cash', lines: _okLines)});
+      server.reply('POST', exe, 409, {
+        'success': false,
+        'code': 'SAS_REJECTED',
+        'message': 'رصيدك في الساس لا يكفي — لم يُخصم شيء',
+        'result': {'status': 'failed', 'code': 'SAS_REJECTED', 'message': 'رصيدك في الساس لا يكفي — لم يُخصم شيء'},
+        'request': _req(41, 'pending', pay: 'credit'),
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'pending', pay: 'credit'))!);
+      expect(find.byKey(const ValueKey('renew-exec-due')), findsOneWidget);
+      await tapKey(t, 'renew-exec');
+      await tapKey(t, 'renew-exec-yes');
+      expect(find.byKey(const ValueKey('renew-exec-failed')), findsOneWidget);
+      expect(server.calls('POST', '/api/v2/debt-cutoff/due'), isEmpty, reason: 'لم يُنفَّذ ⇒ لا موعد');
+      await simDrain(t);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 5));
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(lines: _okLines)});
+      final before = server.calls('GET', '/api/v2/debt-cutoff/due/sub').length;
+      await open(t, RenewRequest.fromJson(_req(41, 'pending'))!);
+      expect(find.byKey(const ValueKey('renew-exec-check')), findsOneWidget);
+      expect(find.byKey(const ValueKey('renew-exec-due')), findsNothing, reason: 'نقدي ⇒ لا قسم');
+      expect(server.calls('GET', '/api/v2/debt-cutoff/due/sub'), hasLength(before), reason: 'ولا سؤال');
+      await simDrain(t);
+    });
+
     testWidgets('بلا سعرٍ معروف (لا بالفحص ولا بالطلب) ⇒ لا «الوصل» بعد التمام (لا «0» على وصل)', (t) async {
       server.reply('GET', pre, 200, {'success': true, 'check': _chk(lines: _okLines)..['price'] = null});
       server.reply('POST', exe, 200, {

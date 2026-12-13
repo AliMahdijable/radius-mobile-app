@@ -185,6 +185,14 @@ String dueAfterLabel(int days) {
   return tl('بعد {0}', [arDays(days)]);
 }
 
+/// «موعد التسديد» بعد التفعيل التلقائي (١٤ ديسمبر — موعدٌ نسبيّ بالقاعدة): «بعد يوم» · «بعد 3 أيّام» · «بعد أسبوع» · «بعد أسبوعين».
+String dueRelLabel(int days) => switch (days) {
+      1 => tl('بعد يوم'),
+      7 => tl('بعد أسبوع'),
+      14 => tl('بعد أسبوعين'),
+      _ => tl('بعد {0}', [arDays(days)]),
+    };
+
 /// اسم الزرّ السريع: «3 أيام» · «أسبوع» · «أسبوعين».
 String duePresetLabel(int days) => switch (days) {
       7 => tl('أسبوع'),

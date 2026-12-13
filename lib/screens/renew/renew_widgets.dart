@@ -6,6 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/cards_api.dart' show CardsState;
 import '../../api/company_route.dart';
+import '../../api/debt_cutoff_manual_api.dart' show DcmMode;
+import '../../api/debt_due_api.dart' show dueDayLabel;
 import '../../api/receipt_facts.dart';
 import '../../api/renew_requests_api.dart';
 import '../../api/self_deposit_api.dart' show SelfDepositState;
@@ -30,6 +32,7 @@ import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../subscribers/sheets/debt_due_section.dart';
 import '../subscribers/subscriber_detail_screen.dart';
 import 'renew_requests_screen.dart';
 import '../../services/transfer_pay.dart';
@@ -421,6 +424,17 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
 
   static const _naCodes = {'EXEC_OFF', 'EXEC_UNSUPPORTED', 'EXEC_MERGED_EMPLOYEE'};
 
+  // «موعد التسديد» (١٤ ديسمبر — المالك: «لازم نكمل كلشي حبي»): طلبٌ «بالآجل» يُفعَّل ديناً ⇒ موعده و«إن لم يسدّد بالموعد» كنافذة التجديد
+  // تحت لوحة الفحص، وسطره بالتأكيد، ويُضبط بعد نجاح التنفيذ وحده (تعذّره سطر متابعة — التفعيل تمّ). [_dueSaved] تاريخه للوصل.
+  DebtDueController? _dueCtl;
+  String? _dueSaved;
+  DebtDueController _dueFor(RenewRequest r) => _dueCtl ??= DebtDueController(
+        idx: r.subscriberIdx,
+        username: r.username ?? '',
+        enabled: widget.companyKey == null && widget.readOnlyCompany == null,
+      );
+  bool _dueApplies(RenewCheck? c) => c != null && !c.isDebt && c.payType == 'non-cash';
+
   /// مفتاح الصفحة (renew-settings exec) + طلبٌ تُحسم قراراته من هنا للشركة المفتوحة — لا طلب شركةٍ أخرى بـ«كل الشركات» ولا للعرض.
   bool get _execOn =>
       RenewRequestsState.gate.value?.access.exec == true && widget.companyKey == null && widget.readOnlyCompany == null && !_execNA;
@@ -441,6 +455,12 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
   }
 
   @override
+  void dispose() {
+    _dueCtl?.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(covariant RenewRequestDetails old) {
     super.didUpdateWidget(old);
     if (old.request != widget.request) {
@@ -455,6 +475,9 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         _exec = null;
         _execMsg = null;
         _execBy = null;
+        _dueCtl?.dispose();
+        _dueCtl = null;
+        _dueSaved = null;
         if (_execOn && _r.isOpen) {
           _checking = true;
           unawaited(_runCheck(quiet: true));
@@ -478,6 +501,7 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       _checking = false;
       if (res.request != null) _r = res.request!;
       _check = res.check;
+      if (_dueApplies(res.check) && res.check!.canRun) _dueFor(_r).ensureLoaded();
       if (res.check == null && _naCodes.contains(res.code)) {
         _execNA = true;
         _checkError = null;
@@ -519,6 +543,10 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       final n = c.remaining ?? 1;
       rows.add((tl('الباقة'), isoJoin([_r.packageName ?? tl('باقته'), renewMonthsLabel(n)], ' · ')));
       rows.add((tl('الدفع'), _payWord(c)));
+      final due = _dueApplies(c) ? _dueCtl : null;
+      if (due != null && due.usable) {
+        rows.add((tl('موعد التسديد'), '${dueDayLabel(due.dueDate)} · ${due.mode == DcmMode.remind ? tl('تذكير فقط') : tl('يُوقَف')}'));
+      }
       if (c.price != null) rows.add((tl('المبلغ'), n > 1 ? tl('{0} ({1} للشهر)', [_iqd(c.price! * n), _iqd(c.price!)]) : _iqd(c.price!)));
       if (c.creditFee != null) rows.add((tl('زيادة الآجل'), n > 1 ? tl('{0} للشهر', [_iqd(c.creditFee!)]) : _iqd(c.creditFee!)));
       if (c.method == 'card') {
@@ -613,6 +641,15 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
       return;
     }
     if (result.applied || result.partial) {
+      // «موعد التسديد» بعد نجاح التنفيذ وحده (طلبٌ «بالآجل»): تعذّره سطر متابعة — التفعيل تمّ
+      final dueCtl = _dueApplies(c) ? _dueCtl : null;
+      if (dueCtl != null) {
+        final d = await dueCtl.commit(hasDebt: true, name: _r.title);
+        if (!mounted) return;
+        _dueSaved = d.saved ? d.date : null;
+        final f = d.follow;
+        if (f != null) messenger?.showSnackBar(SnackBar(key: const ValueKey('renew-exec-due-follow'), content: Text(f.text), duration: f.duration));
+      }
       widget.onChanged?.call(_r, 'executed');
       if (result.applied) {
         messenger?.showSnackBar(SnackBar(content: Text(_execMsg ?? tl('تمّ — وأُبلغ المشترك')), backgroundColor: AppColors.brand));
@@ -738,6 +775,8 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
               packageName: n > 1 ? '${pkg.isEmpty ? tl('باقته') : pkg} · ${renewMonthsLabel(n)}' : (pkg.isEmpty ? null : pkg),
               packageId: n > 1 ? null : int.tryParse(_r.packageId ?? ''),
               creditFee: by.creditFee != null ? by.creditFee! * n : null,
+              // «موعد التسديد» (بند 36): ما حُفظ بعد التنفيذ لطلبٍ «بالآجل»
+              dueDate: _dueSaved,
             ));
       }
       if (mounted) await showPrintResult(context, printed);
@@ -931,6 +970,11 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
           ],
           actions: actions,
         ),
+        // «موعد التسديد» لطلبٍ «بالآجل» يُفعَّل ديناً (١٤ ديسمبر) — قبل «تفعيل الآن»
+        if (_dueApplies(c) && c.canRun) ...[
+          const SizedBox(height: Sp.md),
+          DebtDueSection(key: const ValueKey('renew-exec-due'), controller: _dueFor(r), enabled: _busy == null),
+        ],
       ]);
   }
 

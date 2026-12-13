@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/auto_activate_api.dart';
+import 'package:rad_mysvcs/api/debt_cutoff_manual_api.dart' show DcmMode;
 import 'package:rad_mysvcs/api/subscribers_api.dart';
 import 'package:rad_mysvcs/core/widgets/permission_locked.dart';
 import 'package:rad_mysvcs/models/subscriber.dart';
@@ -47,6 +48,8 @@ Map<String, dynamic> _rule({
   bool skipped = false,
   String? lastStatus,
   String? lastMessage,
+  int? dueDays,
+  String? dueMode,
 }) =>
     {
       'idx': idx,
@@ -64,6 +67,18 @@ Map<String, dynamic> _rule({
       'lastStatus': lastStatus,
       'lastMessage': lastMessage,
       'lastRunAt': null,
+      if (dueDays != null) 'dueDays': dueDays,
+      if (dueMode != null) 'dueMode': dueMode,
+    };
+
+/// ردّ «موعد التسديد» للمشترك (server/debtCutoff dueOfSub — الشكل نفسه).
+Map<String, Object?> _due({bool supported = true, bool exempt = false, String mode = 'disable', bool canDisable = true}) => {
+      'success': true,
+      'supported': supported,
+      'data': supported
+          ? {'sub': '4411', 'exempt': exempt, 'mode': mode, 'days': 7, 'presets': [3, 7, 14], 'max_days': 90, 'remind_times': 3,
+              'remind_gap_days': 3, 'due_hour': 12, 'today': '2026-12-14', 'item': null, 'can_set': true, 'can_disable': canDisable}
+          : null,
     };
 
 void main() {
@@ -85,6 +100,18 @@ void main() {
       expect(aaNotifyLabel(3), 'قبله بـ3 أيّام');
       expect(AaPayment.debt.wire, 'non-cash');
       expect(AaPaymentX.of('cash'), AaPayment.cash);
+    });
+
+    test('«موعد التسديد» بالقاعدة (١٤ ديسمبر): الحقلان وسطر الحال؛ القديمة والنقديّة كما كانتا', () {
+      final r = AaRule.fromJson(_rule(dueDays: 7, dueMode: 'remind'));
+      expect((r.dueDays, r.dueMode), (7, DcmMode.remind));
+      expect(aaHeadline(r).text, 'يتفعّل تلقائياً يوم 15/12 الساعة 2:30 م — دين على المشترك · موعد التسديد بعد أسبوع');
+      expect(AaRule.fromJson(_rule(dueDays: 3)).dueMode, DcmMode.disable);
+      expect(aaHeadline(AaRule.fromJson(_rule(dueDays: 3))).text, endsWith(' · موعد التسديد بعد 3 أيام'));
+      final old = AaRule.fromJson(_rule());
+      expect((old.dueDays, old.dueMode), (null, null));
+      expect(aaHeadline(old).text, 'يتفعّل تلقائياً يوم 15/12 الساعة 2:30 م — دين على المشترك');
+      expect(aaHeadline(AaRule.fromJson(_rule(payment: 'cash', dueDays: 7))).text, endsWith('— نقداً'));
     });
   });
 
@@ -231,6 +258,84 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(server.calls('DELETE', '/api/v2/auto-activate/4411'), hasLength(1));
+    await close(t);
+  });
+
+  // «موعد التسديد» بعد التفعيل (١٤ ديسمبر — المالك: «لازم نكمل كلشي حبي»): قسمه بالورقة لدفعٍ يبقى فيه دين، بأيّام القاعدة أو اقتراح الخادم.
+  testWidgets('«موعد التسديد» بالورقة: قاعدةٌ بأسبوعين «تذكير فقط» ⇒ مختارةٌ وسطرها؛ ٣ أيّام و«يُوقَف» ⇒ PUT بهما', (t) async {
+    serve(on: true, rules: [_rule(dueDays: 14, dueMode: 'remind')]);
+    server.reply('GET', '/api/v2/debt-cutoff/due/sub', 200, _due());
+    await openDetail(t);
+    await openMoreTo(t, tile());
+    await t.tap(tile());
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(server.calls('GET', '/api/v2/debt-cutoff/due/sub').single.queryParameters, {'idx': '4411', 'username': 'ali.k@sn'});
+    expect(find.text('يتفعّل تلقائياً يوم 15/12 الساعة 2:30 م — دين على المشترك · موعد التسديد بعد أسبوعين'), findsOneWidget);
+    expect(find.byKey(const ValueKey('aa-due')), findsOneWidget);
+    expect(find.text('موعد التسديد بعد التفعيل'), findsOneWidget);
+    expect(find.byKey(const ValueKey('debt-due-date')), findsNothing, reason: 'لا «تاريخ…» بالقاعدة');
+    expect(find.text('لا يُوقَف — يصله تذكيرٌ بالتسديد بعد أسبوعين من التفعيل ثمّ كلّ 3 أيام (3 مرّات)'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const ValueKey('debt-due-preset-3')));
+    await t.tap(find.byKey(const ValueKey('debt-due-preset-3')));
+    await t.pump();
+    await t.ensureVisible(find.byKey(const ValueKey('debt-due-mode')));
+    await t.tap(find.descendant(of: find.byKey(const ValueKey('debt-due-mode')), matching: find.text('يُوقَف')));
+    await t.pump();
+    expect(find.text('يُوقَف بعد 3 أيام من التفعيل إن لم يسدّد — يصله تنبيهٌ قبلها بيوم، ويرجع وحده عند السداد'), findsOneWidget);
+    await t.tap(find.descendant(of: find.byKey(const ValueKey('aa-save')), matching: find.text('حفظ التعديل')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(server.bodies('PUT', '/api/v2/auto-activate/4411'), [
+      {'mode': 'expiry', 'repeat': true, 'payment': 'non-cash', 'notifyDays': 1, 'dueDays': 3, 'dueMode': 'disable'},
+    ]);
+    await close(t);
+  });
+
+  testWidgets('«موعد التسديد» بالورقة: «نقداً» ⇒ لا قسم ولا حقلان؛ والميزة غير متاحة للصفحة ⇒ لا قسم والحفظ كما كان', (t) async {
+    serve(on: true, rules: [_rule()]);
+    server.reply('GET', '/api/v2/debt-cutoff/due/sub', 200, _due(supported: false));
+    await openDetail(t);
+    await openMoreTo(t, tile());
+    await t.tap(tile());
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(server.calls('GET', '/api/v2/debt-cutoff/due/sub'), hasLength(1));
+    expect(find.byKey(const ValueKey('aa-due')), findsOneWidget, reason: 'الغلاف موجود');
+    expect(find.text('موعد التسديد بعد التفعيل'), findsNothing, reason: 'غير متاحة ⇒ لا قسم');
+    await t.tap(find.descendant(of: find.byKey(const ValueKey('aa-save')), matching: find.text('حفظ التعديل')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(server.bodies('PUT', '/api/v2/auto-activate/4411'), [
+      {'mode': 'expiry', 'repeat': true, 'payment': 'non-cash', 'notifyDays': 1},
+    ]);
+    await close(t);
+  });
+
+  testWidgets('«موعد التسديد» بالورقة: قاعدةٌ نقديّة ⇒ لا سؤال؛ «دين» ⇒ يُسأل ويظهر باقتراح الخادم (أسبوع، «يُوقَف»)؛ «نقداً» ثانيةً ⇒ يختفي', (t) async {
+    serve(on: true, rules: [_rule(payment: 'cash')]);
+    server.reply('GET', '/api/v2/debt-cutoff/due/sub', 200, _due());
+    await openDetail(t);
+    await openMoreTo(t, tile());
+    await t.tap(tile());
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(server.calls('GET', '/api/v2/debt-cutoff/due/sub'), isEmpty, reason: 'النقد بلا موعد');
+    expect(find.text('موعد التسديد بعد التفعيل'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('aa-pay-debt')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(server.calls('GET', '/api/v2/debt-cutoff/due/sub'), hasLength(1));
+    expect(find.text('يُوقَف بعد أسبوع من التفعيل إن لم يسدّد — يصله تنبيهٌ قبلها بيوم، ويرجع وحده عند السداد'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('aa-pay-cash')));
+    await t.pump();
+    expect(find.text('موعد التسديد بعد التفعيل'), findsNothing);
+    await t.tap(find.descendant(of: find.byKey(const ValueKey('aa-save')), matching: find.text('حفظ التعديل')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(server.bodies('PUT', '/api/v2/auto-activate/4411'), [
+      {'mode': 'expiry', 'repeat': true, 'payment': 'cash', 'notifyDays': 1},
+    ]);
     await close(t);
   });
 

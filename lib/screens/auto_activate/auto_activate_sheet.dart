@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/auto_activate_api.dart';
+import '../../api/debt_cutoff_manual_api.dart' show DcmMode;
 import '../../core/util/arabic_text.dart' show latinDigits;
 import '../../core/util/format.dart' show kCurrencyCode;
 import '../../core/widgets/app_sheet.dart';
@@ -11,6 +12,7 @@ import '../../theme/colors.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
 import '../reports/debt_cutoff_screen.dart' show DcDayChip;
+import '../subscribers/sheets/debt_due_section.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// ما انتهت به الورقة: القاعدة بعد الحفظ/الإلغاء لهالمرّة، أو removed (أُوقف)، أو null (أُغلقت بلا تغيير).
@@ -18,7 +20,14 @@ typedef AaSheetResult = ({AaRule? rule, bool removed});
 
 /// بدائل للاختبار.
 typedef AaSaveFn = Future<AaResult<AaRule>> Function(String idx,
-    {required AaMode mode, required bool repeat, DateTime? runAt, required AaPayment payment, int? partialAmount, required int notifyDays});
+    {required AaMode mode,
+    required bool repeat,
+    DateTime? runAt,
+    required AaPayment payment,
+    int? partialAmount,
+    required int notifyDays,
+    int? dueDays,
+    DcmMode? dueMode});
 typedef AaSkipFn = Future<AaResult<AaRule>> Function(String idx, bool skip);
 typedef AaRemoveFn = Future<AaResult<bool>> Function(String idx);
 
@@ -29,12 +38,14 @@ Future<AaSheetResult?> showAutoActivateSheet(
   BuildContext context, {
   required String idx,
   required String title,
+  String? username,
   AaRule? current,
   int notifyDaysMax = 30,
   bool frozen = false,
   AaSaveFn? save,
   AaSkipFn? skip,
   AaRemoveFn? remove,
+  DueFetch? dueFetch,
 }) {
   return showAppSheet<AaSheetResult>(
     context: context,
@@ -45,12 +56,14 @@ Future<AaSheetResult?> showAutoActivateSheet(
     builder: (_) => AutoActivateSheet(
       idx: idx,
       title: title,
+      username: username,
       current: current,
       notifyDaysMax: notifyDaysMax,
       frozen: frozen,
       save: save,
       skip: skip,
       remove: remove,
+      dueFetch: dueFetch,
     ),
   );
 }
@@ -60,21 +73,29 @@ class AutoActivateSheet extends StatefulWidget {
     super.key,
     required this.idx,
     required this.title,
+    this.username,
     this.current,
     this.notifyDaysMax = 30,
     this.frozen = false,
     this.save,
     this.skip,
     this.remove,
+    this.dueFetch,
   });
   final String idx;
   final String title;
+
+  /// يوزر المشترك — «موعد التسديد» يعرفه به (ايرث لنك)؛ null ⇒ يوزر القاعدة القائمة.
+  final String? username;
   final AaRule? current;
   final int notifyDaysMax;
   final bool frozen;
   final AaSaveFn? save;
   final AaSkipFn? skip;
   final AaRemoveFn? remove;
+
+  /// بديلٌ للاختبار لقراءة «موعد التسديد» (اقتراح الخادم).
+  final DueFetch? dueFetch;
 
   @override
   State<AutoActivateSheet> createState() => _AutoActivateSheetState();
@@ -89,15 +110,37 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
       text: (widget.current?.partialAmount ?? 0) > 0 ? '${widget.current!.partialAmount}' : '');
   late int? _notify = widget.current?.notifyDays ?? 1;
   late final _notifyCtl = TextEditingController(text: '${widget.current?.notifyDays ?? 1}');
+  // «موعد التسديد» بعد التفعيل (١٤ ديسمبر — المالك: «لازم نكمل كلشي حبي»): لدفعٍ يبقى فيه دين (دين/جزئي) — بعد كم يوم و«إن لم يسدّد بالموعد»
+  // كنافذة التجديد؛ الاقتراح من الخادم (أو القاعدة القائمة)، والمحرّك يضبطه بعد التفعيل.
+  late final DebtDueController _due = DebtDueController(
+    idx: widget.idx,
+    username: (widget.username ?? widget.current?.username ?? '').trim(),
+    fetch: widget.dueFetch,
+    initialDays: widget.current?.dueDays,
+    initialMode: widget.current?.dueMode,
+  );
   bool _busy = false;
   String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_payment != AaPayment.cash) _due.ensureLoaded();
+  }
 
   @override
   void dispose() {
     _partialCtl.dispose();
     _notifyCtl.dispose();
+    _due.dispose();
     super.dispose();
   }
+
+  void _pay(AaPayment p) => setState(() {
+        _payment = p;
+        _err = null;
+        if (p != AaPayment.cash) _due.ensureLoaded();
+      });
 
   int? get _partial {
     final s = latinDigits(_partialCtl.text).replaceAll(RegExp(r'\D'), '');
@@ -151,6 +194,8 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
       payment: _payment,
       partialAmount: _payment == AaPayment.partial ? _partial : null,
       notifyDays: _notify ?? 1,
+      dueDays: _payment != AaPayment.cash && _due.usable ? _due.ruleDays : null,
+      dueMode: _payment != AaPayment.cash && _due.usable ? _due.mode : null,
     );
     if (!mounted) return;
     if (r.ok && r.data != null) {
@@ -322,11 +367,11 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
           _label(tl('الدفع')),
           _chips([
             DcDayChip(key: const ValueKey('aa-pay-debt'), label: tl('دين على المشترك'), selected: _payment == AaPayment.debt,
-                onTap: () => setState(() { _payment = AaPayment.debt; _err = null; })),
+                onTap: () => _pay(AaPayment.debt)),
             DcDayChip(key: const ValueKey('aa-pay-cash'), label: tl('نقداً'), selected: _payment == AaPayment.cash,
-                onTap: () => setState(() { _payment = AaPayment.cash; _err = null; })),
+                onTap: () => _pay(AaPayment.cash)),
             DcDayChip(key: const ValueKey('aa-pay-partial'), label: tl('جزئي'), selected: _payment == AaPayment.partial,
-                onTap: () => setState(() { _payment = AaPayment.partial; _err = null; })),
+                onTap: () => _pay(AaPayment.partial)),
           ]),
           if (_payment == AaPayment.partial) ...[
             const SizedBox(height: Sp.x6),
@@ -364,6 +409,10 @@ class _AutoActivateSheetState extends State<AutoActivateSheet> {
                 ),
               ],
             ),
+          ],
+          if (_payment != AaPayment.cash) ...[
+            const SizedBox(height: Sp.md),
+            DebtDueSection(key: const ValueKey('aa-due'), controller: _due, relative: true, enabled: !_busy && !widget.frozen),
           ],
           const SizedBox(height: Sp.md),
           _label(tl('يصلك إشعار قبل التفعيل')),

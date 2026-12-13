@@ -54,7 +54,7 @@ class _AutoActivateScreenState extends State<AutoActivateScreen> {
 
   Future<void> _open(AaRule r) async {
     final l = _res?.data;
-    final out = await showAutoActivateSheet(context, idx: r.idx, title: r.display, current: r, notifyDaysMax: l?.notifyDaysMax ?? 30, frozen: l?.frozen ?? false);
+    final out = await showAutoActivateSheet(context, idx: r.idx, title: r.display, username: r.username, current: r, notifyDaysMax: l?.notifyDaysMax ?? 30, frozen: l?.frozen ?? false);
     if (out == null || !mounted) return;
     unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('حُفظ التفعيل التلقائي')));
     unawaited(_load());

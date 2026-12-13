@@ -7,6 +7,7 @@ import '../services/auth_storage.dart';
 import '../services/receipt_pdf.dart';
 import 'api_client.dart';
 import 'company_route.dart';
+import '../services/receipt_layout.dart' show receiptDueDateText;
 
 /// «أرشيف الوصولات» (١١ نوفمبر ٢٠٢٦ — المالك: «قسم… أرشفة الوصولات… مرّات المدراء ينسون طباعته أو يفقدونه، بحيث يبحث على رقم الوصل
 /// أو اسم المشترك ويقدر يعيد طباعته»).
@@ -250,6 +251,7 @@ class ArchivedReceipt {
     this.newBalance,
     this.discount,
     this.creditFee,
+    this.dueDate,
     this.issuer,
     this.companyKey,
   });
@@ -290,6 +292,9 @@ class ArchivedReceipt {
 
   /// «زيادة الآجل»: زيادة التفعيل كما طُبعت (أو من سطر العمليّة لوصلٍ يصدر لاحقاً) — خادمٌ أقدم بلا الحقل ⇒ null.
   final num? creditFee;
+
+  /// «موعد التسديد» (بند 36): موعد التفعيل كما طُبع ('YYYY-MM-DD') — خادمٌ أقدم أو بلا موعد ⇒ null.
+  final String? dueDate;
 
   /// «أصدره» كما حُفظ: الاسم المختار يومها، ثمّ يوزر الموظّف، ثمّ يوزر المدير.
   final String? issuer;
@@ -332,6 +337,7 @@ class ArchivedReceipt {
       newBalance: _numOrNull(j['new_balance']),
       discount: switch (_numOrNull(j['discount'])) { final num d when d > 0 => d, _ => null },
       creditFee: switch (_numOrNull(j['credit_fee'])) { final num d when d > 0 => d, _ => null },
+      dueDate: receiptDueDateText(j['due_date']) != null ? j['due_date'] as String : null,
       issuer: _str(iss['name']) ?? _str(iss['employee_username']) ?? _str(iss['manager_username']),
       companyKey: companyKey,
     );

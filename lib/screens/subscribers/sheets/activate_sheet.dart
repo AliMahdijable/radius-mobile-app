@@ -1171,6 +1171,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
           // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته
           price: _elChargePrice,
           creditFee: elFee,
+          // «موعد التسديد» (بند 36): ما حُفظ لدين هذا التجديد وحده
+          dueDate: elDue.saved ? elDue.date : null,
           pay: _receiptPay,
           partialAmount: _partialAmount,
           packageName: _elSelectedPkg?['name']?.toString() ?? _profileName,
@@ -1287,6 +1289,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         price: effPrice,
         // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته — «عرض الشهرين» بلا زيادة
         creditFee: feeSent,
+        // «موعد التسديد» (بند 36): ما حُفظ لدين هذا التجديد وحده
+        dueDate: due.saved ? due.date : null,
         pay: _receiptPay,
         partialAmount: _partialAmount,
         packageName: _offerMode ? [_profileName, _offerName].where((e) => e.trim().isNotEmpty).join(' — ') : _profileName,
@@ -2873,6 +2877,8 @@ class _ActivateSheetState extends State<_ActivateSheet> {
         // «زيادة الآجل»: «المبلغ» = السعر + الزيادة التي طبّقها الخادم، وسطرها تحته
         price: _elChargePrice,
         creditFee: fxFee,
+        // «موعد التسديد» (بند 36): ما حُفظ لدين هذا التجديد وحده
+        dueDate: fxDue.saved ? fxDue.date : null,
         pay: _kitCust && !_custSale ? ReceiptPay.wallet : _receiptPay,
         partialAmount: _kitCust && !_custSale ? null : _partialAmount,
         packageName: _elSelectedPkg?['name']?.toString() ?? _profileName,

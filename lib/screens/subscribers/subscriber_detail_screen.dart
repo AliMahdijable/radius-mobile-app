@@ -860,7 +860,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     final idx = sub.idx;
     if (idx == null) return;
     final out = await showAutoActivateSheet(context,
-        idx: idx, title: name, current: _aaRule, notifyDaysMax: _aaList?.notifyDaysMax ?? 30, frozen: _aaList?.frozen ?? false);
+        idx: idx, title: name, username: sub.username, current: _aaRule, notifyDaysMax: _aaList?.notifyDaysMax ?? 30, frozen: _aaList?.frozen ?? false);
     if (out == null || !mounted) return;
     setState(() => _aaRule = out.removed ? null : out.rule);
     unawaited(showSheetSnack(context, out.removed ? tl('توقّف التفعيل التلقائي') : tl('حُفظ التفعيل التلقائي')));

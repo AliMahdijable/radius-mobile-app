@@ -12,6 +12,7 @@ import 'receipt_grid.dart';
 import 'receipt_pdf_grid.dart';
 import 'receipt_pdf_v2.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
+import 'receipt_layout.dart' show receiptDueDateText;
 
 /// نوع الوصل وعنوانه كما يطبعه الموقع (`client-v2/src/lib/print-receipt.ts`).
 enum ReceiptKind {
@@ -94,6 +95,7 @@ class ReceiptDoc {
     this.newBalance,
     this.discount,
     this.creditFee,
+    this.dueDate,
     this.qrUrl,
     this.issuer,
     this.sale,
@@ -132,6 +134,10 @@ class ReceiptDoc {
   /// «زيادة الآجل» (٩ ديسمبر): ما أُضيف على سعر هذا التفعيل لأنّه بالدين — داخل [amount] أصلاً؛ سطر «زيادة الآجل» تحت المبلغ.
   /// null/٠ ⇒ الوصل كما كان. وصل التفعيل وحده.
   final num? creditFee;
+
+  /// «موعد التسديد» (١٤ ديسمبر، بند 36): 'YYYY-MM-DD' لدين هذا التفعيل — سطر «موعد التسديد» بعد المبلغ («زيادة الآجل» إن كانت).
+  /// null/ليس تاريخاً ⇒ الوصل كما كان. وصل التفعيل وحده.
+  final String? dueDate;
   final String? qrUrl;
 
   /// «أصدره: …» — اسم الموظّف إن طبع موظّف، وإلّا يوزر المدير.
@@ -179,6 +185,9 @@ class ReceiptDoc {
       if (kind == ReceiptKind.activation && amount != null && f != null && f > 0) {
         rows.add((tl('زيادة الآجل'), money(f), null));
       }
+      // «موعد التسديد» (بند 36): بعد المبلغ و«زيادة الآجل» — بلا موعدٍ لا شيء (بصمات v1 كما هي)
+      final dd = kind == ReceiptKind.activation && amount != null ? receiptDueDateText(dueDate) : null;
+      if (dd != null) rows.add((tl('موعد التسديد'), dd, null));
       if (pay == ReceiptPay.partial && partialAmount != null) {
         rows.add((tl('المدفوع نقداً'), money(partialAmount!), null));
       }

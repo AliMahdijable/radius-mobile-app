@@ -22,7 +22,7 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// نقيّ: لا ساعة ولا شبكة ولا واجهة — الوقت والرقم يصلان نصّاً جاهزاً، وما لا يُفهم من التصميم افتراضيّ (لا رمي أبداً).
 
 /// بصمة sha256 لملفّ التثبيت المشترك — هي نفسها `RECEIPT_FIXTURES_SHA256` في الموقع.
-const String receiptFixturesSha256 = 'da91f8251aebec90219e9ebf0e8c7c0278d68b772d06dd2550fb5090bcbfad9f';
+const String receiptFixturesSha256 = '641252913d5a27ac7b82c3f05324bb50a4436ddebf12aa79cd59a57a4d2e0dcc';
 
 // ───────────────────────── الثوابت المشتركة (tokens في ملفّ التثبيت) ─────────────────────────
 
@@ -196,6 +196,30 @@ const Map<String, String> receiptLabelVariants = {'amount_payment': 'المبل�
 const String receiptCreditFeeRowId = 'credit_fee';
 final String receiptCreditFeeLabel = tl('زيادة الآجل');
 const List<String> receiptCreditFeeKinds = ['activation'];
+
+/// «موعد التسديد» (١٤ ديسمبر ٢٠٢٦ — بند العقد 36؛ = DUE_DATE_ROW في الموقع): صفٌّ يلي صفّ «المبلغ» (وصفّ «زيادة الآجل» إن كان) في وصل
+/// التفعيل حين ضُبط موعد تسديدٍ لدينه. ليس حقلاً في المصمّم (يتبع المبلغ، وبلا صفّ مبلغٍ لا صفّ له). القيمة [receiptDueDateText].
+const String receiptDueDateRowId = 'due_date';
+final String receiptDueDateLabel = tl('موعد التسديد');
+const List<String> receiptDueDateKinds = ['activation'];
+
+/// «موعد التسديد» (بند 36): 'YYYY-MM-DD' تاريخٌ حقيقيّ ⇒ «اسم اليوم YYYY/MM/DD» (= dueDateText في الموقع)، وغيره ⇒ null.
+String? receiptDueDateText(Object? v) {
+  if (v is! String || !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v)) return null;
+  final y = int.parse(v.substring(0, 4)), m = int.parse(v.substring(5, 7)), d = int.parse(v.substring(8, 10));
+  final t = DateTime.utc(y, m, d);
+  if (t.year != y || t.month != m || t.day != d) return null;
+  final wd = switch (t.weekday) {
+    DateTime.sunday => tl('الأحد'),
+    DateTime.monday => tl('الاثنين'),
+    DateTime.tuesday => tl('الثلاثاء'),
+    DateTime.wednesday => tl('الأربعاء'),
+    DateTime.thursday => tl('الخميس'),
+    DateTime.friday => tl('الجمعة'),
+    _ => tl('السبت'),
+  };
+  return '$wd ${v.replaceAll('-', '/')}';
+}
 
 const List<String> receiptSectionIds = ['subscriber', 'package', 'transaction', 'sale_customer', 'sale_items', 'sale_totals'];
 
@@ -715,6 +739,13 @@ Map<String, Object?> receiptLayoutTokens() => {
         'ltr': false,
         'kinds': receiptCreditFeeKinds,
       },
+      'DUE_DATE_ROW': {
+        'id': receiptDueDateRowId,
+        'label': receiptDueDateLabel,
+        'bold': true,
+        'ltr': false,
+        'kinds': receiptDueDateKinds,
+      },
       'SECTION_IDS': receiptSectionIds,
       'SECTION_TITLES': receiptSectionTitles,
       'DEFAULT_TITLES': receiptDefaultTitles,
@@ -1205,6 +1236,7 @@ class ReceiptInput {
     this.newBalance,
     this.discount,
     this.creditFee,
+    this.dueDate,
     this.sale,
   });
 
@@ -1243,6 +1275,9 @@ class ReceiptInput {
   /// «زيادة الآجل» (بند 35): ما أُضيف على سعر هذا التفعيل لأنّه يبقى فيه دين — داخل [amount] أصلاً؛ موجب، وnull/≤0 = بلا زيادة.
   /// وصل التفعيل وحده.
   final num? creditFee;
+
+  /// «موعد التسديد» (بند 36): موعد تسديد دين هذا التفعيل 'YYYY-MM-DD' — null/ليس تاريخاً حقيقيّاً = بلا موعد. وصل التفعيل وحده.
+  final String? dueDate;
   final ReceiptInputSale? sale;
 
   static String? _s(Object? v) => v is String ? v : (v is num && v.isFinite ? _jsNum(v) : null);
@@ -1279,6 +1314,7 @@ class ReceiptInput {
       newBalance: _num(j['newBalance']),
       discount: _num(j['discount']),
       creditFee: _num(j['creditFee']),
+      dueDate: j['dueDate'] is String ? j['dueDate'] as String : null,
       sale: sale is Map
           ? ReceiptInputSale(
               lines: [
@@ -2104,6 +2140,12 @@ class ReceiptResolver {
     final RRow? feeRow = receiptCreditFeeKinds.contains(kind) && fee != null && fee > 0
         ? RRow(id: receiptCreditFeeRowId, label: receiptCreditFeeLabel, value: money(fee), ltr: false, bold: true, scale: 1)
         : null;
+    final dueText = receiptDueDateText(input.dueDate);
+
+    /// «موعد التسديد» (بند 36): صفّه يلي صفّ المبلغ (وصفّ «زيادة الآجل» إن كان) أينما طُبع — null بلا موعدٍ أو لغير التفعيل.
+    final RRow? dueRow = receiptDueDateKinds.contains(kind) && dueText != null
+        ? RRow(id: receiptDueDateRowId, label: receiptDueDateLabel, value: dueText, ltr: false, bold: true, scale: 1)
+        : null;
 
     /// صفّ الحقل في هذا الوصل (أهليّته بالنوع والقيمة كما كانت) أو null. المحجوزة null، إلّا «الخصم» بوصل التسديد بخصم (بند 33).
     RRow? rowFor(String id) {
@@ -2236,6 +2278,7 @@ class ReceiptResolver {
             if (r != null) rows.add(r);
             if (id == 'amount' && r != null && discRow != null && amountHome == sid) rows.add(discRow);
             if (id == 'amount' && r != null && feeRow != null) rows.add(feeRow);
+            if (id == 'amount' && r != null && dueRow != null) rows.add(dueRow);
           }
           if (rows.isNotEmpty) blocks.add(sectionBlock(sid, rows));
         }
@@ -2472,6 +2515,7 @@ class ReceiptResolver {
           newBalance: i.newBalance,
           discount: i.discount,
           creditFee: i.creditFee,
+          dueDate: i.dueDate,
           sale: i.sale,
         );
 }

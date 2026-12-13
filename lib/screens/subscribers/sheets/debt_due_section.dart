@@ -30,8 +30,15 @@ typedef DueSend = Future<DcResult<DcManual>> Function({
 /// يبقي ديناً ([ensureLoaded])، ويُضبط بعد نجاح التجديد ([commit]) — فشله لا يمسّ التجديد: سطر متابعةٍ يقول ذلك.
 /// صفّ شركةٍ أخرى في «كل الشركات» ([enabled] false): لا قسم (مسارات «إيقاف المدينين» للصفحة المفتوحة وحدها).
 class DebtDueController extends ChangeNotifier {
-  DebtDueController({required this.idx, required this.username, this.enabled = true, DueFetch? fetch, DueSend? send})
-      : _fetch = fetch,
+  DebtDueController({
+    required this.idx,
+    required this.username,
+    this.enabled = true,
+    DueFetch? fetch,
+    DueSend? send,
+    this.initialDays,
+    this.initialMode,
+  })  : _fetch = fetch,
         _send = send;
 
   final String? idx;
@@ -39,6 +46,10 @@ class DebtDueController extends ChangeNotifier {
   final bool enabled;
   final DueFetch? _fetch;
   final DueSend? _send;
+
+  /// قاعدة «التفعيل التلقائي» القائمة (١٤ ديسمبر): أيّامها ونوعها بدل اقتراح الخادم — null ⇒ الاقتراح.
+  final int? initialDays;
+  final DcmMode? initialMode;
 
   DueInfo info = DueInfo.off;
   bool _started = false;
@@ -55,6 +66,12 @@ class DebtDueController extends ChangeNotifier {
   String get today => info.today ?? dueTodayLocal();
   String get dueDate => custom ?? dueAdd(today, preset ?? info.days);
   int get daysAhead => dueDaysBetween(today, dueDate);
+
+  /// موعدٌ نسبيّ (قاعدة «التفعيل التلقائي»): بعد كم يوم من التفعيل — لا تاريخ بعينه هناك.
+  int get ruleDays => preset ?? info.days;
+
+  /// الأزرار السريعة، ومعها أيّام قاعدةٍ قائمة خارجها (لا تختفي قيمتها المحفوظة).
+  List<int> get chipDays => [...info.presets, if (preset != null && !info.presets.contains(preset)) preset!]..sort();
 
   /// «يُوقَف» مقفل: بقائمة «لا يُوقَف»، أو موظّفٌ بلا صلاحيّة «إيقاف الحساب» — مقفلٌ بمكانه لا مخفيّ.
   bool get disableLocked => !info.canDisable;
@@ -73,9 +90,11 @@ class DebtDueController extends ChangeNotifier {
     if (_disposed) return;
     if (r.ok) {
       info = r.data!;
-      preset = info.days;
+      final d0 = initialDays;
+      preset = d0 != null && d0 >= 1 && d0 <= info.maxDays ? d0 : info.days;
       custom = null;
-      mode = info.canDisable ? info.mode : DcmMode.remind;
+      final m0 = initialMode ?? info.mode;
+      mode = info.canDisable ? m0 : DcmMode.remind;
     }
     loaded = true;
     notifyListeners();
@@ -133,9 +152,12 @@ class DebtDueController extends ChangeNotifier {
 
 /// القسمان: «موعد التسديد» ثمّ «إن لم يسدّد بالموعد» مع سطر ما يحدث بالضبط.
 class DebtDueSection extends StatelessWidget {
-  const DebtDueSection({super.key, required this.controller, this.enabled = true});
+  const DebtDueSection({super.key, required this.controller, this.enabled = true, this.relative = false});
   final DebtDueController controller;
   final bool enabled;
+
+  /// «التفعيل التلقائي» (١٤ ديسمبر): موعدٌ بعد التفعيل بأيّام (٣ أيّام · أسبوع · أسبوعين) — بلا «تاريخ…» ولا يومٍ بعينه.
+  final bool relative;
 
   Future<void> _pickDate(BuildContext context) async {
     final c = controller;
@@ -176,13 +198,13 @@ class DebtDueSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SheetSection(
-              label: tl('موعد التسديد'),
+              label: relative ? tl('موعد التسديد بعد التفعيل') : tl('موعد التسديد'),
               gap: Sp.sm,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Wrap(spacing: Sp.sm, runSpacing: Sp.sm, children: [
-                    for (final d in c.info.presets)
+                    for (final d in relative ? c.chipDays : c.info.presets)
                       SheetQuickChip(
                         key: ValueKey('debt-due-preset-$d'),
                         label: duePresetLabel(d),
@@ -190,15 +212,17 @@ class DebtDueSection extends StatelessWidget {
                         enabled: enabled,
                         onTap: () => c.pickPreset(d),
                       ),
-                    SheetQuickChip(
-                      key: const ValueKey('debt-due-date'),
-                      label: tl('تاريخ…'),
-                      icon: LucideIcons.calendarDays300,
-                      selected: c.custom != null,
-                      enabled: enabled,
-                      onTap: () => _pickDate(context),
-                    ),
+                    if (!relative)
+                      SheetQuickChip(
+                        key: const ValueKey('debt-due-date'),
+                        label: tl('تاريخ…'),
+                        icon: LucideIcons.calendarDays300,
+                        selected: c.custom != null,
+                        enabled: enabled,
+                        onTap: () => _pickDate(context),
+                      ),
                   ]),
+                  if (!relative) ...[
                   const SizedBox(height: Sp.sm),
                   SheetBox(
                     icon: LucideIcons.calendarClock300,
@@ -217,6 +241,7 @@ class DebtDueSection extends StatelessWidget {
                       ),
                     ),
                   ),
+                  ],
                 ],
               ),
             ),
@@ -248,16 +273,21 @@ class DebtDueSection extends StatelessWidget {
                     icon: remind ? LucideIcons.bellRing300 : LucideIcons.info300,
                     fg: remind ? AppColors.success : AppColors.info,
                     bg: remind ? AppColors.successSoftBg : AppColors.infoSoftBg,
-                    text: remind
-                        ? tl('لا يُوقَف — يصله تذكيرٌ بالتسديد يوم {0} ثمّ كلّ {1} ({2})',
-                            [dueSlash(date), arDays(c.info.remindGapDays), arTimes(c.info.remindTimes)])
-                        : tl('يُوقَف يوم {0} إن لم يسدّد — يصله تنبيهٌ قبلها بيوم، ويرجع وحده عند السداد', [dueSlash(date)]),
+                    text: relative
+                        ? (remind
+                            ? tl('لا يُوقَف — يصله تذكيرٌ بالتسديد {0} من التفعيل ثمّ كلّ {1} ({2})',
+                                [dueRelLabel(c.ruleDays), arDays(c.info.remindGapDays), arTimes(c.info.remindTimes)])
+                            : tl('يُوقَف {0} من التفعيل إن لم يسدّد — يصله تنبيهٌ قبلها بيوم، ويرجع وحده عند السداد', [dueRelLabel(c.ruleDays)]))
+                        : remind
+                            ? tl('لا يُوقَف — يصله تذكيرٌ بالتسديد يوم {0} ثمّ كلّ {1} ({2})',
+                                [dueSlash(date), arDays(c.info.remindGapDays), arTimes(c.info.remindTimes)])
+                            : tl('يُوقَف يوم {0} إن لم يسدّد — يصله تنبيهٌ قبلها بيوم، ويرجع وحده عند السداد', [dueSlash(date)]),
                   ),
                   if (c.disableLocked) ...[
                     const SizedBox(height: Sp.xs),
                     Text(c.lockReason, key: const ValueKey('debt-due-lock'), style: AppType.muted(color: AppColors.textMid).copyWith(fontSize: 12.5)),
                   ],
-                  if (pending != null) ...[
+                  if (!relative && pending != null) ...[
                     const SizedBox(height: Sp.xs),
                     Text(
                       tl('له موعدٌ قائم ({0}) — يُستبدل بهذا', [dcmTimerLine(pending)]),

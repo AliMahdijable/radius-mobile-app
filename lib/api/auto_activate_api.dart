@@ -8,6 +8,8 @@ import '../services/auth_storage.dart';
 import '../services/permissions_service.dart';
 import 'api_client.dart';
 import 'company_route.dart';
+import 'debt_cutoff_manual_api.dart' show DcmMode;
+import 'debt_due_api.dart' show dueRelLabel;
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 /// «التفعيل التلقائي» (١٠ ديسمبر ٢٠٢٦ — الخادم ffbaf389، server/autoActivate.js؛ المالك: «اضافة ميزة التفعيل المجدول التلقائي لمشتركين
@@ -38,6 +40,8 @@ class AaRule {
     required this.payment,
     this.partialAmount,
     required this.notifyDays,
+    this.dueDays,
+    this.dueMode,
     required this.enabled,
     this.nextAt,
     required this.skipped,
@@ -55,6 +59,10 @@ class AaRule {
   final AaPayment payment;
   final int? partialAmount;
   final int notifyDays;
+
+  /// «موعد التسديد» بعد التفعيل (١٤ ديسمبر): بعد كم يوم و«إن لم يسدّد بالموعد» — null = بلا موعد (القواعد الأقدم والنقديّة).
+  final int? dueDays;
+  final DcmMode? dueMode;
   final bool enabled;
   final DateTime? nextAt;
   final bool skipped;
@@ -78,6 +86,8 @@ class AaRule {
         payment: AaPaymentX.of(j['payment']),
         partialAmount: j['partialAmount'] is num ? (j['partialAmount'] as num).round() : null,
         notifyDays: j['notifyDays'] is num ? (j['notifyDays'] as num).round() : 1,
+        dueDays: j['dueDays'] is num && (j['dueDays'] as num) > 0 ? (j['dueDays'] as num).round() : null,
+        dueMode: j['dueDays'] is num && (j['dueDays'] as num) > 0 ? (j['dueMode'] == 'remind' ? DcmMode.remind : DcmMode.disable) : null,
         enabled: j['enabled'] == true,
         nextAt: _date(j['nextAt']),
         skipped: j['skipped'] == true,
@@ -151,6 +161,8 @@ class AutoActivateApi {
     required AaPayment payment,
     int? partialAmount,
     required int notifyDays,
+    int? dueDays,
+    DcmMode? dueMode,
   }) async {
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>('$_base/${Uri.encodeComponent(idx)}', data: {
@@ -160,6 +172,8 @@ class AutoActivateApi {
         'payment': payment.wire,
         if (payment == AaPayment.partial) 'partialAmount': partialAmount,
         'notifyDays': notifyDays,
+        // «موعد التسديد» (١٤ ديسمبر): لدفعٍ يبقى فيه دين وحده — غائبٌ = بلا موعد (الخادم الأقدم يتجاهله)
+        if (payment != AaPayment.cash && dueDays != null) ...{'dueDays': dueDays, 'dueMode': dueMode == DcmMode.remind ? 'remind' : 'disable'},
       });
       final rule = r.data?['rule'];
       if (rule is! Map) return AaResult(ok: false, message: tl('تعذّر الحفظ — أعد المحاولة'));
@@ -242,7 +256,13 @@ String aaNotifyLabel(int days) => switch (days) {
 ({String text, bool ok}) aaHeadline(AaRule r) {
   if (!r.enabled) return (text: tl('متوقّف — انتهت مرّته'), ok: false);
   if (r.nextAt != null && r.skipped) return (text: tl('ألغيته لهالمرّة ({0})', [aaWhen(r.nextAt)]), ok: false);
-  if (r.nextAt != null) return (text: tl('يتفعّل تلقائياً {0} — {1}', [aaWhen(r.nextAt), aaPaymentLabel(r.payment, r.partialAmount)]), ok: true);
+  if (r.nextAt != null) {
+    final pay = aaPaymentLabel(r.payment, r.partialAmount);
+    // «موعد التسديد» بالقاعدة (١٤ ديسمبر): « · موعد التسديد بعد أسبوع» — بلا موعدٍ السطر كما كان
+    final due = r.payment != AaPayment.cash && r.dueDays != null ? tl('موعد التسديد {0}', [dueRelLabel(r.dueDays!)]) : null;
+    final head = tl('يتفعّل تلقائياً {0} — {1}', [aaWhen(r.nextAt), pay]);
+    return (text: due == null ? head : '$head · $due', ok: true);
+  }
   if (r.lastStatus == 'waiting') return (text: r.lastMessage ?? tl('ينتظر — نحاول بعد قليل'), ok: false);
   if (r.lastStatus == 'waiting_manual' && (r.lastMessage ?? '').isNotEmpty) return (text: r.lastMessage!, ok: false);
   return (text: tl('ينتظر تفعيلك اليدويّ — ثمّ يعود تلقائيّاً'), ok: false);

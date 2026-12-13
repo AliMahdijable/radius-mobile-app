@@ -346,6 +346,9 @@ final String gridDiscountLabel = tl('الخصم');
 /// «زيادة الآجل» في وصل الشبكة (٩ ديسمبر — بند 35؛ = GRID_CREDIT_FEE_LABEL في الموقع): صفٌّ بطريقة الخصم في وصل التفعيل بالدين.
 final String gridCreditFeeLabel = tl('زيادة الآجل');
 
+/// «موعد التسديد» في وصل الشبكة (١٤ ديسمبر — بند 36): صفٌّ بالطريقة نفسها بعد «زيادة الآجل» (أو بعد المبلغ) في وصل التفعيل بموعد.
+final String gridDueDateLabel = tl('موعد التسديد');
+
 /// خانات المبلغ التي يلحقها سطر الخصم، وخانة التفقيط التي تبقى ملاصقةً لمبلغها.
 const Set<String> _discountAnchors = {'paid_amount', 'amount'};
 bool _isWordsRow(GridRow r) => r.cells.isNotEmpty && r.cells.every((c) => c.type == 'field' && c.varId == 'amount_words');
@@ -361,13 +364,14 @@ List<({GridRow row, Map<String, String> vars})> gridRowsFor(
   final out = [for (final r in rows) (row: r, vars: vars)];
   final disc = input.discount;
   final fee = input.creditFee;
-  // «زيادة الآجل» (بند 35): وصل التفعيل بالزيادة يأخذ صفّها بالطريقة نفسها (وصل التسديد بخصمه كما كان)
-  final extra = input.kind == 'payment' && disc != null && disc.isFinite && disc > 0
-      ? (label: gridDiscountLabel, value: disc)
-      : input.kind == 'activation' && fee != null && fee.isFinite && fee > 0
-          ? (label: gridCreditFeeLabel, value: fee)
-          : null;
-  if (extra == null) return out;
+  final due = input.kind == 'activation' ? receiptDueDateText(input.dueDate) : null;
+  // «زيادة الآجل» (بند 35) ثمّ «موعد التسديد» (بند 36): صفّا وصل التفعيل بالطريقة نفسها، بالترتيب (وصل التسديد بخصمه كما كان)
+  final extras = <({String label, String value})>[
+    if (input.kind == 'payment' && disc != null && disc.isFinite && disc > 0) (label: gridDiscountLabel, value: _money(disc, currency)),
+    if (input.kind == 'activation' && fee != null && fee.isFinite && fee > 0) (label: gridCreditFeeLabel, value: _money(fee, currency)),
+    if (due != null) (label: gridDueDateLabel, value: due),
+  ];
+  if (extras.isEmpty) return out;
   final at = rows.indexWhere((r) => r.cells.any(_isDiscountAnchor));
   if (at < 0) return out;
   final anchor = rows[at].cells.firstWhere(_isDiscountAnchor);
@@ -375,15 +379,18 @@ List<({GridRow row, Map<String, String> vars})> gridRowsFor(
   while (after + 1 < rows.length && _isWordsRow(rows[after + 1])) {
     after++;
   }
-  final cell = GridCell(
-    type: 'field',
-    varId: 'paid_amount',
-    label: extra.label,
-    labelPos: anchor.labelPos == 'top' ? 'top' : 'start',
-    style: anchor.style,
-    labelStyle: anchor.labelStyle,
-  );
-  out.insert(after + 1, (row: GridRow(cells: [cell]), vars: {...vars, 'paid_amount': _money(extra.value, currency)}));
+  var at2 = after + 1;
+  for (final e in extras) {
+    final cell = GridCell(
+      type: 'field',
+      varId: 'paid_amount',
+      label: e.label,
+      labelPos: anchor.labelPos == 'top' ? 'top' : 'start',
+      style: anchor.style,
+      labelStyle: anchor.labelStyle,
+    );
+    out.insert(at2++, (row: GridRow(cells: [cell]), vars: {...vars, 'paid_amount': e.value}));
+  }
   return out;
 }
 
