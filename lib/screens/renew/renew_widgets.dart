@@ -956,7 +956,9 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
     if (widget.readOnlyCompany != null) return const [];
     final exec = _execOn;
     // «الوصل» بعد «تمّ التنفيذ» أو الجزئيّ — الزرّ الأوّل
-    final receipt = exec && _execBy != null && (_exec?.applied == true || _exec?.partial == true);
+    // بلا سعرٍ معروف لا وصل (لا «0» على وصل) — التسديد بمدفوعه دائماً
+    final by = _execBy;
+    final receipt = exec && by != null && (_exec?.applied == true || _exec?.partial == true) && (by.isDebt || (by.price ?? _r.unitPrice ?? 0) > 0);
     Widget receiptButton() => _primaryButton(const ValueKey('renew-exec-receipt'), tl('الوصل'), LucideIcons.receipt300,
         _busy != null ? null : _printReceipt,
         busy: _busy == 'receipt');

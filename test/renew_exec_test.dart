@@ -409,6 +409,22 @@ void main() {
       await simDrain(t);
     });
 
+    testWidgets('بلا سعرٍ معروف (لا بالفحص ولا بالطلب) ⇒ لا «الوصل» بعد التمام (لا «0» على وصل)', (t) async {
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(lines: _okLines)..['price'] = null});
+      server.reply('POST', exe, 200, {
+        'success': true,
+        'message': 'فُعّل وأُبلغ المشترك',
+        'result': {'status': 'applied', 'done': 1, 'months': 1},
+        'request': _req(41, 'done', doneSource: 'executed')..['unit_price'] = null,
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'pending')..['unit_price'] = null)!);
+      await tapKey(t, 'renew-exec');
+      await tapKey(t, 'renew-exec-yes');
+      expect(find.byKey(const ValueKey('renew-exec-done')), findsOneWidget);
+      expect(find.byKey(const ValueKey('renew-exec-receipt')), findsNothing);
+      await simDrain(t);
+    });
+
     testWidgets('الرصيد لا يكفي وكارتٌ متوفّر ⇒ «تفعيل الآن بالكارت» وسطر الكارت بالتأكيد', (t) async {
       server.reply('GET', pre, 200, {
         'success': true,
