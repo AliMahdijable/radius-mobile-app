@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:rad_mysvcs/api/receipt_settings_api.dart';
 import 'package:rad_mysvcs/api/receipts_archive_api.dart';
+import 'package:rad_mysvcs/core/util/msg_format.dart';
 import 'package:rad_mysvcs/services/print_output.dart';
 import 'package:rad_mysvcs/services/receipt_grid.dart';
 import 'package:rad_mysvcs/services/receipt_layout.dart';
@@ -26,11 +27,17 @@ ReceiptDoc _act({
   ReceiptKind kind = ReceiptKind.activation,
   ReceiptPay? pay = ReceiptPay.partial,
   num? partial = 20000,
+  String? msgDate,
 }) =>
     ReceiptDoc(
       kind: kind,
       issuedAt: DateTime.utc(2026, 12, 14, 8, 30),
-      look: ReceiptSettings.fromJson({'shop_name': 'مكتب النور', 'shop_address': 'النجف', 'design': design ?? <String, dynamic>{}}),
+      look: ReceiptSettings.fromJson({
+        'shop_name': 'مكتب النور',
+        'shop_address': 'النجف',
+        'design': design ?? <String, dynamic>{},
+        if (msgDate != null) 'msg_format': {'date': msgDate},
+      }),
       receiptNo: 52,
       shopName: 'مكتب النور',
       subscriberName: 'علي حسن',
@@ -225,6 +232,53 @@ void main() {
         final a = await build(_act(kind: k, due: null, fee: null, pay: ReceiptPay.credit, partial: null));
         final b = await build(_act(kind: k, due: '2026-12-21', fee: null, pay: ReceiptPay.credit, partial: null));
         expect(norm(b), norm(a), reason: '$k');
+      }
+    });
+  });
+
+  // «تواريخ الوصل تتبع الصيغة» (١٣ ديسمبر): «بالكلمات» تكتب اليوم بنفسها — كان صفّ «موعد التسديد» سيُطبع «الاثنين الاثنين 21 كانون الأول
+  // 2026». الآن يومٌ واحد بكلّ التصاميم، وymd/dmy تُبقي اليوم كما كُتب، ولم يختر ⇒ كما كان حرفاً. (حرفاً كالموقع: receipt_dates_contract)
+  group('٥. صيغة رسائل الوكيل على «موعد التسديد»', () {
+    const want = {
+      null: 'الاثنين 2026/12/21',
+      'ymd': 'الاثنين 2026/12/21',
+      'dmy': 'الاثنين 21/12/2026',
+      'words': 'الاثنين 21 كانون الأول 2026',
+    };
+
+    test('v1: صفّه بصيغة الوكيل كتاريخ الانتهاء — يومٌ واحد بـ«بالكلمات»', () {
+      for (final e in want.entries) {
+        final rows = _act(msgDate: e.key).transactionRows;
+        expect(rows.firstWhere((r) => r.$1 == 'موعد التسديد').$2, e.value, reason: '${e.key}');
+      }
+    });
+
+    test('v2/v3/الشبكة: النصّ المرسوم (ReceiptV2Body.formatted) يومٌ واحد، والوقت لا يُمسّ في غير الموعد', () {
+      final due = receiptDueDateText('2026-12-21')!;
+      for (final e in want.entries) {
+        final f = e.key == null ? null : MsgFormat(date: e.key);
+        expect(receiptFormatText(due, f), e.value, reason: '${e.key}');
+        expect(RegExp('الاثنين').allMatches(ReceiptV2Body.formatted(due, f)).length, 1, reason: '${e.key}');
+      }
+      expect(receiptFormatText('Monday 2026/12/21', const MsgFormat(date: 'words')), 'الاثنين 21 كانون الأول 2026',
+          reason: 'التطبيق بالإنجليزيّة: tl يكتب اليوم «Monday»');
+      expect(receiptFormatText('والاثنين 2026/12/21', const MsgFormat(date: 'words')), 'والاثنين الاثنين 21 كانون الأول 2026',
+          reason: 'ذيل كلمةٍ أطول ليس يوماً');
+      expect(receiptFormatText('الاثنين 2026/12/21x', const MsgFormat(date: 'words')), 'الاثنين 2026/12/21x', reason: 'تاريخٌ لا يتحوّل');
+    });
+
+    test('الرسم بـ«بالكلمات»: v1 وv3 والشبكة تُبنى بلا خطأ وبموعدٍ أطول من بلاه', () async {
+      final designs = <String, Map<String, dynamic>?>{
+        'v1': null,
+        'v3': {
+          'layout': {'v': 3},
+        },
+        'grid': _starter(filler: true),
+      };
+      for (final e in designs.entries) {
+        final none = await build(_act(due: null, design: e.value, msgDate: 'words'));
+        final withD = await build(_act(design: e.value, msgDate: 'words'));
+        expect(withD.format.height, greaterThan(none.format.height), reason: '${e.key}: صفّ «موعد التسديد» بالكلمات');
       }
     });
   });

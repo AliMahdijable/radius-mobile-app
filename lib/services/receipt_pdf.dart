@@ -185,9 +185,10 @@ class ReceiptDoc {
       if (kind == ReceiptKind.activation && amount != null && f != null && f > 0) {
         rows.add((tl('زيادة الآجل'), money(f), null));
       }
-      // «موعد التسديد» (بند 36): بعد المبلغ و«زيادة الآجل» — بلا موعدٍ لا شيء (بصمات v1 كما هي)
+      // «موعد التسديد» (بند 36): بعد المبلغ و«زيادة الآجل» — بلا موعدٍ لا شيء (بصمات v1 كما هي). بصيغة رسائل الوكيل كتاريخ
+      // الانتهاء ([dated]) — والموقع يمرّر وصل v1 كلّه بالصيغة (receiptFormatHtml): «بالكلمات» ⇒ «الخميس 17 كانون الأول 2026».
       final dd = kind == ReceiptKind.activation && amount != null ? receiptDueDateText(dueDate) : null;
-      if (dd != null) rows.add((tl('موعد التسديد'), dd, null));
+      if (dd != null) rows.add((tl('موعد التسديد'), dated(dd), null));
       if (pay == ReceiptPay.partial && partialAmount != null) {
         rows.add((tl('المدفوع نقداً'), money(partialAmount!), null));
       }

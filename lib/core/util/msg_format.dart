@@ -150,17 +150,36 @@ String receiptCurrencyText(String s, MsgFormat? f) => f != null && f.dinar && s.
 final _receiptBefore = RegExp(r'[A-Za-z0-9_\-@/.:+]');
 final _receiptAfter = RegExp(r'[A-Za-z0-9_\-@/]');
 
+// «موعد التسديد» (١٤ ديسمبر — بند 36): يومٌ مكتوبٌ قبل التاريخ مباشرةً («الخميس 2026/12/17»، وبالإنجليزيّة «Thursday …»): «بالكلمات»
+// تكتب اليوم بنفسها ⇒ يُستبدل معها (لا «الخميس الخميس 17 …»)، والصيغتان الأخريان تُبقيانه كما كُتب. ذيل كلمةٍ أطول («والخميس») ليس
+// يوماً. حرفاً كالموقع (receiptDateText في lib/msg-format.ts).
+const _dayNames = [..._weekdays, 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+final _reDayBefore = RegExp('(^|[^\\p{L}\\p{M}])(?:${_dayNames.join('|')})[ \t ]+\$', unicode: true);
+
 /// تواريخ نصٍّ على الوصل بصيغة رسائل الوكيل (ymd «2026/12/13 21:20» · dmy «13/12/2026 21:20» · words «الأحد 13 كانون الأول
 /// 2026، 21:20») — لم يختر ⇒ كما هو حرفاً (بصمات الوصولات كما هي).
 String receiptDateText(String s, MsgFormat? f) {
-  final fmt = f?.date;
+  final fmt = MsgFormat.normDate(f?.date);
   if (fmt == null || s.length < 10) return s;
-  return s.replaceAllMapped(_reDate, (m) {
+  final out = StringBuffer();
+  var last = 0;
+  for (final m in _reDate.allMatches(s)) {
     final all = m[0]!;
-    if (m.start > 0 && _receiptBefore.hasMatch(s[m.start - 1])) return all;
-    if (m.end < s.length && _receiptAfter.hasMatch(s[m.end])) return all;
-    return dateText(all, fmt);
-  });
+    if (m.start > 0 && _receiptBefore.hasMatch(s[m.start - 1])) continue;
+    if (m.end < s.length && _receiptAfter.hasMatch(s[m.end])) continue;
+    final date = dateText(all, fmt);
+    if (date == all) continue;
+    var head = s.substring(last, m.start);
+    // «بالكلمات» تكتب اليوم بنفسها ⇒ يومٌ مكتوبٌ قبل التاريخ مباشرةً يُستبدل معها ([_reDayBefore])
+    if (fmt == 'words') head = head.replaceFirstMapped(_reDayBefore, (h) => h[1]!);
+    out
+      ..write(head)
+      ..write(date);
+    last = m.end;
+  }
+  if (last == 0) return s;
+  out.write(s.substring(last));
+  return out.toString();
 }
 
 /// نصّ الوصل بصيغتَي الوكيل: «دينار عراقي» ([receiptCurrencyText]) والتواريخ ([receiptDateText]).
