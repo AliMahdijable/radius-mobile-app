@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../api/company_route.dart';
 import '../../api/schedules_summary_api.dart';
 import '../../core/util/format.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../services/merged_mode.dart';
 import '../../services/permissions_service.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
 import '../../theme/typography.dart';
+import '../../widgets/company_tag.dart';
 import '../desktop/desk_widgets.dart';
 import 'whatsapp_schedules_screen.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -152,43 +155,46 @@ class SchedSummary {
   }
 }
 
-/// مصدر الرمز والأوراق والشاشة: ملخّص الخادم ثمّ الأعداد (تصل بعده). null أو فارغ ⇒ لا رمز.
-class SchedHintState {
-  static final data = ValueNotifier<List<SchedSummary>?>(null);
+/// جدولتا شركةٍ واحدة: ملخّص الخادم ثمّ الأعداد (تصل بعده). [key] null = الشركة المفتوحة (الوضع العاديّ كما كان حرفاً)، أو مفتاح
+/// شركةٍ في «كل الشركات» (١٣ ديسمبر — المالك: «سوي الرسائل المجدولة لكل الشركات») ⇒ كلّ نداءاته بشركته ([zone]) ومعرّف مديرها.
+class SchedStore {
+  SchedStore(this.key);
+  final String? key;
+
+  final data = ValueNotifier<List<SchedSummary>?>(null);
 
   /// الخادم يعرف الإيقاف والإلغاء (عمودا الهجرة 182) — وإلّا تُقفل الأزرار.
-  static bool controls = true;
-  static bool loading = false;
+  bool controls = true;
+  bool loading = false;
+  DateTime? _at;
+  Future<void>? _inflight;
 
-  /// الساعة (بتوقيت الهاتف = بغداد) — تُحقن في الاختبار.
-  static DateTime Function() clock = DateTime.now;
-  static DateTime? _at;
-  static Future<void>? _inflight;
+  /// نداءٌ يخصّ هذه الشركة: المفتوحة كما هو، وغيرها موجَّهٌ لها صراحةً.
+  Future<T> zone<T>(Future<T> Function() f) => key == null ? f() : CompanyRoute.run(key!, f);
 
-  static void reset() {
+  void _reset() {
     data.value = null;
     controls = true;
     loading = false;
     _at = null;
     _inflight = null;
-    clock = DateTime.now;
   }
 
-  static void clear() {
+  void clear() {
     data.value = null;
     _at = null;
   }
 
   /// الملخّص (قراءة القاعدة) ثمّ الأعداد — مرّةً لكلّ دقيقتين ما لم يُطلب طازجاً، وطلبٌ واحدٌ جارٍ.
-  static Future<void> refresh({bool fresh = false}) {
+  Future<void> refresh({bool fresh = false}) {
     if (!fresh && _at != null && DateTime.now().difference(_at!) < const Duration(minutes: 2)) return Future.value();
     return _inflight ??= _load().whenComplete(() => _inflight = null);
   }
 
-  static Future<void> _load() async {
+  Future<void> _load() async {
     loading = true;
     try {
-      final r = await SchedulesSummaryApi.load();
+      final r = await zone(SchedulesSummaryApi.load);
       if (r == null) return;
       _at = DateTime.now();
       controls = r.controls;
@@ -201,51 +207,117 @@ class SchedHintState {
     }
   }
 
-  static Future<void> _counts(List<SchedSummary> items) async {
+  Future<void> _counts(List<SchedSummary> items) async {
     final kinds = {for (final s in items) if (s.state != SchedState.off) s.kind};
     await Future.wait([
       if (kinds.contains(SchedKind.expiry))
-        SchedulesSummaryApi.expiryCalendar().then((cal) {
+        zone(SchedulesSummaryApi.expiryCalendar).then((cal) {
           if (cal == null) return;
           _patch(SchedKind.expiry, (s) => s.copyWith(upcoming: [
-                for (final d in s.upcoming) d.withCount(cal[_key(d.at)]?.count),
+                for (final d in s.upcoming) d.withCount(cal[SchedHintState._key(d.at)]?.count),
               ]));
         }),
       if (kinds.contains(SchedKind.debt))
-        SchedulesSummaryApi.debtAudience().then((a) {
+        zone(SchedulesSummaryApi.debtAudience).then((a) {
           if (a == null) return;
           _patch(SchedKind.debt, (s) => s.copyWith(
                 // الموعد القادم يصله من يطابق الآن (المعاينة نفسها) — ما بعده يُحسب عند تنفيذه
-                upcoming: [for (var i = 0; i < s.upcoming.length; i++) i == _firstRun(s) ? s.upcoming[i].withCount(a.count) : s.upcoming[i]],
+                upcoming: [for (var i = 0; i < s.upcoming.length; i++) i == SchedHintState._firstRun(s) ? s.upcoming[i].withCount(a.count) : s.upcoming[i]],
                 debtors: a.audience,
                 noPhone: a.missing,
                 debtTotal: a.debtSum,
               ));
         }),
       for (final k in kinds)
-        SchedulesSummaryApi.templateText(k).then((t) {
+        zone(() => SchedulesSummaryApi.templateText(k)).then((t) {
           if (t != null) _patch(k, (s) => s.copyWith(message: t));
         }),
     ]);
   }
 
-  static int _firstRun(SchedSummary s) => s.upcoming.indexWhere((d) => d.runs);
-
-  static String _key(DateTime d) => '${d.year}-${_pad(d.month)}-${_pad(d.day)} ${_pad(d.hour)}:${_pad(d.minute)}';
-
-  static void _patch(SchedKind kind, SchedSummary Function(SchedSummary) f) {
+  void _patch(SchedKind kind, SchedSummary Function(SchedSummary) f) {
     final list = data.value;
     if (list == null) return;
     data.value = [for (final s in list) s.kind == kind ? f(s) : s];
   }
 
   /// بندٌ عائدٌ من إجراء.
-  static void put(SchedSummary item) {
+  void put(SchedSummary item) {
     final list = data.value ?? const <SchedSummary>[];
     final old = list.where((s) => s.kind == item.kind).firstOrNull;
     final next = old == null ? item : item.carryFrom(old);
     data.value = [for (final s in list) s.kind == item.kind ? next : s, if (old == null) next];
   }
+
+  /// ما يعمل منها (ليس مطفأً).
+  List<SchedSummary> get running => [for (final s in data.value ?? const <SchedSummary>[]) if (s.state != SchedState.off) s];
+}
+
+/// مصدر الرمز والأوراق والشاشة. الوضع العاديّ: [open] وحده (واجهة الأمس نفسها: [data] و[refresh] و[put]…). «كل الشركات»: مخزنٌ لكلّ
+/// شركة ([of]) — [merged] ينبض بأيّ تغيّرٍ فيها، و[refreshMerged] يقرأ ملخّص كلّ شركةٍ بشركتها.
+class SchedHintState {
+  static final SchedStore open = SchedStore(null);
+  static ValueNotifier<List<SchedSummary>?> get data => open.data;
+  static bool get controls => open.controls;
+  static set controls(bool v) => open.controls = v;
+  static bool get loading => open.loading;
+
+  /// الساعة (بتوقيت الهاتف = بغداد) — تُحقن في الاختبار.
+  static DateTime Function() clock = DateTime.now;
+
+  static final Map<String, SchedStore> _cos = {};
+
+  /// «كل الشركات»: الشركات المعروضة بترتيبها، وينبض بأيّ تغيّرٍ في بياناتها (الرمز والورقة والشاشة تستمع له).
+  static final merged = ValueNotifier<List<String>>(const []);
+
+  static SchedStore of(String? key) {
+    if (key == null) return open;
+    return _cos.putIfAbsent(key, () {
+      final st = SchedStore(key);
+      st.data.addListener(_bump);
+      return st;
+    });
+  }
+
+  static void _bump() => merged.value = [...merged.value];
+
+  /// مخازن الشركات المعروضة بترتيبها.
+  static List<SchedStore> get companies => [for (final k in merged.value) of(k)];
+
+  static void reset() {
+    open._reset();
+    for (final st in _cos.values) {
+      st.data.removeListener(_bump);
+    }
+    _cos.clear();
+    merged.value = const [];
+    clock = DateTime.now;
+  }
+
+  static void clear() {
+    open.clear();
+    for (final st in _cos.values) {
+      st.clear();
+    }
+    merged.value = const [];
+  }
+
+  static Future<void> refresh({bool fresh = false}) => open.refresh(fresh: fresh);
+
+  /// «كل الشركات»: ملخّص كلّ شركةٍ من [keys] بشركتها (ما خرج من القائمة يُنسى). تعذُّر شركةٍ لا يُسقط غيرها.
+  static Future<void> refreshMerged(List<String> keys, {bool fresh = false}) async {
+    for (final k in _cos.keys.where((k) => !keys.contains(k)).toList()) {
+      _cos.remove(k)?.data.removeListener(_bump);
+    }
+    merged.value = [...keys];
+    await Future.wait([for (final k in keys) of(k).refresh(fresh: fresh).catchError((Object _) {})]);
+  }
+
+  static int _firstRun(SchedSummary s) => s.upcoming.indexWhere((d) => d.runs);
+
+  static String _key(DateTime d) => '${d.year}-${_pad(d.month)}-${_pad(d.day)} ${_pad(d.hour)}:${_pad(d.minute)}';
+
+  static void put(SchedSummary item) => open.put(item);
 }
 
 /* ───────────────────────── النصوص ───────────────────────── */
@@ -360,6 +432,9 @@ String schedHintLine(SchedSummary s, DateTime now) {
 
 bool get _canManage => Perms.has('whatsapp.schedules');
 
+/// صلاحيّة «الجدولة» لشركة [key] («كل الشركات»: صلاحيّات تلك الصفحة للموظّف؛ المالك كلّها) — null = المفتوحة كما كان.
+bool _canManageAt(String? key) => key == null ? _canManage : MergedMode.can(key, 'whatsapp.schedules');
+
 /// نصّ القالب بقيمٍ مثاليّة («الرسالة كما تصل — مثال»): الاسم والباقة والسعر، والانتهاء والأيّام الباقية من موعده القادم.
 String schedSample(SchedSummary s, String text) {
   final first = s.firstSend?.at ?? SchedHintState.clock();
@@ -472,10 +547,22 @@ class ScheduledChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
-    return ValueListenableBuilder<List<SchedSummary>?>(
-      valueListenable: SchedHintState.data,
-      builder: (context, list, _) {
-        final shown = [for (final s in list ?? const <SchedSummary>[]) if (s.state != SchedState.off) s];
+    // «كل الشركات» (١٣ ديسمبر): ما يعمل من جدولات الشركات كلّها، كلٌّ بشركته
+    return ValueListenableBuilder<bool>(
+      valueListenable: MergedMode.active,
+      builder: (context, merged, _) => merged
+          ? ValueListenableBuilder<List<String>>(
+              valueListenable: SchedHintState.merged,
+              builder: (context, _, __) => _chip(context, [for (final st in SchedHintState.companies) ...st.running]),
+            )
+          : ValueListenableBuilder<List<SchedSummary>?>(
+              valueListenable: SchedHintState.data,
+              builder: (context, list, _) => _chip(context, [for (final s in list ?? const <SchedSummary>[]) if (s.state != SchedState.off) s]),
+            ),
+    );
+  }
+
+  Widget _chip(BuildContext context, List<SchedSummary> shown) {
         if (shown.isEmpty) return const SizedBox.shrink();
         final held = shown.any((s) => s.state == SchedState.paused || s.state == SchedState.skipNext);
         return Padding(
@@ -506,14 +593,18 @@ class ScheduledChip extends StatelessWidget {
             ),
           ),
         );
-      },
-    );
   }
 }
 
-/// ورقة «الرسائل المجدولة»: سطرٌ لكلّ جدولة (متى تخرج أوّل رسالة ولكم مشترك) — السطر يفتح ورقة إدارتها.
+/// ورقة «الرسائل المجدولة»: سطرٌ لكلّ جدولة (متى تخرج أوّل رسالة ولكم مشترك) — السطر يفتح ورقة إدارتها. «كل الشركات» ⇒ قسمٌ لكلّ
+/// شركةٍ باسمها، وسطرها يفتح ورقة إدارتها بشركتها.
 Future<void> showScheduledListSheet(BuildContext context) {
-  unawaited(SchedHintState.refresh());
+  final merged = MergedMode.active.value;
+  if (merged) {
+    unawaited(SchedHintState.refreshMerged(SchedHintState.merged.value));
+  } else {
+    unawaited(SchedHintState.refresh());
+  }
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -530,7 +621,12 @@ Future<void> showScheduledListSheet(BuildContext context) {
         tintBg: AppColors.surfaceInput,
         onClose: () => Navigator.of(ctx).maybePop(),
       ),
-      body: ValueListenableBuilder<List<SchedSummary>?>(
+      body: merged
+          ? ValueListenableBuilder<List<String>>(
+              valueListenable: SchedHintState.merged,
+              builder: (ctx, _, __) => _mergedListBody(ctx),
+            )
+          : ValueListenableBuilder<List<SchedSummary>?>(
         valueListenable: SchedHintState.data,
         builder: (ctx, data, _) {
           final now = SchedHintState.clock();
@@ -577,17 +673,69 @@ Future<void> showScheduledListSheet(BuildContext context) {
   );
 }
 
+/// «كل الشركات»: قسمٌ لكلّ شركةٍ تعمل لها جدولة — اسمها ثمّ سطورها.
+Widget _mergedListBody(BuildContext ctx) {
+  final now = SchedHintState.clock();
+  final groups = [for (final st in SchedHintState.companies) if (st.running.isNotEmpty) st];
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (groups.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Sp.lg),
+          child: Text(tl('لا جدولة تعمل الآن'), textAlign: TextAlign.center, style: AppType.muted(color: AppColors.textMid)),
+        )
+      else
+        for (final st in groups) ...[
+          Padding(
+            key: ValueKey('sched-co-${st.key}'),
+            padding: const EdgeInsets.only(bottom: Sp.x6, top: Sp.xs),
+            child: CompanyTag(companyKey: st.key!, fontSize: 13),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(R.lg),
+              border: Border.all(color: AppColors.border),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < st.running.length; i++) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider),
+                  _HintRow(s: st.running[i], now: now, companyKey: st.key),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: Sp.sm),
+        ],
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          key: const ValueKey('sched-list-all'),
+          onPressed: () => Navigator.of(ctx).push(MaterialPageRoute<void>(builder: (_) => const SchedulesV2Screen(merged: true))),
+          icon: Icon(LucideIcons.calendarClock300, size: 16, color: AppColors.brand),
+          label: Text(tl('كلّ الجدولات'), style: AppType.labelBold(color: AppColors.brand)),
+        ),
+      ),
+    ],
+  );
+}
+
 class _HintRow extends StatelessWidget {
-  const _HintRow({required this.s, required this.now});
+  const _HintRow({required this.s, required this.now, this.companyKey});
   final SchedSummary s;
   final DateTime now;
+
+  /// شركة الجدولة في «كل الشركات» (null = المفتوحة كما كان).
+  final String? companyKey;
 
   @override
   Widget build(BuildContext context) {
     final (_, tone) = schedStateLook(s, now);
     return InkWell(
-      key: ValueKey('sched-hint-${s.kind.name}'),
-      onTap: () => showSchedManageSheet(context, s.kind),
+      key: ValueKey(companyKey == null ? 'sched-hint-${s.kind.name}' : 'sched-hint-$companyKey-${s.kind.name}'),
+      onTap: () => showSchedManageSheet(context, s.kind, companyKey: companyKey),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: Sp.lg, vertical: Sp.sm + 2),
         child: Row(
@@ -619,20 +767,22 @@ class _HintRow extends StatelessWidget {
 
 /* ───────────────────────── ٢) ورقة الإدارة ───────────────────────── */
 
-Future<void> showSchedManageSheet(BuildContext context, SchedKind kind) {
+/// [companyKey]: شركة الجدولة في «كل الشركات» — قراءاتها وإجراءاتها بشركتها ([SchedStore.zone])؛ null = المفتوحة كما كان.
+Future<void> showSchedManageSheet(BuildContext context, SchedKind kind, {String? companyKey}) {
   return showAppSheet<void>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: AppColors.scrim,
-    builder: (_) => SchedManageSheet(kind: kind),
+    builder: (_) => SchedManageSheet(kind: kind, companyKey: companyKey),
   );
 }
 
 class SchedManageSheet extends StatefulWidget {
-  const SchedManageSheet({super.key, required this.kind});
+  const SchedManageSheet({super.key, required this.kind, this.companyKey});
   final SchedKind kind;
+  final String? companyKey;
 
   @override
   State<SchedManageSheet> createState() => _SchedManageSheetState();
@@ -641,6 +791,26 @@ class SchedManageSheet extends StatefulWidget {
 class _SchedManageSheetState extends State<SchedManageSheet> {
   bool _busy = false;
 
+  SchedStore get _st => SchedHintState.of(widget.companyKey);
+
+  /// «كل الصفحات» للموظّف: صفحةٌ كتابتها مقفلة (غير صفحته) ⇒ السبب، والأزرار بمكانها مقفلة.
+  String? get _lock => MergedOps.writeLockAt(widget.companyKey);
+  bool get _can => _canManageAt(widget.companyKey) && _lock == null;
+
+  /// «تعديل الوقت والأيّام» شاشة الضبط القائمة — للمفتوحة وحدها (الخادم لا يوجّه الضبط الكامل).
+  bool _editable = true;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.companyKey != null) {
+      _editable = false;
+      unawaited(MergedMode.isOpenKey(widget.companyKey).then((v) {
+        if (mounted && v) setState(() => _editable = true);
+      }));
+    }
+  }
+
   Future<void> _run(Future<({SchedSummary? item, String? message})> Function() call, String done) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -648,7 +818,7 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (r.item != null) {
-      SchedHintState.put(r.item!);
+      _st.put(r.item!);
       _snack(context, done);
     } else {
       _snack(context, r.message ?? tl('تعذّر الحفظ — أعد المحاولة'), error: true);
@@ -676,35 +846,35 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
     final what = f.count == null ? schedDay(f.at, now) : '${schedDay(f.at, now)} ${schedForSubs(f.count!)}';
     if (!await _confirm(tl('ألغِ هذه المرّة؟'), tl('لا يصل {0} {1}، ويعود في موعده بعده.', [schedTitle(s.kind), what]), tl('ألغِ'))) return;
     final date = '${f.at.year}-${_pad(f.at.month)}-${_pad(f.at.day)}';
-    await _run(() => SchedulesSummaryApi.control(s.type, 'skip', date: date), tl('أُلغي {0}', [schedDay(f.at, now)]));
+    await _run(() => _st.zone(() => SchedulesSummaryApi.control(s.type, 'skip', date: date)), tl('أُلغي {0}', [schedDay(f.at, now)]));
   }
 
   Future<void> _stop(SchedSummary s) async {
     if (!await _confirm(tl('إيقاف {0}؟', [schedTitle(s.kind)]), tl('لا يُرسل شيءٌ منه حتى تشغّله من جديد.'), tl('أوقفه'))) return;
     setState(() => _busy = true);
-    final r = await SchedulesSummaryApi.setEnabled(s.kind, false);
+    final r = await _st.zone(() => SchedulesSummaryApi.setEnabled(s.kind, false));
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) return _snack(context, r.message ?? tl('تعذّر الحفظ — أعد المحاولة'), error: true);
     _snack(context, tl('أُوقف {0}', [schedTitle(s.kind)]));
-    await SchedHintState.refresh(fresh: true);
+    await _st.refresh(fresh: true);
   }
 
   Future<void> _start(SchedSummary s) async {
     setState(() => _busy = true);
-    final r = await SchedulesSummaryApi.setEnabled(s.kind, true);
+    final r = await _st.zone(() => SchedulesSummaryApi.setEnabled(s.kind, true));
     if (!mounted) return;
     setState(() => _busy = false);
     if (!r.ok) return _snack(context, r.message ?? tl('تعذّر الحفظ — أعد المحاولة'), error: true);
     _snack(context, tl('يعمل {0}', [schedTitle(s.kind)]));
-    await SchedHintState.refresh(fresh: true);
+    await _st.refresh(fresh: true);
   }
 
   @override
   Widget build(BuildContext context) {
     Theme.of(context); // theme-dep (dark-mode)
     return ValueListenableBuilder<List<SchedSummary>?>(
-      valueListenable: SchedHintState.data,
+      valueListenable: _st.data,
       builder: (context, data, _) {
         final s = (data ?? const <SchedSummary>[]).where((x) => x.kind == widget.kind).firstOrNull;
         final now = SchedHintState.clock();
@@ -715,7 +885,8 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
           header: SheetHeaderBar(
             icon: schedIcon(s.kind),
             title: schedTitle(s.kind),
-            subtitle: '${schedRule(s)} · ${schedWho(s)}',
+            // «كل الشركات»: الشركة مع القاعدة (خارج الوضع كما كان حرفاً)
+            subtitle: MergedOps.withCompany('${schedRule(s)} · ${schedWho(s)}', widget.companyKey),
             subtitleMaxLines: 3,
             tint: schedColor(s.kind),
             tintBg: schedColor(s.kind).withValues(alpha: 0.12),
@@ -744,11 +915,14 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
               ],
               const SizedBox(height: Sp.xs),
               _actions(s, now),
-              if (!_canManage) ...[
+              if (_lock != null) ...[
+                const SizedBox(height: Sp.sm),
+                Text(_lock!, key: const ValueKey('sched-page-lock'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
+              ] else if (!_canManageAt(widget.companyKey)) ...[
                 const SizedBox(height: Sp.sm),
                 Text(tl('الإيقاف والإلغاء والتعديل تحتاج صلاحيّة «الجدولة» — اطلبها من مديرك.'),
                     key: const ValueKey('sched-locked-note'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45)),
-              ] else if (!SchedHintState.controls) ...[
+              ] else if (!_st.controls) ...[
                 const SizedBox(height: Sp.sm),
                 Text(tl('الإيقاف المؤقّت والإلغاء غير متاحين بعد — أعد المحاولة لاحقاً.'), style: AppType.muted(color: AppColors.textMid)),
               ],
@@ -760,8 +934,8 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
   }
 
   Widget _actions(SchedSummary s, DateTime now) {
-    final can = _canManage && !_busy;
-    final ctl = can && SchedHintState.controls;
+    final can = _can && !_busy;
+    final ctl = can && _st.controls;
     final rows = <Widget>[];
     void add(Widget w) {
       if (rows.isNotEmpty) rows.add(Divider(height: 1, thickness: 1, indent: Sp.lg, endIndent: Sp.lg, color: AppColors.divider));
@@ -785,7 +959,7 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
           title: tl('أرجِع {0}', [schedDay(sk.at, now)]),
           note: tl('يُرسل في موعده كما كان'),
           enabled: ctl,
-          onTap: () => _run(() => SchedulesSummaryApi.control(s.type, 'unskip'), tl('رجع {0}', [schedDay(sk.at, now)])),
+          onTap: () => _run(() => _st.zone(() => SchedulesSummaryApi.control(s.type, 'unskip')), tl('رجع {0}', [schedDay(sk.at, now)])),
         ));
       } else if (s.state != SchedState.paused) {
         final f = s.firstSend;
@@ -809,7 +983,7 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
           title: tl('أعد التشغيل الآن'),
           note: tl('يعود إلى مواعيده من الموعد القادم'),
           enabled: ctl,
-          onTap: () => _run(() => SchedulesSummaryApi.control(s.type, 'resume'), tl('رجع يعمل')),
+          onTap: () => _run(() => _st.zone(() => SchedulesSummaryApi.control(s.type, 'resume')), tl('رجع يعمل')),
         ));
       } else {
         add(_ActionRow(
@@ -822,7 +996,7 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
             final pick = await showSchedPauseSheet(context, s);
             if (pick == null || !mounted) return;
             await _run(
-              () => SchedulesSummaryApi.control(s.type, 'pause', days: pick.days, forever: pick.forever),
+              () => _st.zone(() => SchedulesSummaryApi.control(s.type, 'pause', days: pick.days, forever: pick.forever)),
               pick.forever ? tl('موقوف حتى تعيده') : tl('أُوقف مؤقّتاً'),
             );
           },
@@ -833,10 +1007,12 @@ class _SchedManageSheetState extends State<SchedManageSheet> {
       keyName: 'sched-edit',
       icon: LucideIcons.pencil300,
       title: tl('تعديل الوقت والأيّام'),
-      enabled: can,
+      // شاشة الضبط القائمة للشركة المفتوحة وحدها — غيرها بـ«كل الشركات» من صفحتها
+      note: _editable ? null : tl('من صفحة الشركة نفسها — افتحها من «تبديل الشركة»'),
+      enabled: can && _editable,
       onTap: () async {
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const WhatsAppSchedulesScreen()));
-        await SchedHintState.refresh(fresh: true);
+        await _st.refresh(fresh: true);
       },
     ));
     if (s.state != SchedState.off) {
@@ -1275,7 +1451,10 @@ class _SchedPauseSheetState extends State<SchedPauseSheet> {
 /* ───────────────────────── ٤) الشاشة ───────────────────────── */
 
 class SchedulesV2Screen extends StatefulWidget {
-  const SchedulesV2Screen({super.key});
+  const SchedulesV2Screen({super.key, this.merged = false});
+
+  /// «كل الشركات» (١٣ ديسمبر): قسمٌ لكلّ شركةٍ باسمها وكروت جدولاتها، وكرتها يفتح ورقة إدارتها بشركتها.
+  final bool merged;
 
   @override
   State<SchedulesV2Screen> createState() => _SchedulesV2ScreenState();
@@ -1291,7 +1470,11 @@ class _SchedulesV2ScreenState extends State<SchedulesV2Screen> {
   }
 
   Future<void> _reload() async {
-    await SchedHintState.refresh(fresh: true);
+    if (widget.merged) {
+      await SchedHintState.refreshMerged(SchedHintState.merged.value, fresh: true);
+    } else {
+      await SchedHintState.refresh(fresh: true);
+    }
     if (mounted) setState(() => _first = false);
   }
 
@@ -1314,12 +1497,13 @@ class _SchedulesV2ScreenState extends State<SchedulesV2Screen> {
           title: Text(tl('الرسائل المجدولة'), style: AppType.title(color: AppColors.textHi).copyWith(fontSize: 16)),
           iconTheme: IconThemeData(color: AppColors.textHi),
           actions: [
-            IconButton(
-              key: const ValueKey('sched-settings'),
-              tooltip: tl('ضبط الجدولة'),
-              icon: Icon(LucideIcons.settings2300, size: 20, color: AppColors.textMid),
-              onPressed: _canManage ? _openEditor : null,
-            ),
+            if (!widget.merged)
+              IconButton(
+                key: const ValueKey('sched-settings'),
+                tooltip: tl('ضبط الجدولة'),
+                icon: Icon(LucideIcons.settings2300, size: 20, color: AppColors.textMid),
+                onPressed: _canManage ? _openEditor : null,
+              ),
           ],
         ),
       ),
@@ -1327,7 +1511,9 @@ class _SchedulesV2ScreenState extends State<SchedulesV2Screen> {
         child: RefreshIndicator(
           color: AppColors.brand,
           onRefresh: _reload,
-          child: ValueListenableBuilder<List<SchedSummary>?>(
+          child: widget.merged
+              ? ValueListenableBuilder<List<String>>(valueListenable: SchedHintState.merged, builder: (context, _, __) => _mergedBody(context))
+              : ValueListenableBuilder<List<SchedSummary>?>(
             valueListenable: SchedHintState.data,
             builder: (context, data, _) {
               final now = SchedHintState.clock();
@@ -1356,13 +1542,58 @@ class _SchedulesV2ScreenState extends State<SchedulesV2Screen> {
       ),
     );
   }
+
+  /// «كل الشركات»: شركةٌ شركة — اسمها ثمّ كروت جدولاتها (ما لم يُضبط بعد يُضبط من صفحة الشركة نفسها).
+  Widget _mergedBody(BuildContext context) {
+    final now = SchedHintState.clock();
+    final stores = SchedHintState.companies;
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(Sp.lg, Sp.md, Sp.lg, Sp.huge),
+      children: [
+        Text(
+          tl('رسائل تصل مشتركي كلّ شركةٍ وحدها في أوقاتها. اضغط أيّاً منها لترى القادم، وتلغيه أو توقفه.'),
+          style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.5),
+        ),
+        const SizedBox(height: Sp.md),
+        if (_first && stores.every((st) => st.data.value == null))
+          const Padding(padding: EdgeInsets.all(Sp.huge), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
+        else
+          for (final st in stores) ...[
+            Padding(
+              key: ValueKey('sched-screen-co-${st.key}'),
+              padding: const EdgeInsets.only(bottom: Sp.sm),
+              child: CompanyTag(companyKey: st.key!, fontSize: 14),
+            ),
+            if (st.data.value == null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Sp.md),
+                child: Text(tl('تعذّرت قراءة جدولات هذه الشركة — اسحب للأسفل لإعادة المحاولة'), style: AppType.muted(color: AppColors.textMid)),
+              )
+            else if (st.data.value!.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Sp.md),
+                child: Text(tl('لا جدولة لهذه الشركة بعد — تُضبط من صفحتها'), style: AppType.muted(color: AppColors.textMid)),
+              )
+            else
+              for (final s in st.data.value!) ...[
+                SchedCard(s: s, now: now, companyKey: st.key),
+                const SizedBox(height: Sp.md),
+              ],
+          ],
+      ],
+    );
+  }
 }
 
 /// كرت جدولة: الاسم وشارة الحالة، القاعدة بالكلام، ثمّ القادم وآخر مرّة — الضغطة تفتح ورقة الإدارة.
 class SchedCard extends StatelessWidget {
-  const SchedCard({super.key, required this.s, required this.now});
+  const SchedCard({super.key, required this.s, required this.now, this.companyKey});
   final SchedSummary s;
   final DateTime now;
+
+  /// شركة الجدولة في «كل الشركات» (null = المفتوحة كما كان).
+  final String? companyKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1371,9 +1602,9 @@ class SchedCard extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        key: ValueKey('sched-card-${s.kind.name}'),
+        key: ValueKey(companyKey == null ? 'sched-card-${s.kind.name}' : 'sched-card-$companyKey-${s.kind.name}'),
         borderRadius: BorderRadius.circular(R.lg),
-        onTap: () => showSchedManageSheet(context, s.kind),
+        onTap: () => showSchedManageSheet(context, s.kind, companyKey: companyKey),
         child: Ink(
           padding: const EdgeInsets.all(Sp.lg),
           decoration: Look.decor(BoxDecoration(

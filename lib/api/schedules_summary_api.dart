@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../screens/whatsapp/schedules_v2.dart';
 import '../services/auth_storage.dart';
 import 'api_client.dart';
+import 'company_route.dart';
 import 'broadcast_api.dart';
 import 'whatsapp_api.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
@@ -14,7 +15,13 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 ///   POST /api/whatsapp/schedule-control                            pause {days|forever} · resume · skip {date?} · unskip
 /// و«تذكير الدين» يُعدّ بمعاينة الجدولة نفسها (GET schedule-debt-preview بتحديدها المحفوظ). خادمٌ أقدم بلا المسار ⇒ null (لا رمز).
 class SchedulesSummaryApi {
-  static Future<String?> _admin() => AuthStorage.readAdminId();
+  /// معرّف المدير: داخل نطاق شركةٍ في «كل الشركات» (١٣ ديسمبر — [SchedStore.zone]) ⇒ مدير تلك الشركة (الخادم يطابقه: adminParam/
+  /// bodyAdmin) — مجهولٌ ⇒ null فلا يُرسل شيء؛ وإلّا معرّف الجلسة كما كان حرفاً.
+  static Future<String?> _admin() async {
+    final key = CompanyRoute.currentKey;
+    if (key != null) return CompanyRoute.adminIdOf?.call(key);
+    return AuthStorage.readAdminId();
+  }
 
   /// الملخّص — null حين يتعذّر (أو خادمٌ أقدم).
   static Future<({List<SchedSummary> items, bool controls})?> load() async {

@@ -1076,7 +1076,8 @@ class WhatsAppApi {
   /// الجدولات ومعها ما يدعمه الخادم من «تحديد المدينين» لتذكير الديون (debtFilter في الردّ نفسه) — null للقدرة حين لا يعرف
   /// الخادم التحديد بعد: الشاشة كما كانت (لا لوحة، والحفظ بلا المفتاح).
   static Future<({List<WhatsAppSchedule> schedules, DebtFilterCapability? debtCap, bool appOn})?> loadSchedulesBundle() async {
-    final adminId = await AuthStorage.readAdminId();
+    // «الرسائل المجدولة» بـ«كل الشركات» (١٣ ديسمبر): داخل نطاق شركة ⇒ مديرها (الخادم: wa-schedules بـadminParam)؛ وإلّا كما كان
+    final adminId = await _scopedAdminId('/api/whatsapp/schedules');
     if (adminId == null) return null;
     try {
       final r = await ApiClient.dio.get<dynamic>(
@@ -1119,8 +1120,8 @@ class WhatsAppApi {
   /// GET /api/whatsapp/schedule-debt-preview/:adminId — «يطابق الآن»: مدينو تذكير الديون كما يجمعهم المجدول بعد هذا التحديد
   /// (العدد والقائمة بشكل معاينة التبليغ). قراءةٌ وحدها — لا رسالة ولا حفظ. تعذّر العدّ لا يعطّل التحديد: يُحسب عند كلّ تنفيذ.
   static Future<({BroadcastPreview? preview, String? message, String? code})> scheduleDebtPreview(DebtFilter filter) async {
-    final adminId = await AuthStorage.readAdminId();
-    if (adminId == null) return (preview: null, message: 'لا توجد جلسة دخول', code: null);
+    final adminId = await _scopedAdminId('/api/whatsapp/schedule-debt-preview');
+    if (adminId == null) return (preview: null, message: CompanyRoute.currentKey != null ? 'تعذّر التعرّف على الشركة — لم يُنفَّذ شيء' : 'لا توجد جلسة دخول', code: null);
     try {
       final r = await ApiClient.dio.get<Map<String, dynamic>>(
         '/api/whatsapp/schedule-debt-preview/$adminId',
@@ -1172,8 +1173,9 @@ class WhatsAppApi {
     required String scheduleType,
     required bool isEnabled,
   }) async {
-    final adminId = await AuthStorage.readAdminId();
-    if (adminId == null) return (ok: false, message: 'لا توجد جلسة دخول');
+    // بـ«كل الشركات» داخل نطاق شركة ⇒ مديرها (الخادم: wa-schedule-toggle بـbodyAdmin)؛ وإلّا كما كان
+    final adminId = await _scopedAdminId('/api/whatsapp/schedule-toggle');
+    if (adminId == null) return (ok: false, message: CompanyRoute.currentKey != null ? 'تعذّر التعرّف على الشركة — لم يُنفَّذ شيء' : 'لا توجد جلسة دخول');
     try {
       final r = await ApiClient.dio.patch<Map<String, dynamic>>(
         '/api/whatsapp/schedule-toggle',

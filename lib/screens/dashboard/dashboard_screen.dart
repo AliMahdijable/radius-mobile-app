@@ -247,10 +247,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   /// «الرسائل المجدولة» (١٣ ديسمبر — server/scheduleControls.js): رمزٌ صغير بجانب «واتساب متصل» يفتح الجدولتين — للمدير وموظّفه
-  /// بأيّ صلاحيّة واتساب (الخادم يرفض غيره). «كل الشركات» ⇒ لا رمز.
+  /// بأيّ صلاحيّة واتساب (الخادم يرفض غيره). «كل الشركات» (المالك: «سوي الرسائل المجدولة لكل الشركات»): جدولات كلّ شركةٍ بشركتها —
+  /// ما تُحسب في الرئيسيّة، بلا صفحةٍ ليس للموظّف فيها أيّ صلاحيّة واتساب.
   void _loadScheduled({bool fresh = false}) {
-    if (MergedMode.active.value ||
-        !Perms.hasAny(const ['whatsapp.connect', 'whatsapp.send', 'whatsapp.broadcast', 'whatsapp.templates', 'whatsapp.schedules'])) {
+    if (MergedMode.active.value) {
+      final keys = [
+        for (final c in MergedDashboardApi.countable())
+          if (MergedMode.pagePermAny(c.key, MergedDashboardApi.waKeys) != false) c.key,
+      ];
+      unawaited(SchedHintState.refreshMerged(keys, fresh: fresh));
+      return;
+    }
+    if (!Perms.hasAny(const ['whatsapp.connect', 'whatsapp.send', 'whatsapp.broadcast', 'whatsapp.templates', 'whatsapp.schedules'])) {
       SchedHintState.clear();
       return;
     }
@@ -1771,7 +1779,8 @@ class _PinnedHeaderDelegate extends SliverPersistentHeaderDelegate {
                           ],
                           // «الرسائل المجدولة» (مقترح ١٢ ديسمبر — المالك: «فد رمز ينقره ويفتحله بوب مودل من الاسفل»): حبّةٌ صغيرة
                           // تفتح ورقة الجدولات — لا شيء ولا مساحة بلا جدولةٍ تعمل.
-                          if (!MergedMode.active.value) const ScheduledChip(),
+                          // «كل الشركات»: جدولات الشركات كلّها، كلٌّ بشركته
+                          const ScheduledChip(),
                           // Pro البند ٤: تنبيه الاشتراك (لا يظهر إلّا قرب الانتهاء).
                           if (showSubscription) const SubscriptionChip(),
                         ],
