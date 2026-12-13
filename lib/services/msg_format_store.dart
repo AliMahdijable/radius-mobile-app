@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../api/company_route.dart';
+import '../api/message_style_api.dart';
 import '../api/receipt_settings_api.dart';
 import '../core/util/msg_format.dart';
 
@@ -9,6 +10,9 @@ import '../core/util/msg_format.dart';
 /// لم يختر، أو تعذّرت القراءة، أو تأخّرت أكثر من [wait] ⇒ null — والنصّ كما كان حرفاً.
 class MsgFormatStore {
   MsgFormatStore._();
+
+  /// يتغيّر بعد حفظ اختيارٍ جديد ([MessageStyleApi.saveFormat]، ١٤ ديسمبر) — من قرأه مسبقاً يعيد القراءة ([of] تقرأ جديداً بعده).
+  static ValueListenable<int> get changes => MessageStyleApi.formatChanged;
 
   /// للاختبار: يحلّ محلّ القراءة من الخادم.
   @visibleForTesting

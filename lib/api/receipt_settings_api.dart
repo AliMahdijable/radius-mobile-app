@@ -295,8 +295,12 @@ class ReceiptSettingsApi {
   static const _ttl = Duration(minutes: 5);
   static ({String adminId, DateTime at, ReceiptSettings value})? _cache;
 
+  /// يزيد مع كلّ [invalidate]: ردٌّ طُلب قبله لا يُخبّأ — وإلّا أعاد اختياراً قديماً خمس دقائق بعد الحفظ (١٤ ديسمبر).
+  static int _gen = 0;
+
   /// `null` على أيّ فشل (شبكة/صلاحيّة/خادمٌ أقدم) — والطباعة تمضي بلاها.
   static Future<ReceiptSettings?> fetch({bool force = false}) async {
+    final gen = _gen;
     // «كل الشركات»: إعدادات وصل شركة الطلب الموجَّه (مخبّأةٌ بمفتاحها) لا الشركة المفتوحة
     final adminId = CompanyRoute.currentKey ?? await AuthStorage.readAdminId();
     if (adminId == null || adminId.isEmpty) return null;
@@ -317,7 +321,7 @@ class ReceiptSettingsApi {
       // خادمٌ قديم أمام ايرث لنك يردّ «فارغاً ناجحاً» (قائمة) — لا إعدادات.
       if (body['success'] != true || data is! Map) return null;
       final value = ReceiptSettings.fromJson(Map<String, dynamic>.from(data));
-      _cache = (adminId: adminId, at: DateTime.now(), value: value);
+      if (gen == _gen) _cache = (adminId: adminId, at: DateTime.now(), value: value);
       return value;
     } on DioException catch (e) {
       if (kDebugMode) debugPrint('[ReceiptSettingsApi] fetch: ${e.type}');
@@ -331,6 +335,7 @@ class ReceiptSettingsApi {
   /// المصمّم: جديدٌ دائماً للشركة **المفتوحة** (في «كل الشركات» لا يوجَّه — الحفظ لها وحدها في الخادم أيضاً)، وفشلٌ بنصٍّ
   /// يُعرض لا null. ويحدّث مخبأ الطباعة.
   static Future<ReceiptDesignLoad> fetchRaw() async {
+    final gen = _gen;
     try {
       final r = await ApiClient.dio.get<dynamic>(
         '/api/v2/receipt-settings',
@@ -344,7 +349,7 @@ class ReceiptSettingsApi {
       }
       final value = ReceiptSettings.fromJson(Map<String, dynamic>.from(data));
       final adminId = await AuthStorage.readAdminId();
-      if (adminId != null && adminId.isNotEmpty) _cache = (adminId: adminId, at: DateTime.now(), value: value);
+      if (gen == _gen && adminId != null && adminId.isNotEmpty) _cache = (adminId: adminId, at: DateTime.now(), value: value);
       return ReceiptDesignLoad.ok(value);
     } on DioException catch (e) {
       if (kDebugMode) debugPrint('[ReceiptSettingsApi] fetchRaw: ${e.type}');
@@ -421,8 +426,12 @@ class ReceiptSettingsApi {
   @visibleForTesting
   static void clearCache() => _cache = null;
 
-  /// «شكل المبالغ والتاريخ» (١٣ ديسمبر): اختيارٌ جديد للوكيل ⇒ الطباعة و«نسخ المعلومات» والواتساب اليدويّ يقرؤونه من جديد.
-  static void invalidate() => _cache = null;
+  /// «شكل المبالغ والتاريخ» (١٣ ديسمبر): اختيارٌ جديد للوكيل ⇒ الطباعة و«نسخ المعلومات» والواتساب اليدويّ يقرؤونه من جديد،
+  /// وردٌّ طُلب قبله لا يُخبّأ ([_gen]).
+  static void invalidate() {
+    _cache = null;
+    _gen++;
+  }
 }
 
 /// جلب المصمّم: الإعدادات أو نصّ الفشل.

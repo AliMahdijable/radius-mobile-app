@@ -195,8 +195,17 @@ class SubscriberDetailScreen extends StatefulWidget {
 class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   late Subscriber sub = widget.sub;
 
-  /// «شكل المبالغ والتاريخ» لشركة المشترك — يُقرأ عند الفتح ([initState])؛ null = لم يختر أو لم يُقرأ بعد.
+  /// «شكل المبالغ والتاريخ» لشركة المشترك — يُقرأ عند الفتح ([initState]) وبعد كلّ حفظٍ جديد؛ null = لم يختر أو لم يُقرأ بعد.
   MsgFormat? _msgFormat;
+  int _msgFormatSeq = 0;
+
+  /// آخر قراءةٍ تغلب: ردٌّ أقدم يصل بعد الأحدث لا يعيد القديم.
+  void _readMsgFormat() {
+    final seq = ++_msgFormatSeq;
+    MsgFormatStore.of(widget.sub.companyKey, wait: null).then((f) {
+      if (seq == _msgFormatSeq) _msgFormat = f;
+    }, onError: (_) {});
+  }
 
   /// ملاحظة المشترك الخاصّة: حالها هنا لا في كرتها — القائمة تطوي الكرت خارج الشاشة، و«المزيد» يقرأ منها «إضافة» أو «تعديل».
   /// متحكّمٌ لكلّ مشترك (شركته + رقمه).
@@ -299,8 +308,10 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
   @override
   void initState() {
     super.initState();
-    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): يُقرأ عند فتح الصفحة فيبقى «نسخ كلّ المعلومات» فوريّاً بلا جلبٍ عند الضغط (مخبّأٌ لكلّ شركة)
-    MsgFormatStore.of(widget.sub.companyKey, wait: null).then((f) => _msgFormat = f, onError: (_) {});
+    // «شكل المبالغ والتاريخ» (١٣ ديسمبر): يُقرأ عند فتح الصفحة فيبقى «نسخ كلّ المعلومات» فوريّاً بلا جلبٍ عند الضغط (مخبّأٌ لكلّ شركة)،
+    // ويُعاد بعد حفظ اختيارٍ جديد والصفحة مفتوحة (١٤ ديسمبر) — لا يلزم إعادة فتحها
+    _readMsgFormat();
+    MsgFormatStore.changes.addListener(_readMsgFormat);
     final auto = widget.autoAction;
     if (auto != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -431,6 +442,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
 
   @override
   void dispose() {
+    MsgFormatStore.changes.removeListener(_readMsgFormat);
     FieldTeamState.gate.removeListener(_onFieldGate);
     FieldTeamCompanies.tick.removeListener(_onFieldGate);
     MessageExclusionsState.changes.removeListener(_onMessageExclusions);

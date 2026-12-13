@@ -73,6 +73,10 @@ class MessageStyle {
 class MessageStyleApi {
   MessageStyleApi._();
 
+  /// يزيد بعد كلّ حفظٍ ناجح لـ«شكل المبالغ والتاريخ» (١٤ ديسمبر): ما قرأ الاختيار مسبقاً يعيد قراءته — صفحة مشتركٍ مفتوحة
+  /// لحظة الاختيار («نسخ كلّ المعلومات»). يُسمع عبر [MsgFormatStore.changes].
+  static final ValueNotifier<int> formatChanged = ValueNotifier<int>(0);
+
   static Future<String?> _path() async {
     final id = await AuthStorage.readAdminId();
     return id == null ? null : '/api/whatsapp/message-style/$id'; // كقوالب الواتساب (المعرّف بلا ترميز)
@@ -102,6 +106,7 @@ class MessageStyleApi {
       final b = r.data;
       if (b is Map && b['success'] == true) {
         ReceiptSettingsApi.invalidate();
+        formatChanged.value++;
         final d = b['data'] is Map ? b['data'] as Map : const {};
         return (
           ok: true,
