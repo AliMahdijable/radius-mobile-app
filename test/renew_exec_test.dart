@@ -5,6 +5,13 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:printing/printing.dart';
+import 'package:rad_mysvcs/api/receipt_facts.dart';
+import 'package:rad_mysvcs/api/receipt_settings_api.dart';
+import 'package:rad_mysvcs/api/subscribers_api.dart';
+import 'package:rad_mysvcs/core/platform/app_platform.dart';
+import 'package:rad_mysvcs/services/print_output.dart';
+import 'package:rad_mysvcs/services/print_prefs.dart';
 import 'package:rad_mysvcs/api/renew_requests_api.dart';
 import 'package:rad_mysvcs/screens/renew/renew_widgets.dart';
 import 'package:rad_mysvcs/services/permissions_service.dart';
@@ -29,6 +36,25 @@ class _BytesReply extends SimReply {
   ResponseBody toBody() => ResponseBody(Stream.value(bytes), 200, headers: {
         Headers.contentTypeHeader: ['image/jpeg'],
       });
+}
+
+/// طابعةٌ وهميّة (كاختبار الوصولات): نافذة الطباعة «تمّت» بلا مكتبة.
+class _FakePrinter implements PrintBackend {
+  final calls = <String>[];
+  @override
+  Future<bool> layout(PrintDoc doc) async {
+    calls.add('layout');
+    return true;
+  }
+
+  @override
+  Future<bool> direct(Printer printer, PrintDoc doc) async {
+    calls.add('direct');
+    return true;
+  }
+
+  @override
+  Future<List<Printer>> printers() async => const [];
 }
 
 String _iso(Duration ago) => DateTime.now().toUtc().subtract(ago).toIso8601String();
@@ -138,6 +164,8 @@ void main() {
   group('النافذة', () {
     late SimServer server;
     setUpAll(simSetUpAll);
+    // خطوط الـPDF خارج مناطق الاختبارات: وعدها المخبّأ من اختبارٍ يعلّق الذي بعده (وصلٌ ثانٍ لا يُبنى)
+    setUpAll(() async => PdfFonts.theme());
     setUp(() async {
       RenewRequestsState.reset();
       server = await simSetUp(secure: {'auth.admin_id': '2', 'auth.admin_username': 'admin@m'});
@@ -206,6 +234,178 @@ void main() {
       expect(find.byKey(const ValueKey('renew-done')), findsNothing, reason: 'الطلب «تمّ»');
       expect(find.text('فُعّل من الطلب وأُبلغ المشترك (admin@m)'), findsNothing, reason: 'لوحة النتيجة تقوله — لا سطران');
       expect(SubscriberEvents.dataChanged.value, greaterThan(before), reason: 'القوائم تُقرأ من جديد');
+      await simDrain(t);
+    });
+
+    /// حتى تنتهي الطباعة (يتوقّف مؤشّر «الوصل») — بالوقتين: الوهميّ للطلبات والحقيقيّ لبناء الـPDF.
+    Future<void> settlePrint(WidgetTester t) async {
+      for (var i = 0; i < 60; i++) {
+        final spinning = find.descendant(of: find.byKey(const ValueKey('renew-exec-receipt')), matching: find.byType(CircularProgressIndicator));
+        if (spinning.evaluate().isEmpty) break;
+        await t.pump(const Duration(milliseconds: 100));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      }
+      await t.pump(const Duration(seconds: 1));
+    }
+
+    Future<_FakePrinter> receiptHarness() async {
+      final fake = _FakePrinter();
+      final prevBackend = PrintOutput.backend;
+      PrintOutput.backend = fake;
+      addTearDown(() => PrintOutput.backend = prevBackend);
+      AppPlatform.debugIsDesktop = true;
+      addTearDown(() => AppPlatform.debugIsDesktop = null);
+      PrintPrefs.printer.value = null;
+      SubscribersApi.clearAllCaches();
+      ReceiptSettingsApi.clearCache();
+      ReceiptFacts.clear();
+      server.reply('GET', '/api/v2/receipt-settings', 200, {'success': true, 'data': {'shop_name': 'مكتب النجف', 'show_qr': 0, 'auto_print': 0}});
+      server.reply('POST', '/api/printed-receipts', 200, {'success': true, 'receipt_no': 32});
+      return fake;
+    }
+
+    Future<Map> printAndArchive(WidgetTester t, _FakePrinter fake) async {
+      final before = server.calls('POST', '/api/printed-receipts').length;
+      final rb = find.byKey(const ValueKey('renew-exec-receipt'));
+      await t.ensureVisible(rb);
+      await t.pump();
+      await t.tap(rb);
+      await t.pump();
+      for (var i = 0; i < 60 && server.calls('POST', '/api/printed-receipts').length == before; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      }
+      for (var i = 0; i < 20 && !fake.calls.contains('layout'); i++) {
+        await t.pump(const Duration(milliseconds: 100));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      }
+      final calls = server.calls('POST', '/api/printed-receipts');
+      expect(calls.length, before + 1, reason: 'وصلٌ واحد يُؤرشف لكلّ ضغطة');
+      return calls.last.data as Map;
+    }
+
+    testWidgets('«الوصل» بعد «تمّ التنفيذ»: وصل التفعيل نفسه يُؤرشف بالانتهاء الجديد والرصيد من ردّ الخادم؛ عدّة أشهر ⇒ وصلٌ واحد بمجموعها', (t) async {
+      final fake = _FakePrinter();
+      final prevBackend = PrintOutput.backend;
+      PrintOutput.backend = fake;
+      addTearDown(() => PrintOutput.backend = prevBackend);
+      AppPlatform.debugIsDesktop = true;
+      addTearDown(() => AppPlatform.debugIsDesktop = null);
+      PrintPrefs.printer.value = null;
+      SubscribersApi.clearAllCaches();
+      ReceiptSettingsApi.clearCache();
+      ReceiptFacts.clear();
+      server.reply('GET', '/api/v2/receipt-settings', 200, {'success': true, 'data': {'shop_name': 'مكتب النجف', 'show_qr': 0, 'auto_print': 0}});
+      server.reply('POST', '/api/printed-receipts', 200, {'success': true, 'receipt_no': 31});
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(remaining: 3, need: 90000, lines: _okLines)});
+      server.reply('POST', exe, 200, {
+        'success': true,
+        'message': 'فُعّلت 3 أشهر وأُبلغ المشترك',
+        'result': {
+          'status': 'applied', 'done': 3, 'months': 3,
+          'facts': {'updated': {'expiration': '2027-03-13 16:00:00', 'remaining_days': 90}, 'new_balance': -5000},
+        },
+        'request': _req(41, 'done', months: 3, amount: 105000, doneSource: 'executed'),
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'pending', months: 3, amount: 105000))!);
+      await tapKey(t, 'renew-exec');
+      await tapKey(t, 'renew-exec-yes');
+      expect(find.byKey(const ValueKey('renew-exec-receipt')), findsOneWidget, reason: '«الوصل» الزرّ الأوّل بعد التمام');
+      expect(find.text('الوصل'), findsOneWidget);
+      // الطباعة تدور بمؤشّرٍ حتى تنتهي (بناء الـPDF بالوقت الحقيقيّ) ⇒ ضغطٌ بلا pumpAndSettle
+      final rb = find.byKey(const ValueKey('renew-exec-receipt'));
+      await t.ensureVisible(rb);
+      await t.pump();
+      await t.tap(rb);
+      await t.pump();
+      // الطلبات الوهميّة بالوقت المزيّف، وبناء الـPDF بالحقيقيّ — نناوب بينهما
+      for (var i = 0; i < 60 && server.calls('POST', '/api/printed-receipts').isEmpty; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      }
+      for (var i = 0; i < 20 && !fake.calls.contains('layout'); i++) {
+        await t.pump(const Duration(milliseconds: 100));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      }
+      final body = server.calls('POST', '/api/printed-receipts').single.data as Map;
+      expect(body['operation_type'], 'activate');
+      expect(body['amount'], 105000, reason: '٣ أشهر × 35,000 — وصلٌ واحد بمجموعها');
+      final payload = body['payload'] as Map;
+      final subP = payload['subscriber'] as Map;
+      expect(subP['expiration'], '2027-03-13 16:00:00', reason: 'الانتهاء من الخادم لا تقديراً');
+      expect(subP['remainingDays'], 90);
+      expect(payload['newBalance'], -5000);
+      expect(payload['paymentType'], 'cash');
+      expect(subP['packagePrice'], 105000);
+      expect('${subP['profileName']}'.replaceAll(RegExp('[\u2066-\u2069]'), ''), 'B-Economy · 3 أشهر');
+      expect(fake.calls, contains('layout'));
+      await settlePrint(t);
+      await simDrain(t);
+    });
+
+    testWidgets('«الوصل» للتسديد بالمدفوع فعلاً والرصيد؛ ولباقي طلبٍ جزئيّ بما نُفّذ الآن وحده (شهران لا ثلاثة)', (t) async {
+      var fake = await receiptHarness();
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(kind: 'debt', amount: 25000, debtNow: 40000, via: 'zaincash', lines: _okLines)});
+      server.reply('POST', exe, 200, {
+        'success': true,
+        'message': 'سُدِّد وأُبلغ المشترك',
+        // دينه كان 20,000 وحوّل 25,000 ⇒ سُدِّد كاملاً 20,000 (والحقائق بلا amount_paid: المدفوع من النتيجة لا من الطلب)
+        'result': {'status': 'applied', 'paid': 20000, 'facts': {'new_balance': 0}},
+        'request': _req(41, 'done', debt: true, amount: 25000, pay: 'zaincash', doneSource: 'executed'),
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'pending', debt: true, amount: 25000, pay: 'zaincash'))!);
+      await tapKey(t, 'renew-exec');
+      await tapKey(t, 'renew-exec-yes');
+      var body = await printAndArchive(t, fake);
+      expect(body['operation_type'], 'pay_debt');
+      expect(body['amount'], 20000, reason: 'المدفوع فعلاً لا ما طلبه المشترك');
+      expect((body['payload'] as Map)['newBalance'], 0);
+      await settlePrint(t);
+      await simDrain(t);
+      // باقي طلبٍ جزئيّ: نُفّذ 1 من 3 قبلُ، والآن الشهران الباقيان ⇒ وصلٌ بشهرين (70,000)
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 5));
+      fake = await receiptHarness();
+      final partialCheck = _chk(remaining: 2, need: 60000, lines: _okLines)..['done'] = 1;
+      server.reply('GET', pre, 200, {'success': true, 'check': partialCheck});
+      server.reply('POST', exe, 200, {
+        'success': true,
+        'message': 'فُعّلت 3 أشهر وأُبلغ المشترك',
+        'result': {'status': 'applied', 'done': 3, 'months': 3, 'facts': {'updated': {'expiration': '2027-04-01 10:00:00', 'remaining_days': 75}, 'new_balance': 0}},
+        'request': _req(41, 'done', months: 3, amount: 105000, doneSource: 'executed'),
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'accepted', months: 3, amount: 105000))!);
+      await tapKey(t, 'renew-exec');
+      await tapKey(t, 'renew-exec-yes');
+      body = await printAndArchive(t, fake);
+      expect(body['amount'], 70000, reason: 'ما نُفّذ الآن: شهران');
+      final subP = (body['payload'] as Map)['subscriber'] as Map;
+      expect('${subP['profileName']}'.replaceAll(RegExp('[\u2066-\u2069]'), ''), 'B-Economy · شهرين');
+      expect(subP['expiration'], '2027-04-01 10:00:00');
+      await settlePrint(t);
+      await simDrain(t);
+      // جزئيٌّ الآن: ٣ أشهر وقف بعد الأوّل ⇒ «الوصل» بشهرٍ واحد (35,000) وبالآجل «غير نقدي»
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 5));
+      fake = await receiptHarness();
+      server.reply('GET', pre, 200, {'success': true, 'check': _chk(remaining: 3, need: 90000, payType: 'non-cash', via: 'cash', lines: _okLines)});
+      server.reply('POST', exe, 200, {
+        'success': true,
+        'code': 'EXEC_PARTIAL',
+        'message': 'فُعّل 1 من 3 — كان منتهياً؛ فعّل الباقي عند انتهاء هذا الشهر من صفحة المشترك',
+        'result': {'status': 'partial', 'done': 1, 'months': 3, 'facts': {'updated': {'expiration': '2027-01-13 16:00:00', 'remaining_days': 30}, 'new_balance': -35000}},
+        'request': _req(41, 'accepted', months: 3, amount: 105000, pay: 'credit'),
+      });
+      await open(t, RenewRequest.fromJson(_req(41, 'pending', months: 3, amount: 105000, pay: 'credit'))!);
+      await tapKey(t, 'renew-exec');
+      await tapKey(t, 'renew-exec-yes');
+      expect(find.byKey(const ValueKey('renew-exec-partial')), findsOneWidget);
+      body = await printAndArchive(t, fake);
+      expect(body['amount'], 35000, reason: 'ما نُفّذ الآن: شهرٌ واحد');
+      expect((body['payload'] as Map)['paymentType'], 'credit', reason: 'بالآجل ⇒ «غير نقدي»');
+      final subQ = (body['payload'] as Map)['subscriber'] as Map;
+      expect('${subQ['profileName']}'.replaceAll(RegExp('[\u2066-\u2069]'), ''), 'B-Economy');
+      await settlePrint(t);
       await simDrain(t);
     });
 

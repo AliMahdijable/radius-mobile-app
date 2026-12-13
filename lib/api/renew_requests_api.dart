@@ -307,13 +307,17 @@ class RenewCheck {
 /// نتيجة «تفعيل الآن»: applied (تمّ — الطلب «تمّ» وأُبلغ المشترك) · partial (بعض الأشهر — الطلب مقبول) · failed (لم يُنفَّذ — لا خصم) ·
 /// unknown (لم يتأكّد — قد يكون نُفّذ؛ لا إعادة قبل التأكّد) · skipped (عمليّةٌ أخرى/تكرار — لا شيء الآن).
 class RenewExecResult {
-  const RenewExecResult({required this.status, this.code, this.message, this.done, this.months, this.paid});
+  const RenewExecResult({required this.status, this.code, this.message, this.done, this.months, this.paid, this.facts});
   final String status;
   final String? code;
   final String? message;
   final int? done;
   final int? months;
   final int? paid;
+
+  /// «الوصل» (١٣ ديسمبر): حقائق آخر تفعيلٍ/تسديدٍ نجح كما ردّها الخادم (قائمةٌ بيضاء: updated.expiration/remaining_days، new_balance،
+  /// amount_paid، discount) — بشكل `data` الذي يقرؤه [ReceiptFacts]. null بلا شيء (خادمٌ أقدم).
+  final Map<String, dynamic>? facts;
 
   bool get applied => status == 'applied';
   bool get partial => status == 'partial';
@@ -333,6 +337,7 @@ class RenewExecResult {
       done: _int(j['done']),
       months: _int(j['months']),
       paid: _int(j['paid']),
+      facts: j['facts'] is Map ? Map<String, dynamic>.from(j['facts'] as Map) : null,
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../api/cards_api.dart' show CardsState;
 import '../../api/company_route.dart';
+import '../../api/receipt_facts.dart';
 import '../../api/renew_requests_api.dart';
 import '../../api/self_deposit_api.dart' show SelfDepositState;
 import '../../services/merged_text.dart' show MergedTr;
@@ -18,9 +19,13 @@ import '../../core/util/format.dart';
 import '../../core/util/server_time.dart';
 import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/design_sheet.dart';
+import '../../core/widgets/print_feedback.dart';
 import '../../models/subscriber.dart';
 import '../../services/merged_mode.dart';
 import '../../services/notification_router.dart';
+import '../../services/print_output.dart' show PrintResult;
+import '../../services/receipt_pdf.dart' show ReceiptPay;
+import '../../services/receipt_service.dart';
 import '../../theme/colors.dart';
 import '../../theme/look.dart';
 import '../../theme/spacing.dart';
@@ -695,6 +700,52 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         child: Text(text, style: AppType.label(color: fg).copyWith(height: 1.5)),
       );
 
+  /// «الوصل» بعد التنفيذ (١٣ ديسمبر — المالك: «اي سوي الوصل بعد التفعيل وياه»): وصل التفعيل/التسديد نفسه (يُؤرشف كالعادة) بالانتهاء
+  /// الجديد والرصيد كما ردّهما الخادم ([RenewExecResult.facts]). المشترك من القائمة (اسمه وهاتفه)، وإلّا بيانات الطلب. عدّة أشهر نُفّذت معاً ⇒
+  /// وصلٌ واحد بمجموعها («الباقة · 3 أشهر»).
+  Future<void> _printReceipt() async {
+    final ex = _exec;
+    final by = _execBy;
+    if (ex == null || by == null || _busy != null) return;
+    setState(() => _busy = 'receipt');
+    try {
+      Subscriber? found;
+      try {
+        found = await _route(() => NotificationRouter.findSubscriber(_r.username ?? _r.subscriberIdx));
+      } catch (_) {
+        found = null;
+      }
+      final sub = found != null && found.idx == _r.subscriberIdx
+          ? found
+          : Subscriber.fromJson({'idx': _r.subscriberIdx, 'username': _r.username ?? '', 'firstname': _r.name ?? ''});
+      final facts = ex.facts;
+      // حقائق الخادم بمفتاح شركة الصفّ (الوصل يقرؤها به) — تُلتقط لحظة الطباعة فلا تشيخ (مهلتها دقيقتان)
+      if (facts != null) await CompanyRoute.pin(sub.companyKey, () async => ReceiptFacts.capture(sub.idx ?? _r.subscriberIdx, {'data': facts}));
+      final PrintResult printed;
+      if (by.isDebt) {
+        printed = await _route(() => ReceiptService.printDebtPayment(sub: sub, paid: ex.paid ?? by.amount ?? _r.amount ?? 0));
+      } else {
+        // ما نُفّذ الآن من أشهر الطلب (الجزئيّ قبله لا يُعاد)
+        final applied = (ex.done ?? 0) - (by.done ?? 0);
+        final n = applied > 0 ? applied : (by.remaining ?? 1);
+        final unit = by.price ?? _r.unitPrice ?? 0;
+        final pkg = (_r.packageName ?? '').trim();
+        printed = await _route(() => ReceiptService.printActivation(
+              sub: sub,
+              price: unit * n,
+              pay: by.payType == 'non-cash' ? ReceiptPay.credit : ReceiptPay.cash,
+              // عدّة أشهر: اسمٌ بمدّته (لا اسم الباقة المخصّص برقمها — يُسقط المدّة)
+              packageName: n > 1 ? '${pkg.isEmpty ? tl('باقته') : pkg} · ${renewMonthsLabel(n)}' : (pkg.isEmpty ? null : pkg),
+              packageId: n > 1 ? null : int.tryParse(_r.packageId ?? ''),
+              creditFee: by.creditFee != null ? by.creditFee! * n : null,
+            ));
+      }
+      if (mounted) await showPrintResult(context, printed);
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
   // ── «تفعيل الآن»: اللوحة والأزرار ──
 
   /// الزرّ ظاهر: فحصٌ سليم لطلبٍ مفتوح، ولا نتيجة «لم يتأكّد» قبله.
@@ -902,11 +953,19 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
   /// الأزرار: «تفعيل الآن» (أو «بالكارت» / «رغم ذلك» / «تسديد الآن») مكان «قبول» حين يصحّ الفحص؛ وإلّا كما كانت. «تمّ التفعيل»
   /// يصير «فعّلته بنفسي» مع الميزة (التفعيل من هنا هو الأصل).
   List<Widget> _actionButtons(RenewRequest r) {
-    if (widget.readOnlyCompany != null || !r.isOpen) return const [];
+    if (widget.readOnlyCompany != null) return const [];
     final exec = _execOn;
+    // «الوصل» بعد «تمّ التنفيذ» أو الجزئيّ — الزرّ الأوّل
+    final receipt = exec && _execBy != null && (_exec?.applied == true || _exec?.partial == true);
+    Widget receiptButton() => _primaryButton(const ValueKey('renew-exec-receipt'), tl('الوصل'), LucideIcons.receipt300,
+        _busy != null ? null : _printReceipt,
+        busy: _busy == 'receipt');
+    if (!r.isOpen) return receipt ? [receiptButton()] : const [];
     final c = _check;
     final out = <Widget>[];
-    if (_runnable) {
+    if (receipt) {
+      out.add(receiptButton());
+    } else if (_runnable) {
       final label = c!.isDebt
           ? tl('تسديد الآن')
           : c.force
