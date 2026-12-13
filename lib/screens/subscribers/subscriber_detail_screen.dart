@@ -863,7 +863,8 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     }
     final idx = sub.idx;
     if (idx == null || idx.isEmpty) return;
-    final r = await ConnRefreshApi.load(idx);
+    // يوزره تلميحٌ للخادم: حال جهازه لـ«إعادة تشغيل الجهاز» قبل أن تكون له قاعدة
+    final r = await ConnRefreshApi.load(idx, username: sub.username);
     if (!mounted || !r.ok || r.data == null) return;
     setState(() {
       _cr = r.data;
@@ -879,15 +880,7 @@ class _SubscriberDetailScreenState extends State<SubscriberDetailScreen> {
     final out = await showConnRefreshSheet(context, idx: idx, title: name, state: st);
     if (out == null || !mounted) return;
     final had = st.rule;
-    setState(() => _cr = CrState(
-          enabled: st.enabled,
-          frozen: st.frozen,
-          supported: st.supported,
-          reason: st.reason,
-          everyMax: st.everyMax,
-          rule: out.removed ? null : out.rule,
-          runs: out.runs,
-        ));
+    setState(() => _cr = st.withRule(out.removed ? null : out.rule, out.runs));
     if (out.removed) {
       unawaited(showSheetSnack(context, tl('توقّف تحديث الاتصال المجدول')));
     } else if (out.rule != null && !identical(out.rule, had)) {

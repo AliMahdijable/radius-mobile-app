@@ -17,14 +17,17 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 typedef CrSheetResult = ({CrRule? rule, bool removed, List<CrRun> runs});
 
 /// بدائل للاختبار.
-typedef CrSaveFn = Future<CrResult<CrRule>> Function(String idx, {required String time, required int everyDays, bool enabled});
+typedef CrSaveFn = Future<CrResult<CrRule>> Function(String idx, {required String time, required int everyDays, bool enabled, String? action});
 typedef CrRemoveFn = Future<CrResult<bool>> Function(String idx);
-typedef CrRunNowFn = Future<CrResult<String>> Function(String idx);
+typedef CrRunNowFn = Future<CrResult<String>> Function(String idx, {String? action});
 typedef CrRunFn = Future<CrResult<CrRun>> Function(String id);
 
 /// مدّة السؤال عن نتيجة «جرّب الآن»: الخادم ينتظر رجوعه حتى ستّ دقائق.
 const Duration kCrPollEvery = Duration(seconds: 3);
 const Duration kCrPollMax = Duration(minutes: 8);
+
+/// إعادة تشغيل الجهاز: الخادم ينتظر رجوعه حتى عشر دقائق.
+const Duration kCrPollMaxReboot = Duration(minutes: 13);
 
 /// «تحديث الاتصال المجدول» لمشترك (١٢ ديسمبر ٢٠٢٦): الوقت وكلّ كم يوم ⇒ [ConnRefreshApi.save]؛ «جرّب الآن» بنتيجته هنا؛ وآخر
 /// التنفيذات. الخادم يفصل الجلسة من الشركة ويتأكّد أنّه رجع — لا يحتاج من جهاز المشترك شيئاً.
@@ -79,6 +82,9 @@ class ConnRefreshSheet extends StatefulWidget {
 class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
   late String _time = widget.state.rule?.time ?? kCrDefaultTime;
   late int _every = widget.state.rule?.everyDays ?? 1;
+
+  /// ما يُفعل بالموعد — يُختار حين «إعادة تشغيل الجهاز» مفتوحةٌ للصفحة ([CrReboot.on]).
+  late String _action = widget.state.rule?.action ?? kCrActSession;
   late List<CrRun> _runs = List.of(widget.state.runs);
   bool _busy = false;
   String? _err;
@@ -97,6 +103,29 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
 
   bool get _frozen => widget.state.frozen;
   bool get _serverRunning => widget.state.running && _trial == null;
+
+  CrReboot get _rb => widget.state.reboot;
+  bool get _rebootLocked => _rb.on && !_rb.allowed;
+
+  /// الإجراء المرسل مع الحفظ: null ⇒ الخادم يُبقي المحفوظ (الخيار غير ظاهر، أو موظّفٌ بلا «إدارة الأجهزة» أبقى إعادة التشغيل كما هي).
+  String? get _saveAction {
+    if (!_rb.on) return null;
+    if (_action == kCrActReboot && !_rb.allowed) return null;
+    return _action;
+  }
+
+  /// الإجراء المرسل مع «جرّب الآن»: كالحفظ؛ والخيار غير ظاهر وقاعدته إعادة تشغيل ⇒ «فصل الجلسة» صراحةً (ما تقوله الورقة، والخادم يرفض
+  /// الإعادة حين لم تعد مفتوحة).
+  String? get _runAction {
+    if (!_rb.on) return widget.state.rule?.reboots == true ? kCrActSession : null;
+    return _saveAction;
+  }
+
+  /// ما سيجري فعلاً بـ«جرّب الآن» (للنصوص): الخيار الظاهر، وإلّا «فصل الجلسة».
+  bool get _rebootNow => _rb.on && _action == kCrActReboot;
+
+  /// موظّفٌ بلا «إدارة الأجهزة» وقاعدته إعادة تشغيل ⇒ «جرّب الآن» بها ممنوعة (يختار «فصل الجلسة» أوّلاً).
+  bool get _tryBlocked => _rebootNow && !_rb.allowed;
 
   Future<void> _pickTime() async {
     final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(_time);
@@ -125,7 +154,7 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
       _busy = true;
       _err = null;
     });
-    final r = await (widget.save ?? ConnRefreshApi.save)(widget.idx, time: _time, everyDays: _every, enabled: true);
+    final r = await (widget.save ?? ConnRefreshApi.save)(widget.idx, time: _time, everyDays: _every, enabled: true, action: _saveAction);
     if (!mounted) return;
     if (r.ok && r.data != null) {
       _pop(rule: r.data);
@@ -156,13 +185,17 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
   }
 
   Future<void> _tryNow() async {
-    if (_busy || _trying || _frozen) return;
+    if (_busy || _trying || _frozen || _tryBlocked) return;
+    final reboot = _rebootNow;
     final ok = await showDialog<bool>(
       context: context,
       builder: (dc) => AlertDialog(
-        title: Text(tl('تحديث اتّصاله الآن؟'), style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
+        title: Text(reboot ? tl('إعادة تشغيل جهازه الآن؟') : tl('تحديث اتّصاله الآن؟'),
+            style: AppType.label(color: AppColors.textHi).copyWith(fontSize: 16, fontWeight: FontWeight.w700)),
         content: Text(
-          tl('ستُفصل جلسته من الشركة الآن ثمّ نتأكّد أنّه رجع متّصلاً — ينقطع عنه الإنترنت ثوانيَ معدودة.'),
+          reboot
+              ? tl('سيُعاد تشغيل جهازه الآن ثمّ نتأكّد أنّه رجع متّصلاً — ينقطع عنه الإنترنت دقيقةً أو دقيقتين. وإن تعذّرت الإعادة تُفصل جلسته بدلها.')
+              : tl('ستُفصل جلسته من الشركة الآن ثمّ نتأكّد أنّه رجع متّصلاً — ينقطع عنه الإنترنت ثوانيَ معدودة.'),
           style: AppType.subtitle(color: AppColors.textMid),
         ),
         actions: [
@@ -170,7 +203,7 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
           FilledButton(
             key: const ValueKey('cr-try-confirm'),
             onPressed: () => Navigator.of(dc).pop(true),
-            child: Text(tl('حدّث الآن')),
+            child: Text(reboot ? tl('أعد التشغيل الآن') : tl('حدّث الآن')),
           ),
         ],
       ),
@@ -179,10 +212,10 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
     setState(() {
       _trying = true;
       _err = null;
-      _trial = const CrRun(id: '', kind: 'manual', outcome: 'running');
+      _trial = CrRun(id: '', kind: 'manual', outcome: 'running', action: reboot ? kCrActReboot : kCrActSession);
       _trialAt = DateTime.now();
     });
-    final r = await (widget.runNow ?? ConnRefreshApi.runNow)(widget.idx);
+    final r = await (widget.runNow ?? ConnRefreshApi.runNow)(widget.idx, action: _runAction);
     if (!mounted) return;
     if (!r.ok || r.data == null) {
       setState(() {
@@ -200,7 +233,8 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
   Future<void> _check(String id) async {
     final r = await (widget.run ?? ConnRefreshApi.run)(id);
     if (!mounted || !_trying) return;
-    final overdue = _trialAt != null && DateTime.now().difference(_trialAt!) > kCrPollMax;
+    final max = _trial?.action == kCrActReboot ? kCrPollMaxReboot : kCrPollMax;
+    final overdue = _trialAt != null && DateTime.now().difference(_trialAt!) > max;
     if (r.ok && r.data != null && r.data!.done) {
       _poll?.cancel();
       setState(() {
@@ -226,6 +260,35 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
       );
 
   Color _toneOf(String? o) => crOutcomeGood(o) ? AppColors.success : (crOutcomeNeutral(o) ? AppColors.textMid : AppColors.warning);
+
+  /// لون سطر تنفيذ: طُلبت الإعادة فتعذّرت (فُصلت الجلسة بدلها) ⇒ تنبيهٌ ولو رجع متّصلاً — ليعرف الوكيل أنّ جهازه لم يُعَد تشغيله.
+  Color _runTone(CrRun x) => x.action == 'session_fb' && x.done ? AppColors.warning : _toneOf(x.outcome);
+
+  /// «آخر مرّة»: آخر تنفيذٍ انتهى حين هو نتيجة القاعدة نفسها (يعرف ما فُعل فعلاً — أُعيد التشغيل أم فُصلت الجلسة بدلها)، وإلّا null.
+  CrRun? _lastRun(CrRule cur) {
+    for (final x in _runs) {
+      if (!x.done) continue;
+      return x.outcome == cur.lastOutcome ? x : null;
+    }
+    return null;
+  }
+
+  /// سطرٌ تحت الاختيار: لماذا «إعادة تشغيل الجهاز» مقفلةٌ أو غير متاحة الآن.
+  Widget? _rebootNote() {
+    if (!_rb.on) return null;
+    if (!_rb.allowed) {
+      return Text(tl('إعادة تشغيل الجهاز تحتاج صلاحيّة «إدارة الأجهزة»'),
+          key: const ValueKey('cr-reboot-locked'), style: AppType.muted(color: AppColors.textMid).copyWith(height: 1.45));
+    }
+    if (_rb.available) return null;
+    final why = crRebootWhyText(_rb.why);
+    final picked = _action == kCrActReboot;
+    return Text(
+      picked ? tl('{0} — وحتى يصله تُفصل جلسته بدلها', [why]) : why,
+      key: const ValueKey('cr-reboot-why'),
+      style: AppType.muted(color: picked ? AppColors.warning : AppColors.textMid).copyWith(height: 1.45),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +323,7 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
           children: [
             TextButton.icon(
               key: const ValueKey('cr-try'),
-              onPressed: _busy || _trying || _frozen || _serverRunning ? null : _tryNow,
+              onPressed: _busy || _trying || _frozen || _serverRunning || _tryBlocked ? null : _tryNow,
               icon: const Icon(LucideIcons.play300, size: 16),
               label: Text(tl('جرّب الآن')),
             ),
@@ -291,26 +354,52 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    cur.enabled
-                        ? tl('{0} {1} — القادم {2}', [crEveryLabel(cur.everyDays), crTimeLabel(cur.time), crWhen(cur.nextAt)])
-                        : tl('الجدول موقوف'),
+                    !cur.enabled
+                        ? tl('الجدول موقوف')
+                        : (cur.reboots && _rb.on
+                            ? tl('{0} {1} بإعادة تشغيل جهازه — القادم {2}', [crEveryLabel(cur.everyDays), crTimeLabel(cur.time), crWhen(cur.nextAt)])
+                            : tl('{0} {1} — القادم {2}', [crEveryLabel(cur.everyDays), crTimeLabel(cur.time), crWhen(cur.nextAt)])),
                     style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w700, height: 1.45),
                   ),
                   if (cur.lastOutcome != null) ...[
                     const SizedBox(height: Sp.xxs),
-                    Text(
-                      tl('آخر مرّة ({0}): {1}', [crWhen(cur.lastAt), crOutcomeText(cur.lastOutcome, backS: cur.lastBackS)]),
-                      key: const ValueKey('cr-last'),
-                      style: AppType.muted(color: _toneOf(cur.lastOutcome)).copyWith(height: 1.4),
-                    ),
+                    Builder(builder: (_) {
+                      final lr = _lastRun(cur);
+                      return Text(
+                        tl('آخر مرّة ({0}): {1}', [
+                          crWhen(cur.lastAt),
+                          lr?.text ?? crOutcomeText(cur.lastOutcome, backS: cur.lastBackS, action: cur.action),
+                        ]),
+                        key: const ValueKey('cr-last'),
+                        style: AppType.muted(color: lr != null ? _runTone(lr) : _toneOf(cur.lastOutcome)).copyWith(height: 1.4),
+                      );
+                    }),
                   ],
                 ],
               ),
             ),
             const SizedBox(height: Sp.md),
           ],
+          if (_rb.on) ...[
+            _label(tl('ماذا يُفعل بالموعد')),
+            _CrActionChoice(
+              action: _action,
+              enabled: !_busy && !_trying,
+              rebootLocked: _rebootLocked,
+              rebootOff: !_rb.available,
+              onSelect: (a) => setState(() {
+                _action = a;
+                _err = null;
+              }),
+            ),
+            if (_rebootNote() case final note?) ...[const SizedBox(height: Sp.x6), note],
+            const SizedBox(height: Sp.sm),
+          ],
           Text(
-            tl('يفصل جلسته من الشركة بالوقت الذي تختاره ثمّ يتأكّد أنّه رجع متّصلاً — لا يحتاج من جهازه شيئاً. وإن كان يحمّل وقتها يُؤجَّل نصف ساعة.'),
+            _rebootNow
+                ? tl(
+                    'يُعاد تشغيل جهازه عبر الـVPN بالوقت الذي تختاره ثمّ يتأكّد أنّه رجع متّصلاً — وإن تعذّرت الإعادة تُفصل جلسته بدلها. وإن كان يحمّل وقتها يُؤجَّل نصف ساعة.')
+                : tl('يفصل جلسته من الشركة بالوقت الذي تختاره ثمّ يتأكّد أنّه رجع متّصلاً — لا يحتاج من جهازه شيئاً. وإن كان يحمّل وقتها يُؤجَّل نصف ساعة.'),
             key: const ValueKey('cr-explain'),
             style: muted.copyWith(height: 1.5),
           ),
@@ -359,14 +448,17 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
                 if (_trying)
                   const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                 else
-                  Icon(crOutcomeGood(trial.outcome) ? LucideIcons.circleCheck300 : LucideIcons.circleAlert300, size: 18, color: _toneOf(trial.outcome)),
+                  Icon(crOutcomeGood(trial.outcome) && trial.action != 'session_fb' ? LucideIcons.circleCheck300 : LucideIcons.circleAlert300,
+                      size: 18, color: _runTone(trial)),
                 const SizedBox(width: Sp.sm),
                 Expanded(
                   child: Text(
-                    _trying ? tl('جارٍ — فُصلت جلسته وننتظر رجوعه…') : trial.text,
+                    _trying
+                        ? (trial.action == kCrActReboot ? tl('جارٍ — أُرسل أمر إعادة التشغيل وننتظر رجوعه…') : tl('جارٍ — فُصلت جلسته وننتظر رجوعه…'))
+                        : trial.text,
                     key: const ValueKey('cr-trial-text'),
                     maxLines: 3,
-                    style: AppType.label(color: _trying ? AppColors.textHi : _toneOf(trial.outcome)).copyWith(height: 1.45),
+                    style: AppType.label(color: _trying ? AppColors.textHi : _runTone(trial)).copyWith(height: 1.45),
                   ),
                 ),
               ],
@@ -382,7 +474,7 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
                 child: Text(
                   tl('{0} · {1} — {2}', [crWhen(x.startedAt), x.kind == 'manual' ? tl('يدويّ') : tl('مجدول'), x.text]),
                   maxLines: 3,
-                  style: AppType.muted(color: _toneOf(x.outcome)).copyWith(height: 1.4),
+                  style: AppType.muted(color: _runTone(x)).copyWith(height: 1.4),
                 ),
               ),
           ],
@@ -390,6 +482,83 @@ class _ConnRefreshSheetState extends State<ConnRefreshSheet> {
             const SizedBox(height: Sp.md),
             Text(_err!, key: const ValueKey('cr-error'), style: AppType.muted(color: AppColors.error).copyWith(height: 1.45)),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// «فصل الجلسة» · «إعادة تشغيل الجهاز» — بلاطتان صغيرتان بطراز [SheetChoiceTiles] (المختارة مملوءة بالبراند)؛ الثانية مقفلةٌ (🔒) بلا
+/// صلاحيّة «إدارة الأجهزة»، ومعطّلةٌ حين لا يصل الخادم جهازه — والسطر تحتها يقول لماذا.
+class _CrActionChoice extends StatelessWidget {
+  const _CrActionChoice({
+    required this.action,
+    required this.enabled,
+    required this.rebootLocked,
+    required this.rebootOff,
+    required this.onSelect,
+  });
+  final String action;
+  final bool enabled;
+  final bool rebootLocked;
+  final bool rebootOff;
+  final ValueChanged<String> onSelect;
+
+  Widget _tile(String act, String label, IconData icon, {bool disabled = false, bool locked = false}) {
+    final on = action == act;
+    final fg = on ? AppColors.onBrand : (disabled ? AppColors.textMid : AppColors.textBody);
+    // غير المتاحة (لا المقفلة 🔒 ولا المختارة) باهتةٌ بوضوح — والسطر تحتها يقول لماذا
+    final faded = disabled && !locked && !on;
+    return Expanded(
+      child: Opacity(
+        opacity: faded ? 0.5 : 1,
+        child: Material(
+          color: on ? AppColors.brand : AppColors.surface,
+          borderRadius: BorderRadius.circular(R.lg),
+          child: InkWell(
+            key: ValueKey('cr-act-$act'),
+            onTap: enabled && !disabled && !on ? () => onSelect(act) : null,
+            borderRadius: BorderRadius.circular(R.lg),
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(R.lg),
+                border: Border.all(color: on ? AppColors.brand : AppColors.controlBorder, width: on ? BW.selected : BW.normal),
+              ),
+              padding: const EdgeInsets.symmetric(vertical: 9, horizontal: Sp.x6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(locked ? LucideIcons.lock300 : icon, size: 16, color: fg),
+                  const SizedBox(width: Sp.x6),
+                  // تسميةٌ لا تتّسع بجانب أيقونتها تنزل سطراً ثانياً لا تُقصّ (٣٢٠ × ١٫٢)
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      style: AppType.body(color: fg).copyWith(fontWeight: on ? FontWeight.w600 : FontWeight.w500),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Theme.of(context); // theme-dep (dark-mode)
+    return IntrinsicHeight(
+      key: const ValueKey('cr-action'),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _tile(kCrActSession, tl('فصل الجلسة'), LucideIcons.unplug300),
+          const SizedBox(width: Sp.sm),
+          _tile(kCrActReboot, tl('إعادة تشغيل الجهاز'), LucideIcons.power300, disabled: rebootLocked || rebootOff, locked: rebootLocked),
         ],
       ),
     );

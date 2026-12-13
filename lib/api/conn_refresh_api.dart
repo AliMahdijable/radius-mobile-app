@@ -11,6 +11,12 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 /// ساعة (حتى ثلاث مرّات). «جرّب الآن» يجري الخطوات فوراً. الساس وحده الآن؛ صلاحيّة زرّ «فصل» نفسها.
 
 const String kCrPerm = 'subscribers.toggle';
+
+/// «إعادة تشغيل الجهاز» (١٣ ديسمبر — المالك: «نخليها ونخلي وياها مجدول اطفاء جهاز المشترك»): بدل فصل الجلسة يُعاد تشغيل جهازه نفسه عبر
+/// الـVPN (يوبيكويتي الآن)، وإن تعذّرت تُفصل جلسته بدلها ويُقال السبب. صلاحيّتها للموظّف «إدارة الأجهزة» (زرّ ⏻ بالتطبيق نفسه).
+const String kCrRebootPerm = 'devices.manage';
+const String kCrActSession = 'session';
+const String kCrActReboot = 'reboot';
 const List<int> kCrEveryChoices = [1, 2, 3, 7];
 const String kCrDefaultTime = '05:00';
 
@@ -38,8 +44,52 @@ String crTimeLabel(String hhmm) {
   return h < 12 ? tl('{0}:{1} صباحاً', [h12, mm]) : tl('{0}:{1} مساءً', [h12, mm]);
 }
 
-/// نصّ النتيجة (يُترجم بالتطبيق — الخادم يرسل رمزها والأرقام).
-String crOutcomeText(String? outcome, {int? backS, String? detail}) => switch (outcome) {
+/// سبب تعذّر إعادة التشغيل كما يرسله الخادم (rb_reason — نصّه العربيّ) ⇒ بلغة التطبيق؛ نصٌّ لا نعرفه يُعرض كما وصل.
+String crRbReasonText(String? s) => switch ((s ?? '').trim()) {
+      'لا طريق VPN لأجهزة صفحتك' => tl('لا طريق VPN لأجهزة صفحتك'),
+      'لا عنوان لجهازه' => tl('لا عنوان لجهازه'),
+      'نوع جهازه غير مدعومٍ بعد' => tl('نوع جهازه غير مدعومٍ بعد'),
+      'جهازه لم يردّ عبر الـVPN' => tl('جهازه لم يردّ عبر الـVPN'),
+      'منفذ الدخول (SSH) مغلقٌ على جهازه' => tl('منفذ الدخول (SSH) مغلقٌ على جهازه'),
+      'يوزر جهازه أو كلمة سرّه غير صحيحة' => tl('يوزر جهازه أو كلمة سرّه غير صحيحة'),
+      'إعادة التشغيل غير مفتوحةٍ لصفحتك' => tl('إعادة التشغيل غير مفتوحةٍ لصفحتك'),
+      '' || 'تعذّر الأمر على جهازه' => tl('تعذّر الأمر على جهازه'),
+      final other => other,
+    };
+
+/// لماذا لا تُتاح «إعادة تشغيل الجهاز» لهذا المشترك الآن (reboot.why من الخادم) ⇒ بلغة التطبيق.
+String crRebootWhyText(String? s) => switch ((s ?? '').trim()) {
+      'إعادة تشغيل الأجهزة غير متاحةٍ على الخادم الآن' => tl('إعادة تشغيل الأجهزة غير متاحةٍ على الخادم الآن'),
+      'يوزر جهازه أو كلمة سرّه غير صحيحة — صحّحها من «اعتمادات الأجهزة»' => tl('يوزر جهازه أو كلمة سرّه غير صحيحة — صحّحها من «اعتمادات الأجهزة»'),
+      'جهازه لم يردّ عبر الـVPN بآخر فحص' => tl('جهازه لم يردّ عبر الـVPN بآخر فحص'),
+      '' ||
+      'لم يصل الخادم جهازه عبر الـVPN بعد — اربط VPN لصفحتك، أو جهازه ليس يوبيكويتي' =>
+        tl('لم يصل الخادم جهازه عبر الـVPN بعد — اربط VPN لصفحتك، أو جهازه ليس يوبيكويتي'),
+      final other => other,
+    };
+
+/// نصّ النتيجة (يُترجم بالتطبيق — الخادم يرسل رمزها والأرقام). [action] = ما فُعل فعلاً: session · reboot · session_fb (طُلبت إعادة
+/// التشغيل فتعذّرت ⇒ فُصلت الجلسة بدلها، و[rbReason] سببها).
+String crOutcomeText(String? outcome, {int? backS, String? detail, String action = kCrActSession, String? rbReason}) {
+  if (action == 'session_fb' && outcome != null && outcome != 'running') {
+    return tl('{0} — بفصل الجلسة (تعذّرت إعادة تشغيل جهازه: {1})', [crOutcomeText(outcome, backS: backS, detail: detail), crRbReasonText(rbReason)]);
+  }
+  if (action == kCrActReboot) {
+    switch (outcome) {
+      case 'done':
+        return backS == null ? tl('تمّ — أُعيد تشغيل جهازه ورجع متّصلاً') : tl('تمّ — أُعيد تشغيل جهازه ورجع متّصلاً خلال {0}', [crBackText(backS)]);
+      case 'not_back':
+        return tl('أُعيد تشغيل جهازه ولم يرجع متّصلاً خلال عشر دقائق — افحص جهازه');
+      case 'not_dropped':
+        return tl('أُرسل أمر إعادة التشغيل ولم تسقط الجلسة — ما زال متّصلاً بجلسته نفسها');
+      case 'running':
+        return tl('جارٍ إعادة تشغيل الجهاز…');
+    }
+  }
+  return _crSessionText(outcome, backS: backS, detail: detail);
+}
+
+String _crSessionText(String? outcome, {int? backS, String? detail}) => switch (outcome) {
       'done' => backS == null ? tl('تمّ — رجع متّصلاً') : tl('تمّ — رجع متّصلاً خلال {0}', [crBackText(backS)]),
       'not_back' => tl('فُصلت جلسته ولم يرجع متّصلاً خلال ستّ دقائق — افحص جهازه'),
       'not_dropped' => tl('أُرسل أمر الفصل ولم تسقط الجلسة — ما زال متّصلاً بجلسته نفسها'),
@@ -61,6 +111,9 @@ String crOutcomeText(String? outcome, {int? backS, String? detail}) => switch (o
 bool crOutcomeGood(String? o) => o == 'done';
 bool crOutcomeNeutral(String? o) => o == 'not_online' || o == 'postponed' || o == 'running' || o == 'missed' || o == 'paused';
 
+/// إجراءٌ معروف من الخادم، وإلّا «فصل الجلسة» (الخادم الأقدم لا يرسله).
+String _crAct(Object? v) => v == kCrActReboot ? kCrActReboot : kCrActSession;
+
 DateTime? _date(Object? v) => v is String && v.isNotEmpty ? DateTime.tryParse(v)?.toLocal() : null;
 int? _int(Object? v) => v is num ? v.round() : (v is String ? int.tryParse(v) : null);
 
@@ -77,6 +130,7 @@ class CrRule {
     this.lastAt,
     this.lastOutcome,
     this.lastBackS,
+    this.action = kCrActSession,
   });
 
   final String idx;
@@ -91,6 +145,11 @@ class CrRule {
   final String? lastOutcome;
   final int? lastBackS;
 
+  /// ما يُفعل بالموعد: [kCrActSession] أو [kCrActReboot].
+  final String action;
+
+  bool get reboots => action == kCrActReboot;
+
   factory CrRule.fromJson(Map<String, dynamic> j) => CrRule(
         idx: '${j['idx'] ?? ''}',
         name: j['name'] is String ? j['name'] as String : null,
@@ -103,11 +162,23 @@ class CrRule {
         lastAt: _date(j['last_at']),
         lastOutcome: j['last_outcome'] is String ? j['last_outcome'] as String : null,
         lastBackS: _int(j['last_back_s']),
+        action: _crAct(j['action']),
       );
 }
 
 class CrRun {
-  const CrRun({required this.id, required this.kind, this.startedAt, this.endedAt, required this.outcome, this.backS, this.detail, this.by});
+  const CrRun({
+    required this.id,
+    required this.kind,
+    this.startedAt,
+    this.endedAt,
+    required this.outcome,
+    this.backS,
+    this.detail,
+    this.by,
+    this.action = kCrActSession,
+    this.rbReason,
+  });
   final String id;
   final String kind;
   final DateTime? startedAt;
@@ -117,8 +188,12 @@ class CrRun {
   final String? detail;
   final String? by;
 
+  /// ما فُعل فعلاً: session · reboot · session_fb (تعذّرت الإعادة ⇒ فُصلت الجلسة، [rbReason] سببها).
+  final String action;
+  final String? rbReason;
+
   bool get done => outcome != 'running';
-  String get text => crOutcomeText(outcome, backS: backS, detail: detail);
+  String get text => crOutcomeText(outcome, backS: backS, detail: detail, action: action, rbReason: rbReason);
 
   factory CrRun.fromJson(Map<String, dynamic> j) => CrRun(
         id: '${j['id'] ?? ''}',
@@ -129,7 +204,30 @@ class CrRun {
         backS: _int(j['back_s']),
         detail: j['detail'] is String ? j['detail'] as String : null,
         by: j['by'] is String ? j['by'] as String : null,
+        action: j['action'] == 'session_fb' ? 'session_fb' : _crAct(j['action']),
+        rbReason: j['rb_reason'] is String ? j['rb_reason'] as String : null,
       );
+}
+
+/// «إعادة تشغيل الجهاز» لهذا المشترك (reboot من الخادم): [on] المفتاح مفتوحٌ للصفحة ⇒ يظهر الخيار؛ [allowed] للموظّف صلاحيّة
+/// «إدارة الأجهزة» (بلاها مقفلٌ بمكانه)؛ [available] جهازه يوبيكويتي وصله الخادم عبر الـVPN، وإلّا [why] السبب.
+class CrReboot {
+  const CrReboot({required this.on, this.allowed = false, this.available = false, this.why});
+  static const off = CrReboot(on: false);
+  final bool on;
+  final bool allowed;
+  final bool available;
+  final String? why;
+
+  factory CrReboot.fromJson(Object? j) {
+    if (j is! Map || j['on'] != true) return off;
+    return CrReboot(
+      on: true,
+      allowed: j['allowed'] == true,
+      available: j['available'] == true,
+      why: j['why'] is String ? j['why'] as String : null,
+    );
+  }
 }
 
 /// حال الميزة للصفحة + قاعدة هذا المشترك وآخر تنفيذاته.
@@ -143,6 +241,7 @@ class CrState {
     this.rule,
     this.runs = const [],
     this.running = false,
+    this.reboot = CrReboot.off,
   });
   final bool enabled;
   final bool frozen;
@@ -152,8 +251,21 @@ class CrState {
   final CrRule? rule;
   final List<CrRun> runs;
   final bool running;
+  final CrReboot reboot;
 
   bool get usable => enabled && supported;
+
+  /// الحال نفسها بقاعدةٍ وتنفيذاتٍ بعد الورقة (لا يُفقد حقلٌ عند إعادة بنائها).
+  CrState withRule(CrRule? rule, List<CrRun> runs) => CrState(
+        enabled: enabled,
+        frozen: frozen,
+        supported: supported,
+        reason: reason,
+        everyMax: everyMax,
+        rule: rule,
+        runs: runs,
+        reboot: reboot,
+      );
 
   factory CrState.fromJson(Map<String, dynamic>? j, String idx) {
     final m = j ?? const <String, dynamic>{};
@@ -172,8 +284,13 @@ class CrState {
       reason: m['reason'] is String ? m['reason'] as String : null,
       everyMax: _int(m['every_max']) ?? 30,
       rule: rule,
-      runs: [if (runs is List) for (final r in runs) if (r is Map) CrRun.fromJson(Map<String, dynamic>.from(r))],
+      runs: [
+        if (runs is List)
+          for (final r in runs)
+            if (r is Map) CrRun.fromJson(Map<String, dynamic>.from(r))
+      ],
       running: m['running'] == true,
+      reboot: CrReboot.fromJson(m['reboot']),
     );
   }
 }
@@ -214,10 +331,12 @@ class ConnRefreshApi {
     return CrResult<T>(ok: false, message: fallback);
   }
 
-  static Future<CrResult<CrState>> load(String idx) async {
+  /// [username] تلميحٌ للخادم لحال جهازه (لمشتركٍ بلا قاعدةٍ بعد) ⇒ «إعادة تشغيل الجهاز» متاحة له أم لا.
+  static Future<CrResult<CrState>> load(String idx, {String? username}) async {
     final fb = tl('تعذّرت قراءة تحديث الاتصال — أعد المحاولة');
+    final u = (username ?? '').trim();
     try {
-      final r = await ApiClient.dio.get<Map<String, dynamic>>(_base, queryParameters: {'idx': idx});
+      final r = await ApiClient.dio.get<Map<String, dynamic>>(_base, queryParameters: {'idx': idx, if (u.isNotEmpty) 'username': u});
       final no = _refused<CrState>(r, fb);
       if (no != null) return no;
       return CrResult(ok: true, data: CrState.fromJson(r.data, idx));
@@ -226,11 +345,12 @@ class ConnRefreshApi {
     }
   }
 
-  static Future<CrResult<CrRule>> save(String idx, {required String time, required int everyDays, bool enabled = true}) async {
+  /// [action] null ⇒ لا يُرسل (الخادم يُبقي إجراء القاعدة المحفوظ — الموظّف بلا «إدارة الأجهزة» يعدّل الوقت وحده).
+  static Future<CrResult<CrRule>> save(String idx, {required String time, required int everyDays, bool enabled = true, String? action}) async {
     final fb = tl('تعذّر الحفظ — أعد المحاولة');
     try {
       final r = await ApiClient.dio.put<Map<String, dynamic>>('$_base/${Uri.encodeComponent(idx)}',
-          data: {'time': time, 'every_days': everyDays, 'enabled': enabled});
+          data: {'time': time, 'every_days': everyDays, 'enabled': enabled, if (action != null) 'action': action});
       final no = _refused<CrRule>(r, fb);
       if (no != null) return no;
       final rule = r.data?['rule'];
@@ -264,11 +384,12 @@ class ConnRefreshApi {
     }
   }
 
-  /// «جرّب الآن» ⇒ رقم التنفيذ (النتيجة من [run]).
-  static Future<CrResult<String>> runNow(String idx) async {
+  /// «جرّب الآن» ⇒ رقم التنفيذ (النتيجة من [run]). [action] null ⇒ إجراء القاعدة المحفوظ (وبلا قاعدةٍ «فصل الجلسة»).
+  static Future<CrResult<String>> runNow(String idx, {String? action}) async {
     final fb = tl('تعذّر التنفيذ الآن — أعد المحاولة');
     try {
-      final r = await ApiClient.dio.post<Map<String, dynamic>>('$_base/${Uri.encodeComponent(idx)}/run', data: const <String, dynamic>{});
+      final r = await ApiClient.dio
+          .post<Map<String, dynamic>>('$_base/${Uri.encodeComponent(idx)}/run', data: <String, dynamic>{if (action != null) 'action': action});
       final no = _refused<String>(r, fb);
       if (no != null) return no;
       final id = r.data?['run_id'];
