@@ -142,6 +142,23 @@ class _ExtendSheetState extends State<_ExtendSheet> {
     });
   }
 
+  /// الصفّ هو الباقة المختارة؟ برقمها لا بهويّة الكائن: صفوف القائمة تُبنى من جديد بكلّ build (`cast` غلافٌ جديدٌ كلّ مرّة) فالمقارنة
+  /// بالهويّة لم تصدق أبداً ⇒ زرّ الاختيار لا يظهر مختاراً وإن اختير (المالك ١٤ ديسمبر: «كانما ميكدر يختار او النظام ميطلع مختاره»).
+  /// بلا رقمٍ للطرفين ⇒ المحتوى نفسه.
+  bool _isSelectedPkg(Map<String, dynamic> p) {
+    final sel = _selectedPkg;
+    if (sel == null) return false;
+    if (identical(sel, p)) return true;
+    final a = sel['id']?.toString() ?? '';
+    final b = p['id']?.toString() ?? '';
+    if (a.isNotEmpty && b.isNotEmpty) return a == b;
+    if (sel.length != p.length) return false;
+    for (final e in sel.entries) {
+      if (!p.containsKey(e.key) || p[e.key] != e.value) return false;
+    }
+    return true;
+  }
+
   num _read(Map<String, dynamic>? m, String key) {
     final v = m?[key];
     if (v == null) return 0;
@@ -460,8 +477,9 @@ class _ExtendSheetState extends State<_ExtendSheet> {
                 for (var i = 0; i < list.length; i++) ...[
                   if (i > 0) Divider(height: 1, color: AppColors.divider),
                   _PackageRow(
+                    key: ValueKey('extend-pkg-${list[i]['id'] ?? i}'),
                     pkg: list[i],
-                    selected: _selectedPkg == list[i],
+                    selected: _isSelectedPkg(list[i]),
                     // المدّة بلا كلفة و«دايني»: «0 د.ع» بجانبها تضلّل — الاسم يقول ما هي.
                     showPrice: !_freeMode,
                     onTap: () => setState(() => _selectedPkg = list[i]),
@@ -630,6 +648,7 @@ class _ExtendSheetState extends State<_ExtendSheet> {
 /// + السعر. الأزرق `#3B82F6` القديم استُبدل بالبراند.
 class _PackageRow extends StatelessWidget {
   const _PackageRow({
+    super.key,
     required this.pkg,
     required this.selected,
     required this.onTap,
