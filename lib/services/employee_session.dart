@@ -159,13 +159,15 @@ class EmployeeSession {
     } catch (e) {
       if (kDebugMode) debugPrint('EmployeeSession.write: $e');
     }
-    // شريط الشركة: شركة المدير الأب (الكود من معرّفه `earthlink:<idx>`).
+    // شريط الشركة: شركة المدير الأب (الكود من معرّفه `earthlink:<idx>`)، واسمها من الدليل كما يقوله الخادم (١٤ ديسمبر —
+    // كان يُكتب الرمز الداخليّ «uniquefi» لصفحات spicywifi). بلا اسم (خادمٌ أقدم) ⇒ التقدير كما كان، و`/me` يصحّحه.
     await ActiveCompany.saveFromLogin(
       sasUrl: '',
       adminId: s.adminId,
       loginUsername: username,
       adminUsername: s.adminUsername,
       isEmployee: true,
+      label: s.companyLabel,
     );
     // فوراً لا بعد `/api/auth/me`: «قوائم أخرى» تُبنى بشاشات مزوّد الأب من أوّل إطار — ما قاله ردّ الدخول (ايرث لنك، فايبر اكس،
     // أو شركةٌ مُضافة باسمها)، وخادمٌ أقدم بلاه ⇒ ايرث لنك كما كان (و`/me` بعده يصحّحه).

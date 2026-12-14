@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../api/company_route.dart';
 import '../api/employees_api.dart';
+import 'active_company.dart';
 
 /// عنوان موحّد للتحقّق من صلاحيات العامل الحالي (admin أو employee).
 ///
@@ -177,6 +178,12 @@ class PermissionsService {
         if (kDebugMode) debugPrint('PermissionsService.pages: $e');
       }
       await _saveEmployee(me.permissions!, hidden: me.hidden);
+      // ١٤ ديسمبر — «اسم شركة الموظّف»: اسم الدليل لشركة صفحته بدل رمزها الداخليّ (جلسةٌ دخلت قبل الحقل تُصحَّح هنا).
+      try {
+        await ActiveCompany.applyEmployeeLabel(me.companyLabel, adminId: me.adminId);
+      } catch (e) {
+        if (kDebugMode) debugPrint('PermissionsService.companyLabel: $e');
+      }
     } else {
       // admin = full access
       await _clearEmployee();

@@ -975,8 +975,13 @@ class CurrentIdentity {
     this.pages = const [],
     this.scopes = const [],
     this.hidden = const {},
+    this.companyLabel,
   });
   final bool isEmployee;
+
+  /// ١٤ ديسمبر — «اسم شركة الموظّف»: اسم شركة صفحته من دليل المالك (`company_label`) — يصحّح سطر الشركة لجلسةٍ دخلت قبل
+  /// الحقل (كانت تكتب الرمز الداخليّ «uniquefi»). null = خادمٌ أقدم، أو ليس موظّفاً، أو صفحةٌ بلا اسمٍ بالدليل.
+  final String? companyLabel;
 
   /// ٢ ديسمبر — «تابع لأكثر من مدير فرعي»: مدراؤه (اثنان فأكثر)، وإلّا [].
   final List<EmployeeScopeRef> scopes;
@@ -1011,7 +1016,14 @@ class CurrentIdentity {
       pages: EmployeePageRef.listFrom(j['pages']),
       scopes: EmployeeScopeRef.listFrom(j['scopes']),
       hidden: hiddenFrom(j['hidden']),
+      companyLabel: _labelFrom(j['company_label']),
     );
+  }
+
+  static String? _labelFrom(Object? raw) {
+    if (raw is! String) return null;
+    final s = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return s.isEmpty ? null : s;
   }
 }
 

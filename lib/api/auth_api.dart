@@ -31,11 +31,16 @@ class LoginSuccess extends LoginResult {
     this.sessionProof,
     this.provider,
     this.providerLabel,
+    this.companyLabel,
   });
 
   /// مزوّد جلسة الموظّف كما يقوله ردّ `employee-login` (`earthlink`، `fiberx`، أو اسم شركةٍ مُضافة) واسمها — null لغيره.
   final String? provider;
   final String? providerLabel;
+
+  /// ١٤ ديسمبر — «اسم شركة الموظّف»: اسم شركة صفحة مديره من دليل المالك (`user.company_label`) — يُكتب أعلى شاشته بدل رمز
+  /// الصفحة الداخليّ («uniquefi» لصفحات spicywifi). null = خادمٌ أقدم أو صفحةٌ بلا اسمٍ بالدليل (يبقى التقدير كما كان).
+  final String? companyLabel;
 
   final String token;
   final String adminId;
@@ -582,8 +587,16 @@ class AuthApi {
         // مزوّد الأب (ايرث لنك، فايبر اكس، أو شركةٌ مُضافة — ٣٠ أكتوبر) واسمه: «قوائم أخرى» تُبنى عليه من أوّل إطار.
         provider: (user['provider'] ?? '').toString().trim().isEmpty ? null : user['provider'].toString().trim(),
         providerLabel: (user['providerLabel'] ?? '').toString().trim().isEmpty ? null : user['providerLabel'].toString().trim(),
+        companyLabel: companyLabelFrom(user['company_label']),
       );
     }
+  }
+
+  /// `company_label` من الخادم ⇒ نصٌّ بلا مسافاتٍ زائدة، أو null (غائب/فارغ/ليس نصّاً).
+  static String? companyLabelFrom(Object? raw) {
+    if (raw is! String) return null;
+    final s = raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return s.isEmpty ? null : s;
   }
 
   /// POST /api/auth/employee-logout — خروج موظّف ايرث لنك يُنهي جلسته على

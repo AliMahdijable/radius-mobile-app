@@ -293,6 +293,19 @@ class ActiveCompany {
     }
   }
 
+  /// ١٤ ديسمبر — «اسم شركة الموظّف»: الموظّف بلا «شركاتي» فلا يحسم [resolveLabel] اسمه، وكان السطر يكتب رمز الصفحة
+  /// الداخليّ («uniquefi» لصفحات spicywifi). [label] اسم الدليل كما يقوله الخادم (`company_label` بردّ `/api/v2/employees/me`)
+  /// لصفحة [adminId]. يُطبَّق على جلسة موظّفٍ وحدها، ولشركة الجلسة نفسها (الكود من [adminId] = كود الجلسة)، وحين يختلف فقط.
+  static Future<void> applyEmployeeLabel(String? label, {String? adminId}) async {
+    final info = _current.value;
+    final name = label?.trim() ?? '';
+    if (info == null || !info.isEmployee || name.isEmpty) return;
+    final code = codeFromAdminId(adminId ?? '');
+    if (code.isNotEmpty && info.sasCode.isNotEmpty && code != info.sasCode) return;
+    if (info.resolved && info.label == name) return;
+    await _save(info.copyWith(label: name, resolved: true));
+  }
+
   /// الاسم يتبع الساس (اسم الدليل لكوده)، فيكفي تطابق الساس — بالكود أو
   /// بالمضيف — ويُفضَّل صفّ اليوزر نفسه.
   static LinkedCompany? _match(List<LinkedCompany> items, ActiveCompanyInfo info) {
