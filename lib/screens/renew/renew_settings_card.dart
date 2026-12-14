@@ -13,7 +13,7 @@ import '../../widgets/merged_section.dart';
 import '../../services/pay_qr.dart' show PayQrPicker;
 import 'pay_qr_field.dart';
 import 'renew_requests_screen.dart';
-import 'renew_widgets.dart' show renewMonthsLabel;
+import 'renew_widgets.dart' show renewMonthsLabel, renewDueLabel;
 import '../../services/merged_text.dart';
 import 'package:rad_mysvcs/core/i18n/tl.dart';
 
@@ -97,9 +97,9 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
   }
 
   Future<void> _save({bool? enabled, bool? debtEnabled, bool? creditEnabled, bool creditFollow = false, bool? creditBlock, bool setCreditMax = false,
-      int? creditMax, bool setCreditFee = false, int? creditFee}) async {
+      int? creditMax, bool setCreditDueMax = false, int? creditDueMax, bool setCreditFee = false, int? creditFee}) async {
     setState(() => _busy = true);
-    final creditOpt = creditBlock != null || setCreditMax;
+    final creditOpt = creditBlock != null || setCreditMax || setCreditDueMax;
     final r = enabled != null
         ? await RenewRequestsApi.saveSettings(enabled: enabled)
         : debtEnabled != null
@@ -110,7 +110,12 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
             : creditEnabled != null
                 ? await RenewRequestsApi.saveSettings(creditEnabled: creditEnabled)
                 : creditOpt
-                    ? await RenewRequestsApi.saveSettings(creditBlockDebtors: creditBlock, setCreditMax: setCreditMax, creditMaxMonths: creditMax)
+                    ? await RenewRequestsApi.saveSettings(
+                        creditBlockDebtors: creditBlock,
+                        setCreditMax: setCreditMax,
+                        creditMaxMonths: creditMax,
+                        setCreditDueMax: setCreditDueMax,
+                        creditDueMax: creditDueMax)
                     : setCreditFee
                         ? await RenewRequestsApi.saveSettings(setCreditFee: true, creditFee: creditFee)
                         : await RenewRequestsApi.saveSettings(
@@ -136,6 +141,7 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
           creditEnabled: s.creditEnabled,
           creditBlockDebtors: s.creditBlockDebtors,
           creditMaxMonths: s.creditMaxMonths,
+          creditDueMax: s.creditDueMax,
           // «زيادة الآجل»: الحفظ يردّ credit_fee_available حين يملكه — وإلّا يبقى كما قُرئ
           creditFeeAvailable: s.creditFeeAvailable || (_a?.creditFeeAvailable ?? false),
           creditFee: s.creditFee,
@@ -167,6 +173,10 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                   ? (creditBlock ? tl('الآجل الآن لمن لا دين عليه فقط') : tl('الآجل لكلّ مشتركيك'))
               : setCreditMax
                   ? (creditMax == null ? tl('بلا حدٍّ لمدّة الآجل') : tl('أقصى مدّة بالآجل: {0}', [renewMonthsLabel(creditMax)]))
+              : setCreditDueMax
+                  ? (creditDueMax == null
+                      ? tl('بلا موعد — لا يُسأل المشترك عن موعد التسديد')
+                      : tl('أقصى مدّة للتسديد: {0}', [renewDueLabel(creditDueMax)]))
               : setCreditFee
                   ? (creditFee == null
                       ? tl('بلا زيادة — الآجل بسعر النقد')
@@ -502,6 +512,30 @@ class _RenewSettingsCardState extends State<RenewSettingsCard> {
                         label: Text(m == null ? tl('بلا حدّ') : renewMonthsLabel(m)),
                         selected: a.creditMaxMonths == m,
                         onSelected: edit && a.creditMaxMonths != m ? (_) => _save(setCreditMax: true, creditMax: m) : null,
+                      ),
+                  ]),
+                  // «أقصى مدّة للتسديد» (١٤ ديسمبر — المالك: «تمام ابدي بالاقتراح، بلا موعد افتراضي»): المشترك يختار متى يسدّد طلبه
+                  // بالآجل حتى هذه المدّة، وإن لم يسدّد بالموعد يتوقّف اشتراكه — «بلا موعد» (الافتراضيّ) = لا يُسأل كما كان
+                  const SizedBox(height: Sp.md),
+                  Text(tl('أقصى مدّة للتسديد'), key: const ValueKey('renew-credit-due-title'),
+                      style: AppType.label(color: AppColors.textHi).copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                    a.creditDueMax == null
+                        ? tl('بلا موعد — لا يُسأل المشترك، وتحدّد الموعد أنت عند التفعيل إن شئت')
+                        : tl('يختار المشترك متى يسدّد خلال {0} من التفعيل، وإن لم يسدّد بالموعد يتوقّف اشتراكه ويرجع وحده حين يسدّد',
+                            [renewDueLabel(a.creditDueMax!)]),
+                    key: const ValueKey('renew-credit-due-desc'),
+                    style: AppType.micro(color: AppColors.textMid),
+                  ),
+                  const SizedBox(height: Sp.xs),
+                  Wrap(spacing: Sp.xs, runSpacing: Sp.xs, children: [
+                    for (final d in const <int?>[null, ...kRenewDueMaxChoices])
+                      ChoiceChip(
+                        key: ValueKey('renew-credit-due-${d ?? 'none'}'),
+                        label: Text(d == null ? tl('بلا موعد') : renewDueLabel(d)),
+                        selected: a.creditDueMax == d,
+                        onSelected: edit && a.creditDueMax != d ? (_) => _save(setCreditDueMax: true, creditDueMax: d) : null,
                       ),
                   ]),
                 ]),

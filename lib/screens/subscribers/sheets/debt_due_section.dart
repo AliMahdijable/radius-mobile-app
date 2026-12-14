@@ -228,7 +228,7 @@ class DebtDueSection extends StatelessWidget {
                       enabled: enabled,
                       onTap: c.pickNone,
                     ),
-                    for (final d in relative ? c.chipDays : c.info.presets)
+                    for (final d in c.chipDays)
                       SheetQuickChip(
                         key: ValueKey('debt-due-preset-$d'),
                         label: duePresetLabel(d),

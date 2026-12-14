@@ -56,6 +56,7 @@ class RenewRequest {
     this.paidAmount,
     this.ai,
     this.creditFee,
+    this.dueDays,
   });
 
   /// «زيادة الآجل» (٩ ديسمبر): الزيادة لكلّ شهر التي رآها المشترك وقت طلبه «بالآجل» — داخل [amount] أصلاً؛ null = بلا زيادة.
@@ -71,6 +72,10 @@ class RenewRequest {
 
   /// التسديد: دينه وقت الطلب، والمبلغ المسجَّل فعلاً حين كُشف التسديد.
   final int? debtBefore;
+
+  /// «موعد التسديد بالآجل» (١٤ ديسمبر): ما اختاره المشترك لطلبه بالآجل — أيّامٌ بعد التفعيل؛ null = لم يُسأل (نسخةٌ قديمة أو
+  /// «بلا موعد» عند الوكيل). يُختار سلفاً بنافذة «تفعيل الآن» والوكيل يغيّره أو يشيله.
+  final int? dueDays;
   final int? paidAmount;
   bool get isDebt => kind == 'debt';
 
@@ -154,6 +159,7 @@ class RenewRequest {
       paidAmount: _int(j['paid_amount']),
       ai: RenewAi.fromJson(j['ai']),
       creditFee: (_int(j['credit_fee']) ?? 0) > 0 ? _int(j['credit_fee']) : null,
+      dueDays: (_int(j['due_days']) ?? 0) > 0 && _int(j['due_days'])! <= 90 ? _int(j['due_days']) : null,
     );
   }
 }
@@ -354,6 +360,9 @@ typedef RenewExecReply = ({
 });
 
 /// ما يملكه المستخدم من الميزة — يُقرأ لكلّ مستخدمٍ للحساب (الموظّف بلا صلاحيّة يرى القسم مقفلاً لا مخفيّاً).
+/// «أقصى مدّة للتسديد» (١٤ ديسمبر): ما يختاره الوكيل حدّاً لموعد تسديد طلب المشترك بالآجل (أيّامٌ بعد التفعيل) — كالخادم.
+const kRenewDueMaxChoices = <int>[1, 2, 3, 5, 7, 10, 14, 30];
+
 class RenewAccess {
   const RenewAccess({
     required this.available,
@@ -370,6 +379,7 @@ class RenewAccess {
     this.creditEnabled = false,
     this.creditBlockDebtors = false,
     this.creditMaxMonths,
+    this.creditDueMax,
     this.creditFeeAvailable = false,
     this.creditFee,
     this.creditOwn = false,
@@ -415,6 +425,9 @@ class RenewAccess {
   final bool creditBlockDebtors;
   final int? creditMaxMonths;
 
+  /// «أقصى مدّة للتسديد» (١٤ ديسمبر): المشترك يختار متى يسدّد طلبه بالآجل حتى هذه الأيّام — null = «بلا موعد» (الافتراضيّ: لا يُسأل).
+  final int? creditDueMax;
+
   /// «زيادة الآجل» (٩ ديسمبر — server/creditFee.js): مفتاح credit_fee مفتوحٌ للحساب ⇒ الإعداد بالبطاقة؛ والمبلغ لكلّ شهر (null = بلا
   /// زيادة). يسري على كلّ تفعيلٍ يبقى فيه دين (آجل أو جزئي) — مستقلٌّ عن «طلب التجديد من التطبيق». غيابهما = كما كان.
   final bool creditFeeAvailable;
@@ -451,6 +464,7 @@ class RenewAccess {
         creditEnabled: j['credit_enabled'] == true,
         creditBlockDebtors: j['credit_block_debtors'] == true,
         creditMaxMonths: const {1, 2, 3, 6}.contains(_int(j['credit_max_months'])) ? _int(j['credit_max_months']) : null,
+        creditDueMax: kRenewDueMaxChoices.contains(_int(j['credit_due_max'])) ? _int(j['credit_due_max']) : null,
         creditFeeAvailable: j['credit_fee_available'] == true,
         creditFee: (_int(j['credit_fee']) ?? 0) > 0 ? _int(j['credit_fee']) : null,
         creditOwn: j['credit_own'] == true,
@@ -675,6 +689,9 @@ class RenewRequestsApi {
     /// «أقصى مدّة بالآجل»: [setCreditMax] = يُرسل (و[creditMaxMonths] null = بلا حدّ).
     bool setCreditMax = false,
     int? creditMaxMonths,
+    /// «أقصى مدّة للتسديد» (١٤ ديسمبر): [setCreditDueMax] = يُرسل (و[creditDueMax] null = «بلا موعد»).
+    bool setCreditDueMax = false,
+    int? creditDueMax,
     /// «زيادة الآجل»: [setCreditFee] = يُرسل (و[creditFee] null = بلا زيادة).
     bool setCreditFee = false,
     int? creditFee,
@@ -687,6 +704,7 @@ class RenewRequestsApi {
         if (creditFollow) 'credit_enabled': null else if (creditEnabled != null) 'credit_enabled': creditEnabled,
         if (creditBlockDebtors != null) 'credit_block_debtors': creditBlockDebtors,
         if (setCreditMax) 'credit_max_months': creditMaxMonths,
+        if (setCreditDueMax) 'credit_due_max': creditDueMax,
         if (setCreditFee) 'credit_fee': creditFee,
         if (zaincash != null) 'zaincash': zaincash,
         if (master != null) 'master': master,

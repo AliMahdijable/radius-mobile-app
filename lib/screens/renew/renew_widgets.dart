@@ -45,6 +45,9 @@ import 'package:rad_mysvcs/core/i18n/tl.dart';
 
 String renewMonthsLabel(int? n) => n == 1 ? tl('شهر') : n == 2 ? tl('شهرين') : (n == null ? '' : tl('{0} أشهر', [n]));
 
+/// «موعد التسديد بالآجل» (١٤ ديسمبر): «يوم» · «يومين» · «3 أيام» · «أسبوع» · «10 أيام» · «أسبوعين» · «شهر».
+String renewDueLabel(int d) => switch (d) { 7 => tl('أسبوع'), 14 => tl('أسبوعين'), 30 => tl('شهر'), _ => arDays(d) };
+
 String renewPayLabel(String? m) => switch (m) {
       'zaincash' => tl('زين كاش'),
       'master' => tl('ماستر'),
@@ -432,6 +435,8 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         idx: r.subscriberIdx,
         username: r.username ?? '',
         enabled: widget.companyKey == null && widget.readOnlyCompany == null,
+        // «موعد التسديد بالآجل» (١٤ ديسمبر): ما اختاره المشترك مختارٌ سلفاً (null ⇒ «بلا موعد» كما كان)
+        initialDays: r.isCredit ? r.dueDays : null,
       );
   bool _dueApplies(RenewCheck? c) => c != null && !c.isDebt && c.payType == 'non-cash';
 
@@ -973,6 +978,11 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
         // «موعد التسديد» لطلبٍ «بالآجل» يُفعَّل ديناً (١٤ ديسمبر) — قبل «تفعيل الآن»
         if (_dueApplies(c) && c.canRun) ...[
           const SizedBox(height: Sp.md),
+          if (r.isCredit && r.dueDays != null) ...[
+            Text(tl('اختاره المشترك: {0} من التفعيل — يمكنك تغييره', [renewDueLabel(r.dueDays!)]),
+                key: const ValueKey('renew-exec-due-chosen'), style: AppType.micro(color: AppColors.brand).copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(height: Sp.xs),
+          ],
           DebtDueSection(key: const ValueKey('renew-exec-due'), controller: _dueFor(r), enabled: _busy == null),
         ],
       ]);
@@ -1137,6 +1147,19 @@ class _RenewRequestDetailsState extends State<RenewRequestDetails> {
                   : tl('لا دين عليه وقت الطلب'),
           style: AppType.muted(color: AppColors.textMid),
         ),
+      ],
+      // «موعد التسديد بالآجل» (١٤ ديسمبر): ما اختاره المشترك — يُختار سلفاً بنافذة «تفعيل الآن» والوكيل يغيّره أو يشيله
+      if (r.isCredit && r.dueDays != null) ...[
+        const SizedBox(height: Sp.xs),
+        Row(children: [
+          Icon(LucideIcons.calendarClock300, size: 16, color: AppColors.brand),
+          const SizedBox(width: Sp.xs),
+          Expanded(
+            child: Text(tl('اختار أن يسدّد خلال {0} من التفعيل', [renewDueLabel(r.dueDays!)]),
+                key: ValueKey('renew-credit-due-${r.id}'),
+                style: AppType.muted(color: AppColors.brand).copyWith(fontWeight: FontWeight.w600)),
+          ),
+        ]),
       ],
       if (r.isDebt && r.debtBefore != null) ...[
         const SizedBox(height: Sp.xs),
