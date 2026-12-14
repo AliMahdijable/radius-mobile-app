@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rad_mysvcs/api/device_reach.dart';
 import 'package:rad_mysvcs/api/network_devices_api.dart';
+import 'package:rad_mysvcs/core/net/device_net.dart';
 import 'package:rad_mysvcs/models/network_device.dart';
 import 'package:rad_mysvcs/screens/network_devices/device_check_text.dart';
 import 'package:rad_mysvcs/theme/colors.dart';
@@ -117,9 +118,16 @@ void main() {
   });
 
   group('الشاهد — ردودٌ تختلقها الشبكة لا تُحسب', () {
-    test('اتّصالٌ على منفذٍ ليس للويب ⇒ يُحسب بلا شاهد', () {
-      expect(DeviceReach.needsCanary(8291, PortReply.open), isFalse);
-      expect(DeviceReach.counts(8291, PortReply.open, null), isTrue);
+    test('🚨 اتّصالٌ على منفذٍ ليس للويب يُشهَد أيضاً (١٥ ديسمبر): لا يُحسب إن اتّصل الشاهد، ورفضُ الشاهد لا يختلق اتّصالاً', () {
+      expect(DeviceReach.needsCanary(22, PortReply.open), isTrue);
+      expect(DeviceReach.needsCanary(8291, PortReply.open), isTrue);
+      expect(DeviceReach.needsCanary(8291, PortReply.silent), isFalse);
+      expect(DeviceReach.counts(22, PortReply.open, PortReply.open), isFalse, reason: 'الشبكة تقبل :22 عن أيّ عنوان');
+      expect(DeviceReach.counts(22, PortReply.open, PortReply.silent), isTrue);
+      expect(DeviceReach.counts(8291, PortReply.open, PortReply.refused), isTrue, reason: 'جدارٌ يرفض المجهول لا يختلق اتّصالاً');
+      expect(DeviceReach.counts(8291, PortReply.open, null), isFalse, reason: 'لم يُسأل الشاهد ⇒ لا حكم');
+      // الويب كما كان حرفاً: الشاهد يجب أن يسكت
+      expect(DeviceReach.counts(80, PortReply.open, PortReply.refused), isFalse);
     });
     test('🚨 :80 «اتّصل» والشاهد اتّصل كذلك (وسيط الموبايل) ⇒ لا يُحسب؛ الشاهد صامت ⇒ يُحسب', () {
       expect(DeviceReach.counts(80, PortReply.open, PortReply.open), isFalse);
@@ -268,6 +276,67 @@ void main() {
       // والزرّ يمسحها: جهازٌ يحجب ping وواجهته تردّ.
       final c = await NetworkDevicesApi.checkDevice(_dev());
       expect([c.reachable, c.port], [true, 443]);
+    });
+  });
+
+  // ١٥ ديسمبر ٢٠٢٦ — بلاغ المالك: سكتر يوبيكويتي لوكيلٍ على آيفون خارج شبكته «يردّ ping» وصفحته لا تفتح. منفذه المسجّل ٢٢ (SSH):
+  // شبكة الموبايل قبلته لعنوانٍ خاصّ لا تصله، والشاهد كان يُسأل على منافذ الويب وحدها. هنا `_service` الحقيقيّ (لا debugService).
+  group('البلاغ — منفذ خدمةٍ غير الويب تختلقه الشبكة', () {
+    NetworkDevice sector() => _dev(brand: 'ubnt', protocol: 'api', port: 80, apiPort: 22, ip: '10.15.108.4');
+    late bool Function() vpnWas;
+    setUp(() {
+      NetworkDevicesApi.debugIcmpUsable = false; // آيفون: لا ping
+      vpnWas = DeviceNet.vpnOn;
+      DeviceNet.vpnOn = () => false;
+    });
+    tearDown(() => DeviceNet.vpnOn = vpnWas);
+
+    test('🚨 خارج الشبكة: :22 و:80 «يتّصلان» والشاهد يتّصل عليهما ⇒ «مفصول» لا «متّصل»، والزرّ لا يقول «يردّ»', () async {
+      net.device[22] = (PortReply.open, 49);
+      net.device[80] = (PortReply.open, 40);
+      net.canary[22] = PortReply.open;
+      net.canary[80] = PortReply.open;
+      final r = await NetworkDevicesApi.probeDevice(sector());
+      expect(r.status, 'offline');
+      final c = await NetworkDevicesApi.checkDevice(sector());
+      expect(c.reachable, isFalse);
+      expect(net.canaryAsked, contains(22));
+    });
+
+    test('على شبكة الوكيل: :22 يتّصل والشاهد صامت ⇒ «متّصل» بزمنه والخدمة تردّ', () async {
+      net.device[22] = (PortReply.open, 4);
+      final r = await NetworkDevicesApi.probeDevice(sector());
+      expect([r.status, r.responseMs, r.serviceOk], ['online', 4, true]);
+    });
+
+    test('شبكةٌ ترفض (RST) كلّ عنوانٍ مجهول: :22 الحقيقيّ يتّصل ⇒ «متّصل» (رفضُ الشاهد لا يُسقطه)', () async {
+      net.device[22] = (PortReply.open, 6);
+      net.canary[22] = PortReply.refused;
+      final r = await NetworkDevicesApi.probeDevice(sector());
+      expect([r.status, r.serviceOk], ['online', true]);
+    });
+
+    test('السرعة: الشاهد يُسأل مع الخدمة لا بعدها (أوّل اتّصالٍ هو الشاهد)', () async {
+      final order = <String>[];
+      DeviceReach.debugConnect = (host, port, timeout) async {
+        order.add(host == DeviceReach.canaryHost ? 'canary:$port' : 'device:$port');
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return (port: port, reply: host == DeviceReach.canaryHost ? PortReply.silent : PortReply.open, ms: 20);
+      };
+      final sw = Stopwatch()..start();
+      final r = await NetworkDevicesApi.probeDevice(sector());
+      expect(r.status, 'online');
+      expect(order.take(2), ['canary:22', 'device:22']);
+      expect(sw.elapsedMilliseconds, lessThan(38), reason: 'متوازيان (~20ms) لا متتاليان (~40ms)');
+    });
+
+    test('«وضع VPN»: الردّ من داخل النفق ⇒ لا شاهد ولا رفض', () async {
+      DeviceNet.vpnOn = () => true;
+      net.device[22] = (PortReply.open, 30);
+      net.canary[22] = PortReply.open;
+      final r = await NetworkDevicesApi.probeDevice(sector());
+      expect(r.status, 'online');
+      expect(net.canaryAsked, isEmpty);
     });
   });
 

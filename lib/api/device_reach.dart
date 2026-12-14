@@ -84,6 +84,9 @@ class DeviceCheck {
 /// • **منافذ الويب** ([webPorts]): وسيط الموبايل الشفّاف يقبل أيّ عنوانٍ على :80 (قيس من الماك على نقطة اتّصال الآيفون:
 ///   ‏192.0.2.1:80 «اتّصل» بـ23ms). • **الرفض (RST)**: قد يردّه جدارٌ بالطريق عن أيّ عنوان. كلاهما يُصدَّق بعد سؤال [canaryHost]
 ///   — عنوانٌ لا جهاز عليه — على المنفذ نفسه: إن سكت فالردّ من الجهاز، وإن ردّ فالشبكة تختلقه ولا يُحسب.
+/// • **الاتّصال على أيّ منفذٍ آخر** (١٥ ديسمبر ٢٠٢٦ — بلاغ المالك: سكتر وكيلٍ على آيفون خارج شبكته «يردّ» وصفحته لا تفتح):
+///   شبكة الموبايل قبلت منفذ ٢٢ (SSH) لعنوانٍ خاصّ لا تصله. يُسأل الشاهد عليه أيضاً، ولا يُحسب إن **اتّصل** الشاهد كذلك
+///   (رفضُ الشاهد أو سكوته لا يختلق اتّصالاً). الويب والرفض كما كانا حرفاً.
 ///
 /// ── ما لا يُطرق كثيراً ─────────────────────────────────────────────
 /// منافذ الدخول ([guarded]: SSH · Telnet · FTP · Winbox) تحميها قواعد «حماية التخمين» الشائعة في ميكروتك (اتّصالاتٌ جديدة خلال
@@ -183,13 +186,15 @@ class DeviceReach {
     return <int>{...own, ...genericPorts}.where((p) => !exclude.contains(p) && !(periodic && guarded.contains(p))).toList();
   }
 
-  /// يحتاج هذا الردّ شهادة [canaryHost]؟ اتّصالٌ على منفذ ويب، أو رفض.
-  static bool needsCanary(int port, PortReply reply) => reply == PortReply.refused || (reply == PortReply.open && webPorts.contains(port));
+  /// يحتاج هذا الردّ شهادة [canaryHost]؟ كلّ ردّ: اتّصالٌ على أيّ منفذ، أو رفض (١٥ ديسمبر — كان الويب والرفض وحدهما).
+  static bool needsCanary(int port, PortReply reply) => reply != PortReply.silent;
 
   /// هل يُثبت هذا الردّ أنّ **الجهاز** يردّ؟ [canary] = ردّ الشاهد على المنفذ نفسه (null = لم يُسأل).
+  /// الرفض واتّصال الويب: الشاهد يجب أن **يسكت** (كما كان). اتّصالٌ على غير الويب: يُرفض إن **اتّصل** الشاهد أيضاً.
   static bool counts(int port, PortReply reply, PortReply? canary) {
     if (reply == PortReply.silent) return false;
     if (!needsCanary(port, reply)) return true;
+    if (reply == PortReply.open && !webPorts.contains(port)) return canary != null && canary != PortReply.open;
     return canary == PortReply.silent;
   }
 
@@ -203,7 +208,7 @@ class DeviceReach {
     return f;
   }
 
-  /// يصدّق ردّاً على منفذ خدمةٍ مسجّل (ويب) — اتّصالٌ على :80 عبر وسيط الموبايل ليس ردّاً من الجهاز.
+  /// يصدّق ردّاً على منفذ خدمةٍ مسجّل (أيّ منفذ TCP) — اتّصالٌ عبر وسيط الموبايل ليس ردّاً من الجهاز.
   /// [ip] عبر ممرّ «وضع VPN» ⇒ الردّ من داخل النفق (لا وسيط موبايلٍ بالطريق) فلا شاهد.
   static Future<bool> trusts(int port, PortReply reply, {String? ip}) async {
     if (reply == PortReply.silent) return false;

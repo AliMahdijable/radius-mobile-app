@@ -472,6 +472,9 @@ class NetworkDevicesApi {
         // فشل الجلب لا يمنع الفحص — نجرّب الافتراضيّة.
       }
     }
+    // الشاهد على منفذ الخدمة يُسأل **مع** الخدمة لا بعدها (محفوظٌ ٣٠ث ومشتركٌ بين الأجهزة) — لا يُبطئ الجولة.
+    final witness = !snmp && port > 0 && !DeviceNet.viaPipe(d.ip);
+    if (witness) unawaited(DeviceReach.canary(port));
     final Probe3 s = await (snmp
         ? (port == 161
             ? localIcmpPing(ip: d.ip, tcpPort: port, snmpCommunity: community)
@@ -479,8 +482,9 @@ class NetworkDevicesApi {
         : d.brand == 'mikrotik'
             ? mikrotikProbe(d.ip, port, MikrotikApi.fallbackPorts(protocol: d.protocol, apiPort: d.apiPort))
             : localIcmpPing(ip: d.ip, tcpPort: port, snmpCommunity: community));
-    // منفذ ويب مسجّل (80 · 443 · 8080): وسيط الموبايل يقبله عن أيّ عنوان — الاتّصال وحده ليس ردّاً من الجهاز حتى يسكت الشاهد.
-    if (!snmp && s.status == 'online' && DeviceReach.webPorts.contains(port) && !await DeviceReach.trusts(port, PortReply.open, ip: d.ip)) {
+    // وسيط الموبايل يقبل منفذ الويب عن أيّ عنوان (80 · 443 · 8080) — وقد يقبل غيره: ١٥ ديسمبر، سكترٌ على منفذ ٢٢ «يردّ» من آيفون
+    // خارج شبكة الوكيل وصفحته لا تفتح. الاتّصال وحده ليس ردّاً من الجهاز حتى يشهد الشاهد ([DeviceReach.counts]).
+    if (witness && s.status == 'online' && !await DeviceReach.trusts(port, PortReply.open, ip: d.ip)) {
       return (status: 'offline', responseMs: null, packetLoss: 100.0);
     }
     return s;
